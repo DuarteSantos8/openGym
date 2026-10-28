@@ -6274,4 +6274,12 @@ export default {
   "Locker number": "Номер шафки",
   "Stays on this device and clears itself tomorrow.": "Лишається на цьому пристрої й завтра зникне сам.",
   "Add to another routine": "Додати до іншої програми",
+  // --- equipment groups: the muscle explorer's equipment strip ---
+  "Free weights": "Вільні ваги",
+  "Barbells": "Штанги",
+  "Cables": "Блоки",
+  "Balls & rollers": "М'ячі та ролики",
+  "Bench & bar": "Лава й турнік",
+  "Show {0}": "Показати: {0}",
+  "Hide {0}": "Сховати: {0}",
 }

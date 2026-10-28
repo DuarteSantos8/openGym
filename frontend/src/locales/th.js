@@ -6288,4 +6288,12 @@ export default {
   "Locker number": "หมายเลขล็อกเกอร์",
   "Stays on this device and clears itself tomorrow.": "อยู่ในเครื่องนี้เท่านั้น และจะลบตัวเองพรุ่งนี้",
   "Add to another routine": "เพิ่มในรูทีนอื่น",
+  // --- equipment groups: the muscle explorer's equipment strip ---
+  "Free weights": "ฟรีเวท",
+  "Barbells": "บาร์เบล",
+  "Cables": "เคเบิล",
+  "Balls & rollers": "บอลและโรลเลอร์",
+  "Bench & bar": "ม้านั่งและบาร์",
+  "Show {0}": "แสดง {0}",
+  "Hide {0}": "ซ่อน {0}",
 }

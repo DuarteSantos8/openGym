@@ -6287,4 +6287,12 @@ export default {
   "Locker number": "Numero dell’armadietto",
   "Stays on this device and clears itself tomorrow.": "Resta su questo dispositivo e domani si cancella da solo.",
   "Add to another routine": "Aggiungi a un’altra routine",
+  // --- equipment groups: the muscle explorer's equipment strip ---
+  "Free weights": "Pesi liberi",
+  "Barbells": "Bilancieri",
+  "Cables": "Cavi",
+  "Balls & rollers": "Palle e rulli",
+  "Bench & bar": "Panca e sbarra",
+  "Show {0}": "Mostra {0}",
+  "Hide {0}": "Nascondi {0}",
 }

@@ -6243,4 +6243,12 @@ export default {
   "Locker number": "Số tủ đồ",
   "Stays on this device and clears itself tomorrow.": "Chỉ lưu trên thiết bị này và tự xóa vào ngày mai.",
   "Add to another routine": "Thêm vào lịch tập khác",
+  // --- equipment groups: the muscle explorer's equipment strip ---
+  "Free weights": "Tạ tự do",
+  "Barbells": "Tạ đòn",
+  "Cables": "Cáp",
+  "Balls & rollers": "Bóng & con lăn",
+  "Bench & bar": "Ghế & xà",
+  "Show {0}": "Hiện {0}",
+  "Hide {0}": "Ẩn {0}",
 };

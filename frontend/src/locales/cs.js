@@ -6243,4 +6243,12 @@ export default {
   "Locker number": "Číslo skříňky",
   "Stays on this device and clears itself tomorrow.": "Zůstane v tomto zařízení a zítra se samo smaže.",
   "Add to another routine": "Přidat do jiné sestavy",
+  // --- equipment groups: the muscle explorer's equipment strip ---
+  "Free weights": "Volné váhy",
+  "Barbells": "Velké činky",
+  "Cables": "Kladky",
+  "Balls & rollers": "Míče a válce",
+  "Bench & bar": "Lavice a hrazda",
+  "Show {0}": "Zobrazit {0}",
+  "Hide {0}": "Skrýt {0}",
 }

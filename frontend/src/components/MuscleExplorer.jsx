@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react'
 import { useStore } from '../store/useStore.js'
 import { searchWithBrands } from '../lib/brand-search.js'
-import { BODYPARTS, allExercises, byEquipment, togglePick } from '../lib/exercises.ts'
+import { BODYPARTS, allExercises, equipmentOf } from '../lib/exercises.ts'
 import { activeProfile, exAvailable } from '../lib/equipment.js'
 import { bestWeightFor } from '../lib/history.ts'
 import { fmtNum, exCount, exerciseNameText, capFirst } from '../lib/format.ts'
@@ -16,6 +16,8 @@ import ExerciseViewToggle from './ExerciseViewToggle.jsx'
 import { Button, Segmented } from './ui.jsx'
 import { useAutoMore } from '../lib/use-auto-more.js'
 import { favIds, isFav, sortFavouritesFirst } from '../lib/favourites.js'
+import { groupKinds, groupValue, groupIdOf, groupOf, eqMatches, eqOnAmong, toggleEq } from '../lib/equipment-groups.js'
+import { GroupStrip } from './GroupChips.jsx'
 
 const FAV = '☆'
 
@@ -77,9 +79,11 @@ export default function MuscleExplorer({ onPick, onDetail, onPlan, onBuild, pick
   const favOn = bp === FAV
   const favHere = targeted.filter(e => isFav(S, e.id)).length
   const base = searchWithBrands(targeted.filter(e => favOn ? isFav(S, e.id) : (!bp || e.bp === bp)), S, q)
-  const { opts: eqOpts, on: eqOn, list: byEq } = byEquipment(base, eq)
+  // Equipment by group (lib/equipment-groups.js): `eq` holds kinds and whole groups.
+  const eqOpts = equipmentOf(base)
+  const eqOn = eqOnAmong(eq, eqOpts)
   // Favourites float to the top of whatever the filters left (issue #6), the rest keeps its order.
-  const exercises = sortFavouritesFirst(byEq, S)
+  const exercises = sortFavouritesFirst(base.filter(e => eqMatches(eqOn, e)), S)
   const choose = ex => onPick ? onPick(ex) : onDetail(ex)
   // The live count and the × of the Library's search (#338): the count while a search or a
   // filter narrows the muscle's list, the × while there is text.
@@ -141,10 +145,8 @@ export default function MuscleExplorer({ onPick, onDetail, onPlan, onBuild, pick
         <button className={'chip nocap' + (!bp ? ' on' : '')} aria-label={nameIn(t('Body part'), t('All'))} onClick={() => { setBp(''); setEq([]); setShown(40) }}>{t('All')}</button>
         {BODYPARTS.map(b => <button key={b} className={'chip' + (bp === b ? ' on' : '')} aria-label={nameIn(t('Body part'), t(b))} onClick={() => { setBp(b); setShown(40) }}>{capFirst(t(b))}</button>)}
       </div>
-      {eqOpts.length > 1 && <div className="chips" style={{ marginBottom: 12 }}>
-        <button className={'chip nocap' + (!eqOn.length ? ' on' : '')} aria-pressed={!eqOn.length} onClick={() => { setEq([]); setShown(40) }}>{t('Any equipment')}</button>
-        {eqOpts.map(x => <button key={x} className={'chip' + (eqOn.includes(x) ? ' on' : '')} aria-pressed={eqOn.includes(x)} onClick={() => { setEq(e => togglePick(e, x)); setShown(40) }}>{capFirst(t(x))}</button>)}
-      </div>}
+      {eqOpts.length > 1 && <GroupStrip groups={groupKinds(eqOpts)} picks={eqOn} onToggle={x => { setEq(e => toggleEq(e, x)); setShown(40) }}
+        onClear={() => { setEq([]); setShown(40) }} anyLabel={t('Any equipment')} gv={groupValue} gidOf={groupIdOf} kindGroup={groupOf} style={{ marginBottom: 12 }} />}
       <div className={'list' + (S.exerciseView === 'cards' ? ' ex-grid' : '')}>
         {exercises.slice(0, shown).map(e => {
           const best = bestWeightFor(S, e.id)

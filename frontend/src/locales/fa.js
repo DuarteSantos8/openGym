@@ -6243,4 +6243,12 @@ export default {
   "Locker number": "شماره کمد",
   "Stays on this device and clears itself tomorrow.": "فقط روی این دستگاه می‌ماند و فردا خودش پاک می‌شود.",
   "Add to another routine": "افزودن به روتین دیگر",
+  // --- equipment groups: the muscle explorer's equipment strip ---
+  "Free weights": "وزنه‌های آزاد",
+  "Barbells": "هالترها",
+  "Cables": "کابل‌ها",
+  "Balls & rollers": "توپ‌ها و فوم‌رولرها",
+  "Bench & bar": "نیمکت و میله",
+  "Show {0}": "نمایش {0}",
+  "Hide {0}": "پنهان کردن {0}",
 }
