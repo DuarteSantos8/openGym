@@ -6160,4 +6160,10 @@ export default {
   "Sets {0} to failure": "Bukásig menő sorozatok: {0}",
   "The formulas say {0}.": "A képletek szerint {0}.",
   "One long picture with every set. The bigger the workout, the longer it gets.": "Egy hosszú kép minden sorozattal. Minél nagyobb az edzés, annál hosszabb.",
+  "Sections": "Szekciók",
+  "More sections": "További szekciók",
+  "Choose routine": "Rutin választása",
+  "{0}, show all tabs": "{0}, az összes fül megjelenítése",
+  "Resume workout, {0} elapsed": "Edzés folytatása, eltelt idő: {0}",
+  "Workout started": "Az edzés elindult",
 }

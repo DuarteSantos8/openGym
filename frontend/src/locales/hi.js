@@ -6157,4 +6157,10 @@ export default {
   "Sets {0} to failure": "सेट {0} फेलियर तक",
   "The formulas say {0}.": "फ़ॉर्मूले कहते हैं {0}।",
   "One long picture with every set. The bigger the workout, the longer it gets.": "हर सेट के साथ एक लंबी तस्वीर। वर्कआउट जितना बड़ा, तस्वीर उतनी लंबी।",
+  "Sections": "अनुभाग",
+  "More sections": "और अनुभाग",
+  "Choose routine": "रूटीन चुनें",
+  "{0}, show all tabs": "{0}, सभी टैब दिखाएँ",
+  "Resume workout, {0} elapsed": "वर्कआउट फिर शुरू करें, {0} बीत चुके",
+  "Workout started": "वर्कआउट शुरू हुआ",
 }

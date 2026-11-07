@@ -6153,4 +6153,10 @@ export default {
   "Sets {0} to failure": "Serijos {0} iki išsekimo",
   "The formulas say {0}.": "Pagal formules: {0}.",
   "One long picture with every set. The bigger the workout, the longer it gets.": "Vienas ilgas paveikslėlis su kiekvienu priėjimu. Kuo didesnė treniruotė, tuo jis ilgesnis.",
+  "Sections": "Skyriai",
+  "More sections": "Daugiau skyrių",
+  "Choose routine": "Pasirinkti rutiną",
+  "{0}, show all tabs": "{0}, rodyti visus skirtukus",
+  "Resume workout, {0} elapsed": "Tęsti treniruotę, praėjo {0}",
+  "Workout started": "Treniruotė prasidėjo",
 }
