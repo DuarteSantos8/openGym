@@ -115,7 +115,7 @@ public class LiveActivityPlugin: CAPPlugin, CAPBridgedPlugin {
         let seen = (call.getArray("seen") as? [String]).map { Set($0) }
         enqueue {
             if !stills.isEmpty { LiveStills.prepare(stills) }
-            let content = ActivityContent(state: state, staleDate: nil)
+            let content = ActivityContent(state: state, staleDate: state.staleDate)
             let all = Activity<WorkoutActivityAttributes>.activities
             // Another workout's activity (a session that ended while the app was gone) goes first.
             for other in all where other.attributes.wid != attributes.wid {
