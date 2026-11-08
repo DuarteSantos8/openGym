@@ -6204,4 +6204,9 @@ export default {
   "Sets {0} to failure": "Set {0} till failure",
   "The formulas say {0}.": "Formlerna säger {0}.",
   "One long picture with every set. The bigger the workout, the longer it gets.": "En lång bild med varje set. Ju större pass, desto längre blir den.",
+  // --- iCloud Drive: the backup folder on iPhone (#161) ---
+  "A copy every day in iCloud Drive or any folder in Files.": "En kopia varje dag i iCloud Drive eller valfri mapp i Filer.",
+  "A full copy once a day while you use the app.": "En fullständig kopia per dag medan du använder appen.",
+  "The last 14 are kept in the folder you choose.": "De 14 senaste sparas i mappen du väljer.",
+  "To restore one, use Import backup in Data & backup.": "Återställ en med Importera backup under Data och backup.",
 }

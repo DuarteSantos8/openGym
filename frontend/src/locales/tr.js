@@ -6157,4 +6157,9 @@ export default {
   "Sets {0} to failure": "Setler {0} tükenişe kadar",
   "The formulas say {0}.": "Formüller {0} diyor.",
   "One long picture with every set. The bigger the workout, the longer it gets.": "Her seti içeren tek uzun bir görsel. Antrenman büyüdükçe görsel de uzar.",
+  // --- iCloud Drive: the backup folder on iPhone (#161) ---
+  "A copy every day in iCloud Drive or any folder in Files.": "Her gün iCloud Drive’da ya da Dosyalar’daki herhangi bir klasörde bir kopya.",
+  "A full copy once a day while you use the app.": "Uygulamayı kullandığın sürece günde bir tam kopya.",
+  "The last 14 are kept in the folder you choose.": "Son 14 kopya seçtiğin klasörde tutulur.",
+  "To restore one, use Import backup in Data & backup.": "Geri yüklemek için Veriler ve yedek bölümündeki Yedeği içe aktar’ı kullan.",
 }

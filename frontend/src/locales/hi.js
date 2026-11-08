@@ -6157,4 +6157,9 @@ export default {
   "Sets {0} to failure": "सेट {0} फेलियर तक",
   "The formulas say {0}.": "फ़ॉर्मूले कहते हैं {0}।",
   "One long picture with every set. The bigger the workout, the longer it gets.": "हर सेट के साथ एक लंबी तस्वीर। वर्कआउट जितना बड़ा, तस्वीर उतनी लंबी।",
+  // --- iCloud Drive: the backup folder on iPhone (#161) ---
+  "A copy every day in iCloud Drive or any folder in Files.": "हर दिन iCloud Drive या Files के किसी भी फ़ोल्डर में एक कॉपी।",
+  "A full copy once a day while you use the app.": "ऐप इस्तेमाल करते समय दिन में एक बार पूरी कॉपी।",
+  "The last 14 are kept in the folder you choose.": "आपके चुने फ़ोल्डर में आख़िरी 14 कॉपी रखी जाती हैं।",
+  "To restore one, use Import backup in Data & backup.": "किसी को वापस लाने के लिए “डेटा और बैकअप” में “बैकअप आयात करें” इस्तेमाल करें।",
 }

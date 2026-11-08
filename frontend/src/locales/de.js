@@ -6177,4 +6177,9 @@ export default {
   "Sets {0} to failure": "Sätze {0} bis zum Versagen",
   "The formulas say {0}.": "Die Formeln sagen {0}.",
   "One long picture with every set. The bigger the workout, the longer it gets.": "Ein langes Bild mit jedem Satz. Je größer das Training, desto länger wird es.",
+  // --- iCloud Drive: the backup folder on iPhone (#161) ---
+  "A copy every day in iCloud Drive or any folder in Files.": "Jeden Tag eine Kopie in iCloud Drive oder in einem beliebigen Ordner in Dateien.",
+  "A full copy once a day while you use the app.": "Eine vollständige Kopie pro Tag, solange du die App benutzt.",
+  "The last 14 are kept in the folder you choose.": "Die letzten 14 bleiben in dem Ordner, den du wählst.",
+  "To restore one, use Import backup in Data & backup.": "Zum Wiederherstellen nutze Backup importieren unter Daten & Backup.",
 }

@@ -6157,4 +6157,9 @@ export default {
   "Sets {0} to failure": "第 {0} 组做到力竭",
   "The formulas say {0}.": "公式算出 {0}。",
   "One long picture with every set. The bigger the workout, the longer it gets.": "一张长图，列出每一组。训练越多，图越长。",
+  // --- iCloud Drive: the backup folder on iPhone (#161) ---
+  "A copy every day in iCloud Drive or any folder in Files.": "每天在 iCloud Drive 或“文件”中的任意文件夹保存一份副本。",
+  "A full copy once a day while you use the app.": "使用应用时，每天保存一份完整副本。",
+  "The last 14 are kept in the folder you choose.": "最近 14 份会保留在你选择的文件夹中。",
+  "To restore one, use Import backup in Data & backup.": "要恢复，请在“数据与备份”中使用“导入备份”。",
 }
