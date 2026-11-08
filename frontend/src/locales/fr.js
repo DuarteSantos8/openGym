@@ -6159,7 +6159,6 @@ export default {
   "One long picture with every set. The bigger the workout, the longer it gets.": "Une longue image avec chaque série. Plus la séance est grosse, plus elle s’allonge.",
   // --- iCloud Drive: the backup folder on iPhone (#161) ---
   "A copy every day in iCloud Drive or any folder in Files.": "Une copie chaque jour dans iCloud Drive ou dans n’importe quel dossier de Fichiers.",
-  "A full copy once a day while you use the app.": "Une copie complète par jour, tant que tu utilises l’app.",
+  "A full copy after each workout or routine edit, one file per day.": "Une copie complète après chaque séance ou modification de routine, un fichier par jour.",
   "The last 14 are kept in the folder you choose.": "Les 14 dernières sont gardées dans le dossier que tu choisis.",
-  "To restore one, use Import backup in Data & backup.": "Pour en restaurer une, utilise Importer une sauvegarde dans Données et sauvegarde.",
 }

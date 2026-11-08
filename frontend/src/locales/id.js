@@ -6124,7 +6124,6 @@ export default {
   "One long picture with every set. The bigger the workout, the longer it gets.": "Satu gambar panjang berisi semua set. Makin besar latihannya, makin panjang gambarnya.",
   // --- iCloud Drive: the backup folder on iPhone (#161) ---
   "A copy every day in iCloud Drive or any folder in Files.": "Salinan setiap hari di iCloud Drive atau folder mana pun di Files.",
-  "A full copy once a day while you use the app.": "Satu salinan lengkap per hari selama kamu memakai app.",
+  "A full copy after each workout or routine edit, one file per day.": "Satu salinan lengkap setelah tiap latihan atau perubahan rutinitas, satu berkas per hari.",
   "The last 14 are kept in the folder you choose.": "14 salinan terakhir disimpan di folder yang kamu pilih.",
-  "To restore one, use Import backup in Data & backup.": "Untuk memulihkan, pakai Impor cadangan di Data & cadangan.",
 };
