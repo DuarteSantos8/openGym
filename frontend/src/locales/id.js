@@ -6242,4 +6242,7 @@ export default {
   "Locker number": "Nomor loker",
   "Stays on this device and clears itself tomorrow.": "Tetap di perangkat ini dan terhapus sendiri besok.",
   "Add to another routine": "Tambahkan ke rutinitas lain",
+  'Right side first': 'Sisi kanan dulu',
+  'Each set shows and ticks the right side, then the left.': 'Setiap set menampilkan dan mencentang sisi kanan dulu, lalu kiri.',
+  'Each set starts with the left side.': 'Setiap set dimulai dari sisi kiri.',
 };

@@ -4662,6 +4662,9 @@ export const PT_BR_OVERRIDES = {
   "Weight and body fat": "Peso e gordura corporal",
   "Dots": "Pontos",
   "Names": "Nomes",
+  "Right side first": "Primeiro o lado direito",
+  "Each set shows and ticks the right side, then the left.": "Cada série mostra e marca primeiro o lado direito, depois o esquerdo.",
+  "Each set starts with the left side.": "Cada série começa pelo lado esquerdo.",
 }
 
 export default { ...pt, ...PT_BR_OVERRIDES }

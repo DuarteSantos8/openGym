@@ -83,6 +83,7 @@ import { restPauseParts, firstPartReps, isWarmupRow, isFailureSet, toggleFailure
 import { canMoveActiveWorkoutUnit, moveActiveWorkoutUnit, canMoveActiveWorkoutEntry, moveActiveWorkoutEntry, moveActiveWorkoutUnitTo } from '../lib/active-workout-order.js'
 import { useListReorder } from '../lib/use-list-reorder.js'
 import { nextOpenSet, workoutKeyAction } from '../lib/workout-keys.js'
+import { nextSide, sidesInOrder } from '../lib/side-order.js'
 import { MUSCLE_NAME } from '../lib/muscles.ts'
 import FocusView from './FocusView.jsx'
 import { startOrPreview } from '../components/StartSheets.jsx'
@@ -378,7 +379,7 @@ function ExerciseBlock({ entryIdx, compact, listed, dense, editing, onToggle, on
   const hint = hintAt >= 0 ? (() => {
     const row = entry.sets[hintAt]
     // A per-side row is planned as one load for both sides: its first open side speaks for it.
-    const side = isSideSet(row) ? (!row.sides.L.done ? row.sides.L : row.sides.R) : row
+    const side = isSideSet(row) ? row.sides[nextSide(row, entry.target)] : row
     return recordHint({ w: side.w, r: side.r }, recBase, formulaOf(S))
   })() : null
   const recordLine = i => <>
@@ -1132,10 +1133,11 @@ function ExerciseBlock({ entryIdx, compact, listed, dense, editing, onToggle, on
             <div ref={el => onSetRowRef?.(i, el)} className={'setrow-side' + (s.done ? ' done' : '')}>
               <button type="button" className="n" aria-label={inEx(trendSay(i, failSay(s, warm ? t('Warm-up {0}', phaseNum) : t('Set {0}', phaseNum))))} aria-describedby={optsId} title={t('More options')} onClick={() => openSetMenu(s, i)}>{phaseNum}{failMark(s)}{tagMark(s)}{trendMark(i)}</button>
               <div className="side-rows">
-                {sideRow(s, i, 'L', col1, col2, col3)}
-                {sideExtras(s, i, 'L')}
-                {sideRow(s, i, 'R', col1, col2, col3)}
-                {sideExtras(s, i, 'R')}
+                {/* In the order the exercise does them: right first when its settings say so. */}
+                {sidesInOrder(cfg).map(side => <Fragment key={side}>
+                  {sideRow(s, i, side, col1, col2, col3)}
+                  {sideExtras(s, i, side)}
+                </Fragment>)}
               </div>
             </div>
           ) : pairHead ? <>{plainRow(s, i)}{plainRow(entry.sets[i + 1], i + 1)}</> : plainRow(s, i))}

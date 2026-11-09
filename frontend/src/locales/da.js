@@ -6217,4 +6217,7 @@ export default {
   "Locker number": "Skabsnummer",
   "Stays on this device and clears itself tomorrow.": "Bliver på denne enhed og sletter sig selv i morgen.",
   "Add to another routine": "Føj til en anden rutine",
+  'Right side first': 'Højre side først',
+  'Each set shows and ticks the right side, then the left.': 'Hvert sæt viser og krydser højre side af først, så venstre.',
+  'Each set starts with the left side.': 'Hvert sæt starter med venstre side.',
 }

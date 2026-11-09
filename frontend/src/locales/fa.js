@@ -6243,4 +6243,7 @@ export default {
   "Locker number": "شماره کمد",
   "Stays on this device and clears itself tomorrow.": "فقط روی این دستگاه می‌ماند و فردا خودش پاک می‌شود.",
   "Add to another routine": "افزودن به روتین دیگر",
+  'Right side first': 'اول سمت راست',
+  'Each set shows and ticks the right side, then the left.': 'هر ست اول سمت راست را نشان می‌دهد و تیک می‌زند، بعد سمت چپ.',
+  'Each set starts with the left side.': 'هر ست با سمت چپ شروع می‌شود.',
 }
