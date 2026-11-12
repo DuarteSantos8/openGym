@@ -844,7 +844,7 @@ function sourceOf(S, cfg, plan, field, routine) {
     if (field === 'reps') return 'routine_plan'
   }
   if (plan.kind === 'off') {
-    const fromLast = opensFromLast(S, routine)
+    const fromLast = opensFromLast(S, routine) && routine?.excludeFromProgression !== true
     return fromLast && lastEntryFor(S, cfg.id, routine && routine.id) ? 'last_session' : 'routine_plan'
   }
   // A first session decides nothing, unless it carries per-set rows (steady, triple, ladder)

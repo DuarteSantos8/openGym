@@ -231,7 +231,10 @@ function planEntry(stored, cfg, routine, { noProg = false, own = null, typed = n
   const policyKind = plan.kind
   if (slot) plan = programmePlan(st, cfg, plan, slot, step)
   if (typed) plan = planAsTyped(plan, cfg, typed)
-  const rowCfg = cycle || (tmRule && plan.sets > 0) ? { ...cfg, sets: plan.sets } : cfg
+  const setsCfg = cycle || (tmRule && plan.sets > 0) ? { ...cfg, sets: plan.sets } : cfg
+  // A routine that repeats its last workout keeps last time's bands too: the step to the next
+  // heavier band is progress (history.js bandSeed), which only a rule that is on makes.
+  const rowCfg = repeatsLast(routine) ? { ...setsCfg, prog: 'off' } : setsCfg
   const last = opensFromLast(st, routine)
   const planReps = !last || plan.kind === 'programme' || !!typed?.reps
   const fromLast = !noProg && policyKind === 'off' && !slot && last
