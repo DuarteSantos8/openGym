@@ -6273,4 +6273,6 @@ export default {
   "Locker number": "Spintelės numeris",
   "Stays on this device and clears itself tomorrow.": "Lieka šiame įrenginyje ir rytoj išsitrina pats.",
   "Add to another routine": "Pridėti į kitą programą",
+  "Timer wheels": "Laikmačio ratukai",
+  "Seconds in steps of 1 or 5": "Sekundės po 1 arba po 5",
 }

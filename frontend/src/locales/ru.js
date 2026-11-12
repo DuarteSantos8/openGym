@@ -6281,4 +6281,6 @@ export default {
   "Locker number": "Номер шкафчика",
   "Stays on this device and clears itself tomorrow.": "Остаётся на этом устройстве и завтра исчезнет сам.",
   "Add to another routine": "Добавить в другую программу",
+  "Timer wheels": "Колёса таймера",
+  "Seconds in steps of 1 or 5": "Секунды с шагом 1 или 5",
 }

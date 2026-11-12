@@ -6280,4 +6280,6 @@ export default {
   "Locker number": "Szekrényszám",
   "Stays on this device and clears itself tomorrow.": "Ezen az eszközön marad, és holnap magától törlődik.",
   "Add to another routine": "Hozzáadás egy másik rutinhoz",
+  "Timer wheels": "Időzítő tárcsái",
+  "Seconds in steps of 1 or 5": "Másodpercek 1-es vagy 5-ös lépésekben",
 }

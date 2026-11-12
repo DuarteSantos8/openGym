@@ -6277,4 +6277,6 @@ export default {
   "Locker number": "Número do cacifo",
   "Stays on this device and clears itself tomorrow.": "Fica neste dispositivo e apaga-se sozinho amanhã.",
   "Add to another routine": "Adicionar a outra rotina",
+  "Timer wheels": "Rodas do temporizador",
+  "Seconds in steps of 1 or 5": "Segundos de 1 em 1 ou de 5 em 5",
 }

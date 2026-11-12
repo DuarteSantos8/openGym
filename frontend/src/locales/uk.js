@@ -6274,4 +6274,6 @@ export default {
   "Locker number": "Номер шафки",
   "Stays on this device and clears itself tomorrow.": "Лишається на цьому пристрої й завтра зникне сам.",
   "Add to another routine": "Додати до іншої програми",
+  "Timer wheels": "Коліщата таймера",
+  "Seconds in steps of 1 or 5": "Секунди з кроком 1 або 5",
 }

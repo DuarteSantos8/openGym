@@ -6217,4 +6217,6 @@ export default {
   "Locker number": "Skabsnummer",
   "Stays on this device and clears itself tomorrow.": "Bliver på denne enhed og sletter sig selv i morgen.",
   "Add to another routine": "Føj til en anden rutine",
+  "Timer wheels": "Timerhjul",
+  "Seconds in steps of 1 or 5": "Sekunder i trin på 1 eller 5",
 }

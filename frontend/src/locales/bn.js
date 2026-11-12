@@ -6356,4 +6356,6 @@ export default {
   "Locker number": "লকার নম্বর",
   "Stays on this device and clears itself tomorrow.": "শুধু এই ডিভাইসে থাকে, আগামীকাল নিজে থেকেই মুছে যায়।",
   "Add to another routine": "অন্য রুটিনে যোগ করুন",
+  "Timer wheels": "টাইমারের চাকা",
+  "Seconds in steps of 1 or 5": "সেকেন্ড 1 বা 5 করে",
 }

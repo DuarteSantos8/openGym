@@ -6277,4 +6277,6 @@ export default {
   "Locker number": "Dolap numarası",
   "Stays on this device and clears itself tomorrow.": "Bu cihazda kalır ve yarın kendiliğinden silinir.",
   "Add to another routine": "Başka bir rutine ekle",
+  "Timer wheels": "Sayaç çarkları",
+  "Seconds in steps of 1 or 5": "Saniyeler 1’er ya da 5’er",
 }

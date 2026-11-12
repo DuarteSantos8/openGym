@@ -6243,4 +6243,6 @@ export default {
   "Locker number": "شماره کمد",
   "Stays on this device and clears itself tomorrow.": "فقط روی این دستگاه می‌ماند و فردا خودش پاک می‌شود.",
   "Add to another routine": "افزودن به روتین دیگر",
+  "Timer wheels": "چرخ‌های تایمر",
+  "Seconds in steps of 1 or 5": "ثانیه‌ها با گام 1 یا 5",
 }

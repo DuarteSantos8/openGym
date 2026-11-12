@@ -6277,4 +6277,6 @@ export default {
   "Locker number": "사물함 번호",
   "Stays on this device and clears itself tomorrow.": "이 기기에만 저장되고 내일이면 저절로 지워져요.",
   "Add to another routine": "다른 루틴에 추가",
+  "Timer wheels": "타이머 휠",
+  "Seconds in steps of 1 or 5": "초를 1초 또는 5초 단위로",
 }

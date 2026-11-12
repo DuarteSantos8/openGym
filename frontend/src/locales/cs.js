@@ -6243,4 +6243,6 @@ export default {
   "Locker number": "Číslo skříňky",
   "Stays on this device and clears itself tomorrow.": "Zůstane v tomto zařízení a zítra se samo smaže.",
   "Add to another routine": "Přidat do jiné sestavy",
+  "Timer wheels": "Kolečka časovače",
+  "Seconds in steps of 1 or 5": "Sekundy po 1 nebo po 5",
 }

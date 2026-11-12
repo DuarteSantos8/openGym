@@ -6243,4 +6243,6 @@ export default {
   "Locker number": "Số tủ đồ",
   "Stays on this device and clears itself tomorrow.": "Chỉ lưu trên thiết bị này và tự xóa vào ngày mai.",
   "Add to another routine": "Thêm vào lịch tập khác",
+  "Timer wheels": "Bánh xe bộ đếm giờ",
+  "Seconds in steps of 1 or 5": "Giây theo bước 1 hoặc 5",
 };
