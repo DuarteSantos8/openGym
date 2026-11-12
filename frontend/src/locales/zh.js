@@ -6277,4 +6277,6 @@ export default {
   "Locker number": "储物柜号码",
   "Stays on this device and clears itself tomorrow.": "只保存在这台设备上，明天自动清除。",
   "Add to another routine": "添加到其他训练日",
+  "Workouts to link to their routine: {0}": "将关联到对应训练计划的训练：{0}",
+  "Workouts linked to their routine: {0}": "已关联到对应训练计划的训练：{0}",
 }

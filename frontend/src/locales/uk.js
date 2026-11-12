@@ -6274,4 +6274,6 @@ export default {
   "Locker number": "Номер шафки",
   "Stays on this device and clears itself tomorrow.": "Лишається на цьому пристрої й завтра зникне сам.",
   "Add to another routine": "Додати до іншої програми",
+  "Workouts to link to their routine: {0}": "Тренування, які буде прив’язано до їхньої програми: {0}",
+  "Workouts linked to their routine: {0}": "Тренування, прив’язані до їхньої програми: {0}",
 }

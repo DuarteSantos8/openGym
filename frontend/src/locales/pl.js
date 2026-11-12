@@ -6277,4 +6277,6 @@ export default {
   "Locker number": "Numer szafki",
   "Stays on this device and clears itself tomorrow.": "Zostaje na tym urządzeniu i jutro sam znika.",
   "Add to another routine": "Dodaj do innego planu",
+  "Workouts to link to their routine: {0}": "Treningi do powiązania z ich planem treningowym: {0}",
+  "Workouts linked to their routine: {0}": "Treningi powiązane z ich planem treningowym: {0}",
 }

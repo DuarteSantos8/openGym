@@ -6273,4 +6273,6 @@ export default {
   "Locker number": "Spintelės numeris",
   "Stays on this device and clears itself tomorrow.": "Lieka šiame įrenginyje ir rytoj išsitrina pats.",
   "Add to another routine": "Pridėti į kitą programą",
+  "Workouts to link to their routine: {0}": "Treniruotės, kurios bus susietos su savo programa: {0}",
+  "Workouts linked to their routine: {0}": "Treniruotės, susietos su savo programa: {0}",
 }

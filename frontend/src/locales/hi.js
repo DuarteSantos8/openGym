@@ -6277,4 +6277,6 @@ export default {
   "Locker number": "लॉकर नंबर",
   "Stays on this device and clears itself tomorrow.": "सिर्फ़ इसी डिवाइस पर रहता है और कल अपने आप मिट जाता है।",
   "Add to another routine": "किसी और रूटीन में जोड़ें",
+  "Workouts to link to their routine: {0}": "अपने रूटीन से जोड़े जाने वाले वर्कआउट: {0}",
+  "Workouts linked to their routine: {0}": "अपने रूटीन से जोड़े गए वर्कआउट: {0}",
 }

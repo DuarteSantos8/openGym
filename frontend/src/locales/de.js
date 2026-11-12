@@ -6297,4 +6297,6 @@ export default {
   "Locker number": "Spindnummer",
   "Stays on this device and clears itself tomorrow.": "Bleibt auf diesem Gerät und löscht sich morgen von selbst.",
   "Add to another routine": "Zu einer anderen Routine hinzufügen",
+  "Workouts to link to their routine: {0}": "Trainings, die ihrer Routine zugeordnet werden: {0}",
+  "Workouts linked to their routine: {0}": "Trainings, die ihrer Routine zugeordnet wurden: {0}",
 }

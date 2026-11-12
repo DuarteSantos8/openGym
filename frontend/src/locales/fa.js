@@ -6243,4 +6243,6 @@ export default {
   "Locker number": "شماره کمد",
   "Stays on this device and clears itself tomorrow.": "فقط روی این دستگاه می‌ماند و فردا خودش پاک می‌شود.",
   "Add to another routine": "افزودن به روتین دیگر",
+  "Workouts to link to their routine: {0}": "تمرین‌هایی که به روتین خود پیوند می‌خورند: {0}",
+  "Workouts linked to their routine: {0}": "تمرین‌هایی که به روتین خود پیوند خوردند: {0}",
 }

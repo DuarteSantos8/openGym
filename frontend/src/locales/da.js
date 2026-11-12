@@ -6217,4 +6217,6 @@ export default {
   "Locker number": "Skabsnummer",
   "Stays on this device and clears itself tomorrow.": "Bliver på denne enhed og sletter sig selv i morgen.",
   "Add to another routine": "Føj til en anden rutine",
+  "Workouts to link to their routine: {0}": "Pas der knyttes til deres rutine: {0}",
+  "Workouts linked to their routine: {0}": "Pas knyttet til deres rutine: {0}",
 }

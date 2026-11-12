@@ -6270,4 +6270,6 @@ export default {
   "Locker number": "置物櫃號碼",
   "Stays on this device and clears itself tomorrow.": "只存在這台裝置上，明天會自動清除。",
   "Add to another routine": "加入其他課表",
+  "Workouts to link to their routine: {0}": "將連結到對應訓練課表的訓練：{0}",
+  "Workouts linked to their routine: {0}": "已連結到對應訓練課表的訓練：{0}",
 }

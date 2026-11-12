@@ -4662,6 +4662,9 @@ export const PT_BR_OVERRIDES = {
   "Weight and body fat": "Peso e gordura corporal",
   "Dots": "Pontos",
   "Names": "Nomes",
+  // --- Hevy import: workouts filed under their routine (1.4.5) ---
+  "Workouts to link to their routine: {0}": "Treinos a vincular à sua rotina: {0}",
+  "Workouts linked to their routine: {0}": "Treinos vinculados à sua rotina: {0}",
 }
 
 export default { ...pt, ...PT_BR_OVERRIDES }

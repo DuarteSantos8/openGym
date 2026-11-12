@@ -6277,4 +6277,6 @@ export default {
   "Locker number": "Número do cacifo",
   "Stays on this device and clears itself tomorrow.": "Fica neste dispositivo e apaga-se sozinho amanhã.",
   "Add to another routine": "Adicionar a outra rotina",
+  "Workouts to link to their routine: {0}": "Treinos a associar à respetiva rotina: {0}",
+  "Workouts linked to their routine: {0}": "Treinos associados à respetiva rotina: {0}",
 }

@@ -6243,4 +6243,6 @@ export default {
   "Locker number": "Số tủ đồ",
   "Stays on this device and clears itself tomorrow.": "Chỉ lưu trên thiết bị này và tự xóa vào ngày mai.",
   "Add to another routine": "Thêm vào lịch tập khác",
+  "Workouts to link to their routine: {0}": "Buổi tập sẽ được gắn với lịch tập của nó: {0}",
+  "Workouts linked to their routine: {0}": "Buổi tập đã được gắn với lịch tập của nó: {0}",
 };

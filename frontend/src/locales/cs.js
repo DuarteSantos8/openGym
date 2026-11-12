@@ -6243,4 +6243,6 @@ export default {
   "Locker number": "Číslo skříňky",
   "Stays on this device and clears itself tomorrow.": "Zůstane v tomto zařízení a zítra se samo smaže.",
   "Add to another routine": "Přidat do jiné sestavy",
+  "Workouts to link to their routine: {0}": "Tréninky k propojení s jejich sestavou: {0}",
+  "Workouts linked to their routine: {0}": "Tréninky propojené s jejich sestavou: {0}",
 }

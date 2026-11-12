@@ -6277,4 +6277,6 @@ export default {
   "Locker number": "사물함 번호",
   "Stays on this device and clears itself tomorrow.": "이 기기에만 저장되고 내일이면 저절로 지워져요.",
   "Add to another routine": "다른 루틴에 추가",
+  "Workouts to link to their routine: {0}": "루틴에 연결할 운동: {0}개",
+  "Workouts linked to their routine: {0}": "루틴에 연결된 운동: {0}개",
 }

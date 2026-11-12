@@ -6281,4 +6281,6 @@ export default {
   "Locker number": "Номер шкафчика",
   "Stays on this device and clears itself tomorrow.": "Остаётся на этом устройстве и завтра исчезнет сам.",
   "Add to another routine": "Добавить в другую программу",
+  "Workouts to link to their routine: {0}": "Тренировки, которые будут привязаны к своей программе: {0}",
+  "Workouts linked to their routine: {0}": "Тренировки, привязанные к своей программе: {0}",
 }

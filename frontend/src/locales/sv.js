@@ -6324,4 +6324,6 @@ export default {
   "Locker number": "Skåpnummer",
   "Stays on this device and clears itself tomorrow.": "Stannar på den här enheten och försvinner av sig självt i morgon.",
   "Add to another routine": "Lägg till i en annan rutin",
+  "Workouts to link to their routine: {0}": "Pass som kopplas till sin rutin: {0}",
+  "Workouts linked to their routine: {0}": "Pass kopplade till sin rutin: {0}",
 }

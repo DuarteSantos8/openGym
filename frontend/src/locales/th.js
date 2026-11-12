@@ -6288,4 +6288,6 @@ export default {
   "Locker number": "หมายเลขล็อกเกอร์",
   "Stays on this device and clears itself tomorrow.": "อยู่ในเครื่องนี้เท่านั้น และจะลบตัวเองพรุ่งนี้",
   "Add to another routine": "เพิ่มในรูทีนอื่น",
+  "Workouts to link to their routine: {0}": "การออกกำลังกายที่จะเชื่อมกับโปรแกรมของตัวเอง: {0}",
+  "Workouts linked to their routine: {0}": "การออกกำลังกายที่เชื่อมกับโปรแกรมของตัวเองแล้ว: {0}",
 }

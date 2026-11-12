@@ -6,7 +6,7 @@ import { fmtDate, fmtDateRange } from '../lib/format.ts'
 import { effortOf } from '../lib/history.ts'
 import { mergeImport, importHasWeighIn, measurementImportPlan } from '../lib/import-csv.js'
 import { parseImportFile, mergeImportedRoutines, freshRoutines } from '../lib/import-apps.js'
-import { importHevyData, parseHevyAccount, HevyApiError, HEVY_DEV_SETTINGS, mergeHevyRoutines, hevySummaryCounts } from '../lib/import-hevy.js'
+import { importHevyData, parseHevyAccount, HevyApiError, HEVY_DEV_SETTINGS, mergeHevyRoutines, hevySummaryCounts, linkHevyRoutines, linkableHevyWorkouts } from '../lib/import-hevy.js'
 import { aliasMatches, choiceOpts, combineNames, rememberPicks } from '../lib/import-choices.js'
 import { mergeImportedActivities } from '../lib/activities.js'
 import ImportChoices, { freshChoices, choicesChanged } from './ImportChoices.jsx'
@@ -229,7 +229,7 @@ export function HevyImportSheet({ close, menuSheet, exercisePicker }) {
     if (!view) return
     const payload = view
     const parts = []
-    let addedW = 0, addedR = 0, addedB = 0
+    let addedW = 0, addedR = 0, addedB = 0, linked = 0
     update(s => {
       if (wantWorkouts && payload.workouts.workouts.length) {
         const res = mergeImport(s, payload.workouts)
@@ -246,10 +246,13 @@ export function HevyImportSheet({ close, menuSheet, exercisePicker }) {
         addedB = res.added
         parts.push(tn('{0} weigh-in imported', '{0} weigh-ins imported', res.added))
       }
+      // Workouts are filed under the routine Hevy says they were done from, once it is here.
+      linked = linkHevyRoutines(s, wantWorkouts ? payload.workouts.workouts : [])
+      if (linked) parts.push(t('Workouts linked to their routine: {0}', linked))
       rememberPicks(s, choices.picks)
     })
     close()
-    if (!addedW && !addedR && !addedB) toast(t('Nothing new to import'))
+    if (!addedW && !addedR && !addedB && !linked) toast(t('Nothing new to import'))
     else toast(parts.join(' · '))
   }
 
@@ -293,7 +296,10 @@ export function HevyImportSheet({ close, menuSheet, exercisePicker }) {
   const freshB = b.bodyweight.length - haveB
   // Routines are always added as new copies (same as plan import).
   const freshR = r.routines.length
-  const canImport = (wantWorkouts && freshW > 0) || (wantRoutines && freshR > 0) || (wantBody && freshB > 0)
+  const links = linkableHevyWorkouts(st, {
+    workouts: wantWorkouts ? w.workouts : [], customEx: w.customEx, routines: wantRoutines ? r.routines : [],
+  })
+  const canImport = (wantWorkouts && freshW > 0) || (wantRoutines && freshR > 0) || (wantBody && freshB > 0) || links > 0
   const unmatched = [...new Set([
     ...(wantWorkouts ? w.unmatchedNames : []),
     ...(wantRoutines ? r.unmatchedNames : []),
@@ -336,6 +342,9 @@ export function HevyImportSheet({ close, menuSheet, exercisePicker }) {
       <Switch checked={wantBody} onChange={setWantBody} />
     </div>}
     {!b.bodyweight.length && <div style={{ borderBottom: '1px solid var(--sep)', marginBottom: 8 }} />}
+    {links > 0 && <div className="small dim" style={{ marginBottom: 10 }}>
+      {t('Workouts to link to their routine: {0}', links)}
+    </div>}
 
     {(w.converted || r.converted) && <div className="small" style={{ color: 'var(--gold-ink)', marginBottom: 10 }}>
       {t('Hevy stores weights in kg, so they’ll be converted to {0}.', st.unit)}

@@ -6280,4 +6280,6 @@ export default {
   "Locker number": "Szekrényszám",
   "Stays on this device and clears itself tomorrow.": "Ezen az eszközön marad, és holnap magától törlődik.",
   "Add to another routine": "Hozzáadás egy másik rutinhoz",
+  "Workouts to link to their routine: {0}": "Edzéstervükhöz kapcsolandó edzések: {0}",
+  "Workouts linked to their routine: {0}": "Edzéstervükhöz kapcsolt edzések: {0}",
 }

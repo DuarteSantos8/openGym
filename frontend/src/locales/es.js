@@ -6277,4 +6277,6 @@ export default {
   "Locker number": "Número de taquilla",
   "Stays on this device and clears itself tomorrow.": "Se queda en este dispositivo y mañana se borra solo.",
   "Add to another routine": "Añadir a otra rutina",
+  "Workouts to link to their routine: {0}": "Entrenos que se vincularán a su rutina: {0}",
+  "Workouts linked to their routine: {0}": "Entrenos vinculados a su rutina: {0}",
 }

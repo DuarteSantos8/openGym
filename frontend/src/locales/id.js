@@ -6242,4 +6242,6 @@ export default {
   "Locker number": "Nomor loker",
   "Stays on this device and clears itself tomorrow.": "Tetap di perangkat ini dan terhapus sendiri besok.",
   "Add to another routine": "Tambahkan ke rutinitas lain",
+  "Workouts to link to their routine: {0}": "Sesi latihan yang akan ditautkan ke rutinitasnya: {0}",
+  "Workouts linked to their routine: {0}": "Sesi latihan yang ditautkan ke rutinitasnya: {0}",
 };
