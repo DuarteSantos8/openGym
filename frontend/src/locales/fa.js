@@ -6243,4 +6243,7 @@ export default {
   "Locker number": "شماره کمد",
   "Stays on this device and clears itself tomorrow.": "فقط روی این دستگاه می‌ماند و فردا خودش پاک می‌شود.",
   "Add to another routine": "افزودن به روتین دیگر",
+  "Count main muscles only": "فقط عضلات اصلی شمرده شوند",
+  "A set counts for the muscles an exercise mainly trains, not the ones that help.": "هر ست برای عضلاتی حساب می‌شود که حرکت عمدتاً تمرین می‌دهد، نه عضلات کمکی.",
+  "Main muscles only": "فقط عضلات اصلی",
 }

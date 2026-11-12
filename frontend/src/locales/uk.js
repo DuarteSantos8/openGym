@@ -6274,4 +6274,7 @@ export default {
   "Locker number": "Номер шафки",
   "Stays on this device and clears itself tomorrow.": "Лишається на цьому пристрої й завтра зникне сам.",
   "Add to another routine": "Додати до іншої програми",
+  "Count main muscles only": "Рахувати лише основні м’язи",
+  "A set counts for the muscles an exercise mainly trains, not the ones that help.": "Підхід зараховується м’язам, які вправа переважно тренує, а не допоміжним.",
+  "Main muscles only": "Лише основні м’язи",
 }

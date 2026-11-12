@@ -6243,4 +6243,7 @@ export default {
   "Locker number": "Số tủ đồ",
   "Stays on this device and clears itself tomorrow.": "Chỉ lưu trên thiết bị này và tự xóa vào ngày mai.",
   "Add to another routine": "Thêm vào lịch tập khác",
+  "Count main muscles only": "Chỉ tính nhóm cơ chính",
+  "A set counts for the muscles an exercise mainly trains, not the ones that help.": "Một hiệp chỉ được tính cho các nhóm cơ mà bài tập chủ yếu tác động, không tính các nhóm cơ hỗ trợ.",
+  "Main muscles only": "Chỉ nhóm cơ chính",
 };

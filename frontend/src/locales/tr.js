@@ -6277,4 +6277,7 @@ export default {
   "Locker number": "Dolap numarası",
   "Stays on this device and clears itself tomorrow.": "Bu cihazda kalır ve yarın kendiliğinden silinir.",
   "Add to another routine": "Başka bir rutine ekle",
+  "Count main muscles only": "Yalnızca ana kasları say",
+  "A set counts for the muscles an exercise mainly trains, not the ones that help.": "Bir set, hareketin asıl çalıştırdığı kaslar için sayılır, yardımcı kaslar için değil.",
+  "Main muscles only": "Yalnızca ana kaslar",
 }

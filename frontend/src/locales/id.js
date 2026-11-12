@@ -6242,4 +6242,7 @@ export default {
   "Locker number": "Nomor loker",
   "Stays on this device and clears itself tomorrow.": "Tetap di perangkat ini dan terhapus sendiri besok.",
   "Add to another routine": "Tambahkan ke rutinitas lain",
+  "Count main muscles only": "Hitung otot utama saja",
+  "A set counts for the muscles an exercise mainly trains, not the ones that help.": "Satu set dihitung untuk otot yang terutama dilatih gerakan itu, bukan untuk otot pendukung.",
+  "Main muscles only": "Hanya otot utama",
 };

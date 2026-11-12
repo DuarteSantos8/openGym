@@ -6288,4 +6288,7 @@ export default {
   "Locker number": "หมายเลขล็อกเกอร์",
   "Stays on this device and clears itself tomorrow.": "อยู่ในเครื่องนี้เท่านั้น และจะลบตัวเองพรุ่งนี้",
   "Add to another routine": "เพิ่มในรูทีนอื่น",
+  "Count main muscles only": "นับเฉพาะกล้ามเนื้อหลัก",
+  "A set counts for the muscles an exercise mainly trains, not the ones that help.": "หนึ่งเซ็ตนับให้กล้ามเนื้อที่ท่านั้นฝึกเป็นหลัก ไม่นับกล้ามเนื้อที่ช่วย",
+  "Main muscles only": "เฉพาะกล้ามเนื้อหลัก",
 }

@@ -6332,4 +6332,7 @@ export default {
   "Locker number": "رقم الخزانة",
   "Stays on this device and clears itself tomorrow.": "يبقى على هذا الجهاز ويُمحى غدًا من تلقاء نفسه.",
   "Add to another routine": "أضف إلى روتين آخر",
+  "Count main muscles only": "احتساب العضلات الرئيسية فقط",
+  "A set counts for the muscles an exercise mainly trains, not the ones that help.": "تُحتسب المجموعة للعضلات التي يدرّبها التمرين أساسًا، لا للعضلات المساعدة.",
+  "Main muscles only": "العضلات الرئيسية فقط",
 }

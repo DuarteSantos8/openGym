@@ -6287,4 +6287,7 @@ export default {
   "Locker number": "Numero dell’armadietto",
   "Stays on this device and clears itself tomorrow.": "Resta su questo dispositivo e domani si cancella da solo.",
   "Add to another routine": "Aggiungi a un’altra routine",
+  "Count main muscles only": "Conta solo i muscoli principali",
+  "A set counts for the muscles an exercise mainly trains, not the ones that help.": "Una serie conta per i muscoli che l’esercizio allena soprattutto, non per quelli che aiutano.",
+  "Main muscles only": "Solo muscoli principali",
 }

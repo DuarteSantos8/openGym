@@ -6243,4 +6243,7 @@ export default {
   "Locker number": "Číslo skříňky",
   "Stays on this device and clears itself tomorrow.": "Zůstane v tomto zařízení a zítra se samo smaže.",
   "Add to another routine": "Přidat do jiné sestavy",
+  "Count main muscles only": "Počítat jen hlavní svaly",
+  "A set counts for the muscles an exercise mainly trains, not the ones that help.": "Série se počítá svalům, které cvik hlavně procvičuje, ne těm, které pomáhají.",
+  "Main muscles only": "Jen hlavní svaly",
 }

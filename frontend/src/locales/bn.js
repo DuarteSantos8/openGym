@@ -6356,4 +6356,7 @@ export default {
   "Locker number": "লকার নম্বর",
   "Stays on this device and clears itself tomorrow.": "শুধু এই ডিভাইসে থাকে, আগামীকাল নিজে থেকেই মুছে যায়।",
   "Add to another routine": "অন্য রুটিনে যোগ করুন",
+  "Count main muscles only": "শুধু প্রধান পেশি গুনুন",
+  "A set counts for the muscles an exercise mainly trains, not the ones that help.": "একটি সেট গোনা হয় ব্যায়ামটি মূলত যে পেশিগুলোকে কাজ করায় সেগুলোর জন্য, সহায়ক পেশির জন্য নয়।",
+  "Main muscles only": "শুধু প্রধান পেশি",
 }
