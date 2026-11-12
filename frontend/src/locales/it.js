@@ -6287,4 +6287,7 @@ export default {
   "Locker number": "Numero dell’armadietto",
   "Stays on this device and clears itself tomorrow.": "Resta su questo dispositivo e domani si cancella da solo.",
   "Add to another routine": "Aggiungi a un’altra routine",
+  "Repeat last workout": "Ripeti l’ultimo allenamento",
+  "Every exercise opens at the weight and reps you did last time. No progression rule changes them.": "Ogni esercizio parte dal peso e dalle ripetizioni dell’ultima volta. Nessuna regola di progressione li cambia.",
+  "This routine repeats your last workout, so the progression above does not apply to it.": "Questa routine ripete il tuo ultimo allenamento, quindi la progressione qui sopra non si applica.",
 }

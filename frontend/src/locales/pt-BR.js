@@ -4662,6 +4662,9 @@ export const PT_BR_OVERRIDES = {
   "Weight and body fat": "Peso e gordura corporal",
   "Dots": "Pontos",
   "Names": "Nomes",
+  "Repeat last workout": "Repetir o último treino",
+  "Every exercise opens at the weight and reps you did last time. No progression rule changes them.": "Cada exercício começa com o peso e as repetições da última vez. Nenhuma regra de progressão muda isso.",
+  "This routine repeats your last workout, so the progression above does not apply to it.": "Esta rotina repete seu último treino, então a progressão acima não se aplica a ela.",
 }
 
 export default { ...pt, ...PT_BR_OVERRIDES }

@@ -6270,4 +6270,7 @@ export default {
   "Locker number": "置物櫃號碼",
   "Stays on this device and clears itself tomorrow.": "只存在這台裝置上，明天會自動清除。",
   "Add to another routine": "加入其他課表",
+  "Repeat last workout": "重複上次訓練",
+  "Every exercise opens at the weight and reps you did last time. No progression rule changes them.": "每個動作都以上次的重量和次數開始，任何漸進規則都不會改變它們。",
+  "This routine repeats your last workout, so the progression above does not apply to it.": "此課表重複你上次的訓練，不適用上述漸進超負荷規則。",
 }

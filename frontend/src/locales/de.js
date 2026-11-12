@@ -6297,4 +6297,7 @@ export default {
   "Locker number": "Spindnummer",
   "Stays on this device and clears itself tomorrow.": "Bleibt auf diesem Gerät und löscht sich morgen von selbst.",
   "Add to another routine": "Zu einer anderen Routine hinzufügen",
+  "Repeat last workout": "Letztes Training wiederholen",
+  "Every exercise opens at the weight and reps you did last time. No progression rule changes them.": "Jede Übung startet mit Gewicht und Wiederholungen vom letzten Mal. Keine Progressionsregel ändert sie.",
+  "This routine repeats your last workout, so the progression above does not apply to it.": "Diese Routine wiederholt dein letztes Training, die Progression oben gilt für sie nicht.",
 }
