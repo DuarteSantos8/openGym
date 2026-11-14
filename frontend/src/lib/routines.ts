@@ -84,7 +84,7 @@ export function routineSnapshot(S: State, id: string): RoutineSnapshot | null {
   return { routine: structuredClone(S.routines[index]!), index, week, dayPlan, ...(Object.keys(dayPlanIds).length ? { dayPlanIds } : {}), seqAt, queueAt }
 }
 
-const putBack = (list: string[], at: number, id: string): string[] => {
+export const putBack = (list: string[], at: number, id: string): string[] => {
   if (list.includes(id)) return list
   const next = list.slice()
   next.splice(Math.min(at, next.length), 0, id)
