@@ -6212,4 +6212,8 @@ export default {
   "“{0}” restored.": "已恢复“{0}”。",
   "{0} deleted.": "已删除{0}。",
   "Nothing archived.": "归档里没有内容。",
+  "Starred": "已加星标",
+  "Not in a folder": "不在文件夹中",
+  "No starred routines yet.": "还没有加星标的例行训练。",
+  "Show all routines": "显示所有例行训练",
 }
