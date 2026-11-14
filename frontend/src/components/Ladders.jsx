@@ -9,7 +9,7 @@ import { allLadders, reachedRung, saveLadder, deleteLadder, STEPS_MAX, NAME_MAX 
 import { LADDER_TOP, LADDER_BOTTOM } from '../lib/progression.ts'
 import { exerciseDetailSheet, exercisePicker, confirmSheet } from '../sheets.jsx'
 import { useListReorder, moved } from '../lib/use-list-reorder.js'
-import { DEFAULT_GLYPH, glyphOf } from '../lib/glyphs.js'
+import { DEFAULT_GLYPH } from '../lib/glyphs.js'
 import RoutineTile from './RoutineTile.jsx'
 import Icon from './Icon.jsx'
 import { Button, TextField } from './ui.jsx'
