@@ -6158,7 +6158,7 @@ export default {
   "The formulas say {0}.": "Las fórmulas dicen {0}.",
   "One long picture with every set. The bigger the workout, the longer it gets.": "Una imagen larga con todas las series. Cuanto más grande el entreno, más larga sale.",
   // Routine folders: icon picker groups
-  'Split': 'Rutina',
+  'Split': 'División',
   'Kit': 'Material',
   'Session': 'Sesión',
   // Routine folders: colour and icon sheet
@@ -6167,4 +6167,20 @@ export default {
   "Brown": "Marrón",
   "Grey": "Gris",
   "Colour and icon": "Color e icono",
+  // Routine glyph names (screen readers)
+  "Pull day": "Día de tirón",
+  "Upper body": "Tren superior",
+  "Lower body": "Tren inferior",
+  "Full body": "Cuerpo completo",
+  "Pull-ups": "Dominadas",
+  "Barbell": "Barra",
+  "Weight plate": "Disco",
+  "Machine": "Máquina",
+  "Grip": "Agarre",
+  "Travel": "Viaje",
+  "Home gym": "Gimnasio en casa",
+  "Bike": "Bici",
+  "Boxing": "Boxeo",
+  "Timer": "Temporizador",
+  "Stretch": "Estiramiento",
 }

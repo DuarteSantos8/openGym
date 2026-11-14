@@ -4558,6 +4558,7 @@ export const PT_BR_OVERRIDES = {
   "Remove {0} from the routine": "Tirar {0} da rotina",
   "Round to ({0})": "Arredondar para ({0})",
   "New copy": "Nova cópia",
+  "Home gym": "Academia em casa",
 }
 
 export default { ...pt, ...PT_BR_OVERRIDES }
