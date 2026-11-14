@@ -35,7 +35,8 @@ import {
   chooseRotation, chooseFixedWeek, sequenceOf, isSimpleSequence, segmentAt, REST,
 } from '../lib/rotation.js'
 import { isOn } from '../lib/modules.js'
-import { activeRoutines, groupRoutines, folderOpen, setFolderOpen, folderOf } from '../lib/routine-folders.js'
+import { activeRoutines, groupRoutines, folderOpen, setFolderOpen, folderOf, isLive } from '../lib/routine-folders.js'
+import { routineMenu, folderMenu, duplicateRoutine } from '../components/RoutineMenus.jsx'
 import { isFavRoutine } from '../lib/routine-favs.js'
 import { routineFromWorkoutSheet } from '../components/RoutineFromWorkout.jsx'
 import { routineSources } from '../lib/session-routines.js'
@@ -213,7 +214,7 @@ export default function Plan() {
 
 // An empty routine, opened in its editor. From the Routines tab's header, and from the Schedule's
 // empty state: "Build my own plan" on Home lands there, and it said "Make one" without a way to.
-function newRoutine(update, nav, folder) {
+export function newRoutine(update, nav, folder) {
   const r = { id: uid(), name: t('New routine'), emoji: DEFAULT_GLYPH, ex: [] }
   update(s => {
     if (folder) r.folder = folder
@@ -480,6 +481,11 @@ function EditRoutines({ list, update, sub, remove, folder }) {
       {list.length > 1 && <button className="plan-handle" aria-label={t('Move {0}', x.name)} title={t('Drag to reorder')}
         {...r.handle(i)}><Icon name="chevronsUpDown" /></button>}
     </div>)}</div>
+
+// The "…" on a routine row and a folder header: the menus (components/RoutineMenus.jsx).
+function MoreButton({ name, onClick }) {
+  return <button type="button" className="plan-more" aria-label={t('More for {0}', said(name))}
+    onClick={e => { e.stopPropagation(); onClick() }}><Icon name="more" /></button>
 }
 
 function Routines({ S, update, nav }) {
@@ -489,7 +495,8 @@ function Routines({ S, update, nav }) {
   const [openFolders, setOpenFolders] = useState({})
   const toggleFolder = (f, open) => { setFolderOpen(f, open); setOpenFolders(o => ({ ...o, [f.toLowerCase()]: open })) }
   const swipe = workoutControls(S).swipeSets
-  const routines = S.routines
+  // Archived routines are not listed here (they have their own screen); they keep their place in S.routines.
+  const routines = activeRoutines(S)
   // The order of this list is the order of `S.routines`, and every other screen reads the same
   // array (the Start screen, the day sheets, the routine pickers), so moving a routine here moves
   // it everywhere (#142). A hold moves one, in Edit too (EditRoutines, HeldRoutines).
@@ -500,19 +507,8 @@ function Routines({ S, update, nav }) {
   const remove = r => deleteRoutineWithUndo(r.id)
   // The swipe's other side: a copy right below the original, named the way "Copy routine" names
   // one, and staying on this list rather than opening it.
-  const duplicate = r => {
-    const copy = copyRoutine(r, t('Copy'))
-    update(s => {
-      const at = s.routines.findIndex(x => x.id === r.id)
-      s.routines.splice(at < 0 ? s.routines.length : at + 1, 0, copy)
-    })
-    setFlash({ id: copy.id, n: ++flashSeq })
-    // With its own Undo: the toast takes the place of any Undo still showing (one toast at a
-    // time), so the newest swipe is at least the one you can take back.
-    useUI.getState().toast(t('Copied as “{0}”.', copy.name), { action: t('Undo'), onAction: () => {
-      update(s => { if (s.routines.some(x => x.id === copy.id)) deleteRoutine(s, copy.id) })
-    } })
-  }
+  // (with its own Undo: the toast takes the place of any Undo still showing, one at a time)
+  const duplicate = r => setFlash({ id: duplicateRoutine(r).id, n: ++flashSeq })
   // The weekdays a routine is on, short, in the order the week runs.
   const order = weekOrder(weekStartOf(S))
   const daysOf = id => order.filter(d => [].concat(S.week[d] || []).includes(id)).map(d => t(DAYS[d]))
@@ -553,7 +549,7 @@ function Routines({ S, update, nav }) {
             <RoutineTile r={r} />
             <div className="grow"><div className="tt">{isFavRoutine(r) && <Icon name="starFill" className="fav-star" />}{r.name}</div><div className="ss">{sub(r)}</div></div>
             <MiniBodyMap routines={[r]} tint={colorOf(r)} body={S.body} />
-            <Icon name="chevronRight" className="chev" /></div>
+            <MoreButton name={r.name} onClick={() => routineMenu(r)} /></div>
           // Swipe (v1.3.11, Settings → Swipe actions): toward the start deletes with an Undo,
           // toward the end duplicates. Edit's minus and the routine's own page stay the way in
           // for a keyboard and a screen reader.
@@ -570,10 +566,13 @@ function Routines({ S, update, nav }) {
           if (!g.folder) return list
           // A folder's header folds its routines away; where it was left is remembered here.
           return <div key={'f' + g.folder} className="plan-folder-sect">
-            <button type="button" className="plan-folder" aria-expanded={open} onClick={() => toggleFolder(g.folder, !open)}>
-              <Icon name="folder" /><span className="grow">{g.folder}</span><span className="n">{g.routines.length}</span>
-              <Icon name="chevronRight" className="chev" />
-            </button>
+            <div className="plan-folder-bar">
+              <button type="button" className="plan-folder" aria-expanded={open} onClick={() => toggleFolder(g.folder, !open)}>
+                <Icon name="folder" /><span className="grow">{g.folder}</span><span className="n">{g.routines.length}</span>
+                <Icon name="chevronRight" className="chev" />
+              </button>
+              <MoreButton name={g.folder} onClick={() => folderMenu(g.folder)} />
+            </div>
             {list}
           </div>
         })}
