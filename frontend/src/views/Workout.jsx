@@ -1,10 +1,9 @@
 import { Fragment, useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
-import { groupRoutines, folderOpen, setFolderOpen } from '../lib/routine-folders.js'
+import { groupRoutines, folderOpen, setFolderOpen, activeRoutines } from '../lib/routine-folders.js'
 import { sessionRoutineNotes } from '../lib/routine-note.ts'
 import SwipeCards from '../components/SwipeCards.jsx'
 import SwipeRow from '../components/SwipeRow.jsx'
 import { useNavigate } from 'react-router-dom'
-import { useStore } from '../store/useStore.js'
 import { askLayout, shouldAskLayout } from '../components/LayoutPick.jsx'
 import { workoutControls } from '../lib/workout-controls.js'
 import { useUI } from '../store/useUI.js'
@@ -141,7 +140,7 @@ function StartChooser() {
   const todayName = todayRoutines.map(r => r.name).join(' + ')
   const todayOvr = dayOverridden(S, todayISO(), todayISO()) // a fulfilled pin is no override
   const idSet = new Set(todayIds)
-  const others = S.routines.filter(r => !idSet.has(r.id))
+  const others = activeRoutines(S).filter(r => !idSet.has(r.id))
   return <div className="narrow">
     <div className="hdr"><div><h1>{t('Start workout')}</h1><div className="sub">{t(DAYN[new Date().getDay()])} · {todayRoutines.length ? t('today is {0}', todayName) : t('rest day, but no one’s stopping you')}</div></div></div>
     {todayRoutines.length > 0 && <div className="card" style={{ borderColor: 'var(--acc)' }}>

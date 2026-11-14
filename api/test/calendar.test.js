@@ -136,3 +136,10 @@ test('modern routine glyph keys render as Unicode emojis while omitted icons sta
     .filter(e => e['DTSTART;VALUE=DATE'] === '20261104');
   assert.deepEqual(wed.map(e => e.SUMMARY), ['🏋️ Push', '🏃 Run', '🏋️ Old', 'Plain']);
 });
+
+test('an archived routine is not in the feed', () => {
+  const arch = { ...S, routines: S.routines.map(r => r.id === 'c' ? { ...r, archived: true } : r) };
+  assert.deepEqual(dayRoutines(arch, '2026-11-13', NOW), []);
+  assert.equal(buildIcs(arch, { now: NOW }).includes('Legs'), false);
+  assert.equal(buildIcs(S, { now: NOW }).includes('Legs'), true);
+});

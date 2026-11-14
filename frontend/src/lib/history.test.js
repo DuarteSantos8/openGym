@@ -1795,3 +1795,12 @@ describe('setLabel — with a weight unit', () => {
     expect(setLabel(CARDIO, { min: 20, speed: 10, done: true }, { id: CARDIO, mode: 'cardio' }, undefined, 'kg')).toBe('20 min @ 10 km/h')
   })
 })
+
+describe('an archived routine is out of the plan', () => {
+  const routines = [{ id: 'r1', name: 'A', ex: [{ id: '1' }] }, { id: 'r2', name: 'B', ex: [{ id: '2' }], archived: true }]
+  const ISO = '2026-08-19'                       // a Wednesday
+  it('skips it on its weekday and as a day override, as if deleted', () => {
+    expect(effectiveRoutineIds({ routines, week: { 3: ['r1', 'r2'] }, dayPlan: {} }, ISO)).toEqual(['r1'])
+    expect(effectiveRoutineIds({ routines, week: { 3: ['r1'] }, dayPlan: { [ISO]: 'r2' } }, ISO)).toEqual(['r1'])
+  })
+})

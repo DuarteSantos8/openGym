@@ -12,6 +12,7 @@ import { useListReorder, moved } from '../lib/use-list-reorder.js'
 import { DEFAULT_GLYPH } from '../lib/glyphs.js'
 import RoutineTile from './RoutineTile.jsx'
 import Icon from './Icon.jsx'
+import { activeRoutines } from '../lib/routine-folders.js'
 import { Button, TextField } from './ui.jsx'
 
 /* Skill ladders (lib/ladders.js): bodyweight chains from easier to harder. Exercises → Ladders
@@ -57,7 +58,7 @@ function TrainIt ({ ladder, rung, close }) {
     <h3 className={exerciseNameClass(ex)}>{t('Train {0}', exerciseNameFor(ex))}</h3>
     <div className="muted small" style={{ marginBottom: 12 }}>{t('Three sets, from {0} up to {1} reps. Every set at {1} and the next rung is yours.', LADDER_BOTTOM, LADDER_TOP)}</div>
     <div className="list">
-      {S.routines.map(r => <button type="button" key={r.id} className="item" onClick={() => put(r.id)}>
+      {activeRoutines(S).map(r => <button type="button" key={r.id} className="item" onClick={() => put(r.id)}>
         <RoutineTile r={r} />
         <span className="grow"><span className="tt">{r.name}</span></span>
         {r.ex.some(e => ladder.steps.includes(e.id)) && <span className="tag">{t('moves up')}</span>}
