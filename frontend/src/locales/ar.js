@@ -6212,4 +6212,8 @@ export default {
   "Sets {0} to failure": "المجموعات {0} حتى الفشل",
   "The formulas say {0}.": "المعادلات تقول {0}.",
   "One long picture with every set. The bigger the workout, the longer it gets.": "صورة طويلة فيها كل المجموعات. كلما كبر التمرين، طالت الصورة.",
+  // Routine folders: icon picker groups
+  'Split': 'التقسيم',
+  'Kit': 'العتاد',
+  'Session': 'الجلسة',
 }

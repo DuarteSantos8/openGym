@@ -6167,4 +6167,8 @@ export default {
   "Sets {0} to failure": "Serie {0} a cedimento",
   "The formulas say {0}.": "Secondo le formule: {0}.",
   "One long picture with every set. The bigger the workout, the longer it gets.": "Un’immagine lunga con ogni serie. Più è grande l’allenamento, più si allunga.",
+  // Routine folders: icon picker groups
+  'Split': 'Split',
+  'Kit': 'Attrezzi',
+  'Session': 'Sessione',
 }

@@ -6150,4 +6150,8 @@ export default {
   "Sets {0} to failure": "第 {0} 組做到力竭",
   "The formulas say {0}.": "公式算出 {0}。",
   "One long picture with every set. The bigger the workout, the longer it gets.": "一張長圖，列出每一組。訓練越多，圖越長。",
+  // Routine folders: icon picker groups
+  'Split': '分化',
+  'Kit': '器材',
+  'Session': '訓練課',
 }

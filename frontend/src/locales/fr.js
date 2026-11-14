@@ -6157,4 +6157,8 @@ export default {
   "Sets {0} to failure": "Séries {0} jusqu’à l’échec",
   "The formulas say {0}.": "Selon les formules : {0}.",
   "One long picture with every set. The bigger the workout, the longer it gets.": "Une longue image avec chaque série. Plus la séance est grosse, plus elle s’allonge.",
+  // Routine folders: icon picker groups
+  'Split': 'Split',
+  'Kit': 'Matériel',
+  'Session': 'Séance',
 }

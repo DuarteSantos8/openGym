@@ -6204,4 +6204,8 @@ export default {
   "Sets {0} to failure": "Set {0} till failure",
   "The formulas say {0}.": "Formlerna säger {0}.",
   "One long picture with every set. The bigger the workout, the longer it gets.": "En lång bild med varje set. Ju större pass, desto längre blir den.",
+  // Routine folders: icon picker groups
+  'Split': 'Split',
+  'Kit': 'Utrustning',
+  'Session': 'Pass',
 }

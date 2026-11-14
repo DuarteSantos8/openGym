@@ -6157,4 +6157,8 @@ export default {
   "Sets {0} to failure": "सेट {0} फेलियर तक",
   "The formulas say {0}.": "फ़ॉर्मूले कहते हैं {0}।",
   "One long picture with every set. The bigger the workout, the longer it gets.": "हर सेट के साथ एक लंबी तस्वीर। वर्कआउट जितना बड़ा, तस्वीर उतनी लंबी।",
+  // Routine folders: icon picker groups
+  'Split': 'स्प्लिट',
+  'Kit': 'सामान',
+  'Session': 'सेशन',
 }
