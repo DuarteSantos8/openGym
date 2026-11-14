@@ -6218,4 +6218,7 @@ export default {
   "Show all routines": "Mostrar todas las rutinas",
   "No routines here yet.": "Aún no hay rutinas aquí.",
   "New routine in this folder": "Nueva rutina en esta carpeta",
+  "Favourites only, {0} of {1}": "Solo favoritas, {0} de {1}",
+  "Show all": "Mostrar todas",
+  "Tap … on a routine, then Add to favourites.": "Toca … en una rutina y luego Añadir a favoritos.",
 }

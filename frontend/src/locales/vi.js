@@ -6184,4 +6184,7 @@ export default {
   "Show all routines": "Hiện tất cả bài tập",
   "No routines here yet.": "Chưa có lịch tập nào ở đây.",
   "New routine in this folder": "Lịch tập mới trong thư mục này",
+  "Favourites only, {0} of {1}": "Chỉ mục yêu thích, {0} trên {1}",
+  "Show all": "Hiện tất cả",
+  "Tap … on a routine, then Add to favourites.": "Chạm … ở một bài tập, rồi chọn Thêm vào yêu thích.",
 };
