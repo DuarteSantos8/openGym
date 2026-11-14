@@ -21,6 +21,7 @@ interface SlotSetup { restSec: number; note: string; warmupRows?: OwnWarmupRow[]
 export function copyRoutine(routine: Routine, suffix: string = 'Copy'): Routine {
   const copy = structuredClone(routine)
   copy.id = uid()
+  delete copy.archived
   // "Push (Copy)" copied again becomes "Push (Copy 2)", not "Push (Copy) (Copy)".
   const esc = suffix.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
   const m = new RegExp('^(.*) \\(' + esc + '(?: (\\d+))?\\)$').exec(routine.name || '')
