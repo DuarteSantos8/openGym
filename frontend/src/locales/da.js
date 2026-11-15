@@ -6112,4 +6112,9 @@ export default {
   "Hold each rep (s)": "Hold i hver gentagelse (sek.)",
   "Every rep: into position, hold {0} s, back to rest. The workout has a guide that counts it.": "Hver gentagelse: ind i positionen, hold {0} sek., tilbage til hvile. Under træningen tæller en guide for dig.",
   "For rehab and control work: stop in the position on every rep. 0 is off.": "Til genoptræning og kontrolleret arbejde: bliv i positionen i hver gentagelse. 0 er slået fra.",
+  "Collapse": "Fold sammen",
+  "bpm": "bpm",
+  "Average {0} · Max {1} bpm": "Gns. {0} · maks. {1} bpm",
+  "Heart rate curve": "Pulskurve",
+  "A line under the progress bar while your Apple Watch measures it. Tap it for the whole session.": "En linje under statuslinjen, mens dit Apple Watch måler den. Tryk for hele træningen.",
 }

@@ -6168,4 +6168,9 @@ export default {
   "Hold each rep (s)": "Išlaikymas kiekviename pakartojime (s)",
   "Every rep: into position, hold {0} s, back to rest. The workout has a guide that counts it.": "Kiekvienas pakartojimas: į padėtį, išlaikyk {0} s, atgal į ramybę. Treniruotėje vedlys skaičiuoja už tave.",
   "For rehab and control work: stop in the position on every rep. 0 is off.": "Reabilitacijai ir kontroliuojamam darbui: kiekviename pakartojime sustok padėtyje. 0 išjungta.",
+  "Collapse": "Suskleisti",
+  "bpm": "k./min",
+  "Average {0} · Max {1} bpm": "Vid. {0} · daug. {1} k./min",
+  "Heart rate curve": "Pulso kreivė",
+  "A line under the progress bar while your Apple Watch measures it. Tap it for the whole session.": "Eilutė po pažangos juosta, kol Apple Watch jį matuoja. Paliesk, kad matytum visą treniruotę.",
 }

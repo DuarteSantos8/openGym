@@ -6137,4 +6137,9 @@ export default {
   "Hold each rep (s)": "Tahan tiap repetisi (dtk)",
   "Every rep: into position, hold {0} s, back to rest. The workout has a guide that counts it.": "Tiap repetisi: ke posisi, tahan {0} dtk, kembali istirahat. Saat latihan, panduan menghitungnya untukmu.",
   "For rehab and control work: stop in the position on every rep. 0 is off.": "Untuk rehabilitasi dan gerakan terkontrol: diam di posisi pada tiap repetisi. 0 berarti mati.",
+  "Collapse": "Ciutkan",
+  "bpm": "bpm",
+  "Average {0} · Max {1} bpm": "Rata-rata {0} · Maks {1} bpm",
+  "Heart rate curve": "Kurva detak jantung",
+  "A line under the progress bar while your Apple Watch measures it. Tap it for the whole session.": "Satu baris di bawah bilah kemajuan selama Apple Watch-mu mengukurnya. Ketuk untuk seluruh sesi.",
 };

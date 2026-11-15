@@ -6172,4 +6172,9 @@ export default {
   "Hold each rep (s)": "每次保持（秒）",
   "Every rep: into position, hold {0} s, back to rest. The workout has a guide that counts it.": "每一次：到位，保持 {0} 秒，回到放松。训练中会有引导帮你计数。",
   "For rehab and control work: stop in the position on every rep. 0 is off.": "适合康复和控制训练：每一次都在该姿势停住。0 为关闭。",
+  "Collapse": "收起",
+  "bpm": "次/分",
+  "Average {0} · Max {1} bpm": "平均 {0} · 最高 {1} bpm",
+  "Heart rate curve": "心率曲线",
+  "A line under the progress bar while your Apple Watch measures it. Tap it for the whole session.": "Apple Watch 测量时，在进度条下方显示一行。轻点查看整场训练。",
 }

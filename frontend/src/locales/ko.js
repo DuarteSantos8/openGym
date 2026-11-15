@@ -6172,4 +6172,9 @@ export default {
   "Hold each rep (s)": "매 반복 유지 (초)",
   "Every rep: into position, hold {0} s, back to rest. The workout has a guide that counts it.": "매 반복: 자세를 잡고 {0}초 유지한 뒤 휴식 자세로. 운동 중에는 가이드가 대신 세어 줘요.",
   "For rehab and control work: stop in the position on every rep. 0 is off.": "재활과 통제된 운동용: 매 반복마다 그 자세에서 멈춰요. 0이면 꺼짐.",
+  "Collapse": "접기",
+  "bpm": "bpm",
+  "Average {0} · Max {1} bpm": "평균 {0} · 최대 {1} bpm",
+  "Heart rate curve": "심박수 곡선",
+  "A line under the progress bar while your Apple Watch measures it. Tap it for the whole session.": "Apple Watch가 측정하는 동안 진행 막대 아래에 한 줄로 표시돼요. 탭하면 운동 전체를 볼 수 있어요.",
 }

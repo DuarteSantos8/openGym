@@ -6251,4 +6251,9 @@ export default {
   "Hold each rep (s)": "প্রতি রেপে ধরে রাখা (সেকেন্ড)",
   "Every rep: into position, hold {0} s, back to rest. The workout has a guide that counts it.": "প্রতি রেপ: পজিশনে যান, {0} সেকেন্ড ধরে রাখুন, তারপর বিশ্রামে ফিরুন। ওয়ার্কআউটে গাইড আপনার হয়ে গুনে দেয়।",
   "For rehab and control work: stop in the position on every rep. 0 is off.": "রিহ্যাব ও নিয়ন্ত্রিত ব্যায়ামের জন্য: প্রতি রেপে পজিশনে থামুন। 0 মানে বন্ধ।",
+  "Collapse": "গুটিয়ে নিন",
+  "bpm": "bpm",
+  "Average {0} · Max {1} bpm": "গড় {0} · সর্বোচ্চ {1} bpm",
+  "Heart rate curve": "হৃদস্পন্দনের রেখা",
+  "A line under the progress bar while your Apple Watch measures it. Tap it for the whole session.": "অগ্রগতি দণ্ডের নিচে একটি লাইন, যতক্ষণ আপনার Apple Watch এটি মাপে। পুরো সেশন দেখতে ট্যাপ করুন।",
 }

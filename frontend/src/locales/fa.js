@@ -6138,4 +6138,9 @@ export default {
   "Hold each rep (s)": "نگه‌داشتن هر تکرار (ث)",
   "Every rep: into position, hold {0} s, back to rest. The workout has a guide that counts it.": "هر تکرار: به وضعیت برو، {0} ث نگه دار، به حالت استراحت برگرد. در تمرین، راهنما برایت می‌شمارد.",
   "For rehab and control work: stop in the position on every rep. 0 is off.": "برای توانبخشی و حرکت کنترل‌شده: در هر تکرار در وضعیت بمان. 0 یعنی خاموش.",
+  "Collapse": "جمع کردن",
+  "bpm": "ضربان در دقیقه",
+  "Average {0} · Max {1} bpm": "میانگین {0} · بیشینه {1} ضربان در دقیقه",
+  "Heart rate curve": "منحنی ضربان قلب",
+  "A line under the progress bar while your Apple Watch measures it. Tap it for the whole session.": "یک خط زیر نوار پیشرفت تا وقتی Apple Watch آن را اندازه می‌گیرد. برای کل جلسه رویش بزن.",
 }

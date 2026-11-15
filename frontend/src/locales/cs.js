@@ -6138,4 +6138,9 @@ export default {
   "Hold each rep (s)": "Výdrž v každém opakování (s)",
   "Every rep: into position, hold {0} s, back to rest. The workout has a guide that counts it.": "Každé opakování: do pozice, výdrž {0} s, zpět do klidu. Při tréninku za tebe počítá průvodce.",
   "For rehab and control work: stop in the position on every rep. 0 is off.": "Pro rehabilitaci a kontrolovaný pohyb: v každém opakování zůstaň v pozici. 0 je vypnuto.",
+  "Collapse": "Sbalit",
+  "bpm": "tepů/min",
+  "Average {0} · Max {1} bpm": "Průměr {0} · max {1} tepů/min",
+  "Heart rate curve": "Křivka tepu",
+  "A line under the progress bar while your Apple Watch measures it. Tap it for the whole session.": "Řádek pod ukazatelem postupu, dokud ho Apple Watch měří. Klepni pro celý trénink.",
 }

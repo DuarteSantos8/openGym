@@ -4574,6 +4574,11 @@ export const PT_BR_OVERRIDES = {
   "Hold each rep (s)": "Manter cada repetição (s)",
   "Every rep: into position, hold {0} s, back to rest. The workout has a guide that counts it.": "Cada repetição: vá para a posição, mantenha {0} s, volte ao repouso. No treino, um guia conta para você.",
   "For rehab and control work: stop in the position on every rep. 0 is off.": "Para reabilitação e trabalho controlado: fique na posição em cada repetição. 0 desliga.",
+  "Collapse": "Recolher",
+  "bpm": "bpm",
+  "Average {0} · Max {1} bpm": "Média {0} · Máx. {1} bpm",
+  "Heart rate curve": "Curva da frequência cardíaca",
+  "A line under the progress bar while your Apple Watch measures it. Tap it for the whole session.": "Uma linha abaixo da barra de progresso enquanto seu Apple Watch mede. Toque para ver o treino todo.",
 }
 
 export default { ...pt, ...PT_BR_OVERRIDES }
