@@ -11,10 +11,10 @@ import { reportData } from './report.js'
 import { todayISO } from './format.ts'
 import { recapPeriod } from './recap-period.ts'
 import { streakWeeks } from './streak.ts'
-import { isOn } from './modules.js'
+import { partOn } from './modules.js'
 
 
-export const recapOn = S => S?.recap !== false && isOn(S, 'motivation')
+export const recapOn = S => S?.recap !== false && partOn(S, 'motivation', 'recaps')
 
 export { recapPeriod }
 

@@ -17,7 +17,7 @@
 // module (Settings → Modules) a card belongs to: with it off the card is not offered at all.
 
 import { recapPeriod } from './recap-period.ts'
-import { isOn } from './modules.js'
+import { anyPartOn } from './modules.js'
 
 export const PAGES = {
   home: [
@@ -52,7 +52,7 @@ export const PAGES = {
     { id: 'time', label: 'Time per exercise', group: 'effort' },
     // The list of pages behind Stats (Journal, Tools, …): under Body, or at the end of Lifts when
     // the Body module is off. Its rows can be switched off one by one too (STATS_LINKS).
-    { id: 'links', label: 'More to explore', group: S => (isOn(S, 'body') ? 'body' : 'lifts') },
+    { id: 'links', label: 'More to explore', group: S => (anyPartOn(S, 'body') ? 'body' : 'lifts') },
   ],
 }
 

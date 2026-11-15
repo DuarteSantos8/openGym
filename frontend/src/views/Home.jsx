@@ -44,7 +44,7 @@ import { FastingLine } from '../components/SisterApps.jsx'
 import { ChallengesCard } from '../components/Challenges.jsx'
 import { MeasurementsCard } from '../components/MeasurementsCard.jsx'
 import LockerLine from '../components/LockerLine.jsx'
-import { isOn } from '../lib/modules.js'
+import { isOn, partOn } from '../lib/modules.js'
 import { Arranged, CustomizeLink } from '../components/PageLayout.jsx'
 
 // Home = what to do now + a quick glance. Deep charts & history live in Stats.
@@ -282,7 +282,7 @@ export default function Home() {
     <SeasonDeco spot="home-advent" />
 
     {/* December and January: the year in openGym is ready (lib/wrapped.js homeCardYear). */}
-    {on('motivation') && <WrappedHomeCard S={S} />}
+    {partOn(S, 'motivation', 'year') && <WrappedHomeCard S={S} />}
 
     {!S.routines.length && !S.active && (
       <div className="card">
@@ -294,7 +294,7 @@ export default function Home() {
 
     {/* A new profile picks how forgiving its streak is, once, right under the plan it starts with
         (components/StreakRule.jsx). */}
-    {on('motivation') && S.streakRuleAsk === true && !S.streakRule && <StreakRuleWelcome />}
+    {partOn(S, 'motivation', 'streak') && S.streakRuleAsk === true && !S.streakRule && <StreakRuleWelcome />}
 
     {/* The streak opens its calendar from its text (CardHead open); the weekly-sets line and the
         party banner are buttons of their own beside it, not inside a card that is a button. */}
@@ -318,7 +318,7 @@ export default function Home() {
           <LockerLine />
         </div>
       ) },
-      { id: 'bodyweight', node: on('body') && <div className="card">
+      { id: 'bodyweight', node: partOn(S, 'body', 'weight') && <div className="card">
       {/* one trailing action, Log; the goal lives with the goal line and the weigh-ins below (P2) */}
       <CardHead icon="scale" tint="var(--teal)" title={t('Body weight')} className="bw-head"
         action={<Button size="sm" icon="plus" onClick={() => bwSheet()}>{t('Log')}</Button>} />
@@ -356,8 +356,8 @@ export default function Home() {
       </>}
     </div> },
       // The measurements you track, last reading and a small line each (components/MeasurementsCard.jsx).
-      { id: 'measurements', node: on('body') && <MeasurementsCard S={S} /> },
-      { id: 'streak', node: on('motivation') ? <div className="card tap-host streak-card">
+      { id: 'measurements', node: partOn(S, 'body', 'measurements') && <MeasurementsCard S={S} /> },
+      { id: 'streak', node: partOn(S, 'motivation', 'streak') ? <div className="card tap-host streak-card">
       <SeasonDeco spot="home-streak" />
       {/* in season, a Santa hat on the flame (components/Seasonal.jsx) */}
       <CardHead className="streak-head" glyph={<span className="streak-flame-wrap"><StreakFlame lit={streak.current > 0} /><SeasonDeco spot="streak-flame" /></span>}
@@ -371,7 +371,7 @@ export default function Home() {
       {/* Straight to Stats → Lifts, where the card is, not to the top of Overview (P5 deep link). */}
       {S.homeMuscleSets === true && <WeeklySetsHomeLine S={S} onOpen={() => nav('/stats?section=lifts')} />}
     </div>
-      // Motivation off: no streak card, but the weekly sets line it carried keeps a card of its own.
+      // The streak off: no streak card, but the weekly sets line it carried keeps a card of its own.
       : S.homeMuscleSets === true && <div className="card wsets-solo"><WeeklySetsHomeLine S={S} onOpen={() => nav('/stats?section=lifts')} /></div> },
     ]} />
     <CustomizeLink page="home" />

@@ -19,7 +19,7 @@ import { isAssisted, isCardio } from './exercises.ts'
 import { MUSCLES, loadOfWorkouts } from './muscles.ts'
 import { isoOf, weekKey, weekStartOf, weekOrder } from './format.ts'
 import { LB_KG } from './units.js'
-import { isOn } from './modules.js'
+import { partOn } from './modules.js'
 // The seasonal QA clock (dev server and screenshot builds only; in a release it is plain new Date()).
 import { seasonNow } from './season-clock.js'
 
@@ -90,7 +90,7 @@ export function withYear(S, list, year) {
   const next = [...new Set([...w[list], year])].sort((a, b) => a - b).slice(-5)
   return { ...w, [list]: next }
 }
-export const notifyOn = S => S?.wrappedNotify !== false && isOn(S, 'motivation')
+export const notifyOn = S => S?.wrappedNotify !== false && partOn(S, 'motivation', 'year')
 
 /** The year Home's card is about now, or null: in season, with workouts that year, not yet opened or dismissed. */
 export function homeCardYear(S, now = new Date()) {
