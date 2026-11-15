@@ -41,4 +41,10 @@ describe('Your warm-up ramp', () => {
     await act(async () => { btn('Save').click() })
     expect('warmupRamp' in mocks.S).toBe(false)
   })
+  it('stays in shares, since one fixed weight cannot fit every exercise', () => {
+    act(() => root.render(<WarmupRampSheet close={vi.fn()} />))
+    expect(host.querySelectorAll('.warmup-row')).toHaveLength(4)
+    expect(host.querySelector('.warmup-load')).toBeNull()
+    expect([...host.querySelectorAll('button')].some(b => /Switch to/.test(b.getAttribute('aria-label') || ''))).toBe(false)
+  })
 })
