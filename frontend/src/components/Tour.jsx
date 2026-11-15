@@ -499,9 +499,9 @@ function Run({ at, flow = 'tour' }) {
   useEffect(() => {
     if (!ready || !step.go || !reached(step, loc.pathname)) return
     if (step.id === 'p-new') {
-      // The screen is the user's on this stop: a routine already there opened is not the new one.
       const id = loc.pathname.split('/').pop()
-      if (entryRef.current.routines?.includes(id)) return
+      // The stop is "make one": a routine that was already there is not it (Save would replace it), so back to Plan.
+      if (entryRef.current.routines?.includes(id)) { nav('/plan', { replace: true }); return }
       madeRef.current = id
     }
     go(1)
