@@ -6123,4 +6123,9 @@ export default {
   "Sets {0} to failure": "Série {0} do selhání",
   "The formulas say {0}.": "Podle vzorců: {0}.",
   "One long picture with every set. The bigger the workout, the longer it gets.": "Jeden dlouhý obrázek se všemi sériemi. Čím větší trénink, tím je delší.",
+  "Collapse": "Sbalit",
+  "bpm": "tepů/min",
+  "Average {0} · Max {1} bpm": "Průměr {0} · max {1} tepů/min",
+  "Heart rate curve": "Křivka tepu",
+  "A line under the progress bar while your Apple Watch measures it. Tap it for the whole session.": "Řádek pod ukazatelem postupu, dokud ho Apple Watch měří. Klepni pro celý trénink.",
 }

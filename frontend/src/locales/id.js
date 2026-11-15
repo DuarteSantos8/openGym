@@ -6122,4 +6122,9 @@ export default {
   "Sets {0} to failure": "Set {0} hingga tak kuat lagi",
   "The formulas say {0}.": "Rumusnya bilang {0}.",
   "One long picture with every set. The bigger the workout, the longer it gets.": "Satu gambar panjang berisi semua set. Makin besar latihannya, makin panjang gambarnya.",
+  "Collapse": "Ciutkan",
+  "bpm": "bpm",
+  "Average {0} · Max {1} bpm": "Rata-rata {0} · Maks {1} bpm",
+  "Heart rate curve": "Kurva detak jantung",
+  "A line under the progress bar while your Apple Watch measures it. Tap it for the whole session.": "Satu baris di bawah bilah kemajuan selama Apple Watch-mu mengukurnya. Ketuk untuk seluruh sesi.",
 };

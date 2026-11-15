@@ -6123,4 +6123,9 @@ export default {
   "Sets {0} to failure": "ست‌های {0} تا ناتوانی",
   "The formulas say {0}.": "فرمول‌ها می‌گویند {0}.",
   "One long picture with every set. The bigger the workout, the longer it gets.": "یک تصویر بلند با همه‌ی ست‌ها. هرچه تمرین بزرگ‌تر، تصویر بلندتر.",
+  "Collapse": "جمع کردن",
+  "bpm": "ضربان در دقیقه",
+  "Average {0} · Max {1} bpm": "میانگین {0} · بیشینه {1} ضربان در دقیقه",
+  "Heart rate curve": "منحنی ضربان قلب",
+  "A line under the progress bar while your Apple Watch measures it. Tap it for the whole session.": "یک خط زیر نوار پیشرفت تا وقتی Apple Watch آن را اندازه می‌گیرد. برای کل جلسه رویش بزن.",
 }

@@ -6157,4 +6157,9 @@ export default {
   "Sets {0} to failure": "Setler {0} tükenişe kadar",
   "The formulas say {0}.": "Formüller {0} diyor.",
   "One long picture with every set. The bigger the workout, the longer it gets.": "Her seti içeren tek uzun bir görsel. Antrenman büyüdükçe görsel de uzar.",
+  "Collapse": "Daralt",
+  "bpm": "bpm",
+  "Average {0} · Max {1} bpm": "Ortalama {0} · Maks. {1} bpm",
+  "Heart rate curve": "Nabız eğrisi",
+  "A line under the progress bar while your Apple Watch measures it. Tap it for the whole session.": "Apple Watch ölçerken ilerleme çubuğunun altında bir satır. Tüm antrenman için dokun.",
 }

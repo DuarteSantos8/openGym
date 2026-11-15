@@ -6097,4 +6097,9 @@ export default {
   "Sets {0} to failure": "Sæt {0} til failure",
   "The formulas say {0}.": "Formlerne siger {0}.",
   "One long picture with every set. The bigger the workout, the longer it gets.": "Ét langt billede med hvert eneste sæt. Jo større træning, jo længere bliver det.",
+  "Collapse": "Fold sammen",
+  "bpm": "bpm",
+  "Average {0} · Max {1} bpm": "Gns. {0} · maks. {1} bpm",
+  "Heart rate curve": "Pulskurve",
+  "A line under the progress bar while your Apple Watch measures it. Tap it for the whole session.": "En linje under statuslinjen, mens dit Apple Watch måler den. Tryk for hele træningen.",
 }

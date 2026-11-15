@@ -6167,4 +6167,9 @@ export default {
   "Sets {0} to failure": "Serie {0} a cedimento",
   "The formulas say {0}.": "Secondo le formule: {0}.",
   "One long picture with every set. The bigger the workout, the longer it gets.": "Un’immagine lunga con ogni serie. Più è grande l’allenamento, più si allunga.",
+  "Collapse": "Comprimi",
+  "bpm": "bpm",
+  "Average {0} · Max {1} bpm": "Media {0} · Max {1} bpm",
+  "Heart rate curve": "Curva del battito",
+  "A line under the progress bar while your Apple Watch measures it. Tap it for the whole session.": "Una riga sotto la barra di avanzamento mentre il tuo Apple Watch lo misura. Toccala per tutta la sessione.",
 }

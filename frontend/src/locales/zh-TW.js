@@ -6150,4 +6150,9 @@ export default {
   "Sets {0} to failure": "第 {0} 組做到力竭",
   "The formulas say {0}.": "公式算出 {0}。",
   "One long picture with every set. The bigger the workout, the longer it gets.": "一張長圖，列出每一組。訓練越多，圖越長。",
+  "Collapse": "收合",
+  "bpm": "次/分",
+  "Average {0} · Max {1} bpm": "平均 {0} · 最高 {1} bpm",
+  "Heart rate curve": "心率曲線",
+  "A line under the progress bar while your Apple Watch measures it. Tap it for the whole session.": "Apple Watch 測量時，在進度條下方顯示一行。輕點查看整場訓練。",
 }

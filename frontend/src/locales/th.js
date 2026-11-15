@@ -6168,4 +6168,9 @@ export default {
   "Sets {0} to failure": "เซ็ต {0} จนหมดแรง",
   "The formulas say {0}.": "สูตรคำนวณบอกว่า {0}",
   "One long picture with every set. The bigger the workout, the longer it gets.": "ภาพยาวภาพเดียวที่มีทุกเซต ยิ่งออกกำลังกายเยอะ ภาพก็ยิ่งยาว",
+  "Collapse": "ย่อ",
+  "bpm": "bpm",
+  "Average {0} · Max {1} bpm": "เฉลี่ย {0} · สูงสุด {1} bpm",
+  "Heart rate curve": "กราฟอัตราการเต้นของหัวใจ",
+  "A line under the progress bar while your Apple Watch measures it. Tap it for the whole session.": "หนึ่งบรรทัดใต้แถบความคืบหน้าขณะที่ Apple Watch วัดอยู่ แตะเพื่อดูทั้งเซสชัน",
 }

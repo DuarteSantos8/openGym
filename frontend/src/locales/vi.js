@@ -6123,4 +6123,9 @@ export default {
   "Sets {0} to failure": "Hiệp {0} đến thất bại",
   "The formulas say {0}.": "Các công thức cho ra {0}.",
   "One long picture with every set. The bigger the workout, the longer it gets.": "Một ảnh dài có đủ mọi hiệp. Buổi tập càng dài, ảnh càng dài.",
+  "Collapse": "Thu gọn",
+  "bpm": "bpm",
+  "Average {0} · Max {1} bpm": "Trung bình {0} · Tối đa {1} bpm",
+  "Heart rate curve": "Đường nhịp tim",
+  "A line under the progress bar while your Apple Watch measures it. Tap it for the whole session.": "Một dòng dưới thanh tiến trình khi Apple Watch đo. Chạm để xem cả buổi tập.",
 };

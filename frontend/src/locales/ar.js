@@ -6212,4 +6212,9 @@ export default {
   "Sets {0} to failure": "المجموعات {0} حتى الفشل",
   "The formulas say {0}.": "المعادلات تقول {0}.",
   "One long picture with every set. The bigger the workout, the longer it gets.": "صورة طويلة فيها كل المجموعات. كلما كبر التمرين، طالت الصورة.",
+  "Collapse": "طي",
+  "bpm": "نبضة/د",
+  "Average {0} · Max {1} bpm": "المتوسط {0} · الأقصى {1} نبضة/د",
+  "Heart rate curve": "منحنى النبض",
+  "A line under the progress bar while your Apple Watch measures it. Tap it for the whole session.": "سطر تحت شريط التقدّم بينما تقيسه Apple Watch. المسه لرؤية الحصة كاملة.",
 }
