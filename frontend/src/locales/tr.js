@@ -6063,4 +6063,10 @@ export default {
   "Yours. Pick it in the app on your phone: Settings, Look & Home, App icon.": "Senin. Telefonundaki uygulamada seç: Ayarlar, Görünüm ve Ana sayfa, Uygulama simgesi.",
   "Yours. Settings, Look & Home, App icon.": "Senin. Ayarlar, Görünüm ve Ana sayfa, Uygulama simgesi.",
   "openGym has a little sister. Food, supplements and body weight, on your own server like openGym, no ads, nobody reading along. It is in private beta, and you are early.": "openGym'in bir küçük kız kardeşi var. Yemek, takviyeler ve vücut ağırlığı, openGym gibi kendi sunucunda, reklamsız ve kimse okumadan. Kapalı betada ve sen erken geldin.",
+  "Wallpaper colors": "Duvar kâğıdı renkleri",
+  "The accent and the backgrounds follow your wallpaper. Just for this phone.": "Vurgu rengi ve arka planlar duvar kâğıdına uyar. Yalnızca bu telefonda.",
+  "Wallpaper": "Duvar kâğıdı",
+  "Watch colors": "Saat renkleri",
+  "From the watch face": "Saat kadranından",
+  "From the watch face needs Wear OS 6 on a watch that shares its colors, like a Pixel Watch. Others keep the app’s color.": "Saat kadranından renkler, renklerini paylaşan bir saatte Wear OS 6 gerektirir, örneğin Pixel Watch. Diğerleri uygulamanın rengini korur.",
 }

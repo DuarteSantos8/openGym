@@ -6028,4 +6028,10 @@ export default {
   "Yours. Pick it in the app on your phone: Settings, Look & Home, App icon.": "Milikmu. Pilih di aplikasi di ponselmu: Pengaturan, Tampilan & Beranda, Ikon aplikasi.",
   "Yours. Settings, Look & Home, App icon.": "Milikmu. Pengaturan, Tampilan & Beranda, Ikon aplikasi.",
   "openGym has a little sister. Food, supplements and body weight, on your own server like openGym, no ads, nobody reading along. It is in private beta, and you are early.": "openGym punya adik perempuan. Makanan, suplemen, dan berat badan, di servermu sendiri seperti openGym, tanpa iklan dan tanpa ada yang mengintip. Masih beta privat, dan kamu datang lebih awal.",
+  "Wallpaper colors": "Warna wallpaper",
+  "The accent and the backgrounds follow your wallpaper. Just for this phone.": "Warna aksen dan latar mengikuti wallpaper kamu. Hanya di ponsel ini.",
+  "Wallpaper": "Wallpaper",
+  "Watch colors": "Warna jam",
+  "From the watch face": "Dari tampilan jam",
+  "From the watch face needs Wear OS 6 on a watch that shares its colors, like a Pixel Watch. Others keep the app’s color.": "Warna dari tampilan jam butuh Wear OS 6 di jam yang membagikan warnanya, seperti Pixel Watch. Jam lain tetap memakai warna aplikasi.",
 };

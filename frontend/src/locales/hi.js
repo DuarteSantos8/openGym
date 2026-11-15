@@ -6063,4 +6063,10 @@ export default {
   "Yours. Pick it in the app on your phone: Settings, Look & Home, App icon.": "यह आपका है। फ़ोन के ऐप में चुनें: सेटिंग्स, दिखावट और होम, ऐप आइकन।",
   "Yours. Settings, Look & Home, App icon.": "यह आपका है। सेटिंग्स, दिखावट और होम, ऐप आइकन।",
   "openGym has a little sister. Food, supplements and body weight, on your own server like openGym, no ads, nobody reading along. It is in private beta, and you are early.": "openGym की एक छोटी बहन है। खाना, सप्लीमेंट और शरीर का वज़न, openGym की तरह आपके अपने सर्वर पर, बिना विज्ञापन और बिना किसी के झाँके। यह प्राइवेट बीटा में है, और आप जल्दी आए हैं।",
+  "Wallpaper colors": "वॉलपेपर के रंग",
+  "The accent and the backgrounds follow your wallpaper. Just for this phone.": "एक्सेंट और बैकग्राउंड आपके वॉलपेपर के हिसाब से बदलते हैं। सिर्फ़ इस फ़ोन पर।",
+  "Wallpaper": "वॉलपेपर",
+  "Watch colors": "घड़ी के रंग",
+  "From the watch face": "वॉच फ़ेस से",
+  "From the watch face needs Wear OS 6 on a watch that shares its colors, like a Pixel Watch. Others keep the app’s color.": "वॉच फ़ेस से रंग के लिए ऐसी घड़ी पर Wear OS 6 चाहिए जो अपने रंग साझा करती हो, जैसे Pixel Watch। बाकी घड़ियाँ ऐप का रंग रखती हैं।",
 }

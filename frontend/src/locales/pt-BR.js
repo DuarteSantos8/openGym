@@ -4471,6 +4471,12 @@ export const PT_BR_OVERRIDES = {
   "{0} line still needs a look.": "{0} linha ainda precisa de uma olhada.",
   "{0} lines still need a look.": "{0} linhas ainda precisam de uma olhada.",
   "Save workout": "Salvar treino",
+  "Wallpaper colors": "Cores do papel de parede",
+  "The accent and the backgrounds follow your wallpaper. Just for this phone.": "A cor de destaque e os fundos acompanham seu papel de parede. Só neste celular.",
+  "Wallpaper": "Papel de parede",
+  "Watch colors": "Cores do relógio",
+  "From the watch face": "Do mostrador",
+  "From the watch face needs Wear OS 6 on a watch that shares its colors, like a Pixel Watch. Others keep the app’s color.": "As cores do mostrador precisam do Wear OS 6 em um relógio que compartilhe suas cores, como um Pixel Watch. Os outros mantêm a cor do app.",
 }
 
 export default { ...pt, ...PT_BR_OVERRIDES }

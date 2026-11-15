@@ -6029,4 +6029,10 @@ export default {
   "Yours. Pick it in the app on your phone: Settings, Look & Home, App icon.": "Je tvoje. Vyber si ji v aplikaci v telefonu: Nastavení, Vzhled a obrazovka Domů, Ikona aplikace.",
   "Yours. Settings, Look & Home, App icon.": "Je tvoje. Nastavení, Vzhled a obrazovka Domů, Ikona aplikace.",
   "openGym has a little sister. Food, supplements and body weight, on your own server like openGym, no ads, nobody reading along. It is in private beta, and you are early.": "openGym má mladší sestru. Jídlo, doplňky a tělesná váha, na tvém vlastním serveru jako openGym, bez reklam a bez šmírování. Je v soukromé betě a ty jsi tu brzy.",
+  "Wallpaper colors": "Barvy tapety",
+  "The accent and the backgrounds follow your wallpaper. Just for this phone.": "Barva zvýraznění a pozadí se řídí tvou tapetou. Jen na tomto telefonu.",
+  "Wallpaper": "Tapeta",
+  "Watch colors": "Barvy hodinek",
+  "From the watch face": "Z ciferníku",
+  "From the watch face needs Wear OS 6 on a watch that shares its colors, like a Pixel Watch. Others keep the app’s color.": "Barvy z ciferníku potřebují Wear OS 6 na hodinkách, které své barvy sdílejí, třeba Pixel Watch. Ostatní si nechají barvu aplikace.",
 }

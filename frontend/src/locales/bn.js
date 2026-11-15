@@ -6142,4 +6142,10 @@ export default {
   "Yours. Pick it in the app on your phone: Settings, Look & Home, App icon.": "এটা আপনার। ফোনের অ্যাপে বেছে নিন: সেটিংস, চেহারা ও হোম, অ্যাপ আইকন।",
   "Yours. Settings, Look & Home, App icon.": "এটা আপনার। সেটিংস, চেহারা ও হোম, অ্যাপ আইকন।",
   "openGym has a little sister. Food, supplements and body weight, on your own server like openGym, no ads, nobody reading along. It is in private beta, and you are early.": "openGym-এর একটি ছোট বোন আছে। খাবার, সাপ্লিমেন্ট আর শরীরের ওজন, openGym-এর মতোই আপনার নিজের সার্ভারে, বিজ্ঞাপন ছাড়া, কেউ উঁকি দেয় না। এটি প্রাইভেট বেটায় আছে, আর আপনি আগেভাগে এসেছেন।",
+  "Wallpaper colors": "ওয়ালপেপারের রং",
+  "The accent and the backgrounds follow your wallpaper. Just for this phone.": "অ্যাকসেন্ট আর ব্যাকগ্রাউন্ড আপনার ওয়ালপেপার অনুসরণ করে। শুধু এই ফোনের জন্য।",
+  "Wallpaper": "ওয়ালপেপার",
+  "Watch colors": "ঘড়ির রং",
+  "From the watch face": "ঘড়ির ফেস থেকে",
+  "From the watch face needs Wear OS 6 on a watch that shares its colors, like a Pixel Watch. Others keep the app’s color.": "ঘড়ির ফেস থেকে রং পেতে Wear OS 6 এবং এমন ঘড়ি লাগবে যা নিজের রং শেয়ার করে, যেমন Pixel Watch। অন্যগুলো অ্যাপের রং-ই রাখে।",
 }

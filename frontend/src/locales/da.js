@@ -6003,4 +6003,10 @@ export default {
   "Yours. Pick it in the app on your phone: Settings, Look & Home, App icon.": "Det er dit. Vælg det i appen på din telefon: Indstillinger, Udseende og Hjem, App-ikon.",
   "Yours. Settings, Look & Home, App icon.": "Det er dit. Indstillinger, Udseende og Hjem, App-ikon.",
   "openGym has a little sister. Food, supplements and body weight, on your own server like openGym, no ads, nobody reading along. It is in private beta, and you are early.": "openGym har fået en lillesøster. Mad, kosttilskud og kropsvægt, på din egen server ligesom openGym, uden reklamer og uden nogen der kigger med. Den er i privat beta, og du er tidligt ude.",
+  "Wallpaper colors": "Farver fra baggrund",
+  "The accent and the backgrounds follow your wallpaper. Just for this phone.": "Accentfarven og baggrundene følger din baggrund. Kun på denne telefon.",
+  "Wallpaper": "Baggrund",
+  "Watch colors": "Urets farver",
+  "From the watch face": "Fra urskiven",
+  "From the watch face needs Wear OS 6 on a watch that shares its colors, like a Pixel Watch. Others keep the app’s color.": "Farver fra urskiven kræver Wear OS 6 på et ur, der deler sine farver, fx et Pixel Watch. Andre beholder appens farve.",
 }

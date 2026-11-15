@@ -6059,4 +6059,10 @@ export default {
   "Yours. Pick it in the app on your phone: Settings, Look & Home, App icon.": "Ji tavo. Pasirink ją programėlėje telefone: Nustatymai, Išvaizda ir namai, Programėlės piktograma.",
   "Yours. Settings, Look & Home, App icon.": "Ji tavo. Nustatymai, Išvaizda ir namai, Programėlės piktograma.",
   "openGym has a little sister. Food, supplements and body weight, on your own server like openGym, no ads, nobody reading along. It is in private beta, and you are early.": "openGym turi mažąją sesę. Maistas, papildai ir kūno svoris, tavo paties serveryje kaip openGym, be reklamų ir be smalsių akių. Ji privačioje beta versijoje, o tu čia anksti.",
+  "Wallpaper colors": "Ekrano fono spalvos",
+  "The accent and the backgrounds follow your wallpaper. Just for this phone.": "Akcento spalva ir fonai seka tavo ekrano foną. Tik šiame telefone.",
+  "Wallpaper": "Ekrano fonas",
+  "Watch colors": "Laikrodžio spalvos",
+  "From the watch face": "Iš ciferblato",
+  "From the watch face needs Wear OS 6 on a watch that shares its colors, like a Pixel Watch. Others keep the app’s color.": "Spalvoms iš ciferblato reikia Wear OS 6 laikrodyje, kuris dalijasi savo spalvomis, pvz., Pixel Watch. Kiti lieka su programėlės spalva.",
 }

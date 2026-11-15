@@ -6063,4 +6063,10 @@ export default {
   "Yours. Pick it in the app on your phone: Settings, Look & Home, App icon.": "归你了。在手机上的 App 里选择：设置、外观与首页、应用图标。",
   "Yours. Settings, Look & Home, App icon.": "归你了。设置、外观与首页、应用图标。",
   "openGym has a little sister. Food, supplements and body weight, on your own server like openGym, no ads, nobody reading along. It is in private beta, and you are early.": "openGym 有了一个妹妹。饮食、补剂和体重，像 openGym 一样放在你自己的服务器上，没有广告，也没人偷看。目前是私密测试版，你来得很早。",
+  "Wallpaper colors": "壁纸配色",
+  "The accent and the backgrounds follow your wallpaper. Just for this phone.": "强调色和背景会跟随你的壁纸。仅限这部手机。",
+  "Wallpaper": "壁纸",
+  "Watch colors": "手表配色",
+  "From the watch face": "来自表盘",
+  "From the watch face needs Wear OS 6 on a watch that shares its colors, like a Pixel Watch. Others keep the app’s color.": "表盘配色需要 Wear OS 6，且手表要能共享其颜色，例如 Pixel Watch。其他手表保留应用的颜色。",
 }
