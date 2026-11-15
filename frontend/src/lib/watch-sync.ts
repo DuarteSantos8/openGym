@@ -58,7 +58,8 @@ import { garminSnapshot, GARMIN_ACKED_MAX } from './garmin-snapshot.ts'
 import { plannedType } from './health-connect.js'
 import { exView, exConverted, exUnitOf, viewEntry, viewRow, shownWeight, storedWeight } from './ex-unit.js'
 import { streakInfo } from './streak.ts'
-import { accentValue, accentPair, customAccentVars } from './accent.js'
+import { accentPair, customAccentVars } from './accent.js'
+import { deviceAccentValue, subscribeDynamic } from './dynamic-color.js'
 import { circuitClock } from './circuit.js'
 import { routinesFile } from './watch-routines-file.js'
 import { watchCheckinOn, lastFormDay, FORM_KEYS } from './daily-form.js'
@@ -1233,7 +1234,8 @@ function ageOk (y: unknown): boolean {
 /** The app's accent for the watch's black screen: a preset as is, the user's own colour made readable on black. */
 export function watchAccent (S: WatchProfile | null | undefined): { accent?: string; onAccent?: string } {
   try {
-    const v = accentValue(S)
+    // While this phone follows its wallpaper (lib/dynamic-color.js), the watch wears that accent.
+    const v = deviceAccentValue(S)
     const own = customAccentVars(v, 'dark')
     const pair = accentPair(v)
     return { accent: own ? own['--acc'] : pair.accent, onAccent: own ? own['--on-acc'] : pair.ink }
@@ -1477,6 +1479,7 @@ async function runLink (p: { WatchBridge: WatchBridgeLink }, { useStore, useUI }
     schedule()
   })
   const offPrefs = onWatchPrefs(() => schedule())
+  const offDynamic = subscribeDynamic(() => schedule())
   const offForgotten = onForgottenChange(() => schedule())
   ackListeners.add(onAcked)
   circuitListeners.add(schedule)
@@ -1513,7 +1516,7 @@ async function runLink (p: { WatchBridge: WatchBridgeLink }, { useStore, useUI }
   }
   schedule()
   drainWatchEvents()
-  return () => { ackListeners.delete(onAcked); circuitListeners.delete(schedule); offStore(); offUI(); offPrefs(); offForgotten(); offHealth(); offLang(); sub?.remove?.(); subLink?.remove?.(); document.removeEventListener('visibilitychange', onVisible); clearTimeout(tm ?? undefined) }
+  return () => { ackListeners.delete(onAcked); circuitListeners.delete(schedule); offStore(); offUI(); offPrefs(); offDynamic(); offForgotten(); offHealth(); offLang(); sub?.remove?.(); subLink?.remove?.(); document.removeEventListener('visibilitychange', onVisible); clearTimeout(tm ?? undefined) }
 }
 
 // Test seams.

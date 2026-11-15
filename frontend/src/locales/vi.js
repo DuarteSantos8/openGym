@@ -6138,4 +6138,10 @@ export default {
   "Hold each rep (s)": "Giữ mỗi lần lặp (giây)",
   "Every rep: into position, hold {0} s, back to rest. The workout has a guide that counts it.": "Mỗi lần lặp: vào tư thế, giữ {0} giây, trở về nghỉ. Khi tập, hướng dẫn sẽ đếm giúp bạn.",
   "For rehab and control work: stop in the position on every rep. 0 is off.": "Cho phục hồi chức năng và tập có kiểm soát: dừng ở tư thế mỗi lần lặp. 0 là tắt.",
+  "Wallpaper colors": "Màu hình nền",
+  "The accent and the backgrounds follow your wallpaper. Just for this phone.": "Màu nhấn và nền theo hình nền của bạn. Chỉ trên điện thoại này.",
+  "Wallpaper": "Hình nền",
+  "Watch colors": "Màu đồng hồ",
+  "From the watch face": "Từ mặt đồng hồ",
+  "From the watch face needs Wear OS 6 on a watch that shares its colors, like a Pixel Watch. Others keep the app’s color.": "Màu từ mặt đồng hồ cần Wear OS 6 trên đồng hồ chia sẻ màu của nó, như Pixel Watch. Các đồng hồ khác giữ màu của ứng dụng.",
 };

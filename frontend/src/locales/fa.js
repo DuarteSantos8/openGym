@@ -6138,4 +6138,10 @@ export default {
   "Hold each rep (s)": "نگه‌داشتن هر تکرار (ث)",
   "Every rep: into position, hold {0} s, back to rest. The workout has a guide that counts it.": "هر تکرار: به وضعیت برو، {0} ث نگه دار، به حالت استراحت برگرد. در تمرین، راهنما برایت می‌شمارد.",
   "For rehab and control work: stop in the position on every rep. 0 is off.": "برای توانبخشی و حرکت کنترل‌شده: در هر تکرار در وضعیت بمان. 0 یعنی خاموش.",
+  "Wallpaper colors": "رنگ‌های والپیپر",
+  "The accent and the backgrounds follow your wallpaper. Just for this phone.": "رنگ تأکیدی و پس‌زمینه‌ها از والپیپر شما پیروی می‌کنند. فقط روی این گوشی.",
+  "Wallpaper": "والپیپر",
+  "Watch colors": "رنگ‌های ساعت",
+  "From the watch face": "از صفحهٔ ساعت",
+  "From the watch face needs Wear OS 6 on a watch that shares its colors, like a Pixel Watch. Others keep the app’s color.": "رنگ‌ها از صفحهٔ ساعت به Wear OS 6 روی ساعتی نیاز دارند که رنگ‌هایش را به اشتراک بگذارد، مثل Pixel Watch. بقیه رنگ برنامه را نگه می‌دارند.",
 }

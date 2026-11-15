@@ -6175,4 +6175,10 @@ export default {
   "Hold each rep (s)": "Tartás ismétlésenként (mp)",
   "Every rep: into position, hold {0} s, back to rest. The workout has a guide that counts it.": "Minden ismétlés: pozícióba, tartsd {0} mp-ig, vissza nyugalomba. Edzés közben egy útmutató számol helyetted.",
   "For rehab and control work: stop in the position on every rep. 0 is off.": "Rehabilitációhoz és kontrollált munkához: minden ismétlésnél maradj a pozícióban. 0 = ki.",
+  "Wallpaper colors": "Háttérkép színei",
+  "The accent and the backgrounds follow your wallpaper. Just for this phone.": "A kiemelőszín és a hátterek a háttérképedhez igazodnak. Csak ezen a telefonon.",
+  "Wallpaper": "Háttérkép",
+  "Watch colors": "Óra színei",
+  "From the watch face": "Az óralapról",
+  "From the watch face needs Wear OS 6 on a watch that shares its colors, like a Pixel Watch. Others keep the app’s color.": "Az óralap színeihez Wear OS 6 kell egy olyan órán, amely megosztja a színeit, például Pixel Watch-on. A többi az alkalmazás színét tartja meg.",
 }

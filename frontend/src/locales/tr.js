@@ -6172,4 +6172,10 @@ export default {
   "Hold each rep (s)": "Her tekrarda tutma (sn)",
   "Every rep: into position, hold {0} s, back to rest. The workout has a guide that counts it.": "Her tekrar: pozisyona gel, {0} sn tut, dinlenmeye dön. Antrenmanda bir rehber senin için sayar.",
   "For rehab and control work: stop in the position on every rep. 0 is off.": "Rehabilitasyon ve kontrollü çalışma için: her tekrarda pozisyonda kal. 0 kapalı demek.",
+  "Wallpaper colors": "Duvar kâğıdı renkleri",
+  "The accent and the backgrounds follow your wallpaper. Just for this phone.": "Vurgu rengi ve arka planlar duvar kâğıdına uyar. Yalnızca bu telefonda.",
+  "Wallpaper": "Duvar kâğıdı",
+  "Watch colors": "Saat renkleri",
+  "From the watch face": "Saat kadranından",
+  "From the watch face needs Wear OS 6 on a watch that shares its colors, like a Pixel Watch. Others keep the app’s color.": "Saat kadranından renkler, renklerini paylaşan bir saatte Wear OS 6 gerektirir, örneğin Pixel Watch. Diğerleri uygulamanın rengini korur.",
 }

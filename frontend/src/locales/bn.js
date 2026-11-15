@@ -6251,4 +6251,10 @@ export default {
   "Hold each rep (s)": "প্রতি রেপে ধরে রাখা (সেকেন্ড)",
   "Every rep: into position, hold {0} s, back to rest. The workout has a guide that counts it.": "প্রতি রেপ: পজিশনে যান, {0} সেকেন্ড ধরে রাখুন, তারপর বিশ্রামে ফিরুন। ওয়ার্কআউটে গাইড আপনার হয়ে গুনে দেয়।",
   "For rehab and control work: stop in the position on every rep. 0 is off.": "রিহ্যাব ও নিয়ন্ত্রিত ব্যায়ামের জন্য: প্রতি রেপে পজিশনে থামুন। 0 মানে বন্ধ।",
+  "Wallpaper colors": "ওয়ালপেপারের রং",
+  "The accent and the backgrounds follow your wallpaper. Just for this phone.": "অ্যাকসেন্ট আর ব্যাকগ্রাউন্ড আপনার ওয়ালপেপার অনুসরণ করে। শুধু এই ফোনের জন্য।",
+  "Wallpaper": "ওয়ালপেপার",
+  "Watch colors": "ঘড়ির রং",
+  "From the watch face": "ঘড়ির ফেস থেকে",
+  "From the watch face needs Wear OS 6 on a watch that shares its colors, like a Pixel Watch. Others keep the app’s color.": "ঘড়ির ফেস থেকে রং পেতে Wear OS 6 এবং এমন ঘড়ি লাগবে যা নিজের রং শেয়ার করে, যেমন Pixel Watch। অন্যগুলো অ্যাপের রং-ই রাখে।",
 }

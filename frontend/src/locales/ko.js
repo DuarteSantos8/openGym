@@ -6172,4 +6172,10 @@ export default {
   "Hold each rep (s)": "매 반복 유지 (초)",
   "Every rep: into position, hold {0} s, back to rest. The workout has a guide that counts it.": "매 반복: 자세를 잡고 {0}초 유지한 뒤 휴식 자세로. 운동 중에는 가이드가 대신 세어 줘요.",
   "For rehab and control work: stop in the position on every rep. 0 is off.": "재활과 통제된 운동용: 매 반복마다 그 자세에서 멈춰요. 0이면 꺼짐.",
+  "Wallpaper colors": "배경화면 색상",
+  "The accent and the backgrounds follow your wallpaper. Just for this phone.": "강조 색상과 배경이 배경화면을 따라갑니다. 이 휴대폰에만 적용돼요.",
+  "Wallpaper": "배경화면",
+  "Watch colors": "워치 색상",
+  "From the watch face": "워치 페이스에서",
+  "From the watch face needs Wear OS 6 on a watch that shares its colors, like a Pixel Watch. Others keep the app’s color.": "워치 페이스 색상은 색상을 공유하는 워치(예: Pixel Watch)의 Wear OS 6이 필요해요. 다른 워치는 앱 색상을 유지해요.",
 }
