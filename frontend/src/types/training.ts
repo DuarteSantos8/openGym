@@ -61,6 +61,8 @@ export interface ExerciseCfg {
   /** Triple progression's set ceiling. */
   setsMax?: number
   sec?: number
+  /** A hold ladder's top, in seconds (lib/progression.ts ladderHoldPrescription). */
+  secTop?: number
   m?: number
   weight?: number | null
   /** The load step (seconds for a hold). */
