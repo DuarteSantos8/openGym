@@ -271,4 +271,21 @@ describe('MuscleExplorer equipment by group', () => {
     act(() => { cable.click() })
     expect(shown(host).every(ss => /cable$/i.test(ss))).toBe(true)
   })
+
+  it('a chosen group left with one kind shows that kind chosen, and a tap clears it', async () => {
+    const { GroupStrip } = await import('./GroupChips.jsx')
+    const { groupValue, groupIdOf, groupOf } = await import('../lib/equipment-groups.js')
+    const onToggle = vi.fn()
+    const host = document.createElement('div')
+    document.body.appendChild(host)
+    const root = createRoot(host)
+    mounted.push(root)
+    act(() => root.render(<GroupStrip groups={[{ id: 'free', label: 'Free weights', kinds: ['dumbbell'] }]}
+      picks={[groupValue('free')]} onToggle={onToggle} anyLabel="Any equipment" gv={groupValue} gidOf={groupIdOf} kindGroup={groupOf} />))
+    const dumbbell = chipByText(host, 'Dumbbell')
+    expect(isOn(dumbbell)).toBe(true)
+    expect(dumbbell.getAttribute('aria-pressed')).toBe('true')
+    act(() => { dumbbell.click() })
+    expect(onToggle).toHaveBeenCalledWith(groupValue('free'))
+  })
 })
