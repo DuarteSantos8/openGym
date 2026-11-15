@@ -1244,7 +1244,7 @@ export function watchExtras (S: WatchProfile | null | undefined, show: { zones?:
   const bw = Array.isArray(S?.bodyweight) && S.bodyweight.length ? S.bodyweight[S.bodyweight.length - 1] : null
   return {
     lang,
-    weighIn: S?.weighIn !== false,
+    weighIn: S?.weighIn !== false && partOn(S, 'body', 'weight'),
     // the Overview's "Add note" button: an older phone never says so, and the watch shows no button then
     workoutNote: true,
     ...(bw && num(bw.w) ? { lastBw: num(bw.w)! } : {}),
