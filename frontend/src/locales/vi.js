@@ -6127,4 +6127,6 @@ export default {
   "A copy every day in iCloud Drive or any folder in Files.": "Mỗi ngày một bản sao trong iCloud Drive hoặc bất kỳ thư mục nào trong Tệp.",
   "A full copy after each workout or routine edit, one file per day.": "Một bản sao đầy đủ sau mỗi buổi tập hoặc lần sửa giáo án, mỗi ngày một tệp.",
   "The last 14 are kept in the folder you choose.": "14 bản gần nhất được giữ trong thư mục bạn chọn.",
+  "Show what you use, collapse what you rarely open and hide the rest. The arrows change the order.": "Hiện những gì bạn dùng, thu gọn những gì ít mở và ẩn phần còn lại. Các mũi tên đổi thứ tự.",
+  "iCloud Drive": "iCloud Drive",
 };

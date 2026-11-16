@@ -6097,4 +6097,6 @@ export default {
   "Sets {0} to failure": "Sæt {0} til failure",
   "The formulas say {0}.": "Formlerne siger {0}.",
   "One long picture with every set. The bigger the workout, the longer it gets.": "Ét langt billede med hvert eneste sæt. Jo større træning, jo længere bliver det.",
+  "Show what you use, collapse what you rarely open and hide the rest. The arrows change the order.": "Vis det, du bruger, fold det sammen, du sjældent åbner, og skjul resten. Pilene ændrer rækkefølgen.",
+  "iCloud Drive": "iCloud Drive",
 }

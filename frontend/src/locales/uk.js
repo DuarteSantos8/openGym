@@ -6158,4 +6158,6 @@ export default {
   "A copy every day in iCloud Drive or any folder in Files.": "Копія щодня в iCloud Drive або в будь-якій теці в застосунку «Файли».",
   "A full copy after each workout or routine edit, one file per day.": "Повна копія після кожного тренування чи зміни рутини, один файл на день.",
   "The last 14 are kept in the folder you choose.": "Останні 14 копій зберігаються в обраній вами теці.",
+  "Show what you use, collapse what you rarely open and hide the rest. The arrows change the order.": "Покажіть те, чим користуєтеся, згорніть те, що відкриваєте рідко, і сховайте решту. Стрілки змінюють порядок.",
+  "iCloud Drive": "iCloud Drive",
 }

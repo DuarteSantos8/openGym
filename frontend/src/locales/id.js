@@ -6126,4 +6126,6 @@ export default {
   "A copy every day in iCloud Drive or any folder in Files.": "Salinan setiap hari di iCloud Drive atau folder mana pun di Files.",
   "A full copy after each workout or routine edit, one file per day.": "Satu salinan lengkap setelah tiap latihan atau perubahan rutinitas, satu berkas per hari.",
   "The last 14 are kept in the folder you choose.": "14 salinan terakhir disimpan di folder yang kamu pilih.",
+  "Show what you use, collapse what you rarely open and hide the rest. The arrows change the order.": "Tampilkan yang kamu pakai, ciutkan yang jarang kamu buka, dan sembunyikan sisanya. Panah mengubah urutannya.",
+  "iCloud Drive": "iCloud Drive",
 };

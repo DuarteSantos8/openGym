@@ -6208,4 +6208,6 @@ export default {
   "A copy every day in iCloud Drive or any folder in Files.": "En kopia varje dag i iCloud Drive eller valfri mapp i Filer.",
   "A full copy after each workout or routine edit, one file per day.": "En fullständig kopia efter varje pass eller rutinändring, en fil per dag.",
   "The last 14 are kept in the folder you choose.": "De 14 senaste sparas i mappen du väljer.",
+  "Show what you use, collapse what you rarely open and hide the rest. The arrows change the order.": "Visa det du använder, fäll ihop det du sällan öppnar och dölj resten. Pilarna ändrar ordningen.",
+  "iCloud Drive": "iCloud Drive",
 }
