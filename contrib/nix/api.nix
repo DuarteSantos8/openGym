@@ -6,23 +6,25 @@
 {
   lib,
   buildNpmPackage,
-  nodejs_22,
+  nodejs_26,
   makeWrapper,
   importNpmLock,
+  rsync,
   version,
 }:
 
-import ./node-package.nix {
+(import ./node-package.nix {
   inherit
     lib
     buildNpmPackage
-    nodejs_22
     makeWrapper
     importNpmLock
-    version
+    rsync
     ;
+  nodejs = nodejs_26;
   pname = "opengym-api";
   description = "openGym API — passkey auth + per-user workout data (Node.js)";
+  inherit version;
   src = ./../../api;
   entry = "server.js";
-}
+})

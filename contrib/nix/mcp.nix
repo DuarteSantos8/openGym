@@ -8,29 +8,35 @@
 {
   lib,
   buildNpmPackage,
-  nodejs_22,
+  nodejs_26,
   makeWrapper,
   importNpmLock,
+  rsync,
   version,
 }:
 
-import ./node-package.nix {
+(import ./node-package.nix {
   inherit
     lib
     buildNpmPackage
-    nodejs_22
     makeWrapper
     importNpmLock
-    version
+    rsync
     ;
+  nodejs = nodejs_26;
   pname = "opengym-mcp";
   description = "openGym MCP server — read-only stdio bridge for LLM clients";
+  inherit version;
   src = ./../../mcp;
   entry = "src/index.js";
   extraTrees = [
     {
-      from = ./../../frontend/src/lib;
+      from = lib.cleanSource ./../../frontend/src/lib;
       at = "../../frontend/src/lib";
     }
+    {
+      from = lib.cleanSource ./../../api;
+      at = "../../api";
+    }
   ];
-}
+})
