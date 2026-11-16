@@ -4471,6 +4471,8 @@ export const PT_BR_OVERRIDES = {
   "{0} line still needs a look.": "{0} linha ainda precisa de uma olhada.",
   "{0} lines still need a look.": "{0} linhas ainda precisam de uma olhada.",
   "Save workout": "Salvar treino",
+  "Ask how hard every set was": "Perguntar o esforço de cada série",
+  "A set counts once you rate it. The watch asks too.": "Uma série conta quando você a avalia. O relógio também pergunta.",
 }
 
 export default { ...pt, ...PT_BR_OVERRIDES }

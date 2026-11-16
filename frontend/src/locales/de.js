@@ -6083,4 +6083,6 @@ export default {
   "Yours. Pick it in the app on your phone: Settings, Look & Home, App icon.": "Gehört dir. Wähl es in der App auf deinem Handy: Einstellungen, Aussehen & Start, App-Icon.",
   "Yours. Settings, Look & Home, App icon.": "Gehört dir. Einstellungen, Aussehen & Start, App-Icon.",
   "openGym has a little sister. Food, supplements and body weight, on your own server like openGym, no ads, nobody reading along. It is in private beta, and you are early.": "openGym hat eine kleine Schwester. Essen, Supplements und Körpergewicht, auf deinem eigenen Server wie openGym, ohne Werbung, ohne dass jemand mitliest. Sie ist in der privaten Beta, und du bist früh dran.",
+  "Ask how hard every set was": "Bei jedem Satz nach der Anstrengung fragen",
+  "A set counts once you rate it. The watch asks too.": "Ein Satz zählt, sobald du ihn bewertest. Die Uhr fragt auch.",
 }
