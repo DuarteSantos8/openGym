@@ -6251,4 +6251,6 @@ export default {
   "Hold each rep (s)": "প্রতি রেপে ধরে রাখা (সেকেন্ড)",
   "Every rep: into position, hold {0} s, back to rest. The workout has a guide that counts it.": "প্রতি রেপ: পজিশনে যান, {0} সেকেন্ড ধরে রাখুন, তারপর বিশ্রামে ফিরুন। ওয়ার্কআউটে গাইড আপনার হয়ে গুনে দেয়।",
   "For rehab and control work: stop in the position on every rep. 0 is off.": "রিহ্যাব ও নিয়ন্ত্রিত ব্যায়ামের জন্য: প্রতি রেপে পজিশনে থামুন। 0 মানে বন্ধ।",
+  "Ask how hard every set was": "প্রতিটি সেট কতটা কঠিন ছিল জিজ্ঞেস করো",
+  "A set counts once you rate it. The watch asks too.": "রেটিং দিলে তবেই সেট গোনা হয়। ঘড়িও জিজ্ঞেস করে।",
 }

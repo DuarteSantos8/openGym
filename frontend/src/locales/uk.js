@@ -6169,4 +6169,6 @@ export default {
   "Hold each rep (s)": "Утримання в кожному повторі (с)",
   "Every rep: into position, hold {0} s, back to rest. The workout has a guide that counts it.": "Кожен повтор: у позицію, утримуй {0} с, назад у спокій. На тренуванні підказка рахує за тебе.",
   "For rehab and control work: stop in the position on every rep. 0 is off.": "Для реабілітації та контрольованої роботи: завмирай у позиції на кожному повторі. 0 = вимк.",
+  "Ask how hard every set was": "Питати складність кожного підходу",
+  "A set counts once you rate it. The watch asks too.": "Підхід зараховується, лише коли ви його оціните. Годинник теж питає.",
 }
