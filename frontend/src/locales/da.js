@@ -6117,4 +6117,8 @@ export default {
   "Hold each rep (s)": "Hold i hver gentagelse (sek.)",
   "Every rep: into position, hold {0} s, back to rest. The workout has a guide that counts it.": "Hver gentagelse: ind i positionen, hold {0} sek., tilbage til hvile. Under træningen tæller en guide for dig.",
   "For rehab and control work: stop in the position on every rep. 0 is off.": "Til genoptræning og kontrolleret arbejde: bliv i positionen i hver gentagelse. 0 er slået fra.",
+  "Average bpm": "Gns. puls",
+  "Last session": "Seneste træning",
+  "{0} in zones 4 and 5": "{0} i zone 4 og 5",
+  "Heart rate, one reading a minute (bpm)": "Puls, én måling i minuttet (bpm)",
 }

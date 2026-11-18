@@ -6177,4 +6177,8 @@ export default {
   "Hold each rep (s)": "매 반복 유지 (초)",
   "Every rep: into position, hold {0} s, back to rest. The workout has a guide that counts it.": "매 반복: 자세를 잡고 {0}초 유지한 뒤 휴식 자세로. 운동 중에는 가이드가 대신 세어 줘요.",
   "For rehab and control work: stop in the position on every rep. 0 is off.": "재활과 통제된 운동용: 매 반복마다 그 자세에서 멈춰요. 0이면 꺼짐.",
+  'Average bpm': '평균 bpm',
+  'Last session': '지난 세션',
+  '{0} in zones 4 and 5': '4·5구간에서 {0}',
+  "Heart rate, one reading a minute (bpm)": "심박수, 1분마다 한 번 측정 (bpm)",
 }

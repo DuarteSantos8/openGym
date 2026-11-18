@@ -6188,4 +6188,8 @@ export default {
   "Hold each rep (s)": "ค้างทุกครั้ง (วิ)",
   "Every rep: into position, hold {0} s, back to rest. The workout has a guide that counts it.": "ทุกครั้ง: เข้าท่า ค้าง {0} วิ แล้วกลับไปพัก ระหว่างเวิร์กเอาต์มีตัวช่วยนับให้",
   "For rehab and control work: stop in the position on every rep. 0 is off.": "สำหรับกายภาพบำบัดและการฝึกแบบควบคุม: ค้างในท่าทุกครั้ง 0 คือปิด",
+  'Average bpm': 'bpm เฉลี่ย',
+  'Last session': 'เซสชันล่าสุด',
+  '{0} in zones 4 and 5': '{0} ในโซน 4 และ 5',
+  "Heart rate, one reading a minute (bpm)": "อัตราการเต้นของหัวใจ ค่าเดียวต่อนาที (bpm)",
 }

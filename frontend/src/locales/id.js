@@ -6142,4 +6142,8 @@ export default {
   "Hold each rep (s)": "Tahan tiap repetisi (dtk)",
   "Every rep: into position, hold {0} s, back to rest. The workout has a guide that counts it.": "Tiap repetisi: ke posisi, tahan {0} dtk, kembali istirahat. Saat latihan, panduan menghitungnya untukmu.",
   "For rehab and control work: stop in the position on every rep. 0 is off.": "Untuk rehabilitasi dan gerakan terkontrol: diam di posisi pada tiap repetisi. 0 berarti mati.",
+  "Average bpm": "Rata-rata bpm",
+  "Last session": "Sesi terakhir",
+  "{0} in zones 4 and 5": "{0} di zona 4 dan 5",
+  "Heart rate, one reading a minute (bpm)": "Detak jantung, satu bacaan per menit (bpm)",
 };

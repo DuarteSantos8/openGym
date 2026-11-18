@@ -6110,4 +6110,9 @@ export default {
   "Hold each rep (s)": "各レップのキープ（秒）",
   "Every rep: into position, hold {0} s, back to rest. The workout has a guide that counts it.": "各レップ：姿勢をとって{0}秒キープし、元に戻す。ワークアウト中はガイドが数えてくれます。",
   "For rehab and control work: stop in the position on every rep. 0 is off.": "リハビリやコントロール重視の練習に：各レップでその姿勢で止まります。0でオフ。",
+  // Heart rate by exercise and in the exports (#1355)
+  "Average bpm": "平均 bpm",
+  "Last session": "前回のセッション",
+  "{0} in zones 4 and 5": "ゾーン4と5で{0}",
+  "Heart rate, one reading a minute (bpm)": "心拍数、1分ごとに1回の計測 (bpm)",
 }

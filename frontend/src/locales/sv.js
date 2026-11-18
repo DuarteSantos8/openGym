@@ -6224,4 +6224,8 @@ export default {
   "Hold each rep (s)": "Håll varje rep (s)",
   "Every rep: into position, hold {0} s, back to rest. The workout has a guide that counts it.": "Varje rep: in i positionen, håll {0} s, tillbaka till vila. Under passet räknar en guide åt dig.",
   "For rehab and control work: stop in the position on every rep. 0 is off.": "För rehab och kontrollerat arbete: stanna i positionen på varje rep. 0 är av.",
+  'Average bpm': 'Snitt-bpm',
+  'Last session': 'Senaste passet',
+  '{0} in zones 4 and 5': '{0} i zon 4 och 5',
+  "Heart rate, one reading a minute (bpm)": "Puls, ett värde per minut (bpm)",
 }

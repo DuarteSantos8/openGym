@@ -6181,4 +6181,8 @@ export default {
   "Hold each rep (s)": "Удержание в каждом повторе (с)",
   "Every rep: into position, hold {0} s, back to rest. The workout has a guide that counts it.": "Каждый повтор: в позицию, удерживай {0} с, назад в покой. На тренировке подсказка считает за тебя.",
   "For rehab and control work: stop in the position on every rep. 0 is off.": "Для реабилитации и контролируемой работы: замирай в позиции на каждом повторе. 0 = выкл.",
+  'Average bpm': 'Средний пульс',
+  'Last session': 'Последняя тренировка',
+  '{0} in zones 4 and 5': '{0} в зонах 4 и 5',
+  "Heart rate, one reading a minute (bpm)": "Пульс, одно значение в минуту (уд/мин)",
 }

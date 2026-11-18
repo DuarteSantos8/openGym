@@ -6177,4 +6177,8 @@ export default {
   "Hold each rep (s)": "Manter cada repetição (s)",
   "Every rep: into position, hold {0} s, back to rest. The workout has a guide that counts it.": "Cada repetição: vai à posição, mantém {0} s, volta ao repouso. No treino, um guia conta por ti.",
   "For rehab and control work: stop in the position on every rep. 0 is off.": "Para reabilitação e trabalho controlado: fica na posição em cada repetição. 0 desliga.",
+  'Average bpm': 'bpm médio',
+  'Last session': 'Última sessão',
+  '{0} in zones 4 and 5': '{0} nas zonas 4 e 5',
+  "Heart rate, one reading a minute (bpm)": "Frequência cardíaca, uma leitura por minuto (bpm)",
 }
