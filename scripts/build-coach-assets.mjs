@@ -37,7 +37,7 @@ const outputs = [];
   const src = join(root, 'frontend', 'src', 'lib', 'exercises-data.js');
   const { EXDB } = await import(pathToFileURL(src).href);
   // The muscle model the app draws (muscle-map overlay and secondary additions applied).
-  const { CATALOGUE, smOf } = await import(pathToFileURL(join(root, 'frontend', 'src', 'lib', 'exercises.js')).href);
+  const { CATALOGUE, smOf } = await import(pathToFileURL(join(root, 'frontend', 'src', 'lib', 'exercises.ts')).href);
   const catById = new Map(CATALOGUE.map(c => [c.id, c]));
   // The library slice a prompt gets is capped (MAX_LIBRARY) and takes each body part's entries in
   // this order, so the order decides what the Coach can pick from. Since the catalogue grew past
