@@ -6153,4 +6153,7 @@ export default {
   "Sets {0} to failure": "Serijos {0} iki išsekimo",
   "The formulas say {0}.": "Pagal formules: {0}.",
   "One long picture with every set. The bigger the workout, the longer it gets.": "Vienas ilgas paveikslėlis su kiekvienu priėjimu. Kuo didesnė treniruotė, tuo jis ilgesnis.",
+  "Finished workouts, weigh-ins and your waist, from this phone only.": "Baigtos treniruotės, sveriamės ir tavo liemuo, tik iš šio telefono.",
+  "Read waist": "Skaityti liemenį",
+  "A waist saved in Apple Health fills an empty day. One you type in yourself always wins.": "Apple Health išsaugotas liemuo užpildo tuščią dieną. Tai, ką įvedi pats, visada nugali.",
 }

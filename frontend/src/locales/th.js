@@ -6168,4 +6168,7 @@ export default {
   "Sets {0} to failure": "เซ็ต {0} จนหมดแรง",
   "The formulas say {0}.": "สูตรคำนวณบอกว่า {0}",
   "One long picture with every set. The bigger the workout, the longer it gets.": "ภาพยาวภาพเดียวที่มีทุกเซต ยิ่งออกกำลังกายเยอะ ภาพก็ยิ่งยาว",
+  "Finished workouts, weigh-ins and your waist, from this phone only.": "การออกกำลังกายที่เสร็จแล้ว การชั่งน้ำหนัก และรอบเอวของคุณ จากโทรศัพท์เครื่องนี้เท่านั้น",
+  "Read waist": "อ่านรอบเอว",
+  "A waist saved in Apple Health fills an empty day. One you type in yourself always wins.": "รอบเอวที่บันทึกใน Apple Health จะเติมวันที่ว่าง ส่วนที่คุณกรอกเองมาก่อนเสมอ",
 }

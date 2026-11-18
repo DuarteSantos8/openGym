@@ -6186,4 +6186,7 @@ export default {
   "Sets {0} to failure": "Sèries {0} fins a la fallada",
   "The formulas say {0}.": "Segons les fórmules: {0}.",
   "One long picture with every set. The bigger the workout, the longer it gets.": "Una imatge llarga amb totes les sèries. Com més gran l'entrenament, més llarga.",
+  "Finished workouts, weigh-ins and your waist, from this phone only.": "Entrenaments acabats, pesades i la teva cintura, només des d'aquest telèfon.",
+  "Read waist": "Llegir la cintura",
+  "A waist saved in Apple Health fills an empty day. One you type in yourself always wins.": "Una cintura desada a Apple Health omple un dia buit. La que escrius tu mateix sempre guanya.",
 }

@@ -6089,4 +6089,7 @@ export default {
   "Sets {0} to failure": "セット{0}は限界まで",
   "The formulas say {0}.": "計算式では{0}。",
   "One long picture with every set. The bigger the workout, the longer it gets.": "すべてのセットを載せた縦長の1枚。ワークアウトが長いほど、画像も長くなります。",
+  "Finished workouts, weigh-ins and your waist, from this phone only.": "完了したワークアウト、体重の記録、ウエストを、この電話からのみ。",
+  "Read waist": "ウエストを読み取る",
+  "A waist saved in Apple Health fills an empty day. One you type in yourself always wins.": "Apple Healthに保存されたウエストは、空の日を埋めます。自分で入力した値が常に優先されます。",
 }

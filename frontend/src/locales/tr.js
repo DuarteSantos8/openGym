@@ -6157,4 +6157,7 @@ export default {
   "Sets {0} to failure": "Setler {0} tükenişe kadar",
   "The formulas say {0}.": "Formüller {0} diyor.",
   "One long picture with every set. The bigger the workout, the longer it gets.": "Her seti içeren tek uzun bir görsel. Antrenman büyüdükçe görsel de uzar.",
+  "Finished workouts, weigh-ins and your waist, from this phone only.": "Biten antrenmanlar, tartılmalar ve bel ölçün, yalnızca bu telefondan.",
+  "Read waist": "Beli oku",
+  "A waist saved in Apple Health fills an empty day. One you type in yourself always wins.": "Apple Sağlık’a kaydedilen bel ölçüsü boş bir günü doldurur. Kendi yazdığın her zaman kazanır.",
 }

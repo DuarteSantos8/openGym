@@ -6064,4 +6064,7 @@ export default {
   "Sets {0} to failure": "סטים {0} עד כשל",
   "The formulas say {0}.": "לפי הנוסחאות {0}.",
   "One long picture with every set. The bigger the workout, the longer it gets.": "תמונה ארוכה אחת עם כל הסטים. ככל שהאימון גדול יותר, היא ארוכה יותר.",
+  "Finished workouts, weigh-ins and your waist, from this phone only.": "אימונים שהסתיימו, שקילות והמותניים שלך, מהטלפון הזה בלבד.",
+  "Read waist": "קריאת היקף מותניים",
+  "A waist saved in Apple Health fills an empty day. One you type in yourself always wins.": "היקף מותניים שנשמר ב-Apple Health ממלא יום ריק. מה שאתה מקליד בעצמך תמיד גובר.",
 }

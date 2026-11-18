@@ -6064,4 +6064,7 @@ export default {
   "Sets {0} to failure": "Sarjat {0} uupumukseen",
   "The formulas say {0}.": "Kaavat sanovat {0}.",
   "One long picture with every set. The bigger the workout, the longer it gets.": "Yksi pitkä kuva, jossa on jokainen sarja. Mitä isompi treeni, sitä pidempi kuva.",
+  "Finished workouts, weigh-ins and your waist, from this phone only.": "Valmiit treenit, punnitukset ja vyötärösi, vain tästä puhelimesta.",
+  "Read waist": "Lue vyötärö",
+  "A waist saved in Apple Health fills an empty day. One you type in yourself always wins.": "Apple Healthiin tallennettu vyötärö täyttää tyhjän päivän. Itse kirjoittamasi arvo voittaa aina.",
 }

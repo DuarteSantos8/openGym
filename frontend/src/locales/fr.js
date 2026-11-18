@@ -6157,4 +6157,7 @@ export default {
   "Sets {0} to failure": "Séries {0} jusqu’à l’échec",
   "The formulas say {0}.": "Selon les formules : {0}.",
   "One long picture with every set. The bigger the workout, the longer it gets.": "Une longue image avec chaque série. Plus la séance est grosse, plus elle s’allonge.",
+  "Finished workouts, weigh-ins and your waist, from this phone only.": "Séances terminées, pesées et ton tour de taille, depuis ce téléphone uniquement.",
+  "Read waist": "Lire le tour de taille",
+  "A waist saved in Apple Health fills an empty day. One you type in yourself always wins.": "Un tour de taille enregistré dans Apple Santé remplit un jour vide. Celui que tu saisis toi-même gagne toujours.",
 }

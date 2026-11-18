@@ -6204,4 +6204,7 @@ export default {
   "Sets {0} to failure": "Set {0} till failure",
   "The formulas say {0}.": "Formlerna säger {0}.",
   "One long picture with every set. The bigger the workout, the longer it gets.": "En lång bild med varje set. Ju större pass, desto längre blir den.",
+  "Finished workouts, weigh-ins and your waist, from this phone only.": "Genomförda pass, vägningar och din midja, bara från den här telefonen.",
+  "Read waist": "Läs midja",
+  "A waist saved in Apple Health fills an empty day. One you type in yourself always wins.": "En midja sparad i Apple Hälsa fyller en tom dag. Det du skriver in själv vinner alltid.",
 }

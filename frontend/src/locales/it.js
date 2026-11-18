@@ -6167,4 +6167,7 @@ export default {
   "Sets {0} to failure": "Serie {0} a cedimento",
   "The formulas say {0}.": "Secondo le formule: {0}.",
   "One long picture with every set. The bigger the workout, the longer it gets.": "Un’immagine lunga con ogni serie. Più è grande l’allenamento, più si allunga.",
+  "Finished workouts, weigh-ins and your waist, from this phone only.": "Allenamenti conclusi, pesate e la tua vita, solo da questo telefono.",
+  "Read waist": "Leggi vita",
+  "A waist saved in Apple Health fills an empty day. One you type in yourself always wins.": "Una vita salvata in Apple Salute riempie un giorno vuoto. Quella che scrivi tu vince sempre.",
 }
