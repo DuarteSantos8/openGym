@@ -509,6 +509,11 @@ describe('the pages', () => {
     // Off is written as false, the way the switch wrote it: deleting the key would read as the default
     act(() => seg()[0].click())
     expect(mocks.S.autoNextExercise).toBe(false)
+    // and choosing one of the two when's writes that choice, not a boolean
+    act(() => seg()[2].click())
+    expect(mocks.S.autoNextExercise).toBe('now')
+    act(() => seg()[1].click())
+    expect(mocks.S.autoNextExercise).toBe('rest')
   })
 
   it('Default progression shows linear on an older profile and writes S.progDefault', () => {

@@ -4,8 +4,6 @@
 //
 // A pure reader, because the screen that shows the choice and the screen that acts on it are not
 // the same file, and a value stored before this was a choice has to be read the old way.
-export const AUTO_NEXT = ['off', 'rest', 'now']
-
 // The row was a switch when it shipped (#1017), so profiles carry `true`, and since #1149 the move
 // is on by default: a profile that never touched the row carries nothing and moves on at the end of
 // the rest. So only an explicit `false` — what the row writes for off, and what the switch wrote
