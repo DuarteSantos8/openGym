@@ -3673,8 +3673,6 @@ export default {
   "Pick the band colour per set, \"15 × Red\".": "セットごとにバンドの色を選びます。例： 「15 × 赤」。",
   "Bands every set starts with": "すべてのセットの開始バンド",
   "Metres": "メートル",
-  "Next exercise when the rest ends": "休憩終了時に次の種目へ",
-  "In Cards and Focus, the next exercise comes up by itself once the rest after the last set runs out. Hands stay on the chalk.": "カードとフォーカスでは、最後のセットの後の休憩が終わると、次の種目が自動で表示されます。手はチョークをつけたままで大丈夫です。",
   "A clip plays instead of the line. Up to {0} here, {1} seconds each. Your clips stay yours: they sync to your own devices and are never shared.": "クリップはセリフの代わりに再生されます。ここには最大{0}件、1件あたり{1}秒まで追加できます。クリップはあなたのものです。ご自身の端末間で同期され、共有されることはありません。",
   "Add a line": "セリフを追加",
   "Clip": "クリップ",
@@ -5995,4 +5993,9 @@ export default {
   "Yours. Pick it in the app on your phone: Settings, Look & Home, App icon.": "あなたのものです。スマホのアプリで選んでください：設定、表示とホーム、アプリアイコン。",
   "Yours. Settings, Look & Home, App icon.": "あなたのものです。設定、表示とホーム、アプリアイコン。",
   "openGym has a little sister. Food, supplements and body weight, on your own server like openGym, no ads, nobody reading along. It is in private beta, and you are early.": "openGymに妹ができました。食事、サプリ、体重を、openGymと同じく自分のサーバーで。広告なし、誰にも見られません。いまはプライベートベータで、あなたは一足早い参加者です。",
+  // Settings → Workout: when Cards bring the next exercise up by themselves (#1017, #1360)
+  "Move to the next exercise": "次の種目へ進む",
+  "In Cards, the next exercise comes up without a tap. Hands stay on the chalk.": "カード表示では、タップしなくても次の種目が表示されます。手はチョークを握ったまま。",
+  "When the rest ends": "休憩が終わったら",
+  "Right away": "すぐ",
 }
