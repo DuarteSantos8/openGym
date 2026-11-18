@@ -57,6 +57,11 @@ export default {
   // --- workout detail: estimated calories (#1368) ---
   "≈ {0} kcal": "≈ {0} kcal",
   "≈ {0} kcal ({1})": "≈ {0} kcal ({1})",
+  // --- workout Timer and Stopwatch (#1078) ---
+  "Timer": "Minuteur",
+  "Stopwatch": "Chronomètre",
+  "Start timer": "Lancer le minuteur",
+  "Timer and stopwatch": "Minuteur et chronomètre",
   // --- Settings first screen in groups (#1105) ---
   "Watches": "Montres",
   "Set once": "À régler une fois",

@@ -57,6 +57,11 @@ export default {
   // --- workout detail: estimated calories (#1368) ---
   "≈ {0} kcal": "≈ {0} سعرة",
   "≈ {0} kcal ({1})": "≈ {0} سعرة ({1})",
+  // --- workout Timer and Stopwatch (#1078) ---
+  "Timer": "مؤقّت",
+  "Stopwatch": "ساعة إيقاف",
+  "Start timer": "ابدأ المؤقّت",
+  "Timer and stopwatch": "المؤقّت وساعة الإيقاف",
   // --- Settings first screen in groups (#1105) ---
   "Watches": "الساعات",
   "Set once": "تُضبط مرة واحدة",

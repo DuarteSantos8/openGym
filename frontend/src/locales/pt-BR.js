@@ -97,6 +97,11 @@ export const PT_BR_OVERRIDES = {
   "Install the Wear OS APK of this release. The Play Store one won’t pair.": "Instale o APK Wear OS desta versão. O da Play Store não vai parear.",
   "Syncing": "Sincronizando",
   "Update watch app": "Atualize o app do relógio",
+  // --- workout Timer and Stopwatch (#1078) ---
+  "Timer": "Timer",
+  "Stopwatch": "Cronômetro",
+  "Start timer": "Iniciar timer",
+  "Timer and stopwatch": "Timer e cronômetro",
   // --- Settings first screen in groups (#1105); "Watches" (Relógios) is inherited ---
   "Set once": "Configurar uma vez",
   "Connections": "Conexões",
