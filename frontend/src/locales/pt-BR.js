@@ -4563,6 +4563,7 @@ export const PT_BR_OVERRIDES = {
   "Remove {0} from the routine": "Tirar {0} da rotina",
   "Round to ({0})": "Arredondar para ({0})",
   "New copy": "Nova cópia",
+  "{0} in zones 4 and 5": "{0} nas zonas 4 e 5",
 }
 
 export default { ...pt, ...PT_BR_OVERRIDES }

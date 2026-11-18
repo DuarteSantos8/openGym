@@ -6162,4 +6162,8 @@ export default {
   "Sets {0} to failure": "第 {0} 组做到力竭",
   "The formulas say {0}.": "公式算出 {0}。",
   "One long picture with every set. The bigger the workout, the longer it gets.": "一张长图，列出每一组。训练越多，图越长。",
+  'Average bpm': '平均心率',
+  'Last session': '上次训练',
+  '{0} in zones 4 and 5': '在第 4、5 区 {0}',
+  "Heart rate, one reading a minute (bpm)": "心率，每分钟一个读数（bpm）",
 }

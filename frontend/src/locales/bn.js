@@ -6241,4 +6241,8 @@ export default {
   "Sets {0} to failure": "সেট {0} ফেইলিউর পর্যন্ত",
   "The formulas say {0}.": "ফর্মুলাগুলো বলছে {0}।",
   "One long picture with every set. The bigger the workout, the longer it gets.": "প্রতিটি সেট সহ একটি লম্বা ছবি। ওয়ার্কআউট যত বড়, ছবি তত লম্বা।",
+  'Average bpm': 'গড় bpm',
+  'Last session': 'শেষ সেশন',
+  '{0} in zones 4 and 5': 'জোন ৪ ও ৫-এ {0}',
+  "Heart rate, one reading a minute (bpm)": "হৃদস্পন্দন, প্রতি মিনিটে একটি মান (bpm)",
 }

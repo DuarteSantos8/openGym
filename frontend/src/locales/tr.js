@@ -6162,4 +6162,8 @@ export default {
   "Sets {0} to failure": "Setler {0} tükenişe kadar",
   "The formulas say {0}.": "Formüller {0} diyor.",
   "One long picture with every set. The bigger the workout, the longer it gets.": "Her seti içeren tek uzun bir görsel. Antrenman büyüdükçe görsel de uzar.",
+  'Average bpm': 'Ortalama bpm',
+  'Last session': 'Son antrenman',
+  '{0} in zones 4 and 5': 'Bölge 4 ve 5\'te {0}',
+  "Heart rate, one reading a minute (bpm)": "Nabız, dakikada bir ölçüm (bpm)",
 }

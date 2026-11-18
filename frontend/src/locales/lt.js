@@ -6158,4 +6158,8 @@ export default {
   "Sets {0} to failure": "Serijos {0} iki išsekimo",
   "The formulas say {0}.": "Pagal formules: {0}.",
   "One long picture with every set. The bigger the workout, the longer it gets.": "Vienas ilgas paveikslėlis su kiekvienu priėjimu. Kuo didesnė treniruotė, tuo jis ilgesnis.",
+  "Average bpm": "Vid. pulsas",
+  "Last session": "Paskutinė treniruotė",
+  "{0} in zones 4 and 5": "{0} 4 ir 5 zonose",
+  "Heart rate, one reading a minute (bpm)": "Pulsas, vienas matavimas per minutę (k./min)",
 }

@@ -6173,4 +6173,8 @@ export default {
   "Sets {0} to failure": "เซ็ต {0} จนหมดแรง",
   "The formulas say {0}.": "สูตรคำนวณบอกว่า {0}",
   "One long picture with every set. The bigger the workout, the longer it gets.": "ภาพยาวภาพเดียวที่มีทุกเซต ยิ่งออกกำลังกายเยอะ ภาพก็ยิ่งยาว",
+  'Average bpm': 'bpm เฉลี่ย',
+  'Last session': 'เซสชันล่าสุด',
+  '{0} in zones 4 and 5': '{0} ในโซน 4 และ 5',
+  "Heart rate, one reading a minute (bpm)": "อัตราการเต้นของหัวใจ ค่าเดียวต่อนาที (bpm)",
 }

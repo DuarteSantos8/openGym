@@ -6128,4 +6128,8 @@ export default {
   "Sets {0} to failure": "ست‌های {0} تا ناتوانی",
   "The formulas say {0}.": "فرمول‌ها می‌گویند {0}.",
   "One long picture with every set. The bigger the workout, the longer it gets.": "یک تصویر بلند با همه‌ی ست‌ها. هرچه تمرین بزرگ‌تر، تصویر بلندتر.",
+  "Average bpm": "میانگین ضربان",
+  "Last session": "آخرین جلسه",
+  "{0} in zones 4 and 5": "{0} در ناحیه‌های ۴ و ۵",
+  "Heart rate, one reading a minute (bpm)": "ضربان قلب، یک خوانش در دقیقه (ضربان در دقیقه)",
 }

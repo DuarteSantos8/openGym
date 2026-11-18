@@ -6159,4 +6159,8 @@ export default {
   "Sets {0} to failure": "Підходи {0} до відмови",
   "The formulas say {0}.": "За формулами: {0}.",
   "One long picture with every set. The bigger the workout, the longer it gets.": "Одне довге зображення з усіма підходами. Що більше тренування, то воно довше.",
+  'Average bpm': 'Середній пульс',
+  'Last session': 'Останнє тренування',
+  '{0} in zones 4 and 5': '{0} у зонах 4 і 5',
+  "Heart rate, one reading a minute (bpm)": "Пульс, одне значення на хвилину (уд/хв)",
 }

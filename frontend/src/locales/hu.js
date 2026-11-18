@@ -6165,4 +6165,8 @@ export default {
   "Sets {0} to failure": "Bukásig menő sorozatok: {0}",
   "The formulas say {0}.": "A képletek szerint {0}.",
   "One long picture with every set. The bigger the workout, the longer it gets.": "Egy hosszú kép minden sorozattal. Minél nagyobb az edzés, annál hosszabb.",
+  'Average bpm': 'Átlag bpm',
+  'Last session': 'Utolsó edzés',
+  '{0} in zones 4 and 5': '{0} a 4. és 5. zónában',
+  "Heart rate, one reading a minute (bpm)": "Pulzus, percenként egy érték (bpm)",
 }

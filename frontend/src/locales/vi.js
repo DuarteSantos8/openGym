@@ -6128,4 +6128,8 @@ export default {
   "Sets {0} to failure": "Hiệp {0} đến thất bại",
   "The formulas say {0}.": "Các công thức cho ra {0}.",
   "One long picture with every set. The bigger the workout, the longer it gets.": "Một ảnh dài có đủ mọi hiệp. Buổi tập càng dài, ảnh càng dài.",
+  "Average bpm": "Nhịp tim trung bình",
+  "Last session": "Buổi gần nhất",
+  "{0} in zones 4 and 5": "{0} ở vùng 4 và 5",
+  "Heart rate, one reading a minute (bpm)": "Nhịp tim, một lần đo mỗi phút (bpm)",
 };

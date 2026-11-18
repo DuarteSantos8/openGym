@@ -6209,4 +6209,8 @@ export default {
   "Sets {0} to failure": "Set {0} till failure",
   "The formulas say {0}.": "Formlerna säger {0}.",
   "One long picture with every set. The bigger the workout, the longer it gets.": "En lång bild med varje set. Ju större pass, desto längre blir den.",
+  'Average bpm': 'Snitt-bpm',
+  'Last session': 'Senaste passet',
+  '{0} in zones 4 and 5': '{0} i zon 4 och 5',
+  "Heart rate, one reading a minute (bpm)": "Puls, ett värde per minut (bpm)",
 }

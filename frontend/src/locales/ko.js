@@ -6162,4 +6162,8 @@ export default {
   "Sets {0} to failure": "{0}세트 실패 지점까지",
   "The formulas say {0}.": "공식으로는 {0}.",
   "One long picture with every set. The bigger the workout, the longer it gets.": "모든 세트를 담은 긴 이미지 한 장. 운동이 길수록 이미지도 길어져요.",
+  'Average bpm': '평균 bpm',
+  'Last session': '지난 세션',
+  '{0} in zones 4 and 5': '4·5구간에서 {0}',
+  "Heart rate, one reading a minute (bpm)": "심박수, 1분마다 한 번 측정 (bpm)",
 }

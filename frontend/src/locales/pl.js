@@ -6162,4 +6162,8 @@ export default {
   "Sets {0} to failure": "Serie {0} do upadku",
   "The formulas say {0}.": "Według wzorów: {0}.",
   "One long picture with every set. The bigger the workout, the longer it gets.": "Jeden długi obrazek z każdą serią. Im większy trening, tym dłuższy obrazek.",
+  'Average bpm': 'Średnie bpm',
+  'Last session': 'Ostatnia sesja',
+  '{0} in zones 4 and 5': '{0} w strefach 4 i 5',
+  "Heart rate, one reading a minute (bpm)": "Tętno, jeden odczyt na minutę (bpm)",
 }

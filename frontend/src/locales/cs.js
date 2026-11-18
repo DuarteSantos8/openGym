@@ -6128,4 +6128,8 @@ export default {
   "Sets {0} to failure": "Série {0} do selhání",
   "The formulas say {0}.": "Podle vzorců: {0}.",
   "One long picture with every set. The bigger the workout, the longer it gets.": "Jeden dlouhý obrázek se všemi sériemi. Čím větší trénink, tím je delší.",
+  "Average bpm": "Průměrný tep",
+  "Last session": "Poslední trénink",
+  "{0} in zones 4 and 5": "{0} v zónách 4 a 5",
+  "Heart rate, one reading a minute (bpm)": "Tep, jedna hodnota za minutu (tepů/min)",
 }

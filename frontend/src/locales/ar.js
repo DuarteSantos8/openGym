@@ -6217,4 +6217,8 @@ export default {
   "Sets {0} to failure": "المجموعات {0} حتى الفشل",
   "The formulas say {0}.": "المعادلات تقول {0}.",
   "One long picture with every set. The bigger the workout, the longer it gets.": "صورة طويلة فيها كل المجموعات. كلما كبر التمرين، طالت الصورة.",
+  'Average bpm': 'متوسط النبض',
+  'Last session': 'آخر جلسة',
+  '{0} in zones 4 and 5': '{0} في المنطقتين 4 و5',
+  "Heart rate, one reading a minute (bpm)": "نبض القلب، قراءة واحدة كل دقيقة (نبضة/دقيقة)",
 }

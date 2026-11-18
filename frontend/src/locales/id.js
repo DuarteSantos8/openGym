@@ -6127,4 +6127,8 @@ export default {
   "Sets {0} to failure": "Set {0} hingga tak kuat lagi",
   "The formulas say {0}.": "Rumusnya bilang {0}.",
   "One long picture with every set. The bigger the workout, the longer it gets.": "Satu gambar panjang berisi semua set. Makin besar latihannya, makin panjang gambarnya.",
+  "Average bpm": "Rata-rata bpm",
+  "Last session": "Sesi terakhir",
+  "{0} in zones 4 and 5": "{0} di zona 4 dan 5",
+  "Heart rate, one reading a minute (bpm)": "Detak jantung, satu bacaan per menit (bpm)",
 };
