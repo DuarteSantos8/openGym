@@ -6277,4 +6277,8 @@ export default {
   "Locker number": "Número do cacifo",
   "Stays on this device and clears itself tomorrow.": "Fica neste dispositivo e apaga-se sozinho amanhã.",
   "Add to another routine": "Adicionar a outra rotina",
+  "Show what you use, collapse what you rarely open and hide the rest. The arrows change the order.": "Mostra o que usas, recolhe o que abres raramente e oculta o resto. As setas mudam a ordem.",
+  // Weigh-ins from the health store only (#1088)
+  "Weigh-ins come from Health Connect only.": "As pesagens vêm só do Health Connect.",
+  "Weigh-ins come from Apple Health only.": "As pesagens vêm só do Apple Saúde.",
 }

@@ -6277,4 +6277,8 @@ export default {
   "Locker number": "लॉकर नंबर",
   "Stays on this device and clears itself tomorrow.": "सिर्फ़ इसी डिवाइस पर रहता है और कल अपने आप मिट जाता है।",
   "Add to another routine": "किसी और रूटीन में जोड़ें",
+  "Show what you use, collapse what you rarely open and hide the rest. The arrows change the order.": "जो इस्तेमाल करते हैं उसे दिखाएँ, जो कम खोलते हैं उसे समेटें और बाकी छिपाएँ। तीर क्रम बदलते हैं।",
+  // Weigh-ins from the health store only (#1088)
+  "Weigh-ins come from Health Connect only.": "वज़न सिर्फ़ Health Connect से आता है।",
+  "Weigh-ins come from Apple Health only.": "वज़न सिर्फ़ Apple Health से आता है।",
 }

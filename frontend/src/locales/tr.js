@@ -6277,4 +6277,8 @@ export default {
   "Locker number": "Dolap numarası",
   "Stays on this device and clears itself tomorrow.": "Bu cihazda kalır ve yarın kendiliğinden silinir.",
   "Add to another routine": "Başka bir rutine ekle",
+  "Show what you use, collapse what you rarely open and hide the rest. The arrows change the order.": "Kullandığını göster, nadiren açtığını daralt, gerisini gizle. Oklar sırayı değiştirir.",
+  // Weigh-ins from the health store only (#1088)
+  "Weigh-ins come from Health Connect only.": "Tartımlar yalnızca Health Connect’ten gelir.",
+  "Weigh-ins come from Apple Health only.": "Tartımlar yalnızca Apple Sağlık’tan gelir.",
 }
