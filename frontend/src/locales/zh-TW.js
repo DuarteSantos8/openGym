@@ -6270,4 +6270,8 @@ export default {
   "Locker number": "置物櫃號碼",
   "Stays on this device and clears itself tomorrow.": "只存在這台裝置上，明天會自動清除。",
   "Add to another routine": "加入其他課表",
+  "Show what you use, collapse what you rarely open and hide the rest. The arrows change the order.": "顯示常用的，摺疊很少打開的，隱藏其餘的。箭頭用來調整順序。",
+  // --- cardio set clock (#131) ---
+  "Start timing": "開始計時",
+  "Stop timing": "停止計時",
 }

@@ -6324,4 +6324,8 @@ export default {
   "Locker number": "Skåpnummer",
   "Stays on this device and clears itself tomorrow.": "Stannar på den här enheten och försvinner av sig självt i morgon.",
   "Add to another routine": "Lägg till i en annan rutin",
+  "Show what you use, collapse what you rarely open and hide the rest. The arrows change the order.": "Visa det du använder, fäll ihop det du sällan öppnar och dölj resten. Pilarna ändrar ordningen.",
+  // --- cardio set clock (#131) ---
+  "Start timing": "Starta tidtagning",
+  "Stop timing": "Stoppa tidtagning",
 }
