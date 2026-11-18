@@ -6122,4 +6122,11 @@ export default {
   "Sets {0} to failure": "Set {0} hingga tak kuat lagi",
   "The formulas say {0}.": "Rumusnya bilang {0}.",
   "One long picture with every set. The bigger the workout, the longer it gets.": "Satu gambar panjang berisi semua set. Makin besar latihannya, makin panjang gambarnya.",
+  "Show what you use, collapse what you rarely open and hide the rest. The arrows change the order.": "Tampilkan yang kamu pakai, ciutkan yang jarang kamu buka, dan sembunyikan sisanya. Panah mengubah urutannya.",
+  // --- coach evidence line ---
+  "{0}: {1} sets a week, your range {2} to {3}": "{0}: {1} set per minggu, rentangmu {2} sampai {3}",
+  "{0}: trained in one session a week": "{0}: dilatih dalam satu sesi per minggu",
+  "{0} sets on this exercise": "{0} set pada latihan ini",
+  "Based on {0}": "Berdasarkan {0}",
+  "our rule": "aturan kami",
 };

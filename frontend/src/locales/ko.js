@@ -6157,4 +6157,11 @@ export default {
   "Sets {0} to failure": "{0}세트 실패 지점까지",
   "The formulas say {0}.": "공식으로는 {0}.",
   "One long picture with every set. The bigger the workout, the longer it gets.": "모든 세트를 담은 긴 이미지 한 장. 운동이 길수록 이미지도 길어져요.",
+  "Show what you use, collapse what you rarely open and hide the rest. The arrows change the order.": "자주 쓰는 것은 보이고, 가끔 여는 것은 접고, 나머지는 숨기세요. 화살표로 순서를 바꿉니다.",
+  // --- coach evidence line ---
+  "{0}: {1} sets a week, your range {2} to {3}": "{0}: 주당 {1}세트, 내 범위는 {2}~{3}세트",
+  "{0}: trained in one session a week": "{0}: 주 1회 세션에서만 훈련",
+  "{0} sets on this exercise": "이 운동 {0}세트",
+  "Based on {0}": "근거: {0}",
+  "our rule": "자체 규칙",
 }
