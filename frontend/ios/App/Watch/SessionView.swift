@@ -33,6 +33,7 @@ struct SessionView: View {
                 MusicPage().safeAreaInset(edge: .top, spacing: 0) { ClockRow() }.tag(SessionTab.music)
             }
             .tabViewStyle(.page)
+            .onChange(of: store.tab) { _ in store.letGoOfEffort() } // another page: the Crown is the page's again
         }
         // The set menu, over everything but the system clock.
         if let r = store.menuFor { MenuLayer(ref: r).zIndex(1) }
@@ -40,6 +41,7 @@ struct SessionView: View {
         }
         // Wrist down on the Overview: the set is what the next glance is for.
         .onChange(of: dimmed) { down in
+            if down { store.letGoOfEffort() }
             if down && (store.tab == .overview || store.tab == .music) { store.tab = .set }
         }
     }
