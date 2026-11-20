@@ -6063,4 +6063,7 @@ export default {
   "Yours. Pick it in the app on your phone: Settings, Look & Home, App icon.": "归你了。在手机上的 App 里选择：设置、外观与首页、应用图标。",
   "Yours. Settings, Look & Home, App icon.": "归你了。设置、外观与首页、应用图标。",
   "openGym has a little sister. Food, supplements and body weight, on your own server like openGym, no ads, nobody reading along. It is in private beta, and you are early.": "openGym 有了一个妹妹。饮食、补剂和体重，像 openGym 一样放在你自己的服务器上，没有广告，也没人偷看。目前是私密测试版，你来得很早。",
+  // BYOK setup: a gateway that routes by header (#1292). The rules are the server's, so the words say what is refused.
+  "Extra headers": "额外请求头",
+  "Optional. One Name: value per line, sent with every request to this endpoint. Never Authorization or Content-Type.": "可选。每行一个“名称: 值”，会随发往此端点的每个请求一起发送。切勿使用 Authorization 或 Content-Type。",
 }

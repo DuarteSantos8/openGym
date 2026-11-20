@@ -4471,6 +4471,10 @@ export const PT_BR_OVERRIDES = {
   "{0} line still needs a look.": "{0} linha ainda precisa de uma olhada.",
   "{0} lines still need a look.": "{0} linhas ainda precisam de uma olhada.",
   "Save workout": "Salvar treino",
+  // BYOK setup: the gateway-header field (#1292). The label reads the same here; the hint keeps
+  // "solicitação", the word this pack uses where pt-PT says "pedido".
+  "Extra headers": "Cabeçalhos adicionais",
+  "Optional. One Name: value per line, sent with every request to this endpoint. Never Authorization or Content-Type.": "Opcional. Um cabeçalho Nome: valor por linha, enviado em cada solicitação para este endpoint. Nunca Authorization nem Content-Type.",
 }
 
 export default { ...pt, ...PT_BR_OVERRIDES }

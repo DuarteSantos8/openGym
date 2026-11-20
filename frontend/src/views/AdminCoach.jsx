@@ -9,6 +9,7 @@ import { useLang } from '../lib/i18n.js'
 import { adminT } from '../lib/admin-i18n.js'
 import { COACH_GROUP_COPY, credentialHint, credentialLabel, failureTitle, SETUP_TOKEN_RISK } from '../lib/admin-coach-i18n.js'
 export { COACH_GROUP_COPY, credentialHint, credentialLabel, failureTitle, SETUP_TOKEN_RISK } from '../lib/admin-coach-i18n.js'
+import { headersToText, parseHeadersText } from '../lib/coach-headers.js'
 
 /* The operator's side of the Coach, laid out as a guided setup: one master switch, numbered
    steps that each say what they are for, and everything an owner rarely needs folded away
@@ -28,27 +29,6 @@ const rel = ts => {
   if (s < 3600) return adminT('{0} min ago', Math.floor(s / 60))
   if (s < 86400) return adminT('{0} h ago', Math.floor(s / 3600))
   return adminT('{0} d ago', Math.floor(s / 86400))
-}
-
-// Extra static headers for the endpoint, one `Name: value` per line — e.g. a gateway's
-// routing/session header (opencode Go's `x-opencode-session`). Parsed client-side so a
-// typo reads as a message on the card, not a 400 the admin has to decode. Empty clears.
-export const headersToText = h => h && typeof h === 'object'
-  ? Object.entries(h).map(([k, v]) => `${k}: ${v}`).join('\n')
-  : ''
-export function parseHeadersText(text) {
-  const lines = String(text || '').split('\n').map(l => l.trim()).filter(Boolean)
-  if (!lines.length) return { headers: null }
-  const out = {}
-  for (const line of lines) {
-    const i = line.indexOf(':')
-    if (i < 1) return { error: adminT('not a Name: value line: {0}', line.slice(0, 40)) }
-    const name = line.slice(0, i).trim()
-    const value = line.slice(i + 1).trim()
-    if (!name || !value) return { error: adminT('not a Name: value line: {0}', line.slice(0, 40)) }
-    out[name] = value
-  }
-  return { headers: out }
 }
 
 // Which chips go under which heading. Runtime-backed providers are the ones that need the
@@ -254,7 +234,8 @@ export default function AdminCoach() {
             onBlur={e => {
               const cur = headersToText(d.headers)
               if (e.target.value === cur) return
-              const p = parseHeadersText(e.target.value)
+              // adminT keeps this card's message in Italian; the parser itself knows no locale.
+              const p = parseHeadersText(e.target.value, adminT)
               if (p.error) { toast(p.error); e.target.value = cur; return }
               patch({ headers: p.headers })
             }} />
