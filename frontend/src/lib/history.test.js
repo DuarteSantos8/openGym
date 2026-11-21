@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { nextTrainingDay, modeOf, isTimed, fmtSec, setLabel, defaultConfig, pickedExerciseConfig, lastLoggedShape, buildSets, freestyleConfig, exLine, workoutVolume, bestWeightFor, bestWeightForEntry, completedRepsOf, metricRowsForEntry, effortOf, stepEffort, capEffort, isBw, isPerSide, sideReps, repStep, cascadeWeight, insertWarmupRow, makeWarmupAt, canBeWarmup, makeWorkAt, removeRowAt, removeLastSet, setSpanAt, workSetsDone, setsDone, setsDoneActive, setUnits, doneUnits, setUnitsTotal, pairAdjacent, unpairSuperset, supersetUnits, sessionSections, applyIntensifierPlan, pinnedNoteFor, exNoteFor, effectiveRoutineIds, effectiveRoutines, effectiveRoutineId, effectiveRoutine, lastEntryFor, entryExcluded, entryRoutineId, setsRepsOf, newExDefaultsOf, NEW_EX_DEFAULTS } from './history.ts'
+import { nextTrainingDay, modeOf, isTimed, fmtSec, setLabel, defaultConfig, pickedExerciseConfig, lastLoggedShape, buildSets, freestyleConfig, exLine, workoutVolume, bestWeightFor, bestWeightForEntry, completedRepsOf, metricRowsForEntry, effortOf, stepEffort, capEffort, isBw, isPerSide, sideReps, repStep, cascadeWeight, insertWarmupRow, makeWarmupAt, canBeWarmup, makeWorkAt, removeRowAt, removeLastSet, setSpanAt, workSetsDone, setsDone, setsDoneActive, livePresence, setUnits, doneUnits, setUnitsTotal, pairAdjacent, unpairSuperset, supersetUnits, livePresence, sessionSections, applyIntensifierPlan, pinnedNoteFor, exNoteFor, effectiveRoutineIds, effectiveRoutines, effectiveRoutineId, effectiveRoutine, lastEntryFor, entryExcluded, entryRoutineId, setsRepsOf, newExDefaultsOf, NEW_EX_DEFAULTS } from './history.ts'
 import { makeSideSet, setSideField, toggleSide, WEIGHT_ORIGIN_MANUAL } from './workout-model.ts'
 import { EXDB } from './exercises.ts'
 import { todayISO, isoOf } from './format.ts'
@@ -1793,5 +1793,15 @@ describe('setLabel — with a weight unit', () => {
 
   it('leaves cardio alone: minutes and a speed have their own units', () => {
     expect(setLabel(CARDIO, { min: 20, speed: 10, done: true }, { id: CARDIO, mode: 'cardio' }, undefined, 'kg')).toBe('20 min @ 10 km/h')
+  })
+})
+
+describe('livePresence', () => {
+  it('is what the admin\'s "training now" row shows: the unit the cursor is in, the sets done, the start', () => {
+    const set = done => ({ done })
+    const A = { name: 'Push Day', start: 1700000000000, cur: 1, entries: [
+      { sg: 'a', sets: [set(true), set(true)] }, { sg: 'a', sets: [set(true), set(false)] }, { sets: [set(false), { sides: { L: { done: true }, R: { done: false } } }] }
+    ] }
+    expect(livePresence(A)).toEqual({ name: 'Push Day', exIdx: 1, exTotal: 2, setsDone: 4, setsTotal: 7, startedAt: 1700000000000 })
   })
 })
