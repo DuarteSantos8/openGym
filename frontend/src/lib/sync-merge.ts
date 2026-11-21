@@ -88,6 +88,7 @@ import { mergeDay, dailyModeOf, settleAll } from './weigh-ins.js'
 import { applyExerciseMerges } from './exercise-merge.js'
 import { mergeGymLists, markRestored, ownTop } from './gym-marker.ts'
 import type { Bag, CoachNs, DayEntry, Deletions, ExWeight, ExWeights, Item, LocalExtras, ResetIds, Stamps, SyncDoc, SyncEntry, SyncWorkout, UndoMark, UndoMarks } from '../types/sync.ts'
+import { cleanFolder } from './routine-folders.js'
 
 const clone = <T>(o: T): T => JSON.parse(JSON.stringify(o))
 const list: { <T>(v: T[] | null | undefined): T[]; (v: unknown): Item[] } = (v: unknown) => (Array.isArray(v) ? v : [])
@@ -1271,6 +1272,8 @@ export function stampEntries(prev: SyncEntry[] | null | undefined = [], next: Sy
 // one "Add them" keeps (mergeBodyweight). Counted only on days the server lacked, a weigh-in
 // made on the phone on a day the profile already had one was dropped without the question ever
 // being asked. Weights are compared in the server's unit.
+// A folder by its name, as the folder list matches it (routine-folders.js).
+export const folderKey = (e: { name?: string } | null | undefined): string => cleanFolder(e?.name).toLowerCase()
 export function localExtras(local: SyncDoc | null | undefined, server: SyncDoc | null | undefined): LocalExtras {
   const have = new Set(list(server?.workouts).map(workoutKey))
   const days = new Map(list(server?.bodyweight).filter(e => e && e.d != null).map(e => [e.d, e]))
@@ -1286,7 +1289,9 @@ export function localExtras(local: SyncDoc | null | undefined, server: SyncDoc |
   const keysNew = (f: string) => Object.entries(isMap(local?.[f]) ? local[f] : {})
     .filter(([k, v]) => v != null && !(Array.isArray(v) && !v.length) && !(isMap(server?.[f]) && k in server[f])).length
   const measured = new Set(list(server?.measurements).map(e => e?.d))
-  const setup = ['gymCards', 'equipProfiles'].reduce((n, f) => n + list(local?.[f]).filter(x => x && x.id != null && !ids(f).has(x.id)).length, 0) +
+  const folders = new Set(list(server?.routineFolders).map(folderKey))
+  const setup = list(local?.routineFolders).filter(e => folderKey(e) && !folders.has(folderKey(e))).length +
+    ['gymCards', 'equipProfiles'].reduce((n, f) => n + list(local?.[f]).filter(x => x && x.id != null && !ids(f).has(x.id)).length, 0) +
     list(local?.measurements).filter(e => e && e.d != null && !measured.has(e.d)).length +
     Object.entries(isMap(local?.dayNotes) ? local.dayNotes : {}).filter(([k, v]) => readNote(v) && !readNote(server?.dayNotes?.[k])).length +
     keysNew('week') + keysNew('dayPlan') + keysNew('dayPlanIds') + keysNew('exNotes') + keysNew('exAliases') + keysNew('exShownName') + keysNew('programmes')
