@@ -338,7 +338,9 @@ const stepOf = (cfg: Record<string, unknown>, S: WatchProfile | null | undefined
   try { const s = num(weightIncrement(cfg, unit)); return s ? Math.min(s, unit === 'lb' ? 2.5 : 1.25) : s } catch { return null }
 }
 
-const sideRow = (v: { w?: unknown; r?: unknown; done?: unknown } | null | undefined) => ({ w: num(v?.w), r: num(v?.r), done: v?.done === true })
+// The effort logged on a set or one side of it, by the phone's own names; nothing when none.
+const loggedEffort = (v: { rpe?: unknown; rir?: unknown } | null | undefined) => ({ ...(num(v?.rpe) != null ? { rpe: v!.rpe as number } : {}), ...(num(v?.rir) != null ? { rir: v!.rir as number } : {}) })
+const sideRow = (v: { w?: unknown; r?: unknown; done?: unknown; rpe?: unknown; rir?: unknown } | null | undefined) => ({ w: num(v?.w), r: num(v?.r), done: v?.done === true, ...loggedEffort(v) })
 
 // One set as the watch shows it. A per-side set (a unilateral exercise) carries its two sides,
 // each ticked on its own; `done` is both.
@@ -352,6 +354,8 @@ function watchSet (s: LiveSetRow, rest: number | null = null): WatchSet {
     // when it was ticked (or its numbers changed here since): of two changes of the same set
     // (phone and watch), the later wins
     ...(setStamp(s) ? { at: setStamp(s) } : {}),
+    // What was logged as RPE / RIR, so the watch opens a done set on it; an older watch ignores it.
+    ...loggedEffort(s),
     ...(isSideSet(s) ? { sides: { L: sideRow(s.sides!.L), R: sideRow(s.sides!.R) } } : {}),
     // Its bands by name (lib/bands.js), shown as text; a watch app that does not know it ignores it.
     ...(setBandsOf(s).length ? { band: bandText(setBandsOf(s)) } : {}),
