@@ -6142,4 +6142,11 @@ export default {
   "Yours. Pick it in the app on your phone: Settings, Look & Home, App icon.": "এটা আপনার। ফোনের অ্যাপে বেছে নিন: সেটিংস, চেহারা ও হোম, অ্যাপ আইকন।",
   "Yours. Settings, Look & Home, App icon.": "এটা আপনার। সেটিংস, চেহারা ও হোম, অ্যাপ আইকন।",
   "openGym has a little sister. Food, supplements and body weight, on your own server like openGym, no ads, nobody reading along. It is in private beta, and you are early.": "openGym-এর একটি ছোট বোন আছে। খাবার, সাপ্লিমেন্ট আর শরীরের ওজন, openGym-এর মতোই আপনার নিজের সার্ভারে, বিজ্ঞাপন ছাড়া, কেউ উঁকি দেয় না। এটি প্রাইভেট বেটায় আছে, আর আপনি আগেভাগে এসেছেন।",
+  "Min": "সর্বনিম্ন",
+  "Cadence": "ক্যাডেন্স",
+  "Elevation": "উচ্চতা",
+  "Floors": "তলা",
+  "Splits": "স্প্লিট",
+  "Recovery details": "রিকভারি বিবরণ",
+  "Choose which recorded metrics appear on recovery sessions.": "রিকভারি সেশনে কোন রেকর্ড করা মেট্রিক দেখানো হবে তা বেছে নিন।",
 }

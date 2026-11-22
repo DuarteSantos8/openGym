@@ -6063,4 +6063,11 @@ export default {
   "Yours. Pick it in the app on your phone: Settings, Look & Home, App icon.": "À vous. Choisissez-la dans l’app sur votre téléphone : Réglages, Apparence et Accueil, Icône de l’app.",
   "Yours. Settings, Look & Home, App icon.": "À vous. Réglages, Apparence et Accueil, Icône de l’app.",
   "openGym has a little sister. Food, supplements and body weight, on your own server like openGym, no ads, nobody reading along. It is in private beta, and you are early.": "openGym a une petite sœur. Repas, compléments et poids, sur votre propre serveur comme openGym, sans pub, sans personne qui lit par-dessus votre épaule. Elle est en bêta privée, et vous êtes en avance.",
+  "Min": "Min",
+  "Cadence": "Cadence",
+  "Elevation": "Dénivelé",
+  "Floors": "Étages",
+  "Splits": "Intervalles",
+  "Recovery details": "Détails de récupération",
+  "Choose which recorded metrics appear on recovery sessions.": "Choisissez les mesures enregistrées à afficher pour les séances de récupération.",
 }
