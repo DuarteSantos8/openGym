@@ -35,6 +35,7 @@ vi.mock('@capacitor/core', () => {
     localPath: async ({ packId }) => ({ path: '/packs/' + packId }),
     download: async ({ packId }) => { mocks.downloads.push(packId) },
     remove: async ({ packId }) => { mocks.ready.delete(packId) },
+    diagnose: async ({ packId }) => ({ ok: true, packId }),
     addListener: () => ({ remove() {} }),
   }
   return {
@@ -47,6 +48,8 @@ import Media from './Media.jsx'
 import { AnimationQualityRow, AnimationQualitySheet, AnimOfferSheet } from './Animations.jsx'
 import * as packs from '../lib/anim-packs.js'
 import { EXIDX } from '../lib/exercises.js'
+import { _setLangState } from '../lib/i18n-core.js'
+import itPack from '../locales/it.js'
 
 let host, root
 const settle = () => act(() => new Promise(r => setTimeout(r, 0)))
@@ -65,7 +68,7 @@ beforeEach(async () => {
   document.body.appendChild(host)
   root = createRoot(host)
 })
-afterEach(() => { act(() => root.unmount()); host.remove() })
+afterEach(() => { _setLangState('en', {}, null, null); act(() => root.unmount()); host.remove() })
 
 describe('the setting', () => {
   it('is not there on the web or a self-hosted server', async () => {
@@ -165,6 +168,23 @@ describe('sizes and details', () => {
     const h3 = host.querySelector('h3')
     for (let i = 0; i < 5; i++) await act(async () => { h3.click() })
     expect(host.textContent).toContain('Check the packs')
+  })
+  it('renders PackDetails labels in Italian while keeping diagnostic JSON technical', async () => {
+    _setLangState('it', itPack, null, null)
+    await packs.refresh()
+    await mount(<AnimationQualitySheet close={() => {}} />)
+    const h3 = host.querySelector('h3')
+    for (let i = 0; i < 5; i++) await act(async () => { h3.click() })
+    expect(host.textContent).toContain('Dettagli')
+    expect(host.textContent).toContain('Controlla i pacchetti')
+    expect(host.textContent).toContain('Stato, da dove vengono letti, un’immagine di esempio')
+    await act(async () => { rowByTitle('Controlla i pacchetti').click() })
+    await settle()
+    const pre = host.querySelector('pre')
+    expect(pre).not.toBeNull()
+    expect(pre.textContent).toContain('"packId":')
+    expect(pre.textContent).toContain('"state":')
+    expect(pre.textContent).toContain('"image": "no base"')
   })
 })
 
