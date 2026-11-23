@@ -46,6 +46,7 @@ jobs:
       android: ${{ steps.f.outputs.android == 'true' || github.event_name == 'workflow_dispatch' }}
       catalogue: ${{ steps.f.outputs.catalogue == 'true' || github.event_name == 'workflow_dispatch' }}
       routines: ${{ steps.f.outputs.routines == 'true' || github.event_name == 'workflow_dispatch' }}
+      website: ${{ steps.f.outputs.website == 'true' || github.event_name == 'workflow_dispatch' }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -124,6 +125,10 @@ jobs:
               - 'frontend/src/instr/**'
               - 'frontend/src/exercise-names/**'
               - 'frontend/src/exercise-desc/**'
+            website:
+              - '.github/workflows/test.yml'
+              - 'website/**'
+              - 'scripts/check-website-i18n*.mjs'
             routines:
               - '.github/workflows/test.yml'
               - 'routines/**'
@@ -179,6 +184,9 @@ jobs:
         working-directory: frontend
       - name: Locale packs are in sync
         run: node scripts/check-locales.mjs
+        working-directory: frontend
+      - name: Native localizations
+        run: npm run check:native-localizations
         working-directory: frontend
       # check-locales compares the packs to each other, so a key missing from ALL of them is
       # invisible to it. This walks src/ instead. Report-only (a known backlog of demo strings).
@@ -335,10 +343,29 @@ jobs:
         run: node scripts/catalogue/validate.mjs
       - name: Generated files are up to date
         run: node scripts/catalogue/build.mjs --check
+      - name: Italian catalogue parity
+        run: node --test scripts/catalogue/i18n-parity.test.mjs
       - name: Media stay within 180 px (licence)
         run: node scripts/catalogue/check-media.mjs
       - name: The community library blocks every catalogue file (licence, by checksum)
         run: node scripts/catalogue/media-hashes.mjs --check
+
+  website:
+    needs: changes
+    if: needs.changes.outputs.website == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+      - name: Website localization
+        run: node scripts/check-website-i18n.mjs
+      - name: Website localization tests
+        run: node --test scripts/check-website-i18n.test.mjs
 
   # The community routines (opengym.ch/routines): every file checked the way the submit service
   # checks a submission, the site built once, and the tests of the build, filters and service.
@@ -599,7 +626,7 @@ jobs:
   # The single required check. Green when every job that ran passed and the others were
   # skipped because nothing they check changed.
   tests-ok:
-    needs: [changes, frontend, api, mcp, catalogue, routines, images, android]
+    needs: [changes, frontend, api, mcp, catalogue, routines, website, images, android]
     if: always()
     runs-on: ubuntu-latest
     timeout-minutes: 2

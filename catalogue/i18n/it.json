@@ -40615,7 +40615,15 @@
     ]
   },
   "6033": {
-    "name": "ab tuck"
+    "name": "sollevamento delle ginocchia alla captain's chair",
+    "description": "Un sollevamento delle ginocchia alla captain's chair: avambracci sui supporti, schiena contro lo schienale e ginocchia portate verso il petto. Allena gli addominali e i flessori dell'anca.",
+    "instructions": [
+      "Appoggia gli avambracci sui supporti e premi la schiena contro lo schienale, lasciando pendere le gambe.",
+      "Contrai l'addome e mantieni ferma la parte superiore del corpo.",
+      "Solleva le ginocchia verso il petto, ruotando leggermente il bacino nella posizione più alta.",
+      "Fermati brevemente, poi abbassa lentamente le gambe senza oscillare.",
+      "Ripeti per il numero di ripetizioni previsto."
+    ]
   },
   "6034": {
     "name": "stacco da terra da blocchi con bilanciere",
