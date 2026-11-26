@@ -4041,6 +4041,11 @@ export default {
   "Not in this build": "ليست في هذا الإصدار",
   "Wear OS watches talk to the phone through Google Play services, which F-Droid apps leave out. The APK from opengym.ch and the Google Play app have the watch link.": "تتصل ساعات Wear OS بالهاتف عبر خدمات Google Play، وتطبيقات F-Droid لا تتضمنها. ملف APK من opengym.ch وتطبيق Google Play فيهما ربط الساعة.",
   // Stats redesign
+  "Collapse": "طي",
+  "bpm": "نبضة/د",
+  "Average {0} · Max {1} bpm": "المتوسط {0} · الأقصى {1} نبضة/د",
+  "Heart rate curve": "منحنى النبض",
+  "A line under the progress bar while your Apple Watch measures it. Tap it for the whole session.": "سطر تحت شريط التقدّم بينما تقيسه Apple Watch. المسه لرؤية الحصة كاملة.",
   "Muscles": "العضلات",
   "Chart": "الرسم البياني",
   "Harder": "أصعب",
@@ -6227,9 +6232,4 @@ export default {
   "Hold each rep (s)": "الثبات في كل تكرار (ث)",
   "Every rep: into position, hold {0} s, back to rest. The workout has a guide that counts it.": "كل تكرار: اتخذ الوضعية، اثبت {0} ث، ثم عُد للراحة. أثناء التمرين يعدّ الدليل عنك.",
   "For rehab and control work: stop in the position on every rep. 0 is off.": "لإعادة التأهيل والتمارين المضبوطة: توقف في الوضعية في كل تكرار. 0 يعني إيقاف.",
-  "Collapse": "طي",
-  "bpm": "نبضة/د",
-  "Average {0} · Max {1} bpm": "المتوسط {0} · الأقصى {1} نبضة/د",
-  "Heart rate curve": "منحنى النبض",
-  "A line under the progress bar while your Apple Watch measures it. Tap it for the whole session.": "سطر تحت شريط التقدّم بينما تقيسه Apple Watch. المسه لرؤية الحصة كاملة.",
 }

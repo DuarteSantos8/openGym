@@ -3997,6 +3997,11 @@ export default {
   "Not in this build": "ไม่มีในบิลด์นี้",
   "Wear OS watches talk to the phone through Google Play services, which F-Droid apps leave out. The APK from opengym.ch and the Google Play app have the watch link.": "นาฬิกา Wear OS คุยกับโทรศัพท์ผ่านบริการ Google Play ซึ่งแอปใน F-Droid ไม่มี APK จาก opengym.ch และแอปจาก Google Play เชื่อมต่อนาฬิกาได้",
   // Stats redesign
+  "Collapse": "ย่อ",
+  "bpm": "bpm",
+  "Average {0} · Max {1} bpm": "เฉลี่ย {0} · สูงสุด {1} bpm",
+  "Heart rate curve": "กราฟอัตราการเต้นของหัวใจ",
+  "A line under the progress bar while your Apple Watch measures it. Tap it for the whole session.": "หนึ่งบรรทัดใต้แถบความคืบหน้าขณะที่ Apple Watch วัดอยู่ แตะเพื่อดูทั้งเซสชัน",
   "Muscles": "กล้ามเนื้อ",
   "Chart": "กราฟ",
   "Harder": "หนักขึ้น",
@@ -6183,9 +6188,4 @@ export default {
   "Hold each rep (s)": "ค้างทุกครั้ง (วิ)",
   "Every rep: into position, hold {0} s, back to rest. The workout has a guide that counts it.": "ทุกครั้ง: เข้าท่า ค้าง {0} วิ แล้วกลับไปพัก ระหว่างเวิร์กเอาต์มีตัวช่วยนับให้",
   "For rehab and control work: stop in the position on every rep. 0 is off.": "สำหรับกายภาพบำบัดและการฝึกแบบควบคุม: ค้างในท่าทุกครั้ง 0 คือปิด",
-  "Collapse": "ย่อ",
-  "bpm": "bpm",
-  "Average {0} · Max {1} bpm": "เฉลี่ย {0} · สูงสุด {1} bpm",
-  "Heart rate curve": "กราฟอัตราการเต้นของหัวใจ",
-  "A line under the progress bar while your Apple Watch measures it. Tap it for the whole session.": "หนึ่งบรรทัดใต้แถบความคืบหน้าขณะที่ Apple Watch วัดอยู่ แตะเพื่อดูทั้งเซสชัน",
 }

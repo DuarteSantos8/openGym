@@ -3990,6 +3990,11 @@ export default {
   "Not in this build": "Non in questa versione",
   "Wear OS watches talk to the phone through Google Play services, which F-Droid apps leave out. The APK from opengym.ch and the Google Play app have the watch link.": "Gli orologi Wear OS parlano con il telefono tramite i servizi Google Play, che le app di F-Droid lasciano fuori. L’APK di opengym.ch e l’app di Google Play hanno il collegamento con l’orologio.",
   // Stats redesign
+  "Collapse": "Comprimi",
+  "bpm": "bpm",
+  "Average {0} · Max {1} bpm": "Media {0} · Max {1} bpm",
+  "Heart rate curve": "Curva del battito",
+  "A line under the progress bar while your Apple Watch measures it. Tap it for the whole session.": "Una riga sotto la barra di avanzamento mentre il tuo Apple Watch lo misura. Toccala per tutta la sessione.",
   "Muscles": "Muscoli",
   "Chart": "Grafico",
   "Harder": "Più duro",
@@ -6182,9 +6187,4 @@ export default {
   "Hold each rep (s)": "Tenuta per ripetizione (s)",
   "Every rep: into position, hold {0} s, back to rest. The workout has a guide that counts it.": "Ogni ripetizione: in posizione, tieni {0} s, torna a riposo. Durante l’allenamento una guida conta per te.",
   "For rehab and control work: stop in the position on every rep. 0 is off.": "Per riabilitazione e lavoro controllato: fermati in posizione a ogni ripetizione. 0 è spento.",
-  "Collapse": "Comprimi",
-  "bpm": "bpm",
-  "Average {0} · Max {1} bpm": "Media {0} · Max {1} bpm",
-  "Heart rate curve": "Curva del battito",
-  "A line under the progress bar while your Apple Watch measures it. Tap it for the whole session.": "Una riga sotto la barra di avanzamento mentre il tuo Apple Watch lo misura. Toccala per tutta la sessione.",
 }
