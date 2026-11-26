@@ -4034,6 +4034,11 @@ export default {
   "Not in this build": "ليست في هذا الإصدار",
   "Wear OS watches talk to the phone through Google Play services, which F-Droid apps leave out. The APK from opengym.ch and the Google Play app have the watch link.": "تتصل ساعات Wear OS بالهاتف عبر خدمات Google Play، وتطبيقات F-Droid لا تتضمنها. ملف APK من opengym.ch وتطبيق Google Play فيهما ربط الساعة.",
   // Stats redesign
+  "Collapse": "طي",
+  "bpm": "نبضة/د",
+  "Average {0} · Max {1} bpm": "المتوسط {0} · الأقصى {1} نبضة/د",
+  "Heart rate curve": "منحنى النبض",
+  "A line under the progress bar while your Apple Watch measures it. Tap it for the whole session.": "سطر تحت شريط التقدّم بينما تقيسه Apple Watch. المسه لرؤية الحصة كاملة.",
   "Muscles": "العضلات",
   "Chart": "الرسم البياني",
   "Harder": "أصعب",
@@ -6212,9 +6217,4 @@ export default {
   "Sets {0} to failure": "المجموعات {0} حتى الفشل",
   "The formulas say {0}.": "المعادلات تقول {0}.",
   "One long picture with every set. The bigger the workout, the longer it gets.": "صورة طويلة فيها كل المجموعات. كلما كبر التمرين، طالت الصورة.",
-  "Collapse": "طي",
-  "bpm": "نبضة/د",
-  "Average {0} · Max {1} bpm": "المتوسط {0} · الأقصى {1} نبضة/د",
-  "Heart rate curve": "منحنى النبض",
-  "A line under the progress bar while your Apple Watch measures it. Tap it for the whole session.": "سطر تحت شريط التقدّم بينما تقيسه Apple Watch. المسه لرؤية الحصة كاملة.",
 }

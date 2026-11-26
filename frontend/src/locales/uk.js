@@ -3976,6 +3976,11 @@ export default {
   "Not in this build": "Немає в цій версії",
   "Wear OS watches talk to the phone through Google Play services, which F-Droid apps leave out. The APK from opengym.ch and the Google Play app have the watch link.": "Годинники Wear OS спілкуються з телефоном через сервіси Google Play, а застосунки з F-Droid їх не мають. APK з opengym.ch і застосунок з Google Play мають зв’язок із годинником.",
   // Stats redesign
+  "Collapse": "Згорнути",
+  "bpm": "уд/хв",
+  "Average {0} · Max {1} bpm": "Середнє {0} · Макс. {1} уд/хв",
+  "Heart rate curve": "Крива пульсу",
+  "A line under the progress bar while your Apple Watch measures it. Tap it for the whole session.": "Рядок під смугою прогресу, поки Apple Watch його вимірює. Торкнися — і побачиш усе тренування.",
   "Muscles": "М’язи",
   "Chart": "Графік",
   "Harder": "Важче",
@@ -6154,9 +6159,4 @@ export default {
   "Sets {0} to failure": "Підходи {0} до відмови",
   "The formulas say {0}.": "За формулами: {0}.",
   "One long picture with every set. The bigger the workout, the longer it gets.": "Одне довге зображення з усіма підходами. Що більше тренування, то воно довше.",
-  "Collapse": "Згорнути",
-  "bpm": "уд/хв",
-  "Average {0} · Max {1} bpm": "Середнє {0} · Макс. {1} уд/хв",
-  "Heart rate curve": "Крива пульсу",
-  "A line under the progress bar while your Apple Watch measures it. Tap it for the whole session.": "Рядок під смугою прогресу, поки Apple Watch його вимірює. Торкнися — і побачиш усе тренування.",
 }

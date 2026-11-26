@@ -3983,6 +3983,11 @@ export default {
   "Not in this build": "Нет в этой версии",
   "Wear OS watches talk to the phone through Google Play services, which F-Droid apps leave out. The APK from opengym.ch and the Google Play app have the watch link.": "Часы Wear OS общаются с телефоном через сервисы Google Play, а в приложениях из F-Droid их нет. В APK с opengym.ch и в приложении из Google Play связь с часами есть.",
   // Stats redesign
+  "Collapse": "Свернуть",
+  "bpm": "уд/мин",
+  "Average {0} · Max {1} bpm": "Среднее {0} · Макс. {1} уд/мин",
+  "Heart rate curve": "Кривая пульса",
+  "A line under the progress bar while your Apple Watch measures it. Tap it for the whole session.": "Строка под полосой прогресса, пока Apple Watch его измеряют. Нажми — и увидишь всю тренировку.",
   "Muscles": "Мышцы",
   "Chart": "График",
   "Harder": "Тяжелее",
@@ -6161,9 +6166,4 @@ export default {
   "Sets {0} to failure": "Подходы {0} до отказа",
   "The formulas say {0}.": "По формулам: {0}.",
   "One long picture with every set. The bigger the workout, the longer it gets.": "Одна длинная картинка со всеми подходами. Чем больше тренировка, тем она длиннее.",
-  "Collapse": "Свернуть",
-  "bpm": "уд/мин",
-  "Average {0} · Max {1} bpm": "Среднее {0} · Макс. {1} уд/мин",
-  "Heart rate curve": "Кривая пульса",
-  "A line under the progress bar while your Apple Watch measures it. Tap it for the whole session.": "Строка под полосой прогресса, пока Apple Watch его измеряют. Нажми — и увидишь всю тренировку.",
 }

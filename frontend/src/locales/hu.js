@@ -3982,6 +3982,11 @@ export default {
   "Not in this build": "Ebben a változatban nincs",
   "Wear OS watches talk to the phone through Google Play services, which F-Droid apps leave out. The APK from opengym.ch and the Google Play app have the watch link.": "A Wear OS órák a Google Play-szolgáltatásokon át beszélnek a telefonnal, ezeket pedig az F-Droid appok kihagyják. Az opengym.ch-s APK és a Google Play-es app tud órát csatlakoztatni.",
   // Stats redesign
+  "Collapse": "Összecsukás",
+  "bpm": "bpm",
+  "Average {0} · Max {1} bpm": "Átlag {0} · Max. {1} bpm",
+  "Heart rate curve": "Pulzusgörbe",
+  "A line under the progress bar while your Apple Watch measures it. Tap it for the whole session.": "Egy sor a folyamatjelző alatt, amíg az Apple Watch méri. Koppints rá az egész edzésért.",
   "Muscles": "Izmok",
   "Chart": "Diagram",
   "Harder": "Nehezebb",
@@ -6160,9 +6165,4 @@ export default {
   "Sets {0} to failure": "Bukásig menő sorozatok: {0}",
   "The formulas say {0}.": "A képletek szerint {0}.",
   "One long picture with every set. The bigger the workout, the longer it gets.": "Egy hosszú kép minden sorozattal. Minél nagyobb az edzés, annál hosszabb.",
-  "Collapse": "Összecsukás",
-  "bpm": "bpm",
-  "Average {0} · Max {1} bpm": "Átlag {0} · Max. {1} bpm",
-  "Heart rate curve": "Pulzusgörbe",
-  "A line under the progress bar while your Apple Watch measures it. Tap it for the whole session.": "Egy sor a folyamatjelző alatt, amíg az Apple Watch méri. Koppints rá az egész edzésért.",
 }

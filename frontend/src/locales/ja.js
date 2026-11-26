@@ -3594,6 +3594,12 @@ export default {
   "Wear OS watch": "Wear OSウォッチ",
   "Not in this build": "このビルドでは利用できません",
   "Wear OS watches talk to the phone through Google Play services, which F-Droid apps leave out. The APK from opengym.ch and the Google Play app have the watch link.": "Wear OSウォッチはGoogle Play開発者サービス経由でスマートフォンと通信しますが、F-Droid版アプリにはこのサービスが含まれていません。opengym.chのAPKとGoogle Play版アプリでは、ウォッチと連携できます。",
+  // Heart rate curve (#1243)
+  "Collapse": "折りたたむ",
+  "bpm": "bpm",
+  "Average {0} · Max {1} bpm": "平均 {0} · 最大 {1} bpm",
+  "Heart rate curve": "心拍数カーブ",
+  "A line under the progress bar while your Apple Watch measures it. Tap it for the whole session.": "Apple Watch が計測している間、進行バーの下に線を表示します。タップするとセッション全体を表示します。",
   "Muscles": "筋肉",
   "Chart": "グラフ",
   "Harder": "よりきつい",
@@ -6089,10 +6095,4 @@ export default {
   "Sets {0} to failure": "セット{0}は限界まで",
   "The formulas say {0}.": "計算式では{0}。",
   "One long picture with every set. The bigger the workout, the longer it gets.": "すべてのセットを載せた縦長の1枚。ワークアウトが長いほど、画像も長くなります。",
-  // Heart rate curve (#1243)
-  "Collapse": "折りたたむ",
-  "bpm": "bpm",
-  "Average {0} · Max {1} bpm": "平均 {0} · 最大 {1} bpm",
-  "Heart rate curve": "心拍数カーブ",
-  "A line under the progress bar while your Apple Watch measures it. Tap it for the whole session.": "Apple Watch が計測している間、進行バーの下に線を表示します。タップするとセッション全体を表示します。",
 }

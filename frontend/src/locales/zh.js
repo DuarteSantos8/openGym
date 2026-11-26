@@ -3979,6 +3979,11 @@ export default {
   "Not in this build": "此版本没有",
   "Wear OS watches talk to the phone through Google Play services, which F-Droid apps leave out. The APK from opengym.ch and the Google Play app have the watch link.": "Wear OS 手表通过 Google Play 服务和手机通信，而 F-Droid 的应用不包含它。opengym.ch 的 APK 和 Google Play 上的应用可以连接手表。",
   // Stats redesign
+  "Collapse": "收起",
+  "bpm": "次/分",
+  "Average {0} · Max {1} bpm": "平均 {0} · 最高 {1} bpm",
+  "Heart rate curve": "心率曲线",
+  "A line under the progress bar while your Apple Watch measures it. Tap it for the whole session.": "Apple Watch 测量时，在进度条下方显示一行。轻点查看整场训练。",
   "Muscles": "肌肉",
   "Chart": "图表",
   "Harder": "更难",
@@ -6157,9 +6162,4 @@ export default {
   "Sets {0} to failure": "第 {0} 组做到力竭",
   "The formulas say {0}.": "公式算出 {0}。",
   "One long picture with every set. The bigger the workout, the longer it gets.": "一张长图，列出每一组。训练越多，图越长。",
-  "Collapse": "收起",
-  "bpm": "次/分",
-  "Average {0} · Max {1} bpm": "平均 {0} · 最高 {1} bpm",
-  "Heart rate curve": "心率曲线",
-  "A line under the progress bar while your Apple Watch measures it. Tap it for the whole session.": "Apple Watch 测量时，在进度条下方显示一行。轻点查看整场训练。",
 }
