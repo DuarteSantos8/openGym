@@ -2249,6 +2249,7 @@ export const PT_BR_OVERRIDES = {
   'Choose at least one measurement first.': 'Escolha pelo menos uma medida primeiro.',
   "Collapse": "Recolher",
   "bpm": "bpm",
+  "{0} in zones 4 and 5": "{0} nas zonas 4 e 5",
   "Average {0} · Max {1} bpm": "Média {0} · Máx. {1} bpm",
   "Heart rate curve": "Curva da frequência cardíaca",
   "A line under the progress bar while your Apple Watch measures it. Tap it for the whole session.": "Uma linha abaixo da barra de progresso enquanto seu Apple Watch mede. Toque para ver o treino todo.",
@@ -4563,7 +4564,6 @@ export const PT_BR_OVERRIDES = {
   "Remove {0} from the routine": "Tirar {0} da rotina",
   "Round to ({0})": "Arredondar para ({0})",
   "New copy": "Nova cópia",
-  "{0} in zones 4 and 5": "{0} nas zonas 4 e 5",
 }
 
 export default { ...pt, ...PT_BR_OVERRIDES }
