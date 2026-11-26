@@ -373,7 +373,7 @@ export interface WatchAppActions {
 /** The native WatchBridge plugin (or a link with the same calls, lib/watch-relay.js). */
 export interface WatchBridgeLink {
   status (): Promise<WatchLinkStatus | null | undefined>
-  sendSnapshot (v: { json: string; garmin?: string }): Promise<{ sent?: boolean } | null | undefined>
+  sendSnapshot (v: { json: string; garmin?: string; huawei?: string; again?: boolean }): Promise<{ sent?: boolean; garmin?: boolean; huawei?: boolean } | null | undefined>
   sendRoutines? (v: { json: string; hash: string }): Promise<{ sent?: boolean } | null | undefined>
   sendClips (v: { wid: string; clips: WatchClip[] }): Promise<unknown>
   dropClips? (): Promise<unknown>
