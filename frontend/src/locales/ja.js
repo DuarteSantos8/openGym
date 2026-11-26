@@ -3604,6 +3604,11 @@ export default {
   "Average {0} · Max {1} bpm": "平均 {0} · 最大 {1} bpm",
   "Heart rate curve": "心拍数カーブ",
   "A line under the progress bar while your watch or earbuds measure. Tap it for the whole session.": "ウォッチかイヤホンが計測している間、進行バーの下に線を表示します。タップするとセッション全体を表示します。",
+  // Heart rate by exercise and in the exports (#1355)
+  "Average bpm": "平均 bpm",
+  "Last session": "前回のセッション",
+  "{0} in zones 4 and 5": "ゾーン4と5で{0}",
+  "Heart rate, one reading a minute (bpm)": "心拍数、1分ごとに1回の計測 (bpm)",
   "Muscles": "筋肉",
   "Chart": "グラフ",
   "Harder": "よりきつい",
@@ -6111,8 +6116,4 @@ export default {
   "Every rep: into position, hold {0} s, back to rest. The workout has a guide that counts it.": "各レップ：姿勢をとって{0}秒キープし、元に戻す。ワークアウト中はガイドが数えてくれます。",
   "For rehab and control work: stop in the position on every rep. 0 is off.": "リハビリやコントロール重視の練習に：各レップでその姿勢で止まります。0でオフ。",
   // Heart rate by exercise and in the exports (#1355)
-  "Average bpm": "平均 bpm",
-  "Last session": "前回のセッション",
-  "{0} in zones 4 and 5": "ゾーン4と5で{0}",
-  "Heart rate, one reading a minute (bpm)": "心拍数、1分ごとに1回の計測 (bpm)",
 }

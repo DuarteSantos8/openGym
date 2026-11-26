@@ -2256,6 +2256,7 @@ export const PT_BR_OVERRIDES = {
   'Choose at least one measurement first.': 'Escolha pelo menos uma medida primeiro.',
   "Collapse": "Recolher",
   "bpm": "bpm",
+  "{0} in zones 4 and 5": "{0} nas zonas 4 e 5",
   "Average {0} · Max {1} bpm": "Média {0} · Máx. {1} bpm",
   "Heart rate curve": "Curva da frequência cardíaca",
   "A line under the progress bar while your watch or earbuds measure. Tap it for the whole session.": "Uma linha abaixo da barra de progresso enquanto seu relógio ou seus fones medem. Toque para ver o treino todo.",
@@ -4579,7 +4580,6 @@ export const PT_BR_OVERRIDES = {
   "Hold each rep (s)": "Manter cada repetição (s)",
   "Every rep: into position, hold {0} s, back to rest. The workout has a guide that counts it.": "Cada repetição: vá para a posição, mantenha {0} s, volte ao repouso. No treino, um guia conta para você.",
   "For rehab and control work: stop in the position on every rep. 0 is off.": "Para reabilitação e trabalho controlado: fique na posição em cada repetição. 0 desliga.",
-  "{0} in zones 4 and 5": "{0} nas zonas 4 e 5",
 }
 
 export default { ...pt, ...PT_BR_OVERRIDES }
