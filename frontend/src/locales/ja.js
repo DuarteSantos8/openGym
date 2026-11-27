@@ -4186,6 +4186,7 @@ export default {
   "Only you see it, here and on your other devices. Not even an admin can.": "あなただけに表示され、ほかの端末でも同様です。管理者も見ることはできません。",
   "Photo crop. Arrow keys move it, plus and minus zoom.": "写真のトリミング。矢印キーで移動、プラスとマイナスで拡大・縮小します。",
   "Picture removed. Back to the letter.": "写真を削除しました。頭文字の表示に戻ります。",
+  "Picture removed. Back to the letter until your next sign-in with {0}.": "写真を削除しました。次に {0} でログインするまで頭文字の表示に戻ります。",
   "Picture set. Looking sharp.": "写真を設定しました。いい感じです。",
   "Profile picture": "プロフィール写真",
   "Remove picture": "写真を削除",
