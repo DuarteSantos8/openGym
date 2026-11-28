@@ -131,6 +131,7 @@ preview writes with `dry_run`, save after the user agrees.
 | log_workout | Workouts: Change directly |
 | create_routine, update_routine, delete_routine | Plans: Change directly |
 
+`create_routine` and `update_routine` also take a routine `note` (`""` clears it).
 `update_routine` with `expected_revision` and `delete_routine` (which needs it, and
 `confirm: true`) write over exactly the revision the user saw, or not at all: a profile that moved
 comes back as a conflict to read again, never a retry against data nobody looked at.

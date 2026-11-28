@@ -33,7 +33,7 @@ function renderRoutine(routine) {
   ))
 }
 
-const box = () => container.querySelector('textarea[aria-label="Routine note"]')
+const box = () => container.querySelector('#routine-note')
 const type = value => {
   const setter = Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value').set
   act(() => { setter.call(box(), value); box().dispatchEvent(new Event('input', { bubbles: true })) })

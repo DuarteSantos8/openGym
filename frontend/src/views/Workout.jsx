@@ -1,4 +1,4 @@
-import { Fragment, useEffect, useId, useRef, useState } from 'react'
+import { Fragment, useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
 import { groupRoutines, folderOpen, setFolderOpen } from '../lib/routine-folders.js'
 import SwipeCards from '../components/SwipeCards.jsx'
 import SwipeRow from '../components/SwipeRow.jsx'
@@ -2857,7 +2857,7 @@ function ActiveWorkout() {
     {sessionPin && <div className="exnote gym-pin wk-gym-pin" role="note"><Icon name="mapPin" style={{ fontSize: 'var(--fs-footnote)', marginInlineEnd: 5, verticalAlign: '-2px' }} />
       <b>{sessionPin.gym.name || t('My gym')}:</b> {sessionPin.text}</div>}
     {/* The routine's note: the whole session, so above whichever exercise is on screen. Not while editing a saved workout. */}
-    {!editing && (rNotes => rNotes.map(n => <RoutineNoteCard key={n.id} name={rNotes.length > 1 ? n.name : ''} note={n.note} />))(sessionRoutineNotes(S, A))}
+    {!editing && ((rNotes, many) => rNotes.map(n => <RoutineNoteCard key={n.id} name={many ? n.name : ''} note={n.note} />))(sessionRoutineNotes(S, A), [].concat(A.routineIds ?? (A.routineId ? [A.routineId] : [])).length > 1)}
 
     {A.entries.length ? (listMode ? (
       <div className="workout-list" data-testid="workout-list" ref={el => { listRef.current = el; unitReorder.listRef.current = el }}>
@@ -3056,7 +3056,17 @@ function RoutineNoteCard({ name, note }) {
   const text = useRef(null)
   const [clipped, setClipped] = useState(false)
   const [open, setOpen] = useState(false)
-  useEffect(() => { const el = text.current; if (el) setClipped(el.scrollHeight > el.clientHeight + 1) }, [note])
+  // Measured again when the width changes (rotation, split view); an opened note is unclamped, so it keeps its state.
+  useLayoutEffect(() => {
+    const el = text.current
+    if (!el) return
+    const measure = () => { if (!open) setClipped(el.scrollHeight > el.clientHeight + 1) }
+    measure()
+    if (typeof ResizeObserver === 'undefined') return
+    const ro = new ResizeObserver(measure)
+    ro.observe(el)
+    return () => ro.disconnect()
+  }, [note, open, clipped])
   const body = <>
     {name && <b className="wk-rnote-n">{name}</b>}
     <div ref={text} className={'wk-rnote-b' + (open ? ' open' : '')}>{note}</div>

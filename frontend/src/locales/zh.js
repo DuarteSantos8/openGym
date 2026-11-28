@@ -6061,6 +6061,6 @@ export default {
   "Yours. Pick it in the app on your phone: Settings, Look & Home, App icon.": "归你了。在手机上的 App 里选择：设置、外观与首页、应用图标。",
   "Yours. Settings, Look & Home, App icon.": "归你了。设置、外观与首页、应用图标。",
   "openGym has a little sister. Food, supplements and body weight, on your own server like openGym, no ads, nobody reading along. It is in private beta, and you are early.": "openGym 有了一个妹妹。饮食、补剂和体重，像 openGym 一样放在你自己的服务器上，没有广告，也没人偷看。目前是私密测试版，你来得很早。",
-  "Routine note": "训练计划备注",
-  "How to run this routine. Shown at the top of the workout.": "这个训练计划该怎么练。显示在训练页面顶部。",
+  "Routine note": "训练日备注",
+  "How to run this routine. Shown at the top of the workout.": "这个训练日该怎么练。显示在训练页面顶部。",
 }

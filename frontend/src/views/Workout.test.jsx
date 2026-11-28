@@ -4147,6 +4147,27 @@ describe('routine note at the top of the workout', () => {
     await mount([exercise('plain-bench', [false])], 0, { routines: [rt('A', 'Push', 'one'), rt('B', 'Pull', 'two')], active: { routineIds: ['A', 'B'] } })
     expect(cards().map(c => c.textContent)).toEqual(['Pushone', 'Pulltwo'])
   })
+  it('names the routine when two were combined and only one has a note', async () => {
+    await mount([exercise('plain-bench', [false])], 0, { routines: [rt('A', 'Push'), rt('B', 'Pull', 'two')], active: { routineIds: ['A', 'B'] } })
+    expect(cards().map(c => c.textContent)).toEqual(['Pulltwo'])
+  })
+  it('a clipped note is a button that opens it', async () => {
+    installDom()   // linkedom's prototypes are shared, so this stub is still there when mount renders
+    const proto = dom.HTMLElement.prototype
+    const sh = Object.getOwnPropertyDescriptor(proto, 'scrollHeight'), ch = Object.getOwnPropertyDescriptor(proto, 'clientHeight')
+    Object.defineProperty(proto, 'scrollHeight', { configurable: true, get: () => 100 })
+    Object.defineProperty(proto, 'clientHeight', { configurable: true, get: () => 60 })
+    try {
+      await mount([exercise('plain-bench', [false])], 0, { routines: [rt('A', 'Push', 'a long note')], active: { routineId: 'A' } })
+      const b = cards()[0]
+      expect(b.tagName).toBe('BUTTON')
+      expect(b.getAttribute('aria-expanded')).toBe('false')
+      await act(async () => { b.click() })
+      expect(cards()[0].getAttribute('aria-expanded')).toBe('true')
+    } finally {
+      for (const [k, d] of [['scrollHeight', sh], ['clientHeight', ch]]) { if (d) Object.defineProperty(proto, k, d); else delete proto[k] }
+    }
+  })
   it('is not shown while editing a saved workout, but is for a past one being logged', async () => {
     await mount([exercise('plain-bench', [false])], 0, { routines: [rt('A', 'Push', 'x')], active: { routineId: 'A', editingWorkoutId: 'w1' } })
     expect(cards()).toHaveLength(0)

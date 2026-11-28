@@ -120,8 +120,6 @@ test('PUT /api/data: an older app\'s push does not wipe the records, and its del
   assert.ok(doc.deleted.workouts.w2 > 1000);
 });
 
-// RC review 2026-10-07: a v1.3.9 phone saving a routine rebuilt each exercise from the fields it
-// knows, and the pyramid made on an updated phone was deleted on every device.
 test('an older app saving a routine keeps the routine note it does not know', () => {
   const cur = stored();
   cur.routines[0].note = 'Max 75 min.';
@@ -134,6 +132,8 @@ test('an older app saving a routine keeps the routine note it does not know', ()
   assert.equal(next.routines[0].name, 'Push A');
 });
 
+// RC review 2026-10-07: a v1.3.9 phone saving a routine rebuilt each exercise from the fields it
+// knows, and the pyramid made on an updated phone was deleted on every device.
 test('an older app saving a routine keeps the pyramid it does not know', () => {
   const cur = stored();
   cur.routines[0].ex = [

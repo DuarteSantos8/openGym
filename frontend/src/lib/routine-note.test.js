@@ -12,6 +12,10 @@ describe('routine note', () => {
     expect(routineNoteOf({ note: ' hi ' })).toBe('hi')
     expect(routineNoteOf(null)).toBe('')
   })
+  it('collapses blank lines that hold spaces and never ends in half an emoji', () => {
+    expect(cleanRoutineNote('a\n \n \n \nb')).toBe('a\n\nb')
+    expect(cleanRoutineNote('x'.repeat(ROUTINE_NOTE_MAX - 1) + '😀')).toBe('x'.repeat(ROUTINE_NOTE_MAX - 1))
+  })
   const S = { routines: [{ id: 'a', name: 'A', note: 'one' }, { id: 'b', name: 'B' }, { id: 'c', name: 'C', note: 'three' }] }
   it('reads the notes of the routines a session started from', () => {
     expect(sessionRoutineNotes(S, { routineId: 'a' })).toEqual([{ id: 'a', name: 'A', note: 'one' }])

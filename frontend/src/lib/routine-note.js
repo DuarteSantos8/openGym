@@ -7,7 +7,8 @@ export function cleanRoutineNote(v) {
   if (typeof v !== 'string') return ''
   return v.normalize('NFC').replace(/\r\n?/g, '\n').replace(/\t/g, ' ')
     .replace(/[\u0000-\u0008\u000b-\u001f\u007f‎‏‪-‮⁦-⁩]/g, '')
-    .replace(/\n{3,}/g, '\n\n').trim().slice(0, ROUTINE_NOTE_MAX)
+    .replace(/\n(?: *\n){2,}/g, '\n\n').trim().slice(0, ROUTINE_NOTE_MAX)
+    .replace(/[\ud800-\udbff]$/, '') // a cut emoji would end in half a character
 }
 
 export const routineNoteOf = r => cleanRoutineNote(r?.note)
