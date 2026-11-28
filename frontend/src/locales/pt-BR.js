@@ -4,6 +4,7 @@
 import pt from './pt.js'
 
 export const PT_BR_OVERRIDES = {
+  "Getting the Natural voice ready. The first time after an update or a restart takes a little longer.": "Preparando a voz natural. A primeira vez depois de uma atualização ou de uma reinicialização demora um pouco mais.",
   "Have a look": "Dar uma olhada",
   "News about it lands in #announcements on the openGym Discord. Come say hi.": "As novidades chegam no #announcements do Discord do openGym. Passa lá e dá um oi.",
   "Join the Discord": "Entrar no Discord",
