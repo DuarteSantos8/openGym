@@ -58,3 +58,15 @@ describe('rep range, policy, supersets and bands in the routine schema (#1257, #
     expect(await updateRoutineTool.handler({ routine_id: 'r1' }, { env: {} })).toMatchObject({ saved: false })
   })
 })
+
+describe('routine note in the routine schema', () => {
+  test('create and update accept it, and refuse one past the limit', () => {
+    const exercises = [{ exercise: 'squat' }]
+    expect(z.object(createRoutineTool.schema).parse({ name: 'X', note: 'Max 75 min.', exercises })).toMatchObject({ note: 'Max 75 min.' })
+    expect(z.object(updateRoutineTool.schema).parse({ routine_id: 'r1', note: '' })).toMatchObject({ note: '' })
+    expect(z.object(createRoutineTool.schema).safeParse({ name: 'X', note: 'x'.repeat(1001), exercises }).success).toBe(false)
+  })
+  test('update_routine with only a note is a change', async () => {
+    await expect(updateRoutineTool.handler({ routine_id: 'r1', note: 'hi' }, { env: {} })).rejects.toThrow()
+  })
+})

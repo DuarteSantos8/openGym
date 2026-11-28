@@ -244,3 +244,20 @@ describe('bands on a slot (#1371)', () => {
     expect(r.routine.ex[2].bands).toBeUndefined()
   })
 })
+
+describe('routine note', () => {
+  const ex = [{ exercise: 'squat' }]
+  test('set on create, kept when an edit does not mention it, cleared with empty text', () => {
+    const S = base()
+    const c = createRoutine(S, { name: 'Legs', note: 'Max 75 min.\nDrop the last set.', exercises: ex }, { id: 'n1' })
+    expect(c.routine.note).toBe('Max 75 min.\nDrop the last set.')
+    expect(updateRoutine(S, 'n1', { name: 'Legs 2' }).routine.note).toBe('Max 75 min.\nDrop the last set.')
+    expect(updateRoutine(S, 'n1', { note: 'new' }).routine.note).toBe('new')
+    expect('note' in updateRoutine(S, 'n1', { note: '' }).routine).toBe(false)
+  })
+  test('no note means no key, and a long one is cut', () => {
+    const S = base()
+    expect('note' in createRoutine(S, { name: 'A', note: '  ', exercises: ex }).routine).toBe(false)
+    expect(createRoutine(S, { name: 'B', note: 'x'.repeat(2000), exercises: ex }).routine.note).toHaveLength(1000)
+  })
+})

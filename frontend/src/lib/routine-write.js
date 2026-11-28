@@ -17,6 +17,7 @@ import { fromSpeed, speedUnitOf } from './speed.js'
 import { clampIncline, inclineFits } from './incline.js'
 import { POLICIES_FOR, policyFor, profileRule } from './progression.js'
 import { normalizeRepRange } from './rep-range.js'
+import { cleanRoutineNote } from './routine-note.js'
 import { bandsOf, usesBands, MAX_SET_BANDS } from './bands.js'
 
 const LB_TO_KG = 0.45359237
@@ -238,7 +239,7 @@ function routinePolicy(v, problems) {
 /**
  * A new routine into `S` (mutated). `input`: { name, exercises: [{ exercise, sets?, reps? | seconds?,
  * reps_min?, policy?, superset?, bands?, weight?, rest_sec?, minutes?, speed?, incline?, note? }],
- * policy?, weekdays?, unit?, speed_unit? }. → { routine } or { problems } (S untouched).
+ * policy?, weekdays?, note?, unit?, speed_unit? }. → { routine } or { problems } (S untouched).
  */
 export function createRoutine(S, input, { id } = {}) {
   const problems = []
@@ -254,7 +255,7 @@ export function createRoutine(S, input, { id } = {}) {
   const days = input?.weekdays == null ? { days: null } : weekdaysOf(input.weekdays)
   if (days.problem) problems.push({ field: 'weekdays', problem: days.problem })
   if (problems.length) return { problems }
-  const routine = { id: id || 'mr' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), name, emoji: 'figureStrength', ...(prog ? { prog } : {}), ex }
+  const routine = { id: id || 'mr' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), name, emoji: 'figureStrength', ...(prog ? { prog } : {}), ...(cleanRoutineNote(input?.note) ? { note: cleanRoutineNote(input.note) } : {}), ex }
   cleanupSg(routine.ex)
   S.routines = [...(S.routines || []), routine]
   if (days.days) placeOnWeekdays(S, routine.id, days.days)
@@ -263,7 +264,7 @@ export function createRoutine(S, input, { id } = {}) {
 
 /**
  * An existing routine changed in `S` (mutated). `patch`: { name?, exercises? (the whole new list),
- * add_exercises? (appended), policy?, weekdays? (the days it is on, all of them), unit?, speed_unit? }.
+ * add_exercises? (appended), policy?, note? ('' clears it), weekdays? (the days it is on, all of them), unit?, speed_unit? }.
  */
 export function updateRoutine(S, routineId, patch) {
   const i = (S.routines || []).findIndex(r => r && r.id === routineId)
@@ -283,6 +284,11 @@ export function updateRoutine(S, routineId, patch) {
     const prog = routinePolicy(patch.policy, problems)
     if (prog) next.prog = prog
     else if (patch.policy === 'default') delete next.prog
+  }
+  if (patch?.note != null) {
+    const note = cleanRoutineNote(patch.note)
+    if (note) next.note = note
+    else delete next.note
   }
   const oldEx = Array.isArray(old.ex) ? old.ex : []
   if (patch?.exercises != null) next.ex = slotsOf(S, patch.exercises, oldEx, unit, speedUnit, 'exercises', problems, next)

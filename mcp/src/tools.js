@@ -25,6 +25,7 @@ import { programmesOf, programmeStatus, programmeRoutineIds } from '../../fronte
 import { readingsOf, dailyModeOf } from '../../frontend/src/lib/weigh-ins.js'
 import { setVideosOf, setVideoCount } from '../../frontend/src/lib/set-videos.js'
 import { MEASUREMENT_FIELDS, MEASUREMENT_KEYS, builtinUnit, normalizeMeasurementsState, sameMeasurementKind } from '../../frontend/src/lib/measurements.js'
+import { routineNoteOf } from '../../frontend/src/lib/routine-note.js'
 import { t } from './i18n.js'
 
 /* ---------- helpers ---------- */
@@ -143,7 +144,8 @@ export const listRoutines = {
         exercise_count: (r.ex || []).length,
         superset_groups: [...new Set((r.ex || []).map(e => e.sg).filter(Boolean))].length || 0,
         policy: policyFor(null, r, 'reps', profileRule(S)),
-        exclude_from_progression: r.excludeFromProgression === true
+        exclude_from_progression: r.excludeFromProgression === true,
+        ...(routineNoteOf(r) ? { routine_note: routineNoteOf(r) } : {})
       }))
     }
   }
@@ -166,6 +168,7 @@ export const getRoutine = {
       policy: policyFor(null, r, 'reps', profileRule(S)),
       policy_name: policyName(policyFor(null, r, 'reps', profileRule(S))),
       exclude_from_progression: r.excludeFromProgression === true,
+      ...(routineNoteOf(r) ? { routine_note: routineNoteOf(r) } : {}),
       unit: S.unit || 'kg',
       // Cardio speed stored in a routine is always canonical km/h.
       speed_unit: 'kmh',
@@ -770,6 +773,7 @@ export const previewSession = {
       date: iso,
       routine_id: r.id,
       routine_name: r.name,
+      ...(routineNoteOf(r) ? { routine_note: routineNoteOf(r) } : {}),
       unit,
       // The profile's "Planned sessions start from" setting: 'plan' opens at the routine's own
       // reps, 'last_session' carries them over from the last time.
