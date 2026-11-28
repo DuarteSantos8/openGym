@@ -2450,10 +2450,11 @@ paths:
       operationId: getGroupParticipants
       summary: List app users for a group workout session
       description: |
-        Returns active accounts on this instance along with whether their planned routine for
-        `date` matches the caller's routine (by name or exercise overlap), plus each user's
-        recent weights for the requested exercises so a coach or training partner can pre-fill
-        their sets in a group session.
+        Returns participants for a group workout session. For admin callers (or when
+        `GROUP_SESSIONS_OPEN=1` is set on the server), lists active accounts along with whether
+        their planned routine for `date` matches the caller's routine (by name or exercise
+        overlap) plus recent weights for pre-fill. Non-admin callers on a default instance
+        receive only their own summary so other accounts' training data is never exposed.
       parameters:
         - name: date
           in: query

@@ -9,6 +9,7 @@ import {
   participantProgress,
   sessionProgress,
   buildGroupLogPayload,
+  buildSelfCompletedWorkout,
   convertGroupWeight,
 } from './group-session.js'
 
@@ -130,5 +131,33 @@ describe('group-session', () => {
     expect(payload.participants[0].entries).toHaveLength(1)
     expect(payload.participants[0].entries[0].sets).toHaveLength(1)
     expect(participantProgress(s.participants[0]).done).toBe(1)
+  })
+
+  it('converts self-completed sets to host profile unit and preserves cardio mode', () => {
+    let s = createGroupSession({
+      id: 'grp_2',
+      ownerId: 'u1',
+      date: '2026-11-28',
+      now: 1000,
+      routines: [
+        {
+          id: 'r2',
+          name: 'Mix',
+          ex: [
+            { id: '0025', sets: 1, reps: 5, weight: 100 },
+            { id: 'c1', mode: 'cardio', sets: 1, min: 25, km: 5 },
+          ],
+        },
+      ],
+      unit: 'kg',
+      participants: [{ id: 'u1', name: 'Profe', isSelf: true, unit: 'kg', defaults: {} }],
+    })
+    expect(s.exercises[1].mode).toBe('cardio')
+    expect(s.participants[0].entries[1].sets[0]).toEqual({ min: 25, km: 5, done: false })
+
+    s = toggleGroupSet(s, 0, 0, 0, 2000).session
+    const built = buildSelfCompletedWorkout(s, { unit: 'lb', workouts: [] }, 3000)
+    expect(built.unit).toBe('lb')
+    expect(built.workout.entries[0].sets[0].w).toBe(convertGroupWeight(100, 'kg', 'lb'))
   })
 })

@@ -26,84 +26,101 @@ function persist(session) {
   try {
     if (session) localStorage.setItem(STORAGE_KEY, JSON.stringify(session))
     else localStorage.removeItem(STORAGE_KEY)
-  } catch { /* private mode or quota */ }
+    return true
+  } catch {
+    return false
+  }
 }
 
 export const useGroupSession = create((set, get) => ({
   session: loadSaved(),
+  saving: false,
+  persistError: false,
+
+  setSaving(saving) {
+    set({ saving: !!saving })
+  },
 
   startSession(session) {
-    persist(session)
-    set({ session })
+    const ok = persist(session)
+    set({ session, saving: false, persistError: !ok })
   },
 
   clearSession() {
-    persist(null)
-    set({ session: null })
+    const ok = persist(null)
+    set({ session: null, saving: false, persistError: !ok })
+  },
+
+  clearSessionIf(id) {
+    const cur = get().session
+    if (!cur || cur.id !== id) return
+    const ok = persist(null)
+    set({ session: null, saving: false, persistError: !ok })
+  },
+
+  syncOwner(userId) {
+    const cur = get().session
+    if (!cur) return
+    if (!userId || (cur.ownerId && cur.ownerId !== userId)) {
+      persist(null)
+      set({ session: null, saving: false })
+    }
   },
 
   selectExercise(exIdx) {
-    const cur = get().session
-    if (!cur || exIdx < 0 || exIdx >= cur.exercises.length) return
+    const { session: cur, saving } = get()
+    if (!cur || saving || exIdx < 0 || exIdx >= cur.exercises.length) return
     const next = { ...cur, exIdx }
-    persist(next)
-    set({ session: next })
+    set({ session: next, persistError: !persist(next) })
   },
 
   selectTurn(turnIdx) {
-    const cur = get().session
-    if (!cur || turnIdx < 0 || turnIdx >= cur.participants.length) return
+    const { session: cur, saving } = get()
+    if (!cur || saving || turnIdx < 0 || turnIdx >= cur.participants.length) return
     const next = { ...cur, turnIdx }
-    persist(next)
-    set({ session: next })
+    set({ session: next, persistError: !persist(next) })
   },
 
   setAutoAdvance(autoAdvance) {
-    const cur = get().session
-    if (!cur) return
+    const { session: cur, saving } = get()
+    if (!cur || saving) return
     const next = { ...cur, autoAdvance: !!autoAdvance }
-    persist(next)
-    set({ session: next })
+    set({ session: next, persistError: !persist(next) })
   },
 
   toggleSet(participantIdx, exIdx, setIdx) {
-    const cur = get().session
-    if (!cur) return null
+    const { session: cur, saving } = get()
+    if (!cur || saving) return null
     const { session: next, advancedTo } = toggleGroupSet(cur, participantIdx, exIdx, setIdx)
-    persist(next)
-    set({ session: next })
+    set({ session: next, persistError: !persist(next) })
     return advancedTo
   },
 
   setField(participantIdx, exIdx, setIdx, field, value) {
-    const cur = get().session
-    if (!cur) return
+    const { session: cur, saving } = get()
+    if (!cur || saving) return
     const next = updateGroupSetField(cur, participantIdx, exIdx, setIdx, field, value)
-    persist(next)
-    set({ session: next })
+    set({ session: next, persistError: !persist(next) })
   },
 
   addSet(participantIdx, exIdx) {
-    const cur = get().session
-    if (!cur) return
+    const { session: cur, saving } = get()
+    if (!cur || saving) return
     const next = addGroupSet(cur, participantIdx, exIdx)
-    persist(next)
-    set({ session: next })
+    set({ session: next, persistError: !persist(next) })
   },
 
   removeSet(participantIdx, exIdx, setIdx) {
-    const cur = get().session
-    if (!cur) return
+    const { session: cur, saving } = get()
+    if (!cur || saving) return
     const next = removeGroupSet(cur, participantIdx, exIdx, setIdx)
-    persist(next)
-    set({ session: next })
+    set({ session: next, persistError: !persist(next) })
   },
 
   addExercise(exCfg) {
-    const cur = get().session
-    if (!cur) return
+    const { session: cur, saving } = get()
+    if (!cur || saving) return
     const next = addGroupExercise(cur, exCfg)
-    persist(next)
-    set({ session: next })
+    set({ session: next, persistError: !persist(next) })
   },
 }))

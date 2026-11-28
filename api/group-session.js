@@ -117,7 +117,22 @@ export function lastExerciseDefaults(S, exerciseIds = []) {
   return out;
 }
 
-export function buildParticipantSummary(u, S, { selfId, date, routineName, exerciseIds }) {
+export function buildParticipantSummary(u, S, { selfId, date, routineName, exerciseIds, includeTrainingData = true }) {
+  const isSelf = u.id === selfId;
+  if (!isSelf && !includeTrainingData) {
+    return {
+      id: u.id,
+      name: u.name,
+      isSelf: false,
+      unit: 'kg',
+      todayRoutines: [],
+      sameRoutine: false,
+      matchReason: null,
+      matchedRoutineId: null,
+      doneToday: false,
+      defaults: {},
+    };
+  }
   const state = S && typeof S === 'object' ? S : {};
   const todayRoutines = todayRoutinesOf(state, date);
   const match = matchRoutine(todayRoutines, { routineName, exerciseIds });
@@ -128,7 +143,7 @@ export function buildParticipantSummary(u, S, { selfId, date, routineName, exerc
   return {
     id: u.id,
     name: u.name,
-    isSelf: u.id === selfId,
+    isSelf,
     unit,
     todayRoutines: todayRoutines.map(r => ({ id: r.id, name: r.name, count: r.exerciseIds.length })),
     sameRoutine: match.matched,
@@ -164,6 +179,18 @@ function sanitizeSet(s, hostUnit, targetUnit) {
   if (s.sec != null) {
     const sec = Math.max(0, Math.min(21600, Math.round(Number(s.sec) || 0)));
     row.sec = sec;
+  }
+  if (s.min != null) {
+    const min = Math.max(0, Math.min(1440, Math.round((Number(s.min) || 0) * 100) / 100));
+    row.min = min;
+  }
+  if (s.km != null) {
+    const km = Math.max(0, Math.min(1000, Math.round((Number(s.km) || 0) * 100) / 100));
+    row.km = km;
+  }
+  if (s.speed != null) {
+    const speed = Math.max(0, Math.min(200, Math.round((Number(s.speed) || 0) * 100) / 100));
+    row.speed = speed;
   }
   if (s.phase === 'warmup' || s.warmup === true) {
     row.phase = 'warmup';

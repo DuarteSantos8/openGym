@@ -98,7 +98,7 @@ the `web` container. Pick whichever you already run:
 1. Create a tunnel and route `gym.example.com` → `http://<docker-host>:8080`.
 2. Cloudflare gives you HTTPS automatically.
 
-Or bring the tunnel up as an optional compose service (no port open on the host):
+Or bring the tunnel up as an optional compose service (set `WEB_PORT=127.0.0.1:8080` in `.env` so port 8080 stays loopback-only, and route the tunnel to `http://web:80`):
 
 ```bash
 docker compose --profile tunnel up -d

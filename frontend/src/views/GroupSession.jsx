@@ -3,7 +3,7 @@
 // people who have the same routine today), with an optional switch to include yourself.
 // Live: coach/host logs each participant's weight & reps/time with automatic per-set turn
 // rotation (plus one-tap manual switching), and saves everyone's workouts to their own accounts.
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useStore } from '../store/useStore.js'
 import { useUI } from '../store/useUI.js'
@@ -29,12 +29,14 @@ import { Button, Check, NumberField, Switch } from '../components/ui.jsx'
 
 const TODAY_KEY = '__today'
 
-function GroupSummarySheet({ results, unit, close, onDone }) {
+function GroupSummarySheet({ results, unit, hasFailures, close, onDone }) {
   return <div style={{ padding: '4px 0' }}>
     <div style={{ textAlign: 'center', marginBottom: 14 }}>
-      <div style={{ fontSize: 34, color: 'var(--green)', marginBottom: 6 }}><Icon name="checkCircle" /></div>
-      <h3>{t('Group session saved')}</h3>
-      <div className="muted small">{t('Each participant now has today’s workout in their own history.')}</div>
+      <div style={{ fontSize: 34, color: hasFailures ? 'var(--orange)' : 'var(--green)', marginBottom: 6 }}>
+        <Icon name={hasFailures ? 'warning' : 'checkCircle'} />
+      </div>
+      <h3>{hasFailures ? t('Could not save group session') : t('Group session saved')}</h3>
+      {!hasFailures && <div className="muted small">{t('Each participant now has today’s workout in their own history.')}</div>}
     </div>
     <div className="list" style={{ marginBottom: 16 }}>
       {results.map(r => (
@@ -92,8 +94,11 @@ function GroupSetup() {
   )
   const exKey = chosenExIds.join(',')
 
+  const reqSeq = useRef(0)
+
   const loadParticipants = async () => {
     if (!user) return
+    const seq = ++reqSeq.current
     setLoading(true)
     setError(null)
     try {
@@ -101,6 +106,7 @@ function GroupSetup() {
       if (chosenName) qs.set('routineName', chosenName)
       if (exKey) qs.set('exerciseIds', exKey)
       const data = await api('/api/group/participants?' + qs.toString())
+      if (seq !== reqSeq.current) return
       const list = Array.isArray(data?.participants) ? data.participants : []
       setPeople(list)
       if (!touchedSelection) {
@@ -109,9 +115,10 @@ function GroupSetup() {
         setSelectedIds(new Set(matched))
       }
     } catch (e) {
+      if (seq !== reqSeq.current) return
       setError(e?.message || t('Could not load participants'))
     } finally {
-      setLoading(false)
+      if (seq === reqSeq.current) setLoading(false)
     }
   }
 
@@ -146,6 +153,7 @@ function GroupSetup() {
       return
     }
     const session = createGroupSession({
+      ownerId: user?.id || null,
       date: today,
       routines: chosenRoutines,
       routineName: chosenName || t('Group session'),
@@ -296,6 +304,8 @@ function GroupLive() {
   const openSheet = useUI(s => s.openSheet)
 
   const session = useGroupSession(s => s.session)
+  const saving = useGroupSession(s => s.saving)
+  const setSaving = useGroupSession(s => s.setSaving)
   const selectExercise = useGroupSession(s => s.selectExercise)
   const selectTurn = useGroupSession(s => s.selectTurn)
   const setAutoAdvance = useGroupSession(s => s.setAutoAdvance)
@@ -305,8 +315,7 @@ function GroupLive() {
   const removeSet = useGroupSession(s => s.removeSet)
   const addExercise = useGroupSession(s => s.addExercise)
   const clearSession = useGroupSession(s => s.clearSession)
-
-  const [saving, setSaving] = useState(false)
+  const clearSessionIf = useGroupSession(s => s.clearSessionIf)
 
   const exIdx = Math.min(session.exIdx, Math.max(0, session.exercises.length - 1))
   const turnIdx = Math.min(session.turnIdx, Math.max(0, session.participants.length - 1))
@@ -333,21 +342,24 @@ function GroupLive() {
   }
 
   const onAddExercise = () => {
-    exercisePicker(pickedId => {
-      if (!pickedId) return
-      addExercise({ id: pickedId, sets: 3, reps: 10, weight: 0 })
+    if (saving) return
+    exercisePicker(picked => {
+      if (!picked?.id) return
+      addExercise({ id: picked.id, sets: 3, reps: 10, weight: 0 })
     })
   }
 
   const doFinish = async () => {
-    if (saving) return
+    if (useGroupSession.getState().saving) return
+    const snapshot = useGroupSession.getState().session
+    if (!snapshot) return
     setSaving(true)
     const now = Date.now()
     const summaryResults = []
 
     try {
       // 1. Save other participants to the server
-      const payload = buildGroupLogPayload(session, { includeSelf: false, now })
+      const payload = buildGroupLogPayload(snapshot, { includeSelf: false, now })
       if (payload.participants.length > 0) {
         const resp = await api('/api/group/log', {
           method: 'POST',
@@ -355,18 +367,22 @@ function GroupLive() {
         })
         if (Array.isArray(resp?.results)) summaryResults.push(...resp.results)
       } else {
-        for (const p of session.participants.filter(x => !x.isSelf)) {
+        for (const p of snapshot.participants.filter(x => !x.isSelf)) {
           summaryResults.push({ userId: p.userId, name: p.name, saved: false, skipped: true, setsDone: 0 })
         }
       }
 
-      // 2. If host participated, save into host's own Zustand store (syncs normally)
-      const selfPart = session.participants.find(p => p.isSelf)
+      // 2. If host participated, save into host's own Zustand store (idempotent by workout.id)
+      const selfPart = snapshot.participants.find(p => p.isSelf)
+      let displayUnit = snapshot.unit
       if (selfPart) {
-        const built = buildSelfCompletedWorkout(session, S, now)
+        const liveS = useStore.getState().S
+        const built = buildSelfCompletedWorkout(snapshot, liveS, now)
         if (built) {
-          const { workout, prs } = built
+          const { workout, prs, unit } = built
+          displayUnit = unit
           update(s => {
+            if (s.workouts.some(x => x.id === workout.id)) return
             workout.entries.forEach(e => {
               const mx = bestWeightForEntry(e)
               if (mx > 0 && beatsWeight(e.id, mx, (s.exWeights[e.id] || {}).w || 0)) {
@@ -390,11 +406,16 @@ function GroupLive() {
         }
       }
 
-      clearSession()
-      beep(S.sound !== false, 880, 0.15)
-      beep(S.sound !== false, 1100, 0.15, 0.18)
+      const hasFailures = summaryResults.some(r => !r.saved && !r.skipped)
+      if (!hasFailures) {
+        clearSessionIf(snapshot.id)
+        beep(S.sound !== false, 880, 0.15)
+        beep(S.sound !== false, 1100, 0.15, 0.18)
+      } else {
+        setSaving(false)
+      }
       openSheet(
-        close => <GroupSummarySheet results={summaryResults} unit={session.unit} close={close} onDone={() => nav('/home')} />,
+        close => <GroupSummarySheet results={summaryResults} unit={displayUnit} hasFailures={hasFailures} close={close} onDone={() => { if (!hasFailures) nav('/home') }} />,
         { kind: 'center', locked: true, wide: true }
       )
     } catch (e) {
@@ -548,8 +569,8 @@ function GroupLive() {
 
         <div style={{ display: 'grid', gridTemplateColumns: '28px 1fr 1fr 44px', gap: 8, alignItems: 'center', marginBottom: 6 }}>
           <span className="small dim" style={{ textAlign: 'center' }}>#</span>
-          <span className="small dim">{session.unit}</span>
-          <span className="small dim">{ex.mode === 'time' ? t('sec') : t('reps')}</span>
+          <span className="small dim">{ex.mode === 'cardio' ? t('min') : session.unit}</span>
+          <span className="small dim">{ex.mode === 'cardio' ? 'km' : ex.mode === 'time' ? t('sec') : t('reps')}</span>
           <span />
         </div>
 
@@ -567,30 +588,55 @@ function GroupLive() {
             }}
           >
             <span className="small dim" style={{ textAlign: 'center', fontWeight: 600 }}>{si + 1}</span>
-            <NumberField
-              value={s.w}
-              step={stepW}
-              decimal
-              aria-label={`${t('Weight')} ${si + 1}`}
-              onChange={v => setField(turnIdx, exIdx, si, 'w', v)}
-            />
-            {ex.mode === 'time' ? (
-              <NumberField
-                value={s.sec}
-                decimal={false}
-                aria-label={`${t('Seconds')} ${si + 1}`}
-                onChange={v => setField(turnIdx, exIdx, si, 'sec', v)}
-              />
+            {ex.mode === 'cardio' ? (
+              <>
+                <NumberField
+                  value={s.min}
+                  decimal
+                  disabled={saving}
+                  aria-label={`${t('min')} ${si + 1}`}
+                  onChange={v => setField(turnIdx, exIdx, si, 'min', v)}
+                />
+                <NumberField
+                  value={s.km}
+                  decimal
+                  disabled={saving}
+                  aria-label={`km ${si + 1}`}
+                  onChange={v => setField(turnIdx, exIdx, si, 'km', v)}
+                />
+              </>
             ) : (
-              <NumberField
-                value={s.r}
-                decimal={false}
-                aria-label={`${t('Reps')} ${si + 1}`}
-                onChange={v => setField(turnIdx, exIdx, si, 'r', v)}
-              />
+              <>
+                <NumberField
+                  value={s.w}
+                  step={stepW}
+                  decimal
+                  disabled={saving}
+                  aria-label={`${t('Weight')} ${si + 1}`}
+                  onChange={v => setField(turnIdx, exIdx, si, 'w', v)}
+                />
+                {ex.mode === 'time' ? (
+                  <NumberField
+                    value={s.sec}
+                    decimal={false}
+                    disabled={saving}
+                    aria-label={`${t('Seconds')} ${si + 1}`}
+                    onChange={v => setField(turnIdx, exIdx, si, 'sec', v)}
+                  />
+                ) : (
+                  <NumberField
+                    value={s.r}
+                    decimal={false}
+                    disabled={saving}
+                    aria-label={`${t('Reps')} ${si + 1}`}
+                    onChange={v => setField(turnIdx, exIdx, si, 'r', v)}
+                  />
+                )}
+              </>
             )}
             <Check
               checked={!!s.done}
+              disabled={saving}
               onChange={() => onToggleSet(si)}
               aria-label={`${activeParticipant.name} ${t('Set')} ${si + 1}`}
             />
@@ -598,11 +644,11 @@ function GroupLive() {
         ))}
 
         <div className="row" style={{ gap: 8, marginTop: 12 }}>
-          <Button size="sm" variant="tinted" icon="plus" onClick={() => addSet(turnIdx, exIdx)}>
+          <Button size="sm" variant="tinted" icon="plus" disabled={saving} onClick={() => addSet(turnIdx, exIdx)}>
             {t('Add set')}
           </Button>
           {(activeEntry?.sets?.length || 0) > 1 && (
-            <Button size="sm" variant="ghost" className="dim" icon="minus" onClick={() => removeSet(turnIdx, exIdx, activeEntry.sets.length - 1)}>
+            <Button size="sm" variant="ghost" className="dim" icon="minus" disabled={saving} onClick={() => removeSet(turnIdx, exIdx, activeEntry.sets.length - 1)}>
               {t('Remove set')}
             </Button>
           )}
@@ -619,7 +665,7 @@ function GroupLive() {
             const sets = p.entries?.[exIdx]?.sets || []
             const doneSets = sets.filter(s => s.done)
             const summary = doneSets.length
-              ? doneSets.map(s => ex.mode === 'time' ? `${s.sec}s` : `${fmtNum(s.w)} ${session.unit} × ${s.r}`).join(' · ')
+              ? doneSets.map(s => ex.mode === 'cardio' ? `${s.min} min${s.km > 0 ? ' · ' + s.km + ' km' : ''}` : ex.mode === 'time' ? `${s.sec}s` : `${fmtNum(s.w)} ${session.unit} × ${s.r}`).join(' · ')
               : t('Waiting for turn')
             return (
               <div
@@ -646,6 +692,9 @@ function GroupLive() {
 }
 
 export default function GroupSession() {
+  const userId = useStore(s => s.user?.id || null)
   const session = useGroupSession(s => s.session)
+  const syncOwner = useGroupSession(s => s.syncOwner)
+  useEffect(() => { syncOwner(userId) }, [userId, syncOwner])
   return session ? <GroupLive /> : <GroupSetup />
 }

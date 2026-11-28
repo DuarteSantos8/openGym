@@ -26,7 +26,9 @@ function makeInitialSets(ex, participantDefault, hostUnit) {
     : (Number(ex.targetWeight) || 0)
   const sets = []
   for (let i = 0; i < count; i++) {
-    if (ex.mode === 'time') {
+    if (ex.mode === 'cardio') {
+      sets.push({ min: Math.max(1, Number(ex.targetMin) || 20), km: Math.max(0, Number(ex.targetKm) || 0), done: false })
+    } else if (ex.mode === 'time') {
       const sec = participantDefault?.sec != null ? Number(participantDefault.sec) : (Number(ex.targetSec) || 30)
       sets.push({ w: defW, sec: Math.max(1, sec), done: false })
     } else {
@@ -43,13 +45,16 @@ export function extractRoutineExercises(routines = []) {
     if (!r || !Array.isArray(r.ex)) continue
     for (const cfg of r.ex) {
       if (!cfg?.id) continue
-      const mode = modeOf(cfg) === 'time' ? 'time' : 'reps'
+      const m = modeOf(cfg)
+      const mode = m === 'cardio' ? 'cardio' : m === 'time' ? 'time' : 'reps'
       list.push({
         id: cfg.id,
         mode,
-        targetSets: Number(cfg.sets) || 3,
+        targetSets: Number(cfg.sets) || (mode === 'cardio' ? 1 : 3),
         targetReps: Number(cfg.reps) || 10,
         targetSec: Number(cfg.sec) || 30,
+        targetMin: Number(cfg.min) || 20,
+        targetKm: Number(cfg.km) || 0,
         targetWeight: Number(cfg.weight) || 0,
         restSec: cfg.restSec != null ? Number(cfg.restSec) : 90,
         inc: Number(cfg.inc) || 2.5,
@@ -61,6 +66,7 @@ export function extractRoutineExercises(routines = []) {
 
 export function createGroupSession({
   id = `grp_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
+  ownerId = null,
   date = todayISO(),
   now = Date.now(),
   routines = [],
@@ -89,6 +95,7 @@ export function createGroupSession({
 
   return {
     id,
+    ownerId,
     date,
     start: now,
     routineIds,
@@ -223,9 +230,11 @@ export function addGroupSet(session, participantIdx, exIdx) {
       entries: p.entries.map((e, ei) => {
         if (ei !== exIdx) return e
         const last = e.sets[e.sets.length - 1]
-        const fresh = ex?.mode === 'time'
-          ? { w: last?.w ?? 0, sec: last?.sec ?? ex.targetSec ?? 30, done: false }
-          : { w: last?.w ?? 0, r: last?.r ?? ex?.targetReps ?? 10, done: false }
+        const fresh = ex?.mode === 'cardio'
+          ? { min: last?.min ?? ex.targetMin ?? 20, km: last?.km ?? ex.targetKm ?? 0, done: false }
+          : ex?.mode === 'time'
+            ? { w: last?.w ?? 0, sec: last?.sec ?? ex.targetSec ?? 30, done: false }
+            : { w: last?.w ?? 0, r: last?.r ?? ex?.targetReps ?? 10, done: false }
         return { ...e, sets: [...e.sets, fresh] }
       }),
     }
@@ -250,13 +259,16 @@ export function removeGroupSet(session, participantIdx, exIdx, setIdx) {
 
 export function addGroupExercise(session, exCfg) {
   if (!session || !exCfg?.id) return session
-  const mode = modeOf(exCfg) === 'time' ? 'time' : 'reps'
+  const m = modeOf(exCfg)
+  const mode = m === 'cardio' ? 'cardio' : m === 'time' ? 'time' : 'reps'
   const ex = {
     id: exCfg.id,
     mode,
-    targetSets: Number(exCfg.sets) || 3,
+    targetSets: Number(exCfg.sets) || (mode === 'cardio' ? 1 : 3),
     targetReps: Number(exCfg.reps) || 10,
     targetSec: Number(exCfg.sec) || 30,
+    targetMin: Number(exCfg.min) || 20,
+    targetKm: Number(exCfg.km) || 0,
     targetWeight: Number(exCfg.weight) || 0,
     restSec: exCfg.restSec != null ? Number(exCfg.restSec) : 90,
     inc: Number(exCfg.inc) || 2.5,
@@ -328,6 +340,12 @@ export function buildGroupLogPayload(session, { includeSelf = false, now = Date.
 export function buildSelfCompletedWorkout(session, hostState, now = Date.now()) {
   const self = (session?.participants || []).find(p => p.isSelf)
   if (!self) return null
+  const sessionUnit = session.unit === 'lb' ? 'lb' : 'kg'
+  const hostUnit = hostState?.unit === 'lb' ? 'lb' : 'kg'
+  const convertSets = sets => (sessionUnit === hostUnit
+    ? sets
+    : sets.map(s => (s && s.w != null ? { ...s, w: convertGroupWeight(s.w, sessionUnit, hostUnit) } : s)))
+
   const activeShape = {
     id: self.workoutId,
     d: session.date,
@@ -338,7 +356,7 @@ export function buildSelfCompletedWorkout(session, hostState, now = Date.now()) 
     note: self.note || '',
     entries: self.entries.map(e => ({
       id: e.id,
-      sets: e.sets,
+      sets: convertSets(e.sets || []),
       target: null,
       note: e.note || '',
     })),
@@ -359,5 +377,5 @@ export function buildSelfCompletedWorkout(session, hostState, now = Date.now()) 
     snapshotFor: e => (isCustomEx(EXIDX[e.id]) ? exerciseMuscleSnapshot(EXIDX[e.id]) : null),
   })
   w.vol = workoutVolume(w)
-  return { workout: w, prs, bestWeightForEntry }
+  return { workout: w, prs, unit: hostUnit, bestWeightForEntry }
 }

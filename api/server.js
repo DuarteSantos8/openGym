@@ -77,6 +77,7 @@ const RP_NAME = process.env.RP_NAME || 'openGym';
 const ADMIN_UIDS = (process.env.ADMIN_UIDS || '').split(',').map(s => s.trim()).filter(Boolean);
 const INVITE_ONLY = /^(1|true|yes|on)$/i.test(process.env.INVITE_ONLY || '');
 const ADMIN_ONLY_SIGNUP = /^(1|true|yes|on)$/i.test(process.env.ADMIN_ONLY_SIGNUP || '');
+const GROUP_SESSIONS_OPEN = /^(1|true|yes|on)$/i.test(process.env.GROUP_SESSIONS_OPEN || '');
 // The first profile made on an instance with no profiles at all becomes its admin (#328), so a
 // fresh install has someone who can open the admin dashboard without editing ADMIN_UIDS and
 // restarting. Stored on the user record (user.admin), which isAdmin already honours. It is
@@ -3257,9 +3258,12 @@ const routes = {
         exerciseIds = own.flatMap(r => r.exerciseIds);
       }
     }
+    const canViewOthers = isAdmin(user) || GROUP_SESSIONS_OPEN;
     const participants = db.users
-      .filter(u => !u.disabled)
-      .map(u => buildParticipantSummary(u, readStateCached(u.id), { selfId: user.id, date, routineName, exerciseIds }))
+      .filter(u => !u.disabled && (canViewOthers || u.id === user.id))
+      .map(u => buildParticipantSummary(u, canViewOthers || u.id === user.id ? readStateCached(u.id) : null, {
+        selfId: user.id, date, routineName, exerciseIds, includeTrainingData: canViewOthers,
+      }))
       .sort((a, b) => {
         if (a.sameRoutine !== b.sameRoutine) return a.sameRoutine ? -1 : 1;
         if (a.isSelf !== b.isSelf) return a.isSelf ? -1 : 1;
@@ -3280,8 +3284,13 @@ const routes = {
     const now = Date.now();
     const results = [];
 
+    const canLogOthers = isAdmin(user) || GROUP_SESSIONS_OPEN;
     for (const item of list) {
       const targetId = typeof item?.userId === 'string' ? item.userId.trim() : '';
+      if (targetId !== user.id && !canLogOthers) {
+        results.push({ userId: targetId, saved: false, error: 'forbidden' });
+        continue;
+      }
       const target = db.users.find(u => u.id === targetId && !u.disabled);
       if (!target) {
         results.push({ userId: targetId, saved: false, error: 'user not found' });

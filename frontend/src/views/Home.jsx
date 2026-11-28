@@ -45,7 +45,8 @@ export default function Home() {
   const nav = useNavigate()
   const S = useStore(s => s.S)
   const user = useStore(s => s.user)
-  const groupSession = useGroupSession(s => s.session)
+  const rawGroupSession = useGroupSession(s => s.session)
+  const groupSession = rawGroupSession && (!rawGroupSession.ownerId || rawGroupSession.ownerId === user?.id) ? rawGroupSession : null
   // The banner switched off and the sync stuck: a dot on the gear (Settings → Show connection status).
   const trouble = useConnectionTrouble()
   const [weekOffset, setWeekOffset] = useState(0)
