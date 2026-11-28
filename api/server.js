@@ -68,11 +68,20 @@ import { currentConsent } from './consent.js';
 import { oidcConfig } from './oidc/config.js';
 import { createProvider } from './oidc/provider.js';
 import { oidcRoutes } from './oidc/routes.js';
+import { parseOriginAliases } from './origin-aliases.js';
 
 const PORT = +(process.env.PORT || 3000);
 const DATA = process.env.DATA_DIR || '/data';
 const RP_ID = process.env.RP_ID || 'localhost';
 const ORIGIN = process.env.ORIGIN || 'http://localhost:8080';
+// Old addresses of this same app during a move (origin-aliases.js): their sessions keep syncing,
+// nothing else. Sign-in, passkeys and every address the server hands out stay on ORIGIN.
+const ORIGIN_ALIASES = (() => {
+  const { origins, problems } = parseOriginAliases(process.env.ORIGIN_ALIASES, ORIGIN);
+  for (const p of problems) console.warn(p);
+  if (origins.length) console.log(`ORIGIN_ALIASES: also accepting writes from ${origins.join(', ')} (signed-in sessions only; sign-in stays on ${ORIGIN})`);
+  return new Set(origins);
+})();
 const RP_NAME = process.env.RP_NAME || 'openGym';
 // Admin dashboard (issue): admins are matched by uid (or the admin flag FIRST_USER_ADMIN sets);
 // INVITE_ONLY gates new signups behind a code the admin generates. Off by default, so a fresh
@@ -926,7 +935,11 @@ function csrfOk(req, key) {
   // Browsers put an Origin on every state-changing request and a page cannot suppress it, so the
   // forgery this exists to stop always carries one.
   if (!origin) return true;
-  return originsMatch(origin, ORIGIN);
+  if (originsMatch(origin, ORIGIN)) return true;
+  // An old address of this same app (ORIGIN_ALIASES), for the routes a signed-in session uses.
+  // Never for the sign-in routes: an alias keeps a session writing, it is not a second way in.
+  if (PASSKEY_ROUTES.has(key) || SIGN_IN_ROUTES.has(key)) return false;
+  return ORIGIN_ALIASES.has(String(origin).replace(/\/+$/, '').toLowerCase());
 }
 
 /* ---------- challenge store (in-memory, 5 min TTL) ---------- */
