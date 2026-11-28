@@ -1250,6 +1250,20 @@ export function stampCustomEx(prev = [], next = [], now = Date.now()) {
 /** stampCustomEx for any list of entries with ids: equipment profiles, gym cards. */
 export function stampEntries(prev = [], next = [], now = Date.now()) { return stampCustomEx(prev, next, now) }
 
+// Sign-in's "Add them" merges with the account preferred, which takes an exercise's whole code
+// list from the account. The codes only the device had are what localExtras counted and the user
+// chose to keep: they join the account's list (the account's first, each once). Returns the map.
+export function keepDeviceCodes(merged, device) {
+  const out = isMap(merged) ? { ...merged } : {}
+  for (const [k, v] of Object.entries(isMap(device) ? device : {})) {
+    const mine = list(v).filter(c => c != null)
+    if (!mine.length) continue
+    const theirs = Object.hasOwn(out, k) ? list(out[k]) : []
+    out[k] = [...new Set([...theirs, ...mine])]
+  }
+  return out
+}
+
 // What `local` holds that `server` does not: the workouts and weigh-ins a device logged while it
 // was signed out, and the custom exercises they use. Sign-in asks about these before the server's
 // profile replaces the local copy; zero of each means there is nothing to ask about.
@@ -1271,11 +1285,18 @@ export function localExtras(local, server) {
   const routines = list(local?.routines).filter(r => r && r.id != null && !ids('routines').has(r.id)).length
   const keysNew = f => Object.entries(isMap(local?.[f]) ? local[f] : {})
     .filter(([k, v]) => v != null && !(Array.isArray(v) && !v.length) && !(isMap(server?.[f]) && k in server[f])).length
+  // Machine codes are a list per exercise: each code the server's list lacks counts, so a code
+  // linked on the device to an exercise the server has other codes for is asked about too.
+  const codesNew = Object.entries(isMap(local?.machineCodes) ? local.machineCodes : {})
+    .reduce((n, [k, v]) => {
+      const theirs = isMap(server?.machineCodes) && Object.hasOwn(server.machineCodes, k) ? list(server.machineCodes[k]) : []
+      return n + list(v).filter(c => c != null && !theirs.includes(c)).length
+    }, 0)
   const measured = new Set(list(server?.measurements).map(e => e?.d))
   const setup = ['gymCards', 'equipProfiles'].reduce((n, f) => n + list(local?.[f]).filter(x => x && x.id != null && !ids(f).has(x.id)).length, 0) +
     list(local?.measurements).filter(e => e && e.d != null && !measured.has(e.d)).length +
     Object.entries(isMap(local?.dayNotes) ? local.dayNotes : {}).filter(([k, v]) => readNote(v) && !readNote(server?.dayNotes?.[k])).length +
-    keysNew('week') + keysNew('dayPlan') + keysNew('exNotes') + keysNew('machineCodes') + keysNew('exAliases') + keysNew('exShownName') + keysNew('programmes')
+    keysNew('week') + keysNew('dayPlan') + keysNew('exNotes') + codesNew + keysNew('exAliases') + keysNew('exShownName') + keysNew('programmes')
   return {
     workouts: list(local?.workouts).filter(w => !have.has(workoutKey(w))).length,
     bodyweight: list(local?.bodyweight).filter(e => e && e.d != null && (!days.has(e.d) || differs(e, days.get(e.d)))).length,

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { highestStamp, stampChange, keepReset, localExtras, mergeDeletions, stampDeletions, stampEdits, mergeBodyweight, mergeResetIds, mergeStampedMap, mergeStates, newerOf, resetIdsOf, RESET_ID_MAX, sinceReset, stampCustomEx, stampRoutines, stampWorkout, unionById } from './sync-merge.js'
+import { highestStamp, stampChange, keepReset, keepDeviceCodes, localExtras, mergeDeletions, stampDeletions, stampEdits, mergeBodyweight, mergeResetIds, mergeStampedMap, mergeStates, newerOf, resetIdsOf, RESET_ID_MAX, sinceReset, stampCustomEx, stampRoutines, stampWorkout, unionById } from './sync-merge.js'
 import { mergeImport } from './import-csv.js'
 import { convertBodyWeight, convertStateUnit, convertWeight } from './units.js'
 import { retimeWorkout } from './workout-date.js'
@@ -238,6 +238,10 @@ describe('sign-in adoption helpers', () => {
   it('localExtras counts the machine codes the device linked', () => {
     expect(localExtras({ machineCodes: { '0150': ['t:A'] } }, { machineCodes: {} }).setup).toBe(1)
     expect(localExtras({ machineCodes: { '0150': ['t:A'] } }, { machineCodes: { '0150': ['t:A'] } }).setup).toBeUndefined()
+    // A code only the device has, on an exercise the server has other codes for, is asked about.
+    expect(localExtras({ machineCodes: { '0150': ['t:B'] } }, { machineCodes: { '0150': ['t:A'] } }).setup).toBe(1)
+    expect(localExtras({ machineCodes: { '0150': ['t:A', 't:B'] } }, { machineCodes: { '0150': ['t:A'] } }).setup).toBe(1)
+    expect(localExtras({ machineCodes: { '0150': ['t:A'] } }, { machineCodes: { '0150': ['t:A', 't:B'] } }).setup).toBeUndefined()
   })
   it('localExtras counts what the device has that the server does not', () => {
     // the new day, and 09-01: the device's weigh-in of a day the server has too, entered later
@@ -998,6 +1002,15 @@ describe('body measurements across devices (#82)', () => {
     const next = { ...base, measurements: [{ d: '2026-10-01', t: 201, waist: 78 }] }
     stampChange(prev, next, 1000)
     expect(next.measurements[0].t).toBe(1000)
+  })
+})
+
+describe('keepDeviceCodes', () => {
+  it('adds the codes only the device had to the account list, the account first', () => {
+    expect(keepDeviceCodes({ '0150': ['t:A'] }, { '0150': ['t:B', 't:A'], '0151': ['t:C'] }))
+      .toEqual({ '0150': ['t:A', 't:B'], '0151': ['t:C'] })
+    expect(keepDeviceCodes({ '0150': ['t:A'] }, { '0152': [] })).toEqual({ '0150': ['t:A'] })
+    expect(keepDeviceCodes(undefined, { '0150': ['t:B'] })).toEqual({ '0150': ['t:B'] })
   })
 })
 
