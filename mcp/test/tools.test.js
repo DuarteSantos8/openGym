@@ -1594,4 +1594,14 @@ describe('get_routine per side, bodyweight and increment (#1614)', () => {
     expect(r.exercises[1].side).toBeUndefined()
     expect(r.exercises[2]).toMatchObject({ side: true, summary: '2 × 0:30 · per side' })
   })
+
+  test('a per-side pyramid lists one side after the totals, and a plain pyramid is unchanged', () => {
+    const [a] = S.routines[0].ex
+    Object.assign(a, { mode: 'reps', sets: 3, reps: 8, weight: 0, pyramid: [16, 12, 8], side: true })
+    expect(call('get_routine', { routine_id: S.routines[0].id }).exercises[0].summary).toBe('16 · 12 · 8 · 8 · 6 · 4 per side')
+    a.pyramid = [16, 12, 'max']
+    expect(call('get_routine', { routine_id: S.routines[0].id }).exercises[0].summary).toBe('16 · 12 · Max · 8 · 6 · Max per side')
+    delete a.side
+    expect(call('get_routine', { routine_id: S.routines[0].id }).exercises[0].summary).toBe('16 · 12 · Max')
+  })
 })

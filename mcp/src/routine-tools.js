@@ -91,7 +91,7 @@ const exerciseSchema = z.object({
   speed: z.number().positive().optional().describe('Positive cardio target speed in speed_unit, or the profile speed unit when omitted. Omit to keep the existing/default speed. For cardio-mode slots only; distance-mode slots are rejected.'),
   incline: z.number().min(0).max(40).optional().describe('Cardio incline in percent (0–40), only on incline-capable cardio such as treadmill/walking in cardio mode. Distance-mode slots are rejected; 0 clears an existing incline.'),
   weight: z.number().min(0).optional().describe('Planned load in `unit`; omit or 0 to start from what the user lifted last time. Not on an exercise loaded with bands (use bands).'),
-  increment: z.number().positive().optional().describe('This exercise\'s own weight step in `unit` (what a progression rule adds), over the profile\'s (get_routine: increment). Only for reps, and not for bodyweight with no added weight.'),
+  increment: z.number().positive().max(ROUTINE_LIMITS.maxStep).optional().describe('This exercise\'s own weight step in `unit` (what a progression rule adds; at most 50), over the profile\'s (get_routine: increment). Only for reps, and not for bodyweight with no added weight.'),
   rest_sec: z.number().int().min(0).max(ROUTINE_LIMITS.maxRestSec).optional().describe('Rest after each set, seconds. 0 or omitted: the global rest timer.'),
   note: z.string().max(ROUTINE_LIMITS.maxNote).optional().describe('A note shown with this exercise in the workout.'),
 })

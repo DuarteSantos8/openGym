@@ -64,8 +64,14 @@ describe('side, bodyweight and increment in the routine schema (#1614)', () => {
   test('create and update accept them, and refuse the wrong types', () => {
     expect(z.object(createRoutineTool.schema).parse({ name: 'Pull', exercises: [exercise] })).toMatchObject({ exercises: [exercise] })
     expect(z.object(updateRoutineTool.schema).parse({ routine_id: 'r1', add_exercises: [exercise] })).toMatchObject({ add_exercises: [exercise] })
-    for (const bad of [{ side: 'yes' }, { bodyweight: 1 }, { increment: 0 }, { increment: -2.5 }, { increment: '2.5' }]) {
+    for (const bad of [{ side: 'yes' }, { bodyweight: 1 }, { increment: 0 }, { increment: -2.5 }, { increment: '2.5' }, { increment: 60 }]) {
       expect(z.object(createRoutineTool.schema).safeParse({ name: 'X', exercises: [{ exercise: 'squat', ...bad }] }).success).toBe(false)
     }
+  })
+  test('a step of at most 50 is accepted, above 50 is refused with the bound published', () => {
+    const parse = increment => z.object(createRoutineTool.schema).safeParse({ name: 'X', exercises: [{ exercise: 'squat', increment }] }).success
+    expect(parse(50)).toBe(true)
+    expect(parse(50.5)).toBe(false)
+    expect(createRoutineTool.schema.exercises.element.shape.increment.description).toContain('at most 50')
   })
 })
