@@ -1578,3 +1578,20 @@ describe('get_measurements', () => {
     expect(() => call('get_measurements', { from: '2026-07-10', to: '2026-07-01' })).toThrow(/after/)
   })
 })
+
+describe('get_routine per side, bodyweight and increment (#1614)', () => {
+  test('reports side and bodyweight only when true, and marks per-side reps in the summary', () => {
+    const [a, b, c] = S.routines[0].ex
+    Object.assign(a, { mode: 'reps', sets: 3, reps: 24, repsMin: 16, weight: 0, side: true, inc: 2 })
+    delete a.bodyweight
+    Object.assign(b, { mode: 'reps', sets: 3, reps: 10, weight: 10, bodyweight: true })
+    Object.assign(c, { mode: 'time', sets: 2, sec: 30, weight: 0, side: true })
+    delete c.bodyweight
+    const r = call('get_routine', { routine_id: S.routines[0].id })
+    expect(r.exercises[0]).toMatchObject({ side: true, increment: 2, summary: '3 × 16–24 · 8–12 per side' })
+    expect(r.exercises[0]).not.toHaveProperty('bodyweight', false)
+    expect(r.exercises[1]).toMatchObject({ bodyweight: true, summary: '3 × 10 · +10 kg' })
+    expect(r.exercises[1].side).toBeUndefined()
+    expect(r.exercises[2]).toMatchObject({ side: true, summary: '2 × 0:30 · per side' })
+  })
+})

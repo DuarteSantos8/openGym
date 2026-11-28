@@ -10,7 +10,7 @@ import {
   fmt, setLabel, exLine, muscleName, policyName, friendlyDuration, ratio, muscleOrder
 } from './labels.js'
 import {
-  modeOf, workoutVolume, setsDone, setUnitsTotal, effectiveRoutine, effectiveRoutineIds, lastEntryFor, workoutAt
+  modeOf, isBw, isPerSide, workoutVolume, setsDone, setUnitsTotal, effectiveRoutine, effectiveRoutineIds, lastEntryFor, workoutAt
 } from '../../frontend/src/lib/history.js'
 import { queueView, queueNext, pinState } from '../../frontend/src/lib/queue.js'
 import { exOr, registerCustom, allExercises, searchScore, CATEGORIES } from '../../frontend/src/lib/exercises.js'
@@ -199,6 +199,9 @@ export const getRoutine = {
           incline: mode === 'cardio' && cfg.incline != null ? cfg.incline : undefined,
           weight: cfg.weight != null ? cfg.weight : undefined,
           increment: cfg.inc != null ? cfg.inc : undefined,
+          // Only when true. With `side`, reps are both sides' total (16 is 8 each side).
+          side: mode !== 'cardio' && isPerSide(cfg) ? true : undefined,
+          bodyweight: mode !== 'cardio' && isBw(cfg) ? true : undefined,
           deload_factor: cfg.deloadFactor != null ? cfg.deloadFactor : undefined,
           // The exercise's own rest (issue #10). Absent means it inherits the global rest
           // timer; a superset rests once, taking the longest its members ask for.

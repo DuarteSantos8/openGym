@@ -58,3 +58,14 @@ describe('rep range, policy, supersets and bands in the routine schema (#1257, #
     expect(await updateRoutineTool.handler({ routine_id: 'r1' }, { env: {} })).toMatchObject({ saved: false })
   })
 })
+
+describe('side, bodyweight and increment in the routine schema (#1614)', () => {
+  const exercise = { exercise: 'dumbbell one arm row', reps: 16, side: true, bodyweight: false, increment: 2.5 }
+  test('create and update accept them, and refuse the wrong types', () => {
+    expect(z.object(createRoutineTool.schema).parse({ name: 'Pull', exercises: [exercise] })).toMatchObject({ exercises: [exercise] })
+    expect(z.object(updateRoutineTool.schema).parse({ routine_id: 'r1', add_exercises: [exercise] })).toMatchObject({ add_exercises: [exercise] })
+    for (const bad of [{ side: 'yes' }, { bodyweight: 1 }, { increment: 0 }, { increment: -2.5 }, { increment: '2.5' }]) {
+      expect(z.object(createRoutineTool.schema).safeParse({ name: 'X', exercises: [{ exercise: 'squat', ...bad }] }).success).toBe(false)
+    }
+  })
+})

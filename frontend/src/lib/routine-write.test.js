@@ -244,3 +244,63 @@ describe('bands on a slot (#1371)', () => {
     expect(r.routine.ex[2].bands).toBeUndefined()
   })
 })
+
+describe('per side, bodyweight and weight step on a slot (#1614)', () => {
+  test('stored the way the editor stores them: per-side reps stay even, bodyweight only off the library default', () => {
+    const S = base()
+    const r = createRoutine(S, { name: 'Pull', exercises: [
+      { exercise: '0025', reps: 15, side: true, increment: 2.5 },
+      { exercise: '0652', reps: 6 },
+      { exercise: '0652', reps: 6, bodyweight: false },
+      { exercise: '0025', reps: 8, bodyweight: true, weight: 10, increment: 1 },
+      { exercise: 'plank', seconds: 30, side: true },
+    ] })
+    expect(r.problems).toBeUndefined()
+    const [a, b, c, d, e] = r.routine.ex
+    expect(a).toMatchObject({ side: true, reps: 16, inc: 2.5 })
+    expect(b.bodyweight).toBe(true)
+    expect(c.bodyweight).toBe(false)
+    expect(d).toMatchObject({ bodyweight: true, weight: 10, inc: 1 })
+    expect(a.bodyweight).toBeUndefined()
+    expect(e).toMatchObject({ mode: 'time', side: true })
+  })
+  test('side: false and bodyweight matching the library take the flag away', () => {
+    const S = base()
+    S.routines[0].ex[0] = { ...S.routines[0].ex[0], side: true, reps: 16, bodyweight: false }
+    const r = updateRoutine(S, 'r1', { exercises: [{ exercise: '0025', side: false, bodyweight: false }, { exercise: '0025' }] })
+    expect(r.problems).toBeUndefined()
+    expect(r.routine.ex[0].side).toBeUndefined()
+    expect(r.routine.ex[0].bodyweight).toBeUndefined()
+  })
+  test('the weight step is given in unit and stored in the profile\'s', () => {
+    const S = base()
+    const r = createRoutine(S, { name: 'Lb', unit: 'lb', exercises: [{ exercise: '0025', increment: 5 }, { exercise: '0025', increment: 2.5, weight: 100 }] })
+    expect(r.routine.ex[0].inc).toBe(2.5)
+    expect(r.routine.ex[1]).toMatchObject({ inc: 1.25, weight: 45.4 })
+    S.unit = 'lb'
+    expect(createRoutine(S, { name: 'Same', exercises: [{ exercise: '0025', increment: 2.5 }] }).routine.ex[0].inc).toBe(2.5)
+  })
+  test('an update keeps side, bodyweight and step on a slot that does not mention them', () => {
+    const S = base()
+    S.routines[0].ex[0] = { ...S.routines[0].ex[0], side: true, reps: 16, bodyweight: true, weight: 10, inc: 2 }
+    const r = updateRoutine(S, 'r1', { exercises: [{ exercise: '0025', sets: 5 }, { exercise: '0025' }] })
+    expect(r.routine.ex[0]).toMatchObject({ sets: 5, side: true, reps: 16, bodyweight: true, inc: 2 })
+    // A new odd rep target on a per-side slot is rounded up too, and so is a range.
+    const odd = updateRoutine(S, 'r1', { exercises: [{ exercise: '0025', reps: 13 }, { exercise: '0025' }] })
+    expect(odd.routine.ex[0].reps).toBe(14)
+    const range = updateRoutine(S, 'r1', { exercises: [{ exercise: '0025', reps: 24, reps_min: 15 }, { exercise: '0025' }] })
+    expect(range.routine.ex[0]).toMatchObject({ reps: 24, repsMin: 16, side: true })
+  })
+  test('combinations that mean nothing are refused, nothing is half written', () => {
+    const S = base()
+    const field = (exercise, f) => createRoutine(S, { name: 'X', exercises: [exercise] }).problems?.find(p => p.field === `exercises[0].${f}`)
+    expect(field({ exercise: 'treadmill', minutes: 10, side: true }, 'side')).toBeTruthy()
+    expect(field({ exercise: 'treadmill', minutes: 10, bodyweight: true }, 'bodyweight')).toBeTruthy()
+    expect(field({ exercise: 'plank', seconds: 30, increment: 5 }, 'increment').problem).toMatch(/in reps/)
+    expect(field({ exercise: '0025', increment: 0 }, 'increment')).toBeTruthy()
+    expect(field({ exercise: '0025', increment: 51 }, 'increment')).toBeTruthy()
+    expect(field({ exercise: '0652', increment: 2.5 }, 'increment').problem).toMatch(/no added weight/)
+    expect(field({ exercise: '0025', side: 'yes' }, 'side')).toBeTruthy()
+    expect(S.routines).toHaveLength(1)
+  })
+})

@@ -1,7 +1,7 @@
 // Formatting glue between lib helpers (which speak {0}/{1} templates) and the JSON returned
 // to the LLM.
 import { MUSCLE_NAME, MUSCLES } from '../../frontend/src/lib/muscles.js'
-import { modeOf, fmtSec, setLabel } from '../../frontend/src/lib/history.js'
+import { modeOf, fmtSec, setLabel, isBw, isPerSide, sideReps } from '../../frontend/src/lib/history.js'
 import { POLICY_NAME } from '../../frontend/src/lib/progression.js'
 import { isPyramid, pyramidLabel } from '../../frontend/src/lib/pyramid.js'
 import { fmtDate, fmtNum, fmtDur } from '../../frontend/src/lib/format.js'
@@ -19,9 +19,10 @@ export { setLabel }
 export function exLine(cfg, unit) {
   const mode = modeOf(cfg)
   const n = cfg.sets || 1
-  const load = cfg.weight ? ' · ' + fmtNum(cfg.weight) + ' ' + unit : ''
+  const load = cfg.weight ? ' · ' + (isBw(cfg) ? '+' : '') + fmtNum(cfg.weight) + ' ' + unit : ''
+  const perSide = isPerSide(cfg)
   if (mode === 'cardio') return `${n} × ${cfg.min || 20} min @ ${fmtNum(cfg.speed || 8)} km/h`
-  if (mode === 'time') return `${n} × ${fmtSec(cfg.sec || 45)}${load}`
+  if (mode === 'time') return `${n} × ${fmtSec(cfg.sec || 45)}${load}${perSide ? ' · per side' : ''}`
   // Pyramid sets read as their per-set targets, the way the app shows them ("12 · 8 · 6 · Max · 12").
   if (isPyramid(cfg)) return pyramidLabel(cfg.pyramid)
   // A double-progression range is stored as its top (`reps`) and bottom (`repsMin`); it reads
@@ -29,7 +30,9 @@ export function exLine(cfg, unit) {
   const reps = cfg.repsMin > 0 && cfg.repsMin < cfg.reps ? `${cfg.repsMin}–${cfg.reps}` : `${cfg.reps}`
   // Triple progression's set range reads the same way ("3–5 × 8–12").
   const sets = cfg.setsMax > n ? `${n}–${cfg.setsMax}` : n
-  return `${sets} × ${reps}${load}`
+  // Per-side reps are both sides' total, so the line also says what one side does ("3 × 16–24 · 8–12 per side").
+  const split = perSide ? ` · ${cfg.repsMin > 0 && cfg.repsMin < cfg.reps ? `${fmtNum(sideReps(cfg.repsMin))}–` : ''}${fmtNum(sideReps(cfg.reps))} per side` : ''
+  return `${sets} × ${reps}${load}${split}`
 }
 
 export function muscleName(slug) {
