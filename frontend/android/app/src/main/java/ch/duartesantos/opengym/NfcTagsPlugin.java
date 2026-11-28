@@ -292,13 +292,25 @@ public class NfcTagsPlugin extends Plugin {
             code = "failed";
             why = String.valueOf(e.getMessage());
         }
-        stopReader();
-        pending = null;
-        if (code != null) call.reject(why, code);
-        else {
-            JSObject r = new JSObject();
-            r.put("written", true);
-            call.resolve(r);
-        }
+        final String failCode = code, failWhy = why;
+        Activity act = getActivity();
+        Runnable finish = () -> {
+            // A read or a newer write that took the reader over while this one was writing owns
+            // it now (and has already turned this call down): leave its reader mode and pending be.
+            if (call != pending) return;
+            pending = null;
+            NfcAdapter a = adapter();
+            if (act != null && a != null) {
+                try { a.disableReaderMode(act); } catch (Exception ignored) { /* not on */ }
+            }
+            if (failCode != null) call.reject(failWhy, failCode);
+            else {
+                JSObject r = new JSObject();
+                r.put("written", true);
+                call.resolve(r);
+            }
+        };
+        if (act != null) act.runOnUiThread(finish);
+        else finish.run();
     }
 }
