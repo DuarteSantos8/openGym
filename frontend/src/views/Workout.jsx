@@ -98,6 +98,7 @@ import { tempoOf, normalizeTempo, guideReps } from '../lib/tempo.js'
 import { usesBands, setBandsOf, toggleSetBand } from '../lib/bands.js'
 import { BandChips } from '../components/Bands.jsx'
 import { isoDir } from '../lib/bidi.js'
+import { sessionRoutineNotes } from '../lib/routine-note.js'
 
 // How long after a key starts a hold the same key is not yet its "Done" (#133). A USB button
 // that bounces, or a double press, sends two presses a moment apart: the first starts the hold,
@@ -2855,6 +2856,8 @@ function ActiveWorkout() {
     {/* A note pinned at this gym for every workout here (journal → Pin at a gym): the locker code, "squat rack 3 wobbles". */}
     {sessionPin && <div className="exnote gym-pin wk-gym-pin" role="note"><Icon name="mapPin" style={{ fontSize: 'var(--fs-footnote)', marginInlineEnd: 5, verticalAlign: '-2px' }} />
       <b>{sessionPin.gym.name || t('My gym')}:</b> {sessionPin.text}</div>}
+    {/* The routine's note: the whole session, so above whichever exercise is on screen. Not while editing a saved workout. */}
+    {!editing && (rNotes => rNotes.map(n => <RoutineNoteCard key={n.id} name={rNotes.length > 1 ? n.name : ''} note={n.note} />))(sessionRoutineNotes(S, A))}
 
     {A.entries.length ? (listMode ? (
       <div className="workout-list" data-testid="workout-list" ref={el => { listRef.current = el; unitReorder.listRef.current = el }}>
@@ -3046,6 +3049,22 @@ let lastTouchAt = 0
 if (typeof document !== 'undefined') document.addEventListener('pointerdown', () => { lastTouchAt = Date.now() }, true)
 // Test seam: a fresh launch, nobody has touched anything yet.
 export function _resetHintQuiet() { lastTouchAt = 0 }
+
+// A routine's own note (lib/routine-note.js), read only. Three lines; a note that is clipped is a
+// button that opens it, a short one is a plain block so no button does nothing.
+function RoutineNoteCard({ name, note }) {
+  const text = useRef(null)
+  const [clipped, setClipped] = useState(false)
+  const [open, setOpen] = useState(false)
+  useEffect(() => { const el = text.current; if (el) setClipped(el.scrollHeight > el.clientHeight + 1) }, [note])
+  const body = <>
+    {name && <b className="wk-rnote-n">{name}</b>}
+    <div ref={text} className={'wk-rnote-b' + (open ? ' open' : '')}>{note}</div>
+  </>
+  return clipped
+    ? <button type="button" className="exnote wk-rnote" aria-expanded={open} onClick={() => setOpen(o => !o)}>{body}</button>
+    : <div className="exnote wk-rnote" role="note">{body}</div>
+}
 
 export default function Workout() {
   const active = useStore(s => s.S.active)

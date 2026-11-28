@@ -4124,3 +4124,35 @@ describe('Start workout: other routines by folder', () => {
     expect([...container.querySelectorAll('.list .tt')].map(x => x.textContent)).toEqual(['Push', 'Pull'])
   })
 })
+
+describe('routine note at the top of the workout', () => {
+  const rt = (id, name, note) => ({ id, name, ...(note ? { note } : {}), ex: [{ id: 'plain-bench', sets: 1, mode: 'reps', reps: 5, weight: 60 }] })
+  const cards = () => [...container.querySelectorAll('.wk-rnote')]
+
+  it('shows the note above the exercises, read from the routine', async () => {
+    await mount([exercise('plain-bench', [false], { rid: 'A' })], 0, { routines: [rt('A', 'Push', 'Max 75 min.\nDrop the last set.')], active: { routineId: 'A' } })
+    expect(cards()).toHaveLength(1)
+    expect(cards()[0].textContent).toBe('Max 75 min.\nDrop the last set.')
+    expect(cards()[0].getAttribute('role')).toBe('note')
+    expect(mocks.S.active.note).toBeUndefined()
+  })
+  it('shows nothing when the routine has none or there is no routine', async () => {
+    await mount([exercise('plain-bench', [false])], 0, { routines: [rt('A', 'Push')], active: { routineId: 'A' } })
+    expect(cards()).toHaveLength(0)
+    await unmount()
+    await mount([exercise('plain-bench', [false])], 0, { routines: [rt('A', 'Push', 'x')] })
+    expect(cards()).toHaveLength(0)
+  })
+  it('puts each routine\'s note under its name when two were combined', async () => {
+    await mount([exercise('plain-bench', [false])], 0, { routines: [rt('A', 'Push', 'one'), rt('B', 'Pull', 'two')], active: { routineIds: ['A', 'B'] } })
+    expect(cards().map(c => c.textContent)).toEqual(['Pushone', 'Pulltwo'])
+  })
+  it('is not shown while editing a saved workout, but is for a past one being logged', async () => {
+    await mount([exercise('plain-bench', [false])], 0, { routines: [rt('A', 'Push', 'x')], active: { routineId: 'A', editingWorkoutId: 'w1' } })
+    expect(cards()).toHaveLength(0)
+    await unmount()
+    await mount([exercise('plain-bench', [false])], 0, { routines: [rt('A', 'Push', 'x')], active: { routineId: 'A', backfill: true } })
+    expect(cards()).toHaveLength(1)
+  })
+})
+
