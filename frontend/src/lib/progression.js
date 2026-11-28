@@ -26,12 +26,12 @@ import { isPyramid } from './pyramid.js'
 import { backoffAt } from './backoff.js'
 import { ownedWeightsFor, ownedKindFor, ownedUp, ownedDeload, ownedAround } from './dumbbells.js'
 
-export const POLICIES = ['off', 'linear', 'greyskull', 'double', 'steady', 'triple', 'undulating', 'density', 'ladder', 'time']
+export const POLICIES = ['off', 'linear', 'greyskull', 'double', 'steady', 'triple', 'undulating', 'density', 'ladder', 'time', 'timeDouble']
 
 // Which policies can sensibly drive which logging mode.
 export const POLICIES_FOR = {
   reps: ['off', 'linear', 'greyskull', 'double', 'steady', 'triple', 'undulating', 'density', 'ladder'],
-  time: ['off', 'time'],
+  time: ['off', 'time', 'timeDouble'],
   cardio: ['off']
 }
 
@@ -45,7 +45,8 @@ export const POLICY_NAME = {
   undulating: 'Undulating days',
   density: 'Shorter rests',
   ladder: 'Skill ladder',
-  time: 'Add time'
+  time: 'Add time',
+  timeDouble: 'Add time, then weight'
 }
 export const POLICY_DESC = {
   off: 'Targets stay where you set them.',
@@ -57,13 +58,14 @@ export const POLICY_DESC = {
   undulating: 'Each session rotates: a medium day at your reps, a heavy day with fewer, a light day with more. The weights come from your estimated max, so they climb as you get stronger.',
   density: 'Same weight, a bit less rest each time every set is clean. At your shortest rest the weight goes up and the rest starts over.',
   ladder: 'For bodyweight skills. One more rep each clean session up to the top of the range, then the next, harder variation of the ladder, back at the bottom.',
-  time: 'Hold every set for the full duration and the target goes up.'
+  time: 'Hold every set for the full duration and the target goes up.',
+  timeDouble: 'Work up a time range at the same weight. Hold every set through the top and the weight goes up, the time back to the bottom.'
 }
 
 // The Epley target is a soft objective mapped onto the exercise's real load grid. Keep the
 // default out of saved configs so plans written before this policy stays byte-for-byte compatible.
 export const DELOAD_FACTOR = 0.9
-export const DELOAD_AFTER = { linear: 3, greyskull: 1, double: 3, steady: 3, triple: 3, density: 3, time: 3 }
+export const DELOAD_AFTER = { linear: 3, greyskull: 1, double: 3, steady: 3, triple: 3, density: 3, time: 3, timeDouble: 3 }
 export const DELOAD_FACTOR_MIN = 0.5
 export const DELOAD_FACTOR_MAX = 0.95
 
@@ -99,6 +101,19 @@ export function weightIncrement(cfg, unit) {
   return cfg && cfg.inc > 0 ? cfg.inc : defaultIncrement(cfg?.id, unit)
 }
 export const DEFAULT_SEC_INCREMENT = 5
+// A timed range for "Add time, then weight" (`sec` the top, `secMin` the bottom, whole seconds). The
+// bottom defaults to two steps under the top; a bottom at or above the top moves the top a step past
+// it, the way normalizeRepRange does for reps. `step` is the exercise's seconds increment.
+export function normalizeSecRange(sec, secMin, step = DEFAULT_SEC_INCREMENT) {
+  const whole = (v, fallback) => {
+    const n = Number(v)
+    return Number.isFinite(n) && n > 0 ? Math.max(1, Math.round(n)) : fallback
+  }
+  const s = step > 0 ? Math.round(step) || DEFAULT_SEC_INCREMENT : DEFAULT_SEC_INCREMENT
+  const upper = whole(sec, 45)
+  const lower = whole(secMin, Math.max(1, upper - 2 * s))
+  return lower >= upper ? { sec: lower + s, secMin: lower } : { sec: upper, secMin: lower }
+}
 // Where adding another set of push-ups stops being progress and starts being a way to spend
 // an evening. Past this the honest advice is load or a harder variation (issue #33).
 export const MAX_BW_SETS = 6
@@ -247,6 +262,8 @@ export function plannedOf(cfg) {
   if (mode === 'reps' && c.reps > 0) out.reps = c.reps
   if (mode === 'reps' && c.repsMin > 0) out.repsMin = c.repsMin
   if (mode === 'time' && c.sec > 0) out.sec = c.sec
+  // A timed range's bottom ("Add time, then weight"): part of the plan, like a rep range's bottom.
+  if (mode === 'time' && c.secMin > 0) out.secMin = c.secMin
   // A carry or a sled is planned by its distance: without it the workout's plan line fell back to
   // "2 × 20 m" for a routine asking for 40 (QA 1.4.5).
   if (mode === 'distance' && c.m > 0) out.m = c.m
@@ -262,7 +279,7 @@ export function plannedOf(cfg) {
 // progression leads (issue #232), and from there the work is a plain pull-up or dip.
 const climbsReps = cfg => isBw(cfg) || !isLoadedEq(cfg.id) || isAssisted(cfg)
 
-const PLAN_KEYS = ['sets', 'reps', 'repsMin', 'sec', 'm', 'setsMax']
+const PLAN_KEYS = ['sets', 'reps', 'repsMin', 'sec', 'secMin', 'm', 'setsMax']
 // A carry's distance joined the plan in 1.4.5: a session stamped before that has no `m`, and is not
 // a changed plan for lacking it.
 const samePlan = (a, b) => PLAN_KEYS.every(k => (k === 'm' && (a.m == null || b.m == null)) || (a[k] ?? null) === (b[k] ?? null))
@@ -328,6 +345,7 @@ export function readSession(entry, fallback) {
       mode, target, goal, held,
       weight: loadOf(entry, sets),
       best: Math.max(0, ...held),
+      low: held.length ? Math.min(...held) : 0,     // the shortest set: what a timed range reads as its "reps"
       ok: goal > 0 && enough && held.length > 0 && held.every(h => h >= goal)
     }
   }
@@ -444,7 +462,7 @@ export function stallCount(sessions, policy) {
     // The following mechanism ensures that a beat of the best at this weight now counts as progress instead of a stall
     // Without this a wider range than two reps would lead to a deload, despite progress (since it could never reach the top within the DELOAD_AFTER))
     // Linear and greyskull remain unaffected, as they should. 
-    if (policy === 'double') {
+    if (policy === 'double' || policy === 'timeDouble') {
       // Following checks within scope of the current session's weight. Deliberately not every session ever done at this weight.
       // Rationale: Rebuilding after a deload must not be measured against the reps managed before the deload.
       const run = []
@@ -544,7 +562,8 @@ export function nextPrescription(S, cfg, routine) {
   // to the owned bell nearest the deload target, and at the heaviest bell the weight holds.
   // Without a list, null, and the increment's grid decides as it always did. A machine with its
   // own stack listed (#688) walks that list the same way.
-  const owned = mode === 'reps' && !assisted ? ownedWeightsFor(S, cfg) : null
+  // A timed range climbs the owned bells too (timeDouble, below); every other timed rule has no load to step.
+  const owned = (mode === 'reps' || policy === 'timeDouble') && !assisted ? ownedWeightsFor(S, cfg) : null
   const harder = (weight, step) => (assisted ? Math.max(0, addStep(weight, -step, inc))
     : owned ? ownedUp(owned, weight, step > inc ? 2 : 1) ?? weight
       : addStep(weight, step, inc))
@@ -604,6 +623,13 @@ export function nextPrescription(S, cfg, routine) {
     // and 102.5 × 10 is a load never lifted for those reps. A routine whose weight nobody
     // touched still carries the one it was created with, so there the history decides.
     const set = cfg.weight > 0 && last.planned && (last.planned.weight ?? null) !== cfg.weight ? { weight: cfg.weight } : null
+    // A loaded timed range (timeDouble) starts again like a rep range: a new weight opens at the bottom
+    // of the new range, the same weight keeps the goal it was held to, inside the range.
+    if (mode === 'time' && policy === 'timeDouble' && last.weight > 0) {
+      const range = normalizeSecRange(cfg.sec, cfg.secMin, inc)
+      const aim = set ? range.secMin : Math.min(range.sec, Math.max(range.secMin, last.goal || range.secMin))
+      return { policy, kind: 'hold', weight: set ? set.weight : last.weight, sec: aim, why }
+    }
     if (mode === 'time') return { policy, kind: 'hold', ...set, sec: cfg.sec || last.goal || undefined, why }
     if (!set && last.weight <= 0 && climbsReps(cfg)) return { policy, kind: 'hold', weight: 0, reps: cfg.reps || undefined, why }
     // A loaded lift logged at 0 had no weight typed in (see below): the plan's, if it has one.
@@ -626,6 +652,40 @@ export function nextPrescription(S, cfg, routine) {
 
   const stalls = stallCount(sessions, policy)
   const deloadAt = DELOAD_AFTER[policy] || 3
+
+  // Add time, then weight (timeDouble): the hold climbs its range at one weight, and the top in
+  // every set raises the weight and starts the range again. A loaded hold only: a plank with no
+  // weight to climb keeps the plain timed rule below.
+  if (mode === 'time' && policy === 'timeDouble' && last.weight > 0) {
+    const range = normalizeSecRange(cfg.sec, cfg.secMin, inc)
+    const top = range.sec
+    const bottom = range.secMin
+    const w = last.weight
+    // The weight steps by the exercise's own load step (the increment is seconds here), or to the
+    // next bell the lifter owns.
+    const wStep = defaultIncrement(cfg.id, unit)
+    const heavier = weight => (owned ? ownedUp(owned, weight) ?? weight : addStep(weight, wStep, wStep))
+    const lighter = weight => (owned ? ownedDeload(owned, weight, DELOAD_FACTOR) : deloadTo(weight, wStep))
+    // The goal the last session was held to, inside today's range (a session from before the range
+    // was set starts where it stands).
+    const aim = Math.min(top, Math.max(bottom, last.goal || bottom))
+    if (last.ok && aim >= top) {
+      if (topped(w)) return toppedOut(w, { sec: top })
+      const up = heavier(w)
+      const by = owned ? Math.round((up - w) * 100) / 100 : wStep
+      return { policy, kind: 'up', weight: up, sec: bottom, why: ['Held the top of the range in every set. {0} {1} more, back to {2}s.', by, unit, bottom] }
+    }
+    if (last.ok) {
+      const next = Math.min(top, aim + inc)
+      return { policy, kind: 'hold', weight: w, sec: next, why: ['Every set held {0}s. Same weight, {1}s this time.', aim, next] }
+    }
+    // A stall backs the weight off and keeps the seconds: the lighter load is the one to build back from.
+    if (stalls >= deloadAt) {
+      const dw = lighter(w)
+      return { policy, kind: 'deload', weight: dw, sec: aim, why: ['Stuck for {0} sessions. Deload to {1} {2}, holding {3}s.', stalls, dw, unit, aim] }
+    }
+    return { policy, kind: 'hold', weight: w, sec: aim, why: ['Came up short last time. Same weight and time again ({0} of {1} to go).', deloadAt - stalls, deloadAt] }
+  }
 
   if (mode === 'time') {
     if (last.ok) {
