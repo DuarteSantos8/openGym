@@ -79,6 +79,7 @@ A project exists and the following ran against it. Its address and publishable k
 | | |
 |---|---|
 | Applied | All four: `…_profiles`, `…_billing`, `…_content`, `…_advisors` (the last after the owner confirmed it, since it replaces two policies) |
+| Versions | The project recorded each migration under the time it was applied (`20261123013131`, `…013140`, `…013144`, `…031720`), not the version the file first had. The files carry those recorded versions, so `supabase db push` and the GitHub integration find no remote version missing here. Never rename an applied migration; `tests/migrations.test.mjs` fails if one goes missing |
 | Deployed | `export-account`, `delete-account` (both check the caller themselves, so the platform's own token check is off for them) |
 | Live tests | `tests/live.test.mjs` and `tests/live-account.test.mjs`: 10 tests, all passing. They are skipped unless the project is named in the environment |
 | Advisors | After `…_advisors`: performance has nothing to report. Security has one note left: `webhook_events` has row level security and no policy, on purpose (only the service reads it). The other, leaked-password protection being off, went when it was switched on in the dashboard on 2026-11-23 (step 2 below) |
