@@ -177,6 +177,17 @@ describe('timeDouble: per-side holds', () => {
   })
 })
 
+describe('timeDouble: an assistance machine is not climbed by weight', () => {
+  it('keeps the plain timed rule, since its help goes the other way', () => {
+    const ASSISTED = EXDB.find(e => isAssisted(e.id)).id
+    const S = { unit: 'kg', workouts: [{ d: '2026-05-01', entries: [{ id: ASSISTED, target: { mode: 'time', sets: 2, sec: 40, weight: 20 }, sets: [{ sec: 40, w: 20, done: true }, { sec: 40, w: 20, done: true }] }] }] }
+    const p = nextPrescription(S, { id: ASSISTED, mode: 'time', sets: 2, sec: 40, secMin: 30, weight: 20, prog: 'timeDouble' })
+    expect(p.kind).toBe('up')
+    expect(p.sec).toBe(45)
+    expect(p.weight).toBeUndefined()
+  })
+})
+
 describe('timeDouble: an unloaded hold keeps the plain timed rule', () => {
   it('climbs the seconds without a range or a weight when no weight is logged', () => {
     const plank = { ...cfg, weight: 0 }

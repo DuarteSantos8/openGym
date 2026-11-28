@@ -625,7 +625,7 @@ export function nextPrescription(S, cfg, routine) {
     const set = cfg.weight > 0 && last.planned && (last.planned.weight ?? null) !== cfg.weight ? { weight: cfg.weight } : null
     // A loaded timed range (timeDouble) starts again like a rep range: a new weight opens at the bottom
     // of the new range, the same weight keeps the goal it was held to, inside the range.
-    if (mode === 'time' && policy === 'timeDouble' && last.weight > 0) {
+    if (mode === 'time' && policy === 'timeDouble' && last.weight > 0 && !assisted) {
       const range = normalizeSecRange(cfg.sec, cfg.secMin, inc)
       const aim = set ? range.secMin : Math.min(range.sec, Math.max(range.secMin, last.goal || range.secMin))
       return { policy, kind: 'hold', weight: set ? set.weight : last.weight, sec: aim, why }
@@ -655,8 +655,9 @@ export function nextPrescription(S, cfg, routine) {
 
   // Add time, then weight (timeDouble): the hold climbs its range at one weight, and the top in
   // every set raises the weight and starts the range again. A loaded hold only: a plank with no
-  // weight to climb keeps the plain timed rule below.
-  if (mode === 'time' && policy === 'timeDouble' && last.weight > 0) {
+  // weight to climb keeps the plain timed rule below, and an assistance machine's help goes the other
+  // way, so it is not climbed here either.
+  if (mode === 'time' && policy === 'timeDouble' && last.weight > 0 && !assisted) {
     const range = normalizeSecRange(cfg.sec, cfg.secMin, inc)
     const top = range.sec
     const bottom = range.secMin
