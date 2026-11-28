@@ -286,7 +286,7 @@ function GroupSetup() {
         <Button
           variant="primary"
           icon="play"
-          disabled={!activeParticipants.length}
+          disabled={loading || !!error || !activeParticipants.length}
           onClick={onStart}
         >
           {t('Start group session ({0})', activeParticipants.length)}
