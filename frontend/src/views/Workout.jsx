@@ -1268,6 +1268,9 @@ const coveredTop = () => {
   return inset
 }
 
+// What a scan's move must still find for its Undo to apply: each exercise and its superset, in order.
+const scanUndoKey = entries => JSON.stringify((entries || []).map(e => [e?.id, e?.sg ?? null]))
+
 function ActiveWorkout() {
   const nav = useNavigate()
   const S = useStore(s => s.S)
@@ -1309,6 +1312,7 @@ function ActiveWorkout() {
   const requestedView = A.workoutView || S.workoutView
   const workoutView = ['list', 'compact', 'focus'].includes(requestedView) ? requestedView : 'cards'
   const listMode = workoutView === 'list' || workoutView === 'compact'
+  const [scanReveal, setScanReveal] = useState(0) // bumped by each machine scan (scanApply)
   const focusMode = workoutView === 'focus'
   const dense = workoutView === 'compact'
   // A superset's heading: its own name and rest between rounds when it has them (#292).
@@ -1699,6 +1703,7 @@ function ActiveWorkout() {
     const before = useStore.getState().S.active
     if (!before || before.editingWorkoutId || before.backfill) return
     const plan = scanInWorkout(before, exId)
+    setScanReveal(n => n + 1)
     const activeId = before.id
     const prevCur = before.cur
     const name = exerciseNameText(exOr(exId))
@@ -1717,16 +1722,18 @@ function ActiveWorkout() {
         const moved = moveActiveWorkoutUnitTo(s.active, plan.idx, plan.slot)
         if (!moved) return
         indices = moved.indices
-        order = s.active.entries.map(e => e.id)
+        order = scanUndoKey(s.active.entries)
         lastCur.current = s.active.cur
         followReorder(indices)
       }, true)
       if (!indices) return
       // Undo puts each exercise back where it was: the inverse of the move (new position → old).
+      // Only while the workout is still as the move left it, the supersets included: putting the
+      // old order back would pull apart a pair made since (supersetUnits pairs neighbours only).
       const back = indices.map((_, old) => indices.indexOf(old))
       ui.toast(t('“{0}” is next', name), { action: t('Undo'), onAction: () => {
         const now = useStore.getState().S.active
-        if (!now || now.id !== activeId || now.entries.map(e => e.id).join() !== order.join()) return
+        if (!now || now.id !== activeId || scanUndoKey(now.entries) !== order) return
         useUI.getState().stopWork()
         focusPointerEpoch.current++
         update(s => {
@@ -2626,20 +2633,28 @@ function ActiveWorkout() {
   // showing, it glides up under the header. Where it is already in reach the page stays put. Run
   // after a closing sheet has put the page back (the effort picker ticks the set as it closes).
   const revealCur = useRef(false)
+  const revealCurUnit = () => afterScrollRestore(() => {
+    const el = listRef.current?.querySelector('.wl-unit.cur')
+    if (!el || typeof el.getBoundingClientRect !== 'function') return
+    const top = el.getBoundingClientRect().top
+    const under = hdrRef.current?.getBoundingClientRect?.().bottom || 0
+    const screen = window.innerHeight || 0
+    if (!screen || (top >= under && top <= screen * 0.55)) return
+    scrollToUnit(el, true)
+  })
   useEffect(() => {
     if (!revealCur.current) return
     revealCur.current = false
     if (!listMode) return
-    return afterScrollRestore(() => {
-      const el = listRef.current?.querySelector('.wl-unit.cur')
-      if (!el || typeof el.getBoundingClientRect !== 'function') return
-      const top = el.getBoundingClientRect().top
-      const under = hdrRef.current?.getBoundingClientRect?.().bottom || 0
-      const screen = window.innerHeight || 0
-      if (!screen || (top >= under && top <= screen * 0.55)) return
-      scrollToUnit(el, true)
-    })
+    return revealCurUnit()
   }, [cur])
+  // A machine scan (scanApply) brings the exercise it selected, moved or added into view the same
+  // way, once the scan sheet has put the page back. Counted, not tied to `cur`: a scan can leave
+  // the index where it was (an add in front of an untouched exercise) with another exercise there.
+  useEffect(() => {
+    if (!scanReveal || !listMode) return
+    return revealCurUnit()
+  }, [scanReveal])
   // Brings a list unit to the top of the screen, under the pinned header. The header grows when
   // the name wraps and by the chip row, so the unit's scroll margin (index.css) is fed its height
   // as it is right now. A jump the eye should follow glides, unless the system asks for less motion.
