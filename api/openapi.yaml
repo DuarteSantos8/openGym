@@ -1849,7 +1849,11 @@ paths:
                   user: { type: object }
                   setupCode: { type: string }
                   setupExpires: { type: integer }
-        '400': { $ref: '#/components/responses/BadRequest' }
+        '400':
+          description: Invalid request parameters.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
         '409': { description: Name or e-mail already in use. }
@@ -2478,7 +2482,11 @@ paths:
                   participants:
                     type: array
                     items: { type: object }
-        '400': { $ref: '#/components/responses/BadRequest' }
+        '400':
+          description: Invalid request parameters.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
         '401': { $ref: '#/components/responses/Unauthorized' }
 
   /api/group/log:
@@ -2525,7 +2533,11 @@ paths:
                   results:
                     type: array
                     items: { type: object }
-        '400': { $ref: '#/components/responses/BadRequest' }
+        '400':
+          description: Invalid request parameters.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
         '401': { $ref: '#/components/responses/Unauthorized' }
 
   /api/data/rev:
