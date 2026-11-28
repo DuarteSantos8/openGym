@@ -22,6 +22,11 @@ describe('web Content-Security-Policy', () => {
     expect(scripts).not.toContain("'unsafe-inline'")
     expect(scripts).not.toContain("'unsafe-eval'")
   })
+  it('lets WebAssembly compile (the 3D body, the photo pose reader) without allowing eval', () => {
+    // Without it Chromium refuses WebAssembly.instantiate and the 3D muscle map shows
+    // "The 3D body could not load." (seen under the enforced policy, 2026-11-28).
+    expect(directive('script-src')).toContain("'wasm-unsafe-eval'")
+  })
   it('keeps what the app needs: blob: media, narrow video frames, no embedding or plugins', () => {
     expect(directive('img-src')).toContain('blob:')
     expect(directive('media-src')).toContain('blob:')
@@ -35,5 +40,23 @@ describe('web Content-Security-Policy', () => {
     const sets = conf.split('\n').filter(l => /^\s*add_header X-Frame-Options/.test(l)).length
     const csp = conf.split('\n').filter(l => /^\s*add_header Content-Security-Policy "\$\{CONTENT_SECURITY_POLICY\}" always;/.test(l)).length
     expect(csp).toBe(sets)
+  })
+})
+
+// The hosted build (frontend/vercel.json) sends the same policy as the web image, report-only
+// first: a browser reports what it would have blocked and blocks nothing. Enforcing it is a
+// separate change, once the hosted app has run under it without reports.
+describe('hosted (Vercel) Content-Security-Policy-Report-Only', () => {
+  const vercel = JSON.parse(read('frontend/vercel.json'))
+  const everyPage = vercel.headers.find(h => h.source === '/(.*)')?.headers || []
+  const reportOnly = everyPage.find(h => h.key === 'Content-Security-Policy-Report-Only')?.value || ''
+  it('is sent on every page, and nothing enforces a policy there yet', () => {
+    expect(reportOnly).not.toBe('')
+    for (const block of vercel.headers) {
+      expect(block.headers.map(h => h.key.toLowerCase())).not.toContain('content-security-policy')
+    }
+  })
+  it('is the web image\'s policy, so the hash of index.html\'s inline script stays in one place', () => {
+    expect(reportOnly).toBe(policy)
   })
 })
