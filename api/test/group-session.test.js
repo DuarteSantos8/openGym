@@ -127,3 +127,22 @@ test('applyGroupWorkout converts units, computes PRs/volume, matches routine, an
   assert.equal(retry.alreadySaved, true);
   assert.equal(retry.nextState.workouts.length, 2);
 });
+
+test('applyGroupWorkout ignores non-scalar set fields without throwing', () => {
+  const nullProto = Object.create(null);
+  const res = applyGroupWorkout({}, {
+    date: '2026-11-28',
+    start: 1000,
+    end: 2000,
+    routineName: 'Cardio',
+    workoutId: 'grp_nonscalar',
+    entries: [
+      {
+        id: 'c1',
+        sets: [{ done: true, w: nullProto, r: [10], sec: { a: 1 }, min: nullProto, km: {}, speed: true }],
+      },
+    ],
+  }, { hostUnit: 'kg', now: 2000 });
+  assert.equal(res.setsDone, 1);
+  assert.deepEqual(res.workout.entries[0].sets[0], { done: true });
+});

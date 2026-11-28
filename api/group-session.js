@@ -14,9 +14,18 @@ export function isValidIsoDate(s) {
   return typeof s === 'string' && ISO_RE.test(s) && !Number.isNaN(Date.parse(s + 'T00:00:00Z'));
 }
 
+function scalarNum(v) {
+  if (typeof v === 'number') return Number.isFinite(v) ? v : null;
+  if (typeof v === 'string' && v.trim() !== '') {
+    const n = Number(v);
+    return Number.isFinite(n) ? n : null;
+  }
+  return null;
+}
+
 export function convertWeight(w, fromUnit, toUnit) {
-  const n = Number(w);
-  if (!Number.isFinite(n) || n <= 0) return 0;
+  const n = scalarNum(w);
+  if (n == null || n <= 0) return 0;
   const from = fromUnit === 'lb' ? 'lb' : 'kg';
   const to = toUnit === 'lb' ? 'lb' : 'kg';
   if (from === to) return Math.round(n * 100) / 100;
@@ -171,27 +180,17 @@ function sanitizeSet(s, hostUnit, targetUnit) {
   if (!record(s)) return null;
   const done = !!s.done;
   const row = { done };
-  if (s.w != null) row.w = convertWeight(s.w, hostUnit, targetUnit);
-  if (s.r != null) {
-    const r = Math.max(0, Math.min(1000, Math.round(Number(s.r) || 0)));
-    row.r = r;
-  }
-  if (s.sec != null) {
-    const sec = Math.max(0, Math.min(21600, Math.round(Number(s.sec) || 0)));
-    row.sec = sec;
-  }
-  if (s.min != null) {
-    const min = Math.max(0, Math.min(1440, Math.round((Number(s.min) || 0) * 100) / 100));
-    row.min = min;
-  }
-  if (s.km != null) {
-    const km = Math.max(0, Math.min(1000, Math.round((Number(s.km) || 0) * 100) / 100));
-    row.km = km;
-  }
-  if (s.speed != null) {
-    const speed = Math.max(0, Math.min(200, Math.round((Number(s.speed) || 0) * 100) / 100));
-    row.speed = speed;
-  }
+  if (s.w != null && scalarNum(s.w) != null) row.w = convertWeight(s.w, hostUnit, targetUnit);
+  const rVal = scalarNum(s.r);
+  if (rVal != null) row.r = Math.max(0, Math.min(1000, Math.round(rVal)));
+  const secVal = scalarNum(s.sec);
+  if (secVal != null) row.sec = Math.max(0, Math.min(21600, Math.round(secVal)));
+  const minVal = scalarNum(s.min);
+  if (minVal != null) row.min = Math.max(0, Math.min(1440, Math.round(minVal * 100) / 100));
+  const kmVal = scalarNum(s.km);
+  if (kmVal != null) row.km = Math.max(0, Math.min(1000, Math.round(kmVal * 100) / 100));
+  const speedVal = scalarNum(s.speed);
+  if (speedVal != null) row.speed = Math.max(0, Math.min(200, Math.round(speedVal * 100) / 100));
   if (s.phase === 'warmup' || s.warmup === true) {
     row.phase = 'warmup';
     row.warmup = true;
