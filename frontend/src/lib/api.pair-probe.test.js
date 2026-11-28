@@ -28,7 +28,7 @@ describe('pairRedeem when the request never gets an answer', () => {
   })
 
   it('openGym behind a proxy that refuses the app: its health answer read, still the CORS message', async () => {
-    const health = () => Promise.resolve(new Response(JSON.stringify({ ok: true, users: 2 }), { status: 200, headers: { 'content-type': 'application/json' } }))
+    const health = () => Promise.resolve(new Response(JSON.stringify({ ok: true, writable: true }), { status: 200, headers: { 'content-type': 'application/json' } }))
     vi.stubGlobal('fetch', vi.fn((url, init) => (url.endsWith('/api/pair/redeem') ? failed() : init && init.mode === 'no-cors' ? opaque() : health())))
     const e = await pairRedeem('https://gym.example.com', 'ABCD2345').catch(x => x)
     expect(e.code).toBe('cors')

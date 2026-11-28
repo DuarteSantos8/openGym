@@ -39,7 +39,8 @@ confirmed against the backup's `db.json` link count before cutover.
 4. **Verify the archive** — extract to a scratch directory, manifest it, `--compare` against the
    live manifest: must be `equal: true`. Record `sha256sum` of the archive itself.
 5. **Restore test** — start the API image locally on the extracted copy (`DATA_DIR` = scratch,
-   loopback only): `/api/health` must report the same `users` count and `writable: true`.
+   loopback only): `/api/health` must answer `{"ok":true,"writable":true}`, and the copy's
+   manifest `counts.users` must equal the live one (the health answer no longer carries a count).
 6. **Copy to Railway** — scale nothing down on Render. Stream the archive into the Railway API
    container's `/data` (empty volume), restart the service, then manifest Railway's `/data` and
    compare with step 4. The API re-reads `db.json` only at start, hence the restart.
