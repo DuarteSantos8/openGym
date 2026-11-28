@@ -227,7 +227,9 @@ export function routinePayloadFromUrl(raw) {
     const here = (typeof location !== 'undefined' && location ? location.hostname : '') || null
     const hereHost = here ? here.toLowerCase().replace(/^www\./, '') : null
     if (host !== 'opengym.ch' && host !== hereHost) return null
-    if (u.pathname.replace(/\/index\.html$/, '').replace(/\/+$/, '') !== '/r') return null
+    const path = u.pathname.replace(/\/index\.html$/, '').replace(/\/+$/, '')
+    const base = host === hereHost && typeof location !== 'undefined' ? appBase(location).replace(/\/+$/, '') : ''
+    if (path !== '/r' && path !== `${base}/r`) return null
     return ok(hash)
   }
   if (proto !== 'opengym:') return null

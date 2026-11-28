@@ -570,7 +570,7 @@ export default function Admin() {
     <div className="card">
       <div className="row between">
         <h2 style={{ margin: 0 }}>Users</h2>
-        <Button variant="primary" size="sm" icon="plus" onClick={() => openSheet(close => <CreateUserSheet pwLogin={pwLogin} onCreated={() => { loadUsers(); setTick(n => n + 1) }} close={close} />)}>New user</Button>
+        <Button variant="primary" size="sm" icon="plus" disabled={users === null} onClick={() => openSheet(close => <CreateUserSheet pwLogin={pwLogin} onCreated={() => { loadUsers(); setTick(n => n + 1) }} close={close} />)}>New user</Button>
       </div>
       <div className="adm-lead">Everyone with a profile on this instance. Tap one to see their activity, to disable the account (nothing is deleted) or to delete it with all their data for good.</div>
       <div className="list">
