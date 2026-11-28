@@ -6128,6 +6128,7 @@ export default {
   "Standard": "استاندارد",
   "Uses {0} ({1}), the best voice for your accent.": "از {0} ({1}) استفاده می‌کند، بهترین صدا برای لهجه شما.",
   "Uses {0}, the best voice for your accent.": "از {0} استفاده می‌کند، بهترین صدا برای لهجه شما.",
+  "Natural": "طبیعی",
   "Voice types: {0}": "انواع صدا: {0}",
   "Better voices are free": "صداهای بهتر رایگان هستند",
   "Better {0} voices are free": "صداهای بهتر برای {0} رایگان هستند",
