@@ -22,6 +22,7 @@ import { EXIDX, isCustomEx } from './exercises.js'
 import { buildPlanBundle, parsePlan, mergePlan } from './plan-share.js'
 import { t } from './i18n-core.js'
 import { appBase } from './app-base.js'
+import { MOBILE } from './mobile.js'
 
 export const LINK_FMT = 1
 // The hosted app: the deep base a routine link for opengym.ch rides on (`<origin>/r#<payload>`).
@@ -32,10 +33,12 @@ const HOSTED_ORIGIN = 'https://opengym.ch'
 
 // The origin a routine link is made for: where this copy of the app runs — the hosted opengym.ch or
 // a self-hosted instance's own hostname — plus its base path (lib/app-base.js), for a subpath
-// deployment. The site root gives an empty base.
+// deployment. The site root gives an empty base. Native mobile builds (Capacitor WebView, including
+// Android's https://localhost and iOS's capacitor://localhost) always use HOSTED_ORIGIN.
 const routineOriginBase = () => {
+  const native = MOBILE || (typeof window !== 'undefined' && typeof window.Capacitor?.isNativePlatform === 'function' && window.Capacitor.isNativePlatform())
+  if (native) return HOSTED_ORIGIN
   const loc = typeof location !== 'undefined' ? location : null
-  // Only a page served over http(s) has a link origin. Elsewhere (the native WebView) use the hosted app.
   const webLoc = loc && /^https?:$/.test(loc.protocol) ? loc : null
   const origin = ((webLoc && webLoc.origin) || HOSTED_ORIGIN).replace(/\/+$/, '')
   const base = webLoc ? appBase(webLoc).replace(/\/+$/, '') : ''
