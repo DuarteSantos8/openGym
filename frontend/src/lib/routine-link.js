@@ -1,4 +1,6 @@
-// "Share with a friend" (v1.4.4): one routine as a link, https://opengym.ch/r#<payload>.
+// "Share with a friend" (v1.4.4): one routine as a link, `<origin>/r#<payload>` for a deep link or
+// `<origin>/#/r/<payload>` for a web page — the hosted opengym.ch first, then wherever else this
+// copy of the app is served (a self-hosted instance rewrites it; see routineOriginBase).
 //
 // The payload is a plan file (lib/plan-share.js buildPlanBundle) holding just that routine, so it
 // carries the same `opengym_plan` format version and the receiving app reads it with the same
@@ -19,9 +21,39 @@
 import { EXIDX, isCustomEx } from './exercises.js'
 import { buildPlanBundle, parsePlan, mergePlan } from './plan-share.js'
 import { t } from './i18n-core.js'
+import { appBase } from './app-base.js'
+import { MOBILE } from './mobile.js'
 
 export const LINK_FMT = 1
+// The hosted app: the deep base a routine link for opengym.ch rides on (`<origin>/r#<payload>`).
+// A self-hosted instance rewrites it to its own origin through routineOriginBase(), so a trainer
+// gets the link for the instance they are on, not for the hosted one.
 export const LINK_BASE = 'https://opengym.ch/r'
+const HOSTED_ORIGIN = 'https://opengym.ch'
+
+// The origin a routine link is made for: where this copy of the app runs — the hosted opengym.ch or
+// a self-hosted instance's own hostname — plus its base path (lib/app-base.js), for a subpath
+// deployment. The site root gives an empty base. Native mobile builds (Capacitor WebView, including
+// Android's https://localhost and iOS's capacitor://localhost) always use HOSTED_ORIGIN.
+const routineOriginBase = () => {
+  const native = MOBILE || (typeof window !== 'undefined' && typeof window.Capacitor?.isNativePlatform === 'function' && window.Capacitor.isNativePlatform())
+  if (native) return HOSTED_ORIGIN
+  const loc = typeof location !== 'undefined' ? location : null
+  const webLoc = loc && /^https?:$/.test(loc.protocol) ? loc : null
+  const origin = ((webLoc && webLoc.origin) || HOSTED_ORIGIN).replace(/\/+$/, '')
+  const base = webLoc ? appBase(webLoc).replace(/\/+$/, '') : ''
+  return origin + base
+}
+
+// The link a routine is shared as. Web: `<origin>/#/r/<payload>` — the hash route the app serves
+// (the payload rides in the fragment, so the server only ever sees the app shell). Deep: `<origin>/r#<payload>`
+// — the deep-link shape a mobile app answers from its own host (`/r` being the deep path, and
+// `opengym://r#<payload>` the native scheme). Both carry the payload in the fragment, so nothing
+// but the page is ever fetched.
+export const linkFor = (payload, deep = false) => deep
+  ? `${routineOriginBase()}/r#${payload}`
+  : `${routineOriginBase()}/#/r/${payload}`
+
 // Past this a link starts breaking in chat apps and SMS: the share falls back to a plan file.
 export const MAX_LINK = 2000
 // What a link may hold at all, before and after inflating: far past any real routine.
@@ -155,8 +187,6 @@ export async function decodePayload(payload) {
   return data
 }
 
-export const linkFor = payload => `${LINK_BASE}#${payload}`
-
 /**
  * The link for a routine, or `{ tooLong: true }` when it would pass MAX_LINK (the caller shares a
  * plan file instead). { url, length, payload, bundle }.
@@ -164,7 +194,7 @@ export const linkFor = payload => `${LINK_BASE}#${payload}`
 export async function routineLink(S, routine, opts = {}) {
   const bundle = routineLinkBundle(S, routine, opts)
   const payload = await encodePayload(bundle, opts)
-  const url = linkFor(payload)
+  const url = linkFor(payload, opts.deep)
   return url.length > MAX_LINK ? { tooLong: true, length: url.length, bundle } : { url, length: url.length, payload, bundle }
 }
 
@@ -177,6 +207,8 @@ const PAYLOAD_RE = /^\d{1,4}\.[a-z]\.[A-Za-z0-9_-]+$/
  *   https://opengym.ch/r#P  https://opengym.ch/r/#P  (www. too)
  *   opengym://r#P  opengym://r/#P
  *   any web app's  .../#/r/P  (the hash route the website's "Open in the web app" uses)
+ *   https://<instance>/r#P  — a self-hosted instance's own deep link, gym.gomeztomasgonzalo.com.ar
+ *   and the like; and its hash route, https://<instance>/#/r/P, which any host may carry.
  */
 export function routinePayloadFromUrl(raw) {
   if (typeof raw !== 'string' || raw.length > MAX_PAYLOAD + 512) return null
@@ -189,8 +221,15 @@ export function routinePayloadFromUrl(raw) {
   if (route) return ok(route[1])
   if (proto === 'https:' || proto === 'http:') {
     const host = u.hostname.toLowerCase().replace(/^www\./, '')
-    if (host !== 'opengym.ch') return null
-    if (u.pathname.replace(/\/index\.html$/, '').replace(/\/+$/, '') !== '/r') return null
+    // The hosted app and the instance this copy of the app runs on are both homes for a routine
+    // link: the owner shares from their own instance (gym.gomeztomasgonzalo.com.ar behind a
+    // tunnel), and the trainer opens the routine on that same instance.
+    const here = (typeof location !== 'undefined' && location ? location.hostname : '') || null
+    const hereHost = here ? here.toLowerCase().replace(/^www\./, '') : null
+    if (host !== 'opengym.ch' && host !== hereHost) return null
+    const path = u.pathname.replace(/\/index\.html$/, '').replace(/\/+$/, '')
+    const base = host === hereHost && typeof location !== 'undefined' ? appBase(location).replace(/\/+$/, '') : ''
+    if (path !== '/r' && path !== `${base}/r`) return null
     return ok(hash)
   }
   if (proto !== 'opengym:') return null

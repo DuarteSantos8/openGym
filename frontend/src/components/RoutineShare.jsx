@@ -62,7 +62,7 @@ function ShareRoutine({ routine, close }) {
   const go = async () => {
     setBusy(true)
     try {
-      const link = await routineLink(st, routine, { weights, from: named ? from : '' })
+      const link = await routineLink(st, routine, { weights, from: named ? from : '', deep: MOBILE })
       close()
       if (link.tooLong) {
         toast(t('That one’s too big for a link, so it goes as a plan file.'))

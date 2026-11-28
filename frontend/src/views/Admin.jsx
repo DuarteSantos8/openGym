@@ -61,6 +61,64 @@ function RecoveryCodeSheet({ name, code, expires, close }) {
   </>
 }
 
+function CreateUserSheet({ pwLogin, onCreated, close }) {
+  const toast = useUI(s => s.toast)
+  const openSheet = useUI(s => s.openSheet)
+  const [name, setName] = useState('')
+  const [password, setPassword] = useState('')
+  const [email, setEmail] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [err, setErr] = useState(null)
+
+  const submit = async e => {
+    e?.preventDefault?.()
+    const n = name.trim()
+    if (!n) { setErr('Enter a name'); return }
+    setBusy(true); setErr(null)
+    try {
+      const res = await api('/api/admin/user/create', {
+        method: 'POST',
+        body: JSON.stringify({
+          name: n,
+          ...(pwLogin && password ? { password } : {}),
+          ...(pwLogin && email.trim() ? { email: email.trim() } : {}),
+        }),
+      })
+      onCreated()
+      close()
+      if (res.setupCode) {
+        openSheet(done => <RecoveryCodeSheet name={res.user.name} code={res.setupCode} expires={res.setupExpires} close={done} />, { locked: true })
+      } else {
+        toast('User ' + res.user.name + ' created')
+      }
+    } catch (ex) {
+      setErr(ex.message || 'Could not create user')
+      setBusy(false)
+    }
+  }
+
+  return <form onSubmit={submit}>
+    <h3>Create new user</h3>
+    <div className="adm-lead">
+      {pwLogin
+        ? 'Enter a name and an optional password (10+ characters). Leave the password blank to generate a one-time passkey setup code instead.'
+        : 'Enter a name. You will receive a one-time setup code for them to register a passkey on their device.'}
+    </div>
+    <input className="input" placeholder="Name" maxLength={40} value={name} onChange={e => setName(e.target.value)} autoFocus />
+    {pwLogin && <>
+      <div style={{ height: 10 }} />
+      <input className="input" type="password" placeholder="Password (optional, 10+ chars)" maxLength={256} value={password} onChange={e => setPassword(e.target.value)} />
+      <div style={{ height: 10 }} />
+      <input className="input" type="email" placeholder="Sign-in e-mail (optional)" maxLength={120} value={email} onChange={e => setEmail(e.target.value)} />
+    </>}
+    {err && <div className="small" style={{ color: 'var(--red)', marginTop: 8 }}>{err}</div>}
+    <div style={{ height: 14 }} />
+    <Button type="submit" variant="primary" disabled={busy}>{busy ? 'Creating…' : 'Create user'}</Button>
+    <div style={{ height: 8 }} />
+    <Button type="button" variant="ghost" className="dim" onClick={close}>Cancel</Button>
+  </form>
+}
+
 function UserDetail({ id, viewerOwner, onChanged, close }) {
   const me = useStore(s => s.user)
   const [d, setD] = useState(null)
@@ -427,6 +485,7 @@ export default function Admin() {
   const [usersErr, setUsersErr] = useState(null)   // why the last load failed, until one succeeds
   const [invites, setInvites] = useState(null)
   const [inviteOnly, setInviteOnly] = useState(false)
+  const [pwLogin, setPwLogin] = useState(false)
   const [dataView, setDataView] = useState(false)
   const [trainersOn, setTrainersOn] = useState(false)
   const [tick, setTick] = useState(0)          // the ↻ button; the activity log listens to it
@@ -438,7 +497,7 @@ export default function Admin() {
   const loadUsers = () => api('/api/admin/users')
     .then(d => {
       if (!Array.isArray(d?.users)) throw new Error('The server answered without a list of users.')
-      setUsers(d.users); setInviteOnly(!!d.invite_only); setDataView(!!d.data_view); setTrainersOn(!!d.trainers); setUsersErr(null)
+      setUsers(d.users); setInviteOnly(!!d.invite_only); setPwLogin(!!d.password_login); setDataView(!!d.data_view); setTrainersOn(!!d.trainers); setUsersErr(null)
     })
     .catch(e => setUsersErr(e.message || 'Failed to load'))
   const loadInvites = () => api('/api/admin/invites').then(d => setInvites(d.invites)).catch(() => {})
@@ -509,7 +568,10 @@ export default function Admin() {
     {trainersOn && <GymsCard users={users || []} tick={tick} />}
 
     <div className="card">
-      <h2 style={{ margin: 0 }}>Users</h2>
+      <div className="row between">
+        <h2 style={{ margin: 0 }}>Users</h2>
+        <Button variant="primary" size="sm" icon="plus" disabled={users === null} onClick={() => openSheet(close => <CreateUserSheet pwLogin={pwLogin} onCreated={() => { loadUsers(); setTick(n => n + 1) }} close={close} />)}>New user</Button>
+      </div>
       <div className="adm-lead">Everyone with a profile on this instance. Tap one to see their activity, to disable the account (nothing is deleted) or to delete it with all their data for good.</div>
       <div className="list">
         {(users || []).map(u => <div key={u.id} className="item" onClick={() => openUser(u.id)} style={u.disabled ? { opacity: .55 } : null}>

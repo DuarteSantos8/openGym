@@ -50,11 +50,13 @@ beforeEach(() => {
   host = document.createElement('div')
   document.body.appendChild(host)
   root = createRoot(host)
+  vi.stubGlobal('location', { origin: 'https://opengym.ch', protocol: 'https:', hostname: 'opengym.ch', pathname: '/' })
 })
 afterEach(() => {
   act(() => root.unmount())
   host.remove()
   delete navigator.share
+  vi.unstubAllGlobals()
 })
 
 describe('Share with a friend', () => {
@@ -69,10 +71,23 @@ describe('Share with a friend', () => {
     await vi.waitFor(() => expect(share).toHaveBeenCalledTimes(1), { timeout: 5000 })
     const { url, text } = share.mock.calls[0][0]
     expect(text).toBe('Here’s my Push Day on openGym 💪')
-    expect(url.startsWith('https://opengym.ch/r#1.')).toBe(true)
+    expect(url.startsWith('https://opengym.ch/#/r/1.')).toBe(true)
     const data = await decodePayload(routinePayloadFromUrl(url))
     expect(data.routines[0].ex[0].weight).toBeUndefined()
     expect(data.from).toBeUndefined()
+  })
+
+  it('shares a link for the instance it is served from', async () => {
+    vi.stubGlobal('location', { origin: 'https://gym.gomeztomasgonzalo.com.ar', protocol: 'https:', hostname: 'gym.gomeztomasgonzalo.com.ar', pathname: '/' })
+    const share = vi.fn(() => Promise.resolve())
+    navigator.share = share
+    shareRoutineSheet(push)
+    await openSheet()
+    await click(button('Share link'))
+    await vi.waitFor(() => expect(share).toHaveBeenCalledTimes(1), { timeout: 5000 })
+    const { url } = share.mock.calls[0][0]
+    expect(url.startsWith('https://gym.gomeztomasgonzalo.com.ar/#/r/1.')).toBe(true)
+    expect(await decodePayload(routinePayloadFromUrl(url))).toBeTruthy()
   })
 
   it('takes the weights and the name along when switched on', async () => {

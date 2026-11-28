@@ -1498,7 +1498,8 @@ paths:
         `POST /api/account/email`); one that is not an address is refused with `400
         email-invalid`, one that is in use with `409 email-taken`. Both are asked only after the
         hash and the second invite check, so without a valid code it is never answered,
-        which counts against the caller's address like a wrong invite code. **Not**
+        which counts against the caller's address like a wrong invite code. When
+        `ADMIN_ONLY_SIGNUP=1` is enabled, self-registration is refused with `403 admin-only`. **Not**
         CSRF-exempt.
       security: []
       requestBody:
@@ -1814,6 +1815,48 @@ paths:
         '403': { $ref: '#/components/responses/ProofRefused' }
         '429': { $ref: '#/components/responses/TooManyRequests' }
         '503': { $ref: '#/components/responses/Busy' }
+
+  /api/admin/user/create:
+    post:
+      tags: [admin]
+      operationId: adminCreateUser
+      summary: Create a new user account as an admin
+      description: |
+        Creates a profile directly from the admin dashboard. When `PASSWORD_LOGIN=1` and a
+        password is supplied, the user can sign in immediately with their name and password;
+        otherwise a one-time setup/recovery code is issued so they can register a passkey on
+        their device.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name]
+              properties:
+                name: { type: string }
+                password: { type: string }
+                email: { type: string }
+      responses:
+        '200':
+          description: User created.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  ok: { type: boolean, const: true }
+                  user: { type: object }
+                  setupCode: { type: string }
+                  setupExpires: { type: integer }
+        '400':
+          description: Invalid request parameters.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '409': { description: Name or e-mail already in use. }
 
   /api/admin/user/recovery:
     post:
@@ -2399,6 +2442,103 @@ paths:
               examples:
                 missing: { value: { error: "state required" } }
                 invalid: { value: { error: "invalid state" } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+
+  /api/group/participants:
+    get:
+      tags: [data]
+      operationId: getGroupParticipants
+      summary: List app users for a group workout session
+      description: |
+        Returns participants for a group workout session. For admin callers (or when
+        `GROUP_SESSIONS_OPEN=1` is set on the server), lists active accounts along with whether
+        their planned routine for `date` matches the caller's routine (by name or exercise
+        overlap) plus recent weights for pre-fill. Non-admin callers on a default instance
+        receive only their own summary so other accounts' training data is never exposed.
+      parameters:
+        - name: date
+          in: query
+          required: false
+          schema: { type: string, format: date }
+          description: Session date (YYYY-MM-DD); defaults to today (UTC).
+        - name: routineName
+          in: query
+          required: false
+          schema: { type: string }
+          description: Routine name to match against each user's planned routines for that day.
+        - name: exerciseIds
+          in: query
+          required: false
+          schema: { type: string }
+          description: Comma-separated exercise IDs to match routines and look up recent weights.
+      responses:
+        '200':
+          description: Active users sorted with matching-routine users first.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  date: { type: string, format: date }
+                  participants:
+                    type: array
+                    items: { type: object }
+        '400':
+          description: Invalid request parameters.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+
+  /api/group/log:
+    post:
+      tags: [data]
+      operationId: postGroupLog
+      summary: Save completed workouts from a group session to each participant's profile
+      description: |
+        Logs the completed sets for one or more participants in a group workout session directly
+        into each participant's profile state, converting weight units when needed, computing PRs
+        and volume, and bumping their sync revision so their devices pull the new workout.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [date, participants]
+              properties:
+                date: { type: string, format: date }
+                start: { type: integer }
+                end: { type: integer }
+                routineName: { type: string }
+                unit: { type: string, enum: [kg, lb] }
+                participants:
+                  type: array
+                  items:
+                    type: object
+                    required: [userId, entries]
+                    properties:
+                      userId: { type: string }
+                      workoutId: { type: string }
+                      note: { type: string }
+                      entries: { type: array, items: { type: object } }
+      responses:
+        '200':
+          description: Per-participant save results.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  ok: { type: boolean, const: true }
+                  results:
+                    type: array
+                    items: { type: object }
+        '400':
+          description: Invalid request parameters.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
         '401': { $ref: '#/components/responses/Unauthorized' }
 
   /api/data/rev:

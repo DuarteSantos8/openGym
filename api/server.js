@@ -46,6 +46,7 @@ import { buildIcs } from './integrations/calendar.js';
 import { deriveKey, seal as sealText, open as openSealed } from './integrations/crypto.js';
 import { excusedOn, nudgeFor, nudgeWindowOpen, toneOf } from './nudge.js';
 import { wrappedPushYear, wrappedSummary, wrappedPushOwed, wrappedPush } from './wrapped.js';
+import { isValidIsoDate, todayRoutinesOf, buildParticipantSummary, applyGroupWorkout } from './group-session.js';
 import { createOrgStore } from './trainers/org-store.js';
 import { trainerRoutes } from './trainers/routes.js';
 import { dashboardRoutes } from './trainers/dashboard-routes.js';
@@ -75,6 +76,8 @@ const RP_NAME = process.env.RP_NAME || 'openGym';
 // self-hosted instance stays open.
 const ADMIN_UIDS = (process.env.ADMIN_UIDS || '').split(',').map(s => s.trim()).filter(Boolean);
 const INVITE_ONLY = /^(1|true|yes|on)$/i.test(process.env.INVITE_ONLY || '');
+const ADMIN_ONLY_SIGNUP = /^(1|true|yes|on)$/i.test(process.env.ADMIN_ONLY_SIGNUP || '');
+const GROUP_SESSIONS_OPEN = /^(1|true|yes|on)$/i.test(process.env.GROUP_SESSIONS_OPEN || '');
 // The first profile made on an instance with no profiles at all becomes its admin (#328), so a
 // fresh install has someone who can open the admin dashboard without editing ADMIN_UIDS and
 // restarting. Stored on the user record (user.admin), which isAdmin already honours. It is
@@ -83,6 +86,7 @@ const INVITE_ONLY = /^(1|true|yes|on)$/i.test(process.env.INVITE_ONLY || '');
 // kept local) would otherwise hand admin to whoever signs up first after the upgrade.
 // FIRST_USER_ADMIN=1 turns it on for a fresh install.
 const FIRST_USER_ADMIN = /^(1|true|yes|on)$/i.test(process.env.FIRST_USER_ADMIN || '');
+const signupBlocked = () => ADMIN_ONLY_SIGNUP && !(FIRST_USER_ADMIN && db.users.length === 0);
 // Checked synchronously right before db.users.push, with no await in between, so two
 // registrations racing each other cannot both see an empty instance.
 function claimFirstAdmin(req, user) {
@@ -1655,6 +1659,10 @@ const passwordRoutes = {
   // For browsers that cannot make a passkey at all: plain http on a LAN address, some Firefox
   // setups. Same invite rules as /api/register/*, checked again and burned after the hash.
   'POST /api/register/password': async (req, res) => {
+    if (signupBlocked()) {
+      audit(req, 'auth.register.denied', { ok: false, msg: 'admin-only' });
+      return json(res, 403, { error: 'Only an admin can create new accounts', code: 'admin-only' });
+    }
     const body = await readBody(req);
     const name = text(body.name).trim().slice(0, 40);
     if (!name) return json(res, 400, { error: 'name required', code: 'missing' });
@@ -2569,6 +2577,7 @@ const routes = {
     // that has no Coach. The key's absence is that answer.
     json(res, 200, {
       invite_only: INVITE_ONLY, allow_guest: ALLOW_GUEST,
+      ...(signupBlocked() ? { admin_only_signup: true } : {}),
       // Whether this request came with a session GET /api/me would accept (the same check). The
       // cookie is HttpOnly, so the app cannot look for itself: a guest's every start asked
       // /api/me only to be told 401, which browsers print in the console as an error. With a
@@ -2616,6 +2625,10 @@ const routes = {
   },
 
   'POST /api/register/options': async (req, res) => {
+    if (signupBlocked()) {
+      audit(req, 'auth.register.denied', { ok: false, msg: 'admin-only' });
+      return json(res, 403, { error: 'Only an admin can create new accounts', code: 'admin-only' });
+    }
     const body = await readBody(req);
     const name = text(body.name).trim().slice(0, 40);
     if (!name) return json(res, 400, { error: 'name required' });
@@ -2638,6 +2651,10 @@ const routes = {
   },
 
   'POST /api/register/verify': async (req, res) => {
+    if (signupBlocked()) {
+      audit(req, 'auth.register.denied', { ok: false, msg: 'admin-only' });
+      return json(res, 403, { error: 'Only an admin can create new accounts', code: 'admin-only' });
+    }
     const body = await readBody(req);
     const c = takeChallenge(body.cid);
     if (!c || c.kind !== 'register' || !c.uid) {
@@ -3225,6 +3242,115 @@ const routes = {
     json(res, done.status, done.body);
   },
 
+  /* ---------- group / coached sessions ---------- */
+  'GET /api/group/participants': async (req, res) => {
+    const user = readSession(req);
+    if (!user) return json(res, 401, { error: 'not signed in' });
+    const params = new URL(req.url, 'http://x').searchParams;
+    const date = params.get('date') || new Date().toISOString().slice(0, 10);
+    if (!isValidIsoDate(date)) return json(res, 400, { error: 'date must be YYYY-MM-DD', code: 'date-invalid' });
+    let routineName = (params.get('routineName') || '').trim();
+    let exerciseIds = (params.get('exerciseIds') || '').split(',').map(s => s.trim()).filter(Boolean);
+    if (!routineName && !exerciseIds.length) {
+      const own = todayRoutinesOf(readStateCached(user.id) || {}, date);
+      if (own.length) {
+        routineName = own.map(r => r.name).join(' + ');
+        exerciseIds = own.flatMap(r => r.exerciseIds);
+      }
+    }
+    const canViewOthers = isAdmin(user) || GROUP_SESSIONS_OPEN;
+    const participants = db.users
+      .filter(u => !u.disabled && (canViewOthers || u.id === user.id))
+      .map(u => buildParticipantSummary(u, canViewOthers || u.id === user.id ? readStateCached(u.id) : null, {
+        selfId: user.id, date, routineName, exerciseIds, includeTrainingData: canViewOthers,
+      }))
+      .sort((a, b) => {
+        if (a.sameRoutine !== b.sameRoutine) return a.sameRoutine ? -1 : 1;
+        if (a.isSelf !== b.isSelf) return a.isSelf ? -1 : 1;
+        return String(a.name || '').localeCompare(String(b.name || ''));
+      });
+    json(res, 200, { date, participants });
+  },
+
+  'POST /api/group/log': async (req, res) => {
+    const user = readSession(req);
+    if (!user) return json(res, 401, { error: 'not signed in' });
+    const body = await readBody(req);
+    const date = body?.date;
+    if (!isValidIsoDate(date)) return json(res, 400, { error: 'date must be YYYY-MM-DD', code: 'date-invalid' });
+    const list = Array.isArray(body?.participants) ? body.participants : null;
+    if (!list || !list.length || list.length > 50) return json(res, 400, { error: 'participants required' });
+    const hostUnit = body.unit === 'lb' ? 'lb' : 'kg';
+    const now = Date.now();
+    const results = [];
+
+    const canLogOthers = isAdmin(user) || GROUP_SESSIONS_OPEN;
+    for (const item of list) {
+      const targetId = typeof item?.userId === 'string' ? item.userId.trim() : '';
+      if (targetId !== user.id && !canLogOthers) {
+        results.push({ userId: targetId, saved: false, error: 'forbidden' });
+        continue;
+      }
+      const target = db.users.find(u => u.id === targetId && !u.disabled);
+      if (!target) {
+        results.push({ userId: targetId, saved: false, error: 'user not found' });
+        continue;
+      }
+      const cur = readStateStrict(target.id);
+      if (cur === UNREADABLE) {
+        results.push({ userId: target.id, name: target.name, saved: false, error: 'state unreadable' });
+        continue;
+      }
+      const outcome = applyGroupWorkout(cur, {
+        date,
+        start: body.start,
+        end: body.end,
+        routineName: body.routineName,
+        workoutId: item.workoutId,
+        entries: item.entries,
+        note: item.note,
+      }, { hostUnit, now });
+
+      if (outcome.empty) {
+        results.push({ userId: target.id, name: target.name, saved: false, skipped: true, setsDone: 0 });
+        continue;
+      }
+      if (outcome.alreadySaved) {
+        results.push({
+          userId: target.id, name: target.name, saved: true, alreadySaved: true,
+          setsDone: outcome.setsDone, vol: outcome.workout.vol || 0, prs: outcome.workout.prs || [],
+        });
+        continue;
+      }
+
+      const nextState = outcome.nextState;
+      const curRev = cur?._rev || 0;
+      const report = {};
+      try { stampPut(cur, nextState, { overRead: true, stamped: false, report }); }
+      catch (e) {
+        results.push({ userId: target.id, name: target.name, saved: false, error: 'invalid state' });
+        continue;
+      }
+      nextState._rev = curRev + 1;
+      if (report.changed) nextState._rev = curRev + 2;
+      nextState._wids = [...(Array.isArray(cur?._wids) ? cur._wids : []), ...(cur?._wid ? [cur._wid] : [])]
+        .filter(x => typeof x === 'string').slice(-WID_KEEP);
+      nextState._wid = crypto.randomBytes(8).toString('hex');
+      atomicWrite(stateFile(target.id), JSON.stringify(nextState));
+      stateCache.delete(target.id);
+      try { integrations.onStateWrite(target.id, cur, nextState); } catch (e) { console.error('integrations onStateWrite', e); }
+      results.push({
+        userId: target.id, name: target.name, saved: true,
+        workoutId: outcome.workout.id,
+        setsDone: outcome.setsDone,
+        vol: outcome.workout.vol || 0,
+        prs: outcome.workout.prs || [],
+      });
+    }
+
+    json(res, 200, { ok: true, results });
+  },
+
   'GET /api/push/public-key': async (req, res) => json(res, 200, { key: vapid.publicKey }),
 
   'POST /api/push/subscribe': async (req, res) => {
@@ -3382,7 +3508,55 @@ const routes = {
       };
     });
     if (view) audit(req, 'admin.data-view', { user: admin, msg: 'user list' });
-    json(res, 200, { users, invite_only: INVITE_ONLY, data_view: view, ...(TRAINERS ? { trainers: true } : {}), ...(PASSWORD_LOGIN ? { password_login: true } : {}), now: Date.now() });
+    json(res, 200, { users, invite_only: INVITE_ONLY, admin_only_signup: ADMIN_ONLY_SIGNUP, data_view: view, ...(TRAINERS ? { trainers: true } : {}), ...(PASSWORD_LOGIN ? { password_login: true } : {}), now: Date.now() });
+  },
+
+  // Admin creates a new user account directly (with a password, or passkey-only with a one-time setup code).
+  'POST /api/admin/user/create': async (req, res) => {
+    const admin = requireAdmin(req, res); if (!admin) return;
+    const body = await readBody(req);
+    const name = text(body.name).trim().slice(0, 40);
+    if (!name) return json(res, 400, { error: 'name required', code: 'missing' });
+    if (nameTaken(name)) return json(res, 409, { error: 'another profile already signs in with this name', code: 'name-taken' });
+
+    const hasEmail = PASSWORD_LOGIN && typeof body.email === 'string' && body.email.trim() !== '';
+    const email = hasEmail ? normalizeEmail(body.email) : null;
+    if (hasEmail && !email) return json(res, 400, EMAIL_ERRORS.invalid);
+    if (email && emailTaken(email)) return json(res, 409, EMAIL_ERRORS.taken);
+
+    const rawPw = PASSWORD_LOGIN && typeof body.password === 'string' ? body.password : '';
+    let pw = null;
+    if (rawPw) {
+      const problem = passwordProblem(rawPw, name);
+      if (problem) return policyError(res, problem);
+      const h = await hashPassword(rawPw);
+      if (nameTaken(name)) return json(res, 409, { error: 'another profile already signs in with this name', code: 'name-taken' });
+      if (email && emailTaken(email)) return json(res, 409, EMAIL_ERRORS.taken);
+      pw = { h, set: new Date().toISOString() };
+    }
+
+    const created = new Date().toISOString();
+    const user = {
+      id: crypto.randomBytes(12).toString('base64url'),
+      name,
+      created,
+      ...(pw ? { pw } : {}),
+      ...(email ? { email } : {}),
+    };
+    db.users.push(user);
+    saveDb();
+    audit(req, 'admin.user.create', { user: admin, target: user, msg: pw ? 'password' : 'passkey-setup' });
+
+    let setup = null;
+    if (!pw) {
+      const { code, link } = issueRecovery(req, user, admin);
+      setup = { code, expires: link.exp };
+    }
+    json(res, 200, {
+      ok: true,
+      user: { id: user.id, name: user.name, created: user.created, password: !!pw, ...(email ? { email } : {}) },
+      ...(setup ? { setupCode: setup.code, setupExpires: setup.expires } : {}),
+    });
   },
 
   // Drill-down for one user. Without ADMIN_DATA_VIEW: counts, storage and roles, never a workout

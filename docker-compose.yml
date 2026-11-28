@@ -92,3 +92,18 @@ services:
       - ORIGIN=${ORIGIN:-}
       # The prefix under a subpath deployment, for the sign-in pointer its 401 carries.
       - BASE_PATH=${BASE_PATH:-}
+
+  # Cloudflare Tunnel (optional, compose profile "tunnel"): exposes the stack to the internet
+  # through Cloudflare's edge without opening a port on the host. Bring it up with:
+  #     docker compose --profile tunnel up -d
+  # It runs the cloudflared image; a tunnel created in the Cloudflare account (cloudflared tunnel
+  # create <name>) is needed, addressed to the web container through its service name — see
+  # docs/SELF_HOSTING.md §3 (Cloudflare Tunnel).
+  tunnel:
+    image: cloudflare/cloudflared:latest
+    restart: unless-stopped
+    profiles:
+      - tunnel
+    command: tunnel --no-autoupdate run
+    environment:
+      - TUNNEL_TOKEN=${TUNNEL_TOKEN:-}
