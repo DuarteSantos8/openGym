@@ -165,10 +165,12 @@ const webRecord = rec => {
 export function readMachineTags(onTag) {
   const ok = tagDebouncer({ sameMs: 4000, anyMs: 1200 })
   const emit = tag => {
-    if (!tag?.uid) return
-    const records = Array.isArray(tag.records) ? tag.records : []
-    if (!ok(tag.uid + '|' + (records[0]?.value || ''))) return
-    try { onTag({ uid: String(tag.uid), records }) } catch { /* the caller's problem */ }
+    // Web NFC may leave serialNumber empty: a tag known by its records alone still counts.
+    const records = Array.isArray(tag?.records) ? tag.records : []
+    const uid = tag?.uid ? String(tag.uid) : ''
+    if (!uid && !records.length) return
+    if (!ok(uid + '|' + (records[0]?.value || ''))) return
+    try { onTag({ uid, records }) } catch { /* the caller's problem */ }
   }
   let gone = false
   const cleanups = []
@@ -210,7 +212,8 @@ export async function readMachineTagOnce({ alert = '' } = {}) {
   if (!w) fail('unsupported')
   try {
     const r = await w.p.read({ alert })
-    return r?.uid ? { uid: String(r.uid), records: Array.isArray(r.records) ? r.records : [] } : null
+    const records = Array.isArray(r?.records) ? r.records : []
+    return r?.uid || records.length ? { uid: r?.uid ? String(r.uid) : '', records } : null
   } catch (e) {
     if (writeErrorCode(e) === 'cancelled') return null
     fail(e)

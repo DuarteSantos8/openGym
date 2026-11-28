@@ -68,6 +68,17 @@ describe('reading a machine tag (Web NFC)', () => {
     expect(onTag).toHaveBeenCalledWith({ uid: '04a25b', records: [{ type: 'text', value: 'hello' }] })
   })
 
+  it('keeps a tag with no serial number when it has a record, drops one with neither', () => {
+    const r = fakeReader()
+    const onTag = vi.fn()
+    readMachineTags(onTag)
+    r.fire('', [urlRec('https://a.b')])
+    expect(onTag).toHaveBeenCalledWith({ uid: '', records: [{ type: 'uri', value: 'https://a.b' }] })
+    r.fire('', [])
+    r.fire(undefined, [{ recordType: 'mime', data: enc('x') }])
+    expect(onTag).toHaveBeenCalledTimes(1)
+  })
+
   it('reads one tag once per hold', () => {
     const r = fakeReader()
     const onTag = vi.fn()

@@ -10,7 +10,7 @@ import { t } from '../lib/i18n.js'
 import { exerciseNameText } from '../lib/format.js'
 import { EXIDX, canonicalExId } from '../lib/exercises.js'
 import { entryProgress } from '../lib/exercise-chips.js'
-import { codeFromQr, codeFromNfc, refusal, exercisesFor, link, shownCode, searchHint } from '../lib/machine-codes.js'
+import { codeFromQr, codeFromNfc, nfcRecord, refusal, exercisesFor, link, shownCode, searchHint } from '../lib/machine-codes.js'
 import { pickForScan } from '../lib/machine-scan.js'
 import { routeScannedText } from '../lib/scan-route.js'
 import { parseTagUrl } from '../lib/nfc-tags.js'
@@ -41,7 +41,7 @@ const nameOf = id => {
 // and for an NFC tag (whose link record may itself be one of ours).
 async function classify({ text, tag }) {
   const S = store().S
-  const raw = text !== undefined ? text : (tag?.records || []).find(r => r?.type === 'uri')?.value
+  const raw = text !== undefined ? text : nfcRecord(tag || {})?.value
   const route = typeof raw === 'string' ? routeScannedText(raw, { indexAddress: await indexAddress() }) : null
   const own = route && ['routine-link', 'library', 'tag'].includes(route.kind) ? route : null
   const code = text !== undefined ? codeFromQr(text) : codeFromNfc(tag)

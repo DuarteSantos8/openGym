@@ -22,10 +22,16 @@ export function codeFromQr(text) {
   return s ? 't:' + s : null
 }
 
-export function codeFromNfc({ uid, records } = {}) {
+// The record a tag is known by: its link, else its text. The scan sheet reads the same one to
+// tell openGym's own codes apart (ScanMachine classify).
+export function nfcRecord({ records } = {}) {
   const list = Array.isArray(records) ? records : []
   const pick = type => list.find(r => r && r.type === type && cleanText(r.value))
-  const rec = pick('uri') || pick('text')
+  return pick('uri') || pick('text') || null
+}
+
+export function codeFromNfc({ uid, records } = {}) {
+  const rec = nfcRecord({ records })
   if (rec) return 't:' + cleanText(rec.value)
   const id = typeof uid === 'string' ? cleanText(uid) : null
   return id ? 'uid:' + id.toUpperCase() : null

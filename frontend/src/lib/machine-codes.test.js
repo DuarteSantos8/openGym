@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { EXALIAS } from './exercises-data.js'
 import { EXIDX } from './exercises.js'
-import { cleanText, codeFromQr, codeFromNfc, isRandomUid, refusal, codesOf, exercisesFor, link, unlink, shownCode, searchHint } from './machine-codes.js'
+import { cleanText, codeFromQr, codeFromNfc, nfcRecord, isRandomUid, refusal, codesOf, exercisesFor, link, unlink, shownCode, searchHint } from './machine-codes.js'
 
 describe('cleaning', () => {
   it('drops controls and bidi overrides, trims, caps at 512', () => {
@@ -19,6 +19,13 @@ describe('cleaning', () => {
   })
   it('a QR and a tag with the same URL are one code', () => {
     expect(codeFromQr('https://a.b/c')).toBe(codeFromNfc({ records: [{ type: 'uri', value: 'https://a.b/c' }] }))
+  })
+  it('the scan sheet reads the record the code comes from, a text record included', () => {
+    const own = { type: 'text', value: 'https://opengym.ch/nfc?ex=0025' }
+    expect(nfcRecord({ uid: '04a2', records: [{ type: 'text', value: ' ' }, own] })).toBe(own)
+    expect(nfcRecord({ records: [own, { type: 'uri', value: 'https://a.b/c' }] }).value).toBe('https://a.b/c')
+    expect(nfcRecord({ uid: '04a2', records: [] })).toBe(null)
+    expect(codeFromNfc({ records: [own] })).toBe('t:' + own.value)
   })
   it('spots random UIDs', () => {
     expect(isRandomUid('08A1B2C3')).toBe(true)
