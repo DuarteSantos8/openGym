@@ -6211,6 +6211,7 @@ export default {
   "Fine tune": "Jemné ladění",
   "No pitch for Natural voices.": "Přirozené hlasy nemají výšku tónu.",
   "Loading, please wait…": "Načítá se, počkejte prosím…",
+  "Getting the Natural voice ready. The first time after an update or a restart takes a little longer.": "Připravuje se přirozený hlas. Poprvé po aktualizaci nebo restartu to trvá trochu déle.",
   "Spoken cues are off. Switch them on to hear your next set and the countdown.": "Mluvené pokyny jsou vypnuté. Zapněte je, abyste slyšeli další sérii a odpočet.",
   "One rest, in order": "Jedna pauza, popořadě",
   "Starts": "Začátek",

@@ -6210,6 +6210,7 @@ export default {
   "Fine tune": "Atur halus",
   "No pitch for Natural voices.": "Suara alami tidak punya nada.",
   "Loading, please wait…": "Memuat, mohon tunggu…",
+  "Getting the Natural voice ready. The first time after an update or a restart takes a little longer.": "Suara alami sedang disiapkan. Pertama kali setelah pembaruan atau mulai ulang, butuh waktu sedikit lebih lama.",
   "Spoken cues are off. Switch them on to hear your next set and the countdown.": "Isyarat suara mati. Nyalakan untuk mendengar set berikutnya dan hitung mundur.",
   "One rest, in order": "Satu istirahat, berurutan",
   "Starts": "Mulai",
