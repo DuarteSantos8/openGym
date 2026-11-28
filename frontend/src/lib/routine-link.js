@@ -25,9 +25,8 @@ import { appBase } from './app-base.js'
 
 export const LINK_FMT = 1
 // The hosted app: the deep base a routine link for opengym.ch rides on (`<origin>/r#<payload>`).
-// A self-hosted instance — gym.gomeztomasgonzalo.com.ar behind a tunnel — rewrites it to its own
-// origin through routineOriginBase(), so a trainer gets the link for the instance they are on,
-// not for the hosted one.
+// A self-hosted instance rewrites it to its own origin through routineOriginBase(), so a trainer
+// gets the link for the instance they are on, not for the hosted one.
 export const LINK_BASE = 'https://opengym.ch/r'
 const HOSTED_ORIGIN = 'https://opengym.ch'
 
@@ -36,8 +35,10 @@ const HOSTED_ORIGIN = 'https://opengym.ch'
 // deployment. The site root gives an empty base.
 const routineOriginBase = () => {
   const loc = typeof location !== 'undefined' ? location : null
-  const origin = ((loc && loc.origin) || HOSTED_ORIGIN).replace(/\/+$/, '')
-  const base = appBase(loc).replace(/\/+$/, '')
+  // Only a page served over http(s) has a link origin. Elsewhere (the native WebView) use the hosted app.
+  const webLoc = loc && /^https?:$/.test(loc.protocol) ? loc : null
+  const origin = ((webLoc && webLoc.origin) || HOSTED_ORIGIN).replace(/\/+$/, '')
+  const base = webLoc ? appBase(webLoc).replace(/\/+$/, '') : ''
   return origin + base
 }
 
