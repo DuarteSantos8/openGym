@@ -25,6 +25,15 @@ describe('scanInWorkout', () => {
     const A = { cur: 1, entries: [ex('A', 3, 3), ex('B', 1, 3)] }
     expect(scanInWorkout(A, 'A')).toEqual({ do: 'jump', idx: 0 })
   })
+  it('an exercise in the workout twice goes to the occurrence still to finish', () => {
+    const A = { cur: 1, entries: [ex('CHEST', 3, 3), ex('LAT', 3, 3), ex('CHEST', 0, 3)] }
+    expect(scanInWorkout(A, 'CHEST').idx).toBe(2)
+    const B = { cur: 1, entries: [ex('CHEST', 3, 3), ex('LAT', 1, 3), ex('ROW', 0, 3), ex('CHEST', 0, 3)] }
+    expect(scanInWorkout(B, 'CHEST')).toEqual({ do: 'move', idx: 3, slot: 2 })
+    const done = { cur: 1, entries: [ex('CHEST', 3, 3), ex('LAT', 1, 3), ex('CHEST', 3, 3)] }
+    expect(scanInWorkout(done, 'CHEST')).toEqual({ do: 'jump', idx: 0 })
+    expect(pickForScan(A, ['CHEST', 'LAT'])).toBe('CHEST')
+  })
   it('current exercise scanned: jump, no move', () => {
     const A = { cur: 1, entries: [ex('A', 3, 3), ex('B', 1, 3), ex('C', 0, 3)] }
     expect(scanInWorkout(A, 'B')).toEqual({ do: 'jump', idx: 1 })
