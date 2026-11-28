@@ -25,6 +25,7 @@ import {
   normalizeEmail, maskEmail
 } from './password.js';
 import { createBackoff, createWindow } from './rate-limit.js';
+import { proxyConfig, limitAddressOf } from './client-address.js';
 import {
   listPasskeys, addPasskeyRecord, renamePasskeyRecord, removePasskeyRecord, passkeyRemovalRefused, MAX_PASSKEYS,
   transportsOf,
@@ -39,7 +40,7 @@ import { createMediaStore, mediaLimits, mediaConfig, MediaError, HASH_RE } from 
 import { effectiveRoutineId } from './queue.js';
 import { stampPut, highestStamp } from './sync-stamps.js';
 import { atomicWrite as durableWrite } from './durable.js';
-import { ipv6Groups, guardedLookup, pushEndpointError, MAX_PUSH_ENDPOINT, outboundLookup } from './net-guard.js';
+import { guardedLookup, pushEndpointError, MAX_PUSH_ENDPOINT, outboundLookup } from './net-guard.js';
 import { createIntegrations } from './integrations/index.js';
 import { integrationRoutes } from './integrations/routes.js';
 import { createFoodLookup, FoodLookupError } from './food-lookup.js';
@@ -138,10 +139,11 @@ const DEFAULT_LANG = (() => {
   console.warn(`DEFAULT_LANG "${v.slice(0, 40)}" is not a language tag such as pt-BR or de — ignored`);
   return '';
 })();
-// Whether the address a request came from may be read from the headers a proxy sets. Only the
-// sign-in throttle asks (limitAddress below); the bundled compose file sets it, because the API
-// is reachable there only through the web container, which overwrites those headers.
-const TRUST_PROXY = /^(1|true|yes|on)$/i.test(process.env.TRUST_PROXY || '');
+// Whether, and which, headers a proxy sets may name the address a request came from. Only the
+// sign-in throttle asks (limitAddress below). TRUST_PROXY=1 is the bundled compose file, where the
+// API is reachable only through the web container, which overwrites those headers;
+// TRUST_PROXY=cloudflare is an API behind Cloudflare (the hosted one on Render). client-address.js.
+const PROXY = proxyConfig(process.env);
 // 90 days keeps someone who trains a few times a week permanently signed in without a stolen
 // cookie staying good for a year. Overridable because a family instance and one on the open
 // internet don't want the same number. Only affects cookies minted from now on — the expiry is
@@ -1246,26 +1248,10 @@ const THROTTLED = {
 };
 
 // Which address the throttle counts against. Unlike clientIp() above, which only labels a log
-// line, this decides who is refused, so a header is believed only when TRUST_PROXY says the API
-// sits behind a proxy that sets it. X-Forwarded-For is read from the right: the last entry is
-// the one the trusted proxy added, anything before it is whatever the client claimed. An IPv6
-// client is counted by its /64, which is what one household or one VPS is handed — counting the
-// full address would give an attacker 2^64 fresh starts.
+// line, this decides who is refused, so a header is believed only as far as TRUST_PROXY says the
+// proxy in front sets it (client-address.js). An IPv6 client is counted by its /64.
 function limitAddress(req) {
-  const sock = String(req.socket?.remoteAddress || '');
-  let raw = sock;
-  if (TRUST_PROXY) {
-    const xff = String(req.headers['x-forwarded-for'] || '').split(',').map(v => v.trim()).filter(Boolean);
-    raw = String(req.headers['cf-connecting-ip'] || '').trim() || xff[xff.length - 1]
-      || String(req.headers['x-real-ip'] || '').trim() || sock;
-  }
-  raw = raw.replace(/^\[|\]$/g, '');
-  const g = ipv6Groups(raw.toLowerCase());
-  if (g) {
-    if (g.slice(0, 5).every(x => x === 0) && g[5] === 0xffff) return `${g[6] >> 8}.${g[6] & 255}.${g[7] >> 8}.${g[7] & 255}`;
-    return g.slice(0, 4).map(x => x.toString(16)).join(':') + '::/64';
-  }
-  return /^\d{1,3}(\.\d{1,3}){3}$/.test(raw) ? raw : 'unknown';
+  return limitAddressOf(req, PROXY);
 }
 function tooMany(res, secs) {
   json(res, 429, { error: 'too many attempts, try again later', code: 'locked', retryAfter: secs }, { 'Retry-After': String(secs) });
