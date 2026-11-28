@@ -227,7 +227,8 @@ paths:
       operationId: getHealth
       summary: Health check
       description: |
-        Always public. Also reports how many user accounts exist.
+        Always public, so it says only that the server is up and can write. It does
+        not report how many user accounts exist: an admin has `GET /api/admin/users`.
 
         The check writes: it creates and removes one empty file under `DATA_DIR`,
         because a server whose data directory is full or read-only has every write
@@ -247,11 +248,8 @@ paths:
                 type: object
                 properties:
                   ok: { type: boolean, const: true }
-                  users:
-                    type: integer
-                    description: Number of registered user accounts.
                   writable: { type: boolean, const: true }
-              example: { ok: true, users: 7, writable: true }
+              example: { ok: true, writable: true }
         '503':
           description: >-
             The data directory could not be written — a full disk, or a mount that

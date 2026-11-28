@@ -2573,10 +2573,12 @@ function oauthRoutes() {
 const routes = {
   // 503 rather than a flag in a 200: the container healthcheck is `wget --spider`, which reads
   // the status and nothing else, and an instance that cannot write its data directory is exactly
-  // what "unhealthy" is for. The 200 keeps the shape it had, plus the flag it is now asserting.
+  // what "unhealthy" is for. The route is public, so it says only that it is up and can write:
+  // the account count it once carried is for an admin (GET /api/admin/users) or an operator
+  // (api/scripts/data-manifest.mjs), not for anyone who can reach the address.
   'GET /api/health': async (req, res) => {
     if (!dataWritable()) return json(res, 503, { ok: false, writable: false });
-    json(res, 200, { ok: true, users: db.users.length, writable: true });
+    json(res, 200, { ok: true, writable: true });
   },
 
   // Read-only, session-gated and rate-limited; never proxy arbitrary URLs.

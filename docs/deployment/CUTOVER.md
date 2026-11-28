@@ -152,8 +152,10 @@ a first rollback, the rollback target has been production too, so a later rollba
    the window's merge freeze (G7) is lifted (otherwise the next merge moves traffic without approval), read it back
    again, and record the value in the cutover notes.
 6. **Verify** (each with recorded output):
-   - `https://<domain>/api/health` → 200, `writable: true`, `users` equal to the Render count, and
+   - `https://<domain>/api/health` → 200, `{"ok":true,"writable":true}`, and
      **no** `rndr-id` / `x-render-origin-server` header (the answer comes from Railway).
+     The account count is not in the public health answer: compare `counts.users` of the Railway
+     `/data` manifest with Render's (`api/scripts/data-manifest.mjs`, DATA_MIGRATION.md).
    - `/api/config` → `oidc.webOrigin` = `https://<domain>`.
    - Discovery documents → issuer `https://<domain>`, resource `https://<domain>/mcp`, `no-store`,
      no `x-vercel-cache: HIT` on a repeat.
