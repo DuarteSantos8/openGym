@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { buildPlanBundle, mergePlan, parsePlan } from './plan-share.js'
+import { buildPlanBundle, mergePlan, parsePlan, planPrintHTML } from './plan-share.js'
 
 // There was no test file for plan sharing at all, which is how a whole prescription field
 // went missing without anyone noticing.
@@ -420,5 +420,36 @@ describe('distance work in a shared plan (night QA 146)', () => {
     expect(carry[0]).toMatchObject({ id: '2133', sets: 3, mode: 'distance', m: 40, weight: 24 })
     expect(carry[1]).toMatchObject({ id: '0025', sets: 3, mode: 'distance', m: 30, weight: 40 })
     expect(carry[1].reps).toBeUndefined()
+  })
+})
+
+describe('routine note in a shared plan', () => {
+  const withNote = note => ({ unit: 'kg', week: {}, customEx: [], routines: [{ id: 'r1', name: 'Pull', ...(note !== undefined ? { note } : {}), ex: [{ id: '0025', sets: 3, reps: 5, weight: 100 }] }] })
+  const empty = () => ({ unit: 'kg', routines: [], customEx: [], week: {} })
+  it('round-trips through bundle, parse and merge', () => {
+    const target = empty()
+    mergePlan(target, parsePlan(JSON.stringify(buildPlanBundle(withNote('Max 75 min.\nDrop the last set.'), 'P'))))
+    expect(target.routines[0].note).toBe('Max 75 min.\nDrop the last set.')
+  })
+  it('cleans a hand-edited file and leaves no key when empty or absent', () => {
+    const bundle = buildPlanBundle(withNote(), 'P')
+    bundle.routines[0].note = 'x\u0007y' + 'z'.repeat(3000)
+    const target = empty()
+    mergePlan(target, bundle)
+    expect(target.routines[0].note).toHaveLength(1000)
+    expect(target.routines[0].note).not.toContain('\u0007')
+    for (const n of [undefined, '  ']) {
+      const t2 = empty(); mergePlan(t2, buildPlanBundle(withNote(n), 'P'))
+      expect('note' in t2.routines[0]).toBe(false)
+      expect('note' in buildPlanBundle(withNote(n), 'P').routines[0]).toBe(false)
+    }
+  })
+  it('prints escaped, in the one-routine printout too', () => {
+    const S = withNote('Rest <b>long</b>')
+    for (const o of [{}, { routineId: 'r1' }]) {
+      const html = planPrintHTML(S, 'me', o)
+      expect(html).toContain('<div class="r-note">Rest &lt;b&gt;long&lt;/b&gt;</div>')
+    }
+    expect(planPrintHTML(withNote(), 'me')).not.toContain('r-note">')
   })
 })

@@ -14,6 +14,7 @@ import { warmupModeOf, ownRowsOf } from './warmup-ramp.js'
 import { EXIDX, canonicalExId, isBodyweightEq, isCustomEx } from './exercises.js'
 import { cleanBackups } from './routine-backups.js'
 import { cleanUrl } from './media-refs.js'
+import { routineNoteOf } from './routine-note.js'
 import { modeOf, exLine, MAX_PLANNED_WARMUPS } from './history.js'
 import { deriveSessionName } from './session-merge.js'
 import { isPyramid, normalizePyramid, normalizePyramidRest, normalizePyramidWeight } from './pyramid.js'
@@ -271,6 +272,7 @@ export function buildPlanBundle(S, name) {
     id: r.id, name: r.name, emoji: r.emoji,
     ...(r.prog ? { prog: r.prog } : {}),
     ...(r.excludeFromProgression === true ? { excludeFromProgression: true } : {}),
+    ...(routineNoteOf(r) ? { note: routineNoteOf(r) } : {}),
     ex: (r.ex || []).map(cleanEx)
   }))
   const usedIds = new Set(routines.flatMap(r => r.ex.map(e => e.id)))
@@ -419,6 +421,7 @@ export function mergePlan(s, bundle, { schedule } = {}) {
       emoji: r.emoji,
       ...(r.prog ? { prog: r.prog } : {}),
       ...(r.excludeFromProgression === true ? { excludeFromProgression: true } : {}),
+      ...(routineNoteOf(r) ? { note: routineNoteOf(r) } : {}),
       ex: (r.ex || []).map(e => ({ ...e, id: exIdMap[e.id] || canonicalExId(e.id) }))
     })
   })
@@ -534,6 +537,8 @@ function exerciseHTML(stored, n, profile, { speedUnit, ticks, state }) {
 // The routine's heading (and, for the first routine, the section heading above it) travels inside
 // the first block, so it can never be stranded at the bottom of a page with its exercises overleaf.
 // The routine itself may run over a page: holding all of it together left whole pages blank.
+const noteHTML = r => (routineNoteOf(r) ? `<div class="r-note">${esc(routineNoteOf(r))}</div>` : '')
+
 function routineHTML(r, unit, { bare = false, speedUnit, ticks = false, lead = '', m, key, state }) {
   let n = 0
   const list = units(r.ex)
@@ -544,11 +549,11 @@ function routineHTML(r, unit, { bare = false, speedUnit, ticks = false, lead = '
       : items
     const id = `${key}-${bi}`
     const head = bi === 0
-      ? lead + (bare ? '' : `${m.h(id)}<div class="r-head"><h2>${esc(r.name)}</h2><span class="r-count">${esc(exCount(r.ex.length))}</span></div>`)
+      ? lead + (bare ? '' : `${m.h(id)}<div class="r-head"><h2>${esc(r.name)}</h2><span class="r-count">${esc(exCount(r.ex.length))}</span></div>`) + noteHTML(r)
       : ''
     return `<div class="keep">${m.s(id)}${head}${body}${m.e(id)}</div>`
   })
-  if (!blocks.length) blocks.push(`<div class="keep">${lead}${bare ? '' : `<div class="r-head"><h2>${esc(r.name)}</h2></div>`}<div class="none">${esc(t('No exercises yet.'))}</div></div>`)
+  if (!blocks.length) blocks.push(`<div class="keep">${lead}${bare ? '' : `<div class="r-head"><h2>${esc(r.name)}</h2></div>`}${noteHTML(r)}<div class="none">${esc(t('No exercises yet.'))}</div></div>`)
   return `<section class="routine">${blocks.join('')}</section>`
 }
 
@@ -568,6 +573,7 @@ const PLAN_CSS = `
   .routine { margin-bottom: 8pt; }
   .r-head { display: flex; align-items: baseline; justify-content: space-between; gap: 10pt; margin: 14pt 0 2pt; padding-bottom: 4pt; border-bottom: 1.5px solid var(--ink); }
   .r-head h2 { font-size: 13pt; letter-spacing: -.01em; margin: 0; overflow-wrap: anywhere; }
+  .r-note { white-space: pre-wrap; font-size: 9pt; color: var(--muted); margin: 4pt 0 6pt; overflow-wrap: anywhere; }
   .r-count { font-size: 8pt; color: var(--muted); white-space: nowrap; }
 
   .ex { display: flex; align-items: flex-start; gap: 8pt; padding: 6pt 0; border-bottom: 1px solid var(--rule-soft); }
@@ -650,11 +656,11 @@ function routineGridHTML(r, unit, { bare = false, speedUnit, ticks = false, lead
   const html = blocks.map((body, bi) => {
     const id = `${key}-${bi}`
     const head = bi === 0
-      ? lead + (bare ? '' : `${m.h(id)}<div class="r-head"><h2>${esc(r.name)}</h2><span class="r-count">${esc(exCount(r.ex.length))}</span></div>`)
+      ? lead + (bare ? '' : `${m.h(id)}<div class="r-head"><h2>${esc(r.name)}</h2><span class="r-count">${esc(exCount(r.ex.length))}</span></div>`) + noteHTML(r)
       : ''
     return `<div class="keep">${m.s(id)}${head}${body}${m.e(id)}</div>`
   })
-  if (!html.length) html.push(`<div class="keep">${lead}${bare ? '' : `<div class="r-head"><h2>${esc(r.name)}</h2></div>`}<div class="none">${esc(t('No exercises yet.'))}</div></div>`)
+  if (!html.length) html.push(`<div class="keep">${lead}${bare ? '' : `<div class="r-head"><h2>${esc(r.name)}</h2></div>`}${noteHTML(r)}<div class="none">${esc(t('No exercises yet.'))}</div></div>`)
   return `<section class="routine grid">${html.join('')}</section>`
 }
 
