@@ -87,3 +87,28 @@ describe('two devices, new 1.4.5 fields, one merge', () => {
     }
   })
 })
+
+describe('routine note, two devices', () => {
+  for (const order of ['phone newer', 'laptop newer']) {
+    it(`keeps a note edit and a rename (${order})`, () => {
+      const S = base()
+      const phone = edit(S, s => { s.routines[0].note = 'Max 75 min.' }, order === 'phone newer' ? 5000 : 3000)
+      const laptop = edit(S, s => { s.routines[0].name = 'Push A' }, order === 'phone newer' ? 3000 : 5000)
+      for (const [a, b] of [[phone, laptop], [laptop, phone]]) {
+        const m = mergeStates(a, b)
+        expect(m.routines[0].note).toBe('Max 75 min.')
+        expect(m.routines[0].name).toBe('Push A')
+      }
+    })
+  }
+  it('keeps a deleted note deleted', () => {
+    const S = edit(base(), s => { s.routines[0].note = 'old' }, 2000)
+    const phone = edit(S, s => { delete s.routines[0].note }, 5000)
+    const laptop = edit(S, s => { s.routines[0].name = 'Push A' }, 3000)
+    for (const [a, b] of [[phone, laptop], [laptop, phone]]) {
+      const m = mergeStates(a, b)
+      expect('note' in m.routines[0]).toBe(false)
+      expect(m.routines[0].name).toBe('Push A')
+    }
+  })
+})
