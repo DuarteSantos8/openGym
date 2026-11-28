@@ -6061,4 +6061,6 @@ export default {
   "Yours. Pick it in the app on your phone: Settings, Look & Home, App icon.": "É teu. Escolhe-o na app do telemóvel: Definições, Aspeto e Início, Ícone da app.",
   "Yours. Settings, Look & Home, App icon.": "É teu. Definições, Aspeto e Início, Ícone da app.",
   "openGym has a little sister. Food, supplements and body weight, on your own server like openGym, no ads, nobody reading along. It is in private beta, and you are early.": "O openGym tem uma irmã mais nova. Comida, suplementos e peso, no teu próprio servidor como o openGym, sem anúncios e sem ninguém a espreitar. Está em beta privada, e chegaste cedo.",
+  "Routine note": "Nota da rotina",
+  "How to run this routine. Shown at the top of the workout.": "Como fazer esta rotina. Aparece no topo do treino.",
 }

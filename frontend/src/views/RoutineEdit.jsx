@@ -29,6 +29,7 @@ import { POLICIES_FOR, POLICY_NAME, POLICY_DESC, profileRule } from '../lib/prog
 import BodyMap from '../components/BodyMap.jsx'
 import { loadOfRoutine, rankOf, MUSCLE_NAME } from '../lib/muscles.js'
 import { viewTarget, exUnitOf } from '../lib/ex-unit.js'
+import { ROUTINE_NOTE_MAX, cleanRoutineNote } from '../lib/routine-note.js'
 import { HOLD_MS, SLOP, FLIP_MS, SLIDE_MS, EASE } from '../lib/use-list-reorder.js'
 import { vibrate } from '../lib/sound.js'
 import { scrollHostFor, autoScrollStep } from '../lib/drag-scroll.js'
@@ -527,6 +528,17 @@ export default function RoutineEdit() {
         <Icon name={isFavRoutine(r) ? 'starFill' : 'star'} /></button>
       <button className="iconbtn" aria-label={t('Pick an icon')} onClick={() => glyphPicker(r.emoji, g => update(s => { s.routines.find(x => x.id === id).emoji = g }))}><Icon name={glyphOf(r.emoji)} /></button>
     </div>
+
+    {/* How to run this routine: shown at the top of the workout (lib/routine-note.js). */}
+    <textarea className="input" rows={2} maxLength={ROUTINE_NOTE_MAX} aria-label={t('Routine note')}
+      placeholder={t('How to run this routine. Shown at the top of the workout.')} defaultValue={r.note || ''}
+      style={{ display: 'block', width: '100%', boxSizing: 'border-box', resize: 'vertical', marginBottom: 16 }}
+      onChange={e => update(s => {
+        const routine = s.routines.find(x => x.id === id)
+        const note = cleanRoutineNote(e.target.value)
+        if (note) routine.note = note
+        else delete routine.note
+      })} />
 
     <div className="sect-b" style={{ marginBottom: 16 }}>
       <SelectRow icon="chartLine" title={t('Progression')} sheetTitle={t('Progression')}
