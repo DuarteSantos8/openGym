@@ -1,4 +1,4 @@
-import { describe, it, expect, afterEach } from 'vitest'
+import { describe, it, expect, afterEach, beforeEach, vi } from 'vitest'
 import {
   routineLinkBundle, encodePayload, decodePayload, routineLink, routinePayloadFromUrl, readRoutineBundle,
   importRoutineLink, importedRoutineName, linkFor, toBase64Url, fromBase64Url, cleanFrom, LINK_FMT, MAX_LINK,
@@ -23,7 +23,8 @@ const push = {
   ],
 }
 
-afterEach(() => registerCustom([]))
+beforeEach(() => { vi.stubGlobal('location', { origin: 'https://opengym.ch', protocol: 'https:', hostname: 'opengym.ch', pathname: '/' }) })
+afterEach(() => { registerCustom([]); vi.unstubAllGlobals() })
 
 const roundTrip = async (bundle, opts) => decodePayload(await encodePayload(bundle, opts))
 
@@ -114,7 +115,7 @@ describe('routine links: size fallback', () => {
   it('a normal routine fits in a link', async () => {
     const link = await routineLink(state(), push, { weights: true })
     expect(link.tooLong).toBeUndefined()
-    expect(link.url.startsWith('https://opengym.ch/r#1.')).toBe(true)
+    expect(link.url.startsWith('https://opengym.ch/#/r/1.')).toBe(true)
     expect(link.length).toBeLessThanOrEqual(MAX_LINK)
   })
 
@@ -131,6 +132,28 @@ describe('routine links: size fallback', () => {
   })
 })
 
+describe('routine links: where the link points', () => {
+  const here = origin => ({ origin, protocol: 'https:', hostname: new URL(origin).hostname, pathname: '/' })
+
+  it('points a web share at the instance it is served from', async () => {
+    vi.stubGlobal('location', here('https://gym.gomeztomasgonzalo.com.ar'))
+    const link = await routineLink(state(), push, { weights: true })
+    expect(link.url.startsWith('https://gym.gomeztomasgonzalo.com.ar/#/r/1.')).toBe(true)
+  })
+
+  it('points a deep link (mobile) at the instance it is served from', async () => {
+    vi.stubGlobal('location', here('https://gym.gomeztomasgonzalo.com.ar'))
+    const link = await routineLink(state(), push, { weights: true, deep: true })
+    expect(link.url.startsWith('https://gym.gomeztomasgonzalo.com.ar/r#1.')).toBe(true)
+  })
+
+  it('points a deep link at the hosted app when served from opengym.ch', async () => {
+    vi.stubGlobal('location', here('https://opengym.ch'))
+    const link = await routineLink(state(), push, { weights: true, deep: true })
+    expect(link.url.startsWith('https://opengym.ch/r#1.')).toBe(true)
+  })
+})
+
 describe('routine links: reading a link', () => {
   const P = '1.d.q1YqzkxRslIqS8wpTVWqBQA'
   it('finds the payload in every form the link travels in', () => {
@@ -140,6 +163,12 @@ describe('routine links: reading a link', () => {
       'https://gym.example.org/#/r/' + P, 'http://192.168.1.10:8080/#/r/' + P, 'https://opengym.ch/demo/#/r/' + P,
       linkFor(P),
     ]) expect(routinePayloadFromUrl(url), url).toBe(P)
+  })
+
+  it('finds the payload of a deep link made for the instance this copy runs on', () => {
+    vi.stubGlobal('location', { origin: 'https://gym.gomeztomasgonzalo.com.ar', protocol: 'https:', hostname: 'gym.gomeztomasgonzalo.com.ar', pathname: '/' })
+    expect(routinePayloadFromUrl('https://gym.gomeztomasgonzalo.com.ar/r#' + P)).toBe(P)
+    expect(routinePayloadFromUrl('https://gym.gomeztomasgonzalo.com.ar/#/r/' + P)).toBe(P)
   })
 
   it('ignores everything else, without throwing', () => {

@@ -65,3 +65,18 @@ services:
       # The largest photo or video upload nginx passes to the API. Keep it above
       # MEDIA_VIDEO_MAX_MB (40 by default), which the api service reads from .env.
       - MEDIA_UPLOAD_MAX=${MEDIA_UPLOAD_MAX:-48m}
+
+  # Cloudflare Tunnel (optional, compose profile "tunnel"): exposes the stack to the internet
+  # through Cloudflare's edge without opening a port on the host. Bring it up with:
+  #     docker compose --profile tunnel up -d
+  # It runs the cloudflared image; a tunnel created in the Cloudflare account (cloudflared tunnel
+  # create <name>) is needed, addressed to the web container through its service name — see
+  # docs/SELF_HOSTING.md §3 (Cloudflare Tunnel).
+  tunnel:
+    image: cloudflare/cloudflared:latest
+    restart: unless-stopped
+    profiles:
+      - tunnel
+    command: tunnel --no-autoupdate run ${TUNNEL_NAME:-opengym}
+    environment:
+      - TUNNEL_TOKEN=${TUNNEL_TOKEN:-}

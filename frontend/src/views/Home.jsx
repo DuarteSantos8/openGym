@@ -1,6 +1,8 @@
 import { useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useStore } from '../store/useStore.js'
+import { useGroupSession } from '../store/useGroupSession.js'
+import { sessionProgress } from '../lib/group-session.js'
 import { effectiveRoutines, effectiveRoutineIds, nextTrainingDay, lastBW, setsDoneActive } from '../lib/history.js'
 import { streakInfo } from '../lib/streak.js'
 import { StreakFlame, StreakMeta, StreakParty } from '../components/Streak.jsx'
@@ -36,6 +38,7 @@ export default function Home() {
   const nav = useNavigate()
   const S = useStore(s => s.S)
   const user = useStore(s => s.user)
+  const groupSession = useGroupSession(s => s.session)
   // The banner switched off and the sync stuck: a dot on the gear (Settings → Show connection status).
   const trouble = useConnectionTrouble()
   const [weekOffset, setWeekOffset] = useState(0)
@@ -183,11 +186,29 @@ export default function Home() {
           and your other routines) is only reachable on a day with nothing planned. The one other
           way in, "Choose a different workout" on the weigh-in sheet, does not exist when the
           weigh-in is switched off. This is that door, and it starts nothing on its own. */}
-      {!S.active && <div style={{ display: 'flex', justifyContent: 'center', marginTop: 4 }}>
+      {!S.active && <div style={{ display: 'flex', justifyContent: 'center', gap: 6, flexWrap: 'wrap', marginTop: 4 }}>
         <Button size="sm" variant="ghost" className="dim" icon="swap" onClick={() => nav('/workout')}>
           {t('Choose a different workout')}
         </Button>
+        {user && (
+          <Button size="sm" variant="ghost" className="dim" icon="users" onClick={() => nav('/group')}>
+            {groupSession ? t('Resume group session') : t('Train with a group')}
+          </Button>
+        )}
       </div>}
+      {groupSession && (
+        <div className="today-row" style={{ marginTop: 8, borderTop: '1px solid var(--sep)', paddingTop: 10 }} {...tappable(() => nav('/group'))}>
+          <div className="row" style={{ gap: 9, minWidth: 0 }}>
+            <span className="lrow-i" style={{ background: 'var(--orange)' }}><Icon name="users" /></span>
+            <div style={{ minWidth: 0 }}>
+              <div className="lbl2">{t('Group session')}</div>
+              <div className="ttl">{t('{0} (in progress)', groupSession.routineName)}</div>
+              <div className="ss">{tn('{0} participant', '{0} participants', groupSession.participants.length)} · {sessionProgress(groupSession).done}/{sessionProgress(groupSession).total} {t('sets')}</div>
+            </div>
+          </div>
+          <span className="tag" style={{ color: 'var(--orange)', background: 'color-mix(in srgb,var(--orange) 16%,transparent)' }}>{t('Resume')}</span>
+        </div>
+      )}
       <SeasonDeco spot="home-hero" />
     </div>
 
