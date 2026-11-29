@@ -11,7 +11,7 @@ import { isWarmupRow } from './workout-model.js'
 import { EXIDX } from './exercises.js'
 import { exerciseNameFor, dateLocale } from './i18n-core.js'
 import { shownWeight } from './ex-unit.js'
-import { weekTally, queueOf, queueView } from './queue.js'
+import { queueOf, queueView } from './queue.js'
 import { daySessions } from './day-sessions.js'
 import { refillAfter, sequenceOf, isSimpleSequence, segmentAt } from './rotation.js'
 
@@ -31,26 +31,33 @@ const exName = (S, id) => (EXIDX[id] ? exerciseNameFor(EXIDX[id]) : (S.customEx 
 const routinesKey = w => [...(w.routineIds?.length ? w.routineIds : w.routineId ? [w.routineId] : [])].sort().join('+')
 // The plan helpers read these arrays unguarded; a state without them is a state with no plan.
 const planState = S => ({ ...S, routines: S.routines || [], workouts: S.workouts || [], week: S.week || {}, dayPlan: S.dayPlan || {} })
+// lean: not deriveSessionName (session-merge.js): its "A + B + 2 more" has an English-only "more"; a spoken name stays whole.
 const routineNames = (S, ids) => ids.map(id => S.routines.find(r => r.id === id)?.name).filter(Boolean).join(' + ')
 
 // Where today's workout stands in the week's plan: `{ name, n, of }`, or null with no plan (the week count says the number then).
 function planToday(S, today) {
   const st = planState(S)
-  const { done, planned } = weekTally(st, today)
-  if (!planned) return null
+  // The same count as the week-left line (the weekly target in rotation mode), so the two never disagree.
+  const left = workoutsLeft(st, today)
+  if (!left?.of) return null
   const A = S.active
-  return { name: routineNames(st, A?.routineIds?.length ? A.routineIds : A?.routineId ? [A.routineId] : []), n: done + 1, of: planned }
+  return { name: routineNames(st, A?.routineIds?.length ? A.routineIds : A?.routineId ? [A.routineId] : []), n: left.done + 1, of: left.of }
 }
 
 // What comes after this workout, S2 having it saved: `{ when, name }` or `{ when, rest: true }`; null with no plan.
 function planNext(S2, day, workout, now) {
   const st = planState(S2)
   const tomorrow = isoOf(new Date(Date.parse(`${day}T12:00:00`) + DAY))
-  if (queueOf(st)) {
+  const q = queueOf(st)
+  // A coach week that starts later answers only when no weekday plan does (R60).
+  const waiting = !!q && tomorrow < q.startsOn
+  const fromQueue = () => {
     const view = queueView(st, day)
     if (!view.complete) {
-      const pin = view.items.find(i => i.state === 'pinned' && i.on === tomorrow)
-      const next = pin || view.items.find(i => i.state === 'next') || view.items.find(i => i.state !== 'done')
+      const pins = view.items.filter(i => i.state === 'pinned').sort((a, b) => (a.on < b.on ? -1 : a.on > b.on ? 1 : 0))
+      const pin = pins.find(i => i.on === tomorrow)
+      // lean: says only the queue's session even when the lifter also has a weekday routine on the day it floats to; add it if reports come in
+      const next = pin || view.items.find(i => i.state === 'next') || pins[0] || view.items.find(i => i.state !== 'done')
       return { when: pin ? 'tomorrow' : 'next', name: next.name }
     }
     // The app's own refill says what the next pass is; a clone, so nothing here is saved.
@@ -60,11 +67,14 @@ function planNext(S2, day, workout, now) {
     if (refillAfter(after, workout, day, now)) {
       return rest ? { when: 'next', rest: true } : { when: 'next', name: routineNames(after, [queueOf(after).ids[0]]) }
     }
+    return null
   }
-  if (!Object.values(st.week).some(ids => [].concat(ids || []).some(id => st.routines.some(r => r.id === id)))) return null
+  if (q && !waiting) { const r = fromQueue(); if (r) return r }
+  // A pin for tomorrow answers like a weekday plan, so it counts even with no weekday plan (R61).
   const sessions = daySessions(st, tomorrow, day)
-  if (!sessions.length) return { when: 'tomorrow', rest: true }
-  return { when: 'tomorrow', name: new Intl.ListFormat(dateLocale(), { type: 'conjunction' }).format(sessions.map(ids => routineNames(st, ids))) }
+  if (sessions.length) return { when: 'tomorrow', name: new Intl.ListFormat(dateLocale(), { type: 'conjunction' }).format(sessions.map(ids => routineNames(st, ids))) }
+  if (Object.values(st.week).some(ids => [].concat(ids || []).some(id => st.routines.some(r => r.id === id)))) return { when: 'tomorrow', rest: true }
+  return q && waiting ? fromQueue() : null
 }
 
 const crossed = (kind, before, after) => LADDERS[kind].filter(r => before < r && after >= r).slice(-1)
@@ -103,7 +113,8 @@ export function factsFor(S, moment, { now, workout } = {}) {
   const S2 = finish ? { ...S, workouts: all } : S
 
   if (moment === 'start') {
-    const plan = planToday(S, today)
+    let plan = null
+    try { plan = planToday(S, today) } catch { /* a bad plan leaves the plain greeting */ }
     // With a plan line the greeting is the bare day part.
     facts.push({ kind: 'dayPart', vals: { part: hour >= 4 && hour <= 11 ? 'morning' : hour >= 12 && hour <= 16 ? 'afternoon' : hour >= 17 && hour <= 21 ? 'evening' : 'night', bare: !!plan } })
     if (plan) facts.push({ kind: 'planToday', vals: plan })
@@ -175,7 +186,8 @@ export function factsFor(S, moment, { now, workout } = {}) {
   const prs = [...new Set(workout?.prs || [])]
   const recName = prs.length === 1 ? exName(S, prs[0]) : ''
   if (prs.length && (prs.length > 1 || recName)) facts.push({ kind: 'records', vals: { n: prs.length, name: recName } })
-  const next = planNext(S2, day, { ...workout, d: day }, now)
+  let next = null
+  try { next = planNext(S2, day, { ...workout, d: day }, now) } catch { /* the ranked facts still stand */ }
   if (next) facts.push({ kind: 'planNext', vals: next })
   return facts
 }

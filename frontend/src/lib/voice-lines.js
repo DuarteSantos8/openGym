@@ -3,6 +3,7 @@
 import { t, tn, tnf } from './i18n-core.js'
 import { fmtNum } from './format.js'
 import { exUnitOf, shownWeight, profileUnit } from './ex-unit.js'
+import { closing } from './voice-news.js'
 import { cueStyleOf, NEWS, FACT_LINES as L, CLOSERS } from './voice-styles.js'
 
 /** A weight said in words, in the unit given ("80 kilos", "45 pounds"). */
@@ -114,6 +115,5 @@ export const startText = (S, facts) => build(S, '', facts, 50)
 /** What is said at the finish: how long, then the facts within 70 words, then "week done" and what comes next, then the style's closer. */
 export function finishText(S, facts, minutes) {
   const head = minutes >= 1 ? t(NEWS.closer, durationWords(minutes * 60)) : ''
-  const closing = f => f.kind === 'planNext' || (f.kind === 'weekLeft' && !f.vals?.left)
   return build(S, head, facts.filter(f => !closing(f)), 70, t(CLOSERS[cueStyleOf(S)] || CLOSERS.plain), facts.filter(closing).map(f => factLine(S, f)).filter(Boolean))
 }

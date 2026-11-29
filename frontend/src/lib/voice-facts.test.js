@@ -299,4 +299,35 @@ describe('voice-facts: the weekly plan', () => {
     const a = done('2026-11-16', 'a'), b = done('2026-11-17', 'b')
     expect(get(factsFor({ ...S1, workouts: [a] }, 'finish', { now: b.start + 3600000, workout: b }), 'planNext')).toEqual({ when: 'next', name: 'A' })
   })
+
+  it('R59: a rotation with a weekly target counts the week against the target', () => {
+    const x = { ...done('2026-11-16', 'a'), start: day('2026-11-16') }
+    const S1 = { ...rot(['b', 'c'], day('2026-11-17')), rotation: { id: 'rot', sequence: ['a', 'b', 'rest', 'c'], at: 2, label: '' }, weekTarget: 3, workouts: [x], active: active({ routineIds: ['b'] }) }
+    expect(get(factsFor(S1, 'start', { now: WED }), 'planToday')).toEqual({ name: 'B', n: 2, of: 3 })
+  })
+
+  it('R60: a coach week that starts next week does not answer before it starts', () => {
+    const S1 = { ...rot(['a', 'b'], day('2026-11-23')), queue: { ids: ['a', 'b'], since: day('2026-11-23'), startsOn: '2026-11-23' }, rotation: undefined, week: { ...plan, 4: ['la'] } }
+    expect(finishOf(S1)).toEqual({ when: 'tomorrow', name: 'Legs A' })
+    expect(finishOf({ ...S1, week: {} })).toEqual({ when: 'next', name: 'A' })
+  })
+
+  it('every remaining session pinned to a later day: the earliest pin is next', () => {
+    const a = { ...done('2026-11-17', 'a'), start: day('2026-11-17') }
+    const S1 = { ...rot(['a', 'b', 'c'], day('2026-11-16')), dayPlan: { '2026-11-21': 'b', '2026-11-20': 'c' } }
+    expect(get(factsFor(S1, 'finish', { now: a.start + 3600000, workout: a }), 'planNext')).toEqual({ when: 'next', name: 'C' })
+  })
+
+  it('R61: a one-off pin for tomorrow with no weekday plan says tomorrow', () => {
+    expect(finishOf({ week: {}, dayPlan: { '2026-11-19': 'la' } })).toEqual({ when: 'tomorrow', name: 'Legs A' })
+  })
+
+  it('a combined tomorrow is one session', () => {
+    expect(finishOf({ week: { ...plan, 4: ['la', 'p'] } })).toEqual({ when: 'tomorrow', name: 'Legs A + Push' })
+  })
+
+  it('a throw inside planNext leaves the ranked facts', () => {
+    const fs = factsFor(S({ week: { get 4() { throw new Error('broken plan') } } }), 'finish', { now: day('2026-11-18', 19), workout: wedW })
+    expect(kinds(fs)).toContain('weekCount')
+  })
 })

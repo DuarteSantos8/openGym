@@ -167,7 +167,7 @@ export default {
   "Good afternoon.": "Buenas tardes.",
   "Good evening.": "Buenas noches.",
   "A late one.": "Hoy toca tarde.",
-  "Welcome to {0}, workout {1} of {2} this week.": "Hoy toca {0}, entrenamiento {1} de {2} esta semana.",
+  "Welcome to {0}, workout {1} of {2} this week.": "Hoy: {0}, entrenamiento {1} de {2} esta semana.",
   "Workout {0} of {1} this week.": "Entrenamiento {0} de {1} esta semana.",
   "Tomorrow: {0}.": "Mañana: {0}.",
   "Tomorrow is a rest day.": "Mañana es día de descanso.",

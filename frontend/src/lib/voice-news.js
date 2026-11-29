@@ -11,6 +11,9 @@ const EVENTS = ['records', 'milestone'];
 // A fact that already says another's number: "3 workouts this week, 2 at this point last week" is the week count too.
 const COVERS = { weekCount: ['weekVsSamePoint', 'planToday'] };
 
+// The facts that close a recap, after the ranked ones and outside the word budget: week done, then what comes next.
+export const closing = (f) => f.kind === 'planNext' || (f.kind === 'weekLeft' && !f.vals?.left);
+
 // said: [{ kind, at }], newest first. A workout's start and finish share one `at`.
 // `at`: the workout being spoken for; a kind already said at this `at` (its start) is not said again at its finish.
 export function rankFacts(facts, said, { max, at }) {
@@ -22,7 +25,7 @@ export function rankFacts(facts, said, { max, at }) {
   const cooled = (k) => !EVENTS.includes(k) && recentAts.length === FRESH_WORKOUTS && recentAts.every((a) => said.some((s) => s.at === a && s.kind === k));
   // The plan lines are never ranked or cooled: the greeting and today's place in the week lead, "week done" and what comes next close.
   const head = facts.filter((f) => f.kind === 'dayPart' || f.kind === 'planToday');
-  const tail = [...facts.filter((f) => f.kind === 'weekLeft' && !f.vals?.left), ...facts.filter((f) => f.kind === 'planNext')];
+  const tail = [...facts.filter((f) => f.kind === 'weekLeft' && closing(f)), ...facts.filter((f) => f.kind === 'planNext')];
   const ranked = facts.filter((f) => !head.includes(f) && !tail.includes(f) && !cooled(f.kind) && !said.some((s) => s.at === at && [f.kind, ...(COVERS[f.kind] || [])].includes(s.kind))).sort((a, b) => score(b) - score(a));
   // Covered only by a fact that is said: one cut by `max` covers nothing.
   const picked = [];
