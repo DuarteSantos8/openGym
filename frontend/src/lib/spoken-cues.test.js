@@ -107,7 +107,7 @@ describe('styles, the last set, records and clips (v1.4.5 Voice)', () => {
     speak.mockClear()
     st.active.entries[0].sets[1].done = true
     cues.restStarted(0)
-    expect(['LAST SET! EMPTY THE TANK!', 'FINAL SET! THIS IS YOUR MOMENT!']).toContain(speak.mock.calls[3][0])
+    expect(['LAST SET! EMPTY THE TANK!', 'FINAL SET! THIS IS YOUR MOMENT!']).toContain(speak.mock.calls[2][0])
   })
   // TestFlight 11-08: the voice was only heard with the end-of-rest sound on (and its "Play even
   // on silent"): a line asked for the silent switch to be kept whenever that sound was off.
@@ -487,7 +487,7 @@ describe('a line about each set, by level (#1393)', () => {
     const nameless = [set(80, 8, true), set(80, 8, true), set(80, 8)]
     bindCueState(() => ({ ...S([entry('zzzz', nameless, tgt)]) }))
     cues.restStarted(0, 1)
-    expect(said()).toEqual(['Set 3, 80 kilos, 8 reps', '1,000 kilos lifted, all time.'])
+    expect(said()).toEqual(['Set 3, 80 kilos, 8 reps'])
     speak.mockClear()
     cues.record(0, 1)
     expect(speak).not.toHaveBeenCalled()
@@ -507,8 +507,8 @@ describe('a line about each set, by level (#1393)', () => {
     speak.mockClear(); played.length = 0; _resetCueQueue()
     bindCueState(() => three([set(80, 8, true), set(80, 8, true), set(80, 8)], { sounds: [{ id: 'k2', name: 'x', m, voice: 'lastSet' }] }))
     cues.restStarted(0, 1)
-    await vi.advanceTimersByTimeAsync(6000)
-    expect(said().slice(0, 1)).toEqual(['Set 3, 80 kilos, 8 reps'])
+    await vi.advanceTimersByTimeAsync(3000)
+    expect(said()).toEqual(['Set 3, 80 kilos, 8 reps'])
     expect(played).toEqual(['k2'])
     vi.useRealTimers()
   })
@@ -546,7 +546,7 @@ describe('the start line and the recap (#1393)', () => {
   const said = () => speak.mock.calls.map(c => c[0])
   const rows = () => [set(80, 8, true, { at: 5 }), set(80, 8, true, { at: 6 }), set(80, 8)]
   const st = (extra = {}) => ({ ...S([entry(BENCH, rows(), { mode: 'reps' })], extra), workouts: [] })
-  const w = (start = 1_000_000) => ({ start, end: start + 30 * 60000, d: '2026-01-05', entries: [{ id: BENCH, sets: rows().map(x => ({ ...x, done: true })) }], prs: [] })
+  const w = (start = new Date('2026-01-05T10:00:00').getTime()) => ({ start, end: start + 30 * 60000, d: '2026-01-05', entries: [{ id: BENCH, sets: rows().map(x => ({ ...x, done: true })) }], prs: [] })
   let store
   const memory = () => { store = null; _setSaidStore(() => store, v => { store = v }) }
 
@@ -567,7 +567,7 @@ describe('the start line and the recap (#1393)', () => {
     expect(said().length).toBe(1)
     speak.mockClear()
     cues.finished(s, w())
-    expect(said()[0]).toMatch(/^Done in 30 minutes\./)
+    expect(said()).toEqual(['Done in 30 minutes. Workout 1 this week. Good work.'])
   })
   test('style own: no start line, no recap', () => {
     memory()
@@ -592,15 +592,15 @@ describe('the start line and the recap (#1393)', () => {
   })
   test('a milestone said mid-workout is not repeated at the finish', () => {
     memory()
-    const s = st()
+    const s = { ...st(), workouts: [{ id: 'w0', d: '2025-12-01', start: 1, entries: [{ id: BENCH, sets: Array.from({ length: 98 }, () => set(80, 8, true)) }] }] }
     bindCueState(() => s)
     cues.began()
     speak.mockClear()
     cues.restStarted(0, 1)
-    expect(said()).toContain('1,000 kilos lifted, all time.')
+    expect(said()).toEqual(['Set 3, 80 kilos, 8 reps', 'Last set of barbell bench press.', '100 sets, all time.'])
     speak.mockClear()
     cues.finished(s, w())
-    expect(said()[0]).not.toMatch(/all time/)
+    expect(said()).toEqual(['Done in 30 minutes. Workout 1 this week. Good work.'])
   })
   test('storage that throws: the voice still speaks, said list empty', () => {
     _setSaidStore(() => { throw new Error('blocked') }, () => { throw new Error('blocked') })
@@ -610,12 +610,28 @@ describe('the start line and the recap (#1393)', () => {
     expect(said()[0]).toMatch(/Let’s get to work/)
     speak.mockClear()
     cues.finished(s, w())
-    expect(said()[0]).toMatch(/^Done in 30 minutes\./)
+    expect(said()).toEqual(['Done in 30 minutes. Workout 1 this week. Good work.'])
   })
   test('a said list that is not a list reads as empty', () => {
     _setSaidStore(() => '{"kind":"x"}', () => {})
     bindCueState(() => st())
     cues.began()
     expect(said()[0]).toMatch(/Let’s get to work/)
+  })
+  test('a said list with broken entries keeps only the good ones', () => {
+    _setSaidStore(() => JSON.stringify([null, { kind: 5, at: 1 }, { kind: 'weekCount', at: 'x' }, { kind: 'weekCount', at: 3 }]), () => {})
+    bindCueState(() => st())
+    cues.began()
+    expect(said().length).toBe(2)
+  })
+  test('facts that throw never cost the first set or the closer', () => {
+    memory()
+    const s = { ...st(), workouts: 'broken' }
+    bindCueState(() => s)
+    cues.began()
+    expect(said()).toEqual(['barbell bench press. Set 3, 80 kilos, 8 reps'])
+    speak.mockClear()
+    cues.finished(s, w())
+    expect(said()).toEqual(['Done in 30 minutes.'])
   })
 })

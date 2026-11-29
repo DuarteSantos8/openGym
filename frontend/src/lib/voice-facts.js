@@ -14,7 +14,7 @@ import { EXIDX } from './exercises.js'
 export const LADDERS = {
   workouts: [10, 25, 50, 100, 150, 200, 250, 300, 400, 500, 750, 1000],
   sets: [100, 250, 500, 1000, 2500, 5000, 10000, 25000],
-  tonnes: [1, 5, 10, 25, 50, 100, 250, 500, 1000]
+  tonnes: [10, 25, 50, 100, 250, 500, 1000]
 }
 
 const DAY = 86400000
@@ -51,7 +51,9 @@ export function factsFor(S, moment, { now, workout } = {}) {
   const ws = weekStartOf(S)
   const finish = moment === 'finish'
   // At the finish the built workout counts as saved; at the start the active one is "this one".
-  const all = finish ? [...saved, { ...workout, d: workout.d || today }] : saved
+  // "This week" is the week of the day the finished workout belongs to, not of when it ended.
+  const day = finish ? (workout.d || isoOf(new Date(workout.start || now))) : today
+  const all = finish ? [...saved, { ...workout, d: day }] : saved
   const S2 = finish ? { ...S, workouts: all } : S
 
   if (moment === 'start') {
@@ -70,14 +72,14 @@ export function factsFor(S, moment, { now, workout } = {}) {
   }
 
   // This week's workouts (the unsaved one included) against last week at the same point.
-  const thisWk = weekKey(today, ws)
+  const thisWk = weekKey(day, ws)
   const wkOf = w => weekKey(w.d, ws)
   const mineNow = all.filter(w => wkOf(w) === thisWk)
   const n = mineNow.length + (finish ? 0 : 1)
   facts.push({ kind: 'weekCount', vals: { n } })
 
   const ago = new Date(now); ago.setDate(ago.getDate() - 7)
-  const lastWk = weekKey(isoOf(ago), ws)
+  const lastWk = weekKey(isoOf(new Date(Date.parse(`${day}T12:00:00`) - 7 * DAY)), ws)
   const lastSame = all.filter(w => wkOf(w) === lastWk && workoutAt(w) <= ago.getTime())
   const first = Math.min(...saved.map(workoutAt).filter(Number.isFinite))
   const established = now - first >= 14 * DAY
@@ -110,7 +112,7 @@ export function factsFor(S, moment, { now, workout } = {}) {
     }
   }
   facts.push(...rungsCrossed(lifetime(S, saved), lifetime(S, all)))
-  const left = workoutsLeft(S2, today)
+  const left = workoutsLeft(S2, day)
   if (left) facts.push({ kind: 'weekLeft', vals: { left: left.left } })
   const prs = workout?.prs || []
   if (prs.length) facts.push({ kind: 'records', vals: { n: prs.length, name: prs.length === 1 ? exName(S, prs[0]) : '' } })

@@ -51,6 +51,16 @@ describe('voice-facts', () => {
     expect(get(factsFor({ workouts: [...base, sunday], active: active() }, 'start', { now: NOW }), 'weekCount')).toEqual({ n: 1 })
   })
 
+  it('finish crossing midnight into the next week still counts in its own week', () => {
+    // Sunday 23:30 to Monday 00:30, Monday week start: the workout belongs to Sunday's week
+    const sun = new Date(2026, 10, 22, 23, 30).getTime()
+    const w = { d: '2026-11-22', start: sun, end: sun + 3600000, entries: [{ id: 'x1', sets: [set(100, 5)] }] }
+    const f = factsFor({ weekStart: 1, workouts: [] }, 'finish', { now: sun + 3600000, workout: w })
+    expect(get(f, 'weekCount')).toEqual({ n: 1 })
+    // no day on the workout: the day it started on
+    expect(get(factsFor({ weekStart: 1, workouts: [] }, 'finish', { now: sun + 3600000, workout: { ...w, d: undefined } }), 'weekCount')).toEqual({ n: 1 })
+  })
+
   it('finish counts the unsaved workout', () => {
     const last = [wk(-10), wk(-9)]
     const w = wk(0, { entries: [{ id: 'x1', sets: [set(200, 5)] }], end: NOW })

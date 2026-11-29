@@ -244,12 +244,13 @@ let saidSet = v => localStorage.setItem(SAID_KEY, v)
 /** Tests hand over a store; `get` returns the stored JSON text, `set` takes it. */
 export function _setSaidStore(get, set) { saidGet = get; saidSet = set }
 function readSaid() {
-  try { const v = JSON.parse(saidGet()); return Array.isArray(v) ? v : [] } catch { return [] }
+  try { const v = JSON.parse(saidGet()); return Array.isArray(v) ? v.filter(x => x && typeof x.kind === 'string' && Number.isFinite(x.at)) : [] } catch { return [] }
 }
 function writeSaid(list) { try { saidSet(JSON.stringify(list)) } catch { /* storage full or blocked: say it again next time */ } }
-// The milestone said mid-workout ({ what, n }), so the recap does not say it again.
-let milestoneSaid = null
+// The milestones said mid-workout ({ what, n }), so the recap does not say them again.
+let milestonesSaid = []
 // The facts whose line made it into the spoken text (the word budget cuts the rest).
+// lean: a substring match, so a line that is part of another would count; compare per fact if lines ever nest.
 const usedKinds = (S, facts, text) => facts.filter(f => { const l = factLine(S, f); return l && text.includes(l) }).map(f => f.kind)
 
 // What beat last time, in words: "1 rep", "2.5 kilos" (the unit the exercise is shown in).
@@ -313,7 +314,7 @@ export const cues = {
     if (!again && cueStyleOf(S) !== 'own') {
       const ms = factsFor(S, 'set', { now: Date.now() }).find(f => f.kind === 'milestone')
       const line = ms && factLine(S, ms)
-      if (line) { milestoneSaid = ms.vals; say(S, line) }
+      if (line) { milestonesSaid.push(ms.vals); say(S, line) }
     }
     if (level === 'end' || (news && level === 'rest')) return
     if (wasRecord && level !== 'every') return
@@ -339,15 +340,18 @@ export const cues = {
    *  a dummy rest before it (#1210). */
   began() {
     const S = live()
-    recordFor = newsFor = milestoneSaid = null
+    recordFor = newsFor = null
+    milestonesSaid = []
     const entry = S?.active?.entries?.[Number.isInteger(S?.active?.cur) ? S.active.cur : 0]
     const i = (entry?.sets || []).findIndex(notDone)
     if (!entry || i < 0) return
     if (cueLevelOf(S) !== 'end' && cueStyleOf(S) !== 'own' && !S.active.backfill) {
-      const said = readSaid()
-      const facts = rankFacts(factsFor(S, 'start', { now: Date.now() }), said, { max: 2 })
-      const text = startText(S, facts)
-      if (text) { say(S, text); writeSaid(noteSaid(said, usedKinds(S, facts, text), S.active.start)) }
+      try { // a failure here must never cost the lifter the first set
+        const said = readSaid()
+        const facts = rankFacts(factsFor(S, 'start', { now: Date.now() }), said, { max: 2 })
+        const text = startText(S, facts)
+        if (text) { say(S, text); writeSaid(noteSaid(said, usedKinds(S, facts, text), S.active.start)) }
+      } catch { /* the first set is still said below */ }
     }
     say(S, setCueText(S, entry, i, { name: nameOf(entry) || null }))
     if (cueLevelOf(S) !== 'end' && cueStyleOf(S) !== 'own') { const intro = introLine(S, { idx: S.active.entries.indexOf(entry), i }); if (intro) say(S, intro) }
@@ -382,14 +386,16 @@ export const cues = {
     recordFor = newsFor = null
     if (!A || A.backfill || !live() || cueStyleOf(S) === 'own' || !(A.entries || []).some(e => (e.sets || []).some(x => x.done && !isWarmupRow(x)))) return
     const min = Math.floor(((Number(w?.end) || 0) - (Number(w?.start) || 0)) / 60000)
-    const said = readSaid()
-    const all = factsFor(S, 'finish', { now: w.end, workout: w })
-      .filter(f => !(f.kind === 'milestone' && f.vals.what === milestoneSaid?.what && f.vals.n === milestoneSaid?.n))
-    const facts = rankFacts(all, said, { max: 3 })
-    const text = finishText(S, facts, min)
-    say(S, text)
-    writeSaid(noteSaid(said, usedKinds(S, facts, text), w.start))
-    milestoneSaid = null
+    try {
+      const said = readSaid()
+      const all = factsFor(S, 'finish', { now: w.end, workout: w })
+        .filter(f => !(f.kind === 'milestone' && milestonesSaid.some(m => m.what === f.vals.what && m.n === f.vals.n)))
+      const facts = rankFacts(all, said, { max: 3 })
+      const text = finishText(S, facts, min)
+      say(S, text)
+      writeSaid(noteSaid(said, usedKinds(S, facts, text), w.start))
+    } catch { if (min >= 1) say(S, t(NEWS.closer, tnf('{0} minute', '{0} minutes', min, fmtNum(min)))) }
+    milestonesSaid = []
   },
   /** A count-in or the end of a hold: a number, cutting off whatever is still being said. */
   count(n) { if (n >= 1 && n <= 3) { const S = live(); if (S) say(S, String(n), { queue: false, plain: true }) } },
