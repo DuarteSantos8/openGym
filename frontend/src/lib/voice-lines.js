@@ -21,9 +21,10 @@ const LINES = {
   weekTotal: (S, v) => t(L.weekTotal, volWords(S, v.kg)),
   trend4w: (S, v) => t(L.trend4w, v.name, weightWords(Math.round(shownWeight(S, v.id, v.kg) * 10) / 10, exUnitOf(S, v.id))),
   todayVsUsual: (S, v) => t(L.todayVsUsual, v.name),
+  // LADDERS.sets rungs all end in 0, which is why plain t() reads right in plural packs.
   milestone: (S, v) => (v.what === 'tonnes' ? t(L.tonnes, volWords(S, v.n * 1000)) : t(L[v.what], fmtNum(v.n))),
   streak: (S, v) => tn('{0} week in a row.', '{0} weeks in a row.', v.weeks),
-  weekLeft: (S, v) => (v.left ? t(L.weekMore, v.left) : t(L.weekDone)),
+  weekLeft: (S, v) => (v.left ? tn(L.weekMore, L.weekMore, v.left) : t(L.weekDone)),
   records: (S, v) => (v.n === 1 ? t(L.recordOne, v.name) : tn('{0} new best today.', '{0} new bests today.', v.n)),
 }
 
@@ -38,7 +39,9 @@ function build(S, head, facts, max, tail = '') {
   const out = head ? [head] : []
   for (const f of facts) {
     const line = factLine(S, f)
-    if (line && words([...out, line, tail].join(' ')) <= max) out.push(line)
+    if (!line) continue
+    if (words([...out, line, tail].filter(Boolean).join(' ')) > max) break
+    out.push(line)
   }
   if (tail) out.push(tail)
   return out.join(' ')

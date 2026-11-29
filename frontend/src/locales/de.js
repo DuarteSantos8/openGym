@@ -169,7 +169,7 @@ export default {
   "Well done. Rest well.": "Stark. Ruh dich gut aus.",
   "Job done.": "Erledigt.",
   "That’s how it’s done!": "So geht das!",
-  "That will do.": "Das reicht.",
+  "That will do.": "Passt schon.",
   "{0} week in a row.": "{0} Woche in Folge.",
   "{0} weeks in a row.": "{0} Wochen in Folge.",
   "{0} new best today.": "{0} neue Bestleistung heute.",

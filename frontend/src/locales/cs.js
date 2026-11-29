@@ -163,7 +163,7 @@ export default {
   "{0} sets, all time.": "Celkem {0} sérií.",
   "{0} lifted, all time.": "Celkem zvednuto {0}.",
   "That’s your week done.": "Týden máš splněný.",
-  "{0} more to hit your week.": "Do splnění týdne zbývá {0}.",
+  "{0} more to hit your week.": { one: "Do splnění týdne zbývá {0}.", few: "Do splnění týdne zbývají {0}.", many: "Do splnění týdne zbývá {0}.", other: "Do splnění týdne zbývá {0}." },
   "A new best on {0} today.": "Dnes nový rekord v {0}.",
   "Good work.": "Dobrá práce.",
   "Well done. Rest well.": "Výborně. Dobře si odpočiň.",

@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest'
 import { factLine, startText, finishText, weightWords } from './voice-lines.js'
 import { FACT_LINES, CLOSERS, NEWS } from './voice-styles.js'
-import { setLang } from './i18n-core.js'
+import { _setLangState } from './i18n-core.js'
 import de from '../locales/de.js'
+import ru from '../locales/ru.js'
 
 const S = { unit: 'kg' }
 
@@ -43,6 +44,21 @@ describe('voice-lines', () => {
     expect(factLine(S, { kind: 'weekLeft', vals: { left: 0 } })).toBe('That’s your week done.')
     expect(factLine(S, { kind: 'weekLeft', vals: { left: 2 } })).toBe('2 more to hit your week.')
     expect(factLine(S, { kind: 'records', vals: { n: 2, name: '' } })).toBe('2 new bests today.')
+  })
+
+  it('stops at the 50 word limit, in ranked order', () => {
+    const f = { kind: 'weekTotal', vals: { kg: 5 } }
+    const out = startText(S, [{ kind: 'dayPart', vals: { part: 'night' } }, ...Array(6).fill(f)])
+    expect(out.split(/\s+/).length).toBeLessThanOrEqual(50)
+    expect(out.split('lifted this week').length - 1).toBeLessThan(6)
+    expect(out.startsWith('A late one.')).toBe(true)
+  })
+
+  it('reads the plural forms of a pack', () => {
+    _setLangState('ru', ru)
+    try {
+      expect(factLine(S, { kind: 'streak', vals: { weeks: 5 } })).toBe('5 недель подряд.')
+    } finally { _setLangState('en', null) }
   })
 
   it('says nothing for an unknown kind', () => {
