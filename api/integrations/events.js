@@ -85,6 +85,13 @@ function setOut(s) {
 }
 const done = s => (s?.sides ? s.sides.L?.done === true || s.sides.R?.done === true : s?.done === true);
 
+// A time zone Intl knows, or null: the workout's own (the device's, finish-workout.js), else the
+// profile's (Settings → reminder), so a receiver can turn startedAt into a time of day.
+function zoneOf(v) {
+  if (typeof v !== 'string' || !v || v.length > 64) return null;
+  try { new Intl.DateTimeFormat('en-US', { timeZone: v }); return v; } catch { return null; }
+}
+
 export function workoutPayload(w, doc) {
   const exercises = list(w.entries).slice(0, MAX_EXERCISES).map(e => ({
     id: String(e.id).slice(0, 40),
@@ -106,6 +113,7 @@ export function workoutPayload(w, doc) {
     startedAt: start ? new Date(start).toISOString() : null,
     endedAt: end ? new Date(end).toISOString() : null,
     durationMin: start && end && end > start ? Math.round((end - start) / 60000) : null,
+    timeZone: zoneOf(w.tz) || zoneOf(doc?.reminder?.tz),
     unit: doc?.unit === 'lb' ? 'lb' : 'kg',
     bodyweight: num(w.bw),
     totals: { exercises: exercises.length, sets, reps, volume: Math.round(volume * 10) / 10 },
@@ -148,7 +156,7 @@ export function testData(type, now = Date.now()) {
   if (type === 'weighin.logged') return { weighin: { date: new Date(now).toISOString().slice(0, 10), weight: 80, unit: 'kg' } };
   const workout = {
     id: 'test', name: 'Test workout', date: new Date(now).toISOString().slice(0, 10),
-    startedAt: new Date(now - 45 * 60000).toISOString(), endedAt: new Date(now).toISOString(), durationMin: 45,
+    startedAt: new Date(now - 45 * 60000).toISOString(), endedAt: new Date(now).toISOString(), durationMin: 45, timeZone: null,
     unit: 'kg', bodyweight: null, totals: { exercises: 1, sets: 3, reps: 24, volume: 1440 },
     exercises: [{ id: '0025', name: 'barbell bench press', sets: [{ weight: 60, reps: 8 }, { weight: 60, reps: 8 }, { weight: 60, reps: 8 }] }],
     records: [],

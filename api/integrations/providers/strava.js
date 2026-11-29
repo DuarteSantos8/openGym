@@ -58,6 +58,24 @@ function setText(s, unit) {
 }
 
 /**
+ * When the workout started, as Strava's `start_date_local` wants it: the wall-clock time where it
+ * was done, without an offset (#1594). Strava ignores a trailing Z there, so the UTC instant showed
+ * every workout east or west of UTC that many hours off. Without a time zone it stays the instant.
+ */
+export function localStart(w) {
+  const at = w?.startedAt ? new Date(w.startedAt) : null;
+  if (at && !Number.isNaN(at.getTime()) && w.timeZone) {
+    try {
+      const p = Object.fromEntries(new Intl.DateTimeFormat('en-US', { timeZone: w.timeZone, hourCycle: 'h23',
+        year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit' })
+        .formatToParts(at).map(x => [x.type, x.value]));
+      return `${p.year}-${p.month}-${p.day}T${p.hour}:${p.minute}:${p.second}`;
+    } catch { /* a zone this runtime does not know: the instant, as before */ }
+  }
+  return w?.startedAt || (w?.date ? w.date + 'T12:00:00Z' : new Date().toISOString());
+}
+
+/**
  * The activity for a workout (events.js workoutPayload), or null when there is nothing to send:
  * a strength-only workout with strength uploads off.
  */
@@ -91,7 +109,7 @@ export function activityFor(w, { strength = false } = {}) {
   return {
     name,
     sport_type: sport,
-    start_date_local: w.startedAt || (w.date ? w.date + 'T12:00:00Z' : new Date().toISOString()),
+    start_date_local: localStart(w),
     elapsed_time: Math.max(1, Math.round(elapsed)),
     description: lines.join('\n').slice(0, DESC_MAX),
     ...(trainer ? { trainer: 1 } : {}),

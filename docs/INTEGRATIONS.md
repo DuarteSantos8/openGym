@@ -108,6 +108,7 @@ Headers: `Content-Type: application/json`, `User-Agent: openGym-Webhook/1`,
     "startedAt": "2026-10-26T17:30:00.000Z",
     "endedAt": "2026-10-26T18:31:00.000Z",
     "durationMin": 61,
+    "timeZone": "Europe/Zurich",
     "unit": "kg",
     "bodyweight": 80.4,
     "totals": { "exercises": 5, "sets": 17, "reps": 140, "volume": 8420 },
@@ -122,6 +123,9 @@ Headers: `Content-Type: application/json`, `User-Agent: openGym-Webhook/1`,
   }
 }
 ```
+
+`timeZone` is where the workout was done (the device's zone when it was finished), else the
+profile's reminder zone, else `null`; with it, `startedAt` can be shown as the local time of day.
 
 Only completed sets are listed. A set can carry `weight`, `reps`, `seconds` (a timed set),
 `minutes`, `speedKmh`, `distanceKm` (when logged by distance) and `incline` (cardio), `rpe` or `rir`, `warmup: true`, or `sides` with

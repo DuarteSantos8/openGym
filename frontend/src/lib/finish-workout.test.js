@@ -5,6 +5,15 @@ import { buildSessionEntries } from './session-start.js'
 import { makeSideSet, setSideField, toggleSide, WEIGHT_ORIGIN_MANUAL } from './workout-model.js'
 
 describe('completed workout boundary', () => {
+  it('keeps the device\'s time zone when one is given, and nothing that is not a zone name (#1594)', () => {
+    const active = { id: 'a', d: '2026-11-27', start: 1000, routineIds: [], name: 'Push', entries: [] }
+    expect(buildCompletedWorkout(active, { end: 2000, tz: 'Europe/Vilnius' }).tz).toBe('Europe/Vilnius')
+    expect(buildCompletedWorkout({ ...active, tz: 'America/New_York' }, { end: 2000 }).tz).toBe('America/New_York')
+    expect('tz' in buildCompletedWorkout(active, { end: 2000 })).toBe(false)
+    expect('tz' in buildCompletedWorkout(active, { end: 2000, tz: 'x"; drop' })).toBe(false)
+    expect('tz' in buildCompletedWorkout(active, { end: 2000, tz: 42 })).toBe(false)
+  })
+
   it('builds the same legacy-shaped record doFinishWorkout stores and keeps it visible', () => {
     const active = {
       id: 'active-1', d: '2026-08-08', start: 1000, routineIds: ['routine-1'], name: 'Push', bw: 80,
