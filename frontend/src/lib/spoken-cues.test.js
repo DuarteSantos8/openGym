@@ -481,7 +481,7 @@ describe('a line about each set, by level (#1393)', () => {
     st.active.backfill = {}; st.active.d = '2026-01-05'; st.active.start = 5
     bindCueState(() => st)
     cues.began()
-    expect(said()[1]).toBe('Last time, 60 kilos for 7 reps.')
+    expect(said()[0]).toMatch(/Last time, 60 kilos for 7 reps\./)
   })
   test('a line that needs the exercise’s name is not said without one', () => {
     const nameless = [set(80, 8, true), set(80, 8, true), set(80, 8)]
@@ -685,10 +685,24 @@ describe('the exercise briefing (#1393)', () => {
     expect(said()).toEqual(['Bench Press. 3 sets of 8 reps at 80 kilos.'])
   })
   test('a rest before a new exercise: outcome, milestone, then the briefing', () => {
-    const s = { ...S([bench([set(80, 9, true), set(80, 9, true)], { target: { mode: 'reps', sets: 2, reps: 8 } }), row([set(60, 10), set(60, 10)])]), ...past(BN, [[80, 8], [80, 8]]) }
+    const s = { ...S([bench([set(80, 9, true, { at: 5 }), set(80, 9, true, { at: 6 })], { target: { mode: 'reps', sets: 2, reps: 8 } }), row([set(60, 10), set(60, 10)])]), ...past(BN, [[80, 8], [80, 8]]) }
+    s.workouts.push({ id: 'w1', d: '2025-12-01', start: 1, entries: [{ id: 'u-filler', sets: Array.from({ length: 96 }, () => set(50, 5, true)) }] })
+    s.workouts.forEach(w => { w.start = 1 }); s.active.start = 2
     bindCueState(() => s)
     cues.restStarted(0, 1, 90)
-    expect(said()).toEqual(['1 rep more than last time.', 'Row. 2 sets of 10 reps at 60 kilos. You have 90 seconds to rest. Get everything ready.'])
+    expect(said()).toEqual(['1 rep more than last time.', '100 sets, all time.', 'Row. 2 sets of 10 reps at 60 kilos. You have 90 seconds to rest. Get everything ready.'])
+  })
+  test('a restarted rest does not brief again, and "once per rest" adds no style line after a briefing', () => {
+    const s = S([bench([set(80, 8, true)]), row([set(60, 10), set(60, 10)])], { cueStyle: 'calm' })
+    bindCueState(() => s)
+    cues.restStarted(0, 0, 60)
+    expect(said()).toEqual([expect.stringMatching(/^Row\. 2 sets of 10 reps at 60 kilos\. You have 1 minute/)])
+    speak.mockClear()
+    cues.restStarted(0, 0, 75)
+    expect(said()[0]).toBe('Row. Set 1, 60 kilos, 10 reps')
+  })
+  test('an exercise already under way (ticked out of order) is not briefed', () => {
+    expect(briefingText(S([bench([set(80, 8), set(80, 8, true)])]), { idx: 0, i: 0 })).toBe('')
   })
   test('a rest within an exercise keeps the set line; "end" keeps it for a new exercise', () => {
     const s = S([bench([set(80, 8, true), set(80, 8)])])
@@ -701,11 +715,27 @@ describe('the exercise briefing (#1393)', () => {
     cues.restStarted(0, 0, 60)
     expect(said()).toEqual(['Row. Set 1, 60 kilos, 10 reps'])
   })
-  test('a briefing that throws falls back to the set line', () => {
-    const s = S([bench([set(80, 8), set(80, 8)])]); s.workouts = []
-    s.active.entries[0].sets[0] = { w: 80, r: 8, done: false, sides: 5 }
+  // member B's sets has no find(): only briefingText's workRow calls it, the set line of A works.
+  const broken = () => {
+    const x = entry('u-x', [set(80, 8, true)], { mode: 'reps' }, { n: 'Squat' })
+    const A = bench([set(80, 8), set(80, 8)], { sg: 'g' })
+    const B = row([set(60, 10)], { sg: 'g' }); B.sets.find = undefined
+    return { ...S([x, A, B]), ...past(BN, [[80, 8]]) }
+  }
+  test('a briefing that throws falls back to the set line and intro, at the start and at a rest', () => {
+    const s = broken(); s.active.cur = 1
     bindCueState(() => s)
     expect(() => cues.began()).not.toThrow()
-    expect(said().length).toBeGreaterThan(0)
+    expect(said().slice(-2)).toEqual(['Bench Press. Set 1, 80 kilos, 8 reps', 'Last time, 80 kilos for 8 reps.'])
+    speak.mockClear()
+    bindCueState(() => broken())
+    expect(() => cues.restStarted(0, 0, 60)).not.toThrow()
+    expect(said()).toEqual(['Bench Press. Set 1, 80 kilos, 8 reps', 'Last time, 80 kilos for 8 reps.'])
+  })
+  test('a backfill is briefed at its start too', () => {
+    const s = S([bench([set(80, 8), set(80, 8)])]); s.workouts = []; s.active.backfill = {}
+    bindCueState(() => s)
+    cues.began()
+    expect(said()).toEqual(['Bench Press. 2 sets of 8 reps at 80 kilos.'])
   })
 })

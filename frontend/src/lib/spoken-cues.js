@@ -301,6 +301,8 @@ function lastTimeLine(S, entry) {
 // "Bench Press. Last time, 80 kilos for 8 reps. 2 warm-up sets, building up to 60 kilos. Then 3 sets
 // of 8 reps at 80 kilos." The weight and the amount of a work set, joined the ways the lines below say.
 const forWords = ({ w, amt }) => (w && amt ? t(BRIEF.for, w, amt) : amt || w)
+// A row already done (ticked out of order): the exercise is under way, no briefing.
+const started = e => (e.sets || []).some(x => !notDone(x))
 const restWords = sec => (sec >= 60 && sec % 60 === 0 ? tn('{0} minute', '{0} minutes', sec / 60) : tn('{0} second', '{0} seconds', sec))
 
 /**
@@ -316,7 +318,7 @@ export function briefingText(S, next, { restSec = 0 } = {}) {
   const workRow = e => { const v = viewEntry(S, e) || e; return v.sets.find(x => !isWarmupRow(x)) || v.sets[0] }
   const restLine = restSec > 0 ? t(BRIEF.rest, restWords(restSec)) : ''
   if (unit.length > 1) {
-    if (!unit.every(j => entries[j].sets?.[0] && notDone(entries[j].sets[0]))) return ''
+    if (unit.some(j => !entries[j].sets?.[0] || started(entries[j]))) return ''
     const list = new Intl.ListFormat(dateLocale(), { type: 'conjunction' }).format(unit.map(j => nameOf(entries[j])))
     const members = unit.map(j => {
       const e = entries[j]
@@ -324,7 +326,7 @@ export function briefingText(S, next, { restSec = 0 } = {}) {
     })
     return [t(entry.sgCircuit ? BRIEF.circuit : BRIEF.superset, list), ...members, restLine].filter(Boolean).join(' ')
   }
-  if (next.i !== 0) return ''
+  if (next.i !== 0 || started(entry)) return ''
   const view = viewEntry(S, entry) || entry
   const mode = modeOfEntry(entry)
   const uw = exUnitOf(S, entry.id)
@@ -333,7 +335,7 @@ export function briefingText(S, next, { restSec = 0 } = {}) {
   const work = view.sets.filter(x => !isWarmupRow(x)).map(x => rowWords(x, entry, mode, uw))
   const n = work.length
   const same = work.every(x => x.w === work[0]?.w && x.amt === work[0]?.amt)
-  const then = warm.length > 0 || !!lastTimeLine(S, entry)
+  const then = top > 0 || !!lastTimeLine(S, entry)
   let sets = ''
   const { w, amt } = work[0] || {}
   if (n && same) sets = w && amt
@@ -363,7 +365,7 @@ export const cues = {
     // says only that; an own clip for the moment is played in place of the news line.
     // A new exercise (or group) is briefed in place of its set line and intro: outcome, milestone, briefing.
     let brief = ''
-    if (level !== 'end') { try { brief = briefingText(S, next, { restSec }) } catch { /* the set line below */ } }
+    if (level !== 'end' && !again) { try { brief = briefingText(S, next, { restSec }) } catch { /* the set line below */ } }
     let news = again || wasRecord || level === 'end' ? '' : newsLine(S, forIdx, forSet, next, !!brief)
     if (level === 'rest' && news && voiceClipsOf(S, m).length) news = ''
     if (!brief) say(S, restStartText(S, forIdx))
@@ -374,7 +376,7 @@ export const cues = {
       if (line) { milestonesSaid.push(ms.vals); say(S, line) }
     }
     if (brief) say(S, brief)
-    if (level === 'end' || (news && level === 'rest')) return
+    if (level === 'end' || ((news || brief) && level === 'rest')) return
     if (wasRecord && level !== 'every') return
     moment(S, m)
   },
@@ -412,7 +414,7 @@ export const cues = {
       } catch { /* the first set is still said below */ }
     }
     let brief = ''
-    if (cueLevelOf(S) !== 'end' && !S.active.backfill) { try { brief = briefingText(S, { idx: S.active.entries.indexOf(entry), i }) } catch { /* the set line below */ } }
+    if (cueLevelOf(S) !== 'end') { try { brief = briefingText(S, { idx: S.active.entries.indexOf(entry), i }) } catch { /* the set line below */ } }
     if (brief) say(S, brief)
     else say(S, setCueText(S, entry, i, { name: nameOf(entry) || null }))
     if (!brief && cueLevelOf(S) !== 'end' && cueStyleOf(S) !== 'own') { const intro = introLine(S, { idx: S.active.entries.indexOf(entry), i }); if (intro) say(S, intro) }
