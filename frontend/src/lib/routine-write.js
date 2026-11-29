@@ -74,10 +74,11 @@ function applyWarmups(S, slot, want, unit, at, problems) {
         const own = unit === profileUnit ? w : (unit === 'lb' ? w * LB_TO_KG : w / LB_TO_KG)
         if (own === 0) pct = 0
         else if (!(work > 0)) { problems.push({ field: `${here}.weight`, problem: 'this exercise has no planned weight to measure the load against: give percent, or a weight for the exercise' }); return }
-        else pct = Math.round((own / work) * 100)
+        else pct = (own / work) * 100
       }
+      // Checked before rounding: a load just above zero is not the body alone, nor 95.4% a 95% row.
       if (pct == null || (pct !== 0 && (pct < OWN_PCT_MIN || pct > OWN_PCT_MAX))) {
-        problems.push({ field: here, problem: `the load is ${pct}% of the work weight; a warm-up sits between ${OWN_PCT_MIN}% and ${OWN_PCT_MAX}% (0: the body alone)` }); return
+        problems.push({ field: here, problem: `the load is ${Math.round(pct * 10) / 10}% of the work weight; a warm-up sits between ${OWN_PCT_MIN}% and ${OWN_PCT_MAX}% (0: the body alone)` }); return
       }
       out = { wp: Math.round(pct), r: reps }
     }

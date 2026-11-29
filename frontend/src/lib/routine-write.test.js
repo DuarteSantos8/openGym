@@ -116,6 +116,14 @@ describe('warm-ups', () => {
     expect(r.problems[2].problem).toMatch(/125%/)
     expect(JSON.stringify(S)).toBe(before)
   })
+  test('the range is checked before rounding: a load near zero is not the body alone', () => {
+    const S = base()
+    const r = updateRoutine(S, 'r1', { exercises: [{ exercise: '0025', weight: 100, warmups: [{ weight: 0.4, reps: 5 }, { weight: 95.4, reps: 1 }, { percent: 4.6, reps: 8 }] }, { exercise: '0025' }] })
+    expect(r.problems.map(p => p.field)).toEqual(['exercises[0].warmups[0]', 'exercises[0].warmups[1]', 'exercises[0].warmups[2]'])
+    expect(r.problems[0].problem).toMatch(/0\.4%/)
+    const ok = updateRoutine(base(), 'r1', { exercises: [{ exercise: '0025', weight: 100, warmups: [{ weight: 52.6, reps: 5 }, { percent: 94.6, reps: 1 }] }, { exercise: '0025' }] })
+    expect(ok.routine.ex[0].warmupRows).toEqual([{ wp: 53, r: 5 }, { wp: 95, r: 1 }])
+  })
   test('holds, cardio and too many rows are refused', () => {
     const r = createRoutine(base(), { name: 'X', exercises: [
       { exercise: 'plank', seconds: 60, warmups: [{ percent: 50, reps: 5 }] },
