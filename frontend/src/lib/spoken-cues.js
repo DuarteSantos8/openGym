@@ -39,7 +39,7 @@ import { viewEntry, exUnitOf, shownWeight } from './ex-unit.js'
 import { speak, hush, voiceOpts, speechRateNum } from './speech.js'
 import { useCaption, caption } from './voice-caption.js'
 import { isNatural } from './natural-voice.js'
-import { weightWords, speechMs, durationWords, factLine, startText, finishText, usedFacts, speakableNote } from './voice-lines.js'
+import { spokenName, weightWords, speechMs, durationWords, factLine, startText, finishText, usedFacts, speakableNote } from './voice-lines.js'
 import { factsFor } from './voice-facts.js'
 import { rankFacts, noteSaid } from './voice-news.js'
 import { prepareNative } from './rest-alert.js'
@@ -127,8 +127,7 @@ export function restStartText(S, forIdx) {
   if (!next) return ''
   const entry = S.active.entries[next.idx]
   const other = next.idx !== forIdx
-  const ex = EXIDX[entry.id]
-  const name = other ? (ex ? exerciseNameFor(ex) : (entry.n || '')) || null : null
+  const name = other ? nameOf(entry) || null : null
   return setCueText(S, entry, next.i, { name })
 }
 
@@ -235,7 +234,7 @@ function moment(S, name) {
 }
 const hasSomething = (S, name) => voiceClipsOf(S, name).length > 0 || linesFor(S, name).length > 0
 
-const nameOf = entry => { const ex = EXIDX[entry?.id]; return (ex ? exerciseNameFor(ex) : (entry?.n || '')) || '' }
+const nameOf = entry => { const ex = EXIDX[entry?.id]; return spokenName((ex ? exerciseNameFor(ex) : (entry?.n || '')) || '') }
 const repsWords = (r, side) => (side ? tn('{0} rep per side', '{0} reps per side', r) : tn('{0} rep', '{0} reps', r))
 
 // The set a record trophy was just shown for (cheerRecord runs before the rest starts), so that

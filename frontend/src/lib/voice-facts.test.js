@@ -2,6 +2,7 @@ import { describe, it, expect } from 'vitest'
 import { factsFor, LADDERS } from './voice-facts.js'
 import { EXIDX } from './exercises.js'
 import { exerciseNameFor } from './i18n-core.js'
+import { spokenName } from './voice-lines.js'
 
 const NOW = new Date(2026, 10, 19, 18, 30).getTime() // a Thursday evening
 const iso = (off) => { const d = new Date(NOW); d.setDate(d.getDate() + off); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0') }
@@ -133,6 +134,11 @@ describe('voice-facts', () => {
     expect(get(factsFor(S(3), 'finish', { now: NOW, workout: wk(0) }), 'weekLeft')).toBeUndefined()
   })
 
+  it('the record name starts with a capital (display only)', () => {
+    const S = { workouts: base, customEx: [{ id: 'x1', n: 'barbell bench press' }] }
+    expect(get(factsFor(S, 'finish', { now: NOW, workout: wk(0, { prs: ['x1'] }) }), 'records')).toEqual({ n: 1, name: 'Barbell bench press' })
+  })
+
   it('records counts distinct exercises', () => {
     const S = { workouts: base, customEx: [{ id: 'x1', n: 'Test Press' }] }
     expect(get(factsFor(S, 'finish', { now: NOW, workout: wk(0, { prs: ['x1', 'x1'] }) }), 'records')).toEqual({ n: 1, name: 'Test Press' })
@@ -214,7 +220,7 @@ describe('voice-facts', () => {
   })
 
   it('names an exercise the way the set line does: the shown catalogue name, else the custom name', () => {
-    const shown = exerciseNameFor(EXIDX['0025'])
+    const shown = spokenName(exerciseNameFor(EXIDX['0025']))
     expect(get(factsFor({ workouts: base }, 'finish', { now: NOW, workout: wk(0, { prs: ['0025'] }) }), 'records').name).toBe(shown)
     const mk = (kg, off) => wk(off, { entries: [{ id: '0025', sets: [set(kg, 5)] }] })
     const S = { workouts: [...base, mk(100, -25), mk(105, -14), mk(110, -3)], active: { entries: [{ id: '0025', sets: [] }] } }

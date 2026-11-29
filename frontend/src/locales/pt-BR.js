@@ -4661,6 +4661,8 @@ export const PT_BR_OVERRIDES = {
   "About {0} lifted this week, more than at this point last week.": "Você levantou cerca de {0} esta semana, mais do que no mesmo ponto da semana passada.",
   "{0} round.": "{0} rodada.",
   "{0} rounds.": "{0} rodadas.",
+  "Last week at this point, it was {0} workout.": "Na semana passada, nesse mesmo ponto, foi {0} treino.",
+  "Last week at this point, it was {0} workouts.": "Na semana passada, nesse mesmo ponto, foram {0} treinos.",
   "Well earned. Enjoy it.": "Bem merecido. Aproveite.",
 }
 

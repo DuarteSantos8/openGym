@@ -92,6 +92,7 @@ describe('voice-news', () => {
     expect(rankFacts([{ kind: 'weekCount' }], said, { max: 3, at: 1 })).toEqual([]);
     expect(kinds(rankFacts([{ kind: 'weekCount' }], said, { max: 3, at: 2 }))).toEqual(['weekCount']);
     // Cut by max, the week comparison covers nothing: the count is said.
+    expect(kinds(rankFacts([{ kind: 'weekTotal' }, { kind: 'weekVsSamePoint' }], [], { max: 3, at: 1 }))).toEqual(['weekVsSamePoint']); // one subject: the higher-ranked is said
     expect(kinds(rankFacts([{ kind: 'records' }, { kind: 'weekVsSamePoint' }, { kind: 'weekCount' }], [], { max: 1, at: 3 }))).toEqual(['records']);
     expect(kinds(rankFacts([{ kind: 'weekVsSamePoint' }, { kind: 'weekCount' }, { kind: 'streak' }], [], { max: 2, at: 3 }))).toEqual(['weekVsSamePoint', 'streak']);
   });

@@ -111,8 +111,16 @@ describe('speakableNote', () => {
   it('drops symbols and emoji, and keeps the words', () => {
     const out = speakableNote('SESIÓN: máx. ~75 min · 4x8 → RIR 2 💪 *tempo* #3 a_b | c')
     expect(out).not.toMatch(/[~·→*#_|💪]/u)
-    expect(out).toContain('4x8')
+    expect(out).toContain('4 times 8 to RIR 2')
     expect(out).toContain('RIR 2')
+  })
+  it('reads gym shorthand: times, at, to; links dropped', () => {
+    expect(speakableNote('Do 3x10 @ 80kg')).toBe('Do 3 times 10 at 80kg.')
+    expect(speakableNote('4 × 8 then 80 → 85')).toBe('4 times 8 then 80 to 85.')
+    expect(speakableNote('4x8 -> RIR 2')).toBe('4 times 8 to RIR 2.')
+    expect(speakableNote('See https://example.com/x and www.example.org now')).toBe('See and now.')
+    expect(speakableNote('Pause @\n→ Squeeze')).toBe('Pause. Squeeze.')
+    expect(speakableNote('box 4xl size')).toBe('box 4xl size.')
   })
   it('turns line breaks into sentence ends', () => {
     expect(speakableNote('Grip wide\nElbows in.\n\nPause at the bottom')).toBe('Grip wide. Elbows in. Pause at the bottom.')
@@ -199,7 +207,8 @@ describe('speakableNote', () => {
       expect(out).not.toContain('record books')
     })
     it('says last week only when the start said the count', () => {
-      expect(factLine(S, { kind: 'weekVsSamePoint', vals: { n: 3, before: 2, beforeOnly: true } })).toBe('Last week at this point, it was 2.')
+      expect(factLine(S, { kind: 'weekVsSamePoint', vals: { n: 3, before: 2, beforeOnly: true } })).toBe('Last week at this point, it was 2 workouts.')
+      expect(factLine(S, { kind: 'weekVsSamePoint', vals: { n: 3, before: 1, beforeOnly: true } })).toBe('Last week at this point, it was 1 workout.')
     })
     it('the record closer does not look ahead: "Tomorrow: Legs A." comes before it, not a rest wish', () => {
       const out = finishText(S, [{ kind: 'records', vals: { n: 2 } }, { kind: 'planNext', vals: { when: 'tomorrow', name: 'Legs A' } }], 40)

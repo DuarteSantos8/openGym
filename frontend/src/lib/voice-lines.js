@@ -1,10 +1,13 @@
 // Turns the facts of voice-facts.js into spoken lines. One neutral set of lines for every style;
 // only the closer at the end follows the style. The clock is not read here.
-import { t, tn, tnf } from './i18n-core.js'
+import { t, tn, tnf, dateLocale } from './i18n-core.js'
 import { fmtNum } from './format.js'
 import { exUnitOf, shownWeight, profileUnit } from './ex-unit.js'
 import { closing } from './voice-news.js'
 import { cueStyleOf, NEWS, FACT_LINES as L, CLOSERS } from './voice-styles.js'
+
+/** An exercise name as it is spoken and captioned: first letter capital (catalogue names are lower case). Display only. */
+export const spokenName = n => (n ? n.charAt(0).toLocaleUpperCase(dateLocale()) + n.slice(1) : '')
 
 /** A weight said in words, in the unit given ("80 kilos", "45 pounds"). */
 export const weightWords = (w, unit) => (unit === 'lb' ? tnf('{0} pound', '{0} pounds', w, fmtNum(w)) : tnf('{0} kilo', '{0} kilos', w, fmtNum(w)))
@@ -20,7 +23,13 @@ export const speechMs = (text, rate = 1) => Math.round((350 + String(text || '')
  *  that would cross it is dropped too.
  *  '' for none. */
 export function speakableNote(text, maxMs = 30000, rate = 1, hard = false) {
-  const flat = String(text || '').replace(/[·•→~*#_|\uFE0F\u200D\u20E3]|\p{Extended_Pictographic}|\p{Emoji_Modifier}|\p{Regional_Indicator}/gu, ' ')
+  // Gym shorthand first, while the symbols are still there (R51): links go, "a @ b" and "a → b" become words, "3x10" "3 times 10".
+  const W = '([\\p{L}\\p{N}]+(?:[.,]\\p{N}+)*)'
+  const words = String(text || '').replace(/(?:https?:\/\/|www\.)\S+/gi, ' ')
+    .replace(new RegExp(`${W}[ \\t]*@[ \\t]*${W}`, 'gu'), (_, a, b) => t('{0} at {1}', a, b))
+    .replace(new RegExp(`${W}[ \\t]*(?:→|->)[ \\t]*${W}`, 'gu'), (_, a, b) => t('{0} to {1}', a, b))
+    .replace(/(?<![\p{L}\p{N}.,])(\d+(?:[.,]\d+)?)\s*[x×]\s*(\d+(?:[.,]\d+)?)(?![.,]?\d)/gu, (_, a, b) => t('{0} times {1}', a, b))
+  const flat = words.replace(/->|[·•→@~*#_|\uFE0F\u200D\u20E3]|\p{Extended_Pictographic}|\p{Emoji_Modifier}|\p{Regional_Indicator}/gu, ' ')
     .split(/[\r\n]+/).map(l => l.replace(/\s+/g, ' ').trim()).filter(l => /[\p{L}\p{N}]/u.test(l))
     .map(l => l.replace(/[,;:]$/, '.')).map(l => (/[.!?…。！？।؟۔]$/.test(l) ? l : l + '.')).join(' ')
   let out = ''
@@ -73,7 +82,7 @@ const LINES = {
   planToday: (S, v) => (v.n > v.of ? t(L.weekCount, v.n) : v.name ? t(L.planToday, v.name, v.n, v.of) : t(L.planTodayFree, v.n, v.of)),
   planNext: (S, v) => t(v.rest ? (v.when === 'tomorrow' ? L.tomorrowRest : L.nextRest) : v.when === 'tomorrow' ? L.tomorrow : L.nextTime, v.name),
   weekCount: (S, v) => t(L.weekCount, v.n),
-  weekVsSamePoint: (S, v) => v.beforeOnly ? t(L.weekVsSamePointBefore, v.before) : t(L.weekVsSamePoint, tn('{0} workout', '{0} workouts', v.n), v.before),
+  weekVsSamePoint: (S, v) => v.beforeOnly ? tn('Last week at this point, it was {0} workout.', 'Last week at this point, it was {0} workouts.', v.before) : t(L.weekVsSamePoint, tn('{0} workout', '{0} workouts', v.n), v.before),
   weekTotal: (S, v) => { const [w, about] = weekWords(S, v.kg); return t(about ? L.weekTotalAbout : L.weekTotal, w) },
   trend4w: (S, v) => t(L.trend4w, v.name, weightWords(Math.round(shownWeight(S, v.id, v.kg)), exUnitOf(S, v.id))),
   todayVsUsual: (S, v) => t(L.todayVsUsual, v.name),

@@ -13,6 +13,7 @@ import { isWarmupRow } from './workout-model.js'
 import { EXIDX } from './exercises.js'
 import { exerciseNameFor, dateLocale } from './i18n-core.js'
 import { shownWeight } from './ex-unit.js'
+import { spokenName } from './voice-lines.js'
 import { queueOf, queueView, weekTally } from './queue.js'
 import { daySessions } from './day-sessions.js'
 import { refillAfter, sequenceOf, isSimpleSequence, segmentAt } from './rotation.js'
@@ -28,7 +29,7 @@ const DAY = 86400000
 // The upper middle on an even count, on purpose: a stricter bar, never a false "more than usual".
 const median = a => { const s = [...a].sort((x, y) => x - y); return s[Math.floor(s.length / 2)] }
 // The name the set line says: the catalogue name in the app's language, else the custom exercise's, else '' (no fact then).
-const exName = (S, id) => (EXIDX[id] ? exerciseNameFor(EXIDX[id]) : (S.customEx || []).find(c => c.id === id)?.n) || ''
+const exName = (S, id) => spokenName((EXIDX[id] ? exerciseNameFor(EXIDX[id]) : (S.customEx || []).find(c => c.id === id)?.n) || '')
 // The routines a workout was made of, as one key: a combined A+B day is only like other A+B days.
 const routinesKey = w => [...(w.routineIds?.length ? w.routineIds : w.routineId ? [w.routineId] : [])].sort().join('+')
 // The plan helpers read these arrays unguarded; a state without them is a state with no plan.

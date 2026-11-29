@@ -13,7 +13,7 @@ const DAY = 86400000;
 // The calendar day of a timestamp, as a number: a window counted in days never moves with the hour or a clock change.
 const dayNo = (ms) => { const d = new Date(ms); return Math.round(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / DAY); };
 // A fact that already says another's number: "3 workouts this week, 2 at this point last week" is the week count too.
-const COVERS = { weekCount: ['weekVsSamePoint', 'planToday'] };
+const COVERS = { weekCount: ['weekVsSamePoint', 'planToday'], weekTotal: ['weekVsSamePoint'], weekVsSamePoint: ['weekTotal'] };
 
 // The facts that close a recap, after the ranked ones and outside the word budget: week done, then what comes next.
 export const closing = (f) => f.kind === 'planNext' || (f.kind === 'weekLeft' && !f.vals?.left);
