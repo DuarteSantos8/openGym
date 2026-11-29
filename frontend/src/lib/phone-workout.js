@@ -40,6 +40,8 @@ const LAST_REST_MS = 5 * 60e3
 // The set's heart rate is worked out this long after its tick, so the readings up to it are in.
 const SETTLE_MS = 3000
 const RESTS_KEY = 'gym_phone_rests'
+// Times a workout gets its session started again after iOS ended it or a start did not take.
+const MAX_RESTARTS = 3
 
 /** Whether a workout is one measured live on this phone (not logged afterwards, not the tour's). */
 export function isLiveWorkout(A, { tourSandbox = false } = {}) {
@@ -237,6 +239,9 @@ export async function startPhoneWorkout ({ useStore, useUI, apply, watch }) {
   const keepRests = () => { if (running) writeRests({ wid: running.wid, rests }) }
   let waitTm = null, settleTm = null, busy = Promise.resolve()
   let recovered = false
+  // Sessions started again for a workout whose session iOS ended on its own (another workout took
+  // over, a start that did not take): a few per workout, never a loop against Apple's Fitness app.
+  const restarts = new Map()
 
   const getS = () => useStore.getState().S
   const ready = () => useStore.getState().ready !== false
@@ -295,10 +300,26 @@ export async function startPhoneWorkout ({ useStore, useUI, apply, watch }) {
       } catch { /* nothing to recover */ }
     }
     if (running && A?.id !== running.wid) { await stop(true); return evaluateNow() }
+    // The page thinks a session runs, but iOS ended it (didFailWithError): gone, so the AirPods
+    // stopped measuring. Forgotten here, and started again below while the plan still wants one.
+    if (running) {
+      let alive = true
+      try { alive = (await p.PW.status())?.running !== false } catch { alive = true }
+      if (!alive) {
+        const n = (restarts.get(running.wid) || 0) + 1
+        restarts.set(running.wid, n)
+        running = null
+        latest = null
+        tellLive()
+        if (n > MAX_RESTARTS) return
+      }
+    }
     const info = await watchInfo()
     const plan = phoneSessionPlan({
       supported, healthOn, S, now: Date.now(),
-      watch: info, watchClaimed: !!(A?.id && watch?.claimed?.(A.id)), running: !!running,
+      // A workout whose session iOS ended counts as one that has a session: past ten minutes it
+      // would be 'stale' otherwise, and never measured again.
+      watch: info, watchClaimed: !!(A?.id && watch?.claimed?.(A.id)), running: !!running || !!(A?.id && restarts.has(A.id)),
     })
     if (!plan.run) {
       // The watch took it, or Apple Health went off: the phone's session goes, unsaved.
@@ -307,9 +328,10 @@ export async function startPhoneWorkout ({ useStore, useUI, apply, watch }) {
       return
     }
     if (!running) {
+      if ((restarts.get(A.id) || 0) > MAX_RESTARTS) return
       try {
         const res = await p.PW.start({ wid: A.id, type: plannedType(A.entries) || undefined })
-        if (!res?.ok) return
+        if (!res?.ok) { restarts.set(A.id, (restarts.get(A.id) || 0) + 1); return }
         running = { wid: A.id, start: Number(res.start) || Date.now() }
         rests = {}
         keepRests()
@@ -332,10 +354,11 @@ export async function startPhoneWorkout ({ useStore, useUI, apply, watch }) {
     if (s.ready && !prev.ready) { evaluate(); return }
     if (s.S === prev.S && s.tourSandbox === prev.tourSandbox) return
     const A = s.S?.active, B = prev.S?.active
-    if (A?.id !== B?.id || !!A?.backfill !== !!B?.backfill || s.tourSandbox !== prev.tourSandbox) { doneCount = -1; evaluate() }
-    if (running && A?.id === running.wid) {
+    if (A?.id !== B?.id || !!A?.backfill !== !!B?.backfill || s.tourSandbox !== prev.tourSandbox) { doneCount = countDone(A); evaluate() }
+    if (A?.id && isLiveWorkout(A)) {
       const n = countDone(A)
-      if (n !== doneCount) { doneCount = n; settle() }
+      // Each tick also checks that the session is still there (and starts one that never took).
+      if (n !== doneCount) { doneCount = n; if (running && A.id === running.wid) settle(); evaluate() }
     }
   })
   const offUI = useUI.subscribe((s, prev) => {
@@ -345,6 +368,8 @@ export async function startPhoneWorkout ({ useStore, useUI, apply, watch }) {
     settle()
   })
   const offClaim = watch?.onClaim?.(() => evaluate()) || (() => {})
+  // iOS ended the session on its own: decided again straight away.
+  const subEnded = await Promise.resolve(p.PW.addListener('sessionEnded', () => evaluate())).catch(() => null)
   const sub = await Promise.resolve(p.PW.addListener('heartRate', e => {
     const bpm = Math.round(Number(e?.bpm)), at = Number(e?.at) || Date.now()
     if (!running || !(bpm >= 25 && bpm <= 250)) return
@@ -356,7 +381,7 @@ export async function startPhoneWorkout ({ useStore, useUI, apply, watch }) {
   const onVisible = () => { if (document.visibilityState === 'visible') { evaluate(); settle() } }
   document.addEventListener('visibilitychange', onVisible)
   evaluate()
-  return () => { offStore(); offUI(); offHealth(); offClaim(); sub?.remove?.(); document.removeEventListener('visibilitychange', onVisible); clearTimeout(waitTm); clearTimeout(settleTm) }
+  return () => { offStore(); offUI(); offHealth(); offClaim(); sub?.remove?.(); subEnded?.remove?.(); document.removeEventListener('visibilitychange', onVisible); clearTimeout(waitTm); clearTimeout(settleTm) }
 }
 
 // Test seams.
