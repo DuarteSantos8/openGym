@@ -22,6 +22,22 @@ export { expect }
 
 export const click = locator => locator.first().evaluate(el => el.click())
 
+/**
+ * Change the stored state for the next load of `page`. `fn(arg)` runs on that load before any app
+ * code, so the running app cannot write its own copy over the change between the write and the
+ * reload (seen on WebKit: a boot-time save landed 5 ms after a direct write and dropped it).
+ * `fn` must be self-contained, as for page.evaluate. The caller reloads or navigates.
+ */
+let seeds = 0
+export async function seedOnNextLoad(page, fn, arg) {
+  const once = JSON.stringify(`og-e2e-seed-${++seeds}`)
+  await page.addInitScript({ content: `(() => {
+    if (sessionStorage.getItem(${once})) return
+    sessionStorage.setItem(${once}, '1');
+    (${fn.toString()})(${JSON.stringify(arg) ?? 'undefined'})
+  })()` })
+}
+
 /** Dismiss the first-run tour if it is showing. */
 export async function skipTour(page) {
   const skip = page.getByRole('button', { name: 'Skip' })
@@ -48,7 +64,7 @@ export async function enterAsGuest(page, workouts) {
   await click(page.getByRole('button', { name: 'Continue without account' }))
   await expect.poll(() => page.evaluate(() => localStorage.getItem('gym_guest'))).toBeTruthy()
   if (workouts?.length) {
-    await page.evaluate(w => {
+    await seedOnNextLoad(page, w => {
       const S = JSON.parse(localStorage.getItem('gym_state_v1') || '{}')
       S.workouts = [...w, ...(S.workouts || [])]
       localStorage.setItem('gym_state_v1', JSON.stringify(S))

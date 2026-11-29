@@ -1,4 +1,4 @@
-import { test, expect, click, enterAsGuest, openRoute, workout } from './fixtures.mjs'
+import { test, expect, click, enterAsGuest, openRoute, workout, seedOnNextLoad } from './fixtures.mjs'
 
 for (const reduced of [false, true]) {
   test('a device workout saves with ' + (reduced ? 'reduced motion' : 'workout haptics'), async ({ page, context }) => {
@@ -11,7 +11,7 @@ for (const reduced of [false, true]) {
       })
     })
     await enterAsGuest(page, [workout(1, '0025', 2)])
-    await page.evaluate(() => {
+    await seedOnNextLoad(page, () => {
       const S = JSON.parse(localStorage.getItem('gym_state_v1'))
       Object.assign(S, {sound: false, vibrate: true, workoutView:'list', active: {
         id:'active', d:S.workouts[0].d, start:Date.now(), name:'Test session', cur:0, workoutView:'list',

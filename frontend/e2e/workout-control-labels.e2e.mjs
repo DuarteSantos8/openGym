@@ -1,5 +1,5 @@
 import AxeBuilder from '@axe-core/playwright'
-import { test, expect, enterAsGuest, openRoute, click } from './fixtures.mjs'
+import { test, expect, enterAsGuest, openRoute, click, seedOnNextLoad } from './fixtures.mjs'
 
 async function textFits(locator) {
   return locator.evaluateAll(els => els.every(el => {
@@ -50,7 +50,7 @@ for (const lang of ['de', 'ru', 'ar', 'fa']) {
     await page.setViewportSize({width:320,height:844})
     await page.emulateMedia({ reducedMotion: 'reduce', colorScheme: 'dark' })
     await enterAsGuest(page)
-    await page.evaluate(lang => {
+    await seedOnNextLoad(page, lang => {
       const s = JSON.parse(localStorage.getItem('gym_state_v1') || '{}')
       s.lang = lang; s.langAuto = false; s.theme = 'dark'; s.workoutView = 'cards'
       s.active = { id:'qa', d:'2026-11-27', start:Date.now(), name:'QA', cur:0, entries:[

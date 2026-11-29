@@ -1,9 +1,9 @@
 import { zipSync, strToU8 } from 'three/addons/libs/fflate.module.js'
-import { test, expect, click, enterAsGuest, openRoute } from './fixtures.mjs'
+import { test, expect, click, enterAsGuest, openRoute, seedOnNextLoad } from './fixtures.mjs'
 
 test('guest loads an OpenNutriTracker ZIP locally, confirms, and reopens the diary offline', async ({ page, context }, testInfo) => {
   await enterAsGuest(page)
-  await page.evaluate(() => {
+  await seedOnNextLoad(page, () => {
     const state = JSON.parse(localStorage.getItem('gym_state_v1') || '{}')
     state.modules = { ...state.modules, nutrition: true }
     state.theme = 'dark'

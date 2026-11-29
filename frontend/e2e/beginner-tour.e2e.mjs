@@ -1,8 +1,8 @@
-import { test, expect, enterAsGuest } from './fixtures.mjs'
+import { test, expect, enterAsGuest, seedOnNextLoad } from './fixtures.mjs'
 
 test('beginner completes the eight stops by keyboard and can replay from Settings', async ({ page }) => {
   await enterAsGuest(page)
-  await page.evaluate(() => {
+  await seedOnNextLoad(page, () => {
     const state = JSON.parse(localStorage.getItem('gym_state_v1') || '{}')
     localStorage.setItem('gym_state_v1', JSON.stringify({ ...state, experience: 'beginner' }))
     localStorage.removeItem('gym_tour_v1')

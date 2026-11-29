@@ -1,5 +1,5 @@
 import AxeBuilder from '@axe-core/playwright'
-import { test, expect, click, enterAsGuest, openRoute, workout } from './fixtures.mjs'
+import { test, expect, click, enterAsGuest, openRoute, workout, seedOnNextLoad } from './fixtures.mjs'
 
 for (const width of [390, 1440]) {
   test(`Learn shows ordered ladder progress offline at ${width}px`, async ({ page, context }, testInfo) => {
@@ -41,7 +41,7 @@ for (const width of [390, 1440]) {
     await page.evaluate(() => navigator.serviceWorker.register('./sw.js').then(() => navigator.serviceWorker.ready))
     await page.waitForFunction(() => !!navigator.serviceWorker.controller)
     const seed = async workouts => {
-      await page.evaluate(workouts => {
+      await seedOnNextLoad(page, workouts => {
         const state = JSON.parse(localStorage.getItem('gym_state_v1') || '{}')
         Object.assign(state, { workouts, theme: 'dark', gifSize: 'off', lang: 'en', langAuto: false,
           ladders: [{ id: 'stale', name: 'Missing exercises', steps: ['removed_a', 'removed_b'] }] })
@@ -83,7 +83,7 @@ for (const width of [390, 1440]) {
 test('Learn scopes the English fallback notice to the open guide', async ({ page }) => {
   await page.addInitScript(() => localStorage.setItem('gym_tour_v1', JSON.stringify({ done: 1 })))
   await enterAsGuest(page)
-  await page.evaluate(() => {
+  await seedOnNextLoad(page, () => {
     const state = JSON.parse(localStorage.getItem('gym_state_v1') || '{}')
     Object.assign(state, { lang: 'fr', langAuto: false })
     localStorage.setItem('gym_state_v1', JSON.stringify(state))
@@ -102,7 +102,7 @@ test('Learn marks a rung reached after saving a workout through the UI', async (
   await context.route(/\/(?:catalogue|exercise-media|exercise-photos|exercise-demos|exercise-stills|img|gif)\//, route => route.abort())
   await page.addInitScript(() => localStorage.setItem('gym_tour_v1', JSON.stringify({ done: 1 })))
   await enterAsGuest(page)
-  await page.evaluate(() => {
+  await seedOnNextLoad(page, () => {
     const state = JSON.parse(localStorage.getItem('gym_state_v1') || '{}')
     const customEx = ['Supported press', 'Practice press', 'Advanced press'].map((n, i) => ({
       id: `practice-press-${i}`, n, bp: 'chest', primaries: ['chest'], custom: true,

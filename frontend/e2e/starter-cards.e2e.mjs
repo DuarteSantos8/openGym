@@ -1,5 +1,5 @@
 import AxeBuilder from '@axe-core/playwright'
-import { test, expect, enterAsGuest, openRoute } from './fixtures.mjs'
+import { test, expect, enterAsGuest, openRoute, seedOnNextLoad } from './fixtures.mjs'
 
 for (const lang of ['en', 'de', 'ru', 'ar', 'fa']) {
   const width = lang === 'en' ? 390 : 320
@@ -7,7 +7,7 @@ for (const lang of ['en', 'de', 'ru', 'ar', 'fa']) {
     await page.setViewportSize({ width, height: 844 })
     await page.emulateMedia({ colorScheme: 'dark', reducedMotion: 'reduce' })
     await enterAsGuest(page)
-    await page.evaluate(locale => {
+    await seedOnNextLoad(page, locale => {
       const state = JSON.parse(localStorage.getItem('gym_state_v1') || '{}')
       localStorage.setItem('gym_state_v1', JSON.stringify({ ...state, lang: locale, langAuto: false, theme: 'dark' }))
     }, lang)
@@ -35,7 +35,7 @@ for (const lang of ['en', 'de', 'ru', 'ar', 'fa']) {
 
 test('a device guest can open and load a fitted plan offline', async ({ page, context }) => {
   await enterAsGuest(page)
-  await page.evaluate(() => {
+  await seedOnNextLoad(page, () => {
     const state = JSON.parse(localStorage.getItem('gym_state_v1') || '{}')
     const home = { id: 'home', name: 'Home dumbbells', equipment: ['dumbbell'] }
     localStorage.setItem('gym_state_v1', JSON.stringify({ ...state, equipProfiles: [home], activeEquipId: home.id, equipFilterOn: true }))

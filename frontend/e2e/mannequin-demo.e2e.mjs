@@ -4,7 +4,7 @@
 // fails on any request that leaves this machine.
 import AxeBuilder from '@axe-core/playwright'
 import { keyFrameFor, loopFor, poseFor, stillTextFor } from '../src/components/mannequin/poses.js'
-import { test, expect, click, enterAsGuest, openRoute } from './fixtures.mjs'
+import { test, expect, click, enterAsGuest, openRoute, seedOnNextLoad } from './fixtures.mjs'
 
 /** Count the frames the rig actually draws, so "it is animating" is measured, not assumed. */
 async function countDraws(page, preservePixels = false) {
@@ -43,7 +43,7 @@ async function enterAsGuestInDarkMode(page) {
   await page.route(/\/(exercise-(?:media|photos|demos)|img|gif)\//, route => route.fulfill({ status: 204 }))
   await page.addInitScript(() => localStorage.setItem('gym_tour_v1', JSON.stringify({ offered: true })))
   await enterAsGuest(page)
-  await page.evaluate(() => {
+  await seedOnNextLoad(page, () => {
     const state = JSON.parse(localStorage.getItem('gym_state_v1') || '{}')
     Object.assign(state, { theme: 'dark', lang: 'en', langAuto: false })
     localStorage.setItem('gym_state_v1', JSON.stringify(state))

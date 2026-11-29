@@ -2,7 +2,7 @@
 // a pretend project (./pretend-project.mjs). Every step is scanned with axe, and the shared
 // fixture fails the test if any request leaves this machine.
 import AxeBuilder from '@axe-core/playwright'
-import { test, expect, workout, enterAsGuest } from '../fixtures.mjs'
+import { test, expect, workout, enterAsGuest, seedOnNextLoad } from '../fixtures.mjs'
 import { pretendProject, PROJECT } from './pretend-project.mjs'
 
 async function serious(page) {
@@ -244,7 +244,7 @@ test('ten guest workouts survive linked sign-in and reach a clean browser', asyn
   })
   await writer.goto('/')
   const finishSession = async (p, index, name) => {
-    await p.evaluate(active => {
+    await seedOnNextLoad(p, active => {
       const s = JSON.parse(localStorage.getItem('gym_state_v1'))
       s.active = { ...active, start: Date.now(), cur: 0, workoutView: 'list' }
       localStorage.setItem('gym_state_v1', JSON.stringify(s))
