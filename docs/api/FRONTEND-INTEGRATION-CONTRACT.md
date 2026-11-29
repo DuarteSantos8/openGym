@@ -748,7 +748,7 @@ Auth vocabulary:
 
 #### `POST /api/account/delete`
 
-- Source: `api/server.js:2877` · Spec: `api/openapi.yaml:1017`
+- Source: `api/server.js:2878` · Spec: `api/openapi.yaml:1017`
 - Auth: session + proof · CSRF: origin-check (bypassed by an authenticating Bearer with no cookie) · auth throttle (section 9)
 - Request: {name: exact profile name, subject?: oidc sub, cid?+credential? | current? | provider?:true}
 - Response: 200 {ok:true} + Set-Cookie clearing
@@ -760,7 +760,7 @@ Auth vocabulary:
 
 #### `POST /api/login/password`
 
-- Source: `api/server.js:1630` · Spec: `api/openapi.yaml:1618`
+- Source: `api/server.js:1629` · Spec: `api/openapi.yaml:1618`
 - Auth: anon+body-credential · CSRF: origin-check (a Bearer never bypasses: sign-in route) · auth throttle (section 9)
 - Requires: PASSWORD_LOGIN=1 (else 404)
 - Request: {identifier | name | email, password}
@@ -770,7 +770,7 @@ Auth vocabulary:
 
 #### `POST /api/register/password`
 
-- Source: `api/server.js:1675` · Spec: `api/openapi.yaml:1689`
+- Source: `api/server.js:1674` · Spec: `api/openapi.yaml:1689`
 - Auth: anon+body-credential · CSRF: origin-check (a Bearer never bypasses: sign-in route) · auth throttle (section 9)
 - Requires: PASSWORD_LOGIN=1 (else 404)
 - Request: {name, password, code?, email?}
@@ -790,7 +790,7 @@ Auth vocabulary:
 
 #### `POST /api/account/password`
 
-- Source: `api/server.js:1750` · Spec: `api/openapi.yaml:1843`
+- Source: `api/server.js:1749` · Spec: `api/openapi.yaml:1843`
 - Auth: session + proof · CSRF: origin-check (bypassed by an authenticating Bearer with no cookie) · auth throttle (section 9)
 - Requires: PASSWORD_LOGIN=1 (else 404)
 - Request: {next, cid?+credential? | current?}
@@ -811,7 +811,7 @@ Auth vocabulary:
 
 #### `POST /api/account/email`
 
-- Source: `api/server.js:1809` · Spec: `api/openapi.yaml:1933`
+- Source: `api/server.js:1808` · Spec: `api/openapi.yaml:1933`
 - Auth: session + proof · CSRF: origin-check (bypassed by an authenticating Bearer with no cookie) · auth throttle (section 9)
 - Requires: PASSWORD_LOGIN=1 (else 404)
 - Request: {email (empty/null = remove), proof fields}
@@ -948,7 +948,7 @@ Auth vocabulary:
 
 #### `POST /api/account/passkeys/options`
 
-- Source: `api/server.js:2019` · Spec: `api/openapi.yaml:2204`
+- Source: `api/server.js:2018` · Spec: `api/openapi.yaml:2204`
 - Auth: session + proof · CSRF: origin-check (bypassed by an authenticating Bearer with no cookie) · auth throttle (section 9)
 - Request: proof fields
 - Response: 200 {cid, options}
@@ -975,7 +975,7 @@ Auth vocabulary:
 
 #### `DELETE /api/account/passkeys`
 
-- Source: `api/server.js:2073` · Spec: `api/openapi.yaml:2147`
+- Source: `api/server.js:2072` · Spec: `api/openapi.yaml:2147`
 - Auth: session + proof · CSRF: origin-check (bypassed by an authenticating Bearer with no cookie) · auth throttle (section 9)
 - Request: query: id; body: proof fields
 - Response: 200 {ok:true, ...passkey state}
@@ -993,7 +993,7 @@ Auth vocabulary:
 
 #### `POST /api/device-link/options`
 
-- Source: `api/server.js:2118` · Spec: `api/openapi.yaml:2365`
+- Source: `api/server.js:2117` · Spec: `api/openapi.yaml:2365`
 - Auth: anon+body-credential · CSRF: origin-check (a Bearer never bypasses: sign-in route) · auth throttle (section 9)
 - Request: {code}
 - Response: 200 {cid, options, id, name, recovery?:true}
@@ -1013,7 +1013,7 @@ Auth vocabulary:
 
 #### `POST /api/pair/create`
 
-- Source: `api/server.js:2913` · Spec: `api/openapi.yaml:1079`
+- Source: `api/server.js:2914` · Spec: `api/openapi.yaml:1079`
 - Auth: session + proof · CSRF: origin-check (bypassed by an authenticating Bearer with no cookie) · auth throttle (section 9)
 - Request: proof fields (see 3.5)
 - Response: 200 {code: 8 chars, 5-minute, one live per profile}
@@ -1042,7 +1042,7 @@ Auth vocabulary:
 
 #### `POST /api/watch/redeem`
 
-- Source: `api/server.js:2963` · Spec: `api/openapi.yaml:1179`
+- Source: `api/server.js:2964` · Spec: `api/openapi.yaml:1179`
 - Auth: anon+body-credential · CSRF: exempt · auth throttle (section 9)
 - Request: {code, name?}
 - Response: 200 {token: watch token, id, name}

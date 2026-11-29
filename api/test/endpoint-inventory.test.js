@@ -36,8 +36,14 @@ test('every openapi_line and server.js source in the inventory points at its ope
       if (at < 0 || method < 0 || e.openapi_line !== method + 1) stale.push(`${op}: openapi_line ${e.openapi_line}, operation at ${method + 1}`);
     }
     const src = /^api\/server\.js:(\d+)$/.exec(e.source || '');
+    // The handler itself (`'OP': async (req, res) =>` or `'OP': namedHandler,`), not the throttle
+    // and budget maps that name the same route with a string or null.
     const key = `'${op}':`;
-    const declared = server.flatMap((l, i) => (l.trim().startsWith(key) ? [i + 1] : []));
+    const declared = server.flatMap((l, i) => {
+      const t = l.trim();
+      return t.startsWith(key) && /^(async \(|(?!null,)[a-z]\w*,$)/.test(t.slice(key.length).trim()) ? [i + 1] : [];
+    });
+    if (src && declared.length !== 1) stale.push(`${op}: ${declared.length} handlers declared in api/server.js`);
     if (src && declared.length === 1 && Number(src[1]) !== declared[0]) stale.push(`${op}: source line ${src[1]}, declared at ${declared[0]}`);
     // The contract's section for the route repeats both references.
     const head = contract.indexOf(`#### \`${op}\``);
@@ -50,6 +56,7 @@ test('every openapi_line and server.js source in the inventory points at its ope
   assert.deepEqual(stale, []);
 });
 
+// The trusted-proxy modes and how to run them are in docs/next/CLOUD-SERVER.md.
 test('the inventory describes every TRUST_PROXY mode the server accepts', () => {
   const contract = read('docs/api/FRONTEND-INTEGRATION-CONTRACT.md');
   for (const mode of ['TRUST_PROXY=1', 'TRUST_PROXY=cloudflare', 'TRUST_PROXY_SECRET']) {
