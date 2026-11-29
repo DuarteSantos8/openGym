@@ -6,7 +6,7 @@ vi.mock('./rest-alert.js', () => ({ prepareNative: vi.fn(() => Promise.resolve(t
 const { speak, hush } = await import('./speech.js')
 const { useCaption } = await import('./voice-caption.js')
 const { prepareNative } = await import('./rest-alert.js')
-const { nextSetAfter, setCueText, restStartText, cues, bindCueState, cuesOn, sampleCue, _setSaidStore } = await import('./spoken-cues.js')
+const { nextSetAfter, setCueText, restStartText, briefingText, cues, bindCueState, cuesOn, sampleCue, _setSaidStore } = await import('./spoken-cues.js')
 
 const BENCH = '0025', SQUAT = '0043'
 const set = (w, r, done = false, extra = {}) => ({ w, r, done, ...extra })
@@ -185,7 +185,7 @@ describe('the first exercise and a circuit’s members (#1210)', () => {
   test('a workout that begins names its first set', () => {
     bindCueState(() => S([entry(BENCH, [set(80, 8), set(80, 8)]), entry(SQUAT, [set(100, 5)])]))
     cues.began()
-    expect(speak.mock.calls.map(c => c[0])).toEqual([expect.stringMatching(/Let’s get to work\. Workout 1 this week\.$/), expect.stringMatching(/^.+\. Set 1, 80 kilos, 8 reps$/)])
+    expect(speak.mock.calls.map(c => c[0])).toEqual([expect.stringMatching(/Let’s get to work\. Workout 1 this week\.$/), 'barbell bench press. 2 sets of 8 reps at 80 kilos.'])
   })
   test('began says nothing with cues off, no workout, or nothing left', () => {
     bindCueState(() => ({ ...S([entry(BENCH, [set(80, 8)])]), spokenCues: false }))
@@ -346,7 +346,7 @@ describe('a line about each set, by level (#1393)', () => {
     const st = { ...S([entry(SQUAT, [set(100, 8, true)], tgt), entry(BENCH, [set(80, 8), set(80, 8)], tgt)]), ...past([8]) }
     bindCueState(() => st)
     cues.restStarted(0, 0)
-    expect(said()[1]).toBe('Last time, 80 kilos for 8 reps.')
+    expect(said()[0]).toMatch(/^barbell bench press\. Last time, 80 kilos for 8 reps\. Then 2 sets of 8 reps at 80 kilos\.$/)
   })
   test('a record set says one record line and no outcome line', () => {
     bindCueState(() => three([set(80, 9, true), set(80, 8), set(80, 8), set(80, 8)], past([8, 8, 8])))
@@ -462,14 +462,14 @@ describe('a line about each set, by level (#1393)', () => {
     const fresh = entry('lunge', [side(8, 8), side(8, 8)], { mode: 'reps', sets: 2, reps: 8, side: true })
     bindCueState(() => ({ ...st, active: { cur: 0, entries: [fresh] } }))
     cues.began()
-    expect(said().at(-1)).toBe('Last time, 20 kilos for 8 reps per side.')
+    expect(said().at(-1)).toBe('Last time, 20 kilos for 8 reps per side. Then 2 sets of 8 reps per side at 20 kilos.')
   })
   test('weights are said in the unit the exercise is shown in, last time too', () => {
     const pinned = { exUnit: { [BENCH]: { unit: 'lb', _ts: 1 } } }
     const hist = { workouts: [{ id: 'w0', d: '2026-01-01', entries: [{ id: BENCH, sets: [set(20, 8, true)] }] }] }
     bindCueState(() => ({ ...S([entry(BENCH, [set(20, 8), set(20, 8)], tgt)]), ...pinned, ...hist }))
     cues.began()
-    expect(said().slice(1)).toEqual(['barbell bench press. Set 1, 44.1 pounds, 8 reps', 'Last time, 44.1 pounds for 8 reps.'])
+    expect(said().slice(1)).toEqual(['barbell bench press. Last time, 44.1 pounds for 8 reps. Then 2 sets of 8 reps at 44.1 pounds.'])
     speak.mockClear()
     bindCueState(() => ({ ...S([entry(BENCH, [set(22.5, 8, true), set(22.5, 8)], tgt)]), ...pinned, ...hist }))
     cues.restStarted(0, 0)
@@ -633,5 +633,79 @@ describe('the start line and the recap (#1393)', () => {
     speak.mockClear()
     cues.finished(s, w())
     expect(said()).toEqual(['Done in 30 minutes.'])
+  })
+})
+
+// #1393 5.6b: the exercise briefing.
+describe('the exercise briefing (#1393)', () => {
+  afterEach(() => { _resetCueQueue(); _resetPicks(); _setLangState('en', {}, null, null) })
+  const said = () => speak.mock.calls.map(c => c[0])
+  const BN = 'u-bench', RW = 'u-row'
+  const warm = (w, r) => set(w, r, false, { phase: 'warmup' })
+  const bench = (rows, extra = {}) => entry(BN, rows, { mode: 'reps', sets: 3, reps: 8 }, { n: 'Bench Press', ...extra })
+  const row = (rows, extra = {}) => entry(RW, rows, { mode: 'reps' }, { n: 'Row', ...extra })
+  const past = (id, rows) => ({ workouts: [{ id: 'w0', d: '2026-01-01', entries: [{ id, sets: rows.map(([w, r]) => set(w, r, true)) }] }] })
+
+  test('first exercise with warm-ups and a last time', () => {
+    const s = { ...S([bench([warm(40, 5), warm(60, 3), set(80, 8), set(80, 8), set(80, 8)])], { cueStyle: 'own' }), ...past(BN, [[80, 8]]) }
+    expect(briefingText(s, { idx: 0, i: 0 })).toBe('Bench Press. Last time, 80 kilos for 8 reps. 2 warm-up sets, building up to 60 kilos. Then 3 sets of 8 reps at 80 kilos.')
+  })
+  test('sets that change', () => {
+    const s = S([bench([set(80, 8), set(82.5, 6), set(85, 4)])])
+    expect(briefingText(s, { idx: 0, i: 0 })).toBe('Bench Press. 3 sets, starting with 80 kilos for 8 reps.')
+  })
+  test('no warm-ups, no last time', () => {
+    expect(briefingText(S([bench([set(80, 8), set(80, 8), set(80, 8)])]), { idx: 0, i: 0 })).toBe('Bench Press. 3 sets of 8 reps at 80 kilos.')
+  })
+  test('pounds, per side and a timed hold use the set line’s words', () => {
+    const lb = S([bench([set(185, 5), set(185, 5)])], { unit: 'lb' })
+    expect(briefingText(lb, { idx: 0, i: 0 })).toBe('Bench Press. 2 sets of 5 reps at 185 pounds.')
+    const side = S([entry(BN, [{ w: 20, done: false, sides: { L: { r: 10, done: false }, R: { r: 10, done: false } } }], { mode: 'reps' }, { n: 'Split Squat' })])
+    expect(briefingText(side, { idx: 0, i: 0 })).toBe('Split Squat. 1 set of 10 reps per side at 20 kilos.')
+    const hold = S([entry('u-plank', [{ w: 0, sec: 30, done: false }, { w: 0, sec: 30, done: false }], { mode: 'time' }, { n: 'Plank' })])
+    expect(briefingText(hold, { idx: 0, i: 0 })).toBe('Plank. 2 sets of 30 seconds.')
+  })
+  test('the second set of an exercise gets no briefing', () => {
+    expect(briefingText(S([bench([set(80, 8, true), set(80, 8)])]), { idx: 0, i: 1 })).toBe('')
+  })
+  test('a superset is briefed once, with the rest', () => {
+    const e = () => S([bench([set(80, 8), set(80, 8)], { sg: 'g' }), row([set(60, 10), set(60, 10)], { sg: 'g' })])
+    expect(briefingText(e(), { idx: 0, i: 0 }, { restSec: 60 })).toBe('Now a superset: Bench Press and Row. Bench Press, 80 kilos for 8 reps. Row, 60 kilos for 10 reps. You have 1 minute to rest. Get everything ready.')
+    expect(briefingText(e(), { idx: 0, i: 0 }, { restSec: 90 })).toMatch(/You have 90 seconds to rest\./)
+    expect(briefingText(e(), { idx: 0, i: 0 })).not.toMatch(/rest/)
+    const half = e(); half.active.entries[0].sets[0].done = true
+    expect(briefingText(half, { idx: 1, i: 0 })).toBe('')
+    const c = e(); c.active.entries.forEach(x => { x.sgCircuit = { mode: 'circuit' } })
+    expect(briefingText(c, { idx: 0, i: 0 })).toMatch(/^Now a circuit: /)
+  })
+  test('began briefs the first exercise after the start line, even in style own', () => {
+    const s = { ...S([bench([set(80, 8), set(80, 8), set(80, 8)])], { cueStyle: 'own' }), workouts: [] }
+    bindCueState(() => s)
+    cues.began()
+    expect(said()).toEqual(['Bench Press. 3 sets of 8 reps at 80 kilos.'])
+  })
+  test('a rest before a new exercise: outcome, milestone, then the briefing', () => {
+    const s = { ...S([bench([set(80, 9, true), set(80, 9, true)], { target: { mode: 'reps', sets: 2, reps: 8 } }), row([set(60, 10), set(60, 10)])]), ...past(BN, [[80, 8], [80, 8]]) }
+    bindCueState(() => s)
+    cues.restStarted(0, 1, 90)
+    expect(said()).toEqual(['1 rep more than last time.', 'Row. 2 sets of 10 reps at 60 kilos. You have 90 seconds to rest. Get everything ready.'])
+  })
+  test('a rest within an exercise keeps the set line; "end" keeps it for a new exercise', () => {
+    const s = S([bench([set(80, 8, true), set(80, 8)])])
+    bindCueState(() => s)
+    cues.restStarted(0, 0, 60)
+    expect(said()[0]).toBe('Set 2, 80 kilos, 8 reps')
+    speak.mockClear()
+    const e = S([bench([set(80, 8, true)]), row([set(60, 10)])], { cueLevel: 'end' })
+    bindCueState(() => e)
+    cues.restStarted(0, 0, 60)
+    expect(said()).toEqual(['Row. Set 1, 60 kilos, 10 reps'])
+  })
+  test('a briefing that throws falls back to the set line', () => {
+    const s = S([bench([set(80, 8), set(80, 8)])]); s.workouts = []
+    s.active.entries[0].sets[0] = { w: 80, r: 8, done: false, sides: 5 }
+    bindCueState(() => s)
+    expect(() => cues.began()).not.toThrow()
+    expect(said().length).toBeGreaterThan(0)
   })
 })

@@ -220,7 +220,7 @@ export const PT_BR_OVERRIDES = {
   "Well done. Rest well.": "Muito bem. Descanse bem.",
   "Job done.": "Missão cumprida.",
   "That’s how it’s done!": "É assim que se faz!",
-  "That will do.": "Já chega.",
+  "That will do.": "Tá bom assim.",
   "{0} week in a row.": "{0} semana seguida.",
   "{0} weeks in a row.": "{0} semanas seguidas.",
   "{0} new best today.": "{0} novo recorde hoje.",
@@ -4650,6 +4650,13 @@ export const PT_BR_OVERRIDES = {
   "Screen blinks": "A tela pisca",
   "Wakes the screen": "Acende a tela",
   "Screen stays dark": "A tela fica apagada",
+  // --- exercise briefing (#1393): the pt-PT "a subir" / "a começar" / "Tens" forms ---
+  "{0} warm-up sets, building up to {1}.": "{0} séries de aquecimento, subindo até {1}.",
+  "Then {0} set, starting with {1}.": "Depois {0} série, começando com {1}.",
+  "Then {0} sets, starting with {1}.": "Depois {0} séries, começando com {1}.",
+  "{0} set, starting with {1}.": "{0} série, começando com {1}.",
+  "{0} sets, starting with {1}.": "{0} séries, começando com {1}.",
+  "You have {0} to rest. Get everything ready.": "Você tem {0} de descanso. Prepare tudo.",
 }
 
 export default { ...pt, ...PT_BR_OVERRIDES }

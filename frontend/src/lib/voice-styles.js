@@ -54,6 +54,15 @@ export const NEWS = {
   closer: 'Done in {0}.',
 }
 
+// The exercise briefing's lines without a count (the counted ones are tn() calls in spoken-cues.js).
+export const BRIEF = {
+  for: '{0} for {1}',
+  member: '{0}, {1}.',
+  superset: 'Now a superset: {0}.',
+  circuit: 'Now a circuit: {0}.',
+  rest: 'You have {0} to rest. Get everything ready.',
+}
+
 // The neutral lines for the facts (lib/voice-facts.js), the same in every style, English source.
 export const FACT_LINES = {
   morning: 'Good morning. Let’s get to work.',
