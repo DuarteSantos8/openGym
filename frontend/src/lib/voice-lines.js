@@ -36,8 +36,29 @@ export function speakableNote(text, maxMs = 30000) {
   return out
 }
 
-// Volumes are in the profile's unit (R6); the milestone's n is the rung in thousands of it.
-const volWords = (S, v) => weightWords(Math.round(v), profileUnit(S))
+/** A length of time in words: "45 seconds", "2 minutes 30 seconds", "1 hour 5 minutes" (seconds are dropped from an hour on). */
+export function durationWords(sec) {
+  const total = Math.max(0, Math.round(Number(sec) || 0))
+  const h = Math.floor(total / 3600), m = Math.floor((total % 3600) / 60), s = total % 60
+  const part = (n, one, other) => tnf(one, other, n, fmtNum(n))
+  const hour = n => part(n, '{0} hour', '{0} hours')
+  const minute = n => part(n, '{0} minute', '{0} minutes')
+  const second = n => part(n, '{0} second', '{0} seconds')
+  if (h) return [hour(h), m && minute(m)].filter(Boolean).join(' ')
+  if (m) return [minute(m), s && second(s)].filter(Boolean).join(' ')
+  return second(s)
+}
+
+// Volumes are in the profile's unit (R6); the milestone's n is the rung in thousands of it. A week's
+// total from 1,000 up is rounded ("about 7 tonnes", "about 7,500 pounds"); `exact` (a milestone rung) is not.
+const tonnes = n => tnf('{0} tonne', '{0} tonnes', n, fmtNum(n))
+function volWords(S, v, exact = false) {
+  const unit = profileUnit(S)
+  if (v < 1000) return weightWords(Math.round(v), unit)
+  if (unit === 'lb') return exact ? weightWords(Math.round(v), unit) : t('About {0}', weightWords(Math.round(v / 100) * 100, unit))
+  const tn1 = Math.round(v / 100) / 10 // one decimal under 10 tonnes, whole from there
+  return exact ? tonnes(Math.round(v / 1000)) : t('About {0}', tonnes(tn1 < 10 ? tn1 : Math.round(v / 1000)))
+}
 
 const LINES = {
   dayPart: (S, v) => t(L[v.part]),
@@ -47,7 +68,7 @@ const LINES = {
   trend4w: (S, v) => t(L.trend4w, v.name, weightWords(Math.round(shownWeight(S, v.id, v.kg)), exUnitOf(S, v.id))),
   todayVsUsual: (S, v) => t(L.todayVsUsual, v.name),
   // LADDERS.sets rungs all end in 0, which is why plain t() reads right in plural packs.
-  milestone: (S, v) => (v.what === 'tonnes' ? t(L.tonnes, volWords(S, v.n * 1000)) : t(L[v.what], fmtNum(v.n))),
+  milestone: (S, v) => (v.what === 'tonnes' ? t(L.tonnes, volWords(S, v.n * 1000, true)) : t(L[v.what], fmtNum(v.n))),
   streak: (S, v) => tn('{0} week in a row.', '{0} weeks in a row.', v.weeks),
   weekLeft: (S, v) => (v.left ? tn(L.weekMore, L.weekMore, v.left) : t(L.weekDone)),
   records: (S, v) => (v.n === 1 ? t(L.recordOne, v.name) : tn('{0} new best today.', '{0} new bests today.', v.n)),
@@ -81,6 +102,6 @@ export const startText = (S, facts) => build(S, '', facts, 50)
 
 /** What is said at the finish: how long, then the facts within 70 words, then the style's closer. */
 export function finishText(S, facts, minutes) {
-  const head = minutes >= 1 ? t(NEWS.closer, tnf('{0} minute', '{0} minutes', minutes, fmtNum(minutes))) : ''
+  const head = minutes >= 1 ? t(NEWS.closer, durationWords(minutes * 60)) : ''
   return build(S, head, facts, 70, t(CLOSERS[cueStyleOf(S)] || CLOSERS.plain))
 }

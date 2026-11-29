@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { factLine, startText, finishText, weightWords, speakableNote, speechMs } from './voice-lines.js'
+import { factLine, startText, finishText, weightWords, speakableNote, speechMs, durationWords } from './voice-lines.js'
 import { FACT_LINES, CLOSERS, NEWS } from './voice-styles.js'
 import { _setLangState } from './i18n-core.js'
 import de from '../locales/de.js'
@@ -36,7 +36,29 @@ describe('voice-lines', () => {
 
   it('says tonnes in the profile unit, in full', () => {
     expect(factLine({ unit: 'lb' }, { kind: 'milestone', vals: { what: 'tonnes', n: 5 } })).toBe('5,000 pounds lifted, all time.')
-    expect(factLine(S, { kind: 'weekTotal', vals: { kg: 12345.6 } })).toBe('12,346 kilos lifted this week, more than at this point last week.')
+    expect(factLine(S, { kind: 'weekTotal', vals: { kg: 950.4 } })).toBe('950 kilos lifted this week, more than at this point last week.')
+  })
+
+  it('rounds a week of 1,000 or more: tonnes in kilos, hundreds in pounds', () => {
+    const week = (p, kg) => factLine(p, { kind: 'weekTotal', vals: { kg } })
+    expect(week(S, 7040)).toBe('About 7 tonnes lifted this week, more than at this point last week.')
+    expect(week(S, 7460)).toBe('About 7.5 tonnes lifted this week, more than at this point last week.')
+    expect(week(S, 1000)).toBe('About 1 tonne lifted this week, more than at this point last week.')
+    expect(week(S, 9980)).toBe('About 10 tonnes lifted this week, more than at this point last week.')
+    expect(week(S, 12345.6)).toBe('About 12 tonnes lifted this week, more than at this point last week.')
+    expect(week({ unit: 'lb' }, 15340)).toBe('About 15,300 pounds lifted this week, more than at this point last week.')
+    expect(factLine(S, { kind: 'milestone', vals: { what: 'tonnes', n: 5 } })).toBe('5 tonnes lifted, all time.')
+  })
+
+  it('says a duration the way a person would', () => {
+    expect(durationWords(45)).toBe('45 seconds')
+    expect(durationWords(60)).toBe('1 minute')
+    expect(durationWords(150)).toBe('2 minutes 30 seconds')
+    expect(durationWords(59 * 60)).toBe('59 minutes')
+    expect(durationWords(3600)).toBe('1 hour')
+    expect(durationWords(65 * 60)).toBe('1 hour 5 minutes')
+    expect(durationWords(135 * 60)).toBe('2 hours 15 minutes')
+    expect(finishText(S, [], 65)).toBe('Done in 1 hour 5 minutes. Good work.')
   })
 
   it('says the plural and the zero cases', () => {

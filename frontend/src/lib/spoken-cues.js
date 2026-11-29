@@ -6,7 +6,7 @@
 //                    at 80 kilos." A superset or circuit is briefed once, before its first round.
 //   rest starts      the next set: "Set 3, 80 kilos, 8 reps" (with the exercise's name first when
 //                    the next set is another exercise's, as in a superset or after the last set)
-//   10 s to go       "10 seconds" (rests of 20 seconds or more)
+//   10 s to go       "10 seconds" (rests of 20 seconds or more, when nothing is still being said)
 //   rest over        "Rest is over"
 //   workout starts   the first set, after a greeting and up to two facts from the week (not on
 //                    the level "Records and the end", never in style `own`); "Workout number 100."
@@ -37,7 +37,7 @@ import { viewEntry, exUnitOf, shownWeight } from './ex-unit.js'
 import { speak, hush, voiceOpts, speechRateNum } from './speech.js'
 import { useCaption, caption } from './voice-caption.js'
 import { isNatural } from './natural-voice.js'
-import { weightWords, speechMs, factLine, startText, finishText, usedKinds, speakableNote } from './voice-lines.js'
+import { weightWords, speechMs, durationWords, factLine, startText, finishText, usedKinds, speakableNote } from './voice-lines.js'
 import { factsFor } from './voice-facts.js'
 import { rankFacts, noteSaid } from './voice-news.js'
 import { prepareNative } from './rest-alert.js'
@@ -91,7 +91,10 @@ function rowWords(row, entry, mode, unit) {
     if (min > 0) amt = tnf('{0} minute', '{0} minutes', min, fmtNum(min))
   } else if (mode === 'time') {
     const sec = Number(row.sec ?? entry.target?.sec) || 0
-    if (sec > 0) amt = tn('{0} second', '{0} seconds', sec)
+    if (sec > 0) amt = row.side ? tn('{0} second per side', '{0} seconds per side', sec) : tn('{0} second', '{0} seconds', sec)
+  } else if (mode === 'distance') {
+    const m = Math.round(Number(row.m ?? entry.target?.m) || 0)
+    if (m > 0) amt = tn('{0} metre', '{0} metres', m)
   } else if (isSideSet(row)) {
     const r = Number(row.sides.L.r) || 0
     if (r > 0) amt = tn('{0} rep per side', '{0} reps per side', r)
@@ -257,15 +260,21 @@ function writeSaid(list) { try { saidSet(JSON.stringify(list)) } catch { /* stor
 // The exercises whose note was read this workout (by entry index).
 // lean: keyed by entry index, so an exercise added or reordered mid-workout can shift it; key by entry id if that shows up.
 const notesRead = new Set()
+const notesWaiting = new Set() // notes held back by a short rest
 // Entries whose briefing already said the last time, so the rest after their warm-ups does not say it again.
 const briefed = new Set()
 // An exercise's note, said once on its first set: the slot's note, else the exercise's own. The
 // lifter's own words, so no level or style silences it.
-function noteLine(S, idx) {
+// `maxMs` is the room the rest leaves: under 5 s the note is not read now and stays unread, so the
+// exercise's next rest tries again (even though the exercise has begun by then).
+function noteLine(S, idx, maxMs = 30000) {
   const entry = S.active.entries[idx]
-  if (!readNotesOn(S) || !entry || notesRead.has(idx) || started(entry)) return ''
+  if (!readNotesOn(S) || !entry || notesRead.has(idx) || (started(entry) && !notesWaiting.has(idx))) return ''
+  const text = entry.target?.note || exNoteFor(S, entry.id) || ''
+  if (maxMs < 5000) { if (text) notesWaiting.add(idx); return '' }
+  notesWaiting.delete(idx)
   notesRead.add(idx)
-  return speakableNote(entry.target?.note || exNoteFor(S, entry.id) || '')
+  return speakableNote(text, maxMs)
 }
 // The milestones said mid-workout ({ what, n }), so the recap does not say them again.
 let milestonesSaid = []
@@ -301,14 +310,17 @@ function introLine(S, next) {
   if (!row || isWarmupRow(row) || entry.sets.slice(0, next.i).some(x => !isWarmupRow(x))) return ''
   return lastTimeLine(S, entry)
 }
-function lastTimeLine(S, entry) {
+function lastTimeOf(S, entry) {
   const prev = lastEntryFor(sessionHistory(S), entry.id, entry.rid)?.sets?.[0]
-  if (!prev || modeOf({ ...(entry.target || {}), id: entry.id }) !== 'reps') return ''
+  if (!prev || modeOf({ ...(entry.target || {}), id: entry.id }) !== 'reps') return null
   const side = isSideSet(prev)
   const reps = side ? Math.min(Number(prev.sides.L.r) || 0, Number(prev.sides.R.r) || 0) : Number(prev.r) || 0
   const w = shownWeight(S, entry.id, Number(prev.w) || 0)
-  if (!(w > 0) || !(reps > 0)) return ''
-  return t(NEWS.intro, weightWords(w, exUnitOf(S, entry.id)), repsWords(reps, side))
+  return w > 0 && reps > 0 ? { w, reps, side } : null
+}
+function lastTimeLine(S, entry) {
+  const l = lastTimeOf(S, entry)
+  return l ? t(NEWS.intro, weightWords(l.w, exUnitOf(S, entry.id)), repsWords(l.reps, l.side)) : ''
 }
 
 // "Bench Press. Last time, 80 kilos for 8 reps. 2 warm-up sets, building up to 60 kilos. Then 3 sets
@@ -316,7 +328,6 @@ function lastTimeLine(S, entry) {
 const forWords = ({ w, amt }) => (w && amt ? t(BRIEF.for, w, amt) : amt || w)
 // A row already done (ticked out of order): the exercise is under way, no briefing.
 const started = e => (e.sets || []).some(x => !notDone(x))
-const restWords = sec => (sec >= 60 && sec % 60 === 0 ? tn('{0} minute', '{0} minutes', sec / 60) : tn('{0} second', '{0} seconds', sec))
 
 /**
  * What the voice says before an exercise (or a superset or circuit): its name, last time, the
@@ -329,33 +340,43 @@ export function briefingText(S, next, { restSec = 0 } = {}) {
   if (!entry) return ''
   const unit = supersetUnits(entries).find(u => u.includes(next.idx)) || [next.idx]
   const workRow = e => { const v = viewEntry(S, e) || e; return v.sets.find(x => !isWarmupRow(x)) || v.sets[0] }
-  const restLine = restSec > 0 ? t(BRIEF.rest, restWords(restSec)) : ''
+  const short = restSec > 0 && restSec < 45 // a short rest: name, sets and weight only, no rest line (R35)
+  const restLine = restSec > 0 && !short ? t(BRIEF.rest, durationWords(restSec)) : ''
+  const workOf = e => (viewEntry(S, e) || e).sets.filter(x => !isWarmupRow(x))
   if (unit.length > 1) {
     if (unit.some(j => !entries[j].sets?.[0] || started(entries[j]))) return ''
     const list = new Intl.ListFormat(dateLocale(), { type: 'conjunction' }).format(unit.map(j => nameOf(entries[j])))
     const members = unit.map(j => {
       const e = entries[j]
-      return t(BRIEF.member, nameOf(e), forWords(rowWords(workRow(e), e, modeOfEntry(e), exUnitOf(S, e.id))))
+      const what = forWords(rowWords(workRow(e), e, modeOfEntry(e), exUnitOf(S, e.id)))
+      return what ? t(BRIEF.member, nameOf(e), what) : nameOf(e) && `${nameOf(e)}.`
     })
-    return [t(entry.sgCircuit ? BRIEF.circuit : BRIEF.superset, list), ...members, restLine].filter(Boolean).join(' ')
+    const rounds = Math.max(...unit.map(j => workOf(entries[j]).filter(x => x.side !== 'R').length))
+    return [t(entry.sgCircuit ? BRIEF.circuit : BRIEF.superset, list), rounds > 0 && `${tn('{0} round', '{0} rounds', rounds)}.`, ...members, restLine].filter(Boolean).join(' ')
   }
   if (next.i !== 0 || started(entry)) return ''
   const view = viewEntry(S, entry) || entry
   const mode = modeOfEntry(entry)
   const uw = exUnitOf(S, entry.id)
-  const warm = mode === 'reps' ? view.sets.filter(isWarmupRow) : []
+  const warm = mode === 'reps' && !short ? view.sets.filter(isWarmupRow) : []
   const top = Math.max(0, ...warm.map(x => Number(x.w) || 0))
-  const work = view.sets.filter(x => !isWarmupRow(x)).map(x => rowWords(x, entry, mode, uw))
-  const n = work.length
+  const workRows = workOf(entry)
+  let work = workRows.map(x => rowWords(x, entry, mode, uw))
+  const n = workRows.filter(x => x.side !== 'R').length // a timed per-side pair is one set
   const same = work.every(x => x.w === work[0]?.w && x.amt === work[0]?.amt)
-  const then = top > 0 || !!lastTimeLine(S, entry)
+  const last = short ? null : lastTimeOf(S, entry)
+  // "Today, 82.5 kilos." when it is not last time's weight: the sets then leave the weight out.
+  const today = last && same && work[0]?.w && Math.round(Number(workRows[0].w) * 10) !== Math.round(last.w * 10) ? work[0].w : ''
+  if (today) work = work.map(x => ({ ...x, w: '' }))
+  const then = top > 0 || !!last
   let sets = ''
   const { w, amt } = work[0] || {}
-  if (n && same) sets = w && amt
+  if (n && !w && !amt) sets = tn('{0} set.', '{0} sets.', n)
+  else if (n && same) sets = w && amt
     ? (then ? tn('Then {0} set of {1} at {2}.', 'Then {0} sets of {1} at {2}.', n, amt, w) : tn('{0} set of {1} at {2}.', '{0} sets of {1} at {2}.', n, amt, w))
     : (then ? tn('Then {0} set of {1}.', 'Then {0} sets of {1}.', n, amt || w) : tn('{0} set of {1}.', '{0} sets of {1}.', n, amt || w))
   else if (n) sets = then ? tn('Then {0} set, starting with {1}.', 'Then {0} sets, starting with {1}.', n, forWords(work[0])) : tn('{0} set, starting with {1}.', '{0} sets, starting with {1}.', n, forWords(work[0]))
-  return [nameOf(entry) && `${nameOf(entry)}.`, lastTimeLine(S, entry), top > 0 ? tn('{0} warm-up set, up to {1}.', '{0} warm-up sets, building up to {1}.', warm.length, weightWords(top, uw)) : '', sets, restLine].filter(Boolean).join(' ')
+  return [nameOf(entry) && `${nameOf(entry)}.`, last && lastTimeLine(S, entry), today && t('Today, {0}.', today), top > 0 ? tn('{0} warm-up set, up to {1}.', '{0} warm-up sets, building up to {1}.', warm.length, weightWords(top, uw)) : '', sets, restLine].filter(Boolean).join(' ')
 }
 
 const markBriefed = (S, idx, brief) => { const l = lastTimeLine(S, S.active.entries[idx]); if (l && brief.includes(l)) briefed.add(idx) }
@@ -395,14 +416,15 @@ export const cues = {
       } catch { /* the rest goes on */ }
     }
     if (brief) say(S, brief)
-    const note = noteLine(S, next.idx)
+    // the room left in the rest after what is queued, less 12 s so nothing runs past "10 seconds"
+    const note = noteLine(S, next.idx, restSec > 0 ? Math.min(30000, restSec * 1000 - Math.max(0, freeAt - Date.now()) - 12000) : 30000)
     if (note) say(S, note)
     if (level === 'end' || ((news || brief) && level === 'rest')) return
     if (wasRecord && level !== 'every') return
     moment(S, m)
   },
   /** A rest's second ticked: 10 s before the end once, on rests long enough for it to help. */
-  restLeft(left, total) { if (left === 10 && total >= 20) { const S = live(); if (S) moment(S, 'tenLeft') } },
+  restLeft(left, total) { if (left === 10 && total >= 20 && freeAt <= Date.now()) { const S = live(); if (S) moment(S, 'tenLeft') } },
   /** The rest ran out on screen. */
   restOver() { const S = live(); if (S) moment(S, 'restOver') },
   /** A set just earned a record trophy (views/Workout.jsx cheerRecord): a clip of one's own, else
@@ -423,7 +445,7 @@ export const cues = {
     const S = live()
     recordFor = newsFor = null
     milestonesSaid = []
-    notesRead.clear()
+    notesRead.clear(); notesWaiting.clear()
     briefed.clear()
     const entry = S?.active?.entries?.[Number.isInteger(S?.active?.cur) ? S.active.cur : 0]
     const i = (entry?.sets || []).findIndex(notDone)
@@ -474,7 +496,7 @@ export const cues = {
   finished(S, w) {
     const A = S?.active
     recordFor = newsFor = null
-    notesRead.clear()
+    notesRead.clear(); notesWaiting.clear()
     briefed.clear()
     if (!A || A.backfill || !live() || cueStyleOf(S) === 'own' || !(A.entries || []).some(e => (e.sets || []).some(x => x.done && !isWarmupRow(x)))) return
     const min = Math.floor(((Number(w?.end) || 0) - (Number(w?.start) || 0)) / 60000)
@@ -486,7 +508,7 @@ export const cues = {
       const text = finishText(S, facts, min)
       say(S, text)
       writeSaid(noteSaid(said, usedKinds(S, facts, text), w.start))
-    } catch { if (min >= 1) say(S, t(NEWS.closer, tnf('{0} minute', '{0} minutes', min, fmtNum(min)))) }
+    } catch { if (min >= 1) say(S, t(NEWS.closer, durationWords(min * 60))) }
     milestonesSaid = []
   },
   /** A count-in or the end of a hold: a number, cutting off whatever is still being said. */

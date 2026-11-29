@@ -72,6 +72,7 @@ describe('the moments', () => {
   test('a rest: the next set, 10 seconds on a long rest only, then over', () => {
     bindCueState(() => st)
     cues.restStarted(0)
+    _resetCueQueue() // the set line is long said by 10 seconds before the end
     cues.restLeft(11, 90); cues.restLeft(10, 90); cues.restLeft(10, 15)
     cues.restOver()
     expect(speak.mock.calls.map(c => c[0])).toEqual(['Set 2, 80 kilos, 8 reps', 'Last set of barbell bench press.', '10 seconds', 'Rest is over'])
@@ -138,7 +139,7 @@ describe('styles, the last set, records and clips (v1.4.5 Voice)', () => {
     await vi.advanceTimersByTimeAsync(0)
     expect(played).toEqual(['c1'])
     expect(speak).not.toHaveBeenCalled()
-    cues.restLeft(10, 60)
+    cues.record(0, 0)
     expect(speak).not.toHaveBeenCalled()
     await vi.advanceTimersByTimeAsync(2200)
     expect(speak).toHaveBeenCalledTimes(1)
@@ -692,8 +693,8 @@ describe('the exercise briefing (#1393)', () => {
   })
   test('a superset is briefed once, with the rest', () => {
     const e = () => S([bench([set(80, 8), set(80, 8)], { sg: 'g' }), row([set(60, 10), set(60, 10)], { sg: 'g' })])
-    expect(briefingText(e(), { idx: 0, i: 0 }, { restSec: 60 })).toBe('Now a superset: Bench Press and Row. Bench Press, 80 kilos for 8 reps. Row, 60 kilos for 10 reps. You have 1 minute to rest. Get everything ready.')
-    expect(briefingText(e(), { idx: 0, i: 0 }, { restSec: 90 })).toMatch(/You have 90 seconds to rest\./)
+    expect(briefingText(e(), { idx: 0, i: 0 }, { restSec: 60 })).toBe('Now a superset: Bench Press and Row. 2 rounds. Bench Press, 80 kilos for 8 reps. Row, 60 kilos for 10 reps. You have 1 minute to rest. Get everything ready.')
+    expect(briefingText(e(), { idx: 0, i: 0 }, { restSec: 90 })).toMatch(/You have 1 minute 30 seconds to rest\./)
     expect(briefingText(e(), { idx: 0, i: 0 })).not.toMatch(/rest/)
     const half = e(); half.active.entries[0].sets[0].done = true
     expect(briefingText(half, { idx: 1, i: 0 })).toBe('')
@@ -712,7 +713,7 @@ describe('the exercise briefing (#1393)', () => {
     s.workouts.forEach(w => { w.start = 1 }); s.active.start = 2
     bindCueState(() => s)
     cues.restStarted(0, 1, 90)
-    expect(said()).toEqual(['1 rep more than last time.', '100 sets, all time.', 'Row. 2 sets of 10 reps at 60 kilos. You have 90 seconds to rest. Get everything ready.'])
+    expect(said()).toEqual(['1 rep more than last time.', '100 sets, all time.', 'Row. 2 sets of 10 reps at 60 kilos. You have 1 minute 30 seconds to rest. Get everything ready.'])
   })
   test('a restarted rest does not brief again, and "once per rest" adds no style line after a briefing', () => {
     const s = S([bench([set(80, 8, true)]), row([set(60, 10), set(60, 10)])], { cueStyle: 'calm' })
@@ -736,6 +737,73 @@ describe('the exercise briefing (#1393)', () => {
     bindCueState(() => e)
     cues.restStarted(0, 0, 60)
     expect(said()).toEqual(['Row. Set 1, 60 kilos, 10 reps'])
+  })
+  describe('counts, empty parts, today and the rest (R2-2)', () => {
+    const E = (id, n, target, rows, extra = {}) => entry(id, rows, target, { n, ...extra })
+    test('a timed per-side exercise counts a pair as one set and says per side', () => {
+      const rows = Array.from({ length: 6 }, (_, i) => ({ sec: 30, w: 0, done: false, side: i % 2 ? 'R' : 'L' }))
+      const e = E('u-sp', 'Side plank', { mode: 'time', sec: 30, side: true }, rows)
+      expect(briefingText(S([e]), { idx: 0, i: 0 })).toBe('Side plank. 3 sets of 30 seconds per side.')
+      expect(setCueText(S([e]), e, 2)).toBe('Set 2, 30 seconds per side')
+    })
+    test('a distance exercise says metres, and a row with nothing says only the count', () => {
+      const carry = E('u-carry', 'Farmer carry', { mode: 'distance', m: 20 }, [{ m: 20, w: 0, done: false }, { m: 20, w: 0, done: false }])
+      expect(briefingText(S([carry]), { idx: 0, i: 0 })).toBe('Farmer carry. 2 sets of 20 metres.')
+      const blank = E('u-pull', 'Pull-up', { mode: 'reps' }, [{ w: 0, r: '', done: false }, { w: 0, r: '', done: false }])
+      expect(briefingText(S([blank]), { idx: 0, i: 0 })).toBe('Pull-up. 2 sets.')
+      const ramp = E('u-pull', 'Pull-up', { mode: 'reps' }, [{ w: 0, r: '', done: false }, { w: 0, r: 5, done: false }])
+      expect(briefingText(S([ramp]), { idx: 0, i: 0 })).not.toMatch(/ \.|, \./)
+    })
+    test('a superset member with nothing typed says its name only, and the rounds are said', () => {
+      const a = E('u-pull', 'Pull-up', { mode: 'reps' }, [set(0, ''), set(0, ''), set(0, '')], { sg: 'g' })
+      const b = bench([set(80, 8), set(80, 8), set(80, 8)], { sg: 'g' })
+      const text = briefingText(S([a, b]), { idx: 0, i: 0 }, { restSec: 150 })
+      expect(text).toBe('Now a superset: Pull-up and Bench Press. 3 rounds. Pull-up. Bench Press, 80 kilos for 8 reps. You have 2 minutes 30 seconds to rest. Get everything ready.')
+      expect(text).not.toMatch(/, \./)
+      expect(briefingText(S([{ ...a, sgCircuit: true }, b]), { idx: 0, i: 0 })).toMatch(/^Now a circuit: Pull-up and Bench Press\. 3 rounds\./)
+    })
+    test('today’s weight is said after last time when it differs, and not twice', () => {
+      const s = { ...S([bench([warm(40, 5), warm(60, 3), set(82.5, 8), set(82.5, 8), set(82.5, 8)])]), ...past(BN, [[80, 8]]) }
+      expect(briefingText(s, { idx: 0, i: 0 })).toBe('Bench Press. Last time, 80 kilos for 8 reps. Today, 82.5 kilos. 2 warm-up sets, building up to 60 kilos. Then 3 sets of 8 reps.')
+      const same = { ...S([bench([set(80, 8), set(80, 8)])]), ...past(BN, [[80, 8]]) }
+      expect(briefingText(same, { idx: 0, i: 0 })).toBe('Bench Press. Last time, 80 kilos for 8 reps. Then 2 sets of 8 reps at 80 kilos.')
+    })
+    test('under 45 seconds of rest: the name, the sets and the weight', () => {
+      const s = { ...S([bench([warm(40, 5), set(82.5, 8), set(82.5, 8), set(82.5, 8)])]), ...past(BN, [[80, 8]]) }
+      expect(briefingText(s, { idx: 0, i: 0 }, { restSec: 30 })).toBe('Bench Press. 3 sets of 8 reps at 82.5 kilos.')
+      expect(briefingText(s, { idx: 0, i: 0 }, { restSec: 45 })).toMatch(/You have 45 seconds to rest/)
+    })
+    describe('talk against a short rest', () => {
+      const LONG = 'Set the seat at four and keep the elbows tucked. Pause one second on the chest and drive up fast. Do not let the bar drift toward the face. Breathe in on the way down and hold it. Squeeze the bar hard and keep the wrists straight. Keep the feet planted and the back tight the whole time.'
+      const mk = () => ({ ...S([row([set(100, 5, true, { at: 5 })]), bench([set(80, 8), set(80, 8)], { target: { mode: 'reps', note: LONG } })], { readNotes: true }), workouts: [] })
+      const talk = () => said().reduce((n, l) => n + speechMs(l), 0)
+      const fresh = st => { bindCueState(typeof st === 'function' ? st : () => st); cues.began(); speak.mockClear(); _resetCueQueue() } // a new workout reads its notes again
+      test('a 30 second rest: the note is cut to the room that is left, and "10 seconds" waits behind the talk', () => {
+        fresh(mk)
+        cues.restStarted(0, 0, 30)
+        expect(talk()).toBeLessThan(20000) // all said before the 10 seconds mark
+        expect(said()[0]).toBe('Bench Press. 2 sets of 8 reps at 80 kilos.')
+        cues.restLeft(10, 30)
+        expect(said()).not.toContain('10 seconds')
+      })
+      test('a 20 second rest: no note now, it is read at the exercise’s next rest', () => {
+        const s = mk()
+        fresh(s)
+        cues.restStarted(0, 0, 20)
+        expect(said()).toEqual(['Bench Press. 2 sets of 8 reps at 80 kilos.'])
+        s.active.entries[1].sets[0].done = true
+        speak.mockClear(); _resetCueQueue()
+        cues.restStarted(1, 0, 90)
+        expect(said().at(-1)).toMatch(/^Set the seat at four/)
+      })
+      test('a long rest reads the note in full, and "10 seconds" is said once the queue is empty', () => {
+        fresh(mk)
+        cues.restStarted(0, 0, 120)
+        expect(said().at(-1)).toMatch(/Keep the feet planted/)
+        _resetCueQueue(); cues.restLeft(10, 120)
+        expect(said().at(-1)).toBe('10 seconds')
+      })
+    })
   })
   describe('the final review fixes', () => {
     const filler = { id: 'w1', d: '2025-12-01', start: 1, entries: [{ id: 'u-filler', sets: Array.from({ length: 98 }, () => set(50, 5, true)) }] }
