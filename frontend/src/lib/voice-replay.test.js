@@ -53,7 +53,7 @@ function replay() {
     const finishFacts = rankFacts(all, said, { max: 3, at: w.start })
     const ft = finishText(S, finishFacts, 55)
     said = noteSaid(said, usedKinds(S, finishFacts, ft), w.start)
-    lines.push({ text: `${w.d} finish: ${ft}`, finish: true })
+    lines.push({ text: `${w.d} finish: ${ft}`, finish: true, kinds: usedKinds(S, finishFacts, ft) })
     S0.workouts.push(w)
   })
   return lines
@@ -71,12 +71,15 @@ describe('voice replay', () => {
     expect(transcript).not.toMatch(/\b(behind|less|fewer)\b/i)
   })
 
-  it('no fact kind in 4 starts in a row (the greeting aside)', () => {
-    const starts = lines.filter(l => l.kinds).map(l => l.kinds.filter(k => k !== 'dayPart'))
-    for (let i = 0; i + 4 <= starts.length; i++) {
-      for (const k of starts[i]) expect(starts.slice(i, i + 4).every(s => s.includes(k)), `${k} at start ${i}`).toBe(false)
+  // Records and milestone are events, not trivia (R17): they may repeat.
+  const noRun = (pick) => {
+    const runs = lines.filter(pick).map(l => l.kinds.filter(k => k !== 'dayPart' && k !== 'records' && k !== 'milestone'))
+    for (let i = 0; i + 4 <= runs.length; i++) {
+      for (const k of runs[i]) expect(runs.slice(i, i + 4).every(s => s.includes(k)), `${k} at ${i}`).toBe(false)
     }
-  })
+  }
+  it('no fact kind in 4 starts in a row (the greeting aside)', () => noRun(l => l.kinds && !l.finish))
+  it('no fact kind in 4 finishes in a row', () => noRun(l => l.finish))
 
   it('a finish never repeats a sentence of its own start', () => {
     for (let i = 0; i < lines.length; i++) {

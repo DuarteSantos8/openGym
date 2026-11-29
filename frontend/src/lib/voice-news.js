@@ -12,11 +12,12 @@ const EVENTS = ['records', 'milestone'];
 // said: [{ kind, at }], newest first. A workout's start and finish share one `at`.
 // `at`: the workout being spoken for; a kind already said at this `at` (its start) is not said again at its finish.
 export function rankFacts(facts, said, { max, at }) {
-  const recentAts = [...new Set(said.map((s) => s.at))].sort((a, b) => b - a).slice(0, FRESH_WORKOUTS);
+  // This workout's own `at` is left out: its start is not a past workout, so the cool-down looks back at real ones.
+  const recentAts = [...new Set(said.filter((s) => s.at !== at).map((s) => s.at))].sort((a, b) => b - a).slice(0, FRESH_WORKOUTS);
   const recent = new Set(said.filter((s) => recentAts.includes(s.at)).map((s) => s.kind));
   const score = (f) => (RARITY[f.kind] ?? 0) * (recent.has(f.kind) ? STALE_FACTOR : 1);
   // Cool-down: a kind said in each of the last 3 workouts is left out, so a start may be only the greeting. Events (records, milestone) are exempt.
-  const cooled = (k) => !EVENTS.includes(k) && recentAts.length === FRESH_WORKOUTS && recentAts.every((at) => said.some((s) => s.at === at && s.kind === k));
+  const cooled = (k) => !EVENTS.includes(k) && recentAts.length === FRESH_WORKOUTS && recentAts.every((a) => said.some((s) => s.at === a && s.kind === k));
   const day = facts.filter((f) => f.kind === 'dayPart');
   const ranked = facts.filter((f) => f.kind !== 'dayPart' && !cooled(f.kind) && !said.some((s) => s.at === at && s.kind === f.kind)).sort((a, b) => score(b) - score(a));
   return [...day, ...ranked.slice(0, max)];

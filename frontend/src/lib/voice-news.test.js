@@ -42,6 +42,13 @@ describe('voice-news', () => {
     expect(kinds(rankFacts([{ kind: 'weekCount' }], said, { max: 2, at: 6 }))).toEqual(['weekCount']);
   });
 
+  it('at the finish, this workout\'s own start does not count as a past workout', () => {
+    let said = [];
+    for (const at of [1, 2, 3]) said = noteSaid(said, ['streak'], at);
+    said = noteSaid(said, ['dayPart'], 4); // this workout's start
+    expect(kinds(rankFacts([{ kind: 'streak' }], said, { max: 2, at: 4 }))).toEqual([]);
+  });
+
   it('records and milestone are never cooled', () => {
     let said = [];
     for (const at of [1, 2, 3]) said = noteSaid(said, ['records', 'milestone'], at);

@@ -8,9 +8,11 @@
 //                    the next set is another exercise's, as in a superset or after the last set)
 //   10 s to go       "10 seconds" (rests of 20 seconds or more)
 //   rest over        "Rest is over"
-//   workout starts   the first set, after a greeting and up to two facts from the week (lifts only
-//                    on the levels that say more than the end; never in style `own`)
-//   a milestone      "Workout number 100." right after a set's news, once, when a set crosses it
+//   workout starts   the first set, after a greeting and up to two facts from the week (not on
+//                    the level "Records and the end", never in style `own`); "Workout number 100."
+//                    is one of those facts
+//   a milestone      "1,000 work sets." right after a set's news, once, when a set crosses a rung
+//                    (not on the level "Records and the end"; the finish recap still says it)
 //   workout ends     "Done in 52 minutes.", up to three facts, the style's closer (every level)
 //   timed holds      "3", "2", "1", "Go!" through the count-in of a hold that starts by itself,
 //                    and "3", "2", "1" at the end of every hold
@@ -255,6 +257,8 @@ function writeSaid(list) { try { saidSet(JSON.stringify(list)) } catch { /* stor
 // The exercises whose note was read this workout (by entry index).
 // lean: keyed by entry index, so an exercise added or reordered mid-workout can shift it; key by entry id if that shows up.
 const notesRead = new Set()
+// Entries whose briefing already said the last time, so the rest after their warm-ups does not say it again.
+const briefed = new Set()
 // An exercise's note, said once on its first set: the slot's note, else the exercise's own. The
 // lifter's own words, so no level or style silences it.
 function noteLine(S, idx) {
@@ -291,6 +295,7 @@ function newsLine(S, forIdx, forSet, next, outcomeOnly) {
 // "Last time, 80 kilos for 8 reps." for the first set of an exercise that has a last time, in the
 // unit the exercise is shown in and per side for a per-side set.
 function introLine(S, next) {
+  if (briefed.has(next.idx)) return ''
   const entry = S.active.entries[next.idx]
   const row = entry.sets[next.i]
   if (!row || isWarmupRow(row) || entry.sets.slice(0, next.i).some(x => !isWarmupRow(x))) return ''
@@ -353,6 +358,8 @@ export function briefingText(S, next, { restSec = 0 } = {}) {
   return [nameOf(entry) && `${nameOf(entry)}.`, lastTimeLine(S, entry), top > 0 ? tn('{0} warm-up set, up to {1}.', '{0} warm-up sets, building up to {1}.', warm.length, weightWords(top, uw)) : '', sets, restLine].filter(Boolean).join(' ')
 }
 
+const markBriefed = (S, idx, brief) => { const l = lastTimeLine(S, S.active.entries[idx]); if (l && brief.includes(l)) briefed.add(idx) }
+
 export const cues = {
   /** A rest began after set `forSet` of entry `forIdx`: the next set, then what to say about the
    *  set that was done and the one coming, by how much the profile wants said (voice-styles cueLevel). */
@@ -374,14 +381,18 @@ export const cues = {
     // A new exercise (or group) is briefed in place of its set line and intro: outcome, milestone, briefing.
     let brief = ''
     if (level !== 'end' && !again) { try { brief = briefingText(S, next, { restSec }) } catch { /* the set line below */ } }
+    if (brief) markBriefed(S, next.idx, brief)
     let news = again || wasRecord || level === 'end' ? '' : newsLine(S, forIdx, forSet, next, !!brief)
-    if (level === 'rest' && news && voiceClipsOf(S, m).length) news = ''
+    // An own clip for the moment replaces the outcome line, unless a briefing is said and the clip is skipped (R14).
+    if (level === 'rest' && news && !brief && voiceClipsOf(S, m).length) news = ''
     if (!brief) say(S, restStartText(S, forIdx))
     if (news) say(S, news)
-    if (!again && cueStyleOf(S) !== 'own') {
-      const ms = factsFor(S, 'set', { now: Date.now() }).find(f => f.kind === 'milestone')
-      const line = ms && factLine(S, ms)
-      if (line) { milestonesSaid.push(ms.vals); say(S, line) }
+    if (!again && level !== 'end' && cueStyleOf(S) !== 'own') {
+      try { // a failure here costs only the milestone
+        const ms = factsFor(S, 'set', { now: Date.now() }).find(f => f.kind === 'milestone')
+        const line = ms && !milestonesSaid.some(x => x.what === ms.vals.what && x.n === ms.vals.n) && factLine(S, ms)
+        if (line) { milestonesSaid.push(ms.vals); say(S, line) }
+      } catch { /* the rest goes on */ }
     }
     if (brief) say(S, brief)
     const note = noteLine(S, next.idx)
@@ -405,14 +416,15 @@ export const cues = {
     const name = nameOf(S.active.entries?.[forIdx])
     if (cueStyleOf(S) !== 'own' && name) say(S, t(NEWS.record, name))
   },
-  /** A workout begins: the first exercise's first set, named. Only a rest announced anything
-   *  before, so the first exercise went unsaid until its first set was done — worked around with
-   *  a dummy rest before it (#1210). */
+  /** A workout begins: the start line (greeting and facts), the first exercise's briefing or its first
+   *  set named, and its note. Only a rest announced anything before, so the first exercise went
+   *  unsaid until its first set was done (#1210). */
   began() {
     const S = live()
     recordFor = newsFor = null
     milestonesSaid = []
     notesRead.clear()
+    briefed.clear()
     const entry = S?.active?.entries?.[Number.isInteger(S?.active?.cur) ? S.active.cur : 0]
     const i = (entry?.sets || []).findIndex(notDone)
     if (!entry || i < 0) return
@@ -426,7 +438,7 @@ export const cues = {
     }
     let brief = ''
     if (cueLevelOf(S) !== 'end') { try { brief = briefingText(S, { idx: S.active.entries.indexOf(entry), i }) } catch { /* the set line below */ } }
-    if (brief) say(S, brief)
+    if (brief) { say(S, brief); markBriefed(S, S.active.entries.indexOf(entry), brief) }
     else say(S, setCueText(S, entry, i, { name: nameOf(entry) || null }))
     if (!brief && cueLevelOf(S) !== 'end' && cueStyleOf(S) !== 'own') { const intro = introLine(S, { idx: S.active.entries.indexOf(entry), i }); if (intro) say(S, intro) }
     const note = noteLine(S, S.active.entries.indexOf(entry))
@@ -463,6 +475,7 @@ export const cues = {
     const A = S?.active
     recordFor = newsFor = null
     notesRead.clear()
+    briefed.clear()
     if (!A || A.backfill || !live() || cueStyleOf(S) === 'own' || !(A.entries || []).some(e => (e.sets || []).some(x => x.done && !isWarmupRow(x)))) return
     const min = Math.floor(((Number(w?.end) || 0) - (Number(w?.start) || 0)) / 60000)
     try {
