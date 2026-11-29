@@ -184,6 +184,10 @@ const sayNow = (S, text, opts = {}) => {
   voice(S, text, opts)
   freeAt = Math.max(freeAt, Date.now()) + speechMs(text, voiceOpts(S).rate)
 }
+// Lines and clips waiting for their turn; the go line cuts them (a trainer's "When you're ready." is the last word of a rest).
+const waiting = new Set()
+const later = (fn, ms) => { const id = setTimeout(() => { waiting.delete(id); fn() }, ms); waiting.add(id) }
+const cutWaiting = () => { waiting.forEach(clearTimeout); waiting.clear() }
 const say = (S, text, opts = {}) => {
   if (!text) return
   if (S.active?.voiceMuted === true) { if (!opts.plain) caption.show(text, { muted: true }); return }
@@ -191,7 +195,7 @@ const say = (S, text, opts = {}) => {
   const wait = clipUntil - Date.now()
   if (wait > 0) {
     freeAt = Math.max(freeAt, clipUntil) + speechMs(text, voiceOpts(S).rate)
-    setTimeout(() => voice(readStore?.() || S, text, opts), wait)
+    later(() => voice(readStore?.() || S, text, opts), wait)
     return
   }
   sayNow(S, text, opts)
@@ -213,7 +217,7 @@ let clipPlayer = async clip => {
 }
 /** Test seam: how a clip is played. */
 export function _setClipPlayer(fn) { clipPlayer = fn }
-export function _resetCueQueue() { freeAt = 0; clipUntil = 0; owner = at = undefined; clearMarkers() }
+export function _resetCueQueue() { cutWaiting(); freeAt = 0; clipUntil = 0; owner = at = undefined; clearMarkers() }
 
 // A clip after whatever was said before it; `fallback`, the moment's line, if it cannot play.
 function playClip(S, clip, fallback) {
@@ -231,7 +235,7 @@ function playClip(S, clip, fallback) {
       if (fallback) say(S, fallback)
     }, () => { clipUntil = 0; if (fallback) say(S, fallback) })
   }
-  if (start > now) setTimeout(go, start - now); else go()
+  if (start > now) later(go, start - now); else go()
 }
 
 /** A moment: a clip of one's own when it has one, else a line of the style ('' says nothing). */
@@ -293,7 +297,7 @@ let milestonesSaid = []
 // written under, so the finish pairs with the start after a resume.
 let owner, at
 const keyOf = A => A.id ?? A.start
-function clearMarkers() { recordFor = newsFor = null; milestonesSaid = []; notesRead.clear(); notesWaiting.clear(); briefed.clear(); clearBeat(); tsaid = freshSaid() }
+function clearMarkers() { recordFor = newsFor = callFor = called = null; milestonesSaid = []; notesRead.clear(); notesWaiting.clear(); briefed.clear(); clearBeat(); tsaid = freshSaid() }
 function own(S) { const id = keyOf(S.active); if (id !== owner) { clearMarkers(); owner = id; at = S.active.start } }
 
 // What beat last time, in words: "1 rep", "2.5 kilos" (the unit the exercise is shown in).
@@ -524,8 +528,20 @@ function debriefText(S, forIdx, forSet, next, marks) {
     const stakes = stakesLine(S, entry, forIdx, left, marks)
     parts.push(stakes || tn(TRAINER.setsLeft[0], TRAINER.setsLeft[1], left), !stakes && inviteLine(S, entry, forIdx, next, marks))
   }
+  // A drop or a ramp: the walk to the rack starts early (R92).
+  const nx = next?.idx === forIdx ? entry.sets[next.i] : null
+  if (nx && !isWarmupRow(nx) && Number(nx.w) > 0 && Number(nx.w) !== Number(row.w)) parts.push(t(TRAINER.nextOne, weightWords(shownWeight(S, entry.id, Number(nx.w)), exUnitOf(S, entry.id))))
   return parts.filter(Boolean).join(' ')
 }
+
+// The next set's weight and amount in one phrase, the way the briefing joins them: "81.5 kilos for 8 reps".
+function setNumbers(S, entry, i) {
+  const row = (viewEntry(S, entry) || entry)?.sets?.[i]
+  return row ? forWords(rowWords(row, entry, modeOfEntry(entry), exUnitOf(S, entry.id))) : ''
+}
+// The rest the call at 10 s belongs to ({ forIdx, key }) and the set whose call was said: a restarted rest does not call twice.
+let callFor = null
+let called = null
 
 const markBriefed = (S, idx, brief) => { const l = lastTimeLine(S, S.active.entries[idx]); if (l && brief.includes(l)) briefed.add(idx) }
 
@@ -540,6 +556,9 @@ export const cues = {
     const level = cueLevelOf(S)
     const trainer = trainerOn(S)
     const key = Number.isInteger(forSet) ? setKey(S, forIdx, forSet) : null
+    // R91: from 45 s of rest the next set's numbers are the call at 10 s; a shorter rest says them after the debrief.
+    const long = trainer && restSec >= 45
+    callFor = long && next ? { forIdx, key } : null
     // A rest restarted for the set whose news was said: the facts again, never the news.
     const again = !!key && newsFor?.key === key
     const wasRecord = again ? newsFor.wasRecord : !!recordFor && recordFor.idx === forIdx && recordFor.i === forSet
@@ -563,7 +582,8 @@ export const cues = {
       let news = again || wasRecord || level === 'end' ? '' : newsLine(S, forIdx, forSet, next, !!brief, trainer)
       // An own clip for the moment replaces the outcome line, unless a briefing is said and the clip is skipped (R14).
       if (level === 'rest' && news && !brief && voiceClipsOf(S, m).length) news = ''
-      if (!brief) say(S, restStartText(S, forIdx))
+      if (!brief && !trainer) say(S, restStartText(S, forIdx))
+      else if (!brief && !long) say(S, t('{0}.', setNumbers(S, S.active.entries[next.idx], next.i)))
       if (news) say(S, news)
       if (!again && level !== 'end' && cueStyleOf(S) !== 'own') {
         try { // a failure here costs only the milestone
@@ -585,9 +605,28 @@ export const cues = {
     else emit()
   },
   /** A rest's second ticked: 10 s before the end once, on rests long enough for it to help. */
-  restLeft(left, total) { if (left === 10 && total >= 20 && freeAt <= Date.now()) { const S = live(); if (S) moment(S, 'tenLeft') } },
-  /** The rest ran out on screen. */
-  restOver() { const S = live(); if (S) moment(S, 'restOver') },
+  restLeft(left, total) {
+    const S = left === 10 ? live() : null
+    if (!S) return
+    if (trainerOn(S)) { // the call (R91), queued behind what is being said; the style's quips are not used (R81)
+      if (total >= 45 && callFor) {
+        if (callFor.key && called === callFor.key) return
+        const row = nextSetAfter(S.active, callFor.forIdx)
+        const numbers = row && setNumbers(S, S.active.entries[row.idx], row.i)
+        if (numbers) { called = callFor.key; say(S, t(TRAINER.call, numbers)); return }
+      }
+      if (total >= 20 && freeAt <= Date.now()) say(S, t('10 seconds'))
+    } else if (total >= 20 && freeAt <= Date.now()) moment(S, 'tenLeft')
+  },
+  /** The rest ran out on screen. In trainer mode the go, which cuts off what is still being said and ends the rest's talk (R93). */
+  restOver() {
+    const S = live()
+    if (!S) return
+    if (!trainerOn(S)) { moment(S, 'restOver'); return }
+    clearBeat(); cutWaiting()
+    const clip = S.active.voiceMuted === true ? null : pickClip(S, 'restOver')
+    if (clip) { hush(); freeAt = clipUntil = 0; playClip(S, clip, t(TRAINER.go)) } else say(S, t(TRAINER.go), { queue: false })
+  },
   /** A set just earned a record trophy (views/Workout.jsx cheerRecord): a clip of one's own, else
    *  the style's line, else "That's a new best on ..."; one record line, and that set's rest says
    *  no outcome line after it. */
@@ -648,6 +687,7 @@ export const cues = {
     const o = S && voiceOpts(S)
     if (!isNatural(o?.voice)) return
     const lines = ['restOver', 'restStart', 'tenLeft', 'lastSet', 'record'].flatMap(m => linesFor(S, m)).filter(l => !/\{\d+\}/.test(l))
+    if (trainerOn(S)) lines.push(t(TRAINER.go))
     prepareNative([...new Set(['1', '2', '3', t('Go!'), ...lines])], { voice: o.voice, rate: o.rate })
   },
   /** The focus moved to another exercise with no rest between (a superset's next member,

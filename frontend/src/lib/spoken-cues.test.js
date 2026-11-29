@@ -111,7 +111,7 @@ describe('styles, the last set, records and clips (v1.4.5 Voice)', () => {
     st.active.entries[0].sets[1].done = true
     bindCueState(() => ({ ...st, cueLevel: 'every' })) // trainer mode: no style line between sets, and no "Last set of" line either
     cues.restStarted(0)
-    expect(speak.mock.calls.map(c => c[0])).toEqual(['Set 3, 80 kilos, 8 reps'])
+    expect(speak.mock.calls.map(c => c[0])).toEqual(['80 kilos for 8 reps.']) // no rest length given: the numbers right away
   })
   // TestFlight 11-08: the voice was only heard with the end-of-rest sound on (and its "Play even
   // on silent"): a line asked for the silent switch to be kept whenever that sound was off.
@@ -566,7 +566,7 @@ describe('trainer mode: a word after every work set (R3-1)', () => {
   afterEach(() => { _resetCueQueue(); _resetPicks() })
 
   test('on target with sets left: the reps, then what is left, the tally while every set hit its plan', () => {
-    expect(rest(T([set(80, 8, true), set(80, 8), set(80, 8)], off))).toEqual(['8. 2 sets left.', 'Set 2, 80 kilos, 8 reps'])
+    expect(rest(T([set(80, 8, true), set(80, 8), set(80, 8)], off))).toEqual(['8. 2 sets left.'])
     speak.mockClear()
     expect(rest(T([set(80, 8, true), set(80, 8, true), set(80, 8)], off), 1)[0]).toBe('8 and 8. 1 set left.')
   })
@@ -648,7 +648,7 @@ describe('trainer mode: a word after every work set (R3-1)', () => {
     cues.record(0, 0)
     expect(said()).toEqual([])
     cues.restStarted(0, 0, 150); beat()
-    expect(said()).toEqual(['9. That’s a new best on Barbell bench press.', 'Set 2, 80 kilos, 8 reps'])
+    expect(said()).toEqual(['9. That’s a new best on Barbell bench press.'])
   })
 
   test('stakes: before the last set when a hit moves the weight and a miss does not, once, never after a short set, off with the switch', () => {
@@ -688,11 +688,11 @@ describe('trainer mode: a word after every work set (R3-1)', () => {
     const st = T([w(40, true), w(60, false), set(80, 8), set(80, 8), set(80, 8)])
     bindCueState(() => st)
     cues.restStarted(0, 0, 60)
-    expect(said()).toEqual(['Warm-up, 60 kilos, 8 reps']) // no beat, no debrief
+    expect(said()).toEqual([]) // no beat, no debrief, and the numbers wait for the call
     speak.mockClear()
     st.active.entries[0].sets[1].done = true
     cues.restStarted(0, 1, 60); expect(said()).toEqual([]); beat()
-    expect(said()).toEqual(['Work sets now.', 'Set 1, 80 kilos, 8 reps'])
+    expect(said()).toEqual(['Work sets now.'])
   })
 
   test('nothing is said before the beat, and a newer rest cancels what waited', () => {
@@ -702,16 +702,16 @@ describe('trainer mode: a word after every work set (R3-1)', () => {
     vi.advanceTimersByTime(1499)
     expect(said()).toEqual([])
     vi.advanceTimersByTime(1)
-    expect(said()).toEqual(['8. 2 sets left.', 'Set 2, 80 kilos, 8 reps'])
+    expect(said()).toEqual(['8. 2 sets left.'])
     speak.mockClear()
     cues.restStarted(0, 0, 150) // the same set again (+15 s): its news is not said twice
     vi.advanceTimersByTime(2000)
-    expect(said()).toEqual(['Set 2, 80 kilos, 8 reps'])
+    expect(said()).toEqual([])
     speak.mockClear(); _resetCueQueue()
     st.active.entries[0].sets[1].done = true
     cues.restStarted(0, 0, 150); vi.advanceTimersByTime(1000)
     cues.restStarted(0, 1, 150); beat()
-    expect(said()).toEqual(['8 and 8. 1 set left.', 'Set 3, 80 kilos, 8 reps'])
+    expect(said()).toEqual(['8 and 8. 1 set left.'])
   })
 
   test('muting, or finishing the workout, cancels the beat', () => {
@@ -757,11 +757,157 @@ describe('trainer mode: a word after every work set (R3-1)', () => {
   })
 
   test('no style lines between sets, and own lines on "every" stay as they were', () => {
-    expect(rest(T([set(80, 8, true), set(80, 8), set(80, 8)], { ...off, cueStyle: 'hype' }))).toEqual(['8. 2 sets left.', 'Set 2, 80 kilos, 8 reps']) // hype's restStart line is not said
+    expect(rest(T([set(80, 8, true), set(80, 8), set(80, 8)], { ...off, cueStyle: 'hype' }))).toEqual(['8. 2 sets left.']) // hype's restStart line is not said
     speak.mockClear(); _resetCueQueue()
     bindCueState(() => T([set(80, 8, true), set(80, 8), set(80, 8)], { cueStyle: 'own', cueLines: { restStart: ['Breathe.'] } }))
     cues.restStarted(0, 0, 150)
     expect(said()).toEqual(['Set 2, 80 kilos, 8 reps', 'Breathe.']) // at once, no beat, no debrief
+  })
+
+  // R3-2a: the next set's numbers move to a call 10 seconds before it (rests of 45 s or more), and the go is "When you’re ready."
+  const restAt = (st, i, sec) => { bindCueState(() => st); cues.restStarted(0, i, sec); beat(); return said() }
+  const NUM = '80 kilos for 8 reps'
+
+  test('a rest of 45 s or more: no numbers at the start, the call at 10 s with them, once even when the rest restarts', () => {
+    const st = T([set(80, 8, true), set(80, 8), set(80, 8)], off)
+    expect(restAt(st, 0, 90)).toEqual(['8. 2 sets left.'])
+    speak.mockClear(); vi.advanceTimersByTime(20000)
+    cues.restLeft(11, 90); expect(said()).toEqual([])
+    cues.restLeft(10, 90); expect(said()).toEqual([`${NUM}. 10 seconds.`])
+    speak.mockClear()
+    cues.restStarted(0, 0, 105) // +15 s on the same set: no numbers at the start, and the call is not said again
+    expect(said()).toEqual([])
+    cues.restLeft(10, 105); expect(said()).toEqual([])
+  })
+
+  test('the call says the next set as it is at 10 s, in the exercise’s unit, and nothing else', () => {
+    const st = T([set(80, 8, true), set(80, 8), set(80, 8)], off)
+    restAt(st, 0, 90); speak.mockClear()
+    st.active.entries[0].sets[1].w = 81.5 // changed during the rest
+    cues.restLeft(10, 90)
+    expect(said()).toEqual(['81.5 kilos for 8 reps. 10 seconds.'])
+  })
+
+  test('the call is queued behind a line still being said, not skipped', () => {
+    const st = T([set(80, 8, true), set(80, 8), set(80, 8)], off)
+    restAt(st, 0, 90); speak.mockClear()
+    cues.restLeft(10, 90) // no time passed: the debrief is still being said
+    expect(said()).toEqual([`${NUM}. 10 seconds.`])
+  })
+
+  test('a rest under 45 s: the numbers right after the debrief, and at 10 s the plain line (20 s and more)', () => {
+    for (const sec of [40, 30]) {
+      const st = T([set(80, 8, true), set(80, 8), set(80, 8)], off)
+      expect(restAt(st, 0, sec)).toEqual(['8. 2 sets left.', `${NUM}.`])
+      speak.mockClear(); vi.advanceTimersByTime(20000)
+      cues.restLeft(10, sec); expect(said()).toEqual(['10 seconds'])
+      speak.mockClear(); _resetCueQueue()
+    }
+    const quick = T([set(80, 8, true), set(80, 8), set(80, 8)], off)
+    restAt(quick, 0, 15); speak.mockClear(); vi.advanceTimersByTime(20000)
+    cues.restLeft(10, 15); expect(said()).toEqual([]) // under 20 s: no call at all
+  })
+
+  test('warm-ups call the next row too, and the amount alone when there is no weight', () => {
+    const w = (wt, done) => set(wt, 5, done, { phase: 'warmup' })
+    restAt(T([w(40, true), w(60, false), set(80, 8)]), 0, 60); speak.mockClear()
+    cues.restLeft(10, 60); expect(said()).toEqual(['60 kilos for 5 reps. 10 seconds.'])
+    speak.mockClear(); _resetCueQueue()
+    const pull = T([set(0, 10, true), set(0, 10)], { cfg: { id: BENCH, sets: 2, reps: 10, weight: 0, prog: 'linear', restSec: 90 }, last: [], target: { weight: 0 } })
+    restAt(pull, 0, 90); speak.mockClear()
+    cues.restLeft(10, 90); expect(said()).toEqual(['10 reps. 10 seconds.'])
+  })
+
+  test('a drop to another weight: the debrief ends with it, the same weight says nothing', () => {
+    expect(restAt(T([set(80, 8, true), set(60, 8), set(60, 8)], off), 0, 150)).toEqual(['8. 2 sets left. Next one: 60 kilos.'])
+    speak.mockClear(); _resetCueQueue()
+    expect(restAt(T([set(80, 8, true), set(80, 8), set(80, 8)], off), 0, 150)).toEqual(['8. 2 sets left.'])
+  })
+
+  test('the go is "When you’re ready." in plain and in calm, said by cutting off the line before it', () => {
+    for (const cueStyle of ['plain', 'calm']) {
+      bindCueState(() => T([set(80, 8, true), set(80, 8)], { cueStyle }))
+      cues.restOver()
+      expect(said()).toEqual(['When you’re ready.'])
+      expect(speak.mock.calls.at(-1)[1]).toMatchObject({ queue: false })
+      speak.mockClear()
+    }
+  })
+
+  test('the style’s ten-seconds line is not said, the plain one is', () => {
+    bindCueState(() => T([set(80, 8, true), set(80, 8)], { cueStyle: 'hype' }))
+    cues.restLeft(10, 30)
+    expect(said()).toEqual(['10 seconds'])
+  })
+
+  test('an own clip for the end of the rest still plays in place of the go', async () => {
+    const played = []
+    _setClipPlayer(async clip => { played.push(clip.id); return true })
+    const m = { kind: 'audio', hash: 'e'.repeat(64), mime: 'audio/wav', size: 100, width: 1, height: 1, dur: 1 }
+    bindCueState(() => T([set(80, 8, true), set(80, 8)], { sounds: [{ id: 'g1', name: 'x', m, voice: 'restOver' }] }))
+    cues.restOver()
+    await vi.advanceTimersByTimeAsync(0)
+    expect(played).toEqual(['g1'])
+    expect(said()).toEqual([])
+  })
+
+  test('the go cancels a debrief still waiting for its beat, and a line queued behind a clip', async () => {
+    const st = T([set(80, 8, true), set(80, 8), set(80, 8)], off)
+    bindCueState(() => st)
+    cues.restStarted(0, 0, 150); cues.restOver(); beat()
+    expect(said()).toEqual(['When you’re ready.'])
+    speak.mockClear(); _resetCueQueue()
+    _setClipPlayer(async () => true)
+    const m = { kind: 'audio', hash: 'f'.repeat(64), mime: 'audio/wav', size: 100, width: 1, height: 1, dur: 5 }
+    const last = T([set(80, 8, true), set(80, 8, true), set(80, 9, true)], { more: true, sounds: [{ id: 'r1', name: 'x', m, voice: 'record' }] })
+    bindCueState(() => last)
+    cues.record(0, 2); beat()
+    expect(said()).toEqual(['9.']) // "It moves to ..." waits behind the clip
+    cues.restOver()
+    await vi.advanceTimersByTimeAsync(9000)
+    expect(said()).toEqual(['9.', 'When you’re ready.'])
+  })
+
+  test('style own on every set and the level "rest" keep the old lines', () => {
+    const own = T([set(80, 8, true), set(80, 8)], { cueStyle: 'own', cueLines: { restOver: ['Up!'], tenLeft: ['Soon.'] } })
+    bindCueState(() => own)
+    cues.restStarted(0, 0, 150); vi.advanceTimersByTime(20000); cues.restLeft(10, 150); cues.restOver()
+    expect(said()).toEqual(['Set 2, 80 kilos, 8 reps', 'Soon.', 'Up!'])
+    speak.mockClear(); _resetCueQueue(); vi.advanceTimersByTime(20000)
+    bindCueState(() => T([set(80, 8, true), set(80, 8)], { cueLevel: 'rest' }))
+    cues.restStarted(0, 0, 150); vi.advanceTimersByTime(20000); cues.restLeft(10, 150); cues.restOver()
+    expect(said()).toEqual(['Set 2, 80 kilos, 8 reps', 'Last set of Barbell bench press.', '10 seconds', 'Rest is over'])
+  })
+
+  test('a record on the last set with a style line or a clip: the reps, the record, then what moves next time (R109)', async () => {
+    const rows = () => [set(80, 8, true), set(80, 8, true), set(80, 9, true)]
+    bindCueState(() => T(rows(), { more: true, cueStyle: 'hype' }))
+    cues.record(0, 2); cues.restStarted(0, 2, 150); beat()
+    const first = said().slice(0, 3) // the squat's briefing follows
+    expect(first[0]).toBe('9.')
+    expect(first[1]).toMatch(/[A-Z]/) // the style's record line, in the middle
+    expect(first[2]).toBe('It moves to 82.5 kilos next time.')
+    speak.mockClear(); _resetCueQueue()
+    const played = []
+    _setClipPlayer(async clip => { played.push(clip.id); return true })
+    const m = { kind: 'audio', hash: '1'.repeat(64), mime: 'audio/wav', size: 100, width: 1, height: 1, dur: 2 }
+    bindCueState(() => T(rows(), { more: true, sounds: [{ id: 'r2', name: 'x', m, voice: 'record' }] }))
+    cues.record(0, 2); beat()
+    expect(said()).toEqual(['9.'])
+    await vi.advanceTimersByTimeAsync(6000)
+    expect(played).toEqual(['r2']) // the clip, then the next-time words
+    expect(said()).toEqual(['9.', 'It moves to 82.5 kilos next time.'])
+  })
+
+  test('the Natural voice prepares the go line in trainer mode only', () => {
+    h.voice = 'natural:af_heart'
+    bindCueState(() => T([set(80, 8)]))
+    cues.prepareFixed()
+    expect(prepareNative.mock.calls[0][0]).toContain('When you’re ready.')
+    prepareNative.mockClear()
+    bindCueState(() => T([set(80, 8)], { cueLevel: 'rest' }))
+    cues.prepareFixed()
+    expect(prepareNative.mock.calls[0][0]).not.toContain('When you’re ready.')
   })
 })
 

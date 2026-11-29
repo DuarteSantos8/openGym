@@ -68,6 +68,9 @@ export const TRAINER = {
   stakes: 'All {0} on the last one and it moves to {1}.',
   invite: ['{0} rep would be a new best at this weight. Only if it’s there.', '{0} reps would be a new best at this weight. Only if it’s there.'],
   workSets: 'Work sets now.',
+  call: '{0}. 10 seconds.', // 10 s before a set, the next set's numbers first
+  go: 'When you’re ready.',
+  nextOne: 'Next one: {0}.',
 }
 
 // The exercise briefing's lines without a count (the counted ones are tn() calls in spoken-cues.js).

@@ -89,7 +89,6 @@ describe('voice guardrails (psych report section 6)', () => {
     for (const l of lines) if (l.what === 'set' && l.n === 1 && !prev.has(`${l.day} ${l.ex}`)) { prev.set(`${l.day} ${l.ex}`, lastOpen[l.ex]); lastOpen[l.ex] = l.w }
     for (const l of flagged) expect(l.w, l.text).not.toBe(prev.get(`${l.day} ${l.ex}`))
     debriefs.forEach((l, i) => { if (i && FIRST.test(l.text)) expect(FIRST.test(debriefs[i - 1].text), l.text).toBe(false) })
-    // not twice in one lift's sessions running either
     // never for the same lift in two of its sessions running
     const order = [...new Set(lines.filter(l => l.what === 'set' && l.n === 1).map(l => `${l.day} ${l.ex}`))]
     const flaggedKey = new Set(flagged.map(l => `${l.day} ${l.ex}`))
@@ -139,7 +138,19 @@ describe('voice guardrails (psych report section 6)', () => {
     }
     expect(claims).toBeGreaterThan(20)
   })
-  test.todo('check 14: nothing during a normal set, nothing after the go line (turned on in R3-2a)')
+  it('check 14: nothing during a normal set, nothing after the go line until the next set is ticked', () => {
+    const secs = l => l.time.split(':').reduce((a, x) => a * 60 + +x, 0)
+    const setOf = l => `${l.ex} ${l.what} ${l.n}`
+    const goes = lines.flatMap((l, i) => (l.kind === 'go' ? [i] : []))
+    expect(goes.length).toBeGreaterThan(100)
+    for (const i of goes) {
+      const go = lines[i], next = lines[i + 1]
+      expect(go.text).toBe('When you’re ready.')
+      expect(next?.day, go.text).toBe(go.day) // the last go of a workout is followed by that workout's finish
+      expect(setOf(next), `${go.day} ${go.time}`).not.toBe(setOf(go)) // the next line belongs to the next set's tick, not to the set just done
+      expect(secs(next) - secs(go), `${go.day} ${go.time} -> ${next.time}`).toBeGreaterThanOrEqual(25) // a set takes about 30 s
+    }
+  })
   test.todo('check 15: hold lines are time only (psych 6, later step T5)')
 
   it('check 16: the finish ends with the next step and the closer', () => {
@@ -198,7 +209,23 @@ describe('voice guardrails (psych report section 6)', () => {
   it('check 30: the number sits in the first three words of a debrief', () => {
     for (const { text } of debriefs) expect(text.split(/\s+/).slice(0, 3).join(' '), text).toMatch(/\d/)
   })
-  test.todo('check 30 (the call): the number sits in the first three words of a call (turned on in R3-2a)')
+  it('check 30 (the call): the number sits in the first three words of a call, and it is the next set\'s planned weight and reps', () => {
+    const calls = lines.flatMap((l, i) => (l.kind === 'call' ? [i] : []))
+    expect(calls.length).toBeGreaterThan(100)
+    let numbered = 0
+    for (const i of calls) {
+      const c = lines[i]
+      expect(c.text.split(/\s+/).slice(0, 3).join(' '), c.text).toMatch(/\d/)
+      const m = /^(?:([\d.]+) kilos for )?(\d+) reps?\. 10 seconds\.$/.exec(c.text)
+      if (!m) { expect(c.text, 'a call with no numbers is the plain line, said when they were said at the start').toBe('10 seconds'); continue }
+      // the next set's own line (its debrief, or its record), the first of that day that is not this set's
+      const next = lines.slice(i + 1).find(l => l.day === c.day && (l.kind === 'rest' || l.kind === 'record') && l.ex && `${l.ex} ${l.what} ${l.n}` !== `${c.ex} ${c.what} ${c.n}`)
+      if (!next) continue // the last set of a workout has no rest, so no line of its own
+      numbered++
+      expect([next.w, next.planned], `${c.day} ${c.ex}: ${c.text}`).toEqual([+(m[1] || 0), +m[2]])
+    }
+    expect(numbered).toBeGreaterThan(100)
+  })
 
   // The other style packs are T6: every line that breaks a check, named.
   test.todo('check 5: calm lastSet "Final set. Good form all the way." claims form (psych 6, later step T6)')
