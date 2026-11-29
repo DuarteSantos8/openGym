@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
-import { readdirSync, readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { test } from 'node:test';
@@ -13,11 +13,11 @@ const readRepo = (path) => readFileSync(new URL(`../../${path}`, import.meta.url
 // keep the check running there rather than skipping it.
 const WALK_SKIP = new Set(['.git', 'node_modules', 'dist', 'dist-demo', 'dist-cloud', 'build',
   'coverage', 'e2e-results', 'e2e-report', 'Pods', '.gradle']);
-function repoFiles() {
+function repoFiles(git = 'git') {
   try {
     // Run at the repository root with --full-name: git ls-files scopes itself to the working
     // directory, so from api/test/ it would only ever see api/test/.
-    return execFileSync('git', ['ls-files', '--full-name'],
+    return execFileSync(git, ['ls-files', '--full-name'],
       { cwd: repoRoot, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim().split('\n');
   } catch {
     const files = [];
@@ -33,6 +33,19 @@ function repoFiles() {
     return files;
   }
 }
+
+test('without git the file list still covers every text file git tracks', () => {
+  const walked = new Set(repoFiles('git-is-not-installed-here'));
+  for (const file of ['.env.example', 'api/openapi.yaml', 'website/api.html', 'api/client-address.js', 'docs/next/CLOUD-SERVER.md']) {
+    assert.ok(walked.has(file), `the walk finds ${file}`);
+  }
+  // In a checkout, compare with git itself: the walk may list more (untracked files), never less.
+  if (existsSync(join(repoRoot, '.git'))) {
+    const isText = f => /\.(md|txt|js|mjs|cjs|ts|json|ya?ml|html|css|sh|example)$/.test(f);
+    const missing = repoFiles().filter(f => isText(f) && existsSync(join(repoRoot, f)) && !walked.has(f));
+    assert.deepEqual(missing, [], 'the walk misses no tracked text file');
+  }
+});
 
 test('Vercel config does not carry the trusted proxy secret header', () => {
   assert.doesNotMatch(readRepo('frontend/vercel.json'), /x-proxy-secret/i);
