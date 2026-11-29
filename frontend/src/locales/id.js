@@ -157,7 +157,7 @@ export default {
   "Workout {0} this week.": "Latihan ke-{0} minggu ini.",
   "{0} this week, {1} at this point last week.": "{0} minggu ini, {1} di titik yang sama minggu lalu.",
   "{0} lifted this week, more than at this point last week.": "{0} terangkat minggu ini, lebih banyak daripada di titik yang sama minggu lalu.",
-  "{0} is up {1} over 4 weeks.": "{0} naik {1} dalam 4 minggu.",
+  "Your estimated max on {0} is up {1} over 4 weeks.": "Perkiraan maksimalmu di {0} naik {1} dalam 4 minggu.",
   "More work than your usual {0}.": "Lebih banyak kerja daripada biasanya di {0}.",
   "Workout number {0}.": "Latihan nomor {0}.",
   "{0} sets, all time.": "Total {0} set.",

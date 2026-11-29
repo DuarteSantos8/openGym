@@ -157,7 +157,7 @@ export default {
   "Workout {0} this week.": "Trénink č. {0} tento týden.",
   "{0} this week, {1} at this point last week.": "Tento týden {0}, ve stejném bodě minulého týdne {1}.",
   "{0} lifted this week, more than at this point last week.": "Tento týden zvednuto {0}, víc než ve stejném bodě minulého týdne.",
-  "{0} is up {1} over 4 weeks.": "{0} se za 4 týdny zlepšilo o {1}.",
+  "Your estimated max on {0} is up {1} over 4 weeks.": "Váš odhadovaný max na {0} se za 4 týdny zvýšil o {1}.",
   "More work than your usual {0}.": "Víc práce než obvykle u {0}.",
   "Workout number {0}.": "Trénink číslo {0}.",
   "{0} sets, all time.": "Celkem {0} sérií.",

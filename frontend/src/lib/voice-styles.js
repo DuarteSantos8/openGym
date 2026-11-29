@@ -72,7 +72,7 @@ export const FACT_LINES = {
   weekCount: 'Workout {0} this week.',
   weekVsSamePoint: '{0} this week, {1} at this point last week.',
   weekTotal: '{0} lifted this week, more than at this point last week.',
-  trend4w: '{0} is up {1} over 4 weeks.',
+  trend4w: 'Your estimated max on {0} is up {1} over 4 weeks.',
   todayVsUsual: 'More work than your usual {0}.',
   workouts: 'Workout number {0}.',
   sets: '{0} sets, all time.',

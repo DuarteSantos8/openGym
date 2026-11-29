@@ -157,7 +157,7 @@ export default {
   "Workout {0} this week.": "Тренування {0} цього тижня.",
   "{0} this week, {1} at this point last week.": "Цього тижня {0}, минулого тижня на цей момент {1}.",
   "{0} lifted this week, more than at this point last week.": "Цього тижня піднято {0}, більше, ніж на цей момент минулого тижня.",
-  "{0} is up {1} over 4 weeks.": "{0}: зростання на {1} за 4 тижні.",
+  "Your estimated max on {0} is up {1} over 4 weeks.": "Ваш розрахунковий максимум у вправі {0} зріс на {1} за 4 тижні.",
   "More work than your usual {0}.": "Роботи більше, ніж зазвичай, у вправі {0}.",
   "Workout number {0}.": "Тренування номер {0}.",
   "{0} sets, all time.": "Усього підходів: {0}.",

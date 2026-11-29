@@ -14,8 +14,8 @@ const get = (fs, k) => fs.find(f => f.kind === k)?.vals
 const base = [wk(-30), wk(-20)]
 
 describe('voice-facts', () => {
-  it('start, first week of use: only dayPart and weekCount', () => {
-    expect(kinds(factsFor({ workouts: [], active: active() }, 'start', { now: NOW }))).toEqual(['dayPart', 'weekCount'])
+  it('start, first week of use: only dayPart (the first workout of a week is not news)', () => {
+    expect(kinds(factsFor({ workouts: [], active: active() }, 'start', { now: NOW }))).toEqual(['dayPart'])
   })
 
   it('last week empty at this point: no weekVsSamePoint', () => {
@@ -50,17 +50,18 @@ describe('voice-facts', () => {
   it('Sunday week start moves the week', () => {
     const sunday = wk(-4) // Sun 15 Nov
     expect(get(factsFor({ workouts: [...base, sunday], active: active(), weekStart: 0 }, 'start', { now: NOW }), 'weekCount')).toEqual({ n: 2 })
-    expect(get(factsFor({ workouts: [...base, sunday], active: active() }, 'start', { now: NOW }), 'weekCount')).toEqual({ n: 1 })
+    expect(get(factsFor({ workouts: [...base, sunday], active: active() }, 'start', { now: NOW }), 'weekCount')).toBeUndefined()
   })
 
   it('finish crossing midnight into the next week still counts in its own week', () => {
     // Sunday 23:30 to Monday 00:30, Monday week start: the workout belongs to Sunday's week
     const sun = new Date(2026, 10, 22, 23, 30).getTime()
     const w = { d: '2026-11-22', start: sun, end: sun + 3600000, entries: [{ id: 'x1', sets: [set(100, 5)] }] }
-    const f = factsFor({ weekStart: 1, workouts: [] }, 'finish', { now: sun + 3600000, workout: w })
-    expect(get(f, 'weekCount')).toEqual({ n: 1 })
+    const earlier = { d: '2026-11-17', start: new Date(2026, 10, 17, 18).getTime(), entries: [] } // Tue of the same week
+    const f = factsFor({ weekStart: 1, workouts: [earlier] }, 'finish', { now: sun + 3600000, workout: w })
+    expect(get(f, 'weekCount')).toEqual({ n: 2 })
     // no day on the workout: the day it started on
-    expect(get(factsFor({ weekStart: 1, workouts: [] }, 'finish', { now: sun + 3600000, workout: { ...w, d: undefined } }), 'weekCount')).toEqual({ n: 1 })
+    expect(get(factsFor({ weekStart: 1, workouts: [earlier] }, 'finish', { now: sun + 3600000, workout: { ...w, d: undefined } }), 'weekCount')).toEqual({ n: 2 })
   })
 
   it('finish counts the unsaved workout', () => {
@@ -75,7 +76,7 @@ describe('voice-facts', () => {
 
   it('trend4w picks the first exercise with a rising estimate, none when it fell', () => {
     const mk = (kg, off) => wk(off, { entries: [{ id: 'x1', sets: [set(kg, 5)] }] })
-    const S = { workouts: [...base, mk(100, -25), mk(105, -14), mk(110, -3)], active: { entries: [{ id: 'x9', sets: [] }, { id: 'x1', sets: [] }] } }
+    const S = { customEx: [{ id: 'x1', n: 'Bench' }, { id: 'x9', n: 'Row' }], workouts: [...base, mk(100, -25), mk(105, -14), mk(110, -3)], active: { entries: [{ id: 'x9', sets: [] }, { id: 'x1', sets: [] }] } }
     const t = get(factsFor(S, 'start', { now: NOW }), 'trend4w')
     expect(t).toMatchObject({ id: 'x1', kg: 11.6 }) // e1RM 116.7 to 128.3 for 100 and 110 kg x5
     expect(get(factsFor({ ...S, workouts: [mk(100, -14), mk(110, -3)] }, 'start', { now: NOW }), 'trend4w')).toBeUndefined()
@@ -89,6 +90,28 @@ describe('voice-facts', () => {
     expect(get(factsFor({ workouts: past(3) }, 'finish', { now: NOW, workout: big(200) }), 'todayVsUsual')).toBeUndefined()
     expect(get(factsFor({ workouts: past(4) }, 'finish', { now: NOW, workout: big(200) }), 'todayVsUsual')).toEqual({ name: 'Push' })
     expect(get(factsFor({ workouts: past(4) }, 'finish', { now: NOW, workout: big(105) }), 'todayVsUsual')).toBeUndefined()
+  })
+
+  it('an exercise with no name says no fact about it', () => {
+    const mk = (kg, off) => wk(off, { entries: [{ id: 'x1', sets: [set(kg, 5)] }] })
+    const S = { workouts: [...base, mk(100, -25), mk(105, -14), mk(110, -3)], active: { entries: [{ id: 'x1', sets: [] }] } }
+    expect(get(factsFor(S, 'start', { now: NOW }), 'trend4w')).toBeUndefined()
+    expect(get(factsFor({ workouts: base }, 'finish', { now: NOW, workout: wk(0, { prs: ['x1'] }) }), 'records')).toBeUndefined()
+    expect(get(factsFor({ workouts: base }, 'finish', { now: NOW, workout: wk(0, { prs: ['x1', 'x2'] }) }), 'records')).toEqual({ n: 2, name: '' })
+  })
+
+  it('a trend under one whole kilo is no news', () => {
+    const mk = (kg, off) => wk(off, { entries: [{ id: 'x1', sets: [set(kg, 5)] }] })
+    const S = { customEx: [{ id: 'x1', n: 'Bench' }], workouts: [...base, mk(100, -25), mk(100, -14), mk(100.2, -3)], active: { entries: [{ id: 'x1', sets: [] }] } }
+    expect(get(factsFor(S, 'start', { now: NOW }), 'trend4w')).toBeUndefined()
+  })
+
+  it('todayVsUsual compares a combined day only with past days of the same routines', () => {
+    const past = (over) => Array.from({ length: 4 }, (_, i) => wk(-30 + i, { entries: [{ id: 'x1', sets: [set(100, 5)] }], ...over }))
+    const big = (over) => wk(0, { entries: [{ id: 'x1', sets: [set(200, 5)] }], ...over })
+    const ab = { routineId: 'a', routineIds: ['a', 'b'] }
+    expect(get(factsFor({ workouts: past({ routineId: 'a' }) }, 'finish', { now: NOW, workout: big(ab) }), 'todayVsUsual')).toBeUndefined()
+    expect(get(factsFor({ workouts: past({ routineId: 'a', routineIds: ['b', 'a'] }) }, 'finish', { now: NOW, workout: big(ab) }), 'todayVsUsual')).toEqual({ name: 'Push' })
   })
 
   it('milestone at start for the 100th workout', () => {

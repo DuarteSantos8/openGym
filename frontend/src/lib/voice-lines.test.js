@@ -30,8 +30,8 @@ describe('voice-lines', () => {
 
   it('says a trend in the unit the exercise is shown in', () => {
     const lb = { unit: 'kg', exUnit: { bench: { unit: 'lb', _ts: 1 } } }
-    expect(factLine(lb, { kind: 'trend4w', vals: { id: 'bench', name: 'Bench Press', kg: 2.5 } })).toBe('Bench Press is up 5.5 pounds over 4 weeks.')
-    expect(factLine(S, { kind: 'trend4w', vals: { id: 'bench', name: 'Bench Press', kg: 2.5 } })).toBe('Bench Press is up 2.5 kilos over 4 weeks.')
+    expect(factLine(lb, { kind: 'trend4w', vals: { id: 'bench', name: 'Bench Press', kg: 2.5 } })).toBe('Your estimated max on Bench Press is up 6 pounds over 4 weeks.')
+    expect(factLine(S, { kind: 'trend4w', vals: { id: 'bench', name: 'Bench Press', kg: 2.5 } })).toBe('Your estimated max on Bench Press is up 3 kilos over 4 weeks.')
   })
 
   it('says tonnes in the profile unit, in full', () => {

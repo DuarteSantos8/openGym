@@ -157,7 +157,7 @@ export default {
   "Workout {0} this week.": "تمرین {0} در این هفته.",
   "{0} this week, {1} at this point last week.": "این هفته {0}، هفته پیش در همین نقطه {1}.",
   "{0} lifted this week, more than at this point last week.": "این هفته {0} بلند کردی، بیشتر از همین نقطه در هفته پیش.",
-  "{0} is up {1} over 4 weeks.": "{0} در ۴ هفته {1} بالا رفته است.",
+  "Your estimated max on {0} is up {1} over 4 weeks.": "حداکثر تخمینی شما در {0} در ۴ هفته {1} بالا رفته است.",
   "More work than your usual {0}.": "کار بیشتر از معمول در {0}.",
   "Workout number {0}.": "تمرین شماره {0}.",
   "{0} sets, all time.": "در مجموع {0} ست.",

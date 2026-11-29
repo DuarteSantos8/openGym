@@ -157,7 +157,7 @@ export default {
   "Workout {0} this week.": "Ezen a héten {0}. edzés.",
   "{0} this week, {1} at this point last week.": "Ezen a héten {0}, a múlt héten ugyanekkor {1}.",
   "{0} lifted this week, more than at this point last week.": "Ezen a héten ennyit mozgattál meg: {0}, többet, mint a múlt héten ugyanekkor.",
-  "{0} is up {1} over 4 weeks.": "{0} {1} értékkel nőtt 4 hét alatt.",
+  "Your estimated max on {0} is up {1} over 4 weeks.": "A becsült maximumod {0} gyakorlatnál {1} értékkel nőtt 4 hét alatt.",
   "More work than your usual {0}.": "Több munka a szokásosnál: {0}.",
   "Workout number {0}.": "{0}. edzésed.",
   "{0} sets, all time.": "Összesen {0} sorozat.",

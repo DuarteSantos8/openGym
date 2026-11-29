@@ -157,7 +157,7 @@ export default {
   "Workout {0} this week.": "สัปดาห์นี้ซ้อมครั้งที่ {0}",
   "{0} this week, {1} at this point last week.": "สัปดาห์นี้ {0} ส่วนสัปดาห์ที่แล้วช่วงเดียวกัน {1}",
   "{0} lifted this week, more than at this point last week.": "สัปดาห์นี้ยกไปแล้ว {0} มากกว่าช่วงเดียวกันของสัปดาห์ที่แล้ว",
-  "{0} is up {1} over 4 weeks.": "{0} เพิ่มขึ้น {1} ใน 4 สัปดาห์",
+  "Your estimated max on {0} is up {1} over 4 weeks.": "ค่าสูงสุดโดยประมาณของคุณใน {0} เพิ่มขึ้น {1} ใน 4 สัปดาห์",
   "More work than your usual {0}.": "ทำงานมากกว่าปกติใน {0}",
   "Workout number {0}.": "ซ้อมครั้งที่ {0}",
   "{0} sets, all time.": "รวม {0} เซ็ต",

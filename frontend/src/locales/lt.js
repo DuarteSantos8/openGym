@@ -157,7 +157,7 @@ export default {
   "Workout {0} this week.": "Šią savaitę treniruotė Nr. {0}.",
   "{0} this week, {1} at this point last week.": "Šią savaitę {0}, praėjusią savaitę tuo pačiu metu {1}.",
   "{0} lifted this week, more than at this point last week.": "Šią savaitę pakelta {0}, daugiau nei praėjusią savaitę tuo pačiu metu.",
-  "{0} is up {1} over 4 weeks.": "{0}: pakilimas {1} per 4 savaites.",
+  "Your estimated max on {0} is up {1} over 4 weeks.": "Jūsų apskaičiuotas maksimumas ({0}) per 4 savaites pakilo {1}.",
   "More work than your usual {0}.": "Daugiau darbo nei įprastai: {0}.",
   "Workout number {0}.": "Treniruotė numeris {0}.",
   "{0} sets, all time.": "Iš viso serijų: {0}.",

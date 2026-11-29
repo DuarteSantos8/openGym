@@ -3759,7 +3759,7 @@ export default {
   "Workout {0} this week.": "今週{0}回目のトレーニングです。",
   "{0} this week, {1} at this point last week.": "今週は{0}、先週の同じ時点では{1}回でした。",
   "{0} lifted this week, more than at this point last week.": "今週は{0}を挙げました。先週の同じ時点より多いです。",
-  "{0} is up {1} over 4 weeks.": "{0}は4週間で{1}伸びました。",
+  "Your estimated max on {0} is up {1} over 4 weeks.": "{0}の推定最大重量は4週間で{1}伸びました。",
   "More work than your usual {0}.": "{0}は普段より多くこなしました。",
   "Workout number {0}.": "{0}回目のトレーニングです。",
   "{0} sets, all time.": "通算{0}セットです。",

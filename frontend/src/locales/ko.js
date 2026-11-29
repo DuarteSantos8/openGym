@@ -157,7 +157,7 @@ export default {
   "Workout {0} this week.": "이번 주 {0}번째 운동입니다.",
   "{0} this week, {1} at this point last week.": "이번 주 {0}, 지난주 같은 시점에는 {1}.",
   "{0} lifted this week, more than at this point last week.": "이번 주에 든 중량은 {0}, 지난주 같은 시점보다 많습니다.",
-  "{0} is up {1} over 4 weeks.": "{0}: 4주 동안 {1} 늘었습니다.",
+  "Your estimated max on {0} is up {1} over 4 weeks.": "{0}의 추정 최대 중량이 4주 동안 {1} 늘었습니다.",
   "More work than your usual {0}.": "{0}에서 평소보다 많은 운동량입니다.",
   "Workout number {0}.": "{0}번째 운동입니다.",
   "{0} sets, all time.": "총 {0}세트입니다.",

@@ -12,8 +12,9 @@ export const weightWords = (w, unit) => (unit === 'lb' ? tnf('{0} pound', '{0} p
 export const speechMs = (text, rate = 1) => Math.round((350 + String(text || '').length * 65) / (rate > 0 ? rate : 1))
 
 /** A note as it is said: symbols and emoji dropped, line breaks as sentence ends, cut after the
- *  sentence whose end passes `maxMs` of speech (that sentence stays whole). A first sentence that
- *  alone passes it is cut at the last space before (at the character, in a script with no spaces).
+ *  sentence whose end passes `maxMs` of speech: that sentence stays whole, and a later sentence that
+ *  alone passes it is dropped. A first sentence that alone passes it is cut at the last space before
+ *  (a space in the first half of the cut does not count; a script with no spaces is cut at the character).
  *  '' for none. */
 export function speakableNote(text, maxMs = 30000) {
   const flat = String(text || '').replace(/[·•→~*#_|\uFE0F\u200D\u20E3]|\p{Extended_Pictographic}|\p{Emoji_Modifier}|\p{Regional_Indicator}/gu, ' ')
@@ -43,7 +44,7 @@ const LINES = {
   weekCount: (S, v) => t(L.weekCount, v.n),
   weekVsSamePoint: (S, v) => t(L.weekVsSamePoint, tn('{0} workout', '{0} workouts', v.n), v.before),
   weekTotal: (S, v) => t(L.weekTotal, volWords(S, v.kg)),
-  trend4w: (S, v) => t(L.trend4w, v.name, weightWords(Math.round(shownWeight(S, v.id, v.kg) * 10) / 10, exUnitOf(S, v.id))),
+  trend4w: (S, v) => t(L.trend4w, v.name, weightWords(Math.round(shownWeight(S, v.id, v.kg)), exUnitOf(S, v.id))),
   todayVsUsual: (S, v) => t(L.todayVsUsual, v.name),
   // LADDERS.sets rungs all end in 0, which is why plain t() reads right in plural packs.
   milestone: (S, v) => (v.what === 'tonnes' ? t(L.tonnes, volWords(S, v.n * 1000)) : t(L[v.what], fmtNum(v.n))),
@@ -55,9 +56,8 @@ const LINES = {
 /** One fact as a spoken line; '' for a kind not known. */
 export const factLine = (S, fact) => LINES[fact?.kind]?.(S, fact.vals || {}) || ''
 
-// The facts whose line made it into the spoken text (the word budget cuts the rest).
-// lean: a substring match, so a line that is part of another would count; compare per fact if lines ever nest.
-/** The kinds of `facts` whose line made it into `text`: only those count as said. */
+/** The kinds of `facts` whose line made it into `text` (the word budget cuts the rest): only those count as said.
+ *  lean: a substring match, so a line that is part of another would count; compare per fact if lines ever nest. */
 export const usedKinds = (S, facts, text) => facts.filter(f => { const l = factLine(S, f); return l && text.includes(l) }).map(f => f.kind)
 
 // lean: counts words badly in Chinese and Japanese; switch to speechMs if those packs read long.

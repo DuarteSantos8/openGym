@@ -157,7 +157,7 @@ export default {
   "Workout {0} this week.": "本周第 {0} 次训练。",
   "{0} this week, {1} at this point last week.": "本周 {0}，上周同一时间点是 {1} 次。",
   "{0} lifted this week, more than at this point last week.": "本周已举起 {0}，比上周同一时间点更多。",
-  "{0} is up {1} over 4 weeks.": "{0} 在 4 周内提升了 {1}。",
+  "Your estimated max on {0} is up {1} over 4 weeks.": "你在 {0} 的估算最大重量在 4 周内提升了 {1}。",
   "More work than your usual {0}.": "{0} 的训练量比平时更多。",
   "Workout number {0}.": "第 {0} 次训练。",
   "{0} sets, all time.": "累计 {0} 组。",

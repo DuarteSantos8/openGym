@@ -157,7 +157,7 @@ export default {
   "Workout {0} this week.": "Buổi tập thứ {0} trong tuần này.",
   "{0} this week, {1} at this point last week.": "Tuần này {0}, cùng thời điểm tuần trước là {1}.",
   "{0} lifted this week, more than at this point last week.": "Tuần này bạn đã nâng {0}, nhiều hơn cùng thời điểm tuần trước.",
-  "{0} is up {1} over 4 weeks.": "{0} tăng {1} trong 4 tuần.",
+  "Your estimated max on {0} is up {1} over 4 weeks.": "Mức tối đa ước tính của bạn ở {0} tăng {1} trong 4 tuần.",
   "More work than your usual {0}.": "Khối lượng tập nhiều hơn thường lệ ở {0}.",
   "Workout number {0}.": "Buổi tập số {0}.",
   "{0} sets, all time.": "Tổng cộng {0} hiệp.",

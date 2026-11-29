@@ -157,7 +157,7 @@ export default {
   "Workout {0} this week.": "Тренировка {0} на этой неделе.",
   "{0} this week, {1} at this point last week.": "На этой неделе {0}, на прошлой в этот же момент {1}.",
   "{0} lifted this week, more than at this point last week.": "На этой неделе поднято {0}, больше, чем в этот же момент на прошлой.",
-  "{0} is up {1} over 4 weeks.": "{0}: рост на {1} за 4 недели.",
+  "Your estimated max on {0} is up {1} over 4 weeks.": "Ваш расчётный максимум в упражнении {0} вырос на {1} за 4 недели.",
   "More work than your usual {0}.": "Работы больше обычного в упражнении {0}.",
   "Workout number {0}.": "Тренировка номер {0}.",
   "{0} sets, all time.": "Всего подходов: {0}.",

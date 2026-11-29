@@ -157,7 +157,7 @@ export default {
   "Workout {0} this week.": "Bu hafta {0}. antrenman.",
   "{0} this week, {1} at this point last week.": "Bu hafta {0}, geçen hafta bu noktada {1}.",
   "{0} lifted this week, more than at this point last week.": "Bu hafta {0} kaldırdın, geçen haftanın aynı noktasından fazla.",
-  "{0} is up {1} over 4 weeks.": "{0}, 4 haftada {1} arttı.",
+  "Your estimated max on {0} is up {1} over 4 weeks.": "{0} için tahmini maksimumun 4 haftada {1} arttı.",
   "More work than your usual {0}.": "{0} için her zamankinden fazla iş.",
   "Workout number {0}.": "{0}. antrenman.",
   "{0} sets, all time.": "Toplam {0} set.",

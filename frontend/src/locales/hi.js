@@ -157,7 +157,7 @@ export default {
   "Workout {0} this week.": "इस हफ़्ते की कसरत संख्या {0}।",
   "{0} this week, {1} at this point last week.": "इस हफ़्ते {0}, पिछले हफ़्ते इसी समय तक {1}।",
   "{0} lifted this week, more than at this point last week.": "इस हफ़्ते {0} उठाया, पिछले हफ़्ते इसी समय से ज़्यादा।",
-  "{0} is up {1} over 4 weeks.": "{0} 4 हफ़्तों में {1} बढ़ा है।",
+  "Your estimated max on {0} is up {1} over 4 weeks.": "{0} पर आपका अनुमानित मैक्स 4 हफ़्तों में {1} बढ़ा है।",
   "More work than your usual {0}.": "{0} में आपके सामान्य से ज़्यादा काम।",
   "Workout number {0}.": "कसरत संख्या {0}।",
   "{0} sets, all time.": "कुल {0} सेट।",

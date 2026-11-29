@@ -157,7 +157,7 @@ export default {
   "Workout {0} this week.": "এই সপ্তাহে {0} নম্বর ওয়ার্কআউট।",
   "{0} this week, {1} at this point last week.": "এই সপ্তাহে {0}, গত সপ্তাহে এই সময়ে {1}।",
   "{0} lifted this week, more than at this point last week.": "এই সপ্তাহে {0} তুলেছেন, গত সপ্তাহের একই সময়ের চেয়ে বেশি।",
-  "{0} is up {1} over 4 weeks.": "{0} ৪ সপ্তাহে {1} বেড়েছে।",
+  "Your estimated max on {0} is up {1} over 4 weeks.": "{0}-এ আপনার আনুমানিক সর্বোচ্চ ৪ সপ্তাহে {1} বেড়েছে।",
   "More work than your usual {0}.": "{0}-এ স্বাভাবিকের চেয়ে বেশি কাজ।",
   "Workout number {0}.": "ওয়ার্কআউট নম্বর {0}।",
   "{0} sets, all time.": "সব মিলিয়ে {0} সেট।",

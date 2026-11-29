@@ -157,7 +157,7 @@ export default {
   "Workout {0} this week.": "Treino {0} esta semana.",
   "{0} this week, {1} at this point last week.": "{0} esta semana, {1} no mesmo ponto da semana passada.",
   "{0} lifted this week, more than at this point last week.": "Levantaste {0} esta semana, mais do que no mesmo ponto da semana passada.",
-  "{0} is up {1} over 4 weeks.": "{0} subiu {1} em 4 semanas.",
+  "Your estimated max on {0} is up {1} over 4 weeks.": "O teu máximo estimado em {0} subiu {1} em 4 semanas.",
   "More work than your usual {0}.": "Mais trabalho do que o habitual em {0}.",
   "Workout number {0}.": "Treino número {0}.",
   "{0} sets, all time.": "{0} séries no total.",
