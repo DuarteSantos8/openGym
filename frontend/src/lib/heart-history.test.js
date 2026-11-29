@@ -206,6 +206,11 @@ describe('curveCovers', () => {
     expect(curveCovers(null, w)).toBe(false)
     expect(curveCovers({ s: 0, step: 5, v: [120] }, { start: 5, end: 5 })).toBe(false)
   })
+  it('is false for a curve that starts after a workout made shorter ends', () => {
+    // 30 s workout, the kept curve from 10 s after its end: within a minute of the start, but none of it inside
+    expect(curveCovers({ s: 1040000, step: 5, v: [120, 130] }, { start: 1000000, end: 1030000 })).toBe(false)
+    expect(curveCovers({ s: 1000000, step: 5, v: [120, 130] }, { start: 1000000, end: 1030000 })).toBe(true)
+  })
   it('is false for a curve with readings near both ends but more than a minute missing between', () => {
     const v = new Array(120).fill(120)
     for (let i = 40; i < 53; i++) v[i] = 0 // 65 s without a reading
