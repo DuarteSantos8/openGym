@@ -580,7 +580,11 @@ jobs:
           code=$(curl -s -o /dev/null -w '%{http_code}' -X POST -H 'Content-Type: application/json' -d '{"jsonrpc":"2.0","id":1,"method":"tools/list"}' http://localhost:8080/mcp)
           test "$code" = 401
           curl -s -D - -o /dev/null -X POST http://localhost:8080/mcp | grep -qi '^www-authenticate: Bearer'
+          # nginx may still hold the failed lookup of `mcp` from the check above for its 10 s.
+          for i in $(seq 1 15); do curl -fsS http://localhost:8080/mcp/health 2>/dev/null | grep -q '"ok":true' && break; sleep 1; done
           curl -fsS http://localhost:8080/mcp/health | grep -q '"ok":true'
+          # The proxied health answer keeps the server's security headers.
+          curl -sS -D - -o /dev/null http://localhost:8080/mcp/health | grep -qi '^x-content-type-options: nosniff'
           docker rm -f web api-default mcp
 
       - name: the coach image carries a runnable Agent SDK

@@ -111,7 +111,8 @@ server {
         proxy_pass $mcp_upstream/mcp/health;
         proxy_http_version 1.1;
         proxy_set_header Host $host;
-        add_header Cache-Control "no-store" always;
+        # No add_header here: it would drop the server-level security headers. The mcp container
+        # sends Cache-Control: no-store itself, and @mcp_off sets it on the 503.
         error_page 502 504 = @mcp_off;
     }
     # The MCP connector's OAuth discovery (api/oauth.js): Claude and ChatGPT look for these at the
