@@ -162,7 +162,7 @@ export default {
   "{0} reps would be a new best at this weight. Only if it’s there.": "{0} 次會是這個重量下的新紀錄。有餘力再做。",
   "Work sets now.": "接下來是正式組。",
   "{0}. 10 seconds.": "{0}。還有 10 秒。",
-  "When you’re ready.": "準備好就開始。",
+  "When you’re ready.": "你準備好的時候。",
   "Next one: {0}.": "下一組：{0}。",
   "Trainer mode": "教練模式",
   "A word after every set, and the next set called before it starts.": "每組結束後說一句，下一組開始前會先報。",

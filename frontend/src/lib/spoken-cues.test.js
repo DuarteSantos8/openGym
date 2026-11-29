@@ -824,6 +824,44 @@ describe('trainer mode: a word after every work set (R3-1)', () => {
     expect(restAt(T([set(80, 8, true), set(80, 8), set(80, 8)], off), 0, 150)).toEqual(['8. 2 sets left.'])
   })
 
+  test('a timed or cardio next set keeps its amount at the start and is called by the plain countdown (R110)', () => {
+    const plank = { id: 'plank', sets: 2, sec: 30, mode: 'time', prog: 'linear', restSec: 90 }
+    const st = T([{ sec: 30, done: true }, { sec: 30, done: false }], { cfg: plank, last: [], target: { mode: 'time', sec: 30 } })
+    expect(restAt(st, 0, 90)).toEqual(['30 seconds. 1 set left.', '30 seconds.'])
+    speak.mockClear(); vi.advanceTimersByTime(20000)
+    cues.restLeft(10, 90); expect(said()).toEqual(['10 seconds'])
+    speak.mockClear(); _resetCueQueue()
+    const run = { id: 'run', sets: 2, min: 10, mode: 'cardio', prog: 'linear', restSec: 90 }
+    const c = T([{ min: 10, done: true }, { min: 10, done: false }], { cfg: run, last: [], target: { mode: 'cardio' } })
+    expect(restAt(c, 0, 90)).toEqual(['10 minutes.'])
+    speak.mockClear(); vi.advanceTimersByTime(20000)
+    cues.restLeft(10, 90); expect(said()).toEqual(['10 seconds'])
+  })
+
+  test('"Next one" only on rests of 45 s or more, and on the record path', () => {
+    expect(restAt(T([set(80, 8, true), set(60, 8), set(60, 8)], off), 0, 40)).toEqual(['8. 2 sets left.', '60 kilos for 8 reps.'])
+    speak.mockClear(); _resetCueQueue()
+    const st = T([set(80, 9, true), set(60, 8), set(60, 8)])
+    bindCueState(() => st)
+    cues.record(0, 0); beat()
+    expect(said()).toEqual(['9. That’s a new best on Barbell bench press. Next one: 60 kilos.'])
+  })
+
+  test('a rest with nothing left gets no go line', () => {
+    const st = T([set(80, 8, true), set(80, 8, true), set(80, 8, true)])
+    bindCueState(() => st)
+    cues.restStarted(0, 2, 90); beat(); speak.mockClear()
+    cues.restOver()
+    expect(said()).toEqual([])
+  })
+
+  test('+15 s on a running rest fires the 10 s tick again without a new start: one call only', () => {
+    const st = T([set(80, 8, true), set(80, 8), set(80, 8)], off)
+    restAt(st, 0, 90); speak.mockClear(); vi.advanceTimersByTime(20000)
+    cues.restLeft(10, 90); expect(said()).toHaveLength(1)
+    cues.restLeft(10, 105); expect(said()).toHaveLength(1)
+  })
+
   test('the go is "When you’re ready." in plain and in calm, said by cutting off the line before it', () => {
     for (const cueStyle of ['plain', 'calm']) {
       bindCueState(() => T([set(80, 8, true), set(80, 8)], { cueStyle }))
@@ -885,7 +923,8 @@ describe('trainer mode: a word after every work set (R3-1)', () => {
     cues.record(0, 2); cues.restStarted(0, 2, 150); beat()
     const first = said().slice(0, 3) // the squat's briefing follows
     expect(first[0]).toBe('9.')
-    expect(first[1]).toMatch(/[A-Z]/) // the style's record line, in the middle
+    const { PACKS } = await import('./voice-styles.js')
+    expect(PACKS.hype.record).toContain(first[1]) // the style's record line, in the middle
     expect(first[2]).toBe('It moves to 82.5 kilos next time.')
     speak.mockClear(); _resetCueQueue()
     const played = []

@@ -163,7 +163,7 @@ export default {
   "{0} reps would be a new best at this weight. Only if it’s there.": "{0}টি রেপ হলে এই ওজনে নতুন সেরা হবে। শুধু যদি সম্ভব হয়।",
   "Work sets now.": "এবার আসল সেট।",
   "{0}. 10 seconds.": "{0}। ১০ সেকেন্ড।",
-  "When you’re ready.": "তৈরি হলে শুরু করুন।",
+  "When you’re ready.": "যখন তৈরি হবেন।",
   "Next one: {0}.": "পরেরটা: {0}।",
   "Trainer mode": "ট্রেনার মোড",
   "A word after every set, and the next set called before it starts.": "প্রতি সেটের পর একটা কথা, আর পরের সেট শুরুর আগেই জানানো হবে।",

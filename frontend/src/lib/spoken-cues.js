@@ -297,7 +297,7 @@ let milestonesSaid = []
 // written under, so the finish pairs with the start after a resume.
 let owner, at
 const keyOf = A => A.id ?? A.start
-function clearMarkers() { recordFor = newsFor = callFor = called = null; milestonesSaid = []; notesRead.clear(); notesWaiting.clear(); briefed.clear(); clearBeat(); tsaid = freshSaid() }
+function clearMarkers() { recordFor = newsFor = callFor = called = noNext = null; milestonesSaid = []; notesRead.clear(); notesWaiting.clear(); briefed.clear(); clearBeat(); tsaid = freshSaid() }
 function own(S) { const id = keyOf(S.active); if (id !== owner) { clearMarkers(); owner = id; at = S.active.start } }
 
 // What beat last time, in words: "1 rep", "2.5 kilos" (the unit the exercise is shown in).
@@ -492,7 +492,14 @@ function countWords(row, mode) {
  * "Work sets now." after the last. The first that applies: short, hard, a beat, on target; then
  * what is left, what is at stake, an extra rep, or what the rule does next time.
  */
-function debriefText(S, forIdx, forSet, next, marks) {
+// A drop or a ramp: "Next one: 60 kilos." so the walk to the rack starts early (R92).
+function nextOneLine(S, entry, forIdx, row, next) {
+  const nx = next?.idx === forIdx ? entry.sets[next.i] : null
+  if (!nx || isWarmupRow(nx) || !(Number(nx.w) > 0) || Number(nx.w) === Number(row.w)) return ''
+  return t(TRAINER.nextOne, weightWords(shownWeight(S, entry.id, Number(nx.w)), exUnitOf(S, entry.id)))
+}
+
+function debriefText(S, forIdx, forSet, next, marks, long) {
   const entry = S.active.entries[forIdx]
   const row = entry?.sets?.[forSet]
   if (!row) return ''
@@ -528,9 +535,7 @@ function debriefText(S, forIdx, forSet, next, marks) {
     const stakes = stakesLine(S, entry, forIdx, left, marks)
     parts.push(stakes || tn(TRAINER.setsLeft[0], TRAINER.setsLeft[1], left), !stakes && inviteLine(S, entry, forIdx, next, marks))
   }
-  // A drop or a ramp: the walk to the rack starts early (R92).
-  const nx = next?.idx === forIdx ? entry.sets[next.i] : null
-  if (nx && !isWarmupRow(nx) && Number(nx.w) > 0 && Number(nx.w) !== Number(row.w)) parts.push(t(TRAINER.nextOne, weightWords(shownWeight(S, entry.id, Number(nx.w)), exUnitOf(S, entry.id))))
+  if (long) parts.push(nextOneLine(S, entry, forIdx, row, next)) // shorter rests say the numbers right after
   return parts.filter(Boolean).join(' ')
 }
 
@@ -542,6 +547,7 @@ function setNumbers(S, entry, i) {
 // The rest the call at 10 s belongs to ({ forIdx, key }) and the set whose call was said: a restarted rest does not call twice.
 let callFor = null
 let called = null
+let noNext = null // the rest has no set after it: no go line
 
 const markBriefed = (S, idx, brief) => { const l = lastTimeLine(S, S.active.entries[idx]); if (l && brief.includes(l)) briefed.add(idx) }
 
@@ -557,8 +563,10 @@ export const cues = {
     const trainer = trainerOn(S)
     const key = Number.isInteger(forSet) ? setKey(S, forIdx, forSet) : null
     // R91: from 45 s of rest the next set's numbers are the call at 10 s; a shorter rest says them after the debrief.
-    const long = trainer && restSec >= 45
-    callFor = long && next ? { forIdx, key } : null
+    // A timed or cardio set keeps its amount at the start: "30 seconds. 10 seconds." would be two durations in a row (R110).
+    const long = trainer && restSec >= 45 && !!next && modeOfEntry(S.active.entries[next.idx]) === 'reps'
+    callFor = long ? { forIdx, key } : null
+    noNext = !next
     // A rest restarted for the set whose news was said: the facts again, never the news.
     const again = !!key && newsFor?.key === key
     const wasRecord = again ? newsFor.wasRecord : !!recordFor && recordFor.idx === forIdx && recordFor.i === forSet
@@ -570,7 +578,7 @@ export const cues = {
     // The debrief is the first thing said after the beat (a record's was said with the trophy); everything else follows it.
     let debrief = ''
     const marks = [] // the once-per markers, set when the line is said, so a cancelled beat keeps them for the next rest
-    if (trainer && !again && !wasRecord && Number.isInteger(forSet)) { try { debrief = debriefText(S, forIdx, forSet, next, marks) } catch { /* the rest goes on without it */ } }
+    if (trainer && !again && !wasRecord && Number.isInteger(forSet)) { try { debrief = debriefText(S, forIdx, forSet, next, marks, long) } catch { /* the rest goes on without it */ } }
     const emit = () => {
       const m = isLastSet(S.active, next) && hasSomething(S, 'lastSet') ? 'lastSet' : 'restStart'
       // A record set's news was the record line, said when the trophy showed. "Records and the end"
@@ -624,6 +632,7 @@ export const cues = {
     if (!S) return
     if (!trainerOn(S)) { moment(S, 'restOver'); return }
     clearBeat(); cutWaiting()
+    if (noNext) return
     const clip = S.active.voiceMuted === true ? null : pickClip(S, 'restOver')
     if (clip) { hush(); freeAt = clipUntil = 0; playClip(S, clip, t(TRAINER.go)) } else say(S, t(TRAINER.go), { queue: false })
   },
@@ -650,6 +659,7 @@ export const cues = {
       reps = row && !isWarmupRow(row) ? countWords(row, modeForSet(row, e.target || {})) : ''
       // the set that ends the exercise still says what the rule does next time (R83)
       if (reps && !e.sets.some(x => !isWarmupRow(x) && x.side !== 'R' && notDone(x))) next = nextTimeLine(S, e, forIdx, row, false)
+      else if (reps) next = nextOneLine(S, e, forIdx, row, nextSetAfter(S.active, forIdx)) // the rest's numbers follow, so only a drop is said here
     } catch { /* the line alone */ }
     afterBeat(() => saySet(reps && t('{0}.', reps), next))
   },

@@ -163,7 +163,7 @@ export default {
   "{0} reps would be a new best at this weight. Only if it’s there.": "{0} ครั้งจะเป็นสถิติใหม่ที่น้ำหนักนี้ ถ้าไหวเท่านั้น",
   "Work sets now.": "ต่อไปเป็นเซ็ตจริง",
   "{0}. 10 seconds.": "{0} อีก 10 วินาที",
-  "When you’re ready.": "พร้อมเมื่อไหร่ก็เริ่มได้เลย",
+  "When you’re ready.": "เมื่อพร้อมแล้ว",
   "Next one: {0}.": "เซ็ตถัดไป: {0}",
   "Trainer mode": "โหมดเทรนเนอร์",
   "A word after every set, and the next set called before it starts.": "พูดหนึ่งประโยคหลังทุกเซ็ต และบอกเซ็ตถัดไปก่อนเริ่ม",
