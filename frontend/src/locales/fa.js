@@ -167,7 +167,7 @@ export default {
   "Say a short set’s number": "عدد ست کوتاه را بگو",
   "With what comes next. Off: a neutral line.": "همراه با آنچه بعد می‌آید. خاموش: یک جملهٔ خنثی.",
   "Mention what’s at stake": "بگو چه چیزی در گرو است",
-  "Before a last set that can move the weight up.": "پیش از ست آخری که می‌تواند وزنه را بالا ببرد.",
+  "Before a last set that can move the weight up, or when a new best is close.": "پیش از ست آخری که می‌تواند وزنه را بالا ببرد، یا وقتی رکورد جدید نزدیک است.",
   "Done in {0}.": "در {0} تمام شد.",
   "Good morning. Let’s get to work.": "صبح بخیر. شروع کنیم.",
   "Good afternoon. Let’s get to work.": "روز بخیر. شروع کنیم.",

@@ -167,7 +167,7 @@ export default {
   "Say a short set’s number": "Podaj liczbę przy krótkiej serii",
   "With what comes next. Off: a neutral line.": "Razem z tym, co dalej. Wyłączone: neutralne zdanie.",
   "Mention what’s at stake": "Wspomnij, o co toczy się gra",
-  "Before a last set that can move the weight up.": "Przed ostatnią serią, która może podnieść ciężar.",
+  "Before a last set that can move the weight up, or when a new best is close.": "Przed ostatnią serią, która może podnieść ciężar, lub gdy nowy rekord jest blisko.",
   "Done in {0}.": "Czas treningu: {0}.",
   "Good morning. Let’s get to work.": "Dzień dobry. Do roboty.",
   "Good afternoon. Let’s get to work.": "Dzień dobry. Do roboty.",

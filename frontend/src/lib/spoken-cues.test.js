@@ -111,7 +111,7 @@ describe('styles, the last set, records and clips (v1.4.5 Voice)', () => {
     st.active.entries[0].sets[1].done = true
     bindCueState(() => ({ ...st, cueLevel: 'every' })) // trainer mode: no style line between sets, the last set still named
     cues.restStarted(0)
-    expect(speak.mock.calls.map(c => c[0])).toEqual(['Set 3, 80 kilos, 8 reps', 'Last set of Barbell bench press.'])
+    expect(speak.mock.calls.map(c => c[0])).toEqual(['Set 3, 80 kilos, 8 reps'])
   })
   // TestFlight 11-08: the voice was only heard with the end-of-rest sound on (and its "Play even
   // on silent"): a line asked for the silent switch to be kept whenever that sound was off.
@@ -692,7 +692,7 @@ describe('trainer mode: a word after every work set (R3-1)', () => {
     speak.mockClear()
     st.active.entries[0].sets[1].done = true
     cues.restStarted(0, 1, 60); expect(said()).toEqual([]); beat()
-    expect(said()).toEqual(['Work sets now.', 'Set 1, 80 kilos, 8 reps', 'Last time, 80 kilos for 8 reps.'])
+    expect(said()).toEqual(['Work sets now.', 'Set 1, 80 kilos, 8 reps'])
   })
 
   test('nothing is said before the beat, and a newer rest cancels what waited', () => {
@@ -711,7 +711,7 @@ describe('trainer mode: a word after every work set (R3-1)', () => {
     st.active.entries[0].sets[1].done = true
     cues.restStarted(0, 0, 150); vi.advanceTimersByTime(1000)
     cues.restStarted(0, 1, 150); beat()
-    expect(said()).toEqual(['8 and 8. 1 set left.', 'Set 3, 80 kilos, 8 reps', 'Last set of Barbell bench press.'])
+    expect(said()).toEqual(['8 and 8. 1 set left.', 'Set 3, 80 kilos, 8 reps'])
   })
 
   test('muting, or finishing the workout, cancels the beat', () => {
@@ -722,6 +722,27 @@ describe('trainer mode: a word after every work set (R3-1)', () => {
     st.active.entries[0].sets[1].done = true
     cues.restStarted(0, 1, 150); cues.finished(st, { start: 0, end: 60000 }); beat()
     expect(said().join(' ')).not.toMatch(/left|Set \d/) // only the finish is said
+  })
+
+  test('a record on the exercise\'s last set still says what moves next time', () => {
+    const st = T([set(80, 8, true), set(80, 8, true), set(80, 9, true)], { more: true })
+    bindCueState(() => st)
+    cues.record(0, 2); cues.restStarted(0, 2, 150); beat()
+    expect(said()[0]).toBe('9. It moves to 82.5 kilos next time. That’s a new best on Barbell bench press.')
+  })
+
+  test('no stakes and no invite after a hard set in the exercise', () => {
+    const st = T([set(80, 8, true, { rir: 0 }), set(80, 8, true), set(80, 8)])
+    expect(rest(st, 1)[0]).toBe('8 and 8. 1 set left.')
+  })
+
+  test('a rest cancelled inside the beat keeps the stakes for the next one', () => {
+    const st = T([set(80, 8, true, { at: 1 }), set(80, 8, true, { at: 2 }), set(80, 8)])
+    bindCueState(() => st)
+    cues.restStarted(0, 1, 150); vi.advanceTimersByTime(1000)
+    st.active.entries[0].sets[1].at = 3
+    cues.restStarted(0, 1, 150); beat()
+    expect(said()[0]).toBe('8 and 8. All 8 on the last one and it moves to 82.5 kilos.')
   })
 
   test('no style lines between sets, and own lines on "every" stay as they were', () => {

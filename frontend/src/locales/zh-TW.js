@@ -166,7 +166,7 @@ export default {
   "Say a short set’s number": "說出偏少那一組的次數",
   "With what comes next. Off: a neutral line.": "附上接下來的安排。關閉後：一句中性的話。",
   "Mention what’s at stake": "提示這一組的關鍵",
-  "Before a last set that can move the weight up.": "在可能讓重量上調的最後一組之前。",
+  "Before a last set that can move the weight up, or when a new best is close.": "在可能讓重量上調的最後一組之前，或接近新紀錄時。",
   "Done in {0}.": "{0}完成。",
   "Good morning. Let’s get to work.": "早安。開始吧。",
   "Good afternoon. Let’s get to work.": "午安。開始吧。",

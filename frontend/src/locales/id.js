@@ -167,7 +167,7 @@ export default {
   "Say a short set’s number": "Sebutkan jumlah set yang kurang",
   "With what comes next. Off: a neutral line.": "Dengan apa yang berikutnya. Mati: kalimat netral.",
   "Mention what’s at stake": "Sebut apa yang dipertaruhkan",
-  "Before a last set that can move the weight up.": "Sebelum set terakhir yang bisa menaikkan beban.",
+  "Before a last set that can move the weight up, or when a new best is close.": "Sebelum set terakhir yang bisa menaikkan beban, atau saat rekor baru sudah dekat.",
   "Done in {0}.": "Selesai dalam {0}.",
   "Good morning. Let’s get to work.": "Selamat pagi. Ayo mulai.",
   "Good afternoon. Let’s get to work.": "Selamat siang. Ayo mulai.",

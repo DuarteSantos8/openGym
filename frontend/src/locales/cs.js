@@ -167,7 +167,7 @@ export default {
   "Say a short set’s number": "Řekni počet u krátké série",
   "With what comes next. Off: a neutral line.": "S tím, co přijde dál. Vypnuto: neutrální věta.",
   "Mention what’s at stake": "Zmiň, o co jde",
-  "Before a last set that can move the weight up.": "Před poslední sérií, která může váhu zvýšit.",
+  "Before a last set that can move the weight up, or when a new best is close.": "Před poslední sérií, která může váhu zvýšit, nebo když je nový rekord nadosah.",
   "Done in {0}.": "Délka tréninku: {0}.",
   "Good morning. Let’s get to work.": "Dobré ráno. Jdeme na to.",
   "Good afternoon. Let’s get to work.": "Dobré odpoledne. Jdeme na to.",

@@ -167,7 +167,7 @@ export default {
   "Say a short set’s number": "Pasakyti trumposios serijos skaičių",
   "With what comes next. Off: a neutral line.": "Kartu su tuo, kas toliau. Išjungta: neutrali frazė.",
   "Mention what’s at stake": "Paminėti, kas statoma ant kortos",
-  "Before a last set that can move the weight up.": "Prieš paskutinę seriją, kuri gali padidinti svorį.",
+  "Before a last set that can move the weight up, or when a new best is close.": "Prieš paskutinę seriją, kuri gali padidinti svorį, arba kai naujas rekordas visai šalia.",
   "Done in {0}.": "Treniruotės trukmė: {0}.",
   "Good morning. Let’s get to work.": "Labas rytas. Pradėkime.",
   "Good afternoon. Let’s get to work.": "Laba diena. Pradėkime.",

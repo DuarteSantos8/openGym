@@ -167,7 +167,7 @@ export default {
   "Say a short set’s number": "Называть число в коротком подходе",
   "With what comes next. Off: a neutral line.": "Вместе с тем, что дальше. Выкл.: нейтральная фраза.",
   "Mention what’s at stake": "Говорить, что поставлено на карту",
-  "Before a last set that can move the weight up.": "Перед последним подходом, после которого вес может вырасти.",
+  "Before a last set that can move the weight up, or when a new best is close.": "Перед последним подходом, после которого вес может вырасти, или когда близок новый рекорд.",
   "Done in {0}.": "Время тренировки: {0}.",
   "Good morning. Let’s get to work.": "Доброе утро. За работу.",
   "Good afternoon. Let’s get to work.": "Добрый день. За работу.",

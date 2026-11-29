@@ -167,7 +167,7 @@ export default {
   "Say a short set’s number": "บอกจำนวนของเซ็ตที่ไม่ถึงแผน",
   "With what comes next. Off: a neutral line.": "พร้อมสิ่งที่จะมาต่อ ปิด: ประโยคกลางๆ",
   "Mention what’s at stake": "พูดถึงสิ่งที่เดิมพันอยู่",
-  "Before a last set that can move the weight up.": "ก่อนเซ็ตสุดท้ายที่อาจทำให้น้ำหนักขึ้น",
+  "Before a last set that can move the weight up, or when a new best is close.": "ก่อนเซ็ตสุดท้ายที่อาจทำให้น้ำหนักขึ้น หรือเมื่อสถิติใหม่อยู่ใกล้",
   "Done in {0}.": "เสร็จใน {0}",
   "Good morning. Let’s get to work.": "อรุณสวัสดิ์ มาเริ่มกันเลย",
   "Good afternoon. Let’s get to work.": "สวัสดีตอนบ่าย มาเริ่มกันเลย",

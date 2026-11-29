@@ -167,7 +167,7 @@ export default {
   "Say a short set’s number": "Đọc số của hiệp thiếu",
   "With what comes next. Off: a neutral line.": "Kèm theo điều tiếp theo. Tắt: một câu trung tính.",
   "Mention what’s at stake": "Nhắc điều gì đang được đặt cược",
-  "Before a last set that can move the weight up.": "Trước hiệp cuối có thể làm tăng mức tạ.",
+  "Before a last set that can move the weight up, or when a new best is close.": "Trước hiệp cuối có thể làm tăng mức tạ, hoặc khi kỷ lục mới đã gần.",
   "Done in {0}.": "Xong trong {0}.",
   "Good morning. Let’s get to work.": "Chào buổi sáng. Bắt đầu thôi.",
   "Good afternoon. Let’s get to work.": "Chào buổi chiều. Bắt đầu thôi.",

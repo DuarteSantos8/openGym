@@ -585,7 +585,7 @@ export default function VoiceSettings({ openList }) {
         <Row icon="gauge" iconTint="var(--teal)" title={t('Say a short set’s number')} subtitle={t('With what comes next. Off: a neutral line.')}>
           <Switch checked={shortSetsOn(S)} onChange={v => update(s => { s.cueShortSets = v })} />
         </Row>
-        <Row icon="trophy" iconTint="var(--teal)" title={t('Mention what’s at stake')} subtitle={t('Before a last set that can move the weight up.')}>
+        <Row icon="trophy" iconTint="var(--teal)" title={t('Mention what’s at stake')} subtitle={t('Before a last set that can move the weight up, or when a new best is close.')}>
           <Switch checked={stakesOn(S)} onChange={v => update(s => { s.cueStakes = v })} />
         </Row>
       </Section>}

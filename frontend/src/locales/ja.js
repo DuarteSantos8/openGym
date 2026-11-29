@@ -3769,7 +3769,7 @@ export default {
   "Say a short set’s number": "足りなかったセットの回数を言う",
   "With what comes next. Off: a neutral line.": "このあとの内容つき。オフの場合は、ふつうのひとこと。",
   "Mention what’s at stake": "かかっていることを伝える",
-  "Before a last set that can move the weight up.": "重さが上がるかもしれない最後のセットの前に。",
+  "Before a last set that can move the weight up, or when a new best is close.": "重さが上がるかもしれない最後のセットの前と、自己ベストが近いときに。",
   "Done in {0}.": "{0}で終わりました。",
   "Good morning. Let’s get to work.": "おはようございます。始めましょう。",
   "Good afternoon. Let’s get to work.": "こんにちは。始めましょう。",

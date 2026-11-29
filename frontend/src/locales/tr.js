@@ -167,7 +167,7 @@ export default {
   "Say a short set’s number": "Kısa kalan setin sayısını söyle",
   "With what comes next. Off: a neutral line.": "Sıradakiyle birlikte. Kapalıyken: tarafsız bir cümle.",
   "Mention what’s at stake": "Neyin söz konusu olduğunu söyle",
-  "Before a last set that can move the weight up.": "Ağırlığı artırabilecek son setten önce.",
+  "Before a last set that can move the weight up, or when a new best is close.": "Ağırlığı artırabilecek son setten önce, ya da yeni bir rekor yakınken.",
   "Done in {0}.": "{0} içinde bitti.",
   "Good morning. Let’s get to work.": "Günaydın. Hadi işe koyulalım.",
   "Good afternoon. Let’s get to work.": "Tünaydın. Hadi işe koyulalım.",

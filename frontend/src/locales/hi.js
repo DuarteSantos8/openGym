@@ -167,7 +167,7 @@ export default {
   "Say a short set’s number": "छोटे सेट की गिनती बताओ",
   "With what comes next. Off: a neutral line.": "आगे क्या है उसके साथ। बंद: एक सीधी-सादी बात।",
   "Mention what’s at stake": "बताओ कि दाँव पर क्या है",
-  "Before a last set that can move the weight up.": "आख़िरी सेट से पहले, जो वज़न बढ़ा सकता है।",
+  "Before a last set that can move the weight up, or when a new best is close.": "आख़िरी सेट से पहले, जो वज़न बढ़ा सकता है, या जब नया सर्वश्रेष्ठ पास हो।",
   "Done in {0}.": "{0} में पूरा हुआ।",
   "Good morning. Let’s get to work.": "सुप्रभात। चलिए शुरू करें।",
   "Good afternoon. Let’s get to work.": "शुभ दोपहर। चलिए शुरू करें।",

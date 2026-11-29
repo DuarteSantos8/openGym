@@ -167,7 +167,7 @@ export default {
   "Say a short set’s number": "Säg antalet för ett kort set",
   "With what comes next. Off: a neutral line.": "Med det som kommer härnäst. Av: en neutral rad.",
   "Mention what’s at stake": "Nämn vad som står på spel",
-  "Before a last set that can move the weight up.": "Före ett sista set som kan höja vikten.",
+  "Before a last set that can move the weight up, or when a new best is close.": "Före ett sista set som kan höja vikten, eller när ett nytt rekord är nära.",
   "Done in {0}.": "Klart på {0}.",
   "Good morning. Let’s get to work.": "God morgon. Nu kör vi.",
   "Good afternoon. Let’s get to work.": "God eftermiddag. Nu kör vi.",

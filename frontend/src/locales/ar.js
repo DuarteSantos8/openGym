@@ -167,7 +167,7 @@ export default {
   "Say a short set’s number": "قل رقم المجموعة القصيرة",
   "With what comes next. Off: a neutral line.": "مع ما يأتي بعدها. إيقاف: جملة محايدة.",
   "Mention what’s at stake": "اذكر ما هو على المحك",
-  "Before a last set that can move the weight up.": "قبل المجموعة الأخيرة التي قد ترفع الوزن.",
+  "Before a last set that can move the weight up, or when a new best is close.": "قبل المجموعة الأخيرة التي قد ترفع الوزن، أو عندما يكون رقم قياسي جديد قريبًا.",
   "Done in {0}.": "انتهيت في {0}.",
   "Good morning. Let’s get to work.": "صباح الخير. لنبدأ.",
   "Good afternoon. Let’s get to work.": "طاب يومك. لنبدأ.",

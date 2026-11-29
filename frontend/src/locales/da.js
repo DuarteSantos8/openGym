@@ -165,7 +165,7 @@ export default {
   "Say a short set’s number": "Sig tallet for et kort sæt",
   "With what comes next. Off: a neutral line.": "Med det, der kommer bagefter. Fra: en neutral linje.",
   "Mention what’s at stake": "Nævn hvad der er på spil",
-  "Before a last set that can move the weight up.": "Før et sidste sæt, der kan løfte vægten.",
+  "Before a last set that can move the weight up, or when a new best is close.": "Før et sidste sæt, der kan løfte vægten, eller når en ny rekord er tæt på.",
   "Done in {0}.": "Færdig på {0}.",
   "Good morning. Let’s get to work.": "Godmorgen. Så går vi i gang.",
   "Good afternoon. Let’s get to work.": "God eftermiddag. Så går vi i gang.",

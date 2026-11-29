@@ -167,7 +167,7 @@ export default {
   "Say a short set’s number": "Називати число в короткому підході",
   "With what comes next. Off: a neutral line.": "Разом із тим, що далі. Вимк.: нейтральна фраза.",
   "Mention what’s at stake": "Казати, що поставлено на карту",
-  "Before a last set that can move the weight up.": "Перед останнім підходом, після якого вага може зрости.",
+  "Before a last set that can move the weight up, or when a new best is close.": "Перед останнім підходом, після якого вага може зрости, або коли новий рекорд близько.",
   "Done in {0}.": "Тривалість тренування: {0}.",
   "Good morning. Let’s get to work.": "Доброго ранку. До роботи.",
   "Good afternoon. Let’s get to work.": "Добрий день. До роботи.",

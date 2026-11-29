@@ -17,7 +17,6 @@
 2026-08-31 07:14:30 go [Barbell bench press set 2/4 81.5x8/8 rest 150]: Rest is over
 2026-08-31 07:15:02 rest [Barbell bench press set 3/4 81.5x8/8 rest 150]: 8, 8 and 8. All 8 on the last one and it moves to 84 kilos.
 2026-08-31 07:15:02 rest [Barbell bench press set 3/4 81.5x8/8 rest 150]: Set 4, 81.5 kilos, 8 reps
-2026-08-31 07:15:02 rest [Barbell bench press set 3/4 81.5x8/8 rest 150]: Last set of Barbell bench press.
 2026-08-31 07:17:20 call [Barbell bench press set 3/4 81.5x8/8 rest 150]: 10 seconds
 2026-08-31 07:17:30 go [Barbell bench press set 3/4 81.5x8/8 rest 150]: Rest is over
 2026-08-31 07:18:02 rest [Barbell bench press set 4/4 81.5x8/8 rest 150]: 8, 8, 8 and 8. It moves to 84 kilos next time.
@@ -34,7 +33,6 @@
 2026-08-31 07:25:30 go [Overhead press set 2/4 37.5x8/8 rest 120]: Rest is over
 2026-08-31 07:26:02 rest [Overhead press set 3/4 37.5x8/8 rest 120]: 8, 8 and 8. All 8 on the last one and it moves to 40 kilos.
 2026-08-31 07:26:02 rest [Overhead press set 3/4 37.5x8/8 rest 120]: Set 4, 37.5 kilos, 8 reps
-2026-08-31 07:26:02 rest [Overhead press set 3/4 37.5x8/8 rest 120]: Last set of Overhead press.
 2026-08-31 07:27:50 call [Overhead press set 3/4 37.5x8/8 rest 120]: 10 seconds
 2026-08-31 07:28:00 go [Overhead press set 3/4 37.5x8/8 rest 120]: Rest is over
 2026-08-31 07:28:32 rest [Overhead press set 4/4 37.5x8/8 rest 120]: 8, 8, 8 and 8. It moves to 40 kilos next time.
@@ -51,7 +49,6 @@
 2026-08-31 07:34:30 go [Incline dumbbell press set 2/4 24.5x10/10 rest 90]: Rest is over
 2026-08-31 07:35:02 rest [Incline dumbbell press set 3/4 24.5x10/10 rest 90]: 10, 10 and 10. All 10 on the last one and it moves to 27 kilos.
 2026-08-31 07:35:02 rest [Incline dumbbell press set 3/4 24.5x10/10 rest 90]: Set 4, 24.5 kilos, 10 reps
-2026-08-31 07:35:02 rest [Incline dumbbell press set 3/4 24.5x10/10 rest 90]: Last set of Incline dumbbell press.
 2026-08-31 07:36:20 call [Incline dumbbell press set 3/4 24.5x10/10 rest 90]: 10 seconds
 2026-08-31 07:36:30 go [Incline dumbbell press set 3/4 24.5x10/10 rest 90]: Rest is over
 2026-08-31 07:37:02 rest [Incline dumbbell press set 4/4 24.5x10/10 rest 90]: 10, 10, 10 and 10. It moves to 27 kilos next time.
@@ -68,7 +65,6 @@
 2026-08-31 07:40:50 go [Lateral raise set 2/4 8x12/12 rest 40]: Rest is over
 2026-08-31 07:41:22 rest [Lateral raise set 3/4 8x12/12 rest 40]: 12, 12 and 12. 1 set left.
 2026-08-31 07:41:22 rest [Lateral raise set 3/4 8x12/12 rest 40]: Set 4, 8 kilos, 12 reps
-2026-08-31 07:41:22 rest [Lateral raise set 3/4 8x12/12 rest 40]: Last set of Lateral raise.
 2026-08-31 07:41:50 call [Lateral raise set 3/4 8x12/12 rest 40]: 10 seconds
 2026-08-31 07:42:00 go [Lateral raise set 3/4 8x12/12 rest 40]: Rest is over
 2026-08-31 07:43:00 finish: Done in 38 minutes. 21 weeks in a row. 3 more to hit your week. Tomorrow is a rest day. Good work.
@@ -91,7 +87,6 @@
 2026-09-02 12:12:30 go [Row set 2/4 47.5x8/8 rest 90]: Rest is over
 2026-09-02 12:13:02 rest [Row set 3/4 47.5x8/8 rest 90]: 8, 8 and 8. All 8 on the last one and it moves to 50 kilos.
 2026-09-02 12:13:02 rest [Row set 3/4 47.5x8/8 rest 90]: Set 4, 47.5 kilos, 8 reps
-2026-09-02 12:13:02 rest [Row set 3/4 47.5x8/8 rest 90]: Last set of Row.
 2026-09-02 12:14:20 call [Row set 3/4 47.5x8/8 rest 90]: 10 seconds
 2026-09-02 12:14:30 go [Row set 3/4 47.5x8/8 rest 90]: Rest is over
 2026-09-02 12:15:02 rest [Row set 4/4 47.5x8/8 rest 90]: 8, 8, 8 and 8. It moves to 50 kilos next time.
@@ -108,7 +103,6 @@
 2026-09-02 12:20:30 go [Lat pulldown set 2/4 52.5x10/10 rest 90]: Rest is over
 2026-09-02 12:21:02 rest [Lat pulldown set 3/4 52.5x10/10 rest 90]: 10, 10 and 10. All 10 on the last one and it moves to 55 kilos.
 2026-09-02 12:21:02 rest [Lat pulldown set 3/4 52.5x10/10 rest 90]: Set 4, 52.5 kilos, 10 reps
-2026-09-02 12:21:02 rest [Lat pulldown set 3/4 52.5x10/10 rest 90]: Last set of Lat pulldown.
 2026-09-02 12:22:20 call [Lat pulldown set 3/4 52.5x10/10 rest 90]: 10 seconds
 2026-09-02 12:22:30 go [Lat pulldown set 3/4 52.5x10/10 rest 90]: Rest is over
 2026-09-02 12:23:02 rest [Lat pulldown set 4/4 52.5x10/10 rest 90]: 10, 10, 10 and 10. It moves to 55 kilos next time.
@@ -125,7 +119,6 @@
 2026-09-02 12:26:50 go [Curl set 2/4 15x10/10 rest 40]: Rest is over
 2026-09-02 12:27:22 rest [Curl set 3/4 15x10/10 rest 40]: 10, 10 and 10. 1 set left.
 2026-09-02 12:27:22 rest [Curl set 3/4 15x10/10 rest 40]: Set 4, 15 kilos, 10 reps
-2026-09-02 12:27:22 rest [Curl set 3/4 15x10/10 rest 40]: Last set of Curl.
 2026-09-02 12:27:50 call [Curl set 3/4 15x10/10 rest 40]: 10 seconds
 2026-09-02 12:28:00 go [Curl set 3/4 15x10/10 rest 40]: Rest is over
 2026-09-02 12:28:32 rest [Curl set 4/4 15x10/10 rest 40]: 10, 10, 10 and 10.
@@ -142,7 +135,6 @@
 2026-09-02 12:32:10 go [Calf raise set 2/4 57.5x12/12 rest 60]: Rest is over
 2026-09-02 12:32:42 rest [Calf raise set 3/4 57.5x12/12 rest 60]: 12, 12 and 12. All 12 on the last one and it moves to 60 kilos.
 2026-09-02 12:32:42 rest [Calf raise set 3/4 57.5x12/12 rest 60]: Set 4, 57.5 kilos, 12 reps
-2026-09-02 12:32:42 rest [Calf raise set 3/4 57.5x12/12 rest 60]: Last set of Calf raise.
 2026-09-02 12:33:30 call [Calf raise set 3/4 57.5x12/12 rest 60]: 10 seconds
 2026-09-02 12:33:40 go [Calf raise set 3/4 57.5x12/12 rest 60]: Rest is over
 2026-09-02 12:34:40 finish: Done in 29 minutes. 2 more to hit your week. Tomorrow is a rest day. Good work.
@@ -165,7 +157,6 @@
 2026-09-04 18:14:30 go [Barbell full squat set 2/4 75x8/8 rest 150]: Rest is over
 2026-09-04 18:15:02 rest [Barbell full squat set 3/4 75x8/8 rest 150]: 8, 8 and 8. All 8 on the last one and it moves to 80 kilos.
 2026-09-04 18:15:02 rest [Barbell full squat set 3/4 75x8/8 rest 150]: Set 4, 75 kilos, 8 reps
-2026-09-04 18:15:02 rest [Barbell full squat set 3/4 75x8/8 rest 150]: Last set of Barbell full squat.
 2026-09-04 18:17:20 call [Barbell full squat set 3/4 75x8/8 rest 150]: 10 seconds
 2026-09-04 18:17:30 go [Barbell full squat set 3/4 75x8/8 rest 150]: Rest is over
 2026-09-04 18:18:02 rest [Barbell full squat set 4/4 75x8/8 rir 2 rest 150]: 8, 8, 8 and 8. It moves to 80 kilos next time.
@@ -182,7 +173,6 @@
 2026-09-04 18:25:30 go [Romanian deadlift set 2/4 72.5x8/8 rest 120]: Rest is over
 2026-09-04 18:26:02 rest [Romanian deadlift set 3/4 72.5x8/8 rest 120]: 8, 8 and 8. All 8 on the last one and it moves to 75 kilos.
 2026-09-04 18:26:02 rest [Romanian deadlift set 3/4 72.5x8/8 rest 120]: Set 4, 72.5 kilos, 8 reps
-2026-09-04 18:26:02 rest [Romanian deadlift set 3/4 72.5x8/8 rest 120]: Last set of Romanian deadlift.
 2026-09-04 18:27:50 call [Romanian deadlift set 3/4 72.5x8/8 rest 120]: 10 seconds
 2026-09-04 18:28:00 go [Romanian deadlift set 3/4 72.5x8/8 rest 120]: Rest is over
 2026-09-04 18:28:32 rest [Romanian deadlift set 4/4 72.5x8/8 rest 120]: 8, 8, 8 and 8. It moves to 75 kilos next time.
@@ -199,7 +189,6 @@
 2026-09-04 18:35:30 go [Leg press set 2/4 112.5x10/10 rest 120]: Rest is over
 2026-09-04 18:36:02 rest [Leg press set 3/4 112.5x10/10 rest 120]: 10, 10 and 10. All 10 on the last one and it moves to 115 kilos.
 2026-09-04 18:36:02 rest [Leg press set 3/4 112.5x10/10 rest 120]: Set 4, 112.5 kilos, 10 reps
-2026-09-04 18:36:02 rest [Leg press set 3/4 112.5x10/10 rest 120]: Last set of Leg press.
 2026-09-04 18:37:50 call [Leg press set 3/4 112.5x10/10 rest 120]: 10 seconds
 2026-09-04 18:38:00 go [Leg press set 3/4 112.5x10/10 rest 120]: Rest is over
 2026-09-04 18:38:32 rest [Leg press set 4/4 112.5x10/10 rest 120]: 10, 10, 10 and 10. It moves to 115 kilos next time.
@@ -216,7 +205,6 @@
 2026-09-04 18:43:30 go [Calf raise set 2/4 57.5x12/12 rest 60]: Rest is over
 2026-09-04 18:44:02 rest [Calf raise set 3/4 57.5x12/12 rest 60]: 12, 12 and 12. All 12 on the last one and it moves to 60 kilos.
 2026-09-04 18:44:02 rest [Calf raise set 3/4 57.5x12/12 rest 60]: Set 4, 57.5 kilos, 12 reps
-2026-09-04 18:44:02 rest [Calf raise set 3/4 57.5x12/12 rest 60]: Last set of Calf raise.
 2026-09-04 18:44:50 call [Calf raise set 3/4 57.5x12/12 rest 60]: 10 seconds
 2026-09-04 18:45:00 go [Calf raise set 3/4 57.5x12/12 rest 60]: Rest is over
 2026-09-04 18:46:00 finish: Done in 41 minutes. 1 more to hit your week. Tomorrow: Upper. Good work.
@@ -239,7 +227,6 @@
 2026-09-05 22:14:30 go [Barbell bench press set 2/4 82x8/8 rest 150]: Rest is over
 2026-09-05 22:15:02 rest [Barbell bench press set 3/4 82x8/8 rest 150]: 8, 8 and 8. All 8 on the last one and it moves to 84.5 kilos.
 2026-09-05 22:15:02 rest [Barbell bench press set 3/4 82x8/8 rest 150]: Set 4, 82 kilos, 8 reps
-2026-09-05 22:15:02 rest [Barbell bench press set 3/4 82x8/8 rest 150]: Last set of Barbell bench press.
 2026-09-05 22:17:20 call [Barbell bench press set 3/4 82x8/8 rest 150]: 10 seconds
 2026-09-05 22:17:30 go [Barbell bench press set 3/4 82x8/8 rest 150]: Rest is over
 2026-09-05 22:18:02 rest [Barbell bench press set 4/4 82x8/8 rest 150]: 8, 8, 8 and 8. It moves to 84.5 kilos next time.
@@ -256,7 +243,6 @@
 2026-09-05 22:24:30 go [Row set 2/4 47.5x8/8 rest 90]: Rest is over
 2026-09-05 22:25:02 rest [Row set 3/4 47.5x8/8 rest 90]: 8, 8 and 8. All 8 on the last one and it moves to 50 kilos.
 2026-09-05 22:25:02 rest [Row set 3/4 47.5x8/8 rest 90]: Set 4, 47.5 kilos, 8 reps
-2026-09-05 22:25:02 rest [Row set 3/4 47.5x8/8 rest 90]: Last set of Row.
 2026-09-05 22:26:20 call [Row set 3/4 47.5x8/8 rest 90]: 10 seconds
 2026-09-05 22:26:30 go [Row set 3/4 47.5x8/8 rest 90]: Rest is over
 2026-09-05 22:27:02 rest [Row set 4/4 47.5x8/8 rest 90]: 8, 8, 8 and 8. It moves to 50 kilos next time.
@@ -273,7 +259,6 @@
 2026-09-05 22:32:30 go [Lat pulldown set 2/4 52.5x10/10 rest 90]: Rest is over
 2026-09-05 22:33:02 rest [Lat pulldown set 3/4 52.5x10/10 rest 90]: 10, 10 and 10. All 10 on the last one and it moves to 55 kilos.
 2026-09-05 22:33:02 rest [Lat pulldown set 3/4 52.5x10/10 rest 90]: Set 4, 52.5 kilos, 10 reps
-2026-09-05 22:33:02 rest [Lat pulldown set 3/4 52.5x10/10 rest 90]: Last set of Lat pulldown.
 2026-09-05 22:34:20 call [Lat pulldown set 3/4 52.5x10/10 rest 90]: 10 seconds
 2026-09-05 22:34:30 go [Lat pulldown set 3/4 52.5x10/10 rest 90]: Rest is over
 2026-09-05 22:35:02 rest [Lat pulldown set 4/4 52.5x10/10 rest 90]: 10, 10, 10 and 10. It moves to 55 kilos next time.
@@ -290,7 +275,6 @@
 2026-09-05 22:38:50 go [Curl set 2/4 15x10/10 rest 40]: Rest is over
 2026-09-05 22:39:22 rest [Curl set 3/4 15x10/10 rest 40]: 10, 10 and 10. 1 set left.
 2026-09-05 22:39:22 rest [Curl set 3/4 15x10/10 rest 40]: Set 4, 15 kilos, 10 reps
-2026-09-05 22:39:22 rest [Curl set 3/4 15x10/10 rest 40]: Last set of Curl.
 2026-09-05 22:39:50 call [Curl set 3/4 15x10/10 rest 40]: 10 seconds
 2026-09-05 22:40:00 go [Curl set 3/4 15x10/10 rest 40]: Rest is over
 2026-09-05 22:41:00 finish: Done in 36 minutes. That’s your week done. Tomorrow is a rest day. Well earned. Enjoy it.
@@ -313,7 +297,6 @@
 2026-09-07 09:14:30 go [Barbell bench press set 2/4 84x8/8 rest 150]: Rest is over
 2026-09-07 09:15:02 rest [Barbell bench press set 3/4 84x8/8 rest 150]: 8, 8 and 8. All 8 on the last one and it moves to 86.5 kilos.
 2026-09-07 09:15:02 rest [Barbell bench press set 3/4 84x8/8 rest 150]: Set 4, 84 kilos, 8 reps
-2026-09-07 09:15:02 rest [Barbell bench press set 3/4 84x8/8 rest 150]: Last set of Barbell bench press.
 2026-09-07 09:17:20 call [Barbell bench press set 3/4 84x8/8 rest 150]: 10 seconds
 2026-09-07 09:17:30 go [Barbell bench press set 3/4 84x8/8 rest 150]: Rest is over
 2026-09-07 09:18:02 rest [Barbell bench press set 4/4 84x8/8 rest 150]: 8, 8, 8 and 8. It moves to 86.5 kilos next time.
@@ -330,7 +313,6 @@
 2026-09-07 09:25:30 go [Overhead press set 2/4 40x8/8 rest 120]: Rest is over
 2026-09-07 09:26:02 rest [Overhead press set 3/4 40x8/8 rest 120]: 8, 8 and 8. All 8 on the last one and it moves to 42.5 kilos.
 2026-09-07 09:26:02 rest [Overhead press set 3/4 40x8/8 rest 120]: Set 4, 40 kilos, 8 reps
-2026-09-07 09:26:02 rest [Overhead press set 3/4 40x8/8 rest 120]: Last set of Overhead press.
 2026-09-07 09:27:50 call [Overhead press set 3/4 40x8/8 rest 120]: 10 seconds
 2026-09-07 09:28:00 go [Overhead press set 3/4 40x8/8 rest 120]: Rest is over
 2026-09-07 09:28:32 rest [Overhead press set 4/4 40x8/8 rest 120]: 8, 8, 8 and 8. It moves to 42.5 kilos next time.
@@ -347,7 +329,6 @@
 2026-09-07 09:34:30 go [Incline dumbbell press set 2/4 27x10/10 rest 90]: Rest is over
 2026-09-07 09:35:02 rest [Incline dumbbell press set 3/4 27x10/10 rest 90]: 10, 10 and 10. All 10 on the last one and it moves to 29.5 kilos.
 2026-09-07 09:35:02 rest [Incline dumbbell press set 3/4 27x10/10 rest 90]: Set 4, 27 kilos, 10 reps
-2026-09-07 09:35:02 rest [Incline dumbbell press set 3/4 27x10/10 rest 90]: Last set of Incline dumbbell press.
 2026-09-07 09:36:20 call [Incline dumbbell press set 3/4 27x10/10 rest 90]: 10 seconds
 2026-09-07 09:36:30 go [Incline dumbbell press set 3/4 27x10/10 rest 90]: Rest is over
 2026-09-07 09:37:02 rest [Incline dumbbell press set 4/4 27x10/10 rest 90]: 10, 10, 10 and 10. It moves to 29.5 kilos next time.
@@ -364,7 +345,6 @@
 2026-09-07 09:40:50 go [Lateral raise set 2/4 8x13/13 rest 40]: Rest is over
 2026-09-07 09:41:22 rest [Lateral raise set 3/4 8x13/13 rest 40]: 13. 1 rep more than last time. 1 set left.
 2026-09-07 09:41:22 rest [Lateral raise set 3/4 8x13/13 rest 40]: Set 4, 8 kilos, 13 reps
-2026-09-07 09:41:22 rest [Lateral raise set 3/4 8x13/13 rest 40]: Last set of Lateral raise.
 2026-09-07 09:41:50 call [Lateral raise set 3/4 8x13/13 rest 40]: 10 seconds
 2026-09-07 09:42:00 go [Lateral raise set 3/4 8x13/13 rest 40]: Rest is over
 2026-09-07 09:43:00 finish: Done in 38 minutes. About 5.5 tonnes lifted this week, more than at this point last week. 22 weeks in a row. Tomorrow is a rest day. Good work.
@@ -387,7 +367,6 @@
 2026-09-09 15:12:30 go [Row set 2/4 50x8/8 rest 90]: Rest is over
 2026-09-09 15:13:02 rest [Row set 3/4 50x8/8 rest 90]: 8, 8 and 8. All 8 on the last one and it moves to 52.5 kilos.
 2026-09-09 15:13:02 rest [Row set 3/4 50x8/8 rest 90]: Set 4, 50 kilos, 8 reps
-2026-09-09 15:13:02 rest [Row set 3/4 50x8/8 rest 90]: Last set of Row.
 2026-09-09 15:14:20 call [Row set 3/4 50x8/8 rest 90]: 10 seconds
 2026-09-09 15:14:30 go [Row set 3/4 50x8/8 rest 90]: Rest is over
 2026-09-09 15:15:02 rest [Row set 4/4 50x8/8 rest 90]: 8, 8, 8 and 8. It moves to 52.5 kilos next time.
@@ -404,7 +383,6 @@
 2026-09-09 15:20:30 go [Lat pulldown set 2/4 55x10/10 rest 90]: Rest is over
 2026-09-09 15:21:02 rest [Lat pulldown set 3/4 55x10/10 rest 90]: 10, 10 and 10. All 10 on the last one and it moves to 57.5 kilos.
 2026-09-09 15:21:02 rest [Lat pulldown set 3/4 55x10/10 rest 90]: Set 4, 55 kilos, 10 reps
-2026-09-09 15:21:02 rest [Lat pulldown set 3/4 55x10/10 rest 90]: Last set of Lat pulldown.
 2026-09-09 15:22:20 call [Lat pulldown set 3/4 55x10/10 rest 90]: 10 seconds
 2026-09-09 15:22:30 go [Lat pulldown set 3/4 55x10/10 rest 90]: Rest is over
 2026-09-09 15:23:02 rest [Lat pulldown set 4/4 55x10/10 rest 90]: 10, 10, 10 and 10. It moves to 57.5 kilos next time.
@@ -421,7 +399,6 @@
 2026-09-09 15:26:50 go [Curl set 2/4 15x11/11 rest 40]: Rest is over
 2026-09-09 15:27:22 rest [Curl set 3/4 15x11/11 rest 40]: 11. 1 rep more than last time. 1 set left.
 2026-09-09 15:27:22 rest [Curl set 3/4 15x11/11 rest 40]: Set 4, 15 kilos, 11 reps
-2026-09-09 15:27:22 rest [Curl set 3/4 15x11/11 rest 40]: Last set of Curl.
 2026-09-09 15:27:50 call [Curl set 3/4 15x11/11 rest 40]: 10 seconds
 2026-09-09 15:28:00 go [Curl set 3/4 15x11/11 rest 40]: Rest is over
 2026-09-09 15:28:32 rest [Curl set 4/4 15x11/11 rest 40]: 11. 1 rep more than last time.
@@ -438,7 +415,6 @@
 2026-09-09 15:32:10 go [Calf raise set 2/4 60x12/12 rest 60]: Rest is over
 2026-09-09 15:32:42 rest [Calf raise set 3/4 60x12/12 rest 60]: 12, 12 and 12. All 12 on the last one and it moves to 62.5 kilos.
 2026-09-09 15:32:42 rest [Calf raise set 3/4 60x12/12 rest 60]: Set 4, 60 kilos, 12 reps
-2026-09-09 15:32:42 rest [Calf raise set 3/4 60x12/12 rest 60]: Last set of Calf raise.
 2026-09-09 15:33:30 call [Calf raise set 3/4 60x12/12 rest 60]: 10 seconds
 2026-09-09 15:33:40 go [Calf raise set 3/4 60x12/12 rest 60]: Rest is over
 2026-09-09 15:34:40 finish: Done in 29 minutes. About 13 tonnes lifted this week, more than at this point last week. 2 more to hit your week. Tomorrow is a rest day. Good work.
@@ -461,7 +437,6 @@
 2026-09-12 20:14:30 go [Barbell bench press set 2/4 84.5x8/8 rest 150]: Rest is over
 2026-09-12 20:15:02 rest [Barbell bench press set 3/4 84.5x8/8 rest 150]: 8, 8 and 8. All 8 on the last one and it moves to 87 kilos.
 2026-09-12 20:15:02 rest [Barbell bench press set 3/4 84.5x8/8 rest 150]: Set 4, 84.5 kilos, 8 reps
-2026-09-12 20:15:02 rest [Barbell bench press set 3/4 84.5x8/8 rest 150]: Last set of Barbell bench press.
 2026-09-12 20:17:20 call [Barbell bench press set 3/4 84.5x8/8 rest 150]: 10 seconds
 2026-09-12 20:17:30 go [Barbell bench press set 3/4 84.5x8/8 rest 150]: Rest is over
 2026-09-12 20:18:02 rest [Barbell bench press set 4/4 84.5x8/8 rest 150]: 8, 8, 8 and 8. It moves to 87 kilos next time.
@@ -478,7 +453,6 @@
 2026-09-12 20:24:30 go [Row set 2/4 50x8/8 rest 90]: Rest is over
 2026-09-12 20:25:02 rest [Row set 3/4 50x8/8 rest 90]: 8, 8 and 8. All 8 on the last one and it moves to 52.5 kilos.
 2026-09-12 20:25:02 rest [Row set 3/4 50x8/8 rest 90]: Set 4, 50 kilos, 8 reps
-2026-09-12 20:25:02 rest [Row set 3/4 50x8/8 rest 90]: Last set of Row.
 2026-09-12 20:26:20 call [Row set 3/4 50x8/8 rest 90]: 10 seconds
 2026-09-12 20:26:30 go [Row set 3/4 50x8/8 rest 90]: Rest is over
 2026-09-12 20:27:02 rest [Row set 4/4 50x8/8 rest 90]: 8, 8, 8 and 8. It moves to 52.5 kilos next time.
@@ -495,7 +469,6 @@
 2026-09-12 20:32:30 go [Lat pulldown set 2/4 55x10/10 rest 90]: Rest is over
 2026-09-12 20:33:02 rest [Lat pulldown set 3/4 55x10/10 rest 90]: 10, 10 and 10. All 10 on the last one and it moves to 57.5 kilos.
 2026-09-12 20:33:02 rest [Lat pulldown set 3/4 55x10/10 rest 90]: Set 4, 55 kilos, 10 reps
-2026-09-12 20:33:02 rest [Lat pulldown set 3/4 55x10/10 rest 90]: Last set of Lat pulldown.
 2026-09-12 20:34:20 call [Lat pulldown set 3/4 55x10/10 rest 90]: 10 seconds
 2026-09-12 20:34:30 go [Lat pulldown set 3/4 55x10/10 rest 90]: Rest is over
 2026-09-12 20:35:02 rest [Lat pulldown set 4/4 55x10/10 rest 90]: 10, 10, 10 and 10. It moves to 57.5 kilos next time.
@@ -512,7 +485,6 @@
 2026-09-12 20:38:50 go [Curl set 2/4 15x11/11 rest 40]: Rest is over
 2026-09-12 20:39:22 rest [Curl set 3/4 15x11/11 rest 40]: 11. 1 rep more than last time. 1 set left.
 2026-09-12 20:39:22 rest [Curl set 3/4 15x11/11 rest 40]: Set 4, 15 kilos, 11 reps
-2026-09-12 20:39:22 rest [Curl set 3/4 15x11/11 rest 40]: Last set of Curl.
 2026-09-12 20:39:50 call [Curl set 3/4 15x11/11 rest 40]: 10 seconds
 2026-09-12 20:40:00 go [Curl set 3/4 15x11/11 rest 40]: Rest is over
 2026-09-12 20:41:00 finish: Done in 36 minutes. 1 more to hit your week. Tomorrow is a rest day. Good work.
@@ -535,7 +507,6 @@
 2026-09-14 06:14:30 go [Barbell bench press set 2/4 86.5x8/8 rest 150]: Rest is over
 2026-09-14 06:15:02 rest [Barbell bench press set 3/4 86.5x8/8 rest 150]: 8, 8 and 8. All 8 on the last one and it moves to 89 kilos.
 2026-09-14 06:15:02 rest [Barbell bench press set 3/4 86.5x8/8 rest 150]: Set 4, 86.5 kilos, 8 reps
-2026-09-14 06:15:02 rest [Barbell bench press set 3/4 86.5x8/8 rest 150]: Last set of Barbell bench press.
 2026-09-14 06:17:20 call [Barbell bench press set 3/4 86.5x8/8 rest 150]: 10 seconds
 2026-09-14 06:17:30 go [Barbell bench press set 3/4 86.5x8/8 rest 150]: Rest is over
 2026-09-14 06:18:02 rest [Barbell bench press set 4/4 86.5x8/8 rest 150]: 8, 8, 8 and 8. It moves to 89 kilos next time.
@@ -552,7 +523,6 @@
 2026-09-14 06:25:30 go [Overhead press set 2/4 42.5x6/8 rest 120]: Rest is over
 2026-09-14 06:26:02 rest [Overhead press set 3/4 42.5x8/8 rest 120]: 8. 1 set left.
 2026-09-14 06:26:02 rest [Overhead press set 3/4 42.5x8/8 rest 120]: Set 4, 42.5 kilos, 8 reps
-2026-09-14 06:26:02 rest [Overhead press set 3/4 42.5x8/8 rest 120]: Last set of Overhead press.
 2026-09-14 06:27:50 call [Overhead press set 3/4 42.5x8/8 rest 120]: 10 seconds
 2026-09-14 06:28:00 go [Overhead press set 3/4 42.5x8/8 rest 120]: Rest is over
 2026-09-14 06:28:32 rest [Overhead press set 4/4 42.5x8/8 rest 120]: 8.
@@ -569,7 +539,6 @@
 2026-09-14 06:34:30 go [Incline dumbbell press set 2/4 29.5x10/10 rest 90]: Rest is over
 2026-09-14 06:35:02 rest [Incline dumbbell press set 3/4 29.5x10/10 rest 90]: 10, 10 and 10. All 10 on the last one and it moves to 32 kilos.
 2026-09-14 06:35:02 rest [Incline dumbbell press set 3/4 29.5x10/10 rest 90]: Set 4, 29.5 kilos, 10 reps
-2026-09-14 06:35:02 rest [Incline dumbbell press set 3/4 29.5x10/10 rest 90]: Last set of Incline dumbbell press.
 2026-09-14 06:36:20 call [Incline dumbbell press set 3/4 29.5x10/10 rest 90]: 10 seconds
 2026-09-14 06:36:30 go [Incline dumbbell press set 3/4 29.5x10/10 rest 90]: Rest is over
 2026-09-14 06:37:02 rest [Incline dumbbell press set 4/4 29.5x10/10 rest 90]: 10, 10, 10 and 10. It moves to 32 kilos next time.
@@ -586,7 +555,6 @@
 2026-09-14 06:40:50 go [Lateral raise set 2/4 8x14/14 rest 40]: Rest is over
 2026-09-14 06:41:22 rest [Lateral raise set 3/4 8x14/14 rest 40]: 14. 1 rep more than last time. 1 set left.
 2026-09-14 06:41:22 rest [Lateral raise set 3/4 8x14/14 rest 40]: Set 4, 8 kilos, 14 reps
-2026-09-14 06:41:22 rest [Lateral raise set 3/4 8x14/14 rest 40]: Last set of Lateral raise.
 2026-09-14 06:41:50 call [Lateral raise set 3/4 8x14/14 rest 40]: 10 seconds
 2026-09-14 06:42:00 go [Lateral raise set 3/4 8x14/14 rest 40]: Rest is over
 2026-09-14 06:43:00 finish: Done in 38 minutes. 23 weeks in a row. 3 more to hit your week. Tomorrow is a rest day. Good work.
@@ -609,7 +577,6 @@
 2026-09-16 07:12:30 go [Row set 2/4 52.5x8/8 rest 90]: Rest is over
 2026-09-16 07:13:02 rest [Row set 3/4 52.5x8/8 rest 90]: 8, 8 and 8. All 8 on the last one and it moves to 55 kilos.
 2026-09-16 07:13:02 rest [Row set 3/4 52.5x8/8 rest 90]: Set 4, 52.5 kilos, 8 reps
-2026-09-16 07:13:02 rest [Row set 3/4 52.5x8/8 rest 90]: Last set of Row.
 2026-09-16 07:14:20 call [Row set 3/4 52.5x8/8 rest 90]: 10 seconds
 2026-09-16 07:14:30 go [Row set 3/4 52.5x8/8 rest 90]: Rest is over
 2026-09-16 07:15:02 rest [Row set 4/4 52.5x8/8 rest 90]: 8, 8, 8 and 8. It moves to 55 kilos next time.
@@ -626,7 +593,6 @@
 2026-09-16 07:20:30 go [Lat pulldown set 2/4 57.5x10/10 rest 90]: Rest is over
 2026-09-16 07:21:02 rest [Lat pulldown set 3/4 57.5x10/10 rest 90]: 10, 10 and 10. All 10 on the last one and it moves to 60 kilos.
 2026-09-16 07:21:02 rest [Lat pulldown set 3/4 57.5x10/10 rest 90]: Set 4, 57.5 kilos, 10 reps
-2026-09-16 07:21:02 rest [Lat pulldown set 3/4 57.5x10/10 rest 90]: Last set of Lat pulldown.
 2026-09-16 07:22:20 call [Lat pulldown set 3/4 57.5x10/10 rest 90]: 10 seconds
 2026-09-16 07:22:30 go [Lat pulldown set 3/4 57.5x10/10 rest 90]: Rest is over
 2026-09-16 07:23:02 rest [Lat pulldown set 4/4 57.5x10/10 rest 90]: 10, 10, 10 and 10. It moves to 60 kilos next time.
@@ -643,7 +609,6 @@
 2026-09-16 07:26:50 go [Curl set 2/4 15x12/12 rest 40]: Rest is over
 2026-09-16 07:27:22 rest [Curl set 3/4 15x12/12 rest 40]: 12. 1 rep more than last time. All 12 on the last one and it moves to 16 kilos.
 2026-09-16 07:27:22 rest [Curl set 3/4 15x12/12 rest 40]: Set 4, 15 kilos, 12 reps
-2026-09-16 07:27:22 rest [Curl set 3/4 15x12/12 rest 40]: Last set of Curl.
 2026-09-16 07:27:50 call [Curl set 3/4 15x12/12 rest 40]: 10 seconds
 2026-09-16 07:28:00 go [Curl set 3/4 15x12/12 rest 40]: Rest is over
 2026-09-16 07:28:32 rest [Curl set 4/4 15x12/12 rest 40]: 12. 1 rep more than last time. It moves to 16 kilos next time.
@@ -660,7 +625,6 @@
 2026-09-16 07:32:10 go [Calf raise set 2/4 62.5x12/12 rest 60]: Rest is over
 2026-09-16 07:32:42 rest [Calf raise set 3/4 62.5x12/12 rest 60]: 12, 12 and 12. All 12 on the last one and it moves to 65 kilos.
 2026-09-16 07:32:42 rest [Calf raise set 3/4 62.5x12/12 rest 60]: Set 4, 62.5 kilos, 12 reps
-2026-09-16 07:32:42 rest [Calf raise set 3/4 62.5x12/12 rest 60]: Last set of Calf raise.
 2026-09-16 07:33:30 call [Calf raise set 3/4 62.5x12/12 rest 60]: 10 seconds
 2026-09-16 07:33:40 go [Calf raise set 3/4 62.5x12/12 rest 60]: Rest is over
 2026-09-16 07:34:40 finish: Done in 29 minutes. Tomorrow is a rest day. Good work.
@@ -683,7 +647,6 @@
 2026-09-18 12:14:30 go [Barbell full squat set 2/4 80x8/8 rest 150]: Rest is over
 2026-09-18 12:15:02 rest [Barbell full squat set 3/4 80x8/8 rest 150]: 8, 8 and 8. All 8 on the last one and it moves to 85 kilos.
 2026-09-18 12:15:02 rest [Barbell full squat set 3/4 80x8/8 rest 150]: Set 4, 80 kilos, 8 reps
-2026-09-18 12:15:02 rest [Barbell full squat set 3/4 80x8/8 rest 150]: Last set of Barbell full squat.
 2026-09-18 12:17:20 call [Barbell full squat set 3/4 80x8/8 rest 150]: 10 seconds
 2026-09-18 12:17:30 go [Barbell full squat set 3/4 80x8/8 rest 150]: Rest is over
 2026-09-18 12:18:02 rest [Barbell full squat set 4/4 80x8/8 rir 2 rest 150]: 8, 8, 8 and 8. It moves to 85 kilos next time.
@@ -700,7 +663,6 @@
 2026-09-18 12:25:30 go [Romanian deadlift set 2/4 75x8/8 rest 120]: Rest is over
 2026-09-18 12:26:02 rest [Romanian deadlift set 3/4 75x8/8 rest 120]: 8, 8 and 8. All 8 on the last one and it moves to 77.5 kilos.
 2026-09-18 12:26:02 rest [Romanian deadlift set 3/4 75x8/8 rest 120]: Set 4, 75 kilos, 8 reps
-2026-09-18 12:26:02 rest [Romanian deadlift set 3/4 75x8/8 rest 120]: Last set of Romanian deadlift.
 2026-09-18 12:27:50 call [Romanian deadlift set 3/4 75x8/8 rest 120]: 10 seconds
 2026-09-18 12:28:00 go [Romanian deadlift set 3/4 75x8/8 rest 120]: Rest is over
 2026-09-18 12:28:32 rest [Romanian deadlift set 4/4 75x8/8 rest 120]: 8, 8, 8 and 8. It moves to 77.5 kilos next time.
@@ -717,7 +679,6 @@
 2026-09-18 12:35:30 go [Leg press set 2/4 115x10/10 rest 120]: Rest is over
 2026-09-18 12:36:02 rest [Leg press set 3/4 115x10/10 rest 120]: 10, 10 and 10. All 10 on the last one and it moves to 117.5 kilos.
 2026-09-18 12:36:02 rest [Leg press set 3/4 115x10/10 rest 120]: Set 4, 115 kilos, 10 reps
-2026-09-18 12:36:02 rest [Leg press set 3/4 115x10/10 rest 120]: Last set of Leg press.
 2026-09-18 12:37:50 call [Leg press set 3/4 115x10/10 rest 120]: 10 seconds
 2026-09-18 12:38:00 go [Leg press set 3/4 115x10/10 rest 120]: Rest is over
 2026-09-18 12:38:32 rest [Leg press set 4/4 115x10/10 rest 120]: 10, 10, 10 and 10. It moves to 117.5 kilos next time.
@@ -734,7 +695,6 @@
 2026-09-18 12:43:30 go [Calf raise set 2/4 60x12/12 rest 60]: Rest is over
 2026-09-18 12:44:02 rest [Calf raise set 3/4 60x12/12 rest 60]: 12, 12 and 12. All 12 on the last one and it moves to 62.5 kilos.
 2026-09-18 12:44:02 rest [Calf raise set 3/4 60x12/12 rest 60]: Set 4, 60 kilos, 12 reps
-2026-09-18 12:44:02 rest [Calf raise set 3/4 60x12/12 rest 60]: Last set of Calf raise.
 2026-09-18 12:44:50 call [Calf raise set 3/4 60x12/12 rest 60]: 10 seconds
 2026-09-18 12:45:00 go [Calf raise set 3/4 60x12/12 rest 60]: Rest is over
 2026-09-18 12:46:00 finish: Done in 41 minutes. Last week at this point, it was 2 workouts. 1 more to hit your week. Tomorrow: Upper. Good work.
@@ -757,10 +717,9 @@
 2026-09-21 18:14:30 go [Barbell bench press set 2/4 89x8/8 rest 150]: Rest is over
 2026-09-21 18:15:02 rest [Barbell bench press set 3/4 89x8/8 rest 150]: 8, 8 and 8. All 8 on the last one and it moves to 91.5 kilos.
 2026-09-21 18:15:02 rest [Barbell bench press set 3/4 89x8/8 rest 150]: Set 4, 89 kilos, 8 reps
-2026-09-21 18:15:02 rest [Barbell bench press set 3/4 89x8/8 rest 150]: Last set of Barbell bench press.
 2026-09-21 18:17:20 call [Barbell bench press set 3/4 89x8/8 rest 150]: 10 seconds
 2026-09-21 18:17:30 go [Barbell bench press set 3/4 89x8/8 rest 150]: Rest is over
-2026-09-21 18:18:02 record [Barbell bench press set 4/4 89x8/8 rest 150]: 8. That’s a new best on Barbell bench press.
+2026-09-21 18:18:02 record [Barbell bench press set 4/4 89x8/8 rest 150]: 8. It moves to 91.5 kilos next time. That’s a new best on Barbell bench press.
 2026-09-21 18:18:02 brief: Overhead press. Last time, 42.5 kilos for 8 reps. Then 4 sets of 8 reps at 42.5 kilos. You have 2 minutes and 30 seconds to rest. Get everything ready.
 2026-09-21 18:20:20 call [Barbell bench press set 4/4 89x8/8 rest 150]: 10 seconds
 2026-09-21 18:20:30 go [Barbell bench press set 4/4 89x8/8 rest 150]: Rest is over
@@ -774,7 +733,6 @@
 2026-09-21 18:25:30 go [Overhead press set 2/4 42.5x6/8 rest 120]: Rest is over
 2026-09-21 18:26:02 rest [Overhead press set 3/4 42.5x8/8 rest 120]: 8. 1 set left.
 2026-09-21 18:26:02 rest [Overhead press set 3/4 42.5x8/8 rest 120]: Set 4, 42.5 kilos, 8 reps
-2026-09-21 18:26:02 rest [Overhead press set 3/4 42.5x8/8 rest 120]: Last set of Overhead press.
 2026-09-21 18:27:50 call [Overhead press set 3/4 42.5x8/8 rest 120]: 10 seconds
 2026-09-21 18:28:00 go [Overhead press set 3/4 42.5x8/8 rest 120]: Rest is over
 2026-09-21 18:28:32 rest [Overhead press set 4/4 42.5x8/8 rest 120]: 8.
@@ -791,7 +749,6 @@
 2026-09-21 18:34:30 go [Incline dumbbell press set 2/4 32x10/10 rest 90]: Rest is over
 2026-09-21 18:35:02 rest [Incline dumbbell press set 3/4 32x10/10 rest 90]: 10, 10 and 10. All 10 on the last one and it moves to 34.5 kilos.
 2026-09-21 18:35:02 rest [Incline dumbbell press set 3/4 32x10/10 rest 90]: Set 4, 32 kilos, 10 reps
-2026-09-21 18:35:02 rest [Incline dumbbell press set 3/4 32x10/10 rest 90]: Last set of Incline dumbbell press.
 2026-09-21 18:36:20 call [Incline dumbbell press set 3/4 32x10/10 rest 90]: 10 seconds
 2026-09-21 18:36:30 go [Incline dumbbell press set 3/4 32x10/10 rest 90]: Rest is over
 2026-09-21 18:37:02 rest [Incline dumbbell press set 4/4 32x10/10 rest 90]: 10, 10, 10 and 10. It moves to 34.5 kilos next time.
@@ -808,7 +765,6 @@
 2026-09-21 18:40:50 go [Lateral raise set 2/4 8x15/15 rest 40]: Rest is over
 2026-09-21 18:41:22 rest [Lateral raise set 3/4 8x15/15 rest 40]: 15. 1 rep more than last time. All 15 on the last one and it moves to 9 kilos.
 2026-09-21 18:41:22 rest [Lateral raise set 3/4 8x15/15 rest 40]: Set 4, 8 kilos, 15 reps
-2026-09-21 18:41:22 rest [Lateral raise set 3/4 8x15/15 rest 40]: Last set of Lateral raise.
 2026-09-21 18:41:50 call [Lateral raise set 3/4 8x15/15 rest 40]: 10 seconds
 2026-09-21 18:42:00 go [Lateral raise set 3/4 8x15/15 rest 40]: Rest is over
 2026-09-21 18:43:00 finish: Done in 38 minutes. A new best on Barbell bench press today. 24 weeks in a row. 3 more to hit your week. Tomorrow is a rest day. A day for the record books. Good work.
@@ -831,7 +787,6 @@
 2026-09-23 22:12:30 go [Row set 2/4 55x8/8 rest 90]: Rest is over
 2026-09-23 22:13:02 rest [Row set 3/4 55x8/8 rest 90]: 8, 8 and 8. All 8 on the last one and it moves to 57.5 kilos.
 2026-09-23 22:13:02 rest [Row set 3/4 55x8/8 rest 90]: Set 4, 55 kilos, 8 reps
-2026-09-23 22:13:02 rest [Row set 3/4 55x8/8 rest 90]: Last set of Row.
 2026-09-23 22:14:20 call [Row set 3/4 55x8/8 rest 90]: 10 seconds
 2026-09-23 22:14:30 go [Row set 3/4 55x8/8 rest 90]: Rest is over
 2026-09-23 22:15:02 rest [Row set 4/4 55x8/8 rest 90]: 8, 8, 8 and 8. It moves to 57.5 kilos next time.
@@ -848,7 +803,6 @@
 2026-09-23 22:20:30 go [Lat pulldown set 2/4 60x10/10 rest 90]: Rest is over
 2026-09-23 22:21:02 rest [Lat pulldown set 3/4 60x10/10 rest 90]: 10, 10 and 10. All 10 on the last one and it moves to 62.5 kilos.
 2026-09-23 22:21:02 rest [Lat pulldown set 3/4 60x10/10 rest 90]: Set 4, 60 kilos, 10 reps
-2026-09-23 22:21:02 rest [Lat pulldown set 3/4 60x10/10 rest 90]: Last set of Lat pulldown.
 2026-09-23 22:22:20 call [Lat pulldown set 3/4 60x10/10 rest 90]: 10 seconds
 2026-09-23 22:22:30 go [Lat pulldown set 3/4 60x10/10 rest 90]: Rest is over
 2026-09-23 22:23:02 rest [Lat pulldown set 4/4 60x10/10 rest 90]: 10, 10, 10 and 10. It moves to 62.5 kilos next time.
@@ -865,7 +819,6 @@
 2026-09-23 22:26:50 go [Curl set 2/4 16x10/10 rest 40]: Rest is over
 2026-09-23 22:27:22 rest [Curl set 3/4 16x10/10 rest 40]: 10, 10 and 10. 1 set left.
 2026-09-23 22:27:22 rest [Curl set 3/4 16x10/10 rest 40]: Set 4, 16 kilos, 10 reps
-2026-09-23 22:27:22 rest [Curl set 3/4 16x10/10 rest 40]: Last set of Curl.
 2026-09-23 22:27:50 call [Curl set 3/4 16x10/10 rest 40]: 10 seconds
 2026-09-23 22:28:00 go [Curl set 3/4 16x10/10 rest 40]: Rest is over
 2026-09-23 22:28:32 rest [Curl set 4/4 16x10/10 rest 40]: 10, 10, 10 and 10.
@@ -882,7 +835,6 @@
 2026-09-23 22:32:10 go [Calf raise set 2/4 65x12/12 rest 60]: Rest is over
 2026-09-23 22:32:42 rest [Calf raise set 3/4 65x12/12 rest 60]: 12, 12 and 12. All 12 on the last one and it moves to 67.5 kilos.
 2026-09-23 22:32:42 rest [Calf raise set 3/4 65x12/12 rest 60]: Set 4, 65 kilos, 12 reps
-2026-09-23 22:32:42 rest [Calf raise set 3/4 65x12/12 rest 60]: Last set of Calf raise.
 2026-09-23 22:33:30 call [Calf raise set 3/4 65x12/12 rest 60]: 10 seconds
 2026-09-23 22:33:40 go [Calf raise set 3/4 65x12/12 rest 60]: Rest is over
 2026-09-23 22:34:40 finish: Done in 29 minutes. 2 more to hit your week. Tomorrow is a rest day. Good work.
@@ -905,7 +857,6 @@
 2026-09-25 09:14:30 go [Barbell full squat set 2/4 85x8/8 rest 150]: Rest is over
 2026-09-25 09:15:02 rest [Barbell full squat set 3/4 85x8/8 rest 150]: 8, 8 and 8. All 8 on the last one and it moves to 90 kilos.
 2026-09-25 09:15:02 rest [Barbell full squat set 3/4 85x8/8 rest 150]: Set 4, 85 kilos, 8 reps
-2026-09-25 09:15:02 rest [Barbell full squat set 3/4 85x8/8 rest 150]: Last set of Barbell full squat.
 2026-09-25 09:17:20 call [Barbell full squat set 3/4 85x8/8 rest 150]: 10 seconds
 2026-09-25 09:17:30 go [Barbell full squat set 3/4 85x8/8 rest 150]: Rest is over
 2026-09-25 09:18:02 rest [Barbell full squat set 4/4 85x8/8 rir 2 rest 150]: 8, 8, 8 and 8. It moves to 90 kilos next time.
@@ -920,9 +871,8 @@
 2026-09-25 09:23:32 rest [Romanian deadlift set 2/4 77.5x8/8 rir 0 rest 120]: Set 3, 77.5 kilos, 8 reps
 2026-09-25 09:25:20 call [Romanian deadlift set 2/4 77.5x8/8 rir 0 rest 120]: 10 seconds
 2026-09-25 09:25:30 go [Romanian deadlift set 2/4 77.5x8/8 rir 0 rest 120]: Rest is over
-2026-09-25 09:26:02 rest [Romanian deadlift set 3/4 77.5x8/8 rest 120]: 8, 8 and 8. All 8 on the last one and it moves to 80 kilos.
+2026-09-25 09:26:02 rest [Romanian deadlift set 3/4 77.5x8/8 rest 120]: 8, 8 and 8. 1 set left.
 2026-09-25 09:26:02 rest [Romanian deadlift set 3/4 77.5x8/8 rest 120]: Set 4, 77.5 kilos, 8 reps
-2026-09-25 09:26:02 rest [Romanian deadlift set 3/4 77.5x8/8 rest 120]: Last set of Romanian deadlift.
 2026-09-25 09:27:50 call [Romanian deadlift set 3/4 77.5x8/8 rest 120]: 10 seconds
 2026-09-25 09:28:00 go [Romanian deadlift set 3/4 77.5x8/8 rest 120]: Rest is over
 2026-09-25 09:28:32 rest [Romanian deadlift set 4/4 77.5x8/8 rest 120]: 8, 8, 8 and 8. It moves to 80 kilos next time.
@@ -939,7 +889,6 @@
 2026-09-25 09:35:30 go [Leg press set 2/4 117.5x10/10 rest 120]: Rest is over
 2026-09-25 09:36:02 rest [Leg press set 3/4 117.5x10/10 rest 120]: 10, 10 and 10. All 10 on the last one and it moves to 120 kilos.
 2026-09-25 09:36:02 rest [Leg press set 3/4 117.5x10/10 rest 120]: Set 4, 117.5 kilos, 10 reps
-2026-09-25 09:36:02 rest [Leg press set 3/4 117.5x10/10 rest 120]: Last set of Leg press.
 2026-09-25 09:37:50 call [Leg press set 3/4 117.5x10/10 rest 120]: 10 seconds
 2026-09-25 09:38:00 go [Leg press set 3/4 117.5x10/10 rest 120]: Rest is over
 2026-09-25 09:38:32 rest [Leg press set 4/4 117.5x10/10 rest 120]: 10, 10, 10 and 10. It moves to 120 kilos next time.
@@ -956,7 +905,6 @@
 2026-09-25 09:43:30 go [Calf raise set 2/4 62.5x12/12 rest 60]: Rest is over
 2026-09-25 09:44:02 rest [Calf raise set 3/4 62.5x12/12 rest 60]: 12, 12 and 12. All 12 on the last one and it moves to 65 kilos.
 2026-09-25 09:44:02 rest [Calf raise set 3/4 62.5x12/12 rest 60]: Set 4, 62.5 kilos, 12 reps
-2026-09-25 09:44:02 rest [Calf raise set 3/4 62.5x12/12 rest 60]: Last set of Calf raise.
 2026-09-25 09:44:50 call [Calf raise set 3/4 62.5x12/12 rest 60]: 10 seconds
 2026-09-25 09:45:00 go [Calf raise set 3/4 62.5x12/12 rest 60]: Rest is over
 2026-09-25 09:46:00 finish: Done in 41 minutes. Tomorrow: Upper. Good work.
@@ -979,7 +927,6 @@
 2026-09-26 15:14:30 go [Barbell bench press set 2/4 87x8/8 rest 150]: Rest is over
 2026-09-26 15:15:02 rest [Barbell bench press set 3/4 87x8/8 rest 150]: 8, 8 and 8. All 8 on the last one and it moves to 89.5 kilos.
 2026-09-26 15:15:02 rest [Barbell bench press set 3/4 87x8/8 rest 150]: Set 4, 87 kilos, 8 reps
-2026-09-26 15:15:02 rest [Barbell bench press set 3/4 87x8/8 rest 150]: Last set of Barbell bench press.
 2026-09-26 15:17:20 call [Barbell bench press set 3/4 87x8/8 rest 150]: 10 seconds
 2026-09-26 15:17:30 go [Barbell bench press set 3/4 87x8/8 rest 150]: Rest is over
 2026-09-26 15:18:02 rest [Barbell bench press set 4/4 87x8/8 rest 150]: 8, 8, 8 and 8. It moves to 89.5 kilos next time.
@@ -996,7 +943,6 @@
 2026-09-26 15:24:30 go [Row set 2/4 52.5x8/8 rest 90]: Rest is over
 2026-09-26 15:25:02 rest [Row set 3/4 52.5x8/8 rest 90]: 8, 8 and 8. All 8 on the last one and it moves to 55 kilos.
 2026-09-26 15:25:02 rest [Row set 3/4 52.5x8/8 rest 90]: Set 4, 52.5 kilos, 8 reps
-2026-09-26 15:25:02 rest [Row set 3/4 52.5x8/8 rest 90]: Last set of Row.
 2026-09-26 15:26:20 call [Row set 3/4 52.5x8/8 rest 90]: 10 seconds
 2026-09-26 15:26:30 go [Row set 3/4 52.5x8/8 rest 90]: Rest is over
 2026-09-26 15:27:02 rest [Row set 4/4 52.5x8/8 rest 90]: 8, 8, 8 and 8. It moves to 55 kilos next time.
@@ -1013,7 +959,6 @@
 2026-09-26 15:32:30 go [Lat pulldown set 2/4 57.5x10/10 rest 90]: Rest is over
 2026-09-26 15:33:02 rest [Lat pulldown set 3/4 57.5x10/10 rest 90]: 10, 10 and 10. All 10 on the last one and it moves to 60 kilos.
 2026-09-26 15:33:02 rest [Lat pulldown set 3/4 57.5x10/10 rest 90]: Set 4, 57.5 kilos, 10 reps
-2026-09-26 15:33:02 rest [Lat pulldown set 3/4 57.5x10/10 rest 90]: Last set of Lat pulldown.
 2026-09-26 15:34:20 call [Lat pulldown set 3/4 57.5x10/10 rest 90]: 10 seconds
 2026-09-26 15:34:30 go [Lat pulldown set 3/4 57.5x10/10 rest 90]: Rest is over
 2026-09-26 15:35:02 rest [Lat pulldown set 4/4 57.5x10/10 rest 90]: 10, 10, 10 and 10. It moves to 60 kilos next time.
@@ -1030,7 +975,6 @@
 2026-09-26 15:38:50 go [Curl set 2/4 15x12/12 rest 40]: Rest is over
 2026-09-26 15:39:22 rest [Curl set 3/4 15x12/12 rest 40]: 12. 1 rep more than last time. All 12 on the last one and it moves to 16 kilos.
 2026-09-26 15:39:22 rest [Curl set 3/4 15x12/12 rest 40]: Set 4, 15 kilos, 12 reps
-2026-09-26 15:39:22 rest [Curl set 3/4 15x12/12 rest 40]: Last set of Curl.
 2026-09-26 15:39:50 call [Curl set 3/4 15x12/12 rest 40]: 10 seconds
 2026-09-26 15:40:00 go [Curl set 3/4 15x12/12 rest 40]: Rest is over
 2026-09-26 15:41:00 finish: Done in 36 minutes. Last week at this point, it was 3 workouts. That’s your week done. Tomorrow is a rest day. Well earned. Enjoy it.
@@ -1053,7 +997,6 @@
 2026-09-28 20:14:30 go [Barbell bench press set 2/4 91.5x8/8 rest 150]: Rest is over
 2026-09-28 20:15:02 rest [Barbell bench press set 3/4 91.5x8/8 rest 150]: 8, 8 and 8. All 8 on the last one and it moves to 94 kilos.
 2026-09-28 20:15:02 rest [Barbell bench press set 3/4 91.5x8/8 rest 150]: Set 4, 91.5 kilos, 8 reps
-2026-09-28 20:15:02 rest [Barbell bench press set 3/4 91.5x8/8 rest 150]: Last set of Barbell bench press.
 2026-09-28 20:17:20 call [Barbell bench press set 3/4 91.5x8/8 rest 150]: 10 seconds
 2026-09-28 20:17:30 go [Barbell bench press set 3/4 91.5x8/8 rest 150]: Rest is over
 2026-09-28 20:18:02 rest [Barbell bench press set 4/4 91.5x8/8 rest 150]: 8, 8, 8 and 8. It moves to 94 kilos next time.
@@ -1070,7 +1013,6 @@
 2026-09-28 20:25:30 go [Overhead press set 2/4 42.5x8/8 rest 120]: Rest is over
 2026-09-28 20:26:02 rest [Overhead press set 3/4 42.5x8/8 rest 120]: 8, 8 and 8. All 8 on the last one and it moves to 45 kilos.
 2026-09-28 20:26:02 rest [Overhead press set 3/4 42.5x8/8 rest 120]: Set 4, 42.5 kilos, 8 reps
-2026-09-28 20:26:02 rest [Overhead press set 3/4 42.5x8/8 rest 120]: Last set of Overhead press.
 2026-09-28 20:27:50 call [Overhead press set 3/4 42.5x8/8 rest 120]: 10 seconds
 2026-09-28 20:28:00 go [Overhead press set 3/4 42.5x8/8 rest 120]: Rest is over
 2026-09-28 20:28:32 rest [Overhead press set 4/4 42.5x8/8 rest 120]: 8, 8, 8 and 8. It moves to 45 kilos next time.
@@ -1087,7 +1029,6 @@
 2026-09-28 20:34:30 go [Incline dumbbell press set 2/4 34.5x10/10 rest 90]: Rest is over
 2026-09-28 20:35:02 rest [Incline dumbbell press set 3/4 34.5x10/10 rest 90]: 10, 10 and 10. All 10 on the last one and it moves to 37 kilos.
 2026-09-28 20:35:02 rest [Incline dumbbell press set 3/4 34.5x10/10 rest 90]: Set 4, 34.5 kilos, 10 reps
-2026-09-28 20:35:02 rest [Incline dumbbell press set 3/4 34.5x10/10 rest 90]: Last set of Incline dumbbell press.
 2026-09-28 20:36:20 call [Incline dumbbell press set 3/4 34.5x10/10 rest 90]: 10 seconds
 2026-09-28 20:36:30 go [Incline dumbbell press set 3/4 34.5x10/10 rest 90]: Rest is over
 2026-09-28 20:37:02 rest [Incline dumbbell press set 4/4 34.5x10/10 rest 90]: 10, 10, 10 and 10. It moves to 37 kilos next time.
@@ -1104,7 +1045,6 @@
 2026-09-28 20:40:50 go [Lateral raise set 2/4 9x12/12 rest 40]: Rest is over
 2026-09-28 20:41:22 rest [Lateral raise set 3/4 9x12/12 rest 40]: 12, 12 and 12. 1 set left.
 2026-09-28 20:41:22 rest [Lateral raise set 3/4 9x12/12 rest 40]: Set 4, 9 kilos, 12 reps
-2026-09-28 20:41:22 rest [Lateral raise set 3/4 9x12/12 rest 40]: Last set of Lateral raise.
 2026-09-28 20:41:50 call [Lateral raise set 3/4 9x12/12 rest 40]: 10 seconds
 2026-09-28 20:42:00 go [Lateral raise set 3/4 9x12/12 rest 40]: Rest is over
 2026-09-28 20:43:00 finish: Done in 38 minutes. 25 weeks in a row. 3 more to hit your week. Tomorrow is a rest day. Good work.
@@ -1127,7 +1067,6 @@
 2026-10-02 06:14:30 go [Barbell full squat set 2/4 90x8/8 rest 150]: Rest is over
 2026-10-02 06:15:02 rest [Barbell full squat set 3/4 90x8/8 rest 150]: 8, 8 and 8. All 8 on the last one and it moves to 95 kilos.
 2026-10-02 06:15:02 rest [Barbell full squat set 3/4 90x8/8 rest 150]: Set 4, 90 kilos, 8 reps
-2026-10-02 06:15:02 rest [Barbell full squat set 3/4 90x8/8 rest 150]: Last set of Barbell full squat.
 2026-10-02 06:17:20 call [Barbell full squat set 3/4 90x8/8 rest 150]: 10 seconds
 2026-10-02 06:17:30 go [Barbell full squat set 3/4 90x8/8 rest 150]: Rest is over
 2026-10-02 06:18:02 rest [Barbell full squat set 4/4 90x8/8 rir 2 rest 150]: 8, 8, 8 and 8. It moves to 95 kilos next time.
@@ -1144,7 +1083,6 @@
 2026-10-02 06:25:30 go [Romanian deadlift set 2/4 80x8/8 rest 120]: Rest is over
 2026-10-02 06:26:02 rest [Romanian deadlift set 3/4 80x8/8 rest 120]: 8, 8 and 8. All 8 on the last one and it moves to 82.5 kilos.
 2026-10-02 06:26:02 rest [Romanian deadlift set 3/4 80x8/8 rest 120]: Set 4, 80 kilos, 8 reps
-2026-10-02 06:26:02 rest [Romanian deadlift set 3/4 80x8/8 rest 120]: Last set of Romanian deadlift.
 2026-10-02 06:27:50 call [Romanian deadlift set 3/4 80x8/8 rest 120]: 10 seconds
 2026-10-02 06:28:00 go [Romanian deadlift set 3/4 80x8/8 rest 120]: Rest is over
 2026-10-02 06:28:32 rest [Romanian deadlift set 4/4 80x8/8 rest 120]: 8, 8, 8 and 8. It moves to 82.5 kilos next time.
@@ -1161,7 +1099,6 @@
 2026-10-02 06:35:30 go [Leg press set 2/4 120x10/10 rest 120]: Rest is over
 2026-10-02 06:36:02 rest [Leg press set 3/4 120x10/10 rest 120]: 10, 10 and 10. All 10 on the last one and it moves to 122.5 kilos.
 2026-10-02 06:36:02 rest [Leg press set 3/4 120x10/10 rest 120]: Set 4, 120 kilos, 10 reps
-2026-10-02 06:36:02 rest [Leg press set 3/4 120x10/10 rest 120]: Last set of Leg press.
 2026-10-02 06:37:50 call [Leg press set 3/4 120x10/10 rest 120]: 10 seconds
 2026-10-02 06:38:00 go [Leg press set 3/4 120x10/10 rest 120]: Rest is over
 2026-10-02 06:38:32 rest [Leg press set 4/4 120x10/10 rest 120]: 10, 10, 10 and 10. It moves to 122.5 kilos next time.
@@ -1178,7 +1115,6 @@
 2026-10-02 06:43:30 go [Calf raise set 2/4 65x12/12 rest 60]: Rest is over
 2026-10-02 06:44:02 rest [Calf raise set 3/4 65x12/12 rest 60]: 12, 12 and 12. All 12 on the last one and it moves to 67.5 kilos.
 2026-10-02 06:44:02 rest [Calf raise set 3/4 65x12/12 rest 60]: Set 4, 65 kilos, 12 reps
-2026-10-02 06:44:02 rest [Calf raise set 3/4 65x12/12 rest 60]: Last set of Calf raise.
 2026-10-02 06:44:50 call [Calf raise set 3/4 65x12/12 rest 60]: 10 seconds
 2026-10-02 06:45:00 go [Calf raise set 3/4 65x12/12 rest 60]: Rest is over
 2026-10-02 06:46:00 finish: Done in 41 minutes. 2 more to hit your week. Tomorrow: Upper. Good work.
@@ -1201,7 +1137,6 @@
 2026-10-03 07:14:30 go [Barbell bench press set 2/4 89.5x8/8 rest 150]: Rest is over
 2026-10-03 07:15:02 rest [Barbell bench press set 3/4 89.5x8/8 rest 150]: 8, 8 and 8. All 8 on the last one and it moves to 92 kilos.
 2026-10-03 07:15:02 rest [Barbell bench press set 3/4 89.5x8/8 rest 150]: Set 4, 89.5 kilos, 8 reps
-2026-10-03 07:15:02 rest [Barbell bench press set 3/4 89.5x8/8 rest 150]: Last set of Barbell bench press.
 2026-10-03 07:17:20 call [Barbell bench press set 3/4 89.5x8/8 rest 150]: 10 seconds
 2026-10-03 07:17:30 go [Barbell bench press set 3/4 89.5x8/8 rest 150]: Rest is over
 2026-10-03 07:18:02 rest [Barbell bench press set 4/4 89.5x8/8 rest 150]: 8, 8, 8 and 8. It moves to 92 kilos next time.
@@ -1218,7 +1153,6 @@
 2026-10-03 07:24:30 go [Row set 2/4 55x8/8 rest 90]: Rest is over
 2026-10-03 07:25:02 rest [Row set 3/4 55x8/8 rest 90]: 8, 8 and 8. All 8 on the last one and it moves to 57.5 kilos.
 2026-10-03 07:25:02 rest [Row set 3/4 55x8/8 rest 90]: Set 4, 55 kilos, 8 reps
-2026-10-03 07:25:02 rest [Row set 3/4 55x8/8 rest 90]: Last set of Row.
 2026-10-03 07:26:20 call [Row set 3/4 55x8/8 rest 90]: 10 seconds
 2026-10-03 07:26:30 go [Row set 3/4 55x8/8 rest 90]: Rest is over
 2026-10-03 07:27:02 rest [Row set 4/4 55x8/8 rest 90]: 8, 8, 8 and 8. It moves to 57.5 kilos next time.
@@ -1235,7 +1169,6 @@
 2026-10-03 07:32:30 go [Lat pulldown set 2/4 60x10/10 rest 90]: Rest is over
 2026-10-03 07:33:02 rest [Lat pulldown set 3/4 60x10/10 rest 90]: 10, 10 and 10. All 10 on the last one and it moves to 62.5 kilos.
 2026-10-03 07:33:02 rest [Lat pulldown set 3/4 60x10/10 rest 90]: Set 4, 60 kilos, 10 reps
-2026-10-03 07:33:02 rest [Lat pulldown set 3/4 60x10/10 rest 90]: Last set of Lat pulldown.
 2026-10-03 07:34:20 call [Lat pulldown set 3/4 60x10/10 rest 90]: 10 seconds
 2026-10-03 07:34:30 go [Lat pulldown set 3/4 60x10/10 rest 90]: Rest is over
 2026-10-03 07:35:02 rest [Lat pulldown set 4/4 60x10/10 rest 90]: 10, 10, 10 and 10. It moves to 62.5 kilos next time.
@@ -1252,7 +1185,6 @@
 2026-10-03 07:38:50 go [Curl set 2/4 16x10/10 rest 40]: Rest is over
 2026-10-03 07:39:22 rest [Curl set 3/4 16x10/10 rest 40]: 10, 10 and 10. 1 set left.
 2026-10-03 07:39:22 rest [Curl set 3/4 16x10/10 rest 40]: Set 4, 16 kilos, 10 reps
-2026-10-03 07:39:22 rest [Curl set 3/4 16x10/10 rest 40]: Last set of Curl.
 2026-10-03 07:39:50 call [Curl set 3/4 16x10/10 rest 40]: 10 seconds
 2026-10-03 07:40:00 go [Curl set 3/4 16x10/10 rest 40]: Rest is over
 2026-10-03 07:41:00 finish: Done in 36 minutes. Tomorrow is a rest day. Good work.
@@ -1275,7 +1207,6 @@
 2026-10-19 12:14:30 go [Barbell bench press set 2/4 94x8/8 rest 150]: Rest is over
 2026-10-19 12:15:02 rest [Barbell bench press set 3/4 94x8/8 rest 150]: 8, 8 and 8. All 8 on the last one and it moves to 96.5 kilos.
 2026-10-19 12:15:02 rest [Barbell bench press set 3/4 94x8/8 rest 150]: Set 4, 94 kilos, 8 reps
-2026-10-19 12:15:02 rest [Barbell bench press set 3/4 94x8/8 rest 150]: Last set of Barbell bench press.
 2026-10-19 12:17:20 call [Barbell bench press set 3/4 94x8/8 rest 150]: 10 seconds
 2026-10-19 12:17:30 go [Barbell bench press set 3/4 94x8/8 rest 150]: Rest is over
 2026-10-19 12:18:02 rest [Barbell bench press set 4/4 94x8/8 rest 150]: 8, 8, 8 and 8. It moves to 96.5 kilos next time.
@@ -1292,7 +1223,6 @@
 2026-10-19 12:25:30 go [Overhead press set 2/4 45x8/8 rest 120]: Rest is over
 2026-10-19 12:26:02 rest [Overhead press set 3/4 45x8/8 rest 120]: 8, 8 and 8. All 8 on the last one and it moves to 47.5 kilos.
 2026-10-19 12:26:02 rest [Overhead press set 3/4 45x8/8 rest 120]: Set 4, 45 kilos, 8 reps
-2026-10-19 12:26:02 rest [Overhead press set 3/4 45x8/8 rest 120]: Last set of Overhead press.
 2026-10-19 12:27:50 call [Overhead press set 3/4 45x8/8 rest 120]: 10 seconds
 2026-10-19 12:28:00 go [Overhead press set 3/4 45x8/8 rest 120]: Rest is over
 2026-10-19 12:28:32 rest [Overhead press set 4/4 45x8/8 rest 120]: 8, 8, 8 and 8. It moves to 47.5 kilos next time.
@@ -1309,7 +1239,6 @@
 2026-10-19 12:34:30 go [Incline dumbbell press set 2/4 37x10/10 rest 90]: Rest is over
 2026-10-19 12:35:02 rest [Incline dumbbell press set 3/4 37x10/10 rest 90]: 10, 10 and 10. All 10 on the last one and it moves to 39.5 kilos.
 2026-10-19 12:35:02 rest [Incline dumbbell press set 3/4 37x10/10 rest 90]: Set 4, 37 kilos, 10 reps
-2026-10-19 12:35:02 rest [Incline dumbbell press set 3/4 37x10/10 rest 90]: Last set of Incline dumbbell press.
 2026-10-19 12:36:20 call [Incline dumbbell press set 3/4 37x10/10 rest 90]: 10 seconds
 2026-10-19 12:36:30 go [Incline dumbbell press set 3/4 37x10/10 rest 90]: Rest is over
 2026-10-19 12:37:02 rest [Incline dumbbell press set 4/4 37x10/10 rest 90]: 10, 10, 10 and 10. It moves to 39.5 kilos next time.
@@ -1326,7 +1255,6 @@
 2026-10-19 12:40:50 go [Lateral raise set 2/4 9x13/13 rest 40]: Rest is over
 2026-10-19 12:41:22 rest [Lateral raise set 3/4 9x13/13 rest 40]: 13. 1 rep more than last time. 1 set left.
 2026-10-19 12:41:22 rest [Lateral raise set 3/4 9x13/13 rest 40]: Set 4, 9 kilos, 13 reps
-2026-10-19 12:41:22 rest [Lateral raise set 3/4 9x13/13 rest 40]: Last set of Lateral raise.
 2026-10-19 12:41:50 call [Lateral raise set 3/4 9x13/13 rest 40]: 10 seconds
 2026-10-19 12:42:00 go [Lateral raise set 3/4 9x13/13 rest 40]: Rest is over
 2026-10-19 12:43:00 finish: Done in 38 minutes. 26 weeks in a row. 3 more to hit your week. Tomorrow is a rest day. Good work.
@@ -1342,7 +1270,6 @@
 2026-10-20 18:07:50 go [Curl set 2/4 16x11/11 rest 40]: Rest is over
 2026-10-20 18:08:22 rest [Curl set 3/4 16x11/11 rest 40]: 11. 1 rep more than last time. 1 set left.
 2026-10-20 18:08:22 rest [Curl set 3/4 16x11/11 rest 40]: Set 4, 16 kilos, 11 reps
-2026-10-20 18:08:22 rest [Curl set 3/4 16x11/11 rest 40]: Last set of Curl.
 2026-10-20 18:08:50 call [Curl set 3/4 16x11/11 rest 40]: 10 seconds
 2026-10-20 18:09:00 go [Curl set 3/4 16x11/11 rest 40]: Rest is over
 2026-10-20 18:09:32 rest [Curl set 4/4 16x11/11 rest 40]: 11. 1 rep more than last time.
@@ -1359,7 +1286,6 @@
 2026-10-20 18:15:10 go [Overhead press set 2/4 47.5x8/8 rest 120]: Rest is over
 2026-10-20 18:15:42 rest [Overhead press set 3/4 47.5x8/8 rest 120]: 8, 8 and 8. 1 set left.
 2026-10-20 18:15:42 rest [Overhead press set 3/4 47.5x8/8 rest 120]: Set 4, 47.5 kilos, 8 reps
-2026-10-20 18:15:42 rest [Overhead press set 3/4 47.5x8/8 rest 120]: Last set of Overhead press.
 2026-10-20 18:17:30 call [Overhead press set 3/4 47.5x8/8 rest 120]: 10 seconds
 2026-10-20 18:17:40 go [Overhead press set 3/4 47.5x8/8 rest 120]: Rest is over
 2026-10-20 18:18:40 finish: Done in 13 minutes. 2 more to hit your week. Tomorrow: Pull A. Good work.
@@ -1382,7 +1308,6 @@
 2026-10-21 22:12:30 go [Row set 2/4 57.5x8/8 rest 90]: Rest is over
 2026-10-21 22:13:02 rest [Row set 3/4 57.5x8/8 rest 90]: 8, 8 and 8. All 8 on the last one and it moves to 60 kilos.
 2026-10-21 22:13:02 rest [Row set 3/4 57.5x8/8 rest 90]: Set 4, 57.5 kilos, 8 reps
-2026-10-21 22:13:02 rest [Row set 3/4 57.5x8/8 rest 90]: Last set of Row.
 2026-10-21 22:14:20 call [Row set 3/4 57.5x8/8 rest 90]: 10 seconds
 2026-10-21 22:14:30 go [Row set 3/4 57.5x8/8 rest 90]: Rest is over
 2026-10-21 22:15:02 rest [Row set 4/4 57.5x8/8 rest 90]: 8, 8, 8 and 8. It moves to 60 kilos next time.
@@ -1399,7 +1324,6 @@
 2026-10-21 22:20:30 go [Lat pulldown set 2/4 62.5x10/10 rest 90]: Rest is over
 2026-10-21 22:21:02 rest [Lat pulldown set 3/4 62.5x10/10 rest 90]: 10, 10 and 10. All 10 on the last one and it moves to 65 kilos.
 2026-10-21 22:21:02 rest [Lat pulldown set 3/4 62.5x10/10 rest 90]: Set 4, 62.5 kilos, 10 reps
-2026-10-21 22:21:02 rest [Lat pulldown set 3/4 62.5x10/10 rest 90]: Last set of Lat pulldown.
 2026-10-21 22:22:20 call [Lat pulldown set 3/4 62.5x10/10 rest 90]: 10 seconds
 2026-10-21 22:22:30 go [Lat pulldown set 3/4 62.5x10/10 rest 90]: Rest is over
 2026-10-21 22:23:02 rest [Lat pulldown set 4/4 62.5x10/10 rest 90]: 10, 10, 10 and 10. It moves to 65 kilos next time.
@@ -1416,7 +1340,6 @@
 2026-10-21 22:26:50 go [Curl set 2/4 16x11/11 rest 40]: Rest is over
 2026-10-21 22:27:22 rest [Curl set 3/4 16x11/11 rest 40]: 11. 1 rep more than last time. 1 set left.
 2026-10-21 22:27:22 rest [Curl set 3/4 16x11/11 rest 40]: Set 4, 16 kilos, 11 reps
-2026-10-21 22:27:22 rest [Curl set 3/4 16x11/11 rest 40]: Last set of Curl.
 2026-10-21 22:27:50 call [Curl set 3/4 16x11/11 rest 40]: 10 seconds
 2026-10-21 22:28:00 go [Curl set 3/4 16x11/11 rest 40]: Rest is over
 2026-10-21 22:28:32 rest [Curl set 4/4 16x11/11 rest 40]: 11. 1 rep more than last time.
@@ -1433,7 +1356,6 @@
 2026-10-21 22:32:10 go [Calf raise set 2/4 67.5x12/12 rest 60]: Rest is over
 2026-10-21 22:32:42 rest [Calf raise set 3/4 67.5x12/12 rest 60]: 12, 12 and 12. All 12 on the last one and it moves to 70 kilos.
 2026-10-21 22:32:42 rest [Calf raise set 3/4 67.5x12/12 rest 60]: Set 4, 67.5 kilos, 12 reps
-2026-10-21 22:32:42 rest [Calf raise set 3/4 67.5x12/12 rest 60]: Last set of Calf raise.
 2026-10-21 22:33:30 call [Calf raise set 3/4 67.5x12/12 rest 60]: 10 seconds
 2026-10-21 22:33:40 go [Calf raise set 3/4 67.5x12/12 rest 60]: Rest is over
 2026-10-21 22:34:40 finish: Done in 29 minutes. Workout number 100. 1 more to hit your week. Tomorrow is a rest day. Good work.
@@ -1456,7 +1378,6 @@
 2026-10-23 09:14:30 go [Barbell full squat set 2/4 95x8/8 rest 150]: Rest is over
 2026-10-23 09:15:02 rest [Barbell full squat set 3/4 95x8/8 rest 150]: 8, 8 and 8. All 8 on the last one and it moves to 100 kilos.
 2026-10-23 09:15:02 rest [Barbell full squat set 3/4 95x8/8 rest 150]: Set 4, 95 kilos, 8 reps
-2026-10-23 09:15:02 rest [Barbell full squat set 3/4 95x8/8 rest 150]: Last set of Barbell full squat.
 2026-10-23 09:17:20 call [Barbell full squat set 3/4 95x8/8 rest 150]: 10 seconds
 2026-10-23 09:17:30 go [Barbell full squat set 3/4 95x8/8 rest 150]: Rest is over
 2026-10-23 09:18:02 rest [Barbell full squat set 4/4 95x8/8 rir 2 rest 150]: 8, 8, 8 and 8. It moves to 100 kilos next time.
@@ -1473,7 +1394,6 @@
 2026-10-23 09:25:30 go [Romanian deadlift set 2/4 82.5x8/8 rest 120]: Rest is over
 2026-10-23 09:26:02 rest [Romanian deadlift set 3/4 82.5x8/8 rest 120]: 8, 8 and 8. All 8 on the last one and it moves to 85 kilos.
 2026-10-23 09:26:02 rest [Romanian deadlift set 3/4 82.5x8/8 rest 120]: Set 4, 82.5 kilos, 8 reps
-2026-10-23 09:26:02 rest [Romanian deadlift set 3/4 82.5x8/8 rest 120]: Last set of Romanian deadlift.
 2026-10-23 09:27:50 call [Romanian deadlift set 3/4 82.5x8/8 rest 120]: 10 seconds
 2026-10-23 09:28:00 go [Romanian deadlift set 3/4 82.5x8/8 rest 120]: Rest is over
 2026-10-23 09:28:32 rest [Romanian deadlift set 4/4 82.5x8/8 rest 120]: 8, 8, 8 and 8. It moves to 85 kilos next time.
@@ -1490,7 +1410,6 @@
 2026-10-23 09:35:30 go [Leg press set 2/4 122.5x10/10 rest 120]: Rest is over
 2026-10-23 09:36:02 rest [Leg press set 3/4 122.5x10/10 rest 120]: 10, 10 and 10. All 10 on the last one and it moves to 125 kilos.
 2026-10-23 09:36:02 rest [Leg press set 3/4 122.5x10/10 rest 120]: Set 4, 122.5 kilos, 10 reps
-2026-10-23 09:36:02 rest [Leg press set 3/4 122.5x10/10 rest 120]: Last set of Leg press.
 2026-10-23 09:37:50 call [Leg press set 3/4 122.5x10/10 rest 120]: 10 seconds
 2026-10-23 09:38:00 go [Leg press set 3/4 122.5x10/10 rest 120]: Rest is over
 2026-10-23 09:38:32 rest [Leg press set 4/4 122.5x10/10 rest 120]: 10, 10, 10 and 10. It moves to 125 kilos next time.
@@ -1507,7 +1426,6 @@
 2026-10-23 09:43:30 go [Calf raise set 2/4 67.5x12/12 rest 60]: Rest is over
 2026-10-23 09:44:02 rest [Calf raise set 3/4 67.5x12/12 rest 60]: 12, 12 and 12. All 12 on the last one and it moves to 70 kilos.
 2026-10-23 09:44:02 rest [Calf raise set 3/4 67.5x12/12 rest 60]: Set 4, 67.5 kilos, 12 reps
-2026-10-23 09:44:02 rest [Calf raise set 3/4 67.5x12/12 rest 60]: Last set of Calf raise.
 2026-10-23 09:44:50 call [Calf raise set 3/4 67.5x12/12 rest 60]: 10 seconds
 2026-10-23 09:45:00 go [Calf raise set 3/4 67.5x12/12 rest 60]: Rest is over
 2026-10-23 09:46:00 finish: Done in 41 minutes. That’s your week done. Tomorrow: Upper. Good work.
@@ -1530,7 +1448,6 @@
 2026-10-24 15:14:30 go [Barbell bench press set 2/4 92x8/8 rest 150]: Rest is over
 2026-10-24 15:15:02 rest [Barbell bench press set 3/4 92x8/8 rest 150]: 8, 8 and 8. All 8 on the last one and it moves to 94.5 kilos.
 2026-10-24 15:15:02 rest [Barbell bench press set 3/4 92x8/8 rest 150]: Set 4, 92 kilos, 8 reps
-2026-10-24 15:15:02 rest [Barbell bench press set 3/4 92x8/8 rest 150]: Last set of Barbell bench press.
 2026-10-24 15:17:20 call [Barbell bench press set 3/4 92x8/8 rest 150]: 10 seconds
 2026-10-24 15:17:30 go [Barbell bench press set 3/4 92x8/8 rest 150]: Rest is over
 2026-10-24 15:18:02 rest [Barbell bench press set 4/4 92x8/8 rest 150]: 8, 8, 8 and 8. It moves to 94.5 kilos next time.
@@ -1547,7 +1464,6 @@
 2026-10-24 15:24:30 go [Row set 2/4 57.5x8/8 rest 90]: Rest is over
 2026-10-24 15:25:02 rest [Row set 3/4 57.5x8/8 rest 90]: 8, 8 and 8. All 8 on the last one and it moves to 60 kilos.
 2026-10-24 15:25:02 rest [Row set 3/4 57.5x8/8 rest 90]: Set 4, 57.5 kilos, 8 reps
-2026-10-24 15:25:02 rest [Row set 3/4 57.5x8/8 rest 90]: Last set of Row.
 2026-10-24 15:26:20 call [Row set 3/4 57.5x8/8 rest 90]: 10 seconds
 2026-10-24 15:26:30 go [Row set 3/4 57.5x8/8 rest 90]: Rest is over
 2026-10-24 15:27:02 rest [Row set 4/4 57.5x8/8 rest 90]: 8, 8, 8 and 8. It moves to 60 kilos next time.
@@ -1564,7 +1480,6 @@
 2026-10-24 15:32:30 go [Lat pulldown set 2/4 62.5x10/10 rest 90]: Rest is over
 2026-10-24 15:33:02 rest [Lat pulldown set 3/4 62.5x10/10 rest 90]: 10, 10 and 10. All 10 on the last one and it moves to 65 kilos.
 2026-10-24 15:33:02 rest [Lat pulldown set 3/4 62.5x10/10 rest 90]: Set 4, 62.5 kilos, 10 reps
-2026-10-24 15:33:02 rest [Lat pulldown set 3/4 62.5x10/10 rest 90]: Last set of Lat pulldown.
 2026-10-24 15:34:20 call [Lat pulldown set 3/4 62.5x10/10 rest 90]: 10 seconds
 2026-10-24 15:34:30 go [Lat pulldown set 3/4 62.5x10/10 rest 90]: Rest is over
 2026-10-24 15:35:02 rest [Lat pulldown set 4/4 62.5x10/10 rest 90]: 10, 10, 10 and 10. It moves to 65 kilos next time.
@@ -1581,7 +1496,6 @@
 2026-10-24 15:38:50 go [Curl set 2/4 16x11/11 rest 40]: Rest is over
 2026-10-24 15:39:22 rest [Curl set 3/4 16x11/11 rest 40]: 11. 1 rep more than last time. 1 set left.
 2026-10-24 15:39:22 rest [Curl set 3/4 16x11/11 rest 40]: Set 4, 16 kilos, 11 reps
-2026-10-24 15:39:22 rest [Curl set 3/4 16x11/11 rest 40]: Last set of Curl.
 2026-10-24 15:39:50 call [Curl set 3/4 16x11/11 rest 40]: 10 seconds
 2026-10-24 15:40:00 go [Curl set 3/4 16x11/11 rest 40]: Rest is over
 2026-10-24 15:41:00 finish: Done in 36 minutes. Tomorrow is a rest day. Good work.
@@ -1604,7 +1518,6 @@
 2026-10-26 20:14:30 go [Barbell bench press set 2/4 96.5x8/8 rest 150]: Rest is over
 2026-10-26 20:15:02 rest [Barbell bench press set 3/4 96.5x8/8 rest 150]: 8, 8 and 8. All 8 on the last one and it moves to 99 kilos.
 2026-10-26 20:15:02 rest [Barbell bench press set 3/4 96.5x8/8 rest 150]: Set 4, 96.5 kilos, 8 reps
-2026-10-26 20:15:02 rest [Barbell bench press set 3/4 96.5x8/8 rest 150]: Last set of Barbell bench press.
 2026-10-26 20:17:20 call [Barbell bench press set 3/4 96.5x8/8 rest 150]: 10 seconds
 2026-10-26 20:17:30 go [Barbell bench press set 3/4 96.5x8/8 rest 150]: Rest is over
 2026-10-26 20:18:02 rest [Barbell bench press set 4/4 96.5x8/8 rest 150]: 8, 8, 8 and 8. It moves to 99 kilos next time.
@@ -1621,7 +1534,6 @@
 2026-10-26 20:25:30 go [Overhead press set 2/4 47.5x8/8 rest 120]: Rest is over
 2026-10-26 20:26:02 rest [Overhead press set 3/4 47.5x8/8 rest 120]: 8, 8 and 8. All 8 on the last one and it moves to 50 kilos.
 2026-10-26 20:26:02 rest [Overhead press set 3/4 47.5x8/8 rest 120]: Set 4, 47.5 kilos, 8 reps
-2026-10-26 20:26:02 rest [Overhead press set 3/4 47.5x8/8 rest 120]: Last set of Overhead press.
 2026-10-26 20:27:50 call [Overhead press set 3/4 47.5x8/8 rest 120]: 10 seconds
 2026-10-26 20:28:00 go [Overhead press set 3/4 47.5x8/8 rest 120]: Rest is over
 2026-10-26 20:28:32 rest [Overhead press set 4/4 47.5x8/8 rest 120]: 8, 8, 8 and 8. It moves to 50 kilos next time.
@@ -1638,7 +1550,6 @@
 2026-10-26 20:34:30 go [Incline dumbbell press set 2/4 39.5x10/10 rest 90]: Rest is over
 2026-10-26 20:35:02 rest [Incline dumbbell press set 3/4 39.5x10/10 rest 90]: 10, 10 and 10. All 10 on the last one and it moves to 42 kilos.
 2026-10-26 20:35:02 rest [Incline dumbbell press set 3/4 39.5x10/10 rest 90]: Set 4, 39.5 kilos, 10 reps
-2026-10-26 20:35:02 rest [Incline dumbbell press set 3/4 39.5x10/10 rest 90]: Last set of Incline dumbbell press.
 2026-10-26 20:36:20 call [Incline dumbbell press set 3/4 39.5x10/10 rest 90]: 10 seconds
 2026-10-26 20:36:30 go [Incline dumbbell press set 3/4 39.5x10/10 rest 90]: Rest is over
 2026-10-26 20:37:02 rest [Incline dumbbell press set 4/4 39.5x10/10 rest 90]: 10, 10, 10 and 10. It moves to 42 kilos next time.
@@ -1655,7 +1566,6 @@
 2026-10-26 20:40:50 go [Lateral raise set 2/4 9x14/14 rest 40]: Rest is over
 2026-10-26 20:41:22 rest [Lateral raise set 3/4 9x14/14 rest 40]: 14. 1 rep more than last time. 1 set left.
 2026-10-26 20:41:22 rest [Lateral raise set 3/4 9x14/14 rest 40]: Set 4, 9 kilos, 14 reps
-2026-10-26 20:41:22 rest [Lateral raise set 3/4 9x14/14 rest 40]: Last set of Lateral raise.
 2026-10-26 20:41:50 call [Lateral raise set 3/4 9x14/14 rest 40]: 10 seconds
 2026-10-26 20:42:00 go [Lateral raise set 3/4 9x14/14 rest 40]: Rest is over
 2026-10-26 20:43:00 finish: Done in 38 minutes. 27 weeks in a row. 3 more to hit your week. Tomorrow is a rest day. Good work.
@@ -1678,7 +1588,6 @@
 2026-10-28 06:12:30 go [Row set 2/4 60x8/8 rest 90]: Rest is over
 2026-10-28 06:13:02 rest [Row set 3/4 60x8/8 rest 90]: 8, 8 and 8. All 8 on the last one and it moves to 62.5 kilos.
 2026-10-28 06:13:02 rest [Row set 3/4 60x8/8 rest 90]: Set 4, 60 kilos, 8 reps
-2026-10-28 06:13:02 rest [Row set 3/4 60x8/8 rest 90]: Last set of Row.
 2026-10-28 06:14:20 call [Row set 3/4 60x8/8 rest 90]: 10 seconds
 2026-10-28 06:14:30 go [Row set 3/4 60x8/8 rest 90]: Rest is over
 2026-10-28 06:15:02 rest [Row set 4/4 60x8/8 rest 90]: 8, 8, 8 and 8. It moves to 62.5 kilos next time.
@@ -1695,7 +1604,6 @@
 2026-10-28 06:20:30 go [Lat pulldown set 2/4 65x10/10 rest 90]: Rest is over
 2026-10-28 06:21:02 rest [Lat pulldown set 3/4 65x10/10 rest 90]: 10, 10 and 10. All 10 on the last one and it moves to 67.5 kilos.
 2026-10-28 06:21:02 rest [Lat pulldown set 3/4 65x10/10 rest 90]: Set 4, 65 kilos, 10 reps
-2026-10-28 06:21:02 rest [Lat pulldown set 3/4 65x10/10 rest 90]: Last set of Lat pulldown.
 2026-10-28 06:22:20 call [Lat pulldown set 3/4 65x10/10 rest 90]: 10 seconds
 2026-10-28 06:22:30 go [Lat pulldown set 3/4 65x10/10 rest 90]: Rest is over
 2026-10-28 06:23:02 rest [Lat pulldown set 4/4 65x10/10 rest 90]: 10, 10, 10 and 10. It moves to 67.5 kilos next time.
@@ -1712,7 +1620,6 @@
 2026-10-28 06:26:50 go [Curl set 2/4 16x12/12 rest 40]: Rest is over
 2026-10-28 06:27:22 rest [Curl set 3/4 16x12/12 rest 40]: 12. 1 rep more than last time. All 12 on the last one and it moves to 17 kilos.
 2026-10-28 06:27:22 rest [Curl set 3/4 16x12/12 rest 40]: Set 4, 16 kilos, 12 reps
-2026-10-28 06:27:22 rest [Curl set 3/4 16x12/12 rest 40]: Last set of Curl.
 2026-10-28 06:27:50 call [Curl set 3/4 16x12/12 rest 40]: 10 seconds
 2026-10-28 06:28:00 go [Curl set 3/4 16x12/12 rest 40]: Rest is over
 2026-10-28 06:28:32 rest [Curl set 4/4 16x12/12 rest 40]: 12. 1 rep more than last time. It moves to 17 kilos next time.
@@ -1729,7 +1636,6 @@
 2026-10-28 06:32:10 go [Calf raise set 2/4 70x12/12 rest 60]: Rest is over
 2026-10-28 06:32:42 rest [Calf raise set 3/4 70x12/12 rest 60]: 12, 12 and 12. All 12 on the last one and it moves to 72.5 kilos.
 2026-10-28 06:32:42 rest [Calf raise set 3/4 70x12/12 rest 60]: Set 4, 70 kilos, 12 reps
-2026-10-28 06:32:42 rest [Calf raise set 3/4 70x12/12 rest 60]: Last set of Calf raise.
 2026-10-28 06:33:30 call [Calf raise set 3/4 70x12/12 rest 60]: 10 seconds
 2026-10-28 06:33:40 go [Calf raise set 3/4 70x12/12 rest 60]: Rest is over
 2026-10-28 06:34:40 finish: Done in 29 minutes. 2 more to hit your week. Tomorrow is a rest day. Good work.
@@ -1752,7 +1658,6 @@
 2026-10-30 07:14:30 go [Barbell full squat set 2/4 100x8/8 rest 150]: Rest is over
 2026-10-30 07:15:02 rest [Barbell full squat set 3/4 100x8/8 rest 150]: 8, 8 and 8. All 8 on the last one and it moves to 105 kilos.
 2026-10-30 07:15:02 rest [Barbell full squat set 3/4 100x8/8 rest 150]: Set 4, 100 kilos, 8 reps
-2026-10-30 07:15:02 rest [Barbell full squat set 3/4 100x8/8 rest 150]: Last set of Barbell full squat.
 2026-10-30 07:17:20 call [Barbell full squat set 3/4 100x8/8 rest 150]: 10 seconds
 2026-10-30 07:17:30 go [Barbell full squat set 3/4 100x8/8 rest 150]: Rest is over
 2026-10-30 07:18:02 rest [Barbell full squat set 4/4 100x8/8 rir 2 rest 150]: 8, 8, 8 and 8. It moves to 105 kilos next time.
@@ -1769,7 +1674,6 @@
 2026-10-30 07:25:30 go [Romanian deadlift set 2/4 85x8/8 rest 120]: Rest is over
 2026-10-30 07:26:02 rest [Romanian deadlift set 3/4 85x8/8 rest 120]: 8, 8 and 8. All 8 on the last one and it moves to 87.5 kilos.
 2026-10-30 07:26:02 rest [Romanian deadlift set 3/4 85x8/8 rest 120]: Set 4, 85 kilos, 8 reps
-2026-10-30 07:26:02 rest [Romanian deadlift set 3/4 85x8/8 rest 120]: Last set of Romanian deadlift.
 2026-10-30 07:27:50 call [Romanian deadlift set 3/4 85x8/8 rest 120]: 10 seconds
 2026-10-30 07:28:00 go [Romanian deadlift set 3/4 85x8/8 rest 120]: Rest is over
 2026-10-30 07:28:32 rest [Romanian deadlift set 4/4 85x8/8 rest 120]: 8, 8, 8 and 8. It moves to 87.5 kilos next time.
@@ -1786,7 +1690,6 @@
 2026-10-30 07:35:30 go [Leg press set 2/4 125x10/10 rest 120]: Rest is over
 2026-10-30 07:36:02 rest [Leg press set 3/4 125x10/10 rest 120]: 10, 10 and 10. All 10 on the last one and it moves to 127.5 kilos.
 2026-10-30 07:36:02 rest [Leg press set 3/4 125x10/10 rest 120]: Set 4, 125 kilos, 10 reps
-2026-10-30 07:36:02 rest [Leg press set 3/4 125x10/10 rest 120]: Last set of Leg press.
 2026-10-30 07:37:50 call [Leg press set 3/4 125x10/10 rest 120]: 10 seconds
 2026-10-30 07:38:00 go [Leg press set 3/4 125x10/10 rest 120]: Rest is over
 2026-10-30 07:38:32 rest [Leg press set 4/4 125x10/10 rest 120]: 10, 10, 10 and 10. It moves to 127.5 kilos next time.
@@ -1803,7 +1706,6 @@
 2026-10-30 07:43:30 go [Calf raise set 2/4 70x12/12 rest 60]: Rest is over
 2026-10-30 07:44:02 rest [Calf raise set 3/4 70x12/12 rest 60]: 12, 12 and 12. All 12 on the last one and it moves to 72.5 kilos.
 2026-10-30 07:44:02 rest [Calf raise set 3/4 70x12/12 rest 60]: Set 4, 70 kilos, 12 reps
-2026-10-30 07:44:02 rest [Calf raise set 3/4 70x12/12 rest 60]: Last set of Calf raise.
 2026-10-30 07:44:50 call [Calf raise set 3/4 70x12/12 rest 60]: 10 seconds
 2026-10-30 07:45:00 go [Calf raise set 3/4 70x12/12 rest 60]: Rest is over
 2026-10-30 07:46:00 finish: Done in 41 minutes. 1 more to hit your week. Tomorrow: Upper. Good work.
@@ -1826,7 +1728,6 @@
 2026-10-31 12:14:30 go [Barbell bench press set 2/4 94.5x8/8 rest 150]: Rest is over
 2026-10-31 12:15:02 rest [Barbell bench press set 3/4 94.5x8/8 rest 150]: 8, 8 and 8. All 8 on the last one and it moves to 97 kilos.
 2026-10-31 12:15:02 rest [Barbell bench press set 3/4 94.5x8/8 rest 150]: Set 4, 94.5 kilos, 8 reps
-2026-10-31 12:15:02 rest [Barbell bench press set 3/4 94.5x8/8 rest 150]: Last set of Barbell bench press.
 2026-10-31 12:17:20 call [Barbell bench press set 3/4 94.5x8/8 rest 150]: 10 seconds
 2026-10-31 12:17:30 go [Barbell bench press set 3/4 94.5x8/8 rest 150]: Rest is over
 2026-10-31 12:18:02 rest [Barbell bench press set 4/4 94.5x8/8 rest 150]: 8, 8, 8 and 8. It moves to 97 kilos next time.
@@ -1843,7 +1744,6 @@
 2026-10-31 12:24:30 go [Row set 2/4 60x8/8 rest 90]: Rest is over
 2026-10-31 12:25:02 rest [Row set 3/4 60x8/8 rest 90]: 8, 8 and 8. All 8 on the last one and it moves to 62.5 kilos.
 2026-10-31 12:25:02 rest [Row set 3/4 60x8/8 rest 90]: Set 4, 60 kilos, 8 reps
-2026-10-31 12:25:02 rest [Row set 3/4 60x8/8 rest 90]: Last set of Row.
 2026-10-31 12:26:20 call [Row set 3/4 60x8/8 rest 90]: 10 seconds
 2026-10-31 12:26:30 go [Row set 3/4 60x8/8 rest 90]: Rest is over
 2026-10-31 12:27:02 rest [Row set 4/4 60x8/8 rest 90]: 8, 8, 8 and 8. It moves to 62.5 kilos next time.
@@ -1860,7 +1760,6 @@
 2026-10-31 12:32:30 go [Lat pulldown set 2/4 65x10/10 rest 90]: Rest is over
 2026-10-31 12:33:02 rest [Lat pulldown set 3/4 65x10/10 rest 90]: 10, 10 and 10. All 10 on the last one and it moves to 67.5 kilos.
 2026-10-31 12:33:02 rest [Lat pulldown set 3/4 65x10/10 rest 90]: Set 4, 65 kilos, 10 reps
-2026-10-31 12:33:02 rest [Lat pulldown set 3/4 65x10/10 rest 90]: Last set of Lat pulldown.
 2026-10-31 12:34:20 call [Lat pulldown set 3/4 65x10/10 rest 90]: 10 seconds
 2026-10-31 12:34:30 go [Lat pulldown set 3/4 65x10/10 rest 90]: Rest is over
 2026-10-31 12:35:02 rest [Lat pulldown set 4/4 65x10/10 rest 90]: 10, 10, 10 and 10. It moves to 67.5 kilos next time.
@@ -1877,7 +1776,6 @@
 2026-10-31 12:38:50 go [Curl set 2/4 16x12/12 rest 40]: Rest is over
 2026-10-31 12:39:22 rest [Curl set 3/4 16x12/12 rest 40]: 12. 1 rep more than last time. All 12 on the last one and it moves to 17 kilos.
 2026-10-31 12:39:22 rest [Curl set 3/4 16x12/12 rest 40]: Set 4, 16 kilos, 12 reps
-2026-10-31 12:39:22 rest [Curl set 3/4 16x12/12 rest 40]: Last set of Curl.
 2026-10-31 12:39:50 call [Curl set 3/4 16x12/12 rest 40]: 10 seconds
 2026-10-31 12:40:00 go [Curl set 3/4 16x12/12 rest 40]: Rest is over
 2026-10-31 12:41:00 finish: Done in 36 minutes. That’s your week done. Tomorrow is a rest day. Well earned. Enjoy it.
@@ -1900,10 +1798,9 @@
 2026-11-02 18:14:30 go [Barbell bench press set 2/4 99x8/8 rest 150]: Rest is over
 2026-11-02 18:15:02 rest [Barbell bench press set 3/4 99x8/8 rest 150]: 8, 8 and 8. All 8 on the last one and it moves to 101.5 kilos.
 2026-11-02 18:15:02 rest [Barbell bench press set 3/4 99x8/8 rest 150]: Set 4, 99 kilos, 8 reps
-2026-11-02 18:15:02 rest [Barbell bench press set 3/4 99x8/8 rest 150]: Last set of Barbell bench press.
 2026-11-02 18:17:20 call [Barbell bench press set 3/4 99x8/8 rest 150]: 10 seconds
 2026-11-02 18:17:30 go [Barbell bench press set 3/4 99x8/8 rest 150]: Rest is over
-2026-11-02 18:18:02 record [Barbell bench press set 4/4 99x8/8 rest 150]: 8. That’s a new best on Barbell bench press.
+2026-11-02 18:18:02 record [Barbell bench press set 4/4 99x8/8 rest 150]: 8. It moves to 101.5 kilos next time. That’s a new best on Barbell bench press.
 2026-11-02 18:18:02 brief: Overhead press. Last time, 47.5 kilos for 8 reps. Today, 50 kilos. Then 4 sets of 8 reps. You have 2 minutes and 30 seconds to rest. Get everything ready.
 2026-11-02 18:20:20 call [Barbell bench press set 4/4 99x8/8 rest 150]: 10 seconds
 2026-11-02 18:20:30 go [Barbell bench press set 4/4 99x8/8 rest 150]: Rest is over
@@ -1917,7 +1814,6 @@
 2026-11-02 18:25:30 go [Overhead press set 2/4 50x8/8 rest 120]: Rest is over
 2026-11-02 18:26:02 rest [Overhead press set 3/4 50x8/8 rest 120]: 8, 8 and 8. All 8 on the last one and it moves to 52.5 kilos.
 2026-11-02 18:26:02 rest [Overhead press set 3/4 50x8/8 rest 120]: Set 4, 50 kilos, 8 reps
-2026-11-02 18:26:02 rest [Overhead press set 3/4 50x8/8 rest 120]: Last set of Overhead press.
 2026-11-02 18:27:50 call [Overhead press set 3/4 50x8/8 rest 120]: 10 seconds
 2026-11-02 18:28:00 go [Overhead press set 3/4 50x8/8 rest 120]: Rest is over
 2026-11-02 18:28:32 rest [Overhead press set 4/4 50x8/8 rest 120]: 8, 8, 8 and 8. It moves to 52.5 kilos next time.
@@ -1934,7 +1830,6 @@
 2026-11-02 18:34:30 go [Incline dumbbell press set 2/4 42x10/10 rest 90]: Rest is over
 2026-11-02 18:35:02 rest [Incline dumbbell press set 3/4 42x10/10 rest 90]: 10, 10 and 10. All 10 on the last one and it moves to 44.5 kilos.
 2026-11-02 18:35:02 rest [Incline dumbbell press set 3/4 42x10/10 rest 90]: Set 4, 42 kilos, 10 reps
-2026-11-02 18:35:02 rest [Incline dumbbell press set 3/4 42x10/10 rest 90]: Last set of Incline dumbbell press.
 2026-11-02 18:36:20 call [Incline dumbbell press set 3/4 42x10/10 rest 90]: 10 seconds
 2026-11-02 18:36:30 go [Incline dumbbell press set 3/4 42x10/10 rest 90]: Rest is over
 2026-11-02 18:37:02 rest [Incline dumbbell press set 4/4 42x10/10 rest 90]: 10, 10, 10 and 10. It moves to 44.5 kilos next time.
@@ -1951,7 +1846,6 @@
 2026-11-02 18:40:50 go [Lateral raise set 2/4 9x15/15 rest 40]: Rest is over
 2026-11-02 18:41:22 rest [Lateral raise set 3/4 9x15/15 rest 40]: 15. 1 rep more than last time. All 15 on the last one and it moves to 10 kilos.
 2026-11-02 18:41:22 rest [Lateral raise set 3/4 9x15/15 rest 40]: Set 4, 9 kilos, 15 reps
-2026-11-02 18:41:22 rest [Lateral raise set 3/4 9x15/15 rest 40]: Last set of Lateral raise.
 2026-11-02 18:41:50 call [Lateral raise set 3/4 9x15/15 rest 40]: 10 seconds
 2026-11-02 18:42:00 go [Lateral raise set 3/4 9x15/15 rest 40]: Rest is over
 2026-11-02 18:43:00 finish: Done in 38 minutes. A new best on Barbell bench press today. 28 weeks in a row. Tomorrow is a rest day. A day for the record books. Good work.
@@ -1974,7 +1868,6 @@
 2026-11-04 22:12:30 go [Row set 2/4 62.5x8/8 rest 90]: Rest is over
 2026-11-04 22:13:02 rest [Row set 3/4 62.5x8/8 rest 90]: 8, 8 and 8. All 8 on the last one and it moves to 65 kilos.
 2026-11-04 22:13:02 rest [Row set 3/4 62.5x8/8 rest 90]: Set 4, 62.5 kilos, 8 reps
-2026-11-04 22:13:02 rest [Row set 3/4 62.5x8/8 rest 90]: Last set of Row.
 2026-11-04 22:14:20 call [Row set 3/4 62.5x8/8 rest 90]: 10 seconds
 2026-11-04 22:14:30 go [Row set 3/4 62.5x8/8 rest 90]: Rest is over
 2026-11-04 22:15:02 rest [Row set 4/4 62.5x8/8 rest 90]: 8, 8, 8 and 8. It moves to 65 kilos next time.
@@ -1991,7 +1884,6 @@
 2026-11-04 22:20:30 go [Lat pulldown set 2/4 67.5x10/10 rest 90]: Rest is over
 2026-11-04 22:21:02 rest [Lat pulldown set 3/4 67.5x10/10 rest 90]: 10, 10 and 10. All 10 on the last one and it moves to 70 kilos.
 2026-11-04 22:21:02 rest [Lat pulldown set 3/4 67.5x10/10 rest 90]: Set 4, 67.5 kilos, 10 reps
-2026-11-04 22:21:02 rest [Lat pulldown set 3/4 67.5x10/10 rest 90]: Last set of Lat pulldown.
 2026-11-04 22:22:20 call [Lat pulldown set 3/4 67.5x10/10 rest 90]: 10 seconds
 2026-11-04 22:22:30 go [Lat pulldown set 3/4 67.5x10/10 rest 90]: Rest is over
 2026-11-04 22:23:02 rest [Lat pulldown set 4/4 67.5x10/10 rest 90]: 10, 10, 10 and 10. It moves to 70 kilos next time.
@@ -2008,7 +1900,6 @@
 2026-11-04 22:26:50 go [Curl set 2/4 17x10/10 rest 40]: Rest is over
 2026-11-04 22:27:22 rest [Curl set 3/4 17x10/10 rest 40]: 10, 10 and 10. 1 set left.
 2026-11-04 22:27:22 rest [Curl set 3/4 17x10/10 rest 40]: Set 4, 17 kilos, 10 reps
-2026-11-04 22:27:22 rest [Curl set 3/4 17x10/10 rest 40]: Last set of Curl.
 2026-11-04 22:27:50 call [Curl set 3/4 17x10/10 rest 40]: 10 seconds
 2026-11-04 22:28:00 go [Curl set 3/4 17x10/10 rest 40]: Rest is over
 2026-11-04 22:28:32 rest [Curl set 4/4 17x10/10 rest 40]: 10, 10, 10 and 10.
@@ -2025,7 +1916,6 @@
 2026-11-04 22:32:10 go [Calf raise set 2/4 72.5x12/12 rest 60]: Rest is over
 2026-11-04 22:32:42 rest [Calf raise set 3/4 72.5x12/12 rest 60]: 12, 12 and 12. All 12 on the last one and it moves to 75 kilos.
 2026-11-04 22:32:42 rest [Calf raise set 3/4 72.5x12/12 rest 60]: Set 4, 72.5 kilos, 12 reps
-2026-11-04 22:32:42 rest [Calf raise set 3/4 72.5x12/12 rest 60]: Last set of Calf raise.
 2026-11-04 22:33:30 call [Calf raise set 3/4 72.5x12/12 rest 60]: 10 seconds
 2026-11-04 22:33:40 go [Calf raise set 3/4 72.5x12/12 rest 60]: Rest is over
 2026-11-04 22:34:40 finish: Done in 29 minutes. 2 more to hit your week. Tomorrow is a rest day. Good work.
@@ -2048,7 +1938,6 @@
 2026-11-06 09:14:30 go [Barbell full squat set 2/4 105x8/8 rest 150]: Rest is over
 2026-11-06 09:15:02 rest [Barbell full squat set 3/4 105x8/8 rest 150]: 8, 8 and 8. All 8 on the last one and it moves to 110 kilos.
 2026-11-06 09:15:02 rest [Barbell full squat set 3/4 105x8/8 rest 150]: Set 4, 105 kilos, 8 reps
-2026-11-06 09:15:02 rest [Barbell full squat set 3/4 105x8/8 rest 150]: Last set of Barbell full squat.
 2026-11-06 09:17:20 call [Barbell full squat set 3/4 105x8/8 rest 150]: 10 seconds
 2026-11-06 09:17:30 go [Barbell full squat set 3/4 105x8/8 rest 150]: Rest is over
 2026-11-06 09:18:02 rest [Barbell full squat set 4/4 105x8/8 rir 2 rest 150]: 8, 8, 8 and 8. It moves to 110 kilos next time.
@@ -2065,7 +1954,6 @@
 2026-11-06 09:25:30 go [Romanian deadlift set 2/4 87.5x8/8 rest 120]: Rest is over
 2026-11-06 09:26:02 rest [Romanian deadlift set 3/4 87.5x8/8 rest 120]: 8, 8 and 8. All 8 on the last one and it moves to 90 kilos.
 2026-11-06 09:26:02 rest [Romanian deadlift set 3/4 87.5x8/8 rest 120]: Set 4, 87.5 kilos, 8 reps
-2026-11-06 09:26:02 rest [Romanian deadlift set 3/4 87.5x8/8 rest 120]: Last set of Romanian deadlift.
 2026-11-06 09:27:50 call [Romanian deadlift set 3/4 87.5x8/8 rest 120]: 10 seconds
 2026-11-06 09:28:00 go [Romanian deadlift set 3/4 87.5x8/8 rest 120]: Rest is over
 2026-11-06 09:28:32 rest [Romanian deadlift set 4/4 87.5x8/8 rest 120]: 8, 8, 8 and 8. It moves to 90 kilos next time.
@@ -2082,7 +1970,6 @@
 2026-11-06 09:35:30 go [Leg press set 2/4 127.5x10/10 rest 120]: Rest is over
 2026-11-06 09:36:02 rest [Leg press set 3/4 127.5x10/10 rest 120]: 10, 10 and 10. All 10 on the last one and it moves to 130 kilos.
 2026-11-06 09:36:02 rest [Leg press set 3/4 127.5x10/10 rest 120]: Set 4, 127.5 kilos, 10 reps
-2026-11-06 09:36:02 rest [Leg press set 3/4 127.5x10/10 rest 120]: Last set of Leg press.
 2026-11-06 09:37:50 call [Leg press set 3/4 127.5x10/10 rest 120]: 10 seconds
 2026-11-06 09:38:00 go [Leg press set 3/4 127.5x10/10 rest 120]: Rest is over
 2026-11-06 09:38:32 rest [Leg press set 4/4 127.5x10/10 rest 120]: 10, 10, 10 and 10. It moves to 130 kilos next time.
@@ -2099,7 +1986,6 @@
 2026-11-06 09:43:30 go [Calf raise set 2/4 72.5x12/12 rest 60]: Rest is over
 2026-11-06 09:44:02 rest [Calf raise set 3/4 72.5x12/12 rest 60]: 12, 12 and 12. All 12 on the last one and it moves to 75 kilos.
 2026-11-06 09:44:02 rest [Calf raise set 3/4 72.5x12/12 rest 60]: Set 4, 72.5 kilos, 12 reps
-2026-11-06 09:44:02 rest [Calf raise set 3/4 72.5x12/12 rest 60]: Last set of Calf raise.
 2026-11-06 09:44:50 call [Calf raise set 3/4 72.5x12/12 rest 60]: 10 seconds
 2026-11-06 09:45:00 go [Calf raise set 3/4 72.5x12/12 rest 60]: Rest is over
 2026-11-06 09:46:00 finish: Done in 41 minutes. 1 more to hit your week. Tomorrow: Upper. Good work.
@@ -2122,7 +2008,6 @@
 2026-11-07 15:14:30 go [Barbell bench press set 2/4 97x8/8 rest 150]: Rest is over
 2026-11-07 15:15:02 rest [Barbell bench press set 3/4 97x8/8 rest 150]: 8, 8 and 8. All 8 on the last one and it moves to 99.5 kilos.
 2026-11-07 15:15:02 rest [Barbell bench press set 3/4 97x8/8 rest 150]: Set 4, 97 kilos, 8 reps
-2026-11-07 15:15:02 rest [Barbell bench press set 3/4 97x8/8 rest 150]: Last set of Barbell bench press.
 2026-11-07 15:17:20 call [Barbell bench press set 3/4 97x8/8 rest 150]: 10 seconds
 2026-11-07 15:17:30 go [Barbell bench press set 3/4 97x8/8 rest 150]: Rest is over
 2026-11-07 15:18:02 rest [Barbell bench press set 4/4 97x8/8 rest 150]: 8, 8, 8 and 8. It moves to 99.5 kilos next time.
@@ -2139,7 +2024,6 @@
 2026-11-07 15:24:30 go [Row set 2/4 62.5x8/8 rest 90]: Rest is over
 2026-11-07 15:25:02 rest [Row set 3/4 62.5x8/8 rest 90]: 8, 8 and 8. All 8 on the last one and it moves to 65 kilos.
 2026-11-07 15:25:02 rest [Row set 3/4 62.5x8/8 rest 90]: Set 4, 62.5 kilos, 8 reps
-2026-11-07 15:25:02 rest [Row set 3/4 62.5x8/8 rest 90]: Last set of Row.
 2026-11-07 15:26:20 call [Row set 3/4 62.5x8/8 rest 90]: 10 seconds
 2026-11-07 15:26:30 go [Row set 3/4 62.5x8/8 rest 90]: Rest is over
 2026-11-07 15:27:02 rest [Row set 4/4 62.5x8/8 rest 90]: 8, 8, 8 and 8. It moves to 65 kilos next time.
@@ -2156,7 +2040,6 @@
 2026-11-07 15:32:30 go [Lat pulldown set 2/4 67.5x10/10 rest 90]: Rest is over
 2026-11-07 15:33:02 rest [Lat pulldown set 3/4 67.5x10/10 rest 90]: 10, 10 and 10. All 10 on the last one and it moves to 70 kilos.
 2026-11-07 15:33:02 rest [Lat pulldown set 3/4 67.5x10/10 rest 90]: Set 4, 67.5 kilos, 10 reps
-2026-11-07 15:33:02 rest [Lat pulldown set 3/4 67.5x10/10 rest 90]: Last set of Lat pulldown.
 2026-11-07 15:34:20 call [Lat pulldown set 3/4 67.5x10/10 rest 90]: 10 seconds
 2026-11-07 15:34:30 go [Lat pulldown set 3/4 67.5x10/10 rest 90]: Rest is over
 2026-11-07 15:35:02 rest [Lat pulldown set 4/4 67.5x10/10 rest 90]: 10, 10, 10 and 10. It moves to 70 kilos next time.
@@ -2173,7 +2056,6 @@
 2026-11-07 15:38:50 go [Curl set 2/4 17x10/10 rest 40]: Rest is over
 2026-11-07 15:39:22 rest [Curl set 3/4 17x10/10 rest 40]: 10, 10 and 10. 1 set left.
 2026-11-07 15:39:22 rest [Curl set 3/4 17x10/10 rest 40]: Set 4, 17 kilos, 10 reps
-2026-11-07 15:39:22 rest [Curl set 3/4 17x10/10 rest 40]: Last set of Curl.
 2026-11-07 15:39:50 call [Curl set 3/4 17x10/10 rest 40]: 10 seconds
 2026-11-07 15:40:00 go [Curl set 3/4 17x10/10 rest 40]: Rest is over
 2026-11-07 15:41:00 finish: Done in 36 minutes. That’s your week done. Tomorrow is a rest day. Well earned. Enjoy it.

@@ -167,7 +167,7 @@ export default {
   "Say a short set’s number": "Mondja ki a rövid sorozat számát",
   "With what comes next. Off: a neutral line.": "A következő lépéssel együtt. Kikapcsolva: semleges mondat.",
   "Mention what’s at stake": "Említse meg, mi a tét",
-  "Before a last set that can move the weight up.": "Az utolsó sorozat előtt, amely felviheti a súlyt.",
+  "Before a last set that can move the weight up, or when a new best is close.": "Az utolsó sorozat előtt, amely felviheti a súlyt, vagy ha új csúcs van közel.",
   "Done in {0}.": "Kész {0} alatt.",
   "Good morning. Let’s get to work.": "Jó reggelt. Kezdjük.",
   "Good afternoon. Let’s get to work.": "Jó napot. Kezdjük.",

@@ -167,7 +167,7 @@ export default {
   "Say a short set’s number": "짧게 끝난 세트의 횟수 말하기",
   "With what comes next. Off: a neutral line.": "다음 내용과 함께. 끔: 중립적인 한마디.",
   "Mention what’s at stake": "걸려 있는 것 알려주기",
-  "Before a last set that can move the weight up.": "무게가 오를 수 있는 마지막 세트 전에.",
+  "Before a last set that can move the weight up, or when a new best is close.": "무게가 오를 수 있는 마지막 세트 전, 또는 최고 기록이 가까울 때.",
   "Done in {0}.": "{0} 만에 끝냈어요.",
   "Good morning. Let’s get to work.": "좋은 아침입니다. 시작해 볼까요.",
   "Good afternoon. Let’s get to work.": "안녕하세요. 시작해 볼까요.",

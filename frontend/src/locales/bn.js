@@ -167,7 +167,7 @@ export default {
   "Say a short set’s number": "কম হওয়া সেটের সংখ্যা বলুন",
   "With what comes next. Off: a neutral line.": "এরপর কী আসছে তার সঙ্গে। বন্ধ থাকলে: একটা নিরপেক্ষ কথা।",
   "Mention what’s at stake": "কী নির্ভর করছে তা বলুন",
-  "Before a last set that can move the weight up.": "শেষ সেটের আগে, যেটা ওজন বাড়াতে পারে।",
+  "Before a last set that can move the weight up, or when a new best is close.": "শেষ সেটের আগে, যেটা ওজন বাড়াতে পারে, বা যখন নতুন সেরা কাছাকাছি।",
   "Done in {0}.": "{0}-এ শেষ।",
   "Good morning. Let’s get to work.": "সুপ্রভাত। শুরু করা যাক।",
   "Good afternoon. Let’s get to work.": "শুভ অপরাহ্ন। শুরু করা যাক।",
