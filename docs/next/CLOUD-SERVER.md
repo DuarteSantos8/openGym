@@ -143,10 +143,8 @@ What the server offers for it now (`api/client-address.js`), not set on the host
   `X-Real-IP` are ignored, since Cloudflare and Render only append to what the client sent.
   Direct callers of the Render address are then counted one by one, and browsers behind the
   Vercel rewrite by Vercel's egress address (a few shared buckets, not one).
-- `TRUST_PROXY_SECRET` (32+ characters) plus a Vercel `routes` transform that sets the same
-  value in `X-Proxy-Secret` on the `/api` rewrite: a request carrying it is counted by its first
-  `X-Forwarded-For` entry, which Vercel overwrites with the visitor. Without the secret nobody,
-  not even a direct caller who copies Vercel's headers, is believed.
+- Leave `TRUST_PROXY_SECRET` unset for the current static `/api` rewrite. The value must never be committed, including in `vercel.json` or a static header transform. If it is exposed, revoke and rotate it before use.
+- Enable this mode only after separately reviewing a server-side proxy that reads a secret from its runtime environment. The proxy must discard client-supplied `X-Proxy-Secret` and forwarding headers, set the client address from a trusted platform source, and inject the secret only on the request to the API. Verify this in isolated staging before enabling it on any live service.
 - The MCP service on the private network sends none of these headers and stays its socket.
 
 ## Production address cutover (A4)
