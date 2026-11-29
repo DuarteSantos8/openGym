@@ -19,7 +19,7 @@ bash website/build-images.sh dist/img
 
 # Browser-only demo under /demo/ (same build as the pages job in .gitlab-ci.yml)
 (cd frontend && npm ci --ignore-scripts && VITE_DEMO=1 npm run build)
-node scripts/catalogue/stage-media.mjs frontend/dist
+node scripts/catalogue/stage-media.mjs frontend/dist --web
 mv frontend/dist dist/demo
 
 # Community routines under /routines/ (same pages as on the homelab, scripts/routines/build.mjs)
