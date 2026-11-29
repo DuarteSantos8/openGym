@@ -1252,16 +1252,25 @@ export function stampEntries(prev = [], next = [], now = Date.now()) { return st
 
 // Sign-in's "Add them" merges with the account preferred, which takes an exercise's whole code
 // list from the account. The codes only the device had are what localExtras counted and the user
-// chose to keep: they join the account's list (the account's first, each once). Returns the map.
-export function keepDeviceCodes(merged, device) {
-  const out = isMap(merged) ? { ...merged } : {}
+// chose to keep: they join the account's list (the account's first, each once). Each list that
+// gains a code is stamped past the stamp it had (`edited['machineCodes.<id>']`), or a copy still
+// holding the account's old list at that same stamp could win the tie and drop them again.
+// Mutates and returns `S` (the merged state).
+export function keepDeviceCodes(S, device, wall = Date.now()) {
+  const out = isMap(S.machineCodes) ? { ...S.machineCodes } : {}
+  const ed = isMap(S.edited) ? { ...S.edited } : {}
+  let changed = false
   for (const [k, v] of Object.entries(isMap(device) ? device : {})) {
-    const mine = list(v).filter(c => c != null)
-    if (!mine.length) continue
     const theirs = Object.hasOwn(out, k) ? list(out[k]) : []
-    out[k] = [...new Set([...theirs, ...mine])]
+    const added = list(v).filter(c => c != null && !theirs.includes(c))
+    if (!added.length) continue
+    out[k] = [...new Set([...theirs, ...added])]
+    const key = `machineCodes.${k}`
+    ed[key] = Math.max(Number(wall) || 0, (Number(ed[key]) || 0) + 1)
+    changed = true
   }
-  return out
+  if (changed) { S.machineCodes = out; S.edited = ed }
+  return S
 }
 
 // What `local` holds that `server` does not: the workouts and weigh-ins a device logged while it

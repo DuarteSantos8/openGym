@@ -380,10 +380,10 @@ function loadState() {
 }
 
 // Whether a copy holds anything of its own worth keeping over another: workouts, routines,
-// weigh-ins and custom exercises. A custom exercise is all a new guest may have made — with its
+// weigh-ins and custom exercises (and the links to catalogue exercises: aliases, machine codes). A custom exercise is all a new guest may have made — with its
 // photo or video, which the server counts as unreferenced until the state that names it lands —
 // so a profile created from such a copy takes it at once, like one holding a workout.
-const hasData = st => !!((st.workouts || []).length || (st.routines || []).length || (st.bodyweight || []).length || (st.customEx || []).length || (st.measurements || []).length || Object.values(st.exAliases || {}).some(v => Array.isArray(v) && v.length))
+const hasData = st => !!((st.workouts || []).length || (st.routines || []).length || (st.bodyweight || []).length || (st.customEx || []).length || (st.measurements || []).length || Object.values(st.exAliases || {}).some(v => Array.isArray(v) && v.length) || Object.values(st.machineCodes || {}).some(v => Array.isArray(v) && v.length))
 
 // Decide whether a pulled account state may replace the local saved state. A local active workout
 // is deliberately carried forward: the server stores completed/saved state, while the in-progress
@@ -1416,7 +1416,7 @@ export const useStore = create((set, get) => {
         merged[f] = { ...mine, ...(merged[f] || {}) }
       }
       // A machine code linked only on the device stays linked (localExtras asked about it).
-      merged.machineCodes = keepDeviceCodes(merged.machineCodes, S.machineCodes)
+      keepDeviceCodes(merged, S.machineCodes)
       persist(merged, false)
       if (rev != null) writeSync(rev, 0, state?._wid)
       else dropSync()

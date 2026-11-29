@@ -1007,10 +1007,25 @@ describe('body measurements across devices (#82)', () => {
 
 describe('keepDeviceCodes', () => {
   it('adds the codes only the device had to the account list, the account first', () => {
-    expect(keepDeviceCodes({ '0150': ['t:A'] }, { '0150': ['t:B', 't:A'], '0151': ['t:C'] }))
-      .toEqual({ '0150': ['t:A', 't:B'], '0151': ['t:C'] })
-    expect(keepDeviceCodes({ '0150': ['t:A'] }, { '0152': [] })).toEqual({ '0150': ['t:A'] })
-    expect(keepDeviceCodes(undefined, { '0150': ['t:B'] })).toEqual({ '0150': ['t:B'] })
+    const S = keepDeviceCodes({ machineCodes: { '0150': ['t:A'] } }, { '0150': ['t:B', 't:A'], '0151': ['t:C'], '0152': [] }, 5000)
+    expect(S.machineCodes).toEqual({ '0150': ['t:A', 't:B'], '0151': ['t:C'] })
+    expect(keepDeviceCodes({}, { '0150': ['t:B'] }, 5000).machineCodes).toEqual({ '0150': ['t:B'] })
+  })
+  it('stamps only the lists that gained a code, past the stamp they had', () => {
+    const S = keepDeviceCodes({ machineCodes: { '0150': ['t:A'], '0151': ['t:C'] }, edited: { 'machineCodes.0150': 9000, 'machineCodes.0151': 1000 } },
+      { '0150': ['t:B'], '0151': ['t:C'] }, 5000)
+    expect(S.edited).toEqual({ 'machineCodes.0150': 9001, 'machineCodes.0151': 1000 })
+    const same = { machineCodes: { '0150': ['t:A'] }, edited: { 'machineCodes.0150': 1000 } }
+    expect(keepDeviceCodes(same, { '0150': ['t:A'] }, 5000).edited).toEqual({ 'machineCodes.0150': 1000 })
+  })
+  it('the kept codes outlast a newer copy that still has the account list', () => {
+    const account = stampEdits(base({ machineCodes: {} }), { ...base({ machineCodes: {} }), machineCodes: { '0150': ['t:A'] }, _ts: 1000 }, 1000)
+    const device = base({ machineCodes: { '0150': ['t:B'] }, _ts: 1500 })
+    const kept = keepDeviceCodes(mergeStates(account, device, { prefer: 'a' }), device.machineCodes, 2000)
+    // Another device that only ever saw the account's list, saved later as a whole.
+    const other = { ...clone(account), _ts: 3000 }
+    expect(mergeStates(kept, other).machineCodes['0150']).toEqual(['t:A', 't:B'])
+    expect(mergeStates(other, kept).machineCodes['0150']).toEqual(['t:A', 't:B'])
   })
 })
 

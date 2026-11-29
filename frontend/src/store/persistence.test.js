@@ -108,6 +108,12 @@ describe('persistence — measurements survive the round trips', () => {
     expect(hasData(clone(DEF))).toBe(false)
   })
 
+  it('counts machine codes linked to catalogue exercises as data worth keeping', () => {
+    expect(hasData({ ...clone(DEF), machineCodes: { '0150': ['t:A'] } })).toBe(true)
+    expect(hasData({ ...clone(DEF), machineCodes: { '0150': [] } })).toBe(false)
+    expect(hasData({ ...clone(DEF), machineCodes: {} })).toBe(false)
+  })
+
   it('keeps recorded values when the backup carries no custom definitions', () => {
     // An older backup, or one written by a client that never knew about the custom field: the
     // definition list is gone but the readings are still in the entries. Dropping them would be
