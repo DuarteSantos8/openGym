@@ -566,6 +566,9 @@ jobs:
           # Without the mcp container, /mcp says so in JSON instead of nginx's 502 page.
           test "$(curl -s -o /dev/null -w '%{http_code}' -X POST http://localhost:8080/mcp)" = 503
           curl -s -X POST http://localhost:8080/mcp | grep -q 'MCP is not running'
+          # The health check (docs/MCP_REMOTE.md) is the mcp container's too, not the app's page.
+          test "$(curl -s -o /dev/null -w '%{http_code}' http://localhost:8080/mcp/health)" = 503
+          curl -s http://localhost:8080/mcp/health | grep -q 'MCP is not running'
 
       # The optional mcp container (docs/MCP_REMOTE.md) boots, and nginx reaches it at /mcp: an
       # answer without a token is its own 401 with a Bearer challenge.
@@ -577,6 +580,7 @@ jobs:
           code=$(curl -s -o /dev/null -w '%{http_code}' -X POST -H 'Content-Type: application/json' -d '{"jsonrpc":"2.0","id":1,"method":"tools/list"}' http://localhost:8080/mcp)
           test "$code" = 401
           curl -s -D - -o /dev/null -X POST http://localhost:8080/mcp | grep -qi '^www-authenticate: Bearer'
+          curl -fsS http://localhost:8080/mcp/health | grep -q '"ok":true'
           docker rm -f web api-default mcp
 
       - name: the coach image carries a runnable Agent SDK
