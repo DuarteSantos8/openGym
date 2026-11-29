@@ -481,7 +481,7 @@ describe('a line about each set, by level (#1393)', () => {
     const st = { ...S([entry(BENCH, [set(60, 8), set(60, 8)], tgt)]), workouts: [wk('w1', '2026-01-01', 7), wk('w2', '2026-01-10', 9)] }
     st.active.backfill = {}; st.active.d = '2026-01-05'; st.active.start = 5
     bindCueState(() => st)
-    cues.began()
+    cues.restStarted(0, 0, 90)
     expect(said()[0]).toMatch(/Last time, 60 kilos for 7 reps\./)
   })
   test('a line that needs the exercise’s name is not said without one', () => {
@@ -551,6 +551,29 @@ describe('the start line and the recap (#1393)', () => {
   let store
   const memory = () => { store = null; _setSaidStore(() => store, v => { store = v }) }
 
+  test('an auto-ended workout gets the length only: no recap, no plan line', () => {
+    memory()
+    const s = st(); bindCueState(() => s)
+    cues.finished(s, { ...w(), autoEnded: 'idle' })
+    expect(said()).toEqual(['Done in 30 minutes.'])
+  })
+  test('a voice that throws cannot make the finish throw', () => {
+    memory()
+    const s = st(); bindCueState(() => s)
+    speak.mockImplementation(() => { throw new Error('speech down') })
+    try { expect(() => cues.finished(s, w())).not.toThrow() } finally { speak.mockReset() }
+  })
+  test('state from a discarded workout does not leak into the next one, begun on a watch (no began call)', () => {
+    memory()
+    const mk = start => () => ({ unit: 'kg', spokenCues: true, readNotes: true, workouts: [], active: { cur: 0, start, entries: [
+      { id: SQUAT, target: { mode: 'reps' }, sets: [{ w: 100, r: 5, done: true, at: 5 }] },
+      { id: BENCH, target: { mode: 'reps', note: 'Elbows tucked.' }, sets: [{ w: 80, r: 8, done: false }] }] } })
+    bindCueState(mk(1)); cues.restStarted(0, 0, 90)
+    expect(said()).toContain('Elbows tucked.')
+    speak.mockClear(); _resetCueQueue()
+    bindCueState(mk(2)); cues.restStarted(0, 0, 90) // workout 1 was discarded, no finished call
+    expect(said()).toContain('Elbows tucked.')
+  })
   test('a workout begins with the greeting, then the first set', () => {
     memory()
     const s = st(); s.active.start = 777
@@ -610,8 +633,7 @@ describe('the start line and the recap (#1393)', () => {
     const back = st(); back.active.backfill = {}
     bindCueState(() => back)
     cues.finished(back, w())
-    cues.began()
-    expect(said().length).toBe(1) // a backfill gets no start line, only its set
+    expect(said().length).toBe(0)
   })
   test('a milestone said mid-workout is not repeated at the finish', () => {
     memory()
@@ -1093,10 +1115,10 @@ describe('the exercise briefing (#1393)', () => {
       expect(spoken()).toHaveLength(1)
     })
   })
-  test('a backfill is briefed at its start too', () => {
-    const s = S([bench([set(80, 8), set(80, 8)])]); s.workouts = []; s.active.backfill = {}
+  test('a backfill is briefed at its rests (the app never calls began() for one)', () => {
+    const s = S([row([set(60, 10, true)]), bench([set(80, 8), set(80, 8)])]); s.workouts = []; s.active.backfill = {}
     bindCueState(() => s)
-    cues.began()
-    expect(said()).toEqual(['Bench Press. 2 sets of 8 reps at 80 kilos.'])
+    cues.restStarted(0, 0, 90)
+    expect(said()[0]).toMatch(/^Bench Press\. 2 sets of 8 reps at 80 kilos\./)
   })
 })

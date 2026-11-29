@@ -5206,12 +5206,13 @@ function doFinishWorkout({ end: endAt, auto, kcal } = {}) {
   })
   w.vol = workoutVolume(w)
   // Said with the minutes the summary shows (w.end is cut at a pause or a late watch Finish).
-  cues.finished(st, w)
+  if (autoEnd) w.autoEnded = auto === 'left' ? 'left' : 'idle' // said before the voice, which gives an auto-end no recap
+  try { cues.finished(st, w) } catch { /* the voice never stops a save */ }
   // A run/walk session's step up its ladder was only noted when the run ended (store/useCircuit.js);
   // it is taken below, with the save, and the saved workout does not carry it.
   if (Array.isArray(w.circuits)) w.circuits = withoutAdvances(w.circuits)
   // Ended by itself: said on the summary and in History, and Reopen kept here for 24 hours.
-  if (autoEnd) { w.autoEnded = auto === 'left' ? 'left' : 'idle'; saveReopen(reopenRecord(st, A, w, { reason: w.autoEnded })) }
+  if (autoEnd) { saveReopen(reopenRecord(st, A, w, { reason: w.autoEnded })) }
   // The calories a Wear OS watch measured (lib/watch-sync.js): Health Connect gets them, not the estimate.
   if (Number(kcal) > 0) w.kcal = Math.round(Number(kcal))
   // Read before the session is gone: the summary offers these to their routines (#592).
