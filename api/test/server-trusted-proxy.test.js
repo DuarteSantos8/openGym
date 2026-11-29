@@ -4,11 +4,12 @@
    The hosted API runs on Render, whose edge is Cloudflare. Cloudflare sets CF-Connecting-IP to the
    address that connected to it and refuses a request that brings its own (error 1000); X-Forwarded-For
    and X-Real-IP are passed on with whatever the client put in them, Cloudflare and Render's balancer
-   only append. So TRUST_PROXY=cloudflare believes CF-Connecting-IP and nothing else. Browsers come
-   through the Vercel rewrite first: Vercel overwrites X-Forwarded-For with the visitor and then IT is
-   who connects to Cloudflare. Only a request that carries TRUST_PROXY_SECRET (injected by a
-   reviewed server-side proxy from its runtime environment, never a committed value —
-   docs/next/CLOUD-SERVER.md) gets its first X-Forwarded-For entry believed.
+   only append. So TRUST_PROXY=cloudflare believes CF-Connecting-IP and nothing else. A browser's
+   request reaches Cloudflare through whatever rewrites sit in front; a static /api rewrite
+   overwrites X-Forwarded-For with the visitor and its egress is what connects to Cloudflare. The hop that injects TRUST_PROXY_SECRET is a reviewed server-side
+   proxy reading it from its runtime environment (never a committed value, never the static
+   /api rewrite — docs/next/CLOUD-SERVER.md); only a request that carries the secret gets its
+   first X-Forwarded-For entry believed.
 
    Every server here allows 60 password-route requests a minute per address (AUTH_BURST), so 61 from
    one bucket is a 429 and a fresh bucket is a 400 for the empty body. */
@@ -89,35 +90,35 @@ test('an unknown TRUST_PROXY value trusts no header, and says so at start', asyn
   assert.match(h.log, /TRUST_PROXY "cloudfare"/);
 });
 
-// What arrives from a browser that came through the Vercel rewrite: Vercel overwrote
-// X-Forwarded-For with the visitor and connected to Cloudflare itself, from `egress`.
-const viaVercel = (visitor, egress, secret = SECRET) => ({
+// What arrives at the API when a reviewed server-side proxy has injected the secret, overwritten
+// X-Forwarded-For with the visitor and connected to Cloudflare itself from `egress`.
+const viaSecretProxy = (visitor, egress, secret = SECRET) => ({
   'X-Proxy-Secret': secret, 'CF-Connecting-IP': egress, 'X-Real-IP': visitor,
   'X-Forwarded-For': `${visitor}, ${egress}, 104.23.160.178`
 });
 
-test('TRUST_PROXY_SECRET: visitors who share one Vercel egress get one bucket each', async t => {
+test('TRUST_PROXY_SECRET: visitors who share one proxy egress get one bucket each', async t => {
   const h = await startServer(t, { TRUST_PROXY: 'cloudflare', TRUST_PROXY_SECRET: SECRET });
-  assert.equal(await h.burst(() => viaVercel('203.0.113.30', '3.1.2.3')), 429);
-  assert.equal(await h.hit(viaVercel('203.0.113.31', '3.1.2.3')), 400);
+  assert.equal(await h.burst(() => viaSecretProxy('203.0.113.30', '3.1.2.3')), 429);
+  assert.equal(await h.hit(viaSecretProxy('203.0.113.31', '3.1.2.3')), 400);
   // The egress address itself was not charged for them: a direct client there is untouched.
   assert.equal(await h.hit(viaCloudflare('3.1.2.3')), 400);
 });
 
 test('TRUST_PROXY_SECRET: without the right secret a forwarded visitor is a claim, not an address', async t => {
   const h = await startServer(t, { TRUST_PROXY: 'cloudflare', TRUST_PROXY_SECRET: SECRET });
-  // A direct client dressing up as the rewrite, with no secret, a wrong one, or the right
+  // A direct client dressing up as the secret proxy, with no secret, a wrong one, or the right
   // length of wrong: still counted as itself.
   const wrong = SECRET.replace(/./, c => c === 'a' ? 'b' : 'a');
   for (const secret of ['', 'guess', wrong]) {
-    assert.equal(await h.burst(i => viaVercel(`198.51.100.${i}`, '203.0.113.40', secret)), 429, `secret ${JSON.stringify(secret.slice(0, 8))}`);
+    assert.equal(await h.burst(i => viaSecretProxy(`198.51.100.${i}`, '203.0.113.40', secret)), 429, `secret ${JSON.stringify(secret.slice(0, 8))}`);
     assert.equal(await h.hit(viaCloudflare('203.0.113.41')), 400);
   }
 });
 
 test('a TRUST_PROXY_SECRET shorter than 32 characters is refused, and says so at start', async t => {
   const h = await startServer(t, { TRUST_PROXY: 'cloudflare', TRUST_PROXY_SECRET: 'short' });
-  assert.equal(await h.burst(i => viaVercel(`198.51.100.${i}`, '203.0.113.50', 'short')), 429);
+  assert.equal(await h.burst(i => viaSecretProxy(`198.51.100.${i}`, '203.0.113.50', 'short')), 429);
   assert.match(h.log, /TRUST_PROXY_SECRET/);
 });
 
@@ -128,8 +129,8 @@ test('a TRUST_PROXY_SECRET shorter than 32 characters is refused, and says so at
 test('TRUST_PROXY unset but TRUST_PROXY_SECRET set: the secret path still recognises the proxy', async t => {
   // A trailing newline in a dashboard field must not silently disable the proxy (review N2).
   const h = await startServer(t, { TRUST_PROXY_SECRET: `\n  ${SECRET}\n` });
-  assert.equal(await h.burst(() => viaVercel('203.0.113.60', '3.1.2.3')), 429);
-  assert.equal(await h.hit(viaVercel('203.0.113.61', '3.1.2.3')), 400);
+  assert.equal(await h.burst(() => viaSecretProxy('203.0.113.60', '3.1.2.3')), 429);
+  assert.equal(await h.hit(viaSecretProxy('203.0.113.61', '3.1.2.3')), 400);
 });
 
 test('the legacy value =1 keeps its long-standing behaviour: CF-Connecting-IP decides', async t => {
@@ -141,16 +142,16 @@ test('the legacy value =1 keeps its long-standing behaviour: CF-Connecting-IP de
 test('the secret path: IPv6 and non-IP first X-Forwarded-For entries', async t => {
   const h = await startServer(t, { TRUST_PROXY: 'cloudflare', TRUST_PROXY_SECRET: SECRET });
   // An IPv6 visitor is counted by /64, exactly as in the Cloudflare path.
-  assert.equal(await h.burst(i => viaVercel(`2001:db8:2:1::${i + 1}`, '3.1.2.3')), 429);
-  assert.equal(await h.hit(viaVercel('2001:db8:2:2::1', '3.1.2.3')), 400);
+  assert.equal(await h.burst(i => viaSecretProxy(`2001:db8:2:1::${i + 1}`, '3.1.2.3')), 429);
+  assert.equal(await h.hit(viaSecretProxy('2001:db8:2:2::1', '3.1.2.3')), 400);
   // A non-IP first entry is one shared 'unknown' bucket, never an attacker-chosen name.
-  assert.equal(await h.burst(i => viaVercel('evil.example', '3.1.2.3')), 429);
-  assert.equal(await h.hit(viaVercel('other.example', '3.1.2.3')), 429);
+  assert.equal(await h.burst(i => viaSecretProxy('evil.example', '3.1.2.3')), 429);
+  assert.equal(await h.hit(viaSecretProxy('other.example', '3.1.2.3')), 429);
 });
 
 test('a duplicated X-Proxy-Secret header cannot smuggle the secret through', async t => {
   const h = await startServer(t, { TRUST_PROXY: 'cloudflare', TRUST_PROXY_SECRET: SECRET });
   // Node joins duplicate headers with ', ': the digest then matches nothing and the request
   // falls back to the Cloudflare bucket (the shared egress), not the claimed visitor.
-  assert.equal(await h.burst(i => ({ ...viaVercel(`198.51.100.${i}`, '3.1.2.3'), 'X-Proxy-Secret': `${SECRET}, ${SECRET}` })), 429);
+  assert.equal(await h.burst(i => ({ ...viaSecretProxy(`198.51.100.${i}`, '3.1.2.3'), 'X-Proxy-Secret': `${SECRET}, ${SECRET}` })), 429);
 });

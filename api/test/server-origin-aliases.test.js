@@ -130,46 +130,76 @@ test('sign-in follows ORIGIN only: /api/config webOrigin and the OIDC redirect_u
 });
 
 test('from an alias, no route in the routes table answers a write without a session', async t => {
-  const h = await startServer(t, { ORIGIN_ALIASES: OLD, PASSWORD_LOGIN: '1' });
+  const mock = await startMockOidc();
+  t.after(() => mock.close());
+  // Every feature on that can be on here, so a feature-gated route cannot hide behind a 404.
+  const h = await startServer(t, {
+    ORIGIN_ALIASES: OLD, PASSWORD_LOGIN: '1', TRAINERS: '1', INTEGRATIONS: 'webhook',
+    MCP: 'on', LIBRARY: 'on',
+    OIDC_ISSUER: mock.issuer, OIDC_CLIENT_ID: mock.clientId, OIDC_CLIENT_SECRET: mock.clientSecret
+  });
+  const modules = [
+    'api/server.js', 'api/oidc/routes.js', 'api/coach/routes.js', 'api/integrations/routes.js',
+    'api/library/routes.js', 'api/library/moderation.js', 'api/trainers/routes.js',
+    'api/trainers/dashboard-routes.js'
+  ];
   const keys = new Set();
-  for (const file of ['api/server.js', 'api/oidc/routes.js', 'api/coach/routes.js']) {
+  for (const file of modules) {
     const src = fs.readFileSync(path.join(API, '..', file), 'utf8');
-    for (const m of src.matchAll(/'((?:POST|PUT|PATCH|DELETE) \/api\/[^']+?)'/g)) keys.add(m[1]);
+    for (const m of src.matchAll(/['"]((?:POST|PUT|PATCH|DELETE) \/api\/[^'"]+?)['"]/g)) keys.add(m[1]);
   }
-  assert.ok(keys.size >= 70, `only ${keys.size} route keys found — the extraction went stale`);
-  // Which routes the origin check refuses on an alias is decided by the two Sets in server.js,
-  // so read them from there rather than copying them here: a route added to or removed from a Set
-  // moves with the code. The sign-in surface the review named stays covered either way.
+  assert.ok(keys.size >= 80, `only ${keys.size} route keys found — the extraction went stale`);
+  // What the origin check refuses on an alias, and which routes answer to a credential in the
+  // body whatever the origin, are both decided by Sets in server.js — read them there, so a
+  // route added to or removed from a Set moves with the code. The full sign-in surface is
+  // pinned below as well: dropping one out of a Set must fail here, not silently pass.
   const serverSrc = fs.readFileSync(path.join(API, 'server.js'), 'utf8');
   const setOf = name => {
     const body = serverSrc.match(new RegExp(`const ${name} = new Set\\(\\[([\\s\\S]*?)\\]\\);`))[1];
     return new Set([...body.matchAll(/'([^']+)'/g)].map(m => m[1]));
   };
   const denied = new Set([...setOf('PASSKEY_ROUTES'), ...setOf('SIGN_IN_ROUTES')]);
-  for (const key of ['POST /api/register/password', 'POST /api/login/password-reset', 'POST /api/device-link/verify']) {
-    assert.ok(denied.has(key), `${key} must stay refused on an alias`);
-  }
+  const credentialInBody = setOf('CSRF_EXEMPT');
+  for (const key of [
+    'POST /api/register/options', 'POST /api/register/verify', 'POST /api/login/options',
+    'POST /api/login/verify', 'POST /api/login/password', 'POST /api/register/password',
+    'POST /api/login/password-reset', 'POST /api/device-link/options', 'POST /api/device-link/verify'
+  ]) assert.ok(denied.has(key), `${key} must stay refused on an alias`);
+  assert.ok(credentialInBody.has('POST /api/pair/redeem'));
+  // Routes that answer 2xx here without a session, each with a reason it acts on nothing:
+  // POST /api/logout clears a cookie nobody proved they hold, and POST /api/oauth/revoke answers
+  // RFC-7009 style — revoking a token the caller does not present is a no-op, nothing is revoked.
+  const harmlessNoOp = new Set(['POST /api/logout', 'POST /api/oauth/revoke']);
   const open = [];
-  // The one route that answers 2xx here: POST /api/logout clears a cookie nobody proved they
-  // hold and acts on no data — an idempotent no-op a client must be able to call unconditionally.
-  // Everything else from an alias must refuse, error or 404 without a session.
-  const harmlessNoOp = new Set(['POST /api/logout']);
   for (const key of [...keys].sort()) {
     const [method, template] = key.split(' ');
-    const url = h.api + template.replace(/\{[^}]+\}/g, 'probe').replace(/:[^/]+/g, 'probe');
+    // Path parameters get values their route patterns accept (server.js maps the library's
+    // s_<base32> item ids and the 64-hex media hashes onto their template keys).
+    const url = h.api + template
+      .replace(/\{[^}]+\}/g, m => /hash/i.test(m) ? 'a'.repeat(64) : /shared\/\{id\}/.test(template) && m === '{id}' ? 's_' + 'a'.repeat(16) : 'probe')
+      .replace(/:[^/]+/g, 'probe');
     const r = await fetch(url, {
       method, headers: { Origin: OLD, 'Content-Type': 'application/json' }, body: '{}',
       redirect: 'manual'
     });
-    if (r.status >= 200 && r.status < 400 && !harmlessNoOp.has(key)) open.push(`${key} -> ${r.status}`);
+    const body = await r.arrayBuffer();
+    assert.ok(body.byteLength >= 0);
     if (denied.has(key)) {
-      assert.equal(r.status, 403, `${key} must be refused at the origin check`);
-      assert.equal((await r.json()).code, 'origin-mismatch', key);
-    } else {
-      await r.arrayBuffer();
+      // Refused at the origin check itself, before any handler could look at the body.
+      if (r.status !== 403) open.push(`${key} -> ${r.status} (wanted 403 at the origin check)`);
+    } else if (harmlessNoOp.has(key)) {
+      if (r.status !== 200) open.push(`${key} -> ${r.status} (the no-op changed)`);
+    } else if (credentialInBody.has(key)) {
+      // Unauthenticated by design — the code/verifier in the body is the credential. The rule
+      // is only that a body-less probe never gets a write or a redirect.
+      if (r.status >= 200 && r.status < 400) open.push(`${key} -> ${r.status}`);
+    } else if (r.status !== 401 && r.status !== 403) {
+      // Anything but 401/403 means a handler ran without a session: a 400 is body validation
+      // before the session check, a 404 a route the enabled features should have registered.
+      open.push(`${key} -> ${r.status}`);
     }
   }
-  assert.deepEqual(open, [], 'these routes answered a write from an alias with no session');
+  assert.deepEqual(open, [], 'these routes misbehaved from an alias with no session');
   // The account routes with a password or passkey proof ride on a session and are reached from an
   // alias only with one (401 here, never a write). Refusing aliases on them outright is the
   // stricter hardening the review listed under "also consider", not the property above.
