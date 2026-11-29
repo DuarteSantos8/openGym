@@ -205,7 +205,7 @@ let clipPlayer = async clip => {
 }
 /** Test seam: how a clip is played. */
 export function _setClipPlayer(fn) { clipPlayer = fn }
-export function _resetCueQueue() { freeAt = 0; clipUntil = 0; recordFor = newsFor = null }
+export function _resetCueQueue() { freeAt = 0; clipUntil = 0; owner = at = undefined; clearMarkers() }
 
 // A clip after whatever was said before it; `fallback`, the moment's line, if it cannot play.
 function playClip(S, clip, fallback) {
@@ -253,7 +253,7 @@ const SAID_KEY = 'og_voice_said'
 let saidGet = () => localStorage.getItem(SAID_KEY)
 let saidSet = v => localStorage.setItem(SAID_KEY, v)
 /** Tests hand over a store; `get` returns the stored JSON text, `set` takes it. */
-export function _setSaidStore(get, set) { saidGet = get; saidSet = set }
+export function _setSaidStore(get = () => localStorage.getItem(SAID_KEY), set = v => localStorage.setItem(SAID_KEY, v)) { saidGet = get; saidSet = set }
 function readSaid() {
   try { const v = JSON.parse(saidGet()); return Array.isArray(v) ? v.filter(x => x && typeof x.kind === 'string' && Number.isFinite(x.at)) : [] } catch { return [] }
 }

@@ -25,9 +25,18 @@ describe('voice-lines', () => {
   it('stops adding facts before 70 words, the closer still last', () => {
     const long = { kind: 'weekTotal', vals: { kg: 12000 } }
     const out = finishText(S, Array(6).fill(long), 40)
-    expect(out.split(/\s+/).length).toBeLessThanOrEqual(70)
-    expect(out.split('lifted this week').length - 1).toBeLessThan(6)
+    expect(out.split('lifted this week').length - 1).toBe(4)
+    expect(out.split(/\s+/).length).toBe(58)
     expect(out.endsWith('Good work.')).toBe(true)
+  })
+
+  it('counts the closer in the budget: a 5th fact would fit without it (69 words), but not with it (71)', () => {
+    const long = { kind: 'weekTotal', vals: { kg: 12000 } }
+    const line = factLine(S, long)
+    expect(line.split(/\s+/).length).toBe(13)
+    expect(4 + 5 * 13).toBe(69) // "Done in 40 minutes." and five facts: within 70 with no closer
+    expect(4 + 5 * 13 + 2).toBe(71) // with "Good work." it is over, so only 4 facts are said
+    expect(finishText(S, Array(5).fill(long), 40).split(line).length - 1).toBe(4)
   })
 
   it('says a trend in the unit the exercise is shown in', () => {

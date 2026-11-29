@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, test, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
 
 const h = vi.hoisted(() => ({ voice: '', S: null }))
 vi.mock('./speech.js', () => ({ speak: vi.fn(() => Promise.resolve(true)), hush: vi.fn(), speechRateNum: S => (S?.speechRate === 'fast' ? 1.25 : 1), voiceOpts: S => ({ rate: S?.speechRate === 'fast' ? 1.25 : 1, pitch: 1, voice: h.voice }) }))
@@ -13,7 +13,9 @@ const set = (w, r, done = false, extra = {}) => ({ w, r, done, ...extra })
 const entry = (id, sets, target = { mode: 'reps' }, extra = {}) => ({ id, target, sets, ...extra })
 const S = (entries, extra = {}) => ({ unit: 'kg', spokenCues: true, active: { cur: 0, entries }, ...extra })
 
-afterEach(() => { useCaption.getState().hide(); useCaption.setState({ last: '' }); hush.mockClear(); speak.mockClear(); prepareNative.mockClear(); h.voice = ''; bindCueState(null) })
+// A fixed clock (Wednesday 10:00) so the start greeting never depends on the hour the suite runs at.
+beforeEach(() => { vi.useFakeTimers({ toFake: ['Date'] }); vi.setSystemTime(new Date('2026-11-18T10:00:00')) })
+afterEach(() => { useCaption.getState().hide(); useCaption.setState({ last: '' }); hush.mockClear(); speak.mockClear(); prepareNative.mockClear(); h.voice = ''; bindCueState(null); _resetCueQueue(); _setSaidStore(); vi.useRealTimers() })
 
 describe('what comes next after a rest', () => {
   test('the same exercise, then the next one down the list', () => {
@@ -576,8 +578,6 @@ describe('the start line and the recap (#1393)', () => {
     bindCueState(pair(2)); cues.restStarted(0, 0, 90) // workout 1 was discarded, no finished call
     expect(said().join(' ')).toMatch(/Last time/)
     expect(said()).toContain('Elbows tucked.')
-    speak.mockClear()
-    cues.movedOn(0) // briefed in workout 1 (and again in 2's rest): a new workout's own marker decides
   })
   test('the briefed marker is dropped with the workout', () => {
     memory()
@@ -631,7 +631,7 @@ describe('the start line and the recap (#1393)', () => {
       expect(said().join(' ')).toMatch(/Workout 2 this week/)
       speak.mockClear()
       cues.finished(s, { ...w(now), d: '2026-01-07' })
-      expect(said().join(' ')).not.toMatch(/this week/)
+      expect(said()).toEqual(['Done in 30 minutes. Good work.'])
     } finally { vi.useRealTimers() }
   })
   test('"Records and the end" says no start line, but says the recap', () => {
@@ -824,6 +824,14 @@ describe('talk where it is earned (R2-4)', () => {
     expect(said()[0]).not.toMatch(/over 4 weeks/)
   })
 
+  test('a stored said list cools a fact only through its valid entries', () => at(WED, () => {
+    const finishWith = list => { store = list; _setSaidStore(() => store, () => {}); speak.mockClear(); const s = bench(WED); bindCueState(() => s); cues.finished(s, fin(WED)); return /in a row/.test(said().join(' ')) }
+    const hit = at => ({ kind: 'streak', at })
+    expect(finishWith(null)).toBe(true) // nothing stored: the streak is said
+    expect(finishWith(JSON.stringify([hit(1), hit(2), hit(3)]))).toBe(false) // said at each of the last 3 workouts: cooled
+    expect(finishWith(JSON.stringify([hit(1), hit(2), { kind: 'streak', at: 'x' }, null, { kind: 5, at: 3 }]))).toBe(true) // broken entries cool nothing
+  }))
+
   test('a record day says the record closer, a plain finish keeps the style\'s', () => at(WED, () => {
     memory()
     const s = bench(WED, { cueStyle: 'calm' }); bindCueState(() => s)
@@ -994,7 +1002,7 @@ describe('the exercise briefing (#1393)', () => {
         cues.restStarted(0, 0, 20)
         expect(said()).toHaveLength(1) // the briefing only
         s.active.entries[1].sets[0].done = true
-        speak.mockClear(); _resetCueQueue()
+        speak.mockClear() // no reset: the unread note is the workout's own marker
         cues.restStarted(1, 0, 90)
         expect(said().at(-1)).toMatch(/^Set the seat at four/)
       })
@@ -1051,17 +1059,28 @@ describe('the exercise briefing (#1393)', () => {
       cues.restStarted(0, null, 60)
       expect(said().join(' ')).not.toMatch(/all time/)
     })
+    test('a milestone said in one workout is said again in the next, begun on a watch (no began call)', () => {
+      const a = crossing(); a.active.id = 'a1'
+      bindCueState(() => a); cues.restStarted(0, 1, 60)
+      expect(said()).toContain('100 sets, all time.')
+      speak.mockClear()
+      const b = crossing(); b.active.id = 'a2'
+      bindCueState(() => b); cues.restStarted(0, 1, 60)
+      expect(said()).toContain('100 sets, all time.')
+    })
     test('"Records and the end" says no milestone mid-workout', () => {
       bindCueState(() => crossing({ cueLevel: 'end' }))
       cues.restStarted(0, 1, 60)
       expect(said().join(' ')).not.toMatch(/all time/)
     })
     test('a milestone that throws costs only the milestone', () => {
-      const boom = set(80, 8, true); Object.defineProperty(boom, 'at', { get() { if (new Error().stack.includes('lastTicked')) throw new Error('boom'); return 5 } }) // only the milestone's lastTicked throws
+      let throws = 0
+      const boom = set(80, 8, true); Object.defineProperty(boom, 'at', { get() { if (new Error().stack.includes('lastTicked')) { throws++; throw new Error('boom') } return 5 } }) // only the milestone's lastTicked throws
       const s = { ...S([bench([set(80, 8, true), boom, set(80, 8)])]), workouts: [] }
       bindCueState(() => s)
       expect(() => cues.restStarted(0, 1, 60)).not.toThrow()
       expect(said()[0]).toBe('Set 3, 80 kilos, 8 reps')
+      expect(throws).toBeGreaterThan(0) // the fixture really threw, so a renamed function cannot hide it
     })
     test('at a briefing rest on "rest", an own clip is skipped and the outcome line is still said', () => {
       const m = { kind: 'audio', hash: 'd'.repeat(64), mime: 'audio/wav', size: 100, width: 1, height: 1, dur: 1 }
@@ -1095,7 +1114,7 @@ describe('the exercise briefing (#1393)', () => {
     expect(said().filter(l => l === 'Elbows in.')).toHaveLength(1)
   })
   describe('read my notes', () => {
-    const spoken = () => said().filter(l => !l.startsWith('Good ')) // not the start greeting
+    const spoken = () => said().filter(l => !/Let’s get to work\.$/.test(l)) // not the start line, at any hour
     const NOTE = 'Pause on the chest. Elbows in.'
     const withNotes = (extra = {}, entries) => ({ ...S(entries || [bench([set(80, 8), set(80, 8)]), row([set(60, 10)])], extra), ...past(BN, [[80, 8]]) })
     test('notes off by default: nothing extra said', () => {

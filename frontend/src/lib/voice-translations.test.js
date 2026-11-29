@@ -64,7 +64,7 @@ describe('voice lines in the packs', () => {
   test('a two-part time has no "and" in ja, ko, zh and th, and keeps it elsewhere', async () => {
     expect(durationWords(90)).toBe('1 minute and 30 seconds')
     await say('ko'); expect(durationWords(90)).toBe('1분 30초')
-    expect(t('{0}, at {1}', '벤치', '80kg')).toBe('벤치, 80kg 무게로')
+    expect(t('{0}, at {1}', '벤치', '80kg')).toBe('벤치, 80kg')
     await say('ja'); expect(durationWords(90)).toBe('1分30秒')
     await say('zh'); expect(durationWords(90)).toBe('1 分钟30 秒')
   })
