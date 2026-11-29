@@ -230,7 +230,7 @@ export const SEARCH = [
   { page: 'voice', title: 'Your own lines', icon: 'chat', tint: 'var(--teal)', kw: 'style own lines custom write words' },
   { page: 'voice', title: 'Records and the end', icon: 'chat', tint: 'var(--teal)', kw: 'how much it says level quiet less talk records finish' },
   { page: 'voice', title: 'Once per rest', icon: 'chat', tint: 'var(--teal)', kw: 'how much it says level set how it went one line rest' },
-  { page: 'voice', title: 'After every set', icon: 'chat', tint: 'var(--teal)', kw: 'how much it says level more talk every set how it went' },
+  { page: 'voice', title: 'Trainer mode', icon: 'chat', tint: 'var(--teal)', kw: 'how much it says level more talk every set how it went trainer coach debrief short set stakes' },
   { page: 'voice', title: 'Read my notes', icon: 'note', tint: 'var(--teal)', kw: 'notes read aloud exercise note cue tempo grip say speak' },
   { page: 'voice', title: 'When the rest is over', icon: 'bell', tint: 'var(--orange)', kw: 'moment lines clip record recording microphone own voice friend' },
   { page: 'voice', title: 'When a rest starts', icon: 'bell', tint: 'var(--orange)', kw: 'moment rest start lines clip recording own voice' },

@@ -92,7 +92,7 @@ const rowTitled = title => [...host.querySelectorAll('.lrow')].find(r => r.query
 describe('Settings → Timer alerts → Voice', () => {
   it('shows the hero, the six styles, the moments, then speed and pitch', async () => {
     await render(<VoiceSettings />)
-    expect(titles()).toEqual(['Edit these lines', 'Records and the end', 'Once per rest', 'After every set', 'Read my notes', 'When a rest starts', '10 seconds left', 'When the rest is over', 'Before the last set', 'New record', 'Speed', 'Pitch'])
+    expect(titles()).toEqual(['Edit these lines', 'Records and the end', 'Once per rest', 'Trainer mode', 'Read my notes', 'When a rest starts', '10 seconds left', 'When the rest is over', 'Before the last set', 'New record', 'Speed', 'Pitch'])
     expect(heroName()).toBe('Automatic')
     expect(host.querySelectorAll('[role="radio"]')).toHaveLength(6)
     expect(host.querySelectorAll('[role="slider"]')).toHaveLength(2)
@@ -182,11 +182,32 @@ describe('Settings → Timer alerts → Voice', () => {
   })
   it('"How much it says": three levels, once per rest by default, a tap sets the level', async () => {
     await render(<VoiceSettings />)
-    expect(titles()).toEqual(expect.arrayContaining(['Records and the end', 'Once per rest', 'After every set']))
+    expect(titles()).toEqual(expect.arrayContaining(['Records and the end', 'Once per rest', 'Trainer mode']))
     expect(rowTitled('Once per rest').querySelector('.lrow-k')).not.toBeNull()
-    expect(rowTitled('After every set').querySelector('.lrow-k')).toBeNull()
-    await act(async () => { rowTitled('After every set').click() })
+    expect(rowTitled('Trainer mode').querySelector('.lrow-k')).toBeNull()
+    await act(async () => { rowTitled('Trainer mode').click() })
     expect(mocks.S.cueLevel).toBe('every')
+  })
+  it('trainer mode shows two switches, on by default, that write their fields; other levels show none', async () => {
+    await render(<VoiceSettings />)
+    expect(titles()).not.toContain('Say a short set’s number')
+    mocks.S.cueLevel = 'every'
+    await render(<VoiceSettings />)
+    expect(titles()).toEqual(expect.arrayContaining(['Say a short set’s number', 'Mention what’s at stake']))
+    expect(rowTitled('Trainer mode').textContent).toContain('A word after every set, and the next set called before it starts.')
+    for (const [title, field] of [['Say a short set’s number', 'cueShortSets'], ['Mention what’s at stake', 'cueStakes']]) {
+      const sw = () => rowTitled(title).querySelector('[role="switch"]')
+      expect(sw().getAttribute('aria-checked')).toBe('true')
+      await act(async () => { sw().click() })
+      expect(mocks.S[field]).toBe(false)
+      await render(<VoiceSettings />)
+      expect(sw().getAttribute('aria-checked')).toBe('false')
+      await act(async () => { sw().click() })
+      expect(mocks.S[field]).toBe(true)
+    }
+    mocks.S.cueLevel = 'end'
+    await render(<VoiceSettings />)
+    expect(titles()).not.toContain('Mention what’s at stake')
   })
   it('"Read my notes" is a switch, off by default, and a click turns it on and off', async () => {
     await render(<VoiceSettings />)

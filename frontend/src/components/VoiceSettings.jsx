@@ -19,7 +19,7 @@ import { speak, hush, voiceState, onVoices, refreshVoices, langName, speechLang,
 import { isNatural, autoNatural, NATURAL_VOICES, NATURAL_MB, naturalState, onNatural, refreshNatural, downloadNatural, cancelNatural, removeNatural, readPrefs, writePrefs } from '../lib/natural-voice.js'
 import { sampleCue, cues } from '../lib/spoken-cues.js'
 import { confirmSheet } from '../sheets.jsx'
-import { MOMENTS, MOMENT_COPY, STYLE_COPY, CUE_LEVELS, LEVEL_COPY, cueStyleOf, cueLevelOf, readNotesOn, linesFor, ownLines, setOwnLines, startOwnFrom, hasOwnLines, sampleLine, LINES_MAX, LINE_MAX } from '../lib/voice-styles.js'
+import { MOMENTS, MOMENT_COPY, STYLE_COPY, CUE_LEVELS, LEVEL_COPY, cueStyleOf, cueLevelOf, readNotesOn, shortSetsOn, stakesOn, linesFor, ownLines, setOwnLines, startOwnFrom, hasOwnLines, sampleLine, LINES_MAX, LINE_MAX } from '../lib/voice-styles.js'
 import { voiceClipsOf, addVoiceClip, removeVoiceClip, CLIPS_PER_MOMENT, CLIP_SEC } from '../lib/voice-clips.js'
 import { MOBILE } from '../lib/mobile.js'
 import { mediaStore } from '../lib/media-store.js'
@@ -581,6 +581,14 @@ export default function VoiceSettings({ openList }) {
         {CUE_LEVELS.map(id => <Row key={id} icon="speaker" iconTint="var(--teal)" title={t(LEVEL_COPY[id][0])} subtitle={t(LEVEL_COPY[id][1])}
           accessory={cueLevelOf(S) === id ? 'check' : 'none'} onClick={() => update(s => { s.cueLevel = id })} />)}
       </Section>
+      {cueLevelOf(S) === 'every' && <Section>
+        <Row icon="gauge" iconTint="var(--teal)" title={t('Say a short set’s number')} subtitle={t('With what comes next. Off: a neutral line.')}>
+          <Switch checked={shortSetsOn(S)} onChange={v => update(s => { s.cueShortSets = v })} />
+        </Row>
+        <Row icon="trophy" iconTint="var(--teal)" title={t('Mention what’s at stake')} subtitle={t('Before a last set that can move the weight up.')}>
+          <Switch checked={stakesOn(S)} onChange={v => update(s => { s.cueStakes = v })} />
+        </Row>
+      </Section>}
       <Section>
         <Row icon="note" iconTint="var(--teal)" title={t('Read my notes')} subtitle={t('Each exercise’s note, read when it starts.')}>
           <Switch checked={readNotesOn(S)} onChange={v => update(s => { s.readNotes = v })} />

@@ -33,12 +33,13 @@ export const STYLE_COPY = {
 }
 
 // How much the app says (S.cueLevel): only records and the end, one line after each set (the
-// default), or a line about every set and then the style's own.
+// default), or trainer mode: a short word after every work set (S.cueShortSets and S.cueStakes
+// switch two parts of it off; style `own` keeps the old behaviour).
 export const CUE_LEVELS = ['end', 'rest', 'every']
 export const LEVEL_COPY = {
   end: ['Records and the end', 'A record, and a line when you finish.'],
   rest: ['Once per rest', 'One line after each set.'],
-  every: ['After every set', 'A line about the set, then the style’s own.'],
+  every: ['Trainer mode', 'A word after every set, and the next set called before it starts.'],
 }
 
 // The lines that know the numbers, English source; callers pass them through t() with their
@@ -52,6 +53,21 @@ export const NEWS = {
   last: 'Last set of {0}.',
   record: 'That’s a new best on {0}.',
   closer: 'Done in {0}.',
+}
+
+// Trainer mode's debrief lines (R80-R88), English source; the two counted ones are [one, other] pairs for tn().
+export const TRAINER = {
+  setsLeft: ['{0} set left.', '{0} sets left.'],
+  moves: 'It moves to {0} next time.',
+  firstDay: 'First day at this weight.',
+  longerRest: 'A longer rest is there if you want it.',
+  same: 'Same again next time.',
+  deloadNext: 'Next time it goes to {0}.',
+  allOfIt: '{0}, and that was all of it.',
+  shortPlain: 'A bit short of the plan.',
+  stakes: 'All {0} on the last one and it moves to {1}.',
+  invite: ['{0} rep would be a new best at this weight. Only if it’s there.', '{0} reps would be a new best at this weight. Only if it’s there.'],
+  workSets: 'Work sets now.',
 }
 
 // The exercise briefing's lines without a count (the counted ones are tn() calls in spoken-cues.js).
@@ -160,6 +176,12 @@ export const cueLevelOf = S => (CUE_LEVELS.includes(S?.cueLevel) ? S.cueLevel : 
 
 /** Whether the profile has each exercise's note read aloud (off until switched on). */
 export const readNotesOn = S => S?.readNotes === true
+
+/** Whether trainer mode says what a short set's number is and what comes next (on unless switched off). */
+export const shortSetsOn = S => S?.cueShortSets !== false
+
+/** Whether trainer mode names what is at stake before a last set and invites an extra rep (on unless switched off). */
+export const stakesOn = S => S?.cueStakes !== false
 
 const cleanLine = l => String(l ?? '').replace(/\s+/g, ' ').trim().slice(0, LINE_MAX)
 

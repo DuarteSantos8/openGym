@@ -118,10 +118,12 @@ function run(base, saved, k, item, i, trainer, seen) {
   const advanceTo = ms => vi.advanceTimersByTime(ms - Date.now())
   // What was said since the last flush, as lines of `kind` (a rest line that opens the next exercise is its briefing); `ctx` is the set just done.
   let ctx = null
+  let recordLines = 0 // trainer mode says a record after the beat, so it comes out of the next rest flush: its first line is the record's
   const flush = (kind, nextName) => {
     for (const text of said()) {
       const brief = kind === 'rest' && nextName && text.startsWith(`${nextName}. `)
-      out.push({ time: clock(), kind: brief ? 'brief' : kind, text, set: brief || kind === 'finish' ? null : ctx, edge: !!nextName })
+      const record = kind === 'rest' && recordLines > 0 && !!recordLines--
+      out.push({ time: clock(), kind: record ? 'record' : brief ? 'brief' : kind, text, set: brief || kind === 'finish' ? null : ctx, edge: !!nextName })
     }
     speak.mockClear()
   }
@@ -137,7 +139,7 @@ function run(base, saved, k, item, i, trainer, seen) {
     const total = e.sets.filter(x => isWarmupRow(x) === st.warm).length
     ctx = `${NAME(e.id)} ${st.warm ? 'warm-up' : 'set'} ${st.n}/${total} ${row.w}x${st.r}/${st.planned}${st.rir != null ? ` rir ${st.rir}` : ''} rest ${st.rest}`
     const nextName = st.j === e.sets.length - 1 ? NAME(live[st.ei + 1]?.id) : null
-    if (RECORDS.includes(i) && e.id === BENCH && st.j === e.sets.length - 1) { cues.record(st.ei, st.j); flush('record') }
+    if (RECORDS.includes(i) && e.id === BENCH && st.j === e.sets.length - 1) { cues.record(st.ei, st.j); if (trainer) recordLines = 1; else flush('record') }
     if (st.last) return
     cues.restStarted(st.ei, st.j, st.rest)
     flush('rest', nextName)
@@ -241,7 +243,7 @@ describe('voice replay', () => {
     for (const l of of('finish')) expect(l.text, l.text).toMatch(/Tomorrow|Next time|Next is a rest day/)
   })
 
-  // Every lift now moves by its rule and each workout has four, so one of them nearly always has a number that changed (R100 allowed two thirds; 26 of 30 on this fixture).
+  // Every lift now moves by its rule and each workout has four, so one of them nearly always has a number that changed (R100 allowed two thirds (R102: kept in round 3, carried to T4); 26 of 30 on this fixture).
   it('the trend is on at most nine in ten starts', () => {
     expect(of('start').filter(l => /estimated max on/.test(l.text)).length).toBeLessThanOrEqual(27)
   })

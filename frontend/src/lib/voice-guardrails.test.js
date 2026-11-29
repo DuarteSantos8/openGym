@@ -1,10 +1,10 @@
 // The psychology report's section 6 self-checks (.claude/voice/2026-11-30-trainer-psychology-research.md), as tests.
 // They read the trainer transcript the replay wrote (voice-replay-trainer.expected.txt, not re-running the walk) and the
-// English source lines trainer mode can say in style plain (NEWS, BRIEF, FACT_LINES, CLOSERS.plain, the plain pack).
+// English source lines trainer mode can say in style plain (NEWS, BRIEF, FACT_LINES, CLOSERS.plain, the plain pack, TRAINER).
 // A check whose subject the baseline does not have yet is a test.todo naming the task that turns it on.
 import { readFileSync } from 'node:fs'
 import { describe, expect, it, test } from 'vitest'
-import { NEWS, BRIEF, FACT_LINES, CLOSERS, PACKS } from './voice-styles.js'
+import { NEWS, BRIEF, FACT_LINES, CLOSERS, PACKS, TRAINER } from './voice-styles.js'
 
 // <date> <hh:mm:ss> <kind>[ [<exercise> <warm-up|set> <n>/<m> <weight>x<reps>/<planned>[ rir <n>] rest <sec>]]: <text> (see voice-replay.test.js)
 const LINE = /^(\d{4}-\d\d-\d\d) (\d\d:\d\d:\d\d) (start|brief|rest|call|go|record|finish)(?: \[(.+?) (warm-up|set) (\d+)\/(\d+) ([\d.]+)x(\d+)\/(\d+)(?: rir (\d+))? rest (\d+)\])?: (.+)$/
@@ -17,9 +17,18 @@ const finishes = lines.filter(l => l.kind === 'finish')
 
 // The source lines of style plain, with the record lines kept apart (a record may be said big, check 27).
 const RECORD_SOURCE = [NEWS.record, FACT_LINES.recordOne, FACT_LINES.recordDay, ...PACKS.plain.record]
-const SOURCE = [...Object.values(NEWS), ...Object.values(BRIEF), ...Object.values(FACT_LINES), CLOSERS.plain, ...Object.values(PACKS.plain).flat()]
+const SOURCE = [...Object.values(NEWS), ...Object.values(BRIEF), ...Object.values(FACT_LINES), CLOSERS.plain, ...Object.values(PACKS.plain).flat(), ...Object.values(TRAINER).flat()]
 const norm = s => s.replace(/[’‘]/g, "'")
 const list = words => new RegExp(`(?<!\\w)(?:${words.join('|')})(?!\\w)`, 'i')
+
+// The debrief of each work set: the first line of its rest (a record's, its record line), which opens with the set's number.
+const firstOf = new Map()
+for (const l of lines) if ((l.kind === 'rest' || l.kind === 'record') && l.what === 'set') { const k = `${l.day} ${l.ex} ${l.n}/${l.of}`; if (!firstOf.has(k)) firstOf.set(k, l) }
+const debriefs = [...firstOf.values()].filter(l => /^\d/.test(l.text))
+const wordCount = text => text.split(/\s+/).length
+const PRAISE = list(['good', 'great', 'nice', 'well done', 'well earned', 'strong', 'solid', 'perfect', 'excellent', 'awesome'])
+// What makes a debrief an event (psych 6, check 22): a short or hard set, a beat, stakes, an invite, a record, or what the rule does next time.
+const EVENT = /First day|longer rest|Same again|Next time|all of it|more than last time|More than the plan|on the last one|new best|moves to/
 
 // Every spoken line of the trainer walk and every source line must be free of the pattern.
 const free = (re, { skipRecord = false } = {}) => {
@@ -47,12 +56,84 @@ describe('voice guardrails (psych report section 6)', () => {
     expect(lines.some(l => l.rir != null)).toBe(true)
     for (const l of unrated) expect(l.text, l.text).not.toMatch(list(['easy', 'room to spare', 'all of it']))
   })
-  test.todo('check 8: every debrief holds a number from that set (turned on in R3-1)')
-  test.todo('check 9: praise rides on a number, no line is praise only (turned on in R3-1)')
-  test.todo('check 10: a short set\'s line has a next step, no praise word, no fixed-cause word (`always`, `never`, `your limit`, `weak`) (turned on in R3-1)')
-  test.todo('check 11: "normal" is said only when the weight is new that day, never twice running (turned on in R3-1)')
-  test.todo('check 12: stakes at most one per set and one per exercise, only before the last work set, no `or`, `otherwise`, `stay stuck`, a number only when the rule gives one (turned on in R3-1)')
-  test.todo('check 13: the extra-rep invite only on rep-range, AMRAP or failure sets, with a way out (turned on in R3-1)')
+  it('the walk has a debrief for every work set that has a rest after it', () => {
+    const worksets = new Set(lines.filter(l => l.what === 'set').map(l => `${l.day} ${l.ex} ${l.n}/${l.of}`))
+    expect(debriefs.length).toBeGreaterThan(300)
+    expect(debriefs.length).toBe(worksets.size)
+  })
+
+  it('check 8: every debrief holds a number from that set', () => {
+    for (const l of debriefs) expect(+/^\d+/.exec(l.text)[0], l.text).toBe(l.reps) // a tally opens with the same plan number the set hit
+  })
+
+  it('check 9: praise rides on a number, no debrief is praise only', () => {
+    for (const l of debriefs) { expect(l.text, l.text).toMatch(/\d/); if (PRAISE.test(l.text)) expect(l.text.replace(PRAISE, '').replace(/[\d.,\s]|and/g, ''), l.text).not.toBe('') }
+  })
+
+  it('check 10: a short set\'s debrief has a next step, no praise word, no fixed-cause word', () => {
+    const shorts = debriefs.filter(l => l.reps < l.planned)
+    expect(shorts.length).toBeGreaterThanOrEqual(2)
+    for (const { text } of shorts) {
+      expect(text).toMatch(/longer rest|sets? left|Same again next time|Next time it goes to/)
+      expect(text).not.toMatch(PRAISE)
+      expect(text).not.toMatch(list(['always', 'never', 'your limit', 'weak']))
+    }
+  })
+
+  it('check 11: "First day at this weight." only when the lift\'s weight is new that day, never twice running', () => {
+    const FIRST = /First day at this weight/
+    const flagged = debriefs.filter(l => FIRST.test(l.text))
+    expect(flagged.length).toBeGreaterThanOrEqual(1)
+    // the weight each lift opened at in the session before it, in the walk's own order
+    const lastOpen = {}, prev = new Map()
+    for (const l of lines) if (l.what === 'set' && l.n === 1 && !prev.has(`${l.day} ${l.ex}`)) { prev.set(`${l.day} ${l.ex}`, lastOpen[l.ex]); lastOpen[l.ex] = l.w }
+    for (const l of flagged) expect(l.w, l.text).not.toBe(prev.get(`${l.day} ${l.ex}`))
+    debriefs.forEach((l, i) => { if (i && FIRST.test(l.text)) expect(FIRST.test(debriefs[i - 1].text), l.text).toBe(false) })
+    // not twice in one lift's sessions running either
+    const days = flagged.map(l => `${l.ex} ${l.day}`)
+    for (const l of flagged) expect(flagged.filter(x => x.ex === l.ex && x.day === l.day), l.text).toHaveLength(1)
+    expect(days.length).toBe(new Set(days).size)
+  })
+
+  it('check 12: stakes at most one per set and one per exercise, only before the last work set, no threat, the weight the rule gives', () => {
+    const STAKES = /All \d+ on the last one and it moves to ([\d.]+) kilos\./g
+    const withStakes = debriefs.filter(l => l.text.match(STAKES))
+    expect(withStakes.length).toBeGreaterThan(10)
+    const perLift = {}
+    for (const l of withStakes) {
+      expect(l.text.match(STAKES), l.text).toHaveLength(1)
+      expect(l.n, l.text).toBe(l.of - 1)
+      perLift[`${l.day} ${l.ex}`] = (perLift[`${l.day} ${l.ex}`] || 0) + 1
+      expect(l.text).not.toMatch(list(['or', 'otherwise', 'stay stuck', 'miss', 'fail']))
+    }
+    for (const n of Object.values(perLift)) expect(n).toBe(1)
+    // never after a short set in the same exercise
+    for (const l of withStakes) expect(lines.some(x => x.day === l.day && x.ex === l.ex && x.what === 'set' && x.reps < x.planned), l.text).toBe(false)
+  })
+
+  it('check 13: the extra-rep invite only on a rep-range lift (curl, lateral raise) and with a way out', () => {
+    const invites = lines.filter(l => /would be a new best at this weight/.test(l.text))
+    for (const l of invites) { expect(l.ex, l.text).toMatch(/^(Curl|Lateral raise)$/); expect(l.text).toMatch(/Only if it.s there\./) }
+    for (const line of TRAINER.invite) expect(norm(line)).toMatch(/Only if it's there\.$/)
+  })
+
+  // R90: what the voice promises is what the next session opens at. A routine is told by its lifts (the start line has no name on a fifth workout of the week).
+  it('"moves to X" (next time, or at stake) is the weight the lift\'s next session in that routine opens at', () => {
+    const routineOf = {}
+    for (const d of new Set(lines.map(l => l.day))) routineOf[d] = [...new Set(lines.filter(l => l.day === d && l.ex).map(l => l.ex))].join(' + ')
+    const days = [...new Set(lines.map(l => l.day))]
+    const openedAt = (day, ex) => lines.find(l => l.day === day && l.ex === ex && l.what === 'set' && l.n === 1)?.w
+    let claims = 0
+    for (const l of debriefs) {
+      const said = /moves to ([\d.]+) kilos/.exec(l.text)
+      if (!said) continue
+      const next = days.slice(days.indexOf(l.day) + 1).find(d => routineOf[d] === routineOf[l.day] && openedAt(d, l.ex) != null)
+      if (!next) continue
+      claims++
+      expect(+said[1], `${l.day} ${l.ex}: ${l.text} -> ${next}`).toBe(openedAt(next, l.ex))
+    }
+    expect(claims).toBeGreaterThan(20)
+  })
   test.todo('check 14: nothing during a normal set, nothing after the go line (turned on in R3-2a)')
   test.todo('check 15: hold lines are time only (psych 6, later step T5)')
 
@@ -91,8 +172,17 @@ describe('voice guardrails (psych report section 6)', () => {
 
   test.todo('check 20: speech per rest is at most 25% of the rest (turned on in R3-2b)')
   test.todo('check 21: words per workout stay under about 500 (turned on in R3-2b)')
-  test.todo('check 22: a debrief is 3 to 12 words, 20 on an event (turned on in R3-1)')
-  test.todo('check 23: praise words in at most 1 of 4 debriefs, never twice in a row (turned on in R3-1)')
+  it('check 22: a debrief is 3 to 12 words, 20 on an event (the bare number is allowed when there is nothing else true to say, S8)', () => {
+    for (const { text } of debriefs) {
+      expect(wordCount(text), text).toBeLessThanOrEqual(EVENT.test(text) ? 20 : 12)
+      if (wordCount(text) < 3) expect(text).toMatch(/^\d+\.$/)
+    }
+  })
+  it('check 23: praise words in at most 1 of 4 debriefs, never twice in a row', () => {
+    const praised = debriefs.map(l => PRAISE.test(l.text))
+    expect(praised.filter(Boolean).length).toBeLessThanOrEqual(debriefs.length / 4)
+    praised.forEach((p, i) => { if (i && p) expect(praised[i - 1]).toBe(false) })
+  })
   test.todo('check 24: no colour line repeats inside one workout, cue lines exempt (turned on in R3-2b)')
   test.todo('check 25: the same closer in at most 2 of any 5 workouts (turned on in R3-2b)')
   test.todo('check 26: the same insight kind not two workouts running (psych 6, later step T3)')
@@ -100,7 +190,10 @@ describe('voice guardrails (psych report section 6)', () => {
   it('check 27: no superlatives outside a record line', () => free(list(['incredible', 'amazing', 'perfect', 'awesome', 'crushed', 'smashed']), { skipRecord: true }))
   it('check 28: no "we" crediting the lifter\'s work', () => free(list(['we'])))
   it('check 29: no rhetorical questions', () => free(/\?/))
-  test.todo('check 30: the number sits in the first three words of a debrief and of a call (turned on in R3-1, R3-2a for the call)')
+  it('check 30: the number sits in the first three words of a debrief', () => {
+    for (const { text } of debriefs) expect(text.split(/\s+/).slice(0, 3).join(' '), text).toMatch(/\d/)
+  })
+  test.todo('check 30 (the call): the number sits in the first three words of a call (turned on in R3-2a)')
 
   // The other style packs are T6: every line that breaks a check, named.
   test.todo('check 5: calm lastSet "Final set. Good form all the way." claims form (psych 6, later step T6)')
