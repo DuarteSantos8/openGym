@@ -1,0 +1,102 @@
+import { describe, it, expect } from 'vitest'
+import { factsFor, LADDERS } from './voice-facts.js'
+
+const NOW = new Date(2026, 10, 19, 18, 30).getTime() // a Thursday evening
+const iso = (off) => { const d = new Date(NOW); d.setDate(d.getDate() + off); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0') }
+const set = (w, r, extra = {}) => ({ w, r, done: true, ...extra })
+const wk = (off, over = {}) => ({ d: iso(off), start: new Date(iso(off) + 'T10:00:00').getTime(), routineId: 'r1', name: 'Push', entries: [{ id: 'x1', sets: [set(100, 5)] }], ...over })
+const active = (over = {}) => ({ entries: [{ id: 'x1', sets: [set(100, 5, { at: 1 })] }], ...over })
+const kinds = fs => fs.map(f => f.kind)
+const get = (fs, k) => fs.find(f => f.kind === k)?.vals
+// Old enough history, so the 14-day rule passes.
+const base = [wk(-30), wk(-20)]
+
+describe('voice-facts', () => {
+  it('start, first week of use: only dayPart and weekCount', () => {
+    expect(kinds(factsFor({ workouts: [], active: active() }, 'start', { now: NOW }))).toEqual(['dayPart', 'weekCount'])
+  })
+
+  it('last week empty at this point: no weekVsSamePoint', () => {
+    const S = { workouts: [...base, wk(-1)], active: active() }
+    expect(get(factsFor(S, 'start', { now: NOW }), 'weekVsSamePoint')).toBeUndefined()
+  })
+
+  it('3 this week vs 2 at the same point: weekVsSamePoint; 2 vs 3: none', () => {
+    const last = [wk(-10), wk(-9)] // Mon, Tue of last week
+    const S = { workouts: [...base, ...last, wk(-3), wk(-1)], active: active() }
+    expect(get(factsFor(S, 'start', { now: NOW }), 'weekVsSamePoint')).toEqual({ n: 3, before: 2 })
+    const behind = { workouts: [...base, wk(-10), wk(-9), wk(-8), wk(-3)], active: active() }
+    expect(get(factsFor(behind, 'start', { now: NOW }), 'weekVsSamePoint')).toBeUndefined()
+  })
+
+  it('Sunday week start moves the week', () => {
+    const sunday = wk(-4) // Sun 15 Nov
+    expect(get(factsFor({ workouts: [...base, sunday], active: active(), weekStart: 0 }, 'start', { now: NOW }), 'weekCount')).toEqual({ n: 2 })
+    expect(get(factsFor({ workouts: [...base, sunday], active: active() }, 'start', { now: NOW }), 'weekCount')).toEqual({ n: 1 })
+  })
+
+  it('finish counts the unsaved workout', () => {
+    const last = [wk(-10), wk(-9)]
+    const w = wk(0, { entries: [{ id: 'x1', sets: [set(200, 5)] }], end: NOW })
+    const S = { workouts: [...base, ...last, wk(-3)], weekTarget: 3, scheduleMode: 'rotation' }
+    const f = factsFor(S, 'finish', { now: NOW, workout: w })
+    expect(get(f, 'weekCount')).toEqual({ n: 2 })
+    expect(get(f, 'weekTotal')).toEqual({ kg: 1500 })
+    expect(get(f, 'weekLeft')).toEqual({ left: 1 })
+  })
+
+  it('trend4w picks the first exercise with a rising estimate, none when it fell', () => {
+    const mk = (kg, off) => wk(off, { entries: [{ id: 'x1', sets: [set(kg, 5)] }] })
+    const S = { workouts: [...base, mk(100, -25), mk(105, -14), mk(110, -3)], active: { entries: [{ id: 'x9', sets: [] }, { id: 'x1', sets: [] }] } }
+    expect(get(factsFor(S, 'start', { now: NOW }), 'trend4w')).toMatchObject({ id: 'x1', kg: expect.any(Number) })
+    const down = { ...S, workouts: [...base, mk(110, -25), mk(105, -14), mk(100, -3)] }
+    expect(get(factsFor(down, 'start', { now: NOW }), 'trend4w')).toBeUndefined()
+  })
+
+  it('todayVsUsual needs 4 past sessions and says more only above 1.1x', () => {
+    const past = n => Array.from({ length: n }, (_, i) => wk(-30 + i))
+    const big = (kg) => wk(0, { entries: [{ id: 'x1', sets: [set(kg, 5)] }] })
+    expect(get(factsFor({ workouts: past(3) }, 'finish', { now: NOW, workout: big(200) }), 'todayVsUsual')).toBeUndefined()
+    expect(get(factsFor({ workouts: past(4) }, 'finish', { now: NOW, workout: big(200) }), 'todayVsUsual')).toEqual({ name: 'Push' })
+    expect(get(factsFor({ workouts: past(4) }, 'finish', { now: NOW, workout: big(105) }), 'todayVsUsual')).toBeUndefined()
+  })
+
+  it('milestone at start for the 100th workout', () => {
+    const S = { workouts: Array.from({ length: 99 }, (_, i) => wk(-300 + i)), active: active() }
+    expect(get(factsFor(S, 'start', { now: NOW }), 'milestone')).toEqual({ what: 'workouts', n: 100 })
+  })
+
+  it('milestone on the set that crosses 1,000 work sets, not on the next', () => {
+    const many = { d: iso(-30), entries: [{ id: 'x1', sets: Array.from({ length: 999 }, () => set(1, 1)) }] }
+    const a = { entries: [{ id: 'x1', sets: [set(1, 1, { at: 1 }), set(1, 1, { at: 2 })] }] }
+    const first = { entries: [{ id: 'x1', sets: [set(1, 1, { at: 1 }), set(1, 1, { done: false })] }] }
+    expect(get(factsFor({ workouts: [many], active: first }, 'set', { now: NOW }), 'milestone')).toEqual({ what: 'sets', n: 1000 })
+    expect(get(factsFor({ workouts: [many], active: a }, 'set', { now: NOW }), 'milestone')).toBeUndefined()
+  })
+
+  it('finish: a rung crossed during the workout', () => {
+    const many = { d: iso(-30), entries: [{ id: 'x1', sets: Array.from({ length: 998 }, () => set(1, 1)) }] }
+    const w = wk(0, { entries: [{ id: 'x1', sets: [set(1, 1), set(1, 1), set(1, 1)] }] })
+    expect(get(factsFor({ workouts: [many] }, 'finish', { now: NOW, workout: w }), 'milestone')).toEqual({ what: 'sets', n: 1000 })
+  })
+
+  it('streak from 2 weeks', () => {
+    const S = { workouts: [wk(-30), wk(-20), wk(-13), wk(-6)], active: active() }
+    const v = get(factsFor(S, 'start', { now: NOW }), 'streak')
+    expect(v?.weeks).toBeGreaterThanOrEqual(2)
+  })
+
+  it('records with one PR carries the exercise name', () => {
+    const S = { workouts: base, customEx: [{ id: 'x1', n: 'Test Press' }] }
+    expect(get(factsFor(S, 'finish', { now: NOW, workout: wk(0, { prs: ['x1'] }) }), 'records')).toEqual({ n: 1, name: 'Test Press' })
+  })
+
+  it('dayPart boundaries', () => {
+    const part = (h, m = 0) => get(factsFor({ workouts: [], active: active() }, 'start', { now: new Date(2026, 10, 19, h, m).getTime() }), 'dayPart').part
+    expect([part(4, 59), part(5), part(12), part(17), part(22)]).toEqual(['night', 'morning', 'afternoon', 'evening', 'night'])
+  })
+
+  it('ladders are ascending', () => {
+    for (const l of Object.values(LADDERS)) expect([...l].sort((a, b) => a - b)).toEqual(l)
+  })
+})
