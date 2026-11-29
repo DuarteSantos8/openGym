@@ -477,8 +477,12 @@ test('a signed-out server profile goes first, and a server refusal leaves the ho
   const first = await user()
   await page.evaluate(() => { location.hash = '#/account' })
   await expect(mode(page)).toHaveAttribute('data-mode', 'account')
+  expect(await page.evaluate(() => localStorage.getItem('gym_owner')), 'the signed-in tab owns the copy').toBeTruthy()
   await page.locator('[data-signout]').evaluate(el => el.click())
   await expect.poll(async () => (await page.request.get('/api/me')).status()).toBe(401)
+  // The server ends the session before this tab clears its own copy (clearLocalSession runs once
+  // the logout answer arrives), so seed the device workout only after the tab is signed out too.
+  await expect.poll(() => page.evaluate(() => localStorage.getItem('gym_owner'))).toBeNull()
   const deviceWorkout = workout(17, 'bench-press', 1)
   await page.evaluate(w => {
     localStorage.setItem('gym_guest', '1')
