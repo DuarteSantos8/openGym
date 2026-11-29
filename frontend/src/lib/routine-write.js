@@ -80,6 +80,8 @@ function applyWarmups(S, slot, want, unit, at, problems, typedWork = null) {
         else pct = (own / work) * 100
       }
       // Checked before rounding: a load just above zero is not the body alone, nor 95.4% a 95% row.
+      // To a millionth of a percent first, so float error does not refuse an exact 5% or 95%.
+      if (pct != null) pct = Math.round(pct * 1e6) / 1e6
       if (pct == null || (pct !== 0 && (pct < OWN_PCT_MIN || pct > OWN_PCT_MAX))) {
         problems.push({ field: here, problem: `the load is ${Math.round(pct * 10) / 10}% of the work weight; a warm-up sits between ${OWN_PCT_MIN}% and ${OWN_PCT_MAX}% (0: the body alone)` }); return
       }

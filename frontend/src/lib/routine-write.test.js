@@ -130,6 +130,11 @@ describe('warm-ups', () => {
     expect(r.routine.ex[0].weight).toBe(45.4)
     expect(r.routine.ex[0].warmupRows).toEqual([{ wp: 5, r: 10 }])
   })
+  test('float error does not refuse an exact 5% or 95%', () => {
+    const r = updateRoutine(base(), 'r1', { exercises: [{ exercise: '0025', weight: 20.1, warmups: [{ weight: 1.005, reps: 10 }, { weight: 19.095, reps: 1 }] }, { exercise: '0025' }] })
+    expect(r.problems).toBeUndefined()
+    expect(r.routine.ex[0].warmupRows).toEqual([{ wp: 5, r: 10 }, { wp: 95, r: 1 }])
+  })
   test('holds, cardio and too many rows are refused', () => {
     const r = createRoutine(base(), { name: 'X', exercises: [
       { exercise: 'plank', seconds: 60, warmups: [{ percent: 50, reps: 5 }] },
