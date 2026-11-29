@@ -1,11 +1,38 @@
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { test } from 'node:test';
 
 const repoRoot = fileURLToPath(new URL('../../', import.meta.url));
 const readRepo = (path) => readFileSync(new URL(`../../${path}`, import.meta.url), 'utf8');
+
+// The repository's files, from git when this is a checkout. A container build or a CI image
+// without git (GitLab's node:*-alpine job) has no `git ls-files`, so walk the tree instead and
+// keep the check running there rather than skipping it.
+const WALK_SKIP = new Set(['.git', 'node_modules', 'dist', 'dist-demo', 'dist-cloud', 'build',
+  'coverage', 'e2e-results', 'e2e-report', 'Pods', '.gradle']);
+function repoFiles() {
+  try {
+    // Run at the repository root with --full-name: git ls-files scopes itself to the working
+    // directory, so from api/test/ it would only ever see api/test/.
+    return execFileSync('git', ['ls-files', '--full-name'],
+      { cwd: repoRoot, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim().split('\n');
+  } catch {
+    const files = [];
+    const walk = (dir) => {
+      for (const entry of readdirSync(join(repoRoot, dir), { withFileTypes: true })) {
+        if (WALK_SKIP.has(entry.name)) continue;
+        const path = dir ? `${dir}/${entry.name}` : entry.name;
+        if (entry.isDirectory()) walk(path);
+        else if (entry.isFile()) files.push(path);
+      }
+    };
+    walk('');
+    return files;
+  }
+}
 
 test('Vercel config does not carry the trusted proxy secret header', () => {
   assert.doesNotMatch(readRepo('frontend/vercel.json'), /x-proxy-secret/i);
@@ -26,9 +53,7 @@ test('hosted deployment instructions forbid committing the proxy secret or using
    variant of the old sentence must not slip past a single phrase check, so the assertions pin
    what each file says, not only one phrase it has to avoid. */
 test('every tracked file that mentions TRUST_PROXY_SECRET points at the runbook and never at the static rewrite', () => {
-  // Run at the repository root with --full-name: git ls-files scopes itself to the working
-  // directory, so from api/test/ it would only ever see api/test/.
-  const tracked = execFileSync('git', ['ls-files', '--full-name'], { cwd: repoRoot, encoding: 'utf8' }).trim().split('\n');
+  const tracked = repoFiles();
   const SELF = 'api/test/proxy-secret-deployment.test.js';
   const RUNBOOK = 'docs/next/CLOUD-SERVER.md';
   // Text files only: the repository tracks media assets too, and none of them documents anything.
