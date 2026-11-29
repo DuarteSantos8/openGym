@@ -24,6 +24,12 @@ describe('sortMembers', () => {
     expect(sortMembers(list, 'streak').map(x => x.member.id)).toEqual(['c', 'a', 'b', 'd'])
     expect(sortMembers(list, 'name', 'le').map(x => x.member.id)).toEqual(['c'])
   })
+  it('breaks ties by name instead of throwing (#1611)', () => {
+    const fresh = [m('c', 'Cleo'), m('a', 'Anna'), m('b', 'Ben')]
+    for (const sort of ['attention', 'last', 'streak', 'name']) {
+      expect(sortMembers(fresh, sort).map(x => x.member.name)).toEqual(['Anna', 'Ben', 'Cleo'])
+    }
+  })
   it('filters', () => {
     expect(sortMembers(list, 'name', '', 'pr').map(x => x.member.id)).toEqual(['c'])
     expect(sortMembers(list, 'name', '', 'attention').map(x => x.member.id)).toEqual(['b'])
