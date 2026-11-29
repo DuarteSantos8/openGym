@@ -358,7 +358,7 @@ export function briefingText(S, next, { restSec = 0 } = {}) {
     const members = unit.map(j => {
       const e = entries[j]
       const what = forWords(rowWords(workRow(e), e, modeOfEntry(e), exUnitOf(S, e.id)))
-      return what ? t(BRIEF.member, nameOf(e), what) : nameOf(e) && `${nameOf(e)}.`
+      return what ? t(BRIEF.member, nameOf(e), what) : nameOf(e) && t('{0}.', nameOf(e))
     })
     // circuit and intervals have their rounds in the group config; AMRAP and EMOM have none; a superset counts its rows
     const cfg = entry.sgCircuit
@@ -389,7 +389,7 @@ export function briefingText(S, next, { restSec = 0 } = {}) {
     ? (then ? tn('Then {0} set of {1} at {2}.', 'Then {0} sets of {1} at {2}.', n, amt, w) : tn('{0} set of {1} at {2}.', '{0} sets of {1} at {2}.', n, amt, w))
     : (then ? tn('Then {0} set of {1}.', 'Then {0} sets of {1}.', n, amt || w) : tn('{0} set of {1}.', '{0} sets of {1}.', n, amt || w))
   else if (n) sets = then ? tn('Then {0} set, starting with {1}.', 'Then {0} sets, starting with {1}.', n, forWords(first)) : tn('{0} set, starting with {1}.', '{0} sets, starting with {1}.', n, forWords(first))
-  return [nameOf(entry) && `${nameOf(entry)}.`, last && lastTimeLine(S, entry), today && t('Today, {0}.', today), top > 0 ? tn('{0} warm-up set, up to {1}.', '{0} warm-up sets, building up to {1}.', warm.length, weightWords(top, uw)) : '', sets, restLine].filter(Boolean).join(' ')
+  return [nameOf(entry) && t('{0}.', nameOf(entry)), last && lastTimeLine(S, entry), today && t('Today, {0}.', today), top > 0 ? tn('{0} warm-up set, up to {1}.', '{0} warm-up sets, building up to {1}.', warm.length, weightWords(top, uw)) : '', sets, restLine].filter(Boolean).join(' ')
 }
 
 const markBriefed = (S, idx, brief) => { const l = lastTimeLine(S, S.active.entries[idx]); if (l && brief.includes(l)) briefed.add(idx) }

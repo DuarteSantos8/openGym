@@ -158,6 +158,7 @@ export default {
   "{0} this week, {1} at this point last week.": "{0} diese Woche, {1} zum gleichen Zeitpunkt letzte Woche.",
   "{0} times {1}": "{0} mal {1}",
   "{0}, then {1}": "{0}, dann {1}",
+  "{0}.": "{0}.",
   "{0}, at {1}": "{0}, bei {1}",
   "Last week at this point, it was {0} workout.": "Letzte Woche war es zu diesem Zeitpunkt {0} Training.",
   "Last week at this point, it was {0} workouts.": "Letzte Woche waren es zu diesem Zeitpunkt {0} Trainings.",

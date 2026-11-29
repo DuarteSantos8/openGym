@@ -158,6 +158,7 @@ export default {
   "{0} this week, {1} at this point last week.": "এই সপ্তাহে {0}, গত সপ্তাহে এই সময়ে {1}।",
   "{0} times {1}": "{0} গুণ {1}",
   "{0}, then {1}": "{0}, তারপর {1}",
+  "{0}.": "{0}.",
   "{0}, at {1}": "{0}, {1}-এ",
   "Last week at this point, it was {0} workout.": "গত সপ্তাহে এই সময়ে ছিল {0}টি ওয়ার্কআউট।",
   "Last week at this point, it was {0} workouts.": "গত সপ্তাহে এই সময়ে ছিল {0}টি ওয়ার্কআউট।",

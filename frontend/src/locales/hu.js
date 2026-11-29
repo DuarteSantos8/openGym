@@ -158,7 +158,8 @@ export default {
   "{0} this week, {1} at this point last week.": "Ezen a héten {0}, a múlt héten ugyanekkor {1}.",
   "{0} times {1}": "{0} szorozva {1}",
   "{0}, then {1}": "{0}, majd {1}",
-  "{0}, at {1}": "{0}, itt: {1}",
+  "{0}.": "{0}.",
+  "{0}, at {1}": "{0}, ennyivel: {1}",
   "Last week at this point, it was {0} workout.": "Múlt héten ilyenkor {0} edzés volt.",
   "Last week at this point, it was {0} workouts.": "Múlt héten ilyenkor {0} edzés volt.",
   "{0} lifted this week, more than at this point last week.": "Ezen a héten ennyit mozgattál meg: {0}, többet, mint a múlt héten ugyanekkor.",
@@ -6313,7 +6314,7 @@ export default {
   "Play: {0}, {1}": "Lejátszás: {0}, {1}",
   // --- exercise briefing (#1393) ---
   "{0} warm-up set, up to {1}.": "{0} bemelegítő sorozat, legfeljebb {1}.",
-  "{0} warm-up sets, building up to {1}.": "{0} bemelegítő sorozat, egészen {1}-ig emelkedve.",
+  "{0} warm-up sets, building up to {1}.": "{0} bemelegítő sorozat, fokozatosan, legfeljebb {1}.",
   "Then {0} set of {1}.": "Utána {0} sorozat, {1}.",
   "Then {0} sets of {1}.": "Utána {0} sorozat, {1}.",
   "{0} set of {1}.": "{0} sorozat, {1}.",

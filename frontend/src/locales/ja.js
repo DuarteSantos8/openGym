@@ -3760,6 +3760,7 @@ export default {
   "{0} this week, {1} at this point last week.": "今週は{0}、先週の同じ時点では{1}回でした。",
   "{0} times {1}": "{0}かける{1}",
   "{0}, then {1}": "{0}、次に{1}",
+  "{0}.": "{0}。",
   "{0}, at {1}": "{0}、{1}で",
   "Last week at this point, it was {0} workout.": "先週のこの時点では、ワークアウトは{0}回でした。",
   "Last week at this point, it was {0} workouts.": "先週のこの時点では、ワークアウトは{0}回でした。",
