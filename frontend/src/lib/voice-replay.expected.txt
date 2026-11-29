@@ -20,8 +20,8 @@
 2026-09-21 finish: Done in 55 minutes. More work than your usual Push. Workout 1 this week. Good work.
 2026-09-22 start: Good evening. Let’s get to work. 2 workouts this week, 1 at this point last week. Row is up 14.3 kilos over 4 weeks.
 2026-09-22 finish: Done in 55 minutes. 7,770 kilos lifted this week, more than at this point last week. More work than your usual Pull. Workout 2 this week. Good work.
-2026-09-24 set: 250 sets, all time.
 2026-09-24 start: A late one. Let’s get to work. 3 workouts this week, 2 at this point last week. 28 weeks in a row.
+2026-09-24 set: 250 sets, all time.
 2026-09-24 finish: Done in 55 minutes. 11,700 kilos lifted this week, more than at this point last week. More work than your usual Legs. Workout 3 this week. Good work.
 2026-09-26 start: Good morning. Let’s get to work. 4 workouts this week, 3 at this point last week. barbell bench press is up 14.3 kilos over 4 weeks.
 2026-09-26 finish: Done in 55 minutes. A new best on barbell bench press today. 15,660 kilos lifted this week, more than at this point last week. Workout 4 this week. Good work.
@@ -35,8 +35,8 @@
 2026-10-12 finish: Done in 55 minutes. Workout 1 this week. Good work.
 2026-10-13 start: Good afternoon. Let’s get to work. barbell full squat is up 9.5 kilos over 4 weeks. 30 weeks in a row.
 2026-10-13 finish: Done in 55 minutes. Workout 2 this week. Good work.
-2026-10-15 set: 250,000 kilos lifted, all time.
 2026-10-15 start: Good evening. Let’s get to work. barbell bench press is up 9.5 kilos over 4 weeks. 30 weeks in a row.
+2026-10-15 set: 250,000 kilos lifted, all time.
 2026-10-15 finish: Done in 55 minutes. Workout 3 this week. Good work.
 2026-10-17 start: A late one. Let’s get to work. 30 weeks in a row.
 2026-10-17 finish: Done in 55 minutes. Workout 4 this week. Good work.

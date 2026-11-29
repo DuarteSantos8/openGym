@@ -19,7 +19,7 @@ import { speak, hush, voiceState, onVoices, refreshVoices, langName, speechLang,
 import { isNatural, autoNatural, NATURAL_VOICES, NATURAL_MB, naturalState, onNatural, refreshNatural, downloadNatural, cancelNatural, removeNatural, readPrefs, writePrefs } from '../lib/natural-voice.js'
 import { sampleCue, cues } from '../lib/spoken-cues.js'
 import { confirmSheet } from '../sheets.jsx'
-import { MOMENTS, MOMENT_COPY, STYLE_COPY, CUE_LEVELS, LEVEL_COPY, cueStyleOf, cueLevelOf, linesFor, ownLines, setOwnLines, startOwnFrom, hasOwnLines, sampleLine, LINES_MAX, LINE_MAX } from '../lib/voice-styles.js'
+import { MOMENTS, MOMENT_COPY, STYLE_COPY, CUE_LEVELS, LEVEL_COPY, cueStyleOf, cueLevelOf, readNotesOn, linesFor, ownLines, setOwnLines, startOwnFrom, hasOwnLines, sampleLine, LINES_MAX, LINE_MAX } from '../lib/voice-styles.js'
 import { voiceClipsOf, addVoiceClip, removeVoiceClip, CLIPS_PER_MOMENT, CLIP_SEC } from '../lib/voice-clips.js'
 import { MOBILE } from '../lib/mobile.js'
 import { mediaStore } from '../lib/media-store.js'
@@ -580,6 +580,11 @@ export default function VoiceSettings({ openList }) {
       <Section title={t('How much it says')}>
         {CUE_LEVELS.map(id => <Row key={id} icon="speaker" iconTint="var(--teal)" title={t(LEVEL_COPY[id][0])} subtitle={t(LEVEL_COPY[id][1])}
           accessory={cueLevelOf(S) === id ? 'check' : 'none'} onClick={() => update(s => { s.cueLevel = id })} />)}
+      </Section>
+      <Section>
+        <Row icon="note" iconTint="var(--teal)" title={t('Read my notes')} subtitle={t('Each exercise’s note, read when it starts.')}>
+          <Switch checked={readNotesOn(S)} onChange={v => update(s => { s.readNotes = v })} />
+        </Row>
       </Section>
       {/* Where your own voice goes in (TestFlight 11-08: "upload my own voice, or a file"): said
           up front, since the clips sit one tap down, in each moment's sheet. */}

@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, test } from 'vitest'
-import { PACKS, MOMENTS, STYLE_IDS, cueStyleOf, linesFor, pickLine, setOwnLines, startOwnFrom, ownLines, hasOwnLines, _resetPicks, LINES_MAX, sampleLine, CUE_LEVELS, cueLevelOf, LEVEL_COPY, NEWS } from './voice-styles.js'
+import { PACKS, MOMENTS, STYLE_IDS, cueStyleOf, linesFor, pickLine, setOwnLines, startOwnFrom, ownLines, hasOwnLines, _resetPicks, LINES_MAX, sampleLine, CUE_LEVELS, cueLevelOf, readNotesOn, LEVEL_COPY, NEWS } from './voice-styles.js'
 import { t } from './i18n-core.js'
 
 afterEach(() => _resetPicks())
@@ -99,4 +99,10 @@ describe('the lines that know the numbers', () => {
       }
     }
   })
+})
+
+test('reading notes aloud is off until switched on', () => {
+  expect(readNotesOn({})).toBe(false)
+  expect(readNotesOn({ readNotes: 'yes' })).toBe(false)
+  expect(readNotesOn({ readNotes: true })).toBe(true)
 })

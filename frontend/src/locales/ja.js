@@ -6243,4 +6243,6 @@ export default {
   "Then {0} sets of {1} at {2}.": "その後、{2}で{1}を{0}セット。",
   "{0} set of {1} at {2}.": "{2}で{1}を{0}セット。",
   "{0} sets of {1} at {2}.": "{2}で{1}を{0}セット。",
+  "Read my notes": "メモを読み上げる",
+  "Each exercise’s note, read when it starts.": "各種目のメモを、始まるときに読み上げます。",
 }

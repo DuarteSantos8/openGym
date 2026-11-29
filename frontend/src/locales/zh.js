@@ -6311,4 +6311,6 @@ export default {
   "Then {0} sets of {1} at {2}.": "然后 {0} 组，{1}，{2}。",
   "{0} set of {1} at {2}.": "{0} 组，{1}，{2}。",
   "{0} sets of {1} at {2}.": "{0} 组，{1}，{2}。",
+  "Read my notes": "朗读我的笔记",
+  "Each exercise’s note, read when it starts.": "每个动作的笔记，在开始时朗读。",
 }

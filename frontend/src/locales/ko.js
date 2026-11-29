@@ -6311,4 +6311,6 @@ export default {
   "Then {0} sets of {1} at {2}.": "그다음 {2}으로 {1}씩 {0}세트.",
   "{0} set of {1} at {2}.": "{2}으로 {1}씩 {0}세트.",
   "{0} sets of {1} at {2}.": "{2}으로 {1}씩 {0}세트.",
+  "Read my notes": "내 메모 읽어 주기",
+  "Each exercise’s note, read when it starts.": "각 운동의 메모를 시작할 때 읽어 줍니다.",
 }

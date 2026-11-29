@@ -144,6 +144,9 @@ export const cueStyleOf = S => (STYLE_IDS.includes(S?.cueStyle) ? S.cueStyle : '
 /** How much a profile has the app say. */
 export const cueLevelOf = S => (CUE_LEVELS.includes(S?.cueLevel) ? S.cueLevel : 'rest')
 
+/** Whether the profile has each exercise's note read aloud (off until switched on). */
+export const readNotesOn = S => S?.readNotes === true
+
 const cleanLine = l => String(l ?? '').replace(/\s+/g, ' ').trim().slice(0, LINE_MAX)
 
 /** The own lines of a moment, cleaned (blank ones dropped, at most LINES_MAX). */

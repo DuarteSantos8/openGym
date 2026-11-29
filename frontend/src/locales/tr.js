@@ -6311,4 +6311,6 @@ export default {
   "Then {0} sets of {1} at {2}.": "Sonra {0} set, {1}, {2} ile.",
   "{0} set of {1} at {2}.": "{0} set, {1}, {2} ile.",
   "{0} sets of {1} at {2}.": "{0} set, {1}, {2} ile.",
+  "Read my notes": "Notlarımı oku",
+  "Each exercise’s note, read when it starts.": "Her egzersizin notu, başlarken okunur.",
 }

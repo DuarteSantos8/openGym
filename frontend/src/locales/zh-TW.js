@@ -6304,4 +6304,6 @@ export default {
   "Then {0} sets of {1} at {2}.": "然後 {0} 組，{1}，{2}。",
   "{0} set of {1} at {2}.": "{0} 組，{1}，{2}。",
   "{0} sets of {1} at {2}.": "{0} 組，{1}，{2}。",
+  "Read my notes": "朗讀我的筆記",
+  "Each exercise’s note, read when it starts.": "每個動作的筆記，在開始時朗讀。",
 }

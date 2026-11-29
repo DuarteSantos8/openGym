@@ -9,6 +9,7 @@ import { workoutsLeft } from './week-left.js'
 import { sessionVolume, workoutAt, doneUnits } from './history.js'
 import { isWarmupRow } from './workout-model.js'
 import { EXIDX } from './exercises.js'
+import { exerciseNameFor } from './i18n-core.js'
 
 // Round and sparse. Tonnes are volume / 1000, in the profile's unit (stored weights are in S.unit, not always kg).
 export const LADDERS = {
@@ -20,7 +21,8 @@ export const LADDERS = {
 const DAY = 86400000
 // The upper middle on an even count, on purpose: a stricter bar, never a false "more than usual".
 const median = a => { const s = [...a].sort((x, y) => x - y); return s[Math.floor(s.length / 2)] }
-const exName = (S, id) => EXIDX[id]?.n || (S.customEx || []).find(c => c.id === id)?.n || id
+// The name the set line says: the catalogue name in the app's language, else the custom exercise's.
+const exName = (S, id) => (EXIDX[id] ? exerciseNameFor(EXIDX[id]) : (S.customEx || []).find(c => c.id === id)?.n) || id
 const crossed = (kind, before, after) => LADDERS[kind].filter(r => before < r && after >= r).slice(-1)
   .map(n => ({ kind: 'milestone', vals: { what: kind, n } }))
 
@@ -95,7 +97,7 @@ export function factsFor(S, moment, { now, workout } = {}) {
     const strength = insightsFor(S, { from, to: today }, { topN: 50 }).strength
     for (const e of S.active?.entries || []) {
       const t = strength.find(x => x.id === e.id)
-      if (t && t.sessions >= 3 && t.delta > 0) { facts.push({ kind: 'trend4w', vals: { id: t.id, name: t.name, kg: t.delta } }); break }
+      if (t && t.sessions >= 3 && t.delta > 0) { facts.push({ kind: 'trend4w', vals: { id: t.id, name: exName(S, t.id), kg: t.delta } }); break }
     }
     if (LADDERS.workouts.includes(saved.length + 1)) facts.push({ kind: 'milestone', vals: { what: 'workouts', n: saved.length + 1 } })
     const weeks = streakInfo(S, today).current

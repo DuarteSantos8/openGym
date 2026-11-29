@@ -6277,4 +6277,6 @@ export default {
   "Then {0} sets of {1} at {2}.": "Sau đó {0} hiệp, {1} với {2}.",
   "{0} set of {1} at {2}.": "{0} hiệp, {1} với {2}.",
   "{0} sets of {1} at {2}.": "{0} hiệp, {1} với {2}.",
+  "Read my notes": "Đọc ghi chú của tôi",
+  "Each exercise’s note, read when it starts.": "Ghi chú của từng bài tập, đọc khi bài bắt đầu.",
 };

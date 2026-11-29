@@ -6358,4 +6358,6 @@ export default {
   "Then {0} sets of {1} at {2}.": "Sedan {0} set à {1} med {2}.",
   "{0} set of {1} at {2}.": "{0} set à {1} med {2}.",
   "{0} sets of {1} at {2}.": "{0} set à {1} med {2}.",
+  "Read my notes": "Läs upp mina anteckningar",
+  "Each exercise’s note, read when it starts.": "Varje övnings anteckning, uppläst när den börjar.",
 }

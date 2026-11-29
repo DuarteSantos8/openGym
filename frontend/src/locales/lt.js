@@ -6307,4 +6307,6 @@ export default {
   "Then {0} sets of {1} at {2}.": {"one":"Tada {0} serija: {1}, svoris {2}.","few":"Tada {0} serijos: {1}, svoris {2}.","many":"Tada {0} serijos: {1}, svoris {2}.","other":"Tada {0} serijų: {1}, svoris {2}."},
   "{0} set of {1} at {2}.": "{0} serija: {1}, svoris {2}.",
   "{0} sets of {1} at {2}.": {"one":"{0} serija: {1}, svoris {2}.","few":"{0} serijos: {1}, svoris {2}.","many":"{0} serijos: {1}, svoris {2}.","other":"{0} serijų: {1}, svoris {2}."},
+  "Read my notes": "Skaityti mano užrašus",
+  "Each exercise’s note, read when it starts.": "Kiekvieno pratimo užrašas, perskaitomas jam prasidėjus.",
 }

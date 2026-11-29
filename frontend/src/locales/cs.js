@@ -6277,4 +6277,6 @@ export default {
   "Then {0} sets of {1} at {2}.": {"one":"Pak {0} série po {1}, váha {2}.","few":"Pak {0} série po {1}, váha {2}.","many":"Pak {0} série po {1}, váha {2}.","other":"Pak {0} sérií po {1}, váha {2}."},
   "{0} set of {1} at {2}.": "{0} série po {1}, váha {2}.",
   "{0} sets of {1} at {2}.": {"one":"{0} série po {1}, váha {2}.","few":"{0} série po {1}, váha {2}.","many":"{0} série po {1}, váha {2}.","other":"{0} sérií po {1}, váha {2}."},
+  "Read my notes": "Číst moje poznámky",
+  "Each exercise’s note, read when it starts.": "Poznámka ke každému cviku, přečtená při jeho začátku.",
 }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { factLine, startText, finishText, weightWords } from './voice-lines.js'
+import { factLine, startText, finishText, weightWords, speakableNote, speechMs } from './voice-lines.js'
 import { FACT_LINES, CLOSERS, NEWS } from './voice-styles.js'
 import { _setLangState } from './i18n-core.js'
 import de from '../locales/de.js'
@@ -70,5 +70,31 @@ describe('voice-lines', () => {
     expect(src.filter(k => !(k in de))).toEqual([])
     expect(NEWS.closer in de).toBe(true)
     expect(weightWords(1, 'kg')).toBe('1 kilo')
+  })
+})
+
+describe('speakableNote', () => {
+  it('drops symbols and emoji, and keeps the words', () => {
+    const out = speakableNote('SESIÓN: máx. ~75 min · 4x8 → RIR 2 💪 *tempo* #3 a_b | c')
+    expect(out).not.toMatch(/[~·→*#_|💪]/u)
+    expect(out).toContain('4x8')
+    expect(out).toContain('RIR 2')
+  })
+  it('turns line breaks into sentence ends', () => {
+    expect(speakableNote('Grip wide\nElbows in.\n\nPause at the bottom')).toBe('Grip wide. Elbows in. Pause at the bottom.')
+  })
+  it('stops at the end of the sentence that passes the limit, and keeps that sentence whole', () => {
+    const note = Array.from({ length: 60 }, (_, i) => `Sentence number ${i} is here.`).join(' ')
+    const out = speakableNote(note)
+    expect(out.endsWith('here.')).toBe(true)
+    expect(out.length).toBeLessThan(note.length)
+    expect(speechMs(out)).toBeGreaterThanOrEqual(30000)
+    expect(speechMs(out.slice(0, out.lastIndexOf('. ') + 1))).toBeLessThan(30000)
+  })
+  it('keeps a short note whole and says nothing for none', () => {
+    expect(speakableNote('Slow down.')).toBe('Slow down.')
+    expect(speakableNote('')).toBe('')
+    expect(speakableNote(undefined)).toBe('')
+    expect(speakableNote(' · ~ ')).toBe('')
   })
 })

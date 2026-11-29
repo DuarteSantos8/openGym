@@ -6251,4 +6251,6 @@ export default {
   "Then {0} sets of {1} at {2}.": "Så {0} sæt á {1} med {2}.",
   "{0} set of {1} at {2}.": "{0} sæt á {1} med {2}.",
   "{0} sets of {1} at {2}.": "{0} sæt á {1} med {2}.",
+  "Read my notes": "Læs mine noter op",
+  "Each exercise’s note, read when it starts.": "Hver øvelses note, læst op når den starter.",
 }

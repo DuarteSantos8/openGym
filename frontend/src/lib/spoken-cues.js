@@ -27,7 +27,7 @@
 // waits for a clip to finish, and a clip for the lines before it (by an estimate of how long
 // they take to say, since a phone's voice only says when it took a line, not when it is done).
 import { isWarmupRow, isSideSet } from './workout-model.ts'
-import { modeOf, supersetUnits, lastEntryFor } from './history.ts'
+import { modeOf, supersetUnits, lastEntryFor, exNoteFor } from './history.ts'
 import { fmtNum } from './format.ts'
 import { t, tn, tnf, exerciseNameFor, dateLocale } from './i18n-core.ts'
 import { EXIDX } from './exercises.ts'
@@ -35,11 +35,11 @@ import { viewEntry, exUnitOf, shownWeight } from './ex-unit.js'
 import { speak, hush, voiceOpts, speechRateNum } from './speech.js'
 import { useCaption, caption } from './voice-caption.js'
 import { isNatural } from './natural-voice.js'
-import { weightWords, speechMs, factLine, startText, finishText, usedKinds } from './voice-lines.js'
+import { weightWords, speechMs, factLine, startText, finishText, usedKinds, speakableNote } from './voice-lines.js'
 import { factsFor } from './voice-facts.js'
 import { rankFacts, noteSaid } from './voice-news.js'
 import { prepareNative } from './rest-alert.js'
-import { pickLine, linesFor, cueLevelOf, cueStyleOf, NEWS, BRIEF } from './voice-styles.js'
+import { pickLine, linesFor, cueLevelOf, cueStyleOf, readNotesOn, NEWS, BRIEF } from './voice-styles.js'
 import { setOutcome } from './set-outcome.js'
 import { sessionHistory } from './backfill.js'
 import { pickClip, voiceClipsOf } from './voice-clips.js'
@@ -252,10 +252,18 @@ function readSaid() {
   try { const v = JSON.parse(saidGet()); return Array.isArray(v) ? v.filter(x => x && typeof x.kind === 'string' && Number.isFinite(x.at)) : [] } catch { return [] }
 }
 function writeSaid(list) { try { saidSet(JSON.stringify(list)) } catch { /* storage full or blocked: say it again next time */ } }
+// The exercises whose note was read this workout (by entry index).
+const notesRead = new Set()
+// An exercise's note, said once on its first set: the slot's note, else the exercise's own. The
+// lifter's own words, so no level or style silences it.
+function noteLine(S, idx) {
+  const entry = S.active.entries[idx]
+  if (!readNotesOn(S) || !entry || notesRead.has(idx) || started(entry)) return ''
+  notesRead.add(idx)
+  return speakableNote(entry.target?.note || exNoteFor(S, entry.id) || '')
+}
 // The milestones said mid-workout ({ what, n }), so the recap does not say them again.
 let milestonesSaid = []
-// The facts whose line made it into the spoken text (the word budget cuts the rest).
-// lean: a substring match, so a line that is part of another would count; compare per fact if lines ever nest.
 
 // What beat last time, in words: "1 rep", "2.5 kilos" (the unit the exercise is shown in).
 function beatLine(S, entry, beat) {
@@ -375,6 +383,8 @@ export const cues = {
       if (line) { milestonesSaid.push(ms.vals); say(S, line) }
     }
     if (brief) say(S, brief)
+    const note = noteLine(S, next.idx)
+    if (note) say(S, note)
     if (level === 'end' || ((news || brief) && level === 'rest')) return
     if (wasRecord && level !== 'every') return
     moment(S, m)
@@ -401,6 +411,7 @@ export const cues = {
     const S = live()
     recordFor = newsFor = null
     milestonesSaid = []
+    notesRead.clear()
     const entry = S?.active?.entries?.[Number.isInteger(S?.active?.cur) ? S.active.cur : 0]
     const i = (entry?.sets || []).findIndex(notDone)
     if (!entry || i < 0) return
@@ -417,6 +428,8 @@ export const cues = {
     if (brief) say(S, brief)
     else say(S, setCueText(S, entry, i, { name: nameOf(entry) || null }))
     if (!brief && cueLevelOf(S) !== 'end' && cueStyleOf(S) !== 'own') { const intro = introLine(S, { idx: S.active.entries.indexOf(entry), i }); if (intro) say(S, intro) }
+    const note = noteLine(S, S.active.entries.indexOf(entry))
+    if (note) say(S, note)
     cues.prepareFixed()
   },
   /** Has the Natural voice make the lines that never change ahead (so they play at once): the
@@ -440,12 +453,15 @@ export const cues = {
     if (text) say(S, text)
     const next = nextSetAfter(S.active, forIdx)
     if (text && next && cueLevelOf(S) !== 'end' && cueStyleOf(S) !== 'own') { const intro = introLine(S, next); if (intro) say(S, intro) }
+    const note = noteLine(S, forIdx)
+    if (note) say(S, note)
   },
   /** The workout is being saved (sheets.jsx doFinishWorkout, before it is cleared): how long it
    *  took, the minutes the summary shows (`w`, the workout as built: its end is cut at a pause). */
   finished(S, w) {
     const A = S?.active
     recordFor = newsFor = null
+    notesRead.clear()
     if (!A || A.backfill || !live() || cueStyleOf(S) === 'own' || !(A.entries || []).some(e => (e.sets || []).some(x => x.done && !isWarmupRow(x)))) return
     const min = Math.floor(((Number(w?.end) || 0) - (Number(w?.start) || 0)) / 60000)
     try {

@@ -4657,6 +4657,7 @@ export const PT_BR_OVERRIDES = {
   "{0} set, starting with {1}.": "{0} série, começando com {1}.",
   "{0} sets, starting with {1}.": "{0} séries, começando com {1}.",
   "You have {0} to rest. Get everything ready.": "Você tem {0} de descanso. Prepare tudo.",
+  "Read my notes": "Ler minhas notas",
 }
 
 export default { ...pt, ...PT_BR_OVERRIDES }

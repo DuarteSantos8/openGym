@@ -6277,4 +6277,6 @@ export default {
   "Then {0} sets of {1} at {2}.": "بعد {0} ست، {1} با {2}.",
   "{0} set of {1} at {2}.": "{0} ست، {1} با {2}.",
   "{0} sets of {1} at {2}.": "{0} ست، {1} با {2}.",
+  "Read my notes": "خواندن یادداشت‌هایم",
+  "Each exercise’s note, read when it starts.": "یادداشت هر حرکت، هنگام شروع آن خوانده می‌شود.",
 }

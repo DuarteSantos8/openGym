@@ -741,6 +741,69 @@ describe('the exercise briefing (#1393)', () => {
     expect(() => cues.restStarted(0, 0, 60)).not.toThrow()
     expect(said()).toEqual(['Bench Press. Set 1, 80 kilos, 8 reps', 'Last time, 80 kilos for 8 reps.'])
   })
+  describe('read my notes', () => {
+    const spoken = () => said().filter(l => !l.startsWith('Good ')) // not the start greeting
+    const NOTE = 'Pause on the chest. Elbows in.'
+    const withNotes = (extra = {}, entries) => ({ ...S(entries || [bench([set(80, 8), set(80, 8)]), row([set(60, 10)])], extra), ...past(BN, [[80, 8]]) })
+    test('notes off by default: nothing extra said', () => {
+      const s = withNotes({ exNotes: { [BN]: NOTE } })
+      bindCueState(() => s)
+      cues.began()
+      expect(spoken()).toEqual(['Bench Press. Last time, 80 kilos for 8 reps. Then 2 sets of 8 reps at 80 kilos.'])
+    })
+    test('notes on: the bench note is said after "Last time...", once, not on set 2, not again after moving back', () => {
+      const s = withNotes({ readNotes: true, exNotes: { [BN]: NOTE } })
+      bindCueState(() => s)
+      cues.began()
+      expect(spoken()).toEqual(['Bench Press. Last time, 80 kilos for 8 reps. Then 2 sets of 8 reps at 80 kilos.', NOTE])
+      speak.mockClear()
+      s.active.entries[0].sets[0].done = true
+      cues.restStarted(0, 0, 60)
+      expect(spoken()).not.toContain(NOTE)
+      s.active.entries[0].sets[1].done = true
+      cues.restStarted(0, 1, 60)
+      s.active.entries[1].sets[0].done = false
+      speak.mockClear()
+      s.active.entries[0].sets[1].done = false
+      cues.movedOn(0)
+      expect(spoken()).not.toContain(NOTE)
+    })
+    test('the note comes right after the intro on level end, where there is no briefing', () => {
+      const s = withNotes({ readNotes: true, cueLevel: 'end', exNotes: { [BN]: NOTE } })
+      bindCueState(() => s)
+      cues.began()
+      expect(spoken()).toEqual(['Bench Press. Set 1, 80 kilos, 8 reps', NOTE])
+    })
+    test('the exercise note follows the briefing at a rest', () => {
+      const s = withNotes({ readNotes: true, exNotes: { [RW]: 'Chest on the pad.' } })
+      s.active.entries[0].sets.forEach(x => { x.done = true })
+      bindCueState(() => s)
+      cues.restStarted(0, 1, 90)
+      expect(spoken().at(-1)).toBe('Chest on the pad.')
+      expect(spoken().at(-2)).toMatch(/^Row\./)
+      speak.mockClear()
+      cues.restStarted(0, 1, 90)
+      expect(spoken()).not.toContain('Chest on the pad.')
+    })
+    test('the slot note wins over the exercise note, and style own and level end do not silence it', () => {
+      const e = bench([set(80, 8)]); e.target.note = 'Today: tempo 3-1-1.'
+      const s = withNotes({ readNotes: true, cueStyle: 'own', cueLevel: 'end', exNotes: { [BN]: NOTE } }, [e])
+      bindCueState(() => s)
+      cues.began()
+      expect(spoken().at(-1)).toBe('Today: tempo 3-1-1.')
+    })
+    test('an exercise with no note says nothing extra, and a new workout reads it again', () => {
+      const s = withNotes({ readNotes: true, exNotes: { [BN]: NOTE } })
+      bindCueState(() => s)
+      cues.began(); speak.mockClear()
+      cues.began()
+      expect(spoken().at(-1)).toBe(NOTE)
+      const none = withNotes({ readNotes: true })
+      bindCueState(() => none); speak.mockClear()
+      cues.began()
+      expect(spoken()).toHaveLength(1)
+    })
+  })
   test('a backfill is briefed at its start too', () => {
     const s = S([bench([set(80, 8), set(80, 8)])]); s.workouts = []; s.active.backfill = {}
     bindCueState(() => s)

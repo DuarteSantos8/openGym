@@ -6311,4 +6311,6 @@ export default {
   "Then {0} sets of {1} at {2}.": "Luego {0} series de {1} con {2}.",
   "{0} set of {1} at {2}.": "{0} serie de {1} con {2}.",
   "{0} sets of {1} at {2}.": "{0} series de {1} con {2}.",
+  "Read my notes": "Leer mis notas",
+  "Each exercise’s note, read when it starts.": "La nota de cada ejercicio, leída cuando empieza.",
 }

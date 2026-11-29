@@ -92,7 +92,7 @@ const rowTitled = title => [...host.querySelectorAll('.lrow')].find(r => r.query
 describe('Settings → Timer alerts → Voice', () => {
   it('shows the hero, the six styles, the moments, then speed and pitch', async () => {
     await render(<VoiceSettings />)
-    expect(titles()).toEqual(['Edit these lines', 'Records and the end', 'Once per rest', 'After every set', 'When a rest starts', '10 seconds left', 'When the rest is over', 'Before the last set', 'New record', 'Speed', 'Pitch'])
+    expect(titles()).toEqual(['Edit these lines', 'Records and the end', 'Once per rest', 'After every set', 'Read my notes', 'When a rest starts', '10 seconds left', 'When the rest is over', 'Before the last set', 'New record', 'Speed', 'Pitch'])
     expect(heroName()).toBe('Automatic')
     expect(host.querySelectorAll('[role="radio"]')).toHaveLength(6)
     expect(host.querySelectorAll('[role="slider"]')).toHaveLength(2)
@@ -187,6 +187,17 @@ describe('Settings → Timer alerts → Voice', () => {
     expect(rowTitled('After every set').querySelector('.lrow-k')).toBeNull()
     await act(async () => { rowTitled('After every set').click() })
     expect(mocks.S.cueLevel).toBe('every')
+  })
+  it('"Read my notes" is a switch, off by default, and a click turns it on and off', async () => {
+    await render(<VoiceSettings />)
+    const sw = rowTitled('Read my notes').querySelector('[role="switch"]')
+    expect(sw.getAttribute('aria-checked')).toBe('false')
+    await act(async () => { sw.click() })
+    expect(mocks.S.readNotes).toBe(true)
+    await render(<VoiceSettings />)
+    expect(rowTitled('Read my notes').querySelector('[role="switch"]').getAttribute('aria-checked')).toBe('true')
+    await act(async () => { rowTitled('Read my notes').querySelector('[role="switch"]').click() })
+    expect(mocks.S.readNotes).toBe(false)
   })
   it('the style check pops only on a tap', async () => {
     await render(<VoiceSettings />)

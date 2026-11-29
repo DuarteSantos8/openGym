@@ -6311,4 +6311,6 @@ export default {
   "Then {0} sets of {1} at {2}.": {"one":"Potem {0} seria: {1}, ciężar {2}.","few":"Potem {0} serie: {1}, ciężar {2}.","many":"Potem {0} serii: {1}, ciężar {2}.","other":"Potem {0} serii: {1}, ciężar {2}."},
   "{0} set of {1} at {2}.": "{0} seria: {1}, ciężar {2}.",
   "{0} sets of {1} at {2}.": {"one":"{0} seria: {1}, ciężar {2}.","few":"{0} serie: {1}, ciężar {2}.","many":"{0} serii: {1}, ciężar {2}.","other":"{0} serii: {1}, ciężar {2}."},
+  "Read my notes": "Czytaj moje notatki",
+  "Each exercise’s note, read when it starts.": "Notatka do każdego ćwiczenia, czytana na jego początku.",
 }

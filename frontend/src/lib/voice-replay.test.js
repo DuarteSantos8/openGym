@@ -38,15 +38,17 @@ function replay() {
     const S = { ...S0, active: { start: w.start, entries: w.entries } }
     // The sets are ticked one by one; a rung crossed is said at that rest and dropped at the finish (R5).
     const crossed = []
+    const setLines = []
     w.entries[0].sets.forEach((_, j) => {
       const sets = w.entries[0].sets.map((x, n) => ({ ...x, done: n <= j }))
       const ms = factsFor({ ...S0, active: { start: w.start, entries: [{ ...w.entries[0], sets }] } }, 'set', { now: w.start }).find(f => f.kind === 'milestone')
-      if (ms) { crossed.push(ms.vals); lines.push({ text: `${w.d} set: ${factLine(S, ms)}` }) }
+      if (ms) { crossed.push(ms.vals); setLines.push({ text: `${w.d} set: ${factLine(S, ms)}` }) }
     })
     const startFacts = rankFacts(factsFor(S, 'start', { now: w.start }), said, { max: 2, at: w.start })
     const st = startText(S, startFacts)
     said = noteSaid(said, usedKinds(S, startFacts, st), w.start)
     lines.push({ text: `${w.d} start: ${st}`, kinds: usedKinds(S, startFacts, st) })
+    lines.push(...setLines)
     const all = factsFor(S, 'finish', { now: w.end, workout: w }).filter(f => !(f.kind === 'milestone' && crossed.some(m => m.what === f.vals.what && m.n === f.vals.n)))
     const finishFacts = rankFacts(all, said, { max: 3, at: w.start })
     const ft = finishText(S, finishFacts, 55)
@@ -79,7 +81,8 @@ describe('voice replay', () => {
   it('a finish never repeats a sentence of its own start', () => {
     for (let i = 0; i < lines.length; i++) {
       if (!lines[i].finish) continue
-      const start = lines[i - 1].text.split(' start: ')[1]
+      const day = lines[i].text.split(' ')[0]
+      const start = lines.find(l => l.text.startsWith(`${day} start: `)).text.split(' start: ')[1]
       for (const sentence of lines[i].text.split(' finish: ')[1].split(/(?<=\.)\s/).slice(1, -1)) expect(start, sentence).not.toContain(sentence)
     }
   })

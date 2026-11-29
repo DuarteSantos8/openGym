@@ -11,6 +11,20 @@ export const weightWords = (w, unit) => (unit === 'lb' ? tnf('{0} pound', '{0} p
 // About how long a line takes to say, in ms: enough for a clip not to start over it.
 export const speechMs = (text, rate = 1) => Math.round((350 + String(text || '').length * 65) / (rate > 0 ? rate : 1))
 
+/** A note as it is said: symbols and emoji dropped, line breaks as sentence ends, cut after the
+ *  sentence whose end passes `maxMs` of speech (that sentence stays whole). '' for none. */
+export function speakableNote(text, maxMs = 30000) {
+  const flat = String(text || '').replace(/[·•→~*#_|\uFE0F\u200D]|\p{Extended_Pictographic}/gu, ' ')
+    .split(/[\r\n]+/).map(l => l.replace(/\s+/g, ' ').trim()).filter(l => /[\p{L}\p{N}]/u.test(l))
+    .map(l => (/[.!?…]$/.test(l) ? l : l + '.')).join(' ')
+  let out = ''
+  for (const sentence of flat.match(/.+?(?:[.!?…]+(?=\s|$)|$)/gs) || []) {
+    out = (out + ' ' + sentence.trim()).trim()
+    if (speechMs(out) >= maxMs) break
+  }
+  return out
+}
+
 // Volumes are in the profile's unit (R6); the milestone's n is the rung in thousands of it.
 const volWords = (S, v) => weightWords(Math.round(v), profileUnit(S))
 
@@ -31,6 +45,8 @@ const LINES = {
 /** One fact as a spoken line; '' for a kind not known. */
 export const factLine = (S, fact) => LINES[fact?.kind]?.(S, fact.vals || {}) || ''
 
+// The facts whose line made it into the spoken text (the word budget cuts the rest).
+// lean: a substring match, so a line that is part of another would count; compare per fact if lines ever nest.
 /** The kinds of `facts` whose line made it into `text`: only those count as said. */
 export const usedKinds = (S, facts, text) => facts.filter(f => { const l = factLine(S, f); return l && text.includes(l) }).map(f => f.kind)
 

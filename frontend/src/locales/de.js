@@ -6331,4 +6331,6 @@ export default {
   "Then {0} sets of {1} at {2}.": "Dann {0} Sätze mit {1} bei {2}.",
   "{0} set of {1} at {2}.": "{0} Satz mit {1} bei {2}.",
   "{0} sets of {1} at {2}.": "{0} Sätze mit {1} bei {2}.",
+  "Read my notes": "Meine Notizen vorlesen",
+  "Each exercise’s note, read when it starts.": "Die Notiz jeder Übung, vorgelesen, wenn sie beginnt.",
 }
