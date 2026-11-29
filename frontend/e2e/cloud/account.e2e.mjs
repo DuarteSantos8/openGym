@@ -243,6 +243,9 @@ test('ten guest workouts survive linked sign-in and reach a clean browser', asyn
     return route.abort()
   })
   await writer.goto('/')
+  // The app sends a guest from / to #/home a few hundred ms after load. A hash change made before
+  // that lands is replaced by it, and the reload below then opened Today instead of the workout.
+  await expect(writer).toHaveURL(/#\/home$/)
   const finishSession = async (p, index, name) => {
     await seedOnNextLoad(p, active => {
       const s = JSON.parse(localStorage.getItem('gym_state_v1'))
