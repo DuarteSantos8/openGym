@@ -553,7 +553,8 @@ describe('the start line and the recap (#1393)', () => {
 
   test('an auto-ended workout gets the length only: no recap, no plan line', () => {
     memory()
-    const s = st(); bindCueState(() => s)
+    const s = { ...st(), routines: [{ id: 'p', name: 'Push', ex: [{ id: BENCH }] }], week: { 1: ['p'], 2: ['p'], 3: ['p'], 4: ['p'], 5: ['p'], 6: ['p'], 0: ['p'] }, dayPlan: {} }
+    bindCueState(() => s)
     cues.finished(s, { ...w(), autoEnded: 'idle' })
     expect(said()).toEqual(['Done in 30 minutes.'])
   })
@@ -563,16 +564,51 @@ describe('the start line and the recap (#1393)', () => {
     speak.mockImplementation(() => { throw new Error('speech down') })
     try { expect(() => cues.finished(s, w())).not.toThrow() } finally { speak.mockReset() }
   })
+  const pair = start => () => ({ unit: 'kg', spokenCues: true, readNotes: true, workouts: [{ id: 'w0', d: '2026-01-01', entries: [{ id: BENCH, sets: [set(80, 8, true)] }] }], active: { cur: 0, start, entries: [
+    { id: SQUAT, target: { mode: 'reps' }, sets: [{ w: 100, r: 5, done: true, at: 5 }] },
+    { id: BENCH, target: { mode: 'reps', note: 'Elbows tucked.' }, sets: [{ w: 80, r: 8, done: false }] }] } })
   test('state from a discarded workout does not leak into the next one, begun on a watch (no began call)', () => {
     memory()
-    const mk = start => () => ({ unit: 'kg', spokenCues: true, readNotes: true, workouts: [], active: { cur: 0, start, entries: [
-      { id: SQUAT, target: { mode: 'reps' }, sets: [{ w: 100, r: 5, done: true, at: 5 }] },
-      { id: BENCH, target: { mode: 'reps', note: 'Elbows tucked.' }, sets: [{ w: 80, r: 8, done: false }] }] } })
-    bindCueState(mk(1)); cues.restStarted(0, 0, 90)
+    bindCueState(pair(1)); cues.restStarted(0, 0, 90)
+    expect(said().join(' ')).toMatch(/Last time/)
     expect(said()).toContain('Elbows tucked.')
     speak.mockClear(); _resetCueQueue()
-    bindCueState(mk(2)); cues.restStarted(0, 0, 90) // workout 1 was discarded, no finished call
+    bindCueState(pair(2)); cues.restStarted(0, 0, 90) // workout 1 was discarded, no finished call
+    expect(said().join(' ')).toMatch(/Last time/)
     expect(said()).toContain('Elbows tucked.')
+    speak.mockClear()
+    cues.movedOn(0) // briefed in workout 1 (and again in 2's rest): a new workout's own marker decides
+  })
+  test('the briefed marker is dropped with the workout', () => {
+    memory()
+    bindCueState(pair(1)); cues.restStarted(0, 0, 90) // bench is briefed: its movedOn line stays quiet
+    speak.mockClear(); cues.movedOn(0)
+    expect(said().join(' ')).not.toMatch(/Last time/)
+    speak.mockClear()
+    bindCueState(pair(2)); cues.movedOn(0)
+    expect(said().join(' ')).toMatch(/Last time/)
+  })
+  test('the record and news markers are dropped with the workout', () => {
+    memory()
+    const lone = start => () => ({ ...pair(start)(), readNotes: false })
+    bindCueState(lone(1)); cues.restStarted(0, 0, 90)
+    const base = said(); expect(base.length).toBeGreaterThan(0)
+    cues.record(0, 0) // workout 1's record and news markers are now set
+    speak.mockClear()
+    bindCueState(lone(2)); cues.restStarted(0, 0, 90)
+    expect(said()).toEqual(base)
+  })
+  test('a resume moves the start but not the workout: a milestone said before is not said again', () => {
+    memory()
+    const s = { ...st(), workouts: [{ id: 'w0', d: '2025-12-01', start: 1, entries: [{ id: BENCH, sets: Array.from({ length: 98 }, () => set(80, 8, true)) }] }] }
+    s.active.id = 'a1'; s.active.start = 1000
+    bindCueState(() => s); cues.began(); speak.mockClear()
+    cues.restStarted(0, 1)
+    expect(said()).toContain('100 sets, all time.')
+    s.active.start = 5000 // paused and resumed
+    speak.mockClear()
+    cues.finished(s, w(5000))
+    expect(said().join(' ')).not.toMatch(/100 sets/)
   })
   test('a workout begins with the greeting, then the first set', () => {
     memory()
@@ -704,6 +740,15 @@ describe('the weekly plan (R2-3)', () => {
     expect(said()[0]).toBe('Good evening. Welcome to Pull A, workout 3 of 4 this week.')
     speak.mockClear()
     cues.finished(s, w)
+    expect(said()).toEqual(['Done in 40 minutes. 1 more to hit your week. Tomorrow is a rest day. Good work.'])
+  }))
+  test('a pause and resume moves the start: the finish still does not repeat the count', () => withClock(() => {
+    memory()
+    const s = wed(); s.active.id = 'a1'; bindCueState(() => s)
+    cues.began()
+    s.active.start = WED + 600000 // resumed after ten minutes
+    speak.mockClear()
+    cues.finished(s, { ...w, start: WED + 600000, end: WED + 40 * 60000 + 600000 })
     expect(said()).toEqual(['Done in 40 minutes. 1 more to hit your week. Tomorrow is a rest day. Good work.'])
   }))
   test('Thursday is a routine: Tomorrow: Legs A.', () => withClock(() => {

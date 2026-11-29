@@ -282,9 +282,12 @@ function noteLine(S, idx, maxMs = 30000) {
 let milestonesSaid = []
 // All the markers above belong to one workout, the one that started at `owner`. A cue for another
 // one (the last was discarded, or a watch started this one and never called began()) drops them first.
-let owner
+// The id, not `start`: a pause and resume moves `start`. `at` is the start time the said list was
+// written under, so the finish pairs with the start after a resume.
+let owner, at
+const keyOf = A => A.id ?? A.start
 function clearMarkers() { recordFor = newsFor = null; milestonesSaid = []; notesRead.clear(); notesWaiting.clear(); briefed.clear() }
-function own(S) { const id = S.active.start; if (id !== owner) { clearMarkers(); owner = id } }
+function own(S) { const id = keyOf(S.active); if (id !== owner) { clearMarkers(); owner = id; at = S.active.start } }
 
 // What beat last time, in words: "1 rep", "2.5 kilos" (the unit the exercise is shown in).
 function beatLine(S, entry, beat) {
@@ -456,16 +459,16 @@ export const cues = {
    *  unsaid until its first set was done (#1210). */
   began() {
     const S = live()
-    clearMarkers(); owner = S?.active?.start
+    clearMarkers(); owner = S?.active && keyOf(S.active); at = S?.active?.start
     const entry = S?.active?.entries?.[Number.isInteger(S?.active?.cur) ? S.active.cur : 0]
     const i = (entry?.sets || []).findIndex(notDone)
     if (!entry || i < 0) return
     if (cueLevelOf(S) !== 'end' && cueStyleOf(S) !== 'own') {
       try { // a failure here must never cost the lifter the first set
         const said = readSaid()
-        const facts = rankFacts(factsFor(S, 'start', { now: Date.now() }), said, { max: 1, at: S.active.start })
+        const facts = rankFacts(factsFor(S, 'start', { now: Date.now() }), said, { max: 1, at })
         const text = startText(S, facts)
-        if (text) { say(S, text); writeSaid(noteSaid(said, usedFacts(S, facts, text), S.active.start)) }
+        if (text) { say(S, text); writeSaid(noteSaid(said, usedFacts(S, facts, text), at)) }
       } catch { /* the first set is still said below */ }
     }
     let brief = ''
@@ -508,7 +511,8 @@ export const cues = {
     const A = S?.active
     if (A) own(S)
     const mid = milestonesSaid
-    clearMarkers(); owner = undefined
+    const sameAt = (A && at) ?? w?.start
+    clearMarkers(); owner = at = undefined
     if (!A || A.backfill || !live() || cueStyleOf(S) === 'own' || !(A.entries || []).some(e => (e.sets || []).some(x => x.done && !isWarmupRow(x)))) return
     const min = Math.floor(((Number(w?.end) || 0) - (Number(w?.start) || 0)) / 60000)
     // Ended by itself: nobody is there to hear a recap, only the length.
@@ -517,10 +521,10 @@ export const cues = {
       const said = readSaid()
       const all = factsFor(S, 'finish', { now: w.end, workout: w })
         .filter(f => !(f.kind === 'milestone' && mid.some(m => m.what === f.vals.what && m.n === f.vals.n)))
-      const facts = rankFacts(all, said, { max: 3, at: w.start })
+      const facts = rankFacts(all, said, { max: 3, at: sameAt })
       const text = finishText(S, facts, min)
       say(S, text)
-      writeSaid(noteSaid(said, usedFacts(S, facts, text).filter(f => f.kind !== 'planNext'), w.start)) // what comes next is never cooled, so it is not noted
+      writeSaid(noteSaid(said, usedFacts(S, facts, text).filter(f => f.kind !== 'planNext'), sameAt)) // what comes next is never cooled, so it is not noted
     } catch { try { if (min >= 1) say(S, t(NEWS.closer, durationWords(min * 60))) } catch { /* the save goes on */ } }
   },
   /** A count-in or the end of a hold: a number, cutting off whatever is still being said. */
