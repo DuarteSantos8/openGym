@@ -1,0 +1,54 @@
+// Turns the facts of voice-facts.js into spoken lines. One neutral set of lines for every style;
+// only the closer at the end follows the style. The clock is not read here.
+import { t, tn, tnf } from './i18n-core.js'
+import { fmtNum } from './format.js'
+import { exUnitOf, shownWeight, profileUnit } from './ex-unit.js'
+import { cueStyleOf, NEWS, FACT_LINES as L, CLOSERS } from './voice-styles.js'
+
+/** A weight said in words, in the unit given ("80 kilos", "45 pounds"). */
+export const weightWords = (w, unit) => (unit === 'lb' ? tnf('{0} pound', '{0} pounds', w, fmtNum(w)) : tnf('{0} kilo', '{0} kilos', w, fmtNum(w)))
+
+// About how long a line takes to say, in ms: enough for a clip not to start over it.
+export const speechMs = (text, rate = 1) => Math.round((350 + String(text || '').length * 65) / (rate > 0 ? rate : 1))
+
+// Volumes are in the profile's unit (R6); the milestone's n is the rung in thousands of it.
+const volWords = (S, v) => weightWords(Math.round(v), profileUnit(S))
+
+const LINES = {
+  dayPart: (S, v) => t(L[v.part]),
+  weekCount: (S, v) => t(L.weekCount, v.n),
+  weekVsSamePoint: (S, v) => t(L.weekVsSamePoint, tn('{0} workout', '{0} workouts', v.n), v.before),
+  weekTotal: (S, v) => t(L.weekTotal, volWords(S, v.kg)),
+  trend4w: (S, v) => t(L.trend4w, v.name, weightWords(Math.round(shownWeight(S, v.id, v.kg) * 10) / 10, exUnitOf(S, v.id))),
+  todayVsUsual: (S, v) => t(L.todayVsUsual, v.name),
+  milestone: (S, v) => (v.what === 'tonnes' ? t(L.tonnes, volWords(S, v.n * 1000)) : t(L[v.what], fmtNum(v.n))),
+  streak: (S, v) => tn('{0} week in a row.', '{0} weeks in a row.', v.weeks),
+  weekLeft: (S, v) => (v.left ? t(L.weekMore, v.left) : t(L.weekDone)),
+  records: (S, v) => (v.n === 1 ? t(L.recordOne, v.name) : tn('{0} new best today.', '{0} new bests today.', v.n)),
+}
+
+/** One fact as a spoken line; '' for a kind not known. */
+export const factLine = (S, fact) => LINES[fact?.kind]?.(S, fact.vals || {}) || ''
+
+// lean: counts words badly in Chinese and Japanese; switch to speechMs if those packs read long.
+const words = s => s.split(/\s+/).length
+
+// `head` always goes in; each fact after it only while the total stays within `max` words.
+function build(S, head, facts, max, tail = '') {
+  const out = head ? [head] : []
+  for (const f of facts) {
+    const line = factLine(S, f)
+    if (line && words([...out, line, tail].join(' ')) <= max) out.push(line)
+  }
+  if (tail) out.push(tail)
+  return out.join(' ')
+}
+
+/** What is said when a workout starts: the greeting, then the facts, within 50 words. */
+export const startText = (S, facts) => build(S, '', facts, 50)
+
+/** What is said at the finish: how long, then the facts within 70 words, then the style's closer. */
+export function finishText(S, facts, minutes) {
+  const head = minutes >= 1 ? t(NEWS.closer, tnf('{0} minute', '{0} minutes', minutes, fmtNum(minutes))) : ''
+  return build(S, head, facts, 70, t(CLOSERS[cueStyleOf(S)] || CLOSERS.plain))
+}

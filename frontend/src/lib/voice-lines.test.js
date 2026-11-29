@@ -1,0 +1,58 @@
+import { describe, expect, it } from 'vitest'
+import { factLine, startText, finishText, weightWords } from './voice-lines.js'
+import { FACT_LINES, CLOSERS, NEWS } from './voice-styles.js'
+import { setLang } from './i18n-core.js'
+import de from '../locales/de.js'
+
+const S = { unit: 'kg' }
+
+describe('voice-lines', () => {
+  it('starts with the greeting, then the week', () => {
+    const facts = [{ kind: 'dayPart', vals: { part: 'evening' } }, { kind: 'weekVsSamePoint', vals: { n: 3, before: 2 } }]
+    expect(startText(S, facts)).toBe('Good evening. Let’s get to work. 3 workouts this week, 2 at this point last week.')
+  })
+
+  it('finishes with the minutes, the facts and the style closer', () => {
+    const facts = [{ kind: 'records', vals: { n: 1, name: 'Bench Press' } }]
+    expect(finishText({ ...S, cueStyle: 'plain' }, facts, 52)).toBe('Done in 52 minutes. A new best on Bench Press today. Good work.')
+    expect(finishText({ ...S, cueStyle: 'calm' }, [], 52)).toBe('Done in 52 minutes. Well done. Rest well.')
+    expect(finishText({ ...S, cueStyle: 'nope' }, [], 52)).toBe('Done in 52 minutes. Good work.')
+  })
+
+  it('stops adding facts before 70 words, the closer still last', () => {
+    const long = { kind: 'weekTotal', vals: { kg: 12000 } }
+    const out = finishText(S, Array(6).fill(long), 40)
+    expect(out.split(/\s+/).length).toBeLessThanOrEqual(70)
+    expect(out.split('lifted this week').length - 1).toBeLessThan(6)
+    expect(out.endsWith('Good work.')).toBe(true)
+  })
+
+  it('says a trend in the unit the exercise is shown in', () => {
+    const lb = { unit: 'kg', exUnit: { bench: { unit: 'lb', _ts: 1 } } }
+    expect(factLine(lb, { kind: 'trend4w', vals: { id: 'bench', name: 'Bench Press', kg: 2.5 } })).toBe('Bench Press is up 5.5 pounds over 4 weeks.')
+    expect(factLine(S, { kind: 'trend4w', vals: { id: 'bench', name: 'Bench Press', kg: 2.5 } })).toBe('Bench Press is up 2.5 kilos over 4 weeks.')
+  })
+
+  it('says tonnes in the profile unit, in full', () => {
+    expect(factLine({ unit: 'lb' }, { kind: 'milestone', vals: { what: 'tonnes', n: 5 } })).toBe('5,000 pounds lifted, all time.')
+    expect(factLine(S, { kind: 'weekTotal', vals: { kg: 12345.6 } })).toBe('12,346 kilos lifted this week, more than at this point last week.')
+  })
+
+  it('says the plural and the zero cases', () => {
+    expect(factLine(S, { kind: 'streak', vals: { weeks: 3 } })).toBe('3 weeks in a row.')
+    expect(factLine(S, { kind: 'weekLeft', vals: { left: 0 } })).toBe('That’s your week done.')
+    expect(factLine(S, { kind: 'weekLeft', vals: { left: 2 } })).toBe('2 more to hit your week.')
+    expect(factLine(S, { kind: 'records', vals: { n: 2, name: '' } })).toBe('2 new bests today.')
+  })
+
+  it('says nothing for an unknown kind', () => {
+    expect(factLine(S, { kind: 'zzz', vals: {} })).toBe('')
+  })
+
+  it('has every new line in a pack', () => {
+    const src = [...Object.values(FACT_LINES), ...Object.values(CLOSERS), '{0} week in a row.', '{0} weeks in a row.', '{0} new best today.', '{0} new bests today.']
+    expect(src.filter(k => !(k in de))).toEqual([])
+    expect(NEWS.closer in de).toBe(true)
+    expect(weightWords(1, 'kg')).toBe('1 kilo')
+  })
+})

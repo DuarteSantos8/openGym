@@ -28,6 +28,7 @@ import { viewEntry, exUnitOf, shownWeight } from './ex-unit.js'
 import { speak, hush, voiceOpts, speechRateNum } from './speech.js'
 import { useCaption, caption } from './voice-caption.js'
 import { isNatural } from './natural-voice.js'
+import { weightWords, speechMs } from './voice-lines.js'
 import { prepareNative } from './rest-alert.js'
 import { pickLine, linesFor, cueLevelOf, cueStyleOf, NEWS } from './voice-styles.js'
 import { setOutcome } from './set-outcome.js'
@@ -68,8 +69,6 @@ export function nextSetAfter(active, forIdx) {
   for (let j = 1; j < entries.length; j++) { const hit = firstOpen((at + j) % entries.length); if (hit) return hit }
   return null
 }
-
-const weightWords = (w, unit) => (unit === 'lb' ? tnf('{0} pound', '{0} pounds', w, fmtNum(w)) : tnf('{0} kilo', '{0} kilos', w, fmtNum(w)))
 
 /**
  * What to say for set `i` of `entry` ("Set 3, 80 kilos, 8 reps"). `name` (the exercise's) goes
@@ -136,8 +135,7 @@ const live = () => {
   return cuesOn(S) && !(typeof document !== 'undefined' && document.hidden) ? S : null
 }
 
-// About how long a line takes to say, in ms: enough for a clip not to start over it.
-export const speechMs = (text, rate = 1) => Math.round((350 + String(text || '').length * 65) / (rate > 0 ? rate : 1))
+export { speechMs }
 const GAP = 150
 // The voice is heard whatever the end-of-rest sound and the ring/silent switch say (TestFlight
 // 11-08: "the voice can only be heard if I have the notification sound activated"). Spoken cues

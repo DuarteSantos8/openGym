@@ -10,7 +10,7 @@ import { sessionVolume, workoutAt, doneUnits } from './history.js'
 import { isWarmupRow } from './workout-model.js'
 import { EXIDX } from './exercises.js'
 
-// Round and sparse. Tonnes are volume / 1000, in kg; the phraser converts the unit.
+// Round and sparse. Tonnes are volume / 1000, in the profile's unit (stored weights are in S.unit, not always kg).
 export const LADDERS = {
   workouts: [10, 25, 50, 100, 150, 200, 250, 300, 400, 500, 750, 1000],
   sets: [100, 250, 500, 1000, 2500, 5000, 10000, 25000],

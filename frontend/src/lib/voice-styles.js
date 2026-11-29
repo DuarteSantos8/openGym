@@ -54,6 +54,34 @@ export const NEWS = {
   closer: 'Done in {0}.',
 }
 
+// The neutral lines for the facts (lib/voice-facts.js), the same in every style, English source.
+export const FACT_LINES = {
+  morning: 'Good morning. Let’s get to work.',
+  afternoon: 'Good afternoon. Let’s get to work.',
+  evening: 'Good evening. Let’s get to work.',
+  night: 'A late one. Let’s get to work.',
+  weekCount: 'Workout {0} this week.',
+  weekVsSamePoint: '{0} this week, {1} at this point last week.',
+  weekTotal: '{0} lifted this week, more than at this point last week.',
+  trend4w: '{0} is up {1} over 4 weeks.',
+  todayVsUsual: 'More work than your usual {0}.',
+  workouts: 'Workout number {0}.',
+  sets: '{0} sets, all time.',
+  tonnes: '{0} lifted, all time.',
+  weekDone: 'That’s your week done.',
+  weekMore: '{0} more to hit your week.',
+  recordOne: 'A new best on {0} today.',
+}
+
+// Only the closer follows the style. Style `own` says none of these lines.
+export const CLOSERS = {
+  plain: 'Good work.',
+  calm: 'Well done. Rest well.',
+  drill: 'Job done.',
+  hype: 'That’s how it’s done!',
+  deadpan: 'That will do.',
+}
+
 export const MOMENT_COPY = {
   restStart: 'When a rest starts',
   tenLeft: '10 seconds left',
