@@ -222,6 +222,14 @@ describe('speakableNote', () => {
       expect(finishText(calm, [rec, week], 52)).toBe('Done in 52 minutes. A new best on Bench Press today. That’s your week done. Well earned. Enjoy it.')
       expect(finishText(calm, [{ kind: 'weekLeft', vals: { left: 2 } }], 52)).toBe('Done in 52 minutes. 2 more to hit your week. Well done. Rest well.')
     })
+    it('a session named for tomorrow is not followed by the week closer: the style or record closer is used', () => {
+      const week = { kind: 'weekLeft', vals: { left: 0 } }
+      const next = { kind: 'planNext', vals: { when: 'tomorrow', name: 'Upper' } }
+      const out = finishText({ ...S, cueStyle: 'calm' }, [week, next], 52)
+      expect(out).toBe('Done in 52 minutes. That’s your week done. Tomorrow: Upper. Well done. Rest well.')
+      expect(out).not.toContain('Well earned')
+      expect(finishText({ ...S, cueStyle: 'calm' }, [{ kind: 'records', vals: { n: 1, name: 'Bench Press' } }, week, next], 52)).toContain('Tomorrow: Upper. A day for the record books. Good work.')
+    })
     it('the record closer needs the record\'s own line in the text', () => {
       const long = { kind: 'weekTotal', vals: { kg: 12000 } }
       const out = finishText(S, [...Array(6).fill(long), { kind: 'records', vals: { n: 2 } }], 40)

@@ -69,15 +69,16 @@ export function durationWords(sec) {
 // Volumes are in the profile's unit (R6); the milestone's n is the rung in thousands of it.
 const tonnes = n => tnf('{0} tonne', '{0} tonnes', n, fmtNum(n))
 const milestoneWords = (S, n) => (profileUnit(S) === 'lb' ? weightWords(n * 1000, 'lb') : tonnes(n))
-// A week's total as [words, rounded]: from 1,000 up it is rounded ("7 tonnes", "7,500 pounds") and the
+// A week's total as [words, rounded, spoken]: `spoken` is the amount those words say, so two weeks compare as heard. From 1,000 up it is rounded ("7 tonnes", "7,500 pounds") and the
 // line says "About" in its own sentence, so each language puts the word and its case right.
-function weekWords(S, v) {
+export function weekWords(S, v) {
   const unit = profileUnit(S)
-  if (v < 1000) return [weightWords(Math.round(v), unit), false]
-  if (unit === 'lb') return [weightWords(Math.round(v / 100) * 100, unit), true]
+  if (v < 1000) return [weightWords(Math.round(v), unit), false, Math.round(v)]
+  if (unit === 'lb') return [weightWords(Math.round(v / 100) * 100, unit), true, Math.round(v / 100) * 100]
   const t1 = Math.round(v / 100) / 10 // one decimal under 10 tonnes, whole from there
-  if (t1 === 1) return [weightWords(1000, unit), true] // "1 tonne" would not agree in a plural pack
-  return [tonnes(t1 < 10 ? t1 : Math.round(v / 1000)), true]
+  if (t1 === 1) return [weightWords(1000, unit), true, 1000] // "1 tonne" would not agree in a plural pack
+  const spoken = t1 < 10 ? t1 : Math.round(v / 1000)
+  return [tonnes(spoken), true, spoken * 1000]
 }
 
 const LINES = {
@@ -132,7 +133,9 @@ export function finishText(S, facts, minutes) {
   const ranked = facts.filter(f => !closing(f))
   const after = facts.filter(closing).map(f => factLine(S, f)).filter(Boolean)
   const make = tail => build(S, head, ranked, 70, tail, after)
-  if (facts.some(f => f.kind === 'weekLeft' && !f.vals?.left)) return make(t(L.weekFull))
+  // A session named for tomorrow is the news, not "well earned" (R74).
+  const sessionTomorrow = facts.some(f => f.kind === 'planNext' && f.vals?.when === 'tomorrow' && !f.vals.rest)
+  if (!sessionTomorrow && facts.some(f => f.kind === 'weekLeft' && !f.vals?.left)) return make(t(L.weekFull))
   const plain = make(t(CLOSERS[cueStyleOf(S)] || CLOSERS.plain))
   const rec = facts.find(f => f.kind === 'records')
   const alt = rec && make(t(L.recordDay))

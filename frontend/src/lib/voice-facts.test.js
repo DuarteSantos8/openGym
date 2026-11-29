@@ -56,6 +56,18 @@ describe('voice-facts', () => {
     expect(get(factsFor(S, 'finish', { now: NOW, workout: wk(0) }), 'weekTotal')).toBeUndefined()
   })
 
+  it('weekTotal: only a real gain (5%) that also sounds higher', () => {
+    const lift = (kg) => ({ entries: [{ id: 'x1', sets: [set(kg, 10)] }] }) // volume = 10 x kg
+    // last week Mon+Tue 2 x 1000 = 2000; this week Mon+Tue the same, plus today's finish
+    const total = (today, mon = 100) => get(factsFor({ workouts: [...base, wk(-10, lift(100)), wk(-9, lift(100)), wk(-3, lift(mon)), wk(-2, lift(100))] }, 'finish', { now: NOW, workout: wk(0, lift(today)) }), 'weekTotal')
+    expect(total(1)).toBeUndefined() // 2010 vs 2000: +0.5%
+    expect(total(15)).toEqual({ kg: 2150 }) // +7.5%, "2.2 tonnes" over "2 tonnes"
+    // 11 tonnes either way: +5% (11025 vs 10500) says the same words, so nothing is said
+    const big = (today) => get(factsFor({ workouts: [...base, wk(-10, lift(1050)), wk(-3, lift(1050))] }, 'finish', { now: NOW, workout: wk(0, lift(today)) }), 'weekTotal')
+    expect(big(52.5)).toBeUndefined()
+    expect(big(150)).toEqual({ kg: 12000 })
+  })
+
   it('Sunday week start moves the week', () => {
     const sunday = wk(-4) // Sun 15 Nov
     expect(get(endOf({ workouts: [...base, sunday], weekStart: 0 }), 'weekCount')).toEqual({ n: 2 })

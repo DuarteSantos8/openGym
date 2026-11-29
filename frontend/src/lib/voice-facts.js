@@ -13,7 +13,7 @@ import { isWarmupRow } from './workout-model.js'
 import { EXIDX } from './exercises.js'
 import { exerciseNameFor, dateLocale } from './i18n-core.js'
 import { shownWeight } from './ex-unit.js'
-import { spokenName } from './voice-lines.js'
+import { spokenName, weekWords } from './voice-lines.js'
 import { queueOf, queueView, weekTally } from './queue.js'
 import { daySessions } from './day-sessions.js'
 import { refillAfter, sequenceOf, isSimpleSequence, segmentAt } from './rotation.js'
@@ -171,7 +171,8 @@ export function factsFor(S, moment, { now, workout } = {}) {
   if (established) {
     const kg = totalsOf(mineNow, [], S).volume
     const before = totalsOf(lastSame, [], S).volume
-    if (before > 0 && kg > before) facts.push({ kind: 'weekTotal', vals: { kg } })
+    // R73: a real gain (5%) that also sounds higher, or the same words would repeat week after week.
+    if (before > 0 && kg >= before * 1.05 && weekWords(S, kg)[2] > weekWords(S, before)[2]) facts.push({ kind: 'weekTotal', vals: { kg } })
   }
 
   // finish
