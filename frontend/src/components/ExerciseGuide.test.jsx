@@ -79,10 +79,10 @@ describe('ExerciseGuide', () => {
 
   it('shows the squat demo and switches to the pull pattern example', async () => {
     mount(<ExerciseGuide ex={EXIDX['1760']} />)
-    await act(async () => { await new Promise(r => setTimeout(r, 20)) })
-    expect(container.querySelector('.mm-demo')).toBeTruthy()
-    act(() => root.render(<ExerciseGuide ex={EXIDX['0652']} />))
-    await act(async () => { await new Promise(r => setTimeout(r, 20)) })
-    expect(container.querySelector('.mm-demo h4').textContent).toBe('Movement pattern example')
+    // React.lazy may still be loading on a busy runner; wait for imports, not elapsed time.
+    await act(async () => { await vi.dynamicImportSettled() })
+    expect(container.querySelector('.mm-demo h4')?.textContent).toBe('Movement demo')
+    await act(async () => { root.render(<ExerciseGuide ex={EXIDX['0652']} />) })
+    expect(container.querySelector('.mm-demo h4')?.textContent).toBe('Movement pattern example')
   })
 })
