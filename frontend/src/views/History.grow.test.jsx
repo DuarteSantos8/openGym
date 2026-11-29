@@ -46,7 +46,9 @@ describe('History grows as it is scrolled', () => {
     window.IntersectionObserver = FakeIO
     ;({ DEF, useStore } = await import('../store/useStore.js'))
     ;({ default: History, HISTORY_PAGE: PAGE } = await import('./History.jsx'))
-  })
+    // resetModules() + these imports re-evaluate the store and view graphs; on a busy runner
+    // that outgrows the default 10s hook timeout (observed: "Hook timed out in 10000ms").
+  }, 30_000)
   afterEach(() => {
     for (const r of roots.splice(0)) act(() => r.unmount())
     document.body.innerHTML = ''
