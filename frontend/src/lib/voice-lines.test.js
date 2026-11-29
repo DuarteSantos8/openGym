@@ -163,4 +163,30 @@ describe('speakableNote', () => {
     expect(speakableNote(undefined)).toBe('')
     expect(speakableNote(' · ~ ')).toBe('')
   })
+
+  describe('the weekly plan', () => {
+    const dp = (bare = true) => ({ kind: 'dayPart', vals: { part: 'evening', bare } })
+    const today = vals => ({ kind: 'planToday', vals })
+    it('the start says the session and its place, after the bare greeting', () => {
+      expect(startText(S, [dp(), today({ name: 'Pull A', n: 3, of: 4 })])).toBe('Good evening. Welcome to Pull A, workout 3 of 4 this week.')
+      expect(startText(S, [dp(), today({ name: '', n: 3, of: 4 })])).toBe('Good evening. Workout 3 of 4 this week.')
+      expect(startText(S, [dp(), today({ name: 'Pull A', n: 5, of: 4 })])).toBe('Good evening. Workout 5 this week.')
+      expect(startText(S, [dp(false)])).toBe('Good evening. Let’s get to work.')
+    })
+    it('the bare greeting for each part of the day', () => {
+      const bare = part => startText(S, [{ kind: 'dayPart', vals: { part, bare: true } }])
+      expect(['morning', 'afternoon', 'evening', 'night'].map(bare)).toEqual(['Good morning.', 'Good afternoon.', 'Good evening.', 'A late one.'])
+    })
+    it('the finish says week done, then what comes next, then the closer, outside the 70 words', () => {
+      const long = { kind: 'weekTotal', vals: { kg: 12000 } }
+      const tail = [{ kind: 'weekLeft', vals: { left: 0 } }, { kind: 'planNext', vals: { when: 'tomorrow', rest: true } }]
+      const out = finishText(S, [...Array(6).fill(long), ...tail], 40)
+      expect(out.endsWith('That’s your week done. Tomorrow is a rest day. Good work.')).toBe(true)
+    })
+    it('says each next line', () => {
+      const next = vals => factLine(S, { kind: 'planNext', vals })
+      expect([next({ when: 'tomorrow', name: 'Legs A' }), next({ when: 'next', name: 'B' }), next({ when: 'next', rest: true }), next({ when: 'tomorrow', rest: true })])
+        .toEqual(['Tomorrow: Legs A.', 'Next time: B.', 'Next is a rest day.', 'Tomorrow is a rest day.'])
+    })
+  })
 })

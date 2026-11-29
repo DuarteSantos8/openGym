@@ -68,7 +68,9 @@ function weekWords(S, v) {
 }
 
 const LINES = {
-  dayPart: (S, v) => t(L[v.part]),
+  dayPart: (S, v) => t(L[v.bare ? v.part + 'Bare' : v.part]),
+  planToday: (S, v) => (v.n > v.of ? t(L.weekCount, v.n) : v.name ? t(L.planToday, v.name, v.n, v.of) : t(L.planTodayFree, v.n, v.of)),
+  planNext: (S, v) => t(v.rest ? (v.when === 'tomorrow' ? L.tomorrowRest : L.nextRest) : v.when === 'tomorrow' ? L.tomorrow : L.nextTime, v.name),
   weekCount: (S, v) => t(L.weekCount, v.n),
   weekVsSamePoint: (S, v) => t(L.weekVsSamePoint, tn('{0} workout', '{0} workouts', v.n), v.before),
   weekTotal: (S, v) => { const [w, about] = weekWords(S, v.kg); return t(about ? L.weekTotalAbout : L.weekTotal, w) },
@@ -92,7 +94,8 @@ export const usedKinds = (S, facts, text) => facts.filter(f => { const l = factL
 const words = s => s.split(/\s+/).length
 
 // `head` always goes in; each fact after it only while the total stays within `max` words.
-function build(S, head, facts, max, tail = '') {
+// `after` lines (week done, what comes next) go in whole, outside `max`, before `tail`.
+function build(S, head, facts, max, tail = '', after = []) {
   const out = head ? [head] : []
   for (const f of facts) {
     const line = factLine(S, f)
@@ -100,6 +103,7 @@ function build(S, head, facts, max, tail = '') {
     if (words([...out, line, tail].filter(Boolean).join(' ')) > max) break
     out.push(line)
   }
+  out.push(...after)
   if (tail) out.push(tail)
   return out.join(' ')
 }
@@ -107,8 +111,9 @@ function build(S, head, facts, max, tail = '') {
 /** What is said when a workout starts: the greeting, then the facts, within 50 words. */
 export const startText = (S, facts) => build(S, '', facts, 50)
 
-/** What is said at the finish: how long, then the facts within 70 words, then the style's closer. */
+/** What is said at the finish: how long, then the facts within 70 words, then "week done" and what comes next, then the style's closer. */
 export function finishText(S, facts, minutes) {
   const head = minutes >= 1 ? t(NEWS.closer, durationWords(minutes * 60)) : ''
-  return build(S, head, facts, 70, t(CLOSERS[cueStyleOf(S)] || CLOSERS.plain))
+  const closing = f => f.kind === 'planNext' || (f.kind === 'weekLeft' && !f.vals?.left)
+  return build(S, head, facts.filter(f => !closing(f)), 70, t(CLOSERS[cueStyleOf(S)] || CLOSERS.plain), facts.filter(closing).map(f => factLine(S, f)).filter(Boolean))
 }

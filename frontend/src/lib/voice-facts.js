@@ -9,8 +9,11 @@ import { workoutsLeft } from './week-left.js'
 import { sessionVolume, workoutAt, doneUnits, entryExcluded } from './history.js'
 import { isWarmupRow } from './workout-model.js'
 import { EXIDX } from './exercises.js'
-import { exerciseNameFor } from './i18n-core.js'
+import { exerciseNameFor, dateLocale } from './i18n-core.js'
 import { shownWeight } from './ex-unit.js'
+import { weekTally, queueOf, queueView } from './queue.js'
+import { daySessions } from './day-sessions.js'
+import { refillAfter, sequenceOf, isSimpleSequence, segmentAt } from './rotation.js'
 
 // Round and sparse. Tonnes are volume / 1000, in the profile's unit (stored weights are in S.unit, not always kg).
 export const LADDERS = {
@@ -26,6 +29,44 @@ const median = a => { const s = [...a].sort((x, y) => x - y); return s[Math.floo
 const exName = (S, id) => (EXIDX[id] ? exerciseNameFor(EXIDX[id]) : (S.customEx || []).find(c => c.id === id)?.n) || ''
 // The routines a workout was made of, as one key: a combined A+B day is only like other A+B days.
 const routinesKey = w => [...(w.routineIds?.length ? w.routineIds : w.routineId ? [w.routineId] : [])].sort().join('+')
+// The plan helpers read these arrays unguarded; a state without them is a state with no plan.
+const planState = S => ({ ...S, routines: S.routines || [], workouts: S.workouts || [], week: S.week || {}, dayPlan: S.dayPlan || {} })
+const routineNames = (S, ids) => ids.map(id => S.routines.find(r => r.id === id)?.name).filter(Boolean).join(' + ')
+
+// Where today's workout stands in the week's plan: `{ name, n, of }`, or null with no plan (the week count says the number then).
+function planToday(S, today) {
+  const st = planState(S)
+  const { done, planned } = weekTally(st, today)
+  if (!planned) return null
+  const A = S.active
+  return { name: routineNames(st, A?.routineIds?.length ? A.routineIds : A?.routineId ? [A.routineId] : []), n: done + 1, of: planned }
+}
+
+// What comes after this workout, S2 having it saved: `{ when, name }` or `{ when, rest: true }`; null with no plan.
+function planNext(S2, day, workout, now) {
+  const st = planState(S2)
+  const tomorrow = isoOf(new Date(Date.parse(`${day}T12:00:00`) + DAY))
+  if (queueOf(st)) {
+    const view = queueView(st, day)
+    if (!view.complete) {
+      const pin = view.items.find(i => i.state === 'pinned' && i.on === tomorrow)
+      const next = pin || view.items.find(i => i.state === 'next') || view.items.find(i => i.state !== 'done')
+      return { when: pin ? 'tomorrow' : 'next', name: next.name }
+    }
+    // The app's own refill says what the next pass is; a clone, so nothing here is saved.
+    const seq = sequenceOf(st)
+    const rest = !isSimpleSequence(seq) && segmentAt(seq, st.rotation?.at)?.rest > 0
+    const after = structuredClone(st)
+    if (refillAfter(after, workout, day, now)) {
+      return rest ? { when: 'next', rest: true } : { when: 'next', name: routineNames(after, [queueOf(after).ids[0]]) }
+    }
+  }
+  if (!Object.values(st.week).some(ids => [].concat(ids || []).some(id => st.routines.some(r => r.id === id)))) return null
+  const sessions = daySessions(st, tomorrow, day)
+  if (!sessions.length) return { when: 'tomorrow', rest: true }
+  return { when: 'tomorrow', name: new Intl.ListFormat(dateLocale(), { type: 'conjunction' }).format(sessions.map(ids => routineNames(st, ids))) }
+}
+
 const crossed = (kind, before, after) => LADDERS[kind].filter(r => before < r && after >= r).slice(-1)
   .map(n => ({ kind: 'milestone', vals: { what: kind, n } }))
 
@@ -62,7 +103,10 @@ export function factsFor(S, moment, { now, workout } = {}) {
   const S2 = finish ? { ...S, workouts: all } : S
 
   if (moment === 'start') {
-    facts.push({ kind: 'dayPart', vals: { part: hour >= 4 && hour <= 11 ? 'morning' : hour >= 12 && hour <= 16 ? 'afternoon' : hour >= 17 && hour <= 21 ? 'evening' : 'night' } })
+    const plan = planToday(S, today)
+    // With a plan line the greeting is the bare day part.
+    facts.push({ kind: 'dayPart', vals: { part: hour >= 4 && hour <= 11 ? 'morning' : hour >= 12 && hour <= 16 ? 'afternoon' : hour >= 17 && hour <= 21 ? 'evening' : 'night', bare: !!plan } })
+    if (plan) facts.push({ kind: 'planToday', vals: plan })
   }
 
   if (moment === 'set') {
@@ -131,5 +175,7 @@ export function factsFor(S, moment, { now, workout } = {}) {
   const prs = [...new Set(workout?.prs || [])]
   const recName = prs.length === 1 ? exName(S, prs[0]) : ''
   if (prs.length && (prs.length > 1 || recName)) facts.push({ kind: 'records', vals: { n: prs.length, name: recName } })
+  const next = planNext(S2, day, { ...workout, d: day }, now)
+  if (next) facts.push({ kind: 'planNext', vals: next })
   return facts
 }

@@ -660,6 +660,68 @@ describe('the start line and the recap (#1393)', () => {
 })
 
 // #1393 5.6b: the exercise briefing.
+describe('the weekly plan (R2-3)', () => {
+  const said = () => speak.mock.calls.map(c => c[0])
+  const ROUT = [['p', 'Push'], ['lb', 'Legs B'], ['pa', 'Pull A'], ['la', 'Legs A']].map(([id, name]) => ({ id, name, ex: [{ id: BENCH }] }))
+  const done = (iso, id) => ({ d: iso, start: new Date(`${iso}T10:00:00`).getTime(), routineId: id, entries: [{ id: BENCH, sets: [set(80, 8, true)] }] })
+  const WED = new Date('2026-11-18T18:30:00').getTime()
+  let store
+  const memory = () => { store = null; _setSaidStore(() => store, v => { store = v }) }
+  const wed = (extra = {}, week = { 1: ['p'], 2: ['lb'], 3: ['pa'], 5: ['la'] }) => {
+    const s = { ...S([entry(BENCH, [set(80, 8, true, { at: 5 }), set(80, 8)], { mode: 'reps' })], extra), routines: ROUT, week, dayPlan: {}, workouts: [done('2026-11-16', 'p'), done('2026-11-17', 'lb')] }
+    s.active = { ...s.active, start: WED, routineIds: ['pa'] }
+    return s
+  }
+  const w = { start: WED, end: WED + 40 * 60000, d: '2026-11-18', routineIds: ['pa'], entries: [{ id: BENCH, sets: [set(80, 8, true)] }], prs: [] }
+  const withClock = fn => { vi.useFakeTimers({ toFake: ['Date'] }); vi.setSystemTime(WED); try { fn() } finally { vi.useRealTimers() } }
+
+  test('Wednesday, Pull A: the start names the session, the finish says tomorrow is a rest day, and the count is not repeated', () => withClock(() => {
+    memory()
+    const s = wed(); bindCueState(() => s)
+    cues.began()
+    expect(said()[0]).toBe('Good evening. Welcome to Pull A, workout 3 of 4 this week.')
+    speak.mockClear()
+    cues.finished(s, w)
+    expect(said()).toEqual(['Done in 40 minutes. 1 more to hit your week. Tomorrow is a rest day. Good work.'])
+  }))
+  test('Thursday is a routine: Tomorrow: Legs A.', () => withClock(() => {
+    memory()
+    const s = wed({}, { 1: ['p'], 2: ['lb'], 3: ['pa'], 4: ['la'] }); bindCueState(() => s)
+    cues.finished(s, w)
+    expect(said()[0]).toBe('Done in 40 minutes. 1 more to hit your week. Workout 3 this week. Tomorrow: Legs A. Good work.')
+  }))
+  test('a free workout is counted without a name', () => withClock(() => {
+    memory()
+    const s = wed(); s.active.routineIds = undefined; bindCueState(() => s)
+    cues.began()
+    expect(said()[0]).toBe('Good evening. Workout 3 of 4 this week.')
+  }))
+  test('"Records and the end": no start line, the finish still says what is next', () => withClock(() => {
+    memory()
+    const s = wed({ cueLevel: 'end' }); bindCueState(() => s)
+    cues.began()
+    expect(said().length).toBe(1)
+    speak.mockClear()
+    cues.finished(s, w)
+    expect(said()).toEqual(['Done in 40 minutes. 1 more to hit your week. Workout 3 this week. Tomorrow is a rest day. Good work.'])
+  }))
+  test('no plan: no plan line at the finish, the plain greeting at the start', () => withClock(() => {
+    memory()
+    const s = wed({}, {}); s.workouts = []; bindCueState(() => s)
+    cues.began()
+    expect(said()[0]).toBe('Good evening. Let’s get to work.')
+    speak.mockClear()
+    cues.finished(s, w)
+    expect(said()).toEqual(['Done in 40 minutes. Good work.'])
+  }))
+  test('the 4th of 4: week done, then the next line, then the closer', () => withClock(() => {
+    memory()
+    const s = wed({}, { 1: ['p'], 2: ['lb'], 3: ['pa'] }); bindCueState(() => s)
+    cues.finished(s, w)
+    expect(said()[0]).toBe('Done in 40 minutes. Workout 3 this week. That’s your week done. Tomorrow is a rest day. Good work.')
+  }))
+})
+
 describe('the exercise briefing (#1393)', () => {
   afterEach(() => { _resetCueQueue(); _resetPicks(); _setLangState('en', {}, null, null) })
   const said = () => speak.mock.calls.map(c => c[0])

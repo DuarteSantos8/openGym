@@ -508,10 +508,11 @@ export const cues = {
       const said = readSaid()
       const all = factsFor(S, 'finish', { now: w.end, workout: w })
         .filter(f => !(f.kind === 'milestone' && milestonesSaid.some(m => m.what === f.vals.what && m.n === f.vals.n)))
+      // R2-5: an auto-ended workout will skip this block (no recap, no plan line); the plan lines ride in `all`.
       const facts = rankFacts(all, said, { max: 3, at: w.start })
       const text = finishText(S, facts, min)
       say(S, text)
-      writeSaid(noteSaid(said, usedKinds(S, facts, text), w.start))
+      writeSaid(noteSaid(said, usedKinds(S, facts, text).filter(k => k !== 'planNext'), w.start)) // what comes next is never cooled, so it is not noted
     } catch { if (min >= 1) say(S, t(NEWS.closer, durationWords(min * 60))) }
     milestonesSaid = []
   },

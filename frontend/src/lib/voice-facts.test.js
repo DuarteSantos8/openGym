@@ -216,3 +216,87 @@ describe('voice-facts', () => {
     for (const l of Object.values(LADDERS)) expect([...l].sort((a, b) => a - b)).toEqual(l)
   })
 })
+
+// The week's plan (R2-3): Mon Push, Tue Legs B, Wed Pull A, Thu rest, Fri Legs A.
+describe('voice-facts: the weekly plan', () => {
+  const WED = new Date(2026, 10, 18, 18, 30).getTime()
+  const day = (iso, h = 10) => new Date(`${iso}T${String(h).padStart(2, '0')}:00:00`).getTime()
+  const routines = ['p:Push', 'lb:Legs B', 'pa:Pull A', 'la:Legs A', 'a:A', 'b:B', 'c:C'].map(x => ({ id: x.split(':')[0], name: x.split(':')[1], ex: [{ id: 'x1' }] }))
+  const done = (iso, id) => ({ d: iso, start: day(iso), routineId: id, name: routines.find(r => r.id === id).name, entries: [{ id: 'x1', sets: [set(100, 5)] }] })
+  const plan = { 1: ['p'], 2: ['lb'], 3: ['pa'], 5: ['la'] }
+  const mon = done('2026-11-16', 'p'), tue = done('2026-11-17', 'lb')
+  const wedW = done('2026-11-18', 'pa')
+  const S = (over = {}) => ({ routines, week: plan, dayPlan: {}, workouts: [mon, tue], ...over })
+  const startOf = (over, a = {}) => factsFor(S({ active: active({ routineIds: ['pa'], ...a }), ...over }), 'start', { now: WED })
+
+  it('Wednesday, Pull A: the third workout of a plan of four, with the bare greeting', () => {
+    const fs = startOf()
+    expect(get(fs, 'planToday')).toEqual({ name: 'Pull A', n: 3, of: 4 })
+    expect(get(fs, 'dayPart')).toEqual({ part: 'evening', bare: true })
+  })
+
+  it('a combined session names its routines with plus', () => {
+    expect(get(startOf({}, { routineIds: ['pa', 'la'] }), 'planToday').name).toBe('Pull A + Legs A')
+  })
+
+  it('a free workout: no name, still counted', () => {
+    expect(get(startOf({}, { routineIds: undefined }), 'planToday')).toEqual({ name: '', n: 3, of: 4 })
+  })
+
+  it('past the plan the counts say so (n above of)', () => {
+    const fs = startOf({ workouts: [mon, tue, done('2026-11-16', 'p'), done('2026-11-17', 'p')] })
+    expect(get(fs, 'planToday')).toMatchObject({ n: 5, of: 4 })
+  })
+
+  it('no plan and the first workout of the week: no plan fact, the plain greeting', () => {
+    const fs = startOf({ week: {}, workouts: [] })
+    expect(kinds(fs)).toEqual(['dayPart'])
+    expect(get(fs, 'dayPart').bare).toBe(false)
+  })
+
+  it('no plan, the second workout: no plan fact, the week count says it', () => {
+    const fs = startOf({ week: {}, workouts: [mon] })
+    expect(get(fs, 'planToday')).toBeUndefined()
+    expect(get(fs, 'weekCount')).toEqual({ n: 2 })
+  })
+
+  it('a Sunday week start counts a Sunday workout in this week', () => {
+    const sun = done('2026-11-15', 'p')
+    expect(get(startOf({ workouts: [sun, mon], weekStart: 0 }), 'planToday').n).toBe(3)
+    expect(get(startOf({ workouts: [sun, mon] }), 'planToday').n).toBe(2)
+  })
+
+  const finishOf = (over, w = wedW) => get(factsFor(S(over), 'finish', { now: day(w.d, 19), workout: w }), 'planNext')
+
+  it('finish: Thursday is a rest day, or a routine', () => {
+    expect(finishOf()).toEqual({ when: 'tomorrow', rest: true })
+    expect(finishOf({ week: { ...plan, 4: ['la'] } })).toEqual({ when: 'tomorrow', name: 'Legs A' })
+  })
+
+  it('finish: sessions apart are listed, no plan says nothing', () => {
+    expect(finishOf({ week: { ...plan, 4: ['la', 'p'] }, weekApart: { 4: true } })).toEqual({ when: 'tomorrow', name: 'Legs A and Push' })
+    expect(finishOf({ week: {} })).toBeUndefined()
+  })
+
+  const rot = (ids, since) => ({ routines, week: {}, dayPlan: {}, rotation: { id: 'rot', sequence: ['a', 'b', 'rest', 'c'], at: 0, label: '' }, queue: { ids, since, startsOn: '2026-11-16', rotationId: 'rot' }, workouts: [] })
+  it('rotation A, B, rest, C: A is followed by B, B by a rest day', () => {
+    const a = { ...done('2026-11-17', 'a'), start: day('2026-11-17') }
+    const S1 = { ...rot(['a', 'b'], day('2026-11-16')) }
+    expect(get(factsFor(S1, 'finish', { now: a.start + 3600000, workout: a }), 'planNext')).toEqual({ when: 'next', name: 'B' })
+    const b = { ...done('2026-11-18', 'b'), start: day('2026-11-18') }
+    const S2 = { ...S1, workouts: [a] }
+    expect(get(factsFor(S2, 'finish', { now: b.start + 3600000, workout: b }), 'planNext')).toEqual({ when: 'next', rest: true })
+  })
+
+  it('a queue session pinned to tomorrow is tomorrow', () => {
+    const a = { ...done('2026-11-17', 'a'), start: day('2026-11-17') }
+    const S1 = { ...rot(['a', 'b'], day('2026-11-16')), dayPlan: { '2026-11-18': 'b' } }
+    expect(get(factsFor(S1, 'finish', { now: a.start + 3600000, workout: a }), 'planNext')).toEqual({ when: 'tomorrow', name: 'B' })
+  })
+
+  it('a finished simple loop says what the next pass opens with', () => {
+    const S1 = { ...rot(['a', 'b'], day('2026-11-16')), rotation: { id: 'rot', sequence: ['a', 'b'], at: 0, label: '' } }
+    const a = done('2026-11-16', 'a'), b = done('2026-11-17', 'b')
+    expect(get(factsFor({ ...S1, workouts: [a] }, 'finish', { now: b.start + 3600000, workout: b }), 'planNext')).toEqual({ when: 'next', name: 'A' })
+  })
+})

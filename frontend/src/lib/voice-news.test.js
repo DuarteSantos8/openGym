@@ -100,10 +100,28 @@ describe('voice-news', () => {
     let said = [];
     const heard = [];
     for (let i = 1; i <= 8; i++) {
-      const picked = rankFacts([{ kind: 'weekLeft', vals: { left: 0 } }], said, { max: 3, at: i * 1000 });
+      const picked = rankFacts([{ kind: 'weekLeft', vals: { left: 2 } }], said, { max: 3, at: i * 1000 });
       heard.push(picked.length);
       said = noteSaid(said, picked.map((f) => f.kind), i * 1000);
     }
     expect(heard).toEqual([1, 1, 1, 0, 1, 1, 1, 0]);
+  });
+
+  it('the plan lines are never ranked, cooled or counted: planToday leads, week done then planNext close', () => {
+    let said = [];
+    for (const at of [1, 2, 3]) said = noteSaid(said, ['planToday', 'planNext', 'weekLeft'], at);
+    const facts = [{ kind: 'dayPart' }, { kind: 'planToday' }, { kind: 'planNext' }, { kind: 'streak' }, { kind: 'weekLeft', vals: { left: 0 } }, { kind: 'records' }];
+    expect(kinds(rankFacts(facts, said, { max: 1 }))).toEqual(['dayPart', 'planToday', 'records', 'weekLeft', 'planNext']);
+  });
+
+  it('a weekLeft that still has some to go is ranked as before', () => {
+    expect(kinds(rankFacts([{ kind: 'weekLeft', vals: { left: 2 } }, { kind: 'records' }], [], { max: 1 }))).toEqual(['records']);
+  });
+
+  it('planToday covers weekCount, at the start and at the finish', () => {
+    expect(kinds(rankFacts([{ kind: 'weekCount' }, { kind: 'planToday' }], [], { max: 2 }))).toEqual(['planToday']);
+    const said = noteSaid([], ['planToday'], 7);
+    expect(kinds(rankFacts([{ kind: 'weekCount' }], said, { max: 2, at: 7 }))).toEqual([]);
+    expect(kinds(rankFacts([{ kind: 'weekCount' }], said, { max: 2, at: 8 }))).toEqual(['weekCount']);
   });
 });
