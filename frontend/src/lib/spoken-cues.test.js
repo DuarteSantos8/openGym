@@ -560,13 +560,19 @@ describe('the start line and the recap (#1393)', () => {
     expect(JSON.parse(store).every(x => x.at === 777)).toBe(true)
   })
   test('the recap does not repeat a start fact', () => {
-    memory()
-    const s = st(); s.active.start = 777
-    bindCueState(() => s)
-    cues.began()
-    speak.mockClear()
-    cues.finished(s, w(777))
-    expect(said().join(' ')).not.toMatch(/Workout 1 this week/)
+    vi.useFakeTimers({ toFake: ['Date'] })
+    const now = new Date('2026-01-07T18:00:00').getTime()
+    vi.setSystemTime(now)
+    try {
+      memory()
+      const s = { ...st(), workouts: [{ ...w(), d: '2026-01-05' }] }; s.active.start = now
+      bindCueState(() => s)
+      cues.began()
+      expect(said().join(' ')).toMatch(/Workout 2 this week/)
+      speak.mockClear()
+      cues.finished(s, { ...w(now), d: '2026-01-07' })
+      expect(said().join(' ')).not.toMatch(/this week/)
+    } finally { vi.useRealTimers() }
   })
   test('"Records and the end" says no start line, but says the recap', () => {
     memory()
