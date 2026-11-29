@@ -109,6 +109,12 @@ describe('speakableNote', () => {
     expect(speechMs(out)).toBeGreaterThanOrEqual(30000)
     expect(speechMs(out.slice(0, -1))).toBeLessThan(30000)
   })
+  it('drops a long sentence that follows a short one, and cuts mixed scripts at the character', () => {
+    expect(speakableNote('Setup.\n' + Array(300).fill('word').join(' '))).toBe('Setup.')
+    const out = speakableNote('注意 ' + '字'.repeat(800))
+    expect(out.length).toBeGreaterThan(400)
+    expect(speechMs(out)).toBeGreaterThanOrEqual(30000)
+  })
   it('knows sentence ends in other scripts', () => {
     const note = Array.from({ length: 80 }, (_, i) => `第${i}句话在这里。`).join('')
     const out = speakableNote(note)

@@ -771,6 +771,7 @@ describe('the exercise briefing (#1393)', () => {
       speak.mockClear()
       cues.movedOn(1)
       expect(spoken()).not.toContain(NOTE)
+      s.active.entries[1].sets[0].done = true // the next set wraps back to the bench's first
       cues.restStarted(1, 0, 60)
       expect(spoken()).not.toContain(NOTE)
     })

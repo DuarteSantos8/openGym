@@ -21,12 +21,13 @@ export function speakableNote(text, maxMs = 30000) {
     .map(l => l.replace(/[,;:]$/, '.')).map(l => (/[.!?…。！？।؟۔]$/.test(l) ? l : l + '.')).join(' ')
   let out = ''
   for (const sentence of flat.match(/.+?(?:[.!?…]+(?=\s|$)|[。！？।؟۔]+|$)/gs) || []) {
-    if (!out && speechMs(sentence.trim()) >= maxMs) {
+    if (speechMs(sentence.trim()) >= maxMs) {
+      if (out) return out
       let n = 1
       while (n < sentence.length && speechMs(sentence.slice(0, n)) < maxMs) n++
       const head = sentence.slice(0, n)
       const sp = head.lastIndexOf(' ')
-      return (sp > 0 ? head.slice(0, sp) : head).trim()
+      return (sp > head.length / 2 ? head.slice(0, sp) : head).trim() // a far-back space (mixed scripts) is no word end
     }
     out = (out + ' ' + sentence.trim()).trim()
     if (speechMs(out) >= maxMs) break
