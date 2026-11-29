@@ -113,7 +113,10 @@ function blockList(items, workSets = null) {
       // counts intervals): null.
       ...(circuit ? { circuit: { mode: circuit.mode, rounds: circuit.rounds ?? null } } : {}),
       superset_group: u.length > 1 ? sg : null,
-      rounds: u.reduce((n, x) => Math.max(n, (workSets ? workSets[x] : list[x].sets) || 1), 0),
+      // A block on the clock runs the rounds its circuit says (circuit.js roundsPerStation). Its
+      // members' own sets can lag behind: a run/walk level step rewrites only the circuit
+      // (applyProgramAdvances). An AMRAP or EMOM has no rounds of its own and keeps the sets count.
+      rounds: circuit?.rounds ?? u.reduce((n, x) => Math.max(n, (workSets ? workSets[x] : list[x].sets) || 1), 0),
       exercise_positions: u.map(x => x + 1)
     }
   })

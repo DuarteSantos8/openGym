@@ -215,6 +215,24 @@ describe('get_routine', () => {
     ])
   })
 
+  test('a block on the clock counts its circuit\'s rounds, even when a run/walk step left the sets behind', () => {
+    // applyProgramAdvances moves a run/walk to its next level through setCircuit, which rewrites
+    // sgCircuit (level 1, 8 rounds, to level 2, 7 rounds) and leaves each member's sets at 8.
+    // The player runs 7.
+    const ladder = { mode: 'intervals', program: 'runwalk', level: 2, n: 0 }
+    S.routines[0].ex = [
+      { id: '1368', sg: 'sg-r', mode: 'time', sets: 8, sec: 90, sgCircuit: { ...ladder } },
+      { id: '0289', mode: 'reps', sets: 3, reps: 10 },
+    ]
+    _seedStateForTests(S)
+    for (const view of [call('get_routine', { routine_id: S.routines[0].id }), call('preview_session', { routine_id: S.routines[0].id })]) {
+      expect(view.blocks.map(b => [b.view, b.circuit?.rounds ?? null, b.rounds])).toEqual([
+        ['circuit', 7, 7],
+        ['sets', null, 3],
+      ])
+    }
+  })
+
   test('projects routine and exercise progression rules from prog', () => {
     S.routines[0].prog = 'greyskull'
     S.routines[0].ex[0].prog = 'double'
