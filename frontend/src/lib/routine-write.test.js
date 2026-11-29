@@ -124,6 +124,12 @@ describe('warm-ups', () => {
     const ok = updateRoutine(base(), 'r1', { exercises: [{ exercise: '0025', weight: 100, warmups: [{ weight: 52.6, reps: 5 }, { percent: 94.6, reps: 1 }] }, { exercise: '0025' }] })
     expect(ok.routine.ex[0].warmupRows).toEqual([{ wp: 53, r: 5 }, { wp: 95, r: 1 }])
   })
+  test('a load is measured against the work weight as typed, not its converted and rounded copy', () => {
+    const r = updateRoutine(base(), 'r1', { unit: 'lb', exercises: [{ exercise: '0025', weight: 100, warmups: [{ weight: 5, reps: 10 }] }, { exercise: '0025' }] })
+    expect(r.problems).toBeUndefined()
+    expect(r.routine.ex[0].weight).toBe(45.4)
+    expect(r.routine.ex[0].warmupRows).toEqual([{ wp: 5, r: 10 }])
+  })
   test('holds, cardio and too many rows are refused', () => {
     const r = createRoutine(base(), { name: 'X', exercises: [
       { exercise: 'plank', seconds: 60, warmups: [{ percent: 50, reps: 5 }] },

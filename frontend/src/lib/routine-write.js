@@ -42,8 +42,10 @@ export const WARMUP_LIMITS = { maxRows: MAX_OWN_WARMUPS, minPct: OWN_PCT_MIN, ma
 // A slot's warm-ups from a description, onto `slot` (its mode and weight already set): a list of
 // { reps, percent | weight | bar } becomes its own block (warmup 'own', warmupRows), 'auto' the
 // generator, 'none' or [] no warm-ups. `weight` is in `unit` and becomes a percent of the slot's
-// planned weight, so it needs one. Problems go to `problems` and leave the slot as it was.
-function applyWarmups(S, slot, want, unit, at, problems) {
+// planned weight, so it needs one. `typedWork` is the work weight this same description set, in `unit`:
+// a load is measured against it as typed, before the slot's copy was converted and rounded.
+// Problems go to `problems` and leave the slot as it was.
+function applyWarmups(S, slot, want, unit, at, problems, typedWork = null) {
   if (modeOf(slot) !== 'reps') { problems.push({ field: at, problem: 'warm-up sets are for rep exercises (not holds or cardio)' }); return }
   if (slot.intensifier?.type === 'restpause') { problems.push({ field: at, problem: 'a rest-pause exercise builds its own warm-up set' }); return }
   if (want === 'auto' || want === 'none' || (Array.isArray(want) && !want.length)) {
@@ -73,6 +75,7 @@ function applyWarmups(S, slot, want, unit, at, problems) {
         const profileUnit = S.unit === 'lb' ? 'lb' : 'kg'
         const own = unit === profileUnit ? w : (unit === 'lb' ? w * LB_TO_KG : w / LB_TO_KG)
         if (own === 0) pct = 0
+        else if (typedWork > 0) pct = (w / typedWork) * 100
         else if (!(work > 0)) { problems.push({ field: `${here}.weight`, problem: 'this exercise has no planned weight to measure the load against: give percent, or a weight for the exercise' }); return }
         else pct = (own / work) * 100
       }
@@ -132,7 +135,7 @@ function slotOf(S, ex, base, unit, at, problems) {
     }
   }
   if (ex?.note != null) { const n = clean(ex.note, ROUTINE_LIMITS.maxNote); if (n) slot.note = n; else delete slot.note }
-  if (ex?.warmups != null) applyWarmups(S, slot, ex.warmups, unit, `${at}.warmups`, problems)
+  if (ex?.warmups != null) applyWarmups(S, slot, ex.warmups, unit, `${at}.warmups`, problems, num(ex?.weight))
   return slot
 }
 
