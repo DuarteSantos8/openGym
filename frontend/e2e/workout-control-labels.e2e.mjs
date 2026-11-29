@@ -118,11 +118,14 @@ for (const lang of ['de', 'ru', 'ar', 'fa']) {
         await testInfo.attach(route + '-de-320-double-text', {body: await page.screenshot({mask:[page.locator('img,canvas,video')]}), contentType:'image/png'})
       }
       if (route === 'workout') {
-        await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight))
+        // Scroll again on every try: the page's bottom padding follows the docked timer's height
+        // through a ResizeObserver, so it can still grow after a single scroll to the end.
         const last = page.locator('#app button:visible').last()
-        await expect.poll(() => last.evaluate(el =>
-          el.getBoundingClientRect().bottom <= document.querySelector('#timer').getBoundingClientRect().top + 1
-        )).toBe(true)
+        await expect.poll(async () => {
+          await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight))
+          return last.evaluate(el =>
+            el.getBoundingClientRect().bottom <= document.querySelector('#timer').getBoundingClientRect().top + 1)
+        }).toBe(true)
         // The docked timer's own buttons must take taps too, not only clear the page above them.
         await expect.poll(() => page.evaluate(() => {
           const buttons = [...document.querySelectorAll('#timer button')].filter(b => b.getClientRects().length)
