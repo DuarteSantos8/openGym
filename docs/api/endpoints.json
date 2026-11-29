@@ -1,0 +1,4695 @@
+{
+  "generated_from": "a4d830df7",
+  "description": "Every API route of the openGym server, read from the route tables in code. Companion to FRONTEND-INTEGRATION-CONTRACT.md.",
+  "count": 175,
+  "fields": {
+    "method": "HTTP method",
+    "path": "path; {hash}, {id}, {uid}, {token} are the templated segments of api/server.js:3794-3804",
+    "auth": "who may call it (section 4)",
+    "csrf": "CSRF class (section 5.1)",
+    "source": "handler file:line",
+    "in_openapi": "whether api/openapi.yaml documents the operation",
+    "openapi_line": "line of the operation in api/openapi.yaml",
+    "feature_flag": "environment switch the route depends on (null: always on)",
+    "web_client_callers": "frontend/src files that call it",
+    "status_codes_missing_from_openapi": "statuses the handler can return that the spec entry omits (static scan)"
+  },
+  "endpoints": [
+    {
+      "method": "GET",
+      "path": "/api/health",
+      "auth": "anon",
+      "csrf": "not checked (GET)",
+      "source": "api/server.js:2577",
+      "in_openapi": true,
+      "openapi_line": 225,
+      "domain": "Platform and configuration",
+      "feature_flag": null,
+      "request": "-",
+      "response": "200 {ok:true, users:int, writable:true}",
+      "errors": [
+        "503 {ok:false, writable:false} (data dir not writable; probe cached 5 s)"
+      ],
+      "auth_throttled": false,
+      "oidc_only_refusable": false,
+      "web_client_callers": [
+        "frontend/src/lib/api.js:279",
+        "frontend/src/lib/api.js:300"
+      ],
+      "other_clients": "container healthcheck; phone pairing probe (lib/api.js)",
+      "notes": "Container healthcheck. HEAD is not routed (404).",
+      "status_codes_missing_from_openapi": []
+    },
+    {
+      "method": "GET",
+      "path": "/api/addons/food",
+      "auth": "session",
+      "csrf": "not checked (GET)",
+      "source": "api/server.js:2583",
+      "in_openapi": true,
+      "openapi_line": 347,
+      "domain": "Platform and configuration",
+      "feature_flag": "ADDON_NUTRITION=1",
+      "request": "query: barcode",
+      "response": "status and body from the Open Food Facts addon (addons/food.js)",
+      "errors": [
+        "404 - \"not enabled\" (ADDON_NUTRITION off)",
+        "401 -",
+        "429 locked (+Retry-After; 12/min per user)"
+      ],
+      "auth_throttled": false,
+      "oidc_only_refusable": false,
+      "web_client_callers": [
+        "frontend/src/views/Addons.jsx:71"
+      ],
+      "other_clients": null,
+      "notes": null,
+      "status_codes_missing_from_openapi": []
+    },
+    {
+      "method": "GET",
+      "path": "/api/config",
+      "auth": "session? (optional)",
+      "csrf": "not checked (GET)",
+      "source": "api/server.js:2598",
+      "in_openapi": true,
+      "openapi_line": 408,
+      "domain": "Platform and configuration",
+      "feature_flag": null,
+      "request": "-",
+      "response": "see section 4 (fields by state)",
+      "errors": [],
+      "auth_throttled": false,
+      "oidc_only_refusable": false,
+      "web_client_callers": [
+        "frontend/src/views/Settings.jsx:2138",
+        "frontend/src/lib/api.js:386",
+        "frontend/src/store/useStore.js:1832"
+      ],
+      "other_clients": null,
+      "notes": "Never 401; `signed_in` says whether the session would be accepted by /api/me.",
+      "status_codes_missing_from_openapi": []
+    },
+    {
+      "method": "GET",
+      "path": "/api/food-lookup",
+      "auth": "session (checked inside the lookup)",
+      "csrf": "not checked (GET)",
+      "source": "api/server.js:2651",
+      "in_openapi": true,
+      "openapi_line": 270,
+      "domain": "Platform and configuration",
+      "feature_flag": "FOOD_LOOKUP config (config.foodLookup.status)",
+      "request": "query: barcode (GTIN; must be the only parameter)",
+      "response": "200 product object (food-lookup.js)",
+      "errors": [
+        "400 food-lookup-invalid-barcode",
+        "401 food-lookup-auth-required",
+        "403 food-lookup-disabled | nutrition-disabled",
+        "404 food-lookup-not-found",
+        "429 food-lookup-rate-limited (+Retry-After)",
+        "502 food-lookup-upstream",
+        "504 food-lookup-timeout"
+      ],
+      "auth_throttled": false,
+      "oidc_only_refusable": false,
+      "web_client_callers": [
+        "frontend/src/components/nutrition/FoodLookup.jsx:66"
+      ],
+      "other_clients": null,
+      "notes": null,
+      "status_codes_missing_from_openapi": []
+    },
+    {
+      "method": "GET",
+      "path": "/.well-known/oauth-authorization-server",
+      "auth": "anon",
+      "csrf": "not checked (GET)",
+      "source": "api/server.js:2475",
+      "in_openapi": true,
+      "openapi_line": 4845,
+      "domain": "MCP connector OAuth",
+      "feature_flag": "MCP=1 and API_TOKENS on (else 404)",
+      "request": "-",
+      "response": "200 RFC 8414 metadata (issuer = ORIGIN+BASE_PATH or MCP_PUBLIC_ORIGIN+BASE_PATH)",
+      "errors": [],
+      "auth_throttled": false,
+      "oidc_only_refusable": false,
+      "web_client_callers": [],
+      "other_clients": "MCP clients",
+      "notes": null,
+      "status_codes_missing_from_openapi": []
+    },
+    {
+      "method": "GET",
+      "path": "/.well-known/openid-configuration",
+      "auth": "anon",
+      "csrf": "not checked (GET)",
+      "source": "api/server.js:2478",
+      "in_openapi": true,
+      "openapi_line": 4857,
+      "domain": "MCP connector OAuth",
+      "feature_flag": "MCP=1 and API_TOKENS on (else 404)",
+      "request": "-",
+      "response": "200 the same document as oauth-authorization-server",
+      "errors": [],
+      "auth_throttled": false,
+      "oidc_only_refusable": false,
+      "web_client_callers": [],
+      "other_clients": "MCP clients",
+      "notes": null,
+      "status_codes_missing_from_openapi": []
+    },
+    {
+      "method": "GET",
+      "path": "/.well-known/oauth-protected-resource",
+      "auth": "anon",
+      "csrf": "not checked (GET)",
+      "source": "api/server.js:2479",
+      "in_openapi": true,
+      "openapi_line": 4867,
+      "domain": "MCP connector OAuth",
+      "feature_flag": "MCP=1 and API_TOKENS on (else 404)",
+      "request": "-",
+      "response": "200 RFC 9728 {resource: <issuer>/mcp, authorization_servers, scopes_supported, bearer_methods_supported:[\"header\"]}",
+      "errors": [],
+      "auth_throttled": false,
+      "oidc_only_refusable": false,
+      "web_client_callers": [],
+      "other_clients": "MCP clients",
+      "notes": null,
+      "status_codes_missing_from_openapi": []
+    },
+    {
+      "method": "GET",
+      "path": "/.well-known/oauth-protected-resource/mcp",
+      "auth": "anon",
+      "csrf": "not checked (GET)",
+      "source": "api/server.js:2480",
+      "in_openapi": true,
+      "openapi_line": 4878,
+      "domain": "MCP connector OAuth",
+      "feature_flag": "MCP=1 and API_TOKENS on (else 404)",
+      "request": "-",
+      "response": "200 same as oauth-protected-resource",
+      "errors": [],
+      "auth_throttled": false,
+      "oidc_only_refusable": false,
+      "web_client_callers": [],
+      "other_clients": "MCP clients (pointer in the /mcp 401)",
+      "notes": null,
+      "status_codes_missing_from_openapi": []
+    },
+    {
+      "method": "POST",
+      "path": "/api/oauth/register",
+      "auth": "anon (budget per address)",
+      "csrf": "exempt",
+      "source": "api/server.js:2481",
+      "in_openapi": true,
+      "openapi_line": 4885,
+      "domain": "MCP connector OAuth",
+      "feature_flag": "MCP=1 and API_TOKENS on (else 404)",
+      "request": "RFC 7591 JSON {client_name, redirect_uris (https, or http loopback)}",
+      "response": "201 {client_id:\"ogc_...\", client_id_issued_at, client_name, redirect_uris, token_endpoint_auth_method:\"none\", grant_types, response_types}",
+      "errors": [
+        "400 RFC 7591 error",
+        "429 locked"
+      ],
+      "auth_throttled": false,
+      "oidc_only_refusable": false,
+      "web_client_callers": [],
+      "other_clients": "MCP clients (Claude, ChatGPT) - RFC 7591",
+      "notes": "CSRF-exempt. Called by the assistant's server, never by the web client.",
+      "status_codes_missing_from_openapi": []
+    },
+    {
+      "method": "GET",
+      "path": "/api/oauth/authorize",
+      "auth": "anon (budget per address)",
+      "csrf": "not checked (GET)",
+      "source": "api/server.js:2489",
+      "in_openapi": true,
+      "openapi_line": 4896,
+      "domain": "MCP connector OAuth",
+      "feature_flag": "MCP=1 and API_TOKENS on (else 404)",
+      "request": "query: response_type=code, client_id (ogc_ or a CIMD https URL), redirect_uri, code_challenge, code_challenge_method=S256, state, scope?, resource?",
+      "response": "302 Location: <ORIGIN+BASE_PATH>/#/connect/<requestId> | 302 to redirect_uri with error",
+      "errors": [
+        "400 text/plain \"openGym could not start this sign-in: ...\"",
+        "429 locked"
+      ],
+      "auth_throttled": false,
+      "oidc_only_refusable": false,
+      "web_client_callers": [],
+      "other_clients": "MCP clients via the browser",
+      "notes": null,
+      "status_codes_missing_from_openapi": []
+    },
+    {
+      "method": "GET",
+      "path": "/api/oauth/request",
+      "auth": "session",
+      "csrf": "not checked (GET)",
+      "source": "api/server.js:2504",
+      "in_openapi": true,
+      "openapi_line": 4908,
+      "domain": "MCP connector OAuth",
+      "feature_flag": "MCP=1 and API_TOKENS on (else 404)",
+      "request": "query: id",
+      "response": "200 {id, client, assistant, redirectHost, loopback, scopes, categories, days}",
+      "errors": [
+        "401 -",
+        "404 expired"
+      ],
+      "auth_throttled": false,
+      "oidc_only_refusable": false,
+      "web_client_callers": [
+        "frontend/src/views/Connect.jsx:25"
+      ],
+      "other_clients": null,
+      "notes": "Read by the consent page views/Connect.jsx.",
+      "status_codes_missing_from_openapi": []
+    },
+    {
+      "method": "POST",
+      "path": "/api/oauth/approve",
+      "auth": "session",
+      "csrf": "origin-check (bypassed by an authenticating Bearer with no cookie)",
+      "source": "api/server.js:2511",
+      "in_openapi": true,
+      "openapi_line": 4917,
+      "domain": "MCP connector OAuth",
+      "feature_flag": "MCP=1 and API_TOKENS on (else 404)",
+      "request": "{id, scopes:{...}, days}",
+      "response": "200 {redirect: url with code, state, iss}",
+      "errors": [
+        "400/409 ScopeError code",
+        "401 -",
+        "404/410 expired"
+      ],
+      "auth_throttled": false,
+      "oidc_only_refusable": false,
+      "web_client_callers": [
+        "frontend/src/views/Connect.jsx:37"
+      ],
+      "other_clients": null,
+      "notes": null,
+      "status_codes_missing_from_openapi": []
+    },
+    {
+      "method": "POST",
+      "path": "/api/oauth/deny",
+      "auth": "session",
+      "csrf": "origin-check (bypassed by an authenticating Bearer with no cookie)",
+      "source": "api/server.js:2530",
+      "in_openapi": true,
+      "openapi_line": 4925,
+      "domain": "MCP connector OAuth",
+      "feature_flag": "MCP=1 and API_TOKENS on (else 404)",
+      "request": "{id}",
+      "response": "200 {redirect: url with error=access_denied}",
+      "errors": [
+        "401 -",
+        "404/410 expired"
+      ],
+      "auth_throttled": false,
+      "oidc_only_refusable": false,
+      "web_client_callers": [
+        "frontend/src/views/Connect.jsx:37"
+      ],
+      "other_clients": null,
+      "notes": null,
+      "status_codes_missing_from_openapi": [
+        401
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/api/oauth/token",
+      "auth": "oauth-public-client (PKCE; code or refresh token in body)",
+      "csrf": "exempt",
+      "source": "api/server.js:2538",
+      "in_openapi": true,
+      "openapi_line": 4932,
+      "domain": "MCP connector OAuth",
+      "feature_flag": "MCP=1 and API_TOKENS on (else 404)",
+      "request": "application/x-www-form-urlencoded (JSON accepted), <=16 KB: grant_type=authorization_code&code&redirect_uri&client_id&code_verifier | grant_type=refresh_token&refresh_token&client_id",
+      "response": "200 {access_token:\"ogt_...\", token_type:\"Bearer\", scope, expires_in, refresh_token?}",
+      "errors": [
+        "400 {error:\"invalid_grant\"|..., error_description} (OAuth shape, not {error,code})",
+        "413 - body too large"
+      ],
+      "auth_throttled": false,
+      "oidc_only_refusable": false,
+      "web_client_callers": [],
+      "other_clients": "MCP clients",
+      "notes": "CSRF-exempt.",
+      "status_codes_missing_from_openapi": []
+    },
+    {
+      "method": "POST",
+      "path": "/api/oauth/revoke",
+      "auth": "anon",
+      "csrf": "exempt",
+      "source": "api/server.js:2551",
+      "in_openapi": true,
+      "openapi_line": 4946,
+      "domain": "MCP connector OAuth",
+      "feature_flag": "MCP=1 and API_TOKENS on (else 404)",
+      "request": "form: token",
+      "response": "200 empty body, always",
+      "errors": [],
+      "auth_throttled": false,
+      "oidc_only_refusable": false,
+      "web_client_callers": [],
+      "other_clients": "MCP clients",
+      "notes": "RFC 7009; CSRF-exempt.",
+      "status_codes_missing_from_openapi": []
+    },
+    {
+      "method": "GET",
+      "path": "/api/tokens",
+      "auth": "session",
+      "csrf": "not checked (GET)",
+      "source": "api/server.js:3042",
+      "in_openapi": true,
+      "openapi_line": 1213,
+      "domain": "Scoped tokens and calendar feed",
+      "feature_flag": "API_TOKENS != off (default on)",
+      "request": "-",
+      "response": "200 {tokens:[{id,name,hint,scopes,created,exp,used,kind?,connector?}], categories, days, defaultDays, mcp:bool, mcpAddress?}",
+      "errors": [
+        "401 -"
+      ],
+      "auth_throttled": false,
+      "oidc_only_refusable": false,
+      "web_client_callers": [
+        "frontend/src/lib/api-tokens.js:15"
+      ],
+      "other_clients": null,
+      "notes": null,
+      "status_codes_missing_from_openapi": []
+    },
+    {
+      "method": "POST",
+      "path": "/api/tokens",
+      "auth": "session",
+      "csrf": "origin-check (bypassed by an authenticating Bearer with no cookie)",
+      "source": "api/server.js:3047",
+      "in_openapi": true,
+      "openapi_line": 1234,
+      "domain": "Scoped tokens and calendar feed",
+      "feature_flag": "API_TOKENS != off (default on)",
+      "request": "{name, scopes:{workouts|plans|bodyweight|measurements: off|view|apply, notes: off|view}, days: 7|30|90|365|0}",
+      "response": "200 {token: \"ogt_...\" (shown once), tokens, id}",
+      "errors": [
+        "400 nothing-granted | bad-days | (other ScopeError)",
+        "401 -",
+        "409 too-many (10 per profile)"
+      ],
+      "auth_throttled": false,
+      "oidc_only_refusable": false,
+      "web_client_callers": [
+        "frontend/src/lib/api-tokens.js:16"
+      ],
+      "other_clients": null,
+      "notes": null,
+      "status_codes_missing_from_openapi": []
+    },
+    {
+      "method": "POST",
+      "path": "/api/tokens/revoke",
+      "auth": "session",
+      "csrf": "origin-check (bypassed by an authenticating Bearer with no cookie)",
+      "source": "api/server.js:3059",
+      "in_openapi": true,
+      "openapi_line": 1266,
+      "domain": "Scoped tokens and calendar feed",
+      "feature_flag": "API_TOKENS != off (default on)",
+      "request": "{id?} (none = all)",
+      "response": "200 {ok:true, revoked:int, tokens}",
+      "errors": [
+        "401 -"
+      ],
+      "auth_throttled": false,
+      "oidc_only_refusable": false,
+      "web_client_callers": [
+        "frontend/src/lib/api-tokens.js:17"
+      ],
+      "other_clients": null,
+      "notes": null,
+      "status_codes_missing_from_openapi": []
+    },
+    {
+      "method": "GET",
+      "path": "/api/calendar",
+      "auth": "session",
+      "csrf": "not checked (GET)",
+      "source": "api/server.js:3077",
+      "in_openapi": true,
+      "openapi_line": 1291,
+      "domain": "Scoped tokens and calendar feed",
+      "feature_flag": "API_TOKENS != off (default on)",
+      "request": "-",
+      "response": "200 {on:false} | {on:true, id, done, created, used, url?}",
+      "errors": [
+        "401 -"
+      ],
+      "auth_throttled": false,
+      "oidc_only_refusable": false,
+      "web_client_callers": [
+        "frontend/src/lib/api-tokens.js:46"
+      ],
+      "other_clients": null,
+      "notes": null,
+      "status_codes_missing_from_openapi": []
+    },
+    {
+      "method": "POST",
+      "path": "/api/calendar",
+      "auth": "session",
+      "csrf": "origin-check (bypassed by an authenticating Bearer with no cookie)",
+      "source": "api/server.js:3084",
+      "in_openapi": true,
+      "openapi_line": 1303,
+      "domain": "Scoped tokens and calendar feed",
+      "feature_flag": "API_TOKENS != off (default on)",
+      "request": "{done?:bool, renew?:bool}",
+      "response": "200 calendar view (as GET)",
+      "errors": [
+        "401 -",
+        "503 - \"the server secret is missing\""
+      ],
+      "auth_throttled": false,
+      "oidc_only_refusable": false,
+      "web_client_callers": [
+        "frontend/src/lib/api-tokens.js:47"
+      ],
+      "other_clients": null,
+      "notes": null,
+      "status_codes_missing_from_openapi": [
+        503
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/api/calendar/revoke",
+      "auth": "session",
+      "csrf": "origin-check (bypassed by an authenticating Bearer with no cookie)",
+      "source": "api/server.js:3108",
+      "in_openapi": true,
+      "openapi_line": 1325,
+      "domain": "Scoped tokens and calendar feed",
+      "feature_flag": "API_TOKENS != off (default on)",
+      "request": "{}",
+      "response": "200 {on:false}",
+      "errors": [
+        "401 -"
+      ],
+      "auth_throttled": false,
+      "oidc_only_refusable": false,
+      "web_client_callers": [
+        "frontend/src/lib/api-tokens.js:48"
+      ],
+      "other_clients": null,
+      "notes": null,
+      "status_codes_missing_from_openapi": []
+    },
+    {
+      "method": "GET",
+      "path": "/api/calendar/{token}.ics",
+      "auth": "calendar-token (in path)",
+      "csrf": "not checked (GET)",
+      "source": "api/server.js:3121",
+      "in_openapi": true,
+      "openapi_line": 1338,
+      "domain": "Scoped tokens and calendar feed",
+      "feature_flag": "API_TOKENS != off (default on)",
+      "request": "-",
+      "response": "200 text/calendar (Cache-Control private, max-age=900)",
+      "errors": [
+        "404 -",
+        "429 locked",
+        "503 - \"state unreadable\""
+      ],
+      "auth_throttled": false,
+      "oidc_only_refusable": false,
+      "web_client_callers": [],
+      "other_clients": "calendar apps (webcal/https subscription)",
+      "notes": "For calendar apps; never called by the web client.",
+      "status_codes_missing_from_openapi": [
+        503
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/api/token/me",
+      "auth": "token (any scope)",
+      "csrf": "not checked (GET)",
+      "source": "api/server.js:3139",
+      "in_openapi": true,
+      "openapi_line": 1358,
+      "domain": "Scoped tokens and calendar feed",
+      "feature_flag": "API_TOKENS != off (default on)",
+      "request": "-",
+      "response": "200 {user:{id,name}, token:{id,name,scopes,exp}}",
+      "errors": [
+        "401 token-invalid (+WWW-Authenticate)",
+        "429 locked"
+      ],
+      "auth_throttled": false,
+      "oidc_only_refusable": false,
+      "web_client_callers": [],
+      "other_clients": "mcp/src/api-client.js, mcp/src/remote.js; scripts (docs/API_TOKENS.md)",
+      "notes": null,
+      "status_codes_missing_from_openapi": []
+    },
+    {
+      "method": "GET",
+      "path": "/api/token/data",
+      "auth": "token: view on the categories read",
+      "csrf": "not checked (GET)",
+      "source": "api/server.js:3145",
+      "in_openapi": true,
+      "openapi_line": 1376,
+      "domain": "Scoped tokens and calendar feed",
+      "feature_flag": "API_TOKENS != off (default on)",
+      "request": "-",
+      "response": "200 {state: scoped State|null, rev, wid?}",
+      "errors": [
+        "401 token-invalid",
+        "429 locked",
+        "503 -"
+      ],
+      "auth_throttled": false,
+      "oidc_only_refusable": false,
+      "web_client_callers": [],
+      "other_clients": "mcp/src/api-client.js, mcp/src/remote.js",
+      "notes": null,
+      "status_codes_missing_from_openapi": [
+        503
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/api/token/data/rev",
+      "auth": "token (any scope)",
+      "csrf": "not checked (GET)",
+      "source": "api/server.js:3152",
+      "in_openapi": true,
+      "openapi_line": 1440,
+      "domain": "Scoped tokens and calendar feed",
+      "feature_flag": "API_TOKENS != off (default on)",
+      "request": "-",
+      "response": "200 {rev, wid?}",
+      "errors": [
+        "401 token-invalid",
+        "429 locked"
+      ],
+      "auth_throttled": false,
+      "oidc_only_refusable": false,
+      "web_client_callers": [],
+      "other_clients": "mcp/src/api-client.js, mcp/src/remote.js",
+      "notes": null,
+      "status_codes_missing_from_openapi": []
+    },
+    {
+      "method": "PUT",
+      "path": "/api/token/data",
+      "auth": "token: apply on every category changed",
+      "csrf": "exempt",
+      "source": "api/server.js:3160",
+      "in_openapi": true,
+      "openapi_line": 1399,
+      "domain": "Scoped tokens and calendar feed",
+      "feature_flag": "API_TOKENS != off (default on)",
+      "request": "{state: object, baseRev: int (required), baseWid?}",
+      "response": "200 {ok, ts, rev, wid} | 200 {ok, unchanged:true, rev, wid}",
+      "errors": [
+        "400 - \"state required\" | base-rev | - \"invalid state\" | ScopeError",
+        "401 token-invalid",
+        "403 scope",
+        "409 not-synced | {error:\"conflict\", rev, state (scoped), wid?}",
+        "429 locked (120 reads/min, 60 writes/h per token)",
+        "503 -"
+      ],
+      "auth_throttled": false,
+      "oidc_only_refusable": false,
+      "web_client_callers": [],
+      "other_clients": "mcp/src/api-client.js, mcp/src/remote.js",
+      "notes": "CSRF-exempt (token only in Authorization).",
+      "status_codes_missing_from_openapi": [
+        503
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/api/admin/users",
+      "auth": "admin",
+      "csrf": "not checked (GET)",
+      "source": "api/server.js:3438",
+      "in_openapi": true,
+      "openapi_line": 3832,
+      "domain": "Admin",
+      "feature_flag": null,
+      "request": "-",
+      "response": "200 {users:[{id,name,created,disabled,admin,owner,invitedBy,workouts,lastSync,hasPush,live,lastWorkout?,password?,email?}], invite_only, data_view, trainers?, password_login?, now}",
+      "errors": [
+        "401 -",
+        "403 -"
+      ],
+      "auth_throttled": false,
+      "oidc_only_refusable": false,
+      "web_client_callers": [
+        "frontend/src/views/Admin.jsx:438"
+      ],
+      "other_clients": null,
+      "notes": null,
+      "status_codes_missing_from_openapi": []
+    },
+    {
+      "method": "GET",
+      "path": "/api/admin/user",
+      "auth": "admin (data view: ADMIN_DATA_VIEW)",
+      "csrf": "not checked (GET)",
+      "source": "api/server.js:3467",
+      "in_openapi": true,
+      "openapi_line": 3861,
+      "domain": "Admin",
+      "feature_flag": null,
+      "request": "query: id",
+      "response": "200 {user, unit, lastSync, hasPush, bytes, counts, roles?, grants?, data_view:false} | data_view:true adds routines, bodyweight, workouts",
+      "errors": [
+        "401 -",
+        "403 -",
+        "404 -",
+        "429 rate-limited (+Retry-After)"
+      ],
+      "auth_throttled": false,
+      "oidc_only_refusable": false,
+      "web_client_callers": [
+        "frontend/src/views/Admin.jsx:69"
+      ],
+      "other_clients": null,
+      "notes": null,
+      "status_codes_missing_from_openapi": [
+        429
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/api/admin/user/recovery",
+      "auth": "admin (owner for an admin target)",
+      "csrf": "origin-check (bypassed by an authenticating Bearer with no cookie)",
+      "source": "api/server.js:3521",
+      "in_openapi": true,
+      "openapi_line": 2014,
+      "domain": "Admin",
+      "feature_flag": null,
+      "request": "{id}",
+      "response": "200 {ok, name, code, expires}",
+      "errors": [
+        "400 self | disabled",
+        "401 -",
+        "403 owner | -",
+        "404 -"
+      ],
+      "auth_throttled": false,
+      "oidc_only_refusable": false,
+      "web_client_callers": [
+        "frontend/src/views/Admin.jsx:132"
+      ],
+      "other_clients": null,
+      "notes": null,
+      "status_codes_missing_from_openapi": []
+    },
+    {
+      "method": "POST",
+      "path": "/api/admin/user/disable",
+      "auth": "admin",
+      "csrf": "origin-check (bypassed by an authenticating Bearer with no cookie)",
+      "source": "api/server.js:3534",
+      "in_openapi": true,
+      "openapi_line": 3897,
+      "domain": "Admin",
+      "feature_flag": null,
+      "request": "{id, disabled:bool}",
+      "response": "200 {ok, id, disabled}",
+      "errors": [
+        "400 - (admin target)",
+        "401 -",
+        "403 -",
+        "404 -"
+      ],
+      "auth_throttled": false,
+      "oidc_only_refusable": false,
+      "web_client_callers": [
+        "frontend/src/views/Admin.jsx:96"
+      ],
+      "other_clients": null,
+      "notes": null,
+      "status_codes_missing_from_openapi": []
+    },
+    {
+      "method": "POST",
+      "path": "/api/admin/user/delete",
+      "auth": "admin (owner for an admin target)",
+      "csrf": "origin-check (bypassed by an authenticating Bearer with no cookie)",
+      "source": "api/server.js:3555",
+      "in_openapi": true,
+      "openapi_line": 3942,
+      "domain": "Admin",
+      "feature_flag": null,
+      "request": "{id}",
+      "response": "200 {ok, id}",
+      "errors": [
+        "400 - (self | last admin | owner)",
+        "401 -",
+        "403 -",
+        "404 -"
+      ],
+      "auth_throttled": false,
+      "oidc_only_refusable": false,
+      "web_client_callers": [
+        "frontend/src/views/Admin.jsx:91"
+      ],
+      "other_clients": null,
+      "notes": null,
+      "status_codes_missing_from_openapi": []
+    },
+    {
+      "method": "POST",
+      "path": "/api/admin/user/role",
+      "auth": "owner",
+      "csrf": "origin-check (bypassed by an authenticating Bearer with no cookie)",
+      "source": "api/server.js:3574",
+      "in_openapi": true,
+      "openapi_line": 3989,
+      "domain": "Admin",
+      "feature_flag": null,
+      "request": "{id, admin:bool}",
+      "response": "200 {ok, id, admin}",
+      "errors": [
+        "400 -",
+        "401 -",
+        "403 -",
+        "404 -"
+      ],
+      "auth_throttled": false,
+      "oidc_only_refusable": false,
+      "web_client_callers": [
+        "frontend/src/views/Admin.jsx:101"
+      ],
+      "other_clients": null,
+      "notes": null,
+      "status_codes_missing_from_openapi": []
+    },
+    {
+      "method": "POST",
+      "path": "/api/admin/owner",
+      "auth": "owner",
+      "csrf": "origin-check (bypassed by an authenticating Bearer with no cookie)",
+      "source": "api/server.js:3590",
+      "in_openapi": true,
+      "openapi_line": 4033,
+      "domain": "Admin",
+      "feature_flag": null,
+      "request": "{id}",
+      "response": "200 {ok, id}",
+      "errors": [
+        "400 -",
+        "401 -",
+        "403 -",
+        "404 -"
+      ],
+      "auth_throttled": false,
+      "oidc_only_refusable": false,
+      "web_client_callers": [
+        "frontend/src/views/Admin.jsx:108"
+      ],
+      "other_clients": null,
+      "notes": null,
+      "status_codes_missing_from_openapi": []
+    },
+    {
+      "method": "GET",
+      "path": "/api/admin/invites",
+      "auth": "admin",
+      "csrf": "not checked (GET)",
+      "source": "api/server.js:3604",
+      "in_openapi": true,
+      "openapi_line": 4073,
+      "domain": "Admin",
+      "feature_flag": null,
+      "request": "-",
+      "response": "200 {invites:[{code,note,createdBy,created,usedBy?,usedAt?,usedByName}], invite_only}",
+      "errors": [
+        "401 -",
+        "403 -"
+      ],
+      "auth_throttled": false,
+      "oidc_only_refusable": false,
+      "web_client_callers": [
+        "frontend/src/views/Admin.jsx:444"
+      ],
+      "other_clients": null,
+      "notes": null,
+      "status_codes_missing_from_openapi": []
+    },
+    {
+      "method": "POST",
+      "path": "/api/admin/invites/new",
+      "auth": "admin",
+      "csrf": "origin-check (bypassed by an authenticating Bearer with no cookie)",
+      "source": "api/server.js:3613",
+      "in_openapi": true,
+      "openapi_line": 4094,
+      "domain": "Admin",
+      "feature_flag": null,
+      "request": "{note?}",
+      "response": "200 {invite}",
+      "errors": [
+        "401 -",
+        "403 -"
+      ],
+      "auth_throttled": false,
+      "oidc_only_refusable": false,
+      "web_client_callers": [
+        "frontend/src/views/Admin.jsx:313"
+      ],
+      "other_clients": null,
+      "notes": null,
+      "status_codes_missing_from_openapi": []
+    },
+    {
+      "method": "POST",
+      "path": "/api/admin/invites/revoke",
+      "auth": "admin",
+      "csrf": "origin-check (bypassed by an authenticating Bearer with no cookie)",
+      "source": "api/server.js:3629",
+      "in_openapi": true,
+      "openapi_line": 4126,
+      "domain": "Admin",
+      "feature_flag": null,
+      "request": "{code}",
+      "response": "200 {ok:true}",
+      "errors": [
+        "400 - \"already used\"",
+        "401 -",
+        "403 -",
+        "404 -"
+      ],
+      "auth_throttled": false,
+      "oidc_only_refusable": false,
+      "web_client_callers": [
+        "frontend/src/views/Admin.jsx:319"
+      ],
+      "other_clients": null,
+      "notes": null,
+      "status_codes_missing_from_openapi": []
+    },
+    {
+      "method": "GET",
+      "path": "/api/admin/audit",
+      "auth": "admin",
+      "csrf": "not checked (GET)",
+      "source": "api/server.js:3646",
+      "in_openapi": true,
+      "openapi_line": 4162,
+      "domain": "Admin",
+      "feature_flag": null,
+      "request": "query: limit 1..200, before (id), cat (\"fail\" or an event prefix)",
+      "response": "200 {events, total, nextBefore, enabled, ip_mode, retention:{max,days}, now}",
+      "errors": [
+        "401 -",
+        "403 -"
+      ],
+      "auth_throttled": false,
+      "oidc_only_refusable": false,
+      "web_client_callers": [
+        "frontend/src/views/Admin.jsx:362"
+      ],
+      "other_clients": null,
+      "notes": null,
+      "status_codes_missing_from_openapi": []
+    },
+    {
+      "method": "POST",
+      "path": "/api/admin/audit/clear",
+      "auth": "owner",
+      "csrf": "origin-check (bypassed by an authenticating Bearer with no cookie)",
+      "source": "api/server.js:3670",
+      "in_openapi": true,
+      "openapi_line": 4223,
+      "domain": "Admin",
+      "feature_flag": null,
+      "request": "{}",
+      "response": "200 {ok:true}",
+      "errors": [
+        "401 -",
+        "403 -"
+      ],
+      "auth_throttled": false,
+      "oidc_only_refusable": false,
+      "web_client_callers": [
+        "frontend/src/views/Admin.jsx:374"
+      ],
+      "other_clients": null,
+      "notes": null,
+      "status_codes_missing_from_openapi": []
+    },
+    {
+      "method": "GET",
+      "path": "/api/coach/disclosure",
+      "auth": "session",
+      "csrf": "not checked (GET)",
+      "source": "api/coach/routes.js:57",
+      "in_openapi": true,
+      "openapi_line": 4245,
+      "domain": "AI Coach",
+      "feature_flag": null,
+      "request": "-",
+      "response": "200 {provider, providerLabel, host|null, categories, version:1}",
+      "errors": [
+        "401 -"
+      ],
+      "auth_throttled": false,
+      "oidc_only_refusable": false,
+      "web_client_callers": [
+        "frontend/src/lib/coach-api.js:181"
+      ],
+      "other_clients": null,
+      "notes": null,
+      "status_codes_missing_from_openapi": []
+    },
+    {
+      "method": "GET",
+      "path": "/api/coach/status",
+      "auth": "session",
+      "csrf": "not checked (GET)",
+      "source": "api/coach/routes.js:72",
+      "in_openapi": true,
+      "openapi_line": 4287,
+      "domain": "AI Coach",
+      "feature_flag": "Coach enabled and connected (user routes answer 503 off otherwise)",
+      "request": "-",
+      "response": "200 {job|null, pending|null, cap, last|null, maxMessageLen}",
+      "errors": [
+        "401 -",
+        "503 off"
+      ],
+      "auth_throttled": false,
+      "oidc_only_refusable": false,
+      "web_client_callers": [
+        "frontend/src/lib/coach-api.js:86",
+        "frontend/src/lib/coach-api.js:148"
+      ],
+      "other_clients": null,
+      "notes": null,
+      "status_codes_missing_from_openapi": []
+    },
+    {
+      "method": "POST",
+      "path": "/api/coach/plan",
+      "auth": "session",
+      "csrf": "origin-check (bypassed by an authenticating Bearer with no cookie)",
+      "source": "api/coach/routes.js:79",
+      "in_openapi": true,
+      "openapi_line": 4309,
+      "domain": "AI Coach",
+      "feature_flag": "Coach enabled and connected (user routes answer 503 off otherwise)",
+      "request": "{intake?, lang?, refine?}",
+      "response": "202 {job}",
+      "errors": [
+        "401 -",
+        "400 invalid",
+        "403 consent",
+        "409 busy | shared",
+        "429 cap",
+        "503 off | unprivileged"
+      ],
+      "auth_throttled": false,
+      "oidc_only_refusable": false,
+      "web_client_callers": [
+        "frontend/src/lib/coach-api.js:99",
+        "frontend/src/lib/coach-api.js:101"
+      ],
+      "other_clients": null,
+      "notes": null,
+      "status_codes_missing_from_openapi": []
+    },
+    {
+      "method": "POST",
+      "path": "/api/coach/review",
+      "auth": "session",
+      "csrf": "origin-check (bypassed by an authenticating Bearer with no cookie)",
+      "source": "api/coach/routes.js:96",
+      "in_openapi": true,
+      "openapi_line": 4349,
+      "domain": "AI Coach",
+      "feature_flag": "Coach enabled and connected (user routes answer 503 off otherwise)",
+      "request": "{lang?, note?, vitals?}",
+      "response": "202 {job}",
+      "errors": [
+        "401 -",
+        "400 invalid",
+        "403 consent",
+        "409 busy | shared",
+        "429 cap",
+        "503 off | unprivileged"
+      ],
+      "auth_throttled": false,
+      "oidc_only_refusable": false,
+      "web_client_callers": [
+        "frontend/src/lib/coach-api.js:97"
+      ],
+      "other_clients": null,
+      "notes": null,
+      "status_codes_missing_from_openapi": []
+    },
+    {
+      "method": "POST",
+      "path": "/api/coach/debrief",
+      "auth": "session",
+      "csrf": "origin-check (bypassed by an authenticating Bearer with no cookie)",
+      "source": "api/coach/routes.js:111",
+      "in_openapi": true,
+      "openapi_line": 4520,
+      "domain": "AI Coach",
+      "feature_flag": "Coach enabled and connected (user routes answer 503 off otherwise)",
+      "request": "{lang?, workoutId?}",
+      "response": "202 {job}",
+      "errors": [
+        "401 -",
+        "400 invalid",
+        "403 consent",
+        "409 busy | shared",
+        "429 cap",
+        "503 off | unprivileged"
+      ],
+      "auth_throttled": false,
+      "oidc_only_refusable": false,
+      "web_client_callers": [
+        "frontend/src/lib/coach-api.js:103"
+      ],
+      "other_clients": null,
+      "notes": null,
+      "status_codes_missing_from_openapi": []
+    },
+    {
+      "method": "POST",
+      "path": "/api/coach/help",
+      "auth": "session",
+      "csrf": "origin-check (bypassed by an authenticating Bearer with no cookie)",
+      "source": "api/coach/routes.js:120",
+      "in_openapi": true,
+      "openapi_line": 4385,
+      "domain": "AI Coach",
+      "feature_flag": "Coach enabled and connected (user routes answer 503 off otherwise)",
+      "request": "help question and visible entries (coach/jobs.js explainHelp)",
+      "response": "200 {index}",
+      "errors": [
+        "401 -",
+        "400 invalid",
+        "403 consent",
+        "409 busy | shared",
+        "429 cap",
+        "503 off | unprivileged"
+      ],
+      "auth_throttled": false,
+      "oidc_only_refusable": false,
+      "web_client_callers": [
+        "frontend/src/views/AppHelp.jsx:35"
+      ],
+      "other_clients": null,
+      "notes": null,
+      "status_codes_missing_from_openapi": []
+    },
+    {
+      "method": "POST",
+      "path": "/api/coach/ask",
+      "auth": "session",
+      "csrf": "origin-check (bypassed by an authenticating Bearer with no cookie)",
+      "source": "api/coach/routes.js:128",
+      "in_openapi": true,
+      "openapi_line": 4431,
+      "domain": "AI Coach",
+      "feature_flag": "Coach enabled and connected (user routes answer 503 off otherwise)",
+      "request": "{text (required), lang?, today?, vitals?, routines?[<=8]}",
+      "response": "202 {job}",
+      "errors": [
+        "401 -",
+        "400 invalid",
+        "403 consent",
+        "409 busy | shared",
+        "429 cap",
+        "503 off | unprivileged"
+      ],
+      "auth_throttled": false,
+      "oidc_only_refusable": false,
+      "web_client_callers": [
+        "frontend/src/lib/coach-api.js:117"
+      ],
+      "other_clients": null,
+      "notes": null,
+      "status_codes_missing_from_openapi": []
+    },
+    {
+      "method": "POST",
+      "path": "/api/coach/adapt",
+      "auth": "session",
+      "csrf": "origin-check (bypassed by an authenticating Bearer with no cookie)",
+      "source": "api/coach/routes.js:149",
+      "in_openapi": true,
+      "openapi_line": 4470,
+      "domain": "AI Coach",
+      "feature_flag": "Coach enabled and connected (user routes answer 503 off otherwise)",
+      "request": "{today:{entries:[...]}, entry:int, text?, reason?, activeId?, lang?}",
+      "response": "202 {job}",
+      "errors": [
+        "401 -",
+        "400 invalid",
+        "403 consent",
+        "409 busy | shared",
+        "429 cap",
+        "503 off | unprivileged"
+      ],
+      "auth_throttled": false,
+      "oidc_only_refusable": false,
+      "web_client_callers": [
+        "frontend/src/lib/coach-api.js:128"
+      ],
+      "other_clients": null,
+      "notes": null,
+      "status_codes_missing_from_openapi": []
+    },
+    {
+      "method": "GET",
+      "path": "/api/coach/cohort",
+      "auth": "session",
+      "csrf": "not checked (GET)",
+      "source": "api/coach/routes.js:172",
+      "in_openapi": true,
+      "openapi_line": 4589,
+      "domain": "AI Coach",
+      "feature_flag": "Coach enabled and connected (user routes answer 503 off otherwise)",
+      "request": "-",
+      "response": "200 {ok:false, enabled:false} | cohort medians (coach/cohort.js)",
+      "errors": [
+        "401 -",
+        "503 off"
+      ],
+      "auth_throttled": false,
+      "oidc_only_refusable": false,
+      "web_client_callers": [
+        "frontend/src/lib/coach-api.js:177"
+      ],
+      "other_clients": null,
+      "notes": null,
+      "status_codes_missing_from_openapi": []
+    },
+    {
+      "method": "POST",
+      "path": "/api/coach/cohort/share",
+      "auth": "session",
+      "csrf": "origin-check (bypassed by an authenticating Bearer with no cookie)",
+      "source": "api/coach/routes.js:177",
+      "in_openapi": true,
+      "openapi_line": 4607,
+      "domain": "AI Coach",
+      "feature_flag": "Coach enabled and connected (user routes answer 503 off otherwise)",
+      "request": "{share:bool}",
+      "response": "200 {ok:true, sharing}",
+      "errors": [
+        "401 -",
+        "503 off"
+      ],
+      "auth_throttled": false,
+      "oidc_only_refusable": false,
+      "web_client_callers": [
+        "frontend/src/lib/coach-api.js:178"
+      ],
+      "other_clients": null,
+      "notes": null,
+      "status_codes_missing_from_openapi": []
+    },
+    {
+      "method": "POST",
+      "path": "/api/coach/pending/resolve",
+      "auth": "session",
+      "csrf": "origin-check (bypassed by an authenticating Bearer with no cookie)",
+      "source": "api/coach/routes.js:183",
+      "in_openapi": true,
+      "openapi_line": 4553,
+      "domain": "AI Coach",
+      "feature_flag": "Coach enabled and connected (user routes answer 503 off otherwise)",
+      "request": "{accepted?:[], rejected?:[], dismissed?:bool}",
+      "response": "200 result of jobs.resolvePending",
+      "errors": [
+        "401 -",
+        "503 off"
+      ],
+      "auth_throttled": false,
+      "oidc_only_refusable": false,
+      "web_client_callers": [
+        "frontend/src/lib/coach-api.js:179"
+      ],
+      "other_clients": null,
+      "notes": null,
+      "status_codes_missing_from_openapi": []
+    },
+    {
+      "method": "POST",
+      "path": "/api/coach/forget",
+      "auth": "session",
+      "csrf": "origin-check (bypassed by an authenticating Bearer with no cookie)",
+      "source": "api/coach/routes.js:195",
+      "in_openapi": true,
+      "openapi_line": 4671,
+      "domain": "AI Coach",
+      "feature_flag": null,
+      "request": "{}",
+      "response": "200 {ok:true}",
+      "errors": [
+        "401 -"
+      ],
+      "auth_throttled": false,
+      "oidc_only_refusable": false,
+      "web_client_callers": [
+        "frontend/src/views/Settings.jsx:473",
+        "frontend/src/lib/coach-api.js:180"
+      ],
+      "other_clients": null,
+      "notes": null,
+      "status_codes_missing_from_openapi": []
+    },
+    {
+      "method": "GET",
+      "path": "/api/admin/coach",
+      "auth": "admin",
+      "csrf": "not checked (GET)",
+      "source": "api/coach/routes.js:204",
+      "in_openapi": true,
+      "openapi_line": 4727,
+      "domain": "AI Coach",
+      "feature_flag": null,
+      "request": "-",
+      "response": "200 the admin Coach card (provider list, model, caps, runtime check, auth state, recent jobs; never a credential)",
+      "errors": [
+        "400 - (validation)",
+        "401 -",
+        "403 -"
+      ],
+      "auth_throttled": false,
+      "oidc_only_refusable": false,
+      "web_client_callers": [
+        "frontend/src/views/AdminCoach.jsx:89"
+      ],
+      "other_clients": null,
+      "notes": null,
+      "status_codes_missing_from_openapi": []
+    },
+    {
+      "method": "POST",
+      "path": "/api/admin/coach/config",
+      "auth": "admin",
+      "csrf": "origin-check (bypassed by an authenticating Bearer with no cookie)",
+      "source": "api/coach/routes.js:277",
+      "in_openapi": true,
+      "openapi_line": 4751,
+      "domain": "AI Coach",
+      "feature_flag": null,
+      "request": "{enabled?, provider?, model?, baseUrl?, headers?, community?, web?, routinesUrl?, caps?, maxMessageLen?, maxOutputTokens?}",
+      "response": "200 {ok:true}",
+      "errors": [
+        "400 - (validation)",
+        "401 -",
+        "403 -"
+      ],
+      "auth_throttled": false,
+      "oidc_only_refusable": false,
+      "web_client_callers": [
+        "frontend/src/App.jsx:210",
+        "frontend/src/views/AdminCoach.jsx:94"
+      ],
+      "other_clients": null,
+      "notes": null,
+      "status_codes_missing_from_openapi": []
+    },
+    {
+      "method": "POST",
+      "path": "/api/admin/coach/test",
+      "auth": "admin",
+      "csrf": "origin-check (bypassed by an authenticating Bearer with no cookie)",
+      "source": "api/coach/routes.js:352",
+      "in_openapi": true,
+      "openapi_line": 4808,
+      "domain": "AI Coach",
+      "feature_flag": null,
+      "request": "{}",
+      "response": "200 jobs.testRun() result",
+      "errors": [
+        "400 - (validation)",
+        "401 -",
+        "403 -"
+      ],
+      "auth_throttled": false,
+      "oidc_only_refusable": false,
+      "web_client_callers": [
+        "frontend/src/views/AdminCoach.jsx:111"
+      ],
+      "other_clients": null,
+      "notes": null,
+      "status_codes_missing_from_openapi": []
+    },
+    {
+      "method": "POST",
+      "path": "/api/admin/coach/models",
+      "auth": "admin",
+      "csrf": "origin-check (bypassed by an authenticating Bearer with no cookie)",
+      "source": "api/coach/routes.js:360",
+      "in_openapi": true,
+      "openapi_line": 5016,
+      "domain": "AI Coach",
+      "feature_flag": null,
+      "request": "{}",
+      "response": "200 {ok, models, error?}",
+      "errors": [
+        "400 - (validation)",
+        "401 -",
+        "403 -"
+      ],
+      "auth_throttled": false,
+      "oidc_only_refusable": false,
+      "web_client_callers": [
+        "frontend/src/views/AdminCoach.jsx:101"
+      ],
+      "other_clients": null,
+      "notes": null,
+      "status_codes_missing_from_openapi": []
+    },
+    {
+      "method": "POST",
+      "path": "/api/admin/coach/discover",
+      "auth": "admin",
+      "csrf": "origin-check (bypassed by an authenticating Bearer with no cookie)",
+      "source": "api/coach/routes.js:373",
+      "in_openapi": true,
+      "openapi_line": 4986,
+      "domain": "AI Coach",
+      "feature_flag": null,
+      "request": "{}",
+      "response": "200 {ok:true, found:[...]}",
+      "errors": [
+        "400 - (validation)",
+        "401 -",
+        "403 -"
+      ],
+      "auth_throttled": false,
+      "oidc_only_refusable": false,
+      "web_client_callers": [
+        "frontend/src/views/AdminCoach.jsx:80"
+      ],
+      "other_clients": null,
+      "notes": null,
+      "status_codes_missing_from_openapi": []
+    },
+    {
+      "method": "POST",
+      "path": "/api/admin/coach/connect",
+      "auth": "admin",
+      "csrf": "origin-check (bypassed by an authenticating Bearer with no cookie)",
+      "source": "api/coach/routes.js:387",
+      "in_openapi": true,
+      "openapi_line": 5042,
+      "domain": "AI Coach",
+      "feature_flag": null,
+      "request": "{provider?, type: cli-token|oauth|apikey, token, account?}",
+      "response": "200 {ok:true}",
+      "errors": [
+        "400 - (validation)",
+        "401 -",
+        "403 -"
+      ],
+      "auth_throttled": false,
+      "oidc_only_refusable": false,
+      "web_client_callers": [
+        "frontend/src/App.jsx:209",
+        "frontend/src/views/AdminCoach.jsx:548",
+        "frontend/src/views/AdminCoach.jsx:577"
+      ],
+      "other_clients": null,
+      "notes": null,
+      "status_codes_missing_from_openapi": []
+    },
+    {
+      "method": "POST",
+      "path": "/api/admin/coach/chatgpt/start",
+      "auth": "admin",
+      "csrf": "origin-check (bypassed by an authenticating Bearer with no cookie)",
+      "source": "api/coach/routes.js:414",
+      "in_openapi": true,
+      "openapi_line": 4957,
+      "domain": "AI Coach",
+      "feature_flag": "COACH_CHATGPT_PLAN=on",
+      "request": "{}",
+      "response": "200 {url, redirect}",
+      "errors": [
+        "401 -",
+        "403 -",
+        "404 - (COACH_CHATGPT_PLAN off)"
+      ],
+      "auth_throttled": false,
+      "oidc_only_refusable": false,
+      "web_client_callers": [
+        "frontend/src/views/AdminCoach.jsx:516"
+      ],
+      "other_clients": null,
+      "notes": null,
+      "status_codes_missing_from_openapi": []
+    },
+    {
+      "method": "POST",
+      "path": "/api/admin/coach/chatgpt/finish",
+      "auth": "admin",
+      "csrf": "origin-check (bypassed by an authenticating Bearer with no cookie)",
+      "source": "api/coach/routes.js:426",
+      "in_openapi": true,
+      "openapi_line": 4972,
+      "domain": "AI Coach",
+      "feature_flag": "COACH_CHATGPT_PLAN=on",
+      "request": "{callback: the loopback URL the browser ended on}",
+      "response": "200 {ok, account, usage}",
+      "errors": [
+        "400 -",
+        "401 -",
+        "403 -",
+        "404 -",
+        "502 -"
+      ],
+      "auth_throttled": false,
+      "oidc_only_refusable": false,
+      "web_client_callers": [
+        "frontend/src/views/AdminCoach.jsx:522"
+      ],
+      "other_clients": null,
+      "notes": null,
+      "status_codes_missing_from_openapi": [
+        401,
+        403,
+        404
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/api/admin/coach/disconnect",
+      "auth": "admin",
+      "csrf": "origin-check (bypassed by an authenticating Bearer with no cookie)",
+      "source": "api/coach/routes.js:450",
+      "in_openapi": true,
+      "openapi_line": 5088,
+      "domain": "AI Coach",
+      "feature_flag": null,
+      "request": "{provider?}",
+      "response": "200 {ok:true}",
+      "errors": [
+        "400 - (validation)",
+        "401 -",
+        "403 -"
+      ],
+      "auth_throttled": false,
+      "oidc_only_refusable": false,
+      "web_client_callers": [
+        "frontend/src/views/AdminCoach.jsx:128"
+      ],
+      "other_clients": null,
+      "notes": null,
+      "status_codes_missing_from_openapi": []
+    },
+    {
+      "method": "GET",
+      "path": "/api/coach/account",
+      "auth": "session",
+      "csrf": "not checked (GET)",
+      "source": "api/coach/routes.js:472",
+      "in_openapi": true,
+      "openapi_line": 4638,
+      "domain": "AI Coach",
+      "feature_flag": null,
+      "request": "-",
+      "response": "200 {mode, provider, providerLabel, account, connected, reason, message}",
+      "errors": [
+        "401 -"
+      ],
+      "auth_throttled": false,
+      "oidc_only_refusable": false,
+      "web_client_callers": [],
+      "other_clients": null,
+      "notes": null,
+      "status_codes_missing_from_openapi": []
+    },
+    {
+      "method": "GET",
+      "path": "/api/integrations",
+      "auth": "session",
+      "csrf": "not checked (GET)",
+      "source": "api/integrations/routes.js:27",
+      "in_openapi": true,
+      "openapi_line": 3438,
+      "domain": "Integrations",
+      "feature_flag": "INTEGRATIONS (GET answers an empty list, writes 404 off)",
+      "request": "-",
+      "response": "200 {providers:[{id,kind,category,events,max,lan?}], connections:[...]}",
+      "errors": [
+        "401 -"
+      ],
+      "auth_throttled": false,
+      "oidc_only_refusable": false,
+      "web_client_callers": [
+        "frontend/src/views/Integrations.jsx:49",
+        "frontend/src/views/Modules.jsx:43",
+        "frontend/src/components/NutriTraceCard.jsx:78"
+      ],
+      "other_clients": null,
+      "notes": null,
+      "status_codes_missing_from_openapi": []
+    },
+    {
+      "method": "POST",
+      "path": "/api/integrations/connect",
+      "auth": "session",
+      "csrf": "origin-check (bypassed by an authenticating Bearer with no cookie)",
+      "source": "api/integrations/routes.js:31",
+      "in_openapi": true,
+      "openapi_line": 3534,
+      "domain": "Integrations",
+      "feature_flag": "INTEGRATIONS (GET answers an empty list, writes 404 off)",
+      "request": "{provider, ...provider fields}",
+      "response": "200 {connection, ...} (secret shown once where the provider has one)",
+      "errors": [
+        "401 -",
+        "404 off | missing",
+        "429 rate (+Retry-After)",
+        "400 oauth | validation",
+        "409 too-many"
+      ],
+      "auth_throttled": false,
+      "oidc_only_refusable": false,
+      "web_client_callers": [
+        "frontend/src/views/Integrations.jsx:397",
+        "frontend/src/components/NutriTraceCard.jsx:24"
+      ],
+      "other_clients": null,
+      "notes": null,
+      "status_codes_missing_from_openapi": []
+    },
+    {
+      "method": "POST",
+      "path": "/api/integrations/update",
+      "auth": "session",
+      "csrf": "origin-check (bypassed by an authenticating Bearer with no cookie)",
+      "source": "api/integrations/routes.js:39",
+      "in_openapi": true,
+      "openapi_line": 3585,
+      "domain": "Integrations",
+      "feature_flag": "INTEGRATIONS (GET answers an empty list, writes 404 off)",
+      "request": "{id, label?, events?, paused?, ...}",
+      "response": "200 connection view",
+      "errors": [
+        "401 -",
+        "404 off | missing",
+        "429 rate (+Retry-After)"
+      ],
+      "auth_throttled": false,
+      "oidc_only_refusable": false,
+      "web_client_callers": [
+        "frontend/src/views/Integrations.jsx:462",
+        "frontend/src/views/Integrations.jsx:481",
+        "frontend/src/views/Integrations.jsx:552",
+        "frontend/src/views/Integrations.jsx:555"
+      ],
+      "other_clients": null,
+      "notes": null,
+      "status_codes_missing_from_openapi": []
+    },
+    {
+      "method": "POST",
+      "path": "/api/integrations/disconnect",
+      "auth": "session",
+      "csrf": "origin-check (bypassed by an authenticating Bearer with no cookie)",
+      "source": "api/integrations/routes.js:44",
+      "in_openapi": true,
+      "openapi_line": 3618,
+      "domain": "Integrations",
+      "feature_flag": "INTEGRATIONS (GET answers an empty list, writes 404 off)",
+      "request": "{id}",
+      "response": "200 {ok:true}",
+      "errors": [
+        "401 -",
+        "404 off | missing",
+        "429 rate (+Retry-After)"
+      ],
+      "auth_throttled": false,
+      "oidc_only_refusable": false,
+      "web_client_callers": [
+        "frontend/src/views/Integrations.jsx:470",
+        "frontend/src/views/Integrations.jsx:545",
+        "frontend/src/components/NutriTraceCard.jsx:100"
+      ],
+      "other_clients": null,
+      "notes": null,
+      "status_codes_missing_from_openapi": []
+    },
+    {
+      "method": "POST",
+      "path": "/api/integrations/test",
+      "auth": "session",
+      "csrf": "origin-check (bypassed by an authenticating Bearer with no cookie)",
+      "source": "api/integrations/routes.js:51",
+      "in_openapi": true,
+      "openapi_line": 3644,
+      "domain": "Integrations",
+      "feature_flag": "INTEGRATIONS (GET answers an empty list, writes 404 off)",
+      "request": "{id, type?}",
+      "response": "200 {ok, status, ms, msg, connection}",
+      "errors": [
+        "401 -",
+        "404 off | missing",
+        "429 rate (+Retry-After)"
+      ],
+      "auth_throttled": false,
+      "oidc_only_refusable": false,
+      "web_client_callers": [
+        "frontend/src/views/Integrations.jsx:464",
+        "frontend/src/views/Integrations.jsx:562",
+        "frontend/src/components/NutriTraceCard.jsx:94"
+      ],
+      "other_clients": null,
+      "notes": null,
+      "status_codes_missing_from_openapi": []
+    },
+    {
+      "method": "POST",
+      "path": "/api/integrations/retry",
+      "auth": "session",
+      "csrf": "origin-check (bypassed by an authenticating Bearer with no cookie)",
+      "source": "api/integrations/routes.js:56",
+      "in_openapi": true,
+      "openapi_line": 3679,
+      "domain": "Integrations",
+      "feature_flag": "INTEGRATIONS (GET answers an empty list, writes 404 off)",
+      "request": "{id}",
+      "response": "200 {requeued, connection}",
+      "errors": [
+        "401 -",
+        "404 off | missing",
+        "429 rate (+Retry-After)"
+      ],
+      "auth_throttled": false,
+      "oidc_only_refusable": false,
+      "web_client_callers": [
+        "frontend/src/views/Integrations.jsx:465"
+      ],
+      "other_clients": null,
+      "notes": null,
+      "status_codes_missing_from_openapi": []
+    },
+    {
+      "method": "GET",
+      "path": "/api/integrations/nutritrace/foods",
+      "auth": "session",
+      "csrf": "not checked (GET)",
+      "source": "api/integrations/routes.js:62",
+      "in_openapi": true,
+      "openapi_line": 3473,
+      "domain": "Integrations",
+      "feature_flag": "INTEGRATIONS (GET answers an empty list, writes 404 off)",
+      "request": "query: q",
+      "response": "200 provider query result",
+      "errors": [
+        "401 -",
+        "404 off | missing",
+        "429 rate (+Retry-After)",
+        "409 paused",
+        "502 upstream"
+      ],
+      "auth_throttled": false,
+      "oidc_only_refusable": false,
+      "web_client_callers": [
+        "frontend/src/components/NutriTraceCard.jsx:87"
+      ],
+      "other_clients": null,
+      "notes": null,
+      "status_codes_missing_from_openapi": []
+    },
+    {
+      "method": "GET",
+      "path": "/api/integrations/oauth/start",
+      "auth": "session (redirects when absent)",
+      "csrf": "not checked (GET)",
+      "source": "api/integrations/routes.js:66",
+      "in_openapi": true,
+      "openapi_line": 3710,
+      "domain": "Integrations",
+      "feature_flag": "INTEGRATIONS (GET answers an empty list, writes 404 off)",
+      "request": "query: provider",
+      "response": "302 to the provider | 302 to ORIGIN/settings/integrations?intg=..&error=signin|<code>",
+      "errors": [],
+      "auth_throttled": false,
+      "oidc_only_refusable": false,
+      "web_client_callers": [
+        "frontend/src/views/Integrations.jsx:519"
+      ],
+      "other_clients": null,
+      "notes": "Top-level navigation.",
+      "status_codes_missing_from_openapi": []
+    },
+    {
+      "method": "GET",
+      "path": "/api/integrations/oauth/callback",
+      "auth": "provider-redirect (signed state)",
+      "csrf": "not checked (GET)",
+      "source": "api/integrations/routes.js:82",
+      "in_openapi": true,
+      "openapi_line": 3723,
+      "domain": "Integrations",
+      "feature_flag": "INTEGRATIONS (GET answers an empty list, writes 404 off)",
+      "request": "query: state, code, scope | error",
+      "response": "302 to ORIGIN/settings/integrations?intg=<provider>&connected=1 | &error=<code>",
+      "errors": [],
+      "auth_throttled": false,
+      "oidc_only_refusable": false,
+      "web_client_callers": [],
+      "other_clients": "Strava (browser redirect)",
+      "notes": null,
+      "status_codes_missing_from_openapi": []
+    },
+    {
+      "method": "GET",
+      "path": "/api/integrations/log",
+      "auth": "session",
+      "csrf": "not checked (GET)",
+      "source": "api/integrations/routes.js:95",
+      "in_openapi": true,
+      "openapi_line": 3736,
+      "domain": "Integrations",
+      "feature_flag": "INTEGRATIONS (GET answers an empty list, writes 404 off)",
+      "request": "query: id",
+      "response": "200 {log:[...], ...outbox counts}",
+      "errors": [
+        "401 -",
+        "404 off | missing",
+        "429 rate (+Retry-After)"
+      ],
+      "auth_throttled": false,
+      "oidc_only_refusable": false,
+      "web_client_callers": [
+        "frontend/src/views/Integrations.jsx:458"
+      ],
+      "other_clients": null,
+      "notes": null,
+      "status_codes_missing_from_openapi": []
+    },
+    {
+      "method": "GET",
+      "path": "/api/admin/shared",
+      "auth": "admin or gym lead (library:moderate)",
+      "csrf": "not checked (GET)",
+      "source": "api/library/moderation.js:64",
+      "in_openapi": true,
+      "openapi_line": 3126,
+      "domain": "Community library (LIBRARY)",
+      "feature_flag": "LIBRARY=on (else 404 sharing-off)",
+      "request": "query: status, reported=1, type, owner",
+      "response": "200 {items (<=200, with owner and reports), counts:{reported,pending,all}, review}",
+      "errors": [
+        "401 -",
+        "403 forbidden",
+        "404 sharing-off",
+        "429 rate-limited"
+      ],
+      "auth_throttled": false,
+      "oidc_only_refusable": false,
+      "web_client_callers": [
+        "frontend/src/lib/shared-api.js:39"
+      ],
+      "other_clients": null,
+      "notes": null,
+      "status_codes_missing_from_openapi": [
+        401,
+        404,
+        429
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/api/admin/shared/{id}",
+      "auth": "admin or gym lead (library:moderate)",
+      "csrf": "origin-check (bypassed by an authenticating Bearer with no cookie)",
+      "source": "api/library/moderation.js:86",
+      "in_openapi": true,
+      "openapi_line": 3154,
+      "domain": "Community library (LIBRARY)",
+      "feature_flag": "LIBRARY=on (else 404 sharing-off)",
+      "request": "{action: approve|hide|restore|remove, reason}",
+      "response": "200 {status, copiesRemoved?, item}",
+      "errors": [
+        "400 bad-action | reason-needed",
+        "401 -",
+        "403 forbidden",
+        "404 sharing-off | not-found",
+        "409 removed | withdrawn",
+        "429 rate-limited"
+      ],
+      "auth_throttled": false,
+      "oidc_only_refusable": false,
+      "web_client_callers": [
+        "frontend/src/lib/shared-api.js:41"
+      ],
+      "other_clients": null,
+      "notes": null,
+      "status_codes_missing_from_openapi": [
+        401,
+        404,
+        429
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/api/admin/users/{uid}/sharing",
+      "auth": "admin",
+      "csrf": "origin-check (bypassed by an authenticating Bearer with no cookie)",
+      "source": "api/library/moderation.js:111",
+      "in_openapi": true,
+      "openapi_line": 3180,
+      "domain": "Community library (LIBRARY)",
+      "feature_flag": "LIBRARY=on (else 404 sharing-off)",
+      "request": "{banned:bool, reason (required to ban)}",
+      "response": "200 {banned, items:int}",
+      "errors": [
+        "400 self | reason-needed",
+        "401 -",
+        "403 -",
+        "404 sharing-off | not-found",
+        "429 rate-limited"
+      ],
+      "auth_throttled": false,
+      "oidc_only_refusable": false,
+      "web_client_callers": [
+        "frontend/src/lib/shared-api.js:42"
+      ],
+      "other_clients": null,
+      "notes": null,
+      "status_codes_missing_from_openapi": [
+        400,
+        401,
+        429
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/api/shared",
+      "auth": "session",
+      "csrf": "not checked (GET)",
+      "source": "api/library/routes.js:127",
+      "in_openapi": true,
+      "openapi_line": 2922,
+      "domain": "Community library (LIBRARY)",
+      "feature_flag": "LIBRARY=on (else 404 sharing-off)",
+      "request": "query: type, q, lang (csv), sort=new|popular, mine=1, gym (id|\"server\"), ex, cursor",
+      "response": "200 {items: SharedItem[] (<=50), next: cursor|null, total}",
+      "errors": [
+        "401 -",
+        "404 sharing-off | not-found",
+        "429 rate-limited (+Retry-After)"
+      ],
+      "auth_throttled": false,
+      "oidc_only_refusable": false,
+      "web_client_callers": [
+        "frontend/src/lib/shared-api.js:23"
+      ],
+      "other_clients": null,
+      "notes": null,
+      "status_codes_missing_from_openapi": []
+    },
+    {
+      "method": "GET",
+      "path": "/api/shared/{id}",
+      "auth": "session",
+      "csrf": "not checked (GET)",
+      "source": "api/library/routes.js:157",
+      "in_openapi": true,
+      "openapi_line": 3009,
+      "domain": "Community library (LIBRARY)",
+      "feature_flag": "LIBRARY=on (else 404 sharing-off)",
+      "request": "-",
+      "response": "200 {item: SharedItem (full payload)}",
+      "errors": [
+        "401 -",
+        "404 sharing-off | not-found",
+        "429 rate-limited (+Retry-After)",
+        "403 banned | not-owner (gym item seen by a non-member) | other permission reason"
+      ],
+      "auth_throttled": false,
+      "oidc_only_refusable": false,
+      "web_client_callers": [
+        "frontend/src/lib/shared-api.js:25"
+      ],
+      "other_clients": null,
+      "notes": "{id} = s_[a-z2-7]{16}. A 403 `code` is the permission reason (api/permissions.js); `error` is just \"not allowed\".",
+      "status_codes_missing_from_openapi": [
+        429
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/api/shared",
+      "auth": "session",
+      "csrf": "origin-check (bypassed by an authenticating Bearer with no cookie)",
+      "source": "api/library/routes.js:162",
+      "in_openapi": true,
+      "openapi_line": 2956,
+      "domain": "Community library (LIBRARY)",
+      "feature_flag": "LIBRARY=on (else 404 sharing-off)",
+      "request": "{type, payload, consent:{own:true, v, hash}, title?, desc?, lang?, gymId?, src?}",
+      "response": "201 {id, status: live|pending, item}",
+      "errors": [
+        "401 -",
+        "404 sharing-off | not-found",
+        "429 rate-limited (+Retry-After)",
+        "400 type-off | consent-own | payload validation",
+        "403 banned | <permission reason>",
+        "409 consent-outdated {consent} | too-many {max} | media-missing {missing}",
+        "413 quota {quotaMB} | media-too-large {maxMB}",
+        "422 media-blocked | media-type"
+      ],
+      "auth_throttled": false,
+      "oidc_only_refusable": false,
+      "web_client_callers": [
+        "frontend/src/lib/shared-api.js:26"
+      ],
+      "other_clients": null,
+      "notes": null,
+      "status_codes_missing_from_openapi": [
+        404
+      ]
+    },
+    {
+      "method": "PATCH",
+      "path": "/api/shared/{id}",
+      "auth": "session (owner)",
+      "csrf": "origin-check (bypassed by an authenticating Bearer with no cookie)",
+      "source": "api/library/routes.js:196",
+      "in_openapi": true,
+      "openapi_line": 3018,
+      "domain": "Community library (LIBRARY)",
+      "feature_flag": "LIBRARY=on (else 404 sharing-off)",
+      "request": "If-Match: <rev> (or body.rev); {title?, desc?, lang?, payload?}",
+      "response": "200 {rev, version, status, item}",
+      "errors": [
+        "401 -",
+        "404 sharing-off | not-found",
+        "429 rate-limited (+Retry-After)",
+        "403 not-owner | banned",
+        "409 withdrawn | media-missing",
+        "412 rev-mismatch {rev}",
+        "413 quota | media-too-large",
+        "422 media-blocked | media-type"
+      ],
+      "auth_throttled": false,
+      "oidc_only_refusable": false,
+      "web_client_callers": [
+        "frontend/src/lib/shared-api.js:27"
+      ],
+      "other_clients": null,
+      "notes": null,
+      "status_codes_missing_from_openapi": [
+        401,
+        409,
+        413,
+        429
+      ]
+    },
+    {
+      "method": "DELETE",
+      "path": "/api/shared/{id}",
+      "auth": "session (owner)",
+      "csrf": "origin-check (bypassed by an authenticating Bearer with no cookie)",
+      "source": "api/library/routes.js:226",
+      "in_openapi": true,
+      "openapi_line": 3044,
+      "domain": "Community library (LIBRARY)",
+      "feature_flag": "LIBRARY=on (else 404 sharing-off)",
+      "request": "{}",
+      "response": "200 {status:\"withdrawn\"}",
+      "errors": [
+        "401 -",
+        "404 sharing-off | not-found",
+        "429 rate-limited (+Retry-After)",
+        "403 not-owner | banned"
+      ],
+      "auth_throttled": false,
+      "oidc_only_refusable": false,
+      "web_client_callers": [
+        "frontend/src/lib/shared-api.js:28"
+      ],
+      "other_clients": null,
+      "notes": null,
+      "status_codes_missing_from_openapi": [
+        401,
+        429
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/api/shared/{id}/import",
+      "auth": "session",
+      "csrf": "origin-check (bypassed by an authenticating Bearer with no cookie)",
+      "source": "api/library/routes.js:237",
+      "in_openapi": true,
+      "openapi_line": 3056,
+      "domain": "Community library (LIBRARY)",
+      "feature_flag": "LIBRARY=on (else 404 sharing-off)",
+      "request": "{}",
+      "response": "200 {payload, media:[hash], type, title, origin, item}",
+      "errors": [
+        "401 -",
+        "404 sharing-off | not-found",
+        "429 rate-limited (+Retry-After)",
+        "403 not-importable",
+        "MediaError status/code (413 media-quota, 507 storage-full)"
+      ],
+      "auth_throttled": false,
+      "oidc_only_refusable": false,
+      "web_client_callers": [
+        "frontend/src/lib/shared-api.js:29"
+      ],
+      "other_clients": null,
+      "notes": null,
+      "status_codes_missing_from_openapi": [
+        401,
+        403,
+        429
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/api/shared/media/{hash}",
+      "auth": "session",
+      "csrf": "not checked (GET)",
+      "source": "api/library/routes.js:264",
+      "in_openapi": true,
+      "openapi_line": 3114,
+      "domain": "Community library (LIBRARY)",
+      "feature_flag": "LIBRARY=on (else 404 sharing-off)",
+      "request": "-",
+      "response": "200 raw bytes (same headers as /api/media)",
+      "errors": [
+        "401 -",
+        "404 sharing-off | not-found",
+        "429 rate-limited (+Retry-After)",
+        "404 media-missing"
+      ],
+      "auth_throttled": false,
+      "oidc_only_refusable": false,
+      "web_client_callers": [
+        "frontend/src/lib/shared-api.js:31"
+      ],
+      "other_clients": null,
+      "notes": null,
+      "status_codes_missing_from_openapi": [
+        401,
+        429
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/api/shared/{id}/report",
+      "auth": "session",
+      "csrf": "origin-check (bypassed by an authenticating Bearer with no cookie)",
+      "source": "api/library/routes.js:274",
+      "in_openapi": true,
+      "openapi_line": 3086,
+      "domain": "Community library (LIBRARY)",
+      "feature_flag": "LIBRARY=on (else 404 sharing-off)",
+      "request": "{reason: spam|offensive|not-theirs|licensed|personal|other, note?}",
+      "response": "200 {ok:true, status}",
+      "errors": [
+        "401 -",
+        "404 sharing-off | not-found",
+        "429 rate-limited (+Retry-After)",
+        "400 bad-reason {reasons}",
+        "403 own-item",
+        "409 already-reported"
+      ],
+      "auth_throttled": false,
+      "oidc_only_refusable": false,
+      "web_client_callers": [
+        "frontend/src/lib/shared-api.js:30"
+      ],
+      "other_clients": null,
+      "notes": null,
+      "status_codes_missing_from_openapi": [
+        401,
+        404
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/api/trainer/members",
+      "auth": "session (trainer)",
+      "csrf": "not checked (GET)",
+      "source": "api/trainers/dashboard-routes.js:122",
+      "in_openapi": true,
+      "openapi_line": 5581,
+      "domain": "Trainers, gyms and sharing (TRAINERS)",
+      "feature_flag": "TRAINERS=1 (else 404 trainers-off)",
+      "request": "query: today (ISO, within 1.5 days of server), inactive 2..60",
+      "response": "200 {today, members:[{grantId, member, gym, levels, paused, since, summary, exNames}], requests, leads}",
+      "errors": [
+        "401 -",
+        "404 trainers-off",
+        "429 rate-limited (+Retry-After)"
+      ],
+      "auth_throttled": false,
+      "oidc_only_refusable": false,
+      "web_client_callers": [
+        "frontend/src/lib/trainer-api.js:18"
+      ],
+      "other_clients": null,
+      "notes": null,
+      "status_codes_missing_from_openapi": []
+    },
+    {
+      "method": "GET",
+      "path": "/api/trainer/member",
+      "auth": "session (trainer or gym lead with a grant)",
+      "csrf": "not checked (GET)",
+      "source": "api/trainers/dashboard-routes.js:145",
+      "in_openapi": true,
+      "openapi_line": 5614,
+      "domain": "Trainers, gyms and sharing (TRAINERS)",
+      "feature_flag": "TRAINERS=1 (else 404 trainers-off)",
+      "request": "query: id, before?, limit?, today?",
+      "response": "200 {member, today, levels, grants, ...projection, comments, suggestions, changes, pending}",
+      "errors": [
+        "401 -",
+        "404 trainers-off",
+        "429 rate-limited (+Retry-After)",
+        "403 not-shared",
+        "404 not-found"
+      ],
+      "auth_throttled": false,
+      "oidc_only_refusable": false,
+      "web_client_callers": [
+        "frontend/src/lib/trainer-api.js:21"
+      ],
+      "other_clients": null,
+      "notes": null,
+      "status_codes_missing_from_openapi": []
+    },
+    {
+      "method": "GET",
+      "path": "/api/trainer/member/photo",
+      "auth": "session (grant with photos)",
+      "csrf": "not checked (GET)",
+      "source": "api/trainers/dashboard-routes.js:182",
+      "in_openapi": true,
+      "openapi_line": 5649,
+      "domain": "Trainers, gyms and sharing (TRAINERS)",
+      "feature_flag": "TRAINERS=1 (else 404 trainers-off)",
+      "request": "query: id, hash",
+      "response": "200 raw image (media headers)",
+      "errors": [
+        "401 -",
+        "404 trainers-off",
+        "429 rate-limited (+Retry-After)",
+        "400 bad-request",
+        "403 not-shared | level",
+        "404 not-found | media-missing"
+      ],
+      "auth_throttled": false,
+      "oidc_only_refusable": false,
+      "web_client_callers": [
+        "frontend/src/lib/trainer-api.js:20"
+      ],
+      "other_clients": null,
+      "notes": null,
+      "status_codes_missing_from_openapi": []
+    },
+    {
+      "method": "POST",
+      "path": "/api/trainer/ops",
+      "auth": "session (grant with apply/suggest)",
+      "csrf": "origin-check (bypassed by an authenticating Bearer with no cookie)",
+      "source": "api/trainers/dashboard-routes.js:197",
+      "in_openapi": true,
+      "openapi_line": 5688,
+      "domain": "Trainers, gyms and sharing (TRAINERS)",
+      "feature_flag": "TRAINERS=1 (else 404 trainers-off)",
+      "request": "{memberId, ops:[...], message?}",
+      "response": "200 {ok, applied, suggested, refused, undoId, suggestionId}",
+      "errors": [
+        "401 -",
+        "404 trainers-off",
+        "429 rate-limited (+Retry-After)",
+        "403 level | not-shared",
+        "404 not-found",
+        "OpError/OrgError codes"
+      ],
+      "auth_throttled": false,
+      "oidc_only_refusable": false,
+      "web_client_callers": [
+        "frontend/src/lib/trainer-api.js:22"
+      ],
+      "other_clients": null,
+      "notes": null,
+      "status_codes_missing_from_openapi": []
+    },
+    {
+      "method": "POST",
+      "path": "/api/trainer/assign",
+      "auth": "session (trainer)",
+      "csrf": "origin-check (bypassed by an authenticating Bearer with no cookie)",
+      "source": "api/trainers/dashboard-routes.js:223",
+      "in_openapi": true,
+      "openapi_line": 5728,
+      "domain": "Trainers, gyms and sharing (TRAINERS)",
+      "feature_flag": "TRAINERS=1 (else 404 trainers-off)",
+      "request": "{memberIds:[1..50], routineId, day?: 0..6, message?}",
+      "response": "200 {ok, results:[{memberId,name,outcome,reason?}], applied, suggested, skipped}",
+      "errors": [
+        "401 -",
+        "404 trainers-off",
+        "429 rate-limited (+Retry-After)",
+        "400 members | day",
+        "404 no-routine"
+      ],
+      "auth_throttled": false,
+      "oidc_only_refusable": false,
+      "web_client_callers": [
+        "frontend/src/lib/trainer-api.js:23"
+      ],
+      "other_clients": null,
+      "notes": null,
+      "status_codes_missing_from_openapi": [
+        400
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/api/trainer/comment",
+      "auth": "session (grant with workouts)",
+      "csrf": "origin-check (bypassed by an authenticating Bearer with no cookie)",
+      "source": "api/trainers/dashboard-routes.js:275",
+      "in_openapi": true,
+      "openapi_line": 5769,
+      "domain": "Trainers, gyms and sharing (TRAINERS)",
+      "feature_flag": "TRAINERS=1 (else 404 trainers-off)",
+      "request": "{memberId, workoutId, text<=1000}",
+      "response": "200 {ok, id}",
+      "errors": [
+        "401 -",
+        "404 trainers-off",
+        "429 rate-limited (+Retry-After)",
+        "400 empty",
+        "403 <reason> | not-shared",
+        "404 not-found | no-workout"
+      ],
+      "auth_throttled": false,
+      "oidc_only_refusable": false,
+      "web_client_callers": [
+        "frontend/src/lib/trainer-api.js:24"
+      ],
+      "other_clients": null,
+      "notes": null,
+      "status_codes_missing_from_openapi": [
+        400
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/api/trainer/leave-gym",
+      "auth": "session (trainer)",
+      "csrf": "origin-check (bypassed by an authenticating Bearer with no cookie)",
+      "source": "api/trainers/dashboard-routes.js:293",
+      "in_openapi": true,
+      "openapi_line": 5809,
+      "domain": "Trainers, gyms and sharing (TRAINERS)",
+      "feature_flag": "TRAINERS=1 (else 404 trainers-off)",
+      "request": "{gymId}",
+      "response": "200 {ok, members:int}",
+      "errors": [
+        "401 -",
+        "404 trainers-off",
+        "429 rate-limited (+Retry-After)",
+        "404 not-trainer"
+      ],
+      "auth_throttled": false,
+      "oidc_only_refusable": false,
+      "web_client_callers": [
+        "frontend/src/lib/trainer-api.js:29"
+      ],
+      "other_clients": null,
+      "notes": null,
+      "status_codes_missing_from_openapi": []
+    },
+    {
+      "method": "GET",
+      "path": "/api/gym",
+      "auth": "session (gym lead)",
+      "csrf": "not checked (GET)",
+      "source": "api/trainers/dashboard-routes.js:306",
+      "in_openapi": true,
+      "openapi_line": 5847,
+      "domain": "Trainers, gyms and sharing (TRAINERS)",
+      "feature_flag": "TRAINERS=1 (else 404 trainers-off)",
+      "request": "query: id, today?",
+      "response": "200 {gym, leadMode, today, trainers, members, codes, iAmTrainer}",
+      "errors": [
+        "401 -",
+        "404 trainers-off",
+        "429 rate-limited (+Retry-After)",
+        "404 not-found"
+      ],
+      "auth_throttled": false,
+      "oidc_only_refusable": false,
+      "web_client_callers": [
+        "frontend/src/lib/trainer-api.js:32"
+      ],
+      "other_clients": null,
+      "notes": null,
+      "status_codes_missing_from_openapi": []
+    },
+    {
+      "method": "POST",
+      "path": "/api/gym/code",
+      "auth": "session (gym lead)",
+      "csrf": "origin-check (bypassed by an authenticating Bearer with no cookie)",
+      "source": "api/trainers/dashboard-routes.js:334",
+      "in_openapi": true,
+      "openapi_line": 5875,
+      "domain": "Trainers, gyms and sharing (TRAINERS)",
+      "feature_flag": "TRAINERS=1 (else 404 trainers-off)",
+      "request": "{gymId, maxUses?, days?}",
+      "response": "200 {id, code, link, expires, maxUses, gymId}",
+      "errors": [
+        "401 -",
+        "404 trainers-off",
+        "429 rate-limited (+Retry-After)",
+        "403/404 <reason>"
+      ],
+      "auth_throttled": false,
+      "oidc_only_refusable": false,
+      "web_client_callers": [
+        "frontend/src/lib/trainer-api.js:33"
+      ],
+      "other_clients": null,
+      "notes": null,
+      "status_codes_missing_from_openapi": []
+    },
+    {
+      "method": "POST",
+      "path": "/api/gym/staff",
+      "auth": "session (gym lead)",
+      "csrf": "origin-check (bypassed by an authenticating Bearer with no cookie)",
+      "source": "api/trainers/dashboard-routes.js:344",
+      "in_openapi": true,
+      "openapi_line": 5915,
+      "domain": "Trainers, gyms and sharing (TRAINERS)",
+      "feature_flag": "TRAINERS=1 (else 404 trainers-off)",
+      "request": "{gymId, user (account id), on?:bool}",
+      "response": "200 {ok, trainer, on}",
+      "errors": [
+        "401 -",
+        "404 trainers-off",
+        "429 rate-limited (+Retry-After)",
+        "404 not-found | no-user"
+      ],
+      "auth_throttled": false,
+      "oidc_only_refusable": false,
+      "web_client_callers": [
+        "frontend/src/lib/trainer-api.js:34"
+      ],
+      "other_clients": null,
+      "notes": null,
+      "status_codes_missing_from_openapi": []
+    },
+    {
+      "method": "GET",
+      "path": "/api/sharing/inbox",
+      "auth": "session (member)",
+      "csrf": "not checked (GET)",
+      "source": "api/trainers/dashboard-routes.js:366",
+      "in_openapi": true,
+      "openapi_line": 5955,
+      "domain": "Trainers, gyms and sharing (TRAINERS)",
+      "feature_flag": "TRAINERS=1 (else 404 trainers-off)",
+      "request": "-",
+      "response": "200 {items (<=100), undo (<=50), unseen}",
+      "errors": [
+        "401 -",
+        "404 trainers-off",
+        "429 rate-limited (+Retry-After)"
+      ],
+      "auth_throttled": false,
+      "oidc_only_refusable": false,
+      "web_client_callers": [
+        "frontend/src/lib/trainer-api.js:37"
+      ],
+      "other_clients": null,
+      "notes": null,
+      "status_codes_missing_from_openapi": []
+    },
+    {
+      "method": "POST",
+      "path": "/api/sharing/inbox/seen",
+      "auth": "session (member)",
+      "csrf": "origin-check (bypassed by an authenticating Bearer with no cookie)",
+      "source": "api/trainers/dashboard-routes.js:383",
+      "in_openapi": true,
+      "openapi_line": 6021,
+      "domain": "Trainers, gyms and sharing (TRAINERS)",
+      "feature_flag": "TRAINERS=1 (else 404 trainers-off)",
+      "request": "{ids?:[...]}",
+      "response": "200 {ok, seen:int}",
+      "errors": [
+        "401 -",
+        "404 trainers-off",
+        "429 rate-limited (+Retry-After)"
+      ],
+      "auth_throttled": false,
+      "oidc_only_refusable": false,
+      "web_client_callers": [
+        "frontend/src/lib/trainer-api.js:39"
+      ],
+      "other_clients": null,
+      "notes": null,
+      "status_codes_missing_from_openapi": []
+    },
+    {
+      "method": "POST",
+      "path": "/api/sharing/inbox/answer",
+      "auth": "session (member)",
+      "csrf": "origin-check (bypassed by an authenticating Bearer with no cookie)",
+      "source": "api/trainers/dashboard-routes.js:390",
+      "in_openapi": true,
+      "openapi_line": 5980,
+      "domain": "Trainers, gyms and sharing (TRAINERS)",
+      "feature_flag": "TRAINERS=1 (else 404 trainers-off)",
+      "request": "{id, accept:bool, consent?, lang?}",
+      "response": "200 {ok, status, undoId? | grantId?, paused?}",
+      "errors": [
+        "401 -",
+        "404 trainers-off",
+        "429 rate-limited (+Retry-After)",
+        "400 kind",
+        "404 no-item",
+        "409 not-free | consent-outdated",
+        "410 not-open | expired"
+      ],
+      "auth_throttled": false,
+      "oidc_only_refusable": false,
+      "web_client_callers": [
+        "frontend/src/lib/trainer-api.js:38"
+      ],
+      "other_clients": null,
+      "notes": null,
+      "status_codes_missing_from_openapi": [
+        400,
+        409,
+        410
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/api/sharing/undo",
+      "auth": "session (member)",
+      "csrf": "origin-check (bypassed by an authenticating Bearer with no cookie)",
+      "source": "api/trainers/dashboard-routes.js:436",
+      "in_openapi": true,
+      "openapi_line": 6059,
+      "domain": "Trainers, gyms and sharing (TRAINERS)",
+      "feature_flag": "TRAINERS=1 (else 404 trainers-off)",
+      "request": "{id, force?:bool}",
+      "response": "200 {ok:true}",
+      "errors": [
+        "401 -",
+        "404 trainers-off",
+        "429 rate-limited (+Retry-After)",
+        "404 no-undo",
+        "409 already-undone | changed-since",
+        "410 too-old"
+      ],
+      "auth_throttled": false,
+      "oidc_only_refusable": false,
+      "web_client_callers": [
+        "frontend/src/lib/trainer-api.js:40"
+      ],
+      "other_clients": null,
+      "notes": null,
+      "status_codes_missing_from_openapi": [
+        409,
+        410
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/api/sharing/preview",
+      "auth": "session (member)",
+      "csrf": "not checked (GET)",
+      "source": "api/trainers/dashboard-routes.js:458",
+      "in_openapi": true,
+      "openapi_line": 6098,
+      "domain": "Trainers, gyms and sharing (TRAINERS)",
+      "feature_flag": "TRAINERS=1 (else 404 trainers-off)",
+      "request": "query: grant, today?",
+      "response": "200 the projection that grant sees",
+      "errors": [
+        "401 -",
+        "404 trainers-off",
+        "429 rate-limited (+Retry-After)",
+        "404 no-grant"
+      ],
+      "auth_throttled": false,
+      "oidc_only_refusable": false,
+      "web_client_callers": [
+        "frontend/src/lib/trainer-api.js:41"
+      ],
+      "other_clients": null,
+      "notes": null,
+      "status_codes_missing_from_openapi": []
+    },
+    {
+      "method": "GET",
+      "path": "/api/sharing",
+      "auth": "session (member)",
+      "csrf": "not checked (GET)",
+      "source": "api/trainers/routes.js:111",
+      "in_openapi": true,
+      "openapi_line": 5116,
+      "domain": "Trainers, gyms and sharing (TRAINERS)",
+      "feature_flag": "TRAINERS=1 (else 404 trainers-off)",
+      "request": "-",
+      "response": "200 {leadMode, consent, leadConsent, defaults, connections, leadOnly, gyms, nutrition}",
+      "errors": [
+        "401 -",
+        "404 trainers-off",
+        "429 rate-limited (+Retry-After)"
+      ],
+      "auth_throttled": false,
+      "oidc_only_refusable": false,
+      "web_client_callers": [
+        "frontend/src/lib/sharing-api.js:12"
+      ],
+      "other_clients": null,
+      "notes": null,
+      "status_codes_missing_from_openapi": []
+    },
+    {
+      "method": "POST",
+      "path": "/api/sharing/code",
+      "auth": "session (member)",
+      "csrf": "origin-check (bypassed by an authenticating Bearer with no cookie)",
+      "source": "api/trainers/routes.js:130",
+      "in_openapi": true,
+      "openapi_line": 5143,
+      "domain": "Trainers, gyms and sharing (TRAINERS)",
+      "feature_flag": "TRAINERS=1 (else 404 trainers-off)",
+      "request": "{code}",
+      "response": "200 {kind:\"gym\", gym, leadMode, member, leadDefaults, consent, expires} | {kind:\"trainer\", trainer, gym, leadMode, defaults, leadDefaults, consent, expires}",
+      "errors": [
+        "401 -",
+        "404 trainers-off",
+        "429 rate-limited (+Retry-After)",
+        "400 self",
+        "404 code-invalid",
+        "429 code-paused"
+      ],
+      "auth_throttled": false,
+      "oidc_only_refusable": false,
+      "web_client_callers": [
+        "frontend/src/lib/sharing-api.js:13"
+      ],
+      "other_clients": null,
+      "notes": null,
+      "status_codes_missing_from_openapi": [
+        400
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/api/sharing/connect",
+      "auth": "session (member)",
+      "csrf": "origin-check (bypassed by an authenticating Bearer with no cookie)",
+      "source": "api/trainers/routes.js:148",
+      "in_openapi": true,
+      "openapi_line": 5178,
+      "domain": "Trainers, gyms and sharing (TRAINERS)",
+      "feature_flag": "TRAINERS=1 (else 404 trainers-off)",
+      "request": "{code, consent:{v,hash}, scopes?, leadScopes?, lang?}",
+      "response": "200 {ok, id, status, leadId} | gym code: {ok, gymId, leadId, status:\"active\"}",
+      "errors": [
+        "401 -",
+        "404 trainers-off",
+        "429 rate-limited (+Retry-After)",
+        "404 code-invalid",
+        "409 consent-outdated {consent}",
+        "OrgError codes",
+        "429 code-paused"
+      ],
+      "auth_throttled": false,
+      "oidc_only_refusable": false,
+      "web_client_callers": [
+        "frontend/src/lib/sharing-api.js:15"
+      ],
+      "other_clients": null,
+      "notes": null,
+      "status_codes_missing_from_openapi": []
+    },
+    {
+      "method": "POST",
+      "path": "/api/sharing/decline",
+      "auth": "session (member)",
+      "csrf": "origin-check (bypassed by an authenticating Bearer with no cookie)",
+      "source": "api/trainers/routes.js:171",
+      "in_openapi": true,
+      "openapi_line": 5217,
+      "domain": "Trainers, gyms and sharing (TRAINERS)",
+      "feature_flag": "TRAINERS=1 (else 404 trainers-off)",
+      "request": "{code}",
+      "response": "200 {ok:true}",
+      "errors": [
+        "401 -",
+        "404 trainers-off",
+        "429 rate-limited (+Retry-After)"
+      ],
+      "auth_throttled": false,
+      "oidc_only_refusable": false,
+      "web_client_callers": [
+        "frontend/src/lib/sharing-api.js:16"
+      ],
+      "other_clients": null,
+      "notes": null,
+      "status_codes_missing_from_openapi": []
+    },
+    {
+      "method": "POST",
+      "path": "/api/sharing/update",
+      "auth": "session (member)",
+      "csrf": "origin-check (bypassed by an authenticating Bearer with no cookie)",
+      "source": "api/trainers/routes.js:178",
+      "in_openapi": true,
+      "openapi_line": 5250,
+      "domain": "Trainers, gyms and sharing (TRAINERS)",
+      "feature_flag": "TRAINERS=1 (else 404 trainers-off)",
+      "request": "{id, scopes, consent, lang?}",
+      "response": "200 {ok, scopes, pairScopes}",
+      "errors": [
+        "401 -",
+        "404 trainers-off",
+        "429 rate-limited (+Retry-After)",
+        "409 consent-outdated",
+        "OrgError codes"
+      ],
+      "auth_throttled": false,
+      "oidc_only_refusable": false,
+      "web_client_callers": [
+        "frontend/src/lib/sharing-api.js:18"
+      ],
+      "other_clients": null,
+      "notes": null,
+      "status_codes_missing_from_openapi": []
+    },
+    {
+      "method": "POST",
+      "path": "/api/sharing/disconnect",
+      "auth": "session (member)",
+      "csrf": "origin-check (bypassed by an authenticating Bearer with no cookie)",
+      "source": "api/trainers/routes.js:188",
+      "in_openapi": true,
+      "openapi_line": 5287,
+      "domain": "Trainers, gyms and sharing (TRAINERS)",
+      "feature_flag": "TRAINERS=1 (else 404 trainers-off)",
+      "request": "{id}",
+      "response": "200 {ok:true}",
+      "errors": [
+        "401 -",
+        "404 trainers-off",
+        "429 rate-limited (+Retry-After)",
+        "404 no-grant"
+      ],
+      "auth_throttled": false,
+      "oidc_only_refusable": false,
+      "web_client_callers": [
+        "frontend/src/lib/sharing-api.js:19"
+      ],
+      "other_clients": null,
+      "notes": null,
+      "status_codes_missing_from_openapi": []
+    },
+    {
+      "method": "POST",
+      "path": "/api/sharing/leave",
+      "auth": "session (member)",
+      "csrf": "origin-check (bypassed by an authenticating Bearer with no cookie)",
+      "source": "api/trainers/routes.js:199",
+      "in_openapi": true,
+      "openapi_line": 5321,
+      "domain": "Trainers, gyms and sharing (TRAINERS)",
+      "feature_flag": "TRAINERS=1 (else 404 trainers-off)",
+      "request": "{gymId}",
+      "response": "200 {ok, ended:int}",
+      "errors": [
+        "401 -",
+        "404 trainers-off",
+        "429 rate-limited (+Retry-After)",
+        "OrgError codes"
+      ],
+      "auth_throttled": false,
+      "oidc_only_refusable": false,
+      "web_client_callers": [
+        "frontend/src/lib/sharing-api.js:20"
+      ],
+      "other_clients": null,
+      "notes": null,
+      "status_codes_missing_from_openapi": []
+    },
+    {
+      "method": "GET",
+      "path": "/api/sharing/log",
+      "auth": "session (member)",
+      "csrf": "not checked (GET)",
+      "source": "api/trainers/routes.js:210",
+      "in_openapi": true,
+      "openapi_line": 5355,
+      "domain": "Trainers, gyms and sharing (TRAINERS)",
+      "feature_flag": "TRAINERS=1 (else 404 trainers-off)",
+      "request": "query: before, limit 1..200",
+      "response": "200 share-log page",
+      "errors": [
+        "401 -",
+        "404 trainers-off",
+        "429 rate-limited (+Retry-After)"
+      ],
+      "auth_throttled": false,
+      "oidc_only_refusable": false,
+      "web_client_callers": [
+        "frontend/src/lib/sharing-api.js:21"
+      ],
+      "other_clients": null,
+      "notes": null,
+      "status_codes_missing_from_openapi": []
+    },
+    {
+      "method": "GET",
+      "path": "/api/sharing/export",
+      "auth": "session (member)",
+      "csrf": "not checked (GET)",
+      "source": "api/trainers/routes.js:218",
+      "in_openapi": true,
+      "openapi_line": 5392,
+      "domain": "Trainers, gyms and sharing (TRAINERS)",
+      "feature_flag": "TRAINERS=1 (else 404 trainers-off)",
+      "request": "-",
+      "response": "200 JSON attachment {exported, server, grants, memberships, log, inbox, undo, ...}",
+      "errors": [
+        "401 -",
+        "404 trainers-off",
+        "429 rate-limited (+Retry-After)"
+      ],
+      "auth_throttled": false,
+      "oidc_only_refusable": false,
+      "web_client_callers": [
+        "frontend/src/lib/sharing-api.js:22"
+      ],
+      "other_clients": null,
+      "notes": null,
+      "status_codes_missing_from_openapi": []
+    },
+    {
+      "method": "GET",
+      "path": "/api/trainer",
+      "auth": "session (trainer)",
+      "csrf": "not checked (GET)",
+      "source": "api/trainers/routes.js:226",
+      "in_openapi": true,
+      "openapi_line": 5418,
+      "domain": "Trainers, gyms and sharing (TRAINERS)",
+      "feature_flag": "TRAINERS=1 (else 404 trainers-off)",
+      "request": "-",
+      "response": "200 {canInviteFree, gyms, codes, requests, members}",
+      "errors": [
+        "401 -",
+        "404 trainers-off",
+        "429 rate-limited (+Retry-After)"
+      ],
+      "auth_throttled": false,
+      "oidc_only_refusable": false,
+      "web_client_callers": [
+        "frontend/src/lib/trainer-api.js:17"
+      ],
+      "other_clients": null,
+      "notes": null,
+      "status_codes_missing_from_openapi": []
+    },
+    {
+      "method": "POST",
+      "path": "/api/trainer/codes",
+      "auth": "session (trainer)",
+      "csrf": "origin-check (bypassed by an authenticating Bearer with no cookie)",
+      "source": "api/trainers/routes.js:245",
+      "in_openapi": true,
+      "openapi_line": 5445,
+      "domain": "Trainers, gyms and sharing (TRAINERS)",
+      "feature_flag": "TRAINERS=1 (else 404 trainers-off)",
+      "request": "{gymId?, maxUses?, days?}",
+      "response": "200 {id, code, link, expires, maxUses, gymId}",
+      "errors": [
+        "401 -",
+        "404 trainers-off",
+        "429 rate-limited (+Retry-After)",
+        "403 <permission reason>"
+      ],
+      "auth_throttled": false,
+      "oidc_only_refusable": false,
+      "web_client_callers": [
+        "frontend/src/lib/trainer-api.js:25"
+      ],
+      "other_clients": null,
+      "notes": null,
+      "status_codes_missing_from_openapi": [
+        403
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/api/trainer/codes/revoke",
+      "auth": "session (trainer)",
+      "csrf": "origin-check (bypassed by an authenticating Bearer with no cookie)",
+      "source": "api/trainers/routes.js:255",
+      "in_openapi": true,
+      "openapi_line": 5481,
+      "domain": "Trainers, gyms and sharing (TRAINERS)",
+      "feature_flag": "TRAINERS=1 (else 404 trainers-off)",
+      "request": "{id}",
+      "response": "200 {ok:true}",
+      "errors": [
+        "401 -",
+        "404 trainers-off",
+        "429 rate-limited (+Retry-After)",
+        "OrgError codes"
+      ],
+      "auth_throttled": false,
+      "oidc_only_refusable": false,
+      "web_client_callers": [
+        "frontend/src/lib/trainer-api.js:26"
+      ],
+      "other_clients": null,
+      "notes": null,
+      "status_codes_missing_from_openapi": []
+    },
+    {
+      "method": "POST",
+      "path": "/api/trainer/requests/answer",
+      "auth": "session (trainer)",
+      "csrf": "origin-check (bypassed by an authenticating Bearer with no cookie)",
+      "source": "api/trainers/routes.js:261",
+      "in_openapi": true,
+      "openapi_line": 5514,
+      "domain": "Trainers, gyms and sharing (TRAINERS)",
+      "feature_flag": "TRAINERS=1 (else 404 trainers-off)",
+      "request": "{id, accept:bool}",
+      "response": "200 {ok, status}",
+      "errors": [
+        "401 -",
+        "404 trainers-off",
+        "429 rate-limited (+Retry-After)",
+        "OrgError codes"
+      ],
+      "auth_throttled": false,
+      "oidc_only_refusable": false,
+      "web_client_callers": [
+        "frontend/src/lib/trainer-api.js:27"
+      ],
+      "other_clients": null,
+      "notes": null,
+      "status_codes_missing_from_openapi": []
+    },
+    {
+      "method": "POST",
+      "path": "/api/trainer/disconnect",
+      "auth": "session (trainer)",
+      "csrf": "origin-check (bypassed by an authenticating Bearer with no cookie)",
+      "source": "api/trainers/routes.js:270",
+      "in_openapi": true,
+      "openapi_line": 5548,
+      "domain": "Trainers, gyms and sharing (TRAINERS)",
+      "feature_flag": "TRAINERS=1 (else 404 trainers-off)",
+      "request": "{id}",
+      "response": "200 {ok:true}",
+      "errors": [
+        "401 -",
+        "404 trainers-off",
+        "429 rate-limited (+Retry-After)",
+        "404 no-grant"
+      ],
+      "auth_throttled": false,
+      "oidc_only_refusable": false,
+      "web_client_callers": [
+        "frontend/src/lib/trainer-api.js:28"
+      ],
+      "other_clients": null,
+      "notes": null,
+      "status_codes_missing_from_openapi": []
+    },
+    {
+      "method": "GET",
+      "path": "/api/admin/gyms",
+      "auth": "admin",
+      "csrf": "not checked (GET)",
+      "source": "api/trainers/routes.js:282",
+      "in_openapi": true,
+      "openapi_line": 6125,
+      "domain": "Trainers, gyms and sharing (TRAINERS)",
+      "feature_flag": "TRAINERS=1 (else 404 trainers-off)",
+      "request": "-",
+      "response": "200 {leadMode, gyms:[...counts, staff], freeTrainers, grants}",
+      "errors": [
+        "401 -",
+        "403 -",
+        "404 trainers-off",
+        "429 rate-limited"
+      ],
+      "auth_throttled": false,
+      "oidc_only_refusable": false,
+      "web_client_callers": [
+        "frontend/src/views/Admin.jsx:245"
+      ],
+      "other_clients": null,
+      "notes": null,
+      "status_codes_missing_from_openapi": [
+        403
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/api/admin/gyms/new",
+      "auth": "admin",
+      "csrf": "origin-check (bypassed by an authenticating Bearer with no cookie)",
+      "source": "api/trainers/routes.js:293",
+      "in_openapi": true,
+      "openapi_line": 6151,
+      "domain": "Trainers, gyms and sharing (TRAINERS)",
+      "feature_flag": "TRAINERS=1 (else 404 trainers-off)",
+      "request": "{name, contact?}",
+      "response": "200 {ok, gym}",
+      "errors": [
+        "401 -",
+        "403 -",
+        "404 trainers-off",
+        "429 rate-limited",
+        "400 name | gym-limit"
+      ],
+      "auth_throttled": false,
+      "oidc_only_refusable": false,
+      "web_client_callers": [
+        "frontend/src/views/Admin.jsx:298"
+      ],
+      "other_clients": null,
+      "notes": null,
+      "status_codes_missing_from_openapi": [
+        400,
+        403
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/api/admin/gyms/update",
+      "auth": "admin",
+      "csrf": "origin-check (bypassed by an authenticating Bearer with no cookie)",
+      "source": "api/trainers/routes.js:303",
+      "in_openapi": true,
+      "openapi_line": 6186,
+      "domain": "Trainers, gyms and sharing (TRAINERS)",
+      "feature_flag": "TRAINERS=1 (else 404 trainers-off)",
+      "request": "{id, name?, contact?, disabled?}",
+      "response": "200 {ok, gym}",
+      "errors": [
+        "401 -",
+        "403 -",
+        "404 trainers-off",
+        "429 rate-limited",
+        "400 name",
+        "OrgError codes"
+      ],
+      "auth_throttled": false,
+      "oidc_only_refusable": false,
+      "web_client_callers": [
+        "frontend/src/views/Admin.jsx:269"
+      ],
+      "other_clients": null,
+      "notes": null,
+      "status_codes_missing_from_openapi": [
+        400,
+        403
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/api/admin/gyms/staff",
+      "auth": "admin",
+      "csrf": "origin-check (bypassed by an authenticating Bearer with no cookie)",
+      "source": "api/trainers/routes.js:314",
+      "in_openapi": true,
+      "openapi_line": 6222,
+      "domain": "Trainers, gyms and sharing (TRAINERS)",
+      "feature_flag": "TRAINERS=1 (else 404 trainers-off)",
+      "request": "{gymId, userId, role: lead|trainer, on?:bool}",
+      "response": "200 {ok:true}",
+      "errors": [
+        "401 -",
+        "403 -",
+        "404 trainers-off",
+        "429 rate-limited",
+        "400 role",
+        "403 <reason>",
+        "404 -"
+      ],
+      "auth_throttled": false,
+      "oidc_only_refusable": false,
+      "web_client_callers": [
+        "frontend/src/views/Admin.jsx:254",
+        "frontend/src/views/Admin.jsx:262"
+      ],
+      "other_clients": null,
+      "notes": null,
+      "status_codes_missing_from_openapi": [
+        400,
+        403
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/api/admin/user/trainer",
+      "auth": "admin",
+      "csrf": "origin-check (bypassed by an authenticating Bearer with no cookie)",
+      "source": "api/trainers/routes.js:332",
+      "in_openapi": true,
+      "openapi_line": 6259,
+      "domain": "Trainers, gyms and sharing (TRAINERS)",
+      "feature_flag": "TRAINERS=1 (else 404 trainers-off)",
+      "request": "{id, free:bool}",
+      "response": "200 {ok, free}",
+      "errors": [
+        "401 -",
+        "403 -",
+        "404 trainers-off",
+        "429 rate-limited",
+        "404 -"
+      ],
+      "auth_throttled": false,
+      "oidc_only_refusable": false,
+      "web_client_callers": [
+        "frontend/src/views/Admin.jsx:222"
+      ],
+      "other_clients": null,
+      "notes": null,
+      "status_codes_missing_from_openapi": [
+        403
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/api/me",
+      "auth": "session",
+      "csrf": "not checked (GET)",
+      "source": "api/server.js:2673",
+      "in_openapi": true,
+      "openapi_line": 540,
+      "domain": "Session and passkey sign-in",
+      "feature_flag": null,
+      "request": "-",
+      "response": "200 {user: PublicUser, token?: string}",
+      "errors": [
+        "401 -"
+      ],
+      "auth_throttled": false,
+      "oidc_only_refusable": false,
+      "web_client_callers": [
+        "frontend/src/lib/sister-nutrition.js:308",
+        "frontend/src/store/useStore.js:2285",
+        "frontend/src/store/useStore.js:2395"
+      ],
+      "other_clients": null,
+      "notes": "`token` only for a paired-phone Bearer (kind b) past half its SESSION_DAYS life: store it in place of the old one.",
+      "status_codes_missing_from_openapi": []
+    },
+    {
+      "method": "POST",
+      "path": "/api/register/options",
+      "auth": "anon+body-credential (invite code when INVITE_ONLY)",
+      "csrf": "origin-check (a Bearer never bypasses: sign-in route)",
+      "source": "api/server.js:2681",
+      "in_openapi": true,
+      "openapi_line": 566,
+      "domain": "Session and passkey sign-in",
+      "feature_flag": null,
+      "request": "{name: string<=40, code?: invite}",
+      "response": "200 {cid, options: PublicKeyCredentialCreationOptionsJSON}",
+      "errors": [
+        "400 - \"name required\"",
+        "403 invite",
+        "403 oidc-only (OIDC_ONLY)"
+      ],
+      "auth_throttled": false,
+      "oidc_only_refusable": true,
+      "web_client_callers": [
+        "frontend/src/lib/api.js:437"
+      ],
+      "other_clients": null,
+      "notes": null,
+      "status_codes_missing_from_openapi": []
+    },
+    {
+      "method": "POST",
+      "path": "/api/register/verify",
+      "auth": "anon+body-credential",
+      "csrf": "origin-check (a Bearer never bypasses: sign-in route)",
+      "source": "api/server.js:2703",
+      "in_openapi": true,
+      "openapi_line": 625,
+      "domain": "Session and passkey sign-in",
+      "feature_flag": null,
+      "request": "{cid, credential: RegistrationResponseJSON}",
+      "response": "200 {user: PublicUser} + Set-Cookie session",
+      "errors": [
+        "400 challenge-expired",
+        "400 origin-mismatch {expected} (passkey made for another RP)",
+        "400 - \"not verified\"",
+        "403 invite",
+        "403 oidc-only",
+        "409 - \"credential already registered\""
+      ],
+      "auth_throttled": false,
+      "oidc_only_refusable": true,
+      "web_client_callers": [
+        "frontend/src/lib/api.js:439"
+      ],
+      "other_clients": null,
+      "notes": null,
+      "status_codes_missing_from_openapi": []
+    },
+    {
+      "method": "POST",
+      "path": "/api/login/options",
+      "auth": "anon",
+      "csrf": "origin-check (a Bearer never bypasses: sign-in route)",
+      "source": "api/server.js:2759",
+      "in_openapi": true,
+      "openapi_line": 685,
+      "domain": "Session and passkey sign-in",
+      "feature_flag": null,
+      "request": "{} (ignored)",
+      "response": "200 {cid, options: PublicKeyCredentialRequestOptionsJSON}",
+      "errors": [],
+      "auth_throttled": false,
+      "oidc_only_refusable": false,
+      "web_client_callers": [
+        "frontend/src/lib/api.js:447"
+      ],
+      "other_clients": null,
+      "notes": "Also the first step of every passkey step-up proof (proveOwner).",
+      "status_codes_missing_from_openapi": []
+    },
+    {
+      "method": "POST",
+      "path": "/api/login/verify",
+      "auth": "anon+body-credential",
+      "csrf": "origin-check (a Bearer never bypasses: sign-in route)",
+      "source": "api/server.js:2767",
+      "in_openapi": true,
+      "openapi_line": 709,
+      "domain": "Session and passkey sign-in",
+      "feature_flag": null,
+      "request": "{cid, credential: AuthenticationResponseJSON}",
+      "response": "200 {user: PublicUser} + Set-Cookie session",
+      "errors": [
+        "400 challenge-expired | origin-mismatch | - \"not verified\"",
+        "403 disabled",
+        "403 oidc-only",
+        "404 unknown-credential",
+        "500 - \"user missing\""
+      ],
+      "auth_throttled": false,
+      "oidc_only_refusable": false,
+      "web_client_callers": [
+        "frontend/src/lib/api.js:452"
+      ],
+      "other_clients": null,
+      "notes": null,
+      "status_codes_missing_from_openapi": []
+    },
+    {
+      "method": "POST",
+      "path": "/api/logout",
+      "auth": "session? (cookie)",
+      "csrf": "origin-check (bypassed by an authenticating Bearer with no cookie)",
+      "source": "api/server.js:2824",
+      "in_openapi": true,
+      "openapi_line": 769,
+      "domain": "Session and passkey sign-in",
+      "feature_flag": null,
+      "request": "{}",
+      "response": "200 {ok:true, provider_logout?: url}",
+      "errors": [],
+      "auth_throttled": false,
+      "oidc_only_refusable": false,
+      "web_client_callers": [
+        "frontend/src/lib/oidc.js:25",
+        "frontend/src/lib/api.js:62",
+        "frontend/src/store/useStore.js:1881",
+        "frontend/src/store/useStore.js:2138",
+        "frontend/src/store/useStore.js:2383"
+      ],
+      "other_clients": null,
+      "notes": "Ends only the cookie this request carried (recorded server-side in endedSessions); sends NO Set-Cookie. `provider_logout` with OIDC_LOGOUT: navigate there to end the provider session.",
+      "status_codes_missing_from_openapi": []
+    },
+    {
+      "method": "POST",
+      "path": "/api/logout/all",
+      "auth": "session",
+      "csrf": "origin-check (bypassed by an authenticating Bearer with no cookie)",
+      "source": "api/server.js:2846",
+      "in_openapi": true,
+      "openapi_line": 987,
+      "domain": "Session and passkey sign-in",
+      "feature_flag": null,
+      "request": "{}",
+      "response": "200 {ok:true} + Set-Cookie clearing",
+      "errors": [
+        "401 -"
+      ],
+      "auth_throttled": false,
+      "oidc_only_refusable": false,
+      "web_client_callers": [
+        "frontend/src/store/useStore.js:2215"
+      ],
+      "other_clients": null,
+      "notes": "Bumps the session version: every cookie, phone token, pairing code, device link, OIDC hand-off and scoped token of the account ends.",
+      "status_codes_missing_from_openapi": []
+    },
+    {
+      "method": "POST",
+      "path": "/api/account/delete",
+      "auth": "session + proof",
+      "csrf": "origin-check (bypassed by an authenticating Bearer with no cookie)",
+      "source": "api/server.js:2877",
+      "in_openapi": true,
+      "openapi_line": 1010,
+      "domain": "Session and passkey sign-in",
+      "feature_flag": null,
+      "request": "{name: exact profile name, subject?: oidc sub, cid?+credential? | current? | provider?:true}",
+      "response": "200 {ok:true} + Set-Cookie clearing",
+      "errors": [
+        "400 confirm-name",
+        "401 -",
+        "403 - \"identity not confirmed\"",
+        "403 passkey | passkey-required | current-required | current-wrong | reauth-required",
+        "409 last-admin",
+        "429 locked"
+      ],
+      "auth_throttled": true,
+      "oidc_only_refusable": false,
+      "web_client_callers": [
+        "frontend/src/store/useStore.js:2233"
+      ],
+      "other_clients": null,
+      "notes": "Paired-phone Bearer (kind b) on a profile without a usable password needs no proof (\"device\").",
+      "status_codes_missing_from_openapi": []
+    },
+    {
+      "method": "POST",
+      "path": "/api/login/password",
+      "auth": "anon+body-credential",
+      "csrf": "origin-check (a Bearer never bypasses: sign-in route)",
+      "source": "api/server.js:1630",
+      "in_openapi": true,
+      "openapi_line": 1611,
+      "domain": "Password sign-in (PASSWORD_LOGIN)",
+      "feature_flag": "PASSWORD_LOGIN=1 (else 404)",
+      "request": "{identifier | name | email, password}",
+      "response": "200 {user} + Set-Cookie session",
+      "errors": [
+        "400 missing",
+        "401 bad-credentials",
+        "403 disabled | oidc-only",
+        "429 locked (+Retry-After)",
+        "503 busy (+Retry-After: 2)"
+      ],
+      "auth_throttled": true,
+      "oidc_only_refusable": false,
+      "web_client_callers": [
+        "frontend/src/lib/api.js:473"
+      ],
+      "other_clients": null,
+      "notes": null,
+      "status_codes_missing_from_openapi": []
+    },
+    {
+      "method": "POST",
+      "path": "/api/register/password",
+      "auth": "anon+body-credential",
+      "csrf": "origin-check (a Bearer never bypasses: sign-in route)",
+      "source": "api/server.js:1675",
+      "in_openapi": true,
+      "openapi_line": 1682,
+      "domain": "Password sign-in (PASSWORD_LOGIN)",
+      "feature_flag": "PASSWORD_LOGIN=1 (else 404)",
+      "request": "{name, password, code?, email?}",
+      "response": "200 {user} + Set-Cookie session",
+      "errors": [
+        "400 missing | too-short | too-long | too-common | email-invalid",
+        "403 invite | oidc-only",
+        "409 name-taken | email-taken",
+        "429 locked",
+        "503 busy"
+      ],
+      "auth_throttled": true,
+      "oidc_only_refusable": true,
+      "web_client_callers": [
+        "frontend/src/lib/api.js:478"
+      ],
+      "other_clients": null,
+      "notes": null,
+      "status_codes_missing_from_openapi": []
+    },
+    {
+      "method": "GET",
+      "path": "/api/account/password",
+      "auth": "session",
+      "csrf": "not checked (GET)",
+      "source": "api/server.js:1737",
+      "in_openapi": true,
+      "openapi_line": 1812,
+      "domain": "Password sign-in (PASSWORD_LOGIN)",
+      "feature_flag": "PASSWORD_LOGIN=1 (else 404)",
+      "request": "-",
+      "response": "200 {set, setAt, passkeys:int, name, nameTaken, email|null}",
+      "errors": [
+        "401 -"
+      ],
+      "auth_throttled": false,
+      "oidc_only_refusable": false,
+      "web_client_callers": [
+        "frontend/src/components/PasswordAuth.jsx:330"
+      ],
+      "other_clients": null,
+      "notes": null,
+      "status_codes_missing_from_openapi": []
+    },
+    {
+      "method": "POST",
+      "path": "/api/account/password",
+      "auth": "session + proof",
+      "csrf": "origin-check (bypassed by an authenticating Bearer with no cookie)",
+      "source": "api/server.js:1750",
+      "in_openapi": true,
+      "openapi_line": 1836,
+      "domain": "Password sign-in (PASSWORD_LOGIN)",
+      "feature_flag": "PASSWORD_LOGIN=1 (else 404)",
+      "request": "{next, cid?+credential? | current?}",
+      "response": "200 {ok:true} + Set-Cookie (browser) | 200 {ok:true, token} (paired Bearer)",
+      "errors": [
+        "400 too-short | too-long | too-common",
+        "401 -",
+        "403 proof codes",
+        "409 name-taken",
+        "429 locked",
+        "503 busy"
+      ],
+      "auth_throttled": true,
+      "oidc_only_refusable": false,
+      "web_client_callers": [
+        "frontend/src/components/PasswordAuth.jsx:365"
+      ],
+      "other_clients": null,
+      "notes": "Ends every other session.",
+      "status_codes_missing_from_openapi": []
+    },
+    {
+      "method": "DELETE",
+      "path": "/api/account/password",
+      "auth": "session + proof",
+      "csrf": "origin-check (bypassed by an authenticating Bearer with no cookie)",
+      "source": "api/server.js:1782",
+      "in_openapi": true,
+      "openapi_line": 1888,
+      "domain": "Password sign-in (PASSWORD_LOGIN)",
+      "feature_flag": "PASSWORD_LOGIN=1 (else 404)",
+      "request": "proof fields",
+      "response": "200 {ok:true}",
+      "errors": [
+        "401 -",
+        "403 proof codes",
+        "409 last-way-in",
+        "429 locked",
+        "503 busy"
+      ],
+      "auth_throttled": true,
+      "oidc_only_refusable": false,
+      "web_client_callers": [
+        "frontend/src/components/PasswordAuth.jsx:413"
+      ],
+      "other_clients": null,
+      "notes": null,
+      "status_codes_missing_from_openapi": []
+    },
+    {
+      "method": "POST",
+      "path": "/api/account/email",
+      "auth": "session + proof",
+      "csrf": "origin-check (bypassed by an authenticating Bearer with no cookie)",
+      "source": "api/server.js:1809",
+      "in_openapi": true,
+      "openapi_line": 1926,
+      "domain": "Password sign-in (PASSWORD_LOGIN)",
+      "feature_flag": "PASSWORD_LOGIN=1 (else 404)",
+      "request": "{email (empty/null = remove), proof fields}",
+      "response": "200 {ok:true, email|null}",
+      "errors": [
+        "400 email-invalid",
+        "401 -",
+        "403 proof codes",
+        "409 email-taken",
+        "429 locked",
+        "503 busy"
+      ],
+      "auth_throttled": true,
+      "oidc_only_refusable": false,
+      "web_client_callers": [
+        "frontend/src/components/PasswordAuth.jsx:459"
+      ],
+      "other_clients": null,
+      "notes": null,
+      "status_codes_missing_from_openapi": []
+    },
+    {
+      "method": "DELETE",
+      "path": "/api/account/email",
+      "auth": "session + proof",
+      "csrf": "origin-check (bypassed by an authenticating Bearer with no cookie)",
+      "source": "api/server.js:1842",
+      "in_openapi": true,
+      "openapi_line": 1985,
+      "domain": "Password sign-in (PASSWORD_LOGIN)",
+      "feature_flag": "PASSWORD_LOGIN=1 (else 404)",
+      "request": "proof fields",
+      "response": "200 {ok:true, email:null}",
+      "errors": [
+        "401 -",
+        "403 proof codes",
+        "429 locked"
+      ],
+      "auth_throttled": true,
+      "oidc_only_refusable": false,
+      "web_client_callers": [
+        "frontend/src/components/PasswordAuth.jsx:493"
+      ],
+      "other_clients": null,
+      "notes": null,
+      "status_codes_missing_from_openapi": []
+    },
+    {
+      "method": "POST",
+      "path": "/api/admin/user/password-reset",
+      "auth": "admin",
+      "csrf": "origin-check (bypassed by an authenticating Bearer with no cookie)",
+      "source": "api/server.js:1854",
+      "in_openapi": true,
+      "openapi_line": 2075,
+      "domain": "Password sign-in (PASSWORD_LOGIN)",
+      "feature_flag": "PASSWORD_LOGIN=1 (else 404)",
+      "request": "{id}",
+      "response": "200 {ok, name, code, expires}",
+      "errors": [
+        "400 - (target is admin)",
+        "401 -",
+        "403 -",
+        "404 -",
+        "409 name-taken"
+      ],
+      "auth_throttled": false,
+      "oidc_only_refusable": false,
+      "web_client_callers": [
+        "frontend/src/views/Admin.jsx:120"
+      ],
+      "other_clients": null,
+      "notes": null,
+      "status_codes_missing_from_openapi": []
+    },
+    {
+      "method": "POST",
+      "path": "/api/login/password-reset",
+      "auth": "anon+body-credential",
+      "csrf": "origin-check (a Bearer never bypasses: sign-in route)",
+      "source": "api/server.js:1873",
+      "in_openapi": true,
+      "openapi_line": 1754,
+      "domain": "Password sign-in (PASSWORD_LOGIN)",
+      "feature_flag": "PASSWORD_LOGIN=1 (else 404)",
+      "request": "{identifier|name|email, code, next}",
+      "response": "200 {user} + Set-Cookie session",
+      "errors": [
+        "400 missing | reset-invalid | policy codes",
+        "403 disabled | oidc-only",
+        "409 name-taken",
+        "429 locked",
+        "503 busy"
+      ],
+      "auth_throttled": true,
+      "oidc_only_refusable": false,
+      "web_client_callers": [
+        "frontend/src/lib/api.js:481"
+      ],
+      "other_clients": null,
+      "notes": null,
+      "status_codes_missing_from_openapi": []
+    },
+    {
+      "method": "GET",
+      "path": "/api/oidc/start",
+      "auth": "anon (link/reauth need session)",
+      "csrf": "not checked (GET)",
+      "source": "api/oidc/routes.js:149",
+      "in_openapi": true,
+      "openapi_line": 799,
+      "domain": "OIDC sign-in",
+      "feature_flag": "OIDC_ISSUER + OIDC_CLIENT_ID (else 404)",
+      "request": "query: mode=web|app|link|reauth|delete; app: return=opengym://oidc, challenge(43), astate(16-128); link: ticket",
+      "response": "302 to the provider authorize endpoint + Set-Cookie gymoidc / __Host-gymoidc (10 min)",
+      "errors": [
+        "400 - \"unknown mode\"",
+        "400 oidc-return | oidc-app (mode=app)",
+        "302 to the app with ?oidc-error=throttled|provider|link-expired"
+      ],
+      "auth_throttled": false,
+      "oidc_only_refusable": false,
+      "web_client_callers": [
+        "frontend/src/lib/oidc.js:16 (startUrl, top-level navigation)"
+      ],
+      "other_clients": null,
+      "notes": "Top-level navigation, not fetch.",
+      "status_codes_missing_from_openapi": []
+    },
+    {
+      "method": "POST",
+      "path": "/api/oidc/delete-profile",
+      "auth": "gymoidc-delete cookie (from mode=delete callback)",
+      "csrf": "origin-check (bypassed by an authenticating Bearer with no cookie)",
+      "source": "api/oidc/routes.js:197",
+      "in_openapi": true,
+      "openapi_line": 834,
+      "domain": "OIDC sign-in",
+      "feature_flag": "OIDC_ISSUER + OIDC_CLIENT_ID (else 404)",
+      "request": "{subject, confirm:\"delete\"}",
+      "response": "200 {deleted:true, profileId} | {deleted:false}; always clears the deletion cookie",
+      "errors": [
+        "400 - \"confirm profile deletion\"",
+        "403 - \"identity not confirmed\" | disabled",
+        "409 - \"another profile is signed in\" | last-admin"
+      ],
+      "auth_throttled": false,
+      "oidc_only_refusable": false,
+      "web_client_callers": [
+        "frontend/src/views/cloud/Account.jsx:195"
+      ],
+      "other_clients": null,
+      "notes": "Cloud edition account page (views/cloud/Account.jsx).",
+      "status_codes_missing_from_openapi": []
+    },
+    {
+      "method": "GET",
+      "path": "/api/oidc/callback",
+      "auth": "provider-redirect (flow cookie + state)",
+      "csrf": "not checked (GET)",
+      "source": "api/oidc/routes.js:218",
+      "in_openapi": true,
+      "openapi_line": 870,
+      "domain": "OIDC sign-in",
+      "feature_flag": "OIDC_ISSUER + OIDC_CLIENT_ID (else 404)",
+      "request": "query: state, code | error",
+      "response": "302 to <appBase>/?oidc=signed-in#/ (+ session cookie) | ?oidc=linked|confirmed#/settings/account | ?oidc-error=<code> | app: opengym://oidc?code=..&astate=.. | delete: #/account?server-delete=ready|failed",
+      "errors": [],
+      "auth_throttled": false,
+      "oidc_only_refusable": false,
+      "web_client_callers": [],
+      "other_clients": "the identity provider (browser redirect)",
+      "notes": "Error codes: state, cancelled, provider, token, throttled, link-expired, wrong-account, taken, already-linked, group, link-needed, invite, disabled.",
+      "status_codes_missing_from_openapi": []
+    },
+    {
+      "method": "POST",
+      "path": "/api/oidc/app/redeem",
+      "auth": "anon+body-credential",
+      "csrf": "exempt",
+      "source": "api/oidc/routes.js:310",
+      "in_openapi": true,
+      "openapi_line": 901,
+      "domain": "OIDC sign-in",
+      "feature_flag": "OIDC_ISSUER + OIDC_CLIENT_ID (else 404)",
+      "request": "{code, verifier}",
+      "response": "200 {token (kind b), user}",
+      "errors": [
+        "400 oidc-invalid",
+        "429 locked (no Retry-After)"
+      ],
+      "auth_throttled": false,
+      "oidc_only_refusable": false,
+      "web_client_callers": [
+        "frontend/src/lib/api.js:376"
+      ],
+      "other_clients": "phone app (lib/api.js oidcRedeem)",
+      "notes": "CSRF-exempt; phone app only.",
+      "status_codes_missing_from_openapi": []
+    },
+    {
+      "method": "POST",
+      "path": "/api/oidc/link",
+      "auth": "session + proof",
+      "csrf": "origin-check (bypassed by an authenticating Bearer with no cookie)",
+      "source": "api/oidc/routes.js:327",
+      "in_openapi": true,
+      "openapi_line": 939,
+      "domain": "OIDC sign-in",
+      "feature_flag": "OIDC_ISSUER + OIDC_CLIENT_ID (else 404)",
+      "request": "proof fields",
+      "response": "200 {url: \"/api/oidc/start?mode=link&ticket=...\"}",
+      "errors": [
+        "401 -",
+        "403 proof codes",
+        "409 already-linked"
+      ],
+      "auth_throttled": false,
+      "oidc_only_refusable": false,
+      "web_client_callers": [
+        "frontend/src/components/OidcAccount.jsx:59"
+      ],
+      "other_clients": null,
+      "notes": null,
+      "status_codes_missing_from_openapi": []
+    },
+    {
+      "method": "POST",
+      "path": "/api/oidc/unlink",
+      "auth": "session + proof",
+      "csrf": "origin-check (bypassed by an authenticating Bearer with no cookie)",
+      "source": "api/oidc/routes.js:343",
+      "in_openapi": true,
+      "openapi_line": 965,
+      "domain": "OIDC sign-in",
+      "feature_flag": "OIDC_ISSUER + OIDC_CLIENT_ID (else 404)",
+      "request": "proof fields",
+      "response": "200 {ok:true}",
+      "errors": [
+        "401 -",
+        "403 proof codes",
+        "409 last-way-in"
+      ],
+      "auth_throttled": false,
+      "oidc_only_refusable": false,
+      "web_client_callers": [
+        "frontend/src/components/OidcAccount.jsx:63"
+      ],
+      "other_clients": null,
+      "notes": null,
+      "status_codes_missing_from_openapi": []
+    },
+    {
+      "method": "GET",
+      "path": "/api/admin/oidc",
+      "auth": "admin",
+      "csrf": "not checked (GET)",
+      "source": "api/oidc/routes.js:371",
+      "in_openapi": true,
+      "openapi_line": 4695,
+      "domain": "OIDC sign-in",
+      "feature_flag": "OIDC_ISSUER + OIDC_CLIENT_ID (else 404)",
+      "request": "-",
+      "response": "200 provider status (issuer, clientId, scopes, reachable, keys, algs, lastOk, lastError, linked, plainHttp, ...)",
+      "errors": [
+        "401 -",
+        "403 -"
+      ],
+      "auth_throttled": false,
+      "oidc_only_refusable": false,
+      "web_client_callers": [
+        "frontend/src/components/AdminOidc.jsx:19"
+      ],
+      "other_clients": null,
+      "notes": null,
+      "status_codes_missing_from_openapi": []
+    },
+    {
+      "method": "POST",
+      "path": "/api/admin/oidc/check",
+      "auth": "admin",
+      "csrf": "origin-check (bypassed by an authenticating Bearer with no cookie)",
+      "source": "api/oidc/routes.js:376",
+      "in_openapi": true,
+      "openapi_line": 4713,
+      "domain": "OIDC sign-in",
+      "feature_flag": "OIDC_ISSUER + OIDC_CLIENT_ID (else 404)",
+      "request": "{}",
+      "response": "200 provider status (rediscovered)",
+      "errors": [
+        "401 -",
+        "403 -"
+      ],
+      "auth_throttled": false,
+      "oidc_only_refusable": false,
+      "web_client_callers": [
+        "frontend/src/components/AdminOidc.jsx:23"
+      ],
+      "other_clients": null,
+      "notes": null,
+      "status_codes_missing_from_openapi": []
+    },
+    {
+      "method": "GET",
+      "path": "/api/account/passkeys",
+      "auth": "session",
+      "csrf": "not checked (GET)",
+      "source": "api/server.js:2008",
+      "in_openapi": true,
+      "openapi_line": 2126,
+      "domain": "Passkeys and device links",
+      "feature_flag": null,
+      "request": "-",
+      "response": "200 {passkeys:[{id,name,created,lastUsed,...}], password:bool, lastWayIn:bool, deleteBlocked?:\"last-admin\"}",
+      "errors": [
+        "401 -"
+      ],
+      "auth_throttled": false,
+      "oidc_only_refusable": false,
+      "web_client_callers": [
+        "frontend/src/components/Passkeys.jsx:64",
+        "frontend/src/components/DeleteAccount.jsx:48"
+      ],
+      "other_clients": null,
+      "notes": null,
+      "status_codes_missing_from_openapi": []
+    },
+    {
+      "method": "POST",
+      "path": "/api/account/passkeys/options",
+      "auth": "session + proof",
+      "csrf": "origin-check (bypassed by an authenticating Bearer with no cookie)",
+      "source": "api/server.js:2019",
+      "in_openapi": true,
+      "openapi_line": 2197,
+      "domain": "Passkeys and device links",
+      "feature_flag": null,
+      "request": "proof fields",
+      "response": "200 {cid, options}",
+      "errors": [
+        "401 -",
+        "403 proof codes",
+        "409 passkey-limit",
+        "429 locked"
+      ],
+      "auth_throttled": true,
+      "oidc_only_refusable": false,
+      "web_client_callers": [
+        "frontend/src/components/Passkeys.jsx:202"
+      ],
+      "other_clients": null,
+      "notes": null,
+      "status_codes_missing_from_openapi": []
+    },
+    {
+      "method": "POST",
+      "path": "/api/account/passkeys/verify",
+      "auth": "session",
+      "csrf": "origin-check (bypassed by an authenticating Bearer with no cookie)",
+      "source": "api/server.js:2034",
+      "in_openapi": true,
+      "openapi_line": 2237,
+      "domain": "Passkeys and device links",
+      "feature_flag": null,
+      "request": "{cid, credential, name?}",
+      "response": "200 {ok:true, passkeys, password, lastWayIn}",
+      "errors": [
+        "400 challenge-expired | origin-mismatch | - \"not verified\"",
+        "401 -",
+        "409 passkeys-store codes (e.g. duplicate, limit)"
+      ],
+      "auth_throttled": false,
+      "oidc_only_refusable": false,
+      "web_client_callers": [
+        "frontend/src/components/Passkeys.jsx:183"
+      ],
+      "other_clients": null,
+      "notes": null,
+      "status_codes_missing_from_openapi": []
+    },
+    {
+      "method": "POST",
+      "path": "/api/account/passkeys/rename",
+      "auth": "session",
+      "csrf": "origin-check (bypassed by an authenticating Bearer with no cookie)",
+      "source": "api/server.js:2056",
+      "in_openapi": true,
+      "openapi_line": 2288,
+      "domain": "Passkeys and device links",
+      "feature_flag": null,
+      "request": "{id, name}",
+      "response": "200 {ok:true, ...passkey state}",
+      "errors": [
+        "401 -",
+        "404 (code from passkeys-store)"
+      ],
+      "auth_throttled": false,
+      "oidc_only_refusable": false,
+      "web_client_callers": [
+        "frontend/src/components/Passkeys.jsx:121"
+      ],
+      "other_clients": null,
+      "notes": null,
+      "status_codes_missing_from_openapi": []
+    },
+    {
+      "method": "DELETE",
+      "path": "/api/account/passkeys",
+      "auth": "session + proof",
+      "csrf": "origin-check (bypassed by an authenticating Bearer with no cookie)",
+      "source": "api/server.js:2073",
+      "in_openapi": true,
+      "openapi_line": 2140,
+      "domain": "Passkeys and device links",
+      "feature_flag": null,
+      "request": "query: id; body: proof fields",
+      "response": "200 {ok:true, ...passkey state}",
+      "errors": [
+        "401 -",
+        "403 proof codes",
+        "404 not found",
+        "409 last-way-in",
+        "429 locked"
+      ],
+      "auth_throttled": true,
+      "oidc_only_refusable": false,
+      "web_client_callers": [
+        "frontend/src/components/Passkeys.jsx:150"
+      ],
+      "other_clients": null,
+      "notes": null,
+      "status_codes_missing_from_openapi": []
+    },
+    {
+      "method": "POST",
+      "path": "/api/account/device-link",
+      "auth": "session + proof",
+      "csrf": "origin-check (bypassed by an authenticating Bearer with no cookie)",
+      "source": "api/server.js:2095",
+      "in_openapi": true,
+      "openapi_line": 2323,
+      "domain": "Passkeys and device links",
+      "feature_flag": null,
+      "request": "proof fields",
+      "response": "200 {code, expires}",
+      "errors": [
+        "401 -",
+        "403 proof codes",
+        "409 passkey-limit",
+        "429 locked"
+      ],
+      "auth_throttled": true,
+      "oidc_only_refusable": false,
+      "web_client_callers": [
+        "frontend/src/components/Passkeys.jsx:235"
+      ],
+      "other_clients": null,
+      "notes": null,
+      "status_codes_missing_from_openapi": []
+    },
+    {
+      "method": "POST",
+      "path": "/api/device-link/options",
+      "auth": "anon+body-credential",
+      "csrf": "origin-check (a Bearer never bypasses: sign-in route)",
+      "source": "api/server.js:2118",
+      "in_openapi": true,
+      "openapi_line": 2358,
+      "domain": "Passkeys and device links",
+      "feature_flag": null,
+      "request": "{code}",
+      "response": "200 {cid, options, id, name, recovery?:true}",
+      "errors": [
+        "400 link-invalid",
+        "409 passkey-limit",
+        "429 locked"
+      ],
+      "auth_throttled": true,
+      "oidc_only_refusable": false,
+      "web_client_callers": [
+        "frontend/src/components/Passkeys.jsx:322"
+      ],
+      "other_clients": null,
+      "notes": null,
+      "status_codes_missing_from_openapi": []
+    },
+    {
+      "method": "POST",
+      "path": "/api/device-link/verify",
+      "auth": "anon+body-credential",
+      "csrf": "origin-check (a Bearer never bypasses: sign-in route)",
+      "source": "api/server.js:2143",
+      "in_openapi": true,
+      "openapi_line": 2397,
+      "domain": "Passkeys and device links",
+      "feature_flag": null,
+      "request": "{code, cid, credential, name?}",
+      "response": "200 {user} + Set-Cookie session",
+      "errors": [
+        "400 link-invalid | challenge-expired | origin-mismatch",
+        "403 oidc-only",
+        "409 passkeys-store code",
+        "429 locked"
+      ],
+      "auth_throttled": true,
+      "oidc_only_refusable": false,
+      "web_client_callers": [
+        "frontend/src/components/Passkeys.jsx:343"
+      ],
+      "other_clients": null,
+      "notes": null,
+      "status_codes_missing_from_openapi": []
+    },
+    {
+      "method": "POST",
+      "path": "/api/pair/create",
+      "auth": "session + proof",
+      "csrf": "origin-check (bypassed by an authenticating Bearer with no cookie)",
+      "source": "api/server.js:2913",
+      "in_openapi": true,
+      "openapi_line": 1072,
+      "domain": "Phone pairing and the watch relay",
+      "feature_flag": null,
+      "request": "proof fields (see 3.5)",
+      "response": "200 {code: 8 chars, 5-minute, one live per profile}",
+      "errors": [
+        "401 -",
+        "403 proof codes",
+        "429 locked"
+      ],
+      "auth_throttled": true,
+      "oidc_only_refusable": false,
+      "web_client_callers": [
+        "frontend/src/components/Passkeys.jsx:272"
+      ],
+      "other_clients": null,
+      "notes": null,
+      "status_codes_missing_from_openapi": []
+    },
+    {
+      "method": "POST",
+      "path": "/api/pair/redeem",
+      "auth": "anon+body-credential",
+      "csrf": "exempt",
+      "source": "api/server.js:2933",
+      "in_openapi": true,
+      "openapi_line": 1107,
+      "domain": "Phone pairing and the watch relay",
+      "feature_flag": null,
+      "request": "{code}",
+      "response": "200 {token: session token (kind b), user: PublicUser}",
+      "errors": [
+        "400 pair-invalid"
+      ],
+      "auth_throttled": false,
+      "oidc_only_refusable": false,
+      "web_client_callers": [
+        "frontend/src/lib/api.js:355"
+      ],
+      "other_clients": "paired phone app (lib/api.js pairRedeem)",
+      "notes": "CSRF-exempt; called by the phone from its own WebView origin. No cookie is set.",
+      "status_codes_missing_from_openapi": []
+    },
+    {
+      "method": "POST",
+      "path": "/api/watch/pair",
+      "auth": "session",
+      "csrf": "origin-check (bypassed by an authenticating Bearer with no cookie)",
+      "source": "api/server.js:2956",
+      "in_openapi": true,
+      "openapi_line": 1151,
+      "domain": "Phone pairing and the watch relay",
+      "feature_flag": null,
+      "request": "{}",
+      "response": "200 {code: \"XXXX-XXXX-XXXX\", exp}",
+      "errors": [
+        "401 -",
+        "429 locked (burst)"
+      ],
+      "auth_throttled": true,
+      "oidc_only_refusable": false,
+      "web_client_callers": [
+        "frontend/src/lib/watch-relay.js:30"
+      ],
+      "other_clients": null,
+      "notes": null,
+      "status_codes_missing_from_openapi": []
+    },
+    {
+      "method": "POST",
+      "path": "/api/watch/redeem",
+      "auth": "anon+body-credential",
+      "csrf": "exempt",
+      "source": "api/server.js:2963",
+      "in_openapi": true,
+      "openapi_line": 1172,
+      "domain": "Phone pairing and the watch relay",
+      "feature_flag": null,
+      "request": "{code, name?}",
+      "response": "200 {token: watch token, id, name}",
+      "errors": [
+        "400 pair-invalid",
+        "429 locked"
+      ],
+      "auth_throttled": true,
+      "oidc_only_refusable": false,
+      "web_client_callers": [],
+      "other_clients": "watch-zepp (settings page)",
+      "notes": "Zepp settings page. CSRF-exempt.",
+      "status_codes_missing_from_openapi": []
+    },
+    {
+      "method": "GET",
+      "path": "/api/watch/links",
+      "auth": "session",
+      "csrf": "not checked (GET)",
+      "source": "api/server.js:2978",
+      "in_openapi": true,
+      "openapi_line": 1457,
+      "domain": "Phone pairing and the watch relay",
+      "feature_flag": null,
+      "request": "-",
+      "response": "200 {links:[...]}",
+      "errors": [
+        "401 -"
+      ],
+      "auth_throttled": false,
+      "oidc_only_refusable": false,
+      "web_client_callers": [
+        "frontend/src/lib/watch-relay.js:25"
+      ],
+      "other_clients": null,
+      "notes": null,
+      "status_codes_missing_from_openapi": []
+    },
+    {
+      "method": "POST",
+      "path": "/api/watch/unlink",
+      "auth": "session",
+      "csrf": "origin-check (bypassed by an authenticating Bearer with no cookie)",
+      "source": "api/server.js:2983",
+      "in_openapi": true,
+      "openapi_line": 1480,
+      "domain": "Phone pairing and the watch relay",
+      "feature_flag": null,
+      "request": "{id?} (none = all)",
+      "response": "200 {ok:true, links}",
+      "errors": [
+        "401 -"
+      ],
+      "auth_throttled": false,
+      "oidc_only_refusable": false,
+      "web_client_callers": [
+        "frontend/src/lib/watch-relay.js:34"
+      ],
+      "other_clients": null,
+      "notes": null,
+      "status_codes_missing_from_openapi": []
+    },
+    {
+      "method": "PUT",
+      "path": "/api/watch/snapshot",
+      "auth": "session",
+      "csrf": "origin-check (bypassed by an authenticating Bearer with no cookie)",
+      "source": "api/server.js:2995",
+      "in_openapi": true,
+      "openapi_line": 1497,
+      "domain": "Phone pairing and the watch relay",
+      "feature_flag": null,
+      "request": "{json: snapshot}",
+      "response": "200 {ok:true}",
+      "errors": [
+        "400 - \"not a snapshot\"",
+        "401 -",
+        "409 no-watch"
+      ],
+      "auth_throttled": false,
+      "oidc_only_refusable": false,
+      "web_client_callers": [
+        "frontend/src/lib/watch-relay.js:60"
+      ],
+      "other_clients": null,
+      "notes": null,
+      "status_codes_missing_from_openapi": []
+    },
+    {
+      "method": "GET",
+      "path": "/api/watch/events",
+      "auth": "session",
+      "csrf": "not checked (GET)",
+      "source": "api/server.js:3005",
+      "in_openapi": true,
+      "openapi_line": 1522,
+      "domain": "Phone pairing and the watch relay",
+      "feature_flag": null,
+      "request": "-",
+      "response": "200 {events:[...], paired:int, seen:ms}",
+      "errors": [
+        "401 -"
+      ],
+      "auth_throttled": false,
+      "oidc_only_refusable": false,
+      "web_client_callers": [
+        "frontend/src/lib/watch-relay.js:50",
+        "frontend/src/lib/watch-relay.js:65"
+      ],
+      "other_clients": null,
+      "notes": null,
+      "status_codes_missing_from_openapi": []
+    },
+    {
+      "method": "POST",
+      "path": "/api/watch/ack",
+      "auth": "session",
+      "csrf": "origin-check (bypassed by an authenticating Bearer with no cookie)",
+      "source": "api/server.js:3012",
+      "in_openapi": true,
+      "openapi_line": 1543,
+      "domain": "Phone pairing and the watch relay",
+      "feature_flag": null,
+      "request": "{ids:[...]}",
+      "response": "200 {ok:true}",
+      "errors": [
+        "401 -"
+      ],
+      "auth_throttled": false,
+      "oidc_only_refusable": false,
+      "web_client_callers": [
+        "frontend/src/lib/watch-relay.js:70"
+      ],
+      "other_clients": null,
+      "notes": null,
+      "status_codes_missing_from_openapi": []
+    },
+    {
+      "method": "GET",
+      "path": "/api/watch/box",
+      "auth": "watch-token (Bearer)",
+      "csrf": "not checked (GET)",
+      "source": "api/server.js:3021",
+      "in_openapi": true,
+      "openapi_line": 1560,
+      "domain": "Phone pairing and the watch relay",
+      "feature_flag": null,
+      "request": "-",
+      "response": "200 {json: snapshot|null, at}",
+      "errors": [
+        "401 watch-unpaired"
+      ],
+      "auth_throttled": false,
+      "oidc_only_refusable": false,
+      "web_client_callers": [],
+      "other_clients": "watch-zepp/lib/relay-client.js",
+      "notes": "Zepp Side Service only.",
+      "status_codes_missing_from_openapi": []
+    },
+    {
+      "method": "POST",
+      "path": "/api/watch/box",
+      "auth": "watch-token (Bearer)",
+      "csrf": "exempt",
+      "source": "api/server.js:3027",
+      "in_openapi": true,
+      "openapi_line": 1578,
+      "domain": "Phone pairing and the watch relay",
+      "feature_flag": null,
+      "request": "{events:[...]}",
+      "response": "200 {accepted:[...], json, at}",
+      "errors": [
+        "401 watch-unpaired"
+      ],
+      "auth_throttled": false,
+      "oidc_only_refusable": false,
+      "web_client_callers": [],
+      "other_clients": "watch-zepp/lib/relay-client.js",
+      "notes": "CSRF-exempt.",
+      "status_codes_missing_from_openapi": []
+    },
+    {
+      "method": "GET",
+      "path": "/api/data",
+      "auth": "session",
+      "csrf": "not checked (GET)",
+      "source": "api/server.js:3209",
+      "in_openapi": true,
+      "openapi_line": 2452,
+      "domain": "Profile sync",
+      "feature_flag": null,
+      "request": "-",
+      "response": "200 {state: State|null, rev:int}",
+      "errors": [
+        "401 -",
+        "503 - \"state unreadable\""
+      ],
+      "auth_throttled": false,
+      "oidc_only_refusable": false,
+      "web_client_callers": [
+        "frontend/src/store/useStore.js:1371",
+        "frontend/src/store/useStore.js:1394",
+        "frontend/src/store/useStore.js:1699",
+        "frontend/src/store/useStore.js:1724",
+        "frontend/src/store/useStore.js:1968"
+      ],
+      "other_clients": null,
+      "notes": "State has `_rev`, `_wid`, `_wids`, `_ts`; server notes `_unstamped`/`_prior` are stripped.",
+      "status_codes_missing_from_openapi": [
+        503
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/api/data/rev",
+      "auth": "session",
+      "csrf": "not checked (GET)",
+      "source": "api/server.js:3223",
+      "in_openapi": true,
+      "openapi_line": 2600,
+      "domain": "Profile sync",
+      "feature_flag": null,
+      "request": "-",
+      "response": "200 {rev:int, wid?:string}",
+      "errors": [
+        "401 -"
+      ],
+      "auth_throttled": false,
+      "oidc_only_refusable": false,
+      "web_client_callers": [
+        "frontend/src/store/useStore.js:816"
+      ],
+      "other_clients": null,
+      "notes": "Cheap poll (stat cache). Client polls every 30 s and on focus/visibility/online.",
+      "status_codes_missing_from_openapi": []
+    },
+    {
+      "method": "GET",
+      "path": "/api/nudge-check",
+      "auth": "session",
+      "csrf": "not checked (GET)",
+      "source": "api/server.js:3238",
+      "in_openapi": true,
+      "openapi_line": 2620,
+      "domain": "Profile sync",
+      "feature_flag": null,
+      "request": "query: date=YYYY-MM-DD",
+      "response": "200 {date, done:bool, nudge:bool, rev:int}",
+      "errors": [
+        "400 date-invalid",
+        "401 -"
+      ],
+      "auth_throttled": false,
+      "oidc_only_refusable": false,
+      "web_client_callers": [
+        "frontend/src/lib/nudge-check.js (native NudgeCheck plugin, Android/iOS)"
+      ],
+      "other_clients": "native NudgeCheck plugin (frontend/android, frontend/ios)",
+      "notes": "Used by the native NudgeCheck plugin (Android/iOS), not the web bundle.",
+      "status_codes_missing_from_openapi": []
+    },
+    {
+      "method": "PUT",
+      "path": "/api/data",
+      "auth": "session",
+      "csrf": "origin-check (bypassed by an authenticating Bearer with no cookie)",
+      "source": "api/server.js:3253",
+      "in_openapi": true,
+      "openapi_line": 2478,
+      "domain": "Profile sync",
+      "feature_flag": null,
+      "request": "{state: object (non-empty, workouts/routines arrays or null), baseRev?: int, baseWid?: string, stamped?: bool}",
+      "response": "200 {ok:true, ts, rev, wid}",
+      "errors": [
+        "400 - \"state required\" | \"invalid state\"",
+        "401 -",
+        "409 {error:\"conflict\", rev, state} (no `code`)",
+        "413 - \"body too large\" (> 5 MiB)",
+        "415 - content-type",
+        "503 - \"state unreadable\""
+      ],
+      "auth_throttled": false,
+      "oidc_only_refusable": false,
+      "web_client_callers": [
+        "frontend/src/store/useStore.js:912"
+      ],
+      "other_clients": null,
+      "notes": "See section 6. Without baseRev the write is unconditional (backup import / pre-revision client).",
+      "status_codes_missing_from_openapi": [
+        503
+      ]
+    },
+    {
+      "method": "PUT",
+      "path": "/api/media/{hash}",
+      "auth": "session",
+      "csrf": "origin-check (bypassed by an authenticating Bearer with no cookie)",
+      "source": "api/server.js:2289",
+      "in_openapi": true,
+      "openapi_line": 2704,
+      "domain": "Photos and videos (media)",
+      "feature_flag": "MEDIA_UPLOADS != 0",
+      "request": "raw bytes; Content-Type one of image/jpeg|png|webp|gif, video/mp4|quicktime|webm, audio/wav; X-OpenGym-Account: <uid> (recommended)",
+      "response": "201 {ok, hash, mime, size, existed:false} | 200 {..., existed:true}",
+      "errors": [
+        "400 bad-request | hash-mismatch",
+        "401 -",
+        "408 timeout (60 s idle)",
+        "409 account-mismatch",
+        "413 media-too-large {maxMB} | media-too-long {maxSec} | media-quota {usedMB, quotaMB}",
+        "415 media-type | media-invalid",
+        "429 busy {retryAfter:5} (2 in flight) | locked (hourly budget, +Retry-After)",
+        "507 storage-full"
+      ],
+      "auth_throttled": false,
+      "oidc_only_refusable": false,
+      "web_client_callers": [
+        "frontend/src/lib/media-sync.js:199"
+      ],
+      "other_clients": null,
+      "notes": "{hash} = lowercase sha256 hex (64). Body is not JSON; nginx/Vercel body caps apply in front.",
+      "status_codes_missing_from_openapi": [
+        409
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/api/media/{hash}",
+      "auth": "session",
+      "csrf": "not checked (GET)",
+      "source": "api/server.js:2298",
+      "in_openapi": true,
+      "openapi_line": 2665,
+      "domain": "Photos and videos (media)",
+      "feature_flag": "MEDIA_UPLOADS != 0",
+      "request": "-",
+      "response": "200 raw bytes; Content-Type sniffed; Cache-Control private, no-store; CSP sandbox; CORP same-origin",
+      "errors": [
+        "401 -",
+        "404 media-missing"
+      ],
+      "auth_throttled": false,
+      "oidc_only_refusable": false,
+      "web_client_callers": [
+        "frontend/src/lib/media-sync.js:292",
+        "frontend/src/components/TrainerPhotos.jsx:27"
+      ],
+      "other_clients": null,
+      "notes": "Only the caller's own folder.",
+      "status_codes_missing_from_openapi": []
+    },
+    {
+      "method": "POST",
+      "path": "/api/media/missing",
+      "auth": "session",
+      "csrf": "origin-check (bypassed by an authenticating Bearer with no cookie)",
+      "source": "api/server.js:2309",
+      "in_openapi": true,
+      "openapi_line": 2824,
+      "domain": "Photos and videos (media)",
+      "feature_flag": "MEDIA_UPLOADS != 0",
+      "request": "{hashes: string[<=1000] of sha256}",
+      "response": "200 {missing: string[], usage:{bytes, count, quotaBytes}}",
+      "errors": [
+        "400 bad-request",
+        "401 -",
+        "409 account-mismatch"
+      ],
+      "auth_throttled": false,
+      "oidc_only_refusable": false,
+      "web_client_callers": [
+        "frontend/src/lib/media-sync.js:153"
+      ],
+      "other_clients": null,
+      "notes": null,
+      "status_codes_missing_from_openapi": [
+        409
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/api/media/sweep",
+      "auth": "session",
+      "csrf": "origin-check (bypassed by an authenticating Bearer with no cookie)",
+      "source": "api/server.js:2322",
+      "in_openapi": true,
+      "openapi_line": 2875,
+      "domain": "Photos and videos (media)",
+      "feature_flag": "MEDIA_UPLOADS != 0",
+      "request": "{}",
+      "response": "200 {removed, freedBytes, usage}",
+      "errors": [
+        "401 -",
+        "429 locked (10/h)"
+      ],
+      "auth_throttled": false,
+      "oidc_only_refusable": false,
+      "web_client_callers": [
+        "frontend/src/views/Settings.jsx:2089"
+      ],
+      "other_clients": null,
+      "notes": null,
+      "status_codes_missing_from_openapi": []
+    },
+    {
+      "method": "GET",
+      "path": "/api/push/public-key",
+      "auth": "anon",
+      "csrf": "not checked (GET)",
+      "source": "api/server.js:3304",
+      "in_openapi": true,
+      "openapi_line": 3202,
+      "domain": "Push and live presence",
+      "feature_flag": null,
+      "request": "-",
+      "response": "200 {key: VAPID public key (base64url)}",
+      "errors": [],
+      "auth_throttled": false,
+      "oidc_only_refusable": false,
+      "web_client_callers": [
+        "frontend/src/lib/push.js:84",
+        "frontend/src/lib/push.js:119"
+      ],
+      "other_clients": null,
+      "notes": null,
+      "status_codes_missing_from_openapi": []
+    },
+    {
+      "method": "POST",
+      "path": "/api/push/subscribe",
+      "auth": "session",
+      "csrf": "origin-check (bypassed by an authenticating Bearer with no cookie)",
+      "source": "api/server.js:3306",
+      "in_openapi": true,
+      "openapi_line": 3223,
+      "domain": "Push and live presence",
+      "feature_flag": null,
+      "request": "{subscription:{endpoint, keys:{p256dh, auth}}, deviceId?}",
+      "response": "200 {ok:true}",
+      "errors": [
+        "400 - \"invalid subscription\" | push endpoint/key errors",
+        "401 -",
+        "409 - \"this subscription belongs to another account\""
+      ],
+      "auth_throttled": false,
+      "oidc_only_refusable": false,
+      "web_client_callers": [
+        "frontend/src/lib/push.js:57"
+      ],
+      "other_clients": null,
+      "notes": "Upsert; max 20 per account (oldest dropped). Re-sent on every boot.",
+      "status_codes_missing_from_openapi": []
+    },
+    {
+      "method": "GET",
+      "path": "/api/push/status",
+      "auth": "session",
+      "csrf": "not checked (GET)",
+      "source": "api/server.js:3360",
+      "in_openapi": true,
+      "openapi_line": 3280,
+      "domain": "Push and live presence",
+      "feature_flag": null,
+      "request": "query: endpoint",
+      "response": "200 {subscribed:true, deviceId|null} | {subscribed:false}",
+      "errors": [
+        "401 -"
+      ],
+      "auth_throttled": false,
+      "oidc_only_refusable": false,
+      "web_client_callers": [
+        "frontend/src/lib/push.js:134"
+      ],
+      "other_clients": null,
+      "notes": null,
+      "status_codes_missing_from_openapi": []
+    },
+    {
+      "method": "POST",
+      "path": "/api/push/unsubscribe",
+      "auth": "session",
+      "csrf": "origin-check (bypassed by an authenticating Bearer with no cookie)",
+      "source": "api/server.js:3368",
+      "in_openapi": true,
+      "openapi_line": 3321,
+      "domain": "Push and live presence",
+      "feature_flag": null,
+      "request": "{endpoint}",
+      "response": "200 {ok:true}",
+      "errors": [
+        "401 -"
+      ],
+      "auth_throttled": false,
+      "oidc_only_refusable": false,
+      "web_client_callers": [
+        "frontend/src/lib/push.js:96"
+      ],
+      "other_clients": null,
+      "notes": null,
+      "status_codes_missing_from_openapi": []
+    },
+    {
+      "method": "POST",
+      "path": "/api/push/test",
+      "auth": "session",
+      "csrf": "origin-check (bypassed by an authenticating Bearer with no cookie)",
+      "source": "api/server.js:3377",
+      "in_openapi": true,
+      "openapi_line": 3344,
+      "domain": "Push and live presence",
+      "feature_flag": null,
+      "request": "{}",
+      "response": "200 {ok:true}",
+      "errors": [
+        "401 -",
+        "429 locked (+Retry-After; 10 per 10 min per user)"
+      ],
+      "auth_throttled": false,
+      "oidc_only_refusable": false,
+      "web_client_callers": [
+        "frontend/src/lib/push.js:140"
+      ],
+      "other_clients": null,
+      "notes": null,
+      "status_codes_missing_from_openapi": [
+        429
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/api/push/rest-timer",
+      "auth": "session",
+      "csrf": "origin-check (bypassed by an authenticating Bearer with no cookie)",
+      "source": "api/server.js:3385",
+      "in_openapi": true,
+      "openapi_line": 3362,
+      "domain": "Push and live presence",
+      "feature_flag": null,
+      "request": "{seconds: 1..3600, deviceId?, next?: string}",
+      "response": "200 {ok:true}",
+      "errors": [
+        "400 - \"seconds required\"",
+        "401 -",
+        "429 locked (+Retry-After; 60/min per user)"
+      ],
+      "auth_throttled": false,
+      "oidc_only_refusable": false,
+      "web_client_callers": [
+        "frontend/src/store/useUI.js:49"
+      ],
+      "other_clients": null,
+      "notes": null,
+      "status_codes_missing_from_openapi": [
+        429
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/api/push/rest-timer/cancel",
+      "auth": "session",
+      "csrf": "origin-check (bypassed by an authenticating Bearer with no cookie)",
+      "source": "api/server.js:3401",
+      "in_openapi": true,
+      "openapi_line": 3412,
+      "domain": "Push and live presence",
+      "feature_flag": null,
+      "request": "{deviceId?}",
+      "response": "200 {ok:true}",
+      "errors": [
+        "401 -"
+      ],
+      "auth_throttled": false,
+      "oidc_only_refusable": false,
+      "web_client_callers": [
+        "frontend/src/store/useUI.js:53"
+      ],
+      "other_clients": null,
+      "notes": null,
+      "status_codes_missing_from_openapi": []
+    },
+    {
+      "method": "POST",
+      "path": "/api/activity",
+      "auth": "session",
+      "csrf": "origin-check (bypassed by an authenticating Bearer with no cookie)",
+      "source": "api/server.js:3412",
+      "in_openapi": true,
+      "openapi_line": 3772,
+      "domain": "Push and live presence",
+      "feature_flag": null,
+      "request": "{active:bool, reason?:\"hidden\"|\"navigated\"|\"closed\", name?, exIdx?, exTotal?, setsDone?, setsTotal?, startedAt?}",
+      "response": "200 {ok:true}",
+      "errors": [
+        "401 -"
+      ],
+      "auth_throttled": false,
+      "oidc_only_refusable": false,
+      "web_client_callers": [
+        "frontend/src/views/Workout.jsx:2754",
+        "frontend/src/views/Workout.jsx:2773",
+        "frontend/src/views/Workout.jsx:2789",
+        "frontend/src/views/Workout.jsx:2790",
+        "frontend/src/views/Workout.jsx:2754 (api + beacon)"
+      ],
+      "other_clients": null,
+      "notes": "Live-workout heartbeat (about every 20 s). The web app also sends the \"left\" signal with navigator.sendBeacon (same-origin cookie only).",
+      "status_codes_missing_from_openapi": []
+    }
+  ],
+  "openapi_drift": [
+    "Route keys: none missing either way (175 in code, 175 in the spec)",
+    "Undocumented dynamic aliases: /.well-known/<doc><BASE_PATH> path-insertion forms (api/server.js:2462-2470) and <BASE_PATH>/api/oauth/{authorize,register,token,revoke} with MCP_PUBLIC_ORIGIN (api/server.js:2562-2568)",
+    "OPTIONS preflight (204 for any path, allowed headers incl. X-OpenGym-Account and If-Match, Private Network Access for app origins; api/server.js:3755-3779) is not in the spec",
+    "Security: 7 anonymous routes inherit the global cookieAuth/bearerAuth requirement instead of security: [] - GET /.well-known/oauth-authorization-server, GET /.well-known/openid-configuration, GET /.well-known/oauth-protected-resource, GET /.well-known/oauth-protected-resource/mcp, GET /api/oauth/authorize, POST /api/oauth/register, POST /api/oauth/revoke",
+    "PUT /api/media/{hash} and POST /api/media/missing describe 409 account-mismatch in prose but declare no 409 response",
+    "503 'state unreadable' is undocumented on GET/PUT /api/data, GET/PUT /api/token/data and GET /api/calendar/{token}.ics (api/server.js:277-286)",
+    "/mcp (MCP container, mcp/src/http.js) is not in api/openapi.yaml - by design, separate service; documented in docs/MCP_REMOTE.md",
+    "Status codes: 34 operations return statuses their spec entry omits (see the table in section 13): DELETE /api/shared/{id} [401, 429]; GET /api/admin/gyms [403]; GET /api/admin/shared [401, 404, 429]; GET /api/admin/user [429]; GET /api/calendar/{token}.ics [503]; GET /api/data [503]; GET /api/shared/media/{hash} [401, 429]; GET /api/shared/{id} [429]; GET /api/token/data [503]; PATCH /api/shared/{id} [401, 409, 413, 429]; POST /api/admin/coach/chatgpt/finish [401, 403, 404]; POST /api/admin/gyms/new [400, 403]; POST /api/admin/gyms/staff [400, 403]; POST /api/admin/gyms/update [400, 403]; POST /api/admin/shared/{id} [401, 404, 429]; POST /api/admin/user/trainer [403]; POST /api/admin/users/{uid}/sharing [400, 401, 429]; POST /api/calendar [503]; POST /api/media/missing [409]; POST /api/oauth/deny [401]; POST /api/push/rest-timer [429]; POST /api/push/test [429]; POST /api/shared [404]; POST /api/shared/{id}/import [401, 403, 429]; POST /api/shared/{id}/report [401, 404]; POST /api/sharing/code [400]; POST /api/sharing/inbox/answer [400, 409, 410]; POST /api/sharing/undo [409, 410]; POST /api/trainer/assign [400]; POST /api/trainer/codes [403]; POST /api/trainer/comment [400]; PUT /api/data [503]; PUT /api/media/{hash} [409]; PUT /api/token/data [503]",
+    "Test gap: api/test/openapi-routes.test.js checks route keys only (plus error codes of two routes), so status-code and security drift is not caught"
+  ]
+}
