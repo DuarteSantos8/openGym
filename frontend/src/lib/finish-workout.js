@@ -116,9 +116,14 @@ export function sessionPrs(H, entries, { formula } = {}) {
   return { prs, e1prs }
 }
 
+// An IANA zone name as Intl gives it ("Europe/Vilnius", "UTC"), or null.
+const zoneOf = v => (typeof v === 'string' && v.length <= 64 && /^[A-Za-z][A-Za-z0-9_+\-/]*$/.test(v) ? v : null)
+
 // `brandFor(exId)`: the machine brand an exercise kept per gym was done on (#988, lib/gym-split.js),
 // for an entry that does not carry one yet.
-export function buildCompletedWorkout(active, { end = Date.now(), prs = [], snapshotFor, brandFor } = {}) {
+// `tz`: the device's time zone (format.js localTZ), kept so a server can say the wall-clock time the
+// workout started at (Strava's start_date_local, #1594); `start` alone is an instant, not a time of day.
+export function buildCompletedWorkout(active, { end = Date.now(), prs = [], snapshotFor, brandFor, tz } = {}) {
   const entries = (active?.entries || []).map(entry => {
     const completed = {
       id: entry.id,
@@ -189,5 +194,6 @@ export function buildCompletedWorkout(active, { end = Date.now(), prs = [], snap
     // The gym it was done at (#808, lib/gym-inventory.js): { id, name }, so editing it later loads
     // that gym's plates and the history can say where. Only when there are gyms.
     ...(active.gym && typeof active.gym === 'object' && active.gym.id != null ? { gym: { id: active.gym.id, name: String(active.gym.name || '') } } : {}),
+    ...(zoneOf(tz ?? active.tz) ? { tz: zoneOf(tz ?? active.tz) } : {}),
   }
 }

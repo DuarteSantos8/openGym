@@ -135,6 +135,19 @@ test('a workout as an activity: cardio as what it was, strength only when asked'
   assert.equal(sportOf('Mystery').sport, 'Workout');
 });
 
+test('start_date_local is the wall-clock time where the workout was done, without an offset (#1594)', () => {
+  const at = Date.UTC(2026, 10, 27, 7, 7, 46); // 09:07:46 in Vilnius, 02:07:46 in New York
+  const w = { ...lifting, start: at, end: at + 3600000 };
+  assert.equal(activityFor(workoutPayload({ ...w, tz: 'Europe/Vilnius' }, doc), { strength: true }).start_date_local, '2026-11-27T09:07:46');
+  assert.equal(activityFor(workoutPayload(w, { ...doc, reminder: { tz: 'America/New_York' } }), { strength: true }).start_date_local, '2026-11-27T02:07:46', 'the profile\'s zone when the workout has none');
+  assert.equal(workoutPayload({ ...w, tz: 'Europe/Vilnius' }, { ...doc, reminder: { tz: 'America/New_York' } }).timeZone, 'Europe/Vilnius', 'the workout\'s own zone first');
+  const plain = workoutPayload({ ...w, tz: 'Not/AZone' }, doc);
+  assert.equal(plain.timeZone, null, 'a zone Intl does not know is dropped');
+  assert.equal(activityFor(plain, { strength: true }).start_date_local, '2026-11-27T07:07:46.000Z', 'no zone: the instant, as before');
+  const midnight = Date.UTC(2026, 10, 27, 22, 30, 0);
+  assert.equal(activityFor(workoutPayload({ ...w, start: midnight, end: midnight + 3600000, tz: 'Europe/Vilnius' }, doc), { strength: true }).start_date_local, '2026-11-28T00:30:00', 'the local date, and 00 not 24');
+});
+
 test('a finished workout goes up once; strength follows the switch; an expired token is renewed', async () => {
   const { h, s } = hub();
   const { connection } = await connect(h);
