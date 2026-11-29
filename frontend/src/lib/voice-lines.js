@@ -73,7 +73,7 @@ const LINES = {
   planToday: (S, v) => (v.n > v.of ? t(L.weekCount, v.n) : v.name ? t(L.planToday, v.name, v.n, v.of) : t(L.planTodayFree, v.n, v.of)),
   planNext: (S, v) => t(v.rest ? (v.when === 'tomorrow' ? L.tomorrowRest : L.nextRest) : v.when === 'tomorrow' ? L.tomorrow : L.nextTime, v.name),
   weekCount: (S, v) => t(L.weekCount, v.n),
-  weekVsSamePoint: (S, v) => t(L.weekVsSamePoint, tn('{0} workout', '{0} workouts', v.n), v.before),
+  weekVsSamePoint: (S, v) => v.beforeOnly ? t(L.weekVsSamePointBefore, v.before) : t(L.weekVsSamePoint, tn('{0} workout', '{0} workouts', v.n), v.before),
   weekTotal: (S, v) => { const [w, about] = weekWords(S, v.kg); return t(about ? L.weekTotalAbout : L.weekTotal, w) },
   trend4w: (S, v) => t(L.trend4w, v.name, weightWords(Math.round(shownWeight(S, v.id, v.kg)), exUnitOf(S, v.id))),
   todayVsUsual: (S, v) => t(L.todayVsUsual, v.name),
@@ -113,12 +113,16 @@ function build(S, head, facts, max, tail = '', after = []) {
 /** What is said when a workout starts: the greeting, then the facts, within 50 words. */
 export const startText = (S, facts) => build(S, '', facts, 50)
 
-/** The closer: the week's last workout, else a record day, else the style's (R46). Neither special one says "week done" again or looks ahead. */
-const closerFor = (S, facts) => facts.some(f => f.kind === 'weekLeft' && !f.vals?.left) ? t(L.weekFull)
-  : facts.some(f => f.kind === 'records') ? t(L.recordDay) : t(CLOSERS[cueStyleOf(S)] || CLOSERS.plain)
-
-/** What is said at the finish: how long, then the facts within 70 words, then "week done" and what comes next, then the closer. */
+/** What is said at the finish: how long, then the facts within 70 words, then "week done" and what comes next, then the closer.
+ *  The closer (R46): the week's last workout, else a record day when the record's own line made it into the text, else the style's. */
 export function finishText(S, facts, minutes) {
   const head = minutes >= 1 ? t(NEWS.closer, durationWords(minutes * 60)) : ''
-  return build(S, head, facts.filter(f => !closing(f)), 70, closerFor(S, facts), facts.filter(closing).map(f => factLine(S, f)).filter(Boolean))
+  const ranked = facts.filter(f => !closing(f))
+  const after = facts.filter(closing).map(f => factLine(S, f)).filter(Boolean)
+  const make = tail => build(S, head, ranked, 70, tail, after)
+  if (facts.some(f => f.kind === 'weekLeft' && !f.vals?.left)) return make(t(L.weekFull))
+  const plain = make(t(CLOSERS[cueStyleOf(S)] || CLOSERS.plain))
+  const rec = facts.find(f => f.kind === 'records')
+  const alt = rec && make(t(L.recordDay))
+  return alt && alt.includes(factLine(S, rec)) ? alt : plain
 }

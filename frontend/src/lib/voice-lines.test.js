@@ -181,15 +181,25 @@ describe('speakableNote', () => {
       const long = { kind: 'weekTotal', vals: { kg: 12000 } }
       const tail = [{ kind: 'weekLeft', vals: { left: 0 } }, { kind: 'planNext', vals: { when: 'tomorrow', rest: true } }]
       const out = finishText(S, [...Array(6).fill(long), ...tail], 40)
-      expect(out.endsWith('That’s your week done. Tomorrow is a rest day. A full week. Well earned.')).toBe(true)
+      expect(out.endsWith('That’s your week done. Tomorrow is a rest day. Well earned. Enjoy it.')).toBe(true)
     })
     it('two closers replace the style\'s: the week\'s last workout beats a record day, which beats the style', () => {
       const rec = { kind: 'records', vals: { n: 1, name: 'Bench Press' } }
       const week = { kind: 'weekLeft', vals: { left: 0 } }
       const calm = { ...S, cueStyle: 'calm' }
       expect(finishText(calm, [rec], 52)).toBe('Done in 52 minutes. A new best on Bench Press today. A day for the record books. Good work.')
-      expect(finishText(calm, [rec, week], 52)).toBe('Done in 52 minutes. A new best on Bench Press today. That’s your week done. A full week. Well earned.')
+      expect(finishText(calm, [rec, week], 52)).toBe('Done in 52 minutes. A new best on Bench Press today. That’s your week done. Well earned. Enjoy it.')
       expect(finishText(calm, [{ kind: 'weekLeft', vals: { left: 2 } }], 52)).toBe('Done in 52 minutes. 2 more to hit your week. Well done. Rest well.')
+    })
+    it('the record closer needs the record\'s own line in the text', () => {
+      const long = { kind: 'weekTotal', vals: { kg: 12000 } }
+      const out = finishText(S, [...Array(6).fill(long), { kind: 'records', vals: { n: 2 } }], 40)
+      expect(out).not.toContain('new bests')
+      expect(out.endsWith('Good work.')).toBe(true)
+      expect(out).not.toContain('record books')
+    })
+    it('says last week only when the start said the count', () => {
+      expect(factLine(S, { kind: 'weekVsSamePoint', vals: { n: 3, before: 2, beforeOnly: true } })).toBe('Last week at this point, it was 2.')
     })
     it('the record closer does not look ahead: "Tomorrow: Legs A." comes before it, not a rest wish', () => {
       const out = finishText(S, [{ kind: 'records', vals: { n: 2 } }, { kind: 'planNext', vals: { when: 'tomorrow', name: 'Legs A' } }], 40)

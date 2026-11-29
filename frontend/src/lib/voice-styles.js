@@ -81,6 +81,7 @@ export const FACT_LINES = {
   nextTime: 'Next time: {0}.',
   nextRest: 'Next is a rest day.',
   weekVsSamePoint: '{0} this week, {1} at this point last week.',
+  weekVsSamePointBefore: 'Last week at this point, it was {0}.', // the start already said this week's count
   weekTotal: '{0} lifted this week, more than at this point last week.',
   weekTotalAbout: 'About {0} lifted this week, more than at this point last week.',
   trend4w: 'Your estimated max on {0} is up {1} over 4 weeks.',
@@ -92,7 +93,7 @@ export const FACT_LINES = {
   weekMore: '{0} more to hit your week.',
   recordOne: 'A new best on {0} today.',
   // Closers that replace the style's: the week's last workout, and a day with a record (the week's wins).
-  weekFull: 'A full week. Well earned.',
+  weekFull: 'Well earned. Enjoy it.',
   recordDay: 'A day for the record books. Good work.',
 }
 

@@ -4661,6 +4661,7 @@ export const PT_BR_OVERRIDES = {
   "About {0} lifted this week, more than at this point last week.": "Você levantou cerca de {0} esta semana, mais do que no mesmo ponto da semana passada.",
   "{0} round.": "{0} rodada.",
   "{0} rounds.": "{0} rodadas.",
+  "Well earned. Enjoy it.": "Bem merecido. Aproveite.",
 }
 
 export default { ...pt, ...PT_BR_OVERRIDES }

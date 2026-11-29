@@ -718,7 +718,7 @@ describe('the weekly plan (R2-3)', () => {
     memory()
     const s = wed(); s.workouts.push(done('2026-11-17', 'p')); bindCueState(() => s)
     cues.finished(s, w)
-    expect(said()[0]).toBe('Done in 40 minutes. Workout 4 this week. That’s your week done. Tomorrow is a rest day. A full week. Well earned.')
+    expect(said()[0]).toBe('Done in 40 minutes. Workout 4 this week. That’s your week done. Tomorrow is a rest day. Well earned. Enjoy it.')
   }))
 })
 

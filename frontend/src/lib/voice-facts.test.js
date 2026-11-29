@@ -327,7 +327,7 @@ describe('voice-facts: the weekly plan', () => {
   it('R62: a rotation with no weekly target says its place in the pass', () => {
     const x = { ...done('2026-11-16', 'a'), start: day('2026-11-16') }
     const S1 = { ...rot(['b', 'c'], day('2026-11-17')), rotation: { id: 'rot', sequence: ['a', 'b', 'rest', 'c'], at: 2, label: '' }, workouts: [x], active: active({ routineIds: ['b'] }) }
-    expect(get(factsFor(S1, 'start', { now: WED }), 'planToday')).toMatchObject({ name: 'B', of: 2 })
+    expect(get(factsFor(S1, 'start', { now: WED }), 'planToday')).toMatchObject({ name: 'B', n: 2, of: 2 })
   })
 
   it('R60: a coach week that starts next week does not answer before it starts', () => {
@@ -368,11 +368,11 @@ describe('voice-facts: the start looks forward (R2-4)', () => {
   })
 
   it('the trend cut for 14 days back follows the calendar day across a clock change', () => {
-    // 00:30 on the day clocks go back (Europe, 25 Oct 2026): 24 h earlier is still the 24th, a whole day short of the 23rd.
-    const at = new Date(2026, 9, 25, 0, 30).getTime()
-    const d = o => { const x = new Date(2026, 9, 25 + o, 12); return x.getFullYear() + '-' + String(x.getMonth() + 1).padStart(2, '0') + '-' + String(x.getDate()).padStart(2, '0') }
-    const w = (kg, o) => wk(0, { d: d(o), start: new Date(`${d(o)}T10:00:00`).getTime(), entries: [{ id: 'x1', sets: [set(kg, 5)] }] })
-    const S = { customEx: [{ id: 'x1', n: 'Bench' }], workouts: [w(100, -14), w(110, -1)], active: { entries: [{ id: 'x1', sets: [] }] } }
+    // 00:30 on 30 Mar 2026, the night after clocks went forward in Europe: 14 x 24 h back lands on 15 Mar, a day short of 16 Mar.
+    // This shows the bug only in a zone that changed clocks that night (TZ=Europe/Zurich); in UTC CI it is a plain regression test.
+    const at = new Date(2026, 2, 30, 0, 30).getTime()
+    const w = (kg, d) => wk(0, { d, start: new Date(`${d}T10:00:00`).getTime(), entries: [{ id: 'x1', sets: [set(kg, 5)] }] })
+    const S = { customEx: [{ id: 'x1', n: 'Bench' }], workouts: [w(100, '2026-03-16'), w(110, '2026-03-29')], active: { entries: [{ id: 'x1', sets: [] }] } }
     expect(get(factsFor(S, 'start', { now: at }), 'trend4w')?.kg).toBe(11.6) // 14 days back is the older half
   })
 })

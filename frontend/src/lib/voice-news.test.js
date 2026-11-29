@@ -168,4 +168,19 @@ describe('voice-news', () => {
     const wk100 = { kind: 'milestone', vals: { what: 'workouts', n: 100 } };
     expect(rankFacts([sets, wk100], list, { max: 3, at: 9 })).toEqual([sets]);
   });
+
+  it('the 14 days are counted by calendar day, not by the hour', () => {
+    const at1 = new Date(2026, 10, 2, 7, 5).getTime();
+    const list = noteSaid([], [{ kind: 'trend4w', vals: { id: 'x1', n: 3 } }], at1);
+    const f = { kind: 'trend4w', vals: { id: 'x1', name: 'x1', kg: 3, n: 3 } };
+    expect(kinds(rankFacts([f], list, { max: 1, at: new Date(2026, 10, 16, 18, 5).getTime() }))).toEqual([]); // same weekday, 2 weeks on, later in the day
+    expect(kinds(rankFacts([f], list, { max: 1, at: new Date(2026, 10, 17, 6, 0).getTime() }))).toEqual(['trend4w']);
+  });
+
+  it('R63: with the start\'s count said, the finish gives last week only', () => {
+    const wv = { kind: 'weekVsSamePoint', vals: { n: 3, before: 2 } };
+    const said = noteSaid([], ['planToday'], 5);
+    expect(rankFacts([wv], said, { max: 1, at: 5 })[0].vals).toEqual({ n: 3, before: 2, beforeOnly: true });
+    expect(rankFacts([wv], noteSaid([], ['dayPart'], 5), { max: 1, at: 5 })[0].vals).toEqual({ n: 3, before: 2 });
+  });
 });

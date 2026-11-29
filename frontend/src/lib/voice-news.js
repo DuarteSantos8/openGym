@@ -10,6 +10,8 @@ const SAID_CAP = 30;
 const EVENTS = ['records', 'milestone'];
 const TREND_DAYS = 14;
 const DAY = 86400000;
+// The calendar day of a timestamp, as a number: a window counted in days never moves with the hour or a clock change.
+const dayNo = (ms) => { const d = new Date(ms); return Math.round(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / DAY); };
 // A fact that already says another's number: "3 workouts this week, 2 at this point last week" is the week count too.
 const COVERS = { weekCount: ['weekVsSamePoint', 'planToday'] };
 
@@ -31,7 +33,7 @@ export function rankFacts(facts, said, { max, at }) {
   const tail = [...facts.filter((f) => f.kind === 'weekLeft' && closing(f)), ...facts.filter((f) => f.kind === 'planNext')];
   // A trend is left out while its lift's same number was said within two weeks (R43); a milestone is the same only with the same what and n (R45).
   const heard = (f) => f.kind === 'trend4w'
-    ? said.some((s) => s.kind === f.kind && s.id === f.vals.id && s.n === f.vals.n && s.at <= at && at - s.at <= TREND_DAYS * DAY)
+    ? said.some((s) => s.kind === f.kind && s.id === f.vals.id && s.n === f.vals.n && s.at <= at && dayNo(at) - dayNo(s.at) <= TREND_DAYS)
     : f.kind === 'milestone'
       ? said.some((s) => s.at === at && s.kind === f.kind && s.what === f.vals.what && s.n === f.vals.n)
       : said.some((s) => s.at === at && [f.kind, ...(COVERS[f.kind] || [])].includes(s.kind));
@@ -39,7 +41,9 @@ export function rankFacts(facts, said, { max, at }) {
   // Covered only by a fact that is said: one cut by `max` covers nothing.
   const picked = [];
   for (const f of ranked) if (picked.length < max && !(COVERS[f.kind] || []).some((k) => [...head, ...picked].some((g) => g.kind === k))) picked.push(f);
-  return [...head, ...picked, ...tail];
+  // The start already said this week's count: the finish says only last week's (R63).
+  const countSaid = said.some((s) => s.at === at && s.kind === 'planToday');
+  return [...head, ...picked.map((f) => (f.kind === 'weekVsSamePoint' && countSaid ? { ...f, vals: { ...f.vals, beforeOnly: true } } : f)), ...tail];
 }
 
 // `used`: the facts that were said (or bare kinds). A trend keeps its lift and number, a milestone its rung.

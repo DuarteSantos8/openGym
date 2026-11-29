@@ -79,6 +79,14 @@ describe('voice replay', () => {
     }
   }
   it('no fact kind in 4 starts in a row (the greeting aside)', () => noRun(l => l.kinds && !l.finish))
+  it('no start repeats a lift\'s trend with the same number within 14 days', () => {
+    const trends = lines.filter(l => l.kinds && !l.finish && l.kinds.includes('trend4w')).map(l => ({ day: l.text.slice(0, 10), what: l.text.match(/max on (.*) is up (.*) over/).slice(1).join('|') }))
+    for (const [i, a] of trends.entries()) {
+      for (const b of trends.slice(i + 1)) {
+        if (a.what === b.what) expect((Date.parse(b.day) - Date.parse(a.day)) / 86400000, `${a.what} ${a.day} ${b.day}`).toBeGreaterThan(14)
+      }
+    }
+  })
   it('no fact kind in 4 finishes in a row', () => noRun(l => l.finish))
 
   it('a finish never repeats a sentence of its own start', () => {

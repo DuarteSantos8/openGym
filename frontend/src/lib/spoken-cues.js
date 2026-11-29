@@ -14,7 +14,8 @@
 //                    "Workout number 100." and the streak are said at the finish
 //   a milestone      "1,000 work sets." right after a set's news, once, when a set crosses a rung
 //                    (not on the level "Records and the end"; the finish recap still says it)
-//   workout ends     "Done in 52 minutes.", up to three facts, a closer (the style's, or one for a record day or the week's last workout; every level)
+//   workout ends     "Done in 52 minutes.", up to three facts, a closer (every level): the style's,
+//                    or one for a record day or the week's last workout
 //   timed holds      "3", "2", "1", "Go!" through the count-in of a hold that starts by itself,
 //                    and "3", "2", "1" at the end of every hold
 //
