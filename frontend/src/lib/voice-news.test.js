@@ -95,4 +95,15 @@ describe('voice-news', () => {
     expect(kinds(rankFacts([{ kind: 'records' }, { kind: 'weekVsSamePoint' }, { kind: 'weekCount' }], [], { max: 1, at: 3 }))).toEqual(['records']);
     expect(kinds(rankFacts([{ kind: 'weekVsSamePoint' }, { kind: 'weekCount' }, { kind: 'streak' }], [], { max: 2, at: 3 }))).toEqual(['weekVsSamePoint', 'streak']);
   });
+
+  it('a workout where nothing was said moves the cool-down on: a fact is never silenced for good', () => {
+    let said = [];
+    const heard = [];
+    for (let i = 1; i <= 8; i++) {
+      const picked = rankFacts([{ kind: 'weekLeft', vals: { left: 0 } }], said, { max: 3, at: i * 1000 });
+      heard.push(picked.length);
+      said = noteSaid(said, picked.map((f) => f.kind), i * 1000);
+    }
+    expect(heard).toEqual([1, 1, 1, 0, 1, 1, 1, 0]);
+  });
 });

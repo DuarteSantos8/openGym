@@ -29,5 +29,6 @@ export function rankFacts(facts, said, { max, at }) {
 }
 
 export function noteSaid(said, kinds, at) {
-  return [...kinds.map((kind) => ({ kind, at })), ...said].slice(0, SAID_CAP);
+  // A workout where nothing was said still counts as a workout for the cool-down.
+  return [...(kinds.length ? kinds : ['none']).map((kind) => ({ kind, at })), ...said].slice(0, SAID_CAP);
 }

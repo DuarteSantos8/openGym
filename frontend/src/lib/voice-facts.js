@@ -3,10 +3,10 @@
 // The clock is passed in (`now`, ms); nothing here reads it.
 import { totalsOf, workSetsOf } from './report.js'
 import { isoOf, weekKey, weekStartOf } from './format.js'
-import { insightsFor } from './coach-insights.js'
+import { bestSetOf } from './onerm.js'
 import { streakInfo } from './streak.js'
 import { workoutsLeft } from './week-left.js'
-import { sessionVolume, workoutAt, doneUnits } from './history.js'
+import { sessionVolume, workoutAt, doneUnits, entryExcluded } from './history.js'
 import { isWarmupRow } from './workout-model.js'
 import { EXIDX } from './exercises.js'
 import { exerciseNameFor } from './i18n-core.js'
@@ -62,7 +62,7 @@ export function factsFor(S, moment, { now, workout } = {}) {
   const S2 = finish ? { ...S, workouts: all } : S
 
   if (moment === 'start') {
-    facts.push({ kind: 'dayPart', vals: { part: hour >= 5 && hour <= 11 ? 'morning' : hour >= 12 && hour <= 16 ? 'afternoon' : hour >= 17 && hour <= 21 ? 'evening' : 'night' } })
+    facts.push({ kind: 'dayPart', vals: { part: hour >= 4 && hour <= 11 ? 'morning' : hour >= 12 && hour <= 16 ? 'afternoon' : hour >= 17 && hour <= 21 ? 'evening' : 'night' } })
   }
 
   if (moment === 'set') {
@@ -83,9 +83,10 @@ export function factsFor(S, moment, { now, workout } = {}) {
   const n = mineNow.length + (finish ? 0 : 1)
   if (n >= 2) facts.push({ kind: 'weekCount', vals: { n } }) // the first workout of a week is not news
 
-  const ago = new Date(now); ago.setDate(ago.getDate() - 7)
-  const lastWk = weekKey(isoOf(new Date(Date.parse(`${day}T12:00:00`) - 7 * DAY)), ws)
-  const lastSame = all.filter(w => wkOf(w) === lastWk && workoutAt(w) <= ago.getTime())
+  // Last week at this point is cut by day, never by clock time: the same weekday both weeks compares like with like.
+  const weekAgo = isoOf(new Date(Date.parse(`${day}T12:00:00`) - 7 * DAY))
+  const lastWk = weekKey(weekAgo, ws)
+  const lastSame = all.filter(w => wkOf(w) === lastWk && w.d <= weekAgo)
   const first = Math.min(...saved.map(workoutAt).filter(Number.isFinite))
   const established = now - first >= 14 * DAY
   if (established && lastSame.length >= 1 && n > lastSame.length) facts.push({ kind: 'weekVsSamePoint', vals: { n, before: lastSame.length } })
@@ -96,13 +97,16 @@ export function factsFor(S, moment, { now, workout } = {}) {
   }
 
   if (moment === 'start') {
-    const from = isoOf(new Date(now - 28 * DAY))
-    const strength = insightsFor(S, { from, to: today }, { topN: 50 }).strength
+    // Like with like: the best estimate of the newest 14 days against the 14 before, so a light/heavy pattern that has not changed says nothing.
+    const best = (id, lo, hi) => saved.filter(w => workoutAt(w) > now - hi * DAY && workoutAt(w) <= now - lo * DAY)
+      .flatMap(w => (w.entries || []).filter(e => e?.id === id && !entryExcluded(w, e)).map(e => bestSetOf(e)?.est))
+      .filter(Number.isFinite).reduce((m, x) => Math.max(m, x), -Infinity)
     for (const e of S.active?.entries || []) {
-      const t = strength.find(x => x.id === e.id)
-      const name = t && exName(S, t.id)
+      const name = exName(S, e.id)
+      const [newer, older] = [best(e.id, 0, 14), best(e.id, 14, 28)]
+      const kg = Math.round((newer - older) * 10) / 10
       // The phraser says a whole kilo or pound in the exercise's shown unit; less than one is no news.
-      if (name && t.sessions >= 3 && Math.round(shownWeight(S, t.id, t.delta)) >= 1) { facts.push({ kind: 'trend4w', vals: { id: t.id, name, kg: t.delta } }); break }
+      if (name && Number.isFinite(kg) && Math.round(shownWeight(S, e.id, kg)) >= 1) { facts.push({ kind: 'trend4w', vals: { id: e.id, name, kg } }); break }
     }
     if (LADDERS.workouts.includes(saved.length + 1)) facts.push({ kind: 'milestone', vals: { what: 'workouts', n: saved.length + 1 } })
     const weeks = streakInfo(S, today).current
@@ -120,8 +124,9 @@ export function factsFor(S, moment, { now, workout } = {}) {
   }
   facts.push(...rungsCrossed(lifetime(S, saved), lifetime(S, all)))
   const left = workoutsLeft(S2, day)
-  if (left) facts.push({ kind: 'weekLeft', vals: { left: left.left } })
-  const prs = workout?.prs || []
+  // "Week done" is said by the workout that reaches the target, not by the ones after it.
+  if (left && (left.left > 0 || workoutsLeft({ ...S, workouts: saved }, day)?.left > 0)) facts.push({ kind: 'weekLeft', vals: { left: left.left } })
+  const prs = [...new Set(workout?.prs || [])]
   const recName = prs.length === 1 ? exName(S, prs[0]) : ''
   if (prs.length && (prs.length > 1 || recName)) facts.push({ kind: 'records', vals: { n: prs.length, name: recName } })
   return facts

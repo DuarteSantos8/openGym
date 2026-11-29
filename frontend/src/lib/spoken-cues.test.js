@@ -584,6 +584,13 @@ describe('the start line and the recap (#1393)', () => {
     cues.finished(s, w())
     expect(said()).toEqual(['Done in 30 minutes. Good work.'])
   })
+  test('a finish that says no fact still writes a row for its workout', () => {
+    memory()
+    const s = st({ cueLevel: 'end' })
+    bindCueState(() => s)
+    cues.finished(s, w(4242))
+    expect(JSON.parse(store)).toEqual([{ kind: 'none', at: 4242 }])
+  })
   test('style own: no start line, no recap', () => {
     memory()
     const s = st({ cueStyle: 'own' })
