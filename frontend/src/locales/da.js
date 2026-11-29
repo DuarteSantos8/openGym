@@ -161,6 +161,8 @@ export default {
   "{0} sets, all time.": "{0} sæt i alt.",
   "{0} lifted, all time.": "{0} løftet i alt.",
   "That’s your week done.": "Din uge er klaret.",
+  "A full week. Well earned.": "En hel uge. Velfortjent.",
+  "A day for the record books. Good work.": "En dag til rekordbøgerne. Godt arbejde.",
   "Good morning.": "Godmorgen.",
   "Good afternoon.": "God eftermiddag.",
   "Good evening.": "God aften.",

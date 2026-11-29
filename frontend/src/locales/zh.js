@@ -163,6 +163,8 @@ export default {
   "{0} sets, all time.": "累计 {0} 组。",
   "{0} lifted, all time.": "累计举起 {0}。",
   "That’s your week done.": "本周的训练完成了。",
+  "A full week. Well earned.": "整整一周完成。实至名归。",
+  "A day for the record books. Good work.": "创纪录的一天。干得好。",
   "Good morning.": "早上好。",
   "Good afternoon.": "下午好。",
   "Good evening.": "晚上好。",

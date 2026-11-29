@@ -163,6 +163,8 @@ export default {
   "{0} sets, all time.": "Insgesamt {0} Sätze.",
   "{0} lifted, all time.": "Insgesamt {0} bewegt.",
   "That’s your week done.": "Damit ist deine Woche geschafft.",
+  "A full week. Well earned.": "Eine volle Woche. Verdient.",
+  "A day for the record books. Good work.": "Ein Tag für die Rekordbücher. Gut gemacht.",
   "Good morning.": "Guten Morgen.",
   "Good afternoon.": "Guten Tag.",
   "Good evening.": "Guten Abend.",

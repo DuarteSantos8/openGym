@@ -163,6 +163,8 @@ export default {
   "{0} sets, all time.": "Łącznie {0} serii.",
   "{0} lifted, all time.": "Łącznie podniesiono {0}.",
   "That’s your week done.": "Twój tydzień zrobiony.",
+  "A full week. Well earned.": "Pełny tydzień. Zasłużony.",
+  "A day for the record books. Good work.": "Dzień do księgi rekordów. Dobra robota.",
   "Good morning.": "Dzień dobry.",
   "Good afternoon.": "Dzień dobry.",
   "Good evening.": "Dobry wieczór.",

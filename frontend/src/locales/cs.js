@@ -163,6 +163,8 @@ export default {
   "{0} sets, all time.": "Celkem {0} sérií.",
   "{0} lifted, all time.": "Celkem zvednuto {0}.",
   "That’s your week done.": "Týden máš splněný.",
+  "A full week. Well earned.": "Celý týden splněn. Zasloužené.",
+  "A day for the record books. Good work.": "Den do knihy rekordů. Dobrá práce.",
   "Good morning.": "Dobré ráno.",
   "Good afternoon.": "Dobré odpoledne.",
   "Good evening.": "Dobrý večer.",

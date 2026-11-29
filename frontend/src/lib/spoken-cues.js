@@ -8,12 +8,13 @@
 //                    the next set is another exercise's, as in a superset or after the last set)
 //   10 s to go       "10 seconds" (rests of 20 seconds or more, when nothing is still being said)
 //   rest over        "Rest is over"
-//   workout starts   the first set, after a greeting and up to two facts from the week (not on
-//                    the level "Records and the end", never in style `own`); "Workout number 100."
-//                    is one of those facts
+//   workout starts   the first set, after a greeting, today's place in the week's plan and at most
+//                    one fact, a lift's rising estimate said again only when its number moves (not on
+//                    the level "Records and the end", never in style `own`); counts such as
+//                    "Workout number 100." and the streak are said at the finish
 //   a milestone      "1,000 work sets." right after a set's news, once, when a set crosses a rung
 //                    (not on the level "Records and the end"; the finish recap still says it)
-//   workout ends     "Done in 52 minutes.", up to three facts, the style's closer (every level)
+//   workout ends     "Done in 52 minutes.", up to three facts, a closer (the style's, or one for a record day or the week's last workout; every level)
 //   timed holds      "3", "2", "1", "Go!" through the count-in of a hold that starts by itself,
 //                    and "3", "2", "1" at the end of every hold
 //
@@ -37,7 +38,7 @@ import { viewEntry, exUnitOf, shownWeight } from './ex-unit.js'
 import { speak, hush, voiceOpts, speechRateNum } from './speech.js'
 import { useCaption, caption } from './voice-caption.js'
 import { isNatural } from './natural-voice.js'
-import { weightWords, speechMs, durationWords, factLine, startText, finishText, usedKinds, speakableNote } from './voice-lines.js'
+import { weightWords, speechMs, durationWords, factLine, startText, finishText, usedFacts, speakableNote } from './voice-lines.js'
 import { factsFor } from './voice-facts.js'
 import { rankFacts, noteSaid } from './voice-news.js'
 import { prepareNative } from './rest-alert.js'
@@ -457,9 +458,9 @@ export const cues = {
     if (cueLevelOf(S) !== 'end' && cueStyleOf(S) !== 'own' && !S.active.backfill) {
       try { // a failure here must never cost the lifter the first set
         const said = readSaid()
-        const facts = rankFacts(factsFor(S, 'start', { now: Date.now() }), said, { max: 2 })
+        const facts = rankFacts(factsFor(S, 'start', { now: Date.now() }), said, { max: 1, at: S.active.start })
         const text = startText(S, facts)
-        if (text) { say(S, text); writeSaid(noteSaid(said, usedKinds(S, facts, text), S.active.start)) }
+        if (text) { say(S, text); writeSaid(noteSaid(said, usedFacts(S, facts, text), S.active.start)) }
       } catch { /* the first set is still said below */ }
     }
     let brief = ''
@@ -512,7 +513,7 @@ export const cues = {
       const facts = rankFacts(all, said, { max: 3, at: w.start })
       const text = finishText(S, facts, min)
       say(S, text)
-      writeSaid(noteSaid(said, usedKinds(S, facts, text).filter(k => k !== 'planNext'), w.start)) // what comes next is never cooled, so it is not noted
+      writeSaid(noteSaid(said, usedFacts(S, facts, text).filter(f => f.kind !== 'planNext'), w.start)) // what comes next is never cooled, so it is not noted
     } catch { if (min >= 1) say(S, t(NEWS.closer, durationWords(min * 60))) }
     milestonesSaid = []
   },

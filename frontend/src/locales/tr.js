@@ -163,6 +163,8 @@ export default {
   "{0} sets, all time.": "Toplam {0} set.",
   "{0} lifted, all time.": "Toplam {0} kaldırıldı.",
   "That’s your week done.": "Haftan tamam.",
+  "A full week. Well earned.": "Dolu dolu bir hafta. Hak ettin.",
+  "A day for the record books. Good work.": "Rekor kitabına yazılacak bir gün. İyi iş.",
   "Good morning.": "Günaydın.",
   "Good afternoon.": "Tünaydın.",
   "Good evening.": "İyi akşamlar.",

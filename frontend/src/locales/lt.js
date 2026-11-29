@@ -163,6 +163,8 @@ export default {
   "{0} sets, all time.": "Iš viso serijų: {0}.",
   "{0} lifted, all time.": "Iš viso pakelta: {0}.",
   "That’s your week done.": "Savaitės planas įvykdytas.",
+  "A full week. Well earned.": "Pilna savaitė. Gerai nusipelnyta.",
+  "A day for the record books. Good work.": "Rekordų diena. Gerai padirbėta.",
   "Good morning.": "Labas rytas.",
   "Good afternoon.": "Laba diena.",
   "Good evening.": "Labas vakaras.",

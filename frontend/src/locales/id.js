@@ -163,6 +163,8 @@ export default {
   "{0} sets, all time.": "Total {0} set.",
   "{0} lifted, all time.": "Total {0} terangkat.",
   "That’s your week done.": "Minggumu sudah selesai.",
+  "A full week. Well earned.": "Satu minggu penuh. Pantas didapat.",
+  "A day for the record books. Good work.": "Hari untuk buku rekor. Kerja bagus.",
   "Good morning.": "Selamat pagi.",
   "Good afternoon.": "Selamat siang.",
   "Good evening.": "Selamat malam.",

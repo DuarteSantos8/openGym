@@ -718,7 +718,53 @@ describe('the weekly plan (R2-3)', () => {
     memory()
     const s = wed(); s.workouts.push(done('2026-11-17', 'p')); bindCueState(() => s)
     cues.finished(s, w)
-    expect(said()[0]).toBe('Done in 40 minutes. Workout 4 this week. That’s your week done. Tomorrow is a rest day. Good work.')
+    expect(said()[0]).toBe('Done in 40 minutes. Workout 4 this week. That’s your week done. Tomorrow is a rest day. A full week. Well earned.')
+  }))
+})
+
+describe('talk where it is earned (R2-4)', () => {
+  const said = () => speak.mock.calls.map(c => c[0])
+  const WED = new Date('2026-11-18T18:30:00').getTime()
+  const day = (d, entries = []) => ({ d, start: new Date(`${d}T10:00:00`).getTime(), entries })
+  const lift = (kg, d) => day(d, [{ id: BENCH, sets: [set(kg, 5, true)] }])
+  // 99 workouts saved; the lifter trained on the Wednesday of each of the last 3 weeks, so the streak is 3 before today's.
+  const saved = () => [...Array.from({ length: 96 }, (_, i) => day(`2026-01-${String(1 + (i % 28)).padStart(2, '0')}`)), lift(100, '2026-10-28'), lift(105, '2026-11-04'), lift(110, '2026-11-11')]
+  const bench = (start, extra = {}) => ({ ...S([entry(BENCH, [set(80, 8, true, { at: 5 }), set(80, 8)], { mode: 'reps' })], extra), workouts: saved(), week: {}, dayPlan: {}, routines: [], active: { cur: 0, start, entries: [entry(BENCH, [set(80, 8, true, { at: 5 }), set(80, 8)], { mode: 'reps' })] } })
+  const fin = (start, extra = {}) => ({ start, end: start + 40 * 60000, d: new Date(start).toISOString().slice(0, 10), entries: [{ id: BENCH, sets: [set(10, 1, true)] }], prs: [], ...extra })
+  let store
+  const memory = () => { store = null; _setSaidStore(() => store, v => { store = v }) }
+  const at = (t, fn) => { vi.useFakeTimers({ toFake: ['Date'] }); vi.setSystemTime(t); try { fn() } finally { vi.useRealTimers() } }
+
+  test('a rising trend, a streak and the 100th workout: the start says the trend, the finish says the counts', () => at(WED, () => {
+    memory()
+    const s = bench(WED); bindCueState(() => s)
+    cues.began()
+    expect(said()[0]).toMatch(/^Good evening\. Let’s get to work\. Your estimated max on .* is up \d+ kilos? over 4 weeks\.$/)
+    speak.mockClear()
+    cues.finished(s, fin(WED))
+    expect(said()[0]).toContain('Workout number 100.')
+    expect(said()[0]).toContain('4 weeks in a row.')
+  }))
+
+  test('the same trend number three days later is not said again', () => {
+    memory()
+    const first = bench(WED)
+    at(WED, () => { bindCueState(() => first); cues.began() })
+    expect(said()[0]).toMatch(/over 4 weeks/)
+    speak.mockClear()
+    const later = WED + 3 * 86400000
+    at(later, () => { const s = bench(later); bindCueState(() => s); cues.began() })
+    expect(said()[0]).not.toMatch(/over 4 weeks/)
+  })
+
+  test('a record day says the record closer, a plain finish keeps the style\'s', () => at(WED, () => {
+    memory()
+    const s = bench(WED, { cueStyle: 'calm' }); bindCueState(() => s)
+    cues.finished(s, fin(WED, { prs: [BENCH] }))
+    expect(said()[0]).toMatch(/A new best on .* today\..* A day for the record books\. Good work\.$/)
+    speak.mockClear()
+    cues.finished(s, fin(WED + 3600000))
+    expect(said()[0]).toMatch(/Well done\. Rest well\.$/)
   }))
 })
 

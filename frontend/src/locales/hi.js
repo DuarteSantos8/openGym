@@ -163,6 +163,8 @@ export default {
   "{0} sets, all time.": "कुल {0} सेट।",
   "{0} lifted, all time.": "कुल {0} उठाया।",
   "That’s your week done.": "आपका हफ़्ता पूरा हुआ।",
+  "A full week. Well earned.": "पूरा हफ़्ता। मेहनत रंग लाई।",
+  "A day for the record books. Good work.": "रिकॉर्ड बुक वाला दिन। बढ़िया काम।",
   "Good morning.": "सुप्रभात।",
   "Good afternoon.": "नमस्ते।",
   "Good evening.": "शुभ संध्या।",

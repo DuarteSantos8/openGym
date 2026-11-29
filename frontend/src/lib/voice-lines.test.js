@@ -14,8 +14,8 @@ describe('voice-lines', () => {
   })
 
   it('finishes with the minutes, the facts and the style closer', () => {
-    const facts = [{ kind: 'records', vals: { n: 1, name: 'Bench Press' } }]
-    expect(finishText({ ...S, cueStyle: 'plain' }, facts, 52)).toBe('Done in 52 minutes. A new best on Bench Press today. Good work.')
+    const facts = [{ kind: 'todayVsUsual', vals: { name: 'Push' } }]
+    expect(finishText({ ...S, cueStyle: 'plain' }, facts, 52)).toBe('Done in 52 minutes. More work than your usual Push. Good work.')
     expect(finishText({ ...S, cueStyle: 'calm' }, [], 52)).toBe('Done in 52 minutes. Well done. Rest well.')
     expect(finishText({ ...S, cueStyle: 'nope' }, [], 52)).toBe('Done in 52 minutes. Good work.')
   })
@@ -181,7 +181,19 @@ describe('speakableNote', () => {
       const long = { kind: 'weekTotal', vals: { kg: 12000 } }
       const tail = [{ kind: 'weekLeft', vals: { left: 0 } }, { kind: 'planNext', vals: { when: 'tomorrow', rest: true } }]
       const out = finishText(S, [...Array(6).fill(long), ...tail], 40)
-      expect(out.endsWith('That’s your week done. Tomorrow is a rest day. Good work.')).toBe(true)
+      expect(out.endsWith('That’s your week done. Tomorrow is a rest day. A full week. Well earned.')).toBe(true)
+    })
+    it('two closers replace the style\'s: the week\'s last workout beats a record day, which beats the style', () => {
+      const rec = { kind: 'records', vals: { n: 1, name: 'Bench Press' } }
+      const week = { kind: 'weekLeft', vals: { left: 0 } }
+      const calm = { ...S, cueStyle: 'calm' }
+      expect(finishText(calm, [rec], 52)).toBe('Done in 52 minutes. A new best on Bench Press today. A day for the record books. Good work.')
+      expect(finishText(calm, [rec, week], 52)).toBe('Done in 52 minutes. A new best on Bench Press today. That’s your week done. A full week. Well earned.')
+      expect(finishText(calm, [{ kind: 'weekLeft', vals: { left: 2 } }], 52)).toBe('Done in 52 minutes. 2 more to hit your week. Well done. Rest well.')
+    })
+    it('the record closer does not look ahead: "Tomorrow: Legs A." comes before it, not a rest wish', () => {
+      const out = finishText(S, [{ kind: 'records', vals: { n: 2 } }, { kind: 'planNext', vals: { when: 'tomorrow', name: 'Legs A' } }], 40)
+      expect(out.endsWith('Tomorrow: Legs A. A day for the record books. Good work.')).toBe(true)
     })
     it('says each next line', () => {
       const next = vals => factLine(S, { kind: 'planNext', vals })

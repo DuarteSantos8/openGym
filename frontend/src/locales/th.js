@@ -163,6 +163,8 @@ export default {
   "{0} sets, all time.": "รวม {0} เซ็ต",
   "{0} lifted, all time.": "ยกรวม {0}",
   "That’s your week done.": "ครบสัปดาห์ของคุณแล้ว",
+  "A full week. Well earned.": "ครบทั้งสัปดาห์แล้ว สมควรแล้ว",
+  "A day for the record books. Good work.": "วันแห่งการทำลายสถิติ ทำได้ดีมาก",
   "Good morning.": "อรุณสวัสดิ์",
   "Good afternoon.": "สวัสดีตอนบ่าย",
   "Good evening.": "สวัสดีตอนเย็น",

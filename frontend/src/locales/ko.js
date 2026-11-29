@@ -163,6 +163,8 @@ export default {
   "{0} sets, all time.": "총 {0}세트입니다.",
   "{0} lifted, all time.": "총 든 중량은 {0}입니다.",
   "That’s your week done.": "이번 주 운동을 모두 마쳤습니다.",
+  "A full week. Well earned.": "한 주를 꽉 채웠어요. 충분히 누릴 만합니다.",
+  "A day for the record books. Good work.": "기록을 세운 하루였어요. 수고했습니다.",
   "Good morning.": "좋은 아침입니다.",
   "Good afternoon.": "안녕하세요.",
   "Good evening.": "좋은 저녁입니다.",

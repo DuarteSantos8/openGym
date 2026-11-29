@@ -163,6 +163,8 @@ export default {
   "{0} sets, all time.": "در مجموع {0} ست.",
   "{0} lifted, all time.": "در مجموع {0} بلند شده.",
   "That’s your week done.": "هفته‌ات تمام شد.",
+  "A full week. Well earned.": "یک هفته کامل. حقت بود.",
+  "A day for the record books. Good work.": "روزی برای کتاب رکوردها. آفرین.",
   "Good morning.": "صبح بخیر.",
   "Good afternoon.": "روز بخیر.",
   "Good evening.": "عصر بخیر.",

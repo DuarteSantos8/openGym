@@ -162,6 +162,8 @@ export default {
   "{0} sets, all time.": "累計 {0} 組。",
   "{0} lifted, all time.": "累計舉起 {0}。",
   "That’s your week done.": "本週的訓練完成了。",
+  "A full week. Well earned.": "整整一週完成。實至名歸。",
+  "A day for the record books. Good work.": "創紀錄的一天。做得好。",
   "Good morning.": "早安。",
   "Good afternoon.": "午安。",
   "Good evening.": "晚上好。",

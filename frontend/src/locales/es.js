@@ -163,6 +163,8 @@ export default {
   "{0} sets, all time.": "{0} series en total.",
   "{0} lifted, all time.": "En total has levantado {0}.",
   "That’s your week done.": "Ya tienes tu semana completa.",
+  "A full week. Well earned.": "Semana completa. Bien merecida.",
+  "A day for the record books. Good work.": "Un día para el libro de récords. Buen trabajo.",
   "Good morning.": "Buenos días.",
   "Good afternoon.": "Buenas tardes.",
   "Good evening.": "Buenas noches.",

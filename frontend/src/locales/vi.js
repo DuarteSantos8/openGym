@@ -163,6 +163,8 @@ export default {
   "{0} sets, all time.": "Tổng cộng {0} hiệp.",
   "{0} lifted, all time.": "Tổng cộng đã nâng {0}.",
   "That’s your week done.": "Bạn đã hoàn thành tuần này.",
+  "A full week. Well earned.": "Trọn một tuần. Xứng đáng.",
+  "A day for the record books. Good work.": "Một ngày đáng ghi vào sổ kỷ lục. Làm tốt lắm.",
   "Good morning.": "Chào buổi sáng.",
   "Good afternoon.": "Chào buổi chiều.",
   "Good evening.": "Chào buổi tối.",

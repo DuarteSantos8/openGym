@@ -163,6 +163,8 @@ export default {
   "{0} sets, all time.": "Összesen {0} sorozat.",
   "{0} lifted, all time.": "Összesen {0} megemelve.",
   "That’s your week done.": "Megvan a heted.",
+  "A full week. Well earned.": "Egy teljes hét. Megérdemelted.",
+  "A day for the record books. Good work.": "Rekordok napja. Szép munka.",
   "Good morning.": "Jó reggelt.",
   "Good afternoon.": "Jó napot.",
   "Good evening.": "Jó estét.",

@@ -163,6 +163,8 @@ export default {
   "{0} sets, all time.": "{0} مجموعة في المجمل.",
   "{0} lifted, all time.": "رفعت {0} في المجمل.",
   "That’s your week done.": "أنهيت أسبوعك.",
+  "A full week. Well earned.": "أسبوع كامل. تستحقه عن جدارة.",
+  "A day for the record books. Good work.": "يوم يُسجَّل في الأرقام القياسية. عمل رائع.",
   "Good morning.": "صباح الخير.",
   "Good afternoon.": "طاب يومك.",
   "Good evening.": "مساء الخير.",

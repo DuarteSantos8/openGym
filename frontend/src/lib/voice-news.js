@@ -8,13 +8,16 @@ const FRESH_WORKOUTS = 3;
 const STALE_FACTOR = 0.3;
 const SAID_CAP = 30;
 const EVENTS = ['records', 'milestone'];
+const TREND_DAYS = 14;
+const DAY = 86400000;
 // A fact that already says another's number: "3 workouts this week, 2 at this point last week" is the week count too.
 const COVERS = { weekCount: ['weekVsSamePoint', 'planToday'] };
 
 // The facts that close a recap, after the ranked ones and outside the word budget: week done, then what comes next.
 export const closing = (f) => f.kind === 'planNext' || (f.kind === 'weekLeft' && !f.vals?.left);
 
-// said: [{ kind, at }], newest first. A workout's start and finish share one `at`.
+// said: [{ kind, at }], newest first. A workout's start and finish share one `at`. A trend row also holds the lift
+// and the number said ({ id, n }), a milestone row what it was ({ what, n }): those are matched by subject, not by kind.
 // `at`: the workout being spoken for; a kind already said at this `at` (its start) is not said again at its finish.
 export function rankFacts(facts, said, { max, at }) {
   // This workout's own `at` is left out: its start is not a past workout, so the cool-down looks back at real ones.
@@ -22,18 +25,30 @@ export function rankFacts(facts, said, { max, at }) {
   const recent = new Set(said.filter((s) => recentAts.includes(s.at)).map((s) => s.kind));
   const score = (f) => (RARITY[f.kind] ?? 0) * (recent.has(f.kind) ? STALE_FACTOR : 1);
   // Cool-down: a kind said in each of the last 3 workouts is left out, so a start may be only the greeting. Events (records, milestone) are exempt.
-  const cooled = (k) => !EVENTS.includes(k) && recentAts.length === FRESH_WORKOUTS && recentAts.every((a) => said.some((s) => s.at === a && s.kind === k));
+  const cooled = (k) => !EVENTS.includes(k) && k !== 'trend4w' && recentAts.length === FRESH_WORKOUTS && recentAts.every((a) => said.some((s) => s.at === a && s.kind === k));
   // The plan lines are never ranked or cooled: the greeting and today's place in the week lead, "week done" and what comes next close.
   const head = facts.filter((f) => f.kind === 'dayPart' || f.kind === 'planToday');
   const tail = [...facts.filter((f) => f.kind === 'weekLeft' && closing(f)), ...facts.filter((f) => f.kind === 'planNext')];
-  const ranked = facts.filter((f) => !head.includes(f) && !tail.includes(f) && !cooled(f.kind) && !said.some((s) => s.at === at && [f.kind, ...(COVERS[f.kind] || [])].includes(s.kind))).sort((a, b) => score(b) - score(a));
+  // A trend is left out while its lift's same number was said within two weeks (R43); a milestone is the same only with the same what and n (R45).
+  const heard = (f) => f.kind === 'trend4w'
+    ? said.some((s) => s.kind === f.kind && s.id === f.vals.id && s.n === f.vals.n && s.at <= at && at - s.at <= TREND_DAYS * DAY)
+    : f.kind === 'milestone'
+      ? said.some((s) => s.at === at && s.kind === f.kind && s.what === f.vals.what && s.n === f.vals.n)
+      : said.some((s) => s.at === at && [f.kind, ...(COVERS[f.kind] || [])].includes(s.kind));
+  const ranked = facts.filter((f) => !head.includes(f) && !tail.includes(f) && !cooled(f.kind) && !heard(f)).sort((a, b) => score(b) - score(a));
   // Covered only by a fact that is said: one cut by `max` covers nothing.
   const picked = [];
   for (const f of ranked) if (picked.length < max && !(COVERS[f.kind] || []).some((k) => [...head, ...picked].some((g) => g.kind === k))) picked.push(f);
   return [...head, ...picked, ...tail];
 }
 
-export function noteSaid(said, kinds, at) {
+// `used`: the facts that were said (or bare kinds). A trend keeps its lift and number, a milestone its rung.
+export function noteSaid(said, used, at) {
+  const row = (u) => {
+    if (typeof u === 'string') return { kind: u, at };
+    const v = u.vals || {};
+    return { kind: u.kind, ...(u.kind === 'trend4w' ? { id: v.id, n: v.n } : u.kind === 'milestone' ? { what: v.what, n: v.n } : {}), at };
+  };
   // A workout where nothing was said still counts as a workout for the cool-down.
-  return [...(kinds.length ? kinds : ['none']).map((kind) => ({ kind, at })), ...said].slice(0, SAID_CAP);
+  return [...(used.length ? used : ['none']).map(row), ...said].slice(0, SAID_CAP);
 }

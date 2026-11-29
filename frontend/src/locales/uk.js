@@ -163,6 +163,8 @@ export default {
   "{0} sets, all time.": "Усього підходів: {0}.",
   "{0} lifted, all time.": "Усього піднято: {0}.",
   "That’s your week done.": "Тиждень виконано.",
+  "A full week. Well earned.": "Тиждень виконано повністю. Заслужено.",
+  "A day for the record books. Good work.": "День для книги рекордів. Гарна робота.",
   "Good morning.": "Доброго ранку.",
   "Good afternoon.": "Добрий день.",
   "Good evening.": "Добрий вечір.",

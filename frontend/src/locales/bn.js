@@ -163,6 +163,8 @@ export default {
   "{0} sets, all time.": "সব মিলিয়ে {0} সেট।",
   "{0} lifted, all time.": "সব মিলিয়ে {0} তোলা হয়েছে।",
   "That’s your week done.": "আপনার সপ্তাহ শেষ।",
+  "A full week. Well earned.": "পুরো একটা সপ্তাহ। পরিশ্রম সার্থক।",
+  "A day for the record books. Good work.": "রেকর্ড বইয়ের মতো একটা দিন। দারুণ কাজ।",
   "Good morning.": "সুপ্রভাত।",
   "Good afternoon.": "শুভ অপরাহ্ন।",
   "Good evening.": "শুভ সন্ধ্যা।",

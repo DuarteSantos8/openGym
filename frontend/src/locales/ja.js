@@ -3765,6 +3765,8 @@ export default {
   "{0} sets, all time.": "通算{0}セットです。",
   "{0} lifted, all time.": "通算{0}を挙げました。",
   "That’s your week done.": "今週の分は完了です。",
+  "A full week. Well earned.": "今週のメニューを完走。お見事です。",
+  "A day for the record books. Good work.": "記録更新の一日でした。お疲れさまです。",
   "Good morning.": "おはようございます。",
   "Good afternoon.": "こんにちは。",
   "Good evening.": "こんばんは。",

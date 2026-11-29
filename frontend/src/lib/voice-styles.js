@@ -91,6 +91,9 @@ export const FACT_LINES = {
   weekDone: 'That’s your week done.',
   weekMore: '{0} more to hit your week.',
   recordOne: 'A new best on {0} today.',
+  // Closers that replace the style's: the week's last workout, and a day with a record (the week's wins).
+  weekFull: 'A full week. Well earned.',
+  recordDay: 'A day for the record books. Good work.',
 }
 
 // Only the closer follows the style. Style `own` says none of these lines.

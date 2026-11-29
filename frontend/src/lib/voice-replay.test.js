@@ -1,9 +1,9 @@
 // What the voice would have said over 30 made-up workouts (10 weeks, one missed): the check on voice-news.js RARITY.
-// The walk mirrors spoken-cues.js: start = top 2 facts, finish = top 3, and only the facts that made it into the text count as said.
+// The walk mirrors spoken-cues.js: start = the greeting, the plan line and at most 1 fact, finish = top 3, and only the facts that made it into the text count as said.
 import { describe, expect, it } from 'vitest'
 import { factsFor } from './voice-facts.js'
 import { rankFacts, noteSaid } from './voice-news.js'
-import { startText, finishText, factLine, usedKinds } from './voice-lines.js'
+import { startText, finishText, factLine, usedKinds, usedFacts } from './voice-lines.js'
 import { isoOf } from './format.js'
 
 const BENCH = '0025', SQUAT = '0043' // catalogue ids
@@ -44,15 +44,15 @@ function replay() {
       const ms = factsFor({ ...S0, active: { start: w.start, entries: [{ ...w.entries[0], sets }] } }, 'set', { now: w.start }).find(f => f.kind === 'milestone')
       if (ms) { crossed.push(ms.vals); setLines.push({ text: `${w.d} set: ${factLine(S, ms)}` }) }
     })
-    const startFacts = rankFacts(factsFor(S, 'start', { now: w.start }), said, { max: 2, at: w.start })
+    const startFacts = rankFacts(factsFor(S, 'start', { now: w.start }), said, { max: 1, at: w.start })
     const st = startText(S, startFacts)
-    said = noteSaid(said, usedKinds(S, startFacts, st), w.start)
+    said = noteSaid(said, usedFacts(S, startFacts, st), w.start)
     lines.push({ text: `${w.d} start: ${st}`, kinds: usedKinds(S, startFacts, st) })
     lines.push(...setLines)
     const all = factsFor(S, 'finish', { now: w.end, workout: w }).filter(f => !(f.kind === 'milestone' && crossed.some(m => m.what === f.vals.what && m.n === f.vals.n)))
     const finishFacts = rankFacts(all, said, { max: 3, at: w.start })
     const ft = finishText(S, finishFacts, 55)
-    said = noteSaid(said, usedKinds(S, finishFacts, ft), w.start)
+    said = noteSaid(said, usedFacts(S, finishFacts, ft), w.start)
     lines.push({ text: `${w.d} finish: ${ft}`, finish: true, kinds: usedKinds(S, finishFacts, ft) })
     S0.workouts.push(w)
   })
@@ -71,9 +71,9 @@ describe('voice replay', () => {
     expect(transcript).not.toMatch(/\b(behind|less|fewer)\b/i)
   })
 
-  // Records and milestone are events, not trivia (R17): they may repeat.
+  // Records and milestone are events, not trivia (R17): they may repeat. A trend waits for its own number to move (R43), not for the kind's cool-down.
   const noRun = (pick) => {
-    const runs = lines.filter(pick).map(l => l.kinds.filter(k => k !== 'dayPart' && k !== 'records' && k !== 'milestone'))
+    const runs = lines.filter(pick).map(l => l.kinds.filter(k => k !== 'dayPart' && k !== 'records' && k !== 'milestone' && k !== 'trend4w'))
     for (let i = 0; i + 4 <= runs.length; i++) {
       for (const k of runs[i]) expect(runs.slice(i, i + 4).every(s => s.includes(k)), `${k} at ${i}`).toBe(false)
     }

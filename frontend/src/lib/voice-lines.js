@@ -89,7 +89,8 @@ export const factLine = (S, fact) => LINES[fact?.kind]?.(S, fact.vals || {}) || 
 
 /** The kinds of `facts` whose line made it into `text` (the word budget cuts the rest): only those count as said.
  *  lean: a substring match, so a line that is part of another would count; compare per fact if lines ever nest. */
-export const usedKinds = (S, facts, text) => facts.filter(f => { const l = factLine(S, f); return l && text.includes(l) }).map(f => f.kind)
+export const usedFacts = (S, facts, text) => facts.filter(f => { const l = factLine(S, f); return l && text.includes(l) })
+export const usedKinds = (S, facts, text) => usedFacts(S, facts, text).map(f => f.kind)
 
 // lean: counts words badly in Chinese and Japanese; switch to speechMs if those packs read long.
 const words = s => s.split(/\s+/).length
@@ -112,8 +113,12 @@ function build(S, head, facts, max, tail = '', after = []) {
 /** What is said when a workout starts: the greeting, then the facts, within 50 words. */
 export const startText = (S, facts) => build(S, '', facts, 50)
 
-/** What is said at the finish: how long, then the facts within 70 words, then "week done" and what comes next, then the style's closer. */
+/** The closer: the week's last workout, else a record day, else the style's (R46). Neither special one says "week done" again or looks ahead. */
+const closerFor = (S, facts) => facts.some(f => f.kind === 'weekLeft' && !f.vals?.left) ? t(L.weekFull)
+  : facts.some(f => f.kind === 'records') ? t(L.recordDay) : t(CLOSERS[cueStyleOf(S)] || CLOSERS.plain)
+
+/** What is said at the finish: how long, then the facts within 70 words, then "week done" and what comes next, then the closer. */
 export function finishText(S, facts, minutes) {
   const head = minutes >= 1 ? t(NEWS.closer, durationWords(minutes * 60)) : ''
-  return build(S, head, facts.filter(f => !closing(f)), 70, t(CLOSERS[cueStyleOf(S)] || CLOSERS.plain), facts.filter(closing).map(f => factLine(S, f)).filter(Boolean))
+  return build(S, head, facts.filter(f => !closing(f)), 70, closerFor(S, facts), facts.filter(closing).map(f => factLine(S, f)).filter(Boolean))
 }

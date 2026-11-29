@@ -163,6 +163,8 @@ export default {
   "{0} sets, all time.": "{0} set totalt.",
   "{0} lifted, all time.": "{0} lyfta totalt.",
   "That’s your week done.": "Din vecka är klar.",
+  "A full week. Well earned.": "En hel vecka. Välförtjänt.",
+  "A day for the record books. Good work.": "En dag för rekordböckerna. Bra jobbat.",
   "Good morning.": "God morgon.",
   "Good afternoon.": "God eftermiddag.",
   "Good evening.": "God kväll.",

@@ -12,6 +12,8 @@ const kinds = fs => fs.map(f => f.kind)
 const get = (fs, k) => fs.find(f => f.kind === k)?.vals
 // Old enough history, so the 14-day rule passes.
 const base = [wk(-30), wk(-20)]
+// A finish of today's workout over the saved ones, now moved by `at`.
+const endOf = (S, at = NOW, w = wk(0)) => factsFor({ ...S, active: undefined }, 'finish', { now: at, workout: w })
 
 describe('voice-facts', () => {
   it('start, first week of use: only dayPart (the first workout of a week is not news)', () => {
@@ -20,29 +22,29 @@ describe('voice-facts', () => {
 
   it('last week empty at this point: no weekVsSamePoint', () => {
     const S = { workouts: [...base, wk(-1)], active: active() }
-    expect(get(factsFor(S, 'start', { now: NOW }), 'weekVsSamePoint')).toBeUndefined()
+    expect(get(endOf(S), 'weekVsSamePoint')).toBeUndefined()
   })
 
   it('3 this week vs 2 at the same point: weekVsSamePoint; 2 vs 3: none', () => {
     const last = [wk(-10), wk(-9)] // Mon, Tue of last week
     const S = { workouts: [...base, ...last, wk(-3), wk(-1)], active: active() }
-    expect(get(factsFor(S, 'start', { now: NOW }), 'weekVsSamePoint')).toEqual({ n: 3, before: 2 })
+    expect(get(endOf(S), 'weekVsSamePoint')).toEqual({ n: 3, before: 2 })
     // last week's workouts after the same weekday do not count at this point (cut by day, not by clock)
     const late = { workouts: [...base, wk(-10), wk(-9), wk(-6), wk(-3), wk(-1)], active: active() }
-    expect(get(factsFor(late, 'start', { now: NOW }), 'weekVsSamePoint')).toEqual({ n: 3, before: 2 })
+    expect(get(endOf(late), 'weekVsSamePoint')).toEqual({ n: 3, before: 2 })
     // the same weekday last week counts, whatever the hour: an hour earlier today is no lead
     const same = { workouts: [...base, wk(-10), wk(-8), wk(-7), wk(-3), wk(-1)], active: active() }
-    expect(get(factsFor(same, 'start', { now: new Date(2026, 10, 19, 9).getTime() }), 'weekVsSamePoint')).toBeUndefined()
+    expect(get(endOf(same, new Date(2026, 10, 19, 9).getTime()), 'weekVsSamePoint')).toBeUndefined()
     // finish, same volumes, this Thursday an hour before last Thursday's session: no weekTotal either
     const fin = { workouts: [...base, wk(-10), wk(-8), wk(-7), wk(-3), wk(-1)] }
     expect(get(factsFor(fin, 'finish', { now: new Date(2026, 10, 19, 10).getTime(), workout: wk(0, { start: new Date(2026, 10, 19, 9).getTime() }) }), 'weekTotal')).toBeUndefined()
     const behind = { workouts: [...base, wk(-10), wk(-9), wk(-8), wk(-3)], active: active() }
-    expect(get(factsFor(behind, 'start', { now: NOW }), 'weekVsSamePoint')).toBeUndefined()
+    expect(get(endOf(behind), 'weekVsSamePoint')).toBeUndefined()
   })
 
   it('under 14 days of history: no weekVsSamePoint, no weekTotal', () => {
     const young = [wk(-10), wk(-9), wk(-3), wk(-1)]
-    expect(get(factsFor({ workouts: young, active: active() }, 'start', { now: NOW }), 'weekVsSamePoint')).toBeUndefined()
+    expect(get(endOf({ workouts: young }), 'weekVsSamePoint')).toBeUndefined()
     const f = factsFor({ workouts: young }, 'finish', { now: NOW, workout: wk(0, { entries: [{ id: 'x1', sets: [set(300, 5)] }] }) })
     expect(get(f, 'weekVsSamePoint')).toBeUndefined()
     expect(get(f, 'weekTotal')).toBeUndefined()
@@ -55,8 +57,8 @@ describe('voice-facts', () => {
 
   it('Sunday week start moves the week', () => {
     const sunday = wk(-4) // Sun 15 Nov
-    expect(get(factsFor({ workouts: [...base, sunday], active: active(), weekStart: 0 }, 'start', { now: NOW }), 'weekCount')).toEqual({ n: 2 })
-    expect(get(factsFor({ workouts: [...base, sunday], active: active() }, 'start', { now: NOW }), 'weekCount')).toBeUndefined()
+    expect(get(endOf({ workouts: [...base, sunday], weekStart: 0 }), 'weekCount')).toEqual({ n: 2 })
+    expect(get(endOf({ workouts: [...base, sunday] }), 'weekCount')).toBeUndefined()
   })
 
   it('finish crossing midnight into the next week still counts in its own week', () => {
@@ -107,7 +109,7 @@ describe('voice-facts', () => {
     }
   })
 
-  it('trend4w: with two rising lifts the first in workout order wins, one fact only', () => {
+  it('trend4w: every rising lift is a fact, in workout order (the ranker keeps one)', () => {
     const mk = (id, kg, off) => wk(off, { entries: [{ id, sets: [set(kg, 5)] }] })
     const S = {
       customEx: [{ id: 'x1', n: 'Bench' }, { id: 'x2', n: 'Row' }],
@@ -115,7 +117,8 @@ describe('voice-facts', () => {
       active: { entries: [{ id: 'x1', sets: [] }, { id: 'x2', sets: [] }] }
     }
     const t = factsFor(S, 'start', { now: NOW }).filter(f => f.kind === 'trend4w')
-    expect(t.map(f => f.vals.id)).toEqual(['x1'])
+    expect(t.map(f => f.vals.id)).toEqual(['x1', 'x2'])
+    expect(t[0].vals.n).toBe(12) // the whole number the line says, for the said list
   })
 
   it('trend4w: a session that does not count is skipped', () => {
@@ -165,9 +168,18 @@ describe('voice-facts', () => {
     expect(get(factsFor({ workouts: past({ routineId: 'a', routineIds: ['b', 'a'] }) }, 'finish', { now: NOW, workout: big(ab) }), 'todayVsUsual')).toEqual({ name: 'Push' })
   })
 
-  it('milestone at start for the 100th workout', () => {
+  it('the 100th workout is said at the finish, not at the start', () => {
     const S = { workouts: Array.from({ length: 99 }, (_, i) => wk(-300 + i)), active: active() }
-    expect(get(factsFor(S, 'start', { now: NOW }), 'milestone')).toEqual({ what: 'workouts', n: 100 })
+    expect(get(factsFor(S, 'start', { now: NOW }), 'milestone')).toBeUndefined()
+    expect(get(endOf(S), 'milestone')).toEqual({ what: 'workouts', n: 100 })
+    expect(get(endOf({ workouts: S.workouts.slice(1) }), 'milestone')).toBeUndefined() // the 99th
+  })
+
+  it('the 1,000th set and the 100th workout on one day are two milestones', () => {
+    const many = { d: iso(-30), entries: [{ id: 'x1', sets: Array.from({ length: 998 }, () => set(1, 1)) }] }
+    const S = { workouts: [many, ...Array.from({ length: 98 }, (_, i) => wk(-300 + i, { entries: [] }))] }
+    const w = wk(0, { entries: [{ id: 'x1', sets: [set(1, 1), set(1, 1), set(1, 1)] }] })
+    expect(endOf(S, NOW, w).filter(f => f.kind === 'milestone').map(f => f.vals)).toEqual([{ what: 'workouts', n: 100 }, { what: 'sets', n: 1000 }])
   })
 
   it('milestone on the set that crosses 1,000 work sets, not on the next', () => {
@@ -184,11 +196,16 @@ describe('voice-facts', () => {
     expect(get(factsFor({ workouts: [many] }, 'finish', { now: NOW, workout: w }), 'milestone')).toEqual({ what: 'sets', n: 1000 })
   })
 
-  it('streak from 2 weeks', () => {
+  it('streak: said at the finish of the week\'s first workout, this week counted', () => {
     const S = { workouts: [wk(-30), wk(-20), wk(-13), wk(-6)], active: active() }
-    const v = get(factsFor(S, 'start', { now: NOW }), 'streak')
-    expect(v?.weeks).toBe(4)
-    expect(get(factsFor({ workouts: [wk(-6)], active: active() }, 'start', { now: NOW }), 'streak')).toBeUndefined()
+    expect(get(factsFor(S, 'start', { now: NOW }), 'streak')).toBeUndefined()
+    expect(get(endOf(S), 'streak')?.weeks).toBe(5)
+    expect(get(endOf({ workouts: [wk(-6)] }), 'streak')?.weeks).toBe(2)
+    expect(get(endOf({ workouts: [wk(-13)] }), 'streak')).toBeUndefined() // a week was skipped: this one is a new run of 1
+  })
+
+  it('streak: the second workout of the week says none', () => {
+    expect(get(endOf({ workouts: [wk(-30), wk(-20), wk(-13), wk(-6), wk(-1)] }), 'streak')).toBeUndefined()
   })
 
   it('records with one PR carries the exercise name', () => {
@@ -256,8 +273,9 @@ describe('voice-facts: the weekly plan', () => {
 
   it('no plan, the second workout: no plan fact, the week count says it', () => {
     const fs = startOf({ week: {}, workouts: [mon] })
-    expect(get(fs, 'planToday')).toBeUndefined()
-    expect(get(fs, 'weekCount')).toEqual({ n: 2 })
+    expect(get(fs, 'planToday')).toEqual({ name: '', n: 2, of: 0 }) // R58: the plan fact says the count
+    expect(get(fs, 'weekCount')).toBeUndefined()
+    expect(get(fs, 'dayPart').bare).toBe(true)
   })
 
   it('a Sunday week start counts a Sunday workout in this week', () => {
@@ -306,6 +324,12 @@ describe('voice-facts: the weekly plan', () => {
     expect(get(factsFor(S1, 'start', { now: WED }), 'planToday')).toEqual({ name: 'B', n: 2, of: 3 })
   })
 
+  it('R62: a rotation with no weekly target says its place in the pass', () => {
+    const x = { ...done('2026-11-16', 'a'), start: day('2026-11-16') }
+    const S1 = { ...rot(['b', 'c'], day('2026-11-17')), rotation: { id: 'rot', sequence: ['a', 'b', 'rest', 'c'], at: 2, label: '' }, workouts: [x], active: active({ routineIds: ['b'] }) }
+    expect(get(factsFor(S1, 'start', { now: WED }), 'planToday')).toMatchObject({ name: 'B', of: 2 })
+  })
+
   it('R60: a coach week that starts next week does not answer before it starts', () => {
     const S1 = { ...rot(['a', 'b'], day('2026-11-23')), queue: { ids: ['a', 'b'], since: day('2026-11-23'), startsOn: '2026-11-23' }, rotation: undefined, week: { ...plan, 4: ['la'] } }
     expect(finishOf(S1)).toEqual({ when: 'tomorrow', name: 'Legs A' })
@@ -329,5 +353,26 @@ describe('voice-facts: the weekly plan', () => {
   it('a throw inside planNext leaves the ranked facts', () => {
     const fs = factsFor(S({ week: { get 4() { throw new Error('broken plan') } } }), 'finish', { now: day('2026-11-18', 19), workout: wedW })
     expect(kinds(fs)).toContain('weekCount')
+  })
+})
+
+describe('voice-facts: the start looks forward (R2-4)', () => {
+  const mk = (kg, off) => wk(off, { entries: [{ id: 'x1', sets: [set(kg, 5)] }] })
+  it('a rising trend, a streak and the 100th workout: the start has the greeting, the week count and the trend only', () => {
+    const filler = Array.from({ length: 95 }, (_, i) => wk(-400 + i, { entries: [] }))
+    const S = { customEx: [{ id: 'x1', n: 'Bench' }], workouts: [...filler, wk(-13, { entries: [] }), mk(100, -25), mk(105, -14), mk(110, -3)], active: { entries: [{ id: 'x1', sets: [] }] } }
+    expect(S.workouts.length).toBe(99)
+    expect(kinds(factsFor(S, 'start', { now: NOW }))).toEqual(['dayPart', 'planToday', 'trend4w'])
+    const f = endOf({ ...S, active: undefined })
+    expect(kinds(f)).toEqual(expect.arrayContaining(['milestone']))
+  })
+
+  it('the trend cut for 14 days back follows the calendar day across a clock change', () => {
+    // 00:30 on the day clocks go back (Europe, 25 Oct 2026): 24 h earlier is still the 24th, a whole day short of the 23rd.
+    const at = new Date(2026, 9, 25, 0, 30).getTime()
+    const d = o => { const x = new Date(2026, 9, 25 + o, 12); return x.getFullYear() + '-' + String(x.getMonth() + 1).padStart(2, '0') + '-' + String(x.getDate()).padStart(2, '0') }
+    const w = (kg, o) => wk(0, { d: d(o), start: new Date(`${d(o)}T10:00:00`).getTime(), entries: [{ id: 'x1', sets: [set(kg, 5)] }] })
+    const S = { customEx: [{ id: 'x1', n: 'Bench' }], workouts: [w(100, -14), w(110, -1)], active: { entries: [{ id: 'x1', sets: [] }] } }
+    expect(get(factsFor(S, 'start', { now: at }), 'trend4w')?.kg).toBe(11.6) // 14 days back is the older half
   })
 })
