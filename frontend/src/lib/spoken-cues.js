@@ -5,6 +5,10 @@
 //                    the next set is another exercise's, as in a superset or after the last set)
 //   10 s to go       "10 seconds" (rests of 20 seconds or more)
 //   rest over        "Rest is over"
+//   workout starts   the first set, after a greeting and up to two facts from the week (lifts only
+//                    on the levels that say more than the end; never in style `own`)
+//   a milestone      "Workout number 100." right after a set's news, once, when a set crosses it
+//   workout ends     "Done in 52 minutes.", up to three facts, the style's closer (every level)
 //   timed holds      "3", "2", "1", "Go!" through the count-in of a hold that starts by itself,
 //                    and "3", "2", "1" at the end of every hold
 //
@@ -28,7 +32,9 @@ import { viewEntry, exUnitOf, shownWeight } from './ex-unit.js'
 import { speak, hush, voiceOpts, speechRateNum } from './speech.js'
 import { useCaption, caption } from './voice-caption.js'
 import { isNatural } from './natural-voice.js'
-import { weightWords, speechMs } from './voice-lines.js'
+import { weightWords, speechMs, factLine, startText, finishText } from './voice-lines.js'
+import { factsFor } from './voice-facts.js'
+import { rankFacts, noteSaid } from './voice-news.js'
 import { prepareNative } from './rest-alert.js'
 import { pickLine, linesFor, cueLevelOf, cueStyleOf, NEWS } from './voice-styles.js'
 import { setOutcome } from './set-outcome.js'
@@ -230,6 +236,22 @@ let recordFor = null
 let newsFor = null
 const setKey = (S, idx, i) => `${idx}:${i}:${S.active.entries[idx]?.sets?.[i]?.at ?? ''}`
 
+// What the voice said at the last workouts' start and finish, so the news changes (voice-news.js).
+// Kept in the browser's storage, never in S: it is per device and not worth syncing.
+const SAID_KEY = 'og_voice_said'
+let saidGet = () => localStorage.getItem(SAID_KEY)
+let saidSet = v => localStorage.setItem(SAID_KEY, v)
+/** Tests hand over a store; `get` returns the stored JSON text, `set` takes it. */
+export function _setSaidStore(get, set) { saidGet = get; saidSet = set }
+function readSaid() {
+  try { const v = JSON.parse(saidGet()); return Array.isArray(v) ? v : [] } catch { return [] }
+}
+function writeSaid(list) { try { saidSet(JSON.stringify(list)) } catch { /* storage full or blocked: say it again next time */ } }
+// The milestone said mid-workout ({ what, n }), so the recap does not say it again.
+let milestoneSaid = null
+// The facts whose line made it into the spoken text (the word budget cuts the rest).
+const usedKinds = (S, facts, text) => facts.filter(f => { const l = factLine(S, f); return l && text.includes(l) }).map(f => f.kind)
+
 // What beat last time, in words: "1 rep", "2.5 kilos" (the unit the exercise is shown in).
 function beatLine(S, entry, beat) {
   if (beat.kind === 'plan') return t(NEWS.beatPlan)
@@ -288,6 +310,11 @@ export const cues = {
     if (level === 'rest' && news && voiceClipsOf(S, m).length) news = ''
     say(S, restStartText(S, forIdx))
     if (news) say(S, news)
+    if (!again && cueStyleOf(S) !== 'own') {
+      const ms = factsFor(S, 'set', { now: Date.now() }).find(f => f.kind === 'milestone')
+      const line = ms && factLine(S, ms)
+      if (line) { milestoneSaid = ms.vals; say(S, line) }
+    }
     if (level === 'end' || (news && level === 'rest')) return
     if (wasRecord && level !== 'every') return
     moment(S, m)
@@ -312,10 +339,16 @@ export const cues = {
    *  a dummy rest before it (#1210). */
   began() {
     const S = live()
-    recordFor = newsFor = null
+    recordFor = newsFor = milestoneSaid = null
     const entry = S?.active?.entries?.[Number.isInteger(S?.active?.cur) ? S.active.cur : 0]
     const i = (entry?.sets || []).findIndex(notDone)
     if (!entry || i < 0) return
+    if (cueLevelOf(S) !== 'end' && cueStyleOf(S) !== 'own' && !S.active.backfill) {
+      const said = readSaid()
+      const facts = rankFacts(factsFor(S, 'start', { now: Date.now() }), said, { max: 2 })
+      const text = startText(S, facts)
+      if (text) { say(S, text); writeSaid(noteSaid(said, usedKinds(S, facts, text), S.active.start)) }
+    }
     say(S, setCueText(S, entry, i, { name: nameOf(entry) || null }))
     if (cueLevelOf(S) !== 'end' && cueStyleOf(S) !== 'own') { const intro = introLine(S, { idx: S.active.entries.indexOf(entry), i }); if (intro) say(S, intro) }
     cues.prepareFixed()
@@ -349,7 +382,14 @@ export const cues = {
     recordFor = newsFor = null
     if (!A || A.backfill || !live() || cueStyleOf(S) === 'own' || !(A.entries || []).some(e => (e.sets || []).some(x => x.done && !isWarmupRow(x)))) return
     const min = Math.floor(((Number(w?.end) || 0) - (Number(w?.start) || 0)) / 60000)
-    if (min >= 1) say(S, t(NEWS.closer, tnf('{0} minute', '{0} minutes', min, fmtNum(min))))
+    const said = readSaid()
+    const all = factsFor(S, 'finish', { now: w.end, workout: w })
+      .filter(f => !(f.kind === 'milestone' && f.vals.what === milestoneSaid?.what && f.vals.n === milestoneSaid?.n))
+    const facts = rankFacts(all, said, { max: 3 })
+    const text = finishText(S, facts, min)
+    say(S, text)
+    writeSaid(noteSaid(said, usedKinds(S, facts, text), w.start))
+    milestoneSaid = null
   },
   /** A count-in or the end of a hold: a number, cutting off whatever is still being said. */
   count(n) { if (n >= 1 && n <= 3) { const S = live(); if (S) say(S, String(n), { queue: false, plain: true }) } },
