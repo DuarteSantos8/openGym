@@ -1,6 +1,7 @@
-// The heart rate of the workout in progress, as the Apple Watch measures it, for the band under the
-// workout screen's progress bar (components/HeartBand.jsx). The watch sends each new reading the
-// moment Apple Health gives it one (about every five seconds), with its own time. The page can sleep
+// The heart rate of the workout in progress, for the band under the workout screen's progress bar
+// (components/HeartBand.jsx), from whichever live source measures it: the Apple Watch, which sends
+// each new reading the moment Apple Health gives it one (about every five seconds) with its own time,
+// or the iPhone's own workout session (lib/phone-workout.js: AirPods, Powerbeats). The page can sleep
 // or start again in the middle: what it missed is read back from Apple Health when the band shows
 // (lib/health-sync.js), so the curve still starts at the start. Nothing of it is saved: it stays in
 // Apple Health.
@@ -13,19 +14,22 @@ const BPM_MAX = 250
 /** Readings closer than this are one: the same one from two ways in (live and read back). */
 const SAME_MS = 1000
 
-let cur = { wid: null, samples: [], watch: false }
+let cur = { wid: null, samples: [], watch: false, source: null }
 const listeners = new Set()
 
 /**
  * `state` with `readings` ([ms, bpm]) added for workout `wid`: in time order, one per moment,
- * nonsense left out. Another workout starts from nothing. `watch`: the readings came live from the
- * Apple Watch, which is what the band waits for (Apple Health also holds other sources, AirPods).
+ * nonsense left out. Another workout starts from nothing. `watch`: the readings came live, which is
+ * what the band waits for (a read back from Apple Health alone never starts it); `source` which live
+ * source sent them, 'watch' (the default) or 'phone' (the iPhone's own session: AirPods, Powerbeats),
+ * kept as `state.source`, the last one that did.
  */
-export function addHeart(state, wid, readings, { watch = false } = {}) {
+export function addHeart(state, wid, readings, { watch = false, source = 'watch' } = {}) {
   const same = state && state.wid === wid
   const samples = same ? [...state.samples] : []
   const seen = (same && state.watch) || watch
-  let changed = !same || seen !== !!state?.watch
+  const live = watch ? (source === 'phone' ? 'phone' : 'watch') : (same ? state.source || null : null)
+  let changed = !same || seen !== !!state?.watch || live !== (state?.source || null)
   for (const r of Array.isArray(readings) ? readings : []) {
     const at = Number(r?.[0])
     const bpm = Math.round(Number(r?.[1]))
@@ -37,7 +41,7 @@ export function addHeart(state, wid, readings, { watch = false } = {}) {
     samples.splice(lo, 0, [at, bpm])
     changed = true
   }
-  return changed ? { wid, samples, watch: seen } : state
+  return changed ? { wid, samples, watch: seen, source: live } : state
 }
 
 /** The last reading when it is recent enough to show as now: { bpm, at } or null. */
@@ -46,19 +50,20 @@ export function lastHeart(state, now = Date.now()) {
   return last && now - last[0] < 60e3 ? { bpm: last[1], at: last[0] } : null
 }
 
-/** Whether the band has a curve to show for workout `wid`: the watch has sent it readings. */
+/** Whether the band has a curve to show for workout `wid`: a live source has sent it readings. */
 export const watchCurve = (state, wid) => !!state && state.wid === wid && state.watch && state.samples.length > 0
 
 /** Where the curve starts: the workout's start on the clock. A resume moves A.start on by the pause
  *  (lib/workout-pause.js), so the time paused is taken back off: the curve keeps the whole session. */
 export const heartOrigin = A => (Number(A?.start) || 0) - (Number(A?.pausedMs) || 0)
 
-/** Whether the workout screen shows the watch's heart band (components/HeartBand.jsx), and so whether
- *  the header's ♥ follows the watch (components/LiveHeartRate.jsx): one condition for both. A live
- *  session (not one logged afterwards or being edited) in the iPhone app (`ios`), with the Watch and
- *  Health modules on and the curve not switched off (Settings → Workout). */
+/** Whether the workout screen shows the heart band (components/HeartBand.jsx), and so whether the
+ *  header's ♥ follows it (components/LiveHeartRate.jsx): one condition for both. A live session (not
+ *  one logged afterwards or being edited) in the iPhone app (`ios`), with Health on and the curve not
+ *  switched off (Settings → Workout). No watch needed: AirPods through the iPhone's own session draw
+ *  it too, and the band itself waits for a live source's first reading (watchCurve). */
 export const heartBandShown = (S, A, { editing = false, ios = false } = {}) =>
-  !!A && !(A.backfill || editing) && ios && isOn(S, 'watch') && isOn(S, 'health') && S?.heartCurve !== false
+  !!A && !(A.backfill || editing) && ios && isOn(S, 'health') && S?.heartCurve !== false
 
 /** The workout a batch from the watch goes to: the one running here, and only when the batch names
  *  it. A batch without its workout (the watch not yet on one) goes nowhere: read back from Apple
@@ -76,7 +81,8 @@ export function onPhoneClock(readings, off) {
 export const sessionHeart = () => cur
 export function onSessionHeart(fn) { listeners.add(fn); return () => listeners.delete(fn) }
 
-/** Readings for workout `wid`, live from the watch (`watch: true`) or read back from Apple Health. */
+/** Readings for workout `wid`, live (`watch: true`, from `source` 'watch' or 'phone') or read back
+ *  from Apple Health. */
 export function feedHeart(wid, readings, opts) {
   if (wid == null) return
   const next = addHeart(cur, wid, readings, opts)

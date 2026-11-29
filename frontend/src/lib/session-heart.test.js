@@ -6,15 +6,26 @@ describe('addHeart', () => {
   it('keeps the readings in time order, once each, without nonsense', () => {
     let s = addHeart(null, 'w1', [[5000, 120], [1000, 100.4]])
     s = addHeart(s, 'w1', [[3000, 110], [5400, 121], [7000, 400], [8000, 'x'], [0, 90]])
-    expect(s).toEqual({ wid: 'w1', samples: [[1000, 100], [3000, 110], [5000, 120]], watch: false })
+    expect(s).toEqual({ wid: 'w1', samples: [[1000, 100], [3000, 110], [5000, 120]], watch: false, source: null })
   })
   it('starts again for another workout', () => {
     const s = addHeart(addHeart(null, 'w1', [[1000, 100]]), 'w2', [[9000, 140]])
-    expect(s).toEqual({ wid: 'w2', samples: [[9000, 140]], watch: false })
+    expect(s).toEqual({ wid: 'w2', samples: [[9000, 140]], watch: false, source: null })
   })
   it('gives back the same state when nothing is new', () => {
     const s = addHeart(null, 'w1', [[1000, 100]])
     expect(addHeart(s, 'w1', [[1200, 101]])).toBe(s)
+  })
+  it('keeps which live source measures the workout: the watch, or the iPhone\u2019s own session (AirPods)', () => {
+    const phone = addHeart(null, 'w1', [[1000, 100]], { watch: true, source: 'phone' })
+    expect(phone.source).toBe('phone')
+    expect(watchCurve(phone, 'w1')).toBe(true)
+    // read back from Apple Health afterwards: still the phone's
+    expect(addHeart(phone, 'w1', [[6000, 110]]).source).toBe('phone')
+    // the watch takes over: the last live source wins
+    expect(addHeart(phone, 'w1', [[9000, 120]], { watch: true }).source).toBe('watch')
+    // another workout starts with none
+    expect(addHeart(phone, 'w2', [[9000, 120]]).source).toBeNull()
   })
 })
 
@@ -35,8 +46,10 @@ describe('watchCurve', () => {
 describe('heartBandShown', () => {
   const S = { modules: {} }
   const A = { id: 'w1' }
-  it('is on for a live session in the iPhone app with the watch and Health modules on', () => {
+  it('is on for a live session in the iPhone app with the Health module on, the Watch module on or not', () => {
     expect(heartBandShown(S, A, { ios: true })).toBe(true)
+    // AirPods alone, through the iPhone's own session: no watch needed
+    expect(heartBandShown({ modules: { watch: false } }, A, { ios: true })).toBe(true)
   })
   it('is off on another platform, for a session logged afterwards or being edited, or without a workout', () => {
     expect(heartBandShown(S, A, { ios: false })).toBe(false)
@@ -44,8 +57,7 @@ describe('heartBandShown', () => {
     expect(heartBandShown(S, A, { ios: true, editing: true })).toBe(false)
     expect(heartBandShown(S, null, { ios: true })).toBe(false)
   })
-  it('is off with the Watch or Health module off, or the curve switched off', () => {
-    expect(heartBandShown({ modules: { watch: false } }, A, { ios: true })).toBe(false)
+  it('is off with the Health module off, or the curve switched off', () => {
     expect(heartBandShown({ modules: { health: false } }, A, { ios: true })).toBe(false)
     expect(heartBandShown({ modules: {}, heartCurve: false }, A, { ios: true })).toBe(false)
   })

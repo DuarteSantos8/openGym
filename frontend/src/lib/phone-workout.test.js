@@ -12,6 +12,7 @@ vi.mock('./health-sync.js', () => ({
 
 import { phoneSessionPlan, setSessionDeadline, liveHrPatches, noteRest, isLiveWorkout, startPhoneWorkout, liveHeartRate, _setPhonePluginForTest, FRESH_START_MS, WATCH_GRACE_MS } from './phone-workout.js'
 import { applyEvents, watchClaimed, _resetWatchSync } from './watch-sync.ts'
+import { sessionHeart, watchCurve } from './session-heart.js'
 import { writeWatchStatus } from './watch-settings.js'
 
 const now = 1_800_000_000_000
@@ -346,6 +347,18 @@ describe('the session with the workout', () => {
     expect(p.recover).toHaveBeenCalled()
     expect(p.start).not.toHaveBeenCalled()
     expect(p.end).not.toHaveBeenCalled()
+    stop()
+  })
+
+  // AirPods measured, the ♥ showed, but no curve: the band only drew the watch's readings.
+  it('the AirPods\' readings feed the curve under the progress bar, as the watch\'s do', async () => {
+    await begin()
+    S.setState({ S: { active: { id: 'w1', start: now, entries: [] }, workouts: [] } })
+    await flush()
+    p.listeners.heartRate({ bpm: 121, at: now + 5e3 })
+    expect(watchCurve(sessionHeart(), 'w1')).toBe(true)
+    expect(sessionHeart().source).toBe('phone')
+    expect(sessionHeart().samples).toContainEqual([now + 5e3, 121])
     stop()
   })
 
