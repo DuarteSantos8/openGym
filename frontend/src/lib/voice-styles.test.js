@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, test } from 'vitest'
-import { PACKS, MOMENTS, STYLE_IDS, cueStyleOf, linesFor, pickLine, setOwnLines, startOwnFrom, ownLines, hasOwnLines, _resetPicks, LINES_MAX, sampleLine, CUE_LEVELS, cueLevelOf, readNotesOn, LEVEL_COPY, NEWS } from './voice-styles.js'
+import { PACKS, MOMENTS, STYLE_IDS, cueStyleOf, linesFor, pickLine, setOwnLines, startOwnFrom, ownLines, hasOwnLines, _resetPicks, LINES_MAX, sampleLine, CUE_LEVELS, cueLevelOf, readNotesOn, shortSetsOn, stakesOn, LEVEL_COPY, NEWS, TRAINER } from './voice-styles.js'
 import { t } from './i18n-core.js'
 
 afterEach(() => _resetPicks())
@@ -89,16 +89,36 @@ describe('the lines that know the numbers', () => {
   })
   test('every line and level text has a translation, with its placeholders, in every pack', () => {
     const packs = import.meta.glob('../locales/*.js', { eager: true, import: 'default' })
-    const sources = [...Object.values(NEWS), ...Object.values(LEVEL_COPY).flat()]
+    const sources = [...Object.values(NEWS), ...Object.values(LEVEL_COPY).flat(), ...Object.values(TRAINER).flat()]
     const holes = s => (s.match(/\{\d\}/g) || []).sort().join()
+    const forms = v => (v && typeof v === 'object' ? Object.values(v) : [v]) // a plural key may hold the forms of its language
     expect(Object.keys(packs).length).toBe(29)
     for (const [file, pack] of Object.entries(packs)) {
       for (const src of sources) {
-        expect(String(pack[src] || '').trim(), `${file}: ${src}`).not.toBe('')
-        expect(holes(pack[src]), `${file}: ${src}`).toBe(holes(src))
+        expect(forms(pack[src]).length, `${file}: ${src}`).toBeGreaterThan(0)
+        for (const v of forms(pack[src])) {
+          expect(String(v || '').trim(), `${file}: ${src}`).not.toBe('')
+          expect(holes(v), `${file}: ${src}`).toBe(holes(src))
+        }
       }
     }
   })
+})
+
+test('trainer mode lines go through t() and keep their placeholders, with no em dash', () => {
+  expect(t(TRAINER.moves, '82.5 kilos')).toBe('It moves to 82.5 kilos next time.')
+  expect(t(TRAINER.stakes, 8, '82.5 kilos')).toBe('All 8 on the last one and it moves to 82.5 kilos.')
+  expect(t(TRAINER.allOfIt, 8)).toBe('8, and that was all of it.')
+  for (const l of Object.values(TRAINER).flat()) expect(l).not.toMatch(/—/)
+})
+
+test('the short-set number and the stakes are on until switched off', () => {
+  for (const [on, field] of [[shortSetsOn, 'cueShortSets'], [stakesOn, 'cueStakes']]) {
+    expect(on({})).toBe(true)
+    expect(on(undefined)).toBe(true)
+    expect(on({ [field]: false })).toBe(false)
+    expect(on({ [field]: 'no' })).toBe(true)
+  }
 })
 
 test('reading notes aloud is off until switched on', () => {

@@ -31,6 +31,24 @@ describe('voice lines in the packs', () => {
     expect(tn(FACT_LINES.weekMore, FACT_LINES.weekMore, 1)).toMatch(/^Ne manca 1 /)
   })
 
+  test('"sets left" and the extra-rep invite take the count in the form of the language', async () => {
+    const left = n => tn('{0} set left.', '{0} sets left.', n)
+    const rep = n => tn('{0} rep would be a new best at this weight. Only if it’s there.', '{0} reps would be a new best at this weight. Only if it’s there.', n)
+    await say('de')
+    expect([left(1), left(3)]).toEqual(['Noch 1 Satz.', 'Noch 3 Sätze.'])
+    await say('ru')
+    expect([left(1), left(2), left(5)]).toEqual(['Остался 1 подход.', 'Осталось 2 подхода.', 'Осталось 5 подходов.'])
+    expect([rep(9), rep(11)]).toEqual(['9 повторений стали бы новым рекордом на этом весе. Только если получится.', '11 повторений стали бы новым рекордом на этом весе. Только если получится.'])
+    await say('pl')
+    expect([left(1), left(2), left(5)]).toEqual(['Została 1 seria.', 'Zostały 2 serie.', 'Zostało 5 serii.'])
+    await say('ar')
+    expect([left(2), left(3)]).toEqual(['المتبقي 2 مجموعتان.', 'المتبقي 3 مجموعات.'])
+    await say('es')
+    expect([left(1), left(2)]).toEqual(['Queda 1 serie.', 'Quedan 2 series.'])
+    await say('pt-BR')
+    expect(t('A longer rest is there if you want it.')).toBe('Se quiser, pode descansar um pouco mais.')
+  })
+
   test('the rest line keeps the count in its own case: no "1 minuta" after a verb', async () => {
     await say('pl')
     expect(t(BRIEF.rest, durationWords(60))).toBe('Odpoczynek: 1 minuta. Przygotuj wszystko.')
