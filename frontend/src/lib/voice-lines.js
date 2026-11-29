@@ -31,6 +31,9 @@ const LINES = {
 /** One fact as a spoken line; '' for a kind not known. */
 export const factLine = (S, fact) => LINES[fact?.kind]?.(S, fact.vals || {}) || ''
 
+/** The kinds of `facts` whose line made it into `text`: only those count as said. */
+export const usedKinds = (S, facts, text) => facts.filter(f => { const l = factLine(S, f); return l && text.includes(l) }).map(f => f.kind)
+
 // lean: counts words badly in Chinese and Japanese; switch to speechMs if those packs read long.
 const words = s => s.split(/\s+/).length
 

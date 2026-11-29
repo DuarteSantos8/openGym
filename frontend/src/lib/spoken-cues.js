@@ -35,7 +35,7 @@ import { viewEntry, exUnitOf, shownWeight } from './ex-unit.js'
 import { speak, hush, voiceOpts, speechRateNum } from './speech.js'
 import { useCaption, caption } from './voice-caption.js'
 import { isNatural } from './natural-voice.js'
-import { weightWords, speechMs, factLine, startText, finishText } from './voice-lines.js'
+import { weightWords, speechMs, factLine, startText, finishText, usedKinds } from './voice-lines.js'
 import { factsFor } from './voice-facts.js'
 import { rankFacts, noteSaid } from './voice-news.js'
 import { prepareNative } from './rest-alert.js'
@@ -256,7 +256,6 @@ function writeSaid(list) { try { saidSet(JSON.stringify(list)) } catch { /* stor
 let milestonesSaid = []
 // The facts whose line made it into the spoken text (the word budget cuts the rest).
 // lean: a substring match, so a line that is part of another would count; compare per fact if lines ever nest.
-const usedKinds = (S, facts, text) => facts.filter(f => { const l = factLine(S, f); return l && text.includes(l) }).map(f => f.kind)
 
 // What beat last time, in words: "1 rep", "2.5 kilos" (the unit the exercise is shown in).
 function beatLine(S, entry, beat) {
@@ -453,7 +452,7 @@ export const cues = {
       const said = readSaid()
       const all = factsFor(S, 'finish', { now: w.end, workout: w })
         .filter(f => !(f.kind === 'milestone' && milestonesSaid.some(m => m.what === f.vals.what && m.n === f.vals.n)))
-      const facts = rankFacts(all, said, { max: 3 })
+      const facts = rankFacts(all, said, { max: 3, at: w.start })
       const text = finishText(S, facts, min)
       say(S, text)
       writeSaid(noteSaid(said, usedKinds(S, facts, text), w.start))

@@ -36,6 +36,30 @@ describe('voice-news', () => {
     expect(kinds(rankFacts([{ kind: 'streak' }], said, { max: 2 }))).toEqual(['streak']);
   });
 
+  it('a kind said at this workout start is not said again at its finish', () => {
+    const said = noteSaid([], ['weekCount', 'dayPart'], 5);
+    expect(kinds(rankFacts([{ kind: 'weekCount' }, { kind: 'streak' }, { kind: 'dayPart' }], said, { max: 2, at: 5 }))).toEqual(['dayPart', 'streak']);
+    expect(kinds(rankFacts([{ kind: 'weekCount' }], said, { max: 2, at: 6 }))).toEqual(['weekCount']);
+  });
+
+  it('records and milestone are never cooled', () => {
+    let said = [];
+    for (const at of [1, 2, 3]) said = noteSaid(said, ['records', 'milestone'], at);
+    expect(kinds(rankFacts([{ kind: 'records' }, { kind: 'milestone' }], said, { max: 2 }))).toEqual(['milestone', 'records']);
+  });
+
+  it('under 3 workouts in the said list nothing is cooled', () => {
+    let said = [];
+    for (const at of [1, 2]) said = noteSaid(said, ['streak'], at);
+    expect(kinds(rankFacts([{ kind: 'streak' }], said, { max: 1 }))).toEqual(['streak']);
+  });
+
+  it('a cooled kind\'s slot goes to the next-ranked fact', () => {
+    let said = [];
+    for (const at of [1, 2, 3]) said = noteSaid(said, ['trend4w'], at);
+    expect(kinds(rankFacts([{ kind: 'trend4w' }, { kind: 'streak' }, { kind: 'weekCount' }], said, { max: 2 }))).toEqual(['streak', 'weekCount']);
+  });
+
   it('dayPart stays first and free', () => {
     const out = rankFacts([{ kind: 'weekCount' }, { kind: 'dayPart' }], [], { max: 1 });
     expect(kinds(out)).toEqual(['dayPart', 'weekCount']);

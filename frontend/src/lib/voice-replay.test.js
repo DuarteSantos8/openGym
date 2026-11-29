@@ -3,20 +3,20 @@
 import { describe, expect, it } from 'vitest'
 import { factsFor } from './voice-facts.js'
 import { rankFacts, noteSaid } from './voice-news.js'
-import { startText, finishText, factLine } from './voice-lines.js'
+import { startText, finishText, factLine, usedKinds } from './voice-lines.js'
 import { isoOf } from './format.js'
 
-const usedKinds = (S, facts, text) => facts.filter(f => { const l = factLine(S, f); return l && text.includes(l) }).map(f => f.kind)
+const BENCH = '0025', SQUAT = '0043' // catalogue ids
 const ROUTINES = [{ id: 'push', name: 'Push' }, { id: 'pull', name: 'Pull' }, { id: 'legs', name: 'Legs' }]
 const sets = (w, n = 3) => Array.from({ length: n }, (_, i) => ({ w, r: 8, done: true, at: i + 1 }))
 
 function workout(day, hour, k, over = {}) {
   const start = new Date(day.getFullYear(), day.getMonth(), day.getDate(), hour, 5).getTime()
   const r = ROUTINES[k % 3]
-  const bench = r.id === 'push'
+  const id = { push: BENCH, pull: 'other', legs: SQUAT }[r.id]
   return {
     d: isoOf(new Date(start)), start, end: start + 55 * 60000, routineId: r.id, name: r.name,
-    entries: [{ id: bench ? 'bench' : 'other', rid: r.id, sets: sets(bench ? 60 + k * 1.25 : 40 + k) }], ...over
+    entries: [{ id, rid: r.id, sets: sets(60 + k * 1.25) }], ...over
   }
 }
 
@@ -25,25 +25,33 @@ const older = Array.from({ length: 72 }, (_, i) => workout(new Date(2026, 2, 16 
 // 30 workouts from Monday 2026-08-31: 3 or 4 a week, the sixth week missed. Day offsets from the Monday.
 const WEEKS = [[0, 2, 4], [0, 2, 4], [0, 2, 4], [0, 1, 3, 5], [0, 2, 4], [], [0, 1, 3, 5], [0, 1, 3, 5], [0, 2, 4], [0, 2, 4]]
 const HOURS = [7, 12, 18, 22, 9, 15, 20, 6]
-const RECORDS = [11, 21]
+const RECORDS = [12, 21] // Push days (index % 3 is 0)
 const plan = WEEKS.flatMap((offs, wi) => offs.map(o => new Date(2026, 7, 31 + wi * 7 + o)))
 
 function replay() {
-  const S0 = { unit: 'kg', cueStyle: 'plain', customEx: [{ id: 'bench', n: 'Bench Press' }, { id: 'other', n: 'Row' }], workouts: [...older] }
+  const S0 = { unit: 'kg', cueStyle: 'plain', customEx: [{ id: 'other', n: 'Row' }], workouts: [...older] }
   let said = []
   const lines = []
   plan.forEach((day, i) => {
     const k = 72 + i
-    const w = workout(day, HOURS[i % HOURS.length], k, RECORDS.includes(i) ? { prs: ['bench'] } : {})
+    const w = workout(day, HOURS[i % HOURS.length], k, RECORDS.includes(i) ? { prs: [BENCH] } : {})
     const S = { ...S0, active: { start: w.start, entries: w.entries } }
-    const startFacts = rankFacts(factsFor(S, 'start', { now: w.start }), said, { max: 2 })
+    // The sets are ticked one by one; a rung crossed is said at that rest and dropped at the finish (R5).
+    const crossed = []
+    w.entries[0].sets.forEach((_, j) => {
+      const sets = w.entries[0].sets.map((x, n) => ({ ...x, done: n <= j }))
+      const ms = factsFor({ ...S0, active: { start: w.start, entries: [{ ...w.entries[0], sets }] } }, 'set', { now: w.start }).find(f => f.kind === 'milestone')
+      if (ms) { crossed.push(ms.vals); lines.push({ text: `${w.d} set: ${factLine(S, ms)}` }) }
+    })
+    const startFacts = rankFacts(factsFor(S, 'start', { now: w.start }), said, { max: 2, at: w.start })
     const st = startText(S, startFacts)
     said = noteSaid(said, usedKinds(S, startFacts, st), w.start)
     lines.push({ text: `${w.d} start: ${st}`, kinds: usedKinds(S, startFacts, st) })
-    const finishFacts = rankFacts(factsFor(S, 'finish', { now: w.end, workout: w }), said, { max: 3 })
+    const all = factsFor(S, 'finish', { now: w.end, workout: w }).filter(f => !(f.kind === 'milestone' && crossed.some(m => m.what === f.vals.what && m.n === f.vals.n)))
+    const finishFacts = rankFacts(all, said, { max: 3, at: w.start })
     const ft = finishText(S, finishFacts, 55)
     said = noteSaid(said, usedKinds(S, finishFacts, ft), w.start)
-    lines.push({ text: `${w.d} finish: ${ft}` })
+    lines.push({ text: `${w.d} finish: ${ft}`, finish: true })
     S0.workouts.push(w)
   })
   return lines
@@ -68,7 +76,15 @@ describe('voice replay', () => {
     }
   })
 
+  it('a finish never repeats a sentence of its own start', () => {
+    for (let i = 0; i < lines.length; i++) {
+      if (!lines[i].finish) continue
+      const start = lines[i - 1].text.split(' start: ')[1]
+      for (const sentence of lines[i].text.split(' finish: ')[1].split(/(?<=\.)\s/).slice(1, -1)) expect(start, sentence).not.toContain(sentence)
+    }
+  })
+
   it('every finish is 70 words or fewer', () => {
-    for (const l of lines.filter(l => !l.kinds)) expect(l.text.split(' finish: ')[1].split(/\s+/).length).toBeLessThanOrEqual(70)
+    for (const l of lines.filter(l => l.finish)) expect(l.text.split(' finish: ')[1].split(/\s+/).length).toBeLessThanOrEqual(70)
   })
 })

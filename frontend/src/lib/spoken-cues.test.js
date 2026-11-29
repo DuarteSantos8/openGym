@@ -559,6 +559,15 @@ describe('the start line and the recap (#1393)', () => {
     expect(JSON.parse(store).map(x => x.kind)).toEqual(expect.arrayContaining(['dayPart', 'weekCount']))
     expect(JSON.parse(store).every(x => x.at === 777)).toBe(true)
   })
+  test('the recap does not repeat a start fact', () => {
+    memory()
+    const s = st(); s.active.start = 777
+    bindCueState(() => s)
+    cues.began()
+    speak.mockClear()
+    cues.finished(s, w(777))
+    expect(said().join(' ')).not.toMatch(/Workout 1 this week/)
+  })
   test('"Records and the end" says no start line, but says the recap', () => {
     memory()
     const s = st({ cueLevel: 'end' })
