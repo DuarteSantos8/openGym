@@ -28,7 +28,7 @@ export function speakableNote(text, maxMs = 30000, rate = 1, hard = false) {
       if (out) return out
       let n = 1
       while (n < sentence.length && speechMs(sentence.slice(0, n), rate) < maxMs) n++
-      const head = sentence.slice(0, n)
+      const head = sentence.slice(0, hard && n > 1 ? n - 1 : n) // the first char that crosses is out under a ceiling
       const sp = head.lastIndexOf(' ')
       return (sp > head.length / 2 ? head.slice(0, sp) : head).trim() // a far-back space (mixed scripts) is no word end
     }

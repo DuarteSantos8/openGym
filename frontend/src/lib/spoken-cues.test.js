@@ -821,13 +821,14 @@ describe('the exercise briefing (#1393)', () => {
         expect(said().at(-1)).toBe('A'.repeat(150) + '.')
         expect(talk()).toBeLessThan(18000)
       })
-      test('a slow voice gets a shorter note in the same room', () => {
-        const s = mk(); s.speechRate = 'fast'
-        const slow = mk()
-        fresh(slow); cues.restStarted(0, 0, 30)
-        const slowNote = said().at(-1)
-        fresh(s); cues.restStarted(0, 0, 30)
-        expect(said().at(-1).length).toBeGreaterThan(slowNote.length) // 1.25x says more in the same time
+      test('a faster voice fills the same room: the note is measured at the voice’s rate', () => {
+        const st = mk(); st.speechRate = 'fast'
+        st.active.entries[1].target.note = Array(30).fill('Push hard now.').join(' ')
+        fresh(st); cues.restStarted(0, 0, 30)
+        const [brief, note] = said()
+        const room = 30000 - speechMs(brief, 1.25) - 12000
+        expect(speechMs(note, 1.25)).toBeLessThan(room)
+        expect(speechMs(note, 1.25)).toBeGreaterThan(room - 2000) // cut at 1x it would stop near 0.8 of the room
       })
       test('a long rest reads the note in full, and "10 seconds" is said once the queue is empty', () => {
         fresh(mk)

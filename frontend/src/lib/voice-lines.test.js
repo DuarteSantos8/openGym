@@ -55,6 +55,8 @@ describe('voice-lines', () => {
     expect(speechMs(speakableNote(two, 15000, 1, true))).toBeLessThan(15000)
     expect(speakableNote(two, 15000, 1, true)).toBe('A'.repeat(206) + '.') // the crossing sentence is dropped
     expect(speakableNote(two, 15000)).toBe(two) // the plain cap keeps it whole
+    const solid = 'X'.repeat(300) // no space to cut at: still under the ceiling
+    expect(speechMs(speakableNote(solid, 5000, 1, true))).toBeLessThan(5000)
     const words = Array.from({ length: 40 }, (_, i) => 'word' + i).join(' ') + '.'
     expect(speechMs(speakableNote(words, 12000, 0.5, true), 0.5)).toBeLessThanOrEqual(12000)
     expect(speechMs(speakableNote(words, 12000, 1, true), 1)).toBeLessThanOrEqual(12000)

@@ -4658,6 +4658,9 @@ export const PT_BR_OVERRIDES = {
   "{0} sets, starting with {1}.": "{0} séries, começando com {1}.",
   "You have {0} to rest. Get everything ready.": "Você tem {0} de descanso. Prepare tudo.",
   "Read my notes": "Ler minhas notas",
+  "About {0} lifted this week, more than at this point last week.": "Você levantou cerca de {0} esta semana, mais do que no mesmo ponto da semana passada.",
+  "{0} round.": "{0} rodada.",
+  "{0} rounds.": "{0} rodadas.",
 }
 
 export default { ...pt, ...PT_BR_OVERRIDES }
