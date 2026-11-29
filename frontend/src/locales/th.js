@@ -157,6 +157,8 @@ export default {
   "Workout {0} this week.": "สัปดาห์นี้ซ้อมครั้งที่ {0}",
   "{0} this week, {1} at this point last week.": "สัปดาห์นี้ {0} ส่วนสัปดาห์ที่แล้วช่วงเดียวกัน {1}",
   "{0} times {1}": "{0} คูณ {1}",
+  "{0}, then {1}": "{0} จากนั้น {1}",
+  "{0}, at {1}": "{0} ที่ {1}",
   "Last week at this point, it was {0} workout.": "สัปดาห์ที่แล้ว ณ จุดนี้ คุณออกกำลังกาย {0} ครั้ง",
   "Last week at this point, it was {0} workouts.": "สัปดาห์ที่แล้ว ณ จุดนี้ คุณออกกำลังกาย {0} ครั้ง",
   "{0} lifted this week, more than at this point last week.": "สัปดาห์นี้ยกไปแล้ว {0} มากกว่าช่วงเดียวกันของสัปดาห์ที่แล้ว",

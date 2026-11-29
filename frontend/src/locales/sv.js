@@ -157,6 +157,8 @@ export default {
   "Workout {0} this week.": "Pass {0} den här veckan.",
   "{0} this week, {1} at this point last week.": "{0} den här veckan, {1} vid samma punkt förra veckan.",
   "{0} times {1}": "{0} gånger {1}",
+  "{0}, then {1}": "{0}, sedan {1}",
+  "{0}, at {1}": "{0}, vid {1}",
   "Last week at this point, it was {0} workout.": "Förra veckan vid den här tiden var det {0} pass.",
   "Last week at this point, it was {0} workouts.": "Förra veckan vid den här tiden var det {0} pass.",
   "{0} lifted this week, more than at this point last week.": "{0} lyfta den här veckan, mer än vid samma punkt förra veckan.",

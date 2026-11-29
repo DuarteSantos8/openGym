@@ -4,6 +4,8 @@ import { FACT_LINES, CLOSERS, NEWS } from './voice-styles.js'
 import { _setLangState } from './i18n-core.js'
 import de from '../locales/de.js'
 import ru from '../locales/ru.js'
+import fr from '../locales/fr.js'
+import tr from '../locales/tr.js'
 
 const S = { unit: 'kg' }
 
@@ -111,16 +113,26 @@ describe('speakableNote', () => {
   it('drops symbols and emoji, and keeps the words', () => {
     const out = speakableNote('SESIÓN: máx. ~75 min · 4x8 → RIR 2 💪 *tempo* #3 a_b | c')
     expect(out).not.toMatch(/[~·→*#_|💪]/u)
-    expect(out).toContain('4 times 8 to RIR 2')
+    expect(out).toContain('4 times 8, then RIR 2')
     expect(out).toContain('RIR 2')
   })
   it('reads gym shorthand: times, at, to; links dropped', () => {
-    expect(speakableNote('Do 3x10 @ 80kg')).toBe('Do 3 times 10 at 80kg.')
-    expect(speakableNote('4 × 8 then 80 → 85')).toBe('4 times 8 then 80 to 85.')
-    expect(speakableNote('4x8 -> RIR 2')).toBe('4 times 8 to RIR 2.')
+    expect(speakableNote('Do 3x10 @ 80kg')).toBe('Do 3 times 10, at 80kg.')
+    expect(speakableNote('4 × 8 then 80 → 85')).toBe('4 times 8 then 80, then 85.')
+    expect(speakableNote('4x8 -> RIR 2')).toBe('4 times 8, then RIR 2.')
     expect(speakableNote('See https://example.com/x and www.example.org now')).toBe('See and now.')
     expect(speakableNote('Pause @\n→ Squeeze')).toBe('Pause. Squeeze.')
+    expect(speakableNote('60 → 70 → 80')).toBe('60, then 70, then 80.')
+    expect(speakableNote('3x10 @ 80 @ RPE 8')).toBe('3 times 10, at 80, at RPE 8.')
+    expect(speakableNote('4\nx 8')).toBe('4. x 8.')
     expect(speakableNote('box 4xl size')).toBe('box 4xl size.')
+  })
+  it('uses note-only words, not the range or place keys', () => {
+    try {
+      _setLangState('fr', fr); expect(speakableNote('4x8 → RIR 2')).toBe('4 fois 8, puis RIR 2.')
+      _setLangState('ru', ru); expect(speakableNote('3x10 @ 80')).toBe('3 по 10, при 80.')
+      _setLangState('tr', tr); expect(speakableNote('3x10 @ 80kg')).toBe('3 çarpı 10, 80kg ile.')
+    } finally { _setLangState('en', null) }
   })
   it('turns line breaks into sentence ends', () => {
     expect(speakableNote('Grip wide\nElbows in.\n\nPause at the bottom')).toBe('Grip wide. Elbows in. Pause at the bottom.')

@@ -159,6 +159,8 @@ export default {
   "Workout {0} this week.": "Allenamento {0} questa settimana.",
   "{0} this week, {1} at this point last week.": "{0} questa settimana, {1} allo stesso punto della settimana scorsa.",
   "{0} times {1}": "{0} per {1}",
+  "{0}, then {1}": "{0}, poi {1}",
+  "{0}, at {1}": "{0}, a {1}",
   "Last week at this point, it was {0} workout.": "La settimana scorsa a questo punto, era {0} allenamento.",
   "Last week at this point, it was {0} workouts.": "La settimana scorsa a questo punto, erano {0} allenamenti.",
   "{0} lifted this week, more than at this point last week.": "Questa settimana hai sollevato {0}, più che allo stesso punto della settimana scorsa.",

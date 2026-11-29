@@ -157,6 +157,8 @@ export default {
   "Workout {0} this week.": "本周第 {0} 次训练。",
   "{0} this week, {1} at this point last week.": "本周 {0}，上周同一时间点是 {1} 次。",
   "{0} times {1}": "{0} 乘 {1}",
+  "{0}, then {1}": "{0}，然后 {1}",
+  "{0}, at {1}": "{0}，按 {1}",
   "Last week at this point, it was {0} workout.": "上周此时，你完成了 {0} 次训练。",
   "Last week at this point, it was {0} workouts.": "上周此时，你完成了 {0} 次训练。",
   "{0} lifted this week, more than at this point last week.": "本周已举起 {0}，比上周同一时间点更多。",

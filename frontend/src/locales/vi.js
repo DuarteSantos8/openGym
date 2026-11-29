@@ -157,6 +157,8 @@ export default {
   "Workout {0} this week.": "Buổi tập thứ {0} trong tuần này.",
   "{0} this week, {1} at this point last week.": "Tuần này {0}, cùng thời điểm tuần trước là {1}.",
   "{0} times {1}": "{0} nhân {1}",
+  "{0}, then {1}": "{0}, sau đó {1}",
+  "{0}, at {1}": "{0}, ở {1}",
   "Last week at this point, it was {0} workout.": "Tuần trước vào thời điểm này, bạn có {0} buổi tập.",
   "Last week at this point, it was {0} workouts.": "Tuần trước vào thời điểm này, bạn có {0} buổi tập.",
   "{0} lifted this week, more than at this point last week.": "Tuần này bạn đã nâng {0}, nhiều hơn cùng thời điểm tuần trước.",

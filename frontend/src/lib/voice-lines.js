@@ -25,10 +25,10 @@ export const speechMs = (text, rate = 1) => Math.round((350 + String(text || '')
 export function speakableNote(text, maxMs = 30000, rate = 1, hard = false) {
   // Gym shorthand first, while the symbols are still there (R51): links go, "a @ b" and "a → b" become words, "3x10" "3 times 10".
   const W = '([\\p{L}\\p{N}]+(?:[.,]\\p{N}+)*)'
-  const words = String(text || '').replace(/(?:https?:\/\/|www\.)\S+/gi, ' ')
-    .replace(new RegExp(`${W}[ \\t]*@[ \\t]*${W}`, 'gu'), (_, a, b) => t('{0} at {1}', a, b))
-    .replace(new RegExp(`${W}[ \\t]*(?:→|->)[ \\t]*${W}`, 'gu'), (_, a, b) => t('{0} to {1}', a, b))
-    .replace(/(?<![\p{L}\p{N}.,])(\d+(?:[.,]\d+)?)\s*[x×]\s*(\d+(?:[.,]\d+)?)(?![.,]?\d)/gu, (_, a, b) => t('{0} times {1}', a, b))
+  // A chain ("60 → 70 → 80") shares its middle word, so each pass converts one link until none is left.
+  const link = (str, sep, key) => { for (let prev = ''; prev !== str;) { prev = str; str = str.replace(new RegExp(`${W}[ \\t]*${sep}[ \\t]*${W}`, 'gu'), (_, a, b) => t(key, a, b)) } return str }
+  const words = link(link(String(text || '').replace(/(?:https?:\/\/|www\.)\S+/gi, ' '), '@', '{0}, at {1}'), '(?:→|->)', '{0}, then {1}')
+    .replace(/(?<![\p{L}\p{N}.,])(\d+(?:[.,]\d+)?)[ \t]*[x×][ \t]*(\d+(?:[.,]\d+)?)(?![.,]?\d)/gu, (_, a, b) => t('{0} times {1}', a, b))
   const flat = words.replace(/->|[·•→@~*#_|\uFE0F\u200D\u20E3]|\p{Extended_Pictographic}|\p{Emoji_Modifier}|\p{Regional_Indicator}/gu, ' ')
     .split(/[\r\n]+/).map(l => l.replace(/\s+/g, ' ').trim()).filter(l => /[\p{L}\p{N}]/u.test(l))
     .map(l => l.replace(/[,;:]$/, '.')).map(l => (/[.!?…。！？।؟۔]$/.test(l) ? l : l + '.')).join(' ')

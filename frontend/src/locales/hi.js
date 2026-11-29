@@ -157,6 +157,8 @@ export default {
   "Workout {0} this week.": "इस हफ़्ते की कसरत संख्या {0}।",
   "{0} this week, {1} at this point last week.": "इस हफ़्ते {0}, पिछले हफ़्ते इसी समय तक {1}।",
   "{0} times {1}": "{0} गुणा {1}",
+  "{0}, then {1}": "{0}, फिर {1}",
+  "{0}, at {1}": "{0}, {1} पर",
   "Last week at this point, it was {0} workout.": "पिछले हफ़्ते इस समय तक {0} वर्कआउट हुआ था।",
   "Last week at this point, it was {0} workouts.": "पिछले हफ़्ते इस समय तक {0} वर्कआउट हुए थे।",
   "{0} lifted this week, more than at this point last week.": "इस हफ़्ते {0} उठाया, पिछले हफ़्ते इसी समय से ज़्यादा।",

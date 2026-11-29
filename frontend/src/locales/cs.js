@@ -157,6 +157,8 @@ export default {
   "Workout {0} this week.": "Trénink č. {0} tento týden.",
   "{0} this week, {1} at this point last week.": "Tento týden {0}, ve stejném bodě minulého týdne {1}.",
   "{0} times {1}": "{0} krát {1}",
+  "{0}, then {1}": "{0}, potom {1}",
+  "{0}, at {1}": "{0}, při {1}",
   "Last week at this point, it was {0} workout.": "Minulý týden v tuto dobu to byl {0} trénink.",
   "Last week at this point, it was {0} workouts.": {"one": "Minulý týden v tuto dobu to byl {0} trénink.", "few": "Minulý týden v tuto dobu to byly {0} tréninky.", "many": "Minulý týden v tuto dobu to bylo {0} tréninku.", "other": "Minulý týden v tuto dobu to bylo {0} tréninků."},
   "{0} lifted this week, more than at this point last week.": "Tento týden zvednuto {0}, víc než ve stejném bodě minulého týdne.",

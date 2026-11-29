@@ -155,6 +155,8 @@ export default {
   "Workout {0} this week.": "Træning {0} i denne uge.",
   "{0} this week, {1} at this point last week.": "{0} i denne uge, {1} på samme tidspunkt sidste uge.",
   "{0} times {1}": "{0} gange {1}",
+  "{0}, then {1}": "{0}, derefter {1}",
+  "{0}, at {1}": "{0}, ved {1}",
   "Last week at this point, it was {0} workout.": "I sidste uge på dette tidspunkt var det {0} træning.",
   "Last week at this point, it was {0} workouts.": "I sidste uge på dette tidspunkt var det {0} træninger.",
   "{0} lifted this week, more than at this point last week.": "{0} løftet i denne uge, mere end på samme tidspunkt sidste uge.",
