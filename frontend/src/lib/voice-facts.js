@@ -98,7 +98,9 @@ export function factsFor(S, moment, { now, workout } = {}) {
 
   if (moment === 'start') {
     // Like with like: the best estimate of the newest 14 days against the 14 before, so a light/heavy pattern that has not changed says nothing.
-    const best = (id, lo, hi) => saved.filter(w => workoutAt(w) > now - hi * DAY && workoutAt(w) <= now - lo * DAY)
+    // Cut by day, not by hour: a session exactly 14 days back is always in the older half.
+    const dayAgo = n => isoOf(new Date(now - n * DAY))
+    const best = (id, lo, hi) => saved.filter(w => w.d > dayAgo(hi) && w.d <= dayAgo(lo))
       .flatMap(w => (w.entries || []).filter(e => e?.id === id && !entryExcluded(w, e)).map(e => bestSetOf(e)?.est))
       .filter(Number.isFinite).reduce((m, x) => Math.max(m, x), -Infinity)
     for (const e of S.active?.entries || []) {

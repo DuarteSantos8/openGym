@@ -1,22 +1,22 @@
-2026-08-31 start: Good morning. Let’s get to work. Your estimated max on barbell bench press is up 10 kilos over 4 weeks. 24 weeks in a row.
+2026-08-31 start: Good morning. Let’s get to work. Your estimated max on barbell bench press is up 5 kilos over 4 weeks. 24 weeks in a row.
 2026-08-31 finish: Done in 55 minutes. 3,600 kilos lifted this week, more than at this point last week. More work than your usual Push. Good work.
-2026-09-02 start: Good afternoon. Let’s get to work. Your estimated max on Row is up 10 kilos over 4 weeks. Workout 2 this week.
+2026-09-02 start: Good afternoon. Let’s get to work. Your estimated max on Row is up 5 kilos over 4 weeks. Workout 2 this week.
 2026-09-02 finish: Done in 55 minutes. 7,230 kilos lifted this week, more than at this point last week. More work than your usual Pull. Good work.
 2026-09-04 start: Good evening. Let’s get to work. Your estimated max on barbell full squat is up 5 kilos over 4 weeks. 25 weeks in a row.
 2026-09-04 finish: Done in 55 minutes. 10,890 kilos lifted this week, more than at this point last week. More work than your usual Legs. Workout 3 this week. Good work.
 2026-09-07 start: A late one. Let’s get to work. 25 weeks in a row.
 2026-09-07 finish: Done in 55 minutes. Good work.
-2026-09-09 start: Good morning. Let’s get to work. Your estimated max on Row is up 10 kilos over 4 weeks. 26 weeks in a row.
+2026-09-09 start: Good morning. Let’s get to work. Your estimated max on Row is up 5 kilos over 4 weeks. 26 weeks in a row.
 2026-09-09 finish: Done in 55 minutes. 7,410 kilos lifted this week, more than at this point last week. More work than your usual Pull. Workout 2 this week. Good work.
-2026-09-11 start: Good afternoon. Let’s get to work. Your estimated max on barbell full squat is up 10 kilos over 4 weeks. Workout 3 this week.
+2026-09-11 start: Good afternoon. Let’s get to work. Your estimated max on barbell full squat is up 5 kilos over 4 weeks. Workout 3 this week.
 2026-09-11 finish: Done in 55 minutes. 11,160 kilos lifted this week, more than at this point last week. More work than your usual Legs. Good work.
 2026-09-14 start: Good evening. Let’s get to work. Your estimated max on barbell bench press is up 5 kilos over 4 weeks. 26 weeks in a row.
 2026-09-14 finish: Done in 55 minutes. 3,780 kilos lifted this week, more than at this point last week. More work than your usual Push. Good work.
 2026-09-16 start: Good morning. Let’s get to work. 27 weeks in a row. Workout 2 this week.
 2026-09-16 finish: Done in 55 minutes. Good work.
-2026-09-18 start: Good morning. Let’s get to work. Your estimated max on barbell full squat is up 10 kilos over 4 weeks. 27 weeks in a row.
+2026-09-18 start: Good morning. Let’s get to work. Your estimated max on barbell full squat is up 5 kilos over 4 weeks. 27 weeks in a row.
 2026-09-18 finish: Done in 55 minutes. 11,430 kilos lifted this week, more than at this point last week. More work than your usual Legs. Workout 3 this week. Good work.
-2026-09-21 start: Good afternoon. Let’s get to work. Your estimated max on barbell bench press is up 10 kilos over 4 weeks.
+2026-09-21 start: Good afternoon. Let’s get to work. Your estimated max on barbell bench press is up 5 kilos over 4 weeks.
 2026-09-21 finish: Done in 55 minutes. 3,870 kilos lifted this week, more than at this point last week. More work than your usual Push. Good work.
 2026-09-22 start: Good evening. Let’s get to work. 2 workouts this week, 1 at this point last week. Your estimated max on Row is up 10 kilos over 4 weeks.
 2026-09-22 finish: Done in 55 minutes. 7,770 kilos lifted this week, more than at this point last week. More work than your usual Pull. Good work.
@@ -31,32 +31,32 @@
 2026-09-30 finish: Done in 55 minutes. 8,010 kilos lifted this week, more than at this point last week. Good work.
 2026-10-02 start: Good morning. Let’s get to work. 29 weeks in a row. Workout 3 this week.
 2026-10-02 finish: Done in 55 minutes. Good work.
-2026-10-12 start: Good morning. Let’s get to work. Your estimated max on Row is up 5 kilos over 4 weeks. 29 weeks in a row.
+2026-10-12 start: Good morning. Let’s get to work. 29 weeks in a row.
 2026-10-12 finish: Done in 55 minutes. Good work.
 2026-10-13 start: Good afternoon. Let’s get to work. Your estimated max on barbell full squat is up 5 kilos over 4 weeks. 30 weeks in a row.
 2026-10-13 finish: Done in 55 minutes. Workout 2 this week. Good work.
 2026-10-15 start: Good evening. Let’s get to work. Your estimated max on barbell bench press is up 5 kilos over 4 weeks. Workout 3 this week.
 2026-10-15 set: 250,000 kilos lifted, all time.
 2026-10-15 finish: Done in 55 minutes. Good work.
-2026-10-17 start: A late one. Let’s get to work. 30 weeks in a row. Workout 4 this week.
-2026-10-17 finish: Done in 55 minutes. Good work.
-2026-10-19 start: Good morning. Let’s get to work. Your estimated max on barbell full squat is up 5 kilos over 4 weeks. 30 weeks in a row.
+2026-10-17 start: A late one. Let’s get to work. Your estimated max on Row is up 5 kilos over 4 weeks. 30 weeks in a row.
+2026-10-17 finish: Done in 55 minutes. Workout 4 this week. Good work.
+2026-10-19 start: Good morning. Let’s get to work. 30 weeks in a row.
 2026-10-19 finish: Done in 55 minutes. 4,200 kilos lifted this week, more than at this point last week. Good work.
 2026-10-20 start: Good afternoon. Let’s get to work. Your estimated max on barbell bench press is up 5 kilos over 4 weeks. 31 weeks in a row.
 2026-10-20 finish: Done in 55 minutes. A new best on barbell bench press today. 8,430 kilos lifted this week, more than at this point last week. Workout 2 this week. Good work.
 2026-10-22 start: Good evening. Let’s get to work. Your estimated max on Row is up 10 kilos over 4 weeks. Workout 3 this week.
 2026-10-22 finish: Done in 55 minutes. 12,690 kilos lifted this week, more than at this point last week. Good work.
-2026-10-24 start: Good morning. Let’s get to work. 31 weeks in a row. Workout 4 this week.
-2026-10-24 finish: Done in 55 minutes. Good work.
-2026-10-26 start: Good morning. Let’s get to work. Your estimated max on barbell bench press is up 10 kilos over 4 weeks. 31 weeks in a row.
+2026-10-24 start: Good morning. Let’s get to work. Your estimated max on barbell full squat is up 10 kilos over 4 weeks. 31 weeks in a row.
+2026-10-24 finish: Done in 55 minutes. Workout 4 this week. Good work.
+2026-10-26 start: Good morning. Let’s get to work. 31 weeks in a row.
 2026-10-26 finish: Done in 55 minutes. 4,320 kilos lifted this week, more than at this point last week. Good work.
 2026-10-28 start: Good afternoon. Let’s get to work. Your estimated max on Row is up 10 kilos over 4 weeks. 32 weeks in a row.
 2026-10-28 finish: Done in 55 minutes. 8,670 kilos lifted this week, more than at this point last week. Workout 2 this week. Good work.
 2026-10-30 start: Good evening. Let’s get to work. Your estimated max on barbell full squat is up 10 kilos over 4 weeks. Workout 3 this week.
 2026-10-30 finish: Done in 55 minutes. 13,050 kilos lifted this week, more than at this point last week. Good work.
-2026-11-02 start: A late one. Let’s get to work. Workout number 100. 32 weeks in a row.
+2026-11-02 start: A late one. Let’s get to work. Workout number 100. Your estimated max on barbell bench press is up 10 kilos over 4 weeks.
 2026-11-02 finish: Done in 55 minutes. Good work.
-2026-11-04 start: Good morning. Let’s get to work. Your estimated max on Row is up 10 kilos over 4 weeks. 33 weeks in a row.
-2026-11-04 finish: Done in 55 minutes. 8,850 kilos lifted this week, more than at this point last week. Workout 2 this week. Good work.
+2026-11-04 start: Good morning. Let’s get to work. 33 weeks in a row. Workout 2 this week.
+2026-11-04 finish: Done in 55 minutes. 8,850 kilos lifted this week, more than at this point last week. Good work.
 2026-11-06 start: Good afternoon. Let’s get to work. Your estimated max on barbell full squat is up 10 kilos over 4 weeks. 33 weeks in a row.
 2026-11-06 finish: Done in 55 minutes. 13,320 kilos lifted this week, more than at this point last week. Workout 3 this week. Good work.

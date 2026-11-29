@@ -33,6 +33,9 @@ describe('voice-facts', () => {
     // the same weekday last week counts, whatever the hour: an hour earlier today is no lead
     const same = { workouts: [...base, wk(-10), wk(-8), wk(-7), wk(-3), wk(-1)], active: active() }
     expect(get(factsFor(same, 'start', { now: new Date(2026, 10, 19, 9).getTime() }), 'weekVsSamePoint')).toBeUndefined()
+    // finish, same volumes, this Thursday an hour before last Thursday's session: no weekTotal either
+    const fin = { workouts: [...base, wk(-10), wk(-8), wk(-7), wk(-3), wk(-1)] }
+    expect(get(factsFor(fin, 'finish', { now: new Date(2026, 10, 19, 10).getTime(), workout: wk(0, { start: new Date(2026, 10, 19, 9).getTime() }) }), 'weekTotal')).toBeUndefined()
     const behind = { workouts: [...base, wk(-10), wk(-9), wk(-8), wk(-3)], active: active() }
     expect(get(factsFor(behind, 'start', { now: NOW }), 'weekVsSamePoint')).toBeUndefined()
   })
@@ -94,6 +97,14 @@ describe('voice-facts', () => {
     expect(get(factsFor(S, 'start', { now: NOW }), 'trend4w')).toBeUndefined()
     const up = { ...S, workouts: [...S.workouts, mk(105, 3, -2)] }
     expect(get(factsFor(up, 'start', { now: NOW }), 'trend4w')?.kg).toBeGreaterThanOrEqual(1)
+  })
+
+  it('trend4w: a session exactly 14 days back is in the older half, at any hour', () => {
+    const mk = (kg, off, h) => wk(off, { start: new Date(iso(off) + `T${h}:00:00`).getTime(), entries: [{ id: 'x1', sets: [set(kg, 5)] }] })
+    for (const h of ['06', '23']) {
+      const S = { customEx: [{ id: 'x1', n: 'Bench' }], workouts: [mk(100, -14, h), mk(110, -3, '10')], active: { entries: [{ id: 'x1', sets: [] }] } }
+      expect(get(factsFor(S, 'start', { now: NOW }), 'trend4w')?.kg).toBe(11.6)
+    }
   })
 
   it('trend4w: with two rising lifts the first in workout order wins, one fact only', () => {
