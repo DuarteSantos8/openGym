@@ -205,8 +205,11 @@ export function oidcRoutes(d) {
       const [cookie] = d.cookieValues(req, deleteCookie) || [];
       // The provider's proof is the credential on this route, so it is checked before anything
       // the body asks for: a probe with no proof gets 403 and never learns the body's shape
-      // (review R1). peek before the confirm check so a wrong confirm cannot consume a proof the
-      // user still needs; take only once everything checks out.
+      // peek before the confirm check so a wrong confirm cannot consume a proof the user still
+      // needs; take only once everything checks out. A subject mismatch (wrong or stale `sub`)
+      // likewise leaves the entry to expire on its own TTL instead of burning it server-side —
+      // deliberately: the cookie is cleared either way, and `sub` is a binding check, not a
+      // secret (review pass 3).
       const seen = deletionProofs.peek(cookie, now());
       if (!seen || seen.sub !== subject) return json(res, 403, { error: 'identity not confirmed' }, clear);
       if (confirm !== 'delete') return json(res, 400, { error: 'confirm profile deletion' });

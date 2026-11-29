@@ -95,11 +95,10 @@ test('the sign-in routes stay on ORIGIN only: an alias is not a second front doo
 });
 
 /* Review finding 3: the check above names four routes by hand. The exclusion is only as complete
-   as the two Sets in server.js, so this test enumerates the routes table instead — every
-   state-changing route key in the sources — and fires each one at the alias origin with no
-   session. The property is the one the startup log claims ("signed-in sessions only"): from an
-   alias, no route may answer a write without a session. A newly added route that opens one fails
-   here without anyone remembering to extend a list. */
+   as the two Sets in server.js, so the test at the end of this file enumerates the routes table
+   instead — every state-changing route key in the sources — and fires each one at the alias
+   origin with no session. The property is the one the startup log claims ("signed-in sessions
+   only"): from an alias, no route may answer a write without a session. */
 
 test('an entry that is not an exact origin is ignored, named in the log, and accepts nothing', async t => {
   const h = await startServer(t, { ORIGIN_ALIASES: '*, https://*.example.app, http://plain.example.app, https://old-preview.example.app/app' });
@@ -182,8 +181,8 @@ test('from an alias, no route in the routes table answers a write without a sess
       method, headers: { Origin: OLD, 'Content-Type': 'application/json' }, body: '{}',
       redirect: 'manual'
     });
-    const body = await r.arrayBuffer();
-    assert.ok(body.byteLength >= 0);
+    // Drain the body so the connection can be reused; the status is all this probe reads.
+    await r.arrayBuffer();
     if (denied.has(key)) {
       // Refused at the origin check itself, before any handler could look at the body.
       if (r.status !== 403) open.push(`${key} -> ${r.status} (wanted 403 at the origin check)`);
