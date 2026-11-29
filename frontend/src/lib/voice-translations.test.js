@@ -61,6 +61,14 @@ describe('voice lines in the packs', () => {
     expect(t('{0}.', 'Bench Press')).toBe('Bench Press.')
   })
 
+  test('a two-part time has no "and" in ja, ko, zh and th, and keeps it elsewhere', async () => {
+    expect(durationWords(90)).toBe('1 minute and 30 seconds')
+    await say('ko'); expect(durationWords(90)).toBe('1분 30초')
+    expect(t('{0}, at {1}', '벤치', '80kg')).toBe('벤치, 80kg 무게로')
+    await say('ja'); expect(durationWords(90)).toBe('1分30秒')
+    await say('zh'); expect(durationWords(90)).toBe('1 分钟30 秒')
+  })
+
   test('Arabic says two and eleven with their own forms', async () => {
     await say('ar')
     expect(tn('{0} round.', '{0} rounds.', 2)).toBe('2 جولتان.')

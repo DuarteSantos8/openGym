@@ -1,6 +1,6 @@
 // Turns the facts of voice-facts.js into spoken lines. One neutral set of lines for every style;
 // only the closer at the end follows the style. The clock is not read here.
-import { t, tn, tnf, dateLocale } from './i18n-core.js'
+import { t, tn, tnf, dateLocale, getLang } from './i18n-core.js'
 import { fmtNum } from './format.js'
 import { exUnitOf, shownWeight, profileUnit } from './ex-unit.js'
 import { closing } from './voice-news.js'
@@ -58,7 +58,9 @@ export function durationWords(sec) {
   const hour = n => part(n, '{0} hour', '{0} hours')
   const minute = n => part(n, '{0} minute', '{0} minutes')
   const second = n => part(n, '{0} second', '{0} seconds')
-  const join = parts => new Intl.ListFormat(dateLocale(), { type: 'conjunction' }).format(parts.filter(Boolean))
+  // lean: these languages say a two-part time with no "and"; add a language here if its voice reads the conjunction stiffly.
+  const bare = { ja: '', zh: '', 'zh-TW': '', ko: ' ', th: ' ' }[getLang()]
+  const join = parts => (bare !== undefined ? parts.filter(Boolean).join(bare) : new Intl.ListFormat(dateLocale(), { type: 'conjunction' }).format(parts.filter(Boolean)))
   if (h) return join([hour(h), m && minute(m)])
   if (m) return join([minute(m), s && second(s)])
   return second(s)

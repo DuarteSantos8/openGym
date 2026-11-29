@@ -159,7 +159,7 @@ export default {
   "{0} times {1}": "{0} 곱하기 {1}",
   "{0}, then {1}": "{0}, 그다음 {1}",
   "{0}.": "{0}.",
-  "{0}, at {1}": "{0}, {1}로",
+  "{0}, at {1}": "{0}, {1} 무게로",
   "Last week at this point, it was {0} workout.": "지난주 이 시점에는 운동이 {0}회였어요.",
   "Last week at this point, it was {0} workouts.": "지난주 이 시점에는 운동이 {0}회였어요.",
   "{0} lifted this week, more than at this point last week.": "이번 주에 든 중량은 {0}, 지난주 같은 시점보다 많습니다.",
