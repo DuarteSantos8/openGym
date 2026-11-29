@@ -119,3 +119,37 @@ test('a TRUST_PROXY_SECRET shorter than 32 characters is refused, and says so at
   assert.equal(await h.burst(i => viaVercel(`198.51.100.${i}`, '203.0.113.50', 'short')), 429);
   assert.match(h.log, /TRUST_PROXY_SECRET/);
 });
+
+// T1 review gaps: the secret path must work in ANY TRUST_PROXY mode, survive dashboard whitespace,
+// reject duplicated secret headers, and count a non-IP first X-Forwarded-For entry as 'unknown'
+// rather than letting it pick a bucket.
+
+test('TRUST_PROXY unset but TRUST_PROXY_SECRET set: the secret path still recognises the proxy', async t => {
+  // A trailing newline in a dashboard field must not silently disable the proxy (review N2).
+  const h = await startServer(t, { TRUST_PROXY_SECRET: `\n  ${SECRET}\n` });
+  assert.equal(await h.burst(() => viaVercel('203.0.113.60', '3.1.2.3')), 429);
+  assert.equal(await h.hit(viaVercel('203.0.113.61', '3.1.2.3')), 400);
+});
+
+test('the legacy value =1 keeps its long-standing behaviour: CF-Connecting-IP decides', async t => {
+  const h = await startServer(t, { TRUST_PROXY: '1' });
+  assert.equal(await h.burst(() => ({ 'CF-Connecting-IP': '203.0.113.70' })), 429);
+  assert.equal(await h.hit({ 'CF-Connecting-IP': '203.0.113.71' }), 400);
+});
+
+test('the secret path: IPv6 and non-IP first X-Forwarded-For entries', async t => {
+  const h = await startServer(t, { TRUST_PROXY: 'cloudflare', TRUST_PROXY_SECRET: SECRET });
+  // An IPv6 visitor is counted by /64, exactly as in the Cloudflare path.
+  assert.equal(await h.burst(i => viaVercel(`2001:db8:2:1::${i + 1}`, '3.1.2.3')), 429);
+  assert.equal(await h.hit(viaVercel('2001:db8:2:2::1', '3.1.2.3')), 400);
+  // A non-IP first entry is one shared 'unknown' bucket, never an attacker-chosen name.
+  assert.equal(await h.burst(i => viaVercel('evil.example', '3.1.2.3')), 429);
+  assert.equal(await h.hit(viaVercel('other.example', '3.1.2.3')), 429);
+});
+
+test('a duplicated X-Proxy-Secret header cannot smuggle the secret through', async t => {
+  const h = await startServer(t, { TRUST_PROXY: 'cloudflare', TRUST_PROXY_SECRET: SECRET });
+  // Node joins duplicate headers with ', ': the digest then matches nothing and the request
+  // falls back to the Cloudflare bucket (the shared egress), not the claimed visitor.
+  assert.equal(await h.burst(i => ({ ...viaVercel(`198.51.100.${i}`, '3.1.2.3'), 'X-Proxy-Secret': `${SECRET}, ${SECRET}` })), 429);
+});

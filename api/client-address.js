@@ -39,7 +39,7 @@ export function proxyConfig(env = process.env, warn = console.warn) {
     warn(`TRUST_PROXY "${raw.slice(0, 40)}" is not 1 or cloudflare: no forwarding header is trusted`);
   }
   let secret = null;
-  const given = String(env.TRUST_PROXY_SECRET || '');
+  const given = String(env.TRUST_PROXY_SECRET || '').trim();
   if (given.length >= 32) secret = digest(given);
   else if (given) warn('TRUST_PROXY_SECRET is shorter than 32 characters: ignored, no proxy is recognised by it');
   return { mode, secret };

@@ -22,7 +22,14 @@ export function parseOriginAliases(value, origin) {
     else if (/[*?#]/.test(raw)) why = 'wildcards, queries and fragments are not origins';
     else if (u.protocol !== 'https:' && !(u.protocol === 'http:' && LOCAL.has(u.hostname))) why = 'https only (http for localhost)';
     else if (u.username || u.password) why = 'credentials are not part of an origin';
-    else if (bare(raw) !== u.origin) why = 'an origin has no path';
+    else if (bare(raw) !== u.origin) {
+      // Give a precise message: the input parsed but doesn't match the canonical origin form.
+      // This happens for https://x:443 (default port), trailing paths, or unicode hostnames.
+      if (u.hostname !== u.hostname.toLowerCase()) why = 'hostname must be lowercase (use punycode for IDN)';
+      else if (u.pathname !== '/' && u.pathname !== '') why = 'an origin has no path';
+      else if (u.port && !((u.protocol === 'https:' && u.port === '443') || (u.protocol === 'http:' && u.port === '80'))) why = 'non-standard port must be written in the origin';
+      else why = `write exactly as ${u.origin}`;
+    }
     if (why) { problems.push(`ORIGIN_ALIASES ignores "${shown}": ${why}`); continue; }
     if (u.origin === self || origins.includes(u.origin)) continue;
     origins.push(u.origin);
