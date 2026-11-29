@@ -253,6 +253,7 @@ function readSaid() {
 }
 function writeSaid(list) { try { saidSet(JSON.stringify(list)) } catch { /* storage full or blocked: say it again next time */ } }
 // The exercises whose note was read this workout (by entry index).
+// lean: keyed by entry index, so an exercise added or reordered mid-workout can shift it; key by entry id if that shows up.
 const notesRead = new Set()
 // An exercise's note, said once on its first set: the slot's note, else the exercise's own. The
 // lifter's own words, so no level or style silences it.
@@ -453,7 +454,7 @@ export const cues = {
     if (text) say(S, text)
     const next = nextSetAfter(S.active, forIdx)
     if (text && next && cueLevelOf(S) !== 'end' && cueStyleOf(S) !== 'own') { const intro = introLine(S, next); if (intro) say(S, intro) }
-    const note = noteLine(S, forIdx)
+    const note = next ? noteLine(S, next.idx) : ''
     if (note) say(S, note)
   },
   /** The workout is being saved (sheets.jsx doFinishWorkout, before it is cleared): how long it

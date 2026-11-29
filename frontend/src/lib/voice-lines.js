@@ -12,13 +12,22 @@ export const weightWords = (w, unit) => (unit === 'lb' ? tnf('{0} pound', '{0} p
 export const speechMs = (text, rate = 1) => Math.round((350 + String(text || '').length * 65) / (rate > 0 ? rate : 1))
 
 /** A note as it is said: symbols and emoji dropped, line breaks as sentence ends, cut after the
- *  sentence whose end passes `maxMs` of speech (that sentence stays whole). '' for none. */
+ *  sentence whose end passes `maxMs` of speech (that sentence stays whole). A first sentence that
+ *  alone passes it is cut at the last space before (at the character, in a script with no spaces).
+ *  '' for none. */
 export function speakableNote(text, maxMs = 30000) {
-  const flat = String(text || '').replace(/[·•→~*#_|\uFE0F\u200D]|\p{Extended_Pictographic}/gu, ' ')
+  const flat = String(text || '').replace(/[·•→~*#_|\uFE0F\u200D\u20E3]|\p{Extended_Pictographic}|\p{Emoji_Modifier}|\p{Regional_Indicator}/gu, ' ')
     .split(/[\r\n]+/).map(l => l.replace(/\s+/g, ' ').trim()).filter(l => /[\p{L}\p{N}]/u.test(l))
-    .map(l => (/[.!?…]$/.test(l) ? l : l + '.')).join(' ')
+    .map(l => l.replace(/[,;:]$/, '.')).map(l => (/[.!?…。！？।؟۔]$/.test(l) ? l : l + '.')).join(' ')
   let out = ''
-  for (const sentence of flat.match(/.+?(?:[.!?…]+(?=\s|$)|$)/gs) || []) {
+  for (const sentence of flat.match(/.+?(?:[.!?…]+(?=\s|$)|[。！？।؟۔]+|$)/gs) || []) {
+    if (!out && speechMs(sentence.trim()) >= maxMs) {
+      let n = 1
+      while (n < sentence.length && speechMs(sentence.slice(0, n)) < maxMs) n++
+      const head = sentence.slice(0, n)
+      const sp = head.lastIndexOf(' ')
+      return (sp > 0 ? head.slice(0, sp) : head).trim()
+    }
     out = (out + ' ' + sentence.trim()).trim()
     if (speechMs(out) >= maxMs) break
   }

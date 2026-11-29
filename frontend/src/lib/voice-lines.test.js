@@ -91,6 +91,32 @@ describe('speakableNote', () => {
     expect(speechMs(out)).toBeGreaterThanOrEqual(30000)
     expect(speechMs(out.slice(0, out.lastIndexOf('. ') + 1))).toBeLessThan(30000)
   })
+  it('drops emoji modifiers, flags and keycaps', () => {
+    expect(speakableNote('Nice 👍🏽 go 🇪🇸 do 1️⃣ now')).toBe('Nice go do 1 now.')
+  })
+  it('does not put a full stop after a colon or comma', () => {
+    expect(speakableNote('Warm-up:\n2 sets')).toBe('Warm-up. 2 sets.')
+  })
+  it('cuts a note with no full stop at a space, never mid-word', () => {
+    const out = speakableNote(Array(300).fill('word').join(' '))
+    expect(out.endsWith('word')).toBe(true)
+    expect(out.split(' ').every(w => w === 'word')).toBe(true)
+    expect(speechMs(out)).toBeLessThan(30000)
+    expect(speechMs(out)).toBeGreaterThan(28000)
+  })
+  it('cuts a script with no spaces at the character that reaches the limit', () => {
+    const out = speakableNote('ก'.repeat(900))
+    expect(speechMs(out)).toBeGreaterThanOrEqual(30000)
+    expect(speechMs(out.slice(0, -1))).toBeLessThan(30000)
+  })
+  it('knows sentence ends in other scripts', () => {
+    const note = Array.from({ length: 80 }, (_, i) => `第${i}句话在这里。`).join('')
+    const out = speakableNote(note)
+    expect(out.endsWith('。')).toBe(true)
+    expect(out.length).toBeLessThan(note.length)
+    expect(speechMs(out)).toBeGreaterThanOrEqual(30000)
+    expect(speechMs(out.slice(0, out.lastIndexOf('。', out.length - 2) + 1))).toBeLessThan(30000)
+  })
   it('keeps a short note whole and says nothing for none', () => {
     expect(speakableNote('Slow down.')).toBe('Slow down.')
     expect(speakableNote('')).toBe('')

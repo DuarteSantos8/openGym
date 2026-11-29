@@ -740,6 +740,12 @@ describe('the exercise briefing (#1393)', () => {
     bindCueState(() => broken())
     expect(() => cues.restStarted(0, 0, 60)).not.toThrow()
     expect(said()).toEqual(['Bench Press. Set 1, 80 kilos, 8 reps', 'Last time, 80 kilos for 8 reps.'])
+    // with notes on, the note is still said once after the fallback
+    speak.mockClear()
+    const n = { ...broken(), readNotes: true, exNotes: { [BN]: 'Elbows in.' } }
+    bindCueState(() => n)
+    cues.restStarted(0, 0, 60); cues.restStarted(0, 0, 60)
+    expect(said().filter(l => l === 'Elbows in.')).toHaveLength(1)
   })
   describe('read my notes', () => {
     const spoken = () => said().filter(l => !l.startsWith('Good ')) // not the start greeting
@@ -760,13 +766,25 @@ describe('the exercise briefing (#1393)', () => {
       s.active.entries[0].sets[0].done = true
       cues.restStarted(0, 0, 60)
       expect(spoken()).not.toContain(NOTE)
-      s.active.entries[0].sets[1].done = true
-      cues.restStarted(0, 1, 60)
-      s.active.entries[1].sets[0].done = false
+      // moving back to an exercise with nothing done: only the Set keeps it from being read again
+      s.active.entries[0].sets.forEach(x => { x.done = false })
       speak.mockClear()
-      s.active.entries[0].sets[1].done = false
-      cues.movedOn(0)
+      cues.movedOn(1)
       expect(spoken()).not.toContain(NOTE)
+      cues.restStarted(1, 0, 60)
+      expect(spoken()).not.toContain(NOTE)
+    })
+    test('a superset member hears its note when focus moves to it, once, and not in the next round', () => {
+      const A = bench([set(80, 8, true), set(80, 8)], { sg: 'g' }), B = row([set(60, 10), set(60, 10)], { sg: 'g' })
+      const s = withNotes({ readNotes: true, exNotes: { [RW]: 'Chest on the pad.' } }, [A, B])
+      bindCueState(() => s)
+      cues.began(); speak.mockClear() // a new workout: the notes read so far are forgotten
+      cues.movedOn(0)
+      expect(spoken()).toContain('Chest on the pad.')
+      speak.mockClear()
+      B.sets[0].done = true; A.sets[1].done = true
+      cues.movedOn(0)
+      expect(spoken()).not.toContain('Chest on the pad.')
     })
     test('the note comes right after the intro on level end, where there is no briefing', () => {
       const s = withNotes({ readNotes: true, cueLevel: 'end', exNotes: { [BN]: NOTE } })

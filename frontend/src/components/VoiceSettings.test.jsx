@@ -192,6 +192,7 @@ describe('Settings → Timer alerts → Voice', () => {
     await render(<VoiceSettings />)
     const sw = rowTitled('Read my notes').querySelector('[role="switch"]')
     expect(sw.getAttribute('aria-checked')).toBe('false')
+    expect(sw.getAttribute('aria-label')).toBe('Read my notes')
     await act(async () => { sw.click() })
     expect(mocks.S.readNotes).toBe(true)
     await render(<VoiceSettings />)
