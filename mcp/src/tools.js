@@ -24,6 +24,7 @@ import { buildSessionEntries, startsFromLast } from '../../frontend/src/lib/sess
 import { programmesOf, programmeStatus, programmeRoutineIds } from '../../frontend/src/lib/programmes.js'
 import { readingsOf, dailyModeOf } from '../../frontend/src/lib/weigh-ins.js'
 import { setVideosOf, setVideoCount } from '../../frontend/src/lib/set-videos.js'
+import { warmupModeOf, warmupAutoOf, ownRowsOf, ownRowsLine } from '../../frontend/src/lib/warmup-ramp.js'
 
 /* ---------- helpers ---------- */
 
@@ -150,7 +151,7 @@ export const listRoutines = {
 /** get_routine — the full exercise list for one routine, including set/rep targets. */
 export const getRoutine = {
   name: 'get_routine',
-  description: 'Get the full exercise list for a single routine (the same view the routine editor shows). Returns mode (reps/time/cardio), set/rep/weight targets (a `pyramid` list of per-set rep targets, \'max\' meaning as many reps as possible, when the exercise uses pyramid sets, with `pyramid_rest_sec` and `pyramid_weight` per set where planned, 0 meaning the exercise\'s rest or last time\'s weight), superset links, any per-exercise custom increment or Epley deload factor, and each exercise\'s own rest in seconds (absent means it inherits the global rest timer). Use routine_id from list_routines.',
+  description: 'Get the full exercise list for a single routine (the same view the routine editor shows). Returns mode (reps/time/cardio), set/rep/weight targets (a `pyramid` list of per-set rep targets, \'max\' meaning as many reps as possible, when the exercise uses pyramid sets, with `pyramid_rest_sec` and `pyramid_weight` per set where planned, 0 meaning the exercise\'s rest or last time\'s weight), superset links, any per-exercise custom increment or Epley deload factor, and each exercise\'s own rest in seconds (absent means it inherits the global rest timer). `warmups` (rep exercises) is the slot\'s warm-ups: "own" with `sets` (percent of the work weight or the bar, reps, `about` ≈ the load at the planned weight), "auto" (generated), "none", "count" (the older ramp-set count) or "setting" (follows Settings → Warm-ups). Use routine_id from list_routines.',
   schema: { routine_id: z.string().min(1) },
   handler: ({ routine_id }) => {
     const S = getState()
@@ -197,11 +198,31 @@ export const getRoutine = {
           policy: policyFor(cfg, r, mode, profileRule(S)),
           policy_override: cfg.prog || null,
           superset_group: cfg.sg || null,
+          warmups: warmupsOf(S, cfg, mode),
           summary: exLine(cfg, S.unit || 'kg')
         }
       })
     }
   }
+}
+
+// A slot's warm-ups in the shape create_routine and update_routine take them. 'own' rows are
+// percents of the session's first work weight; `about` is that percent of the planned weight.
+function warmupsOf(S, cfg, mode) {
+  if (mode !== 'reps') return undefined
+  const own = warmupModeOf(cfg)
+  if (own === 'own') {
+    const rows = ownRowsOf(cfg)
+    const work = Number(cfg.weight) || 0
+    return {
+      mode: 'own',
+      sets: rows.map(r => r.wb ? { bar: true, reps: r.r } : { percent: r.wp, reps: r.r, ...(work > 0 && r.wp > 0 ? { about: Math.round(work * r.wp / 50) / 2 } : {}) }),
+      summary: ownRowsLine(rows)
+    }
+  }
+  if (own === 'auto' || own === 'none') return { mode: own }
+  if ((Math.round(cfg.warmupSets) || 0) > 0) return { mode: 'count', count: Math.round(cfg.warmupSets) }
+  return { mode: 'setting', setting: warmupAutoOf(S) }
 }
 
 /** get_week_plan — what's scheduled each weekday + today, and the coach week when one is running. */

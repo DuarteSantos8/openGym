@@ -154,6 +154,23 @@ describe('get_routine', () => {
     expect(call('get_routine', { routine_id: S.routines[0].id }).exercises[0].pyramid_weight).toBeUndefined()
   })
 
+  test('reports a slot\'s warm-ups in the shape update_routine takes them', () => {
+    const cfg = S.routines[0].ex[0]
+    Object.assign(cfg, { mode: 'reps', sets: 3, reps: 5, weight: 100, warmup: 'own', warmupRows: [{ wb: true, r: 10 }, { wp: 50, r: 5 }, { wp: 75, r: 3 }] })
+    delete cfg.pyramid
+    expect(call('get_routine', { routine_id: S.routines[0].id }).exercises[0].warmups).toEqual({
+      mode: 'own',
+      sets: [{ bar: true, reps: 10 }, { percent: 50, reps: 5, about: 50 }, { percent: 75, reps: 3, about: 75 }],
+      summary: 'Bar × 10 · 50% × 5 · 75% × 3'
+    })
+    Object.assign(cfg, { warmup: 'auto' })
+    expect(call('get_routine', { routine_id: S.routines[0].id }).exercises[0].warmups).toEqual({ mode: 'auto' })
+    delete cfg.warmup; delete cfg.warmupRows; cfg.warmupSets = 2
+    expect(call('get_routine', { routine_id: S.routines[0].id }).exercises[0].warmups).toEqual({ mode: 'count', count: 2 })
+    delete cfg.warmupSets
+    expect(call('get_routine', { routine_id: S.routines[0].id }).exercises[0].warmups.mode).toBe('setting')
+  })
+
   test('reports an exercise\'s own rest, and leaves it out when it inherits the timer', () => {
     S.routines[0].ex[0].restSec = 180
     delete S.routines[0].ex[1]?.restSec

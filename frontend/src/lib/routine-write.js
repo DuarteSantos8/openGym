@@ -9,10 +9,13 @@
 // slot by slot, and a routine's place on the weekdays is changed only when weekdays are given.
 // Names resolve like log_workout's (resolveExercise): a name the library spells twice, or one it
 // does not have, comes back as a problem with candidates instead of a guess.
+// A slot's warm-ups (`warmups`) are stored the way "Keep these warm-ups" stores them
+// (routines.js keepOwnWarmups): each row a percent of the work weight, so they climb with it.
 import { resolveExercise } from './log-workout.js'
-import { pickedExerciseConfig, cleanupSg } from './history.js'
+import { pickedExerciseConfig, cleanupSg, modeOf } from './history.js'
 import { deleteRoutine } from './routines.js'
 import { isCardio } from './exercises.js'
+import { cleanOwnRow, MAX_OWN_WARMUPS, OWN_PCT_MIN, OWN_PCT_MAX, OWN_REPS_MAX } from './warmup-ramp.js'
 
 const LB_TO_KG = 0.45359237
 export const ROUTINE_LIMITS = { maxExercises: 40, maxSets: 20, maxReps: 100, maxSec: 3600, maxRestSec: 900, maxKg: 2000, maxName: 80, maxNote: 280 }
@@ -32,6 +35,66 @@ export function weekdaysOf(list) {
     out.add(i)
   }
   return { days: [...out].sort() }
+}
+
+export const WARMUP_LIMITS = { maxRows: MAX_OWN_WARMUPS, minPct: OWN_PCT_MIN, maxPct: OWN_PCT_MAX, maxReps: OWN_REPS_MAX }
+
+// A slot's warm-ups from a description, onto `slot` (its mode and weight already set): a list of
+// { reps, percent | weight | bar } becomes its own block (warmup 'own', warmupRows), 'auto' the
+// generator, 'none' or [] no warm-ups. `weight` is in `unit` and becomes a percent of the slot's
+// planned weight, so it needs one. `typedWork` is the work weight this same description set, in `unit`:
+// a load is measured against it as typed, before the slot's copy was converted and rounded.
+// Problems go to `problems` and leave the slot as it was.
+function applyWarmups(S, slot, want, unit, at, problems, typedWork = null) {
+  if (modeOf(slot) !== 'reps') { problems.push({ field: at, problem: 'warm-up sets are for rep exercises (not holds or cardio)' }); return }
+  if (slot.intensifier?.type === 'restpause') { problems.push({ field: at, problem: 'a rest-pause exercise builds its own warm-up set' }); return }
+  if (want === 'auto' || want === 'none' || (Array.isArray(want) && !want.length)) {
+    slot.warmup = want === 'auto' ? 'auto' : 'none'
+    delete slot.warmupRows; delete slot.warmupSets
+    return
+  }
+  if (!Array.isArray(want)) { problems.push({ field: at, problem: 'a list of warm-up sets, "auto" or "none"' }); return }
+  if (want.length > MAX_OWN_WARMUPS) { problems.push({ field: at, problem: `at most ${MAX_OWN_WARMUPS} warm-up sets` }); return }
+  const work = Number(slot.weight) || 0
+  const rows = []
+  want.forEach((row, j) => {
+    const here = `${at}[${j}]`
+    const reps = num(row?.reps)
+    if (reps == null || reps < 1 || reps > OWN_REPS_MAX) { problems.push({ field: `${here}.reps`, problem: `must be 1 to ${OWN_REPS_MAX}` }); return }
+    const given = ['percent', 'weight', 'bar'].filter(k => row?.[k] != null)
+    if (given.length !== 1) { problems.push({ field: here, problem: 'give exactly one of percent, weight or bar' }); return }
+    let out
+    if (given[0] === 'bar') {
+      if (row.bar !== true) { problems.push({ field: `${here}.bar`, problem: 'bar: true, or leave it out' }); return }
+      out = { wb: true, r: reps }
+    } else {
+      let pct = num(row.percent)
+      if (given[0] === 'weight') {
+        const w = num(row.weight)
+        if (w == null || w < 0) { problems.push({ field: `${here}.weight`, problem: 'must be 0 or more' }); return }
+        const profileUnit = S.unit === 'lb' ? 'lb' : 'kg'
+        const own = unit === profileUnit ? w : (unit === 'lb' ? w * LB_TO_KG : w / LB_TO_KG)
+        if (own === 0) pct = 0
+        else if (typedWork > 0) pct = (w / typedWork) * 100
+        else if (!(work > 0)) { problems.push({ field: `${here}.weight`, problem: 'this exercise has no planned weight to measure the load against: give percent, or a weight for the exercise' }); return }
+        else pct = (own / work) * 100
+      }
+      // Checked before rounding: a load just above zero is not the body alone, nor 95.4% a 95% row.
+      // To a millionth of a percent first, so float error does not refuse an exact 5% or 95%.
+      if (pct != null) pct = Math.round(pct * 1e6) / 1e6
+      if (pct == null || (pct !== 0 && (pct < OWN_PCT_MIN || pct > OWN_PCT_MAX))) {
+        problems.push({ field: here, problem: `the load is ${Math.round(pct * 10) / 10}% of the work weight; a warm-up sits between ${OWN_PCT_MIN}% and ${OWN_PCT_MAX}% (0: the body alone)` }); return
+      }
+      out = { wp: Math.round(pct), r: reps }
+    }
+    const clean = cleanOwnRow(out)
+    if (clean) rows.push(clean)
+    else problems.push({ field: here, problem: 'not a warm-up set' })
+  })
+  if (rows.length !== want.length) return
+  slot.warmup = 'own'
+  slot.warmupRows = rows
+  delete slot.warmupSets
 }
 
 // One described exercise as a slot. `base` is the slot it edits (its settings stay), else a fresh
@@ -74,6 +137,7 @@ function slotOf(S, ex, base, unit, at, problems) {
     }
   }
   if (ex?.note != null) { const n = clean(ex.note, ROUTINE_LIMITS.maxNote); if (n) slot.note = n; else delete slot.note }
+  if (ex?.warmups != null) applyWarmups(S, slot, ex.warmups, unit, `${at}.warmups`, problems, num(ex?.weight))
   return slot
 }
 
@@ -109,7 +173,7 @@ function placeOnWeekdays(S, id, days) {
 
 /**
  * A new routine into `S` (mutated). `input`: { name, exercises: [{ exercise, sets?, reps? | seconds?,
- * weight?, rest_sec?, note? }], weekdays?, unit? }. → { routine } or { problems } (S untouched).
+ * weight?, rest_sec?, note?, warmups? }], weekdays?, unit? }. → { routine } or { problems } (S untouched).
  */
 export function createRoutine(S, input, { id } = {}) {
   const problems = []
