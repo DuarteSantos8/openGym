@@ -719,7 +719,7 @@
 2026-09-21 18:15:02 rest [Barbell bench press set 3/4 89x8/8 rest 150]: Set 4, 89 kilos, 8 reps
 2026-09-21 18:17:20 call [Barbell bench press set 3/4 89x8/8 rest 150]: 10 seconds
 2026-09-21 18:17:30 go [Barbell bench press set 3/4 89x8/8 rest 150]: Rest is over
-2026-09-21 18:18:02 record [Barbell bench press set 4/4 89x8/8 rest 150]: 8. It moves to 91.5 kilos next time. That’s a new best on Barbell bench press.
+2026-09-21 18:18:02 record [Barbell bench press set 4/4 89x8/8 rest 150]: 8. That’s a new best on Barbell bench press. It moves to 91.5 kilos next time.
 2026-09-21 18:18:02 brief: Overhead press. Last time, 42.5 kilos for 8 reps. Then 4 sets of 8 reps at 42.5 kilos. You have 2 minutes and 30 seconds to rest. Get everything ready.
 2026-09-21 18:20:20 call [Barbell bench press set 4/4 89x8/8 rest 150]: 10 seconds
 2026-09-21 18:20:30 go [Barbell bench press set 4/4 89x8/8 rest 150]: Rest is over
@@ -1800,7 +1800,7 @@
 2026-11-02 18:15:02 rest [Barbell bench press set 3/4 99x8/8 rest 150]: Set 4, 99 kilos, 8 reps
 2026-11-02 18:17:20 call [Barbell bench press set 3/4 99x8/8 rest 150]: 10 seconds
 2026-11-02 18:17:30 go [Barbell bench press set 3/4 99x8/8 rest 150]: Rest is over
-2026-11-02 18:18:02 record [Barbell bench press set 4/4 99x8/8 rest 150]: 8. It moves to 101.5 kilos next time. That’s a new best on Barbell bench press.
+2026-11-02 18:18:02 record [Barbell bench press set 4/4 99x8/8 rest 150]: 8. That’s a new best on Barbell bench press. It moves to 101.5 kilos next time.
 2026-11-02 18:18:02 brief: Overhead press. Last time, 47.5 kilos for 8 reps. Today, 50 kilos. Then 4 sets of 8 reps. You have 2 minutes and 30 seconds to rest. Get everything ready.
 2026-11-02 18:20:20 call [Barbell bench press set 4/4 99x8/8 rest 150]: 10 seconds
 2026-11-02 18:20:30 go [Barbell bench press set 4/4 99x8/8 rest 150]: Rest is over

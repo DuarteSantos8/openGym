@@ -596,12 +596,12 @@ export const cues = {
     if (!S) return
     own(S)
     recordFor = { idx: forIdx, i: forSet }
-    // `lead` (trainer mode: the set's reps) is said first, joined to the record line when that is plain text.
-    const saySet = lead => {
-      if (hasSomething(S, 'record')) { if (lead) say(S, lead); moment(S, 'record'); return }
+    // `lead` (trainer mode: the set's reps) is said first, joined to the record line when that is plain text; `tail` (what moves next time) last.
+    const saySet = (lead, tail) => {
+      if (hasSomething(S, 'record')) { if (lead) say(S, lead); moment(S, 'record'); if (tail) say(S, tail); return }
       const name = nameOf(S.active.entries?.[forIdx])
       const line = cueStyleOf(S) !== 'own' && name ? t(NEWS.record, name) : ''
-      say(S, [lead, line].filter(Boolean).join(' '))
+      say(S, [lead, line, tail].filter(Boolean).join(' '))
     }
     if (!trainerOn(S)) { saySet(); return }
     // Trainer mode: the set's reps first, then the record line, after the beat; this set's rest says no outcome after it.
@@ -612,7 +612,7 @@ export const cues = {
       // the set that ends the exercise still says what the rule does next time (R83)
       if (reps && !e.sets.some(x => !isWarmupRow(x) && x.side !== 'R' && notDone(x))) next = nextTimeLine(S, e, forIdx, row, false)
     } catch { /* the line alone */ }
-    afterBeat(() => saySet(reps && [t('{0}.', reps), next].filter(Boolean).join(' ')))
+    afterBeat(() => saySet(reps && t('{0}.', reps), next))
   },
   /** A workout begins: the start line (greeting and facts), the first exercise's briefing or its first
    *  set named, and its note. Only a rest announced anything before, so the first exercise went

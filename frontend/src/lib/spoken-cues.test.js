@@ -109,7 +109,7 @@ describe('styles, the last set, records and clips (v1.4.5 Voice)', () => {
     expect(['LET’S GO! YOU’RE ON FIRE!', 'WHAT A SET! CATCH YOUR BREATH, CHAMP!']).toContain(said[1])
     speak.mockClear()
     st.active.entries[0].sets[1].done = true
-    bindCueState(() => ({ ...st, cueLevel: 'every' })) // trainer mode: no style line between sets, the last set still named
+    bindCueState(() => ({ ...st, cueLevel: 'every' })) // trainer mode: no style line between sets, and no "Last set of" line either
     cues.restStarted(0)
     expect(speak.mock.calls.map(c => c[0])).toEqual(['Set 3, 80 kilos, 8 reps'])
   })
@@ -728,12 +728,23 @@ describe('trainer mode: a word after every work set (R3-1)', () => {
     const st = T([set(80, 8, true), set(80, 8, true), set(80, 9, true)], { more: true })
     bindCueState(() => st)
     cues.record(0, 2); cues.restStarted(0, 2, 150); beat()
-    expect(said()[0]).toBe('9. It moves to 82.5 kilos next time. That’s a new best on Barbell bench press.')
+    expect(said()[0]).toBe('9. That’s a new best on Barbell bench press. It moves to 82.5 kilos next time.')
   })
 
   test('no stakes and no invite after a hard set in the exercise', () => {
     const st = T([set(80, 8, true, { rir: 0 }), set(80, 8, true), set(80, 8)])
     expect(rest(st, 1)[0]).toBe('8 and 8. 1 set left.')
+    // an open-ended next set with a record in reach: no invite either
+    speak.mockClear(); _resetCueQueue()
+    const rp = [pastW(RANGE, 15, [13, 12, 12])]
+    const hard = T([set(15, 12, true, { rir: 0 }), set(15, 12), set(15, 12)], { cfg: RANGE, last: rp, target: { weight: 15 } })
+    expect(rest(hard)[0]).toBe('12, and that was all of it. A longer rest is there if you want it.')
+    speak.mockClear(); _resetCueQueue()
+    const after = T([set(15, 12, true, { rir: 0 }), set(15, 12, true), set(15, 12)], { cfg: RANGE, last: rp, target: { weight: 15 } })
+    expect(rest(after, 1).join(' ')).not.toMatch(/new best at this weight|All 12/)
+    speak.mockClear(); _resetCueQueue()
+    const fresh = T([set(15, 12, true), set(15, 12), set(15, 12)], { cfg: RANGE, last: rp, target: { weight: 15 } })
+    expect(rest(fresh)[0]).toMatch(/new best at this weight/) // the same set without the hard one does invite
   })
 
   test('a rest cancelled inside the beat keeps the stakes for the next one', () => {

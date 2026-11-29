@@ -90,6 +90,11 @@ describe('voice guardrails (psych report section 6)', () => {
     for (const l of flagged) expect(l.w, l.text).not.toBe(prev.get(`${l.day} ${l.ex}`))
     debriefs.forEach((l, i) => { if (i && FIRST.test(l.text)) expect(FIRST.test(debriefs[i - 1].text), l.text).toBe(false) })
     // not twice in one lift's sessions running either
+    // never for the same lift in two of its sessions running
+    const order = [...new Set(lines.filter(l => l.what === 'set' && l.n === 1).map(l => `${l.day} ${l.ex}`))]
+    const flaggedKey = new Set(flagged.map(l => `${l.day} ${l.ex}`))
+    const lastOf = {}
+    for (const k of order) { const ex = k.slice(11); if (flaggedKey.has(k)) expect(flaggedKey.has(lastOf[ex]), k).toBe(false); lastOf[ex] = k }
     const days = flagged.map(l => `${l.ex} ${l.day}`)
     for (const l of flagged) expect(flagged.filter(x => x.ex === l.ex && x.day === l.day), l.text).toHaveLength(1)
     expect(days.length).toBe(new Set(days).size)
