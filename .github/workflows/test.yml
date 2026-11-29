@@ -124,6 +124,12 @@ jobs:
               - '.github/workflows/test.yml'
               - 'catalogue/**'
               - 'scripts/catalogue/**'
+              # Every web call site of stage-media.mjs, pinned by scripts/catalogue/stage-media.test.mjs.
+              - 'frontend/package.json'
+              - 'frontend/vercel.json'
+              - 'cloudflare/build.sh'
+              - '.gitlab-ci.yml'
+              - '.github/workflows/pages.yml'
               - 'frontend/src/lib/exercises-data.js'
               - 'frontend/src/instr/**'
               - 'frontend/src/exercise-names/**'

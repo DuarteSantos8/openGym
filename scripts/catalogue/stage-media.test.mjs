@@ -38,6 +38,7 @@ test('every web build and the e2e run stage media with --web; the app build does
     'frontend/vercel.json buildCommand': vercel,
     'cloudflare/build.sh': read('cloudflare/build.sh'),
     '.gitlab-ci.yml': read('.gitlab-ci.yml'),
+    '.github/workflows/pages.yml': read('.github/workflows/pages.yml'),
   }
   for (const [where, text] of Object.entries(web)) {
     const calls = text.split('\n').filter(l => l.includes('stage-media.mjs') && !l.trim().startsWith('#'))
