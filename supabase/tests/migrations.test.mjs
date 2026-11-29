@@ -3,6 +3,12 @@
 // `supabase_migrations.schema_migrations` with this folder and stops with "Remote migration
 // versions not found in local migrations directory." when a recorded version has no file here.
 // Renaming an applied migration is therefore never a cosmetic change.
+//
+// What this file proves is only that the FOLDER matches the hard-coded APPLIED list below. It
+// never contacts a remote project, so a green run here is not proof of remote alignment — read
+// the real history with `supabase migration list --remote` for that (README: "Migration versions
+// and databases other than the hosted project"). It runs in CI through
+// api/test/cloud-functions.test.js, which imports it into the API suite.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readdirSync } from 'node:fs';

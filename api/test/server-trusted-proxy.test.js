@@ -6,8 +6,9 @@
    and X-Real-IP are passed on with whatever the client put in them, Cloudflare and Render's balancer
    only append. So TRUST_PROXY=cloudflare believes CF-Connecting-IP and nothing else. Browsers come
    through the Vercel rewrite first: Vercel overwrites X-Forwarded-For with the visitor and then IT is
-   who connects to Cloudflare. Only a request that carries TRUST_PROXY_SECRET (set by the rewrite)
-   gets its first X-Forwarded-For entry believed.
+   who connects to Cloudflare. Only a request that carries TRUST_PROXY_SECRET (injected by a
+   reviewed server-side proxy from its runtime environment, never a committed value —
+   docs/next/CLOUD-SERVER.md) gets its first X-Forwarded-For entry believed.
 
    Every server here allows 60 password-route requests a minute per address (AUTH_BURST), so 61 from
    one bucket is a 429 and a fresh bucket is a 400 for the empty body. */

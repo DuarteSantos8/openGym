@@ -44,8 +44,11 @@ describe('web Content-Security-Policy', () => {
 })
 
 // The hosted build (frontend/vercel.json) sends the same policy as the web image, report-only
-// first: a browser reports what it would have blocked and blocks nothing. Enforcing it is a
-// separate change, once the hosted app has run under it without reports.
+// first: a browser reports what it would have blocked and blocks nothing. There is no
+// report-uri/report-to collector (review finding M4), so "no reports" can never be observed and
+// is not the exit criterion. Enforcing stays a separate change behind a documented manual
+// DevTools console review of the main hosted flows — sign-in, plan, workout logging, the Coach
+// and media — showing no CSP violations on each.
 describe('hosted (Vercel) Content-Security-Policy-Report-Only', () => {
   const vercel = JSON.parse(read('frontend/vercel.json'))
   const everyPage = vercel.headers.find(h => h.source === '/(.*)')?.headers || []

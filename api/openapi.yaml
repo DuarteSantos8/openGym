@@ -106,8 +106,10 @@ info:
       `TRUST_PROXY=cloudflare`: only `CF-Connecting-IP` (an API reached through Cloudflare,
       such as one on Render). Any other value trusts no header and is reported at start.
     - `TRUST_PROXY_SECRET` (32 or more characters, unset by default): a request carrying it
-      in `X-Proxy-Secret` came through a proxy that overwrote `X-Forwarded-For` (the Vercel
-      rewrite), and is counted by that header's first entry.
+      in `X-Proxy-Secret` came through a reviewed server-side proxy that injects the secret
+      from its runtime environment and overwrote `X-Forwarded-For` (see `docs/next/CLOUD-SERVER.md`;
+      never the static Vercel `/api` rewrite, never a committed value), and is counted by that
+      header's first entry. Leave unset on the current hosted topology.
     - `INTEGRATIONS` (unset by default, e.g. `webhook`): the providers of the `integrations`
       routes, and the `integrations` block of `GET /api/config`. `INTEGRATIONS_ALLOW_LAN=1`
       lets a webhook reach the home network (http too), never loopback or link-local.

@@ -94,6 +94,13 @@ test('the sign-in routes stay on ORIGIN only: an alias is not a second front doo
   }
 });
 
+/* Review finding 3: the check above names four routes by hand. The exclusion is only as complete
+   as the two Sets in server.js, so this test enumerates the routes table instead — every
+   state-changing route key in the sources — and fires each one at the alias origin with no
+   session. The property is the one the startup log claims ("signed-in sessions only"): from an
+   alias, no route may answer a write without a session. A newly added route that opens one fails
+   here without anyone remembering to extend a list. */
+
 test('an entry that is not an exact origin is ignored, named in the log, and accepts nothing', async t => {
   const h = await startServer(t, { ORIGIN_ALIASES: '*, https://*.example.app, http://plain.example.app, https://old-preview.example.app/app' });
   assert.equal((await push(h, { Origin: 'https://anything.example.app' })).status, 403);
@@ -120,4 +127,57 @@ test('sign-in follows ORIGIN only: /api/config webOrigin and the OIDC redirect_u
   const to = new URL(start.headers.get('location'));
   assert.equal(to.searchParams.get('redirect_uri'), ORIGIN + '/api/oidc/callback');
   assert.match(start.headers.getSetCookie().join('\n'), /^__Host-gymoidc=[^;]+; Path=\/;.*Secure; SameSite=Lax/m);
+});
+
+test('from an alias, no route in the routes table answers a write without a session', async t => {
+  const h = await startServer(t, { ORIGIN_ALIASES: OLD, PASSWORD_LOGIN: '1' });
+  const keys = new Set();
+  for (const file of ['api/server.js', 'api/oidc/routes.js', 'api/coach/routes.js']) {
+    const src = fs.readFileSync(path.join(API, '..', file), 'utf8');
+    for (const m of src.matchAll(/'((?:POST|PUT|PATCH|DELETE) \/api\/[^']+?)'/g)) keys.add(m[1]);
+  }
+  assert.ok(keys.size >= 70, `only ${keys.size} route keys found — the extraction went stale`);
+  // Which routes the origin check refuses on an alias is decided by the two Sets in server.js,
+  // so read them from there rather than copying them here: a route added to or removed from a Set
+  // moves with the code. The sign-in surface the review named stays covered either way.
+  const serverSrc = fs.readFileSync(path.join(API, 'server.js'), 'utf8');
+  const setOf = name => {
+    const body = serverSrc.match(new RegExp(`const ${name} = new Set\\(\\[([\\s\\S]*?)\\]\\);`))[1];
+    return new Set([...body.matchAll(/'([^']+)'/g)].map(m => m[1]));
+  };
+  const denied = new Set([...setOf('PASSKEY_ROUTES'), ...setOf('SIGN_IN_ROUTES')]);
+  for (const key of ['POST /api/register/password', 'POST /api/login/password-reset', 'POST /api/device-link/verify']) {
+    assert.ok(denied.has(key), `${key} must stay refused on an alias`);
+  }
+  const open = [];
+  // The one route that answers 2xx here: POST /api/logout clears a cookie nobody proved they
+  // hold and acts on no data — an idempotent no-op a client must be able to call unconditionally.
+  // Everything else from an alias must refuse, error or 404 without a session.
+  const harmlessNoOp = new Set(['POST /api/logout']);
+  for (const key of [...keys].sort()) {
+    const [method, template] = key.split(' ');
+    const url = h.api + template.replace(/\{[^}]+\}/g, 'probe').replace(/:[^/]+/g, 'probe');
+    const r = await fetch(url, {
+      method, headers: { Origin: OLD, 'Content-Type': 'application/json' }, body: '{}',
+      redirect: 'manual'
+    });
+    if (r.status >= 200 && r.status < 400 && !harmlessNoOp.has(key)) open.push(`${key} -> ${r.status}`);
+    if (denied.has(key)) {
+      assert.equal(r.status, 403, `${key} must be refused at the origin check`);
+      assert.equal((await r.json()).code, 'origin-mismatch', key);
+    } else {
+      await r.arrayBuffer();
+    }
+  }
+  assert.deepEqual(open, [], 'these routes answered a write from an alias with no session');
+  // The account routes with a password or passkey proof ride on a session and are reached from an
+  // alias only with one (401 here, never a write). Refusing aliases on them outright is the
+  // stricter hardening the review listed under "also consider", not the property above.
+  for (const key of ['POST /api/account/passkeys/options', 'DELETE /api/account/passkeys', 'POST /api/account/device-link']) {
+    assert.ok(!denied.has(key));
+    const [method, template] = key.split(' ');
+    const r = await fetch(h.api + template, { method, headers: { Origin: OLD, 'Content-Type': 'application/json' }, body: '{}' });
+    assert.equal(r.status, 401, `${key} is session-guarded from an alias`);
+    await r.arrayBuffer();
+  }
 });

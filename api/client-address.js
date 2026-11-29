@@ -16,11 +16,13 @@
  *
  * Any other value trusts nothing and is reported at start, so a typo never widens trust.
  *
- *   TRUST_PROXY_SECRET  (32+ characters) a proxy in front of the one above that the API cannot
- *                       recognise by address, such as the Vercel rewrite: its egress is shared and
+ *   TRUST_PROXY_SECRET  (32+ characters) a server-side proxy in front of the one above that the
+ *                       API cannot recognise by address. It injects the secret from its own
+ *                       runtime environment (see docs/next/CLOUD-SERVER.md; never the static
+ *                       Vercel /api rewrite, never a committed value): its egress is shared and
  *                       unlisted, and it is who connects to Cloudflare. A request carrying the
  *                       secret in X-Proxy-Secret came through it, and that proxy overwrote
- *                       X-Forwarded-For with its visitor (Vercel does: docs "x-forwarded-for"), so the
+ *                       X-Forwarded-For with its visitor, so the
  *                       first entry is the visitor; later hops only append. Without the secret, or
  *                       with a wrong one, the request is counted as TRUST_PROXY says. A shorter
  *                       secret is refused and reported, never used.

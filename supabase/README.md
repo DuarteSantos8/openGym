@@ -84,6 +84,29 @@ A project exists and the following ran against it. Its address and publishable k
 | Live tests | `tests/live.test.mjs` and `tests/live-account.test.mjs`: 10 tests, all passing. They are skipped unless the project is named in the environment |
 | Advisors | After `…_advisors`: performance has nothing to report. Security has one note left: `webhook_events` has row level security and no policy, on purpose (only the service reads it). The other, leaked-password protection being off, went when it was switched on in the dashboard on 2026-11-23 (step 2 below) |
 
+### Migration versions and databases other than the hosted project
+
+The four files were renamed in 2026-11-29 to the versions the hosted project recorded; the SQL
+inside them is unchanged (`git diff` shows 100 % renames). Verified: the hosted project's
+recorded versions and the folder now agree (live read of the project's migration history,
+2026-11-29). **Not verified:** whether any other database — a local `supabase start`, a staging
+project, a preview branch — applied the OLD versions (`20261122000001`, `20261122000002`,
+`20261122000003`, `20261123000004`). If one did, `supabase db push` against it now reports
+"Remote migration versions not found", and a branching deploy may try to re-apply the SQL under
+the new versions — the SQL is not idempotent (`advisors` replaces two policies), so never let it
+re-run. For such a database, first compare `supabase migration list --remote` with the folder and
+look at the schema itself; then reconcile only the history table:
+
+```bash
+supabase migration repair --status applied <old-version> --remote    # recorded, SQL already in
+supabase migration repair --status reverted <old-version> --remote   # recorded, SQL never ran
+```
+
+`migration repair` edits the tracking table only — it never runs or reverts SQL. Never replay
+SQL into production to "fix" history. `tests/migrations.test.mjs` checks the folder against a
+hard-coded list and contacts no remote (its header says so); it runs in CI through
+`api/test/cloud-functions.test.js`.
+
 ### Test users
 
 The live tests need two confirmed users, and a third to delete. The project's built-in mail only delivers to its owner's own address, so make them in the SQL editor instead of signing up (pick your own addresses and passwords; keep them out of this repository):
