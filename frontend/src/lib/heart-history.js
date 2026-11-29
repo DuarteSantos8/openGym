@@ -249,7 +249,9 @@ export function curveCovers(c, w) {
   const start = Number(w?.start), end = Number(w?.end)
   if (!Array.isArray(c?.v) || !c.v.length || !(end > start)) return false
   const ms = (Number(c.step) || CURVE_STEP_S) * 1000
-  if (!(Number(c.s) <= start + 60e3 && Number(c.s) + c.v.length * ms >= end - 60e3)) return false
+  // From within a minute of the start, and before the end: a curve that only starts after a
+  // workout made shorter since holds no reading of it.
+  if (!(Number(c.s) <= start + 60e3 && Number(c.s) < end && Number(c.s) + c.v.length * ms >= end - 60e3)) return false
   let run = 0
   for (const x of c.v) {
     run = x > 0 ? 0 : run + 1
