@@ -1,0 +1,23 @@
+// Picks which facts the voice says at a workout's start and finish, and keeps the list of what it said.
+export const RARITY = {
+  milestone: 100, records: 80, weekVsSamePoint: 60, weekTotal: 50, trend4w: 40,
+  streak: 30, todayVsUsual: 25, weekLeft: 20, weekCount: 10,
+};
+
+const FRESH_WORKOUTS = 3;
+const STALE_FACTOR = 0.3;
+const SAID_CAP = 30;
+
+// said: [{ kind, at }], newest first. A workout's start and finish share one `at`.
+export function rankFacts(facts, said, { max }) {
+  const recentAts = [...new Set(said.map((s) => s.at))].sort((a, b) => b - a).slice(0, FRESH_WORKOUTS);
+  const recent = new Set(said.filter((s) => recentAts.includes(s.at)).map((s) => s.kind));
+  const score = (f) => (RARITY[f.kind] ?? 0) * (recent.has(f.kind) ? STALE_FACTOR : 1);
+  const day = facts.filter((f) => f.kind === 'dayPart');
+  const ranked = facts.filter((f) => f.kind !== 'dayPart').sort((a, b) => score(b) - score(a));
+  return [...day, ...ranked.slice(0, max)];
+}
+
+export function noteSaid(said, kinds, at) {
+  return [...kinds.map((kind) => ({ kind, at })), ...said].slice(0, SAID_CAP);
+}

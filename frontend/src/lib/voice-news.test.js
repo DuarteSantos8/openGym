@@ -1,0 +1,49 @@
+import { describe, it, expect } from 'vitest';
+import { rankFacts, noteSaid } from './voice-news.js';
+
+const kinds = (fs) => fs.map((f) => f.kind);
+
+describe('voice-news', () => {
+  it('ranks by rarity', () => {
+    const out = rankFacts([{ kind: 'weekCount' }, { kind: 'milestone' }, { kind: 'trend4w' }], [], { max: 2 });
+    expect(kinds(out)).toEqual(['milestone', 'trend4w']);
+  });
+
+  it('a kind said in the last 3 workouts drops', () => {
+    const said = noteSaid([], ['milestone'], 1);
+    expect(rankFacts([{ kind: 'milestone' }, { kind: 'records' }], said, { max: 1 })[0].kind).toBe('records');
+  });
+
+  it('freshness wears off after 3 workouts', () => {
+    let said = noteSaid([], ['milestone'], 1);
+    for (const at of [2, 3, 4]) said = noteSaid(said, ['weekCount'], at);
+    expect(rankFacts([{ kind: 'records' }, { kind: 'milestone' }], said, { max: 1 })[0].kind).toBe('milestone');
+  });
+
+  it('start and finish of one workout share an at, so they count as one workout', () => {
+    let said = noteSaid([], ['milestone'], 1);
+    said = noteSaid(said, ['weekCount'], 2);
+    said = noteSaid(said, ['streak'], 2);
+    said = noteSaid(said, ['weekLeft'], 3);
+    expect(rankFacts([{ kind: 'records' }, { kind: 'milestone' }], said, { max: 1 })[0].kind).toBe('records');
+  });
+
+  it('dayPart stays first and free', () => {
+    const out = rankFacts([{ kind: 'weekCount' }, { kind: 'dayPart' }], [], { max: 1 });
+    expect(kinds(out)).toEqual(['dayPart', 'weekCount']);
+  });
+
+  it('unknown kinds sort last and ties keep input order', () => {
+    const out = rankFacts([{ kind: 'zzz' }, { kind: 'weekCount' }, { kind: 'yyy' }], [], { max: 3 });
+    expect(kinds(out)).toEqual(['weekCount', 'zzz', 'yyy']);
+  });
+
+  it('said list is capped at 30, newest first, and the input is not changed', () => {
+    let said = [];
+    const first = said;
+    for (let at = 1; at <= 40; at++) said = noteSaid(said, ['streak'], at);
+    expect(said).toHaveLength(30);
+    expect(said[0].at).toBe(40);
+    expect(first).toEqual([]);
+  });
+});
