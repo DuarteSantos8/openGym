@@ -1,3 +1,4 @@
+import { CLOSERS } from './voice-styles.js';
 // Picks which facts the voice says at a workout's start and finish, and keeps the list of what it said.
 export const RARITY = {
   milestone: 100, records: 80, weekVsSamePoint: 60, weekTotal: 50, trend4w: 40,
@@ -17,6 +18,23 @@ const COVERS = { weekCount: ['weekVsSamePoint', 'planToday'], weekTotal: ['weekV
 
 // The facts that close a recap, after the ranked ones and outside the word budget: week done, then what comes next.
 export const closing = (f) => f.kind === 'planNext' || (f.kind === 'weekLeft' && !f.vals?.left);
+
+// R98 (trainer mode): a finish reads at most one counter, the best ranked; the others are not said, so they are not noted either.
+const COUNTERS = ['streak', 'weekCount', 'weekLeft', 'weekVsSamePoint'];
+export function oneCounter(facts, said, { at }) {
+  const best = rankFacts(facts, said, { max: facts.length, at }).find((f) => COUNTERS.includes(f.kind) && !closing(f));
+  return facts.filter((f) => !COUNTERS.includes(f.kind) || closing(f) || f.kind === best?.kind); // by kind: the ranker may hand back a rewritten copy
+}
+
+// R98: style plain's closer in trainer mode. Never one used in the last two workouts (the said list's own 'closer' rows, whatever
+// closer they hold), else the one used longest ago, so each shows in at most 2 of any 5 workouts.
+export const CLOSER_ROTATION = [CLOSERS.plain, 'Well done today.', 'Nice work today.'];
+export function pickCloser(said, at) {
+  const used = said.filter((s) => s.kind === 'closer' && s.at !== at); // newest first
+  const lastTwo = used.slice(0, 2).map((s) => s.n);
+  const age = (c) => { const i = used.findIndex((s) => s.n === c); return i < 0 ? Infinity : i; };
+  return CLOSER_ROTATION.filter((c) => !lastTwo.includes(c)).sort((a, b) => age(b) - age(a))[0];
+}
 
 // said: [{ kind, at }], newest first. A workout's start and finish share one `at`. A trend row also holds the lift
 // and the number said ({ id, n }), a milestone row what it was ({ what, n }): those are matched by subject, not by kind.
@@ -51,7 +69,7 @@ export function noteSaid(said, used, at) {
   const row = (u) => {
     if (typeof u === 'string') return { kind: u, at };
     const v = u.vals || {};
-    return { kind: u.kind, ...(u.kind === 'trend4w' ? { id: v.id, n: v.n } : u.kind === 'milestone' ? { what: v.what, n: v.n } : {}), at };
+    return { kind: u.kind, ...(u.kind === 'trend4w' ? { id: v.id, n: v.n } : u.kind === 'closer' ? { n: v.n } : u.kind === 'milestone' ? { what: v.what, n: v.n } : {}), at };
   };
   // A workout where nothing was said still counts as a workout for the cool-down.
   return [...(used.length ? used : ['none']).map(row), ...said].slice(0, SAID_CAP);

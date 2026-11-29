@@ -113,11 +113,12 @@ export const FACT_LINES = {
   // Closers that replace the style's: the week's last workout, and a day with a record (the week's wins).
   weekFull: 'Well earned. Enjoy it.',
   recordDay: 'A day for the record books. Good work.',
+  recordBooks: 'A day for the record books.', // trainer mode: said before its rotating closer (R98)
 }
 
 // Only the closer follows the style. Style `own` says none of these lines.
 export const CLOSERS = {
-  plain: 'Good work.',
+  plain: 'Good work.', // trainer mode rotates it with the two lines below (voice-news.js CLOSER_ROTATION)
   calm: 'Well done. Rest well.',
   drill: 'Job done.',
   hype: 'That’s how it’s done!',

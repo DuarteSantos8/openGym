@@ -128,7 +128,7 @@ export const startText = (S, facts) => build(S, '', facts, 50)
 
 /** What is said at the finish: how long, then the facts within 70 words, then "week done" and what comes next, then the closer.
  *  The closer (R46): the week's last workout, else a record day when the record's own line made it into the text, else the style's. */
-export function finishText(S, facts, minutes) {
+export function finishText(S, facts, minutes, closer = null) { // `closer`: trainer mode's own (R98), an English source line
   const head = minutes >= 1 ? t(NEWS.closer, durationWords(minutes * 60)) : ''
   const ranked = facts.filter(f => !closing(f))
   const after = facts.filter(closing).map(f => factLine(S, f)).filter(Boolean)
@@ -136,8 +136,8 @@ export function finishText(S, facts, minutes) {
   // A session named for tomorrow is the news, not "well earned" (R74).
   const sessionTomorrow = facts.some(f => f.kind === 'planNext' && f.vals?.when === 'tomorrow' && !f.vals.rest)
   if (!sessionTomorrow && facts.some(f => f.kind === 'weekLeft' && !f.vals?.left)) return make(t(L.weekFull))
-  const plain = make(t(CLOSERS[cueStyleOf(S)] || CLOSERS.plain))
+  const plain = make(t(closer || CLOSERS[cueStyleOf(S)] || CLOSERS.plain))
   const rec = facts.find(f => f.kind === 'records')
-  const alt = rec && make(t(L.recordDay))
+  const alt = rec && make(closer ? `${t(L.recordBooks)} ${t(closer)}` : t(L.recordDay))
   return alt && alt.includes(factLine(S, rec)) ? alt : plain
 }

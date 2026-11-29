@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { rankFacts, noteSaid } from './voice-news.js';
+import { rankFacts, noteSaid, oneCounter, pickCloser, CLOSER_ROTATION } from './voice-news.js';
 
 const kinds = (fs) => fs.map((f) => f.kind);
 
@@ -189,5 +189,42 @@ describe('voice-news', () => {
     const said = noteSaid([], ['planToday'], 5);
     expect(rankFacts([wv], said, { max: 1, at: 5 })[0].vals).toEqual({ n: 3, before: 2, beforeOnly: true });
     expect(rankFacts([wv], noteSaid([], ['dayPart'], 5), { max: 1, at: 5 })[0].vals).toEqual({ n: 3, before: 2 });
+  });
+  // R98: a finish reads at most one counter.
+  it('R98: of streak, weekCount, weekLeft and weekVsSamePoint only the best ranked is kept; week done and the rest stay', () => {
+    const facts = [{ kind: 'streak', vals: { weeks: 5 } }, { kind: 'weekLeft', vals: { left: 2 } }, { kind: 'weekCount', vals: { n: 2 } }, { kind: 'records', vals: { n: 1 } }, { kind: 'weekLeft', vals: { left: 0 } }, { kind: 'planNext', vals: {} }];
+    expect(kinds(oneCounter(facts, [], { at: 1 }))).toEqual(['streak', 'records', 'weekLeft', 'planNext']);
+    expect(oneCounter(facts, [], { at: 1 }).find((f) => f.kind === 'weekLeft').vals.left).toBe(0);
+    // a counter cooled by the ranker is no candidate: the next one is kept
+    let said = [];
+    for (const at of [1, 2, 3]) said = noteSaid(said, ['streak'], at);
+    expect(kinds(oneCounter(facts.slice(0, 2), said, { at: 9 }))).toEqual(['weekLeft']);
+  });
+
+  it('R98: a counter the ranker rewrites (last week only, R63) is still the one kept', () => {
+    const facts = [{ kind: 'weekVsSamePoint', vals: { n: 3, before: 2 } }, { kind: 'weekLeft', vals: { left: 1 } }];
+    const out = oneCounter(facts, noteSaid([], ['planToday'], 5), { at: 5 });
+    expect(kinds(out)).toEqual(['weekVsSamePoint']);
+  });
+
+  // R98: the plain closer rotates, never one of the last two workouts' closers.
+  it('R98: the closer rotates over three lines and is never one of the last two', () => {
+    let said = [];
+    const picked = [];
+    for (let at = 1; at <= 12; at++) {
+      const c = pickCloser(said, at);
+      expect(CLOSER_ROTATION).toContain(c);
+      if (at > 2) expect([picked[at - 2], picked[at - 3]]).not.toContain(c);
+      picked.push(c);
+      said = noteSaid(said, [{ kind: 'closer', vals: { n: c } }], at);
+    }
+    for (let i = 0; i + 5 <= picked.length; i++) for (const c of CLOSER_ROTATION) expect(picked.slice(i, i + 5).filter((x) => x === c).length).toBeLessThanOrEqual(2);
+    expect(new Set(picked).size).toBe(3);
+  });
+
+  it('R98: the week-full closer used last counts as one of the last two, and this workout\'s own row is ignored', () => {
+    const said = noteSaid(noteSaid([], [{ kind: 'closer', vals: { n: 'Good work.' } }], 1), [{ kind: 'closer', vals: { n: 'Well earned. Enjoy it.' } }], 2);
+    expect(pickCloser(said, 3)).toBe('Well done today.');
+    expect(pickCloser(noteSaid([], [{ kind: 'closer', vals: { n: 'Good work.' } }], 7), 7)).toBe('Good work.');
   });
 });

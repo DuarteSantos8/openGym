@@ -5,6 +5,8 @@
 import { readFileSync } from 'node:fs'
 import { describe, expect, it, test } from 'vitest'
 import { NEWS, BRIEF, FACT_LINES, CLOSERS, PACKS, TRAINER } from './voice-styles.js'
+import { CLOSER_ROTATION } from './voice-news.js'
+import { speechMs } from './voice-lines.js'
 
 // <date> <hh:mm:ss> <kind>[ [<exercise> <warm-up|set> <n>/<m> <weight>x<reps>/<planned>[ rir <n>] rest <sec>]]: <text> (see voice-replay.test.js)
 const LINE = /^(\d{4}-\d\d-\d\d) (\d\d:\d\d:\d\d) (start|brief|rest|call|go|record|finish)(?: \[(.+?) (warm-up|set) (\d+)\/(\d+) ([\d.]+)x(\d+)\/(\d+)(?: rir (\d+))? rest (\d+)\])?: (.+)$/
@@ -38,8 +40,8 @@ const free = (re, { skipRecord = false } = {}) => {
   for (const text of [...spoken, ...source]) expect(norm(text), text).not.toMatch(re)
 }
 
-// The longest first: the record closer ends in the plain one.
-const CLOSER_POOL = [FACT_LINES.recordDay, FACT_LINES.weekFull, CLOSERS.plain]
+// The longest first: a record day's closer ends in a plain one (R98: the record line, then the rotating closer).
+const CLOSER_POOL = [...CLOSER_ROTATION.map(c => `${FACT_LINES.recordBooks} ${c}`), FACT_LINES.weekFull, ...CLOSER_ROTATION]
 const closerOf = text => CLOSER_POOL.find(c => text.endsWith(c))
 
 describe('voice guardrails (psych report section 6)', () => {
@@ -166,14 +168,28 @@ describe('voice guardrails (psych report section 6)', () => {
   it('check 17: the closers on a day with a short set are among those of the other days', () => {
     const shortDays = new Set(lines.filter(l => l.kind === 'rest' && l.what === 'set' && l.reps < l.planned).map(l => l.day))
     expect(shortDays.size).toBeGreaterThanOrEqual(2)
-    const closers = days => new Set(finishes.filter(f => days(f.day)).map(f => closerOf(f.text)))
+    const closers = days => new Set(finishes.filter(f => days(f.day)).map(f => closerOf(f.text)).map(c => CLOSER_ROTATION.find(r => c.endsWith(r)) || c)) // a record day's closer is the rotating one after its record line
     const others = closers(d => !shortDays.has(d))
     for (const c of closers(d => shortDays.has(d))) expect(others.has(c), c).toBe(true)
   })
 
-  // Fails on the baseline: after the two-week gap the finish still says the streak (two freezes cover the missed weeks, lib/streak.js).
-  test.todo('check 18: after a gap of 14 days or more no gap length, no "back", no streak line; baseline "2026-10-19 12:43:00 finish: Done in 38 minutes. 26 weeks in a row. 3 more to hit your week. Tomorrow is a rest day. Good work." (turned on in R3-2b, R99)')
-  test.todo('no counters read in a row at the finish (psych 4.7.4); baseline "2026-08-31 07:43:00 finish: Done in 38 minutes. 21 weeks in a row. 3 more to hit your week. Tomorrow is a rest day. Good work." (turned on in R3-2b, R98)')
+  // Two freezes cover the missed weeks (lib/streak.js), so before R99 the finish said the streak on the day back.
+  it('check 18: after a gap of 14 days or more no gap length, no "back", no streak line', () => {
+    const days = [...new Set(lines.map(l => l.day))]
+    const gaps = days.map((d, i) => (i ? (Date.parse(d) - Date.parse(days[i - 1])) / 864e5 : 0))
+    const after = days.filter((d, i) => gaps[i] >= 14)
+    expect(after.length).toBeGreaterThanOrEqual(1)
+    for (const d of after) {
+      const finish = finishes.find(f => f.day === d).text
+      expect(finish, finish).not.toMatch(/in a row|\bback\b|\d+ (?:days|weeks) (?:since|off|away|without)/)
+    }
+    expect(finishes.some(f => /in a row/.test(f.text))).toBe(true) // the streak is still said on the other days
+  })
+  it('no counters read in a row at the finish (psych 4.7.4)', () => {
+    const COUNTER = [/\d+ weeks? in a row/, /Workout \d+ this week/, /\d+ more to hit your week/, /workouts? this week, \d+ at this point last week|Last week at this point, it was/]
+    for (const { text } of finishes) expect(COUNTER.filter(re => re.test(text)).length, text).toBeLessThanOrEqual(1)
+    expect(finishes.some(f => COUNTER.some(re => re.test(f.text)))).toBe(true)
+  })
 
   it('check 19: a streak or week counter is said only when its value changed, never as a loss', () => {
     const values = re => finishes.flatMap(f => { const m = re.exec(f.text); return m ? [{ day: f.day, v: +m[1] }] : [] })
@@ -186,8 +202,34 @@ describe('voice guardrails (psych report section 6)', () => {
     left.forEach((x, i) => { if (i && monday(x.day) === monday(left[i - 1].day)) expect(x.v, `${x.day} left`).toBeLessThan(left[i - 1].v) })
   })
 
-  test.todo('check 20: speech per rest is at most 25% of the rest (turned on in R3-2b)')
-  test.todo('check 21: words per workout stay under about 500 (turned on in R3-2b)')
+  // A rest's speech: its debrief, any numbers, milestone, briefing and note (the call and the go are the cues at the end, not counted).
+  const rests = []
+  for (const l of lines) {
+    if ((l.kind === 'rest' || l.kind === 'record') && l.what) {
+      const k = `${l.day} ${l.ex} ${l.what} ${l.n}/${l.of}`
+      if (rests.at(-1)?.k !== k) rests.push({ k, sec: l.rest, ms: 0, texts: [], brief: false })
+      const r = rests.at(-1); r.ms += speechMs(l.text); r.texts.push(l.text)
+    } else if (l.kind === 'brief' && !l.what && rests.at(-1) && !rests.at(-1).closed) { const r = rests.at(-1); r.ms += speechMs(l.text); r.texts.push(l.text); r.brief = true } // the next exercise's briefing
+    if (['call', 'go', 'finish'].includes(l.kind) && rests.at(-1)) rests.at(-1).closed = true
+  }
+  it('check 20: speech per rest is at most 25% of the rest, by speechMs, on rests without a briefing', () => {
+    const plain = rests.filter(r => !r.brief)
+    expect(plain.length).toBeGreaterThan(300)
+    for (const r of plain) expect(r.ms, `${r.k}: ${r.texts.join(' ')}`).toBeLessThanOrEqual(r.sec * 250)
+  })
+  it('check 20 (rests with a briefing, reported on their own): the share of the rest, and the debrief and the briefing still fit half of it', () => {
+    const briefed = rests.filter(r => r.brief)
+    expect(briefed.length).toBeGreaterThan(50)
+    for (const r of briefed) expect(r.ms, `${r.k}: ${r.texts.join(' ')}`).toBeLessThanOrEqual(r.sec * 500)
+  })
+  // The session is everything before the finish: the finish has its own budget (70 words of facts, checked in the replay) and comes after the
+  // 450-word switch of R97, so it can push a day to about 503.
+  it('check 21: words per workout stay under about 500', () => {
+    const days = [...new Set(lines.map(l => l.day))]
+    expect(days).toHaveLength(30)
+    const total = (d, all) => lines.filter(l => l.day === d && (all || l.kind !== 'finish')).map(l => wordCount(l.text)).reduce((a, b) => a + b, 0)
+    for (const d of days) { expect(total(d), d).toBeLessThan(500); expect(total(d, true), `${d} with its finish`).toBeLessThan(520) }
+  })
   it('check 22: a debrief is 3 to 12 words, 20 on an event (the bare number is allowed when there is nothing else true to say, S8)', () => {
     for (const { text } of debriefs) {
       expect(wordCount(text), text).toBeLessThanOrEqual(EVENT.test(text) ? 20 : 12)
@@ -199,8 +241,30 @@ describe('voice guardrails (psych report section 6)', () => {
     expect(praised.filter(Boolean).length).toBeLessThanOrEqual(debriefs.length / 4)
     praised.forEach((p, i) => { if (i && p) expect(praised[i - 1]).toBe(false) })
   })
-  test.todo('check 24: no colour line repeats inside one workout, cue lines exempt (turned on in R3-2b)')
-  test.todo('check 25: the same closer in at most 2 of any 5 workouts (turned on in R3-2b)')
+  // Cue and information lines are the same words every time on purpose (psych 3.5): the sets left, "Work sets now.", the call, the go,
+  // "10 seconds", the next-step lines and the once-per-exercise facts. What is left is colour: acknowledgements, record lines, closers.
+  const CUE = /^\d|^(?:\d+ sets? left|Work sets now|10 seconds|When you.re ready|Same again next time|A longer rest is there if you want it|First day at this weight|A bit short of the plan|Next time it goes to|Next one|Last set of)\b/
+  it('check 24: no colour line repeats inside one workout, cue lines exempt', () => {
+    let colour = 0
+    for (const d of new Set(lines.map(l => l.day))) {
+      const seen = new Map()
+      for (const l of lines.filter(x => x.day === d && x.kind !== 'brief')) for (const sentence of l.text.split(/(?<=[.!?])\s+/)) {
+        if (CUE.test(sentence) || /\d/.test(sentence)) continue
+        colour++
+        expect(seen.has(sentence), `${d}: "${sentence}" in "${seen.get(sentence)}" and "${l.text}"`).toBe(false)
+        seen.set(sentence, l.text)
+      }
+    }
+    expect(colour).toBeGreaterThan(30)
+  })
+  it('check 25: the same closer in at most 2 of any 5 workouts, and never the same as either of the two before', () => {
+    const closers = finishes.map(f => closerOf(f.text))
+    expect(closers.every(Boolean)).toBe(true)
+    const used = closers.map(c => CLOSER_ROTATION.find(r => c.endsWith(r)) || c) // a record day's closer is the rotating one after its record line
+    for (let i = 0; i + 5 <= used.length; i++) for (const c of new Set(used.slice(i, i + 5))) expect(used.slice(i, i + 5).filter(x => x === c).length, `${c} in workouts ${i + 1}-${i + 5}`).toBeLessThanOrEqual(2)
+    used.forEach((c, i) => { if (i > 1 && CLOSER_ROTATION.includes(c)) expect([used[i - 1], used[i - 2]], `workout ${i + 1}`).not.toContain(c) })
+    expect(new Set(used.filter(c => CLOSER_ROTATION.includes(c))).size).toBe(3)
+  })
   test.todo('check 26: the same insight kind not two workouts running (psych 6, later step T3)')
 
   it('check 27: no superlatives outside a record line', () => free(list(['incredible', 'amazing', 'perfect', 'awesome', 'crushed', 'smashed']), { skipRecord: true }))

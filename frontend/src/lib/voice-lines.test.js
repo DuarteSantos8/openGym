@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { factLine, startText, finishText, weightWords, speakableNote, speechMs, durationWords } from './voice-lines.js'
 import { FACT_LINES, CLOSERS, NEWS } from './voice-styles.js'
+import { CLOSER_ROTATION } from './voice-news.js'
 import { _setLangState } from './i18n-core.js'
 import de from '../locales/de.js'
 import ru from '../locales/ru.js'
@@ -113,7 +114,7 @@ describe('voice-lines', () => {
   })
 
   it('has every new line in a pack', () => {
-    const src = [...Object.values(FACT_LINES), ...Object.values(CLOSERS), '{0} week in a row.', '{0} weeks in a row.', '{0} new best today.', '{0} new bests today.']
+    const src = [...Object.values(FACT_LINES), ...Object.values(CLOSERS), ...CLOSER_ROTATION, '{0}. Same as last time.', '{0} week in a row.', '{0} weeks in a row.', '{0} new best today.', '{0} new bests today.']
     expect(src.filter(k => !(k in de))).toEqual([])
     expect(NEWS.closer in de).toBe(true)
     expect(weightWords(1, 'kg')).toBe('1 kilo')
@@ -229,6 +230,12 @@ describe('speakableNote', () => {
       expect(out).toBe('Done in 52 minutes. That’s your week done. Tomorrow: Upper. Well done. Rest well.')
       expect(out).not.toContain('Well earned')
       expect(finishText({ ...S, cueStyle: 'calm' }, [{ kind: 'records', vals: { n: 1, name: 'Bench Press' } }, week, next], 52)).toContain('Tomorrow: Upper. A day for the record books. Good work.')
+    })
+    it('R98: a closer given by trainer mode replaces the style\'s; a record day says the record line, then that closer', () => {
+      const rec = { kind: 'records', vals: { n: 1, name: 'Bench Press' } }
+      expect(finishText(S, [], 52, 'Nice work today.')).toBe('Done in 52 minutes. Nice work today.')
+      expect(finishText(S, [rec], 52, 'Well done today.')).toBe('Done in 52 minutes. A new best on Bench Press today. A day for the record books. Well done today.')
+      expect(finishText(S, [rec, { kind: 'weekLeft', vals: { left: 0 } }], 52, 'Well done today.')).toContain('Well earned. Enjoy it.')
     })
     it('the record closer needs the record\'s own line in the text', () => {
       const long = { kind: 'weekTotal', vals: { kg: 12000 } }
