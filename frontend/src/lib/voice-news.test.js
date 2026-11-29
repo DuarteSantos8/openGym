@@ -28,6 +28,14 @@ describe('voice-news', () => {
     expect(rankFacts([{ kind: 'records' }, { kind: 'milestone' }], said, { max: 1 })[0].kind).toBe('records');
   });
 
+  it('a kind said in the last 3 workouts in a row is left out, and comes back after one without it', () => {
+    let said = [];
+    for (const at of [1, 2, 3]) said = noteSaid(said, ['streak'], at);
+    expect(kinds(rankFacts([{ kind: 'streak' }, { kind: 'dayPart' }], said, { max: 2 }))).toEqual(['dayPart']);
+    said = noteSaid(said, ['records'], 4);
+    expect(kinds(rankFacts([{ kind: 'streak' }], said, { max: 2 }))).toEqual(['streak']);
+  });
+
   it('dayPart stays first and free', () => {
     const out = rankFacts([{ kind: 'weekCount' }, { kind: 'dayPart' }], [], { max: 1 });
     expect(kinds(out)).toEqual(['dayPart', 'weekCount']);

@@ -13,8 +13,10 @@ export function rankFacts(facts, said, { max }) {
   const recentAts = [...new Set(said.map((s) => s.at))].sort((a, b) => b - a).slice(0, FRESH_WORKOUTS);
   const recent = new Set(said.filter((s) => recentAts.includes(s.at)).map((s) => s.kind));
   const score = (f) => (RARITY[f.kind] ?? 0) * (recent.has(f.kind) ? STALE_FACTOR : 1);
+  // Cool-down: a kind said in each of the last 3 workouts is left out, so a start may be only the greeting.
+  const cooled = (k) => recentAts.length === FRESH_WORKOUTS && recentAts.every((at) => said.some((s) => s.at === at && s.kind === k));
   const day = facts.filter((f) => f.kind === 'dayPart');
-  const ranked = facts.filter((f) => f.kind !== 'dayPart').sort((a, b) => score(b) - score(a));
+  const ranked = facts.filter((f) => f.kind !== 'dayPart' && !cooled(f.kind)).sort((a, b) => score(b) - score(a));
   return [...day, ...ranked.slice(0, max)];
 }
 
