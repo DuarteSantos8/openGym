@@ -97,7 +97,8 @@ function Orb() {
   const card = c.kind === 'card' && !!c.text
   const silent = c.silent && !!c.text && !muted
   const speaking = c.speaking && !!c.text && !muted && !silent
-  const dot = (card || silent) && !muted && !bar && c.shownAt !== ack
+  // Unread: a Coach card (it has a source), or a line the phone did not say. A long spoken cue was heard.
+  const dot = ((card && !!c.source) || silent) && !muted && !bar && c.shownAt !== ack
   const shut = () => { setActs(false); useCaption.getState().close() }
 
   // The muted look (grey orb, flat lines) comes after the wash, not with it; unmuting is at once.
@@ -346,7 +347,7 @@ function Orb() {
   const who = voice.tier || voice.name // with Better voices off there is no tier: the voice's name stands in
   const label = muted ? (bar ? t('Voice is muted. Hide the words.') : t('Voice is muted. Show the words.'))
     : silent ? (bar ? t('Voice, not spoken. Hide the words.') : t('Voice, not spoken. Show the words.'))
-      : dot && card ? t('Voice, new Coach line. Show the words.')
+      : dot && card && c.source ? t('Voice, new Coach line. Show the words.')
         : speaking ? (bar ? t('Voice, speaking, {0}. Hide the words.', who) : t('Voice, speaking, {0}. Show the words.', who))
           : (bar ? t('Voice, {0}. Hide the words.', who) : t('Voice, {0}. Show the words.', who))
 

@@ -472,6 +472,13 @@ describe('the bar and its words', () => {
     expect(orb().className).not.toContain('dot')
   })
 
+  it('a long spoken cue (a briefing, the recap) is no unread Coach line: no dot', async () => {
+    await mount()
+    await show(LONG)
+    await act(async () => { useCaption.setState({ speaking: false }) })
+    expect(orb().className).not.toContain('dot')
+  })
+
   it('a card goes when the rest ends', async () => {
     await open()
     h.ui = { timer: { left: 30 }, work: null, countIn: null }
