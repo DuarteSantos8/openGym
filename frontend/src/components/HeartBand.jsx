@@ -29,9 +29,10 @@ export function showHeartView(v) {
   for (const fn of viewListeners) fn(v)
 }
 
-// The Apple Watch's heart rate through the whole workout, under the progress bar. One line by default, so the exercise keeps the screen; a tap opens the whole
-// curve, with a line where each set was ticked; the chevron folds it into the header's ♥, which
-// brings it back. Nothing until the watch has sent a reading for this workout.
+// The heart rate through the whole workout, under the progress bar, from the Apple Watch or from
+// AirPods through the iPhone's own session. One line by default, so the exercise keeps the screen; a
+// tap opens the whole curve, with a line where each set was ticked; the chevron folds it into the
+// header's ♥, which brings it back. Nothing until a live source has sent a reading for this workout.
 export default function HeartBand({ A }) {
   const S = useStore(s => s.S)
   const { heart, view } = useSessionHeart()
@@ -40,22 +41,26 @@ export default function HeartBand({ A }) {
     const tick = setInterval(() => { if (!document.hidden) setNow(Date.now()) }, 5000)
     return () => clearInterval(tick)
   }, [])
-  // What the page missed (asleep, or opened in the middle): read back from Apple Health, the watch's
-  // readings only, so the AirPods' never step into its curve. Only for the workout still running
-  // when the answer comes: a slow read never lands on the next one.
+  // What the page missed (asleep, or opened in the middle): read back from Apple Health, from the
+  // source that measures this workout live. The watch's readings only while the watch does (or none
+  // has yet), so the AirPods' never step into its curve; every reading in the window when the
+  // iPhone's own session does (AirPods, Powerbeats), since those come in under the phone's name or
+  // the buds'. Read again when the live source changes. Only for the workout still running when the
+  // answer comes: a slow read never lands on the next one.
+  const live = heart?.wid === A?.id ? heart.source : null
   useEffect(() => {
     if (!MOBILE || !A?.id || !A.start) return
     const fill = () => {
       if (document.visibilityState !== 'visible') return
       const wid = A.id
-      readWorkoutHeart({ start: heartOrigin(A), end: Date.now() }, useStore.getState().S, { watch: true }).then(r => {
+      readWorkoutHeart({ start: heartOrigin(A), end: Date.now() }, useStore.getState().S, { watch: live !== 'phone' }).then(r => {
         if (useStore.getState().S?.active?.id === wid) feedHeart(wid, r)
       }, () => {})
     }
     fill()
     document.addEventListener('visibilitychange', fill)
     return () => document.removeEventListener('visibilitychange', fill)
-  }, [A?.id, A?.start, A?.pausedMs])
+  }, [A?.id, A?.start, A?.pausedMs, live])
 
   if (!watchCurve(heart, A?.id) || view === 'pill') return null
   const origin = heartOrigin(A)
