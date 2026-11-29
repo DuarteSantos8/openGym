@@ -67,12 +67,12 @@ describe('voice-lines', () => {
   it('says a duration the way a person would', () => {
     expect(durationWords(45)).toBe('45 seconds')
     expect(durationWords(60)).toBe('1 minute')
-    expect(durationWords(150)).toBe('2 minutes 30 seconds')
+    expect(durationWords(150)).toBe('2 minutes and 30 seconds')
     expect(durationWords(59 * 60)).toBe('59 minutes')
     expect(durationWords(3600)).toBe('1 hour')
-    expect(durationWords(65 * 60)).toBe('1 hour 5 minutes')
-    expect(durationWords(135 * 60)).toBe('2 hours 15 minutes')
-    expect(finishText(S, [], 65)).toBe('Done in 1 hour 5 minutes. Good work.')
+    expect(durationWords(65 * 60)).toBe('1 hour and 5 minutes')
+    expect(durationWords(135 * 60)).toBe('2 hours and 15 minutes')
+    expect(finishText(S, [], 65)).toBe('Done in 1 hour and 5 minutes. Good work.')
   })
 
   it('says the plural and the zero cases', () => {

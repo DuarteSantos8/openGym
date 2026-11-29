@@ -857,6 +857,11 @@ describe('the exercise briefing (#1393)', () => {
     const s = S([bench([set(80, 8), set(82.5, 6), set(85, 4)])])
     expect(briefingText(s, { idx: 0, i: 0 })).toBe('Bench Press. 3 sets, starting with 80 kilos for 8 reps.')
   })
+  test('a Japanese briefing ends the name with its own stop', async () => {
+    const { _setLangState } = await import('./i18n-core.js')
+    _setLangState('ja', (await import('../locales/ja.js')).default, null, null)
+    try { expect(briefingText(S([bench([set(80, 8), set(80, 8), set(80, 8)])]), { idx: 0, i: 0 })).toMatch(/^[^。.]+。/) } finally { _setLangState('en', {}, null, null) }
+  })
   test('no warm-ups, no last time', () => {
     expect(briefingText(S([bench([set(80, 8), set(80, 8), set(80, 8)])]), { idx: 0, i: 0 })).toBe('Bench Press. 3 sets of 8 reps at 80 kilos.')
   })
@@ -874,7 +879,7 @@ describe('the exercise briefing (#1393)', () => {
   test('a superset is briefed once, with the rest', () => {
     const e = () => S([bench([set(80, 8), set(80, 8)], { sg: 'g' }), row([set(60, 10), set(60, 10)], { sg: 'g' })])
     expect(briefingText(e(), { idx: 0, i: 0 }, { restSec: 60 })).toBe('Now a superset: Bench Press and Row. 2 rounds. Bench Press, 80 kilos for 8 reps. Row, 60 kilos for 10 reps. You have 1 minute to rest. Get everything ready.')
-    expect(briefingText(e(), { idx: 0, i: 0 }, { restSec: 90 })).toMatch(/You have 1 minute 30 seconds to rest\./)
+    expect(briefingText(e(), { idx: 0, i: 0 }, { restSec: 90 })).toMatch(/You have 1 minute and 30 seconds to rest\./)
     expect(briefingText(e(), { idx: 0, i: 0 })).not.toMatch(/rest/)
     const half = e(); half.active.entries[0].sets[0].done = true
     expect(briefingText(half, { idx: 1, i: 0 })).toBe('')
@@ -893,7 +898,7 @@ describe('the exercise briefing (#1393)', () => {
     s.workouts.forEach(w => { w.start = 1 }); s.active.start = 2
     bindCueState(() => s)
     cues.restStarted(0, 1, 90)
-    expect(said()).toEqual(['1 rep more than last time.', '100 sets, all time.', 'Row. 2 sets of 10 reps at 60 kilos. You have 1 minute 30 seconds to rest. Get everything ready.'])
+    expect(said()).toEqual(['1 rep more than last time.', '100 sets, all time.', 'Row. 2 sets of 10 reps at 60 kilos. You have 1 minute and 30 seconds to rest. Get everything ready.'])
   })
   test('a restarted rest does not brief again, and "once per rest" adds no style line after a briefing', () => {
     const s = S([bench([set(80, 8, true)]), row([set(60, 10), set(60, 10)])], { cueStyle: 'calm' })
@@ -938,7 +943,7 @@ describe('the exercise briefing (#1393)', () => {
       const a = E('u-pull', 'Pull-up', { mode: 'reps' }, [set(0, ''), set(0, ''), set(0, '')], { sg: 'g' })
       const b = bench([set(80, 8), set(80, 8), set(80, 8)], { sg: 'g' })
       const text = briefingText(S([a, b]), { idx: 0, i: 0 }, { restSec: 150 })
-      expect(text).toBe('Now a superset: Pull-up and Bench Press. 3 rounds. Pull-up. Bench Press, 80 kilos for 8 reps. You have 2 minutes 30 seconds to rest. Get everything ready.')
+      expect(text).toBe('Now a superset: Pull-up and Bench Press. 3 rounds. Pull-up. Bench Press, 80 kilos for 8 reps. You have 2 minutes and 30 seconds to rest. Get everything ready.')
       expect(text).not.toMatch(/, \./)
       const circuit = (cfg, x = a, y = b) => S([{ ...x, sgCircuit: cfg }, { ...y, sgCircuit: cfg }])
       expect(briefingText(circuit({ mode: 'circuit', rounds: 4 }), { idx: 0, i: 0 })).toMatch(/^Now a circuit: Pull-up and Bench Press\. 4 rounds\. /)

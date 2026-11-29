@@ -162,7 +162,7 @@ export default {
   "{0}, at {1}": "{0}، با {1}",
   "Last week at this point, it was {0} workout.": "هفته گذشته تا همین موقع، {0} تمرین بود.",
   "Last week at this point, it was {0} workouts.": "هفته گذشته تا همین موقع، {0} تمرین بود.",
-  "{0} lifted this week, more than at this point last week.": "این هفته {0} بلند کردی، بیشتر از همین نقطه در هفته پیش.",
+  "{0} lifted this week, more than at this point last week.": "این هفته {0} بلند کردی، بیشتر از همین موقع در هفته پیش.",
   "Your estimated max on {0} is up {1} over 4 weeks.": "حداکثر تخمینی تو در {0} در ۴ هفته {1} بالا رفته است.",
   "More work than your usual {0}.": "کار بیشتر از معمول در {0}.",
   "Workout number {0}.": "تمرین شماره {0}.",
@@ -6308,7 +6308,7 @@ export default {
   "{0} tonnes": "{0} تن",
   "{0} hour": "{0} ساعت",
   "{0} hours": "{0} ساعت",
-  "About {0} lifted this week, more than at this point last week.": "این هفته حدود {0} بلند کردی، بیشتر از همین نقطه در هفته پیش.",
+  "About {0} lifted this week, more than at this point last week.": "این هفته حدود {0} بلند کردی، بیشتر از همین موقع در هفته پیش.",
   "{0} round.": "{0} دور.",
   "{0} rounds.": "{0} دور.",
 }

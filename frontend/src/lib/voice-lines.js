@@ -50,7 +50,7 @@ export function speakableNote(text, maxMs = 30000, rate = 1, hard = false) {
   return out
 }
 
-/** A length of time in words: "45 seconds", "2 minutes 30 seconds", "1 hour 5 minutes" (seconds are dropped from an hour on). */
+/** A length of time in words: "45 seconds", "2 minutes and 30 seconds", "1 hour and 5 minutes" (seconds are dropped from an hour on). */
 export function durationWords(sec) {
   const total = Math.max(0, Math.round(Number(sec) || 0))
   const h = Math.floor(total / 3600), m = Math.floor((total % 3600) / 60), s = total % 60
@@ -58,8 +58,9 @@ export function durationWords(sec) {
   const hour = n => part(n, '{0} hour', '{0} hours')
   const minute = n => part(n, '{0} minute', '{0} minutes')
   const second = n => part(n, '{0} second', '{0} seconds')
-  if (h) return [hour(h), m && minute(m)].filter(Boolean).join(' ')
-  if (m) return [minute(m), s && second(s)].filter(Boolean).join(' ')
+  const join = parts => new Intl.ListFormat(dateLocale(), { type: 'conjunction' }).format(parts.filter(Boolean))
+  if (h) return join([hour(h), m && minute(m)])
+  if (m) return join([minute(m), s && second(s)])
   return second(s)
 }
 
