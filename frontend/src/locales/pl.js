@@ -6314,7 +6314,6 @@ export default {
   "Read my notes": "Czytaj moje notatki",
   "Each exercise’s note, read when it starts.": "Notatka do każdego ćwiczenia, czytana na jego początku.",
   "Today, {0}.": "Dziś: {0}.",
-  "About {0}": "Około {0}",
   "{0} metre": "{0} metr",
   "{0} metres": {"one":"{0} metr","few":"{0} metry","many":"{0} metrów","other":"{0} metra"},
   "{0} second per side": "{0} sekunda na stronę",
@@ -6325,4 +6324,7 @@ export default {
   "{0} tonnes": {"one":"{0} tona","few":"{0} tony","many":"{0} ton","other":"{0} tony"},
   "{0} hour": "{0} godzina",
   "{0} hours": {"one":"{0} godzina","few":"{0} godziny","many":"{0} godzin","other":"{0} godziny"},
+  "About {0} lifted this week, more than at this point last week.": "W tym tygodniu podniesiono mniej więcej {0}, więcej niż w tym samym momencie zeszłego tygodnia.",
+  "{0} round.": "{0} runda.",
+  "{0} rounds.": {"one":"{0} runda.","few":"{0} rundy.","many":"{0} rund.","other":"{0} rundy."},
 }

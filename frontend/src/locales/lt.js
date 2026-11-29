@@ -6310,7 +6310,6 @@ export default {
   "Read my notes": "Skaityti mano užrašus",
   "Each exercise’s note, read when it starts.": "Kiekvieno pratimo užrašas, perskaitomas jam prasidėjus.",
   "Today, {0}.": "Šiandien: {0}.",
-  "About {0}": "Apie {0}",
   "{0} metre": "{0} metras",
   "{0} metres": {"one":"{0} metras","few":"{0} metrai","many":"{0} metro","other":"{0} metrų"},
   "{0} second per side": "{0} sekundė kiekvienai pusei",
@@ -6321,4 +6320,7 @@ export default {
   "{0} tonnes": {"one":"{0} tona","few":"{0} tonos","many":"{0} tonos","other":"{0} tonų"},
   "{0} hour": "{0} valanda",
   "{0} hours": {"one":"{0} valanda","few":"{0} valandos","many":"{0} valandos","other":"{0} valandų"},
+  "About {0} lifted this week, more than at this point last week.": "Šią savaitę maždaug pakelta {0}, daugiau nei praėjusią savaitę tuo pačiu metu.",
+  "{0} round.": "{0} ratas.",
+  "{0} rounds.": {"one":"{0} ratas.","few":"{0} ratai.","many":"{0} rato.","other":"{0} ratų."},
 }

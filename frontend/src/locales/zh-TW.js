@@ -6307,7 +6307,6 @@ export default {
   "Read my notes": "朗讀我的筆記",
   "Each exercise’s note, read when it starts.": "每個動作的筆記，在開始時朗讀。",
   "Today, {0}.": "今天，{0}。",
-  "About {0}": "約 {0}",
   "{0} metre": "{0} 公尺",
   "{0} metres": "{0} 公尺",
   "{0} second per side": "每側 {0} 秒",
@@ -6318,4 +6317,7 @@ export default {
   "{0} tonnes": "{0} 公噸",
   "{0} hour": "{0} 小時",
   "{0} hours": "{0} 小時",
+  "About {0} lifted this week, more than at this point last week.": "本週已舉起約 {0}，比上週同一時間點更多。",
+  "{0} round.": "{0} 輪。",
+  "{0} rounds.": "{0} 輪。",
 }

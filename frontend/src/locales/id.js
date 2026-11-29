@@ -6279,7 +6279,6 @@ export default {
   "Read my notes": "Bacakan catatan saya",
   "Each exercise’s note, read when it starts.": "Catatan tiap latihan, dibacakan saat latihan dimulai.",
   "Today, {0}.": "Hari ini, {0}.",
-  "About {0}": "Sekitar {0}",
   "{0} metre": "{0} meter",
   "{0} metres": "{0} meter",
   "{0} second per side": "{0} detik per sisi",
@@ -6290,4 +6289,7 @@ export default {
   "{0} tonnes": "{0} ton",
   "{0} hour": "{0} jam",
   "{0} hours": "{0} jam",
+  "About {0} lifted this week, more than at this point last week.": "Sekitar {0} terangkat minggu ini, lebih banyak daripada di titik yang sama minggu lalu.",
+  "{0} round.": "{0} ronde.",
+  "{0} rounds.": "{0} ronde.",
 };

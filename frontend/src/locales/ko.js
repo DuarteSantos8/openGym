@@ -6314,7 +6314,6 @@ export default {
   "Read my notes": "내 메모 읽어 주기",
   "Each exercise’s note, read when it starts.": "각 운동의 메모를 시작할 때 읽어 줍니다.",
   "Today, {0}.": "오늘은 {0}.",
-  "About {0}": "약 {0}",
   "{0} metre": "{0}미터",
   "{0} metres": "{0}미터",
   "{0} second per side": "한쪽당 {0}초",
@@ -6325,4 +6324,7 @@ export default {
   "{0} tonnes": "{0}톤",
   "{0} hour": "{0}시간",
   "{0} hours": "{0}시간",
+  "About {0} lifted this week, more than at this point last week.": "이번 주에 든 중량은 약 {0}, 지난주 같은 시점보다 많습니다.",
+  "{0} round.": "{0}라운드.",
+  "{0} rounds.": "{0}라운드.",
 }

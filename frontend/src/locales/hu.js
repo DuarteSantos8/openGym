@@ -6317,7 +6317,6 @@ export default {
   "Read my notes": "Jegyzeteim felolvasása",
   "Each exercise’s note, read when it starts.": "Minden gyakorlat jegyzete, felolvasva, amikor elkezdődik.",
   "Today, {0}.": "Ma, {0}.",
-  "About {0}": "Körülbelül {0}",
   "{0} metre": "{0} méter",
   "{0} metres": "{0} méter",
   "{0} second per side": "oldalanként {0} másodperc",
@@ -6328,4 +6327,7 @@ export default {
   "{0} tonnes": "{0} tonna",
   "{0} hour": "{0} óra",
   "{0} hours": "{0} óra",
+  "About {0} lifted this week, more than at this point last week.": "Ezen a héten körülbelül ennyit mozgattál meg: {0}, többet, mint a múlt héten ugyanekkor.",
+  "{0} round.": "{0} kör.",
+  "{0} rounds.": "{0} kör.",
 }

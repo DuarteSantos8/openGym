@@ -6361,7 +6361,6 @@ export default {
   "Read my notes": "Läs upp mina anteckningar",
   "Each exercise’s note, read when it starts.": "Varje övnings anteckning, uppläst när den börjar.",
   "Today, {0}.": "I dag, {0}.",
-  "About {0}": "Cirka {0}",
   "{0} metre": "{0} meter",
   "{0} metres": "{0} meter",
   "{0} second per side": "{0} sekund per sida",
@@ -6372,4 +6371,7 @@ export default {
   "{0} tonnes": "{0} ton",
   "{0} hour": "{0} timme",
   "{0} hours": "{0} timmar",
+  "About {0} lifted this week, more than at this point last week.": "Cirka {0} lyfta den här veckan, mer än vid samma punkt förra veckan.",
+  "{0} round.": "{0} varv.",
+  "{0} rounds.": "{0} varv.",
 }

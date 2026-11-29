@@ -760,7 +760,18 @@ describe('the exercise briefing (#1393)', () => {
       const text = briefingText(S([a, b]), { idx: 0, i: 0 }, { restSec: 150 })
       expect(text).toBe('Now a superset: Pull-up and Bench Press. 3 rounds. Pull-up. Bench Press, 80 kilos for 8 reps. You have 2 minutes 30 seconds to rest. Get everything ready.')
       expect(text).not.toMatch(/, \./)
-      expect(briefingText(S([{ ...a, sgCircuit: true }, b]), { idx: 0, i: 0 })).toMatch(/^Now a circuit: Pull-up and Bench Press\. 3 rounds\./)
+      const circuit = (cfg, x = a, y = b) => S([{ ...x, sgCircuit: cfg }, { ...y, sgCircuit: cfg }])
+      expect(briefingText(circuit({ mode: 'circuit', rounds: 4 }), { idx: 0, i: 0 })).toMatch(/^Now a circuit: Pull-up and Bench Press\. 4 rounds\. /)
+      expect(briefingText(circuit({ mode: 'amrap', cap: 600 }), { idx: 0, i: 0 })).toMatch(/^Now a circuit: Pull-up and Bench Press\. Pull-up\./)
+      expect(briefingText(circuit({ mode: 'emom', every: 60, count: 10 }), { idx: 0, i: 0 })).not.toMatch(/round/)
+    })
+    test('a first row with nothing, later rows with an amount: starting with the first that says something', () => {
+      const ramp = E('u-pull', 'Pull-up', { mode: 'reps' }, [{ w: 0, r: '', done: false }, { w: 0, r: 5, done: false }])
+      expect(briefingText(S([ramp]), { idx: 0, i: 0 })).toBe('Pull-up. 2 sets, starting with 5 reps.')
+    })
+    test('cardio with no minutes says only the count', () => {
+      const run = E('u-run', 'Run', { mode: 'cardio' }, [{ min: 0, done: false }])
+      expect(briefingText(S([run]), { idx: 0, i: 0 })).toBe('Run. 1 set.')
     })
     test('today’s weight is said after last time when it differs, and not twice', () => {
       const s = { ...S([bench([warm(40, 5), warm(60, 3), set(82.5, 8), set(82.5, 8), set(82.5, 8)])]), ...past(BN, [[80, 8]]) }
@@ -770,19 +781,25 @@ describe('the exercise briefing (#1393)', () => {
     })
     test('under 45 seconds of rest: the name, the sets and the weight', () => {
       const s = { ...S([bench([warm(40, 5), set(82.5, 8), set(82.5, 8), set(82.5, 8)])]), ...past(BN, [[80, 8]]) }
-      expect(briefingText(s, { idx: 0, i: 0 }, { restSec: 30 })).toBe('Bench Press. 3 sets of 8 reps at 82.5 kilos.')
+      expect(briefingText(s, { idx: 0, i: 0 }, { restSec: 30 })).toBe('Bench Press. 1 warm-up set, up to 40 kilos. Then 3 sets of 8 reps at 82.5 kilos.')
+      const none = S([bench([set(82.5, 8), set(82.5, 8), set(82.5, 8)])])
+      expect(briefingText(none, { idx: 0, i: 0 }, { restSec: 30 })).toBe('Bench Press. 3 sets of 8 reps at 82.5 kilos.')
       expect(briefingText(s, { idx: 0, i: 0 }, { restSec: 45 })).toMatch(/You have 45 seconds to rest/)
     })
     describe('talk against a short rest', () => {
       const LONG = 'Set the seat at four and keep the elbows tucked. Pause one second on the chest and drive up fast. Do not let the bar drift toward the face. Breathe in on the way down and hold it. Squeeze the bar hard and keep the wrists straight. Keep the feet planted and the back tight the whole time.'
-      const mk = () => ({ ...S([row([set(100, 5, true, { at: 5 })]), bench([set(80, 8), set(80, 8)], { target: { mode: 'reps', note: LONG } })], { readNotes: true }), workouts: [] })
+      // the review's P5 fixture: a squat set just done, then a bench with a warm-up row, two work sets and a long note
+      const mk = () => ({ unit: 'kg', spokenCues: true, readNotes: true, workouts: [], active: { cur: 0, start: Date.now(), entries: [
+        { id: SQUAT, target: { mode: 'reps' }, sets: [{ w: 100, r: 5, done: true, at: 5 }] },
+        { id: BENCH, target: { mode: 'reps', note: LONG }, sets: [{ w: 40, r: 5, done: false, phase: 'warmup' }, { w: 80, r: 8, done: false }, { w: 80, r: 8, done: false }] }] } })
       const talk = () => said().reduce((n, l) => n + speechMs(l), 0)
       const fresh = st => { bindCueState(typeof st === 'function' ? st : () => st); cues.began(); speak.mockClear(); _resetCueQueue() } // a new workout reads its notes again
       test('a 30 second rest: the note is cut to the room that is left, and "10 seconds" waits behind the talk', () => {
         fresh(mk)
         cues.restStarted(0, 0, 30)
-        expect(talk()).toBeLessThan(20000) // all said before the 10 seconds mark
-        expect(said()[0]).toBe('Bench Press. 2 sets of 8 reps at 80 kilos.')
+        expect(talk()).toBeLessThan(18000) // all said before the 10 seconds mark (30 s rest, less 12 s)
+        expect(said()[0]).toMatch(/\. 1 warm-up set, up to 40 kilos\. Then 2 sets of 8 reps at 80 kilos\.$/)
+        expect(said().length).toBe(2) // the briefing and a note cut to what is left
         cues.restLeft(10, 30)
         expect(said()).not.toContain('10 seconds')
       })
@@ -790,11 +807,27 @@ describe('the exercise briefing (#1393)', () => {
         const s = mk()
         fresh(s)
         cues.restStarted(0, 0, 20)
-        expect(said()).toEqual(['Bench Press. 2 sets of 8 reps at 80 kilos.'])
+        expect(said()).toHaveLength(1) // the briefing only
         s.active.entries[1].sets[0].done = true
         speak.mockClear(); _resetCueQueue()
         cues.restStarted(1, 0, 90)
         expect(said().at(-1)).toMatch(/^Set the seat at four/)
+      })
+      test('two long sentences at a 30 second rest: the one that does not fit is dropped', () => {
+        const s = mk()
+        s.active.entries[1].target.note = 'A'.repeat(150) + '. ' + 'B'.repeat(150) + '.'
+        fresh(s)
+        cues.restStarted(0, 0, 30)
+        expect(said().at(-1)).toBe('A'.repeat(150) + '.')
+        expect(talk()).toBeLessThan(18000)
+      })
+      test('a slow voice gets a shorter note in the same room', () => {
+        const s = mk(); s.speechRate = 'fast'
+        const slow = mk()
+        fresh(slow); cues.restStarted(0, 0, 30)
+        const slowNote = said().at(-1)
+        fresh(s); cues.restStarted(0, 0, 30)
+        expect(said().at(-1).length).toBeGreaterThan(slowNote.length) // 1.25x says more in the same time
       })
       test('a long rest reads the note in full, and "10 seconds" is said once the queue is empty', () => {
         fresh(mk)

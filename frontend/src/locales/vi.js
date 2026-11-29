@@ -6280,7 +6280,6 @@ export default {
   "Read my notes": "Đọc ghi chú của tôi",
   "Each exercise’s note, read when it starts.": "Ghi chú của từng bài tập, đọc khi bài bắt đầu.",
   "Today, {0}.": "Hôm nay, {0}.",
-  "About {0}": "Khoảng {0}",
   "{0} metre": "{0} mét",
   "{0} metres": "{0} mét",
   "{0} second per side": "{0} giây mỗi bên",
@@ -6291,4 +6290,7 @@ export default {
   "{0} tonnes": "{0} tấn",
   "{0} hour": "{0} giờ",
   "{0} hours": "{0} giờ",
+  "About {0} lifted this week, more than at this point last week.": "Tuần này bạn đã nâng khoảng {0}, nhiều hơn cùng thời điểm tuần trước.",
+  "{0} round.": "{0} vòng.",
+  "{0} rounds.": "{0} vòng.",
 };

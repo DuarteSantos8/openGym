@@ -6325,7 +6325,6 @@ export default {
   "Read my notes": "อ่านโน้ตของฉัน",
   "Each exercise’s note, read when it starts.": "โน้ตของแต่ละท่า อ่านให้ฟังเมื่อเริ่ม",
   "Today, {0}.": "วันนี้ {0}",
-  "About {0}": "ประมาณ {0}",
   "{0} metre": "{0} เมตร",
   "{0} metres": "{0} เมตร",
   "{0} second per side": "ข้างละ {0} วินาที",
@@ -6336,4 +6335,7 @@ export default {
   "{0} tonnes": "{0} ตัน",
   "{0} hour": "{0} ชั่วโมง",
   "{0} hours": "{0} ชั่วโมง",
+  "About {0} lifted this week, more than at this point last week.": "สัปดาห์นี้ยกไปแล้วประมาณ {0} มากกว่าช่วงเดียวกันของสัปดาห์ที่แล้ว",
+  "{0} round.": "{0} รอบ",
+  "{0} rounds.": "{0} รอบ",
 }

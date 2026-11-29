@@ -6280,7 +6280,6 @@ export default {
   "Read my notes": "خواندن یادداشت‌هایم",
   "Each exercise’s note, read when it starts.": "یادداشت هر حرکت، هنگام شروع آن خوانده می‌شود.",
   "Today, {0}.": "امروز، {0}.",
-  "About {0}": "حدود {0}",
   "{0} metre": "{0} متر",
   "{0} metres": "{0} متر",
   "{0} second per side": "{0} ثانیه برای هر طرف",
@@ -6291,4 +6290,7 @@ export default {
   "{0} tonnes": "{0} تن",
   "{0} hour": "{0} ساعت",
   "{0} hours": "{0} ساعت",
+  "About {0} lifted this week, more than at this point last week.": "این هفته حدود {0} بلند کردی، بیشتر از همین نقطه در هفته پیش.",
+  "{0} round.": "{0} دور.",
+  "{0} rounds.": "{0} دور.",
 }

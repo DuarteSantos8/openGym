@@ -6314,7 +6314,6 @@ export default {
   "Read my notes": "Notlarımı oku",
   "Each exercise’s note, read when it starts.": "Her egzersizin notu, başlarken okunur.",
   "Today, {0}.": "Bugün, {0}.",
-  "About {0}": "Yaklaşık {0}",
   "{0} metre": "{0} metre",
   "{0} metres": "{0} metre",
   "{0} second per side": "her taraf {0} saniye",
@@ -6325,4 +6324,7 @@ export default {
   "{0} tonnes": "{0} ton",
   "{0} hour": "{0} saat",
   "{0} hours": "{0} saat",
+  "About {0} lifted this week, more than at this point last week.": "Bu hafta yaklaşık {0} kaldırdın, geçen haftanın aynı noktasından fazla.",
+  "{0} round.": "{0} tur.",
+  "{0} rounds.": "{0} tur.",
 }

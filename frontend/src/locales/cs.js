@@ -6280,7 +6280,6 @@ export default {
   "Read my notes": "Číst moje poznámky",
   "Each exercise’s note, read when it starts.": "Poznámka ke každému cviku, přečtená při jeho začátku.",
   "Today, {0}.": "Dnes, {0}.",
-  "About {0}": "Asi {0}",
   "{0} metre": "{0} metr",
   "{0} metres": {"one":"{0} metr","few":"{0} metry","many":"{0} metru","other":"{0} metrů"},
   "{0} second per side": "{0} sekunda na stranu",
@@ -6291,4 +6290,7 @@ export default {
   "{0} tonnes": {"one":"{0} tuna","few":"{0} tuny","many":"{0} tuny","other":"{0} tun"},
   "{0} hour": "{0} hodina",
   "{0} hours": {"one":"{0} hodina","few":"{0} hodiny","many":"{0} hodiny","other":"{0} hodin"},
+  "About {0} lifted this week, more than at this point last week.": "Tento týden zvednuto asi {0}, víc než ve stejném bodě minulého týdne.",
+  "{0} round.": "{0} kolo.",
+  "{0} rounds.": {"one":"{0} kolo.","few":"{0} kola.","many":"{0} kola.","other":"{0} kol."},
 }

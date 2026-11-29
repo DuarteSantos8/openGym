@@ -15,23 +15,27 @@ export const speechMs = (text, rate = 1) => Math.round((350 + String(text || '')
  *  sentence whose end passes `maxMs` of speech: that sentence stays whole, and a later sentence that
  *  alone passes it is dropped. A first sentence that alone passes it is cut at the last space before
  *  (a space in the first half of the cut does not count; a script with no spaces is cut at the character).
+ *  `rate` is the speech rate. With `hard` (a room cap from a short rest) maxMs is a ceiling: the sentence
+ *  that would cross it is dropped too.
  *  '' for none. */
-export function speakableNote(text, maxMs = 30000) {
+export function speakableNote(text, maxMs = 30000, rate = 1, hard = false) {
   const flat = String(text || '').replace(/[·•→~*#_|\uFE0F\u200D\u20E3]|\p{Extended_Pictographic}|\p{Emoji_Modifier}|\p{Regional_Indicator}/gu, ' ')
     .split(/[\r\n]+/).map(l => l.replace(/\s+/g, ' ').trim()).filter(l => /[\p{L}\p{N}]/u.test(l))
     .map(l => l.replace(/[,;:]$/, '.')).map(l => (/[.!?…。！？।؟۔]$/.test(l) ? l : l + '.')).join(' ')
   let out = ''
   for (const sentence of flat.match(/.+?(?:[.!?…]+(?=\s|$)|[。！？।؟۔]+|$)/gs) || []) {
-    if (speechMs(sentence.trim()) >= maxMs) {
+    if (speechMs(sentence.trim(), rate) >= maxMs) {
       if (out) return out
       let n = 1
-      while (n < sentence.length && speechMs(sentence.slice(0, n)) < maxMs) n++
+      while (n < sentence.length && speechMs(sentence.slice(0, n), rate) < maxMs) n++
       const head = sentence.slice(0, n)
       const sp = head.lastIndexOf(' ')
       return (sp > head.length / 2 ? head.slice(0, sp) : head).trim() // a far-back space (mixed scripts) is no word end
     }
-    out = (out + ' ' + sentence.trim()).trim()
-    if (speechMs(out) >= maxMs) break
+    const next = (out + ' ' + sentence.trim()).trim()
+    if (hard && out && speechMs(next, rate) >= maxMs) break
+    out = next
+    if (speechMs(out, rate) >= maxMs) break
   }
   return out
 }
@@ -49,26 +53,29 @@ export function durationWords(sec) {
   return second(s)
 }
 
-// Volumes are in the profile's unit (R6); the milestone's n is the rung in thousands of it. A week's
-// total from 1,000 up is rounded ("about 7 tonnes", "about 7,500 pounds"); `exact` (a milestone rung) is not.
+// Volumes are in the profile's unit (R6); the milestone's n is the rung in thousands of it.
 const tonnes = n => tnf('{0} tonne', '{0} tonnes', n, fmtNum(n))
-function volWords(S, v, exact = false) {
+const milestoneWords = (S, n) => (profileUnit(S) === 'lb' ? weightWords(n * 1000, 'lb') : tonnes(n))
+// A week's total as [words, rounded]: from 1,000 up it is rounded ("7 tonnes", "7,500 pounds") and the
+// line says "About" in its own sentence, so each language puts the word and its case right.
+function weekWords(S, v) {
   const unit = profileUnit(S)
-  if (v < 1000) return weightWords(Math.round(v), unit)
-  if (unit === 'lb') return exact ? weightWords(Math.round(v), unit) : t('About {0}', weightWords(Math.round(v / 100) * 100, unit))
-  const tn1 = Math.round(v / 100) / 10 // one decimal under 10 tonnes, whole from there
-  return exact ? tonnes(Math.round(v / 1000)) : t('About {0}', tonnes(tn1 < 10 ? tn1 : Math.round(v / 1000)))
+  if (v < 1000) return [weightWords(Math.round(v), unit), false]
+  if (unit === 'lb') return [weightWords(Math.round(v / 100) * 100, unit), true]
+  const t1 = Math.round(v / 100) / 10 // one decimal under 10 tonnes, whole from there
+  if (t1 === 1) return [weightWords(1000, unit), true] // "1 tonne" would not agree in a plural pack
+  return [tonnes(t1 < 10 ? t1 : Math.round(v / 1000)), true]
 }
 
 const LINES = {
   dayPart: (S, v) => t(L[v.part]),
   weekCount: (S, v) => t(L.weekCount, v.n),
   weekVsSamePoint: (S, v) => t(L.weekVsSamePoint, tn('{0} workout', '{0} workouts', v.n), v.before),
-  weekTotal: (S, v) => t(L.weekTotal, volWords(S, v.kg)),
+  weekTotal: (S, v) => { const [w, about] = weekWords(S, v.kg); return t(about ? L.weekTotalAbout : L.weekTotal, w) },
   trend4w: (S, v) => t(L.trend4w, v.name, weightWords(Math.round(shownWeight(S, v.id, v.kg)), exUnitOf(S, v.id))),
   todayVsUsual: (S, v) => t(L.todayVsUsual, v.name),
   // LADDERS.sets rungs all end in 0, which is why plain t() reads right in plural packs.
-  milestone: (S, v) => (v.what === 'tonnes' ? t(L.tonnes, volWords(S, v.n * 1000, true)) : t(L[v.what], fmtNum(v.n))),
+  milestone: (S, v) => (v.what === 'tonnes' ? t(L.tonnes, milestoneWords(S, v.n)) : t(L[v.what], fmtNum(v.n))),
   streak: (S, v) => tn('{0} week in a row.', '{0} weeks in a row.', v.weeks),
   weekLeft: (S, v) => (v.left ? tn(L.weekMore, L.weekMore, v.left) : t(L.weekDone)),
   records: (S, v) => (v.n === 1 ? t(L.recordOne, v.name) : tn('{0} new best today.', '{0} new bests today.', v.n)),

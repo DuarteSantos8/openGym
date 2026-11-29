@@ -274,7 +274,7 @@ function noteLine(S, idx, maxMs = 30000) {
   if (maxMs < 5000) { if (text) notesWaiting.add(idx); return '' }
   notesWaiting.delete(idx)
   notesRead.add(idx)
-  return speakableNote(text, maxMs)
+  return speakableNote(text, maxMs, voiceOpts(S).rate, maxMs < 30000)
 }
 // The milestones said mid-workout ({ what, n }), so the recap does not say them again.
 let milestonesSaid = []
@@ -340,7 +340,7 @@ export function briefingText(S, next, { restSec = 0 } = {}) {
   if (!entry) return ''
   const unit = supersetUnits(entries).find(u => u.includes(next.idx)) || [next.idx]
   const workRow = e => { const v = viewEntry(S, e) || e; return v.sets.find(x => !isWarmupRow(x)) || v.sets[0] }
-  const short = restSec > 0 && restSec < 45 // a short rest: name, sets and weight only, no rest line (R35)
+  const short = restSec > 0 && restSec < 45 // a short rest: no last time and no rest line, warm-ups kept (R35, R54)
   const restLine = restSec > 0 && !short ? t(BRIEF.rest, durationWords(restSec)) : ''
   const workOf = e => (viewEntry(S, e) || e).sets.filter(x => !isWarmupRow(x))
   if (unit.length > 1) {
@@ -351,14 +351,17 @@ export function briefingText(S, next, { restSec = 0 } = {}) {
       const what = forWords(rowWords(workRow(e), e, modeOfEntry(e), exUnitOf(S, e.id)))
       return what ? t(BRIEF.member, nameOf(e), what) : nameOf(e) && `${nameOf(e)}.`
     })
-    const rounds = Math.max(...unit.map(j => workOf(entries[j]).filter(x => x.side !== 'R').length))
-    return [t(entry.sgCircuit ? BRIEF.circuit : BRIEF.superset, list), rounds > 0 && `${tn('{0} round', '{0} rounds', rounds)}.`, ...members, restLine].filter(Boolean).join(' ')
+    // circuit and intervals have their rounds in the group config; AMRAP and EMOM have none; a superset counts its rows
+    const cfg = entry.sgCircuit
+    const rounds = cfg?.mode === 'amrap' || cfg?.mode === 'emom' ? 0
+      : Number(cfg?.rounds) || Math.max(...unit.map(j => workOf(entries[j]).filter(x => x.side !== 'R').length))
+    return [t(cfg ? BRIEF.circuit : BRIEF.superset, list), rounds > 0 && tn('{0} round.', '{0} rounds.', rounds), ...members, restLine].filter(Boolean).join(' ')
   }
   if (next.i !== 0 || started(entry)) return ''
   const view = viewEntry(S, entry) || entry
   const mode = modeOfEntry(entry)
   const uw = exUnitOf(S, entry.id)
-  const warm = mode === 'reps' && !short ? view.sets.filter(isWarmupRow) : []
+  const warm = mode === 'reps' ? view.sets.filter(isWarmupRow) : []
   const top = Math.max(0, ...warm.map(x => Number(x.w) || 0))
   const workRows = workOf(entry)
   let work = workRows.map(x => rowWords(x, entry, mode, uw))
@@ -366,16 +369,17 @@ export function briefingText(S, next, { restSec = 0 } = {}) {
   const same = work.every(x => x.w === work[0]?.w && x.amt === work[0]?.amt)
   const last = short ? null : lastTimeOf(S, entry)
   // "Today, 82.5 kilos." when it is not last time's weight: the sets then leave the weight out.
-  const today = last && same && work[0]?.w && Math.round(Number(workRows[0].w) * 10) !== Math.round(last.w * 10) ? work[0].w : ''
+  const today = last && same && work[0]?.w && work[0].w !== weightWords(last.w, uw) ? work[0].w : ''
   if (today) work = work.map(x => ({ ...x, w: '' }))
   const then = top > 0 || !!last
   let sets = ''
-  const { w, amt } = work[0] || {}
+  const first = work.find(x => x.w || x.amt) || {} // the first row that says something
+  const { w, amt } = first
   if (n && !w && !amt) sets = tn('{0} set.', '{0} sets.', n)
   else if (n && same) sets = w && amt
     ? (then ? tn('Then {0} set of {1} at {2}.', 'Then {0} sets of {1} at {2}.', n, amt, w) : tn('{0} set of {1} at {2}.', '{0} sets of {1} at {2}.', n, amt, w))
     : (then ? tn('Then {0} set of {1}.', 'Then {0} sets of {1}.', n, amt || w) : tn('{0} set of {1}.', '{0} sets of {1}.', n, amt || w))
-  else if (n) sets = then ? tn('Then {0} set, starting with {1}.', 'Then {0} sets, starting with {1}.', n, forWords(work[0])) : tn('{0} set, starting with {1}.', '{0} sets, starting with {1}.', n, forWords(work[0]))
+  else if (n) sets = then ? tn('Then {0} set, starting with {1}.', 'Then {0} sets, starting with {1}.', n, forWords(first)) : tn('{0} set, starting with {1}.', '{0} sets, starting with {1}.', n, forWords(first))
   return [nameOf(entry) && `${nameOf(entry)}.`, last && lastTimeLine(S, entry), today && t('Today, {0}.', today), top > 0 ? tn('{0} warm-up set, up to {1}.', '{0} warm-up sets, building up to {1}.', warm.length, weightWords(top, uw)) : '', sets, restLine].filter(Boolean).join(' ')
 }
 

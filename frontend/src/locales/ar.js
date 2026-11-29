@@ -6369,7 +6369,6 @@ export default {
   "Read my notes": "قراءة ملاحظاتي",
   "Each exercise’s note, read when it starts.": "ملاحظة كل تمرين، تُقرأ عند بدئه.",
   "Today, {0}.": "اليوم، {0}.",
-  "About {0}": "حوالي {0}",
   "{0} metre": "{0} متر",
   "{0} metres": {"zero":"{0} متر","one":"{0} متر","two":"{0} متر","few":"{0} أمتار","many":"{0} متر","other":"{0} متر"},
   "{0} second per side": "{0} ثانية لكل جانب",
@@ -6380,4 +6379,7 @@ export default {
   "{0} tonnes": {"zero":"{0} طن","one":"{0} طن","two":"{0} طن","few":"{0} أطنان","many":"{0} طن","other":"{0} طن"},
   "{0} hour": "{0} ساعة",
   "{0} hours": {"zero":"{0} ساعة","one":"{0} ساعة","two":"{0} ساعة","few":"{0} ساعات","many":"{0} ساعة","other":"{0} ساعة"},
+  "About {0} lifted this week, more than at this point last week.": "رفعت حوالي {0} هذا الأسبوع، أكثر من هذه النقطة من الأسبوع الماضي.",
+  "{0} round.": "{0} جولة.",
+  "{0} rounds.": "{0} جولات.",
 }

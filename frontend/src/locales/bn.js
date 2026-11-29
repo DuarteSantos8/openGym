@@ -6393,7 +6393,6 @@ export default {
   "Read my notes": "আমার নোট পড়ে শোনাও",
   "Each exercise’s note, read when it starts.": "প্রতিটি ব্যায়ামের নোট, শুরুর সময় পড়ে শোনানো হবে।",
   "Today, {0}.": "আজ, {0}।",
-  "About {0}": "প্রায় {0}",
   "{0} metre": "{0} মিটার",
   "{0} metres": "{0} মিটার",
   "{0} second per side": "প্রতি পাশে {0} সেকেন্ড",
@@ -6404,4 +6403,7 @@ export default {
   "{0} tonnes": "{0} টন",
   "{0} hour": "{0} ঘণ্টা",
   "{0} hours": "{0} ঘণ্টা",
+  "About {0} lifted this week, more than at this point last week.": "এই সপ্তাহে প্রায় {0} তুলেছেন, গত সপ্তাহের একই সময়ের চেয়ে বেশি।",
+  "{0} round.": "{0} রাউন্ড।",
+  "{0} rounds.": "{0} রাউন্ড।",
 }

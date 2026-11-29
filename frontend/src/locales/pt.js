@@ -6314,7 +6314,6 @@ export default {
   "Read my notes": "Ler as minhas notas",
   "Each exercise’s note, read when it starts.": "A nota de cada exercício, lida quando começa.",
   "Today, {0}.": "Hoje, {0}.",
-  "About {0}": "Cerca de {0}",
   "{0} metre": "{0} metro",
   "{0} metres": "{0} metros",
   "{0} second per side": "{0} segundo por lado",
@@ -6325,4 +6324,7 @@ export default {
   "{0} tonnes": "{0} toneladas",
   "{0} hour": "{0} hora",
   "{0} hours": "{0} horas",
+  "About {0} lifted this week, more than at this point last week.": "Levantaste cerca de {0} esta semana, mais do que no mesmo ponto da semana passada.",
+  "{0} round.": "{0} volta.",
+  "{0} rounds.": "{0} voltas.",
 }

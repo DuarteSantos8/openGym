@@ -6246,7 +6246,6 @@ export default {
   "Read my notes": "メモを読み上げる",
   "Each exercise’s note, read when it starts.": "各種目のメモを、始まるときに読み上げます。",
   "Today, {0}.": "今日は{0}。",
-  "About {0}": "約{0}",
   "{0} metre": "{0}メートル",
   "{0} metres": "{0}メートル",
   "{0} second per side": "片側{0}秒",
@@ -6257,4 +6256,7 @@ export default {
   "{0} tonnes": "{0}トン",
   "{0} hour": "{0}時間",
   "{0} hours": "{0}時間",
+  "About {0} lifted this week, more than at this point last week.": "今週は約{0}を挙げました。先週の同じ時点より多いです。",
+  "{0} round.": "{0}ラウンド。",
+  "{0} rounds.": "{0}ラウンド。",
 }

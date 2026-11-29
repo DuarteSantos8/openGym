@@ -6314,7 +6314,6 @@ export default {
   "Read my notes": "मेरे नोट्स पढ़कर सुनाओ",
   "Each exercise’s note, read when it starts.": "हर व्यायाम का नोट, उसके शुरू होने पर पढ़ा जाता है।",
   "Today, {0}.": "आज, {0}।",
-  "About {0}": "लगभग {0}",
   "{0} metre": "{0} मीटर",
   "{0} metres": "{0} मीटर",
   "{0} second per side": "हर तरफ़ {0} सेकंड",
@@ -6325,4 +6324,7 @@ export default {
   "{0} tonnes": "{0} टन",
   "{0} hour": "{0} घंटा",
   "{0} hours": "{0} घंटे",
+  "About {0} lifted this week, more than at this point last week.": "इस हफ़्ते लगभग {0} उठाया, पिछले हफ़्ते इसी समय से ज़्यादा।",
+  "{0} round.": "{0} राउंड।",
+  "{0} rounds.": "{0} राउंड।",
 }

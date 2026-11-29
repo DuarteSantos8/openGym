@@ -43,11 +43,21 @@ describe('voice-lines', () => {
     const week = (p, kg) => factLine(p, { kind: 'weekTotal', vals: { kg } })
     expect(week(S, 7040)).toBe('About 7 tonnes lifted this week, more than at this point last week.')
     expect(week(S, 7460)).toBe('About 7.5 tonnes lifted this week, more than at this point last week.')
-    expect(week(S, 1000)).toBe('About 1 tonne lifted this week, more than at this point last week.')
+    expect(week(S, 1000)).toBe('About 1,000 kilos lifted this week, more than at this point last week.')
     expect(week(S, 9980)).toBe('About 10 tonnes lifted this week, more than at this point last week.')
     expect(week(S, 12345.6)).toBe('About 12 tonnes lifted this week, more than at this point last week.')
     expect(week({ unit: 'lb' }, 15340)).toBe('About 15,300 pounds lifted this week, more than at this point last week.')
     expect(factLine(S, { kind: 'milestone', vals: { what: 'tonnes', n: 5 } })).toBe('5 tonnes lifted, all time.')
+  })
+
+  it('cuts a note to the room by the speech rate, and a room cap is a ceiling', () => {
+    const two = 'A'.repeat(206) + '. ' + 'B'.repeat(206) + '.'
+    expect(speechMs(speakableNote(two, 15000, 1, true))).toBeLessThan(15000)
+    expect(speakableNote(two, 15000, 1, true)).toBe('A'.repeat(206) + '.') // the crossing sentence is dropped
+    expect(speakableNote(two, 15000)).toBe(two) // the plain cap keeps it whole
+    const words = Array.from({ length: 40 }, (_, i) => 'word' + i).join(' ') + '.'
+    expect(speechMs(speakableNote(words, 12000, 0.5, true), 0.5)).toBeLessThanOrEqual(12000)
+    expect(speechMs(speakableNote(words, 12000, 1, true), 1)).toBeLessThanOrEqual(12000)
   })
 
   it('says a duration the way a person would', () => {
