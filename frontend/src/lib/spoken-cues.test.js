@@ -574,7 +574,7 @@ describe('the start line and the recap (#1393)', () => {
     bindCueState(pair(1)); cues.restStarted(0, 0, 90)
     expect(said().join(' ')).toMatch(/Last time/)
     expect(said()).toContain('Elbows tucked.')
-    speak.mockClear(); _resetCueQueue()
+    speak.mockClear() // no reset: the new workout's own id drops the old markers
     bindCueState(pair(2)); cues.restStarted(0, 0, 90) // workout 1 was discarded, no finished call
     expect(said().join(' ')).toMatch(/Last time/)
     expect(said()).toContain('Elbows tucked.')
@@ -986,7 +986,7 @@ describe('the exercise briefing (#1393)', () => {
         { id: SQUAT, target: { mode: 'reps' }, sets: [{ w: 100, r: 5, done: true, at: 5 }] },
         { id: BENCH, target: { mode: 'reps', note: LONG }, sets: [{ w: 40, r: 5, done: false, phase: 'warmup' }, { w: 80, r: 8, done: false }, { w: 80, r: 8, done: false }] }] } })
       const talk = () => said().reduce((n, l) => n + speechMs(l), 0)
-      const fresh = st => { bindCueState(typeof st === 'function' ? st : () => st); cues.began(); speak.mockClear(); _resetCueQueue() } // a new workout reads its notes again
+      const fresh = st => { bindCueState(typeof st === 'function' ? st : () => st); cues.began(); speak.mockClear() }
       test('a 30 second rest: the note is cut to the room that is left, and "10 seconds" waits behind the talk', () => {
         fresh(mk)
         cues.restStarted(0, 0, 30)

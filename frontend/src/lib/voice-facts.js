@@ -188,7 +188,9 @@ export function factsFor(S, moment, { now, workout } = {}) {
   if (weeks >= 2) facts.push({ kind: 'streak', vals: { weeks } })
   const left = workoutsLeft(S2, day)
   // "Week done" is said by the workout that reaches the target, not by the ones after it.
-  if (left && (left.left > 0 || workoutsLeft({ ...S, workouts: saved }, day)?.left > 0)) facts.push({ kind: 'weekLeft', vals: { left: left.left } })
+  // Compare the counts: `left` is floored to 1 while today is open, so a workout past the target would look like the one that reaches it.
+  const before = left?.left === 0 && workoutsLeft({ ...S, workouts: saved }, day)
+  if (left && (left.left > 0 || (before && before.done < before.of))) facts.push({ kind: 'weekLeft', vals: { left: left.left } })
   const prs = [...new Set(workout?.prs || [])]
   const recName = prs.length === 1 ? exName(S, prs[0]) : ''
   if (prs.length && (prs.length > 1 || recName)) facts.push({ kind: 'records', vals: { n: prs.length, name: recName } })

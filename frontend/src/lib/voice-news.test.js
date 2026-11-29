@@ -134,6 +134,10 @@ describe('voice-news', () => {
     const said = (id, n, at) => noteSaid([], [trend(id, n)], at);
     const pick = (facts, list, at) => kinds(rankFacts(facts, list, { max: 1, at }));
 
+    it('two rising lifts and room for one: the first in workout order is kept', () => {
+      expect(rankFacts([trend('x1', 5), trend('x2', 9)], [], { max: 1, at: 1000 * DAY }).map(f => f.vals.id)).toEqual(['x1']);
+    });
+
     it('said at workout 1 with number 3: not at workout 2 three days later with 3, said at workout 3 with 5', () => {
       const w1 = 1000 * DAY;
       const list = said('x1', 3, w1);

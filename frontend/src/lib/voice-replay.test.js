@@ -8,7 +8,7 @@ import { isoOf } from './format.js'
 vi.mock('./speech.js', () => ({ speak: vi.fn(() => Promise.resolve(true)), hush: vi.fn(), speechRateNum: () => 1, voiceOpts: () => ({ rate: 1, pitch: 1, voice: '' }) }))
 vi.mock('./rest-alert.js', () => ({ prepareNative: vi.fn(() => Promise.resolve(true)) }))
 const { speak } = await import('./speech.js')
-const { cues, bindCueState, _setSaidStore, _resetCueQueue } = await import('./spoken-cues.js')
+const { cues, bindCueState, _setSaidStore } = await import('./spoken-cues.js')
 
 const BENCH = '0025', SQUAT = '0043' // catalogue ids
 const ROUTINES = [
@@ -44,9 +44,9 @@ const older = Array.from({ length: 80 }, (_, i) => {
 // The walk: ten weeks from Monday 2026-08-31, the sixth missed, the seventh with a free Tuesday workout. Day offsets from the Monday.
 const WEEKS = [[0, 2, 4, 5], [0, 2, 5], [0, 2, 4], [0, 2, 4, 5], [0, 4, 5], [], [0, 1, 2, 4, 5], [0, 2, 4], [0, 2, 5], [2, 4]]
 const HOURS = [7, 12, 18, 22, 9, 15, 20, 6]
-const RECORDS = [12, 21] // indexes into the walk: Push days
 const walk = WEEKS.flatMap((offs, wi) => offs.map(o => ({ date: new Date(2026, 7, 31 + wi * 7 + o), rid: BY_OFFSET[o] })))
 
+const RECORDS = (() => { const push = walk.flatMap((x, i) => (x.rid === 'push' ? [i] : [])); return [push[3], push[7]] })() // indexes into the walk: two Push days, which have the bench
 const said = () => speak.mock.calls.map(c => c[0])
 
 // Walks one workout through the real cues; returns its lines as { kind: 'start' | 'brief' | 'set' | 'finish', text }.
@@ -62,7 +62,7 @@ function run(base, saved, k, item, i) {
   const take = (kind, texts) => texts.forEach((text, n) => out.push({ kind: typeof kind === 'function' ? kind(n, texts.length) : kind, text }))
   const cut = () => { const lines = said(); speak.mockClear(); return lines }
   vi.setSystemTime(w.start)
-  speak.mockClear(); _resetCueQueue()
+  speak.mockClear()
   cues.began()
   take(n => (n === 0 ? 'start' : 'brief'), cut())
   S.active.entries.forEach((e, ei) => e.sets.forEach((s, j) => {
@@ -107,6 +107,19 @@ describe('voice replay', () => {
   it('says what the golden file says', async () => {
     const transcript = lines.map(l => `${l.day} ${l.kind}: ${l.text}`).join('\n')
     await expect(transcript).toMatchFileSnapshot('./voice-replay.expected.txt')
+  })
+
+  it('week done is said at most once in a calendar week', () => {
+    const weeks = {}
+    for (const l of of('finish')) if (/week done/.test(l.text)) { const k = (Date.parse(`${l.day}T12:00:00`) - ((new Date(`${l.day}T12:00:00`).getDay() + 6) % 7) * 864e5); weeks[k] = (weeks[k] || 0) + 1 }
+    expect(Object.keys(weeks).length).toBeGreaterThan(0)
+    for (const n of Object.values(weeks)) expect(n).toBe(1)
+  })
+
+  it('a record is only said on a day that has the lift', () => {
+    expect(RECORDS).toHaveLength(2)
+    for (const i of RECORDS) expect(['push', 'upper']).toContain(walk[i].rid)
+    for (const l of of('finish').filter(l => /new best/i.test(l.text))) expect(l.text).toMatch(/Barbell bench press/)
   })
 
   it('walks 30 workouts, the 100th among them, with two records', () => {

@@ -33,9 +33,11 @@ describe('voice-lines', () => {
   it('counts the closer in the budget: a 5th fact would fit without it (69 words), but not with it (71)', () => {
     const long = { kind: 'weekTotal', vals: { kg: 12000 } }
     const line = factLine(S, long)
-    expect(line.split(/\s+/).length).toBe(13)
-    expect(4 + 5 * 13).toBe(69) // "Done in 40 minutes." and five facts: within 70 with no closer
-    expect(4 + 5 * 13 + 2).toBe(71) // with "Good work." it is over, so only 4 facts are said
+    const w = x => x.split(/\s+/).length
+    const bare = w(finishText(S, [], 40)) // "Done in 40 minutes. Good work."
+    const noCloser = bare - w('Good work.')
+    expect(noCloser + 5 * w(line)).toBeLessThanOrEqual(70) // five facts fit without the closer
+    expect(noCloser + 5 * w(line) + w('Good work.')).toBeGreaterThan(70) // and not with it
     expect(finishText(S, Array(5).fill(long), 40).split(line).length - 1).toBe(4)
   })
 

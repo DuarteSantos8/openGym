@@ -128,6 +128,13 @@ describe('voice-facts', () => {
     expect(get(factsFor(S, 'start', { now: NOW }), 'trend4w')).toBeUndefined()
   })
 
+  it('week done on a weekday plan: the workout that reaches the target says it, one past the target does not (R29)', () => {
+    // Plan Mon, Tue, Wed, Thu (4); today is the Thursday. Three done: today reaches 4. Four done (a second on Monday): today is the 5th.
+    const S = done => ({ routines: [{ id: 'r1', name: 'Push', ex: [] }], week: { 1: ['r1'], 2: ['r1'], 3: ['r1'], 4: ['r1'] }, dayPlan: {}, workouts: [...base, ...done.map(o => wk(o))] })
+    expect(get(factsFor(S([-3, -2, -1]), 'finish', { now: NOW, workout: wk(0) }), 'weekLeft')).toEqual({ left: 0 })
+    expect(get(factsFor(S([-3, -3, -2, -1]), 'finish', { now: NOW, workout: wk(0) }), 'weekLeft')).toBeUndefined()
+  })
+
   it('week done is said once: the workout that reaches the target, not the ones after', () => {
     const S = n => ({ scheduleMode: 'rotation', weekTarget: 3, workouts: [...base, ...[-3, -2, -1].slice(0, n).map(o => wk(o))] })
     expect(get(factsFor(S(2), 'finish', { now: NOW, workout: wk(0) }), 'weekLeft')).toEqual({ left: 0 })
