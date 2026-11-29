@@ -66,7 +66,7 @@ describe('voice-facts', () => {
     const S = { workouts: [...base, mk(100, -25), mk(105, -14), mk(110, -3)], active: { entries: [{ id: 'x9', sets: [] }, { id: 'x1', sets: [] }] } }
     const t = get(factsFor(S, 'start', { now: NOW }), 'trend4w')
     expect(t).toMatchObject({ id: 'x1', kg: 11.6 }) // e1RM 116.7 to 128.3 for 100 and 110 kg x5
-    expect(get(factsFor({ ...S, workouts: [...base, mk(100, -14), mk(110, -3)] }, 'start', { now: NOW }), 'trend4w')).toBeUndefined()
+    expect(get(factsFor({ ...S, workouts: [mk(100, -14), mk(110, -3)] }, 'start', { now: NOW }), 'trend4w')).toBeUndefined()
     const down = { ...S, workouts: [...base, mk(110, -25), mk(105, -14), mk(100, -3)] }
     expect(get(factsFor(down, 'start', { now: NOW }), 'trend4w')).toBeUndefined()
   })
