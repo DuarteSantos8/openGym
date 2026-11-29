@@ -14,7 +14,7 @@ import { getRoutine } from './tools.js'
 import { localUid, invalidate, withProfile, currentProfile } from './state.js'
 import { apiConfig, apiFetch, profilePaths } from './api-client.js'
 import { savesOf, WRITE_LIMIT } from './write-tools.js'
-import { createRoutine, updateRoutine, removeRoutine, routineWeekdays, ROUTINE_LIMITS, WEEKDAYS } from '../../frontend/src/lib/routine-write.js'
+import { createRoutine, updateRoutine, removeRoutine, routineWeekdays, ROUTINE_LIMITS, WARMUP_LIMITS, WEEKDAYS } from '../../frontend/src/lib/routine-write.js'
 
 const MAX_ATTEMPTS = 3
 const fail = (code, message) => Object.assign(new Error(message), { code })
@@ -75,6 +75,15 @@ const routineView = (S, id) => {
   return { routine: { ...v, weekdays: routineWeekdays(S, id) } }
 }
 
+const warmupRowSchema = z.object({
+  reps: z.number().int().min(1).max(WARMUP_LIMITS.maxReps).describe('Reps of this warm-up set.'),
+  percent: z.number().min(0).max(WARMUP_LIMITS.maxPct).optional().describe(`Load as a percent of the work weight (${WARMUP_LIMITS.minPct}-${WARMUP_LIMITS.maxPct}); 0 is the body alone on a weighted bodyweight lift.`),
+  weight: z.number().min(0).optional().describe('Load in `unit`; saved as a percent of the exercise\'s planned weight, so the exercise needs one.'),
+  bar: z.literal(true).optional().describe('The empty bar.'),
+})
+const warmupsSchema = z.union([z.array(warmupRowSchema).max(WARMUP_LIMITS.maxRows), z.enum(['auto', 'none'])])
+  .describe(`Warm-up sets before the work sets, lightest first, at most ${WARMUP_LIMITS.maxRows}: each with reps and exactly one of percent, weight or bar. Saved as percents of the work weight, so they climb with progression. [] or "none": no warm-ups; "auto": the app's generated ramp. Omit to keep what the slot has.`)
+
 const exerciseSchema = z.object({
   exercise: z.string().min(1).max(120).describe('Exercise name as the user said it ("barbell squat"), or an exercise id from search_exercises or an earlier answer (an id never matches the wrong exercise).'),
   sets: z.number().int().min(1).max(ROUTINE_LIMITS.maxSets).optional().describe('Number of sets. Omit for the profile\'s default (3 unless they set their own).'),
@@ -83,6 +92,7 @@ const exerciseSchema = z.object({
   weight: z.number().min(0).optional().describe('Planned load in `unit`; omit or 0 to start from what the user lifted last time.'),
   rest_sec: z.number().int().min(0).max(ROUTINE_LIMITS.maxRestSec).optional().describe('Rest after each set, seconds. 0 or omitted: the global rest timer.'),
   note: z.string().max(ROUTINE_LIMITS.maxNote).optional().describe('A note shown with this exercise in the workout.'),
+  warmups: warmupsSchema.optional(),
 })
 const weekdaysSchema = z.array(z.enum(WEEKDAYS)).max(7)
 
@@ -92,6 +102,7 @@ export const createRoutineTool = {
     'Create a routine in the user\'s openGym plan (it syncs to all their devices), e.g. "squat 5 × 5 at 100 kg, plank 3 × 60 s, Tuesdays and Fridays".',
     'Exercises are matched against the library like log_workout: when a name matches several or none, nothing is saved and `problems` lists candidates to put to the user.',
     'Each exercise starts the way picking it in the app starts it; only what you pass is set on top. `weekdays` puts it on those days of the weekly plan, next to whatever is planned there already.',
+    'An exercise may carry `warmups`: its own warm-up sets (reps with a percent of the work weight, a load, or the bar), "auto" or "none".',
     'Call with dry_run: true first when you interpreted anything, show the preview, and save once the user agrees.',
   ].join(' '),
   schema: {
@@ -113,6 +124,7 @@ export const updateRoutineTool = {
   description: [
     'Change a routine: rename it, replace its exercise list, append exercises, or move it to other weekdays. Use routine_id from list_routines.',
     '`exercises` is the whole new list in order; an exercise named again keeps everything its slot had (rest, warm-ups, progression, notes) except what you pass. `add_exercises` appends. `weekdays` is every day it should be on (it leaves the others); omit it to leave the schedule alone.',
+    'To set an exercise\'s warm-ups, name it in `exercises` with `warmups` (see create_routine); get_routine shows them, preview_session the rows they make.',
     'Pass expected_revision (from get_routine) when the user confirmed a change against what they saw: if the profile moved since, nothing is saved and you get a conflict to read again.',
   ].join(' '),
   schema: {
