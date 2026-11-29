@@ -26,6 +26,7 @@ import HealthKit
  *   await PhoneWorkout.end({ wid, save, at, title, discarded })   // discarded: the workout is gone, never saved
  *   await PhoneWorkout.deadline({ wid, endBy, at, title })        // saves and ends it by itself at endBy; none: cancelled
  *   PhoneWorkout.addListener('heartRate', ({ bpm, at }) => ...)   // at most every few seconds
+ *   PhoneWorkout.addListener('sessionEnded', () => ...)   // iOS ended the session on its own
  *
  * Below iOS 26 status says { supported: false } and every other call does nothing.
  */
@@ -51,6 +52,9 @@ public class PhoneWorkoutPlugin: CAPPlugin, CAPBridgedPlugin {
                 // stand in: on an iPhone only AirPods and Beats feed a phone session's heart rate.
                 if let name = PhoneWorkoutSession.shared.deviceName ?? Self.earbudsOnRoute() { data["device"] = name }
                 self?.notifyListeners("heartRate", data: data)
+            }
+            PhoneWorkoutSession.shared.onEnded = { [weak self] in
+                self?.notifyListeners("sessionEnded", data: [:])
             }
         }
     }
@@ -203,6 +207,8 @@ final class PhoneWorkoutSession: NSObject, HKWorkoutSessionDelegate, HKLiveWorko
     var onReading: ((Double, Double) -> Void)?
     /// The name of the device behind the latest heart-rate sample from the query, if iOS gives one.
     private(set) var deviceName: String?
+    /// Told when iOS ended the session on its own, so the page can start one again.
+    var onEnded: (() -> Void)?
     private var toldAt = Date.distantPast
     private var toldBpm: Double?
     /// A recovery asked for at launch, before anyone was listening: its answer, for the page.
@@ -459,6 +465,7 @@ final class PhoneWorkoutSession: NSObject, HKWorkoutSessionDelegate, HKLiveWorko
         // what it measured so far stays where the page already put it.
         DispatchQueue.main.async {
             guard self.session === workoutSession else { return }
+            defer { self.onEnded?() }
             if let q = self.query { self.store.stop(q); self.query = nil }
             if let wid = self.workoutId { PhoneWorkoutLedger.mark(Self.syncId(wid), nil) }
             self.deadlineTimer?.cancel()

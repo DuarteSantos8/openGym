@@ -184,15 +184,20 @@ function store(initial) {
   }
 }
 
+// Like the native side: `running` while a session it started (or iOS handed back) goes on;
+// `lose()` is iOS ending it on its own (didFailWithError), which also tells the page.
 function fakePlugin({ recovered = {} } = {}) {
   const listeners = {}
+  const native = { running: !!recovered.wid }
   return {
     listeners,
-    status: vi.fn(async () => ({ supported: true, running: false })),
+    native,
+    lose: () => { native.running = false; listeners.sessionEnded?.({}) },
+    status: vi.fn(async () => ({ supported: true, running: native.running })),
     recover: vi.fn(async () => recovered),
-    start: vi.fn(async ({ wid }) => ({ ok: true, wid, start: now })),
+    start: vi.fn(async ({ wid }) => { native.running = true; return { ok: true, wid, start: now } }),
     samples: vi.fn(async () => ({ samples: readings(now, now + 120e3, () => 130) })),
-    end: vi.fn(async () => {}),
+    end: vi.fn(async () => { native.running = false }),
     deadline: vi.fn(async () => {}),
     addListener: vi.fn((name, fn) => { listeners[name] = fn; return { remove: () => {} } }),
   }
@@ -346,6 +351,56 @@ describe('the session with the workout', () => {
     expect(p.recover).toHaveBeenCalled()
     expect(p.start).not.toHaveBeenCalled()
     expect(p.end).not.toHaveBeenCalled()
+    stop()
+  })
+
+  // 29 Nov: a session without the watch and no heart rate from the AirPods. A session iOS ends on
+  // its own (another workout took over) left the page thinking one still ran, for good.
+  it('a session iOS ended on its own is started again, even past ten minutes', async () => {
+    await begin()
+    S.setState({ S: { active: { id: 'w1', start: now, entries: [{ id: 'bench', sets: [{ w: 60, r: 8 }] }] }, workouts: [] } })
+    await flush()
+    expect(p.start).toHaveBeenCalledTimes(1)
+    vi.setSystemTime(now + 20 * 60e3)
+    p.lose()
+    await flush()
+    expect(p.start).toHaveBeenCalledTimes(2)
+    expect(p.native.running).toBe(true)
+    stop()
+  })
+
+  it('a lost session noticed at the next tick, when iOS said nothing', async () => {
+    await begin()
+    S.setState({ S: { active: { id: 'w1', start: now, entries: [{ id: 'bench', sets: [{ w: 60, r: 8 }] }] }, workouts: [] } })
+    await flush()
+    p.native.running = false
+    vi.setSystemTime(now + 15 * 60e3)
+    S.setState({ S: { active: { id: 'w1', start: now, entries: [{ id: 'bench', sets: [{ w: 60, r: 8, done: true, at: now + 15 * 60e3 }] }] }, workouts: [] } })
+    await flush()
+    expect(p.start).toHaveBeenCalledTimes(2)
+    stop()
+  })
+
+  it('a start that did not take is tried again at the next tick', async () => {
+    p.start.mockResolvedValueOnce({ ok: false })
+    await begin()
+    S.setState({ S: { active: { id: 'w1', start: now, entries: [{ id: 'bench', sets: [{ w: 60, r: 8 }] }] }, workouts: [] } })
+    await flush()
+    expect(p.native.running).toBe(false)
+    vi.setSystemTime(now + 12 * 60e3)
+    S.setState({ S: { active: { id: 'w1', start: now, entries: [{ id: 'bench', sets: [{ w: 60, r: 8, done: true, at: now + 12 * 60e3 }] }] }, workouts: [] } })
+    await flush()
+    expect(p.start).toHaveBeenCalledTimes(2)
+    expect(p.native.running).toBe(true)
+    stop()
+  })
+
+  it('never a loop: a session iOS keeps ending is started again three times at most', async () => {
+    await begin()
+    S.setState({ S: { active: { id: 'w1', start: now, entries: [] }, workouts: [] } })
+    await flush()
+    for (let i = 0; i < 6; i++) { p.lose(); await flush() }
+    expect(p.start).toHaveBeenCalledTimes(4)
     stop()
   })
 
