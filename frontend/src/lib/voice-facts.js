@@ -1,12 +1,12 @@
 // What is true about the lifter's log at a workout's start, after a set and at the finish.
 // Facts only, no words, good news only (a fact that would say "behind" is never made).
 // The clock is passed in (`now`, ms); nothing here reads it.
-import { inRange, totalsOf, workSetsOf } from './report.js'
+import { totalsOf, workSetsOf } from './report.js'
 import { isoOf, weekKey, weekStartOf } from './format.js'
 import { insightsFor } from './coach-insights.js'
 import { streakInfo } from './streak.js'
 import { workoutsLeft } from './week-left.js'
-import { sessionVolume, workoutAt, doneUnits, entryRoutineId } from './history.js'
+import { sessionVolume, workoutAt, doneUnits } from './history.js'
 import { isWarmupRow } from './workout-model.js'
 import { EXIDX } from './exercises.js'
 
@@ -18,6 +18,7 @@ export const LADDERS = {
 }
 
 const DAY = 86400000
+// The upper middle on an even count, on purpose: a stricter bar, never a false "more than usual".
 const median = a => { const s = [...a].sort((x, y) => x - y); return s[Math.floor(s.length / 2)] }
 const exName = (S, id) => EXIDX[id]?.n || (S.customEx || []).find(c => c.id === id)?.n || id
 const crossed = (kind, before, after) => LADDERS[kind].filter(r => before < r && after >= r).slice(-1)
@@ -50,7 +51,7 @@ export function factsFor(S, moment, { now, workout } = {}) {
   const ws = weekStartOf(S)
   const finish = moment === 'finish'
   // At the finish the built workout counts as saved; at the start the active one is "this one".
-  const all = finish ? [...saved, { d: today, ...workout }] : saved
+  const all = finish ? [...saved, { ...workout, d: workout.d || today }] : saved
   const S2 = finish ? { ...S, workouts: all } : S
 
   if (moment === 'start') {
@@ -61,7 +62,7 @@ export function factsFor(S, moment, { now, workout } = {}) {
     const hit = lastTicked(S.active)
     if (hit) {
       const after = lifetime(S, [...saved, S.active])
-      const one = { entries: [{ ...hit.e, sets: [hit.s] }] }
+      const one = { ...S.active, entries: [{ ...hit.e, sets: [hit.s] }] }
       const mine = lifetime(S, [one])
       facts.push(...rungsCrossed({ sets: after.sets - doneUnits(hit.s), vol: after.vol - mine.vol }, after))
     }
@@ -95,14 +96,15 @@ export function factsFor(S, moment, { now, workout } = {}) {
       if (t && t.sessions >= 3 && t.delta > 0) { facts.push({ kind: 'trend4w', vals: { id: t.id, name: t.name, kg: t.delta } }); break }
     }
     if (LADDERS.workouts.includes(saved.length + 1)) facts.push({ kind: 'milestone', vals: { what: 'workouts', n: saved.length + 1 } })
-    if (streakInfo(S, today).current >= 2) facts.push({ kind: 'streak', vals: { weeks: streakInfo(S, today).current } })
+    const weeks = streakInfo(S, today).current
+    if (weeks >= 2) facts.push({ kind: 'streak', vals: { weeks } })
     return facts
   }
 
   // finish
-  const rid = entryRoutineId(workout)
+  const rid = workout.routineId
   if (rid) {
-    const past = saved.filter(w => entryRoutineId(w) === rid).sort((a, b) => workoutAt(b) - workoutAt(a)).slice(0, 8)
+    const past = saved.filter(w => w.routineId === rid).sort((a, b) => workoutAt(b) - workoutAt(a)).slice(0, 8)
     if (past.length >= 4 && sessionVolume(workout, S) > 1.1 * median(past.map(w => sessionVolume(w, S)))) {
       facts.push({ kind: 'todayVsUsual', vals: { name: workout.name || '' } })
     }
@@ -110,7 +112,7 @@ export function factsFor(S, moment, { now, workout } = {}) {
   facts.push(...rungsCrossed(lifetime(S, saved), lifetime(S, all)))
   const left = workoutsLeft(S2, today)
   if (left) facts.push({ kind: 'weekLeft', vals: { left: left.left } })
-  const prs = workout.prs || []
+  const prs = workout?.prs || []
   if (prs.length) facts.push({ kind: 'records', vals: { n: prs.length, name: prs.length === 1 ? exName(S, prs[0]) : '' } })
   return facts
 }

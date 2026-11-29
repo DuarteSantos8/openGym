@@ -25,8 +25,24 @@ describe('voice-facts', () => {
     const last = [wk(-10), wk(-9)] // Mon, Tue of last week
     const S = { workouts: [...base, ...last, wk(-3), wk(-1)], active: active() }
     expect(get(factsFor(S, 'start', { now: NOW }), 'weekVsSamePoint')).toEqual({ n: 3, before: 2 })
+    // a last-week workout after this time last week does not count at the same point
+    const late = { workouts: [...base, wk(-10), wk(-9), wk(-6), wk(-3), wk(-1)], active: active() }
+    expect(get(factsFor(late, 'start', { now: NOW }), 'weekVsSamePoint')).toEqual({ n: 3, before: 2 })
     const behind = { workouts: [...base, wk(-10), wk(-9), wk(-8), wk(-3)], active: active() }
     expect(get(factsFor(behind, 'start', { now: NOW }), 'weekVsSamePoint')).toBeUndefined()
+  })
+
+  it('under 14 days of history: no weekVsSamePoint, no weekTotal', () => {
+    const young = [wk(-10), wk(-9), wk(-3), wk(-1)]
+    expect(get(factsFor({ workouts: young, active: active() }, 'start', { now: NOW }), 'weekVsSamePoint')).toBeUndefined()
+    const f = factsFor({ workouts: young }, 'finish', { now: NOW, workout: wk(0, { entries: [{ id: 'x1', sets: [set(300, 5)] }] }) })
+    expect(get(f, 'weekVsSamePoint')).toBeUndefined()
+    expect(get(f, 'weekTotal')).toBeUndefined()
+  })
+
+  it('weekTotal: none when this week is not above last week at this point', () => {
+    const S = { workouts: [...base, wk(-10), wk(-9)] }
+    expect(get(factsFor(S, 'finish', { now: NOW, workout: wk(0) }), 'weekTotal')).toBeUndefined()
   })
 
   it('Sunday week start moves the week', () => {
@@ -48,13 +64,15 @@ describe('voice-facts', () => {
   it('trend4w picks the first exercise with a rising estimate, none when it fell', () => {
     const mk = (kg, off) => wk(off, { entries: [{ id: 'x1', sets: [set(kg, 5)] }] })
     const S = { workouts: [...base, mk(100, -25), mk(105, -14), mk(110, -3)], active: { entries: [{ id: 'x9', sets: [] }, { id: 'x1', sets: [] }] } }
-    expect(get(factsFor(S, 'start', { now: NOW }), 'trend4w')).toMatchObject({ id: 'x1', kg: expect.any(Number) })
+    const t = get(factsFor(S, 'start', { now: NOW }), 'trend4w')
+    expect(t).toMatchObject({ id: 'x1', kg: 11.6 }) // e1RM 116.7 to 128.3 for 100 and 110 kg x5
+    expect(get(factsFor({ ...S, workouts: [...base, mk(100, -14), mk(110, -3)] }, 'start', { now: NOW }), 'trend4w')).toBeUndefined()
     const down = { ...S, workouts: [...base, mk(110, -25), mk(105, -14), mk(100, -3)] }
     expect(get(factsFor(down, 'start', { now: NOW }), 'trend4w')).toBeUndefined()
   })
 
   it('todayVsUsual needs 4 past sessions and says more only above 1.1x', () => {
-    const past = n => Array.from({ length: n }, (_, i) => wk(-30 + i))
+    const past = n => Array.from({ length: n }, (_, i) => wk(-30 + i, { entries: [{ id: 'x1', rid: 'r1', sets: [set(100, 5)] }] }))
     const big = (kg) => wk(0, { entries: [{ id: 'x1', sets: [set(kg, 5)] }] })
     expect(get(factsFor({ workouts: past(3) }, 'finish', { now: NOW, workout: big(200) }), 'todayVsUsual')).toBeUndefined()
     expect(get(factsFor({ workouts: past(4) }, 'finish', { now: NOW, workout: big(200) }), 'todayVsUsual')).toEqual({ name: 'Push' })
@@ -83,7 +101,8 @@ describe('voice-facts', () => {
   it('streak from 2 weeks', () => {
     const S = { workouts: [wk(-30), wk(-20), wk(-13), wk(-6)], active: active() }
     const v = get(factsFor(S, 'start', { now: NOW }), 'streak')
-    expect(v?.weeks).toBeGreaterThanOrEqual(2)
+    expect(v?.weeks).toBe(4)
+    expect(get(factsFor({ workouts: [wk(-6)], active: active() }, 'start', { now: NOW }), 'streak')).toBeUndefined()
   })
 
   it('records with one PR carries the exercise name', () => {
