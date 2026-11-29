@@ -1,0 +1,864 @@
+2026-08-31 07:05:00 start: Good morning. Welcome to Push, workout 1 of 4 this week. Your estimated max on Barbell bench press is up 2 kilos over 4 weeks.
+2026-08-31 07:05:00 brief: Barbell bench press. Last time, 79 kilos for 8 reps. Today, 81.5 kilos. 2 warm-up sets, building up to 60 kilos. Then 3 sets of 8 reps.
+2026-08-31 07:06:00 rest [Barbell bench press warm-up 1/2 40x8 rest 60]: Warm-up, 60 kilos, 8 reps
+2026-08-31 07:06:50 call [Barbell bench press warm-up 1/2 40x8 rest 60]: 10 seconds
+2026-08-31 07:07:00 go [Barbell bench press warm-up 1/2 40x8 rest 60]: Rest is over
+2026-08-31 07:07:30 rest [Barbell bench press warm-up 2/2 60x8 rest 60]: Set 1, 81.5 kilos, 8 reps
+2026-08-31 07:08:20 call [Barbell bench press warm-up 2/2 60x8 rest 60]: 10 seconds
+2026-08-31 07:08:30 go [Barbell bench press warm-up 2/2 60x8 rest 60]: Rest is over
+2026-08-31 07:09:00 rest [Barbell bench press set 1/3 81.5x8 rest 150]: Set 2, 81.5 kilos, 8 reps
+2026-08-31 07:09:00 rest [Barbell bench press set 1/3 81.5x8 rest 150]: 2.5 kilos more than last time.
+2026-08-31 07:11:20 call [Barbell bench press set 1/3 81.5x8 rest 150]: 10 seconds
+2026-08-31 07:11:30 go [Barbell bench press set 1/3 81.5x8 rest 150]: Rest is over
+2026-08-31 07:12:00 rest [Barbell bench press set 2/3 81.5x8 rest 150]: Set 3, 81.5 kilos, 8 reps
+2026-08-31 07:12:00 rest [Barbell bench press set 2/3 81.5x8 rest 150]: 2.5 kilos more than last time.
+2026-08-31 07:14:20 call [Barbell bench press set 2/3 81.5x8 rest 150]: 10 seconds
+2026-08-31 07:14:30 go [Barbell bench press set 2/3 81.5x8 rest 150]: Rest is over
+2026-08-31 07:15:00 rest [Barbell bench press set 3/3 81.5x8 rest 150]: 2.5 kilos more than last time.
+2026-08-31 07:15:00 brief: Overhead press. Last time, 35 kilos for 8 reps. Today, 37.5 kilos. Then 3 sets of 8 reps. You have 2 minutes and 30 seconds to rest. Get everything ready.
+2026-08-31 07:17:20 call [Barbell bench press set 3/3 81.5x8 rest 150]: 10 seconds
+2026-08-31 07:17:30 go [Barbell bench press set 3/3 81.5x8 rest 150]: Rest is over
+2026-08-31 07:18:00 rest [Overhead press set 1/3 37.5x8 rest 120]: Set 2, 37.5 kilos, 8 reps
+2026-08-31 07:18:00 rest [Overhead press set 1/3 37.5x8 rest 120]: 2.5 kilos more than last time.
+2026-08-31 07:19:50 call [Overhead press set 1/3 37.5x8 rest 120]: 10 seconds
+2026-08-31 07:20:00 go [Overhead press set 1/3 37.5x8 rest 120]: Rest is over
+2026-08-31 07:20:30 rest [Overhead press set 2/3 37.5x8 rest 120]: Set 3, 37.5 kilos, 8 reps
+2026-08-31 07:20:30 rest [Overhead press set 2/3 37.5x8 rest 120]: 2.5 kilos more than last time.
+2026-08-31 07:22:20 call [Overhead press set 2/3 37.5x8 rest 120]: 10 seconds
+2026-08-31 07:22:30 go [Overhead press set 2/3 37.5x8 rest 120]: Rest is over
+2026-08-31 07:23:30 finish: Done in 18 minutes. 21 weeks in a row. 3 more to hit your week. Tomorrow is a rest day. Good work.
+2026-09-02 12:05:00 start: Good afternoon. Welcome to Pull A, workout 2 of 4 this week.
+2026-09-02 12:05:00 brief: Row. Last time, 45 kilos for 8 reps. Today, 47.5 kilos. 2 warm-up sets, building up to 35 kilos. Then 3 sets of 8 reps.
+2026-09-02 12:06:00 rest [Row warm-up 1/2 22.5x8 rest 60]: Warm-up, 35 kilos, 8 reps
+2026-09-02 12:06:50 call [Row warm-up 1/2 22.5x8 rest 60]: 10 seconds
+2026-09-02 12:07:00 go [Row warm-up 1/2 22.5x8 rest 60]: Rest is over
+2026-09-02 12:07:30 rest [Row warm-up 2/2 35x8 rest 60]: Set 1, 47.5 kilos, 8 reps
+2026-09-02 12:08:20 call [Row warm-up 2/2 35x8 rest 60]: 10 seconds
+2026-09-02 12:08:30 go [Row warm-up 2/2 35x8 rest 60]: Rest is over
+2026-09-02 12:09:00 rest [Row set 1/3 47.5x8 rest 90]: Set 2, 47.5 kilos, 8 reps
+2026-09-02 12:09:00 rest [Row set 1/3 47.5x8 rest 90]: 2.5 kilos more than last time.
+2026-09-02 12:10:20 call [Row set 1/3 47.5x8 rest 90]: 10 seconds
+2026-09-02 12:10:30 go [Row set 1/3 47.5x8 rest 90]: Rest is over
+2026-09-02 12:11:00 rest [Row set 2/3 47.5x8 rest 90]: Set 3, 47.5 kilos, 8 reps
+2026-09-02 12:11:00 rest [Row set 2/3 47.5x8 rest 90]: 2.5 kilos more than last time.
+2026-09-02 12:12:20 call [Row set 2/3 47.5x8 rest 90]: 10 seconds
+2026-09-02 12:12:30 go [Row set 2/3 47.5x8 rest 90]: Rest is over
+2026-09-02 12:13:00 rest [Row set 3/3 47.5x8 rest 90]: 2.5 kilos more than last time.
+2026-09-02 12:13:00 brief: Curl. Last time, 14 kilos for 12 reps. Today, 15 kilos. Then 3 sets of 10 reps. You have 1 minute and 30 seconds to rest. Get everything ready.
+2026-09-02 12:14:20 call [Row set 3/3 47.5x8 rest 90]: 10 seconds
+2026-09-02 12:14:30 go [Row set 3/3 47.5x8 rest 90]: Rest is over
+2026-09-02 12:15:00 rest [Curl set 1/3 15x10 rest 40]: Set 2, 15 kilos, 10 reps
+2026-09-02 12:15:00 rest [Curl set 1/3 15x10 rest 40]: 1 kilo more than last time.
+2026-09-02 12:15:30 call [Curl set 1/3 15x10 rest 40]: 10 seconds
+2026-09-02 12:15:40 go [Curl set 1/3 15x10 rest 40]: Rest is over
+2026-09-02 12:16:10 rest [Curl set 2/3 15x10 rest 40]: Set 3, 15 kilos, 10 reps
+2026-09-02 12:16:10 rest [Curl set 2/3 15x10 rest 40]: 1 kilo more than last time.
+2026-09-02 12:16:40 call [Curl set 2/3 15x10 rest 40]: 10 seconds
+2026-09-02 12:16:50 go [Curl set 2/3 15x10 rest 40]: Rest is over
+2026-09-02 12:17:50 finish: Done in 12 minutes. 2 more to hit your week. Tomorrow is a rest day. Good work.
+2026-09-04 18:05:00 start: Good evening. Welcome to Legs A, workout 3 of 4 this week.
+2026-09-04 18:05:00 brief: Barbell full squat. Last time, 70 kilos for 8 reps. Today, 75 kilos. 2 warm-up sets, building up to 55 kilos. Then 3 sets of 8 reps.
+2026-09-04 18:06:00 rest [Barbell full squat warm-up 1/2 35x8 rest 60]: Warm-up, 55 kilos, 8 reps
+2026-09-04 18:06:50 call [Barbell full squat warm-up 1/2 35x8 rest 60]: 10 seconds
+2026-09-04 18:07:00 go [Barbell full squat warm-up 1/2 35x8 rest 60]: Rest is over
+2026-09-04 18:07:30 rest [Barbell full squat warm-up 2/2 55x8 rest 60]: Set 1, 75 kilos, 8 reps
+2026-09-04 18:08:20 call [Barbell full squat warm-up 2/2 55x8 rest 60]: 10 seconds
+2026-09-04 18:08:30 go [Barbell full squat warm-up 2/2 55x8 rest 60]: Rest is over
+2026-09-04 18:09:00 rest [Barbell full squat set 1/3 75x8 rest 150]: Set 2, 75 kilos, 8 reps
+2026-09-04 18:09:00 rest [Barbell full squat set 1/3 75x8 rest 150]: 5 kilos more than last time.
+2026-09-04 18:11:20 call [Barbell full squat set 1/3 75x8 rest 150]: 10 seconds
+2026-09-04 18:11:30 go [Barbell full squat set 1/3 75x8 rest 150]: Rest is over
+2026-09-04 18:12:00 rest [Barbell full squat set 2/3 75x8 rest 150]: Set 3, 75 kilos, 8 reps
+2026-09-04 18:12:00 rest [Barbell full squat set 2/3 75x8 rest 150]: 5 kilos more than last time.
+2026-09-04 18:14:20 call [Barbell full squat set 2/3 75x8 rest 150]: 10 seconds
+2026-09-04 18:14:30 go [Barbell full squat set 2/3 75x8 rest 150]: Rest is over
+2026-09-04 18:15:00 rest [Barbell full squat set 3/3 75x8 rest 150]: 5 kilos more than last time.
+2026-09-04 18:15:00 brief: Romanian deadlift. Last time, 70 kilos for 8 reps. Today, 72.5 kilos. Then 3 sets of 8 reps. You have 2 minutes and 30 seconds to rest. Get everything ready.
+2026-09-04 18:17:20 call [Barbell full squat set 3/3 75x8 rest 150]: 10 seconds
+2026-09-04 18:17:30 go [Barbell full squat set 3/3 75x8 rest 150]: Rest is over
+2026-09-04 18:18:00 rest [Romanian deadlift set 1/3 72.5x8 rest 120]: Set 2, 72.5 kilos, 8 reps
+2026-09-04 18:18:00 rest [Romanian deadlift set 1/3 72.5x8 rest 120]: 2.5 kilos more than last time.
+2026-09-04 18:19:50 call [Romanian deadlift set 1/3 72.5x8 rest 120]: 10 seconds
+2026-09-04 18:20:00 go [Romanian deadlift set 1/3 72.5x8 rest 120]: Rest is over
+2026-09-04 18:20:30 rest [Romanian deadlift set 2/3 72.5x8 rest 120]: Set 3, 72.5 kilos, 8 reps
+2026-09-04 18:20:30 rest [Romanian deadlift set 2/3 72.5x8 rest 120]: 2.5 kilos more than last time.
+2026-09-04 18:22:20 call [Romanian deadlift set 2/3 72.5x8 rest 120]: 10 seconds
+2026-09-04 18:22:30 go [Romanian deadlift set 2/3 72.5x8 rest 120]: Rest is over
+2026-09-04 18:23:30 finish: Done in 18 minutes. 1 more to hit your week. Tomorrow: Upper. Good work.
+2026-09-05 22:05:00 start: A late one. Welcome to Upper, workout 4 of 4 this week. Your estimated max on Barbell bench press is up 4 kilos over 4 weeks.
+2026-09-05 22:05:00 brief: Barbell bench press. Last time, 79.5 kilos for 8 reps. Today, 82 kilos. 2 warm-up sets, building up to 60 kilos. Then 3 sets of 8 reps.
+2026-09-05 22:06:00 rest [Barbell bench press warm-up 1/2 40x8 rest 60]: Warm-up, 60 kilos, 8 reps
+2026-09-05 22:06:50 call [Barbell bench press warm-up 1/2 40x8 rest 60]: 10 seconds
+2026-09-05 22:07:00 go [Barbell bench press warm-up 1/2 40x8 rest 60]: Rest is over
+2026-09-05 22:07:30 rest [Barbell bench press warm-up 2/2 60x8 rest 60]: Set 1, 82 kilos, 8 reps
+2026-09-05 22:08:20 call [Barbell bench press warm-up 2/2 60x8 rest 60]: 10 seconds
+2026-09-05 22:08:30 go [Barbell bench press warm-up 2/2 60x8 rest 60]: Rest is over
+2026-09-05 22:09:00 rest [Barbell bench press set 1/3 82x8 rest 150]: Set 2, 82 kilos, 8 reps
+2026-09-05 22:09:00 rest [Barbell bench press set 1/3 82x8 rest 150]: 2.5 kilos more than last time.
+2026-09-05 22:11:20 call [Barbell bench press set 1/3 82x8 rest 150]: 10 seconds
+2026-09-05 22:11:30 go [Barbell bench press set 1/3 82x8 rest 150]: Rest is over
+2026-09-05 22:12:00 rest [Barbell bench press set 2/3 82x8 rest 150]: Set 3, 82 kilos, 8 reps
+2026-09-05 22:12:00 rest [Barbell bench press set 2/3 82x8 rest 150]: 2.5 kilos more than last time.
+2026-09-05 22:12:00 rest [Barbell bench press set 2/3 82x8 rest 150]: 500 sets, all time.
+2026-09-05 22:14:20 call [Barbell bench press set 2/3 82x8 rest 150]: 10 seconds
+2026-09-05 22:14:30 go [Barbell bench press set 2/3 82x8 rest 150]: Rest is over
+2026-09-05 22:15:00 rest [Barbell bench press set 3/3 82x8 rest 150]: 2.5 kilos more than last time.
+2026-09-05 22:15:00 brief: Row. Last time, 45 kilos for 8 reps. Today, 47.5 kilos. Then 3 sets of 8 reps. You have 2 minutes and 30 seconds to rest. Get everything ready.
+2026-09-05 22:17:20 call [Barbell bench press set 3/3 82x8 rest 150]: 10 seconds
+2026-09-05 22:17:30 go [Barbell bench press set 3/3 82x8 rest 150]: Rest is over
+2026-09-05 22:18:00 rest [Row set 1/3 47.5x8 rest 90]: Set 2, 47.5 kilos, 8 reps
+2026-09-05 22:18:00 rest [Row set 1/3 47.5x8 rest 90]: 2.5 kilos more than last time.
+2026-09-05 22:19:20 call [Row set 1/3 47.5x8 rest 90]: 10 seconds
+2026-09-05 22:19:30 go [Row set 1/3 47.5x8 rest 90]: Rest is over
+2026-09-05 22:20:00 rest [Row set 2/3 47.5x8 rest 90]: Set 3, 47.5 kilos, 8 reps
+2026-09-05 22:20:00 rest [Row set 2/3 47.5x8 rest 90]: 2.5 kilos more than last time.
+2026-09-05 22:21:20 call [Row set 2/3 47.5x8 rest 90]: 10 seconds
+2026-09-05 22:21:30 go [Row set 2/3 47.5x8 rest 90]: Rest is over
+2026-09-05 22:22:30 finish: Done in 17 minutes. That’s your week done. Tomorrow is a rest day. Well earned. Enjoy it.
+2026-09-07 09:05:00 start: Good morning. Welcome to Push, workout 1 of 4 this week. Your estimated max on Overhead press is up 3 kilos over 4 weeks.
+2026-09-07 09:05:00 brief: Barbell bench press. Last time, 81.5 kilos for 8 reps. Today, 84 kilos. 2 warm-up sets, building up to 60 kilos. Then 3 sets of 8 reps.
+2026-09-07 09:06:00 rest [Barbell bench press warm-up 1/2 40x8 rest 60]: Warm-up, 60 kilos, 8 reps
+2026-09-07 09:06:50 call [Barbell bench press warm-up 1/2 40x8 rest 60]: 10 seconds
+2026-09-07 09:07:00 go [Barbell bench press warm-up 1/2 40x8 rest 60]: Rest is over
+2026-09-07 09:07:30 rest [Barbell bench press warm-up 2/2 60x8 rest 60]: Set 1, 84 kilos, 8 reps
+2026-09-07 09:08:20 call [Barbell bench press warm-up 2/2 60x8 rest 60]: 10 seconds
+2026-09-07 09:08:30 go [Barbell bench press warm-up 2/2 60x8 rest 60]: Rest is over
+2026-09-07 09:09:00 rest [Barbell bench press set 1/3 84x8 rest 150]: Set 2, 84 kilos, 8 reps
+2026-09-07 09:09:00 rest [Barbell bench press set 1/3 84x8 rest 150]: 2.5 kilos more than last time.
+2026-09-07 09:11:20 call [Barbell bench press set 1/3 84x8 rest 150]: 10 seconds
+2026-09-07 09:11:30 go [Barbell bench press set 1/3 84x8 rest 150]: Rest is over
+2026-09-07 09:12:00 rest [Barbell bench press set 2/3 84x8 rest 150]: Set 3, 84 kilos, 8 reps
+2026-09-07 09:12:00 rest [Barbell bench press set 2/3 84x8 rest 150]: 2.5 kilos more than last time.
+2026-09-07 09:14:20 call [Barbell bench press set 2/3 84x8 rest 150]: 10 seconds
+2026-09-07 09:14:30 go [Barbell bench press set 2/3 84x8 rest 150]: Rest is over
+2026-09-07 09:15:00 rest [Barbell bench press set 3/3 84x8 rest 150]: 2.5 kilos more than last time.
+2026-09-07 09:15:00 brief: Overhead press. Last time, 37.5 kilos for 8 reps. Today, 40 kilos. Then 3 sets of 8 reps. You have 2 minutes and 30 seconds to rest. Get everything ready.
+2026-09-07 09:17:20 call [Barbell bench press set 3/3 84x8 rest 150]: 10 seconds
+2026-09-07 09:17:30 go [Barbell bench press set 3/3 84x8 rest 150]: Rest is over
+2026-09-07 09:18:00 rest [Overhead press set 1/3 40x8 rest 120]: Set 2, 40 kilos, 8 reps
+2026-09-07 09:18:00 rest [Overhead press set 1/3 40x8 rest 120]: 2.5 kilos more than last time.
+2026-09-07 09:19:50 call [Overhead press set 1/3 40x8 rest 120]: 10 seconds
+2026-09-07 09:20:00 go [Overhead press set 1/3 40x8 rest 120]: Rest is over
+2026-09-07 09:20:30 rest [Overhead press set 2/3 40x8 rest 120]: Set 3, 40 kilos, 8 reps
+2026-09-07 09:20:30 rest [Overhead press set 2/3 40x8 rest 120]: 2.5 kilos more than last time.
+2026-09-07 09:22:20 call [Overhead press set 2/3 40x8 rest 120]: 10 seconds
+2026-09-07 09:22:30 go [Overhead press set 2/3 40x8 rest 120]: Rest is over
+2026-09-07 09:23:30 finish: Done in 18 minutes. 22 weeks in a row. Tomorrow is a rest day. Good work.
+2026-09-09 15:05:00 start: Good afternoon. Welcome to Pull A, workout 2 of 4 this week. Your estimated max on Row is up 3 kilos over 4 weeks.
+2026-09-09 15:05:00 brief: Row. Last time, 47.5 kilos for 8 reps. Today, 50 kilos. 2 warm-up sets, building up to 37.5 kilos. Then 3 sets of 8 reps.
+2026-09-09 15:06:00 rest [Row warm-up 1/2 25x8 rest 60]: Warm-up, 37.5 kilos, 8 reps
+2026-09-09 15:06:50 call [Row warm-up 1/2 25x8 rest 60]: 10 seconds
+2026-09-09 15:07:00 go [Row warm-up 1/2 25x8 rest 60]: Rest is over
+2026-09-09 15:07:30 rest [Row warm-up 2/2 37.5x8 rest 60]: Set 1, 50 kilos, 8 reps
+2026-09-09 15:08:20 call [Row warm-up 2/2 37.5x8 rest 60]: 10 seconds
+2026-09-09 15:08:30 go [Row warm-up 2/2 37.5x8 rest 60]: Rest is over
+2026-09-09 15:09:00 rest [Row set 1/3 50x8 rest 90]: Set 2, 50 kilos, 8 reps
+2026-09-09 15:09:00 rest [Row set 1/3 50x8 rest 90]: 2.5 kilos more than last time.
+2026-09-09 15:10:20 call [Row set 1/3 50x8 rest 90]: 10 seconds
+2026-09-09 15:10:30 go [Row set 1/3 50x8 rest 90]: Rest is over
+2026-09-09 15:11:00 rest [Row set 2/3 50x8 rest 90]: Set 3, 50 kilos, 8 reps
+2026-09-09 15:11:00 rest [Row set 2/3 50x8 rest 90]: 2.5 kilos more than last time.
+2026-09-09 15:12:20 call [Row set 2/3 50x8 rest 90]: 10 seconds
+2026-09-09 15:12:30 go [Row set 2/3 50x8 rest 90]: Rest is over
+2026-09-09 15:13:00 rest [Row set 3/3 50x8 rest 90]: 2.5 kilos more than last time.
+2026-09-09 15:13:00 brief: Curl. Last time, 15 kilos for 10 reps. Then 3 sets of 11 reps at 15 kilos. You have 1 minute and 30 seconds to rest. Get everything ready.
+2026-09-09 15:14:20 call [Row set 3/3 50x8 rest 90]: 10 seconds
+2026-09-09 15:14:30 go [Row set 3/3 50x8 rest 90]: Rest is over
+2026-09-09 15:15:00 rest [Curl set 1/3 15x11 rest 40]: Set 2, 15 kilos, 11 reps
+2026-09-09 15:15:00 rest [Curl set 1/3 15x11 rest 40]: 1 rep more than last time.
+2026-09-09 15:15:30 call [Curl set 1/3 15x11 rest 40]: 10 seconds
+2026-09-09 15:15:40 go [Curl set 1/3 15x11 rest 40]: Rest is over
+2026-09-09 15:16:10 rest [Curl set 2/3 15x11 rest 40]: Set 3, 15 kilos, 11 reps
+2026-09-09 15:16:10 rest [Curl set 2/3 15x11 rest 40]: 1 rep more than last time.
+2026-09-09 15:16:40 call [Curl set 2/3 15x11 rest 40]: 10 seconds
+2026-09-09 15:16:50 go [Curl set 2/3 15x11 rest 40]: Rest is over
+2026-09-09 15:17:50 finish: Done in 12 minutes. About 4.7 tonnes lifted this week, more than at this point last week. 2 more to hit your week. Tomorrow is a rest day. Good work.
+2026-09-12 20:05:00 start: Good evening. Welcome to Upper, workout 3 of 4 this week. Your estimated max on Barbell bench press is up 6 kilos over 4 weeks.
+2026-09-12 20:05:00 brief: Barbell bench press. Last time, 82 kilos for 8 reps. Today, 84.5 kilos. 2 warm-up sets, building up to 60 kilos. Then 3 sets of 8 reps.
+2026-09-12 20:06:00 rest [Barbell bench press warm-up 1/2 40x8 rest 60]: Warm-up, 60 kilos, 8 reps
+2026-09-12 20:06:50 call [Barbell bench press warm-up 1/2 40x8 rest 60]: 10 seconds
+2026-09-12 20:07:00 go [Barbell bench press warm-up 1/2 40x8 rest 60]: Rest is over
+2026-09-12 20:07:30 rest [Barbell bench press warm-up 2/2 60x8 rest 60]: Set 1, 84.5 kilos, 8 reps
+2026-09-12 20:08:20 call [Barbell bench press warm-up 2/2 60x8 rest 60]: 10 seconds
+2026-09-12 20:08:30 go [Barbell bench press warm-up 2/2 60x8 rest 60]: Rest is over
+2026-09-12 20:09:00 rest [Barbell bench press set 1/3 84.5x8 rest 150]: Set 2, 84.5 kilos, 8 reps
+2026-09-12 20:09:00 rest [Barbell bench press set 1/3 84.5x8 rest 150]: 2.5 kilos more than last time.
+2026-09-12 20:11:20 call [Barbell bench press set 1/3 84.5x8 rest 150]: 10 seconds
+2026-09-12 20:11:30 go [Barbell bench press set 1/3 84.5x8 rest 150]: Rest is over
+2026-09-12 20:12:00 rest [Barbell bench press set 2/3 84.5x8 rest 150]: Set 3, 84.5 kilos, 8 reps
+2026-09-12 20:12:00 rest [Barbell bench press set 2/3 84.5x8 rest 150]: 2.5 kilos more than last time.
+2026-09-12 20:14:20 call [Barbell bench press set 2/3 84.5x8 rest 150]: 10 seconds
+2026-09-12 20:14:30 go [Barbell bench press set 2/3 84.5x8 rest 150]: Rest is over
+2026-09-12 20:15:00 rest [Barbell bench press set 3/3 84.5x8 rest 150]: 2.5 kilos more than last time.
+2026-09-12 20:15:00 brief: Row. Last time, 47.5 kilos for 8 reps. Today, 50 kilos. Then 3 sets of 8 reps. You have 2 minutes and 30 seconds to rest. Get everything ready.
+2026-09-12 20:17:20 call [Barbell bench press set 3/3 84.5x8 rest 150]: 10 seconds
+2026-09-12 20:17:30 go [Barbell bench press set 3/3 84.5x8 rest 150]: Rest is over
+2026-09-12 20:18:00 rest [Row set 1/3 50x8 rest 90]: Set 2, 50 kilos, 8 reps
+2026-09-12 20:18:00 rest [Row set 1/3 50x8 rest 90]: 2.5 kilos more than last time.
+2026-09-12 20:19:20 call [Row set 1/3 50x8 rest 90]: 10 seconds
+2026-09-12 20:19:30 go [Row set 1/3 50x8 rest 90]: Rest is over
+2026-09-12 20:20:00 rest [Row set 2/3 50x8 rest 90]: Set 3, 50 kilos, 8 reps
+2026-09-12 20:20:00 rest [Row set 2/3 50x8 rest 90]: 2.5 kilos more than last time.
+2026-09-12 20:21:20 call [Row set 2/3 50x8 rest 90]: 10 seconds
+2026-09-12 20:21:30 go [Row set 2/3 50x8 rest 90]: Rest is over
+2026-09-12 20:22:30 finish: Done in 17 minutes. 1 more to hit your week. Tomorrow is a rest day. Good work.
+2026-09-14 06:05:00 start: Good morning. Welcome to Push, workout 1 of 4 this week.
+2026-09-14 06:05:00 brief: Barbell bench press. Last time, 84 kilos for 8 reps. Today, 86.5 kilos. 2 warm-up sets, building up to 62.5 kilos. Then 3 sets of 8 reps.
+2026-09-14 06:06:00 rest [Barbell bench press warm-up 1/2 42.5x8 rest 60]: Warm-up, 62.5 kilos, 8 reps
+2026-09-14 06:06:50 call [Barbell bench press warm-up 1/2 42.5x8 rest 60]: 10 seconds
+2026-09-14 06:07:00 go [Barbell bench press warm-up 1/2 42.5x8 rest 60]: Rest is over
+2026-09-14 06:07:30 rest [Barbell bench press warm-up 2/2 62.5x8 rest 60]: Set 1, 86.5 kilos, 8 reps
+2026-09-14 06:08:20 call [Barbell bench press warm-up 2/2 62.5x8 rest 60]: 10 seconds
+2026-09-14 06:08:30 go [Barbell bench press warm-up 2/2 62.5x8 rest 60]: Rest is over
+2026-09-14 06:09:00 rest [Barbell bench press set 1/3 86.5x8 rest 150]: Set 2, 86.5 kilos, 8 reps
+2026-09-14 06:09:00 rest [Barbell bench press set 1/3 86.5x8 rest 150]: 2.5 kilos more than last time.
+2026-09-14 06:11:20 call [Barbell bench press set 1/3 86.5x8 rest 150]: 10 seconds
+2026-09-14 06:11:30 go [Barbell bench press set 1/3 86.5x8 rest 150]: Rest is over
+2026-09-14 06:12:00 rest [Barbell bench press set 2/3 86.5x8 rest 150]: Set 3, 86.5 kilos, 8 reps
+2026-09-14 06:12:00 rest [Barbell bench press set 2/3 86.5x8 rest 150]: 2.5 kilos more than last time.
+2026-09-14 06:14:20 call [Barbell bench press set 2/3 86.5x8 rest 150]: 10 seconds
+2026-09-14 06:14:30 go [Barbell bench press set 2/3 86.5x8 rest 150]: Rest is over
+2026-09-14 06:15:00 rest [Barbell bench press set 3/3 86.5x8 rest 150]: 2.5 kilos more than last time.
+2026-09-14 06:15:00 brief: Overhead press. Last time, 40 kilos for 8 reps. Today, 42.5 kilos. Then 3 sets of 8 reps. You have 2 minutes and 30 seconds to rest. Get everything ready.
+2026-09-14 06:17:20 call [Barbell bench press set 3/3 86.5x8 rest 150]: 10 seconds
+2026-09-14 06:17:30 go [Barbell bench press set 3/3 86.5x8 rest 150]: Rest is over
+2026-09-14 06:18:00 rest [Overhead press set 1/3 42.5x8 rest 120]: Set 2, 42.5 kilos, 8 reps
+2026-09-14 06:18:00 rest [Overhead press set 1/3 42.5x8 rest 120]: 2.5 kilos more than last time.
+2026-09-14 06:19:50 call [Overhead press set 1/3 42.5x8 rest 120]: 10 seconds
+2026-09-14 06:20:00 go [Overhead press set 1/3 42.5x8 rest 120]: Rest is over
+2026-09-14 06:20:30 rest [Overhead press set 2/3 42.5x6 rest 120]: Set 3, 42.5 kilos, 8 reps
+2026-09-14 06:20:30 rest [Overhead press set 2/3 42.5x6 rest 120]: A bit short of the plan. Stay steady on the next one.
+2026-09-14 06:22:20 call [Overhead press set 2/3 42.5x6 rest 120]: 10 seconds
+2026-09-14 06:22:30 go [Overhead press set 2/3 42.5x6 rest 120]: Rest is over
+2026-09-14 06:23:30 finish: Done in 18 minutes. 23 weeks in a row. 3 more to hit your week. Tomorrow is a rest day. Good work.
+2026-09-16 07:05:00 start: Good morning. Welcome to Pull A, workout 2 of 4 this week. Your estimated max on Curl is up 1 kilo over 4 weeks.
+2026-09-16 07:05:00 brief: Row. Last time, 50 kilos for 8 reps. Today, 52.5 kilos. 2 warm-up sets, building up to 37.5 kilos. Then 3 sets of 8 reps.
+2026-09-16 07:06:00 rest [Row warm-up 1/2 25x8 rest 60]: Warm-up, 37.5 kilos, 8 reps
+2026-09-16 07:06:50 call [Row warm-up 1/2 25x8 rest 60]: 10 seconds
+2026-09-16 07:07:00 go [Row warm-up 1/2 25x8 rest 60]: Rest is over
+2026-09-16 07:07:30 rest [Row warm-up 2/2 37.5x8 rest 60]: Set 1, 52.5 kilos, 8 reps
+2026-09-16 07:08:20 call [Row warm-up 2/2 37.5x8 rest 60]: 10 seconds
+2026-09-16 07:08:30 go [Row warm-up 2/2 37.5x8 rest 60]: Rest is over
+2026-09-16 07:09:00 rest [Row set 1/3 52.5x8 rest 90]: Set 2, 52.5 kilos, 8 reps
+2026-09-16 07:09:00 rest [Row set 1/3 52.5x8 rest 90]: 2.5 kilos more than last time.
+2026-09-16 07:10:20 call [Row set 1/3 52.5x8 rest 90]: 10 seconds
+2026-09-16 07:10:30 go [Row set 1/3 52.5x8 rest 90]: Rest is over
+2026-09-16 07:11:00 rest [Row set 2/3 52.5x8 rest 90]: Set 3, 52.5 kilos, 8 reps
+2026-09-16 07:11:00 rest [Row set 2/3 52.5x8 rest 90]: 2.5 kilos more than last time.
+2026-09-16 07:12:20 call [Row set 2/3 52.5x8 rest 90]: 10 seconds
+2026-09-16 07:12:30 go [Row set 2/3 52.5x8 rest 90]: Rest is over
+2026-09-16 07:13:00 rest [Row set 3/3 52.5x8 rest 90]: 2.5 kilos more than last time.
+2026-09-16 07:13:00 brief: Curl. Last time, 15 kilos for 11 reps. Then 3 sets of 12 reps at 15 kilos. You have 1 minute and 30 seconds to rest. Get everything ready.
+2026-09-16 07:14:20 call [Row set 3/3 52.5x8 rest 90]: 10 seconds
+2026-09-16 07:14:30 go [Row set 3/3 52.5x8 rest 90]: Rest is over
+2026-09-16 07:15:00 rest [Curl set 1/3 15x12 rest 40]: Set 2, 15 kilos, 12 reps
+2026-09-16 07:15:00 rest [Curl set 1/3 15x12 rest 40]: 1 rep more than last time.
+2026-09-16 07:15:30 call [Curl set 1/3 15x12 rest 40]: 10 seconds
+2026-09-16 07:15:40 go [Curl set 1/3 15x12 rest 40]: Rest is over
+2026-09-16 07:16:10 rest [Curl set 2/3 15x12 rest 40]: Set 3, 15 kilos, 12 reps
+2026-09-16 07:16:10 rest [Curl set 2/3 15x12 rest 40]: 1 rep more than last time.
+2026-09-16 07:16:40 call [Curl set 2/3 15x12 rest 40]: 10 seconds
+2026-09-16 07:16:50 go [Curl set 2/3 15x12 rest 40]: Rest is over
+2026-09-16 07:17:50 finish: Done in 12 minutes. Tomorrow is a rest day. Good work.
+2026-09-18 12:05:00 start: Good afternoon. Welcome to Legs A, workout 3 of 4 this week.
+2026-09-18 12:05:00 brief: Barbell full squat. Last time, 75 kilos for 8 reps. Today, 80 kilos. 2 warm-up sets, building up to 60 kilos. Then 3 sets of 8 reps.
+2026-09-18 12:06:00 rest [Barbell full squat warm-up 1/2 40x8 rest 60]: Warm-up, 60 kilos, 8 reps
+2026-09-18 12:06:50 call [Barbell full squat warm-up 1/2 40x8 rest 60]: 10 seconds
+2026-09-18 12:07:00 go [Barbell full squat warm-up 1/2 40x8 rest 60]: Rest is over
+2026-09-18 12:07:30 rest [Barbell full squat warm-up 2/2 60x8 rest 60]: Set 1, 80 kilos, 8 reps
+2026-09-18 12:08:20 call [Barbell full squat warm-up 2/2 60x8 rest 60]: 10 seconds
+2026-09-18 12:08:30 go [Barbell full squat warm-up 2/2 60x8 rest 60]: Rest is over
+2026-09-18 12:09:00 rest [Barbell full squat set 1/3 80x8 rest 150]: Set 2, 80 kilos, 8 reps
+2026-09-18 12:09:00 rest [Barbell full squat set 1/3 80x8 rest 150]: 5 kilos more than last time.
+2026-09-18 12:11:20 call [Barbell full squat set 1/3 80x8 rest 150]: 10 seconds
+2026-09-18 12:11:30 go [Barbell full squat set 1/3 80x8 rest 150]: Rest is over
+2026-09-18 12:12:00 rest [Barbell full squat set 2/3 80x8 rest 150]: Set 3, 80 kilos, 8 reps
+2026-09-18 12:12:00 rest [Barbell full squat set 2/3 80x8 rest 150]: 5 kilos more than last time.
+2026-09-18 12:14:20 call [Barbell full squat set 2/3 80x8 rest 150]: 10 seconds
+2026-09-18 12:14:30 go [Barbell full squat set 2/3 80x8 rest 150]: Rest is over
+2026-09-18 12:15:00 rest [Barbell full squat set 3/3 80x8 rest 150]: 5 kilos more than last time.
+2026-09-18 12:15:00 brief: Romanian deadlift. Last time, 72.5 kilos for 8 reps. Today, 75 kilos. Then 3 sets of 8 reps. You have 2 minutes and 30 seconds to rest. Get everything ready.
+2026-09-18 12:17:20 call [Barbell full squat set 3/3 80x8 rest 150]: 10 seconds
+2026-09-18 12:17:30 go [Barbell full squat set 3/3 80x8 rest 150]: Rest is over
+2026-09-18 12:18:00 rest [Romanian deadlift set 1/3 75x8 rest 120]: Set 2, 75 kilos, 8 reps
+2026-09-18 12:18:00 rest [Romanian deadlift set 1/3 75x8 rest 120]: 2.5 kilos more than last time.
+2026-09-18 12:19:50 call [Romanian deadlift set 1/3 75x8 rest 120]: 10 seconds
+2026-09-18 12:20:00 go [Romanian deadlift set 1/3 75x8 rest 120]: Rest is over
+2026-09-18 12:20:30 rest [Romanian deadlift set 2/3 75x8 rest 120]: Set 3, 75 kilos, 8 reps
+2026-09-18 12:20:30 rest [Romanian deadlift set 2/3 75x8 rest 120]: 2.5 kilos more than last time.
+2026-09-18 12:22:20 call [Romanian deadlift set 2/3 75x8 rest 120]: 10 seconds
+2026-09-18 12:22:30 go [Romanian deadlift set 2/3 75x8 rest 120]: Rest is over
+2026-09-18 12:23:30 finish: Done in 18 minutes. Last week at this point, it was 2 workouts. 1 more to hit your week. Tomorrow: Upper. Good work.
+2026-09-21 18:05:00 start: Good evening. Welcome to Push, workout 1 of 4 this week. Your estimated max on Barbell bench press is up 3 kilos over 4 weeks.
+2026-09-21 18:05:00 brief: Barbell bench press. Last time, 86.5 kilos for 8 reps. Today, 89 kilos. 2 warm-up sets, building up to 65 kilos. Then 3 sets of 8 reps.
+2026-09-21 18:06:00 rest [Barbell bench press warm-up 1/2 42.5x8 rest 60]: Warm-up, 65 kilos, 8 reps
+2026-09-21 18:06:50 call [Barbell bench press warm-up 1/2 42.5x8 rest 60]: 10 seconds
+2026-09-21 18:07:00 go [Barbell bench press warm-up 1/2 42.5x8 rest 60]: Rest is over
+2026-09-21 18:07:30 rest [Barbell bench press warm-up 2/2 65x8 rest 60]: Set 1, 89 kilos, 8 reps
+2026-09-21 18:08:20 call [Barbell bench press warm-up 2/2 65x8 rest 60]: 10 seconds
+2026-09-21 18:08:30 go [Barbell bench press warm-up 2/2 65x8 rest 60]: Rest is over
+2026-09-21 18:09:00 rest [Barbell bench press set 1/3 89x8 rest 150]: Set 2, 89 kilos, 8 reps
+2026-09-21 18:09:00 rest [Barbell bench press set 1/3 89x8 rest 150]: 2.5 kilos more than last time.
+2026-09-21 18:11:20 call [Barbell bench press set 1/3 89x8 rest 150]: 10 seconds
+2026-09-21 18:11:30 go [Barbell bench press set 1/3 89x8 rest 150]: Rest is over
+2026-09-21 18:12:00 rest [Barbell bench press set 2/3 89x8 rest 150]: Set 3, 89 kilos, 8 reps
+2026-09-21 18:12:00 rest [Barbell bench press set 2/3 89x8 rest 150]: 2.5 kilos more than last time.
+2026-09-21 18:14:20 call [Barbell bench press set 2/3 89x8 rest 150]: 10 seconds
+2026-09-21 18:14:30 go [Barbell bench press set 2/3 89x8 rest 150]: Rest is over
+2026-09-21 18:15:00 record [Barbell bench press set 3/3 89x8 rest 150]: That’s a new best on Barbell bench press.
+2026-09-21 18:15:00 brief: Overhead press. Last time, 42.5 kilos for 8 reps. Then 3 sets of 8 reps at 42.5 kilos. You have 2 minutes and 30 seconds to rest. Get everything ready.
+2026-09-21 18:17:20 call [Barbell bench press set 3/3 89x8 rest 150]: 10 seconds
+2026-09-21 18:17:30 go [Barbell bench press set 3/3 89x8 rest 150]: Rest is over
+2026-09-21 18:18:00 rest [Overhead press set 1/3 42.5x8 rest 120]: Set 2, 42.5 kilos, 8 reps
+2026-09-21 18:19:50 call [Overhead press set 1/3 42.5x8 rest 120]: 10 seconds
+2026-09-21 18:20:00 go [Overhead press set 1/3 42.5x8 rest 120]: Rest is over
+2026-09-21 18:20:30 rest [Overhead press set 2/3 42.5x6 rest 120]: Set 3, 42.5 kilos, 8 reps
+2026-09-21 18:20:30 rest [Overhead press set 2/3 42.5x6 rest 120]: A bit short of the plan. Stay steady on the next one.
+2026-09-21 18:22:20 call [Overhead press set 2/3 42.5x6 rest 120]: 10 seconds
+2026-09-21 18:22:30 go [Overhead press set 2/3 42.5x6 rest 120]: Rest is over
+2026-09-21 18:23:30 finish: Done in 18 minutes. A new best on Barbell bench press today. 24 weeks in a row. 3 more to hit your week. Tomorrow is a rest day. A day for the record books. Good work.
+2026-09-23 22:05:00 start: A late one. Welcome to Pull A, workout 2 of 4 this week.
+2026-09-23 22:05:00 brief: Row. Last time, 52.5 kilos for 8 reps. Today, 55 kilos. 2 warm-up sets, building up to 40 kilos. Then 3 sets of 8 reps.
+2026-09-23 22:06:00 rest [Row warm-up 1/2 27.5x8 rest 60]: Warm-up, 40 kilos, 8 reps
+2026-09-23 22:06:50 call [Row warm-up 1/2 27.5x8 rest 60]: 10 seconds
+2026-09-23 22:07:00 go [Row warm-up 1/2 27.5x8 rest 60]: Rest is over
+2026-09-23 22:07:30 rest [Row warm-up 2/2 40x8 rest 60]: Set 1, 55 kilos, 8 reps
+2026-09-23 22:08:20 call [Row warm-up 2/2 40x8 rest 60]: 10 seconds
+2026-09-23 22:08:30 go [Row warm-up 2/2 40x8 rest 60]: Rest is over
+2026-09-23 22:09:00 rest [Row set 1/3 55x8 rest 90]: Set 2, 55 kilos, 8 reps
+2026-09-23 22:09:00 rest [Row set 1/3 55x8 rest 90]: 2.5 kilos more than last time.
+2026-09-23 22:10:20 call [Row set 1/3 55x8 rest 90]: 10 seconds
+2026-09-23 22:10:30 go [Row set 1/3 55x8 rest 90]: Rest is over
+2026-09-23 22:11:00 rest [Row set 2/3 55x8 rest 90]: Set 3, 55 kilos, 8 reps
+2026-09-23 22:11:00 rest [Row set 2/3 55x8 rest 90]: 2.5 kilos more than last time.
+2026-09-23 22:12:20 call [Row set 2/3 55x8 rest 90]: 10 seconds
+2026-09-23 22:12:30 go [Row set 2/3 55x8 rest 90]: Rest is over
+2026-09-23 22:13:00 rest [Row set 3/3 55x8 rest 90]: 2.5 kilos more than last time.
+2026-09-23 22:13:00 brief: Curl. Last time, 15 kilos for 12 reps. Today, 16 kilos. Then 3 sets of 10 reps. You have 1 minute and 30 seconds to rest. Get everything ready.
+2026-09-23 22:14:20 call [Row set 3/3 55x8 rest 90]: 10 seconds
+2026-09-23 22:14:30 go [Row set 3/3 55x8 rest 90]: Rest is over
+2026-09-23 22:15:00 rest [Curl set 1/3 16x10 rest 40]: Set 2, 16 kilos, 10 reps
+2026-09-23 22:15:00 rest [Curl set 1/3 16x10 rest 40]: 1 kilo more than last time.
+2026-09-23 22:15:30 call [Curl set 1/3 16x10 rest 40]: 10 seconds
+2026-09-23 22:15:40 go [Curl set 1/3 16x10 rest 40]: Rest is over
+2026-09-23 22:16:10 rest [Curl set 2/3 16x10 rest 40]: Set 3, 16 kilos, 10 reps
+2026-09-23 22:16:10 rest [Curl set 2/3 16x10 rest 40]: 1 kilo more than last time.
+2026-09-23 22:16:40 call [Curl set 2/3 16x10 rest 40]: 10 seconds
+2026-09-23 22:16:50 go [Curl set 2/3 16x10 rest 40]: Rest is over
+2026-09-23 22:17:50 finish: Done in 12 minutes. 2 more to hit your week. Tomorrow is a rest day. Good work.
+2026-09-25 09:05:00 start: Good morning. Welcome to Legs A, workout 3 of 4 this week. Your estimated max on Barbell full squat is up 6 kilos over 4 weeks.
+2026-09-25 09:05:00 brief: Barbell full squat. Last time, 80 kilos for 8 reps. Today, 85 kilos. 2 warm-up sets, building up to 60 kilos. Then 3 sets of 8 reps.
+2026-09-25 09:06:00 rest [Barbell full squat warm-up 1/2 40x8 rest 60]: Warm-up, 60 kilos, 8 reps
+2026-09-25 09:06:50 call [Barbell full squat warm-up 1/2 40x8 rest 60]: 10 seconds
+2026-09-25 09:07:00 go [Barbell full squat warm-up 1/2 40x8 rest 60]: Rest is over
+2026-09-25 09:07:30 rest [Barbell full squat warm-up 2/2 60x8 rest 60]: Set 1, 85 kilos, 8 reps
+2026-09-25 09:08:20 call [Barbell full squat warm-up 2/2 60x8 rest 60]: 10 seconds
+2026-09-25 09:08:30 go [Barbell full squat warm-up 2/2 60x8 rest 60]: Rest is over
+2026-09-25 09:09:00 rest [Barbell full squat set 1/3 85x8 rest 150]: Set 2, 85 kilos, 8 reps
+2026-09-25 09:09:00 rest [Barbell full squat set 1/3 85x8 rest 150]: 5 kilos more than last time.
+2026-09-25 09:11:20 call [Barbell full squat set 1/3 85x8 rest 150]: 10 seconds
+2026-09-25 09:11:30 go [Barbell full squat set 1/3 85x8 rest 150]: Rest is over
+2026-09-25 09:12:00 rest [Barbell full squat set 2/3 85x8 rest 150]: Set 3, 85 kilos, 8 reps
+2026-09-25 09:12:00 rest [Barbell full squat set 2/3 85x8 rest 150]: 5 kilos more than last time.
+2026-09-25 09:14:20 call [Barbell full squat set 2/3 85x8 rest 150]: 10 seconds
+2026-09-25 09:14:30 go [Barbell full squat set 2/3 85x8 rest 150]: Rest is over
+2026-09-25 09:15:00 rest [Barbell full squat set 3/3 85x8 rest 150]: 5 kilos more than last time.
+2026-09-25 09:15:00 brief: Romanian deadlift. Last time, 75 kilos for 8 reps. Today, 77.5 kilos. Then 3 sets of 8 reps. You have 2 minutes and 30 seconds to rest. Get everything ready.
+2026-09-25 09:17:20 call [Barbell full squat set 3/3 85x8 rest 150]: 10 seconds
+2026-09-25 09:17:30 go [Barbell full squat set 3/3 85x8 rest 150]: Rest is over
+2026-09-25 09:18:00 rest [Romanian deadlift set 1/3 77.5x8 rest 120]: Set 2, 77.5 kilos, 8 reps
+2026-09-25 09:18:00 rest [Romanian deadlift set 1/3 77.5x8 rest 120]: 2.5 kilos more than last time.
+2026-09-25 09:19:50 call [Romanian deadlift set 1/3 77.5x8 rest 120]: 10 seconds
+2026-09-25 09:20:00 go [Romanian deadlift set 1/3 77.5x8 rest 120]: Rest is over
+2026-09-25 09:20:30 rest [Romanian deadlift set 2/3 77.5x8 rest 120]: Set 3, 77.5 kilos, 8 reps
+2026-09-25 09:20:30 rest [Romanian deadlift set 2/3 77.5x8 rest 120]: 2.5 kilos more than last time.
+2026-09-25 09:22:20 call [Romanian deadlift set 2/3 77.5x8 rest 120]: 10 seconds
+2026-09-25 09:22:30 go [Romanian deadlift set 2/3 77.5x8 rest 120]: Rest is over
+2026-09-25 09:23:30 finish: Done in 18 minutes. Tomorrow: Upper. Good work.
+2026-09-26 15:05:00 start: Good afternoon. Welcome to Upper, workout 4 of 4 this week. Your estimated max on Row is up 6 kilos over 4 weeks.
+2026-09-26 15:05:00 brief: Barbell bench press. Last time, 84.5 kilos for 8 reps. Today, 87 kilos. 2 warm-up sets, building up to 62.5 kilos. Then 3 sets of 8 reps.
+2026-09-26 15:06:00 rest [Barbell bench press warm-up 1/2 42.5x8 rest 60]: Warm-up, 62.5 kilos, 8 reps
+2026-09-26 15:06:50 call [Barbell bench press warm-up 1/2 42.5x8 rest 60]: 10 seconds
+2026-09-26 15:07:00 go [Barbell bench press warm-up 1/2 42.5x8 rest 60]: Rest is over
+2026-09-26 15:07:30 rest [Barbell bench press warm-up 2/2 62.5x8 rest 60]: Set 1, 87 kilos, 8 reps
+2026-09-26 15:08:20 call [Barbell bench press warm-up 2/2 62.5x8 rest 60]: 10 seconds
+2026-09-26 15:08:30 go [Barbell bench press warm-up 2/2 62.5x8 rest 60]: Rest is over
+2026-09-26 15:09:00 rest [Barbell bench press set 1/3 87x8 rest 150]: Set 2, 87 kilos, 8 reps
+2026-09-26 15:09:00 rest [Barbell bench press set 1/3 87x8 rest 150]: 2.5 kilos more than last time.
+2026-09-26 15:11:20 call [Barbell bench press set 1/3 87x8 rest 150]: 10 seconds
+2026-09-26 15:11:30 go [Barbell bench press set 1/3 87x8 rest 150]: Rest is over
+2026-09-26 15:12:00 rest [Barbell bench press set 2/3 87x8 rest 150]: Set 3, 87 kilos, 8 reps
+2026-09-26 15:12:00 rest [Barbell bench press set 2/3 87x8 rest 150]: 2.5 kilos more than last time.
+2026-09-26 15:14:20 call [Barbell bench press set 2/3 87x8 rest 150]: 10 seconds
+2026-09-26 15:14:30 go [Barbell bench press set 2/3 87x8 rest 150]: Rest is over
+2026-09-26 15:15:00 rest [Barbell bench press set 3/3 87x8 rest 150]: 2.5 kilos more than last time.
+2026-09-26 15:15:00 brief: Row. Last time, 50 kilos for 8 reps. Today, 52.5 kilos. Then 3 sets of 8 reps. You have 2 minutes and 30 seconds to rest. Get everything ready.
+2026-09-26 15:17:20 call [Barbell bench press set 3/3 87x8 rest 150]: 10 seconds
+2026-09-26 15:17:30 go [Barbell bench press set 3/3 87x8 rest 150]: Rest is over
+2026-09-26 15:18:00 rest [Row set 1/3 52.5x8 rest 90]: Set 2, 52.5 kilos, 8 reps
+2026-09-26 15:18:00 rest [Row set 1/3 52.5x8 rest 90]: 2.5 kilos more than last time.
+2026-09-26 15:19:20 call [Row set 1/3 52.5x8 rest 90]: 10 seconds
+2026-09-26 15:19:30 go [Row set 1/3 52.5x8 rest 90]: Rest is over
+2026-09-26 15:20:00 rest [Row set 2/3 52.5x8 rest 90]: Set 3, 52.5 kilos, 8 reps
+2026-09-26 15:20:00 rest [Row set 2/3 52.5x8 rest 90]: 2.5 kilos more than last time.
+2026-09-26 15:21:20 call [Row set 2/3 52.5x8 rest 90]: 10 seconds
+2026-09-26 15:21:30 go [Row set 2/3 52.5x8 rest 90]: Rest is over
+2026-09-26 15:22:30 finish: Done in 17 minutes. Last week at this point, it was 3 workouts. That’s your week done. Tomorrow is a rest day. Well earned. Enjoy it.
+2026-09-28 20:05:00 start: Good evening. Welcome to Push, workout 1 of 4 this week.
+2026-09-28 20:05:00 brief: Barbell bench press. Last time, 89 kilos for 8 reps. Today, 91.5 kilos. 2 warm-up sets, building up to 67.5 kilos. Then 3 sets of 8 reps.
+2026-09-28 20:06:00 rest [Barbell bench press warm-up 1/2 45x8 rest 60]: Warm-up, 67.5 kilos, 8 reps
+2026-09-28 20:06:50 call [Barbell bench press warm-up 1/2 45x8 rest 60]: 10 seconds
+2026-09-28 20:07:00 go [Barbell bench press warm-up 1/2 45x8 rest 60]: Rest is over
+2026-09-28 20:07:30 rest [Barbell bench press warm-up 2/2 67.5x8 rest 60]: Set 1, 91.5 kilos, 8 reps
+2026-09-28 20:08:20 call [Barbell bench press warm-up 2/2 67.5x8 rest 60]: 10 seconds
+2026-09-28 20:08:30 go [Barbell bench press warm-up 2/2 67.5x8 rest 60]: Rest is over
+2026-09-28 20:09:00 rest [Barbell bench press set 1/3 91.5x8 rest 150]: Set 2, 91.5 kilos, 8 reps
+2026-09-28 20:09:00 rest [Barbell bench press set 1/3 91.5x8 rest 150]: 2.5 kilos more than last time.
+2026-09-28 20:11:20 call [Barbell bench press set 1/3 91.5x8 rest 150]: 10 seconds
+2026-09-28 20:11:30 go [Barbell bench press set 1/3 91.5x8 rest 150]: Rest is over
+2026-09-28 20:12:00 rest [Barbell bench press set 2/3 91.5x8 rest 150]: Set 3, 91.5 kilos, 8 reps
+2026-09-28 20:12:00 rest [Barbell bench press set 2/3 91.5x8 rest 150]: 2.5 kilos more than last time.
+2026-09-28 20:14:20 call [Barbell bench press set 2/3 91.5x8 rest 150]: 10 seconds
+2026-09-28 20:14:30 go [Barbell bench press set 2/3 91.5x8 rest 150]: Rest is over
+2026-09-28 20:15:00 rest [Barbell bench press set 3/3 91.5x8 rest 150]: 2.5 kilos more than last time.
+2026-09-28 20:15:00 brief: Overhead press. Last time, 42.5 kilos for 8 reps. Then 3 sets of 8 reps at 42.5 kilos. You have 2 minutes and 30 seconds to rest. Get everything ready.
+2026-09-28 20:17:20 call [Barbell bench press set 3/3 91.5x8 rest 150]: 10 seconds
+2026-09-28 20:17:30 go [Barbell bench press set 3/3 91.5x8 rest 150]: Rest is over
+2026-09-28 20:18:00 rest [Overhead press set 1/3 42.5x8 rest 120]: Set 2, 42.5 kilos, 8 reps
+2026-09-28 20:19:50 call [Overhead press set 1/3 42.5x8 rest 120]: 10 seconds
+2026-09-28 20:20:00 go [Overhead press set 1/3 42.5x8 rest 120]: Rest is over
+2026-09-28 20:20:30 rest [Overhead press set 2/3 42.5x8 rest 120]: Set 3, 42.5 kilos, 8 reps
+2026-09-28 20:20:30 rest [Overhead press set 2/3 42.5x8 rest 120]: 2 reps more than last time.
+2026-09-28 20:22:20 call [Overhead press set 2/3 42.5x8 rest 120]: 10 seconds
+2026-09-28 20:22:30 go [Overhead press set 2/3 42.5x8 rest 120]: Rest is over
+2026-09-28 20:23:30 finish: Done in 18 minutes. 25 weeks in a row. 3 more to hit your week. Tomorrow is a rest day. Good work.
+2026-10-02 06:05:00 start: Good morning. Welcome to Legs A, workout 2 of 4 this week. Your estimated max on Romanian deadlift is up 3 kilos over 4 weeks.
+2026-10-02 06:05:00 brief: Barbell full squat. Last time, 85 kilos for 8 reps. Today, 90 kilos. 2 warm-up sets, building up to 65 kilos. Then 3 sets of 8 reps.
+2026-10-02 06:06:00 rest [Barbell full squat warm-up 1/2 45x8 rest 60]: Warm-up, 65 kilos, 8 reps
+2026-10-02 06:06:50 call [Barbell full squat warm-up 1/2 45x8 rest 60]: 10 seconds
+2026-10-02 06:07:00 go [Barbell full squat warm-up 1/2 45x8 rest 60]: Rest is over
+2026-10-02 06:07:30 rest [Barbell full squat warm-up 2/2 65x8 rest 60]: Set 1, 90 kilos, 8 reps
+2026-10-02 06:08:20 call [Barbell full squat warm-up 2/2 65x8 rest 60]: 10 seconds
+2026-10-02 06:08:30 go [Barbell full squat warm-up 2/2 65x8 rest 60]: Rest is over
+2026-10-02 06:09:00 rest [Barbell full squat set 1/3 90x8 rest 150]: Set 2, 90 kilos, 8 reps
+2026-10-02 06:09:00 rest [Barbell full squat set 1/3 90x8 rest 150]: 5 kilos more than last time.
+2026-10-02 06:11:20 call [Barbell full squat set 1/3 90x8 rest 150]: 10 seconds
+2026-10-02 06:11:30 go [Barbell full squat set 1/3 90x8 rest 150]: Rest is over
+2026-10-02 06:12:00 rest [Barbell full squat set 2/3 90x8 rest 150]: Set 3, 90 kilos, 8 reps
+2026-10-02 06:12:00 rest [Barbell full squat set 2/3 90x8 rest 150]: 5 kilos more than last time.
+2026-10-02 06:14:20 call [Barbell full squat set 2/3 90x8 rest 150]: 10 seconds
+2026-10-02 06:14:30 go [Barbell full squat set 2/3 90x8 rest 150]: Rest is over
+2026-10-02 06:15:00 rest [Barbell full squat set 3/3 90x8 rest 150]: 5 kilos more than last time.
+2026-10-02 06:15:00 brief: Romanian deadlift. Last time, 77.5 kilos for 8 reps. Today, 80 kilos. Then 3 sets of 8 reps. You have 2 minutes and 30 seconds to rest. Get everything ready.
+2026-10-02 06:17:20 call [Barbell full squat set 3/3 90x8 rest 150]: 10 seconds
+2026-10-02 06:17:30 go [Barbell full squat set 3/3 90x8 rest 150]: Rest is over
+2026-10-02 06:18:00 rest [Romanian deadlift set 1/3 80x8 rest 120]: Set 2, 80 kilos, 8 reps
+2026-10-02 06:18:00 rest [Romanian deadlift set 1/3 80x8 rest 120]: 2.5 kilos more than last time.
+2026-10-02 06:19:50 call [Romanian deadlift set 1/3 80x8 rest 120]: 10 seconds
+2026-10-02 06:20:00 go [Romanian deadlift set 1/3 80x8 rest 120]: Rest is over
+2026-10-02 06:20:30 rest [Romanian deadlift set 2/3 80x8 rest 120]: Set 3, 80 kilos, 8 reps
+2026-10-02 06:20:30 rest [Romanian deadlift set 2/3 80x8 rest 120]: 2.5 kilos more than last time.
+2026-10-02 06:20:30 rest [Romanian deadlift set 2/3 80x8 rest 120]: 250 tonnes lifted, all time.
+2026-10-02 06:22:20 call [Romanian deadlift set 2/3 80x8 rest 120]: 10 seconds
+2026-10-02 06:22:30 go [Romanian deadlift set 2/3 80x8 rest 120]: Rest is over
+2026-10-02 06:23:30 finish: Done in 18 minutes. 2 more to hit your week. Tomorrow: Upper. Good work.
+2026-10-03 07:05:00 start: Good morning. Welcome to Upper, workout 3 of 4 this week. Your estimated max on Barbell bench press is up 6 kilos over 4 weeks.
+2026-10-03 07:05:00 brief: Barbell bench press. Last time, 87 kilos for 8 reps. Today, 89.5 kilos. 2 warm-up sets, building up to 65 kilos. Then 3 sets of 8 reps.
+2026-10-03 07:06:00 rest [Barbell bench press warm-up 1/2 42.5x8 rest 60]: Warm-up, 65 kilos, 8 reps
+2026-10-03 07:06:50 call [Barbell bench press warm-up 1/2 42.5x8 rest 60]: 10 seconds
+2026-10-03 07:07:00 go [Barbell bench press warm-up 1/2 42.5x8 rest 60]: Rest is over
+2026-10-03 07:07:30 rest [Barbell bench press warm-up 2/2 65x8 rest 60]: Set 1, 89.5 kilos, 8 reps
+2026-10-03 07:08:20 call [Barbell bench press warm-up 2/2 65x8 rest 60]: 10 seconds
+2026-10-03 07:08:30 go [Barbell bench press warm-up 2/2 65x8 rest 60]: Rest is over
+2026-10-03 07:09:00 rest [Barbell bench press set 1/3 89.5x8 rest 150]: Set 2, 89.5 kilos, 8 reps
+2026-10-03 07:09:00 rest [Barbell bench press set 1/3 89.5x8 rest 150]: 2.5 kilos more than last time.
+2026-10-03 07:11:20 call [Barbell bench press set 1/3 89.5x8 rest 150]: 10 seconds
+2026-10-03 07:11:30 go [Barbell bench press set 1/3 89.5x8 rest 150]: Rest is over
+2026-10-03 07:12:00 rest [Barbell bench press set 2/3 89.5x8 rest 150]: Set 3, 89.5 kilos, 8 reps
+2026-10-03 07:12:00 rest [Barbell bench press set 2/3 89.5x8 rest 150]: 2.5 kilos more than last time.
+2026-10-03 07:14:20 call [Barbell bench press set 2/3 89.5x8 rest 150]: 10 seconds
+2026-10-03 07:14:30 go [Barbell bench press set 2/3 89.5x8 rest 150]: Rest is over
+2026-10-03 07:15:00 rest [Barbell bench press set 3/3 89.5x8 rest 150]: 2.5 kilos more than last time.
+2026-10-03 07:15:00 brief: Row. Last time, 52.5 kilos for 8 reps. Today, 55 kilos. Then 3 sets of 8 reps. You have 2 minutes and 30 seconds to rest. Get everything ready.
+2026-10-03 07:17:20 call [Barbell bench press set 3/3 89.5x8 rest 150]: 10 seconds
+2026-10-03 07:17:30 go [Barbell bench press set 3/3 89.5x8 rest 150]: Rest is over
+2026-10-03 07:18:00 rest [Row set 1/3 55x8 rest 90]: Set 2, 55 kilos, 8 reps
+2026-10-03 07:18:00 rest [Row set 1/3 55x8 rest 90]: 2.5 kilos more than last time.
+2026-10-03 07:19:20 call [Row set 1/3 55x8 rest 90]: 10 seconds
+2026-10-03 07:19:30 go [Row set 1/3 55x8 rest 90]: Rest is over
+2026-10-03 07:20:00 rest [Row set 2/3 55x8 rest 90]: Set 3, 55 kilos, 8 reps
+2026-10-03 07:20:00 rest [Row set 2/3 55x8 rest 90]: 2.5 kilos more than last time.
+2026-10-03 07:21:20 call [Row set 2/3 55x8 rest 90]: 10 seconds
+2026-10-03 07:21:30 go [Row set 2/3 55x8 rest 90]: Rest is over
+2026-10-03 07:22:30 finish: Done in 17 minutes. Tomorrow is a rest day. Good work.
+2026-10-19 12:05:00 start: Good afternoon. Welcome to Push, workout 1 of 4 this week.
+2026-10-19 12:05:00 brief: Barbell bench press. Last time, 91.5 kilos for 8 reps. Today, 94 kilos. 2 warm-up sets, building up to 67.5 kilos. Then 3 sets of 8 reps.
+2026-10-19 12:06:00 rest [Barbell bench press warm-up 1/2 45x8 rest 60]: Warm-up, 67.5 kilos, 8 reps
+2026-10-19 12:06:50 call [Barbell bench press warm-up 1/2 45x8 rest 60]: 10 seconds
+2026-10-19 12:07:00 go [Barbell bench press warm-up 1/2 45x8 rest 60]: Rest is over
+2026-10-19 12:07:30 rest [Barbell bench press warm-up 2/2 67.5x8 rest 60]: Set 1, 94 kilos, 8 reps
+2026-10-19 12:08:20 call [Barbell bench press warm-up 2/2 67.5x8 rest 60]: 10 seconds
+2026-10-19 12:08:30 go [Barbell bench press warm-up 2/2 67.5x8 rest 60]: Rest is over
+2026-10-19 12:09:00 rest [Barbell bench press set 1/3 94x8 rest 150]: Set 2, 94 kilos, 8 reps
+2026-10-19 12:09:00 rest [Barbell bench press set 1/3 94x8 rest 150]: 2.5 kilos more than last time.
+2026-10-19 12:11:20 call [Barbell bench press set 1/3 94x8 rest 150]: 10 seconds
+2026-10-19 12:11:30 go [Barbell bench press set 1/3 94x8 rest 150]: Rest is over
+2026-10-19 12:12:00 rest [Barbell bench press set 2/3 94x8 rest 150]: Set 3, 94 kilos, 8 reps
+2026-10-19 12:12:00 rest [Barbell bench press set 2/3 94x8 rest 150]: 2.5 kilos more than last time.
+2026-10-19 12:14:20 call [Barbell bench press set 2/3 94x8 rest 150]: 10 seconds
+2026-10-19 12:14:30 go [Barbell bench press set 2/3 94x8 rest 150]: Rest is over
+2026-10-19 12:15:00 rest [Barbell bench press set 3/3 94x8 rest 150]: 2.5 kilos more than last time.
+2026-10-19 12:15:00 brief: Overhead press. Last time, 42.5 kilos for 8 reps. Today, 45 kilos. Then 3 sets of 8 reps. You have 2 minutes and 30 seconds to rest. Get everything ready.
+2026-10-19 12:17:20 call [Barbell bench press set 3/3 94x8 rest 150]: 10 seconds
+2026-10-19 12:17:30 go [Barbell bench press set 3/3 94x8 rest 150]: Rest is over
+2026-10-19 12:18:00 rest [Overhead press set 1/3 45x8 rest 120]: Set 2, 45 kilos, 8 reps
+2026-10-19 12:18:00 rest [Overhead press set 1/3 45x8 rest 120]: 2.5 kilos more than last time.
+2026-10-19 12:19:50 call [Overhead press set 1/3 45x8 rest 120]: 10 seconds
+2026-10-19 12:20:00 go [Overhead press set 1/3 45x8 rest 120]: Rest is over
+2026-10-19 12:20:30 rest [Overhead press set 2/3 45x8 rest 120]: Set 3, 45 kilos, 8 reps
+2026-10-19 12:20:30 rest [Overhead press set 2/3 45x8 rest 120]: 2.5 kilos more than last time.
+2026-10-19 12:22:20 call [Overhead press set 2/3 45x8 rest 120]: 10 seconds
+2026-10-19 12:22:30 go [Overhead press set 2/3 45x8 rest 120]: Rest is over
+2026-10-19 12:23:30 finish: Done in 18 minutes. 26 weeks in a row. 3 more to hit your week. Tomorrow is a rest day. Good work.
+2026-10-20 18:05:00 start: Good evening. Workout 2 of 4 this week. Your estimated max on Overhead press is up 3 kilos over 4 weeks.
+2026-10-20 18:05:00 brief: Curl. Last time, 16 kilos for 10 reps. Then 3 sets of 11 reps at 16 kilos.
+2026-10-20 18:06:00 rest [Curl set 1/3 16x11 rest 40]: Set 2, 16 kilos, 11 reps
+2026-10-20 18:06:00 rest [Curl set 1/3 16x11 rest 40]: 1 rep more than last time.
+2026-10-20 18:06:30 call [Curl set 1/3 16x11 rest 40]: 10 seconds
+2026-10-20 18:06:40 go [Curl set 1/3 16x11 rest 40]: Rest is over
+2026-10-20 18:07:10 rest [Curl set 2/3 16x11 rest 40]: Set 3, 16 kilos, 11 reps
+2026-10-20 18:07:10 rest [Curl set 2/3 16x11 rest 40]: 1 rep more than last time.
+2026-10-20 18:07:40 call [Curl set 2/3 16x11 rest 40]: 10 seconds
+2026-10-20 18:07:50 go [Curl set 2/3 16x11 rest 40]: Rest is over
+2026-10-20 18:08:20 rest [Curl set 3/3 16x11 rest 40]: 1 rep more than last time.
+2026-10-20 18:08:20 brief: Overhead press. 3 sets of 8 reps at 47.5 kilos.
+2026-10-20 18:08:50 call [Curl set 3/3 16x11 rest 40]: 10 seconds
+2026-10-20 18:09:00 go [Curl set 3/3 16x11 rest 40]: Rest is over
+2026-10-20 18:09:30 rest [Overhead press set 1/3 47.5x8 rest 120]: Set 2, 47.5 kilos, 8 reps
+2026-10-20 18:09:30 rest [Overhead press set 1/3 47.5x8 rest 120]: 2.5 kilos more than last time.
+2026-10-20 18:11:20 call [Overhead press set 1/3 47.5x8 rest 120]: 10 seconds
+2026-10-20 18:11:30 go [Overhead press set 1/3 47.5x8 rest 120]: Rest is over
+2026-10-20 18:12:00 rest [Overhead press set 2/3 47.5x8 rest 120]: Set 3, 47.5 kilos, 8 reps
+2026-10-20 18:12:00 rest [Overhead press set 2/3 47.5x8 rest 120]: 2.5 kilos more than last time.
+2026-10-20 18:13:50 call [Overhead press set 2/3 47.5x8 rest 120]: 10 seconds
+2026-10-20 18:14:00 go [Overhead press set 2/3 47.5x8 rest 120]: Rest is over
+2026-10-20 18:15:00 finish: Done in 10 minutes. 2 more to hit your week. Tomorrow: Pull A. Good work.
+2026-10-21 22:05:00 start: A late one. Welcome to Pull A, workout 3 of 4 this week.
+2026-10-21 22:05:00 brief: Row. Last time, 55 kilos for 8 reps. Today, 57.5 kilos. 2 warm-up sets, building up to 42.5 kilos. Then 3 sets of 8 reps.
+2026-10-21 22:06:00 rest [Row warm-up 1/2 27.5x8 rest 60]: Warm-up, 42.5 kilos, 8 reps
+2026-10-21 22:06:50 call [Row warm-up 1/2 27.5x8 rest 60]: 10 seconds
+2026-10-21 22:07:00 go [Row warm-up 1/2 27.5x8 rest 60]: Rest is over
+2026-10-21 22:07:30 rest [Row warm-up 2/2 42.5x8 rest 60]: Set 1, 57.5 kilos, 8 reps
+2026-10-21 22:08:20 call [Row warm-up 2/2 42.5x8 rest 60]: 10 seconds
+2026-10-21 22:08:30 go [Row warm-up 2/2 42.5x8 rest 60]: Rest is over
+2026-10-21 22:09:00 rest [Row set 1/3 57.5x8 rest 90]: Set 2, 57.5 kilos, 8 reps
+2026-10-21 22:09:00 rest [Row set 1/3 57.5x8 rest 90]: 2.5 kilos more than last time.
+2026-10-21 22:10:20 call [Row set 1/3 57.5x8 rest 90]: 10 seconds
+2026-10-21 22:10:30 go [Row set 1/3 57.5x8 rest 90]: Rest is over
+2026-10-21 22:11:00 rest [Row set 2/3 57.5x8 rest 90]: Set 3, 57.5 kilos, 8 reps
+2026-10-21 22:11:00 rest [Row set 2/3 57.5x8 rest 90]: 2.5 kilos more than last time.
+2026-10-21 22:12:20 call [Row set 2/3 57.5x8 rest 90]: 10 seconds
+2026-10-21 22:12:30 go [Row set 2/3 57.5x8 rest 90]: Rest is over
+2026-10-21 22:13:00 rest [Row set 3/3 57.5x8 rest 90]: 2.5 kilos more than last time.
+2026-10-21 22:13:00 brief: Curl. Last time, 16 kilos for 10 reps. Then 3 sets of 11 reps at 16 kilos. You have 1 minute and 30 seconds to rest. Get everything ready.
+2026-10-21 22:14:20 call [Row set 3/3 57.5x8 rest 90]: 10 seconds
+2026-10-21 22:14:30 go [Row set 3/3 57.5x8 rest 90]: Rest is over
+2026-10-21 22:15:00 rest [Curl set 1/3 16x11 rest 40]: Set 2, 16 kilos, 11 reps
+2026-10-21 22:15:00 rest [Curl set 1/3 16x11 rest 40]: 1 rep more than last time.
+2026-10-21 22:15:30 call [Curl set 1/3 16x11 rest 40]: 10 seconds
+2026-10-21 22:15:40 go [Curl set 1/3 16x11 rest 40]: Rest is over
+2026-10-21 22:16:10 rest [Curl set 2/3 16x11 rest 40]: Set 3, 16 kilos, 11 reps
+2026-10-21 22:16:10 rest [Curl set 2/3 16x11 rest 40]: 1 rep more than last time.
+2026-10-21 22:16:40 call [Curl set 2/3 16x11 rest 40]: 10 seconds
+2026-10-21 22:16:50 go [Curl set 2/3 16x11 rest 40]: Rest is over
+2026-10-21 22:17:50 finish: Done in 12 minutes. Workout number 100. 1 more to hit your week. Tomorrow is a rest day. Good work.
+2026-10-23 09:05:00 start: Good morning. Welcome to Legs A, workout 4 of 4 this week.
+2026-10-23 09:05:00 brief: Barbell full squat. Last time, 90 kilos for 8 reps. Today, 95 kilos. 2 warm-up sets, building up to 70 kilos. Then 3 sets of 8 reps.
+2026-10-23 09:06:00 rest [Barbell full squat warm-up 1/2 45x8 rest 60]: Warm-up, 70 kilos, 8 reps
+2026-10-23 09:06:50 call [Barbell full squat warm-up 1/2 45x8 rest 60]: 10 seconds
+2026-10-23 09:07:00 go [Barbell full squat warm-up 1/2 45x8 rest 60]: Rest is over
+2026-10-23 09:07:30 rest [Barbell full squat warm-up 2/2 70x8 rest 60]: Set 1, 95 kilos, 8 reps
+2026-10-23 09:08:20 call [Barbell full squat warm-up 2/2 70x8 rest 60]: 10 seconds
+2026-10-23 09:08:30 go [Barbell full squat warm-up 2/2 70x8 rest 60]: Rest is over
+2026-10-23 09:09:00 rest [Barbell full squat set 1/3 95x8 rest 150]: Set 2, 95 kilos, 8 reps
+2026-10-23 09:09:00 rest [Barbell full squat set 1/3 95x8 rest 150]: 5 kilos more than last time.
+2026-10-23 09:11:20 call [Barbell full squat set 1/3 95x8 rest 150]: 10 seconds
+2026-10-23 09:11:30 go [Barbell full squat set 1/3 95x8 rest 150]: Rest is over
+2026-10-23 09:12:00 rest [Barbell full squat set 2/3 95x8 rest 150]: Set 3, 95 kilos, 8 reps
+2026-10-23 09:12:00 rest [Barbell full squat set 2/3 95x8 rest 150]: 5 kilos more than last time.
+2026-10-23 09:14:20 call [Barbell full squat set 2/3 95x8 rest 150]: 10 seconds
+2026-10-23 09:14:30 go [Barbell full squat set 2/3 95x8 rest 150]: Rest is over
+2026-10-23 09:15:00 rest [Barbell full squat set 3/3 95x8 rest 150]: 5 kilos more than last time.
+2026-10-23 09:15:00 brief: Romanian deadlift. Last time, 80 kilos for 8 reps. Today, 82.5 kilos. Then 3 sets of 8 reps. You have 2 minutes and 30 seconds to rest. Get everything ready.
+2026-10-23 09:17:20 call [Barbell full squat set 3/3 95x8 rest 150]: 10 seconds
+2026-10-23 09:17:30 go [Barbell full squat set 3/3 95x8 rest 150]: Rest is over
+2026-10-23 09:18:00 rest [Romanian deadlift set 1/3 82.5x8 rest 120]: Set 2, 82.5 kilos, 8 reps
+2026-10-23 09:18:00 rest [Romanian deadlift set 1/3 82.5x8 rest 120]: 2.5 kilos more than last time.
+2026-10-23 09:19:50 call [Romanian deadlift set 1/3 82.5x8 rest 120]: 10 seconds
+2026-10-23 09:20:00 go [Romanian deadlift set 1/3 82.5x8 rest 120]: Rest is over
+2026-10-23 09:20:30 rest [Romanian deadlift set 2/3 82.5x8 rest 120]: Set 3, 82.5 kilos, 8 reps
+2026-10-23 09:20:30 rest [Romanian deadlift set 2/3 82.5x8 rest 120]: 2.5 kilos more than last time.
+2026-10-23 09:22:20 call [Romanian deadlift set 2/3 82.5x8 rest 120]: 10 seconds
+2026-10-23 09:22:30 go [Romanian deadlift set 2/3 82.5x8 rest 120]: Rest is over
+2026-10-23 09:23:30 finish: Done in 18 minutes. That’s your week done. Tomorrow: Upper. Good work.
+2026-10-24 15:05:00 start: Good afternoon. Workout 5 this week. Your estimated max on Barbell bench press is up 3 kilos over 4 weeks.
+2026-10-24 15:05:00 brief: Barbell bench press. Last time, 89.5 kilos for 8 reps. Today, 92 kilos. 2 warm-up sets, building up to 67.5 kilos. Then 3 sets of 8 reps.
+2026-10-24 15:06:00 rest [Barbell bench press warm-up 1/2 45x8 rest 60]: Warm-up, 67.5 kilos, 8 reps
+2026-10-24 15:06:50 call [Barbell bench press warm-up 1/2 45x8 rest 60]: 10 seconds
+2026-10-24 15:07:00 go [Barbell bench press warm-up 1/2 45x8 rest 60]: Rest is over
+2026-10-24 15:07:30 rest [Barbell bench press warm-up 2/2 67.5x8 rest 60]: Set 1, 92 kilos, 8 reps
+2026-10-24 15:08:20 call [Barbell bench press warm-up 2/2 67.5x8 rest 60]: 10 seconds
+2026-10-24 15:08:30 go [Barbell bench press warm-up 2/2 67.5x8 rest 60]: Rest is over
+2026-10-24 15:09:00 rest [Barbell bench press set 1/3 92x8 rest 150]: Set 2, 92 kilos, 8 reps
+2026-10-24 15:09:00 rest [Barbell bench press set 1/3 92x8 rest 150]: 2.5 kilos more than last time.
+2026-10-24 15:11:20 call [Barbell bench press set 1/3 92x8 rest 150]: 10 seconds
+2026-10-24 15:11:30 go [Barbell bench press set 1/3 92x8 rest 150]: Rest is over
+2026-10-24 15:12:00 rest [Barbell bench press set 2/3 92x8 rest 150]: Set 3, 92 kilos, 8 reps
+2026-10-24 15:12:00 rest [Barbell bench press set 2/3 92x8 rest 150]: 2.5 kilos more than last time.
+2026-10-24 15:14:20 call [Barbell bench press set 2/3 92x8 rest 150]: 10 seconds
+2026-10-24 15:14:30 go [Barbell bench press set 2/3 92x8 rest 150]: Rest is over
+2026-10-24 15:15:00 rest [Barbell bench press set 3/3 92x8 rest 150]: 2.5 kilos more than last time.
+2026-10-24 15:15:00 brief: Row. Last time, 55 kilos for 8 reps. Today, 57.5 kilos. Then 3 sets of 8 reps. You have 2 minutes and 30 seconds to rest. Get everything ready.
+2026-10-24 15:17:20 call [Barbell bench press set 3/3 92x8 rest 150]: 10 seconds
+2026-10-24 15:17:30 go [Barbell bench press set 3/3 92x8 rest 150]: Rest is over
+2026-10-24 15:18:00 rest [Row set 1/3 57.5x8 rest 90]: Set 2, 57.5 kilos, 8 reps
+2026-10-24 15:18:00 rest [Row set 1/3 57.5x8 rest 90]: 2.5 kilos more than last time.
+2026-10-24 15:19:20 call [Row set 1/3 57.5x8 rest 90]: 10 seconds
+2026-10-24 15:19:30 go [Row set 1/3 57.5x8 rest 90]: Rest is over
+2026-10-24 15:20:00 rest [Row set 2/3 57.5x8 rest 90]: Set 3, 57.5 kilos, 8 reps
+2026-10-24 15:20:00 rest [Row set 2/3 57.5x8 rest 90]: 2.5 kilos more than last time.
+2026-10-24 15:21:20 call [Row set 2/3 57.5x8 rest 90]: 10 seconds
+2026-10-24 15:21:30 go [Row set 2/3 57.5x8 rest 90]: Rest is over
+2026-10-24 15:22:30 finish: Done in 17 minutes. Tomorrow is a rest day. Good work.
+2026-10-26 20:05:00 start: Good evening. Welcome to Push, workout 1 of 4 this week. Your estimated max on Barbell bench press is up 6 kilos over 4 weeks.
+2026-10-26 20:05:00 brief: Barbell bench press. Last time, 94 kilos for 8 reps. Today, 96.5 kilos. 2 warm-up sets, building up to 70 kilos. Then 3 sets of 8 reps.
+2026-10-26 20:06:00 rest [Barbell bench press warm-up 1/2 47.5x8 rest 60]: Warm-up, 70 kilos, 8 reps
+2026-10-26 20:06:50 call [Barbell bench press warm-up 1/2 47.5x8 rest 60]: 10 seconds
+2026-10-26 20:07:00 go [Barbell bench press warm-up 1/2 47.5x8 rest 60]: Rest is over
+2026-10-26 20:07:30 rest [Barbell bench press warm-up 2/2 70x8 rest 60]: Set 1, 96.5 kilos, 8 reps
+2026-10-26 20:08:20 call [Barbell bench press warm-up 2/2 70x8 rest 60]: 10 seconds
+2026-10-26 20:08:30 go [Barbell bench press warm-up 2/2 70x8 rest 60]: Rest is over
+2026-10-26 20:09:00 rest [Barbell bench press set 1/3 96.5x8 rest 150]: Set 2, 96.5 kilos, 8 reps
+2026-10-26 20:09:00 rest [Barbell bench press set 1/3 96.5x8 rest 150]: 2.5 kilos more than last time.
+2026-10-26 20:11:20 call [Barbell bench press set 1/3 96.5x8 rest 150]: 10 seconds
+2026-10-26 20:11:30 go [Barbell bench press set 1/3 96.5x8 rest 150]: Rest is over
+2026-10-26 20:12:00 rest [Barbell bench press set 2/3 96.5x8 rest 150]: Set 3, 96.5 kilos, 8 reps
+2026-10-26 20:12:00 rest [Barbell bench press set 2/3 96.5x8 rest 150]: 2.5 kilos more than last time.
+2026-10-26 20:14:20 call [Barbell bench press set 2/3 96.5x8 rest 150]: 10 seconds
+2026-10-26 20:14:30 go [Barbell bench press set 2/3 96.5x8 rest 150]: Rest is over
+2026-10-26 20:15:00 rest [Barbell bench press set 3/3 96.5x8 rest 150]: 2.5 kilos more than last time.
+2026-10-26 20:15:00 brief: Overhead press. Last time, 45 kilos for 8 reps. Today, 47.5 kilos. Then 3 sets of 8 reps. You have 2 minutes and 30 seconds to rest. Get everything ready.
+2026-10-26 20:17:20 call [Barbell bench press set 3/3 96.5x8 rest 150]: 10 seconds
+2026-10-26 20:17:30 go [Barbell bench press set 3/3 96.5x8 rest 150]: Rest is over
+2026-10-26 20:18:00 rest [Overhead press set 1/3 47.5x8 rest 120]: Set 2, 47.5 kilos, 8 reps
+2026-10-26 20:18:00 rest [Overhead press set 1/3 47.5x8 rest 120]: 2.5 kilos more than last time.
+2026-10-26 20:19:50 call [Overhead press set 1/3 47.5x8 rest 120]: 10 seconds
+2026-10-26 20:20:00 go [Overhead press set 1/3 47.5x8 rest 120]: Rest is over
+2026-10-26 20:20:30 rest [Overhead press set 2/3 47.5x8 rest 120]: Set 3, 47.5 kilos, 8 reps
+2026-10-26 20:20:30 rest [Overhead press set 2/3 47.5x8 rest 120]: 2.5 kilos more than last time.
+2026-10-26 20:22:20 call [Overhead press set 2/3 47.5x8 rest 120]: 10 seconds
+2026-10-26 20:22:30 go [Overhead press set 2/3 47.5x8 rest 120]: Rest is over
+2026-10-26 20:23:30 finish: Done in 18 minutes. 27 weeks in a row. 3 more to hit your week. Tomorrow is a rest day. Good work.
+2026-10-28 06:05:00 start: Good morning. Welcome to Pull A, workout 2 of 4 this week. Your estimated max on Row is up 3 kilos over 4 weeks.
+2026-10-28 06:05:00 brief: Row. Last time, 57.5 kilos for 8 reps. Today, 60 kilos. 2 warm-up sets, building up to 45 kilos. Then 3 sets of 8 reps.
+2026-10-28 06:06:00 rest [Row warm-up 1/2 30x8 rest 60]: Warm-up, 45 kilos, 8 reps
+2026-10-28 06:06:50 call [Row warm-up 1/2 30x8 rest 60]: 10 seconds
+2026-10-28 06:07:00 go [Row warm-up 1/2 30x8 rest 60]: Rest is over
+2026-10-28 06:07:30 rest [Row warm-up 2/2 45x8 rest 60]: Set 1, 60 kilos, 8 reps
+2026-10-28 06:08:20 call [Row warm-up 2/2 45x8 rest 60]: 10 seconds
+2026-10-28 06:08:30 go [Row warm-up 2/2 45x8 rest 60]: Rest is over
+2026-10-28 06:09:00 rest [Row set 1/3 60x8 rest 90]: Set 2, 60 kilos, 8 reps
+2026-10-28 06:09:00 rest [Row set 1/3 60x8 rest 90]: 2.5 kilos more than last time.
+2026-10-28 06:10:20 call [Row set 1/3 60x8 rest 90]: 10 seconds
+2026-10-28 06:10:30 go [Row set 1/3 60x8 rest 90]: Rest is over
+2026-10-28 06:11:00 rest [Row set 2/3 60x8 rest 90]: Set 3, 60 kilos, 8 reps
+2026-10-28 06:11:00 rest [Row set 2/3 60x8 rest 90]: 2.5 kilos more than last time.
+2026-10-28 06:12:20 call [Row set 2/3 60x8 rest 90]: 10 seconds
+2026-10-28 06:12:30 go [Row set 2/3 60x8 rest 90]: Rest is over
+2026-10-28 06:13:00 rest [Row set 3/3 60x8 rest 90]: 2.5 kilos more than last time.
+2026-10-28 06:13:00 brief: Curl. Last time, 16 kilos for 11 reps. Then 3 sets of 12 reps at 16 kilos. You have 1 minute and 30 seconds to rest. Get everything ready.
+2026-10-28 06:14:20 call [Row set 3/3 60x8 rest 90]: 10 seconds
+2026-10-28 06:14:30 go [Row set 3/3 60x8 rest 90]: Rest is over
+2026-10-28 06:15:00 rest [Curl set 1/3 16x12 rest 40]: Set 2, 16 kilos, 12 reps
+2026-10-28 06:15:00 rest [Curl set 1/3 16x12 rest 40]: 1 rep more than last time.
+2026-10-28 06:15:30 call [Curl set 1/3 16x12 rest 40]: 10 seconds
+2026-10-28 06:15:40 go [Curl set 1/3 16x12 rest 40]: Rest is over
+2026-10-28 06:16:10 rest [Curl set 2/3 16x12 rest 40]: Set 3, 16 kilos, 12 reps
+2026-10-28 06:16:10 rest [Curl set 2/3 16x12 rest 40]: 1 rep more than last time.
+2026-10-28 06:16:40 call [Curl set 2/3 16x12 rest 40]: 10 seconds
+2026-10-28 06:16:50 go [Curl set 2/3 16x12 rest 40]: Rest is over
+2026-10-28 06:17:50 finish: Done in 12 minutes. 2 more to hit your week. Tomorrow is a rest day. Good work.
+2026-10-30 07:05:00 start: Good morning. Welcome to Legs A, workout 3 of 4 this week.
+2026-10-30 07:05:00 brief: Barbell full squat. Last time, 95 kilos for 8 reps. Today, 100 kilos. 2 warm-up sets, building up to 75 kilos. Then 3 sets of 8 reps.
+2026-10-30 07:06:00 rest [Barbell full squat warm-up 1/2 50x8 rest 60]: Warm-up, 75 kilos, 8 reps
+2026-10-30 07:06:50 call [Barbell full squat warm-up 1/2 50x8 rest 60]: 10 seconds
+2026-10-30 07:07:00 go [Barbell full squat warm-up 1/2 50x8 rest 60]: Rest is over
+2026-10-30 07:07:30 rest [Barbell full squat warm-up 2/2 75x8 rest 60]: Set 1, 100 kilos, 8 reps
+2026-10-30 07:08:20 call [Barbell full squat warm-up 2/2 75x8 rest 60]: 10 seconds
+2026-10-30 07:08:30 go [Barbell full squat warm-up 2/2 75x8 rest 60]: Rest is over
+2026-10-30 07:09:00 rest [Barbell full squat set 1/3 100x8 rest 150]: Set 2, 100 kilos, 8 reps
+2026-10-30 07:09:00 rest [Barbell full squat set 1/3 100x8 rest 150]: 5 kilos more than last time.
+2026-10-30 07:11:20 call [Barbell full squat set 1/3 100x8 rest 150]: 10 seconds
+2026-10-30 07:11:30 go [Barbell full squat set 1/3 100x8 rest 150]: Rest is over
+2026-10-30 07:12:00 rest [Barbell full squat set 2/3 100x8 rest 150]: Set 3, 100 kilos, 8 reps
+2026-10-30 07:12:00 rest [Barbell full squat set 2/3 100x8 rest 150]: 5 kilos more than last time.
+2026-10-30 07:14:20 call [Barbell full squat set 2/3 100x8 rest 150]: 10 seconds
+2026-10-30 07:14:30 go [Barbell full squat set 2/3 100x8 rest 150]: Rest is over
+2026-10-30 07:15:00 rest [Barbell full squat set 3/3 100x8 rest 150]: 5 kilos more than last time.
+2026-10-30 07:15:00 brief: Romanian deadlift. Last time, 82.5 kilos for 8 reps. Today, 85 kilos. Then 3 sets of 8 reps. You have 2 minutes and 30 seconds to rest. Get everything ready.
+2026-10-30 07:17:20 call [Barbell full squat set 3/3 100x8 rest 150]: 10 seconds
+2026-10-30 07:17:30 go [Barbell full squat set 3/3 100x8 rest 150]: Rest is over
+2026-10-30 07:18:00 rest [Romanian deadlift set 1/3 85x8 rest 120]: Set 2, 85 kilos, 8 reps
+2026-10-30 07:18:00 rest [Romanian deadlift set 1/3 85x8 rest 120]: 2.5 kilos more than last time.
+2026-10-30 07:19:50 call [Romanian deadlift set 1/3 85x8 rest 120]: 10 seconds
+2026-10-30 07:20:00 go [Romanian deadlift set 1/3 85x8 rest 120]: Rest is over
+2026-10-30 07:20:30 rest [Romanian deadlift set 2/3 85x8 rest 120]: Set 3, 85 kilos, 8 reps
+2026-10-30 07:20:30 rest [Romanian deadlift set 2/3 85x8 rest 120]: 2.5 kilos more than last time.
+2026-10-30 07:22:20 call [Romanian deadlift set 2/3 85x8 rest 120]: 10 seconds
+2026-10-30 07:22:30 go [Romanian deadlift set 2/3 85x8 rest 120]: Rest is over
+2026-10-30 07:23:30 finish: Done in 18 minutes. 1 more to hit your week. Tomorrow: Upper. Good work.
+2026-10-31 12:05:00 start: Good afternoon. Welcome to Upper, workout 4 of 4 this week.
+2026-10-31 12:05:00 brief: Barbell bench press. Last time, 92 kilos for 8 reps. Today, 94.5 kilos. 2 warm-up sets, building up to 67.5 kilos. Then 3 sets of 8 reps.
+2026-10-31 12:06:00 rest [Barbell bench press warm-up 1/2 45x8 rest 60]: Warm-up, 67.5 kilos, 8 reps
+2026-10-31 12:06:50 call [Barbell bench press warm-up 1/2 45x8 rest 60]: 10 seconds
+2026-10-31 12:07:00 go [Barbell bench press warm-up 1/2 45x8 rest 60]: Rest is over
+2026-10-31 12:07:30 rest [Barbell bench press warm-up 2/2 67.5x8 rest 60]: Set 1, 94.5 kilos, 8 reps
+2026-10-31 12:08:20 call [Barbell bench press warm-up 2/2 67.5x8 rest 60]: 10 seconds
+2026-10-31 12:08:30 go [Barbell bench press warm-up 2/2 67.5x8 rest 60]: Rest is over
+2026-10-31 12:09:00 rest [Barbell bench press set 1/3 94.5x8 rest 150]: Set 2, 94.5 kilos, 8 reps
+2026-10-31 12:09:00 rest [Barbell bench press set 1/3 94.5x8 rest 150]: 2.5 kilos more than last time.
+2026-10-31 12:11:20 call [Barbell bench press set 1/3 94.5x8 rest 150]: 10 seconds
+2026-10-31 12:11:30 go [Barbell bench press set 1/3 94.5x8 rest 150]: Rest is over
+2026-10-31 12:12:00 rest [Barbell bench press set 2/3 94.5x8 rest 150]: Set 3, 94.5 kilos, 8 reps
+2026-10-31 12:12:00 rest [Barbell bench press set 2/3 94.5x8 rest 150]: 2.5 kilos more than last time.
+2026-10-31 12:14:20 call [Barbell bench press set 2/3 94.5x8 rest 150]: 10 seconds
+2026-10-31 12:14:30 go [Barbell bench press set 2/3 94.5x8 rest 150]: Rest is over
+2026-10-31 12:15:00 rest [Barbell bench press set 3/3 94.5x8 rest 150]: 2.5 kilos more than last time.
+2026-10-31 12:15:00 brief: Row. Last time, 57.5 kilos for 8 reps. Today, 60 kilos. Then 3 sets of 8 reps. You have 2 minutes and 30 seconds to rest. Get everything ready.
+2026-10-31 12:17:20 call [Barbell bench press set 3/3 94.5x8 rest 150]: 10 seconds
+2026-10-31 12:17:30 go [Barbell bench press set 3/3 94.5x8 rest 150]: Rest is over
+2026-10-31 12:18:00 rest [Row set 1/3 60x8 rest 90]: Set 2, 60 kilos, 8 reps
+2026-10-31 12:18:00 rest [Row set 1/3 60x8 rest 90]: 2.5 kilos more than last time.
+2026-10-31 12:19:20 call [Row set 1/3 60x8 rest 90]: 10 seconds
+2026-10-31 12:19:30 go [Row set 1/3 60x8 rest 90]: Rest is over
+2026-10-31 12:20:00 rest [Row set 2/3 60x8 rest 90]: Set 3, 60 kilos, 8 reps
+2026-10-31 12:20:00 rest [Row set 2/3 60x8 rest 90]: 2.5 kilos more than last time.
+2026-10-31 12:21:20 call [Row set 2/3 60x8 rest 90]: 10 seconds
+2026-10-31 12:21:30 go [Row set 2/3 60x8 rest 90]: Rest is over
+2026-10-31 12:22:30 finish: Done in 17 minutes. That’s your week done. Tomorrow is a rest day. Well earned. Enjoy it.
+2026-11-02 18:05:00 start: Good evening. Welcome to Push, workout 1 of 4 this week.
+2026-11-02 18:05:00 brief: Barbell bench press. Last time, 96.5 kilos for 8 reps. Today, 99 kilos. 2 warm-up sets, building up to 72.5 kilos. Then 3 sets of 8 reps.
+2026-11-02 18:06:00 rest [Barbell bench press warm-up 1/2 47.5x8 rest 60]: Warm-up, 72.5 kilos, 8 reps
+2026-11-02 18:06:50 call [Barbell bench press warm-up 1/2 47.5x8 rest 60]: 10 seconds
+2026-11-02 18:07:00 go [Barbell bench press warm-up 1/2 47.5x8 rest 60]: Rest is over
+2026-11-02 18:07:30 rest [Barbell bench press warm-up 2/2 72.5x8 rest 60]: Set 1, 99 kilos, 8 reps
+2026-11-02 18:08:20 call [Barbell bench press warm-up 2/2 72.5x8 rest 60]: 10 seconds
+2026-11-02 18:08:30 go [Barbell bench press warm-up 2/2 72.5x8 rest 60]: Rest is over
+2026-11-02 18:09:00 rest [Barbell bench press set 1/3 99x8 rest 150]: Set 2, 99 kilos, 8 reps
+2026-11-02 18:09:00 rest [Barbell bench press set 1/3 99x8 rest 150]: 2.5 kilos more than last time.
+2026-11-02 18:11:20 call [Barbell bench press set 1/3 99x8 rest 150]: 10 seconds
+2026-11-02 18:11:30 go [Barbell bench press set 1/3 99x8 rest 150]: Rest is over
+2026-11-02 18:12:00 rest [Barbell bench press set 2/3 99x8 rest 150]: Set 3, 99 kilos, 8 reps
+2026-11-02 18:12:00 rest [Barbell bench press set 2/3 99x8 rest 150]: 2.5 kilos more than last time.
+2026-11-02 18:14:20 call [Barbell bench press set 2/3 99x8 rest 150]: 10 seconds
+2026-11-02 18:14:30 go [Barbell bench press set 2/3 99x8 rest 150]: Rest is over
+2026-11-02 18:15:00 record [Barbell bench press set 3/3 99x8 rest 150]: That’s a new best on Barbell bench press.
+2026-11-02 18:15:00 brief: Overhead press. Last time, 47.5 kilos for 8 reps. Today, 50 kilos. Then 3 sets of 8 reps. You have 2 minutes and 30 seconds to rest. Get everything ready.
+2026-11-02 18:17:20 call [Barbell bench press set 3/3 99x8 rest 150]: 10 seconds
+2026-11-02 18:17:30 go [Barbell bench press set 3/3 99x8 rest 150]: Rest is over
+2026-11-02 18:18:00 rest [Overhead press set 1/3 50x8 rest 120]: Set 2, 50 kilos, 8 reps
+2026-11-02 18:18:00 rest [Overhead press set 1/3 50x8 rest 120]: 2.5 kilos more than last time.
+2026-11-02 18:19:50 call [Overhead press set 1/3 50x8 rest 120]: 10 seconds
+2026-11-02 18:20:00 go [Overhead press set 1/3 50x8 rest 120]: Rest is over
+2026-11-02 18:20:30 rest [Overhead press set 2/3 50x8 rest 120]: Set 3, 50 kilos, 8 reps
+2026-11-02 18:20:30 rest [Overhead press set 2/3 50x8 rest 120]: 2.5 kilos more than last time.
+2026-11-02 18:22:20 call [Overhead press set 2/3 50x8 rest 120]: 10 seconds
+2026-11-02 18:22:30 go [Overhead press set 2/3 50x8 rest 120]: Rest is over
+2026-11-02 18:23:30 finish: Done in 18 minutes. A new best on Barbell bench press today. 28 weeks in a row. Tomorrow is a rest day. A day for the record books. Good work.
+2026-11-04 22:05:00 start: A late one. Welcome to Pull A, workout 2 of 4 this week. Your estimated max on Curl is up 1 kilo over 4 weeks.
+2026-11-04 22:05:00 brief: Row. Last time, 60 kilos for 8 reps. Today, 62.5 kilos. 2 warm-up sets, building up to 45 kilos. Then 3 sets of 8 reps.
+2026-11-04 22:06:00 rest [Row warm-up 1/2 30x8 rest 60]: Warm-up, 45 kilos, 8 reps
+2026-11-04 22:06:50 call [Row warm-up 1/2 30x8 rest 60]: 10 seconds
+2026-11-04 22:07:00 go [Row warm-up 1/2 30x8 rest 60]: Rest is over
+2026-11-04 22:07:30 rest [Row warm-up 2/2 45x8 rest 60]: Set 1, 62.5 kilos, 8 reps
+2026-11-04 22:08:20 call [Row warm-up 2/2 45x8 rest 60]: 10 seconds
+2026-11-04 22:08:30 go [Row warm-up 2/2 45x8 rest 60]: Rest is over
+2026-11-04 22:09:00 rest [Row set 1/3 62.5x8 rest 90]: Set 2, 62.5 kilos, 8 reps
+2026-11-04 22:09:00 rest [Row set 1/3 62.5x8 rest 90]: 2.5 kilos more than last time.
+2026-11-04 22:10:20 call [Row set 1/3 62.5x8 rest 90]: 10 seconds
+2026-11-04 22:10:30 go [Row set 1/3 62.5x8 rest 90]: Rest is over
+2026-11-04 22:11:00 rest [Row set 2/3 62.5x8 rest 90]: Set 3, 62.5 kilos, 8 reps
+2026-11-04 22:11:00 rest [Row set 2/3 62.5x8 rest 90]: 2.5 kilos more than last time.
+2026-11-04 22:12:20 call [Row set 2/3 62.5x8 rest 90]: 10 seconds
+2026-11-04 22:12:30 go [Row set 2/3 62.5x8 rest 90]: Rest is over
+2026-11-04 22:13:00 rest [Row set 3/3 62.5x8 rest 90]: 2.5 kilos more than last time.
+2026-11-04 22:13:00 brief: Curl. Last time, 16 kilos for 12 reps. Today, 17 kilos. Then 3 sets of 10 reps. You have 1 minute and 30 seconds to rest. Get everything ready.
+2026-11-04 22:14:20 call [Row set 3/3 62.5x8 rest 90]: 10 seconds
+2026-11-04 22:14:30 go [Row set 3/3 62.5x8 rest 90]: Rest is over
+2026-11-04 22:15:00 rest [Curl set 1/3 17x10 rest 40]: Set 2, 17 kilos, 10 reps
+2026-11-04 22:15:00 rest [Curl set 1/3 17x10 rest 40]: 1 kilo more than last time.
+2026-11-04 22:15:30 call [Curl set 1/3 17x10 rest 40]: 10 seconds
+2026-11-04 22:15:40 go [Curl set 1/3 17x10 rest 40]: Rest is over
+2026-11-04 22:16:10 rest [Curl set 2/3 17x10 rest 40]: Set 3, 17 kilos, 10 reps
+2026-11-04 22:16:10 rest [Curl set 2/3 17x10 rest 40]: 1 kilo more than last time.
+2026-11-04 22:16:40 call [Curl set 2/3 17x10 rest 40]: 10 seconds
+2026-11-04 22:16:50 go [Curl set 2/3 17x10 rest 40]: Rest is over
+2026-11-04 22:17:50 finish: Done in 12 minutes. 2 more to hit your week. Tomorrow is a rest day. Good work.
+2026-11-06 09:05:00 start: Good morning. Welcome to Legs A, workout 3 of 4 this week. Your estimated max on Barbell full squat is up 6 kilos over 4 weeks.
+2026-11-06 09:05:00 brief: Barbell full squat. Last time, 100 kilos for 8 reps. Today, 105 kilos. 2 warm-up sets, building up to 75 kilos. Then 3 sets of 8 reps.
+2026-11-06 09:06:00 rest [Barbell full squat warm-up 1/2 50x8 rest 60]: Warm-up, 75 kilos, 8 reps
+2026-11-06 09:06:50 call [Barbell full squat warm-up 1/2 50x8 rest 60]: 10 seconds
+2026-11-06 09:07:00 go [Barbell full squat warm-up 1/2 50x8 rest 60]: Rest is over
+2026-11-06 09:07:30 rest [Barbell full squat warm-up 2/2 75x8 rest 60]: Set 1, 105 kilos, 8 reps
+2026-11-06 09:08:20 call [Barbell full squat warm-up 2/2 75x8 rest 60]: 10 seconds
+2026-11-06 09:08:30 go [Barbell full squat warm-up 2/2 75x8 rest 60]: Rest is over
+2026-11-06 09:09:00 rest [Barbell full squat set 1/3 105x8 rest 150]: Set 2, 105 kilos, 8 reps
+2026-11-06 09:09:00 rest [Barbell full squat set 1/3 105x8 rest 150]: 5 kilos more than last time.
+2026-11-06 09:11:20 call [Barbell full squat set 1/3 105x8 rest 150]: 10 seconds
+2026-11-06 09:11:30 go [Barbell full squat set 1/3 105x8 rest 150]: Rest is over
+2026-11-06 09:12:00 rest [Barbell full squat set 2/3 105x8 rest 150]: Set 3, 105 kilos, 8 reps
+2026-11-06 09:12:00 rest [Barbell full squat set 2/3 105x8 rest 150]: 5 kilos more than last time.
+2026-11-06 09:14:20 call [Barbell full squat set 2/3 105x8 rest 150]: 10 seconds
+2026-11-06 09:14:30 go [Barbell full squat set 2/3 105x8 rest 150]: Rest is over
+2026-11-06 09:15:00 rest [Barbell full squat set 3/3 105x8 rest 150]: 5 kilos more than last time.
+2026-11-06 09:15:00 brief: Romanian deadlift. Last time, 85 kilos for 8 reps. Today, 87.5 kilos. Then 3 sets of 8 reps. You have 2 minutes and 30 seconds to rest. Get everything ready.
+2026-11-06 09:17:20 call [Barbell full squat set 3/3 105x8 rest 150]: 10 seconds
+2026-11-06 09:17:30 go [Barbell full squat set 3/3 105x8 rest 150]: Rest is over
+2026-11-06 09:18:00 rest [Romanian deadlift set 1/3 87.5x8 rest 120]: Set 2, 87.5 kilos, 8 reps
+2026-11-06 09:18:00 rest [Romanian deadlift set 1/3 87.5x8 rest 120]: 2.5 kilos more than last time.
+2026-11-06 09:19:50 call [Romanian deadlift set 1/3 87.5x8 rest 120]: 10 seconds
+2026-11-06 09:20:00 go [Romanian deadlift set 1/3 87.5x8 rest 120]: Rest is over
+2026-11-06 09:20:30 rest [Romanian deadlift set 2/3 87.5x8 rest 120]: Set 3, 87.5 kilos, 8 reps
+2026-11-06 09:20:30 rest [Romanian deadlift set 2/3 87.5x8 rest 120]: 2.5 kilos more than last time.
+2026-11-06 09:22:20 call [Romanian deadlift set 2/3 87.5x8 rest 120]: 10 seconds
+2026-11-06 09:22:30 go [Romanian deadlift set 2/3 87.5x8 rest 120]: Rest is over
+2026-11-06 09:23:30 finish: Done in 18 minutes. 1 more to hit your week. Tomorrow: Upper. Good work.
+2026-11-07 15:05:00 start: Good afternoon. Welcome to Upper, workout 4 of 4 this week. Your estimated max on Row is up 6 kilos over 4 weeks.
+2026-11-07 15:05:00 brief: Barbell bench press. Last time, 94.5 kilos for 8 reps. Today, 97 kilos. 2 warm-up sets, building up to 70 kilos. Then 3 sets of 8 reps.
+2026-11-07 15:06:00 rest [Barbell bench press warm-up 1/2 47.5x8 rest 60]: Warm-up, 70 kilos, 8 reps
+2026-11-07 15:06:50 call [Barbell bench press warm-up 1/2 47.5x8 rest 60]: 10 seconds
+2026-11-07 15:07:00 go [Barbell bench press warm-up 1/2 47.5x8 rest 60]: Rest is over
+2026-11-07 15:07:30 rest [Barbell bench press warm-up 2/2 70x8 rest 60]: Set 1, 97 kilos, 8 reps
+2026-11-07 15:08:20 call [Barbell bench press warm-up 2/2 70x8 rest 60]: 10 seconds
+2026-11-07 15:08:30 go [Barbell bench press warm-up 2/2 70x8 rest 60]: Rest is over
+2026-11-07 15:09:00 rest [Barbell bench press set 1/3 97x8 rest 150]: Set 2, 97 kilos, 8 reps
+2026-11-07 15:09:00 rest [Barbell bench press set 1/3 97x8 rest 150]: 2.5 kilos more than last time.
+2026-11-07 15:11:20 call [Barbell bench press set 1/3 97x8 rest 150]: 10 seconds
+2026-11-07 15:11:30 go [Barbell bench press set 1/3 97x8 rest 150]: Rest is over
+2026-11-07 15:12:00 rest [Barbell bench press set 2/3 97x8 rest 150]: Set 3, 97 kilos, 8 reps
+2026-11-07 15:12:00 rest [Barbell bench press set 2/3 97x8 rest 150]: 2.5 kilos more than last time.
+2026-11-07 15:14:20 call [Barbell bench press set 2/3 97x8 rest 150]: 10 seconds
+2026-11-07 15:14:30 go [Barbell bench press set 2/3 97x8 rest 150]: Rest is over
+2026-11-07 15:15:00 rest [Barbell bench press set 3/3 97x8 rest 150]: 2.5 kilos more than last time.
+2026-11-07 15:15:00 brief: Row. Last time, 60 kilos for 8 reps. Today, 62.5 kilos. Then 3 sets of 8 reps. You have 2 minutes and 30 seconds to rest. Get everything ready.
+2026-11-07 15:17:20 call [Barbell bench press set 3/3 97x8 rest 150]: 10 seconds
+2026-11-07 15:17:30 go [Barbell bench press set 3/3 97x8 rest 150]: Rest is over
+2026-11-07 15:18:00 rest [Row set 1/3 62.5x8 rest 90]: Set 2, 62.5 kilos, 8 reps
+2026-11-07 15:18:00 rest [Row set 1/3 62.5x8 rest 90]: 2.5 kilos more than last time.
+2026-11-07 15:19:20 call [Row set 1/3 62.5x8 rest 90]: 10 seconds
+2026-11-07 15:19:30 go [Row set 1/3 62.5x8 rest 90]: Rest is over
+2026-11-07 15:20:00 rest [Row set 2/3 62.5x8 rest 90]: Set 3, 62.5 kilos, 8 reps
+2026-11-07 15:20:00 rest [Row set 2/3 62.5x8 rest 90]: 2.5 kilos more than last time.
+2026-11-07 15:21:20 call [Row set 2/3 62.5x8 rest 90]: 10 seconds
+2026-11-07 15:21:30 go [Row set 2/3 62.5x8 rest 90]: Rest is over
+2026-11-07 15:22:30 finish: Done in 17 minutes. That’s your week done. Tomorrow is a rest day. Well earned. Enjoy it.
