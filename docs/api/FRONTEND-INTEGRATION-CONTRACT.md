@@ -523,8 +523,11 @@ by subsystem:
 | Password hashing queue | all scrypt slots busy | password routes | `503 {code:"busy"}` + `Retry-After: 2` | `api/server.js:3845-3847` |
 | MCP | 30 refused requests/min per client address | `/mcp` | JSON-RPC error + Retry-After | `mcp/src/http.js:67`, `:129-131` |
 
-Counters are in memory and reset when the server restarts. The address is the socket's, or the
-proxy header's with `TRUST_PROXY=1`; IPv6 is counted by /64 (`api/server.js:1254-1269`). The origin
+Counters are in memory and reset when the server restarts. The address is the socket's unless a
+trusted proxy mode is set (`api/client-address.js`): `TRUST_PROXY=1` reads `X-Forwarded-For` /
+`CF-Connecting-IP`, `TRUST_PROXY=cloudflare` reads `CF-Connecting-IP` only, and with
+`TRUST_PROXY_SECRET` a server-side proxy that presents the secret is believed
+(`docs/next/CLOUD-SERVER.md`). Anything else trusts no header. IPv6 is counted by /64. The origin
 check runs before the throttles, so a forged request spends no budget (`api/server.js:3824-3831`).
 
 ## 10. MCP endpoints and OAuth discovery
@@ -638,10 +641,10 @@ Auth vocabulary:
 
 #### `GET /api/health`
 
-- Source: `api/server.js:2577` · Spec: `api/openapi.yaml:225`
+- Source: `api/server.js:2578` · Spec: `api/openapi.yaml:234`
 - Auth: anon · CSRF: not checked (GET)
 - Request: -
-- Response: 200 {ok:true, users:int, writable:true}
+- Response: 200 {ok:true, writable:true}
 - Errors: 503 {ok:false, writable:false} (data dir not writable; probe cached 5 s)
 - Notes: Container healthcheck. HEAD is not routed (404).
 - Web client: `frontend/src/lib/api.js:279`, `frontend/src/lib/api.js:300`
@@ -649,7 +652,7 @@ Auth vocabulary:
 
 #### `GET /api/addons/food`
 
-- Source: `api/server.js:2583` · Spec: `api/openapi.yaml:347`
+- Source: `api/server.js:2584` · Spec: `api/openapi.yaml:354`
 - Auth: session · CSRF: not checked (GET)
 - Requires: ADDON_NUTRITION=1
 - Request: query: barcode
@@ -659,7 +662,7 @@ Auth vocabulary:
 
 #### `GET /api/config`
 
-- Source: `api/server.js:2598` · Spec: `api/openapi.yaml:408`
+- Source: `api/server.js:2599` · Spec: `api/openapi.yaml:415`
 - Auth: session? (optional) · CSRF: not checked (GET)
 - Request: -
 - Response: see section 4 (fields by state)
@@ -668,7 +671,7 @@ Auth vocabulary:
 
 #### `GET /api/food-lookup`
 
-- Source: `api/server.js:2651` · Spec: `api/openapi.yaml:270`
+- Source: `api/server.js:2652` · Spec: `api/openapi.yaml:277`
 - Auth: session (checked inside the lookup) · CSRF: not checked (GET)
 - Requires: FOOD_LOOKUP config (config.foodLookup.status)
 - Request: query: barcode (GTIN; must be the only parameter)
@@ -680,7 +683,7 @@ Auth vocabulary:
 
 #### `GET /api/me`
 
-- Source: `api/server.js:2673` · Spec: `api/openapi.yaml:540`
+- Source: `api/server.js:2674` · Spec: `api/openapi.yaml:547`
 - Auth: session · CSRF: not checked (GET)
 - Request: -
 - Response: 200 {user: PublicUser, token?: string}
@@ -690,7 +693,7 @@ Auth vocabulary:
 
 #### `POST /api/register/options`
 
-- Source: `api/server.js:2681` · Spec: `api/openapi.yaml:566`
+- Source: `api/server.js:2682` · Spec: `api/openapi.yaml:573`
 - Auth: anon+body-credential (invite code when INVITE_ONLY) · CSRF: origin-check (a Bearer never bypasses: sign-in route)
 - Request: {name: string<=40, code?: invite}
 - Response: 200 {cid, options: PublicKeyCredentialCreationOptionsJSON}
@@ -699,7 +702,7 @@ Auth vocabulary:
 
 #### `POST /api/register/verify`
 
-- Source: `api/server.js:2703` · Spec: `api/openapi.yaml:625`
+- Source: `api/server.js:2704` · Spec: `api/openapi.yaml:632`
 - Auth: anon+body-credential · CSRF: origin-check (a Bearer never bypasses: sign-in route)
 - Request: {cid, credential: RegistrationResponseJSON}
 - Response: 200 {user: PublicUser} + Set-Cookie session
@@ -708,7 +711,7 @@ Auth vocabulary:
 
 #### `POST /api/login/options`
 
-- Source: `api/server.js:2759` · Spec: `api/openapi.yaml:685`
+- Source: `api/server.js:2760` · Spec: `api/openapi.yaml:692`
 - Auth: anon · CSRF: origin-check (a Bearer never bypasses: sign-in route)
 - Request: {} (ignored)
 - Response: 200 {cid, options: PublicKeyCredentialRequestOptionsJSON}
@@ -717,7 +720,7 @@ Auth vocabulary:
 
 #### `POST /api/login/verify`
 
-- Source: `api/server.js:2767` · Spec: `api/openapi.yaml:709`
+- Source: `api/server.js:2768` · Spec: `api/openapi.yaml:716`
 - Auth: anon+body-credential · CSRF: origin-check (a Bearer never bypasses: sign-in route)
 - Request: {cid, credential: AuthenticationResponseJSON}
 - Response: 200 {user: PublicUser} + Set-Cookie session
@@ -726,7 +729,7 @@ Auth vocabulary:
 
 #### `POST /api/logout`
 
-- Source: `api/server.js:2824` · Spec: `api/openapi.yaml:769`
+- Source: `api/server.js:2825` · Spec: `api/openapi.yaml:776`
 - Auth: session? (cookie) · CSRF: origin-check (bypassed by an authenticating Bearer with no cookie)
 - Request: {}
 - Response: 200 {ok:true, provider_logout?: url}
@@ -735,7 +738,7 @@ Auth vocabulary:
 
 #### `POST /api/logout/all`
 
-- Source: `api/server.js:2846` · Spec: `api/openapi.yaml:987`
+- Source: `api/server.js:2847` · Spec: `api/openapi.yaml:994`
 - Auth: session · CSRF: origin-check (bypassed by an authenticating Bearer with no cookie)
 - Request: {}
 - Response: 200 {ok:true} + Set-Cookie clearing
@@ -745,7 +748,7 @@ Auth vocabulary:
 
 #### `POST /api/account/delete`
 
-- Source: `api/server.js:2877` · Spec: `api/openapi.yaml:1010`
+- Source: `api/server.js:2877` · Spec: `api/openapi.yaml:1017`
 - Auth: session + proof · CSRF: origin-check (bypassed by an authenticating Bearer with no cookie) · auth throttle (section 9)
 - Request: {name: exact profile name, subject?: oidc sub, cid?+credential? | current? | provider?:true}
 - Response: 200 {ok:true} + Set-Cookie clearing
@@ -757,7 +760,7 @@ Auth vocabulary:
 
 #### `POST /api/login/password`
 
-- Source: `api/server.js:1630` · Spec: `api/openapi.yaml:1611`
+- Source: `api/server.js:1630` · Spec: `api/openapi.yaml:1618`
 - Auth: anon+body-credential · CSRF: origin-check (a Bearer never bypasses: sign-in route) · auth throttle (section 9)
 - Requires: PASSWORD_LOGIN=1 (else 404)
 - Request: {identifier | name | email, password}
@@ -767,7 +770,7 @@ Auth vocabulary:
 
 #### `POST /api/register/password`
 
-- Source: `api/server.js:1675` · Spec: `api/openapi.yaml:1682`
+- Source: `api/server.js:1675` · Spec: `api/openapi.yaml:1689`
 - Auth: anon+body-credential · CSRF: origin-check (a Bearer never bypasses: sign-in route) · auth throttle (section 9)
 - Requires: PASSWORD_LOGIN=1 (else 404)
 - Request: {name, password, code?, email?}
@@ -777,7 +780,7 @@ Auth vocabulary:
 
 #### `GET /api/account/password`
 
-- Source: `api/server.js:1737` · Spec: `api/openapi.yaml:1812`
+- Source: `api/server.js:1736` · Spec: `api/openapi.yaml:1819`
 - Auth: session · CSRF: not checked (GET)
 - Requires: PASSWORD_LOGIN=1 (else 404)
 - Request: -
@@ -787,7 +790,7 @@ Auth vocabulary:
 
 #### `POST /api/account/password`
 
-- Source: `api/server.js:1750` · Spec: `api/openapi.yaml:1836`
+- Source: `api/server.js:1750` · Spec: `api/openapi.yaml:1843`
 - Auth: session + proof · CSRF: origin-check (bypassed by an authenticating Bearer with no cookie) · auth throttle (section 9)
 - Requires: PASSWORD_LOGIN=1 (else 404)
 - Request: {next, cid?+credential? | current?}
@@ -798,7 +801,7 @@ Auth vocabulary:
 
 #### `DELETE /api/account/password`
 
-- Source: `api/server.js:1782` · Spec: `api/openapi.yaml:1888`
+- Source: `api/server.js:1781` · Spec: `api/openapi.yaml:1895`
 - Auth: session + proof · CSRF: origin-check (bypassed by an authenticating Bearer with no cookie) · auth throttle (section 9)
 - Requires: PASSWORD_LOGIN=1 (else 404)
 - Request: proof fields
@@ -808,7 +811,7 @@ Auth vocabulary:
 
 #### `POST /api/account/email`
 
-- Source: `api/server.js:1809` · Spec: `api/openapi.yaml:1926`
+- Source: `api/server.js:1809` · Spec: `api/openapi.yaml:1933`
 - Auth: session + proof · CSRF: origin-check (bypassed by an authenticating Bearer with no cookie) · auth throttle (section 9)
 - Requires: PASSWORD_LOGIN=1 (else 404)
 - Request: {email (empty/null = remove), proof fields}
@@ -818,7 +821,7 @@ Auth vocabulary:
 
 #### `DELETE /api/account/email`
 
-- Source: `api/server.js:1842` · Spec: `api/openapi.yaml:1985`
+- Source: `api/server.js:1841` · Spec: `api/openapi.yaml:1992`
 - Auth: session + proof · CSRF: origin-check (bypassed by an authenticating Bearer with no cookie) · auth throttle (section 9)
 - Requires: PASSWORD_LOGIN=1 (else 404)
 - Request: proof fields
@@ -828,7 +831,7 @@ Auth vocabulary:
 
 #### `POST /api/admin/user/password-reset`
 
-- Source: `api/server.js:1854` · Spec: `api/openapi.yaml:2075`
+- Source: `api/server.js:1853` · Spec: `api/openapi.yaml:2082`
 - Auth: admin · CSRF: origin-check (bypassed by an authenticating Bearer with no cookie)
 - Requires: PASSWORD_LOGIN=1 (else 404)
 - Request: {id}
@@ -838,7 +841,7 @@ Auth vocabulary:
 
 #### `POST /api/login/password-reset`
 
-- Source: `api/server.js:1873` · Spec: `api/openapi.yaml:1754`
+- Source: `api/server.js:1872` · Spec: `api/openapi.yaml:1761`
 - Auth: anon+body-credential · CSRF: origin-check (a Bearer never bypasses: sign-in route) · auth throttle (section 9)
 - Requires: PASSWORD_LOGIN=1 (else 404)
 - Request: {identifier|name|email, code, next}
@@ -850,7 +853,7 @@ Auth vocabulary:
 
 #### `GET /api/oidc/start`
 
-- Source: `api/oidc/routes.js:149` · Spec: `api/openapi.yaml:799`
+- Source: `api/oidc/routes.js:149` · Spec: `api/openapi.yaml:806`
 - Auth: anon (link/reauth need session) · CSRF: not checked (GET)
 - Requires: OIDC_ISSUER + OIDC_CLIENT_ID (else 404)
 - Request: query: mode=web|app|link|reauth|delete; app: return=opengym://oidc, challenge(43), astate(16-128); link: ticket
@@ -861,7 +864,7 @@ Auth vocabulary:
 
 #### `POST /api/oidc/delete-profile`
 
-- Source: `api/oidc/routes.js:197` · Spec: `api/openapi.yaml:834`
+- Source: `api/oidc/routes.js:197` · Spec: `api/openapi.yaml:841`
 - Auth: gymoidc-delete cookie (from mode=delete callback) · CSRF: origin-check (bypassed by an authenticating Bearer with no cookie)
 - Requires: OIDC_ISSUER + OIDC_CLIENT_ID (else 404)
 - Request: {subject, confirm:"delete"}
@@ -872,7 +875,7 @@ Auth vocabulary:
 
 #### `GET /api/oidc/callback`
 
-- Source: `api/oidc/routes.js:218` · Spec: `api/openapi.yaml:870`
+- Source: `api/oidc/routes.js:218` · Spec: `api/openapi.yaml:877`
 - Auth: provider-redirect (flow cookie + state) · CSRF: not checked (GET)
 - Requires: OIDC_ISSUER + OIDC_CLIENT_ID (else 404)
 - Request: query: state, code | error
@@ -882,7 +885,7 @@ Auth vocabulary:
 
 #### `POST /api/oidc/app/redeem`
 
-- Source: `api/oidc/routes.js:310` · Spec: `api/openapi.yaml:901`
+- Source: `api/oidc/routes.js:310` · Spec: `api/openapi.yaml:908`
 - Auth: anon+body-credential · CSRF: exempt
 - Requires: OIDC_ISSUER + OIDC_CLIENT_ID (else 404)
 - Request: {code, verifier}
@@ -894,7 +897,7 @@ Auth vocabulary:
 
 #### `POST /api/oidc/link`
 
-- Source: `api/oidc/routes.js:327` · Spec: `api/openapi.yaml:939`
+- Source: `api/oidc/routes.js:327` · Spec: `api/openapi.yaml:946`
 - Auth: session + proof · CSRF: origin-check (bypassed by an authenticating Bearer with no cookie)
 - Requires: OIDC_ISSUER + OIDC_CLIENT_ID (else 404)
 - Request: proof fields
@@ -904,7 +907,7 @@ Auth vocabulary:
 
 #### `POST /api/oidc/unlink`
 
-- Source: `api/oidc/routes.js:343` · Spec: `api/openapi.yaml:965`
+- Source: `api/oidc/routes.js:343` · Spec: `api/openapi.yaml:972`
 - Auth: session + proof · CSRF: origin-check (bypassed by an authenticating Bearer with no cookie)
 - Requires: OIDC_ISSUER + OIDC_CLIENT_ID (else 404)
 - Request: proof fields
@@ -914,7 +917,7 @@ Auth vocabulary:
 
 #### `GET /api/admin/oidc`
 
-- Source: `api/oidc/routes.js:371` · Spec: `api/openapi.yaml:4695`
+- Source: `api/oidc/routes.js:371` · Spec: `api/openapi.yaml:4702`
 - Auth: admin · CSRF: not checked (GET)
 - Requires: OIDC_ISSUER + OIDC_CLIENT_ID (else 404)
 - Request: -
@@ -924,7 +927,7 @@ Auth vocabulary:
 
 #### `POST /api/admin/oidc/check`
 
-- Source: `api/oidc/routes.js:376` · Spec: `api/openapi.yaml:4713`
+- Source: `api/oidc/routes.js:376` · Spec: `api/openapi.yaml:4720`
 - Auth: admin · CSRF: origin-check (bypassed by an authenticating Bearer with no cookie)
 - Requires: OIDC_ISSUER + OIDC_CLIENT_ID (else 404)
 - Request: {}
@@ -936,7 +939,7 @@ Auth vocabulary:
 
 #### `GET /api/account/passkeys`
 
-- Source: `api/server.js:2008` · Spec: `api/openapi.yaml:2126`
+- Source: `api/server.js:2007` · Spec: `api/openapi.yaml:2133`
 - Auth: session · CSRF: not checked (GET)
 - Request: -
 - Response: 200 {passkeys:[{id,name,created,lastUsed,...}], password:bool, lastWayIn:bool, deleteBlocked?:"last-admin"}
@@ -945,7 +948,7 @@ Auth vocabulary:
 
 #### `POST /api/account/passkeys/options`
 
-- Source: `api/server.js:2019` · Spec: `api/openapi.yaml:2197`
+- Source: `api/server.js:2019` · Spec: `api/openapi.yaml:2204`
 - Auth: session + proof · CSRF: origin-check (bypassed by an authenticating Bearer with no cookie) · auth throttle (section 9)
 - Request: proof fields
 - Response: 200 {cid, options}
@@ -954,7 +957,7 @@ Auth vocabulary:
 
 #### `POST /api/account/passkeys/verify`
 
-- Source: `api/server.js:2034` · Spec: `api/openapi.yaml:2237`
+- Source: `api/server.js:2033` · Spec: `api/openapi.yaml:2244`
 - Auth: session · CSRF: origin-check (bypassed by an authenticating Bearer with no cookie)
 - Request: {cid, credential, name?}
 - Response: 200 {ok:true, passkeys, password, lastWayIn}
@@ -963,7 +966,7 @@ Auth vocabulary:
 
 #### `POST /api/account/passkeys/rename`
 
-- Source: `api/server.js:2056` · Spec: `api/openapi.yaml:2288`
+- Source: `api/server.js:2055` · Spec: `api/openapi.yaml:2295`
 - Auth: session · CSRF: origin-check (bypassed by an authenticating Bearer with no cookie)
 - Request: {id, name}
 - Response: 200 {ok:true, ...passkey state}
@@ -972,7 +975,7 @@ Auth vocabulary:
 
 #### `DELETE /api/account/passkeys`
 
-- Source: `api/server.js:2073` · Spec: `api/openapi.yaml:2140`
+- Source: `api/server.js:2073` · Spec: `api/openapi.yaml:2147`
 - Auth: session + proof · CSRF: origin-check (bypassed by an authenticating Bearer with no cookie) · auth throttle (section 9)
 - Request: query: id; body: proof fields
 - Response: 200 {ok:true, ...passkey state}
@@ -981,7 +984,7 @@ Auth vocabulary:
 
 #### `POST /api/account/device-link`
 
-- Source: `api/server.js:2095` · Spec: `api/openapi.yaml:2323`
+- Source: `api/server.js:2094` · Spec: `api/openapi.yaml:2330`
 - Auth: session + proof · CSRF: origin-check (bypassed by an authenticating Bearer with no cookie) · auth throttle (section 9)
 - Request: proof fields
 - Response: 200 {code, expires}
@@ -990,7 +993,7 @@ Auth vocabulary:
 
 #### `POST /api/device-link/options`
 
-- Source: `api/server.js:2118` · Spec: `api/openapi.yaml:2358`
+- Source: `api/server.js:2118` · Spec: `api/openapi.yaml:2365`
 - Auth: anon+body-credential · CSRF: origin-check (a Bearer never bypasses: sign-in route) · auth throttle (section 9)
 - Request: {code}
 - Response: 200 {cid, options, id, name, recovery?:true}
@@ -999,7 +1002,7 @@ Auth vocabulary:
 
 #### `POST /api/device-link/verify`
 
-- Source: `api/server.js:2143` · Spec: `api/openapi.yaml:2397`
+- Source: `api/server.js:2142` · Spec: `api/openapi.yaml:2404`
 - Auth: anon+body-credential · CSRF: origin-check (a Bearer never bypasses: sign-in route) · auth throttle (section 9)
 - Request: {code, cid, credential, name?}
 - Response: 200 {user} + Set-Cookie session
@@ -1010,7 +1013,7 @@ Auth vocabulary:
 
 #### `POST /api/pair/create`
 
-- Source: `api/server.js:2913` · Spec: `api/openapi.yaml:1072`
+- Source: `api/server.js:2913` · Spec: `api/openapi.yaml:1079`
 - Auth: session + proof · CSRF: origin-check (bypassed by an authenticating Bearer with no cookie) · auth throttle (section 9)
 - Request: proof fields (see 3.5)
 - Response: 200 {code: 8 chars, 5-minute, one live per profile}
@@ -1019,7 +1022,7 @@ Auth vocabulary:
 
 #### `POST /api/pair/redeem`
 
-- Source: `api/server.js:2933` · Spec: `api/openapi.yaml:1107`
+- Source: `api/server.js:2934` · Spec: `api/openapi.yaml:1114`
 - Auth: anon+body-credential · CSRF: exempt
 - Request: {code}
 - Response: 200 {token: session token (kind b), user: PublicUser}
@@ -1030,7 +1033,7 @@ Auth vocabulary:
 
 #### `POST /api/watch/pair`
 
-- Source: `api/server.js:2956` · Spec: `api/openapi.yaml:1151`
+- Source: `api/server.js:2957` · Spec: `api/openapi.yaml:1158`
 - Auth: session · CSRF: origin-check (bypassed by an authenticating Bearer with no cookie) · auth throttle (section 9)
 - Request: {}
 - Response: 200 {code: "XXXX-XXXX-XXXX", exp}
@@ -1039,7 +1042,7 @@ Auth vocabulary:
 
 #### `POST /api/watch/redeem`
 
-- Source: `api/server.js:2963` · Spec: `api/openapi.yaml:1172`
+- Source: `api/server.js:2963` · Spec: `api/openapi.yaml:1179`
 - Auth: anon+body-credential · CSRF: exempt · auth throttle (section 9)
 - Request: {code, name?}
 - Response: 200 {token: watch token, id, name}
@@ -1049,7 +1052,7 @@ Auth vocabulary:
 
 #### `GET /api/watch/links`
 
-- Source: `api/server.js:2978` · Spec: `api/openapi.yaml:1457`
+- Source: `api/server.js:2979` · Spec: `api/openapi.yaml:1464`
 - Auth: session · CSRF: not checked (GET)
 - Request: -
 - Response: 200 {links:[...]}
@@ -1058,7 +1061,7 @@ Auth vocabulary:
 
 #### `POST /api/watch/unlink`
 
-- Source: `api/server.js:2983` · Spec: `api/openapi.yaml:1480`
+- Source: `api/server.js:2984` · Spec: `api/openapi.yaml:1487`
 - Auth: session · CSRF: origin-check (bypassed by an authenticating Bearer with no cookie)
 - Request: {id?} (none = all)
 - Response: 200 {ok:true, links}
@@ -1067,7 +1070,7 @@ Auth vocabulary:
 
 #### `PUT /api/watch/snapshot`
 
-- Source: `api/server.js:2995` · Spec: `api/openapi.yaml:1497`
+- Source: `api/server.js:2996` · Spec: `api/openapi.yaml:1504`
 - Auth: session · CSRF: origin-check (bypassed by an authenticating Bearer with no cookie)
 - Request: {json: snapshot}
 - Response: 200 {ok:true}
@@ -1076,7 +1079,7 @@ Auth vocabulary:
 
 #### `GET /api/watch/events`
 
-- Source: `api/server.js:3005` · Spec: `api/openapi.yaml:1522`
+- Source: `api/server.js:3006` · Spec: `api/openapi.yaml:1529`
 - Auth: session · CSRF: not checked (GET)
 - Request: -
 - Response: 200 {events:[...], paired:int, seen:ms}
@@ -1085,7 +1088,7 @@ Auth vocabulary:
 
 #### `POST /api/watch/ack`
 
-- Source: `api/server.js:3012` · Spec: `api/openapi.yaml:1543`
+- Source: `api/server.js:3013` · Spec: `api/openapi.yaml:1550`
 - Auth: session · CSRF: origin-check (bypassed by an authenticating Bearer with no cookie)
 - Request: {ids:[...]}
 - Response: 200 {ok:true}
@@ -1094,7 +1097,7 @@ Auth vocabulary:
 
 #### `GET /api/watch/box`
 
-- Source: `api/server.js:3021` · Spec: `api/openapi.yaml:1560`
+- Source: `api/server.js:3022` · Spec: `api/openapi.yaml:1567`
 - Auth: watch-token (Bearer) · CSRF: not checked (GET)
 - Request: -
 - Response: 200 {json: snapshot|null, at}
@@ -1104,7 +1107,7 @@ Auth vocabulary:
 
 #### `POST /api/watch/box`
 
-- Source: `api/server.js:3027` · Spec: `api/openapi.yaml:1578`
+- Source: `api/server.js:3028` · Spec: `api/openapi.yaml:1585`
 - Auth: watch-token (Bearer) · CSRF: exempt
 - Request: {events:[...]}
 - Response: 200 {accepted:[...], json, at}
@@ -1116,7 +1119,7 @@ Auth vocabulary:
 
 #### `GET /api/data`
 
-- Source: `api/server.js:3209` · Spec: `api/openapi.yaml:2452`
+- Source: `api/server.js:3210` · Spec: `api/openapi.yaml:2459`
 - Auth: session · CSRF: not checked (GET)
 - Request: -
 - Response: 200 {state: State|null, rev:int}
@@ -1126,7 +1129,7 @@ Auth vocabulary:
 
 #### `GET /api/data/rev`
 
-- Source: `api/server.js:3223` · Spec: `api/openapi.yaml:2600`
+- Source: `api/server.js:3224` · Spec: `api/openapi.yaml:2607`
 - Auth: session · CSRF: not checked (GET)
 - Request: -
 - Response: 200 {rev:int, wid?:string}
@@ -1136,7 +1139,7 @@ Auth vocabulary:
 
 #### `GET /api/nudge-check`
 
-- Source: `api/server.js:3238` · Spec: `api/openapi.yaml:2620`
+- Source: `api/server.js:3239` · Spec: `api/openapi.yaml:2627`
 - Auth: session · CSRF: not checked (GET)
 - Request: query: date=YYYY-MM-DD
 - Response: 200 {date, done:bool, nudge:bool, rev:int}
@@ -1147,7 +1150,7 @@ Auth vocabulary:
 
 #### `PUT /api/data`
 
-- Source: `api/server.js:3253` · Spec: `api/openapi.yaml:2478`
+- Source: `api/server.js:3254` · Spec: `api/openapi.yaml:2485`
 - Auth: session · CSRF: origin-check (bypassed by an authenticating Bearer with no cookie)
 - Request: {state: object (non-empty, workouts/routines arrays or null), baseRev?: int, baseWid?: string, stamped?: bool}
 - Response: 200 {ok:true, ts, rev, wid}
@@ -1159,7 +1162,7 @@ Auth vocabulary:
 
 #### `PUT /api/media/{hash}`
 
-- Source: `api/server.js:2289` · Spec: `api/openapi.yaml:2704`
+- Source: `api/server.js:2288` · Spec: `api/openapi.yaml:2711`
 - Auth: session · CSRF: origin-check (bypassed by an authenticating Bearer with no cookie)
 - Requires: MEDIA_UPLOADS != 0
 - Request: raw bytes; Content-Type one of image/jpeg|png|webp|gif, video/mp4|quicktime|webm, audio/wav; X-OpenGym-Account: <uid> (recommended)
@@ -1170,7 +1173,7 @@ Auth vocabulary:
 
 #### `GET /api/media/{hash}`
 
-- Source: `api/server.js:2298` · Spec: `api/openapi.yaml:2665`
+- Source: `api/server.js:2297` · Spec: `api/openapi.yaml:2672`
 - Auth: session · CSRF: not checked (GET)
 - Requires: MEDIA_UPLOADS != 0
 - Request: -
@@ -1181,7 +1184,7 @@ Auth vocabulary:
 
 #### `POST /api/media/missing`
 
-- Source: `api/server.js:2309` · Spec: `api/openapi.yaml:2824`
+- Source: `api/server.js:2308` · Spec: `api/openapi.yaml:2831`
 - Auth: session · CSRF: origin-check (bypassed by an authenticating Bearer with no cookie)
 - Requires: MEDIA_UPLOADS != 0
 - Request: {hashes: string[<=1000] of sha256}
@@ -1191,7 +1194,7 @@ Auth vocabulary:
 
 #### `POST /api/media/sweep`
 
-- Source: `api/server.js:2322` · Spec: `api/openapi.yaml:2875`
+- Source: `api/server.js:2321` · Spec: `api/openapi.yaml:2882`
 - Auth: session · CSRF: origin-check (bypassed by an authenticating Bearer with no cookie)
 - Requires: MEDIA_UPLOADS != 0
 - Request: {}
@@ -1203,7 +1206,7 @@ Auth vocabulary:
 
 #### `GET /api/push/public-key`
 
-- Source: `api/server.js:3304` · Spec: `api/openapi.yaml:3202`
+- Source: `api/server.js:3305` · Spec: `api/openapi.yaml:3209`
 - Auth: anon · CSRF: not checked (GET)
 - Request: -
 - Response: 200 {key: VAPID public key (base64url)}
@@ -1211,7 +1214,7 @@ Auth vocabulary:
 
 #### `POST /api/push/subscribe`
 
-- Source: `api/server.js:3306` · Spec: `api/openapi.yaml:3223`
+- Source: `api/server.js:3307` · Spec: `api/openapi.yaml:3230`
 - Auth: session · CSRF: origin-check (bypassed by an authenticating Bearer with no cookie)
 - Request: {subscription:{endpoint, keys:{p256dh, auth}}, deviceId?}
 - Response: 200 {ok:true}
@@ -1221,7 +1224,7 @@ Auth vocabulary:
 
 #### `GET /api/push/status`
 
-- Source: `api/server.js:3360` · Spec: `api/openapi.yaml:3280`
+- Source: `api/server.js:3361` · Spec: `api/openapi.yaml:3287`
 - Auth: session · CSRF: not checked (GET)
 - Request: query: endpoint
 - Response: 200 {subscribed:true, deviceId|null} | {subscribed:false}
@@ -1230,7 +1233,7 @@ Auth vocabulary:
 
 #### `POST /api/push/unsubscribe`
 
-- Source: `api/server.js:3368` · Spec: `api/openapi.yaml:3321`
+- Source: `api/server.js:3369` · Spec: `api/openapi.yaml:3328`
 - Auth: session · CSRF: origin-check (bypassed by an authenticating Bearer with no cookie)
 - Request: {endpoint}
 - Response: 200 {ok:true}
@@ -1239,7 +1242,7 @@ Auth vocabulary:
 
 #### `POST /api/push/test`
 
-- Source: `api/server.js:3377` · Spec: `api/openapi.yaml:3344`
+- Source: `api/server.js:3378` · Spec: `api/openapi.yaml:3351`
 - Auth: session · CSRF: origin-check (bypassed by an authenticating Bearer with no cookie)
 - Request: {}
 - Response: 200 {ok:true}
@@ -1248,7 +1251,7 @@ Auth vocabulary:
 
 #### `POST /api/push/rest-timer`
 
-- Source: `api/server.js:3385` · Spec: `api/openapi.yaml:3362`
+- Source: `api/server.js:3386` · Spec: `api/openapi.yaml:3369`
 - Auth: session · CSRF: origin-check (bypassed by an authenticating Bearer with no cookie)
 - Request: {seconds: 1..3600, deviceId?, next?: string}
 - Response: 200 {ok:true}
@@ -1257,7 +1260,7 @@ Auth vocabulary:
 
 #### `POST /api/push/rest-timer/cancel`
 
-- Source: `api/server.js:3401` · Spec: `api/openapi.yaml:3412`
+- Source: `api/server.js:3402` · Spec: `api/openapi.yaml:3419`
 - Auth: session · CSRF: origin-check (bypassed by an authenticating Bearer with no cookie)
 - Request: {deviceId?}
 - Response: 200 {ok:true}
@@ -1266,7 +1269,7 @@ Auth vocabulary:
 
 #### `POST /api/activity`
 
-- Source: `api/server.js:3412` · Spec: `api/openapi.yaml:3772`
+- Source: `api/server.js:3413` · Spec: `api/openapi.yaml:3779`
 - Auth: session · CSRF: origin-check (bypassed by an authenticating Bearer with no cookie)
 - Request: {active:bool, reason?:"hidden"|"navigated"|"closed", name?, exIdx?, exTotal?, setsDone?, setsTotal?, startedAt?}
 - Response: 200 {ok:true}
@@ -1278,7 +1281,7 @@ Auth vocabulary:
 
 #### `GET /.well-known/oauth-authorization-server`
 
-- Source: `api/server.js:2475` · Spec: `api/openapi.yaml:4845`
+- Source: `api/server.js:2474` · Spec: `api/openapi.yaml:4852`
 - Auth: anon · CSRF: not checked (GET)
 - Requires: MCP=1 and API_TOKENS on (else 404)
 - Request: -
@@ -1287,7 +1290,7 @@ Auth vocabulary:
 
 #### `GET /.well-known/openid-configuration`
 
-- Source: `api/server.js:2478` · Spec: `api/openapi.yaml:4857`
+- Source: `api/server.js:2477` · Spec: `api/openapi.yaml:4864`
 - Auth: anon · CSRF: not checked (GET)
 - Requires: MCP=1 and API_TOKENS on (else 404)
 - Request: -
@@ -1296,7 +1299,7 @@ Auth vocabulary:
 
 #### `GET /.well-known/oauth-protected-resource`
 
-- Source: `api/server.js:2479` · Spec: `api/openapi.yaml:4867`
+- Source: `api/server.js:2478` · Spec: `api/openapi.yaml:4874`
 - Auth: anon · CSRF: not checked (GET)
 - Requires: MCP=1 and API_TOKENS on (else 404)
 - Request: -
@@ -1305,7 +1308,7 @@ Auth vocabulary:
 
 #### `GET /.well-known/oauth-protected-resource/mcp`
 
-- Source: `api/server.js:2480` · Spec: `api/openapi.yaml:4878`
+- Source: `api/server.js:2479` · Spec: `api/openapi.yaml:4885`
 - Auth: anon · CSRF: not checked (GET)
 - Requires: MCP=1 and API_TOKENS on (else 404)
 - Request: -
@@ -1314,7 +1317,7 @@ Auth vocabulary:
 
 #### `POST /api/oauth/register`
 
-- Source: `api/server.js:2481` · Spec: `api/openapi.yaml:4885`
+- Source: `api/server.js:2480` · Spec: `api/openapi.yaml:4892`
 - Auth: anon (budget per address) · CSRF: exempt
 - Requires: MCP=1 and API_TOKENS on (else 404)
 - Request: RFC 7591 JSON {client_name, redirect_uris (https, or http loopback)}
@@ -1325,7 +1328,7 @@ Auth vocabulary:
 
 #### `GET /api/oauth/authorize`
 
-- Source: `api/server.js:2489` · Spec: `api/openapi.yaml:4896`
+- Source: `api/server.js:2488` · Spec: `api/openapi.yaml:4903`
 - Auth: anon (budget per address) · CSRF: not checked (GET)
 - Requires: MCP=1 and API_TOKENS on (else 404)
 - Request: query: response_type=code, client_id (ogc_ or a CIMD https URL), redirect_uri, code_challenge, code_challenge_method=S256, state, scope?, resource?
@@ -1335,7 +1338,7 @@ Auth vocabulary:
 
 #### `GET /api/oauth/request`
 
-- Source: `api/server.js:2504` · Spec: `api/openapi.yaml:4908`
+- Source: `api/server.js:2503` · Spec: `api/openapi.yaml:4915`
 - Auth: session · CSRF: not checked (GET)
 - Requires: MCP=1 and API_TOKENS on (else 404)
 - Request: query: id
@@ -1346,7 +1349,7 @@ Auth vocabulary:
 
 #### `POST /api/oauth/approve`
 
-- Source: `api/server.js:2511` · Spec: `api/openapi.yaml:4917`
+- Source: `api/server.js:2510` · Spec: `api/openapi.yaml:4924`
 - Auth: session · CSRF: origin-check (bypassed by an authenticating Bearer with no cookie)
 - Requires: MCP=1 and API_TOKENS on (else 404)
 - Request: {id, scopes:{...}, days}
@@ -1356,7 +1359,7 @@ Auth vocabulary:
 
 #### `POST /api/oauth/deny`
 
-- Source: `api/server.js:2530` · Spec: `api/openapi.yaml:4925`
+- Source: `api/server.js:2529` · Spec: `api/openapi.yaml:4932`
 - Auth: session · CSRF: origin-check (bypassed by an authenticating Bearer with no cookie)
 - Requires: MCP=1 and API_TOKENS on (else 404)
 - Request: {id}
@@ -1366,7 +1369,7 @@ Auth vocabulary:
 
 #### `POST /api/oauth/token`
 
-- Source: `api/server.js:2538` · Spec: `api/openapi.yaml:4932`
+- Source: `api/server.js:2537` · Spec: `api/openapi.yaml:4939`
 - Auth: oauth-public-client (PKCE; code or refresh token in body) · CSRF: exempt
 - Requires: MCP=1 and API_TOKENS on (else 404)
 - Request: application/x-www-form-urlencoded (JSON accepted), <=16 KB: grant_type=authorization_code&code&redirect_uri&client_id&code_verifier | grant_type=refresh_token&refresh_token&client_id
@@ -1377,7 +1380,7 @@ Auth vocabulary:
 
 #### `POST /api/oauth/revoke`
 
-- Source: `api/server.js:2551` · Spec: `api/openapi.yaml:4946`
+- Source: `api/server.js:2550` · Spec: `api/openapi.yaml:4953`
 - Auth: anon · CSRF: exempt
 - Requires: MCP=1 and API_TOKENS on (else 404)
 - Request: form: token
@@ -1389,7 +1392,7 @@ Auth vocabulary:
 
 #### `GET /api/tokens`
 
-- Source: `api/server.js:3042` · Spec: `api/openapi.yaml:1213`
+- Source: `api/server.js:3043` · Spec: `api/openapi.yaml:1220`
 - Auth: session · CSRF: not checked (GET)
 - Requires: API_TOKENS != off (default on)
 - Request: -
@@ -1399,7 +1402,7 @@ Auth vocabulary:
 
 #### `POST /api/tokens`
 
-- Source: `api/server.js:3047` · Spec: `api/openapi.yaml:1234`
+- Source: `api/server.js:3048` · Spec: `api/openapi.yaml:1241`
 - Auth: session · CSRF: origin-check (bypassed by an authenticating Bearer with no cookie)
 - Requires: API_TOKENS != off (default on)
 - Request: {name, scopes:{workouts|plans|bodyweight|measurements: off|view|apply, notes: off|view}, days: 7|30|90|365|0}
@@ -1409,7 +1412,7 @@ Auth vocabulary:
 
 #### `POST /api/tokens/revoke`
 
-- Source: `api/server.js:3059` · Spec: `api/openapi.yaml:1266`
+- Source: `api/server.js:3060` · Spec: `api/openapi.yaml:1273`
 - Auth: session · CSRF: origin-check (bypassed by an authenticating Bearer with no cookie)
 - Requires: API_TOKENS != off (default on)
 - Request: {id?} (none = all)
@@ -1419,7 +1422,7 @@ Auth vocabulary:
 
 #### `GET /api/calendar`
 
-- Source: `api/server.js:3077` · Spec: `api/openapi.yaml:1291`
+- Source: `api/server.js:3078` · Spec: `api/openapi.yaml:1298`
 - Auth: session · CSRF: not checked (GET)
 - Requires: API_TOKENS != off (default on)
 - Request: -
@@ -1429,7 +1432,7 @@ Auth vocabulary:
 
 #### `POST /api/calendar`
 
-- Source: `api/server.js:3084` · Spec: `api/openapi.yaml:1303`
+- Source: `api/server.js:3085` · Spec: `api/openapi.yaml:1310`
 - Auth: session · CSRF: origin-check (bypassed by an authenticating Bearer with no cookie)
 - Requires: API_TOKENS != off (default on)
 - Request: {done?:bool, renew?:bool}
@@ -1439,7 +1442,7 @@ Auth vocabulary:
 
 #### `POST /api/calendar/revoke`
 
-- Source: `api/server.js:3108` · Spec: `api/openapi.yaml:1325`
+- Source: `api/server.js:3109` · Spec: `api/openapi.yaml:1332`
 - Auth: session · CSRF: origin-check (bypassed by an authenticating Bearer with no cookie)
 - Requires: API_TOKENS != off (default on)
 - Request: {}
@@ -1449,7 +1452,7 @@ Auth vocabulary:
 
 #### `GET /api/calendar/{token}.ics`
 
-- Source: `api/server.js:3121` · Spec: `api/openapi.yaml:1338`
+- Source: `api/server.js:3122` · Spec: `api/openapi.yaml:1345`
 - Auth: calendar-token (in path) · CSRF: not checked (GET)
 - Requires: API_TOKENS != off (default on)
 - Request: -
@@ -1460,7 +1463,7 @@ Auth vocabulary:
 
 #### `GET /api/token/me`
 
-- Source: `api/server.js:3139` · Spec: `api/openapi.yaml:1358`
+- Source: `api/server.js:3140` · Spec: `api/openapi.yaml:1365`
 - Auth: token (any scope) · CSRF: not checked (GET)
 - Requires: API_TOKENS != off (default on)
 - Request: -
@@ -1470,7 +1473,7 @@ Auth vocabulary:
 
 #### `GET /api/token/data`
 
-- Source: `api/server.js:3145` · Spec: `api/openapi.yaml:1376`
+- Source: `api/server.js:3146` · Spec: `api/openapi.yaml:1383`
 - Auth: token: view on the categories read · CSRF: not checked (GET)
 - Requires: API_TOKENS != off (default on)
 - Request: -
@@ -1480,7 +1483,7 @@ Auth vocabulary:
 
 #### `GET /api/token/data/rev`
 
-- Source: `api/server.js:3152` · Spec: `api/openapi.yaml:1440`
+- Source: `api/server.js:3153` · Spec: `api/openapi.yaml:1447`
 - Auth: token (any scope) · CSRF: not checked (GET)
 - Requires: API_TOKENS != off (default on)
 - Request: -
@@ -1490,7 +1493,7 @@ Auth vocabulary:
 
 #### `PUT /api/token/data`
 
-- Source: `api/server.js:3160` · Spec: `api/openapi.yaml:1399`
+- Source: `api/server.js:3161` · Spec: `api/openapi.yaml:1406`
 - Auth: token: apply on every category changed · CSRF: exempt
 - Requires: API_TOKENS != off (default on)
 - Request: {state: object, baseRev: int (required), baseWid?}
@@ -1503,7 +1506,7 @@ Auth vocabulary:
 
 #### `GET /api/admin/users`
 
-- Source: `api/server.js:3438` · Spec: `api/openapi.yaml:3832`
+- Source: `api/server.js:3439` · Spec: `api/openapi.yaml:3839`
 - Auth: admin · CSRF: not checked (GET)
 - Request: -
 - Response: 200 {users:[{id,name,created,disabled,admin,owner,invitedBy,workouts,lastSync,hasPush,live,lastWorkout?,password?,email?}], invite_only, data_view, trainers?, password_login?, now}
@@ -1512,7 +1515,7 @@ Auth vocabulary:
 
 #### `GET /api/admin/user`
 
-- Source: `api/server.js:3467` · Spec: `api/openapi.yaml:3861`
+- Source: `api/server.js:3468` · Spec: `api/openapi.yaml:3868`
 - Auth: admin (data view: ADMIN_DATA_VIEW) · CSRF: not checked (GET)
 - Request: query: id
 - Response: 200 {user, unit, lastSync, hasPush, bytes, counts, roles?, grants?, data_view:false} | data_view:true adds routines, bodyweight, workouts
@@ -1521,7 +1524,7 @@ Auth vocabulary:
 
 #### `POST /api/admin/user/recovery`
 
-- Source: `api/server.js:3521` · Spec: `api/openapi.yaml:2014`
+- Source: `api/server.js:3522` · Spec: `api/openapi.yaml:2021`
 - Auth: admin (owner for an admin target) · CSRF: origin-check (bypassed by an authenticating Bearer with no cookie)
 - Request: {id}
 - Response: 200 {ok, name, code, expires}
@@ -1530,7 +1533,7 @@ Auth vocabulary:
 
 #### `POST /api/admin/user/disable`
 
-- Source: `api/server.js:3534` · Spec: `api/openapi.yaml:3897`
+- Source: `api/server.js:3535` · Spec: `api/openapi.yaml:3904`
 - Auth: admin · CSRF: origin-check (bypassed by an authenticating Bearer with no cookie)
 - Request: {id, disabled:bool}
 - Response: 200 {ok, id, disabled}
@@ -1539,7 +1542,7 @@ Auth vocabulary:
 
 #### `POST /api/admin/user/delete`
 
-- Source: `api/server.js:3555` · Spec: `api/openapi.yaml:3942`
+- Source: `api/server.js:3556` · Spec: `api/openapi.yaml:3949`
 - Auth: admin (owner for an admin target) · CSRF: origin-check (bypassed by an authenticating Bearer with no cookie)
 - Request: {id}
 - Response: 200 {ok, id}
@@ -1548,7 +1551,7 @@ Auth vocabulary:
 
 #### `POST /api/admin/user/role`
 
-- Source: `api/server.js:3574` · Spec: `api/openapi.yaml:3989`
+- Source: `api/server.js:3575` · Spec: `api/openapi.yaml:3996`
 - Auth: owner · CSRF: origin-check (bypassed by an authenticating Bearer with no cookie)
 - Request: {id, admin:bool}
 - Response: 200 {ok, id, admin}
@@ -1557,7 +1560,7 @@ Auth vocabulary:
 
 #### `POST /api/admin/owner`
 
-- Source: `api/server.js:3590` · Spec: `api/openapi.yaml:4033`
+- Source: `api/server.js:3591` · Spec: `api/openapi.yaml:4040`
 - Auth: owner · CSRF: origin-check (bypassed by an authenticating Bearer with no cookie)
 - Request: {id}
 - Response: 200 {ok, id}
@@ -1566,7 +1569,7 @@ Auth vocabulary:
 
 #### `GET /api/admin/invites`
 
-- Source: `api/server.js:3604` · Spec: `api/openapi.yaml:4073`
+- Source: `api/server.js:3605` · Spec: `api/openapi.yaml:4080`
 - Auth: admin · CSRF: not checked (GET)
 - Request: -
 - Response: 200 {invites:[{code,note,createdBy,created,usedBy?,usedAt?,usedByName}], invite_only}
@@ -1575,7 +1578,7 @@ Auth vocabulary:
 
 #### `POST /api/admin/invites/new`
 
-- Source: `api/server.js:3613` · Spec: `api/openapi.yaml:4094`
+- Source: `api/server.js:3614` · Spec: `api/openapi.yaml:4101`
 - Auth: admin · CSRF: origin-check (bypassed by an authenticating Bearer with no cookie)
 - Request: {note?}
 - Response: 200 {invite}
@@ -1584,7 +1587,7 @@ Auth vocabulary:
 
 #### `POST /api/admin/invites/revoke`
 
-- Source: `api/server.js:3629` · Spec: `api/openapi.yaml:4126`
+- Source: `api/server.js:3630` · Spec: `api/openapi.yaml:4133`
 - Auth: admin · CSRF: origin-check (bypassed by an authenticating Bearer with no cookie)
 - Request: {code}
 - Response: 200 {ok:true}
@@ -1593,7 +1596,7 @@ Auth vocabulary:
 
 #### `GET /api/admin/audit`
 
-- Source: `api/server.js:3646` · Spec: `api/openapi.yaml:4162`
+- Source: `api/server.js:3647` · Spec: `api/openapi.yaml:4169`
 - Auth: admin · CSRF: not checked (GET)
 - Request: query: limit 1..200, before (id), cat ("fail" or an event prefix)
 - Response: 200 {events, total, nextBefore, enabled, ip_mode, retention:{max,days}, now}
@@ -1602,7 +1605,7 @@ Auth vocabulary:
 
 #### `POST /api/admin/audit/clear`
 
-- Source: `api/server.js:3670` · Spec: `api/openapi.yaml:4223`
+- Source: `api/server.js:3671` · Spec: `api/openapi.yaml:4230`
 - Auth: owner · CSRF: origin-check (bypassed by an authenticating Bearer with no cookie)
 - Request: {}
 - Response: 200 {ok:true}
@@ -1613,7 +1616,7 @@ Auth vocabulary:
 
 #### `GET /api/coach/disclosure`
 
-- Source: `api/coach/routes.js:57` · Spec: `api/openapi.yaml:4245`
+- Source: `api/coach/routes.js:57` · Spec: `api/openapi.yaml:4252`
 - Auth: session · CSRF: not checked (GET)
 - Request: -
 - Response: 200 {provider, providerLabel, host|null, categories, version:1}
@@ -1622,7 +1625,7 @@ Auth vocabulary:
 
 #### `GET /api/coach/status`
 
-- Source: `api/coach/routes.js:72` · Spec: `api/openapi.yaml:4287`
+- Source: `api/coach/routes.js:72` · Spec: `api/openapi.yaml:4294`
 - Auth: session · CSRF: not checked (GET)
 - Requires: Coach enabled and connected (user routes answer 503 off otherwise)
 - Request: -
@@ -1632,7 +1635,7 @@ Auth vocabulary:
 
 #### `POST /api/coach/plan`
 
-- Source: `api/coach/routes.js:79` · Spec: `api/openapi.yaml:4309`
+- Source: `api/coach/routes.js:79` · Spec: `api/openapi.yaml:4316`
 - Auth: session · CSRF: origin-check (bypassed by an authenticating Bearer with no cookie)
 - Requires: Coach enabled and connected (user routes answer 503 off otherwise)
 - Request: {intake?, lang?, refine?}
@@ -1642,7 +1645,7 @@ Auth vocabulary:
 
 #### `POST /api/coach/review`
 
-- Source: `api/coach/routes.js:96` · Spec: `api/openapi.yaml:4349`
+- Source: `api/coach/routes.js:96` · Spec: `api/openapi.yaml:4356`
 - Auth: session · CSRF: origin-check (bypassed by an authenticating Bearer with no cookie)
 - Requires: Coach enabled and connected (user routes answer 503 off otherwise)
 - Request: {lang?, note?, vitals?}
@@ -1652,7 +1655,7 @@ Auth vocabulary:
 
 #### `POST /api/coach/debrief`
 
-- Source: `api/coach/routes.js:111` · Spec: `api/openapi.yaml:4520`
+- Source: `api/coach/routes.js:111` · Spec: `api/openapi.yaml:4527`
 - Auth: session · CSRF: origin-check (bypassed by an authenticating Bearer with no cookie)
 - Requires: Coach enabled and connected (user routes answer 503 off otherwise)
 - Request: {lang?, workoutId?}
@@ -1662,7 +1665,7 @@ Auth vocabulary:
 
 #### `POST /api/coach/help`
 
-- Source: `api/coach/routes.js:120` · Spec: `api/openapi.yaml:4385`
+- Source: `api/coach/routes.js:120` · Spec: `api/openapi.yaml:4392`
 - Auth: session · CSRF: origin-check (bypassed by an authenticating Bearer with no cookie)
 - Requires: Coach enabled and connected (user routes answer 503 off otherwise)
 - Request: help question and visible entries (coach/jobs.js explainHelp)
@@ -1672,7 +1675,7 @@ Auth vocabulary:
 
 #### `POST /api/coach/ask`
 
-- Source: `api/coach/routes.js:128` · Spec: `api/openapi.yaml:4431`
+- Source: `api/coach/routes.js:128` · Spec: `api/openapi.yaml:4438`
 - Auth: session · CSRF: origin-check (bypassed by an authenticating Bearer with no cookie)
 - Requires: Coach enabled and connected (user routes answer 503 off otherwise)
 - Request: {text (required), lang?, today?, vitals?, routines?[<=8]}
@@ -1682,7 +1685,7 @@ Auth vocabulary:
 
 #### `POST /api/coach/adapt`
 
-- Source: `api/coach/routes.js:149` · Spec: `api/openapi.yaml:4470`
+- Source: `api/coach/routes.js:149` · Spec: `api/openapi.yaml:4477`
 - Auth: session · CSRF: origin-check (bypassed by an authenticating Bearer with no cookie)
 - Requires: Coach enabled and connected (user routes answer 503 off otherwise)
 - Request: {today:{entries:[...]}, entry:int, text?, reason?, activeId?, lang?}
@@ -1692,7 +1695,7 @@ Auth vocabulary:
 
 #### `GET /api/coach/cohort`
 
-- Source: `api/coach/routes.js:172` · Spec: `api/openapi.yaml:4589`
+- Source: `api/coach/routes.js:172` · Spec: `api/openapi.yaml:4596`
 - Auth: session · CSRF: not checked (GET)
 - Requires: Coach enabled and connected (user routes answer 503 off otherwise)
 - Request: -
@@ -1702,7 +1705,7 @@ Auth vocabulary:
 
 #### `POST /api/coach/cohort/share`
 
-- Source: `api/coach/routes.js:177` · Spec: `api/openapi.yaml:4607`
+- Source: `api/coach/routes.js:177` · Spec: `api/openapi.yaml:4614`
 - Auth: session · CSRF: origin-check (bypassed by an authenticating Bearer with no cookie)
 - Requires: Coach enabled and connected (user routes answer 503 off otherwise)
 - Request: {share:bool}
@@ -1712,7 +1715,7 @@ Auth vocabulary:
 
 #### `POST /api/coach/pending/resolve`
 
-- Source: `api/coach/routes.js:183` · Spec: `api/openapi.yaml:4553`
+- Source: `api/coach/routes.js:183` · Spec: `api/openapi.yaml:4560`
 - Auth: session · CSRF: origin-check (bypassed by an authenticating Bearer with no cookie)
 - Requires: Coach enabled and connected (user routes answer 503 off otherwise)
 - Request: {accepted?:[], rejected?:[], dismissed?:bool}
@@ -1722,7 +1725,7 @@ Auth vocabulary:
 
 #### `POST /api/coach/forget`
 
-- Source: `api/coach/routes.js:195` · Spec: `api/openapi.yaml:4671`
+- Source: `api/coach/routes.js:195` · Spec: `api/openapi.yaml:4678`
 - Auth: session · CSRF: origin-check (bypassed by an authenticating Bearer with no cookie)
 - Request: {}
 - Response: 200 {ok:true}
@@ -1731,7 +1734,7 @@ Auth vocabulary:
 
 #### `GET /api/admin/coach`
 
-- Source: `api/coach/routes.js:204` · Spec: `api/openapi.yaml:4727`
+- Source: `api/coach/routes.js:204` · Spec: `api/openapi.yaml:4734`
 - Auth: admin · CSRF: not checked (GET)
 - Request: -
 - Response: 200 the admin Coach card (provider list, model, caps, runtime check, auth state, recent jobs; never a credential)
@@ -1740,7 +1743,7 @@ Auth vocabulary:
 
 #### `POST /api/admin/coach/config`
 
-- Source: `api/coach/routes.js:277` · Spec: `api/openapi.yaml:4751`
+- Source: `api/coach/routes.js:277` · Spec: `api/openapi.yaml:4758`
 - Auth: admin · CSRF: origin-check (bypassed by an authenticating Bearer with no cookie)
 - Request: {enabled?, provider?, model?, baseUrl?, headers?, community?, web?, routinesUrl?, caps?, maxMessageLen?, maxOutputTokens?}
 - Response: 200 {ok:true}
@@ -1749,7 +1752,7 @@ Auth vocabulary:
 
 #### `POST /api/admin/coach/test`
 
-- Source: `api/coach/routes.js:352` · Spec: `api/openapi.yaml:4808`
+- Source: `api/coach/routes.js:352` · Spec: `api/openapi.yaml:4815`
 - Auth: admin · CSRF: origin-check (bypassed by an authenticating Bearer with no cookie)
 - Request: {}
 - Response: 200 jobs.testRun() result
@@ -1758,7 +1761,7 @@ Auth vocabulary:
 
 #### `POST /api/admin/coach/models`
 
-- Source: `api/coach/routes.js:360` · Spec: `api/openapi.yaml:5016`
+- Source: `api/coach/routes.js:360` · Spec: `api/openapi.yaml:5023`
 - Auth: admin · CSRF: origin-check (bypassed by an authenticating Bearer with no cookie)
 - Request: {}
 - Response: 200 {ok, models, error?}
@@ -1767,7 +1770,7 @@ Auth vocabulary:
 
 #### `POST /api/admin/coach/discover`
 
-- Source: `api/coach/routes.js:373` · Spec: `api/openapi.yaml:4986`
+- Source: `api/coach/routes.js:373` · Spec: `api/openapi.yaml:4993`
 - Auth: admin · CSRF: origin-check (bypassed by an authenticating Bearer with no cookie)
 - Request: {}
 - Response: 200 {ok:true, found:[...]}
@@ -1776,7 +1779,7 @@ Auth vocabulary:
 
 #### `POST /api/admin/coach/connect`
 
-- Source: `api/coach/routes.js:387` · Spec: `api/openapi.yaml:5042`
+- Source: `api/coach/routes.js:387` · Spec: `api/openapi.yaml:5049`
 - Auth: admin · CSRF: origin-check (bypassed by an authenticating Bearer with no cookie)
 - Request: {provider?, type: cli-token|oauth|apikey, token, account?}
 - Response: 200 {ok:true}
@@ -1785,7 +1788,7 @@ Auth vocabulary:
 
 #### `POST /api/admin/coach/chatgpt/start`
 
-- Source: `api/coach/routes.js:414` · Spec: `api/openapi.yaml:4957`
+- Source: `api/coach/routes.js:414` · Spec: `api/openapi.yaml:4964`
 - Auth: admin · CSRF: origin-check (bypassed by an authenticating Bearer with no cookie)
 - Requires: COACH_CHATGPT_PLAN=on
 - Request: {}
@@ -1795,7 +1798,7 @@ Auth vocabulary:
 
 #### `POST /api/admin/coach/chatgpt/finish`
 
-- Source: `api/coach/routes.js:426` · Spec: `api/openapi.yaml:4972`
+- Source: `api/coach/routes.js:426` · Spec: `api/openapi.yaml:4979`
 - Auth: admin · CSRF: origin-check (bypassed by an authenticating Bearer with no cookie)
 - Requires: COACH_CHATGPT_PLAN=on
 - Request: {callback: the loopback URL the browser ended on}
@@ -1805,7 +1808,7 @@ Auth vocabulary:
 
 #### `POST /api/admin/coach/disconnect`
 
-- Source: `api/coach/routes.js:450` · Spec: `api/openapi.yaml:5088`
+- Source: `api/coach/routes.js:450` · Spec: `api/openapi.yaml:5095`
 - Auth: admin · CSRF: origin-check (bypassed by an authenticating Bearer with no cookie)
 - Request: {provider?}
 - Response: 200 {ok:true}
@@ -1814,7 +1817,7 @@ Auth vocabulary:
 
 #### `GET /api/coach/account`
 
-- Source: `api/coach/routes.js:472` · Spec: `api/openapi.yaml:4638`
+- Source: `api/coach/routes.js:472` · Spec: `api/openapi.yaml:4645`
 - Auth: session · CSRF: not checked (GET)
 - Request: -
 - Response: 200 {mode, provider, providerLabel, account, connected, reason, message}
@@ -1824,7 +1827,7 @@ Auth vocabulary:
 
 #### `GET /api/integrations`
 
-- Source: `api/integrations/routes.js:27` · Spec: `api/openapi.yaml:3438`
+- Source: `api/integrations/routes.js:27` · Spec: `api/openapi.yaml:3445`
 - Auth: session · CSRF: not checked (GET)
 - Requires: INTEGRATIONS (GET answers an empty list, writes 404 off)
 - Request: -
@@ -1834,7 +1837,7 @@ Auth vocabulary:
 
 #### `POST /api/integrations/connect`
 
-- Source: `api/integrations/routes.js:31` · Spec: `api/openapi.yaml:3534`
+- Source: `api/integrations/routes.js:31` · Spec: `api/openapi.yaml:3541`
 - Auth: session · CSRF: origin-check (bypassed by an authenticating Bearer with no cookie)
 - Requires: INTEGRATIONS (GET answers an empty list, writes 404 off)
 - Request: {provider, ...provider fields}
@@ -1844,7 +1847,7 @@ Auth vocabulary:
 
 #### `POST /api/integrations/update`
 
-- Source: `api/integrations/routes.js:39` · Spec: `api/openapi.yaml:3585`
+- Source: `api/integrations/routes.js:39` · Spec: `api/openapi.yaml:3592`
 - Auth: session · CSRF: origin-check (bypassed by an authenticating Bearer with no cookie)
 - Requires: INTEGRATIONS (GET answers an empty list, writes 404 off)
 - Request: {id, label?, events?, paused?, ...}
@@ -1854,7 +1857,7 @@ Auth vocabulary:
 
 #### `POST /api/integrations/disconnect`
 
-- Source: `api/integrations/routes.js:44` · Spec: `api/openapi.yaml:3618`
+- Source: `api/integrations/routes.js:44` · Spec: `api/openapi.yaml:3625`
 - Auth: session · CSRF: origin-check (bypassed by an authenticating Bearer with no cookie)
 - Requires: INTEGRATIONS (GET answers an empty list, writes 404 off)
 - Request: {id}
@@ -1864,7 +1867,7 @@ Auth vocabulary:
 
 #### `POST /api/integrations/test`
 
-- Source: `api/integrations/routes.js:51` · Spec: `api/openapi.yaml:3644`
+- Source: `api/integrations/routes.js:51` · Spec: `api/openapi.yaml:3651`
 - Auth: session · CSRF: origin-check (bypassed by an authenticating Bearer with no cookie)
 - Requires: INTEGRATIONS (GET answers an empty list, writes 404 off)
 - Request: {id, type?}
@@ -1874,7 +1877,7 @@ Auth vocabulary:
 
 #### `POST /api/integrations/retry`
 
-- Source: `api/integrations/routes.js:56` · Spec: `api/openapi.yaml:3679`
+- Source: `api/integrations/routes.js:56` · Spec: `api/openapi.yaml:3686`
 - Auth: session · CSRF: origin-check (bypassed by an authenticating Bearer with no cookie)
 - Requires: INTEGRATIONS (GET answers an empty list, writes 404 off)
 - Request: {id}
@@ -1884,7 +1887,7 @@ Auth vocabulary:
 
 #### `GET /api/integrations/nutritrace/foods`
 
-- Source: `api/integrations/routes.js:62` · Spec: `api/openapi.yaml:3473`
+- Source: `api/integrations/routes.js:62` · Spec: `api/openapi.yaml:3480`
 - Auth: session · CSRF: not checked (GET)
 - Requires: INTEGRATIONS (GET answers an empty list, writes 404 off)
 - Request: query: q
@@ -1894,7 +1897,7 @@ Auth vocabulary:
 
 #### `GET /api/integrations/oauth/start`
 
-- Source: `api/integrations/routes.js:66` · Spec: `api/openapi.yaml:3710`
+- Source: `api/integrations/routes.js:66` · Spec: `api/openapi.yaml:3717`
 - Auth: session (redirects when absent) · CSRF: not checked (GET)
 - Requires: INTEGRATIONS (GET answers an empty list, writes 404 off)
 - Request: query: provider
@@ -1904,7 +1907,7 @@ Auth vocabulary:
 
 #### `GET /api/integrations/oauth/callback`
 
-- Source: `api/integrations/routes.js:82` · Spec: `api/openapi.yaml:3723`
+- Source: `api/integrations/routes.js:82` · Spec: `api/openapi.yaml:3730`
 - Auth: provider-redirect (signed state) · CSRF: not checked (GET)
 - Requires: INTEGRATIONS (GET answers an empty list, writes 404 off)
 - Request: query: state, code, scope | error
@@ -1913,7 +1916,7 @@ Auth vocabulary:
 
 #### `GET /api/integrations/log`
 
-- Source: `api/integrations/routes.js:95` · Spec: `api/openapi.yaml:3736`
+- Source: `api/integrations/routes.js:95` · Spec: `api/openapi.yaml:3743`
 - Auth: session · CSRF: not checked (GET)
 - Requires: INTEGRATIONS (GET answers an empty list, writes 404 off)
 - Request: query: id
@@ -1925,7 +1928,7 @@ Auth vocabulary:
 
 #### `GET /api/admin/shared`
 
-- Source: `api/library/moderation.js:64` · Spec: `api/openapi.yaml:3126`
+- Source: `api/library/moderation.js:64` · Spec: `api/openapi.yaml:3133`
 - Auth: admin or gym lead (library:moderate) · CSRF: not checked (GET)
 - Requires: LIBRARY=on (else 404 sharing-off)
 - Request: query: status, reported=1, type, owner
@@ -1935,7 +1938,7 @@ Auth vocabulary:
 
 #### `POST /api/admin/shared/{id}`
 
-- Source: `api/library/moderation.js:86` · Spec: `api/openapi.yaml:3154`
+- Source: `api/library/moderation.js:86` · Spec: `api/openapi.yaml:3161`
 - Auth: admin or gym lead (library:moderate) · CSRF: origin-check (bypassed by an authenticating Bearer with no cookie)
 - Requires: LIBRARY=on (else 404 sharing-off)
 - Request: {action: approve|hide|restore|remove, reason}
@@ -1945,7 +1948,7 @@ Auth vocabulary:
 
 #### `POST /api/admin/users/{uid}/sharing`
 
-- Source: `api/library/moderation.js:111` · Spec: `api/openapi.yaml:3180`
+- Source: `api/library/moderation.js:111` · Spec: `api/openapi.yaml:3187`
 - Auth: admin · CSRF: origin-check (bypassed by an authenticating Bearer with no cookie)
 - Requires: LIBRARY=on (else 404 sharing-off)
 - Request: {banned:bool, reason (required to ban)}
@@ -1955,7 +1958,7 @@ Auth vocabulary:
 
 #### `GET /api/shared`
 
-- Source: `api/library/routes.js:127` · Spec: `api/openapi.yaml:2922`
+- Source: `api/library/routes.js:127` · Spec: `api/openapi.yaml:2929`
 - Auth: session · CSRF: not checked (GET)
 - Requires: LIBRARY=on (else 404 sharing-off)
 - Request: query: type, q, lang (csv), sort=new|popular, mine=1, gym (id|"server"), ex, cursor
@@ -1965,7 +1968,7 @@ Auth vocabulary:
 
 #### `GET /api/shared/{id}`
 
-- Source: `api/library/routes.js:157` · Spec: `api/openapi.yaml:3009`
+- Source: `api/library/routes.js:157` · Spec: `api/openapi.yaml:3016`
 - Auth: session · CSRF: not checked (GET)
 - Requires: LIBRARY=on (else 404 sharing-off)
 - Request: -
@@ -1976,7 +1979,7 @@ Auth vocabulary:
 
 #### `POST /api/shared`
 
-- Source: `api/library/routes.js:162` · Spec: `api/openapi.yaml:2956`
+- Source: `api/library/routes.js:162` · Spec: `api/openapi.yaml:2963`
 - Auth: session · CSRF: origin-check (bypassed by an authenticating Bearer with no cookie)
 - Requires: LIBRARY=on (else 404 sharing-off)
 - Request: {type, payload, consent:{own:true, v, hash}, title?, desc?, lang?, gymId?, src?}
@@ -1986,7 +1989,7 @@ Auth vocabulary:
 
 #### `PATCH /api/shared/{id}`
 
-- Source: `api/library/routes.js:196` · Spec: `api/openapi.yaml:3018`
+- Source: `api/library/routes.js:196` · Spec: `api/openapi.yaml:3025`
 - Auth: session (owner) · CSRF: origin-check (bypassed by an authenticating Bearer with no cookie)
 - Requires: LIBRARY=on (else 404 sharing-off)
 - Request: If-Match: <rev> (or body.rev); {title?, desc?, lang?, payload?}
@@ -1996,7 +1999,7 @@ Auth vocabulary:
 
 #### `DELETE /api/shared/{id}`
 
-- Source: `api/library/routes.js:226` · Spec: `api/openapi.yaml:3044`
+- Source: `api/library/routes.js:226` · Spec: `api/openapi.yaml:3051`
 - Auth: session (owner) · CSRF: origin-check (bypassed by an authenticating Bearer with no cookie)
 - Requires: LIBRARY=on (else 404 sharing-off)
 - Request: {}
@@ -2006,7 +2009,7 @@ Auth vocabulary:
 
 #### `POST /api/shared/{id}/import`
 
-- Source: `api/library/routes.js:237` · Spec: `api/openapi.yaml:3056`
+- Source: `api/library/routes.js:237` · Spec: `api/openapi.yaml:3063`
 - Auth: session · CSRF: origin-check (bypassed by an authenticating Bearer with no cookie)
 - Requires: LIBRARY=on (else 404 sharing-off)
 - Request: {}
@@ -2016,7 +2019,7 @@ Auth vocabulary:
 
 #### `GET /api/shared/media/{hash}`
 
-- Source: `api/library/routes.js:264` · Spec: `api/openapi.yaml:3114`
+- Source: `api/library/routes.js:264` · Spec: `api/openapi.yaml:3121`
 - Auth: session · CSRF: not checked (GET)
 - Requires: LIBRARY=on (else 404 sharing-off)
 - Request: -
@@ -2026,7 +2029,7 @@ Auth vocabulary:
 
 #### `POST /api/shared/{id}/report`
 
-- Source: `api/library/routes.js:274` · Spec: `api/openapi.yaml:3086`
+- Source: `api/library/routes.js:274` · Spec: `api/openapi.yaml:3093`
 - Auth: session · CSRF: origin-check (bypassed by an authenticating Bearer with no cookie)
 - Requires: LIBRARY=on (else 404 sharing-off)
 - Request: {reason: spam|offensive|not-theirs|licensed|personal|other, note?}
@@ -2038,7 +2041,7 @@ Auth vocabulary:
 
 #### `GET /api/trainer/members`
 
-- Source: `api/trainers/dashboard-routes.js:122` · Spec: `api/openapi.yaml:5581`
+- Source: `api/trainers/dashboard-routes.js:122` · Spec: `api/openapi.yaml:5588`
 - Auth: session (trainer) · CSRF: not checked (GET)
 - Requires: TRAINERS=1 (else 404 trainers-off)
 - Request: query: today (ISO, within 1.5 days of server), inactive 2..60
@@ -2048,7 +2051,7 @@ Auth vocabulary:
 
 #### `GET /api/trainer/member`
 
-- Source: `api/trainers/dashboard-routes.js:145` · Spec: `api/openapi.yaml:5614`
+- Source: `api/trainers/dashboard-routes.js:145` · Spec: `api/openapi.yaml:5621`
 - Auth: session (trainer or gym lead with a grant) · CSRF: not checked (GET)
 - Requires: TRAINERS=1 (else 404 trainers-off)
 - Request: query: id, before?, limit?, today?
@@ -2058,7 +2061,7 @@ Auth vocabulary:
 
 #### `GET /api/trainer/member/photo`
 
-- Source: `api/trainers/dashboard-routes.js:182` · Spec: `api/openapi.yaml:5649`
+- Source: `api/trainers/dashboard-routes.js:182` · Spec: `api/openapi.yaml:5656`
 - Auth: session (grant with photos) · CSRF: not checked (GET)
 - Requires: TRAINERS=1 (else 404 trainers-off)
 - Request: query: id, hash
@@ -2068,7 +2071,7 @@ Auth vocabulary:
 
 #### `POST /api/trainer/ops`
 
-- Source: `api/trainers/dashboard-routes.js:197` · Spec: `api/openapi.yaml:5688`
+- Source: `api/trainers/dashboard-routes.js:197` · Spec: `api/openapi.yaml:5695`
 - Auth: session (grant with apply/suggest) · CSRF: origin-check (bypassed by an authenticating Bearer with no cookie)
 - Requires: TRAINERS=1 (else 404 trainers-off)
 - Request: {memberId, ops:[...], message?}
@@ -2078,7 +2081,7 @@ Auth vocabulary:
 
 #### `POST /api/trainer/assign`
 
-- Source: `api/trainers/dashboard-routes.js:223` · Spec: `api/openapi.yaml:5728`
+- Source: `api/trainers/dashboard-routes.js:223` · Spec: `api/openapi.yaml:5735`
 - Auth: session (trainer) · CSRF: origin-check (bypassed by an authenticating Bearer with no cookie)
 - Requires: TRAINERS=1 (else 404 trainers-off)
 - Request: {memberIds:[1..50], routineId, day?: 0..6, message?}
@@ -2088,7 +2091,7 @@ Auth vocabulary:
 
 #### `POST /api/trainer/comment`
 
-- Source: `api/trainers/dashboard-routes.js:275` · Spec: `api/openapi.yaml:5769`
+- Source: `api/trainers/dashboard-routes.js:275` · Spec: `api/openapi.yaml:5776`
 - Auth: session (grant with workouts) · CSRF: origin-check (bypassed by an authenticating Bearer with no cookie)
 - Requires: TRAINERS=1 (else 404 trainers-off)
 - Request: {memberId, workoutId, text<=1000}
@@ -2098,7 +2101,7 @@ Auth vocabulary:
 
 #### `POST /api/trainer/leave-gym`
 
-- Source: `api/trainers/dashboard-routes.js:293` · Spec: `api/openapi.yaml:5809`
+- Source: `api/trainers/dashboard-routes.js:293` · Spec: `api/openapi.yaml:5816`
 - Auth: session (trainer) · CSRF: origin-check (bypassed by an authenticating Bearer with no cookie)
 - Requires: TRAINERS=1 (else 404 trainers-off)
 - Request: {gymId}
@@ -2108,7 +2111,7 @@ Auth vocabulary:
 
 #### `GET /api/gym`
 
-- Source: `api/trainers/dashboard-routes.js:306` · Spec: `api/openapi.yaml:5847`
+- Source: `api/trainers/dashboard-routes.js:306` · Spec: `api/openapi.yaml:5854`
 - Auth: session (gym lead) · CSRF: not checked (GET)
 - Requires: TRAINERS=1 (else 404 trainers-off)
 - Request: query: id, today?
@@ -2118,7 +2121,7 @@ Auth vocabulary:
 
 #### `POST /api/gym/code`
 
-- Source: `api/trainers/dashboard-routes.js:334` · Spec: `api/openapi.yaml:5875`
+- Source: `api/trainers/dashboard-routes.js:334` · Spec: `api/openapi.yaml:5882`
 - Auth: session (gym lead) · CSRF: origin-check (bypassed by an authenticating Bearer with no cookie)
 - Requires: TRAINERS=1 (else 404 trainers-off)
 - Request: {gymId, maxUses?, days?}
@@ -2128,7 +2131,7 @@ Auth vocabulary:
 
 #### `POST /api/gym/staff`
 
-- Source: `api/trainers/dashboard-routes.js:344` · Spec: `api/openapi.yaml:5915`
+- Source: `api/trainers/dashboard-routes.js:344` · Spec: `api/openapi.yaml:5922`
 - Auth: session (gym lead) · CSRF: origin-check (bypassed by an authenticating Bearer with no cookie)
 - Requires: TRAINERS=1 (else 404 trainers-off)
 - Request: {gymId, user (account id), on?:bool}
@@ -2138,7 +2141,7 @@ Auth vocabulary:
 
 #### `GET /api/sharing/inbox`
 
-- Source: `api/trainers/dashboard-routes.js:366` · Spec: `api/openapi.yaml:5955`
+- Source: `api/trainers/dashboard-routes.js:366` · Spec: `api/openapi.yaml:5962`
 - Auth: session (member) · CSRF: not checked (GET)
 - Requires: TRAINERS=1 (else 404 trainers-off)
 - Request: -
@@ -2148,7 +2151,7 @@ Auth vocabulary:
 
 #### `POST /api/sharing/inbox/seen`
 
-- Source: `api/trainers/dashboard-routes.js:383` · Spec: `api/openapi.yaml:6021`
+- Source: `api/trainers/dashboard-routes.js:383` · Spec: `api/openapi.yaml:6028`
 - Auth: session (member) · CSRF: origin-check (bypassed by an authenticating Bearer with no cookie)
 - Requires: TRAINERS=1 (else 404 trainers-off)
 - Request: {ids?:[...]}
@@ -2158,7 +2161,7 @@ Auth vocabulary:
 
 #### `POST /api/sharing/inbox/answer`
 
-- Source: `api/trainers/dashboard-routes.js:390` · Spec: `api/openapi.yaml:5980`
+- Source: `api/trainers/dashboard-routes.js:390` · Spec: `api/openapi.yaml:5987`
 - Auth: session (member) · CSRF: origin-check (bypassed by an authenticating Bearer with no cookie)
 - Requires: TRAINERS=1 (else 404 trainers-off)
 - Request: {id, accept:bool, consent?, lang?}
@@ -2168,7 +2171,7 @@ Auth vocabulary:
 
 #### `POST /api/sharing/undo`
 
-- Source: `api/trainers/dashboard-routes.js:436` · Spec: `api/openapi.yaml:6059`
+- Source: `api/trainers/dashboard-routes.js:436` · Spec: `api/openapi.yaml:6066`
 - Auth: session (member) · CSRF: origin-check (bypassed by an authenticating Bearer with no cookie)
 - Requires: TRAINERS=1 (else 404 trainers-off)
 - Request: {id, force?:bool}
@@ -2178,7 +2181,7 @@ Auth vocabulary:
 
 #### `GET /api/sharing/preview`
 
-- Source: `api/trainers/dashboard-routes.js:458` · Spec: `api/openapi.yaml:6098`
+- Source: `api/trainers/dashboard-routes.js:458` · Spec: `api/openapi.yaml:6105`
 - Auth: session (member) · CSRF: not checked (GET)
 - Requires: TRAINERS=1 (else 404 trainers-off)
 - Request: query: grant, today?
@@ -2188,7 +2191,7 @@ Auth vocabulary:
 
 #### `GET /api/sharing`
 
-- Source: `api/trainers/routes.js:111` · Spec: `api/openapi.yaml:5116`
+- Source: `api/trainers/routes.js:111` · Spec: `api/openapi.yaml:5123`
 - Auth: session (member) · CSRF: not checked (GET)
 - Requires: TRAINERS=1 (else 404 trainers-off)
 - Request: -
@@ -2198,7 +2201,7 @@ Auth vocabulary:
 
 #### `POST /api/sharing/code`
 
-- Source: `api/trainers/routes.js:130` · Spec: `api/openapi.yaml:5143`
+- Source: `api/trainers/routes.js:130` · Spec: `api/openapi.yaml:5150`
 - Auth: session (member) · CSRF: origin-check (bypassed by an authenticating Bearer with no cookie)
 - Requires: TRAINERS=1 (else 404 trainers-off)
 - Request: {code}
@@ -2208,7 +2211,7 @@ Auth vocabulary:
 
 #### `POST /api/sharing/connect`
 
-- Source: `api/trainers/routes.js:148` · Spec: `api/openapi.yaml:5178`
+- Source: `api/trainers/routes.js:148` · Spec: `api/openapi.yaml:5185`
 - Auth: session (member) · CSRF: origin-check (bypassed by an authenticating Bearer with no cookie)
 - Requires: TRAINERS=1 (else 404 trainers-off)
 - Request: {code, consent:{v,hash}, scopes?, leadScopes?, lang?}
@@ -2218,7 +2221,7 @@ Auth vocabulary:
 
 #### `POST /api/sharing/decline`
 
-- Source: `api/trainers/routes.js:171` · Spec: `api/openapi.yaml:5217`
+- Source: `api/trainers/routes.js:171` · Spec: `api/openapi.yaml:5224`
 - Auth: session (member) · CSRF: origin-check (bypassed by an authenticating Bearer with no cookie)
 - Requires: TRAINERS=1 (else 404 trainers-off)
 - Request: {code}
@@ -2228,7 +2231,7 @@ Auth vocabulary:
 
 #### `POST /api/sharing/update`
 
-- Source: `api/trainers/routes.js:178` · Spec: `api/openapi.yaml:5250`
+- Source: `api/trainers/routes.js:178` · Spec: `api/openapi.yaml:5257`
 - Auth: session (member) · CSRF: origin-check (bypassed by an authenticating Bearer with no cookie)
 - Requires: TRAINERS=1 (else 404 trainers-off)
 - Request: {id, scopes, consent, lang?}
@@ -2238,7 +2241,7 @@ Auth vocabulary:
 
 #### `POST /api/sharing/disconnect`
 
-- Source: `api/trainers/routes.js:188` · Spec: `api/openapi.yaml:5287`
+- Source: `api/trainers/routes.js:188` · Spec: `api/openapi.yaml:5294`
 - Auth: session (member) · CSRF: origin-check (bypassed by an authenticating Bearer with no cookie)
 - Requires: TRAINERS=1 (else 404 trainers-off)
 - Request: {id}
@@ -2248,7 +2251,7 @@ Auth vocabulary:
 
 #### `POST /api/sharing/leave`
 
-- Source: `api/trainers/routes.js:199` · Spec: `api/openapi.yaml:5321`
+- Source: `api/trainers/routes.js:199` · Spec: `api/openapi.yaml:5328`
 - Auth: session (member) · CSRF: origin-check (bypassed by an authenticating Bearer with no cookie)
 - Requires: TRAINERS=1 (else 404 trainers-off)
 - Request: {gymId}
@@ -2258,7 +2261,7 @@ Auth vocabulary:
 
 #### `GET /api/sharing/log`
 
-- Source: `api/trainers/routes.js:210` · Spec: `api/openapi.yaml:5355`
+- Source: `api/trainers/routes.js:210` · Spec: `api/openapi.yaml:5362`
 - Auth: session (member) · CSRF: not checked (GET)
 - Requires: TRAINERS=1 (else 404 trainers-off)
 - Request: query: before, limit 1..200
@@ -2268,7 +2271,7 @@ Auth vocabulary:
 
 #### `GET /api/sharing/export`
 
-- Source: `api/trainers/routes.js:218` · Spec: `api/openapi.yaml:5392`
+- Source: `api/trainers/routes.js:218` · Spec: `api/openapi.yaml:5399`
 - Auth: session (member) · CSRF: not checked (GET)
 - Requires: TRAINERS=1 (else 404 trainers-off)
 - Request: -
@@ -2278,7 +2281,7 @@ Auth vocabulary:
 
 #### `GET /api/trainer`
 
-- Source: `api/trainers/routes.js:226` · Spec: `api/openapi.yaml:5418`
+- Source: `api/trainers/routes.js:226` · Spec: `api/openapi.yaml:5425`
 - Auth: session (trainer) · CSRF: not checked (GET)
 - Requires: TRAINERS=1 (else 404 trainers-off)
 - Request: -
@@ -2288,7 +2291,7 @@ Auth vocabulary:
 
 #### `POST /api/trainer/codes`
 
-- Source: `api/trainers/routes.js:245` · Spec: `api/openapi.yaml:5445`
+- Source: `api/trainers/routes.js:245` · Spec: `api/openapi.yaml:5452`
 - Auth: session (trainer) · CSRF: origin-check (bypassed by an authenticating Bearer with no cookie)
 - Requires: TRAINERS=1 (else 404 trainers-off)
 - Request: {gymId?, maxUses?, days?}
@@ -2298,7 +2301,7 @@ Auth vocabulary:
 
 #### `POST /api/trainer/codes/revoke`
 
-- Source: `api/trainers/routes.js:255` · Spec: `api/openapi.yaml:5481`
+- Source: `api/trainers/routes.js:255` · Spec: `api/openapi.yaml:5488`
 - Auth: session (trainer) · CSRF: origin-check (bypassed by an authenticating Bearer with no cookie)
 - Requires: TRAINERS=1 (else 404 trainers-off)
 - Request: {id}
@@ -2308,7 +2311,7 @@ Auth vocabulary:
 
 #### `POST /api/trainer/requests/answer`
 
-- Source: `api/trainers/routes.js:261` · Spec: `api/openapi.yaml:5514`
+- Source: `api/trainers/routes.js:261` · Spec: `api/openapi.yaml:5521`
 - Auth: session (trainer) · CSRF: origin-check (bypassed by an authenticating Bearer with no cookie)
 - Requires: TRAINERS=1 (else 404 trainers-off)
 - Request: {id, accept:bool}
@@ -2318,7 +2321,7 @@ Auth vocabulary:
 
 #### `POST /api/trainer/disconnect`
 
-- Source: `api/trainers/routes.js:270` · Spec: `api/openapi.yaml:5548`
+- Source: `api/trainers/routes.js:270` · Spec: `api/openapi.yaml:5555`
 - Auth: session (trainer) · CSRF: origin-check (bypassed by an authenticating Bearer with no cookie)
 - Requires: TRAINERS=1 (else 404 trainers-off)
 - Request: {id}
@@ -2328,7 +2331,7 @@ Auth vocabulary:
 
 #### `GET /api/admin/gyms`
 
-- Source: `api/trainers/routes.js:282` · Spec: `api/openapi.yaml:6125`
+- Source: `api/trainers/routes.js:282` · Spec: `api/openapi.yaml:6132`
 - Auth: admin · CSRF: not checked (GET)
 - Requires: TRAINERS=1 (else 404 trainers-off)
 - Request: -
@@ -2338,7 +2341,7 @@ Auth vocabulary:
 
 #### `POST /api/admin/gyms/new`
 
-- Source: `api/trainers/routes.js:293` · Spec: `api/openapi.yaml:6151`
+- Source: `api/trainers/routes.js:293` · Spec: `api/openapi.yaml:6158`
 - Auth: admin · CSRF: origin-check (bypassed by an authenticating Bearer with no cookie)
 - Requires: TRAINERS=1 (else 404 trainers-off)
 - Request: {name, contact?}
@@ -2348,7 +2351,7 @@ Auth vocabulary:
 
 #### `POST /api/admin/gyms/update`
 
-- Source: `api/trainers/routes.js:303` · Spec: `api/openapi.yaml:6186`
+- Source: `api/trainers/routes.js:303` · Spec: `api/openapi.yaml:6193`
 - Auth: admin · CSRF: origin-check (bypassed by an authenticating Bearer with no cookie)
 - Requires: TRAINERS=1 (else 404 trainers-off)
 - Request: {id, name?, contact?, disabled?}
@@ -2358,7 +2361,7 @@ Auth vocabulary:
 
 #### `POST /api/admin/gyms/staff`
 
-- Source: `api/trainers/routes.js:314` · Spec: `api/openapi.yaml:6222`
+- Source: `api/trainers/routes.js:314` · Spec: `api/openapi.yaml:6229`
 - Auth: admin · CSRF: origin-check (bypassed by an authenticating Bearer with no cookie)
 - Requires: TRAINERS=1 (else 404 trainers-off)
 - Request: {gymId, userId, role: lead|trainer, on?:bool}
@@ -2368,7 +2371,7 @@ Auth vocabulary:
 
 #### `POST /api/admin/user/trainer`
 
-- Source: `api/trainers/routes.js:332` · Spec: `api/openapi.yaml:6259`
+- Source: `api/trainers/routes.js:332` · Spec: `api/openapi.yaml:6266`
 - Auth: admin · CSRF: origin-check (bypassed by an authenticating Bearer with no cookie)
 - Requires: TRAINERS=1 (else 404 trainers-off)
 - Request: {id, free:bool}
