@@ -239,8 +239,11 @@ export async function startPhoneWorkout ({ useStore, useUI, apply, watch }) {
   // The running session: { wid, start } or null. The rests of its workout, kept across a reload.
   let running = null
   let rests = {}
+  // The workout the rests belong to: the running session's, and still the same one while iOS has
+  // ended its session and the page starts it again (its rest timer is followed meanwhile).
+  let restsWid = null
   const saved = readRests()
-  const keepRests = () => { if (running) writeRests({ wid: running.wid, rests }) }
+  const keepRests = () => { if (restsWid) writeRests({ wid: restsWid, rests }) }
   let waitTm = null, settleTm = null, busy = Promise.resolve()
   let recovered = false
   // Sessions started again for a workout whose session iOS ended on its own (another workout took
@@ -279,6 +282,7 @@ export async function startPhoneWorkout ({ useStore, useUI, apply, watch }) {
     if (w) await measure(r, w, Number(w.end) || Date.now())
     writeRests(null)
     rests = {}
+    restsWid = null
     const how = w ? { save: true, ...(Number(w.end) > 0 ? { at: Number(w.end) } : {}), ...(w.name ? { title: String(w.name) } : {}) }
       : save ? { save: false, discarded: true } : { save: false }
     try { await p.PW.end({ wid: r.wid, ...how }) } catch { /* the session ends with the app */ }
@@ -300,6 +304,7 @@ export async function startPhoneWorkout ({ useStore, useUI, apply, watch }) {
         if (r.wid) {
           running = { wid: r.wid, start: Number(r.start) || Date.now() }
           rests = saved && saved.wid === r.wid && saved.rests && typeof saved.rests === 'object' ? saved.rests : {}
+          restsWid = r.wid
         }
       } catch { /* nothing to recover */ }
     }
@@ -341,8 +346,9 @@ export async function startPhoneWorkout ({ useStore, useUI, apply, watch }) {
         if (!res?.ok) { restarts.set(A.id, (restarts.get(A.id) || 0) + 1); return }
         running = { wid: A.id, start: Number(res.start) || Date.now() }
         // The same workout started again (iOS ended its session): its rests so far stay, so a rest
-        // timer running across the restart still gets its heart rate. A new workout starts with none.
-        if (!restarts.has(A.id)) rests = {}
+        // timer running across the restart still gets its heart rate. Another workout starts with
+        // none, whatever it went through before (a start of its own that did not take).
+        if (restsWid !== A.id) { rests = {}; restsWid = A.id }
         keepRests()
         // And the deadline the ended session had (the "Still training?" grace), which iOS took with it.
         if (restarts.has(A.id) && lastDeadline?.wid === A.id && lastDeadline.endBy > Date.now()) {
@@ -375,10 +381,14 @@ export async function startPhoneWorkout ({ useStore, useUI, apply, watch }) {
     }
   })
   const offUI = useUI.subscribe((s, prev) => {
-    if (s.timer === prev.timer || !running) return
+    if (s.timer === prev.timer) return
+    // While a session runs, or while its workout waits for one started again (a restart that did
+    // not take yet): a rest that ends meanwhile still closes.
+    const waiting = !running && restsWid && getS()?.active?.id === restsWid
+    if (!running && !waiting) return
     noteRest(rests, prev.timer, s.timer)
     keepRests()
-    settle()
+    if (running) settle()
   })
   const offClaim = watch?.onClaim?.(() => evaluate()) || (() => {})
   // iOS ended the session on its own: decided again straight away.
