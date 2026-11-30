@@ -533,13 +533,13 @@ function debriefText(S, forIdx, forSet, next, marks, long, { drop = 0, minimal =
   const work = entry.sets.filter(x => !isWarmupRow(x) && x.side !== 'R')
   const left = work.filter(notDone).length
   const problem = o.outcome === 'short' || o.outcome === 'hard'
-  if (minimal && !problem) { marks.push(() => { tsaid.run = 0 }); return t('{0}.', cnt) } // a short set keeps its next step
+  if (minimal && !problem) { marks.push(() => { tsaid.run = 0 }); return [t('{0}.', cnt), left === 0 && nextTimeLine(S, entry, forIdx, row, false)].filter(Boolean).join(' ') } // a short set keeps its next step, R115: the last set what it moves to
   const parts = []
   let beatText = ''
   let event = problem // the debrief says more than the reps and what is left (R96)
-  if (o.outcome === 'beat' && drop < 6 && (o.beat.kind !== 'weight' || !tsaid.weight.has(forIdx))) {
+  if (o.outcome === 'beat' && drop < 6 && !tsaid.weight.has(forIdx)) { // R114: any beat, once per exercise
     beatText = beatLine(S, entry, o.beat)
-    if (o.beat.kind === 'weight') marks.push(() => tsaid.weight.add(forIdx))
+    marks.push(() => tsaid.weight.add(forIdx))
   }
   if (o.outcome === 'short') parts.push(shortSetsOn(S) ? t('{0}.', cnt) : t(TRAINER.shortPlain), shortSetsOn(S) && drop < 4 && firstDayLine(S, entry, row, forIdx, marks))
   else if (o.outcome === 'hard') parts.push(t(TRAINER.allOfIt, cnt))

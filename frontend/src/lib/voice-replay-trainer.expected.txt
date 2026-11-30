@@ -281,7 +281,7 @@
 2026-09-07 09:39:02 rest [Lateral raise set 1/4 8x13/13 rest 40]: 8 kilos for 13 reps.
 2026-09-07 09:39:30 call [Lateral raise set 1/4 8x13/13 rest 40]: 10 seconds
 2026-09-07 09:39:40 go [Lateral raise set 1/4 8x13/13 rest 40]: When you’re ready.
-2026-09-07 09:40:12 rest [Lateral raise set 2/4 8x13/13 rest 40]: 13. 1 rep more than last time. 2 sets left.
+2026-09-07 09:40:12 rest [Lateral raise set 2/4 8x13/13 rest 40]: 13 and 13. 2 sets left.
 2026-09-07 09:40:12 rest [Lateral raise set 2/4 8x13/13 rest 40]: 8 kilos for 13 reps.
 2026-09-07 09:40:40 call [Lateral raise set 2/4 8x13/13 rest 40]: 10 seconds
 2026-09-07 09:40:50 go [Lateral raise set 2/4 8x13/13 rest 40]: When you’re ready.
@@ -289,7 +289,7 @@
 2026-09-07 09:41:22 rest [Lateral raise set 3/4 8x13/13 rest 40]: 8 kilos for 13 reps.
 2026-09-07 09:41:50 call [Lateral raise set 3/4 8x13/13 rest 40]: 10 seconds
 2026-09-07 09:42:00 go [Lateral raise set 3/4 8x13/13 rest 40]: When you’re ready.
-2026-09-07 09:43:00 finish: Done in 38 minutes. About 5.5 tonnes lifted this week, more than at this point last week. 22 weeks in a row. Tomorrow is a rest day. Good work.
+2026-09-07 09:43:00 finish: Done in 38 minutes. About 5.5 tonnes lifted this week, more than at this point last week. Tomorrow is a rest day. Good work.
 2026-09-09 15:05:00 start: Good afternoon. Welcome to Pull A, workout 2 of 4 this week. Your estimated max on Row is up 3 kilos over 4 weeks.
 2026-09-09 15:05:00 brief: Row. Last time, 47.5 kilos for 8 reps. Today, 50 kilos. 2 warm-up sets, building up to 37.5 kilos. Then 4 sets of 8 reps.
 2026-09-09 15:06:50 call [Row warm-up 1/2 25x8/8 rest 60]: 37.5 kilos for 8 reps. 10 seconds.
@@ -327,15 +327,15 @@
 2026-09-09 15:25:02 rest [Curl set 1/4 15x11/11 rest 40]: 15 kilos for 11 reps.
 2026-09-09 15:25:30 call [Curl set 1/4 15x11/11 rest 40]: 10 seconds
 2026-09-09 15:25:40 go [Curl set 1/4 15x11/11 rest 40]: When you’re ready.
-2026-09-09 15:26:12 rest [Curl set 2/4 15x11/11 rest 40]: 11. 1 rep more than last time. 2 sets left.
+2026-09-09 15:26:12 rest [Curl set 2/4 15x11/11 rest 40]: 11 and 11. 2 sets left.
 2026-09-09 15:26:12 rest [Curl set 2/4 15x11/11 rest 40]: 15 kilos for 11 reps.
 2026-09-09 15:26:40 call [Curl set 2/4 15x11/11 rest 40]: 10 seconds
 2026-09-09 15:26:50 go [Curl set 2/4 15x11/11 rest 40]: When you’re ready.
-2026-09-09 15:27:22 rest [Curl set 3/4 15x11/11 rest 40]: 11. 1 rep more than last time. 1 set left.
+2026-09-09 15:27:22 rest [Curl set 3/4 15x11/11 rest 40]: 11, 11 and 11. 1 set left.
 2026-09-09 15:27:22 rest [Curl set 3/4 15x11/11 rest 40]: 15 kilos for 11 reps.
 2026-09-09 15:27:50 call [Curl set 3/4 15x11/11 rest 40]: 10 seconds
 2026-09-09 15:28:00 go [Curl set 3/4 15x11/11 rest 40]: When you’re ready.
-2026-09-09 15:28:32 rest [Curl set 4/4 15x11/11 rest 40]: 11. 1 rep more than last time.
+2026-09-09 15:28:32 rest [Curl set 4/4 15x11/11 rest 40]: 11.
 2026-09-09 15:28:32 brief: Calf raise. 4 sets of 12 reps at 60 kilos.
 2026-09-09 15:29:00 call [Curl set 4/4 15x11/11 rest 40]: 10 seconds
 2026-09-09 15:29:10 go [Curl set 4/4 15x11/11 rest 40]: When you’re ready.
@@ -348,7 +348,7 @@
 2026-09-09 15:32:42 rest [Calf raise set 3/4 60x12/12 rest 60]: 12, 12 and 12. All 12 on the last one and it moves to 62.5 kilos.
 2026-09-09 15:33:30 call [Calf raise set 3/4 60x12/12 rest 60]: 60 kilos for 12 reps. 10 seconds.
 2026-09-09 15:33:40 go [Calf raise set 3/4 60x12/12 rest 60]: When you’re ready.
-2026-09-09 15:34:40 finish: Done in 29 minutes. About 13 tonnes lifted this week, more than at this point last week. 2 more to hit your week. Tomorrow is a rest day. Well done today.
+2026-09-09 15:34:40 finish: Done in 29 minutes. About 13 tonnes lifted this week, more than at this point last week. Tomorrow is a rest day. Well done today.
 2026-09-12 20:05:00 start: Good evening. Welcome to Upper, workout 3 of 4 this week. Your estimated max on Barbell bench press is up 6 kilos over 4 weeks.
 2026-09-12 20:05:00 brief: Barbell bench press. Last time, 82 kilos for 8 reps. Today, 84.5 kilos. 2 warm-up sets, building up to 60 kilos. Then 4 sets of 8 reps.
 2026-09-12 20:06:50 call [Barbell bench press warm-up 1/2 40x8/8 rest 60]: 60 kilos for 8 reps. 10 seconds.
@@ -399,11 +399,11 @@
 2026-09-12 20:37:02 rest [Curl set 1/4 15x11/11 rest 40]: 15 kilos for 11 reps.
 2026-09-12 20:37:30 call [Curl set 1/4 15x11/11 rest 40]: 10 seconds
 2026-09-12 20:37:40 go [Curl set 1/4 15x11/11 rest 40]: When you’re ready.
-2026-09-12 20:38:12 rest [Curl set 2/4 15x11/11 rest 40]: 11. 1 rep more than last time. 2 sets left.
+2026-09-12 20:38:12 rest [Curl set 2/4 15x11/11 rest 40]: 11 and 11. 2 sets left.
 2026-09-12 20:38:12 rest [Curl set 2/4 15x11/11 rest 40]: 15 kilos for 11 reps.
 2026-09-12 20:38:40 call [Curl set 2/4 15x11/11 rest 40]: 10 seconds
 2026-09-12 20:38:50 go [Curl set 2/4 15x11/11 rest 40]: When you’re ready.
-2026-09-12 20:39:22 rest [Curl set 3/4 15x11/11 rest 40]: 11. 1 rep more than last time. 1 set left.
+2026-09-12 20:39:22 rest [Curl set 3/4 15x11/11 rest 40]: 11, 11 and 11. 1 set left.
 2026-09-12 20:39:22 rest [Curl set 3/4 15x11/11 rest 40]: 15 kilos for 11 reps.
 2026-09-12 20:39:50 call [Curl set 3/4 15x11/11 rest 40]: 10 seconds
 2026-09-12 20:40:00 go [Curl set 3/4 15x11/11 rest 40]: When you’re ready.
@@ -458,11 +458,11 @@
 2026-09-14 06:39:02 rest [Lateral raise set 1/4 8x14/14 rest 40]: 8 kilos for 14 reps.
 2026-09-14 06:39:30 call [Lateral raise set 1/4 8x14/14 rest 40]: 10 seconds
 2026-09-14 06:39:40 go [Lateral raise set 1/4 8x14/14 rest 40]: When you’re ready.
-2026-09-14 06:40:12 rest [Lateral raise set 2/4 8x14/14 rest 40]: 14. 1 rep more than last time. 2 sets left.
+2026-09-14 06:40:12 rest [Lateral raise set 2/4 8x14/14 rest 40]: 14 and 14. 2 sets left.
 2026-09-14 06:40:12 rest [Lateral raise set 2/4 8x14/14 rest 40]: 8 kilos for 14 reps.
 2026-09-14 06:40:40 call [Lateral raise set 2/4 8x14/14 rest 40]: 10 seconds
 2026-09-14 06:40:50 go [Lateral raise set 2/4 8x14/14 rest 40]: When you’re ready.
-2026-09-14 06:41:22 rest [Lateral raise set 3/4 8x14/14 rest 40]: 14. 1 rep more than last time. 1 set left.
+2026-09-14 06:41:22 rest [Lateral raise set 3/4 8x14/14 rest 40]: 14, 14 and 14. 1 set left.
 2026-09-14 06:41:22 rest [Lateral raise set 3/4 8x14/14 rest 40]: 8 kilos for 14 reps.
 2026-09-14 06:41:50 call [Lateral raise set 3/4 8x14/14 rest 40]: 10 seconds
 2026-09-14 06:42:00 go [Lateral raise set 3/4 8x14/14 rest 40]: When you’re ready.
@@ -504,15 +504,15 @@
 2026-09-16 07:25:02 rest [Curl set 1/4 15x12/12 rest 40]: 15 kilos for 12 reps.
 2026-09-16 07:25:30 call [Curl set 1/4 15x12/12 rest 40]: 10 seconds
 2026-09-16 07:25:40 go [Curl set 1/4 15x12/12 rest 40]: When you’re ready.
-2026-09-16 07:26:12 rest [Curl set 2/4 15x12/12 rest 40]: 12. 1 rep more than last time. 2 sets left.
+2026-09-16 07:26:12 rest [Curl set 2/4 15x12/12 rest 40]: 12 and 12. 2 sets left.
 2026-09-16 07:26:12 rest [Curl set 2/4 15x12/12 rest 40]: 15 kilos for 12 reps.
 2026-09-16 07:26:40 call [Curl set 2/4 15x12/12 rest 40]: 10 seconds
 2026-09-16 07:26:50 go [Curl set 2/4 15x12/12 rest 40]: When you’re ready.
-2026-09-16 07:27:22 rest [Curl set 3/4 15x12/12 rest 40]: 12. 1 rep more than last time. All 12 on the last one and it moves to 16 kilos.
+2026-09-16 07:27:22 rest [Curl set 3/4 15x12/12 rest 40]: 12, 12 and 12. All 12 on the last one and it moves to 16 kilos.
 2026-09-16 07:27:22 rest [Curl set 3/4 15x12/12 rest 40]: 15 kilos for 12 reps.
 2026-09-16 07:27:50 call [Curl set 3/4 15x12/12 rest 40]: 10 seconds
 2026-09-16 07:28:00 go [Curl set 3/4 15x12/12 rest 40]: When you’re ready.
-2026-09-16 07:28:32 rest [Curl set 4/4 15x12/12 rest 40]: 12. 1 rep more than last time. It moves to 16 kilos next time.
+2026-09-16 07:28:32 rest [Curl set 4/4 15x12/12 rest 40]: 12, 12, 12 and 12. It moves to 16 kilos next time.
 2026-09-16 07:28:32 brief: Calf raise. 4 sets of 12 reps at 62.5 kilos.
 2026-09-16 07:29:00 call [Curl set 4/4 15x12/12 rest 40]: 10 seconds
 2026-09-16 07:29:10 go [Curl set 4/4 15x12/12 rest 40]: When you’re ready.
@@ -632,11 +632,11 @@
 2026-09-21 18:39:02 rest [Lateral raise set 1/4 8x15/15 rest 40]: 8 kilos for 15 reps.
 2026-09-21 18:39:30 call [Lateral raise set 1/4 8x15/15 rest 40]: 10 seconds
 2026-09-21 18:39:40 go [Lateral raise set 1/4 8x15/15 rest 40]: When you’re ready.
-2026-09-21 18:40:12 rest [Lateral raise set 2/4 8x15/15 rest 40]: 15. 1 rep more than last time. 2 sets left.
+2026-09-21 18:40:12 rest [Lateral raise set 2/4 8x15/15 rest 40]: 15 and 15. 2 sets left.
 2026-09-21 18:40:12 rest [Lateral raise set 2/4 8x15/15 rest 40]: 8 kilos for 15 reps.
 2026-09-21 18:40:40 call [Lateral raise set 2/4 8x15/15 rest 40]: 10 seconds
 2026-09-21 18:40:50 go [Lateral raise set 2/4 8x15/15 rest 40]: When you’re ready.
-2026-09-21 18:41:22 rest [Lateral raise set 3/4 8x15/15 rest 40]: 15. 1 rep more than last time. All 15 on the last one and it moves to 9 kilos.
+2026-09-21 18:41:22 rest [Lateral raise set 3/4 8x15/15 rest 40]: 15, 15 and 15. All 15 on the last one and it moves to 9 kilos.
 2026-09-21 18:41:22 rest [Lateral raise set 3/4 8x15/15 rest 40]: 8 kilos for 15 reps.
 2026-09-21 18:41:50 call [Lateral raise set 3/4 8x15/15 rest 40]: 10 seconds
 2026-09-21 18:42:00 go [Lateral raise set 3/4 8x15/15 rest 40]: When you’re ready.
@@ -806,11 +806,11 @@
 2026-09-26 15:37:02 rest [Curl set 1/4 15x12/12 rest 40]: 15 kilos for 12 reps.
 2026-09-26 15:37:30 call [Curl set 1/4 15x12/12 rest 40]: 10 seconds
 2026-09-26 15:37:40 go [Curl set 1/4 15x12/12 rest 40]: When you’re ready.
-2026-09-26 15:38:12 rest [Curl set 2/4 15x12/12 rest 40]: 12. 1 rep more than last time. 2 sets left.
+2026-09-26 15:38:12 rest [Curl set 2/4 15x12/12 rest 40]: 12 and 12. 2 sets left.
 2026-09-26 15:38:12 rest [Curl set 2/4 15x12/12 rest 40]: 15 kilos for 12 reps.
 2026-09-26 15:38:40 call [Curl set 2/4 15x12/12 rest 40]: 10 seconds
 2026-09-26 15:38:50 go [Curl set 2/4 15x12/12 rest 40]: When you’re ready.
-2026-09-26 15:39:22 rest [Curl set 3/4 15x12/12 rest 40]: 12. 1 rep more than last time. All 12 on the last one and it moves to 16 kilos.
+2026-09-26 15:39:22 rest [Curl set 3/4 15x12/12 rest 40]: 12, 12 and 12. All 12 on the last one and it moves to 16 kilos.
 2026-09-26 15:39:22 rest [Curl set 3/4 15x12/12 rest 40]: 15 kilos for 12 reps.
 2026-09-26 15:39:50 call [Curl set 3/4 15x12/12 rest 40]: 10 seconds
 2026-09-26 15:40:00 go [Curl set 3/4 15x12/12 rest 40]: When you’re ready.
@@ -1039,11 +1039,11 @@
 2026-10-19 12:39:02 rest [Lateral raise set 1/4 9x13/13 rest 40]: 9 kilos for 13 reps.
 2026-10-19 12:39:30 call [Lateral raise set 1/4 9x13/13 rest 40]: 10 seconds
 2026-10-19 12:39:40 go [Lateral raise set 1/4 9x13/13 rest 40]: When you’re ready.
-2026-10-19 12:40:12 rest [Lateral raise set 2/4 9x13/13 rest 40]: 13. 1 rep more than last time. 2 sets left.
+2026-10-19 12:40:12 rest [Lateral raise set 2/4 9x13/13 rest 40]: 13 and 13. 2 sets left.
 2026-10-19 12:40:12 rest [Lateral raise set 2/4 9x13/13 rest 40]: 9 kilos for 13 reps.
 2026-10-19 12:40:40 call [Lateral raise set 2/4 9x13/13 rest 40]: 10 seconds
 2026-10-19 12:40:50 go [Lateral raise set 2/4 9x13/13 rest 40]: When you’re ready.
-2026-10-19 12:41:22 rest [Lateral raise set 3/4 9x13/13 rest 40]: 13. 1 rep more than last time. 1 set left.
+2026-10-19 12:41:22 rest [Lateral raise set 3/4 9x13/13 rest 40]: 13, 13 and 13. 1 set left.
 2026-10-19 12:41:22 rest [Lateral raise set 3/4 9x13/13 rest 40]: 9 kilos for 13 reps.
 2026-10-19 12:41:50 call [Lateral raise set 3/4 9x13/13 rest 40]: 10 seconds
 2026-10-19 12:42:00 go [Lateral raise set 3/4 9x13/13 rest 40]: When you’re ready.
@@ -1054,15 +1054,15 @@
 2026-10-20 18:06:02 rest [Curl set 1/4 16x11/11 rest 40]: 16 kilos for 11 reps.
 2026-10-20 18:06:30 call [Curl set 1/4 16x11/11 rest 40]: 10 seconds
 2026-10-20 18:06:40 go [Curl set 1/4 16x11/11 rest 40]: When you’re ready.
-2026-10-20 18:07:12 rest [Curl set 2/4 16x11/11 rest 40]: 11. 1 rep more than last time. 2 sets left.
+2026-10-20 18:07:12 rest [Curl set 2/4 16x11/11 rest 40]: 11 and 11. 2 sets left.
 2026-10-20 18:07:12 rest [Curl set 2/4 16x11/11 rest 40]: 16 kilos for 11 reps.
 2026-10-20 18:07:40 call [Curl set 2/4 16x11/11 rest 40]: 10 seconds
 2026-10-20 18:07:50 go [Curl set 2/4 16x11/11 rest 40]: When you’re ready.
-2026-10-20 18:08:22 rest [Curl set 3/4 16x11/11 rest 40]: 11. 1 rep more than last time. 1 set left.
+2026-10-20 18:08:22 rest [Curl set 3/4 16x11/11 rest 40]: 11, 11 and 11. 1 set left.
 2026-10-20 18:08:22 rest [Curl set 3/4 16x11/11 rest 40]: 16 kilos for 11 reps.
 2026-10-20 18:08:50 call [Curl set 3/4 16x11/11 rest 40]: 10 seconds
 2026-10-20 18:09:00 go [Curl set 3/4 16x11/11 rest 40]: When you’re ready.
-2026-10-20 18:09:32 rest [Curl set 4/4 16x11/11 rest 40]: 11. 1 rep more than last time.
+2026-10-20 18:09:32 rest [Curl set 4/4 16x11/11 rest 40]: 11.
 2026-10-20 18:09:32 brief: Overhead press. 4 sets of 8 reps at 47.5 kilos.
 2026-10-20 18:10:00 call [Curl set 4/4 16x11/11 rest 40]: 10 seconds
 2026-10-20 18:10:10 go [Curl set 4/4 16x11/11 rest 40]: When you’re ready.
@@ -1113,15 +1113,15 @@
 2026-10-21 22:25:02 rest [Curl set 1/4 16x11/11 rest 40]: 16 kilos for 11 reps.
 2026-10-21 22:25:30 call [Curl set 1/4 16x11/11 rest 40]: 10 seconds
 2026-10-21 22:25:40 go [Curl set 1/4 16x11/11 rest 40]: When you’re ready.
-2026-10-21 22:26:12 rest [Curl set 2/4 16x11/11 rest 40]: 11. 1 rep more than last time. 2 sets left.
+2026-10-21 22:26:12 rest [Curl set 2/4 16x11/11 rest 40]: 11 and 11. 2 sets left.
 2026-10-21 22:26:12 rest [Curl set 2/4 16x11/11 rest 40]: 16 kilos for 11 reps.
 2026-10-21 22:26:40 call [Curl set 2/4 16x11/11 rest 40]: 10 seconds
 2026-10-21 22:26:50 go [Curl set 2/4 16x11/11 rest 40]: When you’re ready.
-2026-10-21 22:27:22 rest [Curl set 3/4 16x11/11 rest 40]: 11. 1 rep more than last time. 1 set left.
+2026-10-21 22:27:22 rest [Curl set 3/4 16x11/11 rest 40]: 11, 11 and 11. 1 set left.
 2026-10-21 22:27:22 rest [Curl set 3/4 16x11/11 rest 40]: 16 kilos for 11 reps.
 2026-10-21 22:27:50 call [Curl set 3/4 16x11/11 rest 40]: 10 seconds
 2026-10-21 22:28:00 go [Curl set 3/4 16x11/11 rest 40]: When you’re ready.
-2026-10-21 22:28:32 rest [Curl set 4/4 16x11/11 rest 40]: 11. 1 rep more than last time.
+2026-10-21 22:28:32 rest [Curl set 4/4 16x11/11 rest 40]: 11.
 2026-10-21 22:28:32 brief: Calf raise. 4 sets of 12 reps at 67.5 kilos.
 2026-10-21 22:29:00 call [Curl set 4/4 16x11/11 rest 40]: 10 seconds
 2026-10-21 22:29:10 go [Curl set 4/4 16x11/11 rest 40]: When you’re ready.
@@ -1241,11 +1241,11 @@
 2026-10-24 15:37:02 rest [Curl set 1/4 16x11/11 rest 40]: 16 kilos for 11 reps.
 2026-10-24 15:37:30 call [Curl set 1/4 16x11/11 rest 40]: 10 seconds
 2026-10-24 15:37:40 go [Curl set 1/4 16x11/11 rest 40]: When you’re ready.
-2026-10-24 15:38:12 rest [Curl set 2/4 16x11/11 rest 40]: 11. 1 rep more than last time. 2 sets left.
+2026-10-24 15:38:12 rest [Curl set 2/4 16x11/11 rest 40]: 11 and 11. 2 sets left.
 2026-10-24 15:38:12 rest [Curl set 2/4 16x11/11 rest 40]: 16 kilos for 11 reps.
 2026-10-24 15:38:40 call [Curl set 2/4 16x11/11 rest 40]: 10 seconds
 2026-10-24 15:38:50 go [Curl set 2/4 16x11/11 rest 40]: When you’re ready.
-2026-10-24 15:39:22 rest [Curl set 3/4 16x11/11 rest 40]: 11. 1 rep more than last time. 1 set left.
+2026-10-24 15:39:22 rest [Curl set 3/4 16x11/11 rest 40]: 11, 11 and 11. 1 set left.
 2026-10-24 15:39:22 rest [Curl set 3/4 16x11/11 rest 40]: 16 kilos for 11 reps.
 2026-10-24 15:39:50 call [Curl set 3/4 16x11/11 rest 40]: 10 seconds
 2026-10-24 15:40:00 go [Curl set 3/4 16x11/11 rest 40]: When you’re ready.
@@ -1300,7 +1300,7 @@
 2026-10-26 20:39:02 rest [Lateral raise set 1/4 9x14/14 rest 40]: 9 kilos for 14 reps.
 2026-10-26 20:39:30 call [Lateral raise set 1/4 9x14/14 rest 40]: 10 seconds
 2026-10-26 20:39:40 go [Lateral raise set 1/4 9x14/14 rest 40]: When you’re ready.
-2026-10-26 20:40:12 rest [Lateral raise set 2/4 9x14/14 rest 40]: 14. 1 rep more than last time. 2 sets left.
+2026-10-26 20:40:12 rest [Lateral raise set 2/4 9x14/14 rest 40]: 14 and 14. 2 sets left.
 2026-10-26 20:40:12 rest [Lateral raise set 2/4 9x14/14 rest 40]: 9 kilos for 14 reps.
 2026-10-26 20:40:40 call [Lateral raise set 2/4 9x14/14 rest 40]: 10 seconds
 2026-10-26 20:40:50 go [Lateral raise set 2/4 9x14/14 rest 40]: When you’re ready.
@@ -1346,15 +1346,15 @@
 2026-10-28 06:25:02 rest [Curl set 1/4 16x12/12 rest 40]: 16 kilos for 12 reps.
 2026-10-28 06:25:30 call [Curl set 1/4 16x12/12 rest 40]: 10 seconds
 2026-10-28 06:25:40 go [Curl set 1/4 16x12/12 rest 40]: When you’re ready.
-2026-10-28 06:26:12 rest [Curl set 2/4 16x12/12 rest 40]: 12. 1 rep more than last time. 2 sets left.
+2026-10-28 06:26:12 rest [Curl set 2/4 16x12/12 rest 40]: 12 and 12. 2 sets left.
 2026-10-28 06:26:12 rest [Curl set 2/4 16x12/12 rest 40]: 16 kilos for 12 reps.
 2026-10-28 06:26:40 call [Curl set 2/4 16x12/12 rest 40]: 10 seconds
 2026-10-28 06:26:50 go [Curl set 2/4 16x12/12 rest 40]: When you’re ready.
-2026-10-28 06:27:22 rest [Curl set 3/4 16x12/12 rest 40]: 12. 1 rep more than last time. All 12 on the last one and it moves to 17 kilos.
+2026-10-28 06:27:22 rest [Curl set 3/4 16x12/12 rest 40]: 12, 12 and 12. All 12 on the last one and it moves to 17 kilos.
 2026-10-28 06:27:22 rest [Curl set 3/4 16x12/12 rest 40]: 16 kilos for 12 reps.
 2026-10-28 06:27:50 call [Curl set 3/4 16x12/12 rest 40]: 10 seconds
 2026-10-28 06:28:00 go [Curl set 3/4 16x12/12 rest 40]: When you’re ready.
-2026-10-28 06:28:32 rest [Curl set 4/4 16x12/12 rest 40]: 12. 1 rep more than last time. It moves to 17 kilos next time.
+2026-10-28 06:28:32 rest [Curl set 4/4 16x12/12 rest 40]: 12, 12, 12 and 12. It moves to 17 kilos next time.
 2026-10-28 06:28:32 brief: Calf raise. 4 sets of 12 reps at 70 kilos.
 2026-10-28 06:29:00 call [Curl set 4/4 16x12/12 rest 40]: 10 seconds
 2026-10-28 06:29:10 go [Curl set 4/4 16x12/12 rest 40]: When you’re ready.
@@ -1474,11 +1474,11 @@
 2026-10-31 12:37:02 rest [Curl set 1/4 16x12/12 rest 40]: 16 kilos for 12 reps.
 2026-10-31 12:37:30 call [Curl set 1/4 16x12/12 rest 40]: 10 seconds
 2026-10-31 12:37:40 go [Curl set 1/4 16x12/12 rest 40]: When you’re ready.
-2026-10-31 12:38:12 rest [Curl set 2/4 16x12/12 rest 40]: 12. 1 rep more than last time. 2 sets left.
+2026-10-31 12:38:12 rest [Curl set 2/4 16x12/12 rest 40]: 12 and 12. 2 sets left.
 2026-10-31 12:38:12 rest [Curl set 2/4 16x12/12 rest 40]: 16 kilos for 12 reps.
 2026-10-31 12:38:40 call [Curl set 2/4 16x12/12 rest 40]: 10 seconds
 2026-10-31 12:38:50 go [Curl set 2/4 16x12/12 rest 40]: When you’re ready.
-2026-10-31 12:39:22 rest [Curl set 3/4 16x12/12 rest 40]: 12. 1 rep more than last time. All 12 on the last one and it moves to 17 kilos.
+2026-10-31 12:39:22 rest [Curl set 3/4 16x12/12 rest 40]: 12, 12 and 12. All 12 on the last one and it moves to 17 kilos.
 2026-10-31 12:39:22 rest [Curl set 3/4 16x12/12 rest 40]: 16 kilos for 12 reps.
 2026-10-31 12:39:50 call [Curl set 3/4 16x12/12 rest 40]: 10 seconds
 2026-10-31 12:40:00 go [Curl set 3/4 16x12/12 rest 40]: When you’re ready.
@@ -1533,7 +1533,7 @@
 2026-11-02 18:39:02 rest [Lateral raise set 1/4 9x15/15 rest 40]: 9 kilos for 15 reps.
 2026-11-02 18:39:30 call [Lateral raise set 1/4 9x15/15 rest 40]: 10 seconds
 2026-11-02 18:39:40 go [Lateral raise set 1/4 9x15/15 rest 40]: When you’re ready.
-2026-11-02 18:40:12 rest [Lateral raise set 2/4 9x15/15 rest 40]: 15. 1 rep more than last time. 2 sets left.
+2026-11-02 18:40:12 rest [Lateral raise set 2/4 9x15/15 rest 40]: 15 and 15. 2 sets left.
 2026-11-02 18:40:12 rest [Lateral raise set 2/4 9x15/15 rest 40]: 9 kilos for 15 reps.
 2026-11-02 18:40:40 call [Lateral raise set 2/4 9x15/15 rest 40]: 10 seconds
 2026-11-02 18:40:50 go [Lateral raise set 2/4 9x15/15 rest 40]: When you’re ready.

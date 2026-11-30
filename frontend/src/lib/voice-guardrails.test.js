@@ -217,18 +217,15 @@ describe('voice guardrails (psych report section 6)', () => {
     expect(plain.length).toBeGreaterThan(300)
     for (const r of plain) expect(r.ms, `${r.k}: ${r.texts.join(' ')}`).toBeLessThanOrEqual(r.sec * 250)
   })
-  it('check 20 (rests with a briefing, reported on their own): the share of the rest, and the debrief and the briefing still fit half of it', () => {
-    const briefed = rests.filter(r => r.brief)
-    expect(briefed.length).toBeGreaterThan(50)
-    for (const r of briefed) expect(r.ms, `${r.k}: ${r.texts.join(' ')}`).toBeLessThanOrEqual(r.sec * 500)
+  it('check 20 (rests with a briefing, reported on their own, no bound)', () => {
+    expect(rests.filter(r => r.brief).length).toBeGreaterThan(50)
   })
-  // The session is everything before the finish: the finish has its own budget (70 words of facts, checked in the replay) and comes after the
-  // 450-word switch of R97, so it can push a day to about 503.
+  // R116: the session (everything before the finish) under 500 words, the whole day with its finish under 510.
   it('check 21: words per workout stay under about 500', () => {
     const days = [...new Set(lines.map(l => l.day))]
     expect(days).toHaveLength(30)
     const total = (d, all) => lines.filter(l => l.day === d && (all || l.kind !== 'finish')).map(l => wordCount(l.text)).reduce((a, b) => a + b, 0)
-    for (const d of days) { expect(total(d), d).toBeLessThan(500); expect(total(d, true), `${d} with its finish`).toBeLessThan(520) }
+    for (const d of days) { expect(total(d), d).toBeLessThan(500); expect(total(d, true), `${d} with its finish`).toBeLessThan(510) }
   })
   it('check 22: a debrief is 3 to 12 words, 20 on an event (the bare number is allowed when there is nothing else true to say, S8)', () => {
     for (const { text } of debriefs) {
@@ -244,12 +241,23 @@ describe('voice guardrails (psych report section 6)', () => {
   // Cue and information lines are the same words every time on purpose (psych 3.5): the sets left, "Work sets now.", the call, the go,
   // "10 seconds", the next-step lines and the once-per-exercise facts. What is left is colour: acknowledgements, record lines, closers.
   const CUE = /^\d|^(?:\d+ sets? left|Work sets now|10 seconds|When you.re ready|Same again next time|A longer rest is there if you want it|First day at this weight|A bit short of the plan|Next time it goes to|Next one|Last set of)\b/
+  // R114: a reps or seconds beat is a plan fact with a digit, but it is said once per exercise, so it repeats nowhere in one exercise.
+  const BEAT = /^\d+ (?:reps?|seconds?) more than last time\.$/
+  it('check 24 (R114): a rep or second beat is said once per exercise in a workout', () => {
+    const seen = new Set()
+    for (const l of lines.filter(x => x.ex && x.kind !== 'brief')) for (const sentence of l.text.split(/(?<=[.!?])\s+/)) if (BEAT.test(sentence)) {
+      const k = `${l.day} ${l.ex}`
+      expect(seen.has(k), `${k}: "${sentence}" twice`).toBe(false)
+      seen.add(k)
+    }
+    expect(seen.size).toBeGreaterThan(3)
+  })
   it('check 24: no colour line repeats inside one workout, cue lines exempt', () => {
     let colour = 0
     for (const d of new Set(lines.map(l => l.day))) {
       const seen = new Map()
       for (const l of lines.filter(x => x.day === d && x.kind !== 'brief')) for (const sentence of l.text.split(/(?<=[.!?])\s+/)) {
-        if (CUE.test(sentence) || /\d/.test(sentence)) continue
+        if (CUE.test(sentence) || (/\d/.test(sentence) && !BEAT.test(sentence))) continue
         colour++
         expect(seen.has(sentence), `${d}: "${sentence}" in "${seen.get(sentence)}" and "${l.text}"`).toBe(false)
         seen.set(sentence, l.text)

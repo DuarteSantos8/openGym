@@ -207,6 +207,12 @@ describe('voice-news', () => {
     expect(kinds(out)).toEqual(['weekVsSamePoint']);
   });
 
+  it('R117: weekTotal is a counter too: only one of weekTotal and weekCount is kept', () => {
+    const out = oneCounter([{ kind: 'weekTotal', vals: {} }, { kind: 'weekCount', vals: { n: 2 } }, { kind: 'records' }], [], { at: 1 });
+    expect(kinds(out).filter((k) => k === 'weekTotal' || k === 'weekCount')).toHaveLength(1);
+    expect(kinds(out)).toContain('records');
+  });
+
   // R98: the plain closer rotates, never one of the last two workouts' closers.
   it('R98: the closer rotates over three lines and is never one of the last two', () => {
     let said = [];

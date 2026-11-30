@@ -630,8 +630,14 @@ describe('trainer mode: a word after every work set (R3-1)', () => {
     expect(rest(T([set(80, 8, true, { rir: 0 }), set(80, 8), set(80, 8)]))[0]).toBe('8, and that was all of it. A longer rest is there if you want it.')
   })
 
-  test('a reps beat is said on any set, a weight beat once per exercise', () => {
-    expect(rest(T([set(80, 9, true), set(80, 8), set(80, 8)], off))[0]).toBe('9. 1 rep more than last time. 2 sets left.')
+  test('R114: a reps beat and a weight beat are each said once per exercise', () => {
+    const rb = T([set(80, 9, true), set(80, 9), set(80, 8)], off)
+    bindCueState(() => rb)
+    cues.restStarted(0, 0, 150); beat()
+    expect(said()[0]).toBe('9. 1 rep more than last time. 2 sets left.')
+    rb.active.entries[0].sets[1].done = true
+    cues.restStarted(0, 1, 150); beat()
+    expect(said()).toEqual(['9. 1 rep more than last time. 2 sets left.', '9. 1 set left.'])
     speak.mockClear(); _resetCueQueue()
     const st = T([set(80, 8, true), set(80, 8), set(80, 8)], { ...off, last: [pastW(CFG, 77.5, [8, 8, 8])] })
     bindCueState(() => st)
@@ -1008,6 +1014,11 @@ describe('trainer mode: a word after every work set (R3-1)', () => {
       const short = T([set(80, 6, true), set(80, 8), set(80, 8)], off); bindCueState(() => short)
       speak.mockClear(); _resetCueQueue(); cues.restStarted(0, 0, 25); beat()
       expect(said()[0]).toBe('6. A longer rest is there if you want it.')
+    })
+    test('R115: the minimal rule keeps "It moves to ..." on the last work set', () => {
+      const st = T([set(80, 8, true), set(80, 8, true), set(80, 8, true)], { more: true }); bindCueState(() => st)
+      cues.restStarted(0, 2, 25); beat()
+      expect(said()[0]).toBe('8. It moves to 82.5 kilos next time.')
     })
     test('R96 minimal rule: between rounds of a superset the debrief is only the reps; 90 seconds is long enough for the full one outside it', () => {
       const st = T([set(80, 8, true), set(80, 8), set(80, 8)], { more: true, ...off }); st.active.entries.forEach(e => { e.sg = 'g' })

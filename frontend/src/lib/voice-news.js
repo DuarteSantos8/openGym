@@ -20,7 +20,7 @@ const COVERS = { weekCount: ['weekVsSamePoint', 'planToday'], weekTotal: ['weekV
 export const closing = (f) => f.kind === 'planNext' || (f.kind === 'weekLeft' && !f.vals?.left);
 
 // R98 (trainer mode): a finish reads at most one counter, the best ranked; the others are not said, so they are not noted either.
-const COUNTERS = ['streak', 'weekCount', 'weekLeft', 'weekVsSamePoint'];
+const COUNTERS = ['streak', 'weekCount', 'weekLeft', 'weekVsSamePoint', 'weekTotal'];
 export function oneCounter(facts, said, { at }) {
   const best = rankFacts(facts, said, { max: facts.length, at }).find((f) => COUNTERS.includes(f.kind) && !closing(f));
   return facts.filter((f) => !COUNTERS.includes(f.kind) || closing(f) || f.kind === best?.kind); // by kind: the ranker may hand back a rewritten copy

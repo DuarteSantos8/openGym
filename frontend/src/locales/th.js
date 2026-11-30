@@ -208,7 +208,7 @@ export default {
   "{0} more to hit your week.": "อีก {0} ก็ครบสัปดาห์",
   "A new best on {0} today.": "วันนี้ทำสถิติใหม่ใน {0}",
   "Good work.": "ทำได้ดี",
-  "Well done today.": "วันนี้ยอดเยี่ยม",
+  "Well done today.": "วันนี้ทำได้เยี่ยม",
   "Nice work today.": "วันนี้ทำได้ดี",
   "Well done. Rest well.": "เยี่ยมมาก พักผ่อนให้เต็มที่",
   "Job done.": "เสร็จแล้ว",
