@@ -132,6 +132,6 @@
 "Archived routines stay on your iPhone." = "Suarchyvuotos programos lieka tavo iPhone.";
 "Do set %lld" = "Daryti %lld seriją";
 "Skipped, set %lld of %lld" = "Praleista, serija %lld/%lld";
+"Skipped, warm-up" = "Apšilimas praleistas";
 "Sets: %lld of %lld" = "Serijos: %lld/%lld";
 "Exercises: %lld of %lld, sets: %lld" = "Pratimai: %lld/%lld, serijos: %lld";
-"Skipped, warm-up" = "Praleista, apšilimas";

@@ -132,6 +132,6 @@
 "Archived routines stay on your iPhone." = "Az archivált rutinok az iPhone-odon maradnak.";
 "Do set %lld" = "%lld. sorozat";
 "Skipped, set %lld of %lld" = "Kihagyva, sorozat: %lld/%lld";
+"Skipped, warm-up" = "Kihagyva, bemelegítés";
 "Sets: %lld of %lld" = "Sorozatok: %lld/%lld";
 "Exercises: %lld of %lld, sets: %lld" = "Gyakorlatok: %lld/%lld, sorozatok: %lld";
-"Skipped, warm-up" = "Kihagyva, bemelegítés";

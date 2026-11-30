@@ -132,6 +132,6 @@
 "Archived routines stay on your iPhone." = "Архивные тренировки остаются на iPhone.";
 "Do set %lld" = "Подход %lld";
 "Skipped, set %lld of %lld" = "Пропущен, подход %lld/%lld";
+"Skipped, warm-up" = "Пропущена разминка";
 "Sets: %lld of %lld" = "Подходы: %lld/%lld";
 "Exercises: %lld of %lld, sets: %lld" = "Упражнения: %lld/%lld, подходы: %lld";
-"Skipped, warm-up" = "Пропущен, разминка";

@@ -132,6 +132,6 @@
 "Archived routines stay on your iPhone." = "Archivované rutiny zůstávají v iPhonu.";
 "Do set %lld" = "Série %lld";
 "Skipped, set %lld of %lld" = "Přeskočeno, série %lld/%lld";
+"Skipped, warm-up" = "Přeskočená rozcvička";
 "Sets: %lld of %lld" = "Série: %lld/%lld";
 "Exercises: %lld of %lld, sets: %lld" = "Cviky: %lld/%lld, série: %lld";
-"Skipped, warm-up" = "Přeskočeno, rozcvička";

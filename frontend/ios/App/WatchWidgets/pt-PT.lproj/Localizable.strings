@@ -132,6 +132,6 @@
 "Archived routines stay on your iPhone." = "As rotinas arquivadas ficam no teu iPhone.";
 "Do set %lld" = "Fazer série %lld";
 "Skipped, set %lld of %lld" = "Saltada, série %lld/%lld";
+"Skipped, warm-up" = "Saltado, aquecimento";
 "Sets: %lld of %lld" = "Séries: %lld/%lld";
 "Exercises: %lld of %lld, sets: %lld" = "Exercícios: %lld/%lld, séries: %lld";
-"Skipped, warm-up" = "Saltada, aquecimento";

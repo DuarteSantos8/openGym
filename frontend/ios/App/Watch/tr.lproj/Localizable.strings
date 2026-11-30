@@ -132,6 +132,6 @@
 "Archived routines stay on your iPhone." = "Arşivlenen rutinler iPhone'unda kalır.";
 "Do set %lld" = "%lld. seti yap";
 "Skipped, set %lld of %lld" = "Atlandı, set %lld / %lld";
+"Skipped, warm-up" = "Atlandı, ısınma";
 "Sets: %lld of %lld" = "Set: %lld/%lld";
 "Exercises: %lld of %lld, sets: %lld" = "Egzersizler: %lld/%lld, set: %lld";
-"Skipped, warm-up" = "Atlandı, isınma";

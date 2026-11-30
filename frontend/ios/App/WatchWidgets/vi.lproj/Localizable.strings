@@ -132,6 +132,6 @@
 "Archived routines stay on your iPhone." = "Lịch tập đã lưu trữ vẫn ở trên iPhone của bạn.";
 "Do set %lld" = "Làm hiệp %lld";
 "Skipped, set %lld of %lld" = "Đã bỏ qua, hiệp %lld/%lld";
+"Skipped, warm-up" = "Đã bỏ qua khởi động";
 "Sets: %lld of %lld" = "Hiệp: %lld/%lld";
 "Exercises: %lld of %lld, sets: %lld" = "Bài tập: %lld/%lld, hiệp: %lld";
-"Skipped, warm-up" = "Đã bỏ qua, khởi động";

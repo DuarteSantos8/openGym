@@ -132,6 +132,6 @@
 "Archived routines stay on your iPhone." = "보관된 루틴은 iPhone에 남아 있어요.";
 "Do set %lld" = "%lld세트 하기";
 "Skipped, set %lld of %lld" = "건너뜀, %lld/%lld 세트";
+"Skipped, warm-up" = "워밍업 건너뜀";
 "Sets: %lld of %lld" = "세트: %lld/%lld";
 "Exercises: %lld of %lld, sets: %lld" = "운동: %lld/%lld, 세트: %lld";
-"Skipped, warm-up" = "건너뜀, 워밍업";

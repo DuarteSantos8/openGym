@@ -132,6 +132,6 @@
 "Archived routines stay on your iPhone." = "已归档的训练计划会保留在你的 iPhone 上。";
 "Do set %lld" = "做第 %lld 组";
 "Skipped, set %lld of %lld" = "已跳过，第 %lld/%lld 组";
+"Skipped, warm-up" = "已跳过热身";
 "Sets: %lld of %lld" = "组数: %lld/%lld";
 "Exercises: %lld of %lld, sets: %lld" = "动作库: %lld/%lld, 组数: %lld";
-"Skipped, warm-up" = "已跳过, 热身";

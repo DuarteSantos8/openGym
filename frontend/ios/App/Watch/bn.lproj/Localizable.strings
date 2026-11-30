@@ -132,6 +132,6 @@
 "Archived routines stay on your iPhone." = "আর্কাইভ করা রুটিন আপনার iPhone-এই থাকে।";
 "Do set %lld" = "সেট %lld করুন";
 "Skipped, set %lld of %lld" = "বাদ দেওয়া, সেট %lld / %lld";
+"Skipped, warm-up" = "ওয়ার্ম-আপ বাদ দেওয়া হয়েছে";
 "Sets: %lld of %lld" = "সেট: %lld/%lld";
 "Exercises: %lld of %lld, sets: %lld" = "ব্যায়াম: %lld/%lld, সেট: %lld";
-"Skipped, warm-up" = "বাদ দেওয়া, ওয়ার্ম-আপ";

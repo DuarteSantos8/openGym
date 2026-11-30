@@ -427,12 +427,13 @@ const DONE_PANEL = {
 Object.assign(OWN, DONE_PANEL)
 
 // The done panel's count lines name the noun first ("Sets: 4 of 4"), so no language needs a plural after a number.
-// "Skipped, warm-up" is the skip word of "Skipped, set %lld of %lld" and the app's warm-up word.
-const SKIP_WORD = { de: 'Übersprungen', fr: 'Sautée', es: 'Omitida', it: 'Saltata', 'pt-PT': 'Saltada', 'pt-BR': 'Pulada', pl: 'Pominięta', hu: 'Kihagyva', tr: 'Atlandı', ru: 'Пропущен', uk: 'Пропущено', ar: 'تم التخطي', hi: 'छोड़ा गया', bn: 'বাদ দেওয়া', th: 'ข้ามแล้ว', ko: '건너뜀', 'zh-Hans': '已跳过', 'zh-Hant': '已跳過', cs: 'Přeskočeno', fa: 'رد شده', id: 'Dilewati', lt: 'Praleista', sv: 'Överhoppad', vi: 'Đã bỏ qua', da: 'Sprunget over' }
+// German keeps its nouns capitalised; Turkish lower-cases its dotted and dotless I by its own rules.
+const lc = (w, l) => l === 'de' ? w : w.toLocaleLowerCase(l === 'tr' ? 'tr' : 'en')
+// "Skipped, warm-up" by hand, so the skip word agrees with the warm-up noun.
+OWN['Skipped, warm-up'] = { de: 'Übersprungen, Aufwärmen', fr: 'Sauté, échauffement', es: 'Omitido, calentamiento', it: 'Saltato, riscaldamento', 'pt-PT': 'Saltado, aquecimento', 'pt-BR': 'Pulado, aquecimento', pl: 'Pominięta rozgrzewka', hu: 'Kihagyva, bemelegítés', tr: 'Atlandı, ısınma', ru: 'Пропущена разминка', uk: 'Пропущена розминка', ar: 'تم تخطي الإحماء', hi: 'वार्म-अप छोड़ा गया', bn: 'ওয়ার্ম-আপ বাদ দেওয়া হয়েছে', th: 'ข้ามวอร์มอัพแล้ว', ko: '워밍업 건너뜀', 'zh-Hans': '已跳过热身', 'zh-Hant': '已跳過熱身組', cs: 'Přeskočená rozcvička', fa: 'گرم‌کردن رد شد', id: 'Pemanasan dilewati', lt: 'Apšilimas praleistas', sv: 'Uppvärmning överhoppad', vi: 'Đã bỏ qua khởi động', da: 'Opvarmning sprunget over' }
 const DONE_COUNTS = {
   'Sets: %lld of %lld': (d) => `${d['Sets']}: %lld/%lld`,
-  'Exercises: %lld of %lld, sets: %lld': (d) => `${d['Exercises']}: %lld/%lld, ${d['Sets'].toLowerCase()}: %lld`,
-  'Skipped, warm-up': (d, l) => `${SKIP_WORD[l]}, ${d['Warm-up'].toLowerCase()}`,
+  'Exercises: %lld of %lld, sets: %lld': (d, l) => `${d['Exercises']}: %lld/%lld, ${lc(d['Sets'], l)}: %lld`,
 }
 
 const esc = s => String(s).replace(/\\/g, '\\\\').replace(/"/g, '\\"').replace(/\n/g, '\\n')
