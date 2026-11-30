@@ -747,7 +747,7 @@ export default function Settings({ page = null, find = null, via = null, entryKe
         {/* The heart rate as a curve under the progress bar (components/HeartBand.jsx): the iPhone
             app, from the Apple Watch or from AirPods through the iPhone's own session. */}
         {ios && on('health') && <Row icon="heart" iconTint="var(--red)" title={t('Heart rate curve')}
-          subtitle={t('A line under the progress bar while your Apple Watch measures it. Tap it for the whole session.')}>
+          subtitle={t('A line under the progress bar while your watch or earbuds measure. Tap it for the curve of the exercise or the whole workout.')}>
           <Switch aria-label={t('Heart rate curve')} checked={S.heartCurve !== false} onChange={v => update(s => { s.heartCurve = v })} />
         </Row>}
         {(wakeOK || !MOBILE) && (

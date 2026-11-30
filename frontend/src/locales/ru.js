@@ -3973,7 +3973,7 @@ export default {
   "bpm": "уд/мин",
   "Average {0} · Max {1} bpm": "Среднее {0} · Макс. {1} уд/мин",
   "Heart rate curve": "Кривая пульса",
-  "A line under the progress bar while your Apple Watch measures it. Tap it for the whole session.": "Строка под полосой прогресса, пока Apple Watch его измеряют. Нажми — и увидишь всю тренировку.",
+  "A line under the progress bar while your watch or earbuds measure. Tap it for the curve of the exercise or the whole workout.": "Линия под полосой прогресса, пока измеряют часы или наушники. Нажмите, чтобы увидеть кривую упражнения или всей тренировки.",
   'Average bpm': 'Средний пульс',
   'Last session': 'Последняя тренировка',
   '{0} in zones 4 and 5': '{0} в зонах 4 и 5',

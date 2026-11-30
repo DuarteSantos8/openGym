@@ -3958,7 +3958,7 @@ export default {
   "bpm": "k./min",
   "Average {0} · Max {1} bpm": "Vid. {0} · daug. {1} k./min",
   "Heart rate curve": "Pulso kreivė",
-  "A line under the progress bar while your Apple Watch measures it. Tap it for the whole session.": "Eilutė po pažangos juosta, kol Apple Watch jį matuoja. Paliesk, kad matytum visą treniruotę.",
+  "A line under the progress bar while your watch or earbuds measure. Tap it for the curve of the exercise or the whole workout.": "Linija po eigos juosta, kol matuoja laikrodis ar ausinės. Paliesk, kad matytum pratimo ar visos treniruotės kreivę.",
   "Average bpm": "Vid. pulsas",
   "Last session": "Paskutinė treniruotė",
   "{0} in zones 4 and 5": "{0} 4 ir 5 zonose",

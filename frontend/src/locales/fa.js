@@ -3933,7 +3933,7 @@ export default {
   "bpm": "ضربان در دقیقه",
   "Average {0} · Max {1} bpm": "میانگین {0} · بیشینه {1} ضربان در دقیقه",
   "Heart rate curve": "منحنی ضربان قلب",
-  "A line under the progress bar while your Apple Watch measures it. Tap it for the whole session.": "یک خط زیر نوار پیشرفت تا وقتی Apple Watch آن را اندازه می‌گیرد. برای کل جلسه رویش بزن.",
+  "A line under the progress bar while your watch or earbuds measure. Tap it for the curve of the exercise or the whole workout.": "خطی زیر نوار پیشرفت تا وقتی ساعت یا هدفونت اندازه می‌گیرد. برای منحنی این حرکت یا کل تمرین آن را لمس کن.",
   "Average bpm": "میانگین ضربان",
   "Last session": "آخرین جلسه",
   "{0} in zones 4 and 5": "{0} در ناحیه‌های ۴ و ۵",

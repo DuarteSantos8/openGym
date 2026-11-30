@@ -3586,7 +3586,7 @@ export default {
   "bpm": "bpm",
   "Average {0} · Max {1} bpm": "平均 {0} · 最大 {1} bpm",
   "Heart rate curve": "心拍数カーブ",
-  "A line under the progress bar while your Apple Watch measures it. Tap it for the whole session.": "Apple Watch が計測している間、進行バーの下に線を表示します。タップするとセッション全体を表示します。",
+  "A line under the progress bar while your watch or earbuds measure. Tap it for the curve of the exercise or the whole workout.": "ウォッチかイヤホンが計測している間、進行バーの下に線を表示します。タップすると種目またはワークアウト全体のカーブを表示します。",
   // Heart rate by exercise and in the exports (#1355)
   "Average bpm": "平均 bpm",
   "Last session": "前回のセッション",
