@@ -36,7 +36,8 @@ const coveredBy = (patterns) => (path) => patterns.some((p) => glob(p).test(path
 function namedFiles() {
   const top = new Set(readdirSync(root).filter((f) => !['api', '.git', 'node_modules'].includes(f)));
   const found = new Map();
-  for (const name of readdirSync(new URL('api/test/', root)).filter((f) => f.endsWith('.test.js'))) {
+  // This file is not scanned: its own lists below name the paths, and would count as reads.
+  for (const name of readdirSync(new URL('api/test/', root)).filter((f) => f.endsWith('.test.js') && f !== 'ci-paths.test.js')) {
     const src = read(`api/test/${name}`);
     const literals = [...src.matchAll(/'([^'\n]+)'|"([^"\n]+)"|`([^`$\n]+)`/g)].map((m) => m[1] ?? m[2] ?? m[3]);
     const joins = [...src.matchAll(/join\(([^)]*)\)/g)].map((m) => [...m[1].matchAll(/'([^']+)'/g)].map((x) => x[1]).join('/'));
@@ -55,22 +56,31 @@ function namedFiles() {
 // Literals that name a repo-root file but are not reads of it: dockerfile-copies.test.js parses
 // a made-up Dockerfile that copies `package.json`.
 const IGNORE = new Set(['package.json']);
-// Reads built from a template, which no literal names in full.
-const TEMPLATED = { 'food-lookup.test.js': 'docs/superpowers/evidence/EP-05/fixtures/off-3017620422003.json' };
+// Reads built from a template, which no literal names in full: the test file, the directory and the
+// file-name pattern it fills in. Every file there that matches counts as read.
+const TEMPLATED = [['food-lookup.test.js', 'docs/superpowers/evidence/EP-05/fixtures/', /^off-\d+\.json$/]];
+// Files the scan must find, each in the test that reads it, or a change to how tests name files
+// would let it pass with nothing to check.
+const KNOWN = {
+  'docs/deployment/CUTOVER.md': 'endpoint-inventory.test.js',
+  'docs/next/CLOUD-SERVER.md': 'proxy-secret-deployment.test.js',
+  'helm/values.yaml': 'k8s-web-port.test.js',
+  'render.yaml': 'render-blueprint.test.js',
+  'supabase/tests/migrations.test.mjs': 'cloud-functions.test.js',
+};
 
 test('the API job runs for a change to any file outside api/ that an API test reads', () => {
   const api = filter(read('.github/workflows/test.yml'), 'api');
   assert.ok(api.includes('api/**'), 'the filter parser found the api patterns');
   const files = namedFiles();
-  // The scan must keep finding what it is known to find, or a change to how tests name files
-  // would let it pass with nothing to check.
-  for (const known of ['docs/deployment/CUTOVER.md', 'docs/next/CLOUD-SERVER.md', 'helm/values.yaml', 'render.yaml', 'supabase/tests/migrations.test.mjs']) {
-    assert.ok(files.has(known), `the scan finds ${known}`);
+  for (const [path, by] of Object.entries(KNOWN)) {
+    assert.ok((files.get(path) || []).includes(by), `the scan finds ${path} in ${by}`);
   }
-  for (const [name, path] of Object.entries(TEMPLATED)) {
-    assert.ok(existsSync(new URL(path, root)), `${path} exists`);
-    assert.match(read(`api/test/${name}`), new RegExp(path.split('/').slice(0, -1).join('/').replace(/[.]/g, '\\.')), `${name} reads under ${path}`);
-    files.set(path, [name]);
+  for (const [name, dir, pattern] of TEMPLATED) {
+    assert.ok(read(`api/test/${name}`).includes(`../../${dir}`), `${name} reads under ${dir}`);
+    const matched = readdirSync(new URL(dir, root)).filter((f) => pattern.test(f));
+    assert.ok(matched.length > 0, `${dir} has files matching ${pattern}`);
+    for (const f of matched) files.set(dir + f, [name]);
   }
   const covered = coveredBy(api);
   const uncovered = [...files].filter(([path]) => !covered(path)).map(([path, by]) => `${path} (${by.join(', ')})`);
