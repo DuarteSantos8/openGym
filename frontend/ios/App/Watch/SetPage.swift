@@ -577,10 +577,11 @@ struct ArrowButton: View {
 struct ExerciseDonePanel: View {
     @EnvironmentObject var store: SessionStore
     @Environment(\.accent) private var accent
+    @Environment(\.isLuminanceReduced) private var dimmed
 
     var body: some View {
         let left = store.entry?.sets.contains { !$0.done } ?? false
-        VStack(spacing: 6) {
+        VStack(spacing: 3) {
             if let e = store.entry {
                 Text(verbatim: e.name)
                     .font(.system(size: 16, weight: .semibold, design: .rounded))
@@ -590,18 +591,23 @@ struct ExerciseDonePanel: View {
                     .fixedSize(horizontal: false, vertical: true)
             }
             Image(systemName: left ? "forward.circle" : "checkmark.circle.fill")
-                .font(.system(size: 34))
+                // Smaller when skipped: its two-line status needs the room, with a 3-line name on a 41 mm.
+                .font(.system(size: left ? 28 : 34))
                 .foregroundStyle(left ? Theme.label2 : accent)
                 .accessibilityHidden(true)
             Text(left ? LocalizedStringKey("A skipped set is still waiting.") : LocalizedStringKey("All sets done"))
-                .font(TypeScale.second)
-                .foregroundStyle(Theme.label2)
+                // The answer to "did I get it all?": white and medium, not the grey caption it was (owner photo 2026-11-30).
+                .font(TypeScale.second.weight(.medium))
+                .foregroundStyle(Color.white.opacity(dimmed ? 0.8 : 1))
                 .multilineTextAlignment(.center)
-                .minimumScaleFactor(0.7)
-            Spacer(minLength: 2)
+                .lineLimit(2)
+                .minimumScaleFactor(0.8)
+                .fixedSize(horizontal: false, vertical: true)
+            Spacer(minLength: 0)
             HStack(spacing: 4) {
                 ArrowButton(left: true, enabled: store.canStep(-1)) { store.step(-1) }
-                Button { store.tab = .overview } label: { Text("Overview").lineLimit(1).minimumScaleFactor(0.6) }
+                // The label fills the pill and centres: RowButtonStyle pins it left, as in a list row.
+                Button { store.tab = .overview } label: { Text("Overview").lineLimit(1).minimumScaleFactor(0.6).frame(maxWidth: .infinity) }
                     .buttonStyle(RowButtonStyle())
                 ArrowButton(left: false, enabled: store.canStep(1)) { store.step(1) }
             }
