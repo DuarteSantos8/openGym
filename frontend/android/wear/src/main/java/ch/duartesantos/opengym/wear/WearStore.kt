@@ -213,14 +213,7 @@ object WearStore {
     fun workoutStart(): Long? = _state.value.workout?.let { w -> w.start?.takeIf { it > 0 }?.toLong() ?: seenAt }
 
     /** The rest's chips: the profile rates effort and the set just done is a work set. */
-    fun canRateLast(): Boolean {
-        val kind = _state.value.settings.effort ?: return false
-        if (Effort.notches(kind) == null) return false
-        val ref = lastLogged.value ?: return false
-        val e = _state.value.workout?.entries?.getOrNull(ref.entry) ?: return false
-        val row = e.sets.getOrNull(ref.set) ?: return false
-        return !e.isCardio && !row.warmup
-    }
+    fun canRateLast() = Effort.canRate(_state.value, lastLogged.value)
 
     /* ---------- from the phone ---------- */
 
@@ -530,7 +523,7 @@ object WearStore {
         lastStep.value = 1
         loadTargets(force = true)
         // Every set done or passed over: the Overview, where Finish is.
-        if (Overview.atEnd(_state.value)) page.value = Page.OVERVIEW
+        if (Overview.goesToOverview(_state.value, lastLogged.value)) page.value = Page.OVERVIEW
         if (heldFor != null && !rested) autoHoldIfDue()
     }
 
@@ -539,6 +532,7 @@ object WearStore {
         if (!touchAllowed()) return
         val si = setIndex() ?: return
         val ei = entryIndex
+        lastLogged.value = null   // the skipped set was not done: nothing to rate on the end panel
         var s1 = SessionCore.skip(_state.value, ei, si)
         picked.remove(ei)
         if (SessionCore.setIndex(s1, ei) == null) s1 = s1.copy(entryIndex = SessionCore.next(s1, ei, si).first)
@@ -547,7 +541,7 @@ object WearStore {
         Haptics.skip(app)
         noteActivity()
         loadTargets(force = true)
-        if (Overview.atEnd(_state.value)) page.value = Page.OVERVIEW
+        if (Overview.goesToOverview(_state.value, lastLogged.value)) page.value = Page.OVERVIEW
     }
 
     /* ---------- starting: the weigh-in, the 3-2-1, Go! ---------- */
@@ -1015,7 +1009,7 @@ object WearStore {
         if (fix.value != null || _hold.value != null || _holdCountIn.value != null) return
         val s = _state.value
         SessionCore.followTick(s, t.entryIdx, t.setIdx)?.let { nextEi -> picked.remove(entryIndex); picked.remove(nextEi); commit(s.copy(entryIndex = nextEi)); loadTargets(force = true) }
-        if (Overview.atEnd(_state.value)) page.value = Page.OVERVIEW
+        if (Overview.goesToOverview(_state.value, lastLogged.value)) page.value = Page.OVERVIEW
     }
 
     /** The set a running rest follows, and since when (ms): the rest's heart rate goes to it (the Apple Watch's restAfter). */

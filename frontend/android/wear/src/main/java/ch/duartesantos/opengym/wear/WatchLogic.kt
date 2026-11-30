@@ -100,6 +100,9 @@ object Overview {
         val w = s.workout ?: return false
         return s.entryIndex >= w.entries.size
     }
+
+    /** The end of the workout goes to the Overview at once, unless the set just logged can still be rated (#1637). */
+    fun goesToOverview(s: SessionState, last: SetRef?) = atEnd(s) && !Effort.canRate(s, last)
 }
 
 /* ---------- ‹ › and fixing a logged set ---------- */
@@ -269,6 +272,14 @@ object Effort {
         "rpe" -> (0..8).map { 6.0 + it * 0.5 }
         "rir" -> listOf(5.0, 4.0, 3.0, 2.0, 1.0, 0.0)
         else -> null
+    }
+
+    /** The profile rates effort and `ref` is a logged work set: the chips apply to it. */
+    fun canRate(s: SessionState, ref: SetRef?): Boolean {
+        if (notches(s.settings.effort) == null || ref == null) return false
+        val e = s.workout?.entries?.getOrNull(ref.entry) ?: return false
+        val row = e.sets.getOrNull(ref.set) ?: return false
+        return !e.isCardio && !row.warmup
     }
 
     fun name(kind: String) = if (kind == "rpe") "RPE" else "RIR"
