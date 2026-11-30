@@ -49,6 +49,8 @@ describe('exerciseHeart', () => {
     const s = exerciseHeart([...ws, noStart], ROPE).sessions('t:60')
     expect(s.map(x => x.id)).toEqual(['w5', 'w3', 'w2', 'w0'])
     expect(s.map(x => x.at)).toEqual([...s.map(x => x.at)].sort((a, b) => b - a))
+    // its time is its day at local noon, as everywhere else (history.js workoutAt), not UTC midnight
+    expect(s.find(x => x.id === 'w2').at).toBe(new Date(noStart.d + 'T12:00:00').getTime())
   })
 
   it('leaves warm-ups out and ignores readings that cannot be a heart', () => {
@@ -205,6 +207,13 @@ describe('curveCovers', () => {
     expect(curveCovers({ s: 0, step: 5, v: new Array(40).fill(120) }, w)).toBe(false)
     expect(curveCovers(null, w)).toBe(false)
     expect(curveCovers({ s: 0, step: 5, v: [120] }, { start: 5, end: 5 })).toBe(false)
+  })
+  it('leaves out a gap kept past an end moved earlier since', () => {
+    // a 60 min curve with readings missing from minute 42 to 44, the workout then made 41 min long
+    const v = new Array(720).fill(120)
+    for (let i = 42 * 12; i < 44 * 12; i++) v[i] = 0
+    expect(curveCovers({ s: 0, step: 5, v }, { start: 0, end: 60 * 60e3 })).toBe(false)
+    expect(curveCovers({ s: 0, step: 5, v }, { start: 0, end: 41 * 60e3 })).toBe(true)
   })
   it('is false for a curve that starts after a workout made shorter ends', () => {
     // 30 s workout, the kept curve from 10 s after its end: within a minute of the start, but none of it inside

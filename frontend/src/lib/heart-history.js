@@ -2,7 +2,7 @@
 // (the same time held, or the same reps at the same load) go on one curve, so a heart that climbs
 // less for the same work reads as fitness rather than as a lighter day. Read from the sets' own
 // `hr` and `restHr` (lib/heart-rate.js), never kept.
-import { modeOf } from './history.js'
+import { modeOf, workoutAt } from './history.js'
 import { isSideSet, isWarmupRow } from './workout-model.js'
 import { sanitizeHr } from './heart-rate.js'
 import { avgOf, exerciseSpans, heartStats, tickOf } from './heart-steps.js'
@@ -92,8 +92,9 @@ function heartSets(w, exId) {
  */
 export function exerciseHeart(workouts, exId) {
   // Newest first on the same time as `at` below: a session without a start (one brought in from
-  // another app) goes by its day, not behind every session that has one.
-  const atOf = w => w.start || Date.parse(w.d) || 0
+  // another app) goes by its day, at local noon (history.js workoutAt), not behind every session
+  // that has one, and not at UTC midnight, the evening before west of Greenwich.
+  const atOf = w => { const t = workoutAt(w); return Number.isFinite(t) && t > 0 ? t : 0 }
   const list = (Array.isArray(workouts) ? workouts : [])
     .map(w => ({ w, sets: heartSets(w, exId) }))
     .filter(x => x.sets.length)
@@ -252,9 +253,13 @@ export function curveCovers(c, w) {
   // From within a minute of the start, and before the end: a curve that only starts after a
   // workout made shorter since holds no reading of it.
   if (!(Number(c.s) <= start + 60e3 && Number(c.s) < end && Number(c.s) + c.v.length * ms >= end - 60e3)) return false
+  // No minute without a reading inside the workout; slots kept past an end moved earlier since
+  // do not count.
   let run = 0
-  for (const x of c.v) {
-    run = x > 0 ? 0 : run + 1
+  for (let i = 0; i < c.v.length; i++) {
+    const at = Number(c.s) + i * ms
+    if (at < start || at >= end) continue
+    run = c.v[i] > 0 ? 0 : run + 1
     if (run * ms > 60e3) return false
   }
   return true
