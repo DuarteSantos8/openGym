@@ -10,7 +10,7 @@ final class ExerciseDonePanelUITests: XCTestCase {
 
     override func setUp() {
         continueAfterFailure = false
-        app.launchArguments = ["-OpenGymWatchDemo", "-OpenGymWatchScreen", "done"]
+        app.launchArguments = ["-OpenGymWatchDemo", "-OpenGymWatchScreen", "done", "-OpenGymWatchLang", "en"]   // English queries, whatever the watch locale
         app.launch()
     }
 
