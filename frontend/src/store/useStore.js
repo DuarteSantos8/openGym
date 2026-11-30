@@ -1276,7 +1276,11 @@ export const useStore = create((set, get) => {
     if (!keys.length) return
     const S = get().S
     let merged = S
-    for (const k of keys) merged = all[k].adopt ? mergeStates(merged, all[k].state, { prefer: 'a' }) : mergeStates(merged, all[k].state)
+    // An adoption's copy comes back as "Add them" would have added it, its machine codes included
+    // (keepDeviceCodes: the preferred merge takes the account's whole list for an exercise).
+    for (const k of keys) {
+      merged = all[k].adopt ? keepDeviceCodes(mergeStates(merged, all[k].state, { prefer: 'a' }), all[k].state?.machineCodes) : mergeStates(merged, all[k].state)
+    }
     merged = Object.assign(clone(DEF), merged)
     // A kept running workout comes back in the unit of the copy it joins: the account may have
     // switched to lb (converting every weight) since it was kept in kg.
