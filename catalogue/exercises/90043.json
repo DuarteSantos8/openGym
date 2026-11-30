@@ -1,0 +1,26 @@
+{
+  "id": "90043",
+  "name": "cut loose and replace feet",
+  "bodyPart": "full body",
+  "equipment": "body weight",
+  "target": "abs",
+  "secondaryMuscles": [
+    "core",
+    "hip flexors",
+    "lats",
+    "grip muscles",
+    "forearms"
+  ],
+  "category": "calisthenics",
+  "description": "On a steep wall you let your feet come off, stop the swing with your arms and core, and put your feet back on the holds. Done on every move of a problem or as 4-6 sets of 6-8 swings, it trains body tension and the control to recover when a foot slips.",
+  "instructions": [
+    "Warm up, then hang from two good handholds on a steep wall with your feet on footholds.",
+    "Let both feet come off the wall on purpose.",
+    "Tense your core and keep your arms firm to stop the swing as quickly as you can.",
+    "Bring your feet back up and place them precisely on the footholds again.",
+    "For a harder version, touch the next handhold with a foot before you replace your feet.",
+    "Do it on every move of an easy problem, or as 4-6 sets of 6-8 swings with about 3 minutes of rest.",
+    "Climb down or drop onto the pads with bent knees when your grip fades."
+  ],
+  "textSource": "opengym"
+}

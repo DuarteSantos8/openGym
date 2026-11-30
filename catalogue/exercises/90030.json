@@ -1,0 +1,24 @@
+{
+  "id": "90030",
+  "name": "hangboard one finger pocket",
+  "bodyPart": "lower arms",
+  "equipment": "body weight",
+  "target": "forearms",
+  "secondaryMuscles": [
+    "grip muscles",
+    "hands",
+    "front delts"
+  ],
+  "category": "isometric",
+  "hold": true,
+  "description": "A hang with one finger in a single-finger pocket, the most concentrated load a finger can take on the board. Save it for when you hang two-finger pockets with ease and your goal climbs have monos, and keep the load light and the hangs short at first.",
+  "instructions": [
+    "Only try this once you hang two-finger pockets comfortably.",
+    "Choose a deep, rounded pocket and put your middle or ring finger in it as far as it goes comfortably.",
+    "Keep your feet on the floor or use a pulley so that only part of your weight goes through the finger.",
+    "Hang briefly with a straight arm and an active shoulder, keeping the finger in an open or half crimp position.",
+    "Step down at once if you feel any sharp pain or the finger slides in the pocket.",
+    "Rest fully between hangs and build the load up over several weeks."
+  ],
+  "textSource": "opengym"
+}

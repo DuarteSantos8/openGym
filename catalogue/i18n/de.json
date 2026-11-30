@@ -26712,5 +26712,122 @@
   },
   "90022": {
     "name": "Scherengriff mit Ball zwischen den Fingern"
+  },
+  "90023": {
+    "name": "Maximalhänge am Fingerboard"
+  },
+  "90024": {
+    "name": "Hänge an der kleinsten Leiste am Fingerboard"
+  },
+  "90025": {
+    "name": "Lange Hänge am Fingerboard"
+  },
+  "90026": {
+    "name": "Repeaters am Fingerboard"
+  },
+  "90027": {
+    "name": "Intervallhänge am Fingerboard für Langzeitausdauer"
+  },
+  "90028": {
+    "name": "Intervallhänge am Fingerboard für Kurzzeitausdauer"
+  },
+  "90029": {
+    "name": "Kontrasthänge am Fingerboard"
+  },
+  "90030": {
+    "name": "Hang am Fingerboard im Einfingerloch"
+  },
+  "90031": {
+    "name": "Leistenzug am Kraftmesser"
+  },
+  "90032": {
+    "name": "Maximalhang-Test am Fingerboard"
+  },
+  "90033": {
+    "name": "Hängetest bis zum Versagen am Fingerboard"
+  },
+  "90034": {
+    "name": "Intervallhang-Test am Fingerboard"
+  },
+  "90035": {
+    "name": "Klimmzug-Maximaltest"
+  },
+  "90036": {
+    "name": "Explosiver Klimmzug"
+  },
+  "90037": {
+    "name": "Fingergleiten für die Lumbrikalmuskeln"
+  },
+  "90038": {
+    "name": "Limit-Bouldern"
+  },
+  "90039": {
+    "name": "Boulderpyramide"
+  },
+  "90040": {
+    "name": "Themenbouldern"
+  },
+  "90041": {
+    "name": "Körperspannungs-Bouldern"
+  },
+  "90042": {
+    "name": "Bouldern mit Blockieren"
+  },
+  "90043": {
+    "name": "Füße lösen und wieder setzen"
+  },
+  "90044": {
+    "name": "Tritt-Rundgang"
+  },
+  "90045": {
+    "name": "Bouldern mit Zusatzgewicht"
+  },
+  "90046": {
+    "name": "Volumenbouldern"
+  },
+  "90047": {
+    "name": "Ausdauerzirkel"
+  },
+  "90048": {
+    "name": "Kraftausdauerzirkel"
+  },
+  "90049": {
+    "name": "Jo-Jo-Routenrunden"
+  },
+  "90050": {
+    "name": "2x4-Routen"
+  },
+  "90051": {
+    "name": "3x5-Routen"
+  },
+  "90052": {
+    "name": "1x4-Routen"
+  },
+  "90053": {
+    "name": "Campusboard-Runden mit Füßen"
+  },
+  "90054": {
+    "name": "Schnelles Campusen"
+  },
+  "90055": {
+    "name": "Maximale Reichweite am Campusboard"
+  },
+  "90056": {
+    "name": "Dyno"
+  },
+  "90057": {
+    "name": "Deadpoint"
+  },
+  "90058": {
+    "name": "Doppel-Dyno"
+  },
+  "90059": {
+    "name": "Dyno über Zwischengriff"
+  },
+  "90060": {
+    "name": "Pogo-Dyno"
+  },
+  "90061": {
+    "name": "Dyno auf maximale Reichweite"
   }
 }

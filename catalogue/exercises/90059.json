@@ -1,0 +1,25 @@
+{
+  "id": "90059",
+  "name": "clutch dyno",
+  "bodyPart": "full body",
+  "equipment": "body weight",
+  "target": "lats",
+  "secondaryMuscles": [
+    "forearms",
+    "grip muscles",
+    "shoulders",
+    "core",
+    "quadriceps"
+  ],
+  "category": "plyometrics",
+  "description": "A dynamic move where the first hold you reach is too poor to hang, so you keep the momentum and carry on with one or both hands to a better hold just beyond it. Practise it in a few short sets of tries with good rest; it trains coordination, timing and accurate dynamic movement.",
+  "instructions": [
+    "Warm up, then on a slightly to moderately overhanging wall pick a jump to a first hold with a second, better hold just beyond it.",
+    "Begin with a jug as the first hold, and make it smaller or worse only once the movement flows.",
+    "Sink, then drive up toward the first hold as you would for a normal dyno.",
+    "Grab the first hold only long enough to steer your momentum, then carry straight on to the better hold and catch it firmly.",
+    "Move on quickly when the first hold is bad, and try to slow the swing there when it is good.",
+    "Rest between tries and stop when the movement loses precision."
+  ],
+  "textSource": "opengym"
+}

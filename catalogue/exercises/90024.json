@@ -1,0 +1,24 @@
+{
+  "id": "90024",
+  "name": "hangboard minimum edge hangs",
+  "bodyPart": "lower arms",
+  "equipment": "body weight",
+  "target": "forearms",
+  "secondaryMuscles": [
+    "grip muscles",
+    "hands",
+    "front delts"
+  ],
+  "category": "isometric",
+  "hold": true,
+  "description": "Body-weight hangs of about 10 seconds on the smallest edge you can hold for around 13 seconds, 4-5 hangs with 3 minutes of rest. You progress to a smaller edge instead of adding weight, which trains finger strength for small holds.",
+  "instructions": [
+    "Warm up thoroughly with easy climbing and a few hangs on larger edges.",
+    "Find the smallest edge you can hold for about 13 seconds with your body weight alone.",
+    "Hang for about 10 seconds with straight arms, active shoulders and a steady grip.",
+    "Step down in control, then rest about 3 minutes.",
+    "Do 4-5 hangs in total.",
+    "Move to a smaller edge once you can hold the current one for more than 13 seconds."
+  ],
+  "textSource": "opengym"
+}

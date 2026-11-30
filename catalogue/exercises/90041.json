@@ -1,0 +1,26 @@
+{
+  "id": "90041",
+  "name": "body tension bouldering",
+  "bodyPart": "full body",
+  "equipment": "body weight",
+  "target": "forearms",
+  "secondaryMuscles": [
+    "core",
+    "abdominals",
+    "grip muscles",
+    "lats",
+    "hamstrings",
+    "calves"
+  ],
+  "category": "calisthenics",
+  "description": "Problems on a wall of about 40 degrees or steeper, with footholds set low or wide of the hands, where your feet must stay on for every move. Around 15 attempts over three problems of five or six moves, starting on good holds and making them worse as you improve, teach you to link fingers, core and feet under load.",
+  "instructions": [
+    "Warm up fully, including some easy climbing on the steep wall.",
+    "Choose or set three problems of five or six moves with footholds placed well below or to the side of the hands.",
+    "Start with good holds, and use smaller footholds and poorer handholds as you get stronger.",
+    "Press through your toes and pull in with them as you move your hands, so your feet stay on the wall.",
+    "If a foot comes off, get down in control and start the problem again.",
+    "Make around 15 attempts in total, resting at least 3 minutes between them, and stop when fatigue makes your feet cut loose."
+  ],
+  "textSource": "opengym"
+}

@@ -1,0 +1,24 @@
+{
+  "id": "90023",
+  "name": "hangboard max hangs",
+  "bodyPart": "lower arms",
+  "equipment": "body weight",
+  "target": "forearms",
+  "secondaryMuscles": [
+    "grip muscles",
+    "hands",
+    "front delts"
+  ],
+  "category": "isometric",
+  "hold": true,
+  "description": "Short hangs of about 10 seconds at a load you could hold for only a couple of seconds longer, done 3-5 times per grip with 2-3 minutes of rest. Adding weight over the weeks builds maximum finger strength.",
+  "instructions": [
+    "Warm up well with easy climbing and a few lighter hangs that build up to your working load.",
+    "Pick a grip and an edge, then set a load you could hold for about 13 seconds, adding weight with a harness or taking some off with a pulley.",
+    "Step off and hang for about 10 seconds with straight arms, active shoulders and a steady grip.",
+    "Step down before your grip starts to change shape or slip.",
+    "Rest 2-3 minutes and repeat for 3-5 hangs, then move on to the next grip.",
+    "Add a little weight once every hang of a session feels solid."
+  ],
+  "textSource": "opengym"
+}

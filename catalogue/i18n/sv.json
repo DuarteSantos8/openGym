@@ -16960,5 +16960,122 @@
   },
   "90022": {
     "name": "saxgrepp med boll mellan fingrarna"
+  },
+  "90023": {
+    "name": "fingerbräda, maxhäng"
+  },
+  "90024": {
+    "name": "fingerbräda, häng på minsta list"
+  },
+  "90025": {
+    "name": "fingerbräda, långa häng"
+  },
+  "90026": {
+    "name": "fingerbräda, repeaters"
+  },
+  "90027": {
+    "name": "fingerbräda, intervallhäng för lång uthållighet"
+  },
+  "90028": {
+    "name": "fingerbräda, intervallhäng för kort uthållighet"
+  },
+  "90029": {
+    "name": "fingerbräda, kontrasthäng"
+  },
+  "90030": {
+    "name": "fingerbräda, enfingershål"
+  },
+  "90031": {
+    "name": "listdrag med kraftmätare"
+  },
+  "90032": {
+    "name": "fingerbräda, maxhängtest"
+  },
+  "90033": {
+    "name": "fingerbräda, hängtest till utmattning"
+  },
+  "90034": {
+    "name": "fingerbräda, intervallhängtest"
+  },
+  "90035": {
+    "name": "maxtest i pull-up"
+  },
+  "90036": {
+    "name": "explosiv pull-up"
+  },
+  "90037": {
+    "name": "fingerglid för lumbrikalerna"
+  },
+  "90038": {
+    "name": "bouldering på gränsen"
+  },
+  "90039": {
+    "name": "boulderingpyramid"
+  },
+  "90040": {
+    "name": "temabouldering"
+  },
+  "90041": {
+    "name": "bouldering med kroppsspänning"
+  },
+  "90042": {
+    "name": "bouldering med låsningar"
+  },
+  "90043": {
+    "name": "släpp fötterna och sätt tillbaka dem"
+  },
+  "90044": {
+    "name": "fotrunda"
+  },
+  "90045": {
+    "name": "bouldering med vikt"
+  },
+  "90046": {
+    "name": "volymbouldering"
+  },
+  "90047": {
+    "name": "uthållighetsrundor"
+  },
+  "90048": {
+    "name": "styrkeuthållighetsrundor"
+  },
+  "90049": {
+    "name": "jojovarv på led"
+  },
+  "90050": {
+    "name": "2x4-leder"
+  },
+  "90051": {
+    "name": "3x5-leder"
+  },
+  "90052": {
+    "name": "1x4-leder"
+  },
+  "90053": {
+    "name": "campusbräda, varv med fötter"
+  },
+  "90054": {
+    "name": "campusbräda, snabb campusing"
+  },
+  "90055": {
+    "name": "campusbräda, maximal räckvidd"
+  },
+  "90056": {
+    "name": "dyno"
+  },
+  "90057": {
+    "name": "deadpoint"
+  },
+  "90058": {
+    "name": "dubbel dyno"
+  },
+  "90059": {
+    "name": "dyno via mellangrepp"
+  },
+  "90060": {
+    "name": "pogo-dyno"
+  },
+  "90061": {
+    "name": "dyno för maximal räckvidd"
   }
 }

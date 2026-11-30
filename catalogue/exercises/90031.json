@@ -1,0 +1,25 @@
+{
+  "id": "90031",
+  "name": "force gauge edge pull",
+  "bodyPart": "lower arms",
+  "equipment": "body weight",
+  "target": "forearms",
+  "secondaryMuscles": [
+    "grip muscles",
+    "hands",
+    "wrist flexors"
+  ],
+  "category": "isometric",
+  "hold": true,
+  "description": "You pull on an edge clipped to a force gauge, which reads out how hard you are pulling, so no weights are needed. Held for a few seconds at a planned load, it trains finger strength in any grip, including grips with fewer fingers, and lets you set the effort very precisely.",
+  "instructions": [
+    "Clip the gauge between a solid anchor and an edge of about 15-20 mm, set so your arm is straight once the cord is taut.",
+    "Place your fingers on the edge in the grip you want to train, for example a half crimp or a crimp with fewer fingers.",
+    "Keep your arm straight, your shoulder pulled down and your body still, so the pull comes from your fingers.",
+    "Pull gently at first and build up over a second or two to the load you planned, watching the display.",
+    "Hold that load for the set time, then ease off slowly.",
+    "Start well below your maximum, especially with fewer fingers, and raise the target in small steps over several sessions.",
+    "Rest fully, then repeat or switch hands."
+  ],
+  "textSource": "opengym"
+}

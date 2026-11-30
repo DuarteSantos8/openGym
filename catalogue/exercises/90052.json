@@ -1,0 +1,26 @@
+{
+  "id": "90052",
+  "name": "1x4 routes",
+  "bodyPart": "full body",
+  "equipment": "body weight",
+  "target": "forearms",
+  "secondaryMuscles": [
+    "grip muscles",
+    "lats",
+    "biceps",
+    "shoulders",
+    "core",
+    "calves"
+  ],
+  "category": "calisthenics",
+  "description": "A power endurance session of four sustained routes, each hard enough that you will likely fall near the top, climbed all out with about 10 minutes rest between. It trains you to keep pulling through a deep pump.",
+  "instructions": [
+    "Warm up well on easier routes, finishing with one or two close to your limit.",
+    "Choose four sustained routes hard enough that you expect to fall near the top, or repeat one route if the wall has too few.",
+    "Lead the first one all out, fighting the pump until you finish or fall.",
+    "Rest about 10 minutes before the next route.",
+    "Climb all four routes this way.",
+    "Check your knot and your belayer before every route, and keep your legs in front of the rope when you fall."
+  ],
+  "textSource": "opengym"
+}

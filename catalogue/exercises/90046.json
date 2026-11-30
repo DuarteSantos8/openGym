@@ -1,0 +1,26 @@
+{
+  "id": "90046",
+  "name": "mileage bouldering",
+  "bodyPart": "full body",
+  "equipment": "body weight",
+  "target": "forearms",
+  "secondaryMuscles": [
+    "grip muscles",
+    "lats",
+    "biceps",
+    "shoulders",
+    "core",
+    "calves"
+  ],
+  "category": "calisthenics",
+  "description": "A volume session of many boulder problems well below your limit, around 10 to 15 problems at a moderate effort with a few minutes of rest between them. It builds movement skill, footwork and a base of climbing fitness.",
+  "instructions": [
+    "Warm up on easy problems first.",
+    "Pick 10 to 15 problems that feel moderate, clearly below your hardest grade.",
+    "Climb each one smoothly and aim to flash it or send it in a few tries.",
+    "Place each foot precisely and quietly, and avoid jumping between holds when you could move statically.",
+    "Rest 2 to 5 minutes between problems so every climb stays clean.",
+    "Stop when your movement gets sloppy, even if problems are left."
+  ],
+  "textSource": "opengym"
+}

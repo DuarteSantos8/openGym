@@ -1,0 +1,24 @@
+{
+  "id": "90025",
+  "name": "hangboard long hangs",
+  "bodyPart": "lower arms",
+  "equipment": "body weight",
+  "target": "forearms",
+  "secondaryMuscles": [
+    "grip muscles",
+    "hands",
+    "front delts"
+  ],
+  "category": "isometric",
+  "hold": true,
+  "description": "Single hangs of about 30-45 seconds, loaded so that each one ends close to failure, 3-6 hangs with 2-5 minutes of rest. The long, steady load builds contact strength and gets the fingers used to holding an edge under tension.",
+  "instructions": [
+    "Warm up with easy climbing and a few short hangs.",
+    "Choose a comfortable edge, usually 20 mm or larger, and a load you can hold for 30-45 seconds but not much longer, taking weight off with your feet or a pulley if needed.",
+    "Hang with straight arms and active shoulders, keeping the grip the same from start to finish.",
+    "Step down when you reach the set time or your grip starts to open.",
+    "Rest 2-5 minutes and repeat for 3-6 hangs.",
+    "If you are new to hanging, start on a pull-up bar or a large jug before moving to smaller edges."
+  ],
+  "textSource": "opengym"
+}

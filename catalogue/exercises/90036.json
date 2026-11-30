@@ -1,0 +1,25 @@
+{
+  "id": "90036",
+  "name": "explosive pull up",
+  "bodyPart": "back",
+  "equipment": "body weight",
+  "target": "lats",
+  "secondaryMuscles": [
+    "biceps",
+    "forearms",
+    "rear deltoids",
+    "core"
+  ],
+  "category": "plyometrics",
+  "description": "A pull-up where you drive up as fast as you can and lower slowly, done in sets of 3-6 reps that end as soon as the speed drops. It builds pulling power for dynamic moves; harder versions let go or clap at the top, easier ones use a band.",
+  "instructions": [
+    "Warm up with easy pull-ups before you add speed.",
+    "Hang from the bar with straight arms and your shoulders engaged.",
+    "Pull up as fast as you can, aiming to bring your chest toward the bar.",
+    "Lower yourself slowly and under control back to a full hang.",
+    "Do 3-6 reps and end the set as soon as a rep gets slower.",
+    "Use a band for help if you cannot move fast; once you are strong and confident, try a brief release or a clap at the top and catch the bar again with bent arms.",
+    "Rest about 3 minutes between sets."
+  ],
+  "textSource": "opengym"
+}

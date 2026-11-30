@@ -1,0 +1,25 @@
+{
+  "id": "90045",
+  "name": "weighted bouldering",
+  "bodyPart": "full body",
+  "equipment": "weighted",
+  "target": "forearms",
+  "secondaryMuscles": [
+    "grip muscles",
+    "lats",
+    "biceps",
+    "shoulders",
+    "core"
+  ],
+  "category": "calisthenics",
+  "description": "You climb problems you already know, at 75-95% of your maximum, wearing ankle weights, a weight vest or a weight belt, starting light such as 0.5 kg per leg. It makes known moves harder, building strength, body tension and precise footwork.",
+  "instructions": [
+    "Warm up fully without weights first.",
+    "Put on ankle weights, a weight vest or a weight belt, starting light, such as about 0.5 kg per leg.",
+    "Choose a few problems you know well, hard but well within your ability, ideally with small or sloping footholds.",
+    "Climb each one with precise footwork and steady movement, resting 2-3 minutes between attempts.",
+    "Climb down or drop onto the pads with care, landing on both feet with bent knees.",
+    "Add weight only in small steps over several sessions, and stop when your movement gets sloppy."
+  ],
+  "textSource": "opengym"
+}

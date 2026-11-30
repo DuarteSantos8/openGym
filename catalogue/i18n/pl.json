@@ -26707,5 +26707,122 @@
   },
   "90022": {
     "name": "nożycowe ściskanie piłeczki palcami"
+  },
+  "90023": {
+    "name": "zwisy maksymalne na listwie"
+  },
+  "90024": {
+    "name": "zwisy na najmniejszej krawędzi listwy"
+  },
+  "90025": {
+    "name": "długie zwisy na listwie"
+  },
+  "90026": {
+    "name": "zwisy powtórzeniowe na listwie"
+  },
+  "90027": {
+    "name": "zwisy interwałowe na listwie na długą wytrzymałość"
+  },
+  "90028": {
+    "name": "zwisy interwałowe na listwie na krótką wytrzymałość"
+  },
+  "90029": {
+    "name": "zwisy kontrastowe na listwie"
+  },
+  "90030": {
+    "name": "zwis na listwie w dziurce na jeden palec"
+  },
+  "90031": {
+    "name": "ciągnięcie listwy z siłomierzem"
+  },
+  "90032": {
+    "name": "test maksymalnego zwisu na listwie"
+  },
+  "90033": {
+    "name": "test zwisu do upadku na listwie"
+  },
+  "90034": {
+    "name": "test przerywanych zwisów na listwie"
+  },
+  "90035": {
+    "name": "test maksymalny w podciąganiu"
+  },
+  "90036": {
+    "name": "podciąganie eksplozywne"
+  },
+  "90037": {
+    "name": "przesuwanie palców na mięśnie glistowate"
+  },
+  "90038": {
+    "name": "bouldering na limicie"
+  },
+  "90039": {
+    "name": "piramida boulderowa"
+  },
+  "90040": {
+    "name": "bouldering tematyczny"
+  },
+  "90041": {
+    "name": "bouldering na napięcie ciała"
+  },
+  "90042": {
+    "name": "bouldering z blokowaniem"
+  },
+  "90043": {
+    "name": "puszczanie nóg i ponowne stawianie"
+  },
+  "90044": {
+    "name": "obchodzenie stopni nogami"
+  },
+  "90045": {
+    "name": "bouldering z obciążeniem"
+  },
+  "90046": {
+    "name": "bouldering objętościowy"
+  },
+  "90047": {
+    "name": "obwody wytrzymałościowe"
+  },
+  "90048": {
+    "name": "obwody wytrzymałości siłowej"
+  },
+  "90049": {
+    "name": "jo-jo na drodze"
+  },
+  "90050": {
+    "name": "drogi 2x4"
+  },
+  "90051": {
+    "name": "drogi 3x5"
+  },
+  "90052": {
+    "name": "drogi 1x4"
+  },
+  "90053": {
+    "name": "okrążenia na campusie z nogami"
+  },
+  "90054": {
+    "name": "szybkie campusowanie"
+  },
+  "90055": {
+    "name": "maksymalny zasięg na campus boardzie"
+  },
+  "90056": {
+    "name": "dyno"
+  },
+  "90057": {
+    "name": "ruch na martwy punkt"
+  },
+  "90058": {
+    "name": "podwójny dyno"
+  },
+  "90059": {
+    "name": "dyno przez chwyt pośredni"
+  },
+  "90060": {
+    "name": "dyno pogo"
+  },
+  "90061": {
+    "name": "dyno na maksymalny zasięg"
   }
 }

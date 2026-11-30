@@ -27036,5 +27036,122 @@
   },
   "90022": {
     "name": "pression de balle en ciseau entre les doigts"
+  },
+  "90023": {
+    "name": "suspensions maximales sur planche"
+  },
+  "90024": {
+    "name": "suspensions sur réglette minimale sur planche"
+  },
+  "90025": {
+    "name": "suspensions longues sur planche"
+  },
+  "90026": {
+    "name": "suspensions répétées sur planche"
+  },
+  "90027": {
+    "name": "suspensions intermittentes d'endurance longue sur planche"
+  },
+  "90028": {
+    "name": "suspensions intermittentes d'endurance courte sur planche"
+  },
+  "90029": {
+    "name": "suspensions en contraste sur planche"
+  },
+  "90030": {
+    "name": "suspension sur planche en monodoigt"
+  },
+  "90031": {
+    "name": "tirage sur réglette avec dynamomètre"
+  },
+  "90032": {
+    "name": "test de suspension maximale sur planche"
+  },
+  "90033": {
+    "name": "test de suspension jusqu'à l'échec sur planche"
+  },
+  "90034": {
+    "name": "test de suspensions intermittentes sur planche"
+  },
+  "90035": {
+    "name": "test de charge maximale en traction"
+  },
+  "90036": {
+    "name": "traction explosive"
+  },
+  "90037": {
+    "name": "glissement des doigts pour les lombricaux"
+  },
+  "90038": {
+    "name": "bloc à la limite"
+  },
+  "90039": {
+    "name": "pyramide de blocs"
+  },
+  "90040": {
+    "name": "bloc à thème"
+  },
+  "90041": {
+    "name": "bloc de gainage"
+  },
+  "90042": {
+    "name": "bloc avec blocages"
+  },
+  "90043": {
+    "name": "lâcher les pieds et les replacer"
+  },
+  "90044": {
+    "name": "tour des pieds"
+  },
+  "90045": {
+    "name": "bloc lesté"
+  },
+  "90046": {
+    "name": "volume en bloc"
+  },
+  "90047": {
+    "name": "circuits d'endurance"
+  },
+  "90048": {
+    "name": "circuits de résistance"
+  },
+  "90049": {
+    "name": "allers-retours yo-yo en voie"
+  },
+  "90050": {
+    "name": "voies 2x4"
+  },
+  "90051": {
+    "name": "voies 3x5"
+  },
+  "90052": {
+    "name": "voies 1x4"
+  },
+  "90053": {
+    "name": "allers-retours sur campus board avec les pieds"
+  },
+  "90054": {
+    "name": "campus en vitesse"
+  },
+  "90055": {
+    "name": "allonge maximale sur campus board"
+  },
+  "90056": {
+    "name": "jeté"
+  },
+  "90057": {
+    "name": "point mort"
+  },
+  "90058": {
+    "name": "double jeté"
+  },
+  "90059": {
+    "name": "jeté par prise intermédiaire"
+  },
+  "90060": {
+    "name": "jeté pogo"
+  },
+  "90061": {
+    "name": "jeté d'allonge maximale"
   }
 }

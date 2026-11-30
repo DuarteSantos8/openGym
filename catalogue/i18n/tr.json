@@ -26707,5 +26707,122 @@
   },
   "90022": {
     "name": "parmaklarla makas top sıkma"
+  },
+  "90023": {
+    "name": "hangboard maksimum asılma"
+  },
+  "90024": {
+    "name": "hangboard minimum kenar asılma"
+  },
+  "90025": {
+    "name": "hangboard uzun asılma"
+  },
+  "90026": {
+    "name": "hangboard tekrarlı asılma"
+  },
+  "90027": {
+    "name": "hangboard uzun dayanıklılık aralıklı asılmaları"
+  },
+  "90028": {
+    "name": "hangboard kısa dayanıklılık aralıklı asılmaları"
+  },
+  "90029": {
+    "name": "hangboard kontrast asılmaları"
+  },
+  "90030": {
+    "name": "hangboard tek parmak cep"
+  },
+  "90031": {
+    "name": "kuvvet ölçerle kenar çekişi"
+  },
+  "90032": {
+    "name": "hangboard maksimum asılma testi"
+  },
+  "90033": {
+    "name": "hangboard tükenene kadar asılma testi"
+  },
+  "90034": {
+    "name": "hangboard aralıklı asılma testi"
+  },
+  "90035": {
+    "name": "barfiks maksimum testi"
+  },
+  "90036": {
+    "name": "patlayıcı barfiks"
+  },
+  "90037": {
+    "name": "lumbrikal parmak kaydırma"
+  },
+  "90038": {
+    "name": "limit seviyesinde bouldering"
+  },
+  "90039": {
+    "name": "bouldering piramidi"
+  },
+  "90040": {
+    "name": "temalı bouldering"
+  },
+  "90041": {
+    "name": "vücut gerginliği için bouldering"
+  },
+  "90042": {
+    "name": "kilitlemeli bouldering"
+  },
+  "90043": {
+    "name": "ayakları bırakıp geri yerleştirme"
+  },
+  "90044": {
+    "name": "ayak turu"
+  },
+  "90045": {
+    "name": "ağırlıklı bouldering"
+  },
+  "90046": {
+    "name": "yüksek hacimli bouldering"
+  },
+  "90047": {
+    "name": "dayanıklılık devreleri"
+  },
+  "90048": {
+    "name": "kuvvet dayanıklılığı devreleri"
+  },
+  "90049": {
+    "name": "yo-yo rota turları"
+  },
+  "90050": {
+    "name": "2x4 rotalar"
+  },
+  "90051": {
+    "name": "3x5 rotalar"
+  },
+  "90052": {
+    "name": "1x4 rotalar"
+  },
+  "90053": {
+    "name": "campus board ayaklı turlar"
+  },
+  "90054": {
+    "name": "hızlı campusing"
+  },
+  "90055": {
+    "name": "campus board maksimum uzanma"
+  },
+  "90056": {
+    "name": "dyno"
+  },
+  "90057": {
+    "name": "deadpoint"
+  },
+  "90058": {
+    "name": "çift dyno"
+  },
+  "90059": {
+    "name": "ara tutamağa dokunarak dyno"
+  },
+  "90060": {
+    "name": "pogo dyno"
+  },
+  "90061": {
+    "name": "maksimum erişimli dyno"
   }
 }

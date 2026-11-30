@@ -16960,5 +16960,122 @@
   },
   "90022": {
     "name": "aperto de bola em tesoura entre os dedos"
+  },
+  "90023": {
+    "name": "suspensões máximas no hangboard"
+  },
+  "90024": {
+    "name": "suspensões na regleta mínima no hangboard"
+  },
+  "90025": {
+    "name": "suspensões longas no hangboard"
+  },
+  "90026": {
+    "name": "suspensões intermitentes no hangboard"
+  },
+  "90027": {
+    "name": "suspensões intermitentes no hangboard para resistência longa"
+  },
+  "90028": {
+    "name": "suspensões intermitentes no hangboard para resistência curta"
+  },
+  "90029": {
+    "name": "suspensões de contraste no hangboard"
+  },
+  "90030": {
+    "name": "suspensão no hangboard em buraco de um dedo"
+  },
+  "90031": {
+    "name": "tração na regleta com dinamómetro"
+  },
+  "90032": {
+    "name": "teste de suspensão máxima no hangboard"
+  },
+  "90033": {
+    "name": "teste de suspensão até à falha no hangboard"
+  },
+  "90034": {
+    "name": "teste de suspensões intermitentes no hangboard"
+  },
+  "90035": {
+    "name": "teste máximo de elevação"
+  },
+  "90036": {
+    "name": "elevação explosiva"
+  },
+  "90037": {
+    "name": "deslizamento dos dedos para lumbricais"
+  },
+  "90038": {
+    "name": "bouldering no limite"
+  },
+  "90039": {
+    "name": "pirâmide de bouldering"
+  },
+  "90040": {
+    "name": "bouldering temático"
+  },
+  "90041": {
+    "name": "bouldering de tensão corporal"
+  },
+  "90042": {
+    "name": "bouldering com bloqueios"
+  },
+  "90043": {
+    "name": "soltar os pés e voltar a colocá-los"
+  },
+  "90044": {
+    "name": "volta dos pés"
+  },
+  "90045": {
+    "name": "bouldering com peso"
+  },
+  "90046": {
+    "name": "bouldering de volume"
+  },
+  "90047": {
+    "name": "circuitos de resistência"
+  },
+  "90048": {
+    "name": "circuitos de resistência de força"
+  },
+  "90049": {
+    "name": "voltas ioiô na via"
+  },
+  "90050": {
+    "name": "vias 2x4"
+  },
+  "90051": {
+    "name": "vias 3x5"
+  },
+  "90052": {
+    "name": "vias 1x4"
+  },
+  "90053": {
+    "name": "voltas no campus board com os pés"
+  },
+  "90054": {
+    "name": "campus rápido"
+  },
+  "90055": {
+    "name": "alcance máximo no campus board"
+  },
+  "90056": {
+    "name": "lançamento"
+  },
+  "90057": {
+    "name": "movimento ao ponto morto"
+  },
+  "90058": {
+    "name": "duplo lançamento"
+  },
+  "90059": {
+    "name": "lançamento por presa intermédia"
+  },
+  "90060": {
+    "name": "lançamento pogo"
+  },
+  "90061": {
+    "name": "lançamento de alcance máximo"
   }
 }
