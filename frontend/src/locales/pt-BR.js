@@ -5,6 +5,8 @@ import pt from './pt.js'
 
 export const PT_BR_OVERRIDES = {
   "Have a look": "Dar uma olhada",
+  "News about it lands in #announcements on the openGym Discord. Come say hi.": "As novidades chegam no #announcements do Discord do openGym. Passa lá e dá um oi.",
+  "Join the Discord": "Entrar no Discord",
   "Meet openNutrition": "Conheça o openNutrition",
   "Merry Christmas, rest well, and see you in the new year.": "Feliz Natal, descanse bastante e até o ano novo.",
   "My career is only just starting, and what you have built around this project means more to me than I can put into words. Thank you to the whole community.": "Minha carreira está só começando, e o que vocês construíram em volta deste projeto significa mais para mim do que consigo dizer. Obrigado a toda a comunidade.",

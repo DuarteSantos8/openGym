@@ -6017,6 +6017,8 @@ export default {
   "Shake for a snow globe": "Zatřes pro sněžítko",
   "Shake your phone hard and the snow goes wild. It settles again on its own.": "Pořádně zatřes telefonem a sníh se zblázní. Pak se sám zase usadí.",
   "Have a look": "Mrknout",
+  "News about it lands in #announcements on the openGym Discord. Come say hi.": "Novinky o ní najdeš v #announcements na Discordu openGym. Stav se pozdravit.",
+  "Join the Discord": "Přidej se na Discord",
   "Meet openNutrition": "Seznamte se s openNutrition",
   "Merry Christmas, rest well, and see you in the new year.": "Veselé Vánoce, pořádně si odpočiň a uvidíme se v novém roce.",
   "My career is only just starting, and what you have built around this project means more to me than I can put into words. Thank you to the whole community.": "Moje kariéra teprve začíná a to, co jste kolem tohoto projektu vybudovali, pro mě znamená víc, než dokážu říct. Díky celé komunitě.",

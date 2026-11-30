@@ -6044,6 +6044,8 @@ export default {
   "Shake for a snow globe": "搖一搖，雪花水晶球",
   "Shake your phone hard and the snow goes wild. It settles again on its own.": "用力搖手機，雪花就會瘋狂飛舞。之後它會自己落下。",
   "Have a look": "看看",
+  "News about it lands in #announcements on the openGym Discord. Come say hi.": "相關消息會發在 openGym Discord 的 #announcements 頻道。來打聲招呼吧。",
+  "Join the Discord": "加入 Discord",
   "Meet openNutrition": "認識一下 openNutrition",
   "Merry Christmas, rest well, and see you in the new year.": "聖誕快樂，好好休息，新年見。",
   "My career is only just starting, and what you have built around this project means more to me than I can put into words. Thank you to the whole community.": "我的職涯才剛開始，你們圍繞這個專案所建立的一切，對我的意義難以言喻。感謝整個社群。",

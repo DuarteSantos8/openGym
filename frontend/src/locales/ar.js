@@ -6106,6 +6106,8 @@ export default {
   "Shake for a snow globe": "هزّ الهاتف لكرة ثلج",
   "Shake your phone hard and the snow goes wild. It settles again on its own.": "هزّ هاتفك بقوة وسيجنّ الثلج. ثم يهدأ من تلقاء نفسه.",
   "Have a look": "ألقِ نظرة",
+  "News about it lands in #announcements on the openGym Discord. Come say hi.": "أخبارها تصل إلى #announcements على Discord الخاص بـ openGym. تعال وقل مرحبًا.",
+  "Join the Discord": "انضم إلى Discord",
   "Meet openNutrition": "تعرّف على openNutrition",
   "Merry Christmas, rest well, and see you in the new year.": "عيد ميلاد مجيد، استرح جيدًا، ونراك في العام الجديد.",
   "My career is only just starting, and what you have built around this project means more to me than I can put into words. Thank you to the whole community.": "مسيرتي المهنية ما زالت في بدايتها، وما بنيتموه حول هذا المشروع يعني لي أكثر مما أستطيع التعبير عنه. شكرًا للمجتمع كله.",
