@@ -1455,7 +1455,7 @@ async function runLink (p, { useStore, useUI }, { health = true, clips: withClip
   // Each batch says which workout the watch measured it for, and the watch's clock gap: a batch for
   // another workout, or for none (the watch not yet on the one started here), is left out.
   const subHeart = await Promise.resolve(p.WatchBridge.addListener('watchHeart', e => {
-    feedHeart(heartBatchFor(e, useStore.getState().S?.active?.id), onPhoneClock(e?.samples, e?.off), { watch: true })
+    feedHeart(heartBatchFor(e, useStore.getState().S?.active?.id), onPhoneClock(e?.samples, e?.off), { watch: true, off: e?.off })
   })).catch(() => null)
   // The link itself changed (the session finished activating after launch, a watch was paired, the
   // app was installed on it): asked again, and the snapshot sent when there is a watch now.

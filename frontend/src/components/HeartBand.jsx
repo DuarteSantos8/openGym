@@ -5,7 +5,7 @@ import { MOBILE } from '../lib/mobile.js'
 import { heartCurve } from '../lib/heart-rate.js'
 import { readWorkoutHeart } from '../lib/health-sync.js'
 import { hrMaxOf, hrZone, DEFAULT_HR_MAX } from '../lib/live-tiles.js'
-import { feedHeart, heartOrigin, heartView, lastHeart, onSessionHeart, sessionHeart, setHeartView, watchCurve } from '../lib/session-heart.js'
+import { feedHeart, heartOrigin, heartView, lastHeart, onPhoneClock, onSessionHeart, sessionHeart, setHeartView, watchClockOff, watchCurve } from '../lib/session-heart.js'
 import Icon from './Icon.jsx'
 import HeartGraph from './HeartGraph.jsx'
 
@@ -16,6 +16,9 @@ export function useSessionHeart() {
   useEffect(() => {
     const off = onSessionHeart(setHeart)
     const offView = onHeartView(setView)
+    // What changed between the first render and now (a first reading coming in meanwhile).
+    setHeart(sessionHeart())
+    setView(heartView())
     return () => { off(); offView() }
   }, [])
   return { heart, view }
@@ -54,7 +57,8 @@ export default function HeartBand({ A }) {
       if (document.visibilityState !== 'visible') return
       const wid = A.id
       readWorkoutHeart({ start: heartOrigin(A), end: Date.now() }, useStore.getState().S, { watch: live !== 'phone' }).then(r => {
-        if (useStore.getState().S?.active?.id === wid) feedHeart(wid, r)
+        // The watch's readings on this phone's clock, as its live ones are (watch-sync.js).
+        if (useStore.getState().S?.active?.id === wid) feedHeart(wid, live !== 'phone' ? onPhoneClock(r, watchClockOff()) : r)
       }, () => {})
     }
     fill()
