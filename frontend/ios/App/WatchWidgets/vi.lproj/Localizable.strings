@@ -110,7 +110,6 @@
 "Phone away" = "Xa iPhone";
 "iPhone in reach" = "iPhone trong tầm kết nối";
 "No set for %lld min. Still at it?" = "Đã %lld phút không có hiệp nào. Bạn còn tập không?";
-"A skipped set is still waiting." = "Vẫn còn một hiệp đã bỏ qua đang chờ.";
 "Active\nkcal" = "Kcal\nhoạt động";
 "Metrics" = "Chỉ số";
 "Zones" = "Vùng";
@@ -133,4 +132,6 @@
 "Archived routines stay on your iPhone." = "Lịch tập đã lưu trữ vẫn ở trên iPhone của bạn.";
 "Do set %lld" = "Làm hiệp %lld";
 "Skipped, set %lld of %lld" = "Đã bỏ qua, hiệp %lld/%lld";
-"%lld of %lld exercises, %lld sets" = "%lld/%lld bài tập, %lld hiệp";
+"Sets: %lld of %lld" = "Hiệp: %lld/%lld";
+"Exercises: %lld of %lld, sets: %lld" = "Bài tập: %lld/%lld, hiệp: %lld";
+"Skipped, warm-up" = "Đã bỏ qua, khởi động";

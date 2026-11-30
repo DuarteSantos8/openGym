@@ -110,7 +110,6 @@
 "Phone away" = "iPhone 不在";
 "iPhone in reach" = "iPhone 在附近";
 "No set for %lld min. Still at it?" = "已經 %lld 分鐘沒有記錄組了。還在練嗎？";
-"A skipped set is still waiting." = "還有一組跳過的在等你。";
 "Active\nkcal" = "活動\n大卡";
 "Metrics" = "指標";
 "Zones" = "區間";
@@ -133,4 +132,6 @@
 "Archived routines stay on your iPhone." = "已封存的訓練計畫會保留在你的 iPhone 上。";
 "Do set %lld" = "做第 %lld 組";
 "Skipped, set %lld of %lld" = "已跳過，第 %lld/%lld 組";
-"%lld of %lld exercises, %lld sets" = "%lld/%lld 個動作，%lld 組";
+"Sets: %lld of %lld" = "組數: %lld/%lld";
+"Exercises: %lld of %lld, sets: %lld" = "動作庫: %lld/%lld, 組數: %lld";
+"Skipped, warm-up" = "已跳過, 熱身組";

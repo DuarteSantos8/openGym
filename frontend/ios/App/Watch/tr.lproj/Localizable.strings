@@ -110,7 +110,6 @@
 "Phone away" = "iPhone yok";
 "iPhone in reach" = "iPhone menzilde";
 "No set for %lld min. Still at it?" = "%lld dakikadır set yok. Hâlâ orada mısın?";
-"A skipped set is still waiting." = "Atlanan bir set hâlâ bekliyor.";
 "Active\nkcal" = "Aktif\nkcal";
 "Metrics" = "Ölçümler";
 "Zones" = "Bölgeler";
@@ -133,4 +132,6 @@
 "Archived routines stay on your iPhone." = "Arşivlenen rutinler iPhone'unda kalır.";
 "Do set %lld" = "%lld. seti yap";
 "Skipped, set %lld of %lld" = "Atlandı, set %lld / %lld";
-"%lld of %lld exercises, %lld sets" = "%lld / %lld egzersiz, %lld set";
+"Sets: %lld of %lld" = "Set: %lld/%lld";
+"Exercises: %lld of %lld, sets: %lld" = "Egzersizler: %lld/%lld, set: %lld";
+"Skipped, warm-up" = "Atlandı, isınma";

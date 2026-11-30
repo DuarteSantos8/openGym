@@ -110,7 +110,6 @@
 "Phone away" = "iPhone ไม่อยู่";
 "iPhone in reach" = "iPhone อยู่ในระยะ";
 "No set for %lld min. Still at it?" = "ไม่มีเซ็ตมา %lld นาทีแล้ว ยังฝึกอยู่ไหม";
-"A skipped set is still waiting." = "ยังมีเซ็ตที่ข้ามไว้รออยู่";
 "Active\nkcal" = "แคลอรี\nที่ใช้งาน";
 "Metrics" = "ตัวชี้วัด";
 "Zones" = "โซน";
@@ -133,4 +132,6 @@
 "Archived routines stay on your iPhone." = "รูทีนที่เก็บถาวรจะอยู่บน iPhone ของคุณ";
 "Do set %lld" = "ทำเซ็ต %lld";
 "Skipped, set %lld of %lld" = "ข้ามแล้ว เซ็ต %lld จาก %lld";
-"%lld of %lld exercises, %lld sets" = "%lld จาก %lld ท่า, %lld เซ็ต";
+"Sets: %lld of %lld" = "เซ็ต: %lld/%lld";
+"Exercises: %lld of %lld, sets: %lld" = "ท่าออกกำลังกาย: %lld/%lld, เซ็ต: %lld";
+"Skipped, warm-up" = "ข้ามแล้ว, วอร์มอัพ";

@@ -110,7 +110,6 @@
 "Phone away" = "Nėra iPhone";
 "iPhone in reach" = "iPhone pasiekiamas";
 "No set for %lld min. Still at it?" = "Jau %lld min. be serijos. Dar treniruojatės?";
-"A skipped set is still waiting." = "Praleista serija vis dar laukia.";
 "Active\nkcal" = "Aktyvios\nkcal";
 "Metrics" = "Rodikliai";
 "Zones" = "Zonos";
@@ -133,4 +132,6 @@
 "Archived routines stay on your iPhone." = "Suarchyvuotos programos lieka tavo iPhone.";
 "Do set %lld" = "Daryti %lld seriją";
 "Skipped, set %lld of %lld" = "Praleista, serija %lld/%lld";
-"%lld of %lld exercises, %lld sets" = "%lld iš %lld pratimų, %lld serijų";
+"Sets: %lld of %lld" = "Serijos: %lld/%lld";
+"Exercises: %lld of %lld, sets: %lld" = "Pratimai: %lld/%lld, serijos: %lld";
+"Skipped, warm-up" = "Praleista, apšilimas";

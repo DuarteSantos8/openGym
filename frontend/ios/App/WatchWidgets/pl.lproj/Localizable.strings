@@ -110,7 +110,6 @@
 "Phone away" = "Brak iPhone'a";
 "iPhone in reach" = "iPhone w zasięgu";
 "No set for %lld min. Still at it?" = "Brak serii od %lld min. Dalej ćwiczysz?";
-"A skipped set is still waiting." = "Pominięta seria wciąż czeka.";
 "Active\nkcal" = "Aktywne\nkcal";
 "Metrics" = "Pomiary";
 "Zones" = "Strefy";
@@ -133,4 +132,6 @@
 "Archived routines stay on your iPhone." = "Zarchiwizowane rutyny zostają na iPhonie.";
 "Do set %lld" = "Seria %lld";
 "Skipped, set %lld of %lld" = "Pominięta, seria %lld/%lld";
-"%lld of %lld exercises, %lld sets" = "%lld z %lld ćwiczeń, %lld serii";
+"Sets: %lld of %lld" = "Serie: %lld/%lld";
+"Exercises: %lld of %lld, sets: %lld" = "Ćwiczenia: %lld/%lld, serie: %lld";
+"Skipped, warm-up" = "Pominięta, rozgrzewka";

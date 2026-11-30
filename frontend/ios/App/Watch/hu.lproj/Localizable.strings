@@ -110,7 +110,6 @@
 "Phone away" = "Nincs iPhone";
 "iPhone in reach" = "Az iPhone a közelben van";
 "No set for %lld min. Still at it?" = "%lld perce nincs sorozat. Még edzel?";
-"A skipped set is still waiting." = "Egy kihagyott sorozat még vár.";
 "Active\nkcal" = "Aktív\nkcal";
 "Metrics" = "Mérések";
 "Zones" = "Zónák";
@@ -133,4 +132,6 @@
 "Archived routines stay on your iPhone." = "Az archivált rutinok az iPhone-odon maradnak.";
 "Do set %lld" = "%lld. sorozat";
 "Skipped, set %lld of %lld" = "Kihagyva, sorozat: %lld/%lld";
-"%lld of %lld exercises, %lld sets" = "%lld/%lld gyakorlat, %lld sorozat";
+"Sets: %lld of %lld" = "Sorozatok: %lld/%lld";
+"Exercises: %lld of %lld, sets: %lld" = "Gyakorlatok: %lld/%lld, sorozatok: %lld";
+"Skipped, warm-up" = "Kihagyva, bemelegítés";

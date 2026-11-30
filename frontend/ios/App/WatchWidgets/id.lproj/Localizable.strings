@@ -110,7 +110,6 @@
 "Phone away" = "iPhone jauh";
 "iPhone in reach" = "iPhone dalam jangkauan";
 "No set for %lld min. Still at it?" = "Tidak ada set selama %lld mnt. Masih latihan?";
-"A skipped set is still waiting." = "Satu set yang dilewati masih menunggu.";
 "Active\nkcal" = "Kkal\naktif";
 "Metrics" = "Metrik";
 "Zones" = "Zona";
@@ -133,4 +132,6 @@
 "Archived routines stay on your iPhone." = "Rutinitas yang diarsipkan tetap ada di iPhone-mu.";
 "Do set %lld" = "Kerjakan set %lld";
 "Skipped, set %lld of %lld" = "Dilewati, set %lld/%lld";
-"%lld of %lld exercises, %lld sets" = "%lld dari %lld latihan, %lld set";
+"Sets: %lld of %lld" = "Set: %lld/%lld";
+"Exercises: %lld of %lld, sets: %lld" = "Daftar Latihan: %lld/%lld, set: %lld";
+"Skipped, warm-up" = "Dilewati, pemanasan";

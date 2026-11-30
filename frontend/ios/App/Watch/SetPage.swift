@@ -573,11 +573,12 @@ struct ArrowButton: View {
 }
 
 /*
- * An exercise with nothing left to do on the set page: a tap on its Overview row, ‹ from the next
- * exercise, or the phone moving on first. It says what was done (the sets, the top set, a PR, the
+ * An exercise with nothing left to do on the set page: a tap on its Overview row, a swipe back to it,
+ * or the phone moving on first. It says what was done (the sets, the top set, a PR, the
  * load of each set as a bar) and where to go on: the next exercise, or Finish after the last one.
  * A skipped set that still waits becomes the hero, with Do set N and Skip. The numbers come from
- * DoneSummary (WatchCore), nothing new is stored. On a 41 or 42 mm the last-time line and the PR
+ * DoneSummary (WatchCore), nothing new is stored. A tap on the result (the big number and the bars)
+ * opens the last set to correct it, as ‹ did. A cardio exercise has no result to show here. On a 41 or 42 mm the last-time line and the PR
  * delta are left out for room (owner 2026-11-30).
  */
 struct ExerciseDonePanel: View {
@@ -594,7 +595,7 @@ struct ExerciseDonePanel: View {
     var body: some View {
         if let e = store.entry, let w = store.workout {
             let sum = DoneSummary.of(e)
-            let next = DoneSummary.next(store.state, after: store.entryIndex)
+            let next = DoneSummary.next(store.state, after: store.entryIndex)   // the app's own rule: back to an earlier open exercise too
             let unit = e.weightUnit(w.unit)
             VStack(spacing: wide ? 4 : 3) {
                 Text(verbatim: e.name)
@@ -622,15 +623,29 @@ struct ExerciseDonePanel: View {
     @ViewBuilder
     private func done(_ e: Entry, _ sum: DoneSummary, unit: String, next: Int?) -> some View {
         let last = next == nil
-        status(Label { Text("\(Int64(sum.done)) of \(Int64(sum.total)) sets") } icon: { Image(systemName: "checkmark") })
-        if let top = sum.top {
-            hero(e, top, unit: unit, tint: last ? .white : accent, chip: prText(sum))
+        status(Label { Text("Sets: \(Int64(sum.done)) of \(Int64(sum.total))") } icon: { Image(systemName: "checkmark") })
+        if !e.isCardio, let top = sum.top {
+            // The whole result is one button: it opens the last set to correct it (the old ‹), 44 pt tall at least.
+            Button {
+                guard store.touchAllowed else { return }
+                store.step(-1)
+            } label: {
+                VStack(spacing: wide ? 4 : 3) {
+                    hero(e, top, unit: unit, tint: last ? .white : accent, chip: prText(sum))
+                    if !big, !sum.bars.isEmpty { ladder(sum) }
+                }
+                .frame(maxWidth: .infinity, minHeight: Theme.tap)
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(PressStyle())
+            .accessibilityLabel(Text("Previous set"))
+            .accessibilityValue(Text(verbatim: spoken(e, top, unit: unit, chip: prText(sum))))
+            .accessibilityIdentifier("doneBack")
         }
-        if !big, !sum.bars.isEmpty { ladder(sum) }
         if !big {
             if last {
                 let c = DoneSummary.counts(store.state)
-                small(Text("\(Int64(c.exercises)) of \(Int64(c.of)) exercises, \(Int64(c.sets)) sets"))
+                small(Text("Exercises: \(Int64(c.exercises)) of \(Int64(c.of)), sets: \(Int64(c.sets))"))
             } else if wide, let l = e.last, !l.isEmpty {
                 small(Text("Last time: \(l)"))
             }
@@ -658,16 +673,17 @@ struct ExerciseDonePanel: View {
     @ViewBuilder
     private func waiting(_ e: Entry, _ sum: DoneSummary, _ wait: Int, unit: String, next: Int?) -> some View {
         let place = SetNav.place(e, wait)
-        status(Label { Text("Skipped, set \(Int64(place.n)) of \(Int64(place.of))") } icon: { Image(systemName: "forward.fill") })
-        hero(e, e.sets[wait], unit: unit, tint: .white, chip: nil)
-        if !big { ladder(sum) }
+        let warm = e.sets[wait].warmup
+        status(Label { warm ? Text("Skipped, warm-up") : Text("Skipped, set \(Int64(place.n)) of \(Int64(place.of))") } icon: { Image(systemName: "forward.fill") })
+        if !e.isCardio { hero(e, e.sets[wait], unit: unit, tint: .white, chip: nil) }
+        if !big, !e.isCardio { ladder(sum) }
         if !big, wide, let l = e.last, !l.isEmpty { small(Text("Last time: \(l)")) }
         Spacer(minLength: 0)
         HStack(spacing: 4) {
             Button {
                 guard store.touchAllowed else { return }
                 store.open(SetRef(entry: store.entryIndex, set: wait))
-            } label: { Text("Do set \(Int64(place.n))") }
+            } label: { warm ? Text("Warm-up") : Text("Do set \(Int64(place.n))") }
                 .buttonStyle(PrimaryButtonStyle())
                 .accessibilityIdentifier("doneDo")
             // Leaves it skipped and goes on: the next exercise, or the Overview after the last one.
@@ -733,11 +749,20 @@ struct ExerciseDonePanel: View {
                     .padding(.horizontal, 7).padding(.vertical, 2)
                     .glass(Capsule(), fill: Theme.surface2, dimmed: dimmed)
                     .overlay(Capsule().stroke(Color.white.opacity(0.75), lineWidth: dimmed ? 1.5 : 0))
-                    .accessibilityLabel(Text("New record"))
+                    .accessibilityLabel(Text("New record") + Text(verbatim: String(chip.dropFirst(2))))   // "PR +2.5" says the gain too
             }
         }
         .lineLimit(1)
         .minimumScaleFactor(0.6)
+        .accessibilityElement(children: .combine)
+    }
+
+    /// What VoiceOver says for the result: "62.5 kg × 10, PR +2.5".
+    private func spoken(_ e: Entry, _ r: SetRow, unit: String, chip: String?) -> String {
+        let n = DoneSummary.numbers(r)
+        let load = n.w > 0
+        let text = e.isTimed ? "\(formatNumber(n.sec)) s" : load ? "\(e.isBodyweight ? "+" : "")\(formatNumber(n.w)) \(unit)" + (n.r > 0 ? " × \(formatNumber(n.r))" : "") : "\(formatNumber(n.r)) \(String(localized: "Reps").lowercased())"
+        return chip.map { "\(text), \($0)" } ?? text
     }
 
     /// One bar per set, as high as its load (DoneSummary): the top set the lightest and tallest, a warm-up a small
@@ -769,8 +794,7 @@ struct ExerciseDonePanel: View {
         }
         .frame(height: h, alignment: .bottom)
         .padding(.horizontal, 6)
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(Text("\(Int64(sum.done)) of \(Int64(sum.total)) sets"))
+        .accessibilityHidden(true)   // the status line says the same
     }
 
     /// The list glyph: the Overview, from any state of this panel.

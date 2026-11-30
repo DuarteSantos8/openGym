@@ -3,7 +3,8 @@ import XCTest
 /**
  * Taps every control of the exercise done panel ("what you did", ExerciseDonePanel) on the watch demo
  * session and checks where each lands: Next to the next exercise, Finish and the list glyph to the
- * Overview, Do set N to that set's page, Skip on to the next exercise. Run by .github/workflows/ios.yml.
+ * Overview, Do set N to that set's page, Skip on to the next exercise, and the result (the number and
+ * the bars) to the last set, open to be corrected. Run by .github/workflows/ios.yml.
  */
 final class ExerciseDoneSummaryUITests: XCTestCase {
     let app = XCUIApplication()
@@ -59,6 +60,22 @@ final class ExerciseDoneSummaryUITests: XCTestCase {
         doIt.tap()
         leaves(doIt, "the Do set tap left the panel up")
         XCTAssertFalse(app.buttons["doneSkip"].exists, "the panel is still up")
+        XCTAssertTrue(setUp(4), "the skipped set 4 is not the one up")
+    }
+
+    /// The set page says which set it is on, in the pill beside the clock ("Set 4 of 4").
+    private func setUp(_ n: Int) -> Bool {
+        app.descendants(matching: .any).matching(NSPredicate(format: "label == %@", "Set \(n) of 4")).firstMatch.waitForExistence(timeout: 5)
+    }
+
+    func testTheResultOpensTheLastSetToCorrectIt() {
+        launch("done")
+        let result = waitForPanel("doneBack")
+        XCTAssertGreaterThanOrEqual(result.frame.height, 44, "the result is a target under 44 pt")
+        result.tap()
+        leaves(result, "the tap on the result left the panel up")
+        XCTAssertFalse(app.buttons["doneNext"].exists, "the panel is still up")
+        XCTAssertTrue(setUp(4), "the last set did not open")
     }
 
     func testSkipGoesOnToTheNextExercise() {

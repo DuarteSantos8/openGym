@@ -110,7 +110,6 @@
 "Phone away" = "Немає iPhone";
 "iPhone in reach" = "iPhone поруч";
 "No set for %lld min. Still at it?" = "Жодного підходу %lld хв. Ще тренуєшся?";
-"A skipped set is still waiting." = "Пропущений підхід ще чекає.";
 "Active\nkcal" = "Активні\nккал";
 "Metrics" = "Показники";
 "Zones" = "Зони";
@@ -133,4 +132,6 @@
 "Archived routines stay on your iPhone." = "Архівні тренування залишаються на iPhone.";
 "Do set %lld" = "Підхід %lld";
 "Skipped, set %lld of %lld" = "Пропущено, підхід %lld/%lld";
-"%lld of %lld exercises, %lld sets" = "%lld з %lld вправ, %lld підходів";
+"Sets: %lld of %lld" = "Підходи: %lld/%lld";
+"Exercises: %lld of %lld, sets: %lld" = "Вправи: %lld/%lld, підходи: %lld";
+"Skipped, warm-up" = "Пропущено, розминка";

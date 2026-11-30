@@ -110,7 +110,6 @@
 "Phone away" = "iPhone borta";
 "iPhone in reach" = "iPhone inom räckhåll";
 "No set for %lld min. Still at it?" = "Inget set på %lld min. Kör du fortfarande?";
-"A skipped set is still waiting." = "Ett överhoppat set väntar fortfarande.";
 "Active\nkcal" = "Aktiva\nkcal";
 "Metrics" = "Mätvärden";
 "Zones" = "Zoner";
@@ -133,4 +132,6 @@
 "Archived routines stay on your iPhone." = "Arkiverade rutiner stannar på din iPhone.";
 "Do set %lld" = "Gör set %lld";
 "Skipped, set %lld of %lld" = "Överhoppad, set %lld/%lld";
-"%lld of %lld exercises, %lld sets" = "%lld av %lld övningar, %lld set";
+"Sets: %lld of %lld" = "Set: %lld/%lld";
+"Exercises: %lld of %lld, sets: %lld" = "Övningar: %lld/%lld, set: %lld";
+"Skipped, warm-up" = "Överhoppad, uppvärmning";

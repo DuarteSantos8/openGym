@@ -14,7 +14,7 @@ struct DoneSummary: Equatable {
     }
 
     var bars: [Bar]
-    /// The best set done (heaviest, then most reps; the longest hold), with its side's numbers on a per-side set.
+    /// The best set done (heaviest, then most reps; the longest hold). A per-side set is judged by its left side (`numbers`).
     var top: SetRow?
     var topIndex: Int?
     /// A done set beats the best before this workout (SessionCore.beatsBest).
@@ -42,7 +42,10 @@ struct DoneSummary: Equatable {
             let n = numbers(e.sets[i])
             return e.isTimed ? [n.sec] : [e.assisted == true ? -n.w : n.w, n.r]
         }
-        let topIndex = doneWork.max { a, b in
+        // An assisted exercise at 0 kg is no assistance at all: it is not the top set unless it is all there is.
+        let loaded = doneWork.filter { numbers(e.sets[$0]).w > 0 }
+        let candidates = e.assisted == true && !loaded.isEmpty ? loaded : doneWork
+        let topIndex = candidates.max { a, b in
             let x = score(a), y = score(b)
             return x.lexicographicallyPrecedes(y) || x == y
         }
@@ -55,7 +58,8 @@ struct DoneSummary: Equatable {
         let most = doneWork.map { metric(e.sets[$0]) }.max() ?? 0
         let bars = e.sets.indices.map { i -> Bar in
             let r = e.sets[i]
-            if !r.done { return Bar(kind: .waiting, height: 0.6) }
+            // A warm-up still to do is a ring too (a dashed work bar would count it among the work sets).
+            if !r.done { return r.warmup && !work.isEmpty ? Bar(kind: .warmup, height: 0.3) : Bar(kind: .waiting, height: 0.6) }
             if r.warmup && !work.isEmpty { return Bar(kind: .warmup, height: 0.3) }
             let h = most > 0 ? min(1, max(0.3, metric(r) / most)) : 0.6
             return Bar(kind: i == topIndex ? .top : .work, height: h)
@@ -65,24 +69,21 @@ struct DoneSummary: Equatable {
         var delta: Double?
         if let best = e.best {
             pr = SessionCore.beatsBest(e, doneWork.map { e.sets[$0] }, best)
-            if pr, !e.isTimed, let t = top, let bw = best.w {
+            if pr, !e.isTimed, let t = top, let bw = best.w, numbers(t).w > 0 {
                 let d = e.assisted == true ? bw - numbers(t).w : numbers(t).w - bw
                 if d > 0 { delta = d }
             }
         }
-        return DoneSummary(bars: bars, top: top.map { r in
-            var t = r
-            let n = numbers(r)
-            t.w = n.w; t.r = n.r; t.sides = nil
-            return t
-        }, topIndex: topIndex, isPR: pr, prDelta: delta, done: doneWork.count, total: counted.count,
+        return DoneSummary(bars: bars, top: top, topIndex: topIndex, isPR: pr, prDelta: delta, done: doneWork.count, total: counted.count,
         waiting: e.sets.indices.first { !e.sets[$0].done })
     }
 
-    /// The next exercise after `ei` with a set still to do (a skipped set is passed over); nil: this is the last.
+    /// Where the next exercise is: the app's own rule (SessionCore.next: the exercise itself, then later ones, then back to
+    /// earlier ones, a superset in turns); nil: nothing is left to do, this is the end (Finish).
     static func next(_ s: SessionState, after ei: Int) -> Int? {
         guard let w = s.workout else { return nil }
-        return w.entries.indices.first { $0 > ei && SessionCore.setIndex(s, entry: $0) != nil }
+        let to = SessionCore.next(after: s, entry: ei, set: -1).entry
+        return to < w.entries.count ? to : nil
     }
 
     /// For the last exercise's "6 of 6 exercises, 24 sets": exercises with every set done, all of them, work sets done.

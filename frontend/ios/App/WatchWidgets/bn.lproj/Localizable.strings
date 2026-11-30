@@ -110,7 +110,6 @@
 "Phone away" = "iPhone দূরে";
 "iPhone in reach" = "iPhone নাগালের মধ্যে";
 "No set for %lld min. Still at it?" = "%lld মিনিট ধরে কোনো সেট নেই। এখনো চলছে?";
-"A skipped set is still waiting." = "বাদ দেওয়া একটি সেট এখনো বাকি।";
 "Active\nkcal" = "সক্রিয়\nkcal";
 "Metrics" = "মেট্রিক্স";
 "Zones" = "জোন";
@@ -133,4 +132,6 @@
 "Archived routines stay on your iPhone." = "আর্কাইভ করা রুটিন আপনার iPhone-এই থাকে।";
 "Do set %lld" = "সেট %lld করুন";
 "Skipped, set %lld of %lld" = "বাদ দেওয়া, সেট %lld / %lld";
-"%lld of %lld exercises, %lld sets" = "%lld/%lld ব্যায়াম, %lld সেট";
+"Sets: %lld of %lld" = "সেট: %lld/%lld";
+"Exercises: %lld of %lld, sets: %lld" = "ব্যায়াম: %lld/%lld, সেট: %lld";
+"Skipped, warm-up" = "বাদ দেওয়া, ওয়ার্ম-আপ";

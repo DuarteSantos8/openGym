@@ -110,7 +110,6 @@
 "Phone away" = "iPhone 없음";
 "iPhone in reach" = "iPhone이 가까이 있어요";
 "No set for %lld min. Still at it?" = "%lld분째 세트가 없어요. 아직 운동 중이세요?";
-"A skipped set is still waiting." = "건너뛴 세트가 아직 남아 있어요.";
 "Active\nkcal" = "활동\nkcal";
 "Metrics" = "측정값";
 "Zones" = "구간";
@@ -133,4 +132,6 @@
 "Archived routines stay on your iPhone." = "보관된 루틴은 iPhone에 남아 있어요.";
 "Do set %lld" = "%lld세트 하기";
 "Skipped, set %lld of %lld" = "건너뜀, %lld/%lld 세트";
-"%lld of %lld exercises, %lld sets" = "운동 %lld/%lld, %lld세트";
+"Sets: %lld of %lld" = "세트: %lld/%lld";
+"Exercises: %lld of %lld, sets: %lld" = "운동: %lld/%lld, 세트: %lld";
+"Skipped, warm-up" = "건너뜀, 워밍업";

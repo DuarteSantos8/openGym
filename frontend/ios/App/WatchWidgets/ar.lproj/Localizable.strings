@@ -110,7 +110,6 @@
 "Phone away" = "iPhone بعيد";
 "iPhone in reach" = "iPhone ضمن النطاق";
 "No set for %lld min. Still at it?" = "لا مجموعة منذ %lld دقيقة. ما زلت تتمرن؟";
-"A skipped set is still waiting." = "مجموعة متخطاة ما زالت تنتظر.";
 "Active\nkcal" = "سعرات\nنشطة";
 "Metrics" = "المقاييس";
 "Zones" = "المناطق";
@@ -133,4 +132,6 @@
 "Archived routines stay on your iPhone." = "تبقى الروتينات المؤرشفة على iPhone.";
 "Do set %lld" = "نفّذ المجموعة %lld";
 "Skipped, set %lld of %lld" = "تم التخطي، المجموعة %lld من %lld";
-"%lld of %lld exercises, %lld sets" = "%lld من %lld تمارين، %lld مجموعات";
+"Sets: %lld of %lld" = "المجموعات: %lld/%lld";
+"Exercises: %lld of %lld, sets: %lld" = "التمارين: %lld/%lld, المجموعات: %lld";
+"Skipped, warm-up" = "تم التخطي, إحماء";
