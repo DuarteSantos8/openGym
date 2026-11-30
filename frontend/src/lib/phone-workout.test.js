@@ -12,6 +12,7 @@ vi.mock('./health-sync.js', () => ({
 
 import { phoneSessionPlan, setSessionDeadline, liveHrPatches, noteRest, isLiveWorkout, startPhoneWorkout, liveHeartRate, _setPhonePluginForTest, FRESH_START_MS, WATCH_GRACE_MS } from './phone-workout.js'
 import { applyEvents, watchClaimed, _resetWatchSync } from './watch-sync.js'
+import { sessionHeart, watchCurve } from './session-heart.js'
 import { writeWatchStatus } from './watch-settings.js'
 
 const now = 1_800_000_000_000
@@ -346,6 +347,54 @@ describe('the session with the workout', () => {
     expect(p.recover).toHaveBeenCalled()
     expect(p.start).not.toHaveBeenCalled()
     expect(p.end).not.toHaveBeenCalled()
+    stop()
+  })
+
+  // AirPods measured, the ♥ showed, but no curve: the band only drew the watch's readings.
+  it('the AirPods\' readings feed the curve under the progress bar, as the watch\'s do', async () => {
+    await begin()
+    S.setState({ S: { active: { id: 'w1', start: now, entries: [] }, workouts: [] } })
+    await flush()
+    p.listeners.heartRate({ bpm: 121, at: now + 5e3 })
+    expect(watchCurve(sessionHeart(), 'w1')).toBe(true)
+    expect(sessionHeart().source).toBe('phone')
+    expect(sessionHeart().samples).toContainEqual([now + 5e3, 121])
+    stop()
+  })
+
+  it('a live reading from a session still ending stays out of the next workout\u2019s curve', async () => {
+    await begin()
+    S.setState({ S: { active: { id: 'w1', start: now, entries: [] }, workouts: [] } })
+    await flush()
+    p.listeners.heartRate({ bpm: 120, at: now + 5e3 })
+    // w2 on screen, the w1 session not stopped yet (the page still deciding): its reading stays out
+    S.setState({ S: { active: { id: 'w2', start: now + 60e3, entries: [] }, workouts: [] } })
+    p.listeners.heartRate({ bpm: 150, at: now + 61e3 })
+    expect(sessionHeart().wid).toBe('w1')
+    expect(sessionHeart().samples).not.toContainEqual([now + 61e3, 150])
+    await flush()
+    stop()
+  })
+
+  it('a reading that comes back after the next workout started stays out of its curve', async () => {
+    await begin()
+    S.setState({ S: { active: { id: 'w1', start: now, entries: [{ id: 'bench', sets: [{ w: 60, r: 8 }] }] }, workouts: [] } })
+    await flush()
+    // the set's measurement asks for the readings, and the answer is slow
+    let answer
+    p.samples.mockImplementationOnce(() => new Promise(r => { answer = r }))
+    vi.setSystemTime(now + 60e3)
+    S.setState({ S: { active: { id: 'w1', start: now, entries: [{ id: 'bench', sets: [{ w: 60, r: 8, done: true, at: now + 60e3 }] }] }, workouts: [] } })
+    await vi.advanceTimersByTimeAsync(3500)
+    expect(answer).toBeTypeOf('function')
+    // w1 dropped and w2 started before the answer is in
+    S.setState({ S: { active: { id: 'w2', start: now + 70e3, entries: [] }, workouts: [] } })
+    await flush()
+    p.listeners.heartRate({ bpm: 140, at: now + 75e3 })
+    answer({ samples: [[now + 30e3, 111]] })
+    await flush()
+    expect(sessionHeart().wid).toBe('w2')
+    expect(sessionHeart().samples).toEqual([[now + 75e3, 140]])
     stop()
   })
 
