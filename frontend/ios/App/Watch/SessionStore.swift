@@ -2077,11 +2077,18 @@ final class SessionStore: NSObject, ObservableObject, WCSessionDelegate, UNUserN
             case "left": self.idleLeft = true; self.idleEndsAt = Date().addingTimeInterval(240); self.askDone = true
             case "go": self.goAt = .distantFuture
             case "hold": self.state.entryIndex = 1
-            case "done":
-                // An exercise with every set done while the phone stays on it (ExerciseDonePanel).
+            case "done", "done-skip":
+                // An exercise with every set done while the phone stays on it (ExerciseDonePanel);
+                // "done-skip" leaves the last set skipped (the panel's other state).
                 if var w = self.state.workout {
                     for i in w.entries[0].sets.indices { w.entries[0].sets[i].done = true; w.entries[0].sets[i].at = 1 }
-                    self.state.workout = w
+                    if screen == "done-skip", let last = w.entries[0].sets.indices.last {
+                        w.entries[0].sets[last].done = false
+                        self.state.workout = w
+                        self.state = SessionCore.skip(self.state, entry: 0, set: last)
+                    } else {
+                        self.state.workout = w
+                    }
                 }
             case "bodyweight": self.state.entryIndex = 2
             case "side": self.state.entryIndex = 3
