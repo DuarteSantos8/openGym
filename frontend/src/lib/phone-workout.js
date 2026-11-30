@@ -194,8 +194,12 @@ const phonePlugin = () => pluginP || (pluginP = (async () => {
  * sleeps with the phone locked, so this is what ends a workout nobody came back to.
  */
 export async function setSessionDeadline (d) {
+  // Kept, so a session iOS ended and the page started again gets the same deadline (the native
+  // side drops it with the session it ended).
+  lastDeadline = d?.wid && d.endBy ? { wid: d.wid, endBy: d.endBy, at: d.at, title: d.title } : null
   try { await (await phonePlugin())?.PW.deadline({ wid: d.wid, endBy: d.endBy, at: d.at, title: d.title }) } catch { /* an older shell: the page ends it when it wakes */ }
 }
+let lastDeadline = null
 
 /** Whether this phone can run its own workout session (the iPhone app on iOS 26 or later). */
 export async function phoneSessionSupported () {
@@ -315,6 +319,9 @@ export async function startPhoneWorkout ({ useStore, useUI, apply, watch }) {
       }
     }
     const info = await watchInfo()
+    // The workout changed while the native side answered (finished, dropped, another one started):
+    // decided again for the one there now, never a session started for the one that is gone.
+    if (getS()?.active?.id !== A?.id) return evaluateNow()
     const plan = phoneSessionPlan({
       supported, healthOn, S, now: Date.now(),
       // A workout whose session iOS ended counts as one that has a session: past ten minutes it
@@ -333,8 +340,14 @@ export async function startPhoneWorkout ({ useStore, useUI, apply, watch }) {
         const res = await p.PW.start({ wid: A.id, type: plannedType(A.entries) || undefined })
         if (!res?.ok) { restarts.set(A.id, (restarts.get(A.id) || 0) + 1); return }
         running = { wid: A.id, start: Number(res.start) || Date.now() }
-        rests = {}
+        // The same workout started again (iOS ended its session): its rests so far stay, so a rest
+        // timer running across the restart still gets its heart rate. A new workout starts with none.
+        if (!restarts.has(A.id)) rests = {}
         keepRests()
+        // And the deadline the ended session had (the "Still training?" grace), which iOS took with it.
+        if (restarts.has(A.id) && lastDeadline?.wid === A.id && lastDeadline.endBy > Date.now()) {
+          try { await p.PW.deadline?.(lastDeadline) } catch { /* an older shell: the page ends it when it wakes */ }
+        }
       } catch { return }
     }
   }
@@ -385,4 +398,4 @@ export async function startPhoneWorkout ({ useStore, useUI, apply, watch }) {
 }
 
 // Test seams.
-export function _setPhonePluginForTest (plugin) { pluginP = Promise.resolve(plugin ? { PW: plugin } : null); latest = null }
+export function _setPhonePluginForTest (plugin) { pluginP = Promise.resolve(plugin ? { PW: plugin } : null); latest = null; lastDeadline = null }
