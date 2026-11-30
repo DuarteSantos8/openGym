@@ -577,7 +577,8 @@ struct ArrowButton: View {
 struct ExerciseDonePanel: View {
     @EnvironmentObject var store: SessionStore
     @Environment(\.accent) private var accent
-    @Environment(\.isLuminanceReduced) private var dimmed
+    @Environment(\.isLuminanceReduced) private var luminanceReduced
+    private var dimmed: Bool { luminanceReduced || SessionStore.demoAOD }   // demoAOD: CI's Always On
 
     var body: some View {
         let left = store.entry?.sets.contains { !$0.done } ?? false
@@ -613,6 +614,8 @@ struct ExerciseDonePanel: View {
             }
         }
         .padding(.horizontal, 2)
+        .padding(.bottom, 20)   // clear of the page dots, as the set layout is
+        .dynamicTypeSize(...DynamicTypeSize.xxLarge)
     }
 }
 
