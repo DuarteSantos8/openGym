@@ -10,9 +10,10 @@
 // Names resolve like log_workout's (resolveExercise): a name the library spells twice, or one it
 // does not have, comes back as a problem with candidates instead of a guess.
 import { resolveExercise } from './log-workout.js'
-import { pickedExerciseConfig, cleanupSg, modeOf } from './history.js'
+import { pickedExerciseConfig, cleanupSg, modeOf, isBw } from './history.js'
 import { deleteRoutine } from './routines.js'
-import { exerciseOf, isCardio } from './exercises.js'
+import { exerciseOf, isCardio, isBodyweightEq } from './exercises.js'
+import { convertStep } from './units.js'
 import { fromSpeed, speedUnitOf } from './speed.js'
 import { clampIncline, inclineFits } from './incline.js'
 import { POLICIES_FOR, policyFor, profileRule } from './progression.js'
@@ -20,7 +21,7 @@ import { normalizeRepRange } from './rep-range.js'
 import { bandsOf, usesBands, MAX_SET_BANDS } from './bands.js'
 
 const LB_TO_KG = 0.45359237
-export const ROUTINE_LIMITS = { maxExercises: 40, maxSets: 20, maxReps: 100, maxSec: 3600, maxRestSec: 900, maxKg: 2000, maxName: 80, maxNote: 280 }
+export const ROUTINE_LIMITS = { maxExercises: 40, maxSets: 20, maxReps: 100, maxSec: 3600, maxRestSec: 900, maxKg: 2000, maxStep: 50, maxName: 80, maxNote: 280 }
 // JS getDay() order, the state's own (S.week is keyed 0 Sunday … 6 Saturday).
 export const WEEKDAYS = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday']
 
@@ -93,6 +94,18 @@ function slotOf(S, ex, base, unit, speedUnit, at, problems, routine = null) {
     else if (!allowed.includes(ex.policy)) problems.push({ field: `${at}.policy`, problem: `not a rule for a ${mode} exercise; one of ${allowed.join(', ')}, or default` })
     else slot.prog = ex.policy
   }
+  // Per side (#1614): the reps are both sides' total, so they stay even, as in the editor. A hold
+  // means the whole hold once per side. Cardio and distance work have no such switch.
+  if (ex?.side != null) {
+    if (typeof ex.side !== 'boolean') problems.push({ field: `${at}.side`, problem: 'true or false' })
+    else if (mode !== 'reps' && mode !== 'time') problems.push({ field: `${at}.side`, problem: 'per side is for an exercise done in reps or as a hold' })
+    else if (ex.side !== true) delete slot.side
+    else slot.side = true
+  }
+  if (slot.side && mode === 'reps' && (ex?.side != null || reps != null)) {
+    slot.reps = Math.ceil((slot.reps || 0) / 2) * 2
+    if (slot.repsMin > 0) Object.assign(slot, normalizeRepRange(slot.reps, slot.repsMin, 2))
+  }
   // A rep range, the editor's "Reps from" (reps is "Reps up to"): only where the rule climbs one.
   if (ex?.reps_min != null) {
     const low = check('reps_min', ex.reps_min, 1, ROUTINE_LIMITS.maxReps)
@@ -158,6 +171,22 @@ function slotOf(S, ex, base, unit, speedUnit, at, problems, routine = null) {
       const profileUnit = S.unit === 'lb' ? 'lb' : 'kg'
       slot.weight = unit === profileUnit ? w : Math.round((unit === 'lb' ? w * LB_TO_KG : w / LB_TO_KG) * 10) / 10
     }
+  }
+  // Bodyweight (#1614): stored only where it differs from what the library says, like the editor.
+  if (ex?.bodyweight != null) {
+    if (typeof ex.bodyweight !== 'boolean') problems.push({ field: `${at}.bodyweight`, problem: 'true or false' })
+    else if (cardio) problems.push({ field: `${at}.bodyweight`, problem: 'bodyweight is not a setting of a cardio exercise' })
+    else if (ex.bodyweight === isBodyweightEq(hit.id)) delete slot.bodyweight
+    else slot.bodyweight = ex.bodyweight
+  }
+  // The slot's own weight step (#1614), in `unit`, stored in the profile's. Only rep work has one
+  // (a hold's `inc` is seconds), and bodyweight with nothing added climbs in reps, so has no step.
+  if (ex?.increment != null) {
+    const step = num(ex.increment)
+    if (mode !== 'reps') problems.push({ field: `${at}.increment`, problem: 'a weight step is for an exercise done in reps' })
+    else if (step == null || step <= 0 || step > ROUTINE_LIMITS.maxStep) problems.push({ field: `${at}.increment`, problem: `must be more than 0 and at most ${ROUTINE_LIMITS.maxStep}` })
+    else if (isBw(slot) && !(slot.weight > 0)) problems.push({ field: `${at}.increment`, problem: 'a bodyweight exercise with no added weight has no weight step: it climbs in reps. Set a weight first, or leave increment out' })
+    else slot.inc = convertStep(step, unit, S.unit === 'lb' ? 'lb' : 'kg', 2)
   }
   if (ex?.note != null) { const n = clean(ex.note, ROUTINE_LIMITS.maxNote); if (n) slot.note = n; else delete slot.note }
   return slot
@@ -237,7 +266,7 @@ function routinePolicy(v, problems) {
 
 /**
  * A new routine into `S` (mutated). `input`: { name, exercises: [{ exercise, sets?, reps? | seconds?,
- * reps_min?, policy?, superset?, bands?, weight?, rest_sec?, minutes?, speed?, incline?, note? }],
+ * reps_min?, policy?, superset?, bands?, side?, bodyweight?, weight?, increment?, rest_sec?, minutes?, speed?, incline?, note? }],
  * policy?, weekdays?, unit?, speed_unit? }. → { routine } or { problems } (S untouched).
  */
 export function createRoutine(S, input, { id } = {}) {
