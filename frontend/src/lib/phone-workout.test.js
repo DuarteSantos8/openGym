@@ -362,6 +362,28 @@ describe('the session with the workout', () => {
     stop()
   })
 
+  it('a reading that comes back after the next workout started stays out of its curve', async () => {
+    await begin()
+    S.setState({ S: { active: { id: 'w1', start: now, entries: [{ id: 'bench', sets: [{ w: 60, r: 8 }] }] }, workouts: [] } })
+    await flush()
+    // the set's measurement asks for the readings, and the answer is slow
+    let answer
+    p.samples.mockImplementationOnce(() => new Promise(r => { answer = r }))
+    vi.setSystemTime(now + 60e3)
+    S.setState({ S: { active: { id: 'w1', start: now, entries: [{ id: 'bench', sets: [{ w: 60, r: 8, done: true, at: now + 60e3 }] }] }, workouts: [] } })
+    await vi.advanceTimersByTimeAsync(3500)
+    expect(answer).toBeTypeOf('function')
+    // w1 dropped and w2 started before the answer is in
+    S.setState({ S: { active: { id: 'w2', start: now + 70e3, entries: [] }, workouts: [] } })
+    await flush()
+    p.listeners.heartRate({ bpm: 140, at: now + 75e3 })
+    answer({ samples: [[now + 30e3, 111]] })
+    await flush()
+    expect(sessionHeart().wid).toBe('w2')
+    expect(sessionHeart().samples).toEqual([[now + 75e3, 140]])
+    stop()
+  })
+
   it('below iOS 26: nothing at all', async () => {
     p.status.mockResolvedValue({ supported: false })
     await begin()

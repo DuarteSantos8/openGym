@@ -255,7 +255,9 @@ export async function startPhoneWorkout ({ useStore, useUI, apply, watch }) {
     try { samples = (await p.PW.samples({ since: run.start }))?.samples || [] } catch { samples = [] }
     // The curve under the progress bar too (components/HeartBand.jsx), as the watch's readings feed
     // it: a live source (`source: 'phone'`), so the band shows with AirPods and no watch at all.
-    if (endedAt == null && samples.length) feedHeart(run.wid, samples.map(r => [Number(r[0]), Number(r[1])]), { watch: true, source: 'phone' })
+    // Only while this session still runs for the workout on screen: an answer that comes back after
+    // the next workout started must not fill that one's curve with the last one's readings.
+    if (endedAt == null && samples.length && running === run && getS()?.active?.id === run.wid) feedHeart(run.wid, samples.map(r => [Number(r[0]), Number(r[1])]), { watch: true, source: 'phone' })
     const patches = liveHrPatches(w, samples, { rests, from: run.start, endedAt })
     if (patches.length) apply(patches)
   }
