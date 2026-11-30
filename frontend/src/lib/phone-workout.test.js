@@ -362,6 +362,20 @@ describe('the session with the workout', () => {
     stop()
   })
 
+  it('a live reading from a session still ending stays out of the next workout\u2019s curve', async () => {
+    await begin()
+    S.setState({ S: { active: { id: 'w1', start: now, entries: [] }, workouts: [] } })
+    await flush()
+    p.listeners.heartRate({ bpm: 120, at: now + 5e3 })
+    // w2 on screen, the w1 session not stopped yet (the page still deciding): its reading stays out
+    S.setState({ S: { active: { id: 'w2', start: now + 60e3, entries: [] }, workouts: [] } })
+    p.listeners.heartRate({ bpm: 150, at: now + 61e3 })
+    expect(sessionHeart().wid).toBe('w1')
+    expect(sessionHeart().samples).not.toContainEqual([now + 61e3, 150])
+    await flush()
+    stop()
+  })
+
   it('a reading that comes back after the next workout started stays out of its curve', async () => {
     await begin()
     S.setState({ S: { active: { id: 'w1', start: now, entries: [{ id: 'bench', sets: [{ w: 60, r: 8 }] }] }, workouts: [] } })
