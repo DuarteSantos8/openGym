@@ -24013,8 +24013,8 @@
     ]
   },
   "3832": {
-    "name": "sospensione al trave inclinata",
-    "description": "Una sospensione da una presa inclinata sul trave. Sviluppa la forza di dita e avambracci per l'arrampicata.",
+    "name": "sospensione al trave su svaso",
+    "description": "Una sospensione da uno svaso del trave. Sviluppa la forza di dita e avambracci per l'arrampicata.",
     "instructions": [
       "Afferra la presa inclinata con le mani aperte.",
       "Stacca i piedi da terra e resta sospeso con le braccia distese.",
@@ -64442,7 +64442,7 @@
   },
   "90004": {
     "name": "sospensione al trave a un braccio",
-    "description": "Una sospensione da un bordo del trave con una mano sola, che allena la forza delle dita un lato alla volta. È un'opzione avanzata, adatta a chi riesce già a tenere un blocco a un braccio su una presa grande per tutta la durata della sospensione.",
+    "description": "Una sospensione da un bordo del trave con una mano sola, che allena la forza delle dita un lato alla volta. È un'opzione avanzata, adatta a chi riesce già a tenere un bloccaggio a un braccio su una presa grande per tutta la durata della sospensione.",
     "instructions": [
       "Afferra il bordo con una mano usando la presa che vuoi allenare.",
       "Se serve, scarica parte del peso con l'altra mano su un anello di fettuccia o con una carrucola.",
@@ -64488,7 +64488,7 @@
     ]
   },
   "90008": {
-    "name": "blocco a un braccio",
+    "name": "bloccaggio a un braccio",
     "description": "Una tenuta a un braccio alla sbarra con il gomito fermo a un angolo scelto, per esempio tutto piegato, a 90 gradi o a 120 gradi. Sviluppa la forza di trazione a un braccio che serve per restare in posizione mentre l'altra mano si allunga.",
     "instructions": [
       "Afferra la sbarra con entrambe le mani, usando un elastico o una carrucola per alleggerirti se serve.",
@@ -64706,13 +64706,13 @@
     ]
   },
   "90026": {
-    "name": "sospensioni ripetute al trave",
+    "name": "sospensioni intermittenti al trave",
     "description": "Serie di sospensioni brevi con recuperi brevi, per esempio 7 secondi appeso e 3 di pausa per 6 volte, oppure 10 secondi e 5 di pausa per 4 volte, con un carico tale che l'ultima sospensione di ogni serie sia vicina al cedimento. Fai 1-3 serie per presa con 3-5 minuti di recupero per sviluppare la forza e la forza resistente delle dita.",
     "instructions": [
       "Riscaldati con arrampicata facile e qualche sospensione breve.",
       "Scegli una presa, una tacca e un ritmo, per esempio 7 secondi appeso e 3 di pausa, e imposta un timer.",
       "Resta appeso per il tempo di lavoro a braccia tese e spalle attive, poi scarica il peso per il tempo di pausa.",
-      "Continua per circa 6 sospensioni, con un carico che renda l'ultima dura ma pulita.",
+      "Continua per 6 sospensioni con 7 secondi appeso e 3 di pausa, oppure 4 con 10 secondi appeso e 5 di pausa, con un carico che renda l'ultima dura ma pulita.",
       "Recupera 3-5 minuti, poi ripeti per 1-3 serie per presa.",
       "Interrompi la serie prima se la presa inizia ad aprirsi o le spalle cedono."
     ]
@@ -65031,7 +65031,7 @@
       "Sali la prima da primo al massimo, lottando contro la ghisa finché arrivi in cima o cadi.",
       "Riposa circa 10 minuti prima della via successiva.",
       "Sali tutte e quattro le vie in questo modo.",
-      "Controlla il nodo e chi ti assicura prima di ogni via e tieni le gambe davanti alla corda quando cadi."
+      "Controlla il nodo e chi ti assicura prima di ogni via, e tieni la corda tra te e la parete, lontana dalle gambe."
     ]
   },
   "90053": {

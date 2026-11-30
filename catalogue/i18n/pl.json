@@ -26661,7 +26661,7 @@
     "name": "podnoszenie bloczka chwytem szczypcowym"
   },
   "90007": {
-    "name": "podnoszenie ciężaru na listwie"
+    "name": "podnoszenie bloczka chwytem za krawędź"
   },
   "90008": {
     "name": "blokowanie jednorącz"
@@ -26733,7 +26733,7 @@
     "name": "zwis na listwie w dziurce na jeden palec"
   },
   "90031": {
-    "name": "ciągnięcie listwy z siłomierzem"
+    "name": "ciągnięcie za krawędź z siłomierzem"
   },
   "90032": {
     "name": "test maksymalnego zwisu na listwie"

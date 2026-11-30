@@ -26658,10 +26658,10 @@
     "name": "hangboard pinch"
   },
   "90006": {
-    "name": "pinch blok kaldırma"
+    "name": "ağırlıklı pinch blok kaldırma"
   },
   "90007": {
-    "name": "kenar blok kaldırma"
+    "name": "ağırlıklı kenar blok kaldırma"
   },
   "90008": {
     "name": "tek kol kilitleme"
