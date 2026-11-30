@@ -2491,6 +2491,7 @@ function ActiveWorkout() {
       if (freshUnitDone) stopRest()
       if (!freshUnit || freshUnit.length <= 1) {
         if (restAfterSet({ unitDone: freshUnitDone, lastUnit: freshWorkoutDone })) startRest(restAfter, idx, { forSet: i, rest: restKindAfter({ row: fresh.entries[idx].sets[i], unitDone: freshUnitDone }) })
+        else cues.restStarted(idx, i, 0) // the workout's last set: no rest, but the trainer still answers it (R118)
         onFocusProgress?.({ unitDone: freshUnitDone })
         return
       }
@@ -2499,6 +2500,7 @@ function ActiveWorkout() {
       if (!step) { onFocusProgress?.({ unitDone: freshUnitDone }); return }
       if (step.unitDone) {
         if (nextUnit?.length) startRest(restAfter, idx, { forSet: i, rest: 'exercise' })
+        else cues.restStarted(idx, i, 0) // the last set of the workout (R118)
       } else {
         if (step.nextIdx != null) update(s => { if (s.active) s.active.cur = step.nextIdx })
         // A round's rest announces what comes after it; between members there is no rest, so

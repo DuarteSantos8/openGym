@@ -140,8 +140,9 @@ function run(base, saved, k, item, i, trainer, seen) {
     ctx = `${NAME(e.id)} ${st.warm ? 'warm-up' : 'set'} ${st.n}/${total} ${row.w}x${st.r}/${st.planned}${st.rir != null ? ` rir ${st.rir}` : ''} rest ${st.rest}`
     const nextName = st.j === e.sets.length - 1 ? NAME(live[st.ei + 1]?.id) : null
     if (RECORDS.includes(i) && e.id === BENCH && st.j === e.sets.length - 1) { cues.record(st.ei, st.j); if (trainer) recordLines = 1; else flush('record') }
-    if (st.last) return
-    cues.restStarted(st.ei, st.j, st.rest)
+    if (st.last && !trainer) return
+    cues.restStarted(st.ei, st.j, st.last ? 0 : st.rest) // R118: the last set is answered too, with no rest after it
+    if (st.last) { vi.advanceTimersByTime(1500); flush('rest', null); return } // the debrief waits one beat
     flush('rest', nextName)
     if (!trainer) return
     for (let left = st.rest - 1; left >= 1; left--) { // useUI calls restLeft down to 1 and restOver at 0

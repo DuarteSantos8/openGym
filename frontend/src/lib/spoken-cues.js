@@ -606,11 +606,10 @@ export const cues = {
     recordFor = null
     // A newer rest cancels a beat still waiting, except the record debrief of this very set, which this rest follows.
     if (trainer) { if (again && beat) return; if (!(wasRecord && beat)) clearBeat() }
-    if (!next) return
     // A new exercise (or group) is briefed in place of its set line and intro: outcome, milestone, briefing.
     const bmarks = [] // the briefing's once-per markers, set when it is said
     let brief = ''
-    if (level !== 'end' && !again) { try { brief = briefingText(S, next, { restSec, trainer, marks: bmarks }) } catch { /* the set line below */ } }
+    if (next && level !== 'end' && !again) { try { brief = briefingText(S, next, { restSec, trainer, marks: bmarks }) } catch { /* the set line below */ } }
     // The debrief is the first thing said after the beat (a record's was said with the trophy); everything else follows it.
     let debrief = ''
     const marks = [] // the once-per markers, set when the line is said, so a cancelled beat keeps them for the next rest
@@ -620,7 +619,7 @@ export const cues = {
         const rate = voiceOpts(S).rate
         const room = restSec > 0 ? restSec * 250 : Infinity
         // lean: a milestone and a note are said after this is decided and not counted in `fixed`; count them if a rest with one runs long.
-        const fixed = (brief ? speechMs(brief, rate) : 0) + (!brief && !long ? speechMs(t('{0}.', setNumbers(S, S.active.entries[next.idx], next.i)), rate) : 0)
+        const fixed = (brief ? speechMs(brief, rate) : 0) + (next && !brief && !long ? speechMs(t('{0}.', setNumbers(S, S.active.entries[next.idx], next.i)), rate) : 0)
         const minimal = (restSec > 0 && restSec < 30) || (supersetUnits(S.active.entries).find(u => u.includes(forIdx))?.length > 1) // R96
         let drop = tsaid.words >= WORKOUT_WORDS ? 6 : 0
         do {
@@ -630,6 +629,8 @@ export const cues = {
         } while (++drop <= 5)
       } catch { /* the rest goes on without it */ }
     }
+    // R118: the workout's last set is answered too; there is no next set, so no numbers, briefing or go.
+    if (!next) { if (debrief) afterBeat(() => { marks.forEach(f => f()); say(S, debrief) }); return }
     const emit = () => {
       const m = isLastSet(S.active, next) && hasSomething(S, 'lastSet') ? 'lastSet' : 'restStart'
       // A record set's news was the record line, said when the trophy showed. "Records and the end"

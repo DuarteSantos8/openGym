@@ -853,6 +853,14 @@ describe('trainer mode: a word after every work set (R3-1)', () => {
     expect(said()).toEqual(['9. That’s a new best on Barbell bench press. Next one: 60 kilos.'])
   })
 
+  test('R118: the workout\u2019s last set is answered with its reps, and nothing else is said', () => {
+    const st = T([set(80, 8, true), set(80, 8, true), set(80, 8, true)])
+    bindCueState(() => st)
+    cues.restStarted(0, 2, 90); beat()
+    const out = said()
+    expect(out).toEqual(['8, 8 and 8. It moves to 82.5 kilos next time.'])
+  })
+
   test('a rest with nothing left gets no go line', () => {
     const st = T([set(80, 8, true), set(80, 8, true), set(80, 8, true)])
     bindCueState(() => st)
