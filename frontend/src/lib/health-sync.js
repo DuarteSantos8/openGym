@@ -252,6 +252,7 @@ export function initHealthSync(getState, apply = null) {
   if (!MOBILE || started) return
   started = true
   applyRef = apply
+  stateRef = getState
   import('@capacitor/app').then(({ App }) => {
     App.addListener('appStateChange', ({ isActive }) => {
       if (!isActive) return
@@ -295,6 +296,8 @@ const srcOf = platform => (platform === 'ios' ? 'ah' : 'hc')
 // The store's update, given at launch (initHealthSync): a read result goes into the log the way any
 // other change does, so it is saved, stamped and synced.
 let applyRef = null
+// And the store's state, so a write that would change nothing is not made (rememberCurve).
+let stateRef = null
 let readRunning = null
 let lastWeightRead = 0
 let lastBodyRead = 0
@@ -377,12 +380,20 @@ export function rememberCurve(w, samples, now = Date.now()) {
     // reason to read its sessions again, and so on.
     const sets = lacks && mergeHeartRate({ workouts: [JSON.parse(JSON.stringify(w))] }, w.id, samples, srcOf(platform), now)
     if (!curve && !sets) return
-    apply(s => {
+    const write = s => {
       // Not into a workout moved meanwhile: its readings are for the old times.
-      if (!stillSpans(s, w.id, readFor)) return
-      if (sets) mergeHeartRate(s, w.id, samples, srcOf(platform), now)
-      if (curve) keepHeartCurve(s, w.id, samples, now, readFor)
-    })
+      if (!stillSpans(s, w.id, readFor)) return false
+      const a = sets ? mergeHeartRate(s, w.id, samples, srcOf(platform), now) : false
+      const b = curve ? keepHeartCurve(s, w.id, samples, now, readFor) : false
+      return !!(a || b)
+    }
+    // Against the log as it is now, on a copy: `w` is the caller's, and another read of the same
+    // workout (the card and an export at once) may have written the same already. Every write
+    // saves and syncs, so one that changes nothing is not made.
+    const live = stateRef?.()
+    const mine = (live?.workouts || []).find(x => x && x.id === w.id)
+    if (live && (!mine || !write({ workouts: [JSON.parse(JSON.stringify(mine))] }))) return
+    apply(s => { write(s) })
   }).catch(() => {})
   return true
 }

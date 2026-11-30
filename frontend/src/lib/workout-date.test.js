@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { stampEntry, mergeEntry } from './sync-merge.ts'
 import { legacySyncKey, startTimeOf, sameWorkout, retimeWorkout, rebuildPrHistory, moveWorkout, durationMinOf, setWorkoutDuration } from './workout-date.ts'
 import { backfillStart } from './backfill.js'
 
@@ -57,12 +58,18 @@ describe('retimeWorkout', () => {
     expect(c).toEqual({ done: false })
     expect(before.entries[0].sets[0].at - before.start).toBe(60000)
   })
-  it('moves the heart curve kept with it by as much', () => {
+  it('drops the heart curve kept with it, read for the old times, and the sync keeps it dropped', () => {
     const before = { ...w('a', '2026-03-10', '18:00', 47), hrc: { s: 0, step: 5, v: [100] } }
     before.hrc.s = before.start + 60000
     const moved = retimeWorkout(before, '2026-02-01', '07:30')
-    expect(moved.hrc.s - moved.start).toBe(60000)
-    expect(moved.hrc.v).toEqual([100])
+    expect('hrc' in moved).toBe(false)
+    expect(before.hrc.v).toEqual([100])
+    // another copy still holding the curve, edited before the move: the move's removal wins
+    const old = { ...before, _ts: 10 }
+    const stamped = stampEntry(old, { ...moved }, 20)
+    expect('hrc' in mergeEntry(old, stamped)).toBe(false)
+    // the same time, no move: the curve stays
+    expect(retimeWorkout(before, '2026-03-10', '18:00').hrc).toEqual(before.hrc)
   })
   it('leaves everything else alone and does not mutate the input', () => {
     const before = w('a', '2026-03-10', '18:00', 60, [entry('bench', 100)], ['bench'])

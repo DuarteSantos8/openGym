@@ -363,4 +363,18 @@ describe('a history view keeping what it read', () => {
     expect(applied).toBe(1)
     expect(S.workouts.find(x => x.id === 'w3').entries[0].sets[0].hr).toBeTruthy()
   })
+  it('writes once when two reads of the same workout cross (the card and an export)', async () => {
+    const { packCurve } = await import('./heart-history.js')
+    const all = dense(0, 600, 120)
+    const w = workout('w4', 600, { hr: { avg: 120, max: 120, src: 'hc', n: all.length }, hrc: packCurve(all, s(0), s(600)) })
+    S.workouts.push(w)
+    hs.initHealthSync(getState, apply)
+    // both with the copy from before either wrote
+    const stale = JSON.parse(JSON.stringify(w))
+    hs.rememberCurve(stale, all)
+    await tick(); await tick()
+    hs.rememberCurve(stale, all)
+    await tick(); await tick()
+    expect(applied).toBe(1)
+  })
 })
