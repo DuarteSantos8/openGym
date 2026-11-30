@@ -43,8 +43,7 @@ export function retimeWorkout(w, iso, time) {
   const start = backfillStart(iso, time)
   const moved = { ...w, d: iso, start, end: start + duration }
   // What is in absolute time moves along by as much: the sets' ticks (a per-side set's sides too),
-  // so the exercises still line up with the session, and the heart curve kept with it
-  // (lib/heart-history.js).
+  // so the exercises still line up with the session.
   const by = start - w.start
   const shift = x => (x && Number(x.at) > 0 ? { ...x, at: Number(x.at) + by } : x)
   // Only what has a tick is copied; an entry without one stays the very same object.
@@ -56,7 +55,10 @@ export function retimeWorkout(w, iso, time) {
       return t?.sides ? { ...t, sides: Object.fromEntries(Object.entries(t.sides).map(([k, v]) => [k, shift(v)])) } : t
     }) } : e))
   }
-  if (w.hrc && Number.isFinite(Number(w.hrc.s))) moved.hrc = { ...w.hrc, s: Number(w.hrc.s) + by }
+  // The heart curve kept with it (lib/heart-history.js) goes: it was read for the old times, and
+  // moved along its gaps would be filled with whatever the health hub holds for the new ones. The
+  // phone reads the new window again; a removal the sync keeps (mergeEntry), against any copy.
+  if (by && 'hrc' in moved) delete moved.hrc
   if (w.id == null) moved.id = legacySyncKey(w)
   return moved
 }
