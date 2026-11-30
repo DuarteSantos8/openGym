@@ -572,50 +572,244 @@ struct ArrowButton: View {
     }
 }
 
-/// An exercise with nothing left to do on the set page (picked on the Overview after it was done):
-/// ‹ looks back at its sets, a skipped one waits behind ›.
+/*
+ * An exercise with nothing left to do on the set page: a tap on its Overview row, ‹ from the next
+ * exercise, or the phone moving on first. It says what was done (the sets, the top set, a PR, the
+ * load of each set as a bar) and where to go on: the next exercise, or Finish after the last one.
+ * A skipped set that still waits becomes the hero, with Do set N and Skip. The numbers come from
+ * DoneSummary (WatchCore), nothing new is stored. On a 41 or 42 mm the last-time line and the PR
+ * delta are left out for room (owner 2026-11-30).
+ */
 struct ExerciseDonePanel: View {
     @EnvironmentObject var store: SessionStore
     @Environment(\.accent) private var accent
     @Environment(\.isLuminanceReduced) private var luminanceReduced
+    @Environment(\.dynamicTypeSize) private var typeSize
     private var dimmed: Bool { luminanceReduced || SessionStore.demoAOD }   // demoAOD: CI's Always On
+    /// 45 mm and up (198 pt): room for the last-time line and the PR delta.
+    private var wide: Bool { WKInterfaceDevice.current().screenBounds.width >= 198 }
+    /// Larger text than the case size's usual (a 49 mm starts at xLarge): the ladder and the small lines go, the rest stays readable.
+    private var big: Bool { typeSize > (wide ? .xLarge : .large) }
 
     var body: some View {
-        let left = store.entry?.sets.contains { !$0.done } ?? false
-        VStack(spacing: 3) {
-            if let e = store.entry {
+        if let e = store.entry, let w = store.workout {
+            let sum = DoneSummary.of(e)
+            let next = DoneSummary.next(store.state, after: store.entryIndex)
+            let unit = e.weightUnit(w.unit)
+            VStack(spacing: wide ? 4 : 3) {
                 Text(verbatim: e.name)
                     .font(.system(size: 16, weight: .semibold, design: .rounded))
-                    .lineLimit(3)
+                    .lineLimit(2)
                     .minimumScaleFactor(0.7)
                     .multilineTextAlignment(.center)
                     .fixedSize(horizontal: false, vertical: true)
+                if let wait = sum.waiting {
+                    waiting(e, sum, wait, unit: unit, next: next)
+                } else {
+                    done(e, sum, unit: unit, next: next)
+                }
             }
-            Image(systemName: left ? "forward.circle" : "checkmark.circle.fill")
-                // Smaller when skipped: its two-line status needs the room, with a 3-line name on a 41 mm.
-                .font(.system(size: left ? 28 : 34))
-                .foregroundStyle(left ? Theme.label2 : accent)
-                .accessibilityHidden(true)
-            Text(left ? LocalizedStringKey("A skipped set is still waiting.") : LocalizedStringKey("All sets done"))
-                // The answer to "did I get it all?": white and medium, not the grey caption it was (owner photo 2026-11-30).
-                .font(TypeScale.second.weight(.medium))
-                .foregroundStyle(Color.white.opacity(dimmed ? 0.8 : 1))
-                .multilineTextAlignment(.center)
-                .lineLimit(2)
-                .minimumScaleFactor(0.8)
-                .fixedSize(horizontal: false, vertical: true)
-            Spacer(minLength: 0)
-            HStack(spacing: 4) {
-                ArrowButton(left: true, enabled: store.canStep(-1)) { store.step(-1) }
-                // The label fills the pill and centres: RowButtonStyle pins it left, as in a list row.
-                Button { store.tab = .overview } label: { Text("Overview").lineLimit(1).minimumScaleFactor(0.6).frame(maxWidth: .infinity) }
-                    .buttonStyle(RowButtonStyle())
-                ArrowButton(left: false, enabled: store.canStep(1)) { store.step(1) }
+            .padding(.horizontal, 2)
+            .padding(.top, 4)       // clear of the clock's row
+            .padding(.bottom, 20)   // clear of the page dots, as the set layout is
+            .frame(maxHeight: .infinity, alignment: .top)   // the name always starts at the top, the buttons sit at the bottom
+            .dynamicTypeSize(...DynamicTypeSize.xxLarge)
+        }
+    }
+
+    /* ---------- every set done ---------- */
+
+    @ViewBuilder
+    private func done(_ e: Entry, _ sum: DoneSummary, unit: String, next: Int?) -> some View {
+        let last = next == nil
+        status(Label { Text("\(Int64(sum.done)) of \(Int64(sum.total)) sets") } icon: { Image(systemName: "checkmark") })
+        if let top = sum.top {
+            hero(e, top, unit: unit, tint: last ? .white : accent, chip: prText(sum))
+        }
+        if !big, !sum.bars.isEmpty { ladder(sum) }
+        if !big {
+            if last {
+                let c = DoneSummary.counts(store.state)
+                small(Text("\(Int64(c.exercises)) of \(Int64(c.of)) exercises, \(Int64(c.sets)) sets"))
+            } else if wide, let l = e.last, !l.isEmpty {
+                small(Text("Last time: \(l)"))
             }
         }
-        .padding(.horizontal, 2)
-        .padding(.bottom, 20)   // clear of the page dots, as the set layout is
-        .dynamicTypeSize(...DynamicTypeSize.xxLarge)
+        Spacer(minLength: 0)
+        HStack(spacing: 4) {
+            listButton
+            if let n = next, let target = store.workout?.entries[n] {
+                glassButton(id: "doneNext", label: Text("Next") + Text(verbatim: ", \(target.name)")) { store.jump(to: n) } content: {
+                    VStack(spacing: 0) {
+                        if !big { Text("Next").font(.system(size: 12, weight: .medium, design: .rounded)).foregroundStyle(Theme.label2) }
+                        if big { Text("Next") } else { Text(verbatim: target.name).lineLimit(1).truncationMode(.tail) }
+                    }
+                }
+            } else {
+                glassButton(id: "doneFinish", label: Text("Finish")) { store.tab = .overview } content: {
+                    Text("Finish").foregroundStyle(accent.opacity(dimmed ? 0.75 : 1))
+                }
+            }
+        }
+    }
+
+    /* ---------- a skipped set still waits ---------- */
+
+    @ViewBuilder
+    private func waiting(_ e: Entry, _ sum: DoneSummary, _ wait: Int, unit: String, next: Int?) -> some View {
+        let place = SetNav.place(e, wait)
+        status(Label { Text("Skipped, set \(Int64(place.n)) of \(Int64(place.of))") } icon: { Image(systemName: "forward.fill") })
+        hero(e, e.sets[wait], unit: unit, tint: .white, chip: nil)
+        if !big { ladder(sum) }
+        if !big, wide, let l = e.last, !l.isEmpty { small(Text("Last time: \(l)")) }
+        Spacer(minLength: 0)
+        HStack(spacing: 4) {
+            Button {
+                guard store.touchAllowed else { return }
+                store.open(SetRef(entry: store.entryIndex, set: wait))
+            } label: { Text("Do set \(Int64(place.n))") }
+                .buttonStyle(PrimaryButtonStyle())
+                .accessibilityIdentifier("doneDo")
+            // Leaves it skipped and goes on: the next exercise, or the Overview after the last one.
+            Button {
+                guard store.touchAllowed else { return }
+                if let n = next { store.jump(to: n) } else { store.tab = .overview }
+            } label: {
+                Text("Skip").font(.system(.body, design: .rounded).weight(.semibold)).lineLimit(1).minimumScaleFactor(0.6)
+                    .padding(.horizontal, 8)
+                    .frame(minWidth: 58, minHeight: Theme.tap)
+                    .glass(Capsule(), fill: Theme.surface, dimmed: dimmed)
+                    .overlay(Capsule().stroke(Theme.surface2, lineWidth: dimmed ? 1 : 0))
+                    .contentShape(Capsule())
+            }
+            .buttonStyle(PressStyle())
+            .accessibilityLabel(Text("Skip"))
+            .accessibilityIdentifier("doneSkip")
+        }
+    }
+
+    /* ---------- parts ---------- */
+
+    private func status(_ label: Label<Text, Image>) -> some View {
+        // The answer to "did I get it all?": white and medium (owner photo 2026-11-30), 80% in Always On.
+        label
+            .font(TypeScale.second.weight(.medium))
+            .foregroundStyle(Color.white.opacity(dimmed ? 0.8 : 1))
+            .multilineTextAlignment(.center)
+            .lineLimit(1)
+            .minimumScaleFactor(0.8)   // 12 pt at the smallest
+    }
+
+    private func small(_ t: Text) -> some View {
+        t.font(.system(.caption, design: .rounded)).foregroundStyle(Theme.label2)
+            .lineLimit(1).minimumScaleFactor(0.8)
+    }
+
+    /// "PR", with the delta over the old best ("PR +2.5") where there is room.
+    private func prText(_ sum: DoneSummary) -> String? {
+        guard sum.isPR else { return nil }
+        return wide ? sum.prDelta.map { "PR +\(formatNumber($0))" } ?? "PR" : "PR"
+    }
+
+    /// The big number and its unit, with the PR chip.
+    private func hero(_ e: Entry, _ r: SetRow, unit: String, tint: Color, chip: String?) -> some View {
+        let n = DoneSummary.numbers(r)
+        let load = n.w > 0
+        let number = e.isTimed ? formatNumber(n.sec) : load ? (e.isBodyweight ? "+" : "") + formatNumber(n.w) : formatNumber(n.r)
+        let size: CGFloat = wide ? 40 : 32
+        return HStack(alignment: .firstTextBaseline, spacing: 4) {
+            Text(verbatim: number)
+                .font(.system(size: size, weight: .bold, design: .rounded)).monospacedDigit()
+                .foregroundStyle(tint.opacity(dimmed ? 0.75 : 1))
+            Group {
+                if e.isTimed { Text(verbatim: "s") }
+                else if load { Text(verbatim: n.r > 0 ? "\(unit) × \(formatNumber(n.r))" : unit) }
+                else { Text("Reps").textCase(.lowercase) }
+            }
+            .font(TypeScale.second).foregroundStyle(Theme.label2)
+            if let chip {
+                Text(verbatim: chip)
+                    .font(.system(size: 12, weight: .bold, design: .rounded))
+                    .padding(.horizontal, 7).padding(.vertical, 2)
+                    .glass(Capsule(), fill: Theme.surface2, dimmed: dimmed)
+                    .overlay(Capsule().stroke(Color.white.opacity(0.75), lineWidth: dimmed ? 1.5 : 0))
+                    .accessibilityLabel(Text("New record"))
+            }
+        }
+        .lineLimit(1)
+        .minimumScaleFactor(0.6)
+    }
+
+    /// One bar per set, as high as its load (DoneSummary): the top set the lightest and tallest, a warm-up a small
+    /// orange ring, a set still waiting dashed. In Always On outlines only.
+    private func ladder(_ sum: DoneSummary) -> some View {
+        let h: CGFloat = wide ? 22 : 16
+        return HStack(alignment: .bottom, spacing: 3) {
+            ForEach(sum.bars.indices, id: \.self) { i in
+                let b = sum.bars[i]
+                Group {
+                    switch b.kind {
+                    case .warmup:
+                        Circle().strokeBorder(Theme.orange.opacity(dimmed ? 0.75 : 1), lineWidth: 2).frame(width: 9, height: 9)
+                    case .waiting:
+                        RoundedRectangle(cornerRadius: 3, style: .continuous)
+                            .stroke(Color.white.opacity(0.6), style: StrokeStyle(lineWidth: 1.5, dash: [3, 2]))
+                            .frame(maxWidth: 26, minHeight: h * b.height, maxHeight: h * b.height)
+                    case .work, .top:
+                        let top = b.kind == .top
+                        RoundedRectangle(cornerRadius: 3, style: .continuous)
+                            .fill(dimmed ? Color.clear : Color(white: top ? 0.9 : 0.5))
+                            .overlay(RoundedRectangle(cornerRadius: 3, style: .continuous)
+                                .stroke(Color(white: top ? 0.88 : 0.42), lineWidth: dimmed ? (top ? 2 : 1.5) : 0))
+                            .frame(maxWidth: 26, minHeight: h * b.height, maxHeight: h * b.height)
+                    }
+                }
+                .frame(minWidth: 9)
+            }
+        }
+        .frame(height: h, alignment: .bottom)
+        .padding(.horizontal, 6)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(Text("\(Int64(sum.done)) of \(Int64(sum.total)) sets"))
+    }
+
+    /// The list glyph: the Overview, from any state of this panel.
+    private var listButton: some View {
+        Button {
+            guard store.touchAllowed else { return }
+            store.tab = .overview
+        } label: {
+            Image(systemName: "list.bullet")
+                .font(.system(size: 17, weight: .semibold))
+                .foregroundStyle(Color.white.opacity(dimmed ? 0.7 : 1))
+                .frame(width: Theme.tap, height: Theme.tap)
+                .glass(Circle(), fill: Theme.surface, dimmed: dimmed)
+                .overlay(Circle().stroke(Theme.surface2, lineWidth: dimmed ? 1 : 0))
+                .contentShape(Circle())
+        }
+        .buttonStyle(PressStyle())
+        .accessibilityLabel(Text("Overview"))
+        .accessibilityIdentifier("doneList")
+    }
+
+    /// The wide button beside the list glyph: glass in a capsule, outlined in Always On.
+    private func glassButton<C: View>(id: String, label: Text, action: @escaping () -> Void, @ViewBuilder content: () -> C) -> some View {
+        Button {
+            guard store.touchAllowed else { return }
+            action()
+        } label: {
+            content()
+                .font(.system(.body, design: .rounded).weight(.semibold))
+                .foregroundStyle(Color.white.opacity(dimmed ? 0.8 : 1))
+                .padding(.horizontal, 8)
+                .frame(maxWidth: .infinity, minHeight: Theme.tap)
+                .glass(Capsule(), fill: Theme.surface, dimmed: dimmed)
+                .overlay(Capsule().stroke(Theme.surface2, lineWidth: dimmed ? 1 : 0))
+                .contentShape(Capsule())
+        }
+        .buttonStyle(PressStyle())
+        .accessibilityLabel(label)
+        .accessibilityIdentifier(id)
     }
 }
 

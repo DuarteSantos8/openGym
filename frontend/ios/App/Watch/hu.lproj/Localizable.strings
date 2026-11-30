@@ -3,6 +3,8 @@
 "Today" = "Ma";
 "Start workout" = "Edzés indítása";
 "Done" = "Kész";
+"Next" = "Következő";
+"Finish" = "Befejezés";
 "Warm-up" = "Bemelegítés";
 "Remove" = "Eltávolítás";
 "Undo" = "Visszavonás";
@@ -129,3 +131,6 @@
 "Set %lld removed" = "%lld. sorozat törölve";
 "at the end" = "a végén";
 "Archived routines stay on your iPhone." = "Az archivált rutinok az iPhone-odon maradnak.";
+"Do set %lld" = "%lld. sorozat";
+"Skipped, set %lld of %lld" = "Kihagyva, sorozat: %lld/%lld";
+"%lld of %lld exercises, %lld sets" = "%lld/%lld gyakorlat, %lld sorozat";

@@ -3,6 +3,8 @@
 "Today" = "วันนี้";
 "Start workout" = "เริ่มออกกำลังกาย";
 "Done" = "เสร็จแล้ว";
+"Next" = "ถัดไป";
+"Finish" = "เสร็จสิ้น";
 "Warm-up" = "วอร์มอัพ";
 "Remove" = "ลบ";
 "Undo" = "เลิกทำ";
@@ -129,3 +131,6 @@
 "Set %lld removed" = "ลบเซต %lld แล้ว";
 "at the end" = "ท้ายสุด";
 "Archived routines stay on your iPhone." = "รูทีนที่เก็บถาวรจะอยู่บน iPhone ของคุณ";
+"Do set %lld" = "ทำเซ็ต %lld";
+"Skipped, set %lld of %lld" = "ข้ามแล้ว เซ็ต %lld จาก %lld";
+"%lld of %lld exercises, %lld sets" = "%lld จาก %lld ท่า, %lld เซ็ต";

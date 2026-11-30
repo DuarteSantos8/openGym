@@ -3,6 +3,8 @@
 "Today" = "Bugün";
 "Start workout" = "Antrenmana başla";
 "Done" = "Bitti";
+"Next" = "Sonraki";
+"Finish" = "Bitir";
 "Warm-up" = "Isınma";
 "Remove" = "Kaldır";
 "Undo" = "Geri al";
@@ -129,3 +131,6 @@
 "Set %lld removed" = "%lld. set kaldırıldı";
 "at the end" = "sonda";
 "Archived routines stay on your iPhone." = "Arşivlenen rutinler iPhone'unda kalır.";
+"Do set %lld" = "%lld. seti yap";
+"Skipped, set %lld of %lld" = "Atlandı, set %lld / %lld";
+"%lld of %lld exercises, %lld sets" = "%lld / %lld egzersiz, %lld set";

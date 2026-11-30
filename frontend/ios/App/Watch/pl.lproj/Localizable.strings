@@ -3,6 +3,8 @@
 "Today" = "Dziś";
 "Start workout" = "Zacznij trening";
 "Done" = "Gotowe";
+"Next" = "Dalej";
+"Finish" = "Zakończ";
 "Warm-up" = "Rozgrzewka";
 "Remove" = "Usuń";
 "Undo" = "Cofnij";
@@ -129,3 +131,6 @@
 "Set %lld removed" = "Usunięto serię %lld";
 "at the end" = "na końcu";
 "Archived routines stay on your iPhone." = "Zarchiwizowane rutyny zostają na iPhonie.";
+"Do set %lld" = "Seria %lld";
+"Skipped, set %lld of %lld" = "Pominięta, seria %lld/%lld";
+"%lld of %lld exercises, %lld sets" = "%lld z %lld ćwiczeń, %lld serii";

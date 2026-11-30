@@ -3,6 +3,8 @@
 "Today" = "Today";
 "Start workout" = "Start workout";
 "Done" = "Done";
+"Next" = "Next";
+"Finish" = "Finish";
 "Warm-up" = "Warm-up";
 "Remove" = "Remove";
 "Undo" = "Undo";
@@ -129,3 +131,6 @@
 "Set %lld removed" = "Set %lld removed";
 "at the end" = "at the end";
 "Archived routines stay on your iPhone." = "Archived routines stay on your iPhone.";
+"Do set %lld" = "Do set %lld";
+"Skipped, set %lld of %lld" = "Skipped, set %lld of %lld";
+"%lld of %lld exercises, %lld sets" = "%lld of %lld exercises, %lld sets";

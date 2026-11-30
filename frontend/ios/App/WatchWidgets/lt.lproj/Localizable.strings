@@ -3,6 +3,8 @@
 "Today" = "Šiandien";
 "Start workout" = "Pradėti treniruotę";
 "Done" = "Atlikta";
+"Next" = "Kitas";
+"Finish" = "Baigti";
 "Warm-up" = "Apšilimas";
 "Remove" = "Pašalinti";
 "Undo" = "Atšaukti";
@@ -129,3 +131,6 @@
 "Set %lld removed" = "Pašalinta %lld serija";
 "at the end" = "pabaigoje";
 "Archived routines stay on your iPhone." = "Suarchyvuotos programos lieka tavo iPhone.";
+"Do set %lld" = "Daryti %lld seriją";
+"Skipped, set %lld of %lld" = "Praleista, serija %lld/%lld";
+"%lld of %lld exercises, %lld sets" = "%lld iš %lld pratimų, %lld serijų";

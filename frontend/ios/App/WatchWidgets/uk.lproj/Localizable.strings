@@ -3,6 +3,8 @@
 "Today" = "Сьогодні";
 "Start workout" = "Почати тренування";
 "Done" = "Готово";
+"Next" = "Далі";
+"Finish" = "Завершити";
 "Warm-up" = "Розминка";
 "Remove" = "Видалити";
 "Undo" = "Скасувати";
@@ -129,3 +131,6 @@
 "Set %lld removed" = "Підхід %lld видалено";
 "at the end" = "у кінці";
 "Archived routines stay on your iPhone." = "Архівні тренування залишаються на iPhone.";
+"Do set %lld" = "Підхід %lld";
+"Skipped, set %lld of %lld" = "Пропущено, підхід %lld/%lld";
+"%lld of %lld exercises, %lld sets" = "%lld з %lld вправ, %lld підходів";

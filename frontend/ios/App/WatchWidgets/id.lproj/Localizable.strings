@@ -3,6 +3,8 @@
 "Today" = "Hari ini";
 "Start workout" = "Mulai latihan";
 "Done" = "Selesai";
+"Next" = "Lanjut";
+"Finish" = "Selesai";
 "Warm-up" = "Pemanasan";
 "Remove" = "Hapus";
 "Undo" = "Urungkan";
@@ -129,3 +131,6 @@
 "Set %lld removed" = "Set %lld dihapus";
 "at the end" = "di akhir";
 "Archived routines stay on your iPhone." = "Rutinitas yang diarsipkan tetap ada di iPhone-mu.";
+"Do set %lld" = "Kerjakan set %lld";
+"Skipped, set %lld of %lld" = "Dilewati, set %lld/%lld";
+"%lld of %lld exercises, %lld sets" = "%lld dari %lld latihan, %lld set";

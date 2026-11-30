@@ -3,6 +3,8 @@
 "Today" = "اليوم";
 "Start workout" = "بدء التمرين";
 "Done" = "تم";
+"Next" = "التالي";
+"Finish" = "إنهاء";
 "Warm-up" = "إحماء";
 "Remove" = "إزالة";
 "Undo" = "تراجع";
@@ -129,3 +131,6 @@
 "Set %lld removed" = "تمت إزالة المجموعة %lld";
 "at the end" = "في النهاية";
 "Archived routines stay on your iPhone." = "تبقى الروتينات المؤرشفة على iPhone.";
+"Do set %lld" = "نفّذ المجموعة %lld";
+"Skipped, set %lld of %lld" = "تم التخطي، المجموعة %lld من %lld";
+"%lld of %lld exercises, %lld sets" = "%lld من %lld تمارين، %lld مجموعات";

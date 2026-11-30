@@ -3,6 +3,8 @@
 "Today" = "আজ";
 "Start workout" = "ওয়ার্কআউট শুরু করুন";
 "Done" = "সম্পন্ন";
+"Next" = "পরের";
+"Finish" = "শেষ করুন";
 "Warm-up" = "ওয়ার্ম-আপ";
 "Remove" = "সরান";
 "Undo" = "ফিরিয়ে নিন";
@@ -129,3 +131,6 @@
 "Set %lld removed" = "সেট %lld সরানো হয়েছে";
 "at the end" = "শেষে";
 "Archived routines stay on your iPhone." = "আর্কাইভ করা রুটিন আপনার iPhone-এই থাকে।";
+"Do set %lld" = "সেট %lld করুন";
+"Skipped, set %lld of %lld" = "বাদ দেওয়া, সেট %lld / %lld";
+"%lld of %lld exercises, %lld sets" = "%lld/%lld ব্যায়াম, %lld সেট";

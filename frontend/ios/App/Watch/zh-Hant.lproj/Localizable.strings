@@ -3,6 +3,8 @@
 "Today" = "今天";
 "Start workout" = "開始訓練";
 "Done" = "完成";
+"Next" = "下一個";
+"Finish" = "結束";
 "Warm-up" = "熱身組";
 "Remove" = "移除";
 "Undo" = "復原";
@@ -129,3 +131,6 @@
 "Set %lld removed" = "已刪除第 %lld 組";
 "at the end" = "在末尾";
 "Archived routines stay on your iPhone." = "已封存的訓練計畫會保留在你的 iPhone 上。";
+"Do set %lld" = "做第 %lld 組";
+"Skipped, set %lld of %lld" = "已跳過，第 %lld/%lld 組";
+"%lld of %lld exercises, %lld sets" = "%lld/%lld 個動作，%lld 組";

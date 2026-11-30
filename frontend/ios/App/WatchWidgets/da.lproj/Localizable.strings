@@ -3,6 +3,8 @@
 "Today" = "I dag";
 "Start workout" = "Start pas";
 "Done" = "Færdig";
+"Next" = "Næste";
+"Finish" = "Afslut";
 "Warm-up" = "Opvarmning";
 "Remove" = "Fjern";
 "Undo" = "Fortryd";
@@ -129,3 +131,6 @@
 "Set %lld removed" = "Sæt %lld fjernet";
 "at the end" = "til sidst";
 "Archived routines stay on your iPhone." = "Arkiverede rutiner bliver på din iPhone.";
+"Do set %lld" = "Tag sæt %lld";
+"Skipped, set %lld of %lld" = "Sprunget over, sæt %lld/%lld";
+"%lld of %lld exercises, %lld sets" = "%lld af %lld øvelser, %lld sæt";

@@ -3,6 +3,8 @@
 "Today" = "오늘";
 "Start workout" = "운동 시작";
 "Done" = "완료";
+"Next" = "다음";
+"Finish" = "마치기";
 "Warm-up" = "워밍업";
 "Remove" = "제거";
 "Undo" = "되돌리기";
@@ -129,3 +131,6 @@
 "Set %lld removed" = "%lld세트 삭제됨";
 "at the end" = "맨 끝에";
 "Archived routines stay on your iPhone." = "보관된 루틴은 iPhone에 남아 있어요.";
+"Do set %lld" = "%lld세트 하기";
+"Skipped, set %lld of %lld" = "건너뜀, %lld/%lld 세트";
+"%lld of %lld exercises, %lld sets" = "운동 %lld/%lld, %lld세트";

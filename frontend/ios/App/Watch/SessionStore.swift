@@ -2124,11 +2124,24 @@ final class SessionStore: NSObject, ObservableObject, WCSessionDelegate, UNUserN
             case "left": self.idleLeft = true; self.idleEndsAt = Date().addingTimeInterval(240); self.askDone = true
             case "go": self.goAt = .distantFuture
             case "hold": self.state.entryIndex = 1
-            case "done", "done-skip":
+            case "done", "done-skip", "done-last", "done-hold":
                 // An exercise with every set done while the phone stays on it (ExerciseDonePanel);
-                // "done-skip" leaves the last set skipped (the panel's other state).
+                // "done-skip" leaves the last set skipped, "done-last" is the last exercise (Finish),
+                // "done-hold" a timed one.
                 if var w = self.state.workout {
-                    for i in w.entries[0].sets.indices { w.entries[0].sets[i].done = true; w.entries[0].sets[i].at = 1 }
+                    // Four work sets under a warm-up, the top one over the old best (a PR of 2.5).
+                    w.entries[0].sets.insert(SetRow(w: 60, r: 8, sec: nil, done: false, warmup: false), at: 1)
+                    w.entries[0].sets[3].r = 10
+                    w.entries[0].best = BestSet(w: 60, r: 8, sec: nil)
+                    w.entries[1].best = BestSet(w: nil, r: nil, sec: 40)
+                    w.entries[1].sets[1].sec = 55
+                    // -OpenGymWatchLong: a long German name on the next exercise too (the Next button).
+                    if ProcessInfo.processInfo.arguments.contains("-OpenGymWatchLong") { w.entries[1].name = "Schrägbankdrücken mit Kurzhanteln" }
+                    let ei = screen == "done-last" ? w.entries.count - 1 : screen == "done-hold" ? 1 : 0
+                    for e in (screen == "done-last" ? Array(w.entries.indices) : [ei]) {
+                        for i in w.entries[e].sets.indices { w.entries[e].sets[i].done = true; w.entries[e].sets[i].at = 1 }
+                    }
+                    self.state.entryIndex = ei
                     if screen == "done-skip", let last = w.entries[0].sets.indices.last {
                         w.entries[0].sets[last].done = false
                         self.state.workout = w

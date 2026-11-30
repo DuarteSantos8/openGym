@@ -3,6 +3,8 @@
 "Today" = "Dnes";
 "Start workout" = "Začít trénink";
 "Done" = "Hotovo";
+"Next" = "Další";
+"Finish" = "Dokončit";
 "Warm-up" = "Rozcvička";
 "Remove" = "Odebrat";
 "Undo" = "Vrátit zpět";
@@ -129,3 +131,6 @@
 "Set %lld removed" = "Série %lld odebrána";
 "at the end" = "na konci";
 "Archived routines stay on your iPhone." = "Archivované rutiny zůstávají v iPhonu.";
+"Do set %lld" = "Série %lld";
+"Skipped, set %lld of %lld" = "Přeskočeno, série %lld/%lld";
+"%lld of %lld exercises, %lld sets" = "%lld z %lld cviků, %lld sérií";

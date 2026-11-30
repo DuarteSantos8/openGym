@@ -3,6 +3,8 @@
 "Today" = "Hôm nay";
 "Start workout" = "Bắt đầu buổi tập";
 "Done" = "Xong";
+"Next" = "Tiếp";
+"Finish" = "Hoàn thành";
 "Warm-up" = "Khởi động";
 "Remove" = "Xóa";
 "Undo" = "Hoàn tác";
@@ -129,3 +131,6 @@
 "Set %lld removed" = "Đã xóa hiệp %lld";
 "at the end" = "ở cuối";
 "Archived routines stay on your iPhone." = "Lịch tập đã lưu trữ vẫn ở trên iPhone của bạn.";
+"Do set %lld" = "Làm hiệp %lld";
+"Skipped, set %lld of %lld" = "Đã bỏ qua, hiệp %lld/%lld";
+"%lld of %lld exercises, %lld sets" = "%lld/%lld bài tập, %lld hiệp";
