@@ -3990,7 +3990,7 @@ export default {
   "bpm": "次/分",
   "Average {0} · Max {1} bpm": "平均 {0} · 最高 {1} bpm",
   "Heart rate curve": "心率曲线",
-  "A line under the progress bar while your watch or earbuds measure. Tap it for the whole session.": "手表或耳机测量时，进度条下方显示一条线。轻点查看整场训练。",
+  "A line under the progress bar while your watch or earbuds measure. Tap it for the curve of the exercise or the whole workout.": "手表或耳机测量时，进度条下方显示一条线。点按可查看本动作或整次训练的曲线。",
   'Average bpm': '平均心率',
   'Last session': '上次训练',
   '{0} in zones 4 and 5': '在第 4、5 区 {0}',

@@ -457,6 +457,18 @@ describe('the pages', () => {
     }
   })
 
+  // CodeRabbit on #1355: the band opens on the exercise in progress, so the setting no longer
+  // promises the whole session on a tap, and names the earbuds beside the watch.
+  it('the heart rate curve\u2019s line says what a tap shows, from the watch or the earbuds', () => {
+    mocks.MOBILE = true
+    globalThis.Capacitor = { getPlatform: () => 'ios' }
+    try {
+      mount('workout')
+      expect(rowTitled('Heart rate curve').querySelector('.lrow-s').textContent)
+        .toBe('A line under the progress bar while your watch or earbuds measure. Tap it for the curve of the exercise or the whole workout.')
+    } finally { delete globalThis.Capacitor }
+  })
+
   it('every old row has a home: the Workout page holds the warm-ups, rest, logging and the before/during rows', () => {
     mount('workout')
     expect([...host.querySelectorAll('.sect-t')].map(e => e.textContent)).toEqual(['Warm-ups', 'Rest', 'Logging', 'Before and during'])

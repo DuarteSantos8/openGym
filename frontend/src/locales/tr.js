@@ -3990,7 +3990,7 @@ export default {
   "bpm": "bpm",
   "Average {0} · Max {1} bpm": "Ortalama {0} · Maks. {1} bpm",
   "Heart rate curve": "Nabız eğrisi",
-  "A line under the progress bar while your watch or earbuds measure. Tap it for the whole session.": "Saatin veya kulaklığın ölçerken ilerleme çubuğunun altında bir çizgi. Tüm antrenman için dokun.",
+  "A line under the progress bar while your watch or earbuds measure. Tap it for the curve of the exercise or the whole workout.": "Saatin veya kulaklığın ölçerken ilerleme çubuğunun altında bir çizgi. Egzersizin ya da tüm antrenmanın eğrisi için dokun.",
   'Average bpm': 'Ortalama bpm',
   'Last session': 'Son antrenman',
   '{0} in zones 4 and 5': 'Bölge 4 ve 5\'te {0}',

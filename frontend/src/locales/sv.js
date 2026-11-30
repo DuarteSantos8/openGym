@@ -4037,7 +4037,7 @@ export default {
   "bpm": "bpm",
   "Average {0} · Max {1} bpm": "Snitt {0} · Max {1} bpm",
   "Heart rate curve": "Pulskurva",
-  "A line under the progress bar while your watch or earbuds measure. Tap it for the whole session.": "En linje under förloppsindikatorn medan din klocka eller dina hörlurar mäter. Tryck för hela passet.",
+  "A line under the progress bar while your watch or earbuds measure. Tap it for the curve of the exercise or the whole workout.": "En linje under förloppsindikatorn medan din klocka eller dina hörlurar mäter. Tryck för kurvan för övningen eller hela passet.",
   'Average bpm': 'Snitt-bpm',
   'Last session': 'Senaste passet',
   '{0} in zones 4 and 5': '{0} i zon 4 och 5',
