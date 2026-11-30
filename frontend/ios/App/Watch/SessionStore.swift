@@ -1192,6 +1192,7 @@ final class SessionStore: NSObject, ObservableObject, WCSessionDelegate, UNUserN
                                               at: now.timeIntervalSince1970 * 1000, id: UUID().uuidString, bw: bw)
         send(event: event)
         state = next
+        lastLogged = nil; lastRated = nil   // the last workout's set is not this one's to rate
         picked = [:]
         tab = .set
         viewing = nil
