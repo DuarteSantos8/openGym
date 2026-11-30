@@ -160,6 +160,31 @@ describe('a merge on one device, a workout on another', () => {
     expect(merged.machineCodes[BENCH]).toEqual(['t:B', 't:A'])
   })
 
+  test('a code unlinked from the target after the merge stays unlinked, a new one on the source moves', () => {
+    const base = { ...state(), machineCodes: { [CUSTOM]: ['t:A'] }, machineCodeAt: { [CUSTOM]: [['t:A', 1000]] } }
+    const phone = clone(base)
+    let prev = clone(phone)
+    mergeExercise(phone, CUSTOM, BENCH, { now: 5000 })
+    stampChange(prev, phone, 5000)
+    phone._ts = 5000
+    expect(phone.machineCodes).toEqual({ [BENCH]: ['t:A'] })
+    // the phone then unlinks t:A from the bench
+    prev = clone(phone)
+    phone.machineCodes = {}
+    stampChange(prev, phone, 7000)
+    phone._ts = 7000
+    // the tablet, before it heard of the merge, still lists t:A on the source and links t:Z to it
+    const tablet = clone(base)
+    prev = clone(tablet)
+    tablet.machineCodes = { [CUSTOM]: ['t:A', 't:Z'] }
+    stampChange(prev, tablet, 6000)
+    tablet._ts = 8000
+    for (const merged of [mergeStates(phone, tablet), mergeStates(tablet, phone)]) {
+      expect(merged.machineCodes[CUSTOM]).toBeUndefined()
+      expect(merged.machineCodes[BENCH]).toEqual(['t:Z'])
+    }
+  })
+
   test('applyExerciseMerges leaves a copy without merges alone', () => {
     const S = state()
     expect(applyExerciseMerges(S)).toBe(0)

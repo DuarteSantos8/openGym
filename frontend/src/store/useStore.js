@@ -13,7 +13,7 @@ import { MOBILE, initReminderSync, nativeLoad, nativeSave, onAppActive, readJson
 import { initHealthSync, syncHealth, readHealth } from '../lib/health-sync.js'
 import { refillIfComplete } from '../lib/rotation.js'
 import { liftLegacy } from '../lib/sync-legacy.js'
-import { mergeStates, localExtras, keepDeviceCodes, stampChange, highestStamp, stampRestore, stampReplace, inUnitOf, keepReset, resetIdsOf, mergeResetIds, entryKey } from '../lib/sync-merge.js'
+import { mergeStates, localExtras, stampChange, highestStamp, stampRestore, stampReplace, inUnitOf, keepReset, resetIdsOf, mergeResetIds, entryKey } from '../lib/sync-merge.js'
 import { convertStateUnit } from '../lib/units.js'
 import { pendingRefCount, settleMedia, loadPending } from '../lib/media-owed.js'
 import { keptHashes } from '../lib/media-refs.js'
@@ -380,10 +380,10 @@ function loadState() {
 }
 
 // Whether a copy holds anything of its own worth keeping over another: workouts, routines,
-// weigh-ins and custom exercises (and the links to catalogue exercises: aliases, machine codes). A custom exercise is all a new guest may have made — with its
+// weigh-ins and custom exercises. A custom exercise is all a new guest may have made — with its
 // photo or video, which the server counts as unreferenced until the state that names it lands —
 // so a profile created from such a copy takes it at once, like one holding a workout.
-const hasData = st => !!((st.workouts || []).length || (st.routines || []).length || (st.bodyweight || []).length || (st.customEx || []).length || (st.measurements || []).length || Object.values(st.exAliases || {}).some(v => Array.isArray(v) && v.length) || Object.values(st.machineCodes || {}).some(v => Array.isArray(v) && v.length))
+const hasData = st => !!((st.workouts || []).length || (st.routines || []).length || (st.bodyweight || []).length || (st.customEx || []).length || (st.measurements || []).length || Object.values(st.exAliases || {}).some(v => Array.isArray(v) && v.length))
 
 // Decide whether a pulled account state may replace the local saved state. A local active workout
 // is deliberately carried forward: the server stores completed/saved state, while the in-progress
@@ -1276,11 +1276,7 @@ export const useStore = create((set, get) => {
     if (!keys.length) return
     const S = get().S
     let merged = S
-    // An adoption's copy comes back as "Add them" would have added it, its machine codes included
-    // (keepDeviceCodes: the preferred merge takes the account's whole list for an exercise).
-    for (const k of keys) {
-      merged = all[k].adopt ? keepDeviceCodes(mergeStates(merged, all[k].state, { prefer: 'a' }), all[k].state?.machineCodes) : mergeStates(merged, all[k].state)
-    }
+    for (const k of keys) merged = all[k].adopt ? mergeStates(merged, all[k].state, { prefer: 'a' }) : mergeStates(merged, all[k].state)
     merged = Object.assign(clone(DEF), merged)
     // A kept running workout comes back in the unit of the copy it joins: the account may have
     // switched to lb (converting every weight) since it was kept in kg.
@@ -1419,8 +1415,6 @@ export const useStore = create((set, get) => {
         const mine = S[f] && typeof S[f] === 'object' ? S[f] : {}
         merged[f] = { ...mine, ...(merged[f] || {}) }
       }
-      // A machine code linked only on the device stays linked (localExtras asked about it).
-      keepDeviceCodes(merged, S.machineCodes)
       persist(merged, false)
       if (rev != null) writeSync(rev, 0, state?._wid)
       else dropSync()

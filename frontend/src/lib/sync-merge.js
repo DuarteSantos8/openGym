@@ -460,6 +460,52 @@ export function mergeEntry(a, b) {
   return out
 }
 
+// ---- Machine codes, per code (lib/machine-codes.js) ----------------------------------------------
+//
+// An exercise's codes are a list, and two devices can each link one to the same exercise: taking
+// the newer copy's list whole lost the other's. So every code carries its own stamp, in
+// `machineCodeAt` beside the lists: { [exId]: [[code, at], ...] }, `at` positive when it was linked,
+// negative when it was unlinked (pairs, never the code as a key: a code is untrusted text). The
+// merge joins both copies' lists and leaves out a code whose latest stamp is an unlink; an unlink
+// and a link at the same time: the link. A code without a stamp (a copy from before them) is
+// joined. The record of an unlink stays, so a copy that still lists the code cannot bring it back.
+
+const codePairs = v => list(v).filter(p => Array.isArray(p) && typeof p[0] === 'string' && Number(p[1]))
+// The later of two stamps by time; at the same time, the link.
+const laterCode = (a, b) => (Math.abs(b) > Math.abs(a) || (Math.abs(b) === Math.abs(a) && b > a) ? b : a)
+
+/** `next.machineCodeAt` with the codes linked and unlinked from `prev` to `next` stamped at `now`
+ *  (or null when none changed). `added: false` stamps only the unlinks. Does not mutate. */
+export function stampCodes(prev, next, at, now, { added = true } = {}) {
+  const pm = isMap(prev) ? prev : {}, nm = isMap(next) ? next : {}
+  let out = null
+  const put = (ex, code, v) => {
+    if (!out) out = isMap(at) ? { ...at } : {}
+    out[ex] = [...codePairs(out[ex]).filter(p => p[0] !== code), [code, v]]
+  }
+  for (const ex of new Set([...Object.keys(pm), ...Object.keys(nm)])) {
+    const was = new Set(list(pm[ex])), is = new Set(list(nm[ex]))
+    if (added) for (const c of is) if (typeof c === 'string' && !was.has(c)) put(ex, c, now)
+    for (const c of was) if (typeof c === 'string' && !is.has(c)) put(ex, c, -now)
+  }
+  return out
+}
+
+/** Both copies' machine codes (see above): `{ machineCodes, machineCodeAt }`, `n`'s order first. */
+export function mergeMachineCodes(n, o) {
+  const ln = isMap(n?.machineCodes) ? n.machineCodes : {}, lo = isMap(o?.machineCodes) ? o.machineCodes : {}
+  const an = isMap(n?.machineCodeAt) ? n.machineCodeAt : {}, ao = isMap(o?.machineCodeAt) ? o.machineCodeAt : {}
+  const machineCodes = {}, machineCodeAt = {}
+  for (const ex of new Set([...Object.keys(ln), ...Object.keys(lo), ...Object.keys(an), ...Object.keys(ao)])) {
+    const stamp = new Map()
+    for (const [c, v] of [...codePairs(an[ex]), ...codePairs(ao[ex])]) stamp.set(c, stamp.has(c) ? laterCode(stamp.get(c), Number(v)) : Number(v))
+    const keep = [...new Set([...list(ln[ex]), ...list(lo[ex])])].filter(c => c != null && !((stamp.get(c) || 0) < 0))
+    if (keep.length) machineCodes[ex] = keep
+    if (stamp.size) machineCodeAt[ex] = [...stamp].map(([c, v]) => [c, v])
+  }
+  return { machineCodes, machineCodeAt }
+}
+
 /**
  * A settings map whose entries carry their own edit time (`{ …, _ts }`), such as the Structural
  * Balance overrides or the plate-loading choices: every key of either side, and of a key both have, the entry set last — the
@@ -499,7 +545,7 @@ const RESET_LISTS = {
   workouts: workoutKey, routines: x => x?.id, customEx: x => x?.id, bodyweight: bodyweightKey,
   measurements: bodyweightKey, gymCards: x => x?.id, equipProfiles: x => x?.id, favEx: x => x,
 }
-const RESET_MAPS = ['exNotes', 'machineCodes', 'barWeights', 'exAliases', 'exShownName', 'programmes', ...STAMPED_MAPS]
+const RESET_MAPS = ['exNotes', 'machineCodes', 'machineCodeAt', 'barWeights', 'exAliases', 'exShownName', 'programmes', ...STAMPED_MAPS]
 /** An entry's name in resetIds: a workout's id (or day and start), a weigh-in's day and time, … */
 export const entryKey = (field, x) => String(RESET_LISTS[field](x))
 // Per field, the most names a reset keeps — far more workouts than anyone logs, and a bound on
@@ -559,6 +605,7 @@ export function sinceReset(S, at, ids) {
     out.favEx = []
     out.exNotes = {}
     out.machineCodes = {}
+    out.machineCodeAt = {}
     out.exAliases = {}
     out.exShownName = {}
     out.programmes = {}
@@ -720,6 +767,7 @@ function applyDeletions(S, deleted) {
 const OWN_MERGE = new Set([
   '_ts', '_rev', '_wid', '_wids', '_unstamped', '_prior', 'active', 'unit', 'unitSet', 'resetAt', 'resetIds', 'deleted', 'edited', 'undone', 'routineOrder',
   'workouts', 'routines', 'customEx', 'equipProfiles', 'gymCards', 'bodyweight', 'measurements', 'favEx',
+  'machineCodes', 'machineCodeAt',
   'exWeights', 'balanceOverrides', 'loadKind', 'plates', 'dbLoad', 'dumbbells', 'stackWeights', 'exUnit', 'dayNotes', 'dayPhotos', 'exMerged', 'exGym', 'sessionTargets', 'exMedia', 'recoverySessions', 'gymNotes', 'journalFolders', 'dayForm', 'activities',
 ])
 // Stamped per key instead of whole: one day of the plan, one exercise's note or bar, one programme
@@ -727,7 +775,7 @@ const OWN_MERGE = new Set([
 // `modules` (lib/modules.js): one switch per feature area, so Body off on the phone and Seasonal off
 // on the laptop both hold.
 // bandEx (lib/bands.js): which exercises use bands, per exercise like exNotes.
-const PER_KEY = new Set(['week', 'dayPlan', 'exNotes', 'machineCodes', 'barWeights', 'exAliases', 'exShownName', 'programmes', 'modules', 'bandEx'])
+const PER_KEY = new Set(['week', 'dayPlan', 'exNotes', 'barWeights', 'exAliases', 'exShownName', 'programmes', 'modules', 'bandEx'])
 // The order of the routines, as the list shows them, is a choice of its own (`edited.routineOrder`):
 // a reorder on one device was lost to the other's whole copy whenever that one was newer.
 export const ORDER_KEY = 'routineOrder'
@@ -761,6 +809,10 @@ export function stampEdits(prev, next, now = Date.now()) {
     } else if (p !== n && !same(p, n)) { ed[k] = now; touched = true }
   }
   if (prev && prev.routines !== next.routines && orderMoved(prev.routines, next.routines)) { ed[ORDER_KEY] = now; touched = true }
+  if (prev && prev.machineCodes !== next.machineCodes) {
+    const at = stampCodes(prev.machineCodes, next.machineCodes, next.machineCodeAt, now)
+    if (at) next.machineCodeAt = at
+  }
   // An own accent colour is one choice made in two fields: picking a new colour while the own
   // colour is already on changes only accentCustom, and a preset picked earlier on another device
   // then kept `accent` and won (QA 2026-10-06). Either one changed to an own colour stamps both.
@@ -955,9 +1007,11 @@ export function mergeStates(a0, b0, { prefer } = {}) {
     if (kept) out.exWeights[id] = clone(kept)
     else delete out.exWeights[id]
   }
-  for (const f of ['exNotes', 'machineCodes', 'barWeights', 'exAliases', 'exShownName', 'programmes', 'modules']) {
+  for (const f of ['exNotes', 'barWeights', 'exAliases', 'exShownName', 'programmes', 'modules']) {
     if (n[f] || o[f]) out[f] = clone({ ...(o[f] || {}), ...(n[f] || {}) })
   }
+  // Machine codes per code, `prefer` or not (mergeMachineCodes): both copies' links, less unlinks.
+  if (n.machineCodes || o.machineCodes || n.machineCodeAt || o.machineCodeAt) Object.assign(out, mergeMachineCodes(n, o))
   // The plate-loading choices (lib/plates.js) are stamped the same way: an exercise's loading and
   // a unit's plate inventory are each one choice, made on one device, that a later set logged on
   // the other must not undo.
@@ -1064,6 +1118,9 @@ export function stampRestore(next, others = [], now = Date.now()) {
   ed[ORDER_KEY] = now
   next.edited = ed
   for (const f of ['routines', 'customEx']) for (const x of list(next[f])) if (x && typeof x === 'object') x._ts = now
+  // The backup's machine codes are linked again at `now`, over an unlink on record anywhere.
+  const at = stampCodes({}, next.machineCodes, next.machineCodeAt, now)
+  if (at) next.machineCodeAt = at
   return next
 }
 
@@ -1109,6 +1166,11 @@ export function stampReplace(next, others = [], now = Date.now()) {
       if (others.some(o => isMap(o?.[f]) && k in o[f] && !sameJSON({ ...o[f][k], _ts: 0 }, { ...v, _ts: 0 }))) v._ts = Math.max(stampOf(v), now)
     }
   }
+  // A machine code the replaced copies had and the backup does not is unlinked at `now`.
+  for (const o of others) {
+    const at = stampCodes(o?.machineCodes, next.machineCodes, next.machineCodeAt, now, { added: false })
+    if (at) next.machineCodeAt = at
+  }
   return next
 }
 
@@ -1140,6 +1202,7 @@ export function highestStamp(S) {
   }
   for (const f of STAMPED_MAPS) if (isMap(S[f])) for (const v of Object.values(S[f])) see(stampOf(v))
   for (const e of [...list(S.bodyweight), ...list(S.measurements)]) if (e && typeof e === 'object') see(e.t)
+  if (isMap(S.machineCodeAt)) for (const xs of Object.values(S.machineCodeAt)) for (const p of list(xs)) see(Array.isArray(p) ? p[1] : 0)
   return m
 }
 
@@ -1249,29 +1312,6 @@ export function stampCustomEx(prev = [], next = [], now = Date.now()) {
 
 /** stampCustomEx for any list of entries with ids: equipment profiles, gym cards. */
 export function stampEntries(prev = [], next = [], now = Date.now()) { return stampCustomEx(prev, next, now) }
-
-// Sign-in's "Add them" merges with the account preferred, which takes an exercise's whole code
-// list from the account. The codes only the device had are what localExtras counted and the user
-// chose to keep: they join the account's list (the account's first, each once). Each list that
-// gains a code is stamped past the stamp it had (`edited['machineCodes.<id>']`), or a copy still
-// holding the account's old list at that same stamp could win the tie and drop them again.
-// Mutates and returns `S` (the merged state).
-export function keepDeviceCodes(S, device, wall = Date.now()) {
-  const out = isMap(S.machineCodes) ? { ...S.machineCodes } : {}
-  const ed = isMap(S.edited) ? { ...S.edited } : {}
-  let changed = false
-  for (const [k, v] of Object.entries(isMap(device) ? device : {})) {
-    const theirs = Object.hasOwn(out, k) ? list(out[k]) : []
-    const added = list(v).filter(c => c != null && !theirs.includes(c))
-    if (!added.length) continue
-    out[k] = [...new Set([...theirs, ...added])]
-    const key = `machineCodes.${k}`
-    ed[key] = Math.max(Number(wall) || 0, (Number(ed[key]) || 0) + 1)
-    changed = true
-  }
-  if (changed) { S.machineCodes = out; S.edited = ed }
-  return S
-}
 
 // What `local` holds that `server` does not: the workouts and weigh-ins a device logged while it
 // was signed out, and the custom exercises they use. Sign-in asks about these before the server's
