@@ -369,6 +369,41 @@ describe('the session with the workout', () => {
     stop()
   })
 
+  it('a session started again keeps the workout\u2019s rests and the deadline the ended one had', async () => {
+    await begin()
+    S.setState({ S: { active: { id: 'w1', start: now, entries: [{ id: 'bench', sets: [{ w: 60, r: 8, done: true, at: now + 30e3 }, { w: 60, r: 8 }] }] }, workouts: [] } })
+    await flush()
+    await setSessionDeadline({ wid: 'w1', endBy: now + 3e6, at: now + 1e6, title: 'Push' })
+    // a rest running when iOS ends the session
+    UI.setState({ timer: { left: 90, total: 90, endsAt: now + 120e3, forIdx: 0, forSet: 1 } })
+    const before = JSON.parse(localStorage.getItem('gym_phone_rests'))
+    expect(Object.keys(before.rests)).toHaveLength(1)
+    p.deadline.mockClear()
+    p.lose()
+    await flush()
+    expect(p.start).toHaveBeenCalledTimes(2)
+    expect(JSON.parse(localStorage.getItem('gym_phone_rests')).rests).toEqual(before.rests)
+    expect(p.deadline).toHaveBeenCalledWith({ wid: 'w1', endBy: now + 3e6, at: now + 1e6, title: 'Push' })
+    stop()
+  })
+
+  it('no session started again for a workout finished while iOS answered', async () => {
+    await begin()
+    S.setState({ S: { active: { id: 'w1', start: now, entries: [{ id: 'bench', sets: [{ w: 60, r: 8 }] }] }, workouts: [] } })
+    await flush()
+    // iOS ended it; the check answers slowly, and the workout is finished meanwhile
+    let answer
+    p.status.mockImplementationOnce(() => new Promise(r => { answer = r }))
+    p.native.running = false
+    p.listeners.sessionEnded?.({})
+    await flush()
+    S.setState({ S: { active: null, workouts: [{ id: 'w1', start: now, end: now + 60e3, entries: [] }] } })
+    answer({ supported: true, running: false })
+    await flush()
+    expect(p.start).toHaveBeenCalledTimes(1)
+    stop()
+  })
+
   it('a lost session noticed at the next tick, when iOS said nothing', async () => {
     await begin()
     S.setState({ S: { active: { id: 'w1', start: now, entries: [{ id: 'bench', sets: [{ w: 60, r: 8 }] }] }, workouts: [] } })
