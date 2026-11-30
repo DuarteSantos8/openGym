@@ -63,3 +63,54 @@ test('the inventory describes every TRUST_PROXY mode the server accepts', () => 
     assert.ok(contract.includes(mode), `the throttle section mentions ${mode}`);
   }
 });
+
+// Section 5.1 lists csrfOk's rules in order. Each `api/server.js:N` (or `:N-M`) there must point at
+// the code it describes, and every rule csrfOk applies must be in the list: the origin aliases were
+// missing, so a reader of the contract thought only ORIGIN itself could write without Sec-Fetch-Site.
+test('the CSRF section names every rule csrfOk applies, with current line references', () => {
+  const contract = read('docs/api/FRONTEND-INTEGRATION-CONTRACT.md');
+  const section = contract.slice(contract.indexOf('### 5.1 CSRF'), contract.indexOf('### 5.2'));
+  const server = read('api/server.js').split('\n');
+  const line = (re, from = 0) => { const i = server.findIndex((l, n) => n >= from && re.test(l)); assert.ok(i >= 0, String(re)); return i + 1; };
+  const fn = line(/^function csrfOk\(req, key\) \{$/);
+  const end = line(/^\}$/, fn);
+  const dispatch = line(/^ {2}if \(!csrfOk\(req, key\)\) \{$/);
+  const expected = {
+    csrfOk: `api/server.js:${fn}`,
+    dispatcher: `api/server.js:${dispatch}`,
+    exempt: `api/server.js:${line(/^const CSRF_EXEMPT = /)}`,
+    signIn: `api/server.js:${line(/^const PASSKEY_ROUTES = /)}-${line(/^\]\);$/, line(/^const SIGN_IN_ROUTES = /))}`,
+    site: `api/server.js:${line(/const site = req\.headers\['sec-fetch-site'\]/, fn)}-${line(/if \(site\) return/, fn)}`,
+    origin: `:${line(/const origin = req\.headers\.origin;/, fn)}-${line(/if \(originsMatch\(origin, ORIGIN\)\) return true;/, fn)}`,
+    noOrigin: `:${line(/if \(!origin\) return true;/, fn)}`,
+    aliases: `:${line(/if \(PASSKEY_ROUTES\.has\(key\) \|\| SIGN_IN_ROUTES\.has\(key\)\) return false;/, fn)}-${end - 1}`,
+    refusal: `api/server.js:${line(/^ {4}if \(\(req\.headers\.authorization/, dispatch)}-${line(/cross-origin request refused', code: 'origin-mismatch'/, dispatch)}`,
+  };
+  // The heading, the sentence before the list, each numbered rule and the refusal paragraph after it
+  // must each carry their own reference, so swapping two references or two rules fails too.
+  const rules = section.split(/^(?=\d\. )/m);
+  const [head, ...items] = rules;
+  const last = items.pop().split(/\n\n/);
+  items.push(last[0]);
+  const tail = last.slice(1).join('\n\n');
+  assert.deepEqual(items.map((r) => r[0]), ['1', '2', '3', '4', '5', '6', '7'], 'seven rules, in order');
+  const where = {
+    csrfOk: head.split('\n')[0], dispatcher: head, refusal: tail,
+    exempt: items[1], signIn: items[2], site: items[3], noOrigin: items[4], origin: items[5], aliases: items[6],
+  };
+  for (const [what, ref] of Object.entries(expected)) assert.ok(where[what].includes(`${ref}\``), `${what}: cites ${ref}`);
+  assert.match(items[1], /CSRF_EXEMPT/);
+  assert.match(items[3], /Sec-Fetch-Site/);
+  assert.match(items[4], /No `Origin` at all/);
+  assert.match(items[5], /equals `ORIGIN`/);
+  assert.match(items[6], /ORIGIN_ALIASES/, 'the alias rule is listed');
+  assert.match(items[6], /never accepted on the\s+sign-in routes/, 'and its exclusion of the sign-in routes');
+});
+
+// /api/health no longer reports the number of accounts (server-health-writable.test.js), so no
+// cutover step may check that count there: the data manifest's counts.users is the account check.
+test('no cutover or rollback step expects an account count from /api/health', () => {
+  const stale = read('docs/deployment/CUTOVER.md').split('\n')
+    .flatMap((l, i) => l.split(/(?<=[.;:])\s/).filter((s) => s.includes('/api/health') && /`users`|users count|account count/.test(s) && !/not in the public health answer/.test(s)).map((s) => `${i + 1}: ${s.trim()}`));
+  assert.deepEqual(stale, []);
+});

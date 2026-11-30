@@ -95,12 +95,30 @@ project, a preview branch — applied the OLD versions (`20261122000001`, `20261
 "Remote migration versions not found", and a branching deploy may try to re-apply the SQL under
 the new versions — the SQL is not idempotent (`advisors` replaces two policies), so never let it
 re-run. For such a database, first compare `supabase migration list --remote` with the folder and
-look at the schema itself; then reconcile only the history table:
+look at the schema itself; then reconcile only the history table, one renamed migration at a time:
+
+| Old version | New version |
+|---|---|
+| `20261122000001` | `20261123013131` (`profiles`) |
+| `20261122000002` | `20261123013140` (`billing`) |
+| `20261122000003` | `20261123013144` (`content`) |
+| `20261123000004` | `20261123031720` (`advisors`) |
+
+If the database ran the old migration (its schema has what the SQL creates), replace its history
+row: record the new version as applied, then drop the old one, so `db push` sees the renamed file
+as done and never runs its SQL. Keep this order: between the two commands the history has both
+rows, and `db push` refuses to run while the old row has no file. The other order would leave a
+moment with neither row, in which a push or branching deploy replays the SQL. Recording the old
+version instead cannot work: `repair --status applied` records a version from its local file, and
+the old file is gone.
 
 ```bash
-supabase migration repair --status applied <old-version> --remote    # recorded, SQL already in
-supabase migration repair --status reverted <old-version> --remote   # recorded, SQL never ran
+supabase migration repair <new-version> --status applied --remote    # record the renamed file as run
+supabase migration repair <old-version> --status reverted --remote   # then drop the old row
 ```
+
+If the old version is recorded but its SQL never ran there, only drop the old row (second line);
+`db push` then runs the file under its new version.
 
 `migration repair` edits the tracking table only — it never runs or reverts SQL. Never replay
 SQL into production to "fix" history. `tests/migrations.test.mjs` checks the folder against a

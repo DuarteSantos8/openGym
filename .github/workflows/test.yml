@@ -85,6 +85,9 @@ jobs:
               - '.github/workflows/test.yml'
               - 'scripts/ci/**'
               - 'api/**'
+              # api/test/cloud-functions.test.js runs the Edge Function and migration-version
+              # checks in supabase/tests: a supabase-only change must run them.
+              - 'supabase/**'
               - 'website/api.html'
               - 'scripts/build-api-docs.mjs'
               - 'website/*.html'

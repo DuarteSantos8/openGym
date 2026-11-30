@@ -302,27 +302,33 @@ returns `provider_logout`, a URL to navigate to (`api/server.js:2838`).
 
 ## 5. CSRF and CORS
 
-### 5.1 CSRF (`csrfOk`, `api/server.js:903`)
+### 5.1 CSRF (`csrfOk`, `api/server.js:914`)
 
 The dispatcher evaluates the rules in this order, after routing and before any handler or
-throttle (`api/server.js:3808`):
+throttle (`api/server.js:3809`):
 
 1. `GET`, `HEAD` and `OPTIONS` are never checked.
-2. A key in `CSRF_EXEMPT` passes (`api/server.js:875`). The set is `POST /api/oauth/register`,
+2. A key in `CSRF_EXEMPT` passes (`api/server.js:886`). The set is `POST /api/oauth/register`,
    `/api/oauth/token`, `/api/oauth/revoke`, `/api/pair/redeem`, `/api/watch/redeem`,
    `/api/watch/box`, `/api/oidc/app/redeem` and `PUT /api/token/data`.
 3. A Bearer that verifies as a session by itself, with no session cookie beside it, passes on any
    route except the sign-in routes. The sign-in routes are the four passkey register and login
    routes, `login/password`, `register/password`, `login/password-reset` and both
-   `device-link/*` (`api/server.js:879-888`).
-4. **`Sec-Fetch-Site`**, when present, must be `same-origin` or `none` (`api/server.js:920-921`).
+   `device-link/*` (`api/server.js:890-899`).
+4. **`Sec-Fetch-Site`**, when present, must be `same-origin` or `none` (`api/server.js:931-932`).
    `same-site` (a sibling subdomain) and `cross-site` are refused.
-5. Otherwise, **`Origin`**, when present, must equal `ORIGIN`, ignoring trailing slashes (`:922-927`).
-6. **No `Origin` at all** passes. That is a non-browser caller (`:926`).
+5. **No `Origin` at all** passes. That is a non-browser caller (`:937`).
+6. Otherwise, **`Origin`** passes when it equals `ORIGIN`, ignoring trailing slashes (`:933-938`).
+7. On any route except the sign-in routes of rule 3, an `Origin` listed in `ORIGIN_ALIASES` also
+   passes (`:941-942`). The entries are exact origins (https, or http for localhost), compared
+   without trailing slashes and case-insensitively. They are an old address of the same app during
+   a move (`docs/SELF_HOSTING.md`, "Moving to a new address"). They are never accepted on the
+   sign-in routes, so an alias keeps an existing session syncing but never signs anyone in.
+   Anything else is refused.
 
 A refusal is `403 {"error":"cross-origin request refused","code":"origin-mismatch","expected":"<ORIGIN>"}`.
 There is one exception: when the only credential is a Bearer that does not verify, the answer is
-`401 {"error":"not signed in"}` (`api/server.js:3813-3822`). The web client shows `expected` in
+`401 {"error":"not signed in"}` (`api/server.js:3814-3823`). The web client shows `expected` in
 its message (`frontend/src/lib/api.js:56-59`).
 
 Consequences for the frontend:
@@ -331,6 +337,8 @@ Consequences for the frontend:
   dev proxy.
 - On Vercel the `/api` rewrite keeps the request same-origin.
 - A preview deployment whose origin is not the API's `ORIGIN` can read, but every write gets 403.
+  The one exception is an origin listed in `ORIGIN_ALIASES` (rule 7), and only in a browser that
+  sends no `Sec-Fetch-Site`.
 
 ### 5.2 CORS (`api/server.js:3755-3779`)
 

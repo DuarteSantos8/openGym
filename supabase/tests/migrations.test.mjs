@@ -11,7 +11,7 @@
 // api/test/cloud-functions.test.js, which imports it into the API suite.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readdirSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
 const dir = fileURLToPath(new URL('../migrations/', import.meta.url));
@@ -25,6 +25,31 @@ const APPLIED = [
   ['20261123013144', 'content'],
   ['20261123031720', 'advisors'],
 ];
+
+// The versions these files had before 2026-11-29, when they were renamed to the hosted project's.
+const RENAMED = [
+  ['20261122000001', '20261123013131'],
+  ['20261122000002', '20261123013140'],
+  ['20261122000003', '20261123013144'],
+  ['20261123000004', '20261123031720'],
+];
+
+// `repair --status applied` records a version from its LOCAL file and `reverted` deletes a row, so
+// a database that ran the old versions must record the new version and drop the old row; recording
+// an old version cannot even run (its file is gone), and dropping it alone lets `db push` replay SQL.
+// Recording first keeps a row for the SQL at every moment: dropping first leaves a gap with neither.
+test('the README repairs a renamed migration by recording the new version, then reverting the old one', () => {
+  const readme = readFileSync(fileURLToPath(new URL('../README.md', import.meta.url)), 'utf8');
+  const repairs = readme.split('\n').filter((l) => l.trim().startsWith('supabase migration repair'));
+  const record = repairs.findIndex((l) => /repair <new-version> --status applied --remote/.test(l));
+  const drop = repairs.findIndex((l) => /repair <old-version> --status reverted --remote/.test(l));
+  assert.ok(record >= 0, 'records the new version');
+  assert.ok(drop >= 0, 'drops the old row');
+  assert.ok(record < drop, 'records the new version before dropping the old row');
+  assert.ok(!repairs.some((l) => /<old-version>.*--status applied|--status applied.*<old-version>/.test(l)), 'never records an old version');
+  for (const [from, to] of RENAMED) assert.match(readme, new RegExp(`\`${from}\` \\| \`${to}\``), `maps ${from} to ${to}`);
+  for (const [, to] of RENAMED) assert.ok(APPLIED.some(([v]) => v === to), `${to} is an applied version`);
+});
 
 test('every migration file is <14-digit version>_<name>.sql with a unique version', () => {
   const versions = new Set();
