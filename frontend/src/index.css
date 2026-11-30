@@ -1021,6 +1021,7 @@ body.chips-dragging *{cursor:inherit}
 .bw-day{padding:10px 2px 2px}
 .measure-form{display:grid;grid-template-columns:1fr 1fr;gap:11px 10px}
 .measure-field{min-width:0}
+.measure-group{grid-column:1/-1;color:var(--label-2);font-size:var(--fs-footnote);font-weight:600;text-transform:uppercase;letter-spacing:.04em;margin:8px 2px -3px}
 .measure-input{height:47px;background:var(--surface-2);border-radius:var(--r);display:flex;align-items:center;padding:0 12px;gap:6px}
 .measure-input .num{width:100%;min-width:0;background:transparent;border:0;outline:none;font-size:1.125rem;font-weight:500;color:var(--label);padding:0}
 .measure-input i{font-style:normal;color:var(--label-3);font-size:var(--fs-footnote)}

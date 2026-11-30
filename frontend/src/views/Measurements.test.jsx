@@ -122,3 +122,42 @@ describe('logging body measurements', () => {
     expect(entries().map(e => e.d)).toEqual(['2026-09-01'])
   })
 })
+
+describe('a body composition scan', () => {
+  it('one switch turns on every value of the scan, and a scan typed in lb is stored in kg', async () => {
+    seed({ unit: 'lb', measurementEnabled: ['waist'] })
+    const { manageMeasurementsSheet } = await import('./Measurements.jsx')
+    act(() => manageMeasurementsSheet())
+    const manage = topSheet()
+    const row = [...manage.querySelectorAll('.lrow')].find(r => r.textContent.startsWith('Full body composition scan'))
+    act(() => { row.querySelector('[role="switch"], input[type="checkbox"], button').click() })
+    const enabled = useStore.getState().S.measurementEnabled
+    for (const k of ['skeletalMuscle', 'fatMass', 'leanTrunk', 'fatLegLeft', 'visceralFat', 'bmr', 'bodyFat']) expect(enabled).toContain(k)
+
+    act(() => measurementLogSheet())
+    const form = topSheet()
+    // The form groups the scan under headings of its own.
+    expect([...form.querySelectorAll('.measure-group')].map(h => h.textContent)).toEqual(['Torso', 'Body composition', 'Segmental muscle', 'Segmental fat'])
+    expect(field(form, 'Skeletal muscle mass').closest('.measure-field').textContent).toContain('lb')
+    setValue(field(form, 'Skeletal muscle mass'), '77.2')
+    setValue(field(form, 'Trunk fat'), '18')
+    setValue(field(form, 'Visceral fat level'), '8')
+    setValue(field(form, 'Basal metabolic rate'), '1650')
+    click(form, 'Save')
+    expect(entries()).toHaveLength(1)
+    const e = entries()[0]
+    expect(e.skeletalMuscle).toBeCloseTo(35.017, 2)
+    expect(e.fatTrunk).toBeCloseTo(8.165, 2)
+    expect(e).toMatchObject({ visceralFat: 8, bmr: 1650 })
+  })
+
+  it('a visceral fat level no one has is refused', () => {
+    seed({ measurementEnabled: ['visceralFat'] })
+    act(() => measurementLogSheet())
+    const form = topSheet()
+    setValue(field(form, 'Visceral fat level'), '99')
+    click(form, 'Save')
+    expect(entries()).toHaveLength(0)
+    expect(toast()).toBe('Visceral fat level looks off. Check it again?')
+  })
+})

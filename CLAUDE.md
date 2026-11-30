@@ -110,6 +110,11 @@ machine, never in CI (see "Exercise media" below and docs/APP_STORES.md).
   Once values exist, the unit selector permits cm/in or kg/lb conversions within the recorded
   type; a different type needs a new field. The body CSV names a custom column with its unit,
   "Muscle ratio (%)", and the importer reads those columns back (only from our own header).
+  Body composition (an InBody-style scan) is built in too: `kind: 'mass'` fields (fat mass,
+  skeletal muscle, fat-free mass, water, protein, minerals, and a lean and a fat mass per arm, leg
+  and the trunk) store kg and show in the profile's kg/lb (`profileUnits(S)`); `visceralFat` and
+  `compScore` are plain levels, `bmr` kcal. Fields marked `scan` share one switch and one check-in
+  reminder (`SCAN_KEY`); their CSV columns are `_kg`, `_kcal` or bare.
 - **`views/`**: one file per screen, routed by `react-router-dom` from `App.jsx`.
 - **`sheets.jsx`**: the bottom sheets (exercise picker, exercise config, workout detail, plan
   import...). It is large; a new sheet can go into `components/` as its own file.

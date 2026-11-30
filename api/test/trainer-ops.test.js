@@ -19,6 +19,10 @@ test('cleanOps lets only the whitelist through, cleaned', () => {
   assert.throws(() => cleanOps([{ op: 'custom.put', exercise: { id: 'x' } }]), /unknown op/);   // server-only
   assert.throws(() => cleanOps([{ op: 'bodyweight.put', d: '2026-13-40', w: 70 }]), /weigh-in/);
   assert.throws(() => cleanOps([{ op: 'measurement.put', d: '2026-11-02', values: { soul: 3 } }]), /unknown measurement/);
+  // A body composition scan: masses in kg, a level, a metabolic rate above 1000 kcal.
+  assert.deepEqual(cleanOps([{ op: 'measurement.put', d: '2026-11-02', values: { skeletalMuscle: 35.2, fatTrunk: 8.1, visceralFat: 7, bmr: 1650 } }])[0].values,
+    { skeletalMuscle: 35.2, fatTrunk: 8.1, visceralFat: 7, bmr: 1650 });
+  assert.throws(() => cleanOps([{ op: 'measurement.put', d: '2026-11-02', values: { fatMass: 5000 } }]), /a measurement is a number/);
   assert.throws(() => cleanOps(Array.from({ length: 21 }, () => ({ op: 'routine.remove', id: 'r1' }))), /at most 20/);
   const [r] = cleanOps([{ op: 'routine.put', routine: { name: ' Legs ', ex: [{ id: 'squat', video: 'x' }], photo: 'y', _by: { kind: 'trainer', id: 'fake' } } }]);
   assert.equal(r.routine.name, 'Legs');
