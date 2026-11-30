@@ -6,8 +6,8 @@
 //
 // What this file proves is only that the FOLDER matches the hard-coded APPLIED list below. It
 // never contacts a remote project, so a green run here is not proof of remote alignment — read
-// the real history with `supabase migration list --remote` for that (README: "Migration versions
-// and databases other than the hosted project"). It runs in CI through
+// the real history with `supabase migration list --linked` (CLI v2) or `--remote` (CLI v3) for
+// that (README: "Migration versions and databases other than the hosted project"). It runs in CI through
 // api/test/cloud-functions.test.js, which imports it into the API suite.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -41,11 +41,16 @@ const RENAMED = [
 test('the README repairs a renamed migration by recording the new version, then reverting the old one', () => {
   const readme = readFileSync(fileURLToPath(new URL('../README.md', import.meta.url)), 'utf8');
   const repairs = readme.split('\n').filter((l) => l.trim().startsWith('supabase migration repair'));
-  const record = repairs.findIndex((l) => /repair <new-version> --status applied --remote/.test(l));
-  const drop = repairs.findIndex((l) => /repair <old-version> --status reverted --remote/.test(l));
+  const record = repairs.findIndex((l) => /repair <new-version> --status applied <target>/.test(l));
+  const drop = repairs.findIndex((l) => /repair <old-version> --status reverted <target>/.test(l));
   assert.ok(record >= 0, 'records the new version');
   assert.ok(drop >= 0, 'drops the old row');
   assert.ok(record < drop, 'records the new version before dropping the old row');
+  // The database to repair is named, never assumed: CLI v2's default is the linked project, which
+  // is not the local stack or another database whose history is wrong.
+  assert.ok(repairs.every((l) => /<target>/.test(l)), 'every repair names its target');
+  const section = readme.slice(readme.indexOf('### Migration versions'), readme.indexOf('### Test users'));
+  for (const flag of ['--local', '--db-url', '--linked', '--remote']) assert.ok(section.includes(`\`${flag}`), `explains ${flag}`);
   assert.ok(!repairs.some((l) => /<old-version>.*--status applied|--status applied.*<old-version>/.test(l)), 'never records an old version');
   for (const [from, to] of RENAMED) assert.match(readme, new RegExp(`\`${from}\` \\| \`${to}\``), `maps ${from} to ${to}`);
   for (const [, to] of RENAMED) assert.ok(APPLIED.some(([v]) => v === to), `${to} is an applied version`);

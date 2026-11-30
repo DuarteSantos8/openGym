@@ -88,6 +88,9 @@ jobs:
               # api/test/cloud-functions.test.js runs the Edge Function and migration-version
               # checks in supabase/tests: a supabase-only change must run them.
               - 'supabase/**'
+              # api/test/endpoint-inventory.test.js checks these documents against the code.
+              - 'docs/api/**'
+              - 'docs/deployment/CUTOVER.md'
               - 'website/api.html'
               - 'scripts/build-api-docs.mjs'
               - 'website/*.html'

@@ -94,8 +94,9 @@ project, a preview branch — applied the OLD versions (`20261122000001`, `20261
 `20261122000003`, `20261123000004`). If one did, `supabase db push` against it now reports
 "Remote migration versions not found", and a branching deploy may try to re-apply the SQL under
 the new versions — the SQL is not idempotent (`advisors` replaces two policies), so never let it
-re-run. For such a database, first compare `supabase migration list --remote` with the folder and
-look at the schema itself; then reconcile only the history table, one renamed migration at a time:
+re-run. For such a database, first compare `supabase migration list <target>` (targets below) with
+the folder and look at the schema itself; then reconcile only the history table, one renamed
+migration at a time:
 
 | Old version | New version |
 |---|---|
@@ -113,9 +114,20 @@ version instead cannot work: `repair --status applied` records a version from it
 the old file is gone.
 
 ```bash
-supabase migration repair <new-version> --status applied --remote    # record the renamed file as run
-supabase migration repair <old-version> --status reverted --remote   # then drop the old row
+supabase migration repair <new-version> --status applied <target>    # record the renamed file as run
+supabase migration repair <old-version> --status reverted <target>   # then drop the old row
 ```
+
+`<target>` is the database whose history is wrong. Name it every time rather than relying on the
+CLI's default, which is the linked project in CLI v2.
+
+| Database | `<target>` |
+|---|---|
+| Local stack (`supabase start`) | `--local` |
+| Any database by connection string (a staging project, a branch) | `--db-url "<percent-encoded postgres URL>"` |
+| The linked project | `--linked` (CLI v2) or `--remote` (CLI v3) |
+
+Use the same target for `supabase migration list` when you compare before and after.
 
 If the old version is recorded but its SQL never ran there, only drop the old row (second line);
 `db push` then runs the file under its new version.

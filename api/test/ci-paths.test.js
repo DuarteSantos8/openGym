@@ -32,3 +32,20 @@ test('the API job runs for a change under supabase/, whose tests it imports', ()
     assert.ok(covered, `${path} runs the API job`);
   }
 });
+
+// The same holds for the documents an API test reads through its repo-root `read` helper
+// (endpoint-inventory.test.js checks the frontend contract and the cutover runbook): editing only
+// such a document must run the test that checks it.
+test('the API job runs for a change to any document an API test checks', () => {
+  const api = filter(read('.github/workflows/test.yml'), 'api');
+  const helper = /const read = \(path\) => readFileSync\(new URL\(`\.\.\/\.\.\/\$\{path\}`, import\.meta\.url\), 'utf8'\);/;
+  const uncovered = [];
+  for (const name of ['endpoint-inventory.test.js', 'ci-paths.test.js']) {
+    const src = read(`api/test/${name}`);
+    assert.match(src, helper, `${name} reads from the repository root`);
+    for (const [, path] of src.matchAll(/\bread\('([^']+)'\)/g)) {
+      if (!api.some((p) => p.endsWith('/**') ? path.startsWith(p.slice(0, -2)) : p === path)) uncovered.push(`${name}: ${path}`);
+    }
+  }
+  assert.deepEqual(uncovered, []);
+});
