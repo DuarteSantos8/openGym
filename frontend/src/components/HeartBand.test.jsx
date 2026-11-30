@@ -32,4 +32,17 @@ describe('the band’s read-back', () => {
     // the band shows: the phone's session is a live source
     expect(el.querySelector('.hband')).toBeTruthy()
   })
+  it('puts the watch\u2019s read-back on the phone\u2019s clock, as its live readings are, so one reading lands once', async () => {
+    const t0 = Date.now() - 30e3
+    const A = { id: 'hb2', start: t0 - 60e3, entries: [] }
+    useStore.setState(s => ({ S: { ...s.S, active: A } }))
+    // live: the watch's clock 4 s ahead, its reading at t0 + 4 s on its clock is t0 here
+    feedHeart('hb2', [[t0, 120]], { watch: true, off: 4000 })
+    read.mockImplementationOnce(() => Promise.resolve([[t0 + 4000, 120], [t0 + 9000, 125]]))
+    el = document.createElement('div'); document.body.appendChild(el); root = createRoot(el)
+    await act(async () => root.render(<HeartBand A={A} />))
+    await act(async () => {})
+    const { sessionHeart } = await import('../lib/session-heart.js')
+    expect(sessionHeart().samples).toEqual([[t0, 120], [t0 + 5000, 125]])
+  })
 })

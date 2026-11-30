@@ -358,7 +358,8 @@ export async function startPhoneWorkout ({ useStore, useUI, apply, watch }) {
     const device = typeof e?.device === 'string' ? e.device.trim().slice(0, 60) : ''
     latest = device ? { bpm, at, device } : { bpm, at }
     tellLive()
-    feedHeart(running.wid, [[at, bpm]], { watch: true, source: 'phone' })
+    // Only for the workout on screen, as in measure: a session still ending must not start a curve.
+    if (getS()?.active?.id === running.wid) feedHeart(running.wid, [[at, bpm]], { watch: true, source: 'phone' })
   })).catch(() => null)
   const onVisible = () => { if (document.visibilityState === 'visible') { evaluate(); settle() } }
   document.addEventListener('visibilitychange', onVisible)

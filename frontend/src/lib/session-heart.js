@@ -79,12 +79,19 @@ export function onPhoneClock(readings, off) {
 }
 
 export const sessionHeart = () => cur
+let watchOff = 0
+/** The watch's clock minus the phone's, as its last live batch gave it (0 before any). */
+export const watchClockOff = () => watchOff
 export function onSessionHeart(fn) { listeners.add(fn); return () => listeners.delete(fn) }
 
 /** Readings for workout `wid`, live (`watch: true`, from `source` 'watch' or 'phone') or read back
  *  from Apple Health. */
 export function feedHeart(wid, readings, opts) {
   if (wid == null) return
+  // The watch's clock gap its live batch came with (`off`, lib/watch-sync.js phoneClock): its
+  // readings read back from Apple Health carry the watch's own times, so they are moved by the same
+  // gap (HeartBand), or one reading would land twice, a few seconds apart.
+  if (opts?.off != null && Number.isFinite(Number(opts.off))) watchOff = Number(opts.off)
   const next = addHeart(cur, wid, readings, opts)
   if (next === cur) return
   cur = next
