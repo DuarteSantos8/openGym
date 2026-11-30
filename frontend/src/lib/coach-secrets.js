@@ -41,7 +41,10 @@ export const withTimeout = (promise, ms = NATIVE_TIMEOUT_MS) => new Promise((res
 export async function secureGet(key) { return (await secureRead(key)).value }
 // The same read, saying whether the platform store failed to answer (a throw, or the timeout:
 // the Keychain can refuse a read at a cold start) rather than answering "nothing stored".
+// A value in the map comes first: it is only there when the store refused the last save, and
+// the store still holds the value that save meant to replace.
 export async function secureRead(key) {
+  if (memory.has(key)) return { value: memory.get(key), failed: false }
   const { store: p } = await plugin()
   let failed = false
   if (p) {

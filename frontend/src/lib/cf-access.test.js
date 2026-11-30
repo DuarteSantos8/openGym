@@ -216,13 +216,15 @@ describe('a binding write still on its way when the token is saved or removed', 
 
 describe('a read asked for while a save or removal is still on its way', () => {
   // The save's write reaches the store only after the read was asked for.
-  async function readDuringSlowSave(save) {
+  async function readDuringSlowSave(save, { fail = false } = {}) {
     backing.set('cfAccess', JSON.stringify({ clientId: 'old', clientSecret: 'old-secret' }))
     const { SecureStorage } = await import('@aparajita/capacitor-secure-storage')
     const realSet = SecureStorage.set
     const realRemove = SecureStorage.remove
     let land
-    const hold = apply => new Promise(resolve => { land = () => { apply(); resolve() } })
+    const hold = apply => new Promise((resolve, reject) => {
+      land = () => { if (fail) return reject(new Error('keychain refused the write')); apply(); resolve() }
+    })
     SecureStorage.set = (k, v) => { SecureStorage.set = realSet; return hold(() => backing.set(k, v)) }
     SecureStorage.remove = k => { SecureStorage.remove = realRemove; return hold(() => backing.delete(k)) }
     try {
@@ -243,6 +245,16 @@ describe('a read asked for while a save or removal is still on its way', () => {
     setRemoteAuth(GYM, 'TOKEN')
     await api('/api/data/rev')
     expect(fetch.mock.calls[0][1].headers['CF-Access-Client-Id']).toBeUndefined()
+  })
+
+  it('keeps the new token when the store refuses to save it', async () => {
+    await readDuringSlowSave(() => saveCfAccess({ clientId: 'new', clientSecret: 'new-secret', server: GYM }), { fail: true })
+    expect(JSON.parse(backing.get('cfAccess')).clientId).toBe('old')
+    const fetch = ok({ rev: 1 })
+    vi.stubGlobal('fetch', fetch)
+    setRemoteAuth(GYM, 'TOKEN')
+    await api('/api/data/rev')
+    expect(fetch.mock.calls[0][1].headers['CF-Access-Client-Id']).toBe('new')
   })
 
   it('reads the new token, not the one the save replaced', async () => {
