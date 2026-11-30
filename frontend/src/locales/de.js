@@ -4003,7 +4003,7 @@ export default {
   "bpm": "bpm",
   "Average {0} · Max {1} bpm": "Durchschnitt {0} · Max. {1} bpm",
   "Heart rate curve": "Pulskurve",
-  "A line under the progress bar while your Apple Watch measures it. Tap it for the whole session.": "Eine Zeile unter dem Fortschrittsbalken, solange deine Apple Watch ihn misst. Tippe darauf für das ganze Training.",
+  "A line under the progress bar while your watch or earbuds measure. Tap it for the curve of the exercise or the whole workout.": "Eine Linie unter dem Fortschrittsbalken, solange deine Uhr oder deine Ohrhörer messen. Tippe darauf für die Kurve der Übung oder des ganzen Trainings.",
   'Average bpm': 'Ø bpm',
   'Last session': 'Letzte Einheit',
   '{0} in zones 4 and 5': '{0} in Zone 4 und 5',

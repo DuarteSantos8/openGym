@@ -3947,7 +3947,7 @@ export default {
   "bpm": "bpm",
   "Average {0} · Max {1} bpm": "Trung bình {0} · Tối đa {1} bpm",
   "Heart rate curve": "Đường nhịp tim",
-  "A line under the progress bar while your Apple Watch measures it. Tap it for the whole session.": "Một dòng dưới thanh tiến trình khi Apple Watch đo. Chạm để xem cả buổi tập.",
+  "A line under the progress bar while your watch or earbuds measure. Tap it for the curve of the exercise or the whole workout.": "Một đường dưới thanh tiến trình khi đồng hồ hoặc tai nghe của bạn đo. Chạm để xem đường cong của bài tập hoặc cả buổi tập.",
   "Average bpm": "Nhịp tim trung bình",
   "Last session": "Buổi gần nhất",
   "{0} in zones 4 and 5": "{0} ở vùng 4 và 5",

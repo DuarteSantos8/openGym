@@ -3987,7 +3987,7 @@ export default {
   "bpm": "bpm",
   "Average {0} · Max {1} bpm": "Media {0} · Max {1} bpm",
   "Heart rate curve": "Curva del battito",
-  "A line under the progress bar while your Apple Watch measures it. Tap it for the whole session.": "Una riga sotto la barra di avanzamento mentre il tuo Apple Watch lo misura. Toccala per tutta la sessione.",
+  "A line under the progress bar while your watch or earbuds measure. Tap it for the curve of the exercise or the whole workout.": "Una linea sotto la barra di avanzamento mentre il tuo orologio o i tuoi auricolari misurano. Toccala per la curva dell’esercizio o di tutto l’allenamento.",
   'Average bpm': 'bpm medi',
   'Last session': 'Ultima sessione',
   '{0} in zones 4 and 5': '{0} nelle zone 4 e 5',

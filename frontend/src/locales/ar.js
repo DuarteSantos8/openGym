@@ -4038,7 +4038,7 @@ export default {
   "bpm": "نبضة/د",
   "Average {0} · Max {1} bpm": "المتوسط {0} · الأقصى {1} نبضة/د",
   "Heart rate curve": "منحنى النبض",
-  "A line under the progress bar while your Apple Watch measures it. Tap it for the whole session.": "سطر تحت شريط التقدّم بينما تقيسه Apple Watch. المسه لرؤية الحصة كاملة.",
+  "A line under the progress bar while your watch or earbuds measure. Tap it for the curve of the exercise or the whole workout.": "خط تحت شريط التقدم بينما تقيس ساعتك أو سماعاتك. المسه لترى منحنى التمرين أو الحصة كلها.",
   'Average bpm': 'متوسط النبض',
   'Last session': 'آخر جلسة',
   '{0} in zones 4 and 5': '{0} في المنطقتين 4 و5',
