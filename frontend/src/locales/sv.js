@@ -5970,4 +5970,5 @@ export default {
   "Every value an InBody-style scan prints: muscle, fat, water and each arm, leg and the trunk": "Varje värde en InBody-liknande mätning skriver ut: muskler, fett, vatten och varje arm, ben och bålen",
   "{0} looks off. Check it again?": "{0} ser konstigt ut. Kolla igen?",
   "Body composition scan": "Kroppsanalys",
+  "Add your height once in Tools and the BMI fills in.": "Lägg in din längd en gång i Verktyg så fylls BMI i.",
 }

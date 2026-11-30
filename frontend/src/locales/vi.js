@@ -5889,4 +5889,5 @@ export default {
   "Every value an InBody-style scan prints: muscle, fat, water and each arm, leg and the trunk": "Mọi chỉ số mà một lần đo kiểu InBody in ra: cơ, mỡ, nước và từng tay, chân và thân",
   "{0} looks off. Check it again?": "{0} có vẻ không đúng. Kiểm tra lại nhé?",
   "Body composition scan": "Đo thành phần cơ thể",
+  "Add your height once in Tools and the BMI fills in.": "Nhập chiều cao một lần trong Công cụ là BMI tự điền.",
 };

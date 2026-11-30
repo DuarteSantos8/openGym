@@ -4352,6 +4352,7 @@ export const PT_BR_OVERRIDES = {
   "Every value an InBody-style scan prints: muscle, fat, water and each arm, leg and the trunk": "Cada valor que uma bioimpedância tipo InBody mostra: músculo, gordura, água e cada braço, perna e o tronco",
   "{0} looks off. Check it again?": "{0} parece estranho. Quer conferir de novo?",
   "Body composition scan": "Bioimpedância",
+  "Add your height once in Tools and the BMI fills in.": "Adicione sua altura uma vez em Ferramentas e o IMC é preenchido.",
 }
 
 export default { ...pt, ...PT_BR_OVERRIDES }

@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest'
 import {
   MEASUREMENT_FIELDS, SCAN_KEYS, SCAN_KEY, builtinUnit, builtinCsvColumn, measurementUnit, profileUnits,
   toMeasurementDisplay, fromMeasurementDisplay, normalizeMeasurementEntry, measurementSeries, measurementValue,
-  measurementEntryHasValues, inMeasurementRange,
+  measurementEntryHasValues, inMeasurementRange, bmiOf, dayWeight, dayBmi, bmiFromWeight, bmiSeries,
 } from './measurements.js'
 import { bodyCSV } from './export-csv.js'
 import { parseBodyweight } from './import-csv.js'
@@ -88,5 +88,24 @@ describe('body composition fields', () => {
     expect(lastLogged(S, SCAN_KEY)).toBe('2026-11-02')
     expect(lastLogged(S, 'waist')).toBe('2026-10-20')
     expect(checkinLabel(S, SCAN_KEY)).toBe('Body composition scan')
+  })
+})
+
+describe('the scan weight and BMI', () => {
+  const bodyweight = [{ d: '2026-10-01', w: 80, t: 1 }, { d: '2026-11-01', w: 78.5, t: 2 }]
+  it('reads the day weight from the weigh-ins and the BMI over the profile height', () => {
+    const S = { unit: 'kg', heightCm: 180, bodyweight }
+    expect(bmiOf(80, 180)).toBe(24.7)
+    expect(bmiOf(80, null)).toBeNull()
+    expect(dayWeight(S, '2026-11-01')).toBe(78.5)
+    expect(dayWeight(S, '2026-11-02')).toBeNull()
+    expect(dayBmi(S, '2026-11-01')).toBe(24.2)
+    expect(bmiFromWeight(S, 72.9)).toBe(22.5)
+    expect(bmiSeries(S).map(p => p.y)).toEqual([24.7, 24.2])
+  })
+  it('turns a weight in lb into kg first, and has no BMI without a height', () => {
+    expect(dayBmi({ unit: 'lb', heightCm: 180, bodyweight: [{ d: '2026-11-01', w: 176.4, t: 1 }] }, '2026-11-01')).toBe(24.7)
+    expect(dayBmi({ unit: 'kg', bodyweight }, '2026-11-01')).toBeNull()
+    expect(bmiSeries({ unit: 'kg', bodyweight })).toEqual([])
   })
 })

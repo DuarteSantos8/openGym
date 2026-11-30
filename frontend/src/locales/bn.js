@@ -6002,4 +6002,5 @@ export default {
   "Every value an InBody-style scan prints: muscle, fat, water and each arm, leg and the trunk": "InBody ধরনের স্ক্যানের প্রতিটি মান: পেশি, চর্বি, পানি এবং প্রতিটি বাহু, পা ও ধড়",
   "{0} looks off. Check it again?": "{0} ঠিক মনে হচ্ছে না। আবার দেখবেন?",
   "Body composition scan": "শরীর গঠন স্ক্যান",
+  "Add your height once in Tools and the BMI fills in.": "টুলসে একবার উচ্চতা দিন, BMI নিজেই পূরণ হবে।",
 }

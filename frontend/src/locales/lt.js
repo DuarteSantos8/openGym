@@ -5919,4 +5919,5 @@ export default {
   "Every value an InBody-style scan prints: muscle, fat, water and each arm, leg and the trunk": "Kiekviena InBody tipo analizės reikšmė: raumenys, riebalai, vanduo ir kiekviena ranka, koja bei liemuo",
   "{0} looks off. Check it again?": "{0} atrodo keistai. Patikrinti dar kartą?",
   "Body composition scan": "Kūno sudėties analizė",
+  "Add your height once in Tools and the BMI fills in.": "Vieną kartą įveskite ūgį Įrankiuose ir KMI užsipildys.",
 }

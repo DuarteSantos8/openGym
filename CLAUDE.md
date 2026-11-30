@@ -115,6 +115,9 @@ machine, never in CI (see "Exercise media" below and docs/APP_STORES.md).
   and the trunk) store kg and show in the profile's kg/lb (`profileUnits(S)`); `visceralFat` and
   `compScore` are plain levels, `bmr` kcal. Fields marked `scan` share one switch and one check-in
   reminder (`SCAN_KEY`); their CSV columns are `_kg`, `_kcal` or bare.
+  The scan's weight is not a measurement: the form files it as that day's weigh-in
+  (`lib/weigh-ins.js`), and BMI is never stored, only derived from that weight and `S.heightCm`
+  (`dayBmi`, `bmiSeries`).
 - **`views/`**: one file per screen, routed by `react-router-dom` from `App.jsx`.
 - **`sheets.jsx`**: the bottom sheets (exercise picker, exercise config, workout detail, plan
   import...). It is large; a new sheet can go into `components/` as its own file.

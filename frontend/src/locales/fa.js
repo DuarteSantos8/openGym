@@ -5889,4 +5889,5 @@ export default {
   "Every value an InBody-style scan prints: muscle, fat, water and each arm, leg and the trunk": "هر عددی که آنالیزی مثل InBody چاپ می‌کند: عضله، چربی، آب و هر بازو، پا و تنه",
   "{0} looks off. Check it again?": "{0} درست به نظر نمی‌رسد. دوباره بررسی شود؟",
   "Body composition scan": "آنالیز ترکیب بدن",
+  "Add your height once in Tools and the BMI fills in.": "قدت را یک بار در ابزارها وارد کن تا BMI خودش حساب شود.",
 }

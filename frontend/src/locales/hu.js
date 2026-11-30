@@ -5926,4 +5926,5 @@ export default {
   "Every value an InBody-style scan prints: muscle, fat, water and each arm, leg and the trunk": "Minden érték, amit egy InBody-szerű mérés kiír: izom, zsír, víz, és minden kar, láb és a törzs",
   "{0} looks off. Check it again?": "{0} furcsának tűnik. Ellenőrzöd újra?",
   "Body composition scan": "Testösszetétel-mérés",
+  "Add your height once in Tools and the BMI fills in.": "Add meg egyszer a magasságod az Eszközökben, és a BMI kitöltődik.",
 }

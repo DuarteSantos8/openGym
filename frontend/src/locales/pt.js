@@ -5923,4 +5923,5 @@ export default {
   "Every value an InBody-style scan prints: muscle, fat, water and each arm, leg and the trunk": "Cada valor que uma análise tipo InBody imprime: músculo, gordura, água e cada braço, perna e o tronco",
   "{0} looks off. Check it again?": "{0} parece estranho. Verificar outra vez?",
   "Body composition scan": "Análise de composição corporal",
+  "Add your height once in Tools and the BMI fills in.": "Adiciona a tua altura uma vez em Ferramentas e o IMC preenche-se.",
 }

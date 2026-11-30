@@ -5916,4 +5916,5 @@ export default {
   "Every value an InBody-style scan prints: muscle, fat, water and each arm, leg and the trunk": "InBody 類檢測報告上的每個數值：肌肉、脂肪、水分，以及雙臂、雙腿和軀幹各部位",
   "{0} looks off. Check it again?": "{0}看起來不太對，要再檢查一次嗎？",
   "Body composition scan": "身體組成檢測",
+  "Add your height once in Tools and the BMI fills in.": "在「工具」填一次身高，BMI 就會自動算出來。",
 }

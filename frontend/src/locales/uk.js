@@ -5920,4 +5920,5 @@ export default {
   "Every value an InBody-style scan prints: muscle, fat, water and each arm, leg and the trunk": "Усі значення з аналізу на кшталт InBody: м’язи, жир, вода, кожна рука, нога і тулуб",
   "{0} looks off. Check it again?": "{0}: значення виглядає дивно. Перевірити ще раз?",
   "Body composition scan": "Аналіз складу тіла",
+  "Add your height once in Tools and the BMI fills in.": "Вкажіть зріст один раз в Інструментах, і ІМТ заповниться.",
 }

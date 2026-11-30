@@ -5888,4 +5888,5 @@ export default {
   "Every value an InBody-style scan prints: muscle, fat, water and each arm, leg and the trunk": "Setiap nilai yang dicetak pemindaian ala InBody: otot, lemak, air, dan tiap lengan, kaki, serta batang tubuh",
   "{0} looks off. Check it again?": "{0} terlihat aneh. Periksa lagi?",
   "Body composition scan": "Pemindaian komposisi tubuh",
+  "Add your height once in Tools and the BMI fills in.": "Masukkan tinggi badan sekali di Alat dan BMI akan terisi.",
 };

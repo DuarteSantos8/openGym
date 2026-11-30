@@ -5889,4 +5889,5 @@ export default {
   "Every value an InBody-style scan prints: muscle, fat, water and each arm, leg and the trunk": "Každá hodnota z analýzy typu InBody: svaly, tuk, voda a každá paže, noha a trup",
   "{0} looks off. Check it again?": "{0} vypadá divně. Zkontrolovat znovu?",
   "Body composition scan": "Analýza složení těla",
+  "Add your height once in Tools and the BMI fills in.": "Zadejte jednou výšku v Nástrojích a BMI se doplní.",
 }

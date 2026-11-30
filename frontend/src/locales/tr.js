@@ -5923,4 +5923,5 @@ export default {
   "Every value an InBody-style scan prints: muscle, fat, water and each arm, leg and the trunk": "InBody benzeri bir ölçümün verdiği her değer: kas, yağ, su ve her kol, bacak ile gövde",
   "{0} looks off. Check it again?": "{0} tuhaf görünüyor. Tekrar kontrol edilsin mi?",
   "Body composition scan": "Vücut analizi",
+  "Add your height once in Tools and the BMI fills in.": "Boyunu Araçlar’a bir kez gir, VKİ kendiliğinden dolsun.",
 }

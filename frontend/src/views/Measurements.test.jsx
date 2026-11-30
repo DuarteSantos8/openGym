@@ -161,3 +161,31 @@ describe('a body composition scan', () => {
     expect(toast()).toBe('Visceral fat level looks off. Check it again?')
   })
 })
+
+describe('the scan weight', () => {
+  it('is filed as the day weigh-in, corrects the one already there, and shows the BMI', () => {
+    seed({ heightCm: 180, measurementEnabled: ['skeletalMuscle'], bodyweight: [{ d: todayISO(), w: 81, t: 1 }] })
+    act(() => measurementLogSheet())
+    const form = topSheet()
+    expect(field(form, 'Body weight').value).toBe('81')
+    setValue(field(form, 'Body weight'), '80')
+    expect(form.querySelector('.measure-derived').textContent).toBe('24.7')
+    setValue(field(form, 'Skeletal muscle mass'), '35')
+    click(form, 'Save')
+    const S = useStore.getState().S
+    expect(S.bodyweight.filter(b => b.d === todayISO())).toHaveLength(1)
+    expect(S.bodyweight.find(b => b.d === todayISO()).w).toBe(80)
+    expect(entries()[0].skeletalMuscle).toBe(35)
+  })
+
+  it('a weight alone is saved as a weigh-in, with no empty check-in, and asks for the height', () => {
+    seed({ measurementEnabled: ['fatMass'], bodyweight: [] })
+    act(() => measurementLogSheet())
+    const form = topSheet()
+    expect(form.textContent).toContain('Add your height once in Tools and the BMI fills in.')
+    setValue(field(form, 'Body weight'), '72.5')
+    click(form, 'Save')
+    expect(entries()).toHaveLength(0)
+    expect(useStore.getState().S.bodyweight.map(b => b.w)).toEqual([72.5])
+  })
+})

@@ -295,3 +295,37 @@ export function bpProblem({ sys = null, dia = null, pulse = null } = {}) {
   if (pulse != null && !inMeasurementRange('pulse', pulse)) return 'pulse'
   return null
 }
+
+// ---- The scan's weight and BMI ----
+// A scan prints the weight it was taken at, and the BMI from it. The weight is not a measurement
+// here: it is the day's weigh-in in S.bodyweight (lib/weigh-ins.js, in the profile's kg/lb), so
+// the weight chart, the trend and the goal keep one source. BMI is never stored: it is that
+// weight over the profile's height (S.heightCm, set once in Tools).
+const toKg = (w, S) => (S?.unit === 'lb' ? w / LB_PER_KG : w)
+/** The profile's height in cm, or null. */
+export const heightOf = S => (Number(S?.heightCm) > 0 ? Number(S.heightCm) : null)
+/** Body mass index from a weight in kg and a height in cm, to one decimal, or null. */
+export function bmiOf(kg, cm) {
+  if (!(kg > 0) || !(cm > 0)) return null
+  return round(kg / (cm / 100) ** 2)
+}
+/** The day's weight in the profile's unit (the daily value the charts use), or null. */
+export function dayWeight(S, d) {
+  const day = (Array.isArray(S?.bodyweight) ? S.bodyweight : []).find(b => b && b.d === d)
+  return day && Number(day.w) > 0 ? Number(day.w) : null
+}
+/** The day's BMI from its weigh-in and the profile's height, or null. */
+export const dayBmi = (S, d) => { const w = dayWeight(S, d); return w == null ? null : bmiOf(toKg(w, S), heightOf(S)) }
+/** BMI from a weight typed in the profile's unit, for the form, or null. */
+export const bmiFromWeight = (S, w) => (Number(w) > 0 ? bmiOf(toKg(Number(w), S), heightOf(S)) : null)
+export const BMI_KEY = 'derived:bmi'
+/** The BMI chart: every weigh-in in the range over the profile's height; empty without a height. */
+export function bmiSeries(S, range = 0, now = Date.now()) {
+  if (!heightOf(S)) return []
+  const cutoff = range ? now - range * 86400000 : -Infinity
+  return (Array.isArray(S?.bodyweight) ? S.bodyweight : [])
+    .filter(b => b && /^\d{4}-\d{2}-\d{2}$/.test(b.d || '') && Number(b.w) > 0)
+    .map(b => ({ t: new Date(b.d + 'T12:00:00').getTime(), d: b.d, y: dayBmi(S, b.d) }))
+    .filter(p => p.y != null && p.t >= cutoff)
+    .sort((a, b) => a.t - b.t)
+}

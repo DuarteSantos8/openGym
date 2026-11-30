@@ -5978,4 +5978,5 @@ export default {
   "Every value an InBody-style scan prints: muscle, fat, water and each arm, leg and the trunk": "كل قيمة يطبعها فحص مثل InBody: العضلات والدهون والماء وكل ذراع وساق والجذع",
   "{0} looks off. Check it again?": "{0} تبدو غير صحيحة. هل تتحقق مرة أخرى؟",
   "Body composition scan": "تحليل تكوين الجسم",
+  "Add your height once in Tools and the BMI fills in.": "أضف طولك مرة واحدة في الأدوات وسيُحسب مؤشر كتلة الجسم.",
 }

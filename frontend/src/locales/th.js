@@ -5934,4 +5934,5 @@ export default {
   "Every value an InBody-style scan prints: muscle, fat, water and each arm, leg and the trunk": "ทุกค่าที่เครื่องแบบ InBody พิมพ์ออกมา: กล้ามเนื้อ ไขมัน น้ำ และแขน ขา ลำตัวแต่ละส่วน",
   "{0} looks off. Check it again?": "{0} ดูแปลกๆ ตรวจอีกครั้งไหม?",
   "Body composition scan": "วัดองค์ประกอบร่างกาย",
+  "Add your height once in Tools and the BMI fills in.": "ใส่ส่วนสูงครั้งเดียวในเครื่องมือ แล้ว BMI จะคำนวณให้เอง",
 }
