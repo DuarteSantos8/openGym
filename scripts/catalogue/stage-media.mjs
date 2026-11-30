@@ -5,6 +5,8 @@
 //   APP_MEDIA_DIR=/private/app node scripts/catalogue/stage-media.mjs frontend/dist
 //                                                                        Android package: larger animations
 //   VITE_CLIP_EXT=webp APP_MEDIA_DIR=/private/app-webp ...              ... as animated WebP (the release)
+//   node scripts/catalogue/stage-media.mjs frontend/dist --web           a website, demo or e2e run:
+//                                                                        refuses APP_MEDIA_DIR
 //
 // The media are licensed from Gym visual for openGym only (catalogue/media/NOTICE.md). 180 px is
 // what may sit in the repository, a website or a self-hosted server; anything larger may only
@@ -18,6 +20,11 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..')
 const out = path.resolve(process.argv[2] || 'frontend/dist')
 const media = path.join(ROOT, 'catalogue/media')
 const appDir = process.env.APP_MEDIA_DIR
+// Anything served from a web origin gets the 180 px copies only, even on the release machine.
+if (process.argv.includes('--web') && appDir) {
+  console.error('--web build: APP_MEDIA_DIR is set, but the larger animations may only go inside an app package. Unset it for this run.')
+  process.exit(1)
+}
 const clipExt = process.env.VITE_CLIP_EXT === 'webp' ? '.webp' : '.mp4'
 if (clipExt === '.webp' && !appDir) {
   console.error('VITE_CLIP_EXT=webp needs APP_MEDIA_DIR: the repository only has the MP4 animations')

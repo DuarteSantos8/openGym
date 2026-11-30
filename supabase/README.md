@@ -79,9 +79,64 @@ A project exists and the following ran against it. Its address and publishable k
 | | |
 |---|---|
 | Applied | All four: `…_profiles`, `…_billing`, `…_content`, `…_advisors` (the last after the owner confirmed it, since it replaces two policies) |
+| Versions | The project recorded each migration under the time it was applied (`20261123013131`, `…013140`, `…013144`, `…031720`), not the version the file first had. The files carry those recorded versions, so `supabase db push` and the GitHub integration find no remote version missing here. Never rename an applied migration; `tests/migrations.test.mjs` fails if one goes missing |
 | Deployed | `export-account`, `delete-account` (both check the caller themselves, so the platform's own token check is off for them) |
 | Live tests | `tests/live.test.mjs` and `tests/live-account.test.mjs`: 10 tests, all passing. They are skipped unless the project is named in the environment |
 | Advisors | After `…_advisors`: performance has nothing to report. Security has one note left: `webhook_events` has row level security and no policy, on purpose (only the service reads it). The other, leaked-password protection being off, went when it was switched on in the dashboard on 2026-11-23 (step 2 below) |
+
+### Migration versions and databases other than the hosted project
+
+The four files were renamed in 2026-11-29 to the versions the hosted project recorded; the SQL
+inside them is unchanged (`git diff` shows 100 % renames). Verified: the hosted project's
+recorded versions and the folder now agree (live read of the project's migration history,
+2026-11-29). **Not verified:** whether any other database — a local `supabase start`, a staging
+project, a preview branch — applied the OLD versions (`20261122000001`, `20261122000002`,
+`20261122000003`, `20261123000004`). If one did, `supabase db push` against it now reports
+"Remote migration versions not found", and a branching deploy may try to re-apply the SQL under
+the new versions — the SQL is not idempotent (`advisors` replaces two policies), so never let it
+re-run. For such a database, first compare `supabase migration list <target>` (targets below) with
+the folder and look at the schema itself; then reconcile only the history table, one renamed
+migration at a time:
+
+| Old version | New version |
+|---|---|
+| `20261122000001` | `20261123013131` (`profiles`) |
+| `20261122000002` | `20261123013140` (`billing`) |
+| `20261122000003` | `20261123013144` (`content`) |
+| `20261123000004` | `20261123031720` (`advisors`) |
+
+If the database ran the old migration (its schema has what the SQL creates), replace its history
+row: record the new version as applied, then drop the old one, so `db push` sees the renamed file
+as done and never runs its SQL. Keep this order: between the two commands the history has both
+rows, and `db push` refuses to run while the old row has no file. The other order would leave a
+moment with neither row, in which a push or branching deploy replays the SQL. Recording the old
+version instead cannot work: `repair --status applied` records a version from its local file, and
+the old file is gone.
+
+```bash
+supabase migration repair <new-version> --status applied <target>    # record the renamed file as run
+supabase migration repair <old-version> --status reverted <target>   # then drop the old row
+```
+
+`<target>` is the database whose history is wrong. Name it every time, on `migration list`,
+`migration repair` and `db push` alike, rather than relying on the CLI's default, which is the
+linked project in CLI v2.
+
+| Database | `<target>` |
+|---|---|
+| Local stack (`supabase start`) | `--local` |
+| Any database by connection string (a staging project, a branch) | `--db-url "<percent-encoded postgres URL>"` |
+| The linked project | `--linked` (CLI v2 and v3; CLI v3 also accepts `--remote`) |
+
+Use the same target for `supabase migration list` when you compare before and after.
+
+If the old version is recorded but its SQL never ran there, only drop the old row (second line);
+`supabase db push <target>` then runs the file under its new version.
+
+`migration repair` edits the tracking table only — it never runs or reverts SQL. Never replay
+SQL into production to "fix" history. `tests/migrations.test.mjs` checks the folder against a
+hard-coded list and contacts no remote (its header says so); it runs in CI through
+`api/test/cloud-functions.test.js`.
 
 ### Test users
 

@@ -1253,6 +1253,15 @@ browser-facing name that has to appear here.
 **5. Changing the hostname invalidates existing passkeys.** They were bound to the old one, so
 everybody registers again — which is why it pays to settle the domain before others join.
 
+**6. Moving to a new address.** Set `ORIGIN` and `RP_ID` to the new one: sign-in, passkeys and
+every address the server hands out follow them. People keep their data, but each browser signs
+in again at the new address (the session cookie belongs to the host it was set on). For the
+move itself, `ORIGIN_ALIASES` can name the old address (`ORIGIN_ALIASES=https://old.example.com`,
+comma-separated, exact https origins only): sessions already held there keep syncing in browsers
+that send no `Sec-Fetch-Site` (Safari before 16.4), instead of every push being refused as
+cross-origin. An alias never signs anyone in and is not advertised; remove it once people have
+moved. Entries that are not exact origins are ignored and named in the log.
+
 > On a LAN without certificates there is nothing to configure that makes passkeys work over
 > plain `http://192.168.x.x`: browsers only allow WebAuthn on HTTPS (or `localhost`). Use guest
 > mode, the standalone mobile app (`docs/MOBILE.md`), or put a certificate in front of it.

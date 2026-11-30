@@ -43,6 +43,11 @@ function pending() {
       m.delete(k);
       return e && e.exp >= now ? e : null;
     },
+    peek(k, now) {
+      if (typeof k !== 'string' || !k) return null;
+      const e = m.get(k);
+      return e && e.exp >= now ? e : null;
+    },
     dropFor(uid) { for (const [k, e] of m) if (e.uid === uid) m.delete(k); },
     get size() { return m.size; }
   };
@@ -197,8 +202,17 @@ export function oidcRoutes(d) {
     'POST /api/oidc/delete-profile': async (req, res) => {
       const clear = { 'Set-Cookie': [deletionCookie('')] };
       const { subject, confirm } = await readBody(req);
-      if (confirm !== 'delete') return json(res, 400, { error: 'confirm profile deletion' });
       const [cookie] = d.cookieValues(req, deleteCookie) || [];
+      // The provider's proof is the credential on this route, so it is checked before anything
+      // the body asks for: a probe with no proof gets 403 and never learns the body's shape
+      // peek before the confirm check so a wrong confirm cannot consume a proof the user still
+      // needs; take only once everything checks out. A subject mismatch (wrong or stale `sub`)
+      // likewise leaves the entry to expire on its own TTL instead of burning it server-side —
+      // deliberately: the cookie is cleared either way, and `sub` is a binding check, not a
+      // secret (review pass 3).
+      const seen = deletionProofs.peek(cookie, now());
+      if (!seen || seen.sub !== subject) return json(res, 403, { error: 'identity not confirmed' }, clear);
+      if (confirm !== 'delete') return json(res, 400, { error: 'confirm profile deletion' });
       const proof = deletionProofs.take(cookie, now());
       if (!proof || proof.sub !== subject) return json(res, 403, { error: 'identity not confirmed' }, clear);
       const user = linkedTo(d.db(), proof.iss, proof.sub);

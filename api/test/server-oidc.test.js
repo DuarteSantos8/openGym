@@ -135,6 +135,24 @@ test('hosted deletion consumes a proof, removes the profile, and never opens a s
   assert.deepEqual(absent, { status: 200, body: { deleted: false }, cookie: null });
 });
 
+test('a wrong confirm does not consume the deletion proof', async t => {
+  const h = await setup(t);
+  await roundTrip(h);
+  const proof = await roundTrip(h, { query: '?mode=delete' });
+  const cookie = cookieNamed(proof.cb, 'gymoidc-delete');
+  assert.ok(cookie);
+  // The proof is peeked before the confirm string is looked at, so a typo costs nothing: 400,
+  // no cookie cleared, and the same proof still deletes on the retry (review pass 3).
+  const wrong = await h.post('/api/oidc/delete-profile', { subject: 'user-1', confirm: 'nope' }, { cookie });
+  assert.equal(wrong.status, 400);
+  assert.equal(wrong.cookie, null, 'a wrong confirm clears nothing');
+  const deletion = await h.post('/api/oidc/delete-profile', { subject: 'user-1', confirm: 'delete' }, { cookie });
+  assert.equal(deletion.status, 200);
+  assert.equal(deletion.body.deleted, true);
+  // No proof cookie at all is refused before the body is read for anything (R1's strict rule).
+  assert.equal((await h.post('/api/oidc/delete-profile', { subject: 'user-1', confirm: 'delete' })).status, 403);
+});
+
 test('a disabled member can end their own browser session without regaining access on re-enable', async t => {
   const h = await setup(t, { env: { FIRST_USER_ADMIN: '1' } });
   h.mock.next = { sub: 'admin', name: 'Admin' };

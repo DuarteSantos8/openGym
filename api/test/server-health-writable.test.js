@@ -49,7 +49,26 @@ test('a writable data directory answers 200, and says so', async t => {
   const h = await startServer(t, seedDir());
   const r = await fetch(`${h.api}/api/health`);
   assert.equal(r.status, 200);
-  assert.deepEqual(await r.json(), { ok: true, users: 1, writable: true });
+  assert.deepEqual(await r.json(), { ok: true, writable: true });
+});
+
+// The route is public, so anything in its answer is told to anyone who asks. How many accounts
+// an instance holds is not a health fact and is nobody's business before sign-in (an admin has
+// GET /api/admin/users, an operator api/scripts/data-manifest.mjs). Monitors read the status
+// and `"ok":true`, which stay.
+test('the public health answer does not say how many accounts exist', async t => {
+  const dir = seedDir();
+  const db = JSON.parse(fs.readFileSync(path.join(dir, 'db.json'), 'utf8'));
+  db.users.push({ id: 'u_h_2', name: 'I', created: new Date().toISOString() });
+  fs.writeFileSync(path.join(dir, 'db.json'), JSON.stringify(db));
+  const h = await startServer(t, dir);
+  const r = await fetch(`${h.api}/api/health`);
+  assert.equal(r.status, 200);
+  const text = await r.text();
+  assert.match(text, /"ok":true/, 'the ops scripts grep for exactly this');
+  const body = JSON.parse(text);
+  assert.equal('users' in body, false, 'no account count');
+  assert.deepEqual(Object.keys(body).sort(), ['ok', 'writable']);
 });
 
 test('a data directory the server cannot write to is 503, not healthy', async t => {

@@ -136,6 +136,21 @@ fix is for the server to be reached without a second proxy in between: its own s
 the web container in front of it as in `docker-compose.yml`. That is a decision for before
 launch, not for the beta.
 
+What the server offers for it now (`api/client-address.js`), not set on the hosted service:
+
+- `TRUST_PROXY=cloudflare` counts `CF-Connecting-IP` only. Render's edge is Cloudflare, which
+  sets that header to whoever connected and refuses a client's own; `X-Forwarded-For` and
+  `X-Real-IP` are ignored, since Cloudflare and Render only append to what the client sent.
+  Direct callers of the Render address are then counted one by one, and browsers behind the
+  Vercel rewrite by Vercel's egress address (a few shared buckets, not one).
+  The mode assumes that only Cloudflare and trusted internal hops can reach the API port: a
+  present `CF-Connecting-IP` is believed from any caller, so a caller that reaches the port
+  some other way (the private network included) can pick its own throttle bucket. Keep the port
+  off the public internet except through Cloudflare before turning this on.
+- Leave `TRUST_PROXY_SECRET` unset for the current static `/api` rewrite. The value must never be committed, including in `vercel.json` or a static header transform. If it is exposed, revoke and rotate it before use.
+- Enable this mode only after separately reviewing a server-side proxy that reads a secret from its runtime environment. The proxy must discard client-supplied `X-Proxy-Secret` and forwarding headers, set the client address from a trusted platform source, and inject the secret only on the request to the API. Verify this in isolated staging before enabling it on any live service.
+- The MCP service on the private network sends none of these headers and stays its socket.
+
 ## Production address cutover (A4)
 
 Prepared only. The owner chooses the web and API names, approves their exposure and any

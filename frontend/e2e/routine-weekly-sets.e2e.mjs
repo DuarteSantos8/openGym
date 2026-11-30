@@ -1,6 +1,6 @@
 import { join } from 'node:path'
 import AxeBuilder from '@axe-core/playwright'
-import { test, expect, enterAsGuest, openRoute } from './fixtures.mjs'
+import { test, expect, enterAsGuest, openRoute, seedOnNextLoad } from './fixtures.mjs'
 
 const routine = {
   id: 'weekly-push', name: 'Synthetic push', emoji: 'dumbbell',
@@ -14,7 +14,7 @@ async function seed(page, { lang = 'en', goal = 'muscle', empty = false } = {}) 
   await page.route(/\/exercise-media\/|\/anatomy\/|\/exercise-(?:stills|photos)\//, route => route.abort())
   await page.addInitScript(() => localStorage.setItem('gym_tour_v1', JSON.stringify({ done: true })))
   await enterAsGuest(page)
-  await page.evaluate(({ routine, lang, goal, empty }) => {
+  await seedOnNextLoad(page, ({ routine, lang, goal, empty }) => {
     const state = JSON.parse(localStorage.getItem('gym_state_v1') || '{}')
     Object.assign(state, {
       lang, theme: 'dark', quiz: { goal },

@@ -353,8 +353,8 @@ Read this before hosting openGym for anyone other than yourself.
   can fill the log with noise. It is an append of ~110 bytes per
   event to a capped file, never a rewrite of `db.json`, so the cost is a log full of noise rather
   than a full disk or a slow server.
-- **A few endpoints answer without a session:** `/api/health` (which includes the total user
-  count), `/api/config` (whether invite-only and password sign-in are on), `/api/push/public-key`,
+- **A few endpoints answer without a session:** `/api/health` (only whether the server is up
+  and can write its data directory; no account count), `/api/config` (whether invite-only and password sign-in are on), `/api/push/public-key`,
   the register/login handshakes, the mobile app's pairing redeem, `POST /api/logout` (which only
   clears the cookie), the two device-code redemption routes (which name the profile a
   valid code belongs to), and with `PASSWORD_LOGIN=1` the password sign-in, password

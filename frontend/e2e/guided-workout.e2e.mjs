@@ -1,11 +1,11 @@
 import AxeBuilder from '@axe-core/playwright'
-import { test, expect, enterAsGuest, openRoute } from './fixtures.mjs'
+import { test, expect, enterAsGuest, openRoute, seedOnNextLoad } from './fixtures.mjs'
 
 test('a guest can read, swap and advance a guided workout offline', async ({ page, context }, testInfo) => {
   await page.setViewportSize({ width: 390, height: 844 })
   await page.emulateMedia({ colorScheme: 'dark', reducedMotion: 'reduce' })
   await enterAsGuest(page)
-  await page.evaluate(() => {
+  await seedOnNextLoad(page, () => {
     const state = JSON.parse(localStorage.getItem('gym_state_v1') || '{}')
     const exercises = ['1760', '1197'].map(id => ({ id, sets: 1, reps: 8 }))
     state.routines = [{ id: 'strength', name: 'Strength', ex: exercises }]

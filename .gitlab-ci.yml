@@ -815,7 +815,7 @@ pages:
     - npm ci --cache .npm --prefer-offline --ignore-scripts
     - npm run build
     - cd ..
-    - node scripts/catalogue/stage-media.mjs frontend/dist
+    - node scripts/catalogue/stage-media.mjs frontend/dist --web
     - rm -rf public && mv frontend/dist public
   artifacts:
     paths:

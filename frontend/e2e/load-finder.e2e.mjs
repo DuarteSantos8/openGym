@@ -2,7 +2,7 @@
 // offers "Find my weight", two answers settle a weight, and it lands in every open work set.
 // Scanned with axe; the fixture fails on any request that leaves this machine.
 import AxeBuilder from '@axe-core/playwright'
-import { test, expect, click, enterAsGuest, openRoute } from './fixtures.mjs'
+import { test, expect, click, enterAsGuest, openRoute, seedOnNextLoad } from './fixtures.mjs'
 
 async function seriousOn(page) {
   await page.waitForFunction(() => document.getAnimations().every(a => a.playState !== 'running' || a.effect?.getTiming().iterations === Infinity), null, { timeout: 5000 }).catch(() => {})
@@ -18,7 +18,7 @@ test('a never-logged exercise finds its starting weight from two test sets', asy
   await page.emulateMedia({ reducedMotion: 'reduce' })
   await enterAsGuest(page)
   // A session in progress with one barbell bench press (0025), three open sets and no weight yet.
-  await page.evaluate(id => {
+  await seedOnNextLoad(page, id => {
     const S = JSON.parse(localStorage.getItem('gym_state_v1') || '{}')
     S.active = { id: 'e2e-lf', d: new Date().toISOString().slice(0, 10), name: 'First session', start: Date.now(), cur: 0, routineIds: [], bw: null,
       entries: [{ id, target: { mode: 'reps', sets: 3, reps: 8 }, sets: [0, 1, 2].map(() => ({ w: 0, r: 8, done: false })) }] }
@@ -54,7 +54,7 @@ test('a never-logged exercise finds its starting weight from two test sets', asy
 test('a Beginner\'s Library opens on guided exercises and one tap shows everything', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' })
   await enterAsGuest(page)
-  await page.evaluate(() => {
+  await seedOnNextLoad(page, () => {
     const S = JSON.parse(localStorage.getItem('gym_state_v1') || '{}')
     S.experience = 'beginner'
     localStorage.setItem('gym_state_v1', JSON.stringify(S))
@@ -79,7 +79,7 @@ test('a Beginner\'s Library opens on guided exercises and one tap shows everythi
 test('too hard on the empty bar says it cannot go lighter and writes nothing', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' })
   await enterAsGuest(page)
-  await page.evaluate(id => {
+  await seedOnNextLoad(page, id => {
     const S = JSON.parse(localStorage.getItem('gym_state_v1') || '{}')
     S.active = { id: 'e2e-lf2', d: new Date().toISOString().slice(0, 10), name: 'First session', start: Date.now(), cur: 0, routineIds: [], bw: null,
       entries: [{ id, target: { mode: 'reps', sets: 3, reps: 8 }, sets: [0, 1, 2].map(() => ({ w: 0, r: 8, done: false })) }] }

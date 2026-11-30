@@ -46,7 +46,9 @@ info:
     device code (`POST /api/account/device-link`) spend the per-address budget too, and a
     current password given there as proof counts like one given at sign-in.
     The address is the socket's, or with `TRUST_PROXY=1` the one a trusted proxy put in
-    `CF-Connecting-IP` / the last `X-Forwarded-For` entry / `X-Real-IP`; IPv6 clients are
+    `CF-Connecting-IP` / the last `X-Forwarded-For` entry / `X-Real-IP`, or with
+    `TRUST_PROXY=cloudflare` `CF-Connecting-IP` alone; a request whose `X-Proxy-Secret` matches
+    `TRUST_PROXY_SECRET` is counted by its first `X-Forwarded-For` entry. IPv6 clients are
     counted by /64. Counters live in memory and reset on restart.
 
     ### Sessions
@@ -101,6 +103,13 @@ info:
       the language of the sign-in screen and of every profile that never picked one.
     - `TRUST_PROXY=1`: the throttle reads the client address from proxy headers (set by
       the bundled `docker-compose.yml`, where only the web container can reach the API).
+      `TRUST_PROXY=cloudflare`: only `CF-Connecting-IP` (an API reached through Cloudflare,
+      such as one on Render). Any other value trusts no header and is reported at start.
+    - `TRUST_PROXY_SECRET` (32 or more characters, unset by default): a request carrying it
+      in `X-Proxy-Secret` came through a reviewed server-side proxy that injects the secret
+      from its runtime environment and overwrote `X-Forwarded-For` (see `docs/next/CLOUD-SERVER.md`;
+      never the static Vercel `/api` rewrite, never a committed value), and is counted by that
+      header's first entry. Leave unset on the current hosted topology.
     - `INTEGRATIONS` (unset by default, e.g. `webhook`): the providers of the `integrations`
       routes, and the `integrations` block of `GET /api/config`. `INTEGRATIONS_ALLOW_LAN=1`
       lets a webhook reach the home network (http too), never loopback or link-local.
@@ -227,7 +236,8 @@ paths:
       operationId: getHealth
       summary: Health check
       description: |
-        Always public. Also reports how many user accounts exist.
+        Always public, so it says only that the server is up and can write. It does
+        not report how many user accounts exist: an admin has `GET /api/admin/users`.
 
         The check writes: it creates and removes one empty file under `DATA_DIR`,
         because a server whose data directory is full or read-only has every write
@@ -247,11 +257,8 @@ paths:
                 type: object
                 properties:
                   ok: { type: boolean, const: true }
-                  users:
-                    type: integer
-                    description: Number of registered user accounts.
                   writable: { type: boolean, const: true }
-              example: { ok: true, users: 7, writable: true }
+              example: { ok: true, writable: true }
         '503':
           description: >-
             The data directory could not be written — a full disk, or a mount that

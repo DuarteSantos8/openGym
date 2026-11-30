@@ -2,7 +2,7 @@
 // a pretend project (./pretend-project.mjs). Every step is scanned with axe, and the shared
 // fixture fails the test if any request leaves this machine.
 import AxeBuilder from '@axe-core/playwright'
-import { test, expect, workout, enterAsGuest } from '../fixtures.mjs'
+import { test, expect, workout, enterAsGuest, seedOnNextLoad } from '../fixtures.mjs'
 import { pretendProject, PROJECT } from './pretend-project.mjs'
 
 async function serious(page) {
@@ -243,8 +243,11 @@ test('ten guest workouts survive linked sign-in and reach a clean browser', asyn
     return route.abort()
   })
   await writer.goto('/')
+  // The app sends a guest from / to #/home a few hundred ms after load. A hash change made before
+  // that lands is replaced by it, and the reload below then opened Today instead of the workout.
+  await expect(writer).toHaveURL(/#\/home$/)
   const finishSession = async (p, index, name) => {
-    await p.evaluate(active => {
+    await seedOnNextLoad(p, active => {
       const s = JSON.parse(localStorage.getItem('gym_state_v1'))
       s.active = { ...active, start: Date.now(), cur: 0, workoutView: 'list' }
       localStorage.setItem('gym_state_v1', JSON.stringify(s))
@@ -477,8 +480,12 @@ test('a signed-out server profile goes first, and a server refusal leaves the ho
   const first = await user()
   await page.evaluate(() => { location.hash = '#/account' })
   await expect(mode(page)).toHaveAttribute('data-mode', 'account')
+  expect(await page.evaluate(() => localStorage.getItem('gym_owner')), 'the signed-in tab owns the copy').toBeTruthy()
   await page.locator('[data-signout]').evaluate(el => el.click())
   await expect.poll(async () => (await page.request.get('/api/me')).status()).toBe(401)
+  // The server ends the session before this tab clears its own copy (clearLocalSession runs once
+  // the logout answer arrives), so seed the device workout only after the tab is signed out too.
+  await expect.poll(() => page.evaluate(() => localStorage.getItem('gym_owner'))).toBeNull()
   const deviceWorkout = workout(17, 'bench-press', 1)
   await page.evaluate(w => {
     localStorage.setItem('gym_guest', '1')

@@ -22,6 +22,28 @@ export { expect }
 
 export const click = locator => locator.first().evaluate(el => el.click())
 
+/**
+ * Change the stored state for the next load of `page`. `fn(arg)` runs on that load before any app
+ * code, so the running app cannot write its own copy over the change between the write and the
+ * reload (seen on WebKit: a boot-time save landed 5 ms after a direct write and dropped it).
+ * A changed gym_state_v1 gets a new write id, as every save by the app does, so another open tab
+ * merges it instead of writing over it (useStore.js: joinSaved).
+ * `fn` must be self-contained, as for page.evaluate. The caller reloads or navigates.
+ */
+let seeds = 0
+export async function seedOnNextLoad(page, fn, arg) {
+  const once = JSON.stringify(`og-e2e-seed-${++seeds}`)
+  await page.addInitScript({ content: `(() => {
+    if (sessionStorage.getItem(${once})) return
+    sessionStorage.setItem(${once}, '1');
+    const before = localStorage.getItem('gym_state_v1');
+    (${fn.toString()})(${JSON.stringify(arg) ?? 'undefined'})
+    if (localStorage.getItem('gym_state_v1') !== before) {
+      localStorage.setItem('gym_state_wid', 'e2e-seed-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8))
+    }
+  })()` })
+}
+
 /** Dismiss the first-run tour if it is showing. */
 export async function skipTour(page) {
   const skip = page.getByRole('button', { name: 'Skip' })
@@ -48,7 +70,7 @@ export async function enterAsGuest(page, workouts) {
   await click(page.getByRole('button', { name: 'Continue without account' }))
   await expect.poll(() => page.evaluate(() => localStorage.getItem('gym_guest'))).toBeTruthy()
   if (workouts?.length) {
-    await page.evaluate(w => {
+    await seedOnNextLoad(page, w => {
       const S = JSON.parse(localStorage.getItem('gym_state_v1') || '{}')
       S.workouts = [...w, ...(S.workouts || [])]
       localStorage.setItem('gym_state_v1', JSON.stringify(S))

@@ -1,5 +1,5 @@
 import AxeBuilder from '@axe-core/playwright'
-import { test, expect, enterAsGuest, openRoute, click } from './fixtures.mjs'
+import { test, expect, enterAsGuest, openRoute, click, seedOnNextLoad } from './fixtures.mjs'
 
 async function textFits(locator) {
   return locator.evaluateAll(els => els.every(el => {
@@ -50,7 +50,7 @@ for (const lang of ['de', 'ru', 'ar', 'fa']) {
     await page.setViewportSize({width:320,height:844})
     await page.emulateMedia({ reducedMotion: 'reduce', colorScheme: 'dark' })
     await enterAsGuest(page)
-    await page.evaluate(lang => {
+    await seedOnNextLoad(page, lang => {
       const s = JSON.parse(localStorage.getItem('gym_state_v1') || '{}')
       s.lang = lang; s.langAuto = false; s.theme = 'dark'; s.workoutView = 'cards'
       s.active = { id:'qa', d:'2026-11-27', start:Date.now(), name:'QA', cur:0, entries:[
@@ -118,11 +118,14 @@ for (const lang of ['de', 'ru', 'ar', 'fa']) {
         await testInfo.attach(route + '-de-320-double-text', {body: await page.screenshot({mask:[page.locator('img,canvas,video')]}), contentType:'image/png'})
       }
       if (route === 'workout') {
-        await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight))
+        // Scroll again on every try: the page's bottom padding follows the docked timer's height
+        // through a ResizeObserver, so it can still grow after a single scroll to the end.
         const last = page.locator('#app button:visible').last()
-        await expect.poll(() => last.evaluate(el =>
-          el.getBoundingClientRect().bottom <= document.querySelector('#timer').getBoundingClientRect().top + 1
-        )).toBe(true)
+        await expect.poll(async () => {
+          await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight))
+          return last.evaluate(el =>
+            el.getBoundingClientRect().bottom <= document.querySelector('#timer').getBoundingClientRect().top + 1)
+        }).toBe(true)
         // The docked timer's own buttons must take taps too, not only clear the page above them.
         await expect.poll(() => page.evaluate(() => {
           const buttons = [...document.querySelectorAll('#timer button')].filter(b => b.getClientRects().length)

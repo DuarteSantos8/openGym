@@ -1,7 +1,7 @@
 # The check every change goes through: pull requests, main, the release branches (stores,
 # watch) and ci-* branches. One workflow, one result: the last job, `tests-ok`, is the one to
 # mark as required in a ruleset. It is green when every job that had something to check passed;
-# jobs with nothing to check (a docs-only change) are skipped, not red, so a required check
+# jobs with nothing to check (most docs-only changes) are skipped, not red, so a required check
 # never hangs waiting for a run that a path filter swallowed.
 #
 # What runs is decided per job by the `changes` job (dorny/paths-filter), not by a workflow
@@ -85,6 +85,24 @@ jobs:
               - '.github/workflows/test.yml'
               - 'scripts/ci/**'
               - 'api/**'
+              # api/test/cloud-functions.test.js runs the Edge Function and migration-version
+              # checks in supabase/tests: a supabase-only change must run them.
+              - 'supabase/**'
+              # api/test/endpoint-inventory.test.js checks these documents against the code.
+              - 'docs/api/**'
+              - 'docs/deployment/CUTOVER.md'
+              # Other files outside api/ that API tests read; api/test/ci-paths.test.js finds
+              # them and fails when one is missing here.
+              - '.env.example'
+              - 'docs/next/CLOUD-SERVER.md'
+              - 'docs/superpowers/evidence/EP-05/fixtures/**'
+              - 'frontend/vercel.json'
+              - 'frontend/src/views/CoachIntake.jsx'
+              - 'helm/**'
+              - 'kubernetes/**'
+              - 'render.yaml'
+              - 'web/Dockerfile'
+              - 'mcp/Dockerfile'
               - 'website/api.html'
               - 'scripts/build-api-docs.mjs'
               - 'website/*.html'
@@ -124,6 +142,12 @@ jobs:
               - '.github/workflows/test.yml'
               - 'catalogue/**'
               - 'scripts/catalogue/**'
+              # Every web call site of stage-media.mjs, pinned by scripts/catalogue/stage-media.test.mjs.
+              - 'frontend/package.json'
+              - 'frontend/vercel.json'
+              - 'cloudflare/build.sh'
+              - '.gitlab-ci.yml'
+              - '.github/workflows/pages.yml'
               - 'frontend/src/lib/exercises-data.js'
               - 'frontend/src/instr/**'
               - 'frontend/src/exercise-names/**'
@@ -294,10 +318,8 @@ jobs:
       - name: Web build
         run: npm run build
         working-directory: frontend
-      # The extra exercise pictures and demos (catalogue/photos, catalogue/demos), placed as the web
-      # image places them.
-      - name: Stage exercise pictures
-        run: node scripts/catalogue/stage-photos.mjs frontend/dist
+      # The exercise media and the extra pictures (catalogue/photos, catalogue/demos) are staged by
+      # `npm run test:e2e` itself, the way the web image places them.
       # Chromium for the default and Pixel 7 projects, WebKit for the iPhone 13 project
       # (Safari's engine: the iOS app is a WKWebView).
       - name: Playwright Chromium and WebKit
@@ -444,6 +466,8 @@ jobs:
         run: node --test scripts/catalogue/everkinetic-pictures.test.mjs
       - name: Exercise demos tables (catalogue/demos)
         run: node --test scripts/catalogue/exercise-demos.test.mjs
+      - name: Web builds never stage the app-size animations
+        run: node --test scripts/catalogue/stage-media.test.mjs
 
   # The community routines (opengym.ch/routines): every file checked the way the submit service
   # checks a submission, the site built once, and the tests of the build, filters and service.
@@ -560,6 +584,9 @@ jobs:
           # Without the mcp container, /mcp says so in JSON instead of nginx's 502 page.
           test "$(curl -s -o /dev/null -w '%{http_code}' -X POST http://localhost:8080/mcp)" = 503
           curl -s -X POST http://localhost:8080/mcp | grep -q 'MCP is not running'
+          # The health check (docs/MCP_REMOTE.md) is the mcp container's too, not the app's page.
+          test "$(curl -s -o /dev/null -w '%{http_code}' http://localhost:8080/mcp/health)" = 503
+          curl -s http://localhost:8080/mcp/health | grep -q 'MCP is not running'
 
       # The optional mcp container (docs/MCP_REMOTE.md) boots, and nginx reaches it at /mcp: an
       # answer without a token is its own 401 with a Bearer challenge.
@@ -571,6 +598,11 @@ jobs:
           code=$(curl -s -o /dev/null -w '%{http_code}' -X POST -H 'Content-Type: application/json' -d '{"jsonrpc":"2.0","id":1,"method":"tools/list"}' http://localhost:8080/mcp)
           test "$code" = 401
           curl -s -D - -o /dev/null -X POST http://localhost:8080/mcp | grep -qi '^www-authenticate: Bearer'
+          # nginx may still hold the failed lookup of `mcp` from the check above for its 10 s.
+          for i in $(seq 1 15); do curl -fsS http://localhost:8080/mcp/health 2>/dev/null | grep -q '"ok":true' && break; sleep 1; done
+          curl -fsS http://localhost:8080/mcp/health | grep -q '"ok":true'
+          # The proxied health answer keeps the server's security headers.
+          curl -sS -D - -o /dev/null http://localhost:8080/mcp/health | grep -qi '^x-content-type-options: nosniff'
           docker rm -f web api-default mcp
 
       - name: the coach image carries a runnable Agent SDK
