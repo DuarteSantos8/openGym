@@ -6,7 +6,7 @@
 //
 // What this file proves is only that the FOLDER matches the hard-coded APPLIED list below. It
 // never contacts a remote project, so a green run here is not proof of remote alignment — read
-// the real history with `supabase migration list --linked` (CLI v2) or `--remote` (CLI v3) for
+// the real history with `supabase migration list --linked` (CLI v3 also takes `--remote`) for
 // that (README: "Migration versions and databases other than the hosted project"). It runs in CI through
 // api/test/cloud-functions.test.js, which imports it into the API suite.
 import { test } from 'node:test';
@@ -49,6 +49,7 @@ test('the README repairs a renamed migration by recording the new version, then 
   // The database to repair is named, never assumed: CLI v2's default is the linked project, which
   // is not the local stack or another database whose history is wrong.
   assert.ok(repairs.every((l) => /<target>/.test(l)), 'every repair names its target');
+  assert.match(readme, /`supabase db push <target>`/, 'the push after a repair names its target too');
   const section = readme.slice(readme.indexOf('### Migration versions'), readme.indexOf('### Test users'));
   for (const flag of ['--local', '--db-url', '--linked', '--remote']) assert.ok(section.includes(`\`${flag}`), `explains ${flag}`);
   assert.ok(!repairs.some((l) => /<old-version>.*--status applied|--status applied.*<old-version>/.test(l)), 'never records an old version');

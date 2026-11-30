@@ -118,19 +118,20 @@ supabase migration repair <new-version> --status applied <target>    # record th
 supabase migration repair <old-version> --status reverted <target>   # then drop the old row
 ```
 
-`<target>` is the database whose history is wrong. Name it every time rather than relying on the
-CLI's default, which is the linked project in CLI v2.
+`<target>` is the database whose history is wrong. Name it every time, on `migration list`,
+`migration repair` and `db push` alike, rather than relying on the CLI's default, which is the
+linked project in CLI v2.
 
 | Database | `<target>` |
 |---|---|
 | Local stack (`supabase start`) | `--local` |
 | Any database by connection string (a staging project, a branch) | `--db-url "<percent-encoded postgres URL>"` |
-| The linked project | `--linked` (CLI v2) or `--remote` (CLI v3) |
+| The linked project | `--linked` (CLI v2 and v3; CLI v3 also accepts `--remote`) |
 
 Use the same target for `supabase migration list` when you compare before and after.
 
 If the old version is recorded but its SQL never ran there, only drop the old row (second line);
-`db push` then runs the file under its new version.
+`supabase db push <target>` then runs the file under its new version.
 
 `migration repair` edits the tracking table only — it never runs or reverts SQL. Never replay
 SQL into production to "fix" history. `tests/migrations.test.mjs` checks the folder against a

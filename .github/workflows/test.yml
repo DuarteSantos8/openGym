@@ -1,7 +1,7 @@
 # The check every change goes through: pull requests, main, the release branches (stores,
 # watch) and ci-* branches. One workflow, one result: the last job, `tests-ok`, is the one to
 # mark as required in a ruleset. It is green when every job that had something to check passed;
-# jobs with nothing to check (a docs-only change) are skipped, not red, so a required check
+# jobs with nothing to check (most docs-only changes) are skipped, not red, so a required check
 # never hangs waiting for a run that a path filter swallowed.
 #
 # What runs is decided per job by the `changes` job (dorny/paths-filter), not by a workflow
@@ -91,6 +91,18 @@ jobs:
               # api/test/endpoint-inventory.test.js checks these documents against the code.
               - 'docs/api/**'
               - 'docs/deployment/CUTOVER.md'
+              # Other files outside api/ that API tests read; api/test/ci-paths.test.js finds
+              # them and fails when one is missing here.
+              - '.env.example'
+              - 'docs/next/CLOUD-SERVER.md'
+              - 'docs/superpowers/evidence/EP-05/fixtures/**'
+              - 'frontend/vercel.json'
+              - 'frontend/src/views/CoachIntake.jsx'
+              - 'helm/**'
+              - 'kubernetes/**'
+              - 'render.yaml'
+              - 'web/Dockerfile'
+              - 'mcp/Dockerfile'
               - 'website/api.html'
               - 'scripts/build-api-docs.mjs'
               - 'website/*.html'
