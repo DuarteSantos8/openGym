@@ -387,6 +387,46 @@ describe('the session with the workout', () => {
     stop()
   })
 
+  it('a rest that ends while the session waits to be started again still closes', async () => {
+    await begin()
+    S.setState({ S: { active: { id: 'w1', start: now, entries: [{ id: 'bench', sets: [{ w: 60, r: 8, done: true, at: now + 30e3 }, { w: 60, r: 8 }] }] }, workouts: [] } })
+    await flush()
+    UI.setState({ timer: { left: 90, total: 90, endsAt: now + 120e3, forIdx: 0, forSet: 1 } })
+    // iOS ends the session, and the restart does not take
+    p.start.mockResolvedValueOnce({ ok: false })
+    p.lose()
+    await flush()
+    expect(p.native.running).toBe(false)
+    // the rest timer runs out meanwhile
+    vi.setSystemTime(now + 120e3)
+    UI.setState({ timer: { left: 0, total: 90, endsAt: now + 120e3, forIdx: 0, forSet: 1, ready: true } })
+    const kept = JSON.parse(localStorage.getItem('gym_phone_rests'))
+    expect(kept.wid).toBe('w1')
+    expect(Object.values(kept.rests)[0].to).toBe(now + 120e3)
+    stop()
+  })
+
+  it('another workout whose first start did not take gets none of the last one\u2019s rests', async () => {
+    await begin()
+    S.setState({ S: { active: { id: 'w1', start: now, entries: [{ id: 'bench', sets: [{ w: 60, r: 8, done: true, at: now + 30e3 }, { w: 60, r: 8 }] }] }, workouts: [] } })
+    await flush()
+    UI.setState({ timer: { left: 90, total: 90, endsAt: now + 120e3, forIdx: 0, forSet: 1 } })
+    // w1 loses its session and its restart does not take; w1 is dropped, w2 started, whose first
+    // start does not take either, then does
+    p.start.mockResolvedValueOnce({ ok: false })
+    p.lose()
+    await flush()
+    UI.setState({ timer: null })
+    p.start.mockResolvedValueOnce({ ok: false })
+    S.setState({ S: { active: { id: 'w2', start: now + 200e3, entries: [{ id: 'row', sets: [{ w: 40, r: 10 }] }] }, workouts: [] } })
+    await flush()
+    S.setState({ S: { active: { id: 'w2', start: now + 200e3, entries: [{ id: 'row', sets: [{ w: 40, r: 10, done: true, at: now + 230e3 }] }] }, workouts: [] } })
+    await flush()
+    expect(p.native.running).toBe(true)
+    expect(JSON.parse(localStorage.getItem('gym_phone_rests'))).toEqual({ wid: 'w2', rests: {} })
+    stop()
+  })
+
   it('no session started again for a workout finished while iOS answered', async () => {
     await begin()
     S.setState({ S: { active: { id: 'w1', start: now, entries: [{ id: 'bench', sets: [{ w: 60, r: 8 }] }] }, workouts: [] } })
