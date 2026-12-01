@@ -965,23 +965,29 @@ export const useStore = create((set, get) => {
     }
   }
 
-  // A setting changed right before switching away/closing the tab must not get lost mid-debounce
-  // (e.g. setting the reminder time then immediately backgrounding to test it). On mobile the
-  // same applies to the file mirror — backgrounding is often the last thing before the OS
-  // kills the app.
-  const flush = () => {
-    if (MOBILE && saveTm) nativePersist(true)
-    if (pushTm) {
+  // Preserve the native mirror immediately when iOS suspends the WebView.
+  const flushNative = () => {
+    if (saveTm) nativePersist(true)
+    if (pushTm !== null) {
       clearTimeout(pushTm)
       pushTm = null
       get().pushState()
     }
   }
-  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') flush() })
-  window.addEventListener('pagehide', flush)   // Safari kills the home-screen app without a visibilitychange at times
-  // The phone app: Capacitor's own "going to the background" too, in case the WebView's
-  // visibilitychange comes late or not at all before iOS suspends the page.
-  document.addEventListener('pause', flush)
+  if (MOBILE) {
+    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') flushNative() })
+    window.addEventListener('pagehide', flushNative)
+    document.addEventListener('pause', flushNative)
+  } else {
+    // A hidden tab can still run its debounce. On navigation, WebKit can cancel a new PUT
+    // before its promise handlers run. Keep the already-saved copy owed for boot or pageshow
+    // to reconcile, including a request that was already in flight when the page was hidden.
+    window.addEventListener('pagehide', () => {
+      if (pushTm !== null || pushPending || pushing) markOwed(true)
+      clearTimeout(pushTm)
+      pushTm = null
+    })
+  }
 
   // The owner check in setUser only runs in the tab that signs in. Another tab of the same
   // browser still holding the previous profile, or a guest's copy, would keep writing it over the
@@ -1953,7 +1959,7 @@ export const useStore = create((set, get) => {
       if (pushing) { pushAgain = true; return pushing.then(() => pushing) }
       // doPush keeps its own failures owed; the rare throw from its failure handling (a subscriber
       // mid-teardown, WebKit cancelling the PUT on navigation) must not escape the never-throws
-      // contract: callers drop this promise (the pagehide flush, the debounce timer, the follow-up
+      // contract: callers drop this promise (the native flush, the debounce timer, the follow-up
       // below), and an escaped rejection there is an unhandled one. A throw before doPush's own
       // handling (syncBody, the 409 merge) has not marked anything owed yet, so this session's
       // copy is marked here; a session left behind is not this push's to mark.

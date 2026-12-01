@@ -107,24 +107,20 @@ describe('a push whose failure handling throws', () => {
     }
   })
 
-  it('the pagehide flush asks for a push and leaks no rejection', async () => {
-    // happy-dom does not forward Node promise rejections to window's unhandledrejection event, so
-    // the leak is watched on the process, as in the follow-up test above. The flush is the caller
-    // that dropped this promise in the guest-10 E2E: nothing awaits it, so a rejection here is an
-    // unhandled one. What it could not send stays owed.
+  it('keeps a web change owed across navigation without starting a PUT during teardown', async () => {
     useStore.getState().update(s => { s.unit = 'lb' })
-    const leaked = []
-    const onLeak = e => leaked.push(e)
-    process.on('unhandledRejection', onLeak)
+    expect(localStorage.getItem('gym_dirty')).toBeNull()
+    expect(JSON.parse(localStorage.getItem('gym_state_v1')).unit).toBe('lb')
+
+    const visibility = vi.spyOn(document, 'visibilityState', 'get').mockReturnValue('hidden')
     try {
+      document.dispatchEvent(new Event('visibilitychange'))
       window.dispatchEvent(new Event('pagehide'))
-      await new Promise(r => setTimeout(r, 0))
-      await new Promise(r => setTimeout(r, 0))
-      expect(api).toHaveBeenCalledWith('/api/data', expect.objectContaining({ method: 'PUT' }))
-      expect(leaked).toEqual([])
       expect(localStorage.getItem('gym_dirty')).toBe('1')
+      await new Promise(r => setTimeout(r, 0))
+      expect(api).not.toHaveBeenCalled()
     } finally {
-      process.off('unhandledRejection', onLeak)
+      visibility.mockRestore()
     }
   })
 })
