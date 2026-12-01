@@ -6547,4 +6547,13 @@ export default {
   "Your data is over the account sync limit, so changes stay on this device until it is smaller.": "ข้อมูลของคุณเกินขีดจำกัดการซิงค์ของบัญชี การเปลี่ยนแปลงจึงอยู่บนอุปกรณ์นี้จนกว่าข้อมูลจะเล็กลง",
   "Could not read this OpenNutriTracker export.": "ไม่สามารถอ่านไฟล์นี้ที่ส่งออกจาก OpenNutriTracker ได้",
   "Added: {0}. Updated: {1}. Unchanged: {2}.": "เพิ่มแล้ว {0} รายการ อัปเดตแล้ว {1} รายการ ไม่เปลี่ยนแปลง {2} รายการ",
+  "Add to history": "เพิ่มลงในประวัติ",
+  "Added to history.": "เพิ่มลงในประวัติแล้ว",
+  "Already in your history.": "มีอยู่ในประวัติแล้ว",
+  "The file stays on your device. Confirm to add it as an activity in your history.": "ไฟล์ยังคงอยู่ในอุปกรณ์ของคุณ ยืนยันเพื่อเพิ่มเป็นกิจกรรมในประวัติ",
+  "{0} activities found. Only the first one is added to your history.": "พบ {0} กิจกรรม เพิ่มเฉพาะกิจกรรมแรกลงในประวัติของคุณ",
+  "Water": "น้ำ",
+  "Add water": "เพิ่มน้ำ",
+  "No water logged for this day.": "ไม่มีการบันทึกน้ำสำหรับวันนี้",
+  "Water deleted": "ลบน้ำแล้ว",
 }

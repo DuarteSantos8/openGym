@@ -496,6 +496,8 @@ export default function Settings({ appHelp = false, page = null, find = null, vi
     library: libraryOn(config, user),
     rotation: scheduleModeOf(S) === 'rotation' && !externalQ,
     spokenCues: S.spokenCues === true,
+    // the Seasonal themes page shows the advent calendar row on exactly this condition (below)
+    advent: activeSeason(S) === 'christmas' && adventOpenable(),
     // Settings → Modules: which feature areas are on (pageVisible and the search ask it).
     mod: id => isOn(S, id),
   }

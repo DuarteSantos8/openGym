@@ -81,7 +81,7 @@ test('HTTP optional profile compatibility: PUT, 409, old writers, tombstones, re
   })
 
 
-  for (const key of ['nutritionEntries', 'importedActivities', 'providerLinks']) {
+  for (const key of ['nutritionEntries', 'importedActivities', 'providerLinks', 'hydrationEntries']) {
     await t.test(`F2 HTTP ${key}: unstamped follow-up expands resetIds without changing epoch`, async () => {
       const epoch = Date.now() + 2000
       let current = await get()
@@ -112,7 +112,7 @@ test('HTTP optional profile compatibility: PUT, 409, old writers, tombstones, re
     })
   }
 
-  for (const key of ['nutritionEntries', 'importedActivities', 'providerLinks']) await t.test(`no-base HTTP ${key}: edits both lexical directions while retaining omissions and deletions`, async () => {
+  for (const key of ['nutritionEntries', 'importedActivities', 'providerLinks', 'hydrationEntries']) await t.test(`no-base HTTP ${key}: edits both lexical directions while retaining omissions and deletions`, async () => {
     let current = await get()
     const epoch = current.state.resetAt || 0
     const id = 'no-base'

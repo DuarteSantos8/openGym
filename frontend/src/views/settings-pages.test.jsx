@@ -48,6 +48,8 @@ import { FLOWS } from '../lib/tour.js'
 import { bindUI } from '../components/ui.jsx'
 import { useUI } from '../store/useUI.js'
 import { brandText } from '../lib/brand.js'
+import { activeSeason } from '../lib/seasonal.js'
+import { adventOpenable } from '../lib/advent.js'
 
 globalThis.__APP_VERSION__ ??= 'test'
 
@@ -293,6 +295,7 @@ describe('the search lands on a row', () => {
     ...guestWeb, user: mocks.user, mobile: mocks.MOBILE, pushOK: !mocks.MOBILE && mocks.push,
     reminderOn: !!mocks.S.reminder?.on, nudge: !!mocks.S.reminder?.nudge, autoBackup: !!mocks.S.autoBackup,
     synced: !!mocks.sync, installTip: !mocks.MOBILE, hasMedia: false, wakeOK: true,
+    advent: activeSeason(mocks.S) === 'christmas' && adventOpenable(),
   })
   for (const [name, setUp] of Object.entries(scenarios)) it(name, async () => {
     setUp()

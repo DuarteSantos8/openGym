@@ -8,7 +8,8 @@ import { todayISO } from '../lib/format.js'
 import { APP_NAME } from '../lib/brand.js'
 import { workoutDay, sessionVolume } from '../lib/history.js'
 import { trainingVolumeSeries } from '../lib/addon-trends.js'
-import { previewActivityFile } from '../lib/addon-activity.js'
+import { previewActivityFile, activityFromPreview } from '../lib/addon-activity.js'
+import { mergeImportedActivities, SPORT_LABEL } from '../lib/activities.js'
 import { MEALS, addFood, fromLookup } from '../lib/nutrition-diary.js'
 import FoodDiary, { MEAL_LABEL } from '../components/FoodDiary.jsx'
 import NutriTraceCard from '../components/NutriTraceCard.jsx'
@@ -109,18 +110,27 @@ function FoodLookup({ enabled, day }) {
   </section>
 }
 
-function ActivityPreview() {
+export function ActivityPreview() {
   const [result, setResult] = useState(null)
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
+  const [saved, setSaved] = useState('')
   const pick = async ev => {
     const file = ev.target.files?.[0]
     if (!file) return
-    setBusy(true); setResult(null); setError('')
+    setBusy(true); setResult(null); setError(''); setSaved('')
     try { setResult(await previewActivityFile(file)) }
     catch (err) { setError(t(err?.message || 'Could not read this activity')) }
     finally { setBusy(false); ev.target.value = '' }
   }
+  const addToHistory = () => {
+    const record = activityFromPreview(result)
+    if (!record) return
+    let added = 0
+    useStore.getState().update(s => { added = mergeImportedActivities(s, [record]) })
+    setSaved(added ? t('Added to history.') : t('Already in your history.'))
+  }
+  const record = result ? activityFromPreview(result) : null
   return <section className="addon-card" aria-labelledby="addon-activity-title">
     <div className="addon-headline">
       <div><span className="addon-kicker">{t('Training · on this device')}</span><h2 id="addon-activity-title">{t('Activity file preview')}</h2></div>
@@ -137,9 +147,13 @@ function ActivityPreview() {
       <div className="addon-metrics">
         <Metric label={t('Distance')} value={result.distanceKm} unit="km" />
         <Metric label={t('Duration')} value={result.durationMinutes} unit="min" />
+        <Metric label={t('Sport')} value={t(SPORT_LABEL[result.sport] || 'Other sport')} unit="" />
       </div>
+      {result.activityCount > 1 && <p className="ss" data-activity-count>{t('{0} activities found. Only the first one is added to your history.', result.activityCount)}</p>}
+      {record && <button className="btn primary" onClick={addToHistory}>{t('Add to history')}</button>}
+      {saved && <p role="status">{saved}</p>}
     </div>}
-    <p className="addon-footnote">{t('Activity preview only: the file stays on your device. This does not import into workout history.')}</p>
+    <p className="addon-footnote">{t('The file stays on your device. Confirm to add it as an activity in your history.')}</p>
   </section>
 }
 

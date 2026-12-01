@@ -100,6 +100,35 @@ describe('MannequinDemo', () => {
     expect(createScene).toHaveBeenCalledTimes(1)
   })
 
+  it('returns to the key pose caption if WebGL fails after a frame change', async () => {
+    withWebGL(true)
+    const createScene = vi.fn(() => Promise.resolve(fakeScene()))
+    const c = mount(<MannequinDemo pattern="squat" createScene={createScene} />)
+    await settleUntil(() => createScene.mock.calls.length > 0)
+    const { onFrame, onError } = createScene.mock.calls[0][1]
+    const frame = poseFor('squat').find(frame => frame.note !== stillTextFor('squat'))
+    const caption = () => c.querySelector('.mm-demo-text').textContent
+
+    act(() => onFrame(frame))
+    expect(caption()).toBe(frame.note)
+    act(() => onError())
+    expect(c.querySelector('[data-mm-still]')).toBeTruthy()
+    expect(caption()).toBe(stillTextFor('squat'))
+  })
+
+  it('falls back to the still key pose when the renderer cannot start', async () => {
+    withWebGL(true)
+    // createScene rejects: the WebGL context or the renderer failed to come up after the device
+    // check passed. Mannequin's .catch must hand that to onError, and the sheet show the still.
+    const createScene = vi.fn(() => Promise.reject(new Error('renderer failed to start')))
+    const c = mount(<MannequinDemo pattern="squat" createScene={createScene} />)
+    await settleUntil(() => createScene.mock.calls.length > 0)
+    await settleUntil(() => !!c.querySelector('[data-mm-still]'))
+    expect(c.querySelector('[data-mm-still]')).toBeTruthy()
+    expect(c.querySelector('.mm-demo-text').textContent).toBe(stillTextFor('squat'))
+    expect(c.querySelector('canvas')).toBe(null)
+  })
+
   it('gives the motion control to the keyboard and starts the movement with it', async () => {
     withWebGL(true)
     const scene = fakeScene()
