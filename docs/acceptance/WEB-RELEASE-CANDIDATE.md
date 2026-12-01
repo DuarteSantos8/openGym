@@ -1,17 +1,19 @@
 # Web release candidate — combined QA record (pack Phase 5/6) — 2026-11-30
 
-**Verdict: NOT READY for production.** The local web scope is green; hosted acceptance is BLOCKED
-pending owner resources, and the PRs are not yet merged. READY ≠ release authorization; production
-promotion is separate and owner-executed (`docs/deployment/CUTOVER.md`, `release-preflight` NO-GO).
+**Verdict: NOT READY for production.** Hosted acceptance and physical device and sync checks remain
+open. Production promotion requires the owner's explicit approval under
+[`CUTOVER.md`](../deployment/CUTOVER.md).
 
 ## Candidate
 
-- Source: `main` `d06537760` (PR #173) plus open PRs #174 (push teardown), #175 (mannequin guide
-  fallback), #176 (docs + baseline), #177 (Advent search December fix), #178 (hydration), #179 (FIT
-  activity import). None merged yet; the owner merges.
-- A **local-only** integration branch (`qa/integration-local`, not pushed) merged all six for QA.
-  It is a test artifact, not a release artifact. The release artifact must be the exact tested
-  production build promoted explicitly after merge.
+- PR #180 merged the hydration, activity import, mannequin, Advent search and sync boundary
+  changes into `main` at `dea7c8c4a`. The combined PR head `0d8314a6b` passed the required
+  Linux gate in [run 46633272396](https://github.com/sorensadrgit-art/openGym/actions/runs/46633272396).
+- Follow-up #182 preserves pending sync across reload and corrects the Windows test path assertions.
+  The Windows WebKit and Chromium guest sign-in journeys passed with the fix against fresh
+  local APIs. The exact merged revision still needs its own release evidence.
+- The local-only branch below records earlier QA. The candidate for production must be the exact
+  tested deployment that the owner approves for promotion.
 
 ## Local regression (integration candidate, Windows host, Node 24)
 
@@ -26,14 +28,12 @@ promotion is separate and owner-executed (`docs/deployment/CUTOVER.md`, `release
 | `check-locales` / `check-source-strings --strict` | 25 packs, 6474 keys in sync; all strings present |
 | E2E (5 projects, axe, no-external-request guard) | 228 pass / 3 skip / 1 fail (12.8m) |
 
-### The one E2E failure (environment artifact, not a target-platform defect)
+### Windows WebKit guest-sign-in failure
 
-`cloud-iphone-webkit` › "ten guest workouts survive linked sign-in and reach a clean browser":
-a WebKit fetch-cancellation race on **Windows** WebKit only. Timing-dependent (passes in isolation
-and ~1/3 under load); CI **Linux WebKit is green** on the candidate; every recorded GET/PUT
-`/api/data` returned 200 (no data loss). Protective fixes applied (push/pull boundary catches,
-`setSync` survives a throwing subscriber). Tracked as a Windows-WebKit residual; real-device Safari
-verification is the owner's Tier A journey (still outstanding).
+The earlier local run reported a cancelled `/api/data` request during reload. The Windows trace
+placed the request in the visibility/pagehide sync flush, and an isolated retry reproduced the
+error. The earlier per-PR Linux runs did not exercise that local-only tree. The #182 implementation
+persists the pending edit for the next active page and does not start a new PUT during unload.
 
 ## Browser verification (integration dist, chromium)
 
@@ -59,7 +59,8 @@ Android (deferred); sign-up/reset emails end to end; hosted OIDC sign-in.
 
 ## Next action (owner)
 
-1. Merge #177 first (December CI fix), then #176, then rebase #174/#175/#178/#179 onto main and merge.
-2. Approve the `ironvane-baseline-1` tag on the merged candidate.
-3. Provide a protected-preview session for hosted acceptance; confirm credential rotation.
-4. Then re-run this record on the merged candidate for a READY verdict and the release preflight.
+1. Review and merge #182 after the required checks pass. #174, #175, #178 and #179 were superseded by #180.
+2. Supply the protected-preview QA sessions and confirm credential rotation. Complete hosted and
+   real-device acceptance against the candidate.
+3. Review the exact merged SHA's baseline evidence before approving its tag.
+4. Re-run the production preflight against the exact deployment before any promotion.

@@ -2,11 +2,12 @@
 
 Read this first when you resume. Before it: `AGENTS.md` (first-session checklist), `START-HERE.md` (setup and the per-task loop) and `adr/`.
 
-## 0. State as of 2026-11-30 (verified against main; supersedes the dated notes below)
+## 0. State as of 2026-12-01
 
-`main` is `d06537760` (merge of PR #173). CI `Tests / tests-ok` is green on that commit
-(run 46403469637). The sections below this one are historical notes from 2026-11-15..27; where
-they disagree with this block, this block wins. Acceptance evidence: `docs/acceptance/WEB-BASELINE.md`.
+PR #180 merged the web phase integration on `main` (`dea7c8c4a`). The combined PR head passed
+the full [GitHub Tests workflow](https://github.com/sorensadrgit-art/openGym/actions/runs/46633272396).
+[Web baseline](../acceptance/WEB-BASELINE.md) and
+[release candidate](../acceptance/WEB-RELEASE-CANDIDATE.md) record the revisions they tested.
 
 **Verified merged and working on main** (do not redo):
 - Beginner core EP21-EP25: experience levels, Find my plan, load finder, glossary/Term on Workout,
@@ -25,14 +26,13 @@ they disagree with this block, this block wins. Acceptance evidence: `docs/accep
   cutover/rollback runbooks in docs/deployment/.
 
 **Genuinely open (agent-executable):**
-1. Hydration logging: no code exists; extend the nutrition event model.
-2. FIT/GPX/TCX import-to-history: `lib/addon-activity.js` is preview-only; the save path is
-   `mergeImportedActivities` into `S.activities` per ADR 0001/0002.
-3. Prepared-commit ports: of the four `git cherry` "+" commits, scoped diff review found only
-   `next/EP26-mannequin-squat` 939407fd partly new (PR #175). The other three are already on main:
-   472d0adb (boot guest rule, via next/boot-wait-guest-rule), 6da303ae (Plan aria-label, superseded
-   by main's .vh pattern), afa6fa8b (docs status, already merged).
-4. Core-UX delta verification, polish/a11y pass, combined QA.
+1. Verify the final merge of the web navigation follow-up (#182) and record its exact SHA and
+   full frontend and browser results.
+2. Run hosted acceptance when disposable QA sessions are available. See the
+   [release candidate record](../acceptance/WEB-RELEASE-CANDIDATE.md) for its gates.
+
+Hydration, FIT/GPX/TCX import-to-history, and the mannequin guide fallback landed in #180.
+PRs #174, #175, #178 and #179 are superseded. The Advent search fix landed in #177 and #180.
 
 **Do NOT merge (superseded or deployment-only):** `redesign/3-workout-logging`,
 `redesign/5-exercise-sheet-accessibility-final`, `redesign/5-review-polish`,
@@ -55,7 +55,10 @@ says `importedActivities`; the canonical per-session sport store is the `S.activ
 (`lib/activities.js`). Clarify in a later docs PR.
 ## Web phase integration review (2026-12-01)
 
-The fork's draft integration combines the changes from #174, #175, #177, #178 and #179, resolving shared locale and planning-file conflicts. The individual pull requests were green in CI. Their checks did not exercise the combined tree. #176 remains a separate documentation proposal, with no accepted release verdict.
+The merged integration (#180) combines the changes from #174, #175, #177, #178 and #179.
+The [combined Linux CI run](https://github.com/sorensadrgit-art/openGym/actions/runs/46633272396)
+tested the combined tree. The follow-up for the remaining local Windows WebKit navigation
+failure is #182.
 
 The earlier combined Windows QA run reported 11,315 frontend passes and 18 failures in portability-sensitive suites, and 227 browser passes, two WebKit failures and three skips. The guest sign-in and learn-ladders failures remain browser observations at that revision. The per-PR Linux runs and isolated retries do not establish an exact-candidate pass.
 

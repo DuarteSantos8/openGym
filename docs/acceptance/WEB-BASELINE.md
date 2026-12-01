@@ -1,11 +1,8 @@
 # Web baseline acceptance — candidate d06537760
 
-Date: 2026-11-30. Status: **WEB BASELINE ACCEPTED** for the local + CI scope on `d06537760`
-(local green-except-documented Windows artifacts + CI green on the exact SHA). One E2E defect
-(guest-10) is present on `d06537760` and fixed in PR #174, pending merge. Hosted acceptance scope
-is **BLOCKED** pending owner resources; this is not a production release authorization. The
-`ironvane-baseline-1` tag is proposed on the candidate **after #174 and #175 merge** (not on bare
-`d06537760`), and awaits owner approval; no tag has been pushed.
+Date: 2026-11-30. This is the historical verification record for `d06537760`.
+GitHub CI passed at that revision, and the local browser run still reported two failures.
+For the merged integration and its sync follow-up, see [Web release candidate](WEB-RELEASE-CANDIDATE.md).
 
 ## Candidate and CI
 
@@ -60,21 +57,16 @@ backlog proposal for the owner, not started.
    rerun**. Classified flake; both runs recorded, no retry-hiding.
 2. `cloud-iphone-webkit` account "ten guest workouts survive linked sign-in": reproducible
    uncaught page error "Fetch API cannot load .../api/data due to access control checks."
-   Root-caused: a push whose failure handling threw mid-teardown leaked an unhandled rejection
-   through dropped `pushState` promises (pagehide flush, debounce timer, the `.finally` follow-up).
-   WebKit cancels the in-flight PUT on navigation. **Present on `d06537760`; fixed in PR #174**
-   (`next/push-flush-catch`, pending merge): the push boundary keeps its never-throws contract and
-   marks the copy owed; regression `useStore.push-teardown.test.jsx`; the E2E passes with the
-   change. All recorded GET/PUT `/api/data` returned 200 (no data loss). The baseline tag is
-   proposed on the post-merge candidate so the tagged revision carries the fix.
+   PR #180 added the push boundary guard and the merged tree passed Linux CI. A later Windows
+   WebKit run still reported the cancellation with that guard in place. PR #182 changes the web
+   teardown path and passed the affected guest journey on Windows WebKit in a fresh local run.
 
 ## Independent review
 
 Claude Code CLI (reviewer != implementer) reviewed the acceptance record and triage. First pass:
-CHANGES REQUIRED on the record (corrected the permission-bits label, reclassified the guest-10
-failure as open until fixed, required the CI run ID). All three addressed: label corrected,
-guest-10 fixed in #174, CI run 46403469637 cited. PR #174 itself reviewed PASS with non-blocking
-follow-ups applied.
+CHANGES REQUIRED on the historical record. It required the CI run ID, corrected the
+permission-bits label and asked for the guest-sign-in failure to stay open until verified.
+The original Linux run and newer follow-up evidence are cited separately.
 
 ## Hosted acceptance — BLOCKED (owner resources)
 
@@ -91,13 +83,8 @@ instruction; Stripe/paywall parked.
 
 ## Gate
 
-WEB BASELINE ACCEPTED for the local + CI scope above. Production promotion is separate and NOT
-authorized. Tag `ironvane-baseline-1` proposed on the candidate after #174 and #175 merge (so the
-tagged revision carries the guest-10 fix and the mannequin guide-fallback); owner approves and
-pushes. Bare `d06537760` is not tagged while the guest-10 defect is present on it.
-
-**Verification gate for the tag.** The results above cover `d06537760` only. Before
-`ironvane-baseline-1` is pushed, the exact revision to be tagged needs its own recorded evidence,
-appended here: the full SHA; GitHub `Tests / tests-ok` green on that SHA (run ID); the
-`cloud-iphone-webkit` guest-10 E2E passing on that SHA; and a local `vitest` full-suite result on
-that SHA. Without all four on the exact tagged SHA, the tag is not pushed.
+The owner approves the baseline tag `ironvane-baseline-1` after the follow-up is merged. Attach the
+full SHA of the exact merged revision, a passing GitHub run in which the full frontend suite and
+browser matrix actually ran, the passing cloud guest-sign-in journey, and the local frontend result
+for that revision. Keep hosted acceptance and real-device sync evidence in the release record.
+Production promotion requires its own approval and preflight.
