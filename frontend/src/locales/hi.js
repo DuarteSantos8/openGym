@@ -1100,7 +1100,7 @@ export default {
   'Double progression': 'डबल प्रोग्रेशन',
   'Add time': 'समय बढ़ाएँ',
   "Add time, then weight": "समय बढ़ाएँ, फिर वज़न",
-  "Work up a time range at the same weight. Hold every set through the top and the weight goes up, the time back to the bottom.": "उसी वज़न पर समय की सीमा बढ़ाएँ। हर सेट ऊपरी सीमा तक टिका तो वज़न बढ़ेगा और समय फिर निचली सीमा से शुरू होगा।",
+  "Work up a time range at the same weight. Hold every set through the top and the weight goes up, the time back to the bottom.": "उसी वज़न पर समय के लक्ष्य को सीमा के अंदर बढ़ाएँ। हर सेट ऊपरी सीमा तक टिका तो वज़न बढ़ेगा और समय फिर निचली सीमा से शुरू होगा।",
   "Seconds from": "सेकंड से",
   "Seconds up to": "सेकंड तक",
   "Every set held {0}s. Same weight, {1}s this time.": "हर सेट {0} सेकंड टिका। वही वज़न, इस बार {1} सेकंड।",

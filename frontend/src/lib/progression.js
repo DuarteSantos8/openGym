@@ -650,14 +650,17 @@ export function nextPrescription(S, cfg, routine) {
     return { policy, kind: 'hold', ...held, reps: cfg.reps || undefined, why }
   }
 
-  const stalls = stallCount(sessions, policy)
+  // timeDouble climbs a loaded hold only; an unloaded hold or an assistance machine falls to the
+  // plain timed rule below, so its misses are counted the plain way (no "beat the best" escape).
+  const climbsTime = mode === 'time' && policy === 'timeDouble' && last.weight > 0 && !assisted
+  const stalls = stallCount(sessions, policy === 'timeDouble' && !climbsTime ? 'time' : policy)
   const deloadAt = DELOAD_AFTER[policy] || 3
 
   // Add time, then weight (timeDouble): the hold climbs its range at one weight, and the top in
   // every set raises the weight and starts the range again. A loaded hold only: a plank with no
   // weight to climb keeps the plain timed rule below, and an assistance machine's help goes the other
   // way, so it is not climbed here either.
-  if (mode === 'time' && policy === 'timeDouble' && last.weight > 0 && !assisted) {
+  if (climbsTime) {
     const range = normalizeSecRange(cfg.sec, cfg.secMin, inc)
     const top = range.sec
     const bottom = range.secMin
@@ -666,11 +669,12 @@ export function nextPrescription(S, cfg, routine) {
     // next bell the lifter owns.
     const wStep = defaultIncrement(cfg.id, unit)
     const heavier = weight => (owned ? ownedUp(owned, weight) ?? weight : addStep(weight, wStep, wStep))
-    const lighter = weight => (owned ? ownedDeload(owned, weight, DELOAD_FACTOR) : deloadTo(weight, wStep))
+    // A load already under one step has no lower grid point: keep it, never "deload" upward.
+    const lighter = weight => (owned ? ownedDeload(owned, weight, DELOAD_FACTOR) : Math.min(weight, deloadTo(weight, wStep)))
     // The goal the last session was held to, inside today's range (a session from before the range
     // was set starts where it stands).
     const aim = Math.min(top, Math.max(bottom, last.goal || bottom))
-    if (last.ok && aim >= top) {
+    if (last.ok && (aim >= top || last.low >= top)) {
       if (topped(w)) return toppedOut(w, { sec: top })
       const up = heavier(w)
       const by = owned ? Math.round((up - w) * 100) / 100 : wStep

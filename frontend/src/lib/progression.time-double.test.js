@@ -197,3 +197,33 @@ describe('timeDouble: an unloaded hold keeps the plain timed rule', () => {
     expect(p.weight).toBeUndefined()
   })
 })
+
+describe('timeDouble: review follow-ups', () => {
+  it('counts an unloaded hold\'s misses the plain way, so three short holds deload', () => {
+    const plank = { ...cfg, weight: 0 }
+    const p = nextPrescription(hist(
+      { goal: 40, w: 0, rows: [[30], [30]] },
+      { goal: 40, w: 0, rows: [[31], [31]] },
+      { goal: 40, w: 0, rows: [[32], [32]] }
+    ), plank)
+    expect(p.kind).toBe('deload')
+    expect(p.sec).toBe(35)
+  })
+
+  it('never deloads a load already under one step upward', () => {
+    const p = nextPrescription(hist(
+      { goal: 30, w: 1, rows: [[22], [22]] },
+      { goal: 30, w: 1, rows: [[21], [21]] },
+      { goal: 30, w: 1, rows: [[20], [20]] }
+    ), { ...cfg, weight: 1 })
+    expect(p.kind).toBe('deload')
+    expect(p.weight).toBeLessThanOrEqual(1)
+  })
+
+  it('raises the weight when every set held the top, even if the goal was lower', () => {
+    const p = nextPrescription(hist({ goal: 30, rows: [[40], [40]] }), cfg)
+    expect(p.kind).toBe('up')
+    expect(p.sec).toBe(30)
+    expect(p.weight).toBeGreaterThan(20)
+  })
+})

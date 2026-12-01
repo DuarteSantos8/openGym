@@ -1105,7 +1105,7 @@ export default {
   "Seconds up to": "Saniye üst sınırı",
   "Every set held {0}s. Same weight, {1}s this time.": "Her set {0} sn tutuldu. Aynı ağırlık, bu sefer {1} sn.",
   "Held the top of the range in every set. {0} {1} more, back to {2}s.": "Her sette aralığın üstü tutuldu. {0} {1} daha, {2} sn’ye geri.",
-  "Stuck for {0} sessions. Deload to {1} {2}, holding {3}s.": "{0} antrenmandır ilerleme yok. Ağırlığı {1} {2} indir, {3} sn tut.",
+  "Stuck for {0} sessions. Deload to {1} {2}, holding {3}s.": "{0} antrenmandır ilerleme yok. Ağırlığı {1} {2} seviyesine indir, {3} sn tut.",
   "Came up short last time. Same weight and time again ({0} of {1} to go).": "Geçen sefer kısa kaldı. Aynı ağırlık ve aynı süre yine ({1} içinden {0} kaldı).",
   'Targets stay where you set them.': 'Hedefler senin belirlediğin gibi kalır.',
   'Hit every rep in every set and the weight goes up. Repeated misses trigger a deload.': 'Her sette her tekrarı tamamlarsan ağırlık artar. Üst üste başarısızlık bir deload getirir.',

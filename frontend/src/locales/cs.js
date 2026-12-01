@@ -1142,7 +1142,7 @@ export default {
   'Double progression': 'Dvojitá progrese',
   'Add time': 'Přidávání času',
   "Add time, then weight": "Přidat čas, pak váhu",
-  "Work up a time range at the same weight. Hold every set through the top and the weight goes up, the time back to the bottom.": "Zvyšujte časový rozsah při stejné váze. Když každá série vydrží horní hranici, váha se zvedne a čas se vrátí na spodní hranici.",
+  "Work up a time range at the same weight. Hold every set through the top and the weight goes up, the time back to the bottom.": "Při stejné váze prodlužujte čas výdrže v rámci rozsahu. Když každá série vydrží horní hranici, váha se zvedne a čas se vrátí na spodní hranici.",
   "Seconds from": "Sekundy od",
   "Seconds up to": "Sekundy až",
   "Every set held {0}s. Same weight, {1}s this time.": "Každá série držena {0} s. Stejná váha, tentokrát {1} s.",

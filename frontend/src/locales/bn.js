@@ -1185,7 +1185,7 @@ export default {
   'Double progression': 'ডাবল প্রগ্রেশন',
   'Add time': 'সময় যোগ করুন',
   "Add time, then weight": "সময় যোগ করুন, তারপর ওজন",
-  "Work up a time range at the same weight. Hold every set through the top and the weight goes up, the time back to the bottom.": "একই ওজনে সময়ের পরিসর বাড়ান। প্রতিটি সেট শীর্ষে ধরে রাখলে ওজন বাড়ে, সময় আবার নিচ থেকে শুরু হয়।",
+  "Work up a time range at the same weight. Hold every set through the top and the weight goes up, the time back to the bottom.": "একই ওজনে পরিসরের মধ্যে ধরে রাখার সময় বাড়ান। প্রতিটি সেট শীর্ষে ধরে রাখলে ওজন বাড়ে, সময় আবার নিচ থেকে শুরু হয়।",
   "Seconds from": "সেকেন্ড থেকে",
   "Seconds up to": "সেকেন্ড পর্যন্ত",
   "Every set held {0}s. Same weight, {1}s this time.": "প্রতিটি সেট {0} সেকেন্ড ধরা হয়েছে। একই ওজন, এবার {1} সেকেন্ড।",
