@@ -5864,4 +5864,5 @@ export default {
   "{0} looks off. Check it again?": "{0} ser forkert ud. Tjek det igen?",
   "Body composition scan": "Kropsanalyse",
   "Add your height once in Tools and the BMI fills in.": "Indtast din højde én gang i Værktøjer, så udfyldes BMI.",
+  "BMI": "BMI",
 }

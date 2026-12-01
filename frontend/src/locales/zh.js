@@ -5924,4 +5924,5 @@ export default {
   "{0} looks off. Check it again?": "{0}看起来不太对，要再检查一次吗？",
   "Body composition scan": "身体成分检测",
   "Add your height once in Tools and the BMI fills in.": "在“工具”里填一次身高，BMI 就会自动算出来。",
+  "BMI": "BMI",
 }

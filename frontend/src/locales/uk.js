@@ -5921,4 +5921,5 @@ export default {
   "{0} looks off. Check it again?": "{0}: значення виглядає дивно. Перевірити ще раз?",
   "Body composition scan": "Аналіз складу тіла",
   "Add your height once in Tools and the BMI fills in.": "Вкажіть зріст один раз в Інструментах, і ІМТ заповниться.",
+  "BMI": "ІМТ",
 }

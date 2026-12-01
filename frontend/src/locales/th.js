@@ -5935,4 +5935,5 @@ export default {
   "{0} looks off. Check it again?": "{0} ดูแปลกๆ ตรวจอีกครั้งไหม?",
   "Body composition scan": "วัดองค์ประกอบร่างกาย",
   "Add your height once in Tools and the BMI fills in.": "ใส่ส่วนสูงครั้งเดียวในเครื่องมือ แล้ว BMI จะคำนวณให้เอง",
+  "BMI": "BMI",
 }

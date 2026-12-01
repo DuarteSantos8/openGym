@@ -5890,4 +5890,5 @@ export default {
   "{0} looks off. Check it again?": "{0} có vẻ không đúng. Kiểm tra lại nhé?",
   "Body composition scan": "Đo thành phần cơ thể",
   "Add your height once in Tools and the BMI fills in.": "Nhập chiều cao một lần trong Công cụ là BMI tự điền.",
+  "BMI": "BMI",
 };

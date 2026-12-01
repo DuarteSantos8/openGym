@@ -5924,4 +5924,5 @@ export default {
   "{0} looks off. Check it again?": "{0} 값이 이상해 보여요. 다시 확인할까요?",
   "Body composition scan": "체성분 검사",
   "Add your height once in Tools and the BMI fills in.": "도구에서 키를 한 번 입력하면 BMI가 채워져요.",
+  "BMI": "BMI",
 }

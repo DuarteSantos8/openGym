@@ -189,3 +189,29 @@ describe('the scan weight', () => {
     expect(useStore.getState().S.bodyweight.map(b => b.w)).toEqual([72.5])
   })
 })
+
+describe('saving a check-in leaves alone what was not touched', () => {
+  it('a day weigh-in shown in the form is not rewritten', () => {
+    // 'avg' of two readings is 80.25, shown as 80.3: saving must not file an 80.3.
+    const day = { d: todayISO(), w: 80.25, t: 2, ins: [{ id: 'a', at: '07:00', w: 80, t: 1 }, { id: 'b', at: '20:00', w: 80.5, t: 2 }] }
+    seed({ bwDaily: 'avg', measurementEnabled: ['skeletalMuscle'], bodyweight: [day] })
+    act(() => measurementLogSheet())
+    const form = topSheet()
+    setValue(field(form, 'Skeletal muscle mass'), '35')
+    click(form, 'Save')
+    expect(useStore.getState().S.bodyweight[0].ins.map(r => r.w)).toEqual([80, 80.5])
+  })
+
+  it('a value stored to the gram keeps it when only the note changes', () => {
+    seed({ unit: 'kg', measurementEnabled: ['skeletalMuscle'], measurements: [{ d: '2026-11-01', t: 1, skeletalMuscle: 35.017, other: [] }] })
+    act(() => measurementLogSheet('2026-11-01'))
+    const form = topSheet()
+    act(() => {
+      const ta = form.querySelector('textarea')
+      Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value').set.call(ta, 'after the holidays')
+      ta.dispatchEvent(new Event('input', { bubbles: true }))
+    })
+    click(form, 'Save')
+    expect(entries()[0]).toMatchObject({ skeletalMuscle: 35.017, note: 'after the holidays' })
+  })
+})

@@ -5924,4 +5924,5 @@ export default {
   "{0} looks off. Check it again?": "{0} tuhaf görünüyor. Tekrar kontrol edilsin mi?",
   "Body composition scan": "Vücut analizi",
   "Add your height once in Tools and the BMI fills in.": "Boyunu Araçlar’a bir kez gir, VKİ kendiliğinden dolsun.",
+  "BMI": "VKİ",
 }

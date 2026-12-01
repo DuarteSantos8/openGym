@@ -9,6 +9,7 @@ import {
 import { bodyCSV } from './export-csv.js'
 import { parseBodyweight } from './import-csv.js'
 import { lastLogged, checkinLabel } from './checkin-reminder.js'
+import * as serverReminder from '../../../api/checkin-reminder.js'
 
 const segments = ['ArmLeft', 'ArmRight', 'Trunk', 'LegLeft', 'LegRight']
 
@@ -107,5 +108,12 @@ describe('the scan weight and BMI', () => {
     expect(dayBmi({ unit: 'lb', heightCm: 180, bodyweight: [{ d: '2026-11-01', w: 176.4, t: 1 }] }, '2026-11-01')).toBe(24.7)
     expect(dayBmi({ unit: 'kg', bodyweight }, '2026-11-01')).toBeNull()
     expect(bmiSeries({ unit: 'kg', bodyweight })).toEqual([])
+  })
+})
+
+describe('the server copy of the scan reminder', () => {
+  it('names the same scan fields as the app', () => {
+    expect(serverReminder.SCAN_KEY).toBe(SCAN_KEY)
+    expect([...serverReminder.SCAN_KEYS].sort()).toEqual([...SCAN_KEYS].sort())
   })
 })

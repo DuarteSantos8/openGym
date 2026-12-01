@@ -52,6 +52,9 @@ export const MEASUREMENT_KEYS = ['neck', 'shoulders', 'chest', 'waist', 'hips', 
   'fatMass', 'skeletalMuscle', 'leanMass', 'bodyWater', 'protein', 'minerals', 'visceralFat', 'bmr', 'compScore',
   'leanArmLeft', 'leanArmRight', 'leanTrunk', 'leanLegLeft', 'leanLegRight', 'fatArmLeft', 'fatArmRight', 'fatTrunk', 'fatLegLeft', 'fatLegRight'];
 
+// The member's own form refuses these outside their range (frontend lib/measurements.js RANGE).
+const MEASUREMENT_RANGE = { visceralFat: [0, 60], compScore: [0, 150], bmr: [300, 6000] };
+
 function cleanRoutine(r) {
   if (!isMap(r)) throw bad('routine must be an object');
   const name = text(r.name, 80);
@@ -107,7 +110,9 @@ export function cleanOps(raw) {
         const values = {};
         for (const [k, v] of Object.entries(o.values)) {
           if (!MEASUREMENT_KEYS.includes(k)) throw bad('unknown measurement ' + k);
-          if (!finite(v, 0, k === 'bmr' ? 10000 : 1000)) throw bad('a measurement is a number');
+          // A number, never null or '' (which Number() reads as 0), in what a person can have.
+          const [lo, hi] = MEASUREMENT_RANGE[k] || [0, 1000];
+          if (typeof v === 'boolean' || v == null || String(v).trim() === '' || !finite(v, lo, hi)) throw bad('a measurement is a number');
           values[k] = Math.round(+v * 100) / 100;
         }
         if (!Object.keys(values).length) throw bad('nothing measured');

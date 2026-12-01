@@ -23,6 +23,10 @@ test('cleanOps lets only the whitelist through, cleaned', () => {
   assert.deepEqual(cleanOps([{ op: 'measurement.put', d: '2026-11-02', values: { skeletalMuscle: 35.2, fatTrunk: 8.1, visceralFat: 7, bmr: 1650 } }])[0].values,
     { skeletalMuscle: 35.2, fatTrunk: 8.1, visceralFat: 7, bmr: 1650 });
   assert.throws(() => cleanOps([{ op: 'measurement.put', d: '2026-11-02', values: { fatMass: 5000 } }]), /a measurement is a number/);
+  // The member form's ranges, and never a null or an empty string read as 0.
+  for (const values of [{ visceralFat: 999 }, { compScore: 999 }, { bmr: 50 }, { visceralFat: null }, { waist: '' }, { compScore: true }])
+    assert.throws(() => cleanOps([{ op: 'measurement.put', d: '2026-11-02', values }]), /a measurement is a number/, JSON.stringify(values));
+  assert.deepEqual(cleanOps([{ op: 'measurement.put', d: '2026-11-02', values: { visceralFat: 0 } }])[0].values, { visceralFat: 0 });
   assert.throws(() => cleanOps(Array.from({ length: 21 }, () => ({ op: 'routine.remove', id: 'r1' }))), /at most 20/);
   const [r] = cleanOps([{ op: 'routine.put', routine: { name: ' Legs ', ex: [{ id: 'squat', video: 'x' }], photo: 'y', _by: { kind: 'trainer', id: 'fake' } } }]);
   assert.equal(r.routine.name, 'Legs');

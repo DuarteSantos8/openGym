@@ -68,6 +68,9 @@ function MeasurementLog({ sourceDate, close }) {
   const pickDate = d => { setDate(d); if (!weightTouched) setWeight(dayWeight(S, d)) }
   const bmiNow = bmiFromWeight(S, weight)
   const [values, setValues] = useState(() => Object.fromEntries(fields.map(f => [f.key, shownValue(source, f, units)])))
+  // What the form opened with: a field left as it was keeps its stored value to the gram, not the
+  // rounded number it shows (a kg/lb or cm/in switch since would otherwise shift it on every save).
+  const [opened] = useState(values)
   const [note, setNote] = useState(source?.note || '')
 
   const save = () => {
@@ -89,6 +92,7 @@ function MeasurementLog({ sourceDate, close }) {
     base.t = source && date === source.d ? source.t : (date === todayISO() ? Date.now() : new Date(date + 'T12:00:00').getTime())
     for (const field of fields) {
       const raw = values[field.key]
+      if (source && raw === opened[field.key]) continue
       const shown = measurementUnit(units, field)
       const percent = shown === '%'
       const value = raw == null || (raw === 0 && !zeroIsReading(shown)) ? null : Math.round(+raw * 10) / 10
@@ -110,8 +114,9 @@ function MeasurementLog({ sourceDate, close }) {
     }
     const cleanNote = note.trim().slice(0, MEASUREMENT_NOTE_MAX)
     if (cleanNote) base.note = cleanNote; else delete base.note
-    // The scan's weight, when it is new or changed: emptied, the weigh-in stays (delete it in Body weight).
-    const w = hasComp && weight > 0 ? Math.round(weight * 10) / 10 : null
+    // The scan's weight, only when typed here (one shown and left alone is the day's own weigh-in,
+    // never rewritten); emptied, the weigh-in stays (delete it in Body weight).
+    const w = hasComp && weightTouched && weight > 0 ? Math.round(weight * 10) / 10 : null
     const newWeight = w != null && w !== dayWeight(S, date) ? w : null
     if (newWeight != null && newWeight > (S.unit === 'lb' ? 1500 : 700)) { toast(t('That looks too heavy. Keep it at {0} or less.', (S.unit === 'lb' ? '1500' : '700') + ' ' + S.unit)); return }
     const hasValues = measurementEntryHasValues(base) || !!cleanNote
@@ -155,7 +160,7 @@ function MeasurementLog({ sourceDate, close }) {
             </span>
           </label>,
           <div className="measure-field" key="scan:bmi">
-            <span>BMI</span>
+            <span>{t('BMI')}</span>
             <span className="measure-input measure-derived" aria-live="polite"><span className="num">{bmiNow != null ? fmtNum(bmiNow) : '–'}</span></span>
           </div>,
           !heightOf(S) && <div className="measure-hint small dim" key="scan:height">{t('Add your height once in Tools and the BMI fills in.')}</div>,
@@ -427,7 +432,7 @@ export default function Measurements() {
           </div>
         </div>
         {(previewFields.length > 0 || bp || bmi != null) && <div className="measure-preview">
-          {bmi != null && <span>BMI <b>{fmtNum(bmi)}</b></span>}
+          {bmi != null && <span>{t('BMI')} <b>{fmtNum(bmi)}</b></span>}
           {bp && bpText(bp) && <span>{t('Blood pressure')} <b>{bpText(bp)}</b></span>}
           {bp?.pulse != null && <span>{t('Pulse')} <b>{bp.pulse}</b></span>}
           {previewFields.map(({ field: f, value }) => <span key={f.key}>{t(f.label)} <b>{withUnit(value, fieldUnit(f, units))}</b></span>)}</div>}

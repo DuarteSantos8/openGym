@@ -5927,4 +5927,5 @@ export default {
   "{0} looks off. Check it again?": "{0} furcsának tűnik. Ellenőrzöd újra?",
   "Body composition scan": "Testösszetétel-mérés",
   "Add your height once in Tools and the BMI fills in.": "Add meg egyszer a magasságod az Eszközökben, és a BMI kitöltődik.",
+  "BMI": "BMI",
 }

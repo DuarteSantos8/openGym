@@ -5890,4 +5890,5 @@ export default {
   "{0} looks off. Check it again?": "{0} درست به نظر نمی‌رسد. دوباره بررسی شود؟",
   "Body composition scan": "آنالیز ترکیب بدن",
   "Add your height once in Tools and the BMI fills in.": "قدت را یک بار در ابزارها وارد کن تا BMI خودش حساب شود.",
+  "BMI": "BMI",
 }

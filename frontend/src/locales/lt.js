@@ -5920,4 +5920,5 @@ export default {
   "{0} looks off. Check it again?": "{0} atrodo keistai. Patikrinti dar kartą?",
   "Body composition scan": "Kūno sudėties analizė",
   "Add your height once in Tools and the BMI fills in.": "Vieną kartą įveskite ūgį Įrankiuose ir KMI užsipildys.",
+  "BMI": "KMI",
 }

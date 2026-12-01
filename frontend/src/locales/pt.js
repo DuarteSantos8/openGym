@@ -5924,4 +5924,5 @@ export default {
   "{0} looks off. Check it again?": "{0} parece estranho. Verificar outra vez?",
   "Body composition scan": "Análise de composição corporal",
   "Add your height once in Tools and the BMI fills in.": "Adiciona a tua altura uma vez em Ferramentas e o IMC preenche-se.",
+  "BMI": "IMC",
 }

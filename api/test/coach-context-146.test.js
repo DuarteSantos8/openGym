@@ -41,6 +41,13 @@ test('measurements: latest and about eight weeks before, health keys and junk le
   assert.ok(!m.some(x => ['bpSys', 'bpDia', 'pulse', 't', 'note'].includes(x.key)));
 });
 
+test('measurements: a scan keeps its metabolic rate, and one day comes in key order', () => {
+  const S = { measurements: [{ d: day(70), waist: 90 }, { d: day(3), bmr: 1650, skeletalMuscle: 35, fatTrunk: 8, waist: 86 }] };
+  const m = measurementsOf(S, NOW);
+  assert.deepEqual(m.map(x => x.key), ['bmr', 'fatTrunk', 'skeletalMuscle', 'waist']);
+  assert.equal(m[0].last, 1650);
+});
+
 test('health: check-ins of two weeks, bounded vitals, the latest blood pressure', () => {
   const S = {
     dayForm: { [day(1)]: { sleep: 2, energy: 3, sore: 9, stress: 4 }, [day(30)]: { sleep: 5 }, bogus: { sleep: 1 } },

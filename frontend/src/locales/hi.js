@@ -5924,4 +5924,5 @@ export default {
   "{0} looks off. Check it again?": "{0} ठीक नहीं लग रहा। फिर से जांचें?",
   "Body composition scan": "शरीर संरचना स्कैन",
   "Add your height once in Tools and the BMI fills in.": "टूल्स में एक बार अपनी लंबाई डालें, BMI अपने आप भर जाएगा।",
+  "BMI": "BMI",
 }

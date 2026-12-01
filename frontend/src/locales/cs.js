@@ -5890,4 +5890,5 @@ export default {
   "{0} looks off. Check it again?": "{0} vypadá divně. Zkontrolovat znovu?",
   "Body composition scan": "Analýza složení těla",
   "Add your height once in Tools and the BMI fills in.": "Zadejte jednou výšku v Nástrojích a BMI se doplní.",
+  "BMI": "BMI",
 }
