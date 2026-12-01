@@ -10,12 +10,9 @@ import { DEMO } from '../lib/demo.js'
 import { useEffect, useRef, useState } from 'react'
 import { useStore } from '../store/useStore.js'
 import { todayISO, isoOf } from '../lib/format.js'
-import { effectiveRoutines } from '../lib/history.js'
 import { EXIDX } from '../lib/exercises.js'
 import { exerciseNameFor, exerciseNameClass } from '../lib/i18n-core.js'
-import { todayNow } from '../lib/police/today-now.js'
 import { buildCombinedEntries } from '../lib/session-merge.js'
-import { runForRoutine } from '../lib/police/run-routines.js'
 import { runById, runMinutes } from '../lib/police/runs.js'
 import { runLengthSheet } from './RunLength.jsx'
 import { menuSheet, exercisePicker, dayOverrideSheet, confirmSheet, startFlow } from '../sheets.jsx'
@@ -28,6 +25,7 @@ import { swallowNextClick } from '../lib/swallow-click.js'
 import { useUI } from '../store/useUI.js'
 import { mondayOf, weekDays } from '../lib/police/week-edit.js'
 import { shareWeekSheet } from './ShareWeek.jsx'
+import { dayInfo } from '../lib/police/day-info.js'
 
 /** Sets and reps (or seconds) of one exercise in a routine, as a plan: two steppers and Save. */
 function SetsReps({ close, r, i, ex }) {
@@ -69,16 +67,8 @@ const label = (iso, today) => (iso === today ? 'Today' : iso === shiftISO(today,
 // A day's short word on a tile: Today, Tmrw, or Mon, Tue.
 const dayWord = (iso, today) => (iso === today ? 'Today' : iso === shiftISO(today, 1) ? 'Tmrw' : new Date(iso + 'T12:00:00').toLocaleDateString(undefined, { weekday: 'short' }))
 
-/** What a day is, as the schedule has it: name, minutes, kind, its gym routines, done. */
-export function dayInfo(S, iso) {
-  const now = todayNow(S, iso)
-  const routines = effectiveRoutines(S, iso)
-  const runs = routines.map(r => runForRoutine(S.police || {}, r.id, iso)).filter(Boolean)
-  const gym = routines.filter(r => !runForRoutine(S.police || {}, r.id, iso))
-  const kind = gym.length ? 'gym' : runs.length ? (/walk/i.test(runs[0].name) ? 'walk' : 'run') : 'rest'
-  const trained = now.logged.length > 0
-  return { iso, name: now.name || 'Rest', minutes: now.minutes, kind, gym, runs, done: trained && (now.done || !routines.length), trained }
-}
+// What a day is lives in lib/police/day-info.js (the Road reads it too); kept here for ShareWeek.
+export { dayInfo }
 
 /** Where to move item `from` so it lands in front of `to` (or last, for `to` past the end). */
 export function moveTo(list, from, to) {

@@ -195,6 +195,12 @@ const P = {
   // The gym map (1.4.4): "I'm here right now" (a location arrow) and "Open in Google Maps".
   location: <path d="M19.8 4.2 4.6 10.5l6.5 2.4 2.4 6.5 6.3-15.2Z" />,
   map: <path d="M3.8 6.5 9 4.6l6 2.2 5.2-1.9v12.6L15 19.4l-6-2.2-5.2 1.9V6.5ZM9 4.6v12.6M15 6.8v12.6" />,
+  // BadgeFit's Road, crew, stripes (weeks on plan) and the shift arrow (a day moved later).
+  road: <><path d="M9 4 3.5 6.3v13.4L9 17.4l6 2.3 5.5-2.3V4L15 6.3 9 4Z" /><path d="M9 4v13.4M15 6.3v13.4" /></>,
+  crew: <><circle cx="9" cy="8.5" r="3.2" /><path d="M3.5 19.5c.6-3.3 2.8-5 5.5-5s4.9 1.7 5.5 5" /><circle cx="16.8" cy="9.6" r="2.6" /><path d="M15.7 14.7c2.4-.3 4.3 1.2 4.8 4.4" /></>,
+  stripes: <path d="m5 9.5 7-4 7 4M5 14l7-4 7 4M5 18.5l7-4 7 4" />,
+  shift: <><rect x="4" y="5.5" width="16" height="14.5" rx="2.5" /><path d="M4 10h16M8.5 3.5v4M15.5 3.5v4M9.5 15h5.5M13 13l2 2-2 2" /></>,
+  badge: <><path d="M12 3 4.8 5.8v5.7c0 4.2 3 7.8 7.2 9.1 4.2-1.3 7.2-4.9 7.2-9.1V5.8L12 3Z" /><path d="m12 8 1.3 2.6 2.9.4-2.1 2 .5 2.9L12 14.5l-2.6 1.4.5-2.9-2.1-2 2.9-.4L12 8Z" fill="currentColor" stroke="none" /></>,
   // copy to the clipboard: two overlapping sheets
   copy: <><rect x="8.4" y="8.4" width="11.6" height="11.6" rx="2.4" /><path d="M15.6 8.4v-2A2.4 2.4 0 0 0 13.2 4H6.4A2.4 2.4 0 0 0 4 6.4v6.8a2.4 2.4 0 0 0 2.4 2.4h2" /></>,
   // a passkey (key is the password, lock is "stays on this device")

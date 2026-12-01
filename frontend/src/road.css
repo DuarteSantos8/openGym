@@ -1,0 +1,197 @@
+/* The Road (components/Road.jsx), its day sheet (DaySheet.jsx), the run shape (RunShape.jsx) and the
+   pass moment (AfterTest.jsx). The app's own surfaces and text colours, so it follows light and
+   dark; BadgeFit's gold and navy for the road itself. */
+.rd{--rd-gold:#ffc629;--rd-gold-ink:#8a5a00;--rd-navy:#0d1b33;--rd-navy-2:#183463;--rd-line:rgba(120,130,150,.28);padding-bottom:110px}
+:root:not([data-theme="light"]) .rd{--rd-gold-ink:#ffc629;--rd-line:rgba(160,170,190,.25)}
+.rd-top{display:flex;justify-content:space-between;align-items:center;padding:6px 2px 2px}
+.rd-right{display:flex;gap:10px;align-items:center}
+.rd-chip{display:inline-flex;align-items:center;gap:6px;border:0;border-radius:999px;padding:8px 14px 8px 10px;font-weight:700;font-size:16px;background:var(--surface-2,var(--surface));color:var(--label);box-shadow:0 2px 14px rgba(0,0,0,.08)}
+.rd-chip svg{font-size:20px;color:var(--rd-gold-ink)}
+.rd-hero{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;margin:10px 4px 14px}
+.rd-count{min-width:0;display:flex;flex-direction:column}
+.rd-big{font-family:ui-serif,"New York",Georgia,serif;font-weight:500;font-size:60px;line-height:.92;letter-spacing:-.02em}
+.rd-big small{font-size:20px;margin-left:6px;color:var(--label-2);letter-spacing:0}
+.rd-sub{color:var(--label-2);font-size:14px;margin-top:8px}
+.rd-set{display:inline-flex;align-items:center;gap:8px;border:0;border-radius:999px;padding:12px 18px;background:var(--acc);color:var(--on-acc,#111);font-weight:700;font-size:16px}
+.rd-pips{display:flex;flex-direction:column;align-items:flex-end;gap:6px;border:0;background:none;padding:0;color:var(--label)}
+.rd-pip-row{display:flex;gap:4px;align-items:flex-end}
+.rd-pip{width:12px;height:28px;border-radius:5px;background:var(--rd-line);position:relative;overflow:hidden;display:block}
+.rd-pip i{position:absolute;left:0;right:0;bottom:0;background:var(--rd-gold);display:block}
+.rd-pip.at i{background:#23a35d}
+.rd-pips small{font-size:12px;color:var(--label-2);font-variant-numeric:tabular-nums}
+.rd-muster{display:flex;align-items:center;gap:12px;width:100%;background:linear-gradient(160deg,var(--rd-navy-2),var(--rd-navy) 75%);color:#fff;border:0;border-radius:22px;padding:12px 12px 12px 10px;margin-bottom:12px;text-align:left;box-shadow:0 8px 24px rgba(13,27,51,.22)}
+.rd-mh{flex:none;width:52px;height:52px;border-radius:50%;background:rgba(255,255,255,.1);display:grid;place-items:center}
+.rd-mt{min-width:0;display:block;flex:1}
+.rd-mt small{display:block;font-size:11px;letter-spacing:.13em;text-transform:uppercase;color:#ffc629;font-weight:700}
+.rd-mt span{display:block;font-size:15.5px;line-height:1.3;margin-top:3px}
+.rd-mgo{flex:none;width:36px;height:36px;border-radius:50%;background:rgba(255,255,255,.13);display:grid;place-items:center;font-size:17px}
+.rd-week{display:flex;align-items:center;justify-content:space-between;margin:6px 6px 0;font-size:14px;color:var(--label-2)}
+.rd-week b{color:var(--label);font-size:14.5px}
+.rd-ticks{display:flex;gap:4px;align-items:center}
+.rd-ticks span{width:20px;height:20px;border-radius:50%;background:var(--rd-line);display:grid;place-items:center;color:#5a3d00;font-size:12px}
+.rd-ticks span.on{background:var(--rd-gold)}
+.rd-ticks em{font-style:normal;margin-left:6px;font-weight:700;color:var(--rd-gold-ink);display:flex;align-items:center;gap:2px}
+.rd-ticks.big{justify-content:center;margin:6px 0 12px}
+.rd-ticks.big span{width:30px;height:30px;font-size:16px}
+/* The road: a grid row per stop, the circle in the middle column, its words beside it. */
+.rd-road{position:relative;padding:12px 0 18px}
+.rd-path{position:absolute;left:0;top:0;pointer-events:none;overflow:visible;z-index:0}
+.rd-path .grey{fill:none;stroke:var(--rd-line);stroke-width:5;stroke-linecap:round;stroke-dasharray:1 11}
+.rd-path .gold{fill:none;stroke:var(--rd-gold);stroke-width:6;stroke-linecap:round}
+.rd-row{position:relative;z-index:1;display:grid;grid-template-columns:minmax(0,1fr) 88px minmax(0,1fr);align-items:center;min-height:82px}
+.rd-row.big{min-height:110px}
+.rd-lab{font-size:13px;line-height:1.25;min-width:0}
+.rd-lab.l{text-align:right;padding-right:10px}
+.rd-lab.r{padding-left:10px}
+.rd-lab b{display:block;font-size:15px}
+.rd-lab.t b{font-family:ui-serif,"New York",Georgia,serif;font-weight:600;font-size:20px}
+.rd-lab span{color:var(--label-2)}
+.rd-tag{display:inline-block;font-size:10px;font-weight:800;letter-spacing:.11em;text-transform:uppercase;color:var(--rd-gold-ink);background:rgba(255,198,41,.22);padding:2px 7px;border-radius:6px;margin-bottom:3px}
+.rd-mini{display:block;width:100px;margin-top:5px}
+.rd-lab.l .rd-mini{margin-left:auto}
+.rd-nd{justify-self:center;width:56px;height:56px;border-radius:50%;border:0;display:grid;place-items:center;transform:translateX(var(--x,0px));background:var(--surface-2,var(--surface));color:var(--label);box-shadow:0 3px 0 rgba(120,130,150,.35),0 8px 16px rgba(0,0,0,.08);padding:0;font-size:24px}
+.rd-nd:active{transform:translateX(var(--x,0px)) scale(.94)}
+.rd-nd.done{background:var(--rd-gold);color:#5a3d00;box-shadow:0 3px 0 #d9a300}
+.rd-nd.today{width:78px;height:78px;background:var(--rd-gold);color:#3d2900;font-size:32px;animation:rd-pulse 2.2s ease-in-out infinite}
+.rd-nd.rest{width:36px;height:36px;font-size:16px;color:var(--label-2);box-shadow:none;background:var(--rd-line)}
+.rd-nd.missed{box-shadow:none;background:transparent;border:2px dashed var(--rd-line);color:var(--label-2)}
+.rd-nd.k-test{width:86px;height:86px;background:var(--rd-navy);color:#ffc629;box-shadow:0 4px 0 #050b18;font-size:40px}
+.rd-nd.k-next{background:var(--rd-line);color:var(--label-2);box-shadow:none}
+.rd-nd.k-next.open{background:var(--surface-2,var(--surface));color:var(--rd-navy);box-shadow:0 0 0 3px #23a35d}
+@keyframes rd-pulse{0%,100%{box-shadow:0 4px 0 #d9a300,0 0 0 6px rgba(255,198,41,.3)}50%{box-shadow:0 4px 0 #d9a300,0 0 0 15px rgba(255,198,41,0)}}
+.rd-token{position:absolute;left:0;top:0;z-index:3;border:0;background:none;padding:0;transition:transform .75s cubic-bezier(.3,1.35,.5,1);filter:drop-shadow(0 3px 4px rgba(13,27,51,.28))}
+.rd-token.hop .hb{animation:rd-hop .75s ease}
+@keyframes rd-hop{0%,100%{transform:translateY(0)}45%{transform:translateY(-30px) rotate(-8deg)}}
+.rd-after{margin:4px 0 10px}
+/* The stripes sheet. */
+.rd-ss{text-align:center;padding-bottom:8px}
+.rd-ss-i{font-size:34px;color:var(--rd-gold-ink,#8a5a00)}
+.rd-ss h3{font-family:ui-serif,"New York",Georgia,serif;font-weight:500;font-size:52px;margin:0}
+.rd-ss p{color:var(--label-2);font-size:15px;line-height:1.45;max-width:320px;margin:0 auto 12px}
+.rd-pass{display:inline-flex;align-items:center;gap:8px;border:0;border-radius:999px;padding:12px 18px;background:var(--surface-2,var(--surface));color:var(--label);font-weight:600;font-size:15px;box-shadow:0 2px 12px rgba(0,0,0,.08)}
+.rd-ss-on{display:flex;align-items:center;justify-content:center;gap:6px;font-weight:600}
+/* The run shape. */
+.rs{display:block;width:100%}
+.rs .rs-b{fill:var(--rd-line,rgba(120,130,150,.3))}
+.rs .rs-b.work{fill:rgba(255,198,41,.55)}
+.rs .rs-f{fill:#ffc629}
+/* The day sheet. */
+.ds{text-align:center;padding:2px 2px 8px}
+.ds-k{margin:0;font-size:12px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:var(--label-2)}
+.ds-t{font-family:ui-serif,"New York",Georgia,serif;font-weight:500;font-size:28px;margin:4px 0 2px}
+.ds-s{margin:0 0 12px;color:var(--label-2);font-size:15px}
+.ds-hay{display:flex;justify-content:center;margin-bottom:4px}
+.ds-rest{display:flex;justify-content:center;margin:8px 0 10px}
+.ds-pics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:8px 0 12px;text-align:center}
+.ds-pics figure{margin:0;min-width:0}
+.ds-pics figure>*:first-child{width:100%;aspect-ratio:1;border-radius:14px;overflow:hidden;background:#fff}
+.ds-pics figcaption{font-size:12px;line-height:1.2;margin-top:4px;color:var(--label-2);overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.ds-shape{margin:10px 0 14px}
+.ds-acts{display:flex;justify-content:center;align-items:center;gap:22px;margin:14px 0 6px}
+.ds-go{width:84px;height:84px;border-radius:50%;border:0;background:#ffc629;color:#3d2900;font-size:36px;display:grid;place-items:center;box-shadow:0 8px 22px rgba(255,198,41,.45)}
+.ds-go.wide{margin:12px auto 0}
+.ds-r{width:54px;height:54px;border-radius:50%;border:0;background:var(--surface-2,var(--surface));color:var(--label);font-size:22px;font-weight:700;display:grid;place-items:center;box-shadow:0 2px 12px rgba(0,0,0,.1)}
+.ds-r.ghost{visibility:hidden}
+.ds-swap{margin:10px auto 0;width:46px;height:46px;border-radius:50%;border:0;background:none;color:var(--label-2);font-size:20px;display:grid;place-items:center}
+.ds-done{display:flex;justify-content:center;align-items:center;gap:16px;margin:12px 0}
+.ds-done>span{width:62px;height:62px;border-radius:50%;background:#ffc629;color:#5a3d00;display:grid;place-items:center;font-size:30px}
+.ds-lock{font-size:34px;color:var(--label-2);margin:8px 0}
+.ds-check{list-style:none;margin:6px 0 8px;padding:0;display:grid;gap:8px;text-align:left}
+.ds-check button{width:100%;display:flex;align-items:center;gap:12px;border:0;border-radius:16px;padding:12px;background:var(--surface-2,var(--surface));color:var(--label);font-size:15px;text-align:left}
+.ds-check button.on{color:var(--label-2)}
+.ds-ci{flex:none;width:34px;height:34px;border-radius:50%;display:grid;place-items:center;background:var(--rd-line,rgba(120,130,150,.25));font-size:17px}
+.ds-check button.on .ds-ci{background:#ffc629;color:#5a3d00}
+.ds-link{margin:6px auto 0;width:46px;height:46px;border-radius:50%;border:0;background:none;color:var(--label-2);font-size:22px;display:grid;place-items:center}
+/* The pass moment. */
+.pm{position:fixed;inset:0;z-index:60;background:linear-gradient(170deg,#183463,#0d1b33 70%);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px;overflow:hidden}
+.pm-conf span{position:absolute;top:-12px;width:9px;height:14px;border-radius:2px;animation:pm-fall linear infinite}
+@keyframes pm-fall{to{transform:translateY(110vh) rotate(540deg)}}
+.pm-hay{animation:pm-pop .6s cubic-bezier(.2,1.6,.4,1)}
+@keyframes pm-pop{from{transform:scale(.4);opacity:0}}
+.pm-k{display:flex;align-items:center;gap:6px;font-size:13px;font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:#ffc629;margin:14px 0 4px}
+.pm-t{font-family:ui-serif,"New York",Georgia,serif;font-weight:500;font-size:40px;margin:0}
+.pm-s{opacity:.8;margin:8px 0 26px}
+.pm-acts{display:flex;gap:22px;align-items:center}
+.pm-share{width:56px;height:56px;border-radius:50%;border:0;background:rgba(255,255,255,.14);color:#fff;font-size:22px;display:grid;place-items:center}
+.pm-go{width:80px;height:80px;border-radius:50%;border:0;background:#ffc629;color:#3d2900;font-size:34px;display:grid;place-items:center}
+/* The bar: three places, symbols only. */
+.calm-nav.three{width:min(360px,calc(100% - 48px));padding:6px 14px}
+.calm-nav.three button{font-size:12px;padding:10px 0}
+.calm-nav.three button svg{font-size:25px}
+.calm-nav.three button.on{color:var(--label)}
+.calm-nav.three button.on::after{content:"";display:block;width:5px;height:5px;border-radius:50%;background:#ffc629;margin-top:4px}
+@media (prefers-reduced-motion:reduce){.rd-nd.today,.rd-token.hop .hb,.pm-conf span,.pm-hay{animation:none!important}.rd-token{transition:none}}
+/* My PCT (views/PoliceFit.jsx Tests, components/KitRail.jsx): Hayden and his kit, commendations,
+   every attempt fixable, and the quiet row of everything else. */
+.kit{background:var(--surface-2,var(--surface));border-radius:22px;padding:14px 14px 12px;margin:4px 0 12px;box-shadow:0 2px 14px rgba(11,26,54,.06)}
+.kit-top{display:flex;align-items:center;gap:14px}
+.kit-me{flex:none;border:0;background:none;padding:0}
+.kit-r{min-width:0;flex:1}
+.kit-rank{display:inline-block;font-size:11px;font-weight:800;letter-spacing:.13em;text-transform:uppercase;color:#8a5a00;background:rgba(255,198,41,.25);padding:3px 8px;border-radius:7px}
+:root:not([data-theme="light"]) .kit-rank{color:#ffc629}
+.kit-h{display:flex;align-items:center;gap:10px;margin-top:6px}
+.kit-h b{font-family:ui-serif,"New York",Georgia,serif;font-weight:500;font-size:24px}
+.kit-st{display:inline-flex;align-items:center;gap:4px;font-weight:700;color:var(--label-2)}
+.kit-next{margin:4px 0 0;font-size:14px;color:var(--label-2)}
+.kit-next b{color:var(--label)}
+.kit-bar{display:block;height:5px;border-radius:3px;background:rgba(120,130,150,.25);overflow:hidden;margin-top:6px}
+.kit-bar i{display:block;height:100%;background:#ffc629}
+.kit-row{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;margin-top:12px}
+.kit-i{display:flex;flex-direction:column;align-items:center;gap:2px;opacity:.32;filter:grayscale(1)}
+.kit-i.got{opacity:1;filter:none}
+.kit-i.next{opacity:.7;filter:grayscale(.6)}
+.kit-i small{font-size:10px;color:var(--label-2);text-align:center;line-height:1.1}
+.cmd{margin:14px 0 6px}
+.cmd-h{display:flex;align-items:center;gap:8px;font-family:ui-serif,"New York",Georgia,serif;font-weight:500;font-size:22px;margin:0 2px 8px}
+.cmd-row{display:flex;gap:10px;overflow-x:auto;padding:2px 2px 8px;scrollbar-width:none}
+.cmd-row::-webkit-scrollbar{display:none}
+.cmd-i{flex:none;width:118px;border:0;border-radius:18px;padding:12px 10px;background:var(--surface-2,var(--surface));color:var(--label);display:flex;flex-direction:column;align-items:center;gap:4px;text-align:center;box-shadow:0 2px 12px rgba(11,26,54,.06)}
+.cmd-b{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;font-size:20px;background:rgba(255,198,41,.22);color:#8a5a00}
+.cmd-i.club .cmd-b{background:#0d1b33;color:#ffc629}
+.cmd-i b{font-size:13.5px;line-height:1.2}
+.cmd-i small{font-size:12.5px;color:var(--label-2)}
+.pf-atts{list-style:none;margin:10px 0 2px;padding:0;display:grid;gap:6px}
+.pf-atts li{display:flex;align-items:center;gap:10px;padding:8px 4px;border-top:1px solid rgba(120,130,150,.18);flex-wrap:wrap}
+.pf-atts li b{font-variant-numeric:tabular-nums}
+.pf-atts li small{color:var(--label-2);margin-right:auto}
+.pf-atts li button{width:38px;height:38px;border-radius:50%;border:0;background:none;color:var(--label-2);font-size:17px;display:grid;place-items:center}
+.pf-atts li .pf-log{width:100%}
+.pf-tool-row{display:flex;justify-content:space-around;gap:6px;margin:22px 0 4px;padding:12px 4px;border-radius:20px;background:var(--surface-2,var(--surface))}
+.pf-tool-row button{border:0;background:none;color:var(--label);display:flex;flex-direction:column;align-items:center;gap:4px;font-size:22px;min-width:0}
+.pf-tool-row small{font-size:11px;color:var(--label-2)}
+.calm-head .pf-gear{margin-left:auto;width:42px;height:42px;font-size:20px}
+/* Hayden's line on the Done screens (sheets.jsx BfFinish, RunPlayer.jsx): one speech bubble. */
+.bff-line{font-size:17px;line-height:1.4;margin:2px auto 14px;max-width:300px;background:var(--surface-2,var(--surface));border-radius:18px 18px 18px 6px;padding:10px 14px;box-shadow:0 2px 12px rgba(11,26,54,.06)}
+.bff .bff-row .rd-ticks span{width:22px;height:22px}
+.rp-hay{background:rgba(255,255,255,.14);border-radius:18px 18px 18px 6px;padding:10px 14px;font-size:17px;line-height:1.4;margin:4px auto 12px;max-width:300px}
+/* The first minute (components/Welcome.jsx): one question a screen, big tiles, Hayden. */
+.wl{min-height:calc(100dvh - var(--sat,0px) - var(--sab,0px));display:flex;flex-direction:column;padding:6px 16px calc(var(--sab,0px) + 24px);max-width:520px;margin:0 auto}
+.wl-top{display:flex;align-items:center;justify-content:space-between;min-height:48px}
+.wl-back{width:44px;height:44px;border-radius:50%;border:0;background:var(--surface-2,var(--surface));color:var(--label);font-size:20px;display:grid;place-items:center}
+.wl-dots{display:flex;gap:7px}
+.wl-dots span{width:30px;height:6px;border-radius:3px;background:rgba(120,130,150,.25);transition:background .3s}
+.wl-dots span.on{background:#ffc629}
+.wl-body{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:10px;animation:wl-in .35s ease}
+@keyframes wl-in{from{opacity:0;transform:translateY(12px)}}
+.wl-hay{display:flex;justify-content:center;margin-bottom:6px}
+.wl-hi{font-family:ui-serif,"New York",Georgia,serif;font-weight:500;font-size:36px;line-height:1.05;margin:0}
+.wl-s{color:var(--label-2);font-size:17px;margin:0}
+.wl-q{font-family:ui-serif,"New York",Georgia,serif;font-weight:500;font-size:32px;margin:0 0 8px}
+.wl-go{margin-top:22px;width:96px;height:96px;border-radius:50%;border:0;background:#ffc629;color:#3d2900;font-size:42px;display:grid;place-items:center;box-shadow:0 10px 28px rgba(255,198,41,.5);animation:rd-pulse 2.2s ease-in-out infinite}
+.wl-tiles{display:grid;grid-template-columns:1fr;gap:10px;width:100%;margin-top:6px}
+.wl-tiles.two{grid-template-columns:1fr 1fr}
+.wl-tile{display:flex;flex-direction:column;align-items:center;gap:6px;border:0;border-radius:22px;padding:20px 12px;background:var(--surface-2,var(--surface));color:var(--label);box-shadow:0 2px 14px rgba(11,26,54,.07);text-align:center;min-width:0}
+.wl-tile b{font-size:17px}
+.wl-tile small{font-size:13px;color:var(--label-2)}
+.wl-tile.on{box-shadow:0 0 0 3px #ffc629}
+.wl-tile.locked{opacity:.55}
+.wl-tile.wide{width:100%;flex-direction:row;justify-content:center;gap:12px;padding:14px;margin-top:10px;text-align:left}
+.wl-tile.wide small{display:block}
+.wl-ti{width:50px;height:50px;border-radius:50%;display:grid;place-items:center;background:rgba(255,198,41,.22);color:#8a5a00;font-size:24px}
+:root:not([data-theme="light"]) .wl-ti{color:#ffc629}
+.wl-cal{width:100%;background:var(--surface-2,var(--surface));border-radius:22px;padding:10px;box-shadow:0 2px 14px rgba(11,26,54,.07)}
+.wl-build{display:flex;align-items:center;gap:10px;margin:8px 0 14px}
+.wl-build span{width:18px;height:18px;border-radius:50%;background:#ffc629;opacity:0;animation:wl-dot .35s ease forwards}
+.wl-build i{display:grid;place-items:center;width:40px;height:40px;border-radius:50%;background:#0d1b33;color:#ffc629;font-size:20px;opacity:0;animation:wl-dot .45s ease forwards}
+@keyframes wl-dot{from{opacity:0;transform:scale(.3)}to{opacity:1;transform:scale(1)}}
+@media (prefers-reduced-motion:reduce){.wl-body,.wl-go,.wl-build span,.wl-build i{animation:none!important;opacity:1}}

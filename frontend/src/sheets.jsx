@@ -2,7 +2,8 @@ import { markDiscarded } from './lib/watch-sync.js'
 import { iconFor } from './lib/police/emoji-icon.js'
 import SessionPreview from './components/SessionPreview.jsx'
 import { fitSession } from './lib/police/session-length.js'
-import { RUNS, CATEGORIES as RUN_CATEGORIES, runMinutes } from './lib/police/runs.js'
+import { RUNS, CATEGORIES as RUN_CATEGORIES, runMinutes, fitRun } from './lib/police/runs.js'
+import { halfEntries, halfMinutes, weekTally, doneLine, moodOf } from './lib/police/road.js'
 import { ensureRunRoutine, runForRoutine } from './lib/police/run-routines.js'
 import { planSessions, otherRoutines, shortName } from './lib/police/day-pick.js'
 import { isBadgeFitGuest } from './lib/police/guest.js'
@@ -18,7 +19,8 @@ import { daysUntil, planWeekOf } from './lib/police/programme.js'
 import { earnedGear } from './lib/police/bot-look.js'
 import { pickSurprise, gearGained } from './lib/police/surprise.js'
 import { sessionsThisWeek } from './lib/police/bot-card.js'
-import HaydenBot from './components/HaydenBot.jsx'
+import HaydenBot, { HaydenMood } from './components/HaydenBot.jsx'
+import { beep as beepMood, beepVolume } from './lib/police/bot-voice.js'
 import { GYM_TYPES, RUN_TYPES, gymTypesFor, ensureFullBody } from './lib/police/train-types.js'
 import { Fragment, useDeferredValue, useEffect, useMemo, useRef, useState } from 'react'
 import { useStore } from './store/useStore.js'
@@ -3616,12 +3618,13 @@ export function DayNoteRow({ iso, note }) {
 /* ============================ workout lifecycle ============================ */
 // `routineIds` accepts `string | string[] | null` — `[r.id]` for one routine,
 // `effectiveRoutineIds(...)` for today's planned session, `[]` / null for explicit freestyle.
-export function startFlow(routineIds, { auto = false } = {}) {
+export function startFlow(routineIds, { auto = false, half = false } = {}) {
   // BadgeFit: a run (one picked in the planner, or the plan's run day) is not a gym session with
   // a duration row: it opens as the guided run with Hayden and the countdown, from every Start.
   const P = S().police
   const runs = P?.level && (routineIds || []).length ? routineIds.map(id => runForRoutine(P, id, todayISO())) : []
-  if (runs.length && runs.every(Boolean)) { countInRun(runs[0], runMinutes(runs[0])); return }
+  // The short version (the Road's ½): the same run, half the minutes.
+  if (runs.length && runs.every(Boolean)) { const run = half ? fitRun(runs[0], halfMinutes(runMinutes(runs[0]))) : runs[0]; countInRun(run, runMinutes(run)); return }
   // The weigh-in is a setting (Settings → During a workout, issue #137): off goes straight
   // into the session with no body weight on it, same as "Start without weighing in".
   // Off in Settings → Workout, or with the Body module (Settings → Modules): straight into the session.
@@ -3637,7 +3640,7 @@ export function startFlow(routineIds, { auto = false } = {}) {
     const cap = P.sessionCap ?? 45
     // Start on the day card, or told to Hayden ("start", "let's go"): straight in, with every
     // exercise the day shows. Nothing is cut behind the user's back.
-    if (auto) { begin(entries => entries); return }
+    if (auto) { begin(entries => (half ? halfEntries(entries) : entries)); return }
     ui().openSheet(close => <SessionPreview entries={full} cap={cap} close={close}
       start={(list, c) => { update(s => { if (s.police) s.police.sessionCap = c }); const keep = list; begin(() => keep) }} />)
     return
@@ -4213,17 +4216,19 @@ function KeepInRoutine({ additions }) {
 // stay with openGym's summary below.
 function BfFinish({ w, surprise, additions = [], close }) {
   const st = useStore(s => s.S)
-  const plan = st.police?.start ? planWeekOf(st.police, todayISO()) : null
-  const week = sessionsThisWeek(st)
+  const today = todayISO()
+  const tally = weekTally(st, today)
   const vol = sessionVolume(w, st)
+  // Hayden reacts once, with a chirp, and says one line about what comes next (lib/police/road.js).
+  useEffect(() => { try { beepMood('proud', beepVolume(st.police)) } catch { /* no sound */ } }, []) // eslint-disable-line react-hooks/exhaustive-deps
   return <div className="bff">
     <div className="fin-x"><button type="button" className="iconbtn" aria-label={t('Close')} onClick={() => closeThenNav(close, '/home')}><Icon name="xmark" /></button></div>
-    <div className="bff-hb"><HaydenBot size={92} eyes="happy" pose="cheer" /></div>
+    <div className="bff-hb"><HaydenMood mood={moodOf(st, today)} size={92} /></div>
     <h3 className="bff-done">Done <Icon name="check" /></h3>
+    <p className="bff-line">{doneLine(st, today, { first: (st.workouts || []).length === 1 })}</p>
     <div className="bff-card">
-      <div className="bff-row"><b>{plan?.week && !plan.after ? `Week ${plan.week} of ${plan.last}` : 'This week'}</b>
-        <b className="g">{week} {week === 1 ? 'session' : 'sessions'} this week</b></div>
-      {plan?.week && !plan.after && <div className="bff-bar" aria-hidden="true"><i style={{ width: Math.min(100, Math.round(plan.week / plan.last * 100)) + '%' }} /></div>}
+      <div className="bff-row"><b>{tally.earned ? 'Stripe earned' : 'This week'}</b>
+        <span className="rd-ticks" aria-label={`${Math.min(tally.done, tally.target)} of ${tally.target} this week`}>{Array.from({ length: Math.max(tally.target, 1) }, (_, i) => <span key={i} className={i < tally.done ? 'on' : ''}>{i < tally.done && <Icon name="check" />}</span>)}</span></div>
       <div className="bff-sub">{fmtDur(w.end - w.start)}{vol > 0 ? ' · ' + fmtVol(vol, st.unit) : ''}</div>
     </div>
     {surprise && <div className={'bff-gift ' + surprise.kind} role="status">

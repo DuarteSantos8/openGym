@@ -55,6 +55,7 @@ import { MOBILE } from '../lib/mobile.js'
 import TodaySwipe from '../components/TodaySwipe.jsx'
 import { isBadgeFit, isBadgeFitGuest, toSignIn } from '../lib/police/guest.js'
 import ReadyRing from '../components/ReadyRing.jsx'
+import Road from '../components/Road.jsx'
 import { retestDue } from '../lib/police/test-day.js'
 import { weeksInARow } from '../lib/police/bot-card.js'
 import { installPlanIn, onBadgeFitPlan } from '../lib/police/install-plan.js'
@@ -234,113 +235,8 @@ export default function Home() {
   // else (plan, tests, stats, exercises, settings) is behind the menu, top left.
   // BadgeFit without a plan: Home is the setup (the calm look starts with the plan).
   if (!S.police?.start && !DEMO && isBadgeFit(S, config)) return <Navigate to="/police" replace />
-  if (S.police?.start) {
-    const P = S.police
-    const guest = isBadgeFitGuest(S, config, user)
-    const left = P.testDate ? daysUntil(P.testDate, todayISO()) : null
-    const facts = [bfPlan?.week && !bfPlan.after ? `Week ${bfPlan.week} of ${bfPlan.last}` : null].filter(Boolean)
-    // What today really is (lib/police/today-now.js): the same source Hayden reads from.
-    const now = todayNow(S, todayISO())
-    const nowName = now.name
-    const mins = S.active || doneToday || !routine ? null : now.minutes
-    const line = S.active ? `${S.active.name} is under way.`
-      : doneToday ? ''
-      : routine ? `${nowName}${mins ? ` · ${mins} min` : ''}`
-      : next ? `Rest day · next ${t(DAYN[next.weekday])}` : 'Rest day'
-    const shareToday = () => {
-      const all = loggedToday
-      const runKm = (P.runLog || []).filter(r => r.at === todayISO()).reduce((a, r) => a + (Number(r.km) || 0), 0)
-      shareSession({
-        title: [...new Set(all.map(w => w.name).filter(Boolean))].join(' + ') || 'Training',
-        minutes: all.reduce((a, w) => a + durationMinOf(w), 0), km: runKm || null,
-        daysToTest: left, testName: P.testName, week: bfPlan?.week && !bfPlan.after ? bfPlan.week : null, weeks: bfPlan?.last || null,
-      }, useUI.getState().toast)
-    }
-    return <div className="narrow calm">
-      <div className="calm-top">
-        <span />
-        <div className="calm-right">
-          <HaydenToggle />
-          {guest ? <button className="calm-pill" onClick={() => toSignIn(nav)}>Sign in</button>
-            : <button className="calm-rb" onClick={() => nav('/settings')} aria-label={trouble ? t('Settings') + ', ' + t('Connection problem') : t('Settings')}><Icon name="personCircle" />{trouble && <span className="tab-dot" aria-hidden="true" />}</button>}
-          {!guest && <button className="calm-rb" onClick={() => import('./Community.jsx').then(m => m.openBell())} aria-label="Your bell" title="Your bell"><Icon name="bell" /></button>}
-        </div>
-      </div>
-      {/* Hayden's one small question, only after 3+ days away (components/HaydenCards.jsx). */}
-      <HaydenAsk S={S} signedIn={!guest} />
-
-      <div className="calm-mid">
-        {/* A member sees how ready they are, the days to go and what to do next (components/ReadyRing.jsx);
-            a guest keeps the welcome and the countdown, said big. */}
-        {guest ? <>
-          <BadgeLogo size={54} />
-          <h1 className="calm-hi">{user?.name ? `Welcome, ${user.name}` : 'Welcome'}</h1>
-          {left != null && left >= 0 && <div className="calm-count" aria-label={`${left} days to your ${(P.testName || 'PCT').trim()}`}>
-            <b>{left}</b><span>{left === 1 ? 'day' : 'days'} to your {(P.testName || 'PCT').trim()}</span>
-          </div>}
-        </> : <>
-          {/* Welcome, and where you are in one grey line: the week of the plan and the days to go. */}
-          <h1 className="calm-hi">Welcome</h1>
-          {(() => {
-            const name = (P.testName || 'PCT').trim()
-            const days = left == null || left < 0 ? null : left === 0 ? `${name} today` : `${left} ${left === 1 ? 'day' : 'days'} to go`
-            const sub = [facts[0], days].filter(Boolean).join(' · ')
-            return sub ? <p className="calm-sub">{sub}</p> : null
-          })()}
-          <ReadyRing results={P.results} beepTarget={P.beepTarget} testName={P.testName} streak={weeksInARow(S)} testDue={retestDue(P.results, todayISO()).due}
-            onFind={() => nav('/police?tab=tests&test=1')} onOpen={() => nav('/police?tab=tests')} />
-        </>}
-        {/* The test date has gone by: Hayden asks how it went, once, and the plan follows the answer
-            (lib/police/after-test.js): the Academy, a re-test, or your own training. */}
-        {needsAfterTest(P, todayISO()) && <div className="card calm-after">
-          <b>How did your {(P.testName || 'PCT').trim()} go?</b>
-          <div className="calm-after-row">{AFTER_CHOICES.map(c => <button key={c.id} type="button" onClick={() => {
-            const name = (P.testName || 'PCT').trim()
-            useStore.getState().update(s => {
-              s.police = { ...(s.police || {}), ...afterPatch(c.id, s.police, todayISO()) }
-              // Passed: the Academy prep plan (more running, more lifting) takes over the BadgeFit plan;
-              // a re-test goes back to the PCT plan. A plan of your own is left as it is.
-              const P2 = s.police
-              if (P2.level && onBadgeFitPlan(P2) && (c.id === 'passed' || (c.id === 'retest' && P2.track === 'academy'))) {
-                installPlanIn(s, { level: P2.level, choice: P2.planChoice === 'run' ? 'run' : 'badgefit', track: c.id === 'passed' ? 'academy' : undefined })
-              } else if (c.id === 'passed') s.police = { ...s.police, track: 'academy' }
-            })
-            useUI.getState().toast(c.id === 'passed' ? 'Congratulations! Your plan is now Academy prep: more running, more lifting.' : c.id === 'retest' ? 'We go again. Set your new date on the PCT page.' : 'Your plan carries on. Train well.')
-            if (c.id === 'passed') shareWin(`I passed my ${name}! Next stop: the Academy.`, 'win', 'passed')
-            if (c.id === 'retest') nav('/police?tab=tests')
-          }}><Icon name={c.icon} /><span>{c.label}</span><small>{c.sub}</small></button>)}</div>
-        </div>}
-        {guest && !!facts.length && <div className="calm-facts">{facts.join(' · ')}</div>}
-        {(line || swipeable || S.active) && <p className="calm-line">{line}{swipeable && <button className="calm-swap" onClick={holdToday} aria-label="Change today's workout"><Icon name="swap" /></button>}
-          {S.active && <button className="calm-swap" onClick={() => underWaySheet({ resume: onStart })} aria-label="Cancel or change the workout under way"><Icon name="swap" /></button>}</p>}
-        {/* Nothing tested yet: ten minutes at home to find where you stand, so progress has a start. */}
-        {/* Hayden: back after missed days, and one question a week in (components/HaydenCards.jsx). */}
-        <HaydenCards S={S} left={left} testName={(P.testName || 'PCT').trim()} onStart={onStart} />
-        {guest && !(P.results || []).length && !S.active && <button className="calm-link calm-first" onClick={() => nav('/police?tab=tests&test=1')}><Icon name="target" /> Find your starting point · 10 min</button>}
-        {doneToday && !S.active
-          ? <div className="calm-done"><span aria-hidden="true">✓</span> Done for today</div>
-          : <button className="calm-go" data-tour="today" onClick={onStart}>{S.active ? 'Resume' : routine ? 'Start' : 'Pick a workout'}</button>}
-        {/* Your crew: the people testing on your date (components/Crew.jsx). */}
-        {!guest && (P.testDate ? <CrewStrip /> : <button type="button" className="rr-chip crew-set" onClick={() => nav('/police?tab=tests')}><Icon name="target" /> Set your test date · find your crew</button>)}
-        {/* Done: just the tick. Sharing is offered at the end of the workout itself (the summary and
-            the run's done screen); here one quiet line keeps it reachable later. */}
-        {/* Done: share it (the same two icons as the end of a session, posted once) or add more. */}
-        {doneToday && !S.active && <div className="calm-pills">
-          <button type="button" className="rr-chip" onClick={() => useUI.getState().openSheet(close => <div className="fin-bf-sheet calm-share-sheet">
-            <h3>Share today</h3>
-            <ShareIcons shareKey={`day:${todayISO()}:${doneToday.name || nowName || 'Training'}`} text={winText({ kind: 'workout', name: doneToday.name || nowName || 'Training', week: bfPlan?.after ? null : bfPlan?.week, of: bfPlan?.last })} onShare={() => { close(); shareToday() }} />
-          </div>)}><Icon name="share" /> Share</button>
-          <button type="button" className="rr-chip" onClick={() => nav('/workout')}><Icon name="plus" /> Add</button>
-        </div>}
-        {extraDone.length > 0 && <div className="done-today">
-          {extraDone.map(w => <button key={w.id} type="button" onClick={() => workoutDetailSheet(w)}>
-            <span className="ok">✓</span><b>{w.name || t('Workout')}</b><small>{t('Done')}</small>
-          </button>)}
-        </div>}
-        <div className="calm-week">{weekNav}</div>
-      </div>
-    </div>
-  }
+  // BadgeFit with a plan: the Road (components/Road.jsx), this week on the way to the test.
+  if (S.police?.start) return <Road />
 
   return <div className="narrow">
     <div className="hdr">

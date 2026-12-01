@@ -39,12 +39,30 @@ beforeEach(() => {
 })
 afterEach(() => { act(() => root.unmount()); host.remove(); vi.unstubAllGlobals() })
 
+// First time here, ▶ goes straight in; the sign-in buttons are under "I have an account".
+const toAccounts = async () => {
+  const b = [...host.querySelectorAll('button')].find(x => x.textContent.trim() === 'I have an account')
+  if (b) await act(async () => { b.click(); await new Promise(r => setTimeout(r, 0)) })
+}
+
+describe('the first screen', () => {
+  it('first time: Start goes straight in, no account asked for', async () => {
+    const chooseLocalMode = vi.fn()
+    useStore.setState({ chooseLocalMode })
+    await act(async () => root.render(<MobileOnboarding />))
+    expect(appleButton()).toBeFalsy()
+    await act(async () => { host.querySelector('button[aria-label="Start"]').click() })
+    expect(chooseLocalMode).toHaveBeenCalled()
+  })
+})
+
 describe('Sign in with Apple in the BadgeFit app', () => {
   it('signs in with Apple\'s sheet and links the app with the code the server gives', async () => {
     const connectToServer = vi.fn(async () => {})
     useStore.setState({ connectToServer })
     await act(async () => root.render(<MobileOnboarding />))
     await act(async () => { await new Promise(r => setTimeout(r, 0)) })
+    await toAccounts()
     expect(appleButton()).toBeTruthy()
     // No password buttons beside it: Apple is the way in.
     expect([...host.querySelectorAll('button')].some(b => b.textContent.trim() === 'Log in')).toBe(false)
@@ -60,6 +78,7 @@ describe('Sign in with Apple in the BadgeFit app', () => {
     cap.signIn = vi.fn(async () => { throw Object.assign(new Error('closed'), { code: 'cancelled' }) })
     await act(async () => root.render(<MobileOnboarding />))
     await act(async () => { await new Promise(r => setTimeout(r, 0)) })
+    await toAccounts()
     await act(async () => { appleButton().click(); await new Promise(r => setTimeout(r, 0)) })
     expect(useUI.getState().toastMsg).toBe('')
     expect(calls.some(([u]) => u.endsWith('/api/auth/apple/native'))).toBe(false)
@@ -69,6 +88,7 @@ describe('Sign in with Apple in the BadgeFit app', () => {
     cap.platform = 'android'
     await act(async () => root.render(<MobileOnboarding />))
     await act(async () => { await new Promise(r => setTimeout(r, 0)) })
+    await toAccounts()
     expect(appleButton()).toBeFalsy()
   })
 })

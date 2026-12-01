@@ -35,6 +35,8 @@ import { logWeighIn } from './lib/bodyweight.js'
 import { startWidgetSync } from './lib/widgets.js'
 import { startWidgetLinks } from './lib/widget-links.js'
 import { startVoice, todayRoutineIds } from './lib/voice.js'
+import { allowVoice } from './lib/police/voice.js'
+import { isBadgeFit } from './lib/police/guest.js'
 import { startLiveActivitySync } from './lib/live-activity.js'
 import { useWakeLock } from './lib/wakelock.js'
 import { installViewportGuard } from './lib/viewport-guard.js'
@@ -161,6 +163,8 @@ function Shell() {
   useEffect(() => { setPlayOnSilent(!!S.soundOnSilent) }, [S.soundOnSilent])
   // Settings → Vibrate, the same way: one page-level switch rather than a check at each buzz.
   useEffect(() => { setVibrate(S.vibrate !== false) }, [S.vibrate])
+  // Hayden speaks only when the member has switched his voice on (lib/police/voice.js).
+  useEffect(() => { allowVoice(S.police?.voice === true) }, [S.police?.voice])
   // Android app: "Vibrate when the phone is on silent" sends the end-of-rest buzz through the
   // native side as an alarm (#375). buzzAsAlarm answers false off Android, so iOS buzzes as before.
   useEffect(() => { setAlarmBuzzer(MOBILE && S.vibrate !== false && S.vibrateOnSilent ? buzzAsAlarm : null) }, [S.vibrate, S.vibrateOnSilent])
@@ -447,7 +451,8 @@ function Shell() {
       {authed && <JarvisHandsFree />}
       {authed && <RunHost />}
       {authed && <JarvisFab />}
-      {authed && !needsMobileOnboarding && !permSteps && <HaydenBuddy />}
+      {/* BadgeFit with a plan: Hayden lives on the Road now, not floating over every screen. */}
+      {authed && !needsMobileOnboarding && !permSteps && !S.police?.start && <HaydenBuddy />}
       {/* Kept on in a workout (hidden there) so followers still see you training. */}
       {authed && !needsMobileOnboarding && !permSteps && <NearbyBots hidden={inWorkout} />}
       {authed && !needsMobileOnboarding && !permSteps && <CheerBubble />}
@@ -459,7 +464,7 @@ function Shell() {
       {tour && authed && <Suspense fallback={null}><Tour /></Suspense>}
       {/* Seasonal decoration (lib/seasonal.js): nothing, and nothing loaded, out of season. Never
           over a running workout or the first-launch screens. */}
-      {authed && !needsMobileOnboarding && !permSteps && <SeasonalLayer hidden={inWorkout || loc.pathname === '/workout'} />}
+      {authed && !needsMobileOnboarding && !permSteps && !isBadgeFit(S, config) && <SeasonalLayer hidden={inWorkout || loc.pathname === '/workout'} />}
       {/* Your year in openGym (components/WrappedEntry.jsx): nothing loaded until it is opened. */}
       {authed && isOn(S, 'motivation') && <WrappedLayer ready={setupDone} />}
     </>

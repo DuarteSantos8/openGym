@@ -7,7 +7,7 @@
 import { useMemo } from 'react'
 import { useStore } from '../store/useStore.js'
 import { DEMO } from '../lib/demo.js'
-import { lineColour, earnedGear, myColour } from '../lib/police/bot-look.js'
+import { earnedGear, myColour } from '../lib/police/bot-look.js'
 
 const SHELL = '#eef0ec', SHADE = '#d3d8d4', EDGE = '#8f99aa', VISOR = '#0b1a36', VISOR2 = '#16294f', NAVY = '#16305c', GOLD = '#f2b81a'
 
@@ -103,12 +103,13 @@ function actSvg(act, { head, line }) {
   return svg(`${shadow(34)}<g class="hb-${act}-move">${barAt(y, act === 'pull')}${limb(60, rot, len)}${limb(140, -rot, len)}${TORSO}${ring}${head}</g>`, act)
 }
 
-/** This member's look: their line colour and earned gear (a guest: grey, none). */
+/** This member's look: their line colour and earned gear (a guest: gold, and the kit they earned). */
 export function useBotLook() {
   const user = useStore(s => s.user)
   const S = useStore(s => s.S)
   const guest = !user && !DEMO
-  return useMemo(() => ({ line: guest ? lineColour(null) : myColour(S.police, user?.id || 'demo'), gear: earnedGear(S, { guest }) }), [user?.id, guest, S.workouts, S.police]) // eslint-disable-line react-hooks/exhaustive-deps
+  // A guest's Hayden is BadgeFit gold; a member's is the colour they picked (or their own).
+  return useMemo(() => ({ line: guest ? GOLD : myColour(S.police, user?.id || 'demo'), gear: earnedGear(S) }), [user?.id, guest, S.workouts, S.police]) // eslint-disable-line react-hooks/exhaustive-deps
 }
 
 export default function HaydenBot({ size = 120, className = '', label = '', extraGear = [], ...look }) {
@@ -120,3 +121,21 @@ export default function HaydenBot({ size = 120, className = '', label = '', extr
 
 /** Hayden's head, small, wherever his mark goes (cards, bubbles, the bar). */
 export const HaydenMark = ({ size = 26, ...look }) => <HaydenBot size={size} head {...look} className="hb-mark" />
+
+/**
+ * Hayden's six moods (lib/police/road.js moodOf), each a face and the body that goes with it:
+ * ready (muster), proud (a session done), sleepy (rest day), focused (test week), fired up (a PB
+ * or the crew's cheers), cap on (passed).
+ */
+export const MOOD_LOOK = {
+  ready: { eyes: 'open', pose: 'wave' },
+  proud: { eyes: 'happy', pose: 'cheer' },
+  sleepy: { eyes: 'closed', pose: 'rest' },
+  focused: { eyes: 'determined', pose: 'fist' },
+  fired: { eyes: 'wide', pose: 'cheer' },
+  cap: { eyes: 'happy', pose: 'wave', gear: ['cap'] },
+}
+export function HaydenMood({ mood = 'ready', size = 64, head = false, className = '', label = '' }) {
+  const l = MOOD_LOOK[mood] || MOOD_LOOK.ready
+  return <HaydenBot size={size} head={head} eyes={l.eyes} pose={l.pose} extraGear={l.gear || []} className={className + ' hb-' + mood} label={label} />
+}

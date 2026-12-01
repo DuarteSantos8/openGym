@@ -12,7 +12,8 @@ import Icon from './Icon.jsx'
 import { createPortal } from 'react-dom'
 import RunnerIcon, { FinishFlag } from './RunnerIcon.jsx'
 import { HaydenToggle } from './HaydenBuddy.jsx'
-import { HaydenMark } from './HaydenBot.jsx'
+import { HaydenMark, HaydenMood } from './HaydenBot.jsx'
+import { doneLine, moodOf } from '../lib/police/road.js'
 import { PaceButton, PaceLine, usePaceSound } from './PaceButton.jsx'
 import { useUI } from '../store/useUI.js'
 import { toSignIn } from '../lib/police/guest.js'
@@ -306,7 +307,8 @@ export default function RunPlayer({ daysLeft = null, run: given, age, onClose, o
   const finishHere = () => {
     setChoice(false)
     const ranMin = (((paused ? pausedAt.current : Date.now()) - runStart.current) / 60000)
-    if (ranMin < 1) { onClose(); return } // under a minute: nothing worth saving
+    // Under a minute: nothing worth saving, and it says so rather than vanishing.
+    if (ranMin < 1) { useUI.getState().toast('Under a minute: not saved'); onClose(); return }
     // Past the planned time, or an open run: all of it was done.
     finish(over || !!run.open)
   }
@@ -349,8 +351,10 @@ export default function RunPlayer({ daysLeft = null, run: given, age, onClose, o
         save or reopen the run (that lost the whole session when started again). */}
     <div className="rp-top"><button className="rp-x" onClick={() => { onClose(); location.hash = '#/home' }} aria-label="Back to Home" title="Back to Home">←</button></div>
     <div className="rp-body">
-      <div className="rp-party" aria-hidden="true"><HaydenBot size={84} pose="cheer" eyes="happy" /></div>
+      <div className="rp-party" aria-hidden="true"><HaydenMood mood={moodOf(useStore.getState().S, todayISO())} size={84} /></div>
       <h2>{result.headline}</h2>
+      {/* Hayden's one line about what comes next (lib/police/road.js doneLine). */}
+      <p className="rp-hay">{doneLine(useStore.getState().S, todayISO(), { first: (useStore.getState().S.workouts || []).length === 1 })}</p>
       <p className="rp-sub">{result.completed ? `${run.name}, all of it.` : `You did ${result.min} of ${result.planned} minutes. It counts.`} <b>Saved <Icon name="check" /></b></p>
       <div className="rp-stats">
         <div><b>{result.min}</b><span>minutes</span></div>

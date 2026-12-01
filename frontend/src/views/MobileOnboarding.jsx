@@ -7,6 +7,7 @@ import { useUI } from '../store/useUI.js'
 import { openLostAccess } from '../components/LostAccess.jsx'
 import { t } from '../lib/i18n.js'
 import Icon from '../components/Icon.jsx'
+import '../road.css'
 import { Button } from '../components/ui.jsx'
 import { askAddDeviceData } from '../sheets.jsx'
 import { normalizeServerUrl } from '../lib/remote.js'
@@ -220,7 +221,19 @@ function BadgeFitOnboarding() {
     return () => { gone.current = true; off?.remove?.() }
   }, []) // eslint-disable-line react-hooks/exhaustive-deps
   const [taps, setTaps] = useState(0)
+  // First time here: ▶ goes straight in (Hayden's four questions, components/Welcome.jsx), no
+  // account first. The sign-in buttons are one tap away under "I have an account"; signing up
+  // later keeps everything done as a guest. Back from inside the app (to sign in), they show.
+  const [accounts, setAccounts] = useState(false)
   const wrap = { display: 'flex', flexDirection: 'column', justifyContent: 'center', minHeight: '78vh', textAlign: 'center' }
+  if (!returning && !accounts) return <div className="narrow" style={wrap}>
+    <div style={{ display: 'flex', justifyContent: 'center' }} onClick={() => setTaps(n => n + 1)}><BadgeLogo size={84} /></div>
+    <h1 className="t-large bf-word" style={{ fontWeight: 800, margin: '10px 0 4px' }}>Badge<span>Fit</span></h1>
+    <div className="muted" style={{ marginBottom: 30 }}>{BRAND.tagline}</div>
+    <div style={{ display: 'flex', justifyContent: 'center' }}><button type="button" className="wl-go" disabled={busy} onClick={() => chooseLocalMode()} aria-label="Start"><Icon name="play" /></button></div>
+    <div style={{ height: 34 }} />
+    <button className="ls-guest" disabled={busy} onClick={() => setAccounts(true)}>I have an account</button>
+  </div>
   return <div className="narrow" style={wrap}>
     {/* Five taps on the shield bring back Log in (older password accounts, testers). */}
     <div style={{ display: 'flex', justifyContent: 'center' }} onClick={() => setTaps(n => n + 1)}><BadgeLogo size={84} /></div>
@@ -234,7 +247,7 @@ function BadgeFitOnboarding() {
         when neither is offered here, or after five taps on the shield. */}
     {((!social.length && !appleNative) || taps >= 5) && <Button variant={social.length || appleNative ? undefined : 'primary'} onClick={() => signIn()} disabled={busy}>{busy ? 'Logging in…' : 'Log in'}</Button>}
     <div style={{ height: 28 }} />
-    <button className="ls-guest" disabled={busy} onClick={() => (returning ? useStore.setState({ needsMobileOnboarding: false }) : chooseLocalMode())}>Guest</button>
+    <button className="ls-guest" disabled={busy} onClick={() => (returning ? useStore.setState({ needsMobileOnboarding: false }) : setAccounts(false))} aria-label={returning ? 'Not now' : 'Back'}>{returning ? 'Not now' : <Icon name="chevronLeft" />}</button>
   </div>
 }
 

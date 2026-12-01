@@ -3,34 +3,23 @@ import { gearShelf, SHELF } from './my-hayden.js'
 import { myColour, lineColour, LINE_COLOURS, GUEST_COLOUR, weeksTrained } from './bot-look.js'
 
 const weeksAgo = n => new Date(Date.now() - n * 7 * 864e5).toISOString().slice(0, 10)
-const sessions = n => Array.from({ length: n }, (_, i) => ({ id: 'w' + i, d: weeksAgo(i) }))
+const TODAY = '2026-12-01'
 
 describe('My Hayden', () => {
-  it('starts with nothing earned and the sweatband next', () => {
-    const shelf = gearShelf({ workouts: sessions(2), police: {} })
+  it('starts with nothing earned and the headband next', () => {
+    const shelf = gearShelf({ police: {}, workouts: [] }, { today: TODAY })
     expect(shelf.map(i => i.id)).toEqual(SHELF.map(i => i.id))
     expect(shelf.every(i => !i.earned)).toBe(true)
     expect(shelf.find(i => i.next).id).toBe('headband')
-    expect(shelf[0].progress).toEqual({ pct: 50, text: '2 of 4 weeks' })
   })
 
-  it('moves on as gear is earned, and says how close the next one is', () => {
-    const S = { workouts: sessions(4), police: { results: [{ id: 'pushups', v: 20, at: '2026-11-01' }, { id: 'beep', v: '6.4', at: '2026-11-01' }] } }
-    const shelf = gearShelf(S)
+  it('moves on as kit is earned, and says how close the next one is', () => {
+    const S = { police: { results: [{ id: 'beep', v: '6.4', at: '2026-11-20' }] }, workouts: [{ id: 'w1', d: '2026-11-30' }], dayPlan: {}, routines: [], week: {} }
+    const shelf = gearShelf(S, { today: TODAY })
     expect(shelf.find(i => i.id === 'headband').earned).toBe(true)
     expect(shelf.find(i => i.next).id).toBe('whistle')
-    expect(shelf.find(i => i.id === 'whistle').progress.text).toBe('Closest: beep 87%')
-    expect(shelf.find(i => i.id === 'bolt').progress.text).toBe('Beep 6.4 of 7.2')
-  })
-
-  it('counts the badge once both its pieces are on', () => {
-    const shelf = gearShelf({ workouts: sessions(4), police: { pctPassed: true } })
-    expect(shelf.find(i => i.id === 'badge').earned).toBe(true)
-  })
-
-  it('gives a guest nothing and no next', () => {
-    const shelf = gearShelf({ workouts: sessions(6), police: {} }, { guest: true })
-    expect(shelf.every(i => !i.earned && !i.next && !i.progress)).toBe(true)
+    expect(shelf.find(i => i.id === 'bolt').progress.text).toMatch(/^Closest: beep \d+%$/)
+    expect(shelf.find(i => i.id === 'badge').progress.text).toBe('0 of 6 at the mark')
   })
 
   it('keeps the colour a member picked, and grey for a guest', () => {

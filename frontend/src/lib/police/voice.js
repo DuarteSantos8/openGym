@@ -10,6 +10,12 @@ import { apiPostBlob, apiPostBlobInfo } from '../api.js'
 import { spoken } from './spoken.js'
 import { MOBILE as NATIVE } from '../mobile.js'
 const KEY = 'badgefit_voice'
+
+// Whether Hayden may speak at all (S.police.voice === true, set from App.jsx). The test suites
+// exercise the speech itself, so there it starts on.
+let voiceAllowed = import.meta.env?.MODE === 'test'
+/** Lets Hayden speak, or keeps him to text (the member's switch). */
+export const allowVoice = on => { voiceAllowed = !!on }
 // The phone's own voice (the fallback): the most natural English voice the device has, a male one
 // where there is a choice. No accent preferred: Hayden sounds like a natural AI voice.
 const MALE = ['alex', 'aaron', 'evan', 'nathan', 'tom', 'reed', 'eddy', 'guy', 'davis', 'daniel', 'arthur', 'oliver', 'ryan', 'george', 'thomas', 'lee', 'william', 'gordon', 'james', 'fred', 'rishi', 'ralph', 'albert', 'bruce', 'junior', 'male']
@@ -66,6 +72,9 @@ export const DELIVERY = { rate: 0.95, pitch: 0.82 }
  */
 export async function say(text, opts = {}) {
   if (!text) return false
+  // Off unless switched on (My PCT, Hayden's settings): the phone's voice sounds like a robot
+  // reading. Tones, taps and his chirps keep the time instead. `always`: a voice check asked for.
+  if (!voiceAllowed && !opts.always) return false
   text = spoken(text) // "Let's go", not "Let us go": how people talk (spoken.js)
   talking(+1)
   try { return await sayNow(text, opts) } finally { talking(-1) }
@@ -237,7 +246,7 @@ export async function preloadSpeech(text) {
 export async function voiceCheck(text) {
   text = spoken(text)
   primeSpeech()
-  if (NATIVE) { await say(text); return { via: 'native' } }
+  if (NATIVE) { await say(text, { always: true }); return { via: 'native' } }
   const r = await apiPostBlobInfo('/api/coach/speak', { text })
   if (r.blob && r.blob.size > 100) {
     serverOffUntil = 0
