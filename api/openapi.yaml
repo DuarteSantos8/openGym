@@ -3520,10 +3520,10 @@ paths:
             schema:
               type: object
               properties:
-                card: { type: object, properties: { test: { type: string }, kind: { type: string, enum: [pct, academy], description: 'pct (default) or academy: an Academy intake crew, matched only with its own' }, name: { type: string }, colour: { type: string }, ready: { type: integer }, last: { type: string }, title: { type: string }, tz: { type: integer } } }
+                card: { type: object, properties: { test: { type: string }, kind: { type: string, enum: [pct, academy], description: 'pct (default) or academy: an Academy intake crew, matched only with its own' }, name: { type: string }, colour: { type: string }, ready: { type: integer }, last: { type: string }, title: { type: string }, tz: { type: integer }, mon: { type: string, description: 'The Monday of the week `week` counts' }, week: { type: integer, description: 'Sessions this week, for the crew goal' }, pledge: { type: boolean, description: 'Signed the pledge to sit the test on the date' } } }
                 done: { type: boolean }
       responses:
-        '200': { description: '`{ test, off, crew: [{ id, name, colour, ready, last, title, today }] }`' }
+        '200': { description: '`{ test, off, crew: [{ id, name, colour, ready, last, title, today, mon?, week?, pledge? }], intake: { month, kind, testing, today } | null }`. `intake` counts everyone testing in the same month and how many trained today; null below 20.' }
         '401': { $ref: '#/components/responses/Unauthorized' }
     get:
       tags: [community]
@@ -3748,6 +3748,7 @@ paths:
         Hidden (reported) posts are shown only to admins and their authors.
       parameters:
         - { name: area, in: query, schema: { type: string, enum: [pct, apply, academy, grads] }, description: Only this topic area }
+        - { name: topic, in: query, schema: { type: string, enum: [win, question, journey, motivation, tip] }, description: 'Only this topic: tip is what people who passed left for the next class' }
         - { name: q, in: query, schema: { type: string }, description: Words to find in posts, replies and plan names }
         - { name: following, in: query, schema: { type: string }, description: 'Set to 1: only people you follow' }
         - { name: crew, in: query, schema: { type: string }, description: 'Set to 1: only you and your crew (people testing within a day of your date)' }
@@ -3782,7 +3783,7 @@ paths:
               required: [text]
               properties:
                 text: { type: string, maxLength: 1000 }
-                topic: { type: string, enum: [win, question, journey, motivation] }
+                topic: { type: string, enum: [win, question, journey, motivation, tip], description: 'A tip needs a stage past applicant; otherwise it is posted as journey' }
                 area: { type: string, enum: [pct, apply, academy, grads] }
                 stage: { type: string, enum: [applicant, passed, academy, graduate] }
                 session: { type: object, description: "Today's session: title, minutes, done" }

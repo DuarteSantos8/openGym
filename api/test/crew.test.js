@@ -101,3 +101,23 @@ test('the crew goal: a card says its sessions this week and which week, and the 
   assert.equal(out.find(x => x.name === 'Jess').week, 3);
   assert.equal(out.find(x => x.name === 'Tom').week, undefined);
 });
+
+test('the intake: everyone testing that month and who trained today, counts only, hidden below 20', () => {
+  const now = Date.parse('2026-12-01T09:00:00Z');
+  const cards = {}, off = {};
+  for (let i = 0; i < 24; i++) cards['u' + i] = { test: i < 22 ? '2026-12-0' + (1 + (i % 9)) : '2027-01-05', kind: 'pct', name: 'N' + i, last: i < 5 ? '2026-12-01' : '2026-11-29', tz: 0 };
+  cards.ac = { test: '2026-12-10', kind: 'academy', name: 'Acad', last: '2026-12-01', tz: 0 };
+  off.u21 = true;
+  const store = { cards, off, pinged: {} };
+  const i = crew.intake(store, { id: 'u0' }, { now });
+  // 22 in December less the one who left; the January and Academy ones are someone else's.
+  assert.deepEqual(i, { month: '2026-12', kind: 'pct', testing: 21, today: 5 });
+  assert.equal(crew.intake(store, { id: 'u0' }, { now, min: 30 }), null);
+  assert.equal(crew.intake(store, { id: 'u21' }, { now }), null);
+  assert.equal(crew.list(store, { id: 'u0' }, { now }).intake.testing, 21);
+});
+
+test('a signed pledge rides on the card, and only a real true', () => {
+  assert.equal(crew.cleanCrewCard({ test: '2026-12-06', pledge: true }, { id: 'a' }).pledge, true);
+  assert.equal(crew.cleanCrewCard({ test: '2026-12-06', pledge: 'yes' }, { id: 'a' }).pledge, undefined);
+});

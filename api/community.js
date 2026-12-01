@@ -11,7 +11,8 @@
  */
 import crypto from 'node:crypto';
 
-export const TOPICS = ['win', 'question', 'journey', 'motivation'];
+// 'tip': one line passed on by someone who passed, for the next class (BadgeFit's pass it on).
+export const TOPICS = ['win', 'question', 'journey', 'motivation', 'tip'];
 export const MAX_POST = 1000;
 export const MAX_REPLY = 500;
 export const MAX_POSTS = 2000;          // the oldest beyond this are dropped
@@ -72,10 +73,11 @@ export function cleanPlan(x) {
  * `authors` (only these people: the Following tab, or one person's page), `blocked(uid)` (people
  * the viewer hid, or who hid them), `fresh(uid)` (a plan's author has trained under two weeks).
  */
-export function view(feed, viewer, { admin = false, before = null, handle = null, area = null, q = null, authors = null, blocked = null, fresh = null, colour = null } = {}) {
+export function view(feed, viewer, { admin = false, before = null, handle = null, area = null, q = null, authors = null, blocked = null, fresh = null, colour = null, topic = null } = {}) {
   let posts = (feed.posts || []).filter(p => admin || !p.hidden || p.uid === viewer?.id);
   if (blocked) posts = posts.filter(p => !blocked(p.uid));
   if (area) posts = posts.filter(p => p.area === area);
+  if (topic) posts = posts.filter(p => p.topic === topic);
   if (authors) posts = posts.filter(p => authors.has(p.uid));
   const words = clean(q, 60).toLowerCase();
   if (words) posts = posts.filter(p => [p.text, p.name, p.plan?.name, p.session?.title, ...(p.replies || []).map(r => r.text)].some(t => String(t || '').toLowerCase().includes(words)));
@@ -150,6 +152,8 @@ export function addPost(feed, user, { text, topic, crew, area, stage, session, p
   const post = { id: newId(), uid: user.id, name: nameOf(user), topic: TOPICS.includes(topic) ? topic : 'journey', text: t, at: now, cheers: [], reports: [], replies: [] };
   if (AREAS.includes(area)) post.area = area;
   if (STAGES.includes(stage)) post.stage = stage;
+  // Pass it on: a tip is for the next class, from someone past the test. Otherwise it is a journey post.
+  if (post.topic === 'tip' && (!post.stage || post.stage === 'applicant')) post.topic = 'journey';
   if (ses) post.session = ses;
   if (pl) post.plan = pl;
   if (wk) post.week = wk;

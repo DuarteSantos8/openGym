@@ -16,6 +16,7 @@ import { beep, beepVolume } from '../lib/police/bot-voice.js'
 import { isBadgeFitGuest, toSignIn } from '../lib/police/guest.js'
 import { needsAfterTest } from '../lib/police/after-test.js'
 import { useCrew, CrewStrip } from './Crew.jsx'
+import { PassedOn } from './PassItOn.jsx'
 import { HaydenMood } from './HaydenBot.jsx'
 import { HaydenAsk } from './HaydenCards.jsx'
 import { openHayden } from './CalmNav.jsx'
@@ -96,6 +97,19 @@ function Stop({ s, i, today, onOpen }) {
   return <div className={'rd-row' + (big ? ' big' : '')}>{left ? <>{label}{node}<div /></> : <><div />{node}{label}</>}</div>
 }
 const nextDay = iso => new Date(Date.parse(iso + 'T00:00:00Z') + 86400000).toISOString().slice(0, 10)
+
+/** Your intake: the real count of people testing this month and how many trained today (api/crew.js),
+ *  shown only once there are 20 or more, so it never looks empty and never inflates. */
+function Intake() {
+  const intake = useCrew(s => s.intake)
+  if (!intake) return null
+  const month = new Date(intake.month + '-15T12:00:00').toLocaleDateString('en-AU', { month: 'long' })
+  return <div className="rd-intake" role="group" aria-label={`Your intake: ${intake.testing} ${intake.kind === 'academy' ? 'starting the Academy' : 'testing'} in ${month}, ${intake.today} trained today`}>
+    <span className="t"><small>Your intake · {month}</small>
+      <span className="n"><span><b>{intake.testing}</b>{intake.kind === 'academy' ? 'starting' : 'testing'}</span><span><b>{intake.today}</b>trained today</span></span></span>
+    <Icon name="crew" />
+  </div>
+}
 
 /** The stripes chip: weeks on plan; tap it for this week and the shift pass. */
 function StripeSheet({ close, S, today }) {
@@ -224,6 +238,8 @@ export default function Road() {
         <HaydenMood mood={mood} size={44} head />
       </button>
     </div>
+    {!guest && <Intake />}
     {!guest && <CrewStrip />}
+    {!guest && P.afterTest !== 'passed' && <PassedOn />}
   </div>
 }

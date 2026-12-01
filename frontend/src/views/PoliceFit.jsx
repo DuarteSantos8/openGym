@@ -61,6 +61,13 @@ import { isBadgeFit, toSignIn } from '../lib/police/guest.js'
 import SwipeAway from '../components/SwipeAway.jsx'
 import { KitRail, Commendations } from '../components/KitRail.jsx'
 import { lastCheck } from '../lib/police/kit.js'
+import { signPatch, hasPledged } from '../lib/police/pledge.js'
+import { openPledge } from '../components/Pledge.jsx'
+import { STANDARDS_SOURCE } from '../lib/police/why.js'
+import { askForReview } from '../lib/police/review-ask.js'
+import { bestsOn } from '../lib/police/road.js'
+import { openGuide } from '../components/PocketGuide.jsx'
+import { openTip } from '../components/PassItOn.jsx'
 import { stripesOf, shiftPassFree } from '../lib/police/road.js'
 import { SHORT, shownValue } from '../lib/police/ready-ring.js'
 import Welcome from '../components/Welcome.jsx'
@@ -444,7 +451,7 @@ const membersOnly = () => useUI.getState().toast('Sign up free to unlock this')
  * days from before it), and Hayden's nudge set to when you train. On the phone the notification
  * question comes now, while it makes sense: "Hayden nudges you then".
  */
-function buildFromWelcome({ path, date, level, runWalk, time }, nav) {
+function buildFromWelcome({ path, date, level, runWalk, time, pledged }, nav) {
   const today = todayISO()
   const st0 = useStore.getState()
   st0.update(s => {
@@ -456,7 +463,7 @@ function buildFromWelcome({ path, date, level, runWalk, time }, nav) {
       s.police = { ...s.police, runWalk: level === 'beginner' && !!runWalk }
     }
     const nudge = { ...nudgeSettings(s.police.nudge), on: false, ...(time?.time ? { time: time.time } : {}) }
-    s.police = { ...s.police, joined: s.police.joined || today, trainAt: time?.id || null, nudge }
+    s.police = { ...s.police, joined: s.police.joined || today, trainAt: time?.id || null, nudge, ...(pledged ? signPatch({ testDate: date || null }, today) : {}) }
   })
   nav('/home', { replace: true })
   if (!time?.time) return
@@ -724,6 +731,7 @@ function StdSheet({ id, openBeep, openTest, close }) {
     {log && <LogForm std={std} P={P} onDone={() => setLog(false)} />}
     <Attempts std={std} P={P} />
     <CourseDiagram id={id} />
+    <p className="mp-src">{STANDARDS_SOURCE}</p>
     <details className="mp-how"><summary><Icon name="info" /></summary>
       <p className="pf-sub">{std.how}</p>
       {std.note && <p className="pf-sub"><b>{std.note}</b></p>}
@@ -755,6 +763,7 @@ function MyPct({ S, P, openBeep, openTest }) {
       <button type="button" className="mp-chip" onClick={() => useUI.getState().openSheet(() => <DateSheet />)} aria-label={P.testDate ? `Your ${(P.testName || 'PCT').trim()}: ${day(P.testDate)}. Change it` : 'Set your test date'}>
         <Icon name="calendar" />{P.testDate ? `${crewDate(P.testDate)}${left != null && left >= 0 ? ` · ${left} ${left === 1 ? 'day' : 'days'}` : ''}` : 'Set date'}</button>
       <span className="mp-chip"><Icon name="shift" />{free ? '1 shift pass' : 'Pass used'}</span>
+      <button type="button" className={'mp-chip' + (hasPledged(P) ? ' pledged' : '')} onClick={openPledge} aria-label={hasPledged(P) ? 'Your pledge' : 'Make your pledge'}><Icon name="badge" />{hasPledged(P) ? 'Pledged' : 'Pledge'}</button>
     </div>
     <div className="card mp-six">
       <div className="mp-h"><b>Your six</b><span>{ready.passed} of {ready.total} at the mark</span></div>
@@ -769,9 +778,20 @@ function MyPct({ S, P, openBeep, openTest }) {
         <button type="button" className="mp-tool" onClick={openBeep}><span className="mp-ti" aria-hidden="true"><Icon name="timer" /></span><b>Beep test</b><small>To the beeps</small></button>
       </div>
     </div>
+    {passedOf(P) && !P.tipLeft && <button type="button" className="card mp-pass" onClick={openTip}>
+      <span className="mp-ti" aria-hidden="true"><Icon name="chat" /></span>
+      <span><b>Pass it on</b><small>One tip for the next class</small></span>
+      <Icon name="chevronRight" />
+    </button>}
     <Commendations />
     <h2 className="cmd-h mp-kit-h"><Icon name="personCircle" /> Hayden's kit</h2>
     <KitRail />
+    {/* Why BadgeFit exists: a short, true note from the founder. */}
+    <div className="card mp-why">
+      <p className="mp-why-k">Why BadgeFit exists</p>
+      <p className="mp-why-q">"I built BadgeFit while training for my own PCT. Every screen is something I needed and couldn't find."</p>
+      <p className="mp-why-by">The founder, an applicant like you</p>
+    </div>
   </>
 }
 
@@ -789,6 +809,8 @@ function LogForm({ std, P, onDone, fix = null }) {
     setP(p => ({ results: [...(p.results || []), entry] }))
     useUI.getState().toast(resultLine(std, ev))
     onDone()
+    // A new best is a real win: Apple's own rating prompt may follow (lib/police/review-ask.js).
+    if (best) setTimeout(() => askForReview(useStore.getState().S, todayISO()), 1800)
     // A pass or a new best: offer to share it to Community (members), so the cheers come back.
     if (ev.pass || best) shareWin(winText({ kind: 'result', name: std.name.replace(/ \(.*\)$/, ''), value: fmtResult(std.id, v), pass: ev.pass, best }), 'win', `res:${std.id}:${v}`)
   }
@@ -1255,12 +1277,14 @@ export default function PoliceFit() {
       const best = (P.results || []).some(r => r.id === 'beep') && bestResult([...(P.results || []), entry], 'beep') === entry
       setP(p => ({ results: [...(p.results || []), entry] }))
       setOverlay(null); useUI.getState().toast(`Beep test ${v} saved`)
+      if (best) setTimeout(() => askForReview(useStore.getState().S, todayISO()), 1800)
       if (ev?.pass || best) shareWin(winText({ kind: 'result', name: 'Beep test', value: fmtResult('beep', v), pass: ev?.pass, best }))
     }} />}
     {overlay === 'test' && <TestDay target={P.beepTarget || DEFAULT_BEEP_TARGET} goal={P.beepGoal || DEFAULT_BEEP_GOAL} testName={(P.testName || '').trim() || 'PCT'} onClose={() => setOverlay(null)} onSave={vals => {
       const add = testDayResults(vals, todayISO(), P.beepTarget || DEFAULT_BEEP_TARGET)
       setP(p => ({ results: [...(p.results || []), ...add] }))
       setOverlay(null); setTab('tests'); useUI.getState().toast(`${add.length} results saved`)
+      if (bestsOn([...(P.results || []), ...add], todayISO()).length) setTimeout(() => askForReview(useStore.getState().S, todayISO()), 1800)
       const passing = readiness([...(P.results || []), ...add], P.beepTarget).passed
       if (add.length) shareWin(`Test day done: ${passing} of 6 standards passing. ${passing === 6 ? 'Ready for the real thing!' : 'Back to work on the rest.'}`, 'win', `test:${todayISO()}`)
     }} />}
@@ -1287,7 +1311,7 @@ export default function PoliceFit() {
     {tab === 'more' && <More setTab={setTab} calm={calm} />}
     {/* Everything else, one quiet row at the end of My PCT: no page of tiles to choose from. */}
     {calm && tab === 'tests' && <JarvisSwitches S={S} P={P} />}
-    {calm && tab === 'tests' && <div className="pf-tool-row" role="list">{[...MORE.map(m => [MORE_ICON[m.value], m.label, () => setTab(m.value)]), ['personCircle', 'My Hayden', () => nav('/my-hayden')]].map(([icon, label, go]) => <button key={label} type="button" role="listitem" onClick={go} aria-label={label}><Icon name={icon} /><small>{label}</small></button>)}</div>}
+    {calm && tab === 'tests' && <div className="pf-tool-row">{[['clipboard', 'Guide', openGuide], ...MORE.map(m => [MORE_ICON[m.value], m.label, () => setTab(m.value)]), ['personCircle', 'My Hayden', () => nav('/my-hayden')]].map(([icon, label, go]) => <button key={label} type="button" onClick={go} aria-label={label}><Icon name={icon} /><small>{label}</small></button>)}</div>}
     {/* Said once, at the end of My PCT (and before a plan is set up), not under every page. */}
     {(!calm || tab === 'more' || tab === 'tests') && <p className="pf-sub pf-pad"><a href={`${MOBILE ? 'https://' + BRAND.server + '/' : ''}privacy.html`} target="_blank" rel="noopener" style={{ color: 'inherit', textDecoration: 'underline' }}>Privacy</a> · Not affiliated with any police service · Check your service's current standards · See a doctor before a new programme</p>}
   </div>

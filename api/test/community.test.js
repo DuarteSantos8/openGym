@@ -199,3 +199,19 @@ test('the feed does not take swears or slurs, even disguised, and leaves ordinar
   const p = c.addPost(feed, user, { text: 'Clean post' }).post;
   assert.equal(c.addReply(feed, user, { id: p.id, text: 'you bastard' }).status, 422);
 });
+
+test('pass it on: a tip is a post like any other, and the feed can show only tips', async () => {
+  const community = await import('../community.js');
+  const feed = { posts: [] };
+  const u = { id: 'p1', name: 'Mia Smith' };
+  assert.ok(community.addPost(feed, u, { text: 'Run the turns, not the straights.', topic: 'tip', stage: 'passed' }).post);
+  // Only someone past the test passes one on: from an applicant it is a journey post.
+  assert.equal(community.addPost(feed, u, { text: 'Not yet, but here goes.', topic: 'tip', stage: 'applicant' }).post.topic, 'journey');
+  assert.equal(community.addPost(feed, u, { text: 'No stage at all.', topic: 'tip' }).post.topic, 'journey');
+  assert.ok(community.addPost(feed, u, { text: 'Big week', topic: 'win' }).post);
+  const tips = community.view(feed, { id: 'v' }, { topic: 'tip' });
+  assert.equal(tips.length, 1);
+  assert.equal(tips[0].topic, 'tip');
+  // The word filter holds for tips too.
+  assert.equal(community.addPost(feed, u, { text: 'this is shit advice', topic: 'tip', stage: 'passed' }).status, 422);
+});

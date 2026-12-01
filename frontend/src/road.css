@@ -330,3 +330,84 @@ body.bf-session .lean-pill.rest,body.bf-session .lean-adj{background:rgba(255,25
 .cd-line{stroke:currentColor;stroke-width:4;stroke-linecap:round;opacity:.8}
 .cd-t{font:600 11px system-ui,sans-serif;fill:currentColor;opacity:.75}
 .rp .cd-area{stroke:rgba(255,255,255,.4)}
+/* The pledge (components/Pledge.jsx): a navy card, signed by holding the button. */
+.pl{width:100%;background:linear-gradient(160deg,#183463,#0d1b33 80%);color:#fff;border-radius:24px;padding:20px 16px 18px;text-align:center;box-shadow:0 12px 30px rgba(13,27,51,.28)}
+.pl-badge{display:grid;place-items:center;width:58px;height:58px;margin:0 auto 6px;color:#ffc629;font-size:44px}
+.pl-k{margin:0;font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:#ffc629;font-weight:800}
+.pl-t{font-family:ui-serif,"New York",Georgia,serif;font-weight:500;font-size:24px;line-height:1.15;margin:6px 0 4px}
+.pl-s{margin:0;font-size:14px;color:rgba(255,255,255,.75)}
+.pl-sign{position:relative;margin:16px auto 0;width:88px;height:88px;border-radius:50%;border:0;background:rgba(255,255,255,.1);color:#fff;font-size:32px;display:grid;place-items:center;touch-action:none;-webkit-user-select:none;user-select:none}
+.pl-ring{position:absolute;inset:0;width:100%;height:100%;transform:rotate(-90deg)}
+.pl-ring circle{fill:none;stroke:#ffc629;stroke-width:5;stroke-dasharray:264;stroke-dashoffset:264}
+.pl-sign.holding .pl-ring circle{transition:stroke-dashoffset .9s linear;stroke-dashoffset:0}
+.pl-sign.done{background:#ffc629;color:#3d2900}
+.pl-said{display:flex;align-items:flex-end;gap:8px;margin-top:12px;text-align:left;width:100%}
+.pl-said .hq-bubble{margin:0}
+.pl-sheet{padding:4px 2px 10px;display:flex;flex-direction:column;align-items:center}
+.pl-down{margin:14px auto 0;width:46px;height:46px;border-radius:50%;border:0;background:none;color:var(--label-2);font-size:20px;display:grid;place-items:center}
+.mp-chip.pledged{background:#0d1b33;color:#ffc629}
+.mp-chip.pledged svg{color:#ffc629}
+.mp-src{margin:6px 0 0;font-size:12.5px;color:var(--label-2);text-align:center}
+/* The crew as a class (components/Crew.jsx): a pledge badge beside the name. */
+.crew-pl{display:inline-grid;place-items:center;margin-left:6px;width:20px;height:20px;border-radius:50%;background:#0d1b33;color:#ffc629;font-size:12px;vertical-align:-3px;font-style:normal}
+/* Your intake on the Road: the month's real numbers. */
+.rd-intake{display:flex;align-items:center;gap:12px;background:var(--surface-2,var(--surface));border-radius:20px;padding:12px 14px;margin:6px 0 10px;box-shadow:0 2px 12px rgba(11,26,54,.06)}
+.rd-intake .t{flex:1;min-width:0}
+.rd-intake small{display:block;font-size:11px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:#8a5a00}
+:root:not([data-theme="light"]) .rd-intake small{color:#ffc629}
+.rd-intake .n{display:flex;gap:14px;margin-top:3px}
+.rd-intake .n span{font-size:13px;color:var(--label-2)}
+.rd-intake .n b{display:block;font-size:22px;color:var(--label);font-variant-numeric:tabular-nums;line-height:1.1}
+/* Pass it on (components/PassItOn.jsx): the composer and the tips on the Road. */
+.tip-sheet{padding:2px 2px 8px}
+.tip-in{display:block;width:100%;margin-top:12px;border:1px solid rgba(120,130,150,.3);border-radius:16px;padding:12px;font:inherit;font-size:16px;background:var(--surface-2,var(--surface));color:var(--label);resize:none}
+.tip-f{display:flex;align-items:center;justify-content:space-between;margin-top:10px;color:var(--label-2);font-size:13px}
+.tip-go{width:56px;height:56px;font-size:24px}
+.tip-go:disabled{opacity:.4}
+.tips{background:var(--surface-2,var(--surface));border-radius:20px;padding:12px 14px;margin-top:10px;box-shadow:0 2px 12px rgba(11,26,54,.06)}
+.tips-h{display:flex;align-items:center;gap:6px;margin:0 0 6px;font-size:13px;font-weight:700;color:var(--label-2)}
+.tips-i{display:flex;gap:10px;align-items:flex-start;padding:8px 0;border-top:1px solid rgba(120,130,150,.16)}
+.tips-i:first-of-type{border-top:0}
+.tips-bot{flex:none;width:34px;height:30px;display:block}
+.tips-bot svg{width:100%;height:100%}
+.tips-i p{margin:0;font-size:15px;line-height:1.35}
+.tips-i cite{display:block;font-style:normal;font-size:12px;color:var(--label-2);margin-top:2px}
+/* Why this session (components/DaySheet.jsx): the reason, and where it comes from. */
+.ds-why{text-align:left;border-left:3px solid #ffc629;background:var(--surface-2,var(--surface));border-radius:0 14px 14px 0;padding:10px 12px;margin:2px 0 10px}
+.ds-why p{margin:0;font-size:15px;line-height:1.4}
+.ds-why .ds-src{display:flex;gap:6px;align-items:flex-start;margin-top:6px;font-size:12.5px;color:var(--label-2)}
+.ds-why .ds-src svg{flex:none;margin-top:2px;color:#23a35d;font-size:14px}
+/* The pocket guide on the first Done screen, and My PCT's pass it on and founder note. */
+.dn-gift{background:#0d1b33;color:#fff}
+.dn-gift .t>span{color:rgba(255,255,255,.75)}
+.dn-gift .dn-chev{color:#ffc629}
+.pf .card.mp-pass{width:100%;display:flex;align-items:center;gap:12px;border:0;text-align:left;color:var(--label);margin-top:12px}
+.mp-pass span:not(.mp-ti){flex:1;display:flex;flex-direction:column}
+.mp-pass small{font-size:13px;color:var(--label-2)}
+.mp-pass .mp-ti{margin:0}
+.pf .card.mp-why{margin-top:16px;padding:16px}
+.mp-why-k{margin:0;font-size:11px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:#8a5a00}
+:root:not([data-theme="light"]) .mp-why-k{color:#ffc629}
+.mp-why-q{margin:6px 0 4px;font-family:ui-serif,"New York",Georgia,serif;font-size:18px;line-height:1.4}
+.mp-why-by{margin:0;font-size:13px;color:var(--label-2)}
+/* The PCT pocket guide (components/PocketGuide.jsx). */
+.pg{padding:2px 2px 12px}
+.pg-k{margin:0;font-size:11px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:#8a5a00}
+:root:not([data-theme="light"]) .pg-k{color:#ffc629}
+.pg-t{font-family:ui-serif,"New York",Georgia,serif;font-weight:500;font-size:28px;margin:2px 0 10px}
+.pg-h{font-size:15px;margin:16px 0 8px}
+.pg-std{background:var(--surface-2,var(--surface));border-radius:14px;padding:10px 12px;margin-bottom:6px}
+.pg-std summary{display:flex;justify-content:space-between;gap:10px;cursor:pointer;list-style:none}
+.pg-std summary::-webkit-details-marker{display:none}
+.pg-std summary span{color:var(--label-2);font-size:14px;white-space:nowrap}
+.pg-std p{margin:8px 0 0;font-size:14.5px;line-height:1.45}
+.pg-tip{color:var(--label-2)}
+.pg-src{font-size:12.5px;color:var(--label-2);margin:6px 2px 0}
+.pg-tw{overflow-x:auto}
+.pg-table{width:100%;border-collapse:collapse;font-size:14px;font-variant-numeric:tabular-nums}
+.pg-table th,.pg-table td{text-align:left;padding:6px 8px;border-bottom:1px solid rgba(120,130,150,.16)}
+.pg-table th{font-size:12px;color:var(--label-2);font-weight:600}
+.pg-table tr.on td{background:rgba(255,198,41,.18);font-weight:700}
+.pg-list{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.pg-list li{display:flex;gap:10px;align-items:center;font-size:14.5px}
+.pg-list span{flex:none;width:32px;height:32px;border-radius:50%;display:grid;place-items:center;background:rgba(255,198,41,.22);color:#8a5a00;font-size:16px}

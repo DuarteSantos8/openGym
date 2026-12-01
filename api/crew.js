@@ -26,7 +26,7 @@ export function cleanCrewCard(c, user) {
   const last = ISO.test(c?.last || '') ? c.last : null;
   // The crew goal: sessions this week (`week`), for the week starting Monday `mon`.
   const mon = ISO.test(c?.mon || '') ? c.mon : null;
-  return { test, kind: kindOf(c?.kind), name, colour, ready: int(c?.ready, 0, 100), last, title: clean(c?.title, 60), tz: int(c?.tz, -840, 840), ...(mon ? { mon, week: int(c?.week, 0, 14) } : {}) };
+  return { test, kind: kindOf(c?.kind), name, colour, ready: int(c?.ready, 0, 100), last, title: clean(c?.title, 60), tz: int(c?.tz, -840, 840), ...(mon ? { mon, week: int(c?.week, 0, 14) } : {}), ...(c?.pledge === true ? { pledge: true } : {}) };
 }
 
 /** The member's local date and hour from a UTC instant and their offset (minutes east of UTC). */
@@ -65,10 +65,31 @@ export function list(store, user, { handle = uid => uid, hidden = () => false, n
   if (!me || store.off[user.id]) return { test: me?.test || null, kind: kindOf(me?.kind), off: !!store.off[user.id], crew: [] };
   const crew = Object.entries(store.cards)
     .filter(([uid, c]) => uid !== user.id && !store.off[uid] && sameCrew(me.test, c.test, me.kind, c.kind) && !hidden(user.id, uid))
-    .map(([uid, c]) => ({ id: handle(uid), name: c.name, colour: c.colour, ready: c.ready, last: c.last, title: c.title, test: c.test, kind: kindOf(c.kind), today: !!c.last && c.last === localOf(now, c.tz).day, ...(c.mon ? { mon: c.mon, week: c.week || 0 } : {}) }))
+    .map(([uid, c]) => ({ id: handle(uid), name: c.name, colour: c.colour, ready: c.ready, last: c.last, title: c.title, test: c.test, kind: kindOf(c.kind), today: !!c.last && c.last === localOf(now, c.tz).day, ...(c.mon ? { mon: c.mon, week: c.week || 0 } : {}), ...(c.pledge ? { pledge: true } : {}) }))
     .sort((a, b) => Number(b.today) - Number(a.today) || b.ready - a.ready || a.name.localeCompare(b.name))
     .slice(0, MAX_CREW);
-  return { test: me.test, kind: kindOf(me.kind), off: false, crew };
+  return { test: me.test, kind: kindOf(me.kind), off: false, crew, intake: intake(store, user, { now }) };
+}
+
+/** Below this many, an intake's numbers are not shown: a few people would read as empty. */
+export const MIN_INTAKE = 20;
+
+/**
+ * The member's intake: everyone testing (or starting the Academy) in the same calendar month, and
+ * how many of them trained today, their own today. Counts only, never who. null below MIN_INTAKE,
+ * or for someone who left the crew. Members who left are not counted.
+ */
+export function intake(store, user, { now = Date.now(), min = MIN_INTAKE } = {}) {
+  const me = store.cards[user.id];
+  if (!me || store.off[user.id]) return null;
+  const month = String(me.test).slice(0, 7), kind = kindOf(me.kind);
+  let testing = 0, today = 0;
+  for (const [uid, c] of Object.entries(store.cards)) {
+    if (store.off[uid] || kindOf(c.kind) !== kind || String(c.test).slice(0, 7) !== month) continue;
+    testing++;
+    if (c.last && c.last === localOf(now, c.tz).day) today++;
+  }
+  return testing >= min ? { month, kind, testing, today } : null;
 }
 
 /** The account ids of the member's crew (the Crew feed on Community): the same people as list(). */

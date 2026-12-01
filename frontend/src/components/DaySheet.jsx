@@ -19,15 +19,12 @@ import { countIn, countInRun, actForRoutine } from './CountIn.jsx'
 import { fitRun, runMinutes } from '../lib/police/runs.js'
 import { crewDateLong } from '../lib/police/crew.js'
 import { todayISO } from '../lib/format.js'
+import { whyFor } from '../lib/police/why.js'
+import { daysUntil } from '../lib/police/programme.js'
 
-// Test week: what people who passed say they wish they had done.
-export const TEST_WEEK = [
-  ['moon', 'Sleep eight hours, the two nights before as well'],
-  ['flame', 'Eat what you know. Nothing new on the day'],
-  ['clipboard', 'Pack runners, water, ID and your paperwork'],
-  ['clock', 'Get there 30 minutes early'],
-  ['figureRun', 'Warm up 10 minutes: easy jog, strides, a few push-ups'],
-]
+// Test week: what people who passed say they wish they had done (lib/police/test-week.js).
+export { TEST_WEEK } from '../lib/police/test-week.js'
+import { TEST_WEEK } from '../lib/police/test-week.js'
 
 /** Starts today's session (or its short version): the guided run, or the gym session counted in. */
 export function startToday({ half = false, first = null } = {}) {
@@ -95,6 +92,9 @@ export default function DaySheet({ stop, close }) {
   const run = stop.kind === 'first' ? stop.run : d?.runs?.[0] || null
   const done = stop.state === 'done'
   const canStart = isToday && !done && stop.kind !== 'rest'
+  // Why this session: one line on what it does for the test, and where that comes from.
+  const left = P.testDate && stop.iso ? daysUntil(P.testDate, stop.iso) : null
+  const why = whyFor({ kind: stop.kind === 'first' ? 'first' : d?.gym?.length ? 'gym' : d?.kind || stop.kind, run, testWeek: left != null && left >= 0 && left <= 7 })
   const shift = () => {
     const out = pushBack(useStore.getState().S, today)
     if (!out) return
@@ -109,6 +109,7 @@ export default function DaySheet({ stop, close }) {
     {stop.kind === 'rest' ? <div className="ds-rest" aria-hidden="true"><HaydenMood mood="sleepy" size={84} head /></div>
       : d?.gym?.length ? <Pictures d={d} /> : run ? <RunShape run={run} h={46} className="ds-shape" /> : null}
     {d?.gym?.length > 0 && d.runs.length > 0 && <RunShape run={d.runs[0]} h={30} className="ds-shape" />}
+    {why && <div className="ds-why"><p>{why.line}</p>{why.source && <p className="ds-src"><Icon name="checkCircle" />{why.source}</p>}</div>}
     {done && <div className="ds-done"><span aria-hidden="true"><Icon name="check" /></span>{isToday && <button type="button" className="ds-r" onClick={again} aria-label="Train this again"><Icon name="repeat" /></button>}</div>}
     {canStart && <div className="ds-acts">
       <button type="button" className="ds-r" onClick={() => { close(); startToday({ half: true, first: stop.kind === 'first' ? stop.run : null }) }} aria-label={`Short version: ${halfMinutes(stop.minutes || 10)} minutes`}>½</button>

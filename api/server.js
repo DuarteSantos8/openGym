@@ -3389,7 +3389,9 @@ const routes = {
     // Following: the people you follow. Crew: the people testing on your date, and you.
     const crewOnly = q.get('crew') ? (() => { const bots = loadBots(); return new Set([user.id, ...crewMod.memberIds(loadCrew(), user, { hidden: (a, b) => nearby.hiddenEither(bots, a, b) })]); })() : null;
     const authors = crewOnly || (q.get('following') ? new Set(loadBots().follows[user.id] || []) : null);
-    json(res, 200, { posts: community.view(loadCommunity(), user, { admin: isAdmin(user), before, handle: handleFor, area, q: q.get('q'), authors, blocked: blockedFor(user), fresh: freshAuthor, colour: cardColour }), topics: community.TOPICS, rules: !!user.rulesAt });
+    // ?topic=tip: the tips people who passed left for the next class (BadgeFit's pass it on).
+    const topic = community.TOPICS.includes(q.get('topic')) ? q.get('topic') : null;
+    json(res, 200, { posts: community.view(loadCommunity(), user, { admin: isAdmin(user), before, handle: handleFor, area, q: q.get('q'), authors, blocked: blockedFor(user), fresh: freshAuthor, colour: cardColour, topic }), topics: community.TOPICS, rules: !!user.rulesAt });
   },
   // The community rules, agreed once before a first post or comment.
   'POST /api/community/rules': async (req, res) => {

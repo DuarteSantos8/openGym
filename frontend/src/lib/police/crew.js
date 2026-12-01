@@ -35,7 +35,16 @@ export function crewCard(S, user, now = new Date()) {
     // For the crew goal: the sessions done this week, and which week that is.
     mon: mondayOf(isoOf(now)),
     week: weekTally(S, isoOf(now)).done,
+    // Signed the pledge (lib/police/pledge.js): crewmates see it beside your name.
+    ...(P.pledge?.at ? { pledge: true } : {}),
   }
+}
+
+/** The crew as a class: "Class of Dec 2026", or an Academy "Intake of Feb 2027". */
+export function className(test, kind = 'pct') {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(String(test || ''))) return ''
+  const m = new Date(test + 'T12:00:00Z').toLocaleDateString('en-AU', { month: 'short', year: 'numeric', timeZone: 'UTC' })
+  return (kind === 'academy' ? 'Intake of ' : 'Class of ') + m
 }
 
 /**

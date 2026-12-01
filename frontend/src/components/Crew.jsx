@@ -8,13 +8,14 @@ import { useStore } from '../store/useStore.js'
 import { useUI } from '../store/useUI.js'
 import { api } from '../lib/api.js'
 import { todayISO } from '../lib/format.js'
-import { crewCard, crewLine, crewDate, crewDateLong, crewAgo, initialOf, doneToldToday, markDoneTold, crewGoal } from '../lib/police/crew.js'
+import { crewCard, crewLine, crewDate, crewDateLong, crewAgo, initialOf, doneToldToday, markDoneTold, crewGoal, className } from '../lib/police/crew.js'
 import { ReactIcon, useTapHold } from './Reactions.jsx'
 import Icon from './Icon.jsx'
 import { create } from 'zustand'
 
 const EVERY_MS = 120000
-export const useCrew = create(() => ({ test: null, kind: 'pct', off: false, crew: [], at: 0 }))
+// `intake`: everyone testing in the same month and how many trained today (api/crew.js), or null below 20.
+export const useCrew = create(() => ({ test: null, kind: 'pct', off: false, crew: [], intake: null, at: 0 }))
 // The words for a crew: a PCT crew tests on the date, an Academy intake starts on it.
 const verbOf = kind => (kind === 'academy' ? 'Starting' : 'Testing')
 
@@ -39,7 +40,7 @@ function useCrewSync() {
       try {
         const r = await api('/api/crew', { method: 'POST', body: JSON.stringify({ card, ...(done ? { done: true } : {}) }) })
         if (done) markDoneTold(today)
-        if (!stop && r) useCrew.setState({ test: r.test, kind: r.kind || 'pct', off: !!r.off, crew: r.crew || [], at: Date.now() })
+        if (!stop && r) useCrew.setState({ test: r.test, kind: r.kind || 'pct', off: !!r.off, crew: r.crew || [], intake: r.intake || null, at: Date.now() })
       } catch { /* offline: the last crew stays */ }
     }
     push()
@@ -71,7 +72,7 @@ export function CrewStrip() {
   const goal = crewGoal(crew, crewCard(S, user))
   return <button type="button" className="crew-strip" onClick={() => openCrew()} aria-label={`Your crew: ${verbOf(kind).toLowerCase()} ${crewDate(test)} with you. ${crewLine(crew)}${goal ? `. Crew goal ${goal.done} of ${goal.target} sessions this week` : ''}`}>
     <span className="crew-faces">{crew.slice(0, 4).map(c => <Face key={c.id} c={c} />)}{crew.length > 4 && <span className="crew-more">+{crew.length - 4}</span>}</span>
-    <span className="crew-t"><b>{verbOf(kind)} {crewDate(test)} with you</b><span>{crewLine(crew)}</span>
+    <span className="crew-t"><b>{className(test, kind)}</b><span>{verbOf(kind)} {crewDate(test)} with you · {crewLine(crew)}</span>
       {goal && <span className="crew-goal" aria-hidden="true"><small>Crew goal · {Math.min(goal.done, goal.target)} of {goal.target}</small><i><em style={{ width: Math.min(100, Math.round(goal.done / goal.target * 100)) + '%' }} /></i></span>}</span>
     <Icon name="chevronRight" className="crew-chev" />
   </button>
@@ -91,7 +92,7 @@ function Mate({ c, me }) {
   const say = c.today ? `Trained today${c.title ? ' · ' + c.title.toLowerCase() : ''}` : crewAgo(c.last, todayISO())
   return <div className={'crew-row' + (me ? ' me' : '')} {...(me ? {} : hold)}>
     <Face c={c} size={50} you={me} ring="ready" />
-    <span className="crew-n"><b>{me ? 'You' : c.name}</b><span>{say}</span></span>
+    <span className="crew-n"><b>{me ? 'You' : c.name}{c.pledge && <i className="crew-pl" aria-label="Pledged" title="Pledged"><Icon name="badge" /></i>}</b><span>{say}</span></span>
     {me ? <b className="crew-pct">{c.ready ? c.ready + '%' : '–'}</b>
       : <button type="button" className={'crew-rx' + (sent ? ' on' : '')} aria-label={sent ? `Sent to ${c.name}` : `Cheer ${c.name}`} onClick={cheer} onPointerDown={e => e.stopPropagation()} onPointerUp={e => e.stopPropagation()}>
         <ReactIcon id={kind} size={28} /></button>}
@@ -107,8 +108,8 @@ function CrewSheet({ close }) {
     try { await api('/api/crew/leave', { method: 'POST', body: JSON.stringify({ on: true }) }); useCrew.setState({ off: true, crew: [] }); close(); useUI.getState().toast('You left your crew. Come back in My PCT, under Hayden\'s settings') } catch { /* quiet */ }
   }
   return <div className="crew-sheet">
-    <h3><span aria-hidden="true">🎯</span> {crewDateLong(test)}</h3>
-    <p className="crew-sub">{crew.length + 1} of you {kind === 'academy' ? 'start' : 'test'} that day</p>
+    <h3>{className(test, kind)}</h3>
+    <p className="crew-sub">{crew.length + 1} of you {kind === 'academy' ? 'start' : 'test'} around {crewDateLong(test)}</p>
     {mine && <Mate c={mine} me />}
     {crew.map(c => <Mate key={c.id} c={c} />)}
     <p className="crew-hint">Tap <ReactIcon id="fire" size={18} /> to cheer. Hold a name for their Hayden.</p>

@@ -13,6 +13,7 @@ import { beep, beepVolume } from '../lib/police/bot-voice.js'
 import { shareWin } from './ShareWin.jsx'
 import { HaydenMood } from './HaydenBot.jsx'
 import Icon from './Icon.jsx'
+import { openTip } from './PassItOn.jsx'
 
 const CONFETTI = ['#ffc629', '#ff3d67', '#2f7cf6', '#23a35d', '#ffffff', '#8b5cf6']
 
@@ -29,6 +30,8 @@ export function PassMoment({ close, name }) {
     <div className="pm-acts">
       <button type="button" className="pm-share" onClick={() => shareWin(`I passed my ${name}! Next stop: the Academy.`, 'win', 'passed')} aria-label="Share it"><Icon name="share" /></button>
       <button type="button" className="pm-go" onClick={close} aria-label="Open the Academy road"><Icon name="play" /></button>
+      {/* Pass it on: one tip for the next class (components/PassItOn.jsx). */}
+      <button type="button" className="pm-share" onClick={() => { close(); openTip() }} aria-label="Leave one tip for the next class"><Icon name="chat" /></button>
     </div>
   </div>
 }

@@ -9,7 +9,9 @@
 //     intention: when and where you will do it), and Hayden's nudge set to that time;
 //   - the road built while you watch, with the real number of weeks (work you can see feels made
 //     for you);
-//   - a first session so small it is hard to say no to, today, so the first win comes on day one.
+//   - a first session so small it is hard to say no to, today, so the first win comes on day one;
+//   - then a pledge in your own terms, held to sign (a small, public yes: people keep to what they
+//     have said). Skippable, and it costs nothing to break.
 // Every answer can be changed later in My PCT. Symbols first, few words.
 import { useEffect, useState } from 'react'
 import { useStore } from '../store/useStore.js'
@@ -21,6 +23,7 @@ import Icon from './Icon.jsx'
 import { beep, beepVolume } from '../lib/police/bot-voice.js'
 import { planLengthOf, planStart } from '../lib/police/programme.js'
 import { crewDateLong } from '../lib/police/crew.js'
+import { PledgeCard } from './Pledge.jsx'
 import '../road.css'
 
 // When you train: Hayden's nudge goes at that time (shift workers pick their own later).
@@ -57,16 +60,19 @@ export default function Welcome({ onBuild, guest = false, onLocked }) {
   // The road being built: the real length of the plan from the date picked.
   const weeks = planLengthOf({ start: planStart(a.date || null, today), testDate: a.date || undefined })
   useEffect(() => {
-    if (step !== 5) return
+    if (step !== 6) return
     chirp('excited')
     const t = setTimeout(() => onBuild({ ...a, level: a.level?.level || 'beginner', runWalk: !!a.level?.runWalk }), 2100)
     return () => clearTimeout(t)
   }, [step]) // eslint-disable-line react-hooks/exhaustive-deps
-  const dots = step >= 1 && step <= 4 && <div className="wl-dots" aria-label={`Question ${step} of 4`}>{[1, 2, 3, 4].map(i => <span key={i} className={i <= step ? 'on' : ''} />)}</div>
-  const back = step >= 1 && step <= 4 && <button type="button" className="wl-back" onClick={() => setStep(n => n - 1)} aria-label="Back"><Icon name="chevronLeft" /></button>
+  // Signed: Hayden says so, then the road is built.
+  const signed = () => { setA(x => ({ ...x, pledged: true })); setTimeout(() => setStep(6), 1300) }
+  const dots = step >= 1 && step <= 5 && <div className="wl-dots" aria-label={`Step ${step} of 5`}>{[1, 2, 3, 4, 5].map(i => <span key={i} className={i <= step ? 'on' : ''} />)}</div>
+  const back = step >= 1 && step <= 5 && !a.pledged && <button type="button" className="wl-back" onClick={() => setStep(n => n - 1)} aria-label="Back"><Icon name="chevronLeft" /></button>
+  const skip = step === 5 && !a.pledged && <button type="button" className="wl-back" onClick={() => setStep(6)} aria-label="Skip the pledge"><Icon name="skipForward" /></button>
   const name = a.path === 'academy' ? 'Academy' : 'PCT'
   return <div className="wl" data-step={step}>
-    <div className="wl-top">{back || <span />}{dots}<span /></div>
+    <div className="wl-top">{back || <span />}{dots}{skip || <span />}</div>
     {step === 0 && <div className="wl-body">
       <div className="wl-hay"><HaydenMood mood="ready" size={170} /></div>
       <h1 className="wl-hi">G'day. I'm Hayden.</h1>
@@ -96,6 +102,11 @@ export default function Welcome({ onBuild, guest = false, onLocked }) {
       <div className="wl-tiles two">{TRAIN_TIMES.map(x => <Tile key={x.id} on={a.time?.id === x.id} icon={x.icon} label={x.label} sub={x.time ? x.time.replace(/^0/, '') : 'You pick each day'} onClick={() => next({ time: x })} />)}</div>
     </div>}
     {step === 5 && <div className="wl-body">
+      <PledgeCard P={{ testDate: a.date || undefined, track: a.path === 'academy' ? 'academy' : undefined, trainAt: a.time?.id }} fresh signed={!!a.pledged} onSigned={signed} />
+      {a.pledged ? <div className="pl-said"><HaydenMood mood="proud" size={44} head /><p className="hq-bubble">Said it. I'll hold you to it, and so will your crew.</p></div>
+        : <p className="wl-s">Hold to sign.</p>}
+    </div>}
+    {step === 6 && <div className="wl-body">
       <div className="wl-hay"><HaydenBot size={150} act="run" /></div>
       <div className="wl-build" aria-hidden="true">{Array.from({ length: 7 }, (_, i) => <span key={i} style={{ animationDelay: `${i * 0.22}s` }} />)}<i style={{ animationDelay: '1.6s' }}><Icon name="badge" /></i></div>
       <h2 className="wl-q">{weeks} weeks</h2>

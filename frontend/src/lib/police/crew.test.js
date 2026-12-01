@@ -63,3 +63,18 @@ describe('crewGoal', () => {
     expect(crewGoal([{ mon: '2026-11-30', week: 4 }, { mon: '2026-11-23', week: 4 }], { mon: '2026-11-30', week: 1 })).toEqual({ done: 5, target: 9 })
   })
 })
+
+describe('className and the pledge on the card', () => {
+  it('names a crew by its month, a PCT class or an Academy intake', async () => {
+    const { className } = await import('./crew.js')
+    expect(className('2026-12-06')).toBe('Class of Dec 2026')
+    expect(className('2027-02-15', 'academy')).toBe('Intake of Feb 2027')
+    expect(className(null)).toBe('')
+  })
+  it('carries a signed pledge, and nothing when there is none', async () => {
+    const { crewCard } = await import('./crew.js')
+    const S0 = { workouts: [], police: { testDate: '2026-12-06', results: [] } }
+    expect(crewCard(S0, { id: 'u', name: 'Sam' }).pledge).toBeUndefined()
+    expect(crewCard({ ...S0, police: { ...S0.police, pledge: { at: '2026-12-01' } } }, { id: 'u', name: 'Sam' }).pledge).toBe(true)
+  })
+})

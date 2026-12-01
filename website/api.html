@@ -2839,6 +2839,21 @@ main.api-main .lead { color: var(--fg-2); max-width: 58ch; margin: 14px 0 0; fon
     <span class="p-desc"></span>
   </div>
   <div class="prow">
+    <span class="p-name">card.mon</span>
+    <span class="p-type">string</span>
+    <span class="p-desc">The Monday of the week <code>week</code> counts</span>
+  </div>
+  <div class="prow">
+    <span class="p-name">card.week</span>
+    <span class="p-type">integer</span>
+    <span class="p-desc">Sessions this week, for the crew goal</span>
+  </div>
+  <div class="prow">
+    <span class="p-name">card.pledge</span>
+    <span class="p-type">boolean</span>
+    <span class="p-desc">Signed the pledge to sit the test on the date</span>
+  </div>
+  <div class="prow">
     <span class="p-name">done</span>
     <span class="p-type">boolean</span>
     <span class="p-desc"></span>
@@ -2848,7 +2863,7 @@ main.api-main .lead { color: var(--fg-2); max-width: 58ch; margin: 14px 0 0; fon
     <div class="ptab">
   <div class="prow rrow">
     <span class="r-code s2">200</span>
-    <span class="p-desc"><code>{ test, off, crew: [{ id, name, colour, ready, last, title, today }] }</code></span>
+    <span class="p-desc"><code>{ test, off, crew: [{ id, name, colour, ready, last, title, today, mon?, week?, pledge? }], intake: { month, kind, testing, today } | null }</code>. <code>intake</code> counts everyone testing in the same month and how many trained today; null below 20.</span>
   </div>
   <div class="prow rrow">
     <span class="r-code s4">401</span>
@@ -3404,6 +3419,11 @@ main.api-main .lead { color: var(--fg-2); max-width: 58ch; margin: 14px 0 0; fon
     <span class="p-desc">Only this topic area</span>
   </div>
   <div class="prow">
+    <span class="p-name">topic</span>
+    <span class="p-type">&quot;win&quot; | &quot;question&quot; | &quot;journey&quot; | &quot;motivation&quot; | &quot;tip&quot;</span>
+    <span class="p-desc">Only this topic: tip is what people who passed left for the next class</span>
+  </div>
+  <div class="prow">
     <span class="p-name">q</span>
     <span class="p-type">string</span>
     <span class="p-desc">Words to find in posts</span>
@@ -3458,8 +3478,8 @@ main.api-main .lead { color: var(--fg-2); max-width: 58ch; margin: 14px 0 0; fon
   </div>
   <div class="prow">
     <span class="p-name">topic</span>
-    <span class="p-type">&quot;win&quot; | &quot;question&quot; | &quot;journey&quot; | &quot;motivation&quot;</span>
-    <span class="p-desc"></span>
+    <span class="p-type">&quot;win&quot; | &quot;question&quot; | &quot;journey&quot; | &quot;motivation&quot; | &quot;tip&quot;</span>
+    <span class="p-desc">A tip needs a stage past applicant; otherwise it is posted as journey</span>
   </div>
   <div class="prow">
     <span class="p-name">area</span>

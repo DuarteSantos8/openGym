@@ -16,6 +16,8 @@ import { ShareIcons } from './ShareWin.jsx'
 import { winText } from '../lib/police/cheer-text.js'
 import { HaydenMood, botSvg } from './HaydenBot.jsx'
 import Icon from './Icon.jsx'
+import { openGuide } from './PocketGuide.jsx'
+import { askForReview } from '../lib/police/review-ask.js'
 import '../road.css'
 
 /** Who cheered while you trained, one chip each: their Hayden, their name, what they sent. */
@@ -63,6 +65,11 @@ export default function DonePanel({ title, minutes, km = null, onClose, shareKey
   // The session's own stretch of time, for the cheers that came in during it.
   const since = useMemo(() => Date.now() - ((Number(minutes) || 0) + 3) * 60000, []) // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { try { beep('proud', beepVolume(S.police)) } catch { /* no sound */ } }, []) // eslint-disable-line react-hooks/exhaustive-deps
+  // A stripe earned with this very session is a real win: Apple's rating prompt may follow
+  // (lib/police/review-ask.js decides; never in the first week, never rewarded).
+  const stripeNow = tally.target > 0 && tally.done === tally.target
+  useEffect(() => { if (!stripeNow) return; const t = setTimeout(() => askForReview(useStore.getState().S, today), 1800); return () => clearTimeout(t) }, []) // eslint-disable-line react-hooks/exhaustive-deps
+  const first = (S.workouts || []).length === 1
   const target = Math.max(tally.target, 1)
   return <div className="dn">
     <div className="dn-top"><button type="button" className="calm-rb" onClick={onClose} aria-label="Close"><Icon name="xmark" /></button></div>
@@ -76,6 +83,12 @@ export default function DonePanel({ title, minutes, km = null, onClose, shareKey
       {tally.earned && <span className="dn-stripe" aria-hidden="true"><Icon name="stripes" /></span>}
     </div>
     <Cheers since={since} />
+    {/* Give first: on the first Done screen, the pocket guide, free, nothing asked in return. */}
+    {first && <button type="button" className="dn-card dn-gift" onClick={openGuide}>
+      <span className="dn-join-i" aria-hidden="true"><Icon name="clipboard" /></span>
+      <span className="t"><b>Your PCT pocket guide</b><span>Free, and always in My PCT</span></span>
+      <Icon name="chevronRight" className="dn-chev" />
+    </button>}
     {children}
     {!guest && <div className="dn-card dn-crew">
       <span className="t"><b>Tell your crew</b><span>{goal ? `Crew goal · ${Math.min(goal.done, goal.target)} of ${goal.target}` : 'One tap, and they can cheer you'}</span></span>
