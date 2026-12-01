@@ -1,0 +1,26 @@
+{
+  "id": "90050",
+  "name": "2x4 routes",
+  "bodyPart": "full body",
+  "equipment": "body weight",
+  "target": "forearms",
+  "secondaryMuscles": [
+    "grip muscles",
+    "lats",
+    "biceps",
+    "shoulders",
+    "core",
+    "calves"
+  ],
+  "category": "calisthenics",
+  "description": "A route endurance session of four sets, each pairing a lead route you can just finish with an easier one led straight after, where you shake out and recover. Resting about as long as each pair took, it trains you to climb while pumped and to recover on the move.",
+  "instructions": [
+    "Warm up on easy routes, then pick pairs: one route you can just finish with a moderate pump, and one a little easier.",
+    "Lead the harder route, lower off and tie in for the easier one without a break.",
+    "Climb the easier route steadily, shaking out on good holds so your forearms recover.",
+    "Rest for about as long as the two routes took you. That is one set.",
+    "Do four sets in total, changing the routes between sets when the wall allows.",
+    "Check your knot and your belayer before every route, and stop if your clipping gets sloppy."
+  ],
+  "textSource": "opengym"
+}

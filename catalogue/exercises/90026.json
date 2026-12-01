@@ -1,0 +1,24 @@
+{
+  "id": "90026",
+  "name": "hangboard repeaters",
+  "bodyPart": "lower arms",
+  "equipment": "body weight",
+  "target": "forearms",
+  "secondaryMuscles": [
+    "grip muscles",
+    "hands",
+    "front delts"
+  ],
+  "category": "isometric",
+  "hold": true,
+  "description": "Sets of short hangs with short rests, such as 7 seconds on and 3 off for 6 hangs, or 10 seconds on and 5 off for 4 hangs, loaded so the last hang of each set is close to failure. Do 1-3 sets per grip with 3-5 minutes of rest to build finger strength and strength endurance.",
+  "instructions": [
+    "Warm up with easy climbing and a few short hangs.",
+    "Pick a grip, an edge and a timing, for example 7 seconds on and 3 seconds off, and set a timer.",
+    "Hang for the on time with straight arms and active shoulders, then take your weight off for the off time.",
+    "Keep going for 6 hangs with 7 seconds on and 3 off, or 4 hangs with 10 seconds on and 5 off, with a load that makes the last one hard but clean.",
+    "Rest 3-5 minutes, then repeat for 1-3 sets per grip.",
+    "End a set early if your grip starts to open or your shoulders sag."
+  ],
+  "textSource": "opengym"
+}

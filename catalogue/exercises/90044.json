@@ -1,0 +1,26 @@
+{
+  "id": "90044",
+  "name": "foot walkaround",
+  "bodyPart": "full body",
+  "equipment": "body weight",
+  "target": "abs",
+  "secondaryMuscles": [
+    "core",
+    "hip flexors",
+    "hamstrings",
+    "grip muscles",
+    "forearms"
+  ],
+  "category": "calisthenics",
+  "description": "Hanging from two good handholds on a steep wall, you move your feet one at a time to small or poor footholds at different heights and sides, reaching further each time while keeping them on. Done in rounds with each foot, it trains precise footwork and the body tension that keeps your feet on.",
+  "instructions": [
+    "Hold two good handholds on a steep wall and set your feet on two footholds.",
+    "Lift one foot, place it on another small foothold, then bring it back.",
+    "Work in turn to holds high, low, left and right, going further from your hands each time while the foot still sticks.",
+    "Keep your core tight and press your toes firmly into each foothold.",
+    "Switch to the other foot after each round.",
+    "For a harder version, let go with one hand and work your feet on the diagonal.",
+    "Step down or drop onto the pads when your grip fades."
+  ],
+  "textSource": "opengym"
+}

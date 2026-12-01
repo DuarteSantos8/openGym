@@ -1,0 +1,26 @@
+{
+  "id": "90060",
+  "name": "pogo dyno",
+  "bodyPart": "full body",
+  "equipment": "body weight",
+  "target": "lats",
+  "secondaryMuscles": [
+    "hip flexors",
+    "glutes",
+    "quadriceps",
+    "core",
+    "forearms",
+    "grip muscles"
+  ],
+  "category": "plyometrics",
+  "description": "A dynamic move started from a low body position, where you kick a free leg back and then up to add speed to the jump. Do a few tries per set with full rest; it trains timing, hip drive and coordination for long moves when the footholds are poor.",
+  "instructions": [
+    "Warm up, then choose a move where you start low with one foot on a hold and the target out of static reach.",
+    "Hold on with both hands, keep one foot on and let the other leg hang free.",
+    "Swing the free leg down and back, then bring it forward and up in one smooth arc.",
+    "As the leg kicks up, push with the standing foot and pull in toward the wall, reaching for the target.",
+    "Catch the hold firmly and control the swing with your core.",
+    "Rest fully between tries and make sure the landing area is padded."
+  ],
+  "textSource": "opengym"
+}

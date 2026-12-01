@@ -26641,5 +26641,188 @@
       "Zatrzymaj się na chwilę w górnej pozycji, a następnie powoli opuść lewą piętę z powrotem do pozycji wyjściowej.",
       "Powtórz zalecaną liczbę razy, a następnie zmień nogę na prawą."
     ]
+  },
+  "90001": {
+    "name": "zwis na listwie chwytem full crimp"
+  },
+  "90002": {
+    "name": "zwis na listwie trzema palcami chwytem otwartym"
+  },
+  "90003": {
+    "name": "zwis na listwie w dziurce na dwa palce"
+  },
+  "90004": {
+    "name": "zwis jednorącz na listwie"
+  },
+  "90005": {
+    "name": "zwis na listwie chwytem szczypcowym"
+  },
+  "90006": {
+    "name": "podnoszenie bloczka chwytem szczypcowym"
+  },
+  "90007": {
+    "name": "podnoszenie bloczka chwytem za krawędź"
+  },
+  "90008": {
+    "name": "blokowanie jednorącz"
+  },
+  "90009": {
+    "name": "podciąganie frenchie"
+  },
+  "90010": {
+    "name": "utrzymanie front lever na jednej nodze w zwisie"
+  },
+  "90011": {
+    "name": "podciąganie na listwie"
+  },
+  "90012": {
+    "name": "drabinka na campusie"
+  },
+  "90013": {
+    "name": "podwójny dyno na campus boardzie"
+  },
+  "90014": {
+    "name": "start z wyskoku"
+  },
+  "90015": {
+    "name": "bouldering"
+  },
+  "90016": {
+    "name": "wspinanie na boardzie"
+  },
+  "90017": {
+    "name": "bouldering 4x4"
+  },
+  "90018": {
+    "name": "wspinaczka ciągła"
+  },
+  "90019": {
+    "name": "wspinaczka na drogach"
+  },
+  "90020": {
+    "name": "wspinaczka bez nóg"
+  },
+  "90021": {
+    "name": "ślizgi ścięgien palców"
+  },
+  "90022": {
+    "name": "nożycowe ściskanie piłeczki palcami"
+  },
+  "90023": {
+    "name": "zwisy maksymalne na listwie"
+  },
+  "90024": {
+    "name": "zwisy na najmniejszej krawędzi listwy"
+  },
+  "90025": {
+    "name": "długie zwisy na listwie"
+  },
+  "90026": {
+    "name": "zwisy powtórzeniowe na listwie"
+  },
+  "90027": {
+    "name": "zwisy interwałowe na listwie na długą wytrzymałość"
+  },
+  "90028": {
+    "name": "zwisy interwałowe na listwie na krótką wytrzymałość"
+  },
+  "90029": {
+    "name": "zwisy kontrastowe na listwie"
+  },
+  "90030": {
+    "name": "zwis na listwie w dziurce na jeden palec"
+  },
+  "90031": {
+    "name": "ciągnięcie za krawędź z siłomierzem"
+  },
+  "90032": {
+    "name": "test maksymalnego zwisu na listwie"
+  },
+  "90033": {
+    "name": "test zwisu do upadku na listwie"
+  },
+  "90034": {
+    "name": "test przerywanych zwisów na listwie"
+  },
+  "90035": {
+    "name": "test maksymalny w podciąganiu"
+  },
+  "90036": {
+    "name": "podciąganie eksplozywne"
+  },
+  "90037": {
+    "name": "przesuwanie palców na mięśnie glistowate"
+  },
+  "90038": {
+    "name": "bouldering na limicie"
+  },
+  "90039": {
+    "name": "piramida boulderowa"
+  },
+  "90040": {
+    "name": "bouldering tematyczny"
+  },
+  "90041": {
+    "name": "bouldering na napięcie ciała"
+  },
+  "90042": {
+    "name": "bouldering z blokowaniem"
+  },
+  "90043": {
+    "name": "puszczanie nóg i ponowne stawianie"
+  },
+  "90044": {
+    "name": "obchodzenie stopni nogami"
+  },
+  "90045": {
+    "name": "bouldering z obciążeniem"
+  },
+  "90046": {
+    "name": "bouldering objętościowy"
+  },
+  "90047": {
+    "name": "obwody wytrzymałościowe"
+  },
+  "90048": {
+    "name": "obwody wytrzymałości siłowej"
+  },
+  "90049": {
+    "name": "jo-jo na drodze"
+  },
+  "90050": {
+    "name": "drogi 2x4"
+  },
+  "90051": {
+    "name": "drogi 3x5"
+  },
+  "90052": {
+    "name": "drogi 1x4"
+  },
+  "90053": {
+    "name": "okrążenia na campusie z nogami"
+  },
+  "90054": {
+    "name": "szybkie campusowanie"
+  },
+  "90055": {
+    "name": "maksymalny zasięg na campus boardzie"
+  },
+  "90056": {
+    "name": "dyno"
+  },
+  "90057": {
+    "name": "ruch na martwy punkt"
+  },
+  "90058": {
+    "name": "podwójny dyno"
+  },
+  "90059": {
+    "name": "dyno przez chwyt pośredni"
+  },
+  "90060": {
+    "name": "dyno pogo"
+  },
+  "90061": {
+    "name": "dyno na maksymalny zasięg"
   }
 }

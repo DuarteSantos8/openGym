@@ -1,0 +1,25 @@
+{
+  "id": "90053",
+  "name": "campus board feet on laps",
+  "bodyPart": "lower arms",
+  "equipment": "body weight",
+  "target": "forearms",
+  "secondaryMuscles": [
+    "grip muscles",
+    "lats",
+    "biceps",
+    "shoulders",
+    "core"
+  ],
+  "category": "calisthenics",
+  "description": "Nonstop up and down moves between campus board rungs with your feet resting on a chair or foothold, in sets of 60 to 120 seconds. Five or six sets with 2 to 3 minutes rest build power endurance in the fingers.",
+  "instructions": [
+    "Warm up your fingers well with easier climbing and hangs first.",
+    "Set a chair or foothold so your feet stay on it for the whole set.",
+    "Move your hands up and down the rungs in a fixed pattern, such as 1-2-1 or 1-2-3-2-1, without stopping.",
+    "Keep going for 60 to 120 seconds, then step off.",
+    "Rest 2 to 3 minutes and do five or six sets.",
+    "Once you can go past 120 seconds, move your feet lower or further from the board to make it harder."
+  ],
+  "textSource": "opengym"
+}

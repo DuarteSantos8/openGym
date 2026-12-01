@@ -1,0 +1,26 @@
+{
+  "id": "90051",
+  "name": "3x5 routes",
+  "bodyPart": "full body",
+  "equipment": "body weight",
+  "target": "forearms",
+  "secondaryMuscles": [
+    "grip muscles",
+    "lats",
+    "biceps",
+    "shoulders",
+    "core",
+    "calves"
+  ],
+  "category": "calisthenics",
+  "description": "An endurance session of five sets, each three routes of similar grade led back to back, with rest about as long as the climbing took. Held at a mild, controlled pump, it builds the capacity to climb for long stretches.",
+  "instructions": [
+    "Warm up, then choose three routes of similar grade, slightly easier than you think you need.",
+    "Lead the first route, lower off and move straight on to the second and third.",
+    "Keep a steady pace so your forearms stay only mildly pumped.",
+    "Rest for about as long as the three routes took. That is one set.",
+    "Repeat for five sets, changing the routes when the wall allows.",
+    "Check your knot and your belayer before every route, and switch to easier routes if the pump builds too much."
+  ],
+  "textSource": "opengym"
+}

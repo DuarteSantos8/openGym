@@ -1,0 +1,22 @@
+{
+  "id": "90037",
+  "name": "lumbrical finger slide",
+  "bodyPart": "lower arms",
+  "equipment": "body weight",
+  "target": "forearms",
+  "secondaryMuscles": [
+    "hands",
+    "grip muscles"
+  ],
+  "category": "strength",
+  "description": "With your hand flat on a table and your fingers kept straight, you press the fingertips down and draw them toward your wrist by bending at the big knuckles. Begin with 15-20 light reps and press harder for fewer reps as you progress; it strengthens the lumbrical muscles in the palm.",
+  "instructions": [
+    "Lay your hand flat on a table, palm down.",
+    "Keep your wrist on the table and your fingers straight, pressing the fingertips down.",
+    "Slowly draw your fingertips toward your wrist by bending only at the big knuckles, so your knuckles rise while your fingers stay straight.",
+    "Go as far as you can without bending the finger joints, then lift your fingertips and set them back at the start.",
+    "Begin with 15-20 easy reps, then press down harder and do fewer reps as you get stronger.",
+    "Repeat with the other hand."
+  ],
+  "textSource": "opengym"
+}

@@ -1,0 +1,24 @@
+{
+  "id": "90054",
+  "name": "speed campusing",
+  "bodyPart": "lower arms",
+  "equipment": "body weight",
+  "target": "forearms",
+  "secondaryMuscles": [
+    "lats",
+    "biceps",
+    "grip muscles",
+    "shoulders"
+  ],
+  "category": "plyometrics",
+  "description": "Footless campus ladders or short footless problems climbed as fast as you can, pulling on each hold the moment you touch it. Done as timed sets of 4 to 6 moves with about 3 minutes rest, it trains fast contact strength and explosive pulling.",
+  "instructions": [
+    "Campus only when you are an experienced climber, fresh and fully warmed up.",
+    "Choose a ladder on good rungs or a short footless line of 4 to 6 positive holds.",
+    "Start hanging with both hands and your feet off the wall.",
+    "Move hand over hand as fast as you can, spending as little time as possible on each hold before pulling to the next.",
+    "Time each set, then let go in control and land on your feet on a padded floor.",
+    "Rest about 3 minutes between sets and stop once your times start to slow."
+  ],
+  "textSource": "opengym"
+}

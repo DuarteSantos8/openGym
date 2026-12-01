@@ -1,0 +1,24 @@
+{
+  "id": "90035",
+  "name": "pull up max test",
+  "bodyPart": "back",
+  "equipment": "weighted",
+  "target": "lats",
+  "secondaryMuscles": [
+    "biceps",
+    "forearms",
+    "grip muscles",
+    "core"
+  ],
+  "category": "strength",
+  "description": "A test of the most extra weight you can add to a single clean pull-up, your one-rep max. Repeat it every few weeks and use the result to set loads for weighted pull-up training.",
+  "instructions": [
+    "Warm up with easy pull-ups and a few sets with light added weight.",
+    "Put on a dip belt or weight vest with a load you can lift for one easy rep.",
+    "Hang from the bar with straight arms and active shoulders, then pull until your chin clears the bar, with no kicking or swinging.",
+    "Rest 3-5 minutes, then add a small amount of weight and try again.",
+    "Stop when you miss a rep or your form breaks down. Your heaviest clean rep is your result.",
+    "Note your body weight and the added load so you can compare tests."
+  ],
+  "textSource": "opengym"
+}

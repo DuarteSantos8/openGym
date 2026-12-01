@@ -1,0 +1,24 @@
+{
+  "id": "90032",
+  "name": "hangboard max hang test",
+  "bodyPart": "lower arms",
+  "equipment": "weighted",
+  "target": "forearms",
+  "secondaryMuscles": [
+    "grip muscles",
+    "hands",
+    "front delts"
+  ],
+  "category": "isometric",
+  "hold": true,
+  "description": "A test of maximum finger strength: you find the heaviest load you can hold on a medium edge of about 15-20 mm for a short fixed time, such as 5 seconds. Your best load, recorded with your body weight, is the score you compare from one test to the next.",
+  "instructions": [
+    "Warm up well with easy climbing and a few lighter hangs on the test edge.",
+    "Choose the edge, grip, hang time and one or two arms, and keep them the same at every test; only test on one arm if you already hang it with full control.",
+    "Hang with straight arms and active shoulders for the set time, starting with a load that feels clearly manageable.",
+    "Rest at least 3 minutes, then add a small amount of weight, or take less weight off with a pulley.",
+    "Stop when you cannot hold the full time in good form, or when your grip starts to change.",
+    "Record the heaviest load you held for the full time, together with your body weight."
+  ],
+  "textSource": "opengym"
+}

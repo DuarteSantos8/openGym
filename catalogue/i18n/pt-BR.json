@@ -11130,19 +11130,19 @@
     "name": "rosca bíceps inversa deitado com uma perna e toalha"
   },
   "3832": {
-    "name": "suspensão em handboard inclinado"
+    "name": "suspensão em agarra inclinada no hangboard"
   },
   "3833": {
-    "name": "suspensão em handboard com mão aberta"
+    "name": "suspensão em hangboard com mão aberta"
   },
   "3834": {
-    "name": "suspensão em handboard meia crimpada"
+    "name": "suspensão em hangboard meia crimpada"
   },
   "3835": {
-    "name": "suspensão em handboard com cotovelo a 90 graus"
+    "name": "suspensão em hangboard com cotovelo a 90 graus"
   },
   "3836": {
-    "name": "suspensão em handboard com cotovelo a 135 graus"
+    "name": "suspensão em hangboard com cotovelo a 135 graus"
   },
   "3838": {
     "name": "abdominal no banco"
@@ -27166,5 +27166,188 @@
       "Faça uma breve pausa no alto e depois abaixe lentamente o calcanhar esquerdo até a posição inicial.",
       "Repita pelo número desejado de repetições e depois troque para a perna direita."
     ]
+  },
+  "90001": {
+    "name": "suspensão em hangboard crimpada completa"
+  },
+  "90002": {
+    "name": "suspensão em hangboard com três dedos estendidos"
+  },
+  "90003": {
+    "name": "suspensão em hangboard em buraco de dois dedos"
+  },
+  "90004": {
+    "name": "suspensão em hangboard com um braço"
+  },
+  "90005": {
+    "name": "suspensão em hangboard com pinça"
+  },
+  "90006": {
+    "name": "levantamento de bloco com pinça"
+  },
+  "90007": {
+    "name": "levantamento com bloco de agarra"
+  },
+  "90008": {
+    "name": "bloqueio com um braço"
+  },
+  "90009": {
+    "name": "barra fixa frenchie"
+  },
+  "90010": {
+    "name": "isometria de front lever com uma perna suspenso"
+  },
+  "90011": {
+    "name": "barra fixa em hangboard"
+  },
+  "90012": {
+    "name": "escada no campus board"
+  },
+  "90013": {
+    "name": "dyno duplo no campus board"
+  },
+  "90014": {
+    "name": "saída com salto"
+  },
+  "90015": {
+    "name": "boulder"
+  },
+  "90016": {
+    "name": "escalada em board"
+  },
+  "90017": {
+    "name": "boulder 4x4"
+  },
+  "90018": {
+    "name": "escalada contínua"
+  },
+  "90019": {
+    "name": "escalada de vias"
+  },
+  "90020": {
+    "name": "escalada sem pés"
+  },
+  "90021": {
+    "name": "deslizamento dos tendões dos dedos"
+  },
+  "90022": {
+    "name": "aperto de bola em tesoura entre os dedos"
+  },
+  "90023": {
+    "name": "suspensões máximas em hangboard"
+  },
+  "90024": {
+    "name": "suspensões na borda mínima em hangboard"
+  },
+  "90025": {
+    "name": "suspensões longas em hangboard"
+  },
+  "90026": {
+    "name": "suspensões intermitentes em hangboard"
+  },
+  "90027": {
+    "name": "suspensões intermitentes em hangboard para resistência longa"
+  },
+  "90028": {
+    "name": "suspensões intermitentes em hangboard para resistência curta"
+  },
+  "90029": {
+    "name": "suspensões de contraste em hangboard"
+  },
+  "90030": {
+    "name": "suspensão em hangboard em buraco de um dedo"
+  },
+  "90031": {
+    "name": "puxada na agarra com dinamômetro"
+  },
+  "90032": {
+    "name": "teste de suspensão máxima em hangboard"
+  },
+  "90033": {
+    "name": "teste de suspensão até a falha em hangboard"
+  },
+  "90034": {
+    "name": "teste de suspensões intermitentes em hangboard"
+  },
+  "90035": {
+    "name": "teste máximo na barra fixa"
+  },
+  "90036": {
+    "name": "barra fixa explosiva"
+  },
+  "90037": {
+    "name": "deslizamento de dedos para lumbricais"
+  },
+  "90038": {
+    "name": "boulder no limite"
+  },
+  "90039": {
+    "name": "pirâmide de boulder"
+  },
+  "90040": {
+    "name": "boulder temático"
+  },
+  "90041": {
+    "name": "boulder de tensão corporal"
+  },
+  "90042": {
+    "name": "boulder com bloqueios"
+  },
+  "90043": {
+    "name": "soltar os pés e recolocá-los"
+  },
+  "90044": {
+    "name": "rodada de pés"
+  },
+  "90045": {
+    "name": "boulder com peso"
+  },
+  "90046": {
+    "name": "boulder de volume"
+  },
+  "90047": {
+    "name": "circuitos de resistência"
+  },
+  "90048": {
+    "name": "circuitos de resistência de força"
+  },
+  "90049": {
+    "name": "voltas ioiô na via"
+  },
+  "90050": {
+    "name": "vias 2x4"
+  },
+  "90051": {
+    "name": "vias 3x5"
+  },
+  "90052": {
+    "name": "vias 1x4"
+  },
+  "90053": {
+    "name": "voltas no campus board com os pés"
+  },
+  "90054": {
+    "name": "campus rápido"
+  },
+  "90055": {
+    "name": "alcance máximo no campus board"
+  },
+  "90056": {
+    "name": "dyno"
+  },
+  "90057": {
+    "name": "deadpoint"
+  },
+  "90058": {
+    "name": "dyno duplo"
+  },
+  "90059": {
+    "name": "dyno com toque em agarra intermediária"
+  },
+  "90060": {
+    "name": "dyno pogo"
+  },
+  "90061": {
+    "name": "dyno de alcance máximo"
   }
 }

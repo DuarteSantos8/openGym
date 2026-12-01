@@ -1,0 +1,27 @@
+{
+  "id": "90061",
+  "name": "max reach dyno",
+  "bodyPart": "full body",
+  "equipment": "body weight",
+  "target": "lats",
+  "secondaryMuscles": [
+    "quadriceps",
+    "glutes",
+    "calves",
+    "forearms",
+    "grip muscles",
+    "shoulders",
+    "core"
+  ],
+  "category": "plyometrics",
+  "description": "Starting on good holds on an overhanging wall, you jump for the highest point you can reach, either just touching it or catching a good hold near your limit. Do about 9 to 12 tries spread over three problems with short rests; it trains explosive power and the distance you can cover in a dynamic move.",
+  "instructions": [
+    "Warm up fully, then set up three problems on a slightly to moderately overhanging wall, each starting on good holds with solid footholds.",
+    "Sink low with straight arms, then drive hard through your legs and pull, reaching as high as you can with one or both hands.",
+    "Either just touch your highest point, or catch a good hold placed near your limit.",
+    "When you only touch, let go under control and land on your feet on the mat with your knees bent.",
+    "Note your high point and try to beat it on the next try.",
+    "Rest about 1 minute between tries and 2 minutes between problems, and stop when your jumps get lower."
+  ],
+  "textSource": "opengym"
+}

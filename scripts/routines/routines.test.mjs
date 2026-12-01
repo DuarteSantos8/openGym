@@ -117,6 +117,11 @@ test('imageInfo reads jpg, png and webp sizes and nothing else', () => {
 test('kit, volume and focus are read off the exercises', () => {
   assert.deepEqual(kitOf(cat.get('0652')), ['pull-up bar'])
   assert.deepEqual(kitOf(cat.get('0662')), [])
+  assert.deepEqual(kitOf(cat.get('90009')), ['pull-up bar'])
+  assert.deepEqual(kitOf(cat.get('90011')), [])
+  assert.deepEqual(kitOf(cat.get('1088')), ['suspension'])
+  assert.deepEqual(kitOf(cat.get('3550')), [])
+  assert.deepEqual(kitOf(cat.get('5055')), ['pull-up bar'])
   assert.deepEqual(kitOf(cat.get('0025')).sort(), ['barbell', 'bench'])
   const r = check(good()).routine
   const v = weeklyVolume(r, cat)

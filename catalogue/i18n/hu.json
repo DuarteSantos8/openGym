@@ -10836,19 +10836,19 @@
     "name": "fekvő féllábas fordított bicepszhajlítás törölközővel"
   },
   "3832": {
-    "name": "kéztartó deszkán lejtős függés"
+    "name": "fingerboardon lejtős függés"
   },
   "3833": {
-    "name": "kéztartó deszkán nyitott fogású függés"
+    "name": "fingerboardon nyitott fogású függés"
   },
   "3834": {
-    "name": "kéztartó deszkán félzárt fogású függés"
+    "name": "fingerboardon félzárt fogású függés"
   },
   "3835": {
-    "name": "kéztartó deszkán függés 90 fokos könyökkel"
+    "name": "fingerboardon függés 90 fokos könyökkel"
   },
   "3836": {
-    "name": "kéztartó deszkán függés 135 fokos könyökkel"
+    "name": "fingerboardon függés 135 fokos könyökkel"
   },
   "3838": {
     "name": "hasprés (padon)"
@@ -26641,5 +26641,188 @@
       "Tarts egy rövid szünetet a mozdulat tetején, majd lassan engedd vissza a bal sarkadat a kiindulási helyzetbe.",
       "Ismételd a kívánt ismétlésszámban, majd válts a jobb lábra."
     ]
+  },
+  "90001": {
+    "name": "fingerboardon zárt fogású függés"
+  },
+  "90002": {
+    "name": "fingerboardon háromujjas nyitott függés"
+  },
+  "90003": {
+    "name": "fingerboardon kétujjas lyukban függés"
+  },
+  "90004": {
+    "name": "fingerboardon egykaros függés"
+  },
+  "90005": {
+    "name": "fingerboardon csíptető fogású függés"
+  },
+  "90006": {
+    "name": "súlyozott csíptető blokk emelés"
+  },
+  "90007": {
+    "name": "súlyozott peremes blokk emelés"
+  },
+  "90008": {
+    "name": "egykaros lock-off tartás"
+  },
+  "90009": {
+    "name": "frenchie húzódzkodás"
+  },
+  "90010": {
+    "name": "függő egylábas front lever tartás"
+  },
+  "90011": {
+    "name": "húzódzkodás fingerboardon"
+  },
+  "90012": {
+    "name": "létra campus boardon"
+  },
+  "90013": {
+    "name": "dupla dyno campus boardon"
+  },
+  "90014": {
+    "name": "felugrásos indítás"
+  },
+  "90015": {
+    "name": "boulderezés"
+  },
+  "90016": {
+    "name": "boardmászás"
+  },
+  "90017": {
+    "name": "4x4 boulderezés"
+  },
+  "90018": {
+    "name": "folyamatos mászás"
+  },
+  "90019": {
+    "name": "útmászás"
+  },
+  "90020": {
+    "name": "mászás láb nélkül"
+  },
+  "90021": {
+    "name": "ujjak ínainak csúsztatása"
+  },
+  "90022": {
+    "name": "ollózó labdaszorítás az ujjak között"
+  },
+  "90023": {
+    "name": "maximális függések fingerboardon"
+  },
+  "90024": {
+    "name": "függések a legkisebb lécen fingerboardon"
+  },
+  "90025": {
+    "name": "hosszú függések fingerboardon"
+  },
+  "90026": {
+    "name": "ismétléses függések fingerboardon"
+  },
+  "90027": {
+    "name": "fingerboardon szakaszos függések hosszú állóképességre"
+  },
+  "90028": {
+    "name": "fingerboardon szakaszos függések rövid állóképességre"
+  },
+  "90029": {
+    "name": "fingerboardon kontrasztfüggések"
+  },
+  "90030": {
+    "name": "fingerboardon egyujjas lyukban függés"
+  },
+  "90031": {
+    "name": "léchúzás erőmérővel"
+  },
+  "90032": {
+    "name": "fingerboardon maximális függésteszt"
+  },
+  "90033": {
+    "name": "fingerboardon kifáradásig tartó függésteszt"
+  },
+  "90034": {
+    "name": "fingerboardon szakaszos függésteszt"
+  },
+  "90035": {
+    "name": "húzódzkodási maximumteszt"
+  },
+  "90036": {
+    "name": "robbanékony húzódzkodás"
+  },
+  "90037": {
+    "name": "lumbrikális ujjcsúsztatás"
+  },
+  "90038": {
+    "name": "boulderezés a teljesítőképesség határán"
+  },
+  "90039": {
+    "name": "boulderpiramis"
+  },
+  "90040": {
+    "name": "tematikus boulderezés"
+  },
+  "90041": {
+    "name": "testfeszességes boulderezés"
+  },
+  "90042": {
+    "name": "boulderezés blokkolással"
+  },
+  "90043": {
+    "name": "lábelengedés és visszatétel"
+  },
+  "90044": {
+    "name": "lábkörbejárás"
+  },
+  "90045": {
+    "name": "boulderezés súllyal"
+  },
+  "90046": {
+    "name": "volumenes boulderezés"
+  },
+  "90047": {
+    "name": "állóképességi körök"
+  },
+  "90048": {
+    "name": "erőállóképességi körök"
+  },
+  "90049": {
+    "name": "jojó útkörök"
+  },
+  "90050": {
+    "name": "2x4 utak"
+  },
+  "90051": {
+    "name": "3x5 utak"
+  },
+  "90052": {
+    "name": "1x4 utak"
+  },
+  "90053": {
+    "name": "körök campus boardon lábbal"
+  },
+  "90054": {
+    "name": "gyors campusozás"
+  },
+  "90055": {
+    "name": "maximális nyúlás campus boardon"
+  },
+  "90056": {
+    "name": "dyno"
+  },
+  "90057": {
+    "name": "holtpont"
+  },
+  "90058": {
+    "name": "dupla dyno"
+  },
+  "90059": {
+    "name": "dyno köztes fogáson át"
+  },
+  "90060": {
+    "name": "pogo dyno"
+  },
+  "90061": {
+    "name": "maximális távolságú dyno"
   }
 }

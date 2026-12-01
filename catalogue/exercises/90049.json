@@ -1,0 +1,25 @@
+{
+  "id": "90049",
+  "name": "yo-yo route laps",
+  "bodyPart": "full body",
+  "equipment": "body weight",
+  "target": "forearms",
+  "secondaryMuscles": [
+    "grip muscles",
+    "lats",
+    "biceps",
+    "core",
+    "calves"
+  ],
+  "category": "calisthenics",
+  "description": "A rope endurance set where you lead a route, climb back down it and then climb up again on top rope, staying on the wall for about 5 to 7 minutes. Rest about as long as you climbed and do 2 to 3 sets, building up to 5, to train sustained endurance.",
+  "instructions": [
+    "Check your knots, harness and belay setup with your partner, and agree the plan, before you start.",
+    "Choose a route well below your limit and lead it to the top anchor.",
+    "Clip the anchor, then climb back down the route while your belayer takes in rope.",
+    "At the bottom, climb straight back up on top rope without stepping off the wall.",
+    "Aim for 5 to 7 minutes on the wall in total, then lower off and rest for about the same time.",
+    "Start with 2 to 3 sets, add sets over the weeks up to 5, then pick slightly harder routes."
+  ],
+  "textSource": "opengym"
+}

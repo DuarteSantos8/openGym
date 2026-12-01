@@ -1,0 +1,24 @@
+{
+  "id": "90029",
+  "name": "hangboard contrast hangs",
+  "bodyPart": "lower arms",
+  "equipment": "weighted",
+  "target": "forearms",
+  "secondaryMuscles": [
+    "grip muscles",
+    "hands",
+    "front delts"
+  ],
+  "category": "isometric",
+  "hold": true,
+  "description": "A short, heavy hang with added weight followed right away by a few fast, explosive hangs on the same edge at body weight. Kept to a few quality sets with full rest, it links maximum finger strength to the speed of grabbing a hold.",
+  "instructions": [
+    "Use this only if you already train weighted hangs, and warm up thoroughly with easier hangs before you add any weight.",
+    "Hang for about 5-10 seconds with added weight on a solid edge, with straight arms and active shoulders.",
+    "Remove the weight straight away and step back to the same edge.",
+    "Do a few explosive hangs: with your feet on the floor, load the edge fast but in control, hold briefly, then step down.",
+    "End the set as soon as your speed drops or your fingers shift on the edge, and stop the session if your fingers hurt.",
+    "Rest fully, a few minutes, before the next set."
+  ],
+  "textSource": "opengym"
+}
