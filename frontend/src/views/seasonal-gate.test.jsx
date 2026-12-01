@@ -161,6 +161,9 @@ describe('1 December 2026, one minute past midnight', () => {
     // The themes page renders an "Advent calendar" row while Christmas shows in December
     // (Settings.jsx); the search must cover it like every other row (settings-pages.test.jsx,
     // the row-to-search direction). Before the entry existed this row slipped past the search.
+    const showing = { ...guestWeb, advent: true }
+    expect(searchSettings('advent calendar', showing, s => s).map(h => h.title)).toContain('Advent calendar')
+    expect(searchSettings('advent', showing, s => s).map(h => h.title)).toContain('Advent calendar')
     expect(adventHit()).toBeTruthy()
     mount('themes')
     expect(host.textContent).toContain('Advent calendar')
