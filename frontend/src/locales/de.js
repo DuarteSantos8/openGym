@@ -2841,7 +2841,7 @@ export default {
   'Lean': 'Mager',
   'Log as today’s weigh-in': 'Als heutiges Wiegen eintragen',
   'Replaces the scan already saved for today.': 'Ersetzt die heute schon gespeicherte Analyse.',
-  'Replaces today’s {0}': 'Ersetzt die heutigen {0}',
+  'Replaces today’s {0}': 'Ersetzt das heutige Gewicht von {0}',
   'Scan body scan code': 'Körperanalyse-Code scannen',
   'That isn’t a body scan code': 'Das ist kein Körperanalyse-Code',
   'This scale’s code ({0} values) can’t be read yet. The scan is kept and shows once its layout is known.': 'Der Code dieser Waage ({0} Werte) kann noch nicht gelesen werden. Die Analyse wird aufbewahrt und erscheint, sobald ihr Aufbau bekannt ist.',

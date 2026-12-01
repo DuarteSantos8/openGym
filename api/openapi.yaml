@@ -279,6 +279,7 @@ paths:
                       naming just those (`qr: false` hides the exercise QR codes). Absent means
                       everything is on.
                     type: object
+                    additionalProperties: false
                     properties:
                       qr: { type: boolean, const: false }
                       bodyScale: { type: boolean, const: false }
@@ -3113,6 +3114,7 @@ paths:
                 properties:
                   features:
                     type: object
+                    additionalProperties: false
                     properties:
                       qr: { type: boolean }
                       bodyScale: { type: boolean }
@@ -3123,7 +3125,8 @@ paths:
       operationId: adminFeaturesSet
       summary: 'Admin: switch instance features on or off'
       description: >-
-        Takes any of the known features as booleans; the others stay as they are. A feature
+        Takes any of the known features as booleans; the others stay as they are, and unknown
+        keys are ignored. A feature
         switched off appears in `GET /api/config` as `features: { <name>: false }`.
       requestBody:
         required: true
@@ -3144,6 +3147,7 @@ paths:
                 properties:
                   features:
                     type: object
+                    additionalProperties: false
                     properties:
                       qr: { type: boolean }
                       bodyScale: { type: boolean }

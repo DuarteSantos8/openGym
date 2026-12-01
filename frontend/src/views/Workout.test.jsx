@@ -22,7 +22,6 @@ const mocks = vi.hoisted(() => {
     work: null,
     startWork: vi.fn(),
     startRest: vi.fn(),
-    startWork: vi.fn(),
     stopRest: null,
     stopWork: null,
     confirmSheet: vi.fn(),
