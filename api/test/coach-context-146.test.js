@@ -48,6 +48,14 @@ test('measurements: a scan keeps its metabolic rate, and one day comes in key or
   assert.equal(m[0].last, 1650);
 });
 
+test('measurements: a visceral fat level of 0 is the latest reading, not a gap', () => {
+  const S = { measurements: [{ d: day(70), visceralFat: 7, compScore: 70 }, { d: day(3), visceralFat: 0, waist: 0 }, { d: day(1), visceralFat: null, compScore: '', bmr: null }] };
+  const m = measurementsOf(S, NOW);
+  assert.deepEqual(m.find(x => x.key === 'visceralFat'), { key: 'visceralFat', last: 0, on: day(3), was: 7, wasOn: day(70) });
+  assert.ok(!m.some(x => x.key === 'waist' || x.key === 'bmr'));
+  assert.equal(m.find(x => x.key === 'compScore').last, 70);
+});
+
 test('health: check-ins of two weeks, bounded vitals, the latest blood pressure', () => {
   const S = {
     dayForm: { [day(1)]: { sleep: 2, energy: 3, sore: 9, stress: 4 }, [day(30)]: { sleep: 5 }, bogus: { sleep: 1 } },

@@ -162,6 +162,7 @@ export function recordsOf(S, now) {
 // Room for the tape and a body composition scan (about 20 values) together.
 export const MAX_MEASURES = 32;
 const HEALTH_KEYS = new Set(['bpSys', 'bpDia', 'pulse']);
+const ZERO_IS_READING = new Set(['visceralFat', 'compScore']);
 const MEASURE_KEY = /^[A-Za-z][A-Za-z0-9_:-]{0,39}$/;
 /**
  * Body measurements (#82): per field, the latest value and the one about eight weeks before it,
@@ -176,7 +177,8 @@ export function measurementsOf(S, now) {
     for (const [k, v] of Object.entries(vals)) {
       if (k === 'd' || k === 't' || k === '_ts' || k === 'id' || k === 'note' || HEALTH_KEYS.has(k) || !MEASURE_KEY.test(k)) continue;
       const n = fin(v);
-      if (!(n > 0 && n < (k === 'bmr' ? 10000 : 1000))) continue;
+      // A level or a score of 0 is a reading (a visceral fat level gone from 7 to 0); every other value is above 0.
+      if (v == null || v === '' || !(ZERO_IS_READING.has(k) ? n >= 0 : n > 0) || !(n < (k === 'bmr' ? 10000 : 1000))) continue;
       if (!series.has(k)) series.set(k, []);
       series.get(k).push({ d: m.d.slice(0, 10), v: n });
     }
