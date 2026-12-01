@@ -264,6 +264,7 @@ export default {
   "Ready when you are": "准备好就开始",
   "Regular": "常规",
   "Rest between stations": "站与站之间休息",
+  "Rest between exercises": "动作之间休息",
   "Rest. {0} is next": "休息。接下来 {0}",
   "Round done. Breathe. {0} is next": "一轮完成。喘口气。接下来 {0}",
   "Round {0} of {1}": "第 {0} 轮，共 {1} 轮",

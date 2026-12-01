@@ -575,7 +575,7 @@ export default function RoutineEdit() {
       // (.tap-main, card dismiss pass), with the rail's buttons above it, so pressing Move up
       // neither opens the sheet nor fills the row. The long press treats it as the row
       // (data-row-open, useRoutineReorder).
-      const openEx = () => exConfigSheet(ex, e, cfg => edit(x => { x[i] = { id: x[i].id, sg: x[i].sg, ...(x[i].sg ? { sgName: x[i].sgName, sgRest: x[i].sgRest, ...(x[i].sgCircuit ? { sgCircuit: x[i].sgCircuit } : {}) } : {}), ...cfg }; cleanupSg(x) }), removeHere, r, null, () => replace(i), undefined, { backups: true })
+      const openEx = () => exConfigSheet(ex, e, cfg => edit(x => { x[i] = { id: x[i].id, sg: x[i].sg, ...(x[i].sg ? { sgName: x[i].sgName, sgRest: x[i].sgRest, ...(x[i].sgGap ? { sgGap: x[i].sgGap } : {}), ...(x[i].sgCircuit ? { sgCircuit: x[i].sgCircuit } : {}) } : {}), ...cfg }; cleanupSg(x) }), removeHere, r, null, () => replace(i), undefined, { backups: true })
       const item = <div className={'item tap-host' + (inSS.has(i) ? ' in-ss' : '')}>
           {/* Shown on pointer devices only (index.css .routine-grip); the Move buttons and the
               long press stay the way in for a keyboard and a finger. */}
@@ -605,6 +605,7 @@ export default function RoutineEdit() {
               const circ = circuitOf(r.ex, unitOf.get(i))
               return circ ? <><Icon name="stopwatch" /><span className="ss-label-name">{meta.name ? `${meta.name} · ${circuitLine(circ)}` : circuitLine(circ)}</span></>
                 : <><Icon name="link" /><span className="ss-label-name">{meta.name || t('Superset')}</span>
+                  {meta.gap > 0 && <span className="dim">· {t('Rest between exercises')} · {fmtRest(meta.gap)}</span>}
                   {meta.rest > 0 && <span className="dim">· {t('{0} rest after each round', fmtRest(meta.rest))}</span>}</>
             })()}
             <Icon name="pencil" />

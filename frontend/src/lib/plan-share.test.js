@@ -413,3 +413,31 @@ describe('distance work in a shared plan (night QA 146)', () => {
     expect(carry[1].reps).toBeUndefined()
   })
 })
+
+describe('superset transition rest sharing', () => {
+  it('survives export, parsing and merge without changing the round rest', () => {
+    const source = stateWith({ sg: 'g', sgGap: 15, sgRest: 90 })
+    source.routines[0].ex.push({ id: '0007', sets: 3, reps: 10, sg: 'g', sgGap: 15, sgRest: 90 })
+    const parsed = parsePlan(JSON.stringify(buildPlanBundle(source, 'Pair')))
+    const target = { unit: 'kg', routines: [], customEx: [], week: {} }
+    mergePlan(target, parsed)
+    expect(target.routines[0].ex.every(e => e.sgGap === 15 && e.sgRest === 90)).toBe(true)
+  })
+  it('drops orphan and invalid gaps and bounds imported durations', () => {
+    for (const gap of [0, -5, 'no', Infinity]) {
+      expect(roundTrip({ sg: 'g', sgGap: gap }).sgGap).toBeUndefined()
+    }
+    expect(roundTrip({ sgGap: 15 }).sgGap).toBeUndefined()
+    expect(roundTrip({ sg: 'g', sgGap: 99999 }).sgGap).toBe(900)
+    const parsed = parsePlan({ opengym_plan: 1, routines: [{ ex: [{ id: '0025', sets: 2, sgGap: 15 }] }] })
+    expect(parsed.routines[0].ex[0].sgGap).toBeUndefined()
+  })
+})
+
+
+it('rejects malformed superset gaps without coercing objects or crashing import', () => {
+  for (const gap of [true, [15], { toString: null }, { valueOf: 15 }, null]) {
+    const parsed = parsePlan({ opengym_plan: 1, routines: [{ ex: [{ id: '0025', sets: 2, sg: 'g', sgGap: gap }] }] })
+    expect(parsed.routines[0].ex[0].sgGap).toBeUndefined()
+  }
+})

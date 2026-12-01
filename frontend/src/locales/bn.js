@@ -264,6 +264,7 @@ export default {
   "Ready when you are": "আপনি তৈরি হলেই",
   "Regular": "সাধারণ",
   "Rest between stations": "স্টেশনের মাঝে বিশ্রাম",
+  "Rest between exercises": "ব্যায়ামের মাঝে বিশ্রাম",
   "Rest. {0} is next": "বিশ্রাম। এরপর {0}",
   "Round done. Breathe. {0} is next": "রাউন্ড শেষ। শ্বাস নিন। এরপর {0}",
   "Round {0} of {1}": "রাউন্ড {0} / {1}",

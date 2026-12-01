@@ -22,6 +22,7 @@ function groupIds(ex) {
     }
     i++
   }
+  for (const e of next) if (!e.sg) delete e.sgGap
   return next
 }
 

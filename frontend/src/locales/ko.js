@@ -264,6 +264,7 @@ export default {
   "Ready when you are": "준비되면 시작해요",
   "Regular": "일반",
   "Rest between stations": "스테이션 사이 휴식",
+  "Rest between exercises": "운동 사이 휴식",
   "Rest. {0} is next": "휴식. 다음은 {0}",
   "Round done. Breathe. {0} is next": "라운드 완료. 숨 고르세요. 다음은 {0}",
   "Round {0} of {1}": "라운드 {0}/{1}",

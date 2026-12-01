@@ -22,7 +22,7 @@ import { t, tn, exerciseNameFor, exerciseNameClass } from '../lib/i18n.js'
 import { nameIn, said } from '../lib/a11y-name.js'
 import { api, beacon } from '../lib/api.js'
 import { pyramidRestFor, maxRecordAt, isPyramid, pyramidLabel } from '../lib/pyramid.js'
-import { insertionIndexAfterCurrentUnit, nextUnfinishedUnit, setProgressHighWater, supersetFlowStep, restAfterSet, restOnRecheck, restSecFor, warmupRestSecFor, sideRestFor, ownSetRest, ownExerciseRest, stepUnitIndex, advanceAfterTimedRest, transitionRestFor, restKindAfter } from '../lib/supersetFlow.js'
+import { insertionIndexAfterCurrentUnit, nextUnfinishedUnit, setProgressHighWater, supersetFlowStep, supersetGapFor, supersetTransitionRest, shouldStartSupersetTransition, restAfterSet, restOnRecheck, restSecFor, warmupRestSecFor, sideRestFor, ownSetRest, ownExerciseRest, stepUnitIndex, advanceAfterTimedRest, transitionRestFor, restKindAfter } from '../lib/supersetFlow.js'
 import Media from '../components/Media.jsx'
 import WorkoutScrollAnchor from '../components/WorkoutScrollAnchor.jsx'
 import WorkoutChips from '../components/WorkoutChips.jsx'
@@ -1309,6 +1309,11 @@ function ActiveWorkout() {
     // A circuit says what it is: "Finisher · AMRAP · 12:00 on the clock" (lib/circuit.js).
     const circ = circuitOf(A.entries, u, { onTarget: true })
     if (circ) return m.name ? `${m.name} · ${circuitLine(circ)}` : circuitLine(circ)
+    if (m.gap > 0) {
+      const roundRest = restSecFor(A.entries, u, S.restSec)
+      return [m.name || t('Superset'), `${t('Rest between exercises')} · ${fmtRest(m.gap)}`,
+        ...(roundRest > 0 ? [t('{0} rest after each round', fmtRest(roundRest))] : [])].join(' · ')
+    }
     if (m.rest > 0) return t('{0} · back-to-back, {1} rest after each round', m.name || t('Superset'), fmtRest(m.rest))
     return m.name ? t('{0} · do these back-to-back, rest when done', m.name) : t('Superset · do these back-to-back, rest when done')
   }
@@ -2314,7 +2319,10 @@ function ActiveWorkout() {
       // you a rest — see restOnRecheck, and the other half of issue #3. A rest that already ran
       // out and only shows Ready is not running: it has nothing left to time. A paused one is
       // still the rest you are in, held on purpose, and a re-check leaves it as it is.
+      const partnerRest = supersetTransitionRest(fresh.entries, freshUnit, idx)
       if (!progress.isNew) {
+        // Rechecking a set must not replay its partner transition or replace another rest.
+        if (partnerRest > 0) return
         const rest = useUI.getState().timer
         if (restOnRecheck({ timerRunning: !!(rest && !rest.ready), unitDone: freshUnitDone, lastUnit: freshWorkoutDone })) startRest(restAfter, idx, { forSet: i, rest: restKindAfter({ row: fresh.entries[idx].sets[i], unitDone: freshUnitDone, superset: (freshUnit?.length || 0) > 1 }) })
         return
@@ -2341,7 +2349,11 @@ function ActiveWorkout() {
         const pause = sideRestFor(fresh.entries[idx].target, { timed: true, restAfter, switchSec: SWITCH_SIDES_SEC })
         if (pause > 0) { startRest(pause, idx, { kind: 'switch', forSet: i }); return }
         // "No timer" between sides: straight on to the other side, the set's rest still to come.
-        if (fresh.entries[idx].target?.sideRestOff === true) { stopRest(); return }
+        // A configured station gap must also wait for BOTH sides when the side pause is zero.
+        if (fresh.entries[idx].target?.sideRestOff === true ||
+            supersetGapFor(fresh.entries, freshUnit) > 0) {
+          stopRest(); return
+        }
       }
 
       // Singleton units are ordinary exercises: they rest between sets and after the closing
@@ -2362,6 +2374,13 @@ function ActiveWorkout() {
       } else {
         if (step.nextIdx != null) update(s => { if (s.active) s.active.cur = step.nextIdx })
         if (step.roundDone) startRest(restAfter, idx, { forSet: i, rest: 'superset' })
+        else if (partnerRest > 0) {
+          // A set's explicit rest wins here too; zero cancels any previous countdown.
+          if (ownRest === 0) stopRest()
+          else if (ownRest != null || shouldStartSupersetTransition(useUI.getState().timer, partnerRest)) {
+            startRest(ownRest ?? partnerRest, idx, { forSet: i, rest: 'work' })
+          }
+        }
       }
       onFocusProgress?.({ unitDone: freshUnitDone })
     }

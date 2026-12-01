@@ -255,8 +255,8 @@ describe('routine type round trip (rememberRegular / restoreRegular)', () => {
   }
   const regular = () => [
     { id: '0025', sets: 4, reps: 8 },
-    { id: '0047', sets: 3, reps: 10, sg: 'sgA', sgName: 'Arms', sgRest: 60 },
-    { id: '0048', sets: 3, reps: 10, sg: 'sgA', sgName: 'Arms', sgRest: 60 },
+    { id: '0047', sets: 3, reps: 10, sg: 'sgA', sgName: 'Arms', sgRest: 60, sgGap: 15 },
+    { id: '0048', sets: 3, reps: 10, sg: 'sgA', sgName: 'Arms', sgRest: 60, sgGap: 15 },
     { id: '0334', sets: 2, reps: 12 },
   ]
   it('Intervals and back gives the routine its own sets and supersets again', () => {

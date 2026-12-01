@@ -264,6 +264,7 @@ export default {
   "Ready when you are": "พร้อมเมื่อคุณพร้อม",
   "Regular": "ปกติ",
   "Rest between stations": "พักระหว่างสถานี",
+  "Rest between exercises": "พักระหว่างท่าออกกำลังกาย",
   "Rest. {0} is next": "พัก ต่อไปคือ {0}",
   "Round done. Breathe. {0} is next": "จบรอบ หายใจ ต่อไปคือ {0}",
   "Round {0} of {1}": "รอบ {0} จาก {1}",

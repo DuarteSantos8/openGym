@@ -200,6 +200,32 @@ export function sideRestFor(target, { timed, restAfter, switchSec, ownSec = null
   return null
 }
 
+// A short partner transition must not shorten recovery already in progress. A paused
+// timer is an intentional hold, regardless of its remaining duration. Explicit set-menu
+// overrides bypass this guard in Workout.
+export function shouldStartSupersetTransition(timer, seconds, now = Date.now()) {
+  if (!(seconds > 0)) return false
+  if (!timer || timer.ready) return true
+  if (timer.paused) return false
+  const left = Number.isFinite(timer.endsAt) ? (timer.endsAt - now) / 1000 : timer.left
+  return !(left >= seconds)
+}
+
+// A stored gap may be retained when a superset becomes a circuit, but must be inert
+// there (including manual ticks). Use the same gate for timers and per-side holds.
+export function supersetGapFor(entries, unit) {
+  if (!Array.isArray(entries) || !Array.isArray(unit) || unit.length < 2 ||
+      unit.some(i => entries[i]?.target?.sgCircuit)) return 0
+  return supersetMeta(entries, unit, { onTarget: true }).gap || 0
+}
+
+// Rest only while moving to a partner within a round. Circuit players own their timers.
+export function supersetTransitionRest(entries, unit, fromIdx) {
+  const step = supersetFlowStep(entries, unit, fromIdx)
+  if (!step || step.unitDone || step.roundDone) return 0
+  return supersetGapFor(entries, unit)
+}
+
 // Decide where a newly completed superset set goes next. Spent members are skipped, including
 // across the wrap. A round ends when no later member in display order has work left; this makes
 // the last *active* member the boundary rather than blindly using the group's last array index.
