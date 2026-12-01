@@ -20,6 +20,8 @@ import {
 } from '../../frontend/src/lib/onerm.js'
 import { loadOfWorkouts, rankOf, levelsOf } from '../../frontend/src/lib/muscles.js'
 import { policyFor, profileRule } from '../../frontend/src/lib/progression.js'
+import { isBackoff } from '../../frontend/src/lib/backoff.js'
+import { warmupModeOf, ownRowsOf, cleanOwnRow } from '../../frontend/src/lib/warmup-ramp.js'
 import { buildSessionEntries, startsFromLast } from '../../frontend/src/lib/session-start.js'
 import { programmesOf, programmeStatus, programmeRoutineIds } from '../../frontend/src/lib/programmes.js'
 import { readingsOf, dailyModeOf } from '../../frontend/src/lib/weigh-ins.js'
@@ -150,7 +152,7 @@ export const listRoutines = {
 /** get_routine — the full exercise list for one routine, including set/rep targets. */
 export const getRoutine = {
   name: 'get_routine',
-  description: 'Get the full exercise list for a single routine (the same view the routine editor shows). Returns mode (reps/time/cardio), set/rep/weight targets (a `pyramid` list of per-set rep targets, \'max\' meaning as many reps as possible, when the exercise uses pyramid sets, with `pyramid_rest_sec` and `pyramid_weight` per set where planned, 0 meaning the exercise\'s rest or last time\'s weight), superset links, any per-exercise custom increment or Epley deload factor, and each exercise\'s own rest in seconds (absent means it inherits the global rest timer). Use routine_id from list_routines.',
+  description: 'Get the full exercise list for a single routine (the same view the routine editor shows). Returns mode (reps/time/cardio), set/rep/weight targets, the progression rule (policy), back-off sets, warm-ups ("auto", "none" or own rows) (a `pyramid` list of per-set rep targets, \'max\' meaning as many reps as possible, when the exercise uses pyramid sets, with `pyramid_rest_sec` and `pyramid_weight` per set where planned, 0 meaning the exercise\'s rest or last time\'s weight), superset links, any per-exercise custom increment or Epley deload factor, and each exercise\'s own rest in seconds (absent means it inherits the global rest timer). Use routine_id from list_routines.',
   schema: { routine_id: z.string().min(1) },
   handler: ({ routine_id }) => {
     const S = getState()
@@ -196,6 +198,14 @@ export const getRoutine = {
           rest_sec: cfg.restSec > 0 ? cfg.restSec : undefined,
           policy: policyFor(cfg, r, mode, profileRule(S)),
           policy_override: cfg.prog || null,
+          sets_max: mode === 'reps' && cfg.setsMax > 0 ? cfg.setsMax : undefined,
+          // Back-off sets: `weight` is the top set, each next one a step lighter (lib/backoff.js).
+          backoff: isBackoff(cfg) ? true : undefined,
+          last_to_failure: cfg.lastToFailure === true ? true : undefined,
+          // The slot's own warm-up choice; absent follows Settings → Workout.
+          warmup: warmupModeOf(cfg) === 'own'
+            ? ownRowsOf(cfg).map(cleanOwnRow).filter(Boolean).map(w => (w.wb ? { bar: true, reps: w.r } : { percent: w.wp, reps: w.r }))
+            : warmupModeOf(cfg) || undefined,
           superset_group: cfg.sg || null,
           summary: exLine(cfg, S.unit || 'kg')
         }

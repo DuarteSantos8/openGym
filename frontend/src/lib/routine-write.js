@@ -10,9 +10,12 @@
 // Names resolve like log_workout's (resolveExercise): a name the library spells twice, or one it
 // does not have, comes back as a problem with candidates instead of a guess.
 import { resolveExercise } from './log-workout.js'
-import { pickedExerciseConfig, cleanupSg } from './history.js'
+import { pickedExerciseConfig, cleanupSg, modeOf, isBw } from './history.js'
 import { deleteRoutine } from './routines.js'
-import { isCardio } from './exercises.js'
+import { isCardio, isAssisted } from './exercises.js'
+import { POLICIES_FOR, MAX_TRIPLE_SETS } from './progression.js'
+import { normalizePyramid, normalizePyramidWeight, flatFromPyramid, MAX_PYRAMID_SETS, PYRAMID_MAX } from './pyramid.js'
+import { cleanOwnRow, MAX_OWN_WARMUPS, OWN_PCT_MIN, OWN_PCT_MAX, OWN_REPS_MAX } from './warmup-ramp.js'
 
 const LB_TO_KG = 0.45359237
 export const ROUTINE_LIMITS = { maxExercises: 40, maxSets: 20, maxReps: 100, maxSec: 3600, maxRestSec: 900, maxKg: 2000, maxName: 80, maxNote: 280 }
@@ -74,7 +77,132 @@ function slotOf(S, ex, base, unit, at, problems) {
     }
   }
   if (ex?.note != null) { const n = clean(ex.note, ROUTINE_LIMITS.maxNote); if (n) slot.note = n; else delete slot.note }
-  return slot
+  const before = problems.length
+  trainingOf(S, ex, slot, unit, at, problems)
+  return problems.length > before ? null : slot
+}
+
+// Rules that move a load, which bodyweight work with nothing added does not have (sheets.jsx
+// ProgressionFields offers them there only once a weight is set).
+const LOADED_ONLY = ['triple', 'undulating', 'density']
+// The rules that climb a rep range (`repsMin`..`reps`).
+const CLIMBS_RANGE = ['double', 'steady', 'triple']
+
+// How the exercise trains, on top of sets and reps: the progression rule, its step, the rep range,
+// back-off sets, a pyramid and warm-ups. Each is set only when given, and each is refused where
+// the exercise's own settings sheet would not offer it: a setting the app never builds from would
+// be saved and then silently do nothing. The checks run on the slot as it will be saved, so an
+// edit is judged together with what the slot already had.
+function trainingOf(S, ex, slot, unit, at, problems) {
+  const bad = (k, problem) => problems.push({ field: `${at}.${k}`, problem })
+  const mode = modeOf(slot)
+  const bw = isBw(slot) && !(Number(slot.weight) > 0)
+
+  if (ex?.pyramid != null) {
+    if (!Array.isArray(ex.pyramid)) bad('pyramid', 'a list of rep targets, one per set')
+    else if (!ex.pyramid.length) {
+      // Off: back to "sets x reps" from the pyramid it was, as the editor's toggle does.
+      if (Array.isArray(slot.pyramid) && slot.pyramid.length) Object.assign(slot, flatFromPyramid(slot.pyramid))
+      delete slot.pyramid; delete slot.pyramidWeight; delete slot.pyramidRest
+    } else if (mode !== 'reps') bad('pyramid', 'pyramid sets are for rep exercises')
+    else if (ex.pyramid.length > MAX_PYRAMID_SETS || ex.pyramid.some(v => v !== PYRAMID_MAX && !(Number.isInteger(v) && v >= 1 && v <= ROUTINE_LIMITS.maxReps))) {
+      bad('pyramid', `1 to ${MAX_PYRAMID_SETS} sets, each a whole number of reps or "${PYRAMID_MAX}"`)
+    } else {
+      slot.pyramid = normalizePyramid(ex.pyramid)
+      slot.sets = slot.pyramid.length
+      // A new list of targets invalidates per-set fields sized to the old one.
+      delete slot.pyramidRest
+      delete slot.pyramidWeight
+    }
+  }
+  const pyramid = Array.isArray(slot.pyramid) && slot.pyramid.length > 0
+  if (ex?.pyramid_weight != null) {
+    const w = ex.pyramid_weight
+    if (!pyramid) bad('pyramid_weight', 'only with pyramid sets')
+    else if (!Array.isArray(w) || w.length !== slot.pyramid.length || w.some(v => num(v) == null || v < 0)) bad('pyramid_weight', `one weight per pyramid set (${slot.pyramid.length}), 0 for "from last time"`)
+    else {
+      const profileUnit = S.unit === 'lb' ? 'lb' : 'kg'
+      const conv = v => (unit === profileUnit ? v : Math.round((unit === 'lb' ? v * LB_TO_KG : v / LB_TO_KG) * 10) / 10)
+      const out = normalizePyramidWeight(w.map(conv), slot.pyramid.length)
+      if (out.length) slot.pyramidWeight = out; else delete slot.pyramidWeight
+    }
+  }
+
+  if (ex?.progression != null) {
+    const p = ex.progression
+    const allowed = POLICIES_FOR[mode] || ['off']
+    if (pyramid && p !== 'off') bad('progression', 'a pyramid is never progressed: you set every set\'s reps and weight')
+    else if (!allowed.includes(p)) bad('progression', `a ${mode} exercise takes one of: ${allowed.join(', ')}`)
+    else if (LOADED_ONLY.includes(p) && bw) bad('progression', `${p} moves a load; this is bodyweight with nothing added`)
+    else {
+      slot.prog = p
+      // Picked in the app, Greyskull switches "last set to failure" on unless it was decided.
+      if (p === 'greyskull' && slot.lastToFailure == null) slot.lastToFailure = true
+    }
+  }
+  const prog = slot.prog
+
+  if (ex?.step != null) {
+    const s = num(ex.step)
+    if (s == null || s <= 0 || s > 100) bad('step', 'must be more than 0 and at most 100')
+    else slot.inc = s
+  }
+
+  if (ex?.reps_min != null) {
+    const lo = num(ex.reps_min)
+    if (mode !== 'reps') bad('reps_min', 'a rep range is for rep exercises')
+    else if (lo == null || !Number.isInteger(lo) || lo < 1) bad('reps_min', 'a whole number of reps, 1 or more')
+    // Refused, not swapped or bumped: a range written upside down is a misunderstanding to put
+    // to the user, and normalizeRepRange would quietly turn it into a different plan.
+    else if (lo >= (slot.reps || 0)) bad('reps_min', `must be below reps (${slot.reps || 0}), the top of the range`)
+    else slot.repsMin = lo
+  } else if (CLIMBS_RANGE.includes(prog) && ex?.progression != null && !(slot.repsMin > 0) && slot.reps > 1) {
+    // The editor opens a range two below the top when a rule that climbs one is picked.
+    slot.repsMin = Math.max(1, slot.reps - 2)
+  }
+
+  if (ex?.sets_max != null) {
+    const m = num(ex.sets_max)
+    if (m == null || !Number.isInteger(m) || m < (slot.sets || 1) || m > MAX_TRIPLE_SETS) bad('sets_max', `from the starting sets (${slot.sets || 1}) to ${MAX_TRIPLE_SETS}`)
+    else slot.setsMax = m
+  } else if (prog === 'triple' && !(slot.setsMax > 0)) {
+    // Triple progression opens with room for two more sets, the usual 3 to 5.
+    slot.setsMax = Math.min(MAX_TRIPLE_SETS, Math.max(1, Math.round(slot.sets) || 1) + 2)
+  }
+
+  if (ex?.backoff != null) {
+    if (ex.backoff !== true && ex.backoff !== false) bad('backoff', 'true or false')
+    else if (!ex.backoff) delete slot.backoff
+    // Where the sheet offers it (sheets.jsx backoffOffered): a load to step down, not a pyramid
+    // (it owns each set), not a rest-pause (one work set), not an assistance machine.
+    else if (mode !== 'reps' || isBw(slot) || isAssisted(slot) || pyramid || slot.intensifier?.type === 'restpause') {
+      bad('backoff', 'back-off sets need a loaded rep exercise, not bodyweight, an assistance machine, a pyramid or rest-pause')
+    } else slot.backoff = true
+  }
+  // Back-off sets step down by the step, so a plan using them, or a rule that adds weight, needs
+  // one above 0 (sheets.jsx progressionStepIsValid). Absent means the exercise's default.
+  if (slot.inc != null && !(slot.inc > 0) && (slot.backoff || (prog && prog !== 'off')) && !bw) {
+    bad('step', 'back-off sets and a progression rule need a step above 0')
+  }
+
+  if (ex?.warmup != null) {
+    const w = ex.warmup
+    if (w === 'auto' || w === 'none') { slot.warmup = w; delete slot.warmupRows }
+    else if (!Array.isArray(w) || !w.length || w.length > MAX_OWN_WARMUPS) bad('warmup', `"auto", "none", or 1 to ${MAX_OWN_WARMUPS} rows`)
+    else {
+      const rows = []
+      w.forEach((r, i) => {
+        // Checked here rather than left to cleanOwnRow, which clamps: 150 % saved as 95 % is not
+        // what anyone asked for.
+        const reps = r?.reps
+        const ok = Number.isInteger(reps) && reps >= 1 && reps <= OWN_REPS_MAX
+          && (r?.bar === true || (Number.isFinite(r?.percent) && (r.percent === 0 || (r.percent >= OWN_PCT_MIN && r.percent <= OWN_PCT_MAX))))
+        if (!ok) { bad(`warmup[${i}]`, `{ percent: ${OWN_PCT_MIN}-${OWN_PCT_MAX} (0 for the body alone), reps: 1-${OWN_REPS_MAX} } or { bar: true, reps }`); return }
+        rows.push(cleanOwnRow(r.bar === true ? { wb: true, r: reps } : { wp: r.percent, r: reps }))
+      })
+      if (rows.length === w.length) { slot.warmup = 'own'; slot.warmupRows = rows }
+    }
+  }
 }
 
 // The slots a list of described exercises stands for. With `old` (an edit), each exercise named
