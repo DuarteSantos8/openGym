@@ -75,16 +75,21 @@ describe('a push whose failure handling throws', () => {
     // be a no-op set (setSync skips unchanged state) and never reach the listener.
     api.mockReset()
     api.mockImplementationOnce(() => Promise.reject(cancelled()))
-    api.mockImplementationOnce(() => Promise.reject(Object.assign(new Error('server error'), { status: 500 })))
+    let failFollowUp
+    const followUp = new Promise((_, reject) => { failFollowUp = reject })
+    api.mockImplementationOnce(() => followUp)
     const leaked = []
     const onLeak = e => leaked.push(e)
     process.on('unhandledRejection', onLeak)
     try {
       const first = useStore.getState().pushState()
-      const second = useStore.getState().pushState()
-      // The coalesced caller gets the follow-up push's own outcome; neither promise rejects.
-      // Neither promise rejects (the coalesced one may settle with the follow-up's slot already
-      // cleared; what matters is that it settles).
+      let secondSettled = false
+      const second = useStore.getState().pushState().finally(() => { secondSettled = true })
+      await first
+      expect(api).toHaveBeenCalledTimes(2)
+      await new Promise(r => setTimeout(r, 0))
+      expect(secondSettled).toBe(false)
+      failFollowUp(Object.assign(new Error('server error'), { status: 500 }))
       const settled = await Promise.all([first, second])
       expect(settled.every(v => v == null)).toBe(true)
       await new Promise(r => setTimeout(r, 0))

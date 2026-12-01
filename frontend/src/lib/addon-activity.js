@@ -80,8 +80,8 @@ const firstXmlTime = text => {
 const sportRawOf = activity => {
   try { return typeof activity?.type === 'string' ? activity.type : '' } catch { return '' }
 }
-// FNV-1a over the file's own bytes (or text): the identity of an undated activity, the same on
-// every device, day and time zone, so re-importing it is recognised and a removal holds.
+// FNV-1a over the file's own bytes (or text). The fingerprint survives a file rename and
+// stays the same even when a parser reads an offset-free timestamp in the device's time zone.
 const fingerprint = data => {
   let h = 0x811c9dc5
   if (typeof data === 'string') for (let i = 0; i < data.length; i++) { h ^= data.charCodeAt(i); h = Math.imul(h, 0x01000193) >>> 0 }
@@ -124,11 +124,9 @@ export async function previewActivityFile(file, {
 }
 
 // A previewed activity as a stored S.activities candidate, or null when it has no usable duration.
-// The id comes from the source alone, never from the local day or the import date: the recorded
-// start (UTC ms) and duration when the file has a start, else the file's own fingerprint. The same
-// file therefore gets the same id on any device, day or time zone, so re-importing it never makes
-// a second one and a removal (mergeImportedActivities skips removed ids) holds. Two different
-// undated files never share one. readActivity validates the record.
+// Prefer the file fingerprint so re-imports and removals use one id even if the recorded start
+// was interpreted differently by two devices. A preview without a fingerprint needs a start and
+// duration to be recognisable. readActivity validates the record.
 export function activityFromPreview(result, { now = new Date(), timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone } = {}) {
   if (!result || !(result.durationS > 0)) return null
   const at = result.startedAt > 0 ? result.startedAt : null
@@ -144,7 +142,7 @@ export function activityFromPreview(result, { now = new Date(), timeZone = Intl.
   }
   const clean = readActivity(candidate)
   if (!clean) return null
-  const identity = at ? `t|${at}|${Math.round(result.durationS)}` : result.fileKey ? `f|${result.fileKey}` : null
+  const identity = result.fileKey ? `f|${result.fileKey}` : at ? `t|${at}|${Math.round(result.durationS)}` : null
   if (!identity) return null   // neither a start nor a file to know it by: it could not be recognised again
   return { id: 'i' + hashId(identity), ...clean }
 }

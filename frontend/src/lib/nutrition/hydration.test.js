@@ -6,7 +6,6 @@ import {
   createWater, normalizeWater, addWater, changeWater, deleteWater, undoWater, waterDays, dailyWater,
 } from './hydration.js'
 import { mergeOptionalCollections, mergeDeletions, visibleOptionalEntries, stampOptionalCollections } from '../sync-merge.js'
-import { localDay } from './entry.js'
 
 const DAY = '2026-11-30'
 const zone = 'UTC'
@@ -65,19 +64,14 @@ describe('add / total / duplicate', () => {
     expect(dailyWater(S, '2026-12-01').ml).toBe(500)
     expect(dailyWater(S, '2026-11-30').ml).toBe(250)
   })
-  it('files a near-midnight drink on each device\'s own local day (timezone boundary)', () => {
-    const instant = at('2026-11-30T23:30:00.000Z')
-    const S = {}
-    for (const tz of ['UTC', 'Asia/Tokyo', 'America/New_York']) {
-      const day = localDay(instant, tz)
-      const e = createWater({ day, ml: 250 }, { now: instant, timeZone: tz })
-      expect(e.day).toBe(day)
-      expect(e.occurredAt).toBe(instant.toISOString())   // the day is the instant's own local day
-      addWater(S, e)
-    }
-    // Tokyo (+9) is already 1 Dec; UTC and New York (-5) are still 30 Nov.
-    expect(dailyWater(S, '2026-12-01').ml).toBe(250)
-    expect(dailyWater(S, '2026-11-30').ml).toBe(500)
+  it.each([
+    ['UTC', '2026-11-30', '2026-12-01'],
+    ['Asia/Tokyo', '2026-12-01', '2026-11-30'],
+    ['America/New_York', '2026-11-30', '2026-12-01'],
+  ])('records the instant only for the current local day in %s', (timeZone, today, otherDay) => {
+    const now = at('2026-11-30T23:30:00.000Z')
+    expect(createWater({ day: today, ml: 250 }, { now, timeZone })).toMatchObject({ day: today, occurredAt: now.toISOString() })
+    expect(createWater({ day: otherDay, ml: 250 }, { now, timeZone })).not.toHaveProperty('occurredAt')
   })
 })
 

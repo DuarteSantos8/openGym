@@ -109,7 +109,7 @@ test('an offline delete, and the undo of a synced delete, of a water row count a
   const fpDeleted = syncFingerprint(deleted)
   const undone = clone(deleted); undoWater(undone, sip.id)
   expect(countChanges(undone, fpDeleted)).toBe(1)
-  // A copy without any optional deletion keeps the fingerprint it had before this evidence counted.
+  // A copy without a hydration deletion keeps its previous fingerprint.
   expect(countChanges(clone(synced), fp)).toBe(0)
 })
 

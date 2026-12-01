@@ -145,6 +145,29 @@ describe('importing a previewed activity into S.activities (ADR 0001/0002)', () 
     expect(activityFromPreview(preview({ startedAt: null }), { timeZone: 'UTC' })).toBe(null)
   })
 
+  it('recognises the same offset-free TCX file when the parser uses a different local time zone', async () => {
+    const tcx = '<TrainingCenterDatabase><Lap StartTime="2026-11-10T10:00:00" /></TrainingCenterDatabase>'
+    const file = { name: 'trip.tcx', size: tcx.length, text: async () => tcx }
+    const read = async (startDate, timeZone) => {
+      const result = await previewActivityFile(file, {
+        loadLibrary: async () => ({ SportsLib: { importFromTCX: async () => ({
+          getFirstActivity: () => ({ startDate: new Date(startDate), getDuration: () => ({ getValue: () => 600 }) })
+        }) } }),
+        DOMParserCtor: (new Window()).DOMParser,
+      })
+      return activityFromPreview(result, { timeZone })
+    }
+    const first = await read('2026-11-10T10:00:00Z', 'UTC')
+    const second = await read('2026-11-10T15:00:00Z', 'America/New_York')
+    expect(second.at).not.toBe(first.at)
+    expect(second.id).toBe(first.id)
+    const S = {}
+    expect(mergeImportedActivities(S, [first])).toBe(1)
+    expect(mergeImportedActivities(S, [second])).toBe(0)
+    S.activities[first.id] = { _ts: Date.now() }
+    expect(mergeImportedActivities(S, [second])).toBe(0)
+  })
+
   it('fingerprints the file and counts every activity it holds', async () => {
     const one = { getDistance: () => ({ getValue: () => 1000 }), getDuration: () => ({ getValue: () => 600 }) }
     const event = { getFirstActivity: () => one, getActivities: () => [one, one, one] }
