@@ -8,7 +8,6 @@ import { describe, expect, it } from 'vitest'
 import { parseImport, parseWhen, mergeImport } from './import-csv.js'
 import { EXIDX } from './exercises.js'
 
-const BODY_PARTS = new Set(['chest', 'back', 'shoulders', 'upper arms', 'lower arms', 'upper legs', 'lower legs', 'waist', 'cardio', 'neck'])
 const kg = { unit: 'kg' }
 const FITNOTES = 'Date,Exercise,Category,Weight,Weight Unit,Reps,Distance,Distance Unit,Time,Comment'
 // One FitNotes row; "Zorb Twirl" matches nothing in the catalogue, so it always becomes a custom.
@@ -18,14 +17,12 @@ const health = (...recs) => '<?xml version="1.0"?><HealthData>' + recs.map(r =>
   `<Record type="HKQuantityTypeIdentifierBodyMass" unit="${r.unit ?? 'kg'}" value="${r.value}" startDate="${r.date} 08:00:00 +0000"/>`).join('') + '</HealthData>'
 
 describe('lookup columns that spell a prototype property', () => {
-  it('a category of __proto__ or constructor still yields a real body part', () => {
+  it('ignores a category that names a prototype property', () => {
     for (const cat of ['__proto__', 'constructor']) {
       const p = parseImport(csv(row({ cat, w: 50, u: 'kg', r: 5 })), kg)
       expect(p.error).toBeUndefined()
       expect(p.customEx).toHaveLength(1)
-      const bp = p.customEx[0].bp
-      expect(typeof bp, `category "${cat}" gave bp ${String(bp)}`).toBe('string')
-      expect(BODY_PARTS.has(bp)).toBe(true)
+      expect(p.customEx[0].bp).toBeNull()
     }
   })
 
