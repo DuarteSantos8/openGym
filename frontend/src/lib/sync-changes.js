@@ -8,6 +8,8 @@
  * same workout are one change, and a changed setting and a changed plan are one change together.
  */
 
+import { OPTIONAL_COLLECTIONS } from './sync-merge.js'
+
 const list = v => (Array.isArray(v) ? v : [])
 
 // FNV-1a over the JSON text: cheap, stable across runs, and plenty to tell an entry that is the
@@ -43,6 +45,15 @@ export function syncFingerprint(S) {
   }
   const rest = {}
   for (const f of Object.keys(S || {}).sort()) if (!NOT_CONTENT.has(f)) rest[f] = S[f]
+  // The optional collections (sync-merge.js OPTIONAL_COLLECTIONS) delete and undo by stamp in
+  // `deleted` alone, their rows untouched; that evidence is the change, so it counts here. Added
+  // only when present, so a copy without any keeps the fingerprint it had before.
+  const optionalDeleted = {}
+  for (const f of OPTIONAL_COLLECTIONS) {
+    const m = S?.deleted?.[f]
+    if (m && typeof m === 'object' && Object.keys(m).length) optionalDeleted[f] = m
+  }
+  if (Object.keys(optionalDeleted).length) rest['deleted:optional'] = optionalDeleted
   fp.s = hash(rest)
   return fp
 }

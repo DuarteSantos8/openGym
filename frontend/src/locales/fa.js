@@ -6502,4 +6502,13 @@ export default {
   "Your data is over the account sync limit, so changes stay on this device until it is smaller.": "داده‌های شما از حد همگام‌سازی حساب بیشتر است، پس تغییرات تا کوچک‌تر شدن روی همین دستگاه می‌مانند.",
   "Could not read this OpenNutriTracker export.": "فایل خروجی OpenNutriTracker خوانده نشد.",
   "Added: {0}. Updated: {1}. Unchanged: {2}.": "افزوده‌شده: {0}. به‌روزشده: {1}. بدون تغییر: {2}.",
+  "Add to history": "افزودن به تاریخچه",
+  "Added to history.": "به تاریخچه افزوده شد.",
+  "Already in your history.": "از پیش در تاریخچه است.",
+  "The file stays on your device. Confirm to add it as an activity in your history.": "فایل روی دستگاه شما می‌ماند. برای افزودن آن به‌عنوان یک فعالیت به تاریخچه تأیید کنید.",
+  "{0} activities found. Only the first one is added to your history.": "{0} فعالیت پیدا شد. فقط اولین مورد به تاریخچه شما اضافه می‌شود.",
+  "Water": "آب",
+  "Add water": "افزودن آب",
+  "No water logged for this day.": "برای این روز آبی ثبت نشده است.",
+  "Water deleted": "آب حذف شد",
 }
