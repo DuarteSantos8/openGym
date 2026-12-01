@@ -230,6 +230,55 @@ describe('the body CSV', () => {
   it('is just the header with nothing logged', () => {
     expect(parseCSV(bodyCSV({ unit: 'kg' }))).toEqual([['date', 'weight_kg']])
   })
+
+  it('keeps a native custom measurement named fat_percent', () => {
+    const text = bodyCSV(state({
+      bodyweight: [],
+      customMeasurements: [{ id: 'm1', name: 'fat_percent', unit: 'none' }],
+      measurements: [{ d: '2025-03-01', other: [{ id: 'm1', value: 7 }] }],
+    }))
+    expect(parseCSV(text)[0]).toEqual(['date', 'weight_kg', 'fat_percent'])
+    const parsed = parseImport(text, { unit: 'kg' })
+    expect(parsed.measurements).toEqual([
+      { d: '2025-03-01', values: {}, other: [{ name: 'fat_percent', unit: 'none', value: 7 }] },
+    ])
+  })
+})
+
+describe('the Hevy measurement CSV', () => {
+  const sites = ['neck', 'shoulder', 'chest', 'left_bicep', 'right_bicep', 'left_forearm', 'right_forearm',
+    'abdomen', 'waist', 'hips', 'left_thigh', 'right_thigh', 'left_calf', 'right_calf']
+  const csv = (weightUnit, lengthUnit, ...rows) => [
+    ['date', `weight_${weightUnit}`, 'fat_percent', ...sites.map(site => `${site}_${lengthUnit}`)].join(','),
+    ...rows,
+  ].join('\n')
+
+  it('puts all centimetre measurements and body fat in the built-in fields', () => {
+    const parsed = parseImport(csv('kg', 'cm', '2025-03-01,77,21.5,40,110,101,35,36,28,29,82,80,99,51,52,36,37'))
+    expect(parsed).toMatchObject({ source: 'Hevy', bodyweight: [{ w: 77 }] })
+    expect(parsed.measurements).toEqual([{ d: '2025-03-01', other: [], values: {
+      bodyFat: 21.5, neck: 40, shoulders: 110, chest: 101, upperArmLeft: 35, upperArmRight: 36,
+      forearmLeft: 28, forearmRight: 29, abdomen: 82, waist: 80, hips: 99, thighLeft: 51,
+      thighRight: 52, calfLeft: 36, calfRight: 37,
+    } }])
+  })
+
+  it('converts an imperial Hevy export and saves its measurements on the same day', () => {
+    const parsed = parseImport(csv('lbs', 'in', '2025-03-01,176,20,15,,,,,,,,32,,,,,'), { unit: 'kg' })
+    expect(parsed).toMatchObject({ source: 'Hevy', bodyweight: [{ w: 79.83 }], fileUnit: 'lb', converted: true })
+    const S = fresh()
+    expect(mergeImport(S, parsed)).toMatchObject({ added: 1, measurements: 1 })
+    expect(S.measurements[0]).toMatchObject({ d: '2025-03-01', bodyFat: 20, neck: 38.1, waist: 81.3 })
+    expect(S.customMeasurements).toEqual([])
+  })
+
+  it('accepts a measurements-only file from Hevy even when every weigh-in is blank', () => {
+    const parsed = parseImport(csv('lbs', 'in', '2025-03-01,,20,15'))
+    expect(parsed).toMatchObject({ kind: 'bodyweight', source: 'Hevy', bodyweight: [] })
+    const S = fresh()
+    expect(mergeImport(S, parsed)).toMatchObject({ added: 0, measurements: 1 })
+    expect(S.measurements[0]).toMatchObject({ d: '2025-03-01', bodyFat: 20, neck: 38.1 })
+  })
 })
 
 describe('a note on one set (v1.4.5)', () => {
