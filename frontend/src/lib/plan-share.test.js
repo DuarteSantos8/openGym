@@ -60,6 +60,47 @@ describe('plan-share units', () => {
   })
 })
 
+describe('rest before the next exercise in shared plans', () => {
+  const imported = fields => parsePlan({ opengym_plan: 1, routines: stateWith(fields).routines }).routines[0].ex[0]
+
+  it.each([
+    [{ nextRestSec: 90 }, { nextRestSec: 90 }],
+    [{ nextRestOff: true }, { nextRestOff: true }],
+    [{ nextRestSec: 90, nextRestOff: true }, { nextRestSec: 90 }],
+    [{}, {}],
+  ])('preserves %j through export, import and merge', (fields, expected) => {
+    const bundle = buildPlanBundle({ ...stateWith(fields), unit: 'kg' }, 'Plan')
+    const parsed = parsePlan(JSON.stringify(bundle), 'lb')
+    const destination = { unit: 'lb', routines: [], customEx: [], week: {} }
+    mergePlan(destination, parsed)
+    for (const slot of [bundle.routines[0].ex[0], parsed.routines[0].ex[0], destination.routines[0].ex[0]]) {
+      expect(slot.nextRestSec).toBe(expected.nextRestSec)
+      expect(slot.nextRestOff).toBe(expected.nextRestOff)
+    }
+  })
+
+  it.each(['120', 90.6])('normalizes numeric duration %s in both directions', value => {
+    for (const slot of [imported({ nextRestSec: value }), roundTrip({ nextRestSec: value })]) {
+      expect(slot.nextRestSec).toBe(Math.round(Number(value)))
+    }
+  })
+
+  it.each([0, -30, 'abc', 'Infinity', Infinity, true, [], [30], {}])('drops invalid duration %j without losing explicit Off', value => {
+    for (const off of [false, true]) {
+      for (const slot of [imported({ nextRestSec: value, nextRestOff: off }), roundTrip({ nextRestSec: value, nextRestOff: off })]) {
+        expect(slot).not.toHaveProperty('nextRestSec')
+        if (off) expect(slot.nextRestOff).toBe(true)
+        else expect(slot).not.toHaveProperty('nextRestOff')
+      }
+    }
+  })
+
+  it('does not interpret a nonboolean Off flag as an override', () => {
+    expect(imported({ nextRestOff: 'true' })).not.toHaveProperty('nextRestOff')
+    expect(roundTrip({ nextRestOff: 'true' })).not.toHaveProperty('nextRestOff')
+  })
+})
+
 describe('what survives a shared plan', () => {
   it('carries Per side on a timed hold, and on reps work; never on cardio', () => {
     const hold = roundTrip({ mode: 'time', sec: 30, sets: 2, reps: undefined, weight: undefined, side: true })
