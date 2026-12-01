@@ -98,6 +98,8 @@ export const KIT = ['bodyweight', 'pull-up bar', 'bench', 'dumbbell', 'kettlebel
 export const KIT_NAMES = { bodyweight: 'Nothing, just me', 'pull-up bar': 'Pull-up bar', bench: 'Bench', dumbbell: 'Dumbbells', kettlebell: 'Kettlebell', barbell: 'Barbell', band: 'Bands', cable: 'Cable', machine: 'Machines', suspension: 'Suspension trainer', other: 'Other small kit' }
 // Spaced forms too ("frenchie pull up"), as the app's accessoriesOf in frontend/src/lib/equipment.js does.
 const NAME_BAR = /pull[- ]?up|chin[- ]?up|hanging|muscle[- ]?up|\bbar hang/
+// Named like a pull-up but done on something else: a hangboard, two chairs, the floor.
+const NOT_BAR = /hangboard|between chairs|\bstretch\b|\bplank\b/
 const NAME_BENCH = /bench|incline|decline/
 
 /** What an exercise needs, as site chips (empty for body weight with nothing else). */
@@ -109,7 +111,9 @@ export function kitOf(e) {
     else out.add(KIT_OF[e.eq] || 'other')
   }
   const needs = new Set(e.needs || [])
-  if (needs.has('pull-up bar') || NAME_BAR.test(e.n)) out.add('pull-up bar')
+  // A suspension trainer is the kit itself, so its pull-ups do not add a bar.
+  const barByName = e.eq !== 'suspension trainer' && NAME_BAR.test(e.n) && !NOT_BAR.test(e.n)
+  if (needs.has('pull-up bar') || barByName) out.add('pull-up bar')
   if (needs.has('bench') || NAME_BENCH.test(e.n)) out.add('bench')
   return [...out]
 }
