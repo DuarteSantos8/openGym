@@ -148,10 +148,31 @@ describe('1 December 2026, one minute past midnight', () => {
   })
 
   it('the advent calendar row is findable in the settings search', () => {
-    // The themes page renders an "Advent calendar" row all December (Settings.jsx); the search
-    // must cover it like every other row (settings-pages.test.jsx, the row-to-search direction).
-    // Before the entry existed this row slipped past the search every December.
-    expect(searchSettings('advent calendar', guestWeb, s => s).map(h => h.title)).toContain('Advent calendar')
-    expect(searchSettings('advent', guestWeb, s => s).map(h => h.title)).toContain('Advent calendar')
+    // The themes page renders an "Advent calendar" row while Christmas shows in December
+    // (Settings.jsx); the search must cover it like every other row (settings-pages.test.jsx,
+    // the row-to-search direction). Before the entry existed this row slipped past the search.
+    const showing = { ...guestWeb, advent: true }
+    expect(searchSettings('advent calendar', showing, s => s).map(h => h.title)).toContain('Advent calendar')
+    expect(searchSettings('advent', showing, s => s).map(h => h.title)).toContain('Advent calendar')
+    mount('themes')
+    expect(host.textContent).toContain('Advent calendar')
+  })
+
+  it('the advent search hit follows the row: none while Christmas is Off or Halloween is forced On', () => {
+    const adventHit = () => searchSettings('advent', { ...guestWeb, advent: activeSeason(mocks.S) === 'christmas' && adventOpenable() }, s => s).map(h => h.title)
+    for (const seasonal of [
+      { christmas: 'off', halloween: 'auto' },
+      { christmas: 'auto', halloween: 'on' },
+      { christmas: 'on', halloween: 'on' },
+    ]) {
+      mocks.S.seasonal = seasonal
+      act(() => root.unmount()); root = createRoot(host); mount('themes')
+      expect(host.textContent, JSON.stringify(seasonal)).not.toContain('Advent calendar')
+      expect(adventHit(), JSON.stringify(seasonal)).not.toContain('Advent calendar')
+    }
+    mocks.S.seasonal = { christmas: 'auto', halloween: 'auto' }
+    act(() => root.unmount()); root = createRoot(host); mount('themes')
+    expect(host.textContent).toContain('Advent calendar')
+    expect(adventHit()).toContain('Advent calendar')
   })
 })
