@@ -1144,8 +1144,10 @@ export function setNumberAt(sets, i) {
   return s?.side ? Math.ceil(phaseNum / 2) : phaseNum
 }
 /** Removes set `i` of active entry `idx`, with an Undo on the toast. In a live session one set
- *  always stays (removeRowAt); the editor of a saved workout may take them all. */
-export function deleteActiveSet(idx, i, { editing = false } = {}) {
+ *  always stays (removeRowAt); the editor of a saved workout may take them all.
+ *  `onExerciseDone(idx)` runs when the removed set was the last one still open, so the exercise is
+ *  finished without another tick: the caller moves on the way a tick would. */
+export function deleteActiveSet(idx, i, { editing = false, onExerciseDone } = {}) {
   const A = useStore.getState().S.active
   const e = A?.entries?.[idx]
   const row = e?.sets?.[i]
@@ -1172,6 +1174,12 @@ export function deleteActiveSet(idx, i, { editing = false } = {}) {
   }, true)
   const msg = warm ? t('Warm-up gone.') : stopped ? t('Set {0} gone. Its timer stopped too.', n) : t('Set {0} gone.', n)
   ui.toast(msg, { action: t('Undo'), onAction: () => undoDeleteSet(token) })
+  // Only a live session, and only when an open set went and every one left is ticked: removing a
+  // ticked set from a finished exercise finishes nothing new.
+  if (!editing && token.rows.some(r => !r.done)) {
+    const left = useStore.getState().S.active?.entries?.[idx]?.sets
+    if (left?.length && left.every(x => x.done)) onExerciseDone?.(idx)
+  }
   return true
 }
 /** Puts a removed set back exactly as it was, at its old place in the same exercise. If the
@@ -1630,7 +1638,33 @@ function ActiveWorkout() {
         : row)
     }
   })
-  const removeSet = idx => mutEntry(idx, e => { e.sets = removeLastSet(e.sets) })
+  // Taking away the last set that was still open finishes the exercise, as ticking it would have:
+  // the marker moves on (a folding list, Focus), or the workout is complete when it was the last.
+  // Nothing was logged by the removal, so no rest starts and no record is cheered.
+  const exerciseDoneByRemoval = (idx, onFocusProgress) => {
+    const fresh = useStore.getState().S.active
+    if (!fresh || editing || !fresh.entries[idx]) return
+    const all = supersetUnits(fresh.entries)
+    const unit = all.find(u => u.includes(idx))
+    // A superset member whose partner still has sets to do is not a finished unit yet.
+    if (!unit || !unit.every(ui => fresh.entries[ui].sets.every(x => x.done))) return
+    const next = nextUnfinishedUnit(fresh.entries, all, idx)
+    if (!next) { workoutCompleteSheet(); return }
+    const m = modeAt(idx)
+    if (m === 'cardio') useUI.getState().toast(t('Cardio logged'))
+    else if (m === 'time') useUI.getState().toast(t('Hold logged'))
+    if (collapseOn && unit.includes(fresh.cur)) {
+      revealCur.current = true
+      update(s => { if (s.active) s.active.cur = next[0] })
+    }
+    onFocusProgress?.({ unitDone: true })
+  }
+  const removeSet = idx => {
+    const rows = useStore.getState().S.active?.entries?.[idx]?.sets || []
+    const open = rows.length > 1 && !rows[rows.length - 1].done
+    mutEntry(idx, e => { e.sets = removeLastSet(e.sets) })
+    if (open && !editing && (useStore.getState().S.active?.entries?.[idx]?.sets || []).every(x => x.done)) exerciseDoneByRemoval(idx)
+  }
   const addWarmup = idx => mutEntry(idx, e => {
     const m = modeOf({ ...(e.target || {}), id: e.id })
     const V = exView(S, e.id)
@@ -1643,7 +1677,7 @@ function ActiveWorkout() {
     e.sets[added] = markWarmupEdited(e.sets[added])
   })
   // The set-number menu's Remove and the swipe both go through deleteActiveSet, Undo and all.
-  const removeSetAt = (idx, i) => deleteActiveSet(idx, i, { editing })
+  const removeSetAt = (idx, i, onFocusProgress) => deleteActiveSet(idx, i, { editing, onExerciseDone: k => exerciseDoneByRemoval(k, onFocusProgress) })
   const pairAt = (first, second) => update(s => {
     if (focusMode) focusPointerEpoch.current++
     s.active.entries = pairAdjacent(s.active.entries, first, second)
@@ -1795,7 +1829,7 @@ function ActiveWorkout() {
     // Only with the Coach set up and agreed to, live (not a past workout), and something left to do.
     onAskCoach: coachGate.ok && hasConsent(S) && !editing && (A.entries[idx]?.sets || []).some(x => !isWarmupRow(x) && !x.done)
       ? () => workoutCoachSheet(idx) : null,
-    onRemoveSetAt: i => removeSetAt(idx, i),
+    onRemoveSetAt: (i, onFocusProgress) => removeSetAt(idx, i, onFocusProgress),
     onCopySetAt: i => copyActiveSet(idx, i),
     onStartTimed: (i, onFocusProgress) => startTimed(idx, i, onFocusProgress),
     onProgressionSettings: editing ? null : () => openProgressionSettings(idx),
