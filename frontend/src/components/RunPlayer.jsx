@@ -12,11 +12,11 @@ import Icon from './Icon.jsx'
 import { createPortal } from 'react-dom'
 import RunnerIcon, { FinishFlag } from './RunnerIcon.jsx'
 import { HaydenToggle } from './HaydenBuddy.jsx'
-import { HaydenMark, HaydenMood } from './HaydenBot.jsx'
-import { doneLine, moodOf } from '../lib/police/road.js'
+import { HaydenMark } from './HaydenBot.jsx'
+import DonePanel from './DonePanel.jsx'
 import { PaceButton, PaceLine, usePaceSound } from './PaceButton.jsx'
 import { useUI } from '../store/useUI.js'
-import { toSignIn, isBadgeFitGuest } from '../lib/police/guest.js'
+import { toSignIn } from '../lib/police/guest.js'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { pocketCues, pocketSchedule, pocketClear, pocketHanded, withClips, pocketBeats, pocketBeat, pocketBeatStop } from '../lib/police/pocket.js'
 import { shareSession } from '../lib/police/share-card.js'
@@ -346,39 +346,27 @@ export default function RunPlayer({ daysLeft = null, run: given, age, onClose, o
     </div>
   }
 
-  if (done && result) return <div className="rp rp-done" role="dialog" aria-label="Run complete">
-    {/* Back from the finished screen leaves the run as saved and goes Home. It does not undo the
-        save or reopen the run (that lost the whole session when started again). */}
-    <div className="rp-top"><button className="rp-x" onClick={() => { onClose(); location.hash = '#/home' }} aria-label="Back to Home" title="Back to Home">←</button></div>
-    <div className="rp-body">
-      <div className="rp-party" aria-hidden="true"><HaydenMood mood={moodOf(useStore.getState().S, todayISO())} size={84} /></div>
-      <h2>{result.headline}</h2>
-      {/* Hayden's one line about what comes next (lib/police/road.js doneLine). */}
-      <p className="rp-hay">{doneLine(useStore.getState().S, todayISO(), { first: (useStore.getState().S.workouts || []).length === 1 })}</p>
-      <p className="rp-sub">{result.completed ? `${run.name}, all of it.` : `You did ${result.min} of ${result.planned} minutes. It counts.`} <b>Saved <Icon name="check" /></b></p>
-      <div className="rp-stats">
-        <div><b>{result.min}</b><span>minutes</span></div>
-        <div><b>{result.pct}%</b><span>of the run</span></div>
-        <div><b>{result.weekRuns}</b><span>runs this week</span></div>
-        <div><b>{result.weekMin}</b><span>min this week</span></div>
-      </div>
-      {gpsTrack.current.m >= 50 && <div className="rp-gpsdone">
-        <div className="rp-stats rp-stats2">
-          <div><b>{kmOf(gpsTrack.current.m)}</b><span>km</span></div>
-          <div><b>{fmtPace(paceOf(gpsTrack.current.m, result.min * 60))}</b><span>min / km</span></div>
+  if (done && result) {
+    const gpsKm = gpsTrack.current.m >= 50 ? gpsTrack.current.m / 1000 : null
+    const out = () => { onClose(); location.hash = '#/home'; askProgress() }
+    // The Done screen (components/DonePanel.jsx), the same as after a gym session. The run's own
+    // part sits under the week: how much of it, the distance, and the route when GPS was on.
+    return <div className="rp rp-done" role="dialog" aria-label="Run complete">
+      <DonePanel title={run.name} minutes={result.min} km={km || gpsKm} onClose={out}
+        shareKey={`day:${todayISO()}:${run.name}`} onShare={() => shareSession({ title: run.name, minutes: result.min, km: km || gpsKm, daysToTest: daysLeft }, null)}>
+        <div className="dn-card dn-run">
+          <span className="t"><b>{result.completed ? 'All of it' : `${result.min} of ${result.planned} minutes`}</b><span>{result.completed ? `${run.name}, start to finish` : 'It counts.'}</span></span>
+          <span className="dn-pct">{result.pct}%</span>
         </div>
-        {routePath(thinRoute(gpsTrack.current.pts)) && <svg className="rp-route" viewBox="0 0 300 160" role="img" aria-label="Your route"><path d={routePath(thinRoute(gpsTrack.current.pts))} /></svg>}
-        {gpsTrack.current.splits.length > 0 && <ol className="rp-splits">{gpsTrack.current.splits.map(sp => <li key={sp.km}><span>km {sp.km}</span><b>{fmtPace(sp.sec)}</b></li>)}</ol>}
-      </div>}
-      {gpsTrack.current.m < 50 && <label className="rp-km">km<NumberField value={km} nullable onChange={v => { setKm(v); note({ km: v || null }) }} /></label>}
-      <div className="rp-done-acts">
-        <ShareIcons shareKey={`day:${todayISO()}:${run.name}`} text={winText({ kind: 'workout', name: run.name })} onShare={() => shareSession({ title: run.name, minutes: result.min, km: km || (gpsTrack.current.m >= 50 ? gpsTrack.current.m / 1000 : null), daysToTest: daysLeft }, null)} />
-      </div>
-      {/* A guest, right after a run: the moment an account means something (your crew). */}
-      {isBadgeFitGuest(useStore.getState().S, useStore.getState().config, useStore.getState().user) && <button className="rp-join" onClick={() => { onClose(); toSignIn(); location.hash = '#/home' }}><Icon name="crew" /> Join your crew</button>}
-      <button className="rp-main" onClick={() => { onClose(); location.hash = '#/home'; askProgress() }}>Done</button>
+        {gpsTrack.current.m >= 50 ? <div className="dn-card dn-gps">
+          <span className="t"><b>{kmOf(gpsTrack.current.m)} km · {fmtPace(paceOf(gpsTrack.current.m, result.min * 60))} /km</b>
+            {routePath(thinRoute(gpsTrack.current.pts)) && <svg className="rp-route" viewBox="0 0 300 160" role="img" aria-label="Your route"><path d={routePath(thinRoute(gpsTrack.current.pts))} /></svg>}
+            {gpsTrack.current.splits.length > 0 && <ol className="rp-splits">{gpsTrack.current.splits.map(sp => <li key={sp.km}><span>km {sp.km}</span><b>{fmtPace(sp.sec)}</b></li>)}</ol>}</span>
+        </div>
+          : <label className="dn-card dn-km"><span className="t"><b>Distance</b><span>If you know it</span></span><NumberField value={km} nullable onChange={v => { setKm(v); note({ km: v || null }) }} aria-label="Distance in km" placeholder="km" /></label>}
+      </DonePanel>
     </div>
-  </div>
+  }
 
 
   return <div className={'rp rp-' + (seg?.kind || 'warm') + (paused ? ' paused' : '')} role="dialog" aria-label={run.name}>

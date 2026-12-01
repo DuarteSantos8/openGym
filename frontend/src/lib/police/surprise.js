@@ -3,13 +3,14 @@
 // always something real: gear Hayden just earned, a new best, a round number of sessions, and
 // otherwise one of Hayden's tips for the test. Pure.
 
+// The kit and what earns it, as lib/police/kit.js has it (one real milestone each).
 export const GEAR_NAMES = {
-  headband: 'Sweatband', whistle: 'Whistle', bolt: 'Lightning bolt', badge: 'Gold badge',
-  stripes: 'Shoulder stripes', cap: 'Academy cap', medal: 'Academy medal',
+  headband: 'Headband', whistle: 'Whistle', bolt: 'Bolt', stripes: 'Stripes',
+  badge: 'Badge', cap: 'Cap', medal: 'Medal',
 }
 export const GEAR_WHY = {
-  headband: 'For training 4 weeks.', whistle: 'For passing a standard.', bolt: 'For beating your beep test goal.',
-  badge: 'For passing the PCT.', stripes: 'For passing the PCT.', cap: 'For making the Academy.', medal: 'For making the Academy.',
+  headband: 'For your first session.', whistle: 'For a full week on plan.', bolt: 'For a standard at the pass mark.',
+  stripes: 'For four weeks on plan.', badge: 'For all six at the pass mark.', cap: 'For passing.', medal: 'For your first Academy week.',
 }
 
 export const MILESTONES = [1, 5, 10, 25, 50, 75, 100, 150, 200, 250, 300, 400, 500]

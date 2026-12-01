@@ -126,6 +126,8 @@ function Sheet({ sheet }) {
   // backdrop to tap, no drag to dismiss — the viewer has its own close button, and back closes
   // it like any sheet.
   if (sheet.kind === 'viewer') return <div>{sheet.render(close)}</div>
+  // A whole page over the app (BadgeFit's Done screen): the app's own background, its own close.
+  if (sheet.kind === 'page') return <div className="sheet-page">{sheet.render(close)}</div>
   if (sheet.kind === 'center') {
     return (
       <div>

@@ -21,6 +21,7 @@ import { useRemote } from './useRemote.js'
 const wantsStart = c => c === 'play' || c === 'toggle'
 const wantsStop = c => c === 'pause' || c === 'toggle'
 import BeepTrainer from './BeepTrainer.jsx'
+import CourseDiagram from './CourseDiagram.jsx'
 import '../police.css'
 
 const fmt = sec => { const s = Math.max(0, Math.round(sec)); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}` }
@@ -281,6 +282,8 @@ export default function TestDay({ target = DEFAULT_BEEP_TARGET, goal = DEFAULT_B
     {std && !resting && <div className="rp-body td-step">
       <div className="rp-emoji"><Icon name={iconFor(std.icon)} /></div>
       <h2>{std.name}</h2>
+      {/* The Illinois course and the beep lines, drawn: set it up from the picture. */}
+      <CourseDiagram id={id} />
       {id !== 'grip' && <details className="td-how"><summary aria-label="How it is done"><Icon name="info" /></summary><p className="rp-sub">{std.how}</p></details>}
       {id === 'grip'
         ? <p className="td-ask">Can you carry 35 kg in each hand for 30 seconds, or squeeze an orange dry?</p>

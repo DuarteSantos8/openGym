@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest'
 import { installPlanIn } from './install-plan.js'
-import { roadStops, haydenStop, weekTally, stripesOf, shiftPassFree, shiftPassPatch, pushBack, moodOf, bestsOn, musterLine, doneLine, gapLine, joinedOf, firstRun, addDays, stopDay } from './road.js'
+import { nextStop, roadStops, haydenStop, weekTally, stripesOf, shiftPassFree, shiftPassPatch, pushBack, moodOf, bestsOn, musterLine, doneLine, gapLine, joinedOf, firstRun, addDays, stopDay } from './road.js'
 import { effectiveRoutineIds } from '../history.js'
 
 // A beginner who joined on Friday 27 Nov 2026, testing on Sunday 20 Dec: the plan starts Monday 30.
@@ -169,5 +169,14 @@ describe('helpers', () => {
     expect(stopDay('2026-12-01', '2026-12-01')).toBe('Today')
     expect(stopDay('2026-12-02', '2026-12-01')).toBe('Tomorrow')
     expect(stopDay('2026-12-03', '2026-12-01')).toBe('Thu 3')
+  })
+})
+
+describe('nextStop', () => {
+  it('the next session after today, skipping rest days, and the test once it comes first', () => {
+    const s = fresh()
+    expect(nextStop(s, '2026-11-30')).toMatchObject({ iso: '2026-12-01', test: false })
+    expect(nextStop(s, '2026-12-05').iso).toBe('2026-12-07')
+    expect(nextStop(s, '2026-12-19')).toMatchObject({ iso: '2026-12-20', test: true, name: 'PCT' })
   })
 })

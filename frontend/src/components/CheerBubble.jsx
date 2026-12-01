@@ -27,12 +27,13 @@ const REACT_KINDS = new Set(REACTIONS.map(r => r.id))
 const isReact = k => REACT_KINDS.has(k)
 const SHOW_MS = 5000
 
-export const useCheers = create(() => ({ queue: [], floats: [] }))
+export const useCheers = create(() => ({ queue: [], floats: [], got: [] }))
 
-/** A reaction floating up the side while someone trains: a few at most, never over the timer. */
+/** A reaction floating up the side while someone trains: a few at most, never over the timer.
+ *  Each one is kept for the Done screen's "Cheers while you trained" (components/DonePanel.jsx). */
 export function floatReaction(c) {
   const f = { ...c, fid: Math.random().toString(36).slice(2) }
-  useCheers.setState(s => ({ floats: [...s.floats, f].slice(-4) }))
+  useCheers.setState(s => ({ floats: [...s.floats, f].slice(-4), got: [...(s.got || []), { from: c.from || 'Someone', kind: c.kind, colour: c.colour, at: Date.now() }].slice(-40) }))
   setTimeout(() => useCheers.setState(s => ({ floats: s.floats.filter(x => x.fid !== f.fid) })), FLOAT_MS)
 }
 

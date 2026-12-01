@@ -195,6 +195,7 @@ const P = {
   // The gym map (1.4.4): "I'm here right now" (a location arrow) and "Open in Google Maps".
   location: <path d="M19.8 4.2 4.6 10.5l6.5 2.4 2.4 6.5 6.3-15.2Z" />,
   map: <path d="M3.8 6.5 9 4.6l6 2.2 5.2-1.9v12.6L15 19.4l-6-2.2-5.2 1.9V6.5ZM9 4.6v12.6M15 6.8v12.6" />,
+  mic: <><rect x="9" y="3.5" width="6" height="11" rx="3" /><path d="M5.8 11.5a6.2 6.2 0 0 0 12.4 0M12 17.7v2.8" /></>,
   // BadgeFit's Road, crew, stripes (weeks on plan) and the shift arrow (a day moved later).
   road: <><path d="M9 4 3.5 6.3v13.4L9 17.4l6 2.3 5.5-2.3V4L15 6.3 9 4Z" /><path d="M9 4v13.4M15 6.3v13.4" /></>,
   crew: <><circle cx="9" cy="8.5" r="3.2" /><path d="M3.5 19.5c.6-3.3 2.8-5 5.5-5s4.9 1.7 5.5 5" /><circle cx="16.8" cy="9.6" r="2.6" /><path d="M15.7 14.7c2.4-.3 4.3 1.2 4.8 4.4" /></>,

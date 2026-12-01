@@ -22,6 +22,11 @@ import { openHayden } from './CalmNav.jsx'
 import AfterTest, { PassMoment } from './AfterTest.jsx'
 import DaySheet from './DaySheet.jsx'
 import RunShape from './RunShape.jsx'
+import { Thumb } from './Media.jsx'
+import { EXIDX } from '../lib/exercises.js'
+import { dayInfo } from '../lib/police/day-info.js'
+import { startToday } from './DaySheet.jsx'
+import { pushBack, halfMinutes } from '../lib/police/road.js'
 import Icon from './Icon.jsx'
 import { useConnectionTrouble } from './SyncBanner.jsx'
 import '../road.css'
@@ -39,6 +44,35 @@ function Pips({ results, beepTarget, onOpen }) {
   </button>
 }
 
+/** What a stop looks like at a glance: three exercise pictures for a gym day, the shape of a run. */
+function Glance({ s }) {
+  const S = useStore(st => st.S)
+  if (s.run) return <RunShape run={s.run} h={14} className="rd-mini" />
+  if (!s.iso || s.kind === 'rest' || s.kind === 'test' || s.kind === 'next') return null
+  const d = dayInfo(S, s.iso)
+  if (d.gym.length) {
+    const pics = d.gym.flatMap(r => r.ex).map(e => EXIDX[e.id]).filter(Boolean).slice(0, 3)
+    return pics.length ? <span className="rd-thumbs" aria-hidden="true">{pics.map((x, k) => <Thumb key={x.id + k} ex={x} />)}</span> : null
+  }
+  return d.runs[0] ? <RunShape run={d.runs[0]} h={14} className="rd-mini" /> : null
+}
+
+/** Today's two valves, right on the road: the short version and on shift (the rest of the week a day later). */
+function Valves({ s }) {
+  if (s.state !== 'today') return null
+  const shift = e => {
+    e.stopPropagation()
+    const out = pushBack(useStore.getState().S, s.iso)
+    if (!out) return
+    useStore.getState().update(st => { st.dayPlan = { ...(st.dayPlan || {}), ...out } })
+    useUI.getState().toast('Moved a day later')
+  }
+  return <span className="rd-valves">
+    <button type="button" className="rd-vb" onClick={e => { e.stopPropagation(); startToday({ half: true, first: s.kind === 'first' ? s.run : null }) }} aria-label={`Short version: ${halfMinutes(s.minutes || 10)} minutes`}>½</button>
+    {s.kind !== 'first' && <button type="button" className="rd-vb" onClick={shift} aria-label="On shift: move today and the rest of the week a day later"><Icon name="shift" /></button>}
+  </span>
+}
+
 /** One stop: its circle, and its words on the other side of the road. */
 function Stop({ s, i, today, onOpen }) {
   const sway = SWAY[i % SWAY.length]
@@ -54,7 +88,8 @@ function Stop({ s, i, today, onOpen }) {
     {tag && <span className="rd-tag">{tag}</span>}
     <b>{s.kind === 'rest' ? 'Rest' : s.name}</b>
     {sub && <span>{sub}</span>}
-    {s.run && s.state === 'today' && <RunShape run={s.run} h={14} className="rd-mini" />}
+    {s.state !== 'done' && <Glance s={s} />}
+    <Valves s={s} />
   </div>
   const node = <button type="button" className={cls} style={{ '--x': sway + 'px' }} data-stop={s.id} onClick={() => onOpen(s)}
     aria-label={`${s.kind === 'rest' ? 'Rest' : s.name}${sub ? ', ' + sub : ''}${s.state === 'done' ? ', done' : ''}`}><Icon name={icon} /></button>

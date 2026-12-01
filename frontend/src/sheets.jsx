@@ -3,7 +3,7 @@ import { iconFor } from './lib/police/emoji-icon.js'
 import SessionPreview from './components/SessionPreview.jsx'
 import { fitSession } from './lib/police/session-length.js'
 import { RUNS, CATEGORIES as RUN_CATEGORIES, runMinutes, fitRun } from './lib/police/runs.js'
-import { halfEntries, halfMinutes, weekTally, doneLine, moodOf } from './lib/police/road.js'
+import { halfEntries, halfMinutes } from './lib/police/road.js'
 import { ensureRunRoutine, runForRoutine } from './lib/police/run-routines.js'
 import { planSessions, otherRoutines, shortName } from './lib/police/day-pick.js'
 import { isBadgeFitGuest, toSignIn } from './lib/police/guest.js'
@@ -19,8 +19,8 @@ import { daysUntil, planWeekOf } from './lib/police/programme.js'
 import { earnedGear } from './lib/police/bot-look.js'
 import { pickSurprise, gearGained } from './lib/police/surprise.js'
 import { sessionsThisWeek } from './lib/police/bot-card.js'
-import HaydenBot, { HaydenMood } from './components/HaydenBot.jsx'
-import { beep as beepMood, beepVolume } from './lib/police/bot-voice.js'
+import HaydenBot from './components/HaydenBot.jsx'
+import DonePanel from './components/DonePanel.jsx'
 import { GYM_TYPES, RUN_TYPES, gymTypesFor, ensureFullBody } from './lib/police/train-types.js'
 import { Fragment, useDeferredValue, useEffect, useMemo, useRef, useState } from 'react'
 import { useStore } from './store/useStore.js'
@@ -4216,35 +4216,18 @@ function KeepInRoutine({ additions }) {
 // stay with openGym's summary below.
 function BfFinish({ w, surprise, additions = [], close }) {
   const st = useStore(s => s.S)
-  const today = todayISO()
-  const tally = weekTally(st, today)
-  const vol = sessionVolume(w, st)
-  // Hayden reacts once, with a chirp, and says one line about what comes next (lib/police/road.js).
-  useEffect(() => { try { beepMood('proud', beepVolume(st.police)) } catch { /* no sound */ } }, []) // eslint-disable-line react-hooks/exhaustive-deps
-  return <div className="bff">
-    <div className="fin-x"><button type="button" className="iconbtn" aria-label={t('Close')} onClick={() => closeThenNav(close, '/home')}><Icon name="xmark" /></button></div>
-    <div className="bff-hb"><HaydenMood mood={moodOf(st, today)} size={92} /></div>
-    <h3 className="bff-done">Done <Icon name="check" /></h3>
-    <p className="bff-line">{doneLine(st, today, { first: (st.workouts || []).length === 1 })}</p>
-    <div className="bff-card">
-      <div className="bff-row"><b>{tally.earned ? 'Stripe earned' : 'This week'}</b>
-        <span className="rd-ticks" aria-label={`${Math.min(tally.done, tally.target)} of ${tally.target} this week`}>{Array.from({ length: Math.max(tally.target, 1) }, (_, i) => <span key={i} className={i < tally.done ? 'on' : ''}>{i < tally.done && <Icon name="check" />}</span>)}</span></div>
-      <div className="bff-sub">{fmtDur(w.end - w.start)}{vol > 0 ? ' · ' + fmtVol(vol, st.unit) : ''}</div>
-    </div>
+  // The Done screen (components/DonePanel.jsx), one layout for a gym session and a run; what this
+  // session earned (a piece of kit, a best) sits under the week.
+  return <DonePanel title={w.name || 'Training'} minutes={(w.end - w.start) / 60000} onClose={() => closeThenNav(close, '/home')}
+    shareKey={`day:${todayISO()}:${w.name || 'Training'}`} onShare={isOn(st, 'motivation') ? () => shareWorkoutSheet(S().workouts.find(x => x.id === w.id) || w) : null}>
     {surprise && <div className={'bff-gift ' + surprise.kind} role="status">
       <div className="bff-gift-i">{surprise.kind === 'gear' ? <HaydenBot size={64} eyes="happy" pose="cheer" gear={[surprise.gear]} /> : <Icon name={surprise.icon} />}</div>
       <b>{surprise.title}</b>
       <span>{surprise.sub}</span>
       {surprise.kind === 'gear' && <button type="button" className="bff-pill w sm" onClick={() => closeThenNav(close, '/my-hayden')}>See your Hayden</button>}
     </div>}
-    <ShareIcons shareKey={`day:${todayISO()}:${w.name || 'Training'}`} text={winText({ kind: 'workout', name: w.name || 'Training' })} onShare={isOn(st, 'motivation') ? () => shareWorkoutSheet(S().workouts.find(x => x.id === w.id) || w) : null} />
-    {/* A guest, right after a session: the moment an account means something (your crew). */}
-    {isBadgeFitGuest(st, useStore.getState().config, useStore.getState().user) && <button type="button" className="bff-pill join" onClick={() => { close(); toSignIn() }}><Icon name="crew" /> Join your crew</button>}
-    <div className="bff-acts">
-      <button type="button" className="bff-pill" onClick={() => closeThenNav(close, '/home')}>Home</button>
-    </div>
     <KeepInRoutine additions={additions} />
-  </div>
+  </DonePanel>
 }
 function FinishSummary({ w, prs, e1prs = [], additions = [], close, surprise = null }) {
   const st = useStore(s => s.S)
@@ -4411,7 +4394,8 @@ function doFinishWorkout() {
     bests: prs.map(id => exerciseNameFor(EXIDX[id] || exOr(id))),
     sessions: (S().workouts || []).length,
   }) : null
-  ui().openSheet(close => <FinishSummary w={shown} prs={prs} e1prs={e1prs} additions={additions} close={close} surprise={surprise} />, { kind: 'center', locked: true, wide: true })
+  // BadgeFit's Done screen fills the phone (components/DonePanel.jsx); openGym's summary is a card.
+  ui().openSheet(close => <FinishSummary w={shown} prs={prs} e1prs={e1prs} additions={additions} close={close} surprise={surprise} />, { kind: surprise ? 'page' : 'center', locked: true, wide: true })
   // BadgeFit: a finished session always lands on Home, wherever it was started (Hayden, Plan),
   // so the day shows done where you look first.
   if (st.police?.level && !past) {

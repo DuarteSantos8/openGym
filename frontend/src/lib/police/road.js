@@ -256,6 +256,20 @@ export function musterLine(S, today, { crew = [] } = {}) {
   return `${what} ${KIND_TIP[d.kind] || ''}`.trim()
 }
 
+/** The next thing on the road after today: { iso, name, minutes, test } for the next session or the test, or null. */
+export function nextStop(S0, today) {
+  const S = norm(S0)
+  const P = S.police || {}
+  for (let i = 1; i <= 14; i++) {
+    const iso = addDays(today, i)
+    if (P.testDate && iso === P.testDate) return { iso, name: testNameOf(P), minutes: null, test: true }
+    if (P.testDate && iso > P.testDate) return null
+    const d = dayInfo(S, iso)
+    if (d.kind !== 'rest') return { iso, name: d.name, minutes: d.minutes || null, test: false }
+  }
+  return null
+}
+
 /** What comes next after today, said short: "Strides tomorrow." "Rest day tomorrow." */
 function nextLine(S, today, lead) {
   const P = S?.police || {}

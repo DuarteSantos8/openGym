@@ -14,7 +14,9 @@ import { listenOnce } from '../lib/police/listen.js'
 import { say, stopSpeaking, primeSpeech } from '../lib/police/voice.js'
 import { MOBILE } from '../lib/mobile.js'
 import { haydenCommand } from '../lib/police/hayden-commands.js'
-import HaydenBot from './HaydenBot.jsx'
+import { HaydenMood } from './HaydenBot.jsx'
+import Icon from './Icon.jsx'
+import { moodOf } from '../lib/police/road.js'
 
 // Apple's own recognition in the iPhone app, the browser's elsewhere (lib/police/native-ear.js).
 const Recognition = pickRecognition()
@@ -51,6 +53,10 @@ export default function HaydenQuick({ close, today = null, done = null, onComman
   const [heard, setHeard] = useState('')
   const [note, setNote] = useState('')
   const rec = useRef(null), gone = useRef(false), turn = useRef(0)
+  // Hayden talks in text; out loud only when his voice is switched on (My PCT, his settings), and
+  // then he listens after he speaks, like a call. The microphone is otherwise one tap away.
+  const voice = useStore(s => s.S.police?.voice === true)
+  const mood = useStore(s => moodOf(s.S, todayISO()))
 
   const listen = async () => {
     if (!Recognition || gone.current) { setPhase('idle'); return }
@@ -72,6 +78,7 @@ export default function HaydenQuick({ close, today = null, done = null, onComman
   const speak = async text => {
     const mine = ++turn.current
     rec.current?.cancel(); rec.current = null
+    if (!voice) { setPhase('idle'); return }
     stopSpeaking(); setPhase('speaking')
     const heardOk = await say(text).catch(() => false)
     // Nothing played (no voice from the server and none on the phone): say so, once.
@@ -90,7 +97,7 @@ export default function HaydenQuick({ close, today = null, done = null, onComman
     const a = quickAnswer(ask, brief())
     setNote(''); setView({ q: shown, a }); speak(a)
   }
-  const back = () => { setView(null); turn.current++; stopSpeaking(); listen() }
+  const back = () => { setView(null); turn.current++; stopSpeaking(); if (voice) listen() }
   // The ball: stop him talking, or stop or start listening.
   const ball = () => {
     if (phase === 'speaking') { turn.current++; stopSpeaking(); listen(); return }
@@ -114,27 +121,25 @@ export default function HaydenQuick({ close, today = null, done = null, onComman
     if (s && view && t.clientX - s.x > 70 && Math.abs(t.clientX - s.x) > Math.abs(t.clientY - s.y) * 2) back()
   }
 
-  const status = phase === 'listening' ? (heard || 'Listening…') : phase === 'speaking' ? '' : Recognition && !note ? 'Tap to talk' : ''
+  const status = phase === 'listening' ? (heard || 'Listening…') : ''
   return <div className="hq" data-noswipe onTouchStart={onTouchStart} onTouchEnd={onTouchEnd}>
     <div className="hq-top">
-      {view ? <button className="hq-back" onClick={back} aria-label="Back to the questions">‹ Back</button> : <span />}
-      <button className="hq-x" onClick={close} aria-label="Close">Done</button>
+      {view ? <button className="hq-back" onClick={back} aria-label="Back to the questions"><Icon name="chevronLeft" /></button> : <span />}
+      <button className="hq-x" onClick={close} aria-label="Close"><Icon name="xmark" /></button>
     </div>
-    <button className={'hq-ball ' + phase} onClick={ball} aria-label={phase === 'listening' ? 'Stop listening' : 'Talk to Hayden'}>
-      <HaydenBot size={120} {...(phase === 'listening' ? { eyes: 'wide', pose: 'listen' } : phase === 'speaking' ? { eyes: 'happy', pose: 'wave', talking: true } : { eyes: 'open', pose: 'idle' })} />
-    </button>
-    <div className="hq-status" role="status">{status}</div>
+    <div className="hq-me"><HaydenMood mood={phase === 'listening' ? 'focused' : mood} size={96} /></div>
+    {/* What he says is always shown, in his bubble; your question in yours. */}
     {view ? <>
-      <div className="hq-q">{view.q}</div>
-      <p className="hq-a">{view.a}</p>
-    </> : <>
-      {/* His opening is said, not shown: a coach talks to you, he does not hand you a page. */}
-      <div className="hq-chips">
-        {onCommand && today?.kind !== 'rest' && !done && <button className="hq-start" onClick={() => answer('start', 'Start')}>Start today</button>}
-        {onCommand && <button onClick={() => answer('upload my program', 'Upload my program')}>Upload my program</button>}
-        {QUICK.map(x => <button key={x.q} onClick={() => answer(x.ask, x.q)}>{x.q}</button>)}
-      </div>
-    </>}
+      <p className="hq-you">{view.q}</p>
+      <p className="hq-bubble" aria-live="polite">{view.a}</p>
+    </> : <p className="hq-bubble" aria-live="polite">{opening}</p>}
+    {!view && <div className="hq-chips">
+      {onCommand && today?.kind !== 'rest' && !done && <button className="hq-start" onClick={() => answer('start', 'Start')} aria-label="Start today"><Icon name="play" /></button>}
+      {QUICK.map(x => <button key={x.q} onClick={() => answer(x.ask, x.q)}>{x.q}</button>)}
+      {onCommand && <button onClick={() => answer('upload my program', 'Upload my program')}>Upload my program</button>}
+    </div>}
+    {Recognition && <button className={'hq-mic ' + phase} onClick={ball} aria-label={phase === 'listening' ? 'Stop listening' : phase === 'speaking' ? 'Stop Hayden' : 'Ask out loud'}><Icon name={phase === 'idle' ? 'mic' : 'stop'} /></button>}
+    {status && <div className="hq-status" role="status">{status}</div>}
     {note && <p className="hq-note" role="alert">{note}</p>}
   </div>
 }

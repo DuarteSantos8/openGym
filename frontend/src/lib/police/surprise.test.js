@@ -4,7 +4,7 @@ import { ICON_NAMES } from '../../components/Icon.jsx'
 
 describe('the surprise after a workout', () => {
   it('celebrates gear first', () => {
-    expect(pickSurprise({ newGear: ['headband'], bests: ['squat'], sessions: 10 })).toEqual({ kind: 'gear', icon: 'gift', gear: 'headband', title: 'New for your Hayden: Sweatband', sub: 'For training 4 weeks.' })
+    expect(pickSurprise({ newGear: ['headband'], bests: ['squat'], sessions: 10 })).toEqual({ kind: 'gear', icon: 'gift', gear: 'headband', title: 'New for your Hayden: Headband', sub: 'For your first session.' })
   })
 
   it('then a new best', () => {

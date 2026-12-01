@@ -28,9 +28,9 @@
 .rd-week{display:flex;align-items:center;justify-content:space-between;margin:6px 6px 0;font-size:14px;color:var(--label-2)}
 .rd-week b{color:var(--label);font-size:14.5px}
 .rd-ticks{display:flex;gap:4px;align-items:center}
-.rd-ticks span{width:20px;height:20px;border-radius:50%;background:var(--rd-line);display:grid;place-items:center;color:#5a3d00;font-size:12px}
-.rd-ticks span.on{background:var(--rd-gold)}
-.rd-ticks em{font-style:normal;margin-left:6px;font-weight:700;color:var(--rd-gold-ink);display:flex;align-items:center;gap:2px}
+.rd-ticks span{width:20px;height:20px;border-radius:50%;background:var(--rd-line,rgba(120,130,150,.28));display:grid;place-items:center;color:#5a3d00;font-size:12px}
+.rd-ticks span.on{background:var(--rd-gold,#ffc629)}
+.rd-ticks em{font-style:normal;margin-left:6px;font-weight:700;color:var(--rd-gold-ink,#8a5a00);display:flex;align-items:center;gap:2px}
 .rd-ticks.big{justify-content:center;margin:6px 0 12px}
 .rd-ticks.big span{width:30px;height:30px;font-size:16px}
 /* The road: a grid row per stop, the circle in the middle column, its words beside it. */
@@ -207,3 +207,126 @@
    the easy parts green, in place of the orange screen. */
 .rp.rp-work{background:radial-gradient(120% 70% at 50% 28%,rgba(255,198,41,.2),transparent 62%),linear-gradient(170deg,#183463,#0d1b33)}
 .rp.rp-rest,.rp.rp-cool{background:radial-gradient(120% 70% at 50% 28%,rgba(35,163,93,.2),transparent 62%),linear-gradient(170deg,#183463,#0d1b33)}
+/* A stop at a glance: three exercise pictures, or the run's shape; today's valves. */
+.rd-thumbs{display:flex;gap:4px;margin-top:6px}
+.rd-lab.l .rd-thumbs{justify-content:flex-end}
+.rd-thumbs .thumb{width:30px;height:30px;border-radius:8px;overflow:hidden;background:#fff;flex:none;box-shadow:0 1px 4px rgba(0,0,0,.08);font-size:14px}
+.rd-valves{display:flex;gap:8px;margin-top:8px}
+.rd-lab.l .rd-valves{justify-content:flex-end}
+.rd-vb{width:36px;height:36px;border-radius:50%;border:1px solid var(--rd-line);background:var(--surface-2,var(--surface));color:var(--label);font-weight:700;font-size:14px;display:grid;place-items:center;padding:0}
+.rd-vb svg{font-size:17px}
+/* My PCT as the rebuild lays it out (views/PoliceFit.jsx MyPct): chips, your six, the check. */
+.mp-chips{display:flex;flex-wrap:wrap;gap:8px;margin:2px 0 12px}
+.mp-chip{display:inline-flex;align-items:center;gap:6px;border:0;border-radius:999px;padding:8px 13px;font-size:14px;font-weight:600;background:var(--surface-2,var(--surface));color:var(--label);box-shadow:0 2px 10px rgba(11,26,54,.06)}
+.mp-chip svg{font-size:16px;color:#8a5a00}
+:root:not([data-theme="light"]) .mp-chip svg{color:#ffc629}
+.mp-chip.rank{background:#0d1b33;color:#ffc629}
+.mp-chip.rank svg{color:#ffc629}
+.pf .card.mp-six{padding:14px 14px 12px}
+.mp-h{display:flex;justify-content:space-between;align-items:baseline;margin:0 2px 6px}
+.mp-h b{font-family:ui-serif,"New York",Georgia,serif;font-weight:500;font-size:22px}
+.mp-h span{color:var(--label-2);font-size:14px}
+.mp-std{width:100%;display:grid;grid-template-columns:1fr auto;align-items:center;gap:6px 10px;border:0;background:none;color:var(--label);padding:10px 2px;border-top:1px solid rgba(120,130,150,.16);text-align:left}
+.mp-std:first-of-type{border-top:0}
+.mp-std b{font-size:15.5px;font-weight:600}
+.mp-std .v{display:inline-flex;align-items:center;gap:6px;font-variant-numeric:tabular-nums;font-weight:700;font-size:15.5px}
+.mp-std .v svg{color:#23a35d;font-size:16px}
+.mp-std .bar{grid-column:1 / -1;display:block;height:7px;border-radius:4px;background:rgba(120,130,150,.18);overflow:hidden}
+.mp-std .bar span{display:block;height:100%;border-radius:4px;background:#ffc629}
+.mp-std.at .bar span{background:#23a35d}
+.mp-f{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;font-size:13.5px;color:var(--label-2);margin:8px 2px 2px}
+.mp-f .mv{color:#1b7f49;font-weight:700}
+:root:not([data-theme="light"]) .mp-f .mv{color:#4fd08a}
+.mp-tools{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
+.mp-tool{display:flex;flex-direction:column;align-items:flex-start;gap:3px;border:0;border-radius:18px;padding:12px;background:var(--surface,#f4f4f7);color:var(--label);text-align:left}
+:root[data-theme="light"] .mp-tool{background:#f4f5f8}
+.mp-tool b{font-size:15px}
+.mp-tool small{font-size:12.5px;color:var(--label-2)}
+.mp-tool.due small{color:#8a5a00;font-weight:700}
+.mp-ti{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;background:rgba(255,198,41,.22);color:#8a5a00;font-size:18px;margin-bottom:4px}
+.mp-kit-h{margin-top:18px}
+.mp-ss{padding:2px 2px 10px}
+.mp-ss h3{font-family:ui-serif,"New York",Georgia,serif;font-weight:500;font-size:26px;margin:2px 0 8px;text-align:center}
+.mp-ss-v{display:flex;align-items:baseline;justify-content:center;gap:10px;margin-bottom:6px}
+.mp-ss-v b{font-size:46px;font-weight:800;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.mp-ss-v span{color:var(--label-2);font-size:15px}
+.mp-ss-v i{align-self:center;width:30px;height:30px;border-radius:50%;background:#23a35d;color:#fff;display:grid;place-items:center;font-size:16px}
+.mp-ss .pf-gap{text-align:center}
+.mp-ss-acts{display:flex;justify-content:center;align-items:center;gap:22px;margin:10px 0}
+.mp-how{margin-top:8px}
+.mp-how summary{list-style:none;width:40px;height:40px;margin:0 auto;border-radius:50%;display:grid;place-items:center;color:var(--label-2);font-size:20px;cursor:pointer}
+.mp-how summary::-webkit-details-marker{display:none}
+.mp-marks{margin-top:10px}
+.mp-date .pf-count{margin:0}
+/* The Done screen (components/DonePanel.jsx): one light layout after a gym session and a run. */
+.rp.rp-done{background:var(--bg,#f2f2f7);color:var(--label);overflow-y:auto}
+.dn{max-width:460px;margin:0 auto;padding:calc(var(--sat,0px) + 8px) 16px calc(var(--sab,0px) + 28px);display:flex;flex-direction:column;align-items:center;text-align:center;color:var(--label)}
+.dn-top{align-self:stretch;display:flex;justify-content:flex-start;margin-bottom:2px}
+.dn-hay{position:relative;margin:2px 0 8px;animation:pm-pop .55s cubic-bezier(.2,1.6,.4,1)}
+.dn-ok{position:absolute;right:-4px;bottom:10px;width:42px;height:42px;border-radius:50%;background:#ffc629;color:#3d2900;display:grid;place-items:center;border:3px solid var(--bg,#f2f2f7);font-size:20px}
+.dn-t{font-family:ui-serif,"New York",Georgia,serif;font-weight:500;font-size:32px;line-height:1.05;margin:4px 0 2px}
+.dn-meta{margin:0;color:var(--label-2);font-size:16px}
+.dn-meta b{color:var(--label);font-size:22px;font-weight:800}
+.dn-line{background:var(--surface-2,var(--surface));border-radius:20px 20px 20px 6px;padding:11px 15px;font-size:17px;line-height:1.4;margin:14px 0 14px;max-width:320px;box-shadow:0 2px 12px rgba(11,26,54,.06)}
+.dn-card{width:100%;display:flex;align-items:center;gap:12px;border:0;border-radius:20px;padding:13px 14px;margin-top:10px;background:var(--surface-2,var(--surface));color:var(--label);text-align:left;box-shadow:0 2px 12px rgba(11,26,54,.06)}
+.dn-card .t{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.dn-card .t b{font-size:15.5px}
+.dn-card .t>span,.dn-card .t small{font-size:13.5px;color:var(--label-2)}
+.dn-card .t small{font-size:11px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:#8a5a00}
+:root:not([data-theme="light"]) .dn-card .t small{color:#ffc629}
+.dn-card.first{margin-top:0}
+.dn-stripe{width:38px;height:38px;border-radius:50%;background:#0d1b33;color:#ffc629;display:grid;place-items:center;font-size:19px;flex:none}
+.dn-got{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.dn-gotc{display:inline-flex;align-items:center;gap:4px;padding:4px 10px 4px 4px;border-radius:999px;background:var(--bg,#f2f2f7);font-size:13px;color:var(--label)}
+.dn-bot{width:24px;height:24px;display:block}
+.dn-bot svg{width:100%;height:100%}
+.dn-crew .sw-icons,.dn-crew .share-icons{flex:none}
+.dn-join{background:#0d1b33;color:#fff}
+.dn-join .t>span{color:rgba(255,255,255,.75)}
+.dn-join-i{width:40px;height:40px;border-radius:50%;background:rgba(255,198,41,.2);color:#ffc629;display:grid;place-items:center;font-size:20px;flex:none}
+.dn-chev{color:var(--label-2);font-size:18px;flex:none}
+.dn-join .dn-chev{color:#ffc629}
+.dn-pct{font-size:22px;font-weight:800;color:#8a5a00;flex:none}
+:root:not([data-theme="light"]) .dn-pct{color:#ffc629}
+.dn-km input{width:96px;text-align:center}
+.dn-gps .rp-route{width:100%;background:rgba(13,27,51,.06);margin-top:8px}
+.dn-gps .rp-route path{stroke:#d99a00}
+.dn-gps .rp-splits{margin-top:6px;width:100%}
+.dn-gps .rp-splits li{background:var(--bg,#f2f2f7)}
+.dn .bff-gift{width:100%;margin-top:10px}
+.sheet-page{position:absolute;inset:0;background:var(--bg,#f2f2f7);overflow-y:auto;overscroll-behavior:contain;animation:wl-in .3s ease}
+/* One in-session look (components/LeanWorkout.jsx): the gym session on BadgeFit navy, the white
+   exercise card on top, the strip and the header in white, the same as the run screen. */
+body.bf-session,body.bf-session #root{background:linear-gradient(170deg,#183463,#0d1b33 60%) fixed}
+body.bf-session .whdr,body.bf-session .whdr-bar{background:transparent!important;color:#fff;box-shadow:none;border:0}
+body.bf-session .whdr .sub,body.bf-session .whdr-gym{color:rgba(255,255,255,.7)}
+body.bf-session .whdr,body.bf-session .whdr-name{color:#fff}
+body.bf-session .whdr .iconbtn{background:rgba(255,255,255,.14);color:#fff;box-shadow:none}
+body.bf-session .lean-tile{border-color:rgba(255,255,255,.35);background:rgba(255,255,255,.12)}
+body.bf-session .lean-tile.cur{border-color:#ffc629}
+body.bf-session .lean-card{background:#fff;color:#101d38;box-shadow:0 14px 34px rgba(0,0,0,.35)}
+body.bf-session .lean-card .lean-name small,body.bf-session .lean-card .lean-last,body.bf-session .lean-vals em,body.bf-session .lean-num small{color:#5d6780}
+body.bf-session .lean-dot{background:#dfe3ea}
+body.bf-session .lean-num.on{background:#eef0f5}
+body.bf-session .lean-step{background:#fff;color:#101d38;box-shadow:0 1px 4px rgba(0,0,0,.12)}
+body.bf-session .lean-pill.rest,body.bf-session .lean-adj{background:rgba(255,255,255,.14);color:#fff}
+/* Hayden's sheet (components/HaydenQuick.jsx): his face, what he says in his bubble, your
+   question in yours, the questions as chips, and the microphone one tap away. */
+.hq{min-height:0;padding-bottom:6px}
+.hq-top .hq-back,.hq-top .hq-x{width:40px;height:40px;border-radius:50%;border:0;background:var(--surface-2,var(--surface));color:var(--label);font-size:18px;display:grid;place-items:center;padding:0}
+.hq-me{display:flex;justify-content:center;margin:0 0 6px}
+.hq-bubble{background:linear-gradient(160deg,#183463,#0d1b33 80%);color:#fff;border-radius:20px 20px 20px 6px;padding:12px 16px;font-size:17px;line-height:1.45;margin:4px 8px 10px 0;text-align:left;max-width:92%}
+.hq-you{margin:2px 0 6px auto;max-width:80%;width:fit-content;background:#ffc629;color:#3d2900;border-radius:20px 20px 6px 20px;padding:9px 14px;font-size:15px;font-weight:600;text-align:left}
+.hq-chips .hq-start{width:52px;height:52px;border-radius:50%;padding:0;background:#ffc629;color:#3d2900;font-size:22px;display:grid;place-items:center}
+.hq-mic{display:grid;place-items:center;margin:14px auto 0;width:52px;height:52px;border-radius:50%;border:0;background:var(--surface-2,var(--surface));color:var(--label);font-size:22px;box-shadow:0 2px 12px rgba(0,0,0,.1)}
+.hq-mic.listening{background:#e5484d;color:#fff;animation:rd-pulse 1.6s ease-in-out infinite}
+.hq-mic.speaking{background:#0d1b33;color:#ffc629}
+/* The drawn courses (components/CourseDiagram.jsx). On the navy test screens they are light. */
+.cd{display:block;width:100%;max-width:260px;height:auto;margin:10px auto 4px}
+.cd-area{fill:rgba(255,198,41,.08);stroke:rgba(120,130,150,.45);stroke-width:1.5;stroke-dasharray:4 4}
+.cd-cone{fill:#ff8a1f;stroke:#c25e00;stroke-width:1}
+.cd-route{fill:none;stroke:#ffc629;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
+.cd-route.back{stroke:#23a35d}
+.cd-line{stroke:currentColor;stroke-width:4;stroke-linecap:round;opacity:.8}
+.cd-t{font:600 11px system-ui,sans-serif;fill:currentColor;opacity:.75}
+.rp .cd-area{stroke:rgba(255,255,255,.4)}

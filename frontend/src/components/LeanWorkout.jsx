@@ -65,6 +65,8 @@ function Num({ value, suffix, onStep, label }) {
 }
 
 export default function LeanWorkout({ cur, onTick, onField, onMutateSet, onStartTimed, onJump, onMenu, onLater, onDone }) {
+  // One in-session look: the gym session in BadgeFit navy, like the run (road.css, body.bf-session).
+  useEffect(() => { document.body.classList.add('bf-session'); return () => document.body.classList.remove('bf-session') }, [])
   const S = useStore(s => s.S)
   const A = S.active
   const timer = useUI(s => s.timer)

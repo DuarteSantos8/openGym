@@ -29,7 +29,7 @@ import { MOBILE, syncReminder } from '../lib/mobile.js'
 import { pushSupported, enablePush } from '../lib/push.js'
 import { MEALS, mealSettings } from '../lib/police/meal-reminders.js'
 import { BRAND } from '../lib/police/brand.js'
-import { DEFAULT_BEEP_TARGET, DEFAULT_BEEP_GOAL, BEEP_LEVELS, evaluate, readiness, fmtResult, bestResult, parseBeep } from '../lib/police/standards.js'
+import { DEFAULT_BEEP_TARGET, DEFAULT_BEEP_GOAL, BEEP_LEVELS, evaluate, readiness, fmtResult, bestResult, parseBeep, standardById, latestResult } from '../lib/police/standards.js'
 import { REP_RANGES, rangeById, nextSetAdvice } from '../lib/police/set-advice.js'
 import { LEVELS, PHASES, ACADEMY_PHASES, WEEKS, WARMUP, zone2, startForTest, daysUntil, planOptsOf, planWeekOf, planStart, PHASE_WORDS, weekPlan, phaseOf, templateWeek, buildPoliceProgramme, applyPhaseRange } from '../lib/police/programme.js'
 import { DIETS, PRINCIPLES, RECOVERY, DISCLAIMER, SUPPLEMENTS, macroTargets, proteinFor, proteinTable, creatineFor } from '../lib/police/nutrition.js'
@@ -60,7 +60,11 @@ import PlanDays from '../components/PlanDays.jsx'
 import { isBadgeFit, toSignIn } from '../lib/police/guest.js'
 import SwipeAway from '../components/SwipeAway.jsx'
 import { KitRail, Commendations } from '../components/KitRail.jsx'
+import { lastCheck } from '../lib/police/kit.js'
+import { stripesOf, shiftPassFree } from '../lib/police/road.js'
+import { SHORT, shownValue } from '../lib/police/ready-ring.js'
 import Welcome from '../components/Welcome.jsx'
+import CourseDiagram from '../components/CourseDiagram.jsx'
 import '../police.css'
 
 // The lean hub: the workout of the day, the plan to the test, the test itself. The rest is kept
@@ -317,7 +321,7 @@ function TestCountdown({ S, P }) {
     <div className="pf-count-m">
       <div className="pf-2">
         <label>Event<TextField value={P.testName ?? ''} placeholder="PCT" maxLength={24} onChange={e => update(s => { s.police = { ...(s.police || {}), testName: e.target.value } })} /></label>
-        <label>Date<TextField type="date" value={P.testDate || ''} onChange={e => setDate(e.target.value)} /></label>
+        <label>Date<DateField value={P.testDate || ''} min={todayISO()} label={(P.testName || '').trim() || 'PCT'} onChange={setDate} compact /></label>
       </div>
     </div>
   </div>
@@ -631,9 +635,8 @@ function Tests({ S, P, openBeep, openTest }) {
   const due = retestDue(P.results, todayISO())
   const dueText = !due.last ? 'Find your start' : due.due ? 'Due today' : `Next ${new Date(due.next + 'T12:00:00').toLocaleDateString('en-AU', { weekday: 'short', day: 'numeric', month: 'short' })}`
   return <>
-    {/* Your Hayden and his kit first: what you have earned and the next piece (components/KitRail.jsx). */}
-    <KitRail />
-    {/* Where you stand and the two tools. The date and the beep marks are settings, folded underneath. */}
+    {/* What you came for first: where you stand and the two tools. The date and the beep marks
+        are settings, folded underneath. */}
     <div className="card pf-ready">
       {/* Nothing tested yet is a starting point, not a fail. */}
       {ready.rows.every(r => !r.ev)
@@ -665,7 +668,6 @@ function Tests({ S, P, openBeep, openTest }) {
       {latest && <p className="pf-sub">Latest: {fmtResult(std.id, latest.v)} on {latest.at}{(() => { const b = bestResult(P.results, std.id); return b && b !== latest ? ` · Best: ${fmtResult(std.id, b.v)}` : '' })()}</p>}
       {open === std.id && <><LogForm std={std} P={P} onDone={() => setOpen(null)} /><Attempts std={std} P={P} /></>}
     </div>)}
-    <Commendations />
     <Fold id="beepmarks" title="Beep test: pass mark and your goal">
       <p className="pf-sub">Pass/fail is judged on the pass mark. Train for the goal above it, so test day feels comfortable. Standards differ by state and change: check your service's current requirement.</p>
       <div className="pf-2">
@@ -678,6 +680,98 @@ function Tests({ S, P, openBeep, openTest }) {
           <tbody>{BEEP_LEVELS.slice(0, 13).map(l => <tr key={l.level}><td>{l.level}</td><td>{l.shuttles}</td><td>{l.speed}</td><td>{l.secPerShuttle}</td></tr>)}</tbody></table>
       </details>
     </Fold>
+  </>
+}
+
+// --- My PCT ------------------------------------------------------------------------------
+// The bar's third place (BadgeFit with a plan), laid out as the rebuild has it: who you are
+// (rank, stripes, your date, the shift pass), your six standards with one bar each (tap one for
+// its sheet: every attempt, fix it, log one, how it is tested), the weekly check and what moved
+// at the last one, commendations, then Hayden's kit and his settings.
+const passedOf = P => P.afterTest === 'passed' || !!P.pctPassed || !!P.passedOn
+
+/** The test date and its name, as a sheet (from the date chip): always the profile as it is now. */
+function DateSheet() {
+  const S = useStore(s => s.S)
+  return <div className="mp-date"><TestCountdown S={S} P={S.police || {}} /></div>
+}
+
+/** One standard, opened: where you are against the mark, every attempt (fix or take one out),
+ *  log a new one, and how it is tested. The beep test has its trainer and its marks here. */
+function StdSheet({ id, openBeep, openTest, close }) {
+  const S = useStore(s => s.S)
+  const P = S.police || {}
+  const setP = usePolice()
+  const std = standardById(id)
+  const latest = latestResult(P.results || [], id)
+  const ev = latest ? evaluate(id, latest.v, P.beepTarget) : null
+  const [log, setLog] = useState(false)
+  const t = trendLine(P.results, id, P.beepTarget)
+  const mark = id === 'beep' ? `Level ${P.beepTarget || DEFAULT_BEEP_TARGET}` : `${std.better === 'lower' ? 'Under ' : ''}${std.min} ${std.unit === 'reps' ? 'reps' : std.unit}${std.perHand ? ' each hand' : ''}`
+  return <div className="mp-ss">
+    <h3>{std.name}</h3>
+    <div className={'mp-ss-v' + (ev?.pass ? ' at' : '')}><b>{latest ? shownValue(id, latest.v) : '–'}</b><span>{mark}</span>{ev?.pass && <i aria-label="At the pass mark"><Icon name="check" /></i>}</div>
+    {latest && gapText(id, latest.v, P.beepTarget) && <p className="pf-gap">{gapText(id, latest.v, P.beepTarget)}</p>}
+    {t && <svg className="pf-trend" viewBox="0 0 300 60" role="img" aria-label={`${std.name}: your attempts against the pass mark`}>
+      <line x1="0" x2="300" y1={t.passY} y2={t.passY} className="pf-trend-pass" />
+      <path d={t.path} className="pf-trend-line" />
+      {t.dots.map((d, i) => <circle key={i} cx={d.x} cy={d.y} r="4" className={d.pass ? 'pass' : ''} />)}
+    </svg>}
+    <div className="mp-ss-acts">
+      <button type="button" className="ds-r" onClick={() => setLog(v => !v)} aria-label="Log a result" aria-pressed={log}><Icon name="plus" /></button>
+      <button type="button" className="ds-go" onClick={() => { close(); id === 'beep' ? openBeep() : openTest() }} aria-label={id === 'beep' ? 'Beep test trainer' : 'Weekly check'}><Icon name="play" /></button>
+    </div>
+    {log && <LogForm std={std} P={P} onDone={() => setLog(false)} />}
+    <Attempts std={std} P={P} />
+    <CourseDiagram id={id} />
+    <details className="mp-how"><summary><Icon name="info" /></summary>
+      <p className="pf-sub">{std.how}</p>
+      {std.note && <p className="pf-sub"><b>{std.note}</b></p>}
+      {std.tip && <p className="pf-sub pf-tip">{std.tip}</p>}
+    </details>
+    {id === 'beep' && <div className="pf-2 mp-marks">
+      <label>Pass mark<TextField value={P.beepTarget || DEFAULT_BEEP_TARGET} inputMode="decimal" onChange={e => setP({ beepTarget: e.target.value })} /></label>
+      <label>Your goal<TextField value={P.beepGoal || DEFAULT_BEEP_GOAL} inputMode="decimal" onChange={e => setP({ beepGoal: e.target.value })} /></label>
+    </div>}
+  </div>
+}
+
+function MyPct({ S, P, openBeep, openTest }) {
+  const today = todayISO()
+  const ready = readiness(P.results, P.beepTarget)
+  const due = retestDue(P.results, today)
+  const check = lastCheck(P.results)
+  const stripes = stripesOf(S, today)
+  const left = P.testDate ? daysUntil(P.testDate, today) : null
+  const free = shiftPassFree(P, today)
+  const day = iso => new Date(iso + 'T12:00:00').toLocaleDateString('en-AU', { weekday: 'short', day: 'numeric', month: 'short' })
+  const dueText = !due.last ? 'Find your start' : due.due ? 'Due today' : `Next ${day(due.next)}`
+  const openStd = id => useUI.getState().openSheet(close => <StdSheet id={id} openBeep={openBeep} openTest={openTest} close={close} />)
+  const moved = (check?.moves || []).filter(m => m.better).map(m => m.text).join(' · ')
+  return <>
+    <div className="mp-chips">
+      <span className="mp-chip rank"><Icon name="shield" />{passedOf(P) ? 'Recruit' : 'Applicant'}</span>
+      <span className="mp-chip"><Icon name="stripes" />{stripes} {stripes === 1 ? 'stripe' : 'stripes'}</span>
+      <button type="button" className="mp-chip" onClick={() => useUI.getState().openSheet(() => <DateSheet />)} aria-label={P.testDate ? `Your ${(P.testName || 'PCT').trim()}: ${day(P.testDate)}. Change it` : 'Set your test date'}>
+        <Icon name="calendar" />{P.testDate ? `${crewDate(P.testDate)}${left != null && left >= 0 ? ` · ${left} ${left === 1 ? 'day' : 'days'}` : ''}` : 'Set date'}</button>
+      <span className="mp-chip"><Icon name="shift" />{free ? '1 shift pass' : 'Pass used'}</span>
+    </div>
+    <div className="card mp-six">
+      <div className="mp-h"><b>Your six</b><span>{ready.passed} of {ready.total} at the mark</span></div>
+      {ready.rows.map(({ std, latest, ev }) => <button key={std.id} type="button" className={'mp-std' + (ev?.pass ? ' at' : '')} onClick={() => openStd(std.id)}
+        aria-label={`${std.name}: ${latest ? shownValue(std.id, latest.v) : 'not tested'}${ev ? (ev.pass ? ', at the pass mark' : `, ${ev.pct}% of the way`) : ''}`}>
+        <b>{SHORT[std.id]}</b><span className="v">{latest ? shownValue(std.id, latest.v) : '–'}{ev?.pass && <Icon name="check" />}</span>
+        <span className="bar"><span style={{ width: (ev?.pct || 0) + '%' }} /></span>
+      </button>)}
+      <div className="mp-f"><span>{check ? `Last check · ${day(check.at)}` : 'No check yet'}</span>{moved && <span className="mv">{moved}</span>}</div>
+      <div className="mp-tools">
+        <button type="button" className={'mp-tool' + (due.due || !due.last ? ' due' : '')} onClick={openTest}><span className="mp-ti" aria-hidden="true"><Icon name="target" /></span><b>Weekly check</b><small>{dueText}</small></button>
+        <button type="button" className="mp-tool" onClick={openBeep}><span className="mp-ti" aria-hidden="true"><Icon name="timer" /></span><b>Beep test</b><small>To the beeps</small></button>
+      </div>
+    </div>
+    <Commendations />
+    <h2 className="cmd-h mp-kit-h"><Icon name="personCircle" /> Hayden's kit</h2>
+    <KitRail />
   </>
 }
 
@@ -1184,7 +1278,8 @@ export default function PoliceFit() {
     </>}
     {tab === 'today' && <Today S={S} user={user} P={P} setTab={setTab} startRun={setRunning} openTest={() => setOverlay('test')} />}
     {tab === 'run' && <RunTab S={S} P={P} startRun={setRunning} />}
-    {tab === 'tests' && <Tests S={S} P={P} openBeep={() => setOverlay('beep')} openTest={() => setOverlay('test')} />}
+    {tab === 'tests' && (calm ? <MyPct S={S} P={P} openBeep={() => setOverlay('beep')} openTest={() => setOverlay('test')} />
+      : <Tests S={S} P={P} openBeep={() => setOverlay('beep')} openTest={() => setOverlay('test')} />)}
     {tab === 'plan' && <Plan S={S} P={P} />}
     {tab === 'strength' && <Strength S={S} P={P} />}
     {tab === 'food' && <Food S={S} P={P} />}

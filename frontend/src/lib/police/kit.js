@@ -81,3 +81,33 @@ export function commendations(results) {
 
 const SHORT = { grip: 'Grip', bridge: 'Prone bridge', jump: 'Jump', pushups: 'Push-ups', illinois: 'Illinois run', beep: 'Beep test' }
 export const shortName = id => SHORT[id] || standardById(id)?.name || id
+
+const MOVE = {
+  pushups: d => `${d > 0 ? '+' : ''}${d} push-up${Math.abs(d) === 1 ? '' : 's'}`,
+  bridge: d => `${d > 0 ? '+' : ''}${d} s bridge`,
+  jump: d => `${d > 0 ? '+' : ''}${d} cm jump`,
+  grip: d => `${d > 0 ? '+' : ''}${d} kg grip`,
+  illinois: d => `${Math.abs(Math.round(d * 10) / 10)} s ${d < 0 ? 'faster' : 'slower'} agility`,
+  beep: d => `${d > 0 ? '+' : ''}${d} shuttle${Math.abs(d) === 1 ? '' : 's'} beep`,
+}
+
+/**
+ * The last check: the latest day with results, and what moved on it against each standard's
+ * attempt before. { at, moves: [{ id, better, text }] } or null with nothing logged. A weekly
+ * check that shows what moved, not only where you stand.
+ */
+export function lastCheck(results) {
+  const rows = (results || []).filter(r => r?.at && standardById(r.id) && scoreOf(r.id, r.v) != null)
+  if (!rows.length) return null
+  const at = rows.reduce((a, r) => (r.at > a ? r.at : a), '')
+  const moves = []
+  for (const r of rows.filter(x => x.at === at)) {
+    const prev = rows.filter(x => x.id === r.id && x.at < at).sort((a, b) => (a.at < b.at ? -1 : 1)).at(-1)
+    if (!prev) continue
+    const d = Math.round((scoreOf(r.id, r.v) - scoreOf(prev.id, prev.v)) * 10) / 10
+    if (!d) continue
+    const better = standardById(r.id).better === 'lower' ? d < 0 : d > 0
+    moves.push({ id: r.id, better, text: MOVE[r.id](d) })
+  }
+  return { at, moves }
+}

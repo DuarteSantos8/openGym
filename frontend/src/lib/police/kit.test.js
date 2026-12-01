@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { kitOf, gearOf, newKit, commendations, KIT } from './kit.js'
+import { kitOf, gearOf, newKit, commendations, KIT, lastCheck } from './kit.js'
 
 const W = d => ({ id: d, d, start: Date.parse(d + 'T07:00:00Z'), routineIds: [], entries: [] })
 
@@ -42,5 +42,20 @@ describe('commendations', () => {
     const c = commendations([{ id: 'beep', v: '6.4', at: '2026-11-01' }, { id: 'beep', v: '7.2', at: '2026-11-15' }, { id: 'beep', v: '6.9', at: '2026-11-22' }])
     expect(c.filter(x => x.kind === 'club').map(x => x.title)).toEqual(['Level 7 club', 'Level 6 club'])
     expect(c[0].at).toBe('2026-11-15')
+  })
+})
+
+describe('lastCheck', () => {
+  it('the latest day with results, and what moved against the attempt before', () => {
+    const c = lastCheck([
+      { id: 'pushups', v: 19, at: '2026-11-17' }, { id: 'illinois', v: 21.4, at: '2026-11-17' },
+      { id: 'pushups', v: 22, at: '2026-11-24' }, { id: 'illinois', v: 20.8, at: '2026-11-24' }, { id: 'bridge', v: 70, at: '2026-11-24' },
+    ])
+    expect(c.at).toBe('2026-11-24')
+    expect(c.moves).toEqual([{ id: 'pushups', better: true, text: '+3 push-ups' }, { id: 'illinois', better: true, text: '0.6 s faster agility' }])
+  })
+  it('nothing logged: null; a first check has nothing to move against', () => {
+    expect(lastCheck([])).toBeNull()
+    expect(lastCheck([{ id: 'jump', v: 31, at: '2026-11-24' }]).moves).toEqual([])
   })
 })

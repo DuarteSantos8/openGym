@@ -12,6 +12,7 @@ import { tonePlayer } from '../lib/police/tones.js'
 import { say, primeSpeech, preloadSpeech, stopSpeaking } from '../lib/police/voice.js'
 import { pocketRemote } from '../lib/police/pocket.js'
 import { useRemote } from './useRemote.js'
+import CourseDiagram from './CourseDiagram.jsx'
 import '../police.css'
 
 const fmt = sec => { const s = Math.max(0, Math.round(sec)); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}` }
@@ -103,6 +104,7 @@ export default function BeepTrainer({ target = DEFAULT_BEEP_TARGET, goal = DEFAU
     {phase === 'setup' && <div className="rp-body">
       <div className="rp-emoji"><Icon name="speaker" /></div>
       <h2>Beep test</h2>
+      <CourseDiagram id="beep" />
       <ol className="rp-steps">
         <li>Mark two lines <b>20 m</b> apart on a flat, grippy surface (a court is perfect).</li>
         <li>Warm up 10 minutes: easy jog, a few strides.</li>
