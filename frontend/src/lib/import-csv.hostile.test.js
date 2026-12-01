@@ -70,21 +70,22 @@ describe('dates the calendar does not have', () => {
 describe('numbers that are not numbers', () => {
   const one = o => parseImport(csv(row(o)), kg)
 
-  it('text, NaN and Infinity read as 0, and a row with nothing measured is skipped', () => {
-    for (const w of ['abc', 'NaN', 'Infinity', '-Infinity', '', '   ', '0x10']) {
-      const p = one({ w, u: 'kg' })
-      expect(p.workouts, `weight "${w}"`).toHaveLength(0)
-      expect(p.skipped).toBe(1)
-    }
+  it.each(['pending', '80abc', 'NaN', 'Infinity', '1e309', '0x10', '"52,5,0"'])('skips the set with weight %s even when its reps are valid', w => {
+    expect(one({ w, u: 'kg', r: 5 })).toMatchObject({ workouts: [], skipped: 1, invalidLiftRows: 1 })
   })
 
-  it('a decimal comma is read as a decimal point', () => {
-    expect(one({ w: '"52,5"', u: 'kg', r: 5 }).workouts[0].entries[0].sets[0].w).toBe(52.5)
+  it.each([['', 0], ['   ', 0], ['0', 0], ['"52,5"', 52.5], ['5.25e1', 52.5]])('accepts the weight %j', (w, expected) => {
+    const p = one({ w, u: 'kg', r: 5 })
+    expect(p.skipped).toBe(0)
+    expect(p.workouts[0].entries[0].sets[0].w).toBe(expected)
   })
 
-  it('reps: a billion is a broken cell and skipped, text is 0', () => {
-    expect(one({ w: 50, u: 'kg', r: '1e9' })).toMatchObject({ workouts: [], skipped: 1 })
-    expect(one({ w: 50, u: 'kg', r: 'ten' }).workouts[0].entries[0].sets[0].r).toBe(0)
+  it.each(['1e9', 'ten', '5abc', '-0.1'])('skips the set with reps %s even when its weight is valid', r => {
+    expect(one({ w: 50, u: 'kg', r })).toMatchObject({ workouts: [], skipped: 1, invalidLiftRows: 1 })
+  })
+
+  it('counts one skipped row when both lift numbers are invalid', () => {
+    expect(one({ w: 'pending', r: 'ten' })).toMatchObject({ workouts: [], skipped: 1, invalidLiftRows: 1 })
   })
 
   it('an unknown weight unit is read as the profile unit; a mixed file converts per row', () => {
