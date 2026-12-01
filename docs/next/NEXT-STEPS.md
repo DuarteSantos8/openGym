@@ -2,6 +2,56 @@
 
 Read this first when you resume. Before it: `AGENTS.md` (first-session checklist), `START-HERE.md` (setup and the per-task loop) and `adr/`.
 
+## 0. State as of 2026-11-30 (verified against main; supersedes the dated notes below)
+
+`main` is `d06537760` (merge of PR #173). CI `Tests / tests-ok` is green on that commit
+(run 46403469637). The sections below this one are historical notes from 2026-11-15..27; where
+they disagree with this block, this block wins. Acceptance evidence: `docs/acceptance/WEB-BASELINE.md`.
+
+**Verified merged and working on main** (do not redo):
+- Beginner core EP21-EP25: experience levels, Find my plan, load finder, glossary/Term on Workout,
+  Plan and Progress, Learn with 8 playable sessions, 55 exercise guides (draft, ADR 0012), first
+  wins, rest-day streak freeze.
+- EP26: guided workout, weekly sets per muscle, workout feedback/haptics, skill ladders
+  (`lib/ladders.js`, sheet from Learn), mannequin demos E5a+E5b (#130, #136, #137).
+- The core-UX redesign series `redesign/0..6` (PRs #38-#46): Home, Library, Workout, History,
+  exercise sheet, Plan, Progress, desktop sidebar.
+- Cloud edition: Supabase auth, OIDC linking (ADR 0013), guest import ownership (#131-#133, #148),
+  linked deletion (ADR 0014), account screens, cloud E2E against a pretend project.
+- Coach B1-B4 (Home starters #101/#102, app help, recovery #146, quota guidance #161/#162).
+- Nutrition: ONT import (#139), sync/portion settle (#152/#153), account isolation (#138).
+- MCP connector: plans-only scope (#142), separate origin (#147).
+- Deployment: explicit-promotion guard (#170) after the #164 routing incident (reverted by #169);
+  cutover/rollback runbooks in docs/deployment/.
+
+**Genuinely open (agent-executable):**
+1. Hydration logging: no code exists; extend the nutrition event model.
+2. FIT/GPX/TCX import-to-history: `lib/addon-activity.js` is preview-only; the save path is
+   `mergeImportedActivities` into `S.activities` per ADR 0001/0002.
+3. Prepared-commit ports: of the four `git cherry` "+" commits, scoped diff review found only
+   `next/EP26-mannequin-squat` 939407fd partly new (PR #175). The other three are already on main:
+   472d0adb (boot guest rule, via next/boot-wait-guest-rule), 6da303ae (Plan aria-label, superseded
+   by main's .vh pattern), afa6fa8b (docs status, already merged).
+4. Core-UX delta verification, polish/a11y pass, combined QA.
+
+**Do NOT merge (superseded or deployment-only):** `redesign/3-workout-logging`,
+`redesign/5-exercise-sheet-accessibility-final`, `redesign/5-review-polish`,
+`redesign/7-workout-accessibility`, `redesign/7-workout-accessibility-final` (their diff against
+main deletes ~129k lines of the merged EP wave); `next/EP24-learn-sessions`,
+`next/EP24-glossary-accessibility`, `next/EP19-account-follow-ups`, `next/EP06-nutrition-sync-review`,
+`next/EP19-guest-privacy-followup`, `next/EP19-cutover-prep-4`, `next/integration-20261115`,
+`next/ready-20261114` (patch-equivalent or historic); `next/cloud-preview` (deployment branch,
+kept equal to main, never merged into main); `cla-signatures` (bot).
+
+**Owner-gated (unchanged):** named review of the 55 draft guides and Learn content (ADR 0012),
+native-speaker locale review, real phones, five-person usability study, media licence (ADR 0009)
+and Stripe (parked), production domain and promotion, hosted QA resources.
+
+**Known doc/code drift:** docs/product/DATA_CONTRACTS.md names the reserved optional collection
+`activities` while the code registry (`frontend/src/lib/sync-merge.js`, `api/sync-stamps.js`)
+says `importedActivities`; the canonical per-session sport store is the `S.activities` map
+(`lib/activities.js`). Clarify in a later docs PR.
+
 ## 1. State
 
 - **Web image startup (prepared).** The nginx entrypoint can run outside Railway when its environment marker is unset. The ordinary Docker image smoke test covers this case.
