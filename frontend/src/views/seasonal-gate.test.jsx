@@ -146,4 +146,12 @@ describe('1 December 2026, one minute past midnight', () => {
     expect(await openSeasonal('christmas', 'advent')).toBe(true)
     expect(mocks.sheets).toHaveLength(1)
   })
+
+  it('the advent calendar row is findable in the settings search', () => {
+    // The themes page renders an "Advent calendar" row all December (Settings.jsx); the search
+    // must cover it like every other row (settings-pages.test.jsx, the row-to-search direction).
+    // Before the entry existed this row slipped past the search every December.
+    expect(searchSettings('advent calendar', guestWeb, s => s).map(h => h.title)).toContain('Advent calendar')
+    expect(searchSettings('advent', guestWeb, s => s).map(h => h.title)).toContain('Advent calendar')
+  })
 })

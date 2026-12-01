@@ -4,6 +4,8 @@ Read this first when you resume. Before it: `AGENTS.md` (first-session checklist
 
 ## 1. State
 
+- **Advent calendar search (`next/advent-search-entry`, prepared).** The themes page shows an Advent calendar row all December, but the settings search had no entry for it, so the row-to-search test (`settings-pages.test.jsx`) failed every December (surfaced by CI on 2026-11-30/12-01). Added the SEARCH entry gated by `available('christmas')`; regression in `seasonal-gate.test.jsx` (mocked 1 December). Fixes the date-triggered CI failure on the fork's open PRs.
+
 - **Web image startup (prepared).** The nginx entrypoint can run outside Railway when its environment marker is unset. The ordinary Docker image smoke test covers this case.
 
 - **Glossary locale review (06.03).** The coverage test checks glossary label presence in the active dictionary. Deleting the French bracing label triggered a failing test, and restoring it passed.
