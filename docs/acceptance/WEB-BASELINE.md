@@ -95,3 +95,9 @@ WEB BASELINE ACCEPTED for the local + CI scope above. Production promotion is se
 authorized. Tag `ironvane-baseline-1` proposed on the candidate after #174 and #175 merge (so the
 tagged revision carries the guest-10 fix and the mannequin guide-fallback); owner approves and
 pushes. Bare `d06537760` is not tagged while the guest-10 defect is present on it.
+
+**Verification gate for the tag.** The results above cover `d06537760` only. Before
+`ironvane-baseline-1` is pushed, the exact revision to be tagged needs its own recorded evidence,
+appended here: the full SHA; GitHub `Tests / tests-ok` green on that SHA (run ID); the
+`cloud-iphone-webkit` guest-10 E2E passing on that SHA; and a local `vitest` full-suite result on
+that SHA. Without all four on the exact tagged SHA, the tag is not pushed.

@@ -212,6 +212,8 @@ With no routines or with a proposed plan open, a message uses the plan builder i
 
 ## 3. Next tasks, in order
 
+> Historical (2026-11-15). The current agent queue is §0 "Genuinely open"; AGENTS.md points there. Owner-only rows here still stand unless §0 says otherwise.
+
 | # | Task | Who | Done when |
 |---|---|---|---|
 | 1 | ~~Enable Actions; confirm `Tests / tests-ok` (with `e2e`) is green~~ **Done 2026-11-15**: run 43719512582 on `main`, all jobs green | owner | ✅ |
