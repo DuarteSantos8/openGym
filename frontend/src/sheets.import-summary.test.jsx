@@ -70,6 +70,23 @@ describe('the import summary’s counts', () => {
     expect(lines().some(l => /skipped/.test(l))).toBe(false)
   })
 
+  it('distinguishes rows with invalid weights or reps from other skipped rows', async () => {
+    await summaryFor([HEAD, '2026-01-02,Bench Press,60,5', '2026-01-02,Bench Press,80abc,5',
+      '2026-01-02,Bench Press,60,ten', 'not a date,Bench Press,60,5'].join('\n'))
+    expect(lines()).toContain('Weight / Reps · 2 rows skipped (couldn’t read them)')
+    expect(lines()).toContain('1 row skipped (couldn’t read it)')
+    const importBtn = [...host.querySelectorAll('button')].find(b => b.textContent === 'Import')
+    act(() => importBtn.click())
+    expect(useStore.getState().S.workouts[0].entries[0].sets).toMatchObject([{ w: 60, r: 5 }])
+  })
+
+  it('shows the reason even when every row has an invalid weight or rep count', async () => {
+    await summaryFor([HEAD, '2026-01-02,Bench Press,80abc,5'].join('\n'))
+    expect(lines()).toContain('Weight / Reps · 1 row skipped (couldn’t read it)')
+    const importBtn = [...host.querySelectorAll('button')].find(b => b.textContent === 'Nothing new to import')
+    expect(importBtn.disabled).toBe(true)
+  })
+
   it('counts one workout and one rated set in the singular', async () => {
     await summaryFor(['Date,Workout Name,Exercise Name,Set Order,Weight,Reps,Seconds,RPE', '2026-01-02 10:00:00,Push,Bench Press (Barbell),1,60,5,0,8'].join('\n'))
     expect(lines().join(' ')).toMatch(/\b1 set brings an RPE with it\./)
