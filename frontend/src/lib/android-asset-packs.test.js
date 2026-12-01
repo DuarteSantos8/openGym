@@ -11,7 +11,7 @@ import { packDrawingId } from './anim-quality.js'
    on the release machine: the same drawings per pack as the iPhone's, Play-valid names, split under
    Play's 1.5 GB per-pack limit. File sizes are made up here: nothing reads a media file. */
 const sizeOf = () => 100_000
-const srcFor = px => `/media/${px}`
+const srcFor = px => path.join('media', String(px))
 
 describe('Play asset packs', () => {
   it('hold exactly the drawings of the iPhone packs, at <packId>/<drawing>.webp', () => {
@@ -21,7 +21,7 @@ describe('Play asset packs', () => {
     for (const p of plan) {
       const ids = p.parts.flatMap(x => x.files.map(f => f.id))
       expect(ids).toEqual(ios[p.id])
-      expect(p.parts[0].files[0].src).toBe(`/media/480/${ids[0]}.webp`)
+      expect(p.parts[0].files[0].src).toBe(path.join(srcFor(480), ids[0] + '.webp'))
     }
   })
 
@@ -45,7 +45,7 @@ describe('Play asset packs', () => {
   })
 
   it('refuse a pack with a drawing missing', () => {
-    expect(() => planPacks({ qualities: [480], srcFor, sizeOf: f => (f.endsWith('/0001.webp') ? null : 1) })).toThrow(/missing 480 px drawing 0001/)
+    expect(() => planPacks({ qualities: [480], srcFor, sizeOf: f => (path.basename(f) === '0001.webp' ? null : 1) })).toThrow(/missing 480 px drawing 0001/)
   })
 
   it('a test set keeps the drawing the app probes a pack by', () => {
