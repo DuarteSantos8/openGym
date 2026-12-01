@@ -97,6 +97,8 @@ function cleanEx(e) {
     // dropped the mode would turn a 45-second plank into a 45-rep one at the other end.
     o.mode = 'time'
     if (e.sec != null) o.sec = e.sec
+    // A timed range's bottom ("Add time, then weight"): a plan file keeps the range it was made with.
+    if (e.secMin != null) o.secMin = e.secMin
     if (e.weight) o.weight = e.weight
   } else if (mode === 'distance') {
     // A carry or a sled by the metre (#1011): without the mode a shared 3 × 40 m farmer's walk

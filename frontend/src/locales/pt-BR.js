@@ -4,6 +4,15 @@
 import pt from './pt.js'
 
 export const PT_BR_OVERRIDES = {
+  // --- timed range, "Add time, then weight": the pt-PT wording is European, so the Brazilian reads here ---
+  "Add time, then weight": "Adicionar tempo, depois peso",
+  "Work up a time range at the same weight. Hold every set through the top and the weight goes up, the time back to the bottom.": "Aumente um intervalo de tempo com o mesmo peso. Segure cada série até o topo e o peso sobe; o tempo volta ao mínimo.",
+  "Seconds from": "Segundos a partir de",
+  "Seconds up to": "Segundos até",
+  "Every set held {0}s. Same weight, {1}s this time.": "Cada série segurada {0} s. Mesmo peso, desta vez {1} s.",
+  "Held the top of the range in every set. {0} {1} more, back to {2}s.": "Topo do intervalo em todas as séries. {0} {1} a mais, de volta a {2} s.",
+  "Stuck for {0} sessions. Deload to {1} {2}, holding {3}s.": "Parado há {0} sessões. Peso para {1} {2}, manter {3} s.",
+  "Came up short last time. Same weight and time again ({0} of {1} to go).": "Ficou abaixo na última vez. Mesmo peso e mesmo tempo de novo ({0} de {1} faltando).",
   // --- Settings first screen in groups (#1105); "Watches" (Relógios) is inherited ---
   "Set once": "Configurar uma vez",
   "Connections": "Conexões",

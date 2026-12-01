@@ -249,10 +249,10 @@ export function plannedConfigOf(entry) {
   const out = { ...(entry?.target || {}) }
   const planned = entry?.planned
   if (!planned) return out
-  for (const key of ['sets', 'reps', 'repsMin', 'sec']) {
+  for (const key of ['sets', 'reps', 'repsMin', 'sec', 'secMin']) {
     if (planned[key] != null) out[key] = planned[key]
     // A plan with no range has no bottom to keep.
-    else if (key === 'repsMin') delete out.repsMin
+    else if (key === 'repsMin' || key === 'secMin') delete out[key]
   }
   return out
 }

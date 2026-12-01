@@ -318,7 +318,8 @@ function setsRepsText(cfg) {
   const mode = modeOf(cfg)
   const n = cfg.sets || 1
   if (mode === 'cardio') return `${n} × ${cfg.min || 20} min`
-  if (mode === 'time') return `${n} × ${fmtSec(cfg.sec || 45)}`
+  // A timed range ("Add time, then weight") reads as one: "3 × 0:30–0:40", as a rep range does.
+  if (mode === 'time') return `${n} × ${cfg.secMin > 0 && cfg.secMin < cfg.sec ? `${fmtSec(cfg.secMin)}–${fmtSec(cfg.sec)}` : fmtSec(cfg.sec || 45)}`
   if (mode === 'distance') return `${n} × ${fmtMetres(cfg.m || 20)}`
   if (isPyramid(cfg)) return pyramidLabel(cfg.pyramid)
   // Triple progression's set range reads as a range too: "3–5 × 8–12".
