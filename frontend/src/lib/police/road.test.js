@@ -124,7 +124,7 @@ describe("Hayden's lines", () => {
     const s = fresh()
     trained(s, '2026-11-27', [])
     const line = musterLine(s, '2026-12-01')
-    expect(line).toMatch(/4×4 intervals, 40 min\. Chatty pace\./)
+    expect(line).toMatch(/4×4 intervals, 40 min\. Hard means hard\./)
     expect(musterLine(s, '2026-12-06')).toBe('Rest day. Legs up, water in.')
     expect(musterLine(s, '2026-12-16')).toMatch(/Keep it light for Sunday\./)
     expect(musterLine(s, '2026-12-19')).toBe('PCT tomorrow. Easy legs, early night.')

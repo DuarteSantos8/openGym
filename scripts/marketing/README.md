@@ -23,6 +23,6 @@ seconds (100 bpm, soft pad, bass and light drums). Mux it under a video with ffm
 
 ## Poster (print only, not on the website)
 
-`mkdir -p out && cp ../../badgefit-site/img/app-ring.png ../../badgefit-site/img/app-pace.png out/ && python3 make-poster.py out/`
+`mkdir -p out && cp ../../badgefit-site/img/app-road.png ../../badgefit-site/img/app-run.png out/ && python3 make-poster.py out/`
 writes out/poster.html (A4) and its QR; print it to PDF with no margins and background graphics on.
 The latest print file is docs/dev/badgefit-poster-A4.pdf.

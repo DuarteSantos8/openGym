@@ -214,6 +214,8 @@ const words = n => ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven
 const cap1 = s => s.charAt(0).toUpperCase() + s.slice(1)
 const lower = s => String(s || '').replace(/^[A-Z](?![A-Z])/, c => c.toLowerCase())
 const KIND_TIP = { run: 'Chatty pace.', walk: 'Easy legs.', gym: 'Clean reps.' }
+// A run's tip follows what kind of run it is: easy is easy, hard is hard.
+const RUN_TIP = { base: 'Chatty pace.', recovery: 'Easy legs.', walk: 'Easy legs.', vo2: 'Hard means hard.', intervals: 'Fast reps, full rests.', tempo: 'Comfortably hard.', beep: 'Turn fast.' }
 
 /** "22 push-ups. Three to go." for the standard closest to its pass mark, or ''. */
 export function gapLine(P) {
@@ -253,7 +255,8 @@ export function musterLine(S, today, { crew = [] } = {}) {
   const mate = crew.find(c => c.today)
   if (mate) return `${mate.name} ${mate.title ? `did ${lower(mate.title)}` : 'trained today'}. Your turn.`
   if (d.kind === 'gym') { const g = gapLine(P); if (g) return g }
-  return `${what} ${KIND_TIP[d.kind] || ''}`.trim()
+  const tip = (d.kind === 'run' || d.kind === 'walk') && d.runs[0]?.cat ? RUN_TIP[d.runs[0].cat] : KIND_TIP[d.kind]
+  return `${what} ${tip || ''}`.trim()
 }
 
 /** The next thing on the road after today: { iso, name, minutes, test } for the next session or the test, or null. */

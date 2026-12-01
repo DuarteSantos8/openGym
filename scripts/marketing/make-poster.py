@@ -70,8 +70,8 @@ h1 em{{display:block;font-style:normal;color:#ffc629}}
     <h1>Pass the PCT.<em>Make the Academy.</em></h1>
   </div>
   <div class="stage">
-    <div class="ph a"><img src="app-ring.png" alt=""></div>
-    <div class="ph b"><img src="app-pace.png" alt=""></div>
+    <div class="ph a"><img src="app-road.png" alt=""></div>
+    <div class="ph b"><img src="app-run.png" alt=""></div>
     <div class="hay">{B4['hayden']}</div>
     <div class="bubble">I'll coach you</div>
   </div>

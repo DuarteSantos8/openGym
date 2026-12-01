@@ -1,3 +1,6 @@
+# SUPERSEDED (December 2026): badgefit-site/index.html and links.html are edited by hand now.
+# Running this would put back the November 2026 page (the ready ring, the grey Hayden), and it
+# reads files from a scratchpad that no longer exists. Kept for reference only.
 import json, re, os
 SP = '/tmp/claude-0/-home-user/b23057b8-52d1-5b49-bfe4-30e2ed416d19/scratchpad/'
 I = json.load(open(SP + 'site-icons.json'))
