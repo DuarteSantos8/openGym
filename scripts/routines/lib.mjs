@@ -99,6 +99,7 @@ export const KIT_NAMES = { bodyweight: 'Nothing, just me', 'pull-up bar': 'Pull-
 // Spaced forms too ("frenchie pull up"), as the app's accessoriesOf in frontend/src/lib/equipment.js does.
 const NAME_BAR = /pull[- ]?up|chin[- ]?up|hanging|muscle[- ]?up|\bbar hang/
 // Named like a pull-up but done on something else: a hangboard, two chairs, the floor.
+// Keep in step with accessoriesOf in frontend/src/lib/equipment.js.
 const NOT_BAR = /hangboard|between chairs|\bstretch\b|\bplank\b/
 const NAME_BENCH = /bench|incline|decline/
 

@@ -29,7 +29,9 @@ export function accessoriesOf(ex) {
   const tilt = /\bincline\b|\bdecline\b/.test(n) && !NO_TILT_BENCH.test(n)
   if (/\bbench\b/.test(n) || tilt) need.push('bench')
   if (tilt) need.push('adjustable bench')
-  if (/pull-up|pull up|chin-up|\bchin\b|hanging|dead hang|muscle-up|muscle up/.test(n)) need.push('pull-up bar')
+  // Same exceptions as kitOf in scripts/routines/lib.mjs: pull-ups done on a hangboard, chairs or the trainer itself.
+  const notBar = ex.eq === 'suspension trainer' || /hangboard|between chairs|\bstretch\b|\bplank\b/.test(n)
+  if (!notBar && /pull-up|pull up|chin-up|\bchin\b|hanging|dead hang|muscle-up|muscle up/.test(n)) need.push('pull-up bar')
   for (const a of Array.isArray(ex.nd) ? ex.nd : []) if (ACCESSORIES.includes(a) && !need.includes(a)) need.push(a)
   return need
 }
