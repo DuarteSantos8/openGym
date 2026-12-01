@@ -5,6 +5,8 @@
 import { myColour } from './bot-look.js'
 import { readiness } from './standards.js'
 import { isoOf } from '../format.js'
+import { weekTally } from './road.js'
+import { mondayOf } from './week-edit.js'
 
 /** The last day a session or a run was logged, as YYYY-MM-DD, and what it was. */
 export function lastTrained(S) {
@@ -30,7 +32,23 @@ export function crewCard(S, user, now = new Date()) {
     last: lt?.last || null,
     title: lt?.title || '',
     tz: -now.getTimezoneOffset(),
+    // For the crew goal: the sessions done this week, and which week that is.
+    mon: mondayOf(isoOf(now)),
+    week: weekTally(S, isoOf(now)).done,
   }
+}
+
+/**
+ * The crew goal: everyone's sessions this week against three each, nobody ranked. Only cards
+ * that say which week they count (an up-to-date app and server) and say this week; null until
+ * at least one crewmate's does, so the goal never shows a made-up number.
+ */
+export function crewGoal(crew, mine) {
+  if (!mine?.mon) return null
+  const now = (crew || []).filter(c => c.mon === mine.mon)
+  if (!now.length) return null
+  const done = (mine.week || 0) + now.reduce((a, c) => a + (c.week || 0), 0)
+  return { done, target: ((crew || []).length + 1) * 3 }
 }
 
 const names = list => list.map(c => c.name)

@@ -16,7 +16,7 @@ import { HaydenMark, HaydenMood } from './HaydenBot.jsx'
 import { doneLine, moodOf } from '../lib/police/road.js'
 import { PaceButton, PaceLine, usePaceSound } from './PaceButton.jsx'
 import { useUI } from '../store/useUI.js'
-import { toSignIn } from '../lib/police/guest.js'
+import { toSignIn, isBadgeFitGuest } from '../lib/police/guest.js'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { pocketCues, pocketSchedule, pocketClear, pocketHanded, withClips, pocketBeats, pocketBeat, pocketBeatStop } from '../lib/police/pocket.js'
 import { shareSession } from '../lib/police/share-card.js'
@@ -374,6 +374,8 @@ export default function RunPlayer({ daysLeft = null, run: given, age, onClose, o
       <div className="rp-done-acts">
         <ShareIcons shareKey={`day:${todayISO()}:${run.name}`} text={winText({ kind: 'workout', name: run.name })} onShare={() => shareSession({ title: run.name, minutes: result.min, km: km || (gpsTrack.current.m >= 50 ? gpsTrack.current.m / 1000 : null), daysToTest: daysLeft }, null)} />
       </div>
+      {/* A guest, right after a run: the moment an account means something (your crew). */}
+      {isBadgeFitGuest(useStore.getState().S, useStore.getState().config, useStore.getState().user) && <button className="rp-join" onClick={() => { onClose(); toSignIn(); location.hash = '#/home' }}><Icon name="crew" /> Join your crew</button>}
       <button className="rp-main" onClick={() => { onClose(); location.hash = '#/home'; askProgress() }}>Done</button>
     </div>
   </div>

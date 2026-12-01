@@ -15,7 +15,7 @@ import { planLogged } from './reopen.js'
 import { mondayOf, weekDays } from './week-edit.js'
 import { daysUntil } from './programme.js'
 import { latestResult, evaluate, scoreOf, standardById, DEFAULT_BEEP_TARGET } from './standards.js'
-import { runById, fitRun } from './runs.js'
+import { runById, fitRun, runMinutes } from './runs.js'
 
 const DAY = 86400000
 export const addDays = (iso, n) => new Date(Date.parse(iso + 'T00:00:00Z') + n * DAY).toISOString().slice(0, 10)
@@ -81,7 +81,7 @@ export function roadStops(S0, today) {
     const d = dayInfo(S, iso)
     // Joined late in the week: the plan starts on Monday, and the days till then are free.
     if (P.start && iso < P.start && !d.trained) d.kind = 'rest'
-    if (fresh && iso === today) { const run = firstRun(P); if (run) { stops.push({ id: iso, iso, kind: 'first', name: run.name, minutes: 10, state: 'today', run }); continue } }
+    if (fresh && iso === today) { const run = firstRun(P); if (run) { stops.push({ id: iso, iso, kind: 'first', name: run.name, minutes: runMinutes(run), state: 'today', run }); continue } }
     stops.push({ id: iso, iso, kind: d.kind, name: d.kind === 'rest' ? 'Rest' : d.name, minutes: d.minutes || null, state: stateOf(d, iso, today) })
   }
   if (test && test > sun) stops.push(testStop(P, test, today))

@@ -64,19 +64,23 @@ function Stopwatch({ onStop, decimals = 0, mark = null }) {
 function HoldTimer({ goal = 90, onStop }) {
   const [t0, setT0] = useState(null), [now, setNow] = useState(0)
   const said = useRef(new Set())
+  // Face down on your forearms you cannot see the screen: a tone (and a buzz) at each mark, three
+  // at the end, whether or not Hayden's voice is on.
+  const tones = useRef(null)
+  const mark = (n = 1) => { try { navigator.vibrate?.(n > 1 ? [150, 80, 150, 80, 150] : 120) } catch { /* none */ } const t = tones.current; if (!t) return; t.count.play(); if (n > 1) { setTimeout(() => t.count.play(), 260); setTimeout(() => t.go.play(), 520) } }
   const done = useRef(onStop); done.current = onStop
   useEffect(() => {
     if (t0 == null) return
     const i = setInterval(() => {
       const n = performance.now(), el = (n - t0) / 1000
-      for (const [at, line] of [[30, '30 seconds'], [45, 'Halfway'], [60, '30 to go'], [80, '10 to go']]) if (el >= at && !said.current.has(at)) { said.current.add(at); say(line) }
-      if (el >= goal) { clearInterval(i); setT0(null); say('Time. That is a pass.'); done.current(goal); return }
+      for (const [at, line] of [[30, '30 seconds'], [45, 'Halfway'], [60, '30 to go'], [80, '10 to go']]) if (el >= at && !said.current.has(at)) { said.current.add(at); mark(); say(line) }
+      if (el >= goal) { clearInterval(i); setT0(null); mark(3); say('Time. That is a pass.'); done.current(goal); return }
       setNow(n)
     }, 100)
     return () => clearInterval(i)
   }, [t0, goal])
   const el = t0 == null ? 0 : Math.min(goal, Math.max(0, (now - t0) / 1000))
-  const begin = () => { primeSpeech(); said.current = new Set(); const n = performance.now(); setT0(n); setNow(n); say(`Hold. ${goal} seconds.`) }
+  const begin = () => { primeSpeech(); tones.current = makeTones(); said.current = new Set(); const n = performance.now(); setT0(n); setNow(n); say(`Hold. ${goal} seconds.`) }
   const drop = () => { const v = Math.floor((performance.now() - t0) / 1000); setT0(null); say(`${v} seconds.`); onStop(v) }
   useRemote(c => { if (t0 == null) { if (wantsStart(c)) begin() } else if (wantsStop(c)) drop() })
   return <div className="td-sw">
@@ -191,14 +195,27 @@ function ScoreInput({ id, value, onChange, onBeep }) {
   return <><JumpMeter onResult={onChange} /><TypeIt><label>Centimetres (wall test)<NumberField className="field" value={value ?? null} nullable decimal={false} onChange={onChange} /></label></TypeIt></>
 }
 
+// A Test day left part way (a call, the gym closing, the app closed) picks up where it stopped,
+// the same day: the test you were on, with what you had done. Kept on this phone only.
+const DRAFT = 'badgefit_testday'
+const today = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}` }
+export function readDraft() {
+  try { const d = JSON.parse(localStorage.getItem(DRAFT) || 'null'); return d && d.day === today() && d.step >= 0 ? d : null } catch { return null }
+}
+const writeDraft = d => { try { if (d) localStorage.setItem(DRAFT, JSON.stringify(d)); else localStorage.removeItem(DRAFT) } catch { /* private mode */ } }
+
 export default function TestDay({ target = DEFAULT_BEEP_TARGET, goal = DEFAULT_BEEP_GOAL, testName = 'PCT', onClose, onSave }) {
-  const [step, setStep] = useState(-1) // -1 intro, 0..5 a standard, 6 the read-out
+  const draft = useRef(readDraft())
+  const [step, setStep] = useState(draft.current ? Math.min(draft.current.step, TEST_ORDER.length - 1) : -1) // -1 intro, 0..5 a standard, 6 the read-out
   const [resting, setResting] = useState(null) // { until } between standards
-  const [vals, setVals] = useState({})
+  const [vals, setVals] = useState(draft.current?.vals || {})
+  useEffect(() => { if (step >= 0 && step < TEST_ORDER.length) writeDraft({ day: today(), step, vals }) }, [step, vals])
   const [beep, setBeep] = useState(false)
   const [, tick] = useState(0)
   const wake = useRef(null)
   useEffect(() => () => { try { wake.current?.release() } catch { /* gone */ } screenOn('test', false); stopSpeaking() }, [])
+  // Picked up part way: the screen stays on, as it does from the start.
+  useEffect(() => { if (!draft.current) return; try { navigator.wakeLock?.request('screen').then(w => { wake.current = w }).catch(() => {}) } catch { /* not offered */ } screenOn('test', true) }, [])
   useEffect(() => { if (!resting) return; const i = setInterval(() => tick(x => x + 1), 500); return () => clearInterval(i) }, [resting])
   useEffect(() => { if (resting && Date.now() >= resting.until) { setResting(null); say(`Rest is up. ${standardById(TEST_ORDER[step]).name}. Let us go.`) } })
 
@@ -281,7 +298,7 @@ export default function TestDay({ target = DEFAULT_BEEP_TARGET, goal = DEFAULT_B
         <b className={r.ev ? (r.ev.pass ? 'pass' : 'fail') : ''}>{r.ev ? <>{fmtResult(r.std.id, r.v)} <Icon name={r.ev.pass ? 'check' : 'xmark'} /></> : 'skipped'}</b>
       </div>)}</div>
       {sum.weakest && <p className="rp-sub">Biggest gap: <b>{sum.weakest.std.name}</b>. Hayden will put the work there.</p>}
-      {sum.tested > 0 && <button className="pf-go bt-start" onClick={() => onSave(vals)} aria-label="Save all to PCT"><Icon name="check" /></button>}
+      {sum.tested > 0 && <button className="pf-go bt-start" onClick={() => { writeDraft(null); onSave(vals) }} aria-label="Save all to PCT"><Icon name="check" /></button>}
       
     </div>}
   </div>

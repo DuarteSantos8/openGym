@@ -8,7 +8,7 @@ import { useStore } from '../store/useStore.js'
 import { useUI } from '../store/useUI.js'
 import { api } from '../lib/api.js'
 import { todayISO } from '../lib/format.js'
-import { crewCard, crewLine, crewDate, crewDateLong, crewAgo, initialOf, doneToldToday, markDoneTold } from '../lib/police/crew.js'
+import { crewCard, crewLine, crewDate, crewDateLong, crewAgo, initialOf, doneToldToday, markDoneTold, crewGoal } from '../lib/police/crew.js'
 import { ReactIcon, useTapHold } from './Reactions.jsx'
 import Icon from './Icon.jsx'
 import { create } from 'zustand'
@@ -63,12 +63,16 @@ function Face({ c, size = 34, you = false, ring = 'today' }) {
 export function CrewStrip() {
   const on = useCrewSync()
   const { test, kind, off, crew } = useCrew()
+  const S = useStore(s => s.S), user = useStore(s => s.user)
   if (!on || off || !test) return null
   // Alone on the date: nothing to show, nothing to miss.
   if (!crew.length) return null
-  return <button type="button" className="crew-strip" onClick={() => openCrew()} aria-label={`Your crew: ${verbOf(kind).toLowerCase()} ${crewDate(test)} with you. ${crewLine(crew)}`}>
+  // One weekly goal the whole crew fills (lib/police/crew.js crewGoal): nobody is ranked.
+  const goal = crewGoal(crew, crewCard(S, user))
+  return <button type="button" className="crew-strip" onClick={() => openCrew()} aria-label={`Your crew: ${verbOf(kind).toLowerCase()} ${crewDate(test)} with you. ${crewLine(crew)}${goal ? `. Crew goal ${goal.done} of ${goal.target} sessions this week` : ''}`}>
     <span className="crew-faces">{crew.slice(0, 4).map(c => <Face key={c.id} c={c} />)}{crew.length > 4 && <span className="crew-more">+{crew.length - 4}</span>}</span>
-    <span className="crew-t"><b>{verbOf(kind)} {crewDate(test)} with you</b><span>{crewLine(crew)}</span></span>
+    <span className="crew-t"><b>{verbOf(kind)} {crewDate(test)} with you</b><span>{crewLine(crew)}</span>
+      {goal && <span className="crew-goal" aria-hidden="true"><small>Crew goal · {Math.min(goal.done, goal.target)} of {goal.target}</small><i><em style={{ width: Math.min(100, Math.round(goal.done / goal.target * 100)) + '%' }} /></i></span>}</span>
     <Icon name="chevronRight" className="crew-chev" />
   </button>
 }
@@ -100,7 +104,7 @@ function CrewSheet({ close }) {
   const me = crewCard(S, user)
   const mine = me ? { ...me, id: 'me', today: me.last === todayISO() } : null
   const leave = async () => {
-    try { await api('/api/crew/leave', { method: 'POST', body: JSON.stringify({ on: true }) }); useCrew.setState({ off: true, crew: [] }); close(); useUI.getState().toast('You left your crew. Come back from Settings') } catch { /* quiet */ }
+    try { await api('/api/crew/leave', { method: 'POST', body: JSON.stringify({ on: true }) }); useCrew.setState({ off: true, crew: [] }); close(); useUI.getState().toast('You left your crew. Come back in My PCT, under Hayden\'s settings') } catch { /* quiet */ }
   }
   return <div className="crew-sheet">
     <h3><span aria-hidden="true">🎯</span> {crewDateLong(test)}</h3>

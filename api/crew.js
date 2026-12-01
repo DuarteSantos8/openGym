@@ -24,7 +24,9 @@ export function cleanCrewCard(c, user) {
   const name = clean(c?.name || user?.name || 'Recruit', 40).replace(/[^\p{L}\p{N} '-]/gu, '').trim().split(/\s+/)[0].slice(0, 20) || 'Recruit';
   const colour = /^#[0-9a-f]{6}$/i.test(c?.colour || '') ? c.colour : '#9aa3b2';
   const last = ISO.test(c?.last || '') ? c.last : null;
-  return { test, kind: kindOf(c?.kind), name, colour, ready: int(c?.ready, 0, 100), last, title: clean(c?.title, 60), tz: int(c?.tz, -840, 840) };
+  // The crew goal: sessions this week (`week`), for the week starting Monday `mon`.
+  const mon = ISO.test(c?.mon || '') ? c.mon : null;
+  return { test, kind: kindOf(c?.kind), name, colour, ready: int(c?.ready, 0, 100), last, title: clean(c?.title, 60), tz: int(c?.tz, -840, 840), ...(mon ? { mon, week: int(c?.week, 0, 14) } : {}) };
 }
 
 /** The member's local date and hour from a UTC instant and their offset (minutes east of UTC). */
@@ -63,7 +65,7 @@ export function list(store, user, { handle = uid => uid, hidden = () => false, n
   if (!me || store.off[user.id]) return { test: me?.test || null, kind: kindOf(me?.kind), off: !!store.off[user.id], crew: [] };
   const crew = Object.entries(store.cards)
     .filter(([uid, c]) => uid !== user.id && !store.off[uid] && sameCrew(me.test, c.test, me.kind, c.kind) && !hidden(user.id, uid))
-    .map(([uid, c]) => ({ id: handle(uid), name: c.name, colour: c.colour, ready: c.ready, last: c.last, title: c.title, test: c.test, kind: kindOf(c.kind), today: !!c.last && c.last === localOf(now, c.tz).day }))
+    .map(([uid, c]) => ({ id: handle(uid), name: c.name, colour: c.colour, ready: c.ready, last: c.last, title: c.title, test: c.test, kind: kindOf(c.kind), today: !!c.last && c.last === localOf(now, c.tz).day, ...(c.mon ? { mon: c.mon, week: c.week || 0 } : {}) }))
     .sort((a, b) => Number(b.today) - Number(a.today) || b.ready - a.ready || a.name.localeCompare(b.name))
     .slice(0, MAX_CREW);
   return { test: me.test, kind: kindOf(me.kind), off: false, crew };

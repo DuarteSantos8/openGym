@@ -18,7 +18,8 @@ describe('roadStops', () => {
     const s = fresh()
     const stops = roadStops(s, '2026-11-27')
     expect(stops[0].iso).toBe('2026-11-27')
-    expect(stops[0]).toMatchObject({ kind: 'first', state: 'today', minutes: 10 })
+    expect(stops[0]).toMatchObject({ kind: 'first', state: 'today' })
+    expect(stops[0].minutes).toBeGreaterThanOrEqual(9)
     expect(stops[0].run.first).toBe(true)
     // The days till the plan's first Monday are free.
     expect(stops[1]).toMatchObject({ iso: '2026-11-28', kind: 'rest' })

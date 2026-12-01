@@ -6,7 +6,7 @@ import { RUNS, CATEGORIES as RUN_CATEGORIES, runMinutes, fitRun } from './lib/po
 import { halfEntries, halfMinutes, weekTally, doneLine, moodOf } from './lib/police/road.js'
 import { ensureRunRoutine, runForRoutine } from './lib/police/run-routines.js'
 import { planSessions, otherRoutines, shortName } from './lib/police/day-pick.js'
-import { isBadgeFitGuest } from './lib/police/guest.js'
+import { isBadgeFitGuest, toSignIn } from './lib/police/guest.js'
 import { CAT_ICON } from './lib/police/start-picks.js'
 import { RoundPick, PickRow, TrainList } from './components/StartPicker.jsx'
 import { countInRun } from './components/CountIn.jsx'
@@ -4238,6 +4238,8 @@ function BfFinish({ w, surprise, additions = [], close }) {
       {surprise.kind === 'gear' && <button type="button" className="bff-pill w sm" onClick={() => closeThenNav(close, '/my-hayden')}>See your Hayden</button>}
     </div>}
     <ShareIcons shareKey={`day:${todayISO()}:${w.name || 'Training'}`} text={winText({ kind: 'workout', name: w.name || 'Training' })} onShare={isOn(st, 'motivation') ? () => shareWorkoutSheet(S().workouts.find(x => x.id === w.id) || w) : null} />
+    {/* A guest, right after a session: the moment an account means something (your crew). */}
+    {isBadgeFitGuest(st, useStore.getState().config, useStore.getState().user) && <button type="button" className="bff-pill join" onClick={() => { close(); toSignIn() }}><Icon name="crew" /> Join your crew</button>}
     <div className="bff-acts">
       <button type="button" className="bff-pill" onClick={() => closeThenNav(close, '/home')}>Home</button>
     </div>

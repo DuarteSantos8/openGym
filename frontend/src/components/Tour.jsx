@@ -31,7 +31,6 @@ const BADGEFIT_APP = MOBILE && import.meta.env?.MODE !== 'test'
 import { PRESETS, presetOf, applyPreset } from '../lib/modules.js'
 import { presetCopy } from '../lib/modules-copy.js'
 import './Tour.css'
-import BadgeFitIntro from './BadgeFitIntro.jsx'
 
 // What each stop says. Literal t() calls, so check-source-strings sees every one.
 const COPY = {
@@ -615,13 +614,26 @@ function Run({ at, flow = 'tour' }) {
   </div>
 }
 
+/**
+ * BadgeFit's first run, without slides: what the old intro did behind the scenes (everyone gets
+ * the whole app, the tour counts as seen) and nothing on screen, so the welcome is not doubled.
+ */
+function BadgeFitQuiet() {
+  useEffect(() => {
+    markOffered(); markTourDone()
+    if (presetOf(useStore.getState().S) !== 'all') useStore.getState().update(s => applyPreset(s, 'all'))
+    closeTour()
+  }, [])
+  return null
+}
+
 const isBadgeFit = () => { const st = useStore.getState(); return BADGEFIT_APP || st.config?.passkeys === false || !!st.S?.police?.level }
 
 export default function Tour() {
   const st = useTour()
   if (!st) return null
   if (st.kind === 'run') return <Run key={'run-' + (st.flow || 'tour')} at={st.at} flow={st.flow || 'tour'} />
-  // BadgeFit: five swipe slides in place of the first-run question and the long tour.
-  if (st.kind === 'offer' && isBadgeFit()) return <BadgeFitIntro />
+  // BadgeFit: no slideshow. Hayden's first minute (components/Welcome.jsx) is the introduction.
+  if (st.kind === 'offer' && isBadgeFit()) return <BadgeFitQuiet />
   return <Question kind={st.kind} at={st.at} />
 }

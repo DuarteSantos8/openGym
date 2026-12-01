@@ -86,3 +86,18 @@ test('an Academy intake is its own crew: never matched with PCT candidates on th
   assert.deepEqual(crew.memberIds(s, { id: 'p' }).sort(), ['old']);
   assert.equal(crew.list(s, { id: 'me' }).kind, 'academy');
 });
+
+test('the crew goal: a card says its sessions this week and which week, and the crew sees them', () => {
+  const c = crew.cleanCrewCard({ test: '2026-12-06', name: 'Jess', mon: '2026-11-30', week: 3 }, { id: 'a' });
+  assert.equal(c.mon, '2026-11-30');
+  assert.equal(c.week, 3);
+  // An older app sends neither: no made-up count.
+  const old = crew.cleanCrewCard({ test: '2026-12-06', name: 'Tom' }, { id: 'b' });
+  assert.equal(old.mon, undefined);
+  assert.equal(old.week, undefined);
+  assert.equal(crew.cleanCrewCard({ test: '2026-12-06', mon: '2026-11-30', week: 99 }, { id: 'c' }).week, 14);
+  const store = { cards: { a: c, b: old, me: { test: '2026-12-06', kind: 'pct', name: 'Me' } }, off: {}, pinged: {} };
+  const out = crew.list(store, { id: 'me' }).crew;
+  assert.equal(out.find(x => x.name === 'Jess').week, 3);
+  assert.equal(out.find(x => x.name === 'Tom').week, undefined);
+});

@@ -50,3 +50,16 @@ describe('the crew sheet says it short', () => {
     expect(initialOf('')).toBe('?')
   })
 })
+
+describe('crewGoal', () => {
+  it('adds up this week for everyone, three sessions each as the target, nobody ranked', async () => {
+    const { crewGoal } = await import('./crew.js')
+    const mine = { mon: '2026-11-30', week: 2 }
+    expect(crewGoal([{ mon: '2026-11-30', week: 3 }, { mon: '2026-11-30', week: 1 }], mine)).toEqual({ done: 6, target: 9 })
+  })
+  it('counts only this week, and shows nothing until a crewmate has a real number', async () => {
+    const { crewGoal } = await import('./crew.js')
+    expect(crewGoal([{ mon: '2026-11-23', week: 4 }, {}], { mon: '2026-11-30', week: 1 })).toBeNull()
+    expect(crewGoal([{ mon: '2026-11-30', week: 4 }, { mon: '2026-11-23', week: 4 }], { mon: '2026-11-30', week: 1 })).toEqual({ done: 5, target: 9 })
+  })
+})

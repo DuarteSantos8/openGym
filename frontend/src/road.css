@@ -195,3 +195,15 @@
 .wl-build i{display:grid;place-items:center;width:40px;height:40px;border-radius:50%;background:#0d1b33;color:#ffc629;font-size:20px;opacity:0;animation:wl-dot .45s ease forwards}
 @keyframes wl-dot{from{opacity:0;transform:scale(.3)}to{opacity:1;transform:scale(1)}}
 @media (prefers-reduced-motion:reduce){.wl-body,.wl-go,.wl-build span,.wl-build i{animation:none!important;opacity:1}}
+/* The crew goal on the crew strip (components/Crew.jsx): one bar the whole crew fills. */
+.crew-goal{display:block;margin-top:5px}
+.crew-goal small{display:block;font-size:12px;color:var(--label-2)}
+.crew-goal i{display:block;height:5px;border-radius:3px;background:rgba(120,130,150,.25);overflow:hidden;margin-top:3px}
+.crew-goal em{display:block;height:100%;background:#ffc629}
+.bff-pill.join,.rp-join{display:inline-flex;align-items:center;gap:8px;margin:6px auto 4px;border:0;border-radius:999px;padding:12px 20px;font-weight:700;font-size:16px}
+.bff-pill.join{background:#0d1b33;color:#ffc629}
+.rp-join{background:rgba(255,255,255,.16);color:#fff}
+/* One in-session look: the run (and the beep test) in BadgeFit navy, the hard parts lit gold and
+   the easy parts green, in place of the orange screen. */
+.rp.rp-work{background:radial-gradient(120% 70% at 50% 28%,rgba(255,198,41,.2),transparent 62%),linear-gradient(170deg,#183463,#0d1b33)}
+.rp.rp-rest,.rp.rp-cool{background:radial-gradient(120% 70% at 50% 28%,rgba(35,163,93,.2),transparent 62%),linear-gradient(170deg,#183463,#0d1b33)}
