@@ -22,7 +22,12 @@ export function swapActiveExercise(active, index, replacement, {
     const metadata = Object.fromEntries(Object.entries(current).filter(([key]) => (
       !['id', 'target', 'plan', 'planned', 'carried', 'sets', 'sg'].includes(key)
     )))
-    active.entries[index] = { ...metadata, ...replacement, ...(current.sg ? { sg: current.sg } : {}) }
+    active.entries[index] = {
+      ...metadata, ...replacement, ...(current.sg ? { sg: current.sg } : {}),
+      // What the slot was before, kept to the end of the session and into the saved workout: the
+      // replacement did the slot's job, so lib/leftovers.js must not offer the original next time.
+      swapFrom: [...(Array.isArray(current.swapFrom) ? current.swapFrom : []), current.id],
+    }
     active.cur = index
     return { inserted: false, index }
   }
