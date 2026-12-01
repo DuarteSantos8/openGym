@@ -264,6 +264,7 @@ export default {
   "Ready when you are": "Sen hazır olunca",
   "Regular": "Normal",
   "Rest between stations": "İstasyonlar arası dinlenme",
+  "Rest between exercises": "Egzersizler arası dinlenme",
   "Rest. {0} is next": "Dinlen. Sırada {0}",
   "Round done. Breathe. {0} is next": "Tur bitti. Nefes al. Sırada {0}",
   "Round {0} of {1}": "Tur {0} / {1}",

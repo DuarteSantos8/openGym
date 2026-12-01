@@ -264,6 +264,7 @@ export default {
   "Ready when you are": "Kész, amikor te is",
   "Regular": "Normál",
   "Rest between stations": "Pihenő az állomások között",
+  "Rest between exercises": "Pihenő a gyakorlatok között",
   "Rest. {0} is next": "Pihenő. Következik: {0}",
   "Round done. Breathe. {0} is next": "Kör kész. Lélegezz. Következik: {0}",
   "Round {0} of {1}": "{0}. kör / {1}",

@@ -264,6 +264,7 @@ export default {
   "Ready when you are": "Pronto quando estiveres",
   "Regular": "Normal",
   "Rest between stations": "Descanso entre estações",
+  "Rest between exercises": "Descanso entre exercícios",
   "Rest. {0} is next": "Descanso. A seguir: {0}",
   "Round done. Breathe. {0} is next": "Volta feita. Respira. A seguir: {0}",
   "Round {0} of {1}": "Volta {0} de {1}",

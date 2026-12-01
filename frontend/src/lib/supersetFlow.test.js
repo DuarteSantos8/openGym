@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { insertionIndexAfterCurrentUnit, nextUnfinishedUnit, setProgressHighWater, supersetFlowStep, restAfterSet, restOnRecheck, restSecFor, warmupRestSecFor, sideRestFor, ownSetRest, ownExerciseRest, stepUnitIndex, advanceAfterTimedRest, transitionRestFor } from './supersetFlow.js'
+import { supersetTransitionRest, shouldStartSupersetTransition, insertionIndexAfterCurrentUnit, nextUnfinishedUnit, setProgressHighWater, supersetFlowStep, restAfterSet, restOnRecheck, restSecFor, warmupRestSecFor, sideRestFor, ownSetRest, ownExerciseRest, stepUnitIndex, advanceAfterTimedRest, transitionRestFor } from './supersetFlow.js'
 
 const entry = done => ({ sets: done.map(value => ({ done: value })) })
 
@@ -357,5 +357,38 @@ describe('restKindAfter (#165)', () => {
     expect(restKindAfter({ row: { w: 20, r: 8, phase: 'warmup' } })).toBe('warmup')
     expect(restKindAfter({ row: { w: 60, r: 8 } })).toBe('work')
     expect(restKindAfter({})).toBe('work')
+  })
+})
+
+
+describe('superset transition rest', () => {
+  it('skips spent partners and never replaces round or completion rest', () => {
+    const entries = [
+      { target: { sgGap: 15 }, sets: [{ done: true }, { done: false }] },
+      { target: { sgGap: 15 }, sets: [{ done: true }] },
+      { target: { sgGap: 15 }, sets: [{ done: false }, { done: false }] },
+    ]
+    expect(supersetTransitionRest(entries, [0, 1, 2], 0)).toBe(15)
+    expect(supersetTransitionRest(entries, [0, 1, 2], 2)).toBe(0)
+    expect(supersetTransitionRest(entries, [0], 0)).toBe(0)
+    entries[0].target.sgCircuit = { mode: 'circuit' }
+    expect(supersetTransitionRest(entries, [0, 1, 2], 0)).toBe(0)
+    delete entries[0].target.sgCircuit
+    entries.forEach(e => e.sets.forEach(s => { s.done = true }))
+    expect(supersetTransitionRest(entries, [0, 1, 2], 0)).toBe(0)
+  })
+})
+
+
+describe('partner transition timer priority', () => {
+  it('preserves a longer recovery, or any intentionally paused timer', () => {
+    expect(shouldStartSupersetTransition({ endsAt: 91000, left: 0 }, 15, 1000)).toBe(false)
+    expect(shouldStartSupersetTransition({ paused: true, left: 5 }, 15)).toBe(false)
+    expect(shouldStartSupersetTransition({ left: 15 }, 15)).toBe(false)
+  })
+  it('starts when recovery expired or is shorter, using the deadline rather than a stale tick', () => {
+    expect(shouldStartSupersetTransition(null, 15)).toBe(true)
+    expect(shouldStartSupersetTransition({ ready: true, left: 90 }, 15)).toBe(true)
+    expect(shouldStartSupersetTransition({ endsAt: 6000, left: 90 }, 15, 1000)).toBe(true)
   })
 })

@@ -264,6 +264,7 @@ export default {
   "Ready when you are": "Připraveno, až budeš ty",
   "Regular": "Běžná",
   "Rest between stations": "Pauza mezi stanovišti",
+  "Rest between exercises": "Pauza mezi cviky",
   "Rest. {0} is next": "Pauza. Dál {0}",
   "Round done. Breathe. {0} is next": "Kolo hotovo. Dýchej. Dál {0}",
   "Round {0} of {1}": "Kolo {0} z {1}",

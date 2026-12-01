@@ -264,6 +264,7 @@ export default {
   "Ready when you are": "Pasiruošę, kai tu pasiruošęs",
   "Regular": "Įprasta",
   "Rest between stations": "Poilsis tarp stotelių",
+  "Rest between exercises": "Poilsis tarp pratimų",
   "Rest. {0} is next": "Poilsis. Toliau {0}",
   "Round done. Breathe. {0} is next": "Ratas baigtas. Kvėpuok. Toliau {0}",
   "Round {0} of {1}": "Ratas {0} iš {1}",
