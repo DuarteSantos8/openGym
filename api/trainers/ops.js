@@ -45,9 +45,15 @@ const bad = msg => new OpError(400, 'bad-op', msg);
 const MEDIA_KEY = /photo|video|media|img|image|gif|sound|audio|avatar/i;
 const noMedia = o => { const out = {}; for (const [k, v] of Object.entries(o)) if (!MEDIA_KEY.test(k) && k !== '_f' && k !== '_u' && k !== '_ts') out[k] = v; return out; };
 
-// Built-in measurement fields (frontend lib/measurements.js MEASUREMENT_KEYS), in cm or %.
+// Built-in measurement fields (frontend lib/measurements.js MEASUREMENT_KEYS), in cm, %, kg (a
+// body composition scan's masses), kcal (bmr) or a plain level. Blood pressure stays the member's own.
 export const MEASUREMENT_KEYS = ['neck', 'shoulders', 'chest', 'waist', 'hips', 'abdomen', 'upperArmLeft', 'upperArmRight', 'forearmLeft',
-  'forearmRight', 'wristLeft', 'wristRight', 'thighLeft', 'thighRight', 'calfLeft', 'calfRight', 'ankleLeft', 'ankleRight', 'bodyFat'];
+  'forearmRight', 'wristLeft', 'wristRight', 'thighLeft', 'thighRight', 'calfLeft', 'calfRight', 'ankleLeft', 'ankleRight', 'bodyFat',
+  'fatMass', 'skeletalMuscle', 'leanMass', 'bodyWater', 'protein', 'minerals', 'visceralFat', 'bmr', 'compScore',
+  'leanArmLeft', 'leanArmRight', 'leanTrunk', 'leanLegLeft', 'leanLegRight', 'fatArmLeft', 'fatArmRight', 'fatTrunk', 'fatLegLeft', 'fatLegRight'];
+
+// The member's own form refuses these outside their range (frontend lib/measurements.js RANGE).
+const MEASUREMENT_RANGE = { visceralFat: [0, 60], compScore: [0, 150], bmr: [300, 6000] };
 
 function cleanRoutine(r) {
   if (!isMap(r)) throw bad('routine must be an object');
@@ -104,7 +110,9 @@ export function cleanOps(raw) {
         const values = {};
         for (const [k, v] of Object.entries(o.values)) {
           if (!MEASUREMENT_KEYS.includes(k)) throw bad('unknown measurement ' + k);
-          if (!finite(v, 0, 1000)) throw bad('a measurement is a number');
+          // A number, never null or '' (which Number() reads as 0), in what a person can have.
+          const [lo, hi] = MEASUREMENT_RANGE[k] || [0, 1000];
+          if (typeof v === 'boolean' || v == null || String(v).trim() === '' || !finite(v, lo, hi)) throw bad('a measurement is a number');
           values[k] = Math.round(+v * 100) / 100;
         }
         if (!Object.keys(values).length) throw bad('nothing measured');

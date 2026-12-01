@@ -3,7 +3,7 @@ import { useUI } from '../store/useUI.js'
 import { t } from '../lib/i18n.js'
 import { todayISO } from '../lib/format.js'
 import { MOBILE, syncReminder } from '../lib/mobile.js'
-import { enabledMeasurementFields, BP_KEY } from '../lib/measurements.js'
+import { enabledMeasurementFields, BP_KEY, SCAN_KEY } from '../lib/measurements.js'
 import { reminderOf, withReminder, checkinLabel, EVERY_CHOICES } from '../lib/checkin-reminder.js'
 import { isOn } from '../lib/modules.js'
 import { Button, Row, Section, SelectRow, Switch } from './ui.jsx'
@@ -20,6 +20,8 @@ export function reminderKeys(S) {
   if (isOn(S, 'body')) keys.push('weight')
   for (const f of enabledMeasurementFields(S)) {
     if (f.pair) { if (!keys.includes(BP_KEY)) keys.push(BP_KEY); continue }
+    // A body composition scan is one appointment, however many of its values you track.
+    if (f.scan) { if (!keys.includes(SCAN_KEY)) keys.push(SCAN_KEY); continue }
     keys.push(f.key)
   }
   keys.push('photos')

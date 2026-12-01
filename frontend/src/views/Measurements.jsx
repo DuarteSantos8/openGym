@@ -8,9 +8,11 @@ import {
   fromMeasurementDisplay, latestMeasurement, measurementEntryHasValues,
   measurementSeries, measurementUnit, measurementValue, normalizeMeasurementEntry,
   toMeasurementDisplay, normalizeMeasurementsState, CUSTOM_MEASUREMENT_UNITS, customMeasurementUnits,
-  measurementUnitLabel, zeroIsReading, lengthUnitOf, BP_KEY, pairKeys, bpOf, bpText, bpSeries, bpProblem,
-  MEASUREMENT_NOTE_MAX,
+  measurementUnitLabel, zeroIsReading, lengthUnitOf, profileUnits, BP_KEY, pairKeys, bpOf, bpText, bpSeries, bpProblem,
+  MEASUREMENT_NOTE_MAX, SCAN_KEYS, inMeasurementRange,
+  dayWeight, dayBmi, bmiFromWeight, bmiSeries, heightOf, BMI_KEY,
 } from '../lib/measurements.js'
+import { addWeighIn, editWeighIn, readingsOf, timeOf } from '../lib/weigh-ins.js'
 import { CheckinReminderRow } from '../components/CheckinReminder.jsx'
 import { fmtDate, fmtNum, todayISO, uid } from '../lib/format.js'
 import { t } from '../lib/i18n.js'
@@ -53,8 +55,22 @@ function MeasurementLog({ sourceDate, close }) {
       }
     }
   }
+  // Built-ins in their table's order, so a group's fields sit together under one heading.
+  const order = key => { const i = MEASUREMENT_KEYS.indexOf(key); return i < 0 ? MEASUREMENT_KEYS.length : i }
+  fields.sort((a, b) => order(a.key) - order(b.key))
   const [date, setDate] = useState(source?.d || todayISO())
-  const [values, setValues] = useState(() => Object.fromEntries(fields.map(f => [f.key, shownValue(source, f, lengthUnitOf(S))])))
+  const units = profileUnits(S)
+  // A body composition scan prints the weight it was taken at: the form takes it beside the scan
+  // and files it as that day's weigh-in (lib/weigh-ins.js), and shows the BMI it makes.
+  const hasComp = fields.some(f => f.group === 'Body composition')
+  const [weight, setWeight] = useState(() => dayWeight(S, source?.d || todayISO()))
+  const [weightTouched, setWeightTouched] = useState(false)
+  const pickDate = d => { setDate(d); if (!weightTouched) setWeight(dayWeight(S, d)) }
+  const bmiNow = bmiFromWeight(S, weight)
+  const [values, setValues] = useState(() => Object.fromEntries(fields.map(f => [f.key, shownValue(source, f, units)])))
+  // What the form opened with: a field left as it was keeps its stored value to the gram, not the
+  // rounded number it shows (a kg/lb or cm/in switch since would otherwise shift it on every save).
+  const [opened] = useState(values)
   const [note, setNote] = useState(source?.note || '')
 
   const save = () => {
@@ -76,30 +92,47 @@ function MeasurementLog({ sourceDate, close }) {
     base.t = source && date === source.d ? source.t : (date === todayISO() ? Date.now() : new Date(date + 'T12:00:00').getTime())
     for (const field of fields) {
       const raw = values[field.key]
-      const shown = measurementUnit(lengthUnitOf(S), field)
+      if (source && raw === opened[field.key]) continue
+      const shown = measurementUnit(units, field)
       const percent = shown === '%'
       const value = raw == null || (raw === 0 && !zeroIsReading(shown)) ? null : Math.round(+raw * 10) / 10
       if (percent && value != null && (value < 0 || value > 100)) {
         toast(field.key === 'bodyFat' ? t('Body fat must be between 0 and 100%.') : t('{0} must be between 0 and 100%.', field.label)); return
       }
+      // A visceral fat level, a scan's score or a metabolic rate a person can have.
+      if (!field.custom && value != null && !inMeasurementRange(field.key, value)) {
+        toast(t('{0} looks off. Check it again?', t(field.label))); return
+      }
       if (field.custom) {
         const item = base.other.find(o => o.id === field.key.slice(6))
         if (item) {
-          item.value = fromMeasurementDisplay(value, lengthUnitOf(S), field)
+          item.value = fromMeasurementDisplay(value, units, field)
           if (field.unit) item.unit = field.unit
         }
       } else if (field.key === 'bodyFat') base.bodyFat = value
-      else base[field.key] = value == null ? null : fromMeasurementDisplay(value, lengthUnitOf(S), field)
+      else base[field.key] = value == null ? null : fromMeasurementDisplay(value, units, field)
     }
     const cleanNote = note.trim().slice(0, MEASUREMENT_NOTE_MAX)
     if (cleanNote) base.note = cleanNote; else delete base.note
-    if (!measurementEntryHasValues(base) && !cleanNote) { toast(t('Enter at least one measurement')); return }
+    // The scan's weight, only when typed here (one shown and left alone is the day's own weigh-in,
+    // never rewritten); emptied, the weigh-in stays (delete it in Body weight).
+    const w = hasComp && weightTouched && weight > 0 ? Math.round(weight * 10) / 10 : null
+    const newWeight = w != null && w !== dayWeight(S, date) ? w : null
+    if (newWeight != null && newWeight > (S.unit === 'lb' ? 1500 : 700)) { toast(t('That looks too heavy. Keep it at {0} or less.', (S.unit === 'lb' ? '1500' : '700') + ' ' + S.unit)); return }
+    const hasValues = measurementEntryHasValues(base) || !!cleanNote
+    if (!hasValues && newWeight == null) { toast(t('Enter at least one measurement')); return }
     // `t` is when the check-in was last saved: the newer one of a day wins a sync merge, the
     // way a weigh-in's does. The chart places it by its date, not by this.
     base.t = Date.now()
     update(state => {
       if (sourceDate) state.measurements = state.measurements.filter(e => e.d !== sourceDate)
-      state.measurements.push(base)
+      if (hasValues) state.measurements.push(base)
+      if (newWeight != null) {
+        // The day's one weigh-in is corrected; a day with none or several gets one more.
+        const rs = readingsOf((state.bodyweight || []).find(b => b && b.d === date))
+        if (rs.length === 1) editWeighIn(state, date, rs[0].id, { d: date, at: rs[0].at, w: newWeight })
+        else addWeighIn(state, { d: date, at: date === todayISO() ? timeOf(Date.now()) : null, w: newWeight })
+      }
     })
     close()
     toast(t('Measurements saved'))
@@ -110,10 +143,29 @@ function MeasurementLog({ sourceDate, close }) {
     <div className="muted small" style={{ marginBottom: 12 }}>{t('Fill only what you measured today. Empty fields stay empty.')}</div>
     <label className="measure-date">
       <span>{t('Date')}</span>
-      <DateField value={date} max={todayISO()} onChange={setDate} label={t('Date')} />
+      <DateField value={date} max={todayISO()} onChange={pickDate} label={t('Date')} />
     </label>
     {fields.length ? <div className="measure-form">
-      {fields.map(field => field.key === 'bpDia' && fields.some(f => f.key === 'bpSys') ? null
+      {fields.flatMap((field, i) => [
+        // A heading where a new group starts, once the form holds more than one (a scan's sections).
+        (i === 0 ? fields.some(f => f.group !== field.group) : fields[i - 1].group !== field.group) &&
+          <div className="measure-group" key={'g:' + i}>{t(field.group)}</div>,
+        // The scan's weight and the BMI it makes, first in the scan's group.
+        ...(field.group === 'Body composition' && (i === 0 || fields[i - 1].group !== 'Body composition') ? [
+          <label className="measure-field" key="scan:weight">
+            <span>{t('Body weight')}</span>
+            <span className="measure-input">
+              <NumberField nullable decimal value={weight} onChange={value => { setWeight(value); setWeightTouched(true) }} />
+              <i>{S.unit === 'lb' ? 'lb' : 'kg'}</i>
+            </span>
+          </label>,
+          <div className="measure-field" key="scan:bmi">
+            <span>{t('BMI')}</span>
+            <span className="measure-input measure-derived" aria-live="polite"><span className="num">{bmiNow != null ? fmtNum(bmiNow) : '–'}</span></span>
+          </div>,
+          !heightOf(S) && <div className="measure-hint small dim" key="scan:height">{t('Add your height once in Tools and the BMI fills in.')}</div>,
+        ] : []),
+        field.key === 'bpDia' && fields.some(f => f.key === 'bpSys') ? null
         : field.key === 'bpSys' ? <div className="measure-field measure-bp" key="bp" role="group" aria-label={t('Blood pressure')}>
           <span>{t('Blood pressure')}</span>
           <span className="measure-input">
@@ -126,10 +178,10 @@ function MeasurementLog({ sourceDate, close }) {
         : <label className="measure-field" key={field.key}>
         <span>{t(field.label)}</span>
         <span className="measure-input">
-          <NumberField nullable decimal={!field.kind || field.kind === 'percent'} value={values[field.key]} onChange={value => setValues(v => ({ ...v, [field.key]: value }))} />
-          <i>{fieldUnit(field, lengthUnitOf(S))}</i>
+          <NumberField nullable decimal={!field.kind || field.kind === 'percent' || field.kind === 'mass' || field.kind === 'level'} value={values[field.key]} onChange={value => setValues(v => ({ ...v, [field.key]: value }))} />
+          <i>{fieldUnit(field, units)}</i>
         </span>
-      </label>)}
+      </label>].filter(Boolean))}
     </div> : <div className="empty small">{t('Choose at least one measurement first.')}</div>}
     <textarea className="input measure-note" rows={2} maxLength={MEASUREMENT_NOTE_MAX} value={note}
       aria-label={t('Note')} placeholder={t('A note for this check-in (optional), like “after the holidays”.')}
@@ -163,7 +215,15 @@ function ManageMeasurements({ close }) {
       for (const e of state.measurements) if (Array.isArray(e.other)) e.other = e.other.filter(o => o.id !== field.id)
     }),
   })
-  const groups = [...new Set(MEASUREMENT_FIELDS.map(f => f.group))]
+  // 'Other' holds the custom fields, whatever the built-ins' groups are.
+  const groups = [...new Set([...MEASUREMENT_FIELDS.map(f => f.group), 'Other'])]
+  const scanOn = SCAN_KEYS.every(k => (S.measurementEnabled || []).includes(k))
+  const toggleScan = on => update(state => {
+    const set = new Set(state.measurementEnabled || [])
+    for (const k of SCAN_KEYS) { if (on) set.add(k); else set.delete(k) }
+    if (on) set.add('bodyFat')
+    state.measurementEnabled = [...set]
+  })
   const toggleBuiltin = (key, on) => update(state => {
     const set = new Set(state.measurementEnabled || [])
     if (on) set.add(key); else set.delete(key)
@@ -212,6 +272,11 @@ function ManageMeasurements({ close }) {
     </div>
     {groups.map(group => <Section title={t(group)} key={group} className="measure-options">
       {/* A pair is one switch for all of its keys: blood pressure and the pulse beside it (#313). */}
+      {/* A body composition scan (InBody and the like) in one switch, every field it prints. */}
+      {group === 'Body composition' && <div className="lrow">
+        <span className="lrow-m"><span className="lrow-t">{t('Full body composition scan')}</span><span className="lrow-s">{t('Every value an InBody-style scan prints: muscle, fat, water and each arm, leg and the trunk')}</span></span>
+        <Switch checked={scanOn} onChange={toggleScan} />
+      </div>}
       {group === 'Health' && <div className="lrow">
         <span className="lrow-m"><span className="lrow-t">{t('Blood pressure and pulse')}</span><span className="lrow-s">{t('Systolic over diastolic in mmHg, pulse in bpm')}</span></span>
         <Switch checked={pairKeys('bp').every(k => (S.measurementEnabled || []).includes(k))} onChange={on => update(state => {
@@ -235,7 +300,7 @@ function ManageMeasurements({ close }) {
           <button type="button" className="iconbtn" aria-label={t('Remove “{0}”', field.name)} onClick={() => removeCustom(field)}><Icon name="trash" /></button>
           <Switch checked={field.enabled !== false} onChange={on => toggleCustom(field.id, on)} />
         </div>
-        <SelectRow title={t('Measurement unit')} value={measurementUnit(lengthUnitOf(S), field)}
+        <SelectRow title={t('Measurement unit')} value={measurementUnit(profileUnits(S), field)}
           options={unitOptions(customMeasurementUnits(field, S.measurements))}
           onChange={value => setCustomUnit(field.id, value)} />
       </div>)}
@@ -272,6 +337,9 @@ export default function Measurements() {
     const sys = out.findIndex(f => f.key === 'bpSys' || f.key === 'bpDia')
     if (sys >= 0) out.splice(sys, 0, { key: BP_KEY, label: 'Blood pressure', group: 'Health', kind: 'mmHg' })
     for (let i = out.length - 1; i >= 0; i--) if (out[i].key === 'bpSys' || out[i].key === 'bpDia') out.splice(i, 1)
+    // BMI beside a scan: the weigh-ins over the profile's height, never stored.
+    const comp = out.findIndex(f => f.group === 'Body composition')
+    if (comp >= 0 && bmiSeries(S).length) out.splice(comp, 0, { key: BMI_KEY, label: 'BMI', group: 'Body composition', kind: 'level' })
     for (const custom of S.customMeasurements || []) {
       const key = 'other:' + custom.id
       if (latestMeasurement(S, key) && !out.some(f => f.key === key)) out.push({ key, label: custom.name, unit: custom.unit, custom: true, group: 'Other' })
@@ -283,10 +351,12 @@ export default function Measurements() {
   const key = available.some(f => f.key === selected) ? selected : fallback
   const field = available.find(f => f.key === key)
   const isBp = key === BP_KEY
-  const points = key && !isBp ? measurementSeries(S, key, range) : []
+  const isBmi = key === BMI_KEY
+  const points = isBmi ? bmiSeries(S, range) : key && !isBp ? measurementSeries(S, key, range) : []
   const bpLines = isBp ? bpSeries(S, range) : null
-  const unit = isBp ? 'mmHg' : fieldUnit(field, lengthUnitOf(S))
-  const all = key ? measurementSeries(S, isBp ? 'bpSys' : key) : []
+  const units = profileUnits(S)
+  const unit = isBp ? 'mmHg' : isBmi ? '' : fieldUnit(field, units)
+  const all = isBmi ? bmiSeries(S) : key ? measurementSeries(S, isBp ? 'bpSys' : key) : []
   const latest = all.at(-1)
   const previous = all.at(-2)
   const delta = !isBp && latest && previous ? Math.round((latest.y - previous.y) * 10) / 10 : null
@@ -350,7 +420,9 @@ export default function Measurements() {
       // Blood pressure is one reading, though two numbers (#313).
       const count = MEASUREMENT_KEYS.filter(k => k !== 'bpDia' && entry[k] != null).length + (entry.other || []).filter(o => o.value != null).length
       const bp = bpOf(entry)
-      const previewFields = enabledMeasurementFields(S).filter(f => !f.pair).map(f => ({ field: f, value: shownValue(entry, f, lengthUnitOf(S)) })).filter(x => x.value != null).slice(0, bp ? 2 : 3)
+      // A scan's day shows its BMI, from that day's weigh-in.
+      const bmi = SCAN_KEYS.some(k => entry[k] != null) ? dayBmi(S, entry.d) : null
+      const previewFields = enabledMeasurementFields(S).filter(f => !f.pair).map(f => ({ field: f, value: shownValue(entry, f, units) })).filter(x => x.value != null).slice(0, bp ? 2 : 3)
       return <div className="card measure-history" key={entry.d}>
         <div className="row between">
           <div><b>{fmtDate(entry.d, true)}</b><div className="small dim" style={{ marginTop: 2 }}>{t(count === 1 ? '{0} measurement' : '{0} measurements', count)}</div></div>
@@ -359,10 +431,11 @@ export default function Measurements() {
             <button className="iconbtn" style={{ color: 'var(--red)' }} onClick={() => remove(entry)} aria-label={nameIn(fmtDate(entry.d, true), t('Delete'))}><Icon name="trash" /></button>
           </div>
         </div>
-        {(previewFields.length > 0 || bp) && <div className="measure-preview">
+        {(previewFields.length > 0 || bp || bmi != null) && <div className="measure-preview">
+          {bmi != null && <span>{t('BMI')} <b>{fmtNum(bmi)}</b></span>}
           {bp && bpText(bp) && <span>{t('Blood pressure')} <b>{bpText(bp)}</b></span>}
           {bp?.pulse != null && <span>{t('Pulse')} <b>{bp.pulse}</b></span>}
-          {previewFields.map(({ field: f, value }) => <span key={f.key}>{t(f.label)} <b>{withUnit(value, fieldUnit(f, lengthUnitOf(S)))}</b></span>)}</div>}
+          {previewFields.map(({ field: f, value }) => <span key={f.key}>{t(f.label)} <b>{withUnit(value, fieldUnit(f, units))}</b></span>)}</div>}
         {entry.note && <div className="measure-note-line">{entry.note}</div>}
       </div>
     })}</div> : <div className="empty small">{t('No measurements yet')}</div>}

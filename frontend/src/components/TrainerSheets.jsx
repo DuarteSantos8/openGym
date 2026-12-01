@@ -278,6 +278,7 @@ export function MeasureSheet({ member, level, close, done }) {
       .catch(e => { setBusy(false); toast(trainerError(e)) })
   }
   // Blood pressure stays the member's own: a trainer check-in is the tape and the body fat (api/trainers/ops.js).
+  // A body composition scan's values too (kg, kcal or a level, sent as stored: kg).
   const fields = MEASUREMENT_FIELDS.filter(f => !f.pair && (all || !f.optional))
   return <>
     <h3>{level === 'apply' ? t('Log a check-in') : t('Suggest a check-in')}</h3>
@@ -287,7 +288,7 @@ export function MeasureSheet({ member, level, close, done }) {
       {fields.map(f => <div key={f.key} className="tr-set">
         <span className="tr-set-l">{t(f.label)}</span>
         <NumberField value={vals[f.key] ?? ''} onChange={v => setVals(x => ({ ...x, [f.key]: v }))} nullable className="tr-num" aria-label={t(f.label)} />
-        <span className="muted">{f.kind === 'percent' ? '%' : 'cm'}</span>
+        <span className="muted">{f.kind === 'percent' ? '%' : f.kind === 'mass' ? 'kg' : f.kind === 'kcal' ? 'kcal' : f.kind === 'level' ? '' : 'cm'}</span>
       </div>)}
       {!all && <Button size="xs" variant="plain" onClick={() => setAll(true)}>{t('More measurements')}</Button>}
     </div>

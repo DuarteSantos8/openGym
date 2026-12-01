@@ -159,8 +159,10 @@ export function recordsOf(S, now) {
     }));
 }
 
-export const MAX_MEASURES = 14;
+// Room for the tape and a body composition scan (about 20 values) together.
+export const MAX_MEASURES = 32;
 const HEALTH_KEYS = new Set(['bpSys', 'bpDia', 'pulse']);
+const ZERO_IS_READING = new Set(['visceralFat', 'compScore']);
 const MEASURE_KEY = /^[A-Za-z][A-Za-z0-9_:-]{0,39}$/;
 /**
  * Body measurements (#82): per field, the latest value and the one about eight weeks before it,
@@ -175,7 +177,8 @@ export function measurementsOf(S, now) {
     for (const [k, v] of Object.entries(vals)) {
       if (k === 'd' || k === 't' || k === '_ts' || k === 'id' || k === 'note' || HEALTH_KEYS.has(k) || !MEASURE_KEY.test(k)) continue;
       const n = fin(v);
-      if (!(n > 0 && n < 1000)) continue;
+      // A level or a score of 0 is a reading (a visceral fat level gone from 7 to 0); every other value is above 0.
+      if (v == null || v === '' || !(ZERO_IS_READING.has(k) ? n >= 0 : n > 0) || !(n < (k === 'bmr' ? 10000 : 1000))) continue;
       if (!series.has(k)) series.set(k, []);
       series.get(k).push({ d: m.d.slice(0, 10), v: n });
     }
@@ -187,7 +190,8 @@ export function measurementsOf(S, now) {
     const then = [...pts].reverse().find(p => p.d <= before) || (pts.length > 1 ? pts[0] : null);
     out.push({ key, last: r1(last.v), on: last.d, ...(then && then.d !== last.d ? { was: r1(then.v), wasOn: then.d } : {}) });
   }
-  return out.sort((a, b) => (a.on < b.on ? 1 : -1)).slice(0, MAX_MEASURES);
+  // Newest first; one day's values in key order, so which ones the cap keeps is always the same.
+  return out.sort((a, b) => (a.on < b.on ? 1 : a.on > b.on ? -1 : a.key < b.key ? -1 : a.key > b.key ? 1 : 0)).slice(0, MAX_MEASURES);
 }
 
 const FORM = ['sleep', 'energy', 'sore', 'stress'];
