@@ -96,7 +96,8 @@ const KIT_OF = {
 }
 export const KIT = ['bodyweight', 'pull-up bar', 'bench', 'dumbbell', 'kettlebell', 'barbell', 'band', 'cable', 'machine', 'suspension', 'other']
 export const KIT_NAMES = { bodyweight: 'Nothing, just me', 'pull-up bar': 'Pull-up bar', bench: 'Bench', dumbbell: 'Dumbbells', kettlebell: 'Kettlebell', barbell: 'Barbell', band: 'Bands', cable: 'Cable', machine: 'Machines', suspension: 'Suspension trainer', other: 'Other small kit' }
-const NAME_BAR = /pull-?up|chin-?up|hanging|muscle-?up|\bbar hang/
+// Spaced forms too ("frenchie pull up"), as the app's accessoriesOf in frontend/src/lib/equipment.js does.
+const NAME_BAR = /pull[- ]?up|chin[- ]?up|hanging|muscle[- ]?up|\bbar hang/
 const NAME_BENCH = /bench|incline|decline/
 
 /** What an exercise needs, as site chips (empty for body weight with nothing else). */
