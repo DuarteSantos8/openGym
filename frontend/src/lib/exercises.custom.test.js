@@ -61,3 +61,18 @@ describe('healCustomEx', () => {
     expect(healCustomEx(list)).toBe(list)
   })
 })
+
+describe('registerCustom', () => {
+  it('skips an id the index holds as an alias, or __proto__, and leaves the index as it was', () => {
+    const alias = EXIDX['1019']
+    expect(alias).toBeTruthy()
+    const list = JSON.parse('[{"id":"1019","n":"Mine","bp":"back"},{"id":"__proto__","n":"Odd","bp":"cardio"},{"id":"cok","n":"Ok","bp":"back"}]')
+    expect(() => registerCustom(list)).not.toThrow()
+    expect(EXIDX.cok.n).toBe('Ok')
+    expect(EXIDX['1019']).toBe(alias)
+    registerCustom([])
+    expect(EXIDX['1019']).toBe(alias)
+    expect(Object.getPrototypeOf(EXIDX)).toBe(Object.prototype)
+    expect(EXIDX.cok).toBeUndefined()
+  })
+})

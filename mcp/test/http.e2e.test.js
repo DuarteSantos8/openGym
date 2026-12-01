@@ -210,6 +210,20 @@ describe.skipIf(!HAVE_API)('MCP over HTTP with scoped tokens', () => {
     expect((await (await connect((await makeToken(A, { plans: 'view', workouts: 'view' })).token)).listTools()).tools.map(t => t.name)).not.toContain('create_exercise')
   })
 
+  test('create_exercise matches names as log_workout does, and a cardio one of the user\'s own plans in minutes', async () => {
+    const client = await connect((await makeToken(A, { plans: 'apply' })).token)
+    expect(await call(client, 'create_exercise', { name: 'skull crusher', body_part: 'upper arms', dry_run: true })).toMatchObject({ saved: false, problems: [{ field: 'name', candidates: [{ id: '0060' }] }] })
+    const near = await call(client, 'create_exercise', { name: 'dragon flag', body_part: 'waist', primary_muscles: ['abs'], dry_run: true })
+    expect(near.would_save).toMatchObject({ exercise: { name: 'dragon flag', primary_muscles: ['abs'] }, close_matches: [{ id: '4982' }] })
+    const bike = await call(client, 'create_exercise', { name: 'Assault bike sprints', body_part: 'cardio' })
+    expect(bike.saved).toBe(true)
+    const plan = await call(client, 'create_routine', { name: 'Bike', exercises: [{ exercise: bike.exercise.id }], dry_run: true })
+    expect(plan.would_save.routine.exercises[0]).toMatchObject({ id: bike.exercise.id, mode: 'cardio' })
+    // Planned in minutes, so reps on it are the question they are on a catalogue treadmill.
+    expect((await call(client, 'create_routine', { name: 'Bike', exercises: [{ exercise: bike.exercise.id, reps: 12 }], dry_run: true })).problems[0].problem).toMatch(/minutes/)
+    await client.close()
+  })
+
   test('workouts at apply: log_workout goes through the token route', async () => {
     const { token } = await makeToken(B, { workouts: 'apply' })
     const client = await connect(token)

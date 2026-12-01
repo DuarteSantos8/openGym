@@ -22,7 +22,7 @@ import { isWarmupRow } from './workout-model.js'
 import { insertChronological, backfillStart } from './backfill.js'
 import { rebuildPrHistory } from './workout-date.js'
 import { stampWorkout } from './sync-merge.js'
-import { exerciseMuscleSnapshot } from './muscles.js'
+import { exerciseMuscleSnapshot, MUSCLES, inMuscleOrder, MUSCLE_MODEL } from './muscles.js'
 import { fromSpeed, speedUnitOf, KMH_PER_MPH } from './speed.js'
 import { clampIncline, inclineFits } from './incline.js'
 
@@ -62,14 +62,20 @@ export function resolveExercise(S, ref) {
   const named = customs.filter(c => nameKey(c.n) === nameKey(text.slice(0, 80)))
   if (named.length === 1) return { id: named[0].id, name: named[0].n, custom: true }
   if (named.length > 1) {
-    return { problem: 'several of your own exercises have this name; pass one id', candidates: named.map(c => ({ id: c.id, name: c.n })) }
+    return { problem: 'several of your own exercises have this name; pass one id', ambiguous: true, candidates: named.map(c => ({ id: c.id, name: c.n })) }
   }
   const { id, candidates, kind } = exerciseCandidates(text)
-  if (id && EXIDX[id]) return { id, name: EXIDX[id].n }
+  // `kind` says how sure the match is: an alias or the exact name, or only 'near' (every word of it
+  // in a longer name). create_exercise refuses the first two and only warns about a near one.
+  if (id && EXIDX[id]) return { id, name: EXIDX[id].n, kind }
   return {
     problem: kind === 'none' || !candidates.length
       ? 'no exercise in the library matches' + (candidates.length ? '; these only share a word with it' : '')
       : 'more than one exercise matches; pass one id',
+    kind,
+    // The name is the library's own for several entries ("pull up": pull-up and weighted pull-up):
+    // a question to put to the user, never a new exercise of that name.
+    ...(kind === 'exact' && candidates.length ? { ambiguous: true } : {}),
     candidates: candidates.filter(c => EXIDX[c]).map(candidateOf),
   }
 }
@@ -91,15 +97,27 @@ export function newCustomExercise(name, bodyPart) {
  * create_exercise: one of the profile's own exercises added to `S.customEx`, with no session
  * logged and no routine. → { exercise } or { problems }, and then S is untouched.
  */
-export function createCustomExercise(S, { name, body_part, equipment, description } = {}) {
+export function createCustomExercise(S, { name, body_part, equipment, description, primary_muscles, secondary_muscles } = {}) {
   const n = String(name ?? '').trim().slice(0, 80)
   if (!n) return { problems: [{ field: 'name', problem: 'needed' }] }
   // As the app's form: a name the library or the profile already has, in any case, is not made twice.
   const dup = allExercises(S).find(e => nameKey(e.n) === nameKey(n))
   if (dup) return { problems: [{ field: 'name', problem: 'this exercise already exists; use its id', candidates: [{ id: dup.id, name: dup.n }] }] }
+  // Matched the way log_workout and create_custom match it, so a name they would file under an
+  // existing exercise ("skull crusher", "pull up") is not made as a new one here.
+  const hit = resolveExercise(S, n)
+  if (hit.ambiguous) return { problems: [{ field: 'name', problem: 'this name already means more than one exercise; use one of these ids', candidates: hit.candidates }] }
+  if (hit.id && hit.kind !== 'near') {
+    return { problems: [{ field: 'name', candidates: [hit.custom ? { id: hit.id, name: hit.name } : candidateOf(hit.id)],
+      problem: hit.custom ? 'you already have this exercise; use its id' : `the library already has this as "${hit.name}"; use its id, or a more specific name if it is a different exercise` }] }
+  }
+  // Only every word of it in a longer name: made, with those listed for the user to check.
+  const close = hit.kind !== 'near' ? [] : hit.id ? [candidateOf(hit.id)] : hit.candidates
   const { custom, problem } = newCustomExercise(n, body_part)
   if (problem) return { problems: [{ field: 'body_part', problem }] }
   if (equipment != null && !ALL_EQUIPMENT.includes(equipment)) return { problems: [{ field: 'equipment', problem: `one of ${ALL_EQUIPMENT.join(', ')}` }] }
+  const prim0 = [...new Set(primary_muscles ?? [])], sec0 = [...new Set(secondary_muscles ?? [])]
+  if ([...prim0, ...sec0].some(m => !MUSCLES.includes(m))) return { problems: [{ field: 'muscles', problem: `each one of ${MUSCLES.join(', ')}` }] }
   // The id comes from the name it was first made under: one renamed or merged away since still holds it.
   const into = mergedInto(S, custom.id)
   const held = (S.customEx || []).some(c => c?.id === custom.id) ? custom.id : into !== custom.id ? into : null
@@ -107,8 +125,15 @@ export function createCustomExercise(S, { name, body_part, equipment, descriptio
   if (equipment != null) custom.eq = equipment
   const desc = String(description ?? '').trim().slice(0, 1000)
   if (desc) custom.desc = desc
+  // Stored as the app's form stores them (sheets.jsx save). Without any, muscle_balance scores the
+  // exercise from its body part, as it does one made in the form with none picked.
+  if (prim0.length || sec0.length || custom.bp === 'cardio') {
+    const prim = custom.bp === 'cardio' ? ['cardiovascular system'] : inMuscleOrder(prim0)
+    const sm = inMuscleOrder(sec0.filter(m => !prim.includes(m)))
+    Object.assign(custom, { tg: prim0.find(m => prim.includes(m)) || prim[0] || '', sm, muscleGroups: [...prim, ...sm], primaries: prim, secondaries: sm, mv: MUSCLE_MODEL })
+  }
   S.customEx = [...(S.customEx || []), custom]
-  return { exercise: custom }
+  return { exercise: custom, ...(close.length ? { close_matches: close } : {}) }
 }
 
 // One described set as the row the app stores, or a reason it cannot be one. `mode` is the
@@ -226,7 +251,7 @@ export function buildLoggedWorkout(S, input, { now = Date.now(), unit: fallbackU
   exercises.slice(0, LOG_LIMITS.maxExercises).forEach((ex, i) => {
     const at = `exercises[${i}]`
     let hit = resolveExercise({ ...S, customEx: [...(S.customEx || []), ...customEx] }, ex?.exercise)
-    if (hit.problem && ex?.createCustom === true && String(ex?.exercise ?? '').trim()) {
+    if (hit.problem && !hit.ambiguous && ex?.createCustom === true && String(ex?.exercise ?? '').trim()) {
       const { custom: c, problem } = newCustomExercise(ex.exercise, ex.bodyPart)
       if (problem) {
         problems.push({ field: at + '.bodyPart', problem })

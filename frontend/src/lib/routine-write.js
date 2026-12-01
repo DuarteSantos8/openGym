@@ -11,7 +11,7 @@
 // does not have, comes back as a problem with candidates instead of a guess, unless the description
 // says create_custom: then it becomes one of the profile's own exercises, as log_workout makes it.
 import { resolveExercise, newCustomExercise } from './log-workout.js'
-import { pickedExerciseConfig, cleanupSg } from './history.js'
+import { pickedExerciseConfig, cleanupSg, modeOf } from './history.js'
 import { deleteRoutine } from './routines.js'
 import { isCardio } from './exercises.js'
 
@@ -44,11 +44,12 @@ function slotOf(S, ex, base, unit, at, problems, made) {
   else {
     // Made earlier in the same call counts as the profile's: one name twice is one exercise.
     hit = resolveExercise({ ...S, customEx: [...(S.customEx || []), ...made] }, want)
-    if (hit.problem && ex?.create_custom === true && String(want ?? '').trim()) {
+    if (hit.problem && !hit.ambiguous && ex?.create_custom === true && String(want ?? '').trim()) {
       const { custom, problem } = newCustomExercise(want, ex.body_part)
       if (problem) { problems.push({ field: at + '.body_part', problem }); return null }
-      // A routine plans cardio from the catalogue's speeds, which an exercise of one's own lacks.
-      if (custom.bp === 'cardio') { problems.push({ field: at + '.body_part', problem: 'a new cardio exercise is made in the app or with log_workout, not in a routine' }); return null }
+      // A cardio slot is planned from the exercise as the index has it, and one made in this call is
+      // not in the index yet: it would be planned as sets of reps.
+      if (custom.bp === 'cardio') { problems.push({ field: at + '.body_part', problem: 'a new cardio exercise cannot be planned in the call that makes it: make it with create_exercise first, then pass its id' }); return null }
       made.push(custom)
       hit = { id: custom.id }
     }
@@ -56,7 +57,10 @@ function slotOf(S, ex, base, unit, at, problems, made) {
   }
   const timed = ex?.seconds != null
   if (timed && ex?.reps != null) { problems.push({ field: at, problem: 'give reps or seconds, not both' }); return null }
-  if (isCardio(hit.id) && (ex?.reps != null || timed)) { problems.push({ field: at, problem: 'a cardio exercise is planned in minutes in the app; leave reps and seconds out' }); return null }
+  // An existing slot is what it shows as: one of the user's cardio exercises planned as reps before
+  // routines saw their own exercises indexed stays editable as reps.
+  const cardio = base && base.id === hit.id ? modeOf(base) === 'cardio' : isCardio(hit.id)
+  if (cardio && (ex?.reps != null || timed)) { problems.push({ field: at, problem: 'a cardio exercise is planned in minutes in the app; leave reps and seconds out' }); return null }
   const slot = base && base.id === hit.id ? { ...base } : { id: hit.id, ...pickedExerciseConfig(hit.id, timed ? 'time' : undefined, S) }
   if (timed && slot.mode !== 'time') { slot.mode = 'time'; delete slot.reps; delete slot.repsMin }
   if (ex?.reps != null && slot.mode === 'time') { slot.mode = 'reps'; delete slot.sec }

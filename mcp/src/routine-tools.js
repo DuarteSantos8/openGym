@@ -11,13 +11,14 @@
    logged workout. */
 import crypto from 'node:crypto'
 import { z } from 'zod'
-import { getRoutine } from './tools.js'
+import { getRoutine, withCustomsIndexed } from './tools.js'
 import { localUid, invalidate, withProfile, currentProfile } from './state.js'
 import { apiConfig, apiFetch, profilePaths } from './api-client.js'
 import { savesOf, WRITE_LIMIT } from './write-tools.js'
 import { createRoutine, updateRoutine, removeRoutine, routineWeekdays, ROUTINE_LIMITS, WEEKDAYS } from '../../frontend/src/lib/routine-write.js'
 import { BODY_PARTS, createCustomExercise } from '../../frontend/src/lib/log-workout.js'
 import { ALL_EQUIPMENT } from '../../frontend/src/lib/equipment.js'
+import { MUSCLES } from '../../frontend/src/lib/muscles.js'
 
 const MAX_ATTEMPTS = 3
 const fail = (code, message) => Object.assign(new Error(message), { code })
@@ -101,7 +102,7 @@ export const createRoutineTool = {
   description: [
     'Create a routine in the user\'s openGym plan (it syncs to all their devices), e.g. "squat 5 × 5 at 100 kg, plank 3 × 60 s, Tuesdays and Fridays".',
     'Exercises are matched against the library like log_workout: when a name matches several or none, nothing is saved and `problems` lists candidates to put to the user.',
-    'An exercise the user confirms is not in the library can be made as their own with create_custom (and body_part when the name does not say); the answer lists it under new_custom_exercises.',
+    'An exercise the user confirms is not in the library can be made as their own with create_custom (and body_part when the name does not say); the answer lists it under new_custom_exercises. create_custom only makes one when no library name matches: a name close to one library exercise is planned as that exercise, so check the names in the answer. A new cardio exercise is made with create_exercise first, then passed by id.',
     'Each exercise starts the way picking it in the app starts it; only what you pass is set on top. `weekdays` puts it on those days of the weekly plan, next to whatever is planned there already.',
     'Call with dry_run: true first when you interpreted anything, show the preview, and save once the user agrees.',
   ].join(' '),
@@ -114,7 +115,9 @@ export const createRoutineTool = {
   },
   handler: async (p, { env = process.env, fetchImpl } = {}) => writePlan({
     env, fetchImpl, dryRun: p.dry_run === true,
-    change: S => { const r = createRoutine(S, p); return r.problems ? r : { ...r, what: `new routine ${r.routine.id}` } },
+    // The profile's own exercises indexed, as the app has them: a cardio one of theirs is planned in
+    // minutes, not as sets of reps.
+    change: S => withCustomsIndexed(S, () => { const r = createRoutine(S, p); return r.problems ? r : { ...r, what: `new routine ${r.routine.id}` } }),
     view: (S, out) => planView(S, out, out.routine.id),
   }),
 }
@@ -142,7 +145,7 @@ export const updateRoutineTool = {
     }
     return writePlan({
       env, fetchImpl, dryRun: p.dry_run === true, exact: p.expected_revision ?? null,
-      change: S => { const r = updateRoutine(S, p.routine_id, p); return r.problems ? r : { ...r, what: `routine ${p.routine_id} changed` } },
+      change: S => withCustomsIndexed(S, () => { const r = updateRoutine(S, p.routine_id, p); return r.problems ? r : { ...r, what: `routine ${p.routine_id} changed` } }),
       view: (S, out) => planView(S, out, p.routine_id),
     })
   },
@@ -172,8 +175,9 @@ export const createExerciseTool = {
   name: 'create_exercise',
   description: [
     'Add an exercise of the user\'s own to their openGym library (it syncs to all their devices, and only they see it), for something the library does not have, e.g. "Tindeq 20 mm half crimp pull".',
-    'Search first with search_exercises: a name the library or the user already has, in any case, is refused with its id to use instead.',
-    'body_part is needed when the name does not say it. The new id works in create_routine, update_routine and log_workout at once.',
+    'Search first with search_exercises. A name is matched as log_workout matches it: one the library or the user already has, a common name for one ("skull crusher") or another spelling ("push up" for "push-up") is refused with the id to use instead, and a name that means several ("pull up") with the candidates to ask about.',
+    'A name a word or two short of library names is still made, with those in close_matches: show them in the dry run, and use one of their ids instead if it is the same exercise. No close_matches does not mean nothing similar exists, so search first.',
+    'body_part is needed when the name does not say it. primary_muscles and secondary_muscles are optional, as in the app; without them muscle_balance counts it from its body part. A cardio exercise\'s primary is always the cardiovascular system, as in the app, and it does not count in muscle_balance. The new id works in create_routine, update_routine and log_workout at once.',
     'Call with dry_run: true first, show the user the name, and save once they agree.',
   ].join(' '),
   schema: {
@@ -181,12 +185,18 @@ export const createExerciseTool = {
     body_part: z.enum(BODY_PARTS).optional().describe('Body part, when the name does not say.'),
     equipment: z.enum(ALL_EQUIPMENT).optional().describe('What it is done with. Omit when none of these fit.'),
     description: z.string().max(1000).optional().describe('How to do it, shown on the exercise in the app.'),
+    primary_muscles: z.array(z.enum(MUSCLES)).max(MUSCLES.length).optional().describe('The muscles it mainly works, as the app\'s form picks them.'),
+    secondary_muscles: z.array(z.enum(MUSCLES)).max(MUSCLES.length).optional().describe('Muscles it works less.'),
     dry_run: z.boolean().optional(),
   },
   handler: async (p, { env = process.env, fetchImpl } = {}) => writePlan({
     env, fetchImpl, dryRun: p.dry_run === true,
     change: S => { const r = createCustomExercise(S, p); return r.problems ? r : { ...r, what: `new exercise ${r.exercise.id}` } },
-    view: (S, { exercise: c }) => ({ exercise: { id: c.id, name: c.n, body_part: c.bp, equipment: c.eq, ...(c.desc ? { description: c.desc } : {}) } }),
+    view: (S, { exercise: c, close_matches }) => ({
+      exercise: { id: c.id, name: c.n, body_part: c.bp, equipment: c.eq, ...(c.desc ? { description: c.desc } : {}),
+        ...(c.primaries ? { primary_muscles: c.primaries, secondary_muscles: c.secondaries } : {}) },
+      ...(close_matches ? { close_matches } : {}),
+    }),
   }),
 }
 

@@ -3,6 +3,7 @@ import { buildLoggedWorkout, appendLoggedWorkout, resolveExercise, findDuplicate
 import { setLabel, workoutVolume, setsDone } from './history.js'
 import { best1RM } from './onerm.js'
 import { mergeStates, stampChange } from './sync-merge.js'
+import { musclesOf } from './muscles.js'
 
 // Pinned to an evening, local time, so "today" and "now" mean the same thing on every machine.
 const NOW = new Date('2026-10-20T19:30:00').getTime()
@@ -452,5 +453,36 @@ describe('create_exercise', () => {
     S.exMerged = { [first.id]: { into: '0652' } }
     expect(createCustomExercise(S, { name: 'Tindeq', body_part: 'lower arms' }).problems[0].candidates[0].id).toBe('0652')
     expect(S.customEx).toEqual([])
+  })
+  it('matches a name as log_workout does: a common name or spelling is refused, a near one is made with a warning', () => {
+    const S = { customEx: [] }
+    expect(createCustomExercise(S, { name: 'skull crusher', body_part: 'upper arms' }).problems[0]).toMatchObject({ field: 'name', candidates: [{ id: '0060' }] })
+    expect(createCustomExercise(S, { name: 'pull up', body_part: 'back' }).problems[0].candidates.map(c => c.id)).toEqual(expect.arrayContaining(['0652', '0841']))
+    expect(S.customEx).toEqual([])
+    const near = createCustomExercise(S, { name: 'dragon flag', body_part: 'waist' })
+    expect(near.exercise.n).toBe('dragon flag')
+    expect(near.close_matches.map(c => c.id)).toEqual(['4982'])
+    // Made, it is the user's from then on: log_workout files the name under it, not the library's.
+    expect(resolveExercise(S, 'dragon flag')).toMatchObject({ id: near.exercise.id, custom: true })
+    expect(createCustomExercise(S, { name: 'Tindeq 20 mm HC max (L)', body_part: 'lower arms' }).close_matches).toBeUndefined()
+  })
+  it('takes muscles as the app\'s form stores them; without them the body part counts', () => {
+    const S = { customEx: [] }
+    const c = createCustomExercise(S, { name: 'Tindeq pull', body_part: 'lower arms', primary_muscles: ['forearm', 'biceps', 'forearm'], secondary_muscles: ['lats', 'forearm'] }).exercise
+    expect(c).toMatchObject({ tg: 'forearm', primaries: ['biceps', 'forearm'], secondaries: ['lats'], sm: ['lats'], muscleGroups: ['biceps', 'forearm', 'lats'], mv: 2 })
+    expect(musclesOf(c)).toEqual({ biceps: 1, forearm: 1, lats: 0.4 })
+    const bike = createCustomExercise(S, { name: 'Assault bike sprint', body_part: 'cardio', primary_muscles: ['quadriceps'] }).exercise
+    expect(bike.primaries).toEqual(['cardiovascular system'])
+    expect(createCustomExercise(S, { name: 'Rower intervals', body_part: 'cardio' }).exercise).toMatchObject({ tg: 'cardiovascular system', primaries: ['cardiovascular system'] })
+    const plain = createCustomExercise(S, { name: 'Board pull', body_part: 'back' }).exercise
+    expect(plain.tg).toBe('')
+    expect(Object.keys(musclesOf(plain)).length).toBeGreaterThan(0)
+    expect(createCustomExercise(S, { name: 'Wing flap', body_part: 'back', primary_muscles: ['wings'] }).problems[0].field).toBe('muscles')
+    expect(S.customEx).toHaveLength(4)
+  })
+  it('log_workout\'s create_custom asks about a name that means several exercises instead of making it', () => {
+    const r = buildLoggedWorkout({ customEx: [] }, { date: '2026-01-01', exercises: [{ exercise: 'pull up', createCustom: true, bodyPart: 'back', sets: [{ reps: 5 }] }] }, { today: '2026-01-02' })
+    expect(r.problems[0]).toMatchObject({ field: 'exercises[0].exercise' })
+    expect(r.problems[0].candidates.map(c => c.id)).toEqual(expect.arrayContaining(['0652', '0841']))
   })
 })

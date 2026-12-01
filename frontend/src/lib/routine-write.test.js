@@ -1,4 +1,5 @@
-import { describe, test, expect } from 'vitest'
+import { describe, test, expect, afterEach } from 'vitest'
+import { registerCustom } from './exercises.js'
 import { createRoutine, updateRoutine, removeRoutine, weekdaysOf, routineWeekdays } from './routine-write.js'
 
 const base = () => ({
@@ -64,6 +65,7 @@ describe('createRoutine', () => {
     expect(vague.problems.map(p => p.field)).toEqual(['exercises[0].body_part'])
     expect(createRoutine(S, { name: 'X', exercises: [{ exercise: 'Frobnicator', create_custom: true, body_part: 'cardio' }] }).problems[0].problem).toMatch(/cardio/)
     expect(createRoutine(S, { name: 'X', exercises: [{ exercise: 'Frobnicator' }] }).problems[0].field).toBe('exercises[0].exercise')
+    expect(createRoutine(S, { name: 'X', exercises: [{ exercise: 'pull up', create_custom: true, body_part: 'back' }] }).problems[0].candidates.map(c => c.id)).toEqual(expect.arrayContaining(['0652', '0841']))
     expect(JSON.stringify(S)).toBe(before)
   })
 })
@@ -109,6 +111,20 @@ describe('updateRoutine', () => {
     expect(updateRoutine(S, 'r1', { add_exercises: [{ exercise: long, create_custom: true }] }).created).toEqual([])
     expect(S.customEx).toHaveLength(1)
     expect(S.routines[0].ex.slice(-3).map(e => e.id)).toEqual(Array(3).fill(S.customEx[0].id))
+  })
+})
+
+describe('the user\'s own cardio exercise, indexed as the app and the MCP routine tools have it', () => {
+  afterEach(() => registerCustom([]))
+  test('planned in minutes; an old slot planned as reps stays editable as reps', () => {
+    const bike = { id: 'cBike', n: 'Assault bike sprints', bp: 'cardio', eq: 'stationary bike', custom: true }
+    const S = { ...base(), customEx: [bike] }
+    registerCustom(S.customEx)
+    const r = createRoutine(S, { name: 'Bike', exercises: [{ exercise: 'cBike' }] }, { id: 'n1' })
+    expect(r.routine.ex[0]).toMatchObject({ id: 'cBike', min: expect.any(Number) })
+    expect(createRoutine(S, { name: 'Bike 2', exercises: [{ exercise: 'cBike', reps: 12 }] }).problems[0].problem).toMatch(/minutes/)
+    S.routines.push({ id: 'old', name: 'Old', ex: [{ id: 'cBike', sets: 3, reps: 10, weight: 0, mode: 'reps' }] })
+    expect(updateRoutine(S, 'old', { exercises: [{ exercise: 'cBike', reps: 12 }] }).routine.ex[0]).toMatchObject({ reps: 12, mode: 'reps' })
   })
 })
 
