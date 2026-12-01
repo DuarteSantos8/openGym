@@ -1,9 +1,11 @@
 # Web baseline acceptance — candidate d06537760
 
-Date: 2026-11-30. Status: **WEB BASELINE ACCEPTED** (local green-except-documented Windows
-artifacts + CI green on the exact SHA). Hosted acceptance scope is **BLOCKED** pending owner
-resources; this is not a production release authorization. The `ironvane-baseline-1` tag is
-proposed on this revision and awaits owner approval; no tag has been pushed.
+Date: 2026-11-30. Status: **WEB BASELINE ACCEPTED** for the local + CI scope on `d06537760`
+(local green-except-documented Windows artifacts + CI green on the exact SHA). One E2E defect
+(guest-10) is present on `d06537760` and fixed in PR #174, pending merge. Hosted acceptance scope
+is **BLOCKED** pending owner resources; this is not a production release authorization. The
+`ironvane-baseline-1` tag is proposed on the candidate **after #174 and #175 merge** (not on bare
+`d06537760`), and awaits owner approval; no tag has been pushed.
 
 ## Candidate and CI
 
@@ -52,7 +54,7 @@ These are recorded honestly, not skipped silently; CI green on the exact SHA is 
 A small test-portability PR (normalize separators in test helpers, guard POSIX-only cases) is a
 backlog proposal for the owner, not started.
 
-### E2E failures resolved
+### E2E failures
 
 1. `iphone-webkit` learn-ladders "marks a rung reached": timeout under load; **passed on isolated
    rerun**. Classified flake; both runs recorded, no retry-hiding.
@@ -60,10 +62,11 @@ backlog proposal for the owner, not started.
    uncaught page error "Fetch API cannot load .../api/data due to access control checks."
    Root-caused: a push whose failure handling threw mid-teardown leaked an unhandled rejection
    through dropped `pushState` promises (pagehide flush, debounce timer, the `.finally` follow-up).
-   WebKit cancels the in-flight PUT on navigation. **Fixed in PR #174** (`next/push-flush-catch`):
-   the push boundary keeps its never-throws contract and marks the copy owed; regression
-   `useStore.push-teardown.test.jsx`; the E2E passes with the change. All recorded GET/PUT
-   `/api/data` returned 200 (no data loss).
+   WebKit cancels the in-flight PUT on navigation. **Present on `d06537760`; fixed in PR #174**
+   (`next/push-flush-catch`, pending merge): the push boundary keeps its never-throws contract and
+   marks the copy owed; regression `useStore.push-teardown.test.jsx`; the E2E passes with the
+   change. All recorded GET/PUT `/api/data` returned 200 (no data loss). The baseline tag is
+   proposed on the post-merge candidate so the tagged revision carries the fix.
 
 ## Independent review
 
@@ -89,5 +92,6 @@ instruction; Stripe/paywall parked.
 ## Gate
 
 WEB BASELINE ACCEPTED for the local + CI scope above. Production promotion is separate and NOT
-authorized. Tag `ironvane-baseline-1` proposed on `d06537760` (or the merged candidate the owner
-chooses after #174/#175); owner approves and pushes.
+authorized. Tag `ironvane-baseline-1` proposed on the candidate after #174 and #175 merge (so the
+tagged revision carries the guest-10 fix and the mannequin guide-fallback); owner approves and
+pushes. Bare `d06537760` is not tagged while the guest-10 defect is present on it.

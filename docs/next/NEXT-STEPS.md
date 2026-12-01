@@ -36,8 +36,10 @@ they disagree with this block, this block wins. Acceptance evidence: `docs/accep
 
 **Do NOT merge (superseded or deployment-only):** `redesign/3-workout-logging`,
 `redesign/5-exercise-sheet-accessibility-final`, `redesign/5-review-polish`,
-`redesign/7-workout-accessibility`, `redesign/7-workout-accessibility-final` (their diff against
-main deletes ~129k lines of the merged EP wave); `next/EP24-learn-sessions`,
+`redesign/7-workout-accessibility`, `redesign/7-workout-accessibility-final` (stale branches
+whose unique content is already on main or contradicts it, verified by scoped diff review; a
+two-dot diff against current main shows ~129k deletions only because main advanced far past their
+base, not because merging them would wipe the EP wave); `next/EP24-learn-sessions`,
 `next/EP24-glossary-accessibility`, `next/EP19-account-follow-ups`, `next/EP06-nutrition-sync-review`,
 `next/EP19-guest-privacy-followup`, `next/EP19-cutover-prep-4`, `next/integration-20261115`,
 `next/ready-20261114` (patch-equivalent or historic); `next/cloud-preview` (deployment branch,
