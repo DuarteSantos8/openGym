@@ -6532,4 +6532,13 @@ export default {
   "Your data is over the account sync limit, so changes stay on this device until it is smaller.": "Jūsų duomenys viršija paskyros sinchronizavimo ribą, todėl pakeitimai lieka šiame įrenginyje, kol duomenų sumažės.",
   "Could not read this OpenNutriTracker export.": "Nepavyko perskaityti šio iš „OpenNutriTracker“ eksportuoto failo.",
   "Added: {0}. Updated: {1}. Unchanged: {2}.": "Pridėta: {0}. Atnaujinta: {1}. Nepakeista: {2}.",
+  "Add to history": "Pridėti į istoriją",
+  "Added to history.": "Pridėta į istoriją.",
+  "Already in your history.": "Jau yra istorijoje.",
+  "The file stays on your device. Confirm to add it as an activity in your history.": "Failas lieka įrenginyje. Patvirtinkite, kad pridėtumėte jį kaip veiklą į istoriją.",
+  "{0} activities found. Only the first one is added to your history.": "Rasta veiklų: {0}. Į istoriją pridedama tik pirmoji.",
+  "Water": "Vanduo",
+  "Add water": "Pridėti vandens",
+  "No water logged for this day.": "Šiai dienai vanduo neužregistruotas.",
+  "Water deleted": "Vanduo ištrintas",
 }

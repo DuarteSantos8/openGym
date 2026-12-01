@@ -53,7 +53,7 @@ describe('Add-on lab is opt-in and read-only', () => {
     expect(host.textContent).toContain('ADDON_NUTRITION=1')
     expect(host.querySelector('button[data-lookup]').disabled).toBe(true)
     expect(mocks.calls).toEqual([])
-    expect(host.textContent).toContain('preview only')
+    expect(host.textContent).toContain('The file stays on your device.')
   })
 
   it('lookup is user-initiated and displays data without saving to workout state', async () => {

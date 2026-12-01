@@ -6539,4 +6539,13 @@ export default {
   "Your data is over the account sync limit, so changes stay on this device until it is smaller.": "Az adataid meghaladják a fiók szinkronizálási korlátját, ezért a módosítások ezen az eszközön maradnak, amíg kisebbek nem lesznek.",
   "Could not read this OpenNutriTracker export.": "Nem sikerült beolvasni ezt az OpenNutriTracker-exportot.",
   "Added: {0}. Updated: {1}. Unchanged: {2}.": "Hozzáadva: {0}. Frissítve: {1}. Változatlan: {2}.",
+  "Add to history": "Hozzáadás az előzményekhez",
+  "Added to history.": "Hozzáadva az előzményekhez.",
+  "Already in your history.": "Már szerepel az előzményekben.",
+  "The file stays on your device. Confirm to add it as an activity in your history.": "A fájl az eszközön marad. Erősítsd meg, hogy aktivitásként hozzáadd az előzményekhez.",
+  "{0} activities found. Only the first one is added to your history.": "{0} aktivitás található. Csak az első kerül az előzményeid közé.",
+  "Water": "Víz",
+  "Add water": "Víz hozzáadása",
+  "No water logged for this day.": "Erre a napra nincs rögzítve víz.",
+  "Water deleted": "Víz törölve",
 }

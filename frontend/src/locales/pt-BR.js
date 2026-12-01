@@ -4,6 +4,11 @@
 import pt from './pt.js'
 
 export const PT_BR_OVERRIDES = {
+  // Hydration: pt-PT uses registada/eliminada (European); Brazilian wording is overridden here.
+  "No water logged for this day.": "Nenhuma água registrada neste dia.",
+  "Water deleted": "Água excluída",
+  // Activity import: pt-PT uses ficheiro (European); Brazilian wording is overridden here. Sport is already overridden below.
+  "The file stays on your device. Confirm to add it as an activity in your history.": "O arquivo permanece no seu dispositivo. Confirme para adicioná-lo como atividade ao seu histórico.",
   "Rep": "Repetição",
   "One complete movement of an exercise: down and up once in a squat is one rep.": "Um movimento completo de um exercício: descer e subir uma vez em um agachamento é uma repetição.",
   "Set": "Série",

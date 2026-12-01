@@ -6536,4 +6536,13 @@ export default {
   "Your data is over the account sync limit, so changes stay on this device until it is smaller.": "Twoje dane przekraczają limit synchronizacji konta, więc zmiany zostaną na tym urządzeniu, dopóki nie będą mniejsze.",
   "Could not read this OpenNutriTracker export.": "Nie udało się odczytać tego pliku wyeksportowanego z OpenNutriTracker.",
   "Added: {0}. Updated: {1}. Unchanged: {2}.": "Dodano: {0}. Zaktualizowano: {1}. Bez zmian: {2}.",
+  "Add to history": "Dodaj do historii",
+  "Added to history.": "Dodano do historii.",
+  "Already in your history.": "Już w twojej historii.",
+  "The file stays on your device. Confirm to add it as an activity in your history.": "Plik pozostaje na twoim urządzeniu. Potwierdź, aby dodać go jako aktywność do historii.",
+  "{0} activities found. Only the first one is added to your history.": "Znaleziono aktywności: {0}. Do historii dodawana jest tylko pierwsza.",
+  "Water": "Woda",
+  "Add water": "Dodaj wodę",
+  "No water logged for this day.": "Brak zapisanej wody w tym dniu.",
+  "Water deleted": "Woda usunięta",
 }

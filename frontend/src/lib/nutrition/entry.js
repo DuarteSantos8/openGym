@@ -3,7 +3,7 @@ import { sourceSnapshot as copySourceSnapshot, sourceFingerprint } from './food-
 export const NUTRIENTS = ['energyKcal', 'proteinG', 'carbohydrateG', 'fatG']
 export const MEALS = ['breakfast', 'lunch', 'dinner', 'snack']
 const uuid = /^[\da-f]{8}-[\da-f]{4}-4[\da-f]{3}-[89ab][\da-f]{3}-[\da-f]{12}$/i
-function entryId() {
+export function entryId() {
   if (typeof crypto.randomUUID === 'function') return crypto.randomUUID()
   // Plain HTTP LAN origins expose secure entropy, but not the randomUUID convenience API.
   const bytes = crypto.getRandomValues(new Uint8Array(16))

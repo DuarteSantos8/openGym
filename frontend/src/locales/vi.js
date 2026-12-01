@@ -6502,4 +6502,13 @@ export default {
   "Your data is over the account sync limit, so changes stay on this device until it is smaller.": "Dữ liệu của bạn vượt quá giới hạn đồng bộ của tài khoản, nên các thay đổi sẽ ở lại trên thiết bị này cho đến khi nhỏ hơn.",
   "Could not read this OpenNutriTracker export.": "Không đọc được tệp xuất này của OpenNutriTracker.",
   "Added: {0}. Updated: {1}. Unchanged: {2}.": "Đã thêm: {0}. Đã cập nhật: {1}. Không đổi: {2}.",
+  "Add to history": "Thêm vào lịch sử",
+  "Added to history.": "Đã thêm vào lịch sử.",
+  "Already in your history.": "Đã có trong lịch sử.",
+  "The file stays on your device. Confirm to add it as an activity in your history.": "Tệp vẫn trên thiết bị của bạn. Xác nhận để thêm nó như một hoạt động vào lịch sử.",
+  "{0} activities found. Only the first one is added to your history.": "Tìm thấy {0} hoạt động. Chỉ hoạt động đầu tiên được thêm vào lịch sử của bạn.",
+  "Water": "Nước",
+  "Add water": "Thêm nước",
+  "No water logged for this day.": "Chưa ghi nhận nước cho ngày này.",
+  "Water deleted": "Đã xóa nước",
 };

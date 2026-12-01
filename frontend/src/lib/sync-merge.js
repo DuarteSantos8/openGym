@@ -721,7 +721,7 @@ function applyDeletions(S, deleted) {
 // merge of their own are not stamped here; a field nobody stamped follows the newer copy, as before.
 // Optional records retain their field evidence even while deleted. Consumers MUST use
 // visibleOptionalEntries, not read these arrays directly. See DATA_CONTRACTS.md.
-export const OPTIONAL_COLLECTIONS = ['nutritionEntries', 'importedActivities', 'providerLinks']
+export const OPTIONAL_COLLECTIONS = ['nutritionEntries', 'importedActivities', 'providerLinks', 'hydrationEntries']
 const optionalKey = k => !['__proto__', 'constructor', 'prototype'].includes(k)
 const optionalTime = v => typeof v === 'number' && Number.isFinite(v) && v > 0 ? v : 0
 const optionalRows = xs => list(xs).filter(x => isMap(x) && typeof x.id === 'string' && x.id.length > 0 && optionalKey(x.id))
@@ -1455,6 +1455,8 @@ export function localExtras(local, server) {
   const routines = list(local?.routines).filter(r => r && r.id != null && !ids('routines').has(r.id)).length
   // Adoption offers visible guest foods only; retained deletion evidence is still profile data.
   const nutritionEntries = visibleOptionalEntries(local, 'nutritionEntries').filter(e => !ids('nutritionEntries').has(e.id)).length
+  const serverWaterIds = ids('hydrationEntries')
+  const hydrationEntries = visibleOptionalEntries(local, 'hydrationEntries').filter(e => !serverWaterIds.has(e.id)).length
   const keysNew = f => Object.entries(isMap(local?.[f]) ? local[f] : {})
     .filter(([k, v]) => v != null && !(Array.isArray(v) && !v.length) && !(isMap(server?.[f]) && k in server[f])).length
   const measured = new Set(list(server?.measurements).map(e => e?.d))
@@ -1468,6 +1470,7 @@ export function localExtras(local, server) {
     customEx: list(local?.customEx).filter(e => e && !ex.has(e.id)).length,
     ...(routines ? { routines } : {}),
     ...(nutritionEntries ? { nutritionEntries } : {}),
+    ...(hydrationEntries ? { hydrationEntries } : {}),
     ...(setup ? { setup } : {}),
   }
 }

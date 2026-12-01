@@ -6583,4 +6583,13 @@ export default {
   "Your data is over the account sync limit, so changes stay on this device until it is smaller.": "Dina data överskrider kontots synkgräns, så ändringarna stannar på den här enheten tills de är mindre.",
   "Could not read this OpenNutriTracker export.": "Det gick inte att läsa den här exportfilen från OpenNutriTracker.",
   "Added: {0}. Updated: {1}. Unchanged: {2}.": "Tillagda: {0}. Uppdaterade: {1}. Oförändrade: {2}.",
+  "Add to history": "Lägg till i historik",
+  "Added to history.": "Tillagd i historik.",
+  "Already in your history.": "Redan i din historik.",
+  "The file stays on your device. Confirm to add it as an activity in your history.": "Filen stannar på din enhet. Bekräfta för att lägga till den som en aktivitet i din historik.",
+  "{0} activities found. Only the first one is added to your history.": "{0} aktiviteter hittades. Bara den första läggs till i din historik.",
+  "Water": "Vatten",
+  "Add water": "Lägg till vatten",
+  "No water logged for this day.": "Inget vatten registrerat denna dag.",
+  "Water deleted": "Vatten borttaget",
 }

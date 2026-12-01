@@ -6533,4 +6533,13 @@ export default {
   "Your data is over the account sync limit, so changes stay on this device until it is smaller.": "Ваші дані перевищують ліміт синхронізації облікового запису, тому зміни залишаться на цьому пристрої, доки обсяг не зменшиться.",
   "Could not read this OpenNutriTracker export.": "Не вдалося прочитати цей файл експорту OpenNutriTracker.",
   "Added: {0}. Updated: {1}. Unchanged: {2}.": "Додано: {0}. Оновлено: {1}. Без змін: {2}.",
+  "Add to history": "Додати до історії",
+  "Added to history.": "Додано до історії.",
+  "Already in your history.": "Вже у вашій історії.",
+  "The file stays on your device. Confirm to add it as an activity in your history.": "Файл залишається на вашому пристрої. Підтвердьте, щоб додати його як активність до історії.",
+  "{0} activities found. Only the first one is added to your history.": "Знайдено активностей: {0}. До історії додається лише перша.",
+  "Water": "Вода",
+  "Add water": "Додати воду",
+  "No water logged for this day.": "За цей день воду не записано.",
+  "Water deleted": "Воду видалено",
 }

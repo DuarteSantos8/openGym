@@ -43,6 +43,10 @@ export function syncFingerprint(S) {
   }
   const rest = {}
   for (const f of Object.keys(S || {}).sort()) if (!NOT_CONTENT.has(f)) rest[f] = S[f]
+  // Hydration delete and undo change only their stamps. Count them without changing saved
+  // fingerprints for profiles that already have tombstones from older collections.
+  const waterDeleted = S?.deleted?.hydrationEntries
+  if (waterDeleted && Object.keys(waterDeleted).length) rest['deleted:hydrationEntries'] = waterDeleted
   fp.s = hash(rest)
   return fp
 }

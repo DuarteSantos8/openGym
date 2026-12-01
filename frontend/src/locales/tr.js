@@ -6536,4 +6536,13 @@ export default {
   "Your data is over the account sync limit, so changes stay on this device until it is smaller.": "Verileriniz hesap eşitleme sınırını aşıyor, bu yüzden değişiklikler küçülene kadar bu cihazda kalır.",
   "Could not read this OpenNutriTracker export.": "Bu OpenNutriTracker dışa aktarım dosyası okunamadı.",
   "Added: {0}. Updated: {1}. Unchanged: {2}.": "Eklenen: {0}. Güncellenen: {1}. Değişmeyen: {2}.",
+  "Add to history": "Geçmişe ekle",
+  "Added to history.": "Geçmişe eklendi.",
+  "Already in your history.": "Zaten geçmişinizde.",
+  "The file stays on your device. Confirm to add it as an activity in your history.": "Dosya cihazınızda kalır. Geçmişinize bir aktivite olarak eklemek için onaylayın.",
+  "{0} activities found. Only the first one is added to your history.": "{0} aktivite bulundu. Geçmişinize yalnızca ilki eklenir.",
+  "Water": "Su",
+  "Add water": "Su ekle",
+  "No water logged for this day.": "Bu gün için su kaydedilmedi.",
+  "Water deleted": "Su silindi",
 }
