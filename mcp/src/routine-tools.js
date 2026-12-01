@@ -15,6 +15,9 @@ import { localUid, invalidate, withProfile, currentProfile } from './state.js'
 import { apiConfig, apiFetch, profilePaths } from './api-client.js'
 import { savesOf, WRITE_LIMIT } from './write-tools.js'
 import { createRoutine, updateRoutine, removeRoutine, routineWeekdays, ROUTINE_LIMITS, WEEKDAYS } from '../../frontend/src/lib/routine-write.js'
+import { POLICIES, MAX_TRIPLE_SETS } from '../../frontend/src/lib/progression.js'
+import { MAX_PYRAMID_SETS, PYRAMID_MAX } from '../../frontend/src/lib/pyramid.js'
+import { MAX_OWN_WARMUPS, OWN_PCT_MAX, OWN_REPS_MAX } from '../../frontend/src/lib/warmup-ramp.js'
 
 const MAX_ATTEMPTS = 3
 const fail = (code, message) => Object.assign(new Error(message), { code })
@@ -83,6 +86,17 @@ const exerciseSchema = z.object({
   weight: z.number().min(0).optional().describe('Planned load in `unit`; omit or 0 to start from what the user lifted last time.'),
   rest_sec: z.number().int().min(0).max(ROUTINE_LIMITS.maxRestSec).optional().describe('Rest after each set, seconds. 0 or omitted: the global rest timer.'),
   note: z.string().max(ROUTINE_LIMITS.maxNote).optional().describe('A note shown with this exercise in the workout.'),
+  progression: z.enum(POLICIES).optional().describe('This exercise\'s progression rule, over the routine\'s: off, linear, greyskull, double (climb reps_min..reps, then add weight), steady, triple (then sets, up to sets_max), undulating, density, ladder; time for a hold. Omit to follow the routine.'),
+  step: z.number().gt(0).max(100).optional().describe('How much weight goes on when it progresses, in `unit` (seconds for a hold); back-off sets step down by it too. Omit for the exercise\'s default.'),
+  reps_min: z.number().int().min(1).max(ROUTINE_LIMITS.maxReps).optional().describe('Bottom of the rep range for double, steady or triple progression; `reps` is the top. Must be below reps.'),
+  sets_max: z.number().int().min(1).max(MAX_TRIPLE_SETS).optional().describe('Triple progression: the most sets it adds up to before the weight goes up.'),
+  backoff: z.boolean().optional().describe('Back-off sets: `weight` is the top set and every set after it is one `step` lighter (26 → 24 → 22 with a 2 kg step). Loaded rep exercises only. false switches it off.'),
+  pyramid: z.array(z.union([z.number().int().min(1).max(ROUTINE_LIMITS.maxReps), z.literal(PYRAMID_MAX)])).max(MAX_PYRAMID_SETS).optional().describe('One rep target per set, in order ("max" = as many as possible); replaces sets × reps and is never progressed. [] switches it off.'),
+  pyramid_weight: z.array(z.number().min(0)).max(MAX_PYRAMID_SETS).optional().describe('With pyramid: each set\'s weight in `unit`, same length, 0 = from that set last time. This is how sets with different weights are planned.'),
+  warmup: z.union([z.enum(['auto', 'none']), z.array(z.union([
+    z.object({ percent: z.number().min(0).max(OWN_PCT_MAX), reps: z.number().int().min(1).max(OWN_REPS_MAX) }),
+    z.object({ bar: z.literal(true), reps: z.number().int().min(1).max(OWN_REPS_MAX) }),
+  ])).min(1).max(MAX_OWN_WARMUPS)]).optional().describe('Warm-up sets before the work sets: "auto" (the app ramps up from the work weight), "none", or your own rows as a share of the work weight ({ percent: 50, reps: 5 }, { bar: true, reps: 10 } for the empty bar), rounded to the gym\'s plates.'),
 })
 const weekdaysSchema = z.array(z.enum(WEEKDAYS)).max(7)
 
@@ -92,6 +106,7 @@ export const createRoutineTool = {
     'Create a routine in the user\'s openGym plan (it syncs to all their devices), e.g. "squat 5 × 5 at 100 kg, plank 3 × 60 s, Tuesdays and Fridays".',
     'Exercises are matched against the library like log_workout: when a name matches several or none, nothing is saved and `problems` lists candidates to put to the user.',
     'Each exercise starts the way picking it in the app starts it; only what you pass is set on top. `weekdays` puts it on those days of the weekly plan, next to whatever is planned there already.',
+    'Per exercise you can also set how it trains, as its settings sheet in the app does: progression rule, step, rep range (reps_min..reps), back-off sets, a pyramid with a weight per set, and warm-ups. A setting the exercise cannot take comes back in `problems`, never saved and ignored.',
     'Call with dry_run: true first when you interpreted anything, show the preview, and save once the user agrees.',
   ].join(' '),
   schema: {
@@ -111,7 +126,7 @@ export const createRoutineTool = {
 export const updateRoutineTool = {
   name: 'update_routine',
   description: [
-    'Change a routine: rename it, replace its exercise list, append exercises, or move it to other weekdays. Use routine_id from list_routines.',
+    'Change a routine: rename it, replace its exercise list, append exercises, change how an exercise trains (progression, step, rep range, back-off, pyramid, warm-ups), or move it to other weekdays. Use routine_id from list_routines.',
     '`exercises` is the whole new list in order; an exercise named again keeps everything its slot had (rest, warm-ups, progression, notes) except what you pass. `add_exercises` appends. `weekdays` is every day it should be on (it leaves the others); omit it to leave the schedule alone.',
     'Pass expected_revision (from get_routine) when the user confirmed a change against what they saw: if the profile moved since, nothing is saved and you get a conflict to read again.',
   ].join(' '),

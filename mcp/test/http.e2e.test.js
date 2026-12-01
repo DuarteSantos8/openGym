@@ -166,6 +166,31 @@ describe.skipIf(!HAVE_API)('MCP over HTTP with scoped tokens', () => {
     await client.close()
   })
 
+  // The tool schema is a zod object, which drops keys it does not list without a word: a field
+  // routine-write.js understands but the schema forgot would be lost between client and profile.
+  test('how an exercise trains survives the trip: back-off, rule and range, pyramid, warm-ups', async () => {
+    const { token } = await makeToken(B, { plans: 'apply' })
+    const client = await connect(token)
+    const made = await call(client, 'create_routine', { name: 'Arms', exercises: [
+      { exercise: 'bench press', sets: 3, reps: 8, reps_min: 6, weight: 26, step: 2, progression: 'double', backoff: true, warmup: [{ bar: true, reps: 10 }, { percent: 60, reps: 5 }] },
+      { exercise: 'barbell curl', pyramid: [10, 8, 6], pyramid_weight: [30, 32.5, 35], warmup: 'none' },
+    ] })
+    expect(made.saved).toBe(true)
+    const S = stored(B)
+    const [bench, curl] = S.routines.find(r => r.name === 'Arms').ex
+    expect(bench).toMatchObject({ prog: 'double', repsMin: 6, reps: 8, inc: 2, backoff: true, warmup: 'own', warmupRows: [{ wb: true, r: 10 }, { wp: 60, r: 5 }] })
+    expect(curl).toMatchObject({ pyramid: [10, 8, 6], pyramidWeight: [30, 32.5, 35], sets: 3, warmup: 'none' })
+    // Read back the way a client sees it, so it can tell what is planned before it changes it.
+    const got = await call(client, 'get_routine', { routine_id: made.routine.id })
+    expect(got.exercises[0]).toMatchObject({ backoff: true, policy: 'double', reps_min: 6, increment: 2, warmup: [{ bar: true, reps: 10 }, { percent: 60, reps: 5 }] })
+    expect(got.exercises[1]).toMatchObject({ pyramid: [10, 8, 6], pyramid_weight: [30, 32.5, 35], warmup: 'none' })
+    // A setting the exercise cannot take is refused with nothing saved.
+    const refused = await call(client, 'update_routine', { routine_id: made.routine.id, exercises: [{ exercise: 'push up', backoff: true }] })
+    expect(refused.saved).toBe(false)
+    expect(refused.problems[0].field).toBe('exercises[0].backoff')
+    await client.close()
+  })
+
   test('workouts at apply: log_workout goes through the token route', async () => {
     const { token } = await makeToken(B, { workouts: 'apply' })
     const client = await connect(token)
