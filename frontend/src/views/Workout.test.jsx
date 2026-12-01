@@ -7,6 +7,7 @@ import { api, beacon } from '../lib/api.js'
 import { nextPrescription } from '../lib/progression.js'
 import { buildCombinedEntries } from '../lib/session-merge.js'
 import { buildCompletedWorkout } from '../lib/finish-workout.js'
+import { supersetTransitionRest } from '../lib/supersetFlow.js'
 import { isWarmupRow } from '../lib/workout-model.js'
 import { discardedFor } from '../lib/watch-sync.js'
 import { finishWorkout, finishWorkoutSheet } from '../sheets.jsx'
@@ -1151,6 +1152,55 @@ describe('progression guidance', () => {
     expect(JSON.stringify(mocks.S.active.entries[0])).toBe(firstBefore)
     expect(mocks.S.active.entries[1].target.prog).toBe('double')
     expect(mocks.S.active.cur).toBe(0)
+  })
+
+  it('keeps transition rest after editing both active superset members', async () => {
+    const plan = { policy: 'linear', kind: 'up', weight: 62.5, why: ['Every rep last time. {0} {1} more.', 2.5, 'kg'] }
+    const entries = [0, 1].map(() => exercise('plain-bench', [true, false], {
+      sg: 'group', plan, target: { mode: 'reps', sets: 2, reps: 8, weight: 60, sgGap: 15 },
+    }))
+    await mount(entries)
+    for (const index of [0, 1]) {
+      const logged = structuredClone(mocks.S.active.entries[index].sets[0])
+      await pressProgression(index)
+      const save = mocks.exConfigSheet.mock.calls.at(-1)[2]
+      await act(async () => save({ mode: 'reps', sets: 2, reps: 10, weight: 60, prog: 'double', repsMin: 6 }))
+      expect(mocks.S.active.entries[index].target.sgGap).toBe(15)
+      expect(mocks.S.active.entries[index].sets[0]).toEqual(logged)
+      expect(mocks.S.active.entries[index].target.reps).toBe(10)
+      await rerender()
+    }
+  })
+
+  it('keeps hidden transition rest inactive after editing every circuit member', async () => {
+    const plan = { policy: 'linear', kind: 'up', weight: 62.5, why: ['Every rep last time. {0} {1} more.', 2.5, 'kg'] }
+    const meta = { sgName: 'Circuit', sgRest: 90, sgGap: 15, sgCircuit: { mode: 'circuit', rounds: 2, gap: 5 } }
+    const entries = [0, 1].map(() => exercise('plain-bench', [false, false], {
+      sg: 'group', plan, target: { mode: 'reps', sets: 2, reps: 8, weight: 60, ...meta },
+    }))
+    // Another unit keeps the optional circuit player from opening automatically.
+    await mount([...entries, exercise('plain-bench', [false])])
+    for (const index of [0, 1]) {
+      await pressProgression(index)
+      const save = mocks.exConfigSheet.mock.calls.at(-1)[2]
+      await act(async () => save({ mode: 'reps', sets: 2, reps: 10, weight: 60, prog: 'double', repsMin: 6 }))
+      await rerender()
+    }
+    const active = mocks.S.active.entries
+    active[0].sets[0].done = true
+    expect(supersetTransitionRest(active, [0, 1], 0)).toBe(0)
+    active.slice(0, 2).forEach(entry => expect(entry.target).toMatchObject(meta))
+  })
+
+  it.each([false, true])('uses current group membership and gap when settings save (ungroup=%s)', async ungroup => {
+    const plan = { policy: 'linear', kind: 'up', weight: 62.5, why: ['Every rep last time. {0} {1} more.', 2.5, 'kg'] }
+    await mount([exercise('plain-bench', [false], { sg: 'group', plan, target: { mode: 'reps', sets: 1, reps: 8, weight: 60, sgGap: 15 } })])
+    await pressProgression()
+    const save = mocks.exConfigSheet.mock.calls.at(-1)[2]
+    mocks.S.active.entries[0].target.sgGap = 30
+    if (ungroup) delete mocks.S.active.entries[0].sg
+    await act(async () => save({ mode: 'reps', sets: 1, reps: 10, weight: 60 }))
+    expect(mocks.S.active.entries[0].target.sgGap).toBe(ungroup ? undefined : 30)
   })
 
   it('does not save into a different duplicate occurrence after the entry list shifts', async () => {

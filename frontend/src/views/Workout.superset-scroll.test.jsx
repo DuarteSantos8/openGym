@@ -180,6 +180,42 @@ describe('the superset card after a rating', () => {
     expect(mocks.startRest).toHaveBeenLastCalledWith(90, 1, { forSet: 0, rest: 'superset' })
   })
 
+  it.each([null, 'running', 'paused', 'ready'])('rechecking respects explicit rest with timer %s', async state => {
+    const entries = superset()
+    entries[0].target.sgGap = entries[1].target.sgGap = 15
+    entries[0].sets[0].restSec = 25
+    await mount(entries)
+    await press(container.querySelector('[role="checkbox"]'))
+    await rerender()
+    await press(container.querySelector('[role="checkbox"]'))
+    await rerender()
+    const timer = state ? { left: state === 'ready' ? 0 : 40, total: 40, paused: state === 'paused', ready: state === 'ready' } : null
+    mocks.timer = timer
+    mocks.startRest.mockClear()
+    const cur = mocks.S.active.cur
+    await press(container.querySelector('[role="checkbox"]'))
+    expect(mocks.S.active.cur).toBe(cur)
+    if (state === 'running' || state === 'paused') {
+      expect(mocks.startRest).not.toHaveBeenCalled()
+      expect(mocks.timer).toEqual(timer)
+    } else expect(mocks.startRest).toHaveBeenLastCalledWith(25, 0, { forSet: 0, rest: 'superset' })
+  })
+
+  it('rechecking a No timer set never substitutes the partner gap', async () => {
+    const entries = superset()
+    entries[0].target.sgGap = entries[1].target.sgGap = 15
+    entries[0].sets[0].restSec = 0
+    await mount(entries)
+    await press(container.querySelector('[role="checkbox"]'))
+    await rerender()
+    await press(container.querySelector('[role="checkbox"]'))
+    await rerender()
+    mocks.startRest.mockClear()
+    await press(container.querySelector('[role="checkbox"]'))
+    // startRest(0) is the existing store API's no-countdown behavior.
+    expect(mocks.startRest.mock.calls.every(([seconds]) => seconds === 0)).toBe(true)
+  })
+
   it.each([false, true])('does not shorten a running or paused round rest after B then A (paused=%s)', async paused => {
     const entries = superset()
     entries[0].target.sgGap = entries[1].target.sgGap = 15

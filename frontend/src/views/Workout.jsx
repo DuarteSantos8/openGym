@@ -2046,7 +2046,13 @@ function ActiveWorkout() {
         // The sheet may outlive its workout or entry. Never apply its result to whatever later
         // happens to occupy the same index.
         if (!activeEntry || activeEntry.id !== entryId) return
-        const full = { ...cfg, id: activeEntry.id }
+        // Group settings belong to the live entry, not the exercise settings sheet.
+        const tg = activeEntry.target || {}
+        const full = { ...cfg, id: activeEntry.id, ...(activeEntry.sg ? {
+          sgName: tg.sgName, sgRest: tg.sgRest,
+          ...(tg.sgGap ? { sgGap: tg.sgGap } : {}),
+          ...(tg.sgCircuit ? { sgCircuit: tg.sgCircuit } : {}),
+        } : {}) }
         // The weight the sheet showed is today's. Left as it was, it is not an edit of the plan's:
         // stamped as the plan, a later edit of the reps would restart from today's load as though
         // it had been typed in (nextPrescription), so the plan keeps its own.
@@ -2321,8 +2327,8 @@ function ActiveWorkout() {
       // still the rest you are in, held on purpose, and a re-check leaves it as it is.
       const partnerRest = supersetTransitionRest(fresh.entries, freshUnit, idx)
       if (!progress.isNew) {
-        // Rechecking a set must not replay its partner transition or replace another rest.
-        if (partnerRest > 0) return
+        // Rechecking must not replay the partner gap; explicit set rest still follows restOnRecheck.
+        if (partnerRest > 0 && ownRest == null) return
         const rest = useUI.getState().timer
         if (restOnRecheck({ timerRunning: !!(rest && !rest.ready), unitDone: freshUnitDone, lastUnit: freshWorkoutDone })) startRest(restAfter, idx, { forSet: i, rest: restKindAfter({ row: fresh.entries[idx].sets[i], unitDone: freshUnitDone, superset: (freshUnit?.length || 0) > 1 }) })
         return
