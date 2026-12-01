@@ -91,7 +91,9 @@ export function registerCustom(list) {
     const builtIn = CATALOGUE.find(ex => ex.id === id)
     if (builtIn) EXIDX[id] = builtIn
   })
-  const xs = (Array.isArray(list) ? list : []).filter(e => e && e.id != null)
+  // An id the index holds as a drawing alias (read-only) or `__proto__` cannot be one of the user's:
+  // writing it throws, or swaps the index's prototype, for every reader of this module.
+  const xs = (Array.isArray(list) ? list : []).filter(e => e && e.id != null && String(e.id) !== '__proto__' && !Object.hasOwn(EXALIAS, String(e.id)))
   customIds = new Set(xs.map(e => e.id))
   xs.forEach(e => { EXIDX[e.id] = e })
 }

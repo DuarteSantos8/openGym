@@ -166,6 +166,64 @@ describe.skipIf(!HAVE_API)('MCP over HTTP with scoped tokens', () => {
     await client.close()
   })
 
+  test('plans at apply: create_routine makes an exercise of the user\'s own without logging a session', async () => {
+    const { token } = await makeToken(A, { plans: 'apply' })
+    const client = await connect(token)
+    const ask = { name: 'Baseline test', exercises: [{ exercise: 'Tindeq 20 mm HC max (L)', create_custom: true, body_part: 'lower arms', sets: 3, seconds: 5 }] }
+    const preview = await call(client, 'create_routine', { ...ask, dry_run: true })
+    expect(preview).toMatchObject({ saved: false, dry_run: true })
+    expect(preview.would_save.new_custom_exercises).toEqual([expect.objectContaining({ name: 'Tindeq 20 mm HC max (L)', body_part: 'lower arms' })])
+    expect(stored(A).routines.map(r => r.name)).not.toContain('Baseline test')
+
+    const made = await call(client, 'create_routine', ask)
+    expect(made.saved).toBe(true)
+    const own = made.new_custom_exercises[0]
+    expect(made.routine.exercises[0]).toMatchObject({ id: own.id, name: 'Tindeq 20 mm HC max (L)' })
+    const S = stored(A)
+    expect(S.customEx.map(c => c.id)).toContain(own.id)
+    expect(S.workouts).toHaveLength(1)
+    await client.close()
+  })
+
+  test('create_exercise: under workouts or plans at apply, no routine and no session', async () => {
+    const { token } = await makeToken(B, { workouts: 'apply' })
+    const client = await connect(token)
+    expect((await client.listTools()).tools.map(t => t.name)).toContain('create_exercise')
+    const ask = { name: 'Tindeq 20 mm HC max (R)', body_part: 'lower arms', description: 'Half crimp, 5 s.' }
+    const preview = await call(client, 'create_exercise', { ...ask, dry_run: true })
+    expect(preview).toMatchObject({ saved: false, dry_run: true, would_save: { exercise: { name: 'Tindeq 20 mm HC max (R)', body_part: 'lower arms', equipment: 'custom' } } })
+    expect(stored(B).customEx || []).toHaveLength(0)
+
+    const made = await call(client, 'create_exercise', ask)
+    expect(made.saved).toBe(true)
+    const S = stored(B)
+    expect(S.customEx).toEqual([expect.objectContaining({ id: made.exercise.id, n: 'Tindeq 20 mm HC max (R)', desc: 'Half crimp, 5 s.' })])
+    expect(S.workouts).toHaveLength(1)
+    expect(S.routines).toHaveLength(1)
+    // Asked again in another case: refused with the id, nothing saved twice.
+    const again = await call(client, 'create_exercise', { name: 'tindeq 20 mm hc max (r)' })
+    expect(again).toMatchObject({ saved: false, problems: [{ field: 'name', candidates: [{ id: made.exercise.id }] }] })
+    expect(stored(B).customEx).toHaveLength(1)
+    await client.close()
+    // Plans alone may make one too; seeing only is not enough.
+    expect((await (await connect((await makeToken(A, { plans: 'apply' })).token)).listTools()).tools.map(t => t.name)).toContain('create_exercise')
+    expect((await (await connect((await makeToken(A, { plans: 'view', workouts: 'view' })).token)).listTools()).tools.map(t => t.name)).not.toContain('create_exercise')
+  })
+
+  test('create_exercise matches names as log_workout does, and a cardio one of the user\'s own plans in minutes', async () => {
+    const client = await connect((await makeToken(A, { plans: 'apply' })).token)
+    expect(await call(client, 'create_exercise', { name: 'skull crusher', body_part: 'upper arms', dry_run: true })).toMatchObject({ saved: false, problems: [{ field: 'name', candidates: [{ id: '0060' }] }] })
+    const near = await call(client, 'create_exercise', { name: 'dragon flag', body_part: 'waist', primary_muscles: ['abs'], dry_run: true })
+    expect(near.would_save).toMatchObject({ exercise: { name: 'dragon flag', primary_muscles: ['abs'] }, close_matches: [{ id: '4982' }] })
+    const bike = await call(client, 'create_exercise', { name: 'Assault bike sprints', body_part: 'cardio' })
+    expect(bike.saved).toBe(true)
+    const plan = await call(client, 'create_routine', { name: 'Bike', exercises: [{ exercise: bike.exercise.id }], dry_run: true })
+    expect(plan.would_save.routine.exercises[0]).toMatchObject({ id: bike.exercise.id, mode: 'cardio' })
+    // Planned in minutes, so reps on it are the question they are on a catalogue treadmill.
+    expect((await call(client, 'create_routine', { name: 'Bike', exercises: [{ exercise: bike.exercise.id, reps: 12 }], dry_run: true })).problems[0].problem).toMatch(/minutes/)
+    await client.close()
+  })
+
   test('workouts at apply: log_workout goes through the token route', async () => {
     const { token } = await makeToken(B, { workouts: 'apply' })
     const client = await connect(token)
