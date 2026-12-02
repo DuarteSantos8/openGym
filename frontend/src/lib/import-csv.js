@@ -698,8 +698,6 @@ export function parseWorkoutRows(rows, map, source, { unit = 'kg', customEx = []
     : (source === 'Strong' || source === 'Hevy' || own) && when.t != null
     ? when.d + '|' + when.t + '|' + (cell(r, 'workoutName') || '')
     : when.d
-const HEVY_METRIC_HEADER = ['date', 'weight_kg', 'fat_percent', ...Object.keys(HEVY_LENGTH_FIELDS).map(site => `${site}_cm`)]
-  .map(name => `"${name}"`).join(',')
 
   for (let i = 1; i < rows.length; i++) {
     const r = rows[i]
@@ -1131,6 +1129,8 @@ const HEVY_LENGTH_FIELDS = {
   left_forearm: 'forearmLeft', right_forearm: 'forearmRight', abdomen: 'abdomen', waist: 'waist', hips: 'hips',
   left_thigh: 'thighLeft', right_thigh: 'thighRight', left_calf: 'calfLeft', right_calf: 'calfRight',
 }
+const HEVY_METRIC_HEADER = ['date', 'weight_kg', 'fat_percent', ...Object.keys(HEVY_LENGTH_FIELDS).map(site => `${site}_cm`)]
+  .map(name => `"${name}"`).join(',')
 
 // The openGym and Hevy body CSVs have a column per measurement. Built-in lengths use cm in state.
 // Custom values keep their column's unit here; mergeImport converts them when storing them.
