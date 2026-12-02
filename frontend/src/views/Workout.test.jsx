@@ -2570,6 +2570,16 @@ describe('scanning an exercise code', () => {
     expect(mocks.S.routines[0].ex.map(e => e.id)).toEqual(['0025'])
   })
 
+  it('keeps it out of progression when it joins a kept-out routine none of the workout is from yet', async () => {
+    const rehab = { id: 'rehab', name: 'Rehab', excludeFromProgression: true, ex: [] }
+    await mount([exercise('0025', [false])], 0, { routines: [rehab], exQr: { '0294': ['CURL'] }, active: { routineIds: ['rehab'] } })
+    await scan('CURL')
+    await act(async () => { menuItem(lastMenu(), 'Only this workout').onClick() })
+    const [, , commit] = mocks.exConfigSheet.mock.calls.at(-1)
+    await act(async () => { commit({ sets: 3, reps: 10, weight: 12, mode: 'reps' }) })
+    expect(mocks.S.active.entries[1]).toMatchObject({ id: '0294', rid: 'rehab', noProg: true })
+  })
+
   it('offers only this workout in a freestyle session', async () => {
     await mount([exercise('0025', [false])], 0, { exQr: { '0294': ['CURL'] }, active: { routineIds: [] } })
     await scan('CURL')

@@ -1892,7 +1892,9 @@ function ActiveWorkout() {
     const routine = curRid ? S.routines.find(r => r.id === curRid) : null
     const freestyle = !routine
     const blockEntry = curEntry?.rid === curRid ? curEntry : A.entries.find(e => e.rid === curRid)
-    const noProg = !freestyle && builtOutOfProgression(blockEntry, routine)
+    // A routine none of the workout is from yet (a scan can pick one) has no block to ask: its
+    // own setting decides.
+    const noProg = !freestyle && (blockEntry ? builtOutOfProgression(blockEntry, routine) : routine.excludeFromProgression === true)
     const intoRoutine = routineToo && !!routine
     const activeId = A.id
     // Freestyle has no routine prescription to apply: show the last target in the config
