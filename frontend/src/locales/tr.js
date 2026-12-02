@@ -4871,7 +4871,7 @@ export default {
   "Change the day": "Günü değiştir",
   "Date from the file name.": "Tarih dosya adından.",
   "Date from the photo itself.": "Tarih fotoğrafın kendisinden.",
-  "Drag a photo to move what shows.": "Görünen kısmı kaydırmak için bir fotoğrafı sürükle.",
+  "Drag a photo to move what shows, pinch to zoom.": "Görünen kısmı kaydırmak için bir fotoğrafı sürükle, yakınlaştırmak için iki parmakla büyüt.",
   "Fewer": "Daha az",
   "Keep this one?": "Bu kalsın mı?",
   "Last photo: yesterday.": "Son fotoğraf: dün.",
@@ -5963,7 +5963,6 @@ export default {
   // --- Coach picks up after the background (#1290) ---
   "The connection dropped while openGym was in the background. The Coach picked up where it left off.": "openGym arka plandayken bağlantı koptu. Koç kaldığı yerden devam etti.",
   // --- Progress photos: pinch to zoom (#1315) ---
-  "Drag a photo to move what shows, pinch to zoom in.": "Görünen kısmı kaydırmak için fotoğrafı sürükle, yakınlaştırmak için iki parmağınla aç.",
   "Hidden until next month.": "Gelecek aya kadar gizli.",
   "Body weight is out of your year.": "Vücut ağırlığı yılından çıkarıldı.",
   "Body weight in my year": "Yılımda vücut ağırlığı",
@@ -6063,4 +6062,10 @@ export default {
   "Yours. Pick it in the app on your phone: Settings, Look & Home, App icon.": "Senin. Telefonundaki uygulamada seç: Ayarlar, Görünüm ve Ana sayfa, Uygulama simgesi.",
   "Yours. Settings, Look & Home, App icon.": "Senin. Ayarlar, Görünüm ve Ana sayfa, Uygulama simgesi.",
   "openGym has a little sister. Food, supplements and body weight, on your own server like openGym, no ads, nobody reading along. It is in private beta, and you are early.": "openGym'in bir küçük kız kardeşi var. Yemek, takviyeler ve vücut ağırlığı, openGym gibi kendi sunucunda, reklamsız ve kimse okumadan. Kapalı betada ve sen erken geldin.",
+  // Progress-photo camera (#951, restored in #1315)
+  "Flip camera": "Kamerayı değiştir",
+  "Opacity": "Opaklık",
+  "Self-timer": "Zamanlayıcı",
+  "Overlay: {0}": "Bindirme: {0}",
+  "No camera available here. Add the photo from your gallery instead.": "Burada kamera yok. Fotoğrafı galerinden ekle.",
 }

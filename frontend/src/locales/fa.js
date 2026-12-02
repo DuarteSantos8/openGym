@@ -4837,7 +4837,7 @@ export default {
   "Change the day": "تغییر روز",
   "Date from the file name.": "تاریخ از نام فایل.",
   "Date from the photo itself.": "تاریخ از خود عکس.",
-  "Drag a photo to move what shows.": "عکس را بکش تا بخش دیده‌شده جابه‌جا شود.",
+  "Drag a photo to move what shows, pinch to zoom.": "عکس را بکش تا بخش دیده‌شده جابه‌جا شود و با دو انگشت بزرگ‌نمایی کن.",
   "Fewer": "کمتر",
   "Keep this one?": "همین را نگه داریم؟",
   "Last photo: yesterday.": "آخرین عکس: دیروز.",
@@ -5929,7 +5929,6 @@ export default {
   // --- Coach picks up after the background (#1290) ---
   "The connection dropped while openGym was in the background. The Coach picked up where it left off.": "وقتی openGym در پس‌زمینه بود اتصال قطع شد. مربی از همان جایی که مانده بود ادامه داد.",
   // --- Progress photos: pinch to zoom (#1315) ---
-  "Drag a photo to move what shows, pinch to zoom in.": "عکس را بکشید تا بخش دیده‌شده جابه‌جا شود، و با دو انگشت باز کنید تا بزرگ‌نمایی شود.",
   "Hidden until next month.": "تا ماه بعد پنهان است.",
   "Body weight is out of your year.": "وزن بدن از سال تو کنار گذاشته شد.",
   "Body weight in my year": "وزن بدن در سال من",
@@ -6029,4 +6028,10 @@ export default {
   "Yours. Pick it in the app on your phone: Settings, Look & Home, App icon.": "مال توست. در برنامهٔ گوشی‌ات انتخابش کن: تنظیمات، ظاهر و خانه، نماد برنامه.",
   "Yours. Settings, Look & Home, App icon.": "مال توست. تنظیمات، ظاهر و خانه، نماد برنامه.",
   "openGym has a little sister. Food, supplements and body weight, on your own server like openGym, no ads, nobody reading along. It is in private beta, and you are early.": "openGym یک خواهر کوچک دارد. غذا، مکمل‌ها و وزن بدن، روی سرور خودت مثل openGym، بدون تبلیغ و بدون اینکه کسی سرک بکشد. در بتای خصوصی است و تو زود آمده‌ای.",
+  // Progress-photo camera (#951, restored in #1315)
+  "Flip camera": "تعویض دوربین",
+  "Opacity": "شفافیت",
+  "Self-timer": "تایمر عکاسی",
+  "Overlay: {0}": "روی‌هم‌گذاری: {0}",
+  "No camera available here. Add the photo from your gallery instead.": "اینجا دوربینی در دسترس نیست. عکس را از گالری اضافه کن.",
 }

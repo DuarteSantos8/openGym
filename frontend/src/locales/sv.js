@@ -4918,7 +4918,7 @@ export default {
   "Change the day": "Ändra dag",
   "Date from the file name.": "Datum från filnamnet.",
   "Date from the photo itself.": "Datum från själva fotot.",
-  "Drag a photo to move what shows.": "Dra ett foto för att flytta det som syns.",
+  "Drag a photo to move what shows, pinch to zoom.": "Dra ett foto för att flytta det som syns och nyp för att zooma.",
   "Fewer": "Färre",
   "Keep this one?": "Behålla den här?",
   "Last photo: yesterday.": "Senaste fotot: igår.",
@@ -6010,7 +6010,6 @@ export default {
   // --- Coach picks up after the background (#1290) ---
   "The connection dropped while openGym was in the background. The Coach picked up where it left off.": "Anslutningen bröts medan openGym låg i bakgrunden. Coachen fortsatte där den slutade.",
   // --- Progress photos: pinch to zoom (#1315) ---
-  "Drag a photo to move what shows, pinch to zoom in.": "Dra i ett foto för att flytta det som syns, nyp för att zooma in.",
   "Hidden until next month.": "Dold till nästa månad.",
   "Body weight is out of your year.": "Kroppsvikten är borta från ditt år.",
   "Body weight in my year": "Kroppsvikt i mitt år",
@@ -6110,4 +6109,10 @@ export default {
   "Yours. Pick it in the app on your phone: Settings, Look & Home, App icon.": "Den är din. Välj den i appen på telefonen: Inställningar, Utseende och Hem, Appikon.",
   "Yours. Settings, Look & Home, App icon.": "Den är din. Inställningar, Utseende och Hem, Appikon.",
   "openGym has a little sister. Food, supplements and body weight, on your own server like openGym, no ads, nobody reading along. It is in private beta, and you are early.": "openGym har fått en lillasyster. Mat, kosttillskott och kroppsvikt, på din egen server precis som openGym, utan reklam och utan att någon läser med. Den är i privat beta, och du är tidigt ute.",
+  // Progress-photo camera (#951, restored in #1315)
+  "Flip camera": "Byt kamera",
+  "Opacity": "Opacitet",
+  "Self-timer": "Självutlösare",
+  "Overlay: {0}": "Överlagring: {0}",
+  "No camera available here. Add the photo from your gallery instead.": "Ingen kamera tillgänglig här. Lägg till fotot från ditt galleri.",
 }

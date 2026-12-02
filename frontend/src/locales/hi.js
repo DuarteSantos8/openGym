@@ -4871,7 +4871,7 @@ export default {
   "Change the day": "दिन बदलें",
   "Date from the file name.": "तारीख फ़ाइल के नाम से।",
   "Date from the photo itself.": "तारीख फ़ोटो से ही।",
-  "Drag a photo to move what shows.": "जो दिखे उसे खिसकाने के लिए फ़ोटो खींचें।",
+  "Drag a photo to move what shows, pinch to zoom.": "जो दिखे उसे खिसकाने के लिए फ़ोटो खींचें, ज़ूम के लिए दो उँगलियों से पिंच करें।",
   "Fewer": "कम",
   "Keep this one?": "यही रखें?",
   "Last photo: yesterday.": "पिछली फ़ोटो: कल।",
@@ -5963,7 +5963,6 @@ export default {
   // --- Coach picks up after the background (#1290) ---
   "The connection dropped while openGym was in the background. The Coach picked up where it left off.": "openGym बैकग्राउंड में था तब कनेक्शन टूट गया। कोच ने वहीं से फिर शुरू किया जहाँ रुका था।",
   // --- Progress photos: pinch to zoom (#1315) ---
-  "Drag a photo to move what shows, pinch to zoom in.": "जो दिखता है उसे खिसकाने के लिए फ़ोटो खींचें, ज़ूम करने के लिए दो उँगलियों से फैलाएँ।",
   "Hidden until next month.": "अगले महीने तक छिपा है।",
   "Body weight is out of your year.": "शरीर का वज़न अब तुम्हारे साल से बाहर है।",
   "Body weight in my year": "मेरे साल में शरीर का वज़न",
@@ -6063,4 +6062,10 @@ export default {
   "Yours. Pick it in the app on your phone: Settings, Look & Home, App icon.": "यह आपका है। फ़ोन के ऐप में चुनें: सेटिंग्स, दिखावट और होम, ऐप आइकन।",
   "Yours. Settings, Look & Home, App icon.": "यह आपका है। सेटिंग्स, दिखावट और होम, ऐप आइकन।",
   "openGym has a little sister. Food, supplements and body weight, on your own server like openGym, no ads, nobody reading along. It is in private beta, and you are early.": "openGym की एक छोटी बहन है। खाना, सप्लीमेंट और शरीर का वज़न, openGym की तरह आपके अपने सर्वर पर, बिना विज्ञापन और बिना किसी के झाँके। यह प्राइवेट बीटा में है, और आप जल्दी आए हैं।",
+  // Progress-photo camera (#951, restored in #1315)
+  "Flip camera": "कैमरा बदलें",
+  "Opacity": "अपारदर्शिता",
+  "Self-timer": "सेल्फ़-टाइमर",
+  "Overlay: {0}": "ओवरले: {0}",
+  "No camera available here. Add the photo from your gallery instead.": "यहाँ कोई कैमरा उपलब्ध नहीं है। अपनी गैलरी से फ़ोटो जोड़ें।",
 }

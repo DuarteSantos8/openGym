@@ -4871,7 +4871,7 @@ export default {
   "Change the day": "Cambiar el día",
   "Date from the file name.": "Fecha del nombre del archivo.",
   "Date from the photo itself.": "Fecha de la propia foto.",
-  "Drag a photo to move what shows.": "Arrastra una foto para mover lo que se ve.",
+  "Drag a photo to move what shows, pinch to zoom.": "Arrastra una foto para mover lo que se ve y pellizca para hacer zoom.",
   "Fewer": "Menos",
   "Keep this one?": "¿Te quedas con esta?",
   "Last photo: yesterday.": "Última foto: ayer.",
@@ -5963,7 +5963,6 @@ export default {
   // --- Coach picks up after the background (#1290) ---
   "The connection dropped while openGym was in the background. The Coach picked up where it left off.": "La conexión se cortó mientras openGym estaba en segundo plano. El Entrenador siguió donde lo había dejado.",
   // --- Progress photos: pinch to zoom (#1315) ---
-  "Drag a photo to move what shows, pinch to zoom in.": "Arrastra una foto para mover lo que se ve y pellizca para acercar.",
   "Hidden until next month.": "Oculto hasta el mes que viene.",
   "Body weight is out of your year.": "El peso corporal queda fuera de tu año.",
   "Body weight in my year": "Peso corporal en mi año",
@@ -6063,4 +6062,10 @@ export default {
   "Yours. Pick it in the app on your phone: Settings, Look & Home, App icon.": "Es tuyo. Elígelo en la app de tu móvil: Ajustes, Aspecto e Inicio, Icono de la app.",
   "Yours. Settings, Look & Home, App icon.": "Es tuyo. Ajustes, Aspecto e Inicio, Icono de la app.",
   "openGym has a little sister. Food, supplements and body weight, on your own server like openGym, no ads, nobody reading along. It is in private beta, and you are early.": "openGym tiene una hermana pequeña. Comida, suplementos y peso corporal, en tu propio servidor como openGym, sin anuncios y sin nadie mirando. Está en beta privada, y llegas pronto.",
+  // Progress-photo camera (#951, restored in #1315)
+  "Flip camera": "Cambiar de cámara",
+  "Opacity": "Opacidad",
+  "Self-timer": "Temporizador",
+  "Overlay: {0}": "Superposición: {0}",
+  "No camera available here. Add the photo from your gallery instead.": "No hay cámara disponible aquí. Añade la foto desde tu galería.",
 }

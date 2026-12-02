@@ -4837,7 +4837,7 @@ export default {
   "Change the day": "Změnit den",
   "Date from the file name.": "Datum z názvu souboru.",
   "Date from the photo itself.": "Datum přímo z fotky.",
-  "Drag a photo to move what shows.": "Táhni fotkou, abys posunul viditelnou část.",
+  "Drag a photo to move what shows, pinch to zoom.": "Táhni fotkou, abys posunul viditelnou část, a roztažením prstů přibliž.",
   "Fewer": "Méně",
   "Keep this one?": "Nechat tuhle?",
   "Last photo: yesterday.": "Poslední fotka: včera.",
@@ -5929,7 +5929,6 @@ export default {
   // --- Coach picks up after the background (#1290) ---
   "The connection dropped while openGym was in the background. The Coach picked up where it left off.": "Spojení se přerušilo, když byl openGym na pozadí. Trenér pokračoval tam, kde skončil.",
   // --- Progress photos: pinch to zoom (#1315) ---
-  "Drag a photo to move what shows, pinch to zoom in.": "Tažením fotky posunete, co je vidět, roztažením prstů ji přiblížíte.",
   "Hidden until next month.": "Skryto do příštího měsíce.",
   "Body weight is out of your year.": "Tělesná hmotnost je z tvého roku venku.",
   "Body weight in my year": "Tělesná hmotnost v mém roce",
@@ -6029,4 +6028,10 @@ export default {
   "Yours. Pick it in the app on your phone: Settings, Look & Home, App icon.": "Je tvoje. Vyber si ji v aplikaci v telefonu: Nastavení, Vzhled a obrazovka Domů, Ikona aplikace.",
   "Yours. Settings, Look & Home, App icon.": "Je tvoje. Nastavení, Vzhled a obrazovka Domů, Ikona aplikace.",
   "openGym has a little sister. Food, supplements and body weight, on your own server like openGym, no ads, nobody reading along. It is in private beta, and you are early.": "openGym má mladší sestru. Jídlo, doplňky a tělesná váha, na tvém vlastním serveru jako openGym, bez reklam a bez šmírování. Je v soukromé betě a ty jsi tu brzy.",
+  // Progress-photo camera (#951, restored in #1315)
+  "Flip camera": "Přepnout kameru",
+  "Opacity": "Průhlednost",
+  "Self-timer": "Samospoušť",
+  "Overlay: {0}": "Překrytí: {0}",
+  "No camera available here. Add the photo from your gallery instead.": "Kamera tu není k dispozici. Přidej fotku z galerie.",
 }

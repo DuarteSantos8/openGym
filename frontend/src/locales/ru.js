@@ -4875,7 +4875,7 @@ export default {
   "Change the day": "Изменить день",
   "Date from the file name.": "Дата из имени файла.",
   "Date from the photo itself.": "Дата из самого фото.",
-  "Drag a photo to move what shows.": "Потяни фото, чтобы сдвинуть видимую часть.",
+  "Drag a photo to move what shows, pinch to zoom.": "Потяни фото, чтобы сдвинуть видимую часть, и разведи пальцы, чтобы увеличить.",
   "Fewer": "Меньше",
   "Keep this one?": "Оставить это?",
   "Last photo: yesterday.": "Последнее фото: вчера.",
@@ -5967,7 +5967,6 @@ export default {
   // --- Coach picks up after the background (#1290) ---
   "The connection dropped while openGym was in the background. The Coach picked up where it left off.": "Соединение оборвалось, пока openGym был в фоне. Тренер продолжил с того места, где остановился.",
   // --- Progress photos: pinch to zoom (#1315) ---
-  "Drag a photo to move what shows, pinch to zoom in.": "Перетащите фото, чтобы сдвинуть видимую часть, разведите пальцы, чтобы приблизить.",
   "Hidden until next month.": "Скрыто до следующего месяца.",
   "Body weight is out of your year.": "Вес тела убран из твоего года.",
   "Body weight in my year": "Вес тела в моём году",
@@ -6067,4 +6066,10 @@ export default {
   "Yours. Pick it in the app on your phone: Settings, Look & Home, App icon.": "Он твой. Выбери его в приложении на телефоне: Настройки, Вид и Главная, Значок приложения.",
   "Yours. Settings, Look & Home, App icon.": "Он твой. Настройки, Вид и Главная, Значок приложения.",
   "openGym has a little sister. Food, supplements and body weight, on your own server like openGym, no ads, nobody reading along. It is in private beta, and you are early.": "У openGym появилась младшая сестра. Еда, добавки и вес тела, на твоём собственном сервере, как openGym, без рекламы и без посторонних глаз. Она в закрытой бете, и ты здесь одним из первых.",
+  // Progress-photo camera (#951, restored in #1315)
+  "Flip camera": "Сменить камеру",
+  "Opacity": "Непрозрачность",
+  "Self-timer": "Таймер",
+  "Overlay: {0}": "Наложение: {0}",
+  "No camera available here. Add the photo from your gallery instead.": "Камера недоступна. Добавьте фото из галереи.",
 }

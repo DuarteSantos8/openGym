@@ -4824,7 +4824,7 @@ export default {
   "Change the day": "Skift dag",
   "Date from the file name.": "Dato fra filnavnet.",
   "Date from the photo itself.": "Dato fra selve fotoet.",
-  "Drag a photo to move what shows.": "Træk i et foto for at flytte det, der vises.",
+  "Drag a photo to move what shows, pinch to zoom.": "Træk i et foto for at flytte det, der vises, og knib for at zoome.",
   "Fewer": "Færre",
   "Keep this one?": "Behold denne?",
   "Last photo: yesterday.": "Sidste foto: i går.",
@@ -5903,7 +5903,6 @@ export default {
   // --- Coach picks up after the background (#1290) ---
   "The connection dropped while openGym was in the background. The Coach picked up where it left off.": "Forbindelsen røg, mens openGym var i baggrunden. Coachen fortsatte, hvor den slap.",
   // --- Progress photos: pinch to zoom (#1315) ---
-  "Drag a photo to move what shows, pinch to zoom in.": "Træk i et billede for at flytte udsnittet, knib for at zoome ind.",
   "Hidden until next month.": "Skjult til næste måned.",
   "Body weight is out of your year.": "Kropsvægten er ude af dit år.",
   "Body weight in my year": "Kropsvægt i mit år",
@@ -6003,4 +6002,10 @@ export default {
   "Yours. Pick it in the app on your phone: Settings, Look & Home, App icon.": "Det er dit. Vælg det i appen på din telefon: Indstillinger, Udseende og Hjem, App-ikon.",
   "Yours. Settings, Look & Home, App icon.": "Det er dit. Indstillinger, Udseende og Hjem, App-ikon.",
   "openGym has a little sister. Food, supplements and body weight, on your own server like openGym, no ads, nobody reading along. It is in private beta, and you are early.": "openGym har fået en lillesøster. Mad, kosttilskud og kropsvægt, på din egen server ligesom openGym, uden reklamer og uden nogen der kigger med. Den er i privat beta, og du er tidligt ude.",
+  // Progress-photo camera (#951, restored in #1315)
+  "Flip camera": "Skift kamera",
+  "Opacity": "Gennemsigtighed",
+  "Self-timer": "Selvudløser",
+  "Overlay: {0}": "Overlæg: {0}",
+  "No camera available here. Add the photo from your gallery instead.": "Intet kamera her. Tilføj billedet fra dit galleri i stedet.",
 }

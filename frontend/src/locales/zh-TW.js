@@ -4864,7 +4864,7 @@ export default {
   "Change the day": "更改日期",
   "Date from the file name.": "日期來自檔名。",
   "Date from the photo itself.": "日期來自照片本身。",
-  "Drag a photo to move what shows.": "拖曳照片以調整顯示的部分。",
+  "Drag a photo to move what shows, pinch to zoom.": "拖曳照片以調整顯示的部分，雙指縮放。",
   "Fewer": "較少",
   "Keep this one?": "保留這張？",
   "Last photo: yesterday.": "上一張照片：昨天。",
@@ -5956,7 +5956,6 @@ export default {
   // --- Coach picks up after the background (#1290) ---
   "The connection dropped while openGym was in the background. The Coach picked up where it left off.": "openGym 在背景時連線中斷了。教練已從中斷的地方繼續。",
   // --- Progress photos: pinch to zoom (#1315) ---
-  "Drag a photo to move what shows, pinch to zoom in.": "拖曳照片可移動顯示的部分，雙指張開可放大。",
   "Hidden until next month.": "已隱藏到下個月。",
   "Body weight is out of your year.": "體重已從你的年度回顧中移除。",
   "Body weight in my year": "年度回顧中的體重",
@@ -6056,4 +6055,10 @@ export default {
   "Yours. Pick it in the app on your phone: Settings, Look & Home, App icon.": "歸你了。在手機上的 App 裡選擇：設定、外觀與首頁、App 圖示。",
   "Yours. Settings, Look & Home, App icon.": "歸你了。設定、外觀與首頁、App 圖示。",
   "openGym has a little sister. Food, supplements and body weight, on your own server like openGym, no ads, nobody reading along. It is in private beta, and you are early.": "openGym 有了一個妹妹。飲食、補充品和體重，像 openGym 一樣放在你自己的伺服器上，沒有廣告，也沒人偷看。目前是私人測試版，你來得很早。",
+  // Progress-photo camera (#951, restored in #1315)
+  "Flip camera": "切換鏡頭",
+  "Opacity": "不透明度",
+  "Self-timer": "自拍計時",
+  "Overlay: {0}": "疊加：{0}",
+  "No camera available here. Add the photo from your gallery instead.": "此處沒有可用的鏡頭。請改為從相簿新增照片。",
 }

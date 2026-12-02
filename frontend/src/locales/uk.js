@@ -4868,7 +4868,7 @@ export default {
   "Change the day": "Змінити день",
   "Date from the file name.": "Дата з назви файлу.",
   "Date from the photo itself.": "Дата із самого фото.",
-  "Drag a photo to move what shows.": "Потягни фото, щоб зсунути видиму частину.",
+  "Drag a photo to move what shows, pinch to zoom.": "Потягни фото, щоб зсунути видиму частину, і розведи пальці, щоб збільшити.",
   "Fewer": "Менше",
   "Keep this one?": "Залишити це?",
   "Last photo: yesterday.": "Останнє фото: учора.",
@@ -5960,7 +5960,6 @@ export default {
   // --- Coach picks up after the background (#1290) ---
   "The connection dropped while openGym was in the background. The Coach picked up where it left off.": "З’єднання обірвалося, поки openGym був у фоні. Тренер продовжив з того місця, де зупинився.",
   // --- Progress photos: pinch to zoom (#1315) ---
-  "Drag a photo to move what shows, pinch to zoom in.": "Перетягніть фото, щоб зсунути видиму частину, розведіть пальці, щоб наблизити.",
   "Hidden until next month.": "Приховано до наступного місяця.",
   "Body weight is out of your year.": "Вагу тіла прибрано з твого року.",
   "Body weight in my year": "Вага тіла в моєму році",
@@ -6060,4 +6059,10 @@ export default {
   "Yours. Pick it in the app on your phone: Settings, Look & Home, App icon.": "Він твій. Вибери його в застосунку на телефоні: Налаштування, Вигляд і Головна, Значок застосунку.",
   "Yours. Settings, Look & Home, App icon.": "Він твій. Налаштування, Вигляд і Головна, Значок застосунку.",
   "openGym has a little sister. Food, supplements and body weight, on your own server like openGym, no ads, nobody reading along. It is in private beta, and you are early.": "У openGym з’явилася молодша сестра. Їжа, добавки й вага тіла, на твоєму власному сервері, як openGym, без реклами й без сторонніх очей. Вона в закритій беті, і ти тут серед перших.",
+  // Progress-photo camera (#951, restored in #1315)
+  "Flip camera": "Змінити камеру",
+  "Opacity": "Непрозорість",
+  "Self-timer": "Таймер",
+  "Overlay: {0}": "Накладання: {0}",
+  "No camera available here. Add the photo from your gallery instead.": "Камера недоступна. Додайте фото з галереї.",
 }

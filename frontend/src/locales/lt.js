@@ -4867,7 +4867,7 @@ export default {
   "Change the day": "Keisti dieną",
   "Date from the file name.": "Data iš failo pavadinimo.",
   "Date from the photo itself.": "Data iš pačios nuotraukos.",
-  "Drag a photo to move what shows.": "Vilk nuotrauką, kad pastumtum matomą dalį.",
+  "Drag a photo to move what shows, pinch to zoom.": "Vilk nuotrauką, kad pastumtum matomą dalį, o suspaudęs pirštais priartink.",
   "Fewer": "Mažiau",
   "Keep this one?": "Palikti šią?",
   "Last photo: yesterday.": "Paskutinė nuotrauka: vakar.",
@@ -5959,7 +5959,6 @@ export default {
   // --- Coach picks up after the background (#1290) ---
   "The connection dropped while openGym was in the background. The Coach picked up where it left off.": "Ryšys nutrūko, kol openGym veikė fone. Treneris tęsė nuo ten, kur sustojo.",
   // --- Progress photos: pinch to zoom (#1315) ---
-  "Drag a photo to move what shows, pinch to zoom in.": "Vilkite nuotrauką, kad pakeistumėte matomą dalį, suimkite pirštais, kad priartintumėte.",
   "Hidden until next month.": "Paslėpta iki kito mėnesio.",
   "Body weight is out of your year.": "Kūno svoris išimtas iš tavo metų.",
   "Body weight in my year": "Kūno svoris mano metuose",
@@ -6059,4 +6058,10 @@ export default {
   "Yours. Pick it in the app on your phone: Settings, Look & Home, App icon.": "Ji tavo. Pasirink ją programėlėje telefone: Nustatymai, Išvaizda ir namai, Programėlės piktograma.",
   "Yours. Settings, Look & Home, App icon.": "Ji tavo. Nustatymai, Išvaizda ir namai, Programėlės piktograma.",
   "openGym has a little sister. Food, supplements and body weight, on your own server like openGym, no ads, nobody reading along. It is in private beta, and you are early.": "openGym turi mažąją sesę. Maistas, papildai ir kūno svoris, tavo paties serveryje kaip openGym, be reklamų ir be smalsių akių. Ji privačioje beta versijoje, o tu čia anksti.",
+  // Progress-photo camera (#951, restored in #1315)
+  "Flip camera": "Perjungti kamerą",
+  "Opacity": "Permatomumas",
+  "Self-timer": "Laikmatis",
+  "Overlay: {0}": "Perdanga: {0}",
+  "No camera available here. Add the photo from your gallery instead.": "Čia nėra kameros. Pridėk nuotrauką iš galerijos.",
 }

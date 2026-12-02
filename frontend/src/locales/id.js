@@ -4836,7 +4836,7 @@ export default {
   "Change the day": "Ubah hari",
   "Date from the file name.": "Tanggal dari nama file.",
   "Date from the photo itself.": "Tanggal dari fotonya sendiri.",
-  "Drag a photo to move what shows.": "Seret foto untuk menggeser bagian yang tampak.",
+  "Drag a photo to move what shows, pinch to zoom.": "Seret foto untuk menggeser bagian yang tampak, cubit untuk memperbesar.",
   "Fewer": "Lebih sedikit",
   "Keep this one?": "Simpan yang ini?",
   "Last photo: yesterday.": "Foto terakhir: kemarin.",
@@ -5928,7 +5928,6 @@ export default {
   // --- Coach picks up after the background (#1290) ---
   "The connection dropped while openGym was in the background. The Coach picked up where it left off.": "Koneksi terputus saat openGym berada di latar belakang. Coach melanjutkan dari titik terakhirnya.",
   // --- Progress photos: pinch to zoom (#1315) ---
-  "Drag a photo to move what shows, pinch to zoom in.": "Seret foto untuk menggeser bagian yang terlihat, cubit untuk memperbesar.",
   "Hidden until next month.": "Disembunyikan sampai bulan depan.",
   "Body weight is out of your year.": "Berat badan tidak masuk tahunmu.",
   "Body weight in my year": "Berat badan di tahunku",
@@ -6028,4 +6027,10 @@ export default {
   "Yours. Pick it in the app on your phone: Settings, Look & Home, App icon.": "Milikmu. Pilih di aplikasi di ponselmu: Pengaturan, Tampilan & Beranda, Ikon aplikasi.",
   "Yours. Settings, Look & Home, App icon.": "Milikmu. Pengaturan, Tampilan & Beranda, Ikon aplikasi.",
   "openGym has a little sister. Food, supplements and body weight, on your own server like openGym, no ads, nobody reading along. It is in private beta, and you are early.": "openGym punya adik perempuan. Makanan, suplemen, dan berat badan, di servermu sendiri seperti openGym, tanpa iklan dan tanpa ada yang mengintip. Masih beta privat, dan kamu datang lebih awal.",
+  // Progress-photo camera (#951, restored in #1315)
+  "Flip camera": "Ganti kamera",
+  "Opacity": "Opasitas",
+  "Self-timer": "Timer otomatis",
+  "Overlay: {0}": "Lapisan: {0}",
+  "No camera available here. Add the photo from your gallery instead.": "Tidak ada kamera di sini. Tambahkan foto dari galeri.",
 };

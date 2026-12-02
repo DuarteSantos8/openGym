@@ -4837,7 +4837,7 @@ export default {
   "Change the day": "Đổi ngày",
   "Date from the file name.": "Ngày lấy từ tên tệp.",
   "Date from the photo itself.": "Ngày lấy từ chính ảnh.",
-  "Drag a photo to move what shows.": "Kéo ảnh để dời phần hiển thị.",
+  "Drag a photo to move what shows, pinch to zoom.": "Kéo ảnh để dời phần hiển thị, chụm hai ngón để thu phóng.",
   "Fewer": "Ít hơn",
   "Keep this one?": "Giữ ảnh này?",
   "Last photo: yesterday.": "Ảnh gần nhất: hôm qua.",
@@ -5929,7 +5929,6 @@ export default {
   // --- Coach picks up after the background (#1290) ---
   "The connection dropped while openGym was in the background. The Coach picked up where it left off.": "Kết nối bị ngắt khi openGym đang chạy nền. Coach đã tiếp tục từ chỗ còn dở.",
   // --- Progress photos: pinch to zoom (#1315) ---
-  "Drag a photo to move what shows, pinch to zoom in.": "Kéo ảnh để dời phần hiển thị, chụm hai ngón để phóng to.",
   "Hidden until next month.": "Đã ẩn đến tháng sau.",
   "Body weight is out of your year.": "Đã bỏ cân nặng khỏi năm của bạn.",
   "Body weight in my year": "Cân nặng trong năm của tôi",
@@ -6029,4 +6028,10 @@ export default {
   "Yours. Pick it in the app on your phone: Settings, Look & Home, App icon.": "Của bạn. Chọn nó trong ứng dụng trên điện thoại: Cài đặt, Giao diện & Trang chủ, Biểu tượng ứng dụng.",
   "Yours. Settings, Look & Home, App icon.": "Của bạn. Cài đặt, Giao diện & Trang chủ, Biểu tượng ứng dụng.",
   "openGym has a little sister. Food, supplements and body weight, on your own server like openGym, no ads, nobody reading along. It is in private beta, and you are early.": "openGym có một cô em gái. Ăn uống, thực phẩm bổ sung và cân nặng, trên máy chủ của riêng bạn như openGym, không quảng cáo và không ai nhòm ngó. Đang trong bản beta riêng, và bạn đến sớm đấy.",
+  // Progress-photo camera (#951, restored in #1315)
+  "Flip camera": "Đổi camera",
+  "Opacity": "Độ mờ",
+  "Self-timer": "Hẹn giờ chụp",
+  "Overlay: {0}": "Lớp phủ: {0}",
+  "No camera available here. Add the photo from your gallery instead.": "Không có camera ở đây. Hãy thêm ảnh từ thư viện.",
 };

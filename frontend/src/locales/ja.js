@@ -4818,7 +4818,7 @@ export default {
   "Change the day": "日付を変更",
   "Date from the file name.": "ファイル名から取得した日付です。",
   "Date from the photo itself.": "写真自体から取得した日付です。",
-  "Drag a photo to move what shows.": "写真をドラッグして表示位置を動かします。",
+  "Drag a photo to move what shows, pinch to zoom.": "写真をドラッグして表示位置を動かし、ピンチでズームします。",
   "Fewer": "減らす",
   "Keep this one?": "この写真を使いますか？",
   "Last photo: yesterday.": "前回の写真： 昨日",
@@ -5877,7 +5877,12 @@ export default {
   // --- Coach picks up after the background (#1290) ---
   "The connection dropped while openGym was in the background. The Coach picked up where it left off.": "openGym がバックグラウンドにある間に接続が切れました。コーチは中断したところから再開しました。",
   // --- Progress photos: pinch to zoom (#1315) ---
-  "Drag a photo to move what shows, pinch to zoom in.": "写真をドラッグして表示部分を動かし、ピンチで拡大できます。",
+  // Progress-photo camera (#951, restored in #1315)
+  "Flip camera": "カメラを切り替え",
+  "Opacity": "不透明度",
+  "Self-timer": "セルフタイマー",
+  "Overlay: {0}": "重ね表示: {0}",
+  "No camera available here. Add the photo from your gallery instead.": "ここではカメラを使えません。代わりにギャラリーから写真を追加してください。",
   "Hidden until next month.": "来月まで非表示です。",
   "Body weight is out of your year.": "体重をあなたの1年から外しました。",
   "Body weight in my year": "1年のまとめに体重を入れる",

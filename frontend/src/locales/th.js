@@ -4882,7 +4882,7 @@ export default {
   "Change the day": "เปลี่ยนวัน",
   "Date from the file name.": "วันที่จากชื่อไฟล์",
   "Date from the photo itself.": "วันที่จากตัวรูปเอง",
-  "Drag a photo to move what shows.": "ลากรูปเพื่อเลื่อนส่วนที่แสดง",
+  "Drag a photo to move what shows, pinch to zoom.": "ลากรูปเพื่อเลื่อนส่วนที่แสดง และถ่างนิ้วเพื่อซูม",
   "Fewer": "น้อยกว่า",
   "Keep this one?": "เก็บรูปนี้ไหม?",
   "Last photo: yesterday.": "รูปล่าสุด: เมื่อวาน",
@@ -5974,7 +5974,6 @@ export default {
   // --- Coach picks up after the background (#1290) ---
   "The connection dropped while openGym was in the background. The Coach picked up where it left off.": "การเชื่อมต่อหลุดระหว่างที่ openGym อยู่เบื้องหลัง โค้ชทำต่อจากจุดที่ค้างไว้แล้ว",
   // --- Progress photos: pinch to zoom (#1315) ---
-  "Drag a photo to move what shows, pinch to zoom in.": "ลากรูปเพื่อเลื่อนส่วนที่แสดง ถ่างสองนิ้วเพื่อซูมเข้า",
   "Hidden until next month.": "ซ่อนไว้จนถึงเดือนหน้า",
   "Body weight is out of your year.": "เอาน้ำหนักตัวออกจากปีของคุณแล้ว",
   "Body weight in my year": "น้ำหนักตัวในปีของฉัน",
@@ -6074,4 +6073,10 @@ export default {
   "Yours. Pick it in the app on your phone: Settings, Look & Home, App icon.": "เป็นของคุณแล้ว เลือกได้ในแอปบนมือถือ: ตั้งค่า, หน้าตาและหน้าหลัก, ไอคอนแอป",
   "Yours. Settings, Look & Home, App icon.": "เป็นของคุณแล้ว ตั้งค่า, หน้าตาและหน้าหลัก, ไอคอนแอป",
   "openGym has a little sister. Food, supplements and body weight, on your own server like openGym, no ads, nobody reading along. It is in private beta, and you are early.": "openGym มีน้องสาวแล้ว อาหาร อาหารเสริม และน้ำหนักตัว บนเซิร์ฟเวอร์ของคุณเองเหมือน openGym ไม่มีโฆษณา ไม่มีใครแอบดู ตอนนี้อยู่ในเบต้าแบบปิด และคุณมาก่อนใคร",
+  // Progress-photo camera (#951, restored in #1315)
+  "Flip camera": "สลับกล้อง",
+  "Opacity": "ความทึบ",
+  "Self-timer": "ตั้งเวลาถ่าย",
+  "Overlay: {0}": "ซ้อนทับ: {0}",
+  "No camera available here. Add the photo from your gallery instead.": "ไม่มีกล้องให้ใช้ที่นี่ เพิ่มรูปจากแกลเลอรีแทน",
 }

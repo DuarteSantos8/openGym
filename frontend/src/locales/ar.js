@@ -4926,7 +4926,7 @@ export default {
   "Change the day": "تغيير اليوم",
   "Date from the file name.": "التاريخ من اسم الملف.",
   "Date from the photo itself.": "التاريخ من الصورة نفسها.",
-  "Drag a photo to move what shows.": "اسحب صورة لتحريك الجزء الظاهر.",
+  "Drag a photo to move what shows, pinch to zoom.": "اسحب صورة لتحريك الجزء الظاهر، واضغط بإصبعين للتكبير.",
   "Fewer": "أقل",
   "Keep this one?": "هل نحتفظ بهذه؟",
   "Last photo: yesterday.": "آخر صورة: أمس.",
@@ -6018,7 +6018,6 @@ export default {
   // --- Coach picks up after the background (#1290) ---
   "The connection dropped while openGym was in the background. The Coach picked up where it left off.": "انقطع الاتصال بينما كان openGym في الخلفية. تابع المدرب من حيث توقف.",
   // --- Progress photos: pinch to zoom (#1315) ---
-  "Drag a photo to move what shows, pinch to zoom in.": "اسحب صورة لتحريك ما يظهر منها، وقرّب بإصبعين للتكبير.",
   "Hidden until next month.": "مخفية حتى الشهر القادم.",
   "Body weight is out of your year.": "وزن الجسم خارج سنتك الآن.",
   "Body weight in my year": "وزن الجسم في سنتي",
@@ -6118,4 +6117,10 @@ export default {
   "Yours. Pick it in the app on your phone: Settings, Look & Home, App icon.": "إنها لك. اخترها في التطبيق على هاتفك: الإعدادات، المظهر والرئيسية، أيقونة التطبيق.",
   "Yours. Settings, Look & Home, App icon.": "إنها لك. الإعدادات، المظهر والرئيسية، أيقونة التطبيق.",
   "openGym has a little sister. Food, supplements and body weight, on your own server like openGym, no ads, nobody reading along. It is in private beta, and you are early.": "لـ openGym أخت صغيرة. الطعام والمكملات ووزن الجسم، على خادمك الخاص مثل openGym، بلا إعلانات ولا أحد يتطفّل. إنها في نسخة تجريبية خاصة، وأنت من الأوائل.",
+  // Progress-photo camera (#951, restored in #1315)
+  "Flip camera": "تبديل الكاميرا",
+  "Opacity": "العتامة",
+  "Self-timer": "مؤقّت ذاتي",
+  "Overlay: {0}": "تراكب: {0}",
+  "No camera available here. Add the photo from your gallery instead.": "لا توجد كاميرا متاحة هنا. أضف الصورة من معرضك.",
 }

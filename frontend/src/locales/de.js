@@ -4891,7 +4891,7 @@ export default {
   "Change the day": "Tag ändern",
   "Date from the file name.": "Datum aus dem Dateinamen.",
   "Date from the photo itself.": "Datum aus dem Foto selbst.",
-  "Drag a photo to move what shows.": "Zieh ein Foto, um den Ausschnitt zu verschieben.",
+  "Drag a photo to move what shows, pinch to zoom.": "Zieh ein Foto, um den Ausschnitt zu verschieben, und zoome mit zwei Fingern.",
   "Fewer": "Weniger",
   "Keep this one?": "Das hier behalten?",
   "Last photo: yesterday.": "Letztes Foto: gestern.",
@@ -5983,7 +5983,6 @@ export default {
   // --- Coach picks up after the background (#1290) ---
   "The connection dropped while openGym was in the background. The Coach picked up where it left off.": "Die Verbindung ist abgerissen, während openGym im Hintergrund war. Der Coach hat dort weitergemacht, wo er aufgehört hat.",
   // --- Progress photos: pinch to zoom (#1315) ---
-  "Drag a photo to move what shows, pinch to zoom in.": "Zieh ein Foto, um den Ausschnitt zu verschieben, und zieh es mit zwei Fingern auf, um hineinzuzoomen.",
   "Hidden until next month.": "Bis nächsten Monat ausgeblendet.",
   "Body weight is out of your year.": "Körpergewicht ist raus aus deinem Jahr.",
   "Body weight in my year": "Körpergewicht in meinem Jahr",
@@ -6083,4 +6082,10 @@ export default {
   "Yours. Pick it in the app on your phone: Settings, Look & Home, App icon.": "Gehört dir. Wähl es in der App auf deinem Handy: Einstellungen, Aussehen & Start, App-Icon.",
   "Yours. Settings, Look & Home, App icon.": "Gehört dir. Einstellungen, Aussehen & Start, App-Icon.",
   "openGym has a little sister. Food, supplements and body weight, on your own server like openGym, no ads, nobody reading along. It is in private beta, and you are early.": "openGym hat eine kleine Schwester. Essen, Supplements und Körpergewicht, auf deinem eigenen Server wie openGym, ohne Werbung, ohne dass jemand mitliest. Sie ist in der privaten Beta, und du bist früh dran.",
+  // Progress-photo camera (#951, restored in #1315)
+  "Flip camera": "Kamera wechseln",
+  "Opacity": "Deckkraft",
+  "Self-timer": "Selbstauslöser",
+  "Overlay: {0}": "Überlagerung: {0}",
+  "No camera available here. Add the photo from your gallery instead.": "Hier ist keine Kamera verfügbar. Füge das Foto stattdessen aus deiner Galerie hinzu.",
 }

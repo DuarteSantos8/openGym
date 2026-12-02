@@ -4950,7 +4950,7 @@ export default {
   "Change the day": "দিন বদলান",
   "Date from the file name.": "তারিখ ফাইলের নাম থেকে।",
   "Date from the photo itself.": "তারিখ ছবি থেকেই।",
-  "Drag a photo to move what shows.": "যা দেখা যায় তা সরাতে ছবি টানুন।",
+  "Drag a photo to move what shows, pinch to zoom.": "যা দেখা যায় তা সরাতে ছবি টানুন, জুম করতে দুই আঙুলে চাপ দিন।",
   "Fewer": "কম",
   "Keep this one?": "এটাই রাখবেন?",
   "Last photo: yesterday.": "শেষ ছবি: গতকাল।",
@@ -6042,7 +6042,6 @@ export default {
   // --- Coach picks up after the background (#1290) ---
   "The connection dropped while openGym was in the background. The Coach picked up where it left off.": "openGym ব্যাকগ্রাউন্ডে থাকার সময় সংযোগ বিচ্ছিন্ন হয়ে গিয়েছিল। কোচ যেখানে থেমেছিল সেখান থেকে আবার শুরু করেছে।",
   // --- Progress photos: pinch to zoom (#1315) ---
-  "Drag a photo to move what shows, pinch to zoom in.": "কোন অংশ দেখা যাবে তা সরাতে ছবিটি টেনে নিন, জুম করতে দুই আঙুলে ছড়িয়ে দিন।",
   "Hidden until next month.": "আগামী মাস পর্যন্ত লুকানো।",
   "Body weight is out of your year.": "শরীরের ওজন এখন তোমার বছরের বাইরে।",
   "Body weight in my year": "আমার বছরে শরীরের ওজন",
@@ -6142,4 +6141,10 @@ export default {
   "Yours. Pick it in the app on your phone: Settings, Look & Home, App icon.": "এটা আপনার। ফোনের অ্যাপে বেছে নিন: সেটিংস, চেহারা ও হোম, অ্যাপ আইকন।",
   "Yours. Settings, Look & Home, App icon.": "এটা আপনার। সেটিংস, চেহারা ও হোম, অ্যাপ আইকন।",
   "openGym has a little sister. Food, supplements and body weight, on your own server like openGym, no ads, nobody reading along. It is in private beta, and you are early.": "openGym-এর একটি ছোট বোন আছে। খাবার, সাপ্লিমেন্ট আর শরীরের ওজন, openGym-এর মতোই আপনার নিজের সার্ভারে, বিজ্ঞাপন ছাড়া, কেউ উঁকি দেয় না। এটি প্রাইভেট বেটায় আছে, আর আপনি আগেভাগে এসেছেন।",
+  // Progress-photo camera (#951, restored in #1315)
+  "Flip camera": "ক্যামেরা বদলান",
+  "Opacity": "অস্বচ্ছতা",
+  "Self-timer": "সেলফ-টাইমার",
+  "Overlay: {0}": "ওভারলে: {0}",
+  "No camera available here. Add the photo from your gallery instead.": "এখানে কোনো ক্যামেরা নেই। গ্যালারি থেকে ছবি যোগ করুন।",
 }

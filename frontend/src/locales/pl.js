@@ -4871,7 +4871,7 @@ export default {
   "Change the day": "Zmień dzień",
   "Date from the file name.": "Data z nazwy pliku.",
   "Date from the photo itself.": "Data z samego zdjęcia.",
-  "Drag a photo to move what shows.": "Przeciągnij zdjęcie, żeby przesunąć widoczną część.",
+  "Drag a photo to move what shows, pinch to zoom.": "Przeciągnij zdjęcie, żeby przesunąć widoczną część, a dwoma palcami powiększ.",
   "Fewer": "Mniej",
   "Keep this one?": "Zostawić to?",
   "Last photo: yesterday.": "Ostatnie zdjęcie: wczoraj.",
@@ -5963,7 +5963,6 @@ export default {
   // --- Coach picks up after the background (#1290) ---
   "The connection dropped while openGym was in the background. The Coach picked up where it left off.": "Połączenie zerwało się, gdy openGym działał w tle. Trener wznowił tam, gdzie skończył.",
   // --- Progress photos: pinch to zoom (#1315) ---
-  "Drag a photo to move what shows, pinch to zoom in.": "Przeciągnij zdjęcie, aby przesunąć widoczny fragment, rozsuń palce, aby powiększyć.",
   "Hidden until next month.": "Ukryte do przyszłego miesiąca.",
   "Body weight is out of your year.": "Masa ciała wypadła z twojego roku.",
   "Body weight in my year": "Masa ciała w moim roku",
@@ -6063,4 +6062,10 @@ export default {
   "Yours. Pick it in the app on your phone: Settings, Look & Home, App icon.": "Twoja. Wybierz ją w aplikacji na telefonie: Ustawienia, Wygląd i Start, Ikona aplikacji.",
   "Yours. Settings, Look & Home, App icon.": "Twoja. Ustawienia, Wygląd i Start, Ikona aplikacji.",
   "openGym has a little sister. Food, supplements and body weight, on your own server like openGym, no ads, nobody reading along. It is in private beta, and you are early.": "openGym ma młodszą siostrę. Jedzenie, suplementy i masa ciała, na twoim własnym serwerze jak openGym, bez reklam i bez podglądania. Jest w prywatnej becie, a ty jesteś wcześnie.",
+  // Progress-photo camera (#951, restored in #1315)
+  "Flip camera": "Zmień aparat",
+  "Opacity": "Krycie",
+  "Self-timer": "Samowyzwalacz",
+  "Overlay: {0}": "Nakładka: {0}",
+  "No camera available here. Add the photo from your gallery instead.": "Brak dostępnego aparatu. Dodaj zdjęcie z galerii.",
 }

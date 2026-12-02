@@ -4871,7 +4871,7 @@ export default {
   "Change the day": "날짜 바꾸기",
   "Date from the file name.": "파일 이름에서 가져온 날짜.",
   "Date from the photo itself.": "사진 자체에서 가져온 날짜.",
-  "Drag a photo to move what shows.": "사진을 드래그해서 보이는 부분을 옮기세요.",
+  "Drag a photo to move what shows, pinch to zoom.": "사진을 드래그해서 보이는 부분을 옮기고, 두 손가락으로 확대하세요.",
   "Fewer": "적음",
   "Keep this one?": "이걸로 할까요?",
   "Last photo: yesterday.": "마지막 사진: 어제.",
@@ -5963,7 +5963,6 @@ export default {
   // --- Coach picks up after the background (#1290) ---
   "The connection dropped while openGym was in the background. The Coach picked up where it left off.": "openGym이 백그라운드에 있는 동안 연결이 끊겼습니다. 코치가 멈춘 곳부터 다시 이어갔습니다.",
   // --- Progress photos: pinch to zoom (#1315) ---
-  "Drag a photo to move what shows, pinch to zoom in.": "사진을 드래그해 보이는 부분을 옮기고, 두 손가락으로 벌려 확대하세요.",
   "Hidden until next month.": "다음 달까지 숨겨져 있어요.",
   "Body weight is out of your year.": "체중을 올해 이야기에서 뺐어요.",
   "Body weight in my year": "올해 이야기에 체중 포함",
@@ -6063,4 +6062,10 @@ export default {
   "Yours. Pick it in the app on your phone: Settings, Look & Home, App icon.": "당신의 것이에요. 휴대폰 앱에서 고르세요: 설정, 화면과 홈, 앱 아이콘.",
   "Yours. Settings, Look & Home, App icon.": "당신의 것이에요. 설정, 화면과 홈, 앱 아이콘.",
   "openGym has a little sister. Food, supplements and body weight, on your own server like openGym, no ads, nobody reading along. It is in private beta, and you are early.": "openGym에 여동생이 생겼어요. 식단, 보충제, 체중을 openGym처럼 내 서버에서, 광고도 엿보는 사람도 없이. 지금은 비공개 베타이고, 당신은 남들보다 빨라요.",
+  // Progress-photo camera (#951, restored in #1315)
+  "Flip camera": "카메라 전환",
+  "Opacity": "불투명도",
+  "Self-timer": "셀프 타이머",
+  "Overlay: {0}": "겹쳐 보기: {0}",
+  "No camera available here. Add the photo from your gallery instead.": "여기서는 카메라를 사용할 수 없어요. 갤러리에서 사진을 추가하세요.",
 }

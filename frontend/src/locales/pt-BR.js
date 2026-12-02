@@ -911,7 +911,7 @@ export const PT_BR_OVERRIDES = {
   // --- progress photos: own day, gallery, camera, comparison (#940, #949, #950, #951) ---
   "A guess from the file date. Worth a look.": "Um palpite pela data do arquivo. Vale conferir.",
   "Date from the file name.": "Data do nome do arquivo.",
-  "Drag a photo to move what shows.": "Arraste uma foto para mudar o que aparece.",
+  "Drag a photo to move what shows, pinch to zoom.": "Arraste uma foto para mudar o que aparece e use o gesto de pinça para dar zoom.",
   "Line up with {0}": "Alinhe com {0}",
   "No live camera here (a browser only offers one on HTTPS). The camera app still works.": "Sem câmera ao vivo aqui (um navegador só oferece em HTTPS). O app da câmera continua funcionando.",
   "No progress photos yet. Take one now, or add one for any day before.": "Ainda não há fotos de progresso. Tire uma agora ou adicione uma de um dia anterior.",
@@ -4421,7 +4421,6 @@ export const PT_BR_OVERRIDES = {
   // --- Coach picks up after the background (#1290) ---
   "The connection dropped while openGym was in the background. The Coach picked up where it left off.": "A conexão caiu enquanto o openGym estava em segundo plano. O Treinador retomou de onde tinha parado.",
   // --- Progress photos: pinch to zoom (#1315) ---
-  "Drag a photo to move what shows, pinch to zoom in.": "Arraste uma foto para mudar o que aparece e afaste dois dedos para ampliar.",
   "Hidden until next month.": "Oculto até o mês que vem.",
   "Body weight is out of your year.": "O peso corporal ficou fora do seu ano.",
   "Body weight in my year": "Peso corporal no meu ano",
@@ -4471,6 +4470,9 @@ export const PT_BR_OVERRIDES = {
   "{0} line still needs a look.": "{0} linha ainda precisa de uma olhada.",
   "{0} lines still need a look.": "{0} linhas ainda precisam de uma olhada.",
   "Save workout": "Salvar treino",
+  // Progress-photo camera (#951, restored in #1315)
+  "Flip camera": "Trocar de câmera",
+  "No camera available here. Add the photo from your gallery instead.": "Não há câmera disponível aqui. Adicione a foto da sua galeria.",
 }
 
 export default { ...pt, ...PT_BR_OVERRIDES }

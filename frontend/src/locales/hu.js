@@ -4874,7 +4874,7 @@ export default {
   "Change the day": "Nap módosítása",
   "Date from the file name.": "Dátum a fájlnévből.",
   "Date from the photo itself.": "Dátum magából a fotóból.",
-  "Drag a photo to move what shows.": "Húzz egy fotót, hogy más rész látsszon.",
+  "Drag a photo to move what shows, pinch to zoom.": "Húzz egy fotót, hogy más rész látsszon, és csippentéssel nagyíts.",
   "Fewer": "Kevesebb",
   "Keep this one?": "Ezt megtartod?",
   "Last photo: yesterday.": "Utolsó fotó: tegnap.",
@@ -5966,7 +5966,6 @@ export default {
   // --- Coach picks up after the background (#1290) ---
   "The connection dropped while openGym was in the background. The Coach picked up where it left off.": "A kapcsolat megszakadt, amíg az openGym a háttérben volt. Az edző ott folytatta, ahol abbahagyta.",
   // --- Progress photos: pinch to zoom (#1315) ---
-  "Drag a photo to move what shows, pinch to zoom in.": "Húzd a fotót, hogy mozgasd a látható részt, és csippentéssel nagyíts rá.",
   "Hidden until next month.": "Jövő hónapig elrejtve.",
   "Body weight is out of your year.": "A testsúly kimarad az évedből.",
   "Body weight in my year": "Testsúly az évemben",
@@ -6066,4 +6065,10 @@ export default {
   "Yours. Pick it in the app on your phone: Settings, Look & Home, App icon.": "A tiéd. Válaszd ki a telefonos alkalmazásban: Beállítások, Megjelenés és Kezdőlap, Alkalmazásikon.",
   "Yours. Settings, Look & Home, App icon.": "A tiéd. Beállítások, Megjelenés és Kezdőlap, Alkalmazásikon.",
   "openGym has a little sister. Food, supplements and body weight, on your own server like openGym, no ads, nobody reading along. It is in private beta, and you are early.": "Az openGymnek van egy húga. Étel, étrend-kiegészítők és testsúly, a saját szervereden, mint az openGym, reklám és kíváncsi szemek nélkül. Zárt bétában van, és te korán érkeztél.",
+  // Progress-photo camera (#951, restored in #1315)
+  "Flip camera": "Kamera váltása",
+  "Opacity": "Átlátszatlanság",
+  "Self-timer": "Önkioldó",
+  "Overlay: {0}": "Átfedés: {0}",
+  "No camera available here. Add the photo from your gallery instead.": "Itt nincs elérhető kamera. Add hozzá a fotót a galériádból.",
 }

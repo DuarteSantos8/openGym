@@ -4871,7 +4871,7 @@ export default {
   "Change the day": "Changer le jour",
   "Date from the file name.": "Date tirée du nom du fichier.",
   "Date from the photo itself.": "Date tirée de la photo elle-même.",
-  "Drag a photo to move what shows.": "Fais glisser une photo pour choisir ce qui s’affiche.",
+  "Drag a photo to move what shows, pinch to zoom.": "Fais glisser une photo pour choisir ce qui s’affiche, pince pour zoomer.",
   "Fewer": "Moins",
   "Keep this one?": "On garde celle-ci ?",
   "Last photo: yesterday.": "Dernière photo : hier.",
@@ -5963,7 +5963,6 @@ export default {
   // --- Coach picks up after the background (#1290) ---
   "The connection dropped while openGym was in the background. The Coach picked up where it left off.": "La connexion a lâché pendant que openGym était en arrière-plan. Le Coach a repris là où il s’était arrêté.",
   // --- Progress photos: pinch to zoom (#1315) ---
-  "Drag a photo to move what shows, pinch to zoom in.": "Fais glisser une photo pour déplacer ce qui s’affiche, pince pour zoomer.",
   "Hidden until next month.": "Masqué jusqu’au mois prochain.",
   "Body weight is out of your year.": "Le poids du corps est retiré de ton année.",
   "Body weight in my year": "Poids du corps dans mon année",
@@ -6063,4 +6062,10 @@ export default {
   "Yours. Pick it in the app on your phone: Settings, Look & Home, App icon.": "À vous. Choisissez-la dans l’app sur votre téléphone : Réglages, Apparence et Accueil, Icône de l’app.",
   "Yours. Settings, Look & Home, App icon.": "À vous. Réglages, Apparence et Accueil, Icône de l’app.",
   "openGym has a little sister. Food, supplements and body weight, on your own server like openGym, no ads, nobody reading along. It is in private beta, and you are early.": "openGym a une petite sœur. Repas, compléments et poids, sur votre propre serveur comme openGym, sans pub, sans personne qui lit par-dessus votre épaule. Elle est en bêta privée, et vous êtes en avance.",
+  // Progress-photo camera (#951, restored in #1315)
+  "Flip camera": "Changer de caméra",
+  "Opacity": "Opacité",
+  "Self-timer": "Retardateur",
+  "Overlay: {0}": "Superposition : {0}",
+  "No camera available here. Add the photo from your gallery instead.": "Aucune caméra disponible ici. Ajoute plutôt la photo depuis ta galerie.",
 }
