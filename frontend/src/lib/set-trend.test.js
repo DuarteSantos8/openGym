@@ -52,6 +52,13 @@ describe('setTrendsFor', () => {
     const out = setTrendsFor(entry, { sets: [set(77.5, 8)] })
     expect(out.map(trendGlyph)).toEqual(['', '↑', '', '', ''])
   })
+  test('compares weights in the current set’s dumbbell load convention', () => {
+    const lift = { id: '0381', target: { mode: 'reps', dbLoad: 'each' }, sets: [set(12, 8)] }
+    const prior = { target: { mode: 'reps', dbLoad: 'total' }, sets: [set(20, 8)] }
+    expect(setTrendsFor(lift, prior)).toEqual([{ dir: 1, by: 'w', delta: 2 }])
+    expect(setTrendsFor({ ...prior, id: lift.id }, lift)).toEqual([{ dir: -1, by: 'w', delta: -4 }])
+    expect(prior.sets[0].w).toBe(20)
+  })
   test('a hold against rep sets compares nothing', () => {
     expect(setTrendsFor({ ...entry, target: { mode: 'time' } }, last).every(x => x == null)).toBe(true)
   })
