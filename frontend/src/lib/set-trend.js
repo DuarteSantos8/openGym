@@ -21,6 +21,7 @@
 import { isWarmupRow, isSideSet, hasCompletedWork } from './workout-model.js'
 import { lastEntryFor, modeOf, workoutAt, entryRoutineId } from './history.js'
 import { isAssisted } from './exercises.js'
+import { entryAs, entryDbLoad } from './dumbbells.js'
 import { estimate1RM } from './onerm.js'
 import { t, tn } from './i18n-core.js'
 import { fmtNum } from './format.js'
@@ -81,7 +82,10 @@ export function setTrend(cur, prev, { mode = 'reps', assisted = false, formula }
  */
 export function setTrendsFor(entry, last, { formula, mode, assisted } = {}) {
   const rows = Array.isArray(entry?.sets) ? entry.sets : []
-  const prev = Array.isArray(last?.sets) ? last.sets.filter(s => s && !isWarmupRow(s)) : []
+  // lastEntryFor returns the previous target and sets without the exercise id.
+  // Supply it so the same one-arm and two-bell rules apply as for records.
+  const previous = last && entryAs({ ...last, id: entry.id }, entryDbLoad(entry))
+  const prev = Array.isArray(previous?.sets) ? previous.sets.filter(s => s && !isWarmupRow(s)) : []
   if (!prev.length) return rows.map(() => null)
   const cfg = { ...(entry.target || {}), id: entry.id }
   const m = mode || modeOf(cfg)
