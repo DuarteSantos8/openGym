@@ -160,6 +160,7 @@ The web container reads `MCP_BACKEND` (`mcp`) and `MCP_PORT` (3100) to find it.
 
 ## Not yet
 
-- Helm and the Kubernetes manifests do not include the mcp container.
+- Helm includes the mcp container (`mcp.enabled`, the helm chart's `README.md`); the plain
+  Kubernetes manifests in `kubernetes/` do not.
 - Phone-only openGym (no server) has nothing an assistant could reach; the in-app Coach with
   OpenRouter, an API key or a local model is the way there.

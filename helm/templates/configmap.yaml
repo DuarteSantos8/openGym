@@ -11,6 +11,21 @@ data:
   {{ $k }}: {{ toString $v | quote }}
   {{- end }}
   {{- end }}
+  # Enabling the mcp container tells the app a /mcp endpoint is served next to it, so Settings can
+  # show its address and answer the connector sign-in (docs/MCP_REMOTE.md). Emitted only when the
+  # key is absent or an empty string, the loop's own skip rule, so an explicit override such as
+  # MCP=0 or MCP=false stays as that value and the key never lands in this ConfigMap twice.
+  {{- $mcp := index .Values.api.env "MCP" -}}
+  {{- if and .Values.mcp.enabled (or (eq $mcp nil) (eq (toString $mcp) "")) }}
+  MCP: "on"
+  {{- end }}
+  # Under a subpath install the api's OAuth discovery (live only when MCP is on) answers under the
+  # prefix too, so the api needs the same BASE_PATH the web container gets. Left out at the root
+  # (empty web prefix) and when api.env.BASE_PATH already sets it, for the same single-key reason.
+  {{- $apiBasePath := index .Values.api.env "BASE_PATH" -}}
+  {{- if and .Values.mcp.enabled (or (eq $apiBasePath nil) (eq (toString $apiBasePath) "")) (ne .Values.web.env.BASE_PATH "") }}
+  BASE_PATH: {{ .Values.web.env.BASE_PATH | trimSuffix "/" | quote }}
+  {{- end }}
 ---
 apiVersion: v1
 kind: ConfigMap
@@ -23,6 +38,12 @@ data:
   PORT: {{ .Values.api.service.port | quote }}
   # Both containers share the pod's network, so the API is on localhost.
   BACKEND: "127.0.0.1"
+  {{- if .Values.mcp.enabled }}
+  # nginx proxies /mcp to the mcp container in this same pod (docs/MCP_REMOTE.md). Left unset when
+  # mcp is off: then nothing answers on that port and /mcp falls back to the JSON 503 "not running".
+  MCP_BACKEND: "127.0.0.1"
+  MCP_PORT: {{ .Values.mcp.service.port | quote }}
+  {{- end }}
   {{- range $k, $v := .Values.web.env }}
   {{- if ne (toString $v) "" }}
   {{ $k }}: {{ toString $v | quote }}

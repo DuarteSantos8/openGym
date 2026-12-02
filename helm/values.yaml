@@ -203,3 +203,38 @@ web:
     httpGet:
       path: /
       port: web
+
+# Optional MCP over HTTPS (docs/MCP_REMOTE.md): an AI assistant that cannot start a local process
+# (a hosted Claude or ChatGPT, a phone app, another machine) uses openGym's tools at /mcp with a
+# scoped token from Settings. Off by default. It adds a container to the SAME pod, so it opens no
+# new Service and no new port: the web container already proxies /mcp to it. It holds no data and
+# no secret (no volume): every read and write goes through the api with the request's own token.
+mcp:
+  enabled: false
+  image:
+    repository: ghcr.io/duartesantos8/opengym-mcp
+    pullPolicy: IfNotPresent
+    tag: 1.4.5               # keep in step with api.image.tag and web.image.tag
+  service:
+    # The port the mcp container listens on inside the pod; the web proxy and the probes follow it.
+    port: 3100
+  # Browser origins allowed to call /mcp, besides a browser-less client that sends none. Empty
+  # means the api's ORIGIN (api.env.ORIGIN), so a page from any other origin is turned away.
+  allowedOrigins: ""
+  # Enabling this sets MCP=on on the api (unless api.env.MCP already says otherwise), so the app
+  # shows the address in Settings and answers the connector's OAuth sign-in. A token is still made
+  # by hand in Settings → Integrations → API tokens; API_TOKENS=off takes the whole feature away.
+  resources:
+    requests:
+      memory: 64Mi
+    limits:
+      memory: 256Mi
+  livenessProbe:
+    httpGet:
+      path: /mcp/health
+      port: mcp
+    initialDelaySeconds: 30
+  readinessProbe:
+    httpGet:
+      path: /mcp/health
+      port: mcp

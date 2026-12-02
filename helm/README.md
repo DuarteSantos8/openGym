@@ -106,6 +106,31 @@ Browsers allow passkeys over plain `http://` only on `localhost`.
 | `api.secretEnv.*` | Secret `<release>-api` | `ADMIN_UIDS`. You can add more keys; each becomes an env var. |
 | `web.env.*` | ConfigMap `<release>-web` | `BASE_PATH`, `MEDIA_UPLOAD_MAX`, `CF_CONNECTING_IP`. The chart sets `NGINX_PORT`, `PORT` and `BACKEND=127.0.0.1` itself; `NGINX_PORT` is `web.service.port`, 8080 (the image runs as uid 101, which cannot bind 80 on most Kubernetes runtimes). |
 
+### MCP over HTTPS
+
+The optional MCP container (docs/MCP_REMOTE.md): an AI assistant that cannot start a process (a hosted
+Claude or ChatGPT, a phone app, another machine) uses openGym's tools at `/mcp` with a scoped token.
+Off by default. Turning it on adds a container to the same pod, so it opens no new Service and no new
+port, and it holds no data and no secret (no volume): the web container already proxies `/mcp` to it,
+every read and write going through the api with the request's own token.
+
+```yaml
+mcp:
+  enabled: true
+```
+
+That also sets `MCP=on` on the api (unless you set `api.env.MCP` yourself), so the app shows the
+address in Settings and answers the connector's OAuth sign-in. It does **not** make a token: create
+one in **Settings → Integrations → API tokens** and point your assistant at the address with it as
+the `Authorization` header. `API_TOKENS=off` (an api setting) takes the whole feature away.
+
+| Values key | Default | |
+|---|---|---|
+| `mcp.enabled` | `false` | add the mcp container to the pod and wire the web proxy. |
+| `mcp.service.port` | `3100` | the port it listens on inside the pod; the proxy and the probes follow it. |
+| `mcp.allowedOrigins` | `""` | browser origins allowed besides a browser-less client; empty = the api's `ORIGIN`. |
+| `mcp.image.*` | `opengym-mcp:1.4.5` | keep the tag in step with `api` and `web`. |
+
 `TRUST_PROXY` stays off on purpose. The web container overwrites `X-Forwarded-For` with the
 address it was reached from, which here is the ingress or gateway pod. Turning `TRUST_PROXY` on
 changes nothing for the sign-in throttle, but any pod that reaches port 3000 directly could then
@@ -134,8 +159,9 @@ image from different releases aren't meant to run side by side.
 ### Other values
 
 `imagePullSecrets`, `serviceAccount`, `podAnnotations`, `podLabels`, `podSecurityContext`,
-`securityContext`, `nodeSelector`, `tolerations`, `affinity`, `api/web.resources`
-and `api/web.livenessProbe`/`readinessProbe` work the way they do in any Helm chart. See [`values.yaml`](values.yaml) for the full list.
+`securityContext`, `nodeSelector`, `tolerations`, `affinity`, `api`/`web`/`mcp.resources`
+and `api`/`web`/`mcp.livenessProbe`/`readinessProbe` work the way they do in any Helm chart. See
+[`values.yaml`](values.yaml) for the full list.
 
 ## Always one replica
 
