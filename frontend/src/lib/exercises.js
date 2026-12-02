@@ -281,6 +281,9 @@ const assistedShape = ex => (typeof ex?.assisted === 'boolean' ? ex.assisted : e
 
 // Body parts where a 5 kg jump is normal rather than brutal.
 const HEAVY_BP = ['upper legs', 'lower legs', 'back', 'hips', 'glutes']
+// Loads held one per hand: the step goes on each bell, so the big jump would double on the lift
+// and land between the weights a rack has (12 kg each to 17, #1659). They keep the small step.
+const PER_BELL_EQ = ['dumbbell', 'kettlebell']
 
 // Default load step. Lower-body lifts take the bigger jump — that is the "lift-specific
 // increment" a linear program lives on; an exercise can override it with cfg.inc.
@@ -298,7 +301,7 @@ export function defaultIncrement(exId, unit) {
   const own = profileSteps[unit === 'lb' ? 'lb' : 'kg']
   if (own) return own
   const ex = EXIDX[exId]
-  const heavy = ex && HEAVY_BP.includes(ex.bp)
+  const heavy = ex && HEAVY_BP.includes(ex.bp) && !PER_BELL_EQ.includes(ex.eq)
   if (unit === 'lb') return heavy ? 10 : 5
   return heavy ? 5 : 2.5
 }

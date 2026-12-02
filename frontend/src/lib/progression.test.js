@@ -148,6 +148,14 @@ describe('defaultIncrement', () => {
   it('falls back for an unknown exercise', () => {
     expect(defaultIncrement('nope', 'kg')).toBe(2.5)
   })
+  it('keeps the small step for a dumbbell or kettlebell lower-body lift (#1659)', () => {
+    // The load is per bell, so a 5 kg jump would put 10 kg on the lift and skip a rack step.
+    for (const eq of ['dumbbell', 'kettlebell']) {
+      const id = EXDB.find(e => e.bp === 'upper legs' && e.eq === eq).id
+      expect(defaultIncrement(id, 'kg')).toBe(2.5)
+      expect(defaultIncrement(id, 'lb')).toBe(5)
+    }
+  })
 })
 
 describe('weightIncrement', () => {
