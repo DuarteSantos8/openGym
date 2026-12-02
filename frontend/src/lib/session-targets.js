@@ -31,6 +31,7 @@
 // workout says so (refusalsFor), and the routine builds as it always does. A target for another
 // day does nothing at all.
 import { convertExact, EXACT_STORE } from './units.js'
+import { WEIGHT_ORIGIN_PLANNED } from './workout-model.js'
 
 // The longest rest a row may ask for: lib/duration.js REST_MAX (that file pulls in the locales,
 // this one is read while a session is built; session-targets.test.js holds the two together).
@@ -123,7 +124,13 @@ export function withSessionTarget(S, routine, entries, d, helpers) {
     const slot = checked.slots.get(i)
     if (!slot) return e
     const warm = slot.rows.filter(r => r.warmup === true).map(r => rowOf(r, slot.mode, target.unit, to))
-    const work = slot.rows.filter(r => r.warmup !== true).map(r => rowOf(r, slot.mode, target.unit, to))
+    const workRows = slot.rows.filter(r => r.warmup !== true)
+    const variedLoads = workRows.some(r => (r.w ?? 0) !== (workRows[0].w ?? 0))
+    const work = workRows.map(r => {
+      const row = rowOf(r, slot.mode, target.unit, to)
+      if (variedLoads && r.w != null) row.weightOrigin = WEIGHT_ORIGIN_PLANNED
+      return row
+    })
     const { carried: _carried, ...rest } = e
     return { ...rest, sets: [...warm, ...work], sessionTarget: { id: target.id, ...(typeof target.by === 'string' && target.by.trim() ? { by: target.by.trim().slice(0, BY_MAX) } : {}) } }
   })

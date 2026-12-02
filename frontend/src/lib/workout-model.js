@@ -219,6 +219,8 @@ export function isSideSet(set) {
 // means the row was inherited from the preceding load, including rows written before this field
 // existed. The marker is deliberately tiny and preserved on a side through aggregate resync.
 export const WEIGHT_ORIGIN_MANUAL = 'manual'
+// A work row whose load was individually prescribed by the plan. This protects both limbs.
+export const WEIGHT_ORIGIN_PLANNED = 'planned'
 
 // A warm-up you set up yourself (#525): its load, reps or length typed or stepped, or the row
 // added by hand. "Planned sessions start from: Your last session" carries only these rows; a

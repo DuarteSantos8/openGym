@@ -9,7 +9,7 @@ import { setBandsOf, bandText, bandsOf, usesBands, withSetBands, nextBandsUp } f
 import { hasIncline, inclineFrom, hasLevel, levelFrom } from './incline.js'
 import { isCardio, isHold, isDistanceEx, isOneLimb, isBodyweightEq, isAssisted, betterWeight, exerciseOf } from './exercises.js'
 import { barWeightFor } from './bar.js'
-import { phaseForSet, modeForSet, modeForEntry, isWarmupRow, isFailureSet, isDropSet, isRestPauseSet, normalizeMode, completedVolumeOf, hasCompletedWork, nextDropWeight, splitBurstReps, splitClusterReps, makeSideSet, isSideSet, syncSideAggregate, WEIGHT_ORIGIN_MANUAL, dropsOf, clustersOf } from './workout-model.js'
+import { phaseForSet, modeForSet, modeForEntry, isWarmupRow, isFailureSet, isDropSet, isRestPauseSet, normalizeMode, completedVolumeOf, hasCompletedWork, nextDropWeight, splitBurstReps, splitClusterReps, makeSideSet, isSideSet, syncSideAggregate, WEIGHT_ORIGIN_MANUAL, WEIGHT_ORIGIN_PLANNED, dropsOf, clustersOf } from './workout-model.js'
 import { backoffAt, backoffStepOf, backoffWeights } from './backoff.js'
 import { dbLoadOf, bellsIn, volumeFactor, historyAs, ownedFloor } from './dumbbells.js'
 import { isRungRow, rungWeight } from './warmup-snap.js'
@@ -778,6 +778,7 @@ function buildWorkSets(S, cfg, options = {}) {
     return sets
   }
   const conf = (S.exWeights || {})[cfg.id]
+  const variedPyramid = isPyramid(cfg) && cfg.pyramid.some((_, i) => pyramidWeightAt(cfg, i) !== pyramidWeightAt(cfg, 0))
   for (let i = 0; i < n; i++) {
     const prev = prevAt(i)
     const usable = prev && prev.r > 0 ? prev : null
@@ -806,7 +807,11 @@ function buildWorkSets(S, cfg, options = {}) {
       // session's fallback — ahead of history it handed every set one hidden number (#445).
       // Freestyle keeps reproducing what you did (preferLast) once there is something to copy.
       const planned = pyramidWeightAt(cfg, i)
-      if (planned > 0 && !(preferLast && usable)) row.w = planned
+      if (planned > 0 && !(preferLast && usable)) {
+        row.w = planned
+        // Per-side history below can supply its own two loads instead of this planned one.
+        if (variedPyramid && !(isPerSide(cfg) && isSideSet(usable))) row.weightOrigin = WEIGHT_ORIGIN_PLANNED
+      }
       else if (useTarget && seed) row.w = seed.w
     }
     // A unilateral exercise logs each side on its own (issue #60): the row splits into L/R,
@@ -1164,6 +1169,7 @@ export function cascadeWeight(rows, from, value, side, backoffStep = 0) {
     // How many work sets below the edited one this row sits, done or not: a logged set in
     // between still holds its place in the sequence.
     k++
+    if (row.weightOrigin === WEIGHT_ORIGIN_PLANNED) continue
     if (sides) {
       if (!isSideSet(row)) continue
       let out = row
