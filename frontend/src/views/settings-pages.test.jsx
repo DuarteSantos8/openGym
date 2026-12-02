@@ -422,6 +422,29 @@ describe('the search query', () => {
     input.dispatchEvent(new Event('input', { bubbles: true }))
   })
   afterEach(() => window.history.replaceState(null, ''))
+
+  it.each([
+    ['late December', new Date(2026, 11, 28, 12), 'auto', true],
+    ['December with Christmas off', new Date(2026, 11, 2, 12), 'off', false],
+    ['November with Christmas forced on', new Date(2026, 10, 30, 12), 'on', false],
+  ])('matches Advent calendar row visibility in %s', (_, date, christmas, visible) => {
+    vi.useFakeTimers({ toFake: ['Date'] })
+    try {
+      vi.setSystemTime(date)
+      mocks.S.seasonal = { christmas }
+      mount()
+      type('advent calendar')
+      const hit = rowTitled('Advent calendar')
+      expect(!!hit).toBe(visible)
+      if (hit) {
+        act(() => hit.click())
+        expect(mocks.navs).toEqual([['/settings/themes', { state: { find: 'Advent calendar' } }]])
+      }
+      mount('themes')
+      expect(titles().includes('Advent calendar')).toBe(visible)
+    } finally { vi.useRealTimers() }
+  })
+
   it('comes back with Back to the same entry, and is gone when Settings is opened afresh', () => {
     window.history.replaceState({ key: 'root1', idx: 1 }, '')
     mount()
