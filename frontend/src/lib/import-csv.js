@@ -698,6 +698,8 @@ export function parseWorkoutRows(rows, map, source, { unit = 'kg', customEx = []
     : (source === 'Strong' || source === 'Hevy' || own) && when.t != null
     ? when.d + '|' + when.t + '|' + (cell(r, 'workoutName') || '')
     : when.d
+const HEVY_METRIC_HEADER = ['date', 'weight_kg', 'fat_percent', ...Object.keys(HEVY_LENGTH_FIELDS).map(site => `${site}_cm`)]
+  .map(name => `"${name}"`).join(',')
 
   for (let i = 1; i < rows.length; i++) {
     const r = rows[i]
@@ -1104,10 +1106,11 @@ export function parseBodyweight(text, { unit = 'kg' } = {}) {
     const dCol = map.date ?? map.startTime
     if (wCol === undefined || dCol === undefined) return { error: 'unrecognised' }
     const head = rows[0].map(h => h.trim())
-    // An openGym export may have a custom field called fat_percent. For kg files, look for
-    // Hevy's circumference headers as well. In pounds openGym writes weight_lb, not weight_lbs.
+    // In pounds openGym writes weight_lb, not weight_lbs. Metric headers can have the same
+    // column names, including custom ones. Hevy quotes every header cell; openGym's CSV writer
+    // leaves these names unquoted. Treat a header without Hevy's exact signature as native.
     const hevy = head[0]?.toLowerCase() === 'date' && head[2] === 'fat_percent' &&
-      (head[1] === 'weight_lbs' || (head[1] === 'weight_kg' && head.includes('shoulder_cm') && head.includes('left_bicep_cm')))
+      (head[1] === 'weight_lbs' || s.replace(/^\uFEFF/, '').split(/[\r\n]/, 1)[0] === HEVY_METRIC_HEADER)
     if (hevy) source = 'Hevy'
     measurements = bodyCsvMeasurements(rows, head, hevy)
     if (map.weightKg !== undefined) fileUnit = 'kg'
