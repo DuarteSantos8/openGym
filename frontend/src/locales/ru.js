@@ -6055,6 +6055,8 @@ export default {
   "Shake for a snow globe": "Встряхни для снежного шара",
   "Shake your phone hard and the snow goes wild. It settles again on its own.": "Встряхни телефон посильнее, и снег закружится как безумный. Потом сам уляжется.",
   "Have a look": "Посмотреть",
+  "News about it lands in #announcements on the openGym Discord. Come say hi.": "Новости о ней появляются в #announcements в Discord openGym. Заходи поздороваться.",
+  "Join the Discord": "Зайти в Discord",
   "Meet openNutrition": "Знакомьтесь: openNutrition",
   "Merry Christmas, rest well, and see you in the new year.": "С Рождеством! Хорошо отдохни, и до встречи в новом году.",
   "My career is only just starting, and what you have built around this project means more to me than I can put into words. Thank you to the whole community.": "Моя карьера только начинается, и то, что вы построили вокруг этого проекта, значит для меня больше, чем я могу выразить словами. Спасибо всему сообществу.",

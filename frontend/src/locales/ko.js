@@ -6051,6 +6051,8 @@ export default {
   "Shake for a snow globe": "흔들어서 스노우볼",
   "Shake your phone hard and the snow goes wild. It settles again on its own.": "폰을 세게 흔들면 눈이 미친 듯이 날려요. 잠시 후 저절로 가라앉아요.",
   "Have a look": "둘러보기",
+  "News about it lands in #announcements on the openGym Discord. Come say hi.": "소식은 openGym Discord의 #announcements에 올라와요. 놀러 와서 인사해요.",
+  "Join the Discord": "Discord 참여하기",
   "Meet openNutrition": "openNutrition을 소개합니다",
   "Merry Christmas, rest well, and see you in the new year.": "메리 크리스마스, 푹 쉬시고 새해에 만나요.",
   "My career is only just starting, and what you have built around this project means more to me than I can put into words. Thank you to the whole community.": "제 커리어는 이제 막 시작됐고, 여러분이 이 프로젝트를 중심으로 만들어 주신 것은 말로 다 할 수 없을 만큼 큰 의미가 있어요. 커뮤니티 모두에게 고마워요.",

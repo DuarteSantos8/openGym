@@ -6062,6 +6062,8 @@ export default {
   "Shake for a snow globe": "เขย่าเพื่อลูกแก้วหิมะ",
   "Shake your phone hard and the snow goes wild. It settles again on its own.": "เขย่ามือถือแรง ๆ แล้วหิมะจะปลิวว่อน เดี๋ยวก็ตกลงเองอีกครั้ง",
   "Have a look": "ลองดู",
+  "News about it lands in #announcements on the openGym Discord. Come say hi.": "ข่าวของแอปนี้จะลงที่ #announcements ใน Discord ของ openGym แวะมาทักทายกันได้",
+  "Join the Discord": "เข้าร่วม Discord",
   "Meet openNutrition": "ขอแนะนำ openNutrition",
   "Merry Christmas, rest well, and see you in the new year.": "สุขสันต์วันคริสต์มาส พักผ่อนให้เต็มที่ แล้วเจอกันปีใหม่",
   "My career is only just starting, and what you have built around this project means more to me than I can put into words. Thank you to the whole community.": "เส้นทางอาชีพของผมเพิ่งเริ่มต้น และสิ่งที่ทุกคนสร้างขึ้นรอบโปรเจกต์นี้มีความหมายกับผมมากเกินกว่าจะบรรยายได้ ขอบคุณทั้งคอมมูนิตี้",

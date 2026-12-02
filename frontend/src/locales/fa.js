@@ -6017,6 +6017,8 @@ export default {
   "Shake for a snow globe": "تکان بده برای گوی برفی",
   "Shake your phone hard and the snow goes wild. It settles again on its own.": "گوشی را محکم تکان بده تا برف دیوانه شود. بعد خودش آرام می‌نشیند.",
   "Have a look": "نگاهی بینداز",
+  "News about it lands in #announcements on the openGym Discord. Come say hi.": "خبرهایش در #announcements در Discord اوپن‌جیم می‌آید. بیا سلام کن.",
+  "Join the Discord": "به Discord بپیوند",
   "Meet openNutrition": "با openNutrition آشنا شو",
   "Merry Christmas, rest well, and see you in the new year.": "کریسمس مبارک، خوب استراحت کن، در سال نو می‌بینمت.",
   "My career is only just starting, and what you have built around this project means more to me than I can put into words. Thank you to the whole community.": "کار من تازه شروع شده و چیزی که شما دور این پروژه ساخته‌اید برایم بیشتر از آن است که بتوانم در کلمات بگویم. از همهٔ جامعه ممنونم.",

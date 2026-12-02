@@ -1069,6 +1069,8 @@ function StretchDoor({ close, did }) {
    they are put on later. */
 const PRESENT_PRIZE = { icon: 'xmas-icon-2026', flame: 'festive-flame' }
 const NUTRITION_URL = 'https://opennutrition.ch'
+const DISCORD_URL = 'https://discord.gg/e62jY6fwVb'
+const openLink = url => { try { window.open(url, '_blank', 'noopener,noreferrer') } catch { /* nothing to open with */ } }
 
 function PresentDoor({ present, did }) {
   const S = useStore(s => s.S)
@@ -1088,10 +1090,12 @@ function PresentDoor({ present, did }) {
       <div className="xm-gift-t">
         <div className="ttl">{t('Meet openNutrition')}</div>
         <div className="muted small">{t('openGym has a little sister. Food, supplements and body weight, on your own server like openGym, no ads, nobody reading along. It is in private beta, and you are early.')}</div>
+        <div className="muted small">{t('News about it lands in #announcements on the openGym Discord. Come say hi.')}</div>
       </div>
     </div>
     <div className="xm-actions">
-      <Button variant="primary" icon="gift" onClick={e => { did(e.currentTarget); try { window.open(NUTRITION_URL, '_blank', 'noopener,noreferrer') } catch { /* nothing to open with */ } }}>{t('Have a look')}</Button>
+      <Button variant="primary" icon="gift" onClick={e => { did(e.currentTarget); openLink(NUTRITION_URL) }}>{t('Have a look')}</Button>
+      <Button icon="chat" onClick={e => { did(e.currentTarget); openLink(DISCORD_URL) }}>{t('Join the Discord')}</Button>
     </div>
   </>
   if (present === 'icon') return <>

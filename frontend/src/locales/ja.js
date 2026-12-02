@@ -5983,6 +5983,8 @@ export default {
   "Shake for a snow globe": "振ってスノードーム",
   "Shake your phone hard and the snow goes wild. It settles again on its own.": "スマホを強く振ると雪が大暴れ。そのうち自然に積もります。",
   "Have a look": "見てみる",
+  "News about it lands in #announcements on the openGym Discord. Come say hi.": "最新情報は openGym の Discord の #announcements に届きます。気軽に遊びに来てね。",
+  "Join the Discord": "Discord に参加",
   "Meet openNutrition": "openNutritionのご紹介",
   "Merry Christmas, rest well, and see you in the new year.": "メリークリスマス。ゆっくり休んで、また新しい年に会いましょう。",
   "My career is only just starting, and what you have built around this project means more to me than I can put into words. Thank you to the whole community.": "僕のキャリアはまだ始まったばかりで、皆さんがこのプロジェクトの周りに築いてくれたものは、言葉にできないほど大きな意味があります。コミュニティの皆さん、本当にありがとう。",

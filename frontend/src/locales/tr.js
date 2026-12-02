@@ -6051,6 +6051,8 @@ export default {
   "Shake for a snow globe": "Kar küresi için salla",
   "Shake your phone hard and the snow goes wild. It settles again on its own.": "Telefonu sıkıca salla, kar çılgınca dönsün. Sonra kendiliğinden yatışır.",
   "Have a look": "Bir göz at",
+  "News about it lands in #announcements on the openGym Discord. Come say hi.": "Haberleri openGym Discord’unda #announcements kanalına düşüyor. Gel bir merhaba de.",
+  "Join the Discord": "Discord’a katıl",
   "Meet openNutrition": "openNutrition ile tanış",
   "Merry Christmas, rest well, and see you in the new year.": "Mutlu Noeller, iyi dinlen, yeni yılda görüşürüz.",
   "My career is only just starting, and what you have built around this project means more to me than I can put into words. Thank you to the whole community.": "Kariyerim daha yeni başlıyor ve bu projenin etrafında kurduğunuz şey benim için kelimelerle anlatabileceğimden çok daha fazlası. Tüm topluluğa teşekkürler.",

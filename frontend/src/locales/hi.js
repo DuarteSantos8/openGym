@@ -6051,6 +6051,8 @@ export default {
   "Shake for a snow globe": "स्नो ग्लोब के लिए हिलाएँ",
   "Shake your phone hard and the snow goes wild. It settles again on its own.": "फ़ोन को ज़ोर से हिलाएँ और बर्फ़ पागलों की तरह घूमेगी। फिर अपने आप बैठ जाएगी।",
   "Have a look": "एक नज़र डालें",
+  "News about it lands in #announcements on the openGym Discord. Come say hi.": "इसकी खबरें openGym के Discord पर #announcements में आती हैं। आकर हाय बोलो।",
+  "Join the Discord": "Discord से जुड़ो",
   "Meet openNutrition": "मिलिए openNutrition से",
   "Merry Christmas, rest well, and see you in the new year.": "मेरी क्रिसमस, खूब आराम कीजिए, नए साल में मिलते हैं।",
   "My career is only just starting, and what you have built around this project means more to me than I can put into words. Thank you to the whole community.": "मेरा करियर अभी शुरू ही हुआ है, और इस प्रोजेक्ट के इर्द-गिर्द आपने जो बनाया है, वह मेरे लिए शब्दों से कहीं ज़्यादा मायने रखता है। पूरे समुदाय का धन्यवाद।",
