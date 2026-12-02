@@ -1250,6 +1250,26 @@ export function stampCustomEx(prev = [], next = [], now = Date.now()) {
 /** stampCustomEx for any list of entries with ids: equipment profiles, gym cards. */
 export function stampEntries(prev = [], next = [], now = Date.now()) { return stampCustomEx(prev, next, now) }
 
+// The exercises the device has a QR code for that the account lacks, also where the account has
+// codes of its own for that exercise: a sticker the guest scanned counts, not just a new exercise.
+const qrCodes = (map, id) => (isMap(map) && Array.isArray(map[id]) ? map[id] : [])
+const qrNew = (local, server) => Object.keys(isMap(local?.exQr) ? local.exQr : {})
+  .filter(id => { const theirs = new Set(qrCodes(server?.exQr, id)); return qrCodes(local.exQr, id).some(c => !theirs.has(c)) }).length
+
+/**
+ * Sign-in "Add them": every exercise's codes from both sides, the account's first. The merge keeps
+ * one side's list per exercise, which dropped a code the guest had added to an exercise the
+ * account had codes for too.
+ */
+export function unionExQr(account, device) {
+  const out = clone(isMap(account) ? account : {})
+  for (const id of Object.keys(isMap(device) ? device : {})) {
+    const codes = [...new Set([...qrCodes(out, id), ...qrCodes(device, id)])]
+    if (codes.length) out[id] = codes
+  }
+  return out
+}
+
 // What `local` holds that `server` does not: the workouts and weigh-ins a device logged while it
 // was signed out, and the custom exercises they use. Sign-in asks about these before the server's
 // profile replaces the local copy; zero of each means there is nothing to ask about.
@@ -1275,7 +1295,7 @@ export function localExtras(local, server) {
   const setup = ['gymCards', 'equipProfiles'].reduce((n, f) => n + list(local?.[f]).filter(x => x && x.id != null && !ids(f).has(x.id)).length, 0) +
     list(local?.measurements).filter(e => e && e.d != null && !measured.has(e.d)).length +
     Object.entries(isMap(local?.dayNotes) ? local.dayNotes : {}).filter(([k, v]) => readNote(v) && !readNote(server?.dayNotes?.[k])).length +
-    keysNew('week') + keysNew('dayPlan') + keysNew('exNotes') + keysNew('exQr') + keysNew('exAliases') + keysNew('exShownName') + keysNew('programmes')
+    keysNew('week') + keysNew('dayPlan') + keysNew('exNotes') + qrNew(local, server) + keysNew('exAliases') + keysNew('exShownName') + keysNew('programmes')
   return {
     workouts: list(local?.workouts).filter(w => !have.has(workoutKey(w))).length,
     bodyweight: list(local?.bodyweight).filter(e => e && e.d != null && (!days.has(e.d) || differs(e, days.get(e.d)))).length,

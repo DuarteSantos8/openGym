@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { highestStamp, stampChange, keepReset, localExtras, mergeDeletions, stampDeletions, stampEdits, mergeBodyweight, mergeResetIds, mergeStampedMap, mergeStates, newerOf, resetIdsOf, RESET_ID_MAX, sinceReset, stampCustomEx, stampRoutines, stampWorkout, unionById } from './sync-merge.js'
+import { highestStamp, stampChange, keepReset, localExtras, unionExQr, mergeDeletions, stampDeletions, stampEdits, mergeBodyweight, mergeResetIds, mergeStampedMap, mergeStates, newerOf, resetIdsOf, RESET_ID_MAX, sinceReset, stampCustomEx, stampRoutines, stampWorkout, unionById } from './sync-merge.js'
 import { mergeImport } from './import-csv.js'
 import { convertBodyWeight, convertStateUnit, convertWeight } from './units.js'
 import { retimeWorkout } from './workout-date.js'
@@ -242,6 +242,19 @@ describe('sign-in adoption helpers', () => {
     expect(localExtras(local, server)).toEqual({ workouts: 1, bodyweight: 2, customEx: 1, routines: 1, setup: 1 })
     expect(localExtras(server, server)).toEqual({ workouts: 0, bodyweight: 0, customEx: 0 })
     expect(localExtras(null, server)).toEqual({ workouts: 0, bodyweight: 0, customEx: 0 })
+  })
+  it('localExtras counts a guest QR code the account lacks, also for an exercise the account has codes for', () => {
+    const acct = { exQr: { bench: ['A'] } }
+    expect(localExtras({ exQr: { bench: ['A'] } }, acct)).toEqual({ workouts: 0, bodyweight: 0, customEx: 0 })
+    expect(localExtras({ exQr: { bench: ['B'] } }, acct)).toEqual({ workouts: 0, bodyweight: 0, customEx: 0, setup: 1 })
+    expect(localExtras({ exQr: { bench: ['A', 'B'], squat: ['C'] } }, acct).setup).toBe(2)
+  })
+  it('unionExQr keeps both sides\' codes per exercise, the account\'s first', () => {
+    const acct = { bench: ['A'], row: ['R'] }
+    expect(unionExQr(acct, { bench: ['B', 'A'], squat: ['C'] })).toEqual({ bench: ['A', 'B'], row: ['R'], squat: ['C'] })
+    expect(acct).toEqual({ bench: ['A'], row: ['R'] })
+    expect(unionExQr(undefined, { bench: ['B'] })).toEqual({ bench: ['B'] })
+    expect(unionExQr(acct, null)).toEqual(acct)
   })
   it('mergeStates with prefer keeps the preferred side\'s settings and plan although the other is newer', () => {
     const m = mergeStates(server, local, { prefer: 'a' })
