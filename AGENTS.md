@@ -7,7 +7,7 @@ If this is your first time in the project, do the steps below in order before yo
 
 | # | File | Why |
 |---|---|---|
-| 1 | `docs/next/NEXT-STEPS.md` | Current state (PR map), merge order, **the next task to take** |
+| 1 | `docs/next/NEXT-STEPS.md` | Current state (§0, which wins over the dated notes), merge order, **the next task to take** (§0 "Genuinely open") |
 | 2 | `docs/next/START-HERE.md` | Setup (A1–A3), the per-task loop (A4), coder/reviewer prompts |
 | 3 | `CLAUDE.md` | Upstream architecture, layout, conventions, test commands |
 | 4 | `docs/next/adr/` | Decisions already made (MediaPipe, base branch, …): don't reopen them without cause |
@@ -24,7 +24,7 @@ If this is your first time in the project, do the steps below in order before yo
 ## 3. First-session checklist
 
 1. `git fetch origin`, then `gh pr list --repo sorensadrgit-art/openGym --state open` to confirm the PR map in NEXT-STEPS.md is current.
-2. Take the **first unfinished task** in `NEXT-STEPS.md` §3. Don't pick your own.
+2. Take the **first unfinished task** under "Genuinely open" in `NEXT-STEPS.md` §0, the current queue (§3 and the dated notes below §0 are historical). Don't pick your own.
 3. Create a worktree from the base: `git worktree add ~/dev/og-<task> -b next/<EPxx-Tyy-slug> origin/main`.
 4. Install dependencies, then confirm you have a green baseline before changing anything: `cd frontend && npx vitest run --maxWorkers=8`.
 5. Work the loop from START-HERE.md A4:
