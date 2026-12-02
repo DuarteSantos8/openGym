@@ -33,19 +33,13 @@ final class OpenGymUITests: XCTestCase {
     }
 
     private func loadStarterPlanIfNeeded() {
-        let starter = app.buttons["Load starter plan"]
-        guard starter.waitForExistence(timeout: 5) else { return }
-        let window = app.windows.firstMatch
-        // Home cards can push this button under the tab bar. Scroll a little to keep the workout picker in reach.
-        for _ in 0..<6 {
-            if starter.isHittable { break }
-            window.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.65))
-                .press(forDuration: 0.05, thenDragTo: window.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.3)))
-            sleep(1)
-        }
-        XCTAssertTrue(starter.isHittable, "Load starter plan is not hittable after scrolling Home")
-        starter.tap()
+        guard app.buttons["Load starter plan"].waitForExistence(timeout: 5) else { return }
+        // Home cards vary with the season; use the same plan chooser from the empty Routines tab.
+        tap(app.buttons["Plan"], "Plan tab")
+        tap(app.buttons["Routines"], "Routines tab")
+        tap(app.buttons["Load starter plan"], "Load starter plan")
         tap(button(startingWith: "Full Body"), "the Full Body plan")
+        tap(app.buttons["Home"], "Home tab")
     }
 
     /**
