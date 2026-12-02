@@ -107,20 +107,42 @@ describe('a push whose failure handling throws', () => {
     }
   })
 
-  it('keeps a web change owed across navigation without starting a PUT during teardown', async () => {
-    useStore.getState().update(s => { s.unit = 'lb' })
-    expect(localStorage.getItem('gym_dirty')).toBeNull()
-    expect(JSON.parse(localStorage.getItem('gym_state_v1')).unit).toBe('lb')
-
+  it('marks a web edit owed on suspension without pagehide and keeps the normal debounce', async () => {
+    vi.useFakeTimers()
     const visibility = vi.spyOn(document, 'visibilityState', 'get').mockReturnValue('hidden')
     try {
+      useStore.getState().update(s => { s.unit = 'lb' })
+      expect(localStorage.getItem('gym_dirty')).toBeNull()
+      document.dispatchEvent(new Event('visibilitychange'))
+      expect(localStorage.getItem('gym_dirty')).toBe('1')
+      expect(JSON.parse(localStorage.getItem('gym_state_v1')).unit).toBe('lb')
+      await vi.advanceTimersByTimeAsync(1499)
+      expect(api).not.toHaveBeenCalled()
+      await vi.advanceTimersByTimeAsync(1)
+      expect(api).toHaveBeenCalledWith('/api/data', expect.objectContaining({ method: 'PUT' }))
+    } finally {
+      window.dispatchEvent(new Event('pagehide'))
+      visibility.mockRestore()
+      vi.useRealTimers()
+    }
+  })
+
+  it('keeps a web change owed across navigation and cancels the entire debounce', async () => {
+    vi.useFakeTimers()
+    const visibility = vi.spyOn(document, 'visibilityState', 'get').mockReturnValue('hidden')
+    try {
+      useStore.getState().update(s => { s.unit = 'lb' })
+      expect(localStorage.getItem('gym_dirty')).toBeNull()
+      expect(JSON.parse(localStorage.getItem('gym_state_v1')).unit).toBe('lb')
       document.dispatchEvent(new Event('visibilitychange'))
       window.dispatchEvent(new Event('pagehide'))
       expect(localStorage.getItem('gym_dirty')).toBe('1')
-      await new Promise(r => setTimeout(r, 0))
+      await vi.advanceTimersByTimeAsync(1501)
       expect(api).not.toHaveBeenCalled()
     } finally {
+      window.dispatchEvent(new Event('pagehide'))
       visibility.mockRestore()
+      vi.useRealTimers()
     }
   })
 })

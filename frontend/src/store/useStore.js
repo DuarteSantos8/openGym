@@ -979,11 +979,17 @@ export const useStore = create((set, get) => {
     window.addEventListener('pagehide', flushNative)
     document.addEventListener('pause', flushNative)
   } else {
-    // A hidden tab can still run its debounce. On navigation, WebKit can cancel a new PUT
-    // before its promise handlers run. Keep the already-saved copy owed for boot or pageshow
-    // to reconcile, including a request that was already in flight when the page was hidden.
-    window.addEventListener('pagehide', () => {
+    // iOS can suspend or kill a hidden web app without pagehide or another timer tick.
+    // Persist the owed marker immediately, while leaving a live hidden tab's debounce intact.
+    // Navigation can cancel a new PUT before its handlers run, so cancel the debounce there.
+    const preserveWebPending = () => {
       if (pushTm !== null || pushPending || pushing) markOwed(true)
+    }
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'hidden') preserveWebPending()
+    })
+    window.addEventListener('pagehide', () => {
+      preserveWebPending()
       clearTimeout(pushTm)
       pushTm = null
     })
