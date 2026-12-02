@@ -5959,6 +5959,8 @@ export default {
   "Shake for a snow globe": "Ravista lumisadepalloksi",
   "Shake your phone hard and the snow goes wild. It settles again on its own.": "Ravista puhelinta kunnolla, niin lumi pöllyää. Se laskeutuu taas itsestään.",
   "Have a look": "Katso",
+  "News about it lands in #announcements on the openGym Discord. Come say hi.": "Uutiset siitä tulevat openGymin Discordin #announcements-kanavalle. Tule moikkaamaan.",
+  "Join the Discord": "Liity Discordiin",
   "Meet openNutrition": "Tutustu openNutritioniin",
   "Merry Christmas, rest well, and see you in the new year.": "Hyvää joulua, levätkää hyvin ja nähdään uutena vuonna.",
   "My career is only just starting, and what you have built around this project means more to me than I can put into words. Thank you to the whole community.": "Urani on vasta alussa, ja se, mitä olette rakentaneet tämän projektin ympärille, merkitsee minulle enemmän kuin osaan sanoin kertoa. Kiitos koko yhteisölle.",
