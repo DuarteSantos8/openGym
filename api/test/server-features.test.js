@@ -8,6 +8,7 @@ import crypto from 'node:crypto';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import http from 'node:http';
 import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { boundPort } from './helpers.mjs';
@@ -16,6 +17,7 @@ const API = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const SECRET = crypto.randomBytes(32).toString('hex');
 const ADMIN = 'u_feat_admin';
 const USER = 'u_feat_user';
+const ADMIN2 = 'u_feat_admin2'; // an admin by db role, so the owner (ADMIN) can take it away
 
 const mint = uid => {
   const payload = `${uid}:${Date.now() + 86400000}:0`;
@@ -39,7 +41,8 @@ function dataDir(t) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'gym-features-'));
   fs.writeFileSync(path.join(dir, 'secret'), SECRET, { mode: 0o600 });
   fs.writeFileSync(path.join(dir, 'db.json'), JSON.stringify({
-    users: [{ id: ADMIN, name: 'A', created: new Date().toISOString() }, { id: USER, name: 'U', created: new Date().toISOString() }],
+    users: [{ id: ADMIN, name: 'A', created: new Date().toISOString() }, { id: USER, name: 'U', created: new Date().toISOString() },
+      { id: ADMIN2, name: 'B', admin: true, created: new Date().toISOString() }],
     creds: [], subs: [], invites: []
   }));
   t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
@@ -78,4 +81,29 @@ test('QR switch: off shows in /api/config, on answers as before, admins only, ke
 
   assert.equal((await set(ADMIN, { qr: true, bodyScale: true })).status, 200);
   assert.equal((await config()).features, undefined, 'back on: the config is as before');
+});
+
+test('an admin whose role is taken away while the body is still arriving changes nothing', async t => {
+  const h = await startServer(t, dataDir(t));
+  const config = () => fetch(`${h.api}/api/config`).then(r => r.json());
+  const body = JSON.stringify({ qr: false });
+  const url = new URL(`${h.api}/api/admin/features`);
+  const req = http.request({
+    host: url.hostname, port: url.port, path: url.pathname, method: 'POST',
+    headers: { ...as(ADMIN2), 'Content-Length': Buffer.byteLength(body) }
+  });
+  const answer = new Promise((resolve, reject) => {
+    req.on('response', res => { res.resume(); res.on('end', () => resolve(res.statusCode)); });
+    req.on('error', reject);
+  });
+  t.after(() => req.destroy());
+  req.write(body.slice(0, 3));
+  await new Promise(r => setTimeout(r, 200)); // the role was checked; the server waits for the rest
+
+  const demote = await fetch(`${h.api}/api/admin/user/role`, { method: 'POST', headers: as(ADMIN), body: JSON.stringify({ id: ADMIN2, admin: false }) });
+  assert.equal(demote.status, 200);
+  req.end(body.slice(3));
+
+  assert.equal(await answer, 403, 'no longer an admin once the body was in');
+  assert.equal((await config()).features, undefined, 'the switch was not saved');
 });

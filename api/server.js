@@ -3545,6 +3545,8 @@ const routes = {
   'POST /api/admin/features': async (req, res) => {
     const admin = requireAdmin(req, res); if (!admin) return;
     const body = await readBody(req);
+    // The body can take as long as the client likes; the role may have been taken away meanwhile.
+    if (!requireAdmin(req, res)) return;
     const changed = FEATURES.filter(k => typeof body[k] === 'boolean');
     if (!changed.length) return json(res, 400, { error: 'no known feature given' });
     for (const k of changed) {
