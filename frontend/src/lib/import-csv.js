@@ -1099,11 +1099,18 @@ export function parseBodyweight(text, { unit = 'kg' } = {}) {
       }
       return finishBodyweight(out, unit, source)
     }
-    // a weight-only CSV: whichever weight column it has
+    // A wide body CSV: whichever weight column it has, plus any recognised measurements.
     const wCol = map.weightKg ?? map.weightLb ?? map.weight
     const dCol = map.date ?? map.startTime
     if (wCol === undefined || dCol === undefined) return { error: 'unrecognised' }
-    measurements = bodyCsvMeasurements(rows)
+    const head = rows[0].map(h => h.trim())
+    // In pounds openGym writes weight_lb, not weight_lbs. Headers with kg can have the same
+    // column names, including custom ones. Hevy quotes every header cell; openGym's CSV writer
+    // leaves these names unquoted. Treat a header without Hevy's exact signature as native.
+    const hevy = head[0]?.toLowerCase() === 'date' && head[2] === 'fat_percent' &&
+      (head[1] === 'weight_lbs' || HEVY_KG_HEADERS.has(s.replace(/^\uFEFF/, '').split(/[\r\n]/, 1)[0]))
+    if (hevy) source = 'Hevy'
+    measurements = bodyCsvMeasurements(rows, head, hevy)
     if (map.weightKg !== undefined) fileUnit = 'kg'
     else if (map.weightLb !== undefined) fileUnit = 'lb'
     for (let i = 1; i < rows.length; i++) {
@@ -1117,15 +1124,29 @@ export function parseBodyweight(text, { unit = 'kg' } = {}) {
   return finishBodyweight(out, unit, source, fileUnit, measurements, activities)
 }
 
-// Our own body CSV (lib/export-csv.js bodyCSV) carries the measurements too (#718): a column per
-// built-in field (`waist_cm`) and per custom field ("Muscle ratio (%)", lib/measurements.js). Only
-// a file with our header is read this way, so another app's Notes column never turns into a
-// measurement. Values stay in their column's unit here; mergeImport files them.
-function bodyCsvMeasurements(rows) {
-  const head = rows[0].map(h => String(h ?? '').trim())
-  if (head[0]?.toLowerCase() !== 'date' || !/^weight_(kg|lb)$/.test(head[1] || '')) return []
-  const builtin = new Map(MEASUREMENT_FIELDS.map(f => [builtinCsvColumn(f), f.key]))
-  const cols = head.slice(2).map((h, i) => builtin.has(h) ? { i: i + 2, key: builtin.get(h) } : { i: i + 2, ...parseCustomCsvColumn(h) })
+const HEVY_LENGTH_FIELDS = {
+  neck: 'neck', shoulder: 'shoulders', chest: 'chest', left_bicep: 'upperArmLeft', right_bicep: 'upperArmRight',
+  left_forearm: 'forearmLeft', right_forearm: 'forearmRight', abdomen: 'abdomen', waist: 'waist', hips: 'hips',
+  left_thigh: 'thighLeft', right_thigh: 'thighRight', left_calf: 'calfLeft', right_calf: 'calfRight',
+}
+const HEVY_KG_HEADERS = new Set(['cm', 'in'].map(unit => {
+  const columns = ['date', 'weight_kg', 'fat_percent', ...Object.keys(HEVY_LENGTH_FIELDS).map(site => `${site}_${unit}`)]
+  return columns.map(name => `"${name}"`).join(',')
+}))
+
+// The openGym and Hevy body CSVs have a column per measurement. Built-in lengths use cm in state.
+// Custom values keep their column's unit here; mergeImport converts them when storing them.
+function bodyCsvMeasurements(rows, head, hevy) {
+  if (!hevy && (head[0]?.toLowerCase() !== 'date' || !/^weight_(kg|lb)$/.test(head[1] || ''))) return []
+  const builtin = new Map(MEASUREMENT_FIELDS.map(f => [builtinCsvColumn(f), { key: f.key }]))
+  if (hevy) {
+    builtin.set('fat_percent', { key: 'bodyFat' })
+    for (const [site, key] of Object.entries(HEVY_LENGTH_FIELDS)) {
+      builtin.set(`${site}_cm`, { key })
+      builtin.set(`${site}_in`, { key, unit: 'in' })
+    }
+  }
+  const cols = head.slice(2).map((h, i) => ({ i: i + 2, ...(builtin.get(h) || parseCustomCsvColumn(h)) }))
     .filter(c => c.key || c.name)
   const days = []
   for (const r of rows.slice(1)) {
@@ -1136,7 +1157,7 @@ function bodyCsvMeasurements(rows) {
       const raw = String(r[c.i] ?? '').trim()
       const v = parseFloat(raw.replace(',', '.'))
       if (raw === '' || !Number.isFinite(v)) continue
-      if (c.key) values[c.key] = v; else other.push({ name: c.name, unit: c.unit, value: v })
+      if (c.key) values[c.key] = fromCsvUnit(v, c.unit); else other.push({ name: c.name, unit: c.unit, value: v })
     }
     if (Object.keys(values).length || other.length) days.push({ d: when.d, values, other })
   }
