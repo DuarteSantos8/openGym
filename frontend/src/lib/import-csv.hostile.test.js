@@ -7,6 +7,7 @@
 import { describe, expect, it } from 'vitest'
 import { parseImport, parseWhen, mergeImport } from './import-csv.js'
 import { EXIDX } from './exercises.js'
+import { WORKOUT_COLUMNS } from './export-csv.js'
 
 const BODY_PARTS = new Set(['chest', 'back', 'shoulders', 'upper arms', 'lower arms', 'upper legs', 'lower legs', 'waist', 'cardio', 'neck'])
 const kg = { unit: 'kg' }
@@ -95,6 +96,40 @@ describe('numbers that are not numbers', () => {
     const mixed = parseImport(csv(row({ w: 50, u: 'kg', r: 5 }), row({ date: '2024-03-08', w: 100, u: 'lbs', r: 5 })), kg)
     expect(mixed.mixedUnits).toBe(true)
     expect(mixed.workouts[1].entries[0].sets[0].w).toBe(45.36)
+  })
+
+  it('uses the unit from a rejected row for the unitless sets that remain', () => {
+    const p = parseImport(csv(row({ w: '80abc', u: 'lb', r: 5 }), row({ w: 185, r: 5 })), kg)
+    expect(p).toMatchObject({ fileUnit: 'lb', converted: true, skipped: 1, invalidLiftRows: 1 })
+    expect(p.workouts[0].entries[0].sets).toMatchObject([{ w: 83.91, r: 5 }])
+  })
+
+  const nativeSet = (set, set_type, weight, side = '', start_time = '2024-03-07 08:00') => {
+    const cells = { date: '2024-03-07', start_time, exercise: 'Bench Press', exercise_id: '0025', set, set_type,
+      side, weight, unit: 'kg', reps: 5 }
+    return WORKOUT_COLUMNS.map(key => cells[key] ?? '').join(',')
+  }
+  const nativeWorkout = (...sets) => parseImport([WORKOUT_COLUMNS.join(','), ...sets].join('\n'), kg)
+
+  it('omits a rejected set and its drops, preserving the previous set and its own drop', () => {
+    const p = nativeWorkout(nativeSet(1, 'normal', 100), nativeSet(1, 'drop', 70),
+      nativeSet(2, 'normal', '80abc'), nativeSet(2, 'drop', 60), nativeSet(2, 'drop', 40),
+      nativeSet(2, 'normal', 90, '', '2024-03-07 18:00'), nativeSet(2, 'drop', 50, '', '2024-03-07 18:00'))
+    expect(p).toMatchObject({ skipped: 3, invalidLiftRows: 3 })
+    expect(p.workouts.map(w => w.entries[0].sets)).toMatchObject([
+      [{ w: 100, drops: [{ w: 70, r: 5 }] }],
+      [{ w: 90, drops: [{ w: 50, r: 5 }] }],
+    ])
+  })
+
+  it('only omits the drops for the rejected side of a per-side set', () => {
+    const p = nativeWorkout(nativeSet(1, 'normal', 40, 'L'), nativeSet(1, 'drop', 25, 'L'),
+      nativeSet(1, 'normal', 'pending', 'R'), nativeSet(1, 'drop', 20, 'R'))
+    expect(p).toMatchObject({ skipped: 2, invalidLiftRows: 2 })
+    const { sides } = p.workouts[0].entries[0].sets[0]
+    expect(sides.L).toMatchObject({ w: 40, drops: [{ w: 25, r: 5 }] })
+    expect(sides.R).toMatchObject({ done: false })
+    expect(sides.R.drops).toBeUndefined()
   })
 })
 
