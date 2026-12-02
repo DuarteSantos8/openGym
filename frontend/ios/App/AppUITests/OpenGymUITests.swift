@@ -34,9 +34,9 @@ final class OpenGymUITests: XCTestCase {
 
     private func loadStarterPlanIfNeeded() {
         guard app.buttons["Load starter plan"].waitForExistence(timeout: 5) else { return }
-        // Home cards vary with the season; use the same plan chooser from the empty Routines tab.
+        // Both Plan views offer the same chooser, without Home's seasonal cards.
         tap(app.buttons["Plan"], "Plan tab")
-        tap(app.buttons["Routines"], "Routines tab")
+        XCTAssertTrue(app.buttons["Plan options"].waitForExistence(timeout: 15), "Plan did not show up")
         tap(app.buttons["Load starter plan"], "Load starter plan")
         tap(button(startingWith: "Full Body"), "the Full Body plan")
         tap(app.buttons["Home"], "Home tab")
