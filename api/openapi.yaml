@@ -3887,7 +3887,9 @@ paths:
       description: >-
         Features an admin can switch off for the whole instance, each on its own: `qr` the
         exercise QR codes (scanning the code on a machine, giving codes to exercises),
-        `bodyScale` the body-composition scales' codes.
+        `bodyScale` the body-composition scales' codes. They only change what the app shows: the
+        server does not enforce them, no route refuses anything because of them, and they are
+        not an access control.
       responses:
         '200':
           description: Every known feature, on or off.
