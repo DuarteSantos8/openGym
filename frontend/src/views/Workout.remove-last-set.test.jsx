@@ -130,4 +130,60 @@ describe('the workout moves on when the last open set is removed', () => {
     expect(active().cur).toBe(0)
     expect(useUI.getState().sheets).toHaveLength(0)
   })
+
+  it('moves to the superset partner that still has sets to do, as a tick would', () => {
+    setActive([
+      entry('1001', [row(80, true), row(80)], { sg: 'pair' }),
+      entry('1002', [row(60), row(60)], { sg: 'pair' }),
+    ])
+    render()
+    act(() => { buttonByLabel('Remove set').click() })
+    expect(active().entries[0].sets).toHaveLength(1)
+    expect(active().cur).toBe(1)
+    expect(useUI.getState().sheets).toHaveLength(0)
+  })
+
+  it('treats a timed per-side pair as one set: an open left hold counts', () => {
+    const half = (done, side) => ({ sec: 30, w: 0, done, side })
+    setActive([entry('1003', [half(true, 'L'), half(true, 'R'), half(false, 'L'), half(true, 'R')], { target: { sets: 2, sec: 30, mode: 'time', side: true } })])
+    render()
+    act(() => { buttonByLabel('Remove set').click() })
+    expect(active().entries[0].sets).toHaveLength(2)
+    expect(useUI.getState().sheets).toHaveLength(1)
+  })
+
+  describe('by swipe, which keeps its Undo', () => {
+    const pointer = (target, type, x) => {
+      const event = new Event(type, { bubbles: true, cancelable: true })
+      Object.assign(event, { pointerId: 7, pointerType: 'touch', clientX: x, clientY: 300 })
+      act(() => { target.dispatchEvent(event) })
+    }
+    const swipeLeft = target => {
+      pointer(target, 'pointerdown', 330); pointer(target, 'pointermove', 200); pointer(target, 'pointermove', 60); pointer(target, 'pointerup', 60)
+      act(() => { target.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true })) })
+    }
+    let widthSpy
+    beforeEach(() => {
+      widthSpy = vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(360)
+      // happy-dom animates on its own clock; end each animation on the faked one.
+      vi.spyOn(Element.prototype, 'animate').mockImplementation(function (_, o) {
+        const a = { onfinish: null, cancel: () => clearTimeout(t) }
+        const t = setTimeout(() => a.onfinish?.(), o?.duration || 0)
+        return a
+      })
+    })
+    afterEach(() => { widthSpy.mockRestore(); vi.mocked(Element.prototype.animate).mockRestore?.() })
+
+    it('a timed exercise gets no "Hold logged" toast over the removal\u2019s Undo', () => {
+      setActive([entry('1004', [{ sec: 30, w: 0, done: true }, { sec: 30, w: 0 }], { target: { sets: 2, sec: 30, mode: 'time' } }), entry('1002', [row(60)])])
+      useStore.setState({ S: { ...useStore.getState().S, hints: { swipeSets: true } } })
+      render()
+      swipeLeft(container.querySelectorAll('.swrow')[1])
+      act(() => vi.advanceTimersByTime(800))
+      expect(active().entries[0].sets).toHaveLength(1)
+      expect(active().cur).toBe(1)                       // it did move on
+      expect(useUI.getState().toastMsg).toBe('Set 2 gone.')
+      expect(useUI.getState().toastAction.label).toBe('Undo')
+    })
+  })
 })

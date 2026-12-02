@@ -1646,13 +1646,17 @@ function ActiveWorkout() {
     if (!fresh || editing || !fresh.entries[idx]) return
     const all = supersetUnits(fresh.entries)
     const unit = all.find(u => u.includes(idx))
-    // A superset member whose partner still has sets to do is not a finished unit yet.
-    if (!unit || !unit.every(ui => fresh.entries[ui].sets.every(x => x.done))) return
+    if (!unit) return
+    // A superset member whose partner still has sets to do: on to that partner, as a tick would.
+    // (No "logged" toast here: it would replace the removal's Undo.)
+    if (!unit.every(ui => fresh.entries[ui].sets.every(x => x.done))) {
+      const step = supersetFlowStep(fresh.entries, unit, idx)
+      if (step?.nextIdx != null) update(s => { if (s.active) s.active.cur = step.nextIdx })
+      onFocusProgress?.({ unitDone: false })
+      return
+    }
     const next = nextUnfinishedUnit(fresh.entries, all, idx)
     if (!next) { workoutCompleteSheet(); return }
-    const m = modeAt(idx)
-    if (m === 'cardio') useUI.getState().toast(t('Cardio logged'))
-    else if (m === 'time') useUI.getState().toast(t('Hold logged'))
     if (collapseOn && unit.includes(fresh.cur)) {
       revealCur.current = true
       update(s => { if (s.active) s.active.cur = next[0] })
@@ -1661,7 +1665,9 @@ function ActiveWorkout() {
   }
   const removeSet = idx => {
     const rows = useStore.getState().S.active?.entries?.[idx]?.sets || []
-    const open = rows.length > 1 && !rows[rows.length - 1].done
+    // A timed per-side set is an L and an R row: the span is one set, open if either half is.
+    const [start, count] = setSpanAt(rows, rows.length - 1)
+    const open = rows.length > count && rows.slice(start, start + count).some(x => !x.done)
     mutEntry(idx, e => { e.sets = removeLastSet(e.sets) })
     if (open && !editing && (useStore.getState().S.active?.entries?.[idx]?.sets || []).every(x => x.done)) exerciseDoneByRemoval(idx)
   }
