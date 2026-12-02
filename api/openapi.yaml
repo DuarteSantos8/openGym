@@ -281,6 +281,9 @@ paths:
         caps are not a secret, and its absence is how the app knows this server does not
         store photos and videos at all.
 
+        `features` is absent when every feature is on, so both `qr` and `bodyScale` are
+        enabled. Each appears in it, as `false`, only while an admin has it switched off.
+
         A caller with a valid session also gets a `coach` key: the block when the
         instance has the AI Coach switched on **and** a provider connected, and `null`
         when it has not. A caller with no session gets no key at all. The block names
@@ -3933,7 +3936,7 @@ paths:
                       qr: { type: boolean }
                       bodyScale: { type: boolean }
         '400':
-          description: No known feature in the body.
+          description: No known feature given as a boolean.
           content:
             application/json:
               schema: { $ref: '#/components/schemas/Error' }
