@@ -383,7 +383,10 @@ function loadState() {
 // weigh-ins and custom exercises. A custom exercise is all a new guest may have made — with its
 // photo or video, which the server counts as unreferenced until the state that names it lands —
 // so a profile created from such a copy takes it at once, like one holding a workout.
-const hasData = st => !!((st.workouts || []).length || (st.routines || []).length || (st.bodyweight || []).length || (st.customEx || []).length || (st.measurements || []).length || Object.values(st.exAliases || {}).some(v => Array.isArray(v) && v.length))
+// A machine code counts, and so does an unlink's stamp: a removal still owed is a change of the
+// copy's own, not an empty profile the server's copy may simply replace.
+const listsAny = m => Object.values(m && typeof m === 'object' ? m : {}).some(v => Array.isArray(v) && v.length)
+const hasData = st => !!((st.workouts || []).length || (st.routines || []).length || (st.bodyweight || []).length || (st.customEx || []).length || (st.measurements || []).length || listsAny(st.exAliases) || listsAny(st.machineCodes) || listsAny(st.machineCodeAt))
 
 // Decide whether a pulled account state may replace the local saved state. A local active workout
 // is deliberately carried forward: the server stores completed/saved state, while the in-progress
@@ -1455,14 +1458,42 @@ export const useStore = create((set, get) => {
       later[f] = xs.filter(x => !had.has(entryKey(f, x)))
       if (later[f].length) any = true
     }
+    // Machine codes linked or unlinked since: the account's too. Kept out of the question, and
+    // `later` carries their stamps so the merge puts them over the server's list.
+    const codes = codesSince(S, pre)
+    if (codes) {
+      any = true
+      before.machineCodes = Object.fromEntries(Object.entries(S.machineCodes || {}).map(([ex, xs]) => {
+        const since = Object.hasOwn(codes.machineCodes, ex) ? codes.machineCodes[ex] : []
+        return [ex, Array.isArray(xs) ? xs.filter(c => !since.includes(c)) : xs]
+      }))
+      Object.assign(later, codes)
+    }
     if (!any) return { before, later: null }
     const used = new Set(later.workouts.flatMap(w => (Array.isArray(w?.entries) ? w.entries : []).map(e => e?.id)))
     later.customEx = [...later.customEx, ...before.customEx.filter(c => used.has(c.id))]
     return { before, later }
   }
+  // The code stamps (lib/sync-merge.js machineCodeAt) a copy has that the sign-in's `pre` did not:
+  // { machineCodes, machineCodeAt } with only those, or null. A marker written before the stamps
+  // were recorded has none to compare with, and nothing counts as since.
+  const codesSince = (S, pre) => {
+    const was = pre?.machineCodeAt
+    if (!was || typeof was !== 'object' || Array.isArray(was)) return null
+    const machineCodes = {}, machineCodeAt = {}
+    for (const [ex, pairs] of Object.entries(S.machineCodeAt || {})) {
+      if (!Array.isArray(pairs)) continue
+      const had = new Set((Object.hasOwn(was, ex) && Array.isArray(was[ex]) ? was[ex] : []).map(p => JSON.stringify(p)))
+      const fresh = pairs.filter(p => Array.isArray(p) && !had.has(JSON.stringify(p)))
+      if (!fresh.length) continue
+      machineCodeAt[ex] = fresh
+      machineCodes[ex] = fresh.filter(p => p[1] > 0).map(p => p[0])
+    }
+    return Object.keys(machineCodeAt).length ? { machineCodes, machineCodeAt } : null
+  }
   const preOf = S => {
     const ids = resetIdsOf(S)
-    return Object.fromEntries(ADOPT_FIELDS.map(f => [f, ids[f] || []]))
+    return { ...Object.fromEntries(ADOPT_FIELDS.map(f => [f, ids[f] || []])), machineCodeAt: clone(S.machineCodeAt || {}) }
   }
 
   // The file mirror is the durable copy: WebView storage can be evicted while the files

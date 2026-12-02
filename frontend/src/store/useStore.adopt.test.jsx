@@ -318,6 +318,35 @@ describe('the sign-in hold: never stuck, and only about what the device had', ()
   })
 })
 
+describe('machine codes at sign-in', () => {
+  it('a code linked while held stays on "Keep profile as is", the one from before sign-in does not', async () => {
+    signedIn({ ...clone(guest), machineCodes: { bench: ['t:OLD'] }, machineCodeAt: { bench: [['t:OLD', 800]] } }, { user: null })
+    useStore.getState().setUser({ id: 'user-1' }, { adopt: true })
+    api.mockRejectedValueOnce(netErr())
+    await expect(useStore.getState().adoptProfile(vi.fn())).rejects.toThrow()
+    // held: a code linked to an exercise the account has a code for, and one to a new exercise
+    useStore.getState().update(s => { s.machineCodes = { bench: ['t:OLD', 't:NEW'], squat: ['t:SQ'] } })
+    sheetAsk.mockResolvedValueOnce(false)
+    const theirs = { ...clone(server), machineCodes: { bench: ['t:ACC'] }, machineCodeAt: { bench: [['t:ACC', 50]] } }
+    api.mockResolvedValueOnce({ state: clone(theirs), rev: 4 })
+    api.mockResolvedValueOnce({ state: clone(theirs), rev: 4 })
+    api.mockResolvedValueOnce({ ok: true, rev: 5 })
+    await useStore.getState().syncNow()
+    // asked about w9 and t:OLD only: what came after the sign-in is the account's
+    expect(sheetAsk).toHaveBeenCalledWith(expect.objectContaining({ workouts: 1, setup: 2 }))   // rg and t:OLD
+    const codes = useStore.getState().S.machineCodes
+    expect(codes.bench.slice().sort()).toEqual(['t:ACC', 't:NEW'])
+    expect(codes.squat).toEqual(['t:SQ'])
+    expect(puts().at(-1).state.machineCodes.bench.slice().sort()).toEqual(['t:ACC', 't:NEW'])
+  })
+
+  it('a code, or an unlink still owed, counts as data', async () => {
+    expect(hasData({ ...clone(DEF), machineCodes: { bench: ['t:A'] } })).toBe(true)
+    expect(hasData({ ...clone(DEF), machineCodeAt: { bench: [['t:A', -5]] } })).toBe(true)
+    expect(hasData(clone(DEF))).toBe(false)
+  })
+})
+
 // QA, v1.3.9: "Back online — synced with the server" after switching accounts — the push the
 // previous account could not make offline was announced by the next account's first push.
 describe('the back-online toast belongs to the account that was offline', () => {
