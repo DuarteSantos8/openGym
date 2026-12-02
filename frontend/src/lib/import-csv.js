@@ -1104,11 +1104,11 @@ export function parseBodyweight(text, { unit = 'kg' } = {}) {
     const dCol = map.date ?? map.startTime
     if (wCol === undefined || dCol === undefined) return { error: 'unrecognised' }
     const head = rows[0].map(h => h.trim())
-    // In pounds openGym writes weight_lb, not weight_lbs. Metric headers can have the same
+    // In pounds openGym writes weight_lb, not weight_lbs. Headers with kg can have the same
     // column names, including custom ones. Hevy quotes every header cell; openGym's CSV writer
     // leaves these names unquoted. Treat a header without Hevy's exact signature as native.
     const hevy = head[0]?.toLowerCase() === 'date' && head[2] === 'fat_percent' &&
-      (head[1] === 'weight_lbs' || s.replace(/^\uFEFF/, '').split(/[\r\n]/, 1)[0] === HEVY_METRIC_HEADER)
+      (head[1] === 'weight_lbs' || HEVY_KG_HEADERS.has(s.replace(/^\uFEFF/, '').split(/[\r\n]/, 1)[0]))
     if (hevy) source = 'Hevy'
     measurements = bodyCsvMeasurements(rows, head, hevy)
     if (map.weightKg !== undefined) fileUnit = 'kg'
@@ -1129,8 +1129,10 @@ const HEVY_LENGTH_FIELDS = {
   left_forearm: 'forearmLeft', right_forearm: 'forearmRight', abdomen: 'abdomen', waist: 'waist', hips: 'hips',
   left_thigh: 'thighLeft', right_thigh: 'thighRight', left_calf: 'calfLeft', right_calf: 'calfRight',
 }
-const HEVY_METRIC_HEADER = ['date', 'weight_kg', 'fat_percent', ...Object.keys(HEVY_LENGTH_FIELDS).map(site => `${site}_cm`)]
-  .map(name => `"${name}"`).join(',')
+const HEVY_KG_HEADERS = new Set(['cm', 'in'].map(unit => {
+  const columns = ['date', 'weight_kg', 'fat_percent', ...Object.keys(HEVY_LENGTH_FIELDS).map(site => `${site}_${unit}`)]
+  return columns.map(name => `"${name}"`).join(',')
+}))
 
 // The openGym and Hevy body CSVs have a column per measurement. Built-in lengths use cm in state.
 // Custom values keep their column's unit here; mergeImport converts them when storing them.
