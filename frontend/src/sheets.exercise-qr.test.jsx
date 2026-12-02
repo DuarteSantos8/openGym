@@ -121,6 +121,26 @@ describe('exercise detail: QR codes', () => {
     expect(html).toMatch(/class="pic"><img src="http/)
   })
 
+  it('prints with the picture\'s address when its host never answers', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true })
+    try {
+      let aborted = false
+      globalThis.fetch = vi.fn((url, { signal }) => new Promise((_, reject) => {
+        signal.addEventListener('abort', () => { aborted = true; reject(new DOMException('stalled', 'AbortError')) })
+      }))
+      exerciseDetailSheet(BENCH)
+      const host = renderTop()
+      await act(async () => { button(host, 'Print new code').click() })
+      await flush()
+      expect(mocks.printHtmlInFrame).not.toHaveBeenCalled()
+      await act(async () => { await vi.advanceTimersByTimeAsync(8000) })
+      await flush()
+      expect(aborted).toBe(true)
+      expect(mocks.printHtmlInFrame).toHaveBeenCalledTimes(1)
+      expect(mocks.printHtmlInFrame.mock.calls[0][0]).toMatch(/class="pic"><img src="http/)
+    } finally { vi.useRealTimers() }
+  })
+
   // On an iPhone's home screen window.print() does nothing: the sheet goes out as a PDF.
   describe('in the home-screen app on an iPhone', () => {
     const fakeCtx = () => new Proxy({ measureText: s => ({ width: s.length * 20 }) }, {

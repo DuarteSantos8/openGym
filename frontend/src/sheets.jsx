@@ -1741,6 +1741,7 @@ const blobToDataUrl = blob => new Promise((resolve, reject) => {
 // The exercise's picture for its printed page, read into the page (lib/exercise-qr.js says why):
 // a custom exercise's own photo or GIF from the media store, a built-in's still frame from the
 // dataset, its web address when the dataset's host will not let us read it. '' for none.
+const PICTURE_FETCH_MS = 8000
 async function exercisePictureFor(ex) {
   try {
     if (isCustomEx(ex)) {
@@ -1751,10 +1752,14 @@ async function exercisePictureFor(ex) {
     }
     if (!ex.img && !ex.gif) return ''
     const src = new URL(imgSrc(ex, figureOf(S())), location.href).href
+    // A host that never answers (or stalls mid-picture) must not hold the print up: past the
+    // deadline the fetch and the body read are aborted and the address stands in.
+    const ctl = new AbortController()
+    const deadline = setTimeout(() => ctl.abort(), PICTURE_FETCH_MS)
     try {
-      const res = await fetch(src, { credentials: 'same-origin' })
+      const res = await fetch(src, { credentials: 'same-origin', signal: ctl.signal })
       if (res.ok) return await blobToDataUrl(await res.blob())
-    } catch { /* not readable from here: the address will do */ }
+    } catch { /* not readable from here: the address will do */ } finally { clearTimeout(deadline) }
     return src
   } catch {
     return ''
