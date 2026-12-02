@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { swapActiveExercise } from './active-exercise-swap.js'
+import { swapActiveExercise, setsCarryTo, relabelActiveExercise } from './active-exercise-swap.js'
 
 const entry = (id, { sg, done = false, target, sets } = {}) => ({
   id,
@@ -84,5 +84,87 @@ describe('safe active exercise swap', () => {
     expect(active.entries.includes(partner)).toBe(true)
     expect(active.entries.at(-1)).toBe(unrelated)
     expect(active.cur).toBe(cursor)
+  })
+})
+
+// Logged on the wrong exercise: deadlift first, RDL second, each with the other's numbers.
+describe('moving logged sets to the exercise that was actually done', () => {
+  const DEADLIFT = '0032', RDL = '0085', PULLUP = '0652', ASSISTED = '0017', PULLDOWN = '0198'
+  const lift = (id, target = {}) => ({ id, target: { mode: 'reps', sets: 3, reps: 5, weight: 100, ...target } })
+
+  it('carries rows between exercises that read them the same way', () => {
+    expect(setsCarryTo(lift(DEADLIFT), lift(RDL))).toBe(true)
+    expect(setsCarryTo(lift(PULLUP), lift(PULLUP, { bodyweight: true }))).toBe(true)
+  })
+
+  it.each([
+    ['reps to a timed hold', lift(DEADLIFT), lift(RDL, { mode: 'time', sec: 30 })],
+    ['total load to added weight', lift(PULLDOWN), lift(PULLUP)],
+    ['load to assistance', lift(PULLDOWN), lift(ASSISTED)],
+    ['both sides to per side', lift(RDL), lift(RDL, { side: true })],
+  ])('refuses %s', (_, from, to) => {
+    expect(setsCarryTo(from, to)).toBe(false)
+  })
+
+  it('relabels the occurrence in place and keeps every row exactly as logged', () => {
+    const rows = [
+      { w: 60, r: 5, done: true, phase: 'warmup' },
+      { w: 140, r: 5, done: true, rir: 1, sid: 'w1', media: [{ id: 'v1' }], note: 'grip slipped', tag: 'pr' },
+      { w: 140, r: 5, done: true, sid: 'w2' },
+      { w: 140, r: 5, done: false },
+    ]
+    const wrong = {
+      ...lift(RDL, { sets: 4, reps: 12, weight: 80 }),
+      sets: rows,
+      sg: 'pair', rid: 'legs', note: 'felt strong', notePin: true, noProg: true, occurrenceId: 'rdl#1',
+      sessionTarget: { id: 'coach-1', by: 'Coach' },
+      plan: { kind: 'progress', policy: 'double' },
+      planned: { sets: 4, reps: 12 }, carried: true, muscleSnapshot: { hams: 1 }, n: 'Old name',
+      brand: 'gym-a', topW: 80,
+    }
+    const other = lift(DEADLIFT)
+    const active = { cur: 1, entries: [other, wrong] }
+    const actual = { id: DEADLIFT, target: { mode: 'reps', sets: 5, reps: 5, weight: 140 }, plan: { kind: 'progress', policy: 'linear' }, sets: [] }
+
+    expect(relabelActiveExercise(active, 1, actual)).toEqual({ relabelled: true, index: 1 })
+    const fixed = active.entries[1]
+    expect(active.entries[0]).toBe(other)
+    expect(fixed.id).toBe(DEADLIFT)
+    expect(fixed.sets).toBe(rows)
+    // The deadlift's own prescription, set count included: progression reads the rows against it.
+    expect(fixed.target).toEqual({ mode: 'reps', sets: 5, reps: 5, weight: 140 })
+    expect(fixed.plan).toEqual({ kind: 'progress', policy: 'linear' })
+    // What was done and written today stays with it.
+    expect(fixed).toMatchObject({ sg: 'pair', rid: 'legs', note: 'felt strong', notePin: true, noProg: true, occurrenceId: 'rdl#1', sessionTarget: { id: 'coach-1', by: 'Coach' } })
+    // What described the Romanian deadlift goes.
+    for (const key of ['planned', 'carried', 'muscleSnapshot', 'n', 'brand', 'topW']) {
+      expect(fixed, key).not.toHaveProperty(key)
+    }
+    expect(active.cur).toBe(1)
+  })
+
+  it('takes what the replacement says about itself: its plan stamp, muscles and gym brand', () => {
+    const wrong = { ...lift(RDL), sets: [{ w: 140, r: 5, done: true }], planned: { sets: 3, reps: 12 }, brand: 'old', muscleSnapshot: { hams: 1 } }
+    const active = { cur: 0, entries: [wrong] }
+    const actual = {
+      id: DEADLIFT, target: { mode: 'reps', sets: 3, reps: 5, weight: 140 }, sets: [],
+      planned: { sets: 3, reps: 5, weight: 140 }, brand: 'Eleiko', muscleSnapshot: { glutes: 1 },
+    }
+    relabelActiveExercise(active, 0, actual)
+    expect(active.entries[0]).toMatchObject({ planned: { sets: 3, reps: 5, weight: 140 }, brand: 'Eleiko', muscleSnapshot: { glutes: 1 } })
+  })
+
+  it('refuses a dumbbell weight whose meaning would change', () => {
+    const each = { ...lift(RDL, { dbLoad: 'each' }), sets: [{ w: 30, r: 10, done: true }] }
+    expect(setsCarryTo(each, lift(DEADLIFT))).toBe(false)
+    expect(setsCarryTo(each, lift(DEADLIFT, { dbLoad: 'total' }))).toBe(false)
+    expect(setsCarryTo(each, lift(DEADLIFT, { dbLoad: 'each' }))).toBe(true)
+  })
+
+  it('changes nothing when the rows would not carry over', () => {
+    const logged = { ...lift(PULLDOWN), sets: [{ w: 50, r: 8, done: true }] }
+    const active = { cur: 0, entries: [logged] }
+    expect(relabelActiveExercise(active, 0, { ...lift(ASSISTED), sets: [] })).toBeNull()
+    expect(active.entries[0]).toBe(logged)
   })
 })

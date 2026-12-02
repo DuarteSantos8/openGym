@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { editCompletedSession, saveWorkoutEdit, editLeftEmpty, deleteEditedWorkout, editChangesNothing } from './session-edit.js'
 import { mergeStates } from './sync-merge.js'
 import { entryExcluded, lastEntryFor } from './history.js'
+import { relabelActiveExercise } from './active-exercise-swap.js'
 
 const entry = (w, id = '0025') => ({ id, sets: [{ w, r: 5, done: true }], target: { mode: 'reps' } })
 const fixture = () => ({
@@ -355,5 +356,58 @@ describe('editChangesNothing', () => {
     gone.workouts = []
     expect(editChangesNothing(gone)).toBe(false)
     expect(editChangesNothing({ active: null, workouts: [] })).toBe(false)
+  })
+})
+
+// Deadlift then Romanian deadlift, logged on each other's entries and noticed after Finish.
+describe('moving logged sets onto the right exercise in a saved workout', () => {
+  const DEADLIFT = '0032', RDL = '0085'
+  const lift = (id, w) => ({ id, sets: [{ w, r: 5, done: true }, { w, r: 5, done: true }], target: { mode: 'reps' } })
+
+  it('saves the rows under the exercise that was done and rebuilds both records', () => {
+    const state = {
+      active: null, exWeights: {}, routines: [],
+      workouts: [
+        { id: 'before', d: '2026-11-25', start: 1000, end: 2000, entries: [lift(DEADLIFT, 140), lift(RDL, 80)], prs: [DEADLIFT, RDL] },
+        // As logged: the RDL numbers on the deadlift, the deadlift numbers on the RDL.
+        { id: 'today', d: '2026-12-02', start: 3000, end: 4000, entries: [lift(DEADLIFT, 90), lift(RDL, 150)], prs: [RDL] },
+      ],
+    }
+    editCompletedSession(state, 'today')
+    const as = id => ({ id, target: { mode: 'reps', sets: 3, reps: 5, weight: 0 }, sets: [] })
+    expect(relabelActiveExercise(state.active, 0, as(RDL))).toEqual({ relabelled: true, index: 0 })
+    expect(relabelActiveExercise(state.active, 1, as(DEADLIFT))).toEqual({ relabelled: true, index: 1 })
+    const saved = saveWorkoutEdit(state)
+
+    expect(saved.entries.map(e => [e.id, e.sets.map(s => s.w)])).toEqual([[RDL, [90, 90]], [DEADLIFT, [150, 150]]])
+    expect([...saved.prs].sort()).toEqual([DEADLIFT, RDL])
+    expect(lastEntryFor(state, DEADLIFT).sets[0].w).toBe(150)
+    expect(lastEntryFor(state, RDL).sets[0].w).toBe(90)
+  })
+
+  it('takes back what the wrong numbers did to later badges and kept weights', () => {
+    const state = {
+      active: null, routines: [],
+      // The wrong RDL 150 was kept as its working weight; the deadlift's 145 was confirmed later.
+      exWeights: { [RDL]: { w: 150, d: '2026-12-02' }, [DEADLIFT]: { w: 145, d: '2026-12-05' } },
+      workouts: [
+        { id: 'before', d: '2026-11-25', start: 1000, end: 2000, entries: [lift(DEADLIFT, 140), lift(RDL, 80)], prs: [DEADLIFT, RDL] },
+        { id: 'today', d: '2026-12-02', start: 3000, end: 4000, entries: [lift(DEADLIFT, 90), lift(RDL, 150)], prs: [RDL] },
+        // Beat the 140 from before, so it got a badge; the real 150 today takes it away.
+        { id: 'later', d: '2026-12-05', start: 5000, end: 6000, entries: [lift(DEADLIFT, 145)], prs: [DEADLIFT] },
+      ],
+    }
+    editCompletedSession(state, 'today')
+    const as = id => ({ id, target: { mode: 'reps', sets: 2, reps: 5, weight: 0 }, sets: [] })
+    relabelActiveExercise(state.active, 0, as(RDL))
+    relabelActiveExercise(state.active, 1, as(DEADLIFT))
+    saveWorkoutEdit(state)
+
+    expect(state.workouts.map(w => [...w.prs].sort())).toEqual([[DEADLIFT, RDL].sort(), [DEADLIFT, RDL].sort(), []])
+    // The RDL's kept 150 came from this session and the edit took it away: the best left.
+    expect(state.exWeights[RDL]).toEqual({ w: 90, d: '2026-12-02' })
+    // A Save never raises a kept weight (the same as typing 150 over 90 by hand); one confirmed
+    // elsewhere is left as it is.
+    expect(state.exWeights[DEADLIFT]).toEqual({ w: 145, d: '2026-12-05' })
   })
 })

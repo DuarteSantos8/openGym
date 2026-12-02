@@ -3,8 +3,9 @@ import { LANGS, DERIVED_LOCALES } from './lib/i18n-core.js'
 import { act } from 'react'
 import { createRoot } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { swapActiveWorkoutExercise } from './sheets.jsx'
-import { EXDB } from './lib/exercises.js'
+import { swapActiveWorkoutExercise, finishWorkoutNow } from './sheets.jsx'
+import { EXDB, EXIDX, registerCustom } from './lib/exercises.js'
+import { editCompletedSession, saveWorkoutEdit } from './lib/session-edit.js'
 import { DEF, useStore } from './store/useStore.js'
 import { useUI } from './store/useUI.js'
 
@@ -101,8 +102,8 @@ describe('a rest running through a swap', () => {
     useStore.setState({ S: { ...S, active: { ...S.active, entries: [entry(ids[0], true), entry(ids[1], true), entry(ids[2])] } } })
     useUI.getState().startRest(90, 1, { forSet: 0 })
     submitSwap(0, EXDB[2], { mode: 'reps', sets: 1, reps: 8, weight: 30 })
-    const confirm = useUI.getState().sheets.at(-1)
-    act(() => confirm.render(confirm.close).props.onConfirm())
+    const choice = useUI.getState().sheets.at(-1)
+    act(() => choice.render(choice.close).props.onKeep())
     expect(useStore.getState().S.active.entries.map(e => e.id)).toEqual([ids[0], ids[2], ids[1], ids[2]])
     const rest = useUI.getState().timer
     expect(rest).not.toBeNull()
@@ -135,8 +136,8 @@ describe('swapping an exercise kept out of progression', () => {
   it('keeps it out when the replacement goes in after logged sets', () => {
     install(true)
     submitSwap(0, EXDB[2], { mode: 'reps', sets: 1, reps: 12, weight: 10 })
-    const confirm = useUI.getState().sheets.at(-1)
-    act(() => confirm.render(confirm.close).props.onConfirm())
+    const choice = useUI.getState().sheets.at(-1)
+    act(() => choice.render(choice.close).props.onKeep())
     const entries = useStore.getState().S.active.entries
     expect(entries.map(e => e.id)).toEqual([ids[0], ids[2]])
     expect(entries[1]).toMatchObject({ rid: 'rehab', noProg: true })
@@ -151,7 +152,10 @@ describe('active exercise swap locale coverage', () => {
     'Logged sets stay with the original exercise. Choose where the replacement belongs.',
     'Keep replacement in this group',
     'Insert after this group',
-    'Logged sets stay with the original exercise. The replacement will be inserted afterward.'
+    'Logged sets stay with the original exercise. The replacement will be inserted afterward.',
+    'Sets are already logged on {0}.',
+    'Move logged sets to {0}',
+    'Keep them on {0}'
   ]
   const packs = import.meta.glob('./locales/*.js', { eager: true, import: 'default' })
 
@@ -186,5 +190,141 @@ describe('swap wording', () => {
     const icon = host.querySelector('.list .item .iconbtn.chev svg')
     expect(icon).not.toBeNull()
     expect(icon?.getAttribute('data-icon')).toBe('swap')
+  })
+})
+
+// Logged on the wrong exercise: Swap can take the sets along when they read the same there.
+describe('moving logged sets with a swap', () => {
+  const DEADLIFT = '0032', RDL = '0085', PULLDOWN = '0198', ASSISTED = '0017'
+  const lift = (id, { sg, rows } = {}) => ({
+    id, ...(sg ? { sg } : {}),
+    target: { mode: 'reps', sets: 2, reps: 5, weight: 100 },
+    sets: rows || [{ w: 140, r: 5, done: true, sid: 's1' }, { w: 140, r: 5, done: true, sid: 's2' }]
+  })
+  const install = entries => {
+    const S = clone(DEF)
+    S.active = { id: 'move-test', d: '2026-12-02', start: Date.now(), routineId: null, name: 'Legs', bw: null, cur: 0, entries }
+    useStore.setState({ S, user: null })
+  }
+  const swapTo = (index, id) => submitSwap(index, EXDB.find(e => e.id === id), { mode: 'reps', sets: 3, reps: 8, weight: 60 })
+  const top = () => { const sheet = useUI.getState().sheets.at(-1); return sheet.render(sheet.close) }
+
+  it('offers both choices and moves the rows in place', () => {
+    install([lift(RDL), lift(DEADLIFT, { rows: [{ w: 90, r: 8, done: true }] })])
+    swapTo(0, DEADLIFT)
+    const choice = top()
+    expect(choice.props.from).toBe('Barbell Romanian Deadlift')
+    expect(choice.props.to).toBe('Barbell Deadlift')
+    const host = renderTop()
+    expect(host.textContent).toContain('Move logged sets to Barbell Deadlift')
+    expect(host.textContent).toContain('Keep them on Barbell Romanian Deadlift')
+    act(() => choice.props.onMove())
+
+    const { entries } = useStore.getState().S.active
+    expect(entries.map(e => e.id)).toEqual([DEADLIFT, DEADLIFT])
+    expect(entries[0].sets).toEqual([{ w: 140, r: 5, done: true, sid: 's1' }, { w: 140, r: 5, done: true, sid: 's2' }])
+    // The deadlift's own prescription (what the config said), not the RDL's.
+    expect(entries[0].target).toMatchObject({ mode: 'reps', sets: 3, reps: 8, weight: 60 })
+  })
+
+  it('finishes with the records and kept weights on the exercise that was done', () => {
+    // Earlier: deadlift 150, RDL 80. Today, logged the wrong way round: the 140s on the RDL.
+    const S = clone(DEF)
+    S.workouts = [{ id: 'before', d: '2026-11-25', start: 1, end: 2, entries: [
+      { id: DEADLIFT, sets: [{ w: 150, r: 3, done: true }], target: { mode: 'reps' } },
+      { id: RDL, sets: [{ w: 80, r: 8, done: true }], target: { mode: 'reps' } },
+    ], prs: [DEADLIFT, RDL] }]
+    S.exWeights = { [DEADLIFT]: { w: 150, d: '2026-11-25' }, [RDL]: { w: 80, d: '2026-11-25' } }
+    S.active = { id: 'today', d: '2026-12-02', start: Date.now() - 60000, routineId: null, name: 'Legs', bw: null, cur: 0,
+      entries: [lift(RDL, { rows: [{ w: 140, r: 5, done: true }] }), lift(DEADLIFT, { rows: [{ w: 90, r: 8, done: true }] })] }
+    useStore.setState({ S, user: null })
+    swapTo(0, DEADLIFT)
+    act(() => top().props.onMove())
+    swapTo(1, RDL)
+    act(() => top().props.onMove())
+    act(() => finishWorkoutNow())
+
+    const after = useStore.getState().S
+    const saved = after.workouts.at(-1)
+    expect(saved.entries.map(e => [e.id, e.sets.map(x => x.w)])).toEqual([[DEADLIFT, [140]], [RDL, [90]]])
+    // 140 is no deadlift record; 90 is an RDL one. Nothing lifted 140 on the RDL.
+    expect(saved.prs).toEqual([RDL])
+    expect(after.exWeights[DEADLIFT]).toEqual({ w: 150, d: '2026-11-25' })
+    expect(after.exWeights[RDL]).toEqual({ w: 90, d: '2026-12-02' })
+  })
+
+  it('keeps a superset member in its group without asking where it belongs', () => {
+    install([lift(RDL, { sg: 'pair' }), lift(PULLDOWN, { sg: 'pair' })])
+    swapTo(0, DEADLIFT)
+    act(() => top().props.onMove())
+    const { entries } = useStore.getState().S.active
+    expect(entries.map(e => [e.id, e.sg])).toEqual([[DEADLIFT, 'pair'], [PULLDOWN, 'pair']])
+  })
+
+  it('still asks keep-or-detach when a superset member keeps its sets', () => {
+    install([lift(RDL, { sg: 'pair' }), lift(PULLDOWN, { sg: 'pair' })])
+    swapTo(0, DEADLIFT)
+    act(() => top().props.onKeep())
+    const host = renderTop()
+    expect(host.textContent).toContain('Keep replacement in this group')
+    expect(host.textContent).toContain('Insert after this group')
+  })
+
+  it('shows only the old confirmation when the rows would mean something else', () => {
+    install([lift(PULLDOWN)])
+    swapTo(0, ASSISTED)
+    const confirm = top()
+    expect(confirm.props).not.toHaveProperty('onMove')
+    expect(confirm.props.message).toBe('Logged sets stay with the original exercise. The replacement will be inserted afterward.')
+  })
+
+  it('leaves a running rest on its set', () => {
+    install([lift(RDL), lift(PULLDOWN)])
+    useUI.getState().startRest(90, 0, { forSet: 1 })
+    swapTo(0, DEADLIFT)
+    act(() => top().props.onMove())
+    const rest = useUI.getState().timer
+    expect(rest.forIdx).toBe(0)
+    expect(rest.forSet).toBe(1)
+  })
+})
+
+// A saved workout's Save keeps only what the entry carries (session-edit.js draftRecord), so the
+// move writes what a finish would: a custom exercise's muscles, a gym split's brand.
+describe('moving logged sets in a saved workout', () => {
+  const RDL = '0085'
+  const CUSTOM = { id: 'cx-trap', n: 'Trap bar pull', bp: 'upper legs', eq: 'barbell', target: 'glutes', custom: true }
+  afterEach(() => registerCustom([]))
+
+  const editOpen = (extra = {}) => {
+    const S = clone(DEF)
+    Object.assign(S, extra)
+    S.workouts = [{ id: 'w1', d: '2026-12-02', start: 1000, end: 2000, gym: { id: 'g1', name: 'Home' }, prs: [],
+      entries: [{ id: RDL, target: { mode: 'reps', sets: 1, reps: 5 }, sets: [{ w: 140, r: 5, done: true }] }] }]
+    useStore.setState({ S, user: null })
+    useStore.getState().update(s => { editCompletedSession(s, 'w1') }, true)
+  }
+  const moveTo = ex => {
+    submitSwap(0, ex, { mode: 'reps', sets: 1, reps: 5, weight: 0 })
+    const choice = useUI.getState().sheets.at(-1)
+    act(() => choice.render(choice.close).props.onMove())
+    useStore.getState().update(s => { saveWorkoutEdit(s) }, true)
+    return useStore.getState().S.workouts[0].entries[0]
+  }
+
+  it('saves a custom exercise with its own muscles', () => {
+    editOpen({ customEx: [CUSTOM] })
+    registerCustom([CUSTOM])
+    const saved = moveTo(EXIDX[CUSTOM.id])
+    expect(saved.id).toBe(CUSTOM.id)
+    expect(saved.sets.map(x => x.w)).toEqual([140])
+    expect(saved.muscleSnapshot).toMatchObject({ n: 'Trap bar pull' })
+  })
+
+  it('saves the brand an exercise kept per gym is done on at the workout gym', () => {
+    const DEADLIFT = '0032'
+    editOpen({ exGym: { [DEADLIFT]: { split: true, brands: { g1: 'Eleiko' } } } })
+    const saved = moveTo(EXDB.find(e => e.id === DEADLIFT))
+    expect(saved).toMatchObject({ id: DEADLIFT, brand: 'Eleiko' })
   })
 })

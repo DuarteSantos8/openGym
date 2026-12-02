@@ -108,7 +108,7 @@ import { shareRoutineSheet } from './components/RoutineShare.jsx'
 import { youtubeSearchUrl } from './lib/youtube.js'
 import { openExternal } from './components/CustomMedia.jsx'
 import { repeatSessionEntries } from './lib/session-repeat.js'
-import { swapActiveExercise } from './lib/active-exercise-swap.js'
+import { swapActiveExercise, setsCarryTo, relabelActiveExercise } from './lib/active-exercise-swap.js'
 import WarmupConfig from './components/WarmupConfig.jsx'
 import { warmupModeOf, ownRowsOf } from './lib/warmup-ramp.js'
 import { useSheetKeyboard, useRevealActiveChip, tappable } from './lib/use-sheet-keyboard.js'
@@ -2309,12 +2309,17 @@ function commitActiveSwap(index, ex, cfg) {
     // occurrence can be replaced or a new entry shifts those indexes.
     ui().stopWork()
     let swapped = null
-    update(state => { swapped = swapActiveExercise(state.active, index, replacement, options) }, true)
+    update(state => {
+      swapped = options?.relabel
+        ? relabelActiveExercise(state.active, index, { ...replacement, ...options.extra })
+        : swapActiveExercise(state.active, index, replacement, options)
+    }, true)
     // The rest keeps running through a swap (Discord, tharun_01: the countdown and Skip went
     // away until the next set). Only its pointer follows the entries: an insert shifts the
     // ones after it, and a rest whose own set was just replaced in place no longer has that row.
+    // A relabel keeps every row where it was, so the rest keeps its set too.
     const rest = ui().timer
-    if (swapped && rest && rest.forIdx != null) {
+    if (swapped && !swapped.relabelled && rest && rest.forIdx != null) {
       if (swapped.inserted && rest.forIdx >= swapped.index) useUI.setState({ timer: { ...rest, forIdx: rest.forIdx + 1 } })
       else if (!swapped.inserted && rest.forIdx === swapped.index && rest.forSet != null) {
         const { forSet, ...kept } = rest
@@ -2325,17 +2330,64 @@ function commitActiveSwap(index, ex, cfg) {
   const logged = (current.sets || []).some(set => set.done === true)
   if (!logged) { apply(); return }
 
-  if (current.sg) {
-    swapGroupSheet(groupDisposition => apply({ loggedConfirmed: true, groupDisposition }))
+  // Today's swap leaves logged sets where they are (the safe default). When the rows read the
+  // same on the new exercise, the person can say they were logged on the wrong one: the sets
+  // then move with the swap, in place, so a superset member needs no group question.
+  const keepGrouped = () => swapGroupSheet(groupDisposition => apply({ loggedConfirmed: true, groupDisposition }))
+  if (setsCarryTo(current, replacement)) {
+    const nameOf = id => (EXIDX[id] ? exerciseNameText(EXIDX[id]) : current.n || id)
+    // This sheet is the confirmation: keeping goes straight to the insert (or the group question).
+    ui().openSheet(close => <SwapLoggedSheet from={nameOf(current.id)} to={nameOf(ex.id)} close={close}
+      onMove={() => apply({ relabel: true, extra: relabelExtras(st, ex) })}
+      onKeep={() => (current.sg ? keepGrouped() : apply({ loggedConfirmed: true }))} />)
     return
   }
 
+  if (current.sg) { keepGrouped(); return }
   confirmSheet({
     title: t('Swap exercise?'),
     message: t('Logged sets stay with the original exercise. The replacement will be inserted afterward.'),
     confirmText: t('Continue'),
     onConfirm: () => apply({ loggedConfirmed: true })
   })
+}
+
+/**
+ * What a finished record says about the exercise its rows now belong to, the way the finish
+ * writes it (doFinishWorkout): a custom exercise's own muscles, and, for an exercise kept per gym
+ * (#988), the brand it is done on at this session's gym. A live finish would work out the same;
+ * a saved workout's Save only keeps what the entry carries (session-edit.js draftRecord).
+ */
+function relabelExtras(st, ex) {
+  const out = {}
+  const known = EXIDX[ex.id] || ex
+  if (isCustomEx(known)) {
+    const snap = exerciseMuscleSnapshot(known)
+    if (snap && Object.keys(snap).length) out.muscleSnapshot = snap
+  }
+  const brand = isGymSplit(st, ex.id) ? brandAt(st, ex.id, st.active?.gym?.id) : ''
+  if (brand) out.brand = brand
+  return out
+}
+
+/**
+ * A swap of an exercise with logged sets that would read the same on the replacement: move
+ * them (they were logged on the wrong exercise) or keep them where they are (today's swap).
+ */
+function SwapLoggedSheet({ from, to, onMove, onKeep, close }) {
+  return <>
+    <h3>{t('Swap exercise?')}</h3>
+    <div className="muted small" style={{ marginBottom: 12 }}>
+      {t('Sets are already logged on {0}.', from)}
+    </div>
+    <Button variant="primary" onClick={() => { close(); onMove() }}>
+      {t('Move logged sets to {0}', to)}
+    </Button>
+    <div style={{ height: 8 }} />
+    <Button variant="ghost" onClick={() => { close(); onKeep() }}>
+      {t('Keep them on {0}', from)}
+    </Button>
+  </>
 }
 
 /** A logged superset member being swapped: the replacement stays in the group or goes after it. */
