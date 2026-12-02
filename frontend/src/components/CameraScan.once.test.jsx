@@ -31,6 +31,7 @@ describe('scanOnce (browser)', () => {
   it('stays open under StrictMode until it is cancelled, then answers null', async () => {
     let answer = 'pending'
     scanOnce().then(v => { answer = v })
+    await tick() // the sheet opens once webScanner() has answered
     const { host } = renderTop()
     await tick()
     expect(answer).toBe('pending')
@@ -43,6 +44,7 @@ describe('scanOnce (browser)', () => {
   it('answers null when the sheet goes away some other way', async () => {
     let answer = 'pending'
     scanOnce().then(v => { answer = v })
+    await tick() // the sheet opens once webScanner() has answered
     const { root } = renderTop()
     await tick()
     act(() => root.unmount())

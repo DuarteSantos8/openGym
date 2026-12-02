@@ -1,9 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
 import { t } from '../lib/i18n.js'
 import { decodeSource, steadyBackCamera } from '../lib/scan-web.js'
-import { scanCode } from '../lib/scan.js'
+import { scanCode, webScanner, MODULE_MISSING } from '../lib/scan.js'
 import { scanErrorMessage } from '../lib/scan-errors.js'
-import { MOBILE } from '../lib/mobile.js'
 import { useUI } from '../store/useUI.js'
 import { Button } from '../components/ui.jsx'
 
@@ -123,17 +122,22 @@ function ScanOnceSheet({ settle, close }) {
 }
 
 /**
- * One scan, on every platform: ML Kit's own scanner in the app, our camera sheet in a browser.
+ * One scan, on every platform: ML Kit's own scanner in the app, our camera sheet in a browser
+ * and in the app without ML Kit (F-Droid, or Google's module not there yet).
  * Resolves to { value, fmt }, or null when nothing was scanned; a scanner that cannot start is
  * reported as a toast and resolves to null as well.
  */
-export function scanOnce() {
-  if (MOBILE) {
-    return scanCode().catch(e => { useUI.getState().toast(scanErrorMessage(e)); return null })
-  }
-  return new Promise(resolve => {
+export async function scanOnce() {
+  const sheet = () => new Promise(resolve => {
     let done = false
     const settle = code => { if (!done) { done = true; resolve(code || null) } }
     useUI.getState().openSheet(close => <ScanOnceSheet settle={settle} close={close} />)
   })
+  // The F-Droid build has no ML Kit, and Google's scanner may not be downloaded yet: the sheet then.
+  if (await webScanner()) return sheet()
+  try { return await scanCode() } catch (e) {
+    if (e && e.message === MODULE_MISSING) return sheet()
+    useUI.getState().toast(scanErrorMessage(e))
+    return null
+  }
 }
