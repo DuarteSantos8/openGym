@@ -3,7 +3,7 @@ import { targetsFor, checkTarget, withSessionTarget, refusalsFor, markUsed, REST
 import { REST_MAX as APP_REST_MAX } from './duration.js'
 import { buildSessionEntries } from './session-start.js'
 import { buildCompletedWorkout } from './finish-workout.js'
-import { modeOf, isPerSide } from './history.js'
+import { modeOf, isPerSide, cascadeWeight } from './history.js'
 import { mergeStates, STAMPED_MAPS } from './sync-merge.js'
 import { STAMPED_MAPS as API_STAMPED_MAPS } from '../../../api/sync-stamps.js'
 
@@ -26,6 +26,16 @@ const target = over => ({
 const state = (targets, over) => ({ unit: 'kg', routines: [routine], workouts: [], week: {}, sessionTargets: targets, active: { d: DAY }, ...over })
 
 describe('session targets (#972)', () => {
+  it('keeps distinct prescribed work loads when editing the top set, even when later loads repeat', () => {
+    const build = weights => {
+      const rows = weights.map(w => ({ w, r: 8 }))
+      return buildSessionEntries(state({ t1: target({ ex: [{ id: '0025', rows }] }) }), routine)[0].sets
+    }
+    const afterEdit = weights => cascadeWeight(build(weights), 0, 110).slice(1).map(row => row.w)
+    expect(afterEdit([105, 95, 85, 75, 75, 75])).toEqual([95, 85, 75, 75, 75])
+    expect(afterEdit([60, 60, 60])).toEqual([110, 110])
+  })
+
   it('rest cap matches the app', () => expect(REST_MAX).toBe(APP_REST_MAX))
 
   it('opens the named exercise at the target rows: warm-ups typed, rests per row', () => {

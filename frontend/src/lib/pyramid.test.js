@@ -4,7 +4,7 @@ import {
   flatFromPyramid, pyramidLabel, pyramidTargetAt, PYRAMID_PRESETS, normalizePyramidRest, pyramidRestFor,
   normalizePyramidWeight, pyramidWeightAt, maxRecordAt, maxRepsSeries,
 } from './pyramid.js'
-import { buildSets, setsRepsOf } from './history.js'
+import { buildSets, setsRepsOf, cascadeWeight } from './history.js'
 import { policyFor } from './progression.js'
 import { buildPlanBundle, parsePlan } from './plan-share.js'
 import { convertWeight } from './units.js'
@@ -102,6 +102,15 @@ describe('pyramid sets are never progressed (Q7)', () => {
 })
 
 describe('buildSets with pyramid sets (Q9, Q13)', () => {
+  it('cascades onto unprescribed sets but keeps the loads specified by a pyramid', () => {
+    const cfg = pyramidCfg({ pyramidWeight: [105, 95, 0, 75, 75] })
+    const rows = buildSets({ workouts: [] }, cfg)
+    expect(cascadeWeight(rows, 0, 110).slice(1).map(row => row.w)).toEqual([95, 110, 75, 75])
+    const sided = buildSets({ workouts: [] }, { ...cfg, side: true })
+    expect(cascadeWeight(sided, 0, 110, 'L').slice(1).map(row => row.sides.L.w)).toEqual([95, 110, 75, 75])
+    expect(cascadeWeight(sided, 0, 110, 'L').slice(1).map(row => row.sides.R.w)).toEqual([95, 0, 75, 75])
+  })
+
   it('a first session opens at each set’s own target, the max set empty and marked', () => {
     const S = { exWeights: {}, workouts: [] }
     expect(buildSets(S, pyramidCfg())).toEqual([
