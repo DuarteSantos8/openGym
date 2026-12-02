@@ -19,6 +19,21 @@ describe('completed workout boundary', () => {
     })
   })
 
+  // A swapped entry carries what its slot was (active-exercise-swap.js) into the saved workout, so
+  // the "didn't get to" offer (leftovers.js) can tell a replaced exercise from a skipped one.
+  it('keeps what a swapped exercise replaced, and writes nothing for an unswapped one', () => {
+    const active = {
+      id: 'a', d: '2026-09-18', start: 1000,
+      entries: [
+        { id: 'incline', swapFrom: ['bench', 7], sets: [{ done: true, w: 30, r: 8 }] },
+        { id: 'row', sets: [{ done: true, w: 50, r: 8 }] },
+      ],
+    }
+    const [swapped, plain] = buildCompletedWorkout(active, { end: 2000 }).entries
+    expect(swapped.swapFrom).toEqual(['bench', '7'])
+    expect('swapFrom' in plain).toBe(false)
+  })
+
   // planSec is live-session bookkeeping — the plan a hold displaced before it finished put aside
   // (Workout.startTimed). A finished session keeps only what was logged, so an unfinished row goes
   // back to recording its plan and the key never reaches S.workouts.
