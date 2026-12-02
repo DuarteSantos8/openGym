@@ -85,6 +85,9 @@ instruction; Stripe/paywall parked.
 
 The owner approves the baseline tag `ironvane-baseline-1` after the follow-up is merged. Attach the
 full SHA of the exact merged revision, a passing GitHub run in which the full frontend suite and
-browser matrix actually ran, the passing cloud guest-sign-in journey, and the local frontend result
-for that revision. Keep hosted acceptance and real-device sync evidence in the release record.
+browser matrix actually ran and passed (not skipped), the passing cloud guest-sign-in journey on
+Windows-hosted Playwright WebKit and Chromium, and a passing full local frontend suite for that
+exact revision. Record the tested SHA, host, browser/project, command and result. A Linux-only
+pass is not a substitute for the Windows WebKit reproduction gate. Keep hosted acceptance and
+real-device sync evidence in the release record.
 Production promotion requires its own approval and preflight.
