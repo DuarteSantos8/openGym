@@ -32,6 +32,21 @@ final class OpenGymUITests: XCTestCase {
         app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", prefix)).firstMatch
     }
 
+    private func loadStarterPlanIfNeeded() {
+        let starter = app.buttons["Load starter plan"]
+        guard starter.waitForExistence(timeout: 5) else { return }
+        let window = app.windows.firstMatch
+        // Home cards can push this button under the tab bar. Scroll a little to keep the workout picker in reach.
+        for _ in 0..<3 {
+            if starter.isHittable { break }
+            window.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.65))
+                .press(forDuration: 0.05, thenDragTo: window.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.45)))
+        }
+        XCTAssertTrue(starter.isHittable, "Load starter plan is not hittable after scrolling Home")
+        starter.tap()
+        tap(button(startingWith: "Full Body"), "the Full Body plan")
+    }
+
     /**
      * Full Body A from the start picker (components/StartSheets.jsx, #930) that Home's "Choose a
      * different workout" opens: a row for each routine, today's on top, each a button whose label
@@ -157,10 +172,7 @@ final class OpenGymUITests: XCTestCase {
         // and a workout running. Pick up from there instead of looking for the empty home again.
         let finish = app.buttons["Finish"]
         let resume = app.buttons["Resume"]
-        if app.buttons["Load starter plan"].waitForExistence(timeout: 5) {
-            tap(app.buttons["Load starter plan"], "Load starter plan")
-            tap(button(startingWith: "Full Body"), "the Full Body plan")
-        }
+        loadStarterPlanIfNeeded()
         if !finish.exists && resume.exists { resume.tap() }
         if !finish.waitForExistence(timeout: 5) {
             tap(app.buttons["Choose a different workout"], "Choose a different workout")
@@ -230,10 +242,7 @@ final class OpenGymUITests: XCTestCase {
         if !finish.waitForExistence(timeout: 5) {
             // Nothing running (test2 failed early or ran alone): start one the way test2 does.
             XCTAssertTrue(home.waitForExistence(timeout: 30), "home did not show")
-            if app.buttons["Load starter plan"].waitForExistence(timeout: 5) {
-                tap(app.buttons["Load starter plan"], "Load starter plan")
-                tap(button(startingWith: "Full Body"), "the Full Body plan")
-            }
+            loadStarterPlanIfNeeded()
             tap(app.buttons["Choose a different workout"], "Choose a different workout")
             startFullBodyA()
             tap(app.switches["Set 1 done"], "Set 1 done")
