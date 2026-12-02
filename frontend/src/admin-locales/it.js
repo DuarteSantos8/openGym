@@ -206,6 +206,7 @@ export default {
   "Confirmed it is them at the identity provider": "Identità confermata presso il provider",
   "Identity provider sign-in failed": "Accesso tramite provider di identità non riuscito",
   "Identity provider sign-in refused": "Accesso tramite provider di identità rifiutato",
+  "The identity provider's picture could not be fetched": "Non è stato possibile scaricare l’immagine del provider di identità",
   "Checked the identity provider": "Provider di identità verificato",
   "Made an API token": "Token API creato",
   "Revoked an API token": "Token API revocato",
