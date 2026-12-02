@@ -7,6 +7,7 @@
 import { describe, expect, it } from 'vitest'
 import { parseImport, parseWhen, mergeImport } from './import-csv.js'
 import { EXIDX } from './exercises.js'
+import { WORKOUT_COLUMNS } from './export-csv.js'
 
 const BODY_PARTS = new Set(['chest', 'back', 'shoulders', 'upper arms', 'lower arms', 'upper legs', 'lower legs', 'waist', 'cardio', 'neck'])
 const kg = { unit: 'kg' }
@@ -70,21 +71,22 @@ describe('dates the calendar does not have', () => {
 describe('numbers that are not numbers', () => {
   const one = o => parseImport(csv(row(o)), kg)
 
-  it('text, NaN and Infinity read as 0, and a row with nothing measured is skipped', () => {
-    for (const w of ['abc', 'NaN', 'Infinity', '-Infinity', '', '   ', '0x10']) {
-      const p = one({ w, u: 'kg' })
-      expect(p.workouts, `weight "${w}"`).toHaveLength(0)
-      expect(p.skipped).toBe(1)
-    }
+  it.each(['pending', '80abc', 'NaN', 'Infinity', '1e309', '0x10', '"52,5,0"'])('skips the set with weight %s even when its reps are valid', w => {
+    expect(one({ w, u: 'kg', r: 5 })).toMatchObject({ workouts: [], skipped: 1, invalidLiftRows: 1 })
   })
 
-  it('a decimal comma is read as a decimal point', () => {
-    expect(one({ w: '"52,5"', u: 'kg', r: 5 }).workouts[0].entries[0].sets[0].w).toBe(52.5)
+  it.each([['', 0], ['   ', 0], ['0', 0], ['"52,5"', 52.5], ['5.25e1', 52.5]])('accepts the weight %j', (w, expected) => {
+    const p = one({ w, u: 'kg', r: 5 })
+    expect(p.skipped).toBe(0)
+    expect(p.workouts[0].entries[0].sets[0].w).toBe(expected)
   })
 
-  it('reps: a billion is a broken cell and skipped, text is 0', () => {
-    expect(one({ w: 50, u: 'kg', r: '1e9' })).toMatchObject({ workouts: [], skipped: 1 })
-    expect(one({ w: 50, u: 'kg', r: 'ten' }).workouts[0].entries[0].sets[0].r).toBe(0)
+  it.each(['1e9', 'ten', '5abc', '-0.1'])('skips the set with reps %s even when its weight is valid', r => {
+    expect(one({ w: 50, u: 'kg', r })).toMatchObject({ workouts: [], skipped: 1, invalidLiftRows: 1 })
+  })
+
+  it('counts one skipped row when both lift numbers are invalid', () => {
+    expect(one({ w: 'pending', r: 'ten' })).toMatchObject({ workouts: [], skipped: 1, invalidLiftRows: 1 })
   })
 
   it('an unknown weight unit is read as the profile unit; a mixed file converts per row', () => {
@@ -94,6 +96,40 @@ describe('numbers that are not numbers', () => {
     const mixed = parseImport(csv(row({ w: 50, u: 'kg', r: 5 }), row({ date: '2024-03-08', w: 100, u: 'lbs', r: 5 })), kg)
     expect(mixed.mixedUnits).toBe(true)
     expect(mixed.workouts[1].entries[0].sets[0].w).toBe(45.36)
+  })
+
+  it('uses the unit from a rejected row for the unitless sets that remain', () => {
+    const p = parseImport(csv(row({ w: '80abc', u: 'lb', r: 5 }), row({ w: 185, r: 5 })), kg)
+    expect(p).toMatchObject({ fileUnit: 'lb', converted: true, skipped: 1, invalidLiftRows: 1 })
+    expect(p.workouts[0].entries[0].sets).toMatchObject([{ w: 83.91, r: 5 }])
+  })
+
+  const nativeSet = (set, set_type, weight, side = '', start_time = '2024-03-07 08:00') => {
+    const cells = { date: '2024-03-07', start_time, exercise: 'Bench Press', exercise_id: '0025', set, set_type,
+      side, weight, unit: 'kg', reps: 5 }
+    return WORKOUT_COLUMNS.map(key => cells[key] ?? '').join(',')
+  }
+  const nativeWorkout = (...sets) => parseImport([WORKOUT_COLUMNS.join(','), ...sets].join('\n'), kg)
+
+  it('omits a rejected set and its drops, preserving the previous set and its own drop', () => {
+    const p = nativeWorkout(nativeSet(1, 'normal', 100), nativeSet(1, 'drop', 70),
+      nativeSet(2, 'normal', '80abc'), nativeSet(2, 'drop', 60), nativeSet(2, 'drop', 40),
+      nativeSet(2, 'normal', 90, '', '2024-03-07 18:00'), nativeSet(2, 'drop', 50, '', '2024-03-07 18:00'))
+    expect(p).toMatchObject({ skipped: 3, invalidLiftRows: 3 })
+    expect(p.workouts.map(w => w.entries[0].sets)).toMatchObject([
+      [{ w: 100, drops: [{ w: 70, r: 5 }] }],
+      [{ w: 90, drops: [{ w: 50, r: 5 }] }],
+    ])
+  })
+
+  it('only omits the drops for the rejected side of a per-side set', () => {
+    const p = nativeWorkout(nativeSet(1, 'normal', 40, 'L'), nativeSet(1, 'drop', 25, 'L'),
+      nativeSet(1, 'normal', 'pending', 'R'), nativeSet(1, 'drop', 20, 'R'))
+    expect(p).toMatchObject({ skipped: 2, invalidLiftRows: 2 })
+    const { sides } = p.workouts[0].entries[0].sets[0]
+    expect(sides.L).toMatchObject({ w: 40, drops: [{ w: 25, r: 5 }] })
+    expect(sides.R).toMatchObject({ done: false })
+    expect(sides.R.drops).toBeUndefined()
   })
 })
 
