@@ -37,10 +37,11 @@ final class OpenGymUITests: XCTestCase {
         guard starter.waitForExistence(timeout: 5) else { return }
         let window = app.windows.firstMatch
         // Home cards can push this button under the tab bar. Scroll a little to keep the workout picker in reach.
-        for _ in 0..<3 {
+        for _ in 0..<6 {
             if starter.isHittable { break }
             window.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.65))
-                .press(forDuration: 0.05, thenDragTo: window.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.45)))
+                .press(forDuration: 0.05, thenDragTo: window.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.3)))
+            sleep(1)
         }
         XCTAssertTrue(starter.isHittable, "Load starter plan is not hittable after scrolling Home")
         starter.tap()
