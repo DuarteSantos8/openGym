@@ -17,3 +17,9 @@ openGym {{ .Chart.AppVersion }} is installed.
 
 Passkeys need HTTPS and RP_ID ({{ .Values.api.env.RP_ID }}) equal to the hostname people open.
 Back up the {{ .Values.persistence.data.existingClaim | default (printf "%s-data" (include "helm.fullname" .)) }} volume: it is the whole instance.
+{{- if .Values.mcp.enabled }}
+
+MCP over HTTPS is on: the mcp container serves the openGym tools at {{ .Values.api.env.ORIGIN }}/mcp.
+Make a scoped token in Settings → Integrations → API tokens, then point your assistant at the
+address with that token as the Authorization header (docs/MCP_REMOTE.md).
+{{- end -}}

@@ -80,6 +80,40 @@ spec:
             {{- toYaml .Values.web.resources | nindent 12 }}
           # No volume: the exercise stills and animations (180 px) are part of the web image since
           # v1.4.0. They are licensed from Gym visual for openGym only; see NOTICE.md.
+        {{- if .Values.mcp.enabled }}
+        - name: mcp
+          securityContext:
+            {{- toYaml .Values.securityContext | nindent 12 }}
+          image: "{{ .Values.mcp.image.repository }}:{{ .Values.mcp.image.tag | default .Chart.AppVersion }}"
+          imagePullPolicy: {{ .Values.mcp.image.pullPolicy }}
+          # The optional MCP-over-HTTPS container (docs/MCP_REMOTE.md). It holds no data and no
+          # secret, so no volume: every read and write goes through the api with the request's own
+          # token. The api is on localhost in this same pod; the web container proxies /mcp to it.
+          env:
+            - name: MCP_PORT
+              value: {{ .Values.mcp.service.port | quote }}
+            - name: OPENGYM_API_URL
+              value: "http://127.0.0.1:{{ .Values.api.service.port }}"
+            # ORIGIN and BASE_PATH are the app's public address (and subpath prefix), so a browser
+            # page from another origin is turned away and the 401's sign-in pointer is right.
+            - name: ORIGIN
+              value: {{ .Values.api.env.ORIGIN | quote }}
+            - name: BASE_PATH
+              value: {{ .Values.web.env.BASE_PATH | quote }}
+            # Browser origins allowed besides a browser-less client; empty falls back to ORIGIN.
+            - name: MCP_ALLOWED_ORIGINS
+              value: {{ .Values.mcp.allowedOrigins | quote }}
+          ports:
+            - name: mcp
+              containerPort: {{ .Values.mcp.service.port }}
+              protocol: TCP
+          livenessProbe:
+            {{- toYaml .Values.mcp.livenessProbe | nindent 12 }}
+          readinessProbe:
+            {{- toYaml .Values.mcp.readinessProbe | nindent 12 }}
+          resources:
+            {{- toYaml .Values.mcp.resources | nindent 12 }}
+        {{- end }}
       volumes:
         - name: data
           persistentVolumeClaim:

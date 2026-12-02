@@ -11,6 +11,12 @@ data:
   {{ $k }}: {{ toString $v | quote }}
   {{- end }}
   {{- end }}
+  # Enabling the mcp container tells the app a /mcp endpoint is served next to it, so Settings can
+  # show its address and answer the connector sign-in (docs/MCP_REMOTE.md). Skipped when the user
+  # already set api.env.MCP, so their value wins and the key never lands in this ConfigMap twice.
+  {{- if and .Values.mcp.enabled (empty (index .Values.api.env "MCP")) }}
+  MCP: "on"
+  {{- end }}
 ---
 apiVersion: v1
 kind: ConfigMap
@@ -23,6 +29,12 @@ data:
   PORT: {{ .Values.api.service.port | quote }}
   # Both containers share the pod's network, so the API is on localhost.
   BACKEND: "127.0.0.1"
+  {{- if .Values.mcp.enabled }}
+  # nginx proxies /mcp to the mcp container in this same pod (docs/MCP_REMOTE.md). Left unset when
+  # mcp is off: then nothing answers on that port and /mcp falls back to the JSON 503 "not running".
+  MCP_BACKEND: "127.0.0.1"
+  MCP_PORT: {{ .Values.mcp.service.port | quote }}
+  {{- end }}
   {{- range $k, $v := .Values.web.env }}
   {{- if ne (toString $v) "" }}
   {{ $k }}: {{ toString $v | quote }}
