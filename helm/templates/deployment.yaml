@@ -96,8 +96,10 @@ spec:
               value: "http://127.0.0.1:{{ .Values.api.service.port }}"
             # ORIGIN and BASE_PATH are the app's public address (and subpath prefix), so a browser
             # page from another origin is turned away and the 401's sign-in pointer is right.
+            # ORIGIN falls back to the api's own default (api/server.js: ORIGIN || 'http://localhost:8080')
+            # when api.env.ORIGIN is empty, so the two never disagree on the origin a browser is refused at.
             - name: ORIGIN
-              value: {{ .Values.api.env.ORIGIN | quote }}
+              value: {{ .Values.api.env.ORIGIN | default "http://localhost:8080" | quote }}
             - name: BASE_PATH
               value: {{ .Values.web.env.BASE_PATH | quote }}
             # Browser origins allowed besides a browser-less client; empty falls back to ORIGIN.

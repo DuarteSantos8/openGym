@@ -26,7 +26,7 @@ const found = {
   // manifests pin api, web and (since the mcp container) mcp to a release. A missed bump leaves a
   // self-hoster on an older image, so a report like the store images rather than a hard error.
   'helm Chart.yaml appVersion': /appVersion:\s*(["']?)([^"'\s]+)/.exec(read('helm/Chart.yaml'))?.[2],
-  'helm values.yaml image tags': [...new Set([...read('helm/values.yaml').matchAll(/^\s*tag:\s*([0-9][^\s#]*)/gm)].map((m) => m[1]))].join(', '),
+  'helm values.yaml image tags': [...new Set([...read('helm/values.yaml').matchAll(/^\s*tag:\s*["']?([0-9][^\s"#']*)/gm)].map((m) => m[1]))].join(', '),
   'kubernetes image tags': [...new Set([...read('kubernetes/deployment.yaml').matchAll(/opengym-(?:api|web|mcp):([0-9][^\s#]+)/g)].map((m) => m[1]))].join(', '),
 }
 const changelog = read('CHANGELOG.md')
