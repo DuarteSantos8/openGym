@@ -208,6 +208,9 @@ describe('the round trip: our export through our own importer', () => {
   })
 })
 
+const hevyMeasurementSites = ['neck', 'shoulder', 'chest', 'left_bicep', 'right_bicep', 'left_forearm', 'right_forearm',
+  'abdomen', 'waist', 'hips', 'left_thigh', 'right_thigh', 'left_calf', 'right_calf']
+
 describe('the body CSV', () => {
   const text = bodyCSV(state())
   const rows = parseCSV(text)
@@ -231,27 +234,33 @@ describe('the body CSV', () => {
     expect(parseCSV(bodyCSV({ unit: 'kg' }))).toEqual([['date', 'weight_kg']])
   })
 
-  it('keeps a native custom measurement named fat_percent', () => {
+  it.each([
+    ['fat_percent', 'shoulder_cm', 'left_bicep_cm'],
+    ['fat_percent', ...hevyMeasurementSites.map(site => `${site}_cm`)],
+  ].map(names => [names]))('keeps native custom measurements with Hevy column names %j', names => {
+    const customMeasurements = names.map((name, i) => ({ id: `m${i}`, name, unit: 'none' }))
     const text = bodyCSV(state({
       bodyweight: [],
-      customMeasurements: [{ id: 'm1', name: 'fat_percent', unit: 'none' }],
-      measurements: [{ d: '2025-03-01', other: [{ id: 'm1', value: 7 }] }],
+      customMeasurements,
+      measurements: [{ d: '2025-03-01', other: customMeasurements.map(({ id }) => ({ id, value: 7 })) }],
     }))
-    expect(parseCSV(text)[0]).toEqual(['date', 'weight_kg', 'fat_percent'])
+    expect(parseCSV(text)[0]).toEqual(['date', 'weight_kg', ...names])
     const parsed = parseImport(text, { unit: 'kg' })
-    expect(parsed.measurements).toEqual([
-      { d: '2025-03-01', values: {}, other: [{ name: 'fat_percent', unit: 'none', value: 7 }] },
-    ])
+    expect(parsed.source).not.toBe('Hevy')
+    const S = fresh()
+    expect(mergeImport(S, parsed).measurements).toBe(1)
+    expect(S.customMeasurements).toEqual(expect.arrayContaining(
+      ['fat_percent', 'shoulder_cm', 'left_bicep_cm'].map(name => expect.objectContaining({ name, unit: 'none' })),
+    ))
   })
 })
 
 describe('the Hevy measurement CSV', () => {
-  const sites = ['neck', 'shoulder', 'chest', 'left_bicep', 'right_bicep', 'left_forearm', 'right_forearm',
-    'abdomen', 'waist', 'hips', 'left_thigh', 'right_thigh', 'left_calf', 'right_calf']
   const csv = (weightUnit, lengthUnit, ...rows) => [
-    ['date', `weight_${weightUnit}`, 'fat_percent', ...sites.map(site => `${site}_${lengthUnit}`)].join(','),
+    ['date', `weight_${weightUnit}`, 'fat_percent', ...hevyMeasurementSites.map(site => `${site}_${lengthUnit}`)]
+      .map(h => `"${h}"`).join(','),
     ...rows,
-  ].join('\n')
+  ].join('\r\n')
 
   it('puts all centimetre measurements and body fat in the built-in fields', () => {
     const parsed = parseImport(csv('kg', 'cm', '2025-03-01,77,21.5,40,110,101,35,36,28,29,82,80,99,51,52,36,37'))
