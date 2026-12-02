@@ -7,10 +7,12 @@ import {
   MEASUREMENT_FIELDS, MEASUREMENT_KEYS, emptyMeasurement, enabledMeasurementFields,
   fromMeasurementDisplay, latestMeasurement, measurementEntryHasValues,
   measurementSeries, measurementUnit, measurementValue, normalizeMeasurementEntry,
-  toMeasurementDisplay, normalizeMeasurementsState, CUSTOM_MEASUREMENT_UNITS, customMeasurementUnits,
+  toMeasurementDisplay, normalizeMeasurementsState, CUSTOM_MEASUREMENT_UNITS, customMeasurementUnits, measurementUnitFor,
   measurementUnitLabel, zeroIsReading, lengthUnitOf, BP_KEY, pairKeys, bpOf, bpText, bpSeries, bpProblem,
   MEASUREMENT_NOTE_MAX,
 } from '../lib/measurements.js'
+import { SCAN_FIELDS, SCAN_SERIES } from '../lib/bodyscan.js'
+import { BodyScanCard, scanBodyScale } from './BodyScan.jsx'
 import { CheckinReminderRow } from '../components/CheckinReminder.jsx'
 import { fmtDate, fmtNum, todayISO, uid } from '../lib/format.js'
 import { t } from '../lib/i18n.js'
@@ -20,6 +22,7 @@ import Icon from '../components/Icon.jsx'
 import HealthBodyCard from '../components/HealthBodyCard.jsx'
 import { Button, NumberField, Section, Segmented, SelectRow, Switch, TextField } from '../components/ui.jsx'
 import { confirmSheet } from '../sheets.jsx'
+import { bodyScaleOn } from '../lib/features.js'
 
 // Every write leaves the list in its one-entry-per-day shape (normalizeMeasurementsState).
 const update = (fn, ...rest) => useStore.getState().update(s => { fn(s); normalizeMeasurementsState(s) }, ...rest)
@@ -262,6 +265,7 @@ export function manageMeasurementsSheet() {
 export default function Measurements() {
   const nav = useNavigate()
   const S = useStore(s => s.S)
+  const scaleOn = useStore(s => bodyScaleOn(s.config))
   const [range, setRange] = useState(90)
   const available = useMemo(() => {
     const out = enabledMeasurementFields(S)
@@ -276,6 +280,11 @@ export default function Measurements() {
       const key = 'other:' + custom.id
       if (latestMeasurement(S, key) && !out.some(f => f.key === key)) out.push({ key, label: custom.name, unit: custom.unit, custom: true, group: 'Other' })
     }
+    // What a body scan measured that the form does not (muscle mass, water, …), once one has it.
+    for (const f of SCAN_FIELDS.filter(x => SCAN_SERIES.includes(x.key))) {
+      const key = 'scan:' + f.key
+      if (latestMeasurement(S, key)) out.push({ key, label: f.label, group: 'Scan' })
+    }
     return out
   }, [S])
   const fallback = available.find(f => f.key === 'waist')?.key || available[0]?.key || null
@@ -285,13 +294,14 @@ export default function Measurements() {
   const isBp = key === BP_KEY
   const points = key && !isBp ? measurementSeries(S, key, range) : []
   const bpLines = isBp ? bpSeries(S, range) : null
-  const unit = isBp ? 'mmHg' : fieldUnit(field, lengthUnitOf(S))
+  const unit = isBp ? 'mmHg' : key?.startsWith('scan:') ? measurementUnitFor(key, S.unit) : fieldUnit(field, lengthUnitOf(S))
   const all = key ? measurementSeries(S, isBp ? 'bpSys' : key) : []
   const latest = all.at(-1)
   const previous = all.at(-2)
   const delta = !isBp && latest && previous ? Math.round((latest.y - previous.y) * 10) / 10 : null
   const latestBp = isBp && latest ? bpOf(S.measurements.find(e => e.d === latest.d)) : null
   const recent = [...S.measurements].reverse()
+  const lastScan = recent.find(e => e.scan)
 
   const remove = entry => confirmSheet({
     title: t('Delete measurements?'),
@@ -304,6 +314,7 @@ export default function Measurements() {
     <div className="hdr">
       <button className="iconbtn" data-back="/stats" onClick={() => nav('/stats')} aria-label={t('Stats')}><Icon name="chevronLeft" /></button>
       <div style={{ flex: 1, marginInlineStart: 12 }}><h1>{t('Body measurements')}</h1><div className="sub">{t('Circumference & composition')}</div></div>
+      {scaleOn && <button className="iconbtn" onClick={scanBodyScale} aria-label={t('Scan body scan code')} title={t('Scan body scan code')}><Icon name="qr" /></button>}
       <button className="iconbtn" onClick={manageMeasurementsSheet} aria-label={t('Choose measurements')}><Icon name="gear" /></button>
     </div>
 
@@ -332,6 +343,7 @@ export default function Measurements() {
       </div>}
     </div>
 
+    <BodyScanCard entry={lastScan} unit={S.unit} />
     <HealthBodyCard unit={S.unit} />
 
     {/* Check-in reminders (components/CheckinReminder.jsx): how often, bundled into one notification. */}
@@ -353,7 +365,7 @@ export default function Measurements() {
       const previewFields = enabledMeasurementFields(S).filter(f => !f.pair).map(f => ({ field: f, value: shownValue(entry, f, lengthUnitOf(S)) })).filter(x => x.value != null).slice(0, bp ? 2 : 3)
       return <div className="card measure-history" key={entry.d}>
         <div className="row between">
-          <div><b>{fmtDate(entry.d, true)}</b><div className="small dim" style={{ marginTop: 2 }}>{t(count === 1 ? '{0} measurement' : '{0} measurements', count)}</div></div>
+          <div><b>{fmtDate(entry.d, true)}</b><div className="small dim" style={{ marginTop: 2 }}>{[count > 0 && t(count === 1 ? '{0} measurement' : '{0} measurements', count), entry.scan && t('Body scan')].filter(Boolean).join(' · ')}</div></div>
           <div className="row" style={{ gap: 4 }}>
             <button className="iconbtn" onClick={() => measurementLogSheet(entry.d)} aria-label={nameIn(fmtDate(entry.d, true), t('Edit'))}><Icon name="pencil" /></button>
             <button className="iconbtn" style={{ color: 'var(--red)' }} onClick={() => remove(entry)} aria-label={nameIn(fmtDate(entry.d, true), t('Delete'))}><Icon name="trash" /></button>

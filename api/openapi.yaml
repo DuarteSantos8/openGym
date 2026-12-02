@@ -281,6 +281,9 @@ paths:
         caps are not a secret, and its absence is how the app knows this server does not
         store photos and videos at all.
 
+        `features` is absent when every feature is on, so both `qr` and `bodyScale` are
+        enabled. Each appears in it, as `false`, only while an admin has it switched off.
+
         A caller with a valid session also gets a `coach` key: the block when the
         instance has the AI Coach switched on **and** a provider connected, and `null`
         when it has not. A caller with no session gets no key at all. The block names
@@ -307,6 +310,16 @@ paths:
                     description: >-
                       When false, the client hides "continue without account".
                       Guest mode is purely client-side and never calls this API.
+                  features:
+                    description: >-
+                      Present only when an admin switched a feature off for this instance,
+                      naming just those (`qr: false` hides the exercise QR codes). Absent means
+                      everything is on.
+                    type: object
+                    additionalProperties: false
+                    properties:
+                      qr: { type: boolean, const: false }
+                      bodyScale: { type: boolean, const: false }
                   signed_in:
                     type: boolean
                     description: >-
@@ -3866,6 +3879,72 @@ paths:
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
 
+  /api/admin/features:
+    get:
+      tags: [admin]
+      operationId: adminFeatures
+      summary: 'Admin: the instance features and whether each is on'
+      description: >-
+        Features an admin can switch off for the whole instance, each on its own: `qr` the
+        exercise QR codes (scanning the code on a machine, giving codes to exercises),
+        `bodyScale` the body-composition scales' codes. They only change what the app shows: the
+        server does not enforce them, no route refuses anything because of them, and they are
+        not an access control.
+      responses:
+        '200':
+          description: Every known feature, on or off.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  features:
+                    type: object
+                    additionalProperties: false
+                    properties:
+                      qr: { type: boolean }
+                      bodyScale: { type: boolean }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+    post:
+      tags: [admin]
+      operationId: adminFeaturesSet
+      summary: 'Admin: switch instance features on or off'
+      description: >-
+        Takes any of the known features as booleans; the others stay as they are, and unknown
+        keys are ignored. A feature
+        switched off appears in `GET /api/config` as `features: { <name>: false }`.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                qr: { type: boolean }
+                bodyScale: { type: boolean }
+      responses:
+        '200':
+          description: Saved; every known feature, on or off.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  features:
+                    type: object
+                    additionalProperties: false
+                    properties:
+                      qr: { type: boolean }
+                      bodyScale: { type: boolean }
+        '400':
+          description: No known feature given as a boolean.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+              example: { error: "no known feature given" }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
   /api/admin/invites/revoke:
     post:
       tags: [admin]

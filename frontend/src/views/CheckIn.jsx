@@ -12,6 +12,7 @@ import { scanCode, importCodeFromImage, webScanner, MODULE_MISSING } from '../li
 import Icon from '../components/Icon.jsx'
 import QrCanvas from '../components/QrCanvas.jsx'
 import CameraScan from '../components/CameraScan.jsx'
+import { scanErrorMessage } from '../lib/scan-errors.js'
 import { Button, TextField, MenuButton } from '../components/ui.jsx'
 import { confirmSheet } from '../sheets.jsx'
 
@@ -336,12 +337,4 @@ function TypedCode({ initialFmt, onUse, onCancel }) {
       <Button variant="tinted" icon="check" disabled={!r.ok} onClick={() => onUse(r.value, fmt)}>{t('Use this code')}</Button>
     </div>
   </div>
-}
-
-// Map the thrown reasons from lib/scan.js to something a person can act on.
-function scanErrorMessage(e) {
-  const m = String(e && e.message)
-  if (m === 'permission-denied') return t('Camera permission is needed to scan. Enable it in Settings.')
-  if (m === 'unsupported') return t('Scanning is not available on this device.')
-  return t('Could not start the scanner')
 }

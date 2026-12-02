@@ -369,7 +369,8 @@
     <!-- The background check before a nudge (NudgeCheckJob) is a persisted job: it is still
          there after a restart. Local notifications declare the same for their own alarms. -->
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
-    <!-- Gym check-in: scanning a membership QR/barcode with the camera. -->
+    <!-- Gym check-in, and the QR codes on the machines (an exercise's detail page, a running
+         workout): scanning a QR code or barcode with the camera. -->
     <uses-permission android:name="android.permission.CAMERA" />
     <!-- Settings → Timer alerts → Voice (v1.4.5): recording a voice clip of your own for the
          spoken cues, in the page (getUserMedia; Capacitor's WebChromeClient asks for these when

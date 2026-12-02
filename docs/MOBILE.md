@@ -183,8 +183,9 @@ never stored.
   device-to-device transfer keeps it. iOS includes Library in iCloud and computer backups.
 - **Permissions:** Android already has the camera (Capacitor's WebView answers the progress-photo
   camera's `getUserMedia` with it). iOS asks for the camera
-  (`NSCameraUsageDescription`, now also for photos and videos of exercises, for filming a
-  set and for the progress-photo camera) and, to record a video with sound from the picker, the microphone
+  (`NSCameraUsageDescription`, now also for photos and videos of exercises, for the QR codes
+  on the machines, for filming a set and for the progress-photo camera) and, to record a video
+  with sound from the picker, the microphone
   (`NSMicrophoneUsageDescription`).
 
 ### Filming a set
