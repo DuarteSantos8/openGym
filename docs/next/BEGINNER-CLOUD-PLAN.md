@@ -10,6 +10,11 @@ G1 covers a linked member opening Account before and after reload. The local tra
 D3 status: the short Beginner Settings root and reversible full-list preference are prepared.
 ## Status on November 26, 2026
 
+> Superseded on 2026-11-30: see `NEXT-STEPS.md` section 0 and `docs/acceptance/WEB-BASELINE.md`.
+> `main` is `d06537760` (#173); the EP21-EP26 wave and the redesign series are merged. Open
+> agent work: hydration logging, FIT import-to-history, the mannequin guide-fallback port (#175),
+> core-UX delta verification, polish and combined QA. The task table below is historical.
+
 A4 is prepared as a [domain cutover checklist](CLOUD-SERVER.md#production-address-cutover-a4). The owner still needs to choose a production address and verify both email return journeys after cutover.
 Learn checks every supported locale for explicit glossary labels, including loanwords spelled the same as in English.
 06.01 is prepared. The device save warning distinguishes quota exhaustion from refused writes.

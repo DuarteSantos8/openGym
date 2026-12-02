@@ -2,9 +2,63 @@
 
 Read this first when you resume. Before it: `AGENTS.md` (first-session checklist), `START-HERE.md` (setup and the per-task loop) and `adr/`.
 
+## 0. State as of 2026-12-01
+
+PR #180 merged the web phase integration on `main` (`dea7c8c4a`). The combined PR head passed
+the full [GitHub Tests workflow](https://github.com/sorensadrgit-art/openGym/actions/runs/46633272396).
+[Web baseline](../acceptance/WEB-BASELINE.md) and
+[release candidate](../acceptance/WEB-RELEASE-CANDIDATE.md) record the revisions they tested.
+
+**Verified merged and working on main** (do not redo):
+- Beginner core EP21-EP25: experience levels, Find my plan, load finder, glossary/Term on Workout,
+  Plan and Progress, Learn with 8 playable sessions, 55 exercise guides (draft, ADR 0012), first
+  wins, rest-day streak freeze.
+- EP26: guided workout, weekly sets per muscle, workout feedback/haptics, skill ladders
+  (`lib/ladders.js`, sheet from Learn), mannequin demos E5a+E5b (#130, #136, #137).
+- The core-UX redesign series `redesign/0..6` (PRs #38-#46): Home, Library, Workout, History,
+  exercise sheet, Plan, Progress, desktop sidebar.
+- Cloud edition: Supabase auth, OIDC linking (ADR 0013), guest import ownership (#131-#133, #148),
+  linked deletion (ADR 0014), account screens, cloud E2E against a pretend project.
+- Coach B1-B4 (Home starters #101/#102, app help, recovery #146, quota guidance #161/#162).
+- Nutrition: ONT import (#139), sync/portion settle (#152/#153), account isolation (#138).
+- MCP connector: plans-only scope (#142), separate origin (#147).
+- Deployment: explicit-promotion guard (#170) after the #164 routing incident (reverted by #169);
+  cutover/rollback runbooks in docs/deployment/.
+
+**Genuinely open (agent-executable):**
+1. Verify the final merge of the web navigation follow-up (#182) and record its exact SHA and
+   full frontend and browser results.
+2. Run hosted acceptance when disposable QA sessions are available. See the
+   [release candidate record](../acceptance/WEB-RELEASE-CANDIDATE.md) for its gates.
+
+Hydration, FIT/GPX/TCX import-to-history, and the mannequin guide fallback landed in #180.
+PRs #174, #175, #178 and #179 are superseded. The Advent search fix landed in #177 and #180.
+
+**Do NOT merge (superseded or deployment-only):** `redesign/3-workout-logging`,
+`redesign/5-exercise-sheet-accessibility-final`, `redesign/5-review-polish`,
+`redesign/7-workout-accessibility`, `redesign/7-workout-accessibility-final` (stale branches
+whose unique content is already on main or contradicts it, verified by scoped diff review; a
+two-dot diff against current main shows ~129k deletions only because main advanced far past their
+base, not because merging them would wipe the EP wave); `next/EP24-learn-sessions`,
+`next/EP24-glossary-accessibility`, `next/EP19-account-follow-ups`, `next/EP06-nutrition-sync-review`,
+`next/EP19-guest-privacy-followup`, `next/EP19-cutover-prep-4`, `next/integration-20261115`,
+`next/ready-20261114` (patch-equivalent or historic); `next/cloud-preview` (deployment branch,
+kept equal to main, never merged into main); `cla-signatures` (bot).
+
+**Owner-gated (unchanged):** named review of the 55 draft guides and Learn content (ADR 0012),
+native-speaker locale review, real phones, five-person usability study, media licence (ADR 0009)
+and Stripe (parked), production domain and promotion, hosted QA resources.
+
+**Known doc/code drift:** docs/product/DATA_CONTRACTS.md names the reserved optional collection
+`activities` while the code registry (`frontend/src/lib/sync-merge.js`, `api/sync-stamps.js`)
+says `importedActivities`; the canonical per-session sport store is the `S.activities` map
+(`lib/activities.js`). Clarify in a later docs PR.
 ## Web phase integration review (2026-12-01)
 
-The fork's draft integration combines the changes from #174, #175, #177, #178 and #179, resolving shared locale and planning-file conflicts. The individual pull requests were green in CI. Their checks did not exercise the combined tree. #176 remains a separate documentation proposal, with no accepted release verdict.
+The merged integration (#180) combines the changes from #174, #175, #177, #178 and #179.
+The [combined Linux CI run](https://github.com/sorensadrgit-art/openGym/actions/runs/46633272396)
+tested the combined tree. The follow-up for the remaining local Windows WebKit navigation
+failure is #182.
 
 **Superseded branches: do not merge (reviewed 2026-12-02).** PR #180 integrated #174, #175, #178 and #179, including their push-teardown, mannequin fallback, hydration, activity-import and Advent search changes. The two-dot comparison against `dea7c8c4a` compares branch snapshots, not the result of a three-way merge; it does not prove that merging would delete the main-only changes. The old branches are redundant or conflict with reviewed integration work. #174 also contains duplicate test declarations and must not be merged as-is. Preserve the two useful Advent search assertions in this PR; #177 is merged. Close superseded branches without deleting them after checking their remaining changes. #176 is the separate acceptance-documentation proposal; #182 carries the navigation-sync follow-up. No release or deployment is implied.
 
@@ -174,6 +228,8 @@ With no routines or with a proposed plan open, a message uses the plan builder i
 - **Before merging:** wait for `Tests / tests-ok` to be green.
 
 ## 3. Next tasks, in order
+
+> Historical (2026-11-15). The current agent queue is §0 "Genuinely open"; AGENTS.md points there. Owner-only rows here still stand unless §0 says otherwise.
 
 | # | Task | Who | Done when |
 |---|---|---|---|
