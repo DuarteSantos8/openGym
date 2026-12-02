@@ -272,9 +272,12 @@ describe('the Hevy measurement CSV', () => {
     } }])
   })
 
-  it('converts an imperial Hevy export and saves its measurements on the same day', () => {
-    const parsed = parseImport(csv('lbs', 'in', '2025-03-01,176,20,15,,,,,,,,32,,,,,'), { unit: 'kg' })
-    expect(parsed).toMatchObject({ source: 'Hevy', bodyweight: [{ w: 79.83 }], fileUnit: 'lb', converted: true })
+  it.each([
+    ['kg', 77, 77, 'kg', false],
+    ['lbs', 176, 79.83, 'lb', true],
+  ])('converts Hevy inch measurements when the CSV weight unit is %s', (weightUnit, weight, kg, fileUnit, converted) => {
+    const parsed = parseImport(csv(weightUnit, 'in', `2025-03-01,${weight},20,15,,,,,,,,32,,,,,`), { unit: 'kg' })
+    expect(parsed).toMatchObject({ source: 'Hevy', bodyweight: [{ w: kg }], fileUnit, converted })
     const S = fresh()
     expect(mergeImport(S, parsed)).toMatchObject({ added: 1, measurements: 1 })
     expect(S.measurements[0]).toMatchObject({ d: '2025-03-01', bodyFat: 20, neck: 38.1, waist: 81.3 })
