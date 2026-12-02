@@ -11,6 +11,7 @@ import { useStore } from '../store/useStore.js'
 import { useUI } from '../store/useUI.js'
 import { t } from '../lib/i18n.js'
 import { MOBILE } from '../lib/mobile.js'
+import { isOn } from '../lib/modules.js'
 import { copyText } from '../lib/clipboard.js'
 import { fmtAgo } from '../lib/format.js'
 import { listTokens, revokeToken, mcpAddress, tokenLine } from '../lib/api-tokens.js'
@@ -143,13 +144,24 @@ export default function Assistants() {
 
 // Honest about why nothing here can work yet, and what does work right now instead.
 function Unavailable({ user, config, nav }) {
+  const S = useStore(s => s.S)
+  const toast = useUI(s => s.toast)
   const why = !user
     ? (MOBILE
       ? t('Claude, ChatGPT and Gemini reach openGym over the internet, so they need an openGym server to talk to. This phone keeps your data to itself, so there is nothing for them to connect to yet.')
       : t('Sign in first: the assistant connects to your profile on this server.'))
     : config == null ? t('Loading…')
       : t('Connectors are switched off on this server. Its admin adds COMPOSE_PROFILES=mcp and MCP=on to the .env and restarts it.')
-  const setup = () => nav(MOBILE ? '/coach/setup' : '/coach')
+  const setup = () => {
+    // These links remain visible when the Coach module is off, but its routes do not.
+    // Take the person to the switch instead of letting the catch-all send them Home.
+    if (!isOn(S, 'coach')) {
+      toast(t('The Coach is off'))
+      nav('/settings/modules')
+      return
+    }
+    nav(MOBILE ? '/coach/setup' : '/coach')
+  }
   return <>
     <div className="as-none" role="note"><Icon name="info" /><p>{why}</p></div>
     <Section title={t('What works right now')} footer={t('These run the openGym Coach with an AI of your choice. Nothing goes through a server of ours.')}>
