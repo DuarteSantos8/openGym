@@ -13,10 +13,12 @@
 // heads, the front most (GENERIC). And "Lats & upper back" was one muscle before: a custom
 // exercise or snapshot saved before the split (no `mv: 2`) that names it gets both (LEGACY).
 
-import { isWarmupRow } from './workout-model.js'
+import { isWarmupRow, isSideSet } from './workout-model.js'
 import { EXIDX, smOf, isBuiltinEx } from './exercises.js'
 import { todayISO, weekKey, MONDAY } from './format.js'
 import { queueOf } from './queue.js'
+import { sequenceOf, REST } from './rotation.js'
+import { weekTargetOf } from './week-left.js'
 import { workoutAt } from './history.js'
 
 // The muscles a map can shade, in head-to-toe order — also the order of any list
@@ -335,9 +337,12 @@ export function loadOf(items) {
  * question from where the sets went: a muscle can lead on volume and still never be trained
  * near failure.
  */
+// A one-arm or one-leg set is one set for the muscle, both sides done; with only one side ticked
+// it is half of one (a per-side row is `done` only once both are).
+const setShare = s => (isSideSet(s) ? ((s.sides.L?.done ? 1 : 0) + (s.sides.R?.done ? 1 : 0)) / 2 : (s.done ? 1 : 0))
 export const loadOfWorkouts = (workouts, pick) =>
   loadOf((workouts || []).flatMap(w =>
-    (w.entries || []).map(e => ({ id: e.id, ex: e.exercise || e, sets: (e.sets || []).filter(s => s.done && !isWarmupRow(s) && (!pick || pick(s))).length }))))
+    (w.entries || []).map(e => ({ id: e.id, ex: e.exercise || e, sets: (e.sets || []).reduce((n, s) => (s && !isWarmupRow(s) && (!pick || pick(s)) ? n + setShare(s) : n), 0) }))))
 
 /**
  * Workouts in one existing Muscle balance range, with time injected for deterministic tests.
@@ -364,9 +369,10 @@ export const loadOfRoutine = (routine, exercises = {}) =>
  */
 export function sessionLoad(entries) {
   const of = pick => loadOf((entries || []).map(e => ({
-    id: e.id, ex: e.exercise || e, sets: (e.sets || []).filter(s => !isWarmupRow(s) && pick(s)).length,
+    id: e.id, ex: e.exercise || e, sets: (e.sets || []).reduce((n, s) => (s && !isWarmupRow(s) ? n + pick(s) : n), 0),
   })))
-  return { done: of(s => s.done), planned: of(() => true) }
+  // Counted as the finished workout counts them (setShare), so a session all ticked shades the same.
+  return { done: of(setShare), planned: of(() => 1) }
 }
 
 /**
@@ -388,11 +394,29 @@ export function sessionLevels({ done, planned }) {
  * Effective sets programmed by the live recurring week; overrides and history are not plans.
  * A floating week or rotation (S.queue, lib/queue.js) is the plan too: each of its sessions once,
  * beside your own weekday routines — the same split the Home streak card tallies (weekTally).
+ *
+ * Your own rotation with a weekly target (Settings, Workouts per week, lib/week-left.js) is a loop,
+ * not a week (#1249): one turn of it, repeats counted, is scaled to the sessions a week holds.
+ * A loop of 6 sessions at 4 a week plans 4/6 of the loop's sets. With no target a loop has no week
+ * to scale to, and it counts as before.
  */
 export function loadOfWeeklyPlan(S) {
   const routines = new Map((S?.routines || []).map(routine => [routine.id, routine]))
   const exercises = Object.fromEntries((S?.customEx || []).map(exercise => [exercise.id, exercise]))
   const q = queueOf(S)
+  const target = weekTargetOf(S)
+  if (q && target && S.rotation && q.rotationId === S.rotation.id) {
+    const sessions = sequenceOf(S).filter(id => id !== REST)
+    if (sessions.length) {
+      const load = {}
+      for (const id of sessions) {
+        for (const [slug, sets] of Object.entries(loadOfRoutine(routines.get(id), exercises))) {
+          load[slug] = (load[slug] || 0) + sets * target / sessions.length
+        }
+      }
+      return load
+    }
+  }
   const queued = new Set(q ? (S.queue.ids || []) : [])
   const ids = [
     ...Object.values(S?.week || {}).flatMap(value => [].concat(value || [])).filter(id => !queued.has(id)),

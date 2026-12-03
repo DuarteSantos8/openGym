@@ -333,16 +333,16 @@ export const TRAINER_COPY = {
   },
   "id": {
     "connected": {
-      "title": "{0} sekarang trainermu",
-      "body": "Mereka melihat apa yang kamu bagikan, tidak lebih. Ubah kapan saja di Trainer & gym."
+      "title": "{0} sekarang trainer-mu",
+      "body": "Dia melihat apa yang kamu bagikan, tidak lebih. Ubah kapan saja di Trainer & gym."
     },
     "scopes": {
-      "title": "Berbagimu berubah",
+      "title": "Yang kamu bagikan berubah",
       "body": "Apa yang dilihat {0} baru saja berubah. Bukan kamu? Cek Trainer & gym."
     },
     "joined": {
       "title": "Selamat datang di {0}",
-      "body": "Pengelola gymmu hanya melihat apa yang kamu centang."
+      "body": "Pengelola gym-mu hanya melihat apa yang kamu centang."
     },
     "change": {
       "title": "{0} memperbarui latihanmu",
@@ -350,7 +350,7 @@ export const TRAINER_COPY = {
     },
     "suggest": {
       "title": "{0} punya ide untukmu",
-      "body": "Ambil atau lepaskan di Trainer & gym."
+      "body": "Terima atau abaikan di Trainer & gym."
     },
     "comment": {
       "title": "{0} meninggalkan catatan untukmu",
@@ -389,6 +389,36 @@ export const TRAINER_COPY = {
     "offer": {
       "title": "{0} ha lasciato {1}",
       "body": "Continuare ad allenarvi insieme in privato? Hai 30 giorni per decidere."
+    }
+  },
+  "ja": {
+    "connected": {
+      "title": "{0}があなたのトレーナーになりました",
+      "body": "相手に見えるのは共有した内容だけです。「トレーナーとジム」でいつでも変更できます。"
+    },
+    "scopes": {
+      "title": "共有設定が変更されました",
+      "body": "{0}に表示される内容が変更されました。心当たりがない場合は「トレーナーとジム」を確認してください。"
+    },
+    "joined": {
+      "title": "{0}へようこそ",
+      "body": "ジムリーダーには、チェックを入れた項目だけが表示されます。"
+    },
+    "change": {
+      "title": "{0}があなたのトレーニングを更新しました",
+      "body": "確認してみてください。合わない場合は、トレーナーとジムからワンタップで元に戻せます。"
+    },
+    "suggest": {
+      "title": "{0}からご提案があります",
+      "body": "受け取るかどうかは「トレーナーとジム」で選べます。"
+    },
+    "comment": {
+      "title": "{0}からメモが届きました",
+      "body": ""
+    },
+    "offer": {
+      "title": "{0}が{1}を退出しました",
+      "body": "このまま個人的に一緒にトレーニングを続けますか？決めるまで30日あります。"
     }
   },
   "ko": {
