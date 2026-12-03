@@ -54,69 +54,12 @@ const EN = {
   no_measurements: 'no measurements logged in this window',
 }
 
-const IT = {
-  tool_list_routines: 'Elenca le schede salvate nel profilo openGym dell’utente, come nella schermata Piano. Ogni scheda contiene esercizi con obiettivi di serie e ripetizioni. Usa questo strumento per vedere la struttura del piano prima di chiedere una scheda specifica o l’allenamento di oggi.',
-  tool_get_routine: 'Mostra tutti gli esercizi di una scheda, come nell’editor. Restituisce modalità (ripetizioni, tempo o cardio); per il cardio anche `minutes`, `speed` in `speed_unit` (sempre kmh) e `incline` se impostata; poi obiettivi di serie, ripetizioni e peso, eventuali serie piramidali con recupero e peso per serie, collegamenti in superserie, incrementi personalizzati, fattore di scarico Epley e recupero di ogni esercizio in secondi. Se il recupero non è indicato, vale il timer globale. Usa routine_id ottenuto da list_routines.',
-  tool_get_week_plan: 'Mostra il piano di allenamento. `days` è il riferimento per sapere cosa è previsto nelle prossime sette date: le schede assegnate e il motivo, indicato da `planned_by` come `coach`, `pinned`, `override`, `rest_override`, `weekday` o `rest`. `coach_week`, se attiva, è una settimana scritta da un pianificatore esterno tramite API, non dall’app. Le sue sessioni si svolgono IN ORDINE nei giorni in cui l’utente si allena, senza un giorno della settimana associato. La prima sessione non completata è quella di oggi. Una sessione può essere fissata a una data con `pinned_to`; se `waiting` è vero, la settimana inizia il giorno indicato da `starts_on`. `weekdays` è il piano settimanale scelto dall’utente, indicizzato secondo JS getDay() (domenica=0 … sabato=6). Durante una settimana del coach contiene solo le schede personali, che si svolgono insieme alla sessione del coach.',
-  tool_list_workouts: 'Elenca gli allenamenti completati più recenti, dal più nuovo. Ogni elemento riporta data, numero di esercizi, serie completate e previste, volume totale nell’unità del profilo, durata e record personali. Usa questo strumento prima di cercare una sessione specifica con get_workout.',
-  tool_get_workout: 'Mostra tutti i dettagli di un allenamento: esercizi, modalità, obiettivi, etichette delle serie e form_videos, il numero di serie filmate (solo un conteggio: i video non vengono condivisi). Identificalo con workout_id (da list_workouts) oppure con la data. Se non conosci l’identificativo, usa prima list_workouts.',
-  tool_get_bodyweight: 'Mostra il registro del peso corporeo in ordine cronologico, con una voce per giorno, l’obiettivo attuale, la differenza dall’obiettivo (positiva se il peso è superiore) e l’ultimo dato. Ogni giorno può avere più pesate: readings le elenca con l’ora locale HH:MM (null se sconosciuta); weight è il valore scelto dall’impostazione daily_value del profilo: first per la prima pesata, avg per la media, last per l’ultima. Utile per capire l’andamento verso l’obiettivo.',
-  tool_estimate_1rm: 'Stima il massimale per una ripetizione con le formule Epley, Brzycki o Lombardi. Con exercise_id restituisce la stima migliore, la serie di origine e l’andamento storico. Senza exercise_id restituisce la tabella dei record per tutti gli esercizi a ripetizioni. Oltre {cap} ripetizioni non stima il massimale, perché le formule divergono e misurano più la capacità di lavoro che la forza massimale.',
-  tool_muscle_balance: 'Mostra i muscoli allenati nel periodo, ordinati per serie efficaci. Il volume in kg non viene usato per confrontare il lavoro muscolare. Il livello relativo va da 0 a 4: 1 indica un po’ di lavoro, 4 il maggior lavoro. Include anche i muscoli mai allenati nel periodo. Usa `period` per un intervallo che finisce oggi, oppure `from` e/o `to` per date qualsiasi.',
-  tool_preview_session: 'Prevede i valori con cui si aprirà una sessione, dopo gli effetti della progressione e dello storico di allenamento. È diverso da get_routine, che mostra i valori salvati nella scheda. Per ogni esercizio riporta obiettivo, decisione della progressione, serie iniziali e origine dei valori. Se non specifichi una scheda, usa quella prevista per oggi.',
-  arg_from_workouts: 'Data iniziale inclusiva nel formato YYYY-MM-DD. Se omessa, non applica un limite iniziale.',
-  arg_from_bodyweight: 'Data iniziale inclusiva nel formato YYYY-MM-DD.',
-  arg_to: 'Data finale inclusiva nel formato YYYY-MM-DD. Se omessa, usa oggi.',
-  arg_workout_limit: 'Numero massimo di elementi. Se omesso, usa 25.',
-  arg_workout_date: 'Data dell’allenamento nel formato YYYY-MM-DD. Se ci sono più sessioni nella stessa data, le elenca tutte e chiede un workout_id.',
-  arg_workout_id: 'Identificativo ottenuto da list_workouts. Consigliato perché individua una singola sessione anche quando ce ne sono più nella stessa data.',
-  arg_estimate_exercise: 'Identificativo di un esercizio presente in list_routines o tra gli esercizi di get_workout. Se omesso, restituisce tutti i record personali.',
-  arg_formula: 'Formula da usare. Il valore predefinito è {formula}.',
-  arg_period: 'Intervallo che finisce oggi: ultimi 7 giorni, ultimi 30 giorni o tutto lo storico. Non insieme a from/to.',
-  arg_preview_routine: 'Scheda da prevedere. Se omessa, usa quella prevista per `date`.',
-  arg_preview_date: 'Data di avvio della sessione nel formato YYYY-MM-DD. Determina la scheda prevista e le eventuali modifiche per quel giorno. Se omessa, usa oggi.',
-  date_format: 'il formato deve essere YYYY-MM-DD',
-  invalid_date: 'data non valida per il calendario (YYYY-MM-DD)',
-  invalid_uid: 'OPENGYM_UID non valido. Controlla la configurazione del server.',
-  missing_data_dir: 'La directory dei dati openGym non è disponibile. Controlla OPENGYM_DATA e la configurazione del server.',
-  no_state: 'Non ci sono ancora dati sincronizzati. Accedi almeno una volta da un dispositivo per salvare il profilo sul server openGym.',
-  no_routine: 'Nessuna scheda con identificativo {id}.',
-  no_workout_id: 'Nessun allenamento con identificativo {id}.',
-  no_workout_date: 'Nessun allenamento nella data {date}.',
-  need_workout_selector: 'get_workout richiede workout_id oppure date.',
-  ambiguous_workouts: 'Sono stati registrati {count} allenamenti il {date}. Richiama get_workout indicando uno dei workout_id elencati.',
-  no_routine_scheduled: 'Nessuna scheda prevista per questa data (giorno di riposo).',
-  estimate_note: 'Stime calcolate con la formula {formula}. Il limite è {cap} ripetizioni; r=1 è il dato misurato, non una stima.',
-  no_qualifying_sets: 'L’esercizio ha delle serie registrate, ma nessuna è valida: tutte superano il limite di {cap} ripetizioni oppure non hanno un peso. Non significa che l’esercizio non sia mai stato allenato.',
-  unknown_exercise: 'Non esiste un esercizio con identificativo {id}: non è nel catalogo, tra gli esercizi personalizzati del profilo o nello storico. Controlla l’identificativo in list_routines o get_workout.',
-  no_completed_sets: 'Nessuna serie completata registrata per questo esercizio.',
-  weekday_names: ['Domenica', 'Lunedì', 'Martedì', 'Mercoledì', 'Giovedì', 'Venerdì', 'Sabato'],
-  source_programme: 'l’obiettivo %1RM del programma in corso per questa settimana, basato sul miglior massimale stimato',
-  source_progression: 'la progressione ha modificato i valori della scheda',
-  source_confirmed_weight: 'il peso di lavoro confermato per questo esercizio',
-  source_last_session: 'ripreso dall’ultima sessione in cui era presente questo esercizio',
-  source_routine_plan: 'l’obiettivo impostato nella scheda',
-  policy_names: { steady: 'Doppia progressione costante', undulating: 'Giorni ondulati', density: 'Recuperi più brevi', ladder: 'Scala di abilità', off: 'Progressione automatica disattivata', linear: 'Progressione lineare', greyskull: 'Greyskull LP', double: 'Doppia progressione', triple: 'Tripla progressione', time: 'Aggiunta di tempo' },
-  muscle_names: { 'front-delts': 'Deltoidi anteriori', 'side-delts': 'Deltoidi laterali', 'rear-delts': 'Deltoidi posteriori', lats: 'Gran dorsale', 'cardiovascular system': 'Sistema cardiovascolare', trapezius: 'Trapezi', deltoids: 'Spalle', chest: 'Petto', 'upper-back': 'Parte alta della schiena', serratus: 'Dentato', biceps: 'Bicipiti', triceps: 'Tricipiti', forearm: 'Avambracci', abs: 'Addominali', obliques: 'Obliqui', 'lower-back': 'Parte bassa della schiena', gluteal: 'Glutei', quadriceps: 'Quadricipiti', hamstring: 'Ischiocrurali', adductors: 'Adduttori', 'hip-flexors': 'Flessori dell’anca', calves: 'Polpacci', tibialis: 'Tibiali' },
-  tool_get_measurements: 'Mostra le misure corporee registrate nella schermata Misure: una voce per giorno, dalla più vecchia, con i campi misurati quel giorno (un campo non misurato manca, non vale 0) e la nota del giorno, più `change` per ogni campo tra la prima e l’ultima misura nell’intervallo e la voce `latest`. I campi predefiniti usano queste chiavi: {keys}; `labels` dà il nome di ogni campo restituito. Un campo personalizzato ha la chiave `other:<id>`. `units` indica l’unità di ogni valore, sempre quella salvata: lunghezze in cm, masse in kg, grasso corporeo in %, pressione in mmHg, polso in bpm, null per un campo personalizzato senza unità. Converti per l’utente se il profilo mostra pollici o libbre.',
-  arg_measurement_fields: 'Solo questi campi, per chiave ("waist", "other:ab12") o per nome ("Vita"). Se omesso, tutti i campi con una misura nell’intervallo.',
-  arg_from_balance: 'Data iniziale inclusiva YYYY-MM-DD di un intervallo di date, al posto di `period`. Omettila con `to` per tutto fino a `to`.',
-  arg_to_balance: 'Data finale inclusiva YYYY-MM-DD di un intervallo di date, al posto di `period`. Se c’è `from` e manca, usa oggi.',
-  balance_period_or_dates: 'indica period oppure from/to, non entrambi',
-  balance_needs_window: 'muscle_balance richiede period, oppure from e/o to',
-  from_after_to: 'from ({from}) è dopo to ({to})',
-  no_measurements: 'nessuna misura registrata in questo intervallo',
+export function localeCode() {
+  return 'en'
 }
 
-export function localeCode(locale = process.env.OPENGYM_LOCALE) {
-  const raw = String(locale || 'en').trim().replaceAll('_', '-')
-  const base = raw.toLowerCase().split('-')[0]
-  return base === 'it' ? 'it' : 'en'
-}
-
-export function t(key, params = {}, locale = process.env.OPENGYM_LOCALE) {
-  const copy = localeCode(locale) === 'it' ? IT : EN
-  let value = copy[key] ?? EN[key] ?? key
+export function t(key, params = {}) {
+  let value = EN[key] ?? key
   if (Array.isArray(value)) return value
   if (value && typeof value === 'object') return value
   return String(value).replace(/\{(\w+)\}/g, (match, name) => params[name] ?? match)

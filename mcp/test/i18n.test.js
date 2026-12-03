@@ -16,48 +16,7 @@ async function load(locale) {
 }
 
 describe('MCP localization', () => {
-  test('Italian locale tags localize tool help and human-readable labels', async () => {
-    const [{ localeCode, t }, { policyName, muscleName }, { TOOLS }, state] = await load('it-IT')
-
-    expect(localeCode()).toBe('it')
-    expect(TOOLS.find(tool => tool.name === 'list_routines').description).toContain('Elenca le schede')
-    expect(TOOLS.find(tool => tool.name === 'list_workouts').schema.from.description).toContain('Data iniziale')
-    expect(TOOLS.find(tool => tool.name === 'get_week_plan').name).toBe('get_week_plan')
-    const weekDescription = TOOLS.find(tool => tool.name === 'get_week_plan').description
-    for (const semantic of ['IN ORDINE', 'prima sessione non completata', '`starts_on`', '`pinned_to`', 'insieme alla sessione del coach']) {
-      expect(weekDescription).toContain(semantic)
-    }
-    expect(TOOLS.find(tool => tool.name === 'get_workout').description).toContain('form_videos')
-    expect(TOOLS.find(tool => tool.name === 'get_bodyweight').description).toContain('daily_value')
-    expect(TOOLS.find(tool => tool.name === 'get_measurements').description).toContain('misure corporee')
-    expect(TOOLS.find(tool => tool.name === 'muscle_balance').schema.from.description).toContain('Data iniziale')
-    expect(t('source_programme')).toContain('%1RM')
-    expect(t('weekday_names')).toEqual(['Domenica', 'Lunedì', 'Martedì', 'Mercoledì', 'Giovedì', 'Venerdì', 'Sabato'])
-    expect(policyName('linear')).toBe('Progressione lineare')
-    expect(muscleName('quadriceps')).toBe('Quadricipiti')
-    for (const [key, label] of Object.entries({
-      'front-delts': 'Deltoidi anteriori', 'side-delts': 'Deltoidi laterali',
-      'rear-delts': 'Deltoidi posteriori', lats: 'Gran dorsale',
-      'cardiovascular system': 'Sistema cardiovascolare'
-    })) expect(muscleName(key)).toBe(label)
-    for (const [key, label] of Object.entries({
-      steady: 'Doppia progressione costante', undulating: 'Giorni ondulati',
-      density: 'Recuperi più brevi', ladder: 'Scala di abilità'
-    })) expect(policyName(key)).toBe(label)
-
-    expect(t('no_state')).toContain('Non ci sono ancora dati sincronizzati')
-
-    state._seedStateForTests(buildDemoState())
-    const plan = TOOLS.find(tool => tool.name === 'get_week_plan').handler({})
-    expect(plan.weekdays[0]).toMatchObject({ weekday: 0, weekday_name: 'Domenica' })
-    expect(['coach', 'pinned', 'override', 'rest_override', 'weekday', 'rest']).toContain(plan.days[0].planned_by)
-
-    state._seedStateForTests(null)
-    const empty = TOOLS.find(tool => tool.name === 'list_routines').handler({})
-    expect(empty).toEqual({ error: t('no_state'), unit: 'kg' })
-  })
-
-  test.each([undefined, '', 'fr-FR', 'not-a-locale'])('%s falls back to the English output contract', async locale => {
+  test.each([undefined, '', 'it-IT', 'fr-FR', 'not-a-locale'])('%s keeps the English output contract', async locale => {
     const [{ localeCode, t }, , { TOOLS }] = await load(locale)
 
     expect(localeCode()).toBe('en')
