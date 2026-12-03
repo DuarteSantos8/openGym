@@ -38,6 +38,7 @@ export const SPORT_ICON = {
 // The durations the sheet offers in one tap, in minutes.
 export const SPORT_PRESETS = [30, 60, 90]
 export const ACTIVITY_MIN_MAX = 24 * 60
+export const ACTIVITY_KM_MAX = 1000 // exclusive
 export const SOURCES = ['hc', 'ah', 'import', 'manual', 'or']
 const TITLE_MAX = 80
 
@@ -79,7 +80,7 @@ export function readActivity(entry) {
   const note = typeof entry.note === 'string' ? entry.note.trim().slice(0, NOTE_MAX) : ''
   return {
     d: entry.d, sport, min: Math.min(ACTIVITY_MIN_MAX, min),
-    ...(km > 0 && km < 1000 ? { km: roundKm(km) } : {}),
+    ...(km > 0 && km < ACTIVITY_KM_MAX ? { km: roundKm(km) } : {}),
     ...(at > 0 ? { at } : {}),
     ...(title ? { title } : {}),
     ...(note ? { note } : {}),

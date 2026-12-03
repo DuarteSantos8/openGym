@@ -2,7 +2,7 @@
 // saves a cardio activity into S.activities through the existing mergeImportedActivities path
 // (ADR 0001/0002: activity imports write upstream S.activities, never a parallel store, never
 // S.workouts). It never uploads the file. Strength sets/reps are not converted here.
-import { readActivity, SPORTS } from './activities.js'
+import { readActivity, SPORTS, ACTIVITY_MIN_MAX, ACTIVITY_KM_MAX } from './activities.js'
 import { hashId } from './weigh-ins.js'
 import { localDay } from './nutrition/entry.js'
 
@@ -123,12 +123,12 @@ export async function previewActivityFile(file, {
   }
 }
 
-// A previewed activity as a stored S.activities candidate, or null when it has no usable duration.
+// A previewed activity as a stored S.activities candidate, or null if history cannot represent it.
 // Prefer the file fingerprint so re-imports and removals use one id even if the recorded start
 // was interpreted differently by two devices. A preview without a fingerprint needs a start and
 // duration to be recognisable. readActivity validates the record.
 export function activityFromPreview(result, { now = new Date(), timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone } = {}) {
-  if (!result || !(result.durationS > 0)) return null
+  if (!result || !(result.durationS > 0) || result.durationS > ACTIVITY_MIN_MAX * 60) return null
   const at = result.startedAt > 0 ? result.startedAt : null
   const d = localDay(at ? new Date(at) : now, timeZone)
   const min = Math.round(result.durationS / 60)
@@ -141,7 +141,8 @@ export function activityFromPreview(result, { now = new Date(), timeZone = Intl.
     src: 'import',
   }
   const clean = readActivity(candidate)
-  if (!clean) return null
+  // A reported distance must survive the normal history rounding and subsequent read back.
+  if (!clean || (candidate.km > 0 && !(clean.km > 0 && clean.km < ACTIVITY_KM_MAX))) return null
   const identity = result.fileKey ? `f|${result.fileKey}` : at ? `t|${at}|${Math.round(result.durationS)}` : null
   if (!identity) return null   // neither a start nor a file to know it by: it could not be recognised again
   return { id: 'i' + hashId(identity), ...clean }

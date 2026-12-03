@@ -150,7 +150,8 @@ export function ActivityPreview() {
         <Metric label={t('Sport')} value={t(SPORT_LABEL[result.sport] || 'Other sport')} unit="" />
       </div>
       {result.activityCount > 1 && <p className="ss" data-activity-count>{t('{0} activities found. Only the first one is added to your history.', result.activityCount)}</p>}
-      {record && <button className="btn primary" onClick={addToHistory}>{t('Add to history')}</button>}
+      {record ? <button className="btn primary" onClick={addToHistory}>{t('Add to history')}</button>
+        : <p className="ss" role="status">{t('Unsupported entry')}</p>}
       {saved && <p role="status">{saved}</p>}
     </div>}
     <p className="addon-footnote">{t('The file stays on your device. Confirm to add it as an activity in your history.')}</p>

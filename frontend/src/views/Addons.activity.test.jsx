@@ -64,6 +64,15 @@ describe('ActivityPreview import', () => {
     await pickFile()
     expect([...host.querySelectorAll('button')].some(b => b.textContent === 'Add to history')).toBe(false)
   })
+  it('keeps an unsupported preview visible and does not offer to save it', async () => {
+    mocks.preview = { ...mocks.preview, distanceM: 1_200_000, distanceKm: 1200 }
+    await mount()
+    await pickFile()
+    expect(host.textContent).toContain('watch.fit')
+    expect(host.querySelector('[role="status"]')?.textContent).toBe('Unsupported entry')
+    expect([...host.querySelectorAll('button')].some(b => b.textContent === 'Add to history')).toBe(false)
+    expect(activitiesOf(mocks.S)).toHaveLength(0)
+  })
   it('a file with several activities says only the first is added', async () => {
     mocks.preview = { ...mocks.preview, activityCount: 3 }
     await mount()
