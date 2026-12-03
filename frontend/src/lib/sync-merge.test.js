@@ -235,6 +235,14 @@ describe('mergeStates', () => {
 describe('sign-in adoption helpers', () => {
   const server = { _ts: 100, unit: 'lb', restSec: 60, workouts: [{ id: 'w1', d: '2026-09-01' }], bodyweight: [{ d: '2026-09-01', w: 80, t: 1 }], routines: [{ id: 'r1', name: 'A' }], week: { 1: ['r1'] } }
   const local = { _ts: 900, unit: 'kg', restSec: 90, workouts: [{ id: 'w9', d: '2026-09-11' }], bodyweight: [{ d: '2026-09-11', w: 81, t: 2 }, { d: '2026-09-01', w: 79, t: 9 }], routines: [{ id: 'rg', name: 'Guest' }], customEx: [{ id: 'c1', name: 'x' }], week: { 2: ['rg'] } }
+  it('localExtras counts the machine codes the device linked', () => {
+    expect(localExtras({ machineCodes: { '0150': ['t:A'] } }, { machineCodes: {} }).setup).toBe(1)
+    expect(localExtras({ machineCodes: { '0150': ['t:A'] } }, { machineCodes: { '0150': ['t:A'] } }).setup).toBeUndefined()
+    // A code only the device has, on an exercise the server has other codes for, is asked about.
+    expect(localExtras({ machineCodes: { '0150': ['t:B'] } }, { machineCodes: { '0150': ['t:A'] } }).setup).toBe(1)
+    expect(localExtras({ machineCodes: { '0150': ['t:A', 't:B'] } }, { machineCodes: { '0150': ['t:A'] } }).setup).toBe(1)
+    expect(localExtras({ machineCodes: { '0150': ['t:A'] } }, { machineCodes: { '0150': ['t:A', 't:B'] } }).setup).toBeUndefined()
+  })
   it('localExtras counts what the device has that the server does not', () => {
     // the new day, and 09-01: the device's weigh-in of a day the server has too, entered later
     // and different (79 kg is 174.2 lb, not the server's 80 lb)
@@ -994,5 +1002,104 @@ describe('body measurements across devices (#82)', () => {
     const next = { ...base, measurements: [{ d: '2026-10-01', t: 201, waist: 78 }] }
     stampChange(prev, next, 1000)
     expect(next.measurements[0].t).toBe(1000)
+  })
+})
+
+describe('machineCodes', () => {
+  it('a reset with ids: an exercise it wiped keeps the codes linked after it, through the merge too', () => {
+    const stale = {
+      _ts: 300, workouts: [],
+      machineCodes: { '0150': ['t:OLD', 't:NEW'], '0200': ['t:OTHER'] },
+      machineCodeAt: { '0150': [['t:OLD', 100], ['t:NEW', 300]], '0200': [['t:OTHER', 100]] },
+    }
+    const ids = { machineCodes: ['0150'], machineCodeAt: ['0150'] }
+    const out = sinceReset(stale, 200, ids)
+    expect(out.machineCodes).toEqual({ '0150': ['t:NEW'], '0200': ['t:OTHER'] })   // 0200 was not wiped
+    expect(out.machineCodeAt['0150']).toEqual([['t:NEW', 300]])
+    const reset = { _ts: 250, workouts: [], resetAt: 200, resetIds: ids, machineCodes: {}, machineCodeAt: {} }
+    for (const merged of [mergeStates(reset, stale), mergeStates(stale, reset)]) {
+      expect(merged.machineCodes['0150']).toEqual(['t:NEW'])
+    }
+  })
+
+  it('a reset that names an exercise for its unlinks only still wipes a stale copy\'s link there', () => {
+    // On the reset copy 0150 had only an unlink left, so only machineCodeAt names it.
+    const ids = { machineCodes: [], machineCodeAt: ['0150'] }
+    const stale = { _ts: 300, workouts: [], machineCodes: { '0150': ['t:A'] }, machineCodeAt: { '0150': [['t:A', 100]] } }
+    expect(sinceReset(stale, 200, ids).machineCodes['0150']).toBeUndefined()
+    const reset = { _ts: 250, workouts: [], resetAt: 200, resetIds: ids, machineCodes: {}, machineCodeAt: {} }
+    for (const merged of [mergeStates(reset, stale), mergeStates(stale, reset)]) {
+      expect(merged.machineCodes['0150']).toBeUndefined()
+    }
+  })
+
+  it('a reset from before ids were kept: codes linked or unlinked after it stay, older ones go', () => {
+    const S = {
+      machineCodes: { '0150': ['t:OLD', 't:NEW'], '0200': ['t:BARE'] },
+      machineCodeAt: { '0150': [['t:OLD', 100], ['t:NEW', 300], ['t:GONE', -400]] },
+    }
+    const out = sinceReset(S, 200)
+    expect(out.machineCodes).toEqual({ '0150': ['t:NEW'] })
+    expect(out.machineCodeAt).toEqual({ '0150': [['t:NEW', 300], ['t:GONE', -400]] })
+  })
+  // Each code carries its own stamp (machineCodeAt): + when it was linked, - when it was unlinked.
+  // The lists are joined, and a code whose latest stamp is an unlink stays out.
+  const empty = () => base({ machineCodes: {} })
+  const edit = (prev, codes, at) => stampEdits(prev, { ...clone(prev), machineCodes: codes, _ts: at }, at)
+  const sorted = m => Object.fromEntries(Object.entries(m).map(([k, v]) => [k, [...v].sort()]))
+
+  it('stamps each code linked and unlinked', () => {
+    const linked = edit(empty(), { '0150': ['t:A'] }, 1000)
+    expect(linked.machineCodeAt).toEqual({ '0150': [['t:A', 1000]] })
+    const gone = edit(linked, {}, 3000)
+    expect(gone.machineCodeAt).toEqual({ '0150': [['t:A', -3000]] })
+  })
+  it('keeps a code added to two exercises on two devices', () => {
+    const a = edit(empty(), { '0150': ['t:A'] }, 1000)
+    const b = edit(empty(), { '0151': ['t:A'] }, 2000)
+    expect(mergeStates(a, b).machineCodes).toEqual({ '0150': ['t:A'], '0151': ['t:A'] })
+  })
+  it('keeps both codes when two devices link the same exercise to different ones', () => {
+    const a = edit(empty(), { '0150': ['t:A'] }, 1000)
+    const b = edit(empty(), { '0150': ['t:B'] }, 2000)
+    expect(sorted(mergeStates(a, b).machineCodes)).toEqual({ '0150': ['t:A', 't:B'] })
+    expect(sorted(mergeStates(b, a).machineCodes)).toEqual({ '0150': ['t:A', 't:B'] })
+  })
+  it('an unlink stays unlinked', () => {
+    const linked = edit(empty(), { '0150': ['t:A'] }, 1000)
+    const gone = edit(linked, {}, 3000)
+    expect(mergeStates(gone, linked).machineCodes).toEqual({})
+    expect(mergeStates(linked, gone).machineCodes).toEqual({})
+  })
+  it('an unlink on one device and a new code on the other: the one gone, the other kept', () => {
+    const linked = edit(empty(), { '0150': ['t:A'] }, 1000)
+    const phone = edit(linked, {}, 3000)
+    const web = edit(linked, { '0150': ['t:A', 't:B'] }, 2000)
+    expect(mergeStates(phone, web).machineCodes).toEqual({ '0150': ['t:B'] })
+    expect(mergeStates(web, phone).machineCodes).toEqual({ '0150': ['t:B'] })
+  })
+  it('a code linked again after an unlink is linked', () => {
+    const linked = edit(empty(), { '0150': ['t:A'] }, 1000)
+    const gone = edit(linked, {}, 3000)
+    const again = edit(gone, { '0150': ['t:A'] }, 5000)
+    expect(mergeStates(gone, again).machineCodes).toEqual({ '0150': ['t:A'] })
+    expect(mergeStates(again, gone).machineCodes).toEqual({ '0150': ['t:A'] })
+    expect(mergeStates(gone, again).machineCodeAt).toEqual({ '0150': [['t:A', 5000]] })
+  })
+  it('sign-in keeps the codes of both copies, the account preferred', () => {
+    const account = edit(empty(), { '0150': ['t:A'] }, 1000)
+    const device = edit(empty(), { '0150': ['t:B'], '0151': ['t:C'] }, 2000)
+    expect(sorted(mergeStates(account, device, { prefer: 'a' }).machineCodes)).toEqual({ '0150': ['t:A', 't:B'], '0151': ['t:C'] })
+  })
+  it('a code is never an object key: a __proto__ tag is a plain code', () => {
+    const a = edit(empty(), { '0150': ['__proto__'] }, 1000)
+    const m = mergeStates(a, edit(empty(), { '0150': ['constructor'] }, 2000))
+    expect(sorted(m.machineCodes)).toEqual({ '0150': ['__proto__', 'constructor'] })
+    expect(Object.getPrototypeOf(m.machineCodeAt['0150'])).toBe(Array.prototype)
+  })
+  it('codes without stamps (a copy from before them) are joined', () => {
+    const a = base({ machineCodes: { '0150': ['t:A'] }, _ts: 1000 })
+    const b = base({ machineCodes: { '0150': ['t:B'] }, _ts: 2000 })
+    expect(sorted(mergeStates(a, b).machineCodes)).toEqual({ '0150': ['t:A', 't:B'] })
   })
 })

@@ -3,7 +3,7 @@
    its own changes (an older app, an API planner) must hold in this side's merge. */
 import { describe, expect, it } from 'vitest'
 import * as S from '../../../api/sync-stamps.js'
-import { highestStamp, mergeDeletions, mergeEdits, mergeStates, stampChange, stampEntry, stampEdits, stampRestore } from './sync-merge.js'
+import { highestStamp, mergeDeletions, mergeEdits, mergeStates, stampChange, stampCodes, stampEntry, stampEdits, stampRestore } from './sync-merge.js'
 
 const clone = v => JSON.parse(JSON.stringify(v))
 function rng(seed) { let s = seed >>> 0 || 1; return () => { s ^= s << 13; s >>>= 0; s ^= s >> 17; s ^= s << 5; s >>>= 0; return s / 4294967296 } }
@@ -18,11 +18,15 @@ describe('api/sync-stamps.js matches sync-merge.js', () => {
       expect(S.mergeDeletions(a, b)).toEqual(mergeDeletions(a, b))
       const ea = { restSec: n(), 'week.1': n() }, eb = { restSec: n(), queue: n() }
       expect(S.mergeEdits(ea, eb)).toEqual(mergeEdits(ea, eb))
-      const doc = { _ts: n(), edited: ea, deleted: a, routines: [{ id: 'r', _ts: n(), _f: { name: n() } }], plates: { kg: { _ts: n() } } }
+      const doc = { _ts: n(), edited: ea, deleted: a, routines: [{ id: 'r', _ts: n(), _f: { name: n() } }], plates: { kg: { _ts: n() } }, machineCodeAt: { '0150': [['t:A', n()], ['t:B', n()]] } }
       expect(S.highestStamp(doc)).toBe(highestStamp(doc))
       const old = { id: 'r', name: 'A', ex: [1], _f: { ex: 5 }, ...(R() < 0.5 ? { _u: { ex: [1, 5, 5] } } : {}) }
       const x = { id: 'r', name: R() < 0.5 ? 'A' : 'B', ex: [1, R() < 0.5 ? 2 : 1], ...(R() < 0.3 ? { _u: { name: [0, 4], ex: [1, 5, 5] } } : {}) }
       expect(S.stampEntry(clone(old), clone(x), 99)).toEqual(stampEntry(clone(old), clone(x), 99))
+      const codes = () => ({ '0150': ['t:A', 't:B', 't:C'].filter(() => R() < 0.6), ...(R() < 0.5 ? { '0151': ['t:A'] } : {}) })
+      const cp = codes(), cn = codes(), at = R() < 0.5 ? { '0150': [['t:A', n() || 1]] } : undefined
+      expect(S.stampCodes(cp, cn, at, 99)).toEqual(stampCodes(cp, cn, at, 99))
+      expect(S.stampCodes(cp, cn, at, 99, { added: false })).toEqual(stampCodes(cp, cn, at, 99, { added: false }))
     }
   })
 })

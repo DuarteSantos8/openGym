@@ -8,7 +8,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
   createToken, findToken, listTokens, revokeTokens, touchToken, scopedState, mergeScoped, cleanTokenScopes,
-  sameHash, ScopeError, TOKENS_MAX, readCategories,
+  sameHash, ScopeError, TOKENS_MAX, readCategories, categoriesOf,
 } from '../tokens.js';
 
 const user = (over = {}) => ({ id: 'u1', name: 'Ana', sv: 0, ...over });
@@ -194,6 +194,16 @@ test('a connector access token past aexp is not found; rotateToken changes the v
   const next = rotateToken(row);
   assert.equal(findToken(db, token, () => user, 6000), null);
   assert.equal(findToken(db, next, () => user, 6000), row);
+});
+
+test('machineCodes belongs to the plans scope', () => {
+  assert.deepEqual(categoriesOf('machineCodes'), ['plans']);
+  // and its per-code stamps with it: a token without plans neither reads nor writes them
+  assert.deepEqual(categoriesOf('machineCodeAt'), ['plans']);
+  const S = { ...doc(), machineCodes: { '0150': ['t:A'] }, machineCodeAt: { '0150': [['t:A', 5]] } };
+  assert.equal('machineCodeAt' in scopedState(S, { workouts: 'view' }), false);
+  const a = mergeScoped(S, { machineCodes: {}, machineCodeAt: { '0150': [['t:A', -6]] } }, { plans: 'apply' });
+  assert.deepEqual(a.next.machineCodeAt, { '0150': [['t:A', -6]] });
 });
 
 test('mergeScoped: a plans token sets how an exercise is loaded (#1425)', () => {

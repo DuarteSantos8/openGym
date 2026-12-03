@@ -462,6 +462,52 @@ export function mergeEntry(a, b) {
   return out
 }
 
+// ---- Machine codes, per code (lib/machine-codes.js) ----------------------------------------------
+//
+// An exercise's codes are a list, and two devices can each link one to the same exercise: taking
+// the newer copy's list whole lost the other's. So every code carries its own stamp, in
+// `machineCodeAt` beside the lists: { [exId]: [[code, at], ...] }, `at` positive when it was linked,
+// negative when it was unlinked (pairs, never the code as a key: a code is untrusted text). The
+// merge joins both copies' lists and leaves out a code whose latest stamp is an unlink; an unlink
+// and a link at the same time: the link. A code without a stamp (a copy from before them) is
+// joined. The record of an unlink stays, so a copy that still lists the code cannot bring it back.
+
+const codePairs = v => list(v).filter(p => Array.isArray(p) && typeof p[0] === 'string' && Number(p[1]))
+// The later of two stamps by time; at the same time, the link.
+const laterCode = (a, b) => (Math.abs(b) > Math.abs(a) || (Math.abs(b) === Math.abs(a) && b > a) ? b : a)
+
+/** `next.machineCodeAt` with the codes linked and unlinked from `prev` to `next` stamped at `now`
+ *  (or null when none changed). `added: false` stamps only the unlinks. Does not mutate. */
+export function stampCodes(prev, next, at, now, { added = true } = {}) {
+  const pm = isMap(prev) ? prev : {}, nm = isMap(next) ? next : {}
+  let out = null
+  const put = (ex, code, v) => {
+    if (!out) out = isMap(at) ? { ...at } : {}
+    out[ex] = [...codePairs(out[ex]).filter(p => p[0] !== code), [code, v]]
+  }
+  for (const ex of new Set([...Object.keys(pm), ...Object.keys(nm)])) {
+    const was = new Set(list(pm[ex])), is = new Set(list(nm[ex]))
+    if (added) for (const c of is) if (typeof c === 'string' && !was.has(c)) put(ex, c, now)
+    for (const c of was) if (typeof c === 'string' && !is.has(c)) put(ex, c, -now)
+  }
+  return out
+}
+
+/** Both copies' machine codes (see above): `{ machineCodes, machineCodeAt }`, `n`'s order first. */
+export function mergeMachineCodes(n, o) {
+  const ln = isMap(n?.machineCodes) ? n.machineCodes : {}, lo = isMap(o?.machineCodes) ? o.machineCodes : {}
+  const an = isMap(n?.machineCodeAt) ? n.machineCodeAt : {}, ao = isMap(o?.machineCodeAt) ? o.machineCodeAt : {}
+  const machineCodes = {}, machineCodeAt = {}
+  for (const ex of new Set([...Object.keys(ln), ...Object.keys(lo), ...Object.keys(an), ...Object.keys(ao)])) {
+    const stamp = new Map()
+    for (const [c, v] of [...codePairs(an[ex]), ...codePairs(ao[ex])]) stamp.set(c, stamp.has(c) ? laterCode(stamp.get(c), Number(v)) : Number(v))
+    const keep = [...new Set([...list(ln[ex]), ...list(lo[ex])])].filter(c => c != null && !((stamp.get(c) || 0) < 0))
+    if (keep.length) machineCodes[ex] = keep
+    if (stamp.size) machineCodeAt[ex] = [...stamp].map(([c, v]) => [c, v])
+  }
+  return { machineCodes, machineCodeAt }
+}
+
 /**
  * A settings map whose entries carry their own edit time (`{ …, _ts }`), such as the Structural
  * Balance overrides or the plate-loading choices: every key of either side, and of a key both have, the entry set last — the
@@ -501,7 +547,7 @@ const RESET_LISTS = {
   workouts: workoutKey, routines: x => x?.id, customEx: x => x?.id, bodyweight: bodyweightKey,
   measurements: bodyweightKey, gymCards: x => x?.id, equipProfiles: x => x?.id, favEx: x => x,
 }
-const RESET_MAPS = ['exNotes', 'barWeights', 'exAliases', 'exShownName', 'programmes', ...STAMPED_MAPS]
+const RESET_MAPS = ['exNotes', 'machineCodes', 'machineCodeAt', 'barWeights', 'exAliases', 'exShownName', 'programmes', ...STAMPED_MAPS]
 /** An entry's name in resetIds: a workout's id (or day and start), a weigh-in's day and time, … */
 export const entryKey = (field, x) => String(RESET_LISTS[field](x))
 // Per field, the most names a reset keeps — far more workouts than anyone logs, and a bound on
@@ -532,6 +578,24 @@ export function resetIdsOf(...copies) {
   return out
 }
 
+// Machine codes carry a time per code (machineCodeAt): of the exercises `exs`, the links and
+// unlinks made after a reset at `at`, as { machineCodes, machineCodeAt }. An unstamped code is
+// taken for one from before the reset.
+function codesAfter(S, at, exs) {
+  const machineCodes = {}, machineCodeAt = {}
+  const at0 = isMap(S.machineCodeAt) ? S.machineCodeAt : {}, codes0 = isMap(S.machineCodes) ? S.machineCodes : {}
+  for (const ex of new Set(exs)) {
+    if (!Object.hasOwn(at0, ex)) continue
+    const since = codePairs(at0[ex]).filter(p => Math.abs(Number(p[1])) > at)
+    if (!since.length) continue
+    machineCodeAt[ex] = clone(since)
+    const linked = new Set(since.filter(p => Number(p[1]) > 0).map(p => p[0]))
+    const codes = list(Object.hasOwn(codes0, ex) ? codes0[ex] : []).filter(c => linked.has(c))
+    if (codes.length) machineCodes[ex] = codes
+  }
+  return { machineCodes, machineCodeAt }
+}
+
 /**
  * What a copy that has not seen a reset still contributes after it (see the file's header): with
  * the reset's `ids`, everything but the entries it wiped; without (a reset from before ids were
@@ -544,9 +608,18 @@ export function sinceReset(S, at, ids) {
       const gone = new Set(list(ids[f]).map(String))
       if (Array.isArray(S[f])) out[f] = clone(S[f].filter(x => x == null || !gone.has(String(key(x)))))
     }
+    // A code's two maps name the same exercises (an exercise with only unlinks left is named in
+    // machineCodeAt alone): both are cleared over the union of their names.
+    const codeGone = [...list(ids.machineCodes), ...list(ids.machineCodeAt)].map(String)
     for (const f of RESET_MAPS) {
-      const gone = new Set(list(ids[f]).map(String))
+      const gone = new Set(f === 'machineCodes' || f === 'machineCodeAt' ? codeGone : list(ids[f]).map(String))
       if (isMap(S[f])) out[f] = clone(Object.fromEntries(Object.entries(S[f]).filter(([k]) => !gone.has(k))))
+    }
+    // An exercise the reset wiped keeps the code decisions made after it.
+    const kept = codesAfter(S, at, codeGone)
+    if (Object.keys(kept.machineCodeAt).length) {
+      out.machineCodes = { ...(isMap(out.machineCodes) ? out.machineCodes : {}), ...kept.machineCodes }
+      out.machineCodeAt = { ...(isMap(out.machineCodeAt) ? out.machineCodeAt : {}), ...kept.machineCodeAt }
     }
   } else {
     const after = v => (Number(v) || 0) > at
@@ -560,6 +633,7 @@ export function sinceReset(S, at, ids) {
     out.gymCards = []
     out.favEx = []
     out.exNotes = {}
+    Object.assign(out, codesAfter(S, at, Object.keys(isMap(S.machineCodeAt) ? S.machineCodeAt : {})))
     out.exAliases = {}
     out.exShownName = {}
     out.programmes = {}
@@ -721,6 +795,7 @@ function applyDeletions(S, deleted) {
 const OWN_MERGE = new Set([
   '_ts', '_rev', '_wid', '_wids', '_unstamped', '_prior', 'active', 'unit', 'unitSet', 'resetAt', 'resetIds', 'deleted', 'edited', 'undone', 'routineOrder',
   'workouts', 'routines', 'customEx', 'equipProfiles', 'gymCards', 'bodyweight', 'measurements', 'favEx',
+  'machineCodes', 'machineCodeAt',
   'exWeights', 'balanceOverrides', 'loadKind', 'plates', 'dbLoad', 'dumbbells', 'stackWeights', 'exUnit', 'dayNotes', 'dayPhotos', 'exMerged', 'exGym', 'sessionTargets', 'exMedia', 'recoverySessions', 'gymNotes', 'journalFolders', 'dayForm', 'activities',
 ])
 // Stamped per key instead of whole: one day of the plan, one exercise's note or bar, one programme
@@ -762,6 +837,10 @@ export function stampEdits(prev, next, now = Date.now()) {
     } else if (p !== n && !same(p, n)) { ed[k] = now; touched = true }
   }
   if (prev && prev.routines !== next.routines && orderMoved(prev.routines, next.routines)) { ed[ORDER_KEY] = now; touched = true }
+  if (prev && prev.machineCodes !== next.machineCodes) {
+    const at = stampCodes(prev.machineCodes, next.machineCodes, next.machineCodeAt, now)
+    if (at) next.machineCodeAt = at
+  }
   // An own accent colour is one choice made in two fields: picking a new colour while the own
   // colour is already on changes only accentCustom, and a preset picked earlier on another device
   // then kept `accent` and won (QA 2026-10-06). Either one changed to an own colour stamps both.
@@ -959,6 +1038,8 @@ export function mergeStates(a0, b0, { prefer } = {}) {
   for (const f of ['exNotes', 'barWeights', 'exAliases', 'exShownName', 'programmes', 'modules']) {
     if (n[f] || o[f]) out[f] = clone({ ...(o[f] || {}), ...(n[f] || {}) })
   }
+  // Machine codes per code, `prefer` or not (mergeMachineCodes): both copies' links, less unlinks.
+  if (n.machineCodes || o.machineCodes || n.machineCodeAt || o.machineCodeAt) Object.assign(out, mergeMachineCodes(n, o))
   // The plate-loading choices (lib/plates.js) are stamped the same way: an exercise's loading and
   // a unit's plate inventory are each one choice, made on one device, that a later set logged on
   // the other must not undo.
@@ -1068,6 +1149,9 @@ export function stampRestore(next, others = [], now = Date.now()) {
   ed[ORDER_KEY] = now
   next.edited = ed
   for (const f of ['routines', 'customEx']) for (const x of list(next[f])) if (x && typeof x === 'object') x._ts = now
+  // The backup's machine codes are linked again at `now`, over an unlink on record anywhere.
+  const at = stampCodes({}, next.machineCodes, next.machineCodeAt, now)
+  if (at) next.machineCodeAt = at
   return next
 }
 
@@ -1113,6 +1197,18 @@ export function stampReplace(next, others = [], now = Date.now()) {
       if (others.some(o => isMap(o?.[f]) && k in o[f] && !sameJSON({ ...o[f][k], _ts: 0 }, { ...v, _ts: 0 }))) v._ts = Math.max(stampOf(v), now)
     }
   }
+  // The replaced copies' code records stay (an unlink with no code left to show is still one, and
+  // a device that missed it would bring the code back); the later of each code's stamps, so the
+  // backup's own links, restored at `now`, win. Then a machine code the replaced copies had and
+  // the backup does not is unlinked at `now`.
+  for (const o of others) {
+    if (!isMap(o?.machineCodeAt)) continue
+    next.machineCodeAt = mergeMachineCodes({ machineCodeAt: next.machineCodeAt }, { machineCodeAt: o.machineCodeAt }).machineCodeAt
+  }
+  for (const o of others) {
+    const at = stampCodes(o?.machineCodes, next.machineCodes, next.machineCodeAt, now, { added: false })
+    if (at) next.machineCodeAt = at
+  }
   return next
 }
 
@@ -1144,6 +1240,7 @@ export function highestStamp(S) {
   }
   for (const f of STAMPED_MAPS) if (isMap(S[f])) for (const v of Object.values(S[f])) see(stampOf(v))
   for (const e of [...list(S.bodyweight), ...list(S.measurements)]) if (e && typeof e === 'object') see(e.t)
+  if (isMap(S.machineCodeAt)) for (const xs of Object.values(S.machineCodeAt)) for (const p of list(xs)) see(Array.isArray(p) ? p[1] : 0)
   return m
 }
 
@@ -1268,18 +1365,25 @@ export function localExtras(local, server) {
   const from = unitOf(local), to = unitOf(server)
   const differs = (mine, theirs) =>
     (Number(mine.t) || 0) > (Number(theirs.t) || 0) && Number(convertBodyWeight(mine.w, from, to)) !== Number(theirs.w)
-  // Routines, and the rest of what a device sets up (plan days, exercise notes, gym cards,
+  // Routines, and the rest of what a device sets up (plan days, exercise notes, machine codes, gym cards,
   // equipment profiles), count too: a guest who only built a plan was never asked, and signing in
   // dropped it. Present only when there are any.
   const ids = f => new Set(list(server?.[f]).map(x => x?.id))
   const routines = list(local?.routines).filter(r => r && r.id != null && !ids('routines').has(r.id)).length
   const keysNew = f => Object.entries(isMap(local?.[f]) ? local[f] : {})
     .filter(([k, v]) => v != null && !(Array.isArray(v) && !v.length) && !(isMap(server?.[f]) && k in server[f])).length
+  // Machine codes are a list per exercise: each code the server's list lacks counts, so a code
+  // linked on the device to an exercise the server has other codes for is asked about too.
+  const codesNew = Object.entries(isMap(local?.machineCodes) ? local.machineCodes : {})
+    .reduce((n, [k, v]) => {
+      const theirs = isMap(server?.machineCodes) && Object.hasOwn(server.machineCodes, k) ? list(server.machineCodes[k]) : []
+      return n + list(v).filter(c => c != null && !theirs.includes(c)).length
+    }, 0)
   const measured = new Set(list(server?.measurements).map(e => e?.d))
   const setup = ['gymCards', 'equipProfiles'].reduce((n, f) => n + list(local?.[f]).filter(x => x && x.id != null && !ids(f).has(x.id)).length, 0) +
     list(local?.measurements).filter(e => e && e.d != null && !measured.has(e.d)).length +
     Object.entries(isMap(local?.dayNotes) ? local.dayNotes : {}).filter(([k, v]) => readNote(v) && !readNote(server?.dayNotes?.[k])).length +
-    keysNew('week') + keysNew('dayPlan') + keysNew('exNotes') + keysNew('exAliases') + keysNew('exShownName') + keysNew('programmes')
+    keysNew('week') + keysNew('dayPlan') + keysNew('exNotes') + codesNew + keysNew('exAliases') + keysNew('exShownName') + keysNew('programmes')
   return {
     workouts: list(local?.workouts).filter(w => !have.has(workoutKey(w))).length,
     bodyweight: list(local?.bodyweight).filter(e => e && e.d != null && (!days.has(e.d) || differs(e, days.get(e.d)))).length,

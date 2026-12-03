@@ -67,6 +67,8 @@ const capStamps = m => {
 const OWN_MERGE = new Set([
   '_ts', '_rev', '_wid', '_wids', '_unstamped', '_prior', 'active', 'unit', 'unitSet', 'resetAt', 'resetIds', 'deleted', 'edited', 'undone', 'routineOrder',
   'workouts', 'routines', 'customEx', 'equipProfiles', 'gymCards', 'bodyweight', 'measurements', 'favEx',
+  // Machine codes carry a stamp per code (machineCodeAt, sync-merge.js mergeMachineCodes) that the app sets and merges.
+  'machineCodes', 'machineCodeAt',
   'exWeights', 'balanceOverrides', 'loadKind', 'plates', 'dbLoad', 'dumbbells', 'stackWeights', 'exUnit', 'dayNotes', 'dayPhotos', 'exMerged', 'exGym', 'sessionTargets', 'exMedia', 'recoverySessions', 'gymNotes', 'journalFolders', 'dayForm', 'activities',
 ]);
 // `modules` (frontend lib/modules.js) per module, as the app stamps it.
@@ -122,7 +124,27 @@ export function highestStamp(S) {
   for (const f of STAMPED_MAPS) {
     if (isMap(S[f])) for (const v of Object.values(S[f])) see(isMap(v) ? v._ts : 0);
   }
+  if (isMap(S.machineCodeAt)) for (const xs of Object.values(S.machineCodeAt)) for (const p of list(xs)) see(Array.isArray(p) ? p[1] : 0);
   return m;
+}
+
+// Machine codes, per code (sync-merge.js stampCodes, hand-copied): `next.machineCodeAt` with the codes
+// linked (+now) and unlinked (-now) from `prev` to `next`, or null when none changed. Pairs, never
+// the code as a key: a code is untrusted text.
+const codePairs = v => list(v).filter(p => Array.isArray(p) && typeof p[0] === 'string' && Number(p[1]));
+export function stampCodes(prev, next, at, now, { added = true } = {}) {
+  const pm = isMap(prev) ? prev : {}, nm = isMap(next) ? next : {};
+  let out = null;
+  const put = (ex, code, v) => {
+    if (!out) out = isMap(at) ? { ...at } : {};
+    out[ex] = [...codePairs(out[ex]).filter(p => p[0] !== code), [code, v]];
+  };
+  for (const ex of new Set([...Object.keys(pm), ...Object.keys(nm)])) {
+    const was = new Set(list(pm[ex])), is = new Set(list(nm[ex]));
+    if (added) for (const c of is) if (typeof c === 'string' && !was.has(c)) put(ex, c, now);
+    for (const c of was) if (typeof c === 'string' && !is.has(c)) put(ex, c, -now);
+  }
+  return out;
 }
 
 /** `x` stamped as an edit of `old` at `now`, per field (sync-merge.js stampEntry). Mutates `x`. */
@@ -306,6 +328,12 @@ function stampUnstamped(cur, next, sent, now, own = null) {
     else if (!moved(ORDER_KEY)) ed[ORDER_KEY] = now;
   }
   if (Object.keys(ed).length) next.edited = ed;
+  // Machine codes linked or unlinked, stamped per code as the app does (a field the writer left out
+  // is one it does not know, and keepUnknown has put it back).
+  if (next.machineCodes !== undefined && !same(cur.machineCodes, next.machineCodes)) {
+    const at = stampCodes(cur.machineCodes, next.machineCodes, isMap(next.machineCodeAt) ? next.machineCodeAt : cur.machineCodeAt, now);
+    if (at) next.machineCodeAt = at;
+  }
   // Entries edited without stamps of their own: a routine, a custom exercise, a profile, a card,
   // a workout whose content changed. The same rule per field: one the stored entry changed (`_f`)
   // after the version this writer worked on (its `_f`, as last read) keeps the stored value. An

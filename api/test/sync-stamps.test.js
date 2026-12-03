@@ -432,3 +432,15 @@ test('an unstamped push keeps the Coach lines another device added, and an Undo 
   assert.deepEqual(next.coach.log.map(e => e.id), ['l1', 'r1']);
   assert.deepEqual(next.coach.snapshots.map(x => x.proposalId), ['p1']);   // p2 was undone
 });
+
+test('a changed machine code is stamped per code', () => {
+  const cur = stored();
+  cur.machineCodes = { '0150': ['t:A'] };
+  cur.machineCodeAt = { '0150': [['t:A', NOW - 10]] };
+  const next = clone(cur);
+  next.machineCodes = { '0150': ['t:B'] };
+  stampPut(cur, next, { overRead: true, stamped: false, now: NOW });
+  assert.deepEqual(next.machineCodeAt, { '0150': [['t:B', NOW], ['t:A', -NOW]] });
+  assert.equal(next.edited?.['machineCodes.0150'], undefined);
+  assert.equal(next.edited?.machineCodes, undefined);
+});
