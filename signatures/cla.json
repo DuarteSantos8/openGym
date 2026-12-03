@@ -1863,6 +1863,22 @@
       "created_at": "2026-12-03T03:04:52Z",
       "repoId": 1305213943,
       "pullRequestNo": 1680
+    },
+    {
+      "name": "alessiogennari-trig",
+      "id": 286009021,
+      "comment_id": 7378087940,
+      "created_at": "2026-12-03T12:21:38Z",
+      "repoId": 1305213943,
+      "pullRequestNo": 1693
+    },
+    {
+      "name": "alessiogennari-trig",
+      "id": 286009021,
+      "comment_id": 7380733418,
+      "created_at": "2026-12-03T14:00:19Z",
+      "repoId": 1305213943,
+      "pullRequestNo": 1693
     }
   ]
 }
