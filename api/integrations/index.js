@@ -268,22 +268,31 @@ export function createIntegrations({ dataDir, secret, env = process.env, now = D
       lastRevision = Math.max(now(), lastRevision + 1);
       const evs = detectEvents(prev, next, { now: now(), active: running, revision: lastRevision, cap: false });
       let n = 0;
+      const send = (c, ev) => {
+        const eid = newId('evt');
+        // An edit or a deletion replaces an older version of the same workout still waiting.
+        const versioned = VERSIONED.includes(ev.type);
+        const r = outbox.enqueue({
+          id: eid, key: `${c.provider}:${uid}:${c.id}:${ev.type}:${ev.entity}`, uid, conn: c.id, provider: c.provider, ev: ev.type,
+          ...(versioned ? { subject: String(ev.data.id).slice(0, 80), supersedes: VERSIONED } : {}),
+          payload: envelope({ id: eid, type: ev.type, data: eventData(ev, next), at: ev.createdAt ?? ev.at }),
+        });
+        if (r === 'queued') n++;
+        else if (r === 'full') settle(uid, c.id, ev.type, { ok: false, msg: 'Too much waiting to be sent, this one was skipped.' }, false);
+        return r;
+      };
       for (const c of conns) {
         // What this connection asked for and what happened since it was made, then the cap: an
         // update or deletion counts from when the change reached the server, so a workout moved
         // to before the connection is still corrected (and removed) at the receiver.
         const mine = capEvents(evs.filter(ev => c.events.includes(ev.type) && (ev.createdAt ?? ev.at) >= c.createdAt));
         for (const ev of mine) {
-          const eid = newId('evt');
-          // An edit or a deletion replaces an older version of the same workout still waiting.
-          const versioned = VERSIONED.includes(ev.type);
-          const r = outbox.enqueue({
-            id: eid, key: `${c.provider}:${uid}:${c.id}:${ev.type}:${ev.entity}`, uid, conn: c.id, provider: c.provider, ev: ev.type,
-            ...(versioned ? { subject: String(ev.data.id).slice(0, 80), supersedes: VERSIONED } : {}),
-            payload: envelope({ id: eid, type: ev.type, data: eventData(ev, next), at: ev.createdAt ?? ev.at }),
-          });
-          if (r === 'queued') n++;
-          else if (r === 'full') settle(uid, c.id, ev.type, { ok: false, msg: 'Too much waiting to be sent, this one was skipped.' }, false);
+          // A workout finished again under an id this connection was already sent: Reopen
+          // (applyReopen) takes the saved one out of the log with no deletion on record, so it
+          // looks new. To a receiver that takes updates it is the next version of that workout.
+          if (send(c, ev) === 'duplicate' && ev.type === 'workout.finished' && c.events.includes('workout.updated')) {
+            send(c, { ...ev, type: 'workout.updated', entity: `${ev.entity}:r${ev.revision}`, createdAt: now() });
+          }
         }
       }
       return n;

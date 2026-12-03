@@ -625,6 +625,37 @@ test('a workout moved to before the connection was made: its correction and its 
   r.hub.stop();
 });
 
+test('a finished workout reopened and finished again is sent as an update', async () => {
+  // Reopen (lib/forgotten-workout.js applyReopen) takes the saved workout out of the log with no
+  // deletion on record, and finishing it again brings back the same id: a workout.finished that
+  // was sent already. A sync in between must not cost the receiver the longer version.
+  const r = hubRig();
+  r.hub.connect('u1', 'webhook', { url: 'https://hooks.example.com/all', events: ['workout.finished', 'workout.updated'] });
+  r.hub.connect('u1', 'webhook', { url: 'https://hooks.example.com/finished-only', events: ['workout.finished'] });
+  r.tick(60000);
+  const set = (weight, reps) => ({ weight, reps, done: true });
+  const finished = sets => ({ unit: 'kg', workouts: [W('w1', -120000, { entries: [{ exId: '0025', sets }] })] });
+  const first = finished([set(60, 8)]);
+  assert.equal(r.hub.onStateWrite('u1', { workouts: [] }, first), 2);
+  await r.hub._outbox().run();
+  const reopened = { unit: 'kg', workouts: [], active: { id: 'w1', start: NOW - 3600_000 } };
+  assert.equal(r.hub.onStateWrite('u1', first, reopened), 0, 'reopening is no deletion');
+  r.tick(1000);
+  assert.equal(r.hub.onStateWrite('u1', reopened, finished([set(60, 8), set(60, 8)])), 1, 'only the webhook that takes updates');
+  await r.hub._outbox().run();
+  assert.deepEqual(r.calls.map(c => `${c.url} ${c.headers['X-OpenGym-Event']}`).sort(), [
+    'https://hooks.example.com/all workout.finished',
+    'https://hooks.example.com/all workout.updated',
+    'https://hooks.example.com/finished-only workout.finished',
+  ]);
+  const sent = type => JSON.parse(r.calls.find(c => c.url.endsWith('/all') && c.headers['X-OpenGym-Event'] === type).body);
+  const update = sent('workout.updated');
+  const firstSent = sent('workout.finished');
+  assert.equal(update.data.workout.totals.sets, 2);
+  assert.ok(update.data.workout.revision > firstSent.data.workout.revision, 'a higher revision than the first finish');
+  r.hub.stop();
+});
+
 test('each webhook\'s events are capped after picking what it asked for', async () => {
   const r = hubRig();
   r.hub.connect('u1', 'webhook', { url: 'https://hooks.example.com/finished-only', events: ['workout.finished'] });

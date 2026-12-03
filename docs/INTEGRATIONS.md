@@ -165,7 +165,7 @@ Sent when what a receiver gets changes for a workout already sent: a set's weigh
 corrected, a set added or removed, its note, name or times edited, an exercise in it renamed. A
 change that leaves this payload as it was (a set that is not done, the app's own bookkeeping)
 sends nothing. A deleted workout that comes back (Undo, or another device putting it back) is sent
-as `workout.updated` too. Only workouts from the last seven days, and only changes made after you
+as `workout.updated` too, and so is a finished workout reopened and finished again. Only workouts from the last seven days, and only changes made after you
 added the webhook. That can include a workout from just before then that you never got: treat an
 update for an `id` you do not know as a new workout.
 
