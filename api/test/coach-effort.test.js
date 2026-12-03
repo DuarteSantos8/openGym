@@ -33,10 +33,12 @@ const ANSWER = '{"coach_contract":1,"nochange":true,"reading":"fine"}';
 const reply = (status, body) => ({ ok: status >= 200 && status < 300, status, text: async () => JSON.stringify(body) });
 
 // What a spec puts on the wire for one level: the request, with the level applied the way
-// http.js applies it.
+// http.js applies it — clamped to the provider's own levels first, so this is the shape the
+// transport really sends and not one the hook would build on its own (#1240).
 const sent = (spec, level) => {
   const b = spec.body({ model: 'm', prompt: 'P', system: null, schema: null, maxTokens: 16000, base: 'https://x.test' });
-  return spec.withEffort && level ? spec.withEffort(b, level) : b;
+  const asked = clampEffort(spec.effortLevels, level);
+  return spec.withEffort && asked ? spec.withEffort(b, asked) : b;
 };
 
 /* ---------- the setting itself ---------- */
@@ -358,6 +360,38 @@ test('a cut-off answer says which level was thinking, so the fix is obvious', as
   assert.equal(r.code, 1);
   assert.match(r.stderr, /output limit/);
   assert.match(r.stderr, /high/, 'names the level, because raising the output limit is the fix');
+});
+
+test('a cut-off answer names the level that was sent, not the one that was asked for', async () => {
+  // OpenAI has no `max`. Telling someone with `COACH_EFFORT=max` to "choose a lower level" when
+  // the request already went out as `high` sends them to change a setting that is not the problem.
+  const f = async () => reply(200, { choices: [{ message: { content: '{"coach_contract":1' }, finish_reason: 'length' }] });
+  const r = await openai.invoke({ cfg: { provider: 'openai' }, prompt: 'P', env: { OPENAI_API_KEY: 'k', COACH_EFFORT: 'max' }, model: 'gpt-6.1-sol', fetch: f, stream: false });
+  assert.equal(r.code, 1);
+  assert.match(r.stderr, /while thinking at high/, `names the clamped level: ${r.stderr}`);
+  assert.doesNotMatch(r.stderr, /at max/, 'the level that was configured is not the one that was sent');
+});
+
+test('a schema complaint under output_config is answered as a schema complaint', async () => {
+  // Anthropic prefixes a schema error with the path it comes from, so a refusal can name the
+  // level's own field while complaining about the schema. Giving up the thinking level there
+  // answers a complaint nobody made and loses the level with it (#1240).
+  const calls = [];
+  const f = async (url, init) => {
+    const body = JSON.parse(init.body);
+    calls.push(body);
+    if ((body.response_format || {}).type === 'json_schema') {
+      return reply(400, { error: { message: 'output_config.format.schema: unsupported schema type' } });
+    }
+    return reply(200, { choices: [{ message: { content: ANSWER }, finish_reason: 'stop' }] });
+  };
+  const r = await ask((await import('../coach/core/adapters/compatible.js')).default, at(), f, {
+    schema: { type: 'object', properties: { a: { type: 'string' } }, required: ['a'] }
+  });
+  assert.equal(r.code, 0, r.stderr);
+  assert.equal(calls.length >= 2, true, 'the refusal was answered with a second request');
+  assert.equal('reasoning_effort' in calls.at(-1), true, 'the level stays on: it was never what it objected to');
+  assert.equal((calls.at(-1).response_format || {}).type !== 'json_schema', true, 'the schema is what it gave up');
 });
 
 /* ---------- how the setting reaches the adapter ---------- */

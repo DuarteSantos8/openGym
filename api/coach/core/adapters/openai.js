@@ -5,7 +5,6 @@
  * two providers. `compatible` reuses this spec with a different base URL and an optional key.
  */
 import { httpAdapter } from './http.js';
-import { clampEffort } from './effort.js';
 import { SYSTEM_PROMPT } from '../system-prompt.js';
 
 // The levels the OpenAI API defines for `reasoning_effort`. It has no xhigh and no max, so a
@@ -108,16 +107,16 @@ export function chatCompletionsSpec(id, {
       body: b => ({ ...b, stream: true }),
       fold: events => foldChatStream(events)
     },
-    // The thinking level, in this provider's field. Applied by http.js after body(), so the
-    // ladder above can take it away again the same way it takes away anything else refused.
-    withEffort: (body, level) => {
-      if (!effort || !effort.field) return body;
-      const value = effort.levels ? clampEffort(effort.levels, level) : level;
-      if (!value) return body;
-      return effort.field === 'reasoning'
-        ? { ...body, reasoning: { effort: value } }
-        : { ...body, [effort.field]: value };
-    },
+    /* The thinking level, in this provider's field. http.js applies it after body() and has
+     * already clamped it to `effortLevels`, so this writes the field and decides nothing: one
+     * clamp in one place, and the level the transport reports is the level it sent (#1240).
+     * Applied outside body() so the ladder can take it away again like anything else refused. */
+    withEffort: (body, level) => (!effort || !effort.field || !level ? body
+      : effort.field === 'reasoning'
+        ? { ...body, reasoning: { effort: level } }
+        : { ...body, [effort.field]: level }),
+    /** The levels this provider defines, or nothing for a gateway that decides for itself. */
+    effortLevels: effort.levels,
     readModels: data => {
       const ids = (data.data || data.models || []).map(m => (typeof m === 'string' ? m : m.id || m.name)).filter(Boolean);
       // OpenAI's own list is everything the account can call — speech, embeddings, image
@@ -225,10 +224,8 @@ export const openaiWebSpec = {
    * `reasoning_effort` this spec's own hook writes, and the spread above would hand that hook to
    * it. A wrong field here is not survivable the way it is elsewhere: this request shape has no
    * ladder to fall back on, so it is overridden rather than inherited (#1240). */
-  withEffort: (body, level) => {
-    const value = clampEffort(OPENAI_EFFORTS, level);
-    return value ? { ...body, reasoning: { effort: value } } : body;
-  },
+  withEffort: (body, level) => (level ? { ...body, reasoning: { effort: level } } : body),
+  effortLevels: OPENAI_EFFORTS,
   // Only `effort`, as on the other hosted specs: a model that takes no effort gets the same
   // request without it instead of a failed job. `null` meant "no rungs at all", which was fine
   // while this request carried nothing optional.

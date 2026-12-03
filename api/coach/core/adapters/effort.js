@@ -27,9 +27,12 @@ export function effortFrom(env = {}) {
 }
 
 /** The highest level in `levels` that is at or below `level`, so a provider is never handed a
- *  value it does not define. Returns undefined when nothing at or below it exists. */
+ *  value it does not define. Returns undefined when nothing at or below it exists. A provider
+ *  that names no list of its own (`levels` absent) takes the level as set: it is a gateway that
+ *  decides for itself, and the `effort` rung in http.js catches it if it refuses. */
 export function clampEffort(levels, level) {
   if (!level) return undefined;
+  if (!levels) return level;
   if (levels.includes(level)) return level;
   for (let i = EFFORTS.indexOf(level) - 1; i >= 0; i--) {
     if (levels.includes(EFFORTS[i])) return EFFORTS[i];

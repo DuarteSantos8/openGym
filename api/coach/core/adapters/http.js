@@ -20,7 +20,7 @@
  * A provider is described by a spec (see anthropic.js etc.); this file owns the transport.
  */
 import { HTTP_PROVIDERS, baseUrlFor, extraHeadersFor } from '../providers.js';
-import { effortFrom } from './effort.js';
+import { effortFrom, clampEffort } from './effort.js';
 
 export const MAX_OUTPUT_TOKENS = 16000;
 const DEFAULT_TIMEOUT_MS = 5 * 60000;
@@ -161,6 +161,8 @@ function namedRungs(msg) {
   if (/additionalProperties|must be explicitly set/i.test(msg)) return ['strict', 'json_object', 'plain'];
   if (/max_(?:completion_)?tokens/i.test(msg)) return ['tokens'];
   if (/temperature/i.test(msg)) return ['temperature'];
+  // A schema complaint, matched once because two rungs below need the same test.
+  const schemaComplaint = /response_format|json_schema|json_object|json mode|structured|\bschema\b|mismatch(?:ed)? type/i;
   // A server that has never heard of the thinking level, or a model that does not reason, names
   // the field it refuses (#1240). Matching on the field names rather than on the word "effort"
   // keeps a complaint about something else from being answered by giving up the level. The
@@ -169,10 +171,15 @@ function namedRungs(msg) {
   // (`generation_config.thinking_config`, as gemini.js's own comments show), plus OpenAI's
   // `reasoning_effort` and OpenRouter's nested `reasoning.effort`. Gemini 2.5 refuses the level
   // because it wants `thinkingBudget`; that lands here too.
-  if (/reasoning[\s_.]*effort|thinking[\s_.]*(?:level|config|budget)|output[\s_.]*config/i.test(msg)) return ['effort'];
+  // `output_config` is the one field that needs care: Anthropic prefixes a schema complaint with
+  // the path it comes from, so `output_config.format.schema: unsupported schema type` names the
+  // level's field while complaining about the schema. Answering that by dropping the level fixes
+  // nothing and loses the level with it, so a message naming a schema goes to the schema rungs.
+  if (/reasoning[\s_.]*effort|thinking[\s_.]*(?:level|config|budget)/i.test(msg)
+    || (/output[\s_.]*config/i.test(msg) && !schemaComplaint.test(msg))) return ['effort'];
   // MiniMax refuses a union type in the schema with "invalid params, Mismatch type string with
   // value array" and never says "schema" (#928).
-  if (/response_format|json_schema|json_object|json mode|structured|\bschema\b|mismatch(?:ed)? type/i.test(msg)) return ['json_object', 'plain'];
+  if (schemaComplaint.test(msg)) return ['json_object', 'plain'];
   return null;
 }
 const applySteps = (spec, base, steps) => steps.reduce((b, s) => (spec.compat[s] ? spec.compat[s](b) : b), base);
@@ -375,7 +382,10 @@ export function httpAdapter(spec) {
       // The thinking level, from the job environment (config.js's jobEnv puts it there; on the
       // phone it is simply absent until the BYOK card offers one). Read from `env` and never from
       // process.env, because this file is part of the core that also runs in the phone build.
-      const effort = spec.withEffort ? effortFrom(env) : undefined;
+      // Clamped here rather than inside the spec's hook, so the level this transport knows about
+      // is the level it sends: a cut-off answer then names the level that was actually thinking,
+      // and `max` on a provider without `max` does not report itself as `max` (#1240).
+      const effort = clampEffort(spec.effortLevels, spec.withEffort ? effortFrom(env) : undefined);
       let chosen = substitutes.get(substituteKey(id, base, asked)) || asked;
 
       const streamKey = () => `${id} ${base} ${chosen}`;

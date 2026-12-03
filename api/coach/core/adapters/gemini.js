@@ -1,7 +1,6 @@
 /* Google Gemini (Generative Language API). The key travels as a header, never as `?key=` —
  * a query string ends up in proxy logs, error messages and browser history. */
 import { httpAdapter } from './http.js';
-import { clampEffort } from './effort.js';
 import { SYSTEM_PROMPT } from '../system-prompt.js';
 import { addSource } from './openai.js';
 
@@ -118,11 +117,12 @@ export const geminiSpec = {
    * http.js matches on. That model then pays one extra request per process and works. Choosing
    * the field per model name is the discovery follow-up in #1240, not a guess made here. */
   withEffort: (body, level) => {
-    const value = clampEffort(GEMINI_EFFORTS, level);
-    if (!value) return body;
+    if (!level) return body;
     const gc = body.generationConfig || {};
-    return { ...body, generationConfig: { ...gc, thinkingConfig: { thinkingLevel: value } } };
+    return { ...body, generationConfig: { ...gc, thinkingConfig: { thinkingLevel: level } } };
   },
+  /** Gemini has no `xhigh` and no `max`; http.js clamps to the highest it has (#1240). */
+  effortLevels: GEMINI_EFFORTS,
   // Only `effort`: the other rungs are Chat Completions shapes this request does not have.
   compat: {
     effort: body => {
