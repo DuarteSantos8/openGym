@@ -358,11 +358,21 @@ export function addWebhookSheet(ctx) {
   sheet(close => <AddWebhook close={close} {...ctx} />)
 }
 
+const EVENT_ICONS = {
+  'workout.started': ['play', 'var(--blue)'],
+  'workout.pr': ['trophy', 'var(--orange)'],
+  'weighin.logged': ['scale', 'var(--teal)'],
+  'workout.updated': ['pencil', 'var(--indigo)'],
+  'workout.deleted': ['trash', 'var(--red)'],
+}
+
 function EventSwitches({ events, onToggle, disabled }) {
-  return WEBHOOK_EVENTS.map(ev => <Row key={ev.id} icon={ev.id === 'workout.pr' ? 'trophy' : ev.id === 'weighin.logged' ? 'scale' : ev.id === 'workout.started' ? 'play' : 'flag'}
-    iconTint={ev.id === 'workout.pr' ? 'var(--orange)' : ev.id === 'weighin.logged' ? 'var(--teal)' : ev.id === 'workout.started' ? 'var(--blue)' : 'var(--green)'} title={t(ev.label)}>
-    <Switch aria-label={t(ev.label)} checked={events.includes(ev.id)} disabled={disabled} onChange={v => onToggle(ev.id, v)} />
-  </Row>)
+  return WEBHOOK_EVENTS.map(ev => {
+    const [icon, tint] = EVENT_ICONS[ev.id] || ['flag', 'var(--green)']
+    return <Row key={ev.id} icon={icon} iconTint={tint} title={t(ev.label)}>
+      <Switch aria-label={t(ev.label)} checked={events.includes(ev.id)} disabled={disabled} onChange={v => onToggle(ev.id, v)} />
+    </Row>
+  })
 }
 
 function AddWebhook({ close, server, lan, toast }) {

@@ -24,7 +24,7 @@ import crypto from 'node:crypto';
 import { createStore } from './store.js';
 import { createOutbox, createBuckets } from './outbox.js';
 import { deriveKey, newId } from './crypto.js';
-import { detectEvents, eventData, envelope, testData, EVENTS } from './events.js';
+import { detectEvents, capEvents, eventData, envelope, testData, EVENTS, VERSIONED } from './events.js';
 import { webhookProvider } from './providers/webhook.js';
 import { stravaProvider } from './providers/strava.js';
 
@@ -140,6 +140,8 @@ export function createIntegrations({ dataDir, secret, env = process.env, now = D
       failures: rec.failures, queued: counts.queued, failed: counts.failed,
     };
   }
+
+  let lastRevision = 0;
 
   const hub = {
     active,
@@ -261,15 +263,24 @@ export function createIntegrations({ dataDir, secret, env = process.env, now = D
       if (next?.modules?.integrations === false) return 0;
       const conns = store.list(uid).filter(r => providers[r.provider] && !r.paused);
       if (!conns.length) return 0;
-      const evs = detectEvents(prev, next, { now: now(), active: running });
+      // The revision receivers order versions by: the server clock, never back from the last one.
+      // Not the document's `_rev`, which a restored backup takes back (events.js).
+      lastRevision = Math.max(now(), lastRevision + 1);
+      const evs = detectEvents(prev, next, { now: now(), active: running, revision: lastRevision, cap: false });
       let n = 0;
-      for (const ev of evs) {
-        for (const c of conns) {
-          if (!c.events.includes(ev.type) || ev.at < c.createdAt) continue;
+      for (const c of conns) {
+        // What this connection asked for and what happened since it was made, then the cap: an
+        // update or deletion counts from when the change reached the server, so a workout moved
+        // to before the connection is still corrected (and removed) at the receiver.
+        const mine = capEvents(evs.filter(ev => c.events.includes(ev.type) && (ev.createdAt ?? ev.at) >= c.createdAt));
+        for (const ev of mine) {
           const eid = newId('evt');
+          // An edit or a deletion replaces an older version of the same workout still waiting.
+          const versioned = VERSIONED.includes(ev.type);
           const r = outbox.enqueue({
             id: eid, key: `${c.provider}:${uid}:${c.id}:${ev.type}:${ev.entity}`, uid, conn: c.id, provider: c.provider, ev: ev.type,
-            payload: envelope({ id: eid, type: ev.type, data: eventData(ev, next), at: ev.at }),
+            ...(versioned ? { subject: String(ev.data.id).slice(0, 80), supersedes: VERSIONED } : {}),
+            payload: envelope({ id: eid, type: ev.type, data: eventData(ev, next), at: ev.createdAt ?? ev.at }),
           });
           if (r === 'queued') n++;
           else if (r === 'full') settle(uid, c.id, ev.type, { ok: false, msg: 'Too much waiting to be sent, this one was skipped.' }, false);
