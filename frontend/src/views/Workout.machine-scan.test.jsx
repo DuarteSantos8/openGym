@@ -176,6 +176,34 @@ describe('Scan a machine in the workout', () => {
     expect(added.sets.some(set => set.done || set.sec != null)).toBe(false)
   })
 
+  it('a hold that ran for a while hands its time back to its own row before the add shifts it', async () => {
+    mount([entry(A_ID), entry(B_ID)], 0)
+    const holdWrite = vi.fn((elapsed, how) => {
+      useStore.getState().update(s => { s.active.entries[0].sets[0].sec = elapsed })
+    })
+    act(() => useUI.getState().startWork(30, 'Hold', holdWrite, { idx: 0, i: 0, id: A_ID }))
+    act(() => vi.advanceTimersByTime(3_000))
+
+    await scan(E_ID)
+
+    expect(holdWrite).toHaveBeenCalledTimes(1)
+    expect(holdWrite.mock.calls[0][0]).toBe(3)
+    expect(holdWrite.mock.calls[0][1]).toEqual({ abandoned: true })
+    expect(ids()).toEqual([E_ID, A_ID, B_ID])
+    expect(active().entries[1].sets[0].sec).toBe(3)   // A's row, where it moved
+    expect(active().entries[0].sets[0].sec).toBeUndefined()
+    expect(useUI.getState().work).toBeNull()
+  })
+
+  it('a count-in stops when a scan moves or adds an exercise', async () => {
+    mount([entry(A_ID), entry(B_ID), entry(C_ID)], 0)
+    act(() => useUI.getState().startCountIn({ idx: 0, i: 0, id: A_ID, label: 'Hold' }))
+    expect(useUI.getState().countIn).not.toBeNull()
+    await scan(C_ID)   // A is untouched, so C moves in front of it
+    expect(ids()).toEqual([C_ID, A_ID, B_ID])
+    expect(useUI.getState().countIn).toBeNull()
+  })
+
   it('adds a scanned exercise that is not in the workout, and Undo takes it out', async () => {
     mount([entry(A_ID, true), entry(B_ID)], 0)
     act(() => useUI.getState().startRest(90, 1))

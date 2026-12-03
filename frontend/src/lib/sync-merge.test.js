@@ -1006,6 +1006,15 @@ describe('body measurements across devices (#82)', () => {
 })
 
 describe('machineCodes', () => {
+  it('a reset from before ids were kept: codes linked or unlinked after it stay, older ones go', () => {
+    const S = {
+      machineCodes: { '0150': ['t:OLD', 't:NEW'], '0200': ['t:BARE'] },
+      machineCodeAt: { '0150': [['t:OLD', 100], ['t:NEW', 300], ['t:GONE', -400]] },
+    }
+    const out = sinceReset(S, 200)
+    expect(out.machineCodes).toEqual({ '0150': ['t:NEW'] })
+    expect(out.machineCodeAt).toEqual({ '0150': [['t:NEW', 300], ['t:GONE', -400]] })
+  })
   // Each code carries its own stamp (machineCodeAt): + when it was linked, - when it was unlinked.
   // The lists are joined, and a code whose latest stamp is an unlink stays out.
   const empty = () => base({ machineCodes: {} })

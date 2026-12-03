@@ -606,8 +606,18 @@ export function sinceReset(S, at, ids) {
     out.gymCards = []
     out.favEx = []
     out.exNotes = {}
+    // Machine codes do carry a time, per code (machineCodeAt): a link or an unlink made after the
+    // reset stays, the rest goes with it (an unstamped code too).
     out.machineCodes = {}
     out.machineCodeAt = {}
+    for (const [ex, pairs] of Object.entries(isMap(S.machineCodeAt) ? S.machineCodeAt : {})) {
+      const since = codePairs(pairs).filter(p => after(Math.abs(Number(p[1]))))
+      if (!since.length) continue
+      out.machineCodeAt[ex] = clone(since)
+      const linked = new Set(since.filter(p => Number(p[1]) > 0).map(p => p[0]))
+      const codes = list(isMap(S.machineCodes) && Object.hasOwn(S.machineCodes, ex) ? S.machineCodes[ex] : []).filter(c => linked.has(c))
+      if (codes.length) out.machineCodes[ex] = codes
+    }
     out.exAliases = {}
     out.exShownName = {}
     out.programmes = {}

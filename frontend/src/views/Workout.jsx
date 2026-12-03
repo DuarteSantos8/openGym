@@ -1754,6 +1754,14 @@ function ActiveWorkout() {
   // A machine scanned in the workout (docs/dev/MACHINE_CODES.md, lib/machine-scan.js): an
   // exercise already in place, or done, is selected; one still to come moves up to be next; one
   // not in the workout is added there. A move or an add can be undone from its toast.
+  // Before a scan moves or adds an exercise, what runs by index ends: a running hold hands back
+  // the time it held (abandonWork: its row keeps it, not ticked off), and a count-in stops, as
+  // its hold would start on whatever exercise took its place.
+  const scanFreesIndices = () => {
+    const u = useUI.getState()
+    u.abandonWork()
+    u.stopCountIn()
+  }
   const scanApply = exId => {
     const before = useStore.getState().S.active
     if (!before || before.editingWorkoutId || before.backfill) return
@@ -1769,7 +1777,7 @@ function ActiveWorkout() {
       return
     }
     if (plan.do === 'move') {
-      ui.stopWork()
+      scanFreesIndices()
       focusPointerEpoch.current++
       let indices = null
       let order = null
@@ -1789,7 +1797,7 @@ function ActiveWorkout() {
       ui.toast(t('“{0}” is next', name), { action: t('Undo'), onAction: () => {
         const now = useStore.getState().S.active
         if (!now || now.id !== activeId || scanUndoKey(now.entries) !== order) return
-        useUI.getState().stopWork()
+        scanFreesIndices()
         focusPointerEpoch.current++
         update(s => {
           s.active.entries = back.map(index => s.active.entries[index])
@@ -1802,7 +1810,7 @@ function ActiveWorkout() {
     }
     // An add shifts every index from `slot` up, and a hold can be running on the exercise there
     // (an untouched one counts as not started): end its timed callback first, as a move does.
-    ui.stopWork()
+    scanFreesIndices()
     focusPointerEpoch.current++
     let added = null
     update(s => {
