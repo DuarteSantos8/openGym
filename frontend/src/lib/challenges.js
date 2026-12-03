@@ -16,9 +16,8 @@
 // level): a bit more than usual (stretch), so it is a stretch you can make, not a wall.
 //
 // WHAT IS STORED: once the month's three are picked they are kept, so a workout imported into
-// an earlier month halfway through does not swap the goals under you, and what was completed
-// stays completed (the badge). The progress itself is never stored, it is read back from the
-// workouts every time:
+// an earlier month halfway through does not swap the goals under you. Earned badges stay in
+// `done`. Current progress and completion are calculated from the training data each time:
 //
 //   S.challenges = { '2026-11': { picked: [{ id: 'workouts', n: 14 }, { id: 'volume', n: 50000, u: 'kg' }, …],
 //                                 done: ['workouts'], at: 1793836800000 } }
@@ -400,17 +399,15 @@ export function markDone(s, key, ids, picked, now = Date.now()) {
 /* ---------- progress ---------- */
 
 /**
- * Where each of the month's challenges stands: [{ id, icon, n, u, have, pct, done }]. `done` once
- * the goal is reached or it was ever completed (a deleted workout does not take a badge back).
+ * Where each of the month's challenges stands: [{ id, icon, n, u, have, pct, done }]. `done` means
+ * the current progress meets the goal. `month.done` records the badges already earned.
  * `facts` can be handed in when the caller has them already.
  */
 export function progressOf(S, month, facts = factsFor(S, [month.key])[month.key]) {
   return month.picked.map(p => {
     const c = challengeOf(p.id)
     const have = c ? Math.max(0, Number(c.have(facts, p)) || 0) : 0
-    const reached = have >= p.n
-    const done = reached || month.done.includes(p.id)
-    return { id: p.id, icon: c?.icon || 'star', n: p.n, u: p.u, have, pct: done ? 1 : Math.min(1, have / p.n), done, known: !!c }
+    return { id: p.id, icon: c?.icon || 'star', n: p.n, u: p.u, have, pct: Math.min(1, have / p.n), done: have >= p.n, known: !!c }
   })
 }
 

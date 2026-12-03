@@ -224,7 +224,7 @@ describe('done, stored and merged', () => {
     expect(savePicks(s, key, [{ id: 'weeks', n: 4 }], 2000)).toBe(false)
   })
 
-  it('marks a reached challenge done once, and a deleted workout does not take the badge back', () => {
+  it('recalculates progress after a deletion and keeps the earned badge', () => {
     const s = state({ workouts: [lift('2026-11-02'), lift('2026-11-03')] })
     savePicks(s, key, picked, 1000)
     const m = monthChallenges(s, key)
@@ -233,8 +233,10 @@ describe('done, stored and merged', () => {
     expect(markDone(s, key, ['workouts'], m.picked)).toBe(true)
     expect(markDone(s, key, ['workouts'], m.picked)).toBe(false)
     s.workouts.pop()
-    const after = progressOf(s, monthChallenges(s, key))
-    expect(after.find(p => p.id === 'workouts')).toMatchObject({ have: 1, done: true, pct: 1 })
+    const month = monthChallenges(s, key)
+    const after = progressOf(s, month)
+    expect(after.find(p => p.id === 'workouts')).toMatchObject({ have: 1, done: false, pct: 0.5 })
+    expect(month.done).toEqual(['workouts'])
     expect(newlyDone(monthChallenges(s, key), after)).toEqual([])
   })
 
