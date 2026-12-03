@@ -6061,7 +6061,7 @@ export default {
   "Merry Christmas, rest well, and see you in the new year.": "С Рождеством! Хорошо отдохни, и до встречи в новом году.",
   "My career is only just starting, and what you have built around this project means more to me than I can put into words. Thank you to the whole community.": "Моя карьера только начинается, и то, что вы построили вокруг этого проекта, значит для меня больше, чем я могу выразить словами. Спасибо всему сообществу.",
   "Only for whoever opened this door in December 2026. It is yours to keep, all year and every year after.": "Только для тех, кто открыл эту дверцу в декабре 2026 года. Она твоя навсегда, весь год и каждый следующий.",
-  "Put it on my home screen": "Поставить на главный экран",
+  "Put it on my home screen": "Добавить на главный экран",
   "Thank you. To everyone who left a star on GitHub, told a friend, shared openGym online, helped someone out on Discord, sent a fix or a translation, reported a bug, or bought me a coffee: openGym would not exist without you.": "Спасибо. Всем, кто поставил звезду на GitHub, рассказал другу, поделился openGym в сети, помог кому-то в Discord, прислал исправление или перевод, сообщил об ошибке или угостил меня кофе: без вас openGym бы не было.",
   "Your present: the Christmas 2026 icon": "Твой подарок: рождественский значок 2026",
   "Yours. Pick it in the app on your phone: Settings, Look & Home, App icon.": "Он твой. Выбери его в приложении на телефоне: Настройки, Вид и Главная, Значок приложения.",
