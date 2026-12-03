@@ -494,6 +494,7 @@ export default function Settings({ page = null, find = null, via = null, entryKe
     library: libraryOn(config, user),
     rotation: scheduleModeOf(S) === 'rotation' && !externalQ,
     spokenCues: S.spokenCues === true,
+    advent: activeSeason(S) === 'christmas' && adventOpenable(),
     // Settings → Modules: which feature areas are on (pageVisible and the search ask it).
     mod: id => isOn(S, id),
   }

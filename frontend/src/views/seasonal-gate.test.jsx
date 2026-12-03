@@ -100,7 +100,7 @@ describe.each([['the last minute of November 2026', NOV], ['New Year\'s Day 2027
   })
 
   it('the settings search finds nothing of it, in any word', () => {
-    for (const q of ['christmas', 'xmas', 'advent', 'advent calendar', 'santa', 'festive colors', 'december']) {
+    for (const q of ['christmas', 'xmas', 'advent', 'advent calendar', 'santa', 'festive colors', 'snow globe', 'december']) {
       expect(searchSettings(q, guestWeb, s => s), q).toEqual([])
     }
     expect(searchSettings('halloween', guestWeb, s => s).length).toBeGreaterThan(0)
@@ -143,6 +143,9 @@ describe('1 December 2026, one minute past midnight', () => {
     act(() => host.querySelector('[aria-label="Christmas"]').click())
     expect(mocks.S.seasonal.christmas).toBe('auto')
     expect(searchSettings('christmas', guestWeb, s => s).length).toBeGreaterThan(0)
+    expect(searchSettings('advent calendar', guestWeb, s => s).map(h => h.title)).toContain('Advent calendar')
+    expect(searchSettings('advent calendar', { ...guestWeb, advent: false }, s => s).map(h => h.title)).not.toContain('Advent calendar')
+    expect(searchSettings('snow globe', guestWeb, s => s).map(h => h.title)).toContain('Shake for a snow globe')
     // The Christmas icon is not handed out with the theme since 1.4.6: it is door 12's present.
     expect(offeredIcons(new Date(), 'default').map(v => v.id)).not.toContain('christmas')
     expect(offeredIcons(new Date(), 'default', ['xmas-icon-2026']).map(v => v.id)).toContain('christmas')
