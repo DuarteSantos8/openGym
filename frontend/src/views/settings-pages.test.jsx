@@ -455,7 +455,7 @@ describe('the pages', () => {
     mount('workout')
     expect([...host.querySelectorAll('.sect-t')].map(e => e.textContent)).toEqual(['Warm-ups', 'Rest', 'Logging', 'Before and during'])
     expect(titles()).toEqual(['Automatic warm-ups', 'Rest timer', 'Rest between warm-ups', 'Rest before the next exercise', 'Rest-pause rest', 'Effort per set', 'Shown under each exercise', 'Compare sets with last time', 'Record trophies', 'Cheer on a record', 'How close to a record', 'New exercises start with', 'Your warm-up ramp', 'Layout',
-      'Collapse completed exercises', 'Skip completed exercises', 'Next exercise when the rest ends', 'Start button', 'Preview before starting', 'Weigh in before workouts', 'Daily check-in', 'Keep screen awake', 'Exercise animations', 'Live widget', 'Fine-tuning'])
+      'Collapse completed exercises', 'Skip completed exercises', 'Move to the next exercise', 'Start button', 'Preview before starting', 'Weigh in before workouts', 'Daily check-in', 'Keep screen awake', 'Exercise animations', 'Live widget', 'Fine-tuning'])
     // QA 10-05: the "screen stays on" line is the awake row's own subtitle, not a section footer
     // that read as if it explained the animations above it.
     expect(rowTitled('Keep screen awake').querySelector('.lrow-s').textContent).toMatch(/^The screen stays on/)
@@ -485,6 +485,39 @@ describe('the pages', () => {
     mocks.MOBILE = false
     mount('workout')
     expect(rowTitled('Ask on the watch too')).toBeUndefined()
+  })
+
+  // #1360: the row became a choice. The move is on by default (#1149), so an untouched profile
+  // already moves at the end of the rest, and a profile carrying the old switch keeps whichever way
+  // its owner left it (lib/auto-next.js).
+  it('offers when to move on, and reads an untouched profile and a saved switch the old way', () => {
+    const seg = () => [...rowTitled('Move to the next exercise').querySelectorAll('.seg button')]
+    const on = () => seg().find(b => b.getAttribute('aria-pressed') === 'true')?.textContent
+    mount('workout')
+    expect(seg().map(b => b.textContent)).toEqual(['Off', 'When the rest ends', 'Right away'])
+    // on by default since #1149: a profile that never touched the row moves at the end of the rest
+    expect(on()).toBe('When the rest ends')
+    mocks.S.autoNextExercise = true
+    mount('workout')
+    expect(on()).toBe('When the rest ends')
+    mocks.S.autoNextExercise = 'now'
+    mount('workout')
+    expect(on()).toBe('Right away')
+    // three settings on this page offer an "Off", so the name says which one it belongs to
+    expect(seg().map(b => b.getAttribute('aria-label'))).toEqual([
+      'Move to the next exercise: Off', 'Move to the next exercise: When the rest ends',
+      'Move to the next exercise: Right away'])
+    mocks.S.autoNextExercise = false
+    mount('workout')
+    expect(on()).toBe('Off')
+    // Off is written as false, the way the switch wrote it: deleting the key would read as the default
+    act(() => seg()[0].click())
+    expect(mocks.S.autoNextExercise).toBe(false)
+    // and choosing one of the two when's writes that choice, not a boolean
+    act(() => seg()[2].click())
+    expect(mocks.S.autoNextExercise).toBe('now')
+    act(() => seg()[1].click())
+    expect(mocks.S.autoNextExercise).toBe('rest')
   })
 
   it('Default progression shows linear on an older profile and writes S.progDefault', () => {
@@ -657,6 +690,8 @@ describe('searchSettings', () => {
       expect(first('Feste Woche')).toBe('How you train')
       expect(first('Wochenstart')).toBe('Week starts on')
       expect(first('kompakt')).toBe('Layout')
+      // #1360: the choices of a segmented row are searchable in the app language too
+      expect(first('Sofort')).toBe('Move to the next exercise')
       expect(first('wischen')).toBe('Swipe actions')
       expect(first('Geste')).toBe('Swipe actions')
       await setLang('ar')
