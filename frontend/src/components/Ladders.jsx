@@ -4,9 +4,9 @@ import { useUI } from '../store/useUI.js'
 import { t, exerciseNameFor, exerciseNameClass } from '../lib/i18n.js'
 import { nameIn, said } from '../lib/a11y-name.js'
 import { uid, exerciseNameText } from '../lib/format.js'
-import { exOr } from '../lib/exercises.js'
+import { exOr, isHold } from '../lib/exercises.js'
 import { allLadders, reachedRung, saveLadder, deleteLadder, STEPS_MAX, NAME_MAX } from '../lib/ladders.js'
-import { LADDER_TOP, LADDER_BOTTOM } from '../lib/progression.js'
+import { LADDER_TOP, LADDER_BOTTOM, LADDER_HOLD_TOP, LADDER_HOLD_BOTTOM } from '../lib/progression.js'
 import { exerciseDetailSheet, exercisePicker, confirmSheet } from '../sheets.jsx'
 import { useListReorder, moved } from '../lib/use-list-reorder.js'
 import { DEFAULT_GLYPH, glyphOf } from '../lib/glyphs.js'
@@ -27,11 +27,25 @@ const NAME = {
   hinge: () => t('Hinge ladder'),
   core: () => t('Core ladder'),
   handstand: () => t('Handstand ladder'),
+  'front-lever': () => t('Front lever ladder'),
+  planche: () => t('Planche ladder'),
+  'muscle-up': () => t('Muscle-up ladder'),
 }
 export const ladderName = l => (l.own ? l.name : NAME[l.id]?.() || l.id)
 
-/** A rung as it starts in a routine: three sets climbing from 5 to 12 reps on the ladder rule. */
-export const rungEntry = id => ({ id, sets: 3, reps: LADDER_TOP, repsMin: LADDER_BOTTOM, weight: 0, mode: 'reps', bodyweight: true, prog: 'ladder' })
+/** A rung as it starts in a routine: three sets climbing from 5 to 12 reps on the ladder rule, or
+ *  from 10 to 30 seconds for a hold (a lever, a planche). */
+export const rungEntry = id => (isHold(id)
+  ? { id, sets: 3, sec: LADDER_HOLD_TOP, weight: 0, mode: 'time', bodyweight: true, prog: 'ladder' }
+  : { id, sets: 3, reps: LADDER_TOP, repsMin: LADDER_BOTTOM, weight: 0, mode: 'reps', bodyweight: true, prog: 'ladder' })
+
+/** A routine slot moved onto a rung: its sets and everything else stay, the reps or seconds of the
+ *  old rung go, and the new rung starts the way `rungEntry` says. A chain can mix holds and reps
+ *  (the core one does), and a rung left with the other kind's `mode` would be logged wrong. */
+export const rungInto = (slot, id) => {
+  const { reps: _r, repsMin: _rm, repsMax: _rx, sec: _s, mode: _m, ...rest } = slot || {}
+  return { ...rest, ...rungEntry(id), sets: slot?.sets || 3 }
+}
 
 function TrainIt ({ ladder, rung, close }) {
   const S = useStore(s => s.S)
@@ -45,7 +59,7 @@ function TrainIt ({ ladder, rung, close }) {
       if (!r) { r = { id: uid(), name: ladderName(ladder), emoji: DEFAULT_GLYPH, ex: [] }; s.routines.push(r) }
       // A rung of this ladder already in the routine moves up instead of a second one joining.
       const at = r.ex.findIndex(e => ladder.steps.includes(e.id))
-      if (at >= 0) r.ex[at] = { ...r.ex[at], ...rungEntry(id), sets: r.ex[at].sets || 3 }
+      if (at >= 0) r.ex[at] = rungInto(r.ex[at], id)
       else r.ex.push(rungEntry(id))
       name = r.name
     })
@@ -54,7 +68,9 @@ function TrainIt ({ ladder, rung, close }) {
   }
   return <>
     <h3 className={exerciseNameClass(ex)}>{t('Train {0}', exerciseNameFor(ex))}</h3>
-    <div className="muted small" style={{ marginBottom: 12 }}>{t('Three sets, from {0} up to {1} reps. Every set at {1} and the next rung is yours.', LADDER_BOTTOM, LADDER_TOP)}</div>
+    <div className="muted small" style={{ marginBottom: 12 }}>{isHold(id)
+      ? t('Three sets, holding from {0}s up to {1}s. Every set at {1}s and the next rung is yours.', LADDER_HOLD_BOTTOM, LADDER_HOLD_TOP)
+      : t('Three sets, from {0} up to {1} reps. Every set at {1} and the next rung is yours.', LADDER_BOTTOM, LADDER_TOP)}</div>
     <div className="list">
       {S.routines.map(r => <button type="button" key={r.id} className="item" onClick={() => put(r.id)}>
         <span className="lrow-i"><Icon name={glyphOf(r.emoji)} /></span>

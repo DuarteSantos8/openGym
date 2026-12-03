@@ -31,7 +31,7 @@ export const POLICIES = ['off', 'linear', 'greyskull', 'double', 'steady', 'trip
 // Which policies can sensibly drive which logging mode.
 export const POLICIES_FOR = {
   reps: ['off', 'linear', 'greyskull', 'double', 'steady', 'triple', 'undulating', 'density', 'ladder'],
-  time: ['off', 'time'],
+  time: ['off', 'time', 'ladder'],
   cardio: ['off']
 }
 
@@ -56,7 +56,7 @@ export const POLICY_DESC = {
   steady: 'Work up a rep range one rep at a time. Every set has to hit the target before it moves, and at the top of the range the weight goes up.',
   undulating: 'Each session rotates: a medium day at your reps, a heavy day with fewer, a light day with more. The weights come from your estimated max, so they climb as you get stronger.',
   density: 'Same weight, a bit less rest each time every set is clean. At your shortest rest the weight goes up and the rest starts over.',
-  ladder: 'For bodyweight skills. One more rep each clean session up to the top of the range, then the next, harder variation of the ladder, back at the bottom.',
+  ladder: 'For bodyweight skills. One more rep each clean session up to the top of the range (a hold climbs in seconds), then the next, harder variation of the ladder, back at the bottom.',
   time: 'Hold every set for the full duration and the target goes up.'
 }
 
@@ -600,6 +600,7 @@ export function nextPrescription(S, cfg, routine) {
   const steady = policy === 'steady' && mode === 'reps'
   const rangeS = steady ? normalizeRepRange(cfg.reps || last?.goal || 10, cfg.repsMin, repStep(cfg)) : null
   if (policy === 'ladder' && mode === 'reps') return ladderPrescription(S, cfg, last, policy)
+  if (policy === 'ladder' && mode === 'time') return ladderHoldPrescription(S, cfg, last, policy, inc)
   if (policy === 'undulating' && mode === 'reps') {
     const out = undulatingPrescription(S, cfg, { policy, inc, unit, owned, assisted })
     if (out) return out
@@ -973,6 +974,28 @@ function ladderPrescription(S, cfg, last, policy) {
       : { policy, kind: 'hold', ...weight, reps: range.reps, why: ['Top of the ladder. Add weight, slow the tempo or make your own next rung.'] }
   }
   return { policy, kind: 'up', ...weight, reps: goal + k, why: ['Every set hit {0}. One more rep each.', goal] }
+}
+
+// The skill ladder for a timed hold (a front lever, a planche, an L-sit): the seconds climb by the
+// step each session every set is held in full, up to the plan's own seconds (the top of the
+// rung, like the reps of a rep rung), and then the plan names the next, harder rung. That rung
+// starts again at the bottom. A missed session just repeats; no deload, as with reps.
+export const LADDER_HOLD_TOP = 30
+export const LADDER_HOLD_BOTTOM = 10
+function ladderHoldPrescription(S, cfg, last, policy, inc) {
+  const top = cfg.sec > 0 ? cfg.sec : LADDER_HOLD_TOP
+  const bottom = Math.min(LADDER_HOLD_BOTTOM, top)
+  const weight = last && last.weight > 0 ? { weight: last.weight } : {}
+  if (!last) return { policy, kind: 'first', sec: bottom, why: ['Nothing logged yet, so this session sets the baseline.'] }
+  const goal = Math.max(bottom, Math.min(top, last.goal || bottom))
+  if (!last.ok) return { policy, kind: 'hold', ...weight, sec: goal, why: ['Not every set held {0}s yet. Same again.', goal] }
+  if (goal >= top) {
+    const next = nextRung(S, cfg.id)
+    return next
+      ? { policy, kind: 'ladder', ...weight, sec: top, next, why: ['Every set held {0}s. You’re ready for the next rung.', top] }
+      : { policy, kind: 'hold', ...weight, sec: top, why: ['Top of the ladder. Add weight, slow the tempo or make your own next rung.'] }
+  }
+  return { policy, kind: 'up', ...weight, sec: Math.min(top, goal + inc), why: ['Held every set for the full time. Target goes up by {0}s.', inc] }
 }
 
 function undulatingPrescription(S, cfg, { policy, inc, unit, owned, assisted }) {

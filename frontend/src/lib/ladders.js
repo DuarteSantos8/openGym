@@ -32,6 +32,12 @@ export const LADDERS = [
   { id: 'core', steps: ['0463', '1246', '9819', '0472', '3419', '4058'] },
   // Pike push-up, feet up on a bench, wall walks, a handstand, handstand push-up.
   { id: 'handstand', steps: ['2921', '2831', '5234', '3302', '0471'] },
+  // Holds, in seconds: a tuck lever, the advanced tuck, the full front lever.
+  { id: 'front-lever', steps: ['9043', '9044', '3296'] },
+  // Holds, in seconds: lean, frog, tuck, straddle, then the full planche.
+  { id: 'planche', steps: ['3300', '3301', '10989', '3298', '3299'] },
+  // A band to help, then the muscle-up, then the weighted one.
+  { id: 'muscle-up', steps: ['5801', '0631', '3286'] },
 ].map(l => ({ ...l, steps: l.steps.filter(id => EXIDX[id]) }))
 
 const clean = v => String(v ?? '').replace(/[\u0000-\u001f\u007f]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, NAME_MAX)
