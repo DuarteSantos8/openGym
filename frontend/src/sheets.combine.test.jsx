@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 import { act } from 'react'
 import { beforeEach, describe, expect, it } from 'vitest'
-import { beginWorkout } from './sheets.jsx'
+import { beginWorkout, finishWorkout } from './sheets.jsx'
 import { EXDB } from './lib/exercises.js'
 import { DEF, useStore } from './store/useStore.js'
 import { useUI } from './store/useUI.js'
@@ -84,5 +84,23 @@ describe('beginWorkout with leftovers first (#985)', () => {
     expect(a.name).toBe('Core')
     expect(a.routineIds).toEqual([])
     expect(a.entries.map(e => e.id)).toEqual([ids[1]])
+  })
+  it('finished with only the leftovers done, the workout is saved under their routine (#1648)', () => {
+    const lead = { key: 'w1', d: '2026-11-05', routines: [{ id: 'core', name: 'Core' }], ex: [{ rid: 'core', id: ids[2] }] }
+    act(() => beginWorkout(['strength'], null, { lead }))
+    useStore.setState(st => {
+      const S = clone(st.S)
+      S.active.entries.forEach(e => { if (e.rid === 'core') e.sets.forEach(x => { x.done = true }) })
+      return { S }
+    })
+    act(() => finishWorkout())
+    // Today's routine is left unticked, so Finish asks first: "Finish early?"
+    const confirm = useUI.getState().sheets.at(-1)
+    act(() => confirm.render(confirm.close).props.onConfirm())
+    const [w] = useStore.getState().S.workouts
+    expect(w.routineIds).toEqual(['core'])
+    expect(w.routineId).toBe('core')
+    expect(w.name).toBe('Core')
+    expect(w.entries.map(e => [e.id, e.rid])).toEqual([[ids[2], 'core']])
   })
 })

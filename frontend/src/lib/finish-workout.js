@@ -117,8 +117,9 @@ export function sessionPrs(H, entries, { formula } = {}) {
 }
 
 // `brandFor(exId)`: the machine brand an exercise kept per gym was done on (#988, lib/gym-split.js),
-// for an entry that does not carry one yet.
-export function buildCompletedWorkout(active, { end = Date.now(), prs = [], snapshotFor, brandFor } = {}) {
+// for an entry that does not carry one yet. `nameFor(routineIds)`: the name a session of those
+// routines gets (session-merge.js deriveSessionName), for a session that started with leftovers.
+export function buildCompletedWorkout(active, { end = Date.now(), prs = [], snapshotFor, brandFor, nameFor } = {}) {
   const entries = (active?.entries || []).map(entry => {
     const completed = {
       id: entry.id,
@@ -162,7 +163,18 @@ export function buildCompletedWorkout(active, { end = Date.now(), prs = [], snap
   cleanupSg(entries)
 
   const sessionNote = (active?.note || '').trim()
-  const routineIds = [].concat(active?.routineIds ?? (active?.routineId ? [active.routineId] : []))
+  const planned = [].concat(active?.routineIds ?? (active?.routineId ? [active.routineId] : []))
+  // Leftovers from the last session (#985, lib/leftovers.js) ride in with their own routine's
+  // `rid` while the session is today's. Their routine leads, and today's routines stay only when
+  // something of theirs was logged, so finishing just the leftovers neither credits today's
+  // routine nor moves the rotation past it (#1648). Without leftovers nothing changes.
+  const logged = new Set(entries.map(e => e.rid).filter(Boolean))
+  const carried = [...logged].filter(rid => !planned.includes(rid))
+  const routineIds = carried.length ? [...carried, ...planned.filter(rid => logged.has(rid))] : planned
+  // The name follows, unless the lifter renamed the session (`customName`, the same flag adding
+  // a routine mid-session checks).
+  let name = active.name
+  if (carried.length && typeof nameFor === 'function' && !active.customName) name = nameFor(routineIds) || name
   // Legacy `w.excludeFromProgression` mirror: kept for older builds and external readers, but
   // it only makes sense when the *whole* session is excluded. Derived from the completed
   // entries, not read from `active` (which no longer carries the flag). A mixed session omits
@@ -177,7 +189,7 @@ export function buildCompletedWorkout(active, { end = Date.now(), prs = [], snap
     end: stopAt(active, end),
     routineIds,
     routineId: routineIds[0] ?? null,
-    name: active.name,
+    name,
     bw: active.bw,
     entries,
     prs,
