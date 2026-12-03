@@ -93,7 +93,13 @@ export function watchTourOffer({ onAsked, preload, settle = OFFER_SETTLE_MS } = 
     const why = offerBlocked(touch)
     if (why) { again(why === 'busy' ? touch.at + OFFER_QUIET_MS - Date.now() : OFFER_QUIET_MS); return }
     if (preload) {
-      try { await preload() } catch { /* offline: the card shows when its chunk arrives */ }
+      try { await preload() } catch {
+        // The optional chunk may fail offline. Opening the tour after a rejected preload
+        // would mount a lazy component whose import can reject and interrupt the current
+        // screen. Keep the question unconsumed and let a later app start offer it again.
+        if (!stopped) stop()
+        return
+      }
       // The chunk took a moment: only if the app is still idle, and the same question still due.
       if (stopped) return
       if (offerBlocked(touch) || !offerDue()) { again(OFFER_QUIET_MS); return }
