@@ -50,6 +50,8 @@ import Elapsed from '../components/Elapsed.jsx'
 import LiveHeartRate from '../components/LiveHeartRate.jsx'
 import LinkSign, { showLinkSign } from '../components/LinkSign.jsx'
 import LiveCard from '../components/LiveCard.jsx'
+import MusicBar from '../components/MusicBar.jsx'
+import { shownSource } from '../lib/music/index.js'
 import Icon from '../components/Icon.jsx'
 import { Button, Check, NumberField } from '../components/ui.jsx'
 import { defaultIncrement, weightIncrement, stepWeight } from '../lib/progression.js'
@@ -1318,6 +1320,8 @@ function ActiveWorkout() {
   // A past workout has no rest to time — the sets were done days ago. The work timer for
   // timed sets stays, since counting a hold is how its duration gets entered.
   const startRest = (A.backfill || editing) ? () => {} : liveRest
+  // The music bar is for a session being done now, not one being typed in afterwards.
+  const music = (A.backfill || editing) ? '' : shownSource(S)
   const units = supersetUnits(A.entries)
   // A key per unit that survives a move (the list's reorder measures rows by it): its exercises'
   // ids, and a count when the same ones come twice.
@@ -2837,6 +2841,9 @@ function ActiveWorkout() {
       ? <div className="wprog-row"><div className="wprog"><i style={{ width: (total ? done / total * 100 : 0) + '%' }} /></div>
         <span className="wvol" data-session-volume>{fmtVol(vol, S.unit)}</span></div>
       : <div className="wprog"><i style={{ width: (total ? done / total * 100 : 0) + '%' }} /></div>}
+    {/* What plays, and previous / pause / next, when a music player is chosen (Settings → Workout).
+        In the pinned header of the list too, so the next song is a tap away from any set. */}
+    {music && <MusicBar source={music} />}
     {/* In the list the chips ride in the pinned header, so any exercise is one tap away from
         anywhere in a long stack. */}
     {listMode && chipRow}
