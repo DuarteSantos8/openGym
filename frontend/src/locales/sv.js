@@ -6110,7 +6110,8 @@ export default {
   "Yours. Pick it in the app on your phone: Settings, Look & Home, App icon.": "Den är din. Välj den i appen på telefonen: Inställningar, Utseende och Hem, Appikon.",
   "Yours. Settings, Look & Home, App icon.": "Den är din. Inställningar, Utseende och Hem, Appikon.",
   "openGym has a little sister. Food, supplements and body weight, on your own server like openGym, no ads, nobody reading along. It is in private beta, and you are early.": "openGym har fått en lillasyster. Mat, kosttillskott och kroppsvikt, på din egen server precis som openGym, utan reklam och utan att någon läser med. Den är i privat beta, och du är tidigt ute.",
-  // BYOK setup: a gateway that routes by header (#1292). The rules are the server's, so the words say what is refused.
-  "Extra headers": "Ytterligare rubriker",
-  "Optional. One Name: value per line, sent with every request to this endpoint. Never Authorization or Content-Type.": "Valfritt. En Namn: värde-rad per rubrik, skickas med varje förfrågan till denna slutpunkt. Aldrig Authorization eller Content-Type.",
+  // BYOK setup: a gateway that routes by header (#1292). The pack's own CORS string says
+  // "CORS-headers", so the loanword is the style here; "rubrik" would read as a heading.
+  "Extra headers": "Ytterligare headers",
+  "Optional. One Name: value per line, sent with every request to this endpoint. Never Authorization or Content-Type.": "Valfritt. En header per rad med Name: value, skickas med varje förfrågan till denna slutpunkt. Aldrig Authorization eller Content-Type.",
 }
