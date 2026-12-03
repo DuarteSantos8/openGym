@@ -6073,4 +6073,7 @@ export default {
   "Yours. Pick it in the app on your phone: Settings, Look & Home, App icon.": "È tua. Sceglila nell’app sul telefono: Impostazioni, Aspetto e Home, Icona dell’app.",
   "Yours. Settings, Look & Home, App icon.": "È tua. Impostazioni, Aspetto e Home, Icona dell’app.",
   "openGym has a little sister. Food, supplements and body weight, on your own server like openGym, no ads, nobody reading along. It is in private beta, and you are early.": "openGym ha una sorellina. Cibo, integratori e peso corporeo, sul tuo server come openGym, senza pubblicità e senza nessuno che legga. È in beta privata, e tu sei tra i primi.",
+  // BYOK setup: a gateway that routes by header (#1292). The rules are the server's, so the words say what is refused.
+  "Extra headers": "Header aggiuntivi",
+  "Optional. One Name: value per line, sent with every request to this endpoint. Never Authorization or Content-Type.": "Facoltativo. Un'intestazione Nome: valore per riga, inviata con ogni richiesta a questo endpoint. Mai Authorization o Content-Type.",
 }
