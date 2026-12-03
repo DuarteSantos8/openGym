@@ -1006,6 +1006,22 @@ describe('body measurements across devices (#82)', () => {
 })
 
 describe('machineCodes', () => {
+  it('a reset with ids: an exercise it wiped keeps the codes linked after it, through the merge too', () => {
+    const stale = {
+      _ts: 300, workouts: [],
+      machineCodes: { '0150': ['t:OLD', 't:NEW'], '0200': ['t:OTHER'] },
+      machineCodeAt: { '0150': [['t:OLD', 100], ['t:NEW', 300]], '0200': [['t:OTHER', 100]] },
+    }
+    const ids = { machineCodes: ['0150'], machineCodeAt: ['0150'] }
+    const out = sinceReset(stale, 200, ids)
+    expect(out.machineCodes).toEqual({ '0150': ['t:NEW'], '0200': ['t:OTHER'] })   // 0200 was not wiped
+    expect(out.machineCodeAt['0150']).toEqual([['t:NEW', 300]])
+    const reset = { _ts: 250, workouts: [], resetAt: 200, resetIds: ids, machineCodes: {}, machineCodeAt: {} }
+    for (const merged of [mergeStates(reset, stale), mergeStates(stale, reset)]) {
+      expect(merged.machineCodes['0150']).toEqual(['t:NEW'])
+    }
+  })
+
   it('a reset from before ids were kept: codes linked or unlinked after it stay, older ones go', () => {
     const S = {
       machineCodes: { '0150': ['t:OLD', 't:NEW'], '0200': ['t:BARE'] },

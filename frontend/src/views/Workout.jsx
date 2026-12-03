@@ -1826,6 +1826,7 @@ function ActiveWorkout() {
       // Once a set of it is ticked it is part of the workout: Undo no longer takes it out.
       const there = now?.id === activeId ? now.entries[plan.slot] : null
       if (there?.id !== exId || entryProgress(there) !== 'todo') return
+      scanFreesIndices()
       removeActiveExercise(plan.slot)
       update(s => { if (s.active) s.active.cur = Math.min(prevCur, s.active.entries.length - 1) })
     } })

@@ -195,6 +195,22 @@ describe('Scan a machine in the workout', () => {
     expect(useUI.getState().work).toBeNull()
   })
 
+  it('Undo of an added exercise hands a hold running on another one its time back', async () => {
+    mount([entry(A_ID, true), entry(B_ID)], 0)
+    await scan(E_ID)
+    expect(ids()).toEqual([A_ID, E_ID, B_ID])
+    const holdWrite = vi.fn(elapsed => {
+      useStore.getState().update(s => { s.active.entries[2].sets[0].sec = elapsed })
+    })
+    act(() => useUI.getState().startWork(30, 'Hold', holdWrite, { idx: 2, i: 0, id: B_ID }))
+    act(() => vi.advanceTimersByTime(4_000))
+    undo()
+    expect(holdWrite).toHaveBeenCalledTimes(1)
+    expect(holdWrite.mock.calls[0][0]).toBe(4)
+    expect(ids()).toEqual([A_ID, B_ID])
+    expect(active().entries[1].sets[0].sec).toBe(4)
+  })
+
   it('a count-in stops when a scan moves or adds an exercise', async () => {
     mount([entry(A_ID), entry(B_ID), entry(C_ID)], 0)
     act(() => useUI.getState().startCountIn({ idx: 0, i: 0, id: A_ID, label: 'Hold' }))
