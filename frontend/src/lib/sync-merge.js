@@ -1166,7 +1166,14 @@ export function stampReplace(next, others = [], now = Date.now()) {
       if (others.some(o => isMap(o?.[f]) && k in o[f] && !sameJSON({ ...o[f][k], _ts: 0 }, { ...v, _ts: 0 }))) v._ts = Math.max(stampOf(v), now)
     }
   }
-  // A machine code the replaced copies had and the backup does not is unlinked at `now`.
+  // The replaced copies' code records stay (an unlink with no code left to show is still one, and
+  // a device that missed it would bring the code back); the later of each code's stamps, so the
+  // backup's own links, restored at `now`, win. Then a machine code the replaced copies had and
+  // the backup does not is unlinked at `now`.
+  for (const o of others) {
+    if (!isMap(o?.machineCodeAt)) continue
+    next.machineCodeAt = mergeMachineCodes({ machineCodeAt: next.machineCodeAt }, { machineCodeAt: o.machineCodeAt }).machineCodeAt
+  }
   for (const o of others) {
     const at = stampCodes(o?.machineCodes, next.machineCodes, next.machineCodeAt, now, { added: false })
     if (at) next.machineCodeAt = at

@@ -9,6 +9,7 @@ vi.mock('./useUI.js', () => ({ useUI: { getState: () => ({ toast: vi.fn() }) } }
 
 import { api } from '../lib/api.js'
 import { DEF, useStore } from './useStore.js'
+import { mergeStates } from '../lib/sync-merge.js'
 
 const clone = v => JSON.parse(JSON.stringify(v))
 const gym = machines => ({ id: 'gym', name: 'Gym', equipment: ['leverage machine', 'sled machine'], accV: 2, ...(machines ? { machines } : {}) })
@@ -35,5 +36,34 @@ describe('machine kinds in a backup', () => {
     useStore.setState({ S: clone(DEF), user: null, ready: true })
     useStore.getState().importBackup({ ...clone(BACKUP), equipProfiles: [{ ...gym(), machines: 'leg-press' }, { ...gym(), id: 'g2', machines: [{}, 'nope'] }] })
     for (const p of useStore.getState().S.equipProfiles) expect(profileMachines(p)).toEqual([])
+  })
+})
+
+describe('machine codes in a backup', () => {
+  const unlinked = { ...clone(DEF), _ts: 300, machineCodes: {}, machineCodeAt: { bench: [['t:A', -300]] } }
+  const backup = { ...clone(DEF), _ts: 50, machineCodes: { bench: ['t:A'] } }
+  const codes = () => (useStore.getState().S.machineCodes.bench || []).slice().sort()
+
+  it('"Merge them in" brings a backup\'s code back over a later unlink, and the server\'s code stays', () => {
+    localStorage.setItem('gym_sync', JSON.stringify({ rev: 6, ts: 300 }))
+    useStore.setState({ S: clone(unlinked), user: { id: 'u1' }, ready: true, sync: { offline: false, pending: false, lastSynced: 0 } })
+    const server = { ...clone(DEF), _ts: 300, machineCodes: { bench: ['t:B'] }, machineCodeAt: { bench: [['t:A', -300], ['t:B', 100]] }, _rev: 7 }
+    useStore.getState().importBackup(clone(backup), { mergeWith: { state: server, rev: 7 } })
+    expect(codes()).toEqual(['t:A', 't:B'])
+  })
+
+  it('"Merge them in" without an account brings it back too', () => {
+    useStore.setState({ S: clone(unlinked), user: null, ready: true })
+    useStore.getState().importBackup(clone(backup), { mergeWith: { device: true } })
+    expect(codes()).toEqual(['t:A'])
+  })
+
+  it('a replace keeps an unlink on record, so a device that missed it cannot bring the code back', () => {
+    useStore.setState({ S: clone(unlinked), user: null, ready: true })
+    useStore.getState().importBackup({ ...clone(DEF), _ts: 50 })
+    const S = useStore.getState().S
+    expect(S.machineCodeAt.bench).toEqual([['t:A', -300]])
+    const stale = { ...clone(DEF), _ts: 100, machineCodes: { bench: ['t:A'] }, machineCodeAt: { bench: [['t:A', 100]] } }
+    expect(mergeStates(S, stale).machineCodes.bench || []).toEqual([])
   })
 })
