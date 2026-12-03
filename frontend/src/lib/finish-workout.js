@@ -171,9 +171,10 @@ export function buildCompletedWorkout(active, { end = Date.now(), prs = [], snap
   const logged = new Set(entries.map(e => e.rid).filter(Boolean))
   const carried = [...logged].filter(rid => !planned.includes(rid))
   const routineIds = carried.length ? [...carried, ...planned.filter(rid => logged.has(rid))] : planned
-  // The name follows, unless the lifter renamed the session.
+  // The name follows, unless the lifter renamed the session (`customName`, the same flag adding
+  // a routine mid-session checks).
   let name = active.name
-  if (carried.length && typeof nameFor === 'function' && name === nameFor(planned)) name = nameFor(routineIds) || name
+  if (carried.length && typeof nameFor === 'function' && !active.customName) name = nameFor(routineIds) || name
   // Legacy `w.excludeFromProgression` mirror: kept for older builds and external readers, but
   // it only makes sense when the *whole* session is excluded. Derived from the completed
   // entries, not read from `active` (which no longer carries the flag). A mixed session omits

@@ -143,9 +143,24 @@ describe('completed workout boundary', () => {
     })
 
     it('leaves a name the lifter gave the session alone', () => {
-      const w = buildCompletedWorkout({ ...session([{ id: '0025', rid: 'A', sets: set }]), name: 'Evening' }, { nameFor })
+      const w = buildCompletedWorkout({ ...session([{ id: '0025', rid: 'A', sets: set }]), name: 'Evening', customName: true }, { nameFor })
       expect(w.routineIds).toEqual(['A'])
       expect(w.name).toBe('Evening')
+    })
+
+    it('names a leftovers-only session after the leftovers that were done', () => {
+      // Started from leftovers alone: no routine of today's, named after both leftover routines.
+      const w = buildCompletedWorkout({ ...session([
+        { id: '0025', rid: 'A', sets: set },
+        { id: '0047', rid: 'B', sets: [{ done: false, w: 40, r: 10 }] },
+      ]), routineIds: [], name: 'Push + Pull' }, { nameFor })
+      expect(w.routineIds).toEqual(['A'])
+      expect(w.name).toBe('Push')
+    })
+
+    it('renames even when today\'s routine was renamed after the session started', () => {
+      const w = buildCompletedWorkout(session([{ id: '0025', rid: 'A', sets: set }]), { nameFor: ids => ids.map(id => ({ A: 'Push', B: 'Back' })[id]).join(' + ') || null })
+      expect(w.name).toBe('Push')
     })
 
     it('changes nothing for a session without leftovers', () => {
