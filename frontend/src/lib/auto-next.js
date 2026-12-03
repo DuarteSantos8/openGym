@@ -11,6 +11,8 @@
 // (`autoNextExercise !== false`). A value this app never writes therefore reads as the default
 // rather than as off, so a half-written profile cannot quietly disable a feature it never disabled.
 export function autoNextMode(value) {
+  // 'off' is what the row calls the setting, `false` is what it stores: both mean off, so a profile
+  // edited by hand to the name it sees on screen gets what it asks for rather than the default.
   if (value === false || value === 'off') return 'off'
   if (value === 'now') return 'now'
   return 'rest'

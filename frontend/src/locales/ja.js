@@ -5997,5 +5997,5 @@ export default {
   "Move to the next exercise": "次の種目へ進む",
   "In Cards, the next exercise comes up without a tap. Hands stay on the chalk.": "カード表示では、タップしなくても次の種目が表示されます。手はチョークを握ったまま。",
   "When the rest ends": "休憩が終わったら",
-  "Right away": "すぐ",
+  "Right away": "すぐに",
 }

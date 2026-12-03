@@ -2434,8 +2434,10 @@ function ActiveWorkout() {
       // with three exercises catches that. The rest keeps counting below the moved marker either
       // way: it belongs to the exercise that started it (timer.forIdx, and startRest is called with
       // this index below), so Skip and the +/- 15 s still aim at the one just finished. When that
-      // rest runs out, advanceAfterTimedRest finds `cur` outside its unit and returns nothing, so
-      // the move cannot happen twice.
+      // rest runs out, advanceAfterTimedRest only moves while `cur` still sits in the unit the rest
+      // was for, and this move has just taken it out of it — so the move does not repeat. The one
+      // way back in is the lifter pressing Prev, and then moving on again when the rest ends is what
+      // timed units have done since #532, with this setting or without it.
       const moveNow = !focusMode && autoNextMode(useStore.getState().S.autoNextExercise) === 'now'
       if ((collapseOn || moveNow) && freshUnitDone && nextUnit && freshUnit?.includes(fresh.cur)) {
         revealCur.current = true
