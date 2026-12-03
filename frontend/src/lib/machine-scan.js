@@ -3,7 +3,7 @@ import { entryProgress } from './exercise-chips.js'
 import { canonicalExId } from './exercises.js'
 
 // Where an exercise scanned from a machine code goes in the workout in progress. Pure: the
-// workout screen applies the answer (see moveActiveWorkoutUnitTo for the move).
+// workout screen applies the answer (see moveActiveWorkoutUnitToSlot for the move).
 
 // An entry logged under a drawing id (EXALIAS) is that exercise.
 const sameEx = (a, b) => a === b || canonicalExId(a) === canonicalExId(b)

@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest'
 import { scanSlot, scanInWorkout, pickForScan } from './machine-scan.js'
-import { moveActiveWorkoutUnitTo } from './active-workout-order.js'
+import { moveActiveWorkoutUnitToSlot } from './active-workout-order.js'
 import { EXALIAS } from './exercises-data.js'
 import { EXIDX } from './exercises.js'
 
@@ -53,25 +53,25 @@ describe('scanInWorkout', () => {
   })
 })
 
-describe('moveActiveWorkoutUnitTo', () => {
+describe('moveActiveWorkoutUnitToSlot', () => {
   it('moves a whole superset when one member is scanned', () => {
     const A = { cur: 0, entries: [ex('A', 1, 3), ex('B', 0, 3), ex('C', 0, 3, 's2'), ex('D', 0, 3, 's2')] }
-    const r = moveActiveWorkoutUnitTo(A, 3, 1)
+    const r = moveActiveWorkoutUnitToSlot(A, 3, 1)
     expect(A.entries.map(e => e.id)).toEqual(['A', 'C', 'D', 'B'])
     expect(r.indices).toEqual([0, 2, 3, 1])
     expect(A.cur).toBe(2)
   })
   it('moves later, slot counted before the move', () => {
     const A = { cur: 0, entries: [ex('A', 0, 1), ex('B', 0, 1), ex('C', 0, 1)] }
-    const r = moveActiveWorkoutUnitTo(A, 0, 3)
+    const r = moveActiveWorkoutUnitToSlot(A, 0, 3)
     expect(A.entries.map(e => e.id)).toEqual(['B', 'C', 'A'])
     expect(r.indices).toEqual([1, 2, 0])
     expect(A.cur).toBe(2)
   })
   it('returns null when the order would not change', () => {
     const A = { cur: 0, entries: [ex('A', 0, 1), ex('B', 0, 1)] }
-    expect(moveActiveWorkoutUnitTo(A, 1, 1)).toBe(null)
-    expect(moveActiveWorkoutUnitTo(A, 1, 2)).toBe(null)
+    expect(moveActiveWorkoutUnitToSlot(A, 1, 1)).toBe(null)
+    expect(moveActiveWorkoutUnitToSlot(A, 1, 2)).toBe(null)
   })
 })
 
