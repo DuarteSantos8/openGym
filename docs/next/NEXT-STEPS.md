@@ -60,6 +60,8 @@ The [combined Linux CI run](https://github.com/sorensadrgit-art/openGym/actions/
 tested the combined tree. The follow-up for the remaining local Windows WebKit navigation
 failure is #182.
 
+**Superseded branches: do not merge (reviewed 2026-12-02).** PR #180 integrated #174, #175, #178 and #179, including their push-teardown, mannequin fallback, hydration, activity-import and Advent search changes. The two-dot comparison against `dea7c8c4a` compares branch snapshots, not the result of a three-way merge; it does not prove that merging would delete the main-only changes. The old branches are redundant or conflict with reviewed integration work. #174 also contains duplicate test declarations and must not be merged as-is. Preserve the two useful Advent search assertions in this PR; #177 is merged. Close superseded branches without deleting them after checking their remaining changes. #176 is the separate acceptance-documentation proposal; #182 carries the navigation-sync follow-up. No release or deployment is implied.
+
 The earlier combined Windows QA run reported 11,315 frontend passes and 18 failures in portability-sensitive suites, and 227 browser passes, two WebKit failures and three skips. The guest sign-in and learn-ladders failures remain browser observations at that revision. The per-PR Linux runs and isolated retries do not establish an exact-candidate pass.
 
 Hosted acceptance, physical Safari and phone/desktop sync, native-language review and core design sign-off remain open. The owner reviews the merged revision before deciding on a baseline tag or any production promotion.

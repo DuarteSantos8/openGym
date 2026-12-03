@@ -147,6 +147,25 @@ describe('the first-run question waits for an idle app', () => {
     expect(tourState()).toEqual({ kind: 'offer' })
   })
 
+  it('does not open or mark the optional question asked when its chunk fails offline', async () => {
+    const asked = vi.fn()
+    const preload = vi.fn().mockRejectedValue(new Error('Importing a module script failed.'))
+    stop = watchTourOffer({ preload, onAsked: asked })
+    await tick(OFFER_SETTLE_MS + 10)
+    expect(preload).toHaveBeenCalledTimes(1)
+    expect(tourState()).toBe(null)
+    expect(asked).not.toHaveBeenCalled()
+    expect(offerDue()).toEqual({ kind: 'offer' })
+    await tick(OFFER_QUIET_MS * 2)
+    expect(preload).toHaveBeenCalledTimes(1)
+    stop()
+    // A later start may load the optional chunk successfully; no offer was consumed.
+    stop = watchTourOffer({ preload: vi.fn().mockResolvedValue({}), onAsked: asked })
+    await tick(OFFER_SETTLE_MS + 10)
+    expect(tourState()).toEqual({ kind: 'offer' })
+    expect(asked).toHaveBeenCalledTimes(1)
+  })
+
   it('a tour closed halfway is offered to finish the same way', async () => {
     noteStep('lib-search')
     expect(offerDue()).toEqual({ kind: 'resume', at: 'lib-search' })
