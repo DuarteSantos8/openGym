@@ -409,7 +409,12 @@ function Shell() {
   useNfcTagLinks(setupDone)
   // A friend's routine link (components/RoutineShare.jsx): the same wait for the setup.
   useRoutineLinks(setupDone)
-  useTourOffer(setupDone, loadTour)
+  const tourPending = useTourOffer(setupDone, loadTour)
+  // Web route warming must not compete with first-run onboarding for the
+  // startup idle slot. Direct navigation still imports its route on demand.
+  useEffect(() => {
+    if (!MOBILE && setupDone && !tourPending && !tour) prefetchViews()
+  }, [setupDone, tourPending, tour])
   // The boot screen in index.html covers the start; it goes once there is something to show.
   useEffect(() => { if (ready || authed) hideBoot() }, [ready, authed])
   if (!ready && !authed) return (
@@ -548,7 +553,7 @@ export default function App() {
       m.tellLinkFailure({ arrival: oidcArrival(), guest: st.isGuest(), label: oidcLabel(st.config), toast: msg => useUI.getState().toast(msg), clear: clearOidcArrival })
     }, () => {})
   }, [ready])
-  useEffect(() => { prefetchViews() }, [])
+  useEffect(() => { if (MOBILE) prefetchViews() }, [])
   // Android system back — sheet, then page, then press-again-to-exit (see lib/back.js)
   useEffect(() => {
     let stop = null, gone = false

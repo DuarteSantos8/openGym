@@ -112,7 +112,7 @@ export function watchTourOffer({ onAsked, preload, settle = OFFER_SETTLE_MS } = 
   return stop
 }
 
-/** App's side: asks once per start, after the first setup (`ready`), in the first idle moment. */
+/** Ask once per start in the first idle moment; return whether the offer is due. */
 export function useTourOffer(ready, preload) {
   const asked = useRef(false)
   const S = useStore(s => s.S)
@@ -122,4 +122,5 @@ export function useTourOffer(ready, preload) {
     if (!due || asked.current) return
     return watchTourOffer({ onAsked: () => { asked.current = true }, preload })
   }, [due, synced])
+  return due
 }

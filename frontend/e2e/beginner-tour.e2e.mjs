@@ -1,5 +1,25 @@
 import { test, expect, enterAsGuest, seedOnNextLoad } from './fixtures.mjs'
 
+test('first-run onboarding takes priority over warming other screens', async ({ page }) => {
+  await enterAsGuest(page)
+  await seedOnNextLoad(page, () => {
+    localStorage.removeItem('gym_tour_v1')
+    // Simulate an idle slot before the offer's settle timer expires.
+    window.requestIdleCallback = callback => setTimeout(callback, 0)
+  })
+  const warmed = []
+  page.on('request', request => {
+    if (/\/assets\/Library-[^/]+\.js$/.test(new URL(request.url()).pathname)) warmed.push(request.url())
+  })
+  await page.reload()
+  const dialog = page.getByRole('dialog', { name: 'Want a 1-minute tour?' })
+  await expect(dialog.getByRole('button', { name: 'Show me' })).toBeVisible()
+  expect(warmed, 'speculative Library requests before the onboarding response').toEqual([])
+  await dialog.getByRole('button', { name: 'Skip' }).click()
+  await expect(dialog).toHaveCount(0)
+  await expect.poll(() => warmed.length, { message: 'route warming resumes after Skip' }).toBeGreaterThan(0)
+})
+
 test('beginner completes the eight stops by keyboard and can replay from Settings', async ({ page }) => {
   await enterAsGuest(page)
   await seedOnNextLoad(page, () => {

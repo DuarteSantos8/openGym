@@ -26,9 +26,13 @@ the full [GitHub Tests workflow](https://github.com/sorensadrgit-art/openGym/act
   cutover/rollback runbooks in docs/deployment/.
 
 **Genuinely open (agent-executable):**
-1. Verify the final merge of the web navigation follow-up (#182) and record its exact SHA and
-   full frontend and browser results.
-2. Run hosted acceptance when disposable QA sessions are available. See the
+1. Post-merge [Linux Tests](https://github.com/sorensadrgit-art/openGym/actions/runs/47021321379)
+   passed on #182 merge `890d63066c1eca560504e74ac09e7ab9dee88875`, including the frontend,
+   API, MCP and all four browser shards. The exact-candidate Windows Chromium/WebKit
+   evidence is still required by the [web baseline gate](../acceptance/WEB-BASELINE.md).
+2. Verify the web-first Tour priority follow-up without losing the optional-import protection
+   from #181 or the visibility/pagehide sync behavior from #182.
+3. Run hosted acceptance when disposable QA sessions are available. See the
    [release candidate record](../acceptance/WEB-RELEASE-CANDIDATE.md) for its gates.
 
 Hydration, FIT/GPX/TCX import-to-history, and the mannequin guide fallback landed in #180.
