@@ -4471,6 +4471,9 @@ export const PT_BR_OVERRIDES = {
   "{0} line still needs a look.": "{0} linha ainda precisa de uma olhada.",
   "{0} lines still need a look.": "{0} linhas ainda precisam de uma olhada.",
   "Save workout": "Salvar treino",
+  'Tab bar': 'Barra de abas',
+  'Bottom': 'Embaixo',
+  'Automatic: on the right when the screen is wider than it is tall, like a phone on its side.': 'Automática: à direita quando a tela é mais larga do que alta, como um celular na horizontal.',
 }
 
 export default { ...pt, ...PT_BR_OVERRIDES }
