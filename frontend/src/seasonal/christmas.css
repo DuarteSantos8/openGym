@@ -290,9 +290,11 @@
 .xm-hang-w .xm-hangthread{left:5.5px}
 .xm-hang-w .xm-baublesvg{width:12px;height:15px}
 
-/* The rest bar: two flakes drifting along its top edge, under its clock and buttons. */
-#timer > .xm-restflakes{position:absolute;left:0;right:0;top:3px;height:10px;z-index:-1;pointer-events:none;overflow:hidden}
-.xm-restlane{position:absolute;inset:0;opacity:0;animation:xm-restcross 5.4s linear .4s 1 both}
+/* The rest bar: two flakes drifting along its top edge, under its clock and buttons. They clip to
+   the timer's own box and corners (border-radius:inherit), so they stay inside it while the star
+   keeps the timer from clipping (below). */
+#timer > .xm-restflakes{position:absolute;inset:0;border-radius:inherit;z-index:-1;pointer-events:none;overflow:hidden}
+.xm-restlane{position:absolute;left:0;right:0;top:3px;height:10px;opacity:0;animation:xm-restcross 5.4s linear .4s 1 both}
 .xm-restlane.xm-rl1{animation-delay:1.8s;animation-duration:6.6s}
 .xm-restflake{position:absolute;left:0;top:0;width:10px;height:10px;animation:xm-spin 5.4s linear 1}
 .xm-rl1 .xm-restflake{width:8px;height:8px;top:1px}
@@ -542,11 +544,24 @@
 .xm-wlights .xm-bulb{width:4px;height:6px;margin-left:-2px;animation-iteration-count:8}
 .xm-wlights.xm-still .xm-bulb{animation:none}
 
-/* The star that rides the rest bar's progress. */
-#timer > .xm-reststar{position:absolute;left:0;right:0;top:-5px;height:12px;z-index:-1;pointer-events:none;
-  transform:translateX(calc((var(--rest-p, 1) * 100%) - 6px));transition:transform 1s linear}
-[dir="rtl"] #timer > .xm-reststar{transform:translateX(calc((var(--rest-p, 1) * -100%) + 6px))}
-.xm-reststar-i{position:absolute;left:0;top:0;width:12px;height:12px}
+/* The star that rides the rest bar's progress: its middle on the bar's 3 px line, over the bar.
+   Its top stands above the timer's top edge, so while it shows the timer does not clip, and the
+   bar clips itself to the timer's top corners instead (16 px floating, 22 px docked, as in
+   index.css; the shape runs 40 px below the bar, or its corners would shrink to fit 3 px). As a
+   rest starts or ends, the star waits where the middle of the line meets the corner's curve
+   (--xm-star-in: 9 px in from the edge with 16 px corners, 14 px with 22 px), so it stays on the
+   line, and on the screen when the docked bar runs edge to edge. It steps back with the bar when
+   the rest is paused, and goes once the bar is empty (Ready). */
+[data-season="christmas"] #timer:has(> .xm-reststar){overflow:visible}
+[data-season="christmas"] #timer:has(> .xm-reststar) > .bar{clip-path:inset(0 0 -40px round var(--r-lg) var(--r-lg) 0 0)}
+[data-season="christmas"] body.no-tabbar #timer:has(> .xm-reststar) > .bar{clip-path:inset(0 0 -40px round var(--r-xl) var(--r-xl) 0 0)}
+#timer > .xm-reststar{position:absolute;left:0;right:0;top:-4.5px;height:12px;z-index:1;pointer-events:none;--xm-star-in:9px;
+  transform:translateX(clamp(var(--xm-star-in) - 6px, var(--rest-p, 1) * 100% - 6px, 100% - var(--xm-star-in) - 6px));transition:transform 1s linear}
+body.no-tabbar #timer > .xm-reststar{--xm-star-in:14px}
+[dir="rtl"] #timer > .xm-reststar{transform:translateX(clamp(var(--xm-star-in) + 6px - 100%, var(--rest-p, 1) * -100% + 6px, 6px - var(--xm-star-in)))}
+.xm-reststar-i{position:absolute;inset-inline-start:0;top:0;width:12px;height:12px}
+#timer.paused > .xm-reststar{opacity:.5}
+#timer.ready > .xm-reststar{opacity:0}
 .xm-reststar svg{display:block;width:100%;height:100%;fill:var(--xm-gold);filter:drop-shadow(0 0 3px rgba(255,204,77,.8))}
 
 /* Snow settling on the top edges of the cards. */
