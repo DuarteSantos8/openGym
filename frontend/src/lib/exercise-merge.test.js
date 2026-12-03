@@ -185,6 +185,42 @@ describe('a merge on one device, a workout on another', () => {
     }
   })
 
+  test('a code the source linked again before the target unlinked it stays off the target', () => {
+    const base = { ...state(), machineCodes: { [CUSTOM]: ['t:A'] }, machineCodeAt: { [CUSTOM]: [['t:A', 1000]] } }
+    const phone = clone(base)
+    let prev = clone(phone)
+    mergeExercise(phone, CUSTOM, BENCH, { now: 5000 })
+    stampChange(prev, phone, 5000)
+    phone._ts = 5000
+    // the tablet, before it heard of the merge, unlinks t:A from the source and links it again
+    const tablet = clone(base)
+    prev = clone(tablet)
+    tablet.machineCodes = {}
+    stampChange(prev, tablet, 5500)
+    prev = clone(tablet)
+    tablet.machineCodes = { [CUSTOM]: ['t:A'] }
+    stampChange(prev, tablet, 6000)
+    tablet._ts = 6000
+    // the phone then unlinks t:A from the bench
+    prev = clone(phone)
+    phone.machineCodes = {}
+    stampChange(prev, phone, 7000)
+    phone._ts = 7000
+    for (const merged of [mergeStates(phone, tablet), mergeStates(tablet, phone)]) {
+      expect(merged.machineCodes[CUSTOM]).toBeUndefined()
+      expect(merged.machineCodes[BENCH] || []).toEqual([])
+      // and the decision travels on: a copy that still lists t:A on the source does not bring it back
+      expect(mergeStates(merged, tablet).machineCodes[BENCH] || []).toEqual([])
+    }
+  })
+
+  test('a code the source linked again after the target unlinked it moves', () => {
+    const S = { ...state(), exMerged: { [CUSTOM]: { into: BENCH, _ts: 5000 } }, machineCodes: { [CUSTOM]: ['t:A'] }, machineCodeAt: { [CUSTOM]: [['t:A', 8000]], [BENCH]: [['t:A', -7000]] } }
+    applyExerciseMerges(S)
+    expect(S.machineCodes).toEqual({ [BENCH]: ['t:A'] })
+    expect(S.machineCodeAt).toEqual({ [BENCH]: [['t:A', 8000]] })
+  })
+
   test('applyExerciseMerges leaves a copy without merges alone', () => {
     const S = state()
     expect(applyExerciseMerges(S)).toBe(0)

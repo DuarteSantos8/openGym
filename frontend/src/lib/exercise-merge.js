@@ -162,14 +162,28 @@ function redirect(S, fromId, toId, { stamp = false, now = Date.now() } = {}) {
 }
 
 // Machine codes (lib/machine-codes.js): the target's own first, then the source's, each once.
-// Here and not there, since machine-codes.js reads mergedInto from this file.
+// Here and not there, since machine-codes.js reads mergedInto from this file. The per-code stamps
+// (sync-merge.js machineCodeAt) move too, the later of each code's: a source code the target
+// unlinked later stays off it, though a device that missed the merge linked it again meanwhile.
+const codeStamps = (at, ex) => new Map(list(at[ex]).filter(p => Array.isArray(p) && typeof p[0] === 'string' && Number(p[1])).map(p => [p[0], Number(p[1])]))
+// The later of two stamps by time; at the same time, the link (sync-merge.js laterCode).
+const laterCode = (a, b) => (Math.abs(b) > Math.abs(a) || (Math.abs(b) === Math.abs(a) && b > a) ? b : a)
 function moveMachineCodes(S, fromId, toId) {
-  if (!isMap(S.machineCodes) || !Object.hasOwn(S.machineCodes, fromId)) return
-  const m = { ...S.machineCodes }
-  const joined = [...new Set([...list(m[toId]), ...list(m[fromId])])]
+  const codes = isMap(S.machineCodes) ? S.machineCodes : {}, at = isMap(S.machineCodeAt) ? S.machineCodeAt : {}
+  if (!Object.hasOwn(codes, fromId) && !Object.hasOwn(at, fromId)) return
+  const stamp = codeStamps(at, toId)
+  for (const [c, v] of codeStamps(at, fromId)) stamp.set(c, stamp.has(c) ? laterCode(stamp.get(c), v) : v)
+  const m = { ...codes }
+  const joined = [...new Set([...list(m[toId]), ...list(m[fromId])])].filter(c => !((stamp.get(c) || 0) < 0))
   delete m[fromId]
   if (joined.length) m[toId] = joined
+  else delete m[toId]
   S.machineCodes = m
+  if (!Object.hasOwn(at, fromId)) return
+  const a = { ...at }
+  delete a[fromId]
+  if (stamp.size) a[toId] = [...stamp].map(([c, v]) => [c, v])
+  S.machineCodeAt = a
 }
 
 /**
