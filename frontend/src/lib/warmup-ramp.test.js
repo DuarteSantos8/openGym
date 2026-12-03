@@ -278,9 +278,16 @@ describe('fixed weights of your own', () => {
     const entry = buildSessionEntries(S, r)[0]
     expect(pairs(entry.sets)).toEqual([[80, 12]])
     expect(entry.sets.filter(x => !isWarmupRow(x)).map(x => x.w)).toEqual([117.5, 117.5])
-    // How many warm-ups the block built goes with the session; only a block of your own says.
-    expect(entry.target.warmupCount).toBe(1)
+    // How many warm-ups the block built, and on what, goes with the session; only a block of your own says.
+    expect(entry.target).toMatchObject({ weight: 110, warmupCount: 1, warmupWork: 117.5 })
+    expect(planned(state(), cfg(SQUAT, { warmup: 'auto', warmupWork: 99 })).target).not.toHaveProperty('warmupWork')
     expect(planned(state(), cfg(SQUAT, { warmup: 'auto' })).target.warmupCount).toBeUndefined()
+  })
+  it('a pyramid stamps the weight its first set opens at, which its warm-ups are built on', () => {
+    const e = planned(state(), cfg(SQUAT, { pyramid: [8, 6, 4], pyramidWeight: [60, 70, 80], warmup: 'own', warmupRows: [{ wf: 40, r: 5 }] }))
+    expect(e.sets.filter(x => !isWarmupRow(x)).map(x => x.w)).toEqual([60, 70, 80])
+    expect(e.sets.filter(isWarmupRow).map(x => x.w)).toEqual([40])
+    expect(e.target).toMatchObject({ weight: 100, warmupWork: 60 })
   })
   it('saving today’s warm-ups keeps a fixed row at the weight you changed it to', () => {
     const rows = [
@@ -328,6 +335,8 @@ describe('fixed weights of your own', () => {
     const row = withShare({ wf: 80, r: 12 }, 117.5, { grid: 2.5 })
     expect(pairs(rungRows([{ wp: row.wp, r: row.r }], { work: 117.5, grid: 2.5 }))).toEqual([[80, 12]])
     expect(sameOwnRows([{ wf: 80, wp: 68, r: 12 }], [{ wf: 80, wp: 69, r: 12 }])).toBe(true)
+    expect(sameOwnRows([{ wp: 60, r: 3 }, { wf: 50, wp: 50, r: 8 }], [{ wf: 50, wp: 42, r: 8 }, { wp: 60, r: 3 }])).toBe(true)
+    expect(sameOwnRows([{ wp: 40, r: 5 }, { wp: 40, r: 5 }, { wp: 60, r: 3 }], [{ wp: 40, r: 5 }, { wp: 60, r: 3 }, { wp: 60, r: 3 }])).toBe(false)
   })
   it('switching a row keeps what it weighs today, and back and forth comes home', () => {
     const at = { work: 117.5, grid: 2.5 }

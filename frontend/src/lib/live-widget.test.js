@@ -12,6 +12,7 @@ const T = await import('./live-tiles.js')
 const J = await import('./live-adjust.js')
 const LL = await import('./live-layout.js')
 const G = await import('./live-glance.js')
+const { ownRowsFromSession } = await import('./warmup-ramp.js')
 
 const set = (over = {}) => ({ w: 60, r: 8, done: false, ...over })
 const entry = (id, sets, over = {}) => ({ id, target: { mode: 'reps', restSec: 120 }, sets, ...over })
@@ -179,6 +180,17 @@ describe('the buttons, from any surface', () => {
     expect(LA.applyLiveEvents([ev, ev], box.st)).toEqual(['n1', 'n1'])
     expect(box.S.active.entries[0].sets[0].w).toBe(82.5)
     expect(LA.applyLiveEvents([ev], box.st)).toEqual(['n1'])
+  })
+  it('a weight stepped on a fixed warm-up is kept as yours, on one side of a per-side one too; reps alone leave its weight its own', () => {
+    const warm = (w, more) => ({ w, r: 5, done: false, phase: 'warmup', warmup: true, wf: w, ...more })
+    const side = w => ({ w, r: 5, done: false })
+    const s = S({ id: 'w', entries: [entry('0025', [warm(40), warm(20, { wf: 15 }), warm(15, { sides: { L: side(15), R: side(15) } }), set()])] })
+    expect(LA.applyAdjust(s, 0, 0, 'w', 42.5)).toBe(true)
+    expect(LA.applyAdjust(s, 0, 1, 'r', 8)).toBe(true)
+    expect(LA.applyAdjust(s, 0, 2, 'w', 17.5)).toBe(true)
+    const sides = s.active.entries[0].sets[2]
+    expect([sides.sides.L.weightOrigin, sides.sides.R.weightOrigin, sides.weightOrigin]).toEqual(['manual', undefined, undefined])
+    expect(ownRowsFromSession(s.active.entries[0].sets, 20, 2.5).map(x => [x.wf, x.r])).toEqual([[42.5, 5], [15, 8], [17.5, 5]])
   })
   it('leaves a logged set alone and refuses junk numbers', () => {
     const box = mk()

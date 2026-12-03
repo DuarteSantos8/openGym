@@ -10,6 +10,10 @@ import Workout, { _resetHintQuiet } from './Workout.jsx'
 import { DEF, useStore } from '../store/useStore.js'
 import { useUI } from '../store/useUI.js'
 import { applyEvents, _resetWatchSync } from '../lib/watch-sync.js'
+import { ownRowsFromSession } from '../lib/warmup-ramp.js'
+import { liveReramp } from '../lib/history.js'
+import { isWarmupRow } from '../lib/workout-model.js'
+import { withExUnit, storedWeight } from '../lib/ex-unit.js'
 
 vi.mock('../lib/sound.js', () => ({ prepareAudio: vi.fn(), beep: vi.fn(), chime: vi.fn(), vibrate: vi.fn(), alertBuzz: vi.fn(), unlock: vi.fn() }))
 vi.mock('../lib/api.js', () => ({ api: vi.fn(() => Promise.resolve({})), beacon: vi.fn(), appBase: () => '/' }))
@@ -151,6 +155,47 @@ describe('sets of every kind from the watch', () => {
     // the same side again changes nothing
     act(() => { applyEvents([{ id: 'r2', type: 'setDone', wid: 'w-watch', exId: 'split', entryIdx: 0, setIdx: 0, side: 'R', w: 20, r: 7, at: 20 }], () => useStore.getState()) })
     expect(useStore.getState().S.active.entries[0].sets[0].sides.R.done).toBe(true)
+  })
+
+  it('a fixed warm-up whose weight was changed on the watch is kept at that weight, one only ticked at its own', () => {
+    const warm = (w, more) => ({ w, r: 5, done: false, phase: 'warmup', warmup: true, wf: w, ...more })
+    const side = w => ({ w, r: 5, done: false })
+    load([{ id: '0025', target: { sets: 1, reps: 8, weight: 60 }, sets: [warm(40), warm(20, { wf: 15 }), warm(35, { sides: { L: side(35), R: side(35) } }), { w: 60, r: 8, done: false }] }])
+    act(() => { applyEvents([
+      { id: 'a', type: 'setDone', wid: 'w-watch', exId: '0025', entryIdx: 0, setIdx: 0, w: 45, r: 5, at: 10 },
+      { id: 'b', type: 'setDone', wid: 'w-watch', exId: '0025', entryIdx: 0, setIdx: 1, w: 20, r: 8, at: 20 },
+      { id: 'c', type: 'setDone', wid: 'w-watch', exId: '0025', entryIdx: 0, setIdx: 2, side: 'L', w: 37.5, r: 5, at: 30 },
+    ], () => useStore.getState()) })
+    const rows = ownRowsFromSession(useStore.getState().S.active.entries[0].sets, 20, 2.5)
+    expect(rows.map(x => [x.wf, x.r])).toEqual([[45, 5], [15, 8], [37.5, 5]])
+  })
+
+  it('a fixed warm-up the watch changed keeps that weight when it is unticked here and the work set goes lighter', () => {
+    load([{ id: '0025', target: { sets: 1, reps: 8, weight: 60 }, sets: [{ w: 40, r: 5, done: false, phase: 'warmup', warmup: true, wf: 40 }, { w: 60, r: 8, done: false }] }])
+    act(() => { applyEvents([{ id: 'u', type: 'setDone', wid: 'w-watch', exId: '0025', entryIdx: 0, setIdx: 0, w: 42.5, r: 5, at: 10 }], () => useStore.getState()) })
+    act(() => container.querySelector('button[aria-label^="Warm-up 1: Done"]').click())
+    expect(useStore.getState().S.active.entries[0].sets[0].done).toBe(false)
+    act(() => { useStore.getState().update(s => { const e = s.active.entries[0]; e.sets = liveReramp(e.sets.map(x => (isWarmupRow(x) ? x : { ...x, w: 35 })), 2.5) }) })
+    const sets = useStore.getState().S.active.entries[0].sets
+    expect(sets[0].w).toBe(42.5)
+    expect(ownRowsFromSession(sets, 20, 2.5)[0].wf).toBe(42.5)
+  })
+
+  it('in an exercise kept in lb on a kg profile, only a weight the watch changed is marked as typed', () => {
+    const S0 = { unit: 'kg', exUnit: withExUnit({}, '0025', 'lb', 1) }
+    const kg = lb => storedWeight(S0, '0025', lb)
+    const warm = (lb, more) => ({ w: kg(lb), r: 5, done: false, phase: 'warmup', warmup: true, wf: kg(lb), ...more })
+    const side = lb => ({ w: kg(lb), r: 5, done: false })
+    act(() => { useStore.getState().update(s => { s.exUnit = S0.exUnit; s.active.entries = [{ id: '0025', target: { sets: 1, reps: 8, weight: kg(135) }, sets: [warm(90), warm(95), warm(105, { sides: { L: side(105), R: side(105) } }), { w: kg(135), r: 8, done: false }] }] }) })
+    act(() => { applyEvents([
+      { id: 'a', type: 'setDone', wid: 'w-watch', exId: '0025', entryIdx: 0, setIdx: 0, w: 90, r: 6, at: 10 },
+      { id: 'b', type: 'setDone', wid: 'w-watch', exId: '0025', entryIdx: 0, setIdx: 1, w: 100, r: 5, at: 20 },
+      { id: 'c', type: 'setDone', wid: 'w-watch', exId: '0025', entryIdx: 0, setIdx: 2, side: 'L', w: 105, r: 4, at: 30 },
+    ], () => useStore.getState()) })
+    const sets = useStore.getState().S.active.entries[0].sets
+    expect([sets[0].weightOrigin, sets[1].weightOrigin, sets[2].sides.L.weightOrigin]).toEqual([undefined, 'manual', undefined])
+    expect(sets[0].w).toBe(kg(90))
+    expect(ownRowsFromSession(sets, 0, 2.5).map(x => [x.wf, x.r])).toEqual([[kg(90), 6], [kg(100), 5], [kg(105), 5]])
   })
 
   it('a hold: done with the seconds it lasted on the watch', () => {

@@ -5,10 +5,12 @@ import { describe, expect, it, beforeEach } from 'vitest'
 import { DEF, useStore } from '../store/useStore.js'
 import { EXDB } from './exercises-data.js'
 import { syncGymInventory, switchGym, copyInventory, reRoundOpenSets, gymView, sessionGymView, activeGym, INV_KEYS, workoutGymLabel } from './gym-inventory.js'
-import { inventoryFor, rowLoad, baseWeightFor, loadKindFor } from './plates.js'
+import { inventoryFor, rowLoad, baseWeightFor, loadKindFor, dropGrid } from './plates.js'
 import { dumbbellsOf, ownsNoDumbbells, stackOf, ownedWeightsFor } from './dumbbells.js'
 import { barTypeWeight } from './bar.js'
 import { mergeStates, stampChange } from './sync-merge.js'
+import { makeWorkAt, liveReramp, barFloor } from './history.js'
+import { makeSideSet } from './workout-model.js'
 import { buildCompletedWorkout } from './finish-workout.js'
 import { buildSnapshot } from './watch-sync.js'
 import * as coachPayload from '../../../api/coach/core/payload.js'
@@ -235,6 +237,110 @@ describe('mid-workout', () => {
       active: { id: 'a', entries: [{ id: BENCH, target: { sets: 3, reps: 5, weight: 60 }, sets: [{ w: 31, r: 8, done: false, phase: 'warmup', warmup: true, wf: 31 }, { w: 60, r: 5, done: false }] }] } }
     reRoundOpenSets(S)
     expect(S.active.entries[0].sets[0].w).toBe(31)
+  })
+
+  it('holds a fixed warm-up at the work set a switch rounds down, as a weight change mid-workout does', () => {
+    const warm = (w, wf) => ({ w, r: 3, done: false, phase: 'warmup', warmup: true, wf })
+    const S = { unit: 'kg', exWeights: {}, routines: [], workouts: [], week: {}, dayPlan: {}, plates: { kg: { 20: 2, 10: 2, 5: 2, _ts: 1 } },
+      active: { id: 'a', entries: [
+        { id: BENCH, target: { sets: 2, reps: 5, weight: 47.5 }, sets: [warm(47.5, 55), { w: 47.5, r: 5, done: false }] },
+        { id: BENCH, target: { sets: 2, reps: 5, weight: 47.5 }, sets: [warm(45, 45), { w: 47.5, r: 5, done: false }] },
+      ] } }
+    reRoundOpenSets(S)
+    for (const e of S.active.entries) expect(e.sets.map(s => s.w)).toEqual([40, 40])
+    expect(S.active.entries.map(e => e.sets[0].wf)).toEqual([55, 45])
+  })
+
+  it('keeps the open warm-ups lightest first when a switch rounds a share under a fixed one', () => {
+    const S = { unit: 'kg', exWeights: {}, routines: [], workouts: [], week: {}, dayPlan: {}, plates: { kg: { 20: 2, 10: 2, 5: 2, _ts: 1 } },
+      active: { id: 'a', entries: [{ id: BENCH, target: { sets: 2, reps: 5, weight: 47.5 }, sets: [
+        { w: 35, r: 5, done: false, phase: 'warmup', warmup: true, wf: 35 },
+        { w: 37.5, r: 3, done: false, phase: 'warmup', warmup: true, wp: 80 },
+        { w: 47.5, r: 5, done: false },
+      ] }] } }
+    expect(reRoundOpenSets(S)).toBe(3)
+    expect(S.active.entries[0].sets.map(s => s.w)).toEqual([30, 35, 40])
+  })
+
+  it('lifts a fixed warm-up under the new gym\'s heavier bar onto the bar', () => {
+    const S = { unit: 'kg', exWeights: {}, routines: [], workouts: [], week: {}, dayPlan: {},
+      plates: { kg: { 20: 2, 10: 2, 5: 2, 2.5: 2, _ts: 1 } }, barDefaults: { kg: { barbell: 20 } },
+      active: { id: 'a', entries: [{ id: BENCH, target: { sets: 1, reps: 5, weight: 60 }, sets: [
+        { w: 15, r: 10, done: false, phase: 'warmup', warmup: true, wb: true },
+        { w: 17.5, r: 8, done: false, phase: 'warmup', warmup: true, wf: 17.5 },
+        { w: 60, r: 5, done: false },
+      ] }] } }
+    reRoundOpenSets(S)
+    const sets = S.active.entries[0].sets
+    expect(sets.map(s => [s.w, s.r])).toEqual([[20, 10], [20, 8], [60, 5]])
+    expect(sets[1].wf).toBe(17.5)
+  })
+
+  it('puts the bar row on the new gym\'s lighter bar, under a fixed warm-up, as a weight change mid-workout does', () => {
+    const S = { unit: 'kg', exWeights: {}, routines: [], workouts: [], week: {}, dayPlan: {},
+      plates: { kg: { 20: 2, 10: 2, 5: 2, 2.5: 2, 1.25: 2, _ts: 1 } }, barDefaults: { kg: { barbell: 15 } },
+      active: { id: 'a', entries: [{ id: BENCH, target: { sets: 1, reps: 8, weight: 60 }, sets: [
+        { w: 20, r: 10, done: false, phase: 'warmup', warmup: true, wb: true },
+        { w: 20, r: 5, done: false, phase: 'warmup', warmup: true, wf: 17.5 },
+        { w: 35, r: 3, done: false, phase: 'warmup', warmup: true, wp: 60 },
+        { w: 60, r: 8, done: false },
+      ] }] } }
+    const live = liveReramp(S.active.entries[0].sets, dropGrid(S, { id: BENCH }), barFloor(S, BENCH), false)
+    reRoundOpenSets(S)
+    expect(S.active.entries[0].sets.map(s => [s.w, s.r])).toEqual([[15, 10], [17.5, 5], [35, 3], [60, 8]])
+    expect(live.map(s => [s.w, s.r])).toEqual([[15, 10], [17.5, 5], [35, 3], [60, 8]])
+  })
+
+  it('keeps the warm-ups of an assistance machine in their order, as a weight change mid-workout does', () => {
+    const ASSIST = '0017'
+    const S = { unit: 'kg', exWeights: {}, routines: [], workouts: [], week: {}, dayPlan: {},
+      plates: { kg: { 20: 4, 10: 2, 5: 2, 2.5: 2, _ts: 1 } }, loadKind: { [ASSIST]: { kind: 'single', _ts: 1 } },
+      active: { id: 'a', entries: [{ id: ASSIST, target: { sets: 1, reps: 8, weight: 60 }, sets: [
+        { w: 75, r: 8, done: false, phase: 'warmup', warmup: true, wp: 50 },
+        { w: 40, r: 5, done: false, phase: 'warmup', warmup: true, wf: 40 },
+        { w: 50, r: 8, done: false },
+      ] }] } }
+    const live = liveReramp(S.active.entries[0].sets, dropGrid(S, { id: ASSIST }), 0, true)
+    reRoundOpenSets(S)
+    expect(S.active.entries[0].sets.map(s => s.w)).toEqual([75, 40, 50])
+    expect(live.map(s => s.w)).toEqual([75, 40, 50])
+  })
+
+  it('holds both sides of an open fixed one-sided warm-up at the work set, and leaves one with a side done', () => {
+    const warm = () => makeSideSet({ w: 14, r: 6, done: false, phase: 'warmup', warmup: true, wf: 14 })
+    const half = warm()
+    half.sides.L.done = true
+    const S = { unit: 'kg', exWeights: {}, routines: [], workouts: [], week: {}, dayPlan: {}, dumbbells: { kg: { weights: [5, 10, 12.5], _ts: 1 } },
+      active: { id: 'a', entries: [{ id: CURL, target: { sets: 1, reps: 10, weight: 15, side: true }, sets: [half, warm(), makeSideSet({ w: 15, r: 10, done: false })] }] } }
+    reRoundOpenSets(S)
+    const [done, open, work] = S.active.entries[0].sets
+    expect(work.w).toBe(12.5)
+    expect([done.w, done.sides.L.w, done.sides.R.w]).toEqual([14, 14, 14])
+    expect([open.w, open.sides.L.w, open.sides.R.w]).toEqual([12.5, 12.5, 12.5])
+  })
+
+  it('leaves a warm-up you set by hand where it is, as a weight change mid-workout does', () => {
+    const S = { unit: 'kg', exWeights: {}, routines: [], workouts: [], week: {}, dayPlan: {}, plates: { kg: { 20: 2, 10: 2, 5: 2, 2.5: 2, _ts: 1 } },
+      active: { id: 'a', entries: [{ id: BENCH, target: { sets: 1, reps: 5, weight: 60 }, sets: [
+        { w: 40, r: 5, done: false, phase: 'warmup', warmup: true, wf: 40 },
+        { w: 30, r: 3, done: false, phase: 'warmup', warmup: true, wp: 80, edited: true, weightOrigin: 'manual' },
+        { w: 60, r: 5, done: false },
+      ] }] } }
+    expect(reRoundOpenSets(S)).toBe(0)
+    expect(S.active.entries[0].sets.map(s => [s.w, s.r])).toEqual([[40, 5], [30, 3], [60, 5]])
+  })
+
+  it('a fixed warm-up made a work set moves onto the new gym like any other work set', () => {
+    const fromFixed = makeWorkAt([{ w: 31, r: 8, done: false, phase: 'warmup', warmup: true, wf: 31 }, { w: 60, r: 5, done: false }], 0)[0]
+    const S = { unit: 'kg', exWeights: {}, routines: [], workouts: [], week: {}, dayPlan: {}, plates: { kg: { 20: 2, 10: 2, 5: 2, _ts: 1 } },
+      active: { id: 'a', entries: [
+        { id: BENCH, target: { sets: 2, reps: 5, weight: 60 }, sets: [{ w: 31, r: 8, done: false }] },
+        { id: BENCH, target: { sets: 2, reps: 5, weight: 60 }, sets: [fromFixed] },
+      ] } }
+    reRoundOpenSets(S)
+    const [plain, promoted] = S.active.entries
+    expect(plain.sets[0].w).not.toBe(31)
+    expect(promoted.sets[0].w).toBe(plain.sets[0].w)
   })
 
   it('the watch is handed the moved weights', () => {

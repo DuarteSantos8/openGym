@@ -14,7 +14,7 @@ import { progressionGuidance } from '../lib/progression-copy.js'
 import {
   addCluster, addDrop, addSideCluster, addSideDrop, clustersOf, dropsOf, isClusterSet,
   isFailureSet, isSideSet, isWarmupRow, nextBurstReps, toggleFailure, nextDropWeight, setClusterAt,
-  setDropAt, setSideClusterAt, setSideDropAt, setSideField,
+  setDropAt, setSideClusterAt, setSideDropAt, setSideField, markWarmupTyped,
 } from '../lib/workout-model.js'
 import { weightIncrement, stepWeight } from '../lib/progression.js'
 import { speedUnitOf, toSpeed, fromSpeed } from '../lib/speed.js'
@@ -195,7 +195,7 @@ export default function FocusView({
 
   const sideFields = side => {
     const sideSet = set.sides[side]
-    const change = (field, value) => onMutateSet(setIdx, row => setSideField(row, side, field, value))
+    const change = (field, value) => onMutateSet(setIdx, row => markWarmupTyped(setSideField(row, side, field, value), field, side))
     const sideDrops = dropsOf(sideSet).length ? dropsOf(sideSet) : Array.isArray(sideSet.drops) ? sideSet.drops : []
     const sideBursts = clustersOf(sideSet).length ? clustersOf(sideSet) : Array.isArray(sideSet.clusters) ? sideSet.clusters : []
     return <section className="focus-side" data-focus-side={side}>

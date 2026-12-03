@@ -162,7 +162,7 @@ function copiedEntry(entry, source) {
 }
 
 // `rowReps` is one session's per-set aim under triple progression (progression.js), not a plan.
-const SESSION_ONLY = ['planned', 'plan', 'carried', 'rid', 'noProg', 'muscleSnapshot', 'rowReps', 'warmupCount']
+const SESSION_ONLY = ['planned', 'plan', 'carried', 'rid', 'noProg', 'muscleSnapshot', 'rowReps', 'warmupCount', 'warmupWork']
 
 // `routines` are the ones the session was built from, when they still exist: the rule each copied
 // exercise is read under comes from there (see copiedEntry).

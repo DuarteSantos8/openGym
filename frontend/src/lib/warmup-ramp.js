@@ -285,12 +285,14 @@ export function ownRowsFromSession(rows, floor = 0, grid) {
   const out = warm.slice(0, MAX_OWN_WARMUPS).map(row => {
     const r = isSideSetRow(row) ? Math.max(Number(row.sides.L?.r) || 0, Number(row.sides.R?.r) || 0) : Number(row.r) || 0
     const w = Number(row.w) || 0
-    // Only a weight changed on the row moves it (`edited` covers its reps too): typed here, or an
-    // edited fixed row off what it is today (the watch marks no weight as typed). One done while a
-    // lighter work set held it down was not edited, and keeps its own.
+    // Only a weight changed by hand moves it (`edited` covers its reps too): one a lighter work set
+    // held down keeps its own.
     const typed = row.weightOrigin === WEIGHT_ORIGIN_MANUAL || (isSideSetRow(row) && [row.sides.L, row.sides.R].some(x => x?.weightOrigin === WEIGHT_ORIGIN_MANUAL))
-      || (isFixedRow(row) && row.edited === true && Math.abs(w - rungWeight({ wf: row.wf }, work, grid, floor)) > 1e-3)
-    if (isFixedRow(row) && w > 0) return withShare(cleanOwnRow({ wf: typed ? w : Number(row.wf), r }), work, { grid, floor })
+    if (isFixedRow(row) && w > 0) {
+      const own = x => (x?.weightOrigin === WEIGHT_ORIGIN_MANUAL ? Number(x.w) || 0 : Number(row.wf))
+      const wf = !typed ? Number(row.wf) : isSideSetRow(row) && row.weightOrigin !== WEIGHT_ORIGIN_MANUAL ? Math.max(own(row.sides.L), own(row.sides.R)) : w
+      return withShare(cleanOwnRow({ wf, r }), work, { grid, floor })
+    }
     // A share whose weight you left as it was stays that share, also where today it rounds onto the bar.
     if (grid != null && !typed && row.wb !== true && Number(row.wp) > 0 && Math.abs(rungWeight(row, work, grid, floor) - w) <= 1e-3) return cleanOwnRow({ wp: row.wp, r })
     if (floor > 0 && Math.abs(w - floor) < 1e-6) return cleanOwnRow({ wb: true, r })
@@ -303,13 +305,16 @@ const isSideSetRow = row => !!row?.sides && typeof row.sides === 'object'
 
 /**
  * Today's block of your own (`own`, from ownRowsFromSession) with the saved rows the session never
- * had put back in their places: a fixed weight at or over the work weight, or a row that landed on
- * another. Only while every row the block built is still there (`built`, the session's
- * target.warmupCount); after you removed one, any of the missing rows may be it.
+ * had put back: a fixed weight at or over the work weight, or a row that landed on another. Only
+ * while every row the block built is still there (`built`, the session's target.warmupCount); after
+ * you removed one, any of the missing rows may be it. A row the block did not build (a copy, "Add
+ * warm-up set") goes after the row before it in the session. With `order`, a sort comparator, the
+ * whole block is sorted by it, but a row put back on the weight (`weightAt`) of a row read back never
+ * goes before that row: of two rows on one weight a session builds the first (rungRows).
  */
-export function withRowsLeftOut(saved, sessionRows, own, built) {
+export function withRowsLeftOut(saved, sessionRows, own, built, order, weightAt) {
   const warm = (sessionRows || []).filter(isWarmupRow)
-  if (!Number.isInteger(built) || !own || own.length !== warm.length) return own
+  if (!Number.isInteger(built) || !own || own.length !== warm.length) return own && order ? [...own].sort(order) : own
   const used = new Set()
   const same = (s, x) => (isFixedRow(s) ? isFixedRow(x) && Math.abs(fixedWeight(x.wf) - s.wf) <= 1e-3
     : s.wb ? x.wb === true : !isFixedRow(x) && x.wb !== true && Number(x.wp) === s.wp)
@@ -317,18 +322,30 @@ export function withRowsLeftOut(saved, sessionRows, own, built) {
   for (const s of saved || []) {
     const at = warm.findIndex((x, i) => !used.has(i) && same(s, x))
     if (at >= 0) used.add(at)
-    out.push(at >= 0 ? { row: own[at] } : { row: s, back: true })
+    out.push(at >= 0 ? { row: own[at], i: at } : { row: s, back: true })
   }
-  if (used.size < built) return own
-  warm.forEach((_, i) => { if (!used.has(i)) out.push({ row: own[i] }) })
-  // Over the most a block holds, a row put back gives way to one you did today.
-  for (let k = out.length - 1; out.length > MAX_OWN_WARMUPS && k >= 0; k--) if (out[k].back) out.splice(k, 1)
+  if (used.size < built) return order ? [...own].sort(order) : own
+  warm.forEach((_, i) => { if (!used.has(i)) out.splice(out.findIndex(x => x.i === i - 1) + 1, 0, { row: own[i], i }) })
+  if (order) {
+    const onto = x => (x.back ? out.find(y => !y.back && Math.abs(weightAt(y.row) - weightAt(x.row)) <= 1e-3) : null)
+    const place = ([x, p]) => (p && order(p.row, x.row) > 0 ? p.row : x.row)
+    const by = out.map(x => [x, onto(x)])
+    by.sort((a, b) => order(place(a), place(b)) || !!a[1] - !!b[1])
+    out.splice(0, out.length, ...by.map(([x]) => x))
+  }
+  // Over the most a block holds, a row put back gives way to one you did today, a twin of another
+  // row first (no app builds two rows on one weight), then the last.
+  const twin = k => out.some((x, j) => j !== k && same(out[k].row, x.row))
+  for (const twins of [true, false]) for (let k = out.length - 1; out.length > MAX_OWN_WARMUPS && k >= 0; k--) if (out[k].back && (!twins || twin(k))) out.splice(k, 1)
   return out.slice(0, MAX_OWN_WARMUPS).map(x => x.row)
 }
 
-/** Two saved blocks hold the same rows. A fixed row's share is only a fallback and does not count. */
-const rowKey = r => (isFixedRow(r) ? { wf: r.wf, r: r.r } : r)
-export const sameOwnRows = (a, b) => JSON.stringify((a || []).map(cleanOwnRow).map(rowKey)) === JSON.stringify((b || []).map(cleanOwnRow).map(rowKey))
+/**
+ * Two saved blocks hold the same rows, in any order, as a session builds them lightest first. A
+ * fixed row's share is only a fallback and does not count.
+ */
+const rowKeys = rows => JSON.stringify((rows || []).map(cleanOwnRow).map(r => JSON.stringify(isFixedRow(r) ? { wf: r.wf, r: r.r } : r)).sort())
+export const sameOwnRows = (a, b) => rowKeys(a) === rowKeys(b)
 
 /** A block as one short line: "Bar × 10 · 40% × 5 · 60% × 3", a fixed row as "80 kg × 12". `bar` is the translated word. */
 export const ownRowsLine = (rows, bar = 'Bar', unit = '') => (rows || []).map(r => isoRun((r.wb ? bar : isFixedRow(r) ? fmtNum(r.wf) + (unit ? ' ' + unit : '') : r.wp === 0 ? '0' : r.wp + '%') + ' × ' + r.r)).join(' · ')

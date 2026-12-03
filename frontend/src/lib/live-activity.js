@@ -40,7 +40,7 @@ import { t } from './i18n.js'
 import { exerciseNameText, fmtNum } from './format.js'
 import { setLabel, supersetUnits, fmtSec, fmtMetres } from './history.js'
 import { viewRow, exUnitTag, exUnitOf } from './ex-unit.js'
-import { isWarmupRow } from './workout-model.js'
+import { isWarmupRow, markWarmupTyped } from './workout-model.js'
 import { nextUnfinishedUnit, restSecFor } from './supersetFlow.js'
 import { speedUnitOf, fmtSpeed } from './speed.js'
 import { fmtDist, distUnitOf } from './distance.js'
@@ -445,7 +445,8 @@ export function applyAdjust (s, idx, setIdx, field, value) {
     if (row.sides && row.sides.L && row.sides.R) {
       const side = !row.sides.L.done ? 'L' : 'R'
       next = withNumbers({ ...row, sides: { ...row.sides, [side]: { ...row.sides[side], [field]: x } } }, {})
-    } else next = { ...row, [field]: x }
+      if (x !== row.sides[side][field]) next = markWarmupTyped(next, field, side)
+    } else next = x !== row[field] ? markWarmupTyped({ ...row, [field]: x }, field) : { ...row, [field]: x }
   }
   e.sets = e.sets.map((y, i) => (i === setIdx ? next : y))
   return true

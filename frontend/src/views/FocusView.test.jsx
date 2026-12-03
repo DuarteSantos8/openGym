@@ -6,6 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import Workout from './Workout.jsx'
 import { DEF, useStore } from '../store/useStore.js'
 import { useUI } from '../store/useUI.js'
+import { ownRowsFromSession } from '../lib/warmup-ramp.js'
 
 vi.mock('../lib/sound.js', () => ({ prepareAudio: vi.fn(), beep: vi.fn(), vibrate: vi.fn(), unlock: vi.fn() }))
 vi.mock('../lib/api.js', () => ({ api: vi.fn(() => Promise.resolve({})) }))
@@ -57,6 +58,18 @@ afterEach(() => {
 })
 
 describe('Focus workout view', () => {
+  it('a weight stepped on one side of a fixed warm-up is kept as yours, as on the list', () => {
+    const side = (w, r) => ({ w, r, done: false })
+    mount({ id: '0294', target: { sets: 1, reps: 10, weight: 20, side: true, mode: 'reps' }, sets: [
+      { w: 15, r: 10, done: false, phase: 'warmup', warmup: true, wf: 15, sides: { L: side(15, 5), R: side(15, 5) } },
+      { w: 20, r: 20, done: false, sides: { L: side(20, 10), R: side(20, 10) } },
+    ] }, { unit: 'kg' })
+    act(() => container.querySelector('[data-focus-side="L"] button[aria-label="Increase load"]').click())
+    const sets = useStore.getState().S.active.entries[0].sets
+    expect(sets[0].sides.L.w).toBeGreaterThan(15)
+    expect([sets[0].sides.L.weightOrigin, sets[0].sides.R.weightOrigin, sets[0].weightOrigin]).toEqual(['manual', undefined, undefined])
+    expect(ownRowsFromSession(sets, 0, 2.5).map(x => [x.wf, x.r])).toEqual([[sets[0].sides.L.w, 5]])
+  })
   // TestFlight 11-08: the band chips were on the set list only.
   it('picks the bands of the set on screen, as the list does', () => {
     mount({ id: SQUAT, target: { sets: 1, reps: 10 }, sets: [{ w: 0, r: 10, done: false }] }, {

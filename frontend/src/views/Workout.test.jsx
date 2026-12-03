@@ -3820,6 +3820,35 @@ describe('Update routine, from the More menu of an exercise', () => {
     expect(mocks.S.routines[0].ex[0].warmupRows[0]).toMatchObject({ wf: 42.5, r: 5 })
   })
 
+  it('says the same before and after keeping warm-ups whose routine holds a fixed row the session left out', async () => {
+    const warmSet = { w: 22.5, r: 6, done: true, phase: 'warmup', warmup: true, wp: 40, edited: true }
+    const slot = { warmup: 'own', warmupRows: [{ wp: 40, r: 5 }, { wf: 80, wp: 95, r: 3 }] }
+    await mount([ownEntry({ target: { mode: 'reps', reps: 5, weight: 60, warmupCount: 1, warmupWork: 60 }, sets: [warmSet, { w: 60, r: 5, done: false }] })], 0, { routines: [routine(slot)] })
+    await openMore()
+    const keep = item('Keep these warm-ups')
+    expect(keep.sub).toBe('Saved in the routine, scaled to your work weight')
+    await act(async () => { keep.onClick() })
+    expect(mocks.toast).toHaveBeenCalledWith('Kept. Same warm-ups next time, scaled to your work weight.')
+    expect(mocks.S.routines[0].ex[0].warmupRows.map(x => x.wf ?? x.wp)).toEqual([40, 80])
+  })
+
+  it('keeps a share row at its own percent where it still lands on the weight done', async () => {
+    const warmSet = { w: 22.5, r: 5, done: true, phase: 'warmup', warmup: true, wp: 40 }
+    await mount([ownEntry({ sets: [warmSet, { w: 60, r: 5, done: false }] })], 0, { routines: [routine({ warmup: 'auto' })] })
+    await openMore()
+    await act(async () => { item('Keep these warm-ups').onClick() })
+    expect(mocks.S.routines[0].ex[0].warmupRows).toEqual([{ wp: 40, r: 5 }])
+  })
+
+  it('keeps the bar row of an exercise in lb on a kg profile as the bar', async () => {
+    const bar = { w: 20.4117, r: 10, done: true, phase: 'warmup', warmup: true, wb: true }
+    const slot = { id: '0025', sets: 1, mode: 'reps', reps: 5, weight: 61.235, warmup: 'auto' }
+    await mount([exercise('0025', [false], { rid: 'A', sets: [bar, { w: 61.235, r: 5, done: false }] })], 0, { routines: [{ id: 'A', name: 'Push', ex: [slot] }], exUnit: { '0025': { unit: 'lb', _ts: 1 } } })
+    await openMore()
+    await act(async () => { item('Keep these warm-ups').onClick() })
+    expect(mocks.S.routines[0].ex[0].warmupRows).toEqual([{ wb: true, r: 10 }])
+  })
+
   it('names a slot with no rest of its own as the default, as the wheel does', async () => {
     await mount([ownEntry({ target: { mode: 'reps', reps: 5, weight: 60, restSec: 180 } })], 0, { routines: [routine()] })
     await openMore()

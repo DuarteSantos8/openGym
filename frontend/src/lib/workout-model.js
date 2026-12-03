@@ -229,6 +229,14 @@ export function markWarmupEdited(row, field) {
   if (!isWarmupRow(row) || (field != null && !WARMUP_SETUP_FIELDS.includes(field))) return row
   return row.edited ? row : { ...row, edited: true }
 }
+// The same for a warm-up changed away from its row (the focus view, the Lock Screen, the widget,
+// the watch), and its load marked as typed there, on the side it was changed on.
+export function markWarmupTyped(row, field, side = null) {
+  const out = markWarmupEdited(row, field)
+  if (field !== 'w' || !isWarmupRow(out)) return out
+  if (side && isSideSet(out)) return { ...out, sides: { ...out.sides, [side]: { ...out.sides[side], weightOrigin: WEIGHT_ORIGIN_MANUAL } } }
+  return { ...out, weightOrigin: WEIGHT_ORIGIN_MANUAL }
+}
 
 /** Includes a completed limb even when its partner is still unchecked. */
 export const hasCompletedWork = set => isSideSet(set)

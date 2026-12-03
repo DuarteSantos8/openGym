@@ -1,11 +1,11 @@
 import { uid } from './format.js'
 import { defaultConfig, isBw, modeOf, MAX_PLANNED_WARMUPS, NOTE_MAX } from './history.js'
-import { isAssisted, isBodyweightEq, isCardio } from './exercises.js'
+import { isAssisted, isBodyweightEq, isCardio, betterWeight } from './exercises.js'
 import { sessionsFor } from './progression.js'
 import { isWarmupRow } from './workout-model.js'
 import { ownExerciseRest } from './supersetFlow.js'
-import { warmupModeOf, ownRowsOf, ownRowsFromSession, withRowsLeftOut, sameOwnRows, rungRows, fixedWeight } from './warmup-ramp.js'
-import { isRungRow } from './warmup-snap.js'
+import { warmupModeOf, ownRowsOf, ownRowsFromSession, withRowsLeftOut, sameOwnRows, rungRows, fixedWeight, withShare, workLoadOf } from './warmup-ramp.js'
+import { isRungRow, isFixedRow, rungWeight } from './warmup-snap.js'
 
 /**
  * Create a deep copy of a routine with a new id and a "(Copy)" suffix.
@@ -244,7 +244,17 @@ export function ownWarmupsChange(slot, entry, floor = 0, { force = false, grid }
   const built = Number.isInteger(count) ? [count] : [...works].filter(w => w > 0).map(work => rungRows(saved, { work, grid, floor }).length)
   const touched = warm.some(r => r.edited === true) || (chose === 'own' && !(built.length ? built : [saved.length]).includes(warm.length))
   if (!force && !touched) return null
-  const own = withRowsLeftOut(saved, entry?.sets, ownRowsFromSession(entry?.sets || [], floor, grid), chose === 'own' ? count : null)
+  // An app that reads shares only builds them on the weight its session opens at, the one this
+  // block was built on (session-start.js), which a lighter weight typed in today leaves as it was.
+  const at = betterWeight(entry, Number(entry?.target?.warmupWork) || 0, workLoadOf(entry?.sets))
+  const read = ownRowsFromSession(entry?.sets || [], floor, grid)
+  const today = at > 0 && read ? read.map(r => (isFixedRow(r) ? withShare({ wf: r.wf, r: r.r }, at, { grid, floor }) : r)) : read
+  // An app that reads shares only builds the rows in their order, at whatever work weight, and leaves
+  // out one no heavier than the one before.
+  const weight = r => rungWeight(r, at, grid, floor)
+  const keys = r => [Number(r.wp) || 0, weight(r)]
+  const order = (a, b) => { const y = keys(b); return keys(a).reduce((d, k, i) => d || k - y[i], 0) }
+  const own = withRowsLeftOut(saved, entry?.sets, today, chose === 'own' ? count : null, isAssisted(entry) ? null : order, weight)
   if (!own) return null
   if (chose === 'own' && sameOwnRows(saved, own)) return null
   return own

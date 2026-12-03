@@ -1,6 +1,7 @@
 // The warm-up part of an exercise's settings (#156, #525): where its warm-ups come from, and the
 // rows of a block of your own. The rules live in lib/warmup-ramp.js; this only edits the slot's
 // `warmup`, `warmupRows` and the older `warmupSets` count.
+import { useRef } from 'react'
 import { t } from '../lib/i18n.js'
 import { SelectRow, Stepper, Button } from './ui.jsx'
 import { fmtNum } from '../lib/format.js'
@@ -113,22 +114,29 @@ export function OwnWarmupRows({ rows, setRows, lowest = 5, bar = false, fixed = 
   const { work = 0, unit = 'kg', floor = 0, bw = false, grid } = fixed || {}
   // A row is a share of the work weight, or a fixed weight for a machine whose stack the shares
   // miss. Tapping its unit keeps what it weighs today; with no work weight yet a fixed row starts
-  // at the lightest step, and a share at half.
+  // a step over the bar, and a share at the one it carries, or half.
   const isFixed = r => !!fixed && Number(r.wf) > 0
+  const fixedStart = floor > 0 ? floor + FIXED_STEP : FIXED_STEP
+  // With no work weight to work a share out from, a fixed row keeps the one it had, for an older app.
+  const shareOf = x => (x.wp > 0 ? { wp: x.wp } : {})
   const switchAt = i => setRows(rows.map((x, j) => {
     if (j !== i) return x
     const next = ownRowAs(x, !isFixed(x), { work, grid, floor })
-    return next !== x ? next : isFixed(x) ? { wp: 50, r: x.r } : { wf: FIXED_STEP, r: x.r }
+    return next !== x ? next : isFixed(x) ? { wp: 50, r: x.r } : { wf: fixedStart, ...shareOf(x), r: x.r }
   }))
-  const fixedOf = r => (r.wb ? Math.max(floor, 0) : r.wp === 0 ? 0 : Number(r.wf) || 0)
+  const fixedOf = r => Number(r.wf) || 0
   // A warm-up at the work weight is a work set and is left out, so a fixed row stops a step short.
   // One already over a lighter work weight keeps its weight: that session simply leaves it out.
   const fixedMax = work > FIXED_STEP ? work - FIXED_STEP : undefined
   const fixedMaxOf = r => (fixedMax == null ? undefined : Math.max(fixedMax, fixedOf(r)))
-  const setFixedAt = (i, v) => setRows(rows.map((x, j) => j !== i ? x
-    : floor > 0 && v <= floor ? { wb: true, r: x.r }
-      : v <= 0 ? (bw ? { wp: 0, r: x.r } : { wf: FIXED_STEP, r: x.r })
-        : { wf: v, r: x.r }))
+  const fixedMin = floor > 0 ? floor : bw ? 0 : FIXED_STEP
+  const fixedMinOf = r => Math.min(fixedMin, fixedOf(r))
+  // The field reports every keystroke, so a weight typed digit by digit passes under the bar.
+  const stepped = useRef(false)
+  const setFixedAt = (i, v, step) => setRows(rows.map((x, j) => j !== i ? x
+    : floor > 0 && (v <= 0 || (step && v <= floor)) ? { wb: true, r: x.r }
+      : v <= 0 ? (bw ? { wp: 0, r: x.r } : { wf: FIXED_STEP, ...shareOf(x), r: x.r })
+        : { wf: v, ...shareOf(x), r: x.r }))
   const setShareAt = (i, v) => setRows(rows.map((x, j) => j !== i ? x : v <= 0 ? (bar ? { wb: true, r: x.r } : { wp: 0, r: x.r }) : { wp: Math.max(5, v), r: x.r }))
   const ariaOf = (r, i) => t('Warm-up {0}', i + 1) + ': ' + pctLabel(r, unit)
   return <div className="warmup-rows">
@@ -139,13 +147,15 @@ export function OwnWarmupRows({ rows, setRows, lowest = 5, bar = false, fixed = 
         <span className="stp-l">{t('Warm-up {0}', i + 1)}</span>
         <div className="warmup-load">
           {isFixed(r)
-            ? <Stepper value={fixedOf(r)} step={FIXED_STEP} min={floor > 0 ? floor : bw ? 0 : FIXED_STEP} max={fixedMaxOf(r)}
+            ? <Stepper value={fixedOf(r)} step={FIXED_STEP} min={fixedMinOf(r)} max={fixedMaxOf(r)}
               ariaLabel={ariaOf(r, i)}
-              onChange={v => setFixedAt(i, v)} />
+              onStep={(v, s, d) => { stepped.current = true; return v + d * s }}
+              onChange={v => { const step = stepped.current; stepped.current = false; setFixedAt(i, v, step) }} />
             : <Stepper value={r.wb ? 0 : r.wp} step={5} min={lowest} max={OWN_PCT_MAX} decimal={false}
               ariaLabel={ariaOf(r, i)}
               display={r.wb ? t('Bar') : r.wp === 0 ? t('Body') : undefined}
-              onChange={v => setShareAt(i, v)} />}
+              // A hold that stepped a fixed row onto the bar keeps going here with the fixed row's onStep.
+              onChange={v => { if (stepped.current) { stepped.current = false; return } setShareAt(i, v) }} />}
           {!r.wb && r.wp !== 0 && <Button size="sm" variant="tinted" onClick={() => switchAt(i)}
             aria-label={(isFixed(r) ? unit : '%') + ': ' + t('Switch to {0}', isFixed(r) ? '%' : unit)}>{isFixed(r) ? unit : '%'}</Button>}
         </div>
@@ -162,7 +172,7 @@ export function OwnWarmupRows({ rows, setRows, lowest = 5, bar = false, fixed = 
       const last = rows[rows.length - 1]
       const lastW = last ? fixedOf(last) : 0
       const next = last && isFixed(last)
-        ? { wf: Math.min(fixedMax ?? Infinity, lastW + 4 * FIXED_STEP), r: Math.max(1, last.r - 2) }
+        ? { wf: Math.min(fixedMax ?? Infinity, Math.max(fixedStart, lastW + 4 * FIXED_STEP)), ...(last.wp > 0 ? { wp: Math.min(OWN_PCT_MAX, last.wp + 20) } : {}), r: Math.max(1, last.r - 2) }
         : last ? { wp: Math.min(OWN_PCT_MAX, (last.wb ? 40 : last.wp) + 20), r: Math.max(1, last.r - 2) } : { wp: 50, r: 8 }
       setRows([...rows, next])
     }}>{t('Add a warm-up')}</Button>}

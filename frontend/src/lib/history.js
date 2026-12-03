@@ -1430,17 +1430,20 @@ export function setSpanAt(rows, i) {
 // actually done, and so does the set's form video (lib/set-videos.js). Weight, reps, time,
 // speed, effort, the warm-up phase, a pyramid's Max and the side layout all come along.
 const NOT_COPIED = ['done', 'at', 'planSec', 'weightOrigin', 'type', 'drops', 'clusters', 'media']
-const bare = src => {
+// A warm-up's copy keeps the marker: no cascade reaches a warm-up, and reading the session back
+// (lib/warmup-ramp.js ownRowsFromSession) keeps a fixed weight at the one typed on it.
+const bare = (src, warm) => {
   const out = { ...src }
-  for (const k of NOT_COPIED) delete out[k]
+  for (const k of NOT_COPIED) if (!(warm && k === 'weightOrigin')) delete out[k]
   return out
 }
 function copyOfRow(src) {
+  const warm = isWarmupRow(src)
   if (isSideSet(src)) {
-    const side = sd => ({ ...bare(sd), done: false })
-    return syncSideAggregate({ ...bare(src), sides: { L: side(src.sides.L), R: side(src.sides.R) }, done: false })
+    const side = sd => ({ ...bare(sd, warm), done: false })
+    return syncSideAggregate({ ...bare(src, warm), sides: { L: side(src.sides.L), R: side(src.sides.R) }, done: false })
   }
-  return { ...bare(src), done: false }
+  return { ...bare(src, warm), done: false }
 }
 
 /** "One more like this one": a copy of row `i` right below it, unticked and without sub-rows.

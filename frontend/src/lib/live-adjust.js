@@ -12,7 +12,7 @@ import { modeOf, repStep, EFFORT, effortOf } from './history.js'
 import { weightIncrement, stepWeight } from './progression.js'
 import { ownedWeightsFor, stepOwned } from './dumbbells.js'
 import { shownWeight, exUnitOf } from './ex-unit.js'
-import { isSideSet, syncSideAggregate } from './workout-model.js'
+import { isSideSet, syncSideAggregate, markWarmupTyped } from './workout-model.js'
 
 export const LADDER = 12
 // The Lock Screen gets fewer steps either side: its update has to fit in 4 KB.
@@ -96,10 +96,15 @@ export function stepped (adj, f, dir) {
 
 // The numbers the widget logged, onto a set row (each side of a per-side one: half the reps each).
 export function withNumbers (row, { w, r, sec }) {
+  const moved = (a, b, f) => Math.abs((Number(a?.[f]) || 0) - (Number(b?.[f]) || 0)) > 1e-6
   if (isSideSet(row)) {
     const side = (x, half) => ({ ...x, ...(w != null ? { w } : {}), ...(r != null ? { r: half } : {}) })
     const L = r != null ? Math.ceil(r / 2) : null, R = r != null ? Math.floor(r / 2) : null
-    return syncSideAggregate({ ...row, sides: { L: side(row.sides.L, L), R: side(row.sides.R, R) } })
+    let out = syncSideAggregate({ ...row, sides: { L: side(row.sides.L, L), R: side(row.sides.R, R) } })
+    for (const s of ['L', 'R']) for (const f of ['w', 'r']) if (moved(out.sides[s], row.sides[s], f)) out = markWarmupTyped(out, f, s)
+    return out
   }
-  return { ...row, ...(w != null ? { w } : {}), ...(r != null ? { r } : {}), ...(sec != null ? { sec } : {}) }
+  let out = { ...row, ...(w != null ? { w } : {}), ...(r != null ? { r } : {}), ...(sec != null ? { sec } : {}) }
+  for (const f of ['w', 'r', 'sec']) if (moved(out, row, f)) out = markWarmupTyped(out, f)
+  return out
 }

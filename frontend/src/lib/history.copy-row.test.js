@@ -20,6 +20,16 @@ describe('copyRowAt', () => {
     expect(out[2]).toEqual({ w: 80, r: 5, done: false })
   })
 
+  it('keeps the marker of a weight typed on a warm-up, on a per-side one\'s side too', () => {
+    const warm = { w: 45, r: 8, done: true, phase: 'warmup', warmup: true, wf: 40, edited: true, weightOrigin: 'manual' }
+    expect(copyRowAt([warm], 0)[1]).toMatchObject({ w: 45, wf: 40, done: false, weightOrigin: 'manual' })
+    const sides = makeSideSet({ w: 20, r: 10, done: false, phase: 'warmup', warmup: true, wf: 15 })
+    sides.sides.L.weightOrigin = 'manual'
+    expect(copyRowAt([sides], 0)[1].sides.L.weightOrigin).toBe('manual')
+    const whole = makeSideSet({ w: 20, r: 10, done: false, phase: 'warmup', warmup: true, wf: 15 })
+    whole.weightOrigin = 'manual'
+    expect(copyRowAt([whole], 0)[1].weightOrigin).toBe('manual')
+  })
   it('drops drop sets and bursts on the copy', () => {
     const rows = [{ w: 100, r: 6, done: true, type: 'dropset', drops: [{ w: 80, r: 5 }] }]
     expect(copyRowAt(rows, 0)[1]).toEqual({ w: 100, r: 6, done: false })

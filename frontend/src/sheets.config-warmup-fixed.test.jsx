@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 import React, { act } from 'react'
-import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createRoot } from 'react-dom/client'
 import { EXDB } from './lib/exercises.js'
 import { useStore } from './store/useStore.js'
@@ -29,6 +29,10 @@ const unitButton = host => host.querySelector('.warmup-load .btn')
 const load = host => host.querySelector('.warmup-load .num').value
 const click = el => act(() => { el.dispatchEvent(new MouseEvent('click', { bubbles: true })) })
 const button = (host, text) => [...host.querySelectorAll('button')].find(b => b.textContent.trim() === text)
+const type = (input, value) => act(() => {
+  Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, 'value').set.call(input, value)
+  input.dispatchEvent(new Event('input', { bubbles: true }))
+})
 
 describe('exercise settings: a warm-up in fixed weights', () => {
   beforeEach(() => {
@@ -36,7 +40,7 @@ describe('exercise settings: a warm-up in fixed weights', () => {
     useUI.setState({ sheets: [] })
     document.body.innerHTML = ''
   })
-  afterEach(() => { act(() => { mounted.splice(0).forEach(([root, host]) => { root.unmount(); host.remove() }) }) })
+  afterEach(() => { vi.useRealTimers(); act(() => { mounted.splice(0).forEach(([root, host]) => { root.unmount(); host.remove() }) }) })
 
   it('shows the row in kg and builds it at that weight', () => {
     const host = open([{ wf: 80, r: 12 }])
@@ -84,6 +88,137 @@ describe('exercise settings: a warm-up in fixed weights', () => {
     act(() => { input.dispatchEvent(new FocusEvent('focusin', { bubbles: true })); input.dispatchEvent(new FocusEvent('focusout', { bubbles: true })) })
     click(button(host, 'Save'))
     expect(saved.warmupRows[0]).toMatchObject({ wf: 80, r: 12 })
+  })
+
+  it('a fixed weight lighter than one step is not raised by touching its field', () => {
+    let saved = null
+    useStore.setState(s => ({ S: { ...s.S, unit: 'kg' } }))
+    exConfigSheet(ex, { id: ex.id, sets: 2, reps: 12, weight: 20, mode: 'reps', warmup: 'own', warmupRows: [{ wf: 1.25, r: 12 }] }, cfg => { saved = cfg })
+    const host = render(useUI.getState().sheets.at(-1))
+    const input = host.querySelector('.warmup-load .num')
+    act(() => { input.dispatchEvent(new FocusEvent('focusin', { bubbles: true })); input.dispatchEvent(new FocusEvent('focusout', { bubbles: true })) })
+    click(button(host, 'Save'))
+    expect(saved.warmupRows[0]).toMatchObject({ wf: 1.25, r: 12 })
+  })
+
+  it('switching to kg with no work weight yet keeps the share an older app reads', () => {
+    let saved = null
+    useStore.setState(s => ({ S: { ...s.S, unit: 'kg', exWeights: {} } }))
+    exConfigSheet(ex, { id: ex.id, sets: 2, reps: 12, mode: 'reps', warmup: 'own', warmupRows: [{ wp: 50, r: 8 }] }, cfg => { saved = cfg })
+    const host = render(useUI.getState().sheets.at(-1))
+    click(unitButton(host))
+    click(button(host, 'Save'))
+    expect(saved.warmupRows).toEqual([{ wf: 2.5, wp: 50, r: 8 }])
+  })
+
+  it('a fixed weight stepped with no work weight yet keeps the share an older app reads', () => {
+    let saved = null
+    useStore.setState(s => ({ S: { ...s.S, unit: 'kg', exWeights: {} } }))
+    exConfigSheet(ex, { id: ex.id, sets: 2, reps: 12, mode: 'reps', warmup: 'own', warmupRows: [{ wp: 50, r: 8 }] }, cfg => { saved = cfg })
+    const host = render(useUI.getState().sheets.at(-1))
+    click(unitButton(host))
+    click(host.querySelectorAll('.warmup-load .stp button')[1])
+    click(button(host, 'Save'))
+    expect(saved.warmupRows).toEqual([{ wf: 5, wp: 50, r: 8 }])
+  })
+
+  it('a row added after a fixed one with no work weight yet carries a share too', () => {
+    let saved = null
+    useStore.setState(s => ({ S: { ...s.S, unit: 'kg', exWeights: {} } }))
+    exConfigSheet(ex, { id: ex.id, sets: 2, reps: 12, mode: 'reps', warmup: 'own', warmupRows: [{ wf: 40, wp: 50, r: 10 }] }, cfg => { saved = cfg })
+    const host = render(useUI.getState().sheets.at(-1))
+    click(button(host, 'Add a warm-up'))
+    click(button(host, 'Save'))
+    expect(saved.warmupRows).toEqual([{ wf: 40, wp: 50, r: 10 }, { wf: 50, wp: 70, r: 8 }])
+  })
+
+  it('switching to kg with no work weight yet starts a step over the bar', () => {
+    let saved = null
+    const bench = EXDB.find(e => e.id === '0025')
+    useStore.setState(s => ({ S: { ...s.S, unit: 'kg', exWeights: {} } }))
+    exConfigSheet(bench, { id: bench.id, sets: 3, reps: 5, mode: 'reps', warmup: 'own', warmupRows: [{ wb: true, r: 10 }, { wp: 40, r: 5 }] }, cfg => { saved = cfg })
+    const host = render(useUI.getState().sheets.at(-1))
+    const row = () => host.querySelectorAll('.warmup-row')[1]
+    click(row().querySelector('.warmup-load .btn'))
+    expect(row().querySelector('.warmup-load .num').value).toBe('22.5')
+    click(row().querySelectorAll('.warmup-load .stp button')[1])
+    click(button(host, 'Save'))
+    expect(saved.warmupRows).toEqual([{ wb: true, r: 10 }, { wf: 25, wp: 40, r: 5 }])
+  })
+
+  it('a row added after a fixed one under the bar starts a step over the bar', () => {
+    let saved = null
+    const bench = EXDB.find(e => e.id === '0025')
+    useStore.setState(s => ({ S: { ...s.S, unit: 'kg', exWeights: {} } }))
+    exConfigSheet(bench, { id: bench.id, sets: 3, reps: 5, mode: 'reps', warmup: 'own', warmupRows: [{ wf: 5, wp: 40, r: 5 }] }, cfg => { saved = cfg })
+    const host = render(useUI.getState().sheets.at(-1))
+    click(button(host, 'Add a warm-up'))
+    click(button(host, 'Save'))
+    expect(saved.warmupRows).toEqual([{ wf: 5, wp: 40, r: 5 }, { wf: 22.5, wp: 60, r: 3 }])
+  })
+
+  it('a weight typed over a fixed row on a barbell is not cut to the bar on the way', () => {
+    let saved = null
+    const bench = EXDB.find(e => e.id === '0025')
+    useStore.setState(s => ({ S: { ...s.S, unit: 'kg' } }))
+    exConfigSheet(bench, { id: bench.id, sets: 3, reps: 5, weight: 60, mode: 'reps', warmup: 'own', warmupRows: [{ wb: true, r: 10 }, { wf: 40, r: 5 }] }, cfg => { saved = cfg })
+    const host = render(useUI.getState().sheets.at(-1))
+    const field = () => host.querySelectorAll('.warmup-row')[1].querySelector('.warmup-load .num')
+    type(field(), '4')
+    expect(field()?.value).toBe('4')
+    type(field(), '45')
+    click(button(host, 'Save'))
+    expect(saved.warmupRows[1]).toMatchObject({ wf: 45, r: 5 })
+  })
+
+  it('holding − down to the bar stops there, and a weight typed next is not taken for a step', () => {
+    vi.useFakeTimers()
+    let saved = null
+    const bench = EXDB.find(e => e.id === '0025')
+    useStore.setState(s => ({ S: { ...s.S, unit: 'kg' } }))
+    exConfigSheet(bench, { id: bench.id, sets: 3, reps: 5, weight: 60, mode: 'reps', warmup: 'own', warmupRows: [{ wf: 25, r: 8 }, { wf: 50, r: 5 }] }, cfg => { saved = cfg })
+    const host = render(useUI.getState().sheets.at(-1))
+    const row = i => host.querySelectorAll('.warmup-row')[i]
+    const minus = row(0).querySelectorAll('.warmup-load .stp button')[0]
+    act(() => { minus.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, button: 0 })) })
+    for (let k = 0; k < 10; k++) act(() => { vi.advanceTimersByTime(80) })
+    act(() => { minus.dispatchEvent(new PointerEvent('pointerup', { bubbles: true, button: 0 })) })
+    expect(row(0).textContent).toContain('Bar')
+    type(row(1).querySelector('.warmup-load .num'), '4')
+    expect(row(1).querySelector('.warmup-load .num')?.value).toBe('4')
+    type(row(1).querySelector('.warmup-load .num'), '45')
+    click(button(host, 'Save'))
+    expect(saved.warmupRows[1]).toMatchObject({ wf: 45, r: 5 })
+  })
+
+  it('stepping a fixed row down to the bar keeps the focus on its − button, as a share does', () => {
+    const bench = EXDB.find(e => e.id === '0025')
+    useStore.setState(s => ({ S: { ...s.S, unit: 'kg' } }))
+    exConfigSheet(bench, { id: bench.id, sets: 3, reps: 5, weight: 60, mode: 'reps', warmup: 'own', warmupRows: [{ wf: 22.5, r: 8 }, { wp: 40, r: 5 }] }, () => {})
+    const host = render(useUI.getState().sheets.at(-1))
+    const minus = () => host.querySelectorAll('.warmup-row')[0].querySelectorAll('.warmup-load .stp button')[0]
+    act(() => minus().focus())
+    click(minus())
+    expect(host.querySelectorAll('.warmup-row')[0].textContent).toContain('Bar')
+    expect(document.activeElement).toBe(minus())
+  })
+
+  it('clearing a fixed row with no work weight yet and typing a weight keeps the share', () => {
+    let saved = null
+    useStore.setState(s => ({ S: { ...s.S, unit: 'kg', exWeights: {} } }))
+    exConfigSheet(ex, { id: ex.id, sets: 2, reps: 12, mode: 'reps', warmup: 'own', warmupRows: [{ wf: 40, wp: 50, r: 10 }] }, cfg => { saved = cfg })
+    const host = render(useUI.getState().sheets.at(-1))
+    type(host.querySelector('.warmup-load .num'), '')
+    type(host.querySelector('.warmup-load .num'), '35')
+    click(button(host, 'Save'))
+    expect(saved.warmupRows).toEqual([{ wf: 35, wp: 50, r: 10 }])
+  })
+
+  it('saving works a fixed row\'s share out against the weight saved with it', () => {
+    let saved = null
+    const host = open([{ wf: 80, wp: 50, r: 12 }], cfg => { saved = cfg })
+    click(button(host, 'Save'))
+    expect(saved.warmupRows).toEqual([{ wf: 80, wp: 69, r: 12 }])
   })
 
   it('a new row after a fixed one is fixed too, a step of 10 heavier but short of the work weight', () => {

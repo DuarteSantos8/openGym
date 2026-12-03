@@ -71,7 +71,7 @@ import { bindWatchActions, markDiscarded, watchTickRest, applyRestStep, restAtFo
 import { bestSetFor } from '../lib/exercise-history.js'
 import { bindLiveActions } from '../lib/live-activity.js'
 import { bindWidgetActions } from '../lib/widget-logger.js'
-import { isWarmupRow, isFailureSet, toggleFailure, isDropSet, isRestPauseSet, isClusterSet, dropsOf, clustersOf, addDrop, addCluster, removeDropAt, removeClusterAt, setDropAt, setClusterAt, nextDropWeight, nextBurstReps, isSideSet, makeSideSet, setSideField, toggleSide, addSideDrop, removeSideDropAt, setSideDropAt, addSideCluster, removeSideClusterAt, setSideClusterAt, WEIGHT_ORIGIN_MANUAL, markWarmupEdited } from '../lib/workout-model.js'
+import { isWarmupRow, isFailureSet, toggleFailure, isDropSet, isRestPauseSet, isClusterSet, dropsOf, clustersOf, addDrop, addCluster, removeDropAt, removeClusterAt, setDropAt, setClusterAt, nextDropWeight, nextBurstReps, isSideSet, makeSideSet, setSideField, toggleSide, addSideDrop, removeSideDropAt, setSideDropAt, addSideCluster, removeSideClusterAt, setSideClusterAt, WEIGHT_ORIGIN_MANUAL, markWarmupEdited, markWarmupTyped } from '../lib/workout-model.js'
 import { canMoveActiveWorkoutUnit, moveActiveWorkoutUnit, canMoveActiveWorkoutEntry, moveActiveWorkoutEntry, moveActiveWorkoutUnitTo } from '../lib/active-workout-order.js'
 import { useListReorder } from '../lib/use-list-reorder.js'
 import { nextOpenSet, workoutKeyAction } from '../lib/workout-keys.js'
@@ -1837,7 +1837,7 @@ function ActiveWorkout() {
         keepOwnWarmups(slot, rows)
         kept = true
       })
-      if (kept) useUI.getState().toast(ownRowsFixed(rows) ? t('Kept. Same warm-ups next time; fixed weights stay as they are.') : t('Kept. Same warm-ups next time, scaled to your work weight.'))
+      if (kept) useUI.getState().toast(ownRowsFixed((entry.sets || []).filter(isWarmupRow)) ? t('Kept. Same warm-ups next time; fixed weights stay as they are.') : t('Kept. Same warm-ups next time, scaled to your work weight.'))
     }
   }
 
@@ -2533,16 +2533,20 @@ function ActiveWorkout() {
       mutEntry(idx, en => {
         const set = en.sets[i]
         if (!set) return
+        // A warm-up whose numbers the watch changed is set by hand, as on the phone (#525).
+        const was = oneSide ? set.sides[oneSide] : set
+        const changed = [['w', w], ['r', r]].filter(([f, v]) => v != null && Math.abs(v - (Number(was?.[f]) || 0)) > 1e-6).map(([f]) => f)
         if (oneSide) {
           if (w != null) en.sets[i] = setSideField(en.sets[i], oneSide, 'w', w)
           if (r != null) en.sets[i] = setSideField(en.sets[i], oneSide, 'r', r)
           if (eff) en.sets[i] = setSideField(en.sets[i], oneSide, eff[0], eff[1])
-          return
+        } else {
+          if (w != null) set.w = w
+          if (r != null) set.r = r
+          if (sec != null) set.sec = sec   // a hold: the seconds it lasted on the watch
+          if (eff) { delete set.rpe; delete set.rir; set[eff[0]] = eff[1] }
         }
-        if (w != null) set.w = w
-        if (r != null) set.r = r
-        if (sec != null) set.sec = sec   // a hold: the seconds it lasted on the watch
-        if (eff) { delete set.rpe; delete set.rir; set[eff[0]] = eff[1] }
+        for (const f of changed) en.sets[i] = markWarmupTyped(en.sets[i], f, oneSide)
       })
       if (!wasDone) {
         const before = useUI.getState().timer

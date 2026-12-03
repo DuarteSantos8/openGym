@@ -32,8 +32,10 @@
 import { t } from './i18n-core.js'
 import { dropGrid } from './plates.js'
 import { exConverted } from './ex-unit.js'
-import { modeOf } from './history.js'
-import { isFixedRow } from './warmup-snap.js'
+import { modeOf, barFloor } from './history.js'
+import { isFixedRow, rungWeight } from './warmup-snap.js'
+import { isAssisted } from './exercises.js'
+import { isWarmupRow, hasCompletedWork, syncSideAggregate } from './workout-model.js'
 
 export const INV_KEYS = ['plates', 'dumbbells', 'barDefaults', 'stackWeights']
 // The fields whose entries carry their own `_ts` (per unit, per exercise).
@@ -213,6 +215,30 @@ export const gymHasStack = (S, id, exId) => {
 }
 
 const tidy = w => Math.round(w * 1000) / 1000
+// As liveReramp (lib/history.js) does: the bar row on this gym's bar, a fixed warm-up between it and
+// the first work set, the open rungs lightest first unless assisted; one done or set by hand stays.
+function holdFixedWarmups(sets, floor = 0, assisted = false) {
+  const firstWork = sets.findIndex(s => isMap(s) && !isWarmupRow(s))
+  const target = firstWork > 0 ? Number(sets[firstWork].w) || 0 : 0
+  if (!(target > 0)) return sets
+  const open = []
+  for (let i = 0; i < firstWork; i++) if (isMap(sets[i]) && !sets[i].done && !hasCompletedWork(sets[i]) && sets[i].edited !== true) open.push(i)
+  if (!open.some(i => isFixedRow(sets[i]))) return sets
+  const rows = open.map(i => {
+    const s = sets[i]
+    if (!isFixedRow(s) && s.wb !== true) return s
+    const w = rungWeight(s, target, null, floor)
+    if (Math.abs(w - (Number(s.w) || 0)) <= 1e-3) return s
+    return s.sides && isMap(s.sides.L) && isMap(s.sides.R)
+      ? syncSideAggregate({ ...s, sides: { ...s.sides, L: { ...s.sides.L, w }, R: { ...s.sides.R, w } } })
+      : { ...s, w }
+  })
+  if (!assisted) rows.sort((a, b) => (Number(a.w) || 0) - (Number(b.w) || 0))
+  if (rows.every((s, k) => s === sets[open[k]])) return sets
+  const out = sets.slice()
+  open.forEach((at, k) => { out[at] = rows[k] })
+  return out
+}
 /**
  * After a switch mid-workout: every set not done yet moved onto what the new gym has, the heaviest
  * load at or under the planned one that its plates, dumbbells or the machine's stack make (the
@@ -237,10 +263,11 @@ export function reRoundOpenSets(S) {
       return Number.isFinite(n) && n > 0 ? n : w
     }
     let touched = false
+    const before = moved
     const sets = e.sets.map(s => {
       if (!isMap(s)) return s
       // A fixed warm-up of your own is loaded as you set it (lib/warmup-ramp.js), not on the plates.
-      if (isFixedRow(s)) return s
+      if (isWarmupRow(s) && isFixedRow(s)) return s
       if (s.sides && isMap(s.sides.L) && isMap(s.sides.R)) {
         if (s.sides.L.done || s.sides.R.done || s.done) return s
         const L = snap(s.sides.L.w), R = snap(s.sides.R.w), w = snap(s.w)
@@ -254,7 +281,9 @@ export function reRoundOpenSets(S) {
       touched = true; moved++
       return { ...s, w }
     })
-    return touched ? { ...e, sets } : e
+    const held = holdFixedWarmups(sets, barFloor(S, e.id), isAssisted(cfg))
+    if (held !== sets) { touched = true; moved = before + held.filter((s, i) => s !== e.sets[i]).length }
+    return touched ? { ...e, sets: held } : e
   })
   if (moved) S.active = { ...a, entries }
   return moved

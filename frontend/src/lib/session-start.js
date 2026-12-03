@@ -15,7 +15,7 @@ import { programmeSlot, pctWeight, programmeStatus } from './programmes.js'
 import { isDeloadDay, deloadSets } from './deload-cycle.js'
 import { todayISO } from './format.js'
 import { exConverted, exView, viewTarget, storedTarget, storedRow } from './ex-unit.js'
-import { warmupSource, warmupModeOf, withWarmupBlock } from './warmup-ramp.js'
+import { warmupSource, warmupModeOf, withWarmupBlock, workLoadOf } from './warmup-ramp.js'
 import { withSessionTarget } from './session-targets.js'
 
 /**
@@ -181,11 +181,11 @@ function planEntry(stored, cfg, routine, { noProg = false } = {}) {
   // (progression.js readSession) holds each set to its own weight even after the plan changes.
   if (backoffStep) target.backoffStep = backoffStep
   else delete target.backoffStep
-  // How many warm-ups a block of your own built: a re-ramp, a unit or gym switch never adds or
-  // drops one, so reading the session back (routines.js ownWarmupsChange) can tell a removed
-  // warm-up from one the block merged or left out.
-  if (block && warmupSource(st, cfg).kind === 'own') target.warmupCount = sets.filter(isWarmupRow).length
-  else delete target.warmupCount
+  // How many warm-ups a block of your own built, and on what work weight: a re-ramp, a unit or gym
+  // switch never adds or drops one, so reading the session back (routines.js ownWarmupsChange) can
+  // tell a removed warm-up from one the block merged or left out, and a lighter day typed in.
+  if (block && warmupSource(st, cfg).kind === 'own') Object.assign(target, { warmupCount: sets.filter(isWarmupRow).length, warmupWork: workLoadOf(sets) })
+  else { delete target.warmupCount; delete target.warmupWork }
   // Undulating's day (progression.js DUP_DAYS): the next session reads it to pick the day after.
   if (Number.isInteger(plan.dup)) target.dup = plan.dup
   else delete target.dup

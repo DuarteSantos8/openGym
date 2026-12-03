@@ -10,6 +10,7 @@ vi.mock('./mobile.js', () => ({ MOBILE: true, nativePlatform: async () => h.plat
 const W = await import('./widget-logger.js')
 const CURL = '0294'      // dumbbell biceps curl
 const { buildWidgetSnapshot } = await import('./widgets.js')
+const { ownRowsFromSession } = await import('./warmup-ramp.js')
 
 const set = (over = {}) => ({ w: 60, r: 8, done: false, ...over })
 const entry = (id, sets, over = {}) => ({ id, target: { mode: 'reps', inc: 2.5, ...(over.target || {}) }, sets, ...over })
@@ -73,6 +74,16 @@ describe('the logger in the widget snapshot', () => {
 describe('applying the widget\'s taps', () => {
   const tap = (over = {}) => ({ id: 'e1', type: 'setDone', wid: 'w1', exId: '0025', entryIdx: 0, setIdx: 0, w: 62.5, r: 6, at: 1234, ...over })
   const A = () => ({ id: 'w1', entries: [entry('0025', [set(), set()])] })
+
+  it('a fixed warm-up logged at another weight is kept at it, both sides of a per-side one too; one only ticked keeps its own', () => {
+    const warm = (w, more) => ({ w, r: 5, done: false, phase: 'warmup', warmup: true, wf: w, ...more })
+    const side = w => ({ w, r: 5, done: false })
+    const s = S({ id: 'w1', entries: [entry('0025', [warm(40), warm(20, { wf: 15 }), warm(15, { sides: { L: side(15), R: side(15) } }), set()])] })
+    expect(W.applyWidgetSet(s, tap({ id: 'a', setIdx: 0, w: 45, r: 5 }))).toBe(true)
+    expect(W.applyWidgetSet(s, tap({ id: 'b', setIdx: 1, w: 20, r: 5 }))).toBe(true)
+    expect(W.applyWidgetSet(s, tap({ id: 'c', setIdx: 2, w: 17.5, r: 10 }))).toBe(true)
+    expect(ownRowsFromSession(s.active.entries[0].sets, 20, 2.5).map(x => [x.wf, x.r])).toEqual([[45, 5], [15, 5], [17.5, 5]])
+  })
 
   it('without the workout screen: the numbers and the tick go straight into the workout, once', () => {
     const st = store(S(A()))

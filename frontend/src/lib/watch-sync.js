@@ -42,7 +42,7 @@ import { getState as animPacks } from './anim-packs.js'
 import { getLang, baseLang, onLangChange, t } from './i18n.js'
 import { loadOf, MUSCLES, MUSCLE_NAME } from './muscles.js'
 import { modeOf, setLabel, lastEntryFor, effectiveRoutineIds, isBw, isPerSide, EFFORT, effortOf } from './history.js'
-import { isWarmupRow, isSideSet, syncSideAggregate } from './workout-model.js'
+import { isWarmupRow, isSideSet, syncSideAggregate, WEIGHT_ORIGIN_MANUAL } from './workout-model.js'
 import { bestSetFor } from './exercise-history.js'
 import { weightIncrement } from './progression.js'
 import { sessionHistory } from './backfill.js'
@@ -1499,10 +1499,12 @@ export function patchSetIn (s, { wid, exId, entryIdx, setIdx, side = null, sid =
     // A warm-up whose numbers the watch changed is set by hand, as on the phone (#525).
     const cur = side && isSideSet(set) ? set.sides[side] || {} : set
     if (isWarmupRow(set) && ((f.w != null && f.w !== cur.w) || (f.r != null && f.r !== cur.r))) set.edited = true
+    const typed = isWarmupRow(set) && f.w != null && f.w !== cur.w ? { weightOrigin: WEIGHT_ORIGIN_MANUAL } : null
     if (side && isSideSet(set)) {
       const { w, r, done, rpe, rir, ...rest } = f
       const one = { ...set.sides[side] }
       if (w != null) one.w = w
+      if (typed) Object.assign(one, typed)
       if (r != null) one.r = r
       if (done) one.done = true
       // a side's effort is that side's (the row's follows from both, as on the phone)
@@ -1512,7 +1514,7 @@ export function patchSetIn (s, { wid, exId, entryIdx, setIdx, side = null, sid =
       const agg = syncSideAggregate(set)
       for (const k of Object.keys(set)) if (!(k in agg)) delete set[k]
       Object.assign(set, agg, rest)
-    } else Object.assign(set, f)
+    } else Object.assign(set, f, typed)
   }
   const find = w => {
     if (!w || !Array.isArray(w.entries)) return null
