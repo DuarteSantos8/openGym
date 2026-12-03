@@ -8,7 +8,7 @@ import { askLayout, shouldAskLayout } from '../components/LayoutPick.jsx'
 import { workoutControls } from '../lib/workout-controls.js'
 import { useUI } from '../store/useUI.js'
 import { autoHoldsFor, forecastHolds, nextAutoHold } from '../lib/auto-holds.js'
-import { EXIDX, exOr, betterWeight, isAssisted } from '../lib/exercises.js'
+import { EXIDX, exOr, betterWeight, isAssisted, isHold } from '../lib/exercises.js'
 import { bestsFor, lastRowFor, oddValues } from '../lib/typo-check.js'
 import { usesBar } from '../lib/bar.js'
 import { loadKindFor, baseWeightFor, inventoryFor, rowLoad, sameLoad, plateDelta, dropGrid } from '../lib/plates.js'
@@ -57,6 +57,7 @@ import { progressionGuidance } from '../lib/progression-copy.js'
 import { rpeAs } from '../lib/programmes.js'
 import { buildPlannedEntry, buildSessionEntry, plannedConfigOf, builtOutOfProgression } from '../lib/session-start.js'
 import { routineChangesFromEntry, updateRoutineFromEntry, routineSlotIndex, ownWarmupsChange, keepOwnWarmups, replaceSlotExercise } from '../lib/routines.js'
+import { rungInto } from '../components/Ladders.jsx'
 import { ownRowsLine } from '../lib/warmup-ramp.js'
 import { useCoachGate } from '../lib/use-coach-gate.js'
 // Opened in the same tick as the menu closes, like every other sheet from that menu: a sheet that
@@ -200,7 +201,9 @@ function LadderNext ({ entry, next }) {
       if (i < 0) return
       const cur = r.ex[i]
       // Back to the bottom of the range on the new rung, the rule kept.
-      r.ex[i] = { ...replaceSlotExercise(cur, next, s, r.id), prog: cur.prog || 'ladder' }
+      const swapped = replaceSlotExercise(cur, next, s, r.id)
+      // A hold after reps (or reps after a hold) starts in its own mode, not the old rung's.
+      r.ex[i] = { ...((modeOf(swapped) === 'time') !== isHold(next) ? rungInto(swapped, next) : swapped), prog: cur.prog || 'ladder' }
     })
     setDone(true)
     useUI.getState().toast(t('{0} is in {1} from next time.', exerciseNameText(EXIDX[next]), routine.name))
