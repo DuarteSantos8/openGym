@@ -6,6 +6,8 @@ test('first-run onboarding takes priority over warming other screens', async ({ 
     localStorage.removeItem('gym_tour_v1')
     // Simulate an idle slot before the offer's settle timer expires.
     window.requestIdleCallback = callback => setTimeout(callback, 0)
+    // The browser can report no network while reachable loopback assets still load.
+    Object.defineProperty(navigator, 'onLine', { configurable: true, value: false })
   })
   const warmed = []
   page.on('request', request => {

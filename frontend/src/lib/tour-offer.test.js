@@ -3,10 +3,12 @@
 // the first screen whatever was going on, and a tap on "Load starter plan" in that moment put
 // the sheet underneath it.
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
+import { act, createElement } from 'react'
+import { createRoot } from 'react-dom/client'
 import { useStore } from '../store/useStore.js'
 import { useUI } from '../store/useUI.js'
 import { tourState, closeTour, readTour, markOffered, noteStep } from './tour.js'
-import { watchTourOffer, offerDue, offerBlocked, OFFER_SETTLE_MS, OFFER_QUIET_MS } from './tour-offer.js'
+import { useTourOffer, watchTourOffer, offerDue, offerBlocked, OFFER_SETTLE_MS, OFFER_QUIET_MS } from './tour-offer.js'
 
 let stop = null
 let S0
@@ -177,5 +179,59 @@ describe('the first-run question waits for an idle app', () => {
     await tick(OFFER_QUIET_MS * 2 + 100)
     expect(tourState()).toEqual({ kind: 'resume', at: 'lib-search' })
     expect(readTour().at).toBe('lib-search')
+  })
+})
+
+describe('web route warming priority', () => {
+  function mountOffer(preload) {
+    const host = document.body.appendChild(document.createElement('div'))
+    const root = createRoot(host)
+    const result = { current: null }
+    const previous = globalThis.IS_REACT_ACT_ENVIRONMENT
+    globalThis.IS_REACT_ACT_ENVIRONMENT = true
+    function Probe() {
+      result.current = useTourOffer(true, preload)
+      return null
+    }
+    act(() => root.render(createElement(Probe)))
+    return { result, unmount: () => {
+      act(() => root.unmount())
+      globalThis.IS_REACT_ACT_ENVIRONMENT = previous
+      host.remove()
+    } }
+  }
+
+  it('releases warming after a failed optional import without consuming the offer', async () => {
+    const preload = vi.fn().mockRejectedValue(new Error('optional chunk unavailable'))
+    const { result, unmount } = mountOffer(preload)
+    try {
+      expect(result.current).toBe(true)
+      await act(() => tick(OFFER_SETTLE_MS + 10))
+      expect(result.current).toBe(false)
+      expect(tourState()).toBeNull()
+      expect(offerDue()).toEqual({ kind: 'offer' })
+      await act(() => tick(2 * OFFER_QUIET_MS))
+      expect(preload).toHaveBeenCalledTimes(1)
+    } finally { unmount() }
+  })
+
+  it('holds warming for a possibly first-run account until the account copy is confirmed', async () => {
+    const { user, sync } = useStore.getState()
+    useStore.setState({ user: { id: 'qa-tour-account' }, sync: { ...sync, status: 'offline', lastSynced: 0 } })
+    const preload = vi.fn().mockResolvedValue({})
+    const { result, unmount } = mountOffer(preload)
+    try {
+      expect(result.current).toBe(true)
+      await act(() => tick(2 * OFFER_SETTLE_MS))
+      expect(preload).not.toHaveBeenCalled()
+      expect(tourState()).toBeNull()
+      act(() => useStore.setState({ sync: { ...sync, status: 'ok', lastSynced: 1 } }))
+      expect(result.current).toBe(true)
+      await act(() => tick(OFFER_SETTLE_MS + 10))
+      expect(tourState()).toEqual({ kind: 'offer' })
+    } finally {
+      unmount()
+      useStore.setState({ user, sync })
+    }
   })
 })

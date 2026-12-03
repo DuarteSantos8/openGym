@@ -413,6 +413,8 @@ function Shell() {
   // Web route warming must not compete with first-run onboarding for the
   // startup idle slot. Direct navigation still imports its route on demand.
   useEffect(() => {
+    // Connectivity hints can be false even when local assets are reachable.
+    // The warm-up already treats each individual request as best-effort.
     if (!MOBILE && setupDone && !tourPending && !tour) prefetchViews()
   }, [setupDone, tourPending, tour])
   // The boot screen in index.html covers the start; it goes once there is something to show.
