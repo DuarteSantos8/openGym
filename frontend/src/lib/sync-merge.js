@@ -608,12 +608,15 @@ export function sinceReset(S, at, ids) {
       const gone = new Set(list(ids[f]).map(String))
       if (Array.isArray(S[f])) out[f] = clone(S[f].filter(x => x == null || !gone.has(String(key(x)))))
     }
+    // A code's two maps name the same exercises (an exercise with only unlinks left is named in
+    // machineCodeAt alone): both are cleared over the union of their names.
+    const codeGone = [...list(ids.machineCodes), ...list(ids.machineCodeAt)].map(String)
     for (const f of RESET_MAPS) {
-      const gone = new Set(list(ids[f]).map(String))
+      const gone = new Set(f === 'machineCodes' || f === 'machineCodeAt' ? codeGone : list(ids[f]).map(String))
       if (isMap(S[f])) out[f] = clone(Object.fromEntries(Object.entries(S[f]).filter(([k]) => !gone.has(k))))
     }
     // An exercise the reset wiped keeps the code decisions made after it.
-    const kept = codesAfter(S, at, [...list(ids.machineCodes), ...list(ids.machineCodeAt)].map(String))
+    const kept = codesAfter(S, at, codeGone)
     if (Object.keys(kept.machineCodeAt).length) {
       out.machineCodes = { ...(isMap(out.machineCodes) ? out.machineCodes : {}), ...kept.machineCodes }
       out.machineCodeAt = { ...(isMap(out.machineCodeAt) ? out.machineCodeAt : {}), ...kept.machineCodeAt }

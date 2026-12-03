@@ -1022,6 +1022,17 @@ describe('machineCodes', () => {
     }
   })
 
+  it('a reset that names an exercise for its unlinks only still wipes a stale copy\'s link there', () => {
+    // On the reset copy 0150 had only an unlink left, so only machineCodeAt names it.
+    const ids = { machineCodes: [], machineCodeAt: ['0150'] }
+    const stale = { _ts: 300, workouts: [], machineCodes: { '0150': ['t:A'] }, machineCodeAt: { '0150': [['t:A', 100]] } }
+    expect(sinceReset(stale, 200, ids).machineCodes['0150']).toBeUndefined()
+    const reset = { _ts: 250, workouts: [], resetAt: 200, resetIds: ids, machineCodes: {}, machineCodeAt: {} }
+    for (const merged of [mergeStates(reset, stale), mergeStates(stale, reset)]) {
+      expect(merged.machineCodes['0150']).toBeUndefined()
+    }
+  })
+
   it('a reset from before ids were kept: codes linked or unlinked after it stay, older ones go', () => {
     const S = {
       machineCodes: { '0150': ['t:OLD', 't:NEW'], '0200': ['t:BARE'] },
