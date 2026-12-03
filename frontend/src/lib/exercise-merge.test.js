@@ -221,6 +221,21 @@ describe('a merge on one device, a workout on another', () => {
     expect(S.machineCodeAt).toEqual({ [BENCH]: [['t:A', 8000]] })
   })
 
+  test('Undo brings back the source\'s unlink records, so a stale link does not return', () => {
+    const S = { ...state(), _ts: 8000, machineCodes: { [CUSTOM]: ['t:B'] }, machineCodeAt: { [CUSTOM]: [['t:A', -8000], ['t:B', 7000]] } }
+    let prev = clone(S)
+    const { undo } = mergeExercise(S, CUSTOM, BENCH, { now: 9000 })
+    stampChange(prev, S, 9000)
+    prev = clone(S)
+    undoMerge(S, undo, { now: 10000 })
+    stampChange(prev, S, 10000)
+    S._ts = 10000
+    expect(S.machineCodes).toEqual({ [CUSTOM]: ['t:B'] })
+    expect(S.machineCodeAt[CUSTOM]).toContainEqual(['t:A', -8000])
+    const stale = { ...state(), _ts: 1000, machineCodes: { [CUSTOM]: ['t:A', 't:B'] }, machineCodeAt: { [CUSTOM]: [['t:A', 1000], ['t:B', 1000]] } }
+    expect(mergeStates(S, stale).machineCodes[CUSTOM]).toEqual(['t:B'])
+  })
+
   test('applyExerciseMerges leaves a copy without merges alone', () => {
     const S = state()
     expect(applyExerciseMerges(S)).toBe(0)

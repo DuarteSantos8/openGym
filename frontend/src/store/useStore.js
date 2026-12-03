@@ -1470,7 +1470,11 @@ export const useStore = create((set, get) => {
       Object.assign(later, codes)
     }
     if (!any) return { before, later: null }
-    const used = new Set(later.workouts.flatMap(w => (Array.isArray(w?.entries) ? w.entries : []).map(e => e?.id)))
+    // A custom exercise from before that a code was linked to since stays too, with its code.
+    const used = new Set([
+      ...later.workouts.flatMap(w => (Array.isArray(w?.entries) ? w.entries : []).map(e => e?.id)),
+      ...Object.keys(later.machineCodes || {}).filter(ex => later.machineCodes[ex]?.length),
+    ])
     later.customEx = [...later.customEx, ...before.customEx.filter(c => used.has(c.id))]
     return { before, later }
   }
