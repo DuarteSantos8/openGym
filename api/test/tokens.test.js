@@ -198,6 +198,12 @@ test('a connector access token past aexp is not found; rotateToken changes the v
 
 test('machineCodes belongs to the plans scope', () => {
   assert.deepEqual(categoriesOf('machineCodes'), ['plans']);
+  // and its per-code stamps with it: a token without plans neither reads nor writes them
+  assert.deepEqual(categoriesOf('machineCodeAt'), ['plans']);
+  const S = { ...doc(), machineCodes: { '0150': ['t:A'] }, machineCodeAt: { '0150': [['t:A', 5]] } };
+  assert.equal('machineCodeAt' in scopedState(S, { workouts: 'view' }), false);
+  const a = mergeScoped(S, { machineCodes: {}, machineCodeAt: { '0150': [['t:A', -6]] } }, { plans: 'apply' });
+  assert.deepEqual(a.next.machineCodeAt, { '0150': [['t:A', -6]] });
 });
 
 test('mergeScoped: a plans token sets how an exercise is loaded (#1425)', () => {
