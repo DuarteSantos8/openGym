@@ -22,7 +22,7 @@ import { keptHashes, referencedFiles, uploadableFiles, MEDIA_MIMES } from './med
 import { sniffKind } from './media-sniff.js'
 import { sha256Hex } from './sha256.js'
 import { mediaStore as sharedStore } from './media-store.js'
-import { api, apiBlob, apiUpload } from './api.js'
+import { api, apiBlob, apiUpload, remoteAuth } from './api.js'
 import { prefetchAllowed } from './media-prefetch.js'
 import { MB, BG_UPLOAD_METERED_MAX_MB, LOCAL_CACHE_MAX_MB, LOCAL_GC_GRACE_MS, limitsFrom, fmtMB } from './media-limits.js'
 import { MOBILE, nativeLoad } from './mobile.js'
@@ -44,7 +44,6 @@ const REJECTED = new Set(['media-too-large', 'media-type', 'media-invalid', 'med
 const PERSISTED_KEY = 'gym_state_v1'
 
 const hasSetMedia = w => Array.isArray(w?.entries) && w.entries.some(e => Array.isArray(e?.sets) && e.sets.some(s => Array.isArray(s?.media) && s.media.length))
-const sleep = ms => new Promise(r => setTimeout(r, ms))
 const isNetwork = e => !e || e.status == null || e.code === 'timeout' || e.code === 'network'
 
 /**
@@ -59,6 +58,7 @@ export function createMediaSync(deps = {}) {
     api: (...a) => api(...a),
     apiBlob: (...a) => apiBlob(...a),
     apiUpload: (...a) => apiUpload(...a),
+    remoteBase: () => MOBILE ? remoteAuth()?.base ?? null : null,
     sha256: sha256Hex,
     allowed: () => prefetchAllowed(),
     now: () => Date.now(),
@@ -74,6 +74,8 @@ export function createMediaSync(deps = {}) {
   let store = d.store || null
   let running = null
   let again = null
+  let settling = null
+  let uploading = null
   let lastRun = { refs: '', at: 0, complete: false }
   let retryNotBefore = 0
   let gcWaiting = false   // a clean-up asked for before boot finished, run once it has
@@ -82,7 +84,7 @@ export function createMediaSync(deps = {}) {
   const upBackoff = new Map()     // hash → { step, until }
   const missBackoff = new Map()   // hash → { step, until }
   const fetching = new Map()      // hash → the download in flight
-  const writing = new Set()       // local store writes in flight (a download being kept)
+  const writing = new Set()       // local store writes in flight
 
   /* GHSA-699c-6p5r-q574. Every run, download and clean-up belongs to the account it started under
      (`ticket`). Another tab of this browser can sign out and in as someone else while one is still
@@ -93,8 +95,11 @@ export function createMediaSync(deps = {}) {
      calls off whatever it did not wait for. */
   let epoch = 0
   const accountOf = () => store?.getState().user?.id ?? null
-  const ticketFor = () => ({ uid: accountOf(), epoch })
-  const current = tk => tk.epoch === epoch && tk.uid != null && accountOf() === tk.uid
+  const ticketFor = () => ({ uid: accountOf(), epoch, base: d.remoteBase() })
+  const sameEpoch = tk => tk.epoch === epoch && accountOf() === tk.uid && d.remoteBase() === tk.base
+    // A pairing can set the transport before the store has finished adopting that server.
+    && (tk.base === null || store?.getState().sync?.server === tk.base)
+  const current = tk => tk.uid != null && sameEpoch(tk)
   const forAccount = uid => ({ 'X-OpenGym-Account': String(uid) })
   const Gone = () => Object.assign(new Error('account changed'), { code: 'account-changed' })
   const mismatch = e => e?.code === 'account-mismatch' || e?.data?.code === 'account-mismatch'
@@ -106,14 +111,18 @@ export function createMediaSync(deps = {}) {
   }
   const active = (map, hash) => (map.get(hash)?.until || 0) > d.now()
   const withLock = (name, fn) => (d.locks && typeof d.locks.request === 'function' ? d.locks.request(name, fn) : fn())
+  const write = async operation => {
+    const task = Promise.resolve(operation)
+    writing.add(task)
+    try { await task } finally { writing.delete(task) }
+  }
 
   const publishPending = async extra => {
     const S = store?.getState().S
     publishMediaStatus({ pending: S ? pendingRefCount(S) : 0, ...extra })
   }
 
-  async function run(opts = {}) {
-    const tk = ticketFor()
+  async function run(tk, opts) {
     try { await runFor(tk, opts) }
     catch (e) {
       if (e?.code !== 'account-changed') throw e
@@ -123,7 +132,7 @@ export function createMediaSync(deps = {}) {
   }
 
   async function runFor(tk, { force = false, retryRejected = false } = {}) {
-    if (!store) return
+    if (!store || !sameEpoch(tk)) return
     const st = store.getState()
     if (!st.user) { await publishPending({ usage: null }); return }
     const still = () => { if (!current(tk)) throw Gone() }
@@ -167,7 +176,7 @@ export function createMediaSync(deps = {}) {
       missBackoff.delete(h)   // the server has it: a device showing it as missing may ask again
       upBackoff.delete(h)
       still()
-      await d.media.markSynced(h)
+      await write(d.media.markSynced(h))
     }
     let deferred = 0, unavailable = 0, rejected = 0, skipped = 0, stopped = false
     let added = 0
@@ -177,7 +186,8 @@ export function createMediaSync(deps = {}) {
       return Math.round((kind === 'video' ? lim.videoMB : kind === 'gif' ? lim.gifMB : lim.imageMB) * MB)
     }
     const refuse = async h => {
-      await d.media.markRejected(h)
+      await write(d.media.markRejected(h))
+      still()
       rejected++
       if (!rejectTold.has(h)) { rejectTold.add(h); d.toast(t('The server refused the file as too large.')) }
     }
@@ -194,11 +204,13 @@ export function createMediaSync(deps = {}) {
       if (rec.size > capOf(rec.mime)) { await refuse(h); continue }
       if (!force && rec.size > BG_UPLOAD_METERED_MAX_MB * MB && !d.allowed()) { deferred++; continue }   // big files wait for Wi-Fi
       if (!force && active(upBackoff, h)) { skipped++; continue }
+      uploading = new AbortController()
       try {
         still()
-        const res = await d.apiUpload('/api/media/' + h, rec.blob, rec.mime, { headers })
+        const res = await d.apiUpload('/api/media/' + h, rec.blob, rec.mime, { headers, signal: uploading.signal })
         still()
-        await d.media.markSynced(h)
+        await write(d.media.markSynced(h))
+        still()
         upBackoff.delete(h)
         quotaTold = false
         if (res && res.existed === false) added += rec.size
@@ -220,7 +232,8 @@ export function createMediaSync(deps = {}) {
           break
         }
         if (REJECTED.has(code) || e?.status === 413 || e?.status === 415) {
-          await d.media.markRejected(h)
+          await write(d.media.markRejected(h))
+          still()
           rejected++
           if (!rejectTold.has(h)) {
             rejectTold.add(h)
@@ -237,8 +250,9 @@ export function createMediaSync(deps = {}) {
         bump(upBackoff, h, UPLOAD_BACKOFF)
         stopped = true
         break
-      }
+      } finally { uploading = null }
     }
+    still()
     lastRun = { refs: key, at: d.now(), complete: !stopped && !deferred && !skipped }
     if (usage && added) usage = { ...usage, bytes: (usage.bytes || 0) + added }
     await publishPending({ usage, deferred, rejected, unavailable })
@@ -248,12 +262,18 @@ export function createMediaSync(deps = {}) {
    *  is folded into one more run after it). `force` skips the 10-minute dedupe, the upload
    *  backoff and the wait for Wi-Fi; `retryRejected` also offers again what the server refused. */
   function syncMedia(opts = {}) {
+    if (settling) return settling
     if (running) {
       again = { force: !!(again?.force || opts.force), retryRejected: !!(again?.retryRejected || opts.retryRejected) }
       return running
     }
+    return startRun(opts)
+  }
+
+  function startRun(opts) {
+    const tk = ticketFor()
     running = (async () => {
-      try { await withLock('opengym-media-sync', () => run(opts)) }
+      try { await withLock('opengym-media-sync', () => run(tk, opts)) }
       catch { /* best effort: the next trigger tries again */ }
       finally {
         running = null
@@ -263,14 +283,25 @@ export function createMediaSync(deps = {}) {
     return running
   }
 
-  /** Before a sign-out decides: the run in flight, then one forced run, at most 60 s. Whatever is
-   *  still going after that is called off (a new epoch), and a download being written to the
-   *  local store is waited for, so nothing of this account lands after the sign-out cleared it. */
-  async function settle() {
-    if (running) await running.catch(() => {})
-    await Promise.race([syncMedia({ force: true }), sleep(SETTLE_BUDGET_MS)])
-    epoch++
-    await Promise.allSettled([...writing])
+  /** Before sign-out, give the current run and one forced run a shared 60 s. Retire the epoch
+   *  and abort any remaining upload, then drain local writes so nothing lands after sign-out. */
+  function settle() {
+    if (settling) return settling
+    const tk = ticketFor()
+    let timer
+    const budget = new Promise(resolve => { timer = setTimeout(resolve, SETTLE_BUDGET_MS) })
+    const flush = async () => {
+      await running
+      if (sameEpoch(tk)) await startRun({ force: true })
+    }
+    settling = Promise.race([flush(), budget]).finally(async () => {
+      clearTimeout(timer)
+      again = null
+      epoch++
+      uploading?.abort()
+      try { await Promise.allSettled([...writing]) } finally { settling = null }
+    })
+    return settling
   }
 
   /**
@@ -305,9 +336,7 @@ export function createMediaSync(deps = {}) {
       }
       // Signed out or in as someone else meanwhile: the file is not kept for them.
       if (!current(tk)) throw gone()
-      const w = Promise.resolve(d.media.put(hash, new Blob([bytes], { type: mime }), { mime, pending: false }))
-      writing.add(w)
-      try { await w } finally { writing.delete(w) }
+      await write(d.media.put(hash, new Blob([bytes], { type: mime }), { mime, pending: false }))
       missBackoff.delete(hash)
       return true
     })()

@@ -13,6 +13,7 @@ import com.getcapacitor.BridgeActivity;
 import com.getcapacitor.WebViewListener;
 
 public class MainActivity extends BridgeActivity {
+    private ClientCertificates clientCertificates;
     // How much of the status bar (or the camera cutout) and of the navigation bar lies over the
     // page, in CSS pixels, as last passed to it; and the bars themselves in window pixels,
     // negative until the window has said.
@@ -25,6 +26,8 @@ public class MainActivity extends BridgeActivity {
 
     @Override
     public void onCreate(Bundle savedInstanceState) {
+        clientCertificates = new ClientCertificates(this);
+        registerPlugin(ClientCertificatePlugin.class);
         registerPlugin(HealthConnectPlugin.class);
         registerPlugin(ChannelPlugin.class);
         FlavorPlugins.register(this);
@@ -50,12 +53,26 @@ public class MainActivity extends BridgeActivity {
         // Settings → Screen orientation (#821), before the first frame: no turn on the way in.
         OrientationPlugin.applySaved(this);
         super.onCreate(savedInstanceState);
+        // Play installed its pack-serving subclass when it loaded the animation plugin.
+        if (getBridge() != null && !(getBridge().getWebViewClient() instanceof ClientCertificateWebViewClient)) {
+            getBridge().setWebViewClient(new ClientCertificateWebViewClient(getBridge()));
+        }
         // After super: BridgeActivity swaps the splash theme for the app's own there, and the
         // overlay has to go on top of that one (AccentTheme.java, #980).
         AccentTheme.apply(this);
         passSystemBarsToPage();
         stopOverscrollStretch();
         hideScrollbars();
+    }
+
+    ClientCertificates clientCertificates() {
+        return clientCertificates;
+    }
+
+    @Override
+    public void onDestroy() {
+        clientCertificates.destroy();
+        super.onDestroy();
     }
 
     /**

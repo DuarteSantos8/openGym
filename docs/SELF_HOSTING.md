@@ -224,6 +224,16 @@ plain `http://` address on your LAN (type the `http://`; #428). Sign in on the w
 to make the code, since passkeys need https. Over http the code and the app's token cross your
 network unencrypted, so keep it to a network you trust.
 
+#### Android client certificates
+
+The Android app can pair with an HTTPS reverse proxy that asks for a client certificate. Configure
+the proxy to verify the client certificate against your client CA, then forward `/api/` and its
+`OPTIONS` requests to openGym on the same origin. Use a server certificate the phone trusts
+and configure the app with the final HTTPS address, including any custom port. Avoid redirects
+on the API routes. The proxy check supplements openGym's own sign-in and pairing. See
+[certificate setup on Android](MOBILE.md#a-server-that-requires-a-client-certificate-android) and
+the [Nginx integration procedure](dev/ANDROID_MTLS.md).
+
 ## 4. Multiple users
 
 Anyone who can reach the URL can create their own profile — each gets isolated data. That's the

@@ -1,5 +1,19 @@
 // Hindi UI strings. Keys are the English source strings (see lib/i18n.js).
 export default {
+  // Android client certificates
+  "No live client certificate requirements were received.": "सर्वर से क्लाइंट प्रमाणपत्र की मौजूदा शर्तें नहीं मिलीं।",
+  "No certificate was chosen. Check that Android has a certificate this server accepts.": "कोई प्रमाणपत्र नहीं चुना गया। जाँचें कि Android में ऐसा प्रमाणपत्र है जिसे यह सर्वर स्वीकार करता है।",
+  "Couldn’t read this server’s client certificate requirements. Check the HTTPS address and try again.": "इस सर्वर की क्लाइंट प्रमाणपत्र संबंधी शर्तें पढ़ी नहीं जा सकीं। HTTPS पता जाँचें और फिर से कोशिश करें।",
+  "Choose without server filters": "सर्वर के फ़िल्टर के बिना चुनें",
+  "Client certificate (mTLS)": "क्लाइंट प्रमाणपत्र (mTLS)",
+  "Client certificate selected": "क्लाइंट प्रमाणपत्र चुना गया",
+  "No client certificate selected": "कोई क्लाइंट प्रमाणपत्र नहीं चुना गया",
+  "Select client certificate": "क्लाइंट प्रमाणपत्र चुनें",
+  "Change client certificate": "क्लाइंट प्रमाणपत्र बदलें",
+  "Clear client certificate": "क्लाइंट प्रमाणपत्र का चयन हटाएँ",
+  "Enter an HTTPS server address first.": "पहले HTTPS सर्वर का पता दर्ज करें।",
+  "Check the server address, TLS trust and client certificate, then try again.": "सर्वर का पता, TLS की विश्वसनीयता और क्लाइंट प्रमाणपत्र जाँचें, फिर से कोशिश करें।",
+  "Install a valid client certificate in Android settings, then try again.": "Android सेटिंग में एक मान्य क्लाइंट प्रमाणपत्र इंस्टॉल करें, फिर से कोशिश करें।",
   // --- What's new after an update, and the update nudge ---
   "New in {0}": "{0} में नया",
   "Shake your phone in December and the snow goes wild, like a snow globe.": "दिसंबर में फ़ोन हिलाइए और बर्फ़ बर्फ़ीले गोले की तरह झूम उठेगी।",

@@ -14,12 +14,16 @@ import { normalizeServerUrl } from '../lib/remote.js'
 import { loadCfAccess, saveCfAccess } from '../lib/cf-access.js'
 import { useSheetKeyboard } from '../lib/use-sheet-keyboard.js'
 import { useOfflineBuild } from '../lib/use-offline-build.js'
-import { serverConfig } from '../lib/api.js'
+import { selectClientCertificate, serverConfig } from '../lib/api.js'
 import { oidcOn, oidcLabel } from '../lib/oidc.js'
+import {
+  clearClientCertificate, clientCertificateAvailable, clientCertificateSelectionError,
+  clientCertificateStatus, probeWithClientCertificate,
+} from '../lib/client-certificate.ts'
 
 // Whether the server being typed in offers sign-in with an identity provider, asked once the
 // address has been still for a moment. null while unknown or when it offers none.
-export function useServerProvider(url, { wait = 600, probe } = {}) {
+export function useServerProvider(url, { wait = 600, probe, certificateRevision = 0 } = {}) {
   const [provider, setProvider] = useState(null)
   useEffect(() => {
     setProvider(null)
@@ -28,11 +32,16 @@ export function useServerProvider(url, { wait = 600, probe } = {}) {
     let live = true
     // Best effort: no answer (or a server from before OIDC) leaves the pairing code as it was.
     const tm = setTimeout(() => {
-      try { Promise.resolve((probe || serverConfig)(base)).then(cfg => { if (live && oidcOn(cfg)) setProvider({ base, label: oidcLabel(cfg) }) }, () => {}) }
+      try {
+        const answer = probe ? probe(base) : probeWithClientCertificate(
+          base, () => live, () => serverConfig(base), () => serverConfig(base, { isolated: true }),
+        )
+        Promise.resolve(answer).then(cfg => { if (live && oidcOn(cfg)) setProvider({ base, label: oidcLabel(cfg) }) }, () => {})
+      }
       catch { /* nothing to ask with */ }
     }, wait)
     return () => { live = false; clearTimeout(tm) }
-  }, [url])
+  }, [url, certificateRevision])
   return provider
 }
 
@@ -106,10 +115,80 @@ export function CfAccessSheet({ close, server = '' }) {
   </div>
 }
 
+export function ClientCertificateSheet({ server, close, onChange }) {
+  const [configured, setConfigured] = useState(null)
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState('')
+  const [unfiltered, setUnfiltered] = useState(false)
+  const operation = useRef(null)
+  useEffect(() => {
+    let live = true
+    setConfigured(null)
+    setBusy(false)
+    setError('')
+    setUnfiltered(false)
+    clientCertificateStatus(server).then(status => { if (live) setConfigured(status.configured) },
+      () => { if (live) { setConfigured(false); setError(clientCertificateSelectionError()) } })
+    return () => {
+      live = false
+      operation.current?.abort()
+      operation.current = null
+    }
+  }, [server])
+  const update = async ({ clear, withoutFilters } = {}) => {
+    if (operation.current) return
+    const controller = new AbortController()
+    operation.current = controller
+    setBusy(true)
+    setError('')
+    setUnfiltered(false)
+    try {
+      const status = await (clear ? clearClientCertificate(server) :
+        selectClientCertificate(server, { unfiltered: !!withoutFilters, signal: controller.signal }))
+      if (controller.signal.aborted) return
+      setConfigured(status.configured)
+      onChange?.()
+    } catch (e) {
+      if (controller.signal.aborted || e?.code === 'cancelled') return
+      if (e?.code === 'no-challenge' || e?.code === 'probe-failed') {
+        setUnfiltered(true)
+        setError(e.code === 'no-challenge'
+          ? t('No live client certificate requirements were received.')
+          : t('Couldn’t read this server’s client certificate requirements. Check the HTTPS address and try again.'))
+      } else if (e?.code === 'no-selection') {
+        setError(t('No certificate was chosen. Check that Android has a certificate this server accepts.'))
+      } else setError(clientCertificateSelectionError())
+    } finally {
+      if (operation.current === controller) {
+        operation.current = null
+        setBusy(false)
+      }
+    }
+  }
+  return <div>
+    <h3>{t('Client certificate (mTLS)')}</h3>
+    <div className="muted small" style={{ marginBottom: 14, overflowWrap: 'anywhere' }}>
+      {t('Sent only to {0}, never to another server.', new URL(server).host)}
+    </div>
+    {configured !== null && <div className="small" role="status" style={{ marginBottom: 12 }}>
+      {configured ? t('Client certificate selected') : t('No client certificate selected')}
+    </div>}
+    {error && <div className="small" role="alert" style={{ color: 'var(--red)', marginBottom: 12 }}>{error}</div>}
+    <Button icon="key" variant="primary" onClick={() => update()} disabled={busy || configured === null}>
+      {busy ? t('Connecting…') : configured ? t('Change client certificate') : t('Select client certificate')}
+    </Button>
+    {unfiltered && <Button icon="key" onClick={() => update({ withoutFilters: true })} disabled={busy}>
+      {t('Choose without server filters')}
+    </Button>}
+    {configured && <Button icon="trash" onClick={() => update({ clear: true })} disabled={busy}>{t('Clear client certificate')}</Button>}
+    <Button variant="ghost" onClick={close} disabled={busy}>{t('Done')}</Button>
+  </div>
+}
+
 // `again`: a phone whose server stopped accepting it (components/ServerSync.jsx pairAgain) — the
 // address it had is filled in when it still has one, so only the new code is left to type, and
 // the sheet says that what the phone kept is merged, not replaced.
-export function ConnectSheet({ close, initialUrl = '', again = false }) {
+export function ConnectSheet({ close, lock, initialUrl = '', again = false }) {
   const { connectToServer, connectWithProvider } = useStore()
   const [url, setUrl] = useState(initialUrl)
   const [code, setCode] = useState('')
@@ -117,6 +196,7 @@ export function ConnectSheet({ close, initialUrl = '', again = false }) {
   // Why the last try failed, under the fields: a toast is gone in two seconds, too soon to read
   // "the server was reached but refused the app's request" and act on it (#329).
   const [error, setError] = useState('')
+  const [certificateRevision, setCertificateRevision] = useState(0)
   const ref = useRef(null)
   const codeRef = useRef(null)
   // The sheet stands on the keyboard and scrolls the focused field into view itself (index.css
@@ -131,19 +211,28 @@ export function ConnectSheet({ close, initialUrl = '', again = false }) {
   }, [])
   const go = async () => {
     if (!url.trim() || !code.trim()) { useUI.getState().toast(t('Enter your server address and the code')); return }
+    lock?.(true)
     setBusy(true)
     setError('')
     try { await connectToServer(url.trim(), code.trim(), askAddDeviceData); close(); useUI.getState().toast(t('Connected')) }
     catch (e) { setError(e.message || t('Could not connect')) }
-    finally { setBusy(false) }
+    finally { setBusy(false); lock?.(false) }
   }
-  const provider = useServerProvider(url)
+  const provider = useServerProvider(url, { certificateRevision })
+  const openCertificate = () => {
+    const server = normalizeServerUrl(url)
+    if (!server?.startsWith('https://')) { setError(t('Enter an HTTPS server address first.')); return }
+    setError('')
+    useUI.getState().openSheet(done => <ClientCertificateSheet close={done} server={server}
+      onChange={() => setCertificateRevision(n => n + 1)} />, { locked: true })
+  }
   const viaProvider = async () => {
+    lock?.(true)
     setBusy(true)
     setError('')
     try { await connectWithProvider(provider.base, provider.label, askAddDeviceData); close(); useUI.getState().toast(t('Connected')) }
     catch (e) { if (e?.code !== 'cancelled') setError(e.message || t('Could not connect')) }
-    finally { setBusy(false) }
+    finally { setBusy(false); lock?.(false) }
   }
   return <div className="kb-lift">
     <h3>{again ? t('Pair again') : t('Connect to my server')}</h3>
@@ -152,7 +241,7 @@ export function ConnectSheet({ close, initialUrl = '', again = false }) {
         ? t('Open Settings → Account → “Pair the mobile app” on your openGym site in a browser and enter the new code shown there. What this phone kept is merged into your account.')
         : t('Open Settings → Account → “Pair the mobile app” on the openGym site you’re already signed into, then enter its address and the code shown there.')}
     </div>
-    <input ref={ref} className="input" placeholder={t('Server address (e.g. gym.example.com)')} value={url}
+    <input ref={ref} className="input" placeholder={t('Server address (e.g. gym.example.com)')} value={url} disabled={busy}
       onFocus={onFocus} onChange={e => setUrl(e.target.value)} autoCapitalize="none" autoCorrect="off" inputMode="url" />
     {plainHttp(url) && <div className="dim small" role="note" style={{ marginTop: 8, lineHeight: 1.45 }}>
       {t('Plain http:// isn’t encrypted. Fine on your home network, but use https:// if your server is reachable from the internet.')}
@@ -165,13 +254,14 @@ export function ConnectSheet({ close, initialUrl = '', again = false }) {
       <div className="dim small" style={{ margin: '12px 0 2px', textAlign: 'center' }}>{t('or use a pairing code')}</div>
     </>}
     <div style={{ height: 10 }} />
-    <input ref={codeRef} className="input" placeholder={t('Pairing code')} maxLength={8} value={code}
+    <input ref={codeRef} className="input" placeholder={t('Pairing code')} maxLength={8} value={code} disabled={busy}
       onFocus={onFocus} onChange={e => setCode(e.target.value.toUpperCase())} style={{ letterSpacing: '.14em', fontWeight: 600, textAlign: 'center' }} />
     {error && <div className="small" role="alert" style={{ color: 'var(--red)', marginTop: 10, lineHeight: 1.45, overflowWrap: 'anywhere' }}>{error}</div>}
     <div style={{ height: 12 }} />
     <Button variant={provider ? undefined : 'primary'} onClick={go} disabled={busy}>{busy ? t('Connecting…') : t('Connect')}</Button>
     <div style={{ height: 10 }} />
     <Button icon="key" onClick={() => openCfAccess(normalizeServerUrl(url) || '')} disabled={busy}>{t('Cloudflare Access')}</Button>
+    {clientCertificateAvailable() && <Button icon="key" onClick={openCertificate} disabled={busy}>{t('Client certificate (mTLS)')}</Button>}
     <Button variant="ghost" className="dim" onClick={openLostAccess} disabled={busy}>{t('Lost access?')}</Button>
   </div>
 }
@@ -187,6 +277,9 @@ export default function MobileOnboarding() {
     <h1 style={{ margin: '0 0 10px', display: 'flex', justifyContent: 'center' }}><BrandLogo size={36} /></h1>
   </>
   const wrap = { display: 'flex', flexDirection: 'column', justifyContent: 'center', minHeight: '78vh', textAlign: 'center' }
+  const openConnection = () => {
+    const sheet = useUI.getState().openSheet(close => <ConnectSheet close={close} lock={value => sheet.lock(value)} />)
+  }
   return (
     <div className="narrow" style={wrap}>
       {head}
@@ -200,7 +293,7 @@ export default function MobileOnboarding() {
       <div className="muted" style={{ marginBottom: 34 }}>{t('How do you want to use openGym?')}</div>
       <Button variant="primary" icon="lock" onClick={() => chooseLocalMode()}>{t('Use on this device')}</Button>
       <div style={{ height: 10 }} />
-      <Button icon="cloud" onClick={() => useUI.getState().openSheet(close => <ConnectSheet close={close} />)}>{t('Connect to my server')}</Button>
+      <Button icon="cloud" onClick={openConnection}>{t('Connect to my server')}</Button>
       <div className="dim small" style={{ marginTop: 26, lineHeight: 1.5 }}>
         {t('Local keeps everything on this phone. Connecting syncs to your own openGym server instead. You can switch later in Settings.')}
       </div>

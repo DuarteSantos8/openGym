@@ -2,6 +2,20 @@
 export const metadata = { description: 'Diario personale di allenamento e peso corporeo' }
 
 export default {
+  // Android client certificates
+  "No live client certificate requirements were received.": "Non sono stati ricevuti i requisiti attuali del server per il certificato client.",
+  "No certificate was chosen. Check that Android has a certificate this server accepts.": "Non è stato scelto alcun certificato. Controlla che su Android sia installato un certificato accettato da questo server.",
+  "Couldn’t read this server’s client certificate requirements. Check the HTTPS address and try again.": "Impossibile leggere i requisiti del server per il certificato client. Controlla l’indirizzo HTTPS e riprova.",
+  "Choose without server filters": "Scegli senza i filtri del server",
+  "Client certificate (mTLS)": "Certificato client (mTLS)",
+  "Client certificate selected": "Certificato client selezionato",
+  "No client certificate selected": "Nessun certificato client selezionato",
+  "Select client certificate": "Seleziona un certificato client",
+  "Change client certificate": "Cambia certificato client",
+  "Clear client certificate": "Cancella la selezione del certificato client",
+  "Enter an HTTPS server address first.": "Inserisci prima l’indirizzo di un server HTTPS.",
+  "Check the server address, TLS trust and client certificate, then try again.": "Controlla l’indirizzo del server, l’attendibilità della connessione TLS e il certificato client, poi riprova.",
+  "Install a valid client certificate in Android settings, then try again.": "Installa un certificato client valido nelle impostazioni di Android, poi riprova.",
   // --- What's new after an update, and the update nudge ---
   "New in {0}": "Novità della {0}",
   "Shake your phone in December and the snow goes wild, like a snow globe.": "Scuoti il telefono a dicembre e la neve impazzisce, come in una palla di neve.",

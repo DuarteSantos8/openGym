@@ -106,6 +106,58 @@ and with nothing else: a pairing with any other address goes without them. Disco
 the server removes them. Both are kept in the phone's secure storage (Android Keystore / iOS
 Keychain), never in synced data or backups.
 
+### A server that requires a client certificate (Android)
+
+Android can present an installed client certificate to a reverse proxy that requires mutual TLS
+(mTLS). You still sign in to openGym and pair the phone as usual. The certificate gets the app
+through the proxy, and the pairing token gives it access to your openGym profile.
+
+1. Get a client certificate and its private key from your server administrator as a password-protected
+   `.p12` or `.pfx` file. In Android **Settings**, search for **Install a certificate**, choose
+   **VPN & app user certificate**, and open the file. The menu name and path vary by device. If the
+   server uses a private CA, install the trusted server CA separately under **CA certificate**.
+2. In openGym, open **Connect to my server**, enter the HTTPS address including any non-default
+   port, then tap **Client certificate (mTLS)** and **Select client certificate**. Pick the credential
+   in Android's dialog, tap **Done**, and connect with your pairing code. If you skip selection,
+   an explicit connection attempt can open the picker when the server asks for a certificate.
+   openGym waits for the choice before sending the pairing code.
+3. Use **Settings → Server & sync → Client certificate (mTLS)** to check, change or clear your
+   selection. Tap **Sync now** to retry. Clearing the selection leaves the credential installed
+   in Android. Disconnecting removes openGym's selections and keeps your local workout data.
+
+**Select client certificate** and **Change client certificate** check the server over HTTPS
+before opening Android's picker. The picker uses the key types and issuers the server currently
+accepts, including after a CA rotation. If the check cannot get those requirements, you can retry
+or tap **Choose without server filters**. Choose a certificate your server administrator accepts.
+A canceled or unsuccessful replacement keeps your existing selection. While checking a different
+address during an existing pairing, openGym preserves the paired server's WebView connections.
+For a different server that requires a client certificate, use a pairing code to connect.
+A cached decision for that address may mean you need to use the fallback picker.
+
+The app remembers Android's credential alias for the exact HTTPS hostname and port. The default
+HTTPS port and an explicit `:443` are equivalent. A different hostname or port needs its own
+selection. Android keeps the private key in its credential store. If the picker is empty, check
+that you installed a client certificate with its private key in the same Android profile as
+openGym. If the proxy rejects it, check expiration, the client CA and the server's own TLS
+certificate. Replace the selection and retry. openGym clears WebView's client-certificate
+preferences after a change. If an older WebView still uses the previous connection, force stop
+openGym in Android Settings and reopen it to restart the network stack.
+
+The WebView needs direct network access to the proxy, including on private networks, and the proxy
+must let CORS preflights through to openGym. Protected API requests stay in the WebView. If a
+WebView's local-network policy blocks the address, the native HTTP fallback cannot supply the
+certificate. Requests with a selected certificate refuse API redirects.
+Custom exercise media uploads report completion after transfer. Android's background missed-day
+and gym reminder checks reuse the paired server's selected certificate and refuse redirects.
+They use the phone's local data if the certificate is unavailable or the server cannot be reached.
+The system browser used
+for OIDC or to get a pairing code manages its own certificate selection. Use a pairing code if
+browser-based sign-in cannot get through the proxy, or if you are changing to a different
+certificate-protected address while still paired.
+
+See [Phone app and CORS](SELF_HOSTING.md#phone-app-and-cors) for proxy setup and the
+[Android mTLS test procedure](dev/ANDROID_MTLS.md) for a disposable Nginx lab.
+
 ### Connection states
 
 Settings → Account → **Server & sync** shows the server, the account, how things stand, when the phone

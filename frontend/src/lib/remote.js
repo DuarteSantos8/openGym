@@ -6,10 +6,11 @@
 // server's RP_ID), so auth here is a short one-time code redeemed from an already signed-in
 // browser tab (Settings → "Pair the mobile app") for a bearer token — see api/server.js's
 // /api/pair/create + /api/pair/redeem.
-import { pairRedeem, setRemoteAuth } from './api.js'
+import { pairRedeem, probeClientCertificateHealth, setRemoteAuth } from './api.js'
 import { phoneSignIn } from './oidc-app.js'
 import { loadRemoteFile, saveRemoteFile } from './mobile.js'
 import { clearCfAccess } from './cf-access.js'
+import { leaveClientCertificateServer, withPairingCertificate } from './client-certificate.ts'
 
 // Accepts what someone actually types: bare host, no scheme, trailing slash, stray whitespace.
 // Defaults to https:// (self-hosting docs already push for HTTPS; the one exception, localhost,
@@ -30,13 +31,15 @@ export async function loadRemote() {
 }
 
 export async function chooseLocal() {
-  await saveRemoteFile({ mode: 'local' })
+  await leaveClientCertificateServer(() => saveRemoteFile({ mode: 'local' }))
 }
 
 // The server's Cloudflare Access token goes with it (lib/cf-access.js).
 export async function forgetRemote() {
-  await saveRemoteFile({ mode: 'local' })
-  setRemoteAuth('', null)
+  await leaveClientCertificateServer(async () => {
+    await saveRemoteFile({ mode: 'local' })
+    setRemoteAuth('', null)
+  })
   await clearCfAccess()
 }
 
@@ -49,23 +52,25 @@ export async function renewToken(remote, token) {
   await saveRemoteFile({ ...remote, token })
 }
 
-// Redeems the pairing code, wires api.js at the resolved base, and persists the connection so
-// boot() can restore it on the next launch.
+// Redeems the pairing code and persists the connection. The store installs the transport when
+// it adopts the account, after native certificate authorization has settled.
 export async function connect(rawUrl, code) {
   const base = normalizeServerUrl(rawUrl)
   if (!base) throw new Error('Enter a valid server address')
-  const { token, user } = await pairRedeem(base, String(code || '').trim())
-  setRemoteAuth(base, token)
-  await saveRemoteFile({ mode: 'remote', base, token, user })
-  return user
+  return withPairingCertificate(base, () => pairWith(base, () => pairRedeem(base, String(code || '').trim())),
+    signal => probeClientCertificateHealth(base, signal))
 }
 
 // The same, through the server's identity provider instead of a pairing code (lib/oidc-app.js).
 export async function connectWithProvider(rawUrl, label, signIn = phoneSignIn) {
   const base = normalizeServerUrl(rawUrl)
   if (!base) throw new Error('Enter a valid server address')
-  const { token, user } = await signIn(base, label)
-  setRemoteAuth(base, token)
-  await saveRemoteFile({ mode: 'remote', base, token, user })
-  return user
+  return withPairingCertificate(base, () => pairWith(base, () => signIn(base, label)))
+}
+
+async function pairWith(base, redeem) {
+  const { token, user } = await redeem()
+  const session = { mode: 'remote', base, token, user }
+  await saveRemoteFile(session)
+  return session
 }

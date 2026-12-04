@@ -1,5 +1,19 @@
 // Lithuanian UI strings. Keys are the English source strings (see lib/i18n.js).
 export default {
+  // Android client certificates
+  "No live client certificate requirements were received.": "Nepavyko gauti dabartinių serverio reikalavimų kliento sertifikatui.",
+  "No certificate was chosen. Check that Android has a certificate this server accepts.": "Sertifikatas nepasirinktas. Patikrink, ar „Android“ turi šio serverio priimamą sertifikatą.",
+  "Couldn’t read this server’s client certificate requirements. Check the HTTPS address and try again.": "Nepavyko gauti serverio reikalavimų kliento sertifikatui. Patikrink HTTPS adresą ir bandyk dar kartą.",
+  "Choose without server filters": "Pasirinkti be serverio filtrų",
+  "Client certificate (mTLS)": "Kliento sertifikatas (mTLS)",
+  "Client certificate selected": "Kliento sertifikatas pasirinktas",
+  "No client certificate selected": "Kliento sertifikatas nepasirinktas",
+  "Select client certificate": "Pasirinkti kliento sertifikatą",
+  "Change client certificate": "Keisti kliento sertifikatą",
+  "Clear client certificate": "Atšaukti kliento sertifikato pasirinkimą",
+  "Enter an HTTPS server address first.": "Pirmiausia įvesk HTTPS serverio adresą.",
+  "Check the server address, TLS trust and client certificate, then try again.": "Patikrink serverio adresą, TLS patikimumą ir kliento sertifikatą, tada bandyk dar kartą.",
+  "Install a valid client certificate in Android settings, then try again.": "Įdiek galiojantį kliento sertifikatą „Android“ nustatymuose ir bandyk dar kartą.",
   // --- What's new after an update, and the update nudge ---
   "New in {0}": "Kas naujo {0}",
   "Shake your phone in December and the snow goes wild, like a snow globe.": "Gruodį pakratyk telefoną ir sniegas pasiutiškai sukasi, kaip sniego rutulyje.",

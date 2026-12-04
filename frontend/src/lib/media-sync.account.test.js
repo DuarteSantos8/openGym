@@ -2,7 +2,7 @@
 // GHSA-699c-6p5r-q574: a media sync started under account A and still going after this browser
 // signed in as B (another tab) used to send A's files in B's session, and a late download could
 // put A's file back after the sign-out cleared it. Network and storage are simulated here.
-import { describe, it, expect, vi, beforeEach } from 'vitest'
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { createMediaSync } from './media-sync.js'
 import { createMediaStore, memoryBackend } from './media-store.js'
 import { sha256Hex } from './sha256.js'
@@ -31,13 +31,14 @@ beforeEach(() => {
   apiUpload = vi.fn(async () => ({ ok: true, existed: false }))
   apiBlob = vi.fn()
 })
+afterEach(() => vi.useRealTimers())
 
 describe('a media sync bound to its account', () => {
   it('names the account on every request', async () => {
     await put(hex('a')); await put(hex('b'))
     await make(appStore({ S: twoFiles() })).syncMedia()
     expect(api.mock.calls[0][1].headers).toEqual({ 'X-OpenGym-Account': 'A' })
-    expect(apiUpload.mock.calls.map(c => c[3])).toEqual([{ headers: { 'X-OpenGym-Account': 'A' } }, { headers: { 'X-OpenGym-Account': 'A' } }])
+    expect(apiUpload.mock.calls.map(c => c[3].headers)).toEqual([{ 'X-OpenGym-Account': 'A' }, { 'X-OpenGym-Account': 'A' }])
   })
 
   it('sends nothing once another account signed in while it asked what is missing', async () => {
@@ -69,6 +70,28 @@ describe('a media sync bound to its account', () => {
     expect([...media.pendingNow()].sort()).toEqual([hex('a'), hex('b')])
   })
 
+  it('keeps outgoing media bound to its server even when both servers use the same account ID', async () => {
+    const old = 'https://gym.example.com'
+    const next = old + ':8443'
+    let remoteBase = old
+    await put(hex('a'))
+    const store = appStore({ S: twoFiles(), sync: { server: old } })
+    const answer = deferred()
+    api.mockImplementationOnce(() => answer.p)
+    const sync = make(store, { remoteBase: () => remoteBase })
+    const run = sync.syncMedia()
+    await tick()
+    expect(api).toHaveBeenCalledOnce()
+
+    remoteBase = next
+    answer.resolve({ missing: [hex('a')] })
+    await run
+    await sync.syncMedia({ force: true })
+    expect(api).toHaveBeenCalledOnce()
+    expect(apiUpload).not.toHaveBeenCalled()
+    expect([...media.pendingNow()]).toEqual([hex('a')])
+  })
+
   it('stops at the server\'s 409 for another account, without backing off the file', async () => {
     await put(hex('a')); await put(hex('b'))
     apiUpload.mockRejectedValueOnce(Object.assign(new Error('x'), { status: 409, code: 'account-mismatch' }))
@@ -83,6 +106,60 @@ describe('a media sync bound to its account', () => {
 })
 
 describe('signing out', () => {
+  it('shares the sign-out deadline between the current sync and the forced retry, then cancels the stalled upload', async () => {
+    vi.useFakeTimers()
+    await put(hex('a')); await put(hex('b'))
+    const first = deferred(), stalled = deferred()
+    api.mockResolvedValueOnce({ missing: [hex('a'), hex('b')] })
+    // The first attempt fails late and leaves both files pending for the forced retry.
+    apiUpload.mockImplementationOnce(async () => { await first.p; throw new Error('offline') })
+    apiUpload.mockImplementationOnce(() => stalled.p)
+    const sync = make(appStore({ S: twoFiles() }))
+    sync.syncMedia()
+    await vi.advanceTimersByTimeAsync(0)
+    expect(apiUpload).toHaveBeenCalledTimes(1)
+
+    let settled = false
+    const result = sync.settle().then(() => { settled = true })
+    await vi.advanceTimersByTimeAsync(40000)
+    first.resolve()
+    await vi.advanceTimersByTimeAsync(0)
+    expect(apiUpload).toHaveBeenCalledTimes(2)
+    const { signal } = apiUpload.mock.calls[1][3]
+    expect(signal.aborted).toBe(false)
+    await vi.advanceTimersByTimeAsync(19999)
+    expect(settled).toBe(false)
+    await vi.advanceTimersByTimeAsync(1)
+    await result
+    expect(signal.aborted).toBe(true)
+
+    stalled.resolve({ ok: true })
+    await vi.advanceTimersByTimeAsync(0)
+    expect(apiUpload).toHaveBeenCalledTimes(2)
+    expect([...media.pendingNow()].sort()).toEqual([hex('a'), hex('b')])
+  })
+
+  it('cancels the current upload and drops a queued retry if it consumes the sign-out budget', async () => {
+    vi.useFakeTimers()
+    await put(hex('a'))
+    const upload = deferred()
+    apiUpload.mockImplementationOnce(() => upload.p)
+    const sync = make(appStore({ S: twoFiles() }))
+    const running = sync.syncMedia()
+    sync.syncMedia({ force: true })
+    await vi.advanceTimersByTimeAsync(0)
+    expect(apiUpload).toHaveBeenCalledTimes(1)
+
+    const settle = sync.settle()
+    await vi.advanceTimersByTimeAsync(60000)
+    await settle
+    expect(apiUpload.mock.calls[0][3].signal.aborted).toBe(true)
+    upload.resolve({ ok: true })
+    await running
+    expect(api).toHaveBeenCalledTimes(1)
+    expect([...media.pendingNow()]).toEqual([hex('a')])
+  })
+
   it('a download that answers after the sign-out settled is not kept', async () => {
     const file = jpeg()
     const h = await sha256Hex(file)
