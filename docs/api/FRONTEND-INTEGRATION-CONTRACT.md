@@ -577,7 +577,7 @@ These matter to the web client in two places: the consent page (`#/connect/<id>`
      token, plus a refresh token when `offline_access` was granted.
   6. `POST /api/oauth/revoke` answers 200 for known and unknown tokens within the request limit;
      an oversized body returns 413.
-  7. Pending requests and codes live in process memory (`api/server.js:2428-2429`). `/api/*` and
+  7. Pending requests and codes live in process memory (`api/server.js:2423-2424`). `/api/*` and
      `/.well-known/*` must reach the same single API process.
 - **`/mcp`** (MCP container, `mcp/src/http.js`):
   - It is stateless JSON-RPC over HTTP POST (`StreamableHTTPServerTransport`, JSON responses, no
