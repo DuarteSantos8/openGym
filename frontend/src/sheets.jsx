@@ -17,7 +17,7 @@ import { autoGymHere } from './lib/gym-auto.js'
 import { withDayApart } from './lib/day-sessions.js'
 import { isoRun } from './lib/bidi.js'
 import { workoutKcal } from './lib/active-energy.js'
-import { fmtDate, fmtClock, fmtDateRange, fmtNum, fmtPlate, exerciseNameText, fmtVol, fmtWeight, fmtDur, durPart, todayISO, isoOf, uid, exCount, routineCount, setsWorkCount, DAYN, DAYS, weekOrder, weekStartOf, weekKey, weekDayOffset, MONTHS_LONG, ACCENTS } from './lib/format.js'
+import { fmtDate, fmtClock, fmtDateRange, fmtNum, cleanNum, fmtPlate, exerciseNameText, fmtVol, fmtWeight, fmtDur, durPart, todayISO, isoOf, uid, exCount, routineCount, setsWorkCount, DAYN, DAYS, weekOrder, weekStartOf, weekKey, weekDayOffset, MONTHS_LONG, ACCENTS } from './lib/format.js'
 import { fmtSec, lastEntryFor, bestWeightFor, bestWeightForEntry, buildSets, effectiveRoutineIds, workoutDay, workoutVolume, sessionVolume, countsWarmups, setsDone, setsDoneActive, setUnitsTotal, lastBW, sessionSections, setLabel, defaultConfig, pickedExerciseConfig, cleanupSg, modeOf, effortOf, EFFORT, capEffort, stepEffort, isBw, isPerSide, sideReps, workSetsDone, applyIntensifierPlan, MAX_PLANNED_WARMUPS, NOTE_MAX, exLine } from './lib/history.js'
 import { usesBar, hasBarOverride, isNoBar, barTypeWeight, ownBarDefault, barPicks, withBarDefault, withStandardBars, defaultBarWeight, BAR_TYPES } from './lib/bar.js'
 import { plateSizesFor, isPlateSize, isStandardPlate, withoutPlateSize, DEFAULT_PAIRS, pairsOf, ownsPlates, withPlatePairs, withStandardPlates, withLoadKind, loadKindFor, baseWeightFor, dropGrid } from './lib/plates.js'
@@ -2699,9 +2699,17 @@ function ExConfig({ ex, existing, onSave, onDelete, onReplace, close, routine, i
   // Holds and carries keep the plain 2.5 their rows have in a workout: a hold's Step counts seconds.
   const loadCfg = { ...c, id: ex.id }
   const owned = mode === 'reps' ? ownedWeightsFor(st, loadCfg) : null
+  // The field holds two places (components/ui.jsx Stepper) and shows a hair off a half as the half
+  // (lib/format.js cleanNum), so a listed 12.345 comes back as 12.35. A tap goes on from the listed
+  // weights that read as the number on screen, or minus would land on 12.345 again and never reach
+  // the bell below.
+  const stepLoad = (v, step, dir) => {
+    const same = owned.filter(w => cleanNum(Math.round(w * 100) / 100, step) === v)
+    return stepOwned(owned, same.length ? same.at(dir > 0 ? -1 : 0) : v, dir)
+  }
   const loadStepper = {
     step: mode === 'reps' ? Math.min(weightIncrement(loadCfg, st.unit), 2.5) : 2.5,
-    onStep: owned ? (v, _step, dir) => stepOwned(owned, v, dir) : undefined,
+    onStep: owned ? stepLoad : undefined,
   }
   // Bands per set (lib/bands.js): the exercise's own say lives in S.bandEx, for every slot of it.
   const bandsByEq = usesBands({}, ex.id)

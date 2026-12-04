@@ -137,6 +137,43 @@ describe('exercise settings: the Weight stepper over what you own', () => {
     expect(shown(again.host, 'Weight (kg)')).toBe('10')
   })
 
+  it('gets past a listed weight the field shows rounded: 12.345 reads 12.35', () => {
+    // The field holds two places, so the bell comes back as 12.35 and minus used to land on it again.
+    const { host } = open(BENCH, { weight: 14 }, { dumbbells: { kg: { weights: [10, 12.345, 14], _ts: 1 } } })
+    tap(host, 'Weight (kg)', -1)
+    expect(shown(host, 'Weight (kg)')).toBe('12.35')
+    tap(host, 'Weight (kg)', -1)
+    expect(shown(host, 'Weight (kg)')).toBe('10')
+    tap(host, 'Weight (kg)', 1)
+    expect(shown(host, 'Weight (kg)')).toBe('12.35')
+    tap(host, 'Weight (kg)', 1)
+    expect(shown(host, 'Weight (kg)')).toBe('14')
+    // A plan that already holds the bell to the last place steps the same way.
+    const exact = open(BENCH, { weight: 12.345 }, { dumbbells: { kg: { weights: [10, 12.345, 14], _ts: 1 } } })
+    tap(exact.host, 'Weight (kg)', -1)
+    expect(shown(exact.host, 'Weight (kg)')).toBe('10')
+  })
+
+  it('walks lb bells listed in kg, down and up', () => {
+    // 10, 15, 20 and 25 lb, typed in kg to the gram.
+    const { host } = open(BENCH, { weight: 11.34 }, { dumbbells: { kg: { weights: [4.536, 6.804, 9.072, 11.34], _ts: 1 } } })
+    const seen = []
+    for (let i = 0; i < 4; i++) { tap(host, 'Weight (kg)', -1); seen.push(shown(host, 'Weight (kg)')) }
+    for (let i = 0; i < 4; i++) { tap(host, 'Weight (kg)', 1); seen.push(shown(host, 'Weight (kg)')) }
+    expect(seen).toEqual(['9.07', '6.8', '4.54', '4.54', '6.8', '9.07', '11.34', '11.34'])
+  })
+
+  it('gets past a listed weight the field shows as the half next to it: 4.99 reads 5', () => {
+    const { host } = open(BENCH, { weight: 7.5 }, { dumbbells: { kg: { weights: [2.5, 4.99, 7.5], _ts: 1 } } })
+    tap(host, 'Weight (kg)', -1)
+    expect(shown(host, 'Weight (kg)')).toBe('5')
+    tap(host, 'Weight (kg)', -1)
+    expect(shown(host, 'Weight (kg)')).toBe('2.5')
+    tap(host, 'Weight (kg)', 1)
+    tap(host, 'Weight (kg)', 1)
+    expect(shown(host, 'Weight (kg)')).toBe('7.5')
+  })
+
   it('walks a machine’s own stack', () => {
     const { host, onSave } = open(FLY, { weight: 5 }, { stackWeights: { [FLY]: { unit: 'kg', weights: [5, 11.3, 18.1, 25], _ts: 1 } } })
     tap(host, 'Weight (kg)', 1)
