@@ -5,7 +5,11 @@ import { t } from '../lib/i18n.js'
 import { fmtNum } from '../lib/format.js'
 import { isWarmupRow } from '../lib/workout-model.js'
 import { sessionLoad, sessionLevels, MUSCLES, MUSCLE_NAME } from '../lib/muscles.js'
+import { sessionHypertrophy } from '../lib/hypertrophy.js'
+import { displayScale } from '../lib/effort.js'
+import { isOn } from '../lib/modules.js'
 import BodyMap from './BodyMap.jsx'
+import HypertrophyBar from './HypertrophyBar.jsx'
 import { Button } from './ui.jsx'
 
 // What the running session hits (#670): a tiny body in the workout header that lights up as sets
@@ -43,10 +47,12 @@ const ROWS = 6
 // The sheet reads the live session itself, so a set ticked behind it (the watch, another tab)
 // shows up while it is open.
 export function SessionMuscles({ close }) {
-  const entries = useStore(s => s.S.active?.entries)
-  const body = useStore(s => s.S.body)
+  const S = useStore(s => s.S)
+  const entries = S.active?.entries
+  const body = S.body
   const load = useSessionLoad(entries)
   const levels = useMemo(() => sessionLevels(load), [load])
+  const hyp = useMemo(() => sessionHypertrophy(entries), [entries])
   const [all, setAll] = useState(false)
   const { done, planned } = load
   const muscles = MUSCLES.filter(m => (planned[m] || 0) > 0)
@@ -60,6 +66,7 @@ export function SessionMuscles({ close }) {
     <div className="hm-legend sm-legend">
       <span className="hm-c l4" />{t('Already worked')}<span className="hm-c l1" />{t('Still to come')}
     </div>
+    {isOn(S, 'effort') && hyp.totalSets > 0 && <HypertrophyBar summary={hyp} kind={displayScale(S)} compact />}
     {(all ? muscles : muscles.slice(0, ROWS)).map(m => {
       const d = done[m] || 0
       const p = planned[m]

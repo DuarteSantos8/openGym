@@ -4661,3 +4661,9 @@ button.wl-summary{width:100%;padding:0 0 10px;text-align:start;border-radius:var
 
 /* Add set / Warm-up / Remove: 44px tall, the leading glyph on the card's content edge; wrapped siblings share the same edge */
 .wk-add{min-height:44px;margin-inline-start:-14px}
+
+/* Productive hypertrophy sets / tension zone strip */
+.hyp-box{margin:8px 0 12px}
+.hyp-box.compact{margin:6px 0 12px;padding:10px 12px;border-radius:var(--r-sm);background:var(--surface-2)}
+.hyp-head{display:flex;align-items:baseline;justify-content:space-between;gap:8px;margin-bottom:6px;flex-wrap:wrap}
+.effpick-credit{font-variant-numeric:tabular-nums;margin-inline-end:6px;flex:none}

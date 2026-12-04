@@ -5976,4 +5976,18 @@ export default {
   "Preview on": "প্রিভিউ দেখুন",
   // 1.4.5 UX round, P2: timed holds in the finish summary (next hold is shorter)
   "shorter": "একটু কম সময়",
+  "Low (5+ RIR)": "Low (5+ RIR)",
+  "Low (≤5 RPE)": "Low (≤5 RPE)",
+  "Partial (3–4 RIR)": "Partial (3–4 RIR)",
+  "Partial (6–7 RPE)": "Partial (6–7 RPE)",
+  "Peak (0–2 RIR)": "Peak (0–2 RIR)",
+  "Peak (8–10 RPE)": "Peak (8–10 RPE)",
+  "Productive": "Productive",
+  "Productive hypertrophy sets": "Productive hypertrophy sets",
+  "Productive sets (weighted by RIR)": "Productive sets (weighted by RIR)",
+  "Productive sets a week": "Productive sets a week",
+  "Unrated": "Unrated",
+  "Working sets this week": "Working sets this week",
+  "incl. estimated": "incl. estimated",
+  "productive of {0} sets": "productive of {0} sets",
 }

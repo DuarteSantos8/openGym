@@ -45,8 +45,10 @@ import { perSetSessions, perSetLines, dropOffSet } from '../lib/per-set.js'
 import { relativeSeries } from '../lib/relative-strength.js'
 import {
   hasEffort, hasEstimableEffort, displayScale, scaleName, toScale, avgRir, effortSummary, effortWeeks,
-  effortHistogram, isHardSet, HARD_RIR, rirOf
+  effortHistogram, HARD_RIR, rirOf
 } from '../lib/effort.js'
+import { hypertrophyLoadOfWorkouts, hypertrophySummary } from '../lib/hypertrophy.js'
+import HypertrophyBar from '../components/HypertrophyBar.jsx'
 import { anchorsByWorkout, resolveSetRir } from '../lib/recovery.js'
 import { Button, Segmented, SelectRow, Row, MenuButton } from '../components/ui.jsx'
 import { tappable } from '../lib/use-sheet-keyboard.js'
@@ -209,7 +211,7 @@ function MusclesCard({ S, planFocus = false }) {
   const [mode, setMode] = useState(planFocus ? 'planned' : 'done')
   const [win, setWin] = useState(7)
   const [weekOffset, setWeekOffset] = useState(0)
-  const [hard, setHard] = useState(false)
+  const [productive, setProductive] = useState(false)
   const [sel, setSel] = useState(null)
   const [more, setMore] = useState(false)
   const [missOpen, setMissOpen] = useState(false)
@@ -217,6 +219,8 @@ function MusclesCard({ S, planFocus = false }) {
   const lang = getLang()
   const workouts = S.workouts
   const bodyweightKg = useMemo(() => profileBodyweightKg(S), [S.bodyweight, S.unit])
+  const effortOpts = useMemo(() => ({ unit: S.unit, bodyweightKg }), [S.unit, bodyweightKg])
+  const anchors = useMemo(() => anchorsByWorkout(workouts, effortOpts), [workouts, effortOpts])
   // Runs and matches (lib/activities.js) load the muscles they use, next to the workouts.
   const fatigue = useMemo(() => fatigueOf(workouts, now, { bodyweightKg, unit: S.unit, activities: activityStimuli(S, now) }), [workouts, now, bodyweightKg, S.unit, S.activities, S.activityRecovery]) // eslint-disable-line react-hooks/exhaustive-deps
   const strength = useMemo(() => strengthOf(workouts, now, { bodyweightKg, unit: S.unit }), [workouts, now, bodyweightKg, S.unit])
@@ -247,12 +251,11 @@ function MusclesCard({ S, planFocus = false }) {
   const inWin = weekly
     ? workouts.filter(workout => workoutDay(workout) && weekKey(workoutDay(workout), ws) === selectedWeek)
     : muscleBalanceWindow(workouts, win, now, todayISO(), ws)
-  // Counting only the sets taken near failure turns the bars from "where did the volume go" into
-  // "where did the stimulus go". Offered only when the window holds ratings at all, since with
-  // none the hard view would just be empty and read as "you trained nothing".
-  const rated = inWin.some(w => w.entries.some(e => e.sets.some(s => s.done && isHardSet(s))))
-  const on = !planned && !weekly && hard && rated
-  const done = loadOfWorkouts(inWin, on ? isHardSet : null)
+  // Counting productive hypertrophy sets (0–2 RIR = 1.0, 3 RIR = 0.75, 4 RIR = 0.5, 5+ = 0,
+  // with Epley-inverse fallback for unrated sets) turns the bars from raw volume into stimulus.
+  const canProductive = inWin.length > 0 && (hasEffort(S) || hasEstimableEffort(S))
+  const on = !planned && productive && canProductive
+  const done = on ? hypertrophyLoadOfWorkouts(inWin, anchors, effortOpts) : loadOfWorkouts(inWin)
   const plan = loadOfWeeklyPlan(S)
   const hasPlan = Object.values(plan).some(v => v > 0)
   const weeks = weekly ? 1 : weeksIn(win, inWin, now)
@@ -302,16 +305,23 @@ function MusclesCard({ S, planFocus = false }) {
       {planned
         ? <div className="mus-cap small dim">{t('Planned sets per week, from your plan.')}</div>
         : weekly
-          ? <div className="mus-week">
-            <button className="iconbtn sm" aria-label={t('Previous week')} onClick={() => { setWeekOffset(offset => offset - 1); reset() }}><Icon name="chevronLeft" /></button>
-            <span className="small">{t('Week of {0}', fmtDate(selectedWeek))}</span>
-            <button className="iconbtn sm" aria-label={t('Next week')} disabled={weekOffset === 0}
-              onClick={() => { setWeekOffset(offset => Math.min(0, offset + 1)); reset() }}><Icon name="chevronRight" /></button>
-          </div>
+          ? <>
+            <div className="mus-week">
+              <button className="iconbtn sm" aria-label={t('Previous week')} onClick={() => { setWeekOffset(offset => offset - 1); reset() }}><Icon name="chevronLeft" /></button>
+              <span className="small">{t('Week of {0}', fmtDate(selectedWeek))}</span>
+              <button className="iconbtn sm" aria-label={t('Next week')} disabled={weekOffset === 0}
+                onClick={() => { setWeekOffset(offset => Math.min(0, offset + 1)); reset() }}><Icon name="chevronRight" /></button>
+            </div>
+            {canProductive && <div className="mus-cap row between">
+              <span className="small dim">{on ? t('Productive sets (weighted by RIR)') : t('Working sets this week')}</span>
+              <Button size="sm" icon="gauge" aria-pressed={on} className={on ? 'mus-hard on' : 'mus-hard'}
+                onClick={() => { setProductive(p => !p); setSel(null) }}>{on ? t('Productive') : t('All')}</Button>
+            </div>}
+          </>
           : <div className="mus-cap row between">
-            <span className="small dim">{on ? t('by hard sets') : t('Average sets a week')}</span>
-            {rated && <Button size="sm" icon="gauge" aria-pressed={on} className={on ? 'mus-hard on' : 'mus-hard'}
-              onClick={() => { setHard(h => !h); setSel(null) }}>{on ? t('Hard') : t('All')}</Button>}
+            <span className="small dim">{on ? t('Productive sets a week') : t('Average sets a week')}</span>
+            {canProductive && <Button size="sm" icon="gauge" aria-pressed={on} className={on ? 'mus-hard on' : 'mus-hard'}
+              onClick={() => { setProductive(p => !p); setSel(null) }}>{on ? t('Productive') : t('All')}</Button>}
           </div>}
       <BodyMap className="tappable" load={planned ? plan : done} body={S.body} selected={sel} onMuscle={toggleSel} />
       <BodyMapLegend />
@@ -443,6 +453,11 @@ function EffortCard({ S }) {
   const sum = effortSummary(S, win, resolve)
   const weeks = effortWeeks(S, win, resolve)
   const hist = effortHistogram(S, win, resolve)
+  const hyp = useMemo(() => {
+    const cutoff = win ? Date.now() - win * 86400000 : 0
+    const list = (S.workouts || []).filter(w => !cutoff || workoutAt(w) > cutoff)
+    return hypertrophySummary(list, anchors, opts)
+  }, [S.workouts, win, anchors, opts])
   const estimated = sum.est > 0
   // The week's set count rides along in the tooltip, because the pair is the reading:
   // volume up with effort up is fatigue piling up, volume up with effort flat is adaptation.
@@ -480,6 +495,8 @@ function EffortCard({ S }) {
         <div className="chart"><LineChart points={pts} h={140} unit={hd} color="var(--gold-ink)" invert={kind === 'rir'}
           yHint={{ hi: t('Harder') }} tickPrefix={hd + ' '} /></div>
       </>}
+      <h4 className="sec">{t('Productive hypertrophy sets')}</h4>
+      <HypertrophyBar summary={hyp} kind={kind} />
       <h4 className="sec">{t('Where the sets land')}</h4>
       <StackBar parts={parts} ariaLabel={t('Where the sets land')}
         fmtValue={p => (p.n ? p.n + ' · ' + Math.round(p.share * 100) + '%' : '–')} />
