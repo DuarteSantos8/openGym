@@ -963,7 +963,7 @@ paths:
               schema:
                 type: object
                 properties:
-                  url: { type: string, example: /api/oidc/start?mode=link&ticket=… }
+                  url: { type: string, example: '/api/oidc/start?mode=link&ticket=…' }
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { description: The proof was missing or wrong. }
         '409': { description: The profile is linked already (`already-linked`). }
