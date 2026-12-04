@@ -91,6 +91,7 @@ node scripts/ci/deps-audit.mjs frontend api mcp
 
 # --- e2e: CI's media staging and full web project matrix ----------------
 step "e2e in real browsers (self-hosted and Cloud, Chromium and WebKit)"
-(cd frontend && npm run test:e2e)
+# A preset E2E_BASE_URL would silently drop the Cloud projects (playwright.config.mjs), so clear it.
+(cd frontend && unset E2E_BASE_URL && npm run test:e2e)
 
 step "web acceptance gate: green"
