@@ -12,11 +12,13 @@ const LOADERS = {
   halloween: () => import('../seasonal/halloween.jsx'),
   christmas: () => import('../seasonal/christmas.jsx'),
 }
+// A theme is decoration: if its module cannot be fetched (offline before the chunk was cached, or
+// WebKit's "Unable to preload CSS" for the theme's stylesheet) the app goes on without it, drawing
+// nothing for the rest of the session instead of handing the error to a boundary.
+const Nothing = () => null
+const part = (id, name) => lazy(() => LOADERS[id]().then(m => ({ default: m[name] }), () => ({ default: Nothing })))
 const mods = {}
-const modOf = id => (mods[id] ||= {
-  Layer: lazy(() => LOADERS[id]().then(m => ({ default: m.Layer }))),
-  Deco: lazy(() => LOADERS[id]().then(m => ({ default: m.Deco }))),
-})
+const modOf = id => (mods[id] ||= { Layer: part(id, 'Layer'), Deco: part(id, 'Deco') })
 
 // The app tour pauses the theme while it runs: nothing crawls across a spotlight.
 const useSeason = () => {
@@ -63,5 +65,5 @@ export function SeasonDeco({ spot, workout = false }) {
     there yet (Christmas before 1 December 2026), loads nothing and opens nothing. */
 export function openSeasonal(id, what) {
   if (!LOADERS[id] || activeSeason(useStore.getState().S) !== id) return Promise.resolve(false)
-  return LOADERS[id]().then(m => (m.open ? m.open(what) : false))
+  return LOADERS[id]().then(m => (m.open ? m.open(what) : false), () => false)
 }
