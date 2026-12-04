@@ -30,10 +30,15 @@
 // LifeFitness fly really has (5, 11.3, 18.1 …), as S.stackWeights[exId] = { unit, weights, _ts }.
 // It wins over the rack on that one exercise, since it is what that machine really has.
 //
-// Only lib/exercises.js is imported, so history.js, progression.js and plates.js can all use
-// this file without a cycle.
+// The kettlebells you own (lib/kettlebells.ts) are a list with a count per size, since they are
+// bought one at a time. A kettlebell lift lands on what those bells make: any one of them, or for
+// two bells logged together the total of two of a size or of two neighbouring sizes.
+//
+// Only lib/exercises.js and lib/kettlebells.ts (which imports nothing) are imported, so
+// history.js, progression.js and plates.js can all use this file without a cycle.
 
 import { exerciseOf as exOf, isBodyweightEq, isAssisted } from './exercises.js'
+import { kettlebellsOf, kbLoadsFor, pairFor } from './kettlebells.ts'
 
 const unitOf = S => (S?.unit === 'lb' ? 'lb' : 'kg')
 const isMap = v => !!v && typeof v === 'object' && !Array.isArray(v)
@@ -211,9 +216,11 @@ export const withNoDumbbells = (S, on, now = Date.now()) =>
 /**
  * The loads this exercise can be done at with the bells you own, lightest first, in the unit and
  * meaning the sets are logged in; null when the inventory does not apply and the increment's grid
- * stays in charge. Only dumbbell exercises with a load of their own: an added-weight (bodyweight)
- * entry or a kettlebell keeps its grid. An exercise logged as both bells together on two bells
- * moves in pairs (2 × each weight); every other meaning moves one bell at a time.
+ * stays in charge. Only dumbbell and kettlebell exercises with a load of their own: an
+ * added-weight (bodyweight) entry keeps its grid. A dumbbell exercise logged as both bells together
+ * on two bells moves in pairs (2 × each weight); every other meaning moves one bell at a time.
+ * A kettlebell exercise answers from the kettlebells you own and how many of each
+ * (lib/kettlebells.ts kbLoadsFor): one bell, a matched pair, or the totals pairs of them make.
  */
 export function ownedWeightsFor(S, cfg) {
   const bw = cfg?.bodyweight != null ? !!cfg.bodyweight : isBodyweightEq(cfg?.id)
@@ -222,16 +229,29 @@ export function ownedWeightsFor(S, cfg) {
   const stack = isAssisted({ ...(cfg || {}) }) ? [] : stackOf(S, cfg?.id)
   if (stack.length) return stack
   const ex = exOf(cfg?.id)
+  if (ex?.eq === 'kettlebell') return kbLoadsFor(kettlebellsOf(S), dbLoadFor(S, cfg), bellsIn(cfg))
   if (ex?.eq !== 'dumbbell') return null
   const ws = dumbbellsOf(S)
   if (!ws.length) return null
   return dbLoadFor(S, cfg) === 'total' && bellsIn(cfg) === 2 ? ws.map(w => tidy(w * 2)) : ws
 }
 
-/** Which list ownedWeightsFor answers from: 'stack', 'dumbbells', or null for the increment. */
+/** Which list ownedWeightsFor answers from: 'stack', 'dumbbells', 'kettlebells', or null for the increment. */
 export function ownedKindFor(S, cfg) {
   if (!ownedWeightsFor(S, cfg)) return null
-  return stackOf(S, cfg?.id).length ? 'stack' : 'dumbbells'
+  if (stackOf(S, cfg?.id).length) return 'stack'
+  return exOf(cfg?.id)?.eq === 'kettlebell' ? 'kettlebells' : 'dumbbells'
+}
+
+/**
+ * The two kettlebells behind a row's weight, lighter first, for the line under it ("16 + 20"):
+ * only where the weight is both bells together and a pair you own makes exactly that. Null
+ * everywhere else, so one bell, a matched "each" and an off-list weight show nothing.
+ */
+export function bellPairFor(S, cfg, w) {
+  if (!(Number(w) > 0) || ownedKindFor(S, cfg) !== 'kettlebells') return null
+  if (dbLoadFor(S, cfg) !== 'total' || bellsIn(cfg) !== 2) return null
+  return pairFor(kettlebellsOf(S), Number(w))
 }
 
 // ---- a machine's own weight stack (issue #688) -------------------------------------------------

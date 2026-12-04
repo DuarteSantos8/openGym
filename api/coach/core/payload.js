@@ -11,7 +11,7 @@
  * and appearance settings, and every other profile's everything.
  */
 import { glyphStr } from './glyphs.js';
-import { LIBRARY, LIB_BY_ID, libraryHas, libraryName, librarySlice, swapSlice, isStretch, MAX_LIBRARY, ownsNoDumbbells, gymMachines } from './library.js';
+import { LIBRARY, LIB_BY_ID, libraryHas, libraryName, librarySlice, swapSlice, isStretch, MAX_LIBRARY, ownsNoDumbbells, ownsNoKettlebells, gymMachines } from './library.js';
 import { muscleLoad, gymOf, challengesOf, recordsOf, measurementsOf, healthOf, rotationOf } from './context.js';
 import { shareOf } from './categories.js';
 import { asksForBodyweight, cleanHits } from './routine-library.js';
@@ -697,6 +697,11 @@ export function build(S, opts = {}) {
   if (ownsNoDumbbells(S)) {
     p.noDumbbells = true;
     if (p.coachProfile) p.coachProfile.equipment = p.coachProfile.equipment.filter(e => e.toLowerCase() !== 'dumbbell');
+  }
+  // Owning no kettlebells is the same switch for the other bells.
+  if (ownsNoKettlebells(S)) {
+    p.noKettlebells = true;
+    if (p.coachProfile) p.coachProfile.equipment = p.coachProfile.equipment.filter(e => e.toLowerCase() !== 'kettlebell');
   }
 
   // What the user already turned down, so the Coach does not re-propose it without new

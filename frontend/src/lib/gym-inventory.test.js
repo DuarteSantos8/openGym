@@ -7,6 +7,7 @@ import { EXDB } from './exercises-data.js'
 import { syncGymInventory, switchGym, copyInventory, reRoundOpenSets, gymView, sessionGymView, activeGym, INV_KEYS, workoutGymLabel } from './gym-inventory.js'
 import { inventoryFor, rowLoad, baseWeightFor, loadKindFor } from './plates.js'
 import { dumbbellsOf, ownsNoDumbbells, stackOf, ownedWeightsFor } from './dumbbells.js'
+import { kettlebellsOf, ownsNoKettlebells } from './kettlebells.ts'
 import { barTypeWeight } from './bar.js'
 import { mergeStates, stampChange } from './sync-merge.js'
 import { buildCompletedWorkout } from './finish-workout.js'
@@ -125,6 +126,39 @@ describe('switching gyms', () => {
     switchGym(S, 'big', 8000)
     expect(ownsNoDumbbells(S)).toBe(false)
     expect(at().noDumbbells).toBeUndefined()
+  })
+
+  it('each gym keeps its own kettlebells, and its own "I own none"', () => {
+    const SWING = EXDB.find(e => e.eq === 'kettlebell' && /^kettlebell swing$/.test(e.n)).id
+    const prev = migrated()
+    // A profile from before the kettlebell list starts with what there was: nothing.
+    expect(gym(prev, 'home').kettlebells).toEqual({})
+    const S = clone(prev)
+    S.kettlebells = { kg: { bells: [{ w: 16, n: 2 }, { w: 24, n: 2 }], _ts: 6000 } }
+    syncGymInventory(S, prev, 6001)
+    expect(gym(S, 'home').kettlebells.kg.bells).toHaveLength(2)
+    expect(gym(S, 'big').kettlebells).toEqual({})
+    expect(ownedWeightsFor(S, { id: SWING })).toEqual([16, 24])
+
+    switchGym(S, 'big', 7000)
+    expect(kettlebellsOf(S)).toEqual([])
+    expect(ownedWeightsFor(S, { id: SWING })).toBe(null)
+    const atBig = clone(S)
+    S.kettlebells = { ...S.kettlebells, none: { on: true, _ts: 7001 } }
+    syncGymInventory(S, atBig, 7002)
+    expect(ownsNoKettlebells(S)).toBe(true)
+    expect(coachPayload.build(clone(S), { handle: 'u', kind: 'create' }).noKettlebells).toBe(true)
+
+    switchGym(S, 'home', 8000)
+    expect(ownsNoKettlebells(S)).toBe(false)
+    expect(kettlebellsOf(S)).toEqual([{ w: 16, n: 2 }, { w: 24, n: 2 }])
+    expect(S.kettlebells.kg._ts).toBe(8000)
+    expect(coachPayload.build(clone(S), { handle: 'u', kind: 'create' }).noKettlebells).toBeUndefined()
+
+    // "Copy from" brings another gym's list over.
+    switchGym(S, 'big', 9000)
+    expect(copyInventory(S, 'home', 'kettlebells', { now: 9001 })).toBeTruthy()
+    expect(kettlebellsOf(S)).toEqual([{ w: 16, n: 2 }, { w: 24, n: 2 }])
   })
 
   it('copies one list from another gym', () => {

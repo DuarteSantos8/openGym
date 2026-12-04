@@ -80,7 +80,8 @@ import FocusView from './FocusView.jsx'
 import { startOrPreview } from '../components/StartSheets.jsx'
 import { isPaused, canPause, pauseWorkout, resumeWorkout } from '../lib/workout-pause.js'
 import { SeasonDeco } from '../components/Seasonal.jsx'
-import { entryDbLoad, bellsIn, ownedWeightsFor, stepOwned } from '../lib/dumbbells.js'
+import { entryDbLoad, bellsIn, ownedWeightsFor, stepOwned, bellPairFor } from '../lib/dumbbells.js'
+import { pairLabel } from '../lib/kettlebells.ts'
 import { sessionGymView, gymsOf, activeGym, gymLabel, switchGym, reRoundOpenSets } from '../lib/gym-inventory.js'
 import { gymNoteFor } from '../lib/journal.js'
 import { exView, viewEntry, inEntryUnit, shownWeight } from '../lib/ex-unit.js'
@@ -571,6 +572,18 @@ function ExerciseBlock({ entryIdx, compact, listed, dense, editing, onToggle, on
     })
     return out
   })()
+  // The two kettlebells behind a row's total (lib/dumbbells.js bellPairFor), where the weight is
+  // both bells together and the bells you own are listed: "16 + 20", or "2 × 20". Same keys and
+  // same place as the plate line, which a kettlebell never has.
+  const bellSeq = !plateLoading || !owned ? [] : (() => {
+    const out = []
+    entry.sets.forEach((s, i) => {
+      out.push({ key: String(i), pair: bellPairFor(S, cfg, s.w) })
+      dropsOf(s).forEach((d, di) => out.push({ key: i + ':d' + di, pair: bellPairFor(S, cfg, d.w) }))
+    })
+    return out.some(x => x.pair) ? out : []
+  })()
+  const samePair = (a, b) => a[0] === b[0] && a[1] === b[1]
   // Only a bar is named as one: a plate-loaded machine set to per side with its own weight is
   // not a "Bar 50 lb".
   const loadSummary = loadKind === 'none' ? t('Off')
@@ -582,6 +595,16 @@ function ExerciseBlock({ entryIdx, compact, listed, dense, editing, onToggle, on
   // What to strip and what to add rides along, except in the compact view.
   const loadLine = key => {
     if (!isOn(S, 'plates')) return null   // Settings → Modules: Plates and warm-ups off
+    if (bellSeq.length) {
+      // Shown like the plates: on the first row that has a pair, and when the pair changes.
+      const bi = bellSeq.findIndex(x => x.key === key)
+      const pair = bi >= 0 ? bellSeq[bi].pair : null
+      if (!pair) return null
+      let q = bi - 1
+      while (q >= 0 && !bellSeq[q].pair) q--
+      if (q >= 0 && samePair(bellSeq[q].pair, pair)) return null
+      return <div className="plateline bellline"><Icon name="kettlebell" /><span>{pairLabel(pair, fmtPlate)} {S.unit}</span></div>
+    }
     const at = loadSeq.findIndex(x => x.key === key)
     const L = at >= 0 ? loadSeq[at].load : null
     if (!L) return null

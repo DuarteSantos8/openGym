@@ -72,10 +72,16 @@ const MAX_SIZES = 16;
 const MAX_BELLS = 40;
 const cleanSizes = (v, max) => [...new Set(list(v).map(fin).filter(n => n > 0 && n < 1000))]
   .sort((a, b) => a - b).slice(0, max);
+// The kettlebells as [weight, count] pairs, lightest first (frontend lib/kettlebells.ts keeps them
+// as { w, n }); a size without a whole count of at least one is left out.
+const cleanBells = v => list(v).filter(isMap).map(b => [fin(b.w), Math.floor(fin(b.n))])
+  .filter(([w, n]) => w > 0 && w < 1000 && n >= 1).map(([w, n]) => [w, Math.min(n, 20)])
+  .sort((a, b) => a[0] - b[0]).slice(0, MAX_BELLS);
 
 /**
  * The active gym, as far as loading goes: its equipment, the plate sizes it has (a list of sizes,
- * no counts) and the dumbbells it owns, in the profile's unit. Null when there is nothing to say.
+ * no counts), the dumbbells it owns and the kettlebells with how many of each (`[weight, count]`,
+ * since a double lift needs two), in the profile's unit. Null when there is nothing to say.
  * The gym's name is the person's own text and stays home.
  */
 export function gymOf(S) {
@@ -86,14 +92,18 @@ export function gymOf(S) {
   const plates = plateMap ? cleanSizes(Object.entries(plateMap).filter(([k, n]) => fin(k) > 0 && fin(n) > 0).map(([k]) => k), MAX_SIZES) : [];
   const bells = isMap(S?.dumbbells?.[unit]) ? cleanSizes(S.dumbbells[unit].weights, MAX_BELLS) : [];
   const noDumbbells = S?.dumbbells?.none?.on === true;
-  if (!equipment.length && !plates.length && !bells.length && !noDumbbells) return null;
+  const kbs = cleanBells(isMap(S?.kettlebells?.[unit]) ? S.kettlebells[unit].bells : null);
+  const noKettlebells = S?.kettlebells?.none?.on === true;
+  if (!equipment.length && !plates.length && !bells.length && !noDumbbells && !kbs.length && !noKettlebells) return null;
   return {
     unit,
     ...(equipment.length ? { equipment } : {}),
     // No list of its own means a standard set (six pairs of each usual size), which is not news.
     ...(plates.length ? { plates } : {}),
     ...(bells.length ? { dumbbells: bells } : {}),
-    ...(noDumbbells ? { noDumbbells: true } : {})
+    ...(noDumbbells ? { noDumbbells: true } : {}),
+    ...(kbs.length ? { kettlebells: kbs } : {}),
+    ...(noKettlebells ? { noKettlebells: true } : {})
   };
 }
 

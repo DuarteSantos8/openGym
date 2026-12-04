@@ -580,10 +580,13 @@ export function nextPrescription(S, cfg, routine) {
   // At the heaviest bell there is nothing to raise to: the weight holds and the line says why.
   const topped = weight => !!owned && ownedUp(owned, weight) == null
   // A machine's own stack (#688) walks the same way; only the line at the top says which it is.
-  const onStack = !!owned && ownedKindFor(S, cfg) === 'stack'
-  const toppedOut = (weight, extra = {}) => ({ policy, kind: 'hold', weight, ...extra, why: onStack
+  // The kettlebells you own (lib/kettlebells.ts) too, where the top may be a pair's total.
+  const ownedKind = owned ? ownedKindFor(S, cfg) : null
+  const toppedOut = (weight, extra = {}) => ({ policy, kind: 'hold', weight, ...extra, why: ownedKind === 'stack'
     ? ['That’s the whole stack: {0} {1} is the heaviest it goes, so the weight stays.', weight, unit]
-    : ['You’ve outgrown the rack: {0} {1} is your heaviest dumbbell, so the weight stays.', weight, unit] })
+    : ownedKind === 'kettlebells'
+      ? ['You’ve outgrown your kettlebells: {0} {1} is the heaviest they make, so the weight stays.', weight, unit]
+      : ['You’ve outgrown the rack: {0} {1} is your heaviest dumbbell, so the weight stays.', weight, unit] })
 
 
   // The routine's own sessions of this exercise, or the exercise's whole history when the

@@ -210,6 +210,11 @@ export const DEF = {
   // (lib/dumbbells.js). Single bells, lightest first. Kept per unit and stamped like the plates;
   // absent or empty = no list, and dumbbell lifts step by their increment as before.
   dumbbells: {},
+  // The kettlebells you own and how many of each, per unit:
+  // { kg: { bells: [{ w: 16, n: 2 }, { w: 40, n: 1 }], _ts }, lb: { … }, none: { on, _ts } }
+  // (lib/kettlebells.ts). Kept per unit and stamped like the dumbbells; absent or empty = no
+  // list, and kettlebell lifts step by their increment as before.
+  kettlebells: {},
   // A machine's own weight stack, keyed by exercise id: { unit, weights: [5, 11.3, 18.1, …], _ts }
   // (lib/dumbbells.js, issue #688). Absent or empty = the increment decides, as before.
   stackWeights: {},

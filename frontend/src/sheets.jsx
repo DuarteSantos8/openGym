@@ -86,6 +86,7 @@ import { StrengthLevelBlock } from './components/StrengthLevel.jsx'
 import { exerciseHistory } from './lib/exercise-history.js'
 import { relativeSeries } from './lib/relative-strength.js'
 import { isBellEx, dbLoadOf, dbLoadFor, withDbLoad, entryDbLoad, currentDbLoad, isOneArm, dumbbellsOf, ownsDumbbells, withDumbbells, ownsNoDumbbells, withNoDumbbells, presetWeights, cleanWeights, canHaveStack, stackOf, withStack, stackFromStep, stackCountTo, parseWeightList } from './lib/dumbbells.js'
+import { kettlebellsOf, withKettlebells, withBellCount, ownsNoKettlebells, withNoKettlebells, presetBells, cleanBells, parseBellList, MAX_PER_SIZE } from './lib/kettlebells.ts'
 import { nextStep } from './lib/weight-step.js'
 import { policyFor, profileRule, defaultIncrement, POLICIES_FOR, POLICY_NAME, POLICY_DESC, MAX_BW_SETS, MAX_TRIPLE_SETS, DENSITY_FLOOR, dupReps } from './lib/progression.js'
 import { normalizeRepRange } from './lib/rep-range.js'
@@ -1168,13 +1169,14 @@ function DbLoadPicker({ ex, cfg, value, onChange }) {
 // Several weights in one go (#926): typed one per line, or pasted from a list or a sheet, comma
 // or space separated (lib/dumbbells.js parseWeightList). Folded away behind one button until
 // wanted, so the single field stays the simple way in.
+// `parse` and `placeholder` let a list that counts a size named twice (the kettlebells) use the same field.
 const decimalComma = () => { try { return new Intl.NumberFormat(dateLocale()).format(1.5).includes(',') } catch { return false } }
-function WeightListPaste({ unit, onAdd }) {
+function WeightListPaste({ unit, onAdd, parse = parseWeightList, placeholder = null }) {
   const [open, setOpen] = useState(false)
   const [text, setText] = useState('')
   if (!open) return <Button variant="ghost" icon="list" onClick={() => setOpen(true)} style={{ marginBottom: 8 }}>{t('Add several at once')}</Button>
   const add = () => {
-    const ws = parseWeightList(text, decimalComma())
+    const ws = parse(text, decimalComma())
     if (!ws.length) { toast(t('Enter a valid weight')); return }
     onAdd(ws)
     setText('')
@@ -1185,7 +1187,7 @@ function WeightListPaste({ unit, onAdd }) {
     {/* The full keyboard, not the number pad: an iPhone's number pad has no Return, no space and
         no second separator, so a list could not be typed on it at all (#926). */}
     <textarea className="input" rows={4} autoFocus inputMode="text" autoCapitalize="off" autoCorrect="off" spellCheck={false} value={text} onChange={e => setText(e.target.value)}
-      aria-label={t('Weights ({0})', unit)} placeholder={t('One per line, or like this: 5, 11.3, 18.1')} style={{ marginBottom: 8 }} />
+      aria-label={t('Weights ({0})', unit)} placeholder={placeholder || t('One per line, or like this: 5, 11.3, 18.1')} style={{ marginBottom: 8 }} />
     <div className="row" style={{ gap: 8 }}>
       <Button variant="ghost" className="dim" onClick={() => { setOpen(false); setText('') }}>{t('Cancel')}</Button>
       <Button variant="primary" icon="plus" onClick={add}>{t('Add all')}</Button>
@@ -1274,7 +1276,7 @@ function BarWeightSheet({ exId, cfg, close }) {
 }
 export const barWeightSheet = (exId, cfg) => ui().openSheet(close => <BarWeightSheet exId={exId} cfg={cfg} close={close} />)
 
-// Plates, dumbbells and bars are kept per unit. With an exercise in the other unit (#657, lib/ex-unit.js)
+// Plates, dumbbells, kettlebells and bars are kept per unit. With an exercise in the other unit (#657, lib/ex-unit.js)
 // that unit's list is the one its rows load from, so the editor offers both: `[st, unit, switcher]`,
 // `st` read as that unit, and the switch only while some exercise uses the other one.
 function useListUnit() {
@@ -1414,6 +1416,83 @@ function DumbbellInventorySheet({ close }) {
   </>
 }
 export const dumbbellInventorySheet = () => ui().openSheet(close => <DumbbellInventorySheet close={close} />)
+
+// The kettlebells you own, for the profile's unit (Settings → Equipment → Kettlebells): how many of
+// each size, kept per unit like the dumbbells (lib/kettlebells.ts). Kettlebells are bought one at a
+// time, so each size has a count: one bell walks every size, and a lift logged as both bells
+// together walks the totals a pair of them makes (2 × 16 and 2 × 20 give 32, 36, 40). An empty
+// list puts kettlebell lifts back on the increment. Every change is stamped.
+// One size and how many of it. A count field emptied to type a new number reads 0 for a moment
+// (components/ui.jsx Stepper clamps typing only on blur), and 0 bells is "off the list": the row
+// keeps that moment to itself, so only the × takes a size away. Left empty, the field goes back
+// to the count it had: while it holds a typed 0 the stepper's floor is 0 too, so its own blur has
+// nothing to clamp to 1, and the row's blur drops the 0.
+function BellCountRow({ bell, unit, setCount }) {
+  const [typed, setTyped] = useState(null)
+  const name = fmtPlate(bell.w) + ' ' + unit
+  const change = n => {
+    if (n >= 1) { setTyped(null); setCount(bell.w, n) } else setTyped(n)
+  }
+  return (
+    <div className="row cfgrow" style={{ marginBottom: 6, alignItems: 'flex-end', gap: 4 }} onBlur={() => setTyped(null)}>
+      <Stepper label={name} value={typed ?? bell.n} step={1} min={typed == null ? 1 : 0} max={MAX_PER_SIZE} decimal={false} onChange={change} />
+      {/* Beside the stepper, not beside the stepper and its label: the row's bottom, less the 4 px
+          the stepper is taller by on each side. */}
+      <button type="button" className="iconbtn" aria-label={t('Remove {0}', name)} style={{ marginBottom: 4 }}
+        onClick={() => setCount(bell.w, 0)}><Icon name="xmark" /></button>
+    </div>
+  )
+}
+
+function KettlebellInventorySheet({ close }) {
+  const [st, unit, switcher] = useListUnit()
+  const list = kettlebellsOf(st)
+  const [draft, setDraft] = useState(null)
+  const save = bells => update(s => { s.kettlebells = withKettlebells({ unit, kettlebells: s.kettlebells }, bells) })
+  const setCount = (w, n) => update(s => { s.kettlebells = withBellCount({ unit, kettlebells: s.kettlebells }, w, n) })
+  const none = ownsNoKettlebells(st)
+  const setNone = on => update(s => { s.kettlebells = withNoKettlebells(s, on) })
+  const preset = presetBells(unit)
+  const add = () => {
+    const b = cleanBells([draft])[0]
+    if (!b) { toast(t('Enter a valid weight')); return }
+    if (list.some(x => x.w === b.w)) { toast(t('That size is already on the list.')); return }
+    save([...list, b])
+    setDraft(null)
+  }
+  return <>
+    <h3>{t('Kettlebells')}</h3>
+    <GymOfList kind="kettlebells" />
+    {switcher}
+    <div className="muted small" style={{ marginBottom: 14 }}>
+      {t('How many of each size you own. Progression, deloads, warm-ups and the + and − buttons of kettlebell lifts land only on these. A lift set to “Both” moves through the pairs they make.')}
+    </div>
+    {/* An empty list means "any weight", not "none", so owning none is its own switch, as for the
+        dumbbells. On, the list steps aside and is kept for the day you buy one. */}
+    <div className="list menu-list" style={{ marginBottom: 12 }}>
+      <Row icon="kettlebell" title={t('I own no kettlebells')} subtitle={t('Kettlebell lifts stay out of the library, the picker and the Coach’s plans.')}>
+        <Switch checked={none} onChange={setNone} />
+      </Row>
+    </div>
+    {!none && <>
+      {list.length > 0
+        ? list.map(b => <BellCountRow key={b.w} bell={b} unit={unit} setCount={setCount} />)
+        : <div className="small dim" style={{ marginBottom: 12 }}>{t('No list yet, so kettlebell lifts step by their increment as usual.')}</div>}
+      <div className="row" style={{ gap: 8, margin: '10px 0 12px' }}>
+        <NumberField className="input" decimal value={draft ?? ''} onChange={v => setDraft(v)}
+          aria-label={t('Another size ({0})', unit)} placeholder={t('Another size ({0})', unit)} onKeyDown={e => { if (e.key === 'Enter') add() }} />
+        <Button icon="plus" onClick={add} style={{ flex: '0 0 auto', width: 'auto' }}>{t('Add')}</Button>
+      </div>
+      <WeightListPaste unit={unit} onAdd={bells => save([...list, ...bells])} parse={parseBellList} placeholder={t('One per line, or like this: 16, 16, 24, 24, 40')} />
+      {list.length === 0 && <Button onClick={() => save(preset)} style={{ marginBottom: 8 }}>
+        {t('Fill in {0} to {1} {2}, every {3}', fmtPlate(preset[0].w), fmtPlate(preset.at(-1).w), unit, fmtPlate(preset[1].w - preset[0].w))}
+      </Button>}
+      {list.length > 0 && <Button variant="danger" onClick={() => save([])} style={{ marginBottom: 8 }}>{t('Clear the list')}</Button>}
+    </>}
+    <Button variant="primary" onClick={close}>{t('Done')}</Button>
+  </>
+}
+export const kettlebellInventorySheet = () => ui().openSheet(close => <KettlebellInventorySheet close={close} />)
 
 // Your bars (Settings > Equipment, and the plate-loading editor): one weight per bar type for the
 // profile's unit (S.barDefaults, lib/bar.js), for every exercise of that type without a bar of its
