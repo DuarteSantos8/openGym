@@ -268,10 +268,12 @@ describe('through the store', () => {
     let S = useStore.getState().S
     expect(activeGym(S).plates.kg[20]).toBe(1)
     expect(gym(S, 'big').plates.kg[20]).toBe(2)
+    const stamped = gym(S, 'big')._f.plates
     update(s => { switchGym(s, 'big') })
     S = useStore.getState().S
     expect(S.plates.kg[20]).toBe(2)
-    expect(S.equipProfiles.find(p => p.id === 'big')._f.plates).toBeGreaterThan(0)
+    // a switch is not an edit of the gym's list (#1723)
+    expect(gym(S, 'big')._f.plates).toBe(stamped)
     update(s => { switchGym(s, 'home') })
     expect(useStore.getState().S.plates.kg[20]).toBe(1)
     expect(loadKindFor(useStore.getState().S, BENCH)).toBe('pairs')

@@ -1,0 +1,76 @@
+// @vitest-environment happy-dom
+
+/* A gym switch through the store's own sync (#1723): a device that switches to a gym before it has
+   pulled another device's edit of that gym's list gets the 409, merges, and both the copy it shows
+   and the one it pushes hold the edited list, at the top level and in the gym's own copy. */
+import { afterEach, beforeEach, expect, it, vi } from 'vitest'
+
+vi.mock('../lib/api.js', () => ({ api: vi.fn(), setRemoteAuth: vi.fn() }))
+const { toast } = vi.hoisted(() => ({ toast: vi.fn() }))
+vi.mock('./useUI.js', () => ({ useUI: { getState: () => ({ toast }) } }))
+
+import { api } from '../lib/api.js'
+import { DEF, useStore } from './useStore.js'
+import { syncGymInventory, switchGym } from '../lib/gym-inventory.js'
+import { withDumbbells } from '../lib/dumbbells.js'
+import { stampChange } from '../lib/sync-merge.js'
+
+const clone = value => JSON.parse(JSON.stringify(value))
+const httpError = (status, data = {}) => Object.assign(new Error(data.error || 'HTTP ' + status), { status, data })
+const puts = () => api.mock.calls.filter(([, o]) => o?.method === 'PUT').map(([, o]) => JSON.parse(o.body))
+const USER = { id: 'user-1', name: 'One' }
+const fresh = { offline: false, pending: false, auth: false, lastError: null, lastSynced: 0, server: null }
+const gym = (S, id) => S.equipProfiles.find(p => p.id === id)
+// One change the way the store makes it, at a time of the test's choosing (the other device's).
+const change = (prev, fn, now) => { const S = clone(prev); fn(S); syncGymInventory(S, prev, now); S._ts = stampChange(prev, S, now); return S }
+
+beforeEach(() => {
+  localStorage.clear()
+  localStorage.setItem('gym_owner', USER.id)
+  api.mockReset(); toast.mockReset()
+  useStore.setState({ S: clone(DEF), user: null, ready: false, sync: { ...fresh } })
+})
+afterEach(() => {
+  localStorage.clear()
+  useStore.setState({ S: clone(DEF), user: null, ready: false, sync: { ...fresh } })
+})
+
+it('a switch made before the pull keeps the list the other device edited at that gym', async () => {
+  // Both devices: Home gym active, Big gym with 10, 20, 30.
+  let shared = syncGymInventory({
+    ...clone(DEF), unit: 'kg', _ts: 100,
+    dumbbells: { kg: { weights: [5, 10, 15, 20], _ts: 51 } },
+    equipProfiles: [
+      { id: 'home', name: 'Home gym', equipment: ['dumbbell'], accV: 2, _ts: 10 },
+      { id: 'big', name: 'Big gym', equipment: ['dumbbell'], accV: 2, _ts: 11 },
+    ],
+    activeEquipId: 'home',
+  }, null, 1000)
+  shared._ts = stampChange(null, shared, 1000)
+  shared = change(shared, s => { switchGym(s, 'big', 2000) }, 2000)
+  shared = change(shared, s => { s.dumbbells = withDumbbells(s, [10, 20, 30], 2001) }, 2001)
+  shared = change(shared, s => { switchGym(s, 'home', 2100) }, 2100)
+
+  // The other device went to Big gym and added a 40, a minute ago; the server has it.
+  const then = Date.now() - 60_000
+  let there = change(shared, s => { switchGym(s, 'big', then) }, then)
+  there = change(there, s => { s.dumbbells = withDumbbells(s, [10, 20, 30, 40], then + 1) }, then + 1)
+
+  // This device has not seen that. It switches to Big gym, nothing else, and syncs.
+  useStore.setState({ S: clone(shared), user: USER, ready: true, sync: { ...fresh } })
+  localStorage.setItem('gym_sync', JSON.stringify({ rev: 1, ts: shared._ts }))
+  useStore.getState().update(s => { switchGym(s, 'big') })
+  expect(useStore.getState().S.dumbbells.kg.weights).toEqual([10, 20, 30])
+  api.mockRejectedValueOnce(httpError(409, { error: 'conflict', rev: 2, state: { ...there, _rev: 2 } }))
+  api.mockResolvedValueOnce({ ok: true, rev: 3 })
+
+  await useStore.getState().pushState()
+
+  expect(puts()).toHaveLength(2)
+  for (const S of [puts()[1].state, useStore.getState().S]) {
+    expect(S.activeEquipId).toBe('big')
+    expect(S.dumbbells.kg.weights).toEqual([10, 20, 30, 40])
+    expect(gym(S, 'big').dumbbells.kg.weights).toEqual([10, 20, 30, 40])
+    expect(gym(S, 'home').dumbbells.kg.weights).toEqual([5, 10, 15, 20])
+  }
+})
