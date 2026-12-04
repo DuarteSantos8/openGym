@@ -7,11 +7,14 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import crypto from 'node:crypto';
 import fs from 'node:fs';
+import http from 'node:http';
 import os from 'node:os';
 import path from 'node:path';
 import { spawn } from 'node:child_process';
+import { once } from 'node:events';
+import { setTimeout as delay } from 'node:timers/promises';
 import { fileURLToPath } from 'node:url';
-import { boundPort } from './helpers.mjs';
+import { boundPort, sampleState, writeState } from './helpers.mjs';
 
 const API = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const SECRET = crypto.randomBytes(32).toString('hex');
@@ -22,7 +25,7 @@ const mint = uid => {
   return payload + '.' + crypto.createHmac('sha256', SECRET).update(payload).digest('base64url');
 };
 
-async function startServer(t, env = {}) {
+async function startServer(t, env = {}, coach = { enabled: true, provider: 'fixture' }) {
   const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'gym-config-'));
   fs.writeFileSync(path.join(dataDir, 'secret'), SECRET, { mode: 0o600 });
   fs.writeFileSync(path.join(dataDir, 'db.json'), JSON.stringify({
@@ -30,7 +33,8 @@ async function startServer(t, env = {}) {
   }));
   // The fixture provider is "connected" by definition (coach/config.js isConnected), which is all
   // publicConfig() needs to produce a block.
-  fs.writeFileSync(path.join(dataDir, 'coach.json'), JSON.stringify({ enabled: true, provider: 'fixture' }));
+  fs.writeFileSync(path.join(dataDir, 'coach.json'), JSON.stringify(coach));
+  if (coach.provider === 'compatible') writeState(dataDir, UID, sampleState());
   // MEDIA_UPLOADS=0: the answers below are compared whole, and they are about the login flags
   // and the Coach block. The public media block has its own tests in server-media.test.js.
   const child = spawn(process.execPath, ['server.js'], {
@@ -44,6 +48,55 @@ async function startServer(t, env = {}) {
   const port = await boundPort(child, () => log);
   return { api: `http://127.0.0.1:${port}`, dataDir };
 }
+
+test('Coach status requires a session and explains when the feature is unavailable', async t => {
+  const h = await startServer(t, { COACH_DISABLED: '1' });
+  const route = h.api + '/api/coach/status';
+  const anon = await fetch(route);
+  assert.equal(anon.status, 401);
+  assert.deepEqual(await anon.json(), { error: 'not signed in' });
+  const r = await fetch(route, { headers: { Cookie: 'gymsid=' + mint(UID) } });
+  assert.equal(r.status, 503);
+  assert.deepEqual(await r.json(), { error: 'the Coach is not set up on this instance', code: 'off' });
+});
+
+test('Coach status shows a retryable outage without the provider response details', async t => {
+  let calls = 0;
+  const upstream = http.createServer((req, res) => {
+    if (req.method === 'POST' && req.url === '/v1/chat/completions') calls++;
+    req.resume();
+    // A gateway's "origin server down" is an outage, without a 503's deliberate retry delays.
+    res.writeHead(521, { 'Content-Type': 'application/json' });
+    res.end(JSON.stringify({ error: { message: 'private upstream outage detail' } }));
+  });
+  upstream.listen(0, '127.0.0.1');
+  t.after(() => { upstream.close(); upstream.closeAllConnections(); });
+  await once(upstream, 'listening');
+  const h = await startServer(t, {}, {
+    enabled: true, provider: 'compatible', models: { compatible: 'local-test' },
+    providerOptions: { compatible: { baseUrl: `http://127.0.0.1:${upstream.address().port}/v1` } }
+  });
+  const signal = AbortSignal.timeout(6000);
+  const headers = { Cookie: 'gymsid=' + mint(UID), 'Content-Type': 'application/json' };
+  const review = await fetch(h.api + '/api/coach/review', { method: 'POST', headers, body: '{}', signal });
+  assert.equal(review.status, 202);
+  const { job } = await review.json();
+  for (;;) {
+    const response = await fetch(h.api + '/api/coach/status', { headers, signal });
+    assert.equal(response.status, 200);
+    const status = await response.json();
+    if (status.last?.id === job.id) {
+      assert.ok(calls > 0, 'the real adapter reached the local provider');
+      assert.equal(status.job, null);
+      assert.equal(status.last.outcome, 'failed');
+      assert.equal(status.last.errorClass, 'outage');
+      assert.match(status.last.message, /try again/i);
+      assert.ok(!JSON.stringify(status).includes('private upstream outage detail'));
+      break;
+    }
+    await delay(20, undefined, { signal });
+  }
+});
 
 test('GET /api/config: the login flags are public, the Coach block needs a session', async t => {
   const h = await startServer(t);

@@ -68,7 +68,7 @@ export async function warmOnce({ log = console, fetch: fetchImpl } = {}) {
 /** Boot + every half hour. Never throws; a failed warmup is only a missed optimisation. */
 export function startWarmup(log = console) {
   const tick = () => warmOnce({ log }).catch(() => {});
-  setTimeout(tick, 5000);                                 // let the container settle first
+  setTimeout(tick, 5000).unref();                        // warmup must not delay shutdown
   const timer = setInterval(tick, INTERVAL_MS);
   timer.unref?.();
   return timer;

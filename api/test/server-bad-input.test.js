@@ -24,7 +24,7 @@ const UID = 'u_bad_1';
 const authed = { Cookie: `gymsid=${mintSession(UID)}`, 'Content-Type': 'application/json' };
 const anon = { 'Content-Type': 'application/json' };
 
-async function startServer(t) {
+async function startServer(t, env = {}) {
   const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'gym-bad-'));
   fs.writeFileSync(path.join(dataDir, 'secret'), SECRET, { mode: 0o600 });
   fs.writeFileSync(path.join(dataDir, 'db.json'), JSON.stringify({
@@ -32,7 +32,7 @@ async function startServer(t) {
   }));
   const child = spawn(process.execPath, ['server.js'], {
     cwd: API, stdio: ['ignore', 'pipe', 'pipe'],
-    env: { ...process.env, PORT: '0', DATA_DIR: dataDir, ORIGIN: 'http://localhost:8080', RP_ID: 'localhost' }
+    env: { ...process.env, PORT: '0', DATA_DIR: dataDir, ORIGIN: 'http://localhost:8080', RP_ID: 'localhost', ...env }
   });
   const h = { api: '', log: '', dataDir };
   child.stdout.on('data', d => h.log += d);
@@ -53,14 +53,17 @@ const status = async (h, method, p, headers, body) => {
   return { status: r.status, body: await r.json() };
 };
 
-test('malformed and non-object JSON bodies are a 400 with no stack trace, on every route', async t => {
-  const h = await startServer(t);
+test('malformed and non-object JSON bodies are a 400 with no stack trace, on JSON routes', async t => {
+  const h = await startServer(t, { PASSWORD_LOGIN: '1', API_TOKENS: '1' });
   const bad = ['not json', '{bad', 'null', '"str"', '42', '[]'];
   const routes = [
     ['POST', '/api/register/options', anon],
     ['POST', '/api/register/verify', anon],
     ['POST', '/api/pair/redeem', anon],
+    ['POST', '/api/login/password', anon],
     ['PUT', '/api/data', authed],
+    ['POST', '/api/account/delete', authed],
+    ['POST', '/api/tokens', authed],
     ['POST', '/api/push/rest-timer', authed]
   ];
   for (const [method, p, headers] of routes) {
@@ -88,6 +91,27 @@ test('malformed and non-object JSON bodies are a 400 with no stack trace, on eve
   assert.equal(r.status, 200);
   assert.equal(h.stackFrames(), 0, `stack traces in the log:\n${h.log}`);
   assert.doesNotMatch(h.log, /bad json|TypeError/);
+});
+
+test('unsupported methods and unknown routes keep the API’s existing JSON 404', async t => {
+  const h = await startServer(t, { MCP: 'on', PASSWORD_LOGIN: '1' });
+  for (const p of [
+    '/api/health', '/api/config', '/api/me', '/api/login/password', '/api/logout', '/api/data',
+    '/api/data/rev', '/api/account/delete', '/api/tokens', '/api/coach/status',
+    '/api/media/' + 'a'.repeat(64), '/api/oauth/token', '/api/oauth/revoke', '/api/unknown'
+  ]) {
+    assert.deepEqual(await status(h, 'PATCH', p, authed), { status: 404, body: { error: 'not found' } }, p);
+  }
+});
+
+test('sync reads, writes and revision checks all require a session', async t => {
+  const h = await startServer(t);
+  for (const [method, p, body] of [
+    ['GET', '/api/data'], ['GET', '/api/data/rev'], ['PUT', '/api/data', '{"state":{"workouts":[]},"baseRev":0}']
+  ]) {
+    assert.deepEqual(await status(h, method, p, anon, body), { status: 401, body: { error: 'not signed in' } }, p);
+  }
+  assert.equal(fs.existsSync(path.join(h.dataDir, `state-${UID}.json`)), false);
 });
 
 // node's own http client, writing the whole body in one go on a keep-alive socket: the client

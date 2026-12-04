@@ -128,15 +128,19 @@ info:
       `media` routes add a stable `code` for the client to word in its own language.
     - Unknown method+path pairs return `404 {"error":"not found"}`; an unhandled
       exception returns `500 {"error":"server error"}`.
-    - Every route that reads a request body requires `Content-Type: application/json`
+    - During graceful shutdown, a new request on an existing connection can receive
+      `503 {"error":"server is shutting down, try again shortly"}` with `Connection: close`.
+    - Routes that read a JSON request body require `Content-Type: application/json`
       (a `charset` parameter is fine) and answers any other type with
       `415 {"error":"content-type must be application/json"}` — the types a form can
       send are the ones that skip the CORS preflight, which is how a cross-site form
       reached these routes. A request with no body needs no Content-Type. A body that does
       not parse, or parses to anything but an object (`null`, a string, an array), is
-      `400 {"error":"invalid json"}` on every route that reads one; an empty body counts
+      `400 {"error":"invalid json"}` on those routes; an empty body counts
       as `{}`. A body over 5 MiB is `413 {"error":"body too large"}`; the rest of the
       upload is discarded so the answer reaches the client.
+    - `POST /api/oauth/token` and `POST /api/oauth/revoke` accept form data or JSON and use
+      a separate 16 KiB body cap. A larger body is refused with `413 {"error":"body too large"}`.
     - CORS: the request's `Origin` is reflected in `Access-Control-Allow-Origin`
       **without** `Allow-Credentials`, so cross-origin callers can only ever
       authenticate with a Bearer token, never with the cookie.
@@ -4949,6 +4953,7 @@ paths:
       responses:
         '200': { description: '`access_token` (an ogt_ token), `token_type: Bearer`, `scope`, `expires_in`, `refresh_token` when asked for.' }
         '400': { description: '`invalid_grant` and friends.' }
+        '413': { description: 'The request body exceeds 16 KiB (`body too large`).', content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
   /api/oauth/revoke:
     post:
       tags: [mcp]
@@ -4956,9 +4961,10 @@ paths:
       summary: 'MCP connector: end a connection (RFC 7009)'
       description: >-
         `token=` an access or refresh token of a connector. The token row goes, as if revoked in
-        Settings → API tokens. Always 200.
+        Settings → API tokens. For a body within the limit, known and unknown tokens both get 200.
       responses:
         '200': { description: 'Done, or nothing to do.' }
+        '413': { description: 'The request body exceeds 16 KiB (`body too large`).', content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
 
   /api/admin/coach/chatgpt/start:
     post:
