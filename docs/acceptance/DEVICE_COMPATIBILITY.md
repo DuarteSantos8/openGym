@@ -17,4 +17,6 @@ In the baseline default run, WebKit excluded the fake-camera movement-lab case a
 
 IV-W4's replacement evidence uses neutral placeholders for catalogue media, photos and demos, with requests checked for real responses; regular captures are disabled and screenshot runs are explicit. Earlier media-bearing artifacts were quarantined. Do not use them as acceptance evidence or send them to a model.
 
+The later `8a10576d2` integration gate recorded 303 browser passes, 8 failures and 3 skips (`INT/web-acceptance-8a10576d2.log`). The eight failures passed after the IV-W10 fixes; full-matrix verification is still in progress (`IV-W10.md`, ops records). IV-W11's [seasonal fallback checks](FEATURE_TEST_MATRIX.md#worker-evidence) cover the optional asset failure separately, not physical Safari.
+
 **Final regression:** PENDING (orchestrator)

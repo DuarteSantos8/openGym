@@ -10,7 +10,7 @@
 | Input/size handling, public health, and user-visible shutdown | IV-W3/IV-W3b: `server-bad-input.test.js`, `server-health-writable.test.js`, `server-oauth.test.js`, `server-ops-drill.test.js`, `durable.test.js`, `openapi-routes.test.js` and related suites (215 focused tests). Token and revoke requests above 16 KiB get a readable JSON 413; the drain drill verifies acknowledged writes, pending rest timer, late cross-origin 503 and restore from cold backup. The deadline with a stalled live connection and in-flight push during shutdown were not exercised. |
 | Coach permission and failure paths | IV-W5/IV-W5b: 15 in `coach-robustness.test.js`, local simulation. IV-W7: one separate synthetic live Coach Help call on a local candidate, not hosted or freeform Coach. |
 | MCP and scope boundaries | IV-W6/IV-W7: full 162, 14 focused `mcp/test/http.e2e.test.js`; availability, account boundary and expiry controls. Hosted discovery and auth have not run. |
-| Integration | [Acceptance report](APP_ACCEPTANCE_FINAL.md#integration-regression-interim) separates the reported 1,438-case post-fix API result from the available pre-fix and targeted logs. |
+| Integration | Full API: 1,438/1,438 passed after the documentation-reference fixes at `e04d56269` (`INT/api-full-e04d56269.log`, ops records). See the [acceptance report](APP_ACCEPTANCE_FINAL.md#integration-regression-interim) for the separate integration gate. |
 | Final regression | PENDING (orchestrator) |
 
 ## Operation inventory
