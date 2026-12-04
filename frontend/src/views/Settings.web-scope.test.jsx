@@ -8,13 +8,13 @@
 import React, { act } from 'react'
 import { createRoot } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { PAGES, pageVisible } from './settings-pages.js'
+import { pageVisible } from './settings-pages.js'
 import { cardState } from '../lib/integrations.js'
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true
 
 const mocks = vi.hoisted(() => {
-  const state = { S: null, user: null, sync: null, config: null, MOBILE: false, push: true, sheets: [], navs: [], toast: null }
+  const state = { S: null, user: null, sync: null, config: null, MOBILE: false, platform: null, push: true, sheets: [], navs: [], toast: null }
   state.snapshot = () => ({
     S: state.S, user: state.user, coachLocal: null, sync: state.sync, config: state.config,
     update: mut => { const next = structuredClone(state.S); mut(next); state.S = next },
@@ -38,7 +38,19 @@ vi.mock('react-router-dom', () => ({ useNavigate: () => (...a) => mocks.navs.pus
 vi.mock('../lib/api.js', () => ({ api: vi.fn(path => Promise.resolve(path === '/api/account/passkeys' ? { passkeys: [] } : {})), webauthnOK: () => false, passkeyLogin: vi.fn(), passkeyRegister: vi.fn(), IS_ANDROID: false }))
 vi.mock('../lib/push.js', () => ({ pushSupported: () => mocks.push, enablePush: vi.fn(), disablePush: vi.fn(), sendTestPush: vi.fn(), syncPushSubscription: vi.fn(() => Promise.resolve(false)) }))
 vi.mock('../lib/wakelock.js', () => ({ wakeLockSupported: () => true }))
-vi.mock('../lib/mobile.js', () => ({ get MOBILE() { return mocks.MOBILE }, isAndroid: () => Promise.resolve(false), shareExport: vi.fn(), shareExportBlob: vi.fn(), syncReminder: vi.fn() }))
+vi.mock('../lib/mobile.js', () => ({
+  get MOBILE() { return mocks.MOBILE },
+  isAndroid: async () => mocks.platform === 'android',
+  shareExport: vi.fn(), shareExportBlob: vi.fn(), syncReminder: vi.fn(),
+  backupFolder: async () => ({}), onBackupFolderChange: () => () => {},
+}))
+vi.mock('../lib/channel.js', async importOriginal => ({
+  ...await importOriginal(), getChannel: async () => 'sideload', gymReminderBuilt: async () => true,
+}))
+// The sideloaded About page checks for updates on mount; keep that request off the network.
+vi.mock('../lib/update.js', async importOriginal => ({
+  ...await importOriginal(), checkForUpdate: async () => ({ hasUpdate: false }), forgetDownloadedUpdate: vi.fn(),
+}))
 vi.mock('./MobileOnboarding.jsx', () => ({ ConnectSheet: () => null }))
 vi.mock('../sheets.jsx', () => ({
   starterPlanSheet: vi.fn(), confirmSheet: vi.fn(), importFromApp: vi.fn(), importFromHevy: vi.fn(),
@@ -54,13 +66,14 @@ beforeEach(() => {
   mocks.S = {
     unit: 'kg', restSec: 90, restPauseSec: 15, sound: true, vibrate: true, effort: 'none', gifSize: 'full', lang: 'en',
     workouts: [], routines: [], exWeights: {}, equipProfiles: [{ id: 'p1', name: 'Home', equipment: [] }], activeEquipId: 'p1',
-    reminder: { on: true, time: '17:30' },
+    reminder: { on: true, time: '17:30' }, autoBackup: true,
   }
   // Signed in, so every page a browser can have exists (Reminders, Zepp) and the check is at its widest.
   mocks.user = { id: 'u1', name: 'Dana' }
   mocks.sync = { status: 'ok' }
   mocks.config = null
   mocks.MOBILE = false
+  mocks.platform = null
   mocks.toast = vi.fn()
   mocks.sheets = []
   mocks.navs = []
@@ -72,11 +85,25 @@ beforeEach(() => {
 afterEach(() => {
   act(() => root.unmount())
   host.remove()
+  vi.unstubAllGlobals()
   delete navigator.vibrate
 })
 
 const mount = (page = null) => act(() => root.render(<Settings page={page} />))
 const titles = () => [...host.querySelectorAll('.lrow .lrow-t')].map(e => e.textContent)
+const mountPhone = (page, platform) => {
+  mocks.MOBILE = true
+  mocks.platform = platform
+  vi.stubGlobal('Capacitor', { getPlatform: () => platform })
+  return act(async () => { root.render(<Settings page={page} />) })
+}
+
+const nativeRootRows = ['Watches', 'AI Coach']
+const nativeAboutAndroidRows = ['Check for updates', 'Network log']
+const nativeAboutIosRows = ['Rate openGym on the App Store']
+const nativeWorkoutRows = ['Animation quality', 'Screen orientation', 'Ask “Still training?”', 'Time to answer']
+const nativeReminderRows = ['Gym reminder']
+const nativeDataRows = ['Auto-backup on changes', 'Backup folder']
 
 // The pages that exist only inside the Capacitor shells (settings-pages.js pageVisible):
 // every screen whose whole job is a native bridge, with nothing a browser could run.
@@ -104,8 +131,7 @@ describe('the web-only release scope', () => {
     mount()
     const seen = titles()
     // Watches groups the phone-only watch pages; here it must not exist at all.
-    for (const row of ['Watches', 'Apple Watch', 'Wear OS watch', 'Garmin', 'Apple Health', 'Health Connect', 'Gym reminder', 'Network log', 'AI Coach'])
-      expect(seen, row).not.toContain(row)
+    for (const row of nativeRootRows) expect(seen, row).not.toContain(row)
     // The watch link a browser really has: Zepp OS reaches the server from any device.
     expect(seen).toContain('Zepp OS watch')
     expect(seen).toContain('Reminders')
@@ -114,7 +140,7 @@ describe('the web-only release scope', () => {
   it('offers the browser About page the APK download, never the in-app updater or the network log', () => {
     mount('about')
     expect(titles()).toContain('Get the Android app')
-    for (const row of ['Check for updates', 'Network log', 'Rate openGym on the App Store'])
+    for (const row of [...nativeAboutAndroidRows, ...nativeAboutIosRows])
       expect(titles(), row).not.toContain(row)
   })
 
@@ -124,8 +150,7 @@ describe('the web-only release scope', () => {
     // the Android shell's; the forgotten-workout questions are asked by the phone (its own
     // question, its own notification). Live widget stays: its page previews and configures what
     // the phone shows, from the browser too.
-    for (const row of ['Animation quality', 'Screen orientation', 'Ask “Still training?”', 'Time to answer'])
-      expect(titles(), row).not.toContain(row)
+    for (const row of nativeWorkoutRows) expect(titles(), row).not.toContain(row)
     expect(titles()).toContain('Live widget')
     expect(titles()).toContain('Exercise animations')
   })
@@ -133,17 +158,29 @@ describe('the web-only release scope', () => {
   it('keeps the phone-only reminders off the Reminders page a browser sees', () => {
     mount('reminders')
     // The gym reminder needs background location; the reminder sounds are the Android shell's.
-    for (const row of ['Gym reminder'])
-      expect(titles(), row).not.toContain(row)
+    for (const row of nativeReminderRows) expect(titles(), row).not.toContain(row)
     // Web push is the browser's own reminder channel, so the page itself stays.
     expect(titles().length).toBeGreaterThan(0)
   })
 
   it('keeps auto-backup (the phone file copies) off the Data page a browser sees', () => {
     mount('data')
-    for (const row of ['Auto-backup on changes', 'Backup folder'])
-      expect(titles(), row).not.toContain(row)
+    for (const row of nativeDataRows) expect(titles(), row).not.toContain(row)
     expect(titles()).toContain('Export backup (JSON)')
+  })
+
+  // Use the same row names as the browser assertions, so stale names fail on a phone.
+  it.each([
+    { name: 'root', page: null, platform: 'android', rows: nativeRootRows },
+    { name: 'About', page: 'about', platform: 'android', rows: nativeAboutAndroidRows },
+    { name: 'About', page: 'about', platform: 'ios', rows: nativeAboutIosRows },
+    { name: 'Workout', page: 'workout', platform: 'android', rows: nativeWorkoutRows },
+    { name: 'Reminders', page: 'reminders', platform: 'android', rows: nativeReminderRows },
+    { name: 'Data', page: 'data', platform: 'android', rows: nativeDataRows },
+  ])('renders the native-only $name rows on $platform', async ({ page, platform, rows }) => {
+    await mountPhone(page, platform)
+    const seen = titles()
+    for (const row of rows) expect(seen, row).toContain(row)
   })
 
   it('marks the phone health stores on Integrations as not for this device, with nothing to tap', () => {

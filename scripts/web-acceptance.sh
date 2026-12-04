@@ -1,19 +1,20 @@
 #!/usr/bin/env bash
 # The web release gate (IV-W1, Phase A2). IronVane ships as ONE universal browser web app, so
-# this is the exact set of checks a web release must pass. It is the web slice of
-# .github/workflows/test.yml plus the web half of its catalogue job, with the native-only jobs
-# (Android/iOS builds, cap sync, the native localization check) deliberately left out.
+# this runs the local web checks from .github/workflows/test.yml and the weekly dependency audit.
+# Native-only jobs and the separate CI layout and container-image jobs are not run here.
+# The local bundle budget is stricter than CI, which reports bundle size without enforcing it.
 #
 # What is in, per area:
-#   api:      the api test suite
+#   api:      the api test suite + the Coach core plain-Node import check
 #   mcp:      the MCP test suite + check:node-loadable (the bare-node import check)
-#   frontend: the unit/component suite (vitest), the web build, the bundle budget and the
-#             season-clock check on that build, and the Safari 15.5 bundle syntax guard
+#   frontend: the unit/component suite (vitest, including Safari 15.5 bundle syntax), the
+#             fatigue probe, the web build, and the bundle budget and season-clock checks
 #   strings:  locale packs in sync + source strings (report-only, as in CI: a known backlog)
 #   data:     catalogue validation, generated files current, the 180 px media licence checks,
 #             the coach assets and the API docs current
-#   browsers: Playwright e2e on Chromium AND WebKit (both required; the iPhone 13 profile is
-#             WebKit, Safari's engine). Browser coverage is the web gate; it is not "native".
+#   audit:    npm registry advisories for frontend, api and mcp, using the weekly CI policy
+#   browsers: self-hosted and Cloud Playwright projects on Chromium AND WebKit (both required).
+#             Browser coverage is the web gate; it is not "native".
 #
 # What is out (native-only, still required for a store release, not for the web gate):
 #   npm run build:mobile and cap sync, check-mobile-bundle, check-app-media, the Android
@@ -22,7 +23,8 @@
 #
 # Prerequisites, the way CI installs them (see test.yml): `npm ci` in frontend, mcp and root,
 # `npm ci --omit=optional` in api, and the Playwright browsers
-# (`npx playwright install --with-deps chromium webkit` in frontend). Nothing else.
+# (`npx playwright install --with-deps chromium webkit` in frontend). The dependency audit
+# also needs npm registry access. Leave E2E_BASE_URL unset to use CI's local server/project matrix.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
@@ -37,6 +39,8 @@ need node_modules/js-yaml
 # --- api ---------------------------------------------------------------
 step "api tests"
 (cd api && npm test)
+step "coach core loads in plain node"
+node api/scripts/check-core-loadable.mjs
 
 # --- mcp ---------------------------------------------------------------
 step "mcp tests"
@@ -44,19 +48,19 @@ step "mcp tests"
 step "mcp loads in plain node"
 (cd mcp && npm run check:node-loadable)
 
-# --- frontend unit and component suite ---------------------------------
+# --- frontend unit and component suite and property probe ---------------
 step "frontend unit and component tests (the web suite; the native localization check is not part of the web gate)"
 (cd frontend && npx vitest run)
+step "fatigue model property probe"
+(cd frontend && npm run test:fatigue-probe)
 
 # --- frontend build and its guards --------------------------------------
 step "frontend web build"
 (cd frontend && npm run build)
 step "season clock compiled out of the build"
 (cd frontend && node scripts/check-season-clock.mjs dist)
-step "bundle size budget"
+step "bundle size budget (local gate; CI reports size only)"
 (cd frontend && node scripts/check-bundle-budget.mjs dist)
-step "Safari 15.5 bundle syntax"
-(cd frontend && npx vitest run scripts/check-bundle-syntax.test.mjs)
 
 # --- strings ------------------------------------------------------------
 step "locale packs in sync"
@@ -81,8 +85,12 @@ node scripts/build-coach-assets.mjs --check
 step "generated api docs current"
 node scripts/build-api-docs.mjs --check
 
-# --- e2e: Chromium AND WebKit, both required ----------------------------
-step "e2e in real browsers (Chromium and WebKit)"
-(cd frontend && npx playwright test --project=chromium --project=iphone-webkit --project=pixel-chromium)
+# --- dependency audit --------------------------------------------------
+step "npm dependency audit (requires registry access)"
+node scripts/ci/deps-audit.mjs frontend api mcp
+
+# --- e2e: CI's media staging and full web project matrix ----------------
+step "e2e in real browsers (self-hosted and Cloud, Chromium and WebKit)"
+(cd frontend && npm run test:e2e)
 
 step "web acceptance gate: green"

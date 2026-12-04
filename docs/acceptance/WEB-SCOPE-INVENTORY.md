@@ -71,7 +71,7 @@ source stays; nothing here removes it. Line numbers are against `iv/w1` (base `c
   `check:native-localizations` (`frontend/package.json:19`; it validates Android `res/` XML and
   iOS `InfoPlist.strings`, `frontend/scripts/check-native-localizations.mjs:8-16`). Note
   `npm test` chains it (`frontend/package.json:15`), which is why CI's frontend job runs
-  `npx vitest run` directly (`.github/workflows/test.yml:200-206`).
+  `npx vitest run` directly (`.github/workflows/test.yml:195`).
 
 ## 4. Shared code needing an adapter
 
@@ -82,7 +82,7 @@ source stays; nothing here removes it. Line numbers are against `iv/w1` (base `c
   `{MOBILE && <Row .../>}`, Workout page's `Animation quality`). The Settings root and pages are
   driven by `pageVisible` (section 3), so the same JSX serves web and phones.
 - `components/LiveWidgetSettings.jsx` branches on `os = MOBILE ? platformNow() : null`
-  (:267): the phone gets the status/try section, the browser the preview-and-configure lede.
+  (:268): the phone gets the status/try section, the browser the preview-and-configure lede.
 - `lib/integrations.js:132` `cardState` is the adapter for the health-store cards.
 - Print (`lib/print-doc.js`), share (`sheets.jsx`), scan (`lib/scan.js`: WebView camera when no
   ML Kit), buzz (`lib/rest-alert.js` `buzzAsAlarm` off Android): one entry point, two branches.
@@ -102,9 +102,12 @@ source stays; nothing here removes it. Line numbers are against `iv/w1` (base `c
   guards (referenced by the android path filter, test.yml:137).
 - The Garmin Monkey C check (`node garmin/check.mjs`, test.yml:221-222) lives in the frontend CI
   job but checks only the Connect IQ app; it is not a web gate item.
-- Web-required instead (in `scripts/web-acceptance.sh`, added by this task): the test.yml
-  `frontend` (:172, incl. build, season clock, locales, bundle syntax), `e2e` (:294, Chromium
-  and WebKit), `api` (:341), `mcp` (:396 incl. `check:node-loadable`), `catalogue` (:445),
-  plus `ui-layout` (:253) and `images` (:496) as deployment-adjacent web checks, and the weekly
-  `audit.yml` dependency audit (`scripts/ci/deps-audit.mjs`). Release packaging (APK/IPA, store
-  submission, `docs/APP_STORES.md`) happens on the release machine, never in CI.
+- Local web gate (`scripts/web-acceptance.sh`): checks from test.yml's `frontend` (:172, including
+  build, season clock, locales, bundle syntax and fatigue probe), `e2e` (:294, with media staging
+  and the self-hosted and Cloud Chromium/WebKit projects by default), `api` (:341, including the
+  Coach core plain-Node import check), `mcp` (:396, including `check:node-loadable`), and `catalogue`
+  (:445), plus the dependency audit from `audit.yml` (:46-47, requires npm registry access).
+  The local gate enforces a bundle budget; CI only reports bundle size (test.yml:208-210).
+- CI-only deployment-adjacent web checks, not run by the local script: `ui-layout` (test.yml:253)
+  and `images` (test.yml:496). Release packaging (APK/IPA, store submission, `docs/APP_STORES.md`)
+  happens on the release machine, never in CI.
