@@ -1022,6 +1022,8 @@ export const PT_BR_OVERRIDES = {
   'Show the English name in parentheses next to the translated one.': 'Mostra o nome em inglês entre parênteses ao lado do traduzido.',
   'English names only': 'Apenas nomes em inglês',
   'Replace the translated names with the original English ones.': 'Substitui os nomes traduzidos pelos originais em inglês.',
+  'Exercise names': 'Nomes dos exercícios',
+  'Same as the app': 'Igual ao app',
   'Log body weight': 'Registrar peso corporal',
   'Slide or tap to set your weight. We ask before every workout so your curve stays honest.': 'Deslize ou toque para informar seu peso. A gente pergunta antes de cada treino para a sua curva continuar honesta.',
   'Save & start workout': 'Salvar e iniciar treino',

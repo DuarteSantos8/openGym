@@ -50,7 +50,7 @@ import { aboutYouSheet } from '../components/StrengthLevel.jsx'
 import { api, webauthnOK, passkeyRegister, passkeyError, IS_ANDROID } from '../lib/api.js'
 import { pushSupported, enablePush, disablePush, sendTestPush, syncPushSubscription } from '../lib/push.js'
 import { wakeLockSupported } from '../lib/wakelock.js'
-import { t, tn, LANGS, EXERCISE_NAME_LANGS, baseLang, dateLocale } from '../lib/i18n.js'
+import { t, tn, LANGS, EXERCISE_NAME_LANGS, baseLang, namesLangOf, dateLocale } from '../lib/i18n.js'
 import { nameIn, said } from '../lib/a11y-name.js'
 import { effectiveLang } from '../lib/default-lang.js'
 import { DEMO, REPO } from '../lib/demo.js'
@@ -480,11 +480,12 @@ export default function Settings({ page = null, find = null, via = null, entryKe
   /* ---------------- what the pages and the search need to know about this device ---------------- */
   const nfcOK = useNfcSupported()
   const canVibrate = vibrateSupported()
+  const nameKey = baseLang(namesLangOf(S, lang))
   const ctx = {
     user, mobile: MOBILE, offline, android, ios: MOBILE && ios, appIcons: MOBILE && !!platformNow(), demo: DEMO, wakeOK, hasMedia, pwOn, webauthn: webauthnOK(),
     sound: !!S.sound, playOnSilent: playOnSilentSupported(), canVibrate, vibrate: S.vibrate !== false,
     recordHints: recordHintsOn(S), effortScale: effortOf(S) !== 'none',
-    profiles: (S.equipProfiles || []).length > 0, nameLang: EXERCISE_NAME_LANGS.includes(baseLang(lang)),
+    profiles: (S.equipProfiles || []).length > 0, nameLang: EXERCISE_NAME_LANGS.includes(nameKey),
     pushOK: !MOBILE && pushSupported(), reminderOn: !!S.reminder?.on, nudge: !!S.reminder?.nudge,
     nfc: nfcOK, gymReminder,
     autoBackup: !!S.autoBackup, synced: !!sync, installTip: !MOBILE && !standalone(), androidWeb: IS_ANDROID, desktopWeb: !IS_ANDROID && !APPLE_UA,
@@ -988,17 +989,23 @@ export default function Settings({ page = null, find = null, via = null, entryKe
           value={lang} onChange={v => update(s => { s.lang = v; s.langAuto = false })}
           options={languageOptions()}
         />
+        <SelectRow
+          icon="globe" iconTint="var(--purple)" title={t('Exercise names')}
+          value={LANGS[S.exLang] ? S.exLang : ''} onChange={v => update(s => { s.exLang = v })}
+          options={[{ value: '', label: t('Same as the app') },
+            ...languageOptions().filter(o => o.value === 'en' || EXERCISE_NAME_LANGS.includes(baseLang(o.value))).map(o => ({ ...o, subtitle: null }))]}
+        />
         {ctx.nameLang && <>
           <Row icon="globe" iconTint="var(--purple)" title={t('English exercise names')}
             subtitle={t('Show the English name in parentheses next to the translated one.')}>
-            <Switch checked={S.enParens?.[baseLang(lang)] ?? true}
-              disabled={S.enOnly?.[baseLang(lang)] === true}
-              onChange={v => update(s => { s.enParens = { ...(s.enParens || {}), [baseLang(lang)]: v } })} />
+            <Switch checked={S.enParens?.[nameKey] ?? true}
+              disabled={S.enOnly?.[nameKey] === true}
+              onChange={v => update(s => { s.enParens = { ...(s.enParens || {}), [nameKey]: v } })} />
           </Row>
           <Row icon="globe" iconTint="var(--purple)" title={t('English names only')}
             subtitle={t('Replace the translated names with the original English ones.')}>
-            <Switch checked={S.enOnly?.[baseLang(lang)] === true}
-              onChange={v => update(s => { s.enOnly = { ...(s.enOnly || {}), [baseLang(lang)]: v } })} />
+            <Switch checked={S.enOnly?.[nameKey] === true}
+              onChange={v => update(s => { s.enOnly = { ...(s.enOnly || {}), [nameKey]: v } })} />
           </Row>
         </>}
       </Section>

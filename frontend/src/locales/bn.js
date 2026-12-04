@@ -803,6 +803,8 @@ export default {
   'Show the English name in parentheses next to the translated one.': 'অনূদিত নামের পাশে বন্ধনীতে ইংরেজি নাম দেখান।',
   'English names only': 'শুধু ইংরেজি নাম',
   'Replace the translated names with the original English ones.': 'অনূদিত নামের বদলে মূল ইংরেজি নাম দেখান।',
+  'Exercise names': 'ব্যায়ামের নাম',
+  'Same as the app': 'অ্যাপের মতো',
   'Theme': 'থিম',
   'Dark': 'ডার্ক',
   'Light': 'লাইট',

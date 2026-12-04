@@ -784,6 +784,8 @@ export default {
   "Show the English name in parentheses next to the translated one.": "Rodyti anglų kalbos pavadinimą skliaustuose šalia išversto.",
   "English names only": "Tik anglų kalbos pavadinimai",
   "Replace the translated names with the original English ones.": "Pakeisti išverstus pavadinimus originaliais anglų kalbos.",
+  "Exercise names": "Pratimų pavadinimai",
+  "Same as the app": "Kaip programėlėje",
   "Theme": "Tema",
   "Dark": "Tamsi",
   "Light": "Šviesi",

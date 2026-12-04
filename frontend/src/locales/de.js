@@ -789,6 +789,8 @@ export default {
   'Show the English name in parentheses next to the translated one.': 'Zeige den englischen Namen in Klammern neben dem übersetzten.',
   'English names only': 'Nur englische Namen',
   'Replace the translated names with the original English ones.': 'Ersetzt die übersetzten Namen durch die englischen Originale.',
+  'Exercise names': 'Übungsnamen',
+  'Same as the app': 'Wie die App',
   'Theme': 'Design',
   'Dark': 'Dunkel',
   'Light': 'Hell',

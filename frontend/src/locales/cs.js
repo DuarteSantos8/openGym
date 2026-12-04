@@ -784,6 +784,8 @@ export default {
   'Show the English name in parentheses next to the translated one.': 'Zobrazí anglický název v závorce vedle přeloženého.',
   'English names only': 'Jen anglické názvy',
   'Replace the translated names with the original English ones.': 'Nahradí přeložené názvy původními anglickými.',
+  'Exercise names': 'Názvy cviků',
+  'Same as the app': 'Stejně jako aplikace',
   'Theme': 'Motiv',
   'Dark': 'Tmavý',
   'Light': 'Světlý',

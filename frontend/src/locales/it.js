@@ -778,6 +778,8 @@ export default {
   'Show the English name in parentheses next to the translated one.': 'Mostra il nome inglese tra parentesi accanto a quello tradotto.',
   'English names only': 'Solo nomi in inglese',
   'Replace the translated names with the original English ones.': 'Sostituisce i nomi tradotti con gli originali inglesi.',
+  'Exercise names': 'Nomi degli esercizi',
+  'Same as the app': 'Come l’app',
   'Theme': 'Tema',
   'Dark': 'Scuro',
   'Light': 'Chiaro',

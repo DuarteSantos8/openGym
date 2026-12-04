@@ -784,6 +784,8 @@ export default {
   'Show the English name in parentheses next to the translated one.': 'Hiển thị tên tiếng Anh trong ngoặc đơn cạnh tên đã dịch.',
   'English names only': 'Chỉ dùng tên tiếng Anh',
   'Replace the translated names with the original English ones.': 'Thay thế tên đã dịch bằng tên tiếng Anh gốc.',
+  'Exercise names': 'Tên bài tập',
+  'Same as the app': 'Giống ứng dụng',
   'Theme': 'Giao diện',
   'Dark': 'Tối',
   'Light': 'Sáng',

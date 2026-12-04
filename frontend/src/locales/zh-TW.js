@@ -770,6 +770,8 @@ export default {
   'Show the English name in parentheses next to the translated one.': '在翻譯名稱旁的括號內顯示原英文名稱。',
   'English names only': '僅顯示英文名稱',
   'Replace the translated names with the original English ones.': '直接使用原始英文名稱取代中文翻譯。',
+  'Exercise names': '動作名稱',
+  'Same as the app': '與應用程式相同',
   'Theme': '佈景主題',
   'Dark': '深色模式',
   'Light': '淺色模式',

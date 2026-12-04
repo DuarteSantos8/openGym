@@ -1647,6 +1647,8 @@ export default {
   "Show the English name in parentheses next to the translated one.": "نام انگلیسی را در پرانتز در کنار نام ترجمه شده نشان دهید.",
   "English names only": "فقط نام های انگلیسی",
   "Replace the translated names with the original English ones.": "اسامی ترجمه شده را با اسامی اصلی انگلیسی جایگزین کنید.",
+  "Exercise names": "نام تمرین‌ها",
+  "Same as the app": "مانند برنامه",
   "This device is out of storage: the change is not saved on it. Signed in, it still goes to the server.": "حافظه این دستگاه پر شده است؛ تغییرات روی آن ذخیره نمی‌شود. اگر وارد حساب کاربری شده باشید، به سرور ارسال خواهد شد.",
   "Enter the endpoint URL": "URL نقطه پایانی را وارد کنید",
   "There’s no routine to review yet. Build one with at least two exercises first.": "هنوز روتینی برای مرور وجود ندارد. ابتدا یکی را با حداقل دو تمرین بسازید.",

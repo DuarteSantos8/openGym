@@ -780,6 +780,8 @@ export default {
   'Show the English name in parentheses next to the translated one.': 'แสดงชื่อภาษาอังกฤษในวงเล็บถัดจากชื่อที่แปลแล้ว',
   'English names only': 'เฉพาะชื่อภาษาอังกฤษ',
   'Replace the translated names with the original English ones.': 'แทนที่ชื่อที่แปลแล้วด้วยชื่อภาษาอังกฤษต้นฉบับ',
+  'Exercise names': 'ชื่อท่าออกกำลังกาย',
+  'Same as the app': 'เหมือนแอป',
   'Theme': 'ธีม',
   'Dark': 'มืด',
   'Light': 'สว่าง',

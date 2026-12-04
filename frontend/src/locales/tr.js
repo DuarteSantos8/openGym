@@ -774,6 +774,8 @@ export default {
   'Show the English name in parentheses next to the translated one.': 'Çevrilen adın yanında parantez içinde İngilizce adı göster.',
   'English names only': 'Yalnızca İngilizce adlar',
   'Replace the translated names with the original English ones.': 'Çevrilen adların yerine orijinal İngilizce adları gösterir.',
+  'Exercise names': 'Egzersiz adları',
+  'Same as the app': 'Uygulamayla aynı',
   'Theme': 'Tema',
   'Dark': 'Koyu',
   'Light': 'Açık',

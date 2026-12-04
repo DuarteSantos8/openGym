@@ -789,6 +789,8 @@ export default {
   'Show the English name in parentheses next to the translated one.': 'Visa det engelska namnet inom parentes bredvid det översatta.',
   'English names only': 'Bara engelska namn',
   'Replace the translated names with the original English ones.': 'Ersätt de översatta namnen med de engelska originalnamnen.',
+  'Exercise names': 'Övningsnamn',
+  'Same as the app': 'Samma som appen',
   'Theme': 'Tema',
   'Dark': 'Mörkt',
   'Light': 'Ljust',

@@ -774,6 +774,8 @@ export default {
   'Show the English name in parentheses next to the translated one.': '번역된 이름 옆에 괄호 안 영어 이름을 표시합니다.',
   'English names only': '영어 이름만',
   'Replace the translated names with the original English ones.': '번역된 이름 대신 원래 영어 이름을 표시합니다.',
+  'Exercise names': '운동 이름',
+  'Same as the app': '앱과 동일',
   'Theme': '테마',
   'Dark': '다크',
   'Light': '라이트',

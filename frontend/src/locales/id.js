@@ -803,6 +803,8 @@ export default {
   "Show the English name in parentheses next to the translated one.": "Tampilkan nama bahasa Inggris dalam tanda kurung di samping nama yang diterjemahkan.",
   "English names only": "Hanya nama bahasa Inggris",
   "Replace the translated names with the original English ones.": "Ganti nama terjemahan dengan nama asli bahasa Inggris.",
+  "Exercise names": "Nama latihan",
+  "Same as the app": "Sama dengan aplikasi",
   "Theme": "Tema",
   "Dark": "Gelap",
   "Light": "Terang",

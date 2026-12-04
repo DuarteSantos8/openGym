@@ -764,6 +764,8 @@ export default {
   'Show the English name in parentheses next to the translated one.': 'Показывать английское название в скобках рядом с переведённым.',
   'English names only': 'Только английские названия',
   'Replace the translated names with the original English ones.': 'Заменяет переведённые названия оригинальными английскими.',
+  'Exercise names': 'Названия упражнений',
+  'Same as the app': 'Как в приложении',
   'Theme': 'Тема',
   'Dark': 'Тёмная',
   'Light': 'Светлая',

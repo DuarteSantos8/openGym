@@ -68,6 +68,7 @@ let lang = 'en'                 // set only by _setLangState, called from i18n.j
 let dict = {}                   // current locale pack (empty = English fallback)
 let instr = null                // { exId: [steps] } for the current language, null = English
 let exerciseNames = null        // { exId: translated name }, null = original catalogue name
+let nameLang = 'en'             // the language of exerciseNames: the app's, or the one picked for names
 let enInstr = null              // { exId: [steps] } in English, loaded on first need (instr/en.js)
 let descs = null                // { exId: description } for the current language, when it has any
 let enDescs = null              // { exId: description } in English (exercise-desc/en.js)
@@ -236,7 +237,7 @@ export const exerciseOwnName = ex => {
   // context. Compared in the active language's own casing rules, not hardcoded to one —
   // this only ever differs from ordinary casing for languages with locale-specific rules
   // (e.g. Turkish dotless i), which does not include any language shipped here today.
-  return translated.toLocaleLowerCase(lang) === ex.n.toLocaleLowerCase('en')
+  return translated.toLocaleLowerCase(nameLang) === ex.n.toLocaleLowerCase('en')
       || !enParens
     ? own
     : `${own} ${englishInParens(ex.n)}`
@@ -247,7 +248,7 @@ export const exerciseOwnName = ex => {
 // name broke across two lines, and the second line began with it turned round: "(Lunge". A
 // first-strong isolate (U+2068 … U+2069) lays the brackets out with the words they hold. The marks
 // are invisible and travel with the name to the watch, the widgets and Apple Health.
-const englishInParens = n => (RTL_LANGS.has(baseLang(lang)) ? `\u2068(${n})\u2069` : `(${n})`)
+const englishInParens = n => (RTL_LANGS.has(baseLang(nameLang)) ? `\u2068(${n})\u2069` : `(${n})`)
 
 // Exercise-name packs written in the language's own casing. German capitalises its nouns and
 // lower-cases the adjectives in front of them ("Assistiertes hängendes Knieheben"), which
@@ -261,7 +262,7 @@ export const CASED_NAME_LANGS = ['de', 'cs']
 // only, here in the text rather than with CSS, so the watch, widgets and Apple Health get it too,
 // and no capitalize class goes on top.
 export const SENTENCE_CASE_LANGS = ['ru', 'uk']
-const sentenceCase = n => (SENTENCE_CASE_LANGS.includes(baseLang(lang)) && n
+const sentenceCase = n => (SENTENCE_CASE_LANGS.includes(baseLang(nameLang)) && n
   ? n[0].toLocaleUpperCase(baseLang(lang)) + n.slice(1) : n)
 /** True where a translated catalogue name is shown in its own casing, without capitalize. */
 export const ownCasedNameLang = l => CASED_NAME_LANGS.includes(baseLang(l)) || SENTENCE_CASE_LANGS.includes(baseLang(l))
@@ -300,14 +301,16 @@ export const exerciseNameSearchText = ex => {
 // Called by i18n.js's setLang once the locale pack has been loaded — kept here rather than
 // exported as setLang because loading packs requires import.meta.glob, which is Vite-only.
 // `dict`, `instr` and `exerciseNames` may be null to reset to their English fallbacks.
-export function _setLangState(newLang, newDict, newInstr, newExerciseNames, showEn = true, enOnlyFlag = false) {
+// `newNameLang`: the language the exercise names are in when it is not the app's ('en' for none).
+export function _setLangState(newLang, newDict, newInstr, newExerciseNames, showEn = true, enOnlyFlag = false, newNameLang = null) {
   const was = lang
   lang = LANGS[newLang] ? newLang : 'en'
   // The old language's descriptions are not this one's: English until its own have loaded.
   if (lang !== was) descs = null
   dict = lang === 'en' ? {} : (newDict || {})
   instr = lang === 'en' || !INSTR_LANGS.includes(baseLang(lang)) ? null : (newInstr || null)
-  exerciseNames = lang === 'en' || !EXERCISE_NAME_LANGS.includes(baseLang(lang))
+  nameLang = LANGS[newNameLang] ? newNameLang : lang
+  exerciseNames = nameLang === 'en' || !EXERCISE_NAME_LANGS.includes(baseLang(nameLang))
     ? null
     : (newExerciseNames || null)
   enParens = !!showEn
