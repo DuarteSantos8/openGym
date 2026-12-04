@@ -75,6 +75,18 @@ describe('the setting', () => {
     expect(isOneArm({ id: '0381', side: true })).toBe(false)
     expect(bellsIn({ id: '2290', side: true })).toBe(2)
   })
+
+  it('a goblet lift holds one bell, per side or not', () => {
+    // dumbbell goblet split squat, one leg at a time, and dumbbell goblet squat
+    expect(isOneArm({ id: '3691', side: true })).toBe(true)
+    expect(bellsIn({ id: '3691', side: true })).toBe(1)
+    expect(bellsIn({ id: '1760' })).toBe(1)
+    const e = { id: '3691', target: { mode: 'reps', side: true, dbLoad: 'each' }, sets: [] }
+    expect(volumeFactor(e)).toBe(1)
+    // per bell and both together mean the same weight when there is one bell
+    expect(meaningFactor('total', 'each', { id: '3691', side: true })).toBe(1)
+    expect(meaningFactor('each', 'total', { id: '3691', side: true })).toBe(1)
+  })
 })
 
 describe('volume', () => {

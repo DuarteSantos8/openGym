@@ -74,6 +74,13 @@ describe('setTrendsFor', () => {
     // The same meaning both times compares the numbers as they are.
     expect(setTrendsFor(today, { ...nov6, target: { ...nov6.target, dbLoad: 'each' } }).map(trendGlyph)).toEqual(['↓', '↓'])
   })
+  test('a goblet lift holds one bell, so per bell and both together never convert', () => {
+    const side = (w, r) => ({ w, r, done: true })
+    const split = w => ({ w, r: 16, done: true, sides: { L: side(w, 8), R: side(w, 8) } })
+    const today = { id: '3691', target: { mode: 'reps', side: true, dbLoad: 'each' }, sets: [split(16), split(16)] }
+    const last = { sets: [split(20), split(20)], target: { mode: 'reps', side: true, dbLoad: 'total' } }
+    expect(setTrendsFor(today, last).map(trendGlyph)).toEqual(['↓', '↓'])
+  })
 })
 
 describe('lastTimeBefore', () => {
