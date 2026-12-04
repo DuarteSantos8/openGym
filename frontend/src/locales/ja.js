@@ -492,6 +492,8 @@ export default {
   "Show the English name in parentheses next to the translated one.": "翻訳された種目名の横に、英語名を括弧付きで表示します。",
   "English names only": "英語名のみ",
   "Replace the translated names with the original English ones.": "翻訳された種目名の代わりに、元の英語名を表示します。",
+  "Exercise names": "種目名",
+  "Same as the app": "アプリと同じ",
   "Theme": "テーマ",
   "Dark": "ダーク",
   "Light": "ライト",

@@ -780,6 +780,8 @@ export default {
   'Show the English name in parentheses next to the translated one.': 'Az angol nevet zárójelben, a lefordított mellett mutatja.',
   'English names only': 'Csak angol nevek',
   'Replace the translated names with the original English ones.': 'A lefordított nevek helyett az eredeti angol neveket mutatja.',
+  'Exercise names': 'Gyakorlatnevek',
+  'Same as the app': 'Mint az alkalmazás',
   'Theme': 'Téma',
   'Dark': 'Sötét',
   'Light': 'Világos',

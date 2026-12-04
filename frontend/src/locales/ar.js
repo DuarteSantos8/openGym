@@ -1672,6 +1672,8 @@ export default {
   'Show the English name in parentheses next to the translated one.': 'إظهار الاسم الإنجليزي بين قوسين بجانب الاسم المترجم.',
   'English names only': 'الأسماء الإنجليزية فقط',
   'Replace the translated names with the original English ones.': 'يستبدل الأسماء المترجمة بالأسماء الإنجليزية الأصلية.',
+  'Exercise names': 'أسماء التمارين',
+  'Same as the app': 'مثل التطبيق',
   'This device is out of storage: the change is not saved on it. Signed in, it still goes to the server.': 'لا توجد مساحة تخزين كافية على هذا الجهاز: لم يُحفظ التغيير عليه. إذا كنت مسجّل الدخول، فسيصل إلى الخادم رغم ذلك.',
   'Enter the endpoint URL': 'أدخل عنوان URL لنقطة النهاية',
   'There’s no routine to review yet. Build one with at least two exercises first.': 'لا يوجد روتين لمراجعته بعد. أنشئ روتينًا يضم تمرينين على الأقل أولًا.',

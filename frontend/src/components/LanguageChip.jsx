@@ -4,7 +4,7 @@
 // in Settings (lib/default-lang.js rememberLangPick), so a guest's choice never overwrites the
 // language of an account that signs in afterwards.
 import { useStore } from '../store/useStore.js'
-import { t, LANGS, INSTR_LANGS, getLang, setLang, baseLang, useLang } from '../lib/i18n.js'
+import { t, LANGS, INSTR_LANGS, getLang, setLang, baseLang, namesLangOf, useLang } from '../lib/i18n.js'
 import { rememberLangPick } from '../lib/default-lang.js'
 import { openSelectSheet, Button } from './ui.jsx'
 
@@ -20,7 +20,8 @@ export default function LanguageChip() {
   const cur = getLang()
   const pick = v => {
     rememberLangPick(v)
-    setLang(v, S?.enParens?.[baseLang(v)] ?? true, S?.enOnly?.[baseLang(v)] === true)
+    const nk = baseLang(namesLangOf(S, v))
+    setLang(v, S?.enParens?.[nk] ?? true, S?.enOnly?.[nk] === true, S?.exLang)
   }
   return <Button size="sm" icon="globe" trailingIcon="chevronDown" className="lang-chip"
     aria-haspopup="dialog" aria-label={t('Language') + ': ' + (LANGS[cur] || cur)}

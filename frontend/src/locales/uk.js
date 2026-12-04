@@ -1602,6 +1602,8 @@ export default {
   'Show the English name in parentheses next to the translated one.': 'Показувати англійську назву в дужках поруч із перекладеною.',
   'English names only': 'Лише англійські назви',
   'Replace the translated names with the original English ones.': 'Замінює перекладені назви оригінальними англійськими.',
+  'Exercise names': 'Назви вправ',
+  'Same as the app': 'Як у застосунку',
   'Weight decimals': 'Знаки після коми',
   'How precisely weights are shown.': 'Наскільки точно показувати вагу.',
   '0.5': '0,5',

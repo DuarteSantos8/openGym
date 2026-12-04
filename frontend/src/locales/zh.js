@@ -774,6 +774,8 @@ export default {
   'Show the English name in parentheses next to the translated one.': '在译文旁以括号显示英文名称。',
   'English names only': '仅使用英文名称',
   'Replace the translated names with the original English ones.': '用原始英文名称替换译文。',
+  'Exercise names': '动作名称',
+  'Same as the app': '与应用相同',
   'Theme': '主题',
   'Dark': '深色',
   'Light': '浅色',

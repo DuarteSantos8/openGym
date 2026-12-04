@@ -51,29 +51,48 @@ const subs = new Set()
 const notify = () => { subs.forEach(f => f()) }
 let lastShowEn = undefined
 let lastEnOnly = undefined
+let lastNames = undefined
+let lastLang = undefined
+let loads = 0
+let committed = 0
 
-export async function setLang(l, showEn, enOnly) {
+/** The language a profile's exercise names show in: its own pick (S.exLang), else the app's. */
+export const namesLangOf = (S, l) => (LANGS[S?.exLang] ? S.exLang : l)
+
+// `names`: the language exercise names show in, when it is not the app's ('' or unknown: the app's).
+export async function setLang(l, showEn, enOnly, names) {
   if (!LANGS[l]) l = 'en'
   const show = showEn !== false
   const only = enOnly === true
+  const nl = LANGS[names] ? names : l
   // Both display switches participate in the early-exit, so toggling the parens or the
   // English-only switch re-applies state even when l did not change.
-  if (l === getLang() && getVersion() > 0 && show === lastShowEn && only === lastEnOnly) return
+  // While a load runs, the request to match is that load's, not what shows yet: the language on
+  // screen would let a newer call return and the older load commit after it.
+  const loading = committed !== loads
+  if (show === lastShowEn && only === lastEnOnly && nl === lastNames && (loading ? l === lastLang : l === getLang() && getVersion() > 0)) return
   // A derived locale (de-CH) ships no packs of its own: it loads its base language's and
   // transforms the strings on the way through. `l` stays the selected language throughout, so
   // dateLocale() still reports de-CH and formats numbers Swiss-style.
   lastShowEn = show
   lastEnOnly = only
+  lastNames = nl
+  lastLang = l
+  const load = ++loads
   const base = baseLang(l)
+  const nameBase = baseLang(nl)
   // The three packs are fetched side by side: one after the other, a start in any language but
   // English waited three round trips before Home could draw.
   const pack = async (packs, key, fallback) => { try { return (await packs[key]()).default } catch (e) { return fallback } }
   const [dict, instr, exerciseNames] = await Promise.all([
     base === 'en' ? {} : pack(localePacks, '../locales/' + base + '.js', {}),
     base === 'en' || !INSTR_LANGS.includes(base) ? null : pack(instrPacks, '../instr/' + base + '.js', null),
-    base === 'en' || !EXERCISE_NAME_LANGS.includes(base) ? null : pack(exerciseNamePacks, '../exercise-names/' + base + '.js', null),
+    nameBase === 'en' || !EXERCISE_NAME_LANGS.includes(nameBase) ? null : pack(exerciseNamePacks, '../exercise-names/' + nameBase + '.js', null),
   ])
-  _setLangState(l, derivePack(l, dict), derivePack(l, instr), derivePack(l, exerciseNames), show, only)
+  // A newer call started while this one loaded: its pick wins, whichever load ends last.
+  if (load !== loads) return
+  committed = load
+  _setLangState(l, derivePack(l, dict), derivePack(l, instr), derivePack(nl, exerciseNames), show, only, nl)
   if (detailsLoaded) loadDetails()
   document.documentElement.lang = l
   document.documentElement.dir = RTL_LANGS.has(l) ? 'rtl' : 'ltr'

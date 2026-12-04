@@ -774,6 +774,8 @@ export default {
   'Show the English name in parentheses next to the translated one.': 'अनुवादित नाम के आगे कोष्ठक में अंग्रेज़ी नाम दिखाएँ।',
   'English names only': 'केवल अंग्रेज़ी नाम',
   'Replace the translated names with the original English ones.': 'अनुवादित नामों को मूल अंग्रेज़ी नामों से बदलता है।',
+  'Exercise names': 'व्यायाम के नाम',
+  'Same as the app': 'ऐप जैसा',
   'Theme': 'थीम',
   'Dark': 'डार्क',
   'Light': 'लाइट',
