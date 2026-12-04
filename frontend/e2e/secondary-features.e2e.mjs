@@ -191,14 +191,14 @@ test('a check-in logs the waist in cm, reads it in inches after the switch, and 
   await click(page.locator('.sheet').locator('.lrow', { hasText: 'Lengths in' }))
   await click(page.getByRole('button', { name: 'in', exact: true }))
   await expect(page.locator('.big')).toContainText('35')
-  // The check-in note feeds the Journal, and the reading survives a reload.
-  await openRoute(page, '/journal')
+  // Reload the reading first so closing the unit picker cannot rewind the Journal route.
+  await page.reload()
+  await expect(page.locator('.big')).toContainText('35')
+  await page.goto('/#/journal')
+  await expect(page.getByRole('heading', { name: 'Journal', exact: true })).toBeVisible()
   const row = page.locator('.jn-row.jn-body')
   await expect(row.locator('.tt')).toHaveText('Check-in')
   await expect(row.locator('.jn-text')).toHaveText('QA waist check-in')
-  await openRoute(page, '/measurements')
-  await page.reload()
-  await expect(page.locator('.big')).toContainText('35')
 })
 
 test('the recovery view names the tired muscles and when each is ready again', async ({ page }) => {
