@@ -1,16 +1,18 @@
-# Release blockers — web acceptance
+# Release blockers for backend and functional web acceptance
 
-**APP NOT READY.** The recovered candidate is not the same as deployed production or as the configured preview. Do not promote a deployment, merge as the owner, cut over traffic, or tag an accepted baseline from this record.
+This draft lists gates for `BACKEND_AND_FUNCTIONAL_WEB_ACCEPTED`, not a verdict. Local tests, historical PR CI and a read-only production observation are separate evidence.
 
-| Gate | State | Evidence needed to close |
+| Gate | State | Evidence or owner action |
 |---|---|---|
-| First-workout acceptance | NOT RUN as one signed-in fresh-user flow (with and without AI) | Complete and assert saved sets/reps, History, Progress, reload, new context re-login and persistence on desktop, mobile Chromium and iPhone WebKit. |
-| Isolated hosted auth, sync, persistent application storage, MCP and MiniMax | BLOCKED | An owner-approved preview/API/MCP/volume on the exact SHA with a separate Supabase tenant/branch and synthetic identities; no production data copies or reused historical credentials. Verify restore/redeploy and one real provider answer. |
-| Final regression | NOT RUN on the remediation head as a complete suite | Same-SHA Linux suite, all browser projects, applicable release checks, separately required Windows reproduction and exact named skip records. |
-| GitHub branch and CI | BLOCKED | Active GitHub CLI credential returns HTTP 401. Use approved repository-scoped write access or an owner-side push of the verified bundle, then a draft PR and passing tests on its exact head. Never use the quarantined credential or write to `main`. |
-| Independent final Claude Code review | BLOCKED | Isolated fresh Claude Code probe timed out; a prior scoped approval and the Antigravity patch review do not count. Obtain a fresh authorized read-only review of the final candidate and evidence. |
-| Hosted deployment, safeguards and recovery | BLOCKED/NOT RUN | Production health discloses an extra field; verify Render/Railway metadata, volumes, backups/restore, Blueprint Auto Sync, and all no-auto-promotion controls through approved read-only paths. A protected preview login is not permission for production writes. |
-| Complete feature, API and frontend contracts | NOT RUN at scenario level | Map every implemented case to an executed assertion, reconcile OpenAPI drift and exercise configured paths, not just route counts and aggregate unit tests. |
-| Frontend development dependency audit | FAIL | Remaining high findings in the Capacitor CLI/tar dependency chain require compatible remediation or verified scope disposition. These are development dependencies, not confirmed exposure in the production browser bundle. |
+| Isolated hosted acceptance | BLOCKED (owner setup; not run) | Create the exact-SHA preview, isolated API and MCP services, fresh persistent storage and separate disposable Supabase identity environment per `HOSTED-QA-OWNER-STEPS.md` (ops records). Verify isolation before login; run the hosted journeys with two synthetic accounts, including real email/OIDC, sync, scoped MCP and restart/restore. No production clone or credentials. |
+| Outstanding SSH key revocation | OPEN (owner) | Public metadata still listed SSH key ID `171263448` at the recorded check. Revoke it and confirm its absence via public metadata. Registration is not proof the key works; do not use it to check. |
+| Production health schema | OPEN (deployed drift) | Production `/api/health` returned `users`; the candidate returns only `ok` and `writable`. Owner deploys the reviewed candidate only under separate promotion approval, then confirms the public response. |
+| Production OIDC origin | OPEN (deployed drift) | Public config advertised OIDC but `oidc.webOrigin` differed from the canonical web origin. Align the deployment and provider callback settings, then verify against the isolated QA target. |
+| Production MCP routing | OPEN (deployed drift) | Public `/mcp` and the checked OAuth authorization/protected-resource well-known routes returned 404. Verify ingress, discovery and grants before claiming hosted MCP availability. See `PRODUCTION-CONFIG-MANIFEST.md` (ops records). |
+| IV-W8 secondary feature changes | IN REVIEW | Lazy-view state loss was reproduced and addressed in the worker branch; the reviewer found a first-frame regression and requested test and media-safety changes. Not part of the documented integration head. |
+| GitHub and exact-head evidence | PRIOR HEAD VERIFIED | CLI authentication restored; PR #183 green at `ca5e35595` (run `47342276201`). Do not reuse it as CI proof for the later integration head. |
+| Final regression | PENDING (orchestrator) | Reconcile exact-head API, MCP, frontend, build and browser results including configured skips, then obtain final independent review. |
 
-Owner-only: authorize or supply the isolated hosted QA path and approved reviewer, replace the invalid GitHub credential or publish from an authorized checkout, and confirm the outstanding credential revocations through the private runbook. Native Android, physical-device, billing and production promotion are separate decisions.
+Residuals: one high (`tar`) and two moderate (`glob`, `minimatch`) frontend development-only advisories; zero shipped advisories in the recorded audit. The stalled-connection 8-second shutdown deadline, in-flight push during shutdown, real-device rotation, and production write/restore behavior were not exercised. Native apps/devices, billing, deployment and production promotion are separate from this web scope.
+
+**Final verdict:** PENDING (orchestrator)

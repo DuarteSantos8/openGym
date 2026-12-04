@@ -1,17 +1,16 @@
-# Frontend integration contract — acceptance supplement
+# Frontend integration contract (acceptance supplement)
 
-The existing detailed [API contract](../api/FRONTEND-INTEGRATION-CONTRACT.md) and [endpoint inventory](../api/endpoints.json) are the canonical starting point. This document ties their relevant constraints to [the current acceptance evidence](APP_ACCEPTANCE_FINAL.md). The complete hosted contract is not accepted yet.
+The [detailed API contract](../api/FRONTEND-INTEGRATION-CONTRACT.md), [endpoint inventory](../api/endpoints.json) and [OpenAPI](../../api/openapi.yaml) define the interface. This supplement records the acceptance boundary, not a new API.
 
-- Use the same-origin application `/api` path, preserving `BASE_PATH` behavior. Do not hardcode the Render or Railway backend address into the browser. A successful HTML response from an API path is not API success; preserve the existing JSON transport/error handling.
-- Preserve the cookie-based web session boundary, allowed origin rules, logout ordering and account ownership marker. Treat `401` and session changes separately from connectivity. Consent and identity callbacks must remain on the approved origin. Do not infer identities from a local storage snapshot.
-- Use the revisioned profile state contract (`GET /api/data`, revision checks and `PUT /api/data`); honor `409` by reconciling/rebasing using the existing sync path rather than discarding unsent state. Never copy one account's cache into another. Preserve guest-import ownership, pending-sync markers and data on navigation or offline reconnect.
-- Workout, plan, and progress rendering must not depend on Coach or external agent availability. Handle off/unavailable/rate-limited Coach states separately. Do not grant client-side AI authority to mutate accounts, data sharing or other sensitive settings. Keep credentials out of browser state and public app assets.
-- Preserve body/unit/date semantics and the existing media endpoints and fallbacks. A scoped connector read/write permission is not a web cookie or an account-wide privilege. Treat native pairing, billing and any deployment migration as separate scope.
-- Public health response on the candidate is `{ok, writable}`. The deployed backend still disclosed an extra field at the time of the read-only check; do not build UI dependencies on it.
+- Keep same-origin application requests under `/api`, preserving `BASE_PATH`. A successful HTML fallback is not JSON API success. Keep cookie session boundaries and origin rules; handle `401` and account changes separately from connectivity. Do not infer identity from local cache and do not move data between accounts.
+- Use revisioned `GET /api/data` and `PUT /api/data` with the last seen revision and writer ID where applicable. Reconcile `409` through the existing field-stamp and tombstone logic. A successful reply acknowledges the sent snapshot, not a newer queued edit; preserve the owed copy until it is acknowledged. An unreadable saved profile is `503`, not an empty profile.
+- A late request on an already open connection during shutdown can receive JSON `503 {"error":"server is shutting down, try again shortly"}` with `Connection: close` and applicable CORS response headers. Preserve pending writes and use the existing sync retry flow. The form/JSON bodies of `POST /api/oauth/token` and `/api/oauth/revoke` have a 16 KiB cap and return readable JSON `413 {"error":"body too large"}` above it.
+- Public `/api/health` on the candidate returns only `ok` and `writable`. Do not depend on the extra `users` field observed in production. Public Cloud builds require a publishable/browser key, not a privileged Supabase key. Approved callback origins and actual hosted identity behavior still need QA.
+- Workout, plan and progress must not depend on Coach or MCP availability. Do not grant client-side AI authority over identity, sharing or other sensitive settings. Preserve media, date and unit semantics; a scoped connector grant is not a web session. Native pairing, billing and deployment are separate.
 
 ## MCP tool scopes
 
-`mcp/src/server.js` declares the following scoped-token minima. The API checks access again; discovery filtering alone is not authorization. `apply` satisfies the corresponding `view` minimum. Stdio can use a local folder or paired session; hosted verification here refers to Streamable HTTP with isolated credentials.
+`mcp/src/server.js` declares these scoped-token minima; the API checks permissions again. `apply` satisfies the corresponding `view` scope. Stdio can use a local folder or paired session. Hosted acceptance refers to Streamable HTTP with isolated credentials.
 
 | Minimum | Tools |
 |---|---|
@@ -22,4 +21,4 @@ The existing detailed [API contract](../api/FRONTEND-INTEGRATION-CONTRACT.md) an
 | `workouts:apply` | `log_workout` |
 | `plans:apply` | `create_routine`, `update_routine`, `delete_routine` |
 
-Use MCP dry runs when offered and maintain explicit user confirmation for changes where required; documentation and tool annotations do not themselves constrain a client. Local tests cover MCP startup/protocol, auth and writes; verify actual hosted discovery, grants, expiry, revocation, failure handling and storage isolation before acceptance.
+Use MCP dry runs when available and explicit user confirmation for writes where required. Tool annotations are not authorization. Local tests exercise scopes, expiry, denial and unavailable-connector behavior. Hosted discovery and authenticated flows have not been run; see the [release blockers](RELEASE_BLOCKERS.md).

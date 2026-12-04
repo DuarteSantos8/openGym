@@ -1,18 +1,20 @@
-# Device and browser compatibility
+# Device and browser compatibility (web)
 
-This record covers web, not native app or physical-device acceptance. The exact candidate must be matched to each browser artifact; do not carry forward a pass from an earlier commit.
+The exact `e5e955448064` local browser run finished with 232 passed, three configured skips and zero failures across 235 scheduled cases. The IV-W4 results below are focused evidence on a later worker revision, not a final exact-head suite. See the [acceptance report](APP_ACCEPTANCE_FINAL.md) for the revision and shard totals.
 
-| Surface | Repository project or check | Evidence boundary |
+| Web project | What it represents | Evidence boundary |
 |---|---|---|
-| Phone-sized Chromium | `chromium`, 390 × 844 viewport | Browser emulation, not desktop evidence. |
-| Android-sized Chromium | `pixel-chromium`, Playwright Pixel 7 | Browser emulation, not Android native or real-device evidence. |
-| iPhone WebKit | `iphone-webkit`, Playwright iPhone 13 profile | Linux WebKit emulation, not Mobile Safari, not the separately required Windows WebKit reproduction. |
-| Cloud Chromium | `cloud-chromium` | Real local linked Node API and synthetic identity fixtures, not hosted Supabase. |
-| Cloud iPhone WebKit | `cloud-iphone-webkit` | Same isolation boundary with iPhone 13 WebKit emulation. |
-| Desktop/tablet | No default desktop or tablet project in `playwright.config.mjs` | NOT RUN as separate first-workout journeys. Wide viewport, keyboard and overflow must be evidenced separately. |
-| PWA and offline | Local worker registration, offline navigation and workout checks | Existing coverage does not certify OS installation flow, suspend/kill recovery or cross-device restore. |
-| Manual assistive technology | Axe, accessible names and reduced-motion tests are automated | NOT RUN with a real screen reader; no substitution by axe alone. |
+| `chromium` | Chromium, default 390 × 844 viewport | Default matrix; IV-W4 guest workout and responsive cases. Mobile viewport is not a device or desktop browser check. |
+| `pixel-chromium` | Chromium with Playwright Pixel 7 profile | Default matrix; IV-W4 guest workout and responsive cases. Not Android native. |
+| `iphone-webkit` | WebKit with Playwright iPhone 13 profile | Default matrix; IV-W4 guest workout and responsive cases. Linux WebKit is not physical Mobile Safari or Windows WebKit. |
+| `cloud-chromium`, `cloud-iphone-webkit` | Cloud edition with a local linked Node API | Default when `E2E_BASE_URL` is unset; IV-W2 ran 15 cases per engine, IV-W4 ran one first-workout journey per engine. Synthetic identity, not hosted Supabase. |
+| `firefox-smoke` | Firefox, one opt-in smoke (`E2E_FIREFOX=1`) | Passed within IV-W4's 45-case run. Not part of the five default projects; not a complete Firefox suite. |
+| Desktop/tablet, RTL, motion and zoom | IV-W4 `responsive-acceptance.e2e.mjs` | Eight viewport sizes, desktop/tablet widths, RTL, reduced motion, zoom and simulated resize checks. Not a physical rotation test or a separate desktop/tablet authenticated journey. |
+| PWA, keyboard and assistive technology | Local offline/worker, keyboard, accessible name and axe cases | No OS install/suspend/kill evidence or manual screen-reader run. |
+| Native and real device checks | Capacitor iOS/Android and watches | Out of scope for this web gate. Real-device rotation and hosted behavior are not verified. |
 
-The browser matrix runs one local worker, no retries, and stages the main exercise media, photos and demos through `test:e2e`. Dependencies and browser versions are pinned to the repository/CI. Underlying shard exit statuses and totals, when available, belong in [the acceptance report](APP_ACCEPTANCE_FINAL.md).
+In the baseline default run, WebKit excluded the fake-camera movement-lab case and Pixel Chromium and iPhone WebKit excluded the Coach interruption/recovery fixture. These three configured skips are not passes. Per-project defaults, asset staging and the opt-in Firefox gate come from [`playwright.config.mjs`](../../frontend/playwright.config.mjs) and the frontend `test:e2e` script.
 
-Configured exclusions: the camera-backed movement lab skips WebKit because it does not expose the required fake camera fixture. The Coach interruption/recovery scenario runs only in `chromium` because it restarts a fixture service and induces a provider timeout once per run; Pixel and iPhone projects therefore exclude it. Report actual skipped cases from completed shards separately from this static configuration. Native app builds, physical Android devices, and billing are not part of this web phase.
+IV-W4's replacement evidence uses neutral placeholders for catalogue media, photos and demos, with requests checked for real responses; regular captures are disabled and screenshot runs are explicit. Earlier media-bearing artifacts were quarantined. Do not use them as acceptance evidence or send them to a model.
+
+**Final regression:** PENDING (orchestrator)

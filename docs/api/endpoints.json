@@ -334,11 +334,11 @@
       "openapi_line": 4943,
       "domain": "MCP connector OAuth",
       "feature_flag": "MCP=1 and API_TOKENS on (else 404)",
-      "request": "application/x-www-form-urlencoded (JSON accepted), <=16 KB: grant_type=authorization_code&code&redirect_uri&client_id&code_verifier | grant_type=refresh_token&refresh_token&client_id",
+      "request": "application/x-www-form-urlencoded (JSON accepted), <=16 KiB: grant_type=authorization_code&code&redirect_uri&client_id&code_verifier | grant_type=refresh_token&refresh_token&client_id",
       "response": "200 {access_token:\"ogt_...\", token_type:\"Bearer\", scope, expires_in, refresh_token?}",
       "errors": [
         "400 {error:\"invalid_grant\"|..., error_description} (OAuth shape, not {error,code})",
-        "413 - body too large"
+        "413 {error:\"body too large\"}"
       ],
       "auth_throttled": false,
       "oidc_only_refusable": false,
@@ -357,9 +357,11 @@
       "openapi_line": 4958,
       "domain": "MCP connector OAuth",
       "feature_flag": "MCP=1 and API_TOKENS on (else 404)",
-      "request": "form: token",
-      "response": "200 empty body, always",
-      "errors": [],
+      "request": "application/x-www-form-urlencoded (JSON accepted), <=16 KiB: token",
+      "response": "200 empty body for known and unknown tokens",
+      "errors": [
+        "413 {error:\"body too large\"}"
+      ],
       "auth_throttled": false,
       "oidc_only_refusable": false,
       "web_client_callers": [],

@@ -81,7 +81,11 @@ The web client has only two timeouts: 20 s for a GET and 60 s for anything else
   (`BODY_TIMEOUT_MS`, `:3736`). The exceptions:
   - `PUT /api/media/{hash}` takes raw bytes and may take 30 minutes once admitted (`:2294`, `:3857`).
   - `POST /api/oauth/token` and `/api/oauth/revoke` take `application/x-www-form-urlencoded` or
-    JSON, at most 16 KB (`:2431`).
+    JSON, with a 16 KiB cap (`api/server.js:2426-2433`). An oversized body returns JSON
+    `413 {"error":"body too large"}`.
+- **Graceful shutdown.** A new request on an existing connection can receive
+  `503 {"error":"server is shutting down, try again shortly"}` with `Connection: close` and
+  the usual origin reflection. Keep locally owed edits for the existing sync retry flow.
 - **Responses.** `json()` always sends `Content-Type: application/json` and `Cache-Control: no-store`
   (`api/server.js:992`). The exceptions:
   - Media bytes: `GET /api/media/{hash}`, `GET /api/shared/media/{hash}` and
@@ -571,7 +575,8 @@ These matter to the web client in two places: the consent page (`#/connect/<id>`
   4. Both return `{redirect}`, which the app navigates to.
   5. The assistant exchanges the code at `POST /api/oauth/token` (form, PKCE) for an `ogt_` access
      token, plus a refresh token when `offline_access` was granted.
-  6. `POST /api/oauth/revoke` always answers 200.
+  6. `POST /api/oauth/revoke` answers 200 for known and unknown tokens within the request limit;
+     an oversized body returns 413.
   7. Pending requests and codes live in process memory (`api/server.js:2428-2429`). `/api/*` and
      `/.well-known/*` must reach the same single API process.
 - **`/mcp`** (MCP container, `mcp/src/http.js`):
@@ -1380,9 +1385,9 @@ Auth vocabulary:
 - Source: `api/server.js:2530` · Spec: `api/openapi.yaml:4943`
 - Auth: oauth-public-client (PKCE; code or refresh token in body) · CSRF: exempt
 - Requires: MCP=1 and API_TOKENS on (else 404)
-- Request: application/x-www-form-urlencoded (JSON accepted), <=16 KB: grant_type=authorization_code&code&redirect_uri&client_id&code_verifier | grant_type=refresh_token&refresh_token&client_id
+- Request: application/x-www-form-urlencoded (JSON accepted), <=16 KiB: grant_type=authorization_code&code&redirect_uri&client_id&code_verifier | grant_type=refresh_token&refresh_token&client_id
 - Response: 200 {access_token:"ogt_...", token_type:"Bearer", scope, expires_in, refresh_token?}
-- Errors: 400 {error:"invalid_grant"|..., error_description} (OAuth shape, not {error,code}); 413 - body too large
+- Errors: 400 {error:"invalid_grant"|..., error_description} (OAuth shape, not {error,code}); 413 {error:"body too large"}
 - Notes: CSRF-exempt.
 - Other clients: MCP clients
 
@@ -1391,8 +1396,9 @@ Auth vocabulary:
 - Source: `api/server.js:2543` · Spec: `api/openapi.yaml:4958`
 - Auth: anon · CSRF: exempt
 - Requires: MCP=1 and API_TOKENS on (else 404)
-- Request: form: token
-- Response: 200 empty body, always
+- Request: application/x-www-form-urlencoded (JSON accepted), <=16 KiB: token
+- Response: 200 empty body for known and unknown tokens
+- Errors: 413 {error:"body too large"}
 - Notes: RFC 7009; CSRF-exempt.
 - Other clients: MCP clients
 
