@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest'
 import {
   absorbLegacyEdit, addWeighIn, allReadings, cleanTime, dailyModeOf, dailyValue, dayOf, defaultTimeFor, editWeighIn,
-  mergeDay, readingAt, readingsOf, removeWeighIn, restoreWeighIn, settleAll, settleDay, timeOf,
+  mergeDay, readingAt, readingsOf, removeWeighIn, restoreWeighIn, settleAll, settleDay, timeOf, weighInSource,
 } from './weigh-ins.js'
 import { mergeBodyweight, mergeStates, stampChange, stampDeletions } from './sync-merge.js'
 import { weeklyWeights, weightRate, weighInAt } from './bodyweight.js'
@@ -322,5 +322,24 @@ describe('CSV', () => {
     const lines = bodyCSV(s).trim().split(/\r?\n/)
     expect(lines.slice(1)).toEqual(['2026-10-27,82,', '2026-10-28 07:10,80.2,90', '2026-10-28 21:30,81.4,'])
     expect(csvCounts(s).weighIns).toBe(3)
+  })
+})
+
+// #1647: the source line under a weigh-in — where it came from, and for a scale's reading its age.
+describe('weighInSource', () => {
+  it('tells Apple Health and Health Connect apart, both with the reading\'s age', () => {
+    expect(weighInSource('ah')).toEqual({ icon: 'heart', line: 'From Apple Health', age: true })
+    expect(weighInSource('hc')).toEqual({ icon: 'heart', line: 'From Health Connect', age: true })
+  })
+
+  it('marks an import and a typed weigh-in, neither with an age', () => {
+    expect(weighInSource('import')).toEqual({ icon: 'download', line: 'From an import' })
+    expect(weighInSource(undefined)).toEqual({ icon: 'pencil', line: 'Manual' })
+    expect(weighInSource(null)).toEqual({ icon: 'pencil', line: 'Manual' })
+  })
+
+  // An older version's mark stays the bare heart the row always showed: no honest line for it.
+  it('keeps the heart without a line for a mark nothing writes any more', () => {
+    expect(weighInSource('health')).toEqual({ icon: 'heart', line: null })
   })
 })

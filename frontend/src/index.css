@@ -1072,8 +1072,11 @@ body.chips-dragging *{cursor:inherit}
 .bw-time .timef{display:flex;flex:1;min-height:44px;width:100%;box-sizing:border-box;background:var(--surface-2)}
 .bw-row{padding:9px 2px;border-bottom:1px solid var(--sep)}
 .bw-row.bw-sub{padding-inline-start:14px}
-.bw-when-btn{background:none;border:0;padding:4px 0;font:inherit;color:inherit;text-align:start;cursor:pointer;display:inline-flex;align-items:center;gap:6px;min-width:0}
+.bw-when-btn{background:none;border:0;padding:4px 0;font:inherit;color:inherit;text-align:start;cursor:pointer;display:inline-flex;flex-direction:column;align-items:flex-start;gap:1px;min-width:0}
+.bw-when-btn>span{display:inline-flex;align-items:center;gap:6px;min-width:0}
 .bw-src{font-size:var(--fs-caption2);color:var(--pink)}
+.bw-src-mute{color:var(--label-2)}
+.bw-src-line{font-size:var(--fs-caption2);color:var(--label-2)}
 .bw-day{padding:10px 2px 2px}
 .measure-form{display:grid;grid-template-columns:1fr 1fr;gap:11px 10px}
 .measure-field{min-width:0}
