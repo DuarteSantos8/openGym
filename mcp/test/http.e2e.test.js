@@ -8,10 +8,25 @@ import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 import http from 'node:http'
+import net from 'node:net'
 import { spawn } from 'node:child_process'
 import { fileURLToPath } from 'node:url'
 import { Client } from '@modelcontextprotocol/sdk/client/index.js'
 import { StreamableHTTPClientTransport } from '@modelcontextprotocol/sdk/client/streamableHttp.js'
+import { createToken } from '../../api/tokens.js'
+
+const listenOnLoopback = async srv => {
+  await new Promise(resolve => srv.listen(0, '127.0.0.1', resolve))
+  return `http://127.0.0.1:${srv.address().port}`
+}
+const closeServer = srv => new Promise((resolve, reject) => srv.close(err => err ? reject(err) : resolve()))
+// A fresh socket proves the listener is gone, rather than hitting a pooled HTTP connection.
+const checkPort = base => new Promise((resolve, reject) => {
+  const { hostname, port } = new URL(base)
+  const socket = net.connect({ host: hostname, port: Number(port) })
+  socket.once('error', reject)
+  socket.once('connect', () => { socket.destroy(); resolve() })
+})
 
 const API = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', '..', 'api')
 const HAVE_API = fs.existsSync(path.join(API, 'node_modules', '@simplewebauthn', 'server'))
@@ -33,15 +48,49 @@ const DOC = name => ({
   coach: { chat: [{ text: 'private' }] }, _rev: 5, _wid: 'w-seed', _ts: 1000,
 })
 
-let child, dataDir, apiBase, mcp, mcpUrl, log = ''
+function seedData(dir) {
+  fs.writeFileSync(path.join(dir, 'secret'), SECRET, { mode: 0o600 })
+  const db = { users: [A, B].map(id => ({ id, name: id, created: new Date().toISOString() })), creds: [], subs: [], invites: [] }
+  const now = Date.now()
+  const grant = aexp => {
+    const { row, token } = createToken(db, db.users[0], { scopes: { plans: 'view' }, days: 0 }, now)
+    row.aexp = aexp
+    return { id: row.id, token }
+  }
+  // Same owner, format, scope and grant lifetime; only the access windows differ.
+  const expiredGrant = grant(now - 1000)
+  const liveGrant = grant(now + 60000)
+  fs.writeFileSync(path.join(dir, 'db.json'), JSON.stringify(db))
+  fs.writeFileSync(path.join(dir, `state-${A}.json`), JSON.stringify(DOC('Ana')))
+  fs.writeFileSync(path.join(dir, `state-${B}.json`), JSON.stringify(DOC('Bo')))
+  return { expiredGrant, liveGrant }
+}
+
+function startApi(dir, extraEnv = {}) {
+  const child = spawn(process.execPath, ['server.js'], {
+    cwd: API, stdio: ['ignore', 'pipe', 'pipe'],
+    env: { ...process.env, PORT: '0', DATA_DIR: dir, ORIGIN: 'http://localhost:8080', RP_ID: 'localhost', MCP: 'on', ...extraEnv },
+  })
+  let log = ''
+  child.stderr.on('data', d => { log += d })
+  const ready = new Promise((resolve, reject) => {
+    const give = setTimeout(() => reject(new Error('server never announced a port:\n' + log)), 20000)
+    child.stdout.on('data', d => { log += d; const m = /gym-api on :(\d+)/.exec(log); if (m) { clearTimeout(give); resolve(`http://127.0.0.1:${m[1]}`) } })
+    child.once('error', error => { clearTimeout(give); reject(error) })
+    child.once('exit', code => { clearTimeout(give); reject(new Error(`server exited (${code}):\n${log}`)) })
+  })
+  return { child, ready }
+}
+
+let child, dataDir, apiBase, mcp, mcpUrl, grantsFixture
 const stored = uid => JSON.parse(fs.readFileSync(path.join(dataDir, `state-${uid}.json`), 'utf8'))
 async function makeToken(uid, scopes) {
   const r = await fetch(apiBase + '/api/tokens', { method: 'POST', headers: { Cookie: cookie(uid), 'Sec-Fetch-Site': 'same-origin', 'Content-Type': 'application/json' }, body: JSON.stringify({ name: 'test', scopes }) })
   return r.json()
 }
-async function connect(token) {
+async function connect(token, url = mcpUrl) {
   const client = new Client({ name: 'test', version: '1' })
-  await client.connect(new StreamableHTTPClientTransport(new URL(mcpUrl), { requestInit: { headers: { Authorization: 'Bearer ' + token } } }))
+  await client.connect(new StreamableHTTPClientTransport(new URL(url), { requestInit: { headers: { Authorization: 'Bearer ' + token } } }))
   return client
 }
 const call = async (client, name, args = {}) => {
@@ -49,27 +98,16 @@ const call = async (client, name, args = {}) => {
   const text = r.content[0].text
   return r.isError ? { error: text } : JSON.parse(text)
 }
-const post = (headers, body = { jsonrpc: '2.0', id: 1, method: 'tools/list' }) =>
-  fetch(mcpUrl, { method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json, text/event-stream', ...headers }, body: JSON.stringify(body) })
+const post = (headers, url = mcpUrl) =>
+  fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json, text/event-stream', ...headers }, body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/list' }) })
 
 describe.skipIf(!HAVE_API)('MCP over HTTP with scoped tokens', () => {
   beforeAll(async () => {
     dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'gym-mcp-http-'))
-    fs.writeFileSync(path.join(dataDir, 'secret'), SECRET, { mode: 0o600 })
-    fs.writeFileSync(path.join(dataDir, 'db.json'), JSON.stringify({ users: [A, B].map(id => ({ id, name: id, created: new Date().toISOString() })), creds: [], subs: [], invites: [] }))
-    fs.writeFileSync(path.join(dataDir, `state-${A}.json`), JSON.stringify(DOC('Ana')))
-    fs.writeFileSync(path.join(dataDir, `state-${B}.json`), JSON.stringify(DOC('Bo')))
-    child = spawn(process.execPath, ['server.js'], {
-      cwd: API, stdio: ['ignore', 'pipe', 'pipe'],
-      env: { ...process.env, PORT: '0', DATA_DIR: dataDir, ORIGIN: 'http://localhost:8080', RP_ID: 'localhost', MCP: 'on' },
-    })
-    child.stderr.on('data', d => { log += d })
-    const port = await new Promise((resolve, reject) => {
-      const give = setTimeout(() => reject(new Error('server never announced a port:\n' + log)), 20000)
-      child.stdout.on('data', d => { log += d; const m = /gym-api on :(\d+)/.exec(log); if (m) { clearTimeout(give); resolve(+m[1]) } })
-      child.once('exit', code => { clearTimeout(give); reject(new Error(`server exited (${code}):\n${log}`)) })
-    })
-    apiBase = `http://127.0.0.1:${port}`
+    grantsFixture = seedData(dataDir)
+    const started = startApi(dataDir)
+    child = started.child
+    apiBase = await started.ready
     delete process.env.OPENGYM_DATA
     const { createMcpHandler } = await import('../src/http.js')
     const handle = createMcpHandler({ apiUrl: apiBase, allowedOrigins: ['https://gym.example.com'] })
@@ -77,7 +115,11 @@ describe.skipIf(!HAVE_API)('MCP over HTTP with scoped tokens', () => {
     await new Promise(r => mcp.listen(0, '127.0.0.1', r))
     mcpUrl = `http://127.0.0.1:${mcp.address().port}/mcp`
   }, 30000)
-  afterAll(() => { child?.kill('SIGKILL'); mcp?.close(); fs.rmSync(dataDir, { recursive: true, force: true }) })
+  afterAll(() => {
+    child?.kill('SIGKILL')
+    mcp?.close()
+    if (dataDir) fs.rmSync(dataDir, { recursive: true, force: true })
+  })
 
   test('no token, a junk one or a paired session: 401 with a Bearer challenge', async () => {
     for (const h of [{}, { Authorization: 'Bearer ogt_nope' }, { Authorization: 'Bearer ' + session(A) }, { Authorization: 'Bearer ogt_' + 'a'.repeat(43) }]) {
@@ -241,5 +283,106 @@ describe.skipIf(!HAVE_API)('MCP over HTTP with scoped tokens', () => {
     expect((await rv.json()).revoked).toBe(1)
     expect((await post({ Authorization: 'Bearer ' + token })).status).toBe(401)
     await client.close().catch(() => {})
+  })
+
+  test('an elapsed access lifetime returns 401 even when its grant still exists', async () => {
+    const { expiredGrant, liveGrant } = grantsFixture
+    const grants = await fetch(apiBase + '/api/tokens', { headers: { Cookie: cookie(A) } })
+    expect(grants.status).toBe(200)
+    expect((await grants.json()).tokens).toEqual(expect.arrayContaining([expiredGrant, liveGrant]
+      .map(({ id }) => expect.objectContaining({ id, exp: null, scopes: expect.objectContaining({ plans: 'view' }) }))))
+
+    const client = await connect(liveGrant.token)
+    try {
+      expect((await client.listTools()).tools.map(t => t.name)).toContain('list_routines')
+    } finally { await client.close() }
+
+    const r = await post({ Authorization: 'Bearer ' + expiredGrant.token })
+    expect(r.status).toBe(401)
+    expect(r.headers.get('www-authenticate')).toContain('error="invalid_token"')
+    expect(await r.json()).toMatchObject({ jsonrpc: '2.0', error: { code: -32000 } })
+  })
+
+  test('an unavailable backend returns a 502 RPC error, not an auth challenge', async () => {
+    // Model the backend's maintenance response using a real loopback HTTP connection.
+    // This well-formed synthetic token needn't exist: both fault paths occur before validation.
+    const token = 'ogt_' + crypto.randomBytes(32).toString('base64url')
+    const unavailable = http.createServer((req, res) => { res.writeHead(503); res.end() })
+    const base = await listenOnLoopback(unavailable)
+    const { createMcpHandler } = await import('../src/http.js')
+    const bridge = http.createServer(createMcpHandler({ apiUrl: base }))
+    try {
+      const url = await listenOnLoopback(bridge)
+      const expectUnavailable = async () => {
+        const r = await post({ Authorization: 'Bearer ' + token }, `${url}/mcp`)
+        expect(r.status).toBe(502)
+        expect(r.headers.has('www-authenticate')).toBe(false)
+        expect(await r.json()).toMatchObject({
+          jsonrpc: '2.0', error: { code: -32000, message: expect.stringMatching(/could not be reached/i) },
+        })
+      }
+      await expectUnavailable()
+      await closeServer(unavailable)
+      await expect(checkPort(base)).rejects.toMatchObject({ code: 'ECONNREFUSED' })
+      await expectUnavailable()
+    } finally {
+      await Promise.all([bridge, unavailable].filter(srv => srv.listening).map(closeServer))
+    }
+  })
+
+  test('the signed-in app can read and save /api/data with its MCP listener stopped', async () => {
+    const { createMcpHandler } = await import('../src/http.js')
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'gym-mcp-outage-'))
+    let handle, outageApi
+    const bridge = http.createServer((req, res) => handle(req, res))
+    try {
+      const { liveGrant } = seedData(dir)
+      const base = await listenOnLoopback(bridge)
+      // Simulate TLS termination: advertise HTTPS on the actual transport's loopback port;
+      // talk directly to the transport over HTTP, without relying on an external TLS proxy.
+      const publicOrigin = base.replace(/^http:/, 'https:')
+      const started = startApi(dir, { MCP_PUBLIC_ORIGIN: publicOrigin })
+      outageApi = started.child
+      const origin = await started.ready
+      handle = createMcpHandler({ apiUrl: origin, publicOrigin })
+      const health = `${base}/mcp/health`
+      const available = await fetch(health)
+      expect(available.status).toBe(200)
+      await available.text()
+      const client = await connect(liveGrant.token, `${base}/mcp`)
+      try {
+        expect((await call(client, 'list_routines')).routines[0].name).toBe('Ana push')
+      } finally { await client.close() }
+
+      await closeServer(bridge)
+      await expect(checkPort(base)).rejects.toMatchObject({ code: 'ECONNREFUSED' })
+
+      const sessionHeaders = { Cookie: cookie(B), 'Sec-Fetch-Site': 'same-origin' }
+      const settings = await fetch(origin + '/api/config', { headers: sessionHeaders })
+      expect(settings.status).toBe(200)
+      expect(await settings.json()).toMatchObject({ signed_in: true, api_tokens: true, mcp: true, mcpAddress: `${publicOrigin}/mcp` })
+      const tokens = await fetch(origin + '/api/tokens', { headers: sessionHeaders })
+      expect(tokens.status).toBe(200)
+      expect(await tokens.json()).toMatchObject({ tokens: [], mcp: true, mcpAddress: `${publicOrigin}/mcp` })
+
+      const url = origin + '/api/data'
+      const first = await fetch(url, { headers: sessionHeaders })
+      expect(first.status).toBe(200)
+      const { state, rev } = await first.json()
+      expect(state.workouts).toEqual([expect.objectContaining({ name: 'Bo day' })])
+      const restSec = state.restSec + 15
+      const put = await fetch(url, {
+        method: 'PUT', headers: { ...sessionHeaders, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ state: { ...state, restSec }, baseRev: rev, baseWid: state._wid }),
+      })
+      expect(put.status).toBe(200)
+      const again = await fetch(url, { headers: sessionHeaders })
+      expect(again.status).toBe(200)
+      expect(await again.json()).toMatchObject({ rev: rev + 1, state: { restSec, workouts: state.workouts } })
+    } finally {
+      outageApi?.kill('SIGKILL')
+      if (bridge.listening) await closeServer(bridge)
+      fs.rmSync(dir, { recursive: true, force: true })
+    }
   })
 })
