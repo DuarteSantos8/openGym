@@ -442,7 +442,7 @@ function scheduleRestTimer(userId, deviceId, sec, lang, next = null) {
   restTimers.set(k, setTimeout(() => {
     restTimers.delete(k);
     sendPush(userId, restTimerPush(lang, next), deviceId);
-  }, sec * 1000));
+  }, sec * 1000).unref());
 }
 function cancelRestTimer(userId, deviceId) {
   // no device id: an older client — clear everything the account has pending, as it always did
@@ -3746,16 +3746,16 @@ const APP_ORIGINS = new Set(['https://localhost', 'capacitor://localhost', 'http
 
 let draining = false;
 const server = http.createServer(async (req, res) => {
-  if (draining) return json(res, 503, { error: 'server is shutting down, try again shortly' }, { Connection: 'close' });
-  // A request can become idle after server.close() has swept the previously idle sockets.
-  res.once('finish', () => { if (draining) setImmediate(() => server.closeIdleConnections()); });
-  bodyDeadline(req);
   // Same-origin (the deployed nginx-proxied web app) never triggers CORS, so this only matters
   // for the paired mobile app calling in from its own WebView origin. It carries no cookie
   // (auth is the Authorization header instead), so Allow-Credentials is deliberately never set —
   // reflecting the origin here can't expose the cookie session to anyone.
   const origin = req.headers.origin;
   if (origin) { res.setHeader('Access-Control-Allow-Origin', origin); res.setHeader('Vary', 'Origin'); }
+  if (draining) return json(res, 503, { error: 'server is shutting down, try again shortly' }, { Connection: 'close' });
+  // A request can become idle after server.close() has swept the previously idle sockets.
+  res.once('finish', () => { if (draining) setImmediate(() => server.closeIdleConnections()); });
+  bodyDeadline(req);
   if (req.method === 'OPTIONS') {
     // Chrome's Private Network Access asks before a page reaches a LAN address (a phone pairing
     // with 192.168.x.x); an answer without this header is refused like a CORS failure (#329).
@@ -3882,12 +3882,18 @@ const adminSocket = startAdminSocket({
 
 // Stop accepting work on SIGTERM, but let accepted requests finish reading and saving their
 // bodies. Node 22 closes idle HTTP connections in server.close(); active ones can still reply.
-// Do not hold a normal exit open for the deadline, or let a stalled client hold up a restart.
+// Exit once the listeners drain, even if unrelated background work still has live handles.
 process.once('SIGTERM', () => {
   draining = true;
-  server.close();
+  const adminClosed = new Promise(resolve => {
+    if (adminSocket) adminSocket.close(resolve);
+    else resolve();
+  });
+  server.close(async () => {
+    await adminClosed;
+    process.exit(0);
+  });
   server.closeIdleConnections();
-  adminSocket?.close();
   setTimeout(() => {
     console.error('shutdown: requests did not drain before the deadline');
     process.exit(1);

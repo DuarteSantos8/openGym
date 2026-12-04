@@ -106,6 +106,62 @@ async function writeDuringShutdown(server, cookie, state) {
 const fixture = id => ({ workouts: [{ id, d: '2026-01-01', name: id }], routines: [], unit: 'kg' });
 const read = (s, user) => s.request('GET', '/api/data', { cookie: user.cookie });
 
+test('ops drill: a pending rest timer does not block a clean SIGTERM exit', { timeout: 20000 }, async t => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'gym-rest-drain-'));
+  try {
+    const server = await start(t, root, path.join(root, 'data'));
+    const user = await register(server, 'Rest timer drill profile');
+    const { result } = await server.request('POST', '/api/push/rest-timer', { ...user, body: { seconds: 600 } });
+    assert.deepEqual(result, { ok: true });
+    // Observe the exit status even on the broken path, where the server hits its 8 s cutoff.
+    const closed = once(server.child, 'close');
+    assert.equal(server.child.kill('SIGTERM'), true);
+    assert.deepEqual(await closed, [0, null], `an idle API must exit cleanly with a pending rest timer:\n${server.log()}`);
+  } finally {
+    t.after(() => fs.rmSync(root, { recursive: true, force: true }));
+  }
+});
+
+test('ops drill: late requests on an active socket get a readable cross-origin drain response', { timeout: 20000 }, async t => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'gym-drain-cors-'));
+  try {
+    const server = await start(t, root, path.join(root, 'data'));
+    const user = await register(server, 'CORS drain drill profile');
+    const socket = net.connect(server.port, '127.0.0.1');
+    socket.setTimeout(5000, () => socket.destroy(new Error('timed out waiting for drain response')));
+    const body = JSON.stringify({ state: fixture('first-write'), baseRev: 0 });
+    const origin = 'https://localhost'; // Capacitor's WebView origin, not the API's origin.
+    let wire = '', stopped;
+    try {
+      socket.write(`PUT /api/data HTTP/1.1\r\nHost: 127.0.0.1\r\nCookie: ${user.cookie}\r\n`
+        + `Content-Type: application/json\r\nContent-Length: ${Buffer.byteLength(body)}\r\nExpect: 100-continue\r\n\r\n`);
+      for await (const chunk of socket) {
+        wire += chunk.toString();
+        if (!stopped && wire.includes('HTTP/1.1 100 Continue\r\n\r\n')) {
+          stopped = stop(server);
+          stopped.catch(() => {});
+          await listenerClosed(server.port);
+          // The first request keeps this connection open. Send a second request behind its body.
+          socket.write(body + `GET /api/health HTTP/1.1\r\nHost: 127.0.0.1\r\nOrigin: ${origin}\r\n\r\n`);
+        }
+      }
+      assert.ok(stopped, 'the first request was accepted');
+      await stopped;
+      const [first, late] = wire.split('HTTP/1.1 503 Service Unavailable\r\n');
+      assert.match(first, /HTTP\/1\.1 200 OK/);
+      assert.ok(late, 'the late request got 503');
+      const [headers, response] = late.split('\r\n\r\n');
+      assert.match(headers, /^Connection: close$/im);
+      assert.match(headers, /^Access-Control-Allow-Origin: https:\/\/localhost$/im);
+      assert.match(headers, /^Vary: Origin$/im);
+      assert.doesNotMatch(headers, /^Access-Control-Allow-Credentials:/im);
+      assert.match(response, /\{"error":"server is shutting down, try again shortly"\}/);
+    } finally { socket.destroy(); }
+  } finally {
+    t.after(() => fs.rmSync(root, { recursive: true, force: true }));
+  }
+});
+
 test('ops drill: accept a write through SIGTERM, restart, then recover both profiles from a cold backup', { timeout: 30000 }, async t => {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'gym-ops-drill-'));
   try {
@@ -138,16 +194,32 @@ test('ops drill: accept a write through SIGTERM, restart, then recover both prof
 
     // docs/SELF_HOSTING.md §6: copy the whole data directory, including the signing secret.
     fs.cpSync(dataDir, backup, { recursive: true });
-    for (const user of users) fs.unlinkSync(path.join(dataDir, `state-${user.id}.json`));
-    const lost = await start(t, root, dataDir);
-    for (const user of users) assert.deepEqual((await read(lost, user)).result, { state: null, rev: 0 });
-    await stop(lost);
+    const [damaged, missing] = users.map(user => path.join(dataDir, `state-${user.id}.json`));
+    const truncatedState = '{"workouts":[';
+    const truncatedDb = '{"users":[';
+    fs.writeFileSync(damaged, truncatedState);
+    fs.unlinkSync(missing);
+    fs.writeFileSync(path.join(dataDir, 'db.json'), truncatedDb);
+    const impaired = await start(t, root, dataDir);
+    // A damaged db.json falls back to db.json.bak, not to an empty account database.
+    for (const user of users) {
+      const { result } = await impaired.request('GET', '/api/me', user);
+      assert.equal(result.user.id, user.id);
+    }
+    const aside = fs.readdirSync(dataDir).find(name => name.startsWith('db.json.unreadable-'));
+    assert.ok(aside, 'the corrupt database was kept aside');
+    assert.equal(fs.readFileSync(path.join(dataDir, aside), 'utf8'), truncatedDb);
+    const { result: unreadable } = await impaired.request('GET', '/api/data', { ...users[0], status: 503 });
+    assert.deepEqual(unreadable, { error: 'state unreadable' });
+    assert.equal(fs.readFileSync(damaged, 'utf8'), truncatedState);
+    assert.deepEqual((await read(impaired, users[1])).result, { state: null, rev: 0 });
+    await stop(impaired);
     fs.rmSync(dataDir, { recursive: true });
     fs.cpSync(backup, dataDir, { recursive: true });
     const restored = await start(t, root, dataDir);
     for (const [i, user] of users.entries()) assert.deepEqual((await read(restored, user)).result, saved[i]);
     await stop(restored);
-    t.diagnostic('PASS: both deletions were observable, and restoring the backup recovered both complete records and sessions');
+    t.diagnostic('PASS: db.json.bak preserved both accounts; missing and corrupt state were distinguishable; full restore recovered both records and sessions');
   } finally {
     // node:test runs the per-child cleanup hooks first, so no child can still be writing here.
     t.after(() => fs.rmSync(root, { recursive: true, force: true }));
