@@ -2989,7 +2989,7 @@ export default {
   'One per line, or like this: 16, 16, 24, 24, 40': 'บรรทัดละหนึ่งค่า หรือแบบนี้: 16, 16, 24, 24, 40',
   'None, so kettlebell lifts stay hidden.': 'ไม่มี ท่าที่ใช้เคทเทิลเบลจึงถูกซ่อนไว้',
   'Everything but kettlebells': 'ทุกอย่างยกเว้นเคทเทิลเบล',
-  'You’ve outgrown your kettlebells: {0} {1} is the heaviest they make, so the weight stays.': 'เคทเทิลเบลที่มีไม่พอแล้ว: หนักที่สุดที่จับคู่ได้คือ {0} {1} น้ำหนักจึงคงเดิม',
+  'You’ve outgrown your kettlebells: {0} {1} is the heaviest they make, so the weight stays.': 'เคทเทิลเบลที่มีไม่พอแล้ว: หนักที่สุดที่ทำได้คือ {0} {1} น้ำหนักจึงคงเดิม',
   'openGym reads only while it is open: heart rate for workouts of the last day, weigh-ins of the last year. Older workouts stay as they are.': 'openGym อ่านเฉพาะตอนที่เปิดอยู่: อัตราการเต้นของหัวใจของการฝึกในวันล่าสุด และน้ำหนักในหนึ่งปีล่าสุด การฝึกที่เก่ากว่านั้นจะเหมือนเดิม',
   // --- seasonal themes (lib/seasonal.js) ---
   'Also during workouts': 'ระหว่างออกกำลังกายด้วย',

@@ -1916,8 +1916,9 @@ describe('workout focus view', () => {
     const left = container.querySelector('[data-focus-side="L"]')
     expect(left.textContent).toContain('Drop 1')
     await click(left.querySelectorAll('button[aria-label="Increase load"]')[1])
-    expect(mocks.S.active.entries[0].sets[0].sides.L.drops[0].w).toBe(18.5)
-    expect(mocks.S.active.entries[0].sets[0].sides.R.drops[0].w).toBe(16)
+    // Each drop lands on the lift's 2.5 step, as in the list view: 20% off 20 is 16, so 15.
+    expect(mocks.S.active.entries[0].sets[0].sides.L.drops[0].w).toBe(17.5)
+    expect(mocks.S.active.entries[0].sets[0].sides.R.drops[0].w).toBe(15)
 
     await click(buttonNamed('Set menu'))
     await act(async () => { menuItemsOf(mocks.menuSheet.mock.calls.at(-1)[0]).find(item => item.label === 'Add burst').onClick() })

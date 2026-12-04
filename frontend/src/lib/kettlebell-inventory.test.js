@@ -4,9 +4,9 @@ import { describe, expect, it } from 'vitest'
 import { ownedWeightsFor, ownedKindFor, bellPairFor, stepOwned, withDbLoad, rowsOnOwned } from './dumbbells.js'
 import { withKettlebells, withNoKettlebells, ownsNoKettlebells, pairTotals } from './kettlebells.ts'
 import { nextPrescription } from './progression.js'
-import { buildPlannedEntry } from './session-start.js'
+import { buildPlannedEntry, buildSessionEntries } from './session-start.js'
 import { dropGrid } from './plates.js'
-import { nextDropWeight } from './workout-model.js'
+import { nextDropWeight, isWarmupRow } from './workout-model.js'
 import { mergeStates, STAMPED_MAPS } from './sync-merge.js'
 import { STAMPED_MAPS as API_STAMPED_MAPS } from '../../../api/sync-stamps.js'
 import { EXIDX } from './exercises.js'
@@ -125,6 +125,28 @@ describe('progression over owned kettlebells', () => {
   it('without a list, the increment decides as before', () => {
     const S = state([], { workouts: [session('2026-10-01', SWING, 16, [8, 8])] })
     expect(nextPrescription(S, cfg(SWING), null).weight).toBe(20)
+  })
+
+  it('a triple-progression deload lands on a bell you own', () => {
+    // 16, 24 and 32 with a 4 kg step: stuck at 32, Epley asks for about 28.8, and the bell under
+    // that is the 24. The step's grid alone would say 28, a weight no bell here has.
+    const triple = { id: SWING, sets: 3, setsMax: 5, reps: 12, repsMin: 8, weight: 32, inc: 4, mode: 'reps', prog: 'triple' }
+    const routine = { id: 'r', name: 'A', ex: [triple] }
+    let S = state(bells([1, 16], [1, 24], [1, 32]), { routines: [routine] })
+    for (let day = 1; day <= 3; day++) {
+      const [e] = buildSessionEntries(S, routine)
+      let k = -1
+      const sets = e.sets.map(row => {
+        if (isWarmupRow(row)) return { ...row, done: true }
+        k++
+        return { ...row, r: k === 2 ? row.r - 4 : row.r, done: true }
+      })
+      expect(sets.filter(row => !isWarmupRow(row)).every(row => row.w === 32)).toBe(true)
+      S = { ...S, workouts: [...S.workouts, { d: '2026-10-0' + day, routineId: 'r', entries: [{ ...e, rid: 'r', sets }] }] }
+    }
+    const p = nextPrescription(S, triple, routine)
+    expect([p.kind, p.weight]).toEqual(['deload', 24])
+    expect(p.why.slice(1, 3)).toEqual([3, 24])
   })
 })
 

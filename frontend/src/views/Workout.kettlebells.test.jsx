@@ -109,4 +109,21 @@ describe('stepper over owned kettlebells', () => {
     expect(weight()).toBe(18)
     expect(pairLines()).toEqual([])
   })
+
+  it('a drop added in Focus view lands on a bell you own', () => {
+    // 20% off a 24 is 19 kg; the bell under that is the 16, as in the list view.
+    mount([entry(SWING, [work(24)], { inc: 2 })], { kettlebells: { kg: { bells: [{ w: 16, n: 1 }, { w: 24, n: 1 }, { w: 32, n: 1 }], _ts: 1 } }, workoutView: 'focus' })
+    act(() => container.querySelector('button[aria-label="Set menu"]').click())
+    const sheet = useUI.getState().sheets.at(-1)
+    const host = document.createElement('div')
+    document.body.appendChild(host)
+    const sheetRoot = createRoot(host)
+    act(() => sheetRoot.render(sheet.render(() => useUI.getState().closeSheet(sheet.id))))
+    const more = host.querySelector('.menu-more')
+    if (more) act(() => more.click())
+    act(() => [...host.querySelectorAll('.menu-item')].find(el => el.textContent.includes('Add drop set')).click())
+    expect(useStore.getState().S.active.entries[0].sets[0].drops).toEqual([{ w: 16, r: 8 }])
+    act(() => sheetRoot.unmount())
+    host.remove()
+  })
 })

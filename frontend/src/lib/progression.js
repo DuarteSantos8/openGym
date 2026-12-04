@@ -775,13 +775,14 @@ export function nextPrescription(S, cfg, routine) {
     if (stalls >= deloadAt) {
       // Back to the start of a cycle at a lighter load. Epley picks it: the estimated max from
       // the stalled session's top aim, less the deload factor, at the bottom of the range, on
-      // the weight grid and below what was lifted. An assistance machine takes more help instead.
+      // the weight grid (the bells or stack you own, when listed) and below what was lifted. An
+      // assistance machine takes more help instead.
       let dw = null
       if (!assisted) {
         const perSide = isPerSide(cfg)
         const target1RM = deloadTarget1RM(w, Math.max(...rows), deloadFactorOf(cfg), perSide)
         const ideal = target1RM == null ? null : target1RM / (1 + (perSide ? bottom / 2 : bottom) / 30)
-        const grid = ideal == null ? [] : positiveGridAround(ideal, inc, w, true)
+        const grid = ideal == null ? [] : owned ? ownedAround(ideal, owned, w, true) : positiveGridAround(ideal, inc, w, true)
         if (grid.length) dw = grid.reduce((a, b) => (Math.abs(b - ideal) < Math.abs(a - ideal) ? b : a))
       }
       if (dw == null) dw = easier(w)
