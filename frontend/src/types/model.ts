@@ -70,6 +70,8 @@ export interface Workout {
   /** Before routineIds (one routine per session). */
   routineId?: string | null
   note?: string
+  /** The device's IANA time zone when it was finished. */
+  tz?: string
   entries: Entry[]
   /** Volume as Finish stores it. */
   vol?: number
