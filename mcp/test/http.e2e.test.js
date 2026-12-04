@@ -275,14 +275,20 @@ describe.skipIf(!HAVE_API)('MCP over HTTP with scoped tokens', () => {
     const bridge = http.createServer(createMcpHandler({ apiUrl: base }))
     try {
       const url = await listenOnLoopback(bridge)
-      const r = await post({ Authorization: 'Bearer ' + token }, `${url}/mcp`)
-      expect(r.status).toBe(502)
-      expect(r.headers.has('www-authenticate')).toBe(false)
-      expect(await r.json()).toMatchObject({
-        jsonrpc: '2.0', error: { code: -32000, message: expect.stringMatching(/could not be reached/i) },
-      })
+      const expectUnavailable = async () => {
+        const r = await post({ Authorization: 'Bearer ' + token }, `${url}/mcp`)
+        expect(r.status).toBe(502)
+        expect(r.headers.has('www-authenticate')).toBe(false)
+        expect(await r.json()).toMatchObject({
+          jsonrpc: '2.0', error: { code: -32000, message: expect.stringMatching(/could not be reached/i) },
+        })
+      }
+      await expectUnavailable()
+      await closeServer(unavailable)
+      await expect(fetch(base)).rejects.toThrow()
+      await expectUnavailable()
     } finally {
-      await Promise.all([closeServer(bridge), closeServer(unavailable)])
+      await Promise.all([bridge, unavailable].filter(srv => srv.listening).map(closeServer))
     }
   })
 
