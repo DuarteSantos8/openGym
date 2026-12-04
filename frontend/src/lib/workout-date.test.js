@@ -197,6 +197,7 @@ describe('moveWorkout', () => {
   it('takes the zone of the device that set the new time, for Strava (#1594)', () => {
     const old = list().map(x => (x.id === 'c' ? { ...x, tz: 'Europe/Vilnius' } : x))
     expect(moveWorkout(old, { id: 'c' }, '2026-01-03', '07:00', 0, 'UTC').find(x => x.id === 'c').tz).toBe('UTC')
+    expect('tz' in moveWorkout(old, { id: 'c' }, '2026-01-03', '07:00', 0, null).find(x => x.id === 'c'), 'no zone on this device: the old one goes too').toBe(false)
   })
   it('rebuilds the badges of every exercise the session trained', () => {
     // 90 kg on 2026-01-03 beats the 80 kg before it, and the 100 kg session still leads.

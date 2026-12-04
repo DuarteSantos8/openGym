@@ -96,8 +96,10 @@ export function moveWorkout(workouts, ref, iso, time, now = Date.now(), zone = d
   const list = Array.isArray(workouts) ? workouts : []
   const current = list.find(w => sameWorkout(w, ref))
   if (!current) return null
-  // The new time was read on this device's clock, so its zone goes with it (#1594).
-  const moved = stampWorkout({ ...retimeWorkout(current, iso, time), ...(zone ? { tz: zone } : {}) }, now)
+  // The new time was read on this device's clock, so its zone goes with it, or none: an old zone
+  // would shift the start (#1594).
+  const { tz: _old, ...retimed } = retimeWorkout(current, iso, time)
+  const moved = stampWorkout({ ...retimed, ...(zone ? { tz: zone } : {}) }, now)
   const filed = insertChronological(list.filter(w => w !== current), moved)
   return rebuildPrHistory(filed, (current.entries || []).map(e => e.id), moved)
 }
