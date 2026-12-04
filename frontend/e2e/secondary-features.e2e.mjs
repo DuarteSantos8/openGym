@@ -7,7 +7,19 @@
 // string with today's date; nothing leaves this device (the fixtures guard fails the test
 // if anything tries). The first-workout journey and responsive layout are IV-W4's, not here.
 import { readFileSync } from 'node:fs'
-import { test, expect, click, enterAsGuest, openRoute, seedOnNextLoad, workout, EX } from './fixtures.mjs'
+import { test, mediaSafeOptions } from './media-safe-fixtures.mjs'
+import { expect, click, enterAsGuest, openRoute, seedOnNextLoad, workout, EX } from './fixtures.mjs'
+
+test.use(mediaSafeOptions)
+test.beforeEach(async ({ page }) => {
+  // These journeys are not about the tour or calendar-dependent decoration.
+  await page.addInitScript(() => localStorage.setItem('gym_tour_v1', JSON.stringify({ done: 1 })))
+  await seedOnNextLoad(page, () => {
+    const state = JSON.parse(localStorage.getItem('gym_state_v1') || '{}')
+    state.seasonal = { halloween: 'off', christmas: 'off' }
+    localStorage.setItem('gym_state_v1', JSON.stringify(state))
+  })
+})
 
 // The Nutrition module is opt-in (lib/modules.js), so the diary tests switch it on in the stored
 // state, the way Settings → Modules would.
@@ -23,23 +35,41 @@ async function guestWithNutrition(page) {
 
 const waterCard = page => page.locator('section.card:has(h2:text("Water"))')
 
-test('the library search narrows, a filter narrows further, and the detail sheet opens', async ({ page }) => {
+test('the library search narrows, a filter narrows further, and the detail sheet opens', async ({ page, context }) => {
+  // WebKit's native video loader can emit a second request outside the context route.
+  // Block playback at the document boundary; the shared fixture still stubs the stills.
+  await context.route(url => url.pathname === '/', async route => {
+    if (route.request().resourceType() !== 'document') return route.fallback()
+    const response = await route.fetch()
+    await route.fulfill({ response, headers: { ...response.headers(), 'content-security-policy': "media-src 'none'" } })
+  })
   await enterAsGuest(page)
-  await openRoute(page, '/library')
-  await page.getByPlaceholder(/Search/).fill('barbell bench press')
-  await expect(page.getByRole('button', { name: /^barbell bench press pectorals/i })).toBeVisible()
-  await expect(page.locator('.search-count')).toBeVisible()
+  await Promise.all([
+    page.waitForResponse(r => new URL(r.url()).pathname.startsWith('/exercise-media/still/') && r.headers()['x-og-e2e-catalogue-placeholder'] === '1'),
+    openRoute(page, '/library'),
+  ])
+  const countFrom = async locator => Number((await locator.innerText()).match(/^[\d,]+/)?.[0].replaceAll(',', ''))
+  const all = page.locator('.lib-count')
+  await expect(all).toBeVisible()
+  const total = await countFrom(all)
+  const count = page.locator('.search-count')
+  const bench = page.getByRole('button', { name: /^barbell bench press pectorals/i })
+  await page.getByPlaceholder(/Search/).fill('bench press')
+  await expect(bench).toBeVisible()
+  await expect.poll(() => countFrom(count)).toBeLessThan(total)
+  const searched = await countFrom(count)
   // The body-part chip narrows what the search found without losing its find.
   const chip = page.getByRole('button', { name: 'chest', exact: true })
   await click(chip)
   await expect(chip).toHaveAttribute('aria-pressed', 'true')
-  await expect(page.getByRole('button', { name: /^barbell bench press pectorals/i })).toBeVisible()
+  await expect.poll(() => countFrom(count)).toBeLessThan(searched)
+  await expect(bench).toBeVisible()
   // And the exercise's own sheet opens with its details.
-  await click(page.getByRole('button', { name: /^barbell bench press pectorals/i }))
-  const sheet = page.locator('.sheet')
+  await click(bench)
+  const sheet = page.getByRole('dialog', { name: /^barbell bench press$/i })
   await expect(sheet).toBeVisible()
-  await expect(sheet).toContainText(/bench press/i)
-  await expect(sheet).toContainText(/how to do it|steps|video/i)
+  await expect(sheet.getByText('How to', { exact: true })).toBeVisible()
+  await expect(sheet.getByText(/Lift the barbell off the rack/)).toBeVisible()
 })
 
 test('the food diary adds, edits and deletes an entry, with undo, and keeps it across a reload', async ({ page }) => {
@@ -107,7 +137,8 @@ test('GPX and TCX activity files import into history, and the same file is refus
   const file = { name: 'e2e-run.gpx', mimeType: 'application/gpx+xml', buffer: Buffer.from(gpx()) }
   await input.setInputFiles(file)
   await expect(summary).toContainText('e2e-run.gpx')
-  await expect(summary).toContainText('10')       // ten minutes, read from the file
+  const duration = summary.locator('.addon-metric').filter({ has: page.getByText('Duration', { exact: true }) })
+  await expect(duration.locator('strong')).toHaveText('10 min') // read from the file
   await add()
   await expect(summary).toContainText('Added to history.')
   // The same file again: recognised, refused, history unchanged.
@@ -150,6 +181,7 @@ test('a check-in logs the waist in cm, reads it in inches after the switch, and 
   await click(page.getByRole('button', { name: 'Log', exact: true }))
   const form = page.locator('.sheet')
   await form.getByLabel(/^Waist/).fill('90')
+  await form.getByRole('textbox', { name: 'Note', exact: true }).fill('QA waist check-in')
   await click(form.getByRole('button', { name: 'Save', exact: true }))
   await expect(page.locator('.big')).toContainText('90')
   // cm → in: stored once in cm, read in whatever the page is set to.
@@ -157,10 +189,13 @@ test('a check-in logs the waist in cm, reads it in inches after the switch, and 
   await click(page.locator('.sheet').locator('.lrow', { hasText: 'Lengths in' }))
   await click(page.getByRole('button', { name: 'in', exact: true }))
   await expect(page.locator('.big')).toContainText('35')
-  // The check-in is a journal entry too, and the reading survives a reload.
+  // The check-in note feeds the Journal, and the reading survives a reload.
   await openRoute(page, '/journal')
-  await expect(page.getByText('Check-in')).toBeVisible()
+  const row = page.locator('.jn-row.jn-body')
+  await expect(row.locator('.tt')).toHaveText('Check-in')
+  await expect(row.locator('.jn-text')).toHaveText('QA waist check-in')
   await openRoute(page, '/measurements')
+  await page.reload()
   await expect(page.locator('.big')).toContainText('35')
 })
 
@@ -178,14 +213,20 @@ test('the recovery view names the tired muscles and when each is ready again', a
 })
 
 test('switching the weight unit to pounds converts the stored numbers', async ({ page }) => {
-  await enterAsGuest(page, [workout(1, EX.bench, 3)])
+  const logged = workout(1, EX.bench, 1)
+  logged.entries[0].sets[0] = { w: 100, r: 1, done: true }
+  await enterAsGuest(page, [logged])
   await openRoute(page, '/settings/units')
-  await click(page.locator('.lrow', { hasText: 'Weight unit' }).getByRole('button', { name: 'lb', exact: true }))
+  const pounds = page.locator('.lrow', { hasText: 'Weight unit' }).getByRole('button', { name: 'lb', exact: true })
+  await click(pounds)
   await click(page.locator('.menu-item', { hasText: 'Convert the numbers' }))
-  // The same logged sets now read in pounds: the workout's volume in its detail sheet.
-  await openRoute(page, '/history')
+  await expect(pounds).toHaveAttribute('aria-pressed', 'true')
+  // The one-rep workout's volume is 100 kg, rounded to the nearest half pound.
+  await page.goto('/#/history')
+  await expect(page).toHaveURL(/#\/history$/)
   await click(page.locator('[data-tour="history-row"]'))
-  await expect(page.locator('.sheet')).toContainText('lb')
+  await expect(page.locator('.sheet').getByText(/\b220\.5\s*lb\u2069?$/)).toBeVisible()
+  await expect(page.locator('.wd-set')).toHaveText(/\b220\.5\s*×\s*1\b/)
 })
 
 test('the Arabic language flips the whole app to right-to-left', async ({ page }) => {
@@ -230,6 +271,7 @@ test('a backup exports, and importing it restores the moment it was taken', asyn
   await page.locator('input[accept=".json,.zip,application/json,application/zip"]')
     .setInputFiles({ name: download.suggestedFilename(), mimeType: 'application/json', buffer: Buffer.from(backup) })
   await click(page.getByRole('button', { name: 'Import', exact: true }))
+  await expect(page.getByText('Backup imported', { exact: true })).toBeVisible()
   await openRoute(page, '/nutrition')
   await expect(waterCard(page)).toContainText('250 mL')
   await expect(waterCard(page)).not.toContainText('750 mL')
