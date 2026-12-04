@@ -148,6 +148,12 @@ describe('defaultIncrement', () => {
   it('falls back for an unknown exercise', () => {
     expect(defaultIncrement('nope', 'kg')).toBe(2.5)
   })
+  // #1659: a dumbbell rear lunge logged per bell went from 12 to 17 kg in each hand.
+  it('gives dumbbell and kettlebell leg lifts the small step', () => {
+    expect(defaultIncrement('0381', 'kg')).toBe(2.5)
+    expect(defaultIncrement('0381', 'lb')).toBe(5)
+    expect(defaultIncrement('0043', 'kg')).toBe(5)
+  })
 })
 
 describe('weightIncrement', () => {
