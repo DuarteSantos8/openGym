@@ -692,7 +692,8 @@ export const useStore = create((set, get) => {
   const joinTabs = (mine, theirs, touched) => {
     const merged = Object.assign(clone(DEF), mergeStates(mine, theirs))
     merged.active = touched ? carryActive(mine, merged) : carryActive(theirs, merged)
-    return merged
+    // As after a merge with the server's copy (mergeInto): the active gym's lists settled.
+    return settleGyms(merged)
   }
   // `S` with what another tab saved since this one last read or wrote the copy; null when there is
   // nothing to join (the same write, no saved copy, or a copy another account's sign-in replaced).

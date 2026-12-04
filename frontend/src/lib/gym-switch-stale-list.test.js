@@ -83,6 +83,21 @@ describe.each(Object.keys(KINDS))('a gym switch on a device that has not synced:
     expect(gym(A, 'home')._f).toEqual(gym(base, 'home')._f)
   })
 
+  it('a switch at the very time the list here was last stamped is still told from an edit', () => {
+    const base = agreed(K)
+    const B = edited(base)
+    // This device goes to Big gym and back, then to Big gym again within the same millisecond:
+    // the lists it loads would carry the stamp the top-level copy has already.
+    let A = change(base, s => { switchGym(s, 'big', 4000) }, 4000)
+    A = change(A, s => { switchGym(s, 'home', 4100) }, 4100)
+    A = change(A, s => { switchGym(s, 'big', 4100) }, 4100)
+    if (kind !== 'barDefaults') expect(Object.values(A[kind])[0]._ts).toBe(A.edited.invGym)
+    for (const merged of [sync(A, B), sync(B, A)]) {
+      expect(top(merged)).toEqual(K.more)
+      expect(at(merged, 'big')).toEqual(K.more)
+    }
+  })
+
   it('an edit made after the switch still wins over the other device’s older one', () => {
     const base = agreed(K)
     const B = edited(base)
@@ -217,6 +232,24 @@ describe.each(Object.keys(KINDS))('a gym switch on a device that has not synced:
 })
 
 describe('a restored backup', () => {
+  // The restore stamps the bars and `invGym` with one time, as a switch that changed the bars does.
+  it('keeps its bars over an older edit of them on another device', () => {
+    const K = KINDS.barDefaults
+    const base = change(agreed(K), s => { switchGym(s, 'big', 2500) }, 2500)
+    const other = change(base, s => { K.set(s, K.more) }, 3001)
+    const R = clone(base)
+    stampRestore(R, [base], 5000)
+    R._ts = 5000
+    expect(R.edited.barDefaults).toBe(R.edited.invGym)
+    for (const merged of [sync(R, other), sync(other, R)]) {
+      expect(K.get(merged)).toEqual(K.big)
+      expect(K.get(gym(merged, 'big'))).toEqual(K.big)
+    }
+    // An edit of the bars made after the restore wins as before.
+    const later = change(sync(R, other), s => { K.set(s, K.other) }, 6000)
+    expect(K.get(gym(sync(later, R), 'big'))).toEqual(K.other)
+  })
+
   // A restore stamps every setting, `invGym` among them, and loads no list.
   it('does not turn an edit made before it into a list that was only loaded', () => {
     const K = KINDS.dumbbells

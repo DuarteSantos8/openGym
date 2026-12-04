@@ -80,7 +80,13 @@ function alike(k, a, b) {
 // The stamp of the switch that loaded the top-level copy: only this file sets `invGym`, and the
 // change that does so with a switch stamps the lists it loads with the same time (stampChange). The
 // migration and the first profile set it too, but load nothing, so no list carries their stamp.
-const loadStamp = S => Number(S?.edited?.invGym) || 0
+// A restored backup stamps every setting at once, the bars and `invGym` alike, and loads nothing
+// either: it is told by the routine order, which it stamps too and a switch never does
+// (sync-merge.js stampRestore). 0 then, and what the backup holds is an edit like any other.
+const loadStamp = S => {
+  const at = Number(S?.edited?.invGym) || 0
+  return at && Number(S.edited.routineOrder) !== at ? at : 0
+}
 
 /** The equipment profiles, each one a gym. */
 export const gymsOf = S => list(S?.equipProfiles).filter(p => p && p.id != null)
@@ -146,11 +152,15 @@ function settle(S, p, prev) {
   }
 }
 
-// The gym's lists become the top-level copy, stamped `now`; its own copy stays as it is.
+// The gym's lists become the top-level copy, stamped `now`; its own copy stays as it is. The
+// stamp is always later than any the top-level copy carried: an entry loaded under the very stamp
+// it replaces would keep it, and miss the time the change gives the switch (stampChange).
 function load(S, p, now) {
+  let at = Number(now) || 0
+  for (const k of STAMPED) for (const e of Object.values(topOf(S, k))) at = Math.max(at, stampOf(e) + 1)
   for (const k of INV_KEYS) {
     if (!isMap(p[k])) p[k] = {}
-    setTop(S, k, restamp(k, p[k], now))
+    setTop(S, k, restamp(k, p[k], at))
   }
 }
 
