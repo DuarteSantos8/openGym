@@ -2495,6 +2495,8 @@ export default {
   'Both': '合計',
   'Weight means': '重量代表',
   'The weight of the one you hold. One arm, so it counts once.': '你手上那一支的重量。單臂，所以只算一次。',
+  'The weight of the one bell, held in both hands, so it counts once.': '雙手握住的那一支的重量，只有一支，所以只算一次。',
+  'One bell, so the weight is the same either way: 40 means one 40.': '只有一支，所以兩種方式重量相同：40 就是一支 40。',
   'The weight of one, so 20 means 20 in each hand. Volume counts both.': '一支的重量，20 就是每隻手 20。訓練量會算兩支。',
   'Both together, so 40 means two 20s.': '兩支加起來，40 就是兩支 20。',
   'Counted as you type it, the way it always was.': '照你輸入的算，一直都是這樣。',

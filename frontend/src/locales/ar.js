@@ -2557,6 +2557,8 @@ export default {
   'Both': 'معًا',
   'Weight means': 'معنى الوزن',
   'The weight of the one you hold. One arm, so it counts once.': 'وزن الواحد الذي تمسكه. ذراع واحدة، لذا يُحسب مرة واحدة.',
+  'The weight of the one bell, held in both hands, so it counts once.': 'وزن الثقل الواحد الذي تمسكه بكلتا يديك، لذا يُحسب مرة واحدة.',
+  'One bell, so the weight is the same either way: 40 means one 40.': 'ثقل واحد، لذا الوزن نفسه في الحالتين: 40 تعني ثقلًا واحدًا بوزن 40.',
   'The weight of one, so 20 means 20 in each hand. Volume counts both.': 'وزن الواحد، أي أن 20 تعني 20 في كل يد. الحجم يحسب الاثنين.',
   'Both together, so 40 means two 20s.': 'الاثنان معًا، أي أن 40 تعني اثنين بوزن 20.',
   'Counted as you type it, the way it always was.': 'يُحسب كما تكتبه، كما كان دائمًا.',

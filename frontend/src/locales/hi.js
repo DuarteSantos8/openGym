@@ -2502,6 +2502,8 @@ export default {
   'Both': 'दोनों',
   'Weight means': 'वज़न का मतलब',
   'The weight of the one you hold. One arm, so it counts once.': 'हाथ में एक का वज़न। एक हाथ है, इसलिए एक बार गिना जाता है।',
+  'The weight of the one bell, held in both hands, so it counts once.': 'दोनों हाथों से पकड़े गए एक ही वज़न का भार, इसलिए यह एक बार गिना जाता है।',
+  'One bell, so the weight is the same either way: 40 means one 40.': 'सिर्फ़ एक वज़न है, इसलिए दोनों तरह से भार एक ही है: 40 मतलब एक 40 वाला।',
   'The weight of one, so 20 means 20 in each hand. Volume counts both.': 'एक का वज़न, यानी 20 मतलब हर हाथ में 20। वॉल्यूम दोनों को गिनता है।',
   'Both together, so 40 means two 20s.': 'दोनों मिलाकर, यानी 40 मतलब दो 20 वाले।',
   'Counted as you type it, the way it always was.': 'जैसा आप लिखते हैं वैसा ही गिना जाता है, हमेशा की तरह।',

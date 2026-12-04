@@ -2499,6 +2499,8 @@ export default {
   'Both': 'Обидві',
   'Weight means': 'Вага означає',
   'The weight of the one you hold. One arm, so it counts once.': 'Вага тієї, що в руці. Одна рука, тож рахується один раз.',
+  'The weight of the one bell, held in both hands, so it counts once.': 'Вага одного снаряда, який ти тримаєш обома руками, тому він рахується один раз.',
+  'One bell, so the weight is the same either way: 40 means one 40.': 'Один снаряд, тому вага однакова в обох випадках: 40 означає один на 40.',
   'The weight of one, so 20 means 20 in each hand. Volume counts both.': 'Вага однієї: 20 означає 20 у кожній руці. В обсяг ідуть обидві.',
   'Both together, so 40 means two 20s.': 'Обидві разом: 40 означає дві по 20.',
   'Counted as you type it, the way it always was.': 'Рахується так, як ти вводиш, як завжди.',
