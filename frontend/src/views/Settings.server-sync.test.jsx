@@ -22,6 +22,9 @@ const mocks = vi.hoisted(() => {
   state.signOutAll = vi.fn()
   state.shareExport = vi.fn(async () => {})
   state.dropKept = vi.fn(async () => true)
+  state.certificateAvailable = false
+  state.certificateStatus = vi.fn()
+  state.clearCertificate = vi.fn()
   state.snapshot = () => ({
     S: state.S, user: state.user, sync: state.sync, coachLocal: null,
     update: vi.fn(), replaceState: vi.fn(), setUser: vi.fn(), pullState: vi.fn(), pushState: vi.fn(), resetDemo: vi.fn(),
@@ -45,6 +48,7 @@ vi.mock('../store/useUI.js', () => {
 vi.mock('react-router-dom', () => ({ useNavigate: () => to => mocks.navs.push(to) }))
 vi.mock('../lib/api.js', () => ({
   api: vi.fn(() => Promise.resolve({})), webauthnOK: () => true, passkeyLogin: vi.fn(), passkeyRegister: vi.fn(), IS_ANDROID: false,
+  remoteAuth: () => mocks.sync?.server ? { base: mocks.sync.server } : null,
 }))
 vi.mock('../lib/push.js', () => ({ pushSupported: () => false, enablePush: vi.fn(), disablePush: vi.fn(), sendTestPush: vi.fn() }))
 vi.mock('../lib/wakelock.js', () => ({ wakeLockSupported: () => false }))
@@ -52,7 +56,16 @@ vi.mock('../lib/mobile.js', () => ({
   get MOBILE() { return mocks.MOBILE },
   isAndroid: () => Promise.resolve(false), shareExport: (...a) => mocks.shareExport(...a), syncReminder: vi.fn(),
 }))
-vi.mock('./MobileOnboarding.jsx', () => ({ ConnectSheet: props => <div className="connect" data-url={props.initialUrl ?? ''} data-again={String(!!props.again)} /> }))
+vi.mock('./MobileOnboarding.jsx', async importOriginal => ({
+  ...await importOriginal(),
+  ConnectSheet: props => <div className="connect" data-url={props.initialUrl ?? ''} data-again={String(!!props.again)} />,
+}))
+vi.mock('../lib/client-certificate.ts', async importOriginal => ({
+  ...await importOriginal(),
+  clientCertificateAvailable: () => mocks.certificateAvailable,
+  clientCertificateStatus: mocks.certificateStatus,
+  clearClientCertificate: mocks.clearCertificate,
+}))
 vi.mock('../sheets.jsx', () => ({
   starterPlanSheet: vi.fn(), confirmSheet: (...a) => mocks.confirmSheet(...a), importFromApp: vi.fn(),
   importFromHevy: vi.fn(), equipmentProfileSheet: vi.fn(), menuSheet: vi.fn(), askAddDeviceData: vi.fn(),
@@ -81,6 +94,9 @@ beforeEach(() => {
   mocks.sync = sync('ok', { lastSynced: Date.now() - 5 * 60000 })
   mocks.unsynced = { owed: false, count: 0 }
   mocks.kept = []
+  mocks.certificateAvailable = false
+  mocks.certificateStatus.mockReset().mockResolvedValue({ configured: true })
+  mocks.clearCertificate.mockReset().mockResolvedValue({ configured: false })
   mocks.sheets.length = 0
   mocks.navs.length = 0
   for (const f of [mocks.toast, mocks.confirmSheet, mocks.syncNow, mocks.disconnectServer, mocks.signOut, mocks.signOutAll, mocks.shareExport]) f.mockClear()
@@ -93,6 +109,21 @@ const buttonByText = (el, text) => [...el.querySelectorAll('button')].find(b => 
 const openSheet = (i = -1) => mount(mocks.sheets.at(i).render(() => {}))
 
 describe('Server & sync', () => {
+  it('lets Android clear the certificate for the paired address without changing Cloudflare Access or disconnecting', async () => {
+    mocks.certificateAvailable = true
+    const b = block(mount(<Settings page="account" />))
+    const cloudflare = rowByTitle(b, 'Cloudflare Access')
+    act(() => rowByTitle(b, 'Client certificate (mTLS)').click())
+    const sheet = openSheet()
+    await settle()
+    expect(sheet.textContent).toContain('Client certificate selected')
+    await act(async () => buttonByText(sheet, 'Clear client certificate').click())
+    expect(mocks.clearCertificate).toHaveBeenCalledWith(BASE)
+    expect(sheet.textContent).toContain('No client certificate selected')
+    expect(rowByTitle(b, 'Cloudflare Access')).toBe(cloudflare)
+    expect(mocks.disconnectServer).not.toHaveBeenCalled()
+  })
+
   it('a paired phone in step: server, account, "All synced" with the time, and Sync now reporting back', async () => {
     const page = mount(<Settings page="account" />)
     const b = block(page)
@@ -101,6 +132,7 @@ describe('Server & sync', () => {
     expect(rowByTitle(b, 'All synced').textContent).toContain('Last synced: 5 minutes ago')
     expect(rowByTitle(b, 'Disconnect')).toBeTruthy()          // the phone's own rows sit in the block
     expect(rowByTitle(b, 'Pair again')).toBeUndefined()       // nothing to fix
+    expect(rowByTitle(b, 'Client certificate (mTLS)')).toBeUndefined()
 
     await act(async () => { rowByTitle(b, 'Sync now').click() })
     expect(mocks.syncNow).toHaveBeenCalledTimes(1)

@@ -1,5 +1,19 @@
 // Indonesian UI strings. Keys are the English source strings (see lib/i18n.js).
 export default {
+  // Android client certificates
+  "No live client certificate requirements were received.": "Persyaratan sertifikat klien terbaru dari server tidak diterima.",
+  "No certificate was chosen. Check that Android has a certificate this server accepts.": "Tidak ada sertifikat yang dipilih. Pastikan Android memiliki sertifikat yang diterima server ini.",
+  "Couldn’t read this server’s client certificate requirements. Check the HTTPS address and try again.": "Persyaratan sertifikat klien dari server tidak dapat dibaca. Periksa alamat HTTPS, lalu coba lagi.",
+  "Choose without server filters": "Pilih tanpa filter server",
+  "Client certificate (mTLS)": "Sertifikat klien (mTLS)",
+  "Client certificate selected": "Sertifikat klien dipilih",
+  "No client certificate selected": "Belum ada sertifikat klien yang dipilih",
+  "Select client certificate": "Pilih sertifikat klien",
+  "Change client certificate": "Ganti sertifikat klien",
+  "Clear client certificate": "Hapus pilihan sertifikat klien",
+  "Enter an HTTPS server address first.": "Masukkan alamat server HTTPS terlebih dahulu.",
+  "Check the server address, TLS trust and client certificate, then try again.": "Periksa alamat server, kepercayaan TLS, dan sertifikat klien, lalu coba lagi.",
+  "Install a valid client certificate in Android settings, then try again.": "Instal sertifikat klien yang valid di setelan Android, lalu coba lagi.",
   // --- What's new after an update, and the update nudge ---
   "New in {0}": "Baru di {0}",
   "Shake your phone in December and the snow goes wild, like a snow globe.": "Guncang ponselmu di bulan Desember dan saljunya mengamuk, seperti di bola salju.",

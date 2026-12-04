@@ -1,5 +1,19 @@
 // Arabic UI strings. Keys are the English source strings (see lib/i18n.js).
 export default {
+  // Android client certificates
+  "No live client certificate requirements were received.": "لم تصل متطلبات شهادة العميل مباشرةً من الخادم.",
+  "No certificate was chosen. Check that Android has a certificate this server accepts.": "لم تُحدَّد شهادة. تأكّد من أن Android يحتوي على شهادة يقبلها هذا الخادم.",
+  "Couldn’t read this server’s client certificate requirements. Check the HTTPS address and try again.": "تعذّرت قراءة متطلبات شهادة العميل لهذا الخادم. تحقّق من عنوان HTTPS ثم حاول مجددًا.",
+  "Choose without server filters": "الاختيار دون تصفية حسب الخادم",
+  "Client certificate (mTLS)": "شهادة العميل (mTLS)",
+  "Client certificate selected": "تم اختيار شهادة عميل",
+  "No client certificate selected": "لم تُختر شهادة عميل",
+  "Select client certificate": "اختيار شهادة عميل",
+  "Change client certificate": "تغيير شهادة العميل",
+  "Clear client certificate": "إزالة اختيار شهادة العميل",
+  "Enter an HTTPS server address first.": "أدخل عنوان خادم HTTPS أولاً.",
+  "Check the server address, TLS trust and client certificate, then try again.": "تحقق من عنوان الخادم ومن موثوقية اتصال TLS وشهادة العميل، ثم حاول مجددًا.",
+  "Install a valid client certificate in Android settings, then try again.": "ثبّت شهادة عميل صالحة في إعدادات Android، ثم حاول مجددًا.",
   // --- What's new after an update, and the update nudge ---
   "New in {0}": "الجديد في {0}",
   "Shake your phone in December and the snow goes wild, like a snow globe.": "هزّ هاتفك في ديسمبر وسيجنّ الثلج، تمامًا مثل كرة الثلج.",

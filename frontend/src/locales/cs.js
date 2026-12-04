@@ -1,5 +1,19 @@
 // Czech UI strings. Keys are the English source strings (see lib/i18n.js).
 export default {
+  // Android client certificates
+  "No live client certificate requirements were received.": "Ze serveru se nepodařilo získat aktuální požadavky na klientský certifikát.",
+  "No certificate was chosen. Check that Android has a certificate this server accepts.": "Nebyl vybrán žádný certifikát. Zkontroluj, zda má Android certifikát, který tento server přijímá.",
+  "Couldn’t read this server’s client certificate requirements. Check the HTTPS address and try again.": "Nepodařilo se zjistit požadavky serveru na klientský certifikát. Zkontroluj adresu HTTPS a zkus to znovu.",
+  "Choose without server filters": "Vybrat bez filtrů serveru",
+  "Client certificate (mTLS)": "Klientský certifikát (mTLS)",
+  "Client certificate selected": "Klientský certifikát je vybrán",
+  "No client certificate selected": "Není vybrán žádný klientský certifikát",
+  "Select client certificate": "Vybrat klientský certifikát",
+  "Change client certificate": "Změnit klientský certifikát",
+  "Clear client certificate": "Zrušit výběr klientského certifikátu",
+  "Enter an HTTPS server address first.": "Nejprve zadej adresu HTTPS serveru.",
+  "Check the server address, TLS trust and client certificate, then try again.": "Zkontroluj adresu serveru, důvěryhodnost TLS a klientský certifikát a zkus to znovu.",
+  "Install a valid client certificate in Android settings, then try again.": "V nastavení Androidu nainstaluj platný klientský certifikát a zkus to znovu.",
   // --- What's new after an update, and the update nudge ---
   "New in {0}": "Novinky ve {0}",
   "Shake your phone in December and the snow goes wild, like a snow globe.": "Zatřes v prosinci telefonem a sníh se rozběsní jako ve sněžítku.",

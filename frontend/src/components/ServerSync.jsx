@@ -13,9 +13,10 @@ import { offlineBuild } from '../lib/build-caps.js'
 import { syncMedia } from '../lib/media-sync.js'
 import { DEMO } from '../lib/demo.js'
 import { askAddDeviceData, menuSheet, confirmSheet } from '../sheets.jsx'
-import { ConnectSheet, CfAccessSheet } from '../views/MobileOnboarding.jsx'
+import { ClientCertificateSheet, ConnectSheet, CfAccessSheet } from '../views/MobileOnboarding.jsx'
 import { passwordOn, openPasswordSignIn } from './PasswordAuth.jsx'
 import { Section, Row, Button } from './ui.jsx'
+import { clientCertificateAvailable, clientCertificateConnectionError } from '../lib/client-certificate.ts'
 
 const ui = () => useUI.getState()
 const toast = m => ui().toast(m)
@@ -83,6 +84,10 @@ export function connectionView(sync, { mobile = MOBILE, online = isOnline(), off
         banner: sync.pending ? t('Offline. Your changes are saved on this device and sync when you’re back online.') : t('Offline. Showing the last copy synced with the server.'),
       }
     case 'error':
+      if (err.code === 'client-certificate') {
+        const message = clientCertificateConnectionError().message
+        return { tone: 'bad', icon: 'lock', action: 'retry', line: message, banner: message }
+      }
       // Cloudflare Access in front of the server said no (#1529): its token, not the server.
       if (err.code === 'cf-access') return { tone: 'bad', icon: 'lock', action: 'retry', line: t('Cloudflare Access refused the request'), banner: mobile ? t('Cloudflare Access in front of your server refused this phone. Check the service token under Cloudflare Access. Your changes are kept here.') : t('Cloudflare Access in front of your server refused this browser. Reload the page to sign in again. Your changes are kept here.') }
       return err.code === 'bad-response'
@@ -123,10 +128,13 @@ export async function syncNowWithToast() {
 // the address it had where it still has one. The same account merges what the phone kept.
 export function pairAgain() {
   const server = useStore.getState().sync?.server || ''
-  ui().openSheet(close => <ConnectSheet close={close} initialUrl={server} again />)
+  openConnection({ initialUrl: server, again: true })
 }
 export function connectServer() {
-  ui().openSheet(close => <ConnectSheet close={close} />)
+  openConnection({})
+}
+function openConnection(props) {
+  const sheet = ui().openSheet(close => <ConnectSheet {...props} close={close} lock={value => sheet.lock(value)} />)
 }
 
 // A browser whose session ended, or a guest: the passkey sign-in, and the same account merges
@@ -278,6 +286,9 @@ export function ServerSyncSection({ children }) {
     <Row icon="reset" iconTint="var(--acc)" title={busy ? t('Syncing…') : t('Sync now')} onClick={now} />
     {MOBILE && <Row icon="key" iconTint="var(--orange)" title={t('Cloudflare Access')} accessory="chevron"
       onClick={() => ui().openSheet(close => <CfAccessSheet close={close} server={sync.server || ''} />)} />}
+    {clientCertificateAvailable() && sync.server?.startsWith('https://') &&
+      <Row icon="key" title={t('Client certificate (mTLS)')} accessory="chevron"
+        onClick={() => ui().openSheet(close => <ClientCertificateSheet close={close} server={sync.server} />, { locked: true })} />}
     {sync.status === 'auth' && (MOBILE
       ? <Row icon="qr" iconTint="var(--indigo)" title={t('Pair again')} subtitle={t('Your changes are kept here, and merged into your account once it is paired again.')} accessory="chevron" onClick={pairAgain} />
       : canSignIn() && <Row icon={pwOn() ? 'person' : 'fingerprint'} iconTint="var(--blue)" title={pwOn() ? t('Sign in') : t('Sign in with passkey')} subtitle={t('Your changes are kept here, and merged into your account once you are signed in again.')} accessory="chevron" onClick={signInAgain} />)}

@@ -1,5 +1,19 @@
 // Turkish UI strings. Keys are the English source strings (see lib/i18n.js).
 export default {
+  // Android client certificates
+  "No live client certificate requirements were received.": "Sunucunun güncel istemci sertifikası gereksinimleri alınamadı.",
+  "No certificate was chosen. Check that Android has a certificate this server accepts.": "Sertifika seçilmedi. Android’de bu sunucunun kabul ettiği bir sertifika olduğunu kontrol et.",
+  "Couldn’t read this server’s client certificate requirements. Check the HTTPS address and try again.": "Sunucunun istemci sertifikası gereksinimleri okunamadı. HTTPS adresini kontrol edip yeniden dene.",
+  "Choose without server filters": "Sunucu filtreleri olmadan seç",
+  "Client certificate (mTLS)": "İstemci sertifikası (mTLS)",
+  "Client certificate selected": "İstemci sertifikası seçildi",
+  "No client certificate selected": "İstemci sertifikası seçilmedi",
+  "Select client certificate": "İstemci sertifikası seç",
+  "Change client certificate": "İstemci sertifikasını değiştir",
+  "Clear client certificate": "İstemci sertifikası seçimini temizle",
+  "Enter an HTTPS server address first.": "Önce bir HTTPS sunucu adresi gir.",
+  "Check the server address, TLS trust and client certificate, then try again.": "Sunucu adresini, TLS güven ayarlarını ve istemci sertifikasını kontrol edip yeniden dene.",
+  "Install a valid client certificate in Android settings, then try again.": "Android ayarlarından geçerli bir istemci sertifikası yükleyip yeniden dene.",
   // --- What's new after an update, and the update nudge ---
   "New in {0}": "{0} sürümünde yeni",
   "Shake your phone in December and the snow goes wild, like a snow globe.": "Aralıkta telefonunu salla, kar tıpkı bir kar küresindeki gibi çılgına dönsün.",

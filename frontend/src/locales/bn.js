@@ -1,5 +1,19 @@
 // Bengali UI strings. Keys are the English source strings (see lib/i18n.js).
 export default {
+  // Android client certificates
+  "No live client certificate requirements were received.": "সার্ভার থেকে ক্লায়েন্ট সার্টিফিকেটের বর্তমান শর্ত পাওয়া যায়নি।",
+  "No certificate was chosen. Check that Android has a certificate this server accepts.": "কোনো সার্টিফিকেট বেছে নেওয়া হয়নি। Android-এ এই সার্ভারের গ্রহণযোগ্য সার্টিফিকেট আছে কি না দেখুন।",
+  "Couldn’t read this server’s client certificate requirements. Check the HTTPS address and try again.": "সার্ভারের ক্লায়েন্ট সার্টিফিকেটের শর্ত জানা যায়নি। HTTPS ঠিকানা যাচাই করে আবার চেষ্টা করুন।",
+  "Choose without server filters": "সার্ভারের শর্ত ছাড়াই নির্বাচন করুন",
+  "Client certificate (mTLS)": "ক্লায়েন্ট সার্টিফিকেট (mTLS)",
+  "Client certificate selected": "ক্লায়েন্ট সার্টিফিকেট নির্বাচন করা হয়েছে",
+  "No client certificate selected": "কোনো ক্লায়েন্ট সার্টিফিকেট নির্বাচন করা হয়নি",
+  "Select client certificate": "ক্লায়েন্ট সার্টিফিকেট নির্বাচন করুন",
+  "Change client certificate": "ক্লায়েন্ট সার্টিফিকেট বদলান",
+  "Clear client certificate": "ক্লায়েন্ট সার্টিফিকেটের নির্বাচন মুছুন",
+  "Enter an HTTPS server address first.": "প্রথমে একটি HTTPS সার্ভারের ঠিকানা লিখুন।",
+  "Check the server address, TLS trust and client certificate, then try again.": "সার্ভারের ঠিকানা, TLS-এর বিশ্বাসযোগ্যতা ও ক্লায়েন্ট সার্টিফিকেট যাচাই করে আবার চেষ্টা করুন।",
+  "Install a valid client certificate in Android settings, then try again.": "Android সেটিংসে একটি বৈধ ক্লায়েন্ট সার্টিফিকেট ইনস্টল করে আবার চেষ্টা করুন।",
   // --- What's new after an update, and the update nudge ---
   "New in {0}": "{0}-এ নতুন",
   "Shake your phone in December and the snow goes wild, like a snow globe.": "ডিসেম্বরে ফোন ঝাঁকান, আর তুষার স্নো গ্লোবের মতো পাগলের মতো ঘুরবে।",

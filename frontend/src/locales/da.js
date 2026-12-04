@@ -1,6 +1,20 @@
 // Danish UI strings. Keys are the English source strings (see lib/i18n.js).
 // Started by @jonasdkgit (#1039); the strings the app learnt since were filled in by the maintainer.
 export default {
+  // Android client certificates
+  "No live client certificate requirements were received.": "Der kom ingen aktuelle krav til klientcertifikatet fra serveren.",
+  "No certificate was chosen. Check that Android has a certificate this server accepts.": "Der blev ikke valgt et certifikat. Kontrollér, at Android har et certifikat, som serveren accepterer.",
+  "Couldn’t read this server’s client certificate requirements. Check the HTTPS address and try again.": "Kunne ikke læse serverens krav til klientcertifikatet. Kontrollér HTTPS-adressen, og prøv igen.",
+  "Choose without server filters": "Vælg uden serverfiltre",
+  "Client certificate (mTLS)": "Klientcertifikat (mTLS)",
+  "Client certificate selected": "Klientcertifikat valgt",
+  "No client certificate selected": "Intet klientcertifikat valgt",
+  "Select client certificate": "Vælg klientcertifikat",
+  "Change client certificate": "Skift klientcertifikat",
+  "Clear client certificate": "Fjern valget af klientcertifikat",
+  "Enter an HTTPS server address first.": "Indtast først en HTTPS-serveradresse.",
+  "Check the server address, TLS trust and client certificate, then try again.": "Kontrollér serveradressen, TLS-tilliden og klientcertifikatet, og prøv igen.",
+  "Install a valid client certificate in Android settings, then try again.": "Installér et gyldigt klientcertifikat i Android-indstillingerne, og prøv igen.",
   // --- What's new after an update, and the update nudge ---
   "New in {0}": "Nyt i {0}",
   "Shake your phone in December and the snow goes wild, like a snow globe.": "Ryst telefonen i december, og sneen går amok, som i en snekugle.",

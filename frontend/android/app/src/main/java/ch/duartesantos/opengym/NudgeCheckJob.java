@@ -54,7 +54,8 @@ public class NudgeCheckJob extends JobService {
             for (JSONObject entry : NudgeCheck.upcoming(config, now)) {
                 if (entry.optLong("at") - now > 12 * 3_600_000L) break;
                 String date = entry.optString("date", "");
-                JSONObject answer = ask(server, date, headers);
+                JSONObject answer = ask(ctx, server, date, headers);
+                if (Thread.currentThread().isInterrupted()) return;
                 List<Integer> ids = NudgeCheck.idsToCancel(entry, answer);
                 if (!ids.isEmpty()) NudgeCheck.cancelScheduled(ctx, ids);
                 if (answer != null && Boolean.TRUE.equals(answer.opt("done"))) settled.add(date);
@@ -71,11 +72,11 @@ public class NudgeCheckJob extends JobService {
     }
 
     /** The server's answer, or null for anything that is not a 200 with JSON. */
-    private static JSONObject ask(String server, String date, JSONObject headers) {
+    private static JSONObject ask(Context context, String server, String date, JSONObject headers) {
         HttpURLConnection c = null;
         try {
             URL url = new URL(server + "/api/nudge-check?date=" + URLEncoder.encode(date, "UTF-8"));
-            c = (HttpURLConnection) url.openConnection();
+            c = ClientCertificateConnection.open(context, server, url);
             c.setConnectTimeout(15_000);
             c.setReadTimeout(15_000);
             if (headers != null) {
@@ -91,6 +92,9 @@ public class NudgeCheckJob extends JobService {
                 for (int n; (n = in.read(buf)) > 0 && out.size() < 4096; ) out.write(buf, 0, n);
                 return new JSONObject(out.toString(StandardCharsets.UTF_8.name()));
             }
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            return null;
         } catch (Exception e) {
             return null;
         } finally {

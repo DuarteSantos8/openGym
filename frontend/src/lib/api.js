@@ -3,6 +3,7 @@ import { t } from './i18n-core.js'
 import { MOBILE } from './mobile.js'
 import { appBase } from './app-base.js'
 import { nativeFetch, inAndroidApp } from './capacitor-fetch.js'
+import { chooseClientCertificate, clientCertificateStatus, clientCertificateConnectionError } from './client-certificate.ts'
 
 export const IS_APPLE = /iPhone|iPad|iPod|Macintosh/.test(navigator.userAgent)
 export const IS_ANDROID = /Android/.test(navigator.userAgent)
@@ -77,13 +78,13 @@ export async function api(path, opts) {
 // One exchange, bounded by `ms`. No status on the timeout, like a fetch that failed outright: to
 // the store both mean the server could not be reached, and the device says it is offline instead
 // of waiting forever.
-async function request(url, init, ms) {
+async function request(url, init, ms, send = transport) {
   const ctl = typeof AbortController === 'function' ? new AbortController() : null
   let timer = null
   const expired = new Promise((_, reject) => {
     if (ms > 0) timer = setTimeout(() => { if (ctl) ctl.abort(); reject(failure(t('The server did not answer in time.'), 'timeout')) }, ms)
   })
-  const answer = exchange(url, ctl ? Object.assign({}, init, { signal: ctl.signal }) : init)
+  const answer = exchange(url, ctl ? Object.assign({}, init, { signal: ctl.signal }) : init, send)
   answer.catch(() => {})   // it may still settle after the timeout has answered; nobody is listening then
   try { return await Promise.race([answer, expired]) }
   finally { clearTimeout(timer) }
@@ -102,14 +103,24 @@ async function request(url, init, ms) {
 // any kind, or an abort, stands.
 const viaNative = new Set()
 export const _viaNativeForTests = viaNative
+// If the bridge cannot confirm its state, use the WebView and fail closed on a fallback.
+const certificatePolicy = url => clientCertificateStatus(url).catch(() => ({ configured: true }))
+const webViewOnly = policy => policy.configured || policy.challenged
 async function transport(url, opts) {
   const { gzip, ...init } = opts || {}
   const origin = /^https?:\/\//i.test(url) ? originOf(url) : ''
-  if (origin && viaNative.has(origin)) return nativeFetch(url, init)
+  const policy = await certificatePolicy(origin)
+  if (init.signal?.aborted) throw new DOMException('Aborted', 'AbortError')
+  if (origin && viaNative.has(origin) && !webViewOnly(policy) && !policy.pairing) return nativeFetch(url, init)
   try {
-    return await fetch(url, gzip ? await gzipInit(init) : init)
+    const request = gzip ? await gzipInit(init) : init
+    return await fetch(url, webViewOnly(policy) || policy.pairing ? { ...request, redirect: 'error' } : request)
   } catch (e) {
-    if (!origin || e?.name === 'AbortError' || init?.signal?.aborted || !(await inAndroidApp())) throw e
+    if (!origin || e?.name === 'AbortError' || init?.signal?.aborted) throw e
+    const android = await inAndroidApp()
+    const current = await certificatePolicy(origin)
+    if (webViewOnly(policy) || webViewOnly(current)) throw clientCertificateConnectionError(current.problem)
+    if (!android || init?.signal?.aborted) throw e
     let r
     try { r = await nativeFetch(url, init) } catch { throw e }   // unreachable both ways: the WebView's error explains it
     viaNative.add(origin)
@@ -142,8 +153,8 @@ export function cfAccessRefusal(r, body) {
   return !!(header(r, 'cf-ray') || header(r, 'cf-access-domain') || /cloudflareaccess/i.test(header(r, 'www-authenticate')))
 }
 
-async function exchange(url, init) {
-  const r = await transport(url, init)
+async function exchange(url, init, send) {
+  const r = await send(url, init)
   let data
   let parsed = true
   try { data = await r.json() } catch { parsed = false }
@@ -151,6 +162,9 @@ async function exchange(url, init) {
   // Cloudflare Access at the edge, not openGym, said no (#1529): it was shown as a plain server
   // error, or as "not openGym" for its login page. Its own words say what to look at.
   if (cfAccessRefusal(r, body)) throw failure(t('Cloudflare Access refused the request'), 'cf-access', r.status)
+  if (!body && !r.ok && [400, 495, 496].includes(r.status) && webViewOnly(await certificatePolicy(url))) {
+    throw clientCertificateConnectionError()
+  }
   // The body rides along on the error: a 409 from /api/data carries the server's document.
   if (!r.ok) { const e = new Error(refusal(r.status, body)); e.status = r.status; e.data = body || {}; throw e }
   if (!body) throw failure(t('The server answered with something other than openGym data.'), 'bad-response', r.status)
@@ -190,6 +204,8 @@ const timedOut = () => failure(t('The server did not answer in time.'), 'timeout
  */
 export async function apiBlob(path, { expectSize, idleMs = 30000, fetchImpl = globalThis.fetch } = {}) {
   if (MOBILE && !remoteBase) throw notPaired()
+  const url = mediaUrl(path)
+  const headers = mediaHeaders()
   const max = typeof expectSize === 'number' && expectSize >= 0 ? expectSize + 1024 : Infinity
   const ctl = typeof AbortController === 'function' ? new AbortController() : null
   let timer = null
@@ -205,10 +221,12 @@ export async function apiBlob(path, { expectSize, idleMs = 30000, fetchImpl = gl
   const orStall = p => { p.catch(() => {}); return Promise.race([p, stall]) }
   arm()
   try {
-    const r = await orStall(fetchImpl(mediaUrl(path), { headers: mediaHeaders(), cache: 'no-store', ...(ctl ? { signal: ctl.signal } : {}) }))
+    const policy = await orStall(certificatePolicy(url))
+    if (idle) throw timedOut()
+    const r = await orStall(fetchImpl(url, { headers, cache: 'no-store', ...(ctl ? { signal: ctl.signal } : {}), ...(webViewOnly(policy) ? { redirect: 'error' } : {}) }))
     if (!r.ok) {
       let body = null
-      try { body = await r.json() } catch { /* not JSON: a proxy's page */ }
+      try { body = await orStall(r.json()) } catch { if (idle) throw timedOut() /* otherwise a proxy's page */ }
       throw Object.assign(new Error(refusal(r.status, body)), { status: r.status, code: (body && body.code) || 'http', data: body || {} })
     }
     const announced = Number(r.headers?.get?.('content-length'))
@@ -237,50 +255,101 @@ export async function apiBlob(path, { expectSize, idleMs = 30000, fetchImpl = gl
 }
 
 /**
- * PUT a file (XMLHttpRequest, because only it reports upload progress). `mime` is the type the
+ * PUT a file (XMLHttpRequest for upload progress, or fetch to refuse redirects with mTLS). `mime` is the type the
  * MediaRef records, sent explicitly — a Blob read back from a phone's file carries whatever the
  * local server guessed. Resolves with the server's JSON answer. Rejects with { status, code }:
  * the server's own code on a refusal, plus `retryAfter` on a 429; 'proxy-too-large' for a 413
  * that is not the API's JSON (nginx's client_max_body_size, Cloudflare's 100 MB); 'timeout' after
- * `idleMs` without progress; no status at all when the network failed.
+ * `idleMs` without progress (mTLS adds a size allowance since fetch has no upload progress);
+ * no status at all when the network failed or `signal` canceled the upload.
  */
-export function apiUpload(path, blob, mime, { onProgress, idleMs = 60000, XHR = globalThis.XMLHttpRequest, headers = null } = {}) {
-  if (MOBILE && !remoteBase) return Promise.reject(notPaired())
-  return new Promise((resolve, reject) => {
-    const xhr = new XHR()
-    let timer = null
-    let idle = false
-    const arm = () => { clearTimeout(timer); timer = setTimeout(() => { idle = true; xhr.abort() }, idleMs) }
-    xhr.open('PUT', mediaUrl(path))
-    xhr.setRequestHeader('Content-Type', mime)
-    for (const [k, v] of Object.entries(mediaHeaders())) xhr.setRequestHeader(k, v)
-    // The account the upload is meant for (GHSA-699c-6p5r-q574), and anything else the caller adds.
-    if (headers) for (const [k, v] of Object.entries(headers)) xhr.setRequestHeader(k, v)
-    if (xhr.upload) xhr.upload.onprogress = e => { arm(); if (onProgress && e.lengthComputable) onProgress(e.loaded, e.total) }
-    xhr.onprogress = arm
-    xhr.onload = () => {
-      clearTimeout(timer)
-      let body = null
-      try { body = JSON.parse(xhr.responseText) } catch { /* not JSON */ }
-      if (body && typeof body !== 'object') body = null
-      if (xhr.status >= 200 && xhr.status < 300) {
-        if (body) resolve(body)
-        else reject(failure(t('The server answered with something other than openGym data.'), 'bad-response', xhr.status))
-        return
-      }
-      if (xhr.status === 413 && !body) { reject(failure('HTTP 413', 'proxy-too-large', 413)); return }
-      const e = Object.assign(new Error(refusal(xhr.status, body)), { status: xhr.status, code: (body && body.code) || 'http', data: body || {} })
-      if (xhr.status === 429) {
-        const header = Number(xhr.getResponseHeader && xhr.getResponseHeader('Retry-After'))
-        e.retryAfter = Number(body && body.retryAfter) || (Number.isFinite(header) && header > 0 ? header : 60)
-      }
-      reject(e)
-    }
-    xhr.onerror = () => { clearTimeout(timer); reject(Object.assign(new Error('network'), { code: 'network' })) }
-    xhr.onabort = () => { clearTimeout(timer); reject(idle ? timedOut() : Object.assign(new Error('aborted'), { code: 'network' })) }
-    arm()
-    xhr.send(blob)
+export async function apiUpload(path, blob, mime, { onProgress, idleMs = 60000, XHR = globalThis.XMLHttpRequest, headers = null, signal } = {}) {
+  if (MOBILE && !remoteBase) throw notPaired()
+  const abortedUpload = () => failure('aborted', 'network')
+  if (signal?.aborted) throw abortedUpload()
+  const url = mediaUrl(path)
+  const authHeaders = mediaHeaders()
+  const ctl = new AbortController()
+  let xhr = null
+  let timer = null
+  let abortError
+  const interrupted = new Promise((_, reject) => {
+    ctl.signal.addEventListener('abort', () => reject(abortError), { once: true })
   })
+  const orAbort = promise => Promise.race([promise, interrupted])
+  const abort = error => {
+    if (ctl.signal.aborted) return
+    abortError = error
+    ctl.abort()
+    xhr?.abort()
+  }
+  const cancel = () => abort(abortedUpload())
+  const arm = (ms = idleMs) => {
+    clearTimeout(timer)
+    if (!ctl.signal.aborted) timer = setTimeout(() => abort(timedOut()), ms)
+  }
+  signal?.addEventListener('abort', cancel, { once: true })
+  arm()
+  try {
+    const policy = await orAbort(certificatePolicy(url))
+    if (ctl.signal.aborted) throw abortError
+    if (webViewOnly(policy)) {
+      // XHR follows redirects, including a downgrade to HTTP. fetch can refuse them before
+      // sending the file again, and reports completion instead of per-byte upload progress.
+      arm(idleMs + Math.ceil(blob.size / 65536) * 1000)
+      const requestHeaders = { 'Content-Type': mime, ...authHeaders, ...headers }
+      try {
+        const r = await orAbort(fetch(url, { method: 'PUT', headers: requestHeaders, body: blob, redirect: 'error', signal: ctl.signal }))
+        const text = await orAbort(r.text())
+        if (ctl.signal.aborted) throw abortError
+        const answer = uploadAnswer(r.status, text, r.headers.get('Retry-After'))
+        onProgress?.(blob.size, blob.size)
+        return answer
+      } catch (e) {
+        if (ctl.signal.aborted) throw abortError
+        if (e instanceof TypeError) throw clientCertificateConnectionError()
+        throw e
+      }
+    }
+    return await orAbort(new Promise((resolve, reject) => {
+      xhr = new XHR()
+      xhr.open('PUT', url)
+      xhr.setRequestHeader('Content-Type', mime)
+      for (const [k, v] of Object.entries(authHeaders)) xhr.setRequestHeader(k, v)
+      // The account the upload is meant for (GHSA-699c-6p5r-q574), and anything else the caller adds.
+      if (headers) for (const [k, v] of Object.entries(headers)) xhr.setRequestHeader(k, v)
+      if (xhr.upload) xhr.upload.onprogress = e => { arm(); if (onProgress && e.lengthComputable) onProgress(e.loaded, e.total) }
+      xhr.onprogress = () => arm()
+      xhr.onload = () => {
+        try { resolve(uploadAnswer(xhr.status, xhr.responseText, xhr.getResponseHeader?.('Retry-After'))) }
+        catch (e) { reject(e) }
+      }
+      xhr.onerror = () => reject(failure('network', 'network'))
+      xhr.onabort = () => reject(abortError || abortedUpload())
+      arm()
+      xhr.send(blob)
+    }))
+  } finally {
+    clearTimeout(timer)
+    signal?.removeEventListener('abort', cancel)
+  }
+}
+
+function uploadAnswer(status, text, retryAfter) {
+  let body = null
+  try { body = JSON.parse(text) } catch { /* not JSON: a proxy's page */ }
+  if (body && typeof body !== 'object') body = null
+  if (status >= 200 && status < 300) {
+    if (body) return body
+    throw failure(t('The server answered with something other than openGym data.'), 'bad-response', status)
+  }
+  if (status === 413 && !body) throw failure('HTTP 413', 'proxy-too-large', 413)
+  const e = Object.assign(new Error(refusal(status, body)), { status, code: body?.code || 'http', data: body || {} })
+  if (status === 429) {
+    const seconds = Number(retryAfter)
+    e.retryAfter = Number(body?.retryAfter) || (Number.isFinite(seconds) && seconds > 0 ? seconds : 60)
+  }
+  throw e
 }
 
 // "Failed to fetch" is all the WebView says when pairing never got an answer (#329), and it says
@@ -301,8 +370,11 @@ async function healthAnswer(base, ms) {
   const ctl = typeof AbortController === 'function' ? new AbortController() : null
   let timer = null
   try {
+    const policy = await certificatePolicy(base)
+    const url = base + '/api/health'
+    const init = { method: 'GET', headers: { Accept: 'application/json' }, ...(ctl ? { signal: ctl.signal } : {}) }
     const res = await Promise.race([
-      nativeFetch(base + '/api/health', { method: 'GET', headers: { Accept: 'application/json' }, ...(ctl ? { signal: ctl.signal } : {}) }),
+      webViewOnly(policy) ? fetch(url, { ...init, redirect: 'error' }) : nativeFetch(url, init),
       new Promise((_, reject) => { timer = setTimeout(() => { if (ctl) ctl.abort(); reject(new Error('timeout')) }, ms) }),
     ])
     const text = await res.text()
@@ -319,7 +391,7 @@ async function healthAnswer(base, ms) {
 }
 /** The Android app's own error for a server it cannot reach, in the system's words; '' elsewhere. */
 async function nativeWhy(base, ms) {
-  if (!(await inAndroidApp())) return ''
+  if (!(await inAndroidApp()) || webViewOnly(await certificatePolicy(base))) return ''
   let timer = null
   try {
     await Promise.race([
@@ -332,6 +404,7 @@ async function nativeWhy(base, ms) {
   } finally { clearTimeout(timer) }
 }
 async function whyUnreachable(base, ms) {
+  if (webViewOnly(await certificatePolicy(base))) return clientCertificateConnectionError()
   let reached = false
   const ctl = typeof AbortController === 'function' ? new AbortController() : null
   let timer = null
@@ -428,9 +501,23 @@ export async function oidcRedeem(serverBase, code, verifier) {
 
 // What a server offers before this phone is connected to it (the provider button on the
 // connect sheet). null when it cannot be read: the pairing code still works then.
-export async function serverConfig(serverBase) {
-  try { return await request(serverBase + '/api/config', { headers: accessFor(serverBase) }, 8000) }
+export async function serverConfig(serverBase, { isolated = false } = {}) {
+  const send = isolated ? (url, init) => nativeFetch(url, { ...init, redirect: 'error' }, { nativeOnly: true }) : undefined
+  try { return await request(serverBase + '/api/config', { headers: accessFor(serverBase) }, 8000, send) }
   catch { return null }
+}
+
+export function probeClientCertificateHealth(serverBase, signal) {
+  const url = new URL(serverBase)
+  url.pathname = url.pathname.replace(/\/+$/, '') + '/api/health'
+  url.search = ''
+  url.hash = ''
+  // The WebView must see the TLS challenge. Avoid redirects, native HTTP, and auth headers.
+  return fetch(url.href, { redirect: 'error', cache: 'no-store', signal })
+}
+
+export function selectClientCertificate(serverBase, options) {
+  return chooseClientCertificate(serverBase, signal => probeClientCertificateHealth(serverBase, signal), options)
 }
 
 const bufToB64u = buf => btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '')

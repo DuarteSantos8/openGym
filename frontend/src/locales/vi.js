@@ -1,5 +1,19 @@
 // Vietnamese UI strings. Generated for openGym.
 export default {
+  // Android client certificates
+  "No live client certificate requirements were received.": "Không nhận được yêu cầu hiện tại của máy chủ về chứng chỉ máy khách.",
+  "No certificate was chosen. Check that Android has a certificate this server accepts.": "Chưa chọn chứng chỉ. Hãy kiểm tra xem Android có chứng chỉ mà máy chủ này chấp nhận hay không.",
+  "Couldn’t read this server’s client certificate requirements. Check the HTTPS address and try again.": "Không đọc được yêu cầu của máy chủ đối với chứng chỉ máy khách. Kiểm tra địa chỉ HTTPS rồi thử lại.",
+  "Choose without server filters": "Chọn mà không dùng bộ lọc của máy chủ",
+  "Client certificate (mTLS)": "Chứng chỉ máy khách (mTLS)",
+  "Client certificate selected": "Đã chọn chứng chỉ máy khách",
+  "No client certificate selected": "Chưa chọn chứng chỉ máy khách",
+  "Select client certificate": "Chọn chứng chỉ máy khách",
+  "Change client certificate": "Đổi chứng chỉ máy khách",
+  "Clear client certificate": "Bỏ chọn chứng chỉ máy khách",
+  "Enter an HTTPS server address first.": "Hãy nhập địa chỉ máy chủ HTTPS trước.",
+  "Check the server address, TLS trust and client certificate, then try again.": "Kiểm tra địa chỉ máy chủ, thiết lập tin cậy TLS và chứng chỉ máy khách rồi thử lại.",
+  "Install a valid client certificate in Android settings, then try again.": "Cài chứng chỉ máy khách hợp lệ trong phần cài đặt Android rồi thử lại.",
   // --- What's new after an update, and the update nudge ---
   "New in {0}": "Có gì mới trong {0}",
   "Shake your phone in December and the snow goes wild, like a snow globe.": "Lắc điện thoại vào tháng Mười Hai và tuyết sẽ quay cuồng như trong quả cầu tuyết.",

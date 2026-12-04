@@ -13,10 +13,13 @@
 // signal, and a response with ok/status/text()/json().
 import { logRequest } from './net-log.js'
 
-export async function nativeFetch(url, init = {}) {
+export async function nativeFetch(url, init = {}, { nativeOnly = false } = {}) {
   let cap = null
   try { cap = await import('@capacitor/core') } catch { /* not a Capacitor build */ }
-  if (!cap || !cap.Capacitor || !cap.Capacitor.isNativePlatform()) return fetch(url, init)
+  if (!cap?.Capacitor?.isNativePlatform()) {
+    if (nativeOnly) throw new Error('Native HTTP is unavailable')
+    return fetch(url, init)
+  }
   // Past the WebView, so the page's own wrappers never see it: Settings → Network log (lib/net-log.js).
   logRequest(url, { method: init.method || 'GET', via: 'native' })
 
@@ -29,8 +32,10 @@ export async function nativeFetch(url, init = {}) {
   // whenever both are present. Give that single timer the full transport budget; Android keeps
   // the two phases separate and can still fail a dead connection quickly.
   const connectTimeout = cap.Capacitor.getPlatform() === 'ios' ? readTimeout : 30000
+  if (init.signal?.aborted) throw new DOMException('Aborted', 'AbortError')
   const request = cap.CapacitorHttp.request({
     url, method: init.method || 'GET', headers, data,
+    ...(init.redirect === 'error' ? { disableRedirects: true } : {}),
     // The read timeout is not the job timeout: that is the AbortSignal's job (see abortOf),
     // and coach-local.js derives it from the provider. This only has to be longer than any
     // job may legitimately run, so a local model on a laptop is never cut off by the transport.
