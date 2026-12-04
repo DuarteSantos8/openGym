@@ -12,6 +12,13 @@ import { spawn } from 'node:child_process'
 import { fileURLToPath } from 'node:url'
 import { Client } from '@modelcontextprotocol/sdk/client/index.js'
 import { StreamableHTTPClientTransport } from '@modelcontextprotocol/sdk/client/streamableHttp.js'
+import { createToken } from '../../api/tokens.js'
+
+const listenOnLoopback = async srv => {
+  await new Promise(resolve => srv.listen(0, '127.0.0.1', resolve))
+  return `http://127.0.0.1:${srv.address().port}`
+}
+const closeServer = srv => new Promise((resolve, reject) => srv.close(err => err ? reject(err) : resolve()))
 
 const API = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', '..', 'api')
 const HAVE_API = fs.existsSync(path.join(API, 'node_modules', '@simplewebauthn', 'server'))
@@ -33,7 +40,7 @@ const DOC = name => ({
   coach: { chat: [{ text: 'private' }] }, _rev: 5, _wid: 'w-seed', _ts: 1000,
 })
 
-let child, dataDir, apiBase, mcp, mcpUrl, log = ''
+let child, dataDir, apiBase, mcp, mcpUrl, expiredToken, log = ''
 const stored = uid => JSON.parse(fs.readFileSync(path.join(dataDir, `state-${uid}.json`), 'utf8'))
 async function makeToken(uid, scopes) {
   const r = await fetch(apiBase + '/api/tokens', { method: 'POST', headers: { Cookie: cookie(uid), 'Sec-Fetch-Site': 'same-origin', 'Content-Type': 'application/json' }, body: JSON.stringify({ name: 'test', scopes }) })
@@ -49,14 +56,19 @@ const call = async (client, name, args = {}) => {
   const text = r.content[0].text
   return r.isError ? { error: text } : JSON.parse(text)
 }
-const post = (headers, body = { jsonrpc: '2.0', id: 1, method: 'tools/list' }) =>
-  fetch(mcpUrl, { method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json, text/event-stream', ...headers }, body: JSON.stringify(body) })
+const post = (headers, url = mcpUrl) =>
+  fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json, text/event-stream', ...headers }, body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/list' }) })
 
 describe.skipIf(!HAVE_API)('MCP over HTTP with scoped tokens', () => {
   beforeAll(async () => {
     dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'gym-mcp-http-'))
     fs.writeFileSync(path.join(dataDir, 'secret'), SECRET, { mode: 0o600 })
-    fs.writeFileSync(path.join(dataDir, 'db.json'), JSON.stringify({ users: [A, B].map(id => ({ id, name: id, created: new Date().toISOString() })), creds: [], subs: [], invites: [] }))
+    const db = { users: [A, B].map(id => ({ id, name: id, created: new Date().toISOString() })), creds: [], subs: [], invites: [] }
+    // Seed an elapsed connector access lifetime without sleeping or ending the underlying grant.
+    const { row, token } = createToken(db, db.users[0], { scopes: { plans: 'view' }, days: 0 })
+    row.aexp = Date.now() - 1000
+    expiredToken = token
+    fs.writeFileSync(path.join(dataDir, 'db.json'), JSON.stringify(db))
     fs.writeFileSync(path.join(dataDir, `state-${A}.json`), JSON.stringify(DOC('Ana')))
     fs.writeFileSync(path.join(dataDir, `state-${B}.json`), JSON.stringify(DOC('Bo')))
     child = spawn(process.execPath, ['server.js'], {
@@ -241,5 +253,64 @@ describe.skipIf(!HAVE_API)('MCP over HTTP with scoped tokens', () => {
     expect((await rv.json()).revoked).toBe(1)
     expect((await post({ Authorization: 'Bearer ' + token })).status).toBe(401)
     await client.close().catch(() => {})
+  })
+
+  test('an elapsed access lifetime returns 401 even when its grant still exists', async () => {
+    const r = await post({ Authorization: 'Bearer ' + expiredToken })
+    expect(r.status).toBe(401)
+    expect(r.headers.get('www-authenticate')).toContain('error="invalid_token"')
+    expect(await r.json()).toMatchObject({ jsonrpc: '2.0', error: { code: -32000 } })
+  })
+
+  test('an unavailable backend returns a 502 RPC error, not an auth challenge', async () => {
+    const { token } = await makeToken(A, { plans: 'view' })
+    const client = await connect(token)
+    try {
+      expect((await client.listTools()).tools.map(t => t.name)).toContain('list_routines')
+    } finally { await client.close() }
+    // Model the backend's maintenance response using a real loopback HTTP connection.
+    const unavailable = http.createServer((req, res) => { res.writeHead(503); res.end() })
+    const base = await listenOnLoopback(unavailable)
+    const { createMcpHandler } = await import('../src/http.js')
+    const bridge = http.createServer(createMcpHandler({ apiUrl: base }))
+    try {
+      const url = await listenOnLoopback(bridge)
+      const r = await post({ Authorization: 'Bearer ' + token }, `${url}/mcp`)
+      expect(r.status).toBe(502)
+      expect(r.headers.has('www-authenticate')).toBe(false)
+      expect(await r.json()).toMatchObject({
+        jsonrpc: '2.0', error: { code: -32000, message: expect.stringMatching(/could not be reached/i) },
+      })
+    } finally {
+      await Promise.all([closeServer(bridge), closeServer(unavailable)])
+    }
+  })
+
+  test('the signed-in app can read and save /api/data with its MCP listener stopped', async () => {
+    const { createMcpHandler } = await import('../src/http.js')
+    const bridge = http.createServer(createMcpHandler({ apiUrl: apiBase }))
+    const base = await listenOnLoopback(bridge)
+    const health = `${base}/mcp/health`
+    try {
+      expect((await fetch(health)).status).toBe(200)
+    } finally {
+      await closeServer(bridge)
+    }
+    await expect(fetch(health)).rejects.toThrow()
+
+    const url = apiBase + '/api/data'
+    const sessionHeaders = { Cookie: cookie(B), 'Sec-Fetch-Site': 'same-origin' }
+    const first = await fetch(url, { headers: sessionHeaders })
+    expect(first.status).toBe(200)
+    const { state, rev } = await first.json()
+    const restSec = state.restSec + 15
+    const put = await fetch(url, {
+      method: 'PUT', headers: { ...sessionHeaders, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ state: { ...state, restSec }, baseRev: rev, baseWid: state._wid }),
+    })
+    expect(put.status).toBe(200)
+    const again = await fetch(url, { headers: sessionHeaders })
+    expect(again.status).toBe(200)
+    expect(await again.json()).toMatchObject({ rev: rev + 1, state: { restSec, workouts: state.workouts } })
   })
 })
