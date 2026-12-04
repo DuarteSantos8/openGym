@@ -2507,6 +2507,7 @@ export default {
   'Weight means': 'Вес означает',
   'The weight of the one you hold. One arm, so it counts once.': 'Вес той, что у вас в руке. Одна рука, поэтому считается один раз.',
   'The weight of the one bell, held in both hands, so it counts once.': 'Вес одного снаряда, который ты держишь двумя руками, поэтому он считается один раз.',
+  'One bell, so the weight is the same either way: 40 means one 40.': 'Один снаряд, поэтому вес одинаков в обоих случаях: 40 значит один на 40.',
   'The weight of one, so 20 means 20 in each hand. Volume counts both.': 'Вес одной: 20 значит по 20 в каждой руке. В объём идут обе.',
   'Both together, so 40 means two 20s.': 'Обе вместе: 40 значит две по 20.',
   'Counted as you type it, the way it always was.': 'Считается так, как вы вводите, как и всегда.',

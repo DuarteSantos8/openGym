@@ -2582,6 +2582,7 @@ export default {
   'Weight means': 'ওজন বলতে',
   'The weight of the one you hold. One arm, so it counts once.': 'যেটি হাতে ধরেন সেটির ওজন। এক হাত, তাই একবারই গোনা হয়।',
   'The weight of the one bell, held in both hands, so it counts once.': 'দুই হাতে ধরা একটিমাত্র ওজনের ভার, তাই এটি একবার গোনা হয়।',
+  'One bell, so the weight is the same either way: 40 means one 40.': 'একটিমাত্র ওজন, তাই যেভাবেই ধরা হোক ভার একই: ৪০ মানে একটি ৪০।',
   'The weight of one, so 20 means 20 in each hand. Volume counts both.': 'একটির ওজন, তাই ২০ মানে প্রতি হাতে ২০। ভলিউমে দুটোই গোনা হয়।',
   'Both together, so 40 means two 20s.': 'দুটো মিলে, তাই ৪০ মানে দুটো ২০।',
   'Counted as you type it, the way it always was.': 'যেমন লেখেন তেমনই গোনা হয়, আগে যেমন হতো।',

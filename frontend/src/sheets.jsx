@@ -1160,7 +1160,7 @@ function DbLoadPicker({ ex, cfg, value, onChange }) {
       options={[{ value: 'as', label: t('As entered') }, { value: 'each', label: t('Each') }, { value: 'total', label: t('Both') }]} />
     <div className="small dim" style={{ margin: '8px 0 18px' }}>
       {value === 'each' ? (goblet ? t('The weight of the one bell, held in both hands, so it counts once.') : one ? t('The weight of the one you hold. One arm, so it counts once.') : t('The weight of one, so 20 means 20 in each hand. Volume counts both.'))
-        : value === 'total' ? t('Both together, so 40 means two 20s.')
+        : value === 'total' ? (goblet ? t('One bell, so the weight is the same either way: 40 means one 40.') : t('Both together, so 40 means two 20s.'))
           : t('Counted as you type it, the way it always was.')}
     </div>
   </>

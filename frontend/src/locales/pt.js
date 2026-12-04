@@ -2503,6 +2503,7 @@ export default {
   'Weight means': 'O peso é',
   'The weight of the one you hold. One arm, so it counts once.': 'O peso do que seguras. Um só braço, por isso conta uma vez.',
   'The weight of the one bell, held in both hands, so it counts once.': 'O peso da única carga, segura com as duas mãos, por isso conta uma vez.',
+  'One bell, so the weight is the same either way: 40 means one 40.': 'Uma só carga, por isso o peso é o mesmo nos dois casos: 40 quer dizer uma de 40.',
   'The weight of one, so 20 means 20 in each hand. Volume counts both.': 'O peso de um, por isso 20 quer dizer 20 em cada mão. O volume conta os dois.',
   'Both together, so 40 means two 20s.': 'Os dois juntos, por isso 40 quer dizer dois de 20.',
   'Counted as you type it, the way it always was.': 'Contado como o escreves, como sempre foi.',

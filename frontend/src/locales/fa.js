@@ -2490,6 +2490,7 @@ export default {
   "Weight means": "وزن یعنی",
   "The weight of the one you hold. One arm, so it counts once.": "وزن وزنه‌ای که در دست دارید. یک دست درگیر است، پس یک بار حساب می‌شود.",
   "The weight of the one bell, held in both hands, so it counts once.": "وزن همان یک وزنه که با هر دو دست نگه می‌داری، پس یک بار حساب می‌شود.",
+  "One bell, so the weight is the same either way: 40 means one 40.": "فقط یک وزنه است، پس وزن در هر دو حالت یکی است: 40 یعنی یک وزنه 40.",
   "The weight of one, so 20 means 20 in each hand. Volume counts both.": "وزن یک وزنه؛ 20 یعنی در هر دست 20. در حجم تمرین هر دو حساب می‌شوند.",
   "Both together, so 40 means two 20s.": "هر دو با هم، پس 40 یعنی دو 20.",
   "Counted as you type it, the way it always was.": "همانطور که شما آن را تایپ می‌کنید، همانطور که همیشه بود، حساب می‌شود.",

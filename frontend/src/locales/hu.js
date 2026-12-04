@@ -2506,6 +2506,7 @@ export default {
   'Weight means': 'A súly jelentése',
   'The weight of the one you hold. One arm, so it counts once.': 'Annak az egynek a súlya, amit tartasz. Egy kar, így egyszer számít.',
   'The weight of the one bell, held in both hands, so it counts once.': 'Az egyetlen súly tömege, amit két kézzel tartasz, így egyszer számít.',
+  'One bell, so the weight is the same either way: 40 means one 40.': 'Egyetlen súly, így mindkét esetben ugyanaz a tömeg: a 40 egy 40-est jelent.',
   'The weight of one, so 20 means 20 in each hand. Volume counts both.': 'Egy darab súlya, tehát a 20 kezenként 20-at jelent. A volumen mindkettőt számolja.',
   'Both together, so 40 means two 20s.': 'A kettő együtt, tehát a 40 két 20-ast jelent.',
   'Counted as you type it, the way it always was.': 'Úgy számít, ahogy beírod, mint eddig mindig.',
