@@ -901,7 +901,7 @@ h4.sec{
 .thumb{width:50px;height:50px;border-radius:9px;object-fit:cover;background:#fff;flex:none}
 /* exercise pictures are decoration inside tappable rows/cards: no save-image callout on
    a long press and no drag ghost when a scroll starts on the picture */
-.thumb,.exmedia img,.exmedia video{-webkit-touch-callout:none;-webkit-user-drag:none;user-select:none;-webkit-user-select:none}
+.thumb,.exmedia img,.exmedia video,.exmedia canvas{-webkit-touch-callout:none;-webkit-user-drag:none;user-select:none;-webkit-user-select:none}
 .thumb-x{
   display:flex;align-items:center;justify-content:center;font-size:1.3125rem;
   background:var(--surface-2);color:var(--label-2);
@@ -1485,7 +1485,7 @@ button.whdr-gym{color:var(--acc-ink);cursor:pointer}
 .whdr.stick .wprog-row{margin-bottom:2px}
 .wvol{flex:none;font-size:var(--fs-caption);line-height:12px;color:var(--label-2);font-variant-numeric:tabular-nums;white-space:nowrap}
 .exmedia{position:relative;border-radius:var(--r-lg);overflow:hidden;background:#fff;margin-bottom:12px}
-.exmedia img{width:100%;height:320px;object-fit:contain;display:block}
+.exmedia img,.exmedia canvas.catanim{width:100%;height:320px;object-fit:contain;display:block}
 .exmedia .gifhint,.exmedia .giftoggle{
   position:absolute;bottom:9px;display:inline-flex;align-items:center;gap:4px;
   background:rgba(0,0,0,.45);color:#fff;border-radius:99px;padding:5px 11px;
@@ -1510,8 +1510,8 @@ button.whdr-gym{color:var(--acc-ink);cursor:pointer}
 .own-media{margin:4px 0 10px}
 /* superset: both exercises are on screen together, so the animations have to give way —
    at 180px you had to scroll a full screen between two exercises done back-to-back */
-.exmedia.compact img{height:120px}
-.exmedia.mini img{height:84px}
+.exmedia.compact img,.exmedia.compact canvas.catanim{height:120px}
+.exmedia.mini img,.exmedia.mini canvas.catanim{height:84px}
 /* both the animation and the still failed to load: a neutral tile instead of the browser's
    broken-image glyph; same heights as the picture so the card does not jump. tap retries. */
 .exmedia.broken{background:var(--surface-2)}
@@ -1525,7 +1525,7 @@ button.whdr-gym{color:var(--acc-ink);cursor:pointer}
 .exmedia.mini video{height:84px}
 .exmedia:has(> video){background:#000}
 /* a catalogue animation: drawn on white, like the stills next to it */
-.exmedia video.catvid,.exmedia:has(> video.catvid){background:#fff}
+.exmedia video.catvid,.exmedia:has(> video.catvid),.exmedia canvas.catanim{background:#fff}
 
 /* the link to a video or a guide (#246): a quiet action tile under the picture, or in its place.
    A <button>, so the reset of the browser's button look comes first. */
@@ -3504,7 +3504,7 @@ button.wl-summary{width:100%;padding:0 0 10px;text-align:start;border-radius:var
   body.totop-on #app{padding-bottom:calc(128px + var(--sab))}
   body.totop-on.resting #app{padding-bottom:calc(220px + var(--sab))}
   body.no-tabbar #timer{left:50%;right:auto;bottom:16px;border-radius:var(--r-xl);padding-bottom:10px;box-shadow:0 12px 40px -10px rgba(0,0,0,.5)}
-  .exmedia img,.exmedia video{height:380px}
+  .exmedia img,.exmedia video,.exmedia canvas.catanim{height:380px}
   .hm-wrap{display:flex;flex-direction:column;align-items:center}
 }
 
