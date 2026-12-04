@@ -1,4 +1,7 @@
 {
+  "scripts": {
+    "web-acceptance": "bash scripts/web-acceptance.sh"
+  },
   "devDependencies": {
     "js-yaml": "^4.1.0"
   }
