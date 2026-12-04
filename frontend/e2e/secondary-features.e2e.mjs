@@ -178,8 +178,10 @@ test('a finished workout exports as a .fit file', async ({ page }) => {
 test('a check-in logs the waist in cm, reads it in inches after the switch, and feeds the journal', async ({ page }) => {
   await enterAsGuest(page)
   await openRoute(page, '/measurements')
-  await click(page.getByRole('button', { name: 'Log', exact: true }))
-  const form = page.locator('.sheet')
+  // The previous route can still show its own Log button while this lazy view loads.
+  const waist = page.locator('.card').filter({ has: page.getByRole('button', { name: 'Measurement Waist', exact: true }) })
+  await waist.getByRole('button', { name: 'Log', exact: true }).click()
+  const form = page.getByRole('dialog', { name: 'Log measurements', exact: true })
   await form.getByLabel(/^Waist/).fill('90')
   await form.getByRole('textbox', { name: 'Note', exact: true }).fill('QA waist check-in')
   await click(form.getByRole('button', { name: 'Save', exact: true }))
