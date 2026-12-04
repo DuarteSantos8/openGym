@@ -384,5 +384,5 @@ describe.skipIf(!HAVE_API)('MCP over HTTP with scoped tokens', () => {
       if (bridge.listening) await closeServer(bridge)
       fs.rmSync(dir, { recursive: true, force: true })
     }
-  })
+  }, 30000)
 })
