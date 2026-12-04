@@ -480,7 +480,9 @@ function BwSheet({ required, onDone, close, initial, edit }) {
       <div style={{ height: 8 }} /><Button variant="ghost" className="dim" onClick={() => { close(); onDone && onDone(null) }}>{t('Start without weighing in')}</Button>
       <div style={{ height: 2 }} /><Button variant="ghost" className="dim" icon="swap" onClick={() => closeThenNav(close, '/workout')}>{t('Choose a different workout')}</Button>
     </>}
-    {!required && !editing && recent.length > 0 && <>
+    {/* The check-in shows them too (#1647): its slider starts on the last weigh-in, and the
+        source line under it is what tells "from this morning" from "from three days ago". */}
+    {!editing && recent.length > 0 && <>
       <h4 className="sec">{t('Recent weigh-ins')}</h4>
       <div className="list" style={{ gap: 0 }}>
         {recent.map(r => <WeighInRow key={r.d + '|' + r.id} d={r.d} r={r} unit={unit} />)}

@@ -3360,6 +3360,7 @@ export default {
   "It has to start with https://.": "يجب أن يبدأ بـ https://.",
   "It has to start with https:// or http://.": "يجب أن يبدأ بـ https:// أو http://.",
   "Manage": "إدارة",
+  "Manual": "يدوي",
   "Export": "تصدير",
   "Heart rate during your workouts": "نبض القلب أثناء تمارينك",
   "Your weigh-ins": "أوزانك",

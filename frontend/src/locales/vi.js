@@ -3284,6 +3284,7 @@ export default {
   'It has to start with https://.': 'Phải bắt đầu bằng https://.',
   'It has to start with https:// or http://.': 'Phải bắt đầu bằng https:// hoặc http://.',
   'Manage': 'Quản lý',
+  'Manual': 'Thủ công',
   'Export': 'Xuất',
   'Heart rate during your workouts': 'Nhịp tim trong các buổi tập',
   'Your weigh-ins': 'Các lần cân của bạn',

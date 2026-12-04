@@ -3299,6 +3299,7 @@ export default {
   "It has to start with https://.": "必須以 https:// 開頭。",
   "It has to start with https:// or http://.": "必須以 https:// 或 http:// 開頭。",
   "Manage": "管理",
+  "Manual": "手動",
   "Export": "匯出",
   "Heart rate during your workouts": "訓練中的心率",
   "Your weigh-ins": "你的體重紀錄",

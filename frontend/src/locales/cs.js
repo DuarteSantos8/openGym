@@ -3284,6 +3284,7 @@ export default {
   'It has to start with https://.': "Musí začínat na https://.",
   'It has to start with https:// or http://.': "Musí začínat na https:// nebo http://.",
   'Manage': 'Spravovat',
+  'Manual': 'Ruční',
   'Export': "Exportovat",
   'Heart rate during your workouts': 'Tep během tvých tréninků',
   'Your weigh-ins': 'Tvoje vážení',

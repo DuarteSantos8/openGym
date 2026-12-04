@@ -3309,6 +3309,7 @@ export default {
   "It has to start with https://.": "https://-sel kell kezdődnie.",
   "It has to start with https:// or http://.": "https://-sel vagy http://-vel kell kezdődnie.",
   "Manage": "Kezelés",
+  "Manual": "Kézi",
   "Export": "Exportálás",
   "Heart rate during your workouts": "Pulzus edzés közben",
   "Your weigh-ins": "A méréseid",

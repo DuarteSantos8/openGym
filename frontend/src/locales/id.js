@@ -3272,6 +3272,7 @@ export default {
   "It has to start with https://.": "Harus diawali dengan https://.",
   "It has to start with https:// or http://.": "Harus diawali dengan https:// atau http://.",
   "Manage": "Kelola",
+  "Manual": "Manual",
   "Export": "Ekspor",
   "Heart rate during your workouts": "Detak jantung selama sesi latihanmu",
   "Your weigh-ins": "Data penimbangan badanmu",

@@ -152,6 +152,22 @@ describe('weigh-ins sheet', () => {
     expect(recent).toHaveLength(3)
     expect(recent.every(r => r.textContent.includes('Manual'))).toBe(true)
   })
+
+  // The check-in's slider starts on the last weigh-in: its source line is what tells
+  // "from this morning" from "from three days ago" there (#1647).
+  it('shows the recent weigh-ins, with their sources, in the check-in before a workout', () => {
+    install({ bodyweight: [
+      { d: '2026-09-01', w: 81, t: 1 },
+      { d: '2026-09-03', w: 80, t: Date.now() - 3 * 3600e3, src: 'hc' },
+    ] })
+    bwSheet({ required: true })
+    const checkin = mountTopSheet()
+    expect(checkin.querySelector('h3').textContent).toBe('Quick check-in')
+    const recent = [...checkin.querySelectorAll('.bw-row')]
+    expect(recent).toHaveLength(2)
+    expect(recent[0].textContent).toContain('From Health Connect · 3 hours ago')
+    expect(recent[1].textContent).toContain('Manual')
+  })
 })
 
 // A weigh-in can be logged for an earlier day, the way measurements can.
