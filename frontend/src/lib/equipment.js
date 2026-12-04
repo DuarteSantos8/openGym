@@ -1,6 +1,7 @@
 import { t } from './i18n-core.js'
 import { EXDB } from './exercises-data.js'
 import { ownsNoDumbbells } from './dumbbells.js'
+import { ownsNoKettlebells } from './kettlebells.ts'
 import { machineKindOf, profileMachines, NO_MACHINE } from './machine-kinds.js'
 
 // Pieces of kit the catalogue never names as an exercise's equipment — "dumbbell bench press" is
@@ -78,29 +79,36 @@ export function benchKindOf(S) {
 
 const filteringProfile = S => (S.equipFilterOn ? S.equipProfiles || [] : []).find(p => p.id === S.activeEquipId) || null
 
+// The kit you said you do not have at all, without a profile: no dumbbells, no kettlebells
+// (lib/kettlebells.ts, the same switch), a flat bench or none. One thing missing names itself;
+// more than one is "Your equipment".
 const homeKitProfile = S => {
   const noBells = ownsNoDumbbells(S)
+  const noKbs = ownsNoKettlebells(S)
   const bench = benchSetting(S)
-  const name = noBells && bench === 'adjustable' ? t('Everything but dumbbells')
-    : !noBells && bench === 'flat' ? t('Everything, flat bench only')
-      : !noBells && bench === 'none' ? t('Everything but a bench')
-        : t('Your equipment')
-  const equipment = withBench(ALL_EQUIPMENT.filter(e => !(noBells && e === 'dumbbell')), bench)
-  return { id: '', name, equipment, accV: ACC_V, ...(noBells ? { noDumbbells: true } : {}), ...(bench !== 'adjustable' ? { bench } : {}) }
+  const name = noBells && !noKbs && bench === 'adjustable' ? t('Everything but dumbbells')
+    : noKbs && !noBells && bench === 'adjustable' ? t('Everything but kettlebells')
+      : !noBells && !noKbs && bench === 'flat' ? t('Everything, flat bench only')
+        : !noBells && !noKbs && bench === 'none' ? t('Everything but a bench')
+          : t('Your equipment')
+  const equipment = withBench(ALL_EQUIPMENT.filter(e => !(noBells && e === 'dumbbell') && !(noKbs && e === 'kettlebell')), bench)
+  return { id: '', name, equipment, accV: ACC_V, ...(noBells ? { noDumbbells: true } : {}), ...(noKbs ? { noKettlebells: true } : {}), ...(bench !== 'adjustable' ? { bench } : {}) }
 }
 
 export function activeProfile(S) {
-  return filteringProfile(S) || (ownsNoDumbbells(S) || benchSetting(S) !== 'adjustable' ? homeKitProfile(S) : null)
+  return filteringProfile(S) || (ownsNoDumbbells(S) || ownsNoKettlebells(S) || benchSetting(S) !== 'adjustable' ? homeKitProfile(S) : null)
 }
 
 // Whether an exercise is usable under the active profile. With filtering off, or no profile
 // selected, everything is available — this is purely additive, never a trap that hides your
-// whole library because you haven't set anything up yet. Owning no dumbbells holds under any
-// profile, even one that has them ticked: the switch is the more direct thing to have said.
+// whole library because you haven't set anything up yet. Owning no dumbbells (or no kettlebells)
+// holds under any profile, even one that has them ticked: the switch is the more direct thing to
+// have said.
 export function exAvailable(S, ex) {
   const p = activeProfile(S)
   if (!p) return true
   if (ownsNoDumbbells(S) && ex.eq === 'dumbbell') return false
+  if (ownsNoKettlebells(S) && ex.eq === 'kettlebell') return false
   // Your own kit (1.4.5, #323): one of your exercises that needs a sandbag or rings shows only
   // where the gym's profile has it. Without a profile that filters, everything shows, as ever.
   if (p.id && !kitAvailable(p, ex)) return false

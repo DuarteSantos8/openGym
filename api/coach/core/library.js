@@ -49,6 +49,10 @@ export function machineAllows(machines, id) {
    whatever the Coach's own equipment answer says, the switch being the more direct statement. */
 export const ownsNoDumbbells = S => S?.dumbbells?.none?.on === true;
 export const isDumbbellLift = id => (LIB_BY_ID.get(id)?.eq || '').toLowerCase() === 'dumbbell';
+/* "I own no kettlebells", the same switch under Settings → Equipment → Kettlebells (frontend
+   lib/kettlebells.ts ownsNoKettlebells), in the synced kettlebell map under `none`. */
+export const ownsNoKettlebells = S => S?.kettlebells?.none?.on === true;
+export const isKettlebellLift = id => (LIB_BY_ID.get(id)?.eq || '').toLowerCase() === 'kettlebell';
 
 /* The bench (v1.4.5, Settings → Equipment → Bench, frontend lib/equipment.js benchKindOf and
    accessoriesOf, hand-copied here because the API cannot import the frontend): 'adjustable',
@@ -210,10 +214,11 @@ export function librarySlice(S, equipment, { keep = [], max = MAX_LIBRARY, focus
   // leave the Coach unable to propose anything at all, which is a worse failure than a
   // slightly larger payload.
   const noDumbbells = ownsNoDumbbells(S);
+  const noKettlebells = ownsNoKettlebells(S);
   const machines = gymMachines(S);
   const bench = benchKind(S);
   const filtered = (wanted.length ? LIBRARY.filter(e => equipmentAllows(wanted, e.id)) : LIBRARY)
-    .filter(e => (!noDumbbells || !isDumbbellLift(e.id)) && machineAllows(machines, e.id) && benchAllows(bench, e.id));
+    .filter(e => (!noDumbbells || !isDumbbellLift(e.id)) && (!noKettlebells || !isKettlebellLift(e.id)) && machineAllows(machines, e.id) && benchAllows(bench, e.id));
   const equipped = filtered.length ? filtered : LIBRARY;
   // Same reasoning as the equipment fallback: a filter that removed everything is not a filter
   // worth honouring. Someone whose only kit reaches nothing but stretches gets the stretches.
@@ -270,9 +275,10 @@ export function swapSlice(S, equipment, exId, { keep = [], max = 36 } = {}) {
   const focus = LIB_BY_ID.get(exId);
   const wanted = (equipment || []).map(x => String(x).toLowerCase());
   const noDumbbells = ownsNoDumbbells(S);
+  const noKettlebells = ownsNoKettlebells(S);
   const machines = gymMachines(S);
   const bench = benchKind(S);
-  const fits = e => equipmentAllows(wanted, e.id) && !(noDumbbells && isDumbbellLift(e.id)) && machineAllows(machines, e.id) && benchAllows(bench, e.id) && !isStretch(e) && e.id !== exId;
+  const fits = e => equipmentAllows(wanted, e.id) && !(noDumbbells && isDumbbellLift(e.id)) && !(noKettlebells && isKettlebellLift(e.id)) && machineAllows(machines, e.id) && benchAllows(bench, e.id) && !isStretch(e) && e.id !== exId;
   const out = [];
   const taken = new Set();
   const add = e => { if (e && !taken.has(e.id) && out.length < max) { taken.add(e.id); out.push(e); } };

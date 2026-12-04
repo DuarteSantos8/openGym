@@ -18,6 +18,7 @@ import { ACCENTS, ACCENT_NAMES, todayISO, localTZ, weekStartOf, MONDAY, SUNDAY, 
 import { inventoryFor, ownsPlates } from '../lib/plates.js'
 import { BAR_TYPES, ownBarDefault } from '../lib/bar.js'
 import { dumbbellsOf, ownsNoDumbbells } from '../lib/dumbbells.js'
+import { kettlebellsOf, ownsNoKettlebells } from '../lib/kettlebells.ts'
 import { activeProfile as activeEquipment, benchKindOf, withBench, profileEquipment, ACC_V } from '../lib/equipment.js'
 import { effortOf, warmupEffortOn } from '../lib/history.js'
 import NewExDefaultsSheet, { newExLine } from '../components/NewExDefaultsSheet.jsx'
@@ -75,7 +76,7 @@ import { bugReportUrl, environmentOf } from '../lib/bug-report.js'
 import { forgetCoach } from '../lib/coach-api.js'
 import { coachAvailable } from '../lib/coach.js'
 import { REST_MAX, REST_PAUSE_MIN, REST_PAUSE_MAX, fmtRest, fmtDuration } from '../lib/duration.js'
-import { starterPlanSheet, confirmSheet, importFromApp, importFromHevy, equipmentProfileSheet, plateInventorySheet, dumbbellInventorySheet, barDefaultsSheet, menuSheet } from '../sheets.jsx'
+import { starterPlanSheet, confirmSheet, importFromApp, importFromHevy, equipmentProfileSheet, plateInventorySheet, dumbbellInventorySheet, kettlebellInventorySheet, barDefaultsSheet, menuSheet } from '../sheets.jsx'
 import Icon from '../components/Icon.jsx'
 import { durationSheet } from '../components/DurationWheel.jsx'
 import { showsConnection, showsLocalLine } from '../components/SyncBanner.jsx'
@@ -2047,6 +2048,11 @@ function EquipmentCard({ S, update }) {
   const dumbbellSummary = ownsNoDumbbells(S) ? t('None, so dumbbell lifts stay hidden.')
     : bells.length ? bells.map(fmtPlate).join(' · ')
       : t('Any weight. Tap to list the ones you own.')
+  // The kettlebells you own and how many of each (lib/kettlebells.ts): "2 × 16 · 2 × 24 · 40".
+  const kbs = kettlebellsOf(S)
+  const kettlebellSummary = ownsNoKettlebells(S) ? t('None, so kettlebell lifts stay hidden.')
+    : kbs.length ? kbs.map(b => (b.n > 1 ? b.n + ' × ' : '') + fmtPlate(b.w)).join(' · ')
+      : t('Any weight. Tap to list the ones you own.')
   // Your bars (lib/bar.js ownBarDefault): the types you set a weight for, in the profile unit.
   const unit = S.unit === 'lb' ? 'lb' : 'kg'
   const ownBars = BAR_TYPES.filter(eq => ownBarDefault(S, eq) !== null)
@@ -2061,6 +2067,7 @@ function EquipmentCard({ S, update }) {
   <Section title={gym ? t('Equipment at {0}', gymLabel(gym)) : t('Equipment')} footer={t('Filters the exercise library and picker, and flags routine exercises that need something you don’t have in the active profile.')}>
     <Row icon="plate" iconTint="var(--orange)" title={t('Plates')} subtitle={plateSummary} accessory="chevron" onClick={() => plateInventorySheet()} />
     <Row icon="dumbbell" iconTint="var(--teal)" title={t('Dumbbells')} subtitle={dumbbellSummary} accessory="chevron" onClick={() => dumbbellInventorySheet()} />
+    <Row icon="kettlebell" iconTint="var(--purple)" title={t('Kettlebells')} subtitle={kettlebellSummary} accessory="chevron" onClick={() => kettlebellInventorySheet()} />
     <Row icon="barbell" iconTint="var(--blue)" title={t('Your bars')} subtitle={barSummary} accessory="chevron" onClick={() => barDefaultsSheet()} />
     {/* Resistance bands (lib/bands.js, Reddit): your own, lightest first, picked per set. */}
     <Row icon="kettlebell" iconTint="var(--pink)" title={t('Resistance bands')} accessory="chevron" onClick={() => bandsSheet()}

@@ -580,10 +580,13 @@ export function nextPrescription(S, cfg, routine) {
   // At the heaviest bell there is nothing to raise to: the weight holds and the line says why.
   const topped = weight => !!owned && ownedUp(owned, weight) == null
   // A machine's own stack (#688) walks the same way; only the line at the top says which it is.
-  const onStack = !!owned && ownedKindFor(S, cfg) === 'stack'
-  const toppedOut = (weight, extra = {}) => ({ policy, kind: 'hold', weight, ...extra, why: onStack
+  // The kettlebells you own (lib/kettlebells.ts) too, where the top may be a pair's total.
+  const ownedKind = owned ? ownedKindFor(S, cfg) : null
+  const toppedOut = (weight, extra = {}) => ({ policy, kind: 'hold', weight, ...extra, why: ownedKind === 'stack'
     ? ['That’s the whole stack: {0} {1} is the heaviest it goes, so the weight stays.', weight, unit]
-    : ['You’ve outgrown the rack: {0} {1} is your heaviest dumbbell, so the weight stays.', weight, unit] })
+    : ownedKind === 'kettlebells'
+      ? ['You’ve outgrown your kettlebells: {0} {1} is the heaviest they make, so the weight stays.', weight, unit]
+      : ['You’ve outgrown the rack: {0} {1} is your heaviest dumbbell, so the weight stays.', weight, unit] })
 
 
   // The routine's own sessions of this exercise, or the exercise's whole history when the
@@ -772,13 +775,14 @@ export function nextPrescription(S, cfg, routine) {
     if (stalls >= deloadAt) {
       // Back to the start of a cycle at a lighter load. Epley picks it: the estimated max from
       // the stalled session's top aim, less the deload factor, at the bottom of the range, on
-      // the weight grid and below what was lifted. An assistance machine takes more help instead.
+      // the weight grid (the bells or stack you own, when listed) and below what was lifted. An
+      // assistance machine takes more help instead.
       let dw = null
       if (!assisted) {
         const perSide = isPerSide(cfg)
         const target1RM = deloadTarget1RM(w, Math.max(...rows), deloadFactorOf(cfg), perSide)
         const ideal = target1RM == null ? null : target1RM / (1 + (perSide ? bottom / 2 : bottom) / 30)
-        const grid = ideal == null ? [] : positiveGridAround(ideal, inc, w, true)
+        const grid = ideal == null ? [] : owned ? ownedAround(ideal, owned, w, true) : positiveGridAround(ideal, inc, w, true)
         if (grid.length) dw = grid.reduce((a, b) => (Math.abs(b - ideal) < Math.abs(a - ideal) ? b : a))
       }
       if (dw == null) dw = easier(w)

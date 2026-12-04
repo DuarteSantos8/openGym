@@ -463,7 +463,7 @@ most 20 regions per app). Walking into one posts "Gym spotted. Ready for your wo
 opens the Start screen (or the running workout).
 
 - **Equipment here (#808).** With equipment profiles set up, the editor has an "Equipment here"
-  row: a profile (each one is a gym with its own plates, dumbbells, bars and machine stacks,
+  row: a profile (each one is a gym with its own plates, dumbbells, kettlebells, bars and machine stacks,
   `lib/gym-inventory.js`) or "Don't switch". Kept on the place as `equip` (native storage only,
   like the rest). A tap on the arrival notification, a check-in sticker, or a workout started
   while the phone is inside that place's radius makes it the active gym, with a toast "Using Home

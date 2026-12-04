@@ -1,12 +1,12 @@
-// Equipment per gym (#808): the plates, dumbbells, bars and machine stacks of each equipment profile.
+// Equipment per gym (#808): the plates, dumbbells, kettlebells, bars and machine stacks of each equipment profile.
 //
 // An equipment profile ("Home", "Big gym", Settings → Equipment) has always said which kinds of kit
 // a place has. Since 1.4.4 it also keeps that place's inventories, in the same shapes the settings
 // had before (lib/plates.js, lib/dumbbells.js, lib/bar.js), as fields of the profile entry:
 //
-//   equipProfiles: [{ id, name, equipment, accV, plates, dumbbells, barDefaults, stackWeights, _ts, _f }]
+//   equipProfiles: [{ id, name, equipment, accV, plates, dumbbells, kettlebells, barDefaults, stackWeights, _ts, _f }]
 //
-// The top-level S.plates, S.dumbbells, S.barDefaults and S.stackWeights stay where they were and
+// The top-level S.plates, S.dumbbells, S.kettlebells, S.barDefaults and S.stackWeights stay where they were and
 // hold the ACTIVE gym's inventory: a working copy, mirrored both ways. That is the chosen path, for
 // three reasons:
 //   - every reader (set-row plate lines, rowLoad, dumbbell steps, warm-up ramps, progression and
@@ -34,9 +34,9 @@ import { dropGrid } from './plates.js'
 import { exConverted } from './ex-unit.js'
 import { modeOf } from './history.js'
 
-export const INV_KEYS = ['plates', 'dumbbells', 'barDefaults', 'stackWeights']
+export const INV_KEYS = ['plates', 'dumbbells', 'kettlebells', 'barDefaults', 'stackWeights']
 // The fields whose entries carry their own `_ts` (per unit, per exercise).
-const STAMPED = new Set(['plates', 'dumbbells', 'stackWeights'])
+const STAMPED = new Set(['plates', 'dumbbells', 'kettlebells', 'stackWeights'])
 
 const isMap = v => !!v && typeof v === 'object' && !Array.isArray(v)
 const list = v => (Array.isArray(v) ? v : [])
