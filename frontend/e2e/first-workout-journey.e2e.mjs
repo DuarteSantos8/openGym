@@ -2,22 +2,23 @@
 // guest onboarding -> Tour (dismiss once, complete once) -> starter plan -> active workout
 // (log sets with reps & weight, rest timer, pause/resume, substitute exercise, finish) ->
 // History & Progress verification -> reload persistence -> edit workout -> delete workout.
-import { test, expect, click } from './fixtures.mjs'
+import { expect, click } from './fixtures.mjs'
+import { test, mediaSafeOptions } from './media-safe-fixtures.mjs'
+
+test.use({ ...mediaSafeOptions, reducedMotion: 'reduce' })
 
 test('fresh guest completes full first-workout lifecycle with AI off', async ({ page }) => {
-  test.setTimeout(120_000)
-
   // 1. First visit -> Continue without account
   await page.goto('/')
   const guestBtn = page.getByRole('button', { name: 'Continue without account' })
-  await expect(guestBtn).toBeVisible({ timeout: 15_000 })
+
   await guestBtn.click()
   await expect(page).toHaveURL(/#\/home$/)
   await expect.poll(() => page.evaluate(() => localStorage.getItem('gym_guest'))).toBeTruthy()
 
   // 2. Onboarding / Tour: dismiss once on first visit and confirm dismissal survives reload
   const tourOffer = page.getByRole('dialog', { name: 'Want a 1-minute tour?' })
-  await expect(tourOffer).toBeVisible({ timeout: 10_000 })
+
   await tourOffer.getByRole('button', { name: 'Skip', exact: true }).click()
   await expect(tourOffer).toHaveCount(0)
   const readTour = () => page.evaluate(() => JSON.parse(localStorage.getItem('gym_tour_v1') || '{}'))
@@ -32,8 +33,8 @@ test('fresh guest completes full first-workout lifecycle with AI off', async ({ 
   // Turn AI Coach off explicitly in Settings -> Modules (and confirm no AI coach prompt is active)
   await page.evaluate(() => { location.hash = '#/settings/modules' })
   const coachSwitch = page.getByRole('switch', { name: 'AI Coach' })
-  await expect(coachSwitch).toBeVisible()
-  if (await coachSwitch.isChecked()) await coachSwitch.click()
+  await expect(coachSwitch).toBeChecked()
+  await coachSwitch.click()
   await expect(coachSwitch).not.toBeChecked()
   await expect.poll(() => page.evaluate(() => JSON.parse(localStorage.getItem('gym_state_v1') || '{}').modules?.coach)).toBe(false)
 
@@ -47,7 +48,6 @@ test('fresh guest completes full first-workout lifecycle with AI off', async ({ 
   let completed = false
   for (let guard = 0; guard < 30; guard++) {
     const tour = page.locator('.tour')
-    if ((await tour.count()) === 0) break
     const step = await tour.getAttribute('data-step')
     if (step === 'done') {
       await tour.getByRole('button', { name: 'Let’s go' }).click()
@@ -56,16 +56,11 @@ test('fresh guest completes full first-workout lifecycle with AI off', async ({ 
     }
     if (step === 'tick') {
       await click(page.locator('[data-tour="tick"]').first())
-      await expect(tour).not.toHaveAttribute('data-step', 'tick', { timeout: 5_000 })
-      continue
-    }
-    const showMe = tour.getByRole('button', { name: 'Show me', exact: true })
-    if (await showMe.isVisible().catch(() => false)) {
-      await showMe.click()
     } else {
-      await tour.getByRole('button', { name: 'Next', exact: true }).click()
+      // Each stop renders exactly one forward action: navigate or advance in place.
+      await tour.getByRole('button', { name: /^(Show me|Next)$/ }).click()
     }
-    await expect(tour).not.toHaveAttribute('data-step', String(step), { timeout: 5_000 })
+    await expect(tour).not.toHaveAttribute('data-step', String(step))
   }
 
   expect(completed, 'the Tour reached its final card').toBe(true)
@@ -164,10 +159,9 @@ test('fresh guest completes full first-workout lifecycle with AI off', async ({ 
   await expect(page.locator('.whdr-mid .sub')).toContainText('3/13 sets')
   // 80*5 + 85*6 + 60*8 = 400 + 510 + 480 = 1,390 kg
   await expect(page.locator('[data-session-volume]')).toContainText('1,390')
-  if (await timer.isVisible().catch(() => false)) {
-    await timer.locator('.skip').click()
-    await expect(timer).toHaveCount(0)
-  }
+  await expect(timer).toBeVisible()
+  await timer.locator('.skip').click()
+  await expect(timer).toHaveCount(0)
 
   // Routine template was not altered by the in-session swap
   expect(await page.evaluate(() => JSON.parse(localStorage.getItem('gym_state_v1') || '{}').routines[0].ex.map(e => e.id)))

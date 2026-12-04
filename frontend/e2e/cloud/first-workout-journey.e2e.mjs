@@ -1,8 +1,11 @@
 // Cloud-project variant of the first-workout journey (Phase C1):
 // sign in with synthetic user -> log & save workout -> open NEW browser context ->
 // sign in again & assert synced workout values -> sign out & confirm no data is visible.
-import { test, expect } from '../fixtures.mjs'
+import { expect } from '../fixtures.mjs'
+import { test, mediaSafeOptions, stubCatalogueMedia } from '../media-safe-fixtures.mjs'
 import { pretendProject } from './pretend-project.mjs'
+
+test.use(mediaSafeOptions)
 
 const signIn = async page => {
   await page.fill('input[name="email"]', 'sam@example.com')
@@ -10,7 +13,7 @@ const signIn = async page => {
   await page.click('[data-submit]')
   await expect(page.locator('.iv-acct')).toHaveAttribute('data-mode', 'account')
   await page.click('[data-continue]')
-  await expect(page.getByRole('heading', { name: 'Hi Sam' })).toBeVisible({ timeout: 20_000 })
+  await expect(page.getByRole('heading', { name: 'Hi Sam' })).toBeVisible()
 }
 
 // Tour is not under test here. Mark it seen before either context boots so its delayed
@@ -23,7 +26,6 @@ const enterCloud = async page => {
 }
 
 test('cloud signed-in user saves workout, sees real values in a new context, and sign-out hides all data', async ({ page, browser, baseURL }) => {
-  test.setTimeout(120_000)
   await enterCloud(page)
 
   // 1. Sign in as synthetic cloud user Sam
@@ -33,8 +35,8 @@ test('cloud signed-in user saves workout, sees real values in a new context, and
   // Turn AI Coach off
   await page.evaluate(() => { location.hash = '#/settings/modules' })
   const coachSwitch = page.getByRole('switch', { name: 'AI Coach' })
-  await expect(coachSwitch).toBeVisible()
-  if (await coachSwitch.isChecked()) await coachSwitch.click()
+  await expect(coachSwitch).toBeChecked()
+  await coachSwitch.click()
   await expect(coachSwitch).not.toBeChecked()
 
   // 2. Pick starter plan, start workout, log real sets and save
@@ -55,7 +57,9 @@ test('cloud signed-in user saves workout, sees real values in a new context, and
   await expect(page.locator('[data-session-volume]')).toContainText('850')
 
   const timer = page.locator('#timer')
-  if (await timer.isVisible().catch(() => false)) await timer.locator('.skip').click()
+  await expect(timer).toBeVisible()
+  await timer.locator('.skip').click()
+  await expect(timer).toHaveCount(0)
 
   await page.locator('[data-tour="finish"]').click()
   await page.locator('.sheet').getByRole('button', { name: /Finish and save/ }).click()
@@ -69,19 +73,24 @@ test('cloud signed-in user saves workout, sees real values in a new context, and
     if (!res.ok()) return null
     const workouts = (await res.json()).state?.workouts || []
     return workouts.length ? { count: workouts.length, name: workouts[0].name, sets: workouts[0].entries?.[0]?.sets?.filter(s => s.done).map(s => [s.w, s.r]) } : null
-  }, { timeout: 15_000 }).toEqual({ count: 1, name: '5×5 A', sets: [[82.5, 5], [87.5, 5]] })
+  }).toEqual({ count: 1, name: '5×5 A', sets: [[82.5, 5], [87.5, 5]] })
 
   // 3. Open a NEW browser context, sign in again, assert synced workout values, then sign out
-  const secondContext = await browser.newContext({ baseURL })
+  const secondContext = await browser.newContext({ baseURL, serviceWorkers: 'block' })
   const external = []
   const pageErrors = []
   try {
     await secondContext.route(/^https?:/, route => {
       const host = new URL(route.request().url()).hostname
       if (host === 'localhost' || host === '127.0.0.1') return route.continue()
-      external.push(host)
       return route.abort()
     })
+    secondContext.on('request', request => {
+      const url = new URL(request.url())
+      if (/^https?:$/.test(url.protocol) && !['localhost', '127.0.0.1'].includes(url.hostname)) external.push(url.origin)
+    })
+    // The last matching context route runs first, ahead of the localhost allowlist.
+    const assertMediaSafe = await stubCatalogueMedia(secondContext)
     const secondPage = await secondContext.newPage()
     secondPage.on('pageerror', e => pageErrors.push(e.message))
     await enterCloud(secondPage)
@@ -90,10 +99,9 @@ test('cloud signed-in user saves workout, sees real values in a new context, and
     await secondPage.getByRole('button', { name: 'Sign in or create account' }).click()
     await signIn(secondPage)
 
-
     // Verify synced workout in History with real values
     await secondPage.evaluate(() => { location.hash = '#/history' })
-    await expect(secondPage.getByText('1 workout', { exact: true })).toBeVisible({ timeout: 15_000 })
+    await expect(secondPage.getByText('1 workout', { exact: true })).toBeVisible()
     await expect(secondPage.locator('[data-tour="history-row"]')).toContainText('5×5 A')
     await expect(secondPage.locator('[data-tour="history-row"]')).toContainText('850 kg')
     await secondPage.locator('[data-tour="history-row"]').click()
@@ -126,6 +134,7 @@ test('cloud signed-in user saves workout, sees real values in a new context, and
 
     expect(external).toEqual([])
     expect(pageErrors).toEqual([])
+    assertMediaSafe()
   } finally {
     await secondContext.close()
   }

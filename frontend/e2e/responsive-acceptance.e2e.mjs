@@ -5,10 +5,21 @@
 // prefers-reduced-motion compliance, and 200% zoom usability.
 import { mkdirSync } from 'node:fs'
 import { join } from 'node:path'
-import { test, expect, openRoute, seedOnNextLoad, workout } from './fixtures.mjs'
+import { expect, seedOnNextLoad, workout } from './fixtures.mjs'
+import { test, mediaSafeOptions } from './media-safe-fixtures.mjs'
 
 const PHONE = { width: 390, height: 844 }
-test.use({ viewport: PHONE, screen: PHONE, colorScheme: 'dark', reducedMotion: 'reduce' })
+test.use({ ...mediaSafeOptions, viewport: PHONE, screen: PHONE, colorScheme: 'dark', reducedMotion: 'reduce' })
+
+async function openRoute(page, route) {
+  await page.evaluate(route => { location.hash = '#' + route }, route)
+  await expect(page).toHaveURL(url => url.hash === '#' + route)
+}
+
+// Let layout and ResizeObserver updates land without a wall-clock sleep.
+const afterLayout = page => page.evaluate(() => new Promise(resolve => {
+  requestAnimationFrame(() => requestAnimationFrame(() => resolve()))
+}))
 
 const VIEWPORTS = [
   { name: '320x640', width: 320, height: 640 },
@@ -20,6 +31,8 @@ const VIEWPORTS = [
   { name: '1920x1080', width: 1920, height: 1080 },
   { name: '844x390', width: 844, height: 390 },
 ]
+
+const WORKOUT_CONTROLS = ['[data-tour="workout-more"]', '[data-tour="finish"]', '[data-tour="tick"]']
 
 const SCREENS = [
   {
@@ -42,7 +55,7 @@ const SCREENS = [
     key: 'workout',
     route: '/workout',
     ready: page => page.locator('.whdr-name'),
-    controls: ['[data-tour="workout-more"]', '[data-tour="finish"]', '[data-tour="tick"]'],
+    controls: WORKOUT_CONTROLS,
     tabs: false,
     dialogTrigger: page => page.locator('[data-tour="workout-more"]'),
   },
@@ -103,15 +116,14 @@ async function seedResponsiveState(page, lang = 'en') {
     s.lang = lang
     s.langAuto = false
     s.theme = 'dark'
-    s.gifSize = 'mini'
+    s.gifSize = 'off'
     localStorage.setItem('gym_state_v1', JSON.stringify(s))
   }, { sq: BARBELL_SQUAT_ID, lang, logged: workout(1, BARBELL_SQUAT_ID, 3) })
   await page.goto('/#/home')
 }
 
 async function assertNoOverflowAndControlsHitTestable(page, selectors, checkTabbar, viewport) {
-  // Wait for layout & ResizeObserver variables (--tabbar-height / --rest-bar-height) to settle
-  await page.waitForTimeout(200)
+  await afterLayout(page)
   const overflow = await page.evaluate(() => ({
     scrollWidth: document.scrollingElement.scrollWidth,
     innerWidth: window.innerWidth,
@@ -127,7 +139,7 @@ async function assertNoOverflowAndControlsHitTestable(page, selectors, checkTabb
     const loc = page.locator(sel).first()
     await expect(loc, `expected control ${sel} to be visible`).toBeVisible()
     await loc.evaluate(el => el.scrollIntoView({ block: 'center', inline: 'nearest' }))
-    await page.waitForTimeout(50)
+    await afterLayout(page)
     const hit = await loc.evaluate(el => {
       const r = el.getBoundingClientRect()
       const cx = r.left + r.width / 2
@@ -189,7 +201,7 @@ async function assertDialogFits(page, trigger) {
   await trigger.click()
   const dialog = page.getByRole('dialog')
   await expect(dialog).toBeVisible()
-  await page.waitForTimeout(150)
+  await afterLayout(page)
   const metrics = await dialog.evaluate(el => {
     const r = el.getBoundingClientRect()
     return {
@@ -219,17 +231,20 @@ for (const vp of VIEWPORTS) {
     const viewport = { width: vp.width, height: vp.height }
     test.use({ viewport, screen: viewport })
     const options = vp.name === '390x844' ? { tag: '@firefox-smoke' } : {}
-    test('screens fit without overflow, controls unoccluded, dialogs fit', options, async ({ page }, testInfo) => {
-      test.setTimeout(90_000)
-      mkdirSync(SHOT_DIR, { recursive: true })
+    test('screens fit without overflow, controls unoccluded, dialogs fit', options, async ({ page, assertMediaSafe }, testInfo) => {
+      const screenshots = process.env.IV_W4_SCREENSHOTS === '1'
+      if (screenshots) mkdirSync(SHOT_DIR, { recursive: true })
       await seedResponsiveState(page)
 
       for (const screen of SCREENS) {
         await test.step(screen.key, async () => {
           await openRoute(page, screen.route)
-          await expect(screen.ready(page).first()).toBeVisible({ timeout: 10_000 })
-          const shotPath = join(SHOT_DIR, `${testInfo.project.name}-${vp.name}-${screen.key}.png`)
-          await page.screenshot({ path: shotPath, scale: 'css' })
+          await expect(screen.ready(page).first()).toBeVisible()
+          if (screenshots) {
+            assertMediaSafe()
+            const shotPath = join(SHOT_DIR, `${testInfo.project.name}-${vp.name}-${screen.key}.png`)
+            await page.screenshot({ path: shotPath, scale: 'css' })
+          }
           await assertNoOverflowAndControlsHitTestable(page, screen.controls, screen.tabs, viewport)
           await assertDialogFits(page, await screen.dialogTrigger(page))
         })
@@ -238,7 +253,7 @@ for (const vp of VIEWPORTS) {
   })
 }
 
-test('resizing mid-workout keeps logged sets, inputs and rest timer state', async ({ page }) => {
+test('resizing mid-workout keeps logged sets, inputs and rest timer state', async ({ page, browserName }) => {
   await seedResponsiveState(page)
   await openRoute(page, '/workout')
   await expect(page.locator('.whdr-name')).toHaveText('Upper Body')
@@ -260,7 +275,7 @@ test('resizing mid-workout keeps logged sets, inputs and rest timer state', asyn
     { width: 320, height: 640 },
   ]) {
     await page.setViewportSize(vp)
-    await page.waitForTimeout(150)
+    await afterLayout(page)
     expect(await page.evaluate(() => document.scrollingElement.scrollWidth <= window.innerWidth)).toBe(true)
     await expect(page.getByRole('checkbox', { name: 'Set 1 done' })).toBeChecked()
     await expect(page.getByRole('textbox', { name: 'Set 1: Weight (kg)' })).toHaveValue('75')
@@ -270,6 +285,7 @@ test('resizing mid-workout keeps logged sets, inputs and rest timer state', asyn
     await expect(clock).toHaveText(heldTime)
     await expect(page.locator('.whdr-mid .sub')).toContainText('1/3 sets')
     await expect(page.locator('[data-session-volume]')).toContainText('450')
+    if (browserName === 'chromium') await assertNoOverflowAndControlsHitTestable(page, WORKOUT_CONTROLS, false, vp)
   }
 })
 
@@ -284,7 +300,7 @@ for (const viewport of [PHONE, { width: 1280, height: 800 }]) {
       for (const screen of SCREENS) {
         await test.step(screen.key, async () => {
           await openRoute(page, screen.route)
-          await expect(screen.ready(page).first()).toBeVisible({ timeout: 10_000 })
+          await expect(screen.ready(page).first()).toBeVisible()
           await assertNoOverflowAndControlsHitTestable(page, screen.controls, screen.tabs, viewport)
         })
       }
@@ -295,15 +311,20 @@ for (const viewport of [PHONE, { width: 1280, height: 800 }]) {
 }
 
 test('prefers-reduced-motion disables animations and transitions', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' })
   await seedResponsiveState(page)
   await openRoute(page, '/workout')
 
-  expect(await page.evaluate(() => window.matchMedia('(prefers-reduced-motion: reduce)').matches)).toBe(true)
-
-  // Open a sheet and verify CSS transitions/animations resolve to 0s under prefers-reduced-motion
   await page.locator('[data-tour="workout-more"]').click()
-  const sheet = page.locator('.sheet').first()
+  const sheet = page.getByRole('dialog')
   await expect(sheet).toBeVisible()
+  expect(await page.evaluate(() => matchMedia('(prefers-reduced-motion: reduce)').matches)).toBe(false)
+  expect(await sheet.evaluate(el => parseFloat(getComputedStyle(el).animationDuration))).toBeGreaterThan(0)
+
+  // Compare the same open sheet with reduced motion enabled.
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  expect(await page.evaluate(() => matchMedia('(prefers-reduced-motion: reduce)').matches)).toBe(true)
+  await expect(sheet).toHaveCSS('animation-duration', '0s')
   const durations = await sheet.evaluate(el => {
     const sheetStyle = getComputedStyle(el)
     const pageEl = document.querySelector('.page')
@@ -330,12 +351,13 @@ test('200% zoom keeps active workout controls visible, unoccluded, and usable', 
   // also verify CSS zoom: 2 on a 1280x800 viewport.
   await page.setViewportSize({ width: 640, height: 360 })
   await openRoute(page, '/workout')
-  await assertNoOverflowAndControlsHitTestable(page, ['[data-tour="workout-more"]', '[data-tour="finish"]', '[data-tour="tick"]'], false)
+  await expect(page.locator('.whdr-name')).toHaveText('Upper Body')
+  await assertNoOverflowAndControlsHitTestable(page, WORKOUT_CONTROLS, false)
 
   await page.setViewportSize({ width: 1280, height: 800 })
   await page.evaluate(() => { document.documentElement.style.zoom = '2' })
   await expect(page.locator('html')).toHaveCSS('zoom', '2')
-  await page.waitForTimeout(150)
+  await afterLayout(page)
   expect(await page.evaluate(() => document.scrollingElement.scrollWidth <= window.innerWidth)).toBe(true)
 
   await page.getByRole('textbox', { name: 'Set 1: Weight (kg)' }).fill('70')
