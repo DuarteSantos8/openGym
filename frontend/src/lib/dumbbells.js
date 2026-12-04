@@ -70,8 +70,15 @@ export const withDbLoad = (map, exId, mode, now = Date.now()) =>
 // two, so only the words that say a single arm or hand count.
 const ONE_ARM = /\b(one|single)[- ]?(arm|hand|handed)\b/i
 
-/** Whether this exercise uses a single bell: logged per side, or named one-arm. */
-export const isOneArm = cfg => !!cfg?.side || ONE_ARM.test(exOf(cfg?.id)?.n || '')
+// Per side means one bell for an arm (a concentration curl), not for a leg: a lunge, a split
+// squat or a step-up done one leg at a time still has a bell in each hand (#1657).
+const LEG_BP = new Set(['upper legs', 'lower legs'])
+
+/** Whether this exercise uses a single bell: an arm logged per side, or named one-arm. */
+export const isOneArm = cfg => {
+  const ex = exOf(cfg?.id)
+  return (!!cfg?.side && !LEG_BP.has(ex?.bp)) || ONE_ARM.test(ex?.n || '')
+}
 /** How many bells are lifted at once: 1 for one-arm work, else 2. */
 export const bellsIn = cfg => (isOneArm(cfg) ? 1 : 2)
 

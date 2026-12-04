@@ -69,6 +69,12 @@ describe('the setting', () => {
     expect(bellsIn({ id: BENCH })).toBe(2)
     expect(bellsIn({ id: ROW })).toBe(1)
   })
+
+  it('a leg logged per side still holds a bell in each hand (#1657)', () => {
+    // dumbbell rear lunge and dumbbell bulgarian split squat, one leg at a time
+    expect(isOneArm({ id: '0381', side: true })).toBe(false)
+    expect(bellsIn({ id: '2290', side: true })).toBe(2)
+  })
 })
 
 describe('volume', () => {

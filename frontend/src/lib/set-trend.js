@@ -21,6 +21,7 @@
 import { isWarmupRow, isSideSet, hasCompletedWork } from './workout-model.js'
 import { lastEntryFor, modeOf, workoutAt, entryRoutineId } from './history.js'
 import { isAssisted } from './exercises.js'
+import { entryAs, entryDbLoad } from './dumbbells.js'
 import { estimate1RM } from './onerm.js'
 import { t, tn } from './i18n-core.js'
 import { fmtNum } from './format.js'
@@ -81,7 +82,11 @@ export function setTrend(cur, prev, { mode = 'reps', assisted = false, formula }
  */
 export function setTrendsFor(entry, last, { formula, mode, assisted } = {}) {
   const rows = Array.isArray(entry?.sets) ? entry.sets : []
-  const prev = Array.isArray(last?.sets) ? last.sets.filter(s => s && !isWarmupRow(s)) : []
+  // Dumbbells logged as the total of both bells last time and per bell today (or the other way
+  // round) are compared in today's meaning (#1657), the way records and progression read them
+  // (historyAs): 2 × 12 kg each is not less than 20 kg in total.
+  const then = last?.sets && entry?.id ? entryAs({ ...last, id: entry.id }, entryDbLoad(entry)) : last
+  const prev = Array.isArray(then?.sets) ? then.sets.filter(s => s && !isWarmupRow(s)) : []
   if (!prev.length) return rows.map(() => null)
   const cfg = { ...(entry.target || {}), id: entry.id }
   const m = mode || modeOf(cfg)

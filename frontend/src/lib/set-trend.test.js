@@ -64,6 +64,16 @@ describe('setTrendsFor', () => {
     const prev = { sets: [{ w: 20, r: 14, done: true }, { w: 20, r: 14, done: true }] }
     expect(setTrendsFor(e, prev).map(trendGlyph)).toEqual(['↑', ''])
   })
+  // #1657: 2 × 12 kg logged per bell is heavier than 20 kg logged as both bells together.
+  test('dumbbells logged as both last time and per bell today compare in today\'s meaning', () => {
+    const side = (w, r) => ({ w, r, done: true })
+    const lunge = w => ({ w, r: 16, done: true, sides: { L: side(w, 8), R: side(w, 8) } })
+    const today = { id: '0381', target: { mode: 'reps', side: true, dbLoad: 'each' }, sets: [lunge(12), lunge(12)] }
+    const nov6 = { sets: [lunge(20), lunge(20)], target: { mode: 'reps', side: true, dbLoad: 'total' } }
+    expect(setTrendsFor(today, nov6).map(trendGlyph)).toEqual(['↑', '↑'])
+    // The same meaning both times compares the numbers as they are.
+    expect(setTrendsFor(today, { ...nov6, target: { ...nov6.target, dbLoad: 'each' } }).map(trendGlyph)).toEqual(['↓', '↓'])
+  })
 })
 
 describe('lastTimeBefore', () => {
