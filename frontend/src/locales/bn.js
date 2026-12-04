@@ -5982,12 +5982,8 @@ export default {
   "Partial (6–7 RPE)": "Partial (6–7 RPE)",
   "Peak (0–2 RIR)": "Peak (0–2 RIR)",
   "Peak (8–10 RPE)": "Peak (8–10 RPE)",
-  "Productive": "Productive",
   "Productive hypertrophy sets": "Productive hypertrophy sets",
-  "Productive sets (weighted by RIR)": "Productive sets (weighted by RIR)",
-  "Productive sets a week": "Productive sets a week",
   "Unrated": "Unrated",
-  "Working sets this week": "Working sets this week",
   "incl. estimated": "incl. estimated",
   "productive of {0} sets": "productive of {0} sets",
 }
