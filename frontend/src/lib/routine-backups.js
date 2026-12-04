@@ -82,6 +82,10 @@ export function backupSlotConfig(slot, backupId, S, rid, known) {
   const out = own
     ? { ...own, id: backupId, ...(old.sg ? { sg: old.sg, ...(old.sgName ? { sgName: old.sgName } : {}), ...(old.sgRest ? { sgRest: old.sgRest } : {}), ...(old.sgCircuit ? { sgCircuit: old.sgCircuit } : {}) } : {}) }
     : replaceSlotExercise(old, backupId, S, rid)
+  // A note is a cue for the exercise it was written for (a cable setting, how the reps count), so
+  // a backup without its own plan opens without the slot's: the Pallof press's "30 kg = 15 kg per
+  // cable" on a side plank is wrong. It is not lost: it stays in the plan kept for swapping back.
+  if (!own) delete out.note
   delete out.subs
   delete out.subCfg
   // The exercise handing over keeps its plan as a backup's own, so swapping back restores it,
