@@ -378,6 +378,9 @@ describe('the zone a workout was finished in (#1594)', () => {
     expect(buildCompletedWorkout(active, { end: 2000, tz: 'Europe/Vilnius' }).tz).toBe('Europe/Vilnius')
     expect('tz' in buildCompletedWorkout(active, { end: 2000 })).toBe(false)
   })
+  it('keeps the zone the session started in when the device moved on before Finish', () => {
+    expect(buildCompletedWorkout({ ...active, tz: 'UTC' }, { end: 2000, tz: 'Europe/Vilnius' }).tz).toBe('UTC')
+  })
   it('reads the device zone', () => {
     expect(deviceZone()).toBe(Intl.DateTimeFormat().resolvedOptions().timeZone)
   })

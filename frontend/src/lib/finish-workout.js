@@ -124,6 +124,8 @@ export function deviceZone() {
 }
 
 export function buildCompletedWorkout(active, { end = Date.now(), prs = [], snapshotFor, brandFor, tz = null } = {}) {
+  // The zone the session started in, else the one it finishes in (#1594).
+  const zone = [active?.tz, tz].find(z => typeof z === 'string' && z)
   const entries = (active?.entries || []).map(entry => {
     const completed = {
       id: entry.id,
@@ -189,7 +191,7 @@ export function buildCompletedWorkout(active, { end = Date.now(), prs = [], snap
     ...(allNoProg ? { excludeFromProgression: true } : {}),
     ...(sessionNote ? { note: sessionNote } : {}),
     // The zone it was done in (#1594): Strava and other readers on the server show its wall clock.
-    ...(typeof tz === 'string' && tz ? { tz } : {}),
+    ...(zone ? { tz: zone } : {}),
     // Circuits, AMRAPs, EMOMs and intervals run on the clock (lib/circuit.js runResult): rounds,
     // the AMRAP score, the round times, so the history can show them and the next run compare.
     ...(Array.isArray(active.circuits) && active.circuits.length ? { circuits: active.circuits.map(c => ({ ...c })) } : {}),
