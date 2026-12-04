@@ -152,6 +152,9 @@ describe('defaultIncrement', () => {
   it('gives dumbbell and kettlebell leg lifts the small step', () => {
     expect(defaultIncrement('0381', 'kg')).toBe(2.5)
     expect(defaultIncrement('0381', 'lb')).toBe(5)
+    // kettlebell front squat
+    expect(defaultIncrement('0533', 'kg')).toBe(2.5)
+    // a barbell squat keeps the heavy step
     expect(defaultIncrement('0043', 'kg')).toBe(5)
   })
 })
