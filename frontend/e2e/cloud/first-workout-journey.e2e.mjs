@@ -79,6 +79,7 @@ test('cloud signed-in user saves workout, sees real values in a new context, and
   const secondContext = await browser.newContext({ baseURL, serviceWorkers: 'block' })
   const external = []
   const pageErrors = []
+  let assertMediaSafe
   try {
     await secondContext.route(/^https?:/, route => {
       const host = new URL(route.request().url()).hostname
@@ -90,7 +91,7 @@ test('cloud signed-in user saves workout, sees real values in a new context, and
       if (/^https?:$/.test(url.protocol) && !['localhost', '127.0.0.1'].includes(url.hostname)) external.push(url.origin)
     })
     // The last matching context route runs first, ahead of the localhost allowlist.
-    const assertMediaSafe = await stubCatalogueMedia(secondContext)
+    assertMediaSafe = await stubCatalogueMedia(secondContext)
     const secondPage = await secondContext.newPage()
     secondPage.on('pageerror', e => pageErrors.push(e.message))
     await enterCloud(secondPage)
@@ -136,8 +137,8 @@ test('cloud signed-in user saves workout, sees real values in a new context, and
 
     expect(external).toEqual([])
     expect(pageErrors).toEqual([])
-    assertMediaSafe()
   } finally {
-    await secondContext.close()
+    // Checked even when the journey failed early: a real catalogue response must never go unnoticed.
+    try { assertMediaSafe?.() } finally { await secondContext.close() }
   }
 })
