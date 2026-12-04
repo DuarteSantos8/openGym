@@ -391,6 +391,50 @@ test('Continue links a member profile and keeps the Admin dashboard unavailable 
   await expectMemberAccount()
 })
 
+test('reloading with an unacknowledged PUT retries the persisted edit', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('gym_tour_v1', JSON.stringify({ done: 1 })))
+  await pretendProject(page)
+  await open(page)
+  await signIn(page)
+  await expect(mode(page)).toHaveAttribute('data-mode', 'account')
+  await page.locator('[data-continue]').click()
+  await expect(page.getByRole('heading', { name: 'Hi Sam' })).toBeVisible()
+  await page.goto('/#/settings/workout')
+
+  const serverCopy = async () => {
+    const response = await page.request.get('/api/data')
+    expect(response.status()).toBe(200)
+    return response.json()
+  }
+  const before = await serverCopy()
+  const expected = before.state?.liveRecords === false
+  let release
+  const hold = new Promise(resolve => { release = resolve })
+  let firstAttempt
+  await page.route('**/api/data', async route => {
+    const request = route.request()
+    if (request.method() === 'PUT' && !firstAttempt && request.postDataJSON().state.liveRecords === expected) {
+      firstAttempt = request.postDataJSON()
+      await hold
+      await route.abort().catch(() => {}) // the old document has already gone away
+    } else await route.continue()
+  })
+  try {
+    const trophies = page.getByRole('switch', { name: 'Record trophies' })
+    await expect(trophies).toHaveAttribute('aria-checked', String(!expected))
+    await trophies.click()
+    await expect.poll(() => firstAttempt?.state.liveRecords).toBe(expected)
+    expect(await serverCopy()).toEqual(before)
+
+    await page.reload()
+    await expect(trophies).toHaveAttribute('aria-checked', String(expected))
+    await expect.poll(async () => (await serverCopy()).state?.liveRecords).toBe(expected)
+    await expect.poll(() => page.evaluate(() => localStorage.getItem('gym_dirty'))).toBeNull()
+    const after = await serverCopy()
+    expect(after.rev).toBe(before.rev + 1)
+  } finally { release() }
+})
+
 // The two sessions end together (lib/cloud/server-link.js, found in review of #78): a profile
 // left open on the server would show this person's training to whoever uses the browser next.
 test('the server profile ends with the account: signed out here, or signed out elsewhere', async ({ page }) => {
