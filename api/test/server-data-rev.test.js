@@ -21,28 +21,32 @@ function mintSession(uid, sv = 0) {
 }
 const headers = uid => ({ Cookie: `gymsid=${mintSession(uid)}`, 'Content-Type': 'application/json' });
 
-async function startServer(t, dataDir) {
-  if (!dataDir) {
-    dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'gym-rev-'));
-    t.after(() => fs.rmSync(dataDir, { recursive: true, force: true }));
-    fs.writeFileSync(path.join(dataDir, 'secret'), SECRET, { mode: 0o600 });
-    const users = ['u_rev_1', 'u_rev_2'].map(id => ({ id, name: id, created: new Date().toISOString() }));
-    fs.writeFileSync(path.join(dataDir, 'db.json'), JSON.stringify({ users, creds: [], subs: [], invites: [] }));
-  }
-  const child = spawn(process.execPath, ['server.js'], {
-    cwd: API, stdio: ['ignore', 'pipe', 'pipe'],
-    env: { ...process.env, PORT: '0', DATA_DIR: dataDir, ORIGIN: 'http://localhost:8080', RP_ID: 'localhost' }
+async function startServer(t) {
+  const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'gym-rev-'));
+  let stop;
+  t.after(async () => {
+    try { await stop?.(); }
+    finally { fs.rmSync(dataDir, { recursive: true, force: true }); }
   });
-  const exited = once(child, 'exit');
-  const h = { api: '', log: '', dataDir, stop: () => { child.kill('SIGKILL'); return exited; } };
-  child.stdout.on('data', d => h.log += d);
-  child.stderr.on('data', d => h.log += d);
-  t.after(h.stop);
-  // The boot line carries the port the listener bound, so it is both the address and the
-  // readiness signal — see boundPort in helpers.mjs for why the test does not pick one.
-  h.port = await boundPort(child, () => h.log);
-  h.api = `http://127.0.0.1:${h.port}`;
-  return h;
+  fs.writeFileSync(path.join(dataDir, 'secret'), SECRET, { mode: 0o600 });
+  const users = ['u_rev_1', 'u_rev_2'].map(id => ({ id, name: id, created: new Date().toISOString() }));
+  fs.writeFileSync(path.join(dataDir, 'db.json'), JSON.stringify({ users, creds: [], subs: [], invites: [] }));
+
+  async function listen() {
+    const child = spawn(process.execPath, ['server.js'], {
+      cwd: API, stdio: ['ignore', 'pipe', 'pipe'],
+      env: { ...process.env, PORT: '0', DATA_DIR: dataDir, ORIGIN: 'http://localhost:8080', RP_ID: 'localhost' }
+    });
+    const exited = once(child, 'exit');
+    stop = () => { child.kill('SIGKILL'); return exited; };
+    let log = '';
+    child.stdout.on('data', d => log += d);
+    child.stderr.on('data', d => log += d);
+    // The boot line reports the bound port and is also the readiness signal.
+    const port = await boundPort(child, () => log);
+    return { api: `http://127.0.0.1:${port}`, dataDir, restart: async () => { await stop(); return listen(); } };
+  }
+  return listen();
 }
 
 async function request(h, route, auth, body) {
@@ -50,7 +54,7 @@ async function request(h, route, auth, body) {
   return { status: r.status, body: await r.json() };
 }
 
-test('an API restart keeps the session and its workout; replaying the same conditional PUT does not write again', async t => {
+test('an API restart keeps the session and workout; a PUT with the old base revision returns 409 without changing the document', async t => {
   const h = await startServer(t);
   const auth = headers('u_rev_1');
   const workout = { id: 'saved', d: '2026-09-01', entries: [{ id: '0001', sets: [{ w: 20, r: 8, done: true }] }] };
@@ -60,17 +64,16 @@ test('an API restart keeps the session and its workout; replaying the same condi
   assert.equal(saved.body.rev, 1);
   assert.ok(saved.body.wid);
 
-  await h.stop();
-  const restarted = await startServer(t, h.dataDir);
+  const restarted = await h.restart();
   const reloaded = await request(restarted, '/api/data', auth);
   assert.equal(reloaded.status, 200);
   assert.equal(reloaded.body.rev, 1);
   assert.equal(reloaded.body.state._wid, saved.body.wid);
   assert.deepEqual(reloaded.body.state.workouts, [workout]);
 
-  const replay = await request(restarted, '/api/data', auth, first);
-  assert.equal(replay.status, 409);
-  assert.deepEqual(replay.body, { error: 'conflict', ...reloaded.body });
+  const stale = await request(restarted, '/api/data', auth, first);
+  assert.equal(stale.status, 409);
+  assert.deepEqual(stale.body, { error: 'conflict', ...reloaded.body });
   assert.deepEqual(await request(restarted, '/api/data', auth), reloaded);
 
   const second = await request(restarted, '/api/data', auth, {

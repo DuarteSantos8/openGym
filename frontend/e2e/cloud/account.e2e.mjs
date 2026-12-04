@@ -399,6 +399,14 @@ test('reloading with an unacknowledged PUT retries the persisted edit', async ({
   await expect(mode(page)).toHaveAttribute('data-mode', 'account')
   await page.locator('[data-continue]').click()
   await expect(page.getByRole('heading', { name: 'Hi Sam' })).toBeVisible()
+  // Drain any sign-in push before the test holds a PUT of its own.
+  await page.goto('/#/settings/account')
+  const syncNow = page.getByRole('button', { name: 'Sync now', exact: true })
+  await Promise.all([
+    page.waitForResponse(r => new URL(r.url()).pathname === '/api/data' && r.request().method() === 'GET' && r.ok()),
+    syncNow.click(),
+  ])
+  await expect(syncNow).toBeVisible()
   await page.goto('/#/settings/workout')
 
   const serverCopy = async () => {
@@ -406,6 +414,8 @@ test('reloading with an unacknowledged PUT retries the persisted edit', async ({
     expect(response.status()).toBe(200)
     return response.json()
   }
+  const dirty = () => page.evaluate(() => localStorage.getItem('gym_dirty'))
+  await expect.poll(dirty).toBeNull()
   const before = await serverCopy()
   const expected = before.state?.liveRecords === false
   let release
@@ -429,7 +439,7 @@ test('reloading with an unacknowledged PUT retries the persisted edit', async ({
     await page.reload()
     await expect(trophies).toHaveAttribute('aria-checked', String(expected))
     await expect.poll(async () => (await serverCopy()).state?.liveRecords).toBe(expected)
-    await expect.poll(() => page.evaluate(() => localStorage.getItem('gym_dirty'))).toBeNull()
+    await expect.poll(dirty).toBeNull()
     const after = await serverCopy()
     expect(after.rev).toBe(before.rev + 1)
   } finally { release() }
