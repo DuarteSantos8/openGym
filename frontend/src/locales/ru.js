@@ -3310,6 +3310,7 @@ export default {
   "It has to start with https://.": "Он должен начинаться с https://.",
   "It has to start with https:// or http://.": "Он должен начинаться с https:// или http://.",
   "Manage": "Управлять",
+  "Manual": "Вручную",
   "Export": "Экспорт",
   "Heart rate during your workouts": "Пульс во время тренировок",
   "Your weigh-ins": "Твои взвешивания",

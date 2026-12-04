@@ -3306,6 +3306,7 @@ export default {
   "It has to start with https://.": "https:// ile başlamalı.",
   "It has to start with https:// or http://.": "https:// ya da http:// ile başlamalı.",
   "Manage": "Yönet",
+  "Manual": "Manuel",
   "Export": "Dışa aktar",
   "Heart rate during your workouts": "Antrenman sırasında nabzın",
   "Your weigh-ins": "Tartıların",

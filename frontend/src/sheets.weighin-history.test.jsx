@@ -123,6 +123,51 @@ describe('weigh-ins sheet', () => {
     bwSheet()
     expect(button(mountTopSheet(), 'All weigh-ins')).toBeUndefined()
   })
+
+  // #1647: under every weigh-in, where it came from; a scale's reading also says how long ago.
+  it('shows under each weigh-in where it came from, a health reading with its age', () => {
+    install({ bodyweight: [
+      { d: '2026-09-01', w: 81, t: 1 },
+      { d: '2026-09-03', w: 80, t: Date.now() - 3 * 3600e3, src: 'hc' },
+      { d: '2026-09-07', w: 80.5, t: 3, src: 'ah' },
+      { d: '2026-09-09', w: 79.5, t: 4, src: 'import' },
+    ] })
+    weighInsSheet()
+    const host = mountTopSheet()
+    const rows = [...host.querySelectorAll('.bw-row')]
+    expect(rows[0].textContent).toContain('From an import')
+    expect(rows[0].textContent).not.toContain('ago')
+    expect(rows[1].textContent).toContain('From Apple Health ·')
+    expect(rows[2].textContent).toContain('From Health Connect · 3 hours ago')
+    expect(rows[3].textContent).toContain('Manual')
+    // A screen reader hears the source with the day (P4), on the edit button and the bin alike.
+    expect(rows[3].querySelector('button[aria-label^="Edit weigh-in, "]').getAttribute('aria-label')).toContain('Manual')
+    expect(rows[2].querySelector('button[aria-label^="Delete weigh-in, "]').getAttribute('aria-label')).toContain('From Health Connect')
+  })
+
+  it('shows the source in the log sheet\'s recent three too', () => {
+    bwSheet()
+    const log = mountTopSheet()
+    const recent = [...log.querySelectorAll('.bw-row')]
+    expect(recent).toHaveLength(3)
+    expect(recent.every(r => r.textContent.includes('Manual'))).toBe(true)
+  })
+
+  // The check-in's slider starts on the last weigh-in: its source line is what tells
+  // "from this morning" from "from three days ago" there (#1647).
+  it('shows the recent weigh-ins, with their sources, in the check-in before a workout', () => {
+    install({ bodyweight: [
+      { d: '2026-09-01', w: 81, t: 1 },
+      { d: '2026-09-03', w: 80, t: Date.now() - 3 * 3600e3, src: 'hc' },
+    ] })
+    bwSheet({ required: true })
+    const checkin = mountTopSheet()
+    expect(checkin.querySelector('h3').textContent).toBe('Quick check-in')
+    const recent = [...checkin.querySelectorAll('.bw-row')]
+    expect(recent).toHaveLength(2)
+    expect(recent[0].textContent).toContain('From Health Connect · 3 hours ago')
+    expect(recent[1].textContent).toContain('Manual')
+  })
 })
 
 // A weigh-in can be logged for an earlier day, the way measurements can.

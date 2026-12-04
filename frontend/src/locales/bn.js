@@ -3385,6 +3385,7 @@ export default {
   "It has to start with https://.": "এটি https:// দিয়ে শুরু হতে হবে।",
   "It has to start with https:// or http://.": "এটি https:// বা http:// দিয়ে শুরু হতে হবে।",
   "Manage": "ম্যানেজ করুন",
+  "Manual": "ম্যানুয়াল",
   "Export": "এক্সপোর্ট",
   "Heart rate during your workouts": "ওয়ার্কআউটের সময় হার্ট রেট",
   "Your weigh-ins": "আপনার ওজন মাপা",

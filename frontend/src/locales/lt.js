@@ -3309,6 +3309,7 @@ export default {
   "It has to start with https://.": "Jis turi prasidėti https://.",
   "It has to start with https:// or http://.": "Jis turi prasidėti https:// arba http://.",
   "Manage": "Tvarkyti",
+  "Manual": "Rankinis",
   "Export": "Eksportuoti",
   "Heart rate during your workouts": "Širdies ritmas treniruočių metu",
   "Your weigh-ins": "Jūsų svorio matavimai",

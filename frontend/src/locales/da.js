@@ -3279,6 +3279,7 @@ export default {
   "It has to start with https://.": "Den skal starte med https://.",
   "It has to start with https:// or http://.": "Den skal starte med https:// eller http://.",
   "Manage": "Administrér",
+  "Manual": "Manuelt",
   "Export": "Eksportér",
   "Heart rate during your workouts": "Puls under dine træninger",
   "Your weigh-ins": "Dine vejninger",

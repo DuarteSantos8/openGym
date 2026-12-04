@@ -3306,6 +3306,7 @@ export default {
   "It has to start with https://.": "https://로 시작해야 해요.",
   "It has to start with https:// or http://.": "https:// 또는 http://로 시작해야 해요.",
   "Manage": "관리",
+  "Manual": "수동",
   "Export": "내보내기",
   "Heart rate during your workouts": "운동 중 심박수",
   "Your weigh-ins": "체중 기록",

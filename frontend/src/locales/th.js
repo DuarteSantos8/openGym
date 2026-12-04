@@ -3317,6 +3317,7 @@ export default {
   "It has to start with https://.": "ต้องขึ้นต้นด้วย https://",
   "It has to start with https:// or http://.": "ต้องขึ้นต้นด้วย https:// หรือ http://",
   "Manage": "จัดการ",
+  "Manual": "ด้วยตนเอง",
   "Export": "ส่งออก",
   "Heart rate during your workouts": "อัตราการเต้นหัวใจระหว่างฝึก",
   "Your weigh-ins": "น้ำหนักของคุณ",

@@ -2845,6 +2845,7 @@ export const PT_BR_OVERRIDES = {
   "It has to start with https://.": "Tem que começar com https://.",
   "It has to start with https:// or http://.": "Tem que começar com https:// ou http://.",
   "Manage": "Gerenciar",
+  "Manual": "Manual",
   "Your weigh-ins": "Suas pesagens",
   "Heart rate during your workouts, and your weigh-ins": "Frequência cardíaca durante os treinos e suas pesagens",
   "Copy secret": "Copiar segredo",

@@ -2936,6 +2936,7 @@ export default {
   "It has to start with https://.": "https://で始まる必要があります。",
   "It has to start with https:// or http://.": "https://またはhttp://で始まる必要があります。",
   "Manage": "管理",
+  "Manual": "手動",
   "Export": "エクスポート",
   "Heart rate during your workouts": "トレーニング中の心拍数",
   "Your weigh-ins": "体重の記録",

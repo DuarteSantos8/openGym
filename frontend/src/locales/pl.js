@@ -3306,6 +3306,7 @@ export default {
   "It has to start with https://.": "Musi zaczynać się od https://.",
   "It has to start with https:// or http://.": "Musi zaczynać się od https:// lub http://.",
   "Manage": "Zarządzaj",
+  "Manual": "Ręczne",
   "Export": "Eksportuj",
   "Heart rate during your workouts": "Tętno podczas treningów",
   "Your weigh-ins": "Twoje ważenia",

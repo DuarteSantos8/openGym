@@ -3284,6 +3284,7 @@ export default {
   'It has to start with https://.': 'باید با https:// شروع شود.',
   'It has to start with https:// or http://.': 'باید با https:// یا http:// شروع شود.',
   'Manage': 'مدیریت',
+  'Manual': 'دستی',
   'Export': 'خروجی گرفتن',
   'Heart rate during your workouts': 'ضربان قلب در طول تمرینات شما',
   'Your weigh-ins': 'وزن‌کشی‌های شما',

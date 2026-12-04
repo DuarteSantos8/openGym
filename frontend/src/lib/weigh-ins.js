@@ -102,6 +102,22 @@ export function readingsOf(e) {
 /** How many readings a day holds. */
 export const readingCount = e => readingsOf(e).length
 
+/**
+ * Where a weigh-in came from, for the small line the row shows under it in the list and in the
+ * check-in (#1647): the icon and the line, `age` when the row adds how long ago a scale took it
+ * (the reading's `t`). A typed weigh-in has no `src`. A mark nothing writes any more (an older
+ * version's 'health', see the header) keeps the bare heart the row always showed for it: the
+ * words stay next to the icon because the icon alone can't tell the hubs apart, and for a mark
+ * this old there is no honest line to put.
+ */
+export function weighInSource(src) {
+  if (src === 'ah') return { icon: 'heart', line: 'From Apple Health', age: true }
+  if (src === 'hc') return { icon: 'heart', line: 'From Health Connect', age: true }
+  if (src === 'import') return { icon: 'download', line: 'From an import' }
+  if (src) return { icon: 'heart', line: null }
+  return { icon: 'pencil', line: 'Manual' }
+}
+
 /** The one value of a day from its readings: the first, the average or the last. */
 export function dailyValue(readings, mode = 'first') {
   const rs = list(readings).filter(r => Number(r?.w) > 0)
