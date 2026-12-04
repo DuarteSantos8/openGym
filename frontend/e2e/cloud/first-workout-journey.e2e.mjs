@@ -108,10 +108,12 @@ test('cloud signed-in user saves workout, sees real values in a new context, and
     const detail = secondPage.locator('.sheet')
     await expect(detail).toContainText('82.5×5')
     await expect(detail).toContainText('87.5×5')
-    await secondPage.keyboard.press('Escape')
+    // The detail sheet owns a browser-history entry. Spend that entry before leaving History.
+    await secondPage.goBack()
+    await expect(detail).toHaveCount(0)
 
     // Verify Progress updated from synced workout
-    await secondPage.evaluate(() => { location.hash = '#/stats' })
+    await secondPage.locator('[data-tour="history-back"]').click()
     await expect(secondPage.locator('[data-tour="stats-records"]')).toContainText('87.5')
 
     // 4. Sign out and confirm no workout data is visible
