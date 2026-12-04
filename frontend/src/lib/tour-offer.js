@@ -7,7 +7,7 @@
 // with the keyboard, and nothing touched, typed or scrolled for a moment. Someone who just sits
 // on Home still gets it after the same 1.2 s. Someone who is busy gets it once they stop.
 // The watch only stamps a time on each event; one timer does the asking.
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useStore } from '../store/useStore.js'
 import { useUI } from '../store/useUI.js'
 import { tourState, openTour, readTour, shouldOffer, resumeAt } from './tour.js'
@@ -65,7 +65,7 @@ export function offerBlocked(touch, now = Date.now()) {
  * `preload`: fetches the question's chunk first, so nothing can be tapped between the decision
  * and the card. Returns stop().
  */
-export function watchTourOffer({ onAsked, preload, settle = OFFER_SETTLE_MS } = {}) {
+export function watchTourOffer({ onAsked, onDeferred, preload, settle = OFFER_SETTLE_MS } = {}) {
   let stopped = false
   let tm = null
   // Nothing touched yet: the settle wait alone decides for someone who just looks at Home.
@@ -97,7 +97,7 @@ export function watchTourOffer({ onAsked, preload, settle = OFFER_SETTLE_MS } = 
         // The optional chunk may fail offline. Opening the tour after a rejected preload
         // would mount a lazy component whose import can reject and interrupt the current
         // screen. Keep the question unconsumed and let a later app start offer it again.
-        if (!stopped) stop()
+        if (!stopped) { stop(); onDeferred?.() }
         return
       }
       // The chunk took a moment: only if the app is still idle, and the same question still due.
@@ -112,14 +112,19 @@ export function watchTourOffer({ onAsked, preload, settle = OFFER_SETTLE_MS } = 
   return stop
 }
 
-/** App's side: asks once per start, after the first setup (`ready`), in the first idle moment. */
+/** Ask once per start; return whether onboarding should hold optional web work. */
 export function useTourOffer(ready, preload) {
   const asked = useRef(false)
+  const [deferred, setDeferred] = useState(false)
   const S = useStore(s => s.S)
   const synced = useStore(s => !s.user || (s.sync?.status === 'ok' && s.sync.lastSynced > 0))
   const due = ready && !asked.current && !!S && !!offerDue()
+  // Sign-in/adoption and offline boot can show Home before confirming the account copy.
+  // An otherwise first-run profile may become eligible as soon as that copy arrives.
+  const awaitingProfile = ready && !asked.current && !synced && shouldOffer(readTour(), S)
   useEffect(() => {
     if (!due || asked.current) return
-    return watchTourOffer({ onAsked: () => { asked.current = true }, preload })
+    return watchTourOffer({ onAsked: () => { asked.current = true }, onDeferred: () => setDeferred(true), preload })
   }, [due, synced])
+  return !deferred && !!(due || awaitingProfile)
 }

@@ -17,6 +17,11 @@ const ROOT = path.join(API, '..');
 const read = f => fs.readFileSync(f, 'utf8');
 const spec = read(path.join(API, 'openapi.yaml'));
 
+test('the flow-style OIDC link example quotes its query string for YAML readers', () => {
+  const link = spec.split('\n  /api/oidc/link:\n')[1].split(/\n  \//)[0];
+  assert.match(link, /\bexample: (["'])\/api\/oidc\/start\?mode=link&ticket=…\1[ \t]*\}/);
+});
+
 test('config and token listing document the optional public connector address', () => {
   for (const endpoint of ['/api/config', '/api/tokens']) {
     const operation = spec.split('\n  ' + endpoint + ':\n')[1].split(/\n  \/[^ ]/)[0];

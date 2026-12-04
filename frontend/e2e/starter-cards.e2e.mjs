@@ -1,6 +1,12 @@
 import AxeBuilder from '@axe-core/playwright'
 import { test, expect, enterAsGuest, openRoute, seedOnNextLoad } from './fixtures.mjs'
 
+// These cases start after onboarding to measure the cards, not the translated Tour modal.
+// The actual first-run and Tour interactions are covered by beginner-tour.e2e.mjs.
+test.beforeEach(async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('gym_tour_v1', JSON.stringify({ done: 1 })))
+})
+
 for (const lang of ['en', 'de', 'ru', 'ar', 'fa']) {
   const width = lang === 'en' ? 390 : 320
   test(`starter cards fit a ${width}px screen in ${lang}`, async ({ page }, testInfo) => {

@@ -43,8 +43,13 @@ const settle = async () => { for (let i = 0; i < 8; i++) await act(async () => {
 async function choose(host, which = 'capture') {
   const input = which === 'capture' ? host.querySelector('input[type="file"][capture]') : host.querySelector('input[type="file"]:not([capture])')
   Object.defineProperty(input, 'files', { value: [new File(['x'], 'VID_0001.MOV', { type: 'video/quicktime' })], configurable: true })
-  act(() => { input.dispatchEvent(new Event('change', { bubbles: true })) })
-  await settle()
+  await act(async () => {
+    // Every pick ends with a success or refusal toast. Wait for this operation, not a fixed
+    // number of ticks: imports and ingest can still be running when the next test starts.
+    useUI.setState({ toastMsg: '' })
+    input.dispatchEvent(new Event('change', { bubbles: true }))
+    await vi.waitFor(() => expect(useUI.getState().toastMsg).not.toBe(''))
+  })
 }
 const active = () => ({ id: 'live', d: '2026-10-28', start: 1, name: 'Legs', entries: [{ id: '0043', target: { sets: 2, reps: 5 }, sets: [{ w: 100, r: 5, done: true }, { w: 100, r: 5, done: false }] }] })
 
@@ -78,6 +83,12 @@ describe('filming a set', () => {
     expect(host.querySelector('input[type="file"]:not([capture])').getAttribute('accept')).toBe('video/*')
     // Said once, here: they stay private.
     expect(host.textContent).toContain('Only for you. Your videos never go to the Coach, MCP, share cards, Wrapped or PDFs.')
+    // A decode can complete after the first few event-loop ticks, especially on a slow device.
+    const ingest = h.ingest.getMockImplementation()
+    h.ingest.mockImplementationOnce(async (...args) => {
+      await new Promise(resolve => setTimeout(resolve, 100))
+      return ingest(...args)
+    })
     await choose(host)
     const set = S().active.entries[0].sets[1]
     expect(set.media.map(m => m.hash)).toEqual([hex(1)])

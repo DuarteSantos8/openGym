@@ -2,7 +2,7 @@ import { describe, it, expect, vi } from 'vitest'
 import { Window } from 'happy-dom'
 import { SportsLib } from '@sports-alliance/sports-lib'
 import { fileProblem, previewActivityFile, activityFromPreview } from './addon-activity.js'
-import { mergeImportedActivities, activitiesOf } from './activities.js'
+import { mergeImportedActivities, activitiesOf, readActivity } from './activities.js'
 import { workoutFit } from './fit-export.js'
 
 const gpx = '<?xml version="1.0"?><gpx version="1.1" creator="test" xmlns="http://www.topografix.com/GPX/1/1"><trk><name>Walk</name><trkseg><trkpt lat="40.0" lon="-74.0"><time>2026-11-10T10:00:00Z</time></trkpt><trkpt lat="40.005" lon="-74.0"><time>2026-11-10T10:10:00Z</time></trkpt></trkseg></trk></gpx>'
@@ -101,6 +101,26 @@ describe('importing a previewed activity into S.activities (ADR 0001/0002)', () 
     expect(activityFromPreview(preview({ durationS: 0 }), { timeZone: 'UTC' })).toBe(null)
     expect(activityFromPreview(null)).toBe(null)
     expect(activityFromPreview(preview({ durationS: 20 }), { timeZone: 'UTC' })).toBe(null)   // rounds to 0 min
+  })
+
+  it.each([
+    ['duration over one day', { durationS: 86_401 }],
+    ['distance above the history limit', { distanceM: 1_200_000 }],
+    ['distance that rounds to the exclusive history limit', { distanceM: 999_999 }],
+    ['reported distance below the precision of history', { distanceM: 4 }],
+  ])('keeps a preview with %s out of history', (_label, metrics) => {
+    expect(activityFromPreview(preview(metrics), { timeZone: 'UTC' })).toBeNull()
+  })
+
+  it('accepts the longest representable duration and distance without losing either metric', () => {
+    const activity = activityFromPreview(preview({ durationS: 86_400, distanceM: 999_990 }), { timeZone: 'UTC' })
+    expect(readActivity(activity)).toMatchObject({ min: 1440, km: 999.99 })
+  })
+
+  it('keeps accepting activities that did not report a distance', () => {
+    const activity = activityFromPreview(preview({ distanceM: null }), { timeZone: 'UTC' })
+    expect(activity).toMatchObject({ min: 30 })
+    expect(activity).not.toHaveProperty('km')
   })
 
   it('walking is other, not a guessed hike', async () => {

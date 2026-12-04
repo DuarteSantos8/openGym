@@ -1,6 +1,8 @@
 import { test, expect, enterAsGuest, openRoute } from './fixtures.mjs'
 
 test('a guest finds the rest timer through local app help', async ({ page }) => {
+  // Start this Settings journey after onboarding. First-run behavior is covered separately.
+  await page.addInitScript(() => localStorage.setItem('gym_tour_v1', JSON.stringify({ done: 1 })))
   const provider = []
   page.on('request', req => { if (req.url().includes('/api/coach/help')) provider.push(req.url()) })
   await enterAsGuest(page)

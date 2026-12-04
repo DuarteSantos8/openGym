@@ -1891,7 +1891,11 @@ export const useStore = create((set, get) => {
         if (!owner && !was) {
           try {
             const guest = get().S
-            if (hasData(guest) || keptHashes(guest).size) localStorage.setItem(GUEST_KEY, stateJson(guest))
+            // Keep the guest's local activity history, including removals, without changing
+            // which records the signed-in profile may adopt or push.
+            const activityHistory = !MOBILE && guest.activities && typeof guest.activities === 'object' &&
+              !Array.isArray(guest.activities) && Object.keys(guest.activities).length > 0
+            if (hasData(guest) || activityHistory || keptHashes(guest).size) localStorage.setItem(GUEST_KEY, stateJson(guest))
             else localStorage.removeItem(GUEST_KEY)
           } catch {
             // Keep the guest copy in place. Boot must end the new cookie before it can adopt data.

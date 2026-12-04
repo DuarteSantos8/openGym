@@ -7,6 +7,7 @@
    account. Each test runs in its own browser storage (localStorage.clear per test).
    Fixture: guest G01–G10 (2026-11-01…10), A-only A11 (2026-11-15), B baseline B01 (2026-11-20). */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { mergeImportedActivities } from '../lib/activities.js'
 
 const { api, toast } = vi.hoisted(() => ({ api: vi.fn(), toast: vi.fn() }))
 vi.mock('../lib/api.js', () => ({ api, setRemoteAuth: vi.fn() }))
@@ -55,6 +56,50 @@ const logA11 = () => useStore.getState().update(s => { s.workouts.push(w('A11', 
 const guestIds = () => ids(useStore.getState().S.workouts)
 
 describe('guest training after import — owner contract 2026-11-27', () => {
+  it('restores an activity-only guest after sign-out without copying either profile’s history to the other', async () => {
+    const guestImport = { id: 'i-guest', d: '2026-11-10', sport: 'run', min: 31, km: 5, src: 'import' }
+    const accountActivity = { d: '2026-11-15', sport: 'ride', min: 42, km: 12, src: 'import', _ts: 70 }
+    doc = { ...clone(DEF), _ts: 70, activities: { 'i-account': accountActivity } }
+    rev = 2
+    serve()
+    useStore.getState().setGuest(true)
+    useStore.getState().update(s => { mergeImportedActivities(s, [guestImport], 60) }, false)
+    const guestActivities = clone(useStore.getState().S.activities)
+    const { id, ...record } = guestImport
+    expect(guestActivities).toEqual({ [id]: { ...record, _ts: expect.any(Number) } })
+
+    signIn('acct-a', 'A')
+    await useStore.getState().adoptProfile(async () => false)
+    expect(useStore.getState().S.activities).toEqual({ 'i-account': accountActivity })
+    expect(api.mock.calls.filter(([, o]) => o?.method === 'PUT')).toHaveLength(0)
+
+    await useStore.getState().signOut({ force: true })
+    useStore.getState().setGuest(true)
+    await reload()
+    expect(useStore.getState().S.activities).toEqual(guestActivities)
+  })
+
+  it('keeps a guest activity removal across sign-in and sign-out so re-import cannot revive it', async () => {
+    doc = { ...clone(DEF), _ts: 70 }
+    rev = 2
+    serve()
+    useStore.getState().setGuest(true)
+    useStore.getState().update(s => { s.activities = { 'i-removed': { _ts: 65 } } }, false)
+    const guestActivities = clone(useStore.getState().S.activities)
+    expect(guestActivities).toEqual({ 'i-removed': { _ts: expect.any(Number) } })
+
+    signIn('acct-a', 'A')
+    await useStore.getState().adoptProfile(async () => false)
+    expect(useStore.getState().S.activities || {}).not.toHaveProperty('i-removed')
+    await useStore.getState().signOut({ force: true })
+    useStore.getState().setGuest(true)
+    await reload()
+    expect(useStore.getState().S.activities).toEqual(guestActivities)
+    const state = clone(useStore.getState().S)
+    const imported = { id: 'i-removed', d: '2026-11-10', sport: 'run', min: 31, km: 5, src: 'import' }
+    expect(mergeImportedActivities(state, [imported], 75)).toBe(0)
+  })
+
   it('regression: Add them copies G01–G10 to the account and returns them to guest History after sign-out and reload', async () => {
     // A's server profile already exists (a state of its own), so the import question is asked.
     doc = { ...JSON.parse(JSON.stringify(DEF)), _ts: 50, restSec: 70, routines: [{ id: 'ra', name: 'A', ex: [] }], _rev: 2 }
