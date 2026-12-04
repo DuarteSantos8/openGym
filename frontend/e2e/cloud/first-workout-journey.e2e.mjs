@@ -1,0 +1,132 @@
+// Cloud-project variant of the first-workout journey (Phase C1):
+// sign in with synthetic user -> log & save workout -> open NEW browser context ->
+// sign in again & assert synced workout values -> sign out & confirm no data is visible.
+import { test, expect } from '../fixtures.mjs'
+import { pretendProject } from './pretend-project.mjs'
+
+const signIn = async page => {
+  await page.fill('input[name="email"]', 'sam@example.com')
+  await page.fill('input[name="password"]', 'right-password')
+  await page.click('[data-submit]')
+  await expect(page.locator('.iv-acct')).toHaveAttribute('data-mode', 'account')
+  await page.click('[data-continue]')
+  await expect(page.getByRole('heading', { name: 'Hi Sam' })).toBeVisible({ timeout: 20_000 })
+}
+
+// Tour is not under test here. Mark it seen before either context boots so its delayed
+// first-run offer cannot intercept workout controls while the test navigates.
+const enterCloud = async page => {
+  await page.addInitScript(() => localStorage.setItem('gym_tour_v1', JSON.stringify({ done: 1 })))
+  await pretendProject(page)
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await page.goto('/')
+}
+
+test('cloud signed-in user saves workout, sees real values in a new context, and sign-out hides all data', async ({ page, browser, baseURL }) => {
+  test.setTimeout(120_000)
+  await enterCloud(page)
+
+  // 1. Sign in as synthetic cloud user Sam
+  await page.getByRole('button', { name: 'Sign in or create account' }).click()
+  await signIn(page)
+
+  // Turn AI Coach off
+  await page.evaluate(() => { location.hash = '#/settings/modules' })
+  const coachSwitch = page.getByRole('switch', { name: 'AI Coach' })
+  await expect(coachSwitch).toBeVisible()
+  if (await coachSwitch.isChecked()) await coachSwitch.click()
+  await expect(coachSwitch).not.toBeChecked()
+
+  // 2. Pick starter plan, start workout, log real sets and save
+  await page.evaluate(() => { location.hash = '#/home' })
+  await page.getByRole('button', { name: 'Load starter plan', exact: true }).click()
+  await page.locator('[data-plan="5x5"]').click()
+  await page.getByRole('button', { name: 'Choose a different workout', exact: true }).click()
+  await page.locator('.sheet').getByText('5×5 A', { exact: true }).click()
+  await expect(page).toHaveURL(/#\/workout$/)
+
+  await page.getByRole('textbox', { name: 'Set 1: Weight (kg)' }).fill('82.5')
+  await page.getByRole('textbox', { name: 'Set 1: Reps' }).fill('5')
+  await page.getByRole('checkbox', { name: 'Set 1 done' }).click()
+  await page.getByRole('textbox', { name: 'Set 2: Weight (kg)' }).fill('87.5')
+  await page.getByRole('textbox', { name: 'Set 2: Reps' }).fill('5')
+  await page.getByRole('checkbox', { name: 'Set 2 done' }).click()
+  // 82.5*5 + 87.5*5 = 412.5 + 437.5 = 850 kg
+  await expect(page.locator('[data-session-volume]')).toContainText('850')
+
+  const timer = page.locator('#timer')
+  if (await timer.isVisible().catch(() => false)) await timer.locator('.skip').click()
+
+  await page.locator('[data-tour="finish"]').click()
+  await page.locator('.sheet').getByRole('button', { name: /Finish and save/ }).click()
+  const summary = page.locator('.sheet, .center')
+  await expect(summary).toContainText('850 kg')
+  await summary.getByRole('button', { name: 'Nice!', exact: true }).click()
+
+  // Wait until the workout has synced to /api/data
+  await expect.poll(async () => {
+    const res = await page.request.get('/api/data')
+    if (!res.ok()) return null
+    const workouts = (await res.json()).state?.workouts || []
+    return workouts.length ? { count: workouts.length, name: workouts[0].name, sets: workouts[0].entries?.[0]?.sets?.filter(s => s.done).map(s => [s.w, s.r]) } : null
+  }, { timeout: 15_000 }).toEqual({ count: 1, name: '5×5 A', sets: [[82.5, 5], [87.5, 5]] })
+
+  // 3. Open a NEW browser context, sign in again, assert synced workout values, then sign out
+  const secondContext = await browser.newContext({ baseURL })
+  const external = []
+  const pageErrors = []
+  try {
+    await secondContext.route(/^https?:/, route => {
+      const host = new URL(route.request().url()).hostname
+      if (host === 'localhost' || host === '127.0.0.1') return route.continue()
+      external.push(host)
+      return route.abort()
+    })
+    const secondPage = await secondContext.newPage()
+    secondPage.on('pageerror', e => pageErrors.push(e.message))
+    await enterCloud(secondPage)
+
+    expect((await secondPage.request.get('/api/me')).status()).toBe(401)
+    await secondPage.getByRole('button', { name: 'Sign in or create account' }).click()
+    await signIn(secondPage)
+
+
+    // Verify synced workout in History with real values
+    await secondPage.evaluate(() => { location.hash = '#/history' })
+    await expect(secondPage.getByText('1 workout', { exact: true })).toBeVisible({ timeout: 15_000 })
+    await expect(secondPage.locator('[data-tour="history-row"]')).toContainText('5×5 A')
+    await expect(secondPage.locator('[data-tour="history-row"]')).toContainText('850 kg')
+    await secondPage.locator('[data-tour="history-row"]').click()
+    const detail = secondPage.locator('.sheet')
+    await expect(detail).toContainText('82.5×5')
+    await expect(detail).toContainText('87.5×5')
+    await secondPage.keyboard.press('Escape')
+
+    // Verify Progress updated from synced workout
+    await secondPage.evaluate(() => { location.hash = '#/stats' })
+    await expect(secondPage.locator('[data-tour="stats-records"]')).toContainText('87.5')
+
+    // 4. Sign out and confirm no workout data is visible
+    await secondPage.evaluate(() => { location.hash = '#/account' })
+    await expect(secondPage.locator('.iv-acct')).toHaveAttribute('data-mode', 'account')
+    await secondPage.click('[data-signout]')
+    await expect(secondPage.locator('.iv-acct')).toHaveAttribute('data-mode', 'signin')
+    await expect.poll(async () => (await secondPage.request.get('/api/me')).status()).toBe(401)
+    expect((await secondPage.request.get('/api/data')).status()).toBe(401)
+
+    await secondPage.goto('/')
+    await secondPage.getByRole('button', { name: 'Continue without account' }).click()
+    await expect(secondPage).toHaveURL(/#\/home$/)
+    await secondPage.evaluate(() => { location.hash = '#/history' })
+    await expect(secondPage.getByText('0 workouts', { exact: true })).toBeVisible()
+    await expect(secondPage.getByText('No workouts yet. Your first one will land here.')).toBeVisible()
+    await expect(secondPage.getByText('5×5 A')).toHaveCount(0)
+    await secondPage.evaluate(() => { location.hash = '#/stats' })
+    await expect(secondPage.getByText('Finish your first workout and your progress curves will show up here.')).toBeVisible()
+
+    expect(external).toEqual([])
+    expect(pageErrors).toEqual([])
+  } finally {
+    await secondContext.close()
+  }
+})
