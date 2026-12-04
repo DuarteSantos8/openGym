@@ -27,6 +27,14 @@ describe('exercise name language', () => {
     expect(exerciseNameFor(bench)).toBe('barbell bench press')
   })
 
+  it('keeps the last pick when an earlier one finishes loading after it', async () => {
+    await setLang('en', true, false, '')
+    const slow = setLang('en', true, false, 'de')
+    await setLang('en', true, false, '')
+    await slow
+    expect(exerciseNameFor(bench)).toBe('barbell bench press')
+  })
+
   it('follows the app when nothing or an unknown language is picked', async () => {
     await setLang('en', true, false, '')
     expect(exerciseNameFor(bench)).toBe('barbell bench press')

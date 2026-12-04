@@ -52,6 +52,7 @@ const notify = () => { subs.forEach(f => f()) }
 let lastShowEn = undefined
 let lastEnOnly = undefined
 let lastNames = undefined
+let loads = 0
 
 /** The language a profile's exercise names show in: its own pick (S.exLang), else the app's. */
 export const namesLangOf = (S, l) => (LANGS[S?.exLang] ? S.exLang : l)
@@ -71,6 +72,7 @@ export async function setLang(l, showEn, enOnly, names) {
   lastShowEn = show
   lastEnOnly = only
   lastNames = nl
+  const load = ++loads
   const base = baseLang(l)
   const nameBase = baseLang(nl)
   // The three packs are fetched side by side: one after the other, a start in any language but
@@ -81,6 +83,8 @@ export async function setLang(l, showEn, enOnly, names) {
     base === 'en' || !INSTR_LANGS.includes(base) ? null : pack(instrPacks, '../instr/' + base + '.js', null),
     nameBase === 'en' || !EXERCISE_NAME_LANGS.includes(nameBase) ? null : pack(exerciseNamePacks, '../exercise-names/' + nameBase + '.js', null),
   ])
+  // A newer call started while this one loaded: its pick wins, whichever load ends last.
+  if (load !== loads) return
   _setLangState(l, derivePack(l, dict), derivePack(l, instr), derivePack(nl, exerciseNames), show, only, nl)
   if (detailsLoaded) loadDetails()
   document.documentElement.lang = l
