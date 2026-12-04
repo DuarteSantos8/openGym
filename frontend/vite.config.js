@@ -104,11 +104,31 @@ const flavor = {
 const pkgVersion = JSON.parse(readFileSync(new URL('./package.json', import.meta.url), 'utf8')).version
 const appVersion = process.env.APP_BUILD ? `${pkgVersion}+${process.env.APP_BUILD}` : pkgVersion
 
+// Vite inlines public env at build time, before the runtime Cloud config can reject a key.
+// Check resolved env (including .env files) before any public assets can be written.
+const publicCloudConfig = {
+  name: 'opengym-public-cloud-config',
+  apply: 'build',
+  configResolved({ env }) {
+    for (const [name, value] of Object.entries(env)) {
+      if (typeof value !== 'string') continue
+      const key = value.trim()
+      let privileged = key.startsWith('sb_secret_')
+      const jwt = /^[\w-]+\.([\w-]+)\.[\w-]+$/.exec(key)
+      if (jwt) {
+        try { privileged ||= JSON.parse(Buffer.from(jwt[1], 'base64url').toString()).role === 'service_role' }
+        catch { /* not a JWT payload */ }
+      }
+      if (privileged) throw new Error(`Privileged Supabase credential in ${name}; use only publishable config in a browser build`)
+    }
+  },
+}
+
 export default defineConfig({
   // __SEASON_CLOCK__: the seasonal QA date hook (src/lib/season-clock.js), only in a build made
   // with VITE_SEASON_CLOCK=1 for screenshots. false everywhere else, so the hook is compiled out.
   define: { __APP_VERSION__: JSON.stringify(appVersion), __SEASON_CLOCK__: JSON.stringify(process.env.VITE_SEASON_CLOCK === '1') },
-  plugins: [react(), umami, flavor, swStamp, catalogueMedia, noMediapipeTelemetry()],
+  plugins: [publicCloudConfig, react(), umami, flavor, swStamp, catalogueMedia, noMediapipeTelemetry()],
   // The Movement Lab's MediaPipe bundle goes through the plugins in dev too (no pre-bundling), so its
   // usage logging is stripped there as well (scripts/vite-no-mediapipe-telemetry.mjs).
   optimizeDeps: { exclude: ['@mediapipe/tasks-vision'] },

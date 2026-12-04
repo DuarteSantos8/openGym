@@ -8,6 +8,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { spawn } from 'node:child_process';
+import { once } from 'node:events';
 import { fileURLToPath } from 'node:url';
 import { boundPort } from './helpers.mjs';
 
@@ -20,26 +21,96 @@ function mintSession(uid, sv = 0) {
 }
 const headers = uid => ({ Cookie: `gymsid=${mintSession(uid)}`, 'Content-Type': 'application/json' });
 
-async function startServer(t) {
-  const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'gym-rev-'));
-  fs.writeFileSync(path.join(dataDir, 'secret'), SECRET, { mode: 0o600 });
-  fs.writeFileSync(path.join(dataDir, 'db.json'), JSON.stringify({
-    users: [{ id: 'u_rev_1', name: 'One', created: new Date().toISOString() }], creds: [], subs: [], invites: []
-  }));
+async function startServer(t, dataDir) {
+  if (!dataDir) {
+    dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'gym-rev-'));
+    t.after(() => fs.rmSync(dataDir, { recursive: true, force: true }));
+    fs.writeFileSync(path.join(dataDir, 'secret'), SECRET, { mode: 0o600 });
+    const users = ['u_rev_1', 'u_rev_2'].map(id => ({ id, name: id, created: new Date().toISOString() }));
+    fs.writeFileSync(path.join(dataDir, 'db.json'), JSON.stringify({ users, creds: [], subs: [], invites: [] }));
+  }
   const child = spawn(process.execPath, ['server.js'], {
     cwd: API, stdio: ['ignore', 'pipe', 'pipe'],
     env: { ...process.env, PORT: '0', DATA_DIR: dataDir, ORIGIN: 'http://localhost:8080', RP_ID: 'localhost' }
   });
-  const h = { api: '', log: '', dataDir };
+  const exited = once(child, 'exit');
+  const h = { api: '', log: '', dataDir, stop: () => { child.kill('SIGKILL'); return exited; } };
   child.stdout.on('data', d => h.log += d);
   child.stderr.on('data', d => h.log += d);
-  t.after(() => { child.kill('SIGKILL'); fs.rmSync(dataDir, { recursive: true, force: true }); });
+  t.after(h.stop);
   // The boot line carries the port the listener bound, so it is both the address and the
   // readiness signal — see boundPort in helpers.mjs for why the test does not pick one.
   h.port = await boundPort(child, () => h.log);
   h.api = `http://127.0.0.1:${h.port}`;
   return h;
 }
+
+async function request(h, route, auth, body) {
+  const r = await fetch(h.api + route, { headers: auth, ...(body ? { method: 'PUT', body: JSON.stringify(body) } : {}) });
+  return { status: r.status, body: await r.json() };
+}
+
+test('an API restart keeps the session and its workout; replaying the same conditional PUT does not write again', async t => {
+  const h = await startServer(t);
+  const auth = headers('u_rev_1');
+  const workout = { id: 'saved', d: '2026-09-01', entries: [{ id: '0001', sets: [{ w: 20, r: 8, done: true }] }] };
+  const first = { baseRev: 0, stamped: true, state: { workouts: [workout], routines: [] } };
+  const saved = await request(h, '/api/data', auth, first);
+  assert.equal(saved.status, 200);
+  assert.equal(saved.body.rev, 1);
+  assert.ok(saved.body.wid);
+
+  await h.stop();
+  const restarted = await startServer(t, h.dataDir);
+  const reloaded = await request(restarted, '/api/data', auth);
+  assert.equal(reloaded.status, 200);
+  assert.equal(reloaded.body.rev, 1);
+  assert.equal(reloaded.body.state._wid, saved.body.wid);
+  assert.deepEqual(reloaded.body.state.workouts, [workout]);
+
+  const replay = await request(restarted, '/api/data', auth, first);
+  assert.equal(replay.status, 409);
+  assert.deepEqual(replay.body, { error: 'conflict', ...reloaded.body });
+  assert.deepEqual(await request(restarted, '/api/data', auth), reloaded);
+
+  const second = await request(restarted, '/api/data', auth, {
+    baseRev: 1, baseWid: saved.body.wid, stamped: true,
+    state: { workouts: [workout], routines: [{ id: 'r2', name: 'New routine', ex: [] }] }
+  });
+  assert.equal(second.status, 200);
+  assert.equal(second.body.rev, 2);
+  const latest = await request(restarted, '/api/data', auth);
+  assert.deepEqual(latest.body.state.routines.map(r => r.id), ['r2']);
+  assert.deepEqual(latest.body.state.workouts, [workout]);
+});
+
+test('document reads, revision reads and conflicts stay with the signed-in profile', async t => {
+  const h = await startServer(t);
+  const a = headers('u_rev_1');
+  const b = headers('u_rev_2');
+  const state = id => ({ stamped: true, state: { workouts: [{ id, d: '2026-09-01' }], routines: [] } });
+  const saveB = await request(h, '/api/data', b, state('only-b'));
+  assert.equal(saveB.status, 200);
+  const storedB = await request(h, '/api/data', b);
+  assert.deepEqual(storedB.body.state.workouts.map(w => w.id), ['only-b']);
+  assert.deepEqual(await request(h, '/api/data', a), { status: 200, body: { state: null, rev: 0 } });
+  assert.deepEqual(await request(h, '/api/data/rev', a), { status: 200, body: { rev: 0 } });
+
+  const stale = await request(h, '/api/data', a, { ...state('only-a'), baseRev: saveB.body.rev, baseWid: saveB.body.wid });
+  assert.deepEqual(stale, { status: 409, body: { error: 'conflict', state: null, rev: 0 } });
+  const saveA = await request(h, '/api/data', a, { ...state('only-a'), baseRev: 0 });
+  assert.equal(saveA.status, 200);
+  const storedA = await request(h, '/api/data', a);
+  assert.deepEqual(storedA.body.state.workouts.map(w => w.id), ['only-a']);
+  assert.deepEqual(await request(h, '/api/data', b), storedB);
+
+  const anonymous = { 'Content-Type': 'application/json' };
+  for (const [route, body] of [['/api/data'], ['/api/data/rev'], ['/api/data', state('anonymous')]]) {
+    assert.equal((await request(h, route, anonymous, body)).status, 401);
+  }
+  assert.deepEqual(await request(h, '/api/data', a), storedA);
+  assert.deepEqual(await request(h, '/api/data', b), storedB);
+});
 
 test('GET/PUT /api/data: revisions, conditional writes and the legacy overwrite', async t => {
   const h = await startServer(t);
