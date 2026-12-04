@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 // A hard shake (lib/shake.js): three jolts in under a second, not one bump.
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { shakeDetector, watchShake, askMotion, motionNeedsAsk, _resetMotionForTests, SHAKE_G } from './shake.js'
+import { shakeDetector, watchShake, askMotion, motionNeedsAsk, _resetMotionForTests, SHAKE_G, tiltFromMotion, watchTilt } from './shake.js'
 
 const jolt = (x, y = 0, z = 0) => ({ acceleration: { x, y, z } })
 afterEach(() => { delete window.DeviceMotionEvent; _resetMotionForTests() })
@@ -96,5 +96,45 @@ describe('the motion sensor', () => {
     fire(20, 2000); fire(-20, 2150); fire(20, 2300)
     expect(on).toHaveBeenCalledTimes(1)
     vi.useRealTimers()
+  })
+})
+
+// The level (lib/bubble-level.js): the angle between the screen and the floor, from gravity.
+describe('tiltFromMotion', () => {
+  const g = (x, y, z) => ({ accelerationIncludingGravity: { x, y, z } })
+
+  it('flat is 0°, upright is 90°', () => {
+    expect(tiltFromMotion(g(0, 0, 9.81))).toBeCloseTo(0, 4)
+    expect(tiltFromMotion(g(0, -9.81, 0))).toBeCloseTo(90, 4)
+  })
+
+  it('a 30° bench reads 30°, whichever way up the phone lies', () => {
+    expect(tiltFromMotion(g(0, -4.905, 8.4957))).toBeCloseTo(30, 1)
+    expect(tiltFromMotion(g(0, -4.905, -8.4957))).toBeCloseTo(30, 1)
+  })
+
+  it('reads a sideways tilt as well as a front-to-back one', () => {
+    expect(tiltFromMotion(g(-4.905, 0, 8.4957))).toBeCloseTo(30, 1)
+  })
+
+  it('has nothing to say without a usable reading', () => {
+    expect(tiltFromMotion(null)).toBeNull()
+    expect(tiltFromMotion({})).toBeNull()
+    expect(tiltFromMotion(g(NaN, 0, 9.81))).toBeNull()
+    expect(tiltFromMotion(g(0, 0, 0))).toBeNull()
+  })
+})
+
+describe('watchTilt', () => {
+  it('calls back with each reading and stops when asked', () => {
+    window.DeviceMotionEvent = function () {}
+    const on = vi.fn()
+    const stop = watchTilt(on)
+    const fire = (x, y, z) => { const e = new Event('devicemotion'); e.accelerationIncludingGravity = { x, y, z }; window.dispatchEvent(e) }
+    fire(0, 0, 9.81)
+    expect(on).toHaveBeenCalledWith(0)
+    stop()
+    fire(0, -9.81, 0)
+    expect(on).toHaveBeenCalledTimes(1)
   })
 })

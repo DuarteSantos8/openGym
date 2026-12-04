@@ -71,6 +71,33 @@ export async function askMotion() {
 export const _resetMotionForTests = () => { granted = false; refused = false }
 
 /**
+ * How far the phone is from flat, 0–90°, from gravity: 0 lying on a table, 90 standing upright.
+ * `accelerationIncludingGravity`'s x/y is the part of gravity across the screen, z the part into
+ * it, so the angle between the screen's normal and gravity is what a level reads. Face up or face
+ * down both count from flat. Null while the sensor has no usable reading yet.
+ */
+export function tiltFromMotion(e) {
+  const g = e?.accelerationIncludingGravity
+  if (!g) return null
+  const x = Number(g.x), y = Number(g.y), z = Number(g.z)
+  if (![x, y, z].every(Number.isFinite)) return null
+  const across = Math.hypot(x, y)
+  if (across < 0.01 && Math.abs(z) < 0.01) return null
+  return Math.min(90, Math.max(0, Math.atan2(across, Math.abs(z)) * 180 / Math.PI))
+}
+
+/** Calls `onTilt(deg)` for each motion reading, 0–90° from flat; returns the stop function. */
+export function watchTilt(onTilt) {
+  if (!hasMotion()) return () => {}
+  const onMotion = e => {
+    const deg = tiltFromMotion(e)
+    if (deg !== null) onTilt(deg)
+  }
+  window.addEventListener('devicemotion', onMotion)
+  return () => window.removeEventListener('devicemotion', onMotion)
+}
+
+/**
  * Listen for shakes until the returned function is called. In the iPhone app the permission is
  * asked at the first tap: the app's web view grants it without a prompt (Capacitor's
  * WebViewDelegationHandler), but the page still has to ask from a tap. In Safari that would pop

@@ -6142,4 +6142,11 @@ export default {
   "Yours. Pick it in the app on your phone: Settings, Look & Home, App icon.": "এটা আপনার। ফোনের অ্যাপে বেছে নিন: সেটিংস, চেহারা ও হোম, অ্যাপ আইকন।",
   "Yours. Settings, Look & Home, App icon.": "এটা আপনার। সেটিংস, চেহারা ও হোম, অ্যাপ আইকন।",
   "openGym has a little sister. Food, supplements and body weight, on your own server like openGym, no ads, nobody reading along. It is in private beta, and you are early.": "openGym-এর একটি ছোট বোন আছে। খাবার, সাপ্লিমেন্ট আর শরীরের ওজন, openGym-এর মতোই আপনার নিজের সার্ভারে, বিজ্ঞাপন ছাড়া, কেউ উঁকি দেয় না। এটি প্রাইভেট বেটায় আছে, আর আপনি আগেভাগে এসেছেন।",
+  "Angle and level": "Angle and level",
+  "Measure the bench with the phone": "Measure the bench with the phone",
+  "Place the phone on the bench, along the incline.": "Place the phone on the bench, along the incline.",
+  "Allow motion sensors to use the level": "Allow motion sensors to use the level",
+  "No motion sensor on this device": "No motion sensor on this device",
+  "Waiting for the sensor...": "Waiting for the sensor...",
+  "No reading from the sensor. Try again.": "No reading from the sensor. Try again.",
 }
