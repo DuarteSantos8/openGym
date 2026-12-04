@@ -12,7 +12,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import { tempData, writeState, sampleState } from './helpers.mjs';
+import { tempData, writeState, sampleState, D } from './helpers.mjs';
 
 tempData();
 const DIR = process.env.DATA_DIR;
@@ -116,10 +116,14 @@ test('the ask route answers 409 while a job is already running for the profile',
   await settle(uid);
 });
 
-test('a malformed answer to a question is rejected and corrupts nothing', async () => {
+test('a malformed answer to a question is rejected and corrupts nothing, held proposal and all', async () => {
   fresh();
   const uid = 'u-ask-malformed';
   writeState(DIR, uid, sampleState());
+  jobs.enqueue(uid, { kind: 'review' });                // hold a proposal, like a real failed question
+  const held = await settle(uid);
+  assert.equal(held.pending?.kind, 'review', 'a change-set proposal is waiting');
+  const planId = held.pending.id;
   const before = JSON.stringify(jobs.readState(uid));
   const r = await harness(uid)('POST /api/coach/ask', { text: 'more volume?' });
   assert.equal(r.status, 202, JSON.stringify(r.body));
@@ -127,7 +131,7 @@ test('a malformed answer to a question is rejected and corrupts nothing', async 
   // The fixture has no ask branch, so it answers in the review shape and validateAsk rejects it:
   // repairable, one repair round, then a clean failure rather than a half-accepted answer.
   assert.equal(s.last.errorClass, 'unusable');
-  assert.equal(s.pending, null, 'nothing partial is left behind');
+  assert.equal(s.pending?.id, planId, 'the waiting proposal is preserved by the failed question');
   assert.equal(JSON.stringify(jobs.readState(uid)), before, 'the synced state is untouched');
 });
 
@@ -212,19 +216,25 @@ test('state-changing proposals wait for approval: resolve records a decision, ne
   const r = await harness(uid)('POST /api/coach/pending/resolve', { accepted: ['r1'] });
   assert.equal(r.status, 200, JSON.stringify(r.body));
   assert.equal(fs.readFileSync(stateFile, 'utf8'), before, 'resolving still does not modify the plan');
+  const decided = jobs.readUser(uid).history.at(-1);
+  assert.equal(decided.outcome, 'applied', 'the decision is recorded, not a write to the plan');
+  assert.equal(decided.accepted, 1, 'one accepted change');
+  assert.equal(jobs.status(uid).pending, null, 'the held proposal is cleared after the decision');
 });
 
-test('with the Coach off, /api/config carries no coach key and nothing is offered', () => {
+test('with the Coach off, publicConfig() is null, so a signed-in /api/config.coach is null', () => {
   fresh({ enabled: false });
   assert.equal(cfg.isEnabled(), false);
-  assert.equal(cfg.publicConfig(), null, '/api/config carries no coach key, so no Coach UI exists');
+  // server.js spreads { coach: coachConfig.publicConfig() } only when there is a session (server.js:2634);
+  // off means publicConfig() is null, so /api/config.coach is null and the Coach UI never mounts.
+  assert.equal(cfg.publicConfig(), null, 'publicConfig() is null, so /api/config does not advertise a Coach');
 });
 
-test('the prompt payload is an allowlist: no identity, media or unshared health leaves', async () => {
+test('the prompt payload is an allowlist: identity and set media never leave', async () => {
   const payloadLib = await import('../coach/core/payload.js');
-  // A state blob seeded with exactly the things the payload must never carry, plus a set note the
-  // model is allowed to read. `handle` is the opaque 16-char pseudonym the prompt carries instead
-  // of any id or name (api/coach/core/payload.js build: meta.profile).
+  // Seed the state with exactly the fields that must never reach a provider, plus a set whose
+  // media url is the thing cleanSet deliberately drops. `handle` is the opaque 16-char pseudonym
+  // the prompt carries instead of any id or name (core/payload.js build: meta.profile).
   const poisoned = sampleState({
     displayName: 'Alex Secret',
     email: 'alex@example.test',
@@ -232,17 +242,36 @@ test('the prompt payload is an allowlist: no identity, media or unshared health 
     theme: 'dark',
     invite: { code: 'inv-secret' },
     coach: { ...sampleState().coach, share: { records: true, measurements: true, health: false, nutrition: false } },
-    health: [{ d: '2026-07-20', restingHr: 55, sleepH: 8 }],
     workouts: [{
-      id: 'w1', d: '2026-07-20', name: 'A', start: 1, end: 2,
-      entries: [{ id: '0001', sets: [{ w: 20, r: 10, done: true, media: 'https://media.example/secret.mp4' }] }]
+      id: 'w-probe', d: D('2026-07-20'), name: 'MediaProbe', start: 1, end: 2,
+      entries: [{ id: '0001', sets: [{ w: 137, r: 6, done: true, media: 'https://media.example/secret.mp4' }] }]
     }]
   });
   const p = payloadLib.build(poisoned, { handle: 'h'.repeat(16), kind: 'ask', note: 'more volume?' });
   const text = JSON.stringify(p);
+  // Positive control first: the probe workout and its set are actually in the payload, so the
+  // media absence below is the allowlist's doing, not a window that dropped the whole workout.
+  assert.ok(text.includes('MediaProbe'), 'the probe workout is in the window');
+  assert.ok(text.includes('"w":137'), 'and its set, through the same cleanSet that drops the media field');
   for (const secret of ['Alex Secret', 'alex@example.test', 'https://push.example/secret', 'dark', 'inv-secret', 'https://media.example/secret.mp4']) {
     assert.ok(!text.includes(secret), `${secret} must not reach the provider`);
   }
-  assert.equal(p.health, undefined, 'health stays home unless the person shares it');
   assert.equal(p.meta.profile, 'h'.repeat(16), 'the opaque handle, never an id or name');
+});
+
+test('health check-ins and phone vitals ride along only when the person shares them', async () => {
+  const payloadLib = await import('../coach/core/payload.js');
+  // Health reads S.dayForm (recent daily-form check-ins) and opts.vitals (the phone's summary),
+  // not any S.health field — so seed those, with dates pinned recent by D().
+  const day = D('2026-07-20');
+  const base = sampleState({ dayForm: { [day]: { sleep: 3, energy: 4, sore: 2, stress: 3 } } });
+  const opts = { handle: 'h'.repeat(16), kind: 'ask', note: 'how am I?', vitals: { sleep: { v: 7 * 60 }, rhr: { v: 55, d: day } } };
+
+  const off = payloadLib.build({ ...base, coach: { ...base.coach, share: { health: false } } }, opts);
+  assert.equal(off.health, undefined, 'health stays home unless the person shares it');
+
+  const on = payloadLib.build({ ...base, coach: { ...base.coach, share: { health: true } } }, opts);
+  assert.ok(on.health, 'with health shared, the recent check-ins and phone vitals ride along');
+  assert.equal(on.health.checkins[0].sleep, 3, 'the daily-form check-in made it');
+  assert.equal(on.health.vitals.rhr.v, 55, 'and so did the phone vitals summary');
 });
