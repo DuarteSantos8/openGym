@@ -52,7 +52,9 @@ const notify = () => { subs.forEach(f => f()) }
 let lastShowEn = undefined
 let lastEnOnly = undefined
 let lastNames = undefined
+let lastLang = undefined
 let loads = 0
+let committed = 0
 
 /** The language a profile's exercise names show in: its own pick (S.exLang), else the app's. */
 export const namesLangOf = (S, l) => (LANGS[S?.exLang] ? S.exLang : l)
@@ -65,13 +67,17 @@ export async function setLang(l, showEn, enOnly, names) {
   const nl = LANGS[names] ? names : l
   // Both display switches participate in the early-exit, so toggling the parens or the
   // English-only switch re-applies state even when l did not change.
-  if (l === getLang() && getVersion() > 0 && show === lastShowEn && only === lastEnOnly && nl === lastNames) return
+  // While a load runs, the request to match is that load's, not what shows yet: the language on
+  // screen would let a newer call return and the older load commit after it.
+  const loading = committed !== loads
+  if (show === lastShowEn && only === lastEnOnly && nl === lastNames && (loading ? l === lastLang : l === getLang() && getVersion() > 0)) return
   // A derived locale (de-CH) ships no packs of its own: it loads its base language's and
   // transforms the strings on the way through. `l` stays the selected language throughout, so
   // dateLocale() still reports de-CH and formats numbers Swiss-style.
   lastShowEn = show
   lastEnOnly = only
   lastNames = nl
+  lastLang = l
   const load = ++loads
   const base = baseLang(l)
   const nameBase = baseLang(nl)
@@ -85,6 +91,7 @@ export async function setLang(l, showEn, enOnly, names) {
   ])
   // A newer call started while this one loaded: its pick wins, whichever load ends last.
   if (load !== loads) return
+  committed = load
   _setLangState(l, derivePack(l, dict), derivePack(l, instr), derivePack(nl, exerciseNames), show, only, nl)
   if (detailsLoaded) loadDetails()
   document.documentElement.lang = l
