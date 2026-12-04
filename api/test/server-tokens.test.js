@@ -182,6 +182,23 @@ test('revoke, sign out everywhere, a disabled and a deleted account all end a to
   assert.ok(!fs.readFileSync(path.join(h.dataDir, 'db.json'), 'utf8').includes('u_t_2"'), 'no token row of the deleted account is left');
 });
 
+test('token creation refuses missing or mistyped scopes and out-of-range lifetimes without minting a token', async t => {
+  const h = await startServer(t);
+  const headers = page('u_t_1');
+  for (const [body, code] of [
+    [{}, 'nothing-granted'], [{ scopes: 'workouts:view' }, 'nothing-granted'],
+    [{ scopes: { workouts: 'view' }, days: -1 }, 'bad-days'],
+    [{ scopes: { workouts: 'view' }, days: 10000 }, 'bad-days']
+  ]) {
+    const r = await h.call('POST', '/api/tokens', { headers, body });
+    assert.equal(r.status, 400);
+    assert.equal(r.body.code, code);
+    assert.ok(r.body.error);
+    assert.equal('token' in r.body, false);
+  }
+  assert.deepEqual((await h.call('GET', '/api/tokens', { headers })).body.tokens, []);
+});
+
 test('rate limited per token, and API_TOKENS=off takes the routes away', async t => {
   const h = await startServer(t, { TOKEN_READS_PER_MIN: '3', TOKEN_WRITES_PER_HOUR: '1' });
   const { body: { token } } = await h.call('POST', '/api/tokens', { headers: page('u_t_1'), body: { scopes: { bodyweight: 'apply' } } });
