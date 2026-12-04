@@ -37,8 +37,7 @@ export default function AnimatedImage({ src, stillSrc, playing, alt, onError }) 
   const frameIndexRef = useRef(0)
   const timerRef = useRef(null)
   const decodingRef = useRef(false)
-  const frameShownAtRef = useRef(0)
-  const frameDurMsRef = useRef(100)
+  const activeSinceRef = useRef(null)
   const remainingMsRef = useRef(100)
   const [mode, setMode] = useState('loading')
 
@@ -49,6 +48,10 @@ export default function AnimatedImage({ src, stillSrc, playing, alt, onError }) 
     if (timerRef.current != null) {
       clearTimeout(timerRef.current)
       timerRef.current = null
+    }
+    if (activeSinceRef.current != null) {
+      remainingMsRef.current = Math.max(16, remainingMsRef.current - (performance.now() - activeSinceRef.current))
+      activeSinceRef.current = null
     }
   }
 
@@ -79,8 +82,6 @@ export default function AnimatedImage({ src, stillSrc, playing, alt, onError }) 
         frameIndexRef.current = nextIdx
         canvas.dataset.frame = String(nextIdx)
         const now = performance.now()
-        frameDurMsRef.current = dur
-        frameShownAtRef.current = now
         remainingMsRef.current = Math.max(16, dur - (now - decodeStart))
       } finally {
         frame?.close?.()
@@ -100,14 +101,19 @@ export default function AnimatedImage({ src, stillSrc, playing, alt, onError }) 
 
   const scheduleNext = () => {
     if (!canStep() || decodingRef.current || timerRef.current != null) return
+    activeSinceRef.current = performance.now()
     timerRef.current = setTimeout(() => {
       timerRef.current = null
+      activeSinceRef.current = null
+      remainingMsRef.current = 16
       stepFrame()
     }, Math.max(0, remainingMsRef.current))
   }
 
   useEffect(() => {
     clearTimer()
+    activeSinceRef.current = null
+    remainingMsRef.current = 100
     decodingRef.current = false
     frameIndexRef.current = 0
     frameCountRef.current = 0
@@ -158,8 +164,6 @@ export default function AnimatedImage({ src, stillSrc, playing, alt, onError }) 
       localDecoder = null
       frameCountRef.current = count
       frameIndexRef.current = 0
-      frameDurMsRef.current = dur
-      frameShownAtRef.current = performance.now()
       remainingMsRef.current = dur
       setMode('canvas')
       if (playingRef.current && inViewRef.current && !document.hidden) scheduleNext()
@@ -192,7 +196,6 @@ export default function AnimatedImage({ src, stillSrc, playing, alt, onError }) 
     } else {
       el.dataset.paused = '1'
       clearTimer()
-      remainingMsRef.current = Math.max(16, frameDurMsRef.current - (performance.now() - frameShownAtRef.current))
     }
   }, [playing, mode])
 

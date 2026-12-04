@@ -319,4 +319,39 @@ describe('AnimatedImage & Media animated WebP pause-on-frame', () => {
     act(() => root.unmount())
     expect(second.closed).toBe(true)
   })
+
+  it('excludes earlier paused intervals from the remaining duration across repeated pause/resume cycles', async () => {
+    act(() => { root.render(<Media ex={WEBP_EX} />) })
+    await flush(0)
+
+    const canvas = host.querySelector('.exmedia canvas.catanim')
+    expect(canvas.dataset.frame).toBe('0')
+
+    // Pause 40 ms into a 100 ms frame -> 60 ms remaining
+    await flush(40)
+    act(() => { host.querySelector('.exmedia').click() })
+    await flush(0)
+    expect(canvas.dataset.paused).toBe('1')
+
+    await flush(1000)
+    expect(canvas.dataset.frame).toBe('0')
+
+    // Resume for 20 ms then pause again -> 40 ms remaining (must not clamp to 16 ms)
+    act(() => { host.querySelector('.exmedia').click() })
+    await flush(20)
+    act(() => { host.querySelector('.exmedia').click() })
+    await flush(0)
+    expect(canvas.dataset.paused).toBe('1')
+
+    await flush(500)
+    expect(canvas.dataset.frame).toBe('0')
+
+    // Resume and verify frame waits full remaining 40 ms before advancing to frame 1
+    act(() => { host.querySelector('.exmedia').click() })
+    await flush(30)
+    expect(canvas.dataset.frame).toBe('0')
+
+    await flush(10)
+    expect(canvas.dataset.frame).toBe('1')
+  })
 })
