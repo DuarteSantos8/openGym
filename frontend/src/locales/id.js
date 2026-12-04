@@ -2518,6 +2518,7 @@ export default {
   "Both": "Total sepasang",
   "Weight means": "Format input beban",
   "The weight of the one you hold. One arm, so it counts once.": "Beban dumbbell yang kamu pegang. Satu tangan, jadi dihitung sekali.",
+  "The weight of the one bell, held in both hands, so it counts once.": "Berat satu beban yang kamu pegang dengan dua tangan, jadi dihitung sekali.",
   "The weight of one, so 20 means 20 in each hand. Volume counts both.": "Beban per dumbbell, jadi 20 berarti 20 di tiap tangan. Volume menghitung keduanya.",
   "Both together, so 40 means two 20s.": "Total kedua dumbbell, jadi 40 berarti sepasang dumbbell 20.",
   "Counted as you type it, the way it always was.": "Dihitung saat kamu mengetiknya, seperti biasanya.",

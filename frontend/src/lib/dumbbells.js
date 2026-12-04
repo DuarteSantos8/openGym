@@ -82,6 +82,8 @@ export const isOneArm = cfg => {
   const n = ex?.n || ''
   return (!!cfg?.side && !LEG_BP.has(ex?.bp)) || ONE_ARM.test(n) || GOBLET.test(n)
 }
+/** Whether this is a goblet lift: one bell held at the chest in both hands. */
+export const isGoblet = cfg => GOBLET.test(exOf(cfg?.id)?.n || '')
 /** How many bells are lifted at once: 1 for one-arm work, else 2. */
 export const bellsIn = cfg => (isOneArm(cfg) ? 1 : 2)
 

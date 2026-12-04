@@ -2523,6 +2523,7 @@ export default {
   'Both': 'Båda',
   'Weight means': 'Vikten avser',
   'The weight of the one you hold. One arm, so it counts once.': 'Vikten på den du håller. En arm, så den räknas en gång.',
+  'The weight of the one bell, held in both hands, so it counts once.': 'Vikten på det enda redskapet du håller med båda händerna, så det räknas en gång.',
   'The weight of one, so 20 means 20 in each hand. Volume counts both.': 'Vikten på en, så 20 betyder 20 i varje hand. Volymen räknar båda.',
   'Both together, so 40 means two 20s.': 'Båda tillsammans, så 40 betyder två 20:or.',
   'Counted as you type it, the way it always was.': 'Räknas som du skriver det, som det alltid har varit.',

@@ -2460,6 +2460,7 @@ export default {
   "Both": "Abiem",
   "Weight means": "Svoris reiškia",
   "The weight of the one you hold. One arm, so it counts once.": "Vieno laikymo svoris. Viena ranka, todėl skaičiuojama vieną kartą.",
+  "The weight of the one bell, held in both hands, so it counts once.": "Vieno svarmens, laikomo abiem rankomis, svoris, todėl skaičiuojamas vieną kartą.",
   "The weight of one, so 20 means 20 in each hand. Volume counts both.": "Vieno laikymo svoris, todėl 20 reiškia 20 kiekvienoje rankoje. Apimtis skaičiuojama abiem.",
   "Both together, so 40 means two 20s.": "Abiem kartu, todėl 40 reiškia du po 20.",
   "Counted as you type it, the way it always was.": "Skaičiuojama rašant, kaip ir visada.",

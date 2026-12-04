@@ -2459,6 +2459,7 @@ export default {
   'Both': 'Cả hai bên',
   'Weight means': 'Quy ước mức tạ',
   'The weight of the one you hold. One arm, so it counts once.': 'Mức tạ của quả tạ bạn cầm. Dùng một tay nên chỉ tính một lần.',
+  'The weight of the one bell, held in both hands, so it counts once.': 'Trọng lượng của một quả tạ duy nhất cầm bằng hai tay, nên chỉ tính một lần.',
   'The weight of one, so 20 means 20 in each hand. Volume counts both.': 'Mức tạ của một quả, nên 20 nghĩa là 20 mỗi bên tay. Khối lượng tập (Volume) sẽ tính cả hai.',
   'Both together, so 40 means two 20s.': 'Tổng cả hai bên, nên 40 nghĩa là hai quả 20.',
   'Counted as you type it, the way it always was.': 'Tính đúng theo số bạn nhập, như trước giờ vẫn vậy.',

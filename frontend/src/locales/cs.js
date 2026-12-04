@@ -2459,6 +2459,7 @@ export default {
   'Both': 'Obě',
   'Weight means': 'Váha znamená',
   'The weight of the one you hold. One arm, so it counts once.': 'Váha jednoručky, kterou držíš. Jedna ruka, takže se počítá jednou.',
+  'The weight of the one bell, held in both hands, so it counts once.': 'Váha jediné činky, kterou držíš oběma rukama, takže se počítá jednou.',
   'The weight of one, so 20 means 20 in each hand. Volume counts both.': 'Váha jedné jednoručky, takže 20 znamená 20 v každé ruce. Do objemu se počítají obě.',
   'Both together, so 40 means two 20s.': 'Obě dohromady, takže 40 znamená dvakrát 20.',
   'Counted as you type it, the way it always was.': 'Počítá se tak, jak to zadáš, stejně jako dřív.',

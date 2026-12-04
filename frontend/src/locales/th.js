@@ -2513,6 +2513,7 @@ export default {
   'Both': 'รวม',
   'Weight means': 'น้ำหนักหมายถึง',
   'The weight of the one you hold. One arm, so it counts once.': 'น้ำหนักของอันที่ถืออยู่ แขนเดียว จึงนับครั้งเดียว',
+  'The weight of the one bell, held in both hands, so it counts once.': 'น้ำหนักของตุ้มน้ำหนักชิ้นเดียวที่ถือด้วยสองมือ จึงนับครั้งเดียว',
   'The weight of one, so 20 means 20 in each hand. Volume counts both.': 'น้ำหนักของหนึ่งอัน 20 คือมือละ 20 ปริมาณรวมนับทั้งสองอัน',
   'Both together, so 40 means two 20s.': 'ทั้งสองอันรวมกัน 40 คือ 20 สองอัน',
   'Counted as you type it, the way it always was.': 'นับตามที่คุณกรอก เหมือนที่ผ่านมา',

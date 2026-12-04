@@ -2502,6 +2502,7 @@ export default {
   'Both': 'İkisi',
   'Weight means': 'Ağırlığın anlamı',
   'The weight of the one you hold. One arm, so it counts once.': 'Tuttuğun tek ağırlığın kilosu. Tek kol, yani bir kez sayılır.',
+  'The weight of the one bell, held in both hands, so it counts once.': 'İki elle tuttuğun tek ağırlığın kilosu, bu yüzden bir kez sayılır.',
   'The weight of one, so 20 means 20 in each hand. Volume counts both.': 'Bir tanesinin ağırlığı, yani 20 her elde 20 demek. Hacim ikisini de sayar.',
   'Both together, so 40 means two 20s.': 'İkisi birlikte, yani 40 iki tane 20 demek.',
   'Counted as you type it, the way it always was.': 'Yazdığın gibi sayılır, her zamanki gibi.',

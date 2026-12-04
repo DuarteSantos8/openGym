@@ -3,7 +3,7 @@
 // when an exercise says so; stamped on the session it was logged in; compared like with like.
 import { describe, expect, it } from 'vitest'
 import {
-  dbLoadOf, dbLoadFor, withDbLoad, isBellEx, isOneArm, bellsIn, entryDbLoad, volumeFactor,
+  dbLoadOf, dbLoadFor, withDbLoad, isBellEx, isOneArm, isGoblet, bellsIn, entryDbLoad, volumeFactor,
   meaningFactor, entryAs, historyAs, currentDbLoad, withMeaning,
 } from './dumbbells.js'
 import { workoutVolume, setLabel, bestWeightFor, freestyleConfig } from './history.js'
@@ -81,6 +81,8 @@ describe('the setting', () => {
     expect(isOneArm({ id: '3691', side: true })).toBe(true)
     expect(bellsIn({ id: '3691', side: true })).toBe(1)
     expect(bellsIn({ id: '1760' })).toBe(1)
+    expect(isGoblet({ id: '3691' })).toBe(true)
+    expect(isGoblet({ id: '0381' })).toBe(false)
     const e = { id: '3691', target: { mode: 'reps', side: true, dbLoad: 'each' }, sets: [] }
     expect(volumeFactor(e)).toBe(1)
     // per bell and both together mean the same weight when there is one bell
