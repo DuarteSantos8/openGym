@@ -85,12 +85,14 @@ import { oidcArrival, clearOidcArrival, oidcLabel } from './lib/oidc.js'
 // in the same frame, as before; only a tap within the first moments can see one empty frame.
 const views = []
 function lazyView(load) {
-  let View = null
-  const fetchIt = () => load().then(m => { View = m.default; return m })
-  const Lazy = lazy(fetchIt)
-  views.push(fetchIt)
+  const Lazy = lazy(load)
+  views.push(load)
+  // Always the same tree, before and after the chunk arrives: swapping <View/> in for
+  // <Suspense><Lazy/></Suspense> on a later render would remount the whole view at the first
+  // re-render after the chunk came (a store update, the first-run question), and with it every
+  // bit of the view's own state — a Nutrition import waiting for its Confirm, for one.
   return function LazyView(props) {
-    return View ? <View {...props} /> : <Suspense fallback={null}><Lazy {...props} /></Suspense>
+    return <Suspense fallback={null}><Lazy {...props} /></Suspense>
   }
 }
 const Admin = lazyView(() => import('./views/Admin.jsx'))
