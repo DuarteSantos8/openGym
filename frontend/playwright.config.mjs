@@ -6,6 +6,7 @@
 //   E2E_CHANNEL=chrome ...                       the installed Chrome for the Chromium projects
 //   npx playwright test --project=iphone-webkit  one project only
 //   npx playwright test --project=cloud-chromium the Cloud edition's own tests (e2e/cloud/)
+//   E2E_FIREFOX=1 npx playwright test --project=firefox-smoke  optional local smoke
 //
 // Projects: a phone-sized Chromium (the default), an iPhone 13 profile on WebKit (Safari's
 // engine; the iOS app is a WKWebView) and a Pixel 7 profile on Chromium (the Android app is a
@@ -67,6 +68,9 @@ export default defineConfig({
     ...(cloud ? [
       { name: 'cloud-chromium', testMatch: CLOUD_TESTS, use: { baseURL: CLOUD_URL, viewport: { width: 390, height: 844 }, channel: process.env.E2E_CHANNEL || undefined } },
       { name: 'cloud-iphone-webkit', testMatch: CLOUD_TESTS, use: { ...devices['iPhone 13'], baseURL: CLOUD_WEBKIT_URL } },
+    ] : []),
+    ...(process.env.E2E_FIREFOX === '1' ? [
+      { name: 'firefox-smoke', testMatch: /responsive-acceptance\.e2e\.mjs$/, grep: /@firefox-smoke/, use: { browserName: 'firefox' } },
     ] : []),
   ],
   webServer: reuse ? undefined : [
