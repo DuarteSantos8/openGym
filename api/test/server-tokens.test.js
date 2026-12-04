@@ -140,6 +140,8 @@ test('reads only its categories, writes only its keys, over the exact revision, 
   assert.ok(S.dayPhotos['a'.repeat(64)]);
   assert.equal(S.bodyweight.length, 1);
   assert.equal(JSON.parse(fs.readFileSync(path.join(h.dataDir, 'state-u_t_2.json'), 'utf8')).routines.length, 1, 'the other profile is untouched');
+  assert.equal((await h.call('GET', '/api/token/data/rev', { headers: bearer(plans) })).body.rev, 4);
+  assert.equal((await h.call('GET', '/api/token/data/rev', { headers: bearer(other) })).body.rev, 3);
   // An old revision: 409 with the current scoped document, nothing written.
   const stale = await h.call('PUT', '/api/token/data', { headers: bearer(plans), body: { state: { ...sent, routines: [] }, baseRev: 3 } });
   assert.equal(stale.status, 409);

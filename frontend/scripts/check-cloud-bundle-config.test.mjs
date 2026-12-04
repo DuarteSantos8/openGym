@@ -1,0 +1,60 @@
+import { describe, expect, it } from 'vitest'
+import { spawnSync } from 'node:child_process'
+import { mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { fileURLToPath } from 'node:url'
+
+const frontend = fileURLToPath(new URL('../', import.meta.url))
+const vite = join(frontend, 'node_modules/vite/bin/vite.js')
+const publishable = 'sb_publishable_bundle_check'
+const privileged = 'sb_secret_' + 'x'.repeat(32)
+// Synthetic JWT shape only: no signature or real project credential.
+const serviceRole = [
+  Buffer.from('{"alg":"HS256","typ":"JWT"}').toString('base64url'),
+  Buffer.from('{"iss":"supabase","role":"service_role"}').toString('base64url'),
+  'not-a-real-signature',
+].join('.')
+
+function cloudBuild(key, inspect) {
+  const out = mkdtempSync(join(tmpdir(), 'og-cloud-bundle-'))
+  try {
+    const result = spawnSync(process.execPath, [vite, 'build', '--outDir', out, '--logLevel', 'error'], {
+      cwd: frontend,
+      encoding: 'utf8',
+      env: {
+        ...process.env, NODE_ENV: 'production', VITE_EDITION: 'cloud',
+        VITE_SUPABASE_URL: 'https://public-config.example', VITE_SUPABASE_PUBLISHABLE_KEY: key,
+        SUPABASE_SECRET_KEY: privileged, SUPABASE_SERVICE_ROLE_KEY: serviceRole,
+      },
+    })
+    if (result.error) throw result.error
+    inspect(result, out)
+  } finally { rmSync(out, { recursive: true, force: true }) }
+}
+
+describe('the Cloud build’s public configuration', () => {
+  it('emits the public project config, never the server-only key canaries', () => {
+    cloudBuild(publishable, (result, out) => {
+      expect(result.status).toBe(0)
+      const js = readdirSync(out, { recursive: true }).filter(file => file.endsWith('.js'))
+        .map(file => readFileSync(join(out, file), 'utf8')).join('\n')
+      expect(js.includes(publishable)).toBe(true)
+      expect(js.includes('https://public-config.example')).toBe(true)
+      expect(js.includes(serviceRole)).toBe(false)
+      expect(/\bsb_secret_[A-Za-z0-9_-]{20,}/.test(js)).toBe(false)
+    })
+  }, 60_000)
+
+  it.each([
+    ['secret key', privileged],
+    ['legacy service-role JWT', serviceRole],
+  ])('rejects a %s in public config before writing assets', (_kind, key) => {
+    cloudBuild(key, (result, out) => {
+      expect(result.status).toBe(1)
+      expect(result.stderr.includes('Privileged Supabase credential in VITE_SUPABASE_PUBLISHABLE_KEY')).toBe(true)
+      expect(result.stderr.includes(key)).toBe(false)
+      expect(readdirSync(out)).toEqual([])
+    })
+  }, 60_000)
+})
