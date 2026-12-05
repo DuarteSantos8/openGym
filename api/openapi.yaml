@@ -6228,10 +6228,12 @@ components:
         `workout.updated`: a workout changed (its sets, note or times edited, an exercise in it
         renamed, or it was deleted and is back), once per version; it can be a workout from
         before the connection was made, so treat an unknown id as new. `workout.deleted`: a
-        workout was deleted (or wiped by Reset everything). Workout payloads carry `revision`, an
-        increasing number from the server clock, for the receiver to ignore an older version that
-        arrives late. Only workouts from the last seven days are sent, and only events that
-        happened after the connection was made (for an update or deletion, the change).
+        workout was deleted (or wiped by Reset everything). The `workout.finished`,
+        `workout.updated` and `workout.deleted` payloads carry `revision`, an increasing number
+        from the server clock, for the receiver to ignore an older version that arrives late. Only
+        workouts from the last seven days are sent (for an update, by the old or the new time: a
+        workout moved back out of them is sent once more), and only events that happened after
+        the connection was made (for an update or deletion, the change).
 
     IntegrationConnection:
       type: object

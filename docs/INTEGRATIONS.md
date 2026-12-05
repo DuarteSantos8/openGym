@@ -170,7 +170,9 @@ deleted workout that comes back (Undo, another device putting it back, or a back
 **Reopen** (a workout that ended by itself, carried on within 24 hours) sends nothing while the
 workout runs again. Finishing it sends `workout.updated`, and no second `workout.pr`: the update's
 `records` lists what it set. If it is discarded instead, nothing is sent, and you keep the version
-you had.
+you had. The app records the reopened workout as removed, which is how openGym tells the second
+finish from a new workout. A client that writes the log without recording removals gives it
+nothing to go on: then only a webhook that was sent the first `workout.finished` gets the update.
 
 The workout has to be from the last seven days (by its old or its new date: one whose date is
 moved back out of them is sent once more, with the new date), and the change made after you added
