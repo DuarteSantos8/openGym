@@ -2,7 +2,7 @@
 // The Cloud edition's account screen, against a pretend client: every step someone can be on.
 import React, { act } from 'react'
 import { createRoot } from 'react-dom/client'
-import { MemoryRouter, useLocation } from 'react-router-dom'
+import { MemoryRouter, useLocation, useNavigate } from 'react-router-dom'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import Account, { wordFor, forgetLink } from './Account.jsx'
 import { RESET_KEY } from '../../lib/cloud/pending-reset.js'
@@ -36,7 +36,8 @@ function fakeClient({ session = null, profile = { display_name: 'Sam' } } = {}) 
 }
 
 let where = ''
-function Where() { where = useLocation().pathname; return null }
+let navigate
+function Where() { where = useLocation().pathname; navigate = useNavigate(); return null }
 const noServer = () => ({ user: () => null, signOut: vi.fn(async () => ({ owed: false })) })
 const noNote = () => ({ leaving: vi.fn(), ended: vi.fn(), ownerOf: () => null })
 // The open server profile was opened through this account (lib/cloud/server-link.js).
@@ -236,6 +237,15 @@ describe('Account', () => {
     c.auth.verify.mockRejectedValueOnce(err('otp_expired'))
     await mount(c, { url: '/account?token_hash=old&type=signup' })
     expect($('[role="alert"]').textContent).toBe('This link has expired. Ask for a new one.')
+    expect(mode()).toBe('signin')
+  })
+
+  it('consumes an expired link opened while the Account view is already mounted', async () => {
+    const c = fakeClient()
+    c.auth.verify.mockRejectedValueOnce(err('otp_expired'))
+    await mount(c)
+    await act(async () => { navigate('/account?token_hash=stale&type=signup') })
+    expect($('[role="alert"]')?.textContent).toBe('This link has expired. Ask for a new one.')
     expect(mode()).toBe('signin')
   })
 

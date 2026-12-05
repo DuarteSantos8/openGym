@@ -222,6 +222,9 @@ async function assertDialogFits(page, trigger) {
   expect(metrics.scrollWidth).toBeLessThanOrEqual(metrics.clientWidth + 2)
   await page.keyboard.press('Escape')
   await expect(dialog).toHaveCount(0)
+  // The DOM closes first; Modals then rewinds the sheet's history entry asynchronously.
+  // Don't let that pending traversal take the next screen's hash navigation back with it.
+  await expect.poll(() => page.evaluate(() => history.state?.openGymSheet === true)).toBe(false)
 }
 
 for (const vp of VIEWPORTS) {
@@ -232,7 +235,7 @@ for (const vp of VIEWPORTS) {
     test.use({ viewport, screen: viewport })
     const options = vp.name === '390x844' ? { tag: '@firefox-smoke' } : {}
     test('screens fit without overflow, controls unoccluded, dialogs fit', options, async ({ page, assertMediaSafe }, testInfo) => {
-      const screenshots = process.env.IV_W4_SCREENSHOTS === '1'
+      const screenshots = process.env.E2E_TEXT_ONLY !== '1' && process.env.IV_W4_SCREENSHOTS === '1'
       if (screenshots) mkdirSync(SHOT_DIR, { recursive: true })
       await seedResponsiveState(page)
 

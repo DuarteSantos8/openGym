@@ -50,7 +50,7 @@ async function overlaysFit(page) {
 }
 for (const lang of ['de', 'ru', 'ar', 'fa']) {
   test('workout labels stay readable and named at 320px in ' + lang, async ({page, context, browserName}, testInfo) => {
-    const screenshots = process.env.IV_W4_SCREENSHOTS === '1'
+    const screenshots = process.env.IV_W4_SCREENSHOTS === '1' && process.env.E2E_TEXT_ONLY !== '1'
     if (browserName === 'webkit') {
       // Playback is not under test. Keep WebKit's native loader from bypassing the media stub.
       await context.route(url => url.pathname === '/', async route => {
@@ -63,6 +63,9 @@ for (const lang of ['de', 'ru', 'ar', 'fa']) {
     await page.emulateMedia({ reducedMotion: 'reduce', colorScheme: 'dark' })
     await enterAsGuest(page)
     await seedOnNextLoad(page, lang => {
+      // Labels are under test, not the first-run tour: seed it finished, as a returning user has
+      // it, so no tour step can appear and vanish while skipTour is reaching for its button.
+      localStorage.setItem('gym_tour_v1', JSON.stringify({ done: 1 }))
       const s = JSON.parse(localStorage.getItem('gym_state_v1') || '{}')
       s.lang = lang; s.langAuto = false; s.theme = 'dark'; s.workoutView = 'cards'
       s.active = { id:'qa', d:'2026-11-27', start:Date.now(), name:'QA', cur:0, entries:[
@@ -127,7 +130,7 @@ for (const lang of ['de', 'ru', 'ar', 'fa']) {
       }
       if (lang === 'de' && screenshots) {
         await labels.first().scrollIntoViewIfNeeded()
-        await testInfo.attach(route + '-de-320-double-text', {body: await page.screenshot({mask:[page.locator('img,canvas,video')]}), contentType:'image/png'})
+        if (process.env.E2E_TEXT_ONLY !== '1') await testInfo.attach(route + '-de-320-double-text', {body: await page.screenshot({mask:[page.locator('img,canvas,video')]}), contentType:'image/png'})
       }
       if (route === 'workout') {
         // Scroll again on every try: the page's bottom padding follows the docked timer's height

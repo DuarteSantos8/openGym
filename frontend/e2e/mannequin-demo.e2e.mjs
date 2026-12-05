@@ -42,13 +42,15 @@ async function withoutWebGL(page) {
 async function enterAsGuestInDarkMode(page) {
   await page.route(/\/(exercise-(?:media|photos|demos)|img|gif)\//, route => route.fulfill({ status: 204 }))
   await page.addInitScript(() => localStorage.setItem('gym_tour_v1', JSON.stringify({ offered: true })))
-  await enterAsGuest(page)
   await seedOnNextLoad(page, () => {
     const state = JSON.parse(localStorage.getItem('gym_state_v1') || '{}')
-    Object.assign(state, { theme: 'dark', lang: 'en', langAuto: false })
+    // The demo's own draw loop is under test: a seasonal layer re-render can redraw the paused
+    // frame (same pixels, higher draw count), so the season stays off here.
+    Object.assign(state, { theme: 'dark', lang: 'en', langAuto: false, seasonal: { halloween: 'off', christmas: 'off' } })
     localStorage.setItem('gym_state_v1', JSON.stringify(state))
   })
-  await page.reload()
+  await enterAsGuest(page)
+  await expect(page).toHaveURL(/#\/home$/)
 }
 
 async function openSquatSheet(page) {
@@ -110,11 +112,12 @@ test('a squat exercise shows the movement demo, and it plays when asked', async 
     await expect(demo.getByRole('button', { name: 'Play' })).toHaveCount(0)
   }
 
-  const screenshot = testInfo.outputPath('mannequin-demo-390-dark.png')
   await demo.evaluate(el => el.scrollIntoView({ block: 'center' }))
-  await page.waitForTimeout(300)
-  await demo.screenshot({ path: screenshot })
-  await testInfo.attach('mannequin-demo-390-dark', { path: screenshot, contentType: 'image/png' })
+  if (process.env.E2E_TEXT_ONLY !== '1') {
+    const screenshot = testInfo.outputPath('mannequin-demo-390-dark.png')
+    await demo.screenshot({ path: screenshot })
+    await testInfo.attach('mannequin-demo-390-dark', { path: screenshot, contentType: 'image/png' })
+  }
 
   const { violations } = await new AxeBuilder({ page }).include('.mm-demo').withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze()
   expect(violations.filter(v => v.impact === 'serious' || v.impact === 'critical')).toEqual([])
@@ -148,11 +151,12 @@ test('with motion off, the key pose is shown in words and nothing moves', async 
   await expect(demo.getByRole('button', { name: 'Play' })).toHaveCount(0)
   expect(await page.evaluate(() => window.__draws)).toBe(0)
 
-  const screenshot = testInfo.outputPath('mannequin-still-390-dark.png')
-  await demo.evaluate(el => el.scrollIntoView({ block: 'center' }))
-  await page.waitForTimeout(300)
-  await demo.screenshot({ path: screenshot })
-  await testInfo.attach('mannequin-still-390-dark', { path: screenshot, contentType: 'image/png' })
+  if (process.env.E2E_TEXT_ONLY !== '1') {
+    const screenshot = testInfo.outputPath('mannequin-still-390-dark.png')
+    await demo.evaluate(el => el.scrollIntoView({ block: 'center' }))
+    await demo.screenshot({ path: screenshot })
+    await testInfo.attach('mannequin-still-390-dark', { path: screenshot, contentType: 'image/png' })
+  }
 })
 
 test('without WebGL, the key pose is shown in words and the demo says why', async ({ page }, testInfo) => {
@@ -171,11 +175,12 @@ test('without WebGL, the key pose is shown in words and the demo says why', asyn
   await expect(demo).toContainText('cannot show the 3D movement')
   await expect(demo.locator('canvas')).toHaveCount(0)
 
-  const screenshot = testInfo.outputPath('mannequin-no-webgl-390-dark.png')
-  await demo.evaluate(el => el.scrollIntoView({ block: 'center' }))
-  await page.waitForTimeout(300)
-  await demo.screenshot({ path: screenshot })
-  await testInfo.attach('mannequin-no-webgl-390-dark', { path: screenshot, contentType: 'image/png' })
+  if (process.env.E2E_TEXT_ONLY !== '1') {
+    const screenshot = testInfo.outputPath('mannequin-no-webgl-390-dark.png')
+    await demo.evaluate(el => el.scrollIntoView({ block: 'center' }))
+    await demo.screenshot({ path: screenshot })
+    await testInfo.attach('mannequin-no-webgl-390-dark', { path: screenshot, contentType: 'image/png' })
+  }
 })
 
 const examples = [
@@ -284,7 +289,7 @@ for (const [pattern, id, exercise] of examples) {
       })
       const keyImage = await pixels()
       expect(keyImage).not.toBe(blankImage)
-      await demo.screenshot({ path: testInfo.outputPath(`${pattern}-key-rig-390-dark.png`) })
+      if (process.env.E2E_TEXT_ONLY !== '1') await demo.screenshot({ path: testInfo.outputPath(`${pattern}-key-rig-390-dark.png`) })
       const beforePlayback = await draws()
       await page.clock.pauseAt(await page.evaluate(() => Date.now() + 1_000))
       await play.focus()
@@ -307,7 +312,7 @@ for (const [pattern, id, exercise] of examples) {
       expect(await pixels()).toBe(pausedImage)
       expect(await draws()).toBe(paused)
       await page.clock.resume()
-      await demo.screenshot({ path: testInfo.outputPath(`${pattern}-rig-390-dark.png`) })
+      if (process.env.E2E_TEXT_ONLY !== '1') await demo.screenshot({ path: testInfo.outputPath(`${pattern}-rig-390-dark.png`) })
       expect(await draws()).toBe(paused)
       await page.keyboard.press('Enter')
       await expect.poll(draws).toBeGreaterThan(paused)
@@ -334,10 +339,12 @@ for (const [pattern, id, exercise] of examples) {
     await expect(canvas).toHaveCount(0)
     const viewBox = await still.getAttribute('viewBox')
     const keyPicture = await still.innerHTML()
-    await demo.screenshot({ path: testInfo.outputPath(`${pattern}-still-390-dark.png`) })
-    if (['lunge', 'push-v', 'core'].includes(pattern)) {
-      await demo.evaluate(el => el.scrollIntoView({ block: 'center' }))
-      await page.screenshot({ path: testInfo.outputPath(`${pattern}-sheet-390-dark.png`) })
+    if (process.env.E2E_TEXT_ONLY !== '1') {
+      await demo.screenshot({ path: testInfo.outputPath(`${pattern}-still-390-dark.png`) })
+      if (['lunge', 'push-v', 'core'].includes(pattern)) {
+        await demo.evaluate(el => el.scrollIntoView({ block: 'center' }))
+        await demo.screenshot({ path: testInfo.outputPath(`${pattern}-sheet-390-dark.png`) })
+      }
     }
     await close()
 
