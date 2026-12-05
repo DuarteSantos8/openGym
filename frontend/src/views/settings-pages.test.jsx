@@ -455,7 +455,7 @@ describe('the pages', () => {
   it('every old row has a home: the Workout page, from starting to the workout screen', () => {
     mount('workout')
     expect([...host.querySelectorAll('.sect-t')].map(e => e.textContent)).toEqual(['Starting', 'Warm-ups', 'Rest', 'Logging', 'Records', 'Workout screen'])
-    expect(titles()).toEqual(['Start button', 'Preview before starting', 'Weigh in before workouts', 'Daily check-in', 'Automatic warm-ups', 'Rest timer', 'Rest between warm-ups', 'Rest before the next exercise', 'Rest-pause rest',
+    expect(titles()).toEqual(['Start button', 'Preview before starting', 'Weigh in before workouts', 'Daily check-in', 'Automatic warm-ups', 'Your warm-up ramp', 'Rest timer', 'Rest between warm-ups', 'Rest before the next exercise', 'Rest-pause rest',
       'Effort per set', 'Shown under each exercise', 'Compare sets with last time', 'New exercises start with', 'Record trophies', 'Cheer on a record', 'How close to a record',
       'Layout', 'Collapse completed exercises', 'Skip completed exercises', 'Next exercise when the rest ends', 'Keep screen awake', 'Exercise animations', 'Live widget', 'Fine-tuning'])
     // QA 10-05: the "screen stays on" line is the awake row's own subtitle, not a section footer
@@ -474,6 +474,27 @@ describe('the pages', () => {
     expect(titles()).toEqual(['How you train', 'Week starts on', 'Default progression', 'Deload weeks', 'Suggest a deload when I need one', 'Planned sessions start from', 'Last time means',
       'Weekly sets per muscle', 'Load starter plan'])
     expect(searchSettings('deload weeks', guestWeb, s => s)[0].trail).toBe('Plan & schedule')
+  })
+
+  it('#1535: "Ask on the watch too" sits under the daily check-in on the phones, on until switched off', () => {
+    mocks.MOBILE = true
+    mount('workout')
+    expect(rowTitled('Ask on the watch too')).toBeUndefined()
+    mocks.S.dailyForm = true
+    mount('workout')
+    const t = titles()
+    expect(t[t.indexOf('Daily check-in') + 1]).toBe('Ask on the watch too')
+    const sw = rowTitled('Ask on the watch too').querySelector('[role="switch"]')
+    expect(sw.getAttribute('aria-checked')).toBe('true')
+    act(() => sw.click())
+    expect(mocks.S.dailyFormWatch).toBe(false)
+    mount('workout')
+    act(() => rowTitled('Ask on the watch too').querySelector('[role="switch"]').click())
+    expect('dailyFormWatch' in mocks.S).toBe(false)
+    // the web app has no watch to ask on
+    mocks.MOBILE = false
+    mount('workout')
+    expect(rowTitled('Ask on the watch too')).toBeUndefined()
   })
 
   it('Default progression shows linear on an older profile and writes S.progDefault', () => {
