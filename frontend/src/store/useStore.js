@@ -4,7 +4,7 @@ import { api, setRemoteAuth } from '../lib/api.js'
 import { localTZ } from '../lib/format.js'
 import { t } from '../lib/i18n.js'
 import { registerCustom, healCustomEx } from '../lib/exercises.js'
-import { syncGymInventory } from '../lib/gym-inventory.js'
+import { syncGymInventory, settleGyms, keepGymStamps, restoreGym } from '../lib/gym-inventory.js'
 import { DEMO, DEMO_SEEDED } from '../lib/demo.js'
 import { rememberDefaultLang } from '../lib/default-lang.js'
 import { guestAllowed } from '../lib/guest.js'
@@ -692,7 +692,8 @@ export const useStore = create((set, get) => {
   const joinTabs = (mine, theirs, touched) => {
     const merged = Object.assign(clone(DEF), mergeStates(mine, theirs))
     merged.active = touched ? carryActive(mine, merged) : carryActive(theirs, merged)
-    return merged
+    // As after a merge with the server's copy (mergeInto): the active gym's lists settled.
+    return settleGyms(merged, Math.max(Date.now(), highestStamp(merged) + 1))
   }
   // `S` with what another tab saved since this one last read or wrote the copy; null when there is
   // nothing to join (the same write, no saved copy, or a copy another account's sign-in replaced).
@@ -852,6 +853,9 @@ export const useStore = create((set, get) => {
     if (legacy) clearLegacy()
     const merged = Object.assign(clone(DEF), mergeStates(local, remote))
     merged.active = carryActive(local, merged)
+    // The top-level plates, dumbbells, bars and stacks settled with the active gym's own
+    // (lib/gym-inventory.js): they are what every screen reads and edits, and what is pushed.
+    settleGyms(merged, Math.max(Date.now(), highestStamp(merged) + 1))
     // A pass of this app's rotation that the merge left complete (each copy finished a session of
     // it, or one copy's refill lost to the other's older queue) starts its next pass here, as the
     // finish that completed it would have (lib/rotation.js).
@@ -1315,7 +1319,7 @@ export const useStore = create((set, get) => {
     const S = get().S
     let merged = S
     for (const k of keys) merged = all[k].adopt ? mergeStates(merged, all[k].state, { prefer: 'a' }) : mergeStates(merged, all[k].state)
-    merged = Object.assign(clone(DEF), merged)
+    merged = settleGyms(Object.assign(clone(DEF), merged), Math.max(Date.now(), highestStamp(merged) + 1))
     // A kept running workout comes back in the unit of the copy it joins: the account may have
     // switched to lb (converting every weight) since it was kept in kg.
     merged.active = S.active || keys.map(k => carryActive(all[k].state, merged)).find(Boolean) || null
@@ -1447,6 +1451,7 @@ export const useStore = create((set, get) => {
     if (keep) {
       const S = get().S
       const merged = Object.assign(clone(DEF), mergeStates(state, S, { prefer: 'a' }))
+      settleGyms(merged, Math.max(Date.now(), highestStamp(merged) + 1))
       merged.active = carryActive(S, merged)
       // The account's plan wins; a day it has nothing planned for takes the device's.
       for (const f of ['week', 'dayPlan']) {
@@ -1468,6 +1473,7 @@ export const useStore = create((set, get) => {
     if (later) {
       const S = get().S
       const merged = Object.assign(clone(DEF), mergeStates(S, later, { prefer: 'a' }))
+      settleGyms(merged, Math.max(Date.now(), highestStamp(merged) + 1))
       merged.active = S.active || null
       persist(merged, false)
       if (rev != null) writeSync(rev, 0, state?._wid)
@@ -1620,6 +1626,8 @@ export const useStore = create((set, get) => {
       // keeps a removal and the edit made last, even from a device whose clock runs behind
       // (lib/sync-merge.js stampChange).
       S._ts = stampChange(prev, S, Date.now())
+      // A gym switch is not an edit of the gym's lists (#1723): the stamps say so.
+      keepGymStamps(S, prev)
       if (prevJson !== null && JSON.stringify(prev) !== prevJson) throw new Error('update(): the previous state was changed in place')
       persist(S, push)
       // A photo or video added to a workout is a change worth the day's backup too: the one
@@ -1743,6 +1751,7 @@ export const useStore = create((set, get) => {
       if (mergeWith?.device && !uid) {
         const merged = keepReset(cur, Object.assign(clone(DEF), mergeStates(next, cur, { prefer: 'a' })))
         stampRestore(merged, [cur, next], now)
+        restoreGym(merged, now)
         merged._ts = now
         merged.active = carryActive({ unit: next.unit, active: running }, merged)
         persist(merged, false)
@@ -1753,6 +1762,7 @@ export const useStore = create((set, get) => {
         // …and like a reset of what it replaces: an unsent change of another device from before it
         // no longer brings the replaced workouts back (lib/sync-merge.js stampReplace).
         stampReplace(next, [cur, server].filter(Boolean), now)
+        restoreGym(next, now)
         next._ts = now
         next.active = running
         const at = read?.rev != null ? { rev: read.rev, wid: read.state?._wid } : metaOf().base
@@ -1764,6 +1774,7 @@ export const useStore = create((set, get) => {
       // holds stays, as it does on a replace.
       const merged = keepReset(others, keepReset(cur, Object.assign(clone(DEF), mergeStates(next, others, { prefer: 'a' }))))
       stampRestore(merged, [cur, mergeWith.state, next], now)
+      restoreGym(merged, now)
       merged._ts = now
       merged.active = carryActive({ unit: next.unit, active: running }, merged)
       persist(merged, true)
