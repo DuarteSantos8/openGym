@@ -12,6 +12,7 @@ import { speedUnitOf } from './speed.js'
 import { printedName } from './plan-share.js'
 import { esc, printShell, printDocument, probeMarks, paperDate } from './print-doc.js'
 import { reportData, workSetsOf } from './report.js'
+import { burnedKcal, exerciseKcal } from './active-energy.js'
 import { viewEntry, exUnitOf } from './ex-unit.js'
 import { SPORT_LABEL } from './activities.js'
 import { isoRun } from './bidi.js'
@@ -49,6 +50,9 @@ function delta(now, before, fmt = v => fmtNum(Math.round(v))) {
   const pct = before > 0 ? ` · ${fmtNum(Math.abs(Math.round(d / before * 100)))}%` : ''
   return `<div class="delta ${d > 0 ? 'up' : 'down'}">${d > 0 ? '▲ +' : '▼ −'}${esc(fmt(Math.abs(d)))}${pct}</div>`
 }
+
+// "≈ 320 kcal" for an estimate, "320 kcal" for a watch's own reading.
+const kcalFact = (k, measured) => measured ? t('{0} kcal', fmtNum(k)) : t('≈ {0} kcal', fmtNum(k))
 
 // A stat card: label, value, an optional line under it.
 const card = (label, value, sub = '') => `<div class="card"><div class="c-l">${esc(label)}</div><div class="c-v">${value}</div>${sub}</div>`
@@ -307,19 +311,23 @@ export function workoutPrintHTML(S, w, { owner = '', probe = false } = {}) {
   const day = workoutDay(w)
   const sets = workSetsOf(w)
   const vol = sessionVolume(w, S)
+  const burn = burnedKcal(S, w)
   const cards = [
     ms >= 60000 ? card(t('Duration'), esc(fmtDur(ms))) : '',
     card(t('Sets'), esc(fmtNum(sets))),
     card(t('Volume'), esc(fmtVol(vol, unit))),
+    burn ? card(t('Calories burned'), `${esc((burn.measured ? '' : '≈ ') + fmtNum(burn.kcal))}<small>kcal</small>`, `<div class="c-s">${esc(t('at {0}', fmtNum(burn.weight) + ' ' + unit))}</div>`) : '',
     card(t('New bests'), esc(fmtNum(prs.size))),
-    w.bw ? card(t('Body weight'), esc(fmtNum(w.bw) + ' ' + unit)) : '',
+    !burn && w.bw ? card(t('Body weight'), esc(fmtNum(w.bw) + ' ' + unit)) : '',
     card(t('Exercises'), esc(fmtNum((w.entries || []).length))),
   ].filter(Boolean).slice(0, 6)
   let num = 0
+  const perEx = exerciseKcal(S, w)
   const exHTML = e => {
     const v = entryVolume(e, S)
     const done = (e.sets || []).filter(s => !isWarmupRow(s) && hasCompletedWork(s)).length
-    const sum = [t('{0} sets', done), v > 0 ? fmtVol(v, unit) : ''].filter(Boolean).join(' · ')
+    const k = perEx[(w.entries || []).indexOf(e)]
+    const sum = [t('{0} sets', done), v > 0 ? fmtVol(v, unit) : '', k > 0 ? kcalFact(k, false) : ''].filter(Boolean).join(' · ')
     return `<div class="wx"><div class="wx-h"><div class="wx-num">${++num}</div><div class="wx-main">${nameHTML(e, { pr: prs.has(e.id) })}</div><div class="wx-sum">${esc(sum)}</div></div>`
       + setsHTML(viewEntry(S, e), speedUnit, exUnitOf(S, e.id))
       + (e.note ? `<div class="wx-note">${esc(e.note)}</div>` : '') + '</div>'
@@ -358,17 +366,24 @@ function summaryHTML(R, unit) {
   const bw = T.bwChange != null
     ? card(t('Body weight'), `${esc(signed(T.bwChange))}<small>${esc(unit)}</small>`, `<div class="c-s">${esc(fmtNum(T.bwStart))} → ${esc(fmtNum(T.bwEnd))} ${esc(unit)}</div>`)
     : card(t('Body weight'), T.bwEnd != null ? `${esc(fmtNum(T.bwEnd))}<small>${esc(unit)}</small>` : '–', `<div class="c-s">${esc(T.bwEnd != null ? t('One weigh-in') : t('No weigh-ins'))}</div>`)
+  // Calories burned: the sum of the workouts that have a figure; "7 of 9 workouts" when some do not.
+  const kcalCard = T.kcalOf > 0
+    ? card(t('Calories burned'), `${esc((T.kcalMeasured === T.kcalOf ? '' : '≈ ') + fmtNum(T.kcal))}<small>kcal</small>`, (P.kcalOf > 0 ? delta(T.kcal, P.kcal, v => fmtNum(Math.round(v)) + ' kcal') : '')
+      + (T.kcalOf < T.workouts ? `<div class="c-s">${esc(t('{0} of {1} workouts', T.kcalOf, T.workouts))}</div>` : ''))
+    : card(t('Calories burned'), '–')
   const cards = [
     card(t('Workouts'), esc(fmtNum(T.workouts)), delta(T.workouts, P.workouts)),
     card(t('Volume'), `${esc(compact(T.volume))}<small>${esc(unit)}</small>`, delta(T.volume, P.volume, v => `${compact(v)} ${unit}`)),
     card(t('Work sets'), esc(fmtNum(T.sets)), delta(T.sets, P.sets)),
     card(t('Training time'), esc(T.ms >= 60000 ? fmtDur(T.ms) : '–'), delta(T.ms, P.ms, v => fmtDur(Math.max(60000, v)))),
+    kcalCard,
     card(t('New bests'), esc(fmtNum(T.prs)), delta(T.prs, P.prs)),
     bw,
   ]
   // The note only when at least one card carries an arrow.
   const note = cards.some(c => c.includes('class="delta')) ? `<div class="note-line">${esc(t('Arrows compare with the {0} days before.', R.range.days))}</div>` : ''
-  return `<div class="cards">${cards.join('')}</div>${note}`
+  const how = T.kcalOf > 0 ? `<div class="note-line">${esc(t("Calories burned is active energy: a watch's reading where one was taken, else an estimate from time, body weight and the kind of exercise."))}</div>` : ''
+  return `<div class="cards">${cards.join('')}</div>${note}${how}`
 }
 
 function volumeHTML(R, unit) {
@@ -461,13 +476,17 @@ function prsHTML(R, unit, m) {
 function workoutListItem(S, w, unit, speedUnit, m, id, lead = '') {
   const prs = new Set(w.prs || [])
   const ms = workoutDuration(w)
-  const facts = [ms >= 60000 ? fmtDur(ms) : '', fmtVol(sessionVolume(w, S), unit), t('{0} sets', workSetsOf(w))].filter(Boolean).join(' · ')
+  const burn = burnedKcal(S, w)
+  const perEx = exerciseKcal(S, w)
+  const facts = [ms >= 60000 ? fmtDur(ms) : '', fmtVol(sessionVolume(w, S), unit), t('{0} sets', workSetsOf(w)), burn ? kcalFact(burn.kcal, burn.measured) : ''].filter(Boolean).join(' · ')
   const rows = workoutUnits(w).flat().map((e, j) => {
     // Written the way "Copy as text" writes it ("100 kg × 5"); these are stored weights, which are in
     // the profile's unit.
     const sets = (e.sets || []).filter(s => !isWarmupRow(s) && hasCompletedWork(s)).map(s => setLabel(e.id, s, e.target, speedUnit, unit))
     if (!sets.length) return ''
-    return `<tr><td class="n">${m.s(id + 'r' + j)}${nameHTML(e, { pr: prs.has(e.id), short: true })}</td><td class="s">${esc(sets.join(', '))}${m.e(id + 'r' + j)}</td></tr>`
+    const k = perEx[(w.entries || []).indexOf(e)]
+    const cell = sets.join(', ') + (k > 0 ? ` · ${kcalFact(k, false)}` : '')
+    return `<tr><td class="n">${m.s(id + 'r' + j)}${nameHTML(e, { pr: prs.has(e.id), short: true })}</td><td class="s">${esc(cell)}${m.e(id + 'r' + j)}</td></tr>`
   }).join('')
   const note = w.note ? `<tr><td colspan="2" class="wk-note">${esc(w.note)}</td></tr>` : ''
   // One table per workout: it stays on one page when it fits; a workout longer than a page

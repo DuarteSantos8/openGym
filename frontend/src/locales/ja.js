@@ -5867,6 +5867,12 @@ export default {
   // progression reasons that reached t() as a variable (#1318)
   "Stuck for {0} sessions. Hold {1} {2} and use {3} reps.": "{0}回のトレーニングで停滞しています。{1} {2}を維持して{3}回にします。",
   "Stuck for {0} sessions. Epley deload to {1} {2} for {3} reps.": "{0}回のトレーニングで停滞しています。Epleyの式で{1} {2}に下げ、{3}回にします。",
+  // --- performance report: calories burned (#1763) ---
+  "Calories burned": "消費カロリー",
+  "{0} of {1} workouts": "{1}回中{0}回のトレーニング",
+  "at {0}": "体重 {0}",
+  "{0} kcal": "{0} kcal",
+  "Calories burned is active energy: a watch's reading where one was taken, else an estimate from time, body weight and the kind of exercise.": "消費カロリーはアクティブエネルギーです。時計の測定値があればそれを、なければ時間・体重・種目の種類からの推定値を使います。",
   // --- workout detail: estimated calories (#1368) ---
   "≈ {0} kcal": "≈ {0} kcal",
   "≈ {0} kcal ({1})": "≈ {0} kcal（{1}）",

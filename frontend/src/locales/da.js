@@ -26,6 +26,12 @@ export default {
   "No bar on the lift? That row is skipped. Exercises with their own warm-ups keep them.": "Ingen stang på øvelsen? Så springes den række over. Øvelser med deres egen opvarmning beholder den.",
   "Back to the built-in ramp": "Tilbage til den indbyggede stige",
   "Your warm-up ramp from Settings, scaled to the work weight.": "Din opvarmningsstige fra Indstillinger, skaleret til arbejdsvægten.",
+  // --- performance report: calories burned (#1763) ---
+  "Calories burned": "Forbrændte kalorier",
+  "{0} of {1} workouts": "{0} af {1} træninger",
+  "at {0}": "ved {0}",
+  "{0} kcal": "{0} kcal",
+  "Calories burned is active energy: a watch's reading where one was taken, else an estimate from time, body weight and the kind of exercise.": "Forbrændte kalorier er aktiv energi: urets måling, hvor der er en, ellers et skøn ud fra tid, kropsvægt og slags øvelse.",
   // --- workout detail: estimated calories (#1368) ---
   "≈ {0} kcal": "≈ {0} kcal",
   "≈ {0} kcal ({1})": "≈ {0} kcal ({1})",

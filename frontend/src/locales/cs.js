@@ -25,6 +25,12 @@ export default {
   "No bar on the lift? That row is skipped. Exercises with their own warm-ups keep them.": "Cvik bez osy? Ten řádek se přeskočí. Cviky s vlastním rozcvičením si ho nechají.",
   "Back to the built-in ramp": "Zpět na vestavěné schody",
   "Your warm-up ramp from Settings, scaled to the work weight.": "Tvoje rozcvičovací schody z Nastavení, přepočtené na pracovní váhu.",
+  // --- performance report: calories burned (#1763) ---
+  "Calories burned": "Spálené kalorie",
+  "{0} of {1} workouts": "{0} z {1} tréninků",
+  "at {0}": "při {0}",
+  "{0} kcal": "{0} kcal",
+  "Calories burned is active energy: a watch's reading where one was taken, else an estimate from time, body weight and the kind of exercise.": "Spálené kalorie jsou aktivní energie: údaj z hodinek, pokud byl změřen, jinak odhad z času, tělesné hmotnosti a druhu cvičení.",
   // --- workout detail: estimated calories (#1368) ---
   "≈ {0} kcal": "≈ {0} kcal",
   "≈ {0} kcal ({1})": "≈ {0} kcal ({1})",

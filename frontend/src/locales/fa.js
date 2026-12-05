@@ -25,6 +25,12 @@ export default {
   "No bar on the lift? That row is skipped. Exercises with their own warm-ups keep them.": "حرکت میله ندارد؟ آن ردیف رد می‌شود. تمرین‌هایی که گرم‌کردن خودشان را دارند، همان را نگه می‌دارند.",
   "Back to the built-in ramp": "بازگشت به پلکان پیش‌فرض",
   "Your warm-up ramp from Settings, scaled to the work weight.": "پلکان گرم‌کردن شما از تنظیمات، به نسبت وزن کاری.",
+  // --- performance report: calories burned (#1763) ---
+  "Calories burned": "کالری سوخته",
+  "{0} of {1} workouts": "{0} از {1} تمرین",
+  "at {0}": "با وزن {0}",
+  "{0} kcal": "{0} کیلوکالری",
+  "Calories burned is active energy: a watch's reading where one was taken, else an estimate from time, body weight and the kind of exercise.": "کالری سوخته انرژی فعال است: عدد ساعت در جایی که اندازه‌گیری شده، وگرنه تخمینی از زمان، وزن بدن و نوع تمرین.",
   // --- workout detail: estimated calories (#1368) ---
   "≈ {0} kcal": "≈ {0} کیلوکالری",
   "≈ {0} kcal ({1})": "≈ {0} کیلوکالری ({1})",

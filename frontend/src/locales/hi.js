@@ -25,6 +25,12 @@ export default {
   "No bar on the lift? That row is skipped. Exercises with their own warm-ups keep them.": "व्यायाम में बार नहीं? वह पंक्ति छोड़ दी जाती है। जिन व्यायामों का अपना वार्म-अप है, वे उसे ही रखते हैं।",
   "Back to the built-in ramp": "बिल्ट-इन सीढ़ी पर लौटें",
   "Your warm-up ramp from Settings, scaled to the work weight.": "सेटिंग्स से आपकी वार्म-अप सीढ़ी, काम के वज़न के हिसाब से।",
+  // --- performance report: calories burned (#1763) ---
+  "Calories burned": "कैलोरी खर्च",
+  "{0} of {1} workouts": "{1} में से {0} वर्कआउट",
+  "at {0}": "{0} वज़न पर",
+  "{0} kcal": "{0} kcal",
+  "Calories burned is active energy: a watch's reading where one was taken, else an estimate from time, body weight and the kind of exercise.": "खर्च की गई कैलोरी सक्रिय ऊर्जा है: जहाँ घड़ी ने मापा वहाँ उसकी रीडिंग, नहीं तो समय, शरीर के वज़न और व्यायाम के प्रकार से अनुमान।",
   // --- workout detail: estimated calories (#1368) ---
   "≈ {0} kcal": "≈ {0} kcal",
   "≈ {0} kcal ({1})": "≈ {0} kcal ({1})",

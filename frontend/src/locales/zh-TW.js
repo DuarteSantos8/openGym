@@ -24,6 +24,12 @@ export default {
   "No bar on the lift? That row is skipped. Exercises with their own warm-ups keep them.": "動作沒有槓鈴桿？那一行會跳過。自帶熱身的動作維持不變。",
   "Back to the built-in ramp": "恢復內建階梯",
   "Your warm-up ramp from Settings, scaled to the work weight.": "設定裡你的熱身階梯，依工作重量換算。",
+  // --- performance report: calories burned (#1763) ---
+  "Calories burned": "消耗熱量",
+  "{0} of {1} workouts": "{1} 次訓練中的 {0} 次",
+  "at {0}": "體重 {0}",
+  "{0} kcal": "{0} 大卡",
+  "Calories burned is active energy: a watch's reading where one was taken, else an estimate from time, body weight and the kind of exercise.": "消耗熱量是活動能量：有手錶測得的數值就用它，否則依時間、體重和運動類型估算。",
   // --- workout detail: estimated calories (#1368) ---
   "≈ {0} kcal": "≈ {0} 大卡",
   "≈ {0} kcal ({1})": "≈ {0} 大卡 ({1})",

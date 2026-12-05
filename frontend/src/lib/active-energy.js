@@ -5,7 +5,7 @@
 //
 // Active energy leaves out what the body burns at rest anyway (Apple Health adds that as resting
 // energy on its own), so each MET counts minus the 1 MET of sitting still.
-import { exerciseType, sessionType } from './health-connect.js'
+import { exerciseType, sessionType, ENERGY_SPAN_MS, MAX_KCAL } from './health-connect.js'
 import { hasCompletedWork, isWarmupRow, modeForEntry } from './workout-model.js'
 import { bodyweightAt } from './relative-strength.js'
 
@@ -57,15 +57,27 @@ export function bodyKgFor(S, w) {
  * `restType` stands in for that type while the workout still runs (kcalSoFar in live-tiles.js):
  * nothing is done yet during the first walk of a session, so its planned type is all there is.
  */
-export function activeKcal(w, kg, { restType } = {}) {
+export function activeKcal(w, kg, opts) {
+  return activeKcalParts(w, kg, opts).kcal
+}
+
+/**
+ * activeKcal with the cardio part split out: `byEntry` maps an entry's index in `w.entries` to the
+ * kcal of its own minutes (cardio entries only, each rounded). Lifting has none: rest time belongs
+ * to no exercise, so the rest of the session stays in `kcal` only. `kcal` is null as in activeKcal.
+ */
+export function activeKcalParts(w, kg, { restType } = {}) {
   const start = Number(w?.start), end = Number(w?.end)
-  if (!(start > 0) || !(end > start) || !(kg > 0)) return null
+  if (!(start > 0) || !(end > start) || !(kg > 0)) return { kcal: null, byEntry: {} }
   const hours = Math.min(MAX_HOURS, (end - start) / 3600e3)
-  const done = (w.entries || []).filter(e => (e.sets || []).some(hasCompletedWork))
+  const all = w.entries || []
+  const done = all.filter(e => (e.sets || []).some(hasCompletedWork))
+  const byEntry = {}
   let cardioHours = 0, kcal = 0
   for (const e of done) {
     if (modeForEntry(e) !== 'cardio') continue
     const met = metOf(exerciseType(e))
+    let own = 0
     for (const s of e.sets || []) {
       if (isWarmupRow(s) || !hasCompletedWork(s)) continue
       const h = Math.max(0, Number(s.min) || 0) / 60
@@ -73,14 +85,16 @@ export function activeKcal(w, kg, { restType } = {}) {
       const take = Math.min(h, hours - cardioHours)
       if (take <= 0) break
       cardioHours += take
-      kcal += (met * effortFactor(s.rpe) - 1) * kg * take
+      own += (met * effortFactor(s.rpe) - 1) * kg * take
     }
+    kcal += own
+    if (own > 0) byEntry[all.indexOf(e)] = Math.max(0, Math.round(own))
   }
   const type = restType || sessionType(w)
   const lifted = done.some(e => exerciseType(e) === 'strength_training')
   const base = metOf(lifted ? 'strength_training' : type)
   kcal += (base - 1) * kg * Math.max(0, hours - cardioHours)
-  return Math.max(0, Math.round(kcal))
+  return { kcal: Math.max(0, Math.round(kcal)), byEntry }
 }
 
 /**
@@ -99,4 +113,36 @@ export function workoutKcal(S, w) {
   // the fallback, or a stand-in for an impossible one (bodyKgFor turns 500 kg down).
   const own = Number(w?.bw) > 0 ? (S?.unit === 'lb' ? Number(w.bw) / LB_PER_KG : Number(w.bw)) : null
   return { kcal, kg, weight: Math.round(S?.unit === 'lb' ? kg * LB_PER_KG : kg), fromWorkout: own != null && Math.abs(own - kg) < 1e-6 }
+}
+
+/**
+ * The active kcal a finished workout burned, for the reports: a Wear OS watch's own reading
+ * (`w.kcal`, Health Services' total) minus the resting burn (1 kcal per kg per hour, the same rule
+ * sessionRecord in health-connect.js applies for Health Connect), else the estimate (workoutKcal).
+ * `{ kcal, measured, kg, weight, fromWorkout }` (the last three as in workoutKcal), or null when
+ * there is nothing to show: no start and end, nothing done and no reading. If another watch ever
+ * stores its calories in `w.kcal`, they pass through here the same way.
+ */
+export function burnedKcal(S, w) {
+  const start = Number(w?.start), end = Number(w?.end)
+  if (Number(w?.kcal) > 0 && start > 0 && end > start && end - start <= ENERGY_SPAN_MS) {
+    const kg = bodyKgFor(S, w)
+    const measured = Math.round(Number(w.kcal) - kg * (end - start) / 3600e3)
+    if (measured > 0 && measured <= MAX_KCAL) {
+      const own = Number(w.bw) > 0 ? (S?.unit === 'lb' ? Number(w.bw) / LB_PER_KG : Number(w.bw)) : null
+      return { kcal: measured, measured: true, kg, weight: Math.round(S?.unit === 'lb' ? kg * LB_PER_KG : kg), fromWorkout: own != null && Math.abs(own - kg) < 1e-6 }
+    }
+  }
+  const est = workoutKcal(S, w)
+  return est ? { ...est, measured: false } : null
+}
+
+/**
+ * The cardio exercises' own kcal, `{ [entry index]: kcal }`, for a workout whose total is an
+ * estimate. A measured total (a watch's reading) has no split, so nothing is shown beside it.
+ */
+export function exerciseKcal(S, w) {
+  const b = burnedKcal(S, w)
+  if (!b || b.measured) return {}
+  return activeKcalParts(w, b.kg).byEntry
 }
