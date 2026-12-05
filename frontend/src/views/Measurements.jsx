@@ -17,6 +17,7 @@ import { t } from '../lib/i18n.js'
 import { nameIn } from '../lib/a11y-name.js'
 import LineChart from '../components/LineChart.jsx'
 import Icon from '../components/Icon.jsx'
+import EmptyState from '../components/EmptyState.jsx'
 import HealthBodyCard from '../components/HealthBodyCard.jsx'
 import { Button, NumberField, Section, Segmented, SelectRow, Switch, TextField } from '../components/ui.jsx'
 import { confirmSheet } from '../sheets.jsx'
@@ -365,6 +366,8 @@ export default function Measurements() {
           {previewFields.map(({ field: f, value }) => <span key={f.key}>{t(f.label)} <b>{withUnit(value, fieldUnit(f, lengthUnitOf(S)))}</b></span>)}</div>}
         {entry.note && <div className="measure-note-line">{entry.note}</div>}
       </div>
-    })}</div> : <div className="empty small">{t('No measurements yet')}</div>}
+    })}</div> : <EmptyState icon="chart" title={t('No measurements yet')} text={t('Measurements show how your body changes between workouts.')}>
+      <Button size="sm" variant="tinted" icon="plus" onClick={() => measurementLogSheet()}>{t('Log measurements')}</Button>
+    </EmptyState>}
   </div>
 }

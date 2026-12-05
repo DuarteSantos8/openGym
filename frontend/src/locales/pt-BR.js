@@ -4953,5 +4953,9 @@ export const PT_BR_OVERRIDES = {
   "Your data is over the account sync limit, so changes stay on this device until it is smaller.": "Seus dados excedem o limite de sincronização da conta, então as alterações ficam neste dispositivo até ficarem menores.",
   "Could not read this OpenNutriTracker export.": "Não foi possível ler este arquivo exportado do OpenNutriTracker.",
   "Added: {0}. Updated: {1}. Unchanged: {2}.": "Adicionados: {0}. Atualizados: {1}. Sem alterações: {2}.",
+  'Freestyle workouts count like any other: pick the exercises as you go.': 'Os treinos livres contam como qualquer outro: escolha os exercícios conforme avança.',
+  'A routine is your repeatable session, ready every week.': 'Uma rotina é a sua sessão repetível, pronta toda semana.',
+  'Measurements show how your body changes between workouts.': 'As medições mostram como o seu corpo muda entre os treinos.',
+  'Back to programmes': 'Voltar aos programas',
 }
 export default { ...pt, ...PT_BR_OVERRIDES }
