@@ -5653,7 +5653,6 @@ export default {
   "Choose routine": "Välj rutin",
   "{0}, show all tabs": "{0}, visa alla flikar",
   "Resume workout, {0} elapsed": "Fortsätt passet, {0} har gått",
-  "Workout started": "Passet har startat",
   // --- the live widget builder (session-widgets-146) ---
   "A preset sets every surface. Then change whatever you like.": "En mall ställer in varje yta. Ändra sedan vad du vill.",
   "Add a button": "Lägg till en knapp",

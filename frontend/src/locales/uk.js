@@ -5603,7 +5603,6 @@ export default {
   "Choose routine": "Обрати програму",
   "{0}, show all tabs": "{0}, показати всі вкладки",
   "Resume workout, {0} elapsed": "Продовжити тренування, минуло {0}",
-  "Workout started": "Тренування розпочато",
   // --- the live widget builder (session-widgets-146) ---
   "A preset sets every surface. Then change whatever you like.": "Шаблон налаштовує всі місця одразу. Потім змінюй що хочеш.",
   "Add a button": "Додати кнопку",

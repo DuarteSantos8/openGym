@@ -5606,7 +5606,6 @@ export default {
   "Choose routine": "选择训练计划",
   "{0}, show all tabs": "{0}，显示所有标签页",
   "Resume workout, {0} elapsed": "继续训练，已进行 {0}",
-  "Workout started": "训练已开始",
   // --- the live widget builder (session-widgets-146) ---
   "A preset sets every surface. Then change whatever you like.": "预设会一次设好所有位置。然后随你改。",
   "Add a button": "添加按钮",

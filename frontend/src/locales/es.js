@@ -5606,7 +5606,6 @@ export default {
   "Choose routine": "Elegir rutina",
   "{0}, show all tabs": "{0}, mostrar todas las pestañas",
   "Resume workout, {0} elapsed": "Reanudar entreno, {0} transcurridos",
-  "Workout started": "Entreno iniciado",
   // --- the live widget builder (session-widgets-146) ---
   "A preset sets every surface. Then change whatever you like.": "Una plantilla ajusta cada superficie. Luego cambia lo que quieras.",
   "Add a button": "Añadir un botón",

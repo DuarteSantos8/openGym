@@ -5599,7 +5599,6 @@ export default {
   "Choose routine": "選擇課表",
   "{0}, show all tabs": "{0}，顯示所有分頁",
   "Resume workout, {0} elapsed": "繼續訓練，已進行 {0}",
-  "Workout started": "訓練已開始",
   // --- the live widget builder (session-widgets-146) ---
   "A preset sets every surface. Then change whatever you like.": "預設會一次設好所有位置。然後隨你改。",
   "Add a button": "新增按鈕",

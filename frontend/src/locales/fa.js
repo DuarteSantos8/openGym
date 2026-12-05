@@ -5572,7 +5572,6 @@ export default {
   "Choose routine": "انتخاب برنامه",
   "{0}, show all tabs": "{0}، نمایش همهٔ زبانه‌ها",
   "Resume workout, {0} elapsed": "ادامهٔ تمرین، {0} گذشته است",
-  "Workout started": "تمرین شروع شد",
   // --- the live widget builder (session-widgets-146) ---
   "A preset sets every surface. Then change whatever you like.": "یک الگو همه جاها را تنظیم می‌کند. بعد هرچه خواستی عوض کن.",
   "Add a button": "افزودن دکمه",

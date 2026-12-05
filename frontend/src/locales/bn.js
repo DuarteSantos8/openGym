@@ -5685,7 +5685,6 @@ export default {
   "Choose routine": "রুটিন বেছে নিন",
   "{0}, show all tabs": "{0}, সব ট্যাব দেখান",
   "Resume workout, {0} elapsed": "ওয়ার্কআউট আবার চালু করুন, {0} পার হয়েছে",
-  "Workout started": "ওয়ার্কআউট শুরু হয়েছে",
   // --- the live widget builder (session-widgets-146) ---
   "A preset sets every surface. Then change whatever you like.": "একটি প্রিসেট সব জায়গা সেট করে দেয়। তারপর যা খুশি বদলাও।",
   "Add a button": "বোতাম যোগ করুন",

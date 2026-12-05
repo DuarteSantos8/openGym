@@ -4046,7 +4046,6 @@ export const PT_BR_OVERRIDES = {
   "Choose routine": "Escolher rotina",
   "{0}, show all tabs": "{0}, mostrar todas as abas",
   "Resume workout, {0} elapsed": "Retomar treino, {0} decorridos",
-  "Workout started": "Treino iniciado",
   // --- the live widget builder (session-widgets-146) ---
   "A preset sets every surface. Then change whatever you like.": "Um modelo define todas as superfícies. Depois mude o que quiser.",
   "Add a tile": "Adicionar um bloco",

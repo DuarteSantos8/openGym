@@ -5606,7 +5606,6 @@ export default {
   "Choose routine": "रूटीन चुनें",
   "{0}, show all tabs": "{0}, सभी टैब दिखाएँ",
   "Resume workout, {0} elapsed": "वर्कआउट फिर शुरू करें, {0} बीत चुके",
-  "Workout started": "वर्कआउट शुरू हुआ",
   // --- the live widget builder (session-widgets-146) ---
   "A preset sets every surface. Then change whatever you like.": "एक प्रीसेट हर जगह सेट कर देता है। फिर जो चाहो बदलो।",
   "Add a button": "बटन जोड़ें",

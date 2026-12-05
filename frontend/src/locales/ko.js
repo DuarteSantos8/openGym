@@ -5606,7 +5606,6 @@ export default {
   "Choose routine": "루틴 선택",
   "{0}, show all tabs": "{0}, 모든 탭 보기",
   "Resume workout, {0} elapsed": "운동 이어가기, {0} 경과",
-  "Workout started": "운동이 시작되었습니다",
   // --- the live widget builder (session-widgets-146) ---
   "A preset sets every surface. Then change whatever you like.": "프리셋은 모든 곳을 한 번에 설정해요. 그다음 원하는 대로 바꾸세요.",
   "Add a button": "버튼 추가",

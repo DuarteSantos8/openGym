@@ -5572,7 +5572,6 @@ export default {
   "Choose routine": "Chọn lịch tập",
   "{0}, show all tabs": "{0}, hiện tất cả tab",
   "Resume workout, {0} elapsed": "Tiếp tục buổi tập, đã trôi qua {0}",
-  "Workout started": "Buổi tập đã bắt đầu",
   // --- the live widget builder (session-widgets-146) ---
   "A preset sets every surface. Then change whatever you like.": "Một mẫu sẽ đặt mọi chỗ. Sau đó đổi gì tùy bạn.",
   "Add a button": "Thêm nút",

@@ -5606,7 +5606,6 @@ export default {
   "Choose routine": "Rutin seç",
   "{0}, show all tabs": "{0}, tüm sekmeleri göster",
   "Resume workout, {0} elapsed": "Antrenmana devam et, {0} geçti",
-  "Workout started": "Antrenman başladı",
   // --- the live widget builder (session-widgets-146) ---
   "A preset sets every surface. Then change whatever you like.": "Bir şablon her yüzeyi ayarlar. Sonra istediğini değiştir.",
   "Add a button": "Düğme ekle",

@@ -5571,7 +5571,6 @@ export default {
   "Choose routine": "Pilih rutinitas",
   "{0}, show all tabs": "{0}, tampilkan semua tab",
   "Resume workout, {0} elapsed": "Lanjutkan latihan, {0} berlalu",
-  "Workout started": "Latihan dimulai",
   // --- the live widget builder (session-widgets-146) ---
   "A preset sets every surface. Then change whatever you like.": "Preset mengatur setiap tempat. Lalu ubah sesukamu.",
   "Add a button": "Tambah tombol",
