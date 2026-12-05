@@ -6054,6 +6054,8 @@ export default {
   "Shake for a snow globe": "Rázd meg a hógömbért",
   "Shake your phone hard and the snow goes wild. It settles again on its own.": "Rázd meg erősen a telefont, és megőrül a hó. Utána magától leülepszik.",
   "Have a look": "Nézd meg",
+  "News about it lands in #announcements on the openGym Discord. Come say hi.": "A hírek az openGym Discord #announcements csatornájába érkeznek. Gyere, köszönj be.",
+  "Join the Discord": "Csatlakozz a Discordhoz",
   "Meet openNutrition": "Ismerd meg az openNutritiont",
   "Merry Christmas, rest well, and see you in the new year.": "Boldog karácsonyt, pihenj sokat, és találkozunk az új évben.",
   "My career is only just starting, and what you have built around this project means more to me than I can put into words. Thank you to the whole community.": "A karrierem még csak most kezdődik, és amit a projekt köré építettetek, többet jelent nekem, mint amit szavakba tudok önteni. Köszönöm az egész közösségnek.",

@@ -6016,6 +6016,8 @@ export default {
   "Shake for a snow globe": "Goyang untuk bola salju",
   "Shake your phone hard and the snow goes wild. It settles again on its own.": "Goyangkan ponselmu kuat-kuat dan saljunya jadi heboh. Nanti turun lagi sendiri.",
   "Have a look": "Lihat-lihat",
+  "News about it lands in #announcements on the openGym Discord. Come say hi.": "Kabarnya muncul di #announcements di Discord openGym. Mampir dan sapa kami.",
+  "Join the Discord": "Gabung ke Discord",
   "Meet openNutrition": "Kenalan dengan openNutrition",
   "Merry Christmas, rest well, and see you in the new year.": "Selamat Natal, istirahat yang cukup, sampai jumpa di tahun baru.",
   "My career is only just starting, and what you have built around this project means more to me than I can put into words. Thank you to the whole community.": "Karierku baru saja dimulai, dan apa yang kalian bangun di sekitar proyek ini berarti lebih dari yang bisa kuungkapkan. Terima kasih untuk seluruh komunitas.",

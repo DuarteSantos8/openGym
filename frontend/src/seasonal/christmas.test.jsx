@@ -464,6 +464,10 @@ describe('the calendar', () => {
     act(() => button('Have a look').click())
     expect(open).toHaveBeenCalledWith('https://opennutrition.ch', '_blank', 'noopener,noreferrer')
     expect(store.S.advent.done).toEqual([5])
+    expect(host.querySelector('[data-present="nutrition"]').textContent).toContain('#announcements')
+    act(() => button('Join the Discord').click())
+    expect(open).toHaveBeenLastCalledWith('https://discord.gg/e62jY6fwVb', '_blank', 'noopener,noreferrer')
+    expect(store.S.advent.done).toEqual([5])
     open.mockRestore()
   })
 

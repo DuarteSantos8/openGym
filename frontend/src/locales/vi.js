@@ -6017,6 +6017,8 @@ export default {
   "Shake for a snow globe": "Lắc để có quả cầu tuyết",
   "Shake your phone hard and the snow goes wild. It settles again on its own.": "Lắc mạnh điện thoại và tuyết sẽ bay loạn xạ. Sau đó tự lắng xuống.",
   "Have a look": "Xem thử",
+  "News about it lands in #announcements on the openGym Discord. Come say hi.": "Tin tức về nó có trong #announcements trên Discord của openGym. Ghé qua chào nhé.",
+  "Join the Discord": "Tham gia Discord",
   "Meet openNutrition": "Làm quen với openNutrition",
   "Merry Christmas, rest well, and see you in the new year.": "Giáng sinh vui vẻ, nghỉ ngơi thật tốt và hẹn gặp lại năm mới.",
   "My career is only just starting, and what you have built around this project means more to me than I can put into words. Thank you to the whole community.": "Sự nghiệp của mình chỉ mới bắt đầu, và những gì các bạn đã xây dựng quanh dự án này có ý nghĩa với mình hơn mọi lời nói. Cảm ơn cả cộng đồng.",

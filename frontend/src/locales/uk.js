@@ -6048,6 +6048,8 @@ export default {
   "Shake for a snow globe": "Струсни для снігової кулі",
   "Shake your phone hard and the snow goes wild. It settles again on its own.": "Струсни телефон сильніше, і сніг закружляє як шалений. Потім сам ляже.",
   "Have a look": "Подивитися",
+  "News about it lands in #announcements on the openGym Discord. Come say hi.": "Новини про неї з’являються в #announcements у Discord openGym. Заходь привітатися.",
+  "Join the Discord": "Приєднатися до Discord",
   "Meet openNutrition": "Знайомтеся: openNutrition",
   "Merry Christmas, rest well, and see you in the new year.": "Веселого Різдва, гарно відпочинь, і до зустрічі в новому році.",
   "My career is only just starting, and what you have built around this project means more to me than I can put into words. Thank you to the whole community.": "Моя кар’єра тільки починається, і те, що ви збудували навколо цього проєкту, означає для мене більше, ніж я можу висловити словами. Дякую всій спільноті.",

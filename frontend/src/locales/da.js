@@ -5991,6 +5991,8 @@ export default {
   "Shake for a snow globe": "Ryst for en snekugle",
   "Shake your phone hard and the snow goes wild. It settles again on its own.": "Ryst telefonen hårdt, og sneen går amok. Den lægger sig igen af sig selv.",
   "Have a look": "Tag et kig",
+  "News about it lands in #announcements on the openGym Discord. Come say hi.": "Nyheder om den kommer i #announcements på openGyms Discord. Kig forbi og sig hej.",
+  "Join the Discord": "Kom med på Discord",
   "Meet openNutrition": "Mød openNutrition",
   "Merry Christmas, rest well, and see you in the new year.": "Glædelig jul, hvil godt ud, og vi ses i det nye år.",
   "My career is only just starting, and what you have built around this project means more to me than I can put into words. Thank you to the whole community.": "Min karriere er kun lige begyndt, og det, I har bygget op omkring projektet, betyder mere for mig, end jeg kan sige med ord. Tak til hele fællesskabet.",

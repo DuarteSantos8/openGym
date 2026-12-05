@@ -224,8 +224,9 @@ const P = {
   // The seasonal set (v1.4.5): the advent calendar's tree, and its little joke of the day.
   tree: <path d="M12 3.4 7.6 9.4h2.3l-3.5 4.8h2.7L5.6 19h12.8l-3.5-4.8h2.7l-3.5-4.8h2.3ZM12 19v2" />,
   smile: <><circle cx="12" cy="12" r="8.2" /><path d="M8.7 14a3.9 3.9 0 0 0 6.6 0M9.4 9.7v.4M14.6 9.7v.4" /></>,
-  // The advent calendar's present (door 24): the streak flame in a Santa hat.
-  flameHat: <><g transform="matrix(.82 0 0 .82 2.16 3.78)"><path vectorEffect="non-scaling-stroke" d="M12 20.4c3.2 0 5.4-2.1 5.4-5.1 0-3.9-3.4-5.6-2.6-9.8-2.5.8-4 2.9-4 5.1 0 1-.5 1.6-1.2 1.6-.8 0-1.2-.7-1.2-1.8-1.1 1.2-1.8 2.9-1.8 4.9 0 3 2.2 5.1 5.4 5.1Z" /></g><path d="M10.6 8.8C11.4 5 13.3 3 15.8 2.9c1.4 0 2.5.6 3.2 1.6l-1.6.8c.3.8.4 1.5.3 2.3" /><path d="M9.6 9.3l8.4-1.6" /><circle cx="19.9" cy="5.3" r="1.1" /></>,
+  // The advent calendar's present (door 19): the streak flame in a Santa hat (owner's pick B, 1.4.6).
+  // The flame stops at the brim with flat ends, so nothing of it shows through the hat.
+  flameHat: <><path strokeLinecap="butt" d="M11.8 11.2C11.32 11.87 11.06 12.66 11.06 13.47C11.06 14.25 10.67 14.72 10.13 14.72C9.5 14.72 9.19 14.17 9.19 13.31C8.33 14.25 7.79 15.57 7.79 17.13C7.79 19.47 9.5 21.11 12 21.11C14.5 21.11 16.21 19.47 16.21 17.13C16.21 14.68 14.49 13.34 14.15 11.2" /><path d="M8.4 9.6C8.6 6 10.6 3.6 13.4 3.4c2.4-.2 4.3 1.2 5.2 3.4" /><path d="M15.4 9.4c.2-1.4.9-2.4 2.2-2.8" /><rect x="7.4" y="8.8" width="9.4" height="2.6" rx="1.3" /><circle cx="19.2" cy="7.6" r="1.3" /></>,
 }
 
 export const ICON_NAMES = Object.keys(P)

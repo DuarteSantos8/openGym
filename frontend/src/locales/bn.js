@@ -6130,6 +6130,8 @@ export default {
   "Shake for a snow globe": "স্নো গ্লোবের জন্য ঝাঁকান",
   "Shake your phone hard and the snow goes wild. It settles again on its own.": "ফোনটা জোরে ঝাঁকান, তুষার পাগলের মতো ঘুরবে। তারপর নিজেই থিতিয়ে যাবে।",
   "Have a look": "একবার দেখুন",
+  "News about it lands in #announcements on the openGym Discord. Come say hi.": "এর খবর openGym-এর Discord-এ #announcements-এ আসে। এসে হাই বলো।",
+  "Join the Discord": "Discord-এ যোগ দাও",
   "Meet openNutrition": "openNutrition-এর সাথে পরিচিত হোন",
   "Merry Christmas, rest well, and see you in the new year.": "শুভ বড়দিন, ভালো করে বিশ্রাম নিন, নতুন বছরে দেখা হবে।",
   "My career is only just starting, and what you have built around this project means more to me than I can put into words. Thank you to the whole community.": "আমার ক্যারিয়ার সবে শুরু হয়েছে, আর এই প্রকল্প ঘিরে আপনারা যা গড়ে তুলেছেন তা আমার কাছে কথায় বলার চেয়েও অনেক বেশি। পুরো কমিউনিটিকে ধন্যবাদ।",

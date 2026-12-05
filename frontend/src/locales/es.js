@@ -6051,6 +6051,8 @@ export default {
   "Shake for a snow globe": "Agita para una bola de nieve",
   "Shake your phone hard and the snow goes wild. It settles again on its own.": "Agita el móvil con fuerza y la nieve se vuelve loca. Luego se asienta sola.",
   "Have a look": "Echar un vistazo",
+  "News about it lands in #announcements on the openGym Discord. Come say hi.": "Las novedades llegan a #announcements en el Discord de openGym. Pásate a saludar.",
+  "Join the Discord": "Únete al Discord",
   "Meet openNutrition": "Te presento openNutrition",
   "Merry Christmas, rest well, and see you in the new year.": "Feliz Navidad, descansa mucho y nos vemos en el año nuevo.",
   "My career is only just starting, and what you have built around this project means more to me than I can put into words. Thank you to the whole community.": "Mi carrera apenas está empezando, y lo que habéis construido alrededor de este proyecto significa para mí más de lo que puedo expresar. Gracias a toda la comunidad.",

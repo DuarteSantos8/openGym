@@ -6098,6 +6098,8 @@ export default {
   "Shake for a snow globe": "Skaka för en snöglob",
   "Shake your phone hard and the snow goes wild. It settles again on its own.": "Skaka telefonen ordentligt så blir snön galen. Den lägger sig igen av sig själv.",
   "Have a look": "Ta en titt",
+  "News about it lands in #announcements on the openGym Discord. Come say hi.": "Nyheter om den hamnar i #announcements på openGyms Discord. Kom förbi och säg hej.",
+  "Join the Discord": "Gå med i Discord",
   "Meet openNutrition": "Möt openNutrition",
   "Merry Christmas, rest well, and see you in the new year.": "God jul, vila ordentligt och vi ses på det nya året.",
   "My career is only just starting, and what you have built around this project means more to me than I can put into words. Thank you to the whole community.": "Min karriär har bara börjat, och det ni har byggt kring projektet betyder mer för mig än jag kan sätta ord på. Tack till hela communityn.",

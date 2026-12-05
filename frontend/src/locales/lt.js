@@ -6047,6 +6047,8 @@ export default {
   "Shake for a snow globe": "Pakratyk sniego rutulį",
   "Shake your phone hard and the snow goes wild. It settles again on its own.": "Stipriai pakratyk telefoną, ir sniegas pašėls. Paskui pats nusės.",
   "Have a look": "Pažiūrėk",
+  "News about it lands in #announcements on the openGym Discord. Come say hi.": "Naujienos apie ją skelbiamos openGym Discord kanale #announcements. Užsuk pasisveikinti.",
+  "Join the Discord": "Prisijunk prie Discord",
   "Meet openNutrition": "Susipažink su openNutrition",
   "Merry Christmas, rest well, and see you in the new year.": "Linksmų Kalėdų, gerai pailsėk ir iki naujųjų metų.",
   "My career is only just starting, and what you have built around this project means more to me than I can put into words. Thank you to the whole community.": "Mano karjera tik prasideda, o tai, ką sukūrėte aplink šį projektą, man reiškia daugiau, nei galiu išsakyti žodžiais. Ačiū visai bendruomenei.",

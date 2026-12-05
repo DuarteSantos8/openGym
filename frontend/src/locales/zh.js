@@ -6051,6 +6051,8 @@ export default {
   "Shake for a snow globe": "摇一摇，雪花水晶球",
   "Shake your phone hard and the snow goes wild. It settles again on its own.": "用力摇手机，雪花就会疯狂飞舞。之后它会自己落下。",
   "Have a look": "看看",
+  "News about it lands in #announcements on the openGym Discord. Come say hi.": "相关消息会发在 openGym Discord 的 #announcements 频道。来打个招呼吧。",
+  "Join the Discord": "加入 Discord",
   "Meet openNutrition": "认识一下 openNutrition",
   "Merry Christmas, rest well, and see you in the new year.": "圣诞快乐，好好休息，新年见。",
   "My career is only just starting, and what you have built around this project means more to me than I can put into words. Thank you to the whole community.": "我的职业生涯才刚刚开始，你们围绕这个项目所建立的一切，对我的意义难以言表。感谢整个社区。",
