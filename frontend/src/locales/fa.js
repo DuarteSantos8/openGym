@@ -5918,6 +5918,12 @@ export default {
   "Collapsed": "جمع‌شده",
   "Hide": "پنهان",
   "Totals": "مجموع‌ها",
+  // --- coach evidence line ---
+  "{0}: {1} sets a week, your range {2} to {3}": "{0}: {1} ست در هفته، محدودهٔ تو {2} تا {3} است",
+  "{0}: trained in one session a week": "{0}: در یک جلسه در هفته تمرین شده",
+  "{0} sets on this exercise": "{0} ست در این حرکت",
+  "Based on {0}": "بر پایهٔ {0}",
+  "our rule": "قاعدهٔ ما",
   "Show what you use, collapse what you rarely open and hide the rest. Hold a card to move it.": "آنچه استفاده می‌کنی را نشان بده، آنچه کم باز می‌کنی را جمع کن و بقیه را پنهان کن. برای جابه‌جایی، یک کارت را نگه دار.",
   "Shows up when there is something to show": "وقتی چیزی برای نشان دادن باشد ظاهر می\u200cشود",
   "Stuck for {0} sessions. Hold {1} {2} and use {3} reps.": "{0} جلسه درجا زده‌اید. روی {1} {2} بمانید و {3} تکرار بزنید.",

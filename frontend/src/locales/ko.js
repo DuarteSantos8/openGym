@@ -5952,6 +5952,12 @@ export default {
   "Collapsed": "접힘",
   "Hide": "숨기기",
   "Totals": "합계",
+  // --- coach evidence line ---
+  "{0}: {1} sets a week, your range {2} to {3}": "{0}: 주당 {1}세트, 내 범위는 {2}~{3}세트",
+  "{0}: trained in one session a week": "{0}: 주 1회 세션에서만 훈련",
+  "{0} sets on this exercise": "이 운동 {0}세트",
+  "Based on {0}": "근거: {0}",
+  "our rule": "자체 규칙",
   "Show what you use, collapse what you rarely open and hide the rest. Hold a card to move it.": "자주 쓰는 것은 보이고, 가끔 여는 것은 접고, 나머지는 숨기세요. 카드를 길게 눌러 옮기세요.",
   "Shows up when there is something to show": "보여줄 내용이 있을 때 나타납니다",
   "Stuck for {0} sessions. Hold {1} {2} and use {3} reps.": "{0}회 동안 정체 중이에요. {1} {2}을(를) 유지하고 {3}회로 하세요.",

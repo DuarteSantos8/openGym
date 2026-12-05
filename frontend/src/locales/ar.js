@@ -6007,6 +6007,12 @@ export default {
   "Collapsed": "مطوية",
   "Hide": "إخفاء",
   "Totals": "الإجماليات",
+  // --- coach evidence line ---
+  "{0}: {1} sets a week, your range {2} to {3}": "{0}: {1} مجموعة في الأسبوع، ونطاقك من {2} إلى {3}",
+  "{0}: trained in one session a week": "{0}: تتدرب عليها في جلسة واحدة في الأسبوع",
+  "{0} sets on this exercise": "{0} مجموعات في هذا التمرين",
+  "Based on {0}": "بناءً على {0}",
+  "our rule": "قاعدتنا",
   "Show what you use, collapse what you rarely open and hide the rest. Hold a card to move it.": "أظهر ما تستخدمه، واطوِ ما تفتحه نادراً، وأخفِ الباقي. اضغط مطولاً على بطاقة لنقلها.",
   "Shows up when there is something to show": "تظهر عندما يكون فيها ما تعرضه",
   "Stuck for {0} sessions. Hold {1} {2} and use {3} reps.": "متوقف منذ {0} جلسات. ابقَ على {1} {2} وأدِّ {3} تكرارات.",

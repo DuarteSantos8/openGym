@@ -5918,6 +5918,12 @@ export default {
   "Collapsed": "Thu gọn",
   "Hide": "Ẩn",
   "Totals": "Tổng",
+  // --- coach evidence line ---
+  "{0}: {1} sets a week, your range {2} to {3}": "{0}: {1} hiệp mỗi tuần, khoảng của bạn là {2} đến {3}",
+  "{0}: trained in one session a week": "{0}: chỉ tập trong một buổi mỗi tuần",
+  "{0} sets on this exercise": "{0} hiệp cho bài này",
+  "Based on {0}": "Dựa trên {0}",
+  "our rule": "quy tắc của chúng tôi",
   "Show what you use, collapse what you rarely open and hide the rest. Hold a card to move it.": "Hiện những gì bạn dùng, thu gọn những gì ít mở và ẩn phần còn lại. Nhấn giữ một thẻ để di chuyển.",
   "Shows up when there is something to show": "Sẽ hiện khi có nội dung để hiển thị",
   "Stuck for {0} sessions. Hold {1} {2} and use {3} reps.": "Chững lại {0} buổi. Giữ {1} {2} và tập {3} lần.",

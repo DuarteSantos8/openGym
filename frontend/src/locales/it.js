@@ -5962,6 +5962,12 @@ export default {
   "Collapsed": "Compressa",
   "Hide": "Nascondi",
   "Totals": "Totali",
+  // --- coach evidence line ---
+  "{0}: {1} sets a week, your range {2} to {3}": "{0}: {1} serie a settimana, il tuo intervallo è da {2} a {3}",
+  "{0}: trained in one session a week": "{0}: allenato in una sola sessione a settimana",
+  "{0} sets on this exercise": "{0} serie su questo esercizio",
+  "Based on {0}": "Basato su {0}",
+  "our rule": "nostra regola",
   "Show what you use, collapse what you rarely open and hide the rest. Hold a card to move it.": "Mostra quello che usi, comprimi quello che apri di rado e nascondi il resto. Tieni premuta una scheda per spostarla.",
   "Shows up when there is something to show": "Compare quando c’è qualcosa da mostrare",
   "Stuck for {0} sessions. Hold {1} {2} and use {3} reps.": "Fermo da {0} sedute. Resta a {1} {2} e fai {3} ripetizioni.",

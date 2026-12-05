@@ -5948,6 +5948,12 @@ export default {
   "Collapsed": "Suskleista",
   "Hide": "Slėpti",
   "Totals": "Sumos",
+  // --- coach evidence line ---
+  "{0}: {1} sets a week, your range {2} to {3}": "{0}: {1} serijos per savaitę, tavo intervalas – nuo {2} iki {3}",
+  "{0}: trained in one session a week": "{0}: treniruojama vienoje treniruotėje per savaitę",
+  "{0} sets on this exercise": "{0} serijos šiam pratimui",
+  "Based on {0}": "Remiantis: {0}",
+  "our rule": "mūsų taisyklė",
   "Show what you use, collapse what you rarely open and hide the rest. Hold a card to move it.": "Rodyk, ką naudoji, suskleisk, ką atidarai retai, o kitką paslėpk. Palaikyk kortelę, kad ją perkeltum.",
   "Shows up when there is something to show": "Atsiras, kai bus ką rodyti",
   "Stuck for {0} sessions. Hold {1} {2} and use {3} reps.": "Jau {0} treniruotes be pažangos. Likite ties {1} {2} ir darykite {3} pakartojimus.",

@@ -5956,6 +5956,12 @@ export default {
   "Collapsed": "Свёрнута",
   "Hide": "Скрыть",
   "Totals": "Итоги",
+  // --- coach evidence line ---
+  "{0}: {1} sets a week, your range {2} to {3}": "{0}: {1} подходов в неделю, твой диапазон от {2} до {3}",
+  "{0}: trained in one session a week": "{0}: тренируется на одной тренировке в неделю",
+  "{0} sets on this exercise": "{0} подходов в этом упражнении",
+  "Based on {0}": "Основано на: {0}",
+  "our rule": "наше правило",
   "Show what you use, collapse what you rarely open and hide the rest. Hold a card to move it.": "Покажите то, чем пользуетесь, сверните то, что открываете редко, и скройте остальное. Удерживайте карточку, чтобы переместить её.",
   "Shows up when there is something to show": "Появится, когда будет что показать",
   "Stuck for {0} sessions. Hold {1} {2} and use {3} reps.": "Застой {0} тренировок. Оставьте {1} {2} и делайте {3} повторений.",

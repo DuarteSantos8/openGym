@@ -5955,6 +5955,12 @@ export default {
   "Collapsed": "Összecsukva",
   "Hide": "Elrejtés",
   "Totals": "Összesítők",
+  // --- coach evidence line ---
+  "{0}: {1} sets a week, your range {2} to {3}": "{0}: heti {1} széria, a te sávod {2} és {3} között van",
+  "{0}: trained in one session a week": "{0}: hetente egy edzésen dolgozod",
+  "{0} sets on this exercise": "{0} széria ebben a gyakorlatban",
+  "Based on {0}": "Forrás: {0}",
+  "our rule": "saját szabályunk",
   "Show what you use, collapse what you rarely open and hide the rest. Hold a card to move it.": "Mutasd, amit használsz, csukd össze, amit ritkán nyitsz meg, a többit rejtsd el. Tarts lenyomva egy kártyát az áthelyezéshez.",
   "Shows up when there is something to show": "Akkor jelenik meg, ha van mit mutatnia",
   "Stuck for {0} sessions. Hold {1} {2} and use {3} reps.": "{0} edzés óta elakadtál. Maradj {1} {2}-nál, és csinálj {3} ismétlést.",

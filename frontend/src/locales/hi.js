@@ -5952,6 +5952,12 @@ export default {
   "Collapsed": "समेटा हुआ",
   "Hide": "छिपाएँ",
   "Totals": "कुल",
+  // --- coach evidence line ---
+  "{0}: {1} sets a week, your range {2} to {3}": "{0}: हफ़्ते में {1} सेट, आपकी सीमा {2} से {3}",
+  "{0}: trained in one session a week": "{0}: हफ़्ते में एक सेशन में किया गया",
+  "{0} sets on this exercise": "इस व्यायाम में {0} सेट",
+  "Based on {0}": "{0} पर आधारित",
+  "our rule": "हमारा नियम",
   "Show what you use, collapse what you rarely open and hide the rest. Hold a card to move it.": "जो इस्तेमाल करते हैं उसे दिखाएँ, जो कम खोलते हैं उसे समेटें और बाकी छिपाएँ। खिसकाने के लिए किसी कार्ड को दबाकर रखें।",
   "Shows up when there is something to show": "जब दिखाने को कुछ होगा तब दिखेगा",
   "Stuck for {0} sessions. Hold {1} {2} and use {3} reps.": "{0} सत्रों से अटके हैं। {1} {2} पर रहें और {3} रेप्स करें।",

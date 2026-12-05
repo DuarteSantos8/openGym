@@ -5963,6 +5963,12 @@ export default {
   "Collapsed": "ย่อไว้",
   "Hide": "ซ่อน",
   "Totals": "ยอดรวม",
+  // --- coach evidence line ---
+  "{0}: {1} sets a week, your range {2} to {3}": "{0}: สัปดาห์ละ {1} เซ็ต ช่วงของคุณคือ {2} ถึง {3}",
+  "{0}: trained in one session a week": "{0}: ฝึกในเซสชันเดียวต่อสัปดาห์",
+  "{0} sets on this exercise": "{0} เซ็ตในท่านี้",
+  "Based on {0}": "อ้างอิงจาก {0}",
+  "our rule": "กฎของเรา",
   "Show what you use, collapse what you rarely open and hide the rest. Hold a card to move it.": "แสดงสิ่งที่คุณใช้ ย่อสิ่งที่ไม่ค่อยเปิด และซ่อนที่เหลือ กดค้างที่การ์ดเพื่อย้าย",
   "Shows up when there is something to show": "จะแสดงเมื่อมีข้อมูลให้ดู",
   "Stuck for {0} sessions. Hold {1} {2} and use {3} reps.": "ติดอยู่ {0} ครั้งแล้ว คงน้ำหนัก {1} {2} และทำ {3} ครั้ง",

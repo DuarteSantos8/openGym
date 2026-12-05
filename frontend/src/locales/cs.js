@@ -5918,6 +5918,12 @@ export default {
   "Collapsed": "Sbalené",
   "Hide": "Skrýt",
   "Totals": "Součty",
+  // --- coach evidence line ---
+  "{0}: {1} sets a week, your range {2} to {3}": "{0}: {1} sérií týdně, tvůj rozsah je {2} až {3}",
+  "{0}: trained in one session a week": "{0}: trénováno v jednom tréninku týdně",
+  "{0} sets on this exercise": "{0} sérií v tomto cviku",
+  "Based on {0}": "Podle {0}",
+  "our rule": "naše pravidlo",
   "Show what you use, collapse what you rarely open and hide the rest. Hold a card to move it.": "Zobraz, co používáš, sbal, co otevíráš málokdy, a zbytek skryj. Podrž kartu a přesuň ji.",
   "Shows up when there is something to show": "Objeví se, až bude co ukázat",
   "Stuck for {0} sessions. Hold {1} {2} and use {3} reps.": "{0} tréninků bez posunu. Zůstaň na {1} {2} a dělej {3} opakování.",

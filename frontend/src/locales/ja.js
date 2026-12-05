@@ -1,5 +1,11 @@
 // Japanese UI strings. Keys are the English source strings (see lib/i18n.js).
 export default {
+  // --- Coach: the weekly review cites research ---
+  "{0}: {1} sets a week, your range {2} to {3}": "{0}：週{1}セット、あなたの範囲は{2}〜{3}",
+  "{0}: trained in one session a week": "{0}：週1回のセッションでトレーニング",
+  "{0} sets on this exercise": "この種目で{0}セット",
+  "Based on {0}": "{0}に基づく",
+  "our rule": "アプリのルール",
   // --- What's new after an update, and the update nudge ---
   "New in {0}": "{0}の新機能",
   "Shake your phone in December and the snow goes wild, like a snow globe.": "12月にスマホを振ると、スノードームのように雪が舞い上がります。",

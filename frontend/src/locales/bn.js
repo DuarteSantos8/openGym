@@ -6031,6 +6031,12 @@ export default {
   "Collapsed": "গুটানো",
   "Hide": "লুকান",
   "Totals": "মোট",
+  // --- coach evidence line ---
+  "{0}: {1} sets a week, your range {2} to {3}": "{0}: সপ্তাহে {1} সেট, আপনার সীমা {2} থেকে {3}",
+  "{0}: trained in one session a week": "{0}: সপ্তাহে এক সেশনে করা হয়",
+  "{0} sets on this exercise": "এই ব্যায়ামে {0} সেট",
+  "Based on {0}": "{0}-এর ওপর ভিত্তি করে",
+  "our rule": "আমাদের নিয়ম",
   "Show what you use, collapse what you rarely open and hide the rest. Hold a card to move it.": "যা ব্যবহার করেন তা দেখান, যা কম খোলেন তা গুটিয়ে রাখুন, বাকিটা লুকান। সরাতে একটি কার্ড চেপে ধরুন।",
   "Shows up when there is something to show": "দেখানোর মতো কিছু থাকলে দেখা যাবে",
   "Stuck for {0} sessions. Hold {1} {2} and use {3} reps.": "{0} সেশন ধরে আটকে আছেন। {1} {2} রাখুন আর {3}টি রেপ করুন।",

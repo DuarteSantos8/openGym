@@ -5917,6 +5917,12 @@ export default {
   "Collapsed": "Diciutkan",
   "Hide": "Sembunyikan",
   "Totals": "Total",
+  // --- coach evidence line ---
+  "{0}: {1} sets a week, your range {2} to {3}": "{0}: {1} set per minggu, rentangmu {2} sampai {3}",
+  "{0}: trained in one session a week": "{0}: dilatih dalam satu sesi per minggu",
+  "{0} sets on this exercise": "{0} set pada latihan ini",
+  "Based on {0}": "Berdasarkan {0}",
+  "our rule": "aturan kami",
   "Show what you use, collapse what you rarely open and hide the rest. Hold a card to move it.": "Tampilkan yang kamu pakai, ciutkan yang jarang kamu buka, dan sembunyikan sisanya. Tahan kartu untuk memindahkannya.",
   "Shows up when there is something to show": "Muncul saat ada yang bisa ditampilkan",
   "Stuck for {0} sessions. Hold {1} {2} and use {3} reps.": "Mandek selama {0} sesi. Tetap di {1} {2} dan lakukan {3} repetisi.",

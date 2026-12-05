@@ -5945,6 +5945,12 @@ export default {
   "Collapsed": "已摺疊",
   "Hide": "隱藏",
   "Totals": "總計",
+  // --- coach evidence line ---
+  "{0}: {1} sets a week, your range {2} to {3}": "{0}：每週 {1} 組，你的範圍是 {2} 到 {3} 組",
+  "{0}: trained in one session a week": "{0}：每週只在一次訓練中練到",
+  "{0} sets on this exercise": "這個動作 {0} 組",
+  "Based on {0}": "依據：{0}",
+  "our rule": "我們的規則",
   "Show what you use, collapse what you rarely open and hide the rest. Hold a card to move it.": "顯示常用的，摺疊很少打開的，隱藏其餘的。長按卡片即可移動。",
   "Shows up when there is something to show": "有內容時才會顯示",
   "Stuck for {0} sessions. Hold {1} {2} and use {3} reps.": "已停滯 {0} 次訓練。維持 {1} {2}，做 {3} 下。",
