@@ -12,13 +12,18 @@ test.beforeEach(async ({ page, context }) => {
   })
   await page.addInitScript(() => localStorage.setItem('gym_tour_v1', JSON.stringify({ done: 1 })))
   await enterAsGuest(page)
-  await seedOnNextLoad(page, () => {
-    const state = JSON.parse(localStorage.getItem('gym_state_v1') || '{}')
-    state.seasonal = { halloween: 'off', christmas: 'off' }
-    localStorage.setItem('gym_state_v1', JSON.stringify(state))
-  })
-  await page.reload()
 })
+
+async function setPreferences(page, preferences = {}) {
+  await seedOnNextLoad(page, preferences => {
+    const state = JSON.parse(localStorage.getItem('gym_state_v1') || '{}')
+    Object.assign(state, preferences, { seasonal: { halloween: 'off', christmas: 'off' } })
+    localStorage.setItem('gym_state_v1', JSON.stringify(state))
+  }, preferences)
+  // Let guest boot requests settle before replacing the document (WebKit reports aborts).
+  await page.waitForLoadState('networkidle')
+  await page.reload()
+}
 
 async function openLibrary(page) {
   await Promise.all([
@@ -29,6 +34,7 @@ async function openLibrary(page) {
 }
 
 test('Library shortcuts open the existing destinations and Settings still opens the same page', async ({ page }) => {
+  await setPreferences(page)
   const shortcuts = await openLibrary(page)
   await expect(shortcuts.getByRole('button')).toHaveText(['By muscle', 'Ladders', 'More ways to train'])
   await shortcuts.getByRole('button', { name: 'By muscle', exact: true }).click()
@@ -65,12 +71,7 @@ for (const [lang, name, theme] of [['ar', 'طرق أكثر للتمرين', 'lig
     test.use({ viewport, screen: viewport })
 
     test('the RTL strip stays on one line and scrolls to the last 44px target', async ({ page }) => {
-      await seedOnNextLoad(page, ([lang, theme]) => {
-        const state = JSON.parse(localStorage.getItem('gym_state_v1') || '{}')
-        Object.assign(state, { lang, theme })
-        localStorage.setItem('gym_state_v1', JSON.stringify(state))
-      }, [lang, theme])
-      await page.reload()
+      await setPreferences(page, { lang, theme })
       await openLibrary(page)
       await expect(page.locator('html')).toHaveAttribute('dir', 'rtl')
       await expect(page.locator('html')).toHaveAttribute('data-theme', theme)
