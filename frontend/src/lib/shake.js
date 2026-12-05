@@ -79,6 +79,8 @@ export const _resetMotionForTests = () => { granted = false; refused = false }
 export function tiltFromMotion(e) {
   const g = e?.accelerationIncludingGravity
   if (!g) return null
+  // Number(null) is 0, which would read as a valid axis; a missing one is no reading at all.
+  if (g.x == null || g.y == null || g.z == null) return null
   const x = Number(g.x), y = Number(g.y), z = Number(g.z)
   if (![x, y, z].every(Number.isFinite)) return null
   const across = Math.hypot(x, y)
