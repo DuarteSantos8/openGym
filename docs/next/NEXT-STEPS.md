@@ -2,7 +2,7 @@
 
 Read this first when you resume. Before it: `AGENTS.md` (first-session checklist), `START-HERE.md` (setup and the per-task loop) and `adr/`.
 
-## 0. State as of 2026-12-01
+## 0. State as of 2026-12-05
 
 PR #180 merged the web phase integration on `main` (`dea7c8c4a`). The combined PR head passed
 the full [GitHub Tests workflow](https://github.com/sorensadrgit-art/openGym/actions/runs/46633272396).
@@ -25,15 +25,12 @@ the full [GitHub Tests workflow](https://github.com/sorensadrgit-art/openGym/act
 - Deployment: explicit-promotion guard (#170) after the #164 routing incident (reverted by #169);
   cutover/rollback runbooks in docs/deployment/.
 
-**Genuinely open (agent-executable):**
-1. Post-merge [Linux Tests](https://github.com/sorensadrgit-art/openGym/actions/runs/47021321379)
-   passed on #182 merge `890d63066c1eca560504e74ac09e7ab9dee88875`, including the frontend,
-   API, MCP and all four browser shards. The exact-candidate Windows Chromium/WebKit
-   evidence is still required by the [web baseline gate](../acceptance/WEB-BASELINE.md).
-2. Verify the web-first Tour priority follow-up without losing the optional-import protection
-   from #181 or the visibility/pagehide sync behavior from #182.
-3. Run hosted acceptance when disposable QA sessions are available. See the
-   [release candidate record](../acceptance/WEB-RELEASE-CANDIDATE.md) for its gates.
+**Genuinely open (agent-executable, updated 2026-12-05):**
+1. PR #183 merged the acceptance candidate into main at `c43489acdbee9cf9c694a88ebbdc397037ea1732`. [Linux Tests run 542](https://github.com/sorensadrgit-art/openGym/actions/runs/47392499545) succeeded (frontend, API, MCP, all four browser shards); its Vercel build is ready but the production alias remains on the earlier `593a7a4` deployment. No promotion is implied.
+2. Windows exact-revision cloud-account Chromium and WebKit verification is prepared in `.github/workflows/windows-web-acceptance.yml`. Collect the actual run and SHA before marking the [web baseline gate](../acceptance/WEB-BASELINE.md) passed. Hosted and physical-device gates remain separate.
+3. Establish an owner-approved isolated hosted QA environment with fresh synthetic data. Only the default Supabase branch and one Railway environment were observed; neither is evidence of QA isolation. Verify full signed-in workout, account boundaries, sync, backup/restore, MCP and a real Coach answer there.
+4. Resolve or obtain a reviewed disposition for the six remaining frontend development-dependency findings (0 critical, 2 high, 4 moderate). Preserve the Capacitor 8 native compatibility contract; do not force an incompatible audit fix.
+5. Complete the independent final review and scenario-level acceptance evidence. See [release blockers](../acceptance/RELEASE_BLOCKERS.md).
 
 Hydration, FIT/GPX/TCX import-to-history, and the mannequin guide fallback landed in #180.
 PRs #174, #175, #178 and #179 are superseded. The Advent search fix landed in #177 and #180.
