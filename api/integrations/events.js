@@ -9,6 +9,35 @@
  *   workout.finished  a workout id the old document did not have
  *   workout.pr        the same workout, when it set records (w.prs, the app's own judgement)
  *   weighin.logged    a body-weight entry the old document did not have, or whose weight changed
+ *   workout.updated   a workout both documents have whose payload (what a receiver gets) differs:
+ *                     its sets edited, its note corrected, an exercise in it renamed. Bookkeeping
+ *                     alone (`_ts`, `_f`) or a set that is not done changes nothing a receiver
+ *                     sees, so it is no update. A workout that was deleted and is back (Undo, the
+ *                     sync putting it back, a backup restored after "Reset everything", or a
+ *                     reopened workout finished again) is one too: its workout.finished went out
+ *                     before
+ *   workout.deleted   a workout the old document had, gone from the new one with a deletion this
+ *                     write recorded (a `deleted.workouts` stamp that is positive and new or
+ *                     changed), or taken by a newer "Reset everything" (`resetAt` moved; it
+ *                     records what it wiped in `resetIds`, not `deleted`). Merely missing, from a
+ *                     partial document, is not. Nor is a stamp left from an earlier deletion it
+ *                     was brought back from (deletion records never shrink, sync-stamps.js), nor
+ *                     Reopen: it takes the workout out of the log with a deletion stamp like any
+ *                     removal, but the device's running workout (`active`) is that same workout
+ *
+ * A workout whose new time is outside the window but whose old one was inside (its date moved
+ * back) still gets its update: the receiver has it on the old date otherwise.
+ *
+ * Updates and deletions are per revision: their entity carries the write's `revision`, which the
+ * hub takes from the server clock and never lets go back, so each version goes out once and a
+ * return to an earlier version is a new one. Not the document's `_rev`: a backup restored over
+ * the data directory brings back a lower one, and a receiver would then drop every later edit.
+ * The payload carries it as `revision`, for the receiver to drop a version older than the one it
+ * has (the outbox does not promise order: a retry waits).
+ *
+ * MAX_PER_WRITE caps the other kinds only (capEvents). Updates and deletions are bounded by
+ * RECENT_MS already, and one dropped would never be sent; the outbox's own bounds (queue size,
+ * payload size) still hold.
  *
  * Only what is recent counts (RECENT_MS, by the entry's own time): a backup restored over the
  * profile, a first sync of a phone that trained offline for months, or an import from another
@@ -16,7 +45,9 @@
  * than the connection itself. Pure, so the tests can feed it documents. */
 import { libraryName } from '../coach/core/library.js';
 
-export const EVENTS = ['workout.started', 'workout.finished', 'workout.pr', 'weighin.logged'];
+export const EVENTS = ['workout.started', 'workout.finished', 'workout.pr', 'weighin.logged', 'workout.updated', 'workout.deleted'];
+// Of these, the ones where a newer version makes a waiting older one of the same workout moot.
+export const VERSIONED = ['workout.updated', 'workout.deleted'];
 export const RECENT_MS = 7 * 86400_000;
 // A start is news for a few hours, not a week: a phone that comes back online with a session it
 // started yesterday and never finished is not starting a workout now.
@@ -35,11 +66,43 @@ export function workoutTime(w) {
 }
 const weighinTime = b => num(b.t) || dayMs(b.d) || 0;
 
-/** [{ type, entity, at, data }] for what is new in `next`, newest last, at most MAX_PER_WRITE. */
-export function detectEvents(prev, next, { now = Date.now(), active = null } = {}) {
+const recent = (at, now) => !!at && now - at <= RECENT_MS && at - now <= 86400_000;
+const isMap = v => !!v && typeof v === 'object' && !Array.isArray(v);
+const deletedWorkouts = doc => (isMap(doc?.deleted) && isMap(doc.deleted.workouts) ? doc.deleted.workouts : {});
+const has = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
+// A deletion this write recorded: a positive stamp (an add-back is negative) that the old document
+// did not have. A stamp left over from an earlier deletion, which never goes away, is not one.
+const newlyDeleted = (prevDel, nextDel, id) => {
+  const at = Number(nextDel[id]) || 0;
+  return at > 0 && at !== (Number(prevDel[id]) || 0);
+};
+
+const byTime = (x, y) => x.at - y.at;
+
+/** Oldest first; at most MAX_PER_WRITE of the kinds other than updates and deletions (the newest
+ * of them), every update and deletion. The hub applies it per connection, after picking the
+ * types that connection asked for, so events it never wanted cannot push out one it did. */
+export function capEvents(evs) {
+  const capped = evs.filter(e => !VERSIONED.includes(e.type)).sort(byTime).slice(-MAX_PER_WRITE);
+  return [...capped, ...evs.filter(e => VERSIONED.includes(e.type))].sort(byTime);
+}
+
+/** [{ type, entity, at, data, createdAt?, revision? }] for what is new in `next`, oldest first,
+ * capped by capEvents unless `cap: false`. `at` is when the thing happened (the workout's time),
+ * `createdAt` when an update or deletion reached the server, `revision` the write's (see above;
+ * the hub passes it, the server clock otherwise). */
+export function detectEvents(prev, next, { now = Date.now(), active = null, revision = now, cap = true } = {}) {
   const out = [];
-  const before = new Set(list(prev?.workouts).map(w => String(w.id)));
+  const prevById = new Map(list(prev?.workouts).filter(w => w.id != null).map(w => [String(w.id), w]));
+  const before = new Set(prevById.keys());
+  const rev = revision;
+  const wasDeleted = deletedWorkouts(prev);
+  // What an earlier "Reset everything" wiped: such a workout coming back (a backup restored over
+  // the profile) was sent, and deleted, before.
+  const wasReset = new Set(isMap(prev?.resetIds) && Array.isArray(prev.resetIds.workouts) ? prev.resetIds.workouts.map(String) : []);
   const a = active && typeof active === 'object' && !Array.isArray(active) ? active : null;
+  // Reopen: the device's running workout is a saved one it took out of the log to carry on.
+  const reopened = a && a.id != null && !a.editingWorkoutId ? String(a.id) : null;
   // Not an old workout opened to edit, nor one typed in after the fact (backfill), nor one that
   // is already in the log (finished on this push, or reopened).
   if (a && a.id != null && !a.editingWorkoutId && !a.backfill
@@ -47,12 +110,38 @@ export function detectEvents(prev, next, { now = Date.now(), active = null } = {
     const at = num(a.start) || 0;
     if (at && now - at <= STARTED_RECENT_MS && at - now <= 86400_000) out.push({ type: 'workout.started', entity: String(a.id).slice(0, 80), at, data: a });
   }
+  const nextIds = new Set();
   for (const w of list(next?.workouts)) {
-    if (w.id == null || before.has(String(w.id))) continue;
+    if (w.id == null) continue;
+    const id = String(w.id);
+    nextIds.add(id);
     const at = workoutTime(w);
-    if (!at || now - at > RECENT_MS || at - now > 86400_000) continue;
-    out.push({ type: 'workout.finished', entity: String(w.id).slice(0, 80), at, data: w });
-    if (Array.isArray(w.prs) && w.prs.length) out.push({ type: 'workout.pr', entity: String(w.id).slice(0, 80), at, data: w });
+    const old = prevById.get(id);
+    // A known workout counts while either its old or its new time is recent: one moved back out
+    // of the window is corrected once, not left on its old date.
+    if (!recent(at, now) && !(old && recent(workoutTime(old), now))) continue;
+    const entity = id.slice(0, 80);
+    if (old) {
+      // Each side's names from its own document: a renamed custom exercise is a change.
+      if (JSON.stringify(workoutPayload(old, prev)) !== JSON.stringify(workoutPayload(w, next))) {
+        out.push({ type: 'workout.updated', entity: `${entity}:r${rev}`, at, createdAt: now, revision: rev, data: w });
+      }
+      continue;
+    }
+    if (has(wasDeleted, id) || wasReset.has(id)) {
+      out.push({ type: 'workout.updated', entity: `${entity}:r${rev}`, at, createdAt: now, revision: rev, data: w });
+      continue;
+    }
+    out.push({ type: 'workout.finished', entity, at, revision: rev, data: w });
+    if (Array.isArray(w.prs) && w.prs.length) out.push({ type: 'workout.pr', entity, at, data: w });
+  }
+  const nowDeleted = deletedWorkouts(next);
+  const reset = (num(next?.resetAt) || 0) > (num(prev?.resetAt) || 0);
+  for (const [id, w] of prevById) {
+    if (nextIds.has(id) || id === reopened || !(reset || newlyDeleted(wasDeleted, nowDeleted, id))) continue;
+    const at = workoutTime(w);
+    if (!recent(at, now)) continue;
+    out.push({ type: 'workout.deleted', entity: `${id.slice(0, 80)}:r${rev}`, at, createdAt: now, revision: rev, data: w });
   }
   const old = new Map(list(prev?.bodyweight).map(b => [String(b.d), num(b.w)]));
   for (const b of list(next?.bodyweight)) {
@@ -62,7 +151,7 @@ export function detectEvents(prev, next, { now = Date.now(), active = null } = {
     if (!at || now - at > RECENT_MS || at - now > 86400_000) continue;
     out.push({ type: 'weighin.logged', entity: `${b.d.slice(0, 10)}:${w}`, at, data: b });
   }
-  return out.sort((a, b) => a.at - b.at).slice(-MAX_PER_WRITE);
+  return cap ? capEvents(out) : out.sort(byTime);
 }
 
 /* ---------- payloads (docs/INTEGRATIONS.md is the reference) ---------- */
@@ -74,7 +163,8 @@ const NOTE_MAX = 500;
 
 function exerciseName(id, doc) {
   const own = list(doc?.customEx).find(c => String(c.id) === String(id));
-  return text(own?.name, NAME_MAX) || text(libraryName(String(id)), NAME_MAX) || String(id).slice(0, NAME_MAX);
+  // The app keeps a custom exercise's name in `n` (sheets.jsx); `name` is read as calendar.js does.
+  return text(own?.n, NAME_MAX) || text(own?.name, NAME_MAX) || text(libraryName(String(id)), NAME_MAX) || String(id).slice(0, NAME_MAX);
 }
 
 const isWarmup = s => (s?.phase != null && s.phase !== '' ? s.phase === 'warmup' : s?.warmup === true);
@@ -160,10 +250,17 @@ function startedPayload(a, doc) {
   };
 }
 
-/** The `data` of an event, as a receiver gets it. */
+/** The `data` of an event, as a receiver gets it. `revision` is the write's (detectEvents), added
+ * here and not in workoutPayload: detectEvents compares payloads, and the revision moves on
+ * every write. */
 export function eventData(ev, doc) {
+  const revision = num(ev.revision) ?? 0;
   if (ev.type === 'workout.started') return { workout: startedPayload(ev.data, doc) };
-  if (ev.type === 'workout.finished') return { workout: workoutPayload(ev.data, doc) };
+  if (ev.type === 'workout.finished' || ev.type === 'workout.updated') return { workout: { ...workoutPayload(ev.data, doc), revision } };
+  if (ev.type === 'workout.deleted') {
+    const w = ev.data;
+    return { workout: { id: String(w.id).slice(0, 80), date: typeof w.d === 'string' ? w.d.slice(0, 10) : null, revision } };
+  }
   if (ev.type === 'workout.pr') return recordsPayload(ev.data, doc);
   if (ev.type === 'weighin.logged') return { weighin: weighinPayload(ev.data, doc) };
   return {};
@@ -185,8 +282,9 @@ export function testData(type, now = Date.now()) {
     startedAt: new Date(now - 45 * 60000).toISOString(), endedAt: new Date(now).toISOString(), durationMin: 45,
     unit: 'kg', bodyweight: null, totals: { exercises: 1, sets: 3, reps: 24, volume: 1440 },
     exercises: [{ id: '0025', name: 'barbell bench press', sets: [{ weight: 60, reps: 8 }, { weight: 60, reps: 8 }, { weight: 60, reps: 8 }] }],
-    records: [],
+    records: [], revision: 1,
   };
   if (type === 'workout.pr') return { workout: { id: 'test', name: 'Test workout', date: workout.date }, unit: 'kg', records: [{ id: '0025', name: 'barbell bench press', weight: 60, reps: 8 }] };
+  if (type === 'workout.deleted') return { workout: { id: 'test', date: workout.date, revision: 1 } };
   return { workout };
 }

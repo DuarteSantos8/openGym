@@ -50,6 +50,8 @@ card says *Needs your server* there.
    - **Workout finished** (`workout.finished`)
    - **New personal record** (`workout.pr`)
    - **Weigh-in logged** (`weighin.logged`)
+   - **Workout updated** (`workout.updated`)
+   - **Workout deleted** (`workout.deleted`)
 3. **Add webhook**. The next screen shows the **signing secret** once. Paste it into your tool if it
    checks signatures (below); openGym never shows it again. Lost it? Disconnect and add the URL
    again for a new one.
@@ -94,6 +96,8 @@ Every delivery has the same envelope:
   twice: openGym sends each event once, but a crash at the wrong moment can mean one more try
   (at least once, not exactly once).
 - `test: true` is added to a test event.
+- `createdAt` is when the event happened: the workout's time for `workout.finished`, and when the
+  change reached the server for `workout.updated` and `workout.deleted`.
 
 Headers: `Content-Type: application/json`, `User-Agent: openGym-Webhook/1`,
 `X-OpenGym-Event` (the type), `X-OpenGym-Delivery` (the id) and `X-OpenGym-Signature`.
@@ -141,7 +145,8 @@ edit and one typed in after the fact are not sent. The same `id` comes back in `
       ] }
     ],
     "records": [{ "id": "0025", "name": "barbell bench press" }],
-    "note": "Felt strong."
+    "note": "Felt strong.",
+    "revision": 1729967460000
   }
 }
 ```
@@ -150,7 +155,52 @@ Only completed sets are listed. A set can carry `weight`, `reps`, `seconds` (a t
 `minutes`, `speedKmh`, `distanceKm` (when logged by distance) and `incline` (cardio), `rpe` or `rir`, `warmup: true`, or `sides` with
 `left` and `right` for per-side sets. `totals` counts work sets only. Weights are in `unit`.
 Exercise names are the catalogue's English names, or your own for custom exercises. At most 60
-exercises with 50 sets each; `note` is cut at 500 characters.
+exercises with 50 sets each; `note` is cut at 500 characters. `revision` orders the versions
+of a workout (below, under `workout.updated`).
+
+**`workout.updated`**
+
+The same `workout` as `workout.finished`, as it is after the change, with a higher `revision`.
+Sent when what a receiver gets changes for a workout: a set's weight or reps corrected, a set
+added or removed, its note, name or times edited, an exercise in it renamed. A change that leaves
+this payload as it was (a set that is not done, the app's own bookkeeping) sends nothing. A
+deleted workout that comes back (Undo, another device putting it back, or a backup restored after
+**Reset everything**) is sent as `workout.updated` too.
+
+**Reopen** (a workout that ended by itself, carried on within 24 hours) sends nothing while the
+workout runs again. Finishing it sends `workout.updated`, and no second `workout.pr`: the update's
+`records` lists what it set. If it is discarded instead, nothing is sent, and you keep the version
+you had. The app records the reopened workout as removed, which is how openGym tells the second
+finish from a new workout. A client that writes the log without recording removals gives it
+nothing to go on: then only a webhook that was sent the first `workout.finished` gets the update.
+
+The workout has to be from the last seven days (by its old or its new date: one whose date is
+moved back out of them is sent once more, with the new date), and the change made after you added
+the webhook. That can include a workout from before then that you never got: treat an update for
+an `id` you do not know as a new workout.
+
+Several quick edits can be several deliveries. A newer version replaces one still waiting to be
+sent or retried, but a delivery that was already on its way can still arrive after a newer one.
+Keep the `revision` you stored for each workout `id` and ignore a delivery whose `revision` is
+lower. `revision` comes from the server's clock (in milliseconds) and never goes back, not even
+when the server is restored from a backup; it is not consecutive. Only setting the server's clock
+back would break it.
+
+**`workout.deleted`**
+
+```json
+{ "workout": { "id": "w_1729967000000", "date": "2026-10-26", "revision": 1729968123456 } }
+```
+
+Sent when a workout from the last seven days is deleted, and for each of them that **Reset
+everything** wipes. Compare `revision` the same way: an update with a higher revision after a
+deletion means the workout is back.
+
+Updates and deletions are not held to the ten-per-sync cap: renaming an exercise sends an update
+for every workout of the last seven days that has it. The other events are capped at ten per sync
+for each webhook (a phone that comes back online with a pile of weigh-ins sends the newest ten).
+Every event is still subject to the queue's own limits: with 200 deliveries already waiting for a
+profile, or a payload over 64 KB, it is skipped and the webhook's log says so.
 
 **`workout.pr`**
 

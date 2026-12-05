@@ -212,6 +212,8 @@ export const WEBHOOK_EVENTS = [
   { id: 'workout.finished', label: 'Workout finished' },
   { id: 'workout.pr', label: 'New personal record' },
   { id: 'weighin.logged', label: 'Weigh-in logged' },
+  { id: 'workout.updated', label: 'Workout updated' },
+  { id: 'workout.deleted', label: 'Workout deleted' },
 ]
 
 /** The client's own check of a webhook URL before it asks the server, which has the last word. */
