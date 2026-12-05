@@ -1,5 +1,8 @@
 // Bengali UI strings. Keys are the English source strings (see lib/i18n.js).
 export default {
+  // --- Liquid Glass G2: CodeRabbit review ---
+  "−15 s": "−15 সে",
+  "{0} past zero": "শূন্যের পর {0}",
   // --- What's new after an update, and the update nudge ---
   "New in {0}": "{0}-এ নতুন",
   "Shake your phone in December and the snow goes wild, like a snow globe.": "ডিসেম্বরে ফোন ঝাঁকান, আর তুষার স্নো গ্লোবের মতো পাগলের মতো ঘুরবে।",
@@ -5680,6 +5683,12 @@ export default {
   "Saved to Photos": "ফটোতে সেভ হয়েছে",
   "Could not save the picture.": "ছবিটি সেভ করা যায়নি।",
   "openGym may not add pictures to Photos. You can allow it in the phone settings.": "openGym-কে ফটোতে ছবি যোগ করার অনুমতি দেওয়া নেই। ফোনের সেটিংসে অনুমতি দিতে পারেন।",
+  "Sections": "বিভাগ",
+  "More sections": "আরও বিভাগ",
+  "Choose routine": "রুটিন বেছে নিন",
+  "{0}, show all tabs": "{0}, সব ট্যাব দেখান",
+  "Resume workout, {0} elapsed": "ওয়ার্কআউট আবার চালু করুন, {0} পার হয়েছে",
+  "Rest over": "বিশ্রাম শেষ",
   // --- the live widget builder (session-widgets-146) ---
   "A preset sets every surface. Then change whatever you like.": "একটি প্রিসেট সব জায়গা সেট করে দেয়। তারপর যা খুশি বদলাও।",
   "Add a button": "বোতাম যোগ করুন",
