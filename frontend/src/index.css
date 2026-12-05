@@ -3306,6 +3306,13 @@ button.wl-summary{width:100%;padding:0 0 10px;text-align:start;border-radius:var
   display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;text-overflow:ellipsis;
 }
 
+/* FE-5: the nutrition Today card (module opt-in) and the compact beginner-path reminder. The
+   nutrition totals sit in two soft tiles like the diary's own summary; the beginner card is a
+   title and two small actions, dismissible with the same × as the recap (card dismiss pass). */
+.nutrition-card .nutrition-today{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.nutrition-card .nutrition-today .metric{padding:12px;background:var(--surface-2);border-radius:14px}
+.beginner-card .beginner-actions{display:flex;flex-wrap:wrap;gap:8px}
+
 /* Below 360px the mini body map and the Start tag leave the name about 120px, so "Push Day"
    already wrapped in ru. The map is a nice-to-have there; the name is what the row is for. */
 @media (max-width:359px){
