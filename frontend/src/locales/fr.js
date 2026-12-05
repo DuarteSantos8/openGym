@@ -6157,10 +6157,8 @@ export default {
   "Sets {0} to failure": "Séries {0} jusqu’à l’échec",
   "The formulas say {0}.": "Selon les formules : {0}.",
   "One long picture with every set. The bigger the workout, the longer it gets.": "Une longue image avec chaque série. Plus la séance est grosse, plus elle s’allonge.",
-  "Sections": "Sections",
   "More sections": "Autres sections",
   "Choose routine": "Choisir une routine",
   "{0}, show all tabs": "{0}, afficher tous les onglets",
   "Resume workout, {0} elapsed": "Reprendre la séance, {0} écoulées",
-  "Workout started": "Séance démarrée",
 }

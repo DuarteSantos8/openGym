@@ -4558,12 +4558,10 @@ export const PT_BR_OVERRIDES = {
   "Remove {0} from the routine": "Tirar {0} da rotina",
   "Round to ({0})": "Arredondar para ({0})",
   "New copy": "Nova cópia",
-  "Sections": "Seções",
   "More sections": "Mais seções",
   "Choose routine": "Escolher rotina",
   "{0}, show all tabs": "{0}, mostrar todas as abas",
   "Resume workout, {0} elapsed": "Retomar treino, {0} decorridos",
-  "Workout started": "Treino iniciado",
 }
 
 export default { ...pt, ...PT_BR_OVERRIDES }

@@ -6157,10 +6157,8 @@ export default {
   "Sets {0} to failure": "Setler {0} tükenişe kadar",
   "The formulas say {0}.": "Formüller {0} diyor.",
   "One long picture with every set. The bigger the workout, the longer it gets.": "Her seti içeren tek uzun bir görsel. Antrenman büyüdükçe görsel de uzar.",
-  "Sections": "Bölümler",
   "More sections": "Diğer bölümler",
   "Choose routine": "Rutin seç",
   "{0}, show all tabs": "{0}, tüm sekmeleri göster",
   "Resume workout, {0} elapsed": "Antrenmana devam et, {0} geçti",
-  "Workout started": "Antrenman başladı",
 }

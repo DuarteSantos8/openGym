@@ -6097,4 +6097,8 @@ export default {
   "Sets {0} to failure": "Sæt {0} til failure",
   "The formulas say {0}.": "Formlerne siger {0}.",
   "One long picture with every set. The bigger the workout, the longer it gets.": "Ét langt billede med hvert eneste sæt. Jo større træning, jo længere bliver det.",
+  "More sections": "Flere sektioner",
+  "Choose routine": "Vælg rutine",
+  "{0}, show all tabs": "{0}, vis alle faner",
+  "Resume workout, {0} elapsed": "Fortsæt træningen, {0} gået",
 }

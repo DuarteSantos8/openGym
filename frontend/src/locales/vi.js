@@ -6123,10 +6123,8 @@ export default {
   "Sets {0} to failure": "Hiệp {0} đến thất bại",
   "The formulas say {0}.": "Các công thức cho ra {0}.",
   "One long picture with every set. The bigger the workout, the longer it gets.": "Một ảnh dài có đủ mọi hiệp. Buổi tập càng dài, ảnh càng dài.",
-  "Sections": "Các mục",
   "More sections": "Thêm mục",
   "Choose routine": "Chọn lịch tập",
   "{0}, show all tabs": "{0}, hiện tất cả tab",
   "Resume workout, {0} elapsed": "Tiếp tục buổi tập, đã trôi qua {0}",
-  "Workout started": "Buổi tập đã bắt đầu",
 };

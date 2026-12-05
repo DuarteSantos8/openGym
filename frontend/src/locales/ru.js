@@ -6161,10 +6161,8 @@ export default {
   "Sets {0} to failure": "Подходы {0} до отказа",
   "The formulas say {0}.": "По формулам: {0}.",
   "One long picture with every set. The bigger the workout, the longer it gets.": "Одна длинная картинка со всеми подходами. Чем больше тренировка, тем она длиннее.",
-  "Sections": "Разделы",
   "More sections": "Другие разделы",
   "Choose routine": "Выбрать программу",
   "{0}, show all tabs": "{0}, показать все вкладки",
   "Resume workout, {0} elapsed": "Продолжить тренировку, прошло {0}",
-  "Workout started": "Тренировка началась",
 }
