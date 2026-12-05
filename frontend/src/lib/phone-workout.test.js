@@ -338,6 +338,18 @@ describe('the session with the workout', () => {
     stop()
   })
 
+  it('the watch has the workout: the phone reads no heart rate from Apple Health', async () => {
+    p.follow = vi.fn()
+    watch = { ...watch, status: async () => ({ paired: true, installed: true, reachable: true }), reported: () => ({ health: 'on' }) }
+    await begin()
+    S.setState({ S: { active: { id: 'w1', start: now - 5e3, entries: [] }, workouts: [] } })
+    await flush()
+    expect(p.follow).not.toHaveBeenCalled()
+    p.listeners.heartRate({ bpm: 141, at: now, device: 'Apple Watch', follow: true })
+    expect(liveHeartRate()).toBeNull()
+    stop()
+  })
+
   it('a session iOS kept through a crash is taken up for its workout', async () => {
     p = fakePlugin({ recovered: { wid: 'w1', start: now - 20 * 60e3 } })
     _setPhonePluginForTest(p)
