@@ -15,6 +15,8 @@ vi.mock('../sheets.jsx', () => ({ startFlow: (ids, opts) => started.push(opts?.l
 import { startPickerSheet, startOrPreview, previewSheet } from './StartSheets.jsx'
 import TabBar, { START_HOLD_MS } from './TabBar.jsx'
 
+const navs = vi.hoisted(() => [])
+vi.mock('../lib/nav.js', () => ({ navToWorkout: () => navs.push('/workout') }))
 vi.mock('react-router-dom', () => ({ useNavigate: () => () => {}, useLocation: () => ({ pathname: '/home' }) }))
 
 bindUI(useUI)
@@ -87,6 +89,14 @@ describe('the preview (#976)', () => {
     expect(items[0].querySelector('.lrow-s').textContent).toMatch(/^3 sets · /)
     click('Start Push')
     expect(started).toEqual([['push'], ['push']])
+  })
+  it('Start resumes a workout that began while the preview was open, instead of replacing it', () => {
+    started.length = 0; navs.length = 0
+    previewSheet(['push']); renderTop()
+    useStore.setState(st => ({ S: { ...st.S, active: { id: 'w', name: 'Watch', start: 1, cur: 0, entries: [] } } }))
+    click('Start Push')
+    expect(started).toEqual([])
+    expect(navs).toEqual(['/workout'])
   })
   it('can swap to another workout from the preview', () => {
     previewSheet(['pull']); renderTop()
