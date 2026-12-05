@@ -46,6 +46,7 @@
 "Looks like you left the gym" = "Sepertinya kamu sudah keluar dari gym";
 "Keep going" = "Lanjut";
 "Finish now" = "Selesai sekarang";
+"Workout" = "Latihan";
 "Back" = "Kembali";
 "Saved" = "Disimpan";
 "Hours" = "Jam";
@@ -101,6 +102,11 @@
 "iPhone in reach" = "iPhone dalam jangkauan";
 "No set for %lld min. Still at it?" = "Tidak ada set selama %lld mnt. Masih latihan?";
 "A skipped set is still waiting." = "Satu set yang dilewati masih menunggu.";
+"Double tap now" = "Ketuk dua kali sekarang";
+"Today’s workout" = "Latihan hari ini";
+"Workout action" = "Aksi latihan";
+"Pause workout" = "Jeda latihan";
+"Resume workout" = "Lanjutkan latihan";
 "Active\nkcal" = "Kkal\naktif";
 "Metrics" = "Metrik";
 "Zones" = "Zona";

@@ -589,6 +589,7 @@ private struct MedalStage: View, Animatable {
             SyncLine().frame(maxWidth: .infinity).padding(.top, 4).padding(.bottom, 8)
             Button(action: onDone) { Text("Done") }
                 .buttonStyle(PrimaryButtonStyle())
+                .doubleTapTarget(.closeSummary)
         }
         .dynamicTypeSize(...DynamicTypeSize.xxLarge)
     }

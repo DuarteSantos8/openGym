@@ -46,6 +46,7 @@
 "Looks like you left the gym" = "Схоже, ти пішов із зали";
 "Keep going" = "Продовжити";
 "Finish now" = "Завершити зараз";
+"Workout" = "Тренування";
 "Back" = "Назад";
 "Saved" = "Збережено";
 "Hours" = "Години";
@@ -101,6 +102,11 @@
 "iPhone in reach" = "iPhone поруч";
 "No set for %lld min. Still at it?" = "Жодного підходу %lld хв. Ще тренуєшся?";
 "A skipped set is still waiting." = "Пропущений підхід ще чекає.";
+"Double tap now" = "Зроби подвійний дотик";
+"Today’s workout" = "Тренування на сьогодні";
+"Workout action" = "Дія тренування";
+"Pause workout" = "Призупинити тренування";
+"Resume workout" = "Продовжити тренування";
 "Active\nkcal" = "Активні\nккал";
 "Metrics" = "Показники";
 "Zones" = "Зони";
