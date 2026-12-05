@@ -87,7 +87,10 @@ for (const { width, theme, lang, label, title, sideInset = 0, sideInsetEnd = sid
         await expect.poll(() => picker.evaluate(button => button.getBoundingClientRect().top
           - (innerHeight - parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--tabbar-height'))))).toBeGreaterThanOrEqual(-1)
         // Content scrolling under it must not show through.
-        expect(await picker.evaluate(button => getComputedStyle(button).backgroundColor)).not.toMatch(/rgba\([^)]*,\s*0?\.\d+\)|\/\s*0?\.\d+\s*\)|transparent/)
+        // rgba(r, g, b, a) or color(srgb r g b / a): no alpha part means opaque. Alpha 0 (no fill) fails too.
+        const fill = await picker.evaluate(button => getComputedStyle(button).backgroundColor)
+        const alpha = fill.match(/^rgba\(.*,\s*([\d.]+)\)$/) || fill.match(/\/\s*([\d.]+)\s*\)$/)
+        expect(alpha ? Number(alpha[1]) : 1, fill).toBe(1)
       }
       expect(metrics.transition).toBe('0s')
 
