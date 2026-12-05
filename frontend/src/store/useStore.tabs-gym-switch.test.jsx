@@ -4,7 +4,7 @@
    gym's list switches to that gym: saving joins the other tab's copy in (persist, joinSaved), and
    the joined copy holds the edited list at the top level too, as a merge with the server's does. */
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
-import { syncGymInventory, switchGym } from '../lib/gym-inventory.js'
+import { syncGymInventory, keepGymStamps, switchGym } from '../lib/gym-inventory.js'
 import { withDumbbells } from '../lib/dumbbells.js'
 import { stampChange } from '../lib/sync-merge.js'
 
@@ -19,7 +19,7 @@ await Promise.all([
 const clone = v => JSON.parse(JSON.stringify(v))
 const gym = (S, id) => S.equipProfiles.find(p => p.id === id)
 const saved = () => JSON.parse(localStorage.getItem('gym_state_v1'))
-const change = (prev, fn, now) => { const S = clone(prev); fn(S); syncGymInventory(S, prev, now); S._ts = stampChange(prev, S, now); return S }
+const change = (prev, fn, now) => { const S = clone(prev); fn(S); syncGymInventory(S, prev, now); S._ts = stampChange(prev, S, now); keepGymStamps(S, prev); return S }
 
 let tabs = []
 let DEF

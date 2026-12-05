@@ -268,12 +268,15 @@ describe('through the store', () => {
     let S = useStore.getState().S
     expect(activeGym(S).plates.kg[20]).toBe(1)
     expect(gym(S, 'big').plates.kg[20]).toBe(2)
-    const stamped = gym(S, 'big')._f.plates
+    // The lists the migration gave Big gym are as old as their last edit; the edit at Home gym is new.
+    const stamped = JSON.stringify(gym(S, 'big')._f)
+    expect(gym(S, 'home')._f.plates).toBe(S.plates.kg._ts)
+    expect(gym(S, 'big')._f.plates).toBeLessThan(S.plates.kg._ts)
     update(s => { switchGym(s, 'big') })
     S = useStore.getState().S
     expect(S.plates.kg[20]).toBe(2)
     // a switch is not an edit of the gym's list (#1723)
-    expect(gym(S, 'big')._f.plates).toBe(stamped)
+    expect(JSON.stringify(gym(S, 'big')._f)).toBe(stamped)
     update(s => { switchGym(s, 'home') })
     expect(useStore.getState().S.plates.kg[20]).toBe(1)
     expect(loadKindFor(useStore.getState().S, BENCH)).toBe('pairs')

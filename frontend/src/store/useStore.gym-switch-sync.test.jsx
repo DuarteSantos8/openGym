@@ -11,7 +11,7 @@ vi.mock('./useUI.js', () => ({ useUI: { getState: () => ({ toast }) } }))
 
 import { api } from '../lib/api.js'
 import { DEF, useStore } from './useStore.js'
-import { syncGymInventory, switchGym } from '../lib/gym-inventory.js'
+import { syncGymInventory, keepGymStamps, switchGym } from '../lib/gym-inventory.js'
 import { withDumbbells } from '../lib/dumbbells.js'
 import { stampChange } from '../lib/sync-merge.js'
 
@@ -22,7 +22,7 @@ const USER = { id: 'user-1', name: 'One' }
 const fresh = { offline: false, pending: false, auth: false, lastError: null, lastSynced: 0, server: null }
 const gym = (S, id) => S.equipProfiles.find(p => p.id === id)
 // One change the way the store makes it, at a time of the test's choosing (the other device's).
-const change = (prev, fn, now) => { const S = clone(prev); fn(S); syncGymInventory(S, prev, now); S._ts = stampChange(prev, S, now); return S }
+const change = (prev, fn, now) => { const S = clone(prev); fn(S); syncGymInventory(S, prev, now); S._ts = stampChange(prev, S, now); keepGymStamps(S, prev); return S }
 
 beforeEach(() => {
   localStorage.clear()
