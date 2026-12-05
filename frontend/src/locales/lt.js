@@ -571,6 +571,7 @@ export default {
   "Save & start workout": "Įrašyti ir pradėti treniruotę",
   "Start without weighing in": "Pradėti neįsvertus",
   "Choose a different workout": "Pasirinkti kitą treniruotę",
+  "Choose a workout": "Pasirinkti treniruotę",
   "Recent weigh-ins": "Naujausi svorio matavimai",
   "Enter a valid weight": "Įveskite tinkamą svorį",
   "Weight saved": "Svoris įrašytas",

@@ -582,6 +582,7 @@ export default {
   'Save & start workout': 'Speichern & Training starten',
   'Start without weighing in': 'Ohne Wiegen starten',
   'Choose a different workout': 'Anderes Training wählen',
+  'Choose a workout': 'Training wählen',
   'Recent weigh-ins': 'Letzte Messungen',
   'Enter a valid weight': 'Gib ein gültiges Gewicht ein',
   'Weight saved': 'Gewicht gespeichert',

@@ -1,6 +1,23 @@
-/* The approved phone bar stays in index.css. This sheet only hides the desktop lockup by default
-   and adapts the same five controls at the existing desktop breakpoint. */
+/* The base phone bar stays in index.css. */
 #tabbar .tabbar-brand{display:none}
+
+#tabbar button.start-picker{
+  min-height:44px;min-width:44px;border-radius:var(--r-lg);
+  background:var(--acc-soft);color:var(--acc-ink);transition:none;
+}
+#tabbar button.start-picker .icn{color:inherit;font-size:1.25rem;opacity:1}
+#tabbar button.start-picker:focus-visible{outline:2px solid var(--acc-ink);outline-offset:-2px}
+
+@media (max-width:999.98px){
+  #tabbar.has-start-picker{
+    padding-left:max(6px,env(safe-area-inset-left,0px));
+    padding-right:max(6px,env(safe-area-inset-right,0px));
+  }
+  /* Reserve Start's original fifth of the row. The picker has its own hit box, not an overlay. */
+  #tabbar.has-start-picker button.start{flex:0 0 20%}
+  #tabbar button.start-picker{flex:0 0 44px;justify-content:center;padding:0}
+  #tabbar button.start-picker > span{display:none}
+}
 
 @media (min-width:1000px){
   body{--iv-sidebar-width:240px}
@@ -35,6 +52,7 @@
   body #tabbar button.start .cir{width:40px;height:40px;flex:none;box-shadow:none}
   body #tabbar button.start .cir .icn{font-size:1.375rem}
   body #tabbar button.start:active .cir{transform:none}
+  body #tabbar button.start-picker{padding-block:6px;min-height:44px;margin-block-start:-4px}
 }
 
 @media (min-width:1000px) and (prefers-reduced-motion:reduce){

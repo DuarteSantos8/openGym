@@ -1172,6 +1172,7 @@ export const PT_BR_OVERRIDES = {
   'Save & start workout': 'Salvar e iniciar treino',
   'Start without weighing in': 'Iniciar sem se pesar',
   'Choose a different workout': 'Escolher outro treino',
+  'Choose a workout': 'Escolher um treino',
   'Recent weigh-ins': 'Pesagens recentes',
   'Delete weigh-in?': 'Excluir pesagem?',
   'Enter a valid weight': 'Informe um peso válido',

@@ -598,6 +598,7 @@ export default {
   'Save & start workout': 'حفظ وبدء التمرين',
   'Start without weighing in': 'بدء دون تسجيل الوزن',
   'Choose a different workout': 'اختر تمرينًا مختلفًا',
+  'Choose a workout': 'اختر تمرينًا',
   'Recent weigh-ins': 'آخر قياسات الوزن',
   'Enter a valid weight': 'أدخل وزنًا صحيحًا',
   'Weight saved': 'تم حفظ الوزن',

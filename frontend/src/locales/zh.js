@@ -578,6 +578,7 @@ export default {
   'Save & start workout': '保存并开始训练',
   'Start without weighing in': '不称重直接开始',
   'Choose a different workout': '选择其他训练',
+  'Choose a workout': '选择训练',
   'Recent weigh-ins': '最近称重',
   'Enter a valid weight': '请输入有效的重量',
   'Weight saved': '体重已保存',

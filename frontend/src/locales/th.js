@@ -579,6 +579,7 @@ export default {
   'Save & start workout': 'บันทึกแล้วเริ่มออกกำลังกาย',
   'Start without weighing in': 'เริ่มโดยไม่ชั่งน้ำหนัก',
   'Choose a different workout': 'เลือกโปรแกรมอื่น',
+  'Choose a workout': 'เลือกโปรแกรมออกกำลังกาย',
   'Recent weigh-ins': 'น้ำหนักล่าสุด',
   'Enter a valid weight': 'กรอกน้ำหนักที่ถูกต้อง',
   'Weight saved': 'บันทึกน้ำหนักแล้ว',

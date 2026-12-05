@@ -580,6 +580,7 @@ export default {
   "Save & start workout": "Gem og start træning",
   "Start without weighing in": "Start uden indvejning",
   "Choose a different workout": "Vælg et andet pas",
+  "Choose a workout": "Vælg et træningspas",
   "Recent weigh-ins": "Seneste indvejninger",
   "Enter a valid weight": "Indtast en gyldig vægt",
   "Weight saved": "Vægt gemt",

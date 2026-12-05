@@ -584,6 +584,7 @@ export default {
   "Save & start workout": "Simpan & mulai latihan",
   "Start without weighing in": "Mulailah tanpa menimbang",
   "Choose a different workout": "Pilih latihan yang berbeda",
+  "Choose a workout": "Pilih latihan",
   "Recent weigh-ins": "Penimbangan baru-baru ini",
   "Enter a valid weight": "Masukkan berat yang valid",
   "Weight saved": "Berat badan disimpan",

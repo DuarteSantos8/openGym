@@ -582,6 +582,7 @@ export default {
   'Save & start workout': 'Spara och starta passet',
   'Start without weighing in': 'Starta utan att väga in',
   'Choose a different workout': 'Välj ett annat pass',
+  'Choose a workout': 'Välj ett träningspass',
   'Recent weigh-ins': 'Senaste vägningar',
   'Enter a valid weight': 'Ange en giltig vikt',
   'Weight saved': 'Vikten sparad',
