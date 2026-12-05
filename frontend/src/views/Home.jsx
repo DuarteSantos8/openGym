@@ -56,8 +56,14 @@ const beginnerDismissed = () => { try { return localStorage.getItem(BEGINNER_DIS
 // Log food button is a sibling above the tap cover (card dismiss pass), never a button in a button.
 function NutritionHomeCard({ S, nav }) {
   const day = localDay()
-  const hasFood = (diaryDays(S)[day] || []).length > 0
+  const count = (diaryDays(S)[day] || []).length
+  const hasFood = count > 0
   const totals = hasFood ? dailyTotals(S, day) : null
+  // A nutrient no entry recorded is unknown, not zero: '–' when none recorded it, and the diary's
+  // own "{0} entries unknown" note when only some did (DiarySummary.jsx).
+  const metric = (label, { value, unknown }) => <MetricCard label={label} value={unknown >= count ? null : formatNutrition(value)}>
+    {unknown > 0 && unknown < count && <span className="muted small">{t('{0} entries unknown', unknown)}</span>}
+  </MetricCard>
   return <div className="card tap-host nutrition-card">
     <CardHead icon="list" tint="var(--orange)" title={t('Nutrition diary')}
       open={{ onClick: () => nav('/nutrition') }}
@@ -66,8 +72,8 @@ function NutritionHomeCard({ S, nav }) {
         : <Button size="sm" icon="plus" onClick={() => nav('/nutrition')}>{t('Log food')}</Button>} />
     {hasFood
       ? <div className="nutrition-today">
-          <MetricCard label={t('Energy (kcal)')} value={formatNutrition(totals.energyKcal.value)} />
-          <MetricCard label={t('Protein (g)')} value={formatNutrition(totals.proteinG.value)} />
+          {metric(t('Energy (kcal)'), totals.energyKcal)}
+          {metric(t('Protein (g)'), totals.proteinG)}
         </div>
       : <div className="muted small card-head-indent">{t('No food logged for this day.')}</div>}
   </div>

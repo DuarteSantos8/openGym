@@ -79,4 +79,15 @@ describe('Home nutrition Today card', () => {
     act(() => card().querySelector('.tap-main').click())
     expect(mocks.nav).toHaveBeenCalledWith('/nutrition')
   })
+
+  it('shows an unrecorded nutrient as unknown, never as 0', () => {
+    mountWith({ modules: { nutrition: true }, nutritionEntries: [food({ energyKcal: null, proteinG: null })] })
+    expect([...card().querySelectorAll('.metric-v')].map(el => el.textContent)).toEqual(['–', '–'])
+  })
+
+  it('totals what was recorded and says how many entries left a nutrient out', () => {
+    mountWith({ modules: { nutrition: true }, nutritionEntries: [food(), food({ label: 'Tea', energyKcal: null, proteinG: 1 })] })
+    expect([...card().querySelectorAll('.metric-v')].map(el => el.textContent)).toEqual(['228', '9'])
+    expect(card().textContent).toContain('1 entries unknown')
+  })
 })
