@@ -31,9 +31,6 @@ export default function Library() {
   const S = useStore(s => s.S)
   // The server's community library (views/Community.jsx), where it has one.
   const community = useStore(s => libraryOn(s.config, s.user)) && isOn(S, 'community')
-  // The shell can replace a lazy screen with its loaded component after a sheet closes. Keep this
-  // transient disclosure in the UI store so that handoff cannot close it under the user's pointer.
-  const moreOpen = useUI(s => !!s.libraryMoreOpen)
   const [q, setQ] = useState('')
   const [bp, setBp] = useState('')
   const [eq, setEq] = useState('')
@@ -130,17 +127,18 @@ export default function Library() {
         ? tn('{1} animated exercises + 1 of your own', '{1} animated exercises + {0} of your own', ownCount, EXDB.length)
         : t('{0} exercises with animations', EXDB.length)}</div>
     </div>
-    <details className="iv-lib-more" open={moreOpen} onToggle={e => useUI.setState({ libraryMoreOpen: e.currentTarget.open })}><summary>{t('More')}</summary><div className="iv-lib-more-actions">
-      {community && <Button size="sm" variant="tinted" icon="globe" onClick={() => nav('/community')}>{t('Community')}</Button>}
-      <Button size="sm" variant="tinted" icon="figureStrength" onClick={() => nav('/muscles')}>{t('By muscle')}</Button>
-      <Button size="sm" variant="tinted" icon="stairs" onClick={laddersSheet} data-ladders>{t('Ladders')}</Button>
-      <ExerciseViewToggle showLabel />
-    </div></details>
+    <nav className="chips iv-lib-shortcuts" aria-label={t('Library')}>
+      <button type="button" className="chip nocap ichip" onClick={() => nav('/muscles')}><Icon name="figureStrength" />{t('By muscle')}</button>
+      <button type="button" className="chip nocap ichip" aria-haspopup="dialog" onClick={laddersSheet} data-ladders><Icon name="stairs" />{t('Ladders')}</button>
+      {community && <button type="button" className="chip nocap ichip" onClick={() => nav('/community')}><Icon name="globe" />{t('Community')}</button>}
+      <button type="button" className="chip nocap ichip" onClick={() => nav('/addons')}><Icon name="dumbbell" />{t('More ways to train')}</button>
+    </nav>
     <label className="iv-lib-search-label" htmlFor="iv-library-search">{t('Search')}</label>
     <div className="search-row" data-tour="lib-search" style={{ marginBottom: 10 }}><div className={'search' + (narrowed ? ' has-count' : '') + (q ? ' has-clear' : '')}><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7" /><path d="m21 21-4.3-4.3" /></svg>
       <input id="iv-library-search" className="input" placeholder={t('Search…')} value={q} onChange={e => { setQ(e.target.value); setShown(40) }} />
       {narrowed && <span className="search-count" role="status" aria-label={exCount(f.length)}>{fmtNum(f.length)}</span>}
       {q && <button type="button" className="clear" onClick={() => { setQ(''); setShown(40) }} aria-label={t('Clear')}><Icon name="xmark" /></button>}</div>
+      <ExerciseViewToggle showLabel />
     </div>
     {profile && <div className="small dim row" style={{ margin: '-4px 2px 10px', gap: 6, alignItems: 'center' }}>
       <Icon name="kettlebell" style={{ fontSize: 'var(--fs-footnote)' }} />

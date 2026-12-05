@@ -6195,6 +6195,7 @@ export default {
   "Measured in {0}: only g or mL can go into the diary.": "بر حسب {0} اندازه‌گیری شده است: فقط g یا mL وارد دفترچه می‌شود.",
   "Model: Z-Anatomy (CC BY-SA 4.0), from BodyParts3D © The Database Center for Life Science (CC BY-SA 2.1 Japan); simplified for this app. Not a diagnostic tool.": "مدل: Z-Anatomy (CC BY-SA 4.0)، برگرفته از BodyParts3D © The Database Center for Life Science (CC BY-SA 2.1 Japan)؛ برای این برنامه ساده‌سازی شده. ابزار تشخیصی نیست.",
   "More ways to train.": "راه‌های بیشتر برای تمرین.",
+  "More ways to train": "راه‌های بیشتر برای تمرین",
   "Movement lab": "آزمایشگاه حرکت",
   "Movement · on this device": "حرکت · روی این دستگاه",
   "Muscles and how much this window trained them": "عضلات و میزان تمرینشان در این بازه",

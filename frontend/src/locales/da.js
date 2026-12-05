@@ -6169,6 +6169,7 @@ export default {
   "Measured in {0}: only g or mL can go into the diary.": "Målt i {0}: kun g eller ml kan komme i dagbogen.",
   "Model: Z-Anatomy (CC BY-SA 4.0), from BodyParts3D © The Database Center for Life Science (CC BY-SA 2.1 Japan); simplified for this app. Not a diagnostic tool.": "Model: Z-Anatomy (CC BY-SA 4.0), fra BodyParts3D © The Database Center for Life Science (CC BY-SA 2.1 Japan); forenklet til denne app. Ikke et diagnoseværktøj.",
   "More ways to train.": "Flere måder at træne på.",
+  "More ways to train": "Flere måder at træne på",
   "Movement lab": "Bevægelseslaboratorium",
   "Movement · on this device": "Bevægelse · på denne enhed",
   "Muscles and how much this window trained them": "Muskler og hvor meget denne periode trænede dem",

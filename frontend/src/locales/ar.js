@@ -6284,6 +6284,7 @@ export default {
   "Measured in {0}: only g or mL can go into the diary.": "مقاس بوحدة {0}: لا يدخل اليوميات إلا غ أو مل.",
   "Model: Z-Anatomy (CC BY-SA 4.0), from BodyParts3D © The Database Center for Life Science (CC BY-SA 2.1 Japan); simplified for this app. Not a diagnostic tool.": "النموذج: Z-Anatomy (CC BY-SA 4.0)، من BodyParts3D © The Database Center for Life Science (CC BY-SA 2.1 Japan)؛ مبسّط لهذا التطبيق. ليس أداة تشخيص.",
   "More ways to train.": "طرق أكثر للتمرين.",
+  "More ways to train": "طرق أكثر للتمرين",
   "Movement lab": "مختبر الحركة",
   "Movement · on this device": "الحركة · على هذا الجهاز",
   "Muscles and how much this window trained them": "العضلات ومدى تمرينها في هذه الفترة",

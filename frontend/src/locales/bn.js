@@ -6308,6 +6308,7 @@ export default {
   "Measured in {0}: only g or mL can go into the diary.": "{0}-এ মাপা: ডায়েরিতে শুধু g বা mL যোগ করা যায়।",
   "Model: Z-Anatomy (CC BY-SA 4.0), from BodyParts3D © The Database Center for Life Science (CC BY-SA 2.1 Japan); simplified for this app. Not a diagnostic tool.": "মডেল: Z-Anatomy (CC BY-SA 4.0), BodyParts3D থেকে © The Database Center for Life Science (CC BY-SA 2.1 Japan); এই অ্যাপের জন্য সরল করা। রোগনির্ণয়ের টুল নয়।",
   "More ways to train.": "ট্রেনিংয়ের আরও উপায়।",
+  "More ways to train": "ট্রেনিংয়ের আরও উপায়",
   "Movement lab": "মুভমেন্ট ল্যাব",
   "Movement · on this device": "মুভমেন্ট · এই ডিভাইসে",
   "Muscles and how much this window trained them": "পেশিগুলো এবং এই সময়ে সেগুলো কতটা ট্রেন হয়েছে",

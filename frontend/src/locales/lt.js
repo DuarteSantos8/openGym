@@ -6225,6 +6225,7 @@ export default {
   "Measured in {0}: only g or mL can go into the diary.": "Matuojama {0}: į dienoraštį galima įrašyti tik g arba ml.",
   "Model: Z-Anatomy (CC BY-SA 4.0), from BodyParts3D © The Database Center for Life Science (CC BY-SA 2.1 Japan); simplified for this app. Not a diagnostic tool.": "Modelis: Z-Anatomy (CC BY-SA 4.0), pagal BodyParts3D © The Database Center for Life Science (CC BY-SA 2.1 Japan); supaprastintas šiai programėlei. Ne diagnostikos priemonė.",
   "More ways to train.": "Daugiau būdų treniruotis.",
+  "More ways to train": "Daugiau būdų treniruotis",
   "Movement lab": "Judesio laboratorija",
   "Movement · on this device": "Judesys · šiame įrenginyje",
   "Muscles and how much this window trained them": "Raumenys ir kiek šis laikotarpis juos treniravo",

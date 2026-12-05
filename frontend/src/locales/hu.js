@@ -6232,6 +6232,7 @@ export default {
   "Measured in {0}: only g or mL can go into the diary.": "Mértékegység: {0}; a naplóba csak g vagy ml kerülhet.",
   "Model: Z-Anatomy (CC BY-SA 4.0), from BodyParts3D © The Database Center for Life Science (CC BY-SA 2.1 Japan); simplified for this app. Not a diagnostic tool.": "Modell: Z-Anatomy (CC BY-SA 4.0), a BodyParts3D alapján © The Database Center for Life Science (CC BY-SA 2.1 Japan); ehhez az apphoz egyszerűsítve. Nem diagnosztikai eszköz.",
   "More ways to train.": "Több mód az edzésre.",
+  "More ways to train": "Több mód az edzésre",
   "Movement lab": "Mozgáslabor",
   "Movement · on this device": "Mozgás · ezen az eszközön",
   "Muscles and how much this window trained them": "Izmok, és mennyire edzette őket ez az időszak",

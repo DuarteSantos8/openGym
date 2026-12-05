@@ -6195,6 +6195,7 @@ export default {
   "Measured in {0}: only g or mL can go into the diary.": "Měřeno v {0}: do deníku lze zapsat jen g nebo ml.",
   "Model: Z-Anatomy (CC BY-SA 4.0), from BodyParts3D © The Database Center for Life Science (CC BY-SA 2.1 Japan); simplified for this app. Not a diagnostic tool.": "Model: Z-Anatomy (CC BY-SA 4.0), z BodyParts3D © The Database Center for Life Science (CC BY-SA 2.1 Japonsko); zjednodušeno pro tuto aplikaci. Není to diagnostický nástroj.",
   "More ways to train.": "Více způsobů, jak trénovat.",
+  "More ways to train": "Více způsobů, jak trénovat",
   "Movement lab": "Laboratoř pohybu",
   "Movement · on this device": "Pohyb · v tomto zařízení",
   "Muscles and how much this window trained them": "Svaly a jak moc je toto období procvičilo",

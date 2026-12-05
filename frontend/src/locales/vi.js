@@ -6195,6 +6195,7 @@ export default {
   "Measured in {0}: only g or mL can go into the diary.": "Đo bằng {0}: chỉ g hoặc mL mới vào được nhật ký.",
   "Model: Z-Anatomy (CC BY-SA 4.0), from BodyParts3D © The Database Center for Life Science (CC BY-SA 2.1 Japan); simplified for this app. Not a diagnostic tool.": "Mô hình: Z-Anatomy (CC BY-SA 4.0), từ BodyParts3D © The Database Center for Life Science (CC BY-SA 2.1 Japan); đã giản lược cho ứng dụng này. Không phải công cụ chẩn đoán.",
   "More ways to train.": "Thêm cách để tập luyện.",
+  "More ways to train": "Thêm cách để tập luyện",
   "Movement lab": "Phòng thử nghiệm chuyển động",
   "Movement · on this device": "Chuyển động · trên thiết bị này",
   "Muscles and how much this window trained them": "Các cơ và mức độ giai đoạn này đã tập chúng",

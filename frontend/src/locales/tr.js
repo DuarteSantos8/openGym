@@ -6229,6 +6229,7 @@ export default {
   "Measured in {0}: only g or mL can go into the diary.": "{0} cinsinden ölçülüyor: günlüğe yalnızca g veya mL girebilir.",
   "Model: Z-Anatomy (CC BY-SA 4.0), from BodyParts3D © The Database Center for Life Science (CC BY-SA 2.1 Japan); simplified for this app. Not a diagnostic tool.": "Model: Z-Anatomy (CC BY-SA 4.0), BodyParts3D'den © The Database Center for Life Science (CC BY-SA 2.1 Japan); bu uygulama için sadeleştirildi. Tanı aracı değildir.",
   "More ways to train.": "Antrenman için daha fazla yol.",
+  "More ways to train": "Antrenman için daha fazla yol",
   "Movement lab": "Hareket laboratuvarı",
   "Movement · on this device": "Hareket · bu cihazda",
   "Muscles and how much this window trained them": "Kaslar ve bu dönemin onları ne kadar çalıştırdığı",

@@ -2,6 +2,7 @@
 import React, { act } from 'react'
 import { createRoot } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { notePath } from '../lib/nav.js'
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true
 const mocks = vi.hoisted(() => ({ config: {}, result: null, calls: [], navs: [], S: null, user: null }))
@@ -74,6 +75,12 @@ describe('Add-on lab is opt-in and read-only', () => {
 })
 
 describe('Add-on lab navigation and labelling', () => {
+  it('uses the same page name as its Library and Settings entry points', async () => {
+    await mount()
+    expect(host.querySelector('h1').textContent).toBe('More ways to train')
+    expect(host.querySelector('.addons-hero .addon-kicker')).toBeNull()
+  })
+
   it('says what the nutrients are per, from the basis the server sends', async () => {
     mocks.config = { addons: { nutrition: true } }
     mocks.result = { food: { name: 'Cola', barcode: '5449000000996', per100: { kcal: 44, proteinG: 0, carbohydrateG: 10.9, fatG: 0, sugarG: 10.9 }, basis: '100ml', allergens: [] } }
@@ -87,6 +94,22 @@ describe('Add-on lab navigation and labelling', () => {
     await mount()
     await act(async () => host.querySelector('.addons-back').click())
     expect(mocks.navs).toEqual(['/settings/integrations'])
+  })
+
+  it('the back button previews Library when returning there', async () => {
+    const initialState = history.state
+    try {
+      history.replaceState({ idx: 0 }, '')
+      notePath('/library')
+      history.replaceState({ idx: 1 }, '')
+      await mount()
+      const back = host.querySelector('.addons-back')
+      expect(back.getAttribute('data-back')).toBe('/library')
+      await act(async () => back.click())
+      expect(mocks.navs).toEqual([-1])
+    } finally {
+      history.replaceState(initialState, '')
+    }
   })
 })
 
