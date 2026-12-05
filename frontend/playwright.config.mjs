@@ -29,11 +29,14 @@ const CLOUD_WEBKIT_URL = reuse ? CLOUD_URL : 'http://localhost:4176'
 const CLOUD_ENV = { VITE_EDITION: 'cloud', VITE_SUPABASE_URL: 'http://127.0.0.1:4175', VITE_SUPABASE_PUBLISHABLE_KEY: 'sb_publishable_e2e' }
 // The Cloud preview supplies only the build. Each test's same-origin API and identity provider
 // are started by e2e/cloud/linked-fixture.mjs, with their own data and request budgets.
+// The preview binds 127.0.0.1 explicitly: "localhost" can bind ::1 alone while Node's
+// HTTP client resolves it to 127.0.0.1 (seen in a Docker bridge network), and the per-test
+// proxy in e2e/cloud/linked-fixture.mjs then answers 502 for every page.
 function cloudPreview(origin, folder) {
   const port = Number(new URL(origin).port)
   const outDir = `dist-cloud/${folder}`
   return {
-    command: `npx vite build --outDir ${outDir} --emptyOutDir --logLevel error && npx vite preview --outDir ${outDir} --port ${port} --strictPort`,
+    command: `npx vite build --outDir ${outDir} --emptyOutDir --logLevel error && npx vite preview --outDir ${outDir} --host 127.0.0.1 --port ${port} --strictPort`,
     port, reuseExistingServer: false, timeout: 300_000,
     env: { ...CLOUD_ENV, NODE_ENV: 'production' },
   }
