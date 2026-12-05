@@ -36,6 +36,7 @@ import { CustomThumb, MediaView, useMediaUrl } from '../components/CustomMedia.j
 import { Button } from '../components/ui.jsx'
 import DateField, { datePickerSheet } from '../components/DateField.jsx'
 import Icon from '../components/Icon.jsx'
+import ScreenHeader from '../components/ScreenHeader.jsx'
 import Heatmap from '../components/Heatmap.jsx'
 import PhotoCamera from '../components/PhotoCamera.jsx'
 import PhotoCompare from '../components/PhotoCompare.jsx'
@@ -297,10 +298,8 @@ export default function ProgressPhotos() {
 
   const firstOfDay = new Set()
   return <>
-    <div className="hdr"><button className="iconbtn" data-back="/stats" onClick={() => nav('/stats')} aria-label={t('Stats')}><Icon name="chevronLeft" /></button>
-      <div style={{ flex: 1, marginInlineStart: 12 }}><h1>{t('Progress photos')}</h1>
-        <div className="sub">{tn('{0} photo', '{0} photos', photos.length)}</div></div>
-    </div>
+    <ScreenHeader hard title={t('Progress photos')} sub={tn('{0} photo', '{0} photos', photos.length)}
+      left={<button className="iconbtn" data-back="/stats" onClick={() => nav('/stats')} aria-label={t('Stats')}><Icon name="chevronLeft" /></button>} />
 
     {/* Compare sits under Take photo and Add photos, not in the header, where it pushed the title
         onto a second line (#1315). While picking, its row stays pinned under the top edge, so the

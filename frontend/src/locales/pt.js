@@ -1,5 +1,8 @@
 // Portuguese UI strings. Keys are the English source strings (see lib/i18n.js).
 export default {
+  // --- Liquid Glass G2: CodeRabbit review ---
+  "−15 s": "−15 s",
+  "{0} past zero": "{0} além do zero",
   // --- What's new after an update, and the update nudge ---
   "New in {0}": "Novidades da {0}",
   "Shake your phone in December and the snow goes wild, like a snow globe.": "Abane o telemóvel em dezembro e a neve fica louca, como num globo de neve.",
@@ -5601,6 +5604,12 @@ export default {
   "Saved to Photos": "Guardada nas Fotos",
   "Could not save the picture.": "Não foi possível guardar a imagem.",
   "openGym may not add pictures to Photos. You can allow it in the phone settings.": "O openGym não pode adicionar imagens às Fotos. Podes permitir isso nas definições do telemóvel.",
+  "Sections": "Secções",
+  "More sections": "Mais secções",
+  "Choose routine": "Escolher rotina",
+  "{0}, show all tabs": "{0}, mostrar todos os separadores",
+  "Resume workout, {0} elapsed": "Retomar treino, {0} decorridos",
+  "Rest over": "Acabou o descanso",
   // --- the live widget builder (session-widgets-146) ---
   "A preset sets every surface. Then change whatever you like.": "Um modelo define todas as superfícies. Depois muda o que quiseres.",
   "Add a button": "Adicionar um botão",
