@@ -4281,6 +4281,7 @@ export default {
   "Unsupported entry": "سجل غير مدعوم",
   "Your foods": "أطعمتك",
   "{0} entries unknown": "{0} سجلات بقيم غير معروفة",
+  "{0} entry unknown": "{0} سجل بقيمة غير معروفة",
   "Screen orientation": "اتجاه الشاشة",
   "Only for openGym. Your phone’s auto-rotate stays as it is.": "لـ openGym فقط. يبقى التدوير التلقائي في هاتفك كما هو.",
   "Follow phone": "مثل الهاتف",

@@ -4230,6 +4230,7 @@ export default {
   "Unsupported entry": "Voce non supportata",
   "Your foods": "I tuoi alimenti",
   "{0} entries unknown": "{0} voci sconosciute",
+  "{0} entry unknown": "{0} voce sconosciuta",
   "Screen orientation": "Orientamento dello schermo",
   "Only for openGym. Your phone’s auto-rotate stays as it is.": "Solo per openGym. La rotazione automatica del telefono resta com’è.",
   "Follow phone": "Come il telefono",

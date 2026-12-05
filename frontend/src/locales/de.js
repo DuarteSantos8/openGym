@@ -4246,6 +4246,7 @@ export default {
   "Unsupported entry": "Nicht unterstützter Eintrag",
   "Your foods": "Deine Lebensmittel",
   "{0} entries unknown": "{0} Einträge unbekannt",
+  "{0} entry unknown": "{0} Eintrag unbekannt",
   "Screen orientation": "Bildschirmausrichtung",
   "Only for openGym. Your phone’s auto-rotate stays as it is.": "Nur für openGym. Das automatische Drehen deines Handys bleibt, wie es ist.",
   "Follow phone": "Wie Handy",

@@ -4229,6 +4229,7 @@ export default {
   "Unsupported entry": "Nem támogatott bejegyzés",
   "Your foods": "Saját ételeid",
   "{0} entries unknown": "{0} ismeretlen bejegyzés",
+  "{0} entry unknown": "{0} ismeretlen bejegyzés",
   "Screen orientation": "Képernyő tájolása",
   "Only for openGym. Your phone’s auto-rotate stays as it is.": "Csak az openGymben. A telefon automatikus forgatása marad, ahogy van.",
   "Follow phone": "Mint a telefon",

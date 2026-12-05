@@ -62,7 +62,7 @@ function NutritionHomeCard({ S, nav }) {
   // A nutrient no entry recorded is unknown, not zero: '–' when none recorded it, and the diary's
   // own "{0} entries unknown" note when only some did (DiarySummary.jsx).
   const metric = (label, { value, unknown }) => <MetricCard label={label} value={unknown >= count ? null : formatNutrition(value)}>
-    {unknown > 0 && unknown < count && <span className="muted small">{t('{0} entries unknown', unknown)}</span>}
+    {unknown > 0 && unknown < count && <span className="muted small">{tn('{0} entry unknown', '{0} entries unknown', unknown)}</span>}
   </MetricCard>
   return <div className="card tap-host nutrition-card">
     <CardHead icon="list" tint="var(--orange)" title={t('Nutrition diary')}

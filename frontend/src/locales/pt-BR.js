@@ -3583,6 +3583,7 @@ export const PT_BR_OVERRIDES = {
   "Unsupported entry": "Registro não compatível",
   "Your foods": "Seus alimentos",
   "{0} entries unknown": "{0} registros desconhecidos",
+  "{0} entry unknown": "{0} registro desconhecido",
   'Lengths in': 'Comprimentos em',
   'Removes the field and every reading logged in it. The other measurements stay.': 'Remove o campo e todos os valores registrados nele. As outras medidas ficam.',
   "Screen orientation": "Orientação da tela",
