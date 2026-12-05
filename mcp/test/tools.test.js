@@ -93,6 +93,37 @@ describe('list_routines', () => {
   })
 })
 
+describe('routine folders (#1740)', () => {
+  test('no folders: folder is null on every routine and folders is empty', () => {
+    const r = call('list_routines')
+    expect(r.folders).toEqual([])
+    r.routines.forEach(x => expect(x.folder).toBeNull())
+    expect(call('get_routine', { routine_id: S.routines[0].id }).folder).toBeNull()
+  })
+
+  test('each routine says its folder in the spelling Plan shows, and folders lists them in Plan\'s order', () => {
+    S.routines[0].folder = '  Block   2 '
+    S.routines[1].folder = 'Archive'
+    S.routines[2].folder = 'block 2'
+    const r = call('list_routines')
+    expect(r.folders).toEqual(['Block 2', 'Archive'])
+    expect(r.routines.map(x => x.folder)).toEqual(['Block 2', 'Archive', 'Block 2'])
+    expect(call('get_routine', { routine_id: S.routines[2].id }).folder).toBe('Block 2')
+    // list and detail agree for every routine.
+    r.routines.forEach(x => expect(call('get_routine', { routine_id: x.id }).folder).toBe(x.folder))
+  })
+
+  test('an emptied or broken folder reads as none', () => {
+    S.routines[0].folder = ''
+    S.routines[1].folder = '   '
+    S.routines[2].folder = null
+    const r = call('list_routines')
+    expect(r.folders).toEqual([])
+    expect(r.routines.map(x => x.folder)).toEqual([null, null, null])
+    expect(call('get_routine', { routine_id: S.routines[0].id }).folder).toBeNull()
+  })
+})
+
 /* ---------- get_routine ---------- */
 
 describe('get_routine', () => {

@@ -20,6 +20,7 @@ import {
 } from '../../frontend/src/lib/onerm.js'
 import { loadOfWorkouts, rankOf, levelsOf } from '../../frontend/src/lib/muscles.js'
 import { policyFor, profileRule } from '../../frontend/src/lib/progression.js'
+import { folderOf, foldersOf } from '../../frontend/src/lib/routine-folders.js'
 import { buildSessionEntries, startsFromLast } from '../../frontend/src/lib/session-start.js'
 import { programmesOf, programmeStatus, programmeRoutineIds } from '../../frontend/src/lib/programmes.js'
 import { readingsOf, dailyModeOf } from '../../frontend/src/lib/weigh-ins.js'
@@ -124,6 +125,13 @@ function prTable(S, formula) {
 
 /* ---------- the 8 tools ---------- */
 
+// Each routine's folder as Plan shows it: folders match without case and take the spelling of the
+// first routine in them, so "abf" reads as "ABF" beside it. → r => the name, or null for none.
+const shownFolders = S => {
+  const names = new Map(foldersOf(S.routines).map(f => [f.toLowerCase(), f]))
+  return r => names.get(folderOf(r).toLowerCase()) ?? null
+}
+
 /** list_routines — names + counts of each routine in the user's plan. */
 export const listRoutines = {
   name: 'list_routines',
@@ -132,14 +140,18 @@ export const listRoutines = {
   handler: () => {
     const S = getState()
     if (!S) return noState()
+    const folder = shownFolders(S)
     return {
       unit: S.unit || 'kg',
       // The profile's revision: what update_routine and delete_routine take as expected_revision.
       revision: typeof S._rev === 'number' ? S._rev : null,
+      // The folders in use, in the order Plan lists them (a routine with folder null is in none).
+      folders: foldersOf(S.routines),
       routines: (S.routines || []).map(r => ({
         id: r.id,
         name: r.name,
         emoji: r.emoji || null,
+        folder: folder(r),
         exercise_count: (r.ex || []).length,
         superset_groups: [...new Set((r.ex || []).map(e => e.sg).filter(Boolean))].length || 0,
         policy: policyFor(null, r, 'reps', profileRule(S)),
@@ -163,6 +175,7 @@ export const getRoutine = {
       id: r.id,
       name: r.name,
       emoji: r.emoji || null,
+      folder: shownFolders(S)(r),
       policy: policyFor(null, r, 'reps', profileRule(S)),
       policy_name: policyName(policyFor(null, r, 'reps', profileRule(S))),
       exclude_from_progression: r.excludeFromProgression === true,

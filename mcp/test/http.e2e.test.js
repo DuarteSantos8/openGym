@@ -166,6 +166,113 @@ describe.skipIf(!HAVE_API)('MCP over HTTP with scoped tokens', () => {
     await client.close()
   })
 
+  test('folders: filed, read back, moved and taken out again, in what the server stored (#1740)', async () => {
+    const { token } = await makeToken(A, { plans: 'apply' })
+    const client = await connect(token)
+    expect((await call(client, 'list_routines')).folders).toEqual([])
+
+    // A preview says the folder and writes nothing.
+    const before = stored(A)._rev
+    const dry = await call(client, 'create_routine', { name: 'Block A', folder: '  Block   2 ', exercises: [{ exercise: 'squat' }], dry_run: true })
+    expect(dry).toMatchObject({ saved: false, dry_run: true, would_save: { routine: { folder: 'Block 2' } } })
+    expect(stored(A)._rev).toBe(before)
+
+    const a = await call(client, 'create_routine', { name: 'Block A', folder: '  Block   2 ', exercises: [{ exercise: 'squat' }] })
+    expect(a).toMatchObject({ saved: true, routine: { folder: 'Block 2' } })
+    // Another case joins the folder that is there, in its spelling.
+    const b = await call(client, 'create_routine', { name: 'Block B', folder: 'BLOCK 2', exercises: [{ exercise: 'plank', seconds: 30 }] })
+    expect(b.routine.folder).toBe('Block 2')
+    const byId = id => stored(A).routines.find(r => r.id === id)
+    expect(byId(a.routine.id).folder).toBe('Block 2')
+    expect(byId(b.routine.id).folder).toBe('Block 2')
+    expect('folder' in byId('r1')).toBe(false)
+
+    let list = await call(client, 'list_routines')
+    expect(list.folders).toEqual(['Block 2'])
+    expect(list.routines.map(r => [r.name, r.folder])).toEqual([['Ana push', null], ['Block A', 'Block 2'], ['Block B', 'Block 2']])
+    expect((await call(client, 'get_routine', { routine_id: b.routine.id })).folder).toBe('Block 2')
+
+    // Moved, with the rest of the routine untouched.
+    const moved = await call(client, 'update_routine', { routine_id: 'r1', folder: 'Block 2' })
+    expect(moved).toMatchObject({ saved: true, routine: { folder: 'Block 2', name: 'Ana push' } })
+    expect(byId('r1')).toMatchObject({ folder: 'Block 2', name: 'Ana push', ex: [{ id: '0025', restSec: 180 }] })
+    // The server stamped the field, so another device's merge keeps it.
+    const setAt = byId('r1')._f?.folder
+    expect(setAt).toBeGreaterThan(0)
+    // What a phone holds that synced now and not again before the folder is taken away.
+    const phone = stored(A)
+    // An edit that does not name the folder leaves it.
+    await call(client, 'update_routine', { routine_id: 'r1', name: 'Ana push A' })
+    expect(byId('r1').folder).toBe('Block 2')
+    // A preview of a move writes nothing; confirmed over the revision it was shown at, it is saved.
+    const seen = await call(client, 'get_routine', { routine_id: 'r1' })
+    const preview = await call(client, 'update_routine', { routine_id: 'r1', folder: 'Deload', dry_run: true, expected_revision: seen.revision })
+    expect(preview).toMatchObject({ saved: false, dry_run: true, would_save: { routine: { folder: 'Deload' } } })
+    expect(byId('r1').folder).toBe('Block 2')
+    const confirmed = await call(client, 'update_routine', { routine_id: 'r1', folder: 'Deload', expected_revision: seen.revision })
+    expect(confirmed).toMatchObject({ saved: true, routine: { folder: 'Deload' } })
+    expect((await call(client, 'list_routines')).folders).toEqual(['Deload', 'Block 2'])
+
+    // Taken out: gone in what the server holds and in a fresh read, not only in the answer.
+    const out = await call(client, 'update_routine', { routine_id: 'r1', folder: '' })
+    expect(out).toMatchObject({ saved: true, routine: { folder: null } })
+    expect(byId('r1').folder).toBe('')
+    expect(byId('r1')._f.folder).toBeGreaterThan(setAt)
+    expect((await call(client, 'get_routine', { routine_id: 'r1' })).folder).toBeNull()
+    list = await call(client, 'list_routines')
+    expect(list.routines.find(r => r.id === 'r1').folder).toBeNull()
+    expect(list.folders).toEqual(['Block 2'])
+
+    // The phone that still holds the routine in its folder pushes over its old revision: the
+    // server refuses with its own copy, the phone merges the way the app does, and in the merged
+    // document it pushes the folder stays gone.
+    expect(phone.routines.find(r => r.id === 'r1').folder).toBe('Block 2')
+    const push = (state, baseRev) => fetch(apiBase + '/api/data', { method: 'PUT', headers: { Cookie: cookie(A), 'Sec-Fetch-Site': 'same-origin', 'Content-Type': 'application/json' }, body: JSON.stringify({ state, baseRev }) })
+    const refused = await push({ ...phone, restSec: 75 }, phone._rev)
+    expect(refused.status).toBe(409)
+    const theirs = await refused.json()
+    const { mergeStates } = await import('../../frontend/src/lib/sync-merge.js')
+    const merged = mergeStates({ ...phone, restSec: 75 }, theirs.state)
+    expect(merged.routines.find(r => r.id === 'r1').folder).toBe('')
+    expect((await push(merged, theirs.rev)).status).toBe(200)
+    expect(byId('r1').folder).toBe('')
+
+    // A confirmed edit over a stale revision is refused for a folder as for anything else.
+    const stale = await call(client, 'update_routine', { routine_id: 'r1', folder: 'Elsewhere', expected_revision: before })
+    expect(stale).toMatchObject({ saved: false, conflict: true })
+    expect(byId('r1').folder).toBe('')
+
+    // Too long is said as a problem to settle, not cut short; spaces around 40 characters are not length.
+    for (const folder of ['a'.repeat(41), '\u{1F4AA}'.repeat(21)]) {
+      const long = await call(client, 'update_routine', { routine_id: 'r1', folder })
+      expect(long).toMatchObject({ saved: false, problems: [{ field: 'folder', problem: 'at most 40 characters' }] })
+    }
+    expect(byId('r1').folder).toBe('')
+    const padded = await call(client, 'update_routine', { routine_id: a.routine.id, folder: '  ' + 'b'.repeat(40) + '  ' })
+    expect(padded).toMatchObject({ saved: true, routine: { folder: 'b'.repeat(40) } })
+
+    for (const id of [a.routine.id, b.routine.id]) {
+      const d = await call(client, 'delete_routine', { routine_id: id, confirm: true, expected_revision: stored(A)._rev })
+      expect(d.saved).toBe(true)
+    }
+    // A folder is its routines: with the last one gone, so is the folder.
+    expect((await call(client, 'list_routines')).folders).toEqual([])
+    await call(client, 'update_routine', { routine_id: 'r1', name: 'Ana push' })
+    await client.close()
+  })
+
+  test('folders through a paired session (/api/data): set, and taken out for good (#1740)', async () => {
+    const { updateRoutineTool } = await import('../src/routine-tools.js')
+    const env = { OPENGYM_URL: apiBase, OPENGYM_TOKEN: session(B) }
+    const set = await updateRoutineTool.handler({ routine_id: 'r1', folder: 'Strength' }, { env })
+    expect(set).toMatchObject({ saved: true, routine: { folder: 'Strength' } })
+    expect(stored(B).routines[0].folder).toBe('Strength')
+    const out = await updateRoutineTool.handler({ routine_id: 'r1', folder: '' }, { env })
+    expect(out).toMatchObject({ saved: true, routine: { folder: null } })
+    expect(stored(B).routines[0].folder).toBe('')
+    expect(stored(B).routines[0].name).toBe('Bo push')
+  })
+
   test('workouts at apply: log_workout goes through the token route', async () => {
     const { token } = await makeToken(B, { workouts: 'apply' })
     const client = await connect(token)
