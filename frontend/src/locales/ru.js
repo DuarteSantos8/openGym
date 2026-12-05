@@ -578,6 +578,7 @@ export default {
   'Save & start workout': 'Сохранить и начать тренировку',
   'Start without weighing in': 'Начать без взвешивания',
   'Choose a different workout': 'Выбрать другую тренировку',
+  'Choose a workout': 'Выбрать тренировку',
   'Recent weigh-ins': 'Последние взвешивания',
   'Enter a valid weight': 'Введите корректный вес',
   'Weight saved': 'Вес сохранён',

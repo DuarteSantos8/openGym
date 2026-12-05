@@ -579,6 +579,7 @@ export default {
   'Save & start workout': 'Mentés és edzés indítása',
   'Start without weighing in': 'Indítás mérés nélkül',
   'Choose a different workout': 'Másik edzés választása',
+  'Choose a workout': 'Edzés választása',
   'Recent weigh-ins': 'Legutóbbi mérések',
   'Enter a valid weight': 'Adj meg érvényes súlyt',
   'Weight saved': 'Súly elmentve',

@@ -578,6 +578,7 @@ export default {
   'Save & start workout': 'Enregistrer et démarrer',
   'Start without weighing in': 'Commencer sans se peser',
   'Choose a different workout': 'Choisir une autre séance',
+  'Choose a workout': 'Choisir une séance',
   'Recent weigh-ins': 'Pesées récentes',
   'Enter a valid weight': 'Entre un poids valide',
   'Weight saved': 'Poids enregistré',

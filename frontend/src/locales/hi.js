@@ -578,6 +578,7 @@ export default {
   'Save & start workout': 'सहेजें और वर्कआउट शुरू करें',
   'Start without weighing in': 'बिना तौले शुरू करें',
   'Choose a different workout': 'दूसरा वर्कआउट चुनें',
+  'Choose a workout': 'वर्कआउट चुनें',
   'Recent weigh-ins': 'हाल के वज़न',
   'Enter a valid weight': 'सही वज़न दर्ज करें',
   'Weight saved': 'वज़न सहेजा गया',

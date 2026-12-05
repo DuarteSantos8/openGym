@@ -609,6 +609,7 @@ export default {
   'Save & start workout': 'সেভ করে ওয়ার্কআউট শুরু করুন',
   'Start without weighing in': 'ওজন না মেপেই শুরু করুন',
   'Choose a different workout': 'অন্য ওয়ার্কআউট বেছে নিন',
+  'Choose a workout': 'একটি ওয়ার্কআউট বেছে নিন',
   'Recent weigh-ins': 'সাম্প্রতিক ওজন',
   'Enter a valid weight': 'সঠিক ওজন লিখুন',
   'Weight saved': 'ওজন সেভ হয়েছে',

@@ -578,6 +578,7 @@ export default {
   'Save & start workout': 'Kaydet ve antrenmana başla',
   'Start without weighing in': 'Tartılmadan başla',
   'Choose a different workout': 'Farklı bir antrenman seç',
+  'Choose a workout': 'Bir antrenman seç',
   'Recent weigh-ins': 'Son tartılar',
   'Enter a valid weight': 'Geçerli bir ağırlık gir',
   'Weight saved': 'Ağırlık kaydedildi',

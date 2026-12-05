@@ -560,6 +560,7 @@ export default {
   "Save & start workout": "ذخیره و شروع تمرین",
   "Start without weighing in": "شروع بدون وزن‌کشی",
   "Choose a different workout": "تمرین متفاوتی را انتخاب کنید",
+  "Choose a workout": "یک تمرین انتخاب کنید",
   "Recent weigh-ins": "وزن‌کشی‌های اخیر",
   "Enter a valid weight": "یک وزن معتبر وارد کنید",
   "Weight saved": "وزن ذخیره شد",

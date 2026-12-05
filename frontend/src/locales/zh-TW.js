@@ -576,6 +576,7 @@ export default {
   'Save & start workout': '儲存並開始訓練',
   'Start without weighing in': '不量體重直接開始',
   'Choose a different workout': '選擇其他訓練',
+  'Choose a workout': '選擇訓練',
   'Recent weigh-ins': '近期體重紀錄',
   'Enter a valid weight': '請輸入有效數值',
   'Weight saved': '體重已儲存',

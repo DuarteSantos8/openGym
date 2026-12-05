@@ -571,6 +571,7 @@ export default {
   'Save & start workout': 'Lưu & bắt đầu buổi tập',
   'Start without weighing in': 'Bắt đầu không cần cân',
   'Choose a different workout': 'Chọn buổi tập khác',
+  'Choose a workout': 'Chọn buổi tập',
   'Recent weigh-ins': 'Lần cân gần đây',
   'Enter a valid weight': 'Vui lòng nhập cân nặng hợp lệ',
   'Weight saved': 'Đã lưu thể trọng',

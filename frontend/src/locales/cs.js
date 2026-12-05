@@ -571,6 +571,7 @@ export default {
   'Save & start workout': 'Uložit a začít trénink',
   'Start without weighing in': 'Začít bez vážení',
   'Choose a different workout': 'Vybrat jiný trénink',
+  'Choose a workout': 'Vybrat trénink',
   'Recent weigh-ins': 'Poslední vážení',
   'Enter a valid weight': 'Zadej platnou váhu',
   'Weight saved': 'Váha uložena',

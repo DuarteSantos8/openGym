@@ -37,6 +37,61 @@ afterEach(() => {
 
 const tabs = () => [...host.querySelectorAll('#tabbar button')]
 
+describe('choosing a workout from Start', () => {
+  const start = () => tabs().find(button => button.textContent === 'Start')
+  const picker = () => host.querySelector('#tabbar button[aria-label="Choose a workout"]')
+
+  it('offers a separately named button that opens the picker without starting a workout', () => {
+    const onStart = vi.fn(), onPick = vi.fn()
+    act(() => root.render(<TabBar onStart={onStart} onPick={onPick} />))
+    expect(picker()).not.toBeNull()
+    expect(picker()).not.toBe(start())
+    expect(picker().type).toBe('button')
+    act(() => picker().click())
+    expect(onPick).toHaveBeenCalledOnce()
+    expect(onStart).not.toHaveBeenCalled()
+  })
+
+  it('still opens on a 450 ms hold and does not open twice on release', () => {
+    vi.useFakeTimers()
+    try {
+      const onStart = vi.fn(), onPick = vi.fn()
+      act(() => root.render(<TabBar onStart={onStart} onPick={onPick} />))
+      const button = start()
+      act(() => button.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true })))
+      act(() => vi.advanceTimersByTime(449))
+      expect(onPick).not.toHaveBeenCalled()
+      act(() => vi.advanceTimersByTime(1))
+      expect(onPick).toHaveBeenCalledOnce()
+      act(() => {
+        button.dispatchEvent(new PointerEvent('pointerup', { bubbles: true }))
+        button.click()
+      })
+      expect(onPick).toHaveBeenCalledOnce()
+      expect(onStart).not.toHaveBeenCalled()
+    } finally { vi.useRealTimers() }
+  })
+
+  it('disappears when Start becomes Resume or the bar is hidden', () => {
+    const onPick = vi.fn()
+    const guest = localStorage.getItem('gym_guest')
+    try {
+      localStorage.removeItem('gym_guest')
+      act(() => root.render(<TabBar onStart={() => {}} onPick={onPick} />))
+      expect(picker()).not.toBeNull()
+      act(() => { useStore.getState().update(s => { s.active = { id: 'a', entries: [], cur: 0 } }, false) })
+      expect(tabs().some(button => button.textContent === 'Resume')).toBe(true)
+      expect(picker()).toBeNull()
+      act(() => { useStore.setState({ user: null, S: { ...useStore.getState().S, active: null } }) })
+      expect(host.querySelector('#tabbar')).toBeNull()
+      expect(picker()).toBeNull()
+    } finally {
+      if (guest === null) localStorage.removeItem('gym_guest')
+      else localStorage.setItem('gym_guest', guest)
+    }
+  })
+})
+
 describe('the tab bar across a store write', () => {
   it('keeps the Ironvane lockup and announces only the current destination', () => {
     act(() => { root.render(<TabBar onStart={() => {}} />) })
