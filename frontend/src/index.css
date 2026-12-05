@@ -4428,6 +4428,15 @@ button.wl-summary{width:100%;padding:0 0 10px;text-align:start;border-radius:var
 .plan-folder{cursor:pointer}
 .plan-folder.is-edit{cursor:default}
 .plan-folder .tt{overflow-wrap:anywhere}
+/* The Start screen's folders (views/Workout.jsx OtherRoutines) still fold: 1.4.6's quiet header. */
+.plan-folder-sect>button.plan-folder{display:flex;align-items:center;gap:10px;width:100%;padding:14px 4px 8px;color:var(--label-2);text-align:start;font-size:var(--fs-subhead);font-weight:600}
+.plan-folder-sect>button.plan-folder .icn{flex:none}
+.plan-folder-sect>button.plan-folder .grow{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--label)}
+.plan-folder-sect>button.plan-folder .n{font-weight:400;font-variant-numeric:tabular-nums}
+.plan-folder-sect>button.plan-folder .chev{transition:transform var(--fast) var(--ease)}
+.plan-folder-sect>button.plan-folder[aria-expanded="true"] .chev{transform:rotate(90deg)}
+[dir="rtl"] .plan-folder-sect>button.plan-folder[aria-expanded="false"] .chev{transform:rotate(180deg)}
+@media (prefers-reduced-motion:reduce){.plan-folder-sect>button.plan-folder .chev{transition:none}}
 .plan-folder .chev{flex:none;color:var(--label-3)}
 [dir="rtl"] .plan-folder .chev{transform:scaleX(-1)}
 .plan-ftile{background:var(--surface-3);color:var(--label-2)}
