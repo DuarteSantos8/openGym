@@ -1505,6 +1505,19 @@ describe('search_exercises (sub-connect-146)', () => {
   })
 })
 
+describe('archived routines', () => {
+  test('list_routines marks one, get_week_plan skips it', () => {
+    const push = S.routines.find(x => x.name === 'Push Day')
+    push.archived = true
+    _seedStateForTests(S)
+    expect(call('list_routines').routines.find(x => x.id === push.id).archived).toBe(true)
+    expect(call('list_routines').routines.find(x => x.name === 'Pull Day').archived).toBeUndefined()
+    const r = call('get_week_plan')
+    expect(r.today_routine_id).toBeNull()
+    expect(r.weekdays.flatMap(d => d.routine_ids).includes(push.id)).toBe(false)
+  })
+})
+
 /* ---------- muscle_balance: a window of dates (#1099, the idea of @danpetrv's #1099) ---------- */
 
 describe('muscle_balance from/to', () => {
