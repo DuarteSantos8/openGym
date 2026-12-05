@@ -1718,6 +1718,15 @@ describe('timed per-side pairs come off as a pair', () => {
   })
 })
 
+describe('an archived routine is out of the plan', () => {
+  const routines = [{ id: 'r1', name: 'A', ex: [{ id: '1' }] }, { id: 'r2', name: 'B', ex: [{ id: '2' }], archived: true }]
+  const ISO = '2026-08-19'                       // a Wednesday
+  it('skips it on its weekday and as a day override, as if deleted', () => {
+    expect(effectiveRoutineIds({ routines, week: { 3: ['r1', 'r2'] }, dayPlan: {} }, ISO)).toEqual(['r1'])
+    expect(effectiveRoutineIds({ routines, week: { 3: ['r1'] }, dayPlan: { [ISO]: 'r2' } }, ISO)).toEqual(['r1'])
+  })
+})
+
 /* ---------- the weight unit written next to each weight (text export, workout PDF, report) ---------- */
 
 // "87.5×8 (kg)" left it open which number was the weight. With a unit, every weight reads on its
