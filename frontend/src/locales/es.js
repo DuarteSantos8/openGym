@@ -25,6 +25,12 @@ export default {
   "No bar on the lift? That row is skipped. Exercises with their own warm-ups keep them.": "¿El ejercicio no lleva barra? Esa fila se salta. Los ejercicios con su propio calentamiento lo conservan.",
   "Back to the built-in ramp": "Volver a la rampa de serie",
   "Your warm-up ramp from Settings, scaled to the work weight.": "Tu rampa de calentamiento de Ajustes, escalada al peso de trabajo.",
+  // --- performance report: calories burned (#1763) ---
+  "Calories burned": "Calorías quemadas",
+  "{0} of {1} workouts": "{0} de {1} entrenamientos",
+  "at {0}": "con {0}",
+  "{0} kcal": "{0} kcal",
+  "Calories burned is active energy: a watch's reading where one was taken, else an estimate from time, body weight and the kind of exercise.": "Las calorías quemadas son energía activa: la lectura del reloj donde la hubo, o una estimación a partir del tiempo, el peso corporal y el tipo de ejercicio.",
   // --- workout detail: estimated calories (#1368) ---
   "≈ {0} kcal": "≈ {0} kcal",
   "≈ {0} kcal ({1})": "≈ {0} kcal ({1})",

@@ -25,6 +25,12 @@ export default {
   "No bar on the lift? That row is skipped. Exercises with their own warm-ups keep them.": "Bài tập không có thanh đòn? Hàng đó được bỏ qua. Bài tập có khởi động riêng vẫn giữ nguyên.",
   "Back to the built-in ramp": "Quay lại bậc mặc định",
   "Your warm-up ramp from Settings, scaled to the work weight.": "Bậc khởi động của bạn từ Cài đặt, tính theo mức tạ chính.",
+  // --- performance report: calories burned (#1763) ---
+  "Calories burned": "Calo đã đốt",
+  "{0} of {1} workouts": "{0} trên {1} buổi tập",
+  "at {0}": "ở mức {0}",
+  "{0} kcal": "{0} kcal",
+  "Calories burned is active energy: a watch's reading where one was taken, else an estimate from time, body weight and the kind of exercise.": "Calo đã đốt là năng lượng vận động: số đo của đồng hồ nếu có, nếu không thì ước tính từ thời gian, cân nặng và loại bài tập.",
   // --- workout detail: estimated calories (#1368) ---
   "≈ {0} kcal": "≈ {0} kcal",
   "≈ {0} kcal ({1})": "≈ {0} kcal ({1})",

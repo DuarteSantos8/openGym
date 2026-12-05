@@ -25,6 +25,12 @@ export default {
   "No bar on the lift? That row is skipped. Exercises with their own warm-ups keep them.": "В упражнении нет грифа? Эта строка пропускается. Упражнения со своей разминкой её сохраняют.",
   "Back to the built-in ramp": "Вернуть встроенную лесенку",
   "Your warm-up ramp from Settings, scaled to the work weight.": "Твоя разминочная лесенка из Настроек, под рабочий вес.",
+  // --- performance report: calories burned (#1763) ---
+  "Calories burned": "Сожжено калорий",
+  "{0} of {1} workouts": "{0} из {1} тренировок",
+  "at {0}": "при весе {0}",
+  "{0} kcal": "{0} ккал",
+  "Calories burned is active energy: a watch's reading where one was taken, else an estimate from time, body weight and the kind of exercise.": "Сожжённые калории — это активная энергия: показание часов, если оно было, иначе оценка по времени, весу тела и виду упражнения.",
   // --- workout detail: estimated calories (#1368) ---
   "≈ {0} kcal": "≈ {0} ккал",
   "≈ {0} kcal ({1})": "≈ {0} ккал ({1})",

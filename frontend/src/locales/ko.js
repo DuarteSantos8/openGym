@@ -25,6 +25,12 @@ export default {
   "No bar on the lift? That row is skipped. Exercises with their own warm-ups keep them.": "바가 없는 운동이면 그 줄은 건너뜁니다. 자체 워밍업이 있는 운동은 그대로 유지해요.",
   "Back to the built-in ramp": "기본 단계로 되돌리기",
   "Your warm-up ramp from Settings, scaled to the work weight.": "설정의 나만의 워밍업 단계를 작업 무게에 맞춰서.",
+  // --- performance report: calories burned (#1763) ---
+  "Calories burned": "소모 칼로리",
+  "{0} of {1} workouts": "운동 {1}회 중 {0}회",
+  "at {0}": "체중 {0}",
+  "{0} kcal": "{0}kcal",
+  "Calories burned is active energy: a watch's reading where one was taken, else an estimate from time, body weight and the kind of exercise.": "소모 칼로리는 활동 에너지입니다. 시계로 측정한 값이 있으면 그 값을, 없으면 시간, 체중, 운동 종류로 추정한 값을 씁니다.",
   // --- workout detail: estimated calories (#1368) ---
   "≈ {0} kcal": "≈ {0}kcal",
   "≈ {0} kcal ({1})": "≈ {0}kcal ({1})",

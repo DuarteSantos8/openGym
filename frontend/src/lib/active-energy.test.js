@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { readFileSync } from 'node:fs'
-import { activeKcal, bodyKgFor, FALLBACK_KG, MAX_HOURS, MET, workoutKcal } from './active-energy.js'
+import { activeKcal, activeKcalParts, burnedKcal, exerciseKcal, bodyKgFor, FALLBACK_KG, MAX_HOURS, MET, workoutKcal } from './active-energy.js'
 import { kcalSoFar } from './live-tiles.js'
 import { healthRecords } from './health-connect.js'
 
@@ -134,6 +134,61 @@ describe('bodyKgFor', () => {
   })
   it('else a sane grown-up', () => {
     expect(bodyKgFor({}, { start: at(18) })).toBe(FALLBACK_KG)
+  })
+})
+
+describe('activeKcalParts', () => {
+  it('has the same total as activeKcal, mixed cardio and lifting', () => {
+    const w = workout([strength, treadmill(20, { rpe: 7 }), treadmill(15)])
+    expect(activeKcalParts(w, 80).kcal).toBe(activeKcal(w, 80))
+  })
+  it('splits cardio entries only, at their own MET and effort, keyed by entry index', () => {
+    const w = workout([strength, treadmill(20, { rpe: 8 })])
+    const { byEntry } = activeKcalParts(w, 80)
+    expect(Object.keys(byEntry)).toEqual(['1'])
+    expect(byEntry[1]).toBe(Math.round((MET.walking * (0.6 + 0.08 * 8) - 1) * 80 * (20 / 60)))
+  })
+  it('caps cardio longer than the session like the total', () => {
+    const w = workout([treadmill(120)])
+    expect(activeKcalParts(w, 70).byEntry[0]).toBe(Math.round((MET.walking - 1) * 70))
+  })
+  it('is null and empty without a start and end', () => {
+    expect(activeKcalParts(workout([strength], { start: undefined }), 80)).toEqual({ kcal: null, byEntry: {} })
+  })
+})
+
+describe('burnedKcal', () => {
+  const S = { unit: 'kg', workouts: [], bodyweight: [] }
+  it("takes a watch's reading minus the resting burn", () => {
+    const b = burnedKcal(S, workout([strength], { bw: 80, kcal: 500 }))
+    expect(b).toMatchObject({ kcal: 420, measured: true, kg: 80, weight: 80, fromWorkout: true })
+  })
+  it('falls back to the estimate when the reading is below the resting burn', () => {
+    const b = burnedKcal(S, workout([strength], { bw: 80, kcal: 50 }))
+    expect(b).toMatchObject({ kcal: 320, measured: false })
+  })
+  it('is null without a start and end', () => {
+    expect(burnedKcal(S, workout([strength], { start: undefined, kcal: 500 }))).toBeNull()
+  })
+  it('uses the estimate only for a workout longer than a day', () => {
+    const w = workout([strength], { bw: 80, kcal: 5000, end: at(18) + 30 * 3600e3 })
+    expect(burnedKcal(S, w).measured).toBe(false)
+  })
+  it('agrees with the number written to the health store', () => {
+    const ws = [workout([strength], { id: 'a', bw: 80, kcal: 500 }), workout([strength], { id: 'b', bw: 80 })]
+    const St = { ...S, workouts: ws }
+    const sessions = healthRecords(St, { nameOf: e => e.id, kcal: true }).sessions
+    for (const w of ws) expect(burnedKcal(St, w).kcal).toBe(sessions.find(x => x.id === 'opengym-w-' + w.id).kcal)
+  })
+})
+
+describe('exerciseKcal', () => {
+  const S = { unit: 'kg', workouts: [], bodyweight: [] }
+  it('splits an estimated workout by cardio entry', () => {
+    expect(exerciseKcal(S, workout([strength, treadmill(20)], { bw: 80 }))[1]).toBeGreaterThan(0)
+  })
+  it('is empty for a measured workout', () => {
+    expect(exerciseKcal(S, workout([strength, treadmill(20)], { bw: 80, kcal: 500 }))).toEqual({})
   })
 })
 

@@ -25,6 +25,12 @@ export default {
   "No bar on the lift? That row is skipped. Exercises with their own warm-ups keep them.": "Pratime nėra grifo? Ta eilutė praleidžiama. Pratimai su savo apšilimu jį pasilieka.",
   "Back to the built-in ramp": "Grįžti prie įtaisytų laiptų",
   "Your warm-up ramp from Settings, scaled to the work weight.": "Tavo apšilimo laiptai iš Nustatymų, pritaikyti darbiniam svoriui.",
+  // --- performance report: calories burned (#1763) ---
+  "Calories burned": "Sudeginta kalorijų",
+  "{0} of {1} workouts": "{0} iš {1} treniruočių",
+  "at {0}": "esant {0}",
+  "{0} kcal": "{0} kcal",
+  "Calories burned is active energy: a watch's reading where one was taken, else an estimate from time, body weight and the kind of exercise.": "Sudegintos kalorijos yra aktyvioji energija: laikrodžio rodmuo, jei jis buvo, kitu atveju įvertis pagal laiką, kūno svorį ir pratimo rūšį.",
   // --- workout detail: estimated calories (#1368) ---
   "≈ {0} kcal": "≈ {0} kcal",
   "≈ {0} kcal ({1})": "≈ {0} kcal ({1})",
