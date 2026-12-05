@@ -180,12 +180,11 @@ describe('a tapped sticker', () => {
     expect(startOrPreview).not.toHaveBeenCalled()
   })
 
-  it('opengym://start is left to the widget links, so a preview opens once', async () => {
+  it('opengym://start read from a sticker still starts the plan', async () => {
     function Probe() { useNfcTagLinks(true); return null }
     await render(<Probe />)
-    m.onLink('opengym://start?r=r1')
     m.onLink('opengym://start')
-    expect(startOrPreview).not.toHaveBeenCalled()
+    expect(startOrPreview).toHaveBeenCalledWith(['r1'])
   })
 
   it('one that opened the app waits until the app is set up', async () => {

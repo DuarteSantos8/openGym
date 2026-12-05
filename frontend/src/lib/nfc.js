@@ -96,6 +96,11 @@ const urlOf = rec => {
   } catch { return null }
 }
 
+// opengym://start opened through the OS (appUrlOpen) is lib/widget-links.js's: the widget, Siri and
+// shortcuts, with their own routine ids. Taking it here too would open the preview twice. The same
+// URL read from a sticker (the `open` event, Web NFC) still comes through.
+const widgetOwned = url => /^opengym:\/\/start(?![\w-])/i.test(String(url).trim())
+
 /**
  * Calls `cb(url)` for every link that opened the app or was read from a sticker: the cold start
  * one too (the native events are kept until a listener is there). Returns a function that stops.
@@ -106,7 +111,7 @@ export function onTagLink(cb) {
   const keep = h => { if (gone) h?.remove?.(); else handles.push(h) }
   if (MOBILE) {
     import('@capacitor/app').then(({ App }) =>
-      Promise.resolve(App.addListener('appUrlOpen', e => { if (e?.url) cb(String(e.url)) })).then(keep)).catch(() => {})
+      Promise.resolve(App.addListener('appUrlOpen', e => { if (e?.url && !widgetOwned(e.url)) cb(String(e.url)) })).then(keep)).catch(() => {})
     nfcPlugin().then(w => {
       if (!w || platformNow() !== 'android') return
       return Promise.resolve(w.p.addListener('open', e => { if (e?.url) cb(String(e.url)) })).then(keep)
