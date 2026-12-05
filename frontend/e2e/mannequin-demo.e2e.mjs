@@ -44,8 +44,7 @@ async function enterAsGuestInDarkMode(page) {
   await page.addInitScript(() => localStorage.setItem('gym_tour_v1', JSON.stringify({ offered: true })))
   await seedOnNextLoad(page, () => {
     const state = JSON.parse(localStorage.getItem('gym_state_v1') || '{}')
-    // The demo's own lazy chunk is under test, not a season-dependent background chunk.
-    Object.assign(state, { theme: 'dark', lang: 'en', langAuto: false, seasonal: { halloween: 'off', christmas: 'off' } })
+    Object.assign(state, { theme: 'dark', lang: 'en', langAuto: false })
     localStorage.setItem('gym_state_v1', JSON.stringify(state))
   })
   await enterAsGuest(page)

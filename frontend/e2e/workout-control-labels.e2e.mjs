@@ -51,6 +51,9 @@ for (const lang of ['de', 'ru', 'ar', 'fa']) {
     await page.emulateMedia({ reducedMotion: 'reduce', colorScheme: 'dark' })
     await enterAsGuest(page)
     await seedOnNextLoad(page, lang => {
+      // Labels are under test, not the first-run tour: seed it finished, as a returning user has
+      // it, so no tour step can appear and vanish while skipTour is reaching for its button.
+      localStorage.setItem('gym_tour_v1', JSON.stringify({ done: 1 }))
       const s = JSON.parse(localStorage.getItem('gym_state_v1') || '{}')
       s.lang = lang; s.langAuto = false; s.theme = 'dark'; s.workoutView = 'cards'
       s.active = { id:'qa', d:'2026-11-27', start:Date.now(), name:'QA', cur:0, entries:[

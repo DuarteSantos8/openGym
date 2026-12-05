@@ -236,12 +236,6 @@ test('ten guest workouts survive linked sign-in and reach a clean browser', asyn
   test.setTimeout(90_000)
   const journeyPreferences = () => {
     localStorage.setItem('gym_tour_v1', JSON.stringify({ done: 1 }))
-    // The journey changes documents and tests offline persistence, not seasonal decoration.
-    const state = JSON.parse(localStorage.getItem('gym_state_v1') || '{}')
-    if (state.seasonal?.halloween !== 'off' || state.seasonal?.christmas !== 'off') {
-      state.seasonal = { ...state.seasonal, halloween: 'off', christmas: 'off' }
-      localStorage.setItem('gym_state_v1', JSON.stringify(state))
-    }
   }
   await page.context().addInitScript(journeyPreferences)
   await pretendProject(page)

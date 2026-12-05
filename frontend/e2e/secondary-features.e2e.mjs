@@ -274,6 +274,9 @@ test('a backup exports, and importing it restores the moment it was taken', asyn
     .setInputFiles({ name: download.suggestedFilename(), mimeType: 'application/json', buffer: Buffer.from(backup) })
   await click(page.getByRole('button', { name: 'Import', exact: true }))
   await expect(page.getByText('Backup imported', { exact: true })).toBeVisible()
+  // The confirm sheet is history-backed: its close steps history back. Changing the hash before
+  // it is gone lets that step land after the new route and return to Settings (seen on WebKit).
+  await expect(page.getByRole('dialog')).toHaveCount(0)
   await openRoute(page, '/nutrition')
   await expect(waterCard(page)).toContainText('250 mL')
   await expect(waterCard(page)).not.toContainText('750 mL')

@@ -13,7 +13,7 @@ for (const reduced of [false, true]) {
     await seedOnNextLoad(page, logged => {
       localStorage.setItem('gym_guest', '1')
       localStorage.setItem('gym_tour_v1', JSON.stringify({ done: 1 }))
-      const S = {workouts: [logged], seasonal: { halloween: 'off', christmas: 'off' },
+      const S = {workouts: [logged],
         sound: false, vibrate: true, workoutView:'list', active: {
         id:'active', d:logged.d, start:Date.now(), name:'Test session', cur:0, workoutView:'list',
         entries:[{id:'0025',target:{mode:'reps',sets:2,reps:8},sets:[
