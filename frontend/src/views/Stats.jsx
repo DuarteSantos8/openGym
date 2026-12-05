@@ -25,7 +25,6 @@ import Icon from '../components/Icon.jsx'
 import { StreakCard } from '../components/Streak.jsx'
 import { ChallengesStatsCard } from '../components/Challenges.jsx'
 import { wrappedYears } from '../lib/wrapped.js'
-import { openWrapped, openMonthStory } from '../lib/wrapped-ui.js'
 import DailyFormCard from '../components/DailyFormCard.jsx'
 import { offeredMonth, monthLabel } from '../lib/month-story.js'
 import { streakInfo } from '../lib/streak.js'
@@ -546,6 +545,14 @@ export function ExerciseTimeCard({ S }) {
 // is rewritten with replaceState, not a router navigation, so the app's own scroll restore for a
 // route change never fights the scroll the tap just started.
 const sectionOfHash = () => (/[?&]section=([a-z]+)/.exec(typeof window === 'undefined' ? '' : window.location.hash || '') || [])[1] || ''
+function jumpToStatsSection(section, behavior) {
+  document.getElementById('stats-' + section)?.scrollIntoView?.({ block: 'start', behavior })
+  try {
+    const base = (window.location.hash || '#/stats').split('?')[0]
+    window.history.replaceState(window.history.state, '', base + (section === 'overview' ? '' : '?section=' + section))
+  } catch { /* a sandboxed frame: the scroll is what matters */ }
+}
+
 export function StatsIndex({ sections }) {
   const asked = sectionOfHash()
   const [cur, setCur] = useState(sections.some(x => x.value === asked) ? asked : 'overview')
@@ -553,13 +560,7 @@ export function StatsIndex({ sections }) {
   const go = (v, smooth = true) => {
     setCur(v)
     quietUntil.current = Date.now() + 900
-    const behavior = smooth ? 'smooth' : 'auto'
-    // Overview moved under More with the approved layout; every index item targets its real section.
-    document.getElementById('stats-' + v)?.scrollIntoView?.({ block: 'start', behavior })
-    try {
-      const base = (window.location.hash || '#/stats').split('?')[0]
-      window.history.replaceState(window.history.state, '', base + (v === 'overview' ? '' : '?section=' + v))
-    } catch { /* a sandboxed frame: the scroll is what matters */ }
+    jumpToStatsSection(v, smooth ? 'smooth' : 'auto')
   }
   useEffect(() => {
     if (!asked || !sections.some(x => x.value === asked)) return
@@ -934,29 +935,8 @@ export default function Stats() {
   const storyMonth = motivationOn ? offeredMonth(S, todayISO()) : null
   const thisYear = new Date().getFullYear()
   const exLegend = onSets && !rangeTooShort && perSetChart.ns.length > 0
-  // The pages behind Stats as one grouped list (stats redesign): they were four cards with a
-  // paragraph and an Open button each, dressed as content. Under Body, where two of them live;
-  // with the Body module off, at the end of Lifts, without the two that are Body's.
-  const linkRows = [
-    bodyOn && <Row key="m" title={t('Body measurements')} accessory="chevron" tour="stats-measure" className="stats-link"
-      value={(S.measurements || []).length ? fmtDate(S.measurements[S.measurements.length - 1].d, true) : null}
-      onClick={() => nav('/measurements')} />,
-    // Also before the first workout wherever a photo can be filed under a day: else the gallery,
-    // and its camera, could not be reached to add the very first one.
-    bodyOn && (workouts.length > 0 || dayPhotosOf(S).length > 0 || serverTakesDayPhotos(photoUser, photoConfig)) && <Row key="p" title={t('Progress photos')} accessory="chevron" className="stats-link" onClick={() => nav('/progress-photos')} />,
-    workouts.length > 0 && <Row key="b" title={t('Structural balance')} subtitle={t('See which lift is holding back the rest.')} accessory="chevron" className="stats-link" onClick={() => nav('/structural-balance')} />,
-    // Every note in one feed (views/Journal.jsx): workouts, sets, exercises, check-ins, days off.
-    <Row key="j" title={t('Journal')} subtitle={t('Every note you wrote, in one place.')} accessory="chevron" className="stats-link" onClick={() => nav('/journal')} />,
-    <Row key="t" title={t('Tools')} subtitle={t('1RM table, RPE load, DOTS, BMI, body fat, pace.')} accessory="chevron" className="stats-link" onClick={() => nav('/tools')} />,
-    storyMonth && <Row key="month" title={t('Your month')} value={storyMonth === todayISO().slice(0, 7) ? t('So far') : monthLabel(storyMonth)} accessory="chevron"
-      className="stats-link month-story" onClick={() => openMonthStory(storyMonth)} />,
-    ...wrapped.map(y => <Row key={y} title={t('Your year')} value={y === thisYear ? t('So far') : String(y)} accessory="chevron"
-      className="stats-link" onClick={() => openWrapped(y)} />),
-  ].filter(Boolean)
-  const statsLinks = linkRows.length > 0 && <>
-    <h4 className="sec">{t('More')}</h4>
-    <div className="sect-b stats-links" data-stats-links>{linkRows}</div>
-  </>
+  // The first photo is still reachable before any workout where day photos are supported.
+  const showPhotos = bodyOn && (workouts.length > 0 || dayPhotosOf(S).length > 0 || serverTakesDayPhotos(photoUser, photoConfig))
 
   return <div className="iv-stats">
     <div className="hdr"><SeasonDeco spot="stats-hdr" /><div><h1>{t('Progress')}</h1><div className="sub">{t('Records & history')}</div></div></div>
@@ -968,6 +948,22 @@ export default function Stats() {
       aria-label={t('All') + ' ' + t('Workouts')} onClick={() => nav('/history')}>
       {t('All')} {t('Workouts')}
     </Button></div>
+
+    <nav className="stats-shortcuts" aria-label={t('Records & history')}>
+      {bodyOn && <Button data-tour="stats-measure" onClick={() => nav('/measurements')}>{t('Body measurements')}</Button>}
+      {showPhotos && <Button onClick={() => nav('/progress-photos')}>{t('Progress photos')}</Button>}
+      <Button onClick={() => jumpToStatsSection('lifts', 'auto')}>{t('Records')}</Button>
+      <Button onClick={() => nav('/journal')}>{t('Journal')}</Button>
+      <Button onClick={() => nav('/tools')}>{t('Tools')}</Button>
+      {workouts.length > 0 && <Button onClick={() => nav('/structural-balance')}>{t('Structural balance')}</Button>}
+      {/* WrappedLayer consumes these existing links and replaces them with /stats. */}
+      {storyMonth && <Button onClick={() => nav(`/stats?month=${storyMonth}`, { replace: true })}>
+        {t('Your month')} · {storyMonth === todayISO().slice(0, 7) ? t('So far') : monthLabel(storyMonth)}
+      </Button>}
+      {wrapped.map(y => <Button key={y} onClick={() => nav(`/stats?wrapped=${y}`, { replace: true })}>
+        {t('Your year')} · {y === thisYear ? t('So far') : y}
+      </Button>)}
+    </nav>
 
     <section className="stats-sect" id="stats-lifts" data-stats-sect="lifts" aria-labelledby="stats-h-lifts">
       <h2 className="stats-sect-h" id="stats-h-lifts">{t('Lifts')}</h2>
@@ -1083,7 +1079,6 @@ export default function Stats() {
     {/* Beginner to Elite for the main lifts (lib/strength-level.js); hidden without a weigh-in. */}
     {workouts.length > 0 && on('strength') && <StrengthLevelsCard S={S} />}
     {!effortOn && timeCard && <ExerciseTimeCard S={S} />}
-    {!bodyOn && statsLinks}
     <section className="stats-sect" id="stats-overview" data-stats-sect="overview" aria-label={t('Overview')}>
     {/* The headline numbers as one divided card: three across, the lifetime total under them at
         full width (a few hundred sessions make a long number). The week streak is not a tile any
@@ -1151,7 +1146,6 @@ export default function Stats() {
       </div>}
       <SeasonDeco spot="stats-web" />
     </div>
-      {statsLinks}
     </section>}
 
     {hasEffortSect && <section className="stats-sect" id="stats-effort" data-stats-sect="effort" aria-labelledby="stats-h-effort">
