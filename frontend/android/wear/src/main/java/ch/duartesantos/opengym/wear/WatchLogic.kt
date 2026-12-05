@@ -101,8 +101,12 @@ object Overview {
         return s.entryIndex >= w.entries.size
     }
 
+    /** The page the end of the workout opens on: SET while the set just logged can be rated, OVERVIEW otherwise; null mid-workout (#1637). */
+    fun endPage(s: SessionState, last: SetRef?): Page? =
+        if (!atEnd(s)) null else if (Effort.canRate(s, last)) Page.SET else Page.OVERVIEW
+
     /** The end of the workout goes to the Overview at once, unless the set just logged can still be rated (#1637). */
-    fun goesToOverview(s: SessionState, last: SetRef?) = atEnd(s) && !Effort.canRate(s, last)
+    fun goesToOverview(s: SessionState, last: SetRef?) = endPage(s, last) == Page.OVERVIEW
 }
 
 /* ---------- ‹ › and fixing a logged set ---------- */

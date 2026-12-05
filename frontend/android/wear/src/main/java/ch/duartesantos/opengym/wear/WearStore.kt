@@ -215,6 +215,8 @@ object WearStore {
     /** The rest's chips: the profile rates effort and the set just done is a work set. */
     fun canRateLast() = Effort.canRate(_state.value, lastLogged.value)
 
+    private fun settleEndPage() { Overview.endPage(_state.value, lastLogged.value)?.let { page.value = it } }
+
     /* ---------- from the phone ---------- */
 
     /**
@@ -522,8 +524,10 @@ object WearStore {
         lastRated.value = null
         lastStep.value = 1
         loadTargets(force = true)
-        // Every set done or passed over: the Overview, where Finish is.
-        if (Overview.goesToOverview(_state.value, lastLogged.value)) page.value = Page.OVERVIEW
+        // No rest runs on the workout's last set, so arm the same 1 s guard before the end panel's chips and Finish button.
+        if (!rested && Overview.endPage(_state.value, lastLogged.value) == Page.SET) touchLock.lock(at)
+        // Every set done or passed over: SET while the last set can be rated, else Overview (#1637).
+        settleEndPage()
         if (heldFor != null && !rested) autoHoldIfDue()
     }
 
@@ -541,7 +545,7 @@ object WearStore {
         Haptics.skip(app)
         noteActivity()
         loadTargets(force = true)
-        if (Overview.goesToOverview(_state.value, lastLogged.value)) page.value = Page.OVERVIEW
+        settleEndPage()
     }
 
     /* ---------- starting: the weigh-in, the 3-2-1, Go! ---------- */
@@ -1009,7 +1013,7 @@ object WearStore {
         if (fix.value != null || _hold.value != null || _holdCountIn.value != null) return
         val s = _state.value
         SessionCore.followTick(s, t.entryIdx, t.setIdx)?.let { nextEi -> picked.remove(entryIndex); picked.remove(nextEi); commit(s.copy(entryIndex = nextEi)); loadTargets(force = true) }
-        if (Overview.goesToOverview(_state.value, lastLogged.value)) page.value = Page.OVERVIEW
+        settleEndPage()
     }
 
     /** The set a running rest follows, and since when (ms): the rest's heart rate goes to it (the Apple Watch's restAfter). */
@@ -1167,7 +1171,7 @@ object WearStore {
                     val es = w.entries.filter { it.id != "d5" }.map { e -> e.copy(sets = e.sets.map { r -> if (e.id == "d4" && r === e.sets.last()) r else r.copy(done = true) }) }
                     commit(st.copy(workout = w.copy(entries = es), entryIndex = 3))
                 }
-                completeSet(); stopRest()
+                completeSet(); stopRest(); touchLock.unlock()
             }
             "media" -> page.value = Page.MEDIA
             "fix" -> { completeSet(); stopRest(); fixLast() }

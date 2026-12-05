@@ -97,11 +97,16 @@ class WatchLogicTest {
         val last = SetRef(0, 0)
         assertTrue("a rated profile and a work set: stay on the done panel", Effort.canRate(rated, last))
         assertFalse(Overview.goesToOverview(rated, last))
+        assertEquals(Page.SET, Overview.endPage(rated, last))
         assertTrue("nothing logged to rate (a skipped last set): the Overview as before", Overview.goesToOverview(rated, null))
+        assertEquals(Page.OVERVIEW, Overview.endPage(rated, null))
         assertTrue("effort off", Overview.goesToOverview(rated.copy(settings = rated.settings.copy(effort = null)), last))
+        assertEquals(Page.OVERVIEW, Overview.endPage(rated.copy(settings = rated.settings.copy(effort = null)), last))
         val warm = rated.copy(workout = rated.workout!!.copy(entries = listOf(entry("bench", listOf(row(done = true, warmup = true))))))
         assertTrue("a warm-up is not rated", Overview.goesToOverview(warm, last))
+        assertEquals(Page.OVERVIEW, Overview.endPage(warm, last))
         assertFalse("mid-workout is never the Overview", Overview.goesToOverview(rated.copy(entryIndex = 0), last))
+        assertNull(Overview.endPage(rated.copy(entryIndex = 0), last))
     }
 
     /* ---------- SetNav, SetFix, Keypad ---------- */
