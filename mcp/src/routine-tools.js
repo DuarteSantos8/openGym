@@ -16,6 +16,7 @@ import { apiConfig, apiFetch, profilePaths } from './api-client.js'
 import { savesOf, WRITE_LIMIT } from './write-tools.js'
 import { createRoutine, updateRoutine, removeRoutine, routineWeekdays, ROUTINE_LIMITS, WEEKDAYS, POLICY_INPUTS } from '../../frontend/src/lib/routine-write.js'
 import { POLICIES_FOR } from '../../frontend/src/lib/progression.js'
+import { FOLDER_MAX } from '../../frontend/src/lib/routine-folders.js'
 
 const MAX_ATTEMPTS = 3
 const fail = (code, message) => Object.assign(new Error(message), { code })
@@ -95,6 +96,10 @@ const exerciseSchema = z.object({
 const weekdaysSchema = z.array(z.enum(WEEKDAYS)).max(7)
 const routinePolicySchema = z.enum([...POLICIES_FOR.reps, 'default']).describe('The routine\'s progression rule for its exercises (get_routine: policy): linear, greyskull, double, steady, triple, undulating, density, ladder or off. default follows the profile\'s. An exercise\'s own policy wins over it.')
 
+// The length is judged on the tidied name (routine-write.js), which answers with a problem to
+// settle; the bound here only keeps a runaway string out.
+const folderSchema = z.string().max(FOLDER_MAX * 3).describe(`The folder Plan lists the routine under, by name (at most ${FOLDER_MAX} characters), e.g. the training block or programme it belongs to. list_routines has the folders in use (\`folders\`) and each routine's own (\`folder\`): give an existing folder's name to file it there (upper and lower case do not matter, it joins the folder as that one is spelled), or a new name to start a folder.`)
+
 export const createRoutineTool = {
   name: 'create_routine',
   description: [
@@ -102,12 +107,14 @@ export const createRoutineTool = {
     'Exercises are matched against the library like log_workout: when a name matches several or none, nothing is saved and `problems` lists candidates to put to the user.',
     'Each exercise starts the way picking it in the app starts it; only what you pass is set on top. For cardio, set numeric targets on that exercise, for example {exercise: "treadmill", minutes: 10, speed: 5, incline: 1}. `minutes` is 1–360 whole minutes; `incline` is 0–40 percent on incline-capable cardio. A note is text only and does not set duration. Do not set these fields on a slot already configured in distance mode; change its mode in the app first. `speed` uses top-level `speed_unit` (`kmh` or `mph`), defaulting to the profile unit. `weekdays` puts it on those days of the weekly plan, next to whatever is planned there already.',
     'Rep ranges and progression: `policy` on the routine or an exercise ("double"), and `reps_min` with `reps` for the range, e.g. {exercise: "bench press", reps_min: 8, reps: 12}. Supersets: the same `superset` label on exercises next to each other. Band exercises: `bands` by the profile\'s band names, never a weight.',
+    'Folders: `folder` files the routine under that name in Plan. When the user keeps related routines in a folder (the same programme or block), put the new one there too, and ask when it is not clear where it belongs. Omitted, it is in no folder.',
     'Call with dry_run: true first when you interpreted anything, show the preview, and save once the user agrees.',
   ].join(' '),
   schema: {
     name: z.string().min(1).max(ROUTINE_LIMITS.maxName),
     exercises: z.array(exerciseSchema).min(1).max(ROUTINE_LIMITS.maxExercises),
     policy: routinePolicySchema.optional(),
+    folder: folderSchema.optional(),
     weekdays: weekdaysSchema.optional().describe('The weekdays to plan it on.'),
     unit: z.enum(['kg', 'lb']).optional().describe('The unit weights are given in; defaults to the profile\'s.'),
     speed_unit: z.enum(['kmh', 'mph']).optional().describe('The unit cardio speed is given in; defaults to the profile speed unit.'),
@@ -123,9 +130,10 @@ export const createRoutineTool = {
 export const updateRoutineTool = {
   name: 'update_routine',
   description: [
-    'Change a routine: rename it, replace its exercise list, append exercises, or move it to other weekdays. Use routine_id from list_routines.',
+    'Change a routine: rename it, replace its exercise list, append exercises, move it to another folder, or move it to other weekdays. Use routine_id from list_routines.',
     '`exercises` is the whole new list in order; an exercise named again keeps everything its slot had (rest, warm-ups, progression, notes) except what you pass. For cardio, set numeric targets on the exercise itself, e.g. {exercise: "treadmill", minutes: 10, speed: 5, incline: 1}. `minutes` is 1–360 whole minutes; `incline` is 0–40 percent when supported. Notes are text only and do not set duration. Do not set these fields on a slot already configured in distance mode; change its mode in the app first. `speed` uses top-level `speed_unit` (`kmh` or `mph`), defaulting to the profile unit. `add_exercises` appends. `weekdays` is every day it should be on (it leaves the others); omit it to leave the schedule alone.',
     'Each exercise takes the same reps_min, policy, superset and bands as in create_routine; `policy` at the top changes the routine\'s own rule.',
+    '`folder` moves it to that folder in Plan (an existing one from list_routines, or a new name) and "" takes it out of its folder; omit it to leave the routine where it is.',
     'Pass expected_revision (from get_routine) when the user confirmed a change against what they saw: if the profile moved since, nothing is saved and you get a conflict to read again.',
   ].join(' '),
   schema: {
@@ -134,6 +142,7 @@ export const updateRoutineTool = {
     exercises: z.array(exerciseSchema).min(1).max(ROUTINE_LIMITS.maxExercises).optional(),
     add_exercises: z.array(exerciseSchema).min(1).max(ROUTINE_LIMITS.maxExercises).optional(),
     policy: routinePolicySchema.optional(),
+    folder: folderSchema.optional().describe(`The folder to move the routine to, as in create_routine (an existing one or a new name, at most ${FOLDER_MAX} characters). "" takes it out of its folder. Omit to leave it where it is.`),
     weekdays: weekdaysSchema.optional(),
     unit: z.enum(['kg', 'lb']).optional(),
     speed_unit: z.enum(['kmh', 'mph']).optional(),
@@ -141,8 +150,8 @@ export const updateRoutineTool = {
     dry_run: z.boolean().optional(),
   },
   handler: async (p, { env = process.env, fetchImpl } = {}) => {
-    if (p.name == null && p.exercises == null && p.add_exercises == null && p.weekdays == null && p.policy == null) {
-      return { saved: false, problems: [{ field: 'routine', problem: 'nothing to change: pass name, exercises, add_exercises, policy or weekdays' }] }
+    if (p.name == null && p.exercises == null && p.add_exercises == null && p.weekdays == null && p.policy == null && p.folder == null) {
+      return { saved: false, problems: [{ field: 'routine', problem: 'nothing to change: pass name, exercises, add_exercises, policy, folder or weekdays' }] }
     }
     return writePlan({
       env, fetchImpl, dryRun: p.dry_run === true, exact: p.expected_revision ?? null,

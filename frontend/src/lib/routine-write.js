@@ -18,6 +18,7 @@ import { clampIncline, inclineFits } from './incline.js'
 import { POLICIES_FOR, policyFor, profileRule } from './progression.js'
 import { normalizeRepRange } from './rep-range.js'
 import { bandsOf, usesBands, MAX_SET_BANDS } from './bands.js'
+import { tidyFolder, foldersOf, FOLDER_MAX } from './routine-folders.js'
 
 const LB_TO_KG = 0.45359237
 export const ROUTINE_LIMITS = { maxExercises: 40, maxSets: 20, maxReps: 100, maxSec: 3600, maxRestSec: 900, maxKg: 2000, maxName: 80, maxNote: 280 }
@@ -235,10 +236,22 @@ function routinePolicy(v, problems) {
   return v
 }
 
+// The folder a routine is filed in (lib/routine-folders.js), as it is stored: the name tidied (a
+// longer one than Plan takes is said, not cut short), and in the spelling of a folder already in
+// use when one matches without case, so "abf" joins "ABF" the way Plan lists them as one. `others`: the routines to match against (not the one being
+// changed, so its own folder can be spelled anew). → { folder } ('' for none), or null after a
+// problem was said.
+function routineFolder(v, others, problems) {
+  if (typeof v !== 'string') { problems.push({ field: 'folder', problem: 'a folder is a name, or "" for no folder' }); return null }
+  const name = tidyFolder(v)
+  if (name.length > FOLDER_MAX) { problems.push({ field: 'folder', problem: `at most ${FOLDER_MAX} characters` }); return null }
+  return { folder: foldersOf(others).find(f => f.toLowerCase() === name.toLowerCase()) || name }
+}
+
 /**
  * A new routine into `S` (mutated). `input`: { name, exercises: [{ exercise, sets?, reps? | seconds?,
  * reps_min?, policy?, superset?, bands?, weight?, rest_sec?, minutes?, speed?, incline?, note? }],
- * policy?, weekdays?, unit?, speed_unit? }. → { routine } or { problems } (S untouched).
+ * policy?, folder?, weekdays?, unit?, speed_unit? }. → { routine } or { problems } (S untouched).
  */
 export function createRoutine(S, input, { id } = {}) {
   const problems = []
@@ -253,8 +266,9 @@ export function createRoutine(S, input, { id } = {}) {
   const ex = slotsOf(S, input?.exercises, null, unit, speedUnit, 'exercises', problems, prog ? { prog } : null)
   const days = input?.weekdays == null ? { days: null } : weekdaysOf(input.weekdays)
   if (days.problem) problems.push({ field: 'weekdays', problem: days.problem })
+  const filed = input?.folder == null ? null : routineFolder(input.folder, S.routines, problems)
   if (problems.length) return { problems }
-  const routine = { id: id || 'mr' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), name, emoji: 'figureStrength', ...(prog ? { prog } : {}), ex }
+  const routine = { id: id || 'mr' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), name, emoji: 'figureStrength', ...(prog ? { prog } : {}), ...(filed?.folder ? { folder: filed.folder } : {}), ex }
   cleanupSg(routine.ex)
   S.routines = [...(S.routines || []), routine]
   if (days.days) placeOnWeekdays(S, routine.id, days.days)
@@ -263,7 +277,8 @@ export function createRoutine(S, input, { id } = {}) {
 
 /**
  * An existing routine changed in `S` (mutated). `patch`: { name?, exercises? (the whole new list),
- * add_exercises? (appended), policy?, weekdays? (the days it is on, all of them), unit?, speed_unit? }.
+ * add_exercises? (appended), policy?, folder? ('' takes it out of its folder), weekdays? (the days
+ * it is on, all of them), unit?, speed_unit? }.
  */
 export function updateRoutine(S, routineId, patch) {
   const i = (S.routines || []).findIndex(r => r && r.id === routineId)
@@ -290,6 +305,13 @@ export function updateRoutine(S, routineId, patch) {
   if ((next.ex || []).length > ROUTINE_LIMITS.maxExercises) problems.push({ field: 'exercises', problem: `at most ${ROUTINE_LIMITS.maxExercises}` })
   const days = patch?.weekdays == null ? { days: null } : weekdaysOf(patch.weekdays)
   if (days.problem) problems.push({ field: 'weekdays', problem: days.problem })
+  if (patch?.folder != null) {
+    const filed = routineFolder(patch.folder, S.routines.filter((_, j) => j !== i), problems)
+    // Out of its folder is the name emptied, not the key taken away: the server puts back a key
+    // that a writer without stamps left out (api/sync-stamps.js keepKeys), so the folder would
+    // return. Every reader takes '' as no folder (folderOf).
+    if (filed && (filed.folder || 'folder' in old)) next.folder = filed.folder
+  }
   if (problems.length) return { problems }
   if (next.ex !== old.ex) { next.ex = next.ex.map(s => ({ ...s })); cleanupSg(next.ex) }
   const routines = [...S.routines]

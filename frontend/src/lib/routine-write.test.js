@@ -244,3 +244,100 @@ describe('bands on a slot (#1371)', () => {
     expect(r.routine.ex[2].bands).toBeUndefined()
   })
 })
+
+describe('folders (#1740)', () => {
+  const filed = () => { const S = base(); S.routines[0].folder = 'ABF'; S.routines.push({ id: 'r2', name: 'Pull', folder: 'Block 2', ex: [] }); return S }
+  const ex = [{ exercise: 'squat' }]
+  test('a new routine is filed under the cleaned name, or under none', () => {
+    const S = base()
+    expect(createRoutine(S, { name: 'A', folder: '  March \n  to\tApril ', exercises: ex }).routine.folder).toBe('March to April')
+    for (const [name, folder] of [['B', undefined], ['C', null], ['D', ''], ['E', '   ']]) {
+      const r = createRoutine(S, { name, folder, exercises: ex })
+      expect(r.problems).toBeUndefined()
+      expect('folder' in r.routine).toBe(false)
+    }
+  })
+  test('a folder in use is joined in its own spelling, whatever the case typed', () => {
+    const S = filed()
+    expect(createRoutine(S, { name: 'A', folder: ' abf ', exercises: ex }).routine.folder).toBe('ABF')
+    expect(createRoutine(S, { name: 'B', folder: 'BLOCK  2', exercises: ex }).routine.folder).toBe('Block 2')
+    expect(createRoutine(S, { name: 'C', folder: 'Block 3', exercises: ex }).routine.folder).toBe('Block 3')
+    expect(updateRoutine(S, 'r2', { folder: 'abf' }).routine.folder).toBe('ABF')
+    // Matched against the names as Plan cleans them, not as they happen to be stored.
+    const odd = base(); odd.routines[0].folder = '  Old   block '
+    expect(createRoutine(odd, { name: 'A', folder: 'old block', exercises: ex }).routine.folder).toBe('Old block')
+  })
+  test('the length is judged after cleaning: 40 goes, 41 is said, nothing is cut short', () => {
+    const S = base()
+    expect(createRoutine(S, { name: 'A', folder: '  ' + 'a'.repeat(40) + '  ', exercises: ex }).routine.folder).toBe('a'.repeat(40))
+    const before = JSON.stringify(S)
+    expect(createRoutine(S, { name: 'B', folder: 'a'.repeat(41), exercises: ex }).problems).toEqual([{ field: 'folder', problem: 'at most 40 characters' }])
+    // Counted the way the app's own field counts (maxLength): 20 of these are 40.
+    expect(createRoutine(base(), { name: 'C', folder: '\u{1F4AA}'.repeat(20), exercises: ex }).problems).toBeUndefined()
+    expect(createRoutine(S, { name: 'D', folder: '\u{1F4AA}'.repeat(21), exercises: ex }).problems.map(p => p.field)).toEqual(['folder'])
+    expect(updateRoutine(S, 'r1', { folder: 'a'.repeat(41) }).problems.map(p => p.field)).toEqual(['folder'])
+    expect(JSON.stringify(S)).toBe(before)
+  })
+  test('anything but text is a problem, not a folder called "5"', () => {
+    const S = filed()
+    const before = JSON.stringify(S)
+    for (const folder of [5, 0, {}, ['ABF'], true, false]) {
+      expect(createRoutine(S, { name: 'A', folder, exercises: ex }).problems.map(p => p.field)).toEqual(['folder'])
+      expect(updateRoutine(S, 'r1', { folder }).problems.map(p => p.field)).toEqual(['folder'])
+    }
+    expect(JSON.stringify(S)).toBe(before)
+  })
+  test('update moves it, and leaves the folder alone when it is not named', () => {
+    const S = filed()
+    expect(updateRoutine(S, 'r1', { folder: 'Block 2' }).routine.folder).toBe('Block 2')
+    expect(S.routines[0].folder).toBe('Block 2')
+    expect(updateRoutine(S, 'r1', { name: 'Push A', exercises: [{ exercise: '0025' }], weekdays: ['monday'] }).routine.folder).toBe('Block 2')
+    expect(updateRoutine(S, 'r1', { folder: null, name: 'Push B' }).routine.folder).toBe('Block 2')
+    // The rest of the routine is as it was.
+    const was = structuredClone(S.routines[0])
+    expect(updateRoutine(S, 'r1', { folder: 'New' }).routine).toEqual({ ...was, folder: 'New' })
+  })
+  test('a folder goes with whatever else the same call sets', () => {
+    const S = filed()
+    const made = createRoutine(S, { name: 'Legs', folder: 'abf', policy: 'double', weekdays: ['tuesday'], exercises: ex }, { id: 'n1' })
+    expect(made.routine).toMatchObject({ folder: 'ABF', prog: 'double' })
+    expect(S.week[2]).toEqual(['n1'])
+    let r = updateRoutine(S, 'r2', { folder: 'New block', weekdays: ['friday'], exercises: [{ exercise: 'squat', sets: 4 }] })
+    expect(r.routine).toMatchObject({ folder: 'New block', ex: [{ id: '0043', sets: 4 }] })
+    expect(S.week[5]).toEqual(['r2'])
+    r = updateRoutine(S, 'r2', { folder: 'ABF', add_exercises: [{ exercise: 'plank', seconds: 30 }], policy: 'linear' })
+    expect(r.routine).toMatchObject({ folder: 'ABF', prog: 'linear' })
+    expect(r.routine.ex).toHaveLength(2)
+    r = updateRoutine(S, 'r2', { folder: '', name: 'Pull B', weekdays: [] })
+    expect(r.routine).toMatchObject({ folder: '', name: 'Pull B' })
+    expect(S.week[5]).toBeUndefined()
+  })
+  test('"" takes it out of its folder by emptying the name, since the server would put a missing key back', () => {
+    const S = filed()
+    const r = updateRoutine(S, 'r1', { folder: '' })
+    expect(r.problems).toBeUndefined()
+    expect(S.routines[0].folder).toBe('')
+    expect('folder' in S.routines[0]).toBe(true)
+    expect(updateRoutine(S, 'r2', { folder: '   ' }).routine.folder).toBe('')
+    // A routine that was in none gets no key for it.
+    const loose = base()
+    expect('folder' in updateRoutine(loose, 'r1', { folder: '' }).routine).toBe(false)
+    // And an emptied name is not a folder to join.
+    expect(createRoutine(S, { name: 'A', folder: 'abf', exercises: ex }).routine.folder).toBe('abf')
+  })
+  test('a routine alone in its folder can have it spelled anew; with company the folder keeps its spelling', () => {
+    const S = filed()
+    expect(updateRoutine(S, 'r1', { folder: 'Abf' }).routine.folder).toBe('Abf')
+    S.routines.push({ id: 'r3', name: 'Legs', folder: 'Abf', ex: [] })
+    expect(updateRoutine(S, 'r1', { folder: 'ABF' }).routine.folder).toBe('Abf')
+    // Wherever it sits in the list: r2 is alone in Block 2, r3 has r1 for company.
+    expect(updateRoutine(S, 'r2', { folder: 'BLOCK 2' }).routine.folder).toBe('BLOCK 2')
+    expect(updateRoutine(S, 'r3', { folder: 'abf' }).routine.folder).toBe('Abf')
+  })
+  test('a folder problem comes with the others, and nothing is changed', () => {
+    const S = filed()
+    const before = JSON.stringify(S)
+    expect(updateRoutine(S, 'r1', { name: 'Pull', folder: 7 }).problems.map(p => p.field)).toEqual(['name', 'folder'])
+    expect(JSON.stringify(S)).toBe(before)
+  })
+})

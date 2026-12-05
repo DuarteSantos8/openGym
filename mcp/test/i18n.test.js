@@ -21,6 +21,11 @@ describe('MCP localization', () => {
 
     expect(localeCode()).toBe('it')
     expect(TOOLS.find(tool => tool.name === 'list_routines').description).toContain('Elenca le schede')
+    for (const name of ['list_routines', 'get_routine']) {
+      expect(TOOLS.find(tool => tool.name === name).description).toContain('`folder`')
+      expect(TOOLS.find(tool => tool.name === name).description).toContain('cartella')
+    }
+    expect(TOOLS.find(tool => tool.name === 'list_routines').description).toContain('`folders`')
     expect(TOOLS.find(tool => tool.name === 'list_workouts').schema.from.description).toContain('Data iniziale')
     expect(TOOLS.find(tool => tool.name === 'get_week_plan').name).toBe('get_week_plan')
     const weekDescription = TOOLS.find(tool => tool.name === 'get_week_plan').description
@@ -66,7 +71,7 @@ describe('MCP localization', () => {
       'get_workout', 'get_bodyweight', 'get_measurements', 'estimate_1rm', 'muscle_balance', 'get_programme', 'search_exercises'
     ])
     expect(TOOLS.find(tool => tool.name === 'list_routines').description).toBe(
-      "List the workout routines saved in the user's openGym profile (the same list the Plan screen shows). Each routine is a named set of exercises with set/rep targets. Use this to discover the plan structure before diving into a specific routine or today's workout."
+      "List the workout routines saved in the user's openGym profile (the same list the Plan screen shows). Each routine is a named set of exercises with set/rep targets, with the `folder` Plan lists it under (null when it is in none); `folders` names the folders in use, in Plan's order. Use this to discover the plan structure before diving into a specific routine or today's workout."
     )
     expect(TOOLS.find(tool => tool.name === 'get_week_plan').description).toContain('the first undone one is today')
     expect(Object.keys(TOOLS.find(tool => tool.name === 'list_workouts').schema)).toEqual(['from', 'to', 'limit'])
