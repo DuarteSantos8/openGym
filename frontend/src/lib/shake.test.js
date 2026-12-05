@@ -99,7 +99,7 @@ describe('the motion sensor', () => {
   })
 })
 
-// The level (lib/bubble-level.js): the angle between the screen and the floor, from gravity.
+// The level (lib/bubble-level.ts): the angle between the screen and the floor, from gravity.
 describe('tiltFromMotion', () => {
   const g = (x, y, z) => ({ accelerationIncludingGravity: { x, y, z } })
 

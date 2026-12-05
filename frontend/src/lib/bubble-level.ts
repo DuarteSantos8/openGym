@@ -7,12 +7,12 @@
 import { askMotion, hasMotion, watchTilt } from './shake.js'
 
 /** Ask for the motion sensor. Must be called from a tap on iOS, which is where the prompt lives. */
-export const checkMotionPermission = askMotion
+export const checkMotionPermission: () => Promise<boolean> = askMotion
 
 /** Whether this device has a motion sensor the page can read at all. */
-export const isLevelSupported = hasMotion
+export const isLevelSupported: () => boolean = hasMotion
 
 /** Calls `onAngle(deg)` for each reading until the returned function is called. */
-export function watchLevel(onAngle) {
+export function watchLevel(onAngle: (deg: number) => void): () => void {
   return watchTilt(onAngle)
 }

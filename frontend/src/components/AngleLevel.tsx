@@ -2,32 +2,51 @@
 // hand that rises from flat (0°) to upright (90°), so the incline can be read and matched without
 // a separate inclinometer. Opened from the exercise's ⋯ menu (views/Workout.jsx).
 //
-// The reading is the angle between the screen and the floor (lib/bubble-level.js), not a compass
+// The reading is the angle between the screen and the floor (lib/bubble-level.ts), not a compass
 // heading: lay the phone on the bench, along the incline, and the number is the bench's angle.
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useState } from 'react'
+import type { ComponentType, ReactNode } from 'react'
 import { t } from '../lib/i18n.js'
 import { useUI } from '../store/useUI.js'
-import { checkMotionPermission, isLevelSupported, watchLevel } from '../lib/bubble-level.js'
-import { Button } from './ui.jsx'
+import { checkMotionPermission, isLevelSupported, watchLevel } from '../lib/bubble-level.ts'
+import { Button as RawButton } from './ui.jsx'
 
-// A device that never answers: desktop browsers expose the motion API but have no sensor behind it.
+// ui.jsx is still untyped JavaScript: give the one shape this sheet uses a type, so the
+// component can be checked without pulling the whole UI kit into TypeScript first.
+const Button = RawButton as ComponentType<{
+  variant?: string
+  onClick?: () => void
+  children?: ReactNode
+}>
+
+// A device that never answers, or stops answering: desktop browsers expose the motion API but have
+// no sensor behind it, and a sensor that goes quiet must not leave the last angle on screen.
 const SILENT_MS = 2500
 const TICKS = [0, 15, 30, 45, 60, 75, 90]
 
-export function AngleLevelSheet({ title, close }) {
+interface AngleLevelSheetProps {
+  title: string
+  close: () => void
+}
+
+export function AngleLevelSheet({ title, close }: AngleLevelSheetProps) {
   const supported = isLevelSupported()
-  const [angle, setAngle] = useState(null)
+  const [angle, setAngle] = useState<number | null>(null)
   const [silent, setSilent] = useState(false)
-  const heard = useRef(false)
 
   useEffect(() => {
     if (!supported) return
-    const stop = watchLevel(deg => {
-      heard.current = true
+    let timer: ReturnType<typeof setTimeout> | undefined
+    // No reading for a while: clear the angle and say so. Reset after every usable reading, so a
+    // sensor that stops mid-session is reported too, not only one that never answered.
+    const silence = () => { setAngle(null); setSilent(true) }
+    const heard = () => {
       setSilent(false)
-      setAngle(deg)
-    })
-    const timer = setTimeout(() => { if (!heard.current) setSilent(true) }, SILENT_MS)
+      clearTimeout(timer)
+      timer = setTimeout(silence, SILENT_MS)
+    }
+    const stop = watchLevel(deg => { setAngle(deg); heard() })
+    timer = setTimeout(silence, SILENT_MS)
     return () => { stop(); clearTimeout(timer) }
   }, [supported])
 
@@ -65,7 +84,7 @@ export function AngleLevelSheet({ title, close }) {
 }
 
 /** Opens the level in a sheet, after asking for the sensor from the tap that got here. */
-export async function angleLevelSheet(title) {
+export async function angleLevelSheet(title: string): Promise<void> {
   if (!isLevelSupported()) {
     useUI.getState().toast(t('No motion sensor on this device'))
     return
@@ -75,5 +94,5 @@ export async function angleLevelSheet(title) {
     useUI.getState().toast(t('Allow motion sensors to use the level'))
     return
   }
-  useUI.getState().openSheet(close => <AngleLevelSheet title={title} close={close} />)
+  useUI.getState().openSheet((close: () => void) => <AngleLevelSheet title={title} close={close} />)
 }
