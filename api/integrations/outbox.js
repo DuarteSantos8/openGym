@@ -69,10 +69,11 @@ export function createBuckets({ now = Date.now, maxKeys = 5000 } = {}) {
 const okKey = k => typeof k === 'string' && k.length > 0 && k.length <= 200;
 
 export function createOutbox({ file, deliver, rateOf = () => [], onSettled = () => {}, now = Date.now, random = Math.random, concurrency = 2 }) {
-  let st = { jobs: [], done: {}, failed: [] };
+  let st = { jobs: [], done: {}, failed: [], rev: 0 };
   try {
     const d = JSON.parse(fs.readFileSync(file, 'utf8'));
     if (d && typeof d === 'object') {
+      st.rev = typeof d.rev === 'number' && Number.isFinite(d.rev) && d.rev > 0 ? d.rev : 0;
       st.jobs = Array.isArray(d.jobs) ? d.jobs.filter(j => j && okKey(j.key)).slice(0, MAX_JOBS) : [];
       st.done = d.done && typeof d.done === 'object' && !Array.isArray(d.done) ? d.done : {};
       st.failed = Array.isArray(d.failed) ? d.failed.filter(j => j && okKey(j.key)).slice(-FAILED_MAX) : [];
@@ -117,6 +118,8 @@ export function createOutbox({ file, deliver, rateOf = () => [], onSettled = () 
     // runOne lets it go without marking it delivered.
     st.jobs = jobs;
     if (types.length) st.failed = st.failed.filter(j => !moot(j));
+    // The highest revision queued (index.js), kept across restarts.
+    if (typeof job.revision === 'number' && Number.isFinite(job.revision) && job.revision > st.rev) st.rev = job.revision;
     st.jobs.push({
       id: job.id, key: job.key, uid: job.uid, conn: job.conn, provider: job.provider, ev: job.ev,
       ...(subject ? { subject } : {}),
@@ -193,6 +196,8 @@ export function createOutbox({ file, deliver, rateOf = () => [], onSettled = () 
   return {
     enqueue,
     run,
+    /** The highest `revision` a queued job carried, 0 when none did. */
+    lastRevision: () => st.rev,
     start(everyMs = 5000) { if (!timer) { timer = setInterval(run, everyMs); timer.unref?.(); } soon(); },
     stop() { clearInterval(timer); clearTimeout(kick); timer = null; kick = null; },
     /** The connection's failed jobs, queued again from attempt 0. Answers how many. */

@@ -388,9 +388,12 @@ test('workout.updated: a logged workout whose delivered content changed, once pe
   // would have been a duplicate of the earlier delivery).
   assert.deepEqual(ids(atRev(b, v(6, ex(60)), { now: NOW })), ['workout.updated:w1:r6']);
   // A custom exercise renamed: the names the receiver gets changed, the workout itself did not.
-  const cx = name => ({ customEx: [{ id: 'cx1', name }] });
+  // The app keeps the name in `n` (sheets.jsx).
+  const cx = n => ({ customEx: [{ id: 'cx1', n, custom: true }] });
   const withCx = (rev, name) => v(rev, { entries: [{ id: 'cx1', sets: [{ w: 10, r: 10, done: true }] }] }, cx(name));
-  assert.deepEqual(ids(atRev(withCx(7, 'Band pull-apart'), withCx(8, 'Band pull-aparts'), { now: NOW })), ['workout.updated:w1:r8']);
+  evs = atRev(withCx(7, 'Band pull-apart'), withCx(8, 'Band pull-aparts'), { now: NOW });
+  assert.deepEqual(ids(evs), ['workout.updated:w1:r8']);
+  assert.equal(eventData(evs[0], withCx(8, 'Band pull-aparts')).workout.exercises[0].name, 'Band pull-aparts');
   // Editing old history is not news.
   const old = (rev, w) => ({ _rev: rev, workouts: [W('o1', RECENT_MS + 86400_000, ex(w))] });
   assert.deepEqual(ids(atRev(old(1, 60), old(2, 65), { now: NOW })), []);
@@ -436,6 +439,16 @@ test('workout.deleted, and a deleted workout that comes back is an update', () =
   const reset = { resetAt: NOW - 500, resetIds: { workouts: ['w1'] } };
   assert.deepEqual(ids(atRev(there(4), { _rev: 5, workouts: [], ...reset }, { now: NOW })), ['workout.deleted:w1:r5']);
   assert.deepEqual(ids(atRev(there(4, { resetAt: NOW - 500 }), { _rev: 5, workouts: [], ...reset }, { now: NOW })), []);
+  // A backup restored after the reset brings the workout back with no deletion of its own on
+  // record: an update, not a second finished. A workout the reset never had is still finished.
+  const afterReset = { unit: 'kg', _rev: 5, workouts: [], ...reset };
+  const restored = { ...there(6, reset), workouts: [W('w1', 3600_000), W('w2', 1800_000)] };
+  assert.deepEqual(ids(atRev(afterReset, restored, { now: NOW })), ['workout.updated:w1:r6', 'workout.finished:w2']);
+  // Reopen takes the workout out of the log with a deletion stamp like any removal, but the
+  // running workout pushed with it is that same one: no deletion.
+  const reopenedDoc = { unit: 'kg', _rev: 9, workouts: [], deleted: { workouts: { w1: NOW } } };
+  assert.deepEqual(ids(atRev(there(8), reopenedDoc, { now: NOW, active: { id: 'w1', start: NOW - 7200_000, reopenedAt: NOW } })), []);
+  assert.deepEqual(ids(atRev(there(8), reopenedDoc, { now: NOW, active: { id: 'other', start: NOW } })), ['workout.deleted:w1:r9', 'workout.started:other']);
 });
 
 test('updates and deletions are not capped and do not crowd out what is new', () => {
@@ -639,35 +652,64 @@ test('a workout moved to before the connection was made: its correction and its 
   r.hub.stop();
 });
 
-test('a finished workout reopened and finished again is sent as an update', async () => {
-  // Reopen (lib/forgotten-workout.js applyReopen) takes the saved workout out of the log with no
-  // deletion on record, and finishing it again brings back the same id: a workout.finished that
-  // was sent already. A sync in between must not cost the receiver the longer version.
+test('a finished workout reopened and finished again is sent as an update, with no deletion and no second record', async () => {
+  // Reopen (lib/forgotten-workout.js applyReopen) takes the saved workout out of the log, and
+  // finishing it again brings back the same id. The app records the removal like any other
+  // (sync-merge.js stampDeletions) and pushes the running workout with it; a writer that does
+  // not stamp removals sends neither. Either way the receiver gets the longer version as an
+  // update, never a deletion while it runs again, and the records it set only once.
+  for (const app of [true, false]) {
+    const r = hubRig();
+    const all = ['workout.finished', 'workout.pr', 'workout.updated', 'workout.deleted'];
+    r.hub.connect('u1', 'webhook', { url: 'https://hooks.example.com/all', events: all });
+    r.hub.connect('u1', 'webhook', { url: 'https://hooks.example.com/finished-only', events: ['workout.finished'] });
+    r.hub.connect('u1', 'webhook', { url: 'https://hooks.example.com/updates-only', events: ['workout.updated', 'workout.deleted'] });
+    r.tick(60000);
+    const set = (weight, reps) => ({ weight, reps, done: true });
+    const finished = (sets, extra = {}) => ({ unit: 'kg', workouts: [W('w1', -120000, { entries: [{ exId: '0025', sets }], ...extra })] });
+    const first = finished([set(60, 8)]);
+    assert.equal(r.hub.onStateWrite('u1', { workouts: [] }, first), 2);
+    await r.hub._outbox().run();
+    const running = { id: 'w1', start: NOW - 3600_000, reopenedAt: NOW + 60000 };
+    const reopened = { unit: 'kg', workouts: [], ...(app ? { deleted: { workouts: { w1: NOW + 60000 } } } : {}) };
+    assert.equal(r.hub.onStateWrite('u1', first, reopened, app ? { active: running } : {}), 0, 'reopening is no deletion');
+    r.tick(1000);
+    // Finished again with a record it did not have the first time.
+    const again = finished([set(60, 8), set(62.5, 8)], { prs: ['0025'] });
+    if (app) again.deleted = { workouts: { w1: -(NOW + 61000) } };
+    assert.equal(r.hub.onStateWrite('u1', reopened, again), app ? 2 : 1, app ? 'both webhooks that take updates' : 'the webhook that was sent the finish');
+    await r.hub._outbox().run();
+    assert.deepEqual(r.calls.map(c => `${c.url} ${c.headers['X-OpenGym-Event']}`).sort(), [
+      'https://hooks.example.com/all workout.finished',
+      'https://hooks.example.com/all workout.updated',
+      'https://hooks.example.com/finished-only workout.finished',
+      // Only the deletion stamp tells a webhook that never got the finish that this is not new.
+      ...(app ? ['https://hooks.example.com/updates-only workout.updated'] : []),
+    ], app ? 'the app' : 'a writer that does not stamp');
+    const sent = type => JSON.parse(r.calls.find(c => c.url.endsWith('/all') && c.headers['X-OpenGym-Event'] === type).body);
+    const update = sent('workout.updated');
+    assert.equal(update.data.workout.totals.sets, 2);
+    assert.deepEqual(update.data.workout.records.map(x => x.id), ['0025'], 'the update carries the record');
+    assert.ok(update.data.workout.revision > sent('workout.finished').data.workout.revision, 'a higher revision than the first finish');
+    r.hub.stop();
+  }
+});
+
+test('revisions never go back, not even across a restart with the clock set back', () => {
   const r = hubRig();
   r.hub.connect('u1', 'webhook', { url: 'https://hooks.example.com/all', events: ['workout.finished', 'workout.updated'] });
-  r.hub.connect('u1', 'webhook', { url: 'https://hooks.example.com/finished-only', events: ['workout.finished'] });
-  r.tick(60000);
-  const set = (weight, reps) => ({ weight, reps, done: true });
-  const finished = sets => ({ unit: 'kg', workouts: [W('w1', -120000, { entries: [{ exId: '0025', sets }] })] });
-  const first = finished([set(60, 8)]);
-  assert.equal(r.hub.onStateWrite('u1', { workouts: [] }, first), 2);
-  await r.hub._outbox().run();
-  const reopened = { unit: 'kg', workouts: [], active: { id: 'w1', start: NOW - 3600_000 } };
-  assert.equal(r.hub.onStateWrite('u1', first, reopened), 0, 'reopening is no deletion');
-  r.tick(1000);
-  assert.equal(r.hub.onStateWrite('u1', reopened, finished([set(60, 8), set(60, 8)])), 1, 'only the webhook that takes updates');
-  await r.hub._outbox().run();
-  assert.deepEqual(r.calls.map(c => `${c.url} ${c.headers['X-OpenGym-Event']}`).sort(), [
-    'https://hooks.example.com/all workout.finished',
-    'https://hooks.example.com/all workout.updated',
-    'https://hooks.example.com/finished-only workout.finished',
-  ]);
-  const sent = type => JSON.parse(r.calls.find(c => c.url.endsWith('/all') && c.headers['X-OpenGym-Event'] === type).body);
-  const update = sent('workout.updated');
-  const firstSent = sent('workout.finished');
-  assert.equal(update.data.workout.totals.sets, 2);
-  assert.ok(update.data.workout.revision > firstSent.data.workout.revision, 'a higher revision than the first finish');
+  r.tick(3600_000);
+  const doc = sets => ({ unit: 'kg', workouts: [W('w1', -120000, { entries: [{ id: '0025', sets: Array.from({ length: sets }, () => ({ w: 60, r: 8, done: true })) }] })] });
+  r.hub.onStateWrite('u1', { workouts: [] }, doc(1));
+  r.hub.onStateWrite('u1', doc(1), doc(2));
+  const last = r.hub._outbox().lastRevision();
+  assert.ok(last >= NOW + 3600_000, 'the server clock');
   r.hub.stop();
+  // The same data directory, the clock half an hour behind (still after the webhook was added).
+  const later = createIntegrations({ dataDir: r.dataDir, secret: SECRET, env: { INTEGRATIONS: 'webhook' }, transport: async () => ({ status: 200, headers: {} }), now: () => NOW + 1800_000 });
+  later.onStateWrite('u1', doc(2), doc(3));
+  assert.ok(later._outbox().lastRevision() > last, 'above the last one queued before the restart');
+  later.stop();
 });
 
 test('each webhook\'s events are capped after picking what it asked for', async () => {

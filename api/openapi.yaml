@@ -6225,12 +6225,13 @@ components:
         `workout.started`: the workout running on a device reached the server, once per workout
         (since v1.4.6; only within six hours of its start). `workout.finished`: a workout reached the server (from any device). `workout.pr`: that
         workout set personal records. `weighin.logged`: a new or changed weigh-in.
-        `workout.updated`: a workout already sent changed (its sets, note or times edited, an
-        exercise in it renamed, or it was deleted and is back), once per version.
-        `workout.deleted`: a workout was deleted (or wiped by Reset everything). Workout payloads
-        carry `revision`, an increasing number from the server clock, for the receiver to ignore
-        an older version that arrives late. Only events from the last seven days that happened
-        after the connection was made are sent (for an update or deletion, the change).
+        `workout.updated`: a workout changed (its sets, note or times edited, an exercise in it
+        renamed, or it was deleted and is back), once per version; it can be a workout from
+        before the connection was made, so treat an unknown id as new. `workout.deleted`: a
+        workout was deleted (or wiped by Reset everything). Workout payloads carry `revision`, an
+        increasing number from the server clock, for the receiver to ignore an older version that
+        arrives late. Only workouts from the last seven days are sent, and only events that
+        happened after the connection was made (for an update or deletion, the change).
 
     IntegrationConnection:
       type: object

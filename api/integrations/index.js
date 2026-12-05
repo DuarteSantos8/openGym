@@ -264,8 +264,9 @@ export function createIntegrations({ dataDir, secret, env = process.env, now = D
       const conns = store.list(uid).filter(r => providers[r.provider] && !r.paused);
       if (!conns.length) return 0;
       // The revision receivers order versions by: the server clock, never back from the last one.
-      // Not the document's `_rev`, which a restored backup takes back (events.js).
-      lastRevision = Math.max(now(), lastRevision + 1);
+      // Not the document's `_rev`, which a restored backup takes back (events.js). The last one
+      // queued is kept with the outbox, so a restart with the clock set back cannot go below it.
+      lastRevision = Math.max(now(), lastRevision + 1, outbox.lastRevision() + 1);
       const evs = detectEvents(prev, next, { now: now(), active: running, revision: lastRevision, cap: false });
       let n = 0;
       const send = (c, ev) => {
@@ -275,6 +276,7 @@ export function createIntegrations({ dataDir, secret, env = process.env, now = D
         const r = outbox.enqueue({
           id: eid, key: `${c.provider}:${uid}:${c.id}:${ev.type}:${ev.entity}`, uid, conn: c.id, provider: c.provider, ev: ev.type,
           ...(versioned ? { subject: String(ev.data.id).slice(0, 80), supersedes: VERSIONED } : {}),
+          ...(ev.revision != null ? { revision: ev.revision } : {}),
           payload: envelope({ id: eid, type: ev.type, data: eventData(ev, next), at: ev.createdAt ?? ev.at }),
         });
         if (r === 'queued') n++;
@@ -286,14 +288,19 @@ export function createIntegrations({ dataDir, secret, env = process.env, now = D
         // update or deletion counts from when the change reached the server, so a workout moved
         // to before the connection is still corrected (and removed) at the receiver.
         const mine = capEvents(evs.filter(ev => c.events.includes(ev.type) && (ev.createdAt ?? ev.at) >= c.createdAt));
+        const again = new Set();
         for (const ev of mine) {
-          // A workout finished again under an id this connection was already sent: Reopen
-          // (applyReopen) takes the saved one out of the log with no deletion on record, so it
-          // looks new. To a receiver that takes updates it is the next version of that workout.
-          // Only the earlier finished delivery says so: a webhook that takes updates but not
-          // workout.finished cannot be told this from a new workout (docs/INTEGRATIONS.md).
-          if (send(c, ev) === 'duplicate' && ev.type === 'workout.finished' && c.events.includes('workout.updated')) {
-            send(c, { ...ev, type: 'workout.updated', entity: `${ev.entity}:r${ev.revision}`, createdAt: now() });
+          // Its records went out with the first finish; the update below carries them.
+          if (ev.type === 'workout.pr' && again.has(ev.entity)) continue;
+          // A workout finished again under an id this connection was already sent, with no
+          // deletion on record to say it was gone (the app's Reopen records one, and events.js
+          // then calls it an update; a writer that does not stamp removals does not). To a
+          // receiver that takes updates it is the next version of that workout. Only the earlier
+          // finished delivery says so: a webhook that takes updates but not workout.finished
+          // cannot be told this from a new workout (docs/INTEGRATIONS.md).
+          if (send(c, ev) === 'duplicate' && ev.type === 'workout.finished') {
+            again.add(ev.entity);
+            if (c.events.includes('workout.updated')) send(c, { ...ev, type: 'workout.updated', entity: `${ev.entity}:r${ev.revision}`, createdAt: now() });
           }
         }
       }

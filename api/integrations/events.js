@@ -12,15 +12,18 @@
  *   workout.updated   a workout both documents have whose payload (what a receiver gets) differs:
  *                     its sets edited, its note corrected, an exercise in it renamed. Bookkeeping
  *                     alone (`_ts`, `_f`) or a set that is not done changes nothing a receiver
- *                     sees, so it is no update. A workout that was deleted and is back (Undo, or
- *                     the sync putting it back) is one too: its workout.finished went out before
+ *                     sees, so it is no update. A workout that was deleted and is back (Undo, the
+ *                     sync putting it back, a backup restored after "Reset everything", or a
+ *                     reopened workout finished again) is one too: its workout.finished went out
+ *                     before
  *   workout.deleted   a workout the old document had, gone from the new one with a deletion this
  *                     write recorded (a `deleted.workouts` stamp that is positive and new or
  *                     changed), or taken by a newer "Reset everything" (`resetAt` moved; it
  *                     records what it wiped in `resetIds`, not `deleted`). Merely missing, from a
- *                     partial document, is not, and neither is a workout Reopen took out of the
- *                     log: deletion records never shrink (sync-stamps.js), so the stamp of an
- *                     earlier deletion it was brought back from (Undo) is still there
+ *                     partial document, is not. Nor is a stamp left from an earlier deletion it
+ *                     was brought back from (deletion records never shrink, sync-stamps.js), nor
+ *                     Reopen: it takes the workout out of the log with a deletion stamp like any
+ *                     removal, but the device's running workout (`active`) is that same workout
  *
  * A workout whose new time is outside the window but whose old one was inside (its date moved
  * back) still gets its update: the receiver has it on the old date otherwise.
@@ -33,7 +36,8 @@
  * has (the outbox does not promise order: a retry waits).
  *
  * MAX_PER_WRITE caps the other kinds only (capEvents). Updates and deletions are bounded by
- * RECENT_MS already, and one dropped would never be sent; the outbox's own bounds still hold.
+ * RECENT_MS already, and one dropped would never be sent; the outbox's own bounds (queue size,
+ * payload size) still hold.
  *
  * Only what is recent counts (RECENT_MS, by the entry's own time): a backup restored over the
  * profile, a first sync of a phone that trained offline for months, or an import from another
@@ -93,7 +97,12 @@ export function detectEvents(prev, next, { now = Date.now(), active = null, revi
   const before = new Set(prevById.keys());
   const rev = revision;
   const wasDeleted = deletedWorkouts(prev);
+  // What an earlier "Reset everything" wiped: such a workout coming back (a backup restored over
+  // the profile) was sent, and deleted, before.
+  const wasReset = new Set(isMap(prev?.resetIds) && Array.isArray(prev.resetIds.workouts) ? prev.resetIds.workouts.map(String) : []);
   const a = active && typeof active === 'object' && !Array.isArray(active) ? active : null;
+  // Reopen: the device's running workout is a saved one it took out of the log to carry on.
+  const reopened = a && a.id != null && !a.editingWorkoutId ? String(a.id) : null;
   // Not an old workout opened to edit, nor one typed in after the fact (backfill), nor one that
   // is already in the log (finished on this push, or reopened).
   if (a && a.id != null && !a.editingWorkoutId && !a.backfill
@@ -119,7 +128,7 @@ export function detectEvents(prev, next, { now = Date.now(), active = null, revi
       }
       continue;
     }
-    if (has(wasDeleted, id)) {
+    if (has(wasDeleted, id) || wasReset.has(id)) {
       out.push({ type: 'workout.updated', entity: `${entity}:r${rev}`, at, createdAt: now, revision: rev, data: w });
       continue;
     }
@@ -129,7 +138,7 @@ export function detectEvents(prev, next, { now = Date.now(), active = null, revi
   const nowDeleted = deletedWorkouts(next);
   const reset = (num(next?.resetAt) || 0) > (num(prev?.resetAt) || 0);
   for (const [id, w] of prevById) {
-    if (nextIds.has(id) || !(reset || newlyDeleted(wasDeleted, nowDeleted, id))) continue;
+    if (nextIds.has(id) || id === reopened || !(reset || newlyDeleted(wasDeleted, nowDeleted, id))) continue;
     const at = workoutTime(w);
     if (!recent(at, now)) continue;
     out.push({ type: 'workout.deleted', entity: `${id.slice(0, 80)}:r${rev}`, at, createdAt: now, revision: rev, data: w });
@@ -154,7 +163,8 @@ const NOTE_MAX = 500;
 
 function exerciseName(id, doc) {
   const own = list(doc?.customEx).find(c => String(c.id) === String(id));
-  return text(own?.name, NAME_MAX) || text(libraryName(String(id)), NAME_MAX) || String(id).slice(0, NAME_MAX);
+  // The app keeps a custom exercise's name in `n` (sheets.jsx); `name` is read as calendar.js does.
+  return text(own?.n, NAME_MAX) || text(own?.name, NAME_MAX) || text(libraryName(String(id)), NAME_MAX) || String(id).slice(0, NAME_MAX);
 }
 
 const isWarmup = s => (s?.phase != null && s.phase !== '' ? s.phase === 'warmup' : s?.warmup === true);
