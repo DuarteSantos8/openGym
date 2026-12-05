@@ -45,6 +45,22 @@ export const isArchive = name => {
   return !!n && (n === 'archive' || n === String(t('Archive')).toLowerCase())
 }
 
+// The Start screen's folders still fold (views/Workout.jsx OtherRoutines); this device remembers how.
+const KEY = 'og_plan_folders'
+function readOpen() {
+  try { const v = JSON.parse(localStorage.getItem(KEY) || '{}'); return v && typeof v === 'object' && !Array.isArray(v) ? v : {} } catch (e) { return {} }
+}
+/** Whether a folder shows its routines on this device: as last left, else open (the archive folded). */
+export function folderOpen(name, saved = readOpen()) {
+  const k = cleanFolder(name).toLowerCase()
+  return typeof saved[k] === 'boolean' ? saved[k] : !isArchive(name)
+}
+export function setFolderOpen(name, open) {
+  const saved = readOpen()
+  saved[cleanFolder(name).toLowerCase()] = !!open
+  try { localStorage.setItem(KEY, JSON.stringify(saved)) } catch (e) { /* not remembered then */ }
+}
+
 // The synced folder list, S.routineFolders = [{ name, current? }]: the order, the current plan and
 // the empty folders. Routines stay the one source of truth for what is in a folder and what is
 // archived (r.archived === true). These work on a state draft `s`, like the store's set().

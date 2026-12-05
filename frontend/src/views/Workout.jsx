@@ -1,5 +1,5 @@
 import { Fragment, useEffect, useId, useRef, useState } from 'react'
-import { groupRoutines, isArchive, activeRoutines } from '../lib/routine-folders.js'
+import { groupRoutines, folderOpen, setFolderOpen, activeRoutines } from '../lib/routine-folders.js'
 import SwipeCards from '../components/SwipeCards.jsx'
 import SwipeRow from '../components/SwipeRow.jsx'
 import { useNavigate } from 'react-router-dom'
@@ -108,10 +108,11 @@ const HOLD_KEY_GRACE_MS = 1500
 
 /* ---------- start chooser (no active workout) ---------- */
 // The routines not on today, under their folders the way Plan shows them (#1347): two "Leg Day"s
-// in different blocks are told apart. A folder folds away here; the Archive starts folded.
+// in different blocks are told apart. A folder folds away here, as this device last left it
+// (lib/routine-folders.js folderOpen); the Archive starts folded.
 function OtherRoutines({ routines }) {
   const [openFolders, setOpenFolders] = useState({})
-  const toggle = (f, open) => setOpenFolders(o => ({ ...o, [f.toLowerCase()]: open }))
+  const toggle = (f, open) => { setFolderOpen(f, open); setOpenFolders(o => ({ ...o, [f.toLowerCase()]: open })) }
   const rows = list => <div className="list">{list.map(r => <div key={r.id} className="item" onClick={() => startOrPreview([r.id])}>
     <RoutineTile r={r} />
     <div className="grow"><div className="tt">{r.name}</div><div className="ss">{exCount(r.ex.length)}</div></div>
@@ -120,7 +121,7 @@ function OtherRoutines({ routines }) {
     {groupRoutines(routines).map(g => {
       if (!g.routines.length) return null
       if (!g.folder) return <Fragment key="loose">{rows(g.routines)}</Fragment>
-      const open = openFolders[g.folder.toLowerCase()] ?? !isArchive(g.folder)
+      const open = openFolders[g.folder.toLowerCase()] ?? folderOpen(g.folder)
       return <div key={'f' + g.folder} className="plan-folder-sect" data-folder={g.folder}>
         <button type="button" className="plan-folder" aria-expanded={open} onClick={() => toggle(g.folder, !open)}>
           <Icon name="folder" /><span className="grow">{g.folder}</span><span className="n">{g.routines.length}</span>
