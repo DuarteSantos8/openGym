@@ -93,6 +93,12 @@ describe('Home nutrition Today card', () => {
     expect(notes).toEqual(['1 entry unknown', null])
   })
 
+  it('uses the plural note for more than one unknown entry', () => {
+    mountWith({ modules: { nutrition: true }, nutritionEntries: [food(), food({ label: 'Tea', energyKcal: null }), food({ label: 'Water', energyKcal: null })] })
+    const notes = [...card().querySelectorAll('.metric')].map(m => m.querySelector('.muted.small')?.textContent ?? null)
+    expect(notes).toEqual(['2 entries unknown', null])
+  })
+
   it('counts an entry it cannot read as unknown for every nutrient', () => {
     // Both a gram and a millilitre amount: normalizeEntry rejects it, so nothing of it is summed.
     const unreadable = { ...food({ label: 'Soup' }), amountG: 100, amountMl: 100 }
