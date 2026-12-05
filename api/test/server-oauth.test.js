@@ -32,6 +32,45 @@ test('without MCP=on there is no authorization server at all', async t => {
   assert.equal((await fetch(api + '/api/oauth/register', { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{}' })).status, 404);
 });
 
+test('OAuth token errors are actionable and revoke does not disclose whether a token exists', async t => {
+  const api = await start(t, { MCP: 'on' });
+  const post = (route, body, type = 'application/x-www-form-urlencoded') => fetch(api + '/api/oauth/' + route, {
+    method: 'POST', headers: { 'content-type': type }, body
+  });
+  for (const [body, type, error] of [
+    ['grant_type=authorization_code', undefined, 'invalid_grant'],
+    ['grant_type=refresh_token', undefined, 'invalid_grant'],
+    ['{"grant_type":{}}', 'application/json', 'unsupported_grant_type'],
+    ['{', 'application/json', 'unsupported_grant_type']
+  ]) {
+    const r = await post('token', body, type);
+    assert.equal(r.status, 400);
+    assert.equal(r.headers.get('cache-control'), 'no-store');
+    const reply = await r.json();
+    assert.deepEqual(Object.keys(reply).sort(), ['error', 'error_description']);
+    assert.equal(reply.error, error);
+    assert.ok(reply.error_description);
+  }
+  for (const body of ['', 'token=not-a-token']) {
+    const r = await post('revoke', body);
+    assert.equal(r.status, 200);
+    assert.equal(r.headers.get('cache-control'), 'no-store');
+    assert.equal(await r.text(), '');
+  }
+});
+
+test('OAuth token and revoke answer with a readable 413 above the 16 KiB form limit', async t => {
+  const api = await start(t, { MCP: 'on' });
+  for (const route of ['token', 'revoke']) {
+    const r = await fetch(api + '/api/oauth/' + route, {
+      method: 'POST', headers: { 'content-type': 'application/x-www-form-urlencoded' },
+      body: 'token=' + 'x'.repeat(16385 - 'token='.length)
+    });
+    assert.equal(r.status, 413);
+    assert.deepEqual(await r.json(), { error: 'body too large' });
+  }
+});
+
 test('register, authorize, approve with a session, exchange: the token reads the profile', async t => {
   const api = await start(t, { MCP: 'on' });
   const meta = await (await fetch(api + '/.well-known/oauth-authorization-server')).json();

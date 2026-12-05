@@ -77,22 +77,14 @@ import Plan from './views/Plan.jsx'
 import Workout from './views/Workout.jsx'
 import { lookOf } from './lib/look.js'
 import { oidcArrival, clearOidcArrival, oidcLabel } from './lib/oidc.js'
+import { lazyView as makeLazyView } from './lib/lazy-view.jsx'
 
 // Screens most sessions never open (the Coach, the admin dashboard, photos, measurements, the
 // balance check) are their own chunks rather than part of the code every start parses: ~200 KB
-// of the main bundle. They are fetched once the app is idle after the start (the service worker
-// and the phone build hold them locally anyway), so by the time one is opened it renders at once,
-// in the same frame, as before; only a tap within the first moments can see one empty frame.
+// of the main bundle. The app preloads them when idle so a view whose chunk has arrived can
+// render in the same frame. A view opened before that uses Suspense without remounting later.
 const views = []
-function lazyView(load) {
-  let View = null
-  const fetchIt = () => load().then(m => { View = m.default; return m })
-  const Lazy = lazy(fetchIt)
-  views.push(fetchIt)
-  return function LazyView(props) {
-    return View ? <View {...props} /> : <Suspense fallback={null}><Lazy {...props} /></Suspense>
-  }
-}
+const lazyView = load => makeLazyView(load, views)
 const Admin = lazyView(() => import('./views/Admin.jsx'))
 const CoachChat = lazyView(() => import('./views/CoachChat.jsx'))
 const Connect = lazyView(() => import('./views/Connect.jsx'))

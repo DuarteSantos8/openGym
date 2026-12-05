@@ -230,6 +230,37 @@ describe('push against a revisioned server', () => {
     expect(sync().rev).toBe(2)
   })
 
+  it('durably acknowledges only the snapshot sent, not a newer edit waiting for its PUT', async () => {
+    vi.useFakeTimers()
+    signedIn({ ...clone(DEF), _ts: 100, routines: [routine('r')] })
+    const visibility = vi.spyOn(document, 'visibilityState', 'get').mockReturnValue('hidden')
+    let ack
+    api.mockImplementationOnce(() => new Promise(resolve => { ack = resolve }))
+    api.mockResolvedValueOnce({ ok: true, rev: 2, wid: 'second' })
+    try {
+      useStore.getState().update(s => { s.restSec = 30 })
+      const first = useStore.getState().pushState()
+      useStore.getState().update(s => { s.restSec = 45 })
+      document.dispatchEvent(new Event('visibilitychange'))
+      expect(localStorage.getItem('gym_dirty')).toBe('1')
+      expect(puts().map(({ state }) => state.restSec)).toEqual([30])
+
+      ack({ ok: true, rev: 1, wid: 'first' })
+      await first
+      expect(sync()).toEqual({ rev: 1, ts: puts()[0].state._ts, wid: 'first' })
+      expect(JSON.parse(localStorage.getItem('gym_state_v1')).restSec).toBe(45)
+      expect(localStorage.getItem('gym_dirty')).toBe('1')
+
+      await vi.advanceTimersByTimeAsync(1500)
+      expect(puts()[1]).toMatchObject({ baseRev: 1, baseWid: 'first', state: { restSec: 45 } })
+      expect(sync()).toEqual({ rev: 2, ts: puts()[1].state._ts, wid: 'second' })
+      expect(localStorage.getItem('gym_dirty')).toBeNull()
+    } finally {
+      visibility.mockRestore()
+      window.dispatchEvent(new Event('pagehide'))
+    }
+  })
+
   it('a server without revisions drops the marker', async () => {
     signedIn({ ...clone(DEF), _ts: 100, routines: [routine('r')] })
     localStorage.setItem('gym_sync', JSON.stringify({ rev: 4, ts: 100 }))

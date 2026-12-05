@@ -62,7 +62,7 @@ stateDiagram-v2
 | `record._ts`, `record._f[field]` | Entry edit time and independent top-level field clocks. Nested objects/arrays are atomic fields. Existing `stampEntry` is reused. No second vector clock or deletion mechanism. |
 | `S.deleted[collection][id]` | Positive deletion time; negative deliberate add-back time. Greater absolute time wins; a negative value wins an equal-time tie. |
 | `resetAt`, `resetIds` | Reset epoch and exact ids removed. A legacy reset without ids uses timestamps. Reset inventories now include registered optional collections. |
-| `OPTIONAL_COLLECTIONS` | Explicit reserved keys: `nutritionEntries`, `activities`, `providerLinks`, mirrored in client/API. No keys materialize in a legacy profile. Later collections require registry/parity tests; arbitrary unknown arrays are not automatically mergeable. |
+| `OPTIONAL_COLLECTIONS` | Explicit reserved keys: `nutritionEntries`, `importedActivities`, `providerLinks`, `hydrationEntries`, mirrored in client/API. No keys materialize in a legacy profile. Later collections require registry/parity tests; arbitrary unknown arrays are not automatically mergeable. |
 | `mergeOptionalEntries` | Generic id union with per-field clocks. UTF-16 string ordering and recursively sorted JSON break equal-time value ties; no locale-sensitive comparator. A positively stamped omission beats a value at the same stamp. Unstamped absence is not deletion. |
 | `visibleOptionalEntries(S, key)` | Mandatory read projection for these collections. Positive tombstones hide retained rows, regardless of later incidental edits. Re-add requires an explicit negative stamp. Never render or total the raw arrays. |
 | `S.modules` | Only explicit choices are saved. Existing entries default on, except existing check-in fallback; `optIn: true` entries default off. No new entries added in EP-01. |
@@ -126,7 +126,7 @@ exceeds all known record, field and absolute deletion/add-back stamps. A later c
 removal may still win; handle that through the normal conflict flow. This recipe changes
 visibility, not ownership of concurrent field edits. Do not manufacture newer field clocks
 just to undelete. `stampRestore` remains the dedicated bulk-backup restore path, which
-intentionally restamps the restored content. All three collection keys are exercised through
+intentionally restamps the restored content. Each registered collection key is exercised through
 `stampChange`, stamped/unstamped server PUTs, both merge orders, and stale ordinary edits in
 `sync-optional.test.js` (F1 cases).
 
@@ -135,8 +135,9 @@ intentionally restamps the restored content. All three collection keys are exerc
 A reset can learn server-only ids after its first write, without increasing `resetAt`.
 Explicit `resetIds` from that same epoch still add positive tombstones at the epoch time.
 They do not remove newly created ids outside that inventory, override a newer negative
-add-back, or let a guest reset delete a preferred account record. The actual store's delayed
-`resetEverything` follow-up and HTTP PUTs cover all three collection keys (F2 cases).
+add-back, or let a guest reset delete a preferred account record. The delayed store
+`resetEverything` follow-up covers nutrition, imported activities and provider links;
+the HTTP PUT cases also cover hydration (F2 cases).
 
 An identical old/partial-stamp row must retain every already-known unchanged field clock.
 Replaying a payload must not infer a newer clock for an unstamped unchanged field from the
@@ -171,7 +172,7 @@ and no exercise media.
 | Current server, stamped PUT | Arbitrary unknown omissions remain writer-owned. EP-01 preserves registered optional collections; it does **not** redefine every stamped setting omission. | `sync-contract-characterization.test.js`; HTTP test |
 | Client 409 merge | Baseline dropped an unstamped top-level key present only in the older document, and unstamped entry keys omitted by a newer version. Minimal preservation now keeps them; explicit field/top-level deletion and reset boundaries still win. | RED `sync-preservation.test.js`, now GREEN |
 | New optional id collections | Baseline kept one entire list, losing concurrent adds/edits. Now deterministic per-field union plus deletion evidence. Equal clocks, collision, replay, all three-device permutations, reset, prefer, malformed values and older schema are covered. | `sync-optional.test.js`; `api/test/sync-optional.test.js`; shared `__fixtures__/contracts/merge-cases.mjs` |
-| All registry keys | Nutrition full cases plus parameterized activities/providerLinks add/edit/delete, store stamping and server stamping; mirrored helpers checked on 300 seeded pairs. | `sync-optional.test.js`; `sync-stamps-parity.test.js` |
+| All registry keys | The two registries match. Their merge, stamping and visibility helpers are checked on 100 seeded pairs per registered key. | `sync-optional.test.js`; `sync-stamps-parity.test.js` |
 | Backup export/read/import | JSON and ZIP export preserve unknown profile and routine fields through the actual reader, store import and localStorage persistence. `backup-media.js` sanitizes known media references; it is not a field whitelist. | `../store/useStore.contracts.test.jsx`; existing `backup-roundtrip.property.test.jsx` |
 | MCP read and log_workout | Disk reader retains unknown fields. `log_workout` clones the GET document and rebuilds on a returned 409 document, then PUTs through the API. It does not whitelist away unknown fields. Existing read tools do not gain knowledge of new optional data. | `mcp/test/contracts.test.js`, existing `mcp/test/log-workout.e2e.test.js` |
 | Legacy serialized profile | JSON load/serialization unchanged; optional hooks inject no fields into legacy documents. Existing store edit clocks remain intentional behavior. | `sync-contract-characterization.test.js`; `contracts-fixtures.test.js` |
@@ -286,11 +287,16 @@ not an ambiguous per-100g value. Catalog changes never silently rewrite diary en
   declining old guest data does not discard new account foods. Client-only `localExtras` has
   no API counterpart; shared merge/stamp code is unchanged and parity remains tested.
 
-`activities` stores `type`, `durationSec`, `distanceM`, optional `movingDurationSec`,
-`ascentM`, and provenance/original units. Use seconds, metres, kilograms and explicit
-coordinate conventions for any later route schema. Never put activity records into workouts
-unless a separate user-confirmed conversion is implemented. Profile kg/lb switches do not
-convert these canonical optional values (`contracts-fixtures.test.js`).
+`importedActivities` is the reserved optional array for the EP-07 record contract:
+`type`, `durationSec`, `distanceM`, optional `movingDurationSec`, `ascentM`, and
+provenance/original units. Use seconds, metres, kilograms and explicit coordinate
+conventions for any later route schema. Profile kg/lb switches do not convert these
+optional values (`contracts-fixtures.test.js`).
+
+This is not the canonical per-session sport store, `S.activities`. That is an id-keyed
+map handled by `frontend/src/lib/activities.js`, with fields such as `d`, `sport`, `min`
+and `km`. The current FIT/GPX/TCX import into History writes to this map via
+`mergeImportedActivities`, not to the optional array or to `S.workouts`.
 
 `providerLinks` stores portable metadata only: `source`, opaque `serverConnectionId`,
 `direction`, `authority`, optional label. A restored reference does not reconnect a provider.

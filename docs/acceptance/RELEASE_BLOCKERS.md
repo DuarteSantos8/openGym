@@ -1,19 +1,18 @@
-# Release blockers — web acceptance
+# Release blockers for backend and functional web acceptance
 
-**APP NOT READY FOR PRODUCTION.** Updated 2026-12-05 after PR #183 merged. This is a current gate index; the December 4 [acceptance report](APP_ACCEPTANCE_FINAL.md) remains a historical checkpoint. Do not promote a deployment, merge as the owner, cut over traffic, or tag an accepted baseline from this record.
+**APP NOT READY FOR PRODUCTION.** Both publication candidates passed local web acceptance and are ready for draft review. The [final record](FINAL-PUBLICATION-2026-12-05.md) is the source of truth for exact revisions, complete counts and boundaries.
 
-The merged baseline `c43489acdbee9cf9c694a88ebbdc397037ea1732` passed the [Linux Tests workflow, run 542](https://github.com/sorensadrgit-art/openGym/actions/runs/47392499545), including all four browser shards, frontend, API, MCP, images, Android and `tests-ok`. The Vercel build is ready but not promoted. The active production deployment resolves to `593a7a47fed9bf183bcb375d916fc7709cbd7e9d` (119 commits behind the merged baseline). Do not confuse a green build with deployed or hosted acceptance.
-
-
-| Gate | State | Evidence needed to close |
+| Gate | State | Evidence or next action |
 |---|---|---|
-| First-workout acceptance | NOT RUN as one signed-in fresh-user flow (with and without AI) | Complete and assert saved sets/reps, History, Progress, reload, new context re-login and persistence on desktop, mobile Chromium and iPhone WebKit. |
-| Isolated hosted auth, sync, persistent application storage, MCP and MiniMax | BLOCKED (only default Supabase branch and one Railway environment observed) | An owner-approved preview/API/MCP/volume on the exact SHA with a separate Supabase tenant/branch and synthetic identities; no production data copies or reused historical credentials. Verify restore/redeploy and one real provider answer. |
-| Final regression | PASS on the merged Linux baseline; Windows evidence OPEN | Run the Windows web acceptance workflow and retain its checkout SHA, account-browser report and failures/skips. Run the complete Linux checks on any subsequent source changes; a previous revision's pass does not certify a new revision. |
-| GitHub branch and CI | PASS for #183 publication and merged Linux CI | Continue using authorized repository-scoped access and draft PRs. The prior CLI credential failure is historical and does not authorize reuse of quarantined credentials. |
-| Independent final Claude Code review | OPEN | Codex and Devin reported no findings on PR #183; these reviews are not the separately required Claude Code final review or a security review. Obtain a fresh authorized review of the final candidate and evidence. |
-| Hosted deployment, safeguards and recovery | BLOCKED/NOT RUN | Production health discloses an extra field; verify Render/Railway metadata, volumes, backups/restore, Blueprint Auto Sync, and all no-auto-promotion controls through approved read-only paths. A protected preview login is not permission for production writes. |
-| Complete feature, API and frontend contracts | NOT RUN at scenario level | Map every implemented case to an executed assertion, reconcile OpenAPI drift and exercise configured paths, not just route counts and aggregate unit tests. |
-| Frontend development dependency audit | FAIL (fresh lockfile audit: 0 critical, 2 high, 4 moderate) | Capacitor CLI/tar and remaining tooling findings require a compatible upgrade or documented, reviewed risk disposition. Do not downgrade Capacitor across major versions or force transitive overrides without native toolchain validation. These are development dependencies, not confirmed exposure in the production browser bundle. |
+| Complete local web regression | PASS on both recorded source trees | Full API/MCP/frontend/build/guard/audit/browser gate exited 0 on each. Configured skips and failed prior attempts are explicit in the receipt. |
+| Candidate GitHub Linux and Windows CI | TRACK ON EACH DRAFT | Preserve each result and its actual checkout SHA: Linux PR merge result, Windows PR head. Main's 26-case Windows pass is baseline evidence only. |
+| Independent source review | APPROVED FOR DRAFT PUBLICATION | Independent agent review covered functional/standards checks and the shared-cleanup increment; named final production review and owner approval remain separate. |
+| Isolated hosted auth, sync, storage, MCP and Coach | BLOCKED / NOT RUN | Approved exact-SHA preview, isolated API/MCP, fresh persistent storage and disposable identity resources; verify two accounts, real email/OIDC, sync, scopes, provider answer and restart/restore. |
+| Production health, OIDC and MCP routing | HISTORICAL DRIFT / RECHECK REQUIRED | Earlier public observations found an extra health field, mismatched OIDC origin and missing discovery routes. Verify current approved configuration separately. |
+| Credential revocation | OWNER FOLLOW-UP | Confirm the recorded private-runbook revocation without testing or reusing the credential. |
+| Development dependency findings | RESIDUALS RECORDED | Fresh counts are in the final audit table. Passing shipped-dependency policy does not close tooling findings. |
+| Physical-device and owner evidence | OPEN | Phone/desktop sync, physical Safari, assistive technology, rotation, native-language/content review and the owner's journey remain required. |
 
-Owner-only: authorize or supply the isolated hosted QA path and approved reviewer, confirm the outstanding credential revocations through the private runbook. Native Android, physical-device, billing and production promotion are separate decisions.
+The local script excludes native-only suites and CI-only layout/container-image jobs. Source strings are report-only. Native distribution, billing, content/media sign-off and production promotion remain separate.
+
+**Final verdict: READY FOR DRAFT REVIEW; HOSTED AND PRODUCTION ACCEPTANCE NOT GRANTED.**

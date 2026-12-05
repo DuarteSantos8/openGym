@@ -114,15 +114,19 @@ export default function Account({ client = cloud(), go = url => { location.assig
     try { await fn() } catch (e) { setError(wordFor(e?.code)) } finally { setBusy(false) }
   }
 
-  // An emailed link: trade its hash for a session, once, then drop it from the address.
+  // The Account view stays mounted when only its query changes. Handle a link that
+  // arrives then, too, after any in-progress account action has settled.
+  const handledLink = useRef(null)
   useEffect(() => {
-    if (!client || !tokenHash || !linkType) return
+    if (!tokenHash || !linkType) { handledLink.current = null; return }
+    if (!client || busy || (handledLink.current?.tokenHash === tokenHash && handledLink.current?.linkType === linkType)) return
+    handledLink.current = { tokenHash, linkType }
     run(async () => {
       try { await client.auth.verify({ type: linkType, tokenHash }); if (linkType === 'recovery') setMode('newpass') }
       catch (e) { linkFailure = e?.code || 'unknown'; throw e }
       finally { setParams(p => { p.delete('token_hash'); p.delete('type'); return p }, { replace: true }) }
     })
-  }, [])
+  }, [client, tokenHash, linkType, busy])
 
   // Whoever is signed in has changed: nothing typed for the last account carries over to this
   // one. Above all not the word that confirms deleting it.

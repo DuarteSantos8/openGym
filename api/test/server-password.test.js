@@ -10,6 +10,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { spawn } from 'node:child_process';
+import { once } from 'node:events';
 import { fileURLToPath } from 'node:url';
 import { hashPassword, hashResetCode } from '../password.js';
 import { boundPort } from './helpers.mjs';
@@ -77,7 +78,7 @@ async function startServer(t, { env = {}, users = [], creds = [], invites = [] }
       PASSWORD_LOGIN: '1', TRUST_PROXY: '1', INVITE_ONLY: '', ADMIN_UIDS: '', AUDIT_LOG: '1', ...env
     }
   });
-  const h = { api: '', log: '', dataDir };
+  const h = { api: '', log: '', dataDir, child };
   child.stdout.on('data', d => h.log += d);
   child.stderr.on('data', d => h.log += d);
   t.after(() => { child.kill('SIGKILL'); fs.rmSync(dataDir, { recursive: true, force: true }); });
@@ -101,6 +102,37 @@ async function startServer(t, { env = {}, users = [], creds = [], invites = [] }
 const user = (id, name, extra = {}) => ({ id, name, created: new Date().toISOString(), ...extra });
 const withPassword = (id, name, extra = {}) => user(id, name, { pw: { h: pwHash, set: new Date().toISOString() }, ...extra });
 const login = (h, name, password, ip) => h.req('POST', '/api/login/password', { body: { name, password }, ip });
+
+test('request credentials stay out of the live audit and process logs', async t => {
+  const h = await startServer(t, { users: [withPassword('u1', 'Ana')] });
+  const wrong = 'synthetic rejected password 4353';
+  assert.equal((await login(h, 'Ana', wrong)).status, 401);
+  const signedIn = await login(h, 'Ana', GOOD);
+  assert.equal(signedIn.status, 200);
+  assert.ok(signedIn.cookie);
+  const made = await h.req('POST', '/api/tokens', { cookie: signedIn.cookie, body: { scopes: { workouts: 'view' } } });
+  assert.equal(made.status, 200);
+  assert.ok(made.body.token);
+  const authorization = 'Bearer ' + made.body.token;
+  assert.equal((await h.req('GET', '/api/token/me', { headers: { Authorization: authorization } })).status, 200);
+  // Exercise a rejection that actually writes to stderr, not just the audited success paths.
+  const rejected = await h.req('PUT', '/api/data', {
+    cookie: signedIn.cookie, body: { state: { workouts: [] } },
+    headers: { Origin: 'https://elsewhere.invalid', 'Sec-Fetch-Site': 'cross-site', Authorization: authorization }
+  });
+  assert.equal(rejected.status, 403);
+  const closed = once(h.child, 'close');
+  h.child.kill('SIGTERM');
+  await closed;
+  const audit = fs.readFileSync(path.join(h.dataDir, 'audit.log'), 'utf8');
+  for (const ev of ['auth.password.fail', 'auth.password.ok', 'auth.token.create']) assert.ok(audit.includes(ev));
+  assert.ok(h.log.includes('elsewhere.invalid'), 'origin rejection was logged');
+  for (const [label, value] of [['password', GOOD], ['rejected password', wrong],
+    ['session', signedIn.cookie.slice('gymsid='.length)], ['bearer', made.body.token]]) {
+    assert.ok(!audit.includes(value), `${label} must not appear in audit.log`);
+    assert.ok(!h.log.includes(value), `${label} must not appear in stdout or stderr`);
+  }
+});
 
 test('with PASSWORD_LOGIN off every password route is a 404 and /api/config says nothing', async t => {
   const h = await startServer(t, { env: { PASSWORD_LOGIN: '' }, users: [user('u1', 'Ana')] });

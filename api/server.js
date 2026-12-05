@@ -442,7 +442,7 @@ function scheduleRestTimer(userId, deviceId, sec, lang, next = null) {
   restTimers.set(k, setTimeout(() => {
     restTimers.delete(k);
     sendPush(userId, restTimerPush(lang, next), deviceId);
-  }, sec * 1000));
+  }, sec * 1000).unref());
 }
 function cancelRestTimer(userId, deviceId) {
   // no device id: an older client — clear everything the account has pending, as it always did
@@ -1016,7 +1016,7 @@ function json(res, code, obj, extraHeaders) {
 class HttpError extends Error {
   constructor(status, message) { super(message); this.status = status; }
 }
-function readBody(req) {
+function readBufferedBody(req, max) {
   return new Promise((resolve, reject) => {
     let size = 0, over = false; const chunks = [];
     req.on('data', d => {
@@ -1028,41 +1028,38 @@ function readBody(req) {
         // reset before it has parsed the answer reports a dropped connection instead of the
         // 413. A client that keeps streaming past twice the cap is not a mistaken one, and is
         // cut off.
-        if (size > 2 * MAX_BODY) req.destroy();
+        if (size > 2 * max) req.destroy();
         return;
       }
-      if (size > MAX_BODY) {
+      if (size > max) {
         over = true; chunks.length = 0;
         reject(new HttpError(413, 'body too large'));
         return;
       }
       chunks.push(d);
     });
-    req.on('end', () => {
-      if (over) return;
-      if (!chunks.length) return resolve({});
-      // A body has to say it is JSON. The three types a form can send, and the ones a no-cors
-      // fetch can send, are exactly the ones that need no CORS preflight; parsing them anyway
-      // let another site's form reach any route that reads a body, and on the passkey sign-in
-      // that meant setting the victim's session to an account the attacker holds. Every client
-      // in the tree already sends application/json (lib/api.js, sw.js).
-      if (!/^application\/json\s*(;|$)/i.test(req.headers['content-type'] || '')) {
-        return reject(new HttpError(415, 'content-type must be application/json'));
-      }
-      let body;
-      try { body = JSON.parse(Buffer.concat(chunks).toString('utf8')); }
-      catch { return reject(new HttpError(400, 'invalid json')); }
-      // Every handler reads fields off the result, so a JSON `null`, string, number or array is
-      // as much a client mistake as unparseable text — refused once here rather than dereferenced
-      // (and turned into a TypeError) in each route.
-      if (!body || typeof body !== 'object' || Array.isArray(body)) return reject(new HttpError(400, 'invalid json'));
-      resolve(body);
-    });
+    req.on('end', () => { if (!over) resolve(Buffer.concat(chunks).toString('utf8')); });
     // A browser hanging up mid-body — which is what pagehide does to an in-flight sync — is not
     // the caller getting a request wrong, it is nobody being left to answer. Marked so the
     // catch-all at the bottom says one line instead of a stack trace and a 500 into a dead socket.
     req.on('error', e => reject(Object.assign(e, { clientGone: true })));
   });
+}
+async function readBody(req) {
+  const raw = await readBufferedBody(req, MAX_BODY);
+  if (!raw) return {};
+  // A body has to say it is JSON. The three types a form can send, and the ones a no-cors
+  // fetch can send, are exactly the ones that need no CORS preflight; parsing them anyway let
+  // another site's form reach the passkey sign-in. Clients already send application/json.
+  if (!/^application\/json\s*(;|$)/i.test(req.headers['content-type'] || '')) {
+    throw new HttpError(415, 'content-type must be application/json');
+  }
+  let body;
+  try { body = JSON.parse(raw); }
+  catch { throw new HttpError(400, 'invalid json'); }
+  // Every handler reads fields off the result; non-object JSON is not a request body here.
+  if (!body || typeof body !== 'object' || Array.isArray(body)) throw new HttpError(400, 'invalid json');
+  return body;
 }
 // A caller-supplied field that is meant to be text. String() alone is not safe on a parsed body:
 // `{"code":{"toString":1}}` is valid JSON and String() throws on it.
@@ -2426,18 +2423,14 @@ const MCP_RESOURCE = OAUTH_ORIGIN + '/mcp';
 const connectorAddress = MCP_ON && publicConnector ? { mcpAddress: MCP_RESOURCE } : {};
 const oauthPending = new Map();
 const oauthCodes = new Map();
-// A form body, the way RFC 6749 sends the token request (JSON taken too), at most 16 KB.
-function readForm(req) {
-  return new Promise((resolve, reject) => {
-    let size = 0; const chunks = [];
-    req.on('data', d => { size += d.length; if (size > 16384) { reject(new HttpError(413, 'body too large')); req.destroy(); return; } chunks.push(d); });
-    req.on('end', () => {
-      const raw = Buffer.concat(chunks).toString('utf8');
-      if (/json/i.test(req.headers['content-type'] || '')) { try { const o = JSON.parse(raw || '{}'); return resolve(new URLSearchParams(Object.entries(o).map(([k, v]) => [k, String(v)]))); } catch { return resolve(new URLSearchParams()); } }
-      resolve(new URLSearchParams(raw));
-    });
-    req.on('error', reject);
-  });
+// A form body, the way RFC 6749 sends the token request (JSON taken too), at most 16 KiB.
+async function readForm(req) {
+  const raw = await readBufferedBody(req, 16 * 1024);
+  if (/json/i.test(req.headers['content-type'] || '')) {
+    try { return new URLSearchParams(Object.entries(JSON.parse(raw || '{}')).map(([k, v]) => [k, String(v)])); }
+    catch { return new URLSearchParams(); }
+  }
+  return new URLSearchParams(raw);
 }
 const redirectTo = (res, location) => { res.writeHead(302, { Location: location, 'Cache-Control': 'no-store' }); res.end(); };
 const oauthJson = (res, status, body) => { res.writeHead(status, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store', Pragma: 'no-cache' }); res.end(JSON.stringify(body)); };
@@ -3751,14 +3744,18 @@ function bodyDeadline(req) {
 // The Capacitor WebView origins of the Android and iOS app.
 const APP_ORIGINS = new Set(['https://localhost', 'capacitor://localhost', 'http://localhost']);
 
+let draining = false;
 const server = http.createServer(async (req, res) => {
-  bodyDeadline(req);
   // Same-origin (the deployed nginx-proxied web app) never triggers CORS, so this only matters
   // for the paired mobile app calling in from its own WebView origin. It carries no cookie
   // (auth is the Authorization header instead), so Allow-Credentials is deliberately never set —
   // reflecting the origin here can't expose the cookie session to anyone.
   const origin = req.headers.origin;
   if (origin) { res.setHeader('Access-Control-Allow-Origin', origin); res.setHeader('Vary', 'Origin'); }
+  if (draining) return json(res, 503, { error: 'server is shutting down, try again shortly' }, { Connection: 'close' });
+  // A request can become idle after server.close() has swept the previously idle sockets.
+  res.once('finish', () => { if (draining) setImmediate(() => server.closeIdleConnections()); });
+  bodyDeadline(req);
   if (req.method === 'OPTIONS') {
     // Chrome's Private Network Access asks before a page reaches a LAN address (a phone pairing
     // with 192.168.x.x); an answer without this header is refused like a CORS failure (#329).
@@ -3867,7 +3864,7 @@ server.listen(PORT, () => console.log(`gym-api on :${server.address().port} (rpI
 // socket only this process's user can open (admin-socket.js explains why not by editing db.json).
 // One command: a recovery code for a profile named, or picked by id when several share the name.
 const CLI_REQ = { headers: {}, socket: {} };
-startAdminSocket({
+const adminSocket = startAdminSocket({
   handle: async msg => {
     if (!msg || msg.cmd !== 'recover') return { error: 'unknown command' };
     const id = typeof msg.id === 'string' ? msg.id : null;
@@ -3881,4 +3878,24 @@ startAdminSocket({
     const { code, link } = issueRecovery(CLI_REQ, u, null);
     return { ...row(u), code, expires: link.exp };
   }
+});
+
+// Stop accepting work on SIGTERM, but let accepted requests finish reading and saving their
+// bodies. Node 22 closes idle HTTP connections in server.close(); active ones can still reply.
+// Exit once the listeners drain, even if unrelated background work still has live handles.
+process.once('SIGTERM', () => {
+  draining = true;
+  const adminClosed = new Promise(resolve => {
+    if (adminSocket) adminSocket.close(resolve);
+    else resolve();
+  });
+  server.close(async () => {
+    await adminClosed;
+    process.exit(0);
+  });
+  server.closeIdleConnections();
+  setTimeout(() => {
+    console.error('shutdown: requests did not drain before the deadline');
+    process.exit(1);
+  }, 8000).unref();
 });

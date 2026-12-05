@@ -43,7 +43,14 @@ beforeEach(() => {
   registerExerciseAliases({})
   document.body.innerHTML = ''
 })
-afterEach(() => { act(() => { mounted.splice(0).forEach(root => root.unmount()) }) })
+afterEach(async () => {
+  await act(async () => {
+    // The real Library can still be loading its guide or seasonal chunk after the assertions.
+    // Settle those resources inside act before unmounting and closing the worker's console RPC.
+    await vi.dynamicImportSettled()
+    mounted.splice(0).forEach(root => root.unmount())
+  })
+})
 
 // The screens run the same search over the same catalogue, so the expected numbers come from it.
 const matches = q => searchExercises(EXDB, q).length

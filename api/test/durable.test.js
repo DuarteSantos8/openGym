@@ -25,6 +25,24 @@ test('atomicWrite: bytes flushed, then the rename, then the directory', t => {
   assert.equal(fs.statSync(file).mode & 0o777, 0o600);
 });
 
+test('atomicWrite: ENOSPC partway through a write leaves the previous revision readable and can be retried', t => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'durable-full-'));
+  t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
+  const file = path.join(dir, 'state-u1.json');
+  atomicWrite(file, '{"_rev":1}', 0o600);
+  const write = fs.writeFileSync;
+  const diskFull = t.mock.method(fs, 'writeFileSync', fd => {
+    write(fd, '{"_rev":'); // The disk fills after accepting some bytes.
+    throw Object.assign(new Error('test disk full'), { code: 'ENOSPC' });
+  });
+  assert.throws(() => atomicWrite(file, '{"_rev":2}', 0o600), { code: 'ENOSPC' });
+  assert.deepEqual(JSON.parse(fs.readFileSync(file, 'utf8')), { _rev: 1 });
+  diskFull.mock.restore();
+  atomicWrite(file, '{"_rev":2}', 0o600);
+  assert.deepEqual(JSON.parse(fs.readFileSync(file, 'utf8')), { _rev: 2 });
+  assert.equal(fs.existsSync(file + '.tmp'), false);
+});
+
 test('server.js and media.js write through it', () => {
   const server = fs.readFileSync(new URL('../server.js', import.meta.url), 'utf8');
   assert.match(server, /function atomicWrite\(file, content, mode\) \{ durableWrite\(file, content, mode\); \}/);

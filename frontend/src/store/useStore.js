@@ -922,7 +922,8 @@ export const useStore = create((set, get) => {
       if (r.rev == null) dropSync()
       else writeSync(r.rev, S._ts, r.wid)
       if (legacy) clearLegacy()
-      markOwed(false)
+      // This response confirms the sent snapshot, not a newer copy saved during the request.
+      markOwed(get().S !== S)
       toldTooLarge = false
       confirmed(S)
       // Back from offline with changes that were waiting: say so once — the banner that promised

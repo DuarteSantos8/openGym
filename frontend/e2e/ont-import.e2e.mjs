@@ -1,7 +1,10 @@
 import { zipSync, strToU8 } from 'three/addons/libs/fflate.module.js'
 import { test, expect, click, enterAsGuest, openRoute, seedOnNextLoad } from './fixtures.mjs'
 
-test('guest loads an OpenNutriTracker ZIP locally, confirms, and reopens the diary offline', async ({ page, context }, testInfo) => {
+// Keep the real service worker for the offline assertion, but record no visual artifacts.
+test.use({ trace: 'off', screenshot: 'off', video: 'off' })
+
+test('guest loads an OpenNutriTracker ZIP locally, confirms, and reopens the diary offline', async ({ page, context }) => {
   await enterAsGuest(page)
   await seedOnNextLoad(page, () => {
     const state = JSON.parse(localStorage.getItem('gym_state_v1') || '{}')
@@ -21,9 +24,7 @@ test('guest loads an OpenNutriTracker ZIP locally, confirms, and reopens the dia
   await expect(page.getByText('Import into the diary on this device?')).toBeVisible()
   await expect(page.getByText('QA lentils', {exact:true})).toHaveCount(0)
   await page.getByRole('button', { name: 'Import', exact: true }).scrollIntoViewIfNeeded()
-  const screenshot = testInfo.outputPath('nutrition-import-confirmation.png')
-  await page.screenshot({ path: screenshot })
-  await testInfo.attach('nutrition-import-confirmation', { path: screenshot, contentType: 'image/png' })
+
   await click(page.getByRole('button', {name:'Import',exact:true}))
   await expect(page.getByRole('status').filter({hasText:'Added: 1. Updated: 0. Unchanged: 0.'})).toBeVisible()
   await page.evaluate(() => navigator.serviceWorker.register('./sw.js').then(() => navigator.serviceWorker.ready))

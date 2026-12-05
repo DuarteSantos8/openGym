@@ -2,8 +2,11 @@
 // a pretend project (./pretend-project.mjs). Every step is scanned with axe, and the shared
 // fixture fails the test if any request leaves this machine.
 import AxeBuilder from '@axe-core/playwright'
-import { test, expect, workout, enterAsGuest, seedOnNextLoad } from '../fixtures.mjs'
+import { test as base, expect, workout, enterAsGuest, seedOnNextLoad } from '../fixtures.mjs'
+import { linkedApi } from './linked-fixture.mjs'
 import { pretendProject, PROJECT } from './pretend-project.mjs'
+
+const test = base.extend(linkedApi)
 
 async function serious(page) {
   await page.waitForTimeout(350)
@@ -52,7 +55,7 @@ test('sign in, change the name, stay signed in over a reload, sign out', async (
   expect(seen.every(c => c.apikey === 'sb_publishable_e2e')).toBe(true)
 })
 
-test('create an account and ask for a reset: both end at "check your email", with the link coming back here', async ({ page }) => {
+test('create an account and ask for a reset: both end at "check your email", with the link coming back here', async ({ page, baseURL }) => {
   const { state } = await pretendProject(page)
   await open(page)
   await page.click('[data-go="signup"]')
@@ -74,7 +77,7 @@ test('create an account and ask for a reset: both end at "check your email", wit
   await page.getByRole('button', { name: 'Send reset link' }).click()
   await expect(mode(page)).toHaveAttribute('data-mode', 'sent')
   expect(state.emails.map(e => e.kind)).toEqual(['signup', 'recovery'])
-  for (const e of state.emails) expect(e.redirect).toMatch(/^http:\/\/localhost:\d+\/#\/account$/)
+  for (const e of state.emails) expect(e.redirect).toBe(new URL('/#/account', baseURL).href)
 })
 
 test('a reset link lands on a new password; a dead link says so', async ({ page }) => {
@@ -116,7 +119,11 @@ test('deleting needs the word, then the account is gone and its password no long
   await expect(page.locator('[data-delete]')).toBeDisabled()
   await page.fill('input[name="confirm"]', 'delete')
   expect(await serious(page)).toEqual([])
+  // The click starts a full-page trip through the identity provider. Start the screen
+  // assertion after the proof sends the browser back, not as it leaves the old document.
+  const returned = page.waitForURL(url => url.hash === '#/account?server-delete=ready')
   await page.click('[data-delete]')
+  await returned
   await expect(mode(page)).toHaveAttribute('data-mode', 'signin')
   expect(state.deleted).toEqual(['u-1'])
   await signIn(page)
@@ -227,8 +234,10 @@ test('ten guest workouts survive linked sign-in and reach a clean browser', asyn
   }
 
   test.setTimeout(90_000)
-  const skipTour = () => localStorage.setItem('gym_tour_v1', JSON.stringify({ done: 1 }))
-  await page.addInitScript(skipTour)
+  const journeyPreferences = () => {
+    localStorage.setItem('gym_tour_v1', JSON.stringify({ done: 1 }))
+  }
+  await page.context().addInitScript(journeyPreferences)
   await pretendProject(page)
   await enterAsGuest(page, workouts)
   await expect.poll(() => savedIds(page)).toEqual(ids)
@@ -300,7 +309,7 @@ test('ten guest workouts survive linked sign-in and reach a clean browser', asyn
       external.push(host)
       return route.abort()
     })
-    await other.addInitScript(skipTour)
+    await other.addInitScript(journeyPreferences)
     await pretendProject(other)
     await other.goto('/')
     expect(await savedIds(other)).toEqual([])
@@ -356,6 +365,9 @@ test('ten guest workouts survive linked sign-in and reach a clean browser', asyn
 })
 
 test('Continue links a member profile and keeps the Admin dashboard unavailable after reload', async ({ page }) => {
+  // A freshly isolated profile may offer its first-run tour over the Settings controls.
+  // This test checks member access, not onboarding.
+  await page.addInitScript(() => localStorage.setItem('gym_tour_v1', JSON.stringify({ done: 1 })))
   await pretendProject(page)
   await page.emulateMedia({ reducedMotion: 'reduce' })
   await page.goto('/')
@@ -389,6 +401,60 @@ test('Continue links a member profile and keeps the Admin dashboard unavailable 
   await expectMemberAccount()
   await page.reload()
   await expectMemberAccount()
+})
+
+test('reloading with an unacknowledged PUT retries the persisted edit', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('gym_tour_v1', JSON.stringify({ done: 1 })))
+  await pretendProject(page)
+  await open(page)
+  await signIn(page)
+  await expect(mode(page)).toHaveAttribute('data-mode', 'account')
+  await page.locator('[data-continue]').click()
+  await expect(page.getByRole('heading', { name: 'Hi Sam' })).toBeVisible()
+  // Drain any sign-in push before the test holds a PUT of its own.
+  await page.goto('/#/settings/account')
+  const syncNow = page.getByRole('button', { name: 'Sync now', exact: true })
+  await Promise.all([
+    page.waitForResponse(r => new URL(r.url()).pathname === '/api/data' && r.request().method() === 'GET' && r.ok()),
+    syncNow.click(),
+  ])
+  await expect(syncNow).toBeVisible()
+  await page.goto('/#/settings/workout')
+
+  const serverCopy = async () => {
+    const response = await page.request.get('/api/data')
+    expect(response.status()).toBe(200)
+    return response.json()
+  }
+  const dirty = () => page.evaluate(() => localStorage.getItem('gym_dirty'))
+  await expect.poll(dirty).toBeNull()
+  const before = await serverCopy()
+  const expected = before.state?.liveRecords === false
+  let release
+  const hold = new Promise(resolve => { release = resolve })
+  let firstAttempt
+  await page.route('**/api/data', async route => {
+    const request = route.request()
+    if (request.method() === 'PUT' && !firstAttempt && request.postDataJSON().state.liveRecords === expected) {
+      firstAttempt = request.postDataJSON()
+      await hold
+      await route.abort().catch(() => {}) // the old document has already gone away
+    } else await route.continue()
+  })
+  try {
+    const trophies = page.getByRole('switch', { name: 'Record trophies' })
+    await expect(trophies).toHaveAttribute('aria-checked', String(!expected))
+    await trophies.click()
+    await expect.poll(() => firstAttempt?.state.liveRecords).toBe(expected)
+    expect(await serverCopy()).toEqual(before)
+
+    await page.reload()
+    await expect(trophies).toHaveAttribute('aria-checked', String(expected))
+    await expect.poll(async () => (await serverCopy()).state?.liveRecords).toBe(expected)
+    await expect.poll(dirty).toBeNull()
+    const after = await serverCopy()
+    expect(after.rev).toBe(before.rev + 1)
+  } finally { release() }
 })
 
 // The two sessions end together (lib/cloud/server-link.js, found in review of #78): a profile

@@ -51,6 +51,9 @@ for (const lang of ['de', 'ru', 'ar', 'fa']) {
     await page.emulateMedia({ reducedMotion: 'reduce', colorScheme: 'dark' })
     await enterAsGuest(page)
     await seedOnNextLoad(page, lang => {
+      // Labels are under test, not the first-run tour: seed it finished, as a returning user has
+      // it, so no tour step can appear and vanish while skipTour is reaching for its button.
+      localStorage.setItem('gym_tour_v1', JSON.stringify({ done: 1 }))
       const s = JSON.parse(localStorage.getItem('gym_state_v1') || '{}')
       s.lang = lang; s.langAuto = false; s.theme = 'dark'; s.workoutView = 'cards'
       s.active = { id:'qa', d:'2026-11-27', start:Date.now(), name:'QA', cur:0, entries:[
@@ -72,7 +75,7 @@ for (const lang of ['de', 'ru', 'ar', 'fa']) {
       if (lang === 'de' && route === 'workout') {
         await page.setViewportSize({width:390,height:844})
         await labels.first().scrollIntoViewIfNeeded()
-        await page.screenshot({path:testInfo.outputPath('actions-390-dark.png'),mask:[page.locator('img,canvas,video')]})
+        if (process.env.E2E_TEXT_ONLY !== '1') await page.screenshot({path:testInfo.outputPath('actions-390-dark.png'),mask:[page.locator('img,canvas,video')]})
         await page.setViewportSize({width:320,height:844})
       }
       const target = route === 'workout' ? '.progline' : '#tabbar .start'
@@ -115,7 +118,7 @@ for (const lang of ['de', 'ru', 'ar', 'fa']) {
       }
       if (lang === 'de') {
         await labels.first().scrollIntoViewIfNeeded()
-        await testInfo.attach(route + '-de-320-double-text', {body: await page.screenshot({mask:[page.locator('img,canvas,video')]}), contentType:'image/png'})
+        if (process.env.E2E_TEXT_ONLY !== '1') await testInfo.attach(route + '-de-320-double-text', {body: await page.screenshot({mask:[page.locator('img,canvas,video')]}), contentType:'image/png'})
       }
       if (route === 'workout') {
         // Scroll again on every try: the page's bottom padding follows the docked timer's height

@@ -32,9 +32,11 @@ for (const lang of ['en', 'de', 'ru', 'ar', 'fa']) {
     if (lang === 'en') {
       const { violations } = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze()
       expect(violations.filter(v => v.impact === 'serious' || v.impact === 'critical')).toEqual([])
-      const path = testInfo.outputPath('starter-cards-390-dark.png')
-      await page.screenshot({ path })
-      await testInfo.attach('starter-cards-390-dark', { path, contentType: 'image/png' })
+      if (process.env.E2E_TEXT_ONLY !== '1') {
+        const path = testInfo.outputPath('starter-cards-390-dark.png')
+        await page.screenshot({ path })
+        await testInfo.attach('starter-cards-390-dark', { path, contentType: 'image/png' })
+      }
     }
   })
 }
