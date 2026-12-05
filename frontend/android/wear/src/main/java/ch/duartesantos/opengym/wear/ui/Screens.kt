@@ -863,6 +863,9 @@ fun DonePanel(s: ch.duartesantos.opengym.wear.SessionState) {
     val e = WearStore.entry()
     val atEnd = Overview.atEnd(s)
     val left = e?.sets?.any { !it.done } ?: false
+    // The last set of the workout can still be rated here before Finish (#1637).
+    val rate = atEnd && WearStore.canRateLast()
+    BoxWithConstraints(Modifier.fillMaxSize()) {
     Column(Modifier.fillMaxSize().padding(horizontal = 22.dp, vertical = 24.dp), horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center) {
         if (!atEnd && e != null) Text(e.name, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center, maxLines = 2)
@@ -873,13 +876,19 @@ fun DonePanel(s: ch.duartesantos.opengym.wear.SessionState) {
         Text(stringResource(if (left && !atEnd) R.string.skipped_waiting else R.string.all_sets_done), fontSize = 14.sp,
             textAlign = TextAlign.Center, color = if (atEnd) Og.Text else Og.Label2, fontWeight = if (atEnd) FontWeight.SemiBold else FontWeight.Normal)
         Spacer(Modifier.height(8.dp))
+        if (rate && !LocalAmbient.current) {
+            EffortChips(this@BoxWithConstraints.maxHeight.value >= 260)
+            Spacer(Modifier.height(8.dp))
+        }
         if (atEnd) {
-            PrimaryButton(stringResource(R.string.finish_workout), Modifier.fillMaxWidth(), icon = G.FLAG) { WearStore.page.value = Page.OVERVIEW }
+            // The thumb that logged the last set is still down: Finish waits for it, as the rest's buttons do.
+            PrimaryButton(stringResource(R.string.finish_workout), Modifier.fillMaxWidth(), icon = G.FLAG) { if (WearStore.touchAllowed()) WearStore.page.value = Page.OVERVIEW }
         } else Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
             ArrowButton(true, WearStore.canStep(-1)) { WearStore.step(-1) }
             RowButton(stringResource(R.string.overview), Modifier.weight(1f), lines = 1) { WearStore.page.value = Page.OVERVIEW }
             ArrowButton(false, WearStore.canStep(1)) { WearStore.step(1) }
         }
+    }
     }
 }
 
