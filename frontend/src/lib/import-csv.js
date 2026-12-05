@@ -895,7 +895,7 @@ export function parseWorkoutRows(rows, map, source, { unit = 'kg', customEx = []
     const sessionKey = sessionKeyOf(when, r)
     let day = byDate.get(sessionKey)
     if (!day) {
-      day = { d: when.d, ex: new Map(), name: cell(r, 'workoutName') || '', start: when.t, end: null, note: '', notes: new Map(), sg: new Map(), groups: new Map() }
+      day = { d: when.d, ex: new Map(), entries: [], name: cell(r, 'workoutName') || '', start: when.t, end: null, note: '', groups: new Map() }
       byDate.set(sessionKey, day)
     }
     if (!day.name) day.name = cell(r, 'workoutName') || ''
@@ -911,11 +911,21 @@ export function parseWorkoutRows(rows, map, source, { unit = 'kg', customEx = []
         : toMinutes(cell(r, 'workoutDuration'))
       if (len > 0) day.end = (day.start ?? 18 * 3600000) + Math.round(len * 60000)
     }
-    if (!day.ex.has(id)) day.ex.set(id, [])
-    const list = day.ex.get(id)
+    const ss = cell(r, 'superset')
+    const setNo = cell(r, 'setNo')
+    // Hevy can repeat an exercise in another group or start it over at set 0. Later rows
+    // from the same group can be interleaved, so keep the latest entry for each title and group.
+    const hevy = source === 'Hevy'
+    const entryKey = hevy ? JSON.stringify([exact, ss]) : id
+    let entry = day.ex.get(entryKey)
+    if (!entry || (hevy && setNo === '0')) {
+      entry = { id, sets: [], notes: [] }
+      day.ex.set(entryKey, entry)
+      day.entries.push(entry)
+    }
+    const list = entry.sets
     const prev = list[list.length - 1]
     const side = own ? cell(r, 'side').toUpperCase() : ''
-    const setNo = cell(r, 'setNo')
     // A drop is a row of its own in our file, under the set it belongs to (and its side).
     if (own && /^drop$/i.test(cell(r, 'setType')) && prev && !isCardio && !timed) {
       const into = (side === 'L' || side === 'R') && prev.sides ? prev.sides[side] : prev
@@ -942,15 +952,10 @@ export function parseWorkoutRows(rows, map, source, { unit = 'kg', customEx = []
     } else list.push(set)
     // A note written against a set belongs to the exercise that day; the app keeps one per entry.
     if (setNoteRaw) notesSeen++
-    if (setNote) {
-      const list = day.notes.get(id) || []
-      if (!list.includes(setNote)) list.push(setNote)
-      day.notes.set(id, list)
-    }
-    const ss = cell(r, 'superset')
-    if (ss && !day.sg.has(id)) {
+    if (setNote && !entry.notes.includes(setNote)) entry.notes.push(setNote)
+    if (ss && !entry.sg) {
       if (!day.groups.has(ss)) day.groups.set(ss, importId('is', sessionKey + '|' + ss))
-      day.sg.set(id, day.groups.get(ss))
+      entry.sg = day.groups.get(ss)
     }
     sets++
   }
@@ -967,7 +972,10 @@ export function parseWorkoutRows(rows, map, source, { unit = 'kg', customEx = []
       if (!exNotes.has(id)) exNotes.set(id, [])
       if (!exNotes.get(id).includes(text)) exNotes.get(id).push(text)
     }
-    for (const [id, texts] of exNotes) day.notes.set(id, [...texts, ...(day.notes.get(id) || []).filter(n => !texts.includes(n))])
+    for (const [id, texts] of exNotes) {
+      const entry = day.ex.get(id)
+      entry.notes = [...texts, ...entry.notes.filter(n => !texts.includes(n))]
+    }
   }
 
   // lb -> kg only where a row disagrees with the profile. The app never converts units on
@@ -993,9 +1001,9 @@ export function parseWorkoutRows(rows, map, source, { unit = 'kg', customEx = []
   const dates = days.map(day => day.d)
   const workouts = days.map(day => {
     const d = day.d
-    const entries = [...day.ex.entries()].map(([id, ss]) => {
+    const entries = day.entries.map(({ id, sets: rows, notes, sg }) => {
       // Drops and sides are in the row's unit too. Per-side rows get their summary from the sides.
-      const conv2 = ss.map(({ u, _no, _sides, ...s }) => {
+      const conv2 = rows.map(({ u, _no, _sides, ...s }) => {
         if (s.w === undefined && !s.sides) return s
         const c = x => convRow({ w: x, u })
         const drops = d => (Array.isArray(d) ? { drops: d.map(x => ({ ...x, w: c(x.w) })) } : {})
@@ -1006,8 +1014,8 @@ export function parseWorkoutRows(rows, map, source, { unit = 'kg', customEx = []
         return { ...s, w: c(s.w), ...drops(s.drops) }
       })
       const mx = Math.max(0, ...conv2.filter(s => !isWarmupRow(s)).map(s => s.w || 0))
-      const note = (day.notes.get(id) || []).join(' · ').slice(0, NOTE_MAX)
-      return { id, sets: conv2, topW: mx || null, ...(day.sg.has(id) ? { sg: day.sg.get(id) } : {}), ...(note ? { note } : {}) }
+      const note = notes.join(' · ').slice(0, NOTE_MAX)
+      return { id, sets: conv2, topW: mx || null, ...(sg ? { sg } : {}), ...(note ? { note } : {}) }
     })
     // A superset is exercises next to each other; one left without a neighbour sharing its
     // tag is not a superset (the same rule history.js's cleanupSg applies).

@@ -65,6 +65,43 @@ describe('a Hevy export with a superset', () => {
     expect(w.note).toBe('Felt fresh')
   })
 
+  it('keeps the same exercise separate in different supersets', () => {
+    const row = (name, group, set, weight, note = '') =>
+      `"Push","3 févr. 2026, 18:00","3 févr. 2026, 19:10",,"${name}",${group},"${note}",${set},normal,${weight},8,,,`
+    const csv = [
+      HEVY.split('\n')[0],
+      row('Bench Press (Barbell)', 0, 0, 50, 'First superset'),
+      row('Lateral Raise (Dumbbell)', 0, 0, 10),
+      row('Bench Press (Barbell)', 0, 1, 55, 'First superset'),
+      row('Lateral Raise (Dumbbell)', 0, 1, 10),
+      row('Bench Press (Barbell)', 1, 0, 60, 'Second superset'),
+      row('Triceps Pushdown', 1, 0, 25),
+    ].join('\n')
+    const [workout] = parseWorkoutCSV(csv).workouts
+    expect(workout.entries).toHaveLength(4)
+    const [firstBench, raise, secondBench, pushdown] = workout.entries
+    expect(firstBench.id).toBe(secondBench.id)
+    expect(workout.entries.map(e => e.sets.map(s => s.w))).toEqual([[50, 55], [10, 10], [60], [25]])
+    expect([firstBench.note, secondBench.note]).toEqual(['First superset', 'Second superset'])
+    expect(firstBench.sg).toBeTruthy()
+    expect(raise.sg).toBe(firstBench.sg)
+    expect(secondBench.sg).toBeTruthy()
+    expect(secondBench.sg).not.toBe(firstBench.sg)
+    expect(pushdown.sg).toBe(secondBench.sg)
+  })
+
+  it('keeps separate occurrences when an ungrouped exercise restarts its set index', () => {
+    const csv = [
+      HEVY.split('\n')[0],
+      '"Push","3 févr. 2026, 18:00","3 févr. 2026, 19:10",,"Bench Press (Barbell)",,,0,normal,50,8,,,',
+      '"Push","3 févr. 2026, 18:00","3 févr. 2026, 19:10",,"Lateral Raise (Dumbbell)",,,0,normal,10,8,,,',
+      '"Push","3 févr. 2026, 18:00","3 févr. 2026, 19:10",,"Bench Press (Barbell)",,,0,normal,60,8,,,',
+    ].join('\n')
+    const [workout] = parseWorkoutCSV(csv).workouts
+    expect(workout.entries.map(e => e.sets.map(s => s.w))).toEqual([[50], [10], [60]])
+    expect(workout.entries[0].id).toBe(workout.entries[2].id)
+  })
+
   it('reads a Hevy timed hold as seconds too', () => {
     const csv = [HEVY.split('\n')[0], '"Core","3 févr. 2026, 18:00","3 févr. 2026, 18:30","","Plank",,"",0,"normal",,,,45,'].join('\n')
     const [w] = parseWorkoutCSV(csv, { unit: 'kg' }).workouts
