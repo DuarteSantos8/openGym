@@ -11,8 +11,10 @@ describe('plan pill css', () => {
   })
   it('the Reduce Transparency override comes after the base pill rule', () => {
     const base = css.indexOf('\n.plan-pill{')
-    const over = css.lastIndexOf('.plan-pill{-webkit-backdrop-filter:none')
+    // 1.4.6 keeps every frosted surface's fallback in one block at the end of index.css.
+    const at = css.lastIndexOf('@media (prefers-reduced-transparency: reduce)')
     expect(base).toBeGreaterThan(0)
-    expect(over).toBeGreaterThan(base)
+    expect(at).toBeGreaterThan(base)
+    expect(css.slice(at)).toMatch(/\.plan-pill[,{][^}]*backdrop-filter:none/)
   })
 })
