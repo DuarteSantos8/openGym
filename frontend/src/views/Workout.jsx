@@ -1612,8 +1612,11 @@ function ActiveWorkout() {
     }
   }, [listMode, A.id])
 
+  const didInitView = useRef(false)
   useEffect(() => {
-    if (!listMode || unitIdx <= 0) return
+    const isInitial = !didInitView.current
+    didInitView.current = true
+    if (!listMode || (isInitial && unitIdx <= 0)) return
     const schedule = callback => window.requestAnimationFrame
       ? window.requestAnimationFrame(callback)
       : window.setTimeout(callback, 0)

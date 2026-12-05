@@ -2226,6 +2226,17 @@ describe('workout list view', () => {
     expect(mocks.scrollCalls.length).toBe(0)
   })
 
+  it('re-anchors unit 0 on later layout changes between list and compact', async () => {
+    await mount([exercise('plain-bench', [false]), exercise('plain-row', [false])], 0, { workoutView: 'list' })
+    await flushFrame()
+    expect(mocks.scrollCalls.length).toBe(0)
+    mocks.S.active.workoutView = 'compact'
+    await rerender()
+    await flushFrame()
+    expect(mocks.scrollCalls.length).toBe(1)
+    expect(mocks.scrollCalls[0].node.classList.contains('cur')).toBe(true)
+  })
+
   it('stacks every exercise, labels each unit, and hides card navigation', async () => {
     await mount([exercise('plain-bench', [false, false]), exercise('plain-row', [false])], 0, { workoutView: 'list' })
 
