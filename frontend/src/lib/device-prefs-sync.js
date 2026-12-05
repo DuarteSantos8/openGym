@@ -2,7 +2,7 @@
 // the web app signed in to the same server picks them up (owner, 2026-11-23: "always save all
 // settings to the server so it's used when logged in on a different device").
 //
-//   S.prefs = { display: { motion, text }, voice: { android?, ios?, web? } }
+//   S.prefs = { display: { motion, text, glass }, voice: { android?, ios?, web? } }
 //
 // Each stays cached in localStorage as before (display prefs must apply before the first render,
 // main.jsx), and the profile is the one truth across devices: a change here writes both, and a
@@ -15,7 +15,7 @@
 import { readDisplay, applyDisplay } from './display-prefs.js'
 import { pickedVoice, setPickedVoice } from './speech.js'
 
-const DEFAULT_DISPLAY = { motion: 'system', text: 'default' }
+const DEFAULT_DISPLAY = { motion: 'system', text: 'default', glass: true }
 const isMap = v => !!v && typeof v === 'object' && !Array.isArray(v)
 
 /** 'android', 'ios' or 'web': whose voices this device has. */
@@ -36,7 +36,7 @@ export function prefsOf(S) {
   if (!isMap(p)) return null
   const d = isMap(p.display) ? p.display : {}
   return {
-    display: { motion: d.motion === 'less' ? 'less' : 'system', text: typeof d.text === 'string' ? d.text : 'default' },
+    display: { motion: d.motion === 'less' ? 'less' : 'system', text: typeof d.text === 'string' ? d.text : 'default', glass: d.glass !== false },
     voice: voicesOf(p.voice),
   }
 }
@@ -69,7 +69,7 @@ export function syncPrefs(S, update) {
 // readDisplay's own cleaning, for a value that came from the profile.
 function readDisplayLike(d) {
   const now = readDisplay()
-  return { motion: d.motion === 'less' ? 'less' : 'system', text: d.text in TEXT_OK ? d.text : now.text }
+  return { motion: d.motion === 'less' ? 'less' : 'system', text: d.text in TEXT_OK ? d.text : now.text, glass: d.glass !== false }
 }
 const TEXT_OK = { smallest: 1, small: 1, default: 1, large: 1, larger: 1, largest: 1 }
 
