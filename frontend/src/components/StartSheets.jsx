@@ -14,6 +14,7 @@ import { exOr } from '../lib/exercises.js'
 import { speedUnitOf } from '../lib/speed.js'
 import { glyphOf } from '../lib/glyphs.js'
 import { leftoversBefore } from '../lib/leftovers.js'
+import { navToWorkout } from '../lib/nav.js'
 import { Button, Row } from './ui.jsx'
 import MiniBodyMap from './MiniBodyMap.jsx'
 
@@ -122,7 +123,8 @@ function Preview({ ids, close }) {
   const built = useMemo(() => buildCombinedEntries(st, ids), [st, ids])
   const name = built.routines.length ? deriveSessionName(built.routines.map(r => r.name)) : t('Freestyle')
   const speedUnit = speedUnitOf(st)
-  const start = () => { close(); startFlow(built.routineIds) }
+  // A workout may have begun while the preview was open (the watch, another start): never replace it.
+  const start = () => { close(); if (useStore.getState().S.active) navToWorkout(); else startFlow(built.routineIds) }
   const other = () => { close(); startPickerSheet() }
   return <>
     <div className="row between" style={{ gap: 12, marginBottom: 4 }}>
