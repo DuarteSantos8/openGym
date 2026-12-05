@@ -5810,6 +5810,10 @@ export default {
   "Your server address": "你的伺服器位址",
   "this assistant": "這個助理",
   "Classic green": "經典綠",
+  // --- iCloud Drive: the backup folder on iPhone (#161) ---
+  "A copy every day in iCloud Drive or any folder in Files.": "每天在 iCloud Drive 或「檔案」中的任一資料夾存一份副本。",
+  "A full copy after each workout or routine edit, one file per day.": "每次完成訓練或編輯課表後存一份完整副本，每天一個檔案。",
+  "The last 14 are kept in the folder you choose.": "最近 14 份會保留在你選擇的資料夾。",
   // --- routine links 1.4.5: library links open the app, Plan > Scan a QR code ---
   "Scan a QR code": "掃描 QR 碼",
   "A routine from a friend’s phone, the website or the poster by the squat rack.": "來自朋友手機、網站或深蹲架旁海報的訓練計畫。",
@@ -5945,6 +5949,7 @@ export default {
   "Collapsed": "已摺疊",
   "Hide": "隱藏",
   "Totals": "總計",
+  "iCloud Drive": "iCloud Drive",
   "Show what you use, collapse what you rarely open and hide the rest. Hold a card to move it.": "顯示常用的，摺疊很少打開的，隱藏其餘的。長按卡片即可移動。",
   "Shows up when there is something to show": "有內容時才會顯示",
   "Stuck for {0} sessions. Hold {1} {2} and use {3} reps.": "已停滯 {0} 次訓練。維持 {1} {2}，做 {3} 下。",

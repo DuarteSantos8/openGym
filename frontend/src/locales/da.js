@@ -5868,6 +5868,10 @@ export default {
   "Preview on": "Forhåndsvisning på",
   // 1.4.5 UX round, P2: timed holds in the finish summary (next hold is shorter)
   "shorter": "lidt kortere",
+  // --- iCloud Drive: the backup folder on iPhone (#161) ---
+  "A copy every day in iCloud Drive or any folder in Files.": "En kopi hver dag i iCloud Drive eller en vilkårlig mappe i Filer.",
+  "A full copy after each workout or routine edit, one file per day.": "En fuld kopi efter hver træning eller rutineændring, en fil om dagen.",
+  "The last 14 are kept in the folder you choose.": "De seneste 14 gemmes i den mappe, du vælger.",
   // Devices sheet (device link status)
   "Devices": "Enheder",
   "Nothing connected": "Intet forbundet",
@@ -5892,6 +5896,7 @@ export default {
   "Collapsed": "Foldet sammen",
   "Hide": "Skjul",
   "Totals": "Totaler",
+  "iCloud Drive": "iCloud Drive",
   "Show what you use, collapse what you rarely open and hide the rest. Hold a card to move it.": "Vis det, du bruger, fold det sammen, du sjældent åbner, og skjul resten. Hold på et kort for at flytte det.",
   "Shows up when there is something to show": "Vises, når der er noget at vise",
   "Stuck for {0} sessions. Hold {1} {2} and use {3} reps.": "Gået i stå i {0} pas. Bliv på {1} {2} og tag {3} gentagelser.",

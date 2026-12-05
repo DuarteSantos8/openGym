@@ -5896,6 +5896,10 @@ export default {
   "Your server address": "আপনার সার্ভারের ঠিকানা",
   "this assistant": "এই অ্যাসিস্ট্যান্ট",
   "Classic green": "ক্লাসিক সবুজ",
+  // --- iCloud Drive: the backup folder on iPhone (#161) ---
+  "A copy every day in iCloud Drive or any folder in Files.": "প্রতিদিন iCloud Drive বা Files-এর যেকোনো ফোল্ডারে একটি কপি।",
+  "A full copy after each workout or routine edit, one file per day.": "প্রতিটি ওয়ার্কআউট বা রুটিন বদলের পর একটি পূর্ণ কপি, দিনে একটি ফাইল।",
+  "The last 14 are kept in the folder you choose.": "আপনার বেছে নেওয়া ফোল্ডারে শেষ ১৪টি রাখা হয়।",
   // --- routine links 1.4.5: library links open the app, Plan > Scan a QR code ---
   "Scan a QR code": "QR কোড স্ক্যান করুন",
   "A routine from a friend’s phone, the website or the poster by the squat rack.": "বন্ধুর ফোন, ওয়েবসাইট বা স্কোয়াট র‍্যাকের পাশের পোস্টার থেকে একটি রুটিন।",
@@ -6031,6 +6035,7 @@ export default {
   "Collapsed": "গুটানো",
   "Hide": "লুকান",
   "Totals": "মোট",
+  "iCloud Drive": "iCloud Drive",
   "Show what you use, collapse what you rarely open and hide the rest. Hold a card to move it.": "যা ব্যবহার করেন তা দেখান, যা কম খোলেন তা গুটিয়ে রাখুন, বাকিটা লুকান। সরাতে একটি কার্ড চেপে ধরুন।",
   "Shows up when there is something to show": "দেখানোর মতো কিছু থাকলে দেখা যাবে",
   "Stuck for {0} sessions. Hold {1} {2} and use {3} reps.": "{0} সেশন ধরে আটকে আছেন। {1} {2} রাখুন আর {3}টি রেপ করুন।",

@@ -5783,6 +5783,10 @@ export default {
   "Your server address": "Địa chỉ máy chủ của bạn",
   "this assistant": "trợ lý này",
   "Classic green": "Xanh lá cổ điển",
+  // --- iCloud Drive: the backup folder on iPhone (#161) ---
+  "A copy every day in iCloud Drive or any folder in Files.": "Mỗi ngày một bản sao trong iCloud Drive hoặc bất kỳ thư mục nào trong Tệp.",
+  "A full copy after each workout or routine edit, one file per day.": "Một bản sao đầy đủ sau mỗi buổi tập hoặc lần sửa giáo án, mỗi ngày một tệp.",
+  "The last 14 are kept in the folder you choose.": "14 bản gần nhất được giữ trong thư mục bạn chọn.",
   // --- routine links 1.4.5: library links open the app, Plan > Scan a QR code ---
   "Scan a QR code": "Quét mã QR",
   "A routine from a friend’s phone, the website or the poster by the squat rack.": "Một bài tập từ điện thoại của bạn bè, trang web hoặc tấm áp phích cạnh giá squat.",
@@ -5918,6 +5922,7 @@ export default {
   "Collapsed": "Thu gọn",
   "Hide": "Ẩn",
   "Totals": "Tổng",
+  "iCloud Drive": "iCloud Drive",
   "Show what you use, collapse what you rarely open and hide the rest. Hold a card to move it.": "Hiện những gì bạn dùng, thu gọn những gì ít mở và ẩn phần còn lại. Nhấn giữ một thẻ để di chuyển.",
   "Shows up when there is something to show": "Sẽ hiện khi có nội dung để hiển thị",
   "Stuck for {0} sessions. Hold {1} {2} and use {3} reps.": "Chững lại {0} buổi. Giữ {1} {2} và tập {3} lần.",

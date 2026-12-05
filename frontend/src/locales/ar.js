@@ -5872,6 +5872,10 @@ export default {
   "Your server address": "عنوان خادمك",
   "this assistant": "هذا المساعد",
   "Classic green": "أخضر كلاسيكي",
+  // --- iCloud Drive: the backup folder on iPhone (#161) ---
+  "A copy every day in iCloud Drive or any folder in Files.": "نسخة كل يوم في iCloud Drive أو أي مجلد في تطبيق الملفات.",
+  "A full copy after each workout or routine edit, one file per day.": "نسخة كاملة بعد كل تمرين أو تعديل روتين، ملف واحد في اليوم.",
+  "The last 14 are kept in the folder you choose.": "يُحتفظ بآخر 14 نسخة في المجلد الذي تختاره.",
   // --- routine links 1.4.5: library links open the app, Plan > Scan a QR code ---
   "Scan a QR code": "مسح رمز QR",
   "A routine from a friend’s phone, the website or the poster by the squat rack.": "تمرين من هاتف صديق، أو من الموقع، أو من الملصق بجانب حامل القرفصاء.",
@@ -6007,6 +6011,7 @@ export default {
   "Collapsed": "مطوية",
   "Hide": "إخفاء",
   "Totals": "الإجماليات",
+  "iCloud Drive": "iCloud Drive",
   "Show what you use, collapse what you rarely open and hide the rest. Hold a card to move it.": "أظهر ما تستخدمه، واطوِ ما تفتحه نادراً، وأخفِ الباقي. اضغط مطولاً على بطاقة لنقلها.",
   "Shows up when there is something to show": "تظهر عندما يكون فيها ما تعرضه",
   "Stuck for {0} sessions. Hold {1} {2} and use {3} reps.": "متوقف منذ {0} جلسات. ابقَ على {1} {2} وأدِّ {3} تكرارات.",

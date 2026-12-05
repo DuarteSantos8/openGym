@@ -1,5 +1,10 @@
 // Japanese UI strings. Keys are the English source strings (see lib/i18n.js).
 export default {
+  // --- iPhone backups to iCloud Drive or a Files folder ---
+  "A copy every day in iCloud Drive or any folder in Files.": "毎日1回、iCloud Driveまたは「ファイル」の任意のフォルダにコピーします。",
+  "A full copy after each workout or routine edit, one file per day.": "トレーニングやルーティンの編集のたびに完全なコピーを作成します。1日1ファイルです。",
+  "The last 14 are kept in the folder you choose.": "選んだフォルダに直近の14件が保存されます。",
+  "iCloud Drive": "iCloud Drive",
   // --- What's new after an update, and the update nudge ---
   "New in {0}": "{0}の新機能",
   "Shake your phone in December and the snow goes wild, like a snow globe.": "12月にスマホを振ると、スノードームのように雪が舞い上がります。",

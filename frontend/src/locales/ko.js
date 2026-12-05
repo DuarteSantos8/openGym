@@ -5817,6 +5817,10 @@ export default {
   "Your server address": "내 서버 주소",
   "this assistant": "이 어시스턴트",
   "Classic green": "클래식 초록",
+  // --- iCloud Drive: the backup folder on iPhone (#161) ---
+  "A copy every day in iCloud Drive or any folder in Files.": "매일 iCloud Drive 또는 파일 앱의 아무 폴더에 사본을 저장합니다.",
+  "A full copy after each workout or routine edit, one file per day.": "운동을 마치거나 루틴을 편집할 때마다 전체 사본을 저장하며, 하루에 파일 하나입니다.",
+  "The last 14 are kept in the folder you choose.": "선택한 폴더에 최근 14개가 보관됩니다.",
   // --- routine links 1.4.5: library links open the app, Plan > Scan a QR code ---
   "Scan a QR code": "QR 코드 스캔",
   "A routine from a friend’s phone, the website or the poster by the squat rack.": "친구 폰, 웹사이트, 스쿼트 랙 옆 포스터에서 루틴을 가져와요.",
@@ -5952,6 +5956,7 @@ export default {
   "Collapsed": "접힘",
   "Hide": "숨기기",
   "Totals": "합계",
+  "iCloud Drive": "iCloud Drive",
   "Show what you use, collapse what you rarely open and hide the rest. Hold a card to move it.": "자주 쓰는 것은 보이고, 가끔 여는 것은 접고, 나머지는 숨기세요. 카드를 길게 눌러 옮기세요.",
   "Shows up when there is something to show": "보여줄 내용이 있을 때 나타납니다",
   "Stuck for {0} sessions. Hold {1} {2} and use {3} reps.": "{0}회 동안 정체 중이에요. {1} {2}을(를) 유지하고 {3}회로 하세요.",

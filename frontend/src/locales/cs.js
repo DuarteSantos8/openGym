@@ -5783,6 +5783,10 @@ export default {
   "Your server address": "Adresa tvého serveru",
   "this assistant": "tohoto asistenta",
   "Classic green": "Klasická zelená",
+  // --- iCloud Drive: the backup folder on iPhone (#161) ---
+  "A copy every day in iCloud Drive or any folder in Files.": "Každý den kopie v iCloud Drive nebo v libovolné složce v aplikaci Soubory.",
+  "A full copy after each workout or routine edit, one file per day.": "Úplná kopie po každém tréninku nebo úpravě rutiny, jeden soubor na den.",
+  "The last 14 are kept in the folder you choose.": "V tvé složce se uchovává posledních 14 kopií.",
   // --- routine links 1.4.5: library links open the app, Plan > Scan a QR code ---
   "Scan a QR code": "Naskenovat QR kód",
   "A routine from a friend’s phone, the website or the poster by the squat rack.": "Rutina z telefonu kamaráda, z webu nebo z plakátu u stojanu na dřepy.",
@@ -5918,6 +5922,7 @@ export default {
   "Collapsed": "Sbalené",
   "Hide": "Skrýt",
   "Totals": "Součty",
+  "iCloud Drive": "iCloud Drive",
   "Show what you use, collapse what you rarely open and hide the rest. Hold a card to move it.": "Zobraz, co používáš, sbal, co otevíráš málokdy, a zbytek skryj. Podrž kartu a přesuň ji.",
   "Shows up when there is something to show": "Objeví se, až bude co ukázat",
   "Stuck for {0} sessions. Hold {1} {2} and use {3} reps.": "{0} tréninků bez posunu. Zůstaň na {1} {2} a dělej {3} opakování.",
