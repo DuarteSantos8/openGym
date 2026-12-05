@@ -12,9 +12,11 @@ import crypto from 'node:crypto'
 import { z } from 'zod'
 import { getRoutine } from './tools.js'
 import { localUid, invalidate, withProfile, currentProfile } from './state.js'
-import { apiConfig, apiFetch, profilePaths } from './api-client.js'
+import { apiConfig, apiFetch, isScoped, profilePaths } from './api-client.js'
 import { savesOf, WRITE_LIMIT } from './write-tools.js'
 import { createRoutine, updateRoutine, removeRoutine, routineWeekdays, ROUTINE_LIMITS, WEEKDAYS, POLICY_INPUTS } from '../../frontend/src/lib/routine-write.js'
+import { stampChange } from '../../frontend/src/lib/sync-merge.js'
+import { ROUTINE_NOTE_MAX } from '../../frontend/src/lib/routine-note.ts'
 import { POLICIES_FOR } from '../../frontend/src/lib/progression.js'
 
 const MAX_ATTEMPTS = 3
@@ -26,6 +28,7 @@ const fail = (code, message) => Object.assign(new Error(message), { code })
  */
 async function writePlan({ change, exact = null, dryRun = false, env, fetchImpl, view }) {
   const cfg = apiConfig(env)
+  const scoped = isScoped(cfg.token)
   const opts = fetchImpl ? { fetchImpl } : {}
   const paths = profilePaths(cfg)
   const now = Date.now()
@@ -51,8 +54,15 @@ async function writePlan({ change, exact = null, dryRun = false, env, fetchImpl,
     const out = change(S)
     if (out.problems) return { saved: false, problems: out.problems, next: 'Nothing was saved. Settle these with the user (pick a candidate id, fix a number) and call again.' }
     const shown = view(S, out)
+    // Stamped like the app does: unstamped, the server restores any key the write dropped unless `_f` stamps the removal.
+    // Scoped tokens (`ogt_`, `/api/token/data`) forbid top-level `deleted`/`edited` and always run unstamped on the server,
+    // while keeping per-routine `_f` stamps so a cleared `note` stays cleared.
+    if (!dryRun) {
+      S._ts = stampChange(doc, S, Date.now())
+      if (scoped) { delete S.deleted; delete S.edited }
+    }
     if (dryRun) return { saved: false, dry_run: true, would_save: shown, revision: rev }
-    const put = await apiFetch(cfg, paths.data, { ...opts, method: 'PUT', body: { state: S, baseRev: rev, ...(typeof got.body.wid === 'string' ? { baseWid: got.body.wid } : typeof doc._wid === 'string' ? { baseWid: doc._wid } : {}) } })
+    const put = await apiFetch(cfg, paths.data, { ...opts, method: 'PUT', body: { state: S, ...(scoped ? {} : { stamped: true }), baseRev: rev, ...(typeof got.body.wid === 'string' ? { baseWid: got.body.wid } : typeof doc._wid === 'string' ? { baseWid: doc._wid } : {}) } })
     if (put.status !== 409) {
       invalidate()
       saves.push(now)
@@ -93,6 +103,8 @@ const exerciseSchema = z.object({
   note: z.string().max(ROUTINE_LIMITS.maxNote).optional().describe('A note shown with this exercise in the workout.'),
 })
 const weekdaysSchema = z.array(z.enum(WEEKDAYS)).max(7)
+// The routine's own note (shown at the top of the workout), not an exercise's.
+const routineNoteSchema = z.string().max(ROUTINE_NOTE_MAX).describe('A note for the whole routine, shown at the top of the workout (how to run the session, plain text, line breaks kept). Not the exercise `note`. In update_routine, omitted keeps it and "" clears it.')
 const routinePolicySchema = z.enum([...POLICIES_FOR.reps, 'default']).describe('The routine\'s progression rule for its exercises (get_routine: policy): linear, greyskull, double, steady, triple, undulating, density, ladder or off. default follows the profile\'s. An exercise\'s own policy wins over it.')
 
 export const createRoutineTool = {
@@ -102,12 +114,14 @@ export const createRoutineTool = {
     'Exercises are matched against the library like log_workout: when a name matches several or none, nothing is saved and `problems` lists candidates to put to the user.',
     'Each exercise starts the way picking it in the app starts it; only what you pass is set on top. For cardio, set numeric targets on that exercise, for example {exercise: "treadmill", minutes: 10, speed: 5, incline: 1}. `minutes` is 1–360 whole minutes; `incline` is 0–40 percent on incline-capable cardio. A note is text only and does not set duration. Do not set these fields on a slot already configured in distance mode; change its mode in the app first. `speed` uses top-level `speed_unit` (`kmh` or `mph`), defaulting to the profile unit. `weekdays` puts it on those days of the weekly plan, next to whatever is planned there already.',
     'Rep ranges and progression: `policy` on the routine or an exercise ("double"), and `reps_min` with `reps` for the range, e.g. {exercise: "bench press", reps_min: 8, reps: 12}. Supersets: the same `superset` label on exercises next to each other. Band exercises: `bands` by the profile\'s band names, never a weight.',
+    '`note` is one note for the whole routine, shown at the top of the workout.',
     'Call with dry_run: true first when you interpreted anything, show the preview, and save once the user agrees.',
   ].join(' '),
   schema: {
     name: z.string().min(1).max(ROUTINE_LIMITS.maxName),
     exercises: z.array(exerciseSchema).min(1).max(ROUTINE_LIMITS.maxExercises),
     policy: routinePolicySchema.optional(),
+    note: routineNoteSchema.optional(),
     weekdays: weekdaysSchema.optional().describe('The weekdays to plan it on.'),
     unit: z.enum(['kg', 'lb']).optional().describe('The unit weights are given in; defaults to the profile\'s.'),
     speed_unit: z.enum(['kmh', 'mph']).optional().describe('The unit cardio speed is given in; defaults to the profile speed unit.'),
@@ -125,6 +139,7 @@ export const updateRoutineTool = {
   description: [
     'Change a routine: rename it, replace its exercise list, append exercises, or move it to other weekdays. Use routine_id from list_routines.',
     '`exercises` is the whole new list in order; an exercise named again keeps everything its slot had (rest, warm-ups, progression, notes) except what you pass. For cardio, set numeric targets on the exercise itself, e.g. {exercise: "treadmill", minutes: 10, speed: 5, incline: 1}. `minutes` is 1–360 whole minutes; `incline` is 0–40 percent when supported. Notes are text only and do not set duration. Do not set these fields on a slot already configured in distance mode; change its mode in the app first. `speed` uses top-level `speed_unit` (`kmh` or `mph`), defaulting to the profile unit. `add_exercises` appends. `weekdays` is every day it should be on (it leaves the others); omit it to leave the schedule alone.',
+    '`note` at the top is the routine\'s own note ("" clears it); an exercise\'s note stays inside its slot.',
     'Each exercise takes the same reps_min, policy, superset and bands as in create_routine; `policy` at the top changes the routine\'s own rule.',
     'Pass expected_revision (from get_routine) when the user confirmed a change against what they saw: if the profile moved since, nothing is saved and you get a conflict to read again.',
   ].join(' '),
@@ -134,6 +149,7 @@ export const updateRoutineTool = {
     exercises: z.array(exerciseSchema).min(1).max(ROUTINE_LIMITS.maxExercises).optional(),
     add_exercises: z.array(exerciseSchema).min(1).max(ROUTINE_LIMITS.maxExercises).optional(),
     policy: routinePolicySchema.optional(),
+    note: routineNoteSchema.optional(),
     weekdays: weekdaysSchema.optional(),
     unit: z.enum(['kg', 'lb']).optional(),
     speed_unit: z.enum(['kmh', 'mph']).optional(),
@@ -141,8 +157,8 @@ export const updateRoutineTool = {
     dry_run: z.boolean().optional(),
   },
   handler: async (p, { env = process.env, fetchImpl } = {}) => {
-    if (p.name == null && p.exercises == null && p.add_exercises == null && p.weekdays == null && p.policy == null) {
-      return { saved: false, problems: [{ field: 'routine', problem: 'nothing to change: pass name, exercises, add_exercises, policy or weekdays' }] }
+    if (p.name == null && p.exercises == null && p.add_exercises == null && p.weekdays == null && p.policy == null && p.note == null) {
+      return { saved: false, problems: [{ field: 'routine', problem: 'nothing to change: pass name, exercises, add_exercises, policy, note or weekdays' }] }
     }
     return writePlan({
       env, fetchImpl, dryRun: p.dry_run === true, exact: p.expected_revision ?? null,

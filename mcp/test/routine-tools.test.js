@@ -58,3 +58,50 @@ describe('rep range, policy, supersets and bands in the routine schema (#1257, #
     expect(await updateRoutineTool.handler({ routine_id: 'r1' }, { env: {} })).toMatchObject({ saved: false })
   })
 })
+
+describe('routine note in the routine schema', () => {
+  test('create and update accept it, and refuse one past the limit', () => {
+    const exercises = [{ exercise: 'squat' }]
+    expect(z.object(createRoutineTool.schema).parse({ name: 'X', note: 'Max 75 min.', exercises })).toMatchObject({ note: 'Max 75 min.' })
+    expect(z.object(updateRoutineTool.schema).parse({ routine_id: 'r1', note: '' })).toMatchObject({ note: '' })
+    expect(z.object(createRoutineTool.schema).safeParse({ name: 'X', note: 'x'.repeat(1001), exercises }).success).toBe(false)
+  })
+  test('update_routine with only a note is a change', async () => {
+    await expect(updateRoutineTool.handler({ routine_id: 'r1', note: 'hi' }, { env: {} })).rejects.toThrow()
+  })
+})
+
+describe('update_routine stamps its write like the app', () => {
+  test('clearing a note sends stamped: true and a stamp for the removed field', async () => {
+    const doc = { unit: 'kg', routines: [{ id: 'r1', name: 'Push', note: 'Max 75 min.', ex: [{ id: '0025', sets: 3, reps: 5, mode: 'reps' }], _ts: 1000 }], _ts: 1000, _wid: 'w1' }
+    let put
+    const fetchImpl = async (url, opts) => {
+      const json = body => ({ status: 200, ok: true, json: async () => body })
+      if (url.endsWith('/api/me') || url.includes('/me')) return json({ user: { id: 'u1' } })
+      if (opts.method === 'PUT') { put = JSON.parse(opts.body); return json({ rev: 2 }) }
+      return json({ state: doc, rev: 1 })
+    }
+    const r = await updateRoutineTool.handler({ routine_id: 'r1', note: '' }, { env: { OPENGYM_URL: 'http://127.0.0.1:1', OPENGYM_TOKEN: 'tok.secret' }, fetchImpl })
+    expect(r.saved).toBe(true)
+    expect(put.stamped).toBe(true)
+    expect(put.state.routines[0].note).toBeUndefined()
+    expect(put.state.routines[0]._f.note).toBeGreaterThan(1000)
+  })
+  test('scoped token omits stamped and top-level deleted/edited while keeping _f.note', async () => {
+    const doc = { unit: 'kg', routines: [{ id: 'r1', name: 'Push', note: 'Max 75 min.', ex: [{ id: '0025', sets: 3, reps: 5, mode: 'reps' }], _ts: 1000 }], deleted: { routines: {} }, edited: { unit: 1000 }, _ts: 1000, _wid: 'w1' }
+    let put
+    const fetchImpl = async (url, opts) => {
+      const json = body => ({ status: 200, ok: true, json: async () => body })
+      if (url.includes('/me')) return json({ user: { id: 'u1' } })
+      if (opts.method === 'PUT') { put = JSON.parse(opts.body); return json({ rev: 2 }) }
+      return json({ state: doc, rev: 1 })
+    }
+    const r = await updateRoutineTool.handler({ routine_id: 'r1', note: '' }, { env: { OPENGYM_URL: 'http://127.0.0.1:1', OPENGYM_TOKEN: 'ogt_' + 'a'.repeat(43) }, fetchImpl })
+    expect(r.saved).toBe(true)
+    expect(put.stamped).toBeUndefined()
+    expect(put.state.deleted).toBeUndefined()
+    expect(put.state.edited).toBeUndefined()
+    expect(put.state.routines[0].note).toBeUndefined()
+    expect(put.state.routines[0]._f.note).toBeGreaterThan(1000)
+  })
+})

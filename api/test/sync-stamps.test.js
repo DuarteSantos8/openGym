@@ -120,6 +120,18 @@ test('PUT /api/data: an older app\'s push does not wipe the records, and its del
   assert.ok(doc.deleted.workouts.w2 > 1000);
 });
 
+test('an older app saving a routine keeps the routine note it does not know', () => {
+  const cur = stored();
+  cur.routines[0].note = 'Max 75 min.';
+  const next = clone(cur);
+  delete next.edited; delete next.deleted;
+  delete next.routines[0].note;          // its editor never knew the key
+  next.routines[0].name = 'Push A';
+  stampPut(cur, next, { overRead: true, stamped: false, now: NOW });
+  assert.equal(next.routines[0].note, 'Max 75 min.');
+  assert.equal(next.routines[0].name, 'Push A');
+});
+
 // RC review 2026-10-07: a v1.3.9 phone saving a routine rebuilt each exercise from the fields it
 // knows, and the pyramid made on an updated phone was deleted on every device.
 test('an older app saving a routine keeps the pyramid it does not know', () => {
@@ -431,4 +443,23 @@ test('an unstamped push keeps the Coach lines another device added, and an Undo 
   assert.deepEqual(next.coach.chat.map(m => m.id), ['c1', 'c2', 'a1']);
   assert.deepEqual(next.coach.log.map(e => e.id), ['l1', 'r1']);
   assert.deepEqual(next.coach.snapshots.map(x => x.proposalId), ['p1']);   // p2 was undone
+});
+
+test('an unstamped push preserves a routine note unless _f stamps its removal', () => {
+  const base = {
+    ...stored(),
+    routines: [{ id: 'r1', name: 'Push', note: 'Max 75 min.', ex: [{ id: 'sq', sets: 3 }], _ts: NOW - 1000, _f: { name: NOW - 1000, note: NOW - 1000 } }],
+  };
+  const oldClient = clone(base);
+  delete oldClient.routines[0].note;
+  delete oldClient.routines[0]._f.note;
+  stampPut(clone(base), oldClient, { overRead: true, stamped: false, now: NOW });
+  assert.equal(oldClient.routines[0].note, 'Max 75 min.');
+
+  const scopedClear = clone(base);
+  delete scopedClear.routines[0].note;
+  scopedClear.routines[0]._f.note = NOW;
+  scopedClear.routines[0]._ts = NOW;
+  stampPut(clone(base), scopedClear, { overRead: true, stamped: false, now: NOW });
+  assert.equal('note' in scopedClear.routines[0], false);
 });

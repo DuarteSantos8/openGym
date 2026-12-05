@@ -2226,6 +2226,17 @@ describe('workout list view', () => {
     expect(mocks.scrollCalls.length).toBe(0)
   })
 
+  it('re-anchors unit 0 on later layout changes between list and compact', async () => {
+    await mount([exercise('plain-bench', [false]), exercise('plain-row', [false])], 0, { workoutView: 'list' })
+    await flushFrame()
+    expect(mocks.scrollCalls.length).toBe(0)
+    mocks.S.active.workoutView = 'compact'
+    await rerender()
+    await flushFrame()
+    expect(mocks.scrollCalls.length).toBe(1)
+    expect(mocks.scrollCalls[0].node.classList.contains('cur')).toBe(true)
+  })
+
   it('stacks every exercise, labels each unit, and hides card navigation', async () => {
     await mount([exercise('plain-bench', [false, false]), exercise('plain-row', [false])], 0, { workoutView: 'list' })
 
@@ -4124,3 +4135,66 @@ describe('Start workout: other routines by folder', () => {
     expect([...container.querySelectorAll('.list .tt')].map(x => x.textContent)).toEqual(['Push', 'Pull'])
   })
 })
+
+describe('routine note at the top of the workout', () => {
+  const rt = (id, name, note) => ({ id, name, ...(note ? { note } : {}), ex: [{ id: 'plain-bench', sets: 1, mode: 'reps', reps: 5, weight: 60 }] })
+  const cards = () => [...container.querySelectorAll('.wk-rnote')]
+
+  it('shows the note above the exercises, read from the routine', async () => {
+    await mount([exercise('plain-bench', [false], { rid: 'A' })], 0, { routines: [rt('A', 'Push', 'Max 75 min.\nDrop the last set.')], active: { routineId: 'A' } })
+    expect(cards()).toHaveLength(1)
+    expect(cards()[0].textContent).toBe('Max 75 min.\nDrop the last set.')
+    expect(cards()[0].getAttribute('role')).toBe('note')
+    expect(mocks.S.active.note).toBeUndefined()
+  })
+  it('shows nothing when the routine has none or there is no routine', async () => {
+    await mount([exercise('plain-bench', [false])], 0, { routines: [rt('A', 'Push')], active: { routineId: 'A' } })
+    expect(cards()).toHaveLength(0)
+    await unmount()
+    await mount([exercise('plain-bench', [false])], 0, { routines: [rt('A', 'Push', 'x')] })
+    expect(cards()).toHaveLength(0)
+  })
+  it('puts each routine\'s note under its name when two were combined', async () => {
+    await mount([exercise('plain-bench', [false])], 0, { routines: [rt('A', 'Push', 'one'), rt('B', 'Pull', 'two')], active: { routineIds: ['A', 'B'] } })
+    expect(cards().map(c => c.textContent)).toEqual(['Pushone', 'Pulltwo'])
+  })
+  it('names the routine when two were combined and only one has a note', async () => {
+    await mount([exercise('plain-bench', [false])], 0, { routines: [rt('A', 'Push'), rt('B', 'Pull', 'two')], active: { routineIds: ['A', 'B'] } })
+    expect(cards().map(c => c.textContent)).toEqual(['Pulltwo'])
+  })
+  it('a clipped note is a button that opens it', async () => {
+    installDom()   // linkedom's prototypes are shared, so this stub is still there when mount renders
+    const proto = dom.HTMLElement.prototype
+    const sh = Object.getOwnPropertyDescriptor(proto, 'scrollHeight'), ch = Object.getOwnPropertyDescriptor(proto, 'clientHeight')
+    Object.defineProperty(proto, 'scrollHeight', { configurable: true, get: () => 100 })
+    Object.defineProperty(proto, 'clientHeight', { configurable: true, get: () => 60 })
+    try {
+      await mount([exercise('plain-bench', [false])], 0, { routines: [rt('A', 'Push', 'a long note')], active: { routineId: 'A' } })
+      const b = cards()[0]
+      expect(b.tagName).toBe('BUTTON')
+      expect(b.getAttribute('aria-expanded')).toBe('false')
+      await act(async () => { b.click() })
+      expect(cards()[0].getAttribute('aria-expanded')).toBe('true')
+    } finally {
+      for (const [k, d] of [['scrollHeight', sh], ['clientHeight', ch]]) { if (d) Object.defineProperty(proto, k, d); else delete proto[k] }
+    }
+  })
+  it('is not shown while editing a saved workout, but is for a past one being logged', async () => {
+    await mount([exercise('plain-bench', [false])], 0, { routines: [rt('A', 'Push', 'x')], active: { routineId: 'A', editingWorkoutId: 'w1' } })
+    expect(cards()).toHaveLength(0)
+    await unmount()
+    await mount([exercise('plain-bench', [false])], 0, { routines: [rt('A', 'Push', 'x')], active: { routineId: 'A', backfill: true } })
+    expect(cards()).toHaveLength(1)
+  })
+  it('keeps the note in view when opening list or compact view at the first exercise', async () => {
+    for (const workoutView of ['list', 'compact']) {
+      mocks.scrollCalls.length = 0
+      await mount([exercise('plain-bench', [false]), exercise('plain-row', [false])], 0, { workoutView, routines: [rt('A', 'Push', 'Max 75 min.')], active: { routineId: 'A', workoutView } })
+      await flushFrame()
+      expect(cards()).toHaveLength(1)
+      expect(mocks.scrollCalls).toHaveLength(0)
+      await unmount()
+    }
+  })
+})
+

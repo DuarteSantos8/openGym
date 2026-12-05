@@ -4373,7 +4373,7 @@ export function addRoutineToSessionSheet() {
      · the standing note belongs to the exercise itself and lives in S.exNotes. Seat height, pin
        position, a form cue. True every session, so it is shown every session and never expires.
 
-   A routine's own `note` (a plan's instruction for this exercise) is edited in the config sheet
+   A slot's own `note` (a plan's instruction for this exercise) is edited in the config sheet
    and is deliberately not here: it belongs to the plan, not to the day or to the movement. */
 function ExerciseNote({ entryIdx, close }) {
   const noteRef = useRef(null)

@@ -82,6 +82,15 @@ describe('list_routines', () => {
     expect(detail.exclude_from_progression).toBe(true)
   })
 
+  test('carries the routine note as routine_note, only when there is one', () => {
+    S.routines[0].note = '  Max 75 min.\nDrop the last set.  '
+    const list = call('list_routines').routines
+    expect(list[0].routine_note).toBe('Max 75 min.\nDrop the last set.')
+    expect('routine_note' in list[1]).toBe(false)
+    expect(call('get_routine', { routine_id: S.routines[0].id }).routine_note).toBe('Max 75 min.\nDrop the last set.')
+    expect('routine_note' in call('get_routine', { routine_id: S.routines[1].id })).toBe(false)
+  })
+
   test('list_routines entries line up with get_routine (no id drift)', () => {
     const list = call('list_routines').routines
     list.forEach(summary => {
@@ -1043,6 +1052,13 @@ describe('preview_session', () => {
     S.exWeights = exWeights
     _seedStateForTests(S)
   }
+
+  test('says the routine note as routine_note', () => {
+    only({ id: '0025', sets: 3, reps: 5, weight: 100 }, { routine: { note: 'Drop the last set if late.' } })
+    expect(call('preview_session').routine_note).toBe('Drop the last set if late.')
+    only({ id: '0025', sets: 3, reps: 5, weight: 100 })
+    expect('routine_note' in call('preview_session')).toBe(false)
+  })
 
   // The session builder reads equipment and body part from the global exercise index, which holds
   // no custom exercises here (see customOf in tools.js). A custom leg lift then ramped on the small

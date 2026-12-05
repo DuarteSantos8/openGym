@@ -507,6 +507,7 @@ function keepKeys(old, x, place) {
   const drops = V139_DROPS[place] || new Set();
   for (const k of Object.keys(old)) {
     if (k in x || drops.has(k) || ENTRY_META.has(k) || (place === 'state' && NOT_KEPT.has(k))) continue;
+    if (isMap(x._f) && (Number(x._f[k]) || 0) > (Number(old._f?.[k]) || 0)) continue;
     x[k] = clone(old[k]);
   }
   for (const f of NESTED[place] || []) {
