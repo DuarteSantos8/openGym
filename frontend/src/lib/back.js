@@ -1,18 +1,5 @@
-// Android system back (the gesture and the hardware/nav button are the same event).
-//
-// Capacitor's BridgeActivity does not handle back at all — without a JS listener the
-// activity simply finishes, so a back swipe quit the app from anywhere, whatever the
-// WebView history said. That made the sheet history entries from #63 dead weight in the
-// packaged app: they only ever worked in a browser tab, where the browser walks history
-// itself.
-//
-// Once a `backButton` listener exists, the plugin stops falling through to finish() —
-// back can then ONLY leave the app through App.exitApp(), which is why the last step is
-// an explicit press-again-to-exit rather than a silent no-op.
-import { MOBILE } from './mobile.js'
 import { useUI } from '../store/useUI.js'
 import { t } from './i18n.js'
-import { tourBack } from './tour.js'
 
 // How long a first back press stays armed as "press again to exit" (the toast shows 2.2s).
 export const EXIT_WINDOW = 2000
@@ -59,24 +46,5 @@ export function overlayTakesBack() {
 // Registers the listener for the native shell. No-op in web builds, where the browser
 // (or the PWA shell) walks history on its own and there is no plugin to talk to.
 export async function initBackButton() {
-  if (!MOBILE) return () => {}
-  try {
-    const { App } = await import('@capacitor/app')
-    const handler = makeBackHandler({
-      getSheets: () => useUI.getState().sheets,
-      getLocation: () => ({
-        pathname: window.location.hash.slice(1).split('?')[0] || '/',
-        key: window.history.state?.key ?? window.location.hash,
-      }),
-      closeSheet: id => useUI.getState().closeSheet(id),
-      toast: msg => useUI.getState().toast(msg),
-      goBack: () => window.history.back(),
-      exit: () => App.exitApp(),
-    })
-    // The app tour takes a back press first: it closes (lib/tour.js).
-    const sub = await App.addListener('backButton', ev => (tourBack() ? 'tour' : overlayTakesBack() ? 'overlay' : handler(ev)))
-    return () => sub.remove()
-  } catch (e) {
-    return () => {}   // no plugin (older install): leave back to the default behaviour
-  }
+  return () => {}
 }

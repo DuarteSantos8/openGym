@@ -425,7 +425,7 @@ export const PT_BR_OVERRIDES = {
   "With your nutrition from openNutrition.": "Com sua nutrição do openNutrition.",
   "Your legs remember every one.": "Suas pernas lembram de cada uma.",
   "openNutrition address": "Endereço do openNutrition",
-  "openRunning is on its way. Until it lands, runs and matches come in from Apple Health or Health Connect.": "O openRunning está chegando. Até lá, corridas e partidas vêm do Apple Saúde ou do Health Connect.",
+  "openRunning is on its way.": "O openRunning está chegando.",
   "{0} hours of it": "{0} horas no total",
   "{0} kcal a day": "{0} kcal por dia",
   "{0} km": "{0} km",
@@ -3527,7 +3527,6 @@ export const PT_BR_OVERRIDES = {
   "Log, plan, progress. Nothing else on the screen.": "Registrar, planejar, progredir. Mais nada na tela.",
   "Logging, plans, history, the exercise library and the basic stats are always on.": "Registro, planos, histórico, a biblioteca de exercícios e as estatísticas básicas ficam sempre ligados.",
   "Plates and warm-ups": "Anilhas e aquecimentos",
-  "Plus weigh-ins, measurements, photos and your health apps.": "Mais pesagens, medidas, fotos e seus aplicativos de saúde.",
   "Rate each set in RIR or RPE, and see in Stats how hard you really push.": "Avalie cada série em RIR ou RPE e veja em Estatísticas o quanto você realmente se esforça.",
   "Reviews your training and suggests changes. You still say yes or no.": "Analisa seu treino e sugere mudanças. Quem diz sim ou não continua sendo você.",
   "Scheduled Coach reviews take a break while the AI Coach is off. Your setup and chats stay.": "As revisões agendadas do Treinador dão uma pausa enquanto o Treinador IA está desligado. Sua configuração e suas conversas ficam.",
@@ -4543,7 +4542,6 @@ export const PT_BR_OVERRIDES = {
   'Skip the rest of {0}': 'Pular o resto de {0}',
   'These warm-ups come before the work sets every session, as a share of the work weight, so they grow with it.': 'Estes aquecimentos vêm antes das séries de trabalho em todo treino, como porcentagem do peso de trabalho, então crescem junto com ele.',
   'deload included': 'com deload',
-  'Apple Health or Health Connect, heart rate and recovery tips.': 'Apple Saúde ou Health Connect, frequência cardíaca e dicas de recuperação.',
   'Strong, Hevy, FitNotes, Liftosaur, Fitbod, StrongLifts, JEFIT and more, or body weight from Apple Health': 'Strong, Hevy, FitNotes, Liftosaur, Fitbod, StrongLifts, JEFIT e outras, ou o peso do Apple Saúde',
   "Animations standing still? iOS can pause them: in Settings, under Accessibility › Motion, turn on Auto-Play Animated Images.": "As animações estão paradas? O iOS pode pausá-las: em Ajustes, em Acessibilidade › Movimento, ative a reprodução automática de imagens animadas.",
   // --- Settings → Apple Watch: every state says what to do next (1.4.5) ---
@@ -4958,5 +4956,7 @@ export const PT_BR_OVERRIDES = {
   'A routine is your repeatable session, ready every week.': 'Uma rotina é a sua sessão repetível, pronta toda semana.',
   'Measurements show how your body changes between workouts.': 'As medições mostram como o seu corpo muda entre os treinos.',
   'Back to programmes': 'Voltar aos programas',
+  "Daily check-in and recovery tips.": "Check-in diário e dicas de recuperação.",
+  "Plus weigh-ins, measurements, photos and the daily check-in.": "Mais pesagens, medidas, fotos e o check-in diário.",
 }
 export default { ...pt, ...PT_BR_OVERRIDES }

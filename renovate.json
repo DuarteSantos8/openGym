@@ -7,11 +7,7 @@
     "open an MR per package per week, which on a solo project means the MRs stop being read —",
     "the opposite of what this is for. So: monthly, everything in an ecosystem grouped into one",
     "MR, and a low cap on open MRs.",
-    "Run by the `renovate` job in .gitlab-ci.yml, which fires only on *scheduled* pipelines.",
-    "gradle (frontend/android) and cocoapods (frontend/ios) are deliberately NOT managed:",
-    "Capacitor generates those shells and pins the native versions to the @capacitor/* npm",
-    "packages. Bumping them independently desyncs the two and breaks the mobile build; they",
-    "follow the npm update instead."
+    "Run by the `renovate` job in .gitlab-ci.yml, which fires only on *scheduled* pipelines."
   ],
   "extends": [
     "config:recommended",
@@ -60,16 +56,6 @@
         "major"
       ],
       "groupName": "frontend-major"
-    },
-    {
-      "description": "Capacitor 8 needs Node >= 22 and frontend/android + frontend/ios are committed, so a major also means migrating the native projects — Gradle/AGP, the Podfile. That is a deliberate piece of work, not a dependency bump. Drop this rule when you want to do it.",
-      "matchPackageNames": [
-        "@capacitor/**"
-      ],
-      "matchUpdateTypes": [
-        "major"
-      ],
-      "enabled": false
     },
     {
       "description": "Backend, api/package.json (@simplewebauthn/server, web-push).",

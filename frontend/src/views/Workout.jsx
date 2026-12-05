@@ -12,7 +12,7 @@ import { bestsFor, lastRowFor, oddValues } from '../lib/typo-check.js'
 import { usesBar } from '../lib/bar.js'
 import { loadKindFor, baseWeightFor, inventoryFor, rowLoad, sameLoad, plateDelta, dropGrid } from '../lib/plates.js'
 import { plateText } from '../lib/plate-text.js'
-import { effectiveRoutines, effectiveRoutineIds, lastEntryFor, bestWeightFor, bestWeightForEntry, freestyleConfig, pickedExerciseConfig, setsDoneActive, setUnits, setUnitsTotal, supersetUnits, unitOf, setLabel, modeOf, isBw, isPerSide, repStep, EFFORT, effortOf, stepEffort, capEffort, cascadeWeight, liveReramp, insertWarmupRow, barFloor, makeWarmupAt, canBeWarmup, makeWorkAt, removeRowAt, removeLastSet, setSpanAt, copyRowAt, copySpanAt, insertRowAt, pairAdjacent, unpairSuperset, cleanupSg, applyIntensifierPlan, pinnedNoteFor, exNoteFor, setsRepsOf, sessionVolume } from '../lib/history.js'
+import { effectiveRoutines, effectiveRoutineIds, lastEntryFor, bestWeightFor, bestWeightForEntry, freestyleConfig, pickedExerciseConfig, setsDoneActive, setUnits, setUnitsTotal, supersetUnits, unitOf, setLabel, modeOf, isBw, isPerSide, repStep, EFFORT, effortOf, stepEffort, cascadeWeight, liveReramp, insertWarmupRow, barFloor, makeWarmupAt, canBeWarmup, makeWorkAt, removeRowAt, removeLastSet, setSpanAt, copyRowAt, copySpanAt, insertRowAt, pairAdjacent, unpairSuperset, cleanupSg, pinnedNoteFor, exNoteFor, setsRepsOf, sessionVolume } from '../lib/history.js'
 import { cleanNum, fmtNum, fmtPlate, fmtVol, fmtWeight, exerciseNameText, fmtDate, fmtDaysAgo, todayISO, exCount, DAYN } from '../lib/format.js'
 import { speedUnitOf, toSpeed, fromSpeed } from '../lib/speed.js'
 import { byDistance, withCardioBy, distUnitOf, distLabel, toDist, fromDist, distanceKmOf, settleSpeed } from '../lib/distance.js'
@@ -48,7 +48,6 @@ import { startFlow, exercisePicker, exConfigSheet, exerciseDetailSheet, finishWo
 import { afterScrollRestore, scrollRestorePending } from '../components/Modals.jsx'
 import { effortColor } from '../lib/effort.js'
 import Elapsed from '../components/Elapsed.jsx'
-import LiveHeartRate from '../components/LiveHeartRate.jsx'
 import LiveCard from '../components/LiveCard.jsx'
 import Icon from '../components/Icon.jsx'
 import { Button, Check, NumberField } from '../components/ui.jsx'
@@ -70,8 +69,6 @@ import { glyphOf } from '../lib/glyphs.js'
 import { markAllSetsDone, sessionHistory } from '../lib/backfill.js'
 import { bindWatchActions, markDiscarded, watchTickRest, applyRestStep, restAtFor, setStamp } from '../lib/watch-sync.js'
 import { bestSetFor } from '../lib/exercise-history.js'
-import { bindLiveActions } from '../lib/live-activity.js'
-import { bindWidgetActions } from '../lib/widget-logger.js'
 import { isWarmupRow, isFailureSet, toggleFailure, isDropSet, isRestPauseSet, isClusterSet, dropsOf, clustersOf, addDrop, addCluster, removeDropAt, removeClusterAt, setDropAt, setClusterAt, nextDropWeight, nextBurstReps, isSideSet, makeSideSet, setSideField, toggleSide, addSideDrop, removeSideDropAt, setSideDropAt, addSideCluster, removeSideClusterAt, setSideClusterAt, WEIGHT_ORIGIN_MANUAL, markWarmupEdited } from '../lib/workout-model.js'
 import { canMoveActiveWorkoutUnit, moveActiveWorkoutUnit, canMoveActiveWorkoutEntry, moveActiveWorkoutEntry } from '../lib/active-workout-order.js'
 import { nextOpenSet, workoutKeyAction } from '../lib/workout-keys.js'
@@ -83,7 +80,7 @@ import { SeasonDeco } from '../components/Seasonal.jsx'
 import { entryDbLoad, bellsIn, ownedWeightsFor, stepOwned } from '../lib/dumbbells.js'
 import { sessionGymView, gymsOf, activeGym, gymLabel, switchGym, reRoundOpenSets } from '../lib/gym-inventory.js'
 import { gymNoteFor } from '../lib/journal.js'
-import { exView, viewEntry, inEntryUnit, shownWeight } from '../lib/ex-unit.js'
+import { exView, viewEntry, inEntryUnit } from '../lib/ex-unit.js'
 import { setTrendOn, setTrendsFor, trendGlyph, trendLabel } from '../lib/set-trend.js'
 import { formulaOf } from '../lib/onerm.js'
 import { cues } from '../lib/spoken-cues.js'
@@ -140,7 +137,6 @@ function StartChooser() {
     <ScreenGlossary ids={WORKOUT_TERMS} />
   </div>
 }
-
 
 // The open warm-ups follow the first work set when its weight changes mid-workout (#156,
 // lib/history.js liveReramp): 100 → 110 and the rungs not done yet move with it, on this gym's
@@ -2559,69 +2555,6 @@ function ActiveWorkout() {
     if (open.length) open.forEach(k => liveToggleRef.current(idx, i, k, opts))
     else liveToggleRef.current(idx, i, null, opts)
   }
-  // − and + from a live widget on a plain set: this screen's own setter (cascade, warm-up ramp),
-  // in the exercise's unit; a per-side set is left to lib/live-activity.js applyAdjust.
-  const liveMoreRef = useRef(null)
-  liveMoreRef.current = {
-    addSet,
-    togglePause,
-    finish: () => { if (!useStore.getState().S.active?.editingWorkoutId) finishWorkoutSheet({ onDiscard: discardWorkout }) },
-    adjust: (idx, i, field, v) => {
-      const st = useStore.getState().S
-      const e = st.active?.entries?.[idx]
-      const row = e?.sets?.[i]
-      if (!row || row.done || row.sides) return false
-      if (field === 'w') setField(idx, i, 'w', shownWeight(st, e.id, v))
-      else if (field === 'r') setField(idx, i, 'r', Math.max(0, Math.round(v)))
-      else if (field === 'e') {
-        const sc = EFFORT[effortOf(st)]
-        if (!sc) return false
-        mutEntry(idx, en => { const x = en.sets[i]; if (!x) return; delete x.rir; delete x.rpe; if (v >= 0) x[sc.f] = v })
-      } else return false
-      return true
-    },
-  }
-  // Log set on the Home Screen widget: the same tick, once the widget's numbers are in the row
-  // (lib/widget-logger.js puts them there first).
-  useEffect(() => bindWidgetActions({
-    setDone: (idx, i, { at }) => {
-      const A = useStore.getState().S.active
-      if (!A || A.editingWorkoutId || A.entries?.[idx]?.sets?.[i]?.done) return
-      tickRowRef.current(idx, i, { quiet: true })
-      if (at) mutEntry(idx, en => { const set = en.sets[i]; if (set?.done) set.at = at })
-    },
-  }), [])
-  useEffect(() => bindLiveActions({
-    setDone: (idx, i, { at }) => {
-      const A = useStore.getState().S.active
-      if (!A || A.editingWorkoutId || A.entries?.[idx]?.sets?.[i]?.done) return
-      const restBefore = useUI.getState().timer
-      // Log set on a hold that is running: the hold ends there, with what was held up to the tap.
-      const wk = useUI.getState().work
-      if (wk?.owner && wk.owner.idx === idx && wk.owner.i === i && useUI.getState().finishWorkEarly) { useUI.getState().finishWorkEarly(at || Date.now()); return }
-      tickRowRef.current(idx, i)
-      if (!at) return
-      mutEntry(idx, en => { const set = en.sets[i]; if (set?.done) set.at = at })
-      // The rest this tick started began at the tap, which the Lock Screen has been counting
-      // down since: heard of late, it is shortened by that much, or over already.
-      const rest = useUI.getState().timer
-      const late = Math.floor((Date.now() - at) / 1000)
-      if (late > 1 && rest && rest !== restBefore && !rest.ready && !rest.paused) useUI.getState().addRest(-late)
-    },
-    // Next exercise and Skip rest: what this screen's own Next and the rest bar's Skip do.
-    next: idx => update(s => { if (s.active && !s.active.editingWorkoutId && s.active.entries?.[idx]) s.active.cur = idx }),
-    restSkip: () => (useUI.getState().skipRest || useUI.getState().stopRest)(),
-    // Stop auto on the Lock Screen: the chain ends, as with the bar's own button.
-    autoStop: () => useUI.getState().stopAuto?.(),
-    timer: () => useUI.getState().timer,
-    // The live widget's other buttons (Settings > Workout > Live widget), each what its twin here does.
-    restAdd: sec => useUI.getState().addRest(sec),
-    addSet: idx => liveMoreRef.current.addSet(idx),
-    pause: on => { if (on !== isPaused(useStore.getState().S.active)) liveMoreRef.current.togglePause() },
-    finish: () => liveMoreRef.current.finish(),
-    adjust: (idx, i, field, v) => liveMoreRef.current.adjust(idx, i, field, v),
-  }), [])
-
   // After the finished exercise folded away (toggle, above): the new current one is the next thing
   // to do, so if it now sits under the header or low on the screen with little more than its title
   // showing, it glides up under the header. Where it is already in reach the page stays put. Run
@@ -2807,7 +2740,7 @@ function ActiveWorkout() {
       {editing
         ? <button className="iconbtn" aria-label={t('Close editor')} title={t('Close editor')} onClick={() => exitWorkoutEdit()}><Icon name="xmark" /></button>
         : <button className="iconbtn" aria-label={t('Minimize')} title={t('Minimize')} onClick={() => nav('/home')}><Icon name="chevronDown" /></button>}
-      <div className="whdr-mid"><div className="whdr-name">{A.name}</div><div className="sub">{(A.backfill || editing) ? fmtDate(A.d, true) : <>{paused && <span className="whdr-paused">{t('Paused')} </span>}<Elapsed start={A.start} pausedAt={A.pausedAt} /></>} · {t('{0} sets', done + '/' + total)}{!(A.backfill || editing) && isOn(S, 'health') && <LiveHeartRate />}</div>{gymShown && (gymSwitchable
+      <div className="whdr-mid"><div className="whdr-name">{A.name}</div><div className="sub">{(A.backfill || editing) ? fmtDate(A.d, true) : <>{paused && <span className="whdr-paused">{t('Paused')} </span>}<Elapsed start={A.start} pausedAt={A.pausedAt} /></>} · {t('{0} sets', done + '/' + total)}</div>{gymShown && (gymSwitchable
         ? <button type="button" className="whdr-gym" onClick={openGymMenu} aria-label={t('Gym: {0}', gymShown)}><Icon name="house" />{gymShown}</button>
         : <span className="whdr-gym"><Icon name="house" />{gymShown}</span>)}</div>
       {!chipRow && sessionMap}

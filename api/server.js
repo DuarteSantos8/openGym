@@ -984,7 +984,7 @@ function makePairCode() {
 }
 setInterval(() => { for (const [k, v] of pairings) if (v.exp < Date.now()) pairings.delete(k); }, 60000).unref();
 
-/* ---------- the watch relay (watch-relay.js, docs/ZEPP_OS.md) ---------- */
+/* ---------- the watch relay (watch-relay.js; unused since docs/next/adr/0016-universal-web-app.md, removed in a follow-up) ---------- */
 // Pairing codes for watches, in memory like the phone's: hashed, one per profile, ten minutes.
 const watchCodes = new Map();
 setInterval(() => { const now = Date.now(); for (const [k, v] of watchCodes) if (v.exp <= now) watchCodes.delete(k); }, 60000).unref();
@@ -2942,7 +2942,7 @@ const routes = {
     json(res, 200, { token: makeSession(user), user: publicUser(user) });
   },
 
-  // The watch relay (watch-relay.js, docs/ZEPP_OS.md). A signed-in device asks for a code, the
+  // The watch relay (watch-relay.js; unused since ADR 0016). A signed-in device asks for a code, the
   // Zepp app's settings page for openGym redeems it for a watch token, and from then on the page
   // and the watch's Side Service meet in this profile's mailbox. A watch token opens the two
   // /api/watch/box routes and nothing else, so a session is all that minting one asks; "sign out

@@ -9,8 +9,6 @@ import {
   DOORS, LAYOUT, OPEN_DEG, inAdvent, adventOpenable, adventOf, doorState, openDoor, markDone, nextDoor,
   countReps, repsDone, adventLit, treeOf, dragAngle, releaseOpens, springStep, springSettled,
 } from '../lib/advent.js'
-import { MOBILE } from '../lib/mobile.js'
-import { appIconState, setAppIcon } from '../lib/app-icon.js'
 import { yearStats, workoutsOfYear } from '../lib/wrapped.js'
 import { openWrapped } from '../lib/wrapped-ui.js'
 import { bestWeightForEntry, defaultConfig } from '../lib/history.js'
@@ -362,7 +360,7 @@ function art(spot) {
       <span className="xm-peek xm-peek-snowman xm-peek-home" aria-hidden="true" data-snowman><span className="xm-pk"><Snowman wave /></span></span></>
     case 'home-streak': return <><PeekPresent /><span className="xm-peek xm-peek-mini" aria-hidden="true"><span className="xm-pk"><DecoTree /></span></span></>
     case 'streak-flame': return <FlameHat />
-    case 'home-advent': return <><IconSuggest /><AdventCard /></>
+    case 'home-advent': return <AdventCard />
     // Plan: a decorated tree and a present in the empty top corner of How you train.
     case 'plan-card': return <span className="xm-plandeco" aria-hidden="true"><span className="xm-pk"><DecoTree /></span><span className="xm-pk xm-pk-gift"><Present hue={1} /></span></span>
     // Stats: lights along the header, two baubles in the lifetime tile, a gingerbread person
@@ -531,52 +529,6 @@ const Confetti = ({ at }) => (
     {CONFETTI.map(([dx, dy, r], i) => <span key={i} className={'xm-bit xm-c' + (i % 4)} style={{ '--dx': dx + 'px', '--dy': dy + 'px', '--r': r * 6 + 'deg', animationDelay: i * 30 + 'ms' }} />)}
   </div>
 )
-
-/* ------------------------------------------------ the festive icon -- */
-
-// Asked once per phone: the icon is the phone's own (lib/app-icon.js), so is the answer.
-export const ICON_ASKED = 'og_season_xmas_icon'
-const asked = () => { try { return !!localStorage.getItem(ICON_ASKED) } catch (e) { return true } }
-const markAsked = () => { try { localStorage.setItem(ICON_ASKED, '1') } catch (e) { /* no storage: it simply asks again */ } }
-
-async function wearFestiveIcon() {
-  const toast = useUI.getState().toast
-  try {
-    const r = await setAppIcon('christmas')
-    toast(r.later ? t('New icon on its way. It shows up once you leave the app.') : t('Festive icon on. Very fetching.'))
-    return true
-  } catch (e) {
-    toast(t('The icon could not be changed.'))
-    return false
-  }
-}
-
-/** Home, on a phone that can switch icons, from 1 December: one gentle question, once. */
-function IconSuggest() {
-  const [show, setShow] = useState(false)
-  useEffect(() => {
-    if (!MOBILE || asked()) return
-    let live = true
-    appIconState().then(s => { if (live && s && s.name !== 'christmas') setShow(true) })
-    return () => { live = false }
-  }, [])
-  if (!show) return null
-  const done = () => { markAsked(); setShow(false) }
-  return <div className="card xm-ask" data-xmas-icon>
-    <button type="button" className="iconbtn wr-x" aria-label={t('Not now')} onClick={done}><Icon name="xmark" /></button>
-    <div className="row" style={{ gap: 12, alignItems: 'center', paddingInlineEnd: 34 }}>
-      <img src="app-icons/christmas.png" alt="" width="48" height="48" className="xm-ask-img" draggable="false" />
-      <div style={{ minWidth: 0 }}>
-        <div className="ttl">{t('Fancy a festive icon?')}</div>
-        <div className="muted small">{t('The barbell has put on its Santa hat. Just for this phone, and you can switch back in Settings any time.')}</div>
-      </div>
-    </div>
-    <div className="row" style={{ gap: 8, marginTop: 12 }}>
-      <Button size="sm" variant="primary" icon="gift" onClick={async () => { done(); await wearFestiveIcon() }}>{t('Try it')}</Button>
-      <Button size="sm" variant="ghost" onClick={done}>{t('No thanks')}</Button>
-    </div>
-  </div>
-}
 
 /* -------------------------------------------------- the calendar -- */
 
@@ -1023,13 +975,6 @@ function StretchDoor({ close, did }) {
    Christmas app icon on a phone that can switch icons. */
 function SpecialDoor({ S, year, close, did }) {
   const update = useStore(s => s.update)
-  const [canIcon, setCanIcon] = useState(false)
-  useEffect(() => {
-    if (!MOBILE) return
-    let live = true
-    appIconState().then(s => { if (live && s && s.name !== 'christmas') setCanIcon(true) })
-    return () => { live = false }
-  }, [])
   const st = yearStats(S, year)
   const worn = S.flameIcon?.k === 'icon' && S.flameIcon.v === FESTIVE_FLAME.v
   const wear = e => {
@@ -1057,9 +1002,5 @@ function SpecialDoor({ S, year, close, did }) {
         : <Button variant="primary" icon="gift" onClick={wear}>{t('Put it on')}</Button>}
       {st && isOn(S, 'motivation') && <Button variant="ghost" icon="sparkles" onClick={() => { close(); openWrapped(year) }}>{t('Show me my year')}</Button>}
     </div>
-    {canIcon && <>
-      <p className="xm-reveal-text muted small">{t('One more surprise: the barbell has a festive outfit for your home screen.')}</p>
-      <Button variant="ghost" icon="gift" onClick={async () => { markAsked(); if (await wearFestiveIcon()) setCanIcon(false) }}>{t('Try the Christmas icon')}</Button>
-    </>}
   </>
 }

@@ -14,8 +14,7 @@
 /* One entry per theme. `from` and `to` are [month, day], 1-based and inclusive, in local time:
    Halloween is on from 1 October to the end of 31 October and gone on 1 November. The strings
    are English keys, translated where they are shown. A theme with `colors` offers an accent
-   override, which is only ever opt-in. `appIcon` names its icon in lib/app-icon-variants.js, which
-   the settings page then suggests while the theme shows.
+   override, which is only ever opt-in.
 
    `hidden: true` makes a theme exist only inside its own window (1.4.5): outside it, nothing of
    it shows or can be reached, whatever its choice says. Christmas is a surprise every year: from
@@ -34,7 +33,6 @@ export const THEMES = [
     workoutTitle: 'Also during workouts', workoutNote: 'A cobweb in the header, bats behind the rest timer, pumpkins on the finish screen. Never on your sets.',
     during: 'Spiders, bats and one shy pumpkin until the end of October. Never during a workout.',
     back: 'Back next October. The spiders are on holiday.',
-    appIcon: 'halloween', appIconTitle: 'Try the Halloween app icon',
   },
   {
     id: 'christmas', title: 'Christmas', icon: 'gift', tint: 'var(--red)',
@@ -43,7 +41,6 @@ export const THEMES = [
     workoutTitle: 'Also during workouts', workoutNote: 'A few snowflakes behind the cards, a bauble in the header, presents on the finish screen. Never on your sets.',
     during: 'Snow, fairy lights, a sleigh and an advent calendar until the end of December. Never on your sets.',
     back: 'Back next December. The elves are on a tea break.',
-    appIcon: 'christmas', appIconTitle: 'Try the Christmas app icon',
   },
 ]
 export const THEME_IDS = THEMES.map(th => th.id)

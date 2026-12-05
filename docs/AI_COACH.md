@@ -38,8 +38,7 @@ child process to drop privileges on, no runtime to carry in the image, and nothi
 
 A model on your own LAN is the compatible endpoint with no key: point it at
 `http://ollama.lan:11434` and pick a model from the list it serves. That is the whole
-configuration. (On the server, that is. The phone app's own-key Coach takes `http://` only for
-an address on the home network; see [On the phone](#on-the-phone).)
+configuration.
 
 Azure OpenAI is the compatible endpoint too: the base URL is
 `https://<resource>.openai.azure.com/openai/v1` (not the Responses URL with `?api-version=` the
@@ -76,9 +75,7 @@ dashboard. If **Settings → Account → Admin dashboard** isn't there for you, 
 
 The Coach has one door: the **Coach** entry in the **Plan** menu (the button in the top-right
 corner of the Plan header, last entry: *Plan design and reviews, from your own training*), which
-opens the chat. Up to v1.3.9 it was a card at the top of Plan. The phone app also has
-**Settings → AI Coach**, where the phone chooses between your server's Coach and a key of its
-own (see [On the phone](#on-the-phone)).
+opens the chat. Up to v1.3.9 it was a card at the top of Plan.
 
 The entry appears only when all of these hold:
 
@@ -700,44 +697,8 @@ in a device sync or in a user's own JSON export.
 
 ## On the phone
 
-The App-Store build has no server of its own, so the Coach there is a choice made in
-**Settings → AI Coach**, and until it is made nothing AI-related is loaded at all:
-
-- **Use my self-hosted openGym.** Pair the phone with your instance (the same pairing flow as
-  syncing — **Settings → Account → Pair the mobile app** on the site, then the address and code on the
-  phone). A paired phone is an ordinary profile: the Coach runs on your server with whatever
-  provider the admin configured, under the rules above, and nothing on the phone changes. The
-  one thing the server cannot do is push to the app, so a suggestion its automatic review left
-  is announced by the app itself, once, when it next comes to the foreground.
-- **Bring my own API key.** The phone calls Anthropic, OpenAI, Gemini or a compatible endpoint
-  directly, with a key you paste. It runs the same payload allowlist, the same validator and
-  the same single repair round as the server, in the app. The key is kept in the platform's
-  secure storage — Keychain on iOS, the Keystore-backed store on Android — and never in the
-  app's state, so it cannot ride along in a backup, an export or a sync. You pay: the screen
-  says which host each request goes to and what leaves the device before you choose. An
-  **Advanced** section on the same screen is the phone's admin card — since there is no
-  instance, you are the admin: the daily cap (0 for no limit), the output-token ceiling a
-  reasoning model needs raised, and the maximum message length, with the same ranges the
-  server clamps to.
-
-  Automatic reviews (weekly, or after every few workouts) run on the phone too, by the server's
-  rule (`api/coach/core/due.js`), but only while the app is open: there is no server to run them
-  and an app does not run JavaScript while it is closed. So a review that is due runs right after
-  the workout that completes the count, or on the first open after the weekly slot, and says
-  something only when it has a suggestion. Up to v1.4.2 nothing ran them on a phone at all.
-
-  A compatible endpoint on the **home network** can be plain `http://` here (#913): a private
-  IPv4 address (`192.168.x.x`, `10.x.x.x`, `172.16.x.x` to `172.31.x.x`), Tailscale's `100.x`
-  addresses, `localhost`, a `.local` name, a single-word host name, and private or link-local
-  IPv6 (`fd…`, `fe80…`). Anything else, any address on the internet, has to be `https://`: the
-  key and your training data ride in the request. The check is in
-  `api/coach/core/providers.js` (`phoneMayCall`) and runs on every request, not only in the
-  setup screen, because Android can only allow unencrypted traffic for the whole app
-  (`network_security_config.xml`), while iOS allows it for local addresses only
-  (`NSAllowsLocalNetworking`). A name like `ollama.lan` is not one of those: use the model's IP
-  address or `.local` name, put HTTPS in front of it, or use the first option, whose server
-  Coach reaches any `http://` model on its own network. In a browser there is no own-key Coach:
-  an `https://` page may not call `http://` addresses, so the web app always uses the server's.
+A phone uses the same web app and the same Coach as the desktop: the one on your server. There is
+no bring-your-own-key Coach on the phone any more ([ADR 0016](next/adr/0016-universal-web-app.md)).
 
 ## Off is really off
 

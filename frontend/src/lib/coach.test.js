@@ -692,7 +692,7 @@ describe('the gate has something real to read', () => {
     expect(src).toMatch(/set\(\s*\{\s*config[:\s]/)
     expect(src).toMatch(/api\(['"]\/api\/config['"]\)/)
     // and boot() must actually reach it, however it is spelled
-    expect(src).toMatch(/loadConfig\(\)|config:\s*await api\(/)
+    expect(src).toMatch(/get\(\)\.loadConfig\(|config:\s*await api\(/)
   })
 
   it('a configured instance with a signed-in user opens the gate', () => {

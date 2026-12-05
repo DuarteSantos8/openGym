@@ -5,7 +5,6 @@ import { useOnline } from './ServerSync.jsx'
 import { useCoachGate } from '../lib/use-coach-gate.js'
 import { useStore } from '../store/useStore.js'
 import { DEMO } from '../lib/demo.js'
-import { MOBILE } from '../lib/mobile.js'
 import { t } from '../lib/i18n.js'
 
 export const STARTERS = [
@@ -27,7 +26,7 @@ function StarterCard() {
   const { ok } = useCoachGate()
   const online = useOnline()
   const offline = useStore(s => s.sync?.offline)
-  const phone = useStore(s => MOBILE ? s.coachLocal : null)
+  const phone = useStore(s => null)
   const byok = phone?.mode === 'byok'
   const reachable = byok ? online || onThisPhone(phone.baseUrl) : online && !offline
   if (!ok || (!DEMO && !reachable)) return null

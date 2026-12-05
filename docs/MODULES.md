@@ -21,26 +21,25 @@ cannot be switched off.
 | **Plates and warm-ups** | The plate line under each set (and the plate badge in Focus view), and automatic warm-ups. Warm-ups you planned yourself stay. Your plates, bars and dumbbells in Equipment stay, as they also round weights. |
 | **Strength levels** | The Strength levels card in Stats, the level in an exercise's detail, the About you row. |
 | **Form videos** | Filming a set, the video badge on a set row, the form videos in an exercise's detail. Videos you filmed stay. |
-| **Watch** | The Apple Watch and Zepp OS pages. A paired Apple Watch, Wear OS, Zepp or Garmin watch is told there is nothing to show, as with the watch's own off switch. It stays paired. |
 | **Gym check-in** | The check-in card on Home, the check-in screen with your membership codes, NFC stickers. Your cards stay. Before 1.4.4 this had its own switch in Look & Home, which still counts until you set the module. |
-| **Body picker** | Ironvane. The "Tap where you want to get stronger" card on Home: the drawn body, or your own front and back photo, with a chip per area; Show exercises opens Explore muscles on the picked areas (any of them), Build a session the session builder. The photos and the picks are kept in this browser only (IndexedDB `ironvane-body`, localStorage `iv_body_focus`): never sent to the server, synced or put in an export. Reset everything, every sign-out and another account signing in on this browser delete them. The pose model runs on the device once, when a photo is added. In the phone apps, the phone's own backup (Google or iCloud) may include the app's web storage, and with it the photo (see docs/next/NEXT-STEPS.md). Off hides the card; the photos and picks stay for when it is back on. In every preset. |
-| **Body** | The body weight card on Home, the Body part of Stats (weight chart, goal, measurements, progress photos) and its Weight 30d figure, the weigh-in before a workout, the measurements and photos screens, the weight block of the widgets, the body weight settings. |
+| **Body picker** | Ironvane. The "Tap where you want to get stronger" card on Home: the drawn body, or your own front and back photo, with a chip per area; Show exercises opens Explore muscles on the picked areas (any of them), Build a session the session builder. The photos and the picks are kept in this browser only (IndexedDB `ironvane-body`, localStorage `iv_body_focus`): never sent to the server, synced or put in an export. Reset everything, every sign-out and another account signing in on this browser delete them. The pose model runs on the device once, when a photo is added. Off hides the card; the photos and picks stay for when it is back on. In every preset. |
+| **Body** | The body weight card on Home, the Body part of Stats (weight chart, goal, measurements, progress photos) and its Weight 30d figure, the weigh-in before a workout, the measurements and photos screens, the body weight settings. |
 | **Nutrition diary** | Off by default. A Home tile and a link in Modules → Body and health open the local food diary. Log food per day and meal, reuse earlier foods, edit totals, delete and undo. Unknown nutrients remain unknown. Turning it off hides the route and links without deleting entries. Optional [Open Food Facts barcode lookup](INTEGRATIONS.md#open-food-facts-barcode-previews-food_lookup) is available to signed-in users when the operator enables FOOD_LOOKUP and the Nutrition choice has synced. Lookup previews; Save creates an entry with its original source snapshot. Manual logging remains available offline. No new Coach or MCP diary access is added. |
-| **Health** | The Apple Health and Health Connect pages and cards, the Works with list, live heart rate during a workout, recovery tips on Home. Syncing with the health app pauses (see below). |
-| **Motivation** | The streak card on Home and in Stats, monthly challenges and the trophy shelf, the week and month recap, Your year (its Home card, its Stats rows and its December notification), Share as image, the streak on the watch. With it off, Weekly sets on Home gets a small card of its own. |
+| **Health** | The daily check-in (its row in Settings → Workout and its card in Stats) and recovery tips on Home. |
+| **Motivation** | The streak card on Home and in Stats, monthly challenges and the trophy shelf, the week and month recap, Your year (its Home card, its Stats rows and its December notification), Share as image. With it off, Weekly sets on Home gets a small card of its own. |
 | **AI Coach** | The Coach button on Plan, Ask the Coach in a workout, the Coach screens, its Settings row and Integrations card, scheduled reviews. |
 | **Integrations** | The Webhooks and MCP server cards and search hits. Webhooks pause (see below). Imports and the CSV export are core and stay. |
 | **Seasonal themes** | Halloween, Christmas and the advent calendar, their colours and decorations, the Seasonal themes page. |
 
 A module that is off is gone everywhere it shows: Home, Stats and its index, Settings pages and
 rows, the Settings search, tour stops that point at it (they are passed over), notifications it
-would send, widget fields.
+would send.
 
 ## Presets
 
 The row at the top picks a preset for every module at once:
 
-- **Just training**: Effort, Plates and warm-ups, Watch. Everything else off.
+- **Just training**: Effort, Plates and warm-ups, Body picker. Everything else off.
 - **Training and body**: Just training plus Strength levels, Body and Health.
 - **Everything**: every module on.
 - **Custom** is what the row says once you flip a switch away from a preset.
@@ -57,9 +56,6 @@ it was.
 
 A module that is connected to something asks once before it goes off and says what pauses:
 
-- **Health**: the sync with Apple Health or Health Connect pauses, in both directions. Nothing is
-  disconnected; switched back on, it catches up with what changed meanwhile.
-- **Watch**: the watch gets no workouts while it's off. It stays paired.
 - **Integrations**: your webhooks stop sending. They stay set up; events that happen while it's off
   are not sent later.
 - **AI Coach**: scheduled reviews pause, on your server and on a phone with its own key. Your setup
@@ -87,7 +83,7 @@ advice you get or what your own assistant can answer.
   per-key field in `lib/sync-merge.js` and `api/sync-stamps.js` (`PER_KEY`).
 - Central gates rather than checks in every view where a helper already decides: `effortOf`
   (history.js), `warmupAutoOf` (warmup-ramp.js), `activeSeason` (seasonal.js), `challengesOn`,
-  `recapOn`, Wrapped `notifyOn`, `syncHealth` / `readHealth`, the watch snapshot, the Coach gate and
+  `recapOn`, Wrapped `notifyOn`, the Coach gate and
   schedule, `directory()` in lib/integrations.js, and the settings index (`mod` on `PAGES` and
   `SEARCH` entries in views/settings-pages.js).
 - The server reads `S.modules` for the Wrapped push (`api/wrapped.js`), scheduled Coach

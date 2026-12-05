@@ -31,8 +31,6 @@ export const MODULES = [
     desc: 'Beginner to Elite for your main lifts, measured against your body weight.' },
   { id: 'videos', group: 'training', icon: 'camera', tint: 'var(--teal)', title: 'Form videos',
     desc: 'Film a set and watch it back right under the row.' },
-  { id: 'watch', group: 'training', icon: 'watch', tint: 'var(--grey)', title: 'Watch',
-    desc: 'Log sets from your wrist on an Apple Watch, Wear OS, Garmin or Zepp watch.' },
   { id: 'checkin', group: 'training', icon: 'qr', tint: 'var(--blue)', title: 'Gym check-in',
     desc: 'Your membership codes on Home, and NFC stickers that start a workout.' },
   { id: 'bodyfocus', group: 'training', icon: 'person', tint: 'var(--indigo)', title: 'Body picker',
@@ -42,7 +40,7 @@ export const MODULES = [
   { id: 'nutrition', group: 'body', optIn: true, icon: 'list', tint: 'var(--orange)', title: 'Nutrition diary',
     desc: 'Log food, servings and daily totals on this device, including offline.' },
   { id: 'health', group: 'body', icon: 'heart', tint: 'var(--red)', title: 'Health',
-    desc: 'Apple Health or Health Connect, heart rate and recovery tips.' },
+    desc: 'Daily check-in and recovery tips.' },
   { id: 'motivation', group: 'extras', icon: 'flame', tint: 'var(--orange)', title: 'Motivation',
     desc: 'Streaks, challenges, badges, recaps and your year in openGym.' },
   { id: 'coach', group: 'extras', icon: 'sparkles', tint: 'var(--green)', title: 'AI Coach',
@@ -64,27 +62,19 @@ export const GROUPS = [
 ]
 
 /* The presets, smallest first. Each names the modules it turns on; every other one is off. */
-const TRAINING = ['effort', 'plates', 'watch', 'bodyfocus']
+const TRAINING = ['effort', 'plates', 'bodyfocus']
 export const PRESETS = [
   { id: 'training', title: 'Just training', desc: 'Log, plan, progress. Nothing else on the screen.', on: TRAINING },
-  { id: 'body', title: 'Training and body', desc: 'Plus weigh-ins, measurements, photos and your health apps.', on: [...TRAINING, 'strength', 'body', 'health'] },
+  { id: 'body', title: 'Training and body', desc: 'Plus weigh-ins, measurements, photos and the daily check-in.', on: [...TRAINING, 'strength', 'body', 'health'] },
   { id: 'all', title: 'Everything', desc: 'Streaks, the Coach, themes, the lot.', on: MODULE_IDS },
 ]
 export const PRESET = Object.fromEntries(PRESETS.map(p => [p.id, p]))
 
 const isMap = v => !!v && typeof v === 'object' && !Array.isArray(v)
 
-// Modules this build cannot have at all (lib/build-caps.js: the Coach, Integrations and Community
-// in openGym Offline, which has no network). Off whatever S.modules says, and not offered on the
-// Modules page; the choice itself is kept, so the same profile on a normal build is unchanged.
-let unavailable = new Set()
-export function setUnavailableModules(ids) { unavailable = new Set(Array.isArray(ids) ? ids : []) }
-/** Whether this build has module `id` at all. */
-export const moduleBuilt = id => !unavailable.has(id)
 
 /** Whether module `id` is on for this profile. Unknown ids are on (a newer client's module). */
 export function isOn(S, id) {
-  if (unavailable.has(id)) return false
   const v = isMap(S?.modules) ? S.modules[id] : undefined
   if (typeof v === 'boolean') return v
   // Before 1.4.4 the check-in had its own switch in Look & Home; it decides until Modules does.
@@ -108,11 +98,9 @@ export function presetModules(presetId) {
 /** 'training' | 'body' | 'all' when the modules match a preset exactly, else 'custom'. */
 export function presetOf(S) {
   const now = moduleStates(S)
-  // A module this build lacks is left out of the comparison: "Everything" is still everything here.
-  const ids = MODULE_IDS.filter(moduleBuilt)
   for (const p of PRESETS) {
     const want = presetModules(p.id)
-    if (ids.every(id => now[id] === want[id])) return p.id
+    if (MODULE_IDS.every(id => now[id] === want[id])) return p.id
   }
   return 'custom'
 }

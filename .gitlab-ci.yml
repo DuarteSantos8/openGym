@@ -11,14 +11,11 @@
 #                 before anything expensive starts.
 #   build       — the two container images → registry.gitlab.com/duartesantos8/opengym/{api,web},
 #                 and a run of both api targets that proves what each one does and does not carry
-#   package     — the signed Android APK → job artifact + generic package registry, on every
-#                 main push and every tag; the unsigned iOS archive the same way, once a Mac
-#                 runner is registered (build:ios, see there)
 #   verify      — the images that were just pushed, started together through docker-compose.yml
 #                 and asked to serve; plus a Trivy scan and an SBOM per image
 #   deploy      — the browser-only demo → GitLab Pages
 #   release     — a GitLab Release: changelog section, install commands, image digests,
-#                 links to APK, checksum and SBOMs
+#                 links to image digests and SBOMs
 #   maintenance — Renovate (scheduled) and the fork-MR pipeline starter (scheduled + main)
 #
 # One deliberate difference from the GitHub copy: GitHub could distinguish a bare tag
@@ -26,7 +23,7 @@
 # a tag that is later consolidated away must not leave orphan image tags behind).
 # GitLab has no such split: the tag pipeline is what creates the Release. So here the
 # rule is enforced by hand — **only push a tag when you actually mean to release it.**
-# Everything version-tagged (latest images, signed APK, Release) hangs off `v*` tags,
+# Everything version-tagged (latest images, Release) hangs off `v*` tags,
 # which are protected, so nobody else can trigger a release either.
 #
 # Contributor merge requests come from forks, and on gitlab.com a fork's pipeline runs in the
@@ -38,7 +35,6 @@
 stages:
   - test
   - build
-  - package
   - verify
   - deploy
   - release
@@ -153,9 +149,7 @@ test:frontend:
       - frontend/.npm
   script:
     - cd frontend
-    # --ignore-scripts: nothing here needs a postinstall. (@capacitor/assets, whose sharp
-    # downloaded libvips from GitHub and once turned a release red, is no longer installed:
-    # docs/MOBILE.md runs it with npx when icons are redrawn.)
+    # --ignore-scripts: nothing here needs a postinstall.
     - npm ci --cache .npm --prefer-offline --ignore-scripts
     # JUnit → the MR widget lists exactly which tests failed; cobertura → coverage on the
     # diff; text-summary → the number the coverage badge shows.
@@ -322,8 +316,8 @@ build:images:
         if [ -n "${CI_COMMIT_TAG:-}" ]; then
           SEMVER="${CI_COMMIT_TAG#v}"
         else
-          # No tag to read the version off, so take it from the source of truth the APK job
-          # already uses. `apk add nodejs` would be a 40 MB download for one field.
+          # No tag to read the version off, so take it from frontend/package.json, the source
+          # of truth for the version. `apk add nodejs` would be a 40 MB download for one field.
           SEMVER="$(sed -n 's/.*"version": *"\([^"]*\)".*/\1/p' frontend/package.json | head -1)"
           [ -n "$SEMVER" ] || { echo "could not read version from frontend/package.json" >&2; exit 1; }
           echo "PUBLISH_LATEST: building $SEMVER off $CI_COMMIT_REF_NAME, no release involved"
@@ -499,183 +493,6 @@ build:web-check:
           - "web/**/*"
           - "api/coach/core/**/*"
           - ".gitlab-ci.yml"
-    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
-      when: manual
-      allow_failure: true
-
-# ------------------------------------------------------------------------------ apk
-
-# The official signed APK. Signing keys live in protected CI variables, so they only
-# exist on protected refs (main and v* tags) — a fork's MR builds an unsigned APK and
-# cannot get at the key. This is the sideloaded APK; the store builds are made on the release
-# machine (docs/APP_STORES.md).
-#
-# Needs three CI/CD variables (Settings → CI/CD → Variables), all *protected*:
-#   ANDROID_KEYSTORE_B64       file    base64 of opengym-release.keystore
-#   ANDROID_KEYSTORE_PASSWORD  masked  the keystore password
-#   ANDROID_KEY_ALIAS          plain   opengym
-# KEEP THAT KEYSTORE: updates must be signed with the same key or Android refuses to
-# install them over an existing copy.
-build:apk:
-  stage: package
-  image: cimg/android:2026.08-node
-  timeout: 40 minutes
-  needs:
-    - test:frontend
-    - job: release:preflight
-      optional: true
-  variables:
-    GRADLE_USER_HOME: "$CI_PROJECT_DIR/.gradle"
-    GRADLE_OPTS: "-Dorg.gradle.daemon=false"
-  cache:
-    key: "gradle-$CI_COMMIT_REF_SLUG"
-    paths:
-      - .gradle/wrapper
-      - .gradle/caches
-  script:
-    - |
-      set -eu
-      cd frontend
-      npm ci
-      # VITE_MOBILE build + `cap sync` into android/. The mobile flavor talks to no
-      # backend at all: no sign-in, no sync. The 180 px exercise media from catalogue/media are
-      # packed into the app; a release built locally sets APP_MEDIA_DIR for larger ones.
-      npm run build:mobile
-      VER="$(node -p "require('./package.json').version")"
-      cd android
-      # The sideload flavour: the APK that updates itself (the play flavour is the Google Play
-      # build, built and signed on the release machine as an .aab, docs/APP_STORES.md).
-      ./gradlew --no-daemon assembleSideloadRelease
-      UNSIGNED=app/build/outputs/apk/sideload/release/app-sideload-release-unsigned.apk
-      BT="$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)"
-      if [ -n "${ANDROID_KEYSTORE_B64:-}" ]; then
-        base64 -d "$ANDROID_KEYSTORE_B64" > "$CI_PROJECT_DIR/.ks.jks"
-        "$BT/zipalign" -f -p 4 "$UNSIGNED" aligned.apk
-        "$BT/apksigner" sign \
-          --ks "$CI_PROJECT_DIR/.ks.jks" \
-          --ks-pass "env:ANDROID_KEYSTORE_PASSWORD" \
-          --ks-key-alias "$ANDROID_KEY_ALIAS" \
-          --key-pass "env:ANDROID_KEYSTORE_PASSWORD" \
-          --out "$CI_PROJECT_DIR/openGym-$VER.apk" aligned.apk
-        rm -f "$CI_PROJECT_DIR/.ks.jks"
-        "$BT/apksigner" verify --print-certs "$CI_PROJECT_DIR/openGym-$VER.apk"
-      elif [ -n "${CI_COMMIT_TAG:-}" ]; then
-        # A release must never quietly ship an APK nobody can install. If the key is missing
-        # on a tag, something is wrong with the protected variables — say so and stop.
-        echo "FATAL: $CI_COMMIT_TAG is a release tag but ANDROID_KEYSTORE_B64 is not set." >&2
-        echo "Set it (protected, file type) under Settings -> CI/CD -> Variables." >&2
-        exit 1
-      else
-        echo "No signing key on this ref — producing an UNSIGNED apk (cannot be installed)."
-        "$BT/zipalign" -f -p 4 "$UNSIGNED" "$CI_PROJECT_DIR/openGym-$VER-unsigned.apk"
-      fi
-      echo "APK_VERSION=$VER" >> "$CI_PROJECT_DIR/apk.env"
-    # On a release tag the APK also goes into the generic package registry, which is
-    # what the Release links to (job artifacts expire; packages do not).
-    - |
-      set -eu
-      cd "$CI_PROJECT_DIR"
-      . ./apk.env
-      # Sideloading means nobody's app store checked this file for you, so publish the
-      # digest next to it rather than leaving people to trust the download. Written for
-      # every build (branch artifacts too), uploaded only from a release tag.
-      for apk in openGym-*.apk; do sha256sum "$apk" > "$apk.sha256"; cat "$apk.sha256"; done
-      if [ -n "${CI_COMMIT_TAG:-}" ] && [ -f "openGym-$APK_VERSION.apk" ]; then
-        echo "APK_SHA256=$(cut -d' ' -f1 "openGym-$APK_VERSION.apk.sha256")" >> apk.env
-        for f in "openGym-$APK_VERSION.apk" "openGym-$APK_VERSION.apk.sha256"; do
-          curl --fail --silent --show-error \
-            --header "JOB-TOKEN: $CI_JOB_TOKEN" \
-            --upload-file "$f" \
-            "$CI_API_V4_URL/projects/$CI_PROJECT_ID/packages/generic/opengym-android/$APK_VERSION/$f"
-          echo "uploaded $f to the generic package registry"
-        done
-      fi
-  artifacts:
-    name: "openGym-apk-$CI_COMMIT_REF_SLUG"
-    paths:
-      - "openGym-*.apk"
-      - "openGym-*.apk.sha256"
-    reports:
-      dotenv: apk.env
-    expire_in: 30 days
-  # Since v1.4.2 the released APK is built and signed on the release machine with the app's
-  # larger animations and published on GitHub (docs/APP_STORES.md). This mirror's APK would be a
-  # second, different file with the same version number, so it is only built on request now:
-  # one click on main or a merge request, never on a tag.
-  rules:
-    - !reference [.rules, not_on_schedule]
-    - if: $CI_COMMIT_TAG
-      when: never
-    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH || $CI_PIPELINE_SOURCE == "merge_request_event"
-      when: manual
-      allow_failure: true
-
-# The iOS build — the same VITE_MOBILE bundle, `cap sync` into ios/, `xcodebuild archive`.
-# It cannot run on the Linux runner: Xcode only exists on macOS, and gitlab.com's hosted
-# macOS runners are Premium/Ultimate only. So this job stays invisible until a Mac is
-# registered as a project runner (shell executor, Xcode + CocoaPods + Node installed) and
-# the CI variable IOS_RUNNER_TAG carries that runner's tag — set it, and the job appears
-# in the next main/tag pipeline on that machine. Until then nothing here runs, so treat the
-# script as the plan it is: it has not been through a pipeline yet.
-#
-# What comes out is an *unsigned* .ipa (CODE_SIGNING_ALLOWED=NO): the thing AltStore /
-# Sideloadly users install with their own Apple ID, and the honest maximum without an Apple
-# Developer Program membership. TestFlight or a signed build would add: an exportOptions
-# plist, the distribution certificate + provisioning profile as protected file variables,
-# and `xcodebuild -exportArchive` — none of which exists yet.
-build:ios:
-  stage: package
-  tags:
-    - $IOS_RUNNER_TAG
-  timeout: 40 minutes
-  needs:
-    - test:frontend
-    - job: release:preflight
-      optional: true
-  variables:
-    # A shell runner keeps its node_modules and DerivedData between jobs; nothing to cache.
-    GIT_STRATEGY: fetch
-  script:
-    - |
-      set -eu
-      cd frontend
-      npm ci
-      # `cap sync` also runs `pod install` for ios/ on macOS.
-      npm run build:mobile
-      VER="$(node -p "require('./package.json').version")"
-      # Build number = the Android versionCode, so both apps count the same way.
-      BUILD="$(sed -n 's/^ *versionCode \([0-9]*\).*/\1/p' android/app/build.gradle | sed -n 1p)"
-      [ -n "$BUILD" ] || { echo "could not read versionCode from android/app/build.gradle" >&2; exit 1; }
-      cd ios/App
-      xcodebuild -workspace App.xcworkspace -scheme App -configuration Release         -destination 'generic/platform=iOS'         -archivePath "$PWD/build/App.xcarchive"         MARKETING_VERSION="$VER" CURRENT_PROJECT_VERSION="$BUILD"         CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY=""         archive | tail -40
-      # An .ipa is a zip with the .app under Payload/.
-      rm -rf Payload && mkdir Payload
-      cp -R build/App.xcarchive/Products/Applications/App.app Payload/
-      zip -qr "$CI_PROJECT_DIR/openGym-$VER-unsigned.ipa" Payload
-      cd "$CI_PROJECT_DIR"
-      sha256sum "openGym-$VER-unsigned.ipa" > "openGym-$VER-unsigned.ipa.sha256"
-      cat "openGym-$VER-unsigned.ipa.sha256"
-      echo "IPA_VERSION=$VER" > ipa.env
-      if [ -n "${CI_COMMIT_TAG:-}" ]; then
-        for f in "openGym-$VER-unsigned.ipa" "openGym-$VER-unsigned.ipa.sha256"; do
-          curl --fail --silent --show-error             --header "JOB-TOKEN: $CI_JOB_TOKEN"             --upload-file "$f"             "$CI_API_V4_URL/projects/$CI_PROJECT_ID/packages/generic/opengym-ios/$VER/$f"
-          echo "uploaded $f to the generic package registry"
-        done
-      fi
-  artifacts:
-    name: "openGym-ipa-$CI_COMMIT_REF_SLUG"
-    paths:
-      - "openGym-*.ipa"
-      - "openGym-*.ipa.sha256"
-    reports:
-      dotenv: ipa.env
-    expire_in: 30 days
-  rules:
-    - !reference [.rules, not_on_schedule]
-    - if: $IOS_RUNNER_TAG == null || $IOS_RUNNER_TAG == ""
-      when: never
-    - *release_tag
-    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
     - if: $CI_PIPELINE_SOURCE == "merge_request_event"
       when: manual
       allow_failure: true
@@ -877,7 +694,7 @@ release:
       | \`$CI_REGISTRY_IMAGE/api\` | \`$SEMVER\` \`$MINOR\` \`latest\` | \`$IMAGE_DIGEST_API\` |
       | \`$CI_REGISTRY_IMAGE/web\` | \`$SEMVER\` \`$MINOR\` \`latest\` | \`$IMAGE_DIGEST_WEB\` |
 
-      Both images are linux/amd64 + linux/arm64. The Android APK and the store apps are on the GitHub release: https://github.com/DuarteSantos8/openGym/releases/tag/$CI_COMMIT_TAG. Built from $CI_COMMIT_SHA.
+      Both images are linux/amd64 + linux/arm64. The GitHub release: https://github.com/DuarteSantos8/openGym/releases/tag/$CI_COMMIT_TAG. Built from $CI_COMMIT_SHA.
       EOF
       cat release-notes.md
   release:
@@ -886,9 +703,6 @@ release:
     description: release-notes.md
     assets:
       links:
-        - name: "Android APK (GitHub release)"
-          url: "https://github.com/DuarteSantos8/openGym/releases/tag/$CI_COMMIT_TAG"
-          link_type: package
         - name: "Container images (api + web)"
           url: "$CI_PROJECT_URL/container_registry"
           link_type: image
@@ -905,8 +719,7 @@ release:
 # *scheduled* pipeline (Build → Pipeline schedules, SCHEDULE_JOB=renovate), so it never
 # fires on a push and never competes with a real pipeline for runner minutes. Its policy
 # lives in `renovate.json` next to this file, and it is the same policy the GitHub Dependabot
-# config had: monthly, grouped per ecosystem, majors on their own, and the native mobile
-# projects left alone.
+# config had: monthly, grouped per ecosystem, majors on their own.
 #
 # Needs one CI/CD variable: RENOVATE_TOKEN — a GitLab token with `api` scope, which is what
 # lets it read the project and open merge requests.

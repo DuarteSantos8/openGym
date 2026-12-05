@@ -7,9 +7,8 @@
 // What is kept where:
 //   - the address, the user name and the switches: this device only (localStorage, CONFIG_KEY),
 //     never S, which syncs to every device and rides in every backup
-//   - the password (an app password, please): the platform's secure storage, like the Coach's
-//     API key (lib/coach-secrets.js): the Keychain on iPhone, the Keystore on Android; a browser
-//     has nothing better than its own storage
+//   - the password (an app password, please): held for this visit only (lib/coach-secrets.js);
+//     a browser has no place that can keep a secret
 //   - whose it is (`owner`, see ownerOf in lib/webdav-run.js): the account or the local profile
 //     that set it up. A device is sometimes shared: when someone else is signed in, nothing goes
 //     up and nothing is read back, the sheet only offers Disconnect.
@@ -158,7 +157,7 @@ const statusError = status => new DavError(status === 401 ? 'auth' : status === 
 
 /**
  * A client for one folder. `fetchFn(url, { method, headers, body })` answers { ok, status, text() };
- * the app hands it lib/capacitor-fetch.js nativeFetch, which is the browser's fetch on the web.
+ * the app hands it the browser's fetch.
  */
 export function davClient({ url, user, password, fetchFn }) {
   const base = folderUrl(url)

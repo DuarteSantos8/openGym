@@ -3,11 +3,9 @@
 // usual), and what your check-ins and sleep say about how the workouts went (lib/form-insights.js).
 // Patterns only once there is enough to compare, with the counts on both sides and a plain word on
 // how sure it is. Shown with the Health module on, once there is a check-in or a vital to show.
-import { useEffect, useMemo, useState } from 'react'
+import { useMemo, useState } from 'react'
 import { t, tn } from '../lib/i18n.js'
 import { fmtNum, todayISO } from '../lib/format.js'
-import { MOBILE, nativePlatform } from '../lib/mobile.js'
-import { loadHealth, onHealthChange } from '../lib/health-sync.js'
 import { vitalsSummary } from '../lib/vitals.js'
 import { formDays, formScore, offerCheckin } from '../lib/daily-form.js'
 import { useStore } from '../store/useStore.js'
@@ -63,14 +61,6 @@ export function cachedPerformance(S) {
 export default function DailyFormCard({ S }) {
   const [h, setH] = useState(null)
   const [platform, setPlatform] = useState(null)
-  useEffect(() => {
-    if (!MOBILE) return
-    let gone = false
-    loadHealth().then(f => { if (!gone) setH(f) }).catch(() => {})
-    nativePlatform().then(p => { if (!gone) setPlatform(p) }).catch(() => {})
-    const off = onHealthChange(f => { if (!gone) setH(f) })
-    return () => { gone = true; off() }
-  }, [])
   const vitals = h?.readVitals ? h.vitals : null
   const today = todayISO()
   const days = formDays(S)

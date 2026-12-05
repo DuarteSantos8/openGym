@@ -1,7 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 512 512">
   <!-- App-icon source == the PWA icon (public/icon-512.png), geometry traced 1:1 so the
-       native app, the home-screen PWA and the website favicon all show the same icon.
-       Generate platform icons + splash via `npx @capacitor/assets generate` — docs/MOBILE.md. -->
+       home-screen web app and the website favicon show the same icon. -->
   <rect width="512" height="512" fill="#0c0e12"/>
   <g fill="#ff6b2c">
     <rect x="80" y="242" width="352" height="28"/>

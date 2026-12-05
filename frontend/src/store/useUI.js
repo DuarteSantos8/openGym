@@ -2,17 +2,13 @@ import { create } from 'zustand'
 import { uid } from '../lib/format.js'
 import { beep, chime, vibrate, alertBuzz } from '../lib/sound.js'
 import { cue } from '../lib/feedback.js'
-import { restSoundOf } from '../lib/rest-sounds.js'
 import { toneFor, REST_KINDS } from '../lib/user-sounds.js'
 import { api } from '../lib/api.js'
 import { t } from '../lib/i18n.js'
 import { deviceId } from '../lib/push.js'
-import { MOBILE } from '../lib/mobile.js'
-import { armRestAlert, bindNativeRest, disarmRestAlert, holdRestAlert, toneNative } from '../lib/rest-alert.js'
 import { useStore } from './useStore.js'
 import { REST_MAX } from '../lib/duration.js'
-import { accentValue } from '../lib/accent.js'
-import { COUNT_IN_SEC, chainCues, heldSec, phaseLeft, resumedEnd, shouldWait } from '../lib/auto-holds.js'
+import { COUNT_IN_SEC, heldSec, phaseLeft, resumedEnd, shouldWait } from '../lib/auto-holds.js'
 import { cues, bindCueState } from '../lib/spoken-cues.js'
 import { restNextLine, restOverTitle } from '../lib/rest-next.js'
 
@@ -30,11 +26,6 @@ export function bindAuto (h) {
   return () => { if (autoHooks === h) autoHooks = null }
 }
 const autoPeek = () => { try { return autoHooks?.peek?.() || null } catch { return null } }
-const autoWords = {
-  ready: n => t('Get ready: {0}', n),
-  go: n => t('Go! {0}', n),
-  done: n => t('Hold done: {0}', n),
-}
 // A hold never starts under a sheet, or while a field has the keyboard (lib/auto-holds.js shouldWait).
 const autoMustWait = () => {
   const a = typeof document !== 'undefined' ? document.activeElement : null
@@ -62,31 +53,12 @@ const bookRestEnd = (endsAt, totalSec, kind) => {
   if (useStore.getState().tourSandbox) return
   const switching = kind === 'switch'
   const line = switching ? '' : nextLine()
-  if (!MOBILE) { if (!switching) pushRestTimer(Math.max(1, Math.round((endsAt - Date.now()) / 1000)), line); return }
-  const { S } = useStore.getState()
-  // The rest before a hold that starts by itself: its end is the count-in, and the alerts after
-  // it (go, hold done, the next ones) are booked with it, for a phone that stays locked.
-  const next = autoPeek()
-  const chain = next ? chainCues({ start: 'rest', at: endsAt, name: next.label, plan: next.plan, forecast: autoForecast(next), words: autoWords }) : null
-  armRestAlert(endsAt, { title: chain ? chain.title : switching ? t('Switch sides') : restOverTitle(line), countdownTitle: switching ? t('Switch sides') : t('Rest'), totalSec, ...alertPrefs(S, switching ? null : useUI.getState().timer?.rk), ...(chain ? { cues: chain.cues } : {}) })
-    .then(ok => {
-      // Only for the rest that asked: one skipped or moved since then has booked its own end.
-      const tm = useUI.getState().timer
-      if (!ok && !switching && tm && !tm.paused && !tm.ready && tm.endsAt === endsAt) pushRestTimer(Math.max(1, Math.round((endsAt - Date.now()) / 1000)), line)
-    })
+  if (!switching) pushRestTimer(Math.max(1, Math.round((endsAt - Date.now()) / 1000)), line); return
 }
 
-// `tone`: the rest's sound, a built-in one or one of one's own (lib/user-sounds.js toneFor).
-// `rk`: the kind of rest (#165), whose own sound the native alarm plays when it was given one.
-const alertPrefs = (S, rk = null) => ({ accent: accentValue(S), sound: !!S.sound, classic: restSoundOf(S) === 'classic', tone: toneFor(S, 'rest', rk), vibrate: S.vibrate !== false, alarmBuzz: S.vibrate !== false && !!S.vibrateOnSilent })
-const autoForecast = owner => { try { return autoHooks?.forecast?.(owner) || [] } catch { return [] } }
 // The count-in and the hold of a chain, booked with the phone the same way (no countdown card:
 // that one is the rest's, with the rest's buttons). Only the phone app, and not the tour.
 const bookAutoChain = (start, at, owner) => {
-  if (!MOBILE || !owner || useStore.getState().tourSandbox) return
-  const { S } = useStore.getState()
-  const chain = chainCues({ start, at, name: owner.label, plan: owner.plan, forecast: autoForecast(owner), words: autoWords })
-  armRestAlert(at, { title: chain.title, totalSec: Math.max(1, Math.round((at - Date.now()) / 1000)), countdown: false, cues: chain.cues, ...alertPrefs(S) })
 }
 
 const notificationsSupported = () => typeof window !== 'undefined' && 'Notification' in window
@@ -279,7 +251,7 @@ const runRest = (set, get) => {
       // The native alarm is left armed: this tick can come a little early, and with the screen
       // locked it never runs at all.
       get().toast(t('Rest’s over. Next set!'))
-      if (!MOBILE) maybeRestNotification()
+      maybeRestNotification()
       cancelPushRestTimer()
       stopRestTicking()
       set({ timer: { ...tm, left: 0, ready: true } })
@@ -297,9 +269,7 @@ const runRest = (set, get) => {
 // ducks for it; anywhere else, or if that fails, the page's own chime.
 function endTone(enabled, kind, at = 0) {
   if (!enabled) return
-  if (!MOBILE) { chime(enabled, kind); return }
-  const onSilent = useStore.getState().S.soundOnSilent === true
-  toneNative(kind === true ? 'classic' : kind, { onSilent, at }).then(ok => { if (!ok) chime(enabled, kind) })
+  chime(enabled, kind); return
 }
 
 export const useUI = create((set, get) => ({
@@ -412,7 +382,6 @@ export const useUI = create((set, get) => ({
     stopRestTicking()
     cancelPushRestTimer()
     const left = Math.max(1, Math.round((tm.endsAt - Date.now()) / 1000))
-    holdRestAlert(left, tm.total)
     set({ timer: { ...tm, left, paused: true } })
   },
   // Carrying on from where the pause held it: the end moves out by however long the pause was,
@@ -443,7 +412,7 @@ export const useUI = create((set, get) => ({
     const total = Math.max(tm.total || left, left)
     // Paused, there is no end to move and nothing booked on the server: the time is simply held,
     // and the notification holds the new figure.
-    if (tm.paused) { set({ timer: { ...tm, left, total } }); holdRestAlert(left, total); return }
+    if (tm.paused) { set({ timer: { ...tm, left, total } }); return }
     const endsAt = tm.endsAt + sec * 1000
     set({ timer: { ...tm, left, total, endsAt } })
     bookRestEnd(endsAt, total, tm.kind)
@@ -454,26 +423,6 @@ export const useUI = create((set, get) => ({
     const tm = get().timer
     if (!tm || !(tm.forIdx >= at)) return
     set({ timer: { ...tm, forIdx: tm.forIdx + delta } })
-  },
-  // Android: the rest notification's own Pause, −15 s and +15 s (#296) change the countdown there
-  // first, and this brings the bar in the app to the same place — a pause stops the ticking here
-  // too, a resume starts it again from the notification's end, and +15 s on a rest the app had
-  // already called Ready opens it again. Nothing is sent back: the notification already shows it.
-  followNativeRest({ endsAt, left, total, paused }) {
-    const tm = get().timer
-    const forIdx = tm?.forIdx
-    const kind = { ...(tm?.kind === 'switch' ? { kind: 'switch' } : {}), ...(tm?.forSet != null ? { forSet: tm.forSet } : {}), ...(tm?.autoNext ? { autoNext: tm.autoNext } : {}) }
-    if (paused) {
-      stopRestTicking()
-      set({ timer: { left, total, endsAt, forIdx, ...kind, paused: true } })
-      return
-    }
-    const ticking = !!timerInt && !!tm && !tm.paused && !tm.ready
-    set({ timer: { left, total, endsAt, forIdx, ...kind } })
-    if (ticking) return
-    // As in resumeRest: a hide from while it was held or over is no catch-up of this countdown.
-    pageHiddenAt = document.hidden ? Date.now() : null
-    runRest(set, get)
   },
   // The rest a hold's tick just started began when the hold ended, which a phone that was locked
   // hears of late: its end moves back by that much, and one that is over already ends now.
@@ -516,7 +465,7 @@ export const useUI = create((set, get) => ({
     if (!tm || tm.ready) { get().stopRest(); return }
     stopRestTicking()
     pageHiddenAt = document.hidden ? Date.now() : null
-    if (tm.paused) { set({ timer: { ...tm } }); holdRestAlert(tm.left, tm.total); return }
+    if (tm.paused) { set({ timer: { ...tm } }); return }
     if (!(tm.endsAt > Date.now())) { get().stopRest(); return }
     set({ timer: { ...tm, left: Math.max(1, Math.round((tm.endsAt - Date.now()) / 1000)) } })
     bookRestEnd(tm.endsAt, tm.total, tm.kind)
@@ -526,7 +475,6 @@ export const useUI = create((set, get) => ({
     stopRestTicking()
     // Skip, Dismiss, a rest replacing this one and "rest off" all take the native alarm and
     // its notifications down with it, or the alert fires after the user already moved on.
-    disarmRestAlert()
     if (get().timer) cancelPushRestTimer()
     set({ timer: null })
   },
@@ -605,8 +553,6 @@ export const useUI = create((set, get) => ({
     stopWorkTicking()
     workDone = null
     set({ work: null })
-    // The chain's alerts for this hold (its end, the ones after it) go with it.
-    if (wk?.auto && MOBILE) disarmRestAlert()
   },
   // Holding a hold where it is (a hold that runs itself, from its bar): the clock stops, and so do
   // the alerts booked for its end. Resume carries on from the seconds it held.
@@ -616,7 +562,6 @@ export const useUI = create((set, get) => ({
     stopWorkTicking()
     const left = Math.max(1, Math.ceil((wk.endsAt - Date.now()) / 1000))
     set({ work: { ...wk, left, paused: true } })
-    if (MOBILE) disarmRestAlert()
   },
   resumeWork() {
     const wk = get().work
@@ -641,7 +586,6 @@ export const useUI = create((set, get) => ({
     // Typing in a sheet, or any sheet on top: held at 3 until it closes (autoResumeWhenFree).
     if (autoMustWait() && endsAt > Date.now()) {
       set({ countIn: { owner, total: COUNT_IN_SEC, left: COUNT_IN_SEC, endsAt, paused: true, waiting: true }, autoSay: '' })
-      if (MOBILE) disarmRestAlert()
       return
     }
     set({ countIn: { owner, total: COUNT_IN_SEC, left: null, endsAt }, autoSay: '' })
@@ -657,7 +601,6 @@ export const useUI = create((set, get) => ({
     if (!ci || ci.paused) return
     stopCountInTicking()
     set({ countIn: { ...ci, left: Math.max(1, phaseLeft(ci)), paused: true } })
-    if (MOBILE) disarmRestAlert()
   },
   resumeCountIn() {
     const ci = get().countIn
@@ -727,10 +670,9 @@ export const useUI = create((set, get) => ({
   stopAuto() {
     try { autoHooks?.stop?.() } catch { /* the session flag is all it is */ }
     const s = get()
-    if (s.countIn) { stopCountInTicking(); set({ countIn: null }); if (MOBILE) disarmRestAlert() }
+    if (s.countIn) { stopCountInTicking(); set({ countIn: null });  }
     if (s.work?.auto) {
       set({ work: { ...s.work, auto: false } })
-      if (MOBILE) disarmRestAlert()
     }
     const tm = get().timer
     if (tm?.autoNext) { const { autoNext, ...rest } = tm; set({ timer: rest }) }
@@ -826,12 +768,10 @@ export function restoreRest(now = Date.now()) {
   const base = { total, forIdx: saved.forIdx ?? undefined, ...(saved.forSet != null ? { forSet: saved.forSet } : {}), ...(saved.kind === 'switch' ? { kind: 'switch' } : {}), ...(REST_KINDS.includes(saved.rk) ? { rk: saved.rk } : {}) }
   if (saved.paused) {
     useUI.setState({ timer: { ...base, left: Math.round(saved.left), endsAt: saved.endsAt, paused: true } })
-    if (MOBILE) holdRestAlert(Math.round(saved.left), total)
     return true
   }
   pageHiddenAt = typeof document !== 'undefined' && document.hidden ? now : null
   useUI.setState({ timer: { ...base, left: Math.max(1, Math.round((saved.endsAt - now) / 1000)), endsAt: saved.endsAt } })
-  if (MOBILE) bookRestEnd(saved.endsAt, total, base.kind)
   runRest(useUI.setState, useUI.getState)
   return true
 }
@@ -883,18 +823,6 @@ export function restoreWork(now = Date.now()) {
 }
 useUI.subscribe((s, prev) => { if (s.work !== prev.work && (!s.work || !useStore.getState().tourSandbox) && (!s.work || !prev.work || s.work.owner !== prev.work.owner || s.work.endsAt !== prev.work.endsAt || s.work.alerted !== prev.work.alerted || s.work.paused !== prev.work.paused || s.work.auto !== prev.work.auto)) saveWork(s.work) })
 restoreWork()
-
-// Buttons on the rest notification (pause, ±15s, skip) change the countdown in the
-// service first, then mirror that into the in-app timer. skip ends it. Seconds round up, as the
-// notification's clock does, so a pause in the last half second still holds a second here.
-bindNativeRest(ev => {
-  if (!ev) return
-  if (ev.type === 'skip') { useUI.getState().skipRest(ev.endsAt > 0 ? ev.endsAt : Date.now()); return }
-  const left = Math.ceil((ev.leftMs || 0) / 1000)
-  if (!(left > 0)) return
-  const total = Math.max(left, Math.round((ev.totalMs || 0) / 1000))
-  useUI.getState().followNativeRest({ endsAt: ev.endsAt, left, total, paused: !!ev.paused })
-})
 
 // Spoken cues read the profile (on or off, the rate, the running workout) from the store.
 bindCueState(() => useStore.getState?.()?.S)

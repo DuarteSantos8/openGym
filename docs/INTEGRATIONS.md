@@ -6,8 +6,6 @@ you switch it on.
 
 | Card | Where it works | What it does |
 |---|---|---|
-| **Apple Health** | iPhone app | Finished workouts and weigh-ins go to Apple Health; heart rate from your watch and weigh-ins from your scale come back. |
-| **Health Connect** | Android app | The same, with Health Connect. |
 | **Hevy** | everywhere | A one-off import of your Hevy history with a Hevy Pro API key. |
 | **Import a file** | everywhere | Strong, FitNotes, Hevy CSV, GymMane or an Apple Health export, once ([details](DATA_IMPORTS.md)). |
 | **Spreadsheet (CSV)** | everywhere | Every set, weigh-in and measurement as a CSV openGym can read back. |
@@ -15,32 +13,21 @@ you switch it on.
 | **Calendar feed** | needs your own server | Your planned sessions (and finished workouts) in Apple, Google or Outlook calendar ([details](CALENDAR.md)). |
 | **Strava** | needs your own server, with a Strava app of its own | Finished cardio workouts, and strength ones if you like, go up to Strava (below). |
 | **Webhooks** | needs your own server | A signed message to Home Assistant, n8n, ntfy, Node-RED and friends when you finish a workout, set a record or weigh in. |
-| **AI Coach** | phone app, or a server with the Coach on | A link to the Coach's own setup ([AI coach](AI_COACH.md)). |
+| **AI Coach** | a server with the Coach on | A link to the Coach's own setup ([AI coach](AI_COACH.md)). |
 | **MCP server** | needs your own server | A link to setting up the MCP server ([mcp/README.md](../mcp/README.md)). |
 
-Apple Health and Health Connect keep their switches on their own page (Settings → Integrations →
-Apple Health / Health Connect; Data & backup has a way there too). The imports and the CSV export
-are the same sheets Data & backup opens.
+The imports and the CSV export are the same sheets Data & backup opens.
 
-## Works with: Garmin, COROS, Polar, Fitbit, Samsung Health, Oura, Withings, Renpho
-
-None of these has a direct line to openGym, and none needs one. Their own apps save to Apple Health
-on iPhone or Health Connect on Android, and openGym reads from there:
-
-- **Heart rate** during your workouts (Settings → Integrations → Apple Health / Health Connect →
-  *Heart rate from your watch*): each set gets the heart rate your watch saved.
-- **Weigh-ins** from a smart scale (*Weigh-ins from other apps*). One you type in yourself always
-  wins.
-
-Make sure the watch or scale app is allowed to write heart rate or weight to the phone's health
-store. What openGym writes goes to the health store, not back into the watch's own app.
+Watches and scales (Garmin, COROS, Polar, Fitbit, Samsung Health, Oura, Withings, Renpho) have no
+line to openGym: it is a web app and cannot read a phone's health store. Weigh-ins from an Apple
+Health export file can be imported ([DATA_IMPORTS.md](DATA_IMPORTS.md)).
 
 ## Webhooks
 
 A webhook is a URL your other tool gives you. openGym's server sends it an HTTPS `POST` with a
-small JSON body when something happens, from whichever device you logged it on (the phone, the web
-app, the watch, the MCP server). The phone app without a server has no way to send them, so the
-card says *Needs your server* there.
+small JSON body when something happens, from whichever device you logged it on (a phone, a desktop
+browser, the MCP server). A guest in the browser has no server to send them, so the card says
+*Needs your server* there.
 
 ### Setting one up
 
@@ -150,7 +137,7 @@ exercises with 50 sets each; `note` is cut at 500 characters.
 ```
 
 Sent for a new weigh-in and for a changed one (a second weigh-in on the same day replaces the first).
-Weigh-ins read in from Apple Health or Health Connect count too.
+
 
 ### Checking the signature
 
@@ -206,8 +193,8 @@ sessions as *Weight Training* with every exercise and set in the description. Up
 nothing is read back from Strava. Idea by @workhardbekind (#478).
 
 - Settings → Integrations → Strava → **Connect** (in a browser signed in to your server: the
-  Strava sign-in comes back to the server's address). The phone apps then upload through the same
-  connection.
+  Strava sign-in comes back to the server's address). Every device signed in to that server then
+  uploads through the same connection.
 - Only workouts finished after connecting and in the last seven days are sent, each once. A
   restored backup or an import of old sessions does not flood Strava.
 - **Disconnect** forgets the tokens on your server. It does not revoke the Strava app (that would

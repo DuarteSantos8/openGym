@@ -43,7 +43,6 @@ const mocks = vi.hoisted(() => {
     nav: vi.fn(),
     setNoteSheet: vi.fn(),
     addRest: vi.fn(),
-    live: null,
   }
   state.stopRest = vi.fn(() => { state.timer = null })
   state.stopWork = vi.fn(() => { state.work = null })
@@ -87,8 +86,6 @@ vi.mock('../store/useUI.js', () => {
   return { useUI }
 })
 vi.mock('react-router-dom', () => ({ useNavigate: () => mocks.nav }))
-// The Live Activity's Done (lib/live-activity.js): the handler the workout screen binds.
-vi.mock('../lib/live-activity.js', () => ({ bindLiveActions: h => { mocks.live = h; return () => { if (mocks.live === h) mocks.live = null } } }))
 vi.mock('../sheets.jsx', () => ({
   startFlow: vi.fn(),
   exercisePicker: mocks.exercisePicker,
@@ -3994,60 +3991,6 @@ describe('the workout screen chrome (v1.3.11)', () => {
     await unmount()
     await mount([exercise('plain-bench', [false])], 0, { gifSize: 'off', active: { workoutView: 'compact' } })
     expect(container.querySelector('.wthumb')).toBeNull()
-  })
-})
-
-describe('the Lock Screen\'s Done (Live Activity)', () => {
-  it('ticks the set through the same toggle, with the tap\'s time, and the rest counts from the tap', async () => {
-    mocks.startRest.mockImplementation(sec => { mocks.timer = { left: sec, total: sec, endsAt: Date.now() + sec * 1000 } })
-    await mount([exercise('live-bench', [false, false])])
-    expect(mocks.live).toBeTruthy()
-    const at = Date.now() - 30000
-    await act(async () => { mocks.live.setDone(0, 0, { at }) })
-    const set = mocks.S.active.entries[0].sets[0]
-    expect(set.done).toBe(true)
-    expect(set.at).toBe(at)
-    expect(mocks.startRest).toHaveBeenCalledTimes(1)
-    // 30 s of it already went by on the Lock Screen
-    expect(mocks.addRest).toHaveBeenCalledTimes(1)
-    expect(mocks.addRest.mock.calls[0][0]).toBeLessThanOrEqual(-29)
-    mocks.startRest.mockReset()
-  })
-
-  it('Log set on a per-side row ticks its open sides, so the row and the notification agree (QA66)', async () => {
-    const half = l => ({ w: 20, r: 8, done: false, sides: { L: { w: 20, r: 4, done: l }, R: { w: 20, r: 4, done: false } } })
-    await mount([exercise('split-squat', [false], { target: { mode: 'reps', reps: 8, weight: 20, side: true }, sets: [half(true), half(false)] })])
-    await act(async () => { mocks.live.setDone(0, 0, { at: Date.now() }) })
-    let sets = mocks.S.active.entries[0].sets
-    expect(sets[0].sides.R.done).toBe(true)
-    expect(sets[0].done).toBe(true)
-    await act(async () => { mocks.live.setDone(0, 1, { at: Date.now() }) })
-    sets = mocks.S.active.entries[0].sets
-    expect([sets[1].sides.L.done, sets[1].sides.R.done, sets[1].done]).toEqual([true, true, true])
-  })
-
-  it('leaves a set already ticked alone, and a saved workout being edited', async () => {
-    await mount([exercise('live-bench', [true, false])])
-    await act(async () => { mocks.live.setDone(0, 0, { at: Date.now() }) })
-    expect(mocks.S.active.entries[0].sets[0].done).toBe(true)
-    expect(mocks.startRest).not.toHaveBeenCalled()
-    await unmount()
-    await mount([exercise('live-bench', [false])], 0, { active: { editingWorkoutId: 'w1' } })
-    await act(async () => { mocks.live.setDone(0, 0, { at: Date.now() }) })
-    expect(mocks.S.active.entries[0].sets[0].done).toBe(false)
-  })
-
-  it('Next exercise moves the current exercise without ticking, Skip rest stops the rest', async () => {
-    await mount([exercise('live-bench', [false, false]), exercise('live-row', [false])])
-    await act(async () => { mocks.live.next(1) })
-    expect(mocks.S.active.cur).toBe(1)
-    expect(mocks.S.active.entries.flatMap(e => e.sets).some(s => s.done)).toBe(false)
-    mocks.timer = { left: 60, total: 90, endsAt: Date.now() + 60000 }
-    expect(mocks.live.timer()).toBe(mocks.timer)
-    const before = mocks.stopRest.mock.calls.length
-    await act(async () => { mocks.live.restSkip() })
-    expect(mocks.stopRest.mock.calls.length).toBe(before + 1)
-    expect(mocks.timer).toBeNull()
   })
 })
 

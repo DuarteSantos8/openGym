@@ -19,7 +19,6 @@ import { workoutMediaOf } from '../lib/media-refs.js'
 import { mediaStore } from '../lib/media-store.js'
 import { fetchToStore } from '../lib/media-sync.js'
 import { makeCanvas, toPng, currentAccent, isRtl, shareImage, saveImage } from '../lib/share-image.js'
-import { MOBILE } from '../lib/mobile.js'
 import { viewAspect, CARD_FONT } from '../lib/workout-card.js'
 import { BRAND } from '../lib/card-draw.js'
 import {
@@ -371,7 +370,7 @@ export default function ShareWorkout({ w, close }) {
     </p>
 
     <div className="sharew-actions">
-      <Button icon="download" disabled={busy} onClick={() => share(saveImage)}>{t(MOBILE ? 'Save to Photos' : 'Save image')}</Button>
+      <Button icon="download" disabled={busy} onClick={() => share(saveImage)}>{t('Save image')}</Button>
       <Button variant="primary" icon="share" disabled={busy} onClick={() => share()}>{t('Share')}</Button>
     </div>
   </div>

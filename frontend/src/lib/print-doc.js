@@ -24,7 +24,6 @@
 // Nothing here bundles a PDF library: the browser's print dialog or the phone's print sheet
 // renders the PDF.
 import { t, getLang, RTL_LANGS, dateLocale } from './i18n-core.js'
-import { MOBILE, printHtml } from './mobile.js'
 
 export const esc = str => String(str == null ? '' : str)
   .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
@@ -214,12 +213,6 @@ function printInFrame(html) {
  * suggested PDF file; Android refuses a job without one.
  */
 export function printDocument(html, name) {
-  if (MOBILE) return printHtml(html, name || 'openGym', printOptions()).catch(err => {
-    // A dismissed sheet stays quiet. A phone with no print service at all (#991) says so: the
-    // store comes in through a dynamic import, since plain Node tests load this file too.
-    if (err?.code !== 'no-service') return
-    import('../store/useUI.js').then(({ useUI }) => useUI.getState().toast(t('This phone has no print service. Turn one on in its settings and try again.'))).catch(() => {})
-  })
   printInFrame(html)
   return Promise.resolve()
 }

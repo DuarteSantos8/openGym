@@ -53,7 +53,6 @@ describe('the voice picker (v1.4.5)', () => {
     const all = await listVoices({ lang: 'de-DE' })
     expect(all.map(v => v.id)).toEqual(['anna', 'g-de', 'at'])
     expect(all.find(v => v.id === 'g-de').online).toBe(true)
-    expect((await listVoices({ lang: 'de-DE', offline: true })).map(v => v.id)).toEqual(['anna', 'at'])
   })
   test('speaks in the voice picked, with its pitch; a voice of another language is not used', async () => {
     window.speechSynthesis.getVoices = () => [{ voiceURI: 'anna', name: 'Anna', lang: 'de-DE' }, { voiceURI: 'eve', name: 'Eve', lang: 'en-US' }, { voiceURI: 'otto', name: 'Otto', lang: 'de-DE', default: true }]

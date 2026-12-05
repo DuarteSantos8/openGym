@@ -11,21 +11,16 @@ For people, the same map with diagrams is [docs/ARCHITECTURE.md](docs/ARCHITECTU
 
 openGym is a self-hosted gym and body-weight tracker. Two containers (`api` + `web`) plus a
 `./data` folder the user owns: no third-party account, no telemetry. Passkey (WebAuthn) login,
-installable as a PWA, and Capacitor apps for Android and iPhone (with an Apple Watch app and
-widgets) that work on their own or synced to a server. License: AGPL-3.0-or-later; the exercise
+installable as a PWA. One web app for every screen: desktop, Android, iPhone and iPad (there are no
+native shells; docs/next/adr/0016-universal-web-app.md). License: AGPL-3.0-or-later; the exercise
 media are licensed separately (NOTICE.md).
 
 ## Project layout
 
 ```
 frontend/   React 19 + Vite app (src/views, src/components, src/store, src/lib, src/sheets.jsx).
-            android/ + ios/ are the Capacitor shells (docs/MOBILE.md); ios/ also holds the watch
-            app (Watch, WatchCore, WatchWidgets), the widgets and the animation-pack downloader.
-            android/wear is the Wear OS watch app (Kotlin, Compose; docs/WEAR_OS.md), on the same
-            watch protocol as the Apple Watch (lib/watch-sync.js). garmin/ is the Garmin Connect IQ
-            watch app (Monkey C; docs/GARMIN.md), on a cut-down snapshot (lib/garmin-snapshot.js).
 api/        Backend: server.js (plain node:http) plus small testable modules beside it.
-            coach/ is the optional AI coach; coach/core/ is shared with the phone apps.
+            coach/ is the optional AI coach; parts of coach/core/ are imported by the app too.
             openapi.yaml documents every route.
 web/        Multi-stage Dockerfile (builds frontend, adds catalogue/media, serves with nginx) and
             nginx.conf.template (serves the app, proxies /api).
@@ -64,16 +59,13 @@ node scripts/build-api-docs.mjs --check
 
 # Builds
 cd frontend && npm run build
-cd frontend && npm run build:mobile   # VITE_MOBILE build + 180 px media from catalogue/media + cap sync
 ```
 
 There is no linter/formatter config and no TypeScript; match the existing style by hand.
 
 GitHub (`github.com/DuarteSantos8/openGym`) is the home of the project; `.github/workflows/mirror.yml`
 pushes `main` and `v*` tags to the GitLab mirror (fast-forward only, never push or merge there).
-Pull requests are gated by `.github/workflows/test.yml`; `ios.yml` compiles the iPhone app on a Mac
-runner. Release packages (APK, Play bundle, App Store IPA) are built and signed on the release
-machine, never in CI (see "Exercise media" below and docs/APP_STORES.md).
+Pull requests are gated by `.github/workflows/test.yml`. A release is the Docker images.
 
 ## Architecture
 
@@ -100,9 +92,6 @@ machine, never in CI (see "Exercise media" below and docs/APP_STORES.md).
     user-defined ones). `exercises-data.js`, `instr/`, `exercise-names/` and `exercise-desc/` are
     generated from `catalogue/` by `scripts/catalogue/build.mjs`; never edit them by hand.
   - `api.js`: the only place that talks to the backend (`fetch` wrapper, session flows).
-  - Native bridges: `mobile.js` (the `MOBILE` flag, file persistence, notifications),
-    `channel.js` (APK or store build), `watch-sync.js`, `widgets.js`, `health-sync.js`,
-    `anim-quality.js` / `anim-packs.js` (animation sizes in the store apps).
   - CONTRIBUTING.md is explicit: **anything that decides what you lift next, or reads a logged
     session back, is a pure helper here with a unit test beside it.**
 - **Body measurements (`lib/measurements.js`, `views/Measurements.jsx`)**: one check-in per day.
@@ -149,10 +138,9 @@ and per field, so the newest edit of each wins and deletions stay deleted.
 The API image cannot import the frontend, so some rules are hand-copied. Change both sides
 together: `lib/sync-merge.js` and `api/sync-stamps.js` (parity test), `lib/glyphs.js` and
 `api/coach/core/glyphs.js` (parity test), `lib/nudge.js` and `api/nudge.js`, `lib/queue.js` and
-`api/queue.js` (mirrored test cases only, nothing compares the code), and the workout card's
-button moves in `android/.../WorkoutCard.java` and `LiveActivityTick` in
-`ios/App/App/WorkoutActivity.swift` (each has its own tests). The other way round,
-`lib/coach-local.js` imports `api/coach/core/` directly so the phones run the same coach pipeline.
+`api/queue.js` (mirrored test cases only, nothing compares the code). The other way round, the
+app imports parts of `api/coach/core/` directly (the streak walk, the starter plans, the plan
+validator).
 
 ### MCP server (`mcp/src`)
 
@@ -182,14 +170,13 @@ which passkeys require). `web/nginx.conf.template` is rendered from env vars at 
 
 The stills and animations are licensed from Gym visual, not AGPL. Only 180 px files may be in the
 repository, CI, the web image, the demo or a self-hosted server (`scripts/catalogue/check-media.mjs`
-enforces it). Larger sizes exist only inside the APK and store packages, built on the release
-machine, or as Apple-hosted / Play asset packs. Never commit, upload or serve anything larger, and
-never feed the media to an AI tool.
+enforces it). Never commit, upload or serve anything larger, and never feed the media to an AI
+tool.
 
 ## Guidelines from CONTRIBUTING.md worth knowing before changing code
 
-- **Dependency-light is a hard constraint.** Frontend: React + Router + Zustand (plus Capacitor
-  plugins). `api/`: three dependencies. New dependencies are a hard sell either side.
+- **Dependency-light is a hard constraint.** Frontend: React + Router + Zustand. `api/`: three
+  dependencies. New dependencies are a hard sell either side.
 - Don't commit `data/`. Don't add or replace anything in `catalogue/media/`.
 - Training-logic changes (progression, 1RM, session read-back) need a unit test in `src/lib`
   beside the code.

@@ -4,8 +4,7 @@
 // and none of it ends up in the saved photo.
 //
 // Camera access is getUserMedia, as the QR scan already does (CameraScan.jsx): it works in the
-// browser on HTTPS or localhost, in the iPhone app's WebView and in the Android one (Capacitor's
-// WebView asks for the CAMERA permission the app already declares). Where it is not there or was
+// browser on HTTPS or localhost. Where it is not there or was
 // refused, the screen says so and offers the phone's own camera through a file input instead;
 // that photo comes back without an overlay, but it still lands on today.
 //

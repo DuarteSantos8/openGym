@@ -2,7 +2,6 @@ import { useStore } from '../store/useStore.js'
 import { useUI } from '../store/useUI.js'
 import { t } from '../lib/i18n.js'
 import { todayISO } from '../lib/format.js'
-import { MOBILE, syncReminder } from '../lib/mobile.js'
 import { enabledMeasurementFields, BP_KEY } from '../lib/measurements.js'
 import { reminderOf, withReminder, checkinLabel, EVERY_CHOICES } from '../lib/checkin-reminder.js'
 import { isOn } from '../lib/modules.js'
@@ -36,8 +35,6 @@ function CheckinReminder({ close }) {
   const r = reminderOf(S)
   const save = patch => {
     update(s => { s.checkinReminder = { ...withReminder(s, patch), tz: zone() } })
-    // On the phones the notifications are queued right away, asking for permission once.
-    if (MOBILE) syncReminder({ ...useStore.getState().S }, !!patch.on).catch(() => {})
   }
   const setEvery = (key, every) => {
     const items = { ...r.items }
@@ -70,9 +67,7 @@ function CheckinReminder({ close }) {
       })}
     </Section>}
     {r.on && <div className="muted small" style={{ margin: '4px 4px 14px', lineHeight: 1.45 }}>
-      {MOBILE
-        ? t('Comes from this phone, even offline. Log the thing and that reminder resets.')
-        : t('Arrives as a browser notification when notifications are on (Settings → Notifications) and you are signed in to a server. Log the thing and that reminder resets.')}
+      {t('Arrives as a browser notification when notifications are on (Settings → Notifications) and you are signed in to a server. Log the thing and that reminder resets.')}
     </div>}
     <Button variant="primary" onClick={close}>{t('Done')}</Button>
   </>

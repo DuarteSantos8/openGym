@@ -28,7 +28,6 @@ import { viewEntry, exUnitOf } from './ex-unit.js'
 import { speak, voiceOpts } from './speech.js'
 import { pickLine, linesFor } from './voice-styles.js'
 import { pickClip, voiceClipsOf } from './voice-clips.js'
-import { MOBILE } from './mobile.js'
 
 /** Whether cues are on for this profile, and a workout is running. */
 export const cuesOn = S => S?.spokenCues === true && !!S?.active
@@ -165,10 +164,6 @@ let clipPlayer = async clip => {
   const { mediaStore } = await import('./media-store.js')
   if (!(await mediaStore.has(clip.m.hash))) return false
   const tone = 'u:' + clip.m.hash
-  if (MOBILE) {
-    const { toneNative } = await import('./rest-alert.js')
-    if (await toneNative(tone, { onSilent: VOICE_ON_SILENT })) return true
-  }
   const { playUserTone, unlock } = await import('./sound.js')
   unlock(true)
   return playUserTone(true, tone)

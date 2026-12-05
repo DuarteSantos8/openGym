@@ -18,7 +18,6 @@ import { speak, hush, listVoices, voiceLabel, voiceOpts, pickedVoice, setPickedV
 import { sampleCue } from '../lib/spoken-cues.js'
 import { MOMENTS, MOMENT_COPY, STYLE_COPY, STYLE_IDS, cueStyleOf, linesFor, ownLines, setOwnLines, startOwnFrom, hasOwnLines, sampleLine, LINES_MAX, LINE_MAX } from '../lib/voice-styles.js'
 import { voiceClipsOf, addVoiceClip, removeVoiceClip, CLIPS_PER_MOMENT, CLIP_SEC } from '../lib/voice-clips.js'
-import { offlineBuild } from '../lib/build-caps.js'
 import { mediaStore } from '../lib/media-store.js'
 import { fmtClip } from '../lib/media-refs.js'
 import { unlock, chime } from '../lib/sound.js'
@@ -48,7 +47,7 @@ function useVoices() {
   const [voices, setVoices] = useState(null)
   useEffect(() => {
     let gone = false
-    listVoices({ offline: offlineBuild() }).then(v => { if (!gone) setVoices(v) }, () => { if (!gone) setVoices([]) })
+    listVoices().then(v => { if (!gone) setVoices(v) }, () => { if (!gone) setVoices([]) })
     return () => { gone = true }
   }, [])
   return voices

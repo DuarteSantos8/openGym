@@ -170,7 +170,7 @@ tags:
       is a 404 unless the server runs with `OIDC_ISSUER` and `OIDC_CLIENT_ID`
       (docs/SELF_HOSTING.md, "Sign in with your identity provider").
   - name: watch
-    description: The watch relay for Zepp OS watches (docs/ZEPP_OS.md)
+    description: The watch relay for the former Zepp OS watch app (unused since ADR 0016, removed in a follow-up)
   - name: password
     description: >-
       Optional name-and-password sign-in (`PASSWORD_LOGIN=1`). Every route here is a 404

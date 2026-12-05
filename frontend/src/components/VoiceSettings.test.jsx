@@ -21,7 +21,6 @@ vi.mock('../store/useUI.js', () => {
   useUI.getState = snap
   return { useUI }
 })
-vi.mock('../lib/mobile.js', () => ({ MOBILE: false, nativePlatform: () => Promise.resolve(null) }))
 
 const { default: VoiceSettings, momentSummary, micErrorText, recordType } = await import('./VoiceSettings.jsx')
 

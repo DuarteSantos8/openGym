@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-// Settings → Integrations (v1.4.4): the cards by platform and server, the webhook add / test /
+// Settings → Integrations (v1.4.4): the cards by server, the webhook add / test /
 // retry / disconnect flow against a mocked API, and the way in from the Settings search.
 import React, { act } from 'react'
 import { createRoot } from 'react-dom/client'
@@ -8,7 +8,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 globalThis.IS_REACT_ACT_ENVIRONMENT = true
 
 const mocks = vi.hoisted(() => ({
-  user: null, config: null, MOBILE: false, health: null, sheets: [], navs: [], toast: null, calls: [], answers: {}, confirm: null, menu: null,
+  user: null, config: null, sheets: [], navs: [], toast: null, calls: [], answers: {}, confirm: null, menu: null,
 }))
 vi.mock('../store/useStore.js', () => {
   const snap = () => ({ S: {}, user: mocks.user, config: mocks.config, coachLocal: null })
@@ -33,15 +33,7 @@ vi.mock('../lib/api.js', () => ({
   }),
   appBase: () => '/',
 }))
-vi.mock('../lib/mobile.js', () => ({ get MOBILE() { return mocks.MOBILE } }))
 vi.mock('../lib/demo.js', () => ({ DEMO: false }))
-vi.mock('../lib/health-sync.js', () => ({
-  healthStatus: () => Promise.resolve(mocks.health ? { status: mocks.health.status, platform: mocks.health.platform } : { status: 'unsupported' }),
-  loadHealth: () => Promise.resolve(mocks.health || {}),
-  onHealthChange: () => () => {},
-  disableHealth: vi.fn(async () => ({})),
-  disableRead: vi.fn(async () => ({})),
-}))
 vi.mock('../lib/clipboard.js', () => ({ copyText: vi.fn(async () => true) }))
 vi.mock('../sheets.jsx', () => ({
   importFromApp: vi.fn(), importFromHevy: vi.fn(),
@@ -56,7 +48,7 @@ import { searchSettings } from './settings-pages.js'
 
 let host, root, sheetHost, sheetRoot
 beforeEach(() => {
-  Object.assign(mocks, { search: '', user: null, config: null, MOBILE: false, health: null, sheets: [], navs: [], calls: [], answers: {}, confirm: null, menu: null, toast: vi.fn() })
+  Object.assign(mocks, { search: '', user: null, config: null, sheets: [], navs: [], calls: [], answers: {}, confirm: null, menu: null, toast: vi.fn() })
   host = document.createElement('div'); document.body.appendChild(host); root = createRoot(host)
   sheetHost = document.createElement('div'); document.body.appendChild(sheetHost); sheetRoot = createRoot(sheetHost)
 })
@@ -92,54 +84,22 @@ describe('the cards', () => {
     expect(mocks.navs).toEqual([['/addons']])
   })
 
-  it('a guest in a browser: the health stores live in the phone app, webhooks need a server, nothing fake to connect', async () => {
+  it('a guest in a browser: webhooks need a server, nothing fake to connect', async () => {
     await mount()
-    expect([...host.querySelectorAll('.sect-t')].map(e => e.textContent)).toEqual(['Health & devices', 'Works with', 'Training apps', 'Backups & calendar', 'Automation', 'AI & API', 'Sister apps'])
-    expect(pill('apple-health')).toBe('Not available on this device')
-    expect(pill('health-connect')).toBe('Not available on this device')
-    expect(action('apple-health')).toBeNull()
+    expect([...host.querySelectorAll('.sect-t')].map(e => e.textContent)).toEqual(['Training apps', 'Backups & calendar', 'Automation', 'AI & API', 'Sister apps'])
+    expect(card('apple-health')).toBeNull()
+    expect(card('health-connect')).toBeNull()
     expect(pill('webhook')).toBe('Needs your server')
     expect(action('webhook')).toBeNull()
     expect(card('coach')).toBeNull()
-    // Works with: names only, each a way to the explanation, none a Connect button.
-    const chips = [...host.querySelectorAll('.intg-chip')].map(b => b.textContent)
-    expect(chips).toEqual(['Garmin', 'COROS', 'Polar', 'Fitbit', 'Samsung Health', 'Oura', 'Withings', 'Renpho'])
-    act(() => host.querySelector('.intg-chip').click())
-    await showSheet()
-    expect(sheetHost.textContent).toContain('Garmin saves to Apple Health on iPhone or Health Connect on Android.')
-    expect(sheetHost.textContent).toContain('Install the Ironvane app on your phone to use this.')
     // Screen readers hear the name and the state in one go.
     expect(card('webhook').querySelector('.intg-open').getAttribute('aria-label')).toBe('Webhooks, Needs your server')
   })
 
-  it('on Android: Health Connect only, off until set up on its page; imports open their sheets', async () => {
-    mocks.MOBILE = true
-    mocks.health = { status: 'available', platform: 'android', on: false }
-    await mount({ android: true })
-    expect(card('apple-health')).toBeNull()
-    expect(pill('health-connect')).toBe('Off')
-    act(() => action('health-connect').click())
-    expect(mocks.navs).toEqual([['/settings/health-connect']])
+  it('an import card opens its sheet', async () => {
+    await mount()
     act(() => action('hevy').click())
     expect(importFromHevy).toHaveBeenCalled()
-    // The detail sheet says what it does.
-    act(() => card('health-connect').querySelector('.intg-open').click())
-    await showSheet()
-    expect(sheetHost.textContent).toContain('Finished workouts and weigh-ins go to Health Connect.')
-    expect(sheetHost.textContent).toContain('Last sync')
-  })
-
-  it('on iPhone, connected Apple Health offers Disconnect, which asks what happens to what it wrote', async () => {
-    mocks.MOBILE = true
-    mocks.health = { status: 'available', platform: 'ios', on: true, at: Date.now() - 60000 }
-    await mount({ ios: true })
-    expect(card('health-connect')).toBeNull()
-    expect(pill('apple-health')).toBe('Connected')
-    act(() => card('apple-health').querySelector('.intg-open').click())
-    await showSheet()
-    act(() => sheetBtn('Disconnect').click())
-    expect(mocks.menu.title).toBe('Disconnect Apple Health?')
-    expect(mocks.menu.items.map(i => i.label)).toEqual(['Stop, keep what it wrote', 'Stop and remove what it wrote'])
   })
 
   it('signed in on a server without webhooks: no card, unless you run the place', async () => {
@@ -254,11 +214,7 @@ describe('the Settings search', () => {
     const tr = s => s
     expect(searchSettings('integrations', ctx, tr)[0]).toMatchObject({ page: 'integrations', isPage: true })
     expect(searchSettings('home assistant', ctx, tr).map(h => h.title)).toContain('Webhooks')
-    expect(searchSettings('garmin', ctx, tr).map(h => h.title)).toContain('Garmin')
     expect(searchSettings('webhook', { user: { id: 'u' }, mobile: false, integrations: [] }, tr).map(h => h.title)).not.toContain('Webhooks')
-    // On a phone the health store is its own page, found under Integrations.
-    const phone = searchSettings('healthkit', { mobile: true, ios: true }, tr)
-    expect(phone[0]).toMatchObject({ page: 'apple-health', trail: 'Settings' })
   })
 
   it('Strava (#478): connect goes to the sign-in, the sheet switches strength on, the way back says how it went', async () => {

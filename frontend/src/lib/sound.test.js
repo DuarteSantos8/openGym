@@ -203,33 +203,6 @@ describe('play on silent (Settings switch, WebKit only)', () => {
     expect(session.type).toBe('auto')
   })
 
-  // Discord (baodor): the app paused the music on the rest sound. In the iPhone app the page's
-  // session is 'ambient' whatever the switch says: it mixes, and the native tone rings on silent.
-  it("in the iPhone app: always 'ambient', never the exclusive 'playback'", async () => {
-    vi.stubEnv('VITE_MOBILE', '1')
-    try {
-      sound.setPlayOnSilent(true)
-      expect(session.type).toBe('ambient')
-      sound.setPlayOnSilent(false)
-      expect(session.type).toBe('ambient')
-    } finally { vi.unstubAllEnvs() }
-  })
-
-  // Reddit (v1.4.5): an app WebKit that does not say iPhone (an iPad as a Mac) still mixes.
-  it("in the app: 'ambient' even where the user agent is not an iPhone's", () => {
-    vi.stubEnv('VITE_MOBILE', '1')
-    const ua = Object.getOwnPropertyDescriptor(window.navigator, 'userAgent')
-    Object.defineProperty(navigator, 'userAgent', { value: 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)', configurable: true })
-    try {
-      session.type = 'auto'
-      sound.setPlayOnSilent(true)
-      expect(session.type).toBe('ambient')
-    } finally {
-      vi.unstubAllEnvs()
-      if (ua) Object.defineProperty(navigator, 'userAgent', ua); else delete navigator.userAgent
-    }
-  })
-
   it('is a no-op in a browser without navigator.audioSession', () => {
     Object.defineProperty(navigator, 'audioSession', { value: undefined, configurable: true, writable: true })
     expect(() => sound.setPlayOnSilent(true)).not.toThrow()
@@ -481,8 +454,7 @@ describe('vibrate switch', () => {
   })
 })
 
-// #375: the end of a rest or a hold, with "Vibrate when the phone is on silent" on in the Android
-// app, buzzes through the native alarm buzz App.jsx hands in; anything else is an ordinary buzz.
+// #375: the end of a rest or a hold buzzes the ordinary way, and only with Settings → Vibrate on.
 describe('alertBuzz', () => {
   let calls
   const flush = async () => { for (let i = 0; i < 5; i++) await Promise.resolve() }
@@ -490,42 +462,17 @@ describe('alertBuzz', () => {
     calls = []
     Object.defineProperty(navigator, 'vibrate', { value: p => { calls.push(p); return true }, configurable: true, writable: true })
   })
-  afterEach(() => { delete navigator.vibrate; sound.setAlarmBuzzer(null) })
+  afterEach(() => { delete navigator.vibrate; sound.setVibrate(true) })
 
-  it('without a native buzzer it is the ordinary buzz', () => {
+  it('is the ordinary buzz', () => {
     sound.alertBuzz([200, 100, 200])
     expect(calls).toEqual([[200, 100, 200]])
   })
 
-  it('with one it goes there, and not also the ordinary way', async () => {
-    const native = vi.fn(async () => true)
-    sound.setAlarmBuzzer(native)
-    sound.alertBuzz([200, 100, 200])
-    await flush()
-    expect(native).toHaveBeenCalledWith([200, 100, 200])
-    expect(calls).toEqual([])
-  })
-
-  it('falls back to the ordinary buzz when the native one could not, or threw', async () => {
-    sound.setAlarmBuzzer(async () => false)
-    sound.alertBuzz([200])
-    await flush()
-    sound.setAlarmBuzzer(() => { throw new Error('bridge gone') })
-    sound.alertBuzz([300])
-    await flush()
-    sound.setAlarmBuzzer(() => Promise.reject(new Error('no plugin')))
-    sound.alertBuzz([400])
-    await flush()
-    expect(calls).toEqual([[200], [300], [400]])
-  })
-
   it('Vibrate off is off for it too', async () => {
-    const native = vi.fn(async () => true)
-    sound.setAlarmBuzzer(native)
     sound.setVibrate(false)
     sound.alertBuzz([200, 100, 200])
     await flush()
-    expect(native).not.toHaveBeenCalled()
     expect(calls).toEqual([])
   })
 })

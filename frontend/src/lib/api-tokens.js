@@ -1,6 +1,6 @@
 // Settings → API tokens (docs/API_TOKENS.md): the profile's side of /api/tokens, plus the pure
 // helpers the page renders with. The categories mirror api/tokens.js TOKEN_CATEGORIES.
-import { api, appBase, remoteAuth } from './api.js'
+import { api, appBase } from './api.js'
 import { t } from './i18n.js'
 import { fmtDate } from './format.js'
 import { categoryLabel } from './sharing-api.js'
@@ -16,9 +16,9 @@ export const listTokens = () => api('/api/tokens')
 export const createToken = ({ name, scopes, days }) => api('/api/tokens', { method: 'POST', body: JSON.stringify({ name, scopes, days }) })
 export const revokeToken = id => api('/api/tokens/revoke', { method: 'POST', body: JSON.stringify(id ? { id } : {}) })
 
-/** Where the MCP endpoint is: the server's address plus /mcp (a paired phone's server, else the
- *  address this page is served at). */
-export function mcpAddress(remote = remoteAuth(), loc = typeof location !== 'undefined' ? location : null) {
+/** Where the MCP endpoint is: the address this page is served at plus /mcp. `remote` names
+ *  another server instead. */
+export function mcpAddress(remote = null, loc = typeof location !== 'undefined' ? location : null) {
   const base = remote?.base || ((loc?.origin || '') + appBase(loc))
   return String(base).replace(/\/+$/, '') + '/mcp'
 }

@@ -7,10 +7,7 @@
 # cap on open PRs. Security advisories are unaffected by any of this; GitHub raises those
 # regardless of schedule.
 #
-# Only manifests that actually exist here are listed. Deliberately NOT covered:
-#   - gradle (frontend/android) and cocoapods (frontend/ios) — Capacitor generates those shells
-#     and pins the native versions to the @capacitor/* npm packages. Bumping them independently
-#     desyncs the two and breaks the mobile build; they follow the npm update instead.
+# Only manifests that actually exist here are listed.
 version: 2
 
 updates:
@@ -27,15 +24,11 @@ updates:
       frontend:
         patterns: ['*']
         update-types: ['minor', 'patch']
-      # Majors get their own PR. The first grouped run bundled a Capacitor 7 → 8 migration in
-      # with six siblings, where it read as housekeeping — and CI would have gone green on it,
-      # because the test workflow builds the web app and never touches the mobile flavour. A
+      # Majors get their own PR: a major bundled with minor siblings reads as housekeeping. A
       # major that lands alone is at least obviously a decision.
       frontend-major:
         patterns: ['*']
         update-types: ['major']
-    # (A Capacitor-major ignore lived here while the build host was on Node 20; the app has been
-    # on Capacitor 8 since 2026-10-11, so a Capacitor 9 PR is now a normal frontend-major PR.)
 
   # Backend — api/package.json (@simplewebauthn/server, web-push)
   - package-ecosystem: npm

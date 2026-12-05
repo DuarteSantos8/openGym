@@ -15,7 +15,7 @@
 //                .applySnapshot / tick / start / finish, Outbox.swift, RestMath.phoneRest,
 //                SnapshotOrder, and SessionStore's send / deliver / transferAll / flush.
 //                `protocol: 1` is the watch as it shipped in 1.4.5's first builds; `protocol: 2`
-//                (the default) is what docs/WATCH_SYNC.md asks of the native sides since the
+//                (the default) is what the protocol asks of the native sides since the
 //                watch-sync round: the rest by its stamp (`restAt`), its own +15 / −15 / Skip sent
 //                as `rest` events and the end of the rest it started on each tick (`restEnd`), its
 //                clock's offset worked out from the snapshots' `now` and sent as `off`, and every
@@ -23,7 +23,7 @@
 //
 // The port is the point: the Swift, Kotlin and Monkey C cannot run on the machine the tests run on,
 // so the rules they follow are written down here a second time and run against the real page under
-// every kind of bad link. When a watch changes, this changes with it (docs/WATCH_SYNC.md).
+// every kind of bad link. When a watch changes, this changes with it.
 import { bindWatchActions, bindWatchAppActions, startWatchSync, patchSetIn, markDiscarded, ensureWatchSet, watchTickRest, applyRestStep, restAtFor, setStamp, _setWatchPluginForTest, _resetWatchSync } from './watch-sync.js'
 
 const clone = v => JSON.parse(JSON.stringify(v))

@@ -326,10 +326,6 @@
 .xm-dots i.later{opacity:.45}
 .xm-dots i.lit{background:var(--xm-gold);box-shadow:0 0 5px rgba(255,204,77,.7)}
 
-.xm-ask{position:relative}
-.xm-ask .wr-x{position:absolute;top:8px;inset-inline-end:8px}
-.xm-ask .ttl{font-size:17px;font-weight:600;letter-spacing:-.016em;margin-bottom:2px}
-.xm-ask-img{border-radius:11px;flex:none}
 
 /* ------------------------------------------------------- the calendar -- */
 .xm-grid{display:grid;grid-template-columns:repeat(6,1fr);gap:7px}
