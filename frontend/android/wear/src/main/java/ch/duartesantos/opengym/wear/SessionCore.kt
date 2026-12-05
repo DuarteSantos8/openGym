@@ -304,6 +304,80 @@ object SessionCore {
         if (restHr != null) put("restHr", buildJsonObject { put("avg", restHr.first); put("max", restHr.second) })
     }
 
+    /** 5-second averaged buckets keep set peaks/recovery while staying well under the ~100 KB DataItem limit. */
+    const val HR_BUCKET_MS = 5_000L
+    const val MAX_HR_SAMPLES = 4_000
+
+    /**
+     * Watch-clock end time for a workout that left the phone's snapshot (#1370): shifts the
+     * phone's saved end onto this watch's clock (`+ off`) and caps it at `now` so a late snapshot
+     * does not fold post-workout readings into session HR. Falls back to `now` when absent.
+     */
+    fun endedAt(snap: Snapshot, wid: String?, off: Long, now: Long): Long {
+        val phoneEnd = wid?.let { snap.ended?.get(it) }?.takeIf { it.isFinite() && it > 0 } ?: return now
+        val watchEnd = Math.round(phoneEnd) + off
+        return if (watchEnd > 0) min(now, watchEnd) else now
+    }
+
+    internal fun bucketStepMs(from: Long, to: Long, maxSamples: Int = MAX_HR_SAMPLES): Long {
+        val span = (to - from).coerceAtLeast(0L)
+        val cap = max(1, maxSamples - 2).toLong()
+        val maxSpan = cap * HR_BUCKET_MS
+        if (span <= maxSpan) return HR_BUCKET_MS
+        val mult = (span + maxSpan - 1L) / maxSpan
+        return mult * HR_BUCKET_MS
+    }
+
+    /**
+     * Downsamples raw `(ms, bpm)` heart-rate readings inside `[from, to]` to one averaged point per
+     * 5-second epoch-aligned bucket, oldest first (widening by multiples of 5 s beyond ~5.5 h so at
+     * most `maxSamples` are emitted). Matches `lib/heart-rate.js` `bucketHrSamples`.
+     */
+    fun bucketHr(readings: List<Pair<Long, Int>>, from: Long, to: Long, maxSamples: Int = MAX_HR_SAMPLES): List<Pair<Long, Int>> {
+        if (to < from || maxSamples <= 0) return emptyList()
+        val all = readings.filter { it.first in from..to && it.second in 25..250 }.sortedBy { it.first }
+        if (all.isEmpty()) return emptyList()
+        val stepMs = bucketStepMs(from, to, maxSamples)
+        val out = mutableListOf<Pair<Long, Int>>()
+        var bucket = Long.MIN_VALUE
+        var sumT = 0.0
+        var sumBpm = 0.0
+        var n = 0
+        fun flush() {
+            if (n == 0 || out.size >= maxSamples) return
+            val t = Math.round(sumT / n).coerceIn(from, to)
+            val bpm = Math.round(sumBpm / n).toInt()
+            if (out.isNotEmpty() && out.last().first == t) {
+                out[out.lastIndex] = t to Math.round((out.last().second + bpm) / 2.0).toInt()
+            } else {
+                out += t to bpm
+            }
+        }
+        for ((t, bpm) in all) {
+            val b = Math.floorDiv(t, stepMs)
+            if (b != bucket) {
+                flush()
+                bucket = b; sumT = t.toDouble(); sumBpm = bpm.toDouble(); n = 1
+            } else {
+                sumT += t; sumBpm += bpm; n++
+            }
+        }
+        flush()
+        return out
+    }
+
+    /**
+     * Session-wide heart rate and 5-second averaged `[ms, bpm]` samples sent when a workout ends (#1370),
+     * so the phone shows the watch's session HR and writes a matching HeartRateRecord to Health
+     * Connect. Older phone builds ignore and acknowledge it without error.
+     */
+    fun workoutHrEvent(wid: String, at: Long, id: String, hr: Pair<Int, Int>, count: Int,
+                       samples: List<Pair<Long, Int>>): Event = buildJsonObject {
+        put("id", id); put("type", "workoutHr"); put("wid", wid); put("at", at)
+        put("hr", buildJsonObject { put("avg", hr.first); put("max", hr.second); put("n", count) })
+        put("samples", JsonArray(samples.map { JsonArray(listOf(JsonPrimitive(it.first), JsonPrimitive(it.second))) }))
+    }
+
     /** A set passed over here: not done, the next one comes up. */
     fun skip(s0: SessionState, ei: Int, si: Int): SessionState {
         val e = s0.workout?.entries?.getOrNull(ei) ?: return s0
@@ -590,4 +664,194 @@ object OutboxCore {
 
     /** Events the phone's side has not stored yet: the small "syncs later" count. */
     fun waiting(o: Outbox): Int = o.items.count { !it.delivered }
+}
+
+/**
+ * Session heart-rate buffer: keeps the newest `rawCap` raw `(ms, bpm)` readings for set/rest
+ * calculations, and folds older evicted readings into epoch-aligned weighted buckets (starting at
+ * 5 s and widening in 5 s steps when needed, up to `maxBuckets`) so workouts past ~5.55 h at 1 Hz
+ * retain their full session timeline without unbounded memory (#1370).
+ */
+class HrHistory(
+    private val rawCap: Int = DEFAULT_RAW_CAP,
+    private val maxBuckets: Int = SessionCore.MAX_HR_SAMPLES,
+) {
+    companion object {
+        const val DEFAULT_RAW_CAP = 20_000
+    }
+
+    data class Export(val avg: Int, val max: Int, val count: Int, val samples: List<Pair<Long, Int>>)
+
+    private class Bucket(var sumT: Double, var sumBpm: Long, var maxBpm: Int, var count: Int) {
+        fun avgTime(): Long = Math.round(sumT / count)
+        fun avgBpm(): Int = Math.round(sumBpm.toDouble() / count).toInt()
+        fun add(t: Long, bpm: Int) {
+            sumT += t.toDouble(); sumBpm += bpm; if (bpm > maxBpm) maxBpm = bpm; count++
+        }
+        fun merge(other: Bucket) {
+            sumT += other.sumT; sumBpm += other.sumBpm; if (other.maxBpm > maxBpm) maxBpm = other.maxBpm; count += other.count
+        }
+    }
+
+    private val raw = ArrayDeque<Pair<Long, Int>>()
+    private var archive = java.util.TreeMap<Long, Bucket>()
+    private var archiveStepMs = SessionCore.HR_BUCKET_MS
+
+    @Synchronized
+    fun add(at: Long, bpm: Int) {
+        if (bpm !in 25..250) return
+        raw.addLast(at to bpm)
+        while (raw.size > rawCap) {
+            val (oldT, oldBpm) = raw.removeFirst()
+            fold(oldT, oldBpm)
+        }
+    }
+
+    @Synchronized
+    fun clear() {
+        raw.clear()
+        archive.clear()
+        archiveStepMs = SessionCore.HR_BUCKET_MS
+    }
+
+    /** Full-session `(ms, bpm)` series for live displays (PulsePage, ZonesPage), oldest first. */
+    @Synchronized
+    fun samples(): List<Pair<Long, Int>> {
+        if (archive.isEmpty()) return raw.toList()
+        val out = ArrayList<Pair<Long, Int>>(archive.size + raw.size)
+        for (b in archive.values) out += b.avgTime() to b.avgBpm()
+        out.addAll(raw)
+        return out
+    }
+
+    /** Exact weighted `(avg, max)` of readings in `[from, to]`, or null without any. */
+    @Synchronized
+    fun hrOf(from: Long, to: Long = Long.MAX_VALUE): Pair<Int, Int>? {
+        if (to < from) return null
+        var sumBpm = 0L
+        var count = 0
+        var maxBpm = 0
+        if (archive.isNotEmpty()) {
+            for (b in archive.values) {
+                val t = b.avgTime()
+                if (t in from..to) {
+                    sumBpm += b.sumBpm
+                    count += b.count
+                    if (b.maxBpm > maxBpm) maxBpm = b.maxBpm
+                }
+            }
+        }
+        for ((t, bpm) in raw) {
+            if (t in from..to) {
+                sumBpm += bpm
+                count++
+                if (bpm > maxBpm) maxBpm = bpm
+            }
+        }
+        if (count == 0) return null
+        return Math.round(sumBpm.toDouble() / count).toInt() to maxBpm
+    }
+
+    /**
+     * Full-session HR aggregate (`avg`, `max`, exact raw `count`) and bucketed `[ms, bpm]` samples
+     * up to `end` (at most `maxBuckets` points, covering the full session from start to `end`).
+     */
+    @Synchronized
+    fun export(end: Long): Export? {
+        if (archive.isEmpty()) {
+            val xs = raw.filter { it.first <= end && it.second in 25..250 }
+            if (xs.isEmpty()) return null
+            val from = xs.minOf { it.first }
+            val to = xs.maxOf { it.first }
+            val samples = SessionCore.bucketHr(xs, from, to, maxBuckets)
+            if (samples.isEmpty()) return null
+            val avg = Math.round(xs.sumOf { it.second.toLong() }.toDouble() / xs.size).toInt()
+            val max = xs.maxOf { it.second }
+            return Export(avg, max, xs.size, samples)
+        }
+        data class Weighted(val t: Long, val sumT: Double, val sumBpm: Long, val count: Int)
+        val items = ArrayList<Weighted>(archive.size + raw.size)
+        var totalSumBpm = 0L
+        var totalCount = 0
+        var maxBpm = 0
+        var from = Long.MAX_VALUE
+        var to = Long.MIN_VALUE
+        for (b in archive.values) {
+            val t = b.avgTime()
+            if (t > end) continue
+            items += Weighted(t, b.sumT, b.sumBpm, b.count)
+            totalSumBpm += b.sumBpm
+            totalCount += b.count
+            if (b.maxBpm > maxBpm) maxBpm = b.maxBpm
+            if (t < from) from = t
+            if (t > to) to = t
+        }
+        for ((t, bpm) in raw) {
+            if (t > end || bpm !in 25..250) continue
+            items += Weighted(t, t.toDouble(), bpm.toLong(), 1)
+            totalSumBpm += bpm
+            totalCount++
+            if (bpm > maxBpm) maxBpm = bpm
+            if (t < from) from = t
+            if (t > to) to = t
+        }
+        if (totalCount == 0 || items.isEmpty()) return null
+        items.sortBy { it.t }
+        val stepMs = SessionCore.bucketStepMs(from, to, maxBuckets)
+        val out = ArrayList<Pair<Long, Int>>()
+        var curBucket = Long.MIN_VALUE
+        var sumT = 0.0
+        var sumBpm = 0L
+        var n = 0
+        fun flush() {
+            if (n == 0 || out.size >= maxBuckets) return
+            val t = Math.round(sumT / n).coerceIn(from, to)
+            val bpm = Math.round(sumBpm.toDouble() / n).toInt()
+            if (out.isNotEmpty() && out.last().first == t) {
+                out[out.lastIndex] = t to Math.round((out.last().second + bpm) / 2.0).toInt()
+            } else {
+                out += t to bpm
+            }
+        }
+        for (item in items) {
+            val b = Math.floorDiv(item.t, stepMs)
+            if (b != curBucket) {
+                flush()
+                curBucket = b; sumT = item.sumT; sumBpm = item.sumBpm; n = item.count
+            } else {
+                sumT += item.sumT; sumBpm += item.sumBpm; n += item.count
+            }
+        }
+        flush()
+        if (out.isEmpty()) return null
+        val avg = Math.round(totalSumBpm.toDouble() / totalCount).toInt()
+        return Export(avg, maxBpm, totalCount, out)
+    }
+
+    private fun fold(t: Long, bpm: Int) {
+        val key = Math.floorDiv(t, archiveStepMs)
+        val cur = archive[key]
+        if (cur != null) {
+            cur.add(t, bpm)
+            return
+        }
+        archive[key] = Bucket(t.toDouble(), bpm.toLong(), bpm, 1)
+        while (archive.size > maxBuckets) {
+            val firstT = archive.firstEntry()?.value?.avgTime() ?: break
+            val lastT = archive.lastEntry()?.value?.avgTime() ?: break
+            val span = (lastT - firstT).coerceAtLeast(0L)
+            val needed = SessionCore.bucketStepMs(firstT, lastT, maxBuckets)
+            archiveStepMs = max(archiveStepMs + SessionCore.HR_BUCKET_MS, needed)
+            val next = java.util.TreeMap<Long, Bucket>()
+            for (b in archive.values) {
+                val nk = Math.floorDiv(b.avgTime(), archiveStepMs)
+                val existing = next[nk]
+                if (existing != null) existing.merge(b)
+                else next[nk] = Bucket(b.sumT, b.sumBpm, b.maxBpm, b.count)
+            }
+            val stuck = next.size >= archive.size && archiveStepMs > span
+            archive = next
+            if (stuck) break
+        }
+    }
 }

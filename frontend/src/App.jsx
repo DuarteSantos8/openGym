@@ -29,7 +29,7 @@ import { applyOrientation } from './lib/orientation.js'
 import { initBackButton } from './lib/back.js'
 import { installEdgeSwipeBack, BACK_PREVIEW_EVENT } from './lib/edge-swipe-back.js'
 import { pageMotion } from './lib/page-motion.js'
-import { startWatchSync, bindWatchAppActions, patchSetIn, watchStatus, watchClaimed, onWatchClaim, markDiscarded, notePhoneOpen, ensureWatchSet } from './lib/watch-sync.js'
+import { startWatchSync, bindWatchAppActions, patchSetIn, patchWorkoutHrIn, watchStatus, watchClaimed, onWatchClaim, markDiscarded, notePhoneOpen, ensureWatchSet } from './lib/watch-sync.js'
 import { buildSessionEntry } from './lib/session-start.js'
 import { EXIDX } from './lib/exercises.js'
 import { readWatchPrefs, readWatchStatus } from './lib/watch-settings.js'
@@ -548,6 +548,16 @@ export default function App() {
       patchSet: (where, fields, opts = {}) => useStore.getState().update(s => {
         patchSetIn(s, where, fields, stampWorkout, { ...opts, recount: w => { w.vol = workoutVolume(w) } })
       }),
+      // Session heart rate and 5-second averaged samples from the watch (#1370): kept on the workout
+      // and cached in this phone's health file so Health Connect gets a HeartRateRecord beside it.
+      workoutHr: ({ wid, hr, samples, n }) => {
+        if (hr || samples?.length) useStore.getState().update(s => { patchWorkoutHrIn(s, wid, hr, stampWorkout, samples) })
+        if (MOBILE && samples?.length) {
+          import('./lib/health-sync.js')
+            .then(m => m.recordWorkoutHrSamples(wid, samples, { src: 'watch', n, S: () => useStore.getState().S }))
+            .catch(() => {})
+        }
+      },
       // A set from the watch for a row the running workout does not have (the exercise taken out
       // here meanwhile, a routine changed since the watch last heard): the workout gets the row with
       // the set in it, the exercise built as adding it by hand builds it. Not for an exercise this phone does not know.

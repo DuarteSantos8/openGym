@@ -239,6 +239,13 @@ describe('session notes', () => {
     expect(buildCompletedWorkout({ ...a, note: 'slept badly' }).note).toBe('slept badly')
     expect('note' in buildCompletedWorkout(a)).toBe(false)
   })
+
+  it('keeps session heart rate set on the active workout before finish (#1370)', () => {
+    const a = active({})
+    expect(buildCompletedWorkout({ ...a, hr: { avg: 136, max: 165, src: 'watch', n: 60 } }).hr)
+      .toEqual({ avg: 136, max: 165, src: 'watch', n: 60 })
+    expect('hr' in buildCompletedWorkout(a)).toBe(false)
+  })
 })
 
 // Discord (rubik_97): supersets appeared nowhere once the workout was saved, because the finish

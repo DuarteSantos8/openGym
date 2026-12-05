@@ -48,7 +48,7 @@ import { weightIncrement } from './progression.js'
 import { sessionHistory } from './backfill.js'
 import { buildCombinedEntries, deriveSessionName } from './session-merge.js'
 import { todayISO, exerciseNameText } from './format.js'
-import { sanitizeHr } from './heart-rate.js'
+import { sanitizeHr, cleanSamples } from './heart-rate.js'
 import { noteHeard } from './device-link-live.js'
 import { readWatchPrefs, settingsForWatch, writeWatchStatus, readWatchStatus, noteRoutinesSent, onWatchPrefs, writeGarminLink, noteWatchHeard } from './watch-settings.js'
 import { forgottenForWatch, readForgottenPrefs, readForgottenState, onForgottenChange, gymReminderOn } from './forgotten-workout.js'
@@ -181,12 +181,13 @@ export function applyRestStep (ui, step, { wid = null, at = Date.now() } = {}) {
 // "the later tick wins" agree across a watch that runs a few seconds off. Beyond this it is a clock
 // that is simply wrong, not one that is off: left as it is.
 export const MAX_OFF_MS = 12 * 3600e3
-/** The event with its times on the phone's clock (`off` taken off `at`, `restEnd`, `endsAt`). */
+/** The event with its times on the phone's clock (`off` taken off `at`, `restEnd`, `endsAt`, `samples`). */
 export function phoneClock (ev) {
   const off = num(ev?.off)
   if (!off || Math.abs(off) > MAX_OFF_MS) return ev
   const out = { ...ev }
   for (const k of ['at', 'restEnd', 'endsAt']) if (num(out[k]) && out[k] > 0) out[k] = out[k] - off
+  if (Array.isArray(out.samples)) out.samples = out.samples.map(p => (Array.isArray(p) && num(p[0]) && p[0] > 0 ? [p[0] - off, p[1]] : p))
   return out
 }
 
@@ -747,7 +748,7 @@ function claim (ev) {
  */
 // The events about one workout: they wait for a watch-started workout's start, and they tell that
 // the watch runs that workout.
-const WORKOUT_EVENTS = ['setDone', 'setHr', 'finish', 'discard', 'rest', 'addSet', 'removeSet', 'workoutNote']
+const WORKOUT_EVENTS = ['setDone', 'setHr', 'workoutHr', 'finish', 'discard', 'rest', 'addSet', 'removeSet', 'workoutNote']
 export function applyEvents (events, getState, now) {
   if (!Array.isArray(events)) return []
   // What the watch's events change in the workout is the watch's activity, not the phone's.
@@ -887,6 +888,16 @@ function applyEach (events, getState, now = Date.now()) {
         if (Object.keys(fields).length) {
           if (!appHandlers) break
           appHandlers.patchSet({ wid: ev.wid, exId: ev.exId, entryIdx: ev.entryIdx, setIdx: ev.setIdx, ...(sidOk(ev.sid) ? { sid: ev.sid } : {}) }, fields)
+        }
+      } else if (ev.type === 'workoutHr') {
+        // Session heart rate and 5-second averaged samples from the watch when a workout ends (#1370):
+        // applied to the running or saved workout and cached for Health Connect.
+        const hr = sanitizeHr(ev.hr)
+        const samples = cleanSamples(ev.samples)
+        const n = Math.max(Math.round(num(ev.hr?.n) || 0), samples.length)
+        if (wid && (hr || samples.length)) {
+          if (!appHandlers) break
+          appHandlers.workoutHr?.({ wid, hr: hr ? { ...hr, src: 'watch', n } : null, samples, n })
         }
       } else if (ev.type === 'finish' && ours && staleWatchFinish(A, ev)) {
         // The watch took the workout for forgotten while it was being logged here (#904): it keeps
@@ -1146,6 +1157,19 @@ export function discardedFor (now = Date.now(), S = null) {
   return readDiscarded().filter(x => now - Number(x.at) < DISCARDED_FOR_MS && kept(x.id)).map(x => x.id)
 }
 
+// Recent saved workouts' end times (ms, phone clock): tells the watch when a workout ended here
+// so a late snapshot does not fold post-workout readings into session HR (#1370).
+export const ENDED_MAX = 5
+export function endedFor (S, max = ENDED_MAX) {
+  const out = {}
+  const list = (Array.isArray(S?.workouts) ? S.workouts : [])
+    .filter(w => w && typeof w.id === 'string' && w.id && num(w.end) > 0)
+    .sort((a, b) => num(b.end) - num(a.end))
+    .slice(0, max)
+  for (const w of list) out[w.id] = Math.round(num(w.end))
+  return Object.keys(out).length ? out : null
+}
+
 /**
  * The running workout left `prev` without being saved (`next` has neither it running nor in its
  * history): discarded, whichever way that happened. The workout screen's Discard and
@@ -1326,6 +1350,9 @@ async function runLink (p, { useStore, useUI }, { health = true, clips: withClip
       // Discarded here: the watch drops its Apple Health workout instead of saving it (#776).
       const discarded = discardedFor(Date.now(), S)
       if (discarded.length) snap.discarded = discarded
+      // Recent saved workouts' end times so a late snapshot on the watch caps session HR (#1370).
+      const ended = endedFor(S)
+      if (ended) snap.ended = ended
       // The events applied here lately: the watch's outbox lets go of them, and its own copy of a
       // set it ticked gives way to the phone's from then on (an untick or edit here sticks).
       const acked = ackedIds()
@@ -1548,6 +1575,56 @@ export function patchSetIn (s, { wid, exId, entryIdx, setIdx, side = null, sid =
   // not stamped as edited now, which would let it win over a later edit made on another device.
   if (JSON.stringify(set) === before) return true
   if (recount) recount(w)
+  if (stamp) stamp(w)
+  return true
+}
+
+const HR_END_SLACK_MS = 5000
+function hrInWindow (w, hr, samples) {
+  const clean = sanitizeHr(hr)
+  const start = num(w?.start), end = num(w?.end)
+  const list = cleanSamples(samples)
+  if (list.length && start > 0 && end > start) {
+    // Late ending snapshot on the watch (or an older watch build): if any sample lies outside the
+    // saved workout interval, compute the session aggregate strictly from samples inside [start, end].
+    const outside = list.some(([t]) => t < start - HR_END_SLACK_MS || t > end + HR_END_SLACK_MS)
+    if (outside || !clean) {
+      const inside = list.filter(([t]) => t >= start && t <= end)
+      if (!inside.length) return null
+      let sum = 0, max = 0
+      for (const [, bpm] of inside) { sum += bpm; if (bpm > max) max = bpm }
+      const derived = sanitizeHr({ avg: sum / inside.length, max })
+      return derived ? { ...derived, n: inside.length } : null
+    }
+  }
+  if (!clean) return null
+  const n = Math.max(0, Math.round(Number(hr?.n) || 0))
+  return { ...clean, ...(n > 0 ? { n } : {}) }
+}
+
+/**
+ * Writes session-wide watch heart rate (`{ avg, max, src: 'watch', n }`) onto the running or saved
+ * workout of id `wid` (#1370). Keeps a watch reading over one from Health Connect, and keeps a
+ * fuller watch reading over a shorter one. When `samples` are given for a saved workout and extend
+ * outside `[w.start, w.end]`, recomputes the aggregate from samples inside that interval. Stamps a
+ * saved workout when changed.
+ */
+export function patchWorkoutHrIn (s, wid, hr, stamp, samples = null) {
+  if (!wid) return false
+  const put = w => {
+    const resolved = hrInWindow(w, hr, samples)
+    if (!resolved) return false
+    const n = resolved.n || 0
+    const next = { avg: resolved.avg, max: resolved.max, src: 'watch', ...(n > 0 ? { n } : {}) }
+    const cur = w?.hr && typeof w.hr === 'object' ? w.hr : null
+    if (cur?.src === 'watch' && (Number(cur.n) || 0) >= n && cur.avg === next.avg && cur.max === next.max) return false
+    if (cur?.src === 'watch' && (Number(cur.n) || 0) > n) return false
+    w.hr = next
+    return true
+  }
+  if (s?.active && s.active.id === wid) return put(s.active)
+  const w = (s?.workouts || []).find(x => x && x.id === wid)
+  if (!w || !put(w)) return false
   if (stamp) stamp(w)
   return true
 }

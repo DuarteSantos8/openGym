@@ -82,7 +82,8 @@ function tickedSets(w) {
         len += setLen(row, mode)
         for (const d of dropsOf(row)) if (Number(d?.r) > 0) len += setLen(d, mode)
       }
-      if (Number.isFinite(tick) && len > 0) out.push({ key: `${ei}:${si}`, tick, len })
+      const hr = sanitizeHr(s.hr), restHr = sanitizeHr(s.restHr)
+      if (Number.isFinite(tick) && len > 0) out.push({ key: `${ei}:${si}`, tick, len, hr, restHr })
     })
   })
   return out.sort((a, b) => a.tick - b.tick)
@@ -108,6 +109,116 @@ export function cleanSamples(samples) {
     if (Number.isFinite(t) && t > 0 && bpm >= BPM_MIN && bpm <= BPM_MAX) out.push([t, bpm])
   }
   return out.sort((a, b) => a[0] - b[0])
+}
+
+const MINUTE_MS = 60000
+// 5-second averaged buckets keep per-set HR peaks and recovery curves intact while staying well
+// under Wear OS's ~100 KB DataItem limit and Android Health Connect's Binder IPC budget.
+export const HR_BUCKET_MS = 5000
+export const MAX_HR_SAMPLES = 4000
+
+// 5-second buckets up to ~5.55 h; longer workouts (up to Health Connect's 24 h cap) widen by
+// multiples of 5 s so the full session is covered evenly without exceeding MAX_HR_SAMPLES.
+function bucketStepMs(start, end) {
+  const maxSpan = (MAX_HR_SAMPLES - 2) * HR_BUCKET_MS
+  const span = Math.max(0, end - start)
+  if (span <= maxSpan) return HR_BUCKET_MS
+  return Math.ceil(span / maxSpan) * HR_BUCKET_MS
+}
+
+/**
+ * Raw [ms, bpm] readings downsampled to one averaged reading per 5-second bucket inside
+ * [start, end], oldest first (widening cleanly beyond ~5.5 h so at most MAX_HR_SAMPLES are
+ * emitted). Epoch-aligned buckets make repeated passes idempotent: already 5 s watch samples and
+ * sparser per-minute readings (e.g. Samsung Health) keep their timestamps and values untouched.
+ */
+export function bucketHrSamples(samples, start, end) {
+  const a = Number(start), z = Number(end)
+  if (!Number.isFinite(a) || !Number.isFinite(z) || !(a > 0) || !(z > a)) return []
+  const all = cleanSamples(samples).filter(([t]) => t >= a && t <= z)
+  if (!all.length) return []
+  const stepMs = bucketStepMs(a, z)
+  const out = []
+  let bucket = -1, sumT = 0, sumBpm = 0, n = 0
+  const flush = () => {
+    if (!n || out.length >= MAX_HR_SAMPLES) return
+    const t = Math.min(Math.round(z), Math.max(Math.round(a), Math.round(sumT / n)))
+    const bpm = Math.round(sumBpm / n)
+    if (out.length && out[out.length - 1][0] === t) out[out.length - 1][1] = Math.round((out[out.length - 1][1] + bpm) / 2)
+    else out.push([t, bpm])
+  }
+  for (const [t, bpm] of all) {
+    const b = Math.floor(t / stepMs)
+    if (b !== bucket) {
+      flush()
+      bucket = b; sumT = t; sumBpm = bpm; n = 1
+    } else {
+      sumT += t; sumBpm += bpm; n++
+    }
+  }
+  flush()
+  return out
+}
+
+// Synthetic per-minute points across [from, to] at a constant measured average bpm (at least one point).
+function spanPoints(from, to, bpm, into) {
+  if (!(to >= from) || bpm < BPM_MIN || bpm > BPM_MAX) return
+  if (to - from < MINUTE_MS) { into.push([Math.round((from + to) / 2), bpm]); return }
+  for (let t = from + MINUTE_MS / 2; t <= to && into.length < MAX_HR_SAMPLES; t += MINUTE_MS) into.push([Math.round(t), bpm])
+}
+
+/**
+ * Heart-rate [ms, bpm] samples for a finished workout to write beside its Health Connect exercise
+ * session (#1370). Prefers real sensor samples (`rawSamples`, from the Wear OS watch or read from
+ * Health Connect, bucketed into 5-second averages), else uses the sets' and rests' own measured
+ * readings at their timestamps, else the session's own reading (`w.hr`, or the average of sets
+ * without timestamps). Empty when the workout has no heart rate at all.
+ */
+export function workoutHrSamples(w, rawSamples = null) {
+  const start = Number(w?.start), end = Number(w?.end)
+  if (!Number.isFinite(start) || !Number.isFinite(end) || !(start > 0) || !(end > start)) return []
+  const rawList = Array.isArray(rawSamples) ? rawSamples : Array.isArray(rawSamples?.samples) ? rawSamples.samples : null
+  if (rawList?.length) {
+    const real = bucketHrSamples(rawList, start, end)
+    if (real.length) return real
+  }
+  const items = tickedSets(w).filter(x => x.tick >= start - SLACK_MS && x.tick <= end + SLACK_MS)
+  let prevTick = start
+  const windows = items.map(x => {
+    const from = Math.max(prevTick, x.tick - x.len)
+    prevTick = Math.max(prevTick, x.tick)
+    return { ...x, from }
+  })
+  const pts = []
+  windows.forEach((x, i) => {
+    const from = Math.max(start, Math.min(end, x.from))
+    const to = Math.max(start, Math.min(end, x.tick))
+    if (x.hr && to >= from) spanPoints(from, to, x.hr.avg, pts)
+    if (x.restHr) {
+      const next = windows[i + 1]
+      const restTo = Math.min(end, next ? Math.max(to, next.from) : Math.min(x.tick + LAST_REST_MS, end))
+      if (restTo > to) spanPoints(to, restTo, x.restHr.avg, pts)
+    }
+  })
+  if (pts.length) {
+    const fromSets = bucketHrSamples(pts, start, end)
+    if (fromSets.length) return fromSets
+  }
+  let session = sanitizeHr(w?.hr)
+  if (!session) {
+    let sum = 0, n = 0, max = 0
+    for (const e of w?.entries || []) for (const s of e?.sets || []) {
+      const hr = sanitizeHr(s?.hr)
+      if (!hr) continue
+      sum += hr.avg; n++; if (hr.max > max) max = hr.max
+    }
+    if (n) session = sanitizeHr({ avg: sum / n, max })
+  }
+  if (!session) return []
+  if (end - start < MINUTE_MS) return [[Math.round((start + end) / 2), session.avg]]
+  const out = []
+  for (let t = start; t <= end && out.length < MAX_HR_SAMPLES; t += MINUTE_MS) out.push([Math.round(t), session.avg])
+  return out
 }
 
 /**
