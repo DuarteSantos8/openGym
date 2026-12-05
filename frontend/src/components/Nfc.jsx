@@ -191,6 +191,9 @@ export function useNfcTagLinks(ready) {
   readyRef.current = ready
   useEffect(() => onTagLink(url => {
     if (!parseTagUrl(url)) return
+    // opengym://start belongs to lib/widget-links.js (the widget, Siri, shortcuts, with their own
+    // routine ids). Handling it here too would open the preview twice.
+    if (/^opengym:\/\/start(?![\w-])/i.test(String(url).trim())) return
     if (readyRef.current) handleTagLink(url)
     else pending.current = url
   }), [])
