@@ -1,5 +1,9 @@
 // Japanese UI strings. Keys are the English source strings (see lib/i18n.js).
 export default {
+  // --- Apple Health and Health Connect: the waist ---
+  "Finished workouts, weigh-ins and your waist, from this phone only.": "完了したトレーニング、体重、ウエスト。このスマホからのみ。",
+  "Read waist": "ウエストを読み込む",
+  "A waist saved in Apple Health fills an empty day. One you type in yourself always wins.": "Apple Healthに保存されたウエストは、記録のない日を埋めます。自分で入力した値が常に優先されます。",
   // --- What's new after an update, and the update nudge ---
   "New in {0}": "{0}の新機能",
   "Shake your phone in December and the snow goes wild, like a snow globe.": "12月にスマホを振ると、スノードームのように雪が舞い上がります。",
