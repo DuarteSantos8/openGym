@@ -1,0 +1,73 @@
+# Exact-revision Windows browser evidence for the web acceptance gate.
+# No hosted credentials or production data: Playwright uses synthetic loopback services.
+name: Windows web acceptance
+
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/windows-web-acceptance.yml'
+      - 'frontend/**'
+      - 'api/**'
+      - 'catalogue/**'
+      - 'scripts/**'
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/windows-web-acceptance.yml'
+      - 'frontend/**'
+      - 'api/**'
+      - 'catalogue/**'
+      - 'scripts/**'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: windows-web-acceptance-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  guest-sign-in:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: ${{ github.event.pull_request.head.repo.full_name || github.repository }}
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 26
+          cache: npm
+          cache-dependency-path: |
+            frontend/package-lock.json
+            api/package-lock.json
+      - name: Record exact checkout and host
+        run: |
+          git rev-parse HEAD
+          node --version
+          npm --version
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+        working-directory: frontend
+      - run: npm ci --omit=optional --no-audit --no-fund
+        working-directory: api
+      - name: Web build
+        run: npm run build
+        working-directory: frontend
+      - name: Install pinned Playwright browsers
+        run: npx playwright install chromium webkit
+        working-directory: frontend
+      - name: Account and guest-workout journeys on Windows
+        run: npm run test:e2e -- --project=cloud-chromium --project=cloud-iphone-webkit --workers=1 e2e/cloud/account.e2e.mjs
+        working-directory: frontend
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
+        if: always()
+        with:
+          name: windows-account-browser-evidence
+          path: |
+            frontend/e2e-report
+            frontend/e2e-results
+          retention-days: 7
+          if-no-files-found: ignore
