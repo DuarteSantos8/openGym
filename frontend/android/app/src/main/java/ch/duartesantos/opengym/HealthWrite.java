@@ -3,8 +3,10 @@ package ch.duartesantos.opengym;
 import androidx.health.connect.client.records.ActiveCaloriesBurnedRecord;
 import androidx.health.connect.client.records.ExerciseSegment;
 import androidx.health.connect.client.records.ExerciseSessionRecord;
+import androidx.health.connect.client.records.HeartRateRecord;
 import androidx.health.connect.client.records.Record;
 import androidx.health.connect.client.records.WeightRecord;
+import androidx.health.connect.client.records.metadata.Device;
 import androidx.health.connect.client.records.metadata.Metadata;
 import androidx.health.connect.client.units.Energy;
 import androidx.health.connect.client.units.Mass;
@@ -12,7 +14,9 @@ import java.time.Instant;
 import java.time.ZoneId;
 import java.time.ZoneOffset;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 import org.json.JSONArray;
 import org.json.JSONObject;
 
@@ -29,9 +33,9 @@ import org.json.JSONObject;
  *
  *   a workout     needs an id, a start from 2001 on, an end after it and no later than a day from
  *                 now; one longer than 7 days is not written
- *   its calories  and its sets as segments, only for a workout of at most 24 h, calories finite,
- *                 above 0 and at most 20000; a longer workout (forgotten, left running) is written
- *                 with its real start and end, without them
+ *   its calories  its sets as segments and its heart rate (#1370), only for a workout of at most
+ *                 24 h, calories finite, above 0 and at most 20000; a longer workout (forgotten,
+ *                 left running) is written with its real start and end, without them
  *   a weigh-in    needs an id, a time from 2001 on (at most a day ahead) and 0 < kg < 1000
  */
 final class HealthWrite {
@@ -48,6 +52,56 @@ final class HealthWrite {
     /** Health Connect's limit for a title or notes (lib/health-connect.js TEXT_MAX). */
     static final int TEXT_MAX = 1000;
     static final int MAX_REPS = 10_000;
+    static final long BPM_MIN = 25;
+    static final long BPM_MAX = 250;
+    static final int MAX_HR_SAMPLES = 4000;
+    /** Total HR samples per insertRecords() IPC call, keeping Binder parcels well under 1 MB. */
+    static final int CHUNK_HR_SAMPLES = 4000;
+
+    /** Splits `records` into `[from, to)` slices capped by both record count and HR sample count. */
+    static List<int[]> chunks(List<Record> records, int maxRecords, int maxSamples) {
+        List<int[]> out = new ArrayList<>();
+        if (records == null || records.isEmpty()) return out;
+        int n = records.size();
+        int from = 0;
+        while (from < n) {
+            int to = from;
+            int samples = 0;
+            while (to < n) {
+                Record r = records.get(to);
+                int add = r instanceof HeartRateRecord ? ((HeartRateRecord) r).getSamples().size() : 0;
+                if (to > from && (to - from >= maxRecords || samples + add > maxSamples)) break;
+                samples += add;
+                to++;
+            }
+            out.add(new int[] { from, to });
+            from = to;
+        }
+        return out;
+    }
+
+    /** Companion heart-rate deletions to execute now (`delete`) and session IDs still pending (`left`). */
+    static final class HrRemoval {
+        final List<String> delete = new ArrayList<>();
+        final List<String> left = new ArrayList<>();
+    }
+
+    /**
+     * Plans companion HeartRateRecord deletion for a remove() call (#1370). Deletion requires
+     * WRITE_HEART_RATE; when that permission is absent, sessions known to have exported HR stay in
+     * `left` so the caller preserves them for retry once permission is re-granted.
+     */
+    static HrRemoval planHrRemoval(List<String> sessionIds, List<String> hrIds, boolean hasWriteHr) {
+        HrRemoval out = new HrRemoval();
+        Set<String> seen = new HashSet<>();
+        if (hasWriteHr) {
+            if (sessionIds != null) for (String id : sessionIds) if (id != null && !id.isEmpty() && seen.add(id)) out.delete.add(id + "-hr");
+            if (hrIds != null) for (String id : hrIds) if (id != null && !id.isEmpty() && seen.add(id)) out.delete.add(id + "-hr");
+        } else if (hrIds != null) {
+            for (String id : hrIds) if (id != null && !id.isEmpty() && seen.add(id)) out.left.add(id);
+        }
+        return out;
+    }
 
     /** The records of one write, each with the id of what it belongs to, and the ids left out. */
     static final class Batch {
@@ -91,6 +145,11 @@ final class HealthWrite {
 
     /** Every record of these sessions and weigh-ins that Health Connect takes. */
     static Batch build(JSONArray sessions, JSONArray weights, boolean withKcal, long version, long now) {
+        return build(sessions, weights, withKcal, false, version, now);
+    }
+
+    /** Every record of these sessions and weigh-ins that Health Connect takes (with optional calories and heart rate). */
+    static Batch build(JSONArray sessions, JSONArray weights, boolean withKcal, boolean withHr, long version, long now) {
         Batch b = new Batch();
         for (int i = 0; sessions != null && i < sessions.length(); i++) {
             JSONObject s = sessions.optJSONObject(i);
@@ -102,6 +161,14 @@ final class HealthWrite {
                 if (withKcal) {
                     ActiveCaloriesBurnedRecord k = calories(s, version, now);
                     if (k != null) b.add(k, id);
+                }
+                if (withHr) {
+                    try {
+                        HeartRateRecord hr = heartRate(s, version, now);
+                        if (hr != null) b.add(hr, id);
+                    } catch (RuntimeException ignored) {
+                        // A heart-rate payload Health Connect refuses never drops the workout itself.
+                    }
                 }
             } catch (RuntimeException e) {
                 // Health Connect's own checks (IllegalArgumentException) or a value of the wrong type.
@@ -138,17 +205,18 @@ final class HealthWrite {
         String title = text(s, "title");
         String notes = text(s, "notes");
         int type = exerciseType(s.optString("type", ""));
+        Metadata meta = Metadata.activelyRecorded(new Device(Device.TYPE_PHONE, null, null), id, version);
         List<ExerciseSegment> segments = endMs - startMs <= ENERGY_SPAN_MS ? segments(s.optJSONArray("segments"), start, end) : new ArrayList<>();
         if (!segments.isEmpty()) {
             try {
                 return new ExerciseSessionRecord(start, offsetAt(start), end, offsetAt(end),
-                        Metadata.manualEntry(id, version), type, title, notes, segments);
+                        meta, type, title, notes, segments);
             } catch (IllegalArgumentException e) {
                 // A segment Health Connect does not take for this session: the workout without them.
             }
         }
         return new ExerciseSessionRecord(start, offsetAt(start), end, offsetAt(end),
-                Metadata.manualEntry(id, version), type, title, notes);
+                meta, type, title, notes);
     }
 
     // The sets as segments (lib/health-segments.js, idea from #816): in order, inside the session,
@@ -239,6 +307,46 @@ final class HealthWrite {
         Instant end = Instant.ofEpochMilli(endMs);
         return new ActiveCaloriesBurnedRecord(start, offsetAt(start), end, offsetAt(end),
                 Energy.kilocalories(kcal), Metadata.manualEntry(id + "-kcal", version));
+    }
+
+    /**
+     * 5-second averaged heart rate samples from lib/heart-rate.js over the session's exact start
+     * and end (#1370), or null when the session has none. Client id is `id + "-hr"` so rewrites
+     * replace it and removal deletes it beside the session.
+     */
+    static HeartRateRecord heartRate(JSONObject s, long version, long now) {
+        String id = id(s);
+        Long startMs = time(s, "start", now), endMs = time(s, "end", now);
+        if (id == null || startMs == null || endMs == null || endMs <= startMs || endMs - startMs > ENERGY_SPAN_MS) return null;
+        JSONArray raw = s.optJSONArray("hr");
+        if (raw == null || raw.length() == 0) return null;
+        List<long[]> pts = new ArrayList<>();
+        for (int i = 0; i < raw.length(); i++) {
+            JSONArray pair = raw.optJSONArray(i);
+            if (pair == null || pair.length() < 2) continue;
+            Object tv = pair.opt(0), bv = pair.opt(1);
+            if (!(tv instanceof Number) || !(bv instanceof Number)) continue;
+            double td = ((Number) tv).doubleValue(), bd = ((Number) bv).doubleValue();
+            if (Double.isNaN(td) || Double.isInfinite(td) || Double.isNaN(bd) || Double.isInfinite(bd)) continue;
+            long t = Math.round(td), bpm = Math.round(bd);
+            if (t < startMs || t > endMs || bpm < BPM_MIN || bpm > BPM_MAX) continue;
+            pts.add(new long[] { t, bpm });
+        }
+        if (pts.isEmpty()) return null;
+        pts.sort((a, b) -> Long.compare(a[0], b[0]));
+        List<HeartRateRecord.Sample> samples = new ArrayList<>();
+        long prevT = Long.MIN_VALUE;
+        for (long[] p : pts) {
+            if (p[0] == prevT) continue;
+            prevT = p[0];
+            samples.add(new HeartRateRecord.Sample(Instant.ofEpochMilli(p[0]), p[1]));
+            if (samples.size() >= MAX_HR_SAMPLES) break;
+        }
+        if (samples.isEmpty()) return null;
+        Instant start = Instant.ofEpochMilli(startMs);
+        Instant end = Instant.ofEpochMilli(endMs);
+        return new HeartRateRecord(start, offsetAt(start), end, offsetAt(end), samples,
+                Metadata.activelyRecorded(new Device(Device.TYPE_WATCH, null, null), id + "-hr", version));
     }
 
     /** The weigh-in, or null when it is not one Health Connect takes. */

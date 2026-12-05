@@ -12,6 +12,7 @@ import { readingsOf, readingAt, cleanTime } from './weigh-ins.js'
 import { EXIDX } from './exercises.js'
 import { activeKcal, bodyKgFor } from './active-energy.js'
 import { workoutSegments } from './health-segments.js'
+import { bucketHrSamples, workoutHrSamples } from './heart-rate.js'
 import { getVersion } from './i18n-core.js'
 
 const LB_PER_KG = 2.2046226218
@@ -137,7 +138,7 @@ function sessionNotes(w, opts) {
  * its start) is left out rather than given made-up times: Health Connect needs both. So is one the
  * stores would refuse (see EPOCH_MS above): before 2001, ahead of the clock, longer than a week.
  */
-export function sessionRecord(w, { unit, nameOf, speedUnit, kg = null, segments = false, customEx = [], now = Date.now() }) {
+export function sessionRecord(w, { unit, nameOf, speedUnit, kg = null, segments = false, heartRate = false, hrSamples = null, customEx = [], now = Date.now() }) {
   const start = Number(w?.start), end = Number(w?.end)
   if (!w?.id || !healthTime(start, now) || !healthTime(end, now) || !(end > start) || end - start > MAX_SESSION_MS) return null
   const long = end - start > ENERGY_SPAN_MS
@@ -151,7 +152,8 @@ export function sessionRecord(w, { unit, nameOf, speedUnit, kg = null, segments 
   // The active calories, only when the hub lets openGym write them: `kg` is then the body weight.
   // A Wear OS watch's (`w.kcal`, #724) are Health Services' total, so the resting burn comes off
   // (1 kcal per kg per hour, the 1 MET the estimate leaves out too); none left, the estimate
-  // (lib/active-energy.js). A workout longer than a day: no calories (nor segments), see ENERGY_SPAN_MS.
+  // (lib/active-energy.js). A workout longer than a day: no calories (nor segments or heart rate),
+  // see ENERGY_SPAN_MS.
   const measured = Math.round(Number(w.kcal) - kg * (end - start) / 3600e3)
   const kcal = !(kg > 0) || long ? null : measured > 0 ? measured : activeKcal(w, kg)
   if (Number.isFinite(kcal) && kcal > 0 && kcal <= MAX_KCAL) rec.kcal = kcal
@@ -160,6 +162,19 @@ export function sessionRecord(w, { unit, nameOf, speedUnit, kg = null, segments 
   if (segments && !long && rec.type === 'strength_training') {
     const seg = workoutSegments(w, customEx)
     if (seg.length) rec.segments = seg
+  }
+  // Health Connect (Android, #1370): 5-second averaged heart rate over the session's exact start
+  // and end, written as a HeartRateRecord beside the session so other apps (Samsung Health,
+  // Vitality...) see heart rate linked to the workout. Only when WRITE_HEART_RATE is granted, and
+  // not over 24 h.
+  if (heartRate && !long) {
+    const rawList = Array.isArray(hrSamples) ? hrSamples : Array.isArray(hrSamples?.samples) ? hrSamples.samples : null
+    const real = rawList?.length ? bucketHrSamples(rawList, start, end) : []
+    const hr = real.length ? real : workoutHrSamples(w, null)
+    if (hr.length) {
+      rec.hr = hr
+      if (real.length) realHrRecs.add(rec)
+    }
   }
   return rec
 }
@@ -201,13 +216,14 @@ function localMorning(iso) {
 export const isImportedWorkout = w => w?.src === 'import' || /^iw[0-9a-z]+$/.test(String(w?.id || ''))
 
 /** Everything the state has to give Health Connect: { sessions, weights }. */
-export function healthRecords(S, { nameOf, speedUnit, kcal = false, segments = false, now = Date.now() }) {
+export function healthRecords(S, { nameOf, speedUnit, kcal = false, segments = false, heartRate = false, hrSamples = null, now = Date.now() }) {
   const unit = S?.unit === 'lb' ? 'lb' : 'kg'
   // `kcal`: the hub allows active energy, so every session carries its estimate. A change of that
   // permission changes the records, so the next sync writes them all again, with or without.
-  const o = { unit, nameOf, speedUnit, kcal, segments, customEx: S?.customEx, bw: kcal ? S?.bodyweight : null, i18n: getVersion(), dec: weightDecimals() }
+  // `heartRate`: Health Connect allows writing heart rate, so sessions with readings carry them.
+  const o = { unit, nameOf, speedUnit, kcal, segments, heartRate, customEx: S?.customEx, bw: kcal ? S?.bodyweight : null, i18n: getVersion(), dec: weightDecimals() }
   return {
-    sessions: (S?.workouts || []).filter(w => !isImportedWorkout(w)).map(w => keptSession(S, w, o, now)).filter(Boolean),
+    sessions: (S?.workouts || []).filter(w => !isImportedWorkout(w)).map(w => keptSession(S, w, o, hrSamples?.[w.id] || null, now)).filter(Boolean),
     // A weigh-in read from the hub (`src`, lib/health-read.js) is already there: never written back.
     // Every weigh-in of a day with several (lib/weigh-ins.js), each at its own time.
     weights: (S?.bodyweight || []).flatMap(b => (Array.isArray(b?.ins)
@@ -220,17 +236,29 @@ export function healthRecords(S, { nameOf, speedUnit, kcal = false, segments = f
 // draftOf) keeps every finished workout the same object, so its record and fingerprint are kept
 // here, and built again once anything they are made from changes: the workout, the unit, the
 // names and the language (i18n's version), the weight decimals (Settings), the body weight log
-// the calories come from. Nothing changes a record once built (the plugin gets a copy), so its
-// fingerprint holds as long as it does.
+// the calories come from, or its cached heart-rate samples. Nothing changes a record once built
+// (the plugin gets a copy), so its fingerprint holds as long as it does.
 const kept = new WeakMap()
 const keys = new WeakMap()
-const KEPT_BY = ['unit', 'nameOf', 'speedUnit', 'kcal', 'segments', 'customEx', 'bw', 'i18n', 'dec']
-function keptSession(S, w, o, now) {
+const baseKeys = new WeakMap()
+const realHrRecs = new WeakSet()
+const KEPT_BY = ['unit', 'nameOf', 'speedUnit', 'kcal', 'segments', 'heartRate', 'customEx', 'bw', 'i18n', 'dec']
+const withoutHr = rec => {
+  if (!rec || !('hr' in rec)) return rec
+  const { hr: _hr, ...plain } = rec
+  return plain
+}
+function keptSession(S, w, o, hrSample, now) {
   const was = kept.get(w)
-  if (was && KEPT_BY.every(k => was.o[k] === o[k])) return was.rec
-  const rec = sessionRecord(w, { ...o, kg: o.kcal ? bodyKgFor(S, w) : null, now })
+  if (was && was.hrSample === hrSample && KEPT_BY.every(k => was.o[k] === o[k])) return was.rec
+  const rec = sessionRecord(w, { ...o, kg: o.kcal ? bodyKgFor(S, w) : null, hrSamples: hrSample, now })
   // One left out may be ahead of the clock, and written once its time comes: never kept.
-  if (rec) { kept.set(w, { rec, o }); keys.set(rec, recordKey(rec)) }
+  if (rec) {
+    kept.set(w, { rec, o, hrSample })
+    const h = recordKey(rec)
+    keys.set(rec, h)
+    baseKeys.set(rec, rec.hr ? recordKey(withoutHr(rec)) : h)
+  }
   return rec
 }
 
@@ -295,8 +323,29 @@ export function planSync({ sessions, weights }, written = {}, gone = null) {
     for (const rec of list) {
       if (next[rec.id]) continue   // two workouts with one id: the first is the one written
       const h = keys.get(rec) ?? recordKey(rec)
+      const was = written[rec.id]
+      if (k === 'session') {
+        const hasHr = Boolean(rec.hr?.length)
+        const realHr = hasHr && realHrRecs.has(rec)
+        const b = hasHr ? (baseKeys.get(rec) ?? recordKey(withoutHr(rec))) : h
+        if (was?.hrReal && !realHr) {
+          // Real HR samples were exported earlier and since evicted from the bounded cache (or HR
+          // permission is off): do not replace exported measurements with synthetic fallback averages.
+          if (was.b === b) {
+            next[rec.id] = was
+          } else {
+            next[rec.id] = { k, h: b, hr: true, hrReal: true, b }
+            into.push(withoutHr(rec))
+          }
+          continue
+        }
+        const hr = hasHr || Boolean(was?.hr)
+        next[rec.id] = realHr ? { k, h, hr: true, hrReal: true, b } : hr ? { k, h, hr: true } : { k, h }
+        if (was?.h !== h) into.push(rec)
+        continue
+      }
       next[rec.id] = { k, h }
-      if (written[rec.id]?.h !== h) into.push(rec)
+      if (was?.h !== h) into.push(rec)
     }
   }
   take(sessions, 'session', out.sessions)

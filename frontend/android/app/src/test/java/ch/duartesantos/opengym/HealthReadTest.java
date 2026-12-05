@@ -65,11 +65,34 @@ public class HealthReadTest {
     }
 
     @Test
+    public void ownHeartRateRecordsAreSkipped() {
+        Metadata samsung = new Metadata(Metadata.RECORDING_METHOD_AUTOMATICALLY_RECORDED, "rec-s",
+                new DataOrigin("com.sec.android.app.shealth"), Instant.ofEpochMilli(5), null, 0, null);
+        Metadata ownByPkg = new Metadata(Metadata.RECORDING_METHOD_ACTIVELY_RECORDED, "rec-o1",
+                new DataOrigin("ch.duartesantos.opengym"), Instant.ofEpochMilli(5), null, 1, null);
+        Metadata ownDebug = new Metadata(Metadata.RECORDING_METHOD_ACTIVELY_RECORDED, "rec-o2",
+                new DataOrigin("ch.duartesantos.opengym.debug"), Instant.ofEpochMilli(5), null, 1, null);
+        Metadata ownByClientId = new Metadata(Metadata.RECORDING_METHOD_ACTIVELY_RECORDED, "rec-o3",
+                new DataOrigin("other.app"), Instant.ofEpochMilli(5), "opengym-w-1-hr", 1, null);
+        HeartRateRecord.Sample s1 = new HeartRateRecord.Sample(Instant.ofEpochMilli(10_000), 125);
+        HeartRateRecord.Sample s2 = new HeartRateRecord.Sample(Instant.ofEpochMilli(11_000), 199);
+        HeartRateRecord rSamsung = new HeartRateRecord(Instant.ofEpochMilli(10_000), ZoneOffset.UTC, Instant.ofEpochMilli(20_000), ZoneOffset.UTC, Collections.singletonList(s1), samsung);
+        HeartRateRecord rPkg = new HeartRateRecord(Instant.ofEpochMilli(10_000), ZoneOffset.UTC, Instant.ofEpochMilli(20_000), ZoneOffset.UTC, Collections.singletonList(s2), ownByPkg);
+        HeartRateRecord rDbg = new HeartRateRecord(Instant.ofEpochMilli(10_000), ZoneOffset.UTC, Instant.ofEpochMilli(20_000), ZoneOffset.UTC, Collections.singletonList(s2), ownDebug);
+        HeartRateRecord rCid = new HeartRateRecord(Instant.ofEpochMilli(10_000), ZoneOffset.UTC, Instant.ofEpochMilli(20_000), ZoneOffset.UTC, Collections.singletonList(s2), ownByClientId);
+        List<long[]> out = HealthRead.samples(Arrays.asList(rSamsung, rPkg, rDbg, rCid), 0, 30_000);
+        assertEquals(1, out.size());
+        assertArrayEquals(new long[] { 10_000, 125 }, out.get(0));
+    }
+
+    @Test
     public void permissionNamesMatchTheManifest() {
         assertEquals("android.permission.health.READ_HEART_RATE", HealthRead.readPermission("heartRate"));
         assertEquals("android.permission.health.READ_WEIGHT", HealthRead.readPermission("weight"));
         assertEquals("android.permission.health.READ_HEALTH_DATA_HISTORY", HealthRead.readPermission("history"));
         assertEquals("android.permission.health.WRITE_EXERCISE", HealthRead.writePermission("exercise"));
+        assertEquals("android.permission.health.WRITE_ACTIVE_CALORIES_BURNED", HealthRead.writePermission("calories"));
+        assertEquals("android.permission.health.WRITE_HEART_RATE", HealthRead.writePermission("heartRate"));
         // Vitals (v1.4.5): each one declared in AndroidManifest.xml.
         assertEquals("android.permission.health.READ_SLEEP", HealthRead.readPermission("sleep"));
         assertEquals("android.permission.health.READ_RESTING_HEART_RATE", HealthRead.readPermission("restingHeartRate"));

@@ -722,4 +722,112 @@ class SessionCoreTest {
         assertEquals(1, Metrics.rowsThatFit(listOf(200f, 10f), 50f, 2f, 14f))        // the top muscle always shows
         assertEquals(4, Metrics.rowsThatFit(List(5) { 18f }, 98f, 2f, 14f, total = 8)) // 5 fit alone, but 3 more need their line
     }
+
+    @Test fun bucketHrAveragesFiveSecondWindowsAndFiltersOutOfRange() {
+        val t0 = 1_700_000_000_000L
+        val raw = listOf(
+            t0 - 1_000L to 140, // before start
+            t0 to 120,
+            t0 + 2_000L to 130,
+            t0 + 4_000L to 140, // bucket 0 avg = 130 at t0 + 2_000
+            t0 + 5_000L to 150,
+            t0 + 7_000L to 10,  // implausible bpm
+            t0 + 9_000L to 170, // bucket 1 avg = 160 at t0 + 7_000
+            t0 + 20_000L to 110, // after end
+        )
+        assertEquals(listOf(t0 + 2_000L to 130, t0 + 7_000L to 160), SessionCore.bucketHr(raw, t0, t0 + 10_000L))
+        // Single reading at from == to is kept.
+        assertEquals(listOf(t0 to 125), SessionCore.bucketHr(listOf(t0 to 125), t0, t0))
+        assertEquals(emptyList<Pair<Long, Int>>(), SessionCore.bucketHr(raw, t0 + 10_000L, t0))
+        // Very long session (24 h) widens bucket size evenly so at most MAX_HR_SAMPLES are emitted.
+        val spanMs = 24L * 3_600_000L
+        val longRaw = (0L..spanMs step 5_000L).map { (t0 + it) to (110 + ((it / 5_000L) % 30).toInt()) }
+        val longOut = SessionCore.bucketHr(longRaw, t0, t0 + spanMs)
+        assertTrue(longOut.size in 3000..SessionCore.MAX_HR_SAMPLES)
+        assertTrue(longOut.first().first < t0 + 60_000L)
+        assertTrue(longOut.last().first > t0 + spanMs - 60_000L)
+    }
+
+    @Test fun workoutHrEventCarriesSessionSummaryAndBucketedSamples() {
+        val t0 = 1_700_000_000_000L
+        val ev = SessionCore.workoutHrEvent("w1", t0 + 120_000L, "whr1", 132 to 164, 120, listOf(t0 to 120, t0 + 5_000L to 144))
+        assertEquals("workoutHr", str(ev, "type"))
+        assertEquals("whr1", str(ev, "id"))
+        assertEquals("w1", str(ev, "wid"))
+        assertEquals((t0 + 120_000L).toString(), str(ev, "at"))
+        val hr = ev["hr"] as kotlinx.serialization.json.JsonObject
+        assertEquals("132", (hr["avg"] as kotlinx.serialization.json.JsonPrimitive).content)
+        assertEquals("164", (hr["max"] as kotlinx.serialization.json.JsonPrimitive).content)
+        assertEquals("120", (hr["n"] as kotlinx.serialization.json.JsonPrimitive).content)
+        val samples = ev["samples"] as kotlinx.serialization.json.JsonArray
+        assertEquals(2, samples.size)
+        val first = samples[0] as kotlinx.serialization.json.JsonArray
+        assertEquals(t0.toString(), (first[0] as kotlinx.serialization.json.JsonPrimitive).content)
+        assertEquals("120", (first[1] as kotlinx.serialization.json.JsonPrimitive).content)
+    }
+
+    @Test fun endedAtUsesPhoneSavedEndShiftedOntoWatchClock() {
+        val t0 = 1_700_000_000_000L
+        val savedEnd = t0 + 30 * 60_000L
+        val lateNow = t0 + 40 * 60_000L
+        val snap = Snapshot.parse("""{"v":1,"ended":{"w1":$savedEnd}}""")!!
+        assertEquals(savedEnd, SessionCore.endedAt(snap, "w1", 0L, lateNow))
+        // Positive clock offset (watch ahead of phone by 5 s) shifts phone end onto watch clock.
+        assertEquals(savedEnd + 5_000L, SessionCore.endedAt(snap, "w1", 5_000L, lateNow))
+        // Never exceeds watch `now`.
+        assertEquals(savedEnd - 2_000L, SessionCore.endedAt(snap, "w1", 0L, savedEnd - 2_000L))
+        // Missing workout id or older phone without `ended` falls back to `now`.
+        assertEquals(lateNow, SessionCore.endedAt(snap, "other", 0L, lateNow))
+        assertEquals(lateNow, SessionCore.endedAt(Snapshot(), "w1", 0L, lateNow))
+    }
+
+    @Test fun hrHistoryRetainsStartOfSixHourWorkoutAndRecentRawReadings() {
+        val t0 = 1_700_000_000_000L
+        val hist = HrHistory() // default rawCap = 20_000, maxBuckets = 4_000
+        // 6 hours at 1 Hz (21,600 readings): first 1,600 s at 160 bpm (peak 185), next 20,000 s at 120 bpm.
+        for (sec in 0 until 21_600) {
+            val bpm = when {
+                sec == 100 -> 185
+                sec < 1_600 -> 160
+                else -> 120
+            }
+            hist.add(t0 + sec * 1_000L, bpm)
+        }
+        val end = t0 + 21_599_000L
+        val exp = hist.export(end)!!
+        assertEquals(21_600, exp.count)
+        assertEquals(185, exp.max)
+        // Exact weighted average across all 21,600 readings (1599*160 + 185 + 20000*120) / 21600 = 122.96 -> 123.
+        assertEquals(123, exp.avg)
+        assertTrue(exp.samples.size <= SessionCore.MAX_HR_SAMPLES)
+        // Start of the 6-hour session is preserved (not dropped when 20,000 raw cap was exceeded).
+        assertTrue(exp.samples.first().first - t0 < 10_000L)
+        assertEquals(160, exp.samples.first().second)
+        assertTrue(end - exp.samples.last().first < 10_000L)
+        assertEquals(120, exp.samples.last().second)
+
+        // Recent raw readings remain exact for set/rest hrOf calculations.
+        val recentFrom = t0 + 21_500_000L
+        hist.add(t0 + 21_600_000L, 172)
+        assertEquals(121 to 172, hist.hrOf(recentFrom, t0 + 21_600_000L))
+        // Passing an earlier saved `end` excludes post-workout readings even after archiving.
+        val trimmed = hist.export(end)!!
+        assertEquals(21_600, trimmed.count)
+        assertEquals(123, trimmed.avg)
+    }
+
+    @Test fun hrHistoryWidensArchiveCleanlyAcrossVeryLongSessions() {
+        val t0 = 1_700_000_000_000L
+        val hist = HrHistory(rawCap = 100, maxBuckets = 20)
+        // 1,000 seconds at 1 Hz: 900 readings archived into at most 20 buckets, 100 kept raw.
+        for (sec in 0 until 1_000) hist.add(t0 + sec * 1_000L, if (sec < 500) 140 else 100)
+        val exp = hist.export(t0 + 999_000L)!!
+        assertEquals(1_000, exp.count)
+        assertEquals(120, exp.avg)
+        assertEquals(140, exp.max)
+        assertTrue(exp.samples.size <= 20)
+        assertTrue(exp.samples.first().first < t0 + 100_000L)
+        assertTrue(exp.samples.last().first > t0 + 900_000L)
+        assertEquals(120 to 140, hist.hrOf(0L, t0 + 999_000L))
+    }
 }

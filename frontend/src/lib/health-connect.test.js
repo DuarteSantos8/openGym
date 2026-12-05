@@ -291,6 +291,69 @@ describe('imported workouts and the health hub (#881)', async () => {
   })
 })
 
+describe('heart rate beside workouts (#1370)', () => {
+  it('attaches 5-second averaged hr samples only when heartRate is allowed and the workout has HR', () => {
+    const w = workout([strength], { hr: { avg: 132, max: 158, src: 'hc', n: 60 } })
+    const raw = [[at(18, 0), 115], [at(18, 0) + 5e3, 134], [at(18, 0) + 10e3, 148]]
+    expect(sessionRecord(w, { unit: 'kg', nameOf, heartRate: false, hrSamples: raw })).not.toHaveProperty('hr')
+    expect(sessionRecord(workout([strength]), { unit: 'kg', nameOf, heartRate: true })).not.toHaveProperty('hr')
+    const rec = sessionRecord(w, { unit: 'kg', nameOf, heartRate: true, hrSamples: raw })
+    expect(rec.hr).toEqual(raw)
+    expect(recordKey(rec)).not.toBe(recordKey(sessionRecord(w, { unit: 'kg', nameOf, heartRate: false })))
+  })
+
+  it('healthRecords maps per-workout cached hrSamples and triggers rewrite when HR arrives', () => {
+    const S = { unit: 'kg', workouts: [workout([strength])], bodyweight: [] }
+    const first = healthRecords(S, { nameOf, heartRate: true })
+    expect(first.sessions[0]).not.toHaveProperty('hr')
+    const p1 = planSync(first, {})
+    const hrSamples = { w1: { src: 'watch', samples: [[at(18, 0), 120], [at(18, 1), 140]] } }
+    const second = healthRecords(S, { nameOf, heartRate: true, hrSamples })
+    expect(second.sessions[0].hr).toEqual([[at(18, 0), 120], [at(18, 1), 140]])
+    expect(planSync(second, p1.written).sessions.map(s => s.id)).toEqual(['opengym-w-w1'])
+  })
+
+  it('evicting cached hrSamples does not rewrite unchanged workouts or overwrite real HR on non-HR edits', () => {
+    const w = workout([strength], { hr: { avg: 132, max: 158, src: 'watch', n: 600 } })
+    const S = { unit: 'kg', workouts: [w], bodyweight: [] }
+    const real = [[at(18, 0), 118], [at(18, 0) + 5e3, 146], [at(18, 0) + 10e3, 158]]
+    const first = healthRecords(S, { nameOf, heartRate: true, hrSamples: { w1: { src: 'watch', samples: real } } })
+    const p1 = planSync(first, {})
+    expect(p1.sessions[0].hr).toEqual(real)
+    expect(p1.written['opengym-w-w1']).toMatchObject({ k: 'session', hr: true, hrReal: true })
+
+    // Cache entry evicted: sessionRecord falls back to synthetic averages, but planSync skips rewriting.
+    const afterEvict = healthRecords(S, { nameOf, heartRate: true, hrSamples: {} })
+    expect(afterEvict.sessions[0].hr).not.toEqual(real)
+    const p2 = planSync(afterEvict, p1.written)
+    expect(p2.sessions).toEqual([])
+    expect(p2.written['opengym-w-w1']).toEqual(p1.written['opengym-w-w1'])
+
+    // Editing a non-HR field after eviction syncs the updated session WITHOUT synthetic hr.
+    const edited = { unit: 'kg', workouts: [{ ...w, name: 'Push (edited)' }], bodyweight: [] }
+    const p3 = planSync(healthRecords(edited, { nameOf, heartRate: true, hrSamples: {} }), p2.written)
+    expect(p3.sessions).toHaveLength(1)
+    expect(p3.sessions[0].title).toBe('Push (edited)')
+    expect(p3.sessions[0]).not.toHaveProperty('hr')
+    expect(p3.written['opengym-w-w1']).toMatchObject({ k: 'session', hr: true, hrReal: true })
+
+    // Next sync with unchanged edited workout is a no-op.
+    const p4 = planSync(healthRecords(edited, { nameOf, heartRate: true, hrSamples: {} }), p3.written)
+    expect(p4.sessions).toEqual([])
+
+    // Restoring the original title alongside the original real samples still queues a write.
+    const p5 = planSync(healthRecords(S, { nameOf, heartRate: true, hrSamples: { w1: { src: 'watch', samples: real } } }), p4.written)
+    expect(p5.sessions).toHaveLength(1)
+    expect(p5.sessions[0].title).toBe('Push')
+    expect(p5.sessions[0].hr).toEqual(real)
+  })
+
+  it('AndroidManifest declares WRITE_HEART_RATE', () => {
+    const manifest = readFileSync(new URL('../../android/app/src/main/AndroidManifest.xml', import.meta.url), 'utf8')
+    expect(manifest).toMatch(/android\.permission\.health\.WRITE_HEART_RATE/)
+  })
+})
+
 // A set tick changes S.active only; every finished workout stays the same object (store/useStore.js
 // draftOf), so its record is kept and rebuilt only once something it is made from changes.
 describe('the record of a finished workout is kept between saves', async () => {
@@ -309,6 +372,16 @@ describe('the record of a finished workout is kept between saves', async () => {
     const rec = healthRecords({ ...S, workouts: [{ ...S.workouts[0], name: 'Pull' }] }, opts).sessions[0]
     expect(rec).not.toBe(was)
     expect(rec.title).toBe('Pull')
+  })
+  it('new cached hrSamples for a workout builds it again, reusing it once unchanged', () => {
+    const hrSamples = { w1: { src: 'watch', samples: [[at(18, 0), 125], [at(18, 1), 140]] } }
+    const withHr = healthRecords(S, { ...opts, heartRate: true, hrSamples }).sessions[0]
+    expect(withHr.hr).toEqual([[at(18, 0), 125], [at(18, 1), 140]])
+    expect(healthRecords({ ...S, active: {} }, { ...opts, heartRate: true, hrSamples }).sessions[0]).toBe(withHr)
+    const fuller = { w1: { src: 'watch', samples: [[at(18, 0), 125], [at(18, 1), 140], [at(18, 2), 150]] } }
+    const rebuilt = healthRecords(S, { ...opts, heartRate: true, hrSamples: fuller }).sessions[0]
+    expect(rebuilt).not.toBe(withHr)
+    expect(rebuilt.hr).toHaveLength(3)
   })
   it('a language switch builds it again', () => {
     const was = first()

@@ -22,10 +22,20 @@ final class HealthRead {
     // A workout of a few hours at one sample a second is well under this.
     static final int MAX_SAMPLES = 50000;
 
-    /** The samples of these records that lie in [from, to], oldest first. */
+    /** Whether a record is one openGym wrote itself (by clientRecordId or package name). */
+    static boolean isOwn(Metadata m) {
+        if (m == null) return false;
+        String cid = m.getClientRecordId();
+        if (cid != null && cid.startsWith("opengym-")) return true;
+        String pkg = m.getDataOrigin() != null ? m.getDataOrigin().getPackageName() : null;
+        return pkg != null && (pkg.equals("ch.duartesantos.opengym") || pkg.startsWith("ch.duartesantos.opengym."));
+    }
+
+    /** The samples of these records that lie in [from, to], oldest first, skipping openGym's own. */
     static List<long[]> samples(List<HeartRateRecord> records, long from, long to) {
         List<long[]> out = new ArrayList<>();
         for (HeartRateRecord r : records) {
+            if (isOwn(r.getMetadata())) continue;
             for (HeartRateRecord.Sample s : r.getSamples()) {
                 long t = s.getTime().toEpochMilli();
                 long bpm = s.getBeatsPerMinute();
@@ -153,6 +163,7 @@ final class HealthRead {
             case "exercise": return "android.permission.health.WRITE_EXERCISE";
             case "weight": return "android.permission.health.WRITE_WEIGHT";
             case "calories": return "android.permission.health.WRITE_ACTIVE_CALORIES_BURNED";
+            case "heartRate": return "android.permission.health.WRITE_HEART_RATE";
             default: return null;
         }
     }

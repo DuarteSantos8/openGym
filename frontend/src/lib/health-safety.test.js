@@ -31,15 +31,19 @@ describe('a workout for the stores', () => {
     expect(r.kcal).toBeGreaterThan(0)
     expect(r.segments).toHaveLength(1)
   })
-  it('one left open for more than a day keeps its real times, without calories or segments', () => {
-    const r = rec({ start: NOW - 30 * H, end: NOW })
+  it('one left open for more than a day keeps its real times, without calories, segments or heart rate', () => {
+    const r = rec({ start: NOW - 30 * H, end: NOW, hr: { avg: 120, max: 140, src: 'hc', n: 50 } }, { heartRate: true })
     expect([r.start, r.end]).toEqual([NOW - 30 * H, NOW])
     expect(r).not.toHaveProperty('kcal')
     expect(r).not.toHaveProperty('segments')
+    expect(r).not.toHaveProperty('hr')
   })
   it('exactly a day still has them, a millisecond more does not', () => {
-    expect(rec({ start: NOW - ENERGY_SPAN_MS, end: NOW }).kcal).toBeGreaterThan(0)
-    expect(rec({ start: NOW - ENERGY_SPAN_MS - 1, end: NOW })).not.toHaveProperty('kcal')
+    const hr = { avg: 120, max: 140, src: 'hc', n: 50 }
+    expect(rec({ start: NOW - ENERGY_SPAN_MS, end: NOW, hr }, { heartRate: true }).kcal).toBeGreaterThan(0)
+    expect(rec({ start: NOW - ENERGY_SPAN_MS, end: NOW, hr }, { heartRate: true }).hr.length).toBeGreaterThan(0)
+    expect(rec({ start: NOW - ENERGY_SPAN_MS - 1, end: NOW, hr }, { heartRate: true })).not.toHaveProperty('kcal')
+    expect(rec({ start: NOW - ENERGY_SPAN_MS - 1, end: NOW, hr }, { heartRate: true })).not.toHaveProperty('hr')
   })
   it('one longer than a week is not written at all', () => {
     expect(rec({ start: NOW - MAX_SESSION_MS, end: NOW })).not.toBe(null)

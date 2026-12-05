@@ -37,6 +37,8 @@ data class Snapshot(
     val now: Double? = null,
     /** The routines file this snapshot goes with (lib/watch-routines-file.js); none from an older phone. */
     val routinesHash: String? = null,
+    /** Recent saved workouts' end times on the phone's clock (ms, #1370): caps session HR when a snapshot arrives late. */
+    val ended: Map<String, Double>? = null,
 ) {
     companion object {
         fun parse(json: String): Snapshot? = try { WireJson.decodeFromString(serializer(), json) } catch (_: Exception) { null }

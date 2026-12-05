@@ -351,6 +351,81 @@ describe('the birth year for the watch zones', () => {
   })
 })
 
+describe('session heart rate from the watch (#1370)', () => {
+  it('phoneClock shifts workoutHr sample timestamps onto the phone clock', async () => {
+    const { phoneClock } = await import('./watch-sync.js')
+    const shifted = phoneClock({ type: 'workoutHr', at: 5000, off: 1000, samples: [[2000, 120], [3000, 140]] })
+    expect(shifted.at).toBe(4000)
+    expect(shifted.samples).toEqual([[1000, 120], [2000, 140]])
+  })
+
+  it('applyEvents delivers workoutHr to appHandlers for active and saved workouts', () => {
+    const S = { active: null, workouts: [{ id: 'w-old', entries: [] }] }
+    const workoutHr = vi.fn()
+    bindWatchAppActions({ start: vi.fn(), patchSet: vi.fn(), workoutHr })
+    const ev = { id: 'whr1', type: 'workoutHr', wid: 'w-old', at: 5000, off: 1000, hr: { avg: 132, max: 160, n: 60 }, samples: [[2000, 125], [62000, 140], [70000, 5]] }
+    expect(applyEvents([ev], () => ({ S }))).toEqual(['whr1'])
+    expect(workoutHr).toHaveBeenCalledWith({
+      wid: 'w-old',
+      hr: { avg: 132, max: 160, src: 'watch', n: 60 },
+      samples: [[1000, 125], [61000, 140]],
+      n: 60,
+    })
+  })
+
+  it('patchWorkoutHrIn updates active or saved workout, beats hc, and keeps fuller watch HR', async () => {
+    const { patchWorkoutHrIn } = await import('./watch-sync.js')
+    const stamp = vi.fn()
+    const s = {
+      active: { id: 'a1', entries: [] },
+      workouts: [{ id: 'w1', hr: { avg: 120, max: 130, src: 'hc', n: 50 }, entries: [] }],
+    }
+    expect(patchWorkoutHrIn(s, 'a1', { avg: 135, max: 162, n: 45 }, stamp)).toBe(true)
+    expect(s.active.hr).toEqual({ avg: 135, max: 162, src: 'watch', n: 45 })
+    expect(stamp).not.toHaveBeenCalled()
+    // Beats Health Connect on a saved workout and stamps it.
+    expect(patchWorkoutHrIn(s, 'w1', { avg: 140, max: 170, n: 30 }, stamp)).toBe(true)
+    expect(s.workouts[0].hr).toEqual({ avg: 140, max: 170, src: 'watch', n: 30 })
+    expect(stamp).toHaveBeenCalledTimes(1)
+    // Shorter or duplicate watch reading does not overwrite or re-stamp.
+    expect(patchWorkoutHrIn(s, 'w1', { avg: 125, max: 150, n: 10 }, stamp)).toBe(false)
+    expect(patchWorkoutHrIn(s, 'w1', { avg: 140, max: 170, n: 30 }, stamp)).toBe(false)
+    expect(s.workouts[0].hr.avg).toBe(140)
+    expect(stamp).toHaveBeenCalledTimes(1)
+  })
+
+  it('patchWorkoutHrIn recomputes saved workout HR from in-interval samples when late readings extend past w.end', async () => {
+    const { patchWorkoutHrIn, endedFor } = await import('./watch-sync.js')
+    const stamp = vi.fn()
+    const t0 = 1_700_000_000_000
+    const end = t0 + 30 * 60e3
+    // 30 min at 150 bpm inside the workout, plus 10 min at 90 bpm after the phone saved it.
+    const samples = []
+    for (let s = 0; s < 30 * 60; s += 5) samples.push([t0 + s * 1000, 150])
+    for (let s = 30 * 60 + 5; s <= 40 * 60; s += 5) samples.push([t0 + s * 1000, 90])
+    const s = { active: null, workouts: [{ id: 'w1', start: t0, end, entries: [] }] }
+    expect(patchWorkoutHrIn(s, 'w1', { avg: 135, max: 150, n: 2400 }, stamp, samples)).toBe(true)
+    expect(s.workouts[0].hr).toEqual({ avg: 150, max: 150, src: 'watch', n: 360 })
+    expect(stamp).toHaveBeenCalledTimes(1)
+
+    // When all samples lie inside [start, end], the watch's exact raw aggregate is preserved.
+    const s2 = { active: null, workouts: [{ id: 'w2', start: t0, end, entries: [] }] }
+    expect(patchWorkoutHrIn(s2, 'w2', { avg: 148, max: 175, n: 1800 }, stamp, [[t0, 145], [end, 151]])).toBe(true)
+    expect(s2.workouts[0].hr).toEqual({ avg: 148, max: 175, src: 'watch', n: 1800 })
+
+    // Samples strictly outside [start, end] do not pollute w.hr.
+    const s3 = { active: null, workouts: [{ id: 'w3', start: t0, end, entries: [] }] }
+    expect(patchWorkoutHrIn(s3, 'w3', { avg: 90, max: 95, n: 60 }, stamp, [[end + 60e3, 90], [end + 120e3, 95]])).toBe(false)
+    expect(s3.workouts[0].hr).toBeUndefined()
+
+    // endedFor exposes the most recent saved workout end timestamps for snapshots.
+    const recent = Array.from({ length: 7 }, (_, i) => ({ id: 'w' + i, end: t0 + (i + 1) * 1000 }))
+    expect(endedFor({ workouts: recent })).toEqual({
+      w6: t0 + 7000, w5: t0 + 6000, w4: t0 + 5000, w3: t0 + 4000, w2: t0 + 3000,
+    })
+  })
+})
+
 describe('routines on the watch, by folder', () => {
   const ex = [{ id: '0025', sets: 1, reps: 5 }]
   const R = (id, folder, more = {}) => ({ id, name: id, ex, ...(folder ? { folder } : {}), ...more })
