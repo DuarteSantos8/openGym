@@ -1779,13 +1779,14 @@ final class SessionStore: NSObject, ObservableObject, WCSessionDelegate, UNUserN
         guard let json = payload["snapshot"] as? String else { return }
         let arrived = SessionStore.nowMs()
         let at = SnapshotOrder.stamp(payload)
+        let fresh = SnapshotOrder.isLive(payload, viaMessage: live)
         DispatchQueue.main.async {
             guard SnapshotOrder.accept(at, after: self.snapshotAt) else {
                 self.log("an older snapshot from the phone was skipped")
                 return
             }
             self.snapshotAt = SnapshotOrder.next(at, after: self.snapshotAt)
-            self.apply(json: json, arrived: arrived, live: live)
+            self.apply(json: json, arrived: arrived, live: fresh)
         }
     }
 
