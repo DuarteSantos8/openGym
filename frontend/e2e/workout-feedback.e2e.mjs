@@ -1,4 +1,4 @@
-import { test, expect, click, enterAsGuest, openRoute, workout, seedOnNextLoad } from './fixtures.mjs'
+import { test, expect, click, workout, seedOnNextLoad } from './fixtures.mjs'
 
 for (const reduced of [false, true]) {
   test('a device workout saves with ' + (reduced ? 'reduced motion' : 'workout haptics'), async ({ page, context }) => {
@@ -10,19 +10,27 @@ for (const reduced of [false, true]) {
         value(pattern) { window.workoutBuzzes.push(pattern); return true },
       })
     })
-    await enterAsGuest(page, [workout(1, '0025', 2)])
-    await seedOnNextLoad(page, () => {
-      const S = JSON.parse(localStorage.getItem('gym_state_v1'))
-      Object.assign(S, {sound: false, vibrate: true, workoutView:'list', active: {
-        id:'active', d:S.workouts[0].d, start:Date.now(), name:'Test session', cur:0, workoutView:'list',
+    await seedOnNextLoad(page, logged => {
+      localStorage.setItem('gym_guest', '1')
+      localStorage.setItem('gym_tour_v1', JSON.stringify({ done: 1 }))
+      const S = {workouts: [logged], seasonal: { halloween: 'off', christmas: 'off' },
+        sound: false, vibrate: true, workoutView:'list', active: {
+        id:'active', d:logged.d, start:Date.now(), name:'Test session', cur:0, workoutView:'list',
         entries:[{id:'0025',target:{mode:'reps',sets:2,reps:8},sets:[
           {w:70,r:8,done:false}, {w:60,r:8,done:false},
         ]}],
-      }})
+      }}
       localStorage.setItem('gym_state_v1', JSON.stringify(S))
-    })
-    await page.reload()
-    await openRoute(page, '/workout')
+    }, workout(1, '0025', 2))
+    // WebKit reports an aborted boot fetch as an access-control error. Boot one document and
+    // wait for the signed-out config, which also tells the app not to fall back to /api/me.
+    const [config] = await Promise.all([
+      page.waitForResponse(response => new URL(response.url()).pathname === '/api/config'),
+      page.goto('/#/workout'),
+    ])
+    expect(config.ok()).toBe(true)
+    expect(await config.json()).toMatchObject({ signed_in: false })
+    await expect(page.getByText('Test session', { exact: true }).first()).toBeVisible()
     await context.setOffline(true)
     await click(page.locator('[data-tour="tick"]'))
     await expect(page.locator('.setrec').first()).toBeVisible()

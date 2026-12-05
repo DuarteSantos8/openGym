@@ -2,9 +2,11 @@
 // sign in with synthetic user -> log & save workout -> open NEW browser context ->
 // sign in again & assert synced workout values -> sign out & confirm no data is visible.
 import { expect } from '../fixtures.mjs'
-import { test, mediaSafeOptions, stubCatalogueMedia } from '../media-safe-fixtures.mjs'
+import { test as base, mediaSafeOptions, stubCatalogueMedia } from '../media-safe-fixtures.mjs'
+import { linkedApi } from './linked-fixture.mjs'
 import { pretendProject } from './pretend-project.mjs'
 
+const test = base.extend(linkedApi)
 test.use(mediaSafeOptions)
 
 const signIn = async page => {
@@ -31,6 +33,9 @@ test('cloud signed-in user saves workout, sees real values in a new context, and
   // 1. Sign in as synthetic cloud user Sam
   await page.getByRole('button', { name: 'Sign in or create account' }).click()
   await signIn(page)
+  const initial = await page.request.get('/api/data')
+  expect(initial.ok()).toBe(true)
+  expect((await initial.json()).state?.workouts ?? [], 'a newly linked profile starts with no workouts').toEqual([])
 
   // Turn AI Coach off
   await page.evaluate(() => { location.hash = '#/settings/modules' })

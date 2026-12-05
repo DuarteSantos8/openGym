@@ -74,9 +74,11 @@ for (const width of [390, 1440]) {
       .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze()
     expect(violations).toEqual([])
     await expect(dialog.locator('img, picture, video, canvas, iframe, object, embed')).toHaveCount(0)
-    const screenshot = testInfo.outputPath(`learn-ladders-${width}-dark.png`)
-    await page.screenshot({ path: screenshot })
-    await testInfo.attach('Learn skill ladders', { path: screenshot, contentType: 'image/png' })
+    if (process.env.E2E_TEXT_ONLY !== '1') {
+      const screenshot = testInfo.outputPath(`learn-ladders-${width}-dark.png`)
+      await page.screenshot({ path: screenshot })
+      await testInfo.attach('Learn skill ladders', { path: screenshot, contentType: 'image/png' })
+    }
   })
 }
 
@@ -127,6 +129,9 @@ test('Learn marks a rung reached after saving a workout through the UI', async (
   await openLadders()
   await expect(ladder.getByText('Not reached', { exact: true })).toHaveCount(3)
   await dialog.getByRole('button', { name: 'Close', exact: true }).click()
+  await expect(dialog).toHaveCount(0)
+  // Spend the sheet's history entry before changing routes (WebKit can rewind late).
+  await expect.poll(() => page.evaluate(() => history.state?.openGymSheet === true)).toBe(false)
 
   await openRoute(page, '/workout')
   await click(page.getByText('Ladder practice', { exact: true }))

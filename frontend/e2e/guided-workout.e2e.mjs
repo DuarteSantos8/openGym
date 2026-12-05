@@ -35,9 +35,11 @@ test('a guest can read, swap and advance a guided workout offline', async ({ pag
   const header = page.locator('.focus-card-header')
   await expect(header).toBeVisible()
   await header.evaluate(el => el.scrollIntoView({ block: 'start' }))
-  const before = testInfo.outputPath('focus-before-390-dark.png')
-  await page.screenshot({ path: before })
-  await testInfo.attach('focus-before-390-dark', { path: before, contentType: 'image/png' })
+  if (process.env.E2E_TEXT_ONLY !== '1') {
+    const before = testInfo.outputPath('focus-before-390-dark.png')
+    await page.screenshot({ path: before })
+    await testInfo.attach('focus-before-390-dark', { path: before, contentType: 'image/png' })
+  }
   await options.click()
   await page.getByRole('button', { name: /Layout/ }).click()
   await page.getByRole('button', { name: 'Guided workout' }).click()
@@ -49,9 +51,11 @@ test('a guest can read, swap and advance a guided workout offline', async ({ pag
   const { violations } = await new AxeBuilder({ page }).include('.guided-card').withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze()
   expect(violations.filter(item => ['serious', 'critical'].includes(item.impact))).toEqual([])
   await page.locator('.focus-card-header').evaluate(el => el.scrollIntoView({ block: 'start' }))
-  const screenshot = testInfo.outputPath('guided-workout-390-dark.png')
-  await page.screenshot({ path: screenshot })
-  await testInfo.attach('guided-workout-390-dark', { path: screenshot, contentType: 'image/png' })
+  if (process.env.E2E_TEXT_ONLY !== '1') {
+    const screenshot = testInfo.outputPath('guided-workout-390-dark.png')
+    await page.screenshot({ path: screenshot })
+    await testInfo.attach('guided-workout-390-dark', { path: screenshot, contentType: 'image/png' })
+  }
 
   await card.getByRole('button', { name: 'Too hard' }).click()
   await expect(card.getByRole('button', { name: 'Too hard' })).toHaveCount(0)

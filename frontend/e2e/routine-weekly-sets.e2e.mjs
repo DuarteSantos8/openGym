@@ -37,7 +37,7 @@ async function seed(page, { lang = 'en', goal = 'muscle', empty = false } = {}) 
 
 const panel = page => page.locator('.routine-weekly-sets')
 const screenshot = async (page, name) => {
-  if (process.env.WEEKLY_SETS_QA_DIR) {
+  if (process.env.E2E_TEXT_ONLY !== '1' && process.env.WEEKLY_SETS_QA_DIR) {
     await panel(page).locator('summary').evaluate(el => el.scrollIntoView({ block: 'start' }))
     await page.screenshot({ path: join(process.env.WEEKLY_SETS_QA_DIR, `${test.info().project.name}-${name}.png`) })
   }
@@ -58,7 +58,7 @@ test('shows the hand count and updates after keyboard edits, removal, undo and a
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark')
   if (test.info().project.name === 'chromium') {
     await screenshot(page, 'dark-390-en')
-    if (process.env.WEEKLY_SETS_QA_DIR) {
+    if (process.env.E2E_TEXT_ONLY !== '1' && process.env.WEEKLY_SETS_QA_DIR) {
       const viewport = page.viewportSize()
       await page.setViewportSize({ width: 1440, height: 900 })
       await screenshot(page, 'dark-1440-en')

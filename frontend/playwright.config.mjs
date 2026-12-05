@@ -18,6 +18,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 
 const reuse = process.env.E2E_BASE_URL
+const textOnly = process.env.E2E_TEXT_ONLY === '1'
 
 // The Cloud edition (ADR 0008) is a second build of the same source, so it gets its own server
 // and its own projects: e2e/cloud/ runs against it and nothing else does. Its "project" is an
@@ -26,18 +27,16 @@ const reuse = process.env.E2E_BASE_URL
 const CLOUD_URL = process.env.E2E_CLOUD_BASE_URL || 'http://localhost:4174'
 const CLOUD_WEBKIT_URL = reuse ? CLOUD_URL : 'http://localhost:4176'
 const CLOUD_ENV = { VITE_EDITION: 'cloud', VITE_SUPABASE_URL: 'http://127.0.0.1:4175', VITE_SUPABASE_PUBLISHABLE_KEY: 'sb_publishable_e2e' }
-// The Cloud preview's /api goes to a server of its own (e2e/cloud/linked-server.mjs): a real API
-// whose one way in is an identity provider, as the hosted one will be (docs/next/CLOUD-SERVER.md).
-// Each browser project gets its own OIDC request budget and server state.
-function cloudServers(origin, apiPort, folder) {
+// The Cloud preview supplies only the build. Each test's same-origin API and identity provider
+// are started by e2e/cloud/linked-fixture.mjs, with their own data and request budgets.
+function cloudPreview(origin, folder) {
   const port = Number(new URL(origin).port)
   const outDir = `dist-cloud/${folder}`
-  return [
-    { command: `node e2e/cloud/linked-server.mjs ${apiPort} ${origin}`, port: apiPort, reuseExistingServer: false },
-    { command: `npx vite build --outDir ${outDir} --emptyOutDir --logLevel error && npx vite preview --outDir ${outDir} --port ${port} --strictPort`,
-      port, reuseExistingServer: false, timeout: 300_000,
-      env: { ...CLOUD_ENV, NODE_ENV: 'production', API_TARGET: `http://127.0.0.1:${apiPort}`, API_ORIGIN: origin } },
-  ]
+  return {
+    command: `npx vite build --outDir ${outDir} --emptyOutDir --logLevel error && npx vite preview --outDir ${outDir} --port ${port} --strictPort`,
+    port, reuseExistingServer: false, timeout: 300_000,
+    env: { ...CLOUD_ENV, NODE_ENV: 'production' },
+  }
 }
 const cloud = !reuse || !!process.env.E2E_CLOUD_BASE_URL
 const CLOUD_TESTS = /cloud\/.*\.e2e\.mjs$/
@@ -55,11 +54,13 @@ export default defineConfig({
   workers: 1,
   retries: 0,
   timeout: 60_000,
-  reporter: process.env.CI ? [['list'], ['html', { open: 'never', outputFolder: 'e2e-report' }]] : 'list',
+  reporter: process.env.CI && !textOnly ? [['list'], ['html', { open: 'never', outputFolder: 'e2e-report' }]] : 'list',
   outputDir: 'e2e-results',
   use: {
     baseURL: reuse || 'http://localhost:4173',
-    trace: 'retain-on-failure',
+    trace: textOnly ? 'off' : 'retain-on-failure',
+    screenshot: 'off',
+    video: 'off',
   },
   projects: [
     { name: 'chromium', testIgnore: CLOUD_TESTS, use: { viewport: { width: 390, height: 844 }, channel: process.env.E2E_CHANNEL || undefined, ...fakeCamera } },
@@ -77,7 +78,7 @@ export default defineConfig({
     { command: 'node server.js', cwd: '../api', port: 3000, reuseExistingServer: false,
       env: { PORT: '3000', DATA_DIR: dataDir, ORIGIN: 'http://localhost:8080' } },
     { command: 'npx vite preview --port 4173 --strictPort', port: 4173, reuseExistingServer: false },
-    ...cloudServers(CLOUD_URL, 3001, 'chromium'),
-    ...cloudServers(CLOUD_WEBKIT_URL, 3002, 'webkit'),
+    cloudPreview(CLOUD_URL, 'chromium'),
+    cloudPreview(CLOUD_WEBKIT_URL, 'webkit'),
   ],
 })

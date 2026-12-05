@@ -72,7 +72,7 @@ for (const lang of ['de', 'ru', 'ar', 'fa']) {
       if (lang === 'de' && route === 'workout') {
         await page.setViewportSize({width:390,height:844})
         await labels.first().scrollIntoViewIfNeeded()
-        await page.screenshot({path:testInfo.outputPath('actions-390-dark.png'),mask:[page.locator('img,canvas,video')]})
+        if (process.env.E2E_TEXT_ONLY !== '1') await page.screenshot({path:testInfo.outputPath('actions-390-dark.png'),mask:[page.locator('img,canvas,video')]})
         await page.setViewportSize({width:320,height:844})
       }
       const target = route === 'workout' ? '.progline' : '#tabbar .start'
@@ -115,7 +115,7 @@ for (const lang of ['de', 'ru', 'ar', 'fa']) {
       }
       if (lang === 'de') {
         await labels.first().scrollIntoViewIfNeeded()
-        await testInfo.attach(route + '-de-320-double-text', {body: await page.screenshot({mask:[page.locator('img,canvas,video')]}), contentType:'image/png'})
+        if (process.env.E2E_TEXT_ONLY !== '1') await testInfo.attach(route + '-de-320-double-text', {body: await page.screenshot({mask:[page.locator('img,canvas,video')]}), contentType:'image/png'})
       }
       if (route === 'workout') {
         // Scroll again on every try: the page's bottom padding follows the docked timer's height

@@ -3,7 +3,18 @@
 import { test, expect, click, enterAsGuest, openRoute, seedOnNextLoad } from './fixtures.mjs'
 
 test('seeded state survives a save the running app makes before the reload', async ({ page }) => {
-  await enterAsGuest(page)
+  // Reloads are part of this test, but interrupting WebKit's boot requests is not.
+  await page.addInitScript(() => localStorage.setItem('gym_guest', '1'))
+  const loadGuest = async navigate => {
+    const [config] = await Promise.all([
+      page.waitForResponse(response => new URL(response.url()).pathname === '/api/config'),
+      navigate(),
+    ])
+    expect(config.ok()).toBe(true)
+    expect(await config.json()).toMatchObject({ signed_in: false })
+    await expect(page.locator('.iv-home h1')).toBeVisible()
+  }
+  await loadGuest(() => page.goto('/#/home'))
   await seedOnNextLoad(page, level => {
     const S = JSON.parse(localStorage.getItem('gym_state_v1') || '{}')
     localStorage.setItem('gym_state_v1', JSON.stringify({ ...S, experience: level }))
@@ -13,14 +24,14 @@ test('seeded state survives a save the running app makes before the reload', asy
     const S = JSON.parse(localStorage.getItem('gym_state_v1') || '{}')
     localStorage.setItem('gym_state_v1', JSON.stringify({ ...S, experience: 'regular' }))
   })
-  await page.reload()
+  await loadGuest(() => page.reload())
   expect(await page.evaluate(() => JSON.parse(localStorage.getItem('gym_state_v1')).experience)).toBe('beginner')
   // Applied once: a later reload keeps what the app saved since.
   await page.evaluate(() => {
     const S = JSON.parse(localStorage.getItem('gym_state_v1'))
     localStorage.setItem('gym_state_v1', JSON.stringify({ ...S, experience: 'regular' }))
   })
-  await page.reload()
+  await loadGuest(() => page.reload())
   expect(await page.evaluate(() => JSON.parse(localStorage.getItem('gym_state_v1')).experience)).toBe('regular')
 })
 
