@@ -1160,6 +1160,15 @@ object WearStore {
                     commit(_state.value.copy(workout = w.copy(entries = w.entries.map { e -> e.copy(sets = e.sets.map { if (it.warmup) it else it.copy(done = true) }) })))
                 }
             }
+            // last-set: the workout's last set logged, so the end panel asks how hard it was (#1637).
+            "last-set" -> {
+                val st = _state.value
+                st.workout?.let { w ->
+                    val es = w.entries.filter { it.id != "d5" }.map { e -> e.copy(sets = e.sets.map { r -> if (e.id == "d4" && r === e.sets.last()) r else r.copy(done = true) }) }
+                    commit(st.copy(workout = w.copy(entries = es), entryIndex = 3))
+                }
+                completeSet(); stopRest()
+            }
             "media" -> page.value = Page.MEDIA
             "fix" -> { completeSet(); stopRest(); fixLast() }
             "hold" -> { _state.value.workout?.entries?.indexOfFirst { it.isTimed }?.takeIf { it >= 0 }?.let { jump(it) }; startHold(auto = true) }
