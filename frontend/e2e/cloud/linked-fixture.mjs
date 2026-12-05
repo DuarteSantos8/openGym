@@ -8,8 +8,9 @@ import { boundPort } from '../../../api/test/helpers.mjs'
 
 export async function isolatedBaseURL({ baseURL }, use) {
   let apiOrigin
-  // Our own Cloud preview listens on 127.0.0.1 (playwright.config.mjs); a supplied one keeps its host.
-  const pageOrigin = process.env.E2E_CLOUD_BASE_URL ? baseURL : baseURL.replace('//localhost:', '//127.0.0.1:')
+  // Our own Cloud previews listen on 127.0.0.1 (playwright.config.mjs); a supplied one keeps its host.
+  const supplied = baseURL === process.env.E2E_CLOUD_BASE_URL
+  const pageOrigin = supplied ? baseURL : baseURL.replace('//localhost:', '//127.0.0.1:')
   const proxy = http.createServer((req, res) => {
     const target = req.url.startsWith('/api/') ? apiOrigin : pageOrigin
     const upstream = http.request(new URL(req.url, target), { method: req.method, headers: req.headers }, reply => {

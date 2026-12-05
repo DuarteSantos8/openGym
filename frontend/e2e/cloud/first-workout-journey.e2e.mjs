@@ -35,7 +35,10 @@ test('cloud signed-in user saves workout, sees real values in a new context, and
   await signIn(page)
   const initial = await page.request.get('/api/data')
   expect(initial.ok()).toBe(true)
-  expect((await initial.json()).state?.workouts ?? [], 'a newly linked profile starts with no workouts').toEqual([])
+  // A supplied deployment (E2E_BASE_URL) keeps its profiles between runs; only a per-test API starts empty.
+  if (!process.env.E2E_BASE_URL) {
+    expect((await initial.json()).state?.workouts ?? [], 'a newly linked profile starts with no workouts').toEqual([])
+  }
 
   // Turn AI Coach off
   await page.evaluate(() => { location.hash = '#/settings/modules' })
