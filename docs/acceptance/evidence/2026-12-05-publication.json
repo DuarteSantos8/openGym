@@ -1,0 +1,539 @@
+{
+  "schema": 1,
+  "date": "2026-12-05",
+  "repository": "sorensadrgit-art/openGym",
+  "base_main": "40fe0df64d3437b83c696439a1b874d6dbca6258",
+  "local_verdict": "READY_FOR_DRAFT_REVIEW",
+  "production_verdict": "NOT_ACCEPTED_HOSTED_AND_OWNER_GATES_OPEN",
+  "command": "E2E_TEXT_ONLY=1 npm run web-acceptance; E2E_BASE_URL and E2E_CLOUD_BASE_URL unset",
+  "runtime": {
+    "exit_code": 0,
+    "node_npm_versions": [
+      "v26.13.1",
+      "11.20.0"
+    ],
+    "runner_image": "sha256:1507cbfc550a63a6b7396791ca4f00df17beb56342d2447b3f106c306f525579",
+    "workers": 5,
+    "platform": "Linux sandbox"
+  },
+  "supplemental_audit": {
+    "kind": "supplemental audit only, not a gate pass",
+    "completed_at_utc": "2026-12-05T20:28:56.798190Z",
+    "summary_sha256": "db8092b82467bfa69e7f584a592a7148e7f5321c59737a19b24f7f5bcd84cdbb",
+    "candidates": {
+      "frontend": {
+        "source": {
+          "sha": "b9006bdece8b79bc4dabd27b173c7da0ebf3566a",
+          "tree": "72db108dd77c8e4a860eed15ae478ec162fb1746",
+          "status": "",
+          "lock_sha256": {
+            "frontend": "0fae19733e44e79caa9d78afa1192b8fa61ef699970646d18997410f92b9a5bf",
+            "api": "f23af632634f5730dfc06439523b18460962819c617f36d27bad977d9624e048",
+            "mcp": "a3a901383b47f4c0d7e715f318367cddc479eac773c80b6f739dcdb821b68391"
+          }
+        },
+        "runner_image": "sha256:1507cbfc550a63a6b7396791ca4f00df17beb56342d2447b3f106c306f525579",
+        "runtime": {
+          "kind": "runtime",
+          "started_at_utc": "2026-12-05T20:27:52.468Z",
+          "node": "v26.13.1",
+          "npm": "11.20.0"
+        },
+        "receipt_sha256": "375942faf4cc86634f6a336bd1aa9ecee7a36667d08f64ed15de0d789c28e09b",
+        "queries": [
+          {
+            "package": "frontend",
+            "mode": "full",
+            "command": [
+              "npm",
+              "audit",
+              "--json"
+            ],
+            "started_at_utc": "2026-12-05T20:27:52.644Z",
+            "finished_at_utc": "2026-12-05T20:27:55.054Z",
+            "exit_code": 1,
+            "vulnerabilities": {
+              "info": 0,
+              "low": 0,
+              "moderate": 2,
+              "high": 1,
+              "critical": 0,
+              "total": 3
+            },
+            "raw_json": "frontend-full.json",
+            "raw_json_sha256": "d4b53b8d67da5215d3e0dc031b6409795c8f4df64c5dbe705f95e897146a7c7d",
+            "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          {
+            "package": "frontend",
+            "mode": "omit-dev",
+            "command": [
+              "npm",
+              "audit",
+              "--json",
+              "--omit=dev"
+            ],
+            "started_at_utc": "2026-12-05T20:27:55.055Z",
+            "finished_at_utc": "2026-12-05T20:27:56.134Z",
+            "exit_code": 0,
+            "vulnerabilities": {
+              "info": 0,
+              "low": 0,
+              "moderate": 0,
+              "high": 0,
+              "critical": 0,
+              "total": 0
+            },
+            "raw_json": "frontend-omit-dev.json",
+            "raw_json_sha256": "ea2ebeed22ed5e56e19ea880e6e1ced03e376a82ce5bdeda7d6fd92defdfa531",
+            "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          {
+            "package": "api",
+            "mode": "full",
+            "command": [
+              "npm",
+              "audit",
+              "--json"
+            ],
+            "started_at_utc": "2026-12-05T20:27:56.134Z",
+            "finished_at_utc": "2026-12-05T20:27:56.833Z",
+            "exit_code": 0,
+            "vulnerabilities": {
+              "info": 0,
+              "low": 0,
+              "moderate": 0,
+              "high": 0,
+              "critical": 0,
+              "total": 0
+            },
+            "raw_json": "api-full.json",
+            "raw_json_sha256": "7a53505620772ba36dcb1a46e88b40325f0efc17e00641c0f695e2ebfd474636",
+            "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          {
+            "package": "api",
+            "mode": "omit-dev",
+            "command": [
+              "npm",
+              "audit",
+              "--json",
+              "--omit=dev"
+            ],
+            "started_at_utc": "2026-12-05T20:27:56.833Z",
+            "finished_at_utc": "2026-12-05T20:27:57.590Z",
+            "exit_code": 0,
+            "vulnerabilities": {
+              "info": 0,
+              "low": 0,
+              "moderate": 0,
+              "high": 0,
+              "critical": 0,
+              "total": 0
+            },
+            "raw_json": "api-omit-dev.json",
+            "raw_json_sha256": "7a53505620772ba36dcb1a46e88b40325f0efc17e00641c0f695e2ebfd474636",
+            "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          {
+            "package": "mcp",
+            "mode": "full",
+            "command": [
+              "npm",
+              "audit",
+              "--json"
+            ],
+            "started_at_utc": "2026-12-05T20:27:57.590Z",
+            "finished_at_utc": "2026-12-05T20:27:58.294Z",
+            "exit_code": 0,
+            "vulnerabilities": {
+              "info": 0,
+              "low": 0,
+              "moderate": 0,
+              "high": 0,
+              "critical": 0,
+              "total": 0
+            },
+            "raw_json": "mcp-full.json",
+            "raw_json_sha256": "2519a55b0e4da5d21d33e560be7f424b2d10fc19e840a4c6bd2304014588e11b",
+            "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          {
+            "package": "mcp",
+            "mode": "omit-dev",
+            "command": [
+              "npm",
+              "audit",
+              "--json",
+              "--omit=dev"
+            ],
+            "started_at_utc": "2026-12-05T20:27:58.295Z",
+            "finished_at_utc": "2026-12-05T20:27:59.034Z",
+            "exit_code": 0,
+            "vulnerabilities": {
+              "info": 0,
+              "low": 0,
+              "moderate": 0,
+              "high": 0,
+              "critical": 0,
+              "total": 0
+            },
+            "raw_json": "mcp-omit-dev.json",
+            "raw_json_sha256": "2519a55b0e4da5d21d33e560be7f424b2d10fc19e840a4c6bd2304014588e11b",
+            "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          }
+        ]
+      },
+      "integration": {
+        "source": {
+          "sha": "2476f794b591c98ae84dadbd518941ea6ca9cfa6",
+          "tree": "c71f99428eae291afbaf482252e281d3ec18d207",
+          "status": "",
+          "lock_sha256": {
+            "frontend": "0fae19733e44e79caa9d78afa1192b8fa61ef699970646d18997410f92b9a5bf",
+            "api": "f23af632634f5730dfc06439523b18460962819c617f36d27bad977d9624e048",
+            "mcp": "a3a901383b47f4c0d7e715f318367cddc479eac773c80b6f739dcdb821b68391"
+          }
+        },
+        "runner_image": "sha256:1507cbfc550a63a6b7396791ca4f00df17beb56342d2447b3f106c306f525579",
+        "runtime": {
+          "kind": "runtime",
+          "started_at_utc": "2026-12-05T20:27:52.168Z",
+          "node": "v26.13.1",
+          "npm": "11.20.0"
+        },
+        "receipt_sha256": "adc4ffa1e97d12ff4cc902b83d9b8126901c1cace22e3563c8202c3e7b51e435",
+        "queries": [
+          {
+            "package": "frontend",
+            "mode": "full",
+            "command": [
+              "npm",
+              "audit",
+              "--json"
+            ],
+            "started_at_utc": "2026-12-05T20:27:52.563Z",
+            "finished_at_utc": "2026-12-05T20:27:54.995Z",
+            "exit_code": 1,
+            "vulnerabilities": {
+              "info": 0,
+              "low": 0,
+              "moderate": 2,
+              "high": 1,
+              "critical": 0,
+              "total": 3
+            },
+            "raw_json": "frontend-full.json",
+            "raw_json_sha256": "d4b53b8d67da5215d3e0dc031b6409795c8f4df64c5dbe705f95e897146a7c7d",
+            "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          {
+            "package": "frontend",
+            "mode": "omit-dev",
+            "command": [
+              "npm",
+              "audit",
+              "--json",
+              "--omit=dev"
+            ],
+            "started_at_utc": "2026-12-05T20:27:54.995Z",
+            "finished_at_utc": "2026-12-05T20:27:56.156Z",
+            "exit_code": 0,
+            "vulnerabilities": {
+              "info": 0,
+              "low": 0,
+              "moderate": 0,
+              "high": 0,
+              "critical": 0,
+              "total": 0
+            },
+            "raw_json": "frontend-omit-dev.json",
+            "raw_json_sha256": "ea2ebeed22ed5e56e19ea880e6e1ced03e376a82ce5bdeda7d6fd92defdfa531",
+            "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          {
+            "package": "api",
+            "mode": "full",
+            "command": [
+              "npm",
+              "audit",
+              "--json"
+            ],
+            "started_at_utc": "2026-12-05T20:27:56.156Z",
+            "finished_at_utc": "2026-12-05T20:27:56.888Z",
+            "exit_code": 0,
+            "vulnerabilities": {
+              "info": 0,
+              "low": 0,
+              "moderate": 0,
+              "high": 0,
+              "critical": 0,
+              "total": 0
+            },
+            "raw_json": "api-full.json",
+            "raw_json_sha256": "7a53505620772ba36dcb1a46e88b40325f0efc17e00641c0f695e2ebfd474636",
+            "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          {
+            "package": "api",
+            "mode": "omit-dev",
+            "command": [
+              "npm",
+              "audit",
+              "--json",
+              "--omit=dev"
+            ],
+            "started_at_utc": "2026-12-05T20:27:56.888Z",
+            "finished_at_utc": "2026-12-05T20:27:57.716Z",
+            "exit_code": 0,
+            "vulnerabilities": {
+              "info": 0,
+              "low": 0,
+              "moderate": 0,
+              "high": 0,
+              "critical": 0,
+              "total": 0
+            },
+            "raw_json": "api-omit-dev.json",
+            "raw_json_sha256": "7a53505620772ba36dcb1a46e88b40325f0efc17e00641c0f695e2ebfd474636",
+            "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          {
+            "package": "mcp",
+            "mode": "full",
+            "command": [
+              "npm",
+              "audit",
+              "--json"
+            ],
+            "started_at_utc": "2026-12-05T20:27:57.716Z",
+            "finished_at_utc": "2026-12-05T20:27:58.782Z",
+            "exit_code": 0,
+            "vulnerabilities": {
+              "info": 0,
+              "low": 0,
+              "moderate": 0,
+              "high": 0,
+              "critical": 0,
+              "total": 0
+            },
+            "raw_json": "mcp-full.json",
+            "raw_json_sha256": "2519a55b0e4da5d21d33e560be7f424b2d10fc19e840a4c6bd2304014588e11b",
+            "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          {
+            "package": "mcp",
+            "mode": "omit-dev",
+            "command": [
+              "npm",
+              "audit",
+              "--json",
+              "--omit=dev"
+            ],
+            "started_at_utc": "2026-12-05T20:27:58.783Z",
+            "finished_at_utc": "2026-12-05T20:27:59.536Z",
+            "exit_code": 0,
+            "vulnerabilities": {
+              "info": 0,
+              "low": 0,
+              "moderate": 0,
+              "high": 0,
+              "critical": 0,
+              "total": 0
+            },
+            "raw_json": "mcp-omit-dev.json",
+            "raw_json_sha256": "2519a55b0e4da5d21d33e560be7f424b2d10fc19e840a4c6bd2304014588e11b",
+            "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          }
+        ]
+      }
+    }
+  },
+  "browser_projects": [
+    "chromium",
+    "iphone-webkit",
+    "pixel-chromium",
+    "cloud-chromium",
+    "cloud-iphone-webkit"
+  ],
+  "retries": 0,
+  "candidates": {
+    "integration": {
+      "executed_commit": "2476f794b591c98ae84dadbd518941ea6ca9cfa6",
+      "rewritten_source_commit": "784d4b02816f2a36347da3ee64a51329fab9f60e",
+      "source_tree": "c71f99428eae291afbaf482252e281d3ec18d207",
+      "queued_at_utc": "2026-12-05T20:42:32.073114+00:00",
+      "execution_started_at_utc": "2026-12-05T21:26:17Z",
+      "finished_at_utc": "2026-12-05T22:04:34.564188+00:00",
+      "exit_code": 0,
+      "api_passed": 1438,
+      "api_failed": 0,
+      "api_skipped": 0,
+      "mcp_passed": 162,
+      "mcp_files": 9,
+      "frontend_passed": 11371,
+      "frontend_files": 1007,
+      "browser_passed": 314,
+      "browser_skipped": 3,
+      "browser_failed": 0,
+      "browser_flaky": 0,
+      "configured_skips": [
+        "-  107 [iphone-webkit] › e2e/coach-recovery.e2e.mjs:21:1 › a timed-out and then interrupted Coach request saves its plan once, on approval",
+        "-  118 [iphone-webkit] › e2e/labs.e2e.mjs:33:1 › Movement lab: the camera starts on this device and stops again",
+        "-  202 [pixel-chromium] › e2e/coach-recovery.e2e.mjs:21:1 › a timed-out and then interrupted Coach request saves its plan once, on approval"
+      ],
+      "audit_table": [
+        "| Package dir | Shipped: critical / high / moderate / low | Dev only: critical / high / moderate / low |",
+        "|---|---|---|",
+        "| frontend | 0 / 0 / 0 / 0 | 0 / 1 / 2 / 0 |",
+        "| api | 0 / 0 / 0 / 0 | 0 / 0 / 0 / 0 |",
+        "| mcp | 0 / 0 / 0 / 0 | 0 / 0 / 0 / 0 |"
+      ],
+      "audit_findings": [
+        "- frontend: **glob** moderate (dev), fix available: Glob : `ignore` patterns lack the braceExpandMax limit applied to `pattern` (https://github.com/advisories/GHSA-qxr8-q827-836c); Glob: Absolute `ignore` pattern silently bypassed when `root`/`cwd` path contains braces (https://github.com/advisories/GHSA-c6wh-w8c3-cv3g)",
+        "- frontend: **minimatch** moderate (dev), fix available: minimatch has potential denial of service via globparts amplification (https://github.com/advisories/GHSA-g3hv-75wg-m249); minimatch: minimatch.escape() output matches more or less than the literal input (https://github.com/advisories/GHSA-c859-jr93-m5j4)",
+        "- frontend: **tar** high (dev), fix available: node-tar UnpackSync never completes sync-stream extraction after any failing entry (PEND/UNPEND imbalance) (https://github.com/advisories/GHSA-25mm-r35j-6hgm); node-tar: Symlink containment bypass via nested symlink + '..' (lexical linkpath check) (https://github.com/advisories/GHSA-mhqm-9wj8-w7r4)"
+      ],
+      "completed_steps": [
+        "api tests",
+        "coach core loads in plain node",
+        "mcp tests",
+        "mcp loads in plain node",
+        "frontend unit and component tests (the web suite; the native localization check is not part of the web gate)",
+        "fatigue model property probe",
+        "frontend web build",
+        "season clock compiled out of the build",
+        "bundle size budget (local gate; CI reports size only)",
+        "locale packs in sync",
+        "source strings (report only, as in CI)",
+        "catalogue valid",
+        "generated catalogue files current",
+        "media within 180 px (licence)",
+        "community library blocks every catalogue file (licence, by checksum)",
+        "catalogue tests (photo matcher, demo tables, web media staging)",
+        "generated coach assets current",
+        "generated api docs current",
+        "npm dependency audit (requires registry access)",
+        "e2e in real browsers (self-hosted and Cloud, Chromium and WebKit)",
+        "web acceptance gate: green"
+      ],
+      "retained_log": "integration-web-acceptance.log",
+      "log_sha256": "80b88d11bed1a0be616a8559fe17db40d46aba8d083a994cc0c157edd8de8552",
+      "browser_scheduled": 317,
+      "observed_browser_projects": {
+        "chromium": {
+          "passed": 95,
+          "skipped": 0
+        },
+        "cloud-chromium": {
+          "passed": 16,
+          "skipped": 0
+        },
+        "cloud-iphone-webkit": {
+          "passed": 16,
+          "skipped": 0
+        },
+        "iphone-webkit": {
+          "passed": 93,
+          "skipped": 2
+        },
+        "pixel-chromium": {
+          "passed": 94,
+          "skipped": 1
+        }
+      }
+    },
+    "frontend": {
+      "executed_commit": "b9006bdece8b79bc4dabd27b173c7da0ebf3566a",
+      "rewritten_source_commit": "a9d80d2faa2e7bf543559bfa13bb5576c126e9fd",
+      "source_tree": "72db108dd77c8e4a860eed15ae478ec162fb1746",
+      "queued_at_utc": "2026-12-05T20:42:32.081098+00:00",
+      "execution_started_at_utc": "2026-12-05T20:44:13Z",
+      "finished_at_utc": "2026-12-05T21:26:17.628656+00:00",
+      "exit_code": 0,
+      "api_passed": 1438,
+      "api_failed": 0,
+      "api_skipped": 0,
+      "mcp_passed": 162,
+      "mcp_files": 9,
+      "frontend_passed": 11407,
+      "frontend_files": 1014,
+      "browser_passed": 341,
+      "browser_skipped": 3,
+      "browser_failed": 0,
+      "browser_flaky": 0,
+      "configured_skips": [
+        "-  116 [iphone-webkit] › e2e/coach-recovery.e2e.mjs:21:1 › a timed-out and then interrupted Coach request saves its plan once, on approval",
+        "-  127 [iphone-webkit] › e2e/labs.e2e.mjs:33:1 › Movement lab: the camera starts on this device and stops again",
+        "-  220 [pixel-chromium] › e2e/coach-recovery.e2e.mjs:21:1 › a timed-out and then interrupted Coach request saves its plan once, on approval"
+      ],
+      "audit_table": [
+        "| Package dir | Shipped: critical / high / moderate / low | Dev only: critical / high / moderate / low |",
+        "|---|---|---|",
+        "| frontend | 0 / 0 / 0 / 0 | 0 / 1 / 2 / 0 |",
+        "| api | 0 / 0 / 0 / 0 | 0 / 0 / 0 / 0 |",
+        "| mcp | 0 / 0 / 0 / 0 | 0 / 0 / 0 / 0 |"
+      ],
+      "audit_findings": [
+        "- frontend: **glob** moderate (dev), fix available: Glob : `ignore` patterns lack the braceExpandMax limit applied to `pattern` (https://github.com/advisories/GHSA-qxr8-q827-836c); Glob: Absolute `ignore` pattern silently bypassed when `root`/`cwd` path contains braces (https://github.com/advisories/GHSA-c6wh-w8c3-cv3g)",
+        "- frontend: **minimatch** moderate (dev), fix available: minimatch has potential denial of service via globparts amplification (https://github.com/advisories/GHSA-g3hv-75wg-m249); minimatch: minimatch.escape() output matches more or less than the literal input (https://github.com/advisories/GHSA-c859-jr93-m5j4)",
+        "- frontend: **tar** high (dev), fix available: node-tar UnpackSync never completes sync-stream extraction after any failing entry (PEND/UNPEND imbalance) (https://github.com/advisories/GHSA-25mm-r35j-6hgm); node-tar: Symlink containment bypass via nested symlink + '..' (lexical linkpath check) (https://github.com/advisories/GHSA-mhqm-9wj8-w7r4)"
+      ],
+      "completed_steps": [
+        "api tests",
+        "coach core loads in plain node",
+        "mcp tests",
+        "mcp loads in plain node",
+        "frontend unit and component tests (the web suite; the native localization check is not part of the web gate)",
+        "fatigue model property probe",
+        "frontend web build",
+        "season clock compiled out of the build",
+        "bundle size budget (local gate; CI reports size only)",
+        "locale packs in sync",
+        "source strings (report only, as in CI)",
+        "catalogue valid",
+        "generated catalogue files current",
+        "media within 180 px (licence)",
+        "community library blocks every catalogue file (licence, by checksum)",
+        "catalogue tests (photo matcher, demo tables, web media staging)",
+        "generated coach assets current",
+        "generated api docs current",
+        "npm dependency audit (requires registry access)",
+        "e2e in real browsers (self-hosted and Cloud, Chromium and WebKit)",
+        "web acceptance gate: green"
+      ],
+      "retained_log": "frontend-web-acceptance.log",
+      "log_sha256": "43205513c9dd838da6e2a92f0edf040978ddb8a8627b58a84df89a51a4feedc3",
+      "browser_scheduled": 344,
+      "observed_browser_projects": {
+        "chromium": {
+          "passed": 104,
+          "skipped": 0
+        },
+        "cloud-chromium": {
+          "passed": 16,
+          "skipped": 0
+        },
+        "cloud-iphone-webkit": {
+          "passed": 16,
+          "skipped": 0
+        },
+        "iphone-webkit": {
+          "passed": 102,
+          "skipped": 2
+        },
+        "pixel-chromium": {
+          "passed": 103,
+          "skipped": 1
+        }
+      }
+    }
+  },
+  "history_cleanup": {
+    "messages": 9,
+    "path_occurrences": 10,
+    "verification": "Every rewritten commit retains its original tree and ordered mapped parents; publication refs only."
+  },
+  "evidence_boundary": "Executed commits ran the gate. Rewritten source commits have identical trees. Publication heads add documentation only after execution.",
+  "independent_review": "Independent agent review: APPROVE for draft publication; shared import-cleanup increment separately reviewed. Not a hosted, production, physical-device or named Claude Code certification."
+}

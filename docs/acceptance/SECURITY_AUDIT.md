@@ -1,5 +1,9 @@
 # Security and privacy acceptance (draft)
 
+## Final publication checkpoint - 2026-12-05
+
+Current [executed audit and publication checks](FINAL-PUBLICATION-2026-12-05.md#dependency-audit) supersede earlier tooling counts below. Historical deployment observations have not become hosted acceptance.
+
 This record separates synthetic/local checks from public deployment observations. No production writes, credential changes or hosted authenticated tests were made. Never reuse an exposed, revoked or quarantined credential, including for read-only validation.
 
 | Area | Observed evidence | Boundary or next check |
