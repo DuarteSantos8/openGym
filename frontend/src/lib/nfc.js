@@ -96,10 +96,11 @@ const urlOf = rec => {
   } catch { return null }
 }
 
-// opengym://start opened through the OS (appUrlOpen) is lib/widget-links.js's: the widget, Siri and
-// shortcuts, with their own routine ids. Taking it here too would open the preview twice. The same
-// URL read from a sticker (the `open` event, Web NFC) still comes through.
-const widgetOwned = url => /^opengym:\/\/start(?![\w-])/i.test(String(url).trim())
+// The widget, Siri and shortcut links (opengym://start?r=…, ?today=1, ?do=finish) are
+// lib/widget-links.js's, and the OS hands them over twice on Android (appUrlOpen and this plugin's
+// `open`). Taking them here too would open the preview twice, and this side ignores `r`. They never
+// sit on a sticker. The bare opengym://start still starts today's plan here, as it always did.
+export const widgetOwned = url => /^opengym:\/\/start\/?\?/i.test(String(url).trim())
 
 /**
  * Calls `cb(url)` for every link that opened the app or was read from a sticker: the cold start
@@ -114,7 +115,7 @@ export function onTagLink(cb) {
       Promise.resolve(App.addListener('appUrlOpen', e => { if (e?.url && !widgetOwned(e.url)) cb(String(e.url)) })).then(keep)).catch(() => {})
     nfcPlugin().then(w => {
       if (!w || platformNow() !== 'android') return
-      return Promise.resolve(w.p.addListener('open', e => { if (e?.url) cb(String(e.url)) })).then(keep)
+      return Promise.resolve(w.p.addListener('open', e => { if (e?.url && !widgetOwned(e.url)) cb(String(e.url)) })).then(keep)
     }).catch(() => {})
   } else if (webNfc()) {
     // Only with the permission already given: a scan() that would ask has to come from a tap.
