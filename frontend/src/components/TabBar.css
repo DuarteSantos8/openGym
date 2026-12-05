@@ -10,16 +10,24 @@
 
 @media (max-width:999.98px){
   /* The bar keeps its one row of five and its raised Start (FE-3 review): the picker floats in the
-     raised band just past Start's column (Start's column ends at or before 60%), and its bottom
+     raised band just past Start's column, and its bottom
      stays inside the bar's top padding, so it never covers the Library tab's target. */
   /* Keep every tab clear of side safe areas (landscape notch, native insets), picker or not, so the
      picker itself never narrows Start. nav#tabbar: outranks the base bar padding in index.css. */
   nav#tabbar{
-    padding-left:max(6px,env(safe-area-inset-left,0px),var(--native-sal,0px));
-    padding-right:max(6px,env(safe-area-inset-right,0px),var(--native-sar,0px));
+    --tb-pl:max(6px,env(safe-area-inset-left,0px),var(--native-sal,0px));
+    --tb-pr:max(6px,env(safe-area-inset-right,0px),var(--native-sar,0px));
+    --tb-ps:var(--tb-pl);
+    padding-left:var(--tb-pl);padding-right:var(--tb-pr);
   }
+  [dir="rtl"] nav#tabbar{--tb-ps:var(--tb-pr)}
   #tabbar button.start-picker{
-    position:absolute;inset-inline-start:60%;bottom:calc(100% - 6px);z-index:1;
+    /* Start is the third of five equal columns: anchor just past its end, whatever the side insets. */
+    position:absolute;inset-inline-start:calc(var(--tb-ps) + .6 * (100% - var(--tb-pl) - var(--tb-pr)));
+    bottom:calc(100% - 6px);z-index:1;
+    /* Opaque: content scrolling under the raised picker must not show through. */
+    /* Safari 15 has no color-mix: it keeps the plain opaque backdrop. */
+    background:var(--bg-el);background:color-mix(in srgb,var(--acc) 16%,var(--bg-el));
     flex:none;width:44px;height:44px;padding:0;justify-content:center;
     box-shadow:0 0 0 var(--hair) var(--sep-op);
   }

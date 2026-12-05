@@ -7,10 +7,12 @@ const layouts = [
   { width: 320, theme: 'dark', lang: 'en', label: 'Choose a workout', title: 'What are we training?' },
   { width: 390, theme: 'light', lang: 'ar', label: 'اختر تمرينًا', title: 'ماذا سنتمرّن اليوم؟' },
   { width: 320, theme: 'dark', lang: 'fa', label: 'یک تمرین انتخاب کنید', title: 'چه تمرین کنیم؟', sideInset: 24 },
+  // An Android cutout on one side only: the picker must still clear Start's column.
+  { width: 390, theme: 'light', lang: 'en', label: 'Choose a workout', title: 'What are we training?', sideInset: 48, sideInsetEnd: 0 },
   { width: 1100, theme: 'light', lang: 'en', label: 'Choose a workout', title: 'What are we training?' },
 ]
 
-for (const { width, theme, lang, label, title, sideInset = 0 } of layouts) {
+for (const { width, theme, lang, label, title, sideInset = 0, sideInsetEnd = sideInset } of layouts) {
   test.describe(`${width}px ${theme} ${lang}`, () => {
     const screen = { width, height: 844 }
     test.use({ viewport: screen, screen })
@@ -31,14 +33,14 @@ for (const { width, theme, lang, label, title, sideInset = 0 } of layouts) {
       await expect(page.locator('html')).toHaveAttribute('dir', rtl ? 'rtl' : 'ltr')
       await expect(page.locator('html')).toHaveAttribute('data-theme', theme)
 
-      const metrics = await picker.evaluate((button, { rtl, sideInset }) => {
+      const metrics = await picker.evaluate((button, { rtl, sideInset, sideInsetEnd }) => {
         const bar = button.closest('nav')
         const start = bar.querySelector('[data-tour="start"]')
         // Emulate safe-area insets and compare Start with the original five-button layout.
         const style = document.documentElement.style
         style.setProperty('--native-sab', '28px')
         style.setProperty('--native-sal', `${sideInset}px`)
-        style.setProperty('--native-sar', `${sideInset}px`)
+        style.setProperty('--native-sar', `${sideInsetEnd}px`)
         const a = start.getBoundingClientRect()
         const b = button.getBoundingClientRect()
         const barBox = bar.getBoundingClientRect()
@@ -48,7 +50,7 @@ for (const { width, theme, lang, label, title, sideInset = 0 } of layouts) {
             name: control.dataset.tour || control.getAttribute('aria-label'),
             width: r.width, height: r.height,
             reachable: control.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2)),
-            withinSafeArea: r.left >= sideInset && r.right <= innerWidth - sideInset && r.top >= 0 && r.bottom <= innerHeight - 28,
+            withinSafeArea: r.left >= sideInset && r.right <= innerWidth - sideInsetEnd && r.top >= 0 && r.bottom <= innerHeight - 28,
           }
         })
         button.style.display = 'none'
@@ -66,7 +68,7 @@ for (const { width, theme, lang, label, title, sideInset = 0 } of layouts) {
             : rtl ? b.right <= a.left + 1 : b.left >= a.right - 1,
           transition: getComputedStyle(button).transitionDuration,
         }
-      }, { rtl, sideInset })
+      }, { rtl, sideInset, sideInsetEnd })
       expect(metrics.targets).toHaveLength(6)
       for (const target of metrics.targets) {
         expect(target.width, target.name).toBeGreaterThanOrEqual(44)
@@ -80,6 +82,16 @@ for (const { width, theme, lang, label, title, sideInset = 0 } of layouts) {
       expect(Math.abs(metrics.startTopDelta)).toBeLessThanOrEqual(1)
 
       expect(metrics.besideStart).toBe(true)
+      if (width < 1000) {
+        // Page content ends at --tabbar-height above the bottom: the raised picker must sit inside it.
+        await expect.poll(() => picker.evaluate(button => button.getBoundingClientRect().top
+          - (innerHeight - parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--tabbar-height'))))).toBeGreaterThanOrEqual(-1)
+        // Content scrolling under it must not show through.
+        // rgba(r, g, b, a) or color(srgb r g b / a): no alpha part means opaque. Alpha 0 (no fill) fails too.
+        const fill = await picker.evaluate(button => getComputedStyle(button).backgroundColor)
+        const alpha = fill.match(/^rgba\(.*,\s*([\d.]+)\)$/) || fill.match(/\/\s*([\d.]+)\s*\)$/)
+        expect(alpha ? Number(alpha[1]) : 1, fill).toBe(1)
+      }
       expect(metrics.transition).toBe('0s')
 
       const sheet = page.getByRole('dialog', { name: title, exact: true })

@@ -36,6 +36,7 @@ export default function TabBar({ onStart, onPick }) {
   const user = useStore(s => s.user)
   const isGuest = useStore(s => s.isGuest())
   const shown = !!user || isGuest
+  const canPick = !S.active && !!onPick
   useEffect(() => {
     const el = bar.current
     if (!shown || !el) return undefined
@@ -43,7 +44,9 @@ export default function TabBar({ onStart, onPick }) {
     const measure = () => {
       const box = el.getBoundingClientRect()
       const start = el.querySelector('.start').getBoundingClientRect()
-      const height = box.bottom - Math.min(box.top, start.top)
+      // The raised Start and the workout picker above it both sit over the page, so both count.
+      const picker = el.querySelector('.start-picker')?.getBoundingClientRect()
+      const height = box.bottom - Math.min(box.top, start.top, picker?.height ? picker.top : Infinity)
       // The rendered height already includes the safe-area padding. Only replace the fallback
       // once there is a real box, so a hidden first render cannot collapse the page offset.
       if (height > 0) root.style.setProperty('--tabbar-height', height + 'px')
@@ -57,7 +60,8 @@ export default function TabBar({ onStart, onPick }) {
       window.removeEventListener('resize', measure)
       root.style.removeProperty('--tabbar-height')
     }
-  }, [shown])
+    // The picker comes and goes without resizing the bar, so its presence re-measures too.
+  }, [shown, canPick])
   // With the connection banner switched off, a sync problem shows as a dot on Today (the /home
   // route), the tab Settings lives under (#369, #330).
   const trouble = useConnectionTrouble()
@@ -76,7 +80,6 @@ export default function TabBar({ onStart, onPick }) {
   }
 
   const running = !!S.active && cur !== 'workout' && !S.active.editingWorkoutId && !S.active.backfill && S.active.start > 0
-  const canPick = !S.active && !!onPick
   const pickLabel = canPick ? t('Choose a workout') : undefined
   const startWorkout = () => {
     // The press was held: the picker is open already, and this click is its release.
