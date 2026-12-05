@@ -26,6 +26,7 @@ import { StreakCard } from '../components/Streak.jsx'
 import { ChallengesStatsCard } from '../components/Challenges.jsx'
 import { wrappedYears } from '../lib/wrapped.js'
 import { openWrapped, openMonthStory } from '../lib/wrapped-ui.js'
+import { useStatsPick } from '../lib/stats-pick.ts'
 import DailyFormCard from '../components/DailyFormCard.jsx'
 import { offeredMonth, monthLabel } from '../lib/month-story.js'
 import { streakInfo } from '../lib/streak.js'
@@ -606,13 +607,20 @@ export default function Stats() {
     const frame = window.requestAnimationFrame(() => document.getElementById('weekly-volume')?.scrollIntoView?.({ block: 'start', behavior: 'smooth' }))
     return () => window.cancelAnimationFrame(frame)
   }, []) // eslint-disable-line react-hooks/exhaustive-deps
-  const [exId, setExId] = useState(null)
-  const [exMetric, setExMetric] = useState('top')
+  // Which exercise, chart and period the Exercise progress card shows. Held outside the screen
+  // (lib/stats-pick.ts) so they survive leaving Stats and coming back.
+  const exId = useStatsPick(s => s.id)
+  const exMetric = useStatsPick(s => s.metric)
   // What the Body weight view measures the lift by: 'e1rm' (default) or the heaviest set.
-  const [relBasis, setRelBasis] = useState('e1rm')
+  const relBasis = useStatsPick(s => s.basis)
   // Exercise progress over a date range (issue #511), All by default. Only the chart follows it:
   // "Best:" and the recent sessions under it stay all-time.
-  const [exRange, setExRange] = useState(0)
+  const exRange = useStatsPick(s => s.range)
+  const pickEx = useStatsPick(s => s.pick)
+  const setExId = id => pickEx({ id })
+  const setExMetric = metric => pickEx({ metric })
+  const setRelBasis = basis => pickEx({ basis })
+  const setExRange = range => pickEx({ range })
   const exFrom = useMemo(() => rangeStart(exRange), [exRange])
   const inExRange = p => p.t >= exFrom
   const now = Date.now()
