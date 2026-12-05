@@ -25,7 +25,7 @@ import { programmesOf, programmeStatus, programmeRoutineIds } from '../../fronte
 import { readingsOf, dailyModeOf } from '../../frontend/src/lib/weigh-ins.js'
 import { setVideosOf, setVideoCount } from '../../frontend/src/lib/set-videos.js'
 import { MEASUREMENT_FIELDS, MEASUREMENT_KEYS, builtinUnit, normalizeMeasurementsState, sameMeasurementKind } from '../../frontend/src/lib/measurements.js'
-import { routineNoteOf } from '../../frontend/src/lib/routine-note.js'
+import { routineNoteOf } from '../../frontend/src/lib/routine-note.ts'
 import { t } from './i18n.js'
 
 /* ---------- helpers ---------- */

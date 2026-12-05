@@ -17,7 +17,7 @@ import { fromSpeed, speedUnitOf } from './speed.js'
 import { clampIncline, inclineFits } from './incline.js'
 import { POLICIES_FOR, policyFor, profileRule } from './progression.js'
 import { normalizeRepRange } from './rep-range.js'
-import { cleanRoutineNote } from './routine-note.js'
+import { cleanRoutineNote } from './routine-note.ts'
 import { bandsOf, usesBands, MAX_SET_BANDS } from './bands.js'
 
 const LB_TO_KG = 0.45359237

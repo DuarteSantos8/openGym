@@ -96,6 +96,7 @@ export interface Routine {
   ex: RoutineSlot[]
   /** Plan's folder for it (a block, a goal, or Archive). */
   folder?: string | null
+  note?: string
   [key: string]: unknown
 }
 

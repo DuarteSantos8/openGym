@@ -29,7 +29,7 @@ import { POLICIES_FOR, POLICY_NAME, POLICY_DESC, profileRule } from '../lib/prog
 import BodyMap from '../components/BodyMap.jsx'
 import { loadOfRoutine, rankOf, MUSCLE_NAME } from '../lib/muscles.js'
 import { viewTarget, exUnitOf } from '../lib/ex-unit.js'
-import { ROUTINE_NOTE_MAX, cleanRoutineNote, routineNoteOf } from '../lib/routine-note.js'
+import { ROUTINE_NOTE_MAX, cleanRoutineNote, routineNoteOf } from '../lib/routine-note.ts'
 import { HOLD_MS, SLOP, FLIP_MS, SLIDE_MS, EASE } from '../lib/use-list-reorder.js'
 import { vibrate } from '../lib/sound.js'
 import { scrollHostFor, autoScrollStep } from '../lib/drag-scroll.js'

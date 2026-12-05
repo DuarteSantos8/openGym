@@ -133,12 +133,14 @@ describe.skipIf(!HAVE_API)('MCP over HTTP with scoped tokens', () => {
     expect(names).toEqual(expect.arrayContaining(['create_routine', 'update_routine', 'delete_routine', 'list_routines']))
     expect(names).not.toContain('log_workout')
 
-    const made = await call(client, 'create_routine', { name: 'Legs', exercises: [{ exercise: 'squat', sets: 5, reps: 5, weight: 100 }, { exercise: 'plank', seconds: 60 }], weekdays: ['thursday'] })
+    const made = await call(client, 'create_routine', { name: 'Legs', note: 'Max 75 min.', exercises: [{ exercise: 'squat', sets: 5, reps: 5, weight: 100 }, { exercise: 'plank', seconds: 60 }], weekdays: ['thursday'] })
     expect(made.saved).toBe(true)
     const id = made.routine.id
+    expect(made.routine.routine_note).toBe('Max 75 min.')
     expect(made.routine.weekdays).toEqual(['thursday'])
     let S = stored(A)
     expect(S.routines.map(r => r.name)).toEqual(['Ana push', 'Legs'])
+    expect(S.routines.find(r => r.id === id).note).toBe('Max 75 min.')
     expect(S.week[4]).toEqual([id])
     expect(S.coach.chat[0].text).toBe('private')
     expect(S.workouts).toHaveLength(1)
@@ -156,7 +158,11 @@ describe.skipIf(!HAVE_API)('MCP over HTTP with scoped tokens', () => {
     expect(ok.saved).toBe(true)
     expect(stored(A).routines[0].ex[0]).toMatchObject({ id: '0025', sets: 5, reps: 5, weight: 100, restSec: 180 })
 
-    const del = await call(client, 'delete_routine', { routine_id: id, confirm: true, expected_revision: ok.revision })
+    const cleared = await call(client, 'update_routine', { routine_id: id, note: '', expected_revision: ok.revision })
+    expect(cleared.saved).toBe(true)
+    expect(stored(A).routines.find(r => r.id === id).note).toBeUndefined()
+
+    const del = await call(client, 'delete_routine', { routine_id: id, confirm: true, expected_revision: cleared.revision })
     expect(del.saved).toBe(true)
     S = stored(A)
     expect(S.routines.map(r => r.id)).toEqual(['r1'])

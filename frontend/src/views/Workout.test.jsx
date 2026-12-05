@@ -4175,5 +4175,15 @@ describe('routine note at the top of the workout', () => {
     await mount([exercise('plain-bench', [false])], 0, { routines: [rt('A', 'Push', 'x')], active: { routineId: 'A', backfill: true } })
     expect(cards()).toHaveLength(1)
   })
+  it('keeps the note in view when opening list or compact view at the first exercise', async () => {
+    for (const workoutView of ['list', 'compact']) {
+      mocks.scrollCalls.length = 0
+      await mount([exercise('plain-bench', [false]), exercise('plain-row', [false])], 0, { workoutView, routines: [rt('A', 'Push', 'Max 75 min.')], active: { routineId: 'A', workoutView } })
+      await flushFrame()
+      expect(cards()).toHaveLength(1)
+      expect(mocks.scrollCalls).toHaveLength(0)
+      await unmount()
+    }
+  })
 })
 

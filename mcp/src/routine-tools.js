@@ -12,11 +12,11 @@ import crypto from 'node:crypto'
 import { z } from 'zod'
 import { getRoutine } from './tools.js'
 import { localUid, invalidate, withProfile, currentProfile } from './state.js'
-import { apiConfig, apiFetch, profilePaths } from './api-client.js'
+import { apiConfig, apiFetch, isScoped, profilePaths } from './api-client.js'
 import { savesOf, WRITE_LIMIT } from './write-tools.js'
 import { createRoutine, updateRoutine, removeRoutine, routineWeekdays, ROUTINE_LIMITS, WEEKDAYS, POLICY_INPUTS } from '../../frontend/src/lib/routine-write.js'
 import { stampChange } from '../../frontend/src/lib/sync-merge.js'
-import { ROUTINE_NOTE_MAX } from '../../frontend/src/lib/routine-note.js'
+import { ROUTINE_NOTE_MAX } from '../../frontend/src/lib/routine-note.ts'
 import { POLICIES_FOR } from '../../frontend/src/lib/progression.js'
 
 const MAX_ATTEMPTS = 3
@@ -28,6 +28,7 @@ const fail = (code, message) => Object.assign(new Error(message), { code })
  */
 async function writePlan({ change, exact = null, dryRun = false, env, fetchImpl, view }) {
   const cfg = apiConfig(env)
+  const scoped = isScoped(cfg.token)
   const opts = fetchImpl ? { fetchImpl } : {}
   const paths = profilePaths(cfg)
   const now = Date.now()
@@ -53,10 +54,15 @@ async function writePlan({ change, exact = null, dryRun = false, env, fetchImpl,
     const out = change(S)
     if (out.problems) return { saved: false, problems: out.problems, next: 'Nothing was saved. Settle these with the user (pick a candidate id, fix a number) and call again.' }
     const shown = view(S, out)
-    // Stamped like the app does: unstamped, the server restores any key the write dropped (a cleared note).
-    if (!dryRun) S._ts = stampChange(doc, S, Date.now())
+    // Stamped like the app does: unstamped, the server restores any key the write dropped unless `_f` stamps the removal.
+    // Scoped tokens (`ogt_`, `/api/token/data`) forbid top-level `deleted`/`edited` and always run unstamped on the server,
+    // while keeping per-routine `_f` stamps so a cleared `note` stays cleared.
+    if (!dryRun) {
+      S._ts = stampChange(doc, S, Date.now())
+      if (scoped) { delete S.deleted; delete S.edited }
+    }
     if (dryRun) return { saved: false, dry_run: true, would_save: shown, revision: rev }
-    const put = await apiFetch(cfg, paths.data, { ...opts, method: 'PUT', body: { state: S, stamped: true, baseRev: rev, ...(typeof got.body.wid === 'string' ? { baseWid: got.body.wid } : typeof doc._wid === 'string' ? { baseWid: doc._wid } : {}) } })
+    const put = await apiFetch(cfg, paths.data, { ...opts, method: 'PUT', body: { state: S, ...(scoped ? {} : { stamped: true }), baseRev: rev, ...(typeof got.body.wid === 'string' ? { baseWid: got.body.wid } : typeof doc._wid === 'string' ? { baseWid: doc._wid } : {}) } })
     if (put.status !== 409) {
       invalidate()
       saves.push(now)

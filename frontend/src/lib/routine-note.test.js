@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { ROUTINE_NOTE_MAX, cleanRoutineNote, routineNoteOf, sessionRoutineNotes } from './routine-note.js'
+import { ROUTINE_NOTE_MAX, cleanRoutineNote, routineNoteOf, sessionRoutineNotes } from './routine-note.ts'
 
 describe('routine note', () => {
   it('keeps line breaks, strips control characters, trims, caps', () => {

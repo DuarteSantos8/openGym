@@ -98,7 +98,7 @@ import { tempoOf, normalizeTempo, guideReps } from '../lib/tempo.js'
 import { usesBands, setBandsOf, toggleSetBand } from '../lib/bands.js'
 import { BandChips } from '../components/Bands.jsx'
 import { isoDir } from '../lib/bidi.js'
-import { sessionRoutineNotes } from '../lib/routine-note.js'
+import { sessionRoutineNotes } from '../lib/routine-note.ts'
 
 // How long after a key starts a hold the same key is not yet its "Done" (#133). A USB button
 // that bounces, or a double press, sends two presses a moment apart: the first starts the hold,
@@ -1613,7 +1613,7 @@ function ActiveWorkout() {
   }, [listMode, A.id])
 
   useEffect(() => {
-    if (!listMode) return
+    if (!listMode || unitIdx <= 0) return
     const schedule = callback => window.requestAnimationFrame
       ? window.requestAnimationFrame(callback)
       : window.setTimeout(callback, 0)
