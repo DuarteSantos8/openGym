@@ -439,12 +439,9 @@ function Schedule({ S, update, nav, mode }) {
 
     {/* A queue payload that arrived unusable: a fix-up, shown whichever way you train. Giving it
         up also gives up S.scheduleMode='rotation', or the loop would sit there with no queue. */}
-    {recovery && <div className="empty">
-      {t('This rotation couldn’t be read. Another device may have written it.')}
-      <div style={{ marginTop: 10 }}>
-        <Button size="sm" variant="tinted" aria-label={t('Discard it')} onClick={() => update(s => { s.queue = null; s.scheduleMode = 'week' })}>{t('Discard it')}</Button>
-      </div>
-    </div>}
+    {recovery && <EmptyState text={t('This rotation couldn’t be read. Another device may have written it.')}>
+      <Button size="sm" variant="tinted" aria-label={t('Discard it')} onClick={() => update(s => { s.queue = null; s.scheduleMode = 'week' })}>{t('Discard it')}</Button>
+    </EmptyState>}
 
     {mode === 'week' ? <>
       <h4 className="sec">{t('This week')}</h4>

@@ -35,6 +35,7 @@ import { supersetMeta } from '../lib/superset-meta.js'
 import { circuitOf } from '../lib/circuit.js'
 import { circuitLine } from '../lib/circuit-copy.js'
 import CircuitCard from '../components/CircuitCard.jsx'
+import EmptyState from '../components/EmptyState.jsx'
 import { useCircuit } from '../store/useCircuit.js'
 import WorkoutThumb, { hasWorkoutMedia } from '../components/WorkoutThumb.jsx'
 import { workoutSettingsSheet } from '../components/WorkoutSettingsSheet.jsx'
@@ -2955,7 +2956,9 @@ function ActiveWorkout() {
         <ExerciseBlock entryIdx={cur} onPairPrev={onPairPrev} onPairNext={onPairNext} {...blockProps(cur)} />
       )}
       </SwipeCards>
-    </>) : <div className="empty"><div className="ico"><Icon name="shuffle" /></div>{t('Freestyle workout. Add your first exercise and off you go.')}</div>}
+    </>) : <EmptyState icon="shuffle" text={t('Freestyle workouts count like any other: pick the exercises as you go.')}>
+      <Button variant="tinted" icon="plusCircle" onClick={addExercise}>{t('Add exercise')}</Button>
+    </EmptyState>}
 
     <div style={{ height: 12 }} />
     {/* Up next (redesign step 3): what the next page holds, one tap to it. */}

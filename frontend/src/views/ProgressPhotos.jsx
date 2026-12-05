@@ -36,6 +36,7 @@ import { CustomThumb, MediaView, useMediaUrl } from '../components/CustomMedia.j
 import { Button } from '../components/ui.jsx'
 import DateField, { datePickerSheet } from '../components/DateField.jsx'
 import Icon from '../components/Icon.jsx'
+import EmptyState from '../components/EmptyState.jsx'
 import Heatmap from '../components/Heatmap.jsx'
 import PhotoCamera from '../components/PhotoCamera.jsx'
 import PhotoCompare from '../components/PhotoCompare.jsx'
@@ -330,9 +331,9 @@ export default function ProgressPhotos() {
     </div>}
 
     {!photos.length
-      ? <div className="empty"><div className="ico"><Icon name="image" /></div>
-          {t('No progress photos yet. Take one now, or add one for any day before.')}
-        </div>
+      ? <EmptyState icon="image" text={t('No progress photos yet. Take one now, or add one for any day before.')}>
+          <Button variant="primary" icon="camera" disabled={!canAdd || busy} onClick={openCamera}>{t('Take photo')}</Button>
+        </EmptyState>
       : <div ref={listRef}>{months.map(g => (
         <section key={g.month} className="pp-month">
           <h4 className="sec">{monthTitle(g.month)}</h4>

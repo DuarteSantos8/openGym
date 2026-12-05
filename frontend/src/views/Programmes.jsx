@@ -234,7 +234,9 @@ export function ProgrammeEdit() {
   const p = programmeById(S, id)
   if (!p) return <div className="narrow"><div className="hdr">
     <button className="iconbtn" data-back="/plan/programmes" onClick={() => nav('/plan/programmes')} aria-label={t('Programmes')}><Icon name="chevronLeft" /></button>
-  </div><div className="empty">{t('This programme is gone.')}</div></div>
+  </div><EmptyState icon="clipboard" text={t('This programme is gone.')}>
+    <Button variant="tinted" icon="chevronLeft" onClick={() => nav('/plan/programmes')}>{t('Back to programmes')}</Button>
+  </EmptyState></div>
   const st = programmeStatus(S)
   const running = st?.programme.id === id
   const edit = fn => update(s => { const cur = programmeById(s, id); if (cur) saveProgramme(s, fn(cur)) })
