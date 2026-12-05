@@ -1,5 +1,18 @@
 // Japanese UI strings. Keys are the English source strings (see lib/i18n.js).
 export default {
+  // --- Liquid Glass G9: the Glass effect switch ---
+  "Glass effect": "ガラス効果",
+  "See-through bars and sheets. Off, they are solid.": "バーやシートが透けて見えます。オフにすると不透明になります。",
+  // --- Liquid Glass G2: rest timer in the tab bar ---
+  "−15 s": "−15秒",
+  "{0} past zero": "ゼロから{0}超過",
+  "Rest over": "休憩終了",
+  // --- Liquid Glass G1: floating tab bar ---
+  "Sections": "セクション",
+  "More sections": "その他のセクション",
+  "Choose routine": "ルーティンを選ぶ",
+  "{0}, show all tabs": "{0}、すべてのタブを表示",
+  "Resume workout, {0} elapsed": "トレーニングを再開、{0}経過",
   // --- What's new after an update, and the update nudge ---
   "New in {0}": "{0}の新機能",
   "Shake your phone in December and the snow goes wild, like a snow globe.": "12月にスマホを振ると、スノードームのように雪が舞い上がります。",
