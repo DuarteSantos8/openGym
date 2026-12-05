@@ -1,5 +1,10 @@
 // Czech UI strings. Keys are the English source strings (see lib/i18n.js).
 export default {
+  // --- Settings → Workout, Fine-tuning and Plan headings (#1105) ---
+  "Starting": "Zahájení",
+  "Workout screen": "Obrazovka tréninku",
+  "Training rules": "Pravidla tréninku",
+  "Timed sets": "Časované série",
   // --- What's new after an update, and the update nudge ---
   "New in {0}": "Novinky ve {0}",
   "Shake your phone in December and the snow goes wild, like a snow globe.": "Zatřes v prosinci telefonem a sníh se rozběsní jako ve sněžítku.",
@@ -793,6 +798,7 @@ export default {
   'The screen stays on while a workout is running, so you don’t have to unlock your phone between sets.': 'Obrazovka zůstane během tréninku zapnutá, takže mezi sériemi nemusíš odemykat telefon.',
   'Weight unit': 'Jednotka váhy',
   'Speed unit': 'Jednotka rychlosti',
+  'Units': 'Jednotky',
   'Week starts on': 'První den týdne',
   'Weight decimals': 'Desetinná místa u váhy',
   'How precisely weights are shown.': 'Jak přesně se zobrazuje váha.',
@@ -5344,7 +5350,7 @@ export default {
   // --- session builder, ladders, deload weeks, streak levels (gm-builder-146) ---
   "+ Mini-set": "+ Minisérie",
   "A classic for {0}": "Klasika na {0}",
-  "A day note saying sick, travelling or injured keeps the streak going, this many weeks a year.": "Poznámka ke dni „nemoc“, „cesta“ nebo „zranění“ udrží sérii, tolik týdnů za rok.",
+  "How many weeks a year a sick, travel or injured day note can save your streak.": "Kolik týdnů za rok může poznámka ke dni „nemoc“, „cesta“ nebo „zranění“ zachránit sérii.",
   "A ladder needs at least two rungs.": "Žebřík potřebuje aspoň dvě příčky.",
   "A lighter week might do more than a harder one.": "Lehčí týden ti může dát víc než těžší.",
   "A lighter week on a rhythm, no programme needed.": "Lehčí týden v pravidelném rytmu, bez programu.",

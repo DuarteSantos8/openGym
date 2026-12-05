@@ -1,5 +1,12 @@
 // Japanese UI strings. Keys are the English source strings (see lib/i18n.js).
 export default {
+  // --- Settings tidy: Units & language ---
+  "Units": "単位",
+  // --- Settings tidy: Workout headings ---
+  "Starting": "開始",
+  "Workout screen": "トレーニング画面",
+  "Training rules": "トレーニングのルール",
+  "Timed sets": "時間で行うセット",
   // --- What's new after an update, and the update nudge ---
   "New in {0}": "{0}の新機能",
   "Shake your phone in December and the snow goes wild, like a snow globe.": "12月にスマホを振ると、スノードームのように雪が舞い上がります。",
@@ -5319,7 +5326,7 @@ export default {
   "Your check-in is due. A few numbers, two minutes, then on with your day.": "チェックインの時間です。数値をいくつか入力するだけ、2分で終わります。",
   "+ Mini-set": "+ ミニセット",
   "A classic for {0}": "{0}の定番",
-  "A day note saying sick, travelling or injured keeps the streak going, this many weeks a year.": "体調不良、移動、けがのメモを残すと、年にこの週数まで連続記録が途切れません。",
+  "How many weeks a year a sick, travel or injured day note can save your streak.": "体調不良、移動、けがの日のメモで、年に何週まで連続記録を守れるか。",
   "A ladder needs at least two rungs.": "ラダーには少なくとも2段が必要です。",
   "A lighter week might do more than a harder one.": "軽めの週のほうが、ハードな週より効果的なこともあります。",
   "A lighter week on a rhythm, no programme needed.": "プログラム不要で、リズムに合わせて軽めの週を。",
