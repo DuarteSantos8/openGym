@@ -165,9 +165,13 @@ Sent when what a receiver gets changes for a workout already sent: a set's weigh
 corrected, a set added or removed, its note, name or times edited, an exercise in it renamed. A
 change that leaves this payload as it was (a set that is not done, the app's own bookkeeping)
 sends nothing. A deleted workout that comes back (Undo, or another device putting it back) is sent
-as `workout.updated` too, and so is a finished workout reopened and finished again. Only workouts from the last seven days, and only changes made after you
-added the webhook. That can include a workout from just before then that you never got: treat an
-update for an `id` you do not know as a new workout.
+as `workout.updated` too. So is a finished workout reopened and finished again, to a webhook that
+also takes `workout.finished`: the server knows it is the same workout from that earlier delivery.
+Finishing it again sends no second `workout.pr`; the update's `records` lists what it set. Only
+workouts from the last seven days, and only changes made after you added the webhook. A workout
+whose date is moved back out of those seven days is sent once more, with its new date. That can
+include a workout from just before then that you never got: treat an update for an `id` you do
+not know as a new workout.
 
 Several quick edits can be several deliveries. A newer version replaces one still waiting to be
 sent or retried, but a delivery that was already on its way can still arrive after a newer one.

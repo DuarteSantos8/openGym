@@ -14,10 +14,16 @@
  *                     alone (`_ts`, `_f`) or a set that is not done changes nothing a receiver
  *                     sees, so it is no update. A workout that was deleted and is back (Undo, or
  *                     the sync putting it back) is one too: its workout.finished went out before
- *   workout.deleted   a workout the old document had, gone from the new one with a deletion on
- *                     record (`deleted.workouts`), or taken by a newer "Reset everything"
- *                     (`resetAt` moved; it records what it wiped in `resetIds`, not `deleted`);
- *                     merely missing, from a partial document, is not
+ *   workout.deleted   a workout the old document had, gone from the new one with a deletion this
+ *                     write recorded (a `deleted.workouts` stamp that is positive and new or
+ *                     changed), or taken by a newer "Reset everything" (`resetAt` moved; it
+ *                     records what it wiped in `resetIds`, not `deleted`). Merely missing, from a
+ *                     partial document, is not, and neither is a workout Reopen took out of the
+ *                     log: deletion records never shrink (sync-stamps.js), so the stamp of an
+ *                     earlier deletion it was brought back from (Undo) is still there
+ *
+ * A workout whose new time is outside the window but whose old one was inside (its date moved
+ * back) still gets its update: the receiver has it on the old date otherwise.
  *
  * Updates and deletions are per revision: their entity carries the write's `revision`, which the
  * hub takes from the server clock and never lets go back, so each version goes out once and a
@@ -60,6 +66,12 @@ const recent = (at, now) => !!at && now - at <= RECENT_MS && at - now <= 86400_0
 const isMap = v => !!v && typeof v === 'object' && !Array.isArray(v);
 const deletedWorkouts = doc => (isMap(doc?.deleted) && isMap(doc.deleted.workouts) ? doc.deleted.workouts : {});
 const has = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
+// A deletion this write recorded: a positive stamp (an add-back is negative) that the old document
+// did not have. A stamp left over from an earlier deletion, which never goes away, is not one.
+const newlyDeleted = (prevDel, nextDel, id) => {
+  const at = Number(nextDel[id]) || 0;
+  return at > 0 && at !== (Number(prevDel[id]) || 0);
+};
 
 const byTime = (x, y) => x.at - y.at;
 
@@ -95,11 +107,14 @@ export function detectEvents(prev, next, { now = Date.now(), active = null, revi
     const id = String(w.id);
     nextIds.add(id);
     const at = workoutTime(w);
-    if (!recent(at, now)) continue;
+    const old = prevById.get(id);
+    // A known workout counts while either its old or its new time is recent: one moved back out
+    // of the window is corrected once, not left on its old date.
+    if (!recent(at, now) && !(old && recent(workoutTime(old), now))) continue;
     const entity = id.slice(0, 80);
-    if (before.has(id)) {
+    if (old) {
       // Each side's names from its own document: a renamed custom exercise is a change.
-      if (JSON.stringify(workoutPayload(prevById.get(id), prev)) !== JSON.stringify(workoutPayload(w, next))) {
+      if (JSON.stringify(workoutPayload(old, prev)) !== JSON.stringify(workoutPayload(w, next))) {
         out.push({ type: 'workout.updated', entity: `${entity}:r${rev}`, at, createdAt: now, revision: rev, data: w });
       }
       continue;
@@ -114,7 +129,7 @@ export function detectEvents(prev, next, { now = Date.now(), active = null, revi
   const nowDeleted = deletedWorkouts(next);
   const reset = (num(next?.resetAt) || 0) > (num(prev?.resetAt) || 0);
   for (const [id, w] of prevById) {
-    if (nextIds.has(id) || !(reset || has(nowDeleted, id))) continue;
+    if (nextIds.has(id) || !(reset || newlyDeleted(wasDeleted, nowDeleted, id))) continue;
     const at = workoutTime(w);
     if (!recent(at, now)) continue;
     out.push({ type: 'workout.deleted', entity: `${id.slice(0, 80)}:r${rev}`, at, createdAt: now, revision: rev, data: w });

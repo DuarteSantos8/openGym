@@ -394,6 +394,14 @@ test('workout.updated: a logged workout whose delivered content changed, once pe
   // Editing old history is not news.
   const old = (rev, w) => ({ _rev: rev, workouts: [W('o1', RECENT_MS + 86400_000, ex(w))] });
   assert.deepEqual(ids(atRev(old(1, 60), old(2, 65), { now: NOW })), []);
+  // A recent workout whose date is corrected to two weeks ago: one update with the new date, so the
+  // receiver does not keep it on the old one. After that it is old history.
+  const twoWeeks = NOW - 14 * 86400_000;
+  const redated = rev => ({ unit: 'kg', _rev: rev, workouts: [W('w1', 3600_000, { ...ex(62.5), d: '2026-10-06', start: twoWeeks - 3600_000, end: twoWeeks })] });
+  evs = atRev(b, redated(9), { now: NOW });
+  assert.deepEqual(ids(evs), ['workout.updated:w1:r9']);
+  assert.equal(eventData(evs[0], redated(9)).workout.date, '2026-10-06');
+  assert.deepEqual(ids(atRev(redated(9), redated(10), { now: NOW })), []);
   // A new workout is still finished, never updated.
   assert.deepEqual(ids(atRev({ _rev: 1, workouts: [] }, v(2), { now: NOW })), ['workout.finished:w1']);
 });
@@ -412,8 +420,14 @@ test('workout.deleted, and a deleted workout that comes back is an update', () =
   evs = atRev(gone(5), there(6, { deleted: tomb }), { now: NOW });
   assert.deepEqual(ids(evs), ['workout.updated:w1:r6']);
   assert.equal(eventData(evs[0], there(6)).workout.revision, 6);
-  // Deleted again: sent again.
-  assert.deepEqual(ids(atRev(there(6, { deleted: tomb }), gone(7), { now: NOW })), ['workout.deleted:w1:r7']);
+  // Deleted again (a newer stamp): sent again.
+  const again = { unit: 'kg', _rev: 7, workouts: [], deleted: { workouts: { w1: NOW - 10 } } };
+  assert.deepEqual(ids(atRev(there(6, { deleted: tomb }), again, { now: NOW })), ['workout.deleted:w1:r7']);
+  // Brought back, then taken out of the log by Reopen with no new deletion: the old stamp (or the
+  // add-back's negative one) never goes away, and it is no deletion.
+  const back = { workouts: { w1: -(NOW - 500) } };
+  assert.deepEqual(ids(atRev(there(8, { deleted: back }), { unit: 'kg', _rev: 9, workouts: [], deleted: back }, { now: NOW })), []);
+  assert.deepEqual(ids(atRev(there(8, { deleted: tomb }), { unit: 'kg', _rev: 9, workouts: [], deleted: tomb }, { now: NOW })), []);
   // An old workout deleted is not news.
   const oldW = rev => ({ _rev: rev, workouts: [W('o1', RECENT_MS + 86400_000)] });
   assert.deepEqual(ids(atRev(oldW(1), { _rev: 2, workouts: [], deleted: { workouts: { o1: NOW } } }, { now: NOW })), []);

@@ -290,6 +290,8 @@ export function createIntegrations({ dataDir, secret, env = process.env, now = D
           // A workout finished again under an id this connection was already sent: Reopen
           // (applyReopen) takes the saved one out of the log with no deletion on record, so it
           // looks new. To a receiver that takes updates it is the next version of that workout.
+          // Only the earlier finished delivery says so: a webhook that takes updates but not
+          // workout.finished cannot be told this from a new workout (docs/INTEGRATIONS.md).
           if (send(c, ev) === 'duplicate' && ev.type === 'workout.finished' && c.events.includes('workout.updated')) {
             send(c, { ...ev, type: 'workout.updated', entity: `${ev.entity}:r${ev.revision}`, createdAt: now() });
           }
