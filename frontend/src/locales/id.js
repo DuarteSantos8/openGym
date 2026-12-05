@@ -6194,6 +6194,7 @@ export default {
   "Measured in {0}: only g or mL can go into the diary.": "Diukur dalam {0}: hanya g atau mL yang bisa masuk ke catatan.",
   "Model: Z-Anatomy (CC BY-SA 4.0), from BodyParts3D © The Database Center for Life Science (CC BY-SA 2.1 Japan); simplified for this app. Not a diagnostic tool.": "Model: Z-Anatomy (CC BY-SA 4.0), dari BodyParts3D © The Database Center for Life Science (CC BY-SA 2.1 Japan); disederhanakan untuk aplikasi ini. Bukan alat diagnosis.",
   "More ways to train.": "Lebih banyak cara berlatih.",
+  "More ways to train": "Lebih banyak cara berlatih",
   "Movement lab": "Lab gerakan",
   "Movement · on this device": "Gerakan · di perangkat ini",
   "Muscles and how much this window trained them": "Otot dan seberapa banyak periode ini melatihnya",

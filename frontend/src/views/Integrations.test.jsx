@@ -84,6 +84,14 @@ const type = (input, v) => act(() => {
 })
 
 describe('the cards', () => {
+  it('keeps More ways to train reachable from Integrations', async () => {
+    await mount()
+    const label = [...host.querySelectorAll('button .lrow-t')].find(el => el.textContent === 'More ways to train')
+    expect(label).toBeDefined()
+    act(() => label.closest('button').click())
+    expect(mocks.navs).toEqual([['/addons']])
+  })
+
   it('a guest in a browser: the health stores live in the phone app, webhooks need a server, nothing fake to connect', async () => {
     await mount()
     expect([...host.querySelectorAll('.sect-t')].map(e => e.textContent)).toEqual(['Health & devices', 'Works with', 'Training apps', 'Backups & calendar', 'Automation', 'AI & API', 'Sister apps'])

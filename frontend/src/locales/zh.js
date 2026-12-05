@@ -6229,6 +6229,7 @@ export default {
   "Measured in {0}: only g or mL can go into the diary.": "以 {0} 计量：日记只能记录 g 或 mL。",
   "Model: Z-Anatomy (CC BY-SA 4.0), from BodyParts3D © The Database Center for Life Science (CC BY-SA 2.1 Japan); simplified for this app. Not a diagnostic tool.": "模型：Z-Anatomy（CC BY-SA 4.0），基于 BodyParts3D © The Database Center for Life Science（CC BY-SA 2.1 Japan）；为本应用简化。不是诊断工具。",
   "More ways to train.": "更多训练方式。",
+  "More ways to train": "更多训练方式",
   "Movement lab": "动作实验室",
   "Movement · on this device": "动作 · 在本设备上",
   "Muscles and how much this window trained them": "各肌肉及本时段的训练程度",

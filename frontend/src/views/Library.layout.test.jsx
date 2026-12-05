@@ -1,10 +1,12 @@
 // @vitest-environment happy-dom
 import React, { act } from 'react'
 import { createRoot } from 'react-dom/client'
+import { MemoryRouter, Routes, Route } from 'react-router-dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import Library from './Library.jsx'
 import { exerciseDetailSheet, addToRoutineSheet, customExSheet } from '../sheets.jsx'
 import { capWords } from '../lib/format.js'
+import { useUI } from '../store/useUI.js'
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true
 const mocks = vi.hoisted(() => {
@@ -17,26 +19,39 @@ vi.mock('../store/useStore.js', () => {
   useStore.getState = mocks.snapshot
   return { useStore }
 })
-vi.mock('react-router-dom', () => ({ useNavigate: () => (...args) => mocks.navigate(...args) }))
 vi.mock('../sheets.jsx', () => ({ exerciseDetailSheet: vi.fn(), addToRoutineSheet: vi.fn(), customExSheet: vi.fn() }))
 
 const mounted = []
-function render() {
+function render(node = <MemoryRouter initialEntries={['/library']}>
+  <Routes>
+    <Route path="/library" element={<Library />} />
+    <Route path="/muscles" element={<h1>Muscle explorer route</h1>} />
+    <Route path="/community" element={<h1>Community route</h1>} />
+    <Route path="/addons" element={<h1>Addons route</h1>} />
+  </Routes>
+</MemoryRouter>) {
   const host = document.createElement('div')
   document.body.appendChild(host)
   const root = createRoot(host)
   mounted.push(root)
-  act(() => root.render(<Library />))
+  act(() => root.render(node))
   return host
 }
 const rows = host => [...host.querySelectorAll('.iv-lib-row')]
 const primary = host => host.querySelector('.iv-lib-primary .btn.primary')
 const select = row => row.querySelector('.iv-lib-select')
+const shortcuts = host => host.querySelector('nav[aria-label="Library"]')
+const controls = host => [...(shortcuts(host)?.querySelectorAll('a, button') ?? [])]
+const labels = host => controls(host).map(el => el.textContent)
+function enableCommunity() {
+  mocks.user = { id: 'u' }
+  mocks.config = { shared: { types: ['exercises'] } }
+}
 beforeEach(() => {
   mocks.S = { unit: 'kg', lang: 'en', routines: [], workouts: [], customEx: [], exWeights: {}, equipProfiles: [], activeEquipId: null, equipFilterOn: false }
   mocks.user = null
   mocks.config = null
-  mocks.navigate = vi.fn()
+  useUI.setState({ sheets: [] })
   document.body.innerHTML = ''
   vi.clearAllMocks()
 })
@@ -103,26 +118,51 @@ describe('approved Library layout', () => {
     expect(customExSheet).toHaveBeenCalled()
   })
 
-  it('keeps secondary destinations and the labelled list/card preference one tap away', () => {
-    const host = render(), more = host.querySelector('.iv-lib-more')
-    expect(more.querySelector('summary').textContent).toBe('More')
-    expect(more.textContent).toContain('By muscle')
-    expect(more.textContent).toContain('Ladders')
-    const view = more.querySelector('.ex-view-btn.with-label')
+  it('keeps the labelled list/card preference directly reachable', () => {
+    const host = render()
+    const view = host.querySelector('.ex-view-btn.with-label')
+    expect(view.closest('details:not([open])')).toBeNull()
     expect(view.textContent).toBe('Cards')
     expect(view.getAttribute('aria-label')).toBe('Cards')
     act(() => view.click())
     expect(mocks.S.exerciseView).toBe('cards')
   })
 
-  it('keeps the signed-in Community destination with the other secondary actions', () => {
-    mocks.user = { id: 'u' }
-    mocks.config = { shared: { types: ['exercises'] } }
+  it('shows all four shortcuts without expanding a disclosure', () => {
+    enableCommunity()
     const host = render()
-    const community = [...host.querySelectorAll('.iv-lib-more-actions .btn')].find(b => b.textContent === 'Community')
-    expect(community).toBeTruthy()
-    act(() => community.click())
-    expect(mocks.navigate).toHaveBeenCalledWith('/community')
+    expect(labels(host)).toEqual(['By muscle', 'Ladders', 'Community', 'More ways to train'])
+    expect(shortcuts(host).closest('details')).toBeNull()
+  })
+
+  it.each(['module is off', 'guest', 'server has no shared catalogue'])('leaves Community out when %s', gate => {
+    enableCommunity()
+    if (gate === 'module is off') mocks.S.modules = { community: false }
+    if (gate === 'guest') mocks.user = null
+    if (gate === 'server has no shared catalogue') mocks.config = null
+    expect(labels(render())).toEqual(['By muscle', 'Ladders', 'More ways to train'])
+  })
+
+  it.each([
+    ['By muscle', '/muscles', 'Muscle explorer route'],
+    ['Community', '/community', 'Community route'],
+    ['More ways to train', '/addons', 'Addons route'],
+  ])('navigates from %s to %s', (label, path, heading) => {
+    enableCommunity()
+    const host = render()
+    const button = controls(host).find(el => el.textContent === label)
+    expect(button).toBeDefined()
+    act(() => button.click())
+    expect(host.querySelector('h1').textContent).toBe(heading)
+  })
+
+  it('opens the existing Skill ladders sheet from the Ladders shortcut', () => {
+    const host = render()
+    const button = controls(host).find(el => el.textContent === 'Ladders')
+    expect(button?.getAttribute('aria-haspopup')).toBe('dialog')
+    act(() => button.click())
+    const sheet = useUI.getState().sheets.at(-1)
+    expect(render(sheet.render(() => {})).querySelector('h3').textContent).toBe('Skill ladders')
   })
 
   it('a Select tap again unpicks, and the Add bar goes with the last pick', () => {

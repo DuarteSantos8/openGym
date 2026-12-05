@@ -4644,6 +4644,7 @@ export const PT_BR_OVERRIDES = {
   "Measured in {0}: only g or mL can go into the diary.": "Medido em {0}: só g ou mL podem ir para o diário.",
   "Model: Z-Anatomy (CC BY-SA 4.0), from BodyParts3D © The Database Center for Life Science (CC BY-SA 2.1 Japan); simplified for this app. Not a diagnostic tool.": "Modelo: Z-Anatomy (CC BY-SA 4.0), a partir de BodyParts3D © The Database Center for Life Science (CC BY-SA 2.1 Japão); simplificado para este app. Não é uma ferramenta de diagnóstico.",
   "More ways to train.": "Mais formas de treinar.",
+  "More ways to train": "Mais formas de treinar",
   "Movement lab": "Laboratório de movimento",
   "Movement · on this device": "Movimento · neste dispositivo",
   "Muscles and how much this window trained them": "Músculos e quanto este período os treinou",

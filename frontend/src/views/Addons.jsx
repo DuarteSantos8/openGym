@@ -5,7 +5,7 @@ import Icon from '../components/Icon.jsx'
 import { useStore } from '../store/useStore.js'
 import { api } from '../lib/api.js'
 import { todayISO } from '../lib/format.js'
-import { APP_NAME } from '../lib/brand.js'
+import { pathBefore } from '../lib/nav.js'
 import { workoutDay, sessionVolume } from '../lib/history.js'
 import { trainingVolumeSeries } from '../lib/addon-trends.js'
 import { previewActivityFile, activityFromPreview } from '../lib/addon-activity.js'
@@ -209,16 +209,17 @@ export default function Addons() {
   const signedIn = !!useStore(s => s.user)
   const reduceMotion = useReducedMotion()
   const nav = useNavigate()
-  // Back the way you came when there is a way, else up to where the Lab is listed (Settings).
-  const back = () => ((window.history.state?.idx || 0) > 0 ? nav(-1) : nav('/settings/integrations', { replace: true }))
+  // Back to the entry point when there is history, else to Settings → Integrations.
+  const canGoBack = (window.history.state?.idx || 0) > 0
+  const back = () => (canGoBack ? nav(-1) : nav('/settings/integrations', { replace: true }))
+  const backPreview = canGoBack ? pathBefore() || '' : '/settings/integrations'
   const workouts = Array.isArray(S?.workouts) ? S.workouts : []
   const [day, setDay] = useState(todayISO)
   return <main className="addons-page">
-    <button type="button" className="sp-back addons-back" data-back="/settings/integrations" onClick={back}><Icon name="chevronLeft" /><span>{t('Integrations')}</span></button>
+    <button type="button" className="sp-back addons-back" data-back={backPreview} onClick={back}><Icon name="chevronLeft" /><span>{canGoBack ? t('Back') : t('Integrations')}</span></button>
     <motion.header className="addons-hero" initial={reduceMotion ? false : { opacity: 0, y: 10 }}
       animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.26 }}>
-      <span className="addon-kicker">{t('{0} Lab', APP_NAME)}</span>
-      <h1>{t('More ways to train.')} <span>{t('Under your control.')}</span></h1>
+      <h1>{t('More ways to train')}</h1>
       <p>{t('Optional, isolated additions to the tracker. Existing workout records are not changed here.')}</p>
     </motion.header>
     <div className="addons-layout">

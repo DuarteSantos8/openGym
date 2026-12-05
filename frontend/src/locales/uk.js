@@ -6226,6 +6226,7 @@ export default {
   "Measured in {0}: only g or mL can go into the diary.": "Вимірюється в {0}: у щоденник можна внести лише г або мл.",
   "Model: Z-Anatomy (CC BY-SA 4.0), from BodyParts3D © The Database Center for Life Science (CC BY-SA 2.1 Japan); simplified for this app. Not a diagnostic tool.": "Модель: Z-Anatomy (CC BY-SA 4.0), на основі BodyParts3D © The Database Center for Life Science (CC BY-SA 2.1 Japan); спрощена для цього застосунку. Не інструмент діагностики.",
   "More ways to train.": "Більше способів тренуватися.",
+  "More ways to train": "Більше способів тренуватися",
   "Movement lab": "Лабораторія рухів",
   "Movement · on this device": "Рух · на цьому пристрої",
   "Muscles and how much this window trained them": "М’язи і наскільки цей період їх навантажив",

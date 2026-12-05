@@ -6240,6 +6240,7 @@ export default {
   "Measured in {0}: only g or mL can go into the diary.": "วัดเป็น {0}: ใส่บันทึกได้เฉพาะ g หรือ mL",
   "Model: Z-Anatomy (CC BY-SA 4.0), from BodyParts3D © The Database Center for Life Science (CC BY-SA 2.1 Japan); simplified for this app. Not a diagnostic tool.": "โมเดล: Z-Anatomy (CC BY-SA 4.0) จาก BodyParts3D © The Database Center for Life Science (CC BY-SA 2.1 Japan) ปรับให้เรียบง่ายสำหรับแอปนี้ ไม่ใช่เครื่องมือวินิจฉัย",
   "More ways to train.": "วิธีฝึกที่มากขึ้น",
+  "More ways to train": "วิธีฝึกที่มากขึ้น",
   "Movement lab": "ห้องทดลองการเคลื่อนไหว",
   "Movement · on this device": "การเคลื่อนไหว · บนอุปกรณ์นี้",
   "Muscles and how much this window trained them": "กล้ามเนื้อและระดับที่ช่วงเวลานี้ฝึก",

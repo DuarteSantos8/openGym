@@ -6229,6 +6229,7 @@ export default {
   "Measured in {0}: only g or mL can go into the diary.": "{0} 단위입니다: 일지에는 g 또는 mL만 넣을 수 있습니다.",
   "Model: Z-Anatomy (CC BY-SA 4.0), from BodyParts3D © The Database Center for Life Science (CC BY-SA 2.1 Japan); simplified for this app. Not a diagnostic tool.": "모델: Z-Anatomy(CC BY-SA 4.0), BodyParts3D 기반 © The Database Center for Life Science(CC BY-SA 2.1 Japan); 이 앱에 맞게 단순화. 진단 도구가 아닙니다.",
   "More ways to train.": "더 다양한 운동 방법.",
+  "More ways to train": "더 다양한 운동 방법",
   "Movement lab": "동작 실험실",
   "Movement · on this device": "동작 · 이 기기에서",
   "Muscles and how much this window trained them": "근육과 이 기간에 훈련된 정도",

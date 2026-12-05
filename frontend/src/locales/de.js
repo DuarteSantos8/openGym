@@ -6249,6 +6249,7 @@ export default {
   "Measured in {0}: only g or mL can go into the diary.": "Gemessen in {0}: Nur g oder ml können ins Tagebuch.",
   "Model: Z-Anatomy (CC BY-SA 4.0), from BodyParts3D © The Database Center for Life Science (CC BY-SA 2.1 Japan); simplified for this app. Not a diagnostic tool.": "Modell: Z-Anatomy (CC BY-SA 4.0), aus BodyParts3D © The Database Center for Life Science (CC BY-SA 2.1 Japan); für diese App vereinfacht. Kein Diagnosewerkzeug.",
   "More ways to train.": "Mehr Wege zu trainieren.",
+  "More ways to train": "Mehr Wege zu trainieren",
   "Movement lab": "Bewegungslabor",
   "Movement · on this device": "Bewegung · auf diesem Gerät",
   "Muscles and how much this window trained them": "Muskeln und wie stark dieser Zeitraum sie trainiert hat",
