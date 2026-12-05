@@ -30,7 +30,7 @@ export default {
   "{0} of {1} workouts": "{0} จาก {1} เซสชัน",
   "at {0}": "ที่น้ำหนัก {0}",
   "{0} kcal": "{0} kcal",
-  "Calories burned is active energy: a watch's reading where one was taken, else an estimate from time, body weight and the kind of exercise.": "แคลอรีที่เผาผลาญคือพลังงานที่ใช้จริง: ค่าจากนาฬิกาถ้ามี ไม่เช่นนั้นเป็นค่าประมาณจากเวลา น้ำหนักตัว และประเภทการออกกำลังกาย",
+  "Calories burned is active energy: a watch's reading where one was taken, else an estimate from time, body weight and the kind of exercise.": "แคลอรีที่เผาผลาญคือพลังงานจากการเคลื่อนไหว (active energy): ค่าจากนาฬิกาถ้ามี ไม่เช่นนั้นเป็นค่าประมาณจากเวลา น้ำหนักตัว และประเภทการออกกำลังกาย",
   // --- workout detail: estimated calories (#1368) ---
   "≈ {0} kcal": "≈ {0} kcal",
   "≈ {0} kcal ({1})": "≈ {0} kcal ({1})",
