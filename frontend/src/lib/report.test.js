@@ -268,14 +268,14 @@ describe('calories burned', () => {
     expect(html).toContain('>Body weight<')
   })
   it('no arrow when the stretch before has no figure to compare with', () => {
-    const noTimes = workout('2026-09-30', [bench(80)]); delete noTimes.start; delete noTimes.end
+    const noTimes = workout('2026-09-10', [bench(80)]); delete noTimes.start; delete noTimes.end
     const S = { unit: 'kg', bodyweight: [], workouts: [noTimes, workout('2026-10-06', [bench(80)], { bw: 80 })] }
     const html = reportPrintHTML(S, { range: '4w', today: TODAY })
     expect(html).toContain('Calories burned')
     expect(html).not.toMatch(/delta[^>]*>[^<]*kcal/)
   })
   it('an empty stretch before counts as zero, like the other cards', () => {
-    const S = { unit: 'kg', bodyweight: [], workouts: [workout('2026-10-06', [bench(80)], { bw: 80 })] }
+    const S = { unit: 'kg', bodyweight: [], workouts: [workout('2026-10-10', [bench(80)], { bw: 80 })] }
     expect(reportPrintHTML(S, { range: '7d', today: TODAY })).toMatch(/<div class="delta up">▲ \+320 kcal<\/div>/)
   })
 })
