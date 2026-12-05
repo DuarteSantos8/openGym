@@ -4049,6 +4049,8 @@ export default {
   "Distance ({0})": "距離（{0}）",
   "Log speed instead": "改記速度",
   "Log distance instead": "改記距離",
+  "Show in {0}": "以{0}顯示",
+  "{0} is now shown in {1}.": "{0}現在以{1}顯示。",
   "Weight step": "重量級距",
   "Automatic": "自動",
   "Each lift steps by its usual amount, a bigger one for legs.": "每個動作按它慣常的級距增加，腿部動作級距更大。",

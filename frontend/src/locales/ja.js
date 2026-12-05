@@ -4010,6 +4010,8 @@ export default {
   "Distance ({0})": "距離（{0}）",
   "Log speed instead": "速度を記録する",
   "Log distance instead": "距離を記録する",
+  "Show in {0}": "{0}で表示",
+  "{0} is now shown in {1}.": "{0}を{1}で表示しています。",
   "Weight step": "重量の刻み",
   "Automatic": "自動",
   "Each lift steps by its usual amount, a bigger one for legs.": "各種目は通常の刻みで増減し、脚の種目はより大きくなります。",

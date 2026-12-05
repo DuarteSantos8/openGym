@@ -4067,6 +4067,8 @@ export default {
   "Distance ({0})": "ระยะทาง ({0})",
   "Log speed instead": "บันทึกความเร็วแทน",
   "Log distance instead": "บันทึกระยะทางแทน",
+  "Show in {0}": "แสดงเป็น {0}",
+  "{0} is now shown in {1}.": "{0} แสดงเป็น {1} แล้ว",
   "Weight step": "ระยะเพิ่มน้ำหนัก",
   "Automatic": "อัตโนมัติ",
   "Each lift steps by its usual amount, a bigger one for legs.": "แต่ละท่าเพิ่มตามระยะปกติของมัน ท่าขาเพิ่มมากกว่า",

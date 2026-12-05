@@ -4056,6 +4056,8 @@ export default {
   "Distance ({0})": "Dystans ({0})",
   "Log speed instead": "Zapisuj prędkość",
   "Log distance instead": "Zapisuj dystans",
+  "Show in {0}": "Pokaż w {0}",
+  "{0} is now shown in {1}.": "{0} jest teraz pokazywane w {1}.",
   "Weight step": "Krok ciężaru",
   "Automatic": "Automatycznie",
   "Each lift steps by its usual amount, a bigger one for legs.": "Każde ćwiczenie rośnie o swój zwykły krok, nogi o większy.",
