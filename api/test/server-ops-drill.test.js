@@ -59,7 +59,11 @@ async function listenerClosed(port) {
   for (;;) {
     const socket = net.connect({ host: '127.0.0.1', port });
     try { await once(socket, 'connect', { signal }); }
-    catch (e) { if (e.code === 'ECONNREFUSED') return; throw e; }
+    catch (e) {
+      if (e.code === 'ECONNREFUSED') return;
+      // A probe the kernel queued just before close() is reset, not refused: still closing, so look again.
+      if (e.code !== 'ECONNRESET') throw e;
+    }
     finally { socket.destroy(); }
     await delay(10, undefined, { signal });
   }
