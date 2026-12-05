@@ -4221,6 +4221,7 @@ export default {
   "Unsupported entry": "Desteklenmeyen kayıt",
   "Your foods": "Yiyeceklerin",
   "{0} entries unknown": "{0} kayıt bilinmiyor",
+  "{0} entry unknown": "{0} kayıt bilinmiyor",
   "Screen orientation": "Ekran yönü",
   "Only for openGym. Your phone’s auto-rotate stays as it is.": "Sadece openGym için. Telefonunun otomatik döndürmesi olduğu gibi kalır.",
   "Follow phone": "Telefona göre",

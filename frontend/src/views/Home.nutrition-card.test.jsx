@@ -88,6 +88,17 @@ describe('Home nutrition Today card', () => {
   it('totals what was recorded and says how many entries left a nutrient out', () => {
     mountWith({ modules: { nutrition: true }, nutritionEntries: [food(), food({ label: 'Tea', energyKcal: null, proteinG: 1 })] })
     expect([...card().querySelectorAll('.metric-v')].map(el => el.textContent)).toEqual(['228', '9'])
-    expect(card().textContent).toContain('1 entries unknown')
+    // The note belongs to the nutrient that was left out: Energy only, Protein was recorded by both.
+    const notes = [...card().querySelectorAll('.metric')].map(m => m.querySelector('.muted.small')?.textContent ?? null)
+    expect(notes).toEqual(['1 entry unknown', null])
+  })
+
+  it('counts an entry it cannot read as unknown for every nutrient', () => {
+    // Both a gram and a millilitre amount: normalizeEntry rejects it, so nothing of it is summed.
+    const unreadable = { ...food({ label: 'Soup' }), amountG: 100, amountMl: 100 }
+    mountWith({ modules: { nutrition: true }, nutritionEntries: [food(), unreadable] })
+    expect([...card().querySelectorAll('.metric-v')].map(el => el.textContent)).toEqual(['228', '8'])
+    const notes = [...card().querySelectorAll('.metric')].map(m => m.querySelector('.muted.small')?.textContent ?? null)
+    expect(notes).toEqual(['1 entry unknown', '1 entry unknown'])
   })
 })

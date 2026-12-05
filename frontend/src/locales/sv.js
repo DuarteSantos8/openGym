@@ -4268,6 +4268,7 @@ export default {
   "Unsupported entry": "Posten stöds inte",
   "Your foods": "Din mat",
   "{0} entries unknown": "{0} okända poster",
+  "{0} entry unknown": "{0} okänd post",
   "Screen orientation": "Skärmorientering",
   "Only for openGym. Your phone’s auto-rotate stays as it is.": "Bara för openGym. Telefonens autorotering förblir som den är.",
   "Follow phone": "Som telefonen",

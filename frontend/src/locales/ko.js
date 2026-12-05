@@ -4221,6 +4221,7 @@ export default {
   "Unsupported entry": "지원되지 않는 기록",
   "Your foods": "내 음식",
   "{0} entries unknown": "값을 알 수 없는 기록 {0}개",
+  "{0} entry unknown": "값을 알 수 없는 기록 {0}개",
   "Screen orientation": "화면 방향",
   "Only for openGym. Your phone’s auto-rotate stays as it is.": "openGym에만 적용돼요. 휴대폰의 자동 회전은 그대로예요.",
   "Follow phone": "휴대폰 따라",

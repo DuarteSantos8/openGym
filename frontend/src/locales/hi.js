@@ -4221,6 +4221,7 @@ export default {
   "Unsupported entry": "असमर्थित प्रविष्टि",
   "Your foods": "आपके भोजन",
   "{0} entries unknown": "{0} प्रविष्टियों के मान अज्ञात",
+  "{0} entry unknown": "{0} प्रविष्टि का मान अज्ञात",
   "Screen orientation": "स्क्रीन की दिशा",
   "Only for openGym. Your phone’s auto-rotate stays as it is.": "सिर्फ़ openGym के लिए। फ़ोन का ऑटो-रोटेट जैसा है वैसा ही रहता है।",
   "Follow phone": "फ़ोन जैसा",

@@ -4232,6 +4232,7 @@ export default {
   "Unsupported entry": "รายการที่ไม่รองรับ",
   "Your foods": "อาหารของคุณ",
   "{0} entries unknown": "ไม่ทราบค่าใน {0} รายการ",
+  "{0} entry unknown": "ไม่ทราบค่าใน {0} รายการ",
   "Screen orientation": "การหมุนหน้าจอ",
   "Only for openGym. Your phone’s auto-rotate stays as it is.": "เฉพาะ openGym การหมุนอัตโนมัติของโทรศัพท์ยังเหมือนเดิม",
   "Follow phone": "ตามโทรศัพท์",

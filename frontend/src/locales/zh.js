@@ -4221,6 +4221,7 @@ export default {
   "Unsupported entry": "不支持的记录",
   "Your foods": "你的食物",
   "{0} entries unknown": "{0} 条记录的值未知",
+  "{0} entry unknown": "{0} 条记录的值未知",
   "Screen orientation": "屏幕方向",
   "Only for openGym. Your phone’s auto-rotate stays as it is.": "只对 openGym 生效，手机的自动旋转保持不变。",
   "Follow phone": "跟随手机",

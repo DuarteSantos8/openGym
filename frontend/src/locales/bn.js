@@ -4299,6 +4299,7 @@ export default {
   "Unsupported entry": "অসমর্থিত এন্ট্রি",
   "Your foods": "আপনার খাবার",
   "{0} entries unknown": "{0}টি এন্ট্রির মান অজানা",
+  "{0} entry unknown": "{0}টি এন্ট্রির মান অজানা",
   "{0} stops syncing while Health is off. Nothing is disconnected, and it catches up once Health is back.": "“স্বাস্থ্য” বন্ধ থাকলে {0} সিঙ্ক হয় না। কিছুই বিচ্ছিন্ন হয় না, আর “স্বাস্থ্য” আবার চালু হলেই সব আপডেট হয়ে যায়।",
   "Screen orientation": "স্ক্রিনের দিক",
   "Only for openGym. Your phone’s auto-rotate stays as it is.": "শুধু openGym-এর জন্য। ফোনের অটো-রোটেট যেমন আছে তেমনই থাকে।",
