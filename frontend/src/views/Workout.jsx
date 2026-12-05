@@ -109,8 +109,8 @@ const HOLD_KEY_GRACE_MS = 1500
 
 /* ---------- start chooser (no active workout) ---------- */
 // The routines not on today, under their folders the way Plan shows them (#1347): two "Leg Day"s
-// in different blocks are told apart, and a folder folds away here as it does on Plan (the same
-// remembered state, lib/routine-folders.js, so the Archive starts folded on both).
+// in different blocks are told apart. A folder folds away here, as this device last left it
+// (lib/routine-folders.js folderOpen); the Archive starts folded.
 function OtherRoutines({ routines }) {
   const [openFolders, setOpenFolders] = useState({})
   const toggle = (f, open) => { setFolderOpen(f, open); setOpenFolders(o => ({ ...o, [f.toLowerCase()]: open })) }
