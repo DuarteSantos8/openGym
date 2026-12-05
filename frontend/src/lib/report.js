@@ -18,6 +18,7 @@ import { isAssisted } from './exercises.js'
 import { weighInAt } from './bodyweight.js'
 import { isoOf, todayISO, weekKey, weekStartOf } from './format.js'
 import { activityTotals } from './activities.js'
+import { burnedKcal } from './active-energy.js'
 import { nutritionSummary } from './sister-nutrition.js'
 
 const DAY = 86400000
@@ -64,17 +65,21 @@ export const inRange = (S, { from, to }) => (S.workouts || [])
 
 /** Headline numbers for a list of workouts (and the weigh-ins over the same days). */
 export function totalsOf(workouts, bodyweight = [], S) {
-  const t = { workouts: workouts.length, volume: 0, sets: 0, ms: 0, prs: 0, days: 0 }
+  const t = { workouts: workouts.length, volume: 0, sets: 0, ms: 0, prs: 0, days: 0, kcal: 0, kcalOf: 0, kcalMeasured: 0 }
   const days = new Set()
   for (const w of workouts) {
     t.volume += sessionVolume(w, S)
     t.sets += workSetsOf(w)
     t.ms += workoutDuration(w)
     t.prs += new Set(w.prs || []).size
+    // Calories burned (lib/active-energy.js burnedKcal): a workout with no figure is left out of the sum and the count.
+    const b = burnedKcal(S, w)
+    if (b) { t.kcal += b.kcal; t.kcalOf++; if (b.measured) t.kcalMeasured++ }
     days.add(workoutDay(w))
   }
   t.days = days.size
   t.volume = Math.round(t.volume * 10) / 10
+  t.kcal = Math.round(t.kcal)
   const bw = bodyweight.filter(b => b && b.w > 0)
   t.bwStart = bw.length ? bw[0].w : null
   t.bwEnd = bw.length ? bw[bw.length - 1].w : null

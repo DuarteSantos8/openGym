@@ -25,6 +25,12 @@ export default {
   "No bar on the lift? That row is skipped. Exercises with their own warm-ups keep them.": "ท่านี้ไม่มีบาร์? แถวนั้นจะถูกข้าม ท่าที่มีวอร์มอัปของตัวเองจะใช้ของเดิม",
   "Back to the built-in ramp": "กลับไปใช้ขั้นค่าเริ่มต้น",
   "Your warm-up ramp from Settings, scaled to the work weight.": "ขั้นวอร์มอัปของคุณจากการตั้งค่า ปรับตามน้ำหนักทำงาน",
+  // --- performance report: calories burned (#1763) ---
+  "Calories burned": "แคลอรีที่เผาผลาญ",
+  "{0} of {1} workouts": "{0} จาก {1} เซสชัน",
+  "at {0}": "ที่น้ำหนัก {0}",
+  "{0} kcal": "{0} kcal",
+  "Calories burned is active energy: a watch's reading where one was taken, else an estimate from time, body weight and the kind of exercise.": "แคลอรีที่เผาผลาญคือพลังงานจากการเคลื่อนไหว (active energy): ค่าจากนาฬิกาถ้ามี ไม่เช่นนั้นเป็นค่าประมาณจากเวลา น้ำหนักตัว และประเภทการออกกำลังกาย",
   // --- workout detail: estimated calories (#1368) ---
   "≈ {0} kcal": "≈ {0} kcal",
   "≈ {0} kcal ({1})": "≈ {0} kcal ({1})",

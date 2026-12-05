@@ -25,6 +25,12 @@ export default {
   "No bar on the lift? That row is skipped. Exercises with their own warm-ups keep them.": "Latihan tanpa barbel? Baris itu dilewati. Latihan dengan pemanasan sendiri tetap memakainya.",
   "Back to the built-in ramp": "Kembali ke tangga bawaan",
   "Your warm-up ramp from Settings, scaled to the work weight.": "Tangga pemanasanmu dari Pengaturan, disesuaikan dengan beban kerja.",
+  // --- performance report: calories burned (#1763) ---
+  "Calories burned": "Kalori terbakar",
+  "{0} of {1} workouts": "{0} dari {1} latihan",
+  "at {0}": "pada {0}",
+  "{0} kcal": "{0} kkal",
+  "Calories burned is active energy: a watch's reading where one was taken, else an estimate from time, body weight and the kind of exercise.": "Kalori terbakar adalah energi aktif: bacaan jam tangan bila ada, kalau tidak, perkiraan dari waktu, berat badan, dan jenis latihan.",
   // --- workout detail: estimated calories (#1368) ---
   "≈ {0} kcal": "≈ {0} kkal",
   "≈ {0} kcal ({1})": "≈ {0} kkal ({1})",

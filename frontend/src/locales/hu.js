@@ -25,6 +25,12 @@ export default {
   "No bar on the lift? That row is skipped. Exercises with their own warm-ups keep them.": "Nincs rúd a gyakorlatban? Az a sor kimarad. A saját bemelegítéssel bíró gyakorlatok megtartják azt.",
   "Back to the built-in ramp": "Vissza a beépített lépcsőhöz",
   "Your warm-up ramp from Settings, scaled to the work weight.": "A saját bemelegítő lépcsőd a Beállításokból, a munkasúlyhoz igazítva.",
+  // --- performance report: calories burned (#1763) ---
+  "Calories burned": "Elégetett kalória",
+  "{0} of {1} workouts": "{0} / {1} edzés",
+  "at {0}": "{0} testsúlynál",
+  "{0} kcal": "{0} kcal",
+  "Calories burned is active energy: a watch's reading where one was taken, else an estimate from time, body weight and the kind of exercise.": "Az elégetett kalória aktív energia: az óra mérése, ha volt ilyen, különben becslés az idő, a testsúly és a gyakorlat fajtája alapján.",
   // --- workout detail: estimated calories (#1368) ---
   "≈ {0} kcal": "≈ {0} kcal",
   "≈ {0} kcal ({1})": "≈ {0} kcal ({1})",

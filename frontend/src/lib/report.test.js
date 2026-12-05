@@ -201,3 +201,81 @@ describe('report and workout printouts', () => {
     expect(lineChartSVG([])).toBe('')
   })
 })
+
+describe('calories burned', () => {
+  const noTimes = (d, entries) => { const w = workout(d, entries); delete w.start; delete w.end; return w }
+  it('totalsOf sums the figures and counts the workouts that have one', () => {
+    const S = { unit: 'kg', bodyweight: [], workouts: [workout('2026-10-06', [bench(80)], { bw: 80 }), workout('2026-10-08', [bench(80)], { bw: 80 }), noTimes('2026-10-09', [bench(80)])] }
+    const t = totalsOf(S.workouts, [], S)
+    expect(t.kcalOf).toBe(2)
+    expect(t.kcal).toBe(640)
+    expect(t.workouts).toBe(3)
+  })
+  it('R.prev carries the stretch before', () => {
+    const R = reportData(state(), { range: '4w', today: TODAY })
+    expect(R.totals.kcalOf).toBe(5)
+    expect(R.prev.kcalOf).toBe(1)
+    expect(R.prev.kcal).toBeGreaterThan(0)
+  })
+  it('the report prints a card with a change, and the note', () => {
+    const html = reportPrintHTML(state(), { range: '4w', today: TODAY })
+    expect(html).toContain('Calories burned')
+    expect(html).toMatch(/≈ [\d,.\s]+<small>kcal<\/small>/)
+    expect(html).toMatch(/<div class="delta up">▲ \+[^<]*kcal/)
+    expect(html).toContain('Calories burned is active energy')
+    expect(html).not.toContain(' of 5 workouts')
+  })
+  it('says "N of M workouts" only when some have no figure', () => {
+    const S = { unit: 'kg', bodyweight: [], workouts: [workout('2026-10-06', [bench(80)]), noTimes('2026-10-08', [bench(80)])] }
+    expect(reportPrintHTML(S, { range: '4w', today: TODAY })).toContain('1 of 2 workouts')
+  })
+  it('a range with nothing to work out shows a dash, no note and no arrow', () => {
+    const S = { unit: 'kg', bodyweight: [], workouts: [noTimes('2026-10-06', [bench(80)])] }
+    const html = reportPrintHTML(S, { range: '7d', today: TODAY })
+    expect(html).toContain('Calories burned')
+    expect(html).not.toContain('Calories burned is active energy')
+    const empty = reportPrintHTML({ unit: 'kg', workouts: [], bodyweight: [] }, { range: '7d', today: TODAY })
+    expect(empty).not.toMatch(/delta[^>]*>[^<]*kcal/)
+  })
+  it('a watch-measured workout has no ≈', () => {
+    const S = { unit: 'kg', bodyweight: [], workouts: [workout('2026-10-06', [bench(80)], { bw: 80, kcal: 500 })] }
+    const html = reportPrintHTML(S, { range: '4w', today: TODAY })
+    expect(html).toContain('420<small>kcal</small>')
+    expect(html).toContain('420 kcal')
+  })
+  it('the list row says it, and a cardio row has its own figure', () => {
+    const run = { id: '3666', target: { mode: 'cardio' }, sets: [{ min: 20, speed: 5, done: true }] }
+    const S = { unit: 'kg', bodyweight: [], workouts: [workout('2026-10-06', [bench(80), run], { bw: 80 })] }
+    const html = reportPrintHTML(S, { range: '4w', today: TODAY })
+    const list = html.slice(html.indexOf('class="wk keep"'))
+    expect(list).toMatch(/≈ \d+ kcal<\/span>/)
+    expect((list.match(/≈ \d+ kcal/g) || []).length).toBe(2)
+  })
+  it('the one-workout PDF has a Calories burned card with the weight, and no Body weight card then', () => {
+    const w = workout('2026-10-06', [bench(80)], { bw: 80 })
+    const html = workoutPrintHTML({ unit: 'kg', bodyweight: [], workouts: [w] }, w)
+    expect(html).toContain('Calories burned')
+    expect(html).toContain('≈ 320<small>kcal</small>')
+    expect(html).toContain('at 80 kg')
+    expect(html).not.toContain('>Body weight<')
+    expect(html.match(/class="card"/g).length).toBeLessThanOrEqual(6)
+    expect(html).toContain('>Exercises<')
+  })
+  it('a workout with no times keeps its Body weight card', () => {
+    const w = noTimes('2026-10-06', [bench(80)]); w.bw = 80
+    const html = workoutPrintHTML({ unit: 'kg', bodyweight: [], workouts: [w] }, w)
+    expect(html).not.toContain('Calories burned')
+    expect(html).toContain('>Body weight<')
+  })
+  it('no arrow when the stretch before has no figure to compare with', () => {
+    const noTimes = workout('2026-09-10', [bench(80)]); delete noTimes.start; delete noTimes.end
+    const S = { unit: 'kg', bodyweight: [], workouts: [noTimes, workout('2026-10-06', [bench(80)], { bw: 80 })] }
+    const html = reportPrintHTML(S, { range: '4w', today: TODAY })
+    expect(html).toContain('Calories burned')
+    expect(html).not.toMatch(/delta[^>]*>[^<]*kcal/)
+  })
+  it('an empty stretch before counts as zero, like the other cards', () => {
+    const S = { unit: 'kg', bodyweight: [], workouts: [workout('2026-10-10', [bench(80)], { bw: 80 })] }
+    expect(reportPrintHTML(S, { range: '7d', today: TODAY })).toMatch(/<div class="delta up">▲ \+320 kcal<\/div>/)
+  })
+})
