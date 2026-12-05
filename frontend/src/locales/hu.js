@@ -6066,4 +6066,11 @@ export default {
   "Yours. Pick it in the app on your phone: Settings, Look & Home, App icon.": "A tiéd. Válaszd ki a telefonos alkalmazásban: Beállítások, Megjelenés és Kezdőlap, Alkalmazásikon.",
   "Yours. Settings, Look & Home, App icon.": "A tiéd. Beállítások, Megjelenés és Kezdőlap, Alkalmazásikon.",
   "openGym has a little sister. Food, supplements and body weight, on your own server like openGym, no ads, nobody reading along. It is in private beta, and you are early.": "Az openGymnek van egy húga. Étel, étrend-kiegészítők és testsúly, a saját szervereden, mint az openGym, reklám és kíváncsi szemek nélkül. Zárt bétában van, és te korán érkeztél.",
+  "Angle and level": "Angle and level",
+  "Measure the bench with the phone": "Measure the bench with the phone",
+  "Place the phone on the bench, along the incline.": "Place the phone on the bench, along the incline.",
+  "Allow motion sensors to use the level": "Allow motion sensors to use the level",
+  "No motion sensor on this device": "No motion sensor on this device",
+  "Waiting for the sensor...": "Waiting for the sensor...",
+  "No reading from the sensor. Try again.": "No reading from the sensor. Try again.",
 }

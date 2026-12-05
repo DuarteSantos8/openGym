@@ -6073,4 +6073,11 @@ export default {
   "Yours. Pick it in the app on your phone: Settings, Look & Home, App icon.": "È tua. Sceglila nell’app sul telefono: Impostazioni, Aspetto e Home, Icona dell’app.",
   "Yours. Settings, Look & Home, App icon.": "È tua. Impostazioni, Aspetto e Home, Icona dell’app.",
   "openGym has a little sister. Food, supplements and body weight, on your own server like openGym, no ads, nobody reading along. It is in private beta, and you are early.": "openGym ha una sorellina. Cibo, integratori e peso corporeo, sul tuo server come openGym, senza pubblicità e senza nessuno che legga. È in beta privata, e tu sei tra i primi.",
+  "Angle and level": "Angle and level",
+  "Measure the bench with the phone": "Measure the bench with the phone",
+  "Place the phone on the bench, along the incline.": "Place the phone on the bench, along the incline.",
+  "Allow motion sensors to use the level": "Allow motion sensors to use the level",
+  "No motion sensor on this device": "No motion sensor on this device",
+  "Waiting for the sensor...": "Waiting for the sensor...",
+  "No reading from the sensor. Try again.": "No reading from the sensor. Try again.",
 }

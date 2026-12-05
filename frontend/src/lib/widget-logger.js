@@ -141,6 +141,7 @@ export function applyWidgetSet (s, ev) {
   if (isSideSet(next)) next = syncSideAggregate({ ...next, sides: { L: { ...next.sides.L, done: true }, R: { ...next.sides.R, done: true } } })
   next = { ...next, done: true, at: num(ev.at) || Date.now() }
   delete next.planSec
+  delete next.planMin
   const sets = e.sets.map((x, i) => (i === ev.setIdx ? next : x))
   const entry = { ...e, sets }
   if (sets.every(x => x.done)) entry.topW = bestWeightForEntry(entry) || null

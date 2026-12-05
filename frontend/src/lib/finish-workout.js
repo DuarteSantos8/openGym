@@ -8,10 +8,10 @@ import { is1RMRecord } from './onerm.js'
 import { entryDbLoad } from './dumbbells.js'
 import { cleanBrand } from './gym-split.js'
 
-// planSec is live-session bookkeeping: a hold displaced before it finished puts its plan aside so
-// the row still knows what it is asking for (Workout.startTimed). A finished session keeps only
-// what was logged, so the key never reaches S.workouts — an unfinished row goes back to recording
-// its plan, exactly as it did before any of this.
+// planSec/planMin are live-session bookkeeping: a hold or a cardio timer displaced before it
+// finished puts its plan aside so the row still knows what it is asking for (Workout.startTimed).
+// A finished session keeps only what was logged, so the keys never reach S.workouts — an
+// unfinished row goes back to recording its plan, exactly as it did before any of this.
 //
 // weightOrigin is the same kind of bookkeeping (#209): it marks a load typed by hand so a later
 // edit of an earlier set does not cascade over it. Once the session is over there is nothing left
@@ -25,13 +25,18 @@ function finishedRow(set) {
   if (!set) return set
   const sideMarked = isSideSet(set) && (set.sides.L.weightOrigin != null || set.sides.R.weightOrigin != null)
   // A set's own rest (#609) was for this session only, so it isn't kept with the workout.
-  if (set.planSec == null && set.weightOrigin == null && set.restSec === undefined && !sideMarked) return set
-  const { planSec, weightOrigin, restSec: _ownRest, ...rest } = set
+  if (set.planSec == null && set.planMin == null && set.weightOrigin == null && set.restSec === undefined && !sideMarked) return set
+  const { planSec, planMin, weightOrigin, restSec: _ownRest, ...rest } = set
   if (sideMarked) {
     const side = ({ weightOrigin: _, ...kept }) => kept
     rest.sides = { ...rest.sides, L: side(rest.sides.L), R: side(rest.sides.R) }
   }
-  return planSec == null || rest.done ? rest : { ...rest, sec: planSec }
+  if (rest.done) return rest
+  return {
+    ...rest,
+    ...(planSec != null ? { sec: planSec } : {}),
+    ...(planMin != null ? { min: planMin } : {}),
+  }
 }
 
 // A session left open and finished hours later (the phone went back in the bag, Finish was

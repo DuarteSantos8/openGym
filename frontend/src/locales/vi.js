@@ -6029,4 +6029,11 @@ export default {
   "Yours. Pick it in the app on your phone: Settings, Look & Home, App icon.": "Của bạn. Chọn nó trong ứng dụng trên điện thoại: Cài đặt, Giao diện & Trang chủ, Biểu tượng ứng dụng.",
   "Yours. Settings, Look & Home, App icon.": "Của bạn. Cài đặt, Giao diện & Trang chủ, Biểu tượng ứng dụng.",
   "openGym has a little sister. Food, supplements and body weight, on your own server like openGym, no ads, nobody reading along. It is in private beta, and you are early.": "openGym có một cô em gái. Ăn uống, thực phẩm bổ sung và cân nặng, trên máy chủ của riêng bạn như openGym, không quảng cáo và không ai nhòm ngó. Đang trong bản beta riêng, và bạn đến sớm đấy.",
+  "Angle and level": "Angle and level",
+  "Measure the bench with the phone": "Measure the bench with the phone",
+  "Place the phone on the bench, along the incline.": "Place the phone on the bench, along the incline.",
+  "Allow motion sensors to use the level": "Allow motion sensors to use the level",
+  "No motion sensor on this device": "No motion sensor on this device",
+  "Waiting for the sensor...": "Waiting for the sensor...",
+  "No reading from the sensor. Try again.": "No reading from the sensor. Try again.",
 };

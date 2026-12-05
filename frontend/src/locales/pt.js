@@ -6063,4 +6063,11 @@ export default {
   "Yours. Pick it in the app on your phone: Settings, Look & Home, App icon.": "É teu. Escolhe-o na app do telemóvel: Definições, Aspeto e Início, Ícone da app.",
   "Yours. Settings, Look & Home, App icon.": "É teu. Definições, Aspeto e Início, Ícone da app.",
   "openGym has a little sister. Food, supplements and body weight, on your own server like openGym, no ads, nobody reading along. It is in private beta, and you are early.": "O openGym tem uma irmã mais nova. Comida, suplementos e peso, no teu próprio servidor como o openGym, sem anúncios e sem ninguém a espreitar. Está em beta privada, e chegaste cedo.",
+  "Angle and level": "Ângulo e nível",
+  "Measure the bench with the phone": "Mede o banco com o telemóvel",
+  "Place the phone on the bench, along the incline.": "Coloca o telemóvel no banco, ao longo da inclinação.",
+  "Allow motion sensors to use the level": "Permite os sensores de movimento para usar o nível",
+  "No motion sensor on this device": "Este dispositivo não tem sensor de movimento",
+  "Waiting for the sensor...": "À espera do sensor...",
+  "No reading from the sensor. Try again.": "Sem leitura do sensor. Tenta outra vez.",
 }
