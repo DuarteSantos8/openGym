@@ -274,4 +274,8 @@ describe('calories burned', () => {
     expect(html).toContain('Calories burned')
     expect(html).not.toMatch(/delta[^>]*>[^<]*kcal/)
   })
+  it('an empty stretch before counts as zero, like the other cards', () => {
+    const S = { unit: 'kg', bodyweight: [], workouts: [workout('2026-10-06', [bench(80)], { bw: 80 })] }
+    expect(reportPrintHTML(S, { range: '7d', today: TODAY })).toMatch(/<div class="delta up">▲ \+320 kcal<\/div>/)
+  })
 })

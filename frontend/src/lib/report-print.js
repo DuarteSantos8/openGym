@@ -368,7 +368,7 @@ function summaryHTML(R, unit) {
     : card(t('Body weight'), T.bwEnd != null ? `${esc(fmtNum(T.bwEnd))}<small>${esc(unit)}</small>` : '–', `<div class="c-s">${esc(T.bwEnd != null ? t('One weigh-in') : t('No weigh-ins'))}</div>`)
   // Calories burned: the sum of the workouts that have a figure; "7 of 9 workouts" when some do not.
   const kcalCard = T.kcalOf > 0
-    ? card(t('Calories burned'), `${esc((T.kcalMeasured === T.kcalOf ? '' : '≈ ') + fmtNum(T.kcal))}<small>kcal</small>`, (P.kcalOf > 0 ? delta(T.kcal, P.kcal, v => fmtNum(Math.round(v)) + ' kcal') : '')
+    ? card(t('Calories burned'), `${esc((T.kcalMeasured === T.kcalOf ? '' : '≈ ') + fmtNum(T.kcal))}<small>kcal</small>`, ((P.kcalOf > 0 || P.workouts === 0) ? delta(T.kcal, P.kcal, v => fmtNum(Math.round(v)) + ' kcal') : '')
       + (T.kcalOf < T.workouts ? `<div class="c-s">${esc(t('{0} of {1} workouts', T.kcalOf, T.workouts))}</div>` : ''))
     : card(t('Calories burned'), '–')
   const cards = [
