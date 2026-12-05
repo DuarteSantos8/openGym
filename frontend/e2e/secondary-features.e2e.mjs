@@ -177,7 +177,8 @@ test('a finished workout exports as a .fit file', async ({ page }) => {
 
 test('a check-in logs the waist in cm, reads it in inches after the switch, and feeds the journal', async ({ page }) => {
   await enterAsGuest(page)
-  await openRoute(page, '/measurements')
+  await openRoute(page, '/stats')
+  await page.getByRole('navigation', { name: 'Records & history' }).getByRole('button', { name: 'Body measurements' }).click()
   // The previous route can still show its own Log button while this lazy view loads.
   const waist = page.locator('.card').filter({ has: page.getByRole('button', { name: 'Measurement Waist', exact: true }) })
   await waist.getByRole('button', { name: 'Log', exact: true }).click()
@@ -212,6 +213,61 @@ test('the recovery view names the tired muscles and when each is ready again', a
   await expect(etas).toBeVisible()
   await expect(etas).toContainText('Ready again')
   await expect(etas.locator('.rec-eta').first()).toContainText(/\d/)
+})
+
+test('Progress shortcuts are focusable and open the existing Records and recap destinations', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await enterAsGuest(page, [workout(1, EX.squat, 6)])
+  await openRoute(page, '/stats')
+  const shortcuts = page.getByRole('navigation', { name: 'Records & history' })
+  const records = shortcuts.getByRole('button', { name: 'Records', exact: true })
+  await expect(shortcuts).toBeInViewport()
+  await expect(page.locator('details.iv-stats-more')).not.toHaveAttribute('open', '')
+  async function checkChipTargets(row) {
+    await expect(row.getByRole('button')).toHaveCount(8)
+    const bounds = await row.getByRole('button').evaluateAll(chips => chips.map(chip => {
+      const { x, right, height, width } = chip.getBoundingClientRect()
+      return { x, right, height, width }
+    }))
+    const viewport = await page.evaluate(() => document.documentElement.clientWidth)
+    for (const { x, right, height, width } of bounds) {
+      expect(x).toBeGreaterThanOrEqual(0)
+      expect(right).toBeLessThanOrEqual(viewport)
+      expect(height).toBeGreaterThanOrEqual(44)
+      expect(width).toBeGreaterThanOrEqual(44)
+    }
+  }
+  await checkChipTargets(shortcuts)
+  await page.keyboard.press('Tab')
+  await records.focus()
+  await expect(records).toHaveCSS('outline-style', 'solid')
+  await page.keyboard.press('Enter')
+  await expect(page).toHaveURL(/#\/stats\?section=lifts$/)
+  await expect(page.getByRole('heading', { name: 'Exercise progress', exact: true })).toBeInViewport()
+  for (const [label, dialogName] of [
+    ['Your month', /^Your \w+ \d{4} in Ironvane$/i],
+    ['Your year', /^Your \d{4} in Ironvane$/i],
+  ]) {
+    await shortcuts.getByRole('button', { name: new RegExp(`^${label}`) }).click()
+    const story = page.getByRole('dialog', { name: dialogName })
+    await expect(story).toBeVisible()
+    await story.getByRole('button', { name: 'Close', exact: true }).click()
+    await expect(story).toBeHidden()
+  }
+  await page.setViewportSize({ width: 320, height: 640 })
+  for (const [lang, theme] of [['ar', 'light'], ['fa', 'dark']]) {
+    await seedOnNextLoad(page, settings => {
+      const S = JSON.parse(localStorage.getItem('gym_state_v1') || '{}')
+      localStorage.setItem('gym_state_v1', JSON.stringify({ ...S, ...settings }))
+    }, { lang, theme })
+    await page.reload()
+    await expect(page.locator('html')).toHaveAttribute('lang', lang)
+    await expect(page.locator('html')).toHaveAttribute('dir', 'rtl')
+    await expect(page.locator('html')).toHaveAttribute('data-theme', theme)
+    const rtlRow = page.locator('.stats-shortcuts')
+    await expect(rtlRow).toHaveCSS('direction', 'rtl')
+    await checkChipTargets(rtlRow)
+  }
 })
 
 test('switching the weight unit to pounds converts the stored numbers', async ({ page }) => {
