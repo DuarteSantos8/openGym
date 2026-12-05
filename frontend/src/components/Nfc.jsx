@@ -17,7 +17,8 @@ import { insertionIndexAfterCurrentUnit } from '../lib/supersetFlow.js'
 import { buildSessionEntry, builtOutOfProgression } from '../lib/session-start.js'
 import { joinSessionNoProg } from '../lib/session-noprog.js'
 import { sessionHistory } from '../lib/backfill.js'
-import { startFlow, confirmSheet, exerciseDetailSheet } from '../sheets.jsx'
+import { confirmSheet, exerciseDetailSheet } from '../sheets.jsx'
+import { startOrPreview } from './StartSheets.jsx'
 import { Button, Section, Row } from './ui.jsx'
 import Icon from './Icon.jsx'
 
@@ -152,7 +153,7 @@ export function handleTagLink(url, now = Date.now()) {
   // start sticker gets there through beginWorkout, which does the same.
   if (tag.kind === 'checkin' && r.do !== 'start') autoGymHere()
   switch (r.do) {
-    case 'start': startFlow(r.ids); break
+    case 'start': startOrPreview(r.ids); break
     case 'open-workout':
     case 'open-start': toWorkout(); break
     case 'checkin':
