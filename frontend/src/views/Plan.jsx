@@ -393,7 +393,7 @@ function Schedule({ S, update, nav, mode }) {
           const key = looped ? i + ':' + id : id
           // The loop's swipe is remove-only (v1.3.11): a routine is in the loop once, so there is
           // nothing to copy. The row the reorder measures is the swipe's outer element.
-          const reorderProps = { 'data-reorder-row': '', style: loopReorder.rowStyle(i) }
+          const reorderProps = { 'data-reorder-row': '', 'data-reorder-key': looped ? undefined : id, style: loopReorder.rowStyle(i), ...(external ? {} : loopReorder.press(i)) }
           const name = rest ? t('Rest day') : r?.name ?? id
           // A loop may hold a routine or a rest day more than once: its place tells them apart (P4).
           const sayName = seq.filter(x => x === id).length > 1 ? `${i + 1}. ${name}` : name
@@ -411,8 +411,9 @@ function Schedule({ S, update, nav, mode }) {
               {...loopReorder.handle(i)}><Icon name="chevronsUpDown" /></button>}
           </div>
           return swipe
-            ? <SwipeRow key={key} {...reorderProps} className="swrow-item" deleteLabel={t('Remove')} deleteName={t('Remove {0}', said(sayName))} deleteIcon="minus"
-              onDelete={() => takeOut(i)}>{row}</SwipeRow>
+            // The row the reorder measures and holds wraps the swipe, which keeps its own pointer handlers.
+            ? <div key={key} {...reorderProps}><SwipeRow canSwipe={() => !loopReorder.lifted()} className="swrow-item" deleteLabel={t('Remove')} deleteName={t('Remove {0}', said(sayName))} deleteIcon="minus"
+              onDelete={() => takeOut(i)}>{row}</SwipeRow></div>
             : row
         })}
       </div> : <div className="empty">{t('No rotation yet. Add routines in the order you want to train them. The first one you haven’t logged stays up next.')}</div>}
