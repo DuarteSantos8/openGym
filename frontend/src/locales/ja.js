@@ -1,5 +1,11 @@
 // Japanese UI strings. Keys are the English source strings (see lib/i18n.js).
 export default {
+  // --- Liquid Glass G1: floating tab bar ---
+  "Sections": "セクション",
+  "More sections": "その他のセクション",
+  "Choose routine": "ルーティンを選ぶ",
+  "{0}, show all tabs": "{0}、すべてのタブを表示",
+  "Resume workout, {0} elapsed": "トレーニングを再開、{0}経過",
   // --- What's new after an update, and the update nudge ---
   "New in {0}": "{0}の新機能",
   "Shake your phone in December and the snow goes wild, like a snow globe.": "12月にスマホを振ると、スノードームのように雪が舞い上がります。",

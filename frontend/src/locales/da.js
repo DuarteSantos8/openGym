@@ -1,6 +1,13 @@
 // Danish UI strings. Keys are the English source strings (see lib/i18n.js).
 // Started by @jonasdkgit (#1039); the strings the app learnt since were filled in by the maintainer.
 export default {
+  // --- Liquid Glass G1: floating tab bar ---
+  "Sections": "Sektioner",
+  "More sections": "Flere sektioner",
+  "Choose routine": "Vælg rutine",
+  "{0}, show all tabs": "{0}, vis alle faner",
+  "Resume workout, {0} elapsed": "Fortsæt træningen, {0} gået",
+  "Workout started": "Træning startet",
   // --- What's new after an update, and the update nudge ---
   "New in {0}": "Nyt i {0}",
   "Shake your phone in December and the snow goes wild, like a snow globe.": "Ryst telefonen i december, og sneen går amok, som i en snekugle.",
@@ -3273,7 +3280,6 @@ export default {
   "Workout finished": "Træning afsluttet",
   "New personal record": "Ny personlig rekord",
   "Weigh-in logged": "Vejning logget",
-  "Workout started": "Træning startet",
   "Paste the URL your tool gave you.": "Indsæt den URL, dit værktøj gav dig.",
   "That does not look like a URL.": "Det ligner ikke en URL.",
   "It has to start with https://.": "Den skal starte med https://.",
