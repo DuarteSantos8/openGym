@@ -7,6 +7,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { PAGES, PAGE_IDS, ROOT_GROUPS, SEARCH, pageVisible, onRoot, searchSettings, pageTrail, fold } from './settings-pages.js'
+import { activeSeason } from '../lib/seasonal.js'
+import { adventOpenable } from '../lib/advent.js'
+import { hasMotion } from '../lib/shake.js'
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true
 
@@ -275,6 +278,7 @@ describe('the search lands on a row', () => {
     ...guestWeb, user: mocks.user, mobile: mocks.MOBILE, pushOK: !mocks.MOBILE && mocks.push,
     reminderOn: !!mocks.S.reminder?.on, nudge: !!mocks.S.reminder?.nudge, autoBackup: !!mocks.S.autoBackup,
     synced: !!mocks.sync, installTip: !mocks.MOBILE, hasMedia: false, wakeOK: true,
+    motion: hasMotion(), advent: activeSeason(mocks.S) === 'christmas' && adventOpenable(),
   })
   for (const [name, setUp] of Object.entries(scenarios)) it(name, async () => {
     setUp()
@@ -321,6 +325,29 @@ describe('the search lands on a row', () => {
       for (const title of titles()) if (!known.has(title) && !NOT_SEARCHABLE.has(`${page}: ${title}`)) missing.push(`${page}: ${title}`)
     }
     expect(missing).toEqual([])
+  })
+
+  // December (1.4.6): Seasonal themes adds the snow globe and the advent calendar, and the checks
+  // above only see them when the suite runs in December. These two pin the date instead.
+  it('in December, the snow globe and the advent calendar are rows the search finds', async () => {
+    vi.setSystemTime(new Date(2026, 11, 10, 12))
+    try {
+      mocks.MOBILE = true
+      const found = q => searchSettings(q, ctxNow(), s => s).filter(h => h.page === 'themes').map(h => h.title)
+      expect(found('snow globe')).toContain('Shake for a snow globe')
+      expect(found('advent')).toContain('Advent calendar')
+      mount('themes')
+      await settle()
+      expect(titles()).toEqual(expect.arrayContaining(['Shake for a snow globe', 'Advent calendar']))
+    } finally { vi.useRealTimers() }
+  })
+  it('outside December the search has neither', () => {
+    vi.setSystemTime(new Date(2026, 5, 15, 12))
+    try {
+      const all = searchSettings('christmas', ctxNow(), s => s).map(h => h.title)
+      expect(all).not.toContain('Shake for a snow globe')
+      expect(all).not.toContain('Advent calendar')
+    } finally { vi.useRealTimers() }
   })
 
   // Settings → Look & Home → Text size (1.4.5): people ask for a bigger font in their own words.

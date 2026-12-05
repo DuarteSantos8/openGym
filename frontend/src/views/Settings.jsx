@@ -494,6 +494,9 @@ export default function Settings({ page = null, find = null, via = null, entryKe
     library: libraryOn(config, user),
     rotation: scheduleModeOf(S) === 'rotation' && !externalQ,
     spokenCues: S.spokenCues === true,
+    // Seasonal themes' own rows: the snow globe where the phone has a motion sensor, the advent
+    // calendar while Christmas shows (the themes page renders them on the same conditions).
+    motion: hasMotion(), advent: activeSeason(S) === 'christmas' && adventOpenable(),
     // Settings → Modules: which feature areas are on (pageVisible and the search ask it).
     mod: id => isOn(S, id),
   }
