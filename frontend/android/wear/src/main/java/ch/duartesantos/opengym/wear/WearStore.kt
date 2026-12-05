@@ -254,7 +254,7 @@ object WearStore {
             noteRestAt(0.0, after.workout.id)
             readings.clear(); setFrom = now(); seenAt = now(); _summary.value = null; restAfter = null
             kcal.switchTo(after.workout.id); _calories.value = null
-            picked.clear(); closeFix(); page.value = Page.SET; lastLogged.value = null
+            picked.clear(); closeFix(); page.value = Page.SET; lastLogged.value = null; lastSide = null
         }
         // Sets ticked on the phone while this watch runs the workout: their heart rate is the watch's (setHr).
         val ticks = SessionCore.phoneTicks(before.workout, after.workout)
@@ -537,6 +537,7 @@ object WearStore {
         val si = setIndex() ?: return
         val ei = entryIndex
         lastLogged.value = null   // the skipped set was not done: nothing to rate on the end panel
+        lastSide = null
         var s1 = SessionCore.skip(_state.value, ei, si)
         picked.remove(ei)
         if (SessionCore.setIndex(s1, ei) == null) s1 = s1.copy(entryIndex = SessionCore.next(s1, ei, si).first)
@@ -1009,6 +1010,7 @@ object WearStore {
      */
     private fun followPhoneTick(t: PhoneTick) {
         lastLogged.value = SetRef(t.entryIdx, t.setIdx)
+        lastSide = t.side
         lastRated.value = null
         if (fix.value != null || _hold.value != null || _holdCountIn.value != null) return
         val s = _state.value
