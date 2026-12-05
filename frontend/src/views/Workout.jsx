@@ -17,6 +17,7 @@ import { effectiveRoutines, effectiveRoutineIds, lastEntryFor, bestWeightFor, be
 import { cleanNum, fmtNum, fmtPlate, fmtVol, fmtWeight, exerciseNameText, fmtDate, fmtDaysAgo, todayISO, exCount, DAYN } from '../lib/format.js'
 import { speedUnitOf, toSpeed, fromSpeed } from '../lib/speed.js'
 import { byDistance, withCardioBy, distUnitOf, distLabel, toDist, fromDist, distanceKmOf, settleSpeed } from '../lib/distance.js'
+import { cardioPlanSec, logCardioElapsed, holdCardioPlan } from '../lib/cardio-timer.ts'
 import { clampIncline, inclineFrom, INCLINE_STEP, clampLevel, levelFrom, cardioCol } from '../lib/incline.js'
 import { beep, vibrate, unlock, prepareAudio } from '../lib/sound.js'
 import { pinState } from '../lib/queue.js'
@@ -1649,6 +1650,7 @@ function ActiveWorkout() {
     // hold put aside must not outrank what you just typed, or the field would read 45 and the ▶
     // would still hold the 30 the row was asking for before.
     if (field === 'sec') delete e.sets[i].planSec
+    if (field === 'min') delete e.sets[i].planMin
     // A cardio row with a distance (#887): its speed follows the distance and the minutes.
     if (field === 'km' || (field === 'min' && Number(e.sets[i].km) > 0)) settleSpeed(e.sets[i])
     // Changing a work set's weight cascades to the following inherited work sets, so a correction
@@ -1877,9 +1879,15 @@ function ActiveWorkout() {
     routineUpdate: routineUpdateFor(idx),
   })
   const selectFocusEntry = idx => update(s => { if (s.active) s.active.cur = idx })
-  const advanceFocusUnit = () => update(s => {
+  // `idx`: the unit that finished. A timer may end after the user has moved on to another
+  // exercise, so advance from the finished unit only while it is still the one on screen.
+  const advanceFocusUnit = idx => update(s => {
     if (!s.active) return
-    const next = nextUnfinishedUnit(s.active.entries, supersetUnits(s.active.entries), s.active.cur)
+    const owner = Number.isInteger(idx) ? idx : s.active.cur
+    const units = supersetUnits(s.active.entries)
+    const curUnit = units.find(u => u.includes(s.active.cur))
+    if (!curUnit || !curUnit.includes(owner)) return
+    const next = nextUnfinishedUnit(s.active.entries, units, owner)
     if (next) s.active.cur = next[0]
   })
   const navigateUnit = direction => {
@@ -2223,7 +2231,7 @@ function ActiveWorkout() {
     // the row is held to the end, ticked, or given a duration you typed yourself, and it never
     // reaches S.workouts (lib/finish-workout.js).
     const plan = cardio
-      ? Math.max(1, Math.round((e.sets[i].min || e.target.min || 20) * 60))
+      ? cardioPlanSec(e.sets[i], e.target.min)
       : (!e.sets[i].done && e.sets[i].planSec) || e.sets[i].sec || 45
     const owner = { idx, i }
     // A hold of an exercise whose holds run themselves gets the chain's controls on its bar, also
@@ -2249,7 +2257,7 @@ function ActiveWorkout() {
     const liveEn = useStore.getState().S.active?.entries?.[idx]
     const cardio = !!liveEn && modeOf({ ...(liveEn.target || {}), id: liveEn.id }) === 'cardio'
     const logElapsed = en => {
-      if (cardio) en.sets[i].min = Math.max(1, Math.round(elapsed / 60))
+      if (cardio) logCardioElapsed(en.sets[i], elapsed)
       else en.sets[i].sec = elapsed
     }
     // A hold a rest displaced (useUI.abandonWork: a set ticked on another row, or another
@@ -2262,12 +2270,19 @@ function ActiveWorkout() {
       // still wants the seconds (that is what was held, not the target), but a finished row has
       // no use for a plan set aside.
       mutEntry(idx, en => {
-        if (!cardio && en.sets[i].planSec == null && !en.sets[i].done) en.sets[i].planSec = plan
+        // A cardio row ticked by hand keeps its own numbers here too: there is nothing to hold
+        // back once the row is finished.
+        if (cardio) { if (en.sets[i].done) return; holdCardioPlan(en.sets[i], plan) }
+        else if (en.sets[i].planSec == null && !en.sets[i].done) en.sets[i].planSec = plan
         logElapsed(en)
       })
       return
     }
-    mutEntry(idx, en => { logElapsed(en); delete en.sets[i].planSec })
+    // A cardio row ticked by hand while its timer ran keeps its own numbers: the timer reaching
+    // zero must not overwrite them. With the rest timer off nothing displaces the hold, so this
+    // is the only guard that stops it.
+    if (cardio && useStore.getState().S.active?.entries?.[idx]?.sets?.[i]?.done) return
+    mutEntry(idx, en => { logElapsed(en); delete en.sets[i].planSec; delete en.sets[i].planMin })
     const restBefore = useUI.getState().timer
     if (!useStore.getState().S.active.entries[idx].sets[i].done) toggle(idx, i, undefined, { quiet: chimed, onFocusProgress })
     // Holds that run themselves (lib/auto-holds.js). A hold that ran out while the phone was locked
@@ -2355,6 +2370,7 @@ function ActiveWorkout() {
       if (!editing && (side ? e.sets[i].sides[side].done : checked)) e.sets[i].at = Date.now()
       // A finished row has no use for a plan set aside by a hold that did not finish.
       if (checked && e.sets[i].planSec != null) delete e.sets[i].planSec
+      if (checked && e.sets[i].planMin != null) delete e.sets[i].planMin
       if (e.sets[i].done && !editing) {
         // A set logged while paused (#976): you are back, and so is the clock.
         if (isPaused(s.active)) resumeWorkout(s.active)
@@ -2463,12 +2479,12 @@ function ActiveWorkout() {
       if (freshUnitDone) stopRest()
       if (!freshUnit || freshUnit.length <= 1) {
         if (restAfterSet({ unitDone: freshUnitDone, lastUnit: freshWorkoutDone })) startRest(restAfter, idx, { forSet: i, rest: restKindAfter({ row: fresh.entries[idx].sets[i], unitDone: freshUnitDone }) })
-        onFocusProgress?.({ unitDone: freshUnitDone })
+        onFocusProgress?.({ unitDone: freshUnitDone, idx })
         return
       }
 
       const step = supersetFlowStep(fresh.entries, freshUnit, idx)
-      if (!step) { onFocusProgress?.({ unitDone: freshUnitDone }); return }
+      if (!step) { onFocusProgress?.({ unitDone: freshUnitDone, idx }); return }
       if (step.unitDone) {
         if (nextUnit?.length) startRest(restAfter, idx, { forSet: i, rest: 'exercise' })
       } else {
@@ -2479,7 +2495,7 @@ function ActiveWorkout() {
         if (step.roundDone) startRest(restAfter, idx, { forSet: i, rest: 'superset' })
         else if (step.nextIdx != null) cues.movedOn(idx)
       }
-      onFocusProgress?.({ unitDone: freshUnitDone })
+      onFocusProgress?.({ unitDone: freshUnitDone, idx })
     }
   }
   // A tap that ticks a set whose weight or reps look mistyped (300 for 30, 8 for 80; see

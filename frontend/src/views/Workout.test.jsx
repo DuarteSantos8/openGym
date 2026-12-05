@@ -945,6 +945,61 @@ describe('a hold a rest displaced', () => {
   })
 })
 
+// A cardio row uses the same work timer, but its field is minutes. An interrupted timer puts the
+// plan aside (planMin) while the row keeps the partial time, and a row ticked by hand is not
+// overwritten when the timer reaches zero (a cardio tick never starts a rest, so nothing else
+// displaces the hold).
+describe('a cardio timer', () => {
+  const cardio = () => exercise('plain-treadmill', [false, false], {
+    target: { mode: 'cardio', min: 20, speed: 8 },
+    sets: [{ min: 20, speed: 8, done: false }, { min: 20, speed: 8, done: false }],
+  })
+  const pressStart = async (index = 0) => {
+    const button = container.querySelectorAll('button.setgo')[index]
+    expect(button).toBeTruthy()
+    await act(async () => { button.dispatchEvent(new dom.Event('click', { bubbles: true })) })
+    await rerender()
+  }
+  const handBack = async (elapsed, call = 0) => {
+    await act(async () => { mocks.startWork.mock.calls[call][2](elapsed, { abandoned: true }) })
+    await rerender()
+  }
+
+  it('an interrupted timer keeps its partial minutes and the plan for the next Start', async () => {
+    await mount([cardio()])
+    await pressStart(0)
+    expect(mocks.startWork.mock.calls[0][0]).toBe(1200)
+
+    await handBack(300)
+    expect(mocks.S.active.entries[0].sets[0]).toMatchObject({ min: 5, planMin: 20, done: false })
+
+    await pressStart(0)
+    expect(mocks.startWork.mock.calls[1][0]).toBe(1200)   // the plan, not the 5 min it managed
+  })
+
+  it('does not overwrite a set ticked by hand when the timer reaches zero', async () => {
+    await mount([cardio()])
+    await pressStart(0)
+    await toggleSet(0)                                     // ticked by hand while the timer ran
+    expect(mocks.S.active.entries[0].sets[0]).toMatchObject({ min: 20, done: true })
+
+    await act(async () => { mocks.startWork.mock.calls[0][2](1200) })
+    await rerender()
+    expect(mocks.S.active.entries[0].sets[0]).toMatchObject({ min: 20, done: true })
+  })
+
+  it('works the speed out again from the minutes it logged when the row has a distance', async () => {
+    await mount([exercise('plain-treadmill', [false], {
+      target: { mode: 'cardio', min: 30, km: 5, speed: 9 },
+      sets: [{ min: 30, km: 5, speed: 9, done: false }],
+    })])
+    await pressStart(0)
+    await act(async () => { mocks.startWork.mock.calls[0][2](1500) })   // 25 minutes
+    await rerender()
+    expect(mocks.S.active.entries[0].sets[0]).toMatchObject({ min: 25, speed: 12 })
+  })
+})
+
 describe('Workout discard timer lifecycle', () => {
   it('preserves active timers while discard is awaiting confirmation', async () => {
     const timer = { left: 30, total: 90, endsAt: Date.now() + 30_000 }
