@@ -10,6 +10,8 @@
 // and quota tests patch Storage.prototype.setItem, and Node's Storage class would leave that
 // patch on a prototype nobody uses.
 import { Storage } from 'happy-dom'
+import { afterAll, vi } from 'vitest'
+import { act } from 'react'
 
 // `in`, not reading s.getItem: happy-dom binds a method onto the instance the first time it is
 // read, and then a test that patches Storage.prototype.setItem (the multi-tab and quota tests)
@@ -48,3 +50,18 @@ export function refuseNetwork(g = globalThis) {
 }
 
 refuseNetwork()
+
+
+// Setup hooks register before a file's hooks. Vitest runs afterAll in reverse order, so this
+// runs after the file has unmounted its roots, while the worker and its console RPC still exist.
+// A lazy seasonal/guide import may otherwise finish after the final synchronous test and log
+// during worker teardown. Settle the real imports; keep warnings and unhandled errors visible.
+// The import drain uses Vitest's captured timers, including when a fixture leaves fake timers on.
+afterAll(async () => {
+  if (typeof document === 'undefined') return
+  if (globalThis.IS_REACT_ACT_ENVIRONMENT) {
+    await act(async () => { await vi.dynamicImportSettled() })
+  } else {
+    await vi.dynamicImportSettled()
+  }
+})
