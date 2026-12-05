@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { parseWorkoutCSV, mergeImport } from './import-csv.js'
+import { workoutsCSV } from './export-csv.js'
 
 // Rows from a real Strong export (QA sample). Strong writes the workout's length in Duration
 // ("1h 5m", "52m") on every row and a set's own time in Seconds; the session note is
@@ -88,6 +89,11 @@ describe('a Hevy export with a superset', () => {
     expect(secondBench.sg).toBeTruthy()
     expect(secondBench.sg).not.toBe(firstBench.sg)
     expect(pushdown.sg).toBe(secondBench.sg)
+
+    const [restored] = parseWorkoutCSV(workoutsCSV({ unit: 'kg', workouts: [workout] })).workouts
+    const groups = entries => entries.map(e => entries.findIndex(other => other.sg === e.sg))
+    expect(groups(restored.entries)).toEqual(groups(workout.entries))
+    expect(restored.entries.map(({ sg, ...entry }) => entry)).toEqual(workout.entries.map(({ sg, ...entry }) => entry))
   })
 
   it('keeps separate occurrences when an ungrouped exercise restarts its set index', () => {
@@ -100,6 +106,8 @@ describe('a Hevy export with a superset', () => {
     const [workout] = parseWorkoutCSV(csv).workouts
     expect(workout.entries.map(e => e.sets.map(s => s.w))).toEqual([[50], [10], [60]])
     expect(workout.entries[0].id).toBe(workout.entries[2].id)
+    const [restored] = parseWorkoutCSV(workoutsCSV({ unit: 'kg', workouts: [workout] })).workouts
+    expect(restored.entries).toEqual(workout.entries)
   })
 
   it('reads a Hevy timed hold as seconds too', () => {

@@ -89,6 +89,7 @@ const COLUMNS = [
   ['exercise', ['exercise', 'exercise name', 'exercise title']],
   // Our own export's catalogue id, which makes a re-import lossless (lib/export-csv.js).
   ['exerciseId', ['exercise id']],
+  ['exerciseEntry', ['exercise entry']],
   ['date', ['date', 'workout date']],
   ['startTime', ['start time', 'start date']],
   ['endTime', ['end time']],
@@ -916,7 +917,8 @@ export function parseWorkoutRows(rows, map, source, { unit = 'kg', customEx = []
     // Hevy can repeat an exercise in another group or start it over at set 0. Later rows
     // from the same group can be interleaved, so keep the latest entry for each title and group.
     const hevy = source === 'Hevy'
-    const entryKey = hevy ? JSON.stringify([exact, ss]) : id
+    const occurrence = own ? cell(r, 'exerciseEntry') : ''
+    const entryKey = hevy ? JSON.stringify([exact, ss]) : occurrence ? JSON.stringify([id, occurrence]) : id
     let entry = day.ex.get(entryKey)
     if (!entry || (hevy && setNo === '0')) {
       entry = { id, sets: [], notes: [] }

@@ -5,8 +5,8 @@
 // are written with a dot and no grouping whatever the language, dates as ISO, exercise names in
 // English: a spreadsheet in a German or Brazilian locale still reads the columns right, and so
 // does our own importer (lib/import-csv.js), which takes this file back without losing anything
-// it can store. The `exercise_id` column is what makes that lossless: the name is for people,
-// the id is what the re-import files the sets under.
+// it can store. `exercise_id` identifies the exercise, and `exercise_entry` keeps repeated
+// occurrences of that exercise separate within a workout.
 //
 // Body weight and measurements are a second file. They are one row per day, not per set, and a
 // mixed file would leave every workout row with twenty empty measurement columns.
@@ -26,7 +26,7 @@ import { hasLevel } from './incline.js'
 export const WORKOUT_COLUMNS = [
   'date', 'start_time', 'end_time', 'workout', 'workout_note', 'exercise', 'exercise_id', 'body_part',
   'superset_id', 'set', 'set_type', 'side', 'weight', 'unit', 'reps', 'rpe', 'rir', 'distance_km',
-  'seconds', 'incline', 'resistance_level', 'note', 'set_note', 'tempo', 'bands', 'set_color',
+  'seconds', 'incline', 'resistance_level', 'exercise_entry', 'note', 'set_note', 'tempo', 'bands', 'set_color',
 ]
 
 /** One CSV field, RFC 4180: quoted when it holds a comma, a quote or a line break. */
@@ -97,18 +97,18 @@ export function workoutRows(S, { from = null, to = null } = {}) {
     // Superset tags are random ids; in a spreadsheet 1, 2, 3 per workout reads better and says the same.
     const groups = new Map()
     const head = [day, stamp(w.start), w.end > w.start ? stamp(w.end) : '', w.name || '', w.note || '']
-    for (const e of w.entries || []) {
+    for (const [index, e] of (w.entries || []).entries()) {
       const { ex, name } = exerciseFor(S, e.id)
       if (e.sg && !groups.has(e.sg)) groups.set(e.sg, groups.size + 1)
       const exCells = [name, e.id, ex?.bp || '', e.sg ? groups.get(e.sg) : '']
       let no = 0, noteLeft = e.note || ''
-      // The entry's note rides on its first row only: the importer keeps one note per exercise.
+      // The entry's note rides on its first row only.
       // A set's own note (lib/set-notes.js) on that set's row, its first one for a per-side set.
       // The tempo the set was done at (#572): its own, else the exercise's; blank without one.
       // The bands a set was done with (lib/bands.js), by name: "Red + Yellow"; blank without any.
       // The set's colour tag (lib/set-tags.js) on every row of that set, drops and sides too.
       let tagNow = ''
-      const push = (cells, setNote = '', tempo = '', bands = '') => { rows.push([...head, ...exCells, ...cells, noteLeft, setNote, tempo, bands, tagNow]); noteLeft = '' }
+      const push = (cells, setNote = '', tempo = '', bands = '') => { rows.push([...head, ...exCells, ...cells, index + 1, noteLeft, setNote, tempo, bands, tagNow]); noteLeft = '' }
       const cardio = s => !(s.r > 0) && (s.min > 0 || s.speed > 0)
       for (const s of e.sets || []) {
         if (!hasCompletedWork(s)) continue
