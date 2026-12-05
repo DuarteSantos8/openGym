@@ -1,5 +1,10 @@
 // Indonesian UI strings. Keys are the English source strings (see lib/i18n.js).
 export default {
+  // --- Settings → Workout, Fine-tuning and Plan headings (#1105) ---
+  "Starting": "Memulai",
+  "Workout screen": "Layar latihan",
+  "Training rules": "Aturan latihan",
+  "Timed sets": "Set berdurasi",
   // --- What's new after an update, and the update nudge ---
   "New in {0}": "Baru di {0}",
   "Shake your phone in December and the snow goes wild, like a snow globe.": "Guncang ponselmu di bulan Desember dan saljunya mengamuk, seperti di bola salju.",
@@ -812,6 +817,7 @@ export default {
   "The screen stays on while a workout is running, so you don’t have to unlock your phone between sets.": "Layar tetap menyala saat sesi latihan aktif, jadi kamu tidak perlu membuka kunci ponsel di sela-sela set.",
   "Weight unit": "Satuan berat",
   "Speed unit": "Satuan kecepatan",
+  "Units": "Satuan",
   "Week starts on": "Minggu dimulai",
   "Weight decimals": "Desimal beban",
   "How precisely weights are shown.": "Seberapa presisi beban ditampilkan.",

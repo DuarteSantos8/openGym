@@ -1,5 +1,10 @@
 // Hungarian UI strings. Keys are the English source strings (see lib/i18n.js).
 export default {
+  // --- Settings → Workout, Fine-tuning and Plan headings (#1105) ---
+  "Starting": "Indítás",
+  "Workout screen": "Edzés képernyő",
+  "Training rules": "Edzésszabályok",
+  "Timed sets": "Időre menő sorozatok",
   // --- What's new after an update, and the update nudge ---
   "New in {0}": "Újdonságok: {0}",
   "Shake your phone in December and the snow goes wild, like a snow globe.": "Rázd meg decemberben a telefonod, és megvadul a hó, mint egy hógömbben.",
@@ -789,6 +794,7 @@ export default {
   'The screen stays on while a workout is running, so you don’t have to unlock your phone between sets.': 'A képernyő edzés közben bekapcsolva marad, így sorozatok között nem kell feloldanod a telefonod.',
   'Weight unit': 'Súlymértékegység',
   'Speed unit': 'Sebesség mértékegysége',
+  'Units': 'Mértékegységek',
   'Week starts on': 'A hét kezdőnapja',
   'Weight decimals': 'Súly tizedesjegyei',
   'How precisely weights are shown.': 'Milyen pontosan jelenjen meg a súly.',

@@ -1,5 +1,10 @@
 // Swedish UI strings. Keys are the English source strings (see lib/i18n.js).
 export default {
+  // --- Settings → Workout, Fine-tuning and Plan headings (#1105) ---
+  "Starting": "Start",
+  "Workout screen": "Passkärmen",
+  "Training rules": "Träningsregler",
+  "Timed sets": "Tidsatta set",
   // --- What's new after an update, and the update nudge ---
   "New in {0}": "Nytt i {0}",
   "Shake your phone in December and the snow goes wild, like a snow globe.": "Skaka telefonen i december så går snön bananas, som i en snöglob.",
@@ -798,6 +803,7 @@ export default {
   'The screen stays on while a workout is running, so you don’t have to unlock your phone between sets.': 'Skärmen är tänd medan ett pass pågår, så att du slipper låsa upp telefonen mellan seten.',
   'Weight unit': 'Viktenhet',
   'Speed unit': 'Hastighetsenhet',
+  'Units': 'Enheter',
   'Week starts on': 'Veckan börjar på',
   'Weight decimals': 'Viktdecimaler',
   'How precisely weights are shown.': 'Hur exakt vikter visas.',

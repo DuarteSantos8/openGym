@@ -1,5 +1,10 @@
 // Portuguese UI strings. Keys are the English source strings (see lib/i18n.js).
 export default {
+  // --- Settings → Workout, Fine-tuning and Plan headings (#1105) ---
+  "Starting": "Ao começar",
+  "Workout screen": "Ecrã de treino",
+  "Training rules": "Regras de treino",
+  "Timed sets": "Séries por tempo",
   // --- What's new after an update, and the update nudge ---
   "New in {0}": "Novidades da {0}",
   "Shake your phone in December and the snow goes wild, like a snow globe.": "Abane o telemóvel em dezembro e a neve fica louca, como num globo de neve.",
@@ -783,6 +788,7 @@ export default {
   'The screen stays on while a workout is running, so you don’t have to unlock your phone between sets.': 'O ecrã fica ligado enquanto há um treino a decorrer, para não teres de desbloquear o telemóvel entre séries.',
   'Weight unit': 'Unidade de peso',
   'Speed unit': 'Unidade de velocidade',
+  'Units': 'Unidades',
   'Week starts on': 'Início da semana',
   'Weight decimals': 'Casas decimais do peso',
   'How precisely weights are shown.': 'Com que precisão os pesos são mostrados.',

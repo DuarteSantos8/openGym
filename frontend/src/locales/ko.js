@@ -1,5 +1,10 @@
 // Korean UI strings. Keys are the English source strings (see lib/i18n.js).
 export default {
+  // --- Settings → Workout, Fine-tuning and Plan headings (#1105) ---
+  "Starting": "시작",
+  "Workout screen": "운동 화면",
+  "Training rules": "훈련 규칙",
+  "Timed sets": "시간 세트",
   // --- What's new after an update, and the update nudge ---
   "New in {0}": "{0}의 새로운 기능",
   "Shake your phone in December and the snow goes wild, like a snow globe.": "12월에 휴대폰을 흔들면 스노볼처럼 눈이 휘몰아쳐요.",
@@ -783,6 +788,7 @@ export default {
   'The screen stays on while a workout is running, so you don’t have to unlock your phone between sets.': '운동이 진행되는 동안 화면이 켜져 있어 세트 사이에 잠금을 해제할 필요가 없습니다.',
   'Weight unit': '무게 단위',
   'Speed unit': '속도 단위',
+  'Units': '단위',
   'Week starts on': '주 시작 요일',
   'Weight decimals': '무게 소수점',
   'How precisely weights are shown.': '무게를 얼마나 정밀하게 표시할지.',

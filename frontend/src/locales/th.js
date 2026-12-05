@@ -1,5 +1,10 @@
 // Thai UI strings. Keys are the English source strings (see lib/i18n.js).
 export default {
+  // --- Settings → Workout, Fine-tuning and Plan headings (#1105) ---
+  "Starting": "การเริ่ม",
+  "Workout screen": "หน้าจอการฝึก",
+  "Training rules": "กฎการฝึก",
+  "Timed sets": "เซ็ตจับเวลา",
   // --- What's new after an update, and the update nudge ---
   "New in {0}": "มีอะไรใหม่ใน {0}",
   "Shake your phone in December and the snow goes wild, like a snow globe.": "เขย่ามือถือในเดือนธันวาคม แล้วหิมะจะหมุนวนเหมือนในลูกแก้วหิมะ",
@@ -789,6 +794,7 @@ export default {
   'The screen stays on while a workout is running, so you don’t have to unlock your phone between sets.': 'จอจะไม่ปิดขณะออกกำลังกาย จะได้ไม่ต้องปลดล็อกโทรศัพท์ระหว่างเซ็ต',
   'Weight unit': 'หน่วยน้ำหนัก',
   'Speed unit': 'หน่วยความเร็ว',
+  'Units': 'หน่วย',
   'Week starts on': 'สัปดาห์เริ่มวัน',
   'Weight decimals': 'ทศนิยมของน้ำหนัก',
   'How precisely weights are shown.': 'แสดงน้ำหนักละเอียดแค่ไหน',

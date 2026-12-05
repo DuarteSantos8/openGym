@@ -1,5 +1,10 @@
 // German UI strings. Keys are the English source strings (see lib/i18n.js).
 export default {
+  // --- Settings → Workout, Fine-tuning and Plan headings (#1105) ---
+  "Starting": "Start",
+  "Workout screen": "Trainingsbildschirm",
+  "Training rules": "Trainingsregeln",
+  "Timed sets": "Zeitsätze",
   // --- What's new after an update, and the update nudge ---
   "New in {0}": "Neu in {0}",
   "Shake your phone in December and the snow goes wild, like a snow globe.": "Schüttle im Dezember dein Handy und der Schnee spielt verrückt, wie in einer Schneekugel.",
@@ -798,6 +803,7 @@ export default {
   'The screen stays on while a workout is running, so you don’t have to unlock your phone between sets.': 'Der Bildschirm bleibt an, solange ein Workout läuft. So musst du zwischen den Sätzen nicht entsperren.',
   'Weight unit': 'Gewichtseinheit',
   'Speed unit': 'Geschwindigkeitseinheit',
+  'Units': 'Einheiten',
   'Week starts on': 'Woche beginnt am',
   'Weight decimals': 'Nachkommastellen',
   'How precisely weights are shown.': 'Wie genau Gewichte angezeigt werden.',

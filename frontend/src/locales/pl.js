@@ -1,5 +1,10 @@
 // Polish UI strings. Keys are the English source strings (see lib/i18n.js).
 export default {
+  // --- Settings → Workout, Fine-tuning and Plan headings (#1105) ---
+  "Starting": "Rozpoczęcie",
+  "Workout screen": "Ekran treningu",
+  "Training rules": "Zasady treningu",
+  "Timed sets": "Serie na czas",
   // --- What's new after an update, and the update nudge ---
   "New in {0}": "Nowości w {0}",
   "Shake your phone in December and the snow goes wild, like a snow globe.": "Potrząśnij telefonem w grudniu, a śnieg oszaleje jak w śnieżnej kuli.",
@@ -783,6 +788,7 @@ export default {
   'The screen stays on while a workout is running, so you don’t have to unlock your phone between sets.': 'Ekran pozostaje włączony w trakcie treningu, więc nie musisz odblokowywać telefonu między seriami.',
   'Weight unit': 'Jednostka wagi',
   'Speed unit': 'Jednostka prędkości',
+  'Units': 'Jednostki',
   'Week starts on': 'Pierwszy dzień tygodnia',
   'Weight decimals': 'Miejsca dziesiętne ciężaru',
   'How precisely weights are shown.': 'Jak dokładnie pokazywać ciężary.',

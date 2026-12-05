@@ -1,5 +1,12 @@
 // Japanese UI strings. Keys are the English source strings (see lib/i18n.js).
 export default {
+  // --- Settings tidy: Units & language ---
+  "Units": "単位",
+  // --- Settings tidy: Workout headings ---
+  "Starting": "開始",
+  "Workout screen": "トレーニング画面",
+  "Training rules": "トレーニングのルール",
+  "Timed sets": "時間で行うセット",
   // --- What's new after an update, and the update nudge ---
   "New in {0}": "{0}の新機能",
   "Shake your phone in December and the snow goes wild, like a snow globe.": "12月にスマホを振ると、スノードームのように雪が舞い上がります。",
