@@ -9,6 +9,7 @@ import { workoutVolume, setsDone } from '../lib/history.js'
 import { pathBefore } from '../lib/nav.js'
 import { confirmSheet } from '../sheets.jsx'
 import Icon from '../components/Icon.jsx'
+import ScreenHeader from '../components/ScreenHeader.jsx'
 import { Button } from '../components/ui.jsx'
 import { dateLocale, useLang } from '../lib/i18n.js'
 import { adminT } from '../lib/admin-i18n.js'
@@ -464,14 +465,11 @@ export default function Admin() {
 
   const hasBack = (window.history.state?.idx || 0) > 0
   return <div className="narrow">
-    <div className="hdr">
-      {/* Back the way it came, like a Settings page: pushing Settings › Account made that page's own back land here again. */}
-      <button className="iconbtn" data-back={(hasBack ? pathBefore() : null) || '/settings/account'}
-        onClick={() => hasBack ? nav(-1) : nav('/settings/account', { replace: true })} aria-label={adminT("Back")}><Icon name="chevronLeft" /></button>
-      <div style={{ flex: 1, marginInlineStart: 12 }}><h1 style={{ margin: 0 }}>{adminT("Admin")}</h1>
-        <div className="sub">{users ? adminT('{0} users · {1} active this week', users.length, activeCount) : usersErr ? adminT("Could not load") : adminT("Loading…")}</div></div>
-      <button className="iconbtn" onClick={() => { loadUsers(); loadInvites(); setTick(n => n + 1) }} aria-label={adminT("refresh")}><Icon name="reset" /></button>
-    </div>
+    <ScreenHeader hard title={adminT("Admin")} sub={users ? adminT('{0} users · {1} active this week', users.length, activeCount) : usersErr ? adminT("Could not load") : adminT("Loading…")}
+      /* Back the way it came, like a Settings page: pushing Settings › Account made that page's own back land here again. */
+      left={<button className="iconbtn" data-back={(hasBack ? pathBefore() : null) || '/settings/account'}
+        onClick={() => hasBack ? nav(-1) : nav('/settings/account', { replace: true })} aria-label={adminT("Back")}><Icon name="chevronLeft" /></button>}
+      right={<button className="iconbtn" onClick={() => { loadUsers(); loadInvites(); setTick(n => n + 1) }} aria-label={adminT("refresh")}><Icon name="reset" /></button>} />
     <div className="adm-intro">{adminT("Everything about running this instance: who uses it, how they get in, the AI Coach, and what has happened on it.")}{dataView
         ? adminT("ADMIN_DATA_VIEW is on, so you can open people’s workouts and weigh-ins. Every look lands in the activity log and in their own sharing log, so be the admin you would want.")
         : adminT("You run this server. Training data belongs to the people who logged it, so here you see counts, not workouts. It is readable on disk, not in the app.")}
