@@ -41,6 +41,7 @@ for (const { width, theme, lang, label, title, sideInset = 0 } of layouts) {
         style.setProperty('--native-sar', `${sideInset}px`)
         const a = start.getBoundingClientRect()
         const b = button.getBoundingClientRect()
+        const barBox = bar.getBoundingClientRect()
         const targets = [...bar.querySelectorAll('button')].map(control => {
           const r = control.getBoundingClientRect()
           return {
@@ -53,11 +54,14 @@ for (const { width, theme, lang, label, title, sideInset = 0 } of layouts) {
         button.style.display = 'none'
         bar.classList.remove('has-start-picker')
         const before = start.getBoundingClientRect()
+        const barBefore = bar.getBoundingClientRect()
         bar.classList.add('has-start-picker')
         button.style.removeProperty('display')
         return {
           targets,
           startWidthDelta: a.width - before.width, startHeightDelta: a.height - before.height,
+          // The picker must not reshape the bar: same height, Start still raised exactly as before.
+          barHeightDelta: barBox.height - barBefore.height, startTopDelta: a.top - before.top,
           besideStart: innerWidth >= 1000 ? b.top >= a.bottom
             : rtl ? b.right <= a.left + 1 : b.left >= a.right - 1,
           transition: getComputedStyle(button).transitionDuration,
@@ -72,6 +76,8 @@ for (const { width, theme, lang, label, title, sideInset = 0 } of layouts) {
       }
       expect(metrics.startWidthDelta).toBeGreaterThanOrEqual(-1)
       expect(metrics.startHeightDelta).toBeGreaterThanOrEqual(-1)
+      expect(Math.abs(metrics.barHeightDelta)).toBeLessThanOrEqual(1)
+      expect(Math.abs(metrics.startTopDelta)).toBeLessThanOrEqual(1)
 
       expect(metrics.besideStart).toBe(true)
       expect(metrics.transition).toBe('0s')

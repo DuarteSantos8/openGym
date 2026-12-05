@@ -9,17 +9,20 @@
 #tabbar button.start-picker:focus-visible{outline:2px solid var(--acc-ink);outline-offset:-2px}
 
 @media (max-width:999.98px){
-  #tabbar.has-start-picker{
-    display:grid;align-items:end;
-    /* Keep the original Start width and a 44px track for every other tab. */
-    grid-template-columns:repeat(2,minmax(44px,1fr)) max(44px,calc((100vw - 12px) / 5)) repeat(2,minmax(44px,1fr));
+  /* The bar keeps its one row of five and its raised Start (FE-3 review): the picker floats in the
+     raised band just past Start's column (Start's column ends at or before 60%), and its bottom
+     stays inside the bar's top padding, so it never covers the Library tab's target. */
+  /* Keep every tab clear of side safe areas (landscape notch, native insets), picker or not, so the
+     picker itself never narrows Start. nav#tabbar: outranks the base bar padding in index.css. */
+  nav#tabbar{
     padding-left:max(6px,env(safe-area-inset-left,0px),var(--native-sal,0px));
     padding-right:max(6px,env(safe-area-inset-right,0px),var(--native-sar,0px));
   }
-  #tabbar.has-start-picker button{grid-row:2;min-height:44px}
-  #tabbar.has-start-picker button.start{grid-area:1 / 3 / 3 / 4;margin-top:0}
-  /* Set the picker beside the raised Start control without squeezing the navigation row. */
-  #tabbar button.start-picker{grid-area:1 / 4;justify-self:start;width:44px;justify-content:center;padding:0}
+  #tabbar button.start-picker{
+    position:absolute;inset-inline-start:60%;bottom:calc(100% - 6px);z-index:1;
+    flex:none;width:44px;height:44px;padding:0;justify-content:center;
+    box-shadow:0 0 0 var(--hair) var(--sep-op);
+  }
   #tabbar button.start-picker > span{display:none}
 }
 
