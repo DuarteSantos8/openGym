@@ -342,6 +342,8 @@ function ExerciseBlock({ entryIdx, compact, listed, dense, editing, onToggle, on
   const mode = modeOf({ ...(entry.target || {}), id: entry.id })
   const cardio = mode === 'cardio'
   const timed = mode === 'time'
+  // A timed hold and a cardio row both start from the play button and share its sizing.
+  const started = timed || cardio
   // The history the rows were built from: before the session's day when it is logged into the
   // past (sessionHistory), so "last time", the best set and the Best chip are not from later on.
   const H = sessionHistory(S)
@@ -933,7 +935,7 @@ function ExerciseBlock({ entryIdx, compact, listed, dense, editing, onToggle, on
   const tagMark = s => { const tag = setTagOf(s); return tag ? <span className="settag" style={{ '--tag': tag.color }} aria-hidden="true">{tag.shape}</span> : null }
   const failSay = (s, label) => { const tag = setTagOf(s); const l = isFailureSet(s) ? label + ', ' + t('Taken to failure') : label; return tag ? l + ', ' + setTagName(tag.id) : l }
   const plainRow = (s, i) => (
-    <div ref={el => onSetRowRef?.(i, el)} data-tour="set" className={'setrow' + (s.done ? ' done' : '') + (col3 ? ' eff3' : '') + (timed ? ' timed' : '')}>
+    <div ref={el => onSetRowRef?.(i, el)} data-tour="set" className={'setrow' + (s.done ? ' done' : '') + (col3 ? ' eff3' : '') + (started ? ' timed' : '')}>
       <button type="button" className="n" aria-label={inEx(trendSay(i, failSay(s, setSay(s, i))))} aria-describedby={optsId} title={t('More')} onClick={() => openSetMenu(s, i)}>{setNumOf(s, i)}{failMark(s)}{tagMark(s)}{trendMark(i)}</button>
       {/* Both words sit in the pill's one grid cell (::before/::after, hidden), so Left and
           Right are as wide as the longer of the two in every language and the inputs
@@ -943,8 +945,9 @@ function ExerciseBlock({ entryIdx, compact, listed, dense, editing, onToggle, on
       {col2 && cell(s, i, col2, col2.dec ? 'r dec' : 'r')}
       {col3 && (col3.eff ? effortCell(s, i, col3) : cell(s, i, col3, 'r inc'))}
       {/* A timed set is started, not typed: the timer counts the hold down and checks the
-          set off itself. The checkbox stays for anyone who timed it on their own watch. */}
-      {timed && !editing && <button className="setgo" aria-label={inSet(s, i, t('Start set'))} disabled={s.done || !!working}
+          set off itself. The checkbox stays for anyone who timed it on their own watch. A cardio
+          set counts its minutes down the same way. */}
+      {started && !editing && <button className="setgo" aria-label={inSet(s, i, t('Start set'))} disabled={s.done || !!working}
         onClick={() => onStartTimed(i)}><Icon name="play" /></button>}
       <Check checked={s.done} tour="tick" label={doneSay(s, i)} onChange={() => onToggle(i)} />
     </div>
@@ -1044,10 +1047,10 @@ function ExerciseBlock({ entryIdx, compact, listed, dense, editing, onToggle, on
     <div className="card" style={{ marginTop: 12, marginBottom: 0 }}>
       {/* the header carries the same eff3/timed sizing as the rows, or the labels drift off their
           columns; over L/R rows it also has to skip the side badge that sits in front of the weight cell */}
-      <div className={'sethead' + (col3 ? ' eff3' : '') + (timed ? ' timed' : '') + (perSide ? ' per-side' : '') + (wc.steppers ? '' : ' plain')}><span className="n-sp" /><span className="w-sp">{col1.hd}</span>{col2 && <span className={col2.dec ? 'r-sp dec' : 'r-sp'}>{cardio && !editing
+      <div className={'sethead' + (col3 ? ' eff3' : '') + (started ? ' timed' : '') + (perSide ? ' per-side' : '') + (wc.steppers ? '' : ' plain')}><span className="n-sp" /><span className="w-sp">{col1.hd}</span>{col2 && <span className={col2.dec ? 'r-sp dec' : 'r-sp'}>{cardio && !editing
         ? <button type="button" className="hd-swap" onClick={switchCardioBy} aria-label={byDist ? t('Log speed instead') : t('Log distance instead')}
           title={byDist ? t('Log speed instead') : t('Log distance instead')}>{col2.hd}<Icon name="swap" /></button>
-        : col2.hd}</span>}{col3 && <span className={col3.eff ? 'eff-sp' : 'r-sp inc-sp'}>{col3.hd}</span>}{timed && <span className="ck-sp" />}<span className="ck-sp" /></div>
+        : col2.hd}</span>}{col3 && <span className={col3.eff ? 'eff-sp' : 'r-sp inc-sp'}>{col3.hd}</span>}{started && <span className="ck-sp" />}<span className="ck-sp" /></div>
       <span id={optsId} className="vh">{t('Options: copy, remove')}</span>
       {entry.sets.map((s, i) => {
         const warm = isWarmupRow(s)
@@ -2210,17 +2213,23 @@ function ActiveWorkout() {
     // This tap may be the only one before the hold's countdown beeps (a timed first exercise):
     // get the audio context running while it still counts as a gesture (iOS, #152).
     unlock(S.sound)
+    // A cardio row counts its minutes down as a work timer (the same bar a timed hold uses): the
+    // row's own minutes are the plan, and the timer logs what was actually spent.
+    const cardio = modeOf({ ...(e.target || {}), id: e.id }) === 'cardio'
     // How long to hold: the row's own seconds, unless it is carrying a plan from a hold that was
     // displaced before it finished. `sec` on a timed row is both the plan and the log, so writing
     // what a part-held set managed would otherwise become the next hold's target — 3 seconds of a
     // 30 second plank, and every hold after it is 3 seconds. planSec keeps the plan aside until
     // the row is held to the end, ticked, or given a duration you typed yourself, and it never
     // reaches S.workouts (lib/finish-workout.js).
-    const plan = (!e.sets[i].done && e.sets[i].planSec) || e.sets[i].sec || 45
+    const plan = cardio
+      ? Math.max(1, Math.round((e.sets[i].min || e.target.min || 20) * 60))
+      : (!e.sets[i].done && e.sets[i].planSec) || e.sets[i].sec || 45
     const owner = { idx, i }
     // A hold of an exercise whose holds run themselves gets the chain's controls on its bar, also
-    // when it was started by hand: after it the chain carries on by itself.
-    const auto = autoHoldsFor(useStore.getState().S, e.target)
+    // when it was started by hand: after it the chain carries on by itself. A cardio timer never
+    // joins that chain (it is not a timed hold).
+    const auto = cardio ? false : autoHoldsFor(useStore.getState().S, e.target)
     useUI.getState().startWork(plan, exerciseNameText(exOr(e.id)), holdDone(owner, plan, onFocusProgress), { idx, i, id: e.id }, { startedAt, auto })
     // After startWork: a hold it displaced has already written its seconds to its own row.
     holdAt = { owner, idx, i }
@@ -2234,6 +2243,15 @@ function ActiveWorkout() {
     const mine = holdAt?.owner === owner
     const i = mine ? holdAt.i : owner.i
     if (mine) holdAt = null
+    // A cardio row logs its minutes (not seconds): the timer ran against min * 60, so the time
+    // actually spent is written back as whole minutes (at least one). Read from the live entry so
+    // a hold restored after a reload lands on the right field too.
+    const liveEn = useStore.getState().S.active?.entries?.[idx]
+    const cardio = !!liveEn && modeOf({ ...(liveEn.target || {}), id: liveEn.id }) === 'cardio'
+    const logElapsed = en => {
+      if (cardio) en.sets[i].min = Math.max(1, Math.round(elapsed / 60))
+      else en.sets[i].sec = elapsed
+    }
     // A hold a rest displaced (useUI.abandonWork: a set ticked on another row, or another
     // exercise) keeps its seconds and nothing else. It is not a finish: the row stays unticked
     // and starts no rest, because the rest that displaced the hold is already counting down —
@@ -2243,10 +2261,13 @@ function ActiveWorkout() {
       // that displaces the hold, so the hand-back lands on a row that is already ticked. It
       // still wants the seconds (that is what was held, not the target), but a finished row has
       // no use for a plan set aside.
-      mutEntry(idx, en => { if (en.sets[i].planSec == null && !en.sets[i].done) en.sets[i].planSec = plan; en.sets[i].sec = elapsed })
+      mutEntry(idx, en => {
+        if (!cardio && en.sets[i].planSec == null && !en.sets[i].done) en.sets[i].planSec = plan
+        logElapsed(en)
+      })
       return
     }
-    mutEntry(idx, en => { en.sets[i].sec = elapsed; delete en.sets[i].planSec })
+    mutEntry(idx, en => { logElapsed(en); delete en.sets[i].planSec })
     const restBefore = useUI.getState().timer
     if (!useStore.getState().S.active.entries[idx].sets[i].done) toggle(idx, i, undefined, { quiet: chimed, onFocusProgress })
     // Holds that run themselves (lib/auto-holds.js). A hold that ran out while the phone was locked

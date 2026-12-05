@@ -363,6 +363,12 @@ export default function FocusView({
             {/* A bike's, a rower's or a cross trainer's resistance level instead. */}
             {cardioCol(ex, entry.sets) === 'level' && <Stepper label={t('Level')} ariaLabel="level" value={set.level || 0} step={1} decimal={false} max={LEVEL_MAX} disabled={readOnly}
               onChange={value => onField(setIdx, 'level', clampLevel(value))} />}
+            {/* The same work timer a timed hold gets: it counts the minutes down and checks the
+                set off when they run out. */}
+            <div className="focus-timed">
+              <Button icon="play" aria-label={t('Start set')} disabled={readOnly || busy}
+                onClick={() => onStartTimed(setIdx, onProgress)}>{t('Start')}</Button>
+            </div>
           </> : <>
             <Stepper label={t('Load ({0})', S.unit)} ariaLabel="load" value={set.w || 0} step={loadStep} onStep={stepLoad} disabled={readOnly}
               onChange={value => onField(setIdx, 'w', value)} />

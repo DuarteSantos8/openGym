@@ -401,6 +401,21 @@ describe('Workout set completion flow', () => {
     expect(mocks.startRest).not.toHaveBeenCalled()
   })
 
+  it('gives a cardio set the same work timer as a timed hold, counting its minutes down', async () => {
+    await mount([exercise('plain-treadmill', [false], {
+      target: { mode: 'cardio', min: 20, speed: 8 },
+      sets: [{ min: 20, speed: 8, done: false }],
+    })])
+    const go = container.querySelector('.setrow .setgo')
+    expect(go).toBeTruthy()
+    await click(go)
+    const start = mocks.uiSnapshot().startWork.mock.calls.at(-1)
+    expect(start[0]).toBe(1200)                       // 20 minutes as seconds
+    await act(async () => { start[2](1200) })          // the timer runs out
+    expect(mocks.S.active.entries[0].sets[0].min).toBe(20)
+    expect(mocks.S.active.entries[0].sets[0].done).toBe(true)
+  })
+
   it('auto-captures a completed weighted exercise without prompting, leaving navigation to Next', async () => {
     await mount([exercise('plain-bench', [false]), exercise('next', [false])])
 
@@ -1942,6 +1957,21 @@ describe('workout focus view', () => {
     expect(buttonNamed('Increase reps')).toBeNull()
     await click(buttonNamed('Start set'))
     expect(mocks.uiSnapshot().startWork).toHaveBeenCalled()
+  })
+
+  it('gives a cardio set the same timer in Focus, counting its minutes down', async () => {
+    await mount([exercise('plain-treadmill', [false], {
+      target: { mode: 'cardio', min: 20, speed: 8 },
+      sets: [{ min: 20, speed: 8, done: false }],
+    })], 0, { active: { workoutView: 'focus' } })
+
+    expect(buttonNamed('Start set')).toBeTruthy()
+    await click(buttonNamed('Start set'))
+    const start = mocks.uiSnapshot().startWork.mock.calls.at(-1)
+    expect(start[0]).toBe(1200)                       // 20 minutes as seconds
+    await act(async () => { start[2](1200) })          // the timer runs out
+    expect(mocks.S.active.entries[0].sets[0].min).toBe(20)
+    expect(mocks.S.active.entries[0].sets[0].done).toBe(true)
   })
 
   it('advances Focus when a timed set finishes through the shared timer', async () => {
