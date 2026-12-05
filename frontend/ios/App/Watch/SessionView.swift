@@ -19,6 +19,7 @@ enum SessionTab: Hashable {
 struct SessionView: View {
     @EnvironmentObject var store: SessionStore
     @Environment(\.isLuminanceReduced) private var dimmed
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         NavigationStack {
@@ -32,6 +33,22 @@ struct SessionView: View {
             .toolbar {
                 ToolbarItem(placement: .topBarLeading) { SessionBadges().environmentObject(store) }
             }
+            .overlay(alignment: .top) {
+                if store.prFlash && !dimmed {
+                    HStack(spacing: 4) {
+                        Image(systemName: "star.fill").font(.system(size: 11, weight: .bold))
+                        Text("New record").font(.system(size: 12, weight: .bold, design: .rounded))
+                    }
+                    .foregroundStyle(Theme.onGreen)
+                    .padding(.horizontal, 10)
+                    .padding(.vertical, 4)
+                    .background(Capsule().fill(Theme.yellow))
+                    .padding(.top, 30)
+                    .transition(reduceMotion ? .opacity : .opacity.combined(with: .scale(scale: 0.9)))
+                    .allowsHitTesting(false)
+                }
+            }
+            .animation(Motion.fade(reduceMotion, dimmed), value: store.prFlash)
         }
         // Wrist down on the Overview: the set is what the next glance is for.
         .onChange(of: dimmed) { down in
@@ -142,6 +159,7 @@ struct SyncLine: View {
 /// with a short fade (the rest is an entrance), never a cut.
 struct LivePage: View {
     @EnvironmentObject var store: SessionStore
+    @Environment(\.accent) private var accent
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.isLuminanceReduced) private var dimmed
 
@@ -155,8 +173,34 @@ struct LivePage: View {
         return store.entry != nil ? .set : .done
     }
 
+    private var isWarmup: Bool {
+        guard let ref = store.shownRef, let e = store.shownEntry, e.sets.indices.contains(ref.set) else { return false }
+        return e.sets[ref.set].warmup
+    }
+
+    @ViewBuilder private var aura: some View {
+        switch panel {
+        case .hold:
+            if let end = store.holdEndsAt {
+                TimelineView(.periodic(from: .now, by: 1)) { ctx in
+                    let close = end.timeIntervalSince(ctx.date) <= 5
+                    BezelAura(color: close ? Theme.orange : Theme.teal, opacity: close ? 0.22 : 0.16, mask: .full)
+                }
+            }
+        case .rest:
+            BezelAura(color: accent, opacity: 0.15, mask: .full)
+        case .set, .fix:
+            BezelAura(color: isWarmup ? Theme.warmup : accent, opacity: isWarmup ? 0.15 : 0.11, mask: .top)
+        case .count:
+            BezelAura(color: accent, opacity: 0.12, mask: .top)
+        case .done:
+            BezelAura(color: accent, opacity: 0.11, mask: .top)
+        }
+    }
+
     var body: some View {
         ZStack {
+            aura
             switch panel {
             case .count:
                 if let from = store.holdCountFrom {
@@ -174,6 +218,7 @@ struct LivePage: View {
             }
         }
         .animation(Motion.fade(reduceMotion, dimmed), value: panel)
+        .animation(Motion.fade(reduceMotion, dimmed), value: isWarmup)
     }
 }
 

@@ -284,6 +284,8 @@ struct EffortChips: View {
     @EnvironmentObject var store: SessionStore
     let label: Bool // the "RIR · exercise" line above the chips
     let tall: Bool // 38 pt chips; 34 where the screen is short
+    @Environment(\.isLuminanceReduced) private var dimmed
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var again = false
     /// The label's line grows with the text size (it is footnote, allowed up to accessibility2).
     @ScaledMetric(relativeTo: .footnote) private var labelHeight: CGFloat = 22
@@ -297,7 +299,12 @@ struct EffortChips: View {
     }
 
     var body: some View {
-        content.frame(height: (label ? labelHeight : 0) + (tall ? 38 : 34)) // fixed: the rated capsule must not move what is below
+        let showRated = store.lastRated != nil && !again
+        ZStack {
+            content
+        }
+        .frame(height: (label ? labelHeight : 0) + (tall ? 38 : 34)) // fixed: the rated capsule must not move what is below
+        .animation(dimmed ? nil : (reduceMotion ? .easeOut(duration: 0.15) : .snappy(duration: 0.22)), value: showRated)
     }
 
     @ViewBuilder private var content: some View {
@@ -344,7 +351,7 @@ struct EffortChips: View {
                                 .overlay(Capsule().strokeBorder(Effort.color(kind, v), lineWidth: 1.5))
                                 .contentShape(Capsule())
                         }
-                        .buttonStyle(.plain)
+                        .buttonStyle(PressStyle())
                         .accessibilityLabel(Text(verbatim: "\(Effort.name(kind)) \(Effort.chipLabel(kind, v))"))
                     }
                 }
@@ -354,25 +361,30 @@ struct EffortChips: View {
     }
 }
 
-/// A bar that empties from `start` to `end`. With the wrist down it moves once a second, not
-/// four times: the screen is updated rarely then anyway, and each update costs.
+/// A bar that empties from `start` to `end` on a 1 s cadence using GPU scaleEffect. Hidden in Always On.
 struct TimeBar: View {
     let start: Date
     let end: Date
     var color: Color
-    @Environment(\.isLuminanceReduced) private var dimmed
+    @Environment(\.isLuminanceReduced) private var luminanceReduced
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    private var dimmed: Bool { luminanceReduced || SessionStore.demoAOD }
 
     var body: some View {
-        TimelineView(.periodic(from: .now, by: dimmed ? 1 : 0.25)) { ctx in
-            let left = RestMath.left(start: start, end: end, now: ctx.date)
-            GeometryReader { g in
+        if !dimmed {
+            TimelineView(.periodic(from: start, by: 1)) { ctx in
+                let left = max(0, min(1, RestMath.left(start: start, end: end, now: ctx.date)))
                 ZStack(alignment: .leading) {
                     Capsule().fill(Theme.surface2)
-                    Capsule().fill(color.opacity(dimmed ? 0.6 : 1)).frame(width: max(0, g.size.width * left))
+                    Capsule()
+                        .fill(color)
+                        .scaleEffect(x: CGFloat(left), y: 1, anchor: .leading)
+                        .clipShape(Capsule())
+                        .animation(reduceMotion ? nil : .linear(duration: 1), value: left)
                 }
             }
+            .accessibilityHidden(true)
         }
-        .accessibilityHidden(true)
     }
 }
 

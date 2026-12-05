@@ -71,6 +71,7 @@ import type {
   WatchAppActions, WatchBest, WatchBridgeLink, WatchClip, WatchEntry, WatchEvent, WatchLinkStatus, WatchProfile, WatchReady,
   WatchScreenActions, WatchSet, WatchSnapshot, WatchSnapshotSettings, WatchStore, WatchStreak,
 } from '../types/watch.ts'
+import { ownsPlates, inventoryFor, loadKindFor, baseWeightFor } from './plates.ts'
 
 // A circuit's clock (lib/circuit.js, store/useCircuit.js), when one runs: its rests and its get
 // ready go to the watch as the rest it already counts down; the station on now is the current
@@ -471,6 +472,29 @@ const muscleNames = (entries: { id: string }[] | null | undefined): { muscleName
   return Object.keys(names).length ? { muscleNames: names } : {}
 }
 
+const WATCH_BP_NOTE_MAX = 140
+const WATCH_BP_CUE_MAX = 80
+const blueprintFor = (e, S) => {
+  if (!S || !e || e.id == null) return {}
+  const own = exConverted(S, e.id) ? exUnitOf(S, e.id) : null
+  const V = own ? exView(S, e.id) : S
+  const out = {}
+  const rawNote = typeof S.exNotes?.[e.id] === 'string' ? S.exNotes[e.id].trim() : ''
+  if (rawNote) out.note = rawNote.slice(0, WATCH_BP_NOTE_MAX)
+  const ex = EXIDX[e.id]
+  const rawCues = Array.isArray(ex?.instructions) ? ex.instructions : Array.isArray(ex?.steps) ? ex.steps : null
+  if (rawCues && rawCues.length) {
+    const cues = rawCues.map(c => String(c || '').trim()).filter(Boolean).slice(0, 3).map(c => c.slice(0, WATCH_BP_CUE_MAX))
+    if (cues.length) out.cues = cues
+  }
+  const kind = loadKindFor(V, { ...(e.target || {}), id: e.id })
+  if (kind === 'pairs' || kind === 'single') {
+    out.loadKind = kind
+    out.bar = baseWeightFor(V, e.id)
+  }
+  return out
+}
+
 /** What the watch needs to run the session: plain data, no media (licence: text only). */
 export function buildSnapshot(S: WatchProfile | null | undefined, { timer = null, ready = null, activeAt = null, restAt = 0 }: { timer?: RestTimer | null; ready?: WatchReady | null; activeAt?: number | null; restAt?: number } = {}): WatchSnapshot {
   const A = S && S.active
@@ -505,7 +529,9 @@ export function buildSnapshot(S: WatchProfile | null | undefined, { timer = null
       // When the rest was last changed on purpose (phone clock): a watch follows only a change
       // newer than its own newest, so a Skip here (rest null, this newer) ends the watch's too.
       ...((num(restAt) ?? 0) > 0 ? { restAt: num(restAt)! } : {}),
-      entries: A.entries.filter(e => e && e.id != null).map(e => ({ ...watchEntry(e, H, S), ...musclesFor(e) })),
+      entries: A.entries.filter(e => e && e.id != null).map(e => ({ ...watchEntry(e, H, S), ...musclesFor(e), ...blueprintFor(e, S) })),
+      // Custom plate inventory once on active (watch falls back to standard rack when absent).
+      ...(ownsPlates(S) ? { plateInv: inventoryFor(S) } : {}),
       // The names of those muscles in the app's language, for the watch's Muscles page.
       ...muscleNames(A.entries),
       // Apple Health's workout type on the watch: a run is a run (#799)
@@ -1098,6 +1124,8 @@ export function fitSnapshot<T extends WatchSnapshot> (snap: T, max: number = SNA
   const out: T = JSON.parse(JSON.stringify(snap))
   const strip = (entries: WatchEntry[] | null | undefined, ...keys: (keyof WatchEntry)[]) => { for (const e of entries || []) for (const k of keys) delete e[k] }
   const steps = [
+    // Blueprint extras go first if near the 48 KB wire limit, so PRs (`best`) and sets stay intact.
+    () => { const w = out.active; if (w) { strip(w.entries, 'note', 'cues', 'bar', 'loadKind'); delete w.plateInv } },
     // the muscles first: the Muscles page is extra, it never costs the workout what it had before.
     // The other routines' go first, then today's, the running workout's last, so a lifter with many
     // routines keeps the page of the workout in hand.

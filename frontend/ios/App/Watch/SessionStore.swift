@@ -118,6 +118,9 @@ final class SessionStore: NSObject, ObservableObject, WCSessionDelegate, UNUserN
     @Published private(set) var restShift: TimeInterval = 0
     /// The phone paused its rest (protocol 2, `restPaused`): the countdown stands from then.
     @Published private(set) var restPausedAt: Date?
+    /// True for 1.1 s when a logged non-warmup set beats `entry.best` for the first time this workout.
+    @Published private(set) var prFlash = false
+    private var prHide: DispatchWorkItem?
     /// How far this watch's clock is off the phone's (WatchCore ClockOffset), from snapshots that
     /// came as messages; saved, so a relaunch does not start from nothing.
     private var clockSamples: [ClockSample] = {
@@ -773,8 +776,16 @@ final class SessionStore: NSObject, ObservableObject, WCSessionDelegate, UNUserN
         }
         let off = self.off
         let nowMs = now.timeIntervalSince1970 * 1000
+        let wasBest = e.best.map { b in
+            SessionCore.beatsBest(e, e.sets.filter { $0.done && !$0.warmup }, b)
+        } ?? false
         let (next, event0) = SessionCore.tick(state, entry: ei, set: si, side: side, w: tw, r: tr, sec: tsec,
                                               at: nowMs, id: UUID().uuidString, hr: hr, off: off)
+        let isNewPR: Bool = {
+            guard !e.sets[si].warmup, !wasBest, let best = e.best,
+                  let ne = next.workout?.entries, ne.indices.contains(ei) else { return false }
+            return SessionCore.beatsBest(ne[ei], ne[ei].sets.filter { $0.done && !$0.warmup }, best)
+        }()
         let (to, rest) = SessionCore.next(after: next, entry: ei, set: si)
         // The set's own rest first (a warm-up's, a pyramid step's, #1839), then the exercise's.
         let restFor = e.sets[si].rest ?? e.restSec ?? w.restSec
@@ -791,7 +802,14 @@ final class SessionStore: NSObject, ObservableObject, WCSessionDelegate, UNUserN
         setStartedAt = now
         picked[ei] = nil
         noteActivity()
-        if side != nil && !rest {
+        if isNewPR {
+            Haptics.record()
+            prHide?.cancel()
+            prFlash = true
+            let hide = DispatchWorkItem { [weak self] in self?.prFlash = false }
+            prHide = hide
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1.1, execute: hide)
+        } else if side != nil && !rest {
             Haptics.side()          // the other side now
         } else {
             Haptics.done()
@@ -1950,6 +1968,16 @@ final class SessionStore: NSObject, ObservableObject, WCSessionDelegate, UNUserN
                 self.weighInFor = ReadySession(routineIds: ["r1"], name: "Push day", entries: [])
             case "checkin":
                 self.checkinFor = ReadySession(routineIds: ["r1"], name: "Push day", entries: [])
+            case "blueprint":
+                if var w = self.state.workout, !w.entries.isEmpty {
+                    w.entries[0].note = "Pin 6 · Bench notch 0"
+                    w.entries[0].cues = ["Pull shoulder blades back and down.", "Lower bar to mid-chest; drive feet."]
+                    w.entries[0].bar = 20
+                    w.entries[0].loadKind = "pairs"
+                    w.entries[0].muscles = ["chest": 1, "triceps": 0.4, "front-delts": 0.4]
+                    w.muscleNames = ["chest": "Chest", "triceps": "Triceps", "front-delts": "Front delts"]
+                    self.state.workout = w
+                }
             default: break
             }
             // CI: the watch in another language than its own (the app's, as the phone sends it).
@@ -2075,6 +2103,7 @@ enum Haptics {
     }
     static func cancelFinished() { finishedTaps.forEach { $0.cancel() }; finishedTaps = [] }
     static func done() { play([(0, .success)]) }
+    static func record() { play([(0, .directionUp)]) }
     static func side() { play([(0, .click)]) }
     static func restOver() { play([(0, .notification), (0.45, .notification), (0.9, .directionUp)]) }
     static func start() { play([(0, .start)]) }
