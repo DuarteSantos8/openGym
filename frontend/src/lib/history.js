@@ -31,7 +31,7 @@ import { t } from './i18n-core.js'
 import { isoRun, ltrRun } from './bidi.js'
 import { gymSplitView } from './gym-split.js'
 import { queueNext, pinState, queueLiveOn } from './queue.js'
-import { isPyramid, pyramidLabel, pyramidTargetAt, pyramidWeightAt, PYRAMID_MAX } from './pyramid.js'
+import { isPyramid, pyramidLabel, pyramidTargetAt, pyramidWeightAt, normalizePyramidWeight, PYRAMID_MAX } from './pyramid.js'
 
 // When a workout happened, as epoch ms: its own recorded start, else noon on its calendar day.
 // Noon rather than midnight because `new Date('2026-09-22')` parses as UTC midnight, which any
@@ -346,7 +346,14 @@ function exLineText(cfg, unit, speedUnit) {
   // Added weight reads as added: "+10 kg" on a dip belt, "60 kg" on a barbell.
   // Back-off sets read as the sequence they open at: "3 × 6 · 26 → 24 → 22 kg".
   const backoff = mode === 'reps' && cfg.weight > 0 ? backoffStepOf(cfg, unit) : 0
-  const load = !cfg.weight ? ''
+  // A pyramid keeps its own weight per set (the flat weight is only the fallback for a set planned
+  // at 0), so the line reads those: one number when they match, else the sequence, "–" for a set
+  // left to open at what it lifted last time.
+  const perSet = mode === 'reps' && isPyramid(cfg) ? normalizePyramidWeight(cfg.pyramidWeight, cfg.pyramid.length) : []
+  const perSetLoad = !perSet.length ? ''
+    : perSet.every(w => w === perSet[0]) ? ' · ' + ltrRun((isBw(cfg) ? '+' : '') + fmtNum(perSet[0]) + ' ' + unit)
+      : ' · ' + ltrRun((isBw(cfg) ? '+' : '') + perSet.map(w => (w > 0 ? fmtNum(w) : '–')).join(' → ') + ' ' + unit)
+  const load = perSet.length ? perSetLoad : !cfg.weight ? ''
     : backoff ? ' · ' + ltrRun((isBw(cfg) ? '+' : '') + backoffWeights(cfg.weight, n, backoff).map(fmtNum).join(' → ') + ' ' + unit)
       : ' · ' + ltrRun((isBw(cfg) ? '+' : '') + fmtNum(cfg.weight) + ' ' + unit)
   if (mode === 'cardio') return `${n} × ${cfg.min || 20} min @ ${fmtSpeed(cfg.speed || 8, speedUnit)}` + (hasIncline(cfg) ? ' · ' + t('{0}% incline', fmtNum(Number(cfg.incline))) : '') + (hasLevel(cfg) ? ' · ' + t('Level {0}', fmtNum(Number(cfg.level))) : '')
