@@ -165,12 +165,11 @@ whether `PhoneWorkoutPlugin`'s session reports its heart rate (Apple's WWDC25 se
 should). If yes, the heart-rate row covers it as "Heart rate · from Apple Health" (the source device
 is not known). If no, straps stay out of scope.
 
-## Chosen look (picked by the user on 2026-11-12)
+## Chosen look (picked by the PR author's user on 2026-11-12)
 
 One family everywhere: on the watches a small phone glyph, plain when linked, slashed when away; on
 the phone a link glyph, because it speaks for every device at once. Amber means trouble, always with
-a shape change and, where there is room, a word. Mockups: review page
-https://claude.ai/artifact/3ie3yeNQTGgnjjeUhwwjED (option boards per surface).
+a shape change and, where there is room, a word.
 
 **Phone: the device button (redesigned with the user on 2026-11-13).** A link glyph did not say
 what was happening, so the sign became a picture of the device itself, glowing when it is live.
