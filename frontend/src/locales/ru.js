@@ -4060,6 +4060,8 @@ export default {
   "Distance ({0})": "Дистанция ({0})",
   "Log speed instead": "Записывать скорость",
   "Log distance instead": "Записывать дистанцию",
+  "Show in {0}": "Показывать в {0}",
+  "{0} is now shown in {1}.": "{0} теперь показывается в {1}.",
   "Weight step": "Шаг веса",
   "Automatic": "Автоматически",
   "Each lift steps by its usual amount, a bigger one for legs.": "Каждое упражнение растёт на свой обычный шаг, ноги на больший.",

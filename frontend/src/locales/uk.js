@@ -4053,6 +4053,8 @@ export default {
   "Distance ({0})": "Дистанція ({0})",
   "Log speed instead": "Записувати швидкість",
   "Log distance instead": "Записувати дистанцію",
+  "Show in {0}": "Показувати в {0}",
+  "{0} is now shown in {1}.": "{0} тепер показується в {1}.",
   "Weight step": "Крок ваги",
   "Automatic": "Автоматично",
   "Each lift steps by its usual amount, a bigger one for legs.": "Кожна вправа росте на свій звичний крок, ноги на більший.",

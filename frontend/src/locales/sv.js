@@ -4103,6 +4103,8 @@ export default {
   "Distance ({0})": "Distans ({0})",
   "Log speed instead": "Logga fart i stället",
   "Log distance instead": "Logga distans i stället",
+  "Show in {0}": "Visa i {0}",
+  "{0} is now shown in {1}.": "{0} visas nu i {1}.",
   "Weight step": "Viktsteg",
   "Automatic": "Automatiskt",
   "Each lift steps by its usual amount, a bigger one for legs.": "Varje lyft ökar med sitt vanliga steg, ben med ett större.",

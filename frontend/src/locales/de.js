@@ -4076,6 +4076,8 @@ export default {
   "Distance ({0})": "Strecke ({0})",
   "Log speed instead": "Stattdessen Tempo eintragen",
   "Log distance instead": "Stattdessen Strecke eintragen",
+  "Show in {0}": "In {0} anzeigen",
+  "{0} is now shown in {1}.": "{0} wird jetzt in {1} angezeigt.",
   "Weight step": "Gewichtsschritt",
   "Automatic": "Automatisch",
   "Each lift steps by its usual amount, a bigger one for legs.": "Jede Übung steigt um ihren üblichen Schritt, Beine um einen größeren.",

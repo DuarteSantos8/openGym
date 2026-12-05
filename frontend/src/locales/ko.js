@@ -4056,6 +4056,8 @@ export default {
   "Distance ({0})": "거리 ({0})",
   "Log speed instead": "대신 속도 기록",
   "Log distance instead": "대신 거리 기록",
+  "Show in {0}": "{0}(으)로 표시",
+  "{0} is now shown in {1}.": "{0}을(를) 이제 {1}(으)로 표시해요.",
   "Weight step": "무게 단위",
   "Automatic": "자동",
   "Each lift steps by its usual amount, a bigger one for legs.": "운동마다 평소 단위로 올라가고, 하체는 더 크게 올라가요.",

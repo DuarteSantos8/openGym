@@ -4111,6 +4111,8 @@ export default {
   "Distance ({0})": "المسافة ({0})",
   "Log speed instead": "سجّل السرعة بدلًا من ذلك",
   "Log distance instead": "سجّل المسافة بدلًا من ذلك",
+  "Show in {0}": "اعرض بـ {0}",
+  "{0} is now shown in {1}.": "صار {0} يُعرض بـ {1}.",
   "Weight step": "خطوة الوزن",
   "Automatic": "تلقائي",
   "Each lift steps by its usual amount, a bigger one for legs.": "كل تمرين يزيد بمقداره المعتاد، وبمقدار أكبر للأرجل.",

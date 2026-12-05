@@ -4049,6 +4049,8 @@ export default {
   "Distance ({0})": "مسافت ({0})",
   "Log speed instead": "به‌جایش سرعت را ثبت کن",
   "Log distance instead": "به‌جایش مسافت را ثبت کن",
+  "Show in {0}": "نمایش به {0}",
+  "{0} is now shown in {1}.": "{0} حالا به {1} نمایش داده می‌شود.",
   // --- 1.4.5: Zepp page without a server, frozen streak weeks ---
   "openGym isn’t in the Zepp App Store yet. Until it is, the watch app goes on through the Zepp app’s developer mode. The guide walks you through it.": "openGym هنوز در فروشگاه Zepp نیست. تا آن موقع، برنامهٔ ساعت از راه حالت توسعه‌دهندهٔ برنامهٔ Zepp نصب می‌شود. راهنما قدم‌به‌قدم نشانت می‌دهد.",
   "Install the watch app": "نصب برنامهٔ ساعت",
