@@ -1,5 +1,9 @@
 # Feature-to-test matrix (draft)
 
+## Final candidate execution - 2026-12-05
+
+See the [complete final candidate evidence](FINAL-PUBLICATION-2026-12-05.md). Worker rows below retain their earlier revision-specific scope.
+
 Local synthetic assertions count only for the paths they exercised. Fixture identity, emulated devices and aggregate coverage do not establish hosted acceptance. Counts below describe individual runs and must not be summed across overlapping suites. Worker reports, review rounds and named logs are in ops records.
 
 ## Worker evidence

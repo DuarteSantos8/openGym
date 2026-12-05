@@ -1,4 +1,4 @@
-# openGym Next: next development steps (as of 2026-11-15)
+# openGym Next: next development steps (as of 2026-12-05)
 
 Read this first when you resume. Before it: `AGENTS.md` (first-session checklist), `START-HERE.md` (setup and the per-task loop) and `adr/`.
 
@@ -25,12 +25,14 @@ the full [GitHub Tests workflow](https://github.com/sorensadrgit-art/openGym/act
 - Deployment: explicit-promotion guard (#170) after the #164 routing incident (reverted by #169);
   cutover/rollback runbooks in docs/deployment/.
 
+**Recorded baseline and deployment context:** PR #183 merged the acceptance baseline at c43489acdbee9cf9c694a88ebbdc397037ea1732; [Linux run 47392499545](https://github.com/sorensadrgit-art/openGym/actions/runs/47392499545) passed substantive suites. PR #184 advanced main to 40fe0df64d3437b83c696439a1b874d6dbca6258 with the Windows workflow. The previously recorded Vercel candidate was ready while the production alias still referenced deployment 593a7a4. That deployment observation was not rechecked during this publication task; no production promotion is implied.
+
 **Genuinely open (agent-executable, updated 2026-12-05):**
-1. PR #183 merged the acceptance candidate into main at `c43489acdbee9cf9c694a88ebbdc397037ea1732`. [Linux Tests run 542](https://github.com/sorensadrgit-art/openGym/actions/runs/47392499545) succeeded (frontend, API, MCP, all four browser shards); its Vercel build is ready but the production alias remains on the earlier `593a7a4` deployment. No promotion is implied.
-2. Windows exact-revision cloud-account Chromium and WebKit verification is prepared in `.github/workflows/windows-web-acceptance.yml`. Collect the actual run and SHA before marking the [web baseline gate](../acceptance/WEB-BASELINE.md) passed. Hosted and physical-device gates remain separate.
-3. Establish an owner-approved isolated hosted QA environment with fresh synthetic data. Only the default Supabase branch and one Railway environment were observed; neither is evidence of QA isolation. Verify full signed-in workout, account boundaries, sync, backup/restore, MCP and a real Coach answer there.
-4. Resolve or obtain a reviewed disposition for the six remaining frontend development-dependency findings (0 critical, 2 high, 4 moderate). Preserve the Capacitor 8 native compatibility contract; do not force an incompatible audit fix.
-5. Complete the independent final review and scenario-level acceptance evidence. See [release blockers](../acceptance/RELEASE_BLOCKERS.md).
+1. Review next/ironvane-web-acceptance-final against main, then the stacked next/ironvane-web-ux-final. Both local full gates exited 0. The [final record](../acceptance/FINAL-PUBLICATION-2026-12-05.md) includes exact sources, failed attempts/corrections, independent review and nine-message privacy cleanup. Owners review and merge; agents do not merge PRs.
+2. Read each draft's Linux and Windows checks and record their actual checkouts (Linux PR merge result; Windows PR head). Current-main Windows run [47555170577](https://github.com/sorensadrgit-art/openGym/actions/runs/47555170577) passed 26 cases; this is baseline evidence. Both final local gates include both Cloud browser engines.
+3. Establish isolated hosted QA and execute two-account email/OIDC, workout/sync, persistence, backup/restore, scoped MCP and real-provider Coach journeys. Default/production resources do not establish isolation.
+4. Review the residual development-tooling advisories in the fresh [audit table](../acceptance/FINAL-PUBLICATION-2026-12-05.md#dependency-audit) without forcing incompatible native-toolchain overrides.
+5. Complete named production review, owner phone/desktop, physical-device, content and native-language evidence. Production remains unaccepted; see [release gates](../acceptance/RELEASE_BLOCKERS.md).
 
 Hydration, FIT/GPX/TCX import-to-history, and the mannequin guide fallback landed in #180.
 PRs #174, #175, #178 and #179 are superseded. The Advent search fix landed in #177 and #180.
@@ -50,10 +52,8 @@ kept equal to main, never merged into main); `cla-signatures` (bot).
 native-speaker locale review, real phones, five-person usability study, media licence (ADR 0009)
 and Stripe (parked), production domain and promotion, hosted QA resources.
 
-**Known doc/code drift:** docs/product/DATA_CONTRACTS.md names the reserved optional collection
-`activities` while the code registry (`frontend/src/lib/sync-merge.js`, `api/sync-stamps.js`)
-says `importedActivities`; the canonical per-session sport store is the `S.activities` map
-(`lib/activities.js`). Clarify in a later docs PR.
+**Contract reconciliation in these drafts:** the optional sync collection is importedActivities; the canonical per-session sport map remains S.activities. Updated data/API documents distinguish them without introducing a parallel store.
+
 ## Web phase integration review (2026-12-01)
 
 The merged integration (#180) combines the changes from #174, #175, #177, #178 and #179.
