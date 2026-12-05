@@ -1,4 +1,9 @@
 export default {
+  // --- Settings → Workout, Fine-tuning and Plan headings (#1105) ---
+  "Starting": "開始",
+  "Workout screen": "訓練畫面",
+  "Training rules": "訓練規則",
+  "Timed sets": "計時組",
   // --- What's new after an update, and the update nudge ---
   "New in {0}": "{0} 新功能",
   "Shake your phone in December and the snow goes wild, like a snow globe.": "十二月搖一搖手機，雪花就會像雪花球裡一樣狂舞。",

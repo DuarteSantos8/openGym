@@ -1,5 +1,10 @@
 // Polish UI strings. Keys are the English source strings (see lib/i18n.js).
 export default {
+  // --- Settings → Workout, Fine-tuning and Plan headings (#1105) ---
+  "Starting": "Rozpoczęcie",
+  "Workout screen": "Ekran treningu",
+  "Training rules": "Zasady treningu",
+  "Timed sets": "Serie na czas",
   // --- What's new after an update, and the update nudge ---
   "New in {0}": "Nowości w {0}",
   "Shake your phone in December and the snow goes wild, like a snow globe.": "Potrząśnij telefonem w grudniu, a śnieg oszaleje jak w śnieżnej kuli.",

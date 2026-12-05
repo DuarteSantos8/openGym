@@ -1,5 +1,10 @@
 // Turkish UI strings. Keys are the English source strings (see lib/i18n.js).
 export default {
+  // --- Settings → Workout, Fine-tuning and Plan headings (#1105) ---
+  "Starting": "Başlarken",
+  "Workout screen": "Antrenman ekranı",
+  "Training rules": "Antrenman kuralları",
+  "Timed sets": "Süreli setler",
   // --- What's new after an update, and the update nudge ---
   "New in {0}": "{0} sürümünde yeni",
   "Shake your phone in December and the snow goes wild, like a snow globe.": "Aralıkta telefonunu salla, kar tıpkı bir kar küresindeki gibi çılgına dönsün.",

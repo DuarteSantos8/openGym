@@ -1,5 +1,10 @@
 // Arabic UI strings. Keys are the English source strings (see lib/i18n.js).
 export default {
+  // --- Settings → Workout, Fine-tuning and Plan headings (#1105) ---
+  "Starting": "البدء",
+  "Workout screen": "شاشة التمرين",
+  "Training rules": "قواعد التدريب",
+  "Timed sets": "المجموعات المؤقتة",
   // --- What's new after an update, and the update nudge ---
   "New in {0}": "الجديد في {0}",
   "Shake your phone in December and the snow goes wild, like a snow globe.": "هزّ هاتفك في ديسمبر وسيجنّ الثلج، تمامًا مثل كرة الثلج.",

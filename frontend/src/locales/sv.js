@@ -1,5 +1,10 @@
 // Swedish UI strings. Keys are the English source strings (see lib/i18n.js).
 export default {
+  // --- Settings → Workout, Fine-tuning and Plan headings (#1105) ---
+  "Starting": "Start",
+  "Workout screen": "Passkärmen",
+  "Training rules": "Träningsregler",
+  "Timed sets": "Tidsatta set",
   // --- What's new after an update, and the update nudge ---
   "New in {0}": "Nytt i {0}",
   "Shake your phone in December and the snow goes wild, like a snow globe.": "Skaka telefonen i december så går snön bananas, som i en snöglob.",
