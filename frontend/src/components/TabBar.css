@@ -10,12 +10,16 @@
 
 @media (max-width:999.98px){
   #tabbar.has-start-picker{
-    padding-left:max(6px,env(safe-area-inset-left,0px));
-    padding-right:max(6px,env(safe-area-inset-right,0px));
+    display:grid;align-items:end;
+    /* Keep the original Start width and a 44px track for every other tab. */
+    grid-template-columns:repeat(2,minmax(44px,1fr)) max(44px,calc((100vw - 12px) / 5)) repeat(2,minmax(44px,1fr));
+    padding-left:max(6px,env(safe-area-inset-left,0px),var(--native-sal,0px));
+    padding-right:max(6px,env(safe-area-inset-right,0px),var(--native-sar,0px));
   }
-  /* Reserve Start's original fifth of the row. The picker has its own hit box, not an overlay. */
-  #tabbar.has-start-picker button.start{flex:0 0 20%}
-  #tabbar button.start-picker{flex:0 0 44px;justify-content:center;padding:0}
+  #tabbar.has-start-picker button{grid-row:2;min-height:44px}
+  #tabbar.has-start-picker button.start{grid-area:1 / 3 / 3 / 4;margin-top:0}
+  /* Set the picker beside the raised Start control without squeezing the navigation row. */
+  #tabbar button.start-picker{grid-area:1 / 4;justify-self:start;width:44px;justify-content:center;padding:0}
   #tabbar button.start-picker > span{display:none}
 }
 
