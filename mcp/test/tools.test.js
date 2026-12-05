@@ -1489,6 +1489,41 @@ describe('get_workout set notes', () => {
   })
 })
 
+describe('get_workout session and exercise notes', () => {
+  test('the session note, each exercise note and logged effort reach get_workout, and list_workouts counts the notes', () => {
+    const w0 = S.workouts.find(w => (w.entries || []).length > 1 && (w.entries[0].sets || []).length > 1)
+    const saved = JSON.parse(JSON.stringify(w0))
+    w0.note = ' Knee fine, short on sleep. '
+    w0.entries[0].note = 'One cable only'
+    delete w0.entries[1].note
+    w0.entries[0].sets[0].note = 'grip slipped'
+    w0.entries[0].sets[0].rir = 2
+    delete w0.entries[0].sets[1].rir
+    delete w0.entries[0].sets[1].rpe
+    _seedStateForTests(S)
+    try {
+      const w = call('get_workout', { workout_id: w0.id })
+      expect(w.note).toBe('Knee fine, short on sleep.')
+      expect(w.entries[0].note).toBe('One cable only')
+      expect('note' in w.entries[1]).toBe(false)
+      expect(w.entries[0].sets[0].rir).toBe(2)
+      expect('rir' in w.entries[0].sets[1]).toBe(false)
+      const listed = call('list_workouts', { limit: 200 }).workouts.find(x => x.id === w0.id)
+      expect(listed.notes).toBeGreaterThanOrEqual(3)
+    } finally {
+      Object.keys(w0).forEach(k => delete w0[k])
+      Object.assign(w0, saved)
+      _seedStateForTests(S)
+    }
+  })
+
+  test('a workout without notes has no note field', () => {
+    const w0 = S.workouts.find(w => !w.note)
+    const w = call('get_workout', { workout_id: w0.id })
+    expect('note' in w).toBe(false)
+  })
+})
+
 describe('search_exercises (sub-connect-146)', () => {
   test('finds catalogue exercises with ids, filters by body part and equipment, and is allowed to any reading token', async () => {
     const { searchExercises } = await import('../src/tools.js')

@@ -72,6 +72,8 @@ export function entryView(e, S, speedUnit = speedUnitOf(S)) {
     body_part: ex.bp || null,
     mode,
     target: e.target || null,
+    // The exercise's note for this session (the note under the exercise in the app), when any.
+    ...(entryNoteOf(e) ? { note: entryNoteOf(e) } : {}),
     sets: (e.sets || []).map(s => ({
       done: !!s.done,
       // Cardio in the profile's speed unit (mph on an lb profile that never chose), as the app shows it.
@@ -83,6 +85,8 @@ export function entryView(e, S, speedUnit = speedUnitOf(S)) {
       sec: Number(s.sec) || 0,
       min: Number(s.min) || 0,
       speed: Number(s.speed) || 0,
+      // The effort logged on the set (RIR or RPE, whichever the profile used), when rated.
+      ...effortCells(s),
       // The set's own note (set menu → Note in the app), when it has one.
       ...(setNoteOf(s) ? { note: setNoteOf(s) } : {}),
       // The set's colour tag (set menu → Colour tag), the lifter's own code: "red", "blue", …
@@ -333,11 +337,29 @@ export const listWorkouts = {
         prs: (w.prs || []).length,
         bodyweight_at_workout: w.bw || null,
         // The gym (equipment profile) it was done at, since 1.4.4; null before, or with no gyms.
-        gym: gymOf(w)
+        gym: gymOf(w),
+        // How many notes (session, exercise and set) the lifter wrote; open it with get_workout.
+        notes: noteCount(w)
       }))
     }
   }
 }
+
+// The lifter's own words on a session and on each exercise (the Notes on a finished workout and
+// the note under an exercise in the app). A coach reading the log needs them most of all: "left
+// knee twinged on set 2" changes what next week should be. The Coach payload (api/coach/core/
+// payload.js cleanWorkout) and the CSV export already carry them; get_workout did not.
+const textOf = v => (typeof v === 'string' ? v.trim() : '')
+const entryNoteOf = e => textOf(e && e.note)
+const workoutNoteOf = w => textOf(w && w.note)
+// How many notes a session carries at any level, so list_workouts can say which ones to open.
+const noteCount = w => (workoutNoteOf(w) ? 1 : 0) + (w.entries || []).reduce((n, e) =>
+  n + (entryNoteOf(e) ? 1 : 0) + (e.sets || []).reduce((m, s) => m + (setNoteOf(s) ? 1 : 0), 0), 0)
+// The effort the lifter logged on a set, on the scale it was logged in (never converted).
+const effortCells = s => ({
+  ...(s && s.rir != null && s.rir !== '' && Number.isFinite(Number(s.rir)) ? { rir: Number(s.rir) } : {}),
+  ...(s && s.rpe != null && s.rpe !== '' && Number.isFinite(Number(s.rpe)) ? { rpe: Number(s.rpe) } : {})
+})
 
 // Where a workout was done: the name of the gym (equipment profile) the app recorded (#808).
 const gymOf = w => (w && w.gym && typeof w.gym === 'object' && String(w.gym.name || '').trim()) || null
@@ -393,6 +415,9 @@ export const getWorkout = {
       sets_done: setsDone(w),
       sets_planned: setUnitsTotal(w.entries),
       duration: w.end && w.start ? friendlyDuration(w.end - w.start) : null,
+      // The session's own note (Notes on the finished workout), when it has one.
+      ...(workoutNoteOf(w) ? { note: workoutNoteOf(w) } : {}),
+      ...(w.rating != null && w.rating !== '' ? { rating: w.rating } : {}),
       prs: (w.prs || []).map(id => {
         const ex = exerciseOf(id, S)
         return ex.missing ? id : ex.n
