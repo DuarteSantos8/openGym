@@ -137,6 +137,20 @@ final class RepCoordinatorTests: XCTestCase {
         XCTAssertEqual(c.phase, .idle)
     }
 
+    func testASetRowOrExerciseChangeNeedsAFreshSensorRun() {
+        let base = context()
+        XCTAssertFalse(base.changesRun(from: base))
+        var otherSet = base
+        otherSet.set += 1
+        XCTAssertTrue(otherSet.changesRun(from: base))
+        var otherSid = base
+        otherSid.sid = "other"
+        XCTAssertTrue(otherSid.changesRun(from: base))
+        var otherExercise = base
+        otherExercise.exercise = .lateralRaise
+        XCTAssertTrue(otherExercise.changesRun(from: base))
+    }
+
     func testUnsupportedOrDisabledMotionStaysManual() {
         var c = RepCoordinator()
         _ = c.configure(context(exercise: nil))

@@ -55,8 +55,8 @@ motion check is.
 
 If the watch detects no reps, tapping **Done** takes the ordinary manual path and Review does not
 open. Log the set by hand on the watch with the keypad. If one stray rep does not become a set, it
-is forgotten after four seconds. If the motion looks
-like a different supported exercise for three reps, the watch asks **Still training?** and offers
+is forgotten after four seconds. If the motion looks like a different supported exercise for
+three reps, the watch asks **Still training?** and offers
 **Keep going** or **Stop auto**. It never switches the exercise by itself.
 
 ## What stays on the watch

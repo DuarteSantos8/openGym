@@ -261,7 +261,7 @@ A rep is a positive-to-negative-to-positive cycle, not a single peak:
 - Reject the walking-shaped cycle and a half-cycle much smaller than its partner (a twitch, a
   shift, putting the weight down).
 
-The output is a `Rep` with start, peak, end, amplitude, period and the feature vector.
+The output is a `Rep` with start, peak, end, amplitude, period and the features below.
 
 ### Features and scoring
 

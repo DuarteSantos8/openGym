@@ -872,11 +872,7 @@ final class SessionStore: NSObject, ObservableObject, WCSessionDelegate, UNUserN
         // The sensor's buffer belongs to the run that filled it. A set or row change resets the
         // coordinator, so restart the sensor rather than let its last few old-set samples open the
         // new set's first rep.
-        if rep.context.wid != old.wid || rep.context.entry != old.entry
-            || rep.context.set != old.set || rep.context.sid != old.sid
-            || rep.context.exercise != old.exercise {
-            stopRepSensor()
-        }
+        if rep.context.changesRun(from: old) { stopRepSensor() }
         let listen = rep.isActive && eligible && repReview == nil
         if listen, !repMotionNoticeShown {
             let started = repSensor.start()

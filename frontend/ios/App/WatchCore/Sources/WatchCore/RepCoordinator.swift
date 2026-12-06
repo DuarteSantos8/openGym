@@ -40,6 +40,12 @@ public struct RepContext: Equatable, Sendable {
         self.resting = resting
         self.paused = paused
     }
+
+    /// Whether the sensor must start a new run rather than carry its buffer into this context.
+    public func changesRun(from old: RepContext) -> Bool {
+        wid != old.wid || entry != old.entry || set != old.set || sid != old.sid
+            || exercise != old.exercise
+    }
 }
 
 public struct RepReview: Equatable, Identifiable, Sendable {
