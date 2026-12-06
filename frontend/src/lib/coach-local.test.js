@@ -18,7 +18,7 @@ const wire = { calls: [], answer: null }
 vi.mock('./capacitor-fetch.js', () => ({
   nativeFetch: async (url, init) => {
     wire.calls.push({ url, init, body: init.body ? JSON.parse(init.body) : null })
-    const a = typeof wire.answer === 'function' ? wire.answer(wire.calls.length, url, init) : wire.answer
+    const a = await (typeof wire.answer === 'function' ? wire.answer(wire.calls.length, url, init) : wire.answer)
     return { ok: a.status < 300, status: a.status, text: async () => JSON.stringify(a.body), json: async () => a.body }
   }
 }))
@@ -381,5 +381,65 @@ describe('Ask the Coach mid-workout, on a phone with its own key', () => {
     // Read: the slot gives back what was waiting before the question.
     await local.localResolve({ accepted: ['a0'] })
     expect((await local.localStatus()).pending).toBeNull()
+  })
+})
+
+describe('forgetting the phone Coach mid-job', () => {
+  beforeEach(async () => {
+    _resetCoachDevice(); local._resetLocal()
+    device.data = { mode: 'byok', provider: 'openai', model: 'gpt-t', baseUrl: null }
+    wire.calls = []; secret.key = 'sk-test-1'
+  })
+
+  it('aborts an active request and discards a late answer without errors or state writes', async () => {
+    let release
+    wire.answer = () => new Promise(r => { release = r })
+    await local.localReview(state())
+    await new Promise(r => setTimeout(r, 10))
+    const sig = wire.calls[0].init.signal
+    expect(sig.aborted).toBe(false)
+    expect((await local.localStatus()).job).toBeTruthy()
+
+    await local.localForget()
+    expect(sig.aborted).toBe(true)
+    expect((await local.localStatus()).job).toBeNull()
+
+    release(chat(JSON.stringify(review)))
+    await new Promise(r => setTimeout(r, 20))
+    const s = await local.localStatus()
+    expect(s.job).toBeNull()
+    expect(s.lastError).toBeNull()
+    expect(s.pending).toBeNull()
+    expect(s.last).toBeNull()
+    expect((await loadCoachDevice()).reviewedAt).toBeNull()
+  })
+
+  it('keeps a new job intact when a forgotten earlier job settles later', async () => {
+    const releases = []
+    wire.answer = () => new Promise(r => { releases.push(r) })
+    await local.localReview(state())
+    await new Promise(r => setTimeout(r, 10))
+
+    await local.localForget()
+    await new Promise(r => setTimeout(r, 2))
+    const second = await local.localReview(state())
+    await new Promise(r => setTimeout(r, 10))
+    expect(releases).toHaveLength(2)
+
+    // First job resolves late: must not overwrite pending or clear the second job's handle.
+    releases[0](chat(JSON.stringify({ ...review, summary: 'Stale answer.' })))
+    await new Promise(r => setTimeout(r, 20))
+    const mid = await local.localStatus()
+    expect(mid.job?.id).toBe(second.job.id)
+    expect(mid.pending).toBeNull()
+    expect(mid.lastError).toBeNull()
+
+    releases[1](chat(JSON.stringify({ ...review, summary: 'Fresh answer.' })))
+    const s = await settle()
+    expect(s.job).toBeNull()
+    expect(s.lastError).toBeNull()
+    expect(s.pending?.id).toBe(second.job.id)
+    expect(s.pending?.summary).toBe('Fresh answer.')
+    expect(s.last?.id).toBe(second.job.id)
   })
 })
