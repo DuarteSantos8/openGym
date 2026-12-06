@@ -27,4 +27,23 @@ final class PlateMathTests: XCTestCase {
         XCTAssertEqual(PlateMath.breakdown(total: 20, bar: 20, single: false, unit: "kg", inventory: nil), [])
         XCTAssertNil(PlateMath.label(total: 15, bar: 20, single: false, unit: "kg", inventory: nil))
     }
+
+    func testEmptyInventoryReturnsEmptyInsteadOfDefaultRack() {
+        XCTAssertEqual(PlateMath.breakdown(total: 100, bar: 20, single: false, unit: "kg", inventory: []), [])
+        XCTAssertNil(PlateMath.label(total: 100, bar: 20, single: false, unit: "kg", inventory: []))
+    }
+
+    func testDPFallbackSolvesNonGreedyRack() {
+        // Greedy would pick 35 leaving 15 (unreachable); DP picks 25 + 25 = 50/side.
+        let rack = [PlateCount(w: 35, n: 1), PlateCount(w: 25, n: 2)]
+        XCTAssertEqual(PlateMath.breakdown(total: 145, bar: 45, single: false, unit: "lb", inventory: rack), [25, 25])
+    }
+
+    func testFractionalKgAndNoOverloadRounding() {
+        XCTAssertEqual(PlateMath.breakdown(total: 62.5, bar: 20, single: false, unit: "kg", inventory: nil), [20, 1.25])
+        XCTAssertEqual(PlateMath.label(total: 62.5, bar: 20, single: false, unit: "kg", inventory: nil), "20 + 1.25 / side")
+        // 2.499 per side must NOT overload to 2.5
+        let only25 = [PlateCount(w: 2.5, n: 2)]
+        XCTAssertEqual(PlateMath.breakdown(total: 24.998, bar: 20, single: false, unit: "kg", inventory: only25), [])
+    }
 }

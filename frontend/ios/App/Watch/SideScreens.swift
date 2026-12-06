@@ -176,7 +176,7 @@ struct PulsePage: View {
             VStack(alignment: .leading, spacing: 4) {
                 MetricRow(value: Text(verbatim: Metrics.average(samples).map(String.init) ?? "‒‒‒"),
                           unit: Text(Image(systemName: "heart.fill")) + Text(verbatim: " ") + Text("avg"),
-                          size: hero, color: Theme.red.opacity(dimmed ? 0.75 : 1))
+                          size: hero, color: Theme.red)
                     .accessibilityLabel(Text("Heart rate"))
                 Sparkline(points: Metrics.downsample(samples.filter { $0.1 > 0 }, to: 60),
                           color: Theme.red.opacity(dimmed ? 0.75 : 1),
@@ -347,17 +347,20 @@ private struct Sparkline: View {
             let span = max(last.0.timeIntervalSinceReferenceDate - t0, 1)
             let loRaw = points.map(\.1).min() ?? 0
             let hiRaw = points.map(\.1).max() ?? 1
-            let range = max(hiRaw - loRaw, 10)
-            let hi = Int(hiRaw.rounded())
-            let lo = Int(loRaw.rounded())
-            let mid = Int(((hiRaw + loRaw) / 2).rounded())
+            let spanY = max(hiRaw - loRaw, 10)
+            let midVal = (hiRaw + loRaw) / 2
+            let yLo = midVal - spanY / 2
+            let yHi = midVal + spanY / 2
+            let hi = Int(yHi.rounded())
+            let lo = Int(yLo.rounded())
+            let mid = Int(midVal.rounded())
             let mins = max(1, Int((span / 60).rounded()))
-            let axisColor = Color.white.opacity(dimmed ? 0.28 : 0.36)
+            let axisColor = Color.white.opacity(0.36)
 
             HStack(alignment: .top, spacing: 4) {
                 VStack(spacing: 2) {
                     Canvas { ctx, size in
-                        let pad: CGFloat = 4
+                        let pad: CGFloat = 5
                         let plotW = max(1, size.width - 2 * pad)
                         let plotH = max(1, size.height - 2 * pad)
                         // 1 pt L-axes (>=3:1 contrast on pure OLED black)
@@ -372,13 +375,13 @@ private struct Sparkline: View {
                         let midY = pad + plotH / 2
                         midLine.move(to: CGPoint(x: pad, y: midY))
                         midLine.addLine(to: CGPoint(x: size.width - pad, y: midY))
-                        ctx.stroke(midLine, with: .color(Color.white.opacity(dimmed ? 0.10 : 0.14)),
+                        ctx.stroke(midLine, with: .color(Color.white.opacity(dimmed ? 0.12 : 0.14)),
                                    style: StrokeStyle(lineWidth: 1, dash: [2, 3]))
 
                         let xy: (Metrics.Sample) -> CGPoint = { p in
                             CGPoint(
                                 x: pad + plotW * CGFloat((p.0.timeIntervalSinceReferenceDate - t0) / span),
-                                y: pad + plotH * CGFloat(1 - (p.1 - loRaw) / range)
+                                y: pad + plotH * CGFloat(1 - (p.1 - yLo) / spanY)
                             )
                         }
                         var trace = Path()
@@ -420,10 +423,15 @@ private struct Sparkline: View {
                         .foregroundStyle(.white.opacity(dimmed ? 0.75 : 1))
                 }
                 .lineLimit(1)
-                .minimumScaleFactor(0.85)
                 .frame(width: 34)
                 .padding(.bottom, 16)
             }
+            .environment(\.layoutDirection, .leftToRight)
+        } else {
+            Text(verbatim: "—")
+                .font(.footnote)
+                .foregroundStyle(Theme.label2)
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
     }
 }

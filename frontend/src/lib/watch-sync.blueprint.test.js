@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest'
 import { buildSnapshot, fitSnapshot } from './watch-sync.js'
+import { garminSnapshot } from './garmin-snapshot.js'
 
 const BENCH = '0025'
 
@@ -51,5 +52,24 @@ describe('watch-sync Exercise Blueprint fields', () => {
     expect(trimmed.active.entries[0].loadKind).toBeUndefined()
     expect(trimmed.active.entries[0].bar).toBeUndefined()
     expect(trimmed.active.entries[0].best).toEqual(snap.active.entries[0].best)
+  })
+
+  it('truncates emoji notes cleanly by code point without lone surrogates', () => {
+    const emojiNote = '🏋️'.repeat(90)
+    const snap = buildSnapshot(sampleState({ exNotes: { [BENCH]: emojiNote } }))
+    const note = snap.active.entries[0].note
+    expect([...note].length).toBeLessThanOrEqual(140)
+    // No lone UTF-16 surrogates (JSON.stringify + round-trip stays well-formed)
+    expect(/[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]/.test(note)).toBe(false)
+  })
+
+  it('strips Blueprint fields and plateInv in garminSnapshot so 3 KB budget is unaffected', () => {
+    const snap = buildSnapshot(sampleState({ plates: { kg: { 20: 1, 15: 1, _ts: 1 } } }))
+    const g = garminSnapshot(snap)
+    expect(g.active.plateInv).toBeUndefined()
+    expect(g.active.entries[0].note).toBeUndefined()
+    expect(g.active.entries[0].cues).toBeUndefined()
+    expect(g.active.entries[0].bar).toBeUndefined()
+    expect(g.active.entries[0].loadKind).toBeUndefined()
   })
 })

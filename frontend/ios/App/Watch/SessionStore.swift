@@ -776,9 +776,8 @@ final class SessionStore: NSObject, ObservableObject, WCSessionDelegate, UNUserN
         }
         let off = self.off
         let nowMs = now.timeIntervalSince1970 * 1000
-        let wasBest = e.best.map { b in
-            SessionCore.beatsBest(e, e.sets.filter { $0.done && !$0.warmup }, b)
-        } ?? false
+        let prevDone = w.entries.filter { $0.id == e.id }.flatMap { $0.sets }.filter { $0.done && !$0.warmup }
+        let wasBest = e.best.map { SessionCore.beatsBest(e, prevDone, $0) } ?? false
         let (next, event0) = SessionCore.tick(state, entry: ei, set: si, side: side, w: tw, r: tr, sec: tsec,
                                               at: nowMs, id: UUID().uuidString, hr: hr, off: off)
         let isNewPR: Bool = {
@@ -2027,6 +2026,9 @@ final class SessionStore: NSObject, ObservableObject, WCSessionDelegate, UNUserN
             if let path = SessionStore.demoClip, let frames = SessionStore.frames(of: URL(fileURLWithPath: path)) {
                 self.clips["0025"] = frames
                 self.log("demo clip: \(frames.images.count) frames")
+            }
+            if ProcessInfo.processInfo.arguments.contains("-OpenGymWatchPR") {
+                self.prFlash = true
             }
         }
     }

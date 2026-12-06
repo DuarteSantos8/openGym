@@ -346,6 +346,8 @@ struct EffortChips: View {
                         } label: {
                             Text(verbatim: Effort.chipLabel(kind, v))
                                 .font(.system(.body, design: .rounded).weight(.bold).monospacedDigit())
+                                .lineLimit(1)
+                                .minimumScaleFactor(0.6)
                                 .foregroundStyle(.white)
                                 .frame(maxWidth: .infinity, minHeight: tall ? 38 : 34, maxHeight: tall ? 38 : 34)
                                 .overlay(Capsule().strokeBorder(Effort.color(kind, v), lineWidth: 1.5))
@@ -367,7 +369,6 @@ struct TimeBar: View {
     let end: Date
     var color: Color
     @Environment(\.isLuminanceReduced) private var luminanceReduced
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     private var dimmed: Bool { luminanceReduced || SessionStore.demoAOD }
 
     var body: some View {
@@ -380,7 +381,6 @@ struct TimeBar: View {
                         .fill(color)
                         .scaleEffect(x: CGFloat(left), y: 1, anchor: .leading)
                         .clipShape(Capsule())
-                        .animation(reduceMotion ? nil : .linear(duration: 1), value: left)
                 }
             }
             .accessibilityHidden(true)

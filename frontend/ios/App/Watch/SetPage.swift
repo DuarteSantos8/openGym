@@ -52,6 +52,7 @@ struct SetPanel: View {
             .sheet(isPresented: $showBlueprint) {
                 ExerciseDetailSheet(entry: entry, weight: value(.weight), unit: entry.weightUnit(w.unit))
                     .environmentObject(store)
+                    .modifier(DemoEnvironment())
             }
             .confirmationDialog(Text("Skip this set?"), isPresented: $confirmSkip) {
                 Button("Skip set") { store.skipSet() }
@@ -71,6 +72,7 @@ struct SetPanel: View {
         let partnerLine = fit.partner
         let lastLine = fit.last
         let twoLines = fit.twoLines
+        let blueprint = hasBlueprint(entry, unit: unit)
         VStack(spacing: 3) {
             // The set's lines move with ‹ › (Motion.nudge); the arrows and the button stay still.
             VStack(alignment: .leading, spacing: 3) {
@@ -95,10 +97,11 @@ struct SetPanel: View {
                                 .fixedSize(horizontal: false, vertical: true)
                         }
                         Spacer(minLength: 2)
-                        if !dimmed {
+                        if blueprint {
                             Image(systemName: "info.circle")
                                 .font(.system(size: 13, weight: .semibold))
                                 .foregroundStyle(Theme.label2)
+                                .opacity(dimmed ? 0 : 1)
                         }
                     }
                     .padding(.leading, 8) // in line with the set pill beside the clock
@@ -106,8 +109,7 @@ struct SetPanel: View {
                     .contentShape(Rectangle())
                 }
                 .buttonStyle(PressStyle())
-                .disabled(dimmed)
-                .accessibilityHint(Text("Exercise details"))
+                .disabled(dimmed || !blueprint)
                 placeLine(entry, ref: ref, row: row, fixing: fixing, partner: partnerLine ? nil : partnerNames(ref.entry))
                 if partnerLine, let partners = partnerNames(ref.entry) {
                     Label { Text(verbatim: partners) } icon: { Image(systemName: "link") }
@@ -376,6 +378,16 @@ struct SetPanel: View {
         let names = Overview.partners(w.entries, ei)
         return names.isEmpty ? nil : names.joined(separator: ", ")
     }
+
+    private func hasBlueprint(_ entry: Entry, unit: String) -> Bool {
+        if store.clips[entry.id] != nil { return true }
+        if !(entry.note ?? "").isEmpty || !(entry.cues ?? []).isEmpty || !(entry.muscles ?? [:]).isEmpty { return true }
+        if let kind = entry.loadKind, kind == "pairs" || kind == "single" {
+            let inv = (entry.unit == nil || entry.unit == store.workout?.unit) ? store.workout?.plateInv : nil
+            return PlateMath.label(total: value(.weight), bar: entry.bar ?? 0, single: kind == "single", unit: unit, inventory: inv) != nil
+        }
+        return false
+    }
 }
 
 /// A number you can turn: big, in a soft rounded box, its unit small beside it and its name under
@@ -388,7 +400,6 @@ struct NumberBox: View {
     let selected: Bool
     @ScaledMetric(relativeTo: .largeTitle) private var size: CGFloat = 40
     @Environment(\.isLuminanceReduced) private var dimmed
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.accent) private var accent
 
     var body: some View {
@@ -423,7 +434,6 @@ struct NumberBox: View {
         .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(dimmed ? Color.clear : color.opacity(0.22)))
         .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous)
             .stroke(color, lineWidth: selected ? 2 : (dimmed ? 1 : 0)))
-        .animation(reduceMotion || dimmed ? nil : .easeOut(duration: 0.15), value: selected)
         .contentShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
     }
 }
@@ -494,7 +504,7 @@ struct ArrowButton: View {
 
     var body: some View {
         Button(action: action) {
-            Image(systemName: left ? "chevron.left" : "chevron.right")
+            Image(systemName: left ? "chevron.backward" : "chevron.forward")
                 .font(.system(size: 15, weight: .bold))
                 .foregroundStyle(Color.white.opacity(enabled ? (dimmed ? 0.6 : 1) : 0.25))
                 .frame(width: 34, height: Theme.tap)
@@ -696,8 +706,9 @@ struct ExerciseDetailSheet: View {
 
     private var plateText: String? {
         guard let kind = entry.loadKind, kind == "pairs" || kind == "single" else { return nil }
+        let inv = (entry.unit == nil || entry.unit == store.workout?.unit) ? store.workout?.plateInv : nil
         return PlateMath.label(total: weight, bar: entry.bar ?? 0, single: kind == "single",
-                               unit: unit, inventory: store.workout?.plateInv)
+                               unit: unit, inventory: inv)
     }
 
     private var muscleLine: String? {
@@ -710,85 +721,100 @@ struct ExerciseDetailSheet: View {
     var body: some View {
         let big = WKInterfaceDevice.current().screenBounds.width >= 195
         let clipSize: CGFloat = big ? 96 : 72
-        ScrollView {
-            VStack(alignment: .leading, spacing: 6) {
-                HStack(spacing: 6) {
-                    Button { dismiss() } label: {
-                        Image(systemName: "xmark")
-                            .font(.system(size: 12, weight: .bold))
-                            .foregroundStyle(.white)
-                            .frame(width: 28, height: 28)
-                            .background(Circle().fill(dimmed ? Color.clear : Theme.surface2))
-                            .overlay(Circle().stroke(Theme.surface2, lineWidth: dimmed ? 1 : 0))
-                            .contentShape(Circle())
+        ZStack {
+            Color.black.ignoresSafeArea()
+            BezelAura(color: accent, opacity: 0.09, mask: .top)
+            ScrollView {
+                VStack(alignment: .leading, spacing: 6) {
+                    HStack(spacing: 6) {
+                        Button { dismiss() } label: {
+                            Image(systemName: "xmark")
+                                .font(.system(size: 12, weight: .bold))
+                                .foregroundStyle(.white)
+                                .frame(width: 28, height: 28)
+                                .glass(Circle(), fill: dimmed ? Color.clear : Theme.surface2, dimmed: dimmed)
+                                .overlay(Circle().stroke(Theme.surface2, lineWidth: dimmed ? 1 : 0))
+                                .contentShape(Circle())
+                        }
+                        .buttonStyle(PressStyle())
+                        .accessibilityLabel(Text("Back"))
+                        Text(verbatim: entry.name)
+                            .font(.system(.headline, design: .rounded).weight(.semibold))
+                            .foregroundStyle(.white.opacity(dimmed ? 0.75 : 1))
+                            .lineLimit(2)
+                            .minimumScaleFactor(0.8)
+                        Spacer(minLength: 0)
                     }
-                    .buttonStyle(PressStyle())
-                    .accessibilityLabel(Text("Back"))
-                    Text(verbatim: entry.name)
-                        .font(.system(size: big ? 17 : 15, weight: .semibold, design: .rounded))
-                        .foregroundStyle(.white.opacity(dimmed ? 0.75 : 1))
-                        .lineLimit(2)
-                        .minimumScaleFactor(0.8)
-                    Spacer(minLength: 0)
-                }
 
-                if let clip = store.clips[entry.id] {
-                    Group {
-                        if dimmed {
-                            RoundedRectangle(cornerRadius: 12, style: .continuous)
-                                .stroke(Theme.surface2, lineWidth: 1)
-                                .frame(width: clipSize, height: clipSize)
-                        } else {
-                            ClipView(clip: clip, animating: true)
-                                .frame(width: clipSize, height: clipSize)
-                                .brightness(-0.15)
-                                .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+                    if let clip = store.clips[entry.id] {
+                        HStack {
+                            Spacer(minLength: 0)
+                            if dimmed {
+                                RoundedRectangle(cornerRadius: 12, style: .continuous)
+                                    .stroke(Theme.surface2, lineWidth: 1)
+                                    .frame(width: clipSize, height: clipSize)
+                            } else {
+                                ClipView(clip: clip, animating: true)
+                                    .frame(width: clipSize, height: clipSize)
+                                    .brightness(-0.15)
+                                    .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+                                    .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous)
+                                        .stroke(Theme.surface2.opacity(0.6), lineWidth: 1))
+                            }
+                            Spacer(minLength: 0)
                         }
                     }
-                    .frame(maxWidth: .infinity)
-                }
 
-                if let plates = plateText {
-                    Text(verbatim: plates)
-                        .font(.system(size: big ? 15 : 14, weight: .bold, design: .rounded).monospacedDigit())
-                        .foregroundStyle(Theme.teal.opacity(dimmed ? 0.8 : 1))
-                        .padding(.horizontal, 10)
-                        .padding(.vertical, 3)
-                        .background(Capsule().fill(dimmed ? Color.clear : Theme.teal.opacity(0.18)))
-                        .overlay(Capsule().stroke(Theme.teal.opacity(0.55), lineWidth: dimmed ? 1 : 0))
-                        .frame(maxWidth: .infinity)
-                }
+                    if let plates = plateText {
+                        Text(verbatim: plates)
+                            .font(.system(.subheadline, design: .rounded).weight(.bold).monospacedDigit())
+                            .foregroundStyle(Theme.teal.opacity(dimmed ? 0.8 : 1))
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.8)
+                            .padding(.horizontal, 10)
+                            .padding(.vertical, 3)
+                            .background(Capsule().fill(dimmed ? Color.clear : Theme.teal.opacity(0.18)))
+                            .overlay(Capsule().stroke(Theme.teal.opacity(0.55), lineWidth: dimmed ? 1 : 0))
+                            .frame(maxWidth: .infinity)
+                    }
 
-                if let note = entry.note, !note.isEmpty {
-                    Text(verbatim: note)
-                        .font(.system(size: big ? 15 : 14, weight: .semibold, design: .rounded))
-                        .foregroundStyle(accent.opacity(dimmed ? 0.75 : 1))
-                        .fixedSize(horizontal: false, vertical: true)
-                }
-
-                if let cues = entry.cues, !cues.isEmpty {
-                    VStack(alignment: .leading, spacing: 4) {
-                        ForEach(Array(cues.enumerated()), id: \.offset) { i, cue in
-                            Text(verbatim: "\(i + 1). \(cue)")
-                                .font(.system(size: big ? 15 : 14, design: .rounded))
-                                .foregroundStyle(.white.opacity(dimmed ? 0.75 : 0.92))
+                    if let note = entry.note, !note.isEmpty {
+                        HStack(alignment: .firstTextBaseline, spacing: 5) {
+                            Image(systemName: "pin.fill")
+                                .font(.system(.caption2, design: .rounded))
+                                .foregroundStyle(accent.opacity(dimmed ? 0.75 : 1))
+                                .accessibilityHidden(true)
+                            Text(verbatim: note)
+                                .font(.system(.footnote, design: .rounded).weight(.semibold))
+                                .foregroundStyle(accent.opacity(dimmed ? 0.75 : 1))
                                 .fixedSize(horizontal: false, vertical: true)
                         }
                     }
-                }
 
-                if let muscles = muscleLine {
-                    Text(verbatim: muscles)
-                        .font(.system(size: 13, design: .rounded))
-                        .foregroundStyle(Theme.label2)
-                        .fixedSize(horizontal: false, vertical: true)
+                    if let cues = entry.cues, !cues.isEmpty {
+                        VStack(alignment: .leading, spacing: 4) {
+                            ForEach(Array(cues.enumerated()), id: \.offset) { i, cue in
+                                Text(verbatim: "\(i + 1). \(cue)")
+                                    .font(.system(.footnote, design: .rounded))
+                                    .foregroundStyle(.white.opacity(dimmed ? 0.75 : 0.92))
+                                    .fixedSize(horizontal: false, vertical: true)
+                            }
+                        }
+                    }
+
+                    if let muscles = muscleLine {
+                        Text(verbatim: muscles)
+                            .font(.system(.caption2, design: .rounded))
+                            .foregroundStyle(Theme.label2)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
                 }
+                .scenePadding(.horizontal)
+                .padding(.top, 2)
+                .padding(.bottom, 12)
             }
-            .padding(.horizontal, 6)
-            .padding(.top, 2)
-            .padding(.bottom, 12)
         }
-        .background(Color.black.ignoresSafeArea())
+        .presentationBackground(.black)
         .toolbar(.hidden, for: .navigationBar)
     }
 }

@@ -25,7 +25,7 @@ struct SessionView: View {
         NavigationStack {
             TabView(selection: $store.tab) {
                 OverviewPage().tag(SessionTab.overview)
-                LivePage().tag(SessionTab.set)
+                LivePage().modifier(DemoEnvironment()).tag(SessionTab.set)
                 MetricsStack(health: store.health).tag(SessionTab.metrics)
                 MusicPage().tag(SessionTab.music)
             }
@@ -33,22 +33,33 @@ struct SessionView: View {
             .toolbar {
                 ToolbarItem(placement: .topBarLeading) { SessionBadges().environmentObject(store) }
             }
-            .overlay(alignment: .top) {
-                if store.prFlash && !dimmed {
-                    HStack(spacing: 4) {
-                        Image(systemName: "star.fill").font(.system(size: 11, weight: .bold))
-                        Text("New record").font(.system(size: 12, weight: .bold, design: .rounded))
+            .overlay(alignment: .bottom) {
+                ZStack {
+                    if store.prFlash && !dimmed {
+                        HStack(spacing: 4) {
+                            Image(systemName: "star.fill").font(.system(size: 10, weight: .bold))
+                            Text("New record")
+                                .font(.system(.caption2, design: .rounded).weight(.bold))
+                                .lineLimit(1)
+                                .minimumScaleFactor(0.8)
+                        }
+                        .foregroundStyle(Theme.onGreen)
+                        .padding(.horizontal, 10)
+                        .padding(.vertical, 4)
+                        .background(Capsule().fill(Theme.yellow))
+                        .shadow(color: .black.opacity(0.65), radius: 6, y: 2)
+                        .padding(.bottom, 16)
+                        .transition(reduceMotion ? .opacity : .opacity.combined(with: .scale(scale: 0.9)))
+                        .allowsHitTesting(false)
                     }
-                    .foregroundStyle(Theme.onGreen)
-                    .padding(.horizontal, 10)
-                    .padding(.vertical, 4)
-                    .background(Capsule().fill(Theme.yellow))
-                    .padding(.top, 30)
-                    .transition(reduceMotion ? .opacity : .opacity.combined(with: .scale(scale: 0.9)))
-                    .allowsHitTesting(false)
                 }
+                .animation(Motion.fade(reduceMotion, dimmed), value: store.prFlash)
             }
-            .animation(Motion.fade(reduceMotion, dimmed), value: store.prFlash)
+        }
+        .onChange(of: store.prFlash) { on in
+            if #available(watchOS 10, *), on {
+                AccessibilityNotification.Announcement(store.L("New record")).post()
+            }
         }
         // Wrist down on the Overview: the set is what the next glance is for.
         .onChange(of: dimmed) { down in
@@ -181,8 +192,8 @@ struct LivePage: View {
     @ViewBuilder private var aura: some View {
         switch panel {
         case .hold:
-            if let end = store.holdEndsAt {
-                TimelineView(.periodic(from: .now, by: 1)) { ctx in
+            if !dimmed, store.tab == .set, let end = store.holdEndsAt {
+                TimelineView(.periodic(from: store.holdStartedAt ?? end, by: 1)) { ctx in
                     let close = end.timeIntervalSince(ctx.date) <= 5
                     BezelAura(color: close ? Theme.orange : Theme.teal, opacity: close ? 0.22 : 0.16, mask: .full)
                 }

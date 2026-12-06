@@ -41,7 +41,7 @@ import { MOBILE, nativePlatform } from './mobile.js'
 import { EXIDX, gifSrc, imgSrc, figureOf, isAssisted } from './exercises.ts'
 import { packId, packDrawingId, BUILTIN_PX } from './anim-quality.js'
 import { getState as animPacks } from './anim-packs.js'
-import { getLang, baseLang, onLangChange, t } from './i18n.js'
+import { getLang, baseLang, onLangChange, t, instrFor } from './i18n.js'
 import { loadOf, MUSCLES, MUSCLE_NAME } from './muscles.ts'
 import { modeOf, setLabel, lastEntryFor, effectiveRoutineIds, isBw, isPerSide, EFFORT, effortOf } from './history.ts'
 import { isWarmupRow, isSideSet, syncSideAggregate } from './workout-model.ts'
@@ -474,17 +474,19 @@ const muscleNames = (entries: { id: string }[] | null | undefined): { muscleName
 
 const WATCH_BP_NOTE_MAX = 140
 const WATCH_BP_CUE_MAX = 80
+const trimCodePoints = (str, max) => [...stripBidi(String(str || '')).trim()].slice(0, max).join('')
 const blueprintFor = (e, S) => {
   if (!S || !e || e.id == null) return {}
   const own = exConverted(S, e.id) ? exUnitOf(S, e.id) : null
   const V = own ? exView(S, e.id) : S
   const out = {}
-  const rawNote = typeof S.exNotes?.[e.id] === 'string' ? S.exNotes[e.id].trim() : ''
-  if (rawNote) out.note = rawNote.slice(0, WATCH_BP_NOTE_MAX)
+  const rawNote = typeof S.exNotes?.[e.id] === 'string' ? trimCodePoints(S.exNotes[e.id], WATCH_BP_NOTE_MAX) : ''
+  if (rawNote) out.note = rawNote
   const ex = EXIDX[e.id]
-  const rawCues = Array.isArray(ex?.instructions) ? ex.instructions : Array.isArray(ex?.steps) ? ex.steps : null
-  if (rawCues && rawCues.length) {
-    const cues = rawCues.map(c => String(c || '').trim()).filter(Boolean).slice(0, 3).map(c => c.slice(0, WATCH_BP_CUE_MAX))
+  let rawCues = null
+  try { rawCues = ex ? instrFor(ex) : null } catch { rawCues = null }
+  if (Array.isArray(rawCues) && rawCues.length) {
+    const cues = rawCues.map(c => trimCodePoints(c, WATCH_BP_CUE_MAX)).filter(Boolean).slice(0, 3)
     if (cues.length) out.cues = cues
   }
   const kind = loadKindFor(V, { ...(e.target || {}), id: e.id })

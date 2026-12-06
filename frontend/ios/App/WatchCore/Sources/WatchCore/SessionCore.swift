@@ -606,13 +606,19 @@ enum SessionCore {
     static func beatsBest(_ e: Entry, _ done: [SetRow], _ best: BestSet) -> Bool {
         if e.isTimed {
             guard let b = best.sec, b > 0 else { return false }
-            return done.contains { ($0.sec ?? 0) > b }
+            let bw = best.w ?? 0
+            return done.contains {
+                let s = $0.sec ?? 0
+                return s > b || (s == b && ($0.w ?? 0) > bw)
+            }
         }
-        guard !e.isCardio, let bw = best.w, let br = best.r, bw > 0 || br > 0 else { return false }
+        guard !e.isCardio else { return false }
+        let bw = best.w ?? 0, br = best.r ?? 0
+        guard bw > 0 || br > 0 else { return false }
         let assisted = e.assisted == true
         return done.contains { row in
             let w = row.w ?? 0, r = row.r ?? 0
-            if w != bw { return w > 0 && (assisted ? w < bw : w > bw) }
+            if w != bw { return r > 0 && w > 0 && (assisted ? w < bw : w > bw) }
             return r > br
         }
     }
