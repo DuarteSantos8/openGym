@@ -863,11 +863,20 @@ final class SessionStore: NSObject, ObservableObject, WCSessionDelegate, UNUserN
         }
         let row = e.sets[si]
         let eligible = autoSet(e, row)
+        let old = rep.context
         let effects = rep.configure(RepContext(wid: w.id, entry: entryIndex, set: si, sid: row.sid,
                                                exercise: ExerciseKind(catalogueID: e.id), entryName: e.name,
                                                enabled: enabled, eligible: eligible,
                                                resting: false, paused: false))
         handleRepEffects(effects)
+        // The sensor's buffer belongs to the run that filled it. A set or row change resets the
+        // coordinator, so restart the sensor rather than let its last few old-set samples open the
+        // new set's first rep.
+        if rep.context.wid != old.wid || rep.context.entry != old.entry
+            || rep.context.set != old.set || rep.context.sid != old.sid
+            || rep.context.exercise != old.exercise {
+            stopRepSensor()
+        }
         let listen = rep.isActive && eligible && repReview == nil
         if listen, !repMotionNoticeShown {
             let started = repSensor.start()

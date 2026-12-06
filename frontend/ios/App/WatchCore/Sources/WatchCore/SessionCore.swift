@@ -543,8 +543,8 @@ enum SessionCore {
 
     /// The first open set in an exercise that matches, skipping sets the lifter passed over. Used
     /// for auto reps, whose own eligibility is narrower than "open" (a warm-up is not a target).
-    public static func firstOpenSet(_ s: SessionState, entry ei: Int,
-                                    where matches: (SetRow) -> Bool) -> Int? {
+    static func firstOpenSet(_ s: SessionState, entry ei: Int,
+                             where matches: (SetRow) -> Bool) -> Int? {
         guard let w = s.workout, w.entries.indices.contains(ei) else { return nil }
         let sets = w.entries[ei].sets
         return sets.indices.first { !sets[$0].done && !isSkipped(s, entry: ei, $0) && matches(sets[$0]) }

@@ -235,7 +235,7 @@ adapter is a thin layer that feeds it.
 - `CMDeviceMotion` at **50 Hz**. The watch's device motion already fuses accelerometer and
   gyroscope; `userAcceleration` is gravity-free, `gravity` gives the wrist orientation, and
   `rotationRate` gives the turn.
-- A **6 s ring buffer** per axis, enough for a slow rep and its baseline.
+- A **6 s rolling buffer of full samples**, enough for a slow rep and its baseline.
 - No raw sample is written to disk, sent to the phone, or logged. The buffer is overwritten.
 
 ### Pre-processing
