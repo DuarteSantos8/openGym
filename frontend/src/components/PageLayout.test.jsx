@@ -110,8 +110,9 @@ describe('the Customize sheet', () => {
 it('moves whole visible Stats sections from Customize without changing card layout', () => {
   act(() => useStore.getState().update(s => {
     s.layout = { stats: { order: ['muscles', 'progress'], hidden: ['strength'] } }
+    s.modules = { ...s.modules, body: false }
   }))
-  act(() => layoutSheet('stats', ['overview', 'lifts']))
+  act(() => layoutSheet('stats'))
   const sh = render(useUI.getState().sheets.at(-1).render(() => {}))
   const sectionGroup = sh.querySelector('[role="group"][aria-label="Stats"]')
   const labels = () => [...sectionGroup.querySelectorAll('.lay-name')].map(x => x.textContent)
@@ -123,4 +124,23 @@ it('moves whole visible Stats sections from Customize without changing card layo
   expect(statsSectionOrder(s)).toEqual(['lifts', 'body', 'overview', 'effort'])
   expect(s.layout.stats.order).toEqual(['muscles', 'progress'])
   expect(s.layout.stats.hidden).toEqual(['strength'])
+})
+
+it('offers section controls from the Settings Stats shortcut', () => {
+  act(() => layoutSheet('stats'))
+  const sh = render(useUI.getState().sheets.at(-1).render(() => {}))
+  const group = sh.querySelector('[role="group"][aria-label="Stats"]')
+  expect([...group.querySelectorAll('.lay-name')].map(x => x.textContent)).toEqual(['Overview', 'Body', 'Lifts'])
+})
+
+it('brings a hidden section back into the open Stats sheet on Reset', () => {
+  act(() => useStore.getState().update(s => {
+    s.layout = { stats: { hidden: ['totals', 'streak', 'challenges', 'dailyform', 'cardio', 'activity', 'recent'] } }
+  }))
+  act(() => layoutSheet('stats'))
+  const sh = render(useUI.getState().sheets.at(-1).render(() => {}))
+  const labels = () => [...sh.querySelectorAll('[role="group"][aria-label="Stats"] .lay-name')].map(x => x.textContent)
+  expect(labels()).toEqual(['Body', 'Lifts'])
+  act(() => [...sh.querySelectorAll('button')].find(b => b.textContent === 'Reset').click())
+  expect(labels()).toEqual(['Overview', 'Body', 'Lifts'])
 })

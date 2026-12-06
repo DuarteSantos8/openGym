@@ -7,11 +7,12 @@ import { dayPhotosOf, serverTakesDayPhotos } from '../lib/day-photos.js'
 import { EXIDX, matchExercise, betterWeight, isAssisted } from '../lib/exercises.js'
 import { lastBW, setLabel, modeOf, effortOf, entriesForExercise, metricEntriesForExercise, metricModeForEntry, bestWeightForEntry, completedRepsOf, workoutDay, workoutAt, lifetimeVolume } from '../lib/history.js'
 import { fmtNum, fmtDate, fmtVol, fmtDur, todayISO, isoOf, weekKey, weekStartOf, exerciseNameText } from '../lib/format.js'
-import { entryTimes, exerciseTimeRows } from '../lib/exercise-time.js'
+import { exerciseTimeRows } from '../lib/exercise-time.js'
 import { speedUnitOf, speedLabel, toSpeed } from '../lib/speed.js'
 import { t, tn, exerciseNameFor, exerciseNameClass, getLang } from '../lib/i18n.js'
 import { Arranged, CustomizeLink } from '../components/PageLayout.jsx'
-import { groupHidden, linkShown, statsSectionOrder } from '../lib/page-layout.js'
+import { GROUP_LABELS, linkShown } from '../lib/page-layout.js'
+import { statsSections } from '../lib/stats-sections.js'
 import { nameIn } from '../lib/a11y-name.js'
 import { lifetimeTotals, likenessOf } from '../lib/lifetime.js'
 import { LB_KG } from '../lib/units.js'
@@ -46,7 +47,7 @@ import { weighInAt } from '../lib/bodyweight.js'
 import { perSetSessions, perSetLines, dropOffSet } from '../lib/per-set.js'
 import { relativeSeries } from '../lib/relative-strength.js'
 import {
-  hasEffort, hasEstimableEffort, displayScale, scaleName, toScale, avgRir, effortSummary, effortWeeks,
+  displayScale, scaleName, toScale, avgRir, effortSummary, effortWeeks,
   effortHistogram, isHardSet, HARD_RIR, rirOf, readsRatingsOnly
 } from '../lib/effort.js'
 import { anchorsByWorkout, resolveSetRir } from '../lib/recovery.js'
@@ -914,21 +915,8 @@ export default function Stats() {
     return best || sets[0] || null
   }
 
-  const effortCard = effortOn && (hasEffort(S) || hasEstimableEffort(S))
-  const timeCard = workouts.some(w => entryTimes(w).length)
-  // With Effort off the time per exercise moves to the end of Lifts, so no part is a lone card.
-  // Hidden in Customize: a part whose cards are all hidden goes with them (Body and Lifts keep
-  // their list of pages, so they stay).
-  const gone = g => groupHidden(S, 'stats', g)
-  const hasEffortSect = (effortCard || (effortOn && timeCard)) && !gone('effort')
-  const availableSections = [
-    ...(gone('overview') ? [] : [{ value: 'overview', label: t('Overview') }]),
-    ...(bodyOn && !gone('body') ? [{ value: 'body', label: t('Body') }] : []),
-    { value: 'lifts', label: t('Lifts') },
-    ...(hasEffortSect ? [{ value: 'effort', label: t('Effort') }] : []),
-  ]
-  const sectionIDs = statsSectionOrder(S).filter(id => availableSections.some(section => section.value === id))
-  const sections = sectionIDs.map(id => availableSections.find(section => section.value === id))
+  const { ids: sectionIDs, visible, effortCard, timeCard } = statsSections(logS)
+  const sections = sectionIDs.map(value => ({ value, label: t(GROUP_LABELS[value]) }))
   const recent = [...logged].reverse().slice(0, RECENT_ROWS)
   const wrapped = motivationOn ? wrappedYears(S) : []
   // Your month (v1.4.5): last month's story once it is over, this month's so far before that.
@@ -962,7 +950,7 @@ export default function Stats() {
   </div>
 
   const sectionNodes = {
-    overview: !gone('overview') && <section key="overview" className="stats-sect" id="stats-overview" data-stats-sect="overview" aria-label={t('Overview')}>
+    overview: visible.overview && <section key="overview" className="stats-sect" id="stats-overview" data-stats-sect="overview" aria-label={t('Overview')}>
     {/* The headline numbers as one divided card: three across, the lifetime total under them at
         full width (a few hundred sessions make a long number). The week streak is not a tile any
         more: it is the card right below, once. */}
@@ -1009,7 +997,7 @@ export default function Stats() {
 
     </section>,
 
-    body: bodyOn && !gone('body') && <section key="body" className="stats-sect" id="stats-body" data-stats-sect="body" aria-labelledby="stats-h-body">
+    body: visible.body && <section key="body" className="stats-sect" id="stats-body" data-stats-sect="body" aria-labelledby="stats-h-body">
       <h2 className="stats-sect-h" id="stats-h-body">{t('Body')}</h2>
     <Arranged page="stats" S={S} items={[{ id: 'bodyweight', node: <div className="card">
       <div className="row between bw-head" style={{ marginBottom: 8 }}>
@@ -1110,7 +1098,7 @@ export default function Stats() {
     ]} />
     </section>,
 
-    effort: hasEffortSect && <section key="effort" className="stats-sect" id="stats-effort" data-stats-sect="effort" aria-labelledby="stats-h-effort">
+    effort: visible.effort && <section key="effort" className="stats-sect" id="stats-effort" data-stats-sect="effort" aria-labelledby="stats-h-effort">
       <h2 className="stats-sect-h" id="stats-h-effort">{t('Effort')}</h2>
     <Arranged page="stats" S={S} items={[
       { id: 'effort', node: effortCard && <EffortCard S={S} /> },
@@ -1132,6 +1120,6 @@ export default function Stats() {
     <StatsIndex sections={sections} />
 
     {sectionIDs.map(id => sectionNodes[id])}
-    <CustomizeLink page="stats" sectionIDs={sectionIDs} />
+    <CustomizeLink page="stats" />
   </>
 }

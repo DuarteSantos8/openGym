@@ -14,6 +14,7 @@ import { useStore } from '../store/useStore.js'
 import { useUI } from '../store/useUI.js'
 import { t } from '../lib/i18n.js'
 import { isOn } from '../lib/modules.js'
+import { statsSections } from '../lib/stats-sections.js'
 import { useListReorder } from '../lib/use-list-reorder.js'
 import { reportCard, cardLive, liveVersion, subscribeLive } from '../lib/card-live.js'
 import Icon from './Icon.jsx'
@@ -65,9 +66,9 @@ export function Arranged({ page, items, S }) {
     : <Shown key={id} page={page} id={id}>{byId.get(id)}</Shown>)
 }
 
-export function CustomizeLink({ page, sectionIDs }) {
+export function CustomizeLink({ page }) {
   return <div className="customize-link">
-    <Button size="sm" variant="ghost" className="dim" icon="layout" onClick={() => layoutSheet(page, sectionIDs)}>{t('Customize')}</Button>
+    <Button size="sm" variant="ghost" className="dim" icon="layout" onClick={() => layoutSheet(page)}>{t('Customize')}</Button>
   </div>
 }
 
@@ -119,7 +120,7 @@ function LinkSwitches({ S, update }) {
   </div>
 }
 
-function LayoutSheet({ page, close, sectionIDs = [] }) {
+function LayoutSheet({ page, close }) {
   const S = useStore(s => s.S)
   const update = useStore(s => s.update)
   // Which cards to offer is decided once, as the sheet opens: what the page drew, plus the hidden
@@ -130,7 +131,7 @@ function LayoutSheet({ page, close, sectionIDs = [] }) {
   const cardGroups = [...new Set(cards.map(c => groupOf(c, S)))]
   const sectionOrder = statsSectionOrder(S)
   const groups = page === 'stats' ? sectionOrder.filter(id => cardGroups.includes(id)) : cardGroups
-  const visibleSections = sectionOrder.filter(id => sectionIDs.includes(id))
+  const visibleSections = page === 'stats' ? statsSections(S).ids : []
   return <>
     <h3>{t('Customize')} · {t(page === 'home' ? 'Home' : 'Stats')}</h3>
     <div className="muted small">{t('Show what you use, collapse what you rarely open and hide the rest. Hold a card to move it.')}</div>
@@ -155,4 +156,4 @@ function LayoutSheet({ page, close, sectionIDs = [] }) {
   </>
 }
 
-export const layoutSheet = (page, sectionIDs) => useUI.getState().openSheet(close => <LayoutSheet page={page} close={close} sectionIDs={sectionIDs} />)
+export const layoutSheet = page => useUI.getState().openSheet(close => <LayoutSheet page={page} close={close} />)
