@@ -500,7 +500,7 @@ export default function Settings({ page = null, find = null, via = null, entryKe
   const on = id => isOn(S, id)
   const mode = scheduleModeOf(S)
   const layout = ['list', 'compact', 'focus'].includes(S.workoutView) ? S.workoutView : 'cards'
-  const layoutLabel = { cards: t('Cards'), list: t('List'), compact: t('Compact') }[layout]
+  const layoutLabel = { cards: t('Cards'), list: t('List'), compact: t('Compact'), focus: t('Focus') }[layout] || t('Cards')
   const activeProfile = (S.equipProfiles || []).find(p => p.id === S.activeEquipId)
   const themeLabel = { dark: t('Dark'), light: t('Light'), system: t('System') }[S.theme || 'dark'] || t('Dark')
   // The value a root row shows, so most questions are answered without opening the page.

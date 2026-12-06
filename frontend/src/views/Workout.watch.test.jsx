@@ -158,4 +158,36 @@ describe('sets of every kind from the watch', () => {
     act(() => { applyEvents([{ id: 'h', type: 'setDone', wid: 'w-watch', exId: 'plank', entryIdx: 0, setIdx: 0, sec: 52, at: 30 }], () => useStore.getState()) })
     expect(useStore.getState().S.active.entries[0].sets[0]).toMatchObject({ sec: 52, done: true })
   })
+
+  it('opens the finish sheet when a synchronous watch drain completes a superset', () => {
+    load([
+      { id: '0025', sg: 'g1', target: { sets: 1, reps: 8, weight: 60 }, sets: [{ w: 60, r: 8, done: false }] },
+      { id: '0027', sg: 'g1', target: { sets: 1, reps: 10, weight: 50 }, sets: [{ w: 50, r: 10, done: false }] },
+    ])
+    const t = Date.now()
+    act(() => {
+      applyEvents([
+        { id: 'sg1', type: 'setDone', wid: 'w-watch', exId: '0025', entryIdx: 0, setIdx: 0, w: 60, r: 8, at: t - 60_000 },
+        { id: 'sg2', type: 'setDone', wid: 'w-watch', exId: '0027', entryIdx: 1, setIdx: 0, w: 50, r: 10, at: t },
+      ], () => useStore.getState())
+    })
+    expect(useStore.getState().S.active.entries.every(e => e.sets.every(s => s.done))).toBe(true)
+    expect(useUI.getState().sheets).toHaveLength(1)
+  })
+
+  it('opens the finish sheet when a synchronous watch drain finishes separate exercises', () => {
+    load([
+      { id: '0025', target: { sets: 1, reps: 8, weight: 60 }, sets: [{ w: 60, r: 8, done: false }] },
+      { id: '0027', target: { sets: 1, reps: 10, weight: 50 }, sets: [{ w: 50, r: 10, done: false }] },
+    ])
+    const t = Date.now()
+    act(() => {
+      applyEvents([
+        { id: 'ex1', type: 'setDone', wid: 'w-watch', exId: '0025', entryIdx: 0, setIdx: 0, w: 60, r: 8, at: t - 60_000 },
+        { id: 'ex2', type: 'setDone', wid: 'w-watch', exId: '0027', entryIdx: 1, setIdx: 0, w: 50, r: 10, at: t },
+      ], () => useStore.getState())
+    })
+    expect(useStore.getState().S.active.entries.every(e => e.sets.every(s => s.done))).toBe(true)
+    expect(useUI.getState().sheets).toHaveLength(1)
+  })
 })

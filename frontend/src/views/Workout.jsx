@@ -2339,9 +2339,10 @@ function ActiveWorkout() {
         // The unit that owns the ticked set — not the marked one. Since !92 the marker no longer
         // follows a finished exercise, and in list mode any exercise can be worked on, so judging
         // the marker's unit here declared the workout complete after one set elsewhere.
-        const ownUnit = unitOf(units, idx)
-        const unitDone = ownUnit.every(ui => (ui === idx ? e : A.entries[ui]).sets.every(x => x.done))
-        if (unitDone) workoutDone = !nextUnfinishedUnit(A.entries, supersetUnits(A.entries), idx)
+        const liveUnits = supersetUnits(s.active.entries)
+        const ownUnit = unitOf(liveUnits, idx)
+        const unitDone = ownUnit.every(ui => s.active.entries[ui].sets.every(x => x.done))
+        if (unitDone) workoutDone = !nextUnfinishedUnit(s.active.entries, liveUnits, idx)
         if (e.sets.every(x => x.done)) {
           exJustDone = true
           // topW is captured now; exWeights only at the finish (doFinishWorkout), so a typo you

@@ -74,10 +74,13 @@ describe('replaceSlotExercise', () => {
   })
 
   it('starts from the new exercise\'s defaults between cardio and lifting, keeping the note, rest and superset', () => {
-    expect(replaceSlotExercise({ id: BENCH, sg: 'sgA', sets: 4, mode: 'reps', reps: 8, weight: 60, note: 'n', restSec: 90 }, BIKE))
-      .toEqual({ id: BIKE, sets: 1, min: 20, speed: 20, sg: 'sgA', note: 'n', restSec: 90 })
+    const circuit = { mode: 'circuit', work: 40, rest: 20, rounds: 3 }
+    expect(replaceSlotExercise({ id: BENCH, sg: 'sgA', sgName: 'Finisher', sgRest: 75, sgCircuit: circuit, sets: 4, mode: 'reps', reps: 8, weight: 60, note: 'n', restSec: 90 }, BIKE))
+      .toEqual({ id: BIKE, sets: 1, min: 20, speed: 20, sg: 'sgA', sgName: 'Finisher', sgRest: 75, sgCircuit: circuit, note: 'n', restSec: 90 })
     expect(replaceSlotExercise({ id: BIKE, sets: 2, min: 30, speed: 12, note: 'easy' }, BENCH))
       .toEqual({ id: BENCH, sets: 3, reps: 10, weight: 0, mode: 'reps', note: 'easy' })
+    expect(replaceSlotExercise({ id: BENCH, sgName: 'Orphan', sgRest: 60, sets: 3, mode: 'reps', reps: 8, weight: 60 }, BIKE))
+      .toEqual({ id: BIKE, sets: 1, min: 20, speed: 20 })
   })
 
   it('a walk swapped in for a lift starts at a round pace in the unit the profile reads', () => {

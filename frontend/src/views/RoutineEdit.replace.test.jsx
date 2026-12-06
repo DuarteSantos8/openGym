@@ -132,4 +132,29 @@ describe('RoutineEdit — Replace exercise', () => {
     expect(slots().map(e => e.id)).toEqual([ROW, BENCH])
     expect(useUI.getState().toastMsg).toBe('')
   })
+
+  it('keeps circuit settings, group name, and round rest when replacing via the settings sheet', () => {
+    const circuit = { mode: 'emom', min: 10 }
+    const circuitSlot = { ...benchSlot, sg: 'c1', sgName: 'Upper EMOM', sgRest: 75, sgCircuit: circuit }
+    mount()
+    act(() => useStore.getState().update(s => { s.routines[0].ex = [clone(circuitSlot)] }))
+    const onPick = openReplace()
+    act(() => onPick(EXIDX[DB_BENCH], false))
+    const onSave = sheets.exConfigSheet.mock.calls[1][2]
+    act(() => onSave({ sets: 3, mode: 'reps', reps: 8, weight: 30 }))
+    expect(slots()[0]).toEqual({
+      id: DB_BENCH, sg: 'c1', sgName: 'Upper EMOM', sgRest: 75, sgCircuit: circuit,
+      sets: 3, mode: 'reps', reps: 8, weight: 30,
+    })
+  })
+
+  it('cleans up an orphaned superset tag when replacing', () => {
+    mount()
+    act(() => useStore.getState().update(s => { s.routines[0].ex = [clone(benchSlot)] }))
+    const onPick = openReplace()
+    act(() => onPick(EXIDX[DB_BENCH], false))
+    const onSave = sheets.exConfigSheet.mock.calls[1][2]
+    act(() => onSave({ sets: 3, mode: 'reps', reps: 8, weight: 30 }))
+    expect(slots()[0]).toEqual({ id: DB_BENCH, sets: 3, mode: 'reps', reps: 8, weight: 30 })
+  })
 })
