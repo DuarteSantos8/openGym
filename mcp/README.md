@@ -89,9 +89,9 @@ Eleven read-only tools, and four that write:
 | `delete_routine` | *Writes.* Only with `confirm: true` and the `expected_revision` from `get_routine`. |
 | `get_recovery` | Which muscles are ready, recovering or fatigued right now, and about when each is ready again: the app's recovery map as numbers. |
 | `get_training_summary` | Week by week: sessions, sets done, time trained, the days trained, and the weekly streak. |
-| `log_bodyweight` | *Writes.* "81.4 this morning" → a weigh-in in your log. The same day and time again corrects it. |
+| `log_bodyweight` | *Writes.* "81.4 this morning" → a weigh-in in your log. Said twice it is stored once; a different weight without a time is a second reading of the day. |
 | `set_weight_goal` | *Writes.* The weight you are working toward, or none. |
-| `set_progression` | *Writes.* The progression rule a routine follows, or one exercise in it; `default` hands it back to the level above. |
+| `set_progression` | *Writes.* The progression rule a routine follows, or one exercise in it (by `position` when it is in the routine twice); `default` hands it back to the level above. |
 | `create_programme` | *Writes.* The plan you train by, as a block of 1 to 16 weeks with %1RM / RPE targets and deload weeks; started only when you ask. |
 
 `get_routine` and `preview_session` answer two different questions, and confusing them is the

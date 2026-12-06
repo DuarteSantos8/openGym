@@ -41,29 +41,47 @@ function bodyWeight(S, weight, unit) {
   return { w: round1(from === to ? n : to === 'lb' ? kg * LB_PER_KG : kg) }
 }
 
+const nextDay = d => { const x = new Date(d + 'T12:00:00'); x.setDate(x.getDate() + 1); return `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, '0')}-${String(x.getDate()).padStart(2, '0')}` }
+/** The last day that is not "in the future": `today`, or the day after when the caller's clock may
+    be a time zone behind the person's (`exact: false`, a server that does not know theirs). */
+export const lastDay = (today, exact = true) => (isDate(today) ? (exact ? today : nextDay(today)) : null)
+
 /**
- * A weigh-in into `S` (mutated). `input`: { weight, unit?, date?, time? }; `today` is the local
- * date, `clock` the local time now ('HH:MM'). A day in the future is refused. Saying the same
- * weigh-in twice (same day and time) corrects it instead of adding a second one.
- * → { problems } | { weighIn: { date, time, weight, unit, readings } }
+ * A weigh-in into `S` (mutated). `input`: { weight, unit?, date?, time? }. `today` is the date
+ * where the person is and `clock` the time there ('HH:MM'), or the caller's own with
+ * `exact: false` when it does not know their time zone: then no time is guessed, and a date one
+ * day ahead of the caller's is still taken as theirs. A later day is refused.
+ *
+ * Said twice, a weigh-in is stored once: the same day and time corrects the reading, and without
+ * a time the same weight on that day is that weigh-in again (`again: true`), not a second one.
+ * → { problems } | { weighIn: { date, time, weight, unit, day_weight, readings }, again }
  */
-export function logWeighIn(S, input, { today, clock = null, now = Date.now() } = {}) {
+export function logWeighIn(S, input, { today, clock = null, exact = true, now = Date.now() } = {}) {
   const problems = []
   const date = input?.date == null ? today : input.date
+  const last = lastDay(today, exact)
   if (!isDate(date)) problems.push({ field: 'date', problem: 'must be YYYY-MM-DD' })
-  else if (isDate(today) && date > today) problems.push({ field: 'date', problem: 'is in the future' })
+  else if (last && date > last) problems.push({ field: 'date', problem: 'is in the future' })
   let time = null
   if (input?.time != null) {
     time = cleanTime(input.time)
     if (!time) problems.push({ field: 'time', problem: 'must be HH:MM, 24-hour' })
-  } else if (date === today) time = cleanTime(clock)
+  } else if (exact && date === today) time = cleanTime(clock)
   const bw = bodyWeight(S, input?.weight, input?.unit)
   if (bw.problem) problems.push({ field: 'weight', problem: bw.problem })
   if (problems.length) return { problems }
+  const view = (reading, again) => {
+    const day = S.bodyweight.find(b => b && b.d === date)
+    return { weighIn: { date, time: reading.at || null, weight: reading.w, unit: profileUnit(S), day_weight: day.w, readings: readingsOf(day).length }, again }
+  }
+  if (input?.time == null) {
+    const day = (Array.isArray(S.bodyweight) ? S.bodyweight : []).find(b => b && b.d === date)
+    const same = day ? readingsOf(day).find(r => r && !r.src && r.w === bw.w) : null
+    if (same) return view(same, true)
+  }
   const reading = addWeighIn(S, { d: date, at: time, w: bw.w, t: now })
   if (!reading) return { problems: [{ field: 'weight', problem: 'could not be stored as a weigh-in' }] }
-  const day = S.bodyweight.find(b => b && b.d === date)
-  return { weighIn: { date, time: reading.at || null, weight: reading.w, unit: profileUnit(S), day_weight: day.w, readings: readingsOf(day).length } }
+  return view(reading, false)
 }
 
 /**
@@ -91,10 +109,15 @@ const ruleView = (S, routine, slot) => {
 
 /**
  * Which progression rule a routine follows, or one exercise in it (S mutated).
- * `input`: { rule, exercise_id? }. `rule` is one of the app's rules or 'default', which takes the
- * override away so the level above decides again (the routine's rule for an exercise, the
- * profile's for a routine). A rule that cannot drive the exercise's kind of logging (a rep rule
- * on a hold, anything on cardio) is refused, as the app's own picker does not offer it.
+ * `input`: { rule, exercise_id?, position? }. `rule` is one of the app's rules or 'default', which
+ * takes the override away so the level above decides again (the routine's rule for an exercise,
+ * the profile's for a routine). A rule that cannot drive the exercise's kind of logging (a rep
+ * rule on a hold, anything on cardio) is refused, as the app's own picker does not offer it.
+ *
+ * A routine can hold the same exercise twice, each slot with its own rule (heavy bench, then
+ * back-off bench). `position` (1-based, as get_routine numbers them) names one slot; with
+ * `exercise_id` as well, the two have to agree. An exercise that is there more than once is
+ * never changed without a position.
  * → { problems } | { routine: { id, name, rule }, exercises: [...] }
  */
 export function setProgression(S, routineId, input) {
@@ -103,34 +126,44 @@ export function setProgression(S, routineId, input) {
   const rule = input?.rule
   if (!PROGRESSION_RULES.includes(rule)) return { problems: [{ field: 'rule', problem: `one of ${PROGRESSION_RULES.join(', ')}` }] }
   const slots = Array.isArray(routine.ex) ? routine.ex : []
-  if (input?.exercise_id != null) {
-    const mine = slots.filter(s => s && s.id === input.exercise_id)
-    if (!mine.length) return { problems: [{ field: 'exercise_id', problem: 'not in this routine', candidates: slots.map(s => s.id) }] }
-    for (const slot of mine) {
-      const allowed = POLICIES_FOR[modeOf(slot)] || ['off']
-      if (rule !== 'default' && !allowed.includes(rule)) return { problems: [{ field: 'rule', problem: `this exercise is logged by ${modeOf(slot)}: one of ${[...allowed, 'default'].join(', ')}` }] }
+  if (input?.exercise_id != null || input?.position != null) {
+    let slot
+    if (input.position != null) {
+      slot = Number.isInteger(input.position) ? slots[input.position - 1] : null
+      if (!slot) return { problems: [{ field: 'position', problem: `1 to ${slots.length}, as get_routine numbers the exercises` }] }
+      if (input.exercise_id != null && slot.id !== input.exercise_id) return { problems: [{ field: 'position', problem: `that position holds ${slot.id}, not ${input.exercise_id}: read the routine again (get_routine)` }] }
+    } else {
+      const at = slots.map((x, i) => (x && x.id === input.exercise_id ? i + 1 : 0)).filter(Boolean)
+      if (!at.length) return { problems: [{ field: 'exercise_id', problem: 'not in this routine', candidates: slots.filter(Boolean).map(x => x.id) }] }
+      if (at.length > 1) return { problems: [{ field: 'position', problem: `this exercise is in the routine ${at.length} times: pass position`, candidates: at }] }
+      slot = slots[at[0] - 1]
     }
-    for (const slot of mine) { if (rule === 'default') delete slot.prog; else slot.prog = rule }
+    const allowed = POLICIES_FOR[modeOf(slot)] || ['off']
+    if (rule !== 'default' && !allowed.includes(rule)) return { problems: [{ field: 'rule', problem: `this exercise is logged by ${modeOf(slot)}: one of ${[...allowed, 'default'].join(', ')}` }] }
+    if (rule === 'default') delete slot.prog; else slot.prog = rule
   } else {
     // A routine's rule is for its rep exercises; a hold or cardio in it keeps its own kind's rule.
     if (rule !== 'default' && !POLICIES_FOR.reps.includes(rule)) return { problems: [{ field: 'rule', problem: `a routine's rule is one of ${[...POLICIES_FOR.reps, 'default'].join(', ')}; pass exercise_id for a hold` }] }
-    if (rule === 'default') delete routine.prog; else routine.prog = rule
+    // Null, not a missing key: a write that carries no stamps (an API token's) has a key it left
+    // out put back by the server (api/sync-stamps.js keepUnknown), so only a stored null resets it.
+    routine.prog = rule === 'default' ? null : rule
   }
   return {
     routine: { id: routine.id, name: routine.name, rule: routine.prog || null, profile_default: profileRule(S) },
-    exercises: slots.filter(Boolean).map(s => ruleView(S, routine, s)),
+    exercises: slots.filter(Boolean).map((x, i) => ({ position: i + 1, ...ruleView(S, routine, x) })),
   }
 }
 
 /**
  * A programme over the plan the profile trains by now (S mutated): 1 to 16 weeks, each with an
  * optional deload mark, a week-wide RPE, and targets per exercise (a %1RM, an RPE, or both).
- * `input`: { name, weeks: number | [{ deload?, rpe?, targets?: [{ exercise_id, routine_id?, pct_1rm?, rpe? }] }], start? }.
+ * `input`: { name, weeks: number | [{ deload?, rpe?, targets?: [{ exercise_id, routine_id?, pct_1rm?, rpe? }] }], start?, start_date? }.
  * A target has to name an exercise that is in a routine the plan schedules; with `routine_id` it
- * holds for that routine only. `start: true` starts it today, ending one that is running.
+ * holds for that routine only. `start: true` starts it, ending one that is running: on `start_date`
+ * when given (the person's own date, not later than `lastDay(today, exact)`), else on `today`.
  * → { problems } | { programme, started }
  */
-export function createProgramme(S, input, { today, now = Date.now() } = {}) {
+export function createProgramme(S, input, { today, exact = true, now = Date.now() } = {}) {
   const problems = []
   const name = String(input?.name ?? '').trim()
   if (!name || name.length > PROGRAMME_LIMITS.maxName) problems.push({ field: 'name', problem: `1 to ${PROGRAMME_LIMITS.maxName} characters` })
@@ -174,10 +207,16 @@ export function createProgramme(S, input, { today, now = Date.now() } = {}) {
   }
   if (targets > PROGRAMME_LIMITS.maxTargets) problems.push({ field: 'weeks', problem: `at most ${PROGRAMME_LIMITS.maxTargets} targets in all` })
   if (input?.start != null && typeof input.start !== 'boolean') problems.push({ field: 'start', problem: 'true or false' })
-  if (input?.start === true && !isDate(today)) problems.push({ field: 'start', problem: 'needs today\'s date' })
+  const startOn = input?.start_date == null ? today : input.start_date
+  if (input?.start_date != null && input?.start !== true) problems.push({ field: 'start_date', problem: 'only with start: true' })
+  else if (input?.start === true) {
+    const last = lastDay(today, exact)
+    if (!isDate(startOn)) problems.push({ field: 'start_date', problem: 'must be YYYY-MM-DD' })
+    else if (last && startOn > last) problems.push({ field: 'start_date', problem: 'is in the future' })
+  }
   if (problems.length) return { problems }
   const programme = saveProgramme(S, list ? { ...draft, weeks } : draft)
   if (!programme) return { problems: [{ field: 'programme', problem: 'could not be stored' }] }
-  const started = input?.start === true ? startProgramme(S, programme.id, today, now) : false
-  return { programme, started, schedule: currentSchedule(S) }
+  const started = input?.start === true ? startProgramme(S, programme.id, startOn, now) : false
+  return { programme, started, startedOn: started ? startOn : null, schedule: currentSchedule(S) }
 }

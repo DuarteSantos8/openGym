@@ -29,8 +29,9 @@ export const TOOL_NEEDS = {
 }
 const RANK = { off: 0, view: 1, apply: 2 }
 const WRITES = new Set(['log_workout', 'create_routine', 'update_routine', 'delete_routine', ...ASSISTANT_WRITE_TOOLS.map(t => t.name)])
-// Saying it again leaves the same thing saved.
-const IDEMPOTENT = new Set(['log_workout', 'log_bodyweight', 'set_weight_goal', 'set_progression'])
+// Saying it again leaves the same thing saved. Not log_bodyweight: a second weight on a day
+// without a time is a second reading, which is how a morning and an evening weigh-in are kept.
+const IDEMPOTENT = new Set(['log_workout', 'set_weight_goal', 'set_progression'])
 
 /** Whether a token holding `scopes` can use tool `name`. No scopes (the data folder, a paired
  *  session): every tool. A tool not in TOOL_NEEDS is never offered to a scoped token. */

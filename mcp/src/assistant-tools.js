@@ -33,6 +33,24 @@ const p2 = n => String(n).padStart(2, '0')
 const localIso = d => `${d.getFullYear()}-${p2(d.getMonth() + 1)}-${p2(d.getDate())}`
 const clockOf = d => `${p2(d.getHours())}:${p2(d.getMinutes())}`
 const round1 = n => Math.round(n * 10) / 10
+/**
+ * The date and time where the person is. The profile says its time zone once reminders were
+ * switched on (S.reminder.tz), and then this is exact. Without one all there is is this server's
+ * own clock, which on a hosted server is another zone than theirs: `exact` is false, so no time
+ * of day is guessed and a date one day ahead of the server's is still taken as theirs.
+ */
+export function personNow(S, now = new Date()) {
+  const tz = typeof S?.reminder?.tz === 'string' ? S.reminder.tz : ''
+  if (tz) {
+    try {
+      const parts = Object.fromEntries(new Intl.DateTimeFormat('en-CA', { timeZone: tz, year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).formatToParts(now).map(x => [x.type, x.value]))
+      const today = `${parts.year}-${parts.month}-${parts.day}`
+      if (/^\d{4}-\d{2}-\d{2}$/.test(today)) return { today, clock: `${parts.hour}:${parts.minute}`, exact: true, time_zone: tz }
+    } catch { /* not a zone this runtime knows: fall through to the server's clock */ }
+  }
+  return { today: localIso(now), clock: clockOf(now), exact: false, time_zone: null }
+}
+const DATE_HELP = 'Pass the user\'s own date when you know it: this server may be in another time zone than they are.'
 const noState = () => ({ error: 'no synced state yet: sign in at least once from a device so the openGym api can save a state file for this profile', unit: 'kg' })
 
 /* ---------- write ---------- */
@@ -41,23 +59,25 @@ export const logBodyweightTool = {
   name: 'log_bodyweight',
   description: [
     'Log a weigh-in to the user\'s openGym body-weight log (it syncs to all their devices), e.g. "81.4 this morning".',
-    'One call per weigh-in. Without `date` it is today; without `time` it is now for today and unknown for an earlier day. Saying the same day and time again corrects that weigh-in instead of adding a second one.',
+    'One call per weigh-in. Said twice it is stored once: the same day and time corrects that reading, and without a time the same weight on that day is that weigh-in again (`again: true`). A different weight without a time is a second reading of the day.',
+    `Without \`date\` it is today. ${DATE_HELP} A time is only stored when you pass one, unless the profile says its time zone.`,
     'The weight is in `unit`, or the profile\'s unit when you leave it out: check get_bodyweight first if you are not sure which the user means.',
   ].join(' '),
   schema: {
     weight: z.number().positive().describe(`Body weight, ${BODY_LIMITS.minKg} to ${BODY_LIMITS.maxKg} kg (or the same in lb).`),
     unit: z.enum(['kg', 'lb']).optional().describe('The unit `weight` is given in; defaults to the profile\'s.'),
-    date: isoDate().optional().describe('The day of the weigh-in, YYYY-MM-DD. Defaults to today; not in the future.'),
-    time: z.string().regex(/^\d{1,2}:\d{2}$/, 'must be HH:MM').optional().describe('Local time of the weigh-in, 24-hour HH:MM.'),
+    date: isoDate().optional().describe('The day of the weigh-in where the user is, YYYY-MM-DD. Defaults to today; not in the future.'),
+    time: z.string().regex(/^\d{1,2}:\d{2}$/, 'must be HH:MM').optional().describe('Local time of the weigh-in where the user is, 24-hour HH:MM.'),
     dry_run: z.boolean().optional(),
   },
   handler: async (p, { env = process.env, fetchImpl, now = new Date() } = {}) => writePlan({
     env, fetchImpl, dryRun: p.dry_run === true,
     change: S => {
-      const r = logWeighIn(S, p, { today: localIso(now), clock: clockOf(now), now: now.getTime() })
-      return r.problems ? r : { ...r, what: `weigh-in ${r.weighIn.date}` }
+      const at = personNow(S, now)
+      const r = logWeighIn(S, p, { today: at.today, clock: at.clock, exact: at.exact, now: now.getTime() })
+      return r.problems ? r : { ...r, at, what: `weigh-in ${r.weighIn.date}` }
     },
-    view: (S, out) => ({ weigh_in: out.weighIn, goal: Number.isFinite(S.targetW) && S.targetW > 0 ? S.targetW : null }),
+    view: (S, out) => ({ weigh_in: out.weighIn, again: out.again === true, goal: Number.isFinite(S.targetW) && S.targetW > 0 ? S.targetW : null, time_zone: out.at.time_zone }),
   }),
 }
 
@@ -86,7 +106,7 @@ export const setProgressionTool = {
   name: 'set_progression',
   description: [
     'Choose the progression rule a routine follows, or one exercise in it: how openGym raises the weight, reps or time from one session to the next.',
-    'Without exercise_id the rule is the routine\'s, for its rep exercises. With exercise_id (from get_routine) it is that exercise\'s own and overrides the routine\'s. `default` takes an override away, so the level above decides again: the routine\'s rule for an exercise, the profile\'s for a routine.',
+    'Without exercise_id or position the rule is the routine\'s, for its rep exercises. With one of them (from get_routine) it is that exercise\'s own and overrides the routine\'s. A routine can hold the same exercise twice, each with its own rule: then pass `position`, the number get_routine gives the slot, and nothing is changed without it. `default` takes an override away, so the level above decides again: the routine\'s rule for an exercise, the profile\'s for a routine.',
     'A hold takes `time` or `off`; cardio takes `off`. The answer lists the rule every exercise in the routine now follows and where it comes from.',
     RULE_HELP,
   ].filter(Boolean).join(' '),
@@ -94,6 +114,7 @@ export const setProgressionTool = {
     routine_id: z.string().min(1),
     rule: z.enum(PROGRESSION_RULES),
     exercise_id: z.string().min(1).optional().describe('One exercise in the routine; omit for the routine\'s own rule.'),
+    position: z.number().int().min(1).optional().describe('The slot in the routine, as get_routine numbers its exercises from 1. Needed when the exercise is in the routine more than once; with exercise_id too, the two have to agree.'),
     expected_revision: z.number().int().min(0).optional().describe('From get_routine, when the user confirmed against what they saw.'),
     dry_run: z.boolean().optional(),
   },
@@ -121,20 +142,25 @@ export const createProgrammeTool = {
   description: [
     `Create a programme: the plan the user trains by now, run as a block of 1 to ${PROGRAMME_LIMITS.maxWeeks} calendar weeks, each week with optional targets (a %1RM or an RPE per exercise, an RPE for the whole week, a deload week).`,
     'The programme takes the current schedule (get_week_plan), so set up the routines and their weekdays first. `weeks` is a number for plain weeks, or one object per week.',
-    'With start: true it starts today and its schedule becomes the plan; a programme already running is ended first. Without it the programme is saved for the user to start in the app.',
+    `With start: true it starts and its schedule becomes the plan; a programme already running is ended first. Without it the programme is saved for the user to start in the app. It starts on start_date, or today. ${DATE_HELP}`,
     'Call with dry_run: true first, show the weeks, and save once the user agrees. get_programme reads it back.',
   ].join(' '),
   schema: {
     name: z.string().min(1).max(PROGRAMME_LIMITS.maxName),
     weeks: z.union([z.number().int().min(1).max(PROGRAMME_LIMITS.maxWeeks), z.array(weekSchema).min(1).max(PROGRAMME_LIMITS.maxWeeks)]),
-    start: z.boolean().optional().describe('Start it today. Only when the user asked to start it.'),
+    start: z.boolean().optional().describe('Start it. Only when the user asked to start it.'),
+    start_date: isoDate().optional().describe('With start: true, the day it starts where the user is, YYYY-MM-DD. Defaults to today; not in the future.'),
     dry_run: z.boolean().optional(),
   },
   handler: async (p, { env = process.env, fetchImpl, now = new Date() } = {}) => writePlan({
     env, fetchImpl, dryRun: p.dry_run === true,
-    change: S => { const r = createProgramme(S, p, { today: localIso(now), now: now.getTime() }); return r.problems ? r : { ...r, what: `new programme ${r.programme.id}` } },
+    change: S => {
+      const at = personNow(S, now)
+      const r = createProgramme(S, p, { today: at.today, exact: at.exact, now: now.getTime() })
+      return r.problems ? r : { ...r, at, what: `new programme ${r.programme.id}` }
+    },
     view: (S, out) => {
-      const st = out.started ? programmeStatus(S, localIso(now)) : null
+      const st = out.started ? programmeStatus(S, out.startedOn) : null
       return {
         programme: {
           id: out.programme.id, name: out.programme.name, weeks: out.programme.weeks.length,
@@ -143,6 +169,7 @@ export const createProgrammeTool = {
         },
         started: out.started === true,
         ...(st ? { running: { week: st.week, weeks: st.weeks, started_on: st.run.startedOn } } : {}),
+        time_zone: out.at.time_zone,
       }
     },
   }),

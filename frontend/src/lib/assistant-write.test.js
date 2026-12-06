@@ -66,6 +66,35 @@ describe('logWeighIn', () => {
   })
 })
 
+describe('logWeighIn, said twice or from a server in another time zone', () => {
+  it('stores an untimed weigh-in once, on an earlier day and today alike', () => {
+    const S = profile()
+    expect(logWeighIn(S, { weight: 80, date: '2026-12-01' }, { today: TODAY }).again).toBe(false)
+    const again = logWeighIn(S, { weight: 80, date: '2026-12-01' }, { today: TODAY })
+    expect(again).toMatchObject({ again: true, weighIn: { weight: 80, readings: 1 } })
+    // Today, a minute later: the clock moved, the weigh-in is still the same one.
+    logWeighIn(S, { weight: 81 }, { today: TODAY, clock: '07:00' })
+    expect(logWeighIn(S, { weight: 81 }, { today: TODAY, clock: '07:01' })).toMatchObject({ again: true, weighIn: { time: '07:00', readings: 1 } })
+    // Another weight without a time is a second reading of the day, which is how two are kept.
+    expect(logWeighIn(S, { weight: 81.6 }, { today: TODAY, clock: '20:00' })).toMatchObject({ again: false, weighIn: { readings: 2 } })
+    expect(S.bodyweight.map(b => [b.d, b.ins.length])).toEqual([['2026-12-01', 1], [TODAY, 2]])
+  })
+  it('does not take an imported reading for the same weigh-in', () => {
+    const S = profile({ bodyweight: [{ d: TODAY, w: 80, t: 1, ins: [{ id: 'a', at: null, w: 80, t: 1, src: 'hc' }] }] })
+    expect(logWeighIn(S, { weight: 80 }, { today: TODAY, exact: false })).toMatchObject({ again: false, weighIn: { readings: 2 } })
+  })
+  it('without the person\'s time zone guesses no time and takes their tomorrow, but no later day', () => {
+    const S = profile()
+    // The server says Sunday; in Tokyo it is already Monday morning.
+    const r = logWeighIn(S, { weight: 80, date: '2026-12-07' }, { today: TODAY, clock: '22:10', exact: false })
+    expect(r.weighIn).toMatchObject({ date: '2026-12-07', time: null })
+    expect(logWeighIn(S, { weight: 80 }, { today: TODAY, clock: '22:10', exact: false }).weighIn).toMatchObject({ date: TODAY, time: null })
+    expect(logWeighIn(S, { weight: 80, date: '2026-12-08' }, { today: TODAY, exact: false }).problems[0].field).toBe('date')
+    // A time the caller passes is the person's own and is kept.
+    expect(logWeighIn(S, { weight: 82, time: '07:05' }, { today: TODAY, clock: '22:10', exact: false }).weighIn.time).toBe('07:05')
+  })
+})
+
 describe('setWeightGoal', () => {
   it('sets, converts and clears the goal, and says what it was', () => {
     const S = profile({ targetW: 85 })
@@ -100,13 +129,29 @@ describe('setProgression', () => {
     expect(setProgression(S, 'r1', { rule: 'default', exercise_id: REP.id }).exercises[0]).toMatchObject({ rule: 'double', set_on: 'routine' })
     expect('prog' in S.routines[0].ex[0]).toBe(false)
     expect(setProgression(S, 'r1', { rule: 'default' }).exercises[0]).toMatchObject({ rule: 'linear', set_on: 'profile default' })
-    expect('prog' in S.routines[0]).toBe(false)
+    // A stored null, not a missing key: the server puts back a key an unstamped write left out.
+    expect(S.routines[0].prog).toBeNull()
   })
   it('lets a hold take the time rule and refuses a rep rule on it', () => {
     const S = profile()
     expect(setProgression(S, 'r1', { rule: 'time', exercise_id: HOLD.id }).exercises[1]).toMatchObject({ rule: 'time', set_on: 'exercise' })
     expect(setProgression(S, 'r1', { rule: 'linear', exercise_id: HOLD.id }).problems[0].field).toBe('rule')
     expect(S.routines[0].ex[1].prog).toBe('time')
+  })
+  it('changes one slot of an exercise that is in the routine twice, and never both', () => {
+    // Heavy bench, then back-off bench with progression off.
+    const S = profile({ routines: [{ id: 'r1', name: 'Push', ex: [{ ...REP, prog: 'linear' }, { ...HOLD }, { ...REP, reps: 12, prog: 'off' }] }] })
+    const before = JSON.stringify(S)
+    expect(setProgression(S, 'r1', { rule: 'double', exercise_id: REP.id }).problems[0]).toMatchObject({ field: 'position', candidates: [1, 3] })
+    expect(JSON.stringify(S)).toBe(before)
+    const r = setProgression(S, 'r1', { rule: 'double', exercise_id: REP.id, position: 1 })
+    expect(r.exercises.map(e => [e.position, e.rule])).toEqual([[1, 'double'], [2, 'off'], [3, 'off']])
+    expect(S.routines[0].ex.map(x => x.prog)).toEqual(['double', undefined, 'off'])
+    // By position alone, and a position that no longer holds the exercise named.
+    expect(setProgression(S, 'r1', { rule: 'greyskull', position: 3 }).exercises[2]).toMatchObject({ position: 3, rule: 'greyskull' })
+    expect(setProgression(S, 'r1', { rule: 'linear', exercise_id: REP.id, position: 2 }).problems[0].field).toBe('position')
+    for (const position of [0, 4, 1.5]) expect(setProgression(S, 'r1', { rule: 'linear', position }).problems[0].field).toBe('position')
+    expect(S.routines[0].ex.map(x => x.prog)).toEqual(['double', undefined, 'greyskull'])
   })
   it('refuses an unknown routine, exercise or rule, and a time rule for a whole routine', () => {
     const S = profile()
@@ -171,6 +216,24 @@ describe('createProgramme', () => {
       expect(S.programmes).toBeUndefined()
       expect(S.programme).toBeUndefined()
     }
+  })
+  it('starts on the date given, the person\'s own, and not on a later day', () => {
+    const S = profile()
+    const r = createProgramme(S, { name: 'A', weeks: 4, start: true, start_date: '2026-12-07' }, { today: TODAY, exact: false })
+    expect(r).toMatchObject({ started: true, startedOn: '2026-12-07' })
+    expect(S.programme.startedOn).toBe('2026-12-07')
+    expect(programmeStatus(S, '2026-12-07')).toMatchObject({ week: 1 })
+    for (const [input, opts] of [
+      [{ start: true, start_date: '2026-12-08' }, { exact: false }],
+      [{ start: true, start_date: '2026-12-07' }, { exact: true }],
+      [{ start: true, start_date: 'monday' }, {}],
+      [{ start_date: '2026-12-01' }, {}],
+    ]) {
+      const T = profile()
+      expect(createProgramme(T, { name: 'A', weeks: 4, ...input }, { today: TODAY, ...opts }).problems?.[0]?.field, JSON.stringify(input)).toBe('start_date')
+      expect(T.programmes).toBeUndefined()
+    }
+    expect(createProgramme(profile(), { name: 'A', weeks: 4, start: true }, { today: TODAY })).toMatchObject({ started: true, startedOn: TODAY })
   })
   it('refuses a profile with nothing planned, and one that is full', () => {
     expect(createProgramme(profile({ week: {} }), { name: 'A', weeks: 4 }, { today: TODAY }).problems[0].field).toBe('plan')

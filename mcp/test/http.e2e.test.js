@@ -304,8 +304,13 @@ describe.skipIf(!HAVE_API)('MCP over HTTP with scoped tokens', () => {
       expect(made).toMatchObject({ saved: true, weigh_in: { date: '2026-10-20', time: '07:30', weight: 81.6, unit: 'kg', readings: 1 } })
       const again = await call(client, 'log_bodyweight', { weight: 81.2, date: '2026-10-20', time: '07:30' })
       expect(again.weigh_in).toMatchObject({ weight: 81.2, readings: 1 })
+      // The same untimed weigh-in said twice is stored once; the profile has no time zone, so none is claimed.
+      const untimed = await call(client, 'log_bodyweight', { weight: 79.5, date: '2026-10-21' })
+      expect(untimed).toMatchObject({ saved: true, again: false, time_zone: null, weigh_in: { time: null, readings: 1 } })
+      expect(await call(client, 'log_bodyweight', { weight: 79.5, date: '2026-10-21' })).toMatchObject({ again: true, weigh_in: { readings: 1 } })
+      expect(stored(A).bodyweight.find(b => b.d === '2026-10-21').ins).toHaveLength(1)
       let S = stored(A)
-      expect(S.bodyweight.map(b => [b.d, b.w])).toEqual([['2026-10-13', 80], ['2026-10-20', 81.2]])
+      expect(S.bodyweight.map(b => [b.d, b.w])).toEqual([['2026-10-13', 80], ['2026-10-20', 81.2], ['2026-10-21', 79.5]])
       const goal = await call(client, 'set_weight_goal', { weight: 78 })
       expect(goal).toMatchObject({ saved: true, goal: 78, unit: 'kg', previous_goal: null })
       expect(stored(A).targetW).toBe(78)
@@ -317,7 +322,7 @@ describe.skipIf(!HAVE_API)('MCP over HTTP with scoped tokens', () => {
       expect(S.routines).toEqual(before.routines)
       expect(S.workouts).toEqual(before.workouts)
       expect(S.coach.chat[0].text).toBe('private')
-      expect((await call(client, 'get_bodyweight')).latest).toMatchObject({ date: '2026-10-20', weight: 81.2 })
+      expect((await call(client, 'get_bodyweight')).latest).toMatchObject({ date: '2026-10-21', weight: 79.5 })
     } finally { await client.close() }
   })
 
@@ -336,6 +341,14 @@ describe.skipIf(!HAVE_API)('MCP over HTTP with scoped tokens', () => {
       expect(await call(client, 'set_progression', { routine_id: 'r1', rule: 'time', exercise_id: '0025' })).toMatchObject({ saved: false, problems: [{ field: 'rule' }] })
       const own = await call(client, 'set_progression', { routine_id: 'r1', rule: 'greyskull', exercise_id: '0025' })
       expect(own.exercises[0]).toMatchObject({ rule: 'greyskull', set_on: 'exercise' })
+      // A reset has to stick through the api, which puts back a key an unstamped write left out:
+      // the exercise's own rule, then the routine's, each read back from storage and from the tool.
+      expect((await call(client, 'set_progression', { routine_id: 'r1', rule: 'default', position: 1 })).exercises[0]).toMatchObject({ rule: 'double', set_on: 'routine' })
+      expect(stored(A).routines.find(r => r.id === 'r1').ex[0].prog).toBeUndefined()
+      expect((await call(client, 'set_progression', { routine_id: 'r1', rule: 'default' })).exercises[0]).toMatchObject({ rule: 'linear', set_on: 'profile default' })
+      expect(stored(A).routines.find(r => r.id === 'r1').prog ?? null).toBeNull()
+      expect((await call(client, 'get_routine', { routine_id: 'r1' })).policy).toBe('linear')
+      expect((await call(client, 'set_progression', { routine_id: 'r1', rule: 'double' })).saved).toBe(true)
 
       const weeks = [{ targets: [{ exercise_id: '0025', pct_1rm: 70 }] }, { rpe: 8, targets: [{ exercise_id: '0025', pct_1rm: 80, rpe: 8.5 }] }, { deload: true }]
       const dry = await call(client, 'create_programme', { name: 'Winter block', weeks, dry_run: true })
