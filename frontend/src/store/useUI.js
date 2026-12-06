@@ -782,8 +782,17 @@ const autoResumeWhenFree = () => {
   useUI.getState().resumeCountIn()
 }
 useUI.subscribe((s, prev) => { if (s.sheets !== prev.sheets && s.countIn?.waiting) setTimeout(autoResumeWhenFree, 0) })
-// A workout finished or discarded mid count-in takes the count-in with it.
-try { useStore.subscribe?.(st => { if (!st?.S?.active && useUI.getState().countIn) useUI.getState().stopCountIn() }) } catch { /* a test's stand-in store */ }
+// A workout finished, discarded, or cleared on account handover takes its timers with it.
+try {
+  useStore.subscribe?.((st, prev) => {
+    const ui = useUI.getState()
+    if (!st?.S?.active && ui.countIn) ui.stopCountIn()
+    if (prev?.S?.active && !st?.S?.active) {
+      if (ui.timer) ui.stopRest()
+      if (ui.work) ui.stopWork()
+    }
+  })
+} catch { /* a test's stand-in store */ }
 if (typeof document !== 'undefined') document.addEventListener('focusout', () => { if (useUI.getState().countIn?.waiting) setTimeout(autoResumeWhenFree, 0) })
 
 // A reload in the middle of a rest (pull to refresh, a WebView restart, an update) used to drop
