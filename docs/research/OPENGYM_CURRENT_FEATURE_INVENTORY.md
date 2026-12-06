@@ -56,9 +56,10 @@ the state document plus its sync stamp and merge rule, not a SQL migration.
 | Swap by same target muscle, same equipment first | IMPLEMENTED | `lib/similar-exercises.js` `sameMuscleFirst`, `sheets.swap-same-muscle.test.jsx` |
 | Reviewed substitution families | PARTIAL | `lib/exercise-substitutes.js`: 17 hand-reviewed families (~100 ids) out of 5,632; everything else falls back to "same target muscle" |
 | Planned backup exercise per routine slot | IMPLEMENTED | `lib/routines.js`, `sheets.backups.test.jsx` |
-| Movement-pattern classification (squat, hinge, push, pull…) | MISSING | no catalogue field; only `lib/bw-load.js` mentions it. The substitution families are an informal subset. |
+| Movement-pattern classification (squat, hinge, push, pull…) | PARTIAL | Stage 2 recheck at `b62fd852`: `frontend/src/content/exercise-levels.js` has generated `pattern` and `level` for 4,388 of 5,632 full exercises and 747 of 922 aliases. `scripts/catalogue/seed-level.mjs` seeds the mapping; catalogue-field integration, validation and eligible uncovered IDs remain. |
 | Unilateral vs bilateral | PARTIAL | derived from the name by regex (`lib/exercises.js:232` `ONE_LIMB`) and per-side logging; no catalogue field |
-| Mechanics (compound/isolation), force (push/pull), difficulty level | MISSING | no catalogue fields; `lib/levels.js`/`experience.js` cover the lifter's level, not the exercise's |
+| Mechanics (compound/isolation), force (push/pull) | MISSING | No dedicated catalogue fields; derive or review them independently of movement-pattern classification. |
+| Exercise difficulty level | PARTIAL | Stage 2 recheck: the existing generated `EXERCISE_LEVELS` mapping covers the same 5,135 IDs as movement pattern; validate, integrate and extend eligible coverage rather than create a second mapping. |
 | MET values | PARTIAL | `lib/active-energy.js` `MET` holds a few values by activity kind, not per exercise |
 | Written exercise guides (form cues, mistakes) | PARTIAL | 55 guides, draft, awaiting named review (ADR 0012); `lib/exercise-guide.js`, `components/ExerciseGuide.jsx` |
 | Community exercise library on one's own server | IMPLEMENTED | `api/library/*`, `api/test/server-library.test.js` |
@@ -111,7 +112,7 @@ the state document plus its sync stamp and merge rule, not a SQL migration.
 | AMRAP as a set type inside straight sets | PARTIAL | Greyskull's last set to failure, "to failure" sets, AMRAP circuits (`lib/circuit.js`); no general AMRAP set with rep-range target (ROADMAP #154) |
 | Auto-regulation on RPE/RIR (load adjusts from logged effort) | MISSING (planned) | no `autoreg` code; RIR feeds 1RM and fatigue only. ROADMAP #120 |
 | Plateau detection as a user-facing insight across exercises | PARTIAL | stalls are counted per exercise inside progression; Coach review reads history; no standalone plateau view |
-| Weekly set coefficients (indirect sets count less) | PLANNED | ROADMAP #771 |
+| Weekly set coefficients (indirect sets count less) | PARTIAL | `lib/muscles.js` defaults to 1.0 primary / 0.4 secondary; `catalogue` `muscleMap.weights` becomes `muscleWeights` through `scripts/catalogue/build.mjs` and `lib/exercises.js`. `muscleWeightsOf` and `loadOfWorkouts` honour explicit per-exercise weights and historical snapshots. `weeklyMuscleSets` in `lib/muscle-targets.js` uses that existing credit but does not pass a hard-set (RPE/reps) predicate. The remaining #771 gap is the weekly hard-set policy, not per-exercise shares. |
 
 ### 2.5 Workout experience
 
@@ -159,12 +160,12 @@ the state document plus its sync stamp and merge rule, not a SQL migration.
 
 | Capability | Status | Evidence |
 |---|---|---|
-| Job kinds: plan/create, review, debrief, ask, adapt (mid-workout) | IMPLEMENTED | `api/coach/jobs.js`, `api/coach/core/pipeline.js`, `lib/coach-adapt.js` |
+| Job kinds: plan/create, review, debrief, ask, adapt (mid-workout) | IMPLEMENTED | `api/coach/jobs.js`, `api/coach/core/pipeline.js`, `lib/coach-adapt.js`; `api/coach/prompts/create.md` constrains model-backed weekly plans by days, session time, equipment, limitations and working weights; `CoachChat.jsx` previews and imports them. A separate deterministic constraint solver is a proposed addition, not a missing create-plan flow. |
 | Providers: Anthropic, OpenAI, Gemini, OpenRouter, OpenAI-compatible/Ollama, Azure; CLI adapters | IMPLEMENTED, UNVERIFIED with real providers in hosted QA | `api/coach/core/providers.js`, `api/coach/adapters/*`, `api/test/adapters*.test.js` |
 | Output validated against schemas; plan validator shared with the app | IMPLEMENTED | `api/coach/core/schemas.js`, `validate.js`, `api/test/coach-schemas.test.js` |
 | Deterministic logic kept separate (app computes, Coach proposes, user approves) | IMPLEMENTED | `lib/coach-adapt.js`, preview/approve in `components/CoachActions.jsx` |
 | Consent, budgets, quota guidance | IMPLEMENTED | `components/CoachConsentSheet.jsx`, `api/budgets.js`, `api/consent.js` |
-| Structured knowledge retrieval over the catalogue | PARTIAL | `api/coach/core/library.js`, `library-data.js` shortlist exercises; no movement-pattern or substitution metadata to retrieve |
+| Structured knowledge retrieval over the catalogue | PARTIAL | `api/coach/core/library.js`, `library-data.js` shortlist exercises; integrate the existing generated movement-pattern mapping and reviewed substitution families where useful to retrieval. |
 
 ### 2.9 MCP and integrations
 
@@ -213,11 +214,11 @@ progression rules, 1RM, warm-ups, plates, circuits/intervals, imports (GymMane i
 
 Real gaps worth testing competitors and datasets against:
 
-1. Exercise metadata: movement pattern, mechanics, force, unilateral, difficulty, MET per exercise, per-field provenance.
+1. Exercise metadata: validate and integrate existing movement-pattern and difficulty mappings and fill eligible uncovered IDs; add dedicated mechanics, force, unilateral, MET and per-field provenance where appropriate.
 2. Substitution coverage beyond 17 reviewed families.
 3. RPE/RIR auto-regulation, 5/3/1-style training max with AMRAP top sets, general AMRAP sets.
 4. A plateau insight that spans exercises.
-5. Weekly set coefficients for indirect work.
+5. A hard-set filter for weekly muscle targets; preserve existing per-exercise `muscleMap`/`muscleWeights` overrides and default fractional credit.
 6. Web Bluetooth heart rate (would be a new capability; check it against the removal decision with the owner).
 
 ## 5. Baseline
