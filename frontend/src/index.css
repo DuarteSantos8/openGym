@@ -3718,33 +3718,14 @@ button.wl-summary{width:100%;padding:0 0 10px;text-align:start;border-radius:var
 .gym-hit .lrow-s{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .gym-hit.busy{opacity:.55}
 .gym-hit-none .lrow-t{font-size:var(--fs-subhead);color:var(--label-2)}
-/* The editor's map: a rounded card about 40% of the screen, the pin fixed in the middle while the
-   map moves under it. The pin lifts a little while you drag. */
-.gmap{position:relative;height:clamp(200px,40dvh,380px);border-radius:var(--r-card);overflow:hidden;background:var(--surface-2);isolation:isolate}
-.gym-radius{stroke:var(--acc);fill:var(--acc);fill-opacity:.14;stroke-width:2}
-.gmap-pin{position:absolute;z-index:1000;left:50%;top:50%;width:30px;height:30px;margin:-30px 0 0 -15px;pointer-events:none;transition:transform var(--fast) var(--ease)}
-.gmap-pin>span{position:absolute;inset:0;border-radius:50% 50% 50% 0;background:var(--acc);transform:rotate(-45deg);box-shadow:0 3px 8px rgba(0,0,0,.35);border:3px solid #fff}
-.gmap-pin>span::after{content:'';position:absolute;inset:7px;border-radius:50%;background:#fff}
-.gmap-pin::after{content:'';position:absolute;left:50%;bottom:-3px;width:8px;height:4px;margin-left:-4px;border-radius:50%;background:rgba(0,0,0,.35);transition:transform var(--fast) var(--ease)}
-.gmap.moving .gmap-pin{transform:translateY(-8px)}
-.gmap.moving .gmap-pin::after{transform:translateY(8px) scale(1.4)}
-@media (prefers-reduced-motion:reduce){.gmap-pin,.gmap-pin::after{transition:none}}
-.gmap-locate{position:absolute;z-index:1000;top:10px;inset-inline-end:10px;width:40px;height:40px;display:grid;place-items:center;border-radius:10px;background:var(--surface);color:var(--acc-ink);font-size:1.1875rem;box-shadow:0 1px 6px rgba(0,0,0,.25);cursor:pointer}
-.gmap-locate:active{background:var(--surface-2)}
-.gmap-locate:disabled{opacity:.6}
-.gmap-hint{display:flex;flex-direction:column;gap:2px;margin:0 4px 20px}
-.gmap-addr{color:var(--label);font-size:var(--fs-subhead)}
 /* Rows with their own text input, like iOS's: the label on the start, the text on the end. */
 .gym-in-row{cursor:text}
 .lrow-in{flex:1 1 60%;min-width:0;background:none;border:0;outline:none;padding:0;font:inherit;font-size:var(--fs-body);letter-spacing:-.012em;color:var(--label);text-align:end}
 .lrow-in::placeholder{color:var(--label-3)}
 .lrow-in.full{text-align:start}
-.gym-radius{padding-block:8px}
-.gym-radius .seg{flex:1}
 .gym-size{display:flex;flex-direction:column;align-items:center;line-height:1.15}
 .gym-size b{font-weight:inherit}
 .gym-size small{font-size:var(--fs-caption2);color:var(--label-2);font-variant-numeric:tabular-nums}
-.gym-radius .seg button{min-height:42px}
 .gym-actions{display:flex;flex-direction:column;gap:10px;margin:0 0 22px}
 .gym-remove{justify-content:center}
 .gym-remove .lrow-m{flex:none;align-items:center}
