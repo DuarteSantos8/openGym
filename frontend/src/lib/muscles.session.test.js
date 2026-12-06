@@ -1,4 +1,5 @@
 import { describe, it, expect } from 'vitest'
+import { buildSets } from './history.js'
 import { EXIDX } from './exercises.js'
 import { MUSCLES, musclesOf, sessionLoad, sessionLevels, loadOfWorkouts } from './muscles.js'
 
@@ -28,6 +29,37 @@ describe('sessionLoad', () => {
     const { done, planned } = sessionLoad(entries)
     expect(done).toEqual(loadOfWorkouts([{ entries }]))
     expect(planned).toEqual(done)
+  })
+
+  it('counts both flat timed sides as one planned set and each completed side as half', () => {
+    const timed = buildSets({}, { id: BENCH, mode: 'time', sets: 2, sec: 30, side: true })
+    expect(timed.map(row => row.side)).toEqual(['L', 'R', 'L', 'R'])
+    const entries = [{ id: BENCH, sets: timed.map((row, i) => ({ ...row, done: i === 0 })) }]
+    const muscle = top(BENCH)
+    const weight = musclesOf(EXIDX[BENCH])[muscle]
+    const { done, planned } = sessionLoad(entries)
+    expect(done[muscle]).toBeCloseTo(weight / 2)
+    expect(planned[muscle]).toBeCloseTo(weight * 2)
+    expect(loadOfWorkouts([{ entries }])).toEqual(done)
+
+    const complete = [{ id: BENCH, sets: timed.map(row => ({ ...row, done: true })) }]
+    expect(loadOfWorkouts([{ entries: complete }])[muscle]).toBeCloseTo(weight * 2)
+  })
+
+  it('keeps untagged timed sets and other row types at their existing counts', () => {
+    const sets = [
+      { sec: 30, done: true },
+      { m: 20, side: 'L', done: true },
+      { sec: 20, side: 'L', done: true, phase: 'warmup' },
+      { sides: { L: { done: true }, R: { done: false } }, done: false },
+    ]
+    const entries = [{ id: BENCH, sets }]
+    const muscle = top(BENCH)
+    const weight = musclesOf(EXIDX[BENCH])[muscle]
+    const { done, planned } = sessionLoad(entries)
+    expect(done[muscle]).toBeCloseTo(weight * 2.5)
+    expect(planned[muscle]).toBeCloseTo(weight * 3)
+    expect(loadOfWorkouts([{ entries }])).toEqual(done)
   })
 
   it('copes with no session at all', () => {
