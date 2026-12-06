@@ -65,8 +65,13 @@ Read this first when you resume. Before it: `AGENTS.md` (first-session checklist
 - #201 lets ChatGPT's client document through: the token endpoint auth method is negotiated from the
   document's list, public clients only (`api/oauth.js` `negotiateAuthMethod`). Deployed to the hosted API;
   the owner reports Claude connected.
-- Not done: no `/data` backup was taken before the update (Render's daily disk snapshots exist); ChatGPT
-  completing a sign-in, a write grant and the Coach were not checked. A guest who opens a consent
+- #203 adds six assistant tools to the MCP server (0.3.0), deployed to the hosted MCP service: recovery and a
+  weekly summary to read; a weigh-in, the weight goal, a progression rule and a programme to write
+  (`mcp/src/assistant-tools.js`, rules in `frontend/src/lib/assistant-write.js`). The owner reports Claude and
+  ChatGPT both connected. Without a profile time zone (kept while reminders are on) the write tools ask for
+  the user's date.
+- Not done: no `/data` backup was taken before the update (Render's daily disk snapshots exist); the four
+  write tools on production, a write grant and the Coach were not checked. A guest who opens a consent
   link sees the expired message instead of an offer to sign in.
 
 **Remaining, agent-executable:** nothing from this list. A new task needs the owner.
