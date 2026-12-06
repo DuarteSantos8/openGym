@@ -19,14 +19,14 @@ import { getState } from './state.js'
 import { isoDate, customOf } from './tools.js'
 import { writePlan } from './routine-tools.js'
 import { muscleName, friendlyDuration } from './labels.js'
-import { logWeighIn, setWeightGoal, setProgression, createProgramme, PROGRESSION_RULES, BODY_LIMITS, PROGRAMME_LIMITS } from '../../frontend/src/lib/assistant-write.js'
+import { logWeighIn, setWeightGoal, setProgression, createProgramme, shiftDay, PROGRESSION_RULES, BODY_LIMITS, PROGRAMME_LIMITS } from '../../frontend/src/lib/assistant-write.js'
 import { PCT_MIN, PCT_MAX, RPE_MIN, RPE_MAX, programmeStatus, currentSchedule } from '../../frontend/src/lib/programmes.js'
 import { POLICY_DESC } from '../../frontend/src/lib/progression.js'
 import { fatigueOf, strengthOf, LB_TO_KG } from '../../frontend/src/lib/recovery.js'
 import { fatigueStateOf, fatigueRecoveryMs } from '../../frontend/src/lib/recovery-view.js'
 import { activityStimuli } from '../../frontend/src/lib/activities.js'
 import { MUSCLES } from '../../frontend/src/lib/muscles.js'
-import { workoutAt, setsDone } from '../../frontend/src/lib/history.js'
+import { setsDone } from '../../frontend/src/lib/history.js'
 import { streakInfo } from '../../frontend/src/lib/streak.js'
 
 const p2 = n => String(n).padStart(2, '0')
@@ -34,13 +34,15 @@ const localIso = d => `${d.getFullYear()}-${p2(d.getMonth() + 1)}-${p2(d.getDate
 const clockOf = d => `${p2(d.getHours())}:${p2(d.getMinutes())}`
 const round1 = n => Math.round(n * 10) / 10
 /**
- * The date and time where the person is. The profile says its time zone once reminders were
+ * The date and time where the person is. The profile says its time zone while reminders are
  * switched on (S.reminder.tz), and then this is exact. Without one all there is is this server's
  * own clock, which on a hosted server is another zone than theirs: `exact` is false, so no time
  * of day is guessed and a date one day ahead of the server's is still taken as theirs.
  */
 export function personNow(S, now = new Date()) {
-  const tz = typeof S?.reminder?.tz === 'string' ? S.reminder.tz : ''
+  // Only while reminders are on: the app keeps the zone current for those (store restampTz), and
+  // leaves it where it was once they are switched off, which after a trip is another zone.
+  const tz = S?.reminder?.on === true && typeof S.reminder.tz === 'string' ? S.reminder.tz : ''
   if (tz) {
     try {
       const parts = Object.fromEntries(new Intl.DateTimeFormat('en-CA', { timeZone: tz, year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).formatToParts(now).map(x => [x.type, x.value]))
@@ -70,7 +72,7 @@ export const logBodyweightTool = {
   description: [
     'Log a weigh-in to the user\'s openGym body-weight log (it syncs to all their devices), e.g. "81.4 this morning".',
     'One call per weigh-in. Said twice it is stored once: the same day and time corrects that reading, and without a time the same weight on that day is that weigh-in again (`again: true`). A different weight without a time is a second reading of the day, unless you pass replace: true to correct the one that is there.',
-    `Without \`date\` it is today. ${DATE_HELP} A time is only stored when you pass one, unless the profile says its time zone.`,
+    `Without \`date\` it is today. ${DATE_HELP} A time is only stored when you pass one, unless the profile says its time zone. Pass the time when the user has another weigh-in that day: one without a time is listed before the timed ones.`,
     'The weight is in `unit`, or the profile\'s unit when you leave it out: check get_bodyweight first if you are not sure which the user means.',
   ].join(' '),
   schema: {
@@ -153,14 +155,14 @@ export const createProgrammeTool = {
   description: [
     `Create a programme: the plan the user trains by now, run as a block of 1 to ${PROGRAMME_LIMITS.maxWeeks} calendar weeks, each week with optional targets (a %1RM or an RPE per exercise, an RPE for the whole week, a deload week).`,
     'The programme takes the current schedule (get_week_plan), so set up the routines and their weekdays first. `weeks` is a number for plain weeks, or one object per week.',
-    `With start: true it starts and its schedule becomes the plan; a programme already running is ended first. Without it the programme is saved for the user to start in the app. It starts on start_date, or today. ${DATE_HELP}`,
+    `With start: true it starts and its schedule becomes the plan; a programme already running is ended first. Without it the programme is saved for the user to start in the app. It starts today: pass start_date with the user\'s own date when you know it, since this server may be in another time zone. A programme cannot be backdated.`,
     'Call with dry_run: true first, show the weeks, and save once the user agrees. get_programme reads it back.',
   ].join(' '),
   schema: {
     name: z.string().min(1).max(PROGRAMME_LIMITS.maxName),
     weeks: z.union([z.number().int().min(1).max(PROGRAMME_LIMITS.maxWeeks), z.array(weekSchema).min(1).max(PROGRAMME_LIMITS.maxWeeks)]),
     start: z.boolean().optional().describe('Start it. Only when the user asked to start it.'),
-    start_date: isoDate().optional().describe('With start: true, the day it starts where the user is, YYYY-MM-DD. Defaults to today; not in the future.'),
+    start_date: isoDate().optional().describe('With start: true, today\'s date where the user is, YYYY-MM-DD, for when this server is in another time zone. A programme is not backdated or scheduled ahead.'),
     dry_run: z.boolean().optional(),
   },
   handler: async (p, { env = process.env, fetchImpl, now = new Date() } = {}) => writePlan({
@@ -241,19 +243,19 @@ export const getTrainingSummaryTool = {
   handler: ({ weeks = 8 } = {}, { now = new Date() } = {}) => {
     const S = getState()
     if (!S) return noState()
-    const today = localIso(now)
-    // Whole local days: week 1 is the 7 dates ending today, week 2 the 7 before, and so on.
-    const dayStart = back => new Date(now.getFullYear(), now.getMonth(), now.getDate() - back).getTime()
+    // The person's today when the profile says their zone, and each workout by the calendar date it
+    // was logged under: a session is in the week its own date is in, wherever this server is.
+    const today = personNow(S, now).today
     const rows = Array.from({ length: weeks }, (_, i) => {
-      const from = dayStart(i * 7 + 6), to = dayStart(i * 7 - 1)
-      const mine = (S.workouts || []).filter(w => { const at = workoutAt(w); return at >= from && at < to })
+      const from = shiftDay(today, -(i * 7 + 6)), to = shiftDay(today, -(i * 7))
+      const mine = (S.workouts || []).filter(w => typeof w?.d === 'string' && w.d >= from && w.d <= to)
       const ms = mine.reduce((sum, w) => sum + (w.end && w.start && w.end > w.start ? w.end - w.start : 0), 0)
       return {
-        from: localIso(new Date(from)), to: localIso(new Date(to - 1)),
+        from, to,
         sessions: mine.length,
         sets_done: mine.reduce((sum, w) => sum + (setsDone(w) || 0), 0),
         minutes: Math.round(ms / 60000),
-        days_trained: [...new Set(mine.map(w => w.d).filter(Boolean))].sort(),
+        days_trained: [...new Set(mine.map(w => w.d))].sort(),
       }
     })
     const total = key => rows.reduce((sum, r) => sum + r[key], 0)

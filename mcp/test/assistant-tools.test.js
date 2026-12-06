@@ -9,14 +9,15 @@ import { _seedStateForTests } from '../src/state.js'
 const NOW = new Date('2026-12-06T22:10:00Z')
 
 test('with the profile\'s time zone, today and the clock are the person\'s', () => {
-  expect(personNow({ reminder: { tz: 'Asia/Tokyo' } }, NOW)).toEqual({ today: '2026-12-07', clock: '07:10', exact: true, time_zone: 'Asia/Tokyo' })
-  expect(personNow({ reminder: { tz: 'America/Los_Angeles' } }, NOW)).toEqual({ today: '2026-12-06', clock: '14:10', exact: true, time_zone: 'America/Los_Angeles' })
+  expect(personNow({ reminder: { on: true, tz: 'Asia/Tokyo' } }, NOW)).toEqual({ today: '2026-12-07', clock: '07:10', exact: true, time_zone: 'Asia/Tokyo' })
+  expect(personNow({ reminder: { on: true, tz: 'America/Los_Angeles' } }, NOW)).toEqual({ today: '2026-12-06', clock: '14:10', exact: true, time_zone: 'America/Los_Angeles' })
   // Midnight is 00, never 24.
-  expect(personNow({ reminder: { tz: 'UTC' } }, new Date('2026-12-07T00:05:00Z'))).toMatchObject({ today: '2026-12-07', clock: '00:05' })
+  expect(personNow({ reminder: { on: true, tz: 'UTC' } }, new Date('2026-12-07T00:05:00Z'))).toMatchObject({ today: '2026-12-07', clock: '00:05' })
 })
 
 test('without one, or with one the runtime does not know, the server\'s clock is used and marked inexact', () => {
-  for (const S of [{}, { reminder: {} }, { reminder: { tz: null } }, { reminder: { tz: 'Mars/Olympus' } }, { reminder: { tz: 7 } }, null]) {
+  // Reminders switched off keep the zone they were switched off in, which after a trip is not the person's.
+  for (const S of [{}, { reminder: {} }, { reminder: { on: true, tz: null } }, { reminder: { on: true, tz: 'Mars/Olympus' } }, { reminder: { on: true, tz: 7 } }, { reminder: { on: false, tz: 'America/Los_Angeles' } }, null]) {
     const at = personNow(S, NOW)
     expect(at, JSON.stringify(S)).toMatchObject({ exact: false, time_zone: null })
     expect(at.today).toMatch(/^\d{4}-\d{2}-\d{2}$/)
@@ -56,4 +57,16 @@ test('the summary reports the schedule the profile trains by, and says when the 
   expect(s.streak.caveat).toBeUndefined()
   _seedStateForTests({ unit: 'kg', workouts: [] })
   expect(getTrainingSummaryTool.handler({ weeks: 1 })).toMatchObject({ schedule: null, planned_training_days_per_week: null })
+})
+
+// A UTC server on Sunday evening; the person is in Tokyo, where it is Monday and they have trained.
+test('the summary\'s weeks are the person\'s, and a workout is in the week of its own date', () => {
+  const workouts = [{ id: 'w1', d: '2026-12-07', start: Date.parse('2026-12-06T21:00:00Z'), end: Date.parse('2026-12-06T22:00:00Z'), entries: [] }, { id: 'w0', d: '2026-11-30', entries: [] }]
+  _seedStateForTests({ unit: 'kg', workouts, reminder: { on: true, tz: 'Asia/Tokyo' } })
+  const s = getTrainingSummaryTool.handler({ weeks: 2 }, { now: NOW })
+  expect(s.today).toBe('2026-12-07')
+  expect(s.by_week[0]).toMatchObject({ from: '2026-12-01', to: '2026-12-07', sessions: 1, minutes: 60, days_trained: ['2026-12-07'] })
+  expect(s.by_week[1]).toMatchObject({ from: '2026-11-24', to: '2026-11-30', sessions: 1 })
+  expect(s.last_workout).toBe('2026-12-07')
+  expect(s.streak.this_week_done).toBe(true)
 })

@@ -95,6 +95,23 @@ describe('logWeighIn, said twice or from a server in another time zone', () => {
   })
 })
 
+describe('logWeighIn, two weights in the same minute', () => {
+  it('keeps both: the clock\'s time is a guess at when, not the name of a reading', () => {
+    const S = profile()
+    expect(logWeighIn(S, { weight: 80 }, { today: TODAY, clock: '07:10' }).weighIn).toMatchObject({ time: '07:10', readings: 1 })
+    expect(logWeighIn(S, { weight: 81 }, { today: TODAY, clock: '07:10' })).toMatchObject({ again: false, weighIn: { time: '07:11', weight: 81, readings: 2 } })
+    expect(logWeighIn(S, { weight: 82 }, { today: TODAY, clock: '07:10' }).weighIn).toMatchObject({ time: '07:12', readings: 3 })
+    expect(S.bodyweight[0].ins.map(r => [r.at, r.w])).toEqual([['07:10', 80], ['07:11', 81], ['07:12', 82]])
+    // A time the caller names is that reading: saying it again with another weight corrects it.
+    expect(logWeighIn(S, { weight: 80.5, time: '07:10' }, { today: TODAY, clock: '09:00' }).weighIn).toMatchObject({ weight: 80.5, readings: 3 })
+  })
+  it('stores no time at all when the last minute of the day is taken too', () => {
+    const S = profile()
+    logWeighIn(S, { weight: 80, time: '23:59' }, { today: TODAY })
+    expect(logWeighIn(S, { weight: 81 }, { today: TODAY, clock: '23:59' }).weighIn).toMatchObject({ time: null, readings: 2 })
+  })
+})
+
 describe('logWeighIn with replace', () => {
   it('corrects the one weigh-in of a day, keeping its time, so the day shows the new weight', () => {
     const S = profile()
@@ -255,6 +272,20 @@ describe('createProgramme', () => {
       expect(T.programmes).toBeUndefined()
     }
     expect(createProgramme(profile(), { name: 'A', weeks: 4, start: true }, { today: TODAY })).toMatchObject({ started: true, startedOn: TODAY })
+  })
+  it('is never backdated: starting clears what the plan in force pinned from that day on', () => {
+    for (const [start_date, opts, ok] of [
+      ['2026-12-05', { exact: false }, true],    // the person may be a zone behind the server
+      ['2026-12-04', { exact: false }, false],
+      ['2026-12-05', { exact: true }, false],
+      ['2026-11-23', { exact: true }, false],
+    ]) {
+      const S = profile({ dayPlan: { '2026-12-02': ['r2'] } })
+      const r = createProgramme(S, { name: 'A', weeks: 4, start: true, start_date }, { today: TODAY, ...opts })
+      if (ok) expect(r).toMatchObject({ started: true, startedOn: start_date })
+      else { expect(r.problems?.[0]?.field, start_date).toBe('start_date'); expect(S.programmes).toBeUndefined() }
+      expect(S.dayPlan['2026-12-02']).toEqual(['r2'])
+    }
   })
   it('refuses a profile with nothing planned, and one that is full', () => {
     expect(createProgramme(profile({ week: {} }), { name: 'A', weeks: 4 }, { today: TODAY }).problems[0].field).toBe('plan')

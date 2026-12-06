@@ -41,7 +41,9 @@ function bodyWeight(S, weight, unit) {
   return { w: round1(from === to ? n : to === 'lb' ? kg * LB_PER_KG : kg) }
 }
 
-const nextDay = d => { const x = new Date(d + 'T12:00:00'); x.setDate(x.getDate() + 1); return `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, '0')}-${String(x.getDate()).padStart(2, '0')}` }
+/** The date `n` days from `d` ('YYYY-MM-DD'), in local time. */
+export const shiftDay = (d, n) => { const x = new Date(d + 'T12:00:00'); x.setDate(x.getDate() + n); return `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, '0')}-${String(x.getDate()).padStart(2, '0')}` }
+const nextDay = d => shiftDay(d, 1)
 /** The last day that is not "in the future": `today`, or the day after when the caller's clock may
     be a time zone behind the person's (`exact: false`, a server that does not know theirs). */
 export const lastDay = (today, exact = true) => (isDate(today) ? (exact ? today : nextDay(today)) : null)
@@ -64,11 +66,11 @@ export function logWeighIn(S, input, { today, clock = null, exact = true, now = 
   const last = lastDay(today, exact)
   if (!isDate(date)) problems.push({ field: 'date', problem: 'must be YYYY-MM-DD' })
   else if (last && date > last) problems.push({ field: 'date', problem: 'is in the future' })
-  let time = null
+  let time = null, inferred = null
   if (input?.time != null) {
     time = cleanTime(input.time)
     if (!time) problems.push({ field: 'time', problem: 'must be HH:MM, 24-hour' })
-  } else if (exact && date === today) time = cleanTime(clock)
+  } else if (exact && date === today) inferred = cleanTime(clock)
   const bw = bodyWeight(S, input?.weight, input?.unit)
   if (bw.problem) problems.push({ field: 'weight', problem: bw.problem })
   if (problems.length) return { problems }
@@ -87,6 +89,16 @@ export function logWeighIn(S, input, { today, clock = null, exact = true, now = 
       if (manual.length > 1) return { problems: [{ field: 'time', problem: `that day has ${manual.length} weigh-ins: pass the time of the one to correct`, candidates: manual.map(r => r.at || null) }] }
       // The reading keeps its own time: only the weight was wrong.
       if (manual.length === 1) { id = manual[0].id; time = manual[0].at || null }
+    }
+    // The clock's time is a guess at when, not a name for a reading: two weights said in the same
+    // minute are two readings, so the second moves to the next free minute instead of taking the
+    // place of the first (addWeighIn corrects a reading entered by hand at the same time).
+    if (id == null && inferred) {
+      const taken = new Set(manual.map(r => cleanTime(r.at)).filter(Boolean))
+      let [h, m] = inferred.split(':').map(Number)
+      while (taken.has(`${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`) && (h < 23 || m < 59)) { m++; if (m === 60) { m = 0; h++ } }
+      const free = `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`
+      time = taken.has(free) ? null : free
     }
   } else if (input?.replace === true && !manual.some(r => cleanTime(r.at) === time)) {
     return { problems: [{ field: 'time', problem: 'no weigh-in at that time on that day to correct', candidates: manual.map(r => r.at || null) }] }
@@ -172,7 +184,8 @@ export function setProgression(S, routineId, input) {
  * `input`: { name, weeks: number | [{ deload?, rpe?, targets?: [{ exercise_id, routine_id?, pct_1rm?, rpe? }] }], start?, start_date? }.
  * A target has to name an exercise that is in a routine the plan schedules; with `routine_id` it
  * holds for that routine only. `start: true` starts it, ending one that is running: on `start_date`
- * when given (the person's own date, not later than `lastDay(today, exact)`), else on `today`.
+ * when given, else on `today`. That date is the person's today: never an earlier day, and with
+ * `exact: false` at most one day off the caller's either way.
  * → { problems } | { programme, started }
  */
 export function createProgramme(S, input, { today, exact = true, now = Date.now() } = {}) {
@@ -222,9 +235,14 @@ export function createProgramme(S, input, { today, exact = true, now = Date.now(
   const startOn = input?.start_date == null ? today : input.start_date
   if (input?.start_date != null && input?.start !== true) problems.push({ field: 'start_date', problem: 'only with start: true' })
   else if (input?.start === true) {
+    // Starting ends the plan in force and clears what it pinned from that day on (lib/rotation.js),
+    // so the day has to be the person's today and never an earlier one: a programme is not
+    // backdated here. A caller that does not know their zone may be a day off either way.
+    const first = isDate(today) ? (exact ? today : shiftDay(today, -1)) : null
     const last = lastDay(today, exact)
     if (!isDate(startOn)) problems.push({ field: 'start_date', problem: 'must be YYYY-MM-DD' })
     else if (last && startOn > last) problems.push({ field: 'start_date', problem: 'is in the future' })
+    else if (first && startOn < first) problems.push({ field: 'start_date', problem: 'is in the past: a programme starts today (the app can move its start later)' })
   }
   if (problems.length) return { problems }
   const programme = saveProgramme(S, list ? { ...draft, weeks } : draft)
