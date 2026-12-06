@@ -268,3 +268,35 @@ describe('the cardio resistance level', () => {
     expect(set?.level).toBe(30)
   })
 })
+
+describe('per-side timed holds in the workout CSV', () => {
+  it('writes L and R side labels and reads them back as separate timed rows', () => {
+    const S = {
+      unit: 'kg',
+      workouts: [{
+        id: 'w', d: '2026-11-06', start: at('2026-11-06', 8), end: at('2026-11-06', 8, 20), name: 'Core',
+        entries: [{
+          id: '0715',
+          target: { mode: 'time', side: true },
+          sets: [
+            { sec: 30, w: 0, done: true, side: 'L' },
+            { sec: 30, w: 10, done: true, side: 'R' },
+          ],
+        }],
+      }],
+    }
+    const rows = workoutRows(S)
+    const col = name => WORKOUT_COLUMNS.indexOf(name)
+    expect(rows.map(r => [r[col('side')], r[col('seconds')], r[col('weight')]])).toEqual([
+      ['L', '30', '0'],
+      ['R', '30', '10'],
+    ])
+    const back = parseWorkoutCSV(workoutsCSV(S), { unit: 'kg' })
+    const sets = back.workouts[0].entries[0].sets
+    expect(sets).toHaveLength(2)
+    expect(sets[0]).toMatchObject({ sec: 30, w: 0, done: true, side: 'L' })
+    expect(sets[1]).toMatchObject({ sec: 30, w: 10, done: true, side: 'R' })
+    expect(sets[0].sides).toBeUndefined()
+    expect(sets[1].sides).toBeUndefined()
+  })
+})

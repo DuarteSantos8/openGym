@@ -126,8 +126,11 @@ describe('workout fields of the wrong type', () => {
     expect(one(set({ rpe: 1e9 })).workouts[0].entries[0].sets[0].rpe).toBe(10)
     expect(one(set({ weight_kg: null, reps: null, duration_seconds: 'abc', distance_meters: 'abc' })).sets).toBe(0)
     const timed = one(set({ weight_kg: null, reps: null, duration_seconds: 600, distance_meters: 'abc' })).workouts[0].entries[0].sets[0]
-    expect(timed.min).toBe(10)
-    expect(Number.isFinite(timed.speed), `speed ${timed.speed}`).toBe(true)
+    expect(timed).toEqual({ sec: 600, w: 0, done: true })
+    const cardioTpl = { id: '3303376C', title: 'Elliptical Trainer', type: 'distance_duration', primary_muscle_group: 'cardio' }
+    const cardio = parseHevyWorkouts([workout({ exercises: [{ exercise_template_id: '3303376C', sets: [set({ weight_kg: null, reps: null, duration_seconds: 600, distance_meters: 'abc' })] }] })], [cardioTpl], kg).workouts[0].entries[0].sets[0]
+    expect(cardio.min).toBe(10)
+    expect(Number.isFinite(cardio.speed), `speed ${cardio.speed}`).toBe(true)
   })
 
   it('a start that is not a timestamp skips the session — null included, which Date would read as 1970', () => {
