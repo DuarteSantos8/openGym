@@ -18,16 +18,21 @@ Read this first when you resume. Before it: `AGENTS.md` (first-session checklist
 
 **Remaining, agent-executable** (each one its own draft PR on the fork; owners merge):
 1. Remove the server endpoints only the native apps used: `/api/pair/*`, `/api/oidc/app/*`, the OpenRouter
-   phone callback and `/api/watch/*` (`api/watch-relay.js`). Fix the CORS/PNA headers, which still echo any
-   origin. This breaks any native app still installed, so confirm with the owner first.
+   phone callback and `/api/watch/*` (`api/watch-relay.js`), and with them the three WebView origins in
+   `APP_ORIGINS` (`api/server.js`) and the "paired phones" wording in the "Sign out everywhere" confirm text.
+   This breaks any native app still installed, so confirm with the owner first.
+   - Done (2026-12-06): `Access-Control-Allow-Origin` no longer echoes any origin. It names `ORIGIN`,
+     `ORIGIN_ALIASES`, `MCP_PUBLIC_ORIGIN` and the WebView origins; the connector's public OAuth client
+     endpoints and `/.well-known/` still name any origin (browser clients need that).
 2. Delete dead code: the watch protocol in `lib/watch-sync.js` (keep the shared rest and set helpers),
    `lib/garmin-snapshot.js`, `lib/anim-packs.js`, and leftovers in `api.js`, `live-glance.js` and `useStore.js`.
-3. `frontend/src/lib/coach-secrets.js`: when `setItem` fails, clear the old saved key before keeping the
-   value in memory, so a stale value is not read first. Add a test.
-4. Wording: `docs/WEBDAV_BACKUP.md:17` and `WebDavBackup.jsx:112` should say the browser's site storage, not
-   "secure storage" or the Keychain. The "Sign out everywhere" confirm text still mentions paired phones;
-   change it with item 1.
-5. Remove the leftover gym-map CSS: `.gmap`, `.gym-radius`, `.gmap-pin`.
+   Not started. `watch-sync.js` is 1,500 lines with 26 importers, so it gets its own PR.
+3. Done (2026-12-06): `frontend/src/lib/coach-secrets.js` no longer reads a stale value after a failed save.
+   A key is either stored (the write read back exactly) or held in memory for the visit; a partial write
+   counts as failed and the old copy is deleted. Regression tests are beside it.
+4. Done (2026-12-06): `docs/WEBDAV_BACKUP.md` and `WebDavBackup.jsx` say the browser's site storage. The 24
+   translations of that sentence await native review.
+5. Done (2026-12-06): the leftover gym-map CSS is removed.
 
 **Remaining, owner-gated:**
 - The release verdict is `BACKEND_AND_FUNCTIONAL_WEB_BLOCKED` until all of these clear:
