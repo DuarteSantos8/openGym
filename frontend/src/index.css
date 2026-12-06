@@ -4428,7 +4428,6 @@ button.wl-summary{width:100%;padding:0 0 10px;text-align:start;border-radius:var
 .auto-ended-m{flex:1 1 12rem;min-width:0}
 .auto-ended-t{font-size:var(--fs-subhead);font-weight:600}
 .auto-ended-s{font-size:var(--fs-footnote);color:var(--label-2);margin-top:2px}
-.auto-ended .btn{flex:none;margin-inline-start:auto}
 
 /* "Still training?" / "Looks like you left the gym" (components/ForgottenPrompt.jsx). */
 .fgt{text-align:center;padding:6px 2px 2px}

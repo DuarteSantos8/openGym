@@ -93,7 +93,6 @@ import { clampIncline, inclineFits, INCLINE_MAX, INCLINE_STEP, clampLevel, level
 import { savedEntryRecords, repRecordTable, liveRecordsOn } from './lib/set-records.js'
 import { RecordBadge } from './components/SetRecord.jsx'
 import { sessionPrs, buildCompletedWorkout, sessionEnd } from './lib/finish-workout.js'
-import { reopenRecord, saveReopen, readReopen, canReopen, applyReopen } from './lib/forgotten-workout.js'
 import { refillAfter } from './lib/rotation.js'
 import { isWarmupRow, hasCompletedWork, isSideSet } from './lib/workout-model.js'
 import { ownExerciseRest } from './lib/supersetFlow.js'
@@ -3941,8 +3940,8 @@ function WorkoutDetail({ w, close }) {
   return <>
     <h3>{w.name}</h3>
     <div className="muted small" style={{ marginBottom: 12 }}>{[fmtDate(w.d, true), ...durPart(w.end - w.start), fmtVol(sessionVolume(w, st), st.unit), ...(w.bw ? [fmtWeight(w.bw, st.unit)] : [])].join(' · ')}</div>
-    {/* Ended by itself (lib/forgotten-workout.js): said so, with Reopen for 24 hours. */}
-    <AutoEndedNote w={w} close={close} />
+    {/* Ended by itself: a workout an earlier phone app saved that way still says so. */}
+    <AutoEndedNote w={w} />
     {/* Circuits, AMRAPs, EMOMs and intervals: the score and the round times (lib/circuit.js). */}
     <CircuitResults w={w} />
     {grouped ? groups.map(g => {
@@ -4887,10 +4886,8 @@ export function finishWorkoutSheet({ onDiscard } = {}) {
 }
 // Finish and save without a question: exactly what Finish and save runs. The app itself does
 // not call it since the watch link went (ADR 0016); the tests of the finish path do.
-// `end` and `auto` (lib/forgotten-workout.js): a workout that ended by itself is saved ending at
-// its last set plus the usual rest, marked as such, and can be reopened for 24 hours.
-export const finishWorkoutNow = (opts) => doFinishWorkout(opts && typeof opts === 'object' && !opts.nativeEvent ? opts : undefined)
-function doFinishWorkout({ end: endAt, auto } = {}) {
+export const finishWorkoutNow = () => doFinishWorkout()
+function doFinishWorkout() {
   // A circuit's clock still running (store/useCircuit.js) stops first, so its result is saved too.
   useCircuit.getState().wrapUp()
   const st = S()
@@ -4903,13 +4900,8 @@ function doFinishWorkout({ end: endAt, auto } = {}) {
   // (QA 1.3.9). The confirmed weights are left alone either way.
   // The decision itself is lib/finish-workout.js sessionPrs, shared with the live trophy.
   const { prs, e1prs } = past ? { prs: [], e1prs: [] } : sessionPrs(st, A.entries)
-  const autoEnd = !past && auto && Number(endAt) > 0 ? Math.max(Number(A.start) || 0, Math.min(Date.now(), Number(endAt))) : null
-  // Finish tapped on a watch at `endAt` and heard of later (no `auto`): the workout ended as if
-  // Finish had been tapped here at that moment, never before its last set.
-  const lastTick = Math.max(0, ...(A.entries || []).flatMap(e => e.sets || []).map(x => (x && x.done && Number.isFinite(x.at) ? x.at : 0)))
-  const tappedAt = !past && !auto && Number(endAt) > 0 ? Math.max(Number(A.start) || 0, lastTick, Math.min(Date.now(), Number(endAt))) : null
   const w = buildCompletedWorkout(A, {
-    end: past ? backfillEnd(A) : autoEnd || (tappedAt ? sessionEnd(A, tappedAt) : sessionEnd(A)),
+    end: past ? backfillEnd(A) : sessionEnd(A),
     prs,
     snapshotFor: e => isCustomEx(EXIDX[e.id]) ? exerciseMuscleSnapshot(EXIDX[e.id]) : null,
     brandFor: id => (isGymSplit(st, id) ? brandAt(st, id, A.gym?.id) : ''),
@@ -4918,8 +4910,6 @@ function doFinishWorkout({ end: endAt, auto } = {}) {
   // A run/walk session's step up its ladder was only noted when the run ended (store/useCircuit.js);
   // it is taken below, with the save, and the saved workout does not carry it.
   if (Array.isArray(w.circuits)) w.circuits = withoutAdvances(w.circuits)
-  // Ended by itself: said on the summary and in History, and Reopen kept here for 24 hours.
-  if (autoEnd) { w.autoEnded = auto === 'left' ? 'left' : 'idle'; saveReopen(reopenRecord(st, A, w, { reason: w.autoEnded })) }
   // Read before the session is gone: the summary offers these to their routines (#592).
   const additions = past ? [] : routineAdditions(A, st.routines)
   let shown = w
@@ -4958,29 +4948,9 @@ function doFinishWorkout({ end: endAt, auto } = {}) {
   ui().openSheet(close => <FinishSummary w={shown} prs={prs} e1prs={e1prs} additions={additions} close={close} />, { kind: 'center', locked: true, wide: true })
 }
 
-/**
- * Reopen (lib/forgotten-workout.js): a workout that ended by itself goes back to running, as it
- * was, within 24 hours and on the device that ended it. False when that is no longer possible.
- */
-export function reopenWorkout(wid) {
-  const rec = readReopen()
-  if (!rec || rec.wid !== wid || S().active) {
-    if (S().active) toast(t('Finish the workout you’re on first, then reopen this one.'))
-    return false
-  }
-  let ok = false
-  update(s => { ok = applyReopen(s, rec) })
-  if (!ok) return false
-  saveReopen(null)
-  useUI.getState().closeAll()
-  nav('/workout')
-  toast(t('Back in the workout. Pick up where you left off.'))
-  return true
-}
-
-// "Ended by itself" on the summary and in History, with Reopen while it can be.
-function AutoEndedNote({ w, close }) {
-  const [rec] = useState(() => readReopen())
+// "Ended by itself" on the summary and in History. Nothing ends a workout that way any more
+// (the phone app did, ADR 0016); a workout saved with the mark keeps saying so.
+function AutoEndedNote({ w }) {
   if (!w?.autoEnded) return null
   const when = fmtClock(w.end)
   return <div className="auto-ended" data-auto-ended>
@@ -4989,6 +4959,5 @@ function AutoEndedNote({ w, close }) {
       <div className="auto-ended-t">{w.autoEnded === 'left' ? t('Ended by itself when you left the gym') : t('Ended by itself after a quiet spell')}</div>
       <div className="auto-ended-s">{t('Saved as ending at {0}, after your last set and its rest.', when)}</div>
     </div>
-    {canReopen(w, rec) && <Button size="sm" variant="tinted" onClick={() => { close?.(); reopenWorkout(w.id) }}>{t('Reopen workout')}</Button>}
   </div>
 }
