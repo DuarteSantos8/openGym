@@ -928,18 +928,23 @@ export function parseWorkoutRows(rows, map, source, { unit = 'kg', customEx = []
       // The other side of the set the previous row started: same set number, side not yet filled.
       if (prev && prev._sides && prev._no === setNo && !prev._sides.includes(side)) {
         prev.sides[side] = half
+        if (set.bands && !prev.bands) prev.bands = set.bands
         prev._sides.push(side)
         continue
       }
       const row = { done: true, u: rowUnit, sides: { L: { w: 0, r: 0, done: false }, R: { w: 0, r: 0, done: false } }, _no: setNo, _sides: [side] }
       row.sides[side] = half
       if (set.tempo) row.tempo = set.tempo
+      if (set.bands) row.bands = set.bands
       if (set.phase) row.phase = set.phase
       if (set.failure) row.failure = true
       if (set.tag) row.tag = set.tag
       if (set.note) row.note = set.note
       list.push(row)
-    } else list.push(set)
+    } else {
+      if (own && timed && (side === 'L' || side === 'R')) set.side = side
+      list.push(set)
+    }
     // A note written against a set belongs to the exercise that day; the app keeps one per entry.
     if (setNoteRaw) notesSeen++
     if (setNote) {
@@ -1166,7 +1171,7 @@ function bodyCsvMeasurements(rows) {
 function finishBodyweight(out, unit, source, fileUnit = '', measurements = [], activities = []) {
   if (!out.size && !measurements.length && !activities.length) return { error: 'unrecognised' }
   const units = new Set([...out.values()].flat().map(b => b.unit || fileUnit).filter(Boolean))
-  fileUnit = [...units].sort().join(' / ')
+  const unitLabel = [...units].sort().join(' / ')
   const converted = [...units].some(sourceUnit => sourceUnit !== unit)
   const conv = b => {
     const sourceUnit = b.unit || fileUnit
@@ -1185,7 +1190,7 @@ function finishBodyweight(out, unit, source, fileUnit = '', measurements = [], a
       .map(b => ({ d, w: conv(b), t: b.t || new Date(d).getTime(), ...(b.at ? { at: b.at } : {}) }))),
     ...(measurements.length ? { measurements } : {}),
     ...(activities.length ? { activities } : {}),
-    fileUnit, converted, from: all[0], to: all[all.length - 1],
+    fileUnit: unitLabel, converted, from: all[0], to: all[all.length - 1],
   }
 }
 

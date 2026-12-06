@@ -5,7 +5,7 @@
 // with `node scripts/build-hevy-id-map.mjs`. The API key never leaves this module's
 // callers: nothing here stores it.
 
-import { EXIDX, canonicalExId } from './exercises.js'
+import { EXIDX, canonicalExId, isCardio as isCardioEx } from './exercises.js'
 import { uid } from './format.js'
 import { isWarmupRow } from './workout-model.js'
 import { HEVY_ID_MAP, HEVY_TITLE_MAP } from './hevy-id-map.js'
@@ -299,6 +299,11 @@ export function parseHevyWorkouts(workouts, templates, { unit = 'kg', customEx =
       // Filed only once a set lands in it: an exercise whose sets all had nothing measured would
       // otherwise import as an entry with no sets, which nothing that reads a session back expects.
       const list = day.ex.get(id) || []
+      const tpl = ex.exercise_template_id ? R.byId.get(ex.exercise_template_id) : null
+      const exCardio = isCardioEx(id)
+        || (customEx || []).some(c => c && c.id === id && c.bp === 'cardio')
+        || String(tpl?.primary_muscle_group || '').toLowerCase() === 'cardio'
+        || tpl?.type === 'distance_duration'
 
       for (const s of ex.sets || []) {
         const warmup = /warm/i.test(String(s.type || ''))
@@ -311,11 +316,14 @@ export function parseHevyWorkouts(workouts, templates, { unit = 'kg', customEx =
         const km = isFinite(dist) ? dist / 1000 : 0
         if (!wgt && !reps && !secs && !km) { skipped++; continue }
 
-        const isCardio = (km > 0 || secs > 0) && !reps
+        const timed = secs > 0 && !km && !reps && !exCardio
+        const isCardio = !timed && (km > 0 || secs > 0) && !reps
         const mins = secs > 0 ? Math.round(secs / 60 * 10) / 10 : 0
-        const set = isCardio
-          ? { min: mins, speed: mins > 0 ? Math.round(km / (mins / 60) * 10) / 10 : 0, done: true, ...(warmup ? { phase: 'warmup' } : {}) }
-          : { w: wgt, r: reps || 0, done: true, ...(warmup ? { phase: 'warmup' } : {}) }
+        const set = timed
+          ? { sec: Math.round(secs), w: wgt, done: true, ...(warmup ? { phase: 'warmup' } : {}) }
+          : isCardio
+            ? { min: mins, speed: mins > 0 ? Math.round(km / (mins / 60) * 10) / 10 : 0, done: true, ...(warmup ? { phase: 'warmup' } : {}) }
+            : { w: wgt, r: reps || 0, done: true, ...(warmup ? { phase: 'warmup' } : {}) }
         // Hevy's "failure" set type is the app's set taken to failure (workout-model isFailureSet).
         if (!isCardio && !warmup && /fail/i.test(String(s.type || ''))) set.failure = true
 

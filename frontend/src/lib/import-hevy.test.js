@@ -170,6 +170,46 @@ describe('parseHevyWorkouts', () => {
     expect(mergeImport(S, parsed).added).toBe(0)
     expect(S.workouts).toHaveLength(2)
   })
+
+  it('imports non-cardio duration sets as timed holds with weight, while keeping cardio as cardio', () => {
+    const templates = [
+      ...TEMPLATES,
+      { id: 'E3EDA509', title: 'Side Plank', type: 'duration', primary_muscle_group: 'abdominals' },
+      { id: 'PLANKW01', title: 'Weighted Plank', type: 'weight_duration', primary_muscle_group: 'abdominals' },
+      { id: 'JUMPROPE', title: 'Jump Rope', type: 'duration', primary_muscle_group: 'cardio' },
+    ]
+    const w = {
+      id: 'w-holds',
+      title: 'Core & Cardio',
+      start_time: '2026-08-26T10:00:00+00:00',
+      end_time: '2026-08-26T10:40:00+00:00',
+      exercises: [
+        {
+          exercise_template_id: 'E3EDA509',
+          title: 'Side Plank',
+          sets: [{ type: 'normal', weight_kg: null, reps: null, distance_meters: null, duration_seconds: 45, rpe: null }],
+        },
+        {
+          exercise_template_id: 'PLANKW01',
+          title: 'Weighted Plank',
+          sets: [{ type: 'normal', weight_kg: 20, reps: null, distance_meters: null, duration_seconds: 60, rpe: null }],
+        },
+        {
+          exercise_template_id: 'JUMPROPE',
+          title: 'Jump Rope',
+          sets: [{ type: 'normal', weight_kg: null, reps: null, distance_meters: null, duration_seconds: 180, rpe: null }],
+        },
+      ],
+    }
+    const kg = parseHevyWorkouts([w], templates, { unit: 'kg' }).workouts[0]
+    expect(kg.entries[0].sets[0]).toEqual({ sec: 45, w: 0, done: true })
+    expect(kg.entries[1].sets[0]).toEqual({ sec: 60, w: 20, done: true })
+    expect(kg.entries[1].topW).toBe(20)
+    expect(kg.entries[2].sets[0]).toEqual({ min: 3, speed: 0, done: true })
+
+    const lb = parseHevyWorkouts([w], templates, { unit: 'lb' }).workouts[0]
+    expect(lb.entries[1].sets[0]).toEqual({ sec: 60, w: 44.09, done: true })
+  })
 })
 
 describe('parseHevyBodyweight', () => {
