@@ -1,8 +1,50 @@
-# openGym Next: next development steps (as of 2026-12-05)
+# openGym Next: next development steps (as of 2026-12-06)
 
 Read this first when you resume. Before it: `AGENTS.md` (first-session checklist), `START-HERE.md` (setup and the per-task loop) and `adr/`.
 
-## 0. State as of 2026-12-05
+## 0. State as of 2026-12-06 (read this first)
+
+**Done and merged on `main`** (merge `c8230e6e2`, PR #188):
+- #185: web acceptance, sync durability and API safeguards.
+- #186: frontend navigation, empty states, the nutrition Today card, and the tab bar and workout picker fixes.
+- #187: one universal web app ([ADR 0016](adr/0016-universal-web-app.md)). The Android and iOS shells, the watch apps
+  (Apple Watch, Wear OS, Garmin, Zepp OS), phone pairing, native health sync, widgets and the Capacitor
+  dependencies are gone. The PWA serves desktop, Android, iPhone and iPad. `npm audit` reports 0 vulnerabilities.
+- The `main` tree equals the tree that passed the full gate (`npm run web-acceptance` on adcedc6b0):
+  frontend 902 files and 10,114 tests; api, mcp, the build and all static checks; e2e on Chromium and WebKit,
+  341 passed, 0 failed, 3 skipped.
+- An independent review approved #187 after one fix: the WebDAV password and openNutrition token persist in
+  localStorage under their old key.
+
+**Remaining, agent-executable** (each one its own draft PR on the fork; owners merge):
+1. Remove the server endpoints only the native apps used: `/api/pair/*`, `/api/oidc/app/*`, the OpenRouter
+   phone callback and `/api/watch/*` (`api/watch-relay.js`). Fix the CORS/PNA headers, which still echo any
+   origin. This breaks any native app still installed, so confirm with the owner first.
+2. Delete dead code: the watch protocol in `lib/watch-sync.js` (keep the shared rest and set helpers),
+   `lib/garmin-snapshot.js`, `lib/anim-packs.js`, and leftovers in `api.js`, `live-glance.js` and `useStore.js`.
+3. `frontend/src/lib/coach-secrets.js`: when `setItem` fails, clear the old saved key before keeping the
+   value in memory, so a stale value is not read first. Add a test.
+4. Wording: `docs/WEBDAV_BACKUP.md:17` and `WebDavBackup.jsx:112` should say the browser's site storage, not
+   "secure storage" or the Keychain. The "Sign out everywhere" confirm text still mentions paired phones;
+   change it with item 1.
+5. Remove the leftover gym-map CSS: `.gmap`, `.gym-radius`, `.gmap-pin`.
+
+**Remaining, owner-gated:**
+- The release verdict is `BACKEND_AND_FUNCTIONAL_WEB_BLOCKED` until all of these clear:
+  - isolated hosted QA has not been run;
+  - an old SSH key is still listed on the account;
+  - the production deployment differs from the repo (details are in the server's ops ledger, not here).
+- Legal text that still mentions the store and watch apps: `website/privacy.html`, the README CLA paragraph and
+  the Garmin paragraph in `NOTICE.md`.
+- Baseline tag: not created. Re-point the proposal at `c8230e6e2` (current `main`) before approving it.
+- Production deployment and promotion: separately approval-gated.
+- The items under "Owner-gated (unchanged)" below.
+
+**Rules that still apply:** draft PRs on `sorensadrgit-art/openGym` only, agents never merge, never touch
+upstream, run `npm run web-acceptance` (Chromium and WebKit) before asking for review, and never raise
+timeouts or add skips to get a green run.
+
+## 0a. Earlier state (2026-12-05, superseded by section 0)
 
 PR #180 merged the web phase integration on `main` (`dea7c8c4a`). The combined PR head passed
 the full [GitHub Tests workflow](https://github.com/sorensadrgit-art/openGym/actions/runs/46633272396).
