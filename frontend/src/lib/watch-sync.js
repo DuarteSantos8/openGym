@@ -737,7 +737,7 @@ function claim (ev) {
  *            Reopen; `left: true` when the watch ended it because the phone left the gym
  *   discard { wid, at }              the workout screen's own Discard (confirmed on the watch)
  *   stillHere { wid, at }            "Keep going" on the watch's "Still training?" (1.4.5)
- *   setHr   { wid, exId, entryIdx, setIdx, hr?, restHr? }   heart rate on a set (lib/heart-rate.js)
+ *   setHr   { wid, exId, entryIdx, setIdx, hr?, restHr?, at? }   heart rate on a set (lib/heart-rate.js)
  *   workoutNote { wid, note, was, at }   the running workout's note from the watch's Overview (setWatchNote)
  *
  * A tick for a workout already saved (finished on the phone while the watch was away) is written
@@ -783,7 +783,7 @@ function applyEach (events, getState, now = Date.now()) {
     // While its start is here and waiting (below: another workout runs on the phone), it waits
     // with it however old it is, a heart rate without a time of its own too.
     if (ev.type !== 'start' && wid && wid.startsWith('watch-') && !ours && !saved && WORKOUT_EVENTS.includes(ev.type) &&
-        !seen.includes(wid) && !discardedFor(now).includes(wid) && (startWaits.has(wid) || (num(ev.at) && now - num(ev.at) < DEFER_MAX_MS))) { waited.add(wid); continue }
+        !seen.includes(wid) && !discardedFor(now).includes(wid) && (startWaits.has(wid) || (ev.type === 'setHr' && num(ev.at) == null) || (num(ev.at) && now - num(ev.at) < DEFER_MAX_MS))) { waited.add(wid); continue }
     // A copy of a start for a workout this phone already had (saved, discarded, or running) is
     // not a new workout: nothing starts again (no zombie session after a resend).
     const had = ev.type === 'start' && wid && (seen.includes(wid) || saved || discardedFor(now).includes(wid))
