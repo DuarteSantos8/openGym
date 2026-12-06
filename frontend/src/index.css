@@ -3440,6 +3440,7 @@ button.wl-summary{width:100%;padding:0 0 10px;text-align:start;border-radius:var
 }
 .today-row:active{background:var(--surface-3)}
 .today-row .today-done-tag{color:var(--label);background:color-mix(in srgb,var(--green) 16%,transparent)}
+@supports not (color: color-mix(in srgb, red 50%, blue)){.today-row .today-done-tag{background:rgba(48,209,88,.16)}}
 /* The small line over a card's or row's title ("Today", "At the gym", "Recovery", "Running now") in
    sentence case and the readable grey, one rule for all of them: the check-in and recovery cards
    never had one, so "At the gym" / "Check in" rendered as two equal 17px titles. The rest-day line under the title is a subtitle, not a second title. */
