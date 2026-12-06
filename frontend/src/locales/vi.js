@@ -5872,4 +5872,10 @@ export default {
   "More than {0} days away: the next session starts at 95% of last time, 90% after twice that, 80% after four times.": "Nghỉ hơn {0} ngày: buổi sau bắt đầu ở 95% lần trước, 90% sau gấp đôi thời gian đó, 80% sau gấp bốn.",
   "Days away before it starts lighter": "Số ngày nghỉ trước khi giảm tạ",
   "{0} days since you last did this, so {1}% of last time: {2} {3}.": "Đã {0} ngày kể từ lần trước, nên dùng {1}% lần trước: {2} {3}.",
+  "Hold progress after a hard session": "Giữ nguyên sau buổi tập nặng",
+  "Keep the same target when a work set was rated above your limit. Unrated sets never hold it back.": "Giữ nguyên mục tiêu khi một hiệp chính được chấm cao hơn giới hạn của bạn. Hiệp chưa chấm không bao giờ cản lại.",
+  "Highest RPE": "RPE cao nhất",
+  "Fewest reps in reserve": "Số rep dự trữ ít nhất",
+  "Last time a set was RPE {0}, above your cap of {1}. Same target again.": "Lần trước có một hiệp RPE {0}, cao hơn giới hạn {1}. Giữ mục tiêu cũ.",
+  "Last time a set was RIR {0}, under your limit of {1}. Same target again.": "Lần trước có một hiệp RIR {0}, thấp hơn giới hạn {1}. Giữ mục tiêu cũ.",
 };

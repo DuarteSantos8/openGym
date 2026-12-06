@@ -16,7 +16,7 @@
 //   · fewer sets than prescribed                       → miss
 // So a session that fell apart can never advance the load as though it had succeeded.
 
-import { modeOf, repStep, rerampWarmups, isBw, isPerSide, entryExcluded, entryRoutineId, lastAcrossRoutines, barFloor } from './history.js'
+import { modeOf, repStep, rerampWarmups, isBw, isPerSide, entryExcluded, entryRoutineId, lastAcrossRoutines, barFloor, effortOf } from './history.js'
 import { EXIDX, isAssisted, isLoadedEq, defaultIncrement } from './exercises.js'
 import { isWarmupRow, isSideSet, syncSideAggregate, makeSideSet } from './workout-model.js'
 import { normalizeRepRange } from './rep-range.js'
@@ -26,6 +26,7 @@ import { isPyramid } from './pyramid.js'
 import { backoffAt } from './backoff.js'
 import { ownedWeightsFor, ownedKindFor, ownedUp, ownedDeload, ownedAround } from './dumbbells.js'
 import { layoffGapOf, layoffFactor, daysBetween, localToday } from './layoff.js'
+import { rirOf } from './effort.js'
 
 export const POLICIES = ['off', 'linear', 'greyskull', 'double', 'steady', 'triple', 'undulating', 'density', 'ladder', 'time']
 
@@ -322,11 +323,16 @@ export function readSession(entry, fallback) {
   // that way, and the next prescription then starts again from there.
   const sets = entry && entry.target ? logged.slice(0, Math.max(1, planned)) : logged
 
+  // The hardest rated work set (effort.js rirOf: RIR or RPE as logged, a failure set as RPE 10),
+  // for the RPE ceiling below. Only when something was rated, so an unrated session reads as before.
+  const rated = sets.filter(s => s.done).map(rirOf).filter(r => r != null)
+  const effort = rated.length ? { topRpe: Math.round((10 - Math.min(...rated)) * 10) / 10 } : {}
+
   if (mode === 'time') {
     const goal = target.sec || 0
     const held = sets.map(s => (s.done ? (s.sec || 0) : 0))
     return {
-      mode, target, goal, held,
+      mode, target, goal, held, ...effort,
       weight: loadOf(entry, sets),
       best: Math.max(0, ...held),
       ok: goal > 0 && enough && held.length > 0 && held.every(h => h >= goal)
@@ -342,7 +348,7 @@ export function readSession(entry, fallback) {
   const heavyEnough = (s, k) => !(top > 0) || k === 0 || (Number(s.w) || 0) >= backoffAt(top, k, step) - 0.05
   const reps = sets.map((s, k) => (s.done && heavyEnough(s, k) ? (s.r || 0) : 0))
   return {
-    mode, target, goal, reps,
+    mode, target, goal, reps, ...effort,
     weight: loadOf(entry, sets),
     count: reps.length,                                   // the dimension bodyweight work grows (#33)
     low: reps.length ? Math.min(...reps) : 0,
@@ -526,7 +532,73 @@ export function densityRestOf(S, cfg) {
  * startsFromLast in session-start.js).
  */
 export function nextPrescription(S, cfg, routine, { today } = {}) {
-  return withLayoff(S, cfg, routine, policyPrescription(S, cfg, routine), today)
+  return withLayoff(S, cfg, routine, withRpeCap(S, cfg, routine, policyPrescription(S, cfg, routine)), today)
+}
+
+// Whether the last session restarts from the plan (issue #275, see policyPrescription), and
+// whether it was borrowed from another routine.
+function planRestarts(S, cfg, routine, last) {
+  const across = lastAcrossRoutines(S)
+  const borrowed = !!routine?.id && !across && last.rid !== routine.id
+  const ownPlan = !across || !routine?.id || last.rid === routine.id
+  return { restart: !!(last.planned && ownPlan ? planChanged(last.planned, cfg) : borrowed), borrowed }
+}
+
+// The RPE ceiling (issue #120): `cfg.maxRpe`, 7 to 9.5 in half steps, absent meaning no cap.
+// Stored as RPE whatever scale the profile shows (effort.js toScale converts for display).
+export const MAX_RPE_MIN = 7
+export const MAX_RPE_MAX = 9.5
+export function maxRpeOf(cfg) {
+  const n = Number(cfg?.maxRpe)
+  if (cfg?.maxRpe == null || !Number.isFinite(n)) return null
+  const r = Math.round(n * 2) / 2
+  return r >= MAX_RPE_MIN && r <= MAX_RPE_MAX ? r : null
+}
+
+// Did the policy plan more than last time: weight, reps, sets, seconds, less rest or a new rung?
+function plansMore(out, last, mode, S, cfg) {
+  if (out.kind === 'up' || out.kind === 'ladder') return true
+  if (mode === 'time') return out.sec != null && out.sec > (last.goal || 0)
+  if (out.weight != null && last.weight > 0 && (isAssisted(cfg) ? out.weight < last.weight : out.weight > last.weight)) return true
+  if (out.reps != null && last.goal > 0 && out.reps > last.goal) return true
+  const sum = a => (Array.isArray(a) ? a.reduce((x, y) => x + (Number(y) || 0), 0) : 0)
+  if (Array.isArray(out.rowReps) && Array.isArray(last.target?.rowReps) && sum(out.rowReps) > sum(last.target.rowReps)) return true
+  if (out.sets != null && out.sets > (last.target?.sets || cfg.sets || 0)) return true
+  if (out.rest != null && out.rest < lastRestOf(last, S, cfg)) return true
+  return false
+}
+const lastRestOf = (last, S, cfg) => (last.target?.restSec > 0 ? last.target.restSec : densityRestOf(S, cfg).start)
+
+// With a cap set, a planned increase waits while the last session had a work set rated above it:
+// the same target as last time, which is what "too hard to add to yet" means. It only ever holds:
+// a miss, a stall and a deload stay the policy's, and a session that hit its target still counts
+// as hit (stallCount reads the session, not this), so a held session is never a second penalty.
+// Unrated sets never block. Undulating training changes its reps by design, so it is left alone.
+function withRpeCap(S, cfg, routine, out) {
+  const cap = maxRpeOf(cfg)
+  if (cap == null || !out || ['off', 'first', 'deload'].includes(out.kind) || out.policy === 'undulating') return out
+  S = gymSplitView(S, cfg?.id)
+  const mode = modeOf(cfg)
+  const last = sessionsFor(S, cfg.id, cfg, routine?.id).filter(s => s.mode === mode).at(-1)
+  if (!last || last.topRpe == null || !(last.topRpe > cap)) return out
+  if (planRestarts(S, cfg, routine, last).restart || !plansMore(out, last, mode, S, cfg)) return out
+  // Said in the scale the profile logs in: RIR 1 is RPE 9.
+  const why = effortOf(S) === 'rir'
+    ? ['Last time a set was RIR {0}, under your limit of {1}. Same target again.', Math.round((10 - last.topRpe) * 10) / 10, 10 - cap]
+    : ['Last time a set was RPE {0}, above your cap of {1}. Same target again.', last.topRpe, cap]
+  const rpeCap = { rpe: last.topRpe, cap }
+  if (mode === 'time') return { policy: out.policy, kind: 'hold', sec: last.goal || out.sec, rpeCap, why }
+  const rows = Array.isArray(out.rowReps) && Array.isArray(last.target?.rowReps) && last.target.rowReps.length ? last.target.rowReps : null
+  return {
+    policy: out.policy,
+    kind: 'hold',
+    weight: last.weight,
+    ...(rows ? { reps: rows[0], rowReps: rows } : last.goal > 0 ? { reps: last.goal } : {}),
+    ...(out.sets != null ? { sets: rows ? rows.length : (last.target?.sets || cfg.sets) } : {}),
+    ...(out.rest != null ? { rest: lastRestOf(last, S, cfg) } : {}),
+    rpeCap,
+    why
+  }
 }
 
 // After a break (lib/layoff.js, `cfg.layoff`), a loaded lift starts from the last weight it was
@@ -632,10 +704,8 @@ function policyPrescription(S, cfg, routine) {
   // simply the last one: one line of progress across routines, so only an edit of this routine's
   // own plan restarts it. Held against the other routine's plan, Monday's 3 × 5 would restart
   // Thursday's 3 × 8 every single week.
-  const across = lastAcrossRoutines(S)
-  const borrowed = !!routine?.id && !across && last.rid !== routine.id
-  const ownPlan = !across || !routine?.id || last.rid === routine.id
-  if (last.planned && ownPlan ? planChanged(last.planned, cfg) : borrowed) {
+  const { restart, borrowed } = planRestarts(S, cfg, routine, last)
+  if (restart) {
     const why = borrowed ? ['First time in this routine, so starting from its own target.'] : ['Plan changed, so starting from your new target.']
     // The weight holds at what was last lifted, unless the plan's own weight is not the one the
     // session was built from: the same edit that turned 3 × 5 @ 100 into 3 × 10 @ 70 set 70,

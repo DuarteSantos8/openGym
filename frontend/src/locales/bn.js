@@ -5985,4 +5985,10 @@ export default {
   "More than {0} days away: the next session starts at 95% of last time, 90% after twice that, 80% after four times.": "{0} দিনের বেশি বিরতি: পরের সেশন শুরু হবে আগের বারের 95% দিয়ে, তার দ্বিগুণ সময় পরে 90%, চারগুণ পরে 80%।",
   "Days away before it starts lighter": "কত দিন পর হালকা হবে",
   "{0} days since you last did this, so {1}% of last time: {2} {3}.": "শেষবারের পর {0} দিন কেটেছে, তাই আগের বারের {1}%: {2} {3}।",
+  "Hold progress after a hard session": "কঠিন সেশনের পরে অগ্রগতি থামান",
+  "Keep the same target when a work set was rated above your limit. Unrated sets never hold it back.": "কোনো কাজের সেট আপনার সীমার উপরে রেট করা হলে একই লক্ষ্য রাখুন। রেটিং ছাড়া সেট কখনো আটকায় না।",
+  "Highest RPE": "সর্বোচ্চ RPE",
+  "Fewest reps in reserve": "সর্বনিম্ন রিপস ইন রিজার্ভ",
+  "Last time a set was RPE {0}, above your cap of {1}. Same target again.": "গতবার একটি সেট ছিল RPE {0}, আপনার সীমা {1}-এর উপরে। আবার একই লক্ষ্য।",
+  "Last time a set was RIR {0}, under your limit of {1}. Same target again.": "গতবার একটি সেট ছিল RIR {0}, আপনার সীমা {1}-এর নিচে। আবার একই লক্ষ্য।",
 }

@@ -5899,4 +5899,10 @@ export default {
   "More than {0} days away: the next session starts at 95% of last time, 90% after twice that, 80% after four times.": "超過 {0} 天沒做：下次從上次的 95% 開始，超過兩倍時間從 90% 開始，超過四倍從 80% 開始。",
   "Days away before it starts lighter": "休息幾天後開始減輕",
   "{0} days since you last did this, so {1}% of last time: {2} {3}.": "距離上次已 {0} 天，所以用上次的 {1}%：{2} {3}。",
+  "Hold progress after a hard session": "辛苦的訓練後暫停進階",
+  "Keep the same target when a work set was rated above your limit. Unrated sets never hold it back.": "正式組的評分超過你的上限時，維持相同目標。未評分的組不會影響。",
+  "Highest RPE": "最高 RPE",
+  "Fewest reps in reserve": "最少保留次數",
+  "Last time a set was RPE {0}, above your cap of {1}. Same target again.": "上次有一組 RPE {0}，高於你的上限 {1}。再用相同目標。",
+  "Last time a set was RIR {0}, under your limit of {1}. Same target again.": "上次有一組 RIR {0}，低於你的下限 {1}。再用相同目標。",
 }

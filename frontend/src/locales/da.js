@@ -5846,4 +5846,10 @@ export default {
   "More than {0} days away: the next session starts at 95% of last time, 90% after twice that, 80% after four times.": "Mere end {0} dage væk: næste træning starter på 95% af sidst, 90% efter det dobbelte, 80% efter fire gange så længe.",
   "Days away before it starts lighter": "Dage væk før det bliver lettere",
   "{0} days since you last did this, so {1}% of last time: {2} {3}.": "{0} dage siden du sidst lavede den, så {1}% af sidst: {2} {3}.",
+  "Hold progress after a hard session": "Hold fremgangen efter en hård træning",
+  "Keep the same target when a work set was rated above your limit. Unrated sets never hold it back.": "Behold samme mål, når et arbejdssæt blev vurderet over din grænse. Sæt uden vurdering holder det aldrig tilbage.",
+  "Highest RPE": "Højeste RPE",
+  "Fewest reps in reserve": "Færrest reps i reserve",
+  "Last time a set was RPE {0}, above your cap of {1}. Same target again.": "Sidst var et sæt RPE {0}, over din grænse på {1}. Samme mål igen.",
+  "Last time a set was RIR {0}, under your limit of {1}. Same target again.": "Sidst var et sæt RIR {0}, under din grænse på {1}. Samme mål igen.",
 }

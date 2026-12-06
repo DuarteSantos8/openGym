@@ -5872,4 +5872,10 @@ export default {
   "More than {0} days away: the next session starts at 95% of last time, 90% after twice that, 80% after four times.": "بیش از {0} روز دوری: جلسهٔ بعد با 95% دفعهٔ قبل شروع می‌شود، پس از دو برابر آن 90% و پس از چهار برابر 80%.",
   "Days away before it starts lighter": "روزهای دوری پیش از سبک‌تر شدن",
   "{0} days since you last did this, so {1}% of last time: {2} {3}.": "{0} روز از آخرین بار گذشته، پس {1}% دفعهٔ قبل: {2} {3}.",
+  "Hold progress after a hard session": "توقف پیشرفت بعد از جلسهٔ سخت",
+  "Keep the same target when a work set was rated above your limit. Unrated sets never hold it back.": "وقتی یک ست اصلی بالاتر از حد تو امتیاز گرفت، همان هدف را نگه دار. ست‌های بی‌امتیاز هرگز مانع نمی‌شوند.",
+  "Highest RPE": "بیشترین RPE",
+  "Fewest reps in reserve": "کمترین تکرار ذخیره",
+  "Last time a set was RPE {0}, above your cap of {1}. Same target again.": "دفعهٔ قبل یک ست RPE {0} بود، بالاتر از سقف {1}. دوباره همان هدف.",
+  "Last time a set was RIR {0}, under your limit of {1}. Same target again.": "دفعهٔ قبل یک ست RIR {0} بود، کمتر از حد {1}. دوباره همان هدف.",
 }

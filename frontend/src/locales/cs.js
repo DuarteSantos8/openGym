@@ -5872,4 +5872,10 @@ export default {
   "More than {0} days away: the next session starts at 95% of last time, 90% after twice that, 80% after four times.": "Po více než {0} dnech: další trénink začne na 95 % minulé váhy, po dvojnásobku na 90 %, po čtyřnásobku na 80 %.",
   "Days away before it starts lighter": "Dny pauzy, než se uleví",
   "{0} days since you last did this, so {1}% of last time: {2} {3}.": "Od posledního tréninku uběhlo {0} dní, takže {1} % minulé váhy: {2} {3}.",
+  "Hold progress after a hard session": "Po náročném tréninku nepřidávat",
+  "Keep the same target when a work set was rated above your limit. Unrated sets never hold it back.": "Ponech stejný cíl, když byla pracovní série hodnocena nad tvým limitem. Nehodnocené série ho nikdy nezastaví.",
+  "Highest RPE": "Nejvyšší RPE",
+  "Fewest reps in reserve": "Nejméně opakování v rezervě",
+  "Last time a set was RPE {0}, above your cap of {1}. Same target again.": "Minule měla série RPE {0}, nad tvým limitem {1}. Znovu stejný cíl.",
+  "Last time a set was RIR {0}, under your limit of {1}. Same target again.": "Minule měla série RIR {0}, pod tvým limitem {1}. Znovu stejný cíl.",
 }

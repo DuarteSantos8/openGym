@@ -5926,4 +5926,10 @@ export default {
   "More than {0} days away: the next session starts at 95% of last time, 90% after twice that, 80% after four times.": "Mehr als {0} Tage Pause: Die nächste Einheit startet mit 95% vom letzten Mal, nach doppelt so langer Pause mit 90%, nach viermal so langer mit 80%.",
   "Days away before it starts lighter": "Tage Pause, bevor es leichter wird",
   "{0} days since you last did this, so {1}% of last time: {2} {3}.": "{0} Tage seit dem letzten Mal, also {1}% davon: {2} {3}.",
+  "Hold progress after a hard session": "Nach harter Einheit nicht steigern",
+  "Keep the same target when a work set was rated above your limit. Unrated sets never hold it back.": "Gleiches Ziel behalten, wenn ein Arbeitssatz über deiner Grenze bewertet wurde. Unbewertete Sätze halten nie auf.",
+  "Highest RPE": "Höchster RPE",
+  "Fewest reps in reserve": "Wenigste Wiederholungen in Reserve",
+  "Last time a set was RPE {0}, above your cap of {1}. Same target again.": "Letztes Mal hatte ein Satz RPE {0}, über deiner Grenze von {1}. Gleiches Ziel noch einmal.",
+  "Last time a set was RIR {0}, under your limit of {1}. Same target again.": "Letztes Mal hatte ein Satz RIR {0}, unter deiner Grenze von {1}. Gleiches Ziel noch einmal.",
 }

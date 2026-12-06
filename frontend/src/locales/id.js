@@ -5871,4 +5871,10 @@ export default {
   "More than {0} days away: the next session starts at 95% of last time, 90% after twice that, 80% after four times.": "Lebih dari {0} hari absen: sesi berikutnya dimulai dari 95% beban terakhir, 90% setelah dua kali lipatnya, 80% setelah empat kali lipatnya.",
   "Days away before it starts lighter": "Hari absen sebelum diringankan",
   "{0} days since you last did this, so {1}% of last time: {2} {3}.": "{0} hari sejak terakhir kali, jadi {1}% dari sebelumnya: {2} {3}.",
+  "Hold progress after a hard session": "Tahan kenaikan setelah sesi berat",
+  "Keep the same target when a work set was rated above your limit. Unrated sets never hold it back.": "Pertahankan target yang sama jika satu set kerja dinilai di atas batasmu. Set tanpa nilai tidak pernah menahannya.",
+  "Highest RPE": "RPE tertinggi",
+  "Fewest reps in reserve": "Repetisi cadangan paling sedikit",
+  "Last time a set was RPE {0}, above your cap of {1}. Same target again.": "Terakhir kali satu set RPE {0}, di atas batasmu {1}. Target yang sama lagi.",
+  "Last time a set was RIR {0}, under your limit of {1}. Same target again.": "Terakhir kali satu set RIR {0}, di bawah batasmu {1}. Target yang sama lagi.",
 };

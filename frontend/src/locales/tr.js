@@ -5906,4 +5906,10 @@ export default {
   "More than {0} days away: the next session starts at 95% of last time, 90% after twice that, 80% after four times.": "{0} günden uzun ara: sonraki antrenman son seferin %95’iyle başlar, bunun iki katından sonra %90, dört katından sonra %80.",
   "Days away before it starts lighter": "Hafiflemeden önceki ara günleri",
   "{0} days since you last did this, so {1}% of last time: {2} {3}.": "Son seferden bu yana {0} gün geçti, bu yüzden son seferin %{1}’i: {2} {3}.",
+  "Hold progress after a hard session": "Zor bir antrenmandan sonra artırma",
+  "Keep the same target when a work set was rated above your limit. Unrated sets never hold it back.": "Bir çalışma seti sınırının üstünde değerlendirildiyse aynı hedefi koru. Değerlendirilmemiş setler asla engellemez.",
+  "Highest RPE": "En yüksek RPE",
+  "Fewest reps in reserve": "En az yedek tekrar",
+  "Last time a set was RPE {0}, above your cap of {1}. Same target again.": "Geçen sefer bir set RPE {0} idi, {1} sınırının üstünde. Yine aynı hedef.",
+  "Last time a set was RIR {0}, under your limit of {1}. Same target again.": "Geçen sefer bir set RIR {0} idi, {1} sınırının altında. Yine aynı hedef.",
 }

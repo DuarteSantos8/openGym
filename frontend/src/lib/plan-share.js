@@ -20,7 +20,7 @@ import { isPyramid, normalizePyramid, normalizePyramidRest, normalizePyramidWeig
 import { isBackoff } from './backoff.js'
 import { layoffGapOf } from './layoff.js'
 import { dbLoadOf } from './dumbbells.js'
-import { MAX_TRIPLE_SETS } from './progression.js'
+import { MAX_TRIPLE_SETS, maxRpeOf } from './progression.js'
 import { uid, todayISO, DAYN, weekOrder, weekStartOf, exCount, routineCount } from './format.js'
 import { t, exerciseNameFor, exerciseNameClass } from './i18n-core.js'
 import { convertStep, convertWeight } from './units.js'
@@ -135,6 +135,8 @@ function cleanEx(e) {
   if (e.deloadFactor != null && Number(e.deloadFactor) !== 0.9) o.deloadFactor = e.deloadFactor
   // Lighter after a break (lib/layoff.js): written only when on, with its gap kept in range.
   if (mode === 'reps' && layoffGapOf(e) != null) o.layoff = { gapDays: layoffGapOf(e) }
+  // The RPE ceiling (progression.js maxRpeOf): only when on, as RPE in half steps.
+  if (maxRpeOf(e) != null) o.maxRpe = maxRpeOf(e)
   // What a dumbbell weight means in this slot (lib/dumbbells.js): without it "20 each" arrives
   // as a bare 20 and the other end counts half the volume.
   if (dbLoadOf(e.dbLoad)) o.dbLoad = dbLoadOf(e.dbLoad)

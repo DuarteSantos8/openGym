@@ -84,7 +84,7 @@ import { exerciseHistory } from './lib/exercise-history.js'
 import { relativeSeries } from './lib/relative-strength.js'
 import { isBellEx, dbLoadOf, dbLoadFor, withDbLoad, entryDbLoad, currentDbLoad, isOneArm, dumbbellsOf, withDumbbells, ownsNoDumbbells, withNoDumbbells, presetWeights, cleanWeights, canHaveStack, stackOf, withStack, stackFromStep, parseWeightList } from './lib/dumbbells.js'
 import { nextStep } from './lib/weight-step.js'
-import { policyFor, profileRule, defaultIncrement, POLICIES_FOR, POLICY_NAME, POLICY_DESC, MAX_BW_SETS, MAX_TRIPLE_SETS, DENSITY_FLOOR, dupReps } from './lib/progression.js'
+import { policyFor, profileRule, defaultIncrement, POLICIES_FOR, POLICY_NAME, POLICY_DESC, MAX_BW_SETS, MAX_TRIPLE_SETS, DENSITY_FLOOR, dupReps, maxRpeOf, MAX_RPE_MIN, MAX_RPE_MAX } from './lib/progression.js'
 import { layoffGapOf, LAYOFF_GAP_DEFAULT, LAYOFF_GAP_MIN, LAYOFF_GAP_MAX } from './lib/layoff.js'
 import { normalizeRepRange } from './lib/rep-range.js'
 import { isBackoff, backoffWeights } from './lib/backoff.js'
@@ -2570,6 +2570,9 @@ function ProgressionFields({ ex, mode, c, setC, routine, unit, perSide, bw, fall
   // What is typed is shown as typed, 0 for an emptied field included: shown as the default 90
   // instead, the field could not be emptied to type a new percentage.
   const layoffGap = layoffGapOf(c)
+  // On while the switch is: a value being retyped ('' or out of range) keeps the field open.
+  const capRpe = c.maxRpe != null ? (maxRpeOf(c) ?? c.maxRpe) : null
+  const capInRir = useStore(st => effortOf(st.S)) === 'rir'
   const deloadPercent = Math.round((c.deloadFactor != null && Number.isFinite(Number(c.deloadFactor)) ? Number(c.deloadFactor) : 0.9) * 100)
   const setRule = v => setC(x => {
     const next = { ...x, prog: v || undefined }
@@ -2657,6 +2660,23 @@ function ProgressionFields({ ex, mode, c, setC, routine, unit, perSide, bw, fall
       {!!layoffGap && <div className="row cfgrow" style={{ marginBottom: 18 }}>
         <Stepper label={t('Days away before it starts lighter')} value={c.layoff.gapDays ?? LAYOFF_GAP_DEFAULT} step={1} min={LAYOFF_GAP_MIN} max={LAYOFF_GAP_MAX} decimal={false}
           onChange={v => setC(x => ({ ...x, layoff: { gapDays: v } }))} />
+      </div>}
+    </>}
+    {/* The RPE ceiling (#120, progression.js maxRpeOf): off by default, written only when on.
+        Stored as RPE; a profile that logs RIR sees and types the same limit as RIR. */}
+    {active !== 'off' && active !== 'undulating' && freestyle !== 'add' && <>
+      <div className="sect-b" style={{ marginBottom: capRpe != null ? 8 : 18 }}>
+        <Row icon="gauge" iconTint="var(--purple)" title={t('Hold progress after a hard session')}
+          subtitle={t('Keep the same target when a work set was rated above your limit. Unrated sets never hold it back.')}>
+          <Switch checked={capRpe != null} onChange={v => setC(x => ({ ...x, maxRpe: v ? 9 : undefined }))} />
+        </Row>
+      </div>
+      {capRpe != null && <div className="row cfgrow" style={{ marginBottom: 18 }}>
+        {capInRir
+          ? <Stepper label={t('Fewest reps in reserve')} value={c.maxRpe === '' ? '' : 10 - (Number(c.maxRpe) || 9)} step={0.5} min={10 - MAX_RPE_MAX} max={10 - MAX_RPE_MIN} decimal
+            onChange={v => setC(x => ({ ...x, maxRpe: v === '' ? '' : 10 - Number(v) }))} />
+          : <Stepper label={t('Highest RPE')} value={c.maxRpe} step={0.5} min={MAX_RPE_MIN} max={MAX_RPE_MAX} decimal
+            onChange={v => setC(x => ({ ...x, maxRpe: v }))} />}
       </div>}
     </>}
   </>
@@ -2835,6 +2855,8 @@ function ExConfig({ ex, existing, onSave, onDelete, onReplace, close, routine, i
     }
     // Lighter after a break (lib/layoff.js): only when on, the gap kept in range.
     if (mode === 'reps' && !bw && activePolicy !== 'off' && layoffGapOf(c) != null) prog.layoff = { gapDays: layoffGapOf(c) }
+    // The RPE ceiling: only when on, held to 7 to 9.5 in half steps.
+    if (c.maxRpe != null && c.maxRpe !== '' && activePolicy !== 'off' && activePolicy !== 'undulating') prog.maxRpe = Math.min(MAX_RPE_MAX, Math.max(MAX_RPE_MIN, Math.round((Number(c.maxRpe) || 9) * 2) / 2))
     // Shorter rests: the floor, only when it is not the default.
     if (mode === 'reps' && activePolicy === 'density') {
       const restMin = Math.max(15, Math.min(600, Math.round(Number(c.restMin)) || DENSITY_FLOOR))

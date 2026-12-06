@@ -100,6 +100,12 @@ describe('what survives a shared plan', () => {
     expect('deloadFactor' in roundTrip({ deloadFactor: 0.9 })).toBe(false)
   })
 
+  it('carries the RPE ceiling only when on and in range', () => {
+    expect(roundTrip({ maxRpe: 8.5 }).maxRpe).toBe(8.5)
+    expect('maxRpe' in roundTrip({ maxRpe: 12 })).toBe(false)
+    expect('maxRpe' in roundTrip({})).toBe(false)
+  })
+
   it('carries the layoff reduction only when on, with its gap in range', () => {
     expect(roundTrip({ layoff: { gapDays: 14 } }).layoff).toEqual({ gapDays: 14 })
     expect(roundTrip({ layoff: { gapDays: 900 } }).layoff).toEqual({ gapDays: 60 })

@@ -5909,4 +5909,10 @@ export default {
   "More than {0} days away: the next session starts at 95% of last time, 90% after twice that, 80% after four times.": "Több mint {0} nap kihagyás után a következő edzés a legutóbbi 95%-ával indul, kétszer ennyi után 90%-kal, négyszer ennyi után 80%-kal.",
   "Days away before it starts lighter": "Kihagyott napok a könnyítés előtt",
   "{0} days since you last did this, so {1}% of last time: {2} {3}.": "{0} nap telt el a legutóbbi óta, ezért a legutóbbi {1}%-a: {2} {3}.",
+  "Hold progress after a hard session": "Nehéz edzés után ne emeljen",
+  "Keep the same target when a work set was rated above your limit. Unrated sets never hold it back.": "Maradjon ugyanaz a cél, ha egy munkasorozat a határod fölé lett értékelve. Az értékeletlen sorozatok soha nem fogják vissza.",
+  "Highest RPE": "Legmagasabb RPE",
+  "Fewest reps in reserve": "Legkevesebb tartalék ismétlés",
+  "Last time a set was RPE {0}, above your cap of {1}. Same target again.": "Legutóbb egy sorozat RPE {0} volt, a(z) {1} határod fölött. Ugyanaz a cél újra.",
+  "Last time a set was RIR {0}, under your limit of {1}. Same target again.": "Legutóbb egy sorozat RIR {0} volt, a(z) {1} határod alatt. Ugyanaz a cél újra.",
 }

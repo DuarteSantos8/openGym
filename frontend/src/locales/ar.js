@@ -5961,4 +5961,10 @@ export default {
   "More than {0} days away: the next session starts at 95% of last time, 90% after twice that, 80% after four times.": "بعد أكثر من {0} يومًا: تبدأ الجلسة التالية بـ 95% من المرة السابقة، و90% بعد ضعف ذلك، و80% بعد أربعة أضعافه.",
   "Days away before it starts lighter": "أيام الانقطاع قبل التخفيف",
   "{0} days since you last did this, so {1}% of last time: {2} {3}.": "مرّ {0} يومًا منذ آخر مرة، لذا {1}% من المرة السابقة: {2} {3}.",
+  "Hold progress after a hard session": "أوقف التقدّم بعد جلسة شاقة",
+  "Keep the same target when a work set was rated above your limit. Unrated sets never hold it back.": "أبقِ الهدف نفسه إذا قُيّمت مجموعة عمل فوق حدّك. المجموعات غير المقيّمة لا توقفه أبدًا.",
+  "Highest RPE": "أعلى RPE",
+  "Fewest reps in reserve": "أقل عدد تكرارات احتياطية",
+  "Last time a set was RPE {0}, above your cap of {1}. Same target again.": "في المرة السابقة كانت مجموعة بـ RPE {0}، فوق حدّك {1}. الهدف نفسه مرة أخرى.",
+  "Last time a set was RIR {0}, under your limit of {1}. Same target again.": "في المرة السابقة كانت مجموعة بـ RIR {0}، تحت حدّك {1}. الهدف نفسه مرة أخرى.",
 }

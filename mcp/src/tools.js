@@ -19,7 +19,7 @@ import {
   bestSetOf, best1RM, e1rmSeries, DEFAULT_FORMULA, REP_CAP
 } from '../../frontend/src/lib/onerm.js'
 import { loadOfWorkouts, rankOf, levelsOf } from '../../frontend/src/lib/muscles.js'
-import { policyFor, profileRule } from '../../frontend/src/lib/progression.js'
+import { policyFor, profileRule, maxRpeOf } from '../../frontend/src/lib/progression.js'
 import { layoffGapOf } from '../../frontend/src/lib/layoff.js'
 import { buildSessionEntries, startsFromLast } from '../../frontend/src/lib/session-start.js'
 import { programmesOf, programmeStatus, programmeRoutineIds } from '../../frontend/src/lib/programmes.js'
@@ -194,6 +194,8 @@ export const getRoutine = {
           deload_factor: cfg.deloadFactor != null ? cfg.deloadFactor : undefined,
           // Lighter after a break (frontend lib/layoff.js): the gap in days, absent when off.
           layoff_gap_days: mode === 'reps' ? layoffGapOf(cfg) ?? undefined : undefined,
+          // The RPE ceiling (frontend progression.js maxRpeOf), always as RPE; absent when off.
+          max_rpe: maxRpeOf(cfg) ?? undefined,
           // The exercise's own rest (issue #10). Absent means it inherits the global rest
           // timer; a superset rests once, taking the longest its members ask for.
           rest_sec: cfg.restSec > 0 ? cfg.restSec : undefined,
@@ -644,6 +646,8 @@ export const previewSession = {
           why: plan.why ? fmt(plan.why[0], plan.why.slice(1)) : null,
           // Started lighter after a break (frontend lib/layoff.js): days away and the share kept.
           layoff: plan.layoff ? { days: plan.layoff.days, factor: plan.layoff.factor } : undefined,
+          // Held by the RPE ceiling: the hardest set last time and the cap, both as RPE.
+          rpe_cap: plan.rpeCap ? { rpe: plan.rpeCap.rpe, cap: plan.rpeCap.cap } : undefined,
           // This week's target of a running programme, when it speaks to this exercise.
           programme: plan.prog ? { week: plan.prog.week, weeks: plan.prog.weeks, pct_1rm: plan.prog.pct, target_rpe: plan.prog.rpe, deload: plan.prog.deload === true } : undefined
         },

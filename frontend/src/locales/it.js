@@ -5916,4 +5916,10 @@ export default {
   "More than {0} days away: the next session starts at 95% of last time, 90% after twice that, 80% after four times.": "Oltre {0} giorni di stop: la sessione successiva parte dal 95% dell’ultima volta, dal 90% dopo il doppio, dall’80% dopo il quadruplo.",
   "Days away before it starts lighter": "Giorni di stop prima di alleggerire",
   "{0} days since you last did this, so {1}% of last time: {2} {3}.": "{0} giorni dall’ultima volta, quindi il {1}% di allora: {2} {3}.",
+  "Hold progress after a hard session": "Niente progressione dopo una sessione dura",
+  "Keep the same target when a work set was rated above your limit. Unrated sets never hold it back.": "Mantieni lo stesso obiettivo quando una serie allenante è stata valutata sopra il tuo limite. Le serie non valutate non lo bloccano mai.",
+  "Highest RPE": "RPE massimo",
+  "Fewest reps in reserve": "Minimo di ripetizioni in riserva",
+  "Last time a set was RPE {0}, above your cap of {1}. Same target again.": "L’ultima volta una serie era RPE {0}, sopra il tuo limite di {1}. Stesso obiettivo.",
+  "Last time a set was RIR {0}, under your limit of {1}. Same target again.": "L’ultima volta una serie era RIR {0}, sotto il tuo limite di {1}. Stesso obiettivo.",
 }

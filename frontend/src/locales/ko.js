@@ -5906,4 +5906,10 @@ export default {
   "More than {0} days away: the next session starts at 95% of last time, 90% after twice that, 80% after four times.": "{0}일 넘게 쉬면 다음 세션은 지난번의 95%로, 그 두 배가 지나면 90%로, 네 배가 지나면 80%로 시작합니다.",
   "Days away before it starts lighter": "가볍게 시작하기까지 쉰 일수",
   "{0} days since you last did this, so {1}% of last time: {2} {3}.": "마지막으로 한 지 {0}일이 지나 지난번의 {1}%: {2} {3}.",
+  "Hold progress after a hard session": "힘든 세션 뒤에는 진행 보류",
+  "Keep the same target when a work set was rated above your limit. Unrated sets never hold it back.": "본 세트가 한도보다 높게 기록되면 같은 목표를 유지합니다. 기록하지 않은 세트는 막지 않습니다.",
+  "Highest RPE": "최고 RPE",
+  "Fewest reps in reserve": "최소 RIR",
+  "Last time a set was RPE {0}, above your cap of {1}. Same target again.": "지난번 한 세트가 RPE {0}로 한도 {1}보다 높았습니다. 같은 목표로 다시.",
+  "Last time a set was RIR {0}, under your limit of {1}. Same target again.": "지난번 한 세트가 RIR {0}로 한도 {1}보다 낮았습니다. 같은 목표로 다시.",
 }

@@ -5917,4 +5917,10 @@ export default {
   "More than {0} days away: the next session starts at 95% of last time, 90% after twice that, 80% after four times.": "หยุดไปนานกว่า {0} วัน: ครั้งถัดไปเริ่มที่ 95% ของครั้งก่อน หยุดนานสองเท่าเริ่มที่ 90% สี่เท่าเริ่มที่ 80%",
   "Days away before it starts lighter": "จำนวนวันที่หยุดก่อนเริ่มเบาลง",
   "{0} days since you last did this, so {1}% of last time: {2} {3}.": "ผ่านไป {0} วันนับจากครั้งก่อน จึงใช้ {1}% ของครั้งก่อน: {2} {3}",
+  "Hold progress after a hard session": "หยุดเพิ่มหลังเซสชันที่หนัก",
+  "Keep the same target when a work set was rated above your limit. Unrated sets never hold it back.": "คงเป้าหมายเดิมเมื่อเซ็ตหลักถูกให้คะแนนเกินขีดจำกัดของคุณ เซ็ตที่ไม่ได้ให้คะแนนจะไม่ทำให้หยุด",
+  "Highest RPE": "RPE สูงสุด",
+  "Fewest reps in reserve": "จำนวนครั้งเหลือในถังน้อยสุด",
+  "Last time a set was RPE {0}, above your cap of {1}. Same target again.": "ครั้งก่อนมีเซ็ตที่ RPE {0} เกินขีดจำกัด {1} ของคุณ ใช้เป้าหมายเดิมอีกครั้ง",
+  "Last time a set was RIR {0}, under your limit of {1}. Same target again.": "ครั้งก่อนมีเซ็ตที่ RIR {0} ต่ำกว่าขีดจำกัด {1} ของคุณ ใช้เป้าหมายเดิมอีกครั้ง",
 }

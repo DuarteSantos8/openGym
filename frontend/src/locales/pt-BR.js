@@ -4410,5 +4410,11 @@ export const PT_BR_OVERRIDES = {
   "More than {0} days away: the next session starts at 95% of last time, 90% after twice that, 80% after four times.": "Mais de {0} dias sem fazer: a próxima sessão começa com 95% da última vez, 90% depois do dobro e 80% depois do quádruplo.",
   "Days away before it starts lighter": "Dias sem fazer antes de aliviar",
   "{0} days since you last did this, so {1}% of last time: {2} {3}.": "{0} dias desde a última vez, então {1}% da última carga: {2} {3}.",
+  "Hold progress after a hard session": "Segurar a progressão depois de uma sessão pesada",
+  "Keep the same target when a work set was rated above your limit. Unrated sets never hold it back.": "Manter a mesma meta quando uma série de trabalho foi avaliada acima do seu limite. Séries sem avaliação nunca seguram a progressão.",
+  "Highest RPE": "RPE máximo",
+  "Fewest reps in reserve": "Mínimo de repetições em reserva",
+  "Last time a set was RPE {0}, above your cap of {1}. Same target again.": "Da última vez uma série foi RPE {0}, acima do seu limite de {1}. A mesma meta de novo.",
+  "Last time a set was RIR {0}, under your limit of {1}. Same target again.": "Da última vez uma série foi RIR {0}, abaixo do seu limite de {1}. A mesma meta de novo.",
 }
 export default { ...pt, ...PT_BR_OVERRIDES }

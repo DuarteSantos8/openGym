@@ -5897,4 +5897,10 @@ export default {
   "More than {0} days away: the next session starts at 95% of last time, 90% after twice that, 80% after four times.": "Daugiau nei {0} d. pertrauka: kita treniruotė prasideda nuo 95 % ankstesnio svorio, po dvigubai ilgesnės nuo 90 %, po keturgubai ilgesnės nuo 80 %.",
   "Days away before it starts lighter": "Pertraukos dienos iki palengvinimo",
   "{0} days since you last did this, so {1}% of last time: {2} {3}.": "Nuo paskutinio karto praėjo {0} d., todėl {1} % ankstesnio svorio: {2} {3}.",
+  "Hold progress after a hard session": "Po sunkios treniruotės nedidinti",
+  "Keep the same target when a work set was rated above your limit. Unrated sets never hold it back.": "Palik tą patį tikslą, jei darbinis priėjimas įvertintas virš tavo ribos. Neįvertinti priėjimai niekada nestabdo.",
+  "Highest RPE": "Didžiausias RPE",
+  "Fewest reps in reserve": "Mažiausiai pakartojimų atsargoje",
+  "Last time a set was RPE {0}, above your cap of {1}. Same target again.": "Praėjusį kartą priėjimas buvo RPE {0}, virš tavo ribos {1}. Vėl tas pats tikslas.",
+  "Last time a set was RIR {0}, under your limit of {1}. Same target again.": "Praėjusį kartą priėjimas buvo RIR {0}, žemiau tavo ribos {1}. Vėl tas pats tikslas.",
 }

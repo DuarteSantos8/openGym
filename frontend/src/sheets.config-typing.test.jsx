@@ -106,6 +106,35 @@ describe('exercise settings: typing into a field with a minimum', () => {
     expect(on.onSave.mock.calls[0][0].layoff).toEqual({ gapDays: 14 })
   })
 
+  it('saves the RPE ceiling only when switched on, as RPE in half steps', () => {
+    const toggle = host => host.querySelector('[aria-label="Hold progress after a hard session"]')
+    const off = renderConfig({ prog: 'linear' })
+    act(() => save(off.host))
+    expect('maxRpe' in off.onSave.mock.calls[0][0]).toBe(false)
+
+    const on = renderConfig({ prog: 'linear' })
+    act(() => toggle(on.host).click())
+    const cap = field(on.host, 'Highest RPE')
+    expect(cap.value).toBe('9')
+    act(() => type(cap, '8.4'))
+    act(() => save(on.host))
+    expect(on.onSave.mock.calls[0][0].maxRpe).toBe(8.5)
+  })
+
+  it('shows and takes the RPE ceiling as RIR on a profile that logs RIR', () => {
+    useStore.setState(s => ({ S: { ...s.S, effort: 'rir' } }))
+    try {
+      const { host, onSave } = renderConfig({ prog: 'double', reps: 12, repsMin: 8, maxRpe: 8 })
+      const cap = field(host, 'Fewest reps in reserve')
+      expect(cap.value).toBe('2')
+      act(() => type(cap, '1'))
+      act(() => save(host))
+      expect(onSave.mock.calls[0][0].maxRpe).toBe(9)
+    } finally {
+      useStore.setState(s => ({ S: { ...s.S, effort: null } }))
+    }
+  })
+
   it('keeps a saved layoff gap, and drops it when switched off', () => {
     const { host, onSave } = renderConfig({ prog: 'linear', layoff: { gapDays: 21 } })
     expect(field(host, 'Days away before it starts lighter').value).toBe('21')

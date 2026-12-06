@@ -5910,4 +5910,10 @@ export default {
   "More than {0} days away: the next session starts at 95% of last time, 90% after twice that, 80% after four times.": "Перерыв больше {0} дн.: следующая тренировка начнётся с 95% прошлого веса, после вдвое большего перерыва с 90%, после вчетверо большего с 80%.",
   "Days away before it starts lighter": "Дней перерыва до облегчения",
   "{0} days since you last did this, so {1}% of last time: {2} {3}.": "С прошлого раза прошло {0} дн., поэтому {1}% прошлого веса: {2} {3}.",
+  "Hold progress after a hard session": "Не повышать после тяжёлой тренировки",
+  "Keep the same target when a work set was rated above your limit. Unrated sets never hold it back.": "Оставлять ту же цель, если рабочий подход оценён выше вашего предела. Подходы без оценки никогда не мешают.",
+  "Highest RPE": "Наибольший RPE",
+  "Fewest reps in reserve": "Минимум повторений в запасе",
+  "Last time a set was RPE {0}, above your cap of {1}. Same target again.": "В прошлый раз подход был RPE {0}, выше вашего предела {1}. Та же цель ещё раз.",
+  "Last time a set was RIR {0}, under your limit of {1}. Same target again.": "В прошлый раз подход был RIR {0}, ниже вашего предела {1}. Та же цель ещё раз.",
 }

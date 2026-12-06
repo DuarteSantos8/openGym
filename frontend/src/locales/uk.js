@@ -5903,4 +5903,10 @@ export default {
   "More than {0} days away: the next session starts at 95% of last time, 90% after twice that, 80% after four times.": "Перерва понад {0} дн.: наступне тренування почнеться з 95% минулої ваги, після вдвічі довшої перерви з 90%, після вчетверо довшої з 80%.",
   "Days away before it starts lighter": "Днів перерви до полегшення",
   "{0} days since you last did this, so {1}% of last time: {2} {3}.": "Від минулого разу минуло {0} дн., тому {1}% минулої ваги: {2} {3}.",
+  "Hold progress after a hard session": "Не підвищувати після важкого тренування",
+  "Keep the same target when a work set was rated above your limit. Unrated sets never hold it back.": "Залишати ту саму ціль, якщо робочий підхід оцінено вище вашої межі. Підходи без оцінки ніколи не заважають.",
+  "Highest RPE": "Найвищий RPE",
+  "Fewest reps in reserve": "Найменше повторень у запасі",
+  "Last time a set was RPE {0}, above your cap of {1}. Same target again.": "Минулого разу підхід мав RPE {0}, вище вашої межі {1}. Та сама ціль ще раз.",
+  "Last time a set was RIR {0}, under your limit of {1}. Same target again.": "Минулого разу підхід мав RIR {0}, нижче вашої межі {1}. Та сама ціль ще раз.",
 }
