@@ -122,4 +122,7 @@
 "+%lld more" = "+%lld আরও";
 "On iPhone" = "iPhone-এ";
 "%@ sets" = "%@ সেট";
+"Wrist motion is not available" = "কব্জির নড়াচড়া উপলব্ধ নয়";
+"The watch cannot read wrist motion, so count this set by hand." = "ঘড়ি কব্জির নড়াচড়া পড়তে পারছে না, তাই এই সেটটি হাতে গুনুন।";
+"OK" = "ঠিক আছে";
 "Archived routines stay on your iPhone." = "আর্কাইভ করা রুটিন আপনার iPhone-এই থাকে।";

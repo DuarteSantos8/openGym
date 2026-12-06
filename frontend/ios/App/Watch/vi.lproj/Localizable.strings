@@ -122,4 +122,7 @@
 "+%lld more" = "+%lld nữa";
 "On iPhone" = "Trên iPhone";
 "%@ sets" = "%@ hiệp";
+"Wrist motion is not available" = "Không thể dùng chuyển động cổ tay";
+"The watch cannot read wrist motion, so count this set by hand." = "Đồng hồ không đọc được chuyển động cổ tay, hãy đếm hiệp này bằng tay.";
+"OK" = "OK";
 "Archived routines stay on your iPhone." = "Lịch tập đã lưu trữ vẫn ở trên iPhone của bạn.";

@@ -122,4 +122,7 @@
 "+%lld more" = "+%lld další";
 "On iPhone" = "Na iPhonu";
 "%@ sets" = "Sérií: %@";
+"Wrist motion is not available" = "Pohyb zápěstí není dostupný";
+"The watch cannot read wrist motion, so count this set by hand." = "Hodinky nedokážou snímat pohyb zápěstí, proto tuto sérii počítej ručně.";
+"OK" = "OK";
 "Archived routines stay on your iPhone." = "Archivované rutiny zůstávají v iPhonu.";

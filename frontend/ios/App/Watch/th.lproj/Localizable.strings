@@ -122,4 +122,7 @@
 "+%lld more" = "+%lld อื่นๆ";
 "On iPhone" = "บน iPhone";
 "%@ sets" = "%@ เซ็ต";
+"Wrist motion is not available" = "ไม่สามารถใช้การเคลื่อนไหวข้อมือได้";
+"The watch cannot read wrist motion, so count this set by hand." = "นาฬิกาอ่านการเคลื่อนไหวข้อมือไม่ได้ จึงนับเซ็ตนี้ด้วยมือ";
+"OK" = "ตกลง";
 "Archived routines stay on your iPhone." = "รูทีนที่เก็บถาวรจะอยู่บน iPhone ของคุณ";

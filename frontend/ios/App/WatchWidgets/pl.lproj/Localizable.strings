@@ -122,4 +122,7 @@
 "+%lld more" = "+%lld więcej";
 "On iPhone" = "Na iPhonie";
 "%@ sets" = "Serie: %@";
+"Wrist motion is not available" = "Ruch nadgarstka jest niedostępny";
+"The watch cannot read wrist motion, so count this set by hand." = "Zegarek nie może odczytać ruchu nadgarstka, więc policz tę serię ręcznie.";
+"OK" = "OK";
 "Archived routines stay on your iPhone." = "Zarchiwizowane rutyny zostają na iPhonie.";

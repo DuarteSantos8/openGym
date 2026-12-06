@@ -122,4 +122,7 @@
 "+%lld more" = "还有 %lld 个";
 "On iPhone" = "在 iPhone 上";
 "%@ sets" = "%@ 组";
+"Wrist motion is not available" = "无法读取手腕动作";
+"The watch cannot read wrist motion, so count this set by hand." = "手表无法读取手腕动作，请手动计数这一组。";
+"OK" = "好";
 "Archived routines stay on your iPhone." = "已归档的训练计划会保留在你的 iPhone 上。";

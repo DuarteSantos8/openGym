@@ -122,4 +122,7 @@
 "+%lld more" = "+%lld daugiau";
 "On iPhone" = "Baigta iPhone";
 "%@ sets" = "Serijų: %@";
+"Wrist motion is not available" = "Riešo judesys nepasiekiamas";
+"The watch cannot read wrist motion, so count this set by hand." = "Laikrodis negali nuskaityti riešo judesio, todėl šį seriją skaičiuok rankiniu būdu.";
+"OK" = "Gerai";
 "Archived routines stay on your iPhone." = "Suarchyvuotos programos lieka tavo iPhone.";

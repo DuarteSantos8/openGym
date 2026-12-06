@@ -122,4 +122,7 @@
 "+%lld more" = "+%lld lagi";
 "On iPhone" = "Di iPhone";
 "%@ sets" = "%@ set";
+"Wrist motion is not available" = "Gerakan pergelangan tangan tidak tersedia";
+"The watch cannot read wrist motion, so count this set by hand." = "Jam tangan tidak bisa membaca gerakan pergelangan tangan, jadi hitung set ini secara manual.";
+"OK" = "OK";
 "Archived routines stay on your iPhone." = "Rutinitas yang diarsipkan tetap ada di iPhone-mu.";

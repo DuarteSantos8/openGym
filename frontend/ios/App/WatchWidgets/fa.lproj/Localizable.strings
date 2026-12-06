@@ -122,4 +122,7 @@
 "+%lld more" = "+%lld مورد دیگر";
 "On iPhone" = "در iPhone";
 "%@ sets" = "%@ ست";
+"Wrist motion is not available" = "حرکت مچ در دسترس نیست";
+"The watch cannot read wrist motion, so count this set by hand." = "ساعت نمی‌تواند حرکت مچ را بخواند، پس این ست را دستی بشمار.";
+"OK" = "باشه";
 "Archived routines stay on your iPhone." = "روتین‌های بایگانی‌شده روی iPhone شما می‌مانند.";

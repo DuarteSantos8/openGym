@@ -122,4 +122,7 @@
 "+%lld more" = "ще %lld";
 "On iPhone" = "На iPhone";
 "%@ sets" = "Підходів: %@";
+"Wrist motion is not available" = "Рух зап'ястка недоступний";
+"The watch cannot read wrist motion, so count this set by hand." = "Годинник не може зчитати рух зап'ястка, тому порахуй цей підхід вручну.";
+"OK" = "Гаразд";
 "Archived routines stay on your iPhone." = "Архівні тренування залишаються на iPhone.";

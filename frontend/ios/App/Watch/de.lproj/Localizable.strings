@@ -122,4 +122,7 @@
 "+%lld more" = "+%lld weitere";
 "On iPhone" = "Am iPhone";
 "%@ sets" = "%@ Sätze";
+"Wrist motion is not available" = "Handgelenkbewegung ist nicht verfügbar";
+"The watch cannot read wrist motion, so count this set by hand." = "Die Uhr kann die Handgelenkbewegung nicht lesen, zähle diesen Satz von Hand.";
+"OK" = "OK";
 "Archived routines stay on your iPhone." = "Archivierte Routinen bleiben auf deinem iPhone.";
