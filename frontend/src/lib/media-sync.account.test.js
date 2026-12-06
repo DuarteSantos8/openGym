@@ -104,12 +104,14 @@ describe('signing out', () => {
     apiBlob.mockResolvedValueOnce(new Blob([file]))
     const write = deferred()
     const realPut = media.put.bind(media)
-    const slow = { ...media, put: (...a) => write.p.then(() => realPut(...a)) }
+    let writeStarted = false
+    const slow = { ...media, put: (...a) => { writeStarted = true; return write.p.then(() => realPut(...a)) } }
     media = Object.assign(Object.create(Object.getPrototypeOf(media)), media, slow)
     const sync = make(appStore({}))
     const job = sync.fetchToStore(h, { mime: 'image/jpeg' })
-    while (!apiBlob.mock.calls.length) await tick()
-    for (let i = 0; i < 5; i++) await tick()
+    // Until the write itself has begun: the hash check before it takes as long as the machine
+    // lets it, and a sign-out that comes before the write calls the download off instead.
+    while (!writeStarted) await tick()
     let settled = false
     const s = sync.settle().then(() => { settled = true })
     await tick()

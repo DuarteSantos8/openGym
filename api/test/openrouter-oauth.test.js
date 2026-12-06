@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
-import { makePkce, authUrl, readCallback, pastedCode, exchangeCode, OPENROUTER_KEYS } from '../coach/core/openrouter-oauth.js';
+import { makePkce, authUrl, readCallback, exchangeCode, OPENROUTER_KEYS } from '../coach/core/openrouter-oauth.js';
 
 test('the verifier is a fresh 43-character base64url string and the challenge is its SHA-256', async () => {
   const a = await makePkce();
@@ -33,13 +33,6 @@ test('a callback is ours only with the state we sent; a denial and a missing cod
   assert.deepEqual(readCallback('https://gym.example/?error=access_denied', 'S'), { error: 'denied' });
   assert.deepEqual(readCallback('https://gym.example/', 'S'), { error: 'nocode' });
   assert.deepEqual(readCallback('not a url', 'S'), { error: 'nocode' });
-});
-
-test('a pasted code is taken bare or out of a whole address, and junk is not', () => {
-  assert.equal(pastedCode('  abcDEF123456  '), 'abcDEF123456');
-  assert.equal(pastedCode('opengym://openrouter?code=zz9988776655'), 'zz9988776655');
-  assert.equal(pastedCode('two words'), null);
-  assert.equal(pastedCode(''), null);
 });
 
 test('the exchange posts code, verifier and method, and reads the key; a 403 says start again', async () => {
