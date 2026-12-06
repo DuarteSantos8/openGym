@@ -350,12 +350,14 @@ function Shell() {
 
   const authed = user || isGuest
   // An assistant's consent link opened signed out (lib/connect-resume.js): kept while the sign-in
-  // screens are up, and gone back to once, when there is a profile to answer it with.
+  // screens are up, and gone back to once, when there is a profile to answer it with. That is a
+  // signed-in profile, not "Continue without account": the server answers a consent request only
+  // for a session, so a guest's visit leaves the link kept for a sign-in that may still follow.
   useEffect(() => {
-    if (!authed) { keepConnect(loc.pathname); return }
+    if (!user) { keepConnect(loc.pathname); return }
     const to = takeConnect()
     if (to && to !== loc.pathname) navigate(to, { replace: true })
-  }, [authed, loc.pathname, navigate])
+  }, [user, loc.pathname, navigate])
   // The first setup is through (sign-in or "Use on this device", and the phone's permission
   // steps): "Want a 1-minute tour?" once, on a profile with nothing logged yet, or "Finish the
   // tour?" once after one was closed halfway (lib/tour.js). In the first idle moment after the
