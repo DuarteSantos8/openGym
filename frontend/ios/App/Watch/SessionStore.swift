@@ -915,6 +915,9 @@ final class SessionStore: NSObject, ObservableObject, WCSessionDelegate, UNUserN
             repMismatch = false
         }
         stopRepSensor()
+        // A sensor failure ends auto reps for this workout, like Stop auto. The saved flag keeps
+        // a relaunch from starting the sensor again or repeating the notice.
+        if state.autoRepsStopped != true { state = SessionCore.stopAuto(state) }
         if !repMotionNoticeShown {
             repMotionNoticeShown = true
             repMotionUnavailable = true
@@ -1097,7 +1100,7 @@ final class SessionStore: NSObject, ObservableObject, WCSessionDelegate, UNUserN
         repReview = nil
         repMismatch = false
         autoRepsOn = false
-        state.autoRepsStopped = true
+        state = SessionCore.stopAuto(state)
         refreshReps()
     }
 

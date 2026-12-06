@@ -478,6 +478,15 @@ enum SessionCore {
         return (s, event)
     }
 
+    /// Automatic reps end for this workout, whether Stop auto was tapped or the motion sensor
+    /// could not start. Kept in the saved state so a relaunch cannot start the sensor again;
+    /// start, finish and a workout change clear it.
+    static func stopAuto(_ s0: SessionState) -> SessionState {
+        var s = s0
+        s.autoRepsStopped = true
+        return s
+    }
+
     /// The session finished here, or discarded here (the phone drops it unsaved).
     /// `idle`: ended as forgotten (Idle), not by a tap: the phone checks it against its own log
     /// before it saves anything (frontend lib/watch-sync.js staleWatchFinish, #904).

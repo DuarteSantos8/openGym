@@ -37,6 +37,16 @@ final class SessionCoreTests: XCTestCase {
                        "auto reps pick the work set, not the warm-up")
     }
 
+    func testStopAutoIsKeptForTheWorkoutAndClearedWhenItEnds() {
+        let ready = ReadySession(routineIds: ["r1"], name: "Push",
+                                 entries: workout("p1", sets: [row(60, 8)]).entries)
+        let s = SessionCore.stopAuto(SessionCore.applySnapshot(SessionState(), snap(workout("p1", sets: [row(60, 8)]))))
+        XCTAssertEqual(s.autoRepsStopped, true)
+        XCTAssertNil(SessionCore.start(s, ready, wid: "watch-1", at: 1, id: "s1").0.autoRepsStopped)
+        XCTAssertNil(SessionCore.finish(s, at: 2, id: "f1").0.autoRepsStopped)
+        XCTAssertNil(SessionCore.applySnapshot(s, snap(workout("p2", sets: [row(60, 8)]))).autoRepsStopped)
+    }
+
     func testPicksUpAWorkoutRunningOnThePhoneWhenFirstOpened() {
         let s = SessionCore.applySnapshot(SessionState(), snap(workout("p1", sets: [row(60, 8, done: true, at: 1), row(60, 8)], cur: 1)))
         XCTAssertEqual(s.workout?.id, "p1")
