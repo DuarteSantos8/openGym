@@ -390,8 +390,9 @@ Uncertain motion is never silently logged. That sentence decides the UI:
    phone.
 6. After logging, the existing set fix path is the correction path: the rest screen's **‹** opens
    the set just logged while the rest runs on; the set page's **‹** does the same for a set in the
-   current exercise. **Save** sends another `setDone` with a later `at`. The phone's set menu has
-   Remove set (`removeSet`, protocol 2) for a set that should not exist at all.
+   current exercise, and a completed exercise opens from the Overview. **Save** sends another
+   `setDone` with a later `at`. The phone's set menu has Remove set (`removeSet`, protocol 2) for a
+   set that should not exist at all.
 7. **Change exercise**, on the review sheet, lists the supported exercises already in the current
    workout that have an open straight work set. Picking one logs the same count to that entry's next
    open straight work set, and the exercise list itself does not change. When no other supported
