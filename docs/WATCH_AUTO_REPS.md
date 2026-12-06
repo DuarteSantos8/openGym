@@ -58,8 +58,9 @@ motion check is.
 If the watch detects no reps, tapping **Done** logs the number on the screen and moves on, so type
 the count with the keypad first. A set already logged can still be corrected: on the rest screen,
 tap **‹** to open the set just logged, change the number and tap **Save**. With no rest, tap the
-exercise on the Overview. Use **‹** to open the set just logged; if an open warm-up comes first
-and **‹** is disabled, use **›** to step forward to the logged work set. Then tap **Save**. If one
+exercise on the Overview. Use **‹** to open the set just logged. If an open warm-up comes first,
+use **›** until the logged work set; **‹** can open an earlier set and overwrite it. Then tap
+**Save**. If one
 stray rep does not become a set, it is forgotten after four seconds. If the motion looks like a
 different supported exercise for three reps, the watch asks **Still training?** and offers
 **Keep going** or **Stop auto**. It never switches the exercise by itself.
