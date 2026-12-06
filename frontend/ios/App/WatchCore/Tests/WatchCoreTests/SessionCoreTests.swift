@@ -47,6 +47,14 @@ final class SessionCoreTests: XCTestCase {
         XCTAssertNil(SessionCore.applySnapshot(s, snap(workout("p2", sets: [row(60, 8)]))).autoRepsStopped)
     }
 
+    func testStopAutoSurvivesASameWorkoutSnapshotAndACodableRoundTrip() throws {
+        let s = SessionCore.stopAuto(SessionCore.applySnapshot(SessionState(), snap(workout("p1", sets: [row(60, 8)]))))
+        let same = SessionCore.applySnapshot(s, snap(workout("p1", sets: [row(60, 8)])))
+        XCTAssertEqual(same.autoRepsStopped, true)
+        let restored = try JSONDecoder().decode(SessionState.self, from: JSONEncoder().encode(s))
+        XCTAssertEqual(restored.autoRepsStopped, true)
+    }
+
     func testPicksUpAWorkoutRunningOnThePhoneWhenFirstOpened() {
         let s = SessionCore.applySnapshot(SessionState(), snap(workout("p1", sets: [row(60, 8, done: true, at: 1), row(60, 8)], cur: 1)))
         XCTAssertEqual(s.workout?.id, "p1")

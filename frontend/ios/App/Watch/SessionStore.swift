@@ -829,7 +829,7 @@ final class SessionStore: NSObject, ObservableObject, WCSessionDelegate, UNUserN
     }
 
     /// The current set as the coordinator sees it. One builder keeps every gate, including the
-    /// saved Stop auto flag, the same on both refresh paths.
+    /// saved auto-reps-off flag, the same on both refresh paths.
     private func repContext(eligible: Bool) -> RepContext {
         let e = entry
         let si = setIndex
@@ -844,7 +844,7 @@ final class SessionStore: NSObject, ObservableObject, WCSessionDelegate, UNUserN
     /// Re-evaluate the detector's context after every state change. The sensor runs only for one
     /// supported straight work set, only while the Apple Health session runs, and never behind the
     /// review sheet; a stopped workout or a changed exercise discards an unconfirmed candidate.
-    /// The saved session's Stop auto flag travels with every context, so a relaunch whose workout id
+    /// The saved auto-reps-off flag travels with every context, so a relaunch whose workout id
     /// arrives after the first refresh cannot start counting again.
     private func refreshReps() {
         let enabled = state.settings.autoReps == true
@@ -914,10 +914,14 @@ final class SessionStore: NSObject, ObservableObject, WCSessionDelegate, UNUserN
             handleRepEffects(rep.discard())
             repMismatch = false
         }
-        stopRepSensor()
         // A sensor failure ends auto reps for this workout, like Stop auto. The saved flag keeps
-        // a relaunch from starting the sensor again or repeating the notice.
-        if state.autoRepsStopped != true { state = SessionCore.stopAuto(state) }
+        // a relaunch from starting the sensor again or repeating the notice. Assigning the state
+        // refreshes and stops the sensor; a repeat failure still needs the explicit stop.
+        if state.autoRepsStopped != true {
+            state = SessionCore.stopAuto(state)
+        } else {
+            stopRepSensor()
+        }
         if !repMotionNoticeShown {
             repMotionNoticeShown = true
             repMotionUnavailable = true
@@ -1101,7 +1105,6 @@ final class SessionStore: NSObject, ObservableObject, WCSessionDelegate, UNUserN
         repMismatch = false
         autoRepsOn = false
         state = SessionCore.stopAuto(state)
-        refreshReps()
     }
 
     func keepAutoReps() {

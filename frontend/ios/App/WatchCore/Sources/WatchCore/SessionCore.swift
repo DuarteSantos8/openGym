@@ -89,7 +89,8 @@ struct SessionState: Codable, Equatable {
     var restFrom: Double?
     /// The workout's note edited here, until the phone acks it (its snapshot cannot flash it away).
     var noteDraft: NoteDraft?
-    /// "Stop counting" was chosen for this workout: kept across a relaunch, cleared when it ends.
+    /// Automatic reps are off for this workout, by Stop auto or a motion-sensor failure: kept
+    /// across a relaunch, cleared when it ends.
     var autoRepsStopped: Bool? = nil
 }
 
