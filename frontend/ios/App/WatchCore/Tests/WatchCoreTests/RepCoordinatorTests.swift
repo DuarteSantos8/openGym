@@ -3,9 +3,9 @@ import XCTest
 
 final class RepCoordinatorTests: XCTestCase {
     func context(entry: Int = 0, set: Int = 0, exercise: ExerciseKind? = .barbellCurl,
-                 eligible: Bool = true, enabled: Bool = true,
+                 eligible: Bool = true, enabled: Bool = true, sid: String = "s1",
                  resting: Bool = false, paused: Bool = false) -> RepContext {
-        RepContext(wid: "w1", entry: entry, set: set, sid: "s1", exercise: exercise,
+        RepContext(wid: "w1", entry: entry, set: set, sid: sid, exercise: exercise,
                    entryName: "Barbell curl", enabled: enabled, eligible: eligible,
                    resting: resting, paused: paused)
     }
@@ -33,6 +33,7 @@ final class RepCoordinatorTests: XCTestCase {
         effects = c.tick(now: 7.1)
         XCTAssertEqual(c.phase, .reviewing)
         XCTAssertEqual(c.review?.count, 2)
+        XCTAssertEqual(c.review?.wid, "w1")
         XCTAssertTrue(effects.contains { if case .show = $0 { return true }; return false })
     }
 
@@ -64,6 +65,7 @@ final class RepCoordinatorTests: XCTestCase {
         XCTAssertEqual(effects.count, 1)
         guard case .log(let draft) = effects[0] else { return XCTFail("expected a log effect") }
         XCTAssertEqual(draft.reps, 2)
+        XCTAssertEqual(draft.wid, "w1")
         XCTAssertEqual(draft.entry, 0)
         XCTAssertEqual(draft.set, 0)
         XCTAssertEqual(draft.sid, "s1")
@@ -89,6 +91,16 @@ final class RepCoordinatorTests: XCTestCase {
         let effects = c.log()
         guard case .log(let draft) = effects.first else { return XCTFail("expected a log effect") }
         XCTAssertEqual(draft.reps, 5)
+    }
+
+    func testTheSamePositionWithANewRowIdDiscardsTheReview() {
+        var c = RepCoordinator()
+        _ = c.configure(context())
+        for s in samples(seconds: 3) { _ = c.add(s) }
+        _ = c.tick(now: 7.1)
+        XCTAssertEqual(c.phase, .reviewing)
+        XCTAssertTrue(c.configure(context(sid: "s2")).contains(.dismissReview))
+        XCTAssertNil(c.review)
     }
 
     func testPauseRestAndAnotherSetDiscardTheCandidate() {

@@ -67,6 +67,7 @@ public struct RepCounter {
     private var troughValue = 0.0
     private var troughAt = 0.0
     private var lastRepEnd = 0.0
+    private var lastRepStart = 0.0
     private var verticalSum = 0.0
     private var lateralSum = 0.0
     private var rotationSum = 0.0
@@ -94,6 +95,7 @@ public struct RepCounter {
         troughValue = 0
         troughAt = 0
         lastRepEnd = 0
+        lastRepStart = 0
         verticalSum = 0
         lateralSum = 0
         rotationSum = 0
@@ -172,7 +174,7 @@ public struct RepCounter {
                         peak: peakAt,
                         end: t,
                         amplitude: amplitude,
-                        period: lastRepEnd == 0 ? 0 : startAt - lastRepEnd,
+                        period: lastRepStart == 0 ? 0 : startAt - lastRepStart,
                         vertical: verticalSum / Double(max(featureCount, 1)),
                         lateral: lateralSum / Double(max(featureCount, 1)),
                         rotation: rotationSum / Double(max(featureCount, 1)),
@@ -180,6 +182,7 @@ public struct RepCounter {
                         symmetry: symmetry
                     )
                     lastRepEnd = t
+                    lastRepStart = startAt
                     // The closing positive half is the start of the next rep, not a lost sample.
                     begin(t, filtered, lateral, rotation, elevation, level: threshold)
                     return rep

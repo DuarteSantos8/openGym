@@ -25,6 +25,10 @@ final class RepCounterTests: XCTestCase {
         XCTAssertGreaterThanOrEqual(reps.count, 6)
         XCTAssertLessThanOrEqual(reps.count, 8)
         XCTAssertTrue(reps.allSatisfy { $0.amplitude > 0.2 && $0.symmetry > 0.5 })
+        // The first rep has no previous one; every later period is the actual gap between starts,
+        // not zero. The classifier reads this for its slow-rep feature.
+        XCTAssertEqual(reps.first?.period, 0)
+        XCTAssertTrue(reps.dropFirst().allSatisfy { $0.period > 0.5 })
     }
 
     func testASlowRepIsStillOneRep() {

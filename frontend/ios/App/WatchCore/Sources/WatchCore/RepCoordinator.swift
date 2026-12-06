@@ -44,6 +44,7 @@ public struct RepContext: Equatable, Sendable {
 
 public struct RepReview: Equatable, Identifiable, Sendable {
     public var id: String
+    public var wid: String?
     public var entry: Int
     public var set: Int
     public var sid: String?
@@ -62,10 +63,10 @@ public enum RepEffect: Equatable, Sendable {
     case askMismatch
     case haptic
     case stopSensor
-    case none
 }
 
 public struct RepDraft: Equatable, Sendable {
+    public var wid: String?
     public var entry: Int
     public var set: Int
     public var sid: String?
@@ -125,7 +126,8 @@ public struct RepCoordinator {
         if phase == .manual || phase == .paused || phase == .resting {
             phase = .idle
         }
-        if next.entry != old.entry || next.set != old.set || next.exercise != old.exercise {
+        if next.entry != old.entry || next.set != old.set || next.sid != old.sid
+            || next.exercise != old.exercise {
             reset()
             phase = .idle
             return hadUnconfirmed ? [.dismissReview] : []
@@ -206,7 +208,7 @@ public struct RepCoordinator {
     /// hands over the numbers and the last rep time.
     public mutating func log() -> [RepEffect] {
         guard phase == .reviewing, let review = review else { return [] }
-        let draft = RepDraft(entry: review.entry, set: review.set, sid: review.sid,
+        let draft = RepDraft(wid: review.wid, entry: review.entry, set: review.set, sid: review.sid,
                              reps: review.count, lastRepAt: review.lastRepAt)
         phase = .idle
         self.review = nil
@@ -252,23 +254,13 @@ public struct RepCoordinator {
         mismatchStreak = 0
     }
 
-    /// A new workout clears the stop flag and everything from the last one.
-    public mutating func resetForWorkout() {
-        stopped = false
-        phase = .manual
-        review = nil
-        count = 0
-        mismatchStreak = 0
-        counter.reset()
-    }
-
     private mutating func showReview() -> [RepEffect] {
         guard let exercise = context.exercise, context.set >= 0 else { return [] }
         phase = .reviewing
-        let r = RepReview(id: "\(context.entry)-\(context.set)-\(context.sid ?? "")-\(Int(lastRepAt))",
-                          entry: context.entry, set: context.set, sid: context.sid, exercise: exercise,
-                          entryName: context.entryName, count: count, confidence: confidence,
-                          lastRepAt: lastRepAt)
+        let r = RepReview(id: "\(context.wid ?? "")-\(context.entry)-\(context.set)-\(context.sid ?? "")-\(Int(lastRepAt))",
+                          wid: context.wid, entry: context.entry, set: context.set, sid: context.sid,
+                          exercise: exercise, entryName: context.entryName, count: count,
+                          confidence: confidence, lastRepAt: lastRepAt)
         review = r
         return [.show(r)]
     }
