@@ -995,8 +995,9 @@ final class SessionStore: NSObject, ObservableObject, WCSessionDelegate, UNUserN
         return nil
     }
 
-    /// The counted set on the wrist, confirmed by Log set: the same SessionCore.tick a manual Done
-    /// uses, with `at` at the last rep and `confirmedAt` at this tap, then the same rest path.
+    /// The counted set on the wrist, confirmed by Log set or Change exercise: the same
+    /// SessionCore.tick a manual Done uses, with `at` at the last rep and `confirmedAt` at this
+    /// tap, then the same rest path.
     private func logAutoReps(_ draft: RepDraft) {
         guard let w = workout, draft.wid == nil || draft.wid == w.id,
               let resolved = autoRepTarget(draft) else {

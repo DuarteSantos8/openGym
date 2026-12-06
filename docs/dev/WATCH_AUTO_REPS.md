@@ -388,10 +388,10 @@ Uncertain motion is never silently logged. That sentence decides the UI:
 4. **Log set** sends one `setDone` with the same fields a manual tap sends. The rest starts.
 5. **Discard** sends nothing and returns to the set page. The false detection never reaches the
    phone.
-6. After logging, the existing set fix path is the correction path: step back with **‹** (from the
-   set page, or after tapping the exercise on the Overview) to the logged set, and **Save** sends
-   another `setDone` with a later `at`. The existing set menu's Remove set (`removeSet`, protocol 2)
-   undoes a set that should not exist at all.
+6. After logging, the existing set fix path is the correction path: the rest screen's **‹** opens
+   the set just logged while the rest runs on; the set page's **‹** does the same for a set in the
+   current exercise. **Save** sends another `setDone` with a later `at`. The phone's set menu has
+   Remove set (`removeSet`, protocol 2) for a set that should not exist at all.
 7. **Change exercise**, on the review sheet, lists the supported exercises already in the current
    workout that have an open straight work set. Picking one logs the same count to that entry's next
    open straight work set, and the exercise list itself does not change. When no other supported
