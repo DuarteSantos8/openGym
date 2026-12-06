@@ -85,6 +85,7 @@ import { relativeSeries } from './lib/relative-strength.js'
 import { isBellEx, dbLoadOf, dbLoadFor, withDbLoad, entryDbLoad, currentDbLoad, isOneArm, dumbbellsOf, withDumbbells, ownsNoDumbbells, withNoDumbbells, presetWeights, cleanWeights, canHaveStack, stackOf, withStack, stackFromStep, parseWeightList } from './lib/dumbbells.js'
 import { nextStep } from './lib/weight-step.js'
 import { policyFor, profileRule, defaultIncrement, POLICIES_FOR, POLICY_NAME, POLICY_DESC, MAX_BW_SETS, MAX_TRIPLE_SETS, DENSITY_FLOOR, dupReps } from './lib/progression.js'
+import { layoffGapOf, LAYOFF_GAP_DEFAULT, LAYOFF_GAP_MIN, LAYOFF_GAP_MAX } from './lib/layoff.js'
 import { normalizeRepRange } from './lib/rep-range.js'
 import { isBackoff, backoffWeights } from './lib/backoff.js'
 import { isPyramid, normalizePyramid, normalizePyramidRest, normalizePyramidWeight, pyramidFromFlat, flatFromPyramid, pyramidLabel, PYRAMID_MAX, MAX_PYRAMID_SETS, PYRAMID_PRESETS } from './lib/pyramid.js'
@@ -2568,6 +2569,7 @@ function ProgressionFields({ ex, mode, c, setC, routine, unit, perSide, bw, fall
   const epleyEligible = mode === 'reps' && !isBw({ ...c, id: ex.id }) && (active === 'linear' || climbsRange(active))
   // What is typed is shown as typed, 0 for an emptied field included: shown as the default 90
   // instead, the field could not be emptied to type a new percentage.
+  const layoffGap = layoffGapOf(c)
   const deloadPercent = Math.round((c.deloadFactor != null && Number.isFinite(Number(c.deloadFactor)) ? Number(c.deloadFactor) : 0.9) * 100)
   const setRule = v => setC(x => {
     const next = { ...x, prog: v || undefined }
@@ -2642,6 +2644,20 @@ function ProgressionFields({ ex, mode, c, setC, routine, unit, perSide, bw, fall
           ? (preview ? t('Sets open at {0}. The first set goes up when every set reaches its reps, and the rest follow it.', preview) : t('The first set goes up when every set reaches its reps, and the rest follow it.'))
           : t('All sets at the same weight.')}
       </div>
+    </>}
+    {/* Lighter after a break (lib/layoff.js): off by default and written only when on. Loaded
+        rep work with a rule; bodyweight and timed work have no weight to take off. */}
+    {mode === 'reps' && active !== 'off' && !weightless && freestyle !== 'add' && <>
+      <div className="sect-b" style={{ marginBottom: layoffGap ? 8 : 18 }}>
+        <Row icon="calendar" iconTint="var(--acc)" title={t('Lighter after a break')}
+          subtitle={layoffGap ? t('More than {0} days away: the next session starts at 95% of last time, 90% after twice that, 80% after four times.', layoffGap) : t('Start lighter when it has been a while since you last did this.')}>
+          <Switch checked={!!layoffGap} onChange={v => setC(x => ({ ...x, layoff: v ? { gapDays: LAYOFF_GAP_DEFAULT } : undefined }))} />
+        </Row>
+      </div>
+      {!!layoffGap && <div className="row cfgrow" style={{ marginBottom: 18 }}>
+        <Stepper label={t('Days away before it starts lighter')} value={c.layoff.gapDays ?? LAYOFF_GAP_DEFAULT} step={1} min={LAYOFF_GAP_MIN} max={LAYOFF_GAP_MAX} decimal={false}
+          onChange={v => setC(x => ({ ...x, layoff: { gapDays: v } }))} />
+      </div>}
     </>}
   </>
 }
@@ -2817,6 +2833,8 @@ function ExConfig({ ex, existing, onSave, onDelete, onReplace, close, routine, i
       const deloadFactor = Math.max(0.5, Math.min(0.95, Number(c.deloadFactor) || 0.9))
       if (deloadFactor !== 0.9) prog.deloadFactor = deloadFactor
     }
+    // Lighter after a break (lib/layoff.js): only when on, the gap kept in range.
+    if (mode === 'reps' && !bw && activePolicy !== 'off' && layoffGapOf(c) != null) prog.layoff = { gapDays: layoffGapOf(c) }
     // Shorter rests: the floor, only when it is not the default.
     if (mode === 'reps' && activePolicy === 'density') {
       const restMin = Math.max(15, Math.min(600, Math.round(Number(c.restMin)) || DENSITY_FLOOR))

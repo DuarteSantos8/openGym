@@ -5904,4 +5904,9 @@ export default {
   "Water deleted": "Víz törölve",
   "Daily check-in and recovery tips.": "Napi bejelentkezés és regenerációs tippek.",
   "Plus weigh-ins, measurements, photos and the daily check-in.": "Plusz mérések, testméretek, fotók és a napi bejelentkezés.",
+  "Lighter after a break": "Könnyebben szünet után",
+  "Start lighter when it has been a while since you last did this.": "Kezdj könnyebben, ha már egy ideje nem csináltad.",
+  "More than {0} days away: the next session starts at 95% of last time, 90% after twice that, 80% after four times.": "Több mint {0} nap kihagyás után a következő edzés a legutóbbi 95%-ával indul, kétszer ennyi után 90%-kal, négyszer ennyi után 80%-kal.",
+  "Days away before it starts lighter": "Kihagyott napok a könnyítés előtt",
+  "{0} days since you last did this, so {1}% of last time: {2} {3}.": "{0} nap telt el a legutóbbi óta, ezért a legutóbbi {1}%-a: {2} {3}.",
 }

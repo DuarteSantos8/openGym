@@ -5867,4 +5867,9 @@ export default {
   "Water deleted": "Voda smazána",
   "Daily check-in and recovery tips.": "Denní check-in a tipy k regeneraci.",
   "Plus weigh-ins, measurements, photos and the daily check-in.": "Navíc vážení, míry, fotky a denní check-in.",
+  "Lighter after a break": "Lehčeji po pauze",
+  "Start lighter when it has been a while since you last did this.": "Začni lehčeji, když už je to nějaká doba, co jsi tohle cvičil.",
+  "More than {0} days away: the next session starts at 95% of last time, 90% after twice that, 80% after four times.": "Po více než {0} dnech: další trénink začne na 95 % minulé váhy, po dvojnásobku na 90 %, po čtyřnásobku na 80 %.",
+  "Days away before it starts lighter": "Dny pauzy, než se uleví",
+  "{0} days since you last did this, so {1}% of last time: {2} {3}.": "Od posledního tréninku uběhlo {0} dní, takže {1} % minulé váhy: {2} {3}.",
 }

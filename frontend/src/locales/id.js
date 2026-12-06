@@ -5866,4 +5866,9 @@ export default {
   "Water deleted": "Air dihapus",
   "Daily check-in and recovery tips.": "Check-in harian dan tips pemulihan.",
   "Plus weigh-ins, measurements, photos and the daily check-in.": "Ditambah penimbangan berat badan, ukuran tubuh, foto progres, dan check-in harian.",
+  "Lighter after a break": "Lebih ringan setelah jeda",
+  "Start lighter when it has been a while since you last did this.": "Mulai lebih ringan jika sudah lama sejak terakhir kali melakukannya.",
+  "More than {0} days away: the next session starts at 95% of last time, 90% after twice that, 80% after four times.": "Lebih dari {0} hari absen: sesi berikutnya dimulai dari 95% beban terakhir, 90% setelah dua kali lipatnya, 80% setelah empat kali lipatnya.",
+  "Days away before it starts lighter": "Hari absen sebelum diringankan",
+  "{0} days since you last did this, so {1}% of last time: {2} {3}.": "{0} hari sejak terakhir kali, jadi {1}% dari sebelumnya: {2} {3}.",
 };

@@ -5894,4 +5894,9 @@ export default {
   "Water deleted": "水已刪除",
   "Daily check-in and recovery tips.": "每日打卡和恢復提示。",
   "Plus weigh-ins, measurements, photos and the daily check-in.": "再加上體重紀錄、身體測量、照片和每日打卡。",
+  "Lighter after a break": "休息後減輕重量",
+  "Start lighter when it has been a while since you last did this.": "距離上次做這個動作已有一段時間時，從較輕的重量開始。",
+  "More than {0} days away: the next session starts at 95% of last time, 90% after twice that, 80% after four times.": "超過 {0} 天沒做：下次從上次的 95% 開始，超過兩倍時間從 90% 開始，超過四倍從 80% 開始。",
+  "Days away before it starts lighter": "休息幾天後開始減輕",
+  "{0} days since you last did this, so {1}% of last time: {2} {3}.": "距離上次已 {0} 天，所以用上次的 {1}%：{2} {3}。",
 }

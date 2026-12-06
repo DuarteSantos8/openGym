@@ -5901,4 +5901,9 @@ export default {
   "Water deleted": "물 삭제됨",
   "Daily check-in and recovery tips.": "데일리 체크인과 회복 팁.",
   "Plus weigh-ins, measurements, photos and the daily check-in.": "여기에 체중 기록, 신체 치수, 사진, 데일리 체크인까지.",
+  "Lighter after a break": "쉬고 난 뒤 가볍게",
+  "Start lighter when it has been a while since you last did this.": "마지막으로 한 지 오래됐다면 더 가볍게 시작합니다.",
+  "More than {0} days away: the next session starts at 95% of last time, 90% after twice that, 80% after four times.": "{0}일 넘게 쉬면 다음 세션은 지난번의 95%로, 그 두 배가 지나면 90%로, 네 배가 지나면 80%로 시작합니다.",
+  "Days away before it starts lighter": "가볍게 시작하기까지 쉰 일수",
+  "{0} days since you last did this, so {1}% of last time: {2} {3}.": "마지막으로 한 지 {0}일이 지나 지난번의 {1}%: {2} {3}.",
 }

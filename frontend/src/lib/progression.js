@@ -16,7 +16,7 @@
 //   · fewer sets than prescribed                       → miss
 // So a session that fell apart can never advance the load as though it had succeeded.
 
-import { modeOf, repStep, rerampWarmups, isBw, isPerSide, entryExcluded, entryRoutineId, lastAcrossRoutines } from './history.js'
+import { modeOf, repStep, rerampWarmups, isBw, isPerSide, entryExcluded, entryRoutineId, lastAcrossRoutines, barFloor } from './history.js'
 import { EXIDX, isAssisted, isLoadedEq, defaultIncrement } from './exercises.js'
 import { isWarmupRow, isSideSet, syncSideAggregate, makeSideSet } from './workout-model.js'
 import { normalizeRepRange } from './rep-range.js'
@@ -25,6 +25,7 @@ import { gymSplitView } from './gym-split.js'
 import { isPyramid } from './pyramid.js'
 import { backoffAt } from './backoff.js'
 import { ownedWeightsFor, ownedKindFor, ownedUp, ownedDeload, ownedAround } from './dumbbells.js'
+import { layoffGapOf, layoffFactor, daysBetween, localToday } from './layoff.js'
 
 export const POLICIES = ['off', 'linear', 'greyskull', 'double', 'steady', 'triple', 'undulating', 'density', 'ladder', 'time']
 
@@ -524,7 +525,44 @@ export function densityRestOf(S, cfg) {
  * planned sessions from the last session, in which case the rows keep last time's (see
  * startsFromLast in session-start.js).
  */
-export function nextPrescription(S, cfg, routine) {
+export function nextPrescription(S, cfg, routine, { today } = {}) {
+  return withLayoff(S, cfg, routine, policyPrescription(S, cfg, routine), today)
+}
+
+// After a break (lib/layoff.js, `cfg.layoff`), a loaded lift starts from the last weight it was
+// lifted at, scaled down by how long it has been, and holds there: a raise earned three weeks ago
+// is not taken. A policy's own lighter number (a deload) stands. Bodyweight work, timed holds and
+// assistance machines are left to their policy. `today` is the session's day: the workout in
+// progress, else the local date.
+function withLayoff(S, cfg, routine, out, today) {
+  const gap = layoffGapOf(cfg)
+  if (!gap || !out || out.kind === 'off' || out.kind === 'first') return out
+  S = gymSplitView(S, cfg?.id)
+  const mode = modeOf(cfg)
+  if (mode !== 'reps' || isAssisted(cfg)) return out
+  const last = sessionsFor(S, cfg.id, cfg, routine?.id).filter(s => s.mode === mode).at(-1)
+  if (!last || !(last.weight > 0)) return out
+  const days = daysBetween(last.d, today || S.active?.d || localToday())
+  const factor = layoffFactor(days, gap)
+  if (factor >= 1) return out
+  const owned = ownedWeightsFor(S, cfg)
+  const inc = weightIncrement(cfg, S.unit || 'kg')
+  const floor = barFloor(S, cfg.id)
+  const scaled = owned ? ownedDeload(owned, last.weight, factor) : snapWeight(last.weight * factor, inc)
+  const weight = Math.max(floor, owned ? scaled : Math.max(inc, scaled))
+  if (!(weight < last.weight)) return out
+  if (out.weight != null && out.weight <= weight) return out
+  const unit = S.unit || 'kg'
+  return {
+    ...out,
+    kind: out.kind === 'up' ? 'hold' : out.kind,
+    weight,
+    layoff: { days, factor },
+    why: ['{0} days since you last did this, so {1}% of last time: {2} {3}.', days, Math.round(factor * 100), weight, unit]
+  }
+}
+
+function policyPrescription(S, cfg, routine) {
   // An exercise kept per gym (#988, lib/gym-split.js) progresses from this gym's (or brand's)
   // sessions only: 15 kg on one cable stack says nothing about the next weight on another.
   S = gymSplitView(S, cfg?.id)

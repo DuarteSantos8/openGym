@@ -5956,4 +5956,9 @@ export default {
   "Water deleted": "تم حذف الماء",
   "Daily check-in and recovery tips.": "تسجيل الحالة اليومي ونصائح التعافي.",
   "Plus weigh-ins, measurements, photos and the daily check-in.": "بالإضافة إلى قياسات الوزن والمقاسات والصور وتسجيل الحالة اليومي.",
+  "Lighter after a break": "أخف بعد الانقطاع",
+  "Start lighter when it has been a while since you last did this.": "ابدأ بوزن أخف إذا مرّ وقت طويل منذ آخر مرة أديت فيها هذا التمرين.",
+  "More than {0} days away: the next session starts at 95% of last time, 90% after twice that, 80% after four times.": "بعد أكثر من {0} يومًا: تبدأ الجلسة التالية بـ 95% من المرة السابقة، و90% بعد ضعف ذلك، و80% بعد أربعة أضعافه.",
+  "Days away before it starts lighter": "أيام الانقطاع قبل التخفيف",
+  "{0} days since you last did this, so {1}% of last time: {2} {3}.": "مرّ {0} يومًا منذ آخر مرة، لذا {1}% من المرة السابقة: {2} {3}.",
 }

@@ -5892,4 +5892,9 @@ export default {
   "Water deleted": "Vanduo ištrintas",
   "Daily check-in and recovery tips.": "Kasdienis pasižymėjimas ir atsigavimo patarimai.",
   "Plus weigh-ins, measurements, photos and the daily check-in.": "Taip pat svorio matavimai, kūno matmenys, nuotraukos ir kasdienis pasižymėjimas.",
+  "Lighter after a break": "Lengviau po pertraukos",
+  "Start lighter when it has been a while since you last did this.": "Pradėk lengviau, jei praėjo nemažai laiko nuo paskutinio karto.",
+  "More than {0} days away: the next session starts at 95% of last time, 90% after twice that, 80% after four times.": "Daugiau nei {0} d. pertrauka: kita treniruotė prasideda nuo 95 % ankstesnio svorio, po dvigubai ilgesnės nuo 90 %, po keturgubai ilgesnės nuo 80 %.",
+  "Days away before it starts lighter": "Pertraukos dienos iki palengvinimo",
+  "{0} days since you last did this, so {1}% of last time: {2} {3}.": "Nuo paskutinio karto praėjo {0} d., todėl {1} % ankstesnio svorio: {2} {3}.",
 }

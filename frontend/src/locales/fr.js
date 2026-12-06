@@ -5901,4 +5901,9 @@ export default {
   "Water deleted": "Eau supprimée",
   "Daily check-in and recovery tips.": "Point du jour et conseils de récupération.",
   "Plus weigh-ins, measurements, photos and the daily check-in.": "Plus les pesées, les mesures, les photos et le point du jour.",
+  "Lighter after a break": "Plus léger après une pause",
+  "Start lighter when it has been a while since you last did this.": "Reprendre plus léger quand ça fait un moment que tu ne l’as pas fait.",
+  "More than {0} days away: the next session starts at 95% of last time, 90% after twice that, 80% after four times.": "Plus de {0} jours d’absence : la séance suivante démarre à 95 % de la dernière fois, 90 % après le double, 80 % après le quadruple.",
+  "Days away before it starts lighter": "Jours d’absence avant d’alléger",
+  "{0} days since you last did this, so {1}% of last time: {2} {3}.": "{0} jours depuis la dernière fois, donc {1} % de la dernière charge : {2} {3}.",
 }

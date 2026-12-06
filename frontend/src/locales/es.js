@@ -5901,4 +5901,9 @@ export default {
   "Water deleted": "Agua eliminada",
   "Daily check-in and recovery tips.": "Chequeo diario y consejos de recuperación.",
   "Plus weigh-ins, measurements, photos and the daily check-in.": "Además pesajes, medidas, fotos y el chequeo diario.",
+  "Lighter after a break": "Más ligero tras un descanso",
+  "Start lighter when it has been a while since you last did this.": "Empieza más ligero cuando haga tiempo que no lo haces.",
+  "More than {0} days away: the next session starts at 95% of last time, 90% after twice that, 80% after four times.": "Más de {0} días sin hacerlo: la siguiente sesión empieza al 95% de la última vez, al 90% tras el doble y al 80% tras el cuádruple.",
+  "Days away before it starts lighter": "Días sin hacerlo antes de aligerar",
+  "{0} days since you last did this, so {1}% of last time: {2} {3}.": "{0} días desde la última vez, así que el {1}% de entonces: {2} {3}.",
 }

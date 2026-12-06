@@ -5980,4 +5980,9 @@ export default {
   "Water deleted": "জল মুছে ফেলা হয়েছে",
   "Daily check-in and recovery tips.": "দৈনিক চেক-ইন আর রিকভারি টিপস।",
   "Plus weigh-ins, measurements, photos and the daily check-in.": "সাথে ওজন মাপা, মাপ, ছবি আর দৈনিক চেক-ইন।",
+  "Lighter after a break": "বিরতির পরে হালকা",
+  "Start lighter when it has been a while since you last did this.": "শেষবার এটি করার পর অনেকদিন হয়ে গেলে হালকা দিয়ে শুরু করুন।",
+  "More than {0} days away: the next session starts at 95% of last time, 90% after twice that, 80% after four times.": "{0} দিনের বেশি বিরতি: পরের সেশন শুরু হবে আগের বারের 95% দিয়ে, তার দ্বিগুণ সময় পরে 90%, চারগুণ পরে 80%।",
+  "Days away before it starts lighter": "কত দিন পর হালকা হবে",
+  "{0} days since you last did this, so {1}% of last time: {2} {3}.": "শেষবারের পর {0} দিন কেটেছে, তাই আগের বারের {1}%: {2} {3}।",
 }

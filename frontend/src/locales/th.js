@@ -5912,4 +5912,9 @@ export default {
   "Water deleted": "ลบน้ำแล้ว",
   "Daily check-in and recovery tips.": "เช็กอินรายวันและเคล็ดลับการฟื้นตัว",
   "Plus weigh-ins, measurements, photos and the daily check-in.": "เพิ่มบันทึกน้ำหนัก การวัดสัดส่วน รูป และเช็กอินรายวัน",
+  "Lighter after a break": "เบาลงหลังหยุดพัก",
+  "Start lighter when it has been a while since you last did this.": "เริ่มให้เบาลงเมื่อไม่ได้ทำท่านี้มาสักพัก",
+  "More than {0} days away: the next session starts at 95% of last time, 90% after twice that, 80% after four times.": "หยุดไปนานกว่า {0} วัน: ครั้งถัดไปเริ่มที่ 95% ของครั้งก่อน หยุดนานสองเท่าเริ่มที่ 90% สี่เท่าเริ่มที่ 80%",
+  "Days away before it starts lighter": "จำนวนวันที่หยุดก่อนเริ่มเบาลง",
+  "{0} days since you last did this, so {1}% of last time: {2} {3}.": "ผ่านไป {0} วันนับจากครั้งก่อน จึงใช้ {1}% ของครั้งก่อน: {2} {3}",
 }

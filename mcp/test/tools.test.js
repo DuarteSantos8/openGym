@@ -1059,6 +1059,15 @@ describe('preview_session', () => {
     expect(e.planned.summary).toBe('3–5 × 8–12 · 50 kg')
   })
 
+  test('a layoff starts the preview lighter and says why', () => {
+    const lifted = { id: '0025', target: { sets: 3, reps: 8, weight: 100 }, sets: [8, 8, 8].map(r => ({ w: 100, r, done: true })) }
+    only({ id: '0025', sets: 3, reps: 8, weight: 100, layoff: { gapDays: 10 } }, { workouts: [{ id: 'old', d: '2026-06-01', entries: [lifted] }] })
+    const e = call('preview_session').exercises[0]
+    expect(e.prescription).toMatchObject({ kind: 'hold', weight: 80, layoff: { days: 56, factor: 0.8 } })
+    expect(e.prescription.why).toBe('56 days since you last did this, so 80% of last time: 80 kg.')
+    expect(call('get_routine', { routine_id: 'r-preview' }).exercises[0].layoff_gap_days).toBe(10)
+  })
+
   test('defaults to the routine scheduled for today', () => {
     only({ id: '0025', sets: 3, reps: 8, weight: 50 })
     const r = call('preview_session')

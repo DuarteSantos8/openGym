@@ -4405,5 +4405,10 @@ export const PT_BR_OVERRIDES = {
   'Back to programmes': 'Voltar aos programas',
   "Daily check-in and recovery tips.": "Check-in diário e dicas de recuperação.",
   "Plus weigh-ins, measurements, photos and the daily check-in.": "Mais pesagens, medidas, fotos e o check-in diário.",
+  "Lighter after a break": "Mais leve depois de uma pausa",
+  "Start lighter when it has been a while since you last did this.": "Começar mais leve quando já faz um tempo desde a última vez.",
+  "More than {0} days away: the next session starts at 95% of last time, 90% after twice that, 80% after four times.": "Mais de {0} dias sem fazer: a próxima sessão começa com 95% da última vez, 90% depois do dobro e 80% depois do quádruplo.",
+  "Days away before it starts lighter": "Dias sem fazer antes de aliviar",
+  "{0} days since you last did this, so {1}% of last time: {2} {3}.": "{0} dias desde a última vez, então {1}% da última carga: {2} {3}.",
 }
 export default { ...pt, ...PT_BR_OVERRIDES }

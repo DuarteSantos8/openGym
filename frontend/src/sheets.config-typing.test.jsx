@@ -89,6 +89,30 @@ describe('exercise settings: typing into a field with a minimum', () => {
     act(() => save(host))
     expect(onSave.mock.calls[0][0].deloadFactor).toBe(0.85)
   })
+
+  it('saves the layoff reduction only when switched on, with the gap typed', () => {
+    const toggle = host => host.querySelector('[aria-label="Lighter after a break"]')
+    const off = renderConfig({ prog: 'linear' })
+    expect(toggle(off.host)).toBeTruthy()
+    act(() => save(off.host))
+    expect('layoff' in off.onSave.mock.calls[0][0]).toBe(false)
+
+    const on = renderConfig({ prog: 'linear' })
+    act(() => toggle(on.host).click())
+    const gap = field(on.host, 'Days away before it starts lighter')
+    expect(gap.value).toBe('10')
+    act(() => type(gap, '14'))
+    act(() => save(on.host))
+    expect(on.onSave.mock.calls[0][0].layoff).toEqual({ gapDays: 14 })
+  })
+
+  it('keeps a saved layoff gap, and drops it when switched off', () => {
+    const { host, onSave } = renderConfig({ prog: 'linear', layoff: { gapDays: 21 } })
+    expect(field(host, 'Days away before it starts lighter').value).toBe('21')
+    act(() => host.querySelector('[aria-label="Lighter after a break"]').click())
+    act(() => save(host))
+    expect('layoff' in onSave.mock.calls[0][0]).toBe(false)
+  })
 })
 
 // QA 1.3.9: a timed bodyweight hold showed "Weight (kg)" and "Added (kg)", two fields bound to

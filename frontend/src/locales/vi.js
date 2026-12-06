@@ -5867,4 +5867,9 @@ export default {
   "Water deleted": "Đã xóa nước",
   "Daily check-in and recovery tips.": "Check-in hằng ngày và mẹo phục hồi.",
   "Plus weigh-ins, measurements, photos and the daily check-in.": "Thêm cân nặng, số đo, ảnh và check-in hằng ngày.",
+  "Lighter after a break": "Nhẹ hơn sau thời gian nghỉ",
+  "Start lighter when it has been a while since you last did this.": "Bắt đầu nhẹ hơn khi đã lâu bạn chưa tập bài này.",
+  "More than {0} days away: the next session starts at 95% of last time, 90% after twice that, 80% after four times.": "Nghỉ hơn {0} ngày: buổi sau bắt đầu ở 95% lần trước, 90% sau gấp đôi thời gian đó, 80% sau gấp bốn.",
+  "Days away before it starts lighter": "Số ngày nghỉ trước khi giảm tạ",
+  "{0} days since you last did this, so {1}% of last time: {2} {3}.": "Đã {0} ngày kể từ lần trước, nên dùng {1}% lần trước: {2} {3}.",
 };

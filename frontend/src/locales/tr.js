@@ -5901,4 +5901,9 @@ export default {
   "Water deleted": "Su silindi",
   "Daily check-in and recovery tips.": "Günlük yoklama ve toparlanma ipuçları.",
   "Plus weigh-ins, measurements, photos and the daily check-in.": "Artı tartımlar, ölçüler, fotoğraflar ve günlük yoklama.",
+  "Lighter after a break": "Aradan sonra daha hafif",
+  "Start lighter when it has been a while since you last did this.": "Bu hareketi bir süredir yapmadıysan daha hafif başla.",
+  "More than {0} days away: the next session starts at 95% of last time, 90% after twice that, 80% after four times.": "{0} günden uzun ara: sonraki antrenman son seferin %95’iyle başlar, bunun iki katından sonra %90, dört katından sonra %80.",
+  "Days away before it starts lighter": "Hafiflemeden önceki ara günleri",
+  "{0} days since you last did this, so {1}% of last time: {2} {3}.": "Son seferden bu yana {0} gün geçti, bu yüzden son seferin %{1}’i: {2} {3}.",
 }

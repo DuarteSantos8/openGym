@@ -5867,4 +5867,9 @@ export default {
   "Water deleted": "آب حذف شد",
   "Daily check-in and recovery tips.": "ثبت حال روزانه و نکته‌های ریکاوری.",
   "Plus weigh-ins, measurements, photos and the daily check-in.": "به‌علاوه وزن‌کشی‌ها، اندازه‌ها، عکس‌ها و ثبت حال روزانه.",
+  "Lighter after a break": "سبک‌تر بعد از وقفه",
+  "Start lighter when it has been a while since you last did this.": "وقتی مدتی از آخرین بار گذشته است، سبک‌تر شروع کن.",
+  "More than {0} days away: the next session starts at 95% of last time, 90% after twice that, 80% after four times.": "بیش از {0} روز دوری: جلسهٔ بعد با 95% دفعهٔ قبل شروع می‌شود، پس از دو برابر آن 90% و پس از چهار برابر 80%.",
+  "Days away before it starts lighter": "روزهای دوری پیش از سبک‌تر شدن",
+  "{0} days since you last did this, so {1}% of last time: {2} {3}.": "{0} روز از آخرین بار گذشته، پس {1}% دفعهٔ قبل: {2} {3}.",
 }

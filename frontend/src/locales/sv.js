@@ -5948,4 +5948,9 @@ export default {
   "Water deleted": "Vatten borttaget",
   "Daily check-in and recovery tips.": "Daglig incheckning och återhämtningstips.",
   "Plus weigh-ins, measurements, photos and the daily check-in.": "Plus vägningar, mått, foton och daglig incheckning.",
+  "Lighter after a break": "Lättare efter ett uppehåll",
+  "Start lighter when it has been a while since you last did this.": "Börja lättare när det var ett tag sedan du gjorde den.",
+  "More than {0} days away: the next session starts at 95% of last time, 90% after twice that, 80% after four times.": "Mer än {0} dagar borta: nästa pass börjar på 95% av förra gången, 90% efter dubbelt så länge, 80% efter fyra gånger så länge.",
+  "Days away before it starts lighter": "Dagar borta innan det blir lättare",
+  "{0} days since you last did this, so {1}% of last time: {2} {3}.": "{0} dagar sedan du sist gjorde den, så {1}% av förra gången: {2} {3}.",
 }

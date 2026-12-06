@@ -5905,4 +5905,9 @@ export default {
   "Water deleted": "Вода удалена",
   "Daily check-in and recovery tips.": "Ежедневная отметка и подсказки о восстановлении.",
   "Plus weigh-ins, measurements, photos and the daily check-in.": "Плюс взвешивания, замеры, фото и ежедневная отметка.",
+  "Lighter after a break": "Легче после перерыва",
+  "Start lighter when it has been a while since you last did this.": "Начинать легче, если вы давно не делали это упражнение.",
+  "More than {0} days away: the next session starts at 95% of last time, 90% after twice that, 80% after four times.": "Перерыв больше {0} дн.: следующая тренировка начнётся с 95% прошлого веса, после вдвое большего перерыва с 90%, после вчетверо большего с 80%.",
+  "Days away before it starts lighter": "Дней перерыва до облегчения",
+  "{0} days since you last did this, so {1}% of last time: {2} {3}.": "С прошлого раза прошло {0} дн., поэтому {1}% прошлого веса: {2} {3}.",
 }

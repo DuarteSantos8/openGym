@@ -100,6 +100,13 @@ describe('what survives a shared plan', () => {
     expect('deloadFactor' in roundTrip({ deloadFactor: 0.9 })).toBe(false)
   })
 
+  it('carries the layoff reduction only when on, with its gap in range', () => {
+    expect(roundTrip({ layoff: { gapDays: 14 } }).layoff).toEqual({ gapDays: 14 })
+    expect(roundTrip({ layoff: { gapDays: 900 } }).layoff).toEqual({ gapDays: 60 })
+    expect('layoff' in roundTrip({})).toBe(false)
+    expect('layoff' in roundTrip({ layoff: null })).toBe(false)
+  })
+
   it('carries progression exclusion on a routine through export and merge', () => {
     const source = stateWith({})
     source.routines[0].excludeFromProgression = true
