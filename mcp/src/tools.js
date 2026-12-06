@@ -25,6 +25,7 @@ import { programmesOf, programmeStatus, programmeRoutineIds } from '../../fronte
 import { readingsOf, dailyModeOf } from '../../frontend/src/lib/weigh-ins.js'
 import { setVideosOf, setVideoCount } from '../../frontend/src/lib/set-videos.js'
 import { MEASUREMENT_FIELDS, MEASUREMENT_KEYS, builtinUnit, normalizeMeasurementsState, sameMeasurementKind } from '../../frontend/src/lib/measurements.js'
+import { ownBackupConfig } from '../../frontend/src/lib/routine-backups.js'
 import { t } from './i18n.js'
 
 /* ---------- helpers ---------- */
@@ -149,6 +150,60 @@ export const listRoutines = {
   }
 }
 
+// `planView` returns the snake_case plan view that `get_routine` reports for one slot. It leaves
+// out the position and the superset fields.
+function planView(S, cfg, r) {
+  const ex = exerciseOf(cfg.id, S)
+  const mode = modeOf(cfg)
+  return {
+    id: cfg.id,
+    name: ex.n,
+    body_part: ex.bp || null,
+    mode,
+    sets: cfg.sets || 1,
+    reps: mode === 'reps' ? (cfg.reps || 0) : undefined,
+    reps_min: mode === 'reps' && cfg.repsMin != null ? cfg.repsMin : undefined,
+    reps_max: mode === 'reps' && cfg.repsMax != null ? cfg.repsMax : undefined,
+    // Pyramid sets: one rep target per set, in order; 'max' is as many reps as possible.
+    pyramid: mode === 'reps' && Array.isArray(cfg.pyramid) && cfg.pyramid.length ? cfg.pyramid : undefined,
+    // Each pyramid set's own rest in seconds, 0 meaning the exercise's rest.
+    pyramid_rest_sec: mode === 'reps' && Array.isArray(cfg.pyramid) && cfg.pyramid.length && Array.isArray(cfg.pyramidRest) && cfg.pyramidRest.length ? cfg.pyramidRest : undefined,
+    // Each pyramid set's own planned weight (#445), 0 meaning it starts from that set last time.
+    pyramid_weight: mode === 'reps' && Array.isArray(cfg.pyramid) && cfg.pyramid.length && Array.isArray(cfg.pyramidWeight) && cfg.pyramidWeight.length ? cfg.pyramidWeight : undefined,
+    sec: mode === 'time' ? (cfg.sec || 0) : undefined,
+    min: mode === 'cardio' ? (cfg.min || 0) : undefined,
+    minutes: mode === 'cardio' ? (cfg.min || 0) : undefined,
+    // The editor treats an unset/zero speed as its 8 km/h default. Report that effective target
+    // so it agrees with the summary and the session the app opens.
+    speed: mode === 'cardio' ? (cfg.speed || 8) : undefined,
+    speed_unit: mode === 'cardio' ? 'kmh' : undefined,
+    incline: mode === 'cardio' && cfg.incline != null ? cfg.incline : undefined,
+    weight: cfg.weight != null ? cfg.weight : undefined,
+    increment: cfg.inc != null ? cfg.inc : undefined,
+    deload_factor: cfg.deloadFactor != null ? cfg.deloadFactor : undefined,
+    // The exercise's own rest (issue #10). Absent means it inherits the global rest
+    // timer; a superset rests once, taking the longest its members ask for.
+    rest_sec: cfg.restSec > 0 ? cfg.restSec : undefined,
+    policy: policyFor(cfg, r, mode, profileRule(S)),
+    policy_override: cfg.prog || null,
+    summary: exLine(cfg, S.unit || 'kg')
+  }
+}
+
+// `backupView` returns the view of one backup of a slot. When own is null, `backupView` passes
+// the slot cfg to `planView`, so the backup shares the slot plan and mode. Then it overwrites
+// id, name, and body_part with the backup values. The object never holds a nested plan property.
+function backupView(S, cfg, subId, r) {
+  const own = ownBackupConfig(cfg, subId)
+  const ex = exerciseOf(subId, S)
+  return {
+    ...planView(S, own ? { ...own, id: subId } : cfg, r),
+    id: subId,
+    name: ex.n,
+    body_part: ex.bp || null
+  }
+}
+
 /** get_routine — the full exercise list for one routine, including set/rep targets. */
 export const getRoutine = {
   name: 'get_routine',
@@ -170,45 +225,13 @@ export const getRoutine = {
       // Cardio speed stored in a routine is always canonical km/h.
       speed_unit: 'kmh',
       revision: typeof S._rev === 'number' ? S._rev : null,
-      exercises: (r.ex || []).map((cfg, i) => {
-        const ex = exerciseOf(cfg.id, S)
-        const mode = modeOf(cfg)
-        return {
-          position: i + 1,
-          id: cfg.id,
-          name: ex.n,
-          body_part: ex.bp || null,
-          mode,
-          sets: cfg.sets || 1,
-          reps: mode === 'reps' ? (cfg.reps || 0) : undefined,
-          reps_min: mode === 'reps' && cfg.repsMin != null ? cfg.repsMin : undefined,
-          reps_max: mode === 'reps' && cfg.repsMax != null ? cfg.repsMax : undefined,
-          // Pyramid sets: one rep target per set, in order; 'max' is as many reps as possible.
-          pyramid: mode === 'reps' && Array.isArray(cfg.pyramid) && cfg.pyramid.length ? cfg.pyramid : undefined,
-          // Each pyramid set's own rest in seconds, 0 meaning the exercise's rest.
-          pyramid_rest_sec: mode === 'reps' && Array.isArray(cfg.pyramid) && cfg.pyramid.length && Array.isArray(cfg.pyramidRest) && cfg.pyramidRest.length ? cfg.pyramidRest : undefined,
-          // Each pyramid set's own planned weight (#445), 0 meaning it starts from that set last time.
-          pyramid_weight: mode === 'reps' && Array.isArray(cfg.pyramid) && cfg.pyramid.length && Array.isArray(cfg.pyramidWeight) && cfg.pyramidWeight.length ? cfg.pyramidWeight : undefined,
-          sec: mode === 'time' ? (cfg.sec || 0) : undefined,
-          min: mode === 'cardio' ? (cfg.min || 0) : undefined,
-          minutes: mode === 'cardio' ? (cfg.min || 0) : undefined,
-          // The editor treats an unset/zero speed as its 8 km/h default. Report that effective target
-          // so it agrees with the summary and the session the app opens.
-          speed: mode === 'cardio' ? (cfg.speed || 8) : undefined,
-          speed_unit: mode === 'cardio' ? 'kmh' : undefined,
-          incline: mode === 'cardio' && cfg.incline != null ? cfg.incline : undefined,
-          weight: cfg.weight != null ? cfg.weight : undefined,
-          increment: cfg.inc != null ? cfg.inc : undefined,
-          deload_factor: cfg.deloadFactor != null ? cfg.deloadFactor : undefined,
-          // The exercise's own rest (issue #10). Absent means it inherits the global rest
-          // timer; a superset rests once, taking the longest its members ask for.
-          rest_sec: cfg.restSec > 0 ? cfg.restSec : undefined,
-          policy: policyFor(cfg, r, mode, profileRule(S)),
-          policy_override: cfg.prog || null,
-          superset_group: cfg.sg || null,
-          summary: exLine(cfg, S.unit || 'kg')
-        }
-      })
+      exercises: (r.ex || []).map((cfg, i) => ({
+        position: i + 1,
+        superset_group: cfg.sg || null,
+        ...planView(S, cfg, r),
+        // Every slot reports a list, and a slot without backups reports an empty list.
+        backups: Array.isArray(cfg.subs) ? cfg.subs.map(subId => backupView(S, cfg, subId, r)) : []
+      }))
     }
   }
 }
