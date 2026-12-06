@@ -1,4 +1,5 @@
 import { describe, it, expect } from 'vitest'
+import { dropBrokenRows } from './backup-sane.js'
 import { buildSets } from './history.js'
 import { EXIDX } from './exercises.js'
 import { MUSCLES, musclesOf, sessionLoad, sessionLevels, loadOfWorkouts } from './muscles.js'
@@ -60,6 +61,21 @@ describe('sessionLoad', () => {
     expect(done[muscle]).toBeCloseTo(weight * 2.5)
     expect(planned[muscle]).toBeCloseTo(weight * 3)
     expect(loadOfWorkouts([{ entries }])).toEqual(done)
+  })
+
+  it('uses the restored entry target for tagged rows without duration and keeps explicit modes', () => {
+    const workout = { entries: [{
+      id: BENCH,
+      target: { mode: 'time' },
+      sets: [{ side: 'L', done: true }, { side: 'R', done: true }, { side: 'L', mode: 'distance', m: 20, done: true }],
+    }] }
+    const { state } = dropBrokenRows(JSON.parse(JSON.stringify({ workouts: [workout] })))
+    const muscle = top(BENCH)
+    const weight = musclesOf(EXIDX[BENCH])[muscle]
+    const { done, planned } = sessionLoad(state.workouts[0].entries)
+    expect(done[muscle]).toBeCloseTo(weight * 2)
+    expect(planned[muscle]).toBeCloseTo(weight * 2)
+    expect(loadOfWorkouts(state.workouts)).toEqual(done)
   })
 
   it('copes with no session at all', () => {
