@@ -26,6 +26,7 @@ import { copyRoutine, deleteRoutine, replaceSlotExercise } from '../lib/routines
 import { markEntryUndone } from '../lib/sync-merge.js'
 import { speedUnitOf } from '../lib/speed.js'
 import { POLICIES_FOR, POLICY_NAME, POLICY_DESC, profileRule } from '../lib/progression.js'
+import { PercentageProgramPanel } from '../components/PercentageProgramPanel.jsx'
 import BodyMap from '../components/BodyMap.jsx'
 import { loadOfRoutine, rankOf, MUSCLE_NAME } from '../lib/muscles.js'
 import { viewTarget, exUnitOf } from '../lib/ex-unit.js'
@@ -540,6 +541,20 @@ export default function RoutineEdit() {
         ? t('A deload routine opens at the numbers set here, so the progression above does not apply to it.') + ' ' + t('The next regular target continues from the last included workout.')
         : t(POLICY_DESC[r.prog || profileRule(S)] || POLICY_DESC.linear) + ' ' + t('Applies to every exercise in this routine that does not set its own rule.')}
     </div>
+
+    {(r.prog || profileRule(S)) === 'percentage' && !r.excludeFromProgression && (
+      <PercentageProgramPanel
+        routine={r}
+        unit={S.unit || 'kg'}
+        onApply={updated => {
+          update(s => {
+            const idx = s.routines.findIndex(x => x.id === id)
+            if (idx >= 0) s.routines[idx] = updated
+          })
+          toast(t('Percentage targets applied to routine.'))
+        }}
+      />
+    )}
 
     {missingCount > 0 && <div className="card" style={{ marginBottom: 16, borderColor: 'var(--orange)' }}>
       <div className="row" style={{ gap: 8, alignItems: 'center' }}>
