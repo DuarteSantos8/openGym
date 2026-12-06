@@ -44,6 +44,7 @@ function bodyWeight(S, weight, unit) {
 /** The date `n` days from `d` ('YYYY-MM-DD'), in local time. */
 export const shiftDay = (d, n) => { const x = new Date(d + 'T12:00:00'); x.setDate(x.getDate() + n); return `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, '0')}-${String(x.getDate()).padStart(2, '0')}` }
 const nextDay = d => shiftDay(d, 1)
+const NEED_DATE = 'pass the user\'s own date today, YYYY-MM-DD: this server does not know their time zone, and its own date may be a day off theirs'
 /** The last day that is not "in the future": `today`, or the day after when the caller's clock may
     be a time zone behind the person's (`exact: false`, a server that does not know theirs). */
 export const lastDay = (today, exact = true) => (isDate(today) ? (exact ? today : nextDay(today)) : null)
@@ -51,8 +52,8 @@ export const lastDay = (today, exact = true) => (isDate(today) ? (exact ? today 
 /**
  * A weigh-in into `S` (mutated). `input`: { weight, unit?, date?, time?, replace? }. `today` is the date
  * where the person is and `clock` the time there ('HH:MM'), or the caller's own with
- * `exact: false` when it does not know their time zone: then no time is guessed, and a date one
- * day ahead of the caller's is still taken as theirs. A later day is refused.
+ * `exact: false` when it does not know their time zone: then no time is guessed, the date has to
+ * be given, and one a day ahead of the caller's is still taken as theirs. A later day is refused.
  *
  * Said twice, a weigh-in is stored once: the same day and time corrects the reading, and without
  * a time the same weight on that day is that weigh-in again (`again: true`), not a second one.
@@ -64,7 +65,10 @@ export function logWeighIn(S, input, { today, clock = null, exact = true, now = 
   const problems = []
   const date = input?.date == null ? today : input.date
   const last = lastDay(today, exact)
-  if (!isDate(date)) problems.push({ field: 'date', problem: 'must be YYYY-MM-DD' })
+  // Without the person's time zone "today" is only the caller's own day, which around midnight is
+  // not theirs: the day is asked for instead of guessed.
+  if (input?.date == null && !exact) problems.push({ field: 'date', problem: NEED_DATE })
+  else if (!isDate(date)) problems.push({ field: 'date', problem: 'must be YYYY-MM-DD' })
   else if (last && date > last) problems.push({ field: 'date', problem: 'is in the future' })
   let time = null, inferred = null
   if (input?.time != null) {
@@ -256,7 +260,8 @@ export function createProgramme(S, input, { today, exact = true, now = Date.now(
     // backdated here. A caller that does not know their zone may be a day off either way.
     const first = isDate(today) ? (exact ? today : shiftDay(today, -1)) : null
     const last = lastDay(today, exact)
-    if (!isDate(startOn)) problems.push({ field: 'start_date', problem: 'must be YYYY-MM-DD' })
+    if (input.start_date == null && !exact) problems.push({ field: 'start_date', problem: NEED_DATE })
+    else if (!isDate(startOn)) problems.push({ field: 'start_date', problem: 'must be YYYY-MM-DD' })
     else if (last && startOn > last) problems.push({ field: 'start_date', problem: 'is in the future' })
     else if (first && startOn < first) problems.push({ field: 'start_date', problem: 'is in the past: a programme starts today (the app can move its start later)' })
   }

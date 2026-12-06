@@ -81,17 +81,19 @@ describe('logWeighIn, said twice or from a server in another time zone', () => {
   })
   it('does not take an imported reading for the same weigh-in', () => {
     const S = profile({ bodyweight: [{ d: TODAY, w: 80, t: 1, ins: [{ id: 'a', at: null, w: 80, t: 1, src: 'hc' }] }] })
-    expect(logWeighIn(S, { weight: 80 }, { today: TODAY, exact: false })).toMatchObject({ again: false, weighIn: { readings: 2 } })
+    expect(logWeighIn(S, { weight: 80, date: TODAY }, { today: TODAY, exact: false })).toMatchObject({ again: false, weighIn: { readings: 2 } })
   })
   it('without the person\'s time zone guesses no time and takes their tomorrow, but no later day', () => {
     const S = profile()
     // The server says Sunday; in Tokyo it is already Monday morning.
     const r = logWeighIn(S, { weight: 80, date: '2026-12-07' }, { today: TODAY, clock: '22:10', exact: false })
     expect(r.weighIn).toMatchObject({ date: '2026-12-07', time: null })
-    expect(logWeighIn(S, { weight: 80 }, { today: TODAY, clock: '22:10', exact: false }).weighIn).toMatchObject({ date: TODAY, time: null })
+    // No date and no zone: the server's Sunday is not known to be their day, so it is asked for.
+    expect(logWeighIn(S, { weight: 80 }, { today: TODAY, clock: '22:10', exact: false }).problems[0].field).toBe('date')
+    expect(logWeighIn(S, { weight: 80, date: TODAY }, { today: TODAY, clock: '22:10', exact: false }).weighIn).toMatchObject({ date: TODAY, time: null })
     expect(logWeighIn(S, { weight: 80, date: '2026-12-08' }, { today: TODAY, exact: false }).problems[0].field).toBe('date')
     // A time the caller passes is the person's own and is kept.
-    expect(logWeighIn(S, { weight: 82, time: '07:05' }, { today: TODAY, clock: '22:10', exact: false }).weighIn.time).toBe('07:05')
+    expect(logWeighIn(S, { weight: 82, date: TODAY, time: '07:05' }, { today: TODAY, clock: '22:10', exact: false }).weighIn.time).toBe('07:05')
   })
 })
 
@@ -299,6 +301,15 @@ describe('createProgramme', () => {
       expect(T.programmes).toBeUndefined()
     }
     expect(createProgramme(profile(), { name: 'A', weeks: 4, start: true }, { today: TODAY })).toMatchObject({ started: true, startedOn: TODAY })
+  })
+  it('asks for the date of a start when the person\'s zone is not known, and leaves pins alone', () => {
+    // A UTC server on Sunday; in Tokyo it is Monday. Starting "now" on the server's Sunday would
+    // clear a Sunday pin that a Monday start keeps.
+    const S = profile({ dayPlan: { [TODAY]: ['r2'] } })
+    const before = JSON.stringify(S)
+    expect(createProgramme(S, { name: 'A', weeks: 4, start: true }, { today: TODAY, exact: false }).problems[0].field).toBe('start_date')
+    expect(JSON.stringify(S)).toBe(before)
+    expect(createProgramme(S, { name: 'A', weeks: 4 }, { today: TODAY, exact: false })).toMatchObject({ started: false })
   })
   it('is never backdated: starting clears what the plan in force pinned from that day on', () => {
     for (const [start_date, opts, ok] of [

@@ -91,3 +91,21 @@ test('a correction whose reading was deleted in the meantime saves nothing', asy
   expect(puts[0].state.bodyweight[0].ins).toEqual([expect.objectContaining({ id: 'x', w: 80 })])
   expect(r).toMatchObject({ saved: false, problems: [{ field: 'replace' }] })
 })
+
+// The same Monday in Tokyo, reminders off: the server only has its own Sunday. A workout dated the
+// day after the server's is how it can tell the person is ahead.
+test('without a time zone, a workout dated tomorrow moves the summary\'s today to that day', () => {
+  const workouts = [{ id: 'w1', d: '2026-12-07', start: Date.parse('2026-12-06T21:00:00Z'), end: Date.parse('2026-12-06T22:00:00Z'), entries: [] }]
+  _seedStateForTests({ unit: 'kg', workouts })
+  const serverToday = personNow({}, NOW).today
+  const s = getTrainingSummaryTool.handler({ weeks: 1 }, { now: NOW })
+  if (serverToday === '2026-12-06') {
+    expect(s).toMatchObject({ today: '2026-12-07', today_from: 'latest workout date', totals: { sessions: 1, minutes: 60 } })
+    expect(s.by_week[0].days_trained).toEqual(['2026-12-07'])
+  } else {
+    // A test machine east of UTC is on Monday already: nothing to move.
+    expect(s).toMatchObject({ today: serverToday, today_from: 'server date', totals: { sessions: 1 } })
+  }
+  _seedStateForTests({ unit: 'kg', workouts: [] })
+  expect(getTrainingSummaryTool.handler({ weeks: 1 }, { now: NOW })).toMatchObject({ today: serverToday, today_from: 'server date' })
+})

@@ -295,10 +295,12 @@ describe.skipIf(!HAVE_API)('MCP over HTTP with scoped tokens', () => {
     try {
       expect((await client.listTools()).tools.map(t => t.name).sort()).toEqual(['get_bodyweight', 'log_bodyweight', 'set_weight_goal'])
       const before = stored(A)
-      const dry = await call(client, 'log_bodyweight', { weight: 81.4, dry_run: true })
+      // The profile says no time zone: without the user's date nothing is saved, and the answer asks for it.
+      expect(await call(client, 'log_bodyweight', { weight: 81.4 })).toMatchObject({ saved: false, problems: [{ field: 'date' }] })
+      const dry = await call(client, 'log_bodyweight', { weight: 81.4, date: '2026-10-19', dry_run: true })
       expect(dry).toMatchObject({ saved: false, dry_run: true, would_save: { weigh_in: { weight: 81.4, unit: 'kg' } } })
       expect(stored(A).bodyweight).toEqual(before.bodyweight)
-      const bad = await call(client, 'log_bodyweight', { weight: 5 })
+      const bad = await call(client, 'log_bodyweight', { weight: 5, date: '2026-10-19' })
       expect(bad).toMatchObject({ saved: false, problems: [{ field: 'weight' }] })
       const made = await call(client, 'log_bodyweight', { weight: 180, unit: 'lb', date: '2026-10-20', time: '07:30' })
       expect(made).toMatchObject({ saved: true, weigh_in: { date: '2026-10-20', time: '07:30', weight: 81.6, unit: 'kg', readings: 1 } })
@@ -355,7 +357,10 @@ describe.skipIf(!HAVE_API)('MCP over HTTP with scoped tokens', () => {
       expect(dry).toMatchObject({ saved: false, dry_run: true, would_save: { programme: { name: 'Winter block', weeks: 3 }, started: false } })
       expect(stored(A).programmes).toBeUndefined()
       expect(await call(client, 'create_programme', { name: 'Bad', weeks: [{ targets: [{ exercise_id: 'not-planned', pct_1rm: 70 }] }] })).toMatchObject({ saved: false, problems: [{ field: 'weeks[0].targets[0].exercise_id' }] })
-      const made = await call(client, 'create_programme', { name: 'Winter block', weeks, start: true })
+      // The profile says no time zone, so a start needs the user's own date.
+      expect(await call(client, 'create_programme', { name: 'Winter block', weeks, start: true })).toMatchObject({ saved: false, problems: [{ field: 'start_date' }] })
+      const d = new Date(), today = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+      const made = await call(client, 'create_programme', { name: 'Winter block', weeks, start: true, start_date: today })
       expect(made).toMatchObject({ saved: true, started: true, programme: { name: 'Winter block', weeks: 3 }, running: { week: 1, weeks: 3 } })
       const S = stored(A)
       expect(Object.values(S.programmes)).toHaveLength(1)

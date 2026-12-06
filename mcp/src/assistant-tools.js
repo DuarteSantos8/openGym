@@ -63,7 +63,7 @@ const pinUnit = (p, change) => {
   let unit = p.unit === 'kg' || p.unit === 'lb' ? p.unit : null
   return S => { unit ??= S?.unit === 'lb' ? 'lb' : 'kg'; return change(S, { ...p, unit }) }
 }
-const DATE_HELP = 'Pass the user\'s own date when you know it: this server may be in another time zone than they are.'
+const DATE_HELP = 'Pass the user\'s own date: this server may be in another time zone than they are, and unless the profile says its zone the date is required (the answer says so and nothing is saved).'
 const noState = () => ({ error: 'no synced state yet: sign in at least once from a device so the openGym api can save a state file for this profile', unit: 'kg' })
 
 /* ---------- write ---------- */
@@ -73,13 +73,13 @@ export const logBodyweightTool = {
   description: [
     'Log a weigh-in to the user\'s openGym body-weight log (it syncs to all their devices), e.g. "81.4 this morning".',
     'One call per weigh-in. Said twice it is stored once: the same day and time corrects that reading, and without a time the same weight on that day is that weigh-in again (`again: true`). A different weight without a time is a second reading of the day, unless you pass replace: true to correct the one that is there.',
-    `Without \`date\` it is today. ${DATE_HELP} A time is only stored when you pass one, unless the profile says its time zone. Pass the time when the user has another weigh-in that day: one without a time is listed before the timed ones.`,
+    `${DATE_HELP} A time is only stored when you pass one, unless the profile says its time zone. Pass the time when the user has another weigh-in that day: one without a time is listed before the timed ones.`,
     'The weight is in `unit`, or the profile\'s unit when you leave it out: check get_bodyweight first if you are not sure which the user means.',
   ].join(' '),
   schema: {
     weight: z.number().positive().describe(`Body weight, ${BODY_LIMITS.minKg} to ${BODY_LIMITS.maxKg} kg (or the same in lb).`),
     unit: z.enum(['kg', 'lb']).optional().describe('The unit `weight` is given in; defaults to the profile\'s.'),
-    date: isoDate().optional().describe('The day of the weigh-in where the user is, YYYY-MM-DD. Defaults to today; not in the future.'),
+    date: isoDate().optional().describe('The day of the weigh-in where the user is, YYYY-MM-DD. Not in the future. Only a profile that says its time zone can leave it out.'),
     time: z.string().regex(/^\d{1,2}:\d{2}$/, 'must be HH:MM').optional().describe('Local time of the weigh-in where the user is, 24-hour HH:MM.'),
     replace: z.boolean().optional().describe('Correct a weigh-in instead of adding one ("it was 81, not 80"). Without time it replaces the one weigh-in entered that day; with several that day, pass the time of the one to correct.'),
     dry_run: z.boolean().optional(),
@@ -164,7 +164,7 @@ export const createProgrammeTool = {
   description: [
     `Create a programme: the plan the user trains by now, run as a block of 1 to ${PROGRAMME_LIMITS.maxWeeks} calendar weeks, each week with optional targets (a %1RM or an RPE per exercise, an RPE for the whole week, a deload week).`,
     'The programme takes the current schedule (get_week_plan), so set up the routines and their weekdays first. `weeks` is a number for plain weeks, or one object per week.',
-    `With start: true it starts and its schedule becomes the plan; a programme already running is ended first. Without it the programme is saved for the user to start in the app. It starts today: pass start_date with the user\'s own date when you know it, since this server may be in another time zone. A programme cannot be backdated.`,
+    `With start: true it starts and its schedule becomes the plan; a programme already running is ended first. Without it the programme is saved for the user to start in the app. It starts today: pass start_date with the user\'s own date, which is required unless the profile says its time zone. A programme cannot be backdated.`,
     'Call with dry_run: true first, show the weeks, and save once the user agrees. get_programme reads it back.',
   ].join(' '),
   schema: {
@@ -246,7 +246,7 @@ export const getRecoveryTool = {
 
 export const getTrainingSummaryTool = {
   name: 'get_training_summary',
-  description: 'The user\'s training week by week: for each of the last `weeks` weeks (7 days ending today, newest first) the number of sessions, sets done, time trained and the days trained, with averages over the period, how many weekdays the plan trains on (null for a rotation, when none is planned, or when the plan was not granted) and the weekly streak (weeks in a row with a workout, the best run, freezes banked). Useful for "how consistent have I been?" and "am I doing more or less than last month?". For what was trained use muscle_balance, for one session get_workout.',
+  description: 'The user\'s training week by week: for each of the last `weeks` weeks (7 days ending today, newest first; `today_from` says how today was told) the number of sessions, sets done, time trained and the days trained, with averages over the period, how many weekdays the plan trains on (null for a rotation, when none is planned, or when the plan was not granted) and the weekly streak (weeks in a row with a workout, the best run, freezes banked). Useful for "how consistent have I been?" and "am I doing more or less than last month?". For what was trained use muscle_balance, for one session get_workout.',
   schema: {
     weeks: z.number().int().min(1).max(26).optional().describe('How many weeks back, 1 to 26. Defaults to 8.'),
   },
@@ -255,7 +255,11 @@ export const getTrainingSummaryTool = {
     if (!S) return noState()
     // The person's today when the profile says their zone, and each workout by the calendar date it
     // was logged under: a session is in the week its own date is in, wherever this server is.
-    const today = personNow(S, now).today
+    const at = personNow(S, now)
+    // Without their zone, a workout logged under the day after this server's is the proof that
+    // the person is a day ahead: the weeks end on that day, so today's session is in this week.
+    const ahead = at.exact ? null : (S.workouts || []).map(w => w?.d).filter(d => d === shiftDay(at.today, 1))[0] || null
+    const today = ahead || at.today
     const rows = Array.from({ length: weeks }, (_, i) => {
       const from = shiftDay(today, -(i * 7 + 6)), to = shiftDay(today, -(i * 7))
       const mine = (S.workouts || []).filter(w => typeof w?.d === 'string' && w.d >= from && w.d <= to)
@@ -284,7 +288,7 @@ export const getTrainingSummaryTool = {
     const notesSeen = S.dayNotes && typeof S.dayNotes === 'object' && Object.keys(S.dayNotes).length > 0
     const last = (S.workouts || []).map(w => w.d).filter(Boolean).sort().at(-1) || null
     return {
-      today, weeks,
+      today, today_from: at.exact ? 'profile time zone' : ahead ? 'latest workout date' : 'server date', weeks,
       totals: { sessions: total('sessions'), sets_done: total('sets_done'), minutes: total('minutes') },
       per_week_average: { sessions: round1(total('sessions') / weeks), sets_done: round1(total('sets_done') / weeks), minutes: Math.round(total('minutes') / weeks) },
       weeks_trained: rows.filter(r => r.sessions > 0).length,
