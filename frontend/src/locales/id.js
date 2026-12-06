@@ -5076,7 +5076,7 @@ export default {
   "The calendar link is served by your own openGym server, so it needs one. Connect this device to it in Account.": "Tautan kalender disajikan oleh server openGym milikmu sendiri, jadi kamu butuh satu. Hubungkan perangkat ini ke server itu di Akun.",
   "The link stops working at once. What your calendar already shows may stay until it refreshes.": "Tautannya langsung berhenti bekerja. Yang sudah tampil di kalendermu bisa tetap ada sampai kalender diperbarui.",
   "The old link stops working, and every calendar that uses it needs the new one.": "Tautan lama berhenti bekerja, dan setiap kalender yang memakainya butuh tautan baru.",
-  "The password stays on this device, in its secure storage. It is never synced or put in a backup.": "Kata sandi tetap di perangkat ini, di penyimpanan amannya. Tidak pernah disinkronkan atau dimasukkan ke cadangan.",
+  "The password stays on this device, in the browser's site storage. It is never synced or put in a backup.": "Kata sandi tetap di perangkat ini, di penyimpanan situs pada browser. Tidak pernah disinkronkan atau dimasukkan ke cadangan.",
   "The server cannot show this link again. Make a new one.": "Server tidak bisa menampilkan tautan ini lagi. Buat yang baru.",
   "This device stops backing up and forgets the password. The backups already in the folder stay there.": "Perangkat ini berhenti mencadangkan dan melupakan kata sandinya. Cadangan yang sudah ada di folder tetap di sana.",
   "Tick the set": "Centang set",

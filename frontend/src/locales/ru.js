@@ -5186,7 +5186,7 @@ export default {
   "The calendar link is served by your own openGym server, so it needs one. Connect this device to it in Account.": "Ссылку на календарь отдаёт ваш собственный сервер openGym, так что он нужен. Подключите к нему это устройство в разделе «Аккаунт».",
   "The link stops working at once. What your calendar already shows may stay until it refreshes.": "Ссылка сразу перестанет работать. То, что календарь уже показывает, может остаться до его обновления.",
   "The old link stops working, and every calendar that uses it needs the new one.": "Старая ссылка перестанет работать, и каждому календарю, который её использует, понадобится новая.",
-  "The password stays on this device, in its secure storage. It is never synced or put in a backup.": "Пароль остаётся на этом устройстве, в защищённом хранилище. Он никогда не синхронизируется и не попадает в копию.",
+  "The password stays on this device, in the browser's site storage. It is never synced or put in a backup.": "Пароль остаётся на этом устройстве, в хранилище сайта в браузере. Он никогда не синхронизируется и не попадает в копию.",
   "The server cannot show this link again. Make a new one.": "Сервер не может показать эту ссылку снова. Создайте новую.",
   "This device stops backing up and forgets the password. The backups already in the folder stay there.": "Это устройство перестанет делать копии и забудет пароль. Копии, которые уже лежат в папке, там и останутся.",
   "Tick the set": "Отметить подход",

@@ -5077,7 +5077,7 @@ export default {
   "The calendar link is served by your own openGym server, so it needs one. Connect this device to it in Account.": "Kalendářový odkaz poskytuje tvůj vlastní server openGym, takže nějaký potřebuješ. Připoj k němu toto zařízení v Účtu.",
   "The link stops working at once. What your calendar already shows may stay until it refreshes.": "Odkaz okamžitě přestane fungovat. Co už kalendář ukazuje, tam může zůstat, dokud se neobnoví.",
   "The old link stops working, and every calendar that uses it needs the new one.": "Starý odkaz přestane fungovat a každý kalendář, který ho používá, bude potřebovat nový.",
-  "The password stays on this device, in its secure storage. It is never synced or put in a backup.": "Heslo zůstává na tomto zařízení, v jeho zabezpečeném úložišti. Nikdy se nesynchronizuje ani nedává do zálohy.",
+  "The password stays on this device, in the browser's site storage. It is never synced or put in a backup.": "Heslo zůstává na tomto zařízení, v úložišti webu v prohlížeči. Nikdy se nesynchronizuje ani nedává do zálohy.",
   "The server cannot show this link again. Make a new one.": "Server už tento odkaz znovu ukázat nemůže. Vytvoř nový.",
   "This device stops backing up and forgets the password. The backups already in the folder stay there.": "Toto zařízení přestane zálohovat a zapomene heslo. Zálohy, které už ve složce jsou, tam zůstanou.",
   "Tick the set": "Odškrtnout sérii",

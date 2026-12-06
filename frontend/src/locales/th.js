@@ -5193,7 +5193,7 @@ export default {
   "The calendar link is served by your own openGym server, so it needs one. Connect this device to it in Account.": "ลิงก์ปฏิทินมาจากเซิร์ฟเวอร์ openGym ของคุณเอง จึงต้องมีเซิร์ฟเวอร์ เชื่อมต่ออุปกรณ์นี้กับเซิร์ฟเวอร์ในบัญชี",
   "The link stops working at once. What your calendar already shows may stay until it refreshes.": "ลิงก์จะใช้ไม่ได้ทันที สิ่งที่ปฏิทินแสดงอยู่แล้วอาจค้างอยู่จนกว่าจะรีเฟรช",
   "The old link stops working, and every calendar that uses it needs the new one.": "ลิงก์เก่าจะใช้ไม่ได้ และทุกปฏิทินที่ใช้อยู่ต้องใช้ลิงก์ใหม่",
-  "The password stays on this device, in its secure storage. It is never synced or put in a backup.": "รหัสผ่านอยู่บนอุปกรณ์นี้ ในที่เก็บข้อมูลที่ปลอดภัย ไม่ถูกซิงค์หรือใส่ในข้อมูลสำรองเลย",
+  "The password stays on this device, in the browser's site storage. It is never synced or put in a backup.": "รหัสผ่านอยู่บนอุปกรณ์นี้ ในที่เก็บข้อมูลของเว็บไซต์ในเบราว์เซอร์ ไม่ถูกซิงค์หรือใส่ในข้อมูลสำรองเลย",
   "The server cannot show this link again. Make a new one.": "เซิร์ฟเวอร์แสดงลิงก์นี้อีกไม่ได้ สร้างลิงก์ใหม่เถอะ",
   "This device stops backing up and forgets the password. The backups already in the folder stay there.": "อุปกรณ์นี้จะหยุดสำรองข้อมูลและลืมรหัสผ่าน ข้อมูลสำรองที่อยู่ในโฟลเดอร์แล้วยังอยู่ที่เดิม",
   "Tick the set": "ติ๊กเซ็ตนี้",

@@ -5182,7 +5182,7 @@ export default {
   "The calendar link is served by your own openGym server, so it needs one. Connect this device to it in Account.": "日历链接由你自己的 openGym 服务器提供，所以需要一台。在“账号”里把这台设备连上它。",
   "The link stops working at once. What your calendar already shows may stay until it refreshes.": "链接会立即失效。日历里已显示的内容可能会保留到下次刷新。",
   "The old link stops working, and every calendar that uses it needs the new one.": "旧链接会失效，所有用它的日历都需要换成新链接。",
-  "The password stays on this device, in its secure storage. It is never synced or put in a backup.": "密码只保存在这台设备的安全存储里。永远不会同步，也不会进入备份。",
+  "The password stays on this device, in the browser's site storage. It is never synced or put in a backup.": "密码只保存在这台设备上浏览器的网站存储里。永远不会同步，也不会进入备份。",
   "The server cannot show this link again. Make a new one.": "服务器无法再次显示这个链接。生成一个新的吧。",
   "This device stops backing up and forgets the password. The backups already in the folder stay there.": "这台设备将停止备份并忘记密码。文件夹里已有的备份会保留。",
   "Tick the set": "勾选这一组",

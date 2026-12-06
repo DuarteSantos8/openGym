@@ -5182,7 +5182,7 @@ export default {
   "The calendar link is served by your own openGym server, so it needs one. Connect this device to it in Account.": "Takvim bağlantısını kendi openGym sunucun sunar, o yüzden bir sunucu gerekir. Bu cihazı Hesap bölümünden ona bağla.",
   "The link stops working at once. What your calendar already shows may stay until it refreshes.": "Bağlantı hemen çalışmayı bırakır. Takviminin zaten gösterdikleri, yenilenene kadar kalabilir.",
   "The old link stops working, and every calendar that uses it needs the new one.": "Eski bağlantı çalışmayı bırakır ve onu kullanan her takvimin yenisine ihtiyacı olur.",
-  "The password stays on this device, in its secure storage. It is never synced or put in a backup.": "Şifre bu cihazda, güvenli depolamasında kalır. Asla eşitlenmez ve yedeğe girmez.",
+  "The password stays on this device, in the browser's site storage. It is never synced or put in a backup.": "Şifre bu cihazda, tarayıcının site depolamasında kalır. Asla eşitlenmez ve yedeğe girmez.",
   "The server cannot show this link again. Make a new one.": "Sunucu bu bağlantıyı tekrar gösteremez. Yenisini oluştur.",
   "This device stops backing up and forgets the password. The backups already in the folder stay there.": "Bu cihaz yedeklemeyi bırakır ve şifreyi unutur. Klasördeki mevcut yedekler orada kalır.",
   "Tick the set": "Seti işaretle",

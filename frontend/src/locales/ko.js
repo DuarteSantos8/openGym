@@ -5182,7 +5182,7 @@ export default {
   "The calendar link is served by your own openGym server, so it needs one. Connect this device to it in Account.": "캘린더 링크는 내 openGym 서버가 제공하니 서버가 필요해요. 계정에서 이 기기를 서버에 연결하세요.",
   "The link stops working at once. What your calendar already shows may stay until it refreshes.": "링크는 바로 작동을 멈춰요. 캘린더에 이미 보이는 일정은 새로 고칠 때까지 남아 있을 수 있어요.",
   "The old link stops working, and every calendar that uses it needs the new one.": "예전 링크는 작동을 멈추고, 그 링크를 쓰는 모든 캘린더에 새 링크가 필요해요.",
-  "The password stays on this device, in its secure storage. It is never synced or put in a backup.": "비밀번호는 이 기기의 보안 저장소에만 남아요. 동기화되거나 백업에 들어가는 일은 없어요.",
+  "The password stays on this device, in the browser's site storage. It is never synced or put in a backup.": "비밀번호는 이 기기의 브라우저 사이트 저장소에만 남아요. 동기화되거나 백업에 들어가는 일은 없어요.",
   "The server cannot show this link again. Make a new one.": "서버가 이 링크를 다시 보여 줄 수 없어요. 새로 만드세요.",
   "This device stops backing up and forgets the password. The backups already in the folder stay there.": "이 기기는 백업을 멈추고 비밀번호를 잊어요. 폴더에 있는 백업은 그대로 남아요.",
   "Tick the set": "세트 체크",

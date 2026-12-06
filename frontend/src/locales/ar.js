@@ -5237,7 +5237,7 @@ export default {
   "The calendar link is served by your own openGym server, so it needs one. Connect this device to it in Account.": "رابط التقويم يقدّمه خادم openGym الخاص بك، لذا تحتاج إلى خادم. اربط هذا الجهاز به من الحساب.",
   "The link stops working at once. What your calendar already shows may stay until it refreshes.": "يتوقف الرابط عن العمل فورًا. ما يعرضه تقويمك الآن قد يبقى حتى يتحدّث.",
   "The old link stops working, and every calendar that uses it needs the new one.": "يتوقف الرابط القديم عن العمل، وكل تقويم يستخدمه سيحتاج الرابط الجديد.",
-  "The password stays on this device, in its secure storage. It is never synced or put in a backup.": "تبقى كلمة المرور على هذا الجهاز، في تخزينه الآمن. لا تُزامَن أبدًا ولا توضع في نسخة احتياطية.",
+  "The password stays on this device, in the browser's site storage. It is never synced or put in a backup.": "تبقى كلمة المرور على هذا الجهاز، في تخزين الموقع داخل المتصفح. لا تُزامَن أبدًا ولا توضع في نسخة احتياطية.",
   "The server cannot show this link again. Make a new one.": "لا يستطيع الخادم عرض هذا الرابط مرة أخرى. أنشئ رابطًا جديدًا.",
   "This device stops backing up and forgets the password. The backups already in the folder stay there.": "يتوقف هذا الجهاز عن النسخ الاحتياطي وينسى كلمة المرور. النسخ الموجودة في المجلد تبقى هناك.",
   "Tick the set": "أشّر على المجموعة",

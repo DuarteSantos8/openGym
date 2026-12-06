@@ -5182,7 +5182,7 @@ export default {
   "The calendar link is served by your own openGym server, so it needs one. Connect this device to it in Account.": "कैलेंडर लिंक आपका अपना openGym सर्वर देता है, इसलिए एक सर्वर चाहिए। खाता में इस डिवाइस को उससे जोड़ें।",
   "The link stops working at once. What your calendar already shows may stay until it refreshes.": "लिंक तुरंत काम करना बंद कर देता है। आपके कैलेंडर में जो पहले से दिख रहा है, वह रिफ़्रेश होने तक रह सकता है।",
   "The old link stops working, and every calendar that uses it needs the new one.": "पुराना लिंक काम करना बंद कर देता है, और जो भी कैलेंडर इसे इस्तेमाल करता है उसे नया चाहिए।",
-  "The password stays on this device, in its secure storage. It is never synced or put in a backup.": "पासवर्ड इसी डिवाइस पर, उसकी सुरक्षित स्टोरेज में रहता है। यह कभी सिंक नहीं होता और न ही बैकअप में जाता है।",
+  "The password stays on this device, in the browser's site storage. It is never synced or put in a backup.": "पासवर्ड इसी डिवाइस पर, ब्राउज़र की साइट स्टोरेज में रहता है। यह कभी सिंक नहीं होता और न ही बैकअप में जाता है।",
   "The server cannot show this link again. Make a new one.": "सर्वर यह लिंक दोबारा नहीं दिखा सकता। नया बनाएँ।",
   "This device stops backing up and forgets the password. The backups already in the folder stay there.": "यह डिवाइस बैकअप लेना बंद कर देगा और पासवर्ड भूल जाएगा। फ़ोल्डर में पहले से मौजूद बैकअप वहीं रहेंगे।",
   "Tick the set": "सेट पर टिक करें",

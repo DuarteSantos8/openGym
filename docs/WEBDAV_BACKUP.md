@@ -14,7 +14,7 @@ No openGym server is involved: the browser talks to your WebDAV server directly 
 | | Where |
 |---|---|
 | Folder address, user name, "Back up every day", last result | this device only (`localStorage`, `gym_webdav_v1`), never synced, never in a backup |
-| Password | this device's secure storage: the Keychain on iPhone, the Android Keystore; a browser keeps it in its own site storage |
+| Password | this device only: the browser's site storage for your openGym address (`localStorage`), never synced, never in a backup. Any script running on that address can read it, so use an app password |
 | Backups | your folder: `opengym-backup-YYYY-MM-DD.json`, one per day, the newest 14, plus `opengym-backups.json` (the list, so no PROPFIND is needed) |
 
 Photos and videos are not in it (like the plain JSON export). Use "Export with photos & videos

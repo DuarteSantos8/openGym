@@ -5175,7 +5175,7 @@ export default {
   "The calendar link is served by your own openGym server, so it needs one. Connect this device to it in Account.": "行事曆連結由你自己的 openGym 伺服器提供，所以需要一台。在「帳號」裡把這台裝置連上它。",
   "The link stops working at once. What your calendar already shows may stay until it refreshes.": "連結會立即失效。行事曆已經顯示的內容可能會留到下次更新。",
   "The old link stops working, and every calendar that uses it needs the new one.": "舊連結會失效，每個使用它的行事曆都需要換成新的。",
-  "The password stays on this device, in its secure storage. It is never synced or put in a backup.": "密碼只留在這台裝置的安全儲存空間裡。永遠不會同步，也不會放進備份。",
+  "The password stays on this device, in the browser's site storage. It is never synced or put in a backup.": "密碼只留在這台裝置上瀏覽器的網站儲存空間裡。永遠不會同步，也不會放進備份。",
   "The server cannot show this link again. Make a new one.": "伺服器無法再次顯示這個連結。產生一個新的吧。",
   "This device stops backing up and forgets the password. The backups already in the folder stay there.": "這台裝置會停止備份並忘記密碼。資料夾裡已有的備份會留著。",
   "Tick the set": "勾選這組",

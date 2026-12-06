@@ -5185,7 +5185,7 @@ export default {
   "The calendar link is served by your own openGym server, so it needs one. Connect this device to it in Account.": "A naptárlinket a saját openGym-szervered szolgálja ki, úgyhogy kell egy. Csatlakoztasd hozzá ezt az eszközt a Fiók alatt.",
   "The link stops working at once. What your calendar already shows may stay until it refreshes.": "A link azonnal leáll. Amit a naptárad már mutat, az a következő frissítésig ott maradhat.",
   "The old link stops working, and every calendar that uses it needs the new one.": "A régi link leáll, és minden naptárnak, ami használja, az új kell.",
-  "The password stays on this device, in its secure storage. It is never synced or put in a backup.": "A jelszó ezen az eszközön marad, a biztonságos tárolójában. Soha nem szinkronizálódik, és nem kerül mentésbe.",
+  "The password stays on this device, in the browser's site storage. It is never synced or put in a backup.": "A jelszó ezen az eszközön marad, a böngésző webhelytárolójában. Soha nem szinkronizálódik, és nem kerül mentésbe.",
   "The server cannot show this link again. Make a new one.": "A szerver nem tudja újra megmutatni ezt a linket. Készíts egy újat.",
   "This device stops backing up and forgets the password. The backups already in the folder stay there.": "Ez az eszköz leállítja a mentést és elfelejti a jelszót. A mappában lévő mentések ott maradnak.",
   "Tick the set": "Sorozat kipipálása",

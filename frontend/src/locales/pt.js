@@ -5182,7 +5182,7 @@ export default {
   "The calendar link is served by your own openGym server, so it needs one. Connect this device to it in Account.": "O link do calendário é servido pelo teu próprio servidor openGym, por isso precisas de um. Liga este dispositivo a ele em Conta.",
   "The link stops working at once. What your calendar already shows may stay until it refreshes.": "O link deixa de funcionar de imediato. O que o teu calendário já mostra pode ficar até atualizar.",
   "The old link stops working, and every calendar that uses it needs the new one.": "O link antigo deixa de funcionar, e cada calendário que o usa vai precisar do novo.",
-  "The password stays on this device, in its secure storage. It is never synced or put in a backup.": "A palavra-passe fica neste dispositivo, no armazenamento seguro. Nunca é sincronizada nem entra numa cópia.",
+  "The password stays on this device, in the browser's site storage. It is never synced or put in a backup.": "A palavra-passe fica neste dispositivo, no armazenamento do site no navegador. Nunca é sincronizada nem entra numa cópia.",
   "The server cannot show this link again. Make a new one.": "O servidor não consegue mostrar este link outra vez. Cria um novo.",
   "This device stops backing up and forgets the password. The backups already in the folder stay there.": "Este dispositivo deixa de fazer cópias e esquece a palavra-passe. As cópias que já estão na pasta ficam lá.",
   "Tick the set": "Marcar a série",

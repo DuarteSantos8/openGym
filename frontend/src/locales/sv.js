@@ -5229,7 +5229,7 @@ export default {
   "The calendar link is served by your own openGym server, so it needs one. Connect this device to it in Account.": "Kalenderlänken kommer från din egen openGym-server, så du behöver en. Anslut den här enheten till den under Konto.",
   "The link stops working at once. What your calendar already shows may stay until it refreshes.": "Länken slutar fungera direkt. Det din kalender redan visar kan ligga kvar tills den uppdateras.",
   "The old link stops working, and every calendar that uses it needs the new one.": "Den gamla länken slutar fungera, och varje kalender som använder den behöver den nya.",
-  "The password stays on this device, in its secure storage. It is never synced or put in a backup.": "Lösenordet stannar på den här enheten, i dess säkra lagring. Det synkas aldrig och hamnar aldrig i en säkerhetskopia.",
+  "The password stays on this device, in the browser's site storage. It is never synced or put in a backup.": "Lösenordet stannar på den här enheten, i webbläsarens lagring för webbplatsen. Det synkas aldrig och hamnar aldrig i en säkerhetskopia.",
   "The server cannot show this link again. Make a new one.": "Servern kan inte visa den här länken igen. Skapa en ny.",
   "This device stops backing up and forgets the password. The backups already in the folder stay there.": "Den här enheten slutar säkerhetskopiera och glömmer lösenordet. Säkerhetskopiorna som redan ligger i mappen stannar där.",
   "Tick the set": "Bocka av setet",
