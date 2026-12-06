@@ -85,4 +85,24 @@ describe('safe active exercise swap', () => {
     expect(active.entries.at(-1)).toBe(unrelated)
     expect(active.cur).toBe(cursor)
   })
+
+  it('treats a half-finished unilateral set (L done, R open) as logged work', () => {
+    const halfDone = entry('lunge', {
+      target: { mode: 'reps', sets: 2, reps: 16, weight: 20, side: true },
+      sets: [{
+        w: 20, r: 16, done: false,
+        sides: { L: { w: 20, r: 8, done: true }, R: { w: 20, r: 8, done: false } },
+      }],
+    })
+    const active = { cur: 0, entries: [halfDone, entry('row')] }
+
+    expect(swapActiveExercise(active, 0, replacement())).toEqual({ needsConfirmation: true, grouped: false, index: 0 })
+    expect(active.entries[0]).toBe(halfDone)
+
+    expect(swapActiveExercise(active, 0, replacement(), { loggedConfirmed: true })).toEqual({ inserted: true, index: 1 })
+    expect(active.entries[0]).toBe(halfDone)
+    expect(active.entries[0].sets[0].sides.L.done).toBe(true)
+    expect(active.entries[1].id).toBe('incline')
+    expect(active.cur).toBe(1)
+  })
 })
