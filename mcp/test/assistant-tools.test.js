@@ -1,7 +1,7 @@
 // The date and time a hosted server writes under: the person's own when the profile says their
 // time zone, the server's (marked inexact) when it does not.
 import { test, expect } from 'vitest'
-import { personNow, logBodyweightTool, getTrainingSummaryTool } from '../src/assistant-tools.js'
+import { personNow, logBodyweightTool, getTrainingSummaryTool, createProgrammeTool } from '../src/assistant-tools.js'
 import { _resetWriteWindow } from '../src/write-tools.js'
 import { _seedStateForTests } from '../src/state.js'
 
@@ -108,4 +108,18 @@ test('without a time zone, a workout dated tomorrow moves the summary\'s today t
   }
   _seedStateForTests({ unit: 'kg', workouts: [] })
   expect(getTrainingSummaryTool.handler({ weeks: 1 }, { now: NOW })).toMatchObject({ today: serverToday, today_from: 'server date' })
+})
+
+// The person starts a one-week block on Sunday 6 December; the server is already on Monday the 7th,
+// a new calendar week. The block has just begun: week 1, not done.
+test('a programme just started is in week 1 even when the server is a week boundary ahead', async () => {
+  _resetWriteWindow()
+  const state = { unit: 'kg', routines: [{ id: 'r1', name: 'A', ex: [{ id: '0025', sets: 3, reps: 5 }] }], week: { 1: ['r1'] } }
+  const fetchImpl = async (url, opts) => {
+    if (url.endsWith('/api/me')) return new Response(JSON.stringify({ user: { id: 'test-uid' } }))
+    if (opts.method === 'GET') return new Response(JSON.stringify({ state, rev: 1 }))
+    return new Response(JSON.stringify({ rev: 2 }))
+  }
+  const r = await createProgrammeTool.handler({ name: 'One week', weeks: 1, start: true, start_date: '2026-12-06' }, { env: { OPENGYM_URL: 'https://example.invalid', OPENGYM_TOKEN: 'synthetic' }, fetchImpl, now: new Date('2026-12-07T08:00:00') })
+  expect(r).toMatchObject({ saved: true, started: true, running: { week: 1, weeks: 1, started_on: '2026-12-06', done: false } })
 })

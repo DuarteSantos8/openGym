@@ -182,8 +182,10 @@ export const createProgrammeTool = {
       return r.problems ? r : { ...r, at, what: `new programme ${r.programme.id}` }
     },
     view: (S, out) => {
-      // As of today, or the start when that is a day ahead of this server's date.
-      const st = out.started ? programmeStatus(S, out.at.today > out.startedOn ? out.at.today : out.startedOn) : null
+      // As of the person's today. That is the start date: a programme starts today, and where their
+      // zone is not known the start date is the day they gave, while this server's may be a day off
+      // and across a week boundary, which would report week two of a block that has just begun.
+      const st = out.started ? programmeStatus(S, out.at.exact ? out.at.today : out.startedOn) : null
       return {
         programme: {
           id: out.programme.id, name: out.programme.name, weeks: out.programme.weeks.length,
