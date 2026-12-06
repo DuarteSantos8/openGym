@@ -6063,4 +6063,8 @@ export default {
   "Yours. Pick it in the app on your phone: Settings, Look & Home, App icon.": "यह आपका है। फ़ोन के ऐप में चुनें: सेटिंग्स, दिखावट और होम, ऐप आइकन।",
   "Yours. Settings, Look & Home, App icon.": "यह आपका है। सेटिंग्स, दिखावट और होम, ऐप आइकन।",
   "openGym has a little sister. Food, supplements and body weight, on your own server like openGym, no ads, nobody reading along. It is in private beta, and you are early.": "openGym की एक छोटी बहन है। खाना, सप्लीमेंट और शरीर का वज़न, openGym की तरह आपके अपने सर्वर पर, बिना विज्ञापन और बिना किसी के झाँके। यह प्राइवेट बीटा में है, और आप जल्दी आए हैं।",
+  // Auto reps (Settings -> Apple Watch).
+  "Automatic reps": "स्वचालित रेप्स",
+  "Count reps on the watch": "घड़ी पर रेप्स गिनें",
+  "Trial: counts barbell curls, lateral raises, seated shoulder presses and bent-over rows from wrist motion. Review every count on the watch before it is logged.": "परीक्षण: कलाई की गति से बारबेल कर्ल, लेटरल रेज़, बैठकर शोल्डर प्रेस और बेंट-ओवर रो गिनता है। सेव करने से पहले घड़ी पर हर गिनती जांचें।",
 }

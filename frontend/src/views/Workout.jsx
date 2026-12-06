@@ -2495,7 +2495,7 @@ function ActiveWorkout() {
   // The time is the watch's: the phone may hear of the set much later (lib/finish-workout.js
   // sessionEnd reads the sets' times). The watch's Finish runs the phone's Finish and save.
   useEffect(() => bindWatchActions({
-    setDone: (idx, i, { w, r, sec, side, at, hr, rpe, rir, restEnd }) => {
+    setDone: (idx, i, { w, r, sec, side, at, hr, rpe, rir, restEnd, confirmedAt }) => {
       if (useStore.getState().S.active?.editingWorkoutId) return   // a saved workout being edited is not the session
       const now = useStore.getState().S.active?.entries?.[idx]?.sets?.[i]
       // One side of a per-side set (a unilateral exercise): that side's numbers and its own tick.
@@ -2509,7 +2509,8 @@ function ActiveWorkout() {
       // since (lib/watch-sync.js watchTickRest). A watch that does not say: the lag rule, and only
       // for a rest this tick started here.
       const wid = useStore.getState().S.active?.id
-      const restFor = (before, timer) => applyRestStep(useUI, watchTickRest({ before, timer, at, restEnd, restAt: restAtFor(wid) }), { wid, at: at || Date.now() })
+      const tickAt = confirmedAt || at
+      const restFor = (before, timer) => applyRestStep(useUI, watchTickRest({ before, timer, at: tickAt, restEnd, restAt: restAtFor(wid) }), { wid, at: tickAt || Date.now() })
       const watchRest = () => { if (restEnd !== undefined) { const tm = useUI.getState().timer; restFor(tm, tm) } }
       if (wasDone && at && setStamp(now) > at) {
         if (hr) mutEntry(idx, en => { if (en.sets[i]) en.sets[i].hr = hr })

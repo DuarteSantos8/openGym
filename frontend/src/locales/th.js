@@ -6074,4 +6074,8 @@ export default {
   "Yours. Pick it in the app on your phone: Settings, Look & Home, App icon.": "เป็นของคุณแล้ว เลือกได้ในแอปบนมือถือ: ตั้งค่า, หน้าตาและหน้าหลัก, ไอคอนแอป",
   "Yours. Settings, Look & Home, App icon.": "เป็นของคุณแล้ว ตั้งค่า, หน้าตาและหน้าหลัก, ไอคอนแอป",
   "openGym has a little sister. Food, supplements and body weight, on your own server like openGym, no ads, nobody reading along. It is in private beta, and you are early.": "openGym มีน้องสาวแล้ว อาหาร อาหารเสริม และน้ำหนักตัว บนเซิร์ฟเวอร์ของคุณเองเหมือน openGym ไม่มีโฆษณา ไม่มีใครแอบดู ตอนนี้อยู่ในเบต้าแบบปิด และคุณมาก่อนใคร",
+  // Auto reps (Settings -> Apple Watch).
+  "Automatic reps": "นับครั้งอัตโนมัติ",
+  "Count reps on the watch": "นับครั้งบนนาฬิกา",
+  "Trial: counts barbell curls, lateral raises, seated shoulder presses and bent-over rows from wrist motion. Review every count on the watch before it is logged.": "ทดลอง: นับ barbell curl, lateral raise, shoulder press ท่านั่ง และ bent-over row จากความเคลื่อนไหวข้อมือ ตรวจสอบทุกครั้งบนนาฬิกาก่อนบันทึก",
 }

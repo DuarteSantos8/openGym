@@ -42,7 +42,7 @@ import { getState as animPacks } from './anim-packs.js'
 import { getLang, baseLang, onLangChange, t } from './i18n.js'
 import { loadOf, MUSCLES, MUSCLE_NAME } from './muscles.js'
 import { modeOf, setLabel, lastEntryFor, effectiveRoutineIds, isBw, isPerSide, EFFORT, effortOf } from './history.js'
-import { isWarmupRow, isSideSet, syncSideAggregate } from './workout-model.js'
+import { isWarmupRow, isSideSet, syncSideAggregate, setType, isClusterSet } from './workout-model.js'
 import { bestSetFor } from './exercise-history.js'
 import { weightIncrement } from './progression.js'
 import { sessionHistory } from './backfill.js'
@@ -186,7 +186,7 @@ export function phoneClock (ev) {
   const off = num(ev?.off)
   if (!off || Math.abs(off) > MAX_OFF_MS) return ev
   const out = { ...ev }
-  for (const k of ['at', 'restEnd', 'endsAt']) if (num(out[k]) && out[k] > 0) out[k] = out[k] - off
+  for (const k of ['at', 'restEnd', 'endsAt', 'confirmedAt']) if (num(out[k]) && out[k] > 0) out[k] = out[k] - off
   return out
 }
 
@@ -281,7 +281,7 @@ const okBw = v => { const n = num(v); return n != null && n > 0 && n < 700 }
 // One side of a per-side set, from the watch: 'L', 'R', or none (the whole set).
 const sideOf = v => (v === 'L' || v === 'R' ? v : null)
 // What a tick of a hold (`sec`) or of one side carries besides the numbers; nothing for a plain set.
-const extraOf = ev => ({ ...(num(ev.sec) != null ? { sec: num(ev.sec) } : {}), ...(sideOf(ev.side) ? { side: sideOf(ev.side) } : {}), ...effortFrom(ev) })
+const extraOf = ev => ({ ...(num(ev.sec) != null ? { sec: num(ev.sec) } : {}), ...(sideOf(ev.side) ? { side: sideOf(ev.side) } : {}), ...(num(ev.confirmedAt) ? { confirmedAt: num(ev.confirmedAt) } : {}), ...effortFrom(ev) })
 // The effort the watch logged on a set: { rpe } or { rir } on the half-point grid, inside the
 // phone's own scale (lib/history.js EFFORT); nothing for none, or for a number that does not hold up.
 export function effortFrom (ev) {
@@ -328,6 +328,10 @@ function watchSet (s) {
     w: num(s.w), r: num(s.r), sec: num(s.sec), done: !!s.done, warmup: !!isWarmupRow(s),
     // the row's own id (#1162): what the watch names it by in its events
     ...(sidOk(s.sid) ? { sid: s.sid } : {}),
+    // The set's shape (lib/workout-model.js setType): the watch's auto-rep gate keeps a drop,
+    // rest-pause or cluster set manual; an older watch ignores both fields.
+    ...(setType(s) !== 'straight' ? { kind: setType(s) } : {}),
+    ...(isClusterSet(s) ? { cluster: true } : {}),
     // when it was ticked (or its numbers changed here since): of two changes of the same set
     // (phone and watch), the later wins
     ...(setStamp(s) ? { at: setStamp(s) } : {}),
@@ -729,7 +733,9 @@ function claim (ev) {
  * stay queued, in order, for the next drain.
  *
  *   start   { routineIds, wid, at }  the app starts that session with the watch's id and start
- *   setDone { wid, exId, entryIdx, setIdx, w, r, at, rpe?|rir? }   the workout screen's own tick
+ *   setDone { wid, exId, entryIdx, setIdx, w, r, at, confirmedAt?, rpe?|rir? }   the workout screen's own tick;
+ *           auto reps keep `at` at the last rep and put the Log set tap in `confirmedAt`, which is
+ *           the rest's clock (an older phone ignores it and uses `at`)
  *   finish  { wid, at, idle?, kcal? } the workout screen's own Finish and save; not when it is stale.
  *                                    kcal: the calories a Wear OS watch measured (Health Connect, #724)
  *                                    (staleWatchFinish: the phone logged it after `at`, #904)
@@ -830,7 +836,8 @@ function applyEach (events, getState, now = Date.now()) {
           // The rest the watch started for it is the phone's too, as for a set the screen ticks.
           if (uiRef && (ev.restEnd === 0 || num(ev.restEnd))) {
             const t = uiRef.getState().timer
-            applyRestStep(uiRef, watchTickRest({ before: t, timer: t, at: num(ev.at), restEnd: num(ev.restEnd), restAt: restAtFor(A.id), now }), { wid: A.id, at: num(ev.at) || now })
+            const at = num(ev.confirmedAt) || num(ev.at)
+            applyRestStep(uiRef, watchTickRest({ before: t, timer: t, at, restEnd: num(ev.restEnd), restAt: restAtFor(A.id), now }), { wid: A.id, at: at || now })
           }
         }
       } else if (ev.type === 'rest' && ours) {

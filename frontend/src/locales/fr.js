@@ -6063,4 +6063,8 @@ export default {
   "Yours. Pick it in the app on your phone: Settings, Look & Home, App icon.": "À vous. Choisissez-la dans l’app sur votre téléphone : Réglages, Apparence et Accueil, Icône de l’app.",
   "Yours. Settings, Look & Home, App icon.": "À vous. Réglages, Apparence et Accueil, Icône de l’app.",
   "openGym has a little sister. Food, supplements and body weight, on your own server like openGym, no ads, nobody reading along. It is in private beta, and you are early.": "openGym a une petite sœur. Repas, compléments et poids, sur votre propre serveur comme openGym, sans pub, sans personne qui lit par-dessus votre épaule. Elle est en bêta privée, et vous êtes en avance.",
+  // Auto reps (Settings -> Apple Watch).
+  "Automatic reps": "Répétitions automatiques",
+  "Count reps on the watch": "Compter les répétitions sur la montre",
+  "Trial: counts barbell curls, lateral raises, seated shoulder presses and bent-over rows from wrist motion. Review every count on the watch before it is logged.": "Essai : compte les curls à la barre, les élévations latérales, le développé épaules assis et le rowing penché à partir du mouvement du poignet. Vérifie chaque compte sur la montre avant de l'enregistrer.",
 }

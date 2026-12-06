@@ -4471,6 +4471,10 @@ export const PT_BR_OVERRIDES = {
   "{0} line still needs a look.": "{0} linha ainda precisa de uma olhada.",
   "{0} lines still need a look.": "{0} linhas ainda precisam de uma olhada.",
   "Save workout": "Salvar treino",
+  // Auto reps (Settings -> Apple Watch).
+  "Automatic reps": "Repetições automáticas",
+  "Count reps on the watch": "Contar repetições no relógio",
+  "Trial: counts barbell curls, lateral raises, seated shoulder presses and bent-over rows from wrist motion. Review every count on the watch before it is logged.": "Teste: conta rosca direta, elevação lateral, desenvolvimento sentado e remada curvada a partir do movimento do pulso. Revise cada contagem no relógio antes de salvar.",
 }
 
 export default { ...pt, ...PT_BR_OVERRIDES }

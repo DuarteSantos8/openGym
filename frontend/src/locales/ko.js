@@ -6063,4 +6063,8 @@ export default {
   "Yours. Pick it in the app on your phone: Settings, Look & Home, App icon.": "당신의 것이에요. 휴대폰 앱에서 고르세요: 설정, 화면과 홈, 앱 아이콘.",
   "Yours. Settings, Look & Home, App icon.": "당신의 것이에요. 설정, 화면과 홈, 앱 아이콘.",
   "openGym has a little sister. Food, supplements and body weight, on your own server like openGym, no ads, nobody reading along. It is in private beta, and you are early.": "openGym에 여동생이 생겼어요. 식단, 보충제, 체중을 openGym처럼 내 서버에서, 광고도 엿보는 사람도 없이. 지금은 비공개 베타이고, 당신은 남들보다 빨라요.",
+  // Auto reps (Settings -> Apple Watch).
+  "Automatic reps": "자동 반복",
+  "Count reps on the watch": "시계에서 반복 횟수 세기",
+  "Trial: counts barbell curls, lateral raises, seated shoulder presses and bent-over rows from wrist motion. Review every count on the watch before it is logged.": "시험판: 손목 움직임으로 바벨 컬, 사이드 레이즈, 앉아서 하는 숄더 프레스, 벤트오버 로우를 셉니다. 저장하기 전에 시계에서 매 횟수를 확인하세요.",
 }

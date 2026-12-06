@@ -6029,4 +6029,8 @@ export default {
   "Yours. Pick it in the app on your phone: Settings, Look & Home, App icon.": "Của bạn. Chọn nó trong ứng dụng trên điện thoại: Cài đặt, Giao diện & Trang chủ, Biểu tượng ứng dụng.",
   "Yours. Settings, Look & Home, App icon.": "Của bạn. Cài đặt, Giao diện & Trang chủ, Biểu tượng ứng dụng.",
   "openGym has a little sister. Food, supplements and body weight, on your own server like openGym, no ads, nobody reading along. It is in private beta, and you are early.": "openGym có một cô em gái. Ăn uống, thực phẩm bổ sung và cân nặng, trên máy chủ của riêng bạn như openGym, không quảng cáo và không ai nhòm ngó. Đang trong bản beta riêng, và bạn đến sớm đấy.",
+  // Auto reps (Settings -> Apple Watch).
+  "Automatic reps": "Số lần tự động",
+  "Count reps on the watch": "Đếm số lần trên đồng hồ",
+  "Trial: counts barbell curls, lateral raises, seated shoulder presses and bent-over rows from wrist motion. Review every count on the watch before it is logged.": "Thử nghiệm: đếm barbell curl, lateral raise, shoulder press ngồi và bent-over row từ chuyển động cổ tay. Kiểm tra từng số đếm trên đồng hồ trước khi lưu.",
 };

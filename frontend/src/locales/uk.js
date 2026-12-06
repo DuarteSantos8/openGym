@@ -6060,4 +6060,8 @@ export default {
   "Yours. Pick it in the app on your phone: Settings, Look & Home, App icon.": "Він твій. Вибери його в застосунку на телефоні: Налаштування, Вигляд і Головна, Значок застосунку.",
   "Yours. Settings, Look & Home, App icon.": "Він твій. Налаштування, Вигляд і Головна, Значок застосунку.",
   "openGym has a little sister. Food, supplements and body weight, on your own server like openGym, no ads, nobody reading along. It is in private beta, and you are early.": "У openGym з’явилася молодша сестра. Їжа, добавки й вага тіла, на твоєму власному сервері, як openGym, без реклами й без сторонніх очей. Вона в закритій беті, і ти тут серед перших.",
+  // Auto reps (Settings -> Apple Watch).
+  "Automatic reps": "Автоматичні повторення",
+  "Count reps on the watch": "Рахувати повторення на годиннику",
+  "Trial: counts barbell curls, lateral raises, seated shoulder presses and bent-over rows from wrist motion. Review every count on the watch before it is logged.": "Тест: рахує підйом штанги на біцепс, махи в сторони, жим гантелей сидячи та тягу в нахилі за рухом зап'ястка. Перевіряй кожен підрахунок на годиннику перед збереженням.",
 }

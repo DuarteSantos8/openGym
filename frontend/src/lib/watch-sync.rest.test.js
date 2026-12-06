@@ -124,7 +124,7 @@ describe('what the phone\'s rest does after a set from the watch (watchTickRest)
 
 describe('the two clocks', () => {
   it('an event\'s times move onto the phone\'s clock by the watch\'s offset', () => {
-    expect(phoneClock({ id: 'e', at: T + 3000, restEnd: T + 93_000, off: 3000 })).toMatchObject({ at: T, restEnd: T + 90_000 })
+    expect(phoneClock({ id: 'e', at: T + 3000, restEnd: T + 93_000, confirmedAt: T + 5000, off: 3000 })).toMatchObject({ at: T, restEnd: T + 90_000, confirmedAt: T + 2000 })
     expect(phoneClock({ id: 'e', type: 'rest', endsAt: T + 1000, at: T - 500, off: -2000 })).toMatchObject({ endsAt: T + 3000, at: T + 1500 })
     // no rest stays no rest; no offset or one that is not a real offset: as it is
     expect(phoneClock({ id: 'e', at: T, restEnd: 0, off: 5 }).restEnd).toBe(0)

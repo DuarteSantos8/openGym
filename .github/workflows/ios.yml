@@ -52,6 +52,9 @@ jobs:
               - 'frontend/src/lib/native*.js'
               - 'frontend/src/lib/rest-alert.js'
               - 'frontend/src/lib/watch-sync.js'
+              - 'frontend/src/lib/watch-settings.js'
+              - 'frontend/src/views/WatchSettings.jsx'
+              - 'frontend/src/locales/**'
               - 'frontend/src/lib/phone-workout.js'
               - 'frontend/src/lib/health-sync.js'
               - 'frontend/src/lib/widgets.js'
@@ -110,6 +113,13 @@ jobs:
         run: |
           set -o pipefail
           swift test 2>&1 | tail -60
+      # The watch's .lproj files are generated from the phone packs and the watch's own strings:
+      # a localizable change that was not regenerated fails here instead of shipping English.
+      - name: Watch strings are generated
+        working-directory: frontend
+        run: |
+          node ios/ci/watch-strings.mjs
+          git diff --exit-code -- ios/App/Watch ios/App/WatchWidgets
       # The gym reminder's no-nag rule (#614), compiled into the iPhone app, tested on the Mac.
       - name: GymReminderCore tests
         working-directory: frontend/ios/App/GymReminderCore

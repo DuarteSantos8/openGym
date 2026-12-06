@@ -123,6 +123,11 @@ export default function WatchSettingsPage() {
       <Section footer={healthLine}>
         <Row icon="heart" iconTint="var(--red)" title={t('Apple Health')} value={healthValue} accessory="chevron" onClick={openHealth} />
       </Section>
+      <Section title={t('Automatic reps')} footer={t('Trial: counts barbell curls, lateral raises, seated shoulder presses and bent-over rows from wrist motion. Review every count on the watch before it is logged.')}>
+        <Row icon="watch" iconTint="var(--green)" title={t('Count reps on the watch')}>
+          <Switch checked={prefs.autoReps} onChange={v => set({ autoReps: v })} aria-label={t('Count reps on the watch')} />
+        </Row>
+      </Section>
       {/* What a workout screen shows on the watch: clean by default, the rest one switch away. */}
       <Section title={t('On the watch')} footer={t('Fewer things, bigger numbers. Pick what helps you mid-set.')}>
         {[['clip', 'Exercise animation', 'image'], ['hr', 'Heart rate', 'heart'], ['last', 'Last time', 'history'],

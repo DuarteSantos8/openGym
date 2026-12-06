@@ -5995,4 +5995,8 @@ export default {
   "Yours. Pick it in the app on your phone: Settings, Look & Home, App icon.": "あなたのものです。スマホのアプリで選んでください：設定、表示とホーム、アプリアイコン。",
   "Yours. Settings, Look & Home, App icon.": "あなたのものです。設定、表示とホーム、アプリアイコン。",
   "openGym has a little sister. Food, supplements and body weight, on your own server like openGym, no ads, nobody reading along. It is in private beta, and you are early.": "openGymに妹ができました。食事、サプリ、体重を、openGymと同じく自分のサーバーで。広告なし、誰にも見られません。いまはプライベートベータで、あなたは一足早い参加者です。",
+  // Auto reps (Settings -> Apple Watch).
+  "Automatic reps": "自動レップ",
+  "Count reps on the watch": "ウォッチでレップを数える",
+  "Trial: counts barbell curls, lateral raises, seated shoulder presses and bent-over rows from wrist motion. Review every count on the watch before it is logged.": "試験版：手首の動きからバーベルカール、サイドレイズ、座ってのショルダープレス、ベントオーバーロウを数えます。保存前にウォッチで毎回の回数を確認してください。",
 }

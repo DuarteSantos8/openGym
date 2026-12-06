@@ -6118,4 +6118,8 @@ export default {
   "Yours. Pick it in the app on your phone: Settings, Look & Home, App icon.": "إنها لك. اخترها في التطبيق على هاتفك: الإعدادات، المظهر والرئيسية، أيقونة التطبيق.",
   "Yours. Settings, Look & Home, App icon.": "إنها لك. الإعدادات، المظهر والرئيسية، أيقونة التطبيق.",
   "openGym has a little sister. Food, supplements and body weight, on your own server like openGym, no ads, nobody reading along. It is in private beta, and you are early.": "لـ openGym أخت صغيرة. الطعام والمكملات ووزن الجسم، على خادمك الخاص مثل openGym، بلا إعلانات ولا أحد يتطفّل. إنها في نسخة تجريبية خاصة، وأنت من الأوائل.",
+  // Auto reps (Settings -> Apple Watch).
+  "Automatic reps": "تكرارات تلقائية",
+  "Count reps on the watch": "عد التكرارات على الساعة",
+  "Trial: counts barbell curls, lateral raises, seated shoulder presses and bent-over rows from wrist motion. Review every count on the watch before it is logged.": "تجريبي: يعد تجعيد البار، والرفع الجانبي، وضغط الكتف جالسًا، والتجديف المنحني من حركة المعصم. راجع كل عد على الساعة قبل الحفظ.",
 }

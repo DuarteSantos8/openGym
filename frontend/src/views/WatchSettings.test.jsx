@@ -85,6 +85,16 @@ describe('Settings → Apple Watch', () => {
     expect(readWatchPrefs().autoShow).toBe(false)
   })
 
+  it('has automatic reps off by default, and remembers the phone choice', async () => {
+    const el = await mount()
+    const sw = row(el, 'Count reps on the watch').querySelector('[role="switch"]')
+    expect(sw.getAttribute('aria-checked')).toBe('false')
+    expect(readWatchPrefs().autoReps).toBe(false)
+    await act(async () => { sw.click() })
+    expect(readWatchPrefs().autoReps).toBe(true)
+    expect(sw.getAttribute('aria-checked')).toBe('true')
+  })
+
   it('lets you pick what the watch shows, one switch at a time, clean to begin with', async () => {
     const el = await mount()
     const sw = title => row(el, title).querySelector('[role="switch"]')

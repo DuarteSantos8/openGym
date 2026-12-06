@@ -6028,4 +6028,8 @@ export default {
   "Yours. Pick it in the app on your phone: Settings, Look & Home, App icon.": "Milikmu. Pilih di aplikasi di ponselmu: Pengaturan, Tampilan & Beranda, Ikon aplikasi.",
   "Yours. Settings, Look & Home, App icon.": "Milikmu. Pengaturan, Tampilan & Beranda, Ikon aplikasi.",
   "openGym has a little sister. Food, supplements and body weight, on your own server like openGym, no ads, nobody reading along. It is in private beta, and you are early.": "openGym punya adik perempuan. Makanan, suplemen, dan berat badan, di servermu sendiri seperti openGym, tanpa iklan dan tanpa ada yang mengintip. Masih beta privat, dan kamu datang lebih awal.",
+  // Auto reps (Settings -> Apple Watch).
+  "Automatic reps": "Rep otomatis",
+  "Count reps on the watch": "Hitung rep di jam tangan",
+  "Trial: counts barbell curls, lateral raises, seated shoulder presses and bent-over rows from wrist motion. Review every count on the watch before it is logged.": "Uji coba: menghitung barbell curl, lateral raise, shoulder press duduk, dan bent-over row dari gerakan pergelangan tangan. Periksa setiap hitungan di jam tangan sebelum disimpan.",
 };

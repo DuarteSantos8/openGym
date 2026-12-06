@@ -6029,4 +6029,8 @@ export default {
   "Yours. Pick it in the app on your phone: Settings, Look & Home, App icon.": "مال توست. در برنامهٔ گوشی‌ات انتخابش کن: تنظیمات، ظاهر و خانه، نماد برنامه.",
   "Yours. Settings, Look & Home, App icon.": "مال توست. تنظیمات، ظاهر و خانه، نماد برنامه.",
   "openGym has a little sister. Food, supplements and body weight, on your own server like openGym, no ads, nobody reading along. It is in private beta, and you are early.": "openGym یک خواهر کوچک دارد. غذا، مکمل‌ها و وزن بدن، روی سرور خودت مثل openGym، بدون تبلیغ و بدون اینکه کسی سرک بکشد. در بتای خصوصی است و تو زود آمده‌ای.",
+  // Auto reps (Settings -> Apple Watch).
+  "Automatic reps": "تکرارهای خودکار",
+  "Count reps on the watch": "شمردن تکرارها روی ساعت",
+  "Trial: counts barbell curls, lateral raises, seated shoulder presses and bent-over rows from wrist motion. Review every count on the watch before it is logged.": "آزمایشی: تعداد جلو بازو با هالتر، نشر جانبی، پرس شانه نشسته و زیربغل خم را از حرکت مچ می‌شمارد. پیش از ذخیره هر شمارش را روی ساعت بررسی کنید.",
 }
