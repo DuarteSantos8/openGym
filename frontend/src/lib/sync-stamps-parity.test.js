@@ -18,7 +18,7 @@ describe('api/sync-stamps.js matches sync-merge.js', () => {
       expect(S.mergeDeletions(a, b)).toEqual(mergeDeletions(a, b))
       const ea = { restSec: n(), 'week.1': n() }, eb = { restSec: n(), queue: n() }
       expect(S.mergeEdits(ea, eb)).toEqual(mergeEdits(ea, eb))
-      const doc = { _ts: n(), edited: ea, deleted: a, routines: [{ id: 'r', _ts: n(), _f: { name: n() } }], plates: { kg: { _ts: n() } } }
+      const doc = { _ts: n(), edited: ea, deleted: a, routines: [{ id: 'r', _ts: n(), _f: { name: n() } }], plates: { kg: { _ts: n() } }, bodyweight: [{ d: '2026-10-01', w: 80, t: n() }], measurements: [{ d: '2026-10-02', waist: 81, t: n() }] }
       expect(S.highestStamp(doc)).toBe(highestStamp(doc))
       const old = { id: 'r', name: 'A', ex: [1], _f: { ex: 5 }, ...(R() < 0.5 ? { _u: { ex: [1, 5, 5] } } : {}) }
       const x = { id: 'r', name: R() < 0.5 ? 'A' : 'B', ex: [1, R() < 0.5 ? 2 : 1], ...(R() < 0.3 ? { _u: { name: [0, 4], ex: [1, 5, 5] } } : {}) }
@@ -122,6 +122,21 @@ describe('what the server stamps holds in the merge', () => {
     for (const m of [mergeStates(later, old), mergeStates(old, later)]) {
       expect(m.restSec).toBe(60)
       expect(m.workouts.map(w => w.id).sort()).toEqual(['w1', 'w9'])
+    }
+  })
+
+  it('per-exercise bandEx from an API client and another offline phone both survive the 409 merge', () => {
+    const baseDoc = doc0()
+    const cur = change(baseDoc, T + 1000, S2 => { S2.bandEx = { '0043': true } })
+    const phoneB = change(baseDoc, T + 500, S2 => { S2.bandEx = { '0027': true } })
+    const apiWrite = clone(cur)
+    apiWrite.bandEx = { ...apiWrite.bandEx, '0025': true }
+    apiWrite._ts = T + 3000
+    S.stampPut(clone(cur), apiWrite, { overRead: true, now: T + 3000 })
+    expect(apiWrite.edited.bandEx).toBeUndefined()
+    expect(apiWrite.edited['bandEx.0025']).toBeGreaterThanOrEqual(T + 3000)
+    for (const m of [mergeStates(phoneB, apiWrite), mergeStates(apiWrite, phoneB)]) {
+      expect(m.bandEx).toEqual({ '0043': true, '0025': true, '0027': true })
     }
   })
 })
