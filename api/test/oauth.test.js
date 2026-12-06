@@ -220,6 +220,99 @@ test('CIMD: the document must name itself, list usable redirects and be a public
   assert.equal(oauth.describeRequest(new Map([[a.request.id, a.request]]), a.request.id).loopback, true);
 });
 
+// ChatGPT's client metadata document as served on 2026-12-06 (https://chatgpt.com/oauth/client.json).
+// It prefers private_key_jwt and lists `none` among what it can do: a public client is negotiated.
+const CHATGPT_ID = 'https://chatgpt.com/oauth/client.json';
+const chatgptDoc = () => ({
+  client_id: CHATGPT_ID, client_uri: 'https://chatgpt.com/', redirect_uris: ['https://chatgpt.com/connector_platform_oauth_redirect'],
+  token_endpoint_auth_method: 'private_key_jwt', token_endpoint_auth_methods_supported: ['none', 'private_key_jwt'],
+  grant_types: ['authorization_code', 'refresh_token', 'urn:ietf:params:oauth:grant-type:jwt-bearer'], response_types: ['code'],
+  client_name: 'ChatGPT', logo_uri: 'https://persistent.oaistatic.com/sonic/misc/openai-logo.png',
+  token_endpoint_auth_signing_alg: 'RS256', jwks_uri: 'https://chatgpt.com/oauth/jwks.json',
+});
+
+test("CIMD: ChatGPT's document is accepted as a public client, and the whole flow still holds its checks", () => {
+  const r = oauth.cimdClient(CHATGPT_ID, chatgptDoc());
+  assert.equal(r.ok, true, r.error);
+  assert.deepEqual(r.client.redirects, ['https://chatgpt.com/connector_platform_oauth_redirect']);
+  assert.deepEqual(r.client.grants, ['authorization_code', 'refresh_token'], 'the jwt-bearer grant is not taken on');
+  assert.deepEqual(oauth.negotiateAuthMethod(chatgptDoc()), { ok: true, method: 'none' });
+  assert.deepEqual(oauth.authServerMetadata('https://gym.example').token_endpoint_auth_methods_supported, ['none'], 'the server still offers public clients only');
+
+  const REDIRECT = 'https://chatgpt.com/connector_platform_oauth_redirect', RES = 'https://gym.example/mcp';
+  const { v, c } = pkce();
+  const ask = extra => oauth.startAuthorize({}, q({ client_id: CHATGPT_ID, redirect_uri: REDIRECT, response_type: 'code', code_challenge: c, code_challenge_method: 'S256', scope: 'workouts:view', resource: RES, ...extra }), new Map(), Date.now(), { client: r.client, resource: RES });
+  // What protected the flow before still does: exact redirect, S256, the resource, the scope.
+  assert.equal(ask({ redirect_uri: REDIRECT + '/x' }).ok, false);
+  assert.equal(ask({ redirect_uri: 'https://chatgpt.com.evil.example/connector_platform_oauth_redirect' }).ok, false);
+  assert.equal(ask({ code_challenge_method: 'plain' }).ok, false);
+  assert.equal(ask({ resource: 'https://other.example/mcp' }).ok, false);
+  // A scope this server does not have is never granted: only the known part of the request is kept.
+  const odd = ask({ scope: 'workouts:view admin:all everything' });
+  assert.deepEqual(Object.keys(odd.request.scopes).filter(k => odd.request.scopes[k] && odd.request.scopes[k] !== 'off'), ['workouts']);
+
+  const pending = new Map(), codes = new Map(), db = {};
+  const a = oauth.startAuthorize(db, q({ client_id: CHATGPT_ID, redirect_uri: REDIRECT, response_type: 'code', code_challenge: c, code_challenge_method: 'S256', scope: 'workouts:view', resource: RES, state: 's1' }), pending, Date.now(), { client: r.client, resource: RES });
+  assert.equal(a.ok, true, a.error);
+  assert.equal(a.request.assistant, 'chatgpt');
+  const done = oauth.approve(pending, codes, a.request.id, { scopes: { workouts: 'view' }, days: 90 }, () => ({ value: 'ogt_' + 'c'.repeat(43), scopes: { workouts: 'view' }, expiresIn: 7776000 }));
+  assert.equal(done.ok, true);
+  const code = new URL(done.redirect).searchParams.get('code');
+  assert.ok(code);
+  const form = extra => q({ grant_type: 'authorization_code', code, redirect_uri: REDIRECT, client_id: CHATGPT_ID, code_verifier: v, ...extra });
+  // No verifier, no token: nothing the client says about itself stands in for PKCE.
+  assert.equal(oauth.exchange(new Map(codes), form({ code_verifier: 'x'.repeat(43) }), db).status, 400);
+  assert.equal(oauth.exchange(new Map(codes), form({ client_id: 'https://evil.example/client.json' }), db).status, 400);
+  assert.equal(oauth.exchange(codes, form({}), db).status, 200);
+});
+
+test('CIMD: a legacy public client, with the single field or with neither, is still accepted', () => {
+  const ID = 'https://client.example/meta', base = { client_id: ID, redirect_uris: [CLAUDE] };
+  assert.equal(oauth.cimdClient(ID, { ...base, token_endpoint_auth_method: 'none' }).ok, true);
+  assert.equal(oauth.cimdClient(ID, base).ok, true, 'no field at all has always meant a public client');
+  assert.equal(oauth.cimdClient(ID, { ...base, token_endpoint_auth_methods_supported: ['none'] }).ok, true);
+});
+
+test('CIMD: a client that can only be confidential is refused, whichever field says so', () => {
+  const ID = 'https://client.example/meta', base = { client_id: ID, redirect_uris: [CLAUDE] };
+  for (const doc of [
+    { token_endpoint_auth_method: 'private_key_jwt' },
+    { token_endpoint_auth_method: 'client_secret_basic' },
+    { token_endpoint_auth_methods_supported: ['private_key_jwt'] },
+    { token_endpoint_auth_methods_supported: ['client_secret_post', 'client_secret_basic'] },
+    // The list is the whole of what the client can do: `none` in the single field does not add to it.
+    { token_endpoint_auth_method: 'none', token_endpoint_auth_methods_supported: ['private_key_jwt'] },
+    { token_endpoint_auth_methods_supported: ['NONE'] },
+  ]) {
+    const r = oauth.cimdClient(ID, { ...base, ...doc });
+    assert.equal(r.ok, false, JSON.stringify(doc));
+    assert.match(r.error, /only public clients/);
+  }
+});
+
+test('CIMD: malformed authentication metadata is refused, never guessed at', () => {
+  const ID = 'https://client.example/meta', base = { client_id: ID, redirect_uris: [CLAUDE] };
+  for (const doc of [
+    { token_endpoint_auth_methods_supported: 'none' },
+    { token_endpoint_auth_methods_supported: [] },
+    { token_endpoint_auth_methods_supported: ['none', 7] },
+    { token_endpoint_auth_methods_supported: [['none']] },
+    { token_endpoint_auth_methods_supported: { 0: 'none', length: 1 } },
+    { token_endpoint_auth_methods_supported: null },
+    { token_endpoint_auth_methods_supported: Array(21).fill('none') },
+    // A damaged list does not fall back to a single field that would have passed.
+    { token_endpoint_auth_method: 'none', token_endpoint_auth_methods_supported: 'none' },
+    { token_endpoint_auth_method: ['none'] },
+    { token_endpoint_auth_method: null },
+    { token_endpoint_auth_method: '' },
+    { token_endpoint_auth_method: 0 },
+  ]) {
+    const r = oauth.cimdClient(ID, { ...base, ...doc });
+    assert.equal(r.ok, false, JSON.stringify(doc));
+    assert.match(r.error, /malformed/, JSON.stringify(doc));
+  }
+});
+
 test('which assistant: Claude, ChatGPT, Gemini by where they send you back', () => {
   assert.equal(oauth.assistantOf('https://claude.com/api/mcp/auth_callback'), 'claude');
   assert.equal(oauth.assistantOf('https://chatgpt.com/connector_platform_oauth_redirect'), 'chatgpt');

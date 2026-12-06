@@ -71,7 +71,7 @@ export function authServerMetadata(issuer) {
     response_types_supported: ['code'],
     grant_types_supported: ['authorization_code', 'refresh_token'],
     code_challenge_methods_supported: ['S256'],
-    token_endpoint_auth_methods_supported: ['none'],
+    token_endpoint_auth_methods_supported: TOKEN_AUTH_METHODS,
     revocation_endpoint_auth_methods_supported: ['none'],
     // Listed so Claude adds it and gets a refresh token (its connector docs).
     scopes_supported: [...SCOPES, 'offline_access'],
@@ -158,13 +158,42 @@ export function isCimdId(id) {
       && !u.hostname.startsWith('[') && !/^\d+\.\d+\.\d+\.\d+$/.test(u.hostname) && !/(^|\.)localhost$/i.test(u.hostname);
   } catch { return false; }
 }
+/** How this server lets a client authenticate at the token endpoint: not at all. Every client is
+    public, and what protects a code is PKCE (S256) and the exact redirect it was issued for. */
+export const TOKEN_AUTH_METHODS = ['none'];
+const methodList = v => Array.isArray(v) && v.length > 0 && v.length <= 20 && v.every(m => typeof m === 'string' && m.length > 0 && m.length <= 64);
+/**
+ * The token endpoint authentication method a metadata document and this server have in common:
+ * { ok, method } or { ok:false, error }.
+ *
+ * A document may say everything its client can do (`token_endpoint_auth_methods_supported`) next to
+ * the one it would rather use (`token_endpoint_auth_method`). ChatGPT's does: it prefers
+ * private_key_jwt and can also be a public client. So the list is what is negotiated against, and
+ * the single field is only the fallback for a document without a list, where an absent field
+ * means a public client as it always did. A list or a field that is not what the field is defined
+ * to hold is refused as it stands: a damaged document is not guessed at, and never falls back to
+ * the other field.
+ */
+export function negotiateAuthMethod(doc) {
+  const none = "only public clients (token_endpoint_auth_method none) are supported";
+  const listed = doc?.token_endpoint_auth_methods_supported;
+  if (listed !== undefined) {
+    if (!methodList(listed)) return { ok: false, error: 'the client metadata document has a malformed token_endpoint_auth_methods_supported' };
+    const method = TOKEN_AUTH_METHODS.find(m => listed.includes(m));
+    return method ? { ok: true, method } : { ok: false, error: none };
+  }
+  const single = doc?.token_endpoint_auth_method;
+  if (single === undefined) return { ok: true, method: 'none' };
+  if (typeof single !== 'string' || !single) return { ok: false, error: 'the client metadata document has a malformed token_endpoint_auth_method' };
+  return TOKEN_AUTH_METHODS.includes(single) ? { ok: true, method: single } : { ok: false, error: none };
+}
 /** A fetched document, checked: { ok, client } or { ok:false, error }. */
 export function cimdClient(id, doc) {
   if (!doc || typeof doc !== 'object' || doc.client_id !== id) return { ok: false, error: 'the client metadata document does not name itself as its client_id' };
   const uris = Array.isArray(doc.redirect_uris) ? doc.redirect_uris.filter(u => typeof u === 'string') : [];
   if (!uris.length || uris.length > 10 || !uris.every(redirectOk)) return { ok: false, error: 'the client metadata document lists no usable redirect_uris' };
-  const method = doc.token_endpoint_auth_method || 'none';
-  if (method !== 'none') return { ok: false, error: 'only public clients (token_endpoint_auth_method none) are supported' };
+  const auth = negotiateAuthMethod(doc);
+  if (!auth.ok) return { ok: false, error: auth.error };
   const grants = Array.isArray(doc.grant_types) ? GRANTS.filter(g => doc.grant_types.includes(g)) : ['authorization_code'];
   let name = cleanName(doc.client_name, '');
   if (!name) { try { name = new URL(id).hostname; } catch { name = 'MCP client'; } }
