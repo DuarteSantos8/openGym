@@ -4,7 +4,7 @@ Read this first when you resume. Before it: `AGENTS.md` (first-session checklist
 
 ## 0. State as of 2026-12-06 (read this first)
 
-`main` is at the merge of PR #194. Everything an agent could do from the 2026-12-06 list is done and merged.
+`main` is at the merge of PR #196. Everything an agent could do from the 2026-12-06 list is done and merged.
 
 **Merged on 2026-12-06**
 - #190: `coach-secrets.js` never reads a stale secret after a failed save (a key is either stored, read
@@ -21,14 +21,19 @@ Read this first when you resume. Before it: `AGENTS.md` (first-session checklist
 - #194: the forgotten-workout feature, the phone health-store code (`lib/health-read.js`,
   `health-connect.js`, `health-segments.js`, `components/HealthBodyCard.jsx`) and 604 unused keys from each
   of the 25 locale packs.
+- #196: a hardening pass. A timing-dependent test now waits for the write it checks; three phone-only
+  helpers left the Coach core (`phoneMayCall`, `isPrivateHost`, `pastedCode`); 22 brand keep-list entries and
+  24 more unused keys per locale pack are gone; the a11y baseline lost its `/plan` and `/stats` entries.
 
-**Verified on `main` after #194** (Linux, Node 22)
-- api 1,427 passed, 0 failed, 3 skipped; mcp 161 passed, 1 skipped; frontend 872 files, 9,703 tests passed.
-- Build, the Safari 15.5 bundle guard, both locale checks (25 packs, 5,855 keys each), the catalogue, coach
+**Verified on the head of #196, the tree `main` now has** (Linux, Node 22)
+- api 1,425 passed, 0 failed, 3 skipped; mcp 161 passed, 1 skipped; frontend 872 files, 9,703 tests passed.
+- Build, the Safari 15.5 bundle guard, both locale checks (25 packs, 5,831 keys each), the catalogue, coach
   asset and API docs checks pass. `npm audit --omit=dev` reports 0 vulnerabilities for frontend and api.
-- The Tests workflow on the head of #194 (the same tree) passed, with its four `e2e` jobs. Locally the
-  `chromium` Playwright project passed 104 of 104 on that tree.
-- Not run: `npm run web-acceptance` as one gate with WebKit on a local machine, a Docker deployment, hosted QA.
+- The Tests workflow on the head of #196 passed, with its four `e2e` jobs and the `images` job that builds
+  both Docker images. Locally, on `main` just before #196, the `chromium`, `pixel-chromium` and
+  `cloud-chromium` Playwright projects ran 224 tests: 223 passed, 0 failed, 1 skipped in the repo.
+- Not run: `npm run web-acceptance` as one gate with WebKit on a local machine, the containers themselves
+  (`docker compose up`), hosted QA.
 
 **Things the next agent should know**
 - A Bearer session an earlier pairing gave out is still accepted and renewed until it expires or the profile
@@ -42,8 +47,8 @@ Read this first when you resume. Before it: `AGENTS.md` (first-session checklist
 - `lib/live-activity.js` and `lib/live-glance.js` stay: "Show a strip in the workout" uses them.
 - About 119 exports are used only by tests (many are reset hooks), across 80 files that are mostly upstream's.
   They were left alone on purpose, to keep merges from upstream easy.
-- `media-sync.account.test.js` ("waits for a download that is being written to the local store") failed once in
-  a full run under load and passes alone and on rerun. Watch for it; do not raise its timeout to hide it.
+- The a11y baseline (`frontend/e2e/a11y.e2e.mjs`) holds one entry, `/home`: its card heading names the button
+  by the title alone, by upstream's design. Fixing it means changing `components/CardHead.jsx`.
 - Translations edited by rule on 2026-12-06 await native review: the WebDAV storage sentence (25 packs) and the
   two sentences that lost their mention of paired phones.
 
