@@ -124,7 +124,7 @@ public class RestAlertPlugin: CAPPlugin, CAPBridgedPlugin, AVSpeechSynthesizerDe
                   let title = c["title"] as? String else { return nil }
             return Cue(dt: dt / 1000, title: title)
         }
-        pending = Pending(
+        let next = Pending(
             at: at,
             title: call.getString("title") ?? "Rest’s over. Next set!",
             sound: call.getBool("sound") ?? true,
@@ -132,6 +132,7 @@ public class RestAlertPlugin: CAPPlugin, CAPBridgedPlugin, AVSpeechSynthesizerDe
             cues: cues
         )
         DispatchQueue.main.async {
+            self.pending = next
             if UIApplication.shared.applicationState != .active {
                 self.withdraw()
                 self.post()
@@ -141,15 +142,19 @@ public class RestAlertPlugin: CAPPlugin, CAPBridgedPlugin, AVSpeechSynthesizerDe
     }
 
     @objc func cancel(_ call: CAPPluginCall) {
-        pending = nil
-        withdraw()
-        call.resolve()
+        DispatchQueue.main.async {
+            self.pending = nil
+            self.withdraw()
+            call.resolve()
+        }
     }
 
     @objc func hold(_ call: CAPPluginCall) {
-        pending = nil
-        withdraw()
-        call.resolve()
+        DispatchQueue.main.async {
+            self.pending = nil
+            self.withdraw()
+            call.resolve()
+        }
     }
 
     @objc func setAccent(_ call: CAPPluginCall) {
