@@ -313,7 +313,8 @@ public class WatchBridgePlugin: CAPPlugin, CAPBridgedPlugin {
               ["webp", "gif", "mp4"].contains((path as NSString).pathExtension.lowercased()) else { return nil }
         let source = Bundle.main.bundleURL.appendingPathComponent("public").appendingPathComponent(path)
         guard FileManager.default.isReadableFile(atPath: source.path) else { return nil }
-        return gif(for: source, named: exId)
+        let stem = (path as NSString).deletingPathExtension
+        return gif(for: source, named: stem.isEmpty ? exId : "\(exId)-\(stem)")
     }
 
     /// A small looping GIF of a clip (160 px), cached by exercise: an animated WebP or GIF frame by

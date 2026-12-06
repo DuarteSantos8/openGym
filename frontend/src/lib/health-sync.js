@@ -158,6 +158,7 @@ async function syncOnce(S, h) {
   }
   let out = { ...h }
   try {
+    let written = plan.written
     if (plan.sessions.length || plan.weights.length) {
       const res = await p.HC.write({ sessions: plan.sessions, weights: plan.weights })
       // Each record is written on its own (v1.4.5): one the store refused (`failed`) or the native
@@ -167,11 +168,19 @@ async function syncOnce(S, h) {
       const refused = [...(Array.isArray(res?.skipped) ? res.skipped : []), ...(Array.isArray(res?.failed) ? res.failed : [])]
         .filter(id => typeof id === 'string' && id)
       if (refused.length) out.refused = [...new Set([...(Array.isArray(h.refused) ? h.refused : []), ...refused])].slice(-REFUSED_MAX)
+      // iPhone allows workouts without bodyMass: leave unwritten weights out of written so turning
+      // Body Weight on later still syncs them.
+      if (res?.weightsDenied) {
+        written = { ...written }
+        for (const w of plan.weights) {
+          if (h.written[w.id]) written[w.id] = h.written[w.id]
+          else delete written[w.id]
+        }
+      }
       // Written but not yet removed: kept as written, so a failed remove is tried again.
       const kept = Object.fromEntries(Object.entries(h.written).filter(([id]) => !plan.written[id]))
-      out.written = { ...kept, ...plan.written }
+      out.written = { ...kept, ...written }
     }
-    let written = plan.written
     if (plan.remove.sessions.length || plan.remove.weights.length) {
       // Apple Health answers what it could not take out (`left`: one the watch saved that the
       // phone may not delete): kept as written, so the next sync tries again.
