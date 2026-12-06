@@ -285,7 +285,7 @@ struct SetPanel: View {
             } else if entry.isCardio {
                 Spacer()
             } else {
-                Button { store.completeSet() } label: {
+                Button { store.donePressed() } label: {
                     Label { Text("Done") } icon: { Image(systemName: "checkmark") }
                         .labelStyle(typeSize.isAccessibilitySize ? AnyLabelStyle(.iconOnly) : AnyLabelStyle(.titleAndIcon))
                 }

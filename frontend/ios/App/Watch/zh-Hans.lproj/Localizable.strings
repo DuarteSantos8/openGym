@@ -47,6 +47,12 @@
 "Keep going" = "继续";
 "Finish now" = "现在结束";
 "Back" = "返回";
+"Review" = "查看";
+"Log set" = "记录本组";
+"Change exercise" = "更换动作";
+"Discard" = "放弃";
+"Stop auto" = "停止自动";
+"Auto" = "自动";
 "Saved" = "已保存";
 "Hours" = "小时";
 "min (minutes)" = "分钟";
@@ -80,6 +86,9 @@
 "Heart rate" = "心率";
 "Hold" = "保持";
 "Stop" = "停止";
+"Good" = "好";
+"Check" = "检查";
+"Unsure" = "不确定";
 "Start hold" = "开始";
 "Workout saved" = "训练已保存";
 "Ended on your iPhone" = "已在 iPhone 上结束";

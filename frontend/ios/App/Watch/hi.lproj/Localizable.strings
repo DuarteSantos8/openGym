@@ -47,6 +47,12 @@
 "Keep going" = "जारी रखें";
 "Finish now" = "अभी खत्म करें";
 "Back" = "पीछे";
+"Review" = "देखें";
+"Log set" = "सेट दर्ज करें";
+"Change exercise" = "व्यायाम बदलें";
+"Discard" = "छोड़ें";
+"Stop auto" = "ऑटो रोकें";
+"Auto" = "ऑटो";
 "Saved" = "सहेजा गया";
 "Hours" = "घंटे";
 "min (minutes)" = "मिनट";
@@ -80,6 +86,9 @@
 "Heart rate" = "धड़कन";
 "Hold" = "होल्ड";
 "Stop" = "रोकें";
+"Good" = "अच्छा";
+"Check" = "जांचें";
+"Unsure" = "अनिश्चित";
 "Start hold" = "शुरू करें";
 "Workout saved" = "वर्कआउट सहेजा गया";
 "Ended on your iPhone" = "iPhone पर खत्म हुआ";

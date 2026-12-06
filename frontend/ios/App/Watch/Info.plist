@@ -20,6 +20,8 @@
 	<string>$(MARKETING_VERSION)</string>
 	<key>CFBundleVersion</key>
 	<string>$(CURRENT_PROJECT_VERSION)</string>
+	<key>NSMotionUsageDescription</key>
+	<string>openGym counts reps from wrist motion during supported sets when you turn on automatic reps.</string>
 	<key>NSHealthShareUsageDescription</key>
 	<string>openGym shows your heart rate during a workout and next to each set, and uses your birth date for your heart-rate zones.</string>
 	<key>NSHealthUpdateUsageDescription</key>

@@ -47,6 +47,12 @@
 "Keep going" = "Seguir";
 "Finish now" = "Terminar ahora";
 "Back" = "Atrás";
+"Review" = "Revisar";
+"Log set" = "Registrar serie";
+"Change exercise" = "Cambiar ejercicio";
+"Discard" = "Descartar";
+"Stop auto" = "Parar auto";
+"Auto" = "Auto";
 "Saved" = "Guardado";
 "Hours" = "Horas";
 "min (minutes)" = "min";
@@ -80,6 +86,9 @@
 "Heart rate" = "Pulso";
 "Hold" = "Aguanta";
 "Stop" = "Parar";
+"Good" = "Bien";
+"Check" = "Revisar";
+"Unsure" = "Dudoso";
 "Start hold" = "Empezar";
 "Workout saved" = "Entreno guardado";
 "Ended on your iPhone" = "Terminado en tu iPhone";

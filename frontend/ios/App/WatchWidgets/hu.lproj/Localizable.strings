@@ -47,6 +47,12 @@
 "Keep going" = "Folytatom";
 "Finish now" = "Befejezés most";
 "Back" = "Vissza";
+"Review" = "Áttekintés";
+"Log set" = "Sorozat naplózása";
+"Change exercise" = "Gyakorlat módosítása";
+"Discard" = "Elvetés";
+"Stop auto" = "Auto leállítása";
+"Auto" = "Auto";
 "Saved" = "Elmentve";
 "Hours" = "Órák";
 "min (minutes)" = "perc";
@@ -80,6 +86,9 @@
 "Heart rate" = "Pulzus";
 "Hold" = "Tartás";
 "Stop" = "Stop";
+"Good" = "Jó";
+"Check" = "Ellenőrizd";
+"Unsure" = "Bizonytalan";
 "Start hold" = "Indítás";
 "Workout saved" = "Edzés mentve";
 "Ended on your iPhone" = "Az iPhone-on befejezve";

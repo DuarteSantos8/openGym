@@ -47,6 +47,12 @@
 "Keep going" = "Tęsti";
 "Finish now" = "Baigti dabar";
 "Back" = "Grįžti";
+"Review" = "Peržiūrėti";
+"Log set" = "Įrašyti seriją";
+"Change exercise" = "Keisti pratimą";
+"Discard" = "Atmesti";
+"Stop auto" = "Sustabdyti automatinį";
+"Auto" = "Automatiškai";
 "Saved" = "Išsaugota";
 "Hours" = "Valandos";
 "min (minutes)" = "min.";
@@ -80,6 +86,9 @@
 "Heart rate" = "Širdies ritmas";
 "Hold" = "Išlaikymas";
 "Stop" = "Stop";
+"Good" = "Gerai";
+"Check" = "Patikrinti";
+"Unsure" = "Neaišku";
 "Start hold" = "Pradėti išlaikymą";
 "Workout saved" = "Treniruotė išsaugota";
 "Ended on your iPhone" = "Baigta iPhone";

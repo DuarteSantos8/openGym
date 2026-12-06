@@ -47,6 +47,12 @@
 "Keep going" = "চালিয়ে যান";
 "Finish now" = "এখনই শেষ করুন";
 "Back" = "ফিরে যান";
+"Review" = "রিভিউ";
+"Log set" = "সেট লগ করুন";
+"Change exercise" = "ব্যায়াম বদলান";
+"Discard" = "বাদ দিন";
+"Stop auto" = "অটো থামান";
+"Auto" = "অটো";
 "Saved" = "সেভ হয়েছে";
 "Hours" = "ঘণ্টা";
 "min (minutes)" = "মিনিট";
@@ -80,6 +86,9 @@
 "Heart rate" = "হার্ট রেট";
 "Hold" = "ধরে রাখুন";
 "Stop" = "থামুন";
+"Good" = "ভালো";
+"Check" = "দেখুন";
+"Unsure" = "অনিশ্চিত";
 "Start hold" = "শুরু করুন";
 "Workout saved" = "ওয়ার্কআউট সেভ হয়েছে";
 "Ended on your iPhone" = "iPhone-এ শেষ হয়েছে";

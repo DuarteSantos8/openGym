@@ -47,6 +47,12 @@
 "Keep going" = "Продовжити";
 "Finish now" = "Завершити зараз";
 "Back" = "Назад";
+"Review" = "Переглянути";
+"Log set" = "Записати підхід";
+"Change exercise" = "Змінити вправу";
+"Discard" = "Скасувати";
+"Stop auto" = "Стоп авто";
+"Auto" = "Авто";
 "Saved" = "Збережено";
 "Hours" = "Години";
 "min (minutes)" = "хв";
@@ -80,6 +86,9 @@
 "Heart rate" = "Пульс";
 "Hold" = "Утримання";
 "Stop" = "Стоп";
+"Good" = "Добре";
+"Check" = "Перевірити";
+"Unsure" = "Невпевнено";
 "Start hold" = "Почати";
 "Workout saved" = "Тренування збережено";
 "Ended on your iPhone" = "Завершено на iPhone";

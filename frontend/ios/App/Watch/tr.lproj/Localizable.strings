@@ -47,6 +47,12 @@
 "Keep going" = "Devam et";
 "Finish now" = "Şimdi bitir";
 "Back" = "Geri";
+"Review" = "İncele";
+"Log set" = "Seti kaydet";
+"Change exercise" = "Egzersizi değiştir";
+"Discard" = "Vazgeç";
+"Stop auto" = "Otomatiği durdur";
+"Auto" = "Otomatik";
 "Saved" = "Kaydedildi";
 "Hours" = "Saat";
 "min (minutes)" = "dk";
@@ -80,6 +86,9 @@
 "Heart rate" = "Nabız";
 "Hold" = "Tut";
 "Stop" = "Durdur";
+"Good" = "İyi";
+"Check" = "Kontrol et";
+"Unsure" = "Emin değil";
 "Start hold" = "Başlat";
 "Workout saved" = "Antrenman kaydedildi";
 "Ended on your iPhone" = "iPhone’da bitirildi";

@@ -47,6 +47,12 @@
 "Keep going" = "Tiếp tục";
 "Finish now" = "Kết thúc ngay";
 "Back" = "Quay lại";
+"Review" = "Xem lại";
+"Log set" = "Ghi hiệp";
+"Change exercise" = "Đổi bài tập";
+"Discard" = "Hủy bỏ";
+"Stop auto" = "Dừng tự động";
+"Auto" = "Tự động";
 "Saved" = "Đã lưu";
 "Hours" = "Giờ";
 "min (minutes)" = "phút";
@@ -80,6 +86,9 @@
 "Heart rate" = "Nhịp tim";
 "Hold" = "Giữ";
 "Stop" = "Dừng";
+"Good" = "Tốt";
+"Check" = "Kiểm tra";
+"Unsure" = "Không chắc";
 "Start hold" = "Bắt đầu giữ";
 "Workout saved" = "Đã lưu buổi tập";
 "Ended on your iPhone" = "Đã kết thúc trên iPhone";

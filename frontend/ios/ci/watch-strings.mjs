@@ -72,6 +72,13 @@ const FROM_APP = {
   'Finish now': 'Finish now',
   // watch-apple: the rest's ‹ (VoiceOver), the phone's word.
   'Back': 'Back',
+  // Auto reps: review, adjust, and the confidence word beside the count.
+  'Review': 'Review',
+  'Log set': 'Log set',
+  'Change exercise': 'Change exercise',
+  'Discard': 'Discard',
+  'Stop auto': 'Stop auto',
+  'Auto': 'Auto',
   // The summary's medal (#1309): the status beside the clock, the time's unit, the records' legend.
   'Saved': 'Saved',
   'Hours': 'Hours',
@@ -207,6 +214,18 @@ const OWN = {
   'Stop': {
     de: 'Stopp', fr: 'Stop', es: 'Parar', it: 'Stop', 'pt-PT': 'Parar', 'pt-BR': 'Parar', pl: 'Stop', hu: 'Stop', tr: 'Durdur', ru: 'Стоп', uk: 'Стоп', ar: 'إيقاف', hi: 'रोकें', bn: 'থামুন', th: 'หยุด', ko: '정지', 'zh-Hans': '停止', 'zh-Hant': '停止',
     cs: 'Stop', fa: 'توقف', id: 'Berhenti', lt: 'Stop', sv: 'Stopp', vi: 'Dừng',
+  },
+  'Good': {
+    de: 'Gut', fr: 'Bon', es: 'Bien', it: 'Bene', 'pt-PT': 'Bom', 'pt-BR': 'Bom', pl: 'Dobrze', hu: 'Jó', tr: 'İyi', ru: 'Хорошо', uk: 'Добре', ar: 'جيد', hi: 'अच्छा', bn: 'ভালো', th: 'ดี', ko: '좋음', 'zh-Hans': '好', 'zh-Hant': '好',
+    cs: 'Dobré', fa: 'خوب', id: 'Bagus', lt: 'Gerai', sv: 'Bra', vi: 'Tốt', da: 'God',
+  },
+  'Check': {
+    de: 'Prüfen', fr: 'Vérifier', es: 'Revisar', it: 'Controlla', 'pt-PT': 'Verificar', 'pt-BR': 'Conferir', pl: 'Sprawdź', hu: 'Ellenőrizd', tr: 'Kontrol et', ru: 'Проверить', uk: 'Перевірити', ar: 'تحقق', hi: 'जांचें', bn: 'দেখুন', th: 'ตรวจสอบ', ko: '확인', 'zh-Hans': '检查', 'zh-Hant': '檢查',
+    cs: 'Zkontrolovat', fa: 'بررسی', id: 'Periksa', lt: 'Patikrinti', sv: 'Kontrollera', vi: 'Kiểm tra', da: 'Tjek',
+  },
+  'Unsure': {
+    de: 'Unsicher', fr: 'Incertain', es: 'Dudoso', it: 'Incerto', 'pt-PT': 'Incerto', 'pt-BR': 'Incerto', pl: 'Niepewne', hu: 'Bizonytalan', tr: 'Emin değil', ru: 'Неуверенно', uk: 'Невпевнено', ar: 'غير متأكد', hi: 'अनिश्चित', bn: 'অনিশ্চিত', th: 'ไม่แน่ใจ', ko: '불확실', 'zh-Hans': '不确定', 'zh-Hant': '不確定',
+    cs: 'Nejisté', fa: 'نامطمئن', id: 'Ragu', lt: 'Neaišku', sv: 'Osäker', vi: 'Không chắc', da: 'Usikker',
   },
   'Start hold': {
     de: 'Halten starten', fr: 'Lancer la tenue', es: 'Empezar', it: 'Inizia la tenuta', 'pt-PT': 'Começar', 'pt-BR': 'Começar', pl: 'Start', hu: 'Indítás', tr: 'Başlat', ru: 'Начать', uk: 'Почати', ar: 'ابدأ', hi: 'शुरू करें', bn: 'শুরু করুন', th: 'เริ่ม', ko: '시작', 'zh-Hans': '开始', 'zh-Hant': '開始',

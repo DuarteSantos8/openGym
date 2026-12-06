@@ -47,6 +47,12 @@
 "Keep going" = "Fortsæt";
 "Finish now" = "Afslut nu";
 "Back" = "Tilbage";
+"Review" = "Gennemgå";
+"Log set" = "Log sæt";
+"Change exercise" = "Skift øvelse";
+"Discard" = "Kasser";
+"Stop auto" = "Stop automatik";
+"Auto" = "Auto";
 "Saved" = "Gemt";
 "Hours" = "Timer";
 "min (minutes)" = "min";
@@ -80,6 +86,9 @@
 "Heart rate" = "Puls";
 "Hold" = "Hold";
 "Stop" = "Stop";
+"Good" = "God";
+"Check" = "Tjek";
+"Unsure" = "Usikker";
 "Start hold" = "Start hold";
 "Workout saved" = "Træning gemt";
 "Ended on your iPhone" = "Afsluttet på din iPhone";

@@ -47,6 +47,12 @@
 "Keep going" = "ادامه بده";
 "Finish now" = "الان تمام کن";
 "Back" = "برگشت";
+"Review" = "بررسی";
+"Log set" = "ثبت ست";
+"Change exercise" = "تغییر تمرین";
+"Discard" = "کنار گذاشتن";
+"Stop auto" = "توقف خودکار";
+"Auto" = "خودکار";
 "Saved" = "ذخیره شد";
 "Hours" = "ساعت";
 "min (minutes)" = "دقیقه";
@@ -80,6 +86,9 @@
 "Heart rate" = "ضربان قلب";
 "Hold" = "نگه‌داشتن";
 "Stop" = "توقف";
+"Good" = "خوب";
+"Check" = "بررسی";
+"Unsure" = "نامطمئن";
 "Start hold" = "شروع نگه‌داشتن";
 "Workout saved" = "تمرین ذخیره شد";
 "Ended on your iPhone" = "در iPhone پایان یافت";

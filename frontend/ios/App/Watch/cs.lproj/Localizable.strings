@@ -47,6 +47,12 @@
 "Keep going" = "Pokračovat";
 "Finish now" = "Ukončit teď";
 "Back" = "Zpět";
+"Review" = "Prohlédnout";
+"Log set" = "Zapsat sérii";
+"Change exercise" = "Změnit cvik";
+"Discard" = "Zahodit";
+"Stop auto" = "Vypnout automatiku";
+"Auto" = "Auto";
 "Saved" = "Uloženo";
 "Hours" = "Hodiny";
 "min (minutes)" = "min";
@@ -80,6 +86,9 @@
 "Heart rate" = "Tep";
 "Hold" = "Výdrž";
 "Stop" = "Stop";
+"Good" = "Dobré";
+"Check" = "Zkontrolovat";
+"Unsure" = "Nejisté";
 "Start hold" = "Začít výdrž";
 "Workout saved" = "Trénink uložen";
 "Ended on your iPhone" = "Ukončeno na iPhonu";

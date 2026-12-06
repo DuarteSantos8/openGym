@@ -47,6 +47,12 @@
 "Keep going" = "Lanjut";
 "Finish now" = "Selesai sekarang";
 "Back" = "Kembali";
+"Review" = "Tinjauan";
+"Log set" = "Catat set";
+"Change exercise" = "Ubah latihan";
+"Discard" = "Buang";
+"Stop auto" = "Hentikan otomatis";
+"Auto" = "Auto";
 "Saved" = "Disimpan";
 "Hours" = "Jam";
 "min (minutes)" = "menit";
@@ -80,6 +86,9 @@
 "Heart rate" = "Detak jantung";
 "Hold" = "Tahan";
 "Stop" = "Berhenti";
+"Good" = "Bagus";
+"Check" = "Periksa";
+"Unsure" = "Ragu";
 "Start hold" = "Mulai tahan";
 "Workout saved" = "Latihan disimpan";
 "Ended on your iPhone" = "Diakhiri di iPhone kamu";
