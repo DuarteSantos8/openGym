@@ -37,12 +37,10 @@ Read this first when you resume. Before it: `AGENTS.md` (first-session checklist
      row rendered nothing and the pack plugin was always absent. `Media.jsx` shows the built-in file directly.
      Also removed: `alignRest` and `putRest` (`store/useUI.js`), `logWeighIn`, `forgottenForWatch`, the `id`
      and `start` options of `beginWorkout`, and the watch's "forgotten" toast string.
-     The frontend suite is now 879 files, 9,854 tests.
-   - Open, needs an owner decision because it is a feature, not a leftover: `lib/forgotten-workout.js`
-     (ask "Still training?", end a forgotten workout, reopen it for 24 hours). In the app only its reopen
-     functions are imported, by `sheets.jsx`, and nothing ends a workout as forgotten any more, so no reopen
-     record is ever written. Either wire it up for the web or remove it with `finishWorkoutNow`'s `end` and
-     `auto` options.
+   - Done (2026-12-06, owner said remove it): the forgotten-workout feature. `lib/forgotten-workout.js` and its
+     test are gone, with `reopenWorkout`, the `end` and `auto` options of the finish path and three locale
+     strings. A workout already saved with `autoEnded` still shows "Ended by itself" on its summary and in
+     History; only the Reopen button went. The frontend suite is now 878 files, 9,830 tests.
    - Kept on purpose: `finishWorkoutNow` (`sheets.jsx`), which the app no longer calls but three test files
      use to reach the finish path; `lib/anim-quality.js`, which `scripts/media/make-pack-manifests.mjs` imports.
    - Not assessed: `lib/health-read.js`, `lib/health-connect.js`, `lib/live-activity.js`, `lib/live-glance.js`

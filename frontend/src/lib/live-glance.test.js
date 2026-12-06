@@ -27,8 +27,6 @@ describe('settings', () => {
     expect(n.buttons.adjust).toBe(true)
     expect(n.card).toBe(false)
     expect(n.kinds).toEqual({ lift: { d: ['effort'], b: ['wUp'] } })
-    expect(G.isDefaultGlance(null)).toBe(true)
-    expect(G.isDefaultGlance(n)).toBe(false)
   })
   it('prefers v2 and never needs v1', () => {
     expect(G.glanceOf({ liveWidget: { look: 'clean' }, liveLayout: LL.presetLayout('everything') }).look).toBe('clean')

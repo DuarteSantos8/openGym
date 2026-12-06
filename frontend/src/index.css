@@ -1037,13 +1037,6 @@ body.chips-dragging *{cursor:inherit}
 .measure-preview{display:flex;flex-wrap:wrap;gap:6px 12px;margin-top:11px;padding-top:10px;border-top:1px solid var(--sep);font-size:var(--fs-caption);color:var(--label-2)}
 .measure-preview b{color:var(--label);font-weight:500}
 /* Body composition from the health hub (components/HealthBodyCard.jsx): two tiles a row. */
-.hc-body{margin-top:12px}
-.hc-body-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px 10px;margin-top:10px}
-.hc-body-cell{min-width:0;display:flex;flex-direction:column;gap:2px}
-.hc-body-k{font-size:var(--fs-caption);color:var(--label-2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.hc-body-cell b{font-size:var(--fs-title3);font-weight:600;font-variant-numeric:tabular-nums;color:var(--label)}
-.hc-body-cell b i{font-style:normal;font-weight:400;font-size:var(--fs-footnote);color:var(--label-3)}
-.hc-body-s{font-size:var(--fs-caption);color:var(--label-3)}
 /* Daily form (v1.4.5, gm-insights): the check-in sheet before a workout (components/DailyCheckin.jsx)
    and the card in Stats (components/DailyFormCard.jsx). The scale is five equal pips in a tone-step
    track; the chosen one takes the accent. No borders, the surfaces step in tone. */
@@ -4428,7 +4421,6 @@ button.wl-summary{width:100%;padding:0 0 10px;text-align:start;border-radius:var
 .auto-ended-m{flex:1 1 12rem;min-width:0}
 .auto-ended-t{font-size:var(--fs-subhead);font-weight:600}
 .auto-ended-s{font-size:var(--fs-footnote);color:var(--label-2);margin-top:2px}
-.auto-ended .btn{flex:none;margin-inline-start:auto}
 
 /* "Still training?" / "Looks like you left the gym" (components/ForgottenPrompt.jsx). */
 .fgt{text-align:center;padding:6px 2px 2px}
