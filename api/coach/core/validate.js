@@ -728,6 +728,7 @@ export function validateReview(data, plan, ctx = {}) {
   // Checked per change above against the plan as it stands; two changes that each bring the
   // same exercise into one routine pass that alone and duplicate it together.
   const incoming = new Map();
+  const droppedOrSwapped = new Map();
   kept.forEach(ch => {
     const rid = ch.target.routineId;
     if (['add-exercise', 'swap-exercise'].includes(ch.type)) {
@@ -735,6 +736,12 @@ export function validateReview(data, plan, ctx = {}) {
       if (incoming.has(key)) {
         errors.push(`changes "${incoming.get(key)}" and "${ch.id}" both bring exercise "${ch.after.id}" into routine "${routines.get(rid)?.name || rid}" — an exercise can appear in a routine only once, so keep one of them`);
       } else incoming.set(key, ch.id);
+    }
+    if (ch.type === 'remove-exercise' || ch.type === 'swap-exercise') {
+      const key = rid + '\u0000' + ch.target.exId;
+      if (droppedOrSwapped.has(key)) {
+        errors.push(`changes "${droppedOrSwapped.get(key).id}" and "${ch.id}" both remove or replace exercise "${ch.target.exId}" in routine "${routines.get(rid)?.name || rid}"`);
+      } else droppedOrSwapped.set(key, ch);
     }
     if (rid) {
       if (!byRoutine.has(rid)) byRoutine.set(rid, []);
@@ -760,6 +767,20 @@ export function validateReview(data, plan, ctx = {}) {
     }
     if (removedRoutines.has(rid) && types.some(t => t !== 'remove-routine')) {
       errors.push(`routine "${routines.get(rid)?.name || rid}" is removed and also changed in the same review`);
+    }
+  });
+
+  // A change that targets (or supersets with) an exercise removed or swapped out in the same
+  // routine passes per-change validation against the original plan, then throws mid-apply.
+  kept.forEach(ch => {
+    const rid = ch.target.routineId;
+    if (!rid || ch.type === 'remove-exercise' || ch.type === 'swap-exercise') return;
+    const refs = [ch.target.exId, ch.type === 'superset' && ch.after?.link ? ch.after.with : null].filter(isStr);
+    for (const exId of refs) {
+      const killer = droppedOrSwapped.get(rid + '\u0000' + exId);
+      if (killer) {
+        errors.push(`routine "${routines.get(rid)?.name || rid}" both ${killer.type === 'remove-exercise' ? 'removes' : 'swaps out'} exercise "${exId}" ("${killer.id}") and changes it in "${ch.id}" (${ch.type})`);
+      }
     }
   });
 

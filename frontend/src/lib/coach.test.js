@@ -824,3 +824,25 @@ describe('defaultTrainingDays (the intake pre-selection, #620)', () => {
     expect(defaultTrainingDays(3)).toEqual([1, 3, 5])
   })
 })
+
+describe('added routines preserve exercise progression settings', () => {
+  it('copies prog, repsMin, and inc from an add-routine change', () => {
+    const out = apply(state(), proposal([change({
+      type: 'add-routine', target: {}, before: null,
+      after: {
+        name: 'Upper C',
+        prog: 'double',
+        ex: [
+          { id: '0025', sets: 3, mode: 'reps', reps: 8, repsMin: 8, repsMax: 12, prog: 'double', inc: 1.25 },
+          { id: '0001', sets: 3, mode: 'reps', reps: 10, prog: 'invalid', inc: -2 }
+        ]
+      }
+    })]), ['c1'])
+    const added = out.routines[2]
+    expect(added.prog).toBe('double')
+    expect(added.ex[0]).toMatchObject({ id: '0025', sets: 3, reps: 8, repsMin: 8, repsMax: 12, prog: 'double', inc: 1.25 })
+    expect(added.ex[1].prog).toBeUndefined()
+    expect(added.ex[1].inc).toBeUndefined()
+    expect(added.ex[1].repsMin).toBeUndefined()
+  })
+})
