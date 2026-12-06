@@ -4,62 +4,59 @@ Read this first when you resume. Before it: `AGENTS.md` (first-session checklist
 
 ## 0. State as of 2026-12-06 (read this first)
 
-**Done and merged on `main`** (merge `c8230e6e2`, PR #188):
-- #185: web acceptance, sync durability and API safeguards.
-- #186: frontend navigation, empty states, the nutrition Today card, and the tab bar and workout picker fixes.
-- #187: one universal web app ([ADR 0016](adr/0016-universal-web-app.md)). The Android and iOS shells, the watch apps
-  (Apple Watch, Wear OS, Garmin, Zepp OS), phone pairing, native health sync, widgets and the Capacitor
-  dependencies are gone. The PWA serves desktop, Android, iPhone and iPad. `npm audit` reports 0 vulnerabilities.
-- The `main` tree equals the tree that passed the full gate (`npm run web-acceptance` on adcedc6b0):
-  frontend 902 files and 10,114 tests; api, mcp, the build and all static checks; e2e on Chromium and WebKit,
-  341 passed, 0 failed, 3 skipped.
-- An independent review approved #187 after one fix: the WebDAV password and openNutrition token persist in
-  localStorage under their old key.
+`main` is at the merge of PR #194. Everything an agent could do from the 2026-12-06 list is done and merged.
 
-**Remaining, agent-executable** (each one its own draft PR on the fork; owners merge):
-1. Done (2026-12-06, owner said remove): the server endpoints only the native apps used are gone:
-   `/api/pair/*`, `/api/oidc/app/redeem` and the OIDC `mode=app`, `/api/watch/*` with `api/watch-relay.js`,
-   the unused OpenRouter phone callback constants, the three WebView origins and the Private Network Access
-   grant. `mcp/scripts/pair.mjs` went with them; the MCP write tools use a scoped API token. The "Sign out
-   everywhere" and password texts no longer mention paired phones.
-   - Kept on purpose: a Bearer session an earlier pairing gave out is still accepted and renewed until it
-     expires or the profile signs out everywhere. No route gives out a new one.
-   - Left behind: `watch-<uid>.json` files and `db.watchLinks` entries an older version wrote. They are
-     deleted with their account; nothing reads them.
-   - `Access-Control-Allow-Origin` names `ORIGIN`, `ORIGIN_ALIASES` and `MCP_PUBLIC_ORIGIN`; the connector's
-     public OAuth client endpoints and `/.well-known/` still name any origin (browser clients need that).
-2. Dead code.
-   - Done (2026-12-06): `lib/watch-sync.js`, `lib/watch-settings.js`, `lib/watch-sim.js` and
-     `lib/garmin-snapshot.js` are removed with their tests, and the watch bindings in `App.jsx`,
-     `Workout.jsx`, `ErrorBoundary.jsx` and `useCircuit.js` with them. No helper was kept: the rest and set
-     helpers were only reached through the watch bindings.    - Done (2026-12-06): the animation packs feature is removed (`lib/anim-packs.js`,
-     `components/Animations.jsx`, their tests, 14 locale strings). It could not run on the web: the Settings
-     row rendered nothing and the pack plugin was always absent. `Media.jsx` shows the built-in file directly.
-     Also removed: `alignRest` and `putRest` (`store/useUI.js`), `logWeighIn`, `forgottenForWatch`, the `id`
-     and `start` options of `beginWorkout`, and the watch's "forgotten" toast string.
-   - Done (2026-12-06, owner said remove it): the forgotten-workout feature. `lib/forgotten-workout.js` and its
-     test are gone, with `reopenWorkout`, the `end` and `auto` options of the finish path and three locale
-     strings. A workout already saved with `autoEnded` still shows "Ended by itself" on its summary and in
-     History; only the Reopen button went. The frontend suite is now 878 files, 9,830 tests.
-   - Kept on purpose: `finishWorkoutNow` (`sheets.jsx`), which the app no longer calls but three test files
-     use to reach the finish path; `lib/anim-quality.js`, which `scripts/media/make-pack-manifests.mjs` imports.
-   - Not assessed: `lib/health-read.js`, `lib/health-connect.js`, `lib/live-activity.js`, `lib/live-glance.js`
-     and comments in `api.js` and `useStore.js` that still describe the phone app.
-3. Done (2026-12-06): `frontend/src/lib/coach-secrets.js` no longer reads a stale value after a failed save.
-   A key is either stored (the write read back exactly) or held in memory for the visit; a partial write
-   counts as failed and the old copy is deleted. Regression tests are beside it.
-4. Done (2026-12-06): `docs/WEBDAV_BACKUP.md` and `WebDavBackup.jsx` say the browser's site storage. The 24
-   translations of that sentence await native review.
-5. Done (2026-12-06): the leftover gym-map CSS is removed.
+**Merged on 2026-12-06**
+- #190: `coach-secrets.js` never reads a stale secret after a failed save (a key is either stored, read
+  back exactly, or held in memory for the visit). `Access-Control-Allow-Origin` names only `ORIGIN`,
+  `ORIGIN_ALIASES` and `MCP_PUBLIC_ORIGIN`; the connector's public OAuth client endpoints and
+  `/.well-known/` still name any origin. The WebDAV texts say the browser's site storage. The gym-map CSS is gone.
+- #191: the watch link code (`lib/watch-sync.js`, `watch-settings.js`, `watch-sim.js`, `garmin-snapshot.js`)
+  and its bindings in `App.jsx`, `Workout.jsx`, `ErrorBoundary.jsx` and `useCircuit.js`.
+- #192: the server endpoints only the native apps used: `/api/pair/*`, `/api/oidc/app/redeem` with the OIDC
+  `mode=app`, `/api/watch/*` with `api/watch-relay.js`, the WebView origins and the Private Network Access
+  grant, and `mcp/scripts/pair.mjs`. The MCP write tools use a scoped API token.
+- #193: the animation packs feature (`lib/anim-packs.js`, `components/Animations.jsx`) and the last
+  watch-only helpers.
+- #194: the forgotten-workout feature, the phone health-store code (`lib/health-read.js`,
+  `health-connect.js`, `health-segments.js`, `components/HealthBodyCard.jsx`) and 604 unused keys from each
+  of the 25 locale packs.
 
-**Remaining, owner-gated:**
+**Verified on `main` after #194** (Linux, Node 22)
+- api 1,427 passed, 0 failed, 3 skipped; mcp 161 passed, 1 skipped; frontend 872 files, 9,703 tests passed.
+- Build, the Safari 15.5 bundle guard, both locale checks (25 packs, 5,855 keys each), the catalogue, coach
+  asset and API docs checks pass. `npm audit --omit=dev` reports 0 vulnerabilities for frontend and api.
+- The Tests workflow on the head of #194 (the same tree) passed, with its four `e2e` jobs. Locally the
+  `chromium` Playwright project passed 104 of 104 on that tree.
+- Not run: `npm run web-acceptance` as one gate with WebKit on a local machine, a Docker deployment, hosted QA.
+
+**Things the next agent should know**
+- A Bearer session an earlier pairing gave out is still accepted and renewed until it expires or the profile
+  signs out everywhere. No route gives out a new one. Removing that support is a further breaking change.
+- `watch-<uid>.json` files and `db.watchLinks` entries an older version wrote are left on servers. Nothing
+  reads them; they are deleted with their account.
+- A workout saved with `autoEnded` still shows "Ended by itself"; nothing sets the mark any more.
+- `finishWorkoutNow` (`sheets.jsx`) is not called by the app; three test files use it to reach the finish path.
+- `lib/anim-quality.js` is imported only by `scripts/media/make-pack-manifests.mjs`, a release script for the
+  store packs. Whether that script still has a use is an owner question.
+- `lib/live-activity.js` and `lib/live-glance.js` stay: "Show a strip in the workout" uses them.
+- About 119 exports are used only by tests (many are reset hooks), across 80 files that are mostly upstream's.
+  They were left alone on purpose, to keep merges from upstream easy.
+- `media-sync.account.test.js` ("waits for a download that is being written to the local store") failed once in
+  a full run under load and passes alone and on rerun. Watch for it; do not raise its timeout to hide it.
+- Translations edited by rule on 2026-12-06 await native review: the WebDAV storage sentence (25 packs) and the
+  two sentences that lost their mention of paired phones.
+
+**Remaining, agent-executable:** nothing from this list. A new task needs the owner.
+
+**Remaining, owner-gated**
 - The release verdict is `BACKEND_AND_FUNCTIONAL_WEB_BLOCKED` until all of these clear:
   - isolated hosted QA has not been run;
   - an old SSH key is still listed on the account;
   - the production deployment differs from the repo (details are in the server's ops ledger, not here).
 - Legal text that still mentions the store and watch apps: `website/privacy.html`, the README CLA paragraph and
   the Garmin paragraph in `NOTICE.md`.
-- Baseline tag: not created. Re-point the proposal at `c8230e6e2` (current `main`) before approving it.
+- Baseline tag: not created. Point the proposal at current `main` (the merge of #194) before approving it.
 - Production deployment and promotion: separately approval-gated.
 - The items under "Owner-gated (unchanged)" below.
 
