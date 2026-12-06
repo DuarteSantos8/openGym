@@ -47,6 +47,12 @@
 "Keep going" = "ادامه بده";
 "Finish now" = "الان تمام کن";
 "Back" = "برگشت";
+"Review" = "بررسی";
+"Log set" = "ثبت ست";
+"Change exercise" = "تغییر تمرین";
+"Discard" = "کنار گذاشتن";
+"Stop auto" = "توقف خودکار";
+"Auto" = "خودکار";
 "Saved" = "ذخیره شد";
 "Hours" = "ساعت";
 "min (minutes)" = "دقیقه";
@@ -80,6 +86,9 @@
 "Heart rate" = "ضربان قلب";
 "Hold" = "نگه‌داشتن";
 "Stop" = "توقف";
+"Good" = "خوب";
+"Check" = "بررسی";
+"Unsure" = "نامطمئن";
 "Start hold" = "شروع نگه‌داشتن";
 "Workout saved" = "تمرین ذخیره شد";
 "Ended on your iPhone" = "در iPhone پایان یافت";
@@ -113,4 +122,7 @@
 "+%lld more" = "+%lld مورد دیگر";
 "On iPhone" = "در iPhone";
 "%@ sets" = "%@ ست";
+"Wrist motion is not available" = "حرکت مچ در دسترس نیست";
+"The watch cannot read wrist motion, so count this set by hand." = "ساعت نمی‌تواند حرکت مچ را بخواند، پس این ست را دستی بشمار.";
+"OK" = "باشه";
 "Archived routines stay on your iPhone." = "روتین‌های بایگانی‌شده روی iPhone شما می‌مانند.";

@@ -6066,4 +6066,10 @@ export default {
   "Yours. Pick it in the app on your phone: Settings, Look & Home, App icon.": "A tiéd. Válaszd ki a telefonos alkalmazásban: Beállítások, Megjelenés és Kezdőlap, Alkalmazásikon.",
   "Yours. Settings, Look & Home, App icon.": "A tiéd. Beállítások, Megjelenés és Kezdőlap, Alkalmazásikon.",
   "openGym has a little sister. Food, supplements and body weight, on your own server like openGym, no ads, nobody reading along. It is in private beta, and you are early.": "Az openGymnek van egy húga. Étel, étrend-kiegészítők és testsúly, a saját szervereden, mint az openGym, reklám és kíváncsi szemek nélkül. Zárt bétában van, és te korán érkeztél.",
+  // Auto reps (Settings -> Apple Watch).
+  "Automatic reps": "Automatikus ismétlések",
+  "Count reps from wrist motion": "Ismétlések számolása a csukló mozgásából",
+  "Turn on Apple Health to keep the watch counting with your wrist down.": "Kapcsold be az Apple Health szolgáltatást, hogy az óra leengedett csuklóval is számoljon.",
+  "Turn on the Health module to keep the watch counting with your wrist down.": "Kapcsold be az Egészség modult, hogy az óra leengedett csuklóval is számoljon tovább.",
+  "The watch counts reps for four supported exercises. Motion is processed on the watch and never leaves it. Only the rep count you confirm is saved. This uses the Apple Health workout session, so the watch keeps counting with your wrist down.": "Az óra négy támogatott gyakorlat ismétléseit számolja. A csuklómozgás az órán dolgozódik fel, és soha nem hagyja el. Csak a jóváhagyott szám kerül mentésre. Ehhez a meglévő Apple Health edzésmenetet használja, ezért az óra leengedett csuklóval is tovább számol.",
 }

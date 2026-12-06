@@ -6067,4 +6067,10 @@ export default {
   "Yours. Pick it in the app on your phone: Settings, Look & Home, App icon.": "Он твой. Выбери его в приложении на телефоне: Настройки, Вид и Главная, Значок приложения.",
   "Yours. Settings, Look & Home, App icon.": "Он твой. Настройки, Вид и Главная, Значок приложения.",
   "openGym has a little sister. Food, supplements and body weight, on your own server like openGym, no ads, nobody reading along. It is in private beta, and you are early.": "У openGym появилась младшая сестра. Еда, добавки и вес тела, на твоём собственном сервере, как openGym, без рекламы и без посторонних глаз. Она в закрытой бете, и ты здесь одним из первых.",
+  // Auto reps (Settings -> Apple Watch).
+  "Automatic reps": "Автоматические повторения",
+  "Count reps from wrist motion": "Считать повторения по движению запястья",
+  "Turn on Apple Health to keep the watch counting with your wrist down.": "Включи Apple Здоровье, чтобы часы продолжали считать и с опущенным запястьем.",
+  "Turn on the Health module to keep the watch counting with your wrist down.": "Включите модуль «Здоровье», чтобы часы продолжали считать с опущенным запястьем.",
+  "The watch counts reps for four supported exercises. Motion is processed on the watch and never leaves it. Only the rep count you confirm is saved. This uses the Apple Health workout session, so the watch keeps counting with your wrist down.": "Часы считают повторения в четырёх поддерживаемых упражнениях. Движение запястья обрабатывается на часах и никогда их не покидает. Сохраняется только подтверждённое число. Используется существующая тренировка Apple Здоровье, поэтому часы продолжают считать и с опущенным запястьем.",
 }

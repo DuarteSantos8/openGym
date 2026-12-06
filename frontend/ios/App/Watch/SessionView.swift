@@ -28,6 +28,13 @@ struct SessionView: View {
                 MusicPage().tag(SessionTab.music)
             }
             .tabViewStyle(.page)
+            // A second alert on the NavigationStack would compete with the mismatch alert; the
+            // pager owns this one, so either can present while the other is not shown.
+            .alert(Text("Wrist motion is not available"), isPresented: $store.repMotionUnavailable) {
+                Button(role: .cancel) {} label: { Text("OK") }
+            } message: {
+                Text("The watch cannot read wrist motion, so count this set by hand.")
+            }
             .toolbar {
                 ToolbarItem(placement: .topBarLeading) { SessionBadges().environmentObject(store) }
             }
@@ -36,6 +43,17 @@ struct SessionView: View {
         .onChange(of: dimmed) { down in
             if down && (store.tab == .overview || store.tab == .music) { store.tab = .set }
         }
+        .sheet(item: $store.repReview, onDismiss: { store.reviewSheetDismissed() }) { review in
+            RepReviewView(review: review).environmentObject(store)
+                // The review owns a stopped sensor; Log or Discard must be the way out, or the
+                // coordinator and the sheet disagree about who is counting.
+                .interactiveDismissDisabled()
+        }
+        .alert(Text("Still training?"), isPresented: $store.repMismatch) {
+            Button { store.keepAutoReps() } label: { Text("Keep going") }
+            Button(role: .destructive) { store.stopAutoReps() } label: { Text("Stop auto") }
+        }
+
     }
 }
 
@@ -48,11 +66,28 @@ struct SessionBadges: View {
         if !(store.tab == .set && store.restPanel) {
             HStack(spacing: 4) {
                 if store.tab == .set { SetPill() }
+                if store.autoRepsOn { AutoPill() }
                 SyncPill()
                 // Metrics shows the heart rate big itself.
                 if store.show.showHr && store.tab != .metrics { HeartRateBadge(health: store.health) }
             }
         }
+    }
+}
+
+/// Auto reps are listening for this set: a small mark beside the set number.
+struct AutoPill: View {
+    @Environment(\.isLuminanceReduced) private var dimmed
+
+    var body: some View {
+        Text("Auto")
+            .font(.system(size: 11, weight: .semibold, design: .rounded))
+            .foregroundStyle(Theme.label2.opacity(dimmed ? 0.75 : 1))
+            .lineLimit(1)
+            .fixedSize()
+            .padding(.horizontal, 5).padding(.vertical, 3)
+            .background(Capsule().fill(dimmed ? Color.clear : Color.white.opacity(0.12)))
+            .accessibilityLabel(Text("Auto"))
     }
 }
 

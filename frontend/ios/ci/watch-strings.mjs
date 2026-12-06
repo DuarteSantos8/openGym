@@ -72,6 +72,13 @@ const FROM_APP = {
   'Finish now': 'Finish now',
   // watch-apple: the rest's ‹ (VoiceOver), the phone's word.
   'Back': 'Back',
+  // Auto reps: review, adjust, and the confidence word beside the count.
+  'Review': 'Review',
+  'Log set': 'Log set',
+  'Change exercise': 'Change exercise',
+  'Discard': 'Discard',
+  'Stop auto': 'Stop auto',
+  'Auto': 'Auto',
   // The summary's medal (#1309): the status beside the clock, the time's unit, the records' legend.
   'Saved': 'Saved',
   'Hours': 'Hours',
@@ -207,6 +214,18 @@ const OWN = {
   'Stop': {
     de: 'Stopp', fr: 'Stop', es: 'Parar', it: 'Stop', 'pt-PT': 'Parar', 'pt-BR': 'Parar', pl: 'Stop', hu: 'Stop', tr: 'Durdur', ru: 'Стоп', uk: 'Стоп', ar: 'إيقاف', hi: 'रोकें', bn: 'থামুন', th: 'หยุด', ko: '정지', 'zh-Hans': '停止', 'zh-Hant': '停止',
     cs: 'Stop', fa: 'توقف', id: 'Berhenti', lt: 'Stop', sv: 'Stopp', vi: 'Dừng',
+  },
+  'Good': {
+    de: 'Gut', fr: 'Bon', es: 'Bien', it: 'Bene', 'pt-PT': 'Bom', 'pt-BR': 'Bom', pl: 'Dobrze', hu: 'Jó', tr: 'İyi', ru: 'Хорошо', uk: 'Добре', ar: 'جيد', hi: 'अच्छा', bn: 'ভালো', th: 'ดี', ko: '좋음', 'zh-Hans': '好', 'zh-Hant': '好',
+    cs: 'Dobré', fa: 'خوب', id: 'Bagus', lt: 'Gerai', sv: 'Bra', vi: 'Tốt', da: 'God',
+  },
+  'Check': {
+    de: 'Prüfen', fr: 'Vérifier', es: 'Revisar', it: 'Controlla', 'pt-PT': 'Verificar', 'pt-BR': 'Conferir', pl: 'Sprawdź', hu: 'Ellenőrizd', tr: 'Kontrol et', ru: 'Проверить', uk: 'Перевірити', ar: 'تحقق', hi: 'जांचें', bn: 'দেখুন', th: 'ตรวจสอบ', ko: '확인', 'zh-Hans': '检查', 'zh-Hant': '檢查',
+    cs: 'Zkontrolovat', fa: 'بررسی', id: 'Periksa', lt: 'Patikrinti', sv: 'Kontrollera', vi: 'Kiểm tra', da: 'Tjek',
+  },
+  'Unsure': {
+    de: 'Unsicher', fr: 'Incertain', es: 'Dudoso', it: 'Incerto', 'pt-PT': 'Incerto', 'pt-BR': 'Incerto', pl: 'Niepewne', hu: 'Bizonytalan', tr: 'Emin değil', ru: 'Неуверенно', uk: 'Невпевнено', ar: 'غير متأكد', hi: 'अनिश्चित', bn: 'অনিশ্চিত', th: 'ไม่แน่ใจ', ko: '불확실', 'zh-Hans': '不确定', 'zh-Hant': '不確定',
+    cs: 'Nejisté', fa: 'نامطمئن', id: 'Ragu', lt: 'Neaišku', sv: 'Osäker', vi: 'Không chắc', da: 'Usikker',
   },
   'Start hold': {
     de: 'Halten starten', fr: 'Lancer la tenue', es: 'Empezar', it: 'Inizia la tenuta', 'pt-PT': 'Começar', 'pt-BR': 'Começar', pl: 'Start', hu: 'Indítás', tr: 'Başlat', ru: 'Начать', uk: 'Почати', ar: 'ابدأ', hi: 'शुरू करें', bn: 'শুরু করুন', th: 'เริ่ม', ko: '시작', 'zh-Hans': '开始', 'zh-Hant': '開始',
@@ -369,6 +388,83 @@ const PLIST = {
     'zh-Hans': '打开后，openGym 会把训练保存到 Apple 健康。', 'zh-Hant': '開啟後，openGym 會把訓練儲存到 Apple 健康。',
     cs: 'openGym ukládá tvoje tréninky do Apple Zdraví, když to zapneš.', fa: 'اگر روشن کنید، openGym تمرین‌هایتان را در Apple Health ذخیره می‌کند.', id: 'openGym menyimpan latihanmu ke Apple Health jika kamu mengaktifkannya.', lt: 'Jei įjungsite, „openGym“ išsaugos jūsų treniruotes „Apple Health“.', sv: 'openGym sparar dina pass i Apple Hälsa om du slår på det.', vi: 'openGym lưu buổi tập của bạn vào Apple Sức khỏe khi bạn bật tính năng này.',
   },
+  // Auto reps: raw wrist motion is read only while the workout session runs.
+  NSMotionUsageDescription: {
+    ar: 'يقرأ openGym حركة المعصم أثناء التمرين لعدّ التكرارات في التمارين المدعومة. تبقى الحركة على هذه الساعة.',
+    bn: 'openGym সমর্থিত ব্যায়ামের রেপ গুনতে ওয়ার্কআউট চলাকালীন কব্জির নড়াচড়া পড়ে। নড়াচড়াটি এই ঘড়িতেই থাকে।',
+    cs: 'openGym sleduje pohyb zápěstí během tréninku, aby počítal opakování podporovaných cviků. Pohyb zůstává v těchto hodinkách.',
+    da: 'openGym læser håndledsbevægelse under en træning for at tælle gentagelser i understøttede øvelser. Bevægelsen bliver på dette ur.',
+    de: 'openGym liest während eines Trainings die Handgelenkbewegung, um Wiederholungen unterstützter Übungen zu zählen. Die Bewegung bleibt auf dieser Uhr.',
+    es: 'openGym lee el movimiento de la muñeca durante un entreno para contar repeticiones de ejercicios compatibles. El movimiento se queda en este reloj.',
+    fa: 'openGym در طول تمرین حرکت مچ را برای شمردن تکرارهای تمرین‌های پشتیبانی‌شده می‌خواند. حرکت روی همین ساعت می‌ماند.',
+    fr: 'openGym lit le mouvement du poignet pendant une séance pour compter les répétitions des exercices compatibles. Le mouvement reste sur cette montre.',
+    hi: 'openGym समर्थित व्यायामों के रेप्स गिनने के लिए वर्कआउट के दौरान कलाई की गति पढ़ता है। गति इसी घड़ी पर रहती है।',
+    hu: 'Az openGym edzés közben olvassa a csuklómozgást a támogatott gyakorlatok ismétléseinek számolásához. A mozgás ezen az órán marad.',
+    id: 'openGym membaca gerakan pergelangan tangan selama latihan untuk menghitung rep latihan yang didukung. Gerakan tetap di jam tangan ini.',
+    it: 'openGym legge il movimento del polso durante un allenamento per contare le ripetizioni degli esercizi supportati. Il movimento resta su questo orologio.',
+    ja: 'openGymは対応する種目のレップを数えるため、ワークアウト中に手首の動きを読み取ります。動きはこのウォッチ内に留まります。',
+    ko: 'openGym은 지원되는 운동의 반복 횟수를 세기 위해 운동 중 손목 움직임을 읽습니다. 움직임은 이 시계에만 남습니다.',
+    lt: 'openGym treniruotės metu nuskaito riešo judesį, kad skaičiuotų palaikomų pratimų pakartojimus. Judesys lieka šiame laikrodyje.',
+    pl: 'openGym odczytuje ruch nadgarstka podczas treningu, aby liczyć powtórzenia obsługiwanych ćwiczeń. Ruch pozostaje na tym zegarku.',
+    'pt-BR': 'O openGym lê o movimento do pulso durante um treino para contar repetições de exercícios compatíveis. O movimento fica neste relógio.',
+    'pt-PT': 'O openGym lê o movimento do pulso durante um treino para contar repetições de exercícios suportados. O movimento fica neste relógio.',
+    ru: 'openGym считывает движение запястья во время тренировки, чтобы считать повторения поддерживаемых упражнений. Движение остаётся на этих часах.',
+    sv: 'openGym läser handledsrörelsen under ett pass för att räkna repetitioner i stödda övningar. Rörelsen stannar på den här klockan.',
+    th: 'openGym อ่านการเคลื่อนไหวข้อมือระหว่างการฝึกเพื่อนับครั้งของท่าที่รองรับ การเคลื่อนไหวจะอยู่บนนาฬิกาเรือนนี้',
+    tr: 'openGym, desteklenen egzersizlerin tekrarlarını saymak için antrenman sırasında bilek hareketini okur. Hareket bu saatte kalır.',
+    uk: 'openGym зчитує рух зап\'ястка під час тренування, щоб рахувати повторення підтримуваних вправ. Рух залишається на цьому годиннику.',
+    vi: 'openGym đọc chuyển động cổ tay trong lúc tập để đếm số lần của các bài tập được hỗ trợ. Chuyển động ở lại trên đồng hồ này.',
+    'zh-Hans': 'openGym 在训练期间读取手腕动作，为受支持的训练计次。动作会留在这块手表上。',
+    'zh-Hant': 'openGym 在訓練期間讀取手腕動作，為支援的訓練計次。動作會留在這只手錶上。',
+  },
+}
+
+// Auto reps: the sensor is missing on this watch (SessionView.swift).
+OWN['Wrist motion is not available'] = {
+  ar: 'حركة المعصم غير متاحة', bn: 'কব্জির নড়াচড়া উপলব্ধ নয়', cs: 'Pohyb zápěstí není dostupný',
+  da: 'Håndledsbevægelse er ikke tilgængelig', de: 'Handgelenkbewegung ist nicht verfügbar',
+  es: 'El movimiento de la muñeca no está disponible', fa: 'حرکت مچ در دسترس نیست',
+  fr: 'Le mouvement du poignet n’est pas disponible', hi: 'कलाई की गति उपलब्ध नहीं है',
+  hu: 'A csuklómozgás nem érhető el', id: 'Gerakan pergelangan tangan tidak tersedia',
+  it: 'Il movimento del polso non è disponibile', ko: '손목 움직임을 사용할 수 없어요',
+  lt: 'Riešo judesys nepasiekiamas', pl: 'Ruch nadgarstka jest niedostępny',
+  'pt-BR': 'O movimento do pulso não está disponível', 'pt-PT': 'O movimento do pulso não está disponível',
+  ru: 'Движение запястья недоступно', sv: 'Handledsrörelse är inte tillgänglig',
+  th: 'ไม่สามารถใช้การเคลื่อนไหวข้อมือได้', tr: 'Bilek hareketi kullanılamıyor',
+  uk: 'Рух зап\'ястка недоступний', vi: 'Không thể dùng chuyển động cổ tay',
+  'zh-Hans': '无法读取手腕动作', 'zh-Hant': '無法讀取手腕動作',
+}
+OWN['The watch cannot read wrist motion, so count this set by hand.'] = {
+  ar: 'لا تستطيع الساعة قراءة حركة المعصم، لذا احسب هذه المجموعة يدويًا.',
+  bn: 'ঘড়ি কব্জির নড়াচড়া পড়তে পারছে না, তাই এই সেটটি হাতে গুনুন।',
+  cs: 'Hodinky nedokážou snímat pohyb zápěstí, proto tuto sérii počítej ručně.',
+  da: 'Uret kan ikke læse håndledsbevægelse, så tæl dette sæt manuelt.',
+  de: 'Die Uhr kann die Handgelenkbewegung nicht lesen, zähle diesen Satz von Hand.',
+  es: 'El reloj no puede leer el movimiento de la muñeca, así que cuenta esta serie a mano.',
+  fa: 'ساعت نمی‌تواند حرکت مچ را بخواند، پس این ست را دستی بشمار.',
+  fr: 'La montre ne peut pas lire le mouvement du poignet, compte cette série à la main.',
+  hi: 'घड़ी कलाई की गति नहीं पढ़ सकती, इसलिए यह सेट हाथ से गिनें।',
+  hu: 'Az óra nem tudja olvasni a csuklómozgást, ezért ezt a sorozatot kézzel számold.',
+  id: 'Jam tangan tidak bisa membaca gerakan pergelangan tangan, jadi hitung set ini secara manual.',
+  it: 'L’orologio non può leggere il movimento del polso, quindi conta questa serie a mano.',
+  ko: '시계가 손목 움직임을 읽을 수 없으니 이 세트는 직접 세세요.',
+  lt: 'Laikrodis negali nuskaityti riešo judesio, todėl šį seriją skaičiuok rankiniu būdu.',
+  pl: 'Zegarek nie może odczytać ruchu nadgarstka, więc policz tę serię ręcznie.',
+  'pt-BR': 'O relógio não consegue ler o movimento do pulso, então conte esta série manualmente.',
+  'pt-PT': 'O relógio não consegue ler o movimento do pulso, por isso conta esta série manualmente.',
+  ru: 'Часы не могут считать движение запястья, поэтому подсчитай этот подход вручную.',
+  sv: 'Klockan kan inte läsa handledsrörelsen, så räkna detta set för hand.',
+  th: 'นาฬิกาอ่านการเคลื่อนไหวข้อมือไม่ได้ จึงนับเซ็ตนี้ด้วยมือ',
+  tr: 'Saat bilek hareketini okuyamıyor, bu seti elle say.',
+  uk: 'Годинник не може зчитати рух зап\'ястка, тому порахуй цей підхід вручну.',
+  vi: 'Đồng hồ không đọc được chuyển động cổ tay, hãy đếm hiệp này bằng tay.',
+  'zh-Hans': '手表无法读取手腕动作，请手动计数这一组。', 'zh-Hant': '手錶無法讀取手腕動作，請手動計數這一組。',
+}
+OWN['OK'] = {
+  ar: 'حسنًا', bn: 'ঠিক আছে', cs: 'OK', da: 'OK', de: 'OK', es: 'OK', fa: 'باشه', fr: 'OK',
+  hi: 'ठीक है', hu: 'OK', id: 'OK', it: 'OK', ko: '확인', lt: 'Gerai', pl: 'OK',
+  'pt-BR': 'OK', 'pt-PT': 'OK', ru: 'ОК', sv: 'OK', th: 'ตกลง', tr: 'Tamam', uk: 'Гаразд',
+  vi: 'OK', 'zh-Hans': '好', 'zh-Hant': '好',
 }
 
 // #1276: the start screen's note under the routines (HomeView.swift).

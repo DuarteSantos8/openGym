@@ -47,6 +47,12 @@
 "Keep going" = "Seguir";
 "Finish now" = "Terminar ahora";
 "Back" = "Atrás";
+"Review" = "Revisar";
+"Log set" = "Registrar serie";
+"Change exercise" = "Cambiar ejercicio";
+"Discard" = "Descartar";
+"Stop auto" = "Parar auto";
+"Auto" = "Auto";
 "Saved" = "Guardado";
 "Hours" = "Horas";
 "min (minutes)" = "min";
@@ -80,6 +86,9 @@
 "Heart rate" = "Pulso";
 "Hold" = "Aguanta";
 "Stop" = "Parar";
+"Good" = "Bien";
+"Check" = "Revisar";
+"Unsure" = "Dudoso";
 "Start hold" = "Empezar";
 "Workout saved" = "Entreno guardado";
 "Ended on your iPhone" = "Terminado en tu iPhone";
@@ -113,4 +122,7 @@
 "+%lld more" = "+%lld más";
 "On iPhone" = "En el iPhone";
 "%@ sets" = "%@ series";
+"Wrist motion is not available" = "El movimiento de la muñeca no está disponible";
+"The watch cannot read wrist motion, so count this set by hand." = "El reloj no puede leer el movimiento de la muñeca, así que cuenta esta serie a mano.";
+"OK" = "OK";
 "Archived routines stay on your iPhone." = "Las rutinas archivadas se quedan en tu iPhone.";

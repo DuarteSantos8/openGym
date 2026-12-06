@@ -6063,4 +6063,10 @@ export default {
   "Yours. Pick it in the app on your phone: Settings, Look & Home, App icon.": "归你了。在手机上的 App 里选择：设置、外观与首页、应用图标。",
   "Yours. Settings, Look & Home, App icon.": "归你了。设置、外观与首页、应用图标。",
   "openGym has a little sister. Food, supplements and body weight, on your own server like openGym, no ads, nobody reading along. It is in private beta, and you are early.": "openGym 有了一个妹妹。饮食、补剂和体重，像 openGym 一样放在你自己的服务器上，没有广告，也没人偷看。目前是私密测试版，你来得很早。",
+  // Auto reps (Settings -> Apple Watch).
+  "Automatic reps": "自动次数",
+  "Count reps from wrist motion": "根据手腕动作计次",
+  "Turn on Apple Health to keep the watch counting with your wrist down.": "打开 Apple 健康，手腕放下时手表也能继续计次。",
+  "Turn on the Health module to keep the watch counting with your wrist down.": "开启健康模块，让手表在手腕放下时继续计数。",
+  "The watch counts reps for four supported exercises. Motion is processed on the watch and never leaves it. Only the rep count you confirm is saved. This uses the Apple Health workout session, so the watch keeps counting with your wrist down.": "手表为四种受支持的训练计次。手腕动作在手表上处理，绝不会离开手表。只有你确认的次数会被保存。这里使用现有的 Apple Health 体能训练会话，所以手腕放下时手表仍会继续计次。",
 }

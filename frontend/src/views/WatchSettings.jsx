@@ -100,9 +100,20 @@ export default function WatchSettingsPage() {
   const healthLine = denied ? t('Not allowed on the watch. Allow it in the Health app on your iPhone.')
     : healthOn ? t('Heart rate during the workout and next to each set, and the workout saved to Apple Health. The watch asks once.')
     : t('Turn on Apple Health and the watch measures your heart rate for every set.')
-  // The one Apple Health switch, on its page in Settings → Integrations. With the Health module off
-  // that page is not there (Settings sends the tap to its root), so the row leads to the module.
+  // Auto reps ride on the existing Apple Health workout session; without it the sensor has no
+  // background time, so the switch is disabled and says why instead of silently doing nothing.
+  // The one Apple Health switch is on its page in Settings → Integrations. With the Health module
+  // off that page is not there (Settings sends the tap to its root), so the row leads to the module.
   const healthMod = useStore(s => isOn(s.S, 'health'))
+  const autoOff = !healthOn || !healthMod || denied
+  const autoTitle = t('Count reps from wrist motion')
+  const autoFooter = !healthMod
+    ? t('Turn on the Health module to keep the watch counting with your wrist down.')
+    : denied
+      ? healthLine
+      : !healthOn
+        ? t('Turn on Apple Health to keep the watch counting with your wrist down.')
+        : t('The watch counts reps for four supported exercises. Motion is processed on the watch and never leaves it. Only the rep count you confirm is saved. This uses the Apple Health workout session, so the watch keeps counting with your wrist down.')
   const openHealth = () => healthMod ? nav('/settings/apple-health', { state: { find: 'Write to Apple Health' } })
     : nav('/settings/modules', { state: { find: 'Health' } })
 
@@ -122,6 +133,11 @@ export default function WatchSettingsPage() {
       </Section>
       <Section footer={healthLine}>
         <Row icon="heart" iconTint="var(--red)" title={t('Apple Health')} value={healthValue} accessory="chevron" onClick={openHealth} />
+      </Section>
+      <Section title={t('Automatic reps')} footer={autoFooter}>
+        <Row icon="watch" iconTint="var(--green)" title={autoTitle}>
+          <Switch checked={prefs.autoReps} onChange={v => set({ autoReps: v })} disabled={autoOff} aria-label={autoTitle} />
+        </Row>
       </Section>
       {/* What a workout screen shows on the watch: clean by default, the rest one switch away. */}
       <Section title={t('On the watch')} footer={t('Fewer things, bigger numbers. Pick what helps you mid-set.')}>

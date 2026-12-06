@@ -294,6 +294,8 @@ export const SEARCH = [
   { page: 'themes', title: 'Spooky colors', icon: 'palette', tint: 'var(--purple)', kw: 'halloween orange purple accent color colour seasonal' },
   { page: 'themes', title: 'Christmas', icon: 'gift', tint: 'var(--red)', kw: 'christmas xmas seasonal theme snow santa sleigh reindeer advent calendar december decoration on off', when: () => available('christmas') },
   { page: 'themes', title: 'Festive colors', icon: 'palette', tint: 'var(--purple)', kw: 'christmas red green accent color colour seasonal', when: () => available('christmas') },
+  { page: 'themes', title: 'Shake for a snow globe', icon: 'sparkles', tint: 'var(--blue)', kw: 'christmas snow globe shake december seasonal', when: () => available('christmas') },
+  { page: 'themes', title: 'Advent calendar', icon: 'gift', tint: 'var(--red)', kw: 'christmas advent calendar december seasonal', when: () => available('christmas') },
   { page: 'look', title: 'Motion', icon: 'sparkles', tint: 'var(--teal)', kw: 'reduce motion animation animations accessibility calm still vestibular', opts: ['Like the phone', 'Less'] },
   { page: 'look', title: 'Text size', icon: 'note', tint: 'var(--blue)', kw: 'text size font fonts letters type typeface bigger larger smaller tiny huge big small scale dynamic accessibility zoom read reading eyes glasses', opts: ['Smallest', 'Small', 'Default', 'Large', 'Larger', 'Largest'], tkw: () => t('font text size bigger smaller letters') },
   { page: 'look', title: 'Show connection status', icon: 'cloud', tint: 'var(--blue)', kw: 'sync offline banner bar connection', when: c => !c.demo },
@@ -353,6 +355,9 @@ export const SEARCH = [
   { page: 'account', title: 'Passkeys', icon: 'fingerprint', tint: 'var(--acc)', kw: 'passkey security login', when: signedInWeb },
   { page: 'zepp', title: 'Pair a watch', net: true, icon: 'watch', tint: 'var(--orange)', kw: 'zepp amazfit watch pair balance gtr gts active t-rex bip cheetah falcon', when: c => !!c.user && !c.demo },
   { page: 'zepp', title: 'Connect to my server', net: true, icon: 'cloud', tint: 'var(--indigo)', kw: 'zepp server connect', when: c => !c.user },
+  // Apple Watch: automatic reps for the four supported lifts.
+  { page: 'watch', title: 'Automatic reps', icon: 'watch', tint: 'var(--green)', kw: 'automatic auto reps count motion wrist curl lateral raise shoulder press row', when: c => c.ios },
+  { page: 'watch', title: 'Count reps from wrist motion', icon: 'watch', tint: 'var(--green)', kw: 'automatic auto reps count motion wrist curl lateral raise shoulder press row', when: c => c.ios },
   // Garmin
   { page: 'garmin', title: 'Send workouts to the watch', icon: 'watch', tint: 'var(--grey)', kw: 'garmin send workouts watch' },
   // Gym reminder: the page's own rule (pageVisible), since the search only asks about the parent.

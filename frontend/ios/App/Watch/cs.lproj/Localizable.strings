@@ -47,6 +47,12 @@
 "Keep going" = "Pokračovat";
 "Finish now" = "Ukončit teď";
 "Back" = "Zpět";
+"Review" = "Prohlédnout";
+"Log set" = "Zapsat sérii";
+"Change exercise" = "Změnit cvik";
+"Discard" = "Zahodit";
+"Stop auto" = "Vypnout automatiku";
+"Auto" = "Auto";
 "Saved" = "Uloženo";
 "Hours" = "Hodiny";
 "min (minutes)" = "min";
@@ -80,6 +86,9 @@
 "Heart rate" = "Tep";
 "Hold" = "Výdrž";
 "Stop" = "Stop";
+"Good" = "Dobré";
+"Check" = "Zkontrolovat";
+"Unsure" = "Nejisté";
 "Start hold" = "Začít výdrž";
 "Workout saved" = "Trénink uložen";
 "Ended on your iPhone" = "Ukončeno na iPhonu";
@@ -113,4 +122,7 @@
 "+%lld more" = "+%lld další";
 "On iPhone" = "Na iPhonu";
 "%@ sets" = "Sérií: %@";
+"Wrist motion is not available" = "Pohyb zápěstí není dostupný";
+"The watch cannot read wrist motion, so count this set by hand." = "Hodinky nedokážou snímat pohyb zápěstí, proto tuto sérii počítej ručně.";
+"OK" = "OK";
 "Archived routines stay on your iPhone." = "Archivované rutiny zůstávají v iPhonu.";

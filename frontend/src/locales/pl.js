@@ -6063,4 +6063,10 @@ export default {
   "Yours. Pick it in the app on your phone: Settings, Look & Home, App icon.": "Twoja. Wybierz ją w aplikacji na telefonie: Ustawienia, Wygląd i Start, Ikona aplikacji.",
   "Yours. Settings, Look & Home, App icon.": "Twoja. Ustawienia, Wygląd i Start, Ikona aplikacji.",
   "openGym has a little sister. Food, supplements and body weight, on your own server like openGym, no ads, nobody reading along. It is in private beta, and you are early.": "openGym ma młodszą siostrę. Jedzenie, suplementy i masa ciała, na twoim własnym serwerze jak openGym, bez reklam i bez podglądania. Jest w prywatnej becie, a ty jesteś wcześnie.",
+  // Auto reps (Settings -> Apple Watch).
+  "Automatic reps": "Automatyczne powtórzenia",
+  "Count reps from wrist motion": "Licz powtórzenia na podstawie ruchu nadgarstka",
+  "Turn on Apple Health to keep the watch counting with your wrist down.": "Włącz Apple Health, aby zegarek liczył dalej także z opuszczonym nadgarstkiem.",
+  "Turn on the Health module to keep the watch counting with your wrist down.": "Włącz moduł Zdrowie, aby zegarek nadal liczył z opuszczonym nadgarstkiem.",
+  "The watch counts reps for four supported exercises. Motion is processed on the watch and never leaves it. Only the rep count you confirm is saved. This uses the Apple Health workout session, so the watch keeps counting with your wrist down.": "Zegarek liczy powtórzenia czterech obsługiwanych ćwiczeń. Ruch nadgarstka jest przetwarzany na zegarku i nigdy go nie opuszcza. Zapisuje się tylko potwierdzona liczba. Używa istniejącej sesji treningu Apple Health, więc zegarek liczy dalej także z opuszczonym nadgarstkiem.",
 }

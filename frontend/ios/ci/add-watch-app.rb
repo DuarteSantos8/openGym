@@ -66,6 +66,7 @@ watch.build_configurations.each do |c|
   s['LD_RUNPATH_SEARCH_PATHS'] = ['$(inherited)', '@executable_path/Frameworks']
   s['ENABLE_PREVIEWS'] = 'NO'
 end
+watch.add_system_framework('CoreMotion')
 
 # Built before the app, and copied into App.app/Watch, where iOS looks for the companion watch app.
 app.add_dependency(watch)

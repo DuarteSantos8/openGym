@@ -6029,4 +6029,10 @@ export default {
   "Yours. Pick it in the app on your phone: Settings, Look & Home, App icon.": "Của bạn. Chọn nó trong ứng dụng trên điện thoại: Cài đặt, Giao diện & Trang chủ, Biểu tượng ứng dụng.",
   "Yours. Settings, Look & Home, App icon.": "Của bạn. Cài đặt, Giao diện & Trang chủ, Biểu tượng ứng dụng.",
   "openGym has a little sister. Food, supplements and body weight, on your own server like openGym, no ads, nobody reading along. It is in private beta, and you are early.": "openGym có một cô em gái. Ăn uống, thực phẩm bổ sung và cân nặng, trên máy chủ của riêng bạn như openGym, không quảng cáo và không ai nhòm ngó. Đang trong bản beta riêng, và bạn đến sớm đấy.",
+  // Auto reps (Settings -> Apple Watch).
+  "Automatic reps": "Số lần tự động",
+  "Count reps from wrist motion": "Đếm số lần từ chuyển động cổ tay",
+  "Turn on Apple Health to keep the watch counting with your wrist down.": "Bật Apple Sức khỏe để đồng hồ tiếp tục đếm khi cổ tay hạ xuống.",
+  "Turn on the Health module to keep the watch counting with your wrist down.": "Bật mô-đun Sức khỏe để đồng hồ tiếp tục đếm khi cổ tay hạ xuống.",
+  "The watch counts reps for four supported exercises. Motion is processed on the watch and never leaves it. Only the rep count you confirm is saved. This uses the Apple Health workout session, so the watch keeps counting with your wrist down.": "Đồng hồ đếm số lần cho bốn bài tập được hỗ trợ. Chuyển động cổ tay được xử lý trên đồng hồ và không bao giờ rời khỏi đó. Chỉ số bạn xác nhận mới được lưu. Việc này dùng phiên tập Apple Sức khỏe hiện có, nên đồng hồ vẫn đếm khi cổ tay hạ xuống.",
 };

@@ -47,6 +47,12 @@
 "Keep going" = "계속하기";
 "Finish now" = "지금 끝내기";
 "Back" = "뒤로";
+"Review" = "살펴보기";
+"Log set" = "세트 기록";
+"Change exercise" = "운동 변경";
+"Discard" = "버리기";
+"Stop auto" = "자동 끄기";
+"Auto" = "자동";
 "Saved" = "저장됨";
 "Hours" = "시간";
 "min (minutes)" = "분";
@@ -80,6 +86,9 @@
 "Heart rate" = "심박수";
 "Hold" = "버티기";
 "Stop" = "정지";
+"Good" = "좋음";
+"Check" = "확인";
+"Unsure" = "불확실";
 "Start hold" = "시작";
 "Workout saved" = "운동 저장됨";
 "Ended on your iPhone" = "iPhone에서 끝났어요";
@@ -113,4 +122,7 @@
 "+%lld more" = "+%lld개 더";
 "On iPhone" = "iPhone에서";
 "%@ sets" = "%@세트";
+"Wrist motion is not available" = "손목 움직임을 사용할 수 없어요";
+"The watch cannot read wrist motion, so count this set by hand." = "시계가 손목 움직임을 읽을 수 없으니 이 세트는 직접 세세요.";
+"OK" = "확인";
 "Archived routines stay on your iPhone." = "보관된 루틴은 iPhone에 남아 있어요.";

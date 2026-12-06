@@ -2,3 +2,4 @@
 
 "NSHealthShareUsageDescription" = "يعرض openGym نبضك أثناء التمرين وبجانب كل مجموعة، ويستخدم تاريخ ميلادك لنطاقات النبض.";
 "NSHealthUpdateUsageDescription" = "يحفظ openGym تمارينك في Apple صحتي إذا فعّلت ذلك.";
+"NSMotionUsageDescription" = "يقرأ openGym حركة المعصم أثناء التمرين لعدّ التكرارات في التمارين المدعومة. تبقى الحركة على هذه الساعة.";

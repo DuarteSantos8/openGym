@@ -1,3 +1,4 @@
+import Combine
 import Foundation
 import HealthKit
 import SwiftUI
@@ -5,6 +6,12 @@ import UIKit
 import UserNotifications
 import WatchConnectivity
 import WatchKit
+
+/// An entry the review sheet can move a counted set to.
+struct AutoExerciseChoice: Identifiable, Equatable {
+    let id: Int
+    let name: String
+}
 
 /*
  * The watch's side of a workout, around WatchCore's SessionCore (the session as plain data and
@@ -34,6 +41,7 @@ final class SessionStore: NSObject, ObservableObject, WCSessionDelegate, UNUserN
             // The page changed without a swipe (Done moved on, a snapshot): a moment without taps.
             if state.entryIndex != oldValue.entryIndex { touchLock.lock(at: Date()) }
             if state.workout?.id != oldValue.workout?.id { watchIdle() }
+            refreshReps()
         }
     }
 
@@ -84,6 +92,19 @@ final class SessionStore: NSObject, ObservableObject, WCSessionDelegate, UNUserN
 
     /// Apple Health: the workout session, its heart rate, and the switch (WorkoutManager).
     let health = WorkoutManager()
+    /// Wrist motion, only while a supported straight work set is up (RepSensor -> WatchCore).
+    private let repSensor = RepSensor()
+    private var rep = RepCoordinator()
+    /// The counted set waiting for a decision. Nothing is sent until the lifter logs it.
+    @Published var repReview: RepReview?
+    /// The classifier saw another supported exercise for three reps: ask, never switch.
+    @Published var repMismatch = false
+    /// The Auto badge: the sensor is listening for this set.
+    @Published private(set) var autoRepsOn = false
+    /// The watch cannot read device motion on this hardware. The set stays manual.
+    @Published var repMotionUnavailable = false
+    private var repMotionNoticeShown = false
+    private var repCancellables = Set<AnyCancellable>()
     /// The running workout's animations, by exercise id, from the phone.
     @Published private(set) var clips: [String: ClipFrames] = [:]
     /// What happened to the animations, newest last (the hidden debug screen).
@@ -230,6 +251,12 @@ final class SessionStore: NSObject, ObservableObject, WCSessionDelegate, UNUserN
             WCSession.default.delegate = self
             WCSession.default.activate()
         }
+        repSensor.onSamples = { [weak self] samples in self?.handleRepSamples(samples) }
+        repSensor.onFailure = { [weak self] in self?.repSensorFailed() }
+        health.$running.receive(on: RunLoop.main).sink { [weak self] _ in self?.refreshReps() }
+            .store(in: &repCancellables)
+        // `state` was set in init, where its didSet does not run.
+        DispatchQueue.main.async { [weak self] in self?.refreshReps() }
     }
 
     /* ---------- the heart-rate sensor in a workout nobody finishes (SensorPlan) ---------- */
@@ -355,6 +382,7 @@ final class SessionStore: NSObject, ObservableObject, WCSessionDelegate, UNUserN
         viewing = nil
         picked[ei] = si
         if ei == entryIndex { loadTargets() }
+        refreshReps()
     }
 
     /// Another exercise on the set page, picked by hand (an Overview row).
@@ -781,6 +809,334 @@ final class SessionStore: NSObject, ObservableObject, WCSessionDelegate, UNUserN
         overviewIfDone()
         // A hold with no rest after it (the other side, or the rest timer off): the next one counts in.
         if heldFor != nil && !rested { autoHoldIfDue() }
+    }
+
+    /* ---------- auto reps: CoreMotion -> WatchCore -> review -> the same tick ---------- */
+
+    /// The last batch's time, to put a counted rep's timestamp back on the wall clock.
+    private var repSampleT: Double?
+    private var repSampleAt: TimeInterval?
+    /// A sensor that starts but never delivers a sample is not counting. Fail visibly instead of
+    /// showing Auto forever; one failure per workout keeps a transient start from looping.
+    private var repWatchdog: Timer?
+    private var repSensorStartedAt: Date?
+
+    /// A straight work set of the four supported lifts, and nothing the phone marked as a drop,
+    /// rest-pause, cluster, warm-up, per-side or timed set.
+    private func autoSet(_ e: Entry, _ s: SetRow) -> Bool {
+        e.mode == "reps" && e.group == nil && e.sets.count > 0 && s.sid != nil
+            && s.sides == nil && s.sideUp == nil && s.warmup != true && s.kind == nil && s.cluster != true
+    }
+
+    /// The current set as the coordinator sees it. One builder keeps every gate, including the
+    /// saved auto-reps-off flag, the same on both refresh paths.
+    private func repContext(eligible: Bool) -> RepContext {
+        let e = entry
+        let si = setIndex
+        let row = e.flatMap { lift in si.flatMap { lift.sets.indices.contains($0) ? lift.sets[$0] : nil } }
+        return RepContext(wid: workout?.id, entry: entryIndex, set: si ?? -1, sid: row?.sid,
+                          exercise: e.flatMap { ExerciseKind(catalogueID: $0.id) },
+                          entryName: e?.name ?? "", enabled: state.settings.autoReps == true,
+                          eligible: eligible, resting: restEndsAt != nil,
+                          paused: workoutPausedAt != nil, stopped: state.autoRepsStopped == true)
+    }
+
+    /// Re-evaluate the detector's context after every state change. The sensor runs only for one
+    /// supported straight work set, only while the Apple Health session runs, and never behind the
+    /// review sheet; a stopped workout or a changed exercise discards an unconfirmed candidate.
+    /// The saved auto-reps-off flag travels with every context, so a relaunch whose workout id
+    /// arrives after the first refresh cannot start counting again.
+    private func refreshReps() {
+        let enabled = state.settings.autoReps == true
+        if rep.context.wid != workout?.id { repMotionNoticeShown = false }
+        // A review belongs to one exact set. If the phone moved, paused, finished or changed the
+        // setting while it was open, discard it before it can log to the wrong row.
+        if let review = repReview, !reviewIsCurrent(review) {
+            handleRepEffects(rep.discard())
+            repReview = nil
+            repMismatch = false
+        }
+        if repReview != nil { return }
+        // Defensive: a sheet dismissed outside the store would leave the coordinator reviewing
+        // with no way to finish. Reset it instead of keeping the sensor stopped for the set.
+        if rep.phase == .reviewing { handleRepEffects(rep.discard()) }
+        guard !isDemo, enabled, health.running, workoutPausedAt == nil, restEndsAt == nil,
+              let w = workout, let e = entry, let si = setIndex else {
+            handleRepEffects(rep.configure(repContext(eligible: false)))
+            stopRepSensor()
+            return
+        }
+        let row = e.sets[si]
+        let eligible = autoSet(e, row)
+        let old = rep.context
+        let effects = rep.configure(repContext(eligible: eligible))
+        handleRepEffects(effects)
+        // The sensor's buffer belongs to the run that filled it. A set or row change resets the
+        // coordinator, so restart the sensor rather than let its last few old-set samples open the
+        // new set's first rep.
+        if rep.context.changesRun(from: old) { stopRepSensor() }
+        let listen = rep.isActive && eligible && repReview == nil
+        if listen, !repMotionNoticeShown {
+            let started = repSensor.start()
+            autoRepsOn = started
+            if started {
+                startRepWatchdog()
+            } else {
+                repSensorFailed()
+            }
+        } else {
+            stopRepSensor()
+        }
+    }
+
+    private func startRepWatchdog() {
+        repWatchdog?.invalidate()
+        let began = Date()
+        repSensorStartedAt = began
+        repWatchdog = Timer.scheduledTimer(withTimeInterval: 5, repeats: false) { [weak self] _ in
+            guard let self = self, self.autoRepsOn, self.repSensorStartedAt == began else { return }
+            self.repSensorFailed()
+        }
+    }
+
+    private func stopRepSensor() {
+        repWatchdog?.invalidate()
+        repWatchdog = nil
+        repSensorStartedAt = nil
+        repSensor.stop()
+        autoRepsOn = false
+    }
+
+    private func repSensorFailed() {
+        // A partial automatic count must not be what Done opens after a sensor failure. Drop the
+        // candidate/count so the next Done takes the everyday manual path.
+        if rep.phase == .candidate || rep.phase == .counting || rep.phase == .prompt {
+            handleRepEffects(rep.discard())
+            repMismatch = false
+        }
+        // A sensor failure ends auto reps for this workout, like Stop auto. The saved flag keeps
+        // a relaunch from starting the sensor again or repeating the notice. Assigning the state
+        // refreshes and stops the sensor; a repeat failure still needs the explicit stop.
+        if state.autoRepsStopped != true {
+            state = SessionCore.stopAuto(state)
+        } else {
+            stopRepSensor()
+        }
+        if !repMotionNoticeShown {
+            repMotionNoticeShown = true
+            repMotionUnavailable = true
+        }
+    }
+
+    /// The open review still names the exact workout, entry, set and row the phone shows, and
+    /// every condition that armed auto reps is still true.
+    private func reviewIsCurrent(_ review: RepReview) -> Bool {
+        guard !isDemo, state.settings.autoReps == true, state.autoRepsStopped != true, health.running,
+              workoutPausedAt == nil, restEndsAt == nil,
+              let w = workout, w.id == review.wid,
+              entryIndex == review.entry, setIndex == review.set,
+              w.entries.indices.contains(review.entry) else { return false }
+        let e = w.entries[review.entry]
+        guard e.sets.indices.contains(review.set),
+              ExerciseKind(catalogueID: e.id) == review.exercise,
+              autoSet(e, e.sets[review.set]),
+              let sid = review.sid, !sid.isEmpty else { return false }
+        return e.sets[review.set].sid == sid
+    }
+
+    private func handleRepSamples(_ samples: [RepSample]) {
+        guard !samples.isEmpty else { return }
+        // The first batch proves the sensor is delivering; no-data watchdog off.
+        repWatchdog?.invalidate()
+        repWatchdog = nil
+        repSensorStartedAt = nil
+        repSampleT = samples[samples.count - 1].t
+        repSampleAt = Date().timeIntervalSince1970
+        for sample in samples {
+            let effects = rep.add(sample)
+            if !effects.isEmpty { handleRepEffects(effects) }
+            if repReview != nil { break }
+        }
+    }
+
+    private func handleRepEffects(_ effects: [RepEffect]) {
+        for effect in effects {
+            switch effect {
+            case .show(let review):
+                repReview = review
+                stopRepSensor()
+            case .dismissReview:
+                repReview = nil
+                repMismatch = false
+            case .log(let draft):
+                logAutoReps(draft)
+            case .askMismatch:
+                repMismatch = true
+            case .haptic:
+                WKInterfaceDevice.current().play(.click)
+            case .stopSensor:
+                stopRepSensor()
+            }
+        }
+    }
+
+    /// Done on the wrist while reps are being counted confirms the count and asks for review;
+    /// with no count it is the ordinary manual tick.
+    func donePressed() {
+        if rep.isCounting {
+            handleRepEffects(rep.done())
+        } else {
+            completeSet()
+        }
+    }
+
+    /// Resolve a draft by its stable row id when the phone gave one. A reordered workout still
+    /// points at the same set; a removed row (or a changed row id) resolves to nothing, so the
+    /// review is discarded rather than ticking whichever set now has the old index.
+    private func autoRepTarget(_ draft: RepDraft) -> (entry: Int, set: Int, target: Entry, row: SetRow)? {
+        guard let w = workout, let sid = draft.sid, !sid.isEmpty else { return nil }
+        for (ei, entry) in w.entries.enumerated() {
+            guard let si = entry.sets.firstIndex(where: { $0.sid == sid }) else { continue }
+            return (ei, si, entry, entry.sets[si])
+        }
+        return nil
+    }
+
+    /// The counted set on the wrist, confirmed by Log set or Change exercise: the same
+    /// SessionCore.tick a manual Done uses, with `at` at the last rep and `confirmedAt` at this
+    /// tap, then the same rest path.
+    private func logAutoReps(_ draft: RepDraft) {
+        guard let w = workout, draft.wid == nil || draft.wid == w.id,
+              let resolved = autoRepTarget(draft) else {
+            repReview = nil
+            refreshReps()
+            return
+        }
+        let ei = resolved.entry
+        let si = resolved.set
+        let target = resolved.target
+        let row = resolved.row
+        guard autoSet(target, row) else {
+            repReview = nil
+            refreshReps()
+            return
+        }
+        let now = Date()
+        let nowMs = now.timeIntervalSince1970 * 1000
+        let setFrom = setStartedAt
+        closeRest(at: now)
+        let hr = health.stats(from: setFrom, to: now)
+        let off = self.off
+        let lastRepMs: Double = {
+            guard let t = repSampleT, let at = repSampleAt else { return nowMs }
+            return at * 1000 - max(0, t - draft.lastRepAt) * 1000
+        }()
+        let load = ei == entryIndex ? weight : (row.w ?? 0)
+        let (next, event0) = SessionCore.tick(state, entry: ei, set: si, w: load, r: Double(draft.reps),
+                                              at: lastRepMs, id: UUID().uuidString, hr: hr, off: off,
+                                              confirmedAt: nowMs)
+        let (to, rest) = SessionCore.next(after: next, entry: ei, set: si)
+        let restFor = target.restSec ?? w.restSec
+        let rests = rest && restFor > 0 && to < (next.workout?.entries.count ?? 0)
+        var event = event0
+        event?["restEnd"] = rests ? nowMs + restFor * 1000 : 0
+        // confirmedAt starts the phone's rest at the confirmation. With no rest there is nothing
+        // for the phone to start, so keep the event's older shape.
+        if rests { event?["confirmedAt"] = nowMs }
+        if let event = event { send(event: event) }
+        state = next
+        state.restAt = max(state.restAt ?? 0, nowMs - off)
+        setStartedAt = now
+        picked[ei] = nil
+        noteActivity()
+        Haptics.done()
+        var rested = false
+        if rests {
+            startRest(until: now.addingTimeInterval(restFor), notify: true)
+            restAfter = (target.id, ei, si, w.id ?? "", now, row.sid)
+            rested = true
+            touchLock.lock(at: now)
+        }
+        lastLogged = SetRef(entry: ei, set: si)
+        lastSide = nil
+        lastRated = nil
+        lastStep = 1
+        if to != ei { state.entryIndex = to }
+        loadTargets()
+        overviewIfDone()
+        repReview = nil
+        repMismatch = false
+        autoRepsOn = false
+        if !rested { autoHoldIfDue() }
+        refreshReps()
+    }
+
+    /// Log set in the review sheet, with the count the lifter left there.
+    func logAutoReps(count: Int) {
+        guard repReview != nil else { return }
+        rep.adjust(to: count)
+        for effect in rep.log() {
+            if case .log(let draft) = effect { logAutoReps(draft) }
+        }
+        repReview = nil
+    }
+
+    /// The sheet left the screen without Log set or Discard. The binding is already nil; if the
+    /// coordinator still owns a review, discard it so the next set can count.
+    func reviewSheetDismissed() {
+        guard rep.phase == .reviewing else { return }
+        handleRepEffects(rep.discard())
+        repReview = nil
+        repMismatch = false
+        refreshReps()
+    }
+
+    func discardAutoReps() {
+        handleRepEffects(rep.discard())
+        repReview = nil
+        repMismatch = false
+        autoRepsOn = false
+        refreshReps()
+    }
+
+    func stopAutoReps() {
+        handleRepEffects(rep.stop())
+        repReview = nil
+        repMismatch = false
+        autoRepsOn = false
+        state = SessionCore.stopAuto(state)
+    }
+
+    func keepAutoReps() {
+        rep.keepCounting()
+        repMismatch = false
+        refreshReps()
+    }
+
+    /// The supported entries a counted set can move to: another entry with a straight work set up.
+    var autoExerciseChoices: [AutoExerciseChoice] {
+        guard let w = workout else { return [] }
+        return w.entries.enumerated().compactMap { i, e in
+            guard i != entryIndex, e.mode == "reps", e.group == nil,
+                  ExerciseKind(catalogueID: e.id) != nil,
+                  SessionCore.firstOpenSet(state, entry: i, where: { autoSet(e, $0) }) != nil else { return nil }
+            return AutoExerciseChoice(id: i, name: e.name)
+        }
+    }
+
+    /// The lifter said the count belongs to another supported exercise: log the same reps at its
+    /// next open straight set. The phone records that set; the exercise list does not change.
+    func changeAutoExercise(to entry: Int, count: Int) {
+        guard let review = repReview, let w = workout, w.entries.indices.contains(entry),
+              ExerciseKind(catalogueID: w.entries[entry].id) != nil else { return }
+        let target = w.entries[entry]
+        guard let si = SessionCore.firstOpenSet(state, entry: entry, where: { autoSet(target, $0) }) else { return }
+        let row = target.sets[si]
+        let draft = RepDraft(wid: w.id, entry: entry, set: si, sid: row.sid,
+                             reps: min(200, max(0, count)), lastRepAt: review.lastRepAt)
+        _ = rep.discard()
+        repReview = nil
+        logAutoReps(draft)
     }
 
     /// A set ticked on the phone while this watch runs the session: the watch has the sensor, so

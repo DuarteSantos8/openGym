@@ -6142,4 +6142,10 @@ export default {
   "Yours. Pick it in the app on your phone: Settings, Look & Home, App icon.": "এটা আপনার। ফোনের অ্যাপে বেছে নিন: সেটিংস, চেহারা ও হোম, অ্যাপ আইকন।",
   "Yours. Settings, Look & Home, App icon.": "এটা আপনার। সেটিংস, চেহারা ও হোম, অ্যাপ আইকন।",
   "openGym has a little sister. Food, supplements and body weight, on your own server like openGym, no ads, nobody reading along. It is in private beta, and you are early.": "openGym-এর একটি ছোট বোন আছে। খাবার, সাপ্লিমেন্ট আর শরীরের ওজন, openGym-এর মতোই আপনার নিজের সার্ভারে, বিজ্ঞাপন ছাড়া, কেউ উঁকি দেয় না। এটি প্রাইভেট বেটায় আছে, আর আপনি আগেভাগে এসেছেন।",
+  // Auto reps (Settings -> Apple Watch).
+  "Automatic reps": "স্বয়ংক্রিয় রেপ",
+  "Count reps from wrist motion": "কব্জির নড়াচড়া থেকে রেপ গুনুন",
+  "Turn on Apple Health to keep the watch counting with your wrist down.": "কব্জি নিচে থাকলেও ঘড়ির গণনা চালু রাখতে Apple Health চালু করুন।",
+  "Turn on the Health module to keep the watch counting with your wrist down.": "কব্জি নিচু রেখে ঘড়ি যেন গণনা চালিয়ে যায়, সেজন্য স্বাস্থ্য মডিউল চালু করুন।",
+  "The watch counts reps for four supported exercises. Motion is processed on the watch and never leaves it. Only the rep count you confirm is saved. This uses the Apple Health workout session, so the watch keeps counting with your wrist down.": "ঘড়ি চারটি সমর্থিত ব্যায়ামের রেপ গোনে। কব্জির নড়াচড়া ঘড়িতেই প্রক্রিয়া হয় এবং কখনো বের হয় না। আপনি যেই গণনা নিশ্চিত করেন কেবল সেটিই সেভ হয়। এটি Apple Health ওয়ার্কআউট সেশন ব্যবহার করে, তাই কব্জি নিচে থাকলেও ঘড়ি গোনা চালিয়ে যায়।",
 }

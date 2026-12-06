@@ -47,6 +47,12 @@
 "Keep going" = "Продолжить";
 "Finish now" = "Завершить сейчас";
 "Back" = "Назад";
+"Review" = "Посмотреть";
+"Log set" = "Записать подход";
+"Change exercise" = "Изменить упражнение";
+"Discard" = "Отменить";
+"Stop auto" = "Стоп авто";
+"Auto" = "Авто";
 "Saved" = "Сохранено";
 "Hours" = "Часы";
 "min (minutes)" = "мин";
@@ -80,6 +86,9 @@
 "Heart rate" = "Пульс";
 "Hold" = "Удержание";
 "Stop" = "Стоп";
+"Good" = "Хорошо";
+"Check" = "Проверить";
+"Unsure" = "Неуверенно";
 "Start hold" = "Начать";
 "Workout saved" = "Тренировка сохранена";
 "Ended on your iPhone" = "Завершено на iPhone";
@@ -113,4 +122,7 @@
 "+%lld more" = "ещё %lld";
 "On iPhone" = "На iPhone";
 "%@ sets" = "Подходов: %@";
+"Wrist motion is not available" = "Движение запястья недоступно";
+"The watch cannot read wrist motion, so count this set by hand." = "Часы не могут считать движение запястья, поэтому подсчитай этот подход вручную.";
+"OK" = "ОК";
 "Archived routines stay on your iPhone." = "Архивные тренировки остаются на iPhone.";

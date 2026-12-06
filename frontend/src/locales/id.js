@@ -6028,4 +6028,10 @@ export default {
   "Yours. Pick it in the app on your phone: Settings, Look & Home, App icon.": "Milikmu. Pilih di aplikasi di ponselmu: Pengaturan, Tampilan & Beranda, Ikon aplikasi.",
   "Yours. Settings, Look & Home, App icon.": "Milikmu. Pengaturan, Tampilan & Beranda, Ikon aplikasi.",
   "openGym has a little sister. Food, supplements and body weight, on your own server like openGym, no ads, nobody reading along. It is in private beta, and you are early.": "openGym punya adik perempuan. Makanan, suplemen, dan berat badan, di servermu sendiri seperti openGym, tanpa iklan dan tanpa ada yang mengintip. Masih beta privat, dan kamu datang lebih awal.",
+  // Auto reps (Settings -> Apple Watch).
+  "Automatic reps": "Rep otomatis",
+  "Count reps from wrist motion": "Hitung rep dari gerakan pergelangan tangan",
+  "Turn on Apple Health to keep the watch counting with your wrist down.": "Aktifkan Apple Health agar jam tangan tetap menghitung saat pergelangan tangan turun.",
+  "Turn on the Health module to keep the watch counting with your wrist down.": "Aktifkan modul Kesehatan agar jam tetap menghitung dengan pergelangan tangan di bawah.",
+  "The watch counts reps for four supported exercises. Motion is processed on the watch and never leaves it. Only the rep count you confirm is saved. This uses the Apple Health workout session, so the watch keeps counting with your wrist down.": "Jam tangan menghitung rep untuk empat latihan yang didukung. Gerakan pergelangan tangan diproses di jam tangan dan tidak pernah keluar. Hanya jumlah yang kamu konfirmasi yang disimpan. Ini memakai sesi latihan Apple Health, jadi jam tangan tetap menghitung saat pergelangan tangan turun.",
 };

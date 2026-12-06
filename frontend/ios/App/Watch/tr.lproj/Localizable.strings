@@ -47,6 +47,12 @@
 "Keep going" = "Devam et";
 "Finish now" = "Şimdi bitir";
 "Back" = "Geri";
+"Review" = "İncele";
+"Log set" = "Seti kaydet";
+"Change exercise" = "Egzersizi değiştir";
+"Discard" = "Vazgeç";
+"Stop auto" = "Otomatiği durdur";
+"Auto" = "Otomatik";
 "Saved" = "Kaydedildi";
 "Hours" = "Saat";
 "min (minutes)" = "dk";
@@ -80,6 +86,9 @@
 "Heart rate" = "Nabız";
 "Hold" = "Tut";
 "Stop" = "Durdur";
+"Good" = "İyi";
+"Check" = "Kontrol et";
+"Unsure" = "Emin değil";
 "Start hold" = "Başlat";
 "Workout saved" = "Antrenman kaydedildi";
 "Ended on your iPhone" = "iPhone’da bitirildi";
@@ -113,4 +122,7 @@
 "+%lld more" = "+%lld daha";
 "On iPhone" = "iPhone’da";
 "%@ sets" = "%@ set";
+"Wrist motion is not available" = "Bilek hareketi kullanılamıyor";
+"The watch cannot read wrist motion, so count this set by hand." = "Saat bilek hareketini okuyamıyor, bu seti elle say.";
+"OK" = "Tamam";
 "Archived routines stay on your iPhone." = "Arşivlenen rutinler iPhone'unda kalır.";

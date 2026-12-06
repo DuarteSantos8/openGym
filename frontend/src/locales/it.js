@@ -6073,4 +6073,10 @@ export default {
   "Yours. Pick it in the app on your phone: Settings, Look & Home, App icon.": "È tua. Sceglila nell’app sul telefono: Impostazioni, Aspetto e Home, Icona dell’app.",
   "Yours. Settings, Look & Home, App icon.": "È tua. Impostazioni, Aspetto e Home, Icona dell’app.",
   "openGym has a little sister. Food, supplements and body weight, on your own server like openGym, no ads, nobody reading along. It is in private beta, and you are early.": "openGym ha una sorellina. Cibo, integratori e peso corporeo, sul tuo server come openGym, senza pubblicità e senza nessuno che legga. È in beta privata, e tu sei tra i primi.",
+  // Auto reps (Settings -> Apple Watch).
+  "Automatic reps": "Ripetizioni automatiche",
+  "Count reps from wrist motion": "Conta le ripetizioni dal movimento del polso",
+  "Turn on Apple Health to keep the watch counting with your wrist down.": "Attiva Apple Salute per far continuare a contare l’orologio anche con il polso abbassato.",
+  "Turn on the Health module to keep the watch counting with your wrist down.": "Attiva il modulo Salute per far continuare a contare l'orologio con il polso abbassato.",
+  "The watch counts reps for four supported exercises. Motion is processed on the watch and never leaves it. Only the rep count you confirm is saved. This uses the Apple Health workout session, so the watch keeps counting with your wrist down.": "L’orologio conta le ripetizioni di quattro esercizi supportati. Il movimento del polso viene elaborato sull’orologio e non lo lascia mai. Viene salvato solo il numero che confermi. Usa la sessione di allenamento Apple Salute, quindi l’orologio continua a contare anche con il polso abbassato.",
 }

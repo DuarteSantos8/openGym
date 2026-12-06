@@ -47,6 +47,12 @@
 "Keep going" = "जारी रखें";
 "Finish now" = "अभी खत्म करें";
 "Back" = "पीछे";
+"Review" = "देखें";
+"Log set" = "सेट दर्ज करें";
+"Change exercise" = "व्यायाम बदलें";
+"Discard" = "छोड़ें";
+"Stop auto" = "ऑटो रोकें";
+"Auto" = "ऑटो";
 "Saved" = "सहेजा गया";
 "Hours" = "घंटे";
 "min (minutes)" = "मिनट";
@@ -80,6 +86,9 @@
 "Heart rate" = "धड़कन";
 "Hold" = "होल्ड";
 "Stop" = "रोकें";
+"Good" = "अच्छा";
+"Check" = "जांचें";
+"Unsure" = "अनिश्चित";
 "Start hold" = "शुरू करें";
 "Workout saved" = "वर्कआउट सहेजा गया";
 "Ended on your iPhone" = "iPhone पर खत्म हुआ";
@@ -113,4 +122,7 @@
 "+%lld more" = "+%lld और";
 "On iPhone" = "iPhone पर";
 "%@ sets" = "%@ सेट";
+"Wrist motion is not available" = "कलाई की गति उपलब्ध नहीं है";
+"The watch cannot read wrist motion, so count this set by hand." = "घड़ी कलाई की गति नहीं पढ़ सकती, इसलिए यह सेट हाथ से गिनें।";
+"OK" = "ठीक है";
 "Archived routines stay on your iPhone." = "आर्काइव की गई रूटीन आपके iPhone पर ही रहती हैं।";

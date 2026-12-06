@@ -2,3 +2,4 @@
 
 "NSHealthShareUsageDescription" = "openGym वर्कआउट के दौरान और हर सेट के पास तुम्हारी हार्ट रेट दिखाता है, और हार्ट रेट ज़ोन के लिए तुम्हारी जन्मतिथि इस्तेमाल करता है।";
 "NSHealthUpdateUsageDescription" = "चालू करने पर openGym आपके वर्कआउट Apple Health में सहेजता है।";
+"NSMotionUsageDescription" = "openGym समर्थित व्यायामों के रेप्स गिनने के लिए वर्कआउट के दौरान कलाई की गति पढ़ता है। गति इसी घड़ी पर रहती है।";

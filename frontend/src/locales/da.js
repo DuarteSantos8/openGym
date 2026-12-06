@@ -6003,4 +6003,10 @@ export default {
   "Yours. Pick it in the app on your phone: Settings, Look & Home, App icon.": "Det er dit. Vælg det i appen på din telefon: Indstillinger, Udseende og Hjem, App-ikon.",
   "Yours. Settings, Look & Home, App icon.": "Det er dit. Indstillinger, Udseende og Hjem, App-ikon.",
   "openGym has a little sister. Food, supplements and body weight, on your own server like openGym, no ads, nobody reading along. It is in private beta, and you are early.": "openGym har fået en lillesøster. Mad, kosttilskud og kropsvægt, på din egen server ligesom openGym, uden reklamer og uden nogen der kigger med. Den er i privat beta, og du er tidligt ude.",
+  // Auto reps (Settings -> Apple Watch).
+  "Automatic reps": "Automatiske gentagelser",
+  "Count reps from wrist motion": "Tæl gentagelser ud fra håndledsbevægelsen",
+  "Turn on Apple Health to keep the watch counting with your wrist down.": "Slå Apple Health til, så uret bliver ved med at tælle med håndleddet nede.",
+  "Turn on the Health module to keep the watch counting with your wrist down.": "Slå Sundhed-modulet til, så uret bliver ved med at tælle med håndleddet nede.",
+  "The watch counts reps for four supported exercises. Motion is processed on the watch and never leaves it. Only the rep count you confirm is saved. This uses the Apple Health workout session, so the watch keeps counting with your wrist down.": "Uret tæller gentagelser for fire understøttede øvelser. Håndledsbevægelsen behandles på uret og forlader det aldrig. Kun det antal, du bekræfter, gemmes. Det bruger den eksisterende Apple Health-træningssession, så uret bliver ved med at tælle, selv når håndleddet er nede.",
 }

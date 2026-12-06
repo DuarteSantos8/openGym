@@ -6059,4 +6059,10 @@ export default {
   "Yours. Pick it in the app on your phone: Settings, Look & Home, App icon.": "Ji tavo. Pasirink ją programėlėje telefone: Nustatymai, Išvaizda ir namai, Programėlės piktograma.",
   "Yours. Settings, Look & Home, App icon.": "Ji tavo. Nustatymai, Išvaizda ir namai, Programėlės piktograma.",
   "openGym has a little sister. Food, supplements and body weight, on your own server like openGym, no ads, nobody reading along. It is in private beta, and you are early.": "openGym turi mažąją sesę. Maistas, papildai ir kūno svoris, tavo paties serveryje kaip openGym, be reklamų ir be smalsių akių. Ji privačioje beta versijoje, o tu čia anksti.",
+  // Auto reps (Settings -> Apple Watch).
+  "Automatic reps": "Automatiniai pakartojimai",
+  "Count reps from wrist motion": "Skaičiuoti pakartojimus pagal riešo judesį",
+  "Turn on Apple Health to keep the watch counting with your wrist down.": "Įjunk Apple Health, kad laikrodis skaičiuotų ir nuleidus riešą.",
+  "Turn on the Health module to keep the watch counting with your wrist down.": "Įjunkite sveikatos modulį, kad laikrodis toliau skaičiuotų nuleidus riešą.",
+  "The watch counts reps for four supported exercises. Motion is processed on the watch and never leaves it. Only the rep count you confirm is saved. This uses the Apple Health workout session, so the watch keeps counting with your wrist down.": "Laikrodis skaičiuoja keturių palaikomų pratimų pakartojimus. Riešo judesys apdorojamas laikrodyje ir jo niekada nepalieka. Išsaugomas tik patvirtintas skaičius. Naudojama esama Apple Health treniruotės sesija, todėl laikrodis skaičiuoja ir nuleidus riešą.",
 }

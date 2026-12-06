@@ -6074,4 +6074,10 @@ export default {
   "Yours. Pick it in the app on your phone: Settings, Look & Home, App icon.": "เป็นของคุณแล้ว เลือกได้ในแอปบนมือถือ: ตั้งค่า, หน้าตาและหน้าหลัก, ไอคอนแอป",
   "Yours. Settings, Look & Home, App icon.": "เป็นของคุณแล้ว ตั้งค่า, หน้าตาและหน้าหลัก, ไอคอนแอป",
   "openGym has a little sister. Food, supplements and body weight, on your own server like openGym, no ads, nobody reading along. It is in private beta, and you are early.": "openGym มีน้องสาวแล้ว อาหาร อาหารเสริม และน้ำหนักตัว บนเซิร์ฟเวอร์ของคุณเองเหมือน openGym ไม่มีโฆษณา ไม่มีใครแอบดู ตอนนี้อยู่ในเบต้าแบบปิด และคุณมาก่อนใคร",
+  // Auto reps (Settings -> Apple Watch).
+  "Automatic reps": "นับครั้งอัตโนมัติ",
+  "Count reps from wrist motion": "นับครั้งจากการเคลื่อนไหวข้อมือ",
+  "Turn on Apple Health to keep the watch counting with your wrist down.": "เปิด Apple Health เพื่อให้นาฬิกานับต่อแม้ปล่อยข้อมือลง",
+  "Turn on the Health module to keep the watch counting with your wrist down.": "เปิดโมดูลสุขภาพเพื่อให้นาฬิกานับต่อเมื่อข้อมืออยู่ต่ำ",
+  "The watch counts reps for four supported exercises. Motion is processed on the watch and never leaves it. Only the rep count you confirm is saved. This uses the Apple Health workout session, so the watch keeps counting with your wrist down.": "นาฬิกานับครั้งสำหรับสี่ท่าที่รองรับ การเคลื่อนไหวข้อมือประมวลผลบนนาฬิกาและไม่เคยออกไปข้างนอก บันทึกเฉพาะจำนวนที่คุณยืนยัน ใช้เซสชันการออกกำลังกายของ Apple Health ที่มีอยู่ นาฬิกาจึงนับต่อได้แม้ปล่อยข้อมือลง",
 }

@@ -15,6 +15,46 @@ final class SessionCoreTests: XCTestCase {
 
     func snap(_ w: ActiveWorkout?) -> Snapshot { Snapshot(v: 1, unit: "kg", restSec: 90, active: w, ready: nil, settings: nil) }
 
+    // Auto reps: `at` stays the last rep (the set's own time), while the tick the phone runs its
+    // rest from is the Log set tap in `confirmedAt`.
+    func testAnAutoRepTickKeepsTheLastRepAndTheLogTapApart() {
+        let s0 = SessionCore.applySnapshot(SessionState(), snap(workout("p1", sets: [row(60, 8)])))
+        let (s, event) = SessionCore.tick(s0, entry: 0, set: 0, w: 60, r: 9, at: 1_000, id: "e-auto",
+                                          confirmedAt: 4_500)
+        XCTAssertEqual(event?["type"] as? String, "setDone")
+        XCTAssertEqual(event?["at"] as? Double, 1_000)
+        XCTAssertEqual(event?["confirmedAt"] as? Double, 4_500)
+        XCTAssertEqual(s.pending["e0:0025#0"]?.confirmedAt, 4_500)
+        XCTAssertEqual(s.pending["e0:0025#0"]?.at, 1_000)
+        XCTAssertTrue(s.workout?.entries[0].sets[0].done == true)
+    }
+
+    func testFirstOpenSetCanSkipAWarmupForAutoReps() {
+        let warm = SetRow(w: 20, r: 10, sec: nil, done: false, warmup: true, at: nil)
+        let s = SessionCore.applySnapshot(SessionState(), snap(workout("p1", sets: [warm, row(60, 8)])))
+        XCTAssertEqual(SessionCore.setIndex(s, entry: 0), 0, "the ordinary next set is the warm-up")
+        XCTAssertEqual(SessionCore.firstOpenSet(s, entry: 0) { $0.warmup != true }, 1,
+                       "auto reps pick the work set, not the warm-up")
+    }
+
+    func testStopAutoIsKeptForTheWorkoutAndClearedWhenItEnds() {
+        let ready = ReadySession(routineIds: ["r1"], name: "Push",
+                                 entries: workout("p1", sets: [row(60, 8)]).entries)
+        let s = SessionCore.stopAuto(SessionCore.applySnapshot(SessionState(), snap(workout("p1", sets: [row(60, 8)]))))
+        XCTAssertEqual(s.autoRepsStopped, true)
+        XCTAssertNil(SessionCore.start(s, ready, wid: "watch-1", at: 1, id: "s1").0.autoRepsStopped)
+        XCTAssertNil(SessionCore.finish(s, at: 2, id: "f1").0.autoRepsStopped)
+        XCTAssertNil(SessionCore.applySnapshot(s, snap(workout("p2", sets: [row(60, 8)]))).autoRepsStopped)
+    }
+
+    func testStopAutoSurvivesASameWorkoutSnapshotAndACodableRoundTrip() throws {
+        let s = SessionCore.stopAuto(SessionCore.applySnapshot(SessionState(), snap(workout("p1", sets: [row(60, 8)]))))
+        let same = SessionCore.applySnapshot(s, snap(workout("p1", sets: [row(60, 8)])))
+        XCTAssertEqual(same.autoRepsStopped, true)
+        let restored = try JSONDecoder().decode(SessionState.self, from: JSONEncoder().encode(s))
+        XCTAssertEqual(restored.autoRepsStopped, true)
+    }
+
     func testPicksUpAWorkoutRunningOnThePhoneWhenFirstOpened() {
         let s = SessionCore.applySnapshot(SessionState(), snap(workout("p1", sets: [row(60, 8, done: true, at: 1), row(60, 8)], cur: 1)))
         XCTAssertEqual(s.workout?.id, "p1")
