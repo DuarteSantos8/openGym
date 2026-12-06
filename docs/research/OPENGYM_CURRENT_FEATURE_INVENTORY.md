@@ -111,7 +111,7 @@ the state document plus its sync stamp and merge rule, not a SQL migration.
 | AMRAP as a set type inside straight sets | PARTIAL | Greyskull's last set to failure, "to failure" sets, AMRAP circuits (`lib/circuit.js`); no general AMRAP set with rep-range target (ROADMAP #154) |
 | Auto-regulation on RPE/RIR (load adjusts from logged effort) | MISSING (planned) | no `autoreg` code; RIR feeds 1RM and fatigue only. ROADMAP #120 |
 | Plateau detection as a user-facing insight across exercises | PARTIAL | stalls are counted per exercise inside progression; Coach review reads history; no standalone plateau view |
-| Weekly set coefficients (indirect sets count less) | PLANNED | ROADMAP #771 |
+| Weekly set coefficients (indirect sets count less) | PARTIAL | `lib/muscles.js:116` `SECONDARY = 0.4`, applied by `lib/muscle-targets.js`: a supporting muscle gets 0.4 of a set. Fixed coefficient, no per-exercise share, no hard-set (RPE/reps) filter. ROADMAP #771 asks for the rest. Corrected in stage 2: stage 1 said PLANNED. |
 
 ### 2.5 Workout experience
 
@@ -217,7 +217,7 @@ Real gaps worth testing competitors and datasets against:
 2. Substitution coverage beyond 17 reviewed families.
 3. RPE/RIR auto-regulation, 5/3/1-style training max with AMRAP top sets, general AMRAP sets.
 4. A plateau insight that spans exercises.
-5. Weekly set coefficients for indirect work.
+5. Per-exercise set shares and a hard-set filter (a fixed 0.4 credit for supporting muscles already exists).
 6. Web Bluetooth heart rate (would be a new capability; check it against the removal decision with the owner).
 
 ## 5. Baseline
