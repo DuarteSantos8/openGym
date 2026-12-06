@@ -1,18 +1,16 @@
 // @vitest-environment happy-dom
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { beforeEach, describe, expect, it } from 'vitest'
 
 /* DATA SAFETY. The animation quality and the figure only ever change which picture shows: the
    profile, its workouts, routines and history are never touched, and every exercise anything
    refers to keeps a picture at every quality and on both figures. Run against a synthetic profile
    in the shape of real ones (fixtures/anim-safety-state.json: v1.3 ids, a drawing id stored as an
    exercise id, twins drawn on both figures, a female exercise with a male twin, custom exercises
-   with and without a photo, one deleted on another device, an id no catalogue knows). The quality
-   choice lives in this device's localStorage under one key and nowhere else. */
+   with and without a photo, one deleted on another device, an id no catalogue knows). */
 
 import FIXTURE from './fixtures/anim-safety-state.json' with { type: 'json' }
-import { EXIDX, exOr, isCustomEx, registerCustom, gifSrc, imgSrc, figureOf, canonicalExId } from './exercises.js'
+import { EXIDX, exOr, isCustomEx, registerCustom, gifSrc, imgSrc, canonicalExId } from './exercises.js'
 import { PACK_QUALITIES, packId, clipSources, packDrawingId } from './anim-quality.js'
-import * as packs from './anim-packs.js'
 
 const CHOICES = ['auto', 'still', 'builtin', ...PACK_QUALITIES]
 const FIGS = ['male', 'female']
@@ -69,7 +67,7 @@ export function assertEveryPictureResolves(S) {
   return counts
 }
 
-beforeEach(() => { localStorage.clear(); packs._resetAnimPacks() })
+beforeEach(() => { localStorage.clear() })
 
 describe('every exercise the profile refers to has a picture, at every quality and on both figures', () => {
   it('the synthetic profile: catalogue, v1.3, alias, twins, custom with and without media, deleted, unknown', () => {
@@ -83,26 +81,7 @@ describe('every exercise the profile refers to has a picture, at every quality a
   })
 })
 
-describe('switching quality and figure never touches the profile', () => {
-  it('the state is deep-equal before and after, and only the device key is written', async () => {
-    const S = deepFreeze(structuredClone(FIXTURE))
-    const before = JSON.stringify(S)
-    const keysBefore = Object.keys(localStorage)
-    await packs.refresh()
-    for (const choice of CHOICES) {
-      packs.writePrefs({ choice })
-      for (const figure of FIGS) {
-        // what a figure switch reads: S.exFigure, never written by any of this
-        figureOf({ ...S, exFigure: figure })
-        await packs.ensureWanted(figure, { shortSide: 1024 })
-        for (const id of referencedIds(S)) pictureFor(id, { choice, figure, installed: packs.installedBases() })
-      }
-    }
-    packs.writePrefs({ wifiOnly: false })
-    expect(JSON.stringify(S)).toBe(before)
-    expect(Object.keys(localStorage).filter(k => !keysBefore.includes(k))).toEqual([packs.PREFS_KEY])
-    expect(JSON.parse(localStorage.getItem(packs.PREFS_KEY))).toEqual({ choice: 1080, wifiOnly: false, offer: null })
-  })
+describe('the quality is never part of the profile', () => {
   it('nothing about the quality is kept in the profile that syncs', () => {
     expect(JSON.stringify(FIXTURE)).not.toMatch(/gym_anim|quality|anim-\d+/)
   })

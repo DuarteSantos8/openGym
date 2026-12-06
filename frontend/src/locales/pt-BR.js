@@ -2549,17 +2549,7 @@ export const PT_BR_OVERRIDES = {
   'You can change it anytime in your phone’s settings.': 'Você pode mudar isso quando quiser nas configurações do celular.',
   'openGym can tap you on the shoulder when a rest is over, even with the phone locked in your pocket.': 'O openGym pode te dar um toque no ombro quando um descanso acaba, mesmo com o celular bloqueado no bolso.',
   // --- animation quality (store apps) ---
-  'A good size for this screen.': 'Um bom tamanho para esta tela.',
-  'Download failed. Tap to try again.': 'O download falhou. Toque para tentar de novo.',
-  'Download over Wi-Fi only': 'Baixar só pelo Wi-Fi',
-  'Downloaded · {0}': 'Baixadas · {0}',
-  'Downloading… {0}%': 'Baixando… {0}%',
-  'No animation, just the picture. Easy on battery.': 'Sem animação, só a imagem. Economiza bateria.',
-  'Not downloaded': 'Não baixadas',
-  'Sharper animations aren’t available on this device yet. The built-in ones work everywhere.': 'As animações mais nítidas ainda não estão disponíveis neste dispositivo. As incluídas funcionam em qualquer lugar.',
   'Sharper animations come only through the app stores. This APK keeps the ones built into it.': 'As animações mais nítidas só chegam pelas lojas de apps. Este APK mantém as que já vêm nele.',
-  'Sharper animations download once per figure. Until they’re here you see the built-in ones, so nothing ever goes blank.': 'As animações mais nítidas são baixadas uma vez por figura. Até lá você vê as incluídas, então nada fica em branco.',
-  'Waiting for Wi-Fi': 'Esperando o Wi-Fi',
   // --- background check before the nudge ---
   'Logged a workout on another device? Before the nudge goes out, the phone checks with your server whenever it lets the app run in the background. Opening the app always catches up.': 'Registrou um treino em outro dispositivo? Antes do aviso, o celular confirma com o seu servidor, sempre que deixar o aplicativo rodar em segundo plano. Abrir o aplicativo sempre deixa tudo em dia.',
   // --- Coach message box ---
@@ -3375,7 +3365,6 @@ export const PT_BR_OVERRIDES = {
   "Plain http:// only works for an address on your home network, like 192.168.x.x, a .local name or a Tailscale 100.x address. Anything on the internet needs https://.": "O http:// sem criptografia só funciona para um endereço da sua rede de casa, como 192.168.x.x, um nome .local ou um endereço 100.x do Tailscale. Tudo o que está na internet precisa de https://.",
   "Plain http only on your home network": "http sem criptografia só na rede de casa",
   "Freestyle repeats what you did last time, with no progression rule. Rules apply to exercises in a routine.": "O treino livre repete o que você fez da última vez, sem regra de progressão. As regras valem para os exercícios de uma rotina.",
-  "Your watch thought this workout was forgotten. It keeps going here.": "Seu relógio achou que este treino tinha sido esquecido. Aqui ele continua.",
   "No rule (freestyle)": "Sem regra (livre)",
   "Freestyle keeps the numbers you set. A rule picked here applies to this workout only.": "O treino livre mantém os números que você definir. Uma regra escolhida aqui só vale para este treino.",
   // --- v1.4.5: warm-ups and the Coach mid-workout, in Brazilian wording ---

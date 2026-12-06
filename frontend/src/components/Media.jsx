@@ -7,7 +7,6 @@ import { exerciseNameText } from '../lib/format.js'
 import Icon from './Icon.jsx'
 import CustomMedia, { CustomThumb, LinkCard } from './CustomMedia.jsx'
 import { youtubeId, youtubeLinks } from '../lib/youtube.js'
-import { useAnimSources } from './Animations.jsx'
 import { OwnMediaFlip } from './OwnExerciseMedia.jsx'
 import { exMediaOf } from '../lib/ex-media.js'
 
@@ -57,29 +56,17 @@ function BuiltinMedia({ ex, id, compact, minimizable, sayAs }) {
   const gifSize = useStore(s => s.S.gifSize)
   const body = useStore(s => figureOf(s.S))
   const update = useStore(s => s.update)
-  // In the store apps the animation may come from a downloaded pack at the chosen quality
-  // (Settings → Animation quality, components/Animations.jsx): the sources are the best file
-  // first and the built-in one last, and one that will not load hands over to the next before the
-  // still is shown. 'Still only' asks for no animation at all. Elsewhere: the built-in file.
-  const anim = useAnimSources(ex, body)
-  const sourcesKey = anim.sources.join('|')
-  const [tried, setTried] = useState({ key: sourcesKey, i: 0 })
-  const at = tried.key === sourcesKey ? tried.i : 0
-  const gif = anim.sources[Math.min(at, Math.max(0, anim.sources.length - 1))] || gifSrc(ex, body)
+  const gif = gifSrc(ex, body)
   const clip = ex.gif && isVideoSrc(gif) ? gif : null
   const clipSrc = clip
   if (!ex.gif) return null
   if (minimizable && gifSize === 'off') return null
   const mini = minimizable && gifSize === 'mini'
   const toggleSize = e => { e.stopPropagation(); update(s => { s.gifSize = mini ? 'full' : 'mini' }) }
-  const showGif = playing && failed == null && !anim.still
-  const onError = () => {
-    if (showGif && at < anim.sources.length - 1) { setTried({ key: sourcesKey, i: at + 1 }); return }
-    setFailed(showGif ? 'gif' : 'all')
-  }
+  const showGif = playing && failed == null
+  const onError = () => setFailed(showGif ? 'gif' : 'all')
   const onTap = () => {
-    if (failed) { setFailed(null); setPlaying(true); setTried({ key: sourcesKey, i: 0 }); return }
-    if (anim.still) return
+    if (failed) { setFailed(null); setPlaying(true); return }
     setPlaying(p => !p)
   }
   return (
@@ -102,7 +89,7 @@ function BuiltinMedia({ ex, id, compact, minimizable, sayAs }) {
           <Icon name={mini ? 'expand' : 'minimize'} />{mini ? t('Expand') : t('Minimize')}
         </button>
       )}
-      {!mini && !failed && !anim.still && (
+      {!mini && !failed && (
         <span className="gifhint">
           <Icon name={playing ? 'pause' : 'play'} />{playing ? t('tap to pause') : t('tap to play')}
         </span>

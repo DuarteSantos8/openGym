@@ -64,7 +64,6 @@ import { starterPlanSheet, confirmSheet, importFromApp, importFromHevy, equipmen
 import Icon from '../components/Icon.jsx'
 import { durationSheet } from '../components/DurationWheel.jsx'
 import { showsConnection, showsLocalLine } from '../components/SyncBanner.jsx'
-import { AnimationQualityRow } from '../components/Animations.jsx'
 import { ServerSyncSection, KeptChangesRows, leaveServer, passkeySignIn } from '../components/ServerSync.jsx'
 import { passwordOn, PasswordRow, openPasswordSignIn, openPasswordRegister } from '../components/PasswordAuth.jsx'
 import { usePasskeys, PasskeysRow, DeviceLinkRow, openDeviceLinkRedeem } from '../components/Passkeys.jsx'
@@ -589,9 +588,6 @@ export default function Settings({ appHelp = false, page = null, find = null, vi
             value={S.gifSize === 'mini' || S.gifSize === 'off' ? S.gifSize : 'full'}
             onChange={v => update(s => { s.gifSize = v })} />
         </Row>
-        {/* Store apps: how sharp the animations are, from packs this device downloads. Per device,
-            never synced: the profile is not touched (components/Animations.jsx). */}
-        <AnimationQualityRow />
       </Section>
       <Section>
         {/* The strip on the workout screen (components/LiveCard.jsx): the exercise after this one,

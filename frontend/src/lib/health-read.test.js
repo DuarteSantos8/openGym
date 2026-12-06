@@ -3,10 +3,13 @@
 // openGym always win, openGym's own records are never read back, nothing imported is written back.
 import { describe, expect, it } from 'vitest'
 import { isOwnRecord, mergeHeartRate, mergeWeighIns, lacksHeartRate, hubReadingId } from './health-read.js'
-import { removeWeighIn } from './weigh-ins.js'
+import { removeWeighIn, addWeighIn, timeOf } from './weigh-ins.js'
 import { healthRecords, planSync } from './health-connect.js'
 import { mergeBodyweight, mergeStates, stampChange } from './sync-merge.js'
-import { logWeighIn } from './bodyweight.js'
+import { isoOf } from './format.js'
+
+// A weigh-in typed into openGym: on its day, at its time, with no source.
+const logWeighIn = (S, w, at) => addWeighIn(S, { d: isoOf(new Date(at)), at: timeOf(at), w, t: at })
 
 const T0 = Date.UTC(2026, 9, 15, 17, 0, 0)
 const s = sec => T0 + sec * 1000

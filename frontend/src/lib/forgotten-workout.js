@@ -70,10 +70,6 @@ export function writeForgottenPrefs(patch, storage = globalThis.localStorage) {
 /** Whether a gym leave ends the workout: the switch, or with no choice made, the gym reminder. */
 export const leaveGymOn = (prefs, gymReminderOn) => (prefs?.leaveGym == null ? !!gymReminderOn : prefs.leaveGym) && !!gymReminderOn
 
-/** For the watches (snapshot settings.forgotten): minutes, 0 = never asks. */
-export const forgottenForWatch = (prefs = readForgottenPrefs(), gymReminderOn = false) =>
-  ({ askMin: prefs.askMin, graceMin: prefs.graceMin, leaveGym: leaveGymOn(prefs, gymReminderOn) })
-
 /* ---------- the workout ---------- */
 
 const ticked = s => !!s && (hasCompletedWork(s) || s.sides?.L?.done || s.sides?.R?.done)
