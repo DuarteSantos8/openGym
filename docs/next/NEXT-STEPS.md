@@ -62,8 +62,11 @@ Read this first when you resume. Before it: `AGENTS.md` (first-session checklist
 - Connectors are on (#199): `/mcp` and the discovery documents are served on the production domain, and one
   full connector sign-in with a read-only grant was checked there. #199 also keeps an assistant's consent
   link across the Cloud sign-in (`lib/connect-resume.js`).
-- Not done: no `/data` backup was taken before the update (Render's daily disk snapshots exist); a real
-  Claude or ChatGPT connector, a write grant and the Coach were not checked. A guest who opens a consent
+- #201 lets ChatGPT's client document through: the token endpoint auth method is negotiated from the
+  document's list, public clients only (`api/oauth.js` `negotiateAuthMethod`). Deployed to the hosted API;
+  the owner reports Claude connected.
+- Not done: no `/data` backup was taken before the update (Render's daily disk snapshots exist); ChatGPT
+  completing a sign-in, a write grant and the Coach were not checked. A guest who opens a consent
   link sees the expired message instead of an offer to sign in.
 
 **Remaining, agent-executable:** nothing from this list. A new task needs the owner.
