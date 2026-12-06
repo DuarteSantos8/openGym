@@ -123,3 +123,20 @@ test('a programme just started is in week 1 even when the server is a week bound
   const r = await createProgrammeTool.handler({ name: 'One week', weeks: 1, start: true, start_date: '2026-12-06' }, { env: { OPENGYM_URL: 'https://example.invalid', OPENGYM_TOKEN: 'synthetic' }, fetchImpl, now: new Date('2026-12-07T08:00:00') })
   expect(r).toMatchObject({ saved: true, started: true, running: { week: 1, weeks: 1, started_on: '2026-12-06', done: false } })
 })
+
+// The reverse case: the person and the server are on the same Sunday, and a workout imported from a
+// zone ahead is dated Monday. The date the assistant gives is the person's, and wins.
+test('a today the caller gives wins over a workout dated ahead, and has to be a possible today', () => {
+  const serverToday = personNow({}, NOW).today
+  const next = d => { const x = new Date(d + 'T12:00:00'); x.setDate(x.getDate() + 1); return `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, '0')}-${String(x.getDate()).padStart(2, '0')}` }
+  _seedStateForTests({ unit: 'kg', workouts: [{ id: 'imp', d: next(serverToday), entries: [] }] })
+  expect(getTrainingSummaryTool.handler({ weeks: 1 }, { now: NOW })).toMatchObject({ today: next(serverToday), today_from: 'latest workout date', totals: { sessions: 1 } })
+  const s = getTrainingSummaryTool.handler({ weeks: 1, today: serverToday }, { now: NOW })
+  expect(s).toMatchObject({ today: serverToday, today_from: 'given', totals: { sessions: 0 } })
+  expect(s.by_week[0].to).toBe(serverToday)
+  expect(getTrainingSummaryTool.handler({ weeks: 1, today: '2026-01-01' }, { now: NOW }).error).toMatch(/within a day/)
+  // With the profile's zone known, its today is the answer; another date is refused, the same one accepted.
+  _seedStateForTests({ unit: 'kg', workouts: [], reminder: { on: true, tz: 'Asia/Tokyo' } })
+  expect(getTrainingSummaryTool.handler({ weeks: 1, today: '2026-12-06' }, { now: NOW }).error).toMatch(/time zone/)
+  expect(getTrainingSummaryTool.handler({ weeks: 1, today: '2026-12-07' }, { now: NOW })).toMatchObject({ today: '2026-12-07', today_from: 'profile time zone' })
+})

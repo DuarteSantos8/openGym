@@ -251,8 +251,9 @@ export const getTrainingSummaryTool = {
   description: 'The user\'s training week by week: for each of the last `weeks` weeks (7 days ending today, newest first; `today_from` says how today was told) the number of sessions, sets done, time trained and the days trained, with averages over the period, how many weekdays the plan trains on (null for a rotation, when none is planned, or when the plan was not granted) and the weekly streak (weeks in a row with a workout, the best run, freezes banked). Useful for "how consistent have I been?" and "am I doing more or less than last month?". For what was trained use muscle_balance, for one session get_workout.',
   schema: {
     weeks: z.number().int().min(1).max(26).optional().describe('How many weeks back, 1 to 26. Defaults to 8.'),
+    today: isoDate().optional().describe('The user\'s own date today, YYYY-MM-DD, when you know it: the weeks end on it. Leave it out for a profile that says its time zone. `today_from` in the answer says which date was used.'),
   },
-  handler: ({ weeks = 8 } = {}, { now = new Date() } = {}) => {
+  handler: ({ weeks = 8, today: asked = null } = {}, { now = new Date() } = {}) => {
     const S = getState()
     if (!S) return noState()
     // The person's today when the profile says their zone, and each workout by the calendar date it
@@ -261,7 +262,13 @@ export const getTrainingSummaryTool = {
     // Without their zone, a workout logged under the day after this server's is the proof that
     // the person is a day ahead: the weeks end on that day, so today's session is in this week.
     const ahead = at.exact ? null : (S.workouts || []).map(w => w?.d).filter(d => d === shiftDay(at.today, 1))[0] || null
-    const today = ahead || at.today
+    // A date the caller gives is the person's own word for today and wins over that inference (a
+    // workout imported from a zone ahead is dated tomorrow too). It has to be a day this server's
+    // date could be for someone somewhere: its own, the day before or the day after.
+    if (asked != null && (at.exact ? asked !== at.today : asked < shiftDay(at.today, -1) || asked > shiftDay(at.today, 1))) {
+      return { error: at.exact ? `today is ${at.today} in the profile's time zone (${at.time_zone}): leave \`today\` out` : `\`today\` has to be the user's date now, within a day of this server's ${at.today}`, today: at.today }
+    }
+    const today = asked || ahead || at.today
     const rows = Array.from({ length: weeks }, (_, i) => {
       const from = shiftDay(today, -(i * 7 + 6)), to = shiftDay(today, -(i * 7))
       const mine = (S.workouts || []).filter(w => typeof w?.d === 'string' && w.d >= from && w.d <= to)
@@ -290,7 +297,7 @@ export const getTrainingSummaryTool = {
     const notesSeen = S.dayNotes && typeof S.dayNotes === 'object' && Object.keys(S.dayNotes).length > 0
     const last = (S.workouts || []).map(w => w.d).filter(Boolean).sort().at(-1) || null
     return {
-      today, today_from: at.exact ? 'profile time zone' : ahead ? 'latest workout date' : 'server date', weeks,
+      today, today_from: at.exact ? 'profile time zone' : asked ? 'given' : ahead ? 'latest workout date' : 'server date', weeks,
       totals: { sessions: total('sessions'), sets_done: total('sets_done'), minutes: total('minutes') },
       per_week_average: { sessions: round1(total('sessions') / weeks), sets_done: round1(total('sets_done') / weeks), minutes: Math.round(total('minutes') / weeks) },
       weeks_trained: rows.filter(r => r.sessions > 0).length,
