@@ -180,6 +180,14 @@ struct SetRow: Codable, Equatable {
         if !s.R.done { return "R" }
         return nil
     }
+
+    /// The weight and reps for the active side on a per-side set, else the row's own.
+    var activeNumbers: (w: Double?, r: Double?) {
+        if let side = sideUp, let sides = sides {
+            return (sides[side].w ?? w, sides[side].r ?? r)
+        }
+        return (w, r)
+    }
 }
 
 /// The phone's Settings → Apple Watch (frontend lib/watch-settings.js).
