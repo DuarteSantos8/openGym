@@ -55,7 +55,9 @@ describe('createRoutine', () => {
     ] })
     expect(r.problems).toBeUndefined()
     expect(r.routine.ex[2]).toMatchObject({ id: '3666', min: 10, speed: 6.44 })
-    expect(r.routine.ex[2]).not.toHaveProperty('incline')
+    // Cleared as a value, not as a missing key: a push without `stamped: true` gets missing keys
+    // put back from the stored copy (#1746). Every reader takes 0 as "no incline".
+    expect(r.routine.ex[2].incline).toBe(0)
   })
   test('rejects cardio targets on non-cardio and incline on flat cardio', () => {
     expect(createRoutine(base(), { name: 'Bad', exercises: [{ exercise: 'squat', minutes: 10 }] }).problems.map(p => p.field)).toContain('exercises[0].minutes')
@@ -158,8 +160,8 @@ describe('rep range and progression rule (#1258)', () => {
     expect(r.routine.ex[0]).toMatchObject({ reps: 10, repsMin: 6, prog: 'double', restSec: 180 })
     expect(r.routine.ex[1]).toMatchObject({ prog: 'off', note: 'back-off' })
     r = updateRoutine(S, 'r1', { policy: 'default', exercises: [{ exercise: '0025', policy: 'default' }, { exercise: '0025' }] })
-    expect(r.routine.prog).toBeUndefined()
-    expect(r.routine.ex[0].prog).toBeUndefined()
+    expect(r.routine.prog).toBe('')
+    expect(r.routine.ex[0].prog).toBe('')
     expect(r.routine.ex[1].prog).toBe('off')
   })
 })
@@ -200,7 +202,7 @@ describe('superset groups (#1257)', () => {
     r = updateRoutine(S, 'r1', { exercises: [{ exercise: '0025' }, { exercise: '0025', superset: '' }, { exercise: 'plank', superset: 'B' }, { exercise: 'squat', superset: 'B' }] })
     expect(r.problems).toBeUndefined()
     expect(r.routine.ex[0].sg).toBeUndefined()
-    expect(r.routine.ex[0].sgName).toBeUndefined()
+    expect(r.routine.ex[0].sgName).toBe('')
     expect(r.routine.ex[2].sg).toBeTruthy()
     expect(r.routine.ex[3].sg).toBe(r.routine.ex[2].sg)
     expect(r.routine.ex[2].sg).not.toBe('g1')
@@ -241,6 +243,6 @@ describe('bands on a slot (#1371)', () => {
     let r = updateRoutine(S, 'r1', { exercises: [{ exercise: '0025' }, { exercise: '0025' }, { exercise: '0784', bands: ['green'] }] })
     expect(r.routine.ex[2].bands).toEqual(['b-green'])
     r = updateRoutine(S, 'r1', { exercises: [{ exercise: '0025' }, { exercise: '0025' }, { exercise: '0784', bands: [] }] })
-    expect(r.routine.ex[2].bands).toBeUndefined()
+    expect(r.routine.ex[2].bands).toEqual([])
   })
 })
