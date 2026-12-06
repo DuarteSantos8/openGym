@@ -3,6 +3,7 @@ import { DEMO } from './lib/demo.js'
 import { useDailyWebdav } from './lib/use-daily-webdav.js'
 import { hideBoot } from './lib/boot.js'
 import { HashRouter, Routes, Route, Navigate, useNavigate, useLocation, useNavigationType } from 'react-router-dom'
+import { keepConnect, takeConnect } from './lib/connect-resume.js'
 import { useStore } from './store/useStore.js'
 import { useUI } from './store/useUI.js'
 import { bindUI } from './components/ui.jsx'
@@ -348,6 +349,13 @@ function Shell() {
   const noTabs = inWorkout || loc.pathname === '/coach'
 
   const authed = user || isGuest
+  // An assistant's consent link opened signed out (lib/connect-resume.js): kept while the sign-in
+  // screens are up, and gone back to once, when there is a profile to answer it with.
+  useEffect(() => {
+    if (!authed) { keepConnect(loc.pathname); return }
+    const to = takeConnect()
+    if (to && to !== loc.pathname) navigate(to, { replace: true })
+  }, [authed, loc.pathname, navigate])
   // The first setup is through (sign-in or "Use on this device", and the phone's permission
   // steps): "Want a 1-minute tour?" once, on a profile with nothing logged yet, or "Finish the
   // tour?" once after one was closed halfway (lib/tour.js). In the first idle moment after the
