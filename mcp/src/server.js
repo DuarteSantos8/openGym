@@ -22,9 +22,10 @@ export const TOOL_NEEDS = {
   search_exercises: [['workouts', 'view'], ['plans', 'view']],
   log_workout: ['workouts', 'apply'],
   create_routine: ['plans', 'apply'], update_routine: ['plans', 'apply'], delete_routine: ['plans', 'apply'],
+  update_routine_slot_backups: ['plans', 'apply'],
 }
 const RANK = { off: 0, view: 1, apply: 2 }
-const WRITES = new Set(['log_workout', 'create_routine', 'update_routine', 'delete_routine'])
+const WRITES = new Set(['log_workout', 'create_routine', 'update_routine', 'delete_routine', 'update_routine_slot_backups'])
 
 /** Whether a token holding `scopes` can use tool `name`. No scopes (the data folder, a paired
  *  session): every tool. A tool not in TOOL_NEEDS is never offered to a scoped token. */
@@ -42,6 +43,7 @@ export const INSTRUCTIONS = [
   'openGym is the user\'s own gym tracker: their routines, weekly plan, logged workouts and body weight.',
   'Read before you advise: list_routines and get_week_plan for the plan, list_workouts and estimate_1rm for how training went, muscle_balance for what is under- or over-trained, get_bodyweight and get_measurements for the body.',
   'To build or change a plan, find each exercise with search_exercises and pass its id, then call create_routine or update_routine with dry_run: true, show the user the preview and save only after they agree.',
+  'For a change to one slot\'s backups, use update_routine_slot_backups and not update_routine with the whole list.',
   'For cardio routine targets, put `minutes`, `speed`, and optional `incline` on the exercise object; use `speed_unit` for kmh or mph. A note does not set a numeric duration. Do not apply these fields to slots already in distance mode; change the mode in the app first.',
   'To log a session the user describes, use log_workout (dry_run first if you had to guess anything).',
   'Weights are in the profile\'s unit (kg or lb) unless you say otherwise. Deleting needs the user\'s explicit yes.',

@@ -76,4 +76,11 @@ describe('which tools a scoped token sees', () => {
     expect(toolAllowed('some_new_tool', { workouts: 'apply', plans: 'apply' })).toBe(false)
     expect(toolAllowed('list_routines', {})).toBe(false)
   })
+
+  test('update_routine_slot_backups requires plans:apply', () => {
+    expect(TOOL_NEEDS.update_routine_slot_backups).toEqual(['plans', 'apply'])
+    expect(toolAllowed('update_routine_slot_backups', { plans: 'apply' })).toBe(true)
+    expect(toolAllowed('update_routine_slot_backups', { plans: 'view' })).toBe(false)
+    expect(toolAllowed('update_routine_slot_backups', { plans: 'off' })).toBe(false)
+  })
 })
