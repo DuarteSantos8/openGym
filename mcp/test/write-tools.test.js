@@ -139,7 +139,7 @@ describe('log_workout writes through the server', () => {
   test('a rejected token says what to do, and never repeats the token or the renewed one', async () => {
     const err = await call(CURLS, { ...api.env, OPENGYM_TOKEN: 'wrong' }).catch(e => e)
     expect(err.code).toBe('EAUTH')
-    expect(err.message).toMatch(/pair again/i)
+    expect(err.message).toMatch(/make an API token/i)
     expect(err.message).not.toContain('wrong')
     const ok = JSON.stringify(await call(CURLS))
     expect(ok).not.toContain('secret')

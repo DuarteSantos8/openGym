@@ -4,18 +4,13 @@
  * The flow is the authorization code flow with PKCE (S256), a fresh `state` and `nonce` per
  * sign-in, and a short-lived cookie that ties the callback to the browser that started it, so
  * nobody can finish their own sign-in in someone else's browser (login CSRF). The ID token is
- * checked in jwt.js; who it lets in is decided in accounts.js.
- *
- * The phone app goes through the system browser and comes back on opengym://oidc with a one-time
- * code. The code alone is worth nothing: it is bound to a verifier only the app holds (the same
- * idea as PKCE), so another app grabbing the custom scheme gets nothing it can redeem. */
+ * checked in jwt.js; who it lets in is decided in accounts.js. */
 import crypto from 'node:crypto';
 import { verifyIdToken, allowedAlgs, OidcError } from './jwt.js';
 import { decide, accessOf, linkedTo, nameFor } from './accounts.js';
-import { APP_RETURNS, gated } from './config.js';
+import { gated } from './config.js';
 
 const FLOW_TTL_MS = 10 * 60000;
-const HANDOFF_TTL_MS = 2 * 60000;
 const TICKET_TTL_MS = 2 * 60000;
 // How long after a provider sign-in it counts as "you just proved it is you" (proveOwner).
 export const PROOF_WINDOW_MS = 5 * 60000;
@@ -60,7 +55,6 @@ export function oidcRoutes(d) {
   const { cfg, provider, json, readBody, readSession, sessionOf, audit, auditFail, saveDb, publicUser } = d;
   const now = d.now || Date.now;
   const flows = pending();
-  const handoffs = pending();
   const tickets = pending();
   const deletionProofs = pending();
   const FLOW_COOKIE = d.secure ? '__Host-gymoidc' : 'gymoidc';
@@ -81,9 +75,6 @@ export function oidcRoutes(d) {
   const webLanding = (flow, q) => `${cfg.appBase}/?${q}#/${flow && (flow.mode === 'link' || flow.mode === 'reauth') ? 'settings/account' : ''}`;
   function finishError(res, flow, code) {
     if (flow?.mode === 'delete') return redirect(res, deleteLanding('failed'), [clearFlowCookie, deletionCookie('')]);
-    if (flow?.mode === 'app') {
-      return redirect(res, `${flow.app.ret}?error=${encodeURIComponent(code)}&astate=${encodeURIComponent(flow.app.astate)}`, [clearFlowCookie]);
-    }
     redirect(res, webLanding(flow, 'oidc-error=' + encodeURIComponent(code)), [clearFlowCookie]);
   }
 
@@ -154,19 +145,8 @@ export function oidcRoutes(d) {
     'GET /api/oidc/start': async (req, res) => {
       const q = new URL(req.url, 'http://x').searchParams;
       const mode = q.get('mode') || 'web';
-      if (!['web', 'app', 'link', 'reauth', 'delete'].includes(mode)) return json(res, 400, { error: 'unknown mode' });
-      let app = null;
-      if (mode === 'app') {
-        // Checked before anything else and answered here, never by redirecting: an address that
-        // is not on the list is exactly where a code must not be sent.
-        const ret = q.get('return') || '';
-        const challenge = q.get('challenge') || '';
-        const astate = q.get('astate') || '';
-        if (!APP_RETURNS.includes(ret)) return json(res, 400, { error: 'that return address is not allowed', code: 'oidc-return' });
-        if (!/^[A-Za-z0-9_-]{43}$/.test(challenge) || !/^[A-Za-z0-9_-]{16,128}$/.test(astate)) return json(res, 400, { error: 'bad app parameters', code: 'oidc-app' });
-        app = { ret, challenge, astate };
-      }
-      const flow0 = { mode, app };
+      if (!['web', 'link', 'reauth', 'delete'].includes(mode)) return json(res, 400, { error: 'unknown mode' });
+      const flow0 = { mode };
       const wait = throttled(req);
       if (wait) return finishError(res, flow0, 'throttled');
       let uid = null;
@@ -184,7 +164,7 @@ export function oidcRoutes(d) {
       try { meta = await provider.discover(); }
       catch { auditFail(req, 'auth.oidc.fail', { ok: false, msg: 'provider-down' }); return finishError(res, flow0, 'provider'); }
       const state = rand(), nonce = rand(), verifier = rand(48), binding = rand();
-      flows.put(state, { mode, app, uid, nonce, verifier, bind: s256(binding) }, FLOW_TTL_MS, now());
+      flows.put(state, { mode, uid, nonce, verifier, bind: s256(binding) }, FLOW_TTL_MS, now());
       const u = new URL(meta.authorization_endpoint);
       const p = u.searchParams;
       p.set('response_type', 'code');
@@ -310,30 +290,9 @@ export function oidcRoutes(d) {
       applyRoles(user, accessOf(claims, cfg).roles);
       saveDb();
       audit(req, 'auth.oidc.ok', { user, msg: flow.mode });
-      if (flow.mode === 'app') {
-        const hcode = rand();
-        handoffs.put(hcode, { uid: user.id, challenge: flow.app.challenge, at }, HANDOFF_TTL_MS, now());
-        return redirect(res, `${flow.app.ret}?code=${hcode}&astate=${encodeURIComponent(flow.app.astate)}`, [clearFlowCookie]);
-      }
       // A different tab may have queued a logout during the trip. The new cookie supersedes it.
       const settledLogout = 'gym_logout_owed=0; Path=/; SameSite=Strict' + (d.secure ? '; Secure' : '');
       redirect(res, webLanding(flow, 'oidc=signed-in'), [clearFlowCookie, settledLogout, ...d.sessionCookie(user, at)]);
-    },
-
-    // The phone trades its one-time code and its verifier for the same token a pairing gives.
-    'POST /api/oidc/app/redeem': async (req, res) => {
-      const body = await readBody(req);
-      if (throttled(req)) return json(res, 429, { error: 'too many attempts, try again later', code: 'locked' });
-      const h = handoffs.take(typeof body.code === 'string' ? body.code : '', now());
-      const verifier = typeof body.verifier === 'string' ? body.verifier : '';
-      const user = h && d.db().users.find(u => u.id === h.uid);
-      if (!h || !/^[A-Za-z0-9._~-]{43,128}$/.test(verifier) || !sameText(s256(verifier), h.challenge) || !user || user.disabled) {
-        d.strike?.(req);
-        auditFail(req, 'auth.oidc.fail', { ok: false, msg: 'app-redeem' });
-        return json(res, 400, { error: 'that sign-in has expired, try again', code: 'oidc-invalid' });
-      }
-      audit(req, 'auth.oidc.app', { user });
-      json(res, 200, { token: d.makeSession(user, 'b', h.at), user: publicUser(user) });
     },
 
     // Settings → "Link {provider}": the same proof as every other new way in, then a ticket the
@@ -413,8 +372,8 @@ export function oidcRoutes(d) {
     };
   }
 
-  // "Sign out everywhere": a code or a ticket still on its way must not outlive it.
-  const forget = uid => { handoffs.dropFor(uid); tickets.dropFor(uid); };
+  // "Sign out everywhere": a ticket still on its way must not outlive it.
+  const forget = uid => { tickets.dropFor(uid); };
 
   return { routes, providerProof, logoutUrl, status, forget };
 }

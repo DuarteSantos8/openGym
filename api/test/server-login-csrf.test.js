@@ -142,13 +142,6 @@ test('a body not declared as JSON is refused before anything reads it', async t 
     assert.deepEqual(await r.json(), { error: 'content-type must be application/json' });
     assert.equal(sessionUid(r), null, String(type));
   }
-  // pair/redeem stays exempt from the origin check (the phone's WebView is never ORIGIN), so on
-  // that route this rule is the one that keeps a form out.
-  const pair = await fetch(`${h.api}/api/pair/redeem`, {
-    method: 'POST', headers: { 'Content-Type': 'text/plain', Origin: 'https://evil.test', 'Sec-Fetch-Site': 'cross-site' },
-    body: '{"code":"ABCDEFGH","x":"="}'
-  });
-  assert.equal(pair.status, 415);
 });
 
 test('the app\'s own sign-in still works, charset and all, and body-less posts are untouched', async t => {

@@ -1,7 +1,6 @@
-/* The paired phone app calls in from its WebView's own origin — https://localhost on Android,
-   capacitor://localhost on iOS — so every request it makes with a JSON body or a Bearer token is
-   preceded by a CORS preflight. #329 was a proxy in front that answered that preflight itself;
-   these pin what openGym's own answer looks like, so a regression here is never the cause.
+/* What openGym's own answer to a CORS preflight looks like. #329 was a proxy in front that
+   answered the preflight itself; these pin the server's answer, so a regression here is never
+   the cause. The phone app's WebView origins went with the app (ADR 0016).
    Real server.js in a child. */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -51,49 +50,39 @@ const preflight = (origin, extra = {}) => ({
   ...extra
 });
 
-for (const origin of ['https://localhost', 'capacitor://localhost']) {
-  test(`the pairing preflight from ${origin} is answered by openGym with that origin allowed`, async t => {
-    const port = await startServer(t);
-    const r = await send(port, 'OPTIONS', '/api/pair/redeem', preflight(origin));
-    assert.equal(r.status, 204);
-    assert.equal(r.headers['access-control-allow-origin'], origin);
-    assert.match(r.headers['access-control-allow-methods'], /\bPOST\b/);
-    assert.match(r.headers['access-control-allow-methods'], /\bPUT\b/);
-    const allowed = r.headers['access-control-allow-headers'].toLowerCase().split(/\s*,\s*/);
-    assert.ok(allowed.includes('content-type'), allowed.join());
-    assert.ok(allowed.includes('authorization'), allowed.join());
-    // The phone authenticates with a Bearer token, never the cookie: credentials stay off.
-    assert.equal(r.headers['access-control-allow-credentials'], undefined);
-    assert.match(String(r.headers.vary), /Origin/);
-    assert.equal(r.headers['access-control-allow-private-network'], undefined);
+test('a preflight from the app\'s own origin lists the methods and headers, without credentials', async t => {
+  const port = await startServer(t);
+  const origin = 'https://gym.example.com';
+  const r = await send(port, 'OPTIONS', '/api/data', preflight(origin));
+  assert.equal(r.status, 204);
+  assert.equal(r.headers['access-control-allow-origin'], origin);
+  assert.match(r.headers['access-control-allow-methods'], /\bPOST\b/);
+  assert.match(r.headers['access-control-allow-methods'], /\bPUT\b/);
+  const allowed = r.headers['access-control-allow-headers'].toLowerCase().split(/\s*,\s*/);
+  assert.ok(allowed.includes('content-type'), allowed.join());
+  assert.ok(allowed.includes('authorization'), allowed.join());
+  assert.equal(r.headers['access-control-allow-credentials'], undefined);
+  assert.match(String(r.headers.vary), /Origin/);
+});
 
-    // The request itself carries the origin back, so the WebView lets the app read the answer.
-    const post = await send(port, 'POST', '/api/pair/redeem', { Origin: origin, 'Content-Type': 'application/json' }, JSON.stringify({ code: 'ZZZZ2222' }));
-    assert.equal(post.headers['access-control-allow-origin'], origin);
-    assert.ok(post.status >= 400 && post.status < 500, String(post.status));
+// The phone app's WebView origins used to be named and granted Private Network Access, so a
+// phone could pair with a LAN address. The app is gone, and so is the grant: a page on
+// http://localhost is any program on the visitor's machine.
+for (const origin of ['https://localhost', 'capacitor://localhost', 'http://localhost', 'https://evil.example', 'https://gym.example.com']) {
+  test(`no private-network access for ${origin}`, async t => {
+    const port = await startServer(t);
+    const r = await send(port, 'OPTIONS', '/api/data', preflight(origin, { 'Access-Control-Request-Private-Network': 'true' }));
+    assert.equal(r.status, 204);
+    assert.equal(r.headers['access-control-allow-private-network'], undefined);
   });
 }
-
-test('a preflight that asks for private-network access gets it', async t => {
-  const port = await startServer(t);
-  const r = await send(port, 'OPTIONS', '/api/pair/redeem', preflight('https://localhost', { 'Access-Control-Request-Private-Network': 'true' }));
-  assert.equal(r.status, 204);
-  assert.equal(r.headers['access-control-allow-private-network'], 'true');
-});
-
-test('a website on another origin gets no private-network access', async t => {
-  const port = await startServer(t);
-  const r = await send(port, 'OPTIONS', '/api/pair/redeem', preflight('https://evil.example', { 'Access-Control-Request-Private-Network': 'true' }));
-  assert.equal(r.status, 204);
-  assert.equal(r.headers['access-control-allow-private-network'], undefined);
-});
 
 // Only the app's own addresses are named in Access-Control-Allow-Origin. Reflecting every origin
 // let any website read whatever the API answers without a session, which matters most for an
 // instance that is only reachable on a home network.
 test('a website on another origin is not named in Access-Control-Allow-Origin', async t => {
   const port = await startServer(t);
-  for (const origin of ['https://evil.example', 'null', 'https://gym.example.com.evil.example', 'http://gym.example.com']) {
+  for (const origin of ['https://evil.example', 'null', 'https://gym.example.com.evil.example', 'http://gym.example.com', 'https://localhost', 'capacitor://localhost', 'http://localhost']) {
     const pre = await send(port, 'OPTIONS', '/api/data', preflight(origin));
     assert.equal(pre.headers['access-control-allow-origin'], undefined, origin);
     assert.match(String(pre.headers.vary), /Origin/);

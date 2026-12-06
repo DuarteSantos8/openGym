@@ -868,7 +868,7 @@ export default {
   'Not set. Handy for signing in where passkeys don’t work.': 'সেট করা নেই। যেখানে পাসকি কাজ করে না, সেখানে সাইন ইন করতে কাজে লাগে।',
   'Set a password': 'পাসওয়ার্ড সেট করুন',
   'Change password': 'পাসওয়ার্ড বদলান',
-  'Sign in as “{0}” with it on devices where passkeys do not work. Saving signs you out everywhere else, and paired phones have to be paired again.': 'যেসব ডিভাইসে পাসকি কাজ করে না, সেখানে এটি দিয়ে “{0}” হিসেবে সাইন ইন করুন। সেভ করলে অন্য সব জায়গা থেকে সাইন আউট হবেন, আর পেয়ার করা ফোনগুলো আবার পেয়ার করতে হবে।',
+  'Sign in as “{0}” with it on devices where passkeys do not work. Saving signs you out everywhere else.': 'যেসব ডিভাইসে পাসকি কাজ করে না, সেখানে এটি দিয়ে “{0}” হিসেবে সাইন ইন করুন। সেভ করলে অন্য সব জায়গা থেকে সাইন আউট হবেন।',
   'Confirm with passkey & save': 'পাসকি দিয়ে নিশ্চিত করে সেভ করুন',
   'Forgot it? Confirm with your passkey instead': 'ভুলে গেছেন? বদলে আপনার পাসকি দিয়ে নিশ্চিত করুন',
   'Password saved. You’re now signed out everywhere else.': 'পাসওয়ার্ড সেভ হয়েছে। অন্য সব জায়গা থেকে আপনি এখন সাইন আউট।',
@@ -2024,7 +2024,7 @@ export default {
   'The changes your server has not seen are kept on this device, and added back when it connects as this account again.': 'যে পরিবর্তনগুলো আপনার সার্ভার দেখেনি সেগুলো এই ডিভাইসে রাখা থাকে, এবং আবার এই অ্যাকাউন্ট হিসেবে সংযুক্ত হলে যোগ হয়।',
   'This phone switches back to local-only and its copy of your account is removed. First it checks that your server has every change. If not, you choose what happens to them.': 'এই ফোন আবার শুধু লোকাল মোডে ফেরে এবং আপনার অ্যাকাউন্টের কপি সরিয়ে দেওয়া হয়। আগে দেখা হয় আপনার সার্ভারে সব পরিবর্তন আছে কি না। না থাকলে, সেগুলোর কী হবে আপনি বেছে নেবেন।',
   'Your data is removed from this browser; your profile on the server keeps it. First it checks that the server has every change. If not, you choose what happens to them.': 'আপনার ডেটা এই ব্রাউজার থেকে সরানো হয়; সার্ভারে আপনার প্রোফাইলে তা থাকে। আগে দেখা হয় সার্ভারে সব পরিবর্তন আছে কি না। না থাকলে, সেগুলোর কী হবে আপনি বেছে নেবেন।',
-  'Signs this profile out on every device, including this one. Phones paired with it are disconnected and have to be paired again. Your passkeys keep working, so you can sign in with them again anytime.': 'এটি সহ প্রতিটি ডিভাইসে এই প্রোফাইল সাইন আউট করে। এর সাথে পেয়ার করা ফোনগুলোর সংযোগ বিচ্ছিন্ন হয় এবং আবার পেয়ার করতে হয়। আপনার পাসকি কাজ করতে থাকে, তাই যেকোনো সময় আবার সেগুলো দিয়ে সাইন ইন করতে পারবেন।',
+  'Signs this profile out on every device, including this one. Your passkeys keep working, so you can sign in with them again anytime.': 'এটি সহ প্রতিটি ডিভাইসে এই প্রোফাইল সাইন আউট করে। আপনার পাসকি কাজ করতে থাকে, তাই যেকোনো সময় আবার সেগুলো দিয়ে সাইন ইন করতে পারবেন।',
   '{0} change': '{0}টি পরিবর্তন',
   '{0} changes': '{0}টি পরিবর্তন',
   // --- plan vs session: the routine's own reps, per-routine progress (#275, #216) ---

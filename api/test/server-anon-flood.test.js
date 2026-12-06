@@ -50,14 +50,6 @@ async function startServer(t) {
   return h;
 }
 
-test('wrong pairing codes are all answered, but only a few of them reach the audit log', async t => {
-  const h = await startServer(t);
-  // Not paused: behind a proxy every visitor shares an address, and a 40-bit code that lives five
-  // minutes is not worth guessing (see the sign-in throttle in server.js).
-  for (let i = 0; i < 30; i++) assert.equal((await h.post('/api/pair/redeem', { code: 'WRONG' + i })).status, 400);
-  assert.equal(h.audit().filter(r => r.ev === 'auth.pair.fail').length, 10, 'ten a minute per address, not thirty');
-});
-
 test('junk passkey sign-ins and sign-ups are answered but not each written to the audit log', async t => {
   const h = await startServer(t);
   for (let i = 0; i < 25; i++) {
@@ -74,17 +66,3 @@ test('junk passkey sign-ins and sign-ups are answered but not each written to th
   assert.equal(rows.filter(r => r.ev === 'auth.register.fail').length, 10);
 });
 
-test('minting a pairing code retires the profile\'s previous one', async t => {
-  const h = await startServer(t);
-  // Each code asks the owner proof: a passkey assertion made for that request.
-  const mint = async () => {
-    const { cid, options } = await (await h.post('/api/login/options')).json();
-    const body = { cid, credential: KEY.assertion(options.challenge) };
-    return (await (await h.post('/api/pair/create', body, { ...cookie, Origin: 'http://localhost:8080' })).json()).code;
-  };
-  const first = await mint();
-  const second = await mint();
-  assert.notEqual(first, second);
-  assert.equal((await h.post('/api/pair/redeem', { code: first })).status, 400, 'the older code is gone');
-  assert.equal((await h.post('/api/pair/redeem', { code: second })).status, 200, 'the newest one works');
-});

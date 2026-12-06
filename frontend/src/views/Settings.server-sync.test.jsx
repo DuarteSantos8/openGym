@@ -230,7 +230,7 @@ describe('leaving the server', () => {
     expect(mocks.toast).toHaveBeenLastCalledWith('Couldn’t keep a copy of the changes on this device. Nothing was removed.')
   })
 
-  it('browser: Sign out checks first too, and "Sign out everywhere" says paired phones have to be paired again', async () => {
+  it('browser: Sign out checks first too, and "Sign out everywhere" says the passkeys keep working', async () => {
     mocks.signOut.mockResolvedValueOnce({ owed: true, count: 4 })
     const page = mount(<Settings page="account" />)
     act(() => rowByTitle(page, 'Sign out').click())
@@ -244,7 +244,8 @@ describe('leaving the server', () => {
     expect(mocks.navs).toEqual(['/home'])
 
     act(() => rowByTitle(page, 'Sign out everywhere').click())
-    expect(confirm().message).toContain('Phones paired with it are disconnected and have to be paired again.')
+    expect(confirm().message).toContain('Your passkeys keep working, so you can sign in with them again anytime.')
+    expect(confirm().message).not.toMatch(/paired/i)
     mocks.signOutAll.mockRejectedValueOnce(new Error('HTTP 502'))
     await act(async () => { await confirm().onConfirm() })
     expect(mocks.toast).toHaveBeenLastCalledWith('Couldn’t sign out everywhere. You’re still signed in.')

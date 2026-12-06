@@ -839,7 +839,7 @@ export default {
   'Not set. Handy for signing in where passkeys don’t work.': 'Non impostata. Utile per accedere dove le passkey non funzionano.',
   'Set a password': 'Imposta una password',
   'Change password': 'Cambia password',
-  'Sign in as “{0}” with it on devices where passkeys do not work. Saving signs you out everywhere else, and paired phones have to be paired again.': 'Con questa accedi come «{0}» sui dispositivi dove le passkey non funzionano. Salvando vieni disconnesso ovunque altrove, e i telefoni abbinati andranno abbinati di nuovo.',
+  'Sign in as “{0}” with it on devices where passkeys do not work. Saving signs you out everywhere else.': 'Con questa accedi come «{0}» sui dispositivi dove le passkey non funzionano. Salvando vieni disconnesso ovunque altrove.',
   'Confirm with passkey & save': 'Conferma con passkey e salva',
   'Forgot it? Confirm with your passkey instead': 'L’hai dimenticata? Conferma invece con la tua passkey',
   'Password saved. You’re now signed out everywhere else.': 'Password salvata. Ora sei disconnesso ovunque altrove.',
@@ -1969,7 +1969,7 @@ export default {
   'The changes your server has not seen are kept on this device, and added back when it connects as this account again.': 'Le modifiche che il tuo server non ha ancora restano su questo dispositivo e vengono aggiunte di nuovo quando si ricollega con questo account.',
   'This phone switches back to local-only and its copy of your account is removed. First it checks that your server has every change. If not, you choose what happens to them.': 'Questo telefono torna alla modalità locale e la copia del tuo account viene rimossa. Prima si controlla che il tuo server abbia tutte le modifiche. Altrimenti scegli tu cosa farne.',
   'Your data is removed from this browser; your profile on the server keeps it. First it checks that the server has every change. If not, you choose what happens to them.': 'I tuoi dati vengono rimossi da questo browser; il tuo profilo sul server li conserva. Prima si controlla che il server abbia tutte le modifiche. Altrimenti scegli tu cosa farne.',
-  'Signs this profile out on every device, including this one. Phones paired with it are disconnected and have to be paired again. Your passkeys keep working, so you can sign in with them again anytime.': 'Disconnette questo profilo su tutti i dispositivi, compreso questo. I telefoni abbinati vengono scollegati e vanno abbinati di nuovo. Le tue passkey continuano a funzionare, quindi puoi accedere di nuovo quando vuoi.',
+  'Signs this profile out on every device, including this one. Your passkeys keep working, so you can sign in with them again anytime.': 'Disconnette questo profilo su tutti i dispositivi, compreso questo. Le tue passkey continuano a funzionare, quindi puoi accedere di nuovo quando vuoi.',
   '{0} change': '{0} modifica',
   '{0} changes': '{0} modifiche',
   // --- plan vs session: the routine's own reps, per-routine progress (#275, #216) ---

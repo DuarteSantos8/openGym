@@ -837,7 +837,7 @@ export default {
   'Not set. Handy for signing in where passkeys don’t work.': 'Nieustawione. Przydaje się do logowania tam, gdzie klucze dostępu nie działają.',
   'Set a password': 'Ustaw hasło',
   'Change password': 'Zmień hasło',
-  'Sign in as “{0}” with it on devices where passkeys do not work. Saving signs you out everywhere else, and paired phones have to be paired again.': 'Dzięki niemu zalogujesz się jako „{0}” na urządzeniach, na których klucze dostępu nie działają. Zapisanie wyloguje cię wszędzie indziej, a sparowane telefony trzeba będzie sparować ponownie.',
+  'Sign in as “{0}” with it on devices where passkeys do not work. Saving signs you out everywhere else.': 'Dzięki niemu zalogujesz się jako „{0}” na urządzeniach, na których klucze dostępu nie działają. Zapisanie wyloguje cię wszędzie indziej.',
   'Confirm with passkey & save': 'Potwierdź kluczem dostępu i zapisz',
   'Forgot it? Confirm with your passkey instead': 'Nie pamiętasz? Potwierdź zamiast tego kluczem dostępu',
   'Password saved. You’re now signed out everywhere else.': 'Hasło zapisane. Wylogowano cię na wszystkich innych urządzeniach.',
@@ -1965,7 +1965,7 @@ export default {
   'The changes your server has not seen are kept on this device, and added back when it connects as this account again.': 'Zmiany, których twój serwer jeszcze nie ma, zostają na tym urządzeniu i zostaną dodane z powrotem, gdy znów połączy się ono z tym kontem.',
   'This phone switches back to local-only and its copy of your account is removed. First it checks that your server has every change. If not, you choose what happens to them.': 'Ten telefon wraca do trybu lokalnego, a kopia twojego konta zostaje z niego usunięta. Najpierw sprawdzane jest, czy twój serwer ma wszystkie zmiany. Jeśli nie, sam decydujesz, co się z nimi stanie.',
   'Your data is removed from this browser; your profile on the server keeps it. First it checks that the server has every change. If not, you choose what happens to them.': 'Twoje dane zostają usunięte z tej przeglądarki; twój profil na serwerze je zachowuje. Najpierw sprawdzane jest, czy serwer ma wszystkie zmiany. Jeśli nie, sam decydujesz, co się z nimi stanie.',
-  'Signs this profile out on every device, including this one. Phones paired with it are disconnected and have to be paired again. Your passkeys keep working, so you can sign in with them again anytime.': 'Wylogowuje ten profil na wszystkich urządzeniach, także na tym. Sparowane z nim telefony zostaną rozłączone i trzeba je będzie sparować ponownie. Twoje klucze dostępu nadal działają, więc w każdej chwili możesz się nimi znów zalogować.',
+  'Signs this profile out on every device, including this one. Your passkeys keep working, so you can sign in with them again anytime.': 'Wylogowuje ten profil na wszystkich urządzeniach, także na tym. Twoje klucze dostępu nadal działają, więc w każdej chwili możesz się nimi znów zalogować.',
   '{0} change': '{0} zmiana',
   '{0} changes': { one: '{0} zmiana', few: '{0} zmiany', many: '{0} zmian' },
   // --- plan vs session: the routine's own reps, per-routine progress (#275, #216) ---

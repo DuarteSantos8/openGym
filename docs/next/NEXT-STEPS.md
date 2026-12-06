@@ -17,13 +17,17 @@ Read this first when you resume. Before it: `AGENTS.md` (first-session checklist
   localStorage under their old key.
 
 **Remaining, agent-executable** (each one its own draft PR on the fork; owners merge):
-1. Remove the server endpoints only the native apps used: `/api/pair/*`, `/api/oidc/app/*`, the OpenRouter
-   phone callback and `/api/watch/*` (`api/watch-relay.js`), and with them the three WebView origins in
-   `APP_ORIGINS` (`api/server.js`) and the "paired phones" wording in the "Sign out everywhere" confirm text.
-   This breaks any native app still installed, so confirm with the owner first.
-   - Done (2026-12-06): `Access-Control-Allow-Origin` no longer echoes any origin. It names `ORIGIN`,
-     `ORIGIN_ALIASES`, `MCP_PUBLIC_ORIGIN` and the WebView origins; the connector's public OAuth client
-     endpoints and `/.well-known/` still name any origin (browser clients need that).
+1. Done (2026-12-06, owner said remove): the server endpoints only the native apps used are gone:
+   `/api/pair/*`, `/api/oidc/app/redeem` and the OIDC `mode=app`, `/api/watch/*` with `api/watch-relay.js`,
+   the unused OpenRouter phone callback constants, the three WebView origins and the Private Network Access
+   grant. `mcp/scripts/pair.mjs` went with them; the MCP write tools use a scoped API token. The "Sign out
+   everywhere" and password texts no longer mention paired phones.
+   - Kept on purpose: a Bearer session an earlier pairing gave out is still accepted and renewed until it
+     expires or the profile signs out everywhere. No route gives out a new one.
+   - Left behind: `watch-<uid>.json` files and `db.watchLinks` entries an older version wrote. They are
+     deleted with their account; nothing reads them.
+   - `Access-Control-Allow-Origin` names `ORIGIN`, `ORIGIN_ALIASES` and `MCP_PUBLIC_ORIGIN`; the connector's
+     public OAuth client endpoints and `/.well-known/` still name any origin (browser clients need that).
 2. Dead code.
    - Done (2026-12-06): `lib/watch-sync.js`, `lib/watch-settings.js`, `lib/watch-sim.js` and
      `lib/garmin-snapshot.js` are removed with their tests, and the watch bindings in `App.jsx`,

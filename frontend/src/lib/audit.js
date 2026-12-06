@@ -23,8 +23,8 @@ const LABELS = {
   'auth.logout.all': 'Signed out everywhere',
   // Settings → "Delete my account": the profile removed itself and everything of theirs.
   'auth.account.delete': 'Deleted their own account',
-  // Device pairing (Settings → "Pair the mobile app"): the code is minted in a signed-in browser
-  // tab and redeemed by the app, so "ok" is the phone coming online, not a sign-in.
+  // Device pairing, the phone app's sign-in and the watch relay are gone (ADR 0016). Their labels
+  // stay so an audit log written before still reads.
   'auth.pair.create': 'Created a pairing code',
   'auth.pair.ok': 'Paired a phone',
   'auth.pair.fail': 'Pairing failed',

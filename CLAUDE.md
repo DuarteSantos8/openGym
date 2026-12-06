@@ -119,8 +119,8 @@ in `openapi.yaml` (`openapi-routes.test.js` compares them). State is JSON under 
 `db.json` (users, credentials, push subscriptions, invites) and `state-<uid>.json` per user,
 written temp-then-rename (`durable.js`). Custom-exercise photos and videos live in
 `DATA_DIR/uploads` (`media.js`). Auth is WebAuthn passkeys (`@simplewebauthn/server`), an optional
-password, and a signed session cookie (HMAC with `DATA_DIR/secret`); paired phones get the same
-session as a bearer token. Optional pieces are gated by env vars: `ADMIN_UIDS`, `INVITE_ONLY`,
+password, and a signed session cookie (HMAC with `DATA_DIR/secret`); a session token from an
+earlier pairing is still accepted as a bearer token, but no route gives out a new one. Optional pieces are gated by env vars: `ADMIN_UIDS`, `INVITE_ONLY`,
 `ALLOW_GUEST`, `PASSWORD_LOGIN`, `AUDIT_*`, `API_TOKENS` (scoped `ogt_` tokens, `tokens.js`,
 docs/API_TOKENS.md: never a session, only `/api/token/*`), `INTEGRATIONS` (`api/integrations/`: providers, sealed
 connections in `DATA_DIR/integrations/`, the outbound webhook; docs/INTEGRATIONS.md). Web Push (`web-push`, VAPID keys in `data/vapid.json`)
@@ -148,8 +148,8 @@ Stdio MCP bridge (`@modelcontextprotocol/sdk`) that reads one user's data straig
 `DATA_DIR`. `state.js` loads and derives the data, `tools.js` defines the read tools (zod schemas),
 `labels.js` maps keys to readable labels, `index.js` wires it together. The one write tool,
 `log_workout` (`write-tools.js`), never writes the file: it builds the workout with
-`frontend/src/lib/log-workout.js` and saves it with `PUT /api/data` over a paired-session token
-(`api-client.js`, `scripts/pair.mjs`), the way a device syncs. See `mcp/README.md`.
+`frontend/src/lib/log-workout.js` and saves it through the api with a scoped API token
+(`api-client.js`), the way a device syncs. See `mcp/README.md`.
 
 ### Passkeys and self-hosting constraints
 

@@ -273,9 +273,9 @@ test('without TRUST_PROXY a forwarded address is ignored: the socket is who is c
 });
 
 // Behind a proxy that hides the visitor, every request comes from one address. Whatever one client
-// sends from there must not pause anybody's passkey sign-in, passkey signup or phone pairing —
+// sends from there must not pause anybody's passkey sign-in or passkey signup —
 // which were never throttled, and are not now.
-test('a flood from a shared address leaves passkey sign-in, registration and pairing working', async t => {
+test('a flood from a shared address leaves passkey sign-in and registration working', async t => {
   const key = softPasskey();
   const h = await startServer(t, {
     env: { TRUST_PROXY: '', INVITE_ONLY: '1' },
@@ -284,7 +284,6 @@ test('a flood from a shared address leaves passkey sign-in, registration and pai
   });
   for (let i = 0; i < 100; i++) await h.req('POST', '/api/login/options', { body: {} });
   for (let i = 0; i < 30; i++) assert.equal((await h.req('POST', '/api/register/options', { body: { name: 'X', code: 'JUNK' + i } })).status, 403);
-  for (let i = 0; i < 30; i++) assert.equal((await h.req('POST', '/api/pair/redeem', { body: { code: 'JUNK' + i } })).status, 400);
   await Promise.all(Array.from({ length: 25 }, (_, i) => login(h, 'name' + i, 'wrong password')));
   // Password sign-in is what the shared address pauses — for everybody behind it, as documented.
   assert.equal((await login(h, 'Ana', GOOD)).status, 429);
@@ -294,9 +293,6 @@ test('a flood from a shared address leaves passkey sign-in, registration and pai
   assert.equal(signedIn.status, 200, 'passkey sign-in');
   assert.ok(signedIn.cookie);
   assert.equal((await h.req('POST', '/api/register/options', { body: { name: 'Cleo', code: 'goodcode' } })).status, 200, 'passkey signup');
-  const pairProof = (await h.req('POST', '/api/login/options', { body: {} })).body;
-  const { code } = (await h.req('POST', '/api/pair/create', { cookie: signedIn.cookie, body: { cid: pairProof.cid, credential: key.assertion(pairProof.options.challenge) } })).body;
-  assert.equal((await h.req('POST', '/api/pair/redeem', { body: { code } })).status, 200, 'pairing');
   assert.equal(h.audit().some(e => e.ev === 'auth.throttled' && e.msg !== 'password'), false);
 
   // With PASSWORD_LOGIN off nothing at all is counted.

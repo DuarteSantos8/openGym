@@ -55,9 +55,10 @@ S.activities = {
 
 ### Linking (the same pattern as openNutrition → openGym, mirrored)
 
-openNutrition already links to openGym: openGym shows a pairing code (Settings → Account →
-"Pair the mobile app"), openNutrition redeems it at `POST /api/pair/redeem` and keeps the token
-server side. The other direction works the same way, with the roles swapped and a narrower token:
+openNutrition used to link to openGym with a pairing code (Settings → Account → "Pair the mobile
+app", redeemed at `POST /api/pair/redeem`). Those routes were removed with the phone app (ADR 0016);
+a sister app now reads openGym with a scoped `ogt_` token (`docs/API_TOKENS.md`). The other
+direction uses a code and a narrow token:
 
 1. openNutrition, Settings → Connected apps → **Link openGym**: shows an 8-character code,
    valid 10 minutes, for the scope `summary:read`.
@@ -213,6 +214,5 @@ without the app installed, the link goes to the web version of the instance.
 
 ### openGym → openRunning
 
-Out of openGym's scope here: openRunning reads strength days the way openNutrition does today
-(an openGym pairing code, `POST /api/pair/redeem`, then `/api/data`), better with a scoped
-`ogt_` token (`docs/API_TOKENS.md`, category `workouts`, read only).
+Out of openGym's scope here: openRunning reads strength days with a scoped `ogt_` token
+(`docs/API_TOKENS.md`, category `workouts`, read only).
