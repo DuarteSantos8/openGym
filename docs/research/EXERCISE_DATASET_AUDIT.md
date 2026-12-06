@@ -5,9 +5,22 @@ exercises and 922 `variantOf` stubs. Read only, no media opened (see the method 
 [OPEN_SOURCE_REPOSITORY_AUDIT.md](OPEN_SOURCE_REPOSITORY_AUDIT.md)).
 
 openGym exercise records have `bodyPart`, `equipment`, `target`, `secondaryMuscles`,
-`category`, `description`, `instructions` and `textSource`. They have **no** movement
-pattern, mechanic (compound or isolation), force (push, pull or static), difficulty or
-per-exercise MET.
+`category`, `description`, `instructions` and `textSource`. The canonical JSON records lack
+separate movement-pattern, mechanic (compound or isolation), force (push, pull or static),
+difficulty and per-exercise MET fields. However, `frontend/src/content/exercise-levels.js`
+already contains generated `level` and `pattern` metadata, seeded by
+`scripts/catalogue/seed-level.mjs` using authored guides and classification rules; aliases
+inherit the canonical exercise's classification.
+
+**Coverage at `b62fd852`, measured from generated files:** counting unique IDs in the
+`EXERCISE_LEVELS` groups and intersecting them with `EXALIAS` in
+`frontend/src/lib/exercises-data.js` yields 5,135 of 6,554 IDs (78.3%): 4,388 of
+5,632 canonical exercises and 747 of 922 variant aliases. That leaves 1,244 canonical
+exercises and 175 aliases without a mapping. The existing patterns are squat, hinge, lunge,
+`push-h`, `push-v`, `pull-h`, `pull-v`, isolation and core. These are generated classifications,
+not individually reviewed clinical judgements. Validate labels and integrate the existing
+mapping before extending coverage; some unclassified exercises are intentionally outside the
+strength-oriented seed rules, so do not force every record into a strength pattern.
 
 ## Summary
 
@@ -38,10 +51,13 @@ per-exercise MET.
   library".
 - **Art:** 1,257 SVG frame sets, CC0, made with an OpenAI image model and vectorised; only 13 of
   the prompts survive. openGym may not add media, and the art has thin provenance. **E.**
-- **Use:** a reviewed pattern field for the 1,324 `exercisedb` records (about 23% of the full
-  catalogue), keeping the MIT notice already in `NOTICE.md` and naming Flow as the source of the
-  labels. The other 4,308 full exercises still need patterns from openGym's own mapping. Any
-  import is a stage 4 decision (third-party data import is not yet authorised).
+- **Use:** optional comparison evidence for the 1,324 matched `exercisedb` IDs (about 23% of
+  the full catalogue), not an automatic replacement or a count of missing patterns. Compare
+  Flow's labels to the existing `EXERCISE_LEVELS` mapping, review disagreements and eligible
+  uncovered IDs, and integrate the validated internal mapping. The full-catalogue shortfall
+  is 1,244 canonical IDs, not 4,308. The Flow-specific unmapped intersection has not been
+  measured; do not equate overlap with new coverage. Any import requires the stage 4 owner
+  decision, the MIT notice and source attribution.
 - **Caveat:** it inherits the ExerciseDB provenance question below, no more and no less than
   openGym's existing records do.
 
@@ -53,9 +69,11 @@ per-exercise MET.
 - **Images were scraped.** wrkout issue 305 and its contributing notes say so; free-exercise-db
   issue 13 points at ExRx, and reverse image search points to bodybuilding.com. **E.**
 - **Instructions:** origin uncertain for the same reason. **E.**
-- **Classification fields:** facts, not expression, and Unlicense. Usable as hints a person
-  reviews (B), or openGym derives the same three fields from its own target, secondary and
-  pattern data (C). C is preferred: it covers all 5,632 exercises, not 169.
+- **Classification fields:** facts, not expression, and Unlicense. Usable as review hints (B).
+  Prefer C: validate and reuse openGym's existing generated difficulty and pattern metadata,
+  and derive or review dedicated force and mechanic fields from its own exercise data.
+  Review eligible uncovered IDs separately; do not assume all 5,632 exercises can be classified
+  automatically or that the 169 name matches are new coverage.
 
 ## RepDB
 

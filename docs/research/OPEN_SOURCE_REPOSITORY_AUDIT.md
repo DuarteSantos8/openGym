@@ -28,7 +28,7 @@ inventory ([OPENGYM_CURRENT_FEATURE_INVENTORY.md](OPENGYM_CURRENT_FEATURE_INVENT
 | wger-project/flutter | `5234d3d6` (2026-12-05) | AGPL-3.0 | Flutter | Nothing openGym lacks | E |
 | Devasy/RepForge | `cd74560b` (2026-12-05) | Apache-2.0 | Kotlin | Nothing; catalogue taken from a proprietary app | E |
 | shining-cat/SimpleHIIT | `993130a0` (2026-12-02) | GPL-3.0-or-later | Kotlin | Random interval-session composer with variety rules | C |
-| AlexMollard/Ironvellum | `450fa88f` (2026-12-05) | GPL-3.0 | Kotlin | Plan generator with muscle-coverage floors, hard-set rule, movement patterns, fatigue swap | C |
+| AlexMollard/Ironvellum | `450fa88f` (2026-12-05) | GPL-3.0 | Kotlin | Deterministic plan generator with muscle-coverage floors, weekly hard-set rule, pattern integration, fatigue swap | C |
 | open-workout/openworkout-mobile | `5b5c70bd` (2026-09-15) | MIT | React Native | Muscle-overlap similarity score for swaps | B |
 | dcmcand/gymlog (F-Droid GymLog) | `8ef95900` (2026-09-29) | MIT | Kotlin | Weight suggestion after a layoff | B |
 | noahjutz/GymRoutines (Codeberg) | `842bf763` (2025-09-24) | GPL-3.0-or-later | Kotlin | Nothing openGym lacks | E |
@@ -118,12 +118,19 @@ The most useful source of ideas, and GPL-3.0, so **C** only.
   backbone per movement pattern first, then volume by deficit, a floor of hard sets per muscle,
   at least two sessions per muscle a week, splits by number of days, loads from e1RM. Each rule
   cites the paper it comes from in comments. openGym's starter plans in `api/coach/core/` are
-  fixed templates; the Coach adapts a session, it does not generate a plan from constraints.
+  fixed templates, but the existing model-backed Coach already creates constrained weekly plans:
+  `api/coach/prompts/create.md` specifies training days, duration, equipment, limitations and
+  working weights, and `frontend/src/views/CoachChat.jsx` previews and imports the result.
+  **Gap; C:** a deterministic, independently testable rule-based generator, not plan creation itself.
 - `ProgramCoverage.kt` `HardSets.isHard`: a set counts when its RPE is 7 or more; an unrated set
   counts at 15 reps or fewer; failure and rest-pause sets always count. Counting is fractional
-  per muscle share.
+  per muscle share. openGym already supports per-exercise `muscleMap`/`muscleWeights` overrides
+  alongside default 1.0/0.4 credit. Its `loadOfWorkouts` accepts a set predicate, but
+  `weeklyMuscleSets` does not supply one. **Gap; C:** hard-set policy in weekly targets only.
 - `MovementPattern`: SQUAT, HINGE, LUNGE, HORIZONTAL_PUSH, VERTICAL_PUSH, HORIZONTAL_PULL,
-  VERTICAL_PULL, ISOLATION, CORE.
+  VERTICAL_PULL, ISOLATION, CORE. openGym already has these nine patterns in its generated
+  `EXERCISE_LEVELS` mapping; the gap is validation, integration and eligible uncovered IDs, not
+  a new taxonomy (see the dataset audit).
 - `Progression.kt`: separate strength and hypertrophy rep bands and load steps by movement class.
 - `FatigueSwap.kt`: swaps an exercise for one that loads the same pattern with less fatigue.
 - Its exercise art comes from Open Exercise Art (CC BY-SA 4.0), generated with an AI image tool.
@@ -198,9 +205,9 @@ Carried to stage 3 (scoring):
 2. Weight reduction after a layoff (GymLog, B).
 3. Typed set shorthand (GymLoga, A/B).
 4. Graded similarity for swaps (OpenWorkout, B).
-5. Movement pattern per exercise (data: flow-exercise-dataset, see the dataset audit).
-6. Hard-set rule and per-muscle shares for weekly sets (Ironvellum idea, C).
-7. Constraint-based plan generator (Ironvellum idea, C; large).
+5. Validate and integrate existing movement-pattern and difficulty mapping; fill eligible uncovered IDs. Flow labels are optional review evidence (see dataset audit).
+6. Hard-set rule for weekly muscle targets (Ironvellum idea, C); retain existing per-exercise shares.
+7. Deterministic constraint-based plan generator (Ironvellum idea, C; large); model-backed constrained plan generation already exists.
 8. Flex and Garmin imports (formats, C); StrongLifts and Lyfta CSV already supported.
 9. Per-field licence and provenance records (wger idea, B).
 10. Random interval-session composer (SimpleHIIT idea, C; low value).
