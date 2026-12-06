@@ -725,6 +725,7 @@ struct ExerciseDetailSheet: View {
         ZStack {
             Color.black.ignoresSafeArea()
             BezelAura(color: accent, opacity: 0.09, mask: .top)
+            ScrollViewReader { proxy in
             ScrollView {
                 VStack(alignment: .leading, spacing: 6) {
                     HStack(spacing: 6) {
@@ -809,10 +810,13 @@ struct ExerciseDetailSheet: View {
                             .foregroundStyle(Theme.label2)
                             .fixedSize(horizontal: false, vertical: true)
                     }
+                    Color.clear.frame(height: 1).id("blueprint-end")
                 }
                 .scenePadding(.horizontal)
                 .padding(.top, 2)
                 .padding(.bottom, 12)
+            }
+            .onAppear { if SessionStore.argument("-OpenGymWatchScroll") == "end" { proxy.scrollTo("blueprint-end", anchor: .bottom) } }
             }
         }
         .presentationBackground(.black)
