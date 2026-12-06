@@ -223,7 +223,7 @@ function inExUnit(stored, cfg, build) {
 export function programmePlan(st, cfg, plan, slot, step) {
   const reps = modeOf(cfg) === 'reps' && !isBw(cfg) && !isAssisted(cfg)
   const owned = reps ? ownedWeightsFor(st, cfg) : null
-  let weight = reps && slot.pct != null ? pctWeight(st, cfg.id, slot.pct, { step, owned, floor: barFloor(st, cfg.id) }) : null
+  let weight = reps && slot.pct != null ? pctWeight(st, cfg.id, slot.pct, { step, owned, floor: barFloor(st, cfg.id), as: dbLoadFor(st, cfg) }) : null
   if (weight == null && slot.deload && reps) {
     const base = plan.weight ?? cfg.weight
     if (base > 0) weight = deloadTo(base, step, DELOAD_FACTOR)

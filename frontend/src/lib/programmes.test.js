@@ -236,6 +236,34 @@ describe('the target of one exercise', () => {
     expect(pctWeight(s, BENCH, 30, { floor: 40 })).toBe(40)
     expect(pctWeight(state(), BENCH, 75)).toBeNull()
   })
+
+  it('%1RM respects a routine slot dbLoad override instead of falling back to profile default', () => {
+    const DB_BENCH = '0289'
+    const eachLog = {
+      d: '2026-10-01',
+      entries: [{
+        id: DB_BENCH,
+        target: { sets: 3, reps: 10, mode: 'reps', dbLoad: 'each' },
+        sets: [{ w: 20, r: 10, done: true }],
+      }],
+    }
+    const r = { id: 'D', name: 'DB Day', ex: [{ id: DB_BENCH, sets: 3, reps: 10, weight: 40, dbLoad: 'total' }] }
+    const s = state({
+      dbLoad: { [DB_BENCH]: { mode: 'each', _ts: 1 } },
+      routines: [...routines(), r],
+      workouts: [eachLog],
+      week: { 1: ['D'] },
+      programmes: {
+        P: { id: 'P', name: 'DB Block', at: 1, days: { 1: ['D'] }, weeks: [{ t: { [DB_BENCH]: { pct: 80 } } }] },
+      },
+      programme: { id: 'P', startedOn: '2026-10-19', cycle: 1, bump: 0, saved: { week: { 1: ['D'] } } },
+    })
+    // 20 kg each x 10 = 40 kg total x 10 (e1RM ~53.3 kg); 80% is ~42.5 kg total, not 22.5 kg.
+    expect(pctWeight(s, DB_BENCH, 80, { as: 'total' })).toBe(42.5)
+    const [entry] = buildSessionEntries(s, r)
+    expect(entry.target.weight).toBe(42.5)
+    expect(work(entry).every(set => set.w === 42.5)).toBe(true)
+  })
 })
 
 // The session builder reads "today" off the clock (todayISO, local). Each case runs at instants

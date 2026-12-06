@@ -628,6 +628,25 @@ describe('freestyleConfig', () => {
     const cfg = freestyleConfig(emptyS, { id: LIFT, mode: 'reps', sets: 3, reps: 10, weight: 50 })
     expect(cfg).toEqual({ id: LIFT, mode: 'reps', sets: 3, reps: 10, weight: 50 })
   })
+
+  it('does not double set counts on per-side timed holds across freestyle sessions', () => {
+    const firstCfg = { id: LIFT, mode: 'time', sets: 2, sec: 30, weight: 0, side: true }
+    const firstRows = buildSets(emptyS, firstCfg).map(r => ({ ...r, done: true }))
+    expect(firstRows).toHaveLength(4)
+
+    const S1 = {
+      exWeights: {},
+      workouts: [{
+        d: '2026-01-04',
+        entries: [{ id: LIFT, target: firstCfg, sets: firstRows }],
+      }],
+    }
+    const nextCfg = freestyleConfig(S1, { id: LIFT, mode: 'time', sets: 3, sec: 45, weight: 0 })
+    expect(nextCfg.sets).toBe(2)
+    const nextRows = buildSets(S1, nextCfg)
+    expect(nextRows).toHaveLength(4)
+    expect(nextRows.map(r => r.side)).toEqual(['L', 'R', 'L', 'R'])
+  })
 })
 
 describe('buildSets', () => {

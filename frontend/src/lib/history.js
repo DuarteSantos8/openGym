@@ -558,11 +558,14 @@ export function freestyleConfig(S, cfg) {
   // What a dumbbell weight meant last time is that session's stamp, not a choice to copy: a
   // freestyle add follows the exercise's own setting as it is now (lib/dumbbells.js).
   const { dbLoad: _meant, ...lastTarget } = last.target || {}
-  return {
+  const next = {
     ...cfg,
     ...lastTarget,
     id: cfg.id,
-    sets: Math.max(1, last.sets.length)
+  }
+  return {
+    ...next,
+    sets: Math.max(1, setsFromRows(next, last.sets.length))
   }
 }
 export function bestWeightFor(S, exId, as) {
