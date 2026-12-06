@@ -46,17 +46,18 @@ motion check is.
 - **Log set** sends the count through the same `setDone` path as a manual Done. The last rep time
   stays the set's time; the rest timer starts from the moment you tapped Log set.
 - The **+ / -** control changes the count before you log it.
-- **Change exercise** moves the count shown in the sheet, including any adjustment, to the next
-  open straight set of another supported exercise in this workout. It does not change the
-  workout on the phone.
+- **Change exercise** logs the count shown in the sheet, including any adjustment, to the next
+  open straight set of another supported exercise already in this workout. The exercise list
+  itself does not change.
 - **Discard** throws the count away.
 - **Stop auto** stops counting for the rest of this workout. The next workout starts with your
   setting again.
 
-If the watch detects no reps, tapping **Done** takes the ordinary manual path and Review does not
-open. Log the set by hand on the watch with the keypad. If one stray rep does not become a set, it
-is forgotten after four seconds. If the motion looks like a different supported exercise for
-three reps, the watch asks **Still training?** and offers
+If the watch detects no reps, tapping **Done** logs the number on the screen and moves on, so type
+the count with the keypad first. A set already logged can still be corrected: tap the exercise on
+the Overview, step back with **‹** to the set, change the number and tap **Save**. If one stray
+rep does not become a set, it is forgotten after four seconds. If the motion looks like a different
+supported exercise for three reps, the watch asks **Still training?** and offers
 **Keep going** or **Stop auto**. It never switches the exercise by itself.
 
 ## What stays on the watch

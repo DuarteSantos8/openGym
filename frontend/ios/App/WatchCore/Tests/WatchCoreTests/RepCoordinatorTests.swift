@@ -4,10 +4,10 @@ import XCTest
 final class RepCoordinatorTests: XCTestCase {
     func context(entry: Int = 0, set: Int = 0, exercise: ExerciseKind? = .barbellCurl,
                  eligible: Bool = true, enabled: Bool = true, sid: String = "s1",
-                 resting: Bool = false, paused: Bool = false) -> RepContext {
+                 resting: Bool = false, paused: Bool = false, stopped: Bool = false) -> RepContext {
         RepContext(wid: "w1", entry: entry, set: set, sid: sid, exercise: exercise,
                    entryName: "Barbell curl", enabled: enabled, eligible: eligible,
-                   resting: resting, paused: paused)
+                   resting: resting, paused: paused, stopped: stopped)
     }
 
     func samples(seconds: Double, frequency: Double = 1, amplitude: Double = 0.5,
@@ -135,6 +135,30 @@ final class RepCoordinatorTests: XCTestCase {
         _ = c.configure(new)
         XCTAssertFalse(c.stopped, "a new workout starts with the setting, not the old stop")
         XCTAssertEqual(c.phase, .idle)
+    }
+
+    func testTheSavedStopFlagSurvivesARelaunchAndALateWorkoutId() {
+        // A relaunch: the coordinator is new, and the restored workout id reaches configure() after
+        // the first refresh. A saved Stop auto must still hold, or an eligible set starts sensing.
+        var c = RepCoordinator()
+        _ = c.configure(RepContext())
+        XCTAssertFalse(c.stopped)
+
+        let effects = c.configure(context(stopped: true))
+        XCTAssertTrue(c.stopped)
+        XCTAssertEqual(c.phase, .manual)
+        XCTAssertTrue(effects.contains(.stopSensor))
+
+        // Nothing counts behind it, and Done is the everyday manual tick.
+        for s in samples(seconds: 3) { XCTAssertEqual(c.add(s), []) }
+        XCTAssertEqual(c.count, 0)
+        XCTAssertEqual(c.done(), [])
+        XCTAssertEqual(c.phase, .manual)
+
+        // A later refresh that leaves the flag out must not clear the latch either.
+        _ = c.configure(context())
+        XCTAssertTrue(c.stopped)
+        XCTAssertEqual(c.phase, .manual)
     }
 
     func testASetRowOrExerciseChangeNeedsAFreshSensorRun() {

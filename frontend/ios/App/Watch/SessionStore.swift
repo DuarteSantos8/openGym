@@ -831,6 +831,8 @@ final class SessionStore: NSObject, ObservableObject, WCSessionDelegate, UNUserN
     /// Re-evaluate the detector's context after every state change. The sensor runs only for one
     /// supported straight work set, only while the Apple Health session runs, and never behind the
     /// review sheet; a stopped workout or a changed exercise discards an unconfirmed candidate.
+    /// The saved session's Stop auto flag travels with every context, so a relaunch whose workout id
+    /// arrives after the first refresh cannot start counting again.
     private func refreshReps() {
         let enabled = state.settings.autoReps == true
         if rep.context.wid != workout?.id { repMotionNoticeShown = false }
@@ -845,9 +847,6 @@ final class SessionStore: NSObject, ObservableObject, WCSessionDelegate, UNUserN
         // Defensive: a sheet dismissed outside the store would leave the coordinator reviewing
         // with no way to finish. Reset it instead of keeping the sensor stopped for the set.
         if rep.phase == .reviewing { handleRepEffects(rep.discard()) }
-        if state.autoRepsStopped == true && !rep.stopped {
-            handleRepEffects(rep.stop())
-        }
         guard !isDemo, enabled, health.running, workoutPausedAt == nil, restEndsAt == nil,
               let w = workout, let e = entry, let si = setIndex else {
             let e = entry, si = setIndex
@@ -856,7 +855,8 @@ final class SessionStore: NSObject, ObservableObject, WCSessionDelegate, UNUserN
                                                    set: si ?? -1, sid: row?.sid,
                                                    exercise: e.flatMap { ExerciseKind(catalogueID: $0.id) },
                                                    entryName: e?.name ?? "", enabled: enabled, eligible: false,
-                                                   resting: restEndsAt != nil, paused: workoutPausedAt != nil))
+                                                   resting: restEndsAt != nil, paused: workoutPausedAt != nil,
+                                                   stopped: state.autoRepsStopped == true))
             handleRepEffects(effects)
             stopRepSensor()
             return
@@ -867,7 +867,8 @@ final class SessionStore: NSObject, ObservableObject, WCSessionDelegate, UNUserN
         let effects = rep.configure(RepContext(wid: w.id, entry: entryIndex, set: si, sid: row.sid,
                                                exercise: ExerciseKind(catalogueID: e.id), entryName: e.name,
                                                enabled: enabled, eligible: eligible,
-                                               resting: false, paused: false))
+                                               resting: false, paused: false,
+                                               stopped: state.autoRepsStopped == true))
         handleRepEffects(effects)
         // The sensor's buffer belongs to the run that filled it. A set or row change resets the
         // coordinator, so restart the sensor rather than let its last few old-set samples open the

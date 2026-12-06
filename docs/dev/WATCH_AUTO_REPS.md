@@ -241,7 +241,8 @@ adapter is a thin layer that feeds it.
 ### Pre-processing
 
 1. Project `userAcceleration` onto the gravity vector with a dot product. This keeps the part of
-   the motion along the forearm and removes the arm's absolute heading; no attitude quaternion is
+   the motion along gravity, not along the forearm: with a horizontal forearm the retained
+   acceleration is vertical. It removes the arm's absolute heading; no attitude quaternion is
    needed.
 2. Remove slow drift with an exponential baseline (alpha **0.02**) and smooth sensor jitter with
    a low-pass (alpha **0.25**). The implementation does not run a fixed 0.2 to 4 Hz band-pass;
@@ -326,16 +327,16 @@ The state machine, including every input the first implementation must handle:
 | resting | the rest ends | idle | sensor starts only if the current entry is still supported |
 | any | the phone pauses the workout (`pausedAt`) | paused | sensor stops; an open review is discarded |
 | paused | the phone resumes | idle | sensor starts if the current entry is supported |
-| any | the classifier is confident of another supported class for three reps | prompt | ask "Still doing this exercise?"; no event |
-| prompt | Keep counting | counting | sensor continues |
-| prompt | Stop counting | manual | sensor stops for the rest of the workout |
+| any | the classifier is confident of another supported class for three reps | prompt | ask "Still training?"; no event |
+| prompt | Keep going | counting, or candidate with one rep | the quiet window restarts on the next sample; sensor continues |
+| prompt | Stop auto | manual | sensor stops for the rest of the workout |
 | any | `WorkoutManager` loses the Health session | manual | sensor stops; the next set or rest that starts a new session can arm it again |
-| any | Stop counting | manual for the rest of this workout | none; the sensor stops |
+| any | Stop auto | manual for the rest of this workout | none; the sensor stops, and the saved session keeps it across a relaunch |
 | any | the setting is turned off mid-workout | manual | none; the sensor stops |
 | reviewing | the watch app is killed | manual after relaunch | the unconfirmed candidate is lost; the manual set page is still there |
 
 A review left open does not start a second set. Detection is paused until the lifter resolves it,
-and a snapshot that moves the workout on dismisses it as discarded. "Stop counting" is kept in
+and a snapshot that moves the workout on dismisses it as discarded. "Stop auto" is kept in
 the watch's `SessionState` for the rest of the workout, so a relaunch does not restart it; it
 clears when the workout ends.
 
@@ -351,12 +352,12 @@ clears when the workout ends.
   navigation, and it is the only place that plays a haptic. On `.log(draft)` it calls
   `SessionCore.tick` with the draft's numbers and time, sends the resulting `setDone`, and starts
   the rest. On `.show` it presents the review; on `.haptic` it plays it.
-- `Watch/RepReviewView.swift` is a modal sheet over `SetPage`, not a new `SessionTab`. It has Log,
-  Adjust, Discard and Change exercise. It never stacks a second rest: a rest from the previous set
-  can still be counting down when the lifter starts the next set early, and the sheet sits over the
-  set page and leaves that rest alone; Log lets the existing rest rules decide. The set page's Done
-  forwards to the coordinator while it has a candidate or is counting; otherwise it runs
-  `completeSet` as today.
+- `Watch/RepReviewView.swift` is a modal sheet over `SetPage`, not a new `SessionTab`. It has Log
+  set, the count stepper, Change exercise, Discard and Stop auto. It never stacks a second rest: a
+  rest from the previous set can still be counting down when the lifter starts the next set early,
+  and the sheet sits over the set page and leaves that rest alone; Log lets the existing rest rules
+  decide. The set page's Done forwards to the coordinator while it has a candidate or is counting;
+  otherwise it runs `completeSet` as today.
 
 ### Exercise transitions
 
@@ -366,10 +367,9 @@ moves the watch to that entry as it does today; detection stops and restarts on 
 it is supported.
 
 If the classifier is confident (0.80 or above) that the motion is another supported class for
-three consecutive reps, the watch pauses and asks "Still doing this exercise?" with **Keep
-counting** and **Stop counting**. It does not switch the exercise. Switching is a plan change, and
-the plan belongs to the phone. The lifter can switch on the phone; the next snapshot moves the
-watch.
+three consecutive reps, the watch pauses and asks "Still training?" with **Keep going** and **Stop
+auto**. It does not switch the exercise. Switching is a plan change, and the plan belongs to the
+phone. The lifter can switch on the phone; the next snapshot moves the watch.
 
 ### Rest and walking
 
@@ -385,20 +385,23 @@ Uncertain motion is never silently logged. That sentence decides the UI:
 1. The watch counts silently. It shows a small "Auto" badge on the set page so the lifter knows
    it is listening.
 2. At set end, it shows **Review**: the count in large type, the exercise name, a confidence word
-   ("Looks good", "Check this", "Not sure"), and three actions: **Log set**, **Adjust**, **Discard**.
-3. **Adjust** opens the existing crown and keypad. The corrected number is what gets sent.
+   ("Good", "Check", "Unsure"), a **Reps** stepper, and the actions **Log set**,
+   **Change exercise**, **Discard** and **Stop auto**.
+3. The **Reps** stepper corrects the count before it is sent.
 4. **Log set** sends one `setDone` with the same fields a manual tap sends. The rest starts.
 5. **Discard** sends nothing and returns to the set page. The false detection never reaches the
    phone.
-6. After logging, the existing set fix path is the correction path: the rest screen's previous
-   set control opens the set, and Save sends another `setDone` with a later `at`. The existing
-   set menu's Remove set (`removeSet`, protocol 2) undoes a set that should not exist at all.
+6. After logging, the existing set fix path is the correction path: step back with **‹** (from the
+   set page, or after tapping the exercise on the Overview) to the logged set, and **Save** sends
+   another `setDone` with a later `at`. The existing set menu's Remove set (`removeSet`, protocol 2)
+   undoes a set that should not exist at all.
 7. **Change exercise**, on the review sheet, lists the supported exercises already in the current
-   workout that have an open straight work set. Picking one attributes the same count to that
-   entry's next open straight work set. If the detected exercise is not in the workout, the sheet
-   says to add it on the phone; the count is not attributed to the wrong lift.
-8. **Switch to manual** is always one tap away: the set page's manual keypad. A "Stop counting"
-   control in the set menu pauses auto detection for the rest of the workout, so the watch does
+   workout that have an open straight work set. Picking one logs the same count to that entry's next
+   open straight work set, and the exercise list itself does not change. When no other supported
+   exercise has an open straight work set, the action is disabled; the count is never attributed to
+   the wrong lift.
+8. **Switch to manual** is always one tap away: the set page's manual keypad. **Stop auto** on the
+   review sheet or the mismatch alert stops detection for the rest of the workout, so the watch does
    not fight a lifter who has decided to log by hand.
 
 There is no duplicate set and no duplicate Health workout:
@@ -648,9 +651,9 @@ Small commits, each reviewable on its own:
    `SessionStore`, gated on the setting and the Apple Health session. `SessionStore` only
    forwards sample batches and user actions to `RepCoordinator`; it does not grow detection
    logic. No UI change yet.
-3. **Review UI and logging**: `Watch/RepReviewView.swift`, the sheet for Adjust, Discard, Change
-   exercise and Stop counting; `SessionStore.completeSet` and `SessionCore.tick` gain the optional
-   `confirmedAt`; the only output is the existing `setDone` type.
+3. **Review UI and logging**: `Watch/RepReviewView.swift`, the sheet for the count stepper, Log
+   set, Change exercise, Discard and Stop auto; `SessionStore.completeSet` and `SessionCore.tick`
+   gain the optional `confirmedAt`; the only output is the existing `setDone` type.
 4. **Phone setting, set markers and strings**: `watch-settings.js`, `watch-sync.js` (adds
    `kind`/`cluster` to `watchSet`, `settings.autoReps`, and `confirmedAt` to `phoneClock` and
    `extraOf`), `WatchSettings.jsx`, every phone locale, the pt-BR fingerprint. Watch-only words go into

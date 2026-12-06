@@ -25,10 +25,14 @@ public struct RepContext: Equatable, Sendable {
     public var eligible: Bool
     public var resting: Bool
     public var paused: Bool
+    /// The workout's saved Stop auto latch. It belongs to the workout, not to one call, so a
+    /// restored session cannot arm the sensor again when its workout id arrives late.
+    public var stopped: Bool
 
     public init(wid: String? = nil, entry: Int = -1, set: Int = -1, sid: String? = nil,
                 exercise: ExerciseKind? = nil, entryName: String = "", enabled: Bool = false,
-                eligible: Bool = false, resting: Bool = false, paused: Bool = false) {
+                eligible: Bool = false, resting: Bool = false, paused: Bool = false,
+                stopped: Bool = false) {
         self.wid = wid
         self.entry = entry
         self.set = set
@@ -39,6 +43,7 @@ public struct RepContext: Equatable, Sendable {
         self.eligible = eligible
         self.resting = resting
         self.paused = paused
+        self.stopped = stopped
     }
 
     /// Whether the sensor must start a new run rather than carry its buffer into this context.
@@ -116,6 +121,9 @@ public struct RepCoordinator {
             stopped = false
             reset()
         }
+        // Apply the saved latch after the workout change above: on relaunch the coordinator is new,
+        // and the restored workout id must not clear a stop the lifter already tapped.
+        if next.stopped { stopped = true }
         let hadUnconfirmed = review != nil || phase == .candidate || phase == .counting || phase == .prompt
         guard next.enabled, next.eligible, let exercise = next.exercise, !stopped else {
             restartWindowOnNextSample = false
