@@ -42,10 +42,14 @@ export function logCardioElapsed<T extends CardioRow>(row: T | null | undefined,
 
 /**
  * Puts the plan aside when a timer is interrupted, so the next Start still asks for the planned
- * minutes while the row keeps the partial time. Does nothing once the row is finished.
+ * minutes while the row keeps the partial time. The row's own minutes are preferred: a duration
+ * edited while the timer ran is the new plan, not the one the timer was started with. Does
+ * nothing once the row is finished.
  */
 export function holdCardioPlan<T extends CardioRow>(row: T | null | undefined, planSec: number | null | undefined): T | null | undefined {
   if (!row || row.done || row.planMin != null) return row
-  row.planMin = Math.max(1, Math.round((Number(planSec) || 0) / 60))
+  const edited = positive(row.min)
+  const started = Math.round((Number(planSec) || 0) / 60)
+  row.planMin = Math.max(1, edited || started || DEFAULT_CARDIO_MIN)
   return row
 }

@@ -7,6 +7,7 @@ import { beatsWeight, betterWeight } from './exercises.js'
 import { is1RMRecord } from './onerm.js'
 import { entryDbLoad } from './dumbbells.js'
 import { cleanBrand } from './gym-split.js'
+import { settleSpeed } from './distance.js'
 
 // planSec/planMin are live-session bookkeeping: a hold or a cardio timer displaced before it
 // finished puts its plan aside so the row still knows what it is asking for (Workout.startTimed).
@@ -32,11 +33,15 @@ function finishedRow(set) {
     rest.sides = { ...rest.sides, L: side(rest.sides.L), R: side(rest.sides.R) }
   }
   if (rest.done) return rest
-  return {
+  const unfinished = {
     ...rest,
     ...(planSec != null ? { sec: planSec } : {}),
     ...(planMin != null ? { min: planMin } : {}),
   }
+  // A cardio row's speed follows its minutes and distance: restoring the planned minutes must not
+  // leave the speed that belonged to the partial time (lib/distance.js settleSpeed).
+  if (planMin != null && Number(unfinished.km) > 0) settleSpeed(unfinished)
+  return unfinished
 }
 
 // A session left open and finished hours later (the phone went back in the bag, Finish was

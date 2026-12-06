@@ -51,6 +51,12 @@ describe('holdCardioPlan', () => {
     expect(row.planMin).toBe(20)
   })
 
+  it('keeps a duration edited while the timer ran, not the one it began with', () => {
+    const row = { min: 30 }
+    holdCardioPlan(row, 1200)          // the timer began as a 20-minute plan
+    expect(row.planMin).toBe(30)       // the 30 typed during the run is the new plan
+  })
+
   it('does not replace a plan already set, nor set one on a finished row', () => {
     const kept = { min: 5, planMin: 20 }
     holdCardioPlan(kept, 1800)

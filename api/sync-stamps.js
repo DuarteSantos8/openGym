@@ -493,7 +493,7 @@ const V139_DROPS = {
   gymCards: new Set(),
   workouts: new Set(['media', 'note', 'name', 'bw', 'prs', 'vol', 'routineIds']),
   'workouts.entries': new Set(['sg', 'note', 'notePin', 'noProg', 'topW']),
-  'workouts.entries.sets': new Set(['w', 'r', 'sec', 'min', 'km', 'dist', 'speed', 'rir', 'rpe', 'planSec', 'planMin', 'note',
+  'workouts.entries.sets': new Set(['w', 'r', 'sec', 'min', 'km', 'dist', 'speed', 'rir', 'rpe', 'planSec', 'note',
     'done', 'weightOrigin', 'at', 'sides', 'type', 'drops', 'clusters', 'warmup']),
 };
 // The lists inside an entry that are walked too, and how their items are matched.

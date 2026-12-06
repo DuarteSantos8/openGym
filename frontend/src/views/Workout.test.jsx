@@ -2029,6 +2029,41 @@ describe('workout focus view', () => {
     expect(mocks.S.active.entries[0].sets[0].done).toBe(true)
   })
 
+  it('keeps a cardio duration edited while the timer runs as the next plan', async () => {
+    await mount([exercise('plain-treadmill', [false], {
+      target: { mode: 'cardio', min: 20, speed: 8 },
+      sets: [{ min: 20, speed: 8, done: false }],
+    })], 0, { active: { workoutView: 'focus' } })
+
+    await click(buttonNamed('Start set'))
+    const start = mocks.uiSnapshot().startWork.mock.calls.at(-1)
+    expect(start[0]).toBe(1200)
+
+    // The user changes the plan to 21 minutes while the timer runs.
+    await click(container.querySelector('button[aria-label="Increase duration"]'))
+    expect(mocks.S.active.entries[0].sets[0].min).toBe(21)
+
+    // A rest displaces the timer after five minutes: the row logs the part it managed, and the
+    // edited 21 minutes stays the plan for the next Start.
+    await act(async () => { start[2](300, { abandoned: true }) })
+    expect(mocks.S.active.entries[0].sets[0]).toMatchObject({ min: 5, planMin: 21, done: false })
+
+    await rerender()
+    await click(buttonNamed('Start set'))
+    expect(mocks.startWork.mock.calls.at(-1)[0]).toBe(1260)   // 21 minutes, not the original 20
+  })
+
+  it('offers Angle and level from the Focus exercise menu', async () => {
+    await mount([exercise('plain-treadmill', [false], {
+      target: { mode: 'cardio', min: 20, speed: 8 },
+      sets: [{ min: 20, speed: 8, done: false }],
+    })], 0, { active: { workoutView: 'focus' } })
+
+    await click(buttonNamed('More'))
+    const labels = menuItemsOf(mocks.menuSheet.mock.calls.at(-1)[0]).map(item => item.label)
+    expect(labels).toContain('Angle and level')
+  })
+
   it('advances Focus when a timed set finishes through the shared timer', async () => {
     await mount([
       exercise('plank', [false], {

@@ -1,4 +1,5 @@
 import { TempoTag, tempoGuideSheet } from '../components/Tempo.jsx'
+import { angleLevelSheet } from '../components/AngleLevel.tsx'
 import { tempoOf, guideReps } from '../lib/tempo.js'
 import { useEffect, useState } from 'react'
 import { useStore } from '../store/useStore.js'
@@ -272,6 +273,7 @@ export default function FocusView({
       ] },
       { more: [
         { title: t('Exercise'), items: [
+          { icon: 'bubbleLevel', label: t('Angle and level'), sub: t('Measure the bench with the phone'), onClick: () => angleLevelSheet(exerciseNameFor(exOr(entry.id))) },
           onProgressionSettings && { icon: 'slider', label: t('Exercise settings'), sub: t('Sets, reps, rest, progression'), onClick: onProgressionSettings },
           mode === 'reps' && { icon: 'plate', label: t('Plate loading'), onClick: () => barWeightSheet(entry.id, { ...(entry.target || {}), id: entry.id }) },
           youtubeSearchUrl(exOr(entry.id)) && { icon: 'play', label: t('Watch on YouTube'), sub: t('Opens a search for good form'), onClick: () => openExternal(youtubeSearchUrl(exOr(entry.id))) },
