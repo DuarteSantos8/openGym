@@ -95,6 +95,27 @@ describe('logWeighIn, said twice or from a server in another time zone', () => {
   })
 })
 
+describe('logWeighIn with replace', () => {
+  it('corrects the one weigh-in of a day, keeping its time, so the day shows the new weight', () => {
+    const S = profile()
+    logWeighIn(S, { weight: 80, date: '2026-12-01' }, { today: TODAY })
+    const r = logWeighIn(S, { weight: 81, date: '2026-12-01', replace: true }, { today: TODAY })
+    expect(r).toMatchObject({ again: false, weighIn: { weight: 81, day_weight: 81, readings: 1 } })
+    logWeighIn(S, { weight: 82, time: '07:00' }, { today: TODAY, clock: '09:00' })
+    expect(logWeighIn(S, { weight: 82.5, replace: true }, { today: TODAY, clock: '09:30' }).weighIn).toMatchObject({ time: '07:00', weight: 82.5, readings: 1 })
+  })
+  it('adds when there is nothing to correct, and asks which one when there are several', () => {
+    const S = profile()
+    expect(logWeighIn(S, { weight: 80, replace: true }, { today: TODAY, clock: '07:00' }).weighIn.readings).toBe(1)
+    logWeighIn(S, { weight: 81, time: '20:00' }, { today: TODAY })
+    expect(logWeighIn(S, { weight: 79, replace: true }, { today: TODAY }).problems[0]).toMatchObject({ field: 'time', candidates: ['07:00', '20:00'] })
+    expect(logWeighIn(S, { weight: 79, time: '12:00', replace: true }, { today: TODAY }).problems[0].field).toBe('time')
+    expect(logWeighIn(S, { weight: 79, time: '20:00', replace: true }, { today: TODAY }).weighIn).toMatchObject({ weight: 79, readings: 2 })
+    expect(logWeighIn(S, { weight: 79, replace: 'yes' }, { today: TODAY }).problems[0].field).toBe('replace')
+    expect(S.bodyweight[0].ins.map(r => r.w).sort()).toEqual([79, 80])
+  })
+})
+
 describe('setWeightGoal', () => {
   it('sets, converts and clears the goal, and says what it was', () => {
     const S = profile({ targetW: 85 })

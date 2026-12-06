@@ -47,13 +47,15 @@ const nextDay = d => { const x = new Date(d + 'T12:00:00'); x.setDate(x.getDate(
 export const lastDay = (today, exact = true) => (isDate(today) ? (exact ? today : nextDay(today)) : null)
 
 /**
- * A weigh-in into `S` (mutated). `input`: { weight, unit?, date?, time? }. `today` is the date
+ * A weigh-in into `S` (mutated). `input`: { weight, unit?, date?, time?, replace? }. `today` is the date
  * where the person is and `clock` the time there ('HH:MM'), or the caller's own with
  * `exact: false` when it does not know their time zone: then no time is guessed, and a date one
  * day ahead of the caller's is still taken as theirs. A later day is refused.
  *
  * Said twice, a weigh-in is stored once: the same day and time corrects the reading, and without
  * a time the same weight on that day is that weigh-in again (`again: true`), not a second one.
+ * `replace: true` corrects instead of adding: without a time it takes the place of the one reading
+ * entered by hand that day ("it was 81, not 80"); with several that day it needs the time of one.
  * → { problems } | { weighIn: { date, time, weight, unit, day_weight, readings }, again }
  */
 export function logWeighIn(S, input, { today, clock = null, exact = true, now = Date.now() } = {}) {
@@ -74,12 +76,22 @@ export function logWeighIn(S, input, { today, clock = null, exact = true, now = 
     const day = S.bodyweight.find(b => b && b.d === date)
     return { weighIn: { date, time: reading.at || null, weight: reading.w, unit: profileUnit(S), day_weight: day.w, readings: readingsOf(day).length }, again }
   }
+  if (input?.replace != null && typeof input.replace !== 'boolean') return { problems: [{ field: 'replace', problem: 'true or false' }] }
+  const day = (Array.isArray(S.bodyweight) ? S.bodyweight : []).find(b => b && b.d === date)
+  const manual = day ? readingsOf(day).filter(r => r && !r.src) : []
+  let id = null
   if (input?.time == null) {
-    const day = (Array.isArray(S.bodyweight) ? S.bodyweight : []).find(b => b && b.d === date)
-    const same = day ? readingsOf(day).find(r => r && !r.src && r.w === bw.w) : null
+    const same = manual.find(r => r.w === bw.w)
     if (same) return view(same, true)
+    if (input?.replace === true) {
+      if (manual.length > 1) return { problems: [{ field: 'time', problem: `that day has ${manual.length} weigh-ins: pass the time of the one to correct`, candidates: manual.map(r => r.at || null) }] }
+      // The reading keeps its own time: only the weight was wrong.
+      if (manual.length === 1) { id = manual[0].id; time = manual[0].at || null }
+    }
+  } else if (input?.replace === true && !manual.some(r => cleanTime(r.at) === time)) {
+    return { problems: [{ field: 'time', problem: 'no weigh-in at that time on that day to correct', candidates: manual.map(r => r.at || null) }] }
   }
-  const reading = addWeighIn(S, { d: date, at: time, w: bw.w, t: now })
+  const reading = addWeighIn(S, { d: date, at: time, w: bw.w, t: now, id })
   if (!reading) return { problems: [{ field: 'weight', problem: 'could not be stored as a weigh-in' }] }
   return view(reading, false)
 }

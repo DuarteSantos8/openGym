@@ -20,7 +20,7 @@ import { isoDate, customOf } from './tools.js'
 import { writePlan } from './routine-tools.js'
 import { muscleName, friendlyDuration } from './labels.js'
 import { logWeighIn, setWeightGoal, setProgression, createProgramme, PROGRESSION_RULES, BODY_LIMITS, PROGRAMME_LIMITS } from '../../frontend/src/lib/assistant-write.js'
-import { PCT_MIN, PCT_MAX, RPE_MIN, RPE_MAX, programmeStatus } from '../../frontend/src/lib/programmes.js'
+import { PCT_MIN, PCT_MAX, RPE_MIN, RPE_MAX, programmeStatus, currentSchedule } from '../../frontend/src/lib/programmes.js'
 import { POLICY_DESC } from '../../frontend/src/lib/progression.js'
 import { fatigueOf, strengthOf, LB_TO_KG } from '../../frontend/src/lib/recovery.js'
 import { fatigueStateOf, fatigueRecoveryMs } from '../../frontend/src/lib/recovery-view.js'
@@ -50,6 +50,16 @@ export function personNow(S, now = new Date()) {
   }
   return { today: localIso(now), clock: clockOf(now), exact: false, time_zone: null }
 }
+/**
+ * A weight given without a unit means the profile's unit as it was when the call was made. A save
+ * that meets a conflict is built again on the newer document: had another device switched kg and
+ * lb in between, the same number would be read in the other unit and stored as another weight.
+ * So the unit of the first document read is the unit of every attempt.
+ */
+const pinUnit = (p, change) => {
+  let unit = p.unit === 'kg' || p.unit === 'lb' ? p.unit : null
+  return S => { unit ??= S?.unit === 'lb' ? 'lb' : 'kg'; return change(S, { ...p, unit }) }
+}
 const DATE_HELP = 'Pass the user\'s own date when you know it: this server may be in another time zone than they are.'
 const noState = () => ({ error: 'no synced state yet: sign in at least once from a device so the openGym api can save a state file for this profile', unit: 'kg' })
 
@@ -59,7 +69,7 @@ export const logBodyweightTool = {
   name: 'log_bodyweight',
   description: [
     'Log a weigh-in to the user\'s openGym body-weight log (it syncs to all their devices), e.g. "81.4 this morning".',
-    'One call per weigh-in. Said twice it is stored once: the same day and time corrects that reading, and without a time the same weight on that day is that weigh-in again (`again: true`). A different weight without a time is a second reading of the day.',
+    'One call per weigh-in. Said twice it is stored once: the same day and time corrects that reading, and without a time the same weight on that day is that weigh-in again (`again: true`). A different weight without a time is a second reading of the day, unless you pass replace: true to correct the one that is there.',
     `Without \`date\` it is today. ${DATE_HELP} A time is only stored when you pass one, unless the profile says its time zone.`,
     'The weight is in `unit`, or the profile\'s unit when you leave it out: check get_bodyweight first if you are not sure which the user means.',
   ].join(' '),
@@ -68,15 +78,16 @@ export const logBodyweightTool = {
     unit: z.enum(['kg', 'lb']).optional().describe('The unit `weight` is given in; defaults to the profile\'s.'),
     date: isoDate().optional().describe('The day of the weigh-in where the user is, YYYY-MM-DD. Defaults to today; not in the future.'),
     time: z.string().regex(/^\d{1,2}:\d{2}$/, 'must be HH:MM').optional().describe('Local time of the weigh-in where the user is, 24-hour HH:MM.'),
+    replace: z.boolean().optional().describe('Correct a weigh-in instead of adding one ("it was 81, not 80"). Without time it replaces the one weigh-in entered that day; with several that day, pass the time of the one to correct.'),
     dry_run: z.boolean().optional(),
   },
   handler: async (p, { env = process.env, fetchImpl, now = new Date() } = {}) => writePlan({
     env, fetchImpl, dryRun: p.dry_run === true,
-    change: S => {
+    change: pinUnit(p, (S, input) => {
       const at = personNow(S, now)
-      const r = logWeighIn(S, p, { today: at.today, clock: at.clock, exact: at.exact, now: now.getTime() })
+      const r = logWeighIn(S, input, { today: at.today, clock: at.clock, exact: at.exact, now: now.getTime() })
       return r.problems ? r : { ...r, at, what: `weigh-in ${r.weighIn.date}` }
-    },
+    }),
     view: (S, out) => ({ weigh_in: out.weighIn, again: out.again === true, goal: Number.isFinite(S.targetW) && S.targetW > 0 ? S.targetW : null, time_zone: out.at.time_zone }),
   }),
 }
@@ -94,7 +105,7 @@ export const setWeightGoalTool = {
     if (p.weight == null && p.clear !== true) return { saved: false, problems: [{ field: 'weight', problem: 'pass weight, or clear: true' }] }
     return writePlan({
       env, fetchImpl, dryRun: p.dry_run === true,
-      change: S => { const r = setWeightGoal(S, p); return r.problems ? r : { ...r, what: r.goal == null ? 'weight goal cleared' : 'weight goal set' } },
+      change: pinUnit(p, (S, input) => { const r = setWeightGoal(S, input); return r.problems ? r : { ...r, what: r.goal == null ? 'weight goal cleared' : 'weight goal set' } }),
       view: (S, out) => ({ goal: out.goal, unit: out.unit, previous_goal: out.was }),
     })
   },
@@ -223,7 +234,7 @@ export const getRecoveryTool = {
 
 export const getTrainingSummaryTool = {
   name: 'get_training_summary',
-  description: 'The user\'s training week by week: for each of the last `weeks` weeks (7 days ending today, newest first) the number of sessions, sets done, time trained and the days trained, with averages over the period, the weekdays the plan trains on (null when none is planned or the plan was not granted) and the weekly streak (weeks in a row with a workout, the best run, freezes banked). Useful for "how consistent have I been?" and "am I doing more or less than last month?". For what was trained use muscle_balance, for one session get_workout.',
+  description: 'The user\'s training week by week: for each of the last `weeks` weeks (7 days ending today, newest first) the number of sessions, sets done, time trained and the days trained, with averages over the period, how many weekdays the plan trains on (null for a rotation, when none is planned, or when the plan was not granted) and the weekly streak (weeks in a row with a workout, the best run, freezes banked). Useful for "how consistent have I been?" and "am I doing more or less than last month?". For what was trained use muscle_balance, for one session get_workout.',
   schema: {
     weeks: z.number().int().min(1).max(26).optional().describe('How many weeks back, 1 to 26. Defaults to 8.'),
   },
@@ -247,19 +258,29 @@ export const getTrainingSummaryTool = {
     })
     const total = key => rows.reduce((sum, r) => sum + r[key], 0)
     const streak = streakInfo(S, today)
-    // Null when no weekday is planned, or the plan is not this connection's to see: a reader without
-    // the plan gets an empty one, and the two cannot be told apart here.
-    const days = Object.values(S.week && typeof S.week === 'object' ? S.week : {}).filter(v => [].concat(v ?? []).some(x => x != null && x !== '')).length
+    // What the profile trains by now (lib/programmes.js currentSchedule): a rotation leaves the weekday
+    // grid as it was, dormant, so its days are not the plan. Null when nothing is planned, or the plan
+    // is not this connection's to see: a reader without it gets an empty one, and the two look alike here.
+    const sched = currentSchedule(S)
+    const rotation = Array.isArray(sched.sequence)
+    const days = rotation ? 0 : Object.values(sched.days || {}).filter(v => [].concat(v ?? []).some(x => x != null && x !== '')).length
     const planned = days || null
+    // The streak excuses a week with a sick, travel or injury note (api/coach/core/streak.js). Those
+    // notes are their own grant: without them the walk cannot see an excused week and may count shorter.
+    const notesSeen = S.dayNotes && typeof S.dayNotes === 'object' && Object.keys(S.dayNotes).length > 0
     const last = (S.workouts || []).map(w => w.d).filter(Boolean).sort().at(-1) || null
     return {
       today, weeks,
       totals: { sessions: total('sessions'), sets_done: total('sets_done'), minutes: total('minutes') },
       per_week_average: { sessions: round1(total('sessions') / weeks), sets_done: round1(total('sets_done') / weeks), minutes: Math.round(total('minutes') / weeks) },
       weeks_trained: rows.filter(r => r.sessions > 0).length,
+      schedule: rotation ? 'rotation' : planned ? 'weekdays' : null,
       planned_training_days_per_week: planned,
       last_workout: last,
-      streak: { weeks: streak.current, best: streak.best, freezes: streak.freezes, this_week_done: streak.thisWeekDone === true },
+      streak: {
+        weeks: streak.current, best: streak.best, freezes: streak.freezes, this_week_done: streak.thisWeekDone === true,
+        ...(notesSeen ? {} : { caveat: 'No day notes were readable (none written, or Notes not granted): a week excused by a sick, travel or injury note would count as missed here, so the app may show a longer streak.' }),
+      },
       by_week: rows,
     }
   },
