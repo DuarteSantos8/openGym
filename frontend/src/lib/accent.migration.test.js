@@ -16,8 +16,6 @@ import { DEF, freshState, restartedState, restoredStateFor, useStore } from '../
 import { ACCENTS, ACCENT_INK, ACCENT_NAMES } from './format.js'
 import { NEW_ACCENT, DEFAULT_ACCENT, accentKey, accentValue, accentPair, sanitizeAccent, contrast } from './accent.js'
 import { mergeStates } from './sync-merge.js'
-import { watchAccent } from './watch-sync.js'
-import { garminLook } from './garmin-snapshot.js'
 
 const clone = v => JSON.parse(JSON.stringify(v))
 const blank = () => ({ workouts: [], routines: [], bodyweight: [], customEx: [] })
@@ -153,11 +151,6 @@ describe('the brand green everywhere it is drawn', () => {
   it('carries the brand’s near-black, readable well past the 4.5:1 text bar', () => {
     expect(accentPair('brand')).toEqual({ accent: '#a3e635', ink: '#0c0e12' })
     expect(contrast('#a3e635', '#0c0e12')).toBeGreaterThan(12)
-  })
-  it('goes to the watches as it is, with its ink', () => {
-    expect(watchAccent({ accent: 'brand' })).toEqual({ accent: '#a3e635', onAccent: '#0c0e12' })
-    expect(watchAccent({ accent: 'lime' })).toEqual({ accent: '#30d158', onAccent: '#000000' })
-    expect(garminLook(watchAccent({ accent: 'brand' }))).toMatchObject({ accent: '#a3e635', onAccent: '#0c0e12' })
   })
   it('the ink of every preset reads at 3:1 (button text, large) or better on its swatch', () => {
     for (const [k, c] of Object.entries(ACCENTS)) expect(contrast(c, ACCENT_INK[k]), k).toBeGreaterThanOrEqual(3)

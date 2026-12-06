@@ -5,7 +5,6 @@ import { useCircuit, circuitUnitAt, restoreCircuit } from './useCircuit.js'
 import { useUI } from './useUI.js'
 import { buildCompletedWorkout } from '../lib/finish-workout.js'
 import { buildLiveActivity } from '../lib/live-activity.js'
-import { watchRestTimer } from '../lib/watch-sync.js'
 import { PREP_SEC } from '../lib/circuit.js'
 
 const original = useStore.getState()
@@ -90,17 +89,12 @@ describe('the circuit player\'s clock', () => {
     expect(A.entries[0].sets[0].sec).toBe(20)
   })
 
-  it('the Lock Screen and the watch count the circuit\'s rests', () => {
+  it('the Lock Screen counts the circuit\'s rests', () => {
     const cfg = { mode: 'intervals', work: 20, rest: 10, rounds: 2 }
     seed(cfg, [entry('a', 'g', cfg, rows(2), { mode: 'time', sec: 20 })])
     useCircuit.getState().openAt(0); useCircuit.getState().start()
     const run = useCircuit.getState().run
     // get ready is a rest
-    expect(watchRestTimer(null, run)).toEqual({ endsAt: 1_000_000 + PREP_SEC * 1000, total: PREP_SEC })
-    // #1149, #1165: a paused get-ready says it is paused, so the watch holds its countdown instead of ending it
-    useCircuit.getState().pause()
-    expect(watchRestTimer(null, useCircuit.getState().run)).toMatchObject({ paused: true, left: PREP_SEC })
-    useCircuit.getState().resume()
     let live = buildLiveActivity(useStore.getState().S, null, { circuit: run })
     expect(live.state.restEndsAt).toBe(1_000_000 + PREP_SEC * 1000)
     vi.setSystemTime(1_000_000 + PREP_SEC * 1000 + 1000)
@@ -108,9 +102,6 @@ describe('the circuit player\'s clock', () => {
     const work = useCircuit.getState().run
     live = buildLiveActivity(useStore.getState().S, null, { circuit: work })
     expect(live.state).toMatchObject({ holdKind: 'hold', holdEndsAt: 1_000_000 + PREP_SEC * 1000 + 20_000, restEndsAt: null })
-    // a work interval is not a rest on the watch
-    expect(watchRestTimer({ endsAt: 5 }, work)).toBe(null)
-    expect(watchRestTimer({ endsAt: 5 }, null)).toEqual({ endsAt: 5 })
   })
 
   it('a finish with the clock still going stops it and keeps what was done', () => {

@@ -13,18 +13,12 @@ import { setLang, useLang, baseLang } from './lib/i18n.js'
 import { effectiveLang } from './lib/default-lang.js'
 import { setPlayOnSilent, setVibrate } from './lib/sound.js'
 import { setKnownBands } from './lib/bands.js'
-import { setNav, notePath, keyBefore, navToWorkout } from './lib/nav.js'
-import { workoutVolume, pickedExerciseConfig } from './lib/history.js'
+import { setNav, notePath, keyBefore } from './lib/nav.js'
 import { applyProfileSteps, profileStep } from './lib/weight-step.js'
 import { stepPlaces } from './lib/progression.js'
 import { initBackButton } from './lib/back.js'
 import { installEdgeSwipeBack, BACK_PREVIEW_EVENT } from './lib/edge-swipe-back.js'
 import { pageMotion } from './lib/page-motion.js'
-import { bindWatchAppActions, patchSetIn, ensureWatchSet } from './lib/watch-sync.js'
-import { buildSessionEntry } from './lib/session-start.js'
-import { EXIDX } from './lib/exercises.js'
-import { stampWorkout } from './lib/sync-merge.js'
-import { logWeighIn } from './lib/bodyweight.js'
 import CircuitPlayer from './components/CircuitPlayer.jsx'
 import { wireCircuit, restoreCircuit } from './store/useCircuit.js'
 import { useWakeLock, wantsWakeLock } from './lib/wakelock.js'
@@ -34,7 +28,7 @@ import { syncPushSubscription } from './lib/push.js'
 import { isOn } from './lib/modules.js'
 import { useTour } from './lib/tour.js'
 import { useTourOffer } from './lib/tour-offer.js'
-import { exitWorkoutEdit, beginWorkout } from './sheets.jsx'
+import { exitWorkoutEdit } from './sheets.jsx'
 import { BrandMark } from './components/BrandLogo.jsx'
 import TabBar from './components/TabBar.jsx'
 import { startOrPreview, startPickerSheet } from './components/StartSheets.jsx'
@@ -518,34 +512,5 @@ export default function App() {
   }, [])
   // iOS: swipe from the left edge for the page's own back button (lib/edge-swipe-back.js)
   useEffect(() => installEdgeSwipeBack(), [])
-  // The watch actions (lib/watch-sync.js): no watch links to the web app any more (ADR 0016), so
-  // nothing calls them today; kept bound until the watch protocol code goes in its own change.
-  useEffect(() => {
-    // A session started on the watch starts here as the phone's Start does, with the watch's id
-    // and start time, and no weigh-in question (the lifter is at the watch, not here).
-    const unbind = bindWatchAppActions({
-      start: (ids, { bw = null, ...opts } = {}) => beginWorkout(ids, bw, opts),
-      // The watch's weigh-in: logged as the phone's check-in logs one (today's replaces today's).
-      weighIn: ({ w, at }) => useStore.getState().update(s => { logWeighIn(s, w, at) }),
-      patchSet: (where, fields, opts = {}) => useStore.getState().update(s => {
-        patchSetIn(s, where, fields, stampWorkout, { ...opts, recount: w => { w.vol = workoutVolume(w) } })
-      }),
-      // A set from the watch for a row the running workout does not have (the exercise taken out
-      // here meanwhile, a routine changed since the watch last heard): the workout gets the row with
-      // the set in it, the exercise built as adding it by hand builds it. Not for an exercise this phone does not know.
-      ensureSet: (where, fields) => {
-        let ok = false
-        useStore.getState().update(s => {
-          ok = ensureWatchSet(s, where, exId => (EXIDX[exId] ? buildSessionEntry(s, exId, pickedExerciseConfig(exId, undefined, s), null, null) : null), fields)
-        })
-        return ok
-      },
-      // A set the watch's set menu added or took out (lib/watch-sync.js addWatchSet, removeWatchSet).
-      edit: fn => { let ok = false; useStore.getState().update(s => { ok = !!fn(s) }); return ok },
-      // Ticks from the watch are the workout screen's to apply: it opens, and drains the queue.
-      openWorkout: () => { if (!String(window.location.hash || '').startsWith('#/workout')) navToWorkout() },
-    })
-    return () => { unbind() }
-  }, [])
   return <HashRouter><Shell /></HashRouter>
 }

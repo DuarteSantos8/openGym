@@ -8,7 +8,6 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { sanitizeHr, hrLabel } from './heart-rate.js'
 import { buildCompletedWorkout } from './finish-workout.js'
 import { mergeStates } from './sync-merge.js'
-import { patchSetIn } from './watch-sync.js'
 
 const workout = (id, sets, extra = {}) => ({ id, d: '2026-10-10', name: 'Push', start: 1000, end: 4000, entries: [{ id: '0025', target: { sets: sets.length, reps: 8 }, sets }], ...extra })
 const plainSets = () => [{ w: 60, r: 8, done: true, at: 2000 }, { w: 60, r: 7, done: true, at: 3000 }]
@@ -64,30 +63,6 @@ describe('a profile with them', () => {
   })
 })
 
-describe('a set patched after the workout was saved (the rest\'s reading comes late)', () => {
-  it('gets the fields, and the workout is stamped as edited so the sync keeps it', () => {
-    const s = { active: null, workouts: [workout('w1', plainSets())] }
-    const stamp = vi.fn(w => { w._ts = 99 })
-    expect(patchSetIn(s, { wid: 'w1', exId: '0025', entryIdx: 0, setIdx: 0 }, { restHr: { avg: 110, max: 131 } }, stamp)).toBe(true)
-    expect(s.workouts[0].entries[0].sets[0]).toEqual({ ...plainSets()[0], restHr: { avg: 110, max: 131 } })
-    expect(s.workouts[0].entries[0].sets[1]).toEqual(plainSets()[1])
-    expect(stamp).toHaveBeenCalledTimes(1)
-    expect(s.workouts[0]._ts).toBe(99)
-  })
-
-  it('in the running session, without a stamp; a set that is not there changes nothing', () => {
-    const s = { active: { id: 'a1', entries: [{ id: '0025', sets: plainSets() }] }, workouts: [] }
-    const stamp = vi.fn()
-    expect(patchSetIn(s, { wid: 'a1', exId: '0025', entryIdx: 0, setIdx: 1 }, { hr: { avg: 130, max: 150 } }, stamp)).toBe(true)
-    expect(s.active.entries[0].sets[1].hr).toEqual({ avg: 130, max: 150 })
-    expect(stamp).not.toHaveBeenCalled()
-    const before = JSON.stringify(s)
-    expect(patchSetIn(s, { wid: 'a1', exId: '9999', entryIdx: 4, setIdx: 0 }, { hr: { avg: 130, max: 150 } }, stamp)).toBe(false)
-    expect(patchSetIn(s, { wid: 'gone', exId: '0025', entryIdx: 0, setIdx: 0 }, { hr: { avg: 130, max: 150 } }, stamp)).toBe(false)
-    expect(JSON.stringify(s)).toBe(before)
-  })
-})
-
 describe('the store: load, save, backup', () => {
   beforeEach(() => { localStorage.clear(); vi.resetModules() })
   const fixture = sets => ({ unit: 'kg', restSec: 90, routines: [], workouts: [workout('w1', sets)], bodyweight: [] })
@@ -110,17 +85,5 @@ describe('the store: load, save, backup', () => {
     useStore.getState().update(s => { s.workouts = [] })
     useStore.getState().importBackup(backup)
     expect(useStore.getState().S.workouts[0].entries[0].sets).toEqual(hrSets())
-  })
-})
-
-// "Your last session" carries only the warm-ups you set up (#525), on the watch as on the phone.
-describe('a warm-up changed from the watch', () => {
-  const warm = () => ({ w: 30, r: 5, done: false, phase: 'warmup', warmup: true })
-  it('is marked as set by hand when its numbers change, not when it is only ticked', () => {
-    const s = { active: { id: 'a1', entries: [{ id: '0025', sets: [warm(), warm(), { w: 60, r: 5, done: false }] }] }, workouts: [] }
-    patchSetIn(s, { wid: 'a1', exId: '0025', entryIdx: 0, setIdx: 0 }, { w: 30, r: 5, done: true }, null)
-    patchSetIn(s, { wid: 'a1', exId: '0025', entryIdx: 0, setIdx: 1 }, { w: 30, r: 8, done: true }, null)
-    patchSetIn(s, { wid: 'a1', exId: '0025', entryIdx: 0, setIdx: 2 }, { w: 65, r: 5, done: true }, null)
-    expect(s.active.entries[0].sets.map(x => x.edited)).toEqual([undefined, true, undefined])
   })
 })

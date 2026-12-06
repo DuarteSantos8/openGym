@@ -24,9 +24,17 @@ Read this first when you resume. Before it: `AGENTS.md` (first-session checklist
    - Done (2026-12-06): `Access-Control-Allow-Origin` no longer echoes any origin. It names `ORIGIN`,
      `ORIGIN_ALIASES`, `MCP_PUBLIC_ORIGIN` and the WebView origins; the connector's public OAuth client
      endpoints and `/.well-known/` still name any origin (browser clients need that).
-2. Delete dead code: the watch protocol in `lib/watch-sync.js` (keep the shared rest and set helpers),
-   `lib/garmin-snapshot.js`, `lib/anim-packs.js`, and leftovers in `api.js`, `live-glance.js` and `useStore.js`.
-   Not started. `watch-sync.js` is 1,500 lines with 26 importers, so it gets its own PR.
+2. Dead code.
+   - Done (2026-12-06): `lib/watch-sync.js`, `lib/watch-settings.js`, `lib/watch-sim.js` and
+     `lib/garmin-snapshot.js` are removed with their tests, and the watch bindings in `App.jsx`,
+     `Workout.jsx`, `ErrorBoundary.jsx` and `useCircuit.js` with them. No helper was kept: the rest and set
+     helpers were only reached through the watch bindings. The frontend suite is now 881 files, 9,867 tests.
+   - Open: `lib/anim-packs.js` still backs Settings, Animation quality (`components/Animations.jsx`,
+     `Media.jsx`), so trimming it changes a screen. Code only the watch link called is still there:
+     `alignRest` and `putRest` in `store/useUI.js`, `finishWorkoutNow` and the `opts` of `beginWorkout` in
+     `sheets.jsx`, `logWeighIn` in `lib/bodyweight.js`, `forgottenForWatch` in `lib/forgotten-workout.js`,
+     the toast string "Your watch thought this workout was forgotten. It keeps going here." in the locale
+     packs, and comments in `api.js`, `live-glance.js` and `useStore.js`. Check each for other callers first.
 3. Done (2026-12-06): `frontend/src/lib/coach-secrets.js` no longer reads a stale value after a failed save.
    A key is either stored (the write read back exactly) or held in memory for the visit; a partial write
    counts as failed and the old copy is deleted. Regression tests are beside it.

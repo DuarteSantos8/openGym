@@ -1,4 +1,4 @@
-// Heart rate per set, from the Apple Watch (lib/watch-sync.js, ios/App/Watch). Two optional
+// Heart rate per set, from the Apple Watch (the link is gone, ADR 0016; logged sets keep the fields). Two optional
 // fields on a logged set, written only when the watch measured something:
 //
 //   hr      { avg, max }  beats per minute while the set was done (from its start to its tick)

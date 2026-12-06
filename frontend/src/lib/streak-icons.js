@@ -14,7 +14,7 @@
 // even where their emoji font draws it a little differently.
 //
 // Only the app shows the choice. The watches and the widgets draw their own flame from the
-// streak's number (lib/watch-sync.js, lib/widgets.js) and keep it.
+// streak's number and keep it.
 
 export const FLAME_DEFAULT = '#ff8a1f'
 export const FREEZE_DEFAULT = '#64d2ff'
