@@ -54,6 +54,7 @@ struct SetPanel: View {
                     .environmentObject(store)
                     .modifier(DemoEnvironment())
             }
+            .onChange(of: store.demoBlueprint) { showBlueprint = $0 }
             .confirmationDialog(Text("Skip this set?"), isPresented: $confirmSkip) {
                 Button("Skip set") { store.skipSet() }
                 Button("Cancel", role: .cancel) {}

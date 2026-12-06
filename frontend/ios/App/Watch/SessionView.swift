@@ -24,7 +24,7 @@ struct SessionView: View {
     var body: some View {
         NavigationStack {
             TabView(selection: $store.tab) {
-                OverviewPage().tag(SessionTab.overview)
+                OverviewPage().modifier(DemoEnvironment()).tag(SessionTab.overview)
                 LivePage().modifier(DemoEnvironment()).tag(SessionTab.set)
                 MetricsStack(health: store.health).tag(SessionTab.metrics)
                 MusicPage().tag(SessionTab.music)
@@ -270,6 +270,7 @@ struct AllDonePanel: View {
 
 struct OverviewPage: View {
     @EnvironmentObject var store: SessionStore
+    @Environment(\.accent) private var accent
     @State private var confirmDiscard = false
 
     var body: some View {
@@ -331,6 +332,7 @@ struct OverviewPage: View {
         // CI screenshots: "-OpenGymWatchScroll end" shows the bottom of the Overview (Finish, note, Discard).
         .onAppear { if SessionStore.argument("-OpenGymWatchScroll") == "end" { proxy.scrollTo("overview-end", anchor: .bottom) } }
         }
+        .background(BezelAura(color: accent, opacity: 0.11, mask: .top))
         .confirmationDialog(Text("Discard workout?"), isPresented: $confirmDiscard, titleVisibility: .visible) {
             Button("Discard workout", role: .destructive) { store.discard() }
             Button("Cancel", role: .cancel) {}
