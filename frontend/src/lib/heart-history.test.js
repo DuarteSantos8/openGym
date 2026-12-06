@@ -135,6 +135,17 @@ describe('exerciseCurve', () => {
     expect(c.points.map(p => p.hr)).toEqual([108, 109, 110])
   })
 
+  it('starts a set after a per-side set with one side done at that side', () => {
+    // push-ups ticked at +5, then a per-side set with only its left side done (+7): the rope's
+    // first set starts at +7, not at the push-ups' +5
+    const plain = { id: PUSH, sets: [{ done: true, at: at(5) }] }
+    const oneSide = { id: '0663', sets: [{ done: false, sides: { L: { done: true, at: at(7) }, R: { done: false } } }] }
+    const rope = { id: ROPE, target: { mode: 'time' }, sets: [{ done: true, sec: 60, at: at(9) }, { done: true, sec: 60, at: at(10) }] }
+    const c = exerciseCurve({ ...w, entries: [plain, oneSide, rope] }, ROPE, samples, 190, 't:60')
+    expect(c.span).toBe(3 * 60000)
+    expect(c.points.map(p => p.hr)).toEqual([107, 108, 109, 110])
+  })
+
   it('takes only the ticks inside the session, and nothing without a start', () => {
     const late = { ...w, entries: [
       { id: PUSH, sets: [{ done: true, at: at(7) }] },
