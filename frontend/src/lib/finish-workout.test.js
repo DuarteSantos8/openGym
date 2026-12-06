@@ -206,6 +206,15 @@ describe('completed workout boundary', () => {
       n: 'Custom lift', muscleWeights: { chest: 1 },
     })
   })
+
+  it('clamps end to at least active.start so a completed workout never has negative duration', () => {
+    const active = {
+      id: 'active-1', d: '2026-08-08', start: 5000,
+      entries: [{ id: '0025', sets: [{ done: true, w: 60, r: 8 }] }],
+    }
+    expect(buildCompletedWorkout(active, { end: 1000 }).end).toBe(5000)
+    expect(buildCompletedWorkout({ ...active, pausedAt: 4000 }, { end: 6000 }).end).toBe(5000)
+  })
 })
 
 // Notes written during a session have to survive it, or "write a note during your workout"
@@ -361,6 +370,30 @@ describe('sessionEnd: a workout finished long after its last set', () => {
     // session (Finish then ends it at the pause, lib/workout-pause.js stopAt).
     const paused = { ...at(0, 5), pausedAt: T0 + 6 * MIN }
     expect(sessionEnd(paused, T0 + 66 * MIN)).toBe(T0 + 66 * MIN)
+    // A completed pause after the last set shifted active.start forward, so rolling back to
+    // the last set adds that completed pause and keeps end >= start.
+    const resumedLate = {
+      id: 'w-pause', d: '2026-11-03',
+      start: T0 + 30 * MIN,
+      pauses: [{ from: T0 + 15 * MIN, to: T0 + 45 * MIN }],
+      entries: [{ id: 'x', sets: [{ done: true, w: 50, r: 8, at: T0 + 10 * MIN }] }],
+    }
+    const end = sessionEnd(resumedLate, T0 + 90 * MIN)
+    expect(end).toBe(T0 + 40 * MIN)
+    const saved = buildCompletedWorkout(resumedLate, { end })
+    expect(saved.start).toBe(T0 + 30 * MIN)
+    expect(saved.end).toBe(T0 + 40 * MIN)
+    // Only completed pauses shift the rolled-back end, not an active pausedAt after a long idle.
+    const mixedPauses = {
+      start: T0 + 50 * MIN,
+      pauses: [
+        { from: T0 + 10 * MIN, to: T0 + 40 * MIN },
+        { from: T0 + 50 * MIN, to: T0 + 70 * MIN },
+      ],
+      pausedAt: T0 + 100 * MIN,
+      entries: [{ id: 'x', sets: [{ done: true, w: 50, r: 8, at: T0 + 45 * MIN }] }],
+    }
+    expect(sessionEnd(mixedPauses, T0 + 120 * MIN)).toBe(T0 + 65 * MIN)
   })
 
   it('counts a per-side set once one side is done', () => {
