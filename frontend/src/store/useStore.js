@@ -1745,7 +1745,7 @@ export const useStore = create((set, get) => {
       if (mergeWith?.device && !uid) {
         const merged = keepReset(cur, Object.assign(clone(DEF), mergeStates(next, cur, { prefer: 'a' })))
         stampRestore(merged, [cur, next], now)
-        markPutBack(merged, [cur], now)
+        markPutBack(merged, [cur], now, next)
         merged._ts = now
         merged.active = carryActive({ unit: next.unit, active: running }, merged)
         persist(merged, false)
@@ -1768,7 +1768,7 @@ export const useStore = create((set, get) => {
       const merged = keepReset(others, keepReset(cur, Object.assign(clone(DEF), mergeStates(next, others, { prefer: 'a' }))))
       stampRestore(merged, [cur, mergeWith.state, next], now)
       // …and the equipment it put back is edited now, or the next merge takes it out again (#1723).
-      markPutBack(merged, [cur, mergeWith.state], now)
+      markPutBack(merged, [cur, mergeWith.state], now, next)
       merged._ts = now
       merged.active = carryActive({ unit: next.unit, active: running }, merged)
       persist(merged, true)

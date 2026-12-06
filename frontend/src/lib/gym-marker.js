@@ -163,6 +163,24 @@ export function markRestored(S, now) {
     if (!isMap(S[k])) continue
     for (const [key, e] of Object.entries(S[k])) if (isMap(e) && stampOf(e) === now && !marked(e)) S[k][key] = { ...bare(e), _ts: now, _l: [now, now, g] }
   }
+  // The bars the restore put back are edited now too. Their marker came with the backup and says
+  // the stamp they had there, so it no longer counted, and bars a device then loaded stale went
+  // back over them.
+  // A backup from before gyms had bars of their own: its bars are every gym's, as its lists are.
+  for (const p of gyms) {
+    if ('barDefaults' in p) continue
+    p.barDefaults = isMap(S.barDefaults) ? clone(S.barDefaults) : {}
+    p._f = { ...(isMap(p._f) ? p._f : {}), barDefaults: now }
+  }
+  for (const p of gyms) {
+    if (gymBarStamp(p) !== now || gymBarsSaid(p)) continue
+    p.barsAt = [now, now]
+    p._f = { ...p._f, barsAt: now }
+  }
+  if (g != null && barStamp(S) === now && !topMark(S)) {
+    S.barsAt = [now, now, g]
+    if (isMap(S.edited)) S.edited = { ...S.edited, barsAt: now }
+  }
   return S
 }
 
@@ -170,28 +188,33 @@ export function markRestored(S, now) {
  * After a backup was merged in ("Merge them in", store importBackup): the merge keeps the backup's
  * equipment with the stamps it was saved under, older than any edit made since, so the next merge
  * with a copy that holds such an edit took it back out. What the backup put back is edited now:
- * an entry of a gym's list, or a gym's bars, that one of `others` (this device's copy and the
- * server's, as they were) held differently or not at all, and the same of the working copy, which
- * goes with the list of the gym in use. What the backup left as it was keeps its time. Mutates `S`.
+ * an entry of a gym's list, or a gym's bars, that is the backup's own and that one of `others`
+ * (this device's copy and the server's, as they were) held differently or not at all, and the same
+ * of the working copy, which goes with the list of the gym in use. What the backup left as it was
+ * keeps its time, and so does what it never held: a gym from after the backup comes through the
+ * merge from the live copies, and stamping it now would put this device's copy over an edit
+ * another device has since pushed. Mutates `S`.
  */
-export function markPutBack(S, others, now) {
+export function markPutBack(S, others, now, backup) {
   const was = list(others).filter(Boolean)
-  const stamped = e => isMap(e) && e._ts != null
   const put = (e, gym) => ({ ...clone(bare(e)), _ts: now, _l: [now, now, gym] })
+  // Held differently or not at all: a copy without the list holds no entry of it.
+  const differs = (m, key, e) => !isMap(m) || !sameContent(m[key], e)
   for (const p of list(S?.equipProfiles)) {
     if (!p || p.id == null) continue
+    const from = list(backup?.equipProfiles).find(q => q && q.id === p.id)
     const old = was.map(o => list(o.equipProfiles).find(q => q && q.id === p.id)).filter(Boolean)
-    if (!old.length) continue
+    if (!from || !old.length) continue
     const f = { ...(isMap(p._f) ? p._f : {}) }
     let moved = false
     for (const k of MARKED) {
-      if (!isMap(p[k])) continue
+      if (!isMap(p[k]) || !isMap(from[k])) continue
       for (const [key, e] of Object.entries(p[k])) {
-        if (!stamped(e) || !old.some(q => isMap(q[k]) && !sameContent(q[k][key], e))) continue
+        if (!isMap(e) || !(key in from[k]) || !sameContent(from[k][key], e) || !old.some(q => differs(q[k], key, e))) continue
         p[k][key] = put(e, p.id); f[k] = now; moved = true
       }
     }
-    if ('barDefaults' in p && old.some(q => 'barDefaults' in q && !sameBars(q.barDefaults, p.barDefaults))) { f.barDefaults = f.barsAt = now; p.barsAt = [now, now]; moved = true }
+    if ('barDefaults' in p && 'barDefaults' in from && sameBars(from.barDefaults, p.barDefaults) && old.some(q => 'barDefaults' in q && !sameBars(q.barDefaults, p.barDefaults))) { f.barDefaults = f.barsAt = now; p.barsAt = [now, now]; moved = true }
     if (moved) { p._f = f; p._ts = Math.max(Number(p._ts) || 0, now) }
   }
   const g = S?.invGym != null ? S.invGym : S?.activeEquipId
@@ -199,10 +222,10 @@ export function markPutBack(S, others, now) {
   if (g != null) for (const k of MARKED) {
     if (!isMap(S[k])) continue
     for (const [key, e] of Object.entries(S[k])) {
-      if (!stamped(e)) continue
+      if (!isMap(e)) continue
       const mine = own && isMap(own[k]) ? own[k][key] : undefined
-      if (stamped(mine) && sameContent(mine, e)) { if (stampOf(mine) === now) S[k][key] = clone(mine) }
-      else if (was.some(o => isMap(o[k]) && !sameContent(o[k][key], e))) S[k][key] = put(e, g)
+      if (isMap(mine) && mine._ts != null && sameContent(mine, e)) { if (stampOf(mine) === now) S[k][key] = clone(mine) }
+      else if (isMap(backup?.[k]) && key in backup[k] && sameContent(backup[k][key], e) && was.some(o => differs(o[k], key, e))) S[k][key] = put(e, g)
     }
   }
   return S
@@ -265,6 +288,10 @@ export function mergeGymLists(out, a, b) {
         (m ||= { ...out[k] })[key] = under(own, Math.max(stampOf(own), stampOf(top)), g.id)
       }
     }
+    // An entry of this gym the working copy does not hold at all (the merge above put it back,
+    // or this copy loaded the list before the entry was added) comes in. Left out, the next edit
+    // of another entry would write the working copy over the gym's list and take it out again.
+    for (const [key, own] of Object.entries(g[k])) if (!(key in out[k]) && known(own, g.id)) (m ||= { ...out[k] })[key] = clone(own)
     if (m) out[k] = m
   }
   mergeGymBars(out, a, b)

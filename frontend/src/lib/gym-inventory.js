@@ -169,21 +169,23 @@ function level(S, p, prev, now) {
   }
 }
 
-// Settles the top-level copy with profile `p` (mutates both). `prev` is the state before this change.
-// A bars marker written in this change says `now`, the stamp the store gives a value that changed
-// (sync-merge.js stampChange). Where the value did not change it keeps the stamp it had, and the
-// marker has to say that one to count.
+// A bars marker written in this change has to say the stamp the store then gives the bars
+// (sync-merge.js stampChange): `now` where the value changed, else the stamp it had. A switch
+// writes the marker by the clock, which can run behind the stamps this copy already carries, so
+// what it wrote is put right here whatever it says.
 function levelBars(S, gyms, prev, now) {
   if (!prev || typeof prev !== 'object') return
-  if (Array.isArray(S.barsAt) && S.barsAt[0] === now && same(norm(S.barDefaults), norm(prev.barDefaults))) {
-    S.barsAt = [Number(S.edited?.barDefaults) || 0, S.barsAt[1], S.barsAt[2]]
+  if (Array.isArray(S.barsAt) && !same(S.barsAt, prev.barsAt ?? null)) {
+    const at = same(norm(S.barDefaults), norm(prev.barDefaults)) ? Number(S.edited?.barDefaults) || 0 : now
+    if (S.barsAt[0] !== at) S.barsAt = [at, S.barsAt[1], S.barsAt[2]]
   }
   const was = new Map(gymsOf(prev).map(p => [p.id, p]))
   for (const p of gyms) {
     const q = was.get(p.id)
-    if (q && Array.isArray(p.barsAt) && p.barsAt[0] === now && same(norm(p.barDefaults), norm(q.barDefaults)) && 'barDefaults' in p === 'barDefaults' in q) {
-      p.barsAt = [Number(p._f?.barDefaults) || 0, p.barsAt[1]]
-    }
+    if (!q || !Array.isArray(p.barsAt) || same(p.barsAt, q.barsAt ?? null)) continue
+    const kept = same(norm(p.barDefaults), norm(q.barDefaults)) && 'barDefaults' in p === 'barDefaults' in q
+    const at = kept ? Number(p._f?.barDefaults) || 0 : now
+    if (p.barsAt[0] !== at) p.barsAt = [at, p.barsAt[1]]
   }
 }
 

@@ -106,6 +106,43 @@ it('a switch made on a device whose clock runs behind still keeps the other devi
   expect(gym(merged, 'big').dumbbells.kg.weights).toEqual([10, 20, 30, 40])
 })
 
+it('the same with the bars: a slow clock’s switch still leaves the other device’s edit of that gym’s bars', () => {
+  const bars = w => ({ kg: { barbell: w } })
+  let shared = syncGymInventory({
+    ...clone(DEF), unit: 'kg', _ts: 100, barDefaults: bars(20),
+    equipProfiles: [
+      { id: 'home', name: 'Home gym', equipment: ['barbell'], accV: 2, _ts: 10 },
+      { id: 'big', name: 'Big gym', equipment: ['barbell'], accV: 2, _ts: 11 },
+    ],
+    activeEquipId: 'home',
+  }, null, 1000)
+  shared._ts = stampChange(null, shared, 1000)
+  shared = change(shared, s => { switchGym(s, 'big', 2000) }, 2000)
+  shared = change(shared, s => { s.barDefaults = bars(15) }, 2001)
+  shared = change(shared, s => { switchGym(s, 'home', 2100) }, 2100)
+  // The other device sets Big gym's bars to 10 at 3001; the server has it.
+  let there = change(shared, s => { switchGym(s, 'big', 3000) }, 3000)
+  there = change(there, s => { s.barDefaults = bars(10) }, 3001)
+  // This device made a change at 4000 and its clock has since fallen behind that.
+  const local = change(shared, s => { s.restSec = (s.restSec || 60) + 1 }, 4000)
+  vi.useFakeTimers({ toFake: ['Date'] })
+  vi.setSystemTime(1000)
+  useStore.setState({ S: clone(local), user: null, ready: true, sync: { ...fresh } })
+  useStore.getState().update(s => { switchGym(s, 'big') })
+  const A = useStore.getState().S
+  expect(A.barDefaults).toEqual(bars(15))
+  // The marker says the stamp the bars got, or it would not count.
+  expect(A.barsAt[0]).toBe(A.edited.barDefaults)
+  for (const merged of [mergeStates(A, there), mergeStates(there, A)]) {
+    useStore.setState({ S: Object.assign(clone(DEF), clone(merged)), user: null, ready: true, sync: { ...fresh } })
+    useStore.getState().update(s => { s.restSec = (s.restSec || 60) + 1 })
+    const after = useStore.getState().S
+    expect(after.barDefaults).toEqual(bars(10))
+    expect(gym(after, 'big').barDefaults).toEqual(bars(10))
+    expect(gym(after, 'home').barDefaults).toEqual(bars(20))
+  }
+})
+
 it('a backup merged in keeps the list it put back when another device, which still holds the edit, synced first', () => {
   let backup = syncGymInventory({
     ...clone(DEF), unit: 'kg', _ts: 100,

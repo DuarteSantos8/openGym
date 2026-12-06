@@ -7,7 +7,7 @@
 import { describe, expect, it } from 'vitest'
 import { DEF } from '../store/useStore.js'
 import { syncGymInventory, switchGym, copyInventory } from './gym-inventory.js'
-import { marked, known, foreign, editedAt, under, seeded, adopted, mergeGymLists, markRestored, markPutBack, barsOf, gymBarsSaid, gymBarsAt } from './gym-marker.js'
+import { marked, known, foreign, editedAt, bare, under, seeded, adopted, mergeGymLists, markRestored, markPutBack, barsOf, gymBarsSaid, gymBarsAt } from './gym-marker.js'
 import { mergeStates, stampChange, stampRestore, stampReplace, highestStamp, keepReset } from './sync-merge.js'
 
 const clone = o => JSON.parse(JSON.stringify(o))
@@ -193,7 +193,8 @@ describe.each(Object.keys(KINDS))('a gym switch on a device that has not synced:
   const other = K.other
   // Device A switched to Big gym at 4000 without having pulled: Big gym's list, loaded stale.
   const atBig = () => change(agreed(K), s => { switchGym(s, 'big', 4000) }, 4000)
-  const emptied = e => known(e, 'big') && editedAt(e) === 0
+  // Emptied: this gym's, never edited here, and with nothing listed (not the other gym's list relabelled).
+  const emptied = e => known(e, 'big') && editedAt(e) === 0 && JSON.stringify(bare(e)) === JSON.stringify(kind === 'dumbbells' ? { weights: [] } : {})
 
   it('an entry a device at another gym synced in gives way to this gymâ€™s own, whatever settles it', () => {
     const S = putTop(clone(atBig()), K.more, 5000, 4900, 'home')
@@ -528,6 +529,27 @@ describe('a gymâ€™s first lists are not an edit of it', () => {
   })
 })
 
+describe.each(Object.keys(KINDS))('an entry added at a gym while this device held its list stale: %s', kind => {
+  const K = KINDS[kind]
+  it('comes into the working copy with the merge, so the next edit of another entry keeps it', () => {
+    const base = agreed(K)
+    // B adds an entry at Big gym and goes back home. A, which has not pulled, goes to Big gym.
+    let B = change(base, s => { switchGym(s, 'big', 3000) }, 3000)
+    B = change(B, s => { K.set(s, K.side, 3001, K.other) }, 3001)
+    B = change(B, s => { switchGym(s, 'home', 3100) }, 3100)
+    const A = change(base, s => { switchGym(s, 'big', 3200) }, 3200)
+    for (const merged of [sync(A, B), sync(B, A)]) {
+      expect(merged.invGym).toBe('big')
+      expect(K.get(gym(merged, 'big'), K.other)).toEqual(K.side)
+      expect(K.get(merged, K.other)).toEqual(K.side)
+      const after = change(merged, s => { K.set(s, K.more, 4000) }, 4000)
+      expect(K.get(gym(after, 'big'))).toEqual(K.more)
+      expect(K.get(gym(after, 'big'), K.other)).toEqual(K.side)
+      expect(K.get(after, K.other)).toEqual(K.side)
+    }
+  })
+})
+
 describe('a restore that replaces', () => {
   const K = KINDS.stackWeights
   // importBackup's replace path (useStore): the backup, stamped as chosen now.
@@ -553,6 +575,60 @@ describe('a restore that replaces', () => {
     // An edit made after the restore wins.
     const later = change(B, s => { K.set(s, K.side, 6000) }, 6000)
     for (const merged of [sync(R, later), sync(later, R)]) expect(K.get(gym(merged, 'big'))).toEqual(K.side)
+  })
+
+  it('keeps a gym’s bars it put back over ones another device then loads stale', () => {
+    const bars = w => ({ kg: { barbell: w } })
+    const start = { ...clone(DEF), unit: 'kg', _ts: 100, barDefaults: bars(15), equipProfiles: [
+      { id: 'home', name: 'Home gym', equipment: ['barbell'], accV: 2, _ts: 10 },
+      { id: 'big', name: 'Big gym', equipment: ['barbell'], accV: 2, _ts: 11 },
+    ], activeEquipId: 'home' }
+    let S = syncGymInventory(start, null, 1000)
+    S._ts = stampChange(null, S, 1000)
+    S = change(S, s => { switchGym(s, 'big', 1500) }, 1500)
+    S = change(S, s => { s.barDefaults = bars(20) }, 1501)
+    const backup = change(S, s => { switchGym(s, 'home', 1600) }, 1600)
+    // Big gym's bars are edited after the backup (25), and everyone has that.
+    let U = change(backup, s => { switchGym(s, 'big', 2500) }, 2500)
+    U = change(U, s => { s.barDefaults = bars(25) }, 2501)
+    U = change(U, s => { switchGym(s, 'home', 2600) }, 2600)
+    const R = restore(clone(U), backup, 5000)
+    expect(gym(R, 'big').barDefaults).toEqual(bars(20))
+    expect(gymBarsSaid(gym(R, 'big'))).toBe(true)
+    expect(gymBarsAt(gym(R, 'big'))).toBe(R._ts)
+    // The other device goes to Big gym before it has the restore: its 25 is loaded, not edited.
+    const stale = change(U, s => { switchGym(s, 'big', 6000) }, 6000)
+    for (const merged of [sync(R, stale), sync(stale, R)]) {
+      const after = idle(merged, 7000)
+      expect(gym(after, 'big').barDefaults).toEqual(bars(20))
+      if (after.invGym === 'big') expect(after.barDefaults).toEqual(bars(20))
+    }
+    // Bars edited after the restore win.
+    let later = change(U, s => { switchGym(s, 'big', 6000) }, 6000)
+    later = change(later, s => { s.barDefaults = bars(30) }, 6001)
+    for (const merged of [sync(R, later), sync(later, R)]) expect(gym(idle(merged, 7000), 'big').barDefaults).toEqual(bars(30))
+  })
+
+  it('a backup from before gyms had their own bars puts its bars back at every gym', () => {
+    const bars = w => ({ kg: { barbell: w } })
+    const start = { ...clone(DEF), unit: 'kg', _ts: 100, barDefaults: bars(15), equipProfiles: [
+      { id: 'home', name: 'Home gym', equipment: ['barbell'], accV: 2, _ts: 10 },
+      { id: 'big', name: 'Big gym', equipment: ['barbell'], accV: 2, _ts: 11 },
+    ], activeEquipId: 'home' }
+    const backup = clone(start)
+    let S = syncGymInventory(start, null, 1000)
+    S._ts = stampChange(null, S, 1000)
+    // Big gym's bars are edited (25) after the backup; B still holds that when A restores.
+    let B = change(S, s => { switchGym(s, 'big', 2500) }, 2500)
+    B = change(B, s => { s.barDefaults = bars(25) }, 2501)
+    B = change(B, s => { switchGym(s, 'home', 2600) }, 2600)
+    const R = idle(restore(clone(B), backup, 5000), 5100)
+    expect(gym(R, 'big').barDefaults).toEqual(bars(15))
+    for (const merged of [sync(R, B), sync(B, R)]) {
+      const after = idle(merged, 5200)
+      expect(gym(after, 'big').barDefaults).toEqual(bars(15))
+      expect(gym(after, 'home').barDefaults).toEqual(bars(15))
+    }
   })
 
   it('a backup from before gyms had their own lists puts its one list back at every gym', () => {
@@ -608,7 +684,7 @@ const mergeIn = (cur, server, backup, wall, local = false) => {
   const others = local ? mergeStates(clone(cur), clone(server)) : clone(server)
   const merged = keepReset(others, keepReset(cur, Object.assign(clone(DEF), mergeStates(clone(backup), others, { prefer: 'a' }))))
   stampRestore(merged, [cur, server, backup], now)
-  markPutBack(merged, [cur, server], now)
+  markPutBack(merged, [cur, server], now, backup)
   merged._ts = now
   return merged
 }
@@ -693,6 +769,41 @@ describe.each(Object.keys(KINDS))('a backup merged in: %s', kind => {
     const withOther = change(backup, s => { K.set(s, K.side, 2900, K.other) }, 2900)
     const R = mergeIn(clone(server), server, withOther, 5000)
     expect(editedAt(entry(gym(R, 'big'), kind, K.other))).toBe(R._ts)
+  })
+
+  it('a gym the backup never held keeps its time, so an edit another device pushed since still wins', () => {
+    const server = change(agreed(K), s => { switchGym(s, 'big', 3000) }, 3000)
+    // The backup is from before Big gym. This device holds an unsent edit of Big's list (3001),
+    // another device edited it later (3500) and pushed after the import had read the server.
+    const backup = clone(agreed(K))
+    backup.equipProfiles = backup.equipProfiles.filter(p => p.id === 'home')
+    const cur = change(server, s => { K.set(s, K.more, 3001) }, 3001)
+    const other = change(server, s => { K.set(s, K.side, 3500) }, 3500)
+    const R = mergeIn(cur, server, backup, 4000, true)
+    expect(gym(R, 'big')[kind]).toEqual(gym(cur, 'big')[kind])
+    expect(gym(R, 'big')._f[kind]).toBe(gym(cur, 'big')._f[kind])
+    for (const merged of [sync(R, other), sync(other, R)]) expect(at(merged, 'big')).toEqual(K.side)
+  })
+
+  it('an entry the backup holds without a stamp is put back too', () => {
+    const { backup, server } = setup()
+    const old = clone(backup)
+    for (const m of [old[kind], gym(old, 'big')[kind]]) for (const e of Object.values(m)) { delete e._ts; delete e._l }
+    const R = mergeIn(clone(server), server, old, 5000)
+    expect(editedAt(entry(gym(R, 'big'), kind))).toBe(R._ts)
+    const B = idle(server, 5100)
+    for (const merged of [sync(R, B), sync(B, R)]) expect(at(idle(merged, 5200), 'big')).toEqual(K.big)
+  })
+
+  it('a gym that had no such list yet takes the backup’s as put back', () => {
+    const backup = agreed(K)
+    const server = clone(backup)
+    delete gym(server, 'big')[kind]
+    delete gym(server, 'big')._f[kind]
+    const R = mergeIn(clone(server), server, backup, 5000)
+    expect(at(R, 'big')).toEqual(K.big)
+    expect(editedAt(entry(gym(R, 'big'), kind))).toBe(R._ts)
+    expect(gym(R, 'big')._f[kind]).toBe(R._ts)
   })
 })
 
