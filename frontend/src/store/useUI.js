@@ -435,42 +435,6 @@ export const useUI = create((set, get) => ({
     if (endsAt > Date.now()) bookRestEnd(endsAt, tm.total, tm.kind)
     timerTick?.()
   },
-  // A watch moved the rest (+15 or −15 there, or the rest it started for a set it ticked): the
-  // phone's ends when the watch's does. Nothing calls it since the watch link went (ADR 0016). Running or paused, it runs
-  // to `endsAt` from here; with none running (or its Ready), one starts for the exercise on screen.
-  // One that would end now is over.
-  alignRest(endsAt) {
-    const now = Date.now()
-    if (!(endsAt > now + 500)) { get().stopRest(); return }
-    const left = Math.max(1, Math.round((endsAt - now) / 1000))
-    const tm = get().timer
-    if (!tm || tm.ready) {
-      get().startRest(Math.min(left, REST_MAX), tm ? tm.forIdx : useStore.getState().S.active?.cur, tm ? { forSet: tm.forSet, rest: tm.rk } : {})
-      const t = get().timer
-      if (!t) return
-      set({ timer: { ...t, endsAt, left } })
-      bookRestEnd(endsAt, t.total, t.kind)
-      return
-    }
-    const { paused, ...rest } = tm
-    const total = Math.max(tm.total || left, left)
-    pageHiddenAt = document.hidden ? Date.now() : null
-    set({ timer: { ...rest, left, total, endsAt } })
-    bookRestEnd(endsAt, total, tm.kind)
-    runRest(set, get)
-  },
-  // A rest put back as it was (once: a late tick from a watch started one over a rest
-  // changed here since): its own end, its own alarm.
-  putRest(tm) {
-    if (!tm || tm.ready) { get().stopRest(); return }
-    stopRestTicking()
-    pageHiddenAt = document.hidden ? Date.now() : null
-    if (tm.paused) { set({ timer: { ...tm } }); return }
-    if (!(tm.endsAt > Date.now())) { get().stopRest(); return }
-    set({ timer: { ...tm, left: Math.max(1, Math.round((tm.endsAt - Date.now()) / 1000)) } })
-    bookRestEnd(tm.endsAt, tm.total, tm.kind)
-    runRest(set, get)
-  },
   stopRest() {
     stopRestTicking()
     // Skip, Dismiss, a rest replacing this one and "rest off" all take the native alarm and

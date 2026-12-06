@@ -32,13 +32,21 @@ Read this first when you resume. Before it: `AGENTS.md` (first-session checklist
    - Done (2026-12-06): `lib/watch-sync.js`, `lib/watch-settings.js`, `lib/watch-sim.js` and
      `lib/garmin-snapshot.js` are removed with their tests, and the watch bindings in `App.jsx`,
      `Workout.jsx`, `ErrorBoundary.jsx` and `useCircuit.js` with them. No helper was kept: the rest and set
-     helpers were only reached through the watch bindings. The frontend suite is now 881 files, 9,867 tests.
-   - Open: `lib/anim-packs.js` still backs Settings, Animation quality (`components/Animations.jsx`,
-     `Media.jsx`), so trimming it changes a screen. Code only the watch link called is still there:
-     `alignRest` and `putRest` in `store/useUI.js`, `finishWorkoutNow` and the `opts` of `beginWorkout` in
-     `sheets.jsx`, `logWeighIn` in `lib/bodyweight.js`, `forgottenForWatch` in `lib/forgotten-workout.js`,
-     the toast string "Your watch thought this workout was forgotten. It keeps going here." in the locale
-     packs, and comments in `api.js`, `live-glance.js` and `useStore.js`. Check each for other callers first.
+     helpers were only reached through the watch bindings.    - Done (2026-12-06): the animation packs feature is removed (`lib/anim-packs.js`,
+     `components/Animations.jsx`, their tests, 14 locale strings). It could not run on the web: the Settings
+     row rendered nothing and the pack plugin was always absent. `Media.jsx` shows the built-in file directly.
+     Also removed: `alignRest` and `putRest` (`store/useUI.js`), `logWeighIn`, `forgottenForWatch`, the `id`
+     and `start` options of `beginWorkout`, and the watch's "forgotten" toast string.
+     The frontend suite is now 879 files, 9,854 tests.
+   - Open, needs an owner decision because it is a feature, not a leftover: `lib/forgotten-workout.js`
+     (ask "Still training?", end a forgotten workout, reopen it for 24 hours). In the app only its reopen
+     functions are imported, by `sheets.jsx`, and nothing ends a workout as forgotten any more, so no reopen
+     record is ever written. Either wire it up for the web or remove it with `finishWorkoutNow`'s `end` and
+     `auto` options.
+   - Kept on purpose: `finishWorkoutNow` (`sheets.jsx`), which the app no longer calls but three test files
+     use to reach the finish path; `lib/anim-quality.js`, which `scripts/media/make-pack-manifests.mjs` imports.
+   - Not assessed: `lib/health-read.js`, `lib/health-connect.js`, `lib/live-activity.js`, `lib/live-glance.js`
+     and comments in `api.js` and `useStore.js` that still describe the phone app.
 3. Done (2026-12-06): `frontend/src/lib/coach-secrets.js` no longer reads a stale value after a failed save.
    A key is either stored (the write read back exactly) or held in memory for the visit; a partial write
    counts as failed and the old copy is deleted. Regression tests are beside it.

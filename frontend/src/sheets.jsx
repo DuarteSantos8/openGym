@@ -4167,9 +4167,7 @@ function dailyCheckinSheet(routineIds, opts) {
     }}
     onSkip={() => { close(); go({}) }} />)
 }
-// `opts`: a session started on another device (once the Apple Watch) keeps that device's id,
-// so the sets ticked on it find it, and its start time, however late the phone hears of it.
-export function beginWorkout(routineIds, bw, { id = null, start = null, lead = null, lighter = null } = {}) {
+export function beginWorkout(routineIds, bw, { lead = null, lighter = null } = {}) {
   const st = S()
   const built = buildCombinedEntries(st, routineIds)
   const { routineIds: rids, routines } = built
@@ -4177,10 +4175,9 @@ export function beginWorkout(routineIds, bw, { id = null, start = null, lead = n
   // the session stays today's (routineIds), so the plan and the queue count today only.
   const first = leadEntries(st, lead)
   const entries = first.length ? [...first, ...built.entries] : built.entries
-  const startAt = Number.isFinite(start) && start > 0 ? start : Date.now()
   update(s => {
     s.active = {
-      id: id || uid(), d: id && start ? isoOf(new Date(startAt)) : todayISO(), start: startAt,
+      id: uid(), d: todayISO(), start: Date.now(),
       // A session tracks its routines as a list; per-entry `rid` carries which one each
       // exercise came from. No top-level `excludeFromProgression` — per-entry `noProg` does it.
       routineIds: rids,
@@ -4888,8 +4885,8 @@ export function finishWorkoutSheet({ onDiscard } = {}) {
     ],
   })
 }
-// Finish and save without a question: exactly what Finish and save runs. It was the Apple
-// Watch's Finish; nothing calls it since the watch link went (ADR 0016).
+// Finish and save without a question: exactly what Finish and save runs. The app itself does
+// not call it since the watch link went (ADR 0016); the tests of the finish path do.
 // `end` and `auto` (lib/forgotten-workout.js): a workout that ended by itself is saved ending at
 // its last set plus the usual rest, marked as such, and can be reopened for 24 hours.
 export const finishWorkoutNow = (opts) => doFinishWorkout(opts && typeof opts === 'object' && !opts.nativeEvent ? opts : undefined)

@@ -48,5 +48,5 @@ code, and a separate stacked pull request with its own full gate.
 - `lib/watch-sync.js`, `lib/watch-settings.js`, `lib/watch-sim.js` and `lib/garmin-snapshot.js`
   were removed on 2026-12-06 with their tests. Nothing in the app started the watch protocol, and
   the rest and set helpers beside it were only reached through it. `lib/anim-packs.js`
-  (store-delivered animation packs) still backs Settings, Animation quality, and is trimmed in a
-  follow-up.
+  (store-delivered animation packs) and its Settings row, which rendered nothing on the web, were
+  removed the same day.

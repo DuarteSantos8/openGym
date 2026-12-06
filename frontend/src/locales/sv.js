@@ -2814,24 +2814,10 @@ export default {
   'openGym can tap you on the shoulder when a rest is over, even with the phone locked in your pocket.': 'openGym kan knacka dig på axeln när vilan är slut, även med telefonen låst i fickan.',
 
   // --- animation quality (store apps) ---
-  'A good size for this screen.': 'En bra storlek för den här skärmen.',
   'Animation quality': 'Animationskvalitet',
-  'Auto ({0})': 'Auto ({0})',
-  'Built in ({0} px)': 'Inbyggd ({0} px)',
   '{0} APK, animations at {1} px': '{0}-APK, animationer i {1} px',
-  'Download failed. Tap to try again.': 'Nedladdningen misslyckades. Tryck för att försöka igen.',
-  'Download over Wi-Fi only': 'Ladda bara ner via wifi',
-  'Downloaded · {0}': 'Nedladdad · {0}',
-  'Downloading… {0}%': 'Laddar ner… {0} %',
-  'No animation, just the picture. Easy on battery.': 'Ingen animation, bara bilden. Snällt mot batteriet.',
-  'Not downloaded': 'Inte nedladdad',
-  'On this device': 'På den här enheten',
-  'Sharper animations aren’t available on this device yet. The built-in ones work everywhere.': 'Skarpare animationer finns inte för den här enheten än. De inbyggda fungerar överallt.',
   'Sharper animations come only through the app stores. This APK keeps the ones built into it.': 'Skarpare animationer kommer bara via appbutikerna. Den här APK:n behåller de inbyggda.',
-  'Sharper animations download once per figure. Until they’re here you see the built-in ones, so nothing ever goes blank.': 'Skarpare animationer laddas ner en gång per figur. Tills de är här ser du de inbyggda, så inget blir någonsin tomt.',
   'Still only': 'Bara stillbild',
-  'Waiting for Wi-Fi': 'Väntar på wifi',
-  '{0} px': '{0} px',
 
   // --- Coach message box ---
   'Make the box bigger': 'Gör rutan större',
@@ -3987,7 +3973,6 @@ export default {
   "Plain http:// only works for an address on your home network, like 192.168.x.x, a .local name or a Tailscale 100.x address. Anything on the internet needs https://.": "Okrypterad http:// fungerar bara för en adress i ditt hemnätverk, som 192.168.x.x, ett .local-namn eller en Tailscale-adress 100.x. Allt på internet behöver https://.",
   "Plain http only on your home network": "Okrypterad http bara i hemnätverket",
   "Freestyle repeats what you did last time, with no progression rule. Rules apply to exercises in a routine.": "Fritt pass upprepar det du gjorde förra gången, utan progressionsregel. Reglerna gäller övningar i en rutin.",
-  "Your watch thought this workout was forgotten. It keeps going here.": "Klockan trodde att passet var bortglömt. Här fortsätter det.",
   "No rule (freestyle)": "Ingen regel (fritt pass)",
   "Freestyle keeps the numbers you set. A rule picked here applies to this workout only.": "Fritt pass behåller siffrorna du ställer in. En regel som väljs här gäller bara det här passet.",
   // --- v1.4.5: warm-ups that build themselves, and the Coach in the middle of a workout ---

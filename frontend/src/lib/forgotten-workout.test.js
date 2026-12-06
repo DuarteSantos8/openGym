@@ -3,7 +3,7 @@
 import { describe, expect, it } from 'vitest'
 import {
   decideForgotten, honestEnd, idleSince, lastSetOf, usualRestSec, readForgottenPrefs, writeForgottenPrefs,
-  leaveGymOn, forgottenForWatch, readForgottenState, writeForgottenState, keepGoingPatch,
+  leaveGymOn, readForgottenState, writeForgottenState, keepGoingPatch,
   reopenRecord, saveReopen, readReopen, canReopen, applyReopen, REOPEN_MS, FORGOTTEN_DEFAULTS,
 } from './forgotten-workout.js'
 
@@ -160,7 +160,6 @@ describe('forgotten workouts: choices and state', () => {
     expect(writeForgottenPrefs({ askMin: 90, graceMin: 10, leaveGym: false }, st)).toEqual({ askMin: 90, graceMin: 10, leaveGym: false })
     expect(writeForgottenPrefs({ askMin: 13, graceMin: 99 }, st)).toEqual({ askMin: 45, graceMin: 5, leaveGym: false })
     expect(writeForgottenPrefs({ askMin: 0 }, st).askMin).toBe(0)
-    expect(forgottenForWatch({ askMin: 30, graceMin: 2, leaveGym: null }, true)).toEqual({ askMin: 30, graceMin: 2, leaveGym: true })
   })
 
   it('remembers the question per workout', () => {
