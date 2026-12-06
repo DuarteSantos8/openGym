@@ -21,7 +21,7 @@ const HASH = 'a'.repeat(64)
 const PHASH = 'b'.repeat(64)
 const custom = (media) => ({ id: 'c_mine', n: 'my move', custom: true, bp: 'chest', ...(media ? { media } : {}) })
 
-afterEach(() => { vi.useRealTimers(); vi.unstubAllEnvs(); vi.resetModules(); vi.doUnmock('./mobile.js') })
+afterEach(() => { vi.useRealTimers(); vi.unstubAllEnvs(); vi.resetModules() })
 
 describe('printPictureSource', () => {
   it('is the catalogue still, never an animation', () => {
@@ -40,7 +40,6 @@ describe('printPictureSource', () => {
     vi.resetModules()
     vi.stubEnv('VITE_BUILTIN_CLIP_PX', '1080')
     vi.stubEnv('VITE_CLIP_EXT', 'webp')
-    vi.doMock('./mobile.js', async orig => ({ ...await orig(), MOBILE: true }))
     const pics = await import('./print-pictures.js')
     const { gifSrc, EXIDX: idx } = await import('./exercises.js')
     const src = pics.printPictureSource(S, '0025', idx)

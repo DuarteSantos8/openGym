@@ -15,7 +15,6 @@ import { dateLocale } from '../lib/i18n-core.js'
 import { api, webauthnOK, passkeyAssertion, passwordLogin, passwordRegister, passwordResetRedeem } from '../lib/api.js'
 import { askAddDeviceData } from '../sheets.jsx'
 import { Row, Button } from './ui.jsx'
-import { MOBILE } from '../lib/mobile.js'
 import { oidcWebOn, oidcLabel, startWebSignIn } from '../lib/oidc.js'
 
 // The server's floor (api/password.js MIN_LENGTH), checked here first so the common mistake is
@@ -242,7 +241,7 @@ export function ProveOwner({ passkey, password, onProof, explain = passwordError
   // (api/oidc/routes.js providerProof). In a browser only: the phone's token is its own proof.
   const config = useStore(s => s.config)
   const linked = useStore(s => !!s.user?.oidc)
-  const withProvider = !MOBILE && linked && oidcWebOn(config)
+  const withProvider = linked && oidcWebOn(config)
   const [pw, setPw] = useState('')
   const [busy, setBusy] = useState(false)
   const [err, setErr] = useState(null)

@@ -1,5 +1,8 @@
 import AxeBuilder from '@axe-core/playwright'
-import { test, expect, enterAsGuest, openRoute, click, seedOnNextLoad } from './fixtures.mjs'
+import { expect, enterAsGuest, openRoute, click, seedOnNextLoad } from './fixtures.mjs'
+import { test, mediaSafeOptions } from './media-safe-fixtures.mjs'
+
+test.use(mediaSafeOptions)
 
 async function textFits(locator) {
   return locator.evaluateAll(els => els.every(el => {
@@ -46,7 +49,16 @@ async function overlaysFit(page) {
   })
 }
 for (const lang of ['de', 'ru', 'ar', 'fa']) {
-  test('workout labels stay readable and named at 320px in ' + lang, async ({page}, testInfo) => {
+  test('workout labels stay readable and named at 320px in ' + lang, async ({page, context, browserName}, testInfo) => {
+    const screenshots = process.env.IV_W4_SCREENSHOTS === '1' && process.env.E2E_TEXT_ONLY !== '1'
+    if (browserName === 'webkit') {
+      // Playback is not under test. Keep WebKit's native loader from bypassing the media stub.
+      await context.route(url => url.pathname === '/', async route => {
+        if (route.request().resourceType() !== 'document') return route.fallback()
+        const response = await route.fetch()
+        await route.fulfill({ response, headers: { ...response.headers(), 'content-security-policy': "media-src 'none'" } })
+      })
+    }
     await page.setViewportSize({width:320,height:844})
     await page.emulateMedia({ reducedMotion: 'reduce', colorScheme: 'dark' })
     await enterAsGuest(page)
@@ -75,7 +87,7 @@ for (const lang of ['de', 'ru', 'ar', 'fa']) {
       if (lang === 'de' && route === 'workout') {
         await page.setViewportSize({width:390,height:844})
         await labels.first().scrollIntoViewIfNeeded()
-        if (process.env.E2E_TEXT_ONLY !== '1') await page.screenshot({path:testInfo.outputPath('actions-390-dark.png'),mask:[page.locator('img,canvas,video')]})
+        if (screenshots) await page.screenshot({path:testInfo.outputPath('actions-390-dark.png'),mask:[page.locator('img,canvas,video')]})
         await page.setViewportSize({width:320,height:844})
       }
       const target = route === 'workout' ? '.progline' : '#tabbar .start'
@@ -116,7 +128,7 @@ for (const lang of ['de', 'ru', 'ar', 'fa']) {
         await expect(page.locator('body')).toHaveClass(/totop-on/)
         await expect.poll(() => overlaysFit(page)).toBe(true)
       }
-      if (lang === 'de') {
+      if (lang === 'de' && screenshots) {
         await labels.first().scrollIntoViewIfNeeded()
         if (process.env.E2E_TEXT_ONLY !== '1') await testInfo.attach(route + '-de-320-double-text', {body: await page.screenshot({mask:[page.locator('img,canvas,video')]}), contentType:'image/png'})
       }

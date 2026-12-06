@@ -25,7 +25,6 @@ vi.mock('../store/useStore.js', () => {
 })
 vi.mock('../sheets.jsx', () => ({ confirmSheet: opts => mocks.confirms.push(opts) }))
 vi.mock('../lib/api.js', () => ({ api: vi.fn(() => Promise.resolve({ connections: [] })) }))
-vi.mock('../lib/mobile.js', () => ({ MOBILE: false }))
 
 import ModulesPage, { connectionNotes } from './Modules.jsx'
 import { bindUI } from '../components/ui.jsx'
@@ -77,7 +76,7 @@ describe('the Modules page', () => {
     mount()
     expect(sw('Seasonal themes').getAttribute('aria-checked')).toBe('false')
     expect(row('Start from').querySelector('.lrow-v').textContent).toBe('Custom')
-    expect(host.textContent).toContain('12 of 14 modules on.')
+    expect(host.textContent).toContain('11 of 13 modules on.')
     act(() => sw('Seasonal themes').click())
     expect(isOn(mocks.S, 'seasonal')).toBe(true)
   })
@@ -98,7 +97,7 @@ describe('the Modules page', () => {
   })
 
   it('asks once before switching off a module that is connected, and pauses on yes', () => {
-    mocks.coachLocal = { mode: 'byok' }
+    mocks.S.coach = { consent: { agreedAt: 1 }, cadence: 'weekly' }   // scheduled reviews running
     mount()
     act(() => sw('AI Coach').click())
     expect(mocks.S.modules).toBeUndefined()
@@ -114,10 +113,12 @@ describe('the Modules page', () => {
   })
 
   it('names what pauses for each connected module, and nothing for the rest', () => {
-    const notes = connectionNotes(['health', 'watch', 'integrations', 'coach', 'body'], { health: 'Health Connect', watch: true, webhooks: 2, coach: true })
-    expect(notes).toHaveLength(4)
-    expect(notes[0]).toBe('Health Connect stops syncing while Health is off. Nothing is disconnected, and it catches up once Health is back.')
-    expect(connectionNotes(['health', 'watch'], {})).toEqual([])
+    const notes = connectionNotes(['health', 'integrations', 'coach', 'body'], { webhooks: 2, coach: true })
+    expect(notes).toEqual([
+      'Your webhooks stop sending while Integrations is off. They stay set up.',
+      'Scheduled Coach reviews take a break while the AI Coach is off. Your setup and chats stay.',
+    ])
+    expect(connectionNotes(['integrations', 'coach'], {})).toEqual([])
     for (const n of notes) expect(n).not.toMatch(/—/)
   })
 })
@@ -127,10 +128,10 @@ describe('Settings follows the modules', () => {
   const off = (...ids) => ({ ...web, mod: id => !ids.includes(id) })
 
   it('a module that is off takes its pages away', () => {
-    const phone = { ...web, user: { id: 'u' }, mobile: true, ios: true }
-    for (const [page, mod] of [['coach', 'coach'], ['watch', 'watch'], ['zepp', 'watch'], ['apple-health', 'health'], ['themes', 'seasonal']]) {
-      expect(pageVisible(page, phone), page).toBe(true)
-      expect(pageVisible(page, { ...phone, mod: id => id !== mod }), page).toBe(false)
+    const signedIn = { ...web, user: { id: 'u' }, apiTokens: true }
+    for (const [page, mod] of [['api-tokens', 'integrations'], ['themes', 'seasonal']]) {
+      expect(pageVisible(page, signedIn), page).toBe(true)
+      expect(pageVisible(page, { ...signedIn, mod: id => id !== mod }), page).toBe(false)
     }
     expect(pageVisible('modules', web)).toBe(true)
   })

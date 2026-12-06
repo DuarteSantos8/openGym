@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 // The Stats redesign: half the page, nothing lost. The streak once, Challenges folded, three
-// recent workouts, the pages behind Stats as one list; one Muscles card where there were three
+// recent workouts, and shortcuts to related pages; one Muscles card where there were three
 // lists of sets per muscle (Completed / Planned, the target range, the plan as a tick); exercise
 // progress with a chart menu and a day a row; strength levels five at a time; effort with a calm
 // headline, harder up in words, and the RIR spread as one stacked bar.
@@ -82,23 +82,27 @@ describe('Stats redesign: Overview', () => {
     expect(mocks.nav).toHaveBeenCalledWith('/history')
   })
 
-  it('offers Progress photos before the first workout, so the first photo can be taken', () => {
-    mount(Object.assign(clone(DEF), { workouts: [] }))
-    const titles = [...host.querySelectorAll('[data-stats-links] .lrow-t')].map(t => t.textContent)
-    expect(titles).toContain('Progress photos')
-  })
-
-  it('puts the pages behind Stats in one grouped list of rows under Body', () => {
-    mount(Object.assign(clone(DEF), buildDemoState()))
-    const list = card('#stats-body [data-stats-links]')
-    const titles = [...list.querySelectorAll('.lrow-t')].map(t => t.textContent)
-    expect(titles.slice(0, 3)).toEqual(['Body measurements', 'Progress photos', 'Structural balance'])
-    expect(titles).toContain('Your year')
-    // rows, not cards with a paragraph and an Open button
-    expect(btn(host, 'Open')).toBeUndefined()
-    expect(list.querySelector('[data-tour="stats-measure"]')).toBeTruthy()
-    click([...list.querySelectorAll('button')].find(b => b.textContent.startsWith('Body measurements')))
-    expect(mocks.nav).toHaveBeenCalledWith('/measurements')
+  it('exposes the existing destinations before Lifts without duplicating them under More', () => {
+    vi.useFakeTimers({ toFake: ['Date'] })
+    vi.setSystemTime(new Date(2026, 8, 30, 12))
+    mount(small({ workouts: [done('2026-09-29', 'chest', 8), done('2025-04-02', 'chest', 8)] }))
+    const shortcuts = card('nav[aria-label="Records & history"]')
+    expect(shortcuts).toBeTruthy()
+    expect(shortcuts.nextElementSibling).toBe(card('#stats-lifts'))
+    expect(card('details.iv-stats-more [data-stats-links]')).toBeNull()
+    expect(shortcuts.querySelector('[data-tour="stats-measure"]')).toBeTruthy()
+    for (const [label, target] of [
+      ['Body measurements', '/measurements'], ['Progress photos', '/progress-photos'],
+      ['Journal', '/journal'], ['Tools', '/tools'], ['Structural balance', '/structural-balance'],
+      ['Your month · So far', '/stats?month=2026-09'], ['Your year · So far', '/stats?wrapped=2026'],
+      ['Your year · 2025', '/stats?wrapped=2025'],
+    ]) {
+      const matches = [...host.querySelectorAll('button')].filter(b => b.textContent.trim() === label)
+      expect(matches).toHaveLength(1)
+      expect(shortcuts.contains(matches[0])).toBe(true)
+      click(matches[0])
+      expect(mocks.nav.mock.lastCall?.[0]).toBe(target)
+    }
   })
 })
 

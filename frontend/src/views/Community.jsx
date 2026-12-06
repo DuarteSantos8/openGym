@@ -9,7 +9,6 @@ import { useStore } from '../store/useStore.js'
 import { useUI } from '../store/useUI.js'
 import { t, baseLang } from '../lib/i18n.js'
 import { fmtDate, isoOf, exCount } from '../lib/format.js'
-import { remoteAuth } from '../lib/api.js'
 import {
   libraryOf, libraryOn, listShared, getShared, publishShared, editShared, withdrawShared, importShared, reportShared,
   sharedMediaBlob, libraryConsentWords, REPORT_REASONS, reasonLabel, sharedError,
@@ -27,7 +26,7 @@ import './Community.css'
 
 const day = ms => fmtDate(isoOf(new Date(ms || 0)))
 const serverName = () => {
-  const base = remoteAuth()?.base || (typeof location !== 'undefined' ? location.origin : '')
+  const base = (typeof location !== 'undefined' ? location.origin : '')
   try { return new URL(base).host } catch { return base || t('this server') }
 }
 

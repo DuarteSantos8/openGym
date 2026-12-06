@@ -8,10 +8,9 @@ import { bindUI } from '../components/ui.jsx'
 globalThis.IS_REACT_ACT_ENVIRONMENT = true
 
 // The missed-workout nudge lives under the workout-day reminder in Settings → Notifications: a
-// switch, and once it is on, a tone. Both the self-hosted card (web push) and the mobile card
-// (native notifications) carry it, and only while the reminder itself is on.
+// switch, and once it is on, a tone, on the web push card, and only while the reminder itself is on.
 const mocks = vi.hoisted(() => {
-  const state = { S: null, MOBILE: false, user: { id: 'u1', name: 'One' } }
+  const state = { S: null, user: { id: 'u1', name: 'One' } }
   state.snapshot = () => ({
     S: state.S,
     user: state.user,
@@ -45,11 +44,6 @@ vi.mock('../lib/push.js', () => ({
   enablePush: vi.fn(), disablePush: vi.fn(), sendTestPush: vi.fn(),
 }))
 vi.mock('../lib/wakelock.js', () => ({ wakeLockSupported: () => false }))
-vi.mock('../lib/mobile.js', () => ({
-  get MOBILE() { return mocks.MOBILE }, isAndroid: () => Promise.resolve(false), shareExport: vi.fn(),
-  syncReminder: vi.fn(() => Promise.resolve(true)),
-}))
-vi.mock('./MobileOnboarding.jsx', () => ({ ConnectSheet: () => null }))
 vi.mock('../sheets.jsx', () => ({
   loadStarterPlan: vi.fn(), starterPlanSheet: vi.fn(), confirmSheet: vi.fn(), importFromApp: vi.fn(),
   importFromHevy: vi.fn(), equipmentProfileSheet: vi.fn(),
@@ -63,7 +57,6 @@ bindUI({ getState: () => ({ openSheet: render => { sheet = render; return { clos
 let host, root
 beforeEach(() => {
   sheet = null
-  mocks.MOBILE = false
   mocks.user = { id: 'u1', name: 'One' }
   mocks.S = {
     unit: 'kg', restSec: 90, restPauseSec: 15, sound: false, effort: 'none',
@@ -103,9 +96,7 @@ const choose = async label => {
   await mount()
 }
 
-describe.each([['self-hosted (web push)', false], ['mobile (native)', true]])('Settings — missed-workout nudge, %s', (_, mobile) => {
-  beforeEach(() => { mocks.MOBILE = mobile })
-
+describe('Settings — missed-workout nudge (web push)', () => {
   it('is off by default, under the reminder, with no tone until it is on', async () => {
     await mount()
     expect(nudgeRow()).toBeTruthy()
@@ -129,39 +120,15 @@ describe.each([['self-hosted (web push)', false], ['mobile (native)', true]])('S
     expect(toneRow()).toBeFalsy()
   })
 
-  // The iPhone UI test (ios/App/AppUITests) finds these switches by name; so does VoiceOver.
+  // VoiceOver finds these switches by name.
   it('names its switch, so it can be found without reading the row around it', async () => {
     await mount()
     expect(nudgeRow().querySelector('[role=switch]').getAttribute('aria-label')).toBe('Nudge me when I skip a planned workout')
-    if (mobile) expect(host.querySelector('[role=switch][aria-label="Workout day reminder"]')).toBeTruthy()
   })
 
   it('is not offered while the reminder is off', async () => {
     mocks.S.reminder = { on: false, time: '08:00', nudge: true }
     await mount()
     expect(nudgeRow()).toBeFalsy()
-  })
-})
-
-// A paired phone checks with the server before the nudge (lib/nudge-check.js): the footer says
-// so, and that the phone decides when. A phone kept local has no server to ask.
-describe('Settings — the background check before the nudge (mobile)', () => {
-  const NOTE = 'Logged a workout on another device? Before the nudge goes out, the phone checks with your server whenever it lets the app run in the background.'
-  beforeEach(() => { mocks.MOBILE = true })
-
-  it('is said on a paired phone with the nudge on', async () => {
-    mocks.S.reminder = { on: true, time: '08:00', nudge: true }
-    await mount()
-    expect(host.textContent).toContain(NOTE)
-  })
-
-  it('is not said with the nudge off, or on a phone kept local', async () => {
-    mocks.S.reminder = { on: true, time: '08:00', nudge: false }
-    await mount()
-    expect(host.textContent).not.toContain(NOTE)
-    mocks.S.reminder = { on: true, time: '08:00', nudge: true }
-    mocks.user = null
-    await mount()
-    expect(host.textContent).not.toContain(NOTE)
   })
 })

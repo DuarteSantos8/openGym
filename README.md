@@ -15,8 +15,6 @@
 <a href="https://github.com/DuarteSantos8/openGym/actions/workflows/test.yml"><img src="https://img.shields.io/github/actions/workflow/status/DuarteSantos8/openGym/test.yml?branch=main&label=tests&style=flat-square&labelColor=0c0e12&color=a3e635" alt="Tests"></a>
 <a href="LICENSE"><img src="https://img.shields.io/badge/license-AGPL--3.0-a3e635?style=flat-square&labelColor=0c0e12&color=a3e635" alt="AGPL-3.0"></a>
 
-<a href="https://apps.apple.com/app/id6822275400"><img src="website/app-store-badge.svg" alt="Download on the App Store" height="40"></a>
-<a href="https://github.com/DuarteSantos8/openGym/releases/latest"><img src="assets/readme/badge-android.svg" alt="Download the Android APK" height="40"></a>
 <a href="docs/SELF_HOSTING.md"><img src="assets/readme/badge-selfhost.svg" alt="Self-host with Docker" height="40"></a>
 
 <a href="https://trendshift.io/repositories/88268?utm_source=repository-badge&amp;utm_medium=badge&amp;utm_campaign=badge-repository-88268" target="_blank" rel="noopener noreferrer"><img src="https://trendshift.io/api/badge/repositories/88268" alt="DuarteSantos8%2FopenGym | Trendshift" width="250" height="55"/></a>
@@ -109,18 +107,11 @@ if you want to try it before installing anything.
 - 26 languages, including right-to-left Arabic and Persian, and Traditional Chinese. Exercise names and
   instructions are translated for most of them.
 
-**On the phone and the wrist**
+**On every screen**
 
-- Apps for iPhone, iPad and Android that work on their own (no server, no account) or connected to
-  yours. Rest timer in the notification shade, reminders, and Health Connect or Apple Health in both
-  directions: workouts go out, weigh-ins and heart rate per set come back in.
-- A gym reminder, off by default: walk into one of your gyms and the phone nudges you to hit
-  Start. Once a day at most, never after you trained, and your gyms stay on the phone.
-- An Apple Watch app: tick off sets with the Digital Crown, RPE or RIR right on the wrist, a
-  full-screen rest countdown, heart rate per set, a Lock button against stray crown presses, and
-  complications. No watch? AirPods Pro 3 do the heart rate on iOS 26.
-- Widgets and a Live Activity on the iPhone: log a set, skip the rest or jump to the next exercise
-  from the Lock Screen without opening the app.
+- One web app for desktop, Android, iPhone and iPad. Add it to the home screen and it opens full
+  screen with its own icon ([docs/MOBILE.md](docs/MOBILE.md)). Rest-over alerts come as Web Push
+  from your server.
 
 **Only what you use**
 
@@ -132,12 +123,12 @@ if you want to try it before installing anything.
 
 - An [AI coach](docs/AI_COACH.md) that drafts a week of routines and later suggests changes based on
   what you logged, and answers questions about your training. You approve every change. It runs
-  on your server, or on the phone alone, with your own provider key (Anthropic, OpenAI, Gemini or
-  any OpenAI-compatible endpoint, Ollama included).
+  on your server, with the provider its admin picks (Anthropic, OpenAI, Gemini or any
+  OpenAI-compatible endpoint, Ollama included).
 - An [MCP server](mcp/README.md) so an assistant like Claude Desktop can answer questions about your
   training history, and log a workout you describe to it. Local; not part of the Docker build.
-- [Integrations](docs/INTEGRATIONS.md) in one place: Apple Health, Health Connect (Garmin, Fitbit,
-  Withings and friends come in through them), imports, and signed webhooks to Home Assistant, n8n or
+- [Integrations](docs/INTEGRATIONS.md) in one place: imports (an Apple Health export included),
+  Strava, a WebDAV backup, a calendar feed, and signed webhooks to Home Assistant, n8n or
   ntfy when you finish a workout, set a record or weigh in.
 
 The full list of what changed release by release is in the [changelog](CHANGELOG.md).
@@ -205,21 +196,11 @@ variable. The [self-hosting guide](docs/SELF_HOSTING.md) covers every option in 
 
 </details>
 
-## Phone app
+## On a phone
 
-The same codebase builds the phone apps with Capacitor. Use them on their own (everything stays on
-the phone, no account) or connect them to your server and sync.
-
-| | Get it |
-|---|---|
-| **iPhone and iPad**, with the **Apple Watch** app | The [App Store](https://apps.apple.com/app/id6822275400), in every App Store country |
-| **Android** | The signed APK from the [latest release](https://github.com/DuarteSantos8/openGym/releases/latest) or [opengym.ch](https://opengym.ch), in three sizes: **Standard** (`openGym-X.Y.Z.apk`, animations at 180 px, about 315 MB), **Plus** (`openGym-Plus-X.Y.Z.apk`, 240 px, about 424 MB) and **HD** (`openGym-HD-X.Y.Z.apk`, 360 px, about 760 MB). It updates itself and stays the kind you picked |
-| **Google Play** | In closed testing: Google wants 12 testers for 14 days before it lets everyone in. Join the [tester group](https://groups.google.com/g/opengym-testers/about), then [opt in](https://play.google.com/apps/testing/ch.duartesantos.opengym). It installs right over the APK and keeps your data |
-| **Wear OS watch** (beta) | Rides along with the Google Play test: once Google's watch review is done, "openGym Beta" shows up in the Play Store on your Galaxy Watch, Pixel Watch and friends. Details: [docs/WEAR_OS.md](docs/WEAR_OS.md) |
-
-Every APK sits next to its `.sha256`. The APK and the Play app share one signing key, so you can
-switch between them (or between Standard, Plus and HD) without losing data. Details, building it
-yourself and connecting to your server: [docs/MOBILE.md](docs/MOBILE.md).
+openGym is one web app for every screen. There is no store app to install: open your server's
+address on the phone and add it to the home screen. What the former phone apps did, and what the
+web does instead, is in [docs/MOBILE.md](docs/MOBILE.md).
 
 ## How it works
 
@@ -238,7 +219,7 @@ yourself and connecting to your server: [docs/MOBILE.md](docs/MOBILE.md).
   one origin, which passkeys require.
 
 The [architecture overview](docs/ARCHITECTURE.md) has the longer version, with diagrams of the
-frontend, sync, the exercise media and the watch.
+frontend, sync and the exercise media.
 
 The training logic (progression rules, 1RM, how a logged session is read back) lives in pure
 functions under `frontend/src/lib/` with tests beside them. The HTTP API is documented as an
@@ -286,7 +267,7 @@ The [documentation index](docs/README.md) sorts every guide by who it's for. The
 |---|---|
 | Get a quick answer | [FAQ](docs/FAQ.md) |
 | Set up my own instance | [Self-hosting](docs/SELF_HOSTING.md) |
-| Use the Android or iPhone app | [Phone app](docs/MOBILE.md) |
+| Use it on a phone | [On a phone](docs/MOBILE.md) |
 | Bring my history from another app | [Importing data](docs/DATA_IMPORTS.md) |
 | Turn on the AI coach | [AI coach](docs/AI_COACH.md) |
 | Contribute code | [Contributing](CONTRIBUTING.md) |
@@ -306,7 +287,7 @@ plan is in [ROADMAP.md](ROADMAP.md), and the issues sit in the
 | v1.4.3 | released Oct 2026 | The Halloween and community release: gym reminder, health data read back, watch upgrades, CSV export |
 | v1.4.4 | released Nov 2026 | Programmes, a fresh look, Modules, a tour with tutorials, AirPods heart rate, kg or lb per exercise, the Google Play closed test and a Wear OS beta |
 | v1.4.5 | released Nov 2026 | The watch redesign on all three watches with one shared rest timer, Garmin in its store, circuits, a live widget, a Coach that acts, trainers and gyms, OIDC, a community library |
-| v1.4.6 | Dec 2026 | Google Play for everyone, F-Droid, Wear OS out of beta, set marks and calories from the watch, routine folders, the fixes waiting in review |
+| v1.4.6 | Dec 2026 | One web app for every screen (the store and watch apps are removed), routine folders, the fixes waiting in review |
 | later | dates are guesses | The rest of the progression engine, accounts, skins, more integrations, database storage |
 
 ## Community
@@ -329,8 +310,7 @@ plan is in [ROADMAP.md](ROADMAP.md), and the issues sit in the
 
 GitHub is the home of the project. [gitlab.com/DuarteSantos8/opengym](https://gitlab.com/DuarteSantos8/opengym)
 is a mirror, updated by a GitHub Actions workflow on every push to `main` and every release tag. It
-exists because its CI builds the multi-arch images and the SBOMs for its registry (the APKs are
-built and signed on the release machine and attached to the GitHub release). Nothing is merged there by hand. In the changelog, `!NN` refers to a GitLab merge request
+exists because its CI builds the multi-arch images and the SBOMs for its registry. Nothing is merged there by hand. In the changelog, `!NN` refers to a GitLab merge request
 from the weeks in August and September 2026 when the project lived there.
 
 ## How openGym is built
@@ -367,8 +347,7 @@ sponsors, and nothing ever will be.
 
 openGym is free and stays free: AGPL, no paid tier, nothing held back for sponsors. If it replaced a
 paid tracker for you and you'd like to chip in, there's Buy Me a Coffee, Ko-fi and GitHub Sponsors
-(the app has the same three under Settings → About & updates, and on the iPhone a shortcut to
-leaving an App Store review). A star, a bug report or a pull request helps just as much.
+(the app has the same three under Settings → About & updates). A star, a bug report or a pull request helps just as much.
 
 <a href="https://buymeacoffee.com/duartesantos" target="_blank">
   <img src="https://cdn.buymeacoffee.com/buttons/v2/default-yellow.png" alt="Buy Me A Coffee" height="60" width="217">

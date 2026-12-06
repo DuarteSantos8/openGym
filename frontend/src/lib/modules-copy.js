@@ -9,12 +9,11 @@ export const moduleCopy = () => ({
   plates: [t('Plates and warm-ups'), t('The plates to load under every set, and warm-ups that build themselves.')],
   strength: [t('Strength levels'), t('Beginner to Elite for your main lifts, measured against your body weight.')],
   videos: [t('Form videos'), t('Film a set and watch it back right under the row.')],
-  watch: [t('Watch'), t('Log sets from your wrist on an Apple Watch, Wear OS, Garmin or Zepp watch.')],
   checkin: [t('Gym check-in'), t('Your membership codes on Home, and NFC stickers that start a workout.')],
   bodyfocus: [t('Body picker'), t('Your photo or a drawn body on Home: tap where you want to get stronger and see the exercises for it.')],
   body: [t('Body'), t('Weigh-ins, measurements, progress photos and your weight goal.')],
   nutrition: [t('Nutrition diary'), t('Log food, servings and daily totals on this device, including offline.')],
-  health: [t('Health'), t('Apple Health or Health Connect, heart rate and recovery tips.')],
+  health: [t('Health'), t('Daily check-in and recovery tips.')],
   motivation: [t('Motivation'), t('Streaks, challenges, badges, recaps and your year in openGym.')],
   coach: [t('AI Coach'), t('Reviews your training and suggests changes. You still say yes or no.')],
   integrations: [t('Integrations'), t('Webhooks for Home Assistant and friends, and the MCP server.')],
@@ -30,6 +29,6 @@ export const groupCopy = () => ({
 
 export const presetCopy = () => ({
   training: [t('Just training'), t('Log, plan, progress. Nothing else on the screen.')],
-  body: [t('Training and body'), t('Plus weigh-ins, measurements, photos and your health apps.')],
+  body: [t('Training and body'), t('Plus weigh-ins, measurements, photos and the daily check-in.')],
   all: [t('Everything'), t('Streaks, the Coach, themes, the lot.')],
 })

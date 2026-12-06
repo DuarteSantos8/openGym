@@ -43,7 +43,18 @@ describe('Stats sections (P5)', () => {
     expect(!!host.querySelector('#stats-effort')).toBe(parts.includes('Effort'))
     expect(host.querySelector('#stats-overview [data-tour="stats-tiles"]')).toBeTruthy()
     expect(host.querySelector('#stats-lifts [data-tour="stats-records"]')).toBeTruthy()
-    expect(host.querySelector('#stats-body [data-tour="stats-measure"]')).toBeTruthy()
+    expect(host.querySelector('nav[aria-label="Records & history"] [data-tour="stats-measure"]')).toBeTruthy()
+  })
+  it('Records jumps straight to the existing Lifts section and writes its address', () => {
+    window.history.replaceState(null, '', '#/stats')
+    mount()
+    const into = vi.fn()
+    host.querySelector('#stats-lifts').scrollIntoView = into
+    const records = [...host.querySelectorAll('nav[aria-label="Records & history"] button')].find(b => b.textContent === 'Records')
+    expect(records).toBeTruthy()
+    act(() => records.click())
+    expect(into).toHaveBeenCalledWith({ block: 'start', behavior: 'auto' })
+    expect(window.location.hash).toBe('#/stats?section=lifts')
   })
   it('a tap marks the part, scrolls to it and puts it in the address', () => {
     window.history.replaceState(null, '', '#/stats')

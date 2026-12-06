@@ -1,5 +1,5 @@
 /* The watch relay: a mailbox on the user's own server for watches whose phone app cannot be
- * openGym's (docs/ZEPP_OS.md). A Zepp OS watch talks to the phone through a "Side Service" that runs
+ * openGym's (the former Zepp OS app; unused since docs/next/adr/0016-universal-web-app.md). A Zepp OS watch talks to the phone through a "Side Service" that runs
  * inside the Zepp app, not inside openGym, so the two meet here instead of on the phone:
  *
  *   openGym (phone or web)  --PUT snapshot-->  [ this mailbox ]  <--GET snapshot--  Side Service

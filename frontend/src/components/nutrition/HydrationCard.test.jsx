@@ -4,7 +4,6 @@ import React, { act } from 'react'
 import { createRoot } from 'react-dom/client'
 import { beforeEach, afterEach, expect, test, vi } from 'vitest'
 vi.mock('../../lib/api.js', () => ({ api: vi.fn(), remoteAuth: vi.fn(() => null) }))
-vi.mock('../../lib/mobile.js', async original => ({ ...await original(), MOBILE: false }))
 import HydrationCard from './HydrationCard.jsx'
 import { DEF, useStore } from '../../store/useStore.js'
 import { dailyWater } from '../../lib/nutrition/hydration.js'

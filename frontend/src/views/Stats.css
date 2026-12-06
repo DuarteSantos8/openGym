@@ -25,7 +25,6 @@
 .iv-stats .card h2{overflow-wrap:anywhere}
 .iv-stats .ex-pick .lrow{min-height:56px}
 .iv-stats .lrow-v,.iv-stats .kpis .tile .l{white-space:normal;overflow-wrap:anywhere}
-.iv-stats .stats-links .lrow-v{max-width:48%;text-align:end}
 .iv-stats .ex-day{min-height:56px}
 .iv-stats .ex-day:focus-visible,.iv-stats .plan-day:focus-visible{outline:2.5px solid var(--acc-ink);outline-offset:3px}
 .iv-stats button,.iv-stats [role="button"]{min-width:48px;min-height:48px}
@@ -34,9 +33,11 @@
 .iv-stats .mus-ctl,.iv-stats .mus-week,.iv-stats .mus-key,.iv-stats .bw-head .row,.iv-stats .stats-list-h{gap:8px}
 .iv-stats .mchips{gap:8px}
 .iv-stats .mchip{min-height:48px;font-size:var(--fs-body)}
-.iv-stats .stats-links .lrow{min-height:56px}
 .iv-stats-primary{margin:4px 0 16px}
 .iv-stats-primary .btn{width:100%;min-height:52px;font-size:var(--fs-body)}
+.stats-shortcuts{display:flex;flex-wrap:wrap;gap:8px;margin-block-end:20px}
+.iv-stats .stats-shortcuts .btn{min-inline-size:48px;min-block-size:48px;max-inline-size:100%;padding:8px 14px;border-radius:999px;background:var(--surface-3);color:var(--label);white-space:normal;overflow-wrap:anywhere}
+.stats-shortcuts .btn:focus-visible{outline:2.5px solid var(--acc-ink);outline-offset:2px}
 /* The global timer sits above the tab bar. Keep History and the final content above it too. */
 body.resting .iv-stats{padding-bottom:calc(11rem + 88px + var(--sab))}
 :root[data-theme="light"] .iv-stats .btn.tinted,:root[data-theme="light"] .iv-stats .btn.plain,:root[data-theme="light"] .iv-stats .btn.ghost,:root[data-theme="light"] .iv-stats-more>summary::after{color:#873006}

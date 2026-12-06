@@ -21,7 +21,7 @@ export function helpMatches(question, ctx, tr = t) {
   }
   // Enumerate visible Settings rows once; complete translated labels can occur anywhere in the question.
   for (const item of searchSettings('', ctx, tr, { includeAll: true })) {
-    const route = item.route || (item.page === 'coach' ? '/coach/setup' : '/settings/' + item.page)
+    const route = item.route || '/settings/' + item.page
     add(item.label, [tr('Settings'), ...(item.isPage ? [] : [pageTrail(item.page, tr)]), item.label], route, [item.kw, item.tkw?.(), ...(item.opts || []).flatMap(option => [option, tr(option)])].join(' '),
       item.isPage ? undefined : { find: item.title, via: item.via })
   }

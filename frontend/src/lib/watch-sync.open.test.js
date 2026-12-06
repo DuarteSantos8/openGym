@@ -4,19 +4,13 @@
 // phone's Apple Health switch.
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-const health = vi.hoisted(() => ({ on: false, listeners: new Set() }))
-vi.mock('./health-sync.js', () => ({
-  loadHealth: async () => ({ on: health.on }),
-  onHealthChange: cb => { health.listeners.add(cb); return () => health.listeners.delete(cb) },
-}))
-
 import { shouldOpenOnWatch, startWatchSync, applyEvents, bindWatchAppActions, _setWatchPluginForTest, _resetWatchSync, OPEN_ON_WATCH_WINDOW_MS } from './watch-sync.js'
 import { WATCH_DEFAULTS, writeWatchPrefs } from './watch-settings.js'
 
 const now = 1_800_000_000_000
 const live = (over = {}) => ({ id: 'w-9', start: now - 1000, entries: [], ...over })
 
-beforeEach(() => { localStorage.clear(); _resetWatchSync(); health.on = false; health.listeners.clear() })
+beforeEach(() => { localStorage.clear(); _resetWatchSync() })
 
 describe('which workouts open the watch app', () => {
   const prefs = { ...WATCH_DEFAULTS }
@@ -176,21 +170,4 @@ describe('startWatchSync', () => {
     } finally { vi.useRealTimers() }
   })
 
-  it('tells the watch the phone\'s Apple Health switch, and again when it changes', async () => {
-    vi.useFakeTimers()
-    try {
-      health.on = true
-      const b = bridge()
-      _setWatchPluginForTest(b)
-      const st = store({ S: S0 })
-      const stop = await startWatchSync({ useStore: st, useUI: ui })
-      await vi.runAllTimersAsync()
-      const sent = () => JSON.parse(b.sendSnapshot.mock.calls.at(-1)[0].json).settings
-      expect(sent().health).toBe(true)
-      health.listeners.forEach(fn => fn({ on: false }))
-      await vi.runAllTimersAsync()
-      expect(sent().health).toBe(false)
-      stop()
-    } finally { vi.useRealTimers() }
-  })
 })

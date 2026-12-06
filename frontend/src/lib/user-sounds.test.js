@@ -4,7 +4,6 @@
 import { describe, expect, it, vi } from 'vitest'
 import { audibleRange, shapeSound, encodeWav, ingestSoundFile, RATE, MAX_SEC, PEAK } from './sound-ingest.js'
 import { soundsOf, addSound, removeSound, slotChoice, setSlot, slotSound, toneFor, nameFromFile, isUserTone, SOUNDS_MAX } from './user-sounds.js'
-import { buildRestAlert } from './rest-alert.js'
 import { referencedHashes, uploadableFiles, normalizeMediaRef } from './media-refs.js'
 import { sniffKind } from './media-sniff.js'
 import { chime, _setOwnSoundSource, playUserTone } from './sound.js'
@@ -87,12 +86,6 @@ describe('the sounds of one\'s own', () => {
   it('an unknown or stale choice plays the chime, as an older app would', () => {
     expect(toneFor({ restSound: 'u:gone' }, 'rest')).toBe('chime')
     expect(toneFor({ restSound: 'u:gone', sounds: [{ id: 'x', name: 'x', m: ref() }] }, 'rest')).toBe('chime')
-  })
-
-  it('the native alarm is told the file, and a made-up tone is not passed on', () => {
-    const at = Date.now() + 60000
-    expect(buildRestAlert({ at, tone: 'u:' + H }).tone).toBe('u:' + H)
-    expect(buildRestAlert({ at, tone: 'u:../../x' }).tone).toBe('chime')
   })
 
   it('their files are kept and synced like photos, but only to a server that keeps sounds', () => {

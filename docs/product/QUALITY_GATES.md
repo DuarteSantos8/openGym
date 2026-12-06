@@ -48,8 +48,6 @@ All evidence is per commit, with command, environment, result and explicit failu
 | --- | --- |
 | Browser desktop | Latest Chrome/Firefox + representative Safari where possible; logged-in, offline, backup |
 | Mobile web | Modern Android Chrome / iOS Safari; responsive, touch and permission flows |
-| Android app | Capacitor build, permissions, Health Connect/watch impact, offline and reconnect |
-| iOS app | Capacitor build on macOS runner/device, Apple Health/watch and background behavior |
 | Server | Node 22 and Docker on supported Linux, no real secrets in CI |
 | Third-party | Local mock + staged real service contract, disconnect, revoke, timeout, retry |
 | Accessibility | Screen reader/keyboard checks, WCAG 2.2 AA target, chart alternatives |

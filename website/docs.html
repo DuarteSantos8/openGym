@@ -32,7 +32,7 @@
 <!-- Umami web analytics for opengym.ch (self-hosted, cookieless). -->
 <script defer src="https://stats.duarte-santos.ch/script.js" data-website-id="db36019e-50f4-453c-9c56-d0588aefe233"></script>
 <script type="application/ld+json">
-{"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "Is openGym really free?", "acceptedAnswer": {"@type": "Answer", "text": "Yes — free as in cost and as in freedom (AGPL-3.0). No pro tier, no locked features, no ads, and the license keeps every fork open source too."}}, {"@type": "Question", "name": "Is openGym in the App Store and on Google Play?", "acceptedAnswer": {"@type": "Answer", "text": "The App Store: yes, since 23 October 2026, for iPhone and Apple Watch (https://apps.apple.com/app/id6822275400). Google Play: in closed testing since 3 November 2026. Join the tester group (https://groups.google.com/g/opengym-testers/about) and opt in (https://play.google.com/apps/testing/ch.duartesantos.opengym); it goes public once 12 testers have kept it for 14 days. The Wear OS watch app comes along as a beta, and its APK is on every GitHub release next to the phone APK. Garmin watches get the app from the Connect IQ Store (https://apps.garmin.com/apps/62e66310-66de-4bdd-8e40-5d2c0d853a08). Until Play is open to everyone, the signed APK is a direct download."}}, {"@type": "Question", "name": "Should I pick the mobile app or self-host?", "acceptedAnswer": {"@type": "Answer", "text": "To simply track your training: the mobile app. For data on your own hardware, synced across devices, with profiles for the people you train with: self-host with Docker. The backup file migrates everything between the two, or pair the app to your server."}}, {"@type": "Question", "name": "What's on the openGym roadmap?", "acceptedAnswer": {"@type": "Answer", "text": "A release roughly every one to two weeks. v1.4.5 brought the watch redesign on the Apple Watch, Wear OS and Garmin (now in the Connect IQ Store) with one rest timer shared by phone and watch, circuits and EMOM, a live widget, a Coach that acts, trainers and gyms, OIDC sign-in, Strava and MCP over HTTPS. v1.4.6 is about Google Play for everyone (it is in closed testing), F-Droid, the Wear OS app out of beta, marking sets from the watch and routine folders. After that, in rough order: the rest of the progression engine, a free on-device Coach, and database storage. The full plan is in ROADMAP.md on GitHub."}}, {"@type": "Question", "name": "Was openGym written with AI?", "acceptedAnswer": {"@type": "Answer", "text": "openGym is developed with Claude Code, Anthropic's coding agent; a large share of the code, tests and docs is drafted that way, and every change is reviewed, tested and released by the maintainer. The app itself calls no AI service unless an admin switches on the optional AI coach."}}, {"@type": "Question", "name": "Where does the exercise database come from?", "acceptedAnswer": {"@type": "Answer", "text": "The exercise text lives in openGym's own catalogue in the repository, open to fixes and translations by pull request; the oldest entries came from ExerciseDB under MIT. The pictures and animations are licensed from Gym visual for use in openGym only and ship with it at 180 px. Reusing them anywhere else needs your own licence from gymvisual.com."}}, {"@type": "Question", "name": "What does the AGPL license mean for me?", "acceptedAnswer": {"@type": "Answer", "text": "You can self-host, use, modify and share openGym freely. Only if you run a modified version as a network service must you offer that version's source under the same license. Using or self-hosting it unmodified obliges you to nothing."}}]}
+{"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "Is openGym really free?", "acceptedAnswer": {"@type": "Answer", "text": "Yes — free as in cost and as in freedom (AGPL-3.0). No pro tier, no locked features, no ads, and the license keeps every fork open source too."}}, {"@type": "Question", "name": "Is openGym in the App Store and on Google Play?", "acceptedAnswer": {"@type": "Answer", "text": "No. openGym is one web app for every screen: open it in the phone's browser and add it to the home screen."}}, {"@type": "Question", "name": "What's on the openGym roadmap?", "acceptedAnswer": {"@type": "Answer", "text": "The rest of the progression engine and database storage, with dates that are honest guesses. The full plan is in ROADMAP.md."}}, {"@type": "Question", "name": "Was openGym written with AI?", "acceptedAnswer": {"@type": "Answer", "text": "openGym is developed with Claude Code, Anthropic's coding agent; a large share of the code, tests and docs is drafted that way, and every change is reviewed, tested and released by the maintainer. The app itself calls no AI service unless an admin switches on the optional AI coach."}}, {"@type": "Question", "name": "Where does the exercise database come from?", "acceptedAnswer": {"@type": "Answer", "text": "The exercise text lives in openGym's own catalogue in the repository, open to fixes and translations by pull request; the oldest entries came from ExerciseDB under MIT. The pictures and animations are licensed from Gym visual for use in openGym only and ship with it at 180 px. Reusing them anywhere else needs your own licence from gymvisual.com."}}, {"@type": "Question", "name": "What does the AGPL license mean for me?", "acceptedAnswer": {"@type": "Answer", "text": "You can self-host, use, modify and share openGym freely. Only if you run a modified version as a network service must you offer that version's source under the same license. Using or self-hosting it unmodified obliges you to nothing."}}]}
 </script>
 </head>
 <body class="topnav ref-page">
@@ -94,7 +94,7 @@
   </div>
   <p class="side-label">On this page</p>
   <div class="side-group">
-    <a class="side-link" href="#flavors"><b>Which openGym? The three flavors</b></a>
+    <a class="side-link" href="#flavors"><b>Which openGym? One web app</b></a>
   </div>
   <div class="side-group">
     <a class="side-link" href="#android"><b>Install on Android</b></a>
@@ -136,15 +136,11 @@
     </div>
   </div>
   <div class="side-group">
-    <a class="side-link" href="#mobile-server"><b>Connecting the mobile app to your server</b></a>
-  </div>
-  <div class="side-group">
     <a class="side-link" href="#coach"><b>Let an AI coach write your plan</b></a>
     <div class="side-subs">
       <a class="side-sub" href="#coach-how">How it works</a>
       <a class="side-sub" href="#coach-providers">Providers</a>
       <a class="side-sub" href="#coach-local">Run it fully local — no cloud, no cost</a>
-      <a class="side-sub" href="#coach-phone">On the phone</a>
       <a class="side-sub" href="#coach-privacy">Privacy and limits</a>
     </div>
   </div>
@@ -193,8 +189,7 @@
       <a class="side-sub" href="#what-is-guest-mode-and-can-i-turn-it-off">What is guest mode, and can I turn it off?</a>
       <a class="side-sub" href="#the-ai-coach-doesn-t-show-up-on-my-server">The AI Coach doesn't show up on my server.</a>
       <a class="side-sub" href="#how-do-i-serve-it-under-gym-with-nginx">How do I serve it under /gym with nginx?</a>
-      <a class="side-sub" href="#can-i-move-my-data-from-the-phone-app-to-my-serv">Can I move my data from the phone app to my server?</a>
-      <a class="side-sub" href="#mobile-app-or-self-hosted-which-one-should-i-pic">Mobile app or self-hosted — which one should I pick?</a>
+      <a class="side-sub" href="#can-i-move-my-data-from-the-phone-app-to-my-serv">Can I move my data from the former phone app to my server?</a>
       <a class="side-sub" href="#what-s-on-the-roadmap">What's on the roadmap?</a>
       <a class="side-sub" href="#was-opengym-written-with-ai">Was openGym written with AI?</a>
       <a class="side-sub" href="#where-does-the-exercise-database-come-from">Where does the exercise database come from?</a>
@@ -212,15 +207,14 @@
 
 <main id="main" class="wrap ref">
 <nav class="ref-toc" aria-label="On this page">
-  <div class="ref-toc-group"><a class="ref-toc-a" href="#flavors">Which openGym? The three flavors</a></div>
+  <div class="ref-toc-group"><a class="ref-toc-a" href="#flavors">Which openGym? One web app</a></div>
   <div class="ref-toc-group"><a class="ref-toc-a" href="#android">Install on Android</a></div>
   <div class="ref-toc-group"><a class="ref-toc-a" href="#iphone">Use on iPhone</a></div>
   <div class="ref-toc-group"><a class="ref-toc-a" href="#features">The app, feature by feature</a><div class="ref-toc-subs"><a class="ref-toc-a ref-toc-sub" href="#f-home">Home &amp; the weekly plan</a><a class="ref-toc-a ref-toc-sub" href="#f-plan">Routines &amp; the plan builder</a><a class="ref-toc-a ref-toc-sub" href="#f-prog">Progression — weights that follow a rule</a><a class="ref-toc-a ref-toc-sub" href="#f-workout">Running a workout</a><a class="ref-toc-a ref-toc-sub" href="#f-stats">Statistics</a><a class="ref-toc-a ref-toc-sub" href="#f-looks">Looks, languages &amp; little things</a></div></div>
   <div class="ref-toc-group"><a class="ref-toc-a" href="#selfhost">Self-host with Docker</a><div class="ref-toc-subs"><a class="ref-toc-a ref-toc-sub" href="#sh-passkey">The passkey rule (read this before opening a port)</a><a class="ref-toc-a ref-toc-sub" href="#sh-https">HTTPS on your own domain</a><a class="ref-toc-a ref-toc-sub" href="#sh-notify">Notifications</a><a class="ref-toc-a ref-toc-sub" href="#sh-sync">Sync between devices</a><a class="ref-toc-a ref-toc-sub" href="#sh-stack">Fitting it into an existing stack</a><a class="ref-toc-a ref-toc-sub" href="#sh-nas">On a NAS (Synology, QNAP, Unraid, TrueNAS)</a><a class="ref-toc-a ref-toc-sub" href="#sh-update">Updating</a></div></div>
   <div class="ref-toc-group"><a class="ref-toc-a" href="#env">Every setting</a></div>
   <div class="ref-toc-group"><a class="ref-toc-a" href="#admin">Multiple users, admin &amp; the activity log</a><div class="ref-toc-subs"><a class="ref-toc-a ref-toc-sub" href="#admin-signin">Signing in: passkeys, more devices, passwords</a><a class="ref-toc-a ref-toc-sub" href="#admin-log">The activity log</a></div></div>
-  <div class="ref-toc-group"><a class="ref-toc-a" href="#mobile-server">Connecting the mobile app to your server</a></div>
-  <div class="ref-toc-group"><a class="ref-toc-a" href="#coach">Let an AI coach write your plan</a><div class="ref-toc-subs"><a class="ref-toc-a ref-toc-sub" href="#coach-how">How it works</a><a class="ref-toc-a ref-toc-sub" href="#coach-providers">Providers</a><a class="ref-toc-a ref-toc-sub" href="#coach-local">Run it fully local — no cloud, no cost</a><a class="ref-toc-a ref-toc-sub" href="#coach-phone">On the phone</a><a class="ref-toc-a ref-toc-sub" href="#coach-privacy">Privacy and limits</a></div></div>
+  <div class="ref-toc-group"><a class="ref-toc-a" href="#coach">Let an AI coach write your plan</a><div class="ref-toc-subs"><a class="ref-toc-a ref-toc-sub" href="#coach-how">How it works</a><a class="ref-toc-a ref-toc-sub" href="#coach-providers">Providers</a><a class="ref-toc-a ref-toc-sub" href="#coach-local">Run it fully local — no cloud, no cost</a><a class="ref-toc-a ref-toc-sub" href="#coach-privacy">Privacy and limits</a></div></div>
   <div class="ref-toc-group"><a class="ref-toc-a" href="#mcp">Ask an AI about your training (MCP)</a></div>
   <div class="ref-toc-group"><a class="ref-toc-a" href="#import">Import your training history</a><div class="ref-toc-subs"><a class="ref-toc-a ref-toc-sub" href="#imp-hevy">Hevy, directly over the API</a><a class="ref-toc-a ref-toc-sub" href="#imp-csv">Rolling your own CSV</a><a class="ref-toc-a ref-toc-sub" href="#imp-plans">Importing plans</a></div></div>
   <div class="ref-toc-group"><a class="ref-toc-a" href="#backup">Backups &amp; your data</a><div class="ref-toc-subs"><a class="ref-toc-a ref-toc-sub" href="#per-user">Per user</a><a class="ref-toc-a ref-toc-sub" href="#per-instance-self-hosted">Per instance (self-hosted)</a></div></div>
@@ -228,7 +222,7 @@
   <div class="ref-toc-group"><a class="ref-toc-a" href="#build">Build it yourself</a></div>
   <div class="ref-toc-group"><a class="ref-toc-a" href="#troubleshoot">Troubleshooting</a><div class="ref-toc-subs"><a class="ref-toc-a ref-toc-sub" href="#tr-passkey">Passkeys fail even though the config looks right</a><a class="ref-toc-a ref-toc-sub" href="#tr-rest">Everything else</a></div></div>
   <div class="ref-toc-group"><a class="ref-toc-a" href="#privacy">Privacy — the complete list</a></div>
-  <div class="ref-toc-group"><a class="ref-toc-a" href="#faq">FAQ</a><div class="ref-toc-subs"><a class="ref-toc-a ref-toc-sub" href="#is-it-really-free">Is it really free?</a><a class="ref-toc-a ref-toc-sub" href="#is-it-in-the-app-store-and-on-google-play">Is it in the App Store and on Google Play?</a><a class="ref-toc-a ref-toc-sub" href="#how-do-i-use-it-on-my-iphone">How do I use it on my iPhone?</a><a class="ref-toc-a ref-toc-sub" href="#passkeys-don-t-work-on-plain-http-or-my-laptop-h">Passkeys don't work on plain http, or my laptop has no fingerprint reader.</a><a class="ref-toc-a ref-toc-sub" href="#can-i-use-a-password-instead-of-a-passkey">Can I use a password instead of a passkey?</a><a class="ref-toc-a ref-toc-sub" href="#what-is-guest-mode-and-can-i-turn-it-off">What is guest mode, and can I turn it off?</a><a class="ref-toc-a ref-toc-sub" href="#the-ai-coach-doesn-t-show-up-on-my-server">The AI Coach doesn't show up on my server.</a><a class="ref-toc-a ref-toc-sub" href="#how-do-i-serve-it-under-gym-with-nginx">How do I serve it under /gym with nginx?</a><a class="ref-toc-a ref-toc-sub" href="#can-i-move-my-data-from-the-phone-app-to-my-serv">Can I move my data from the phone app to my server?</a><a class="ref-toc-a ref-toc-sub" href="#mobile-app-or-self-hosted-which-one-should-i-pic">Mobile app or self-hosted — which one should I pick?</a><a class="ref-toc-a ref-toc-sub" href="#what-s-on-the-roadmap">What's on the roadmap?</a><a class="ref-toc-a ref-toc-sub" href="#was-opengym-written-with-ai">Was openGym written with AI?</a><a class="ref-toc-a ref-toc-sub" href="#where-does-the-exercise-database-come-from">Where does the exercise database come from?</a><a class="ref-toc-a ref-toc-sub" href="#what-does-the-agpl-mean-for-me">What does the AGPL mean for me?</a></div></div>
+  <div class="ref-toc-group"><a class="ref-toc-a" href="#faq">FAQ</a><div class="ref-toc-subs"><a class="ref-toc-a ref-toc-sub" href="#is-it-really-free">Is it really free?</a><a class="ref-toc-a ref-toc-sub" href="#is-it-in-the-app-store-and-on-google-play">Is it in the App Store and on Google Play?</a><a class="ref-toc-a ref-toc-sub" href="#how-do-i-use-it-on-my-iphone">How do I use it on my iPhone?</a><a class="ref-toc-a ref-toc-sub" href="#passkeys-don-t-work-on-plain-http-or-my-laptop-h">Passkeys don't work on plain http, or my laptop has no fingerprint reader.</a><a class="ref-toc-a ref-toc-sub" href="#can-i-use-a-password-instead-of-a-passkey">Can I use a password instead of a passkey?</a><a class="ref-toc-a ref-toc-sub" href="#what-is-guest-mode-and-can-i-turn-it-off">What is guest mode, and can I turn it off?</a><a class="ref-toc-a ref-toc-sub" href="#the-ai-coach-doesn-t-show-up-on-my-server">The AI Coach doesn't show up on my server.</a><a class="ref-toc-a ref-toc-sub" href="#how-do-i-serve-it-under-gym-with-nginx">How do I serve it under /gym with nginx?</a><a class="ref-toc-a ref-toc-sub" href="#can-i-move-my-data-from-the-phone-app-to-my-serv">Can I move my data from the former phone app to my server?</a><a class="ref-toc-a ref-toc-sub" href="#what-s-on-the-roadmap">What's on the roadmap?</a><a class="ref-toc-a ref-toc-sub" href="#was-opengym-written-with-ai">Was openGym written with AI?</a><a class="ref-toc-a ref-toc-sub" href="#where-does-the-exercise-database-come-from">Where does the exercise database come from?</a><a class="ref-toc-a ref-toc-sub" href="#what-does-the-agpl-mean-for-me">What does the AGPL mean for me?</a></div></div>
 </nav>
 <article class="ref-doc prose">
   <h1>Docs</h1>
@@ -248,71 +242,30 @@
     <a href="#build">Build it yourself</a>
     <a href="#faq">FAQ</a>
   </div>
-  <h2 id="flavors">Which openGym? The three flavors</h2>
-  <p>One codebase, three ways to run it. Everything below applies to all of them unless a
-     section says otherwise.</p>
+  <h2 id="flavors">Which openGym? One web app</h2>
+  <p>openGym is one web app for every screen: desktop, Android, iPhone and iPad. There is no
+     store app. Two ways to run it:</p>
   <table class="cfg">
-    <tr><td><b>Mobile app</b></td><td>The <a href="https://apps.apple.com/app/id6822275400" rel="noopener">App Store app</a> for iPhone (with the Apple Watch app) and the Android APK. No account, no server, no sync unless you want one: the phone <i>is</i> the account, data lives in the app's private storage, reminders are native notifications. Install and done, or <a href="#mobile-server">connect it to your server</a> later.</td></tr>
-    <tr><td><b>Self-hosted</b></td><td>Two Docker containers on your own machine. Adds passkey profiles, sync across devices, installable as a home-screen PWA, optional admin dashboard, web push notifications. The flavor for households and training groups.</td></tr>
+    <tr><td><b>Self-hosted</b></td><td>Two Docker containers on your own machine. Passkey profiles, sync across devices, installable on the home screen, optional admin dashboard, web push notifications. The flavor for households and training groups.</td></tr>
     <tr><td><b>Demo</b></td><td><a href="/demo/">The in-browser demo</a> — the real app seeded with example data, storing everything in your browser only. Useful to try before installing, and as a free plan editor (see <a href="#import">Import</a>).</td></tr>
   </table>
-  <p>You can start with the mobile app and move to a server later (or the other way round) —
-     the <a href="#backup">backup file</a> migrates everything, and the mobile app can also
-     <a href="#mobile-server">connect directly to your server</a>.</p>
+  <p>The <a href="#backup">backup file</a> moves everything between the two.</p>
 
   <h2 id="android">Install on Android</h2>
-  <p>There are three APKs, and they are the same app; only the exercise animations built in
-     differ. <b>Standard</b> has them at 180 px and stays small, <b>Plus</b> at 240 px,
-     <b>HD</b> at 360 px: sharper on big screens, heavier on your storage. Not sure? Take
-     Standard. Changed your mind later? Install another one on top: same signing key, your data
-     stays.</p>
-  <ol>
-    <li>Open <a href="/#download">the download</a> on your phone and tap <b>Standard</b>
-        (or <b>Plus</b> or <b>HD</b>).</li>
-    <li>Your browser will ask whether it may install apps. Allow it: that is how any app
-        from outside the Play Store gets installed (<i>sideloading</i>), and you can take the
-        permission back right after.</li>
-    <li>Open the downloaded <code>openGym-&lt;version&gt;.apk</code>, confirm, done. No account, no setup.</li>
-  </ol>
-  <div class="note">Google Play is in closed testing: <a href="https://groups.google.com/g/opengym-testers/about" rel="noopener">join the testers</a>,
-    then <a href="https://play.google.com/apps/testing/ch.duartesantos.opengym" rel="noopener">opt in</a>. Everyone else, the APK is the way in: it is
-    signed, updates install over the old version and keep your data.</div>
-  <p>Every release puts all three APKs on the
-     <a href="https://github.com/DuarteSantos8/openGym/releases" rel="noopener">GitHub release</a>
-     for that version, each with a <code>.sha256</code> checksum beside it. Got the file from
-     anywhere else? Check it against that checksum before installing.</p>
-  <p><b>Updates come to you:</b> when a newer release exists, Settings &rarr; About &amp; updates
-     shows "openGym vX available". One tap downloads the signed APK, checks its SHA-256 against
-     the published checksum and opens the installer (no checksum, no install; the first time
-     Android asks for the "install unknown apps" permission). Each APK updates to its own kind
-     (Standard to Standard, Plus to Plus, HD to HD), so nobody gets surprised by a download twice
-     the size. Everything is stored on the
-     phone itself; the animations are inside the app. The app goes online for one thing only:
-     when you open Settings &rarr; About &amp; updates, it looks at the public release list on
-     GitHub to see whether a newer version exists.</p>
-  <p>The app requests notification permission only when you switch the workout-day reminder
-     on, and declares <code>SCHEDULE_EXACT_ALARM</code> so reminders fire to the minute.
-     Reminders are scheduled per calendar date — a day you already trained, or rescheduled
-     away, stays quiet. The missed-workout nudge, when switched on, is scheduled the same way.</p>
+  <p>Open your openGym address in Chrome (or Edge, Samsung Internet, Firefox) and choose
+     <b>Install app</b> or <b>Add to Home screen</b> in the browser menu. It opens full screen with
+     its own icon, signs in with your passkey and syncs with your other devices.</p>
 
   <h2 id="iphone">Use on iPhone</h2>
-  <p>openGym has a native iPhone and iPad app, with an <b>Apple Watch</b> app, widgets, a Live
-     Activity and Apple Health. It is the same app as on Android: use it on its own or connect it
-     to your server.</p>
-  <ul>
-    <li><b>The App Store:</b> <a href="https://apps.apple.com/app/id6822275400" rel="noopener">get it here</a>,
-        in every App Store country. To try the next version early, the
-        <a href="https://testflight.apple.com/join/RKATb61k" rel="noopener">public TestFlight beta</a>
-        is the same app.</li>
-    <li><b>Self-host + home screen:</b> open your own openGym instance in Safari &rarr;
-        <b>Share</b> &rarr; <b>Add to Home Screen</b>. A full-screen app with its own icon,
-        passkey sign-in and sync.</li>
-    <li><b>Build it yourself</b> (a fork, say): open <code>frontend/ios</code> in Xcode with a free
-        Apple ID and run it on your phone (Apple expires that signature after 7 days). See
-        <a href="https://github.com/DuarteSantos8/openGym/blob/main/docs/MOBILE.md" rel="noopener">docs/MOBILE.md</a>.</li>
-    <li><b>Just looking?</b> Try the <a href="/demo/">in-browser demo</a>: the real app with
-        example data, no account and nothing to install.</li>
-  </ul>
+  <p>Open your openGym address (it has to be <code>https://</code>) in <b>Safari</b>, tap
+     <b>Share &rarr; Add to Home Screen</b>, open the new icon and sign in; Face ID makes the
+     passkey. It runs full screen, works offline and can send notifications from there. Just
+     looking? Try the <a href="/demo/">in-browser demo</a>: the real app with example data, no
+     account and nothing to install.</p>
+  <div class="note">The former App Store, Google Play and APK apps, and the Apple Watch, Wear OS,
+    Garmin and Zepp OS watch apps, are gone: openGym is one web app now. What they did that the web
+    does differently is in
+    <a href="https://github.com/DuarteSantos8/openGym/blob/main/docs/MOBILE.md" rel="noopener">docs/MOBILE.md</a>.</div>
 
   <h2 id="features">The app, feature by feature</h2>
   <p>What's actually inside, grouped the way you'll meet it. All of it ships in every flavor.</p>
@@ -436,13 +389,10 @@
     <li><b>Plates per set:</b> each set row can show the plates for its own weight, worked out
         from the plates you actually own.</li>
     <li><b>Pause the rest timer</b> &mdash; paused time does not count, and the alert moves with
-        it. On Android the countdown also sits in a notification, with Pause and &plusmn;15&nbsp;s,
-        and stays on time with the screen off.</li>
+        it.</li>
     <li><b>Animations are your call:</b> the demo for each exercise can be full size, small, or
         hidden entirely during a workout (Settings &rarr; Workout). Hidden collapses
-        the media instead of leaving a gap. Animations standing still on an iPhone? iOS pauses every
-        animated image while Settings &rarr; Accessibility &rarr; Motion &rarr; Auto-Play Animated Images is off,
-        in apps too. Turn it on and they play.</li>
+        the media instead of leaving a gap.</li>
     <li><b>The screen stays awake while you train</b> — on for as long as a workout runs,
         released the moment you finish, switchable off in Settings &rarr; Workout. (Needs HTTPS or
         localhost; iOS refuses the wake lock in Low Power Mode.)</li>
@@ -475,8 +425,7 @@
         — progression and 1RM are unaffected.</li>
     <li><b>See the timer end, not just hear it:</b> an opt-in screen flash when a rest or
         work timer finishes — for loud gyms and headphones.</li>
-    <li><b>Rest-timer push notifications</b> even with the app closed (self-hosted; the
-        mobile app uses native notifications).</li>
+    <li><b>Rest-timer push notifications</b> even with the app closed (self-hosted).</li>
   </ul>
 
   <h3 id="f-stats">Statistics</h3>
@@ -524,18 +473,8 @@
         get one nudge that evening, in the tone you picked: <i>Friendly</i>, <i>Guilt trip</i>
         (&ldquo;I miss you&rdquo;) or <i>Drill sergeant</i>. Rest days stay quiet, and after
         three missed days in a row it stops until your next workout.</li>
-    <li><b>Gym reminder</b> (phone app, off by default): add your gyms in Settings &rarr;
-        Reminders &rarr; Gym reminder, from where you stand or by searching the map (Apple Maps on
-        the iPhone, OpenStreetMap on Android), each with its own radius, text and on/off switch. Walk into one and the phone nudges you to hit Start: once a day at
-        most, never after you trained, never mid-workout, and only between the hours you pick if
-        you like. Your gyms stay on the phone (not on your server, not in backups). Android uses
-        the system's own proximity alerts, no Google services needed; it can be slow to notice
-        you arrived, so with openGym's battery use on <i>Unrestricted</i> a short GPS look near
-        the gym ("Quick arrival check") nudges you at the door instead. A workout you logged on
-        your laptop that the phone hasn't synced yet counts too: a paired phone asks your server
-        first.</li>
     <li><b>Settings that slide:</b> a settings page slides in from the right and back out, like
-        the iPhone's own Settings. On the iPhone a swipe from the left edge goes back.</li>
+        the iPhone's own Settings. On an iPhone a swipe from the left edge goes back.</li>
     <li><b>Installable PWA</b> (self-hosted): add it to your home screen from any browser and
         it opens full-screen with its own icon.</li>
   </ul>
@@ -574,8 +513,7 @@ curl http://localhost:8080/api/health      # {"ok":true,...}</code></pre>
      HTTPS, and the passkey prompt won't appear. To use openGym from your phone you need a
      real HTTPS hostname (below). Until then, LAN devices can still use <b>guest mode</b>
      (data stays in that browser), <a href="#admin-signin">password sign-in</a>
-     (<code>PASSWORD_LOGIN=1</code>) or the <a href="#mobile-server">mobile app's pairing
-     mode</a>. No fingerprint reader on your laptop is a different story and needs none of
+     (<code>PASSWORD_LOGIN=1</code>). No fingerprint reader on your laptop is a different story and needs none of
      that: a passkey can sit on your phone (scan the browser's QR code), in a password manager
      or on a security key.</p>
 
@@ -620,8 +558,7 @@ docker compose up -d   # restart alone does NOT re-read .env</code></pre>
      <code>VAPID_SUBJECT=mailto:you@example.com</code> if you'd rather push services could
      reach an inbox than your origin URL.</p>
   <p>Where it works: any desktop browser, Android Chrome, and on iOS only the app <b>added to
-     the Home Screen</b> (a Safari tab has no Web Push). The Android APK doesn't use Web Push —
-     its reminder is a local notification scheduled on the phone. A reminder that was due while
+     the Home Screen</b> (a Safari tab has no Web Push). A reminder that was due while
      the server was down or restarting is still sent up to 15 minutes late, once; the browser
      re-registers its subscription with the server on every signed-in start, so one the server
      lost heals itself; and a rest-timer alert belongs to the device that started the rest, so
@@ -784,32 +721,6 @@ ALLOW_GUEST=0              # remove "Continue without account"</code></pre>
      never appear — nothing they do touches the server. Clearing the log records the clear
      itself, and event ids keep counting, so a gap is always visible.</p>
 
-  <h2 id="mobile-server">Connecting the mobile app to your server</h2>
-  <p>The mobile app normally keeps everything on the phone. It can instead <b>connect to
-     your self-hosted instance</b> — your data then lives there, synced like the browser PWA.
-     Same app, not a different download; offered on first launch and under Settings → Account →
-     <b>Connect to my server</b>.</p>
-  <p>Passkeys can't work inside the app's WebView (it never runs at your real hostname), so
-     the device is <b>paired</b> instead:</p>
-  <ol>
-    <li>In a browser that's already signed in: Settings &rarr; Account &rarr; <b>Pair the mobile app</b>.
-        Confirm it's you (your passkey, or your password where password sign-in is on), and it
-        shows a one-time code, valid 5 minutes.</li>
-    <li>In the app: enter your server's address and that code. Done.</li>
-  </ol>
-  <p>Worth knowing: the pairing exchanges the code for a bearer token that is the same signed
-     value a session cookie carries — so <b>"sign out everywhere"</b> in the browser revokes
-     paired apps too. Use an <code>https://</code> address where you can. A plain
-     <code>http://</code> server on your home network works too if you type the address with
-     <code>http://</code> in front (the app reminds you it is not encrypted). Pairing fails while the browser works?
-     A reverse proxy or a login page in front of <code>/api/</code> is answering instead of
-     openGym; see <a href="https://github.com/DuarteSantos8/openGym/blob/main/docs/SELF_HOSTING.md#phone-app-and-cors" rel="noopener">Phone app and CORS</a>. A connected app keeps working without a network on the
-     last copy it synced — it shows an "Offline" line under the header and pushes your changes
-     as soon as the connection is back, same as the browser PWA. Settings → Account → <b>Disconnect</b> syncs one last
-     time, then drops the device cleanly back to local mode. (For the curious: it's
-     <code>POST /api/pair/create</code> + <code>/api/pair/redeem</code> in
-     <code>api/server.js</code>.)</p>
-
   <h2 id="coach">Let an AI coach write your plan</h2>
   <p>Separate from the read-only bridge above, openGym has an optional <b>AI Coach</b>. Answer a
      few questions — goal, days a week, session length, equipment, anything to work around — and
@@ -886,12 +797,6 @@ ALLOW_GUEST=0              # remove "Continue without account"</code></pre>
   </ul>
   <p>A GPU machine elsewhere on your LAN works the same way: run Ollama or LM Studio there and
      point the Base URL at it, e.g. <code>http://192.168.1.50:11434</code>.</p>
-
-  <h3 id="coach-phone">On the phone</h3>
-  <p><b>Settings → AI Coach</b> offers two ways in: pair the phone with your self-hosted
-     instance and the Coach runs there under the rules above, or bring your own API key and the
-     phone calls the provider directly — same allowlist, same validator, key in the platform's
-     secure storage, ten runs a day.</p>
 
   <h3 id="coach-privacy">Privacy and limits</h3>
   <p>Before anyone uses it, a consent screen lists exactly which categories of data leave the
@@ -976,8 +881,7 @@ Leg Day,Leg Press,2026-08-21,200,1</code></pre>
   <h2 id="backup">Backups &amp; your data</h2>
   <h3 id="per-user">Per user</h3>
   <p><b>Settings → Data &amp; backup → Export backup (JSON)</b> writes your entire log — plan, workouts,
-     weights, settings — into one file. On the mobile app it goes out through the share sheet
-     (Files, AirDrop, mail…); in the browser it downloads. <b>Import backup</b> restores it
+     weights, settings — into one file; the browser downloads it. <b>Import backup</b> restores it
      anywhere: another phone, your self-hosted instance, or a fresh install. That file is the
      whole point of openGym — your training log as a file <i>you</i> own.</p>
   <h3 id="per-instance-self-hosted">Per instance (self-hosted)</h3>
@@ -1009,11 +913,9 @@ Leg Day,Leg Press,2026-08-21,200,1</code></pre>
   </ul>
   <p>The training logic — progression rules, 1RM estimation, how a logged session is read
      back — lives in pure functions under <code>frontend/src/lib/</code> with tests next to
-     them; the MCP server and the mobile app import the very same functions. Every pull
+     them; the MCP server imports the very same functions. Every pull
      request runs the full suites (frontend, api, mcp) on GitHub Actions and builds and boots the
-     api images. A published release builds the amd64+arm64 images; the APKs and the iPhone app
-     are signed on the release machine, because the sharper animations inside them may never
-     sit in a CI run (licence). The GitLab mirror's CI builds images and SBOMs for its own
+     api images. A published release builds the amd64+arm64 images. The GitLab mirror's CI builds images and SBOMs for its own
      registry.</p>
   <p>openGym is developed with <a href="https://claude.com/claude-code" rel="noopener">Claude Code</a>,
      Anthropic's coding agent: a large share of the code, tests and documentation is drafted in
@@ -1033,13 +935,6 @@ Leg Day,Leg Press,2026-08-21,200,1</code></pre>
   <ul>
     <li><b>Web / self-host:</b> <code>docker compose up -d --build</code> builds the frontend
         inside the container — no local Node needed.</li>
-    <li><b>Android APK:</b> <code>npm run build:mobile</code> in <code>frontend/</code>, then
-        Gradle + <code>zipalign</code> + <code>apksigner</code> with your own keystore
-        (keep it — updates must carry the same signature). Step-by-step:
-        <a href="https://github.com/DuarteSantos8/openGym/blob/main/docs/MOBILE.md" rel="noopener">docs/MOBILE.md</a>.</li>
-    <li><b>iOS app:</b> the Capacitor project in <code>frontend/ios</code>: open it in Xcode,
-        set your (free) team, run it on your device. Same doc; how the App Store build is made
-        is in <a href="https://github.com/DuarteSantos8/openGym/blob/main/docs/APP_STORES.md" rel="noopener">docs/APP_STORES.md</a>.</li>
     <li><b>Development:</b> Node 20+; <code>npm test</code> in <code>frontend/</code>,
         <code>api/</code> and <code>mcp/</code> runs the suites. Contributions welcome —
         <a href="https://github.com/DuarteSantos8/openGym/blob/main/CONTRIBUTING.md" rel="noopener">CONTRIBUTING.md</a>.</li>
@@ -1068,7 +963,7 @@ Leg Day,Leg Press,2026-08-21,200,1</code></pre>
   </ol>
   <h3 id="tr-rest">Everything else</h3>
   <table class="cfg">
-    <tr><td>No passkey prompt on my phone</td><td>You're on <code>http://</code> or a bare IP. Passkeys need HTTPS or localhost — set up a domain, or use guest mode / the mobile app.</td></tr>
+    <tr><td>No passkey prompt on my phone</td><td>You're on <code>http://</code> or a bare IP. Passkeys need HTTPS or localhost — set up a domain, or use guest mode or password sign-in.</td></tr>
     <tr><td>"This server only takes changes made at ..."</td><td><code>ORIGIN</code> isn't the address in your browser. <code>docker compose logs api</code> shows a <code>refused cross-origin</code> line naming the <code>ORIGIN=</code> and <code>RP_ID=</code> to set; then <code>docker compose up -d</code>.</td></tr>
     <tr><td>Sign-in never works, only "Continue without account"</td><td>The <code>api</code> container isn't running or <code>web</code> can't reach it (<code>BACKEND</code>, <code>PORT</code>). As a guest nothing is saved on the server.</td></tr>
     <tr><td>"verification failed" on login</td><td><code>RP_ID</code>/<code>ORIGIN</code> don't match the address bar — see the checklist above, starting with what the server logged.</td></tr>
@@ -1090,12 +985,9 @@ Leg Day,Leg Press,2026-08-21,200,1</code></pre>
   <h2 id="privacy">Privacy — the complete list</h2>
   <ul>
     <li><b>The app collects nothing.</b> No telemetry, no analytics, no crash reporting, no
-        accounts on anyone else's server. The exercise media are inside the mobile app.
-        It goes online only for what you set up (your server, the coach, Health Connect, the gym
-        reminder's map and search, which ask Apple Maps on the iPhone and OpenStreetMap on
-        Android) and, in the
-        APK from this site, for GitHub's public release list when you open Settings → About (the
-        update check). The full policy: <a href="privacy.html">Privacy</a>. In the browser, a self-hosted instance talks only to your own server.</li>
+        accounts on anyone else's server. It goes online only for what you set up (your server,
+        the coach). The full policy: <a href="privacy.html">Privacy</a>. In the browser, a
+        self-hosted instance talks only to your own server.</li>
     <li><b>Passkey private keys never leave your device</b> — the server stores only public
         keys.</li>
     <li><b>The optional activity log</b> (self-hosted, admin feature) records sign-in events
@@ -1120,23 +1012,13 @@ Leg Day,Leg Press,2026-08-21,200,1</code></pre>
      <a href="https://github.com/sponsors/DuarteSantos8" rel="noopener">GitHub Sponsors</a>
      (the app has all three under Settings &rarr; About &amp; updates), though a star, a bug report or a pull request is worth just as much.</p>
   <h3 id="is-it-in-the-app-store-and-on-google-play">Is it in the App Store and on Google Play?</h3>
-  <p>The App Store: yes, since 23 October 2026, for iPhone and Apple Watch
-     (<a href="https://apps.apple.com/app/id6822275400" rel="noopener">link</a>). Google Play: in
-     closed testing since 3 November 2026 (<a href="https://groups.google.com/g/opengym-testers/about" rel="noopener">join the testers</a>,
-     then <a href="https://play.google.com/apps/testing/ch.duartesantos.opengym" rel="noopener">opt in</a>), public once 12 testers have kept it for 14 days.
-     The Wear OS watch app comes along as a beta, and its APK sits next to the phone APK on
-     every GitHub release. Garmin watches get the app from the
-     <a href="https://apps.garmin.com/apps/62e66310-66de-4bdd-8e40-5d2c0d853a08" rel="noopener">Connect IQ Store</a>.
-     Everyone else gets the
-     <a href="#android">signed APK</a>, and the same key signs both, so moving to Play later keeps
-     your data. The store apps are the same AGPL code, with nothing
-     collected and nothing to buy.</p>
+  <p>No. openGym is one web app for every screen: open it in the phone's browser and add it to the
+     home screen (<a href="#android">Android</a>, <a href="#iphone">iPhone</a>).</p>
   <h3 id="how-do-i-use-it-on-my-iphone">How do I use it on my iPhone?</h3>
-  <p>The easy way is the <a href="https://apps.apple.com/app/id6822275400" rel="noopener">App Store app</a>,
-     on its own or connected to your server. Or as a web app: open your openGym address (it has to be
-     <code>https://</code>) in <b>Safari</b>, tap <b>Share → Add to Home Screen</b>, open the new icon
-     and create your profile; Face ID makes the passkey. It runs full screen, works offline and can
-     send notifications from there. Just curious? The <a href="/demo/">demo</a> works in Safari too.</p>
+  <p>As a web app: open your openGym address (it has to be <code>https://</code>) in <b>Safari</b>,
+     tap <b>Share → Add to Home Screen</b>, open the new icon and sign in; Face ID makes the
+     passkey. It runs full screen, works offline and can send notifications from there. Just
+     curious? The <a href="/demo/">demo</a> works in Safari too.</p>
   <h3 id="passkeys-don-t-work-on-plain-http-or-my-laptop-h">Passkeys don't work on plain http, or my laptop has no fingerprint reader.</h3>
   <p>Browsers only do passkeys over HTTPS (and on <code>http://localhost</code>), so
      <code>http://ip:port</code> never gets a passkey prompt, whatever you set. Put HTTPS in
@@ -1171,26 +1053,14 @@ Leg Day,Leg Press,2026-08-21,200,1</code></pre>
      <code>BASE_PATH=/gym</code>, or nginx strips it and <code>BASE_PATH</code> stays empty;
      never both. <code>ORIGIN</code> has no path, and leave out <code>proxy_cookie_path</code>.
      A working config is under <a href="#sh-stack">Fitting it into an existing stack</a>.</p>
-  <h3 id="can-i-move-my-data-from-the-phone-app-to-my-serv">Can I move my data from the phone app to my server?</h3>
-  <p>Yes. Easiest: pair the app with the server (<a href="#mobile-server">how</a>) and answer
-     <b>Add them</b> when it asks about this device's workouts. Or export a backup in the app
-     (<b>Settings → Data &amp; backup → Export backup</b>) and import it on the server, signed in,
-     under <b>Settings → Data &amp; backup → Import backup</b>; it asks before replacing anything
-     the server has that the file doesn't.</p>
-  <h3 id="mobile-app-or-self-hosted-which-one-should-i-pic">Mobile app or self-hosted — which one should I pick?</h3>
-  <p>If you just want to track your training: the mobile app. If you want your data on your
-     own hardware, synced across devices, with profiles for the people you train with:
-     self-host. You can start with the app and move to a server later — the backup file
-     migrates everything, or <a href="#mobile-server">pair the app to your server</a> and
-     keep using it.</p>
+  <h3 id="can-i-move-my-data-from-the-phone-app-to-my-serv">Can I move my data from the former phone app to my server?</h3>
+  <p>Yes: export a backup in the old app (<b>Settings → Data &amp; backup → Export backup</b>) and
+     import it on the server, signed in, under <b>Settings → Data &amp; backup → Import backup</b>;
+     it asks before replacing anything the server has that the file doesn't.</p>
   <h3 id="what-s-on-the-roadmap">What's on the roadmap?</h3>
-  <p>A release roughly every one to two weeks. v1.4.5 brought the watch redesign on the Apple
-     Watch, Wear OS and Garmin (now in the Connect IQ Store) with one rest timer shared by phone
-     and watch, circuits and EMOM, a live widget, a Coach that acts, trainers and gyms, OIDC
-     sign-in, Strava, and MCP over HTTPS. v1.4.6 is about Google Play for everyone (it is in
-     closed testing), F-Droid, the Wear OS app out of beta, marking sets from the watch and
-     routine folders. After that, in rough order and with dates that are honest guesses: the rest
-     of the progression engine, a free Coach that runs on the phone, and database storage.
+  <p>openGym is now one web app for every screen; the store apps and watch apps are gone. Next, in
+     rough order and with dates that are honest guesses: the rest of the progression engine and
+     database storage.
      The full plan is in
      <a href="https://github.com/DuarteSantos8/openGym/blob/main/ROADMAP.md" rel="noopener">ROADMAP.md</a>;
      ideas and pull requests welcome.</p>

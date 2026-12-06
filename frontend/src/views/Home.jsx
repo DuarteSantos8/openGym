@@ -42,6 +42,42 @@ import { FastingLine } from '../components/SisterApps.jsx'
 import { ChallengesCard } from '../components/Challenges.jsx'
 import BodyFocus from '../components/BodyFocus.jsx'
 import { isOn } from '../lib/modules.js'
+import { dailyTotals, diaryDays } from '../lib/nutrition/diary.js'
+import { localDay } from '../lib/nutrition/entry.js'
+import { formatNutrition } from '../lib/nutrition/format.js'
+
+// FE-5: the beginner-path reminder's dismissal is local to this device (like the tour and the
+// live-widget switch), never synced: it is a hint about this screen, not a fact about the profile.
+const BEGINNER_DISMISS_KEY = 'gym_beginner_dismissed'
+const beginnerDismissed = () => { try { return localStorage.getItem(BEGINNER_DISMISS_KEY) === '1' } catch { return false } }
+
+// FE-5: nutrition gets a real Today card (module opt-in). Today's kcal/protein when anything is
+// logged, otherwise one line and a way straight to the diary. The whole card opens the diary; the
+// Log food button is a sibling above the tap cover (card dismiss pass), never a button in a button.
+function NutritionHomeCard({ S, nav }) {
+  const day = localDay()
+  const count = (diaryDays(S)[day] || []).length
+  const hasFood = count > 0
+  const totals = hasFood ? dailyTotals(S, day) : null
+  // A nutrient no entry recorded is unknown, not zero: '–' when none recorded it, and the diary's
+  // own "{0} entries unknown" note when only some did (DiarySummary.jsx).
+  const metric = (label, { value, unknown }) => <MetricCard label={label} value={unknown >= count ? null : formatNutrition(value)}>
+    {unknown > 0 && unknown < count && <span className="muted small">{tn('{0} entry unknown', '{0} entries unknown', unknown)}</span>}
+  </MetricCard>
+  return <div className="card tap-host nutrition-card">
+    <CardHead icon="list" tint="var(--orange)" title={t('Nutrition diary')}
+      open={{ onClick: () => nav('/nutrition') }}
+      action={hasFood
+        ? <Icon name="chevronRight" className="chev" />
+        : <Button size="sm" icon="plus" onClick={() => nav('/nutrition')}>{t('Log food')}</Button>} />
+    {hasFood
+      ? <div className="nutrition-today">
+          {metric(t('Energy (kcal)'), totals.energyKcal)}
+          {metric(t('Protein (g)'), totals.proteinG)}
+        </div>
+      : <div className="muted small card-head-indent">{t('No food logged for this day.')}</div>}
+  </div>
+}
 
 // Home = what to do now + a quick glance. Deep charts & history live in Stats.
 export default function Home() {
@@ -51,6 +87,9 @@ export default function Home() {
   // The banner switched off and the sync stuck: a dot on the gear (Settings → Show connection status).
   const trouble = useConnectionTrouble()
   const [weekOffset, setWeekOffset] = useState(0)
+  // FE-5: the compact beginner-path card, once a routine exists. Dismissal is device-local.
+  const [beginnerHidden, setBeginnerHidden] = useState(beginnerDismissed)
+  const dismissBeginner = () => { try { localStorage.setItem(BEGINNER_DISMISS_KEY, '1') } catch { /* private mode: not remembered */ } setBeginnerHidden(true) }
 
   const today = new Date()
   // A weekday can hold several routines. `todayRoutines` is the whole day; `routine` is the
@@ -142,7 +181,7 @@ export default function Home() {
   const splitDay = apartSessions.length > 1
 
   return <div className="narrow iv-home">
-    {isOn(S, 'nutrition') && <button className="card btn" style={{ width: '100%', minHeight: 44, textAlign: 'start' }} onClick={() => nav('/nutrition')}>{t('Nutrition diary')}</button>}
+    {isOn(S, 'nutrition') && <NutritionHomeCard S={S} nav={nav} />}
     <div className="hdr">
       <SeasonDeco spot="header-bats" />
       {/* The page's own name, as the tab bar and the sidebar call it: the brand is already in the
@@ -249,6 +288,19 @@ export default function Home() {
         <div style={{ height: 8 }} /><Button icon="clipboard" onClick={starterPlanSheet}>{t('Load starter plan')}</Button>
         <div style={{ height: 8 }} /><Button onClick={() => nav('/plan')}>{t('Build my own plan')}</Button>
         <div style={{ height: 8 }} /><Button variant="ghost" icon="lightbulb" onClick={() => nav('/learn')}>{t('Learn the basics')}</Button>
+      </div>
+    )}
+
+    {/* FE-5: once a routine exists the welcome card above is gone, but the beginner path stays
+        reachable as a compact, dismissible reminder instead of vanishing. Dismissal is device-local. */}
+    {S.routines.length > 0 && !S.active && !beginnerHidden && (
+      <div className="card beginner-card">
+        <CardHead icon="sparkles" title={t('New to lifting')}
+          action={<button type="button" className="iconbtn" aria-label={t('Dismiss')} onClick={dismissBeginner}><Icon name="xmark" /></button>} />
+        <div className="beginner-actions">
+          <Button size="sm" variant="tinted" icon="sparkles" data-start="quiz-compact" onClick={() => nav('/start')}>{t('Find my plan')}</Button>
+          <Button size="sm" variant="ghost" icon="lightbulb" onClick={() => nav('/learn')}>{t('Learn the basics')}</Button>
+        </div>
       </div>
     )}
 

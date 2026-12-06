@@ -58,7 +58,7 @@ test('unknown future rows stay opaque and read-only with unknown totals', async 
   useStore.setState({ S: { ...useStore.getState().S, nutritionEntries: [future] } })
   await render(<Nutrition />)
   expect(host.textContent).toContain('Unsupported entry')
-  expect(host.textContent).toContain('1 entries unknown')
+  expect(host.textContent).toContain('1 entry unknown')
   expect(host.textContent).not.toContain('999')
   expect([...host.querySelectorAll('button')].some(b => b.textContent === 'Edit')).toBe(false)
   expect(useStore.getState().S.nutritionEntries[0]).toEqual(future)

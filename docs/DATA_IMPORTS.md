@@ -163,7 +163,7 @@ On the **Plan** screen, tap the share icon:
 An export always contains every routine. To share only some of them, import the file into the
 [demo](https://opengym.ch/demo/), delete what you don't want, and export again. The
 demo keeps everything in your browser; nothing is uploaded. The same trick works for building a plan
-on a computer and then importing it into the phone app.
+on a computer and then importing it on your phone.
 
 Writing a plan file by hand is possible but fiddly, because the exercise ids have to match the
 library.
@@ -173,9 +173,6 @@ library.
 - **Export backup (JSON)** saves your whole profile as one file. **Export with photos & videos
   (.zip)** includes your media as well.
 - **Import backup** restores such a file and *replaces* everything currently in the app.
-- **Auto-backup on changes** (phone app only) saves a dated copy to `Documents/openGym` after each
-  workout or routine edit and keeps the newest 14. Point a sync app at that folder to get them off
-  the phone, or, on Android, choose the sync app's own folder under Settings → Data & backup → **Backup folder**.
 
 If you host openGym yourself, backing up the `./data` folder covers every profile at once; see
 [backups](SELF_HOSTING.md#6-backups).

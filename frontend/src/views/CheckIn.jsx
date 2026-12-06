@@ -8,7 +8,7 @@ import { nameIn, said } from '../lib/a11y-name.js'
 import { canRenderFmt, normalizeFmt } from '../lib/qr.js'
 import { encodeBars } from '../lib/barcode.js'
 import { TYPED_FMTS, checkTyped, hasCheckDigit } from '../lib/checkin-typed.js'
-import { scanCode, importCodeFromImage, webScanner, MODULE_MISSING } from '../lib/scan.js'
+import { importCodeFromImage } from '../lib/scan.js'
 import Icon from '../components/Icon.jsx'
 import QrCanvas from '../components/QrCanvas.jsx'
 import CameraScan from '../components/CameraScan.jsx'
@@ -233,18 +233,7 @@ function CardSheet({ close, card }) {
         closeCam()
         take(code)
       }} />)
-    if (await webScanner()) { camera(); return }
-    setBusy(true)
-    try {
-      const code = await scanCode()
-      if (!code) return                       // user backed out
-      take(code)
-    } catch (e) {
-      // Google's scanner isn't on this phone yet (a Play services download): our own camera instead.
-      if (e && e.message === MODULE_MISSING) { camera(); return }
-      toast(scanErrorMessage(e))
-      setFailed(true)
-    } finally { setBusy(false) }
+    camera()
   }
 
   const onFile = async ev => {
@@ -338,10 +327,3 @@ function TypedCode({ initialFmt, onUse, onCancel }) {
   </div>
 }
 
-// Map the thrown reasons from lib/scan.js to something a person can act on.
-function scanErrorMessage(e) {
-  const m = String(e && e.message)
-  if (m === 'permission-denied') return t('Camera permission is needed to scan. Enable it in Settings.')
-  if (m === 'unsupported') return t('Scanning is not available on this device.')
-  return t('Could not start the scanner')
-}

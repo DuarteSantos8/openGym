@@ -13,42 +13,27 @@ No, there are three ways to use it:
 
 - **Try it:** the [online demo](https://opengym.ch/demo/) runs entirely in your
   browser with example data.
-- **Phone only:** the Android app needs no server and no account; everything stays on the phone.
-  See [MOBILE.md](MOBILE.md).
+- **Guest mode:** where an instance allows guests, use it in a browser without signing in;
+  everything stays in that browser.
 - **Your own instance:** `docker compose up` on any machine with Docker gives you sync between
   devices and profiles for friends and family. See [SELF_HOSTING.md](SELF_HOSTING.md).
 
-### Is there an iPhone app?
+### Is there an iPhone or Android app?
 
-Yes: [openGym is in the App Store](https://apps.apple.com/app/id6822275400), for iPhone and Apple
-Watch, in every App Store country. It works on the phone alone or connected to your own server.
-You can also add a self-hosted openGym to your home screen from Safari (a full PWA that works
-offline), or build the app onto your own phone with Xcode; both are in [MOBILE.md](MOBILE.md).
-
-### Is it on Google Play?
-
-In closed testing since November 2026: Google wants 12 testers for 14 days before it lets everyone
-in. Join the [tester group](https://groups.google.com/g/opengym-testers/about), then
-[opt in](https://play.google.com/apps/testing/ch.duartesantos.opengym). Until it is public the signed
-APK is the way to go. It's published with a `.sha256` next to every release, comes in three sizes
-(Standard, Plus, HD) and updates itself, plus openGym Offline, a build with no internet permission at
-all. Get it from the [latest release](https://github.com/DuarteSantos8/openGym/releases/latest) or
-[opengym.ch](https://opengym.ch).
+openGym is one web app for every screen, with no store app. On an iPhone, iPad or Android phone,
+open your openGym address in the browser and add it to the home screen: it then opens full screen
+with its own icon. [MOBILE.md](MOBILE.md) has the steps, and lists what the former phone apps did
+that the web does differently.
 
 ### Which watches work?
 
-Three, with one design: the Apple Watch (it comes with the App Store app), Wear OS watches (the
-Play test, or `openGym-Wear-X.Y.Z.apk` from the GitHub release next to the phone APK, see
-[WEAR_OS.md](WEAR_OS.md)) and Garmin watches (the
-[Connect IQ Store](https://apps.garmin.com/apps/62e66310-66de-4bdd-8e40-5d2c0d853a08), with openGym
-1.4.5 or later on the phone, see [GARMIN.md](GARMIN.md)). The phone runs the workout and the watch
-follows it. The F-Droid build and openGym Offline have no watch link.
+None at the moment. The Apple Watch, Wear OS, Garmin and Zepp OS apps went with the phone apps
+([ADR 0016](next/adr/0016-universal-web-app.md)).
 
 ### Where is my data?
 
 On a self-hosted instance, in the `./data` folder next to `docker-compose.yml`: one JSON file per
-profile plus the account list. Back up that folder and you've backed up everything. In the phone app
-it's in the app's private storage. In guest mode it's only in that browser. You can export
+profile plus the account list. Back up that folder and you've backed up everything. In guest mode it's only in that browser. You can export
 everything as one file at any time under **Settings → Data & backup**.
 
 ### Does the app send anything anywhere?

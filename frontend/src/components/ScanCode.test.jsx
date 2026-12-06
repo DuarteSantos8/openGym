@@ -4,7 +4,7 @@
 // one that cannot be fetched offers the website instead, at an address no app filter claims.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-const m = vi.hoisted(() => ({ toasts: [], imports: [], confirms: [], routine: [], tags: [], opened: [], web: true, scanned: null, sheets: [] }))
+const m = vi.hoisted(() => ({ toasts: [], imports: [], confirms: [], routine: [], tags: [], opened: [], sheets: [] }))
 
 vi.mock('../store/useStore.js', () => {
   const useStore = sel => sel({ S: { unit: 'kg' } })
@@ -20,7 +20,6 @@ vi.mock('../store/useUI.js', () => {
 vi.mock('../sheets.jsx', () => ({ planImportSheet: b => m.imports.push(b), confirmSheet: o => m.confirms.push(o) }))
 vi.mock('./RoutineShare.jsx', () => ({ openRoutinePayload: async p => { m.routine.push(p); return true } }))
 vi.mock('./Nfc.jsx', () => ({ handleTagLink: u => { m.tags.push(u); return true } }))
-vi.mock('../lib/scan.js', () => ({ MODULE_MISSING: 'module-missing', webScanner: async () => m.web, scanCode: async () => { if (m.scanned instanceof Error) throw m.scanned; return m.scanned } }))
 vi.mock('../lib/routine-library.js', () => ({ indexUrl: () => 'https://opengym.ch/routines/index.json', communityEntries: async () => [{ url: 'https://opengym.ch/routines/bar-and-floor/', author: 'Ana' }] }))
 
 import { handleScannedText, scanQrCode } from './ScanCode.jsx'
@@ -31,7 +30,7 @@ const plan = { opengym_plan: 1, name: 'Bar and floor', unit: 'kg', week: { 1: ['
 const ok = body => async () => ({ ok: true, status: 200, text: async () => JSON.stringify(body) })
 
 beforeEach(() => {
-  Object.assign(m, { toasts: [], imports: [], confirms: [], routine: [], tags: [], opened: [], web: true, scanned: null, sheets: [] })
+  Object.assign(m, { toasts: [], imports: [], confirms: [], routine: [], tags: [], opened: [], sheets: [] })
   _resetLibraryLinksForTests()
   vi.spyOn(window, 'open').mockImplementation(url => { m.opened.push(url); return null })
 })
@@ -62,7 +61,7 @@ describe('a scanned code goes to its handler', () => {
     expect(m.imports[0]).toMatchObject({ name: 'Bar and floor', routineCount: 1, from: 'Ana' })
   })
 
-  it('the web and F-Droid way: the browser camera sheet, then the same routing', async () => {
+  it('the browser camera sheet, then the same routing', async () => {
     await scanQrCode()
     expect(m.sheets).toHaveLength(1)
     const el = m.sheets[0](() => {})
@@ -71,23 +70,6 @@ describe('a scanned code goes to its handler', () => {
     expect(m.routine).toEqual(['1.j.e30'])
   })
 
-  it('the phone apps: ML Kit’s scanner, and a back-out does nothing', async () => {
-    m.web = false
-    m.scanned = { value: 'opengym.ch/nfc?ex=0025', fmt: 'qrcode' }
-    await scanQrCode()
-    expect(m.tags).toEqual(['https://opengym.ch/nfc?ex=0025'])
-    m.scanned = null
-    await scanQrCode()
-    expect(m.toasts).toEqual([])
-  })
-
-  it('the phone apps without Google\'s scanner module yet: the browser camera sheet, no dead tap (QA66)', async () => {
-    m.web = false
-    m.scanned = new Error('module-missing')
-    await scanQrCode()
-    expect(m.toasts).toEqual([])
-    expect(m.sheets).toHaveLength(1)
-  })
 })
 
 describe('opening a library link', () => {

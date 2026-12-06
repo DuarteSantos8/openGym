@@ -1,29 +1,3 @@
-// The animation packs on this device (store apps only): what is installed, what is downloading,
-// and the person's choice of quality. The rules are lib/anim-quality.js; this is the state around
-// them and the bridge to the native AnimationPacks plugin:
-//
-//   available()                              → { available, testflight, packs? }   iOS 26+ with Apple-hosted packs;
-//                                              Android (Play build): `packs`, the ids this build has
-//   status({ packId, probe })                → { state: 'ready'|'none', bytes?, base? }
-//   info({ packId })                         → { downloadSize? } what the download costs, from Apple
-//   diagnose({ packId, probe })              → what the native side knows, for the details row
-//   download({ packId, wifiOnly, probe })    → resolves once installed; 'progress' events
-//                                              { packId, fraction }; rejects with a code:
-//                                              'needs-wifi', 'unavailable', 'cancelled', 'failed'
-//   remove({ packId })
-//   localPath({ packId, probe })             → { base } (older native sides: { path })
-//
-// A pack's files are read from `base` + '/<drawing>.webp'. On iOS that is opengym-pack://<packId>,
-// which the app answers from Background Assets itself: a downloaded pack is not a folder a page
-// could be pointed at (build 30: "downloaded, 0.1 MB", no new animations). `probe` is one drawing
-// the pack holds, the native side's test that the pack can really be read.
-// iOS: ios/App/App/AnimationPacksPlugin.swift. Android answers
-// "unavailable" until Play Asset Delivery comes (and the sideloaded APK never has packs).
-//
-// The choice is this device's, not the profile's: kept in localStorage, never in S, so it never
-// syncs. Packs are downloaded per device, and a phone and an iPad want different sizes; the
-// profile, its workouts and its history are not touched by any of this.
-import { MOBILE } from './mobile.js'
 import { EXIDX } from './exercises.js'
 import { PACK_QUALITIES, FIGURES, packId, packDrawingId, readChoice, wantedPack, packQualities, parsePackId, DEFAULT_CHOICE } from './anim-quality.js'
 
@@ -79,9 +53,7 @@ export const installedBases = (s = state) =>
 // a native call that never settles, so a promise resolved with the bare proxy hangs (#42).
 let pluginP = null
 const packsPlugin = () => pluginP || (pluginP = (async () => {
-  if (!MOBILE) return null
-  const { registerPlugin, Capacitor } = await import('@capacitor/core')
-  return { Packs: registerPlugin('AnimationPacks'), toUrl: p => Capacitor.convertFileSrc(p) }
+  return null
 })().catch(() => null))
 
 async function readPack(p, id) {

@@ -11,9 +11,8 @@ import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
-const mocks = vi.hoisted(() => ({ MOBILE: false, coachLocal: null }))
+const mocks = vi.hoisted(() => ({ coachLocal: null }))
 vi.mock('./demo.js', () => ({ DEMO: false, DEMO_SEEDED: 'gym_demo_seeded_v1', REPO: '' }))
-vi.mock('./mobile.js', () => ({ get MOBILE() { return mocks.MOBILE } }))
 vi.mock('./api.js', () => ({ api: vi.fn() }))
 vi.mock('../store/useStore.js', () => ({ useStore: { getState: () => ({ S: {}, coachLocal: mocks.coachLocal }) } }))
 vi.mock('../store/useUI.js', () => ({ useUI: { getState: () => ({ toast: vi.fn() }) } }))
@@ -32,7 +31,6 @@ const LINES = Object.entries(EN).flatMap(([name, lines]) => Object.keys(lines).m
 
 afterEach(async () => {
   await setLang('en')
-  mocks.MOBILE = false
   mocks.coachLocal = null
 })
 
@@ -76,15 +74,6 @@ describe('a language picked after coach-api.js loaded', () => {
     expect(jobErrorText('timeout')).toBe(EN.JOB_ERRORS.timeout)
   })
 
-  it('reaches the own-key phone lines, with the provider detail still attached', async () => {
-    mocks.MOBILE = true
-    mocks.coachLocal = { mode: 'byok' }
-    await setLang('fr')
-    expect(jobErrorText('provider', 'quota exceeded')).toBe(PACKS.fr[EN.BYOK_ERRORS.provider] + '\nquota exceeded')
-    // A class the phone has no line of its own for falls back to the shared one, translated too.
-    expect(jobErrorText('restart')).toBe(PACKS.fr[EN.JOB_ERRORS.restart])
-    expect(jobErrorText(undefined)).toBe(PACKS.fr[EN.BYOK_ERRORS.internal])
-  })
 })
 
 /* The composer, the quick actions and the intake toast a refused request by its class,

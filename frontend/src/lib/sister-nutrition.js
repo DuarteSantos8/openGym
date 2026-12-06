@@ -16,18 +16,14 @@
 // openNutrition serves today; the extras show once it sends them.
 //
 // Device-local on purpose, like the WebDAV backup (lib/webdav.js): the token is a secret, so it is
-// kept in the phone's secure storage (lib/coach-secrets.js) and never in S, a backup or the sync. A second device
+// held for this visit only (lib/coach-secrets.js) and never in S, a backup or the sync. A second device
 // links on its own. Off until linked; unlinking forgets the token and the numbers.
-//
-// Network only: openGym Offline (lib/build-caps.js) leaves the card out (OFFLINE_OFF_CARDS), and
-// link() / refresh() / loadLink() do nothing there, so no screen ever shows or asks for it.
+
 import { api } from './api.js'
-import { nativeFetch } from './capacitor-fetch.js'
 import { secureGet, secureSet, secureRemove } from './coach-secrets.js'
-import { offlineBuild } from './build-caps.js'
 
 export const NUTRITION_KEY = 'gym_sister_nutrition_v1'
-// The token itself: the phone's secure storage (Keychain / Keystore), this browser's storage on the web.
+// The token itself: this browser's storage (lib/coach-secrets.js), never in S.
 export const TOKEN_KEY = 'gym_sister_nutrition_token'
 export const SUMMARY_SCHEMA = 'opennutrition.summary.v1'
 // How long a summary is fresh enough not to ask again, and how far back the cache keeps days.
@@ -160,7 +156,6 @@ if (typeof window !== 'undefined') window.addEventListener('storage', ({ key }) 
 
 /** Unscoped legacy links have no knowable owner and are never opened. */
 export function loadLink() {
-  if (offlineBuild()) return null
   try {
     const key = nutritionProfileKey()
     const v = key && JSON.parse(store()?.getItem(key) || 'null')
@@ -207,7 +202,7 @@ const isoAt = t => new Date(t).toISOString().slice(0, 10)
 
 // The phone app asks from native code (no CORS there); the web app needs openNutrition to allow
 // openGym's origin (docs/dev/SISTER_APPS.md, "CORS").
-const doFetch = (url, init) => nativeFetch(url, init)
+const doFetch = (url, init) => fetch(url, init)
 
 export class LinkError extends Error {
   constructor(code) { super(code); this.code = code }
@@ -239,7 +234,7 @@ export async function readSummary(url, token, from, to, fetchFn = doFetch) {
  * 'revoked', 'missing', 'notnutrition', 'busy', 'failed').
  */
 export async function link(rawUrl, secret, { fetchFn = doFetch, now = Date.now() } = {}) {
-  if (offlineBuild() || cachedOnly) throw new LinkError('unreachable')
+  if (cachedOnly) throw new LinkError('unreachable')
   const key = nutritionProfileKey()
   if (!key) throw new LinkError('failed')
   const attempt = ++generation

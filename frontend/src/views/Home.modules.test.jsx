@@ -44,7 +44,12 @@ describe('Home follows the modules', () => {
     const session = { user: { id: 'test' }, config: { coach: { enabled: true } } }
     mountWith({}, { experience: 'beginner' }, session)
     const today = host.querySelector('[data-tour="today"]').closest('.card')
-    expect(today.nextElementSibling?.textContent).toContain('Ask your Coach')
+    // FE-5: the compact beginner-path card now sits between today and the Coach card, so the
+    // Coach card is a following sibling, not necessarily the immediate one. Same intent: it is
+    // there after today for a beginner when the server enables it.
+    const after = []
+    for (let el = today.nextElementSibling; el; el = el.nextElementSibling) after.push(el.textContent)
+    expect(after.some(txt => txt.includes('Ask your Coach'))).toBe(true)
     mountWith({ coach: false }, { experience: 'beginner' }, session)
     expect(host.textContent).not.toContain('Ask your Coach')
     mountWith({}, { experience: 'intermediate' }, session)

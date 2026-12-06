@@ -1,23 +1,19 @@
 # How openGym fits together
 
 A map of the code for people about to change it. For running an instance, read
-[SELF_HOSTING.md](SELF_HOSTING.md); for the phone apps, [MOBILE.md](MOBILE.md) and
-[APP_STORES.md](APP_STORES.md).
+[SELF_HOSTING.md](SELF_HOSTING.md); for phones, [MOBILE.md](MOBILE.md).
 
 ## The big picture
 
-One React app runs everywhere: in a browser against your server, inside the Android and iPhone
-apps (Capacitor), and as the browser-only demo. The server is small on purpose: plain `node:http`,
+One React app runs everywhere: in any browser against your server, installed on a phone's home
+screen as a web app, and as the browser-only demo. There are no native shells
+([ADR 0016](next/adr/0016-universal-web-app.md)). The server is small on purpose: plain `node:http`,
 JSON files on disk, passkeys for sign-in.
 
 ```mermaid
 flowchart LR
   subgraph Devices
-    B[Browser / PWA]
-    A[Android app<br/>APK or Google Play]
-    I[iPhone app]
-    W[Apple Watch]
-    WG[Widgets and<br/>Live Activity]
+    B[Browser or installed web app<br/>desktop, Android, iPhone, iPad]
   end
 
   subgraph Server["Your server (docker compose)"]
@@ -27,34 +23,24 @@ flowchart LR
   end
 
   B -- HTTPS, cookie --> N
-  A -- HTTPS, bearer token --> N
-  I -- HTTPS, bearer token --> N
   N -- /api --> API
   API --> D
-  W <-- WatchConnectivity --> I
-  I -- App Group snapshot --> WG
 
   MCP["mcp/ (optional)<br/>stdio, reads data, logs via API"] -.reads.-> D
   AI["AI provider<br/>(optional Coach)"]
   API -.Coach jobs.-> AI
-  I -.on-device Coach.-> AI
-  A -.on-device Coach.-> AI
 ```
-
-The phone apps also work with no server at all. Then the phone is the account and the state lives
-in a file in the app's private storage (MOBILE.md explains the modes).
 
 ## The repository
 
 | Path | What lives there |
 |---|---|
 | `frontend/src/` | The app. `App.jsx` routes to `views/` (one file per screen), `sheets.jsx` holds the bottom sheets, `components/` the shared UI, `store/` the two Zustand stores, `lib/` the logic |
-| `frontend/src/lib/` | Pure helpers, each with a `*.test.js` beside it: progression, 1RM, recovery, sync merge, imports, media, the native bridges |
+| `frontend/src/lib/` | Pure helpers, each with a `*.test.js` beside it: progression, 1RM, recovery, sync merge, imports, media |
 | `frontend/src/locales/` | One pack per language. The key is the English text, English itself has no pack |
 | `frontend/src/{instr,exercise-names,exercise-desc}/`, `lib/exercises-data.js` | Generated from `catalogue/` by `scripts/catalogue/build.mjs`. Don't edit by hand |
-| `frontend/android/`, `frontend/ios/` | The Capacitor shells and the native plugins (rest alarm, Health Connect, Apple Health, watch, widgets, animation packs) |
 | `api/` | `server.js` (routes, sessions, storage), plus small modules split out so they can be tested alone: `media.js`, `sync-stamps.js`, `queue.js`, `nudge.js`, `rate-limit.js`, `durable.js`, `password.js`, `passkeys-store.js`, `device-link.js` |
-| `api/coach/` | The optional AI Coach. `core/` has no server state and is shared with the phone apps |
+| `api/coach/` | The optional AI Coach. `core/` has no server state |
 | `api/integrations/` | Settings → Integrations on the server: providers (the webhook first), sealed per-profile connections in `DATA_DIR/integrations/`, a durable outbox with idempotency, backoff and rate limits ([INTEGRATIONS.md](INTEGRATIONS.md)) |
 | `web/` | The nginx image: builds the frontend, adds `catalogue/media`, proxies `/api` |
 | `catalogue/` | The exercise database: one JSON per exercise, translations, the licensed 180 px media |
@@ -72,18 +58,15 @@ flowchart TB
   V --> L["lib/ (pure logic)"]
   S --> L
   S -- "debounced push, pull, merge" --> API["lib/api.js<br/>the only fetch wrapper"]
-  S -- "file mirror" --> M["lib/mobile.js<br/>Capacitor Filesystem"]
-  L -. "native bridges" .-> P["Capacitor plugins<br/>android/ and ios/"]
 ```
 
 - **State.** `useStore.js` holds everything a profile owns (`S`): routines, workouts, weigh-ins,
-  settings. It is saved to `localStorage`, mirrored to a file on the phones (WebView storage can be
-  evicted), and pushed to the server when signed in. `useUI.js` is everything that should not
+  settings. It is saved to `localStorage` and pushed to the server when signed in. `useUI.js` is everything that should not
   survive a reload.
 - **Logic in `lib/`.** Anything that decides what you lift next, or reads a logged session back, is
   a pure function with a test beside it. Views stay thin.
-- **Platform switches.** `lib/mobile.js` (`MOBILE`), `lib/channel.js` (APK or store build) and the
-  `VITE_DEMO` flag for the demo. Native code is only reached through Capacitor plugins.
+- **Build switches.** The `VITE_DEMO` flag for the demo is the only one; every other build is the
+  same web app.
 
 ## Sync
 
@@ -131,8 +114,8 @@ out), and the top-level fields of the same names stay the active gym's copy, whi
 every older app keeps using. `frontend/src/lib/gym-inventory.js` keeps the two in step on each
 change; its header says how and why.
 
-The Coach goes the other way: `frontend/src/lib/coach-local.js` imports `api/coach/core/` directly,
-so the phone apps run the same prompts and validation as the server. That is why the web image
+Some code goes the other way: the app imports parts of `api/coach/core/` directly (the streak walk,
+the starter plans, the plan validator), so both sides run the same rules. That is why the web image
 copies `api/coach/core/` into its build stage.
 
 ## Server
@@ -156,43 +139,21 @@ decides where each size may go, and the build follows it:
 ```mermaid
 flowchart LR
   C["catalogue/media<br/>180 px stills + clips"] --> WEB["web image, demo, self-hosted"]
-  C --> CI["CI builds (iOS simulator, tests)"]
-  Q["private quality folders<br/>240 to 1080 px<br/>(release machine only)"] --> APK["APK: built in"]
-  Q --> AAB["Google Play: built in + Play asset packs"]
-  Q --> IPA["App Store: built in + Apple-hosted packs"]
+  C --> CI["CI builds (tests)"]
 ```
 
-Nothing larger than 180 px is ever committed, served by a server, or uploaded to CI. The store
-packages are put together and signed on the release machine (`scripts/android/build-release.sh`,
-`scripts/ios/finish-ipa.sh`).
-
-## Native extras (iPhone)
-
-- **Apple Watch** (`ios/App/Watch`, logic in the `WatchCore` Swift package with its own tests):
-  the phone sends a snapshot of the running workout (`lib/watch-sync.js` →
-  `WatchBridgePlugin.swift`), the watch runs the session on its own, and sends back small events
-  ("set done") that the phone applies through the workout screen's own actions.
-- **AirPods heart rate** (iOS 26, `PhoneWorkoutPlugin.swift`, `lib/phone-workout.js`): without an
-  Apple Watch taking the workout, the iPhone runs the workout session itself so AirPods Pro 3 measure
-  the heart rate, which fills the same per-set fields the watch does.
-- **Widgets and the Live Activity** (`ios/App/OpenGymWidgets`): the page writes a small snapshot to
-  the App Group (`lib/widgets.js` → `WidgetBridgePlugin.swift`), the widgets read it. On Android the
-  same snapshot goes to SharedPreferences (`WidgetBridgePlugin.java`) and `OpenGymWidgetProvider.java`
-  draws the Home Screen widget. A tap opens an `opengym://` link the page routes (`lib/widget-links.js`).
-- **Animation packs** (`ios/App/AnimationPacksDownloader`, `AnimationPacksPlugin.swift`): the
-  sharper animation sizes as Apple-hosted Background Assets.
+Nothing larger than 180 px is ever committed, served by a server, or uploaded to CI.
 
 ## CI and releases
 
 ```mermaid
 flowchart LR
-  PR[Pull request] --> T["GitHub Actions<br/>test.yml, catalogue.yml, ios.yml"]
+  PR[Pull request] --> T["GitHub Actions<br/>test.yml"]
   T --> MAIN[main]
   MAIN --> MIR["mirror.yml"] --> GL["GitLab mirror CI<br/>tests, image checks, scans, SBOMs"]
   MAIN --> PG["pages.yml<br/>demo"]
   REL[Published release] --> DP["docker-publish.yml<br/>GHCR images"]
-  RM["Release machine"] --> ART["APK, AAB, IPA<br/>signed locally"]
 ```
 
-GitHub is the home of the project. GitLab is a fast-forward-only mirror. Release steps are in
-[APP_STORES.md](APP_STORES.md) and the [changelog](../CHANGELOG.md) format is described at its top.
+GitHub is the home of the project. GitLab is a fast-forward-only mirror. A release is the Docker
+images; the [changelog](../CHANGELOG.md) format is described at its top.

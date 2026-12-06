@@ -22,14 +22,9 @@ import { fmtDate, fmtNum, fmtChatTimestamp, DAYS, weekOrder, weekStartOf, isoOf 
 import { exLine } from '../lib/history.js'
 import { speedUnitOf } from '../lib/speed.js'
 import { DEMO } from '../lib/demo.js'
-import { MOBILE } from '../lib/mobile.js'
 import { scheduleModeOf } from '../lib/rotation.js'
 import ChatInput from '../components/ChatInput.jsx'
-import {
-  coachAvailable, hasConsent, emptyCoach, appendChat, recordTiming, estimateMs, profileLines,
-  markStale, applicable, applyChangeSet, applyCreatedPlan, addsWeekdays, recordDismissal, recordDebrief, logEntry,
-  changeTitle, changeValues, changeMeaning, exName, canRevert, revertLast
-} from '../lib/coach.js'
+import { hasConsent, emptyCoach, appendChat, recordTiming, estimateMs, profileLines, markStale, applicable, applyChangeSet, applyCreatedPlan, addsWeekdays, recordDismissal, recordDebrief, logEntry, changeTitle, changeValues, changeMeaning, exName, canRevert, revertLast } from '../lib/coach.js'
 import { AdaptProposal, adaptTitle } from '../components/WorkoutCoachSheet.jsx'
 import { insightsFor, sessionInsights } from '../lib/coach-insights.js'
 import { useCoachStatus, requestReview, requestDebrief, requestPlan, refinePlan, askCoach, resolvePending, cohortStats, setCohortShare, jobErrorText, awaitedJob, settleAwaited, JOB_ERRORS, ensureAiConsent, isDeclined } from '../lib/coach-api.js'
@@ -141,7 +136,7 @@ export default function CoachChat({ starter = '' }) {
 
   if (!ready) return null
   const coach = S.coach || emptyCoach()
-  const community = !!config?.coach?.community && !DEMO && !(MOBILE && coachMode === 'byok')
+  const community = !!config?.coach?.community && !DEMO && true
 
   const send = async () => {
     const msg = text.trim()
@@ -831,7 +826,7 @@ function CadenceSheet({ update }) {
   const mode = !cadence ? 'off' : cadence.weekly ? 'weekly' : 'every'
   // A phone with its own key runs them itself, and only while the app is open (lib/coach-schedule.js).
   const deviceMode = useStore(s => s.coachLocal?.mode)
-  const onPhone = MOBILE && deviceMode === 'byok'
+  const onPhone = false
   // Automatic reviews send your training while nobody is looking, so switching them on is where
   // the data-sharing question is asked for them. "Not now" leaves them off.
   const setMode = async m => {

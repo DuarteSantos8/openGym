@@ -4,7 +4,6 @@
 // Modules → Watch off pauses it like every other watch. The link is remembered for the Modules page.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-vi.mock('./health-sync.js', () => ({ loadHealth: async () => ({ on: false }), onHealthChange: () => () => {} }))
 
 import { startWatchSync, startLinkSync, _setWatchPluginForTest, _resetWatchSync } from './watch-sync.js'
 import { readGarminLink, writeWatchPrefs } from './watch-settings.js'

@@ -2,19 +2,16 @@
 //
 // A preset row on top (Just training, Training and body, Everything, or Custom once the switches
 // below make a mix of their own), then one row per module in three groups, each with its switch.
-// Off hides; it never deletes. A module that is connected to something (the phone's health app,
-// a watch, webhooks, scheduled Coach reviews) says what pauses and asks once before it goes off.
+// Off hides; it never deletes. A module that is connected to something (webhooks, the Coach)
+// says what pauses and asks once before it goes off.
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useStore } from '../store/useStore.js'
 import { t } from '../lib/i18n.js'
-import { MOBILE } from '../lib/mobile.js'
 import { DEMO } from '../lib/demo.js'
-import { platformNow } from '../lib/platform-now.js'
 import { api } from '../lib/api.js'
 import { libraryOn } from '../lib/shared-api.js'
-import { MODULES, GROUPS, PRESETS, isOn, presetOf, presetModules, applyPreset, setModule, turnedOff, moduleBuilt } from '../lib/modules.js'
-import { readWatchStatus, readGarminLink } from '../lib/watch-settings.js'
+import { MODULES, GROUPS, PRESETS, isOn, presetOf, presetModules, applyPreset, setModule, turnedOff } from '../lib/modules.js'
 import { moduleCopy, groupCopy, presetCopy } from '../lib/modules-copy.js'
 import { confirmSheet } from '../sheets.jsx'
 import { Section, Row, SelectRow, Switch } from '../components/ui.jsx'
@@ -25,20 +22,11 @@ function useConnections() {
   const S = useStore(s => s.S)
   const user = useStore(s => s.user)
   const config = useStore(s => s.config)
-  const coachMode = useStore(s => s.coachLocal?.mode)
   const [found, setFound] = useState({})
   useEffect(() => {
     let gone = false
     const put = patch => { if (!gone) setFound(f => ({ ...f, ...patch })) }
-    if (MOBILE) {
-      import('../lib/health-sync.js').then(m => m.loadHealth()).then(h => {
-        if (h && (h.on || h.readHr || h.readWeight || h.readBody || h.readVitals)) put({ health: platformNow() === 'android' ? 'Health Connect' : 'Apple Health' })
-      }).catch(() => {})
-      // An Apple Watch that has reported in, or a Garmin the watch link found (docs/GARMIN.md).
-      if (readWatchStatus() || readGarminLink()) put({ watch: true })
-    }
     if (user && !DEMO) {
-      import('../lib/watch-relay.js').then(m => m.relayLinks()).then(links => { if (links.length) put({ watch: true }) }).catch(() => {})
       if ((config?.integrations?.providers || []).includes('webhook')) {
         api('/api/integrations').then(d => {
           const n = (d?.connections || []).filter(c => c.provider === 'webhook' && !c.paused).length
@@ -49,15 +37,13 @@ function useConnections() {
     return () => { gone = true }
   }, [user, config]) // eslint-disable-line react-hooks/exhaustive-deps
   const cadence = S.coach?.cadence
-  return { ...found, coach: !!coachMode || (!!S.coach?.consent?.agreedAt && !!cadence && cadence !== 'off') }
+  return { ...found, coach: (!!S.coach?.consent?.agreedAt && !!cadence && cadence !== 'off') }
 }
 
 /** The sentence per module that is connected, for the modules about to go off. */
 export function connectionNotes(ids, conn) {
   const out = []
   for (const id of ids) {
-    if (id === 'health' && conn.health) out.push(t('{0} stops syncing while Health is off. Nothing is disconnected, and it catches up once Health is back.', conn.health))
-    if (id === 'watch' && conn.watch) out.push(t('Your watch stops getting workouts while Watch is off. It stays paired.'))
     if (id === 'integrations' && conn.webhooks) out.push(t('Your webhooks stop sending while Integrations is off. They stay set up.'))
     if (id === 'coach' && conn.coach) out.push(t('Scheduled Coach reviews take a break while the AI Coach is off. Your setup and chats stay.'))
   }
@@ -99,8 +85,7 @@ export default function ModulesPage() {
   ]
   // Community only where the server has a library (LIBRARY=on): elsewhere it would switch nothing.
   const libOn = useStore(st => libraryOn(st.config, st.user))
-  // openGym Offline has no Coach, Integrations or Community (lib/build-caps.js): not offered at all.
-  const shown = MODULES.filter(m => moduleBuilt(m.id) && (m.id !== 'community' || libOn))
+  const shown = MODULES.filter(m => m.id !== 'community' || libOn)
   return <div className="modules">
     <p className="sect-f modules-intro">{t('Switch off what you don’t use. Nothing gets deleted: switch it back on and it’s all still there.')}</p>
     <Section footer={preset === 'custom' ? t('{0} of {1} modules on.', shown.filter(m => isOn(S, m.id)).length, shown.length) : null}>

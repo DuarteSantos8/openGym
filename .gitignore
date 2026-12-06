@@ -38,10 +38,9 @@ frontend/bundle-size.json
 docs/superpowers/plans/
 .worktrees/
 
-# Python and Kotlin build leftovers (scripts/, the Android build)
+# Python build leftovers (scripts/)
 __pycache__/
 *.pyc
-.kotlin/
 
 # The maintainer's brand material (logo variants, merch, Buy Me a Coffee covers) sits next to the
 # tracked banner and screenshots but is not part of the repository; keep it out of a `git add -A`
@@ -51,9 +50,6 @@ assets/tee/
 assets/bmc-cover*
 # scripts/pdf/render-samples.mjs output (npm run pdf:check)
 frontend/pdf-samples/
-
-# SwiftPM build output of the WatchCore package
-frontend/ios/App/WatchCore/.build/
 
 # Cloudflare fallback build (cloudflare/build.sh)
 /dist/

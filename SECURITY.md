@@ -59,10 +59,6 @@ in the thread; there's no objection, and no request to sit on it indefinitely.
   a default that exposes something a self-hoster wouldn't expect to be exposed.
 - **The published images** `registry.gitlab.com/duartesantos8/opengym/{api,web}` and
   `ghcr.io/duartesantos8/opengym-{api,web}`.
-- **The phone apps** (Android APK and Google Play, the iPhone app with its Apple Watch app and
-  widgets): getting the pairing token or a Coach API key out of the phone's secure storage
-  (Android Keystore, iOS Keychain), another app or a web page reaching into openGym's data, or the
-  APK's self-updater installing something that isn't a signed openGym release.
 
 ## Out of scope
 
@@ -88,7 +84,7 @@ in the thread; there's no objection, and no request to sit on it indefinitely.
   password sign-in the password and the session cookie (not marked `Secure`) cross that network
   in the clear. That is the documented trade of running without TLS, not a finding.
 - Scanner output with no working exploit, and `npm audit` findings in build-time
-  devDependencies (Vite, Vitest, Capacitor CLI) that never reach a running instance.
+  devDependencies (Vite, Vitest) that never reach a running instance.
 - The demo build on the website and GitHub Pages: it has no backend at all, everything stays in
   that browser.
 - The exercise media as such: stills and animations licensed from Gym visual, served as static

@@ -8,6 +8,7 @@ import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createRoot } from 'react-dom/client'
+
 import { DEF, useStore } from './store/useStore.js'
 import { useUI } from './store/useUI.js'
 import { exercisePicker } from './sheets.jsx'
@@ -32,9 +33,9 @@ function renderTop() {
   return render(sheet.render(() => useUI.getState().closeSheet(sheet.id)))
 }
 const toggle = host => host.querySelector('.ex-view-btn')
-// Pickers keep the button beside Search; the approved Library groups it with secondary actions.
+// Pickers and Library keep the preference beside Search.
 const besideSearch = btn => btn.parentElement.classList.contains('search-row') && !!btn.parentElement.querySelector('.search input')
-const underMore = btn => !!btn.closest('.iv-lib-more')
+
 const isCards = host => host.querySelector('.list').classList.contains('ex-grid')
 const pickMuscle = host => act(() => host.querySelector('.chip[aria-pressed]').click())
 const setView = v => useStore.setState(s => ({ S: { ...s.S, exerciseView: v } }))
@@ -48,10 +49,10 @@ beforeEach(() => {
 afterEach(() => { act(() => { mounted.splice(0).forEach(root => root.unmount()) }) })
 
 describe('exercise list or cards', () => {
-  it('Library: a list until the labelled button under More turns the cards on, and back', () => {
+  it('Library: the labelled button beside Search switches between list and cards', () => {
     const host = render(<Library />)
     expect(isCards(host)).toBe(false)
-    expect(underMore(toggle(host))).toBe(true)
+    expect(besideSearch(toggle(host))).toBe(true)
     expect(toggle(host).closest('.hdr')).toBeNull()
     // labelled with the action it takes, so no pressed state ("List, pressed" would misreport)
     expect(toggle(host).hasAttribute('aria-pressed')).toBe(false)

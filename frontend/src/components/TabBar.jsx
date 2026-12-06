@@ -36,6 +36,7 @@ export default function TabBar({ onStart, onPick }) {
   const user = useStore(s => s.user)
   const isGuest = useStore(s => s.isGuest())
   const shown = !!user || isGuest
+  const canPick = !S.active && !!onPick
   useEffect(() => {
     const el = bar.current
     if (!shown || !el) return undefined
@@ -43,7 +44,9 @@ export default function TabBar({ onStart, onPick }) {
     const measure = () => {
       const box = el.getBoundingClientRect()
       const start = el.querySelector('.start').getBoundingClientRect()
-      const height = box.bottom - Math.min(box.top, start.top)
+      // The raised Start and the workout picker above it both sit over the page, so both count.
+      const picker = el.querySelector('.start-picker')?.getBoundingClientRect()
+      const height = box.bottom - Math.min(box.top, start.top, picker?.height ? picker.top : Infinity)
       // The rendered height already includes the safe-area padding. Only replace the fallback
       // once there is a real box, so a hidden first render cannot collapse the page offset.
       if (height > 0) root.style.setProperty('--tabbar-height', height + 'px')
@@ -57,7 +60,8 @@ export default function TabBar({ onStart, onPick }) {
       window.removeEventListener('resize', measure)
       root.style.removeProperty('--tabbar-height')
     }
-  }, [shown])
+    // The picker comes and goes without resizing the bar, so its presence re-measures too.
+  }, [shown, canPick])
   // With the connection banner switched off, a sync problem shows as a dot on Today (the /home
   // route), the tab Settings lives under (#369, #330).
   const trouble = useConnectionTrouble()
@@ -76,6 +80,7 @@ export default function TabBar({ onStart, onPick }) {
   }
 
   const running = !!S.active && cur !== 'workout' && !S.active.editingWorkoutId && !S.active.backfill && S.active.start > 0
+  const pickLabel = canPick ? t('Choose a workout') : undefined
   const startWorkout = () => {
     // The press was held: the picker is open already, and this click is its release.
     if (hold.current === 'fired') { hold.current = null; return }
@@ -95,7 +100,7 @@ export default function TabBar({ onStart, onPick }) {
   // A long press on Start opens the picker (#930): today's plan on top, everything else below.
   // A tap still does what Start always did. Only with no workout running.
   const holdStart = () => {
-    if (S.active || !onPick) return
+    if (!canPick) return
     clearTimeout(hold.current)
     hold.current = setTimeout(() => {
       hold.current = 'fired'
@@ -106,7 +111,7 @@ export default function TabBar({ onStart, onPick }) {
   const holdEnd = () => { if (hold.current !== 'fired') { clearTimeout(hold.current); hold.current = null } }
 
   return (
-    <nav id="tabbar" ref={bar}>
+    <nav id="tabbar" className={canPick ? 'has-start-picker' : undefined} ref={bar}>
       <BrandLogo size={28} className="tabbar-brand" />
       {/* Ironvane: Today · Plan · Start · Library · Progress. The routes keep their names (/home,
           /stats, /library), so links, shortcuts, the tour and back buttons still land; Library sits
@@ -122,12 +127,15 @@ export default function TabBar({ onStart, onPick }) {
           clock to run. */}
       <button data-tour="start" className={'start' + (S.active ? ' rec' : '') + (S.active && cur === 'workout' ? ' on' : '')} onClick={startWorkout}
         onPointerDown={holdStart} onPointerUp={holdEnd} onPointerLeave={holdEnd} onPointerCancel={holdEnd}
-        onContextMenu={e => { if (!S.active && onPick) e.preventDefault() }}
+        onContextMenu={e => { if (canPick) e.preventDefault() }}
         aria-current={S.active && cur === 'workout' ? 'page' : undefined}>
         <span className="cir"><Icon name="play" /></span>
         {running ? <span className="tab-resume">{t('Resume')} <span className="tab-time" aria-hidden="true"><Elapsed start={S.active.start} pausedAt={S.active.pausedAt} /></span></span>
           : <span>{S.active ? (cur === 'workout' ? t('Workout') : S.active.editingWorkoutId ? t('Edit workout') : t('Resume')) : t('Start')}</span>}
       </button>
+      {canPick && <button type="button" className="start-picker" aria-label={pickLabel} aria-haspopup="dialog" onClick={() => onPick()}>
+        <Icon name="chevronDown" /><span>{pickLabel}</span>
+      </button>}
       <Tab active={on('library')} icon="dumbbell" label={t('Library')} onClick={() => switchTab('/library')} tour="tab-library" />
       <Tab active={on('stats')} icon="chart" label={t('Progress')} onClick={() => switchTab('/stats')} tour="tab-stats" />
     </nav>

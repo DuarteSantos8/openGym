@@ -3,7 +3,7 @@
 // (WebP too) as animations, so the build went out. Both stop now.
 import { describe, expect, it } from 'vitest'
 import { spawnSync } from 'node:child_process'
-import { mkdtempSync, writeFileSync, readFileSync, rmSync } from 'node:fs'
+import { mkdtempSync, writeFileSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -21,10 +21,5 @@ describe('staging the app\'s animations (#962)', () => {
       expect(run.status).toBe(1)
       expect(run.stderr).toMatch(/VITE_CLIP_EXT=webp/)
     } finally { rmSync(dir, { recursive: true, force: true }) }
-  })
-  it('the IPA check counts animations, not stills', () => {
-    const sh = readFileSync(new URL('../../../scripts/ios/finish-ipa.sh', import.meta.url), 'utf8')
-    expect(sh).toMatch(/find "\$PUBLIC\/exercise-media\/clip" -name '\*\.webp'/)
-    expect(sh).not.toMatch(/find "\$PUBLIC\/exercise-media" -name/)
   })
 })

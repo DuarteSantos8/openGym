@@ -209,12 +209,13 @@ describe('StructuralBalance view', () => {
 })
 
 describe('the way in from Stats', () => {
-  it('is a row in Stats\' list of pages that opens the screen, once there is a workout to read', () => {
+  it('opens from the top Progress shortcuts once there is a workout to read', () => {
     const host = render(Stats)
-    const row = [...host.querySelectorAll('[data-stats-links] button')].find(b => b.querySelector('.lrow-t')?.textContent === 'Structural balance')
-    expect(row).toBeTruthy()
-    expect(row.textContent).toContain('See which lift is holding back the rest.')
-    act(() => row.click())
+    const chips = [...host.querySelectorAll('button')].filter(b => b.textContent.trim() === 'Structural balance')
+    expect(chips).toHaveLength(1)
+    expect(chips[0].closest('nav')?.getAttribute('aria-label')).toBe('Records & history')
+    expect(chips[0].closest('details')).toBeNull()
+    act(() => chips[0].click())
     expect(navSpy).toHaveBeenCalledWith('/structural-balance')
   })
 

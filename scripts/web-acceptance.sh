@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
-# The web release gate (IV-W1, Phase A2). IronVane ships as ONE universal browser web app, so
-# this runs the local web checks from .github/workflows/test.yml and the weekly dependency audit.
-# Native-only jobs and the separate CI layout and container-image jobs are not run here.
+# The web release gate (IV-W1, Phase A2). IronVane ships as ONE universal browser web app (no
+# native Android, iOS or watch builds), so this runs the local web checks from
+# .github/workflows/test.yml and the weekly dependency audit. The separate CI layout and
+# container-image jobs are not run here.
 # The local bundle budget is stricter than CI, which reports bundle size without enforcing it.
 #
 # What is in, per area:
@@ -13,13 +14,8 @@
 #   data:     catalogue validation, generated files current, the 180 px media licence checks,
 #             the coach assets and the API docs current
 #   audit:    npm registry advisories for frontend, api and mcp, using the weekly CI policy
-#   browsers: self-hosted and Cloud Playwright projects on Chromium AND WebKit (both required).
-#             Browser coverage is the web gate; it is not "native".
-#
-# What is out (native-only, still required for a store release, not for the web gate):
-#   npm run build:mobile and cap sync, check-mobile-bundle, check-app-media, the Android
-#   Gradle job, the iOS workflow, and frontend's check:native-localizations (which is why this
-#   runs `npx vitest run` and not `npm test`: `npm test` chains that native check).
+#   browsers: self-hosted and Cloud Playwright projects on Chromium AND WebKit (both required),
+#             including phone-sized iPhone WebKit and Pixel Chromium emulation.
 #
 # Prerequisites, the way CI installs them (see test.yml): `npm ci` in frontend, mcp and root,
 # `npm ci --omit=optional` in api, and the Playwright browsers
@@ -49,8 +45,8 @@ step "mcp loads in plain node"
 (cd mcp && npm run check:node-loadable)
 
 # --- frontend unit and component suite and property probe ---------------
-step "frontend unit and component tests (the web suite; the native localization check is not part of the web gate)"
-(cd frontend && npx vitest run)
+step "frontend unit and component tests"
+(cd frontend && npm test)
 step "fatigue model property probe"
 (cd frontend && npm run test:fatigue-probe)
 
