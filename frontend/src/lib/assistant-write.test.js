@@ -1,0 +1,188 @@
+import { describe, expect, it } from 'vitest'
+import { logWeighIn, setWeightGoal, setProgression, createProgramme, PROGRESSION_RULES } from './assistant-write.js'
+import { policyFor, profileRule } from './progression.js'
+import { programmeStatus, programmesOf } from './programmes.js'
+import { modeOf } from './history.js'
+
+const TODAY = '2026-12-06'
+// A rep exercise and a hold: the first slot the library logs by reps, the second by time.
+const REP = { id: 'barbell-bench-press', sets: 3, reps: 8 }
+const HOLD = { id: 'plank-hold', sets: 3, sec: 30, mode: 'time' }
+const profile = (extra = {}) => ({
+  unit: 'kg', bodyweight: [], workouts: [],
+  routines: [{ id: 'r1', name: 'Push', ex: [{ ...REP }, { ...HOLD }] }, { id: 'r2', name: 'Pull', ex: [{ id: 'barbell-row', sets: 3, reps: 8 }] }],
+  week: { 1: ['r1'], 4: ['r2'] },
+  ...extra,
+})
+
+describe('the fixture', () => {
+  it('has one slot logged by reps and one by time', () => {
+    expect(modeOf(REP)).toBe('reps')
+    expect(modeOf(HOLD)).toBe('time')
+  })
+})
+
+describe('logWeighIn', () => {
+  it('stores a weigh-in for today at the time given by the clock', () => {
+    const S = profile()
+    const r = logWeighIn(S, { weight: 81.44 }, { today: TODAY, clock: '07:15', now: 1000 })
+    expect(r.weighIn).toMatchObject({ date: TODAY, time: '07:15', weight: 81.4, unit: 'kg', readings: 1 })
+    expect(S.bodyweight).toHaveLength(1)
+    expect(S.bodyweight[0]).toMatchObject({ d: TODAY, w: 81.4 })
+  })
+  it('converts to the profile unit, either way', () => {
+    const kg = profile()
+    expect(logWeighIn(kg, { weight: 180, unit: 'lb' }, { today: TODAY }).weighIn).toMatchObject({ weight: 81.6, unit: 'kg' })
+    const lb = profile({ unit: 'lb' })
+    expect(logWeighIn(lb, { weight: 80, unit: 'kg' }, { today: TODAY }).weighIn).toMatchObject({ weight: 176.4, unit: 'lb' })
+    expect(logWeighIn(lb, { weight: 176.4 }, { today: TODAY }).weighIn.weight).toBe(176.4)
+  })
+  it('corrects the same weigh-in said twice instead of adding a second', () => {
+    const S = profile()
+    logWeighIn(S, { weight: 80, time: '07:00' }, { today: TODAY, now: 1 })
+    const again = logWeighIn(S, { weight: 80.6, time: '07:00' }, { today: TODAY, now: 2 })
+    expect(again.weighIn).toMatchObject({ weight: 80.6, readings: 1 })
+    expect(logWeighIn(S, { weight: 81, time: '20:00' }, { today: TODAY, now: 3 }).weighIn.readings).toBe(2)
+    expect(S.bodyweight).toHaveLength(1)
+  })
+  it('takes an earlier day without a time, and keeps days in order', () => {
+    const S = profile()
+    logWeighIn(S, { weight: 80 }, { today: TODAY, clock: '08:00' })
+    const r = logWeighIn(S, { weight: 82, date: '2026-12-01' }, { today: TODAY, clock: '08:00' })
+    expect(r.weighIn).toMatchObject({ date: '2026-12-01', time: null })
+    expect(S.bodyweight.map(b => b.d)).toEqual(['2026-12-01', TODAY])
+  })
+  it('refuses what is not a weigh-in and changes nothing', () => {
+    for (const [input, field] of [
+      [{ weight: 5 }, 'weight'], [{ weight: 900 }, 'weight'], [{ weight: '80' }, 'weight'], [{ weight: NaN }, 'weight'], [{}, 'weight'],
+      [{ weight: 80, date: '2026-12-07' }, 'date'], [{ weight: 80, date: '2026-02-30' }, 'date'], [{ weight: 80, date: 'today' }, 'date'],
+      [{ weight: 80, time: '25:00' }, 'time'], [{ weight: 80, time: 'morning' }, 'time'],
+    ]) {
+      const S = profile()
+      const r = logWeighIn(S, input, { today: TODAY })
+      expect(r.problems?.[0]?.field, JSON.stringify(input)).toBe(field)
+      expect(S.bodyweight).toEqual([])
+    }
+  })
+})
+
+describe('setWeightGoal', () => {
+  it('sets, converts and clears the goal, and says what it was', () => {
+    const S = profile({ targetW: 85 })
+    expect(setWeightGoal(S, { weight: 78 })).toEqual({ goal: 78, unit: 'kg', was: 85 })
+    expect(S.targetW).toBe(78)
+    expect(setWeightGoal(S, { weight: 165, unit: 'lb' }).goal).toBe(74.8)
+    expect(setWeightGoal(S, { clear: true })).toEqual({ goal: null, unit: 'kg', was: 74.8 })
+    expect(S.targetW).toBeNull()
+  })
+  it('refuses a goal that is no body weight, or both at once', () => {
+    const S = profile({ targetW: 85 })
+    for (const input of [{ weight: 2 }, { weight: 1000 }, {}, { weight: 'x' }, { clear: true, weight: 80 }]) expect(setWeightGoal(S, input).problems, JSON.stringify(input)).toBeTruthy()
+    expect(S.targetW).toBe(85)
+  })
+})
+
+describe('setProgression', () => {
+  it('sets a rule on the routine, which its rep exercises then follow', () => {
+    const S = profile()
+    const r = setProgression(S, 'r1', { rule: 'double' })
+    expect(r.routine).toMatchObject({ id: 'r1', rule: 'double' })
+    expect(policyFor(S.routines[0].ex[0], S.routines[0], 'reps', profileRule(S))).toBe('double')
+    expect(r.exercises[0]).toMatchObject({ exercise_id: REP.id, rule: 'double', set_on: 'routine' })
+    // The hold keeps its own kind's rule: a rep rule never drives it.
+    expect(r.exercises[1]).toMatchObject({ exercise_id: HOLD.id, mode: 'time', rule: 'off' })
+  })
+  it('sets a rule on one exercise, and default takes it away again', () => {
+    const S = profile()
+    setProgression(S, 'r1', { rule: 'double' })
+    expect(setProgression(S, 'r1', { rule: 'greyskull', exercise_id: REP.id }).exercises[0]).toMatchObject({ rule: 'greyskull', set_on: 'exercise' })
+    expect(S.routines[0].ex[0].prog).toBe('greyskull')
+    expect(setProgression(S, 'r1', { rule: 'default', exercise_id: REP.id }).exercises[0]).toMatchObject({ rule: 'double', set_on: 'routine' })
+    expect('prog' in S.routines[0].ex[0]).toBe(false)
+    expect(setProgression(S, 'r1', { rule: 'default' }).exercises[0]).toMatchObject({ rule: 'linear', set_on: 'profile default' })
+    expect('prog' in S.routines[0]).toBe(false)
+  })
+  it('lets a hold take the time rule and refuses a rep rule on it', () => {
+    const S = profile()
+    expect(setProgression(S, 'r1', { rule: 'time', exercise_id: HOLD.id }).exercises[1]).toMatchObject({ rule: 'time', set_on: 'exercise' })
+    expect(setProgression(S, 'r1', { rule: 'linear', exercise_id: HOLD.id }).problems[0].field).toBe('rule')
+    expect(S.routines[0].ex[1].prog).toBe('time')
+  })
+  it('refuses an unknown routine, exercise or rule, and a time rule for a whole routine', () => {
+    const S = profile()
+    const before = JSON.stringify(S)
+    expect(setProgression(S, 'nope', { rule: 'linear' }).problems[0].field).toBe('routine_id')
+    expect(setProgression(S, 'r1', { rule: 'linear', exercise_id: 'nope' }).problems[0]).toMatchObject({ field: 'exercise_id', candidates: [REP.id, HOLD.id] })
+    expect(setProgression(S, 'r1', { rule: 'faster' }).problems[0].field).toBe('rule')
+    expect(setProgression(S, 'r1', {}).problems[0].field).toBe('rule')
+    expect(setProgression(S, 'r1', { rule: 'time' }).problems[0].field).toBe('rule')
+    expect(JSON.stringify(S)).toBe(before)
+    expect(PROGRESSION_RULES).toContain('default')
+  })
+})
+
+describe('createProgramme', () => {
+  it('saves a programme of plain weeks over the plan the profile trains by', () => {
+    const S = profile()
+    const r = createProgramme(S, { name: ' Winter block ', weeks: 6 }, { today: TODAY, now: 5 })
+    expect(r.started).toBe(false)
+    expect(r.programme).toMatchObject({ name: 'Winter block', days: { 1: ['r1'], 4: ['r2'] } })
+    expect(r.programme.weeks).toHaveLength(6)
+    expect(programmesOf(S)).toHaveLength(1)
+    expect(S.programme).toBeUndefined()
+  })
+  it('keeps week targets, per exercise or for one routine only, and starts it when asked', () => {
+    const S = profile()
+    const r = createProgramme(S, {
+      name: 'Peak', start: true,
+      weeks: [
+        { targets: [{ exercise_id: REP.id, pct_1rm: 70 }, { exercise_id: 'barbell-row', routine_id: 'r2', rpe: 7 }] },
+        { rpe: 8, targets: [{ exercise_id: REP.id, pct_1rm: 80, rpe: 8.5 }] },
+        { deload: true },
+      ],
+    }, { today: TODAY, now: 5 })
+    expect(r.problems).toBeUndefined()
+    expect(r.programme.weeks).toEqual([
+      { t: { [REP.id]: { pct: 70 }, ['r2:barbell-row']: { rpe: 7 } } },
+      { rpe: 8, t: { [REP.id]: { pct: 80, rpe: 8.5 } } },
+      { deload: true },
+    ])
+    expect(r.started).toBe(true)
+    expect(programmeStatus(S, TODAY)).toMatchObject({ week: 1, weeks: 3 })
+  })
+  it('refuses what a programme cannot hold, and saves nothing', () => {
+    const cases = [
+      [{ name: '', weeks: 4 }, 'name'],
+      [{ name: 'x'.repeat(81), weeks: 4 }, 'name'],
+      [{ name: 'A', weeks: 0 }, 'weeks'], [{ name: 'A', weeks: 17 }, 'weeks'], [{ name: 'A', weeks: 2.5 }, 'weeks'], [{ name: 'A' }, 'weeks'], [{ name: 'A', weeks: [] }, 'weeks'],
+      [{ name: 'A', weeks: [{ rpe: 3 }] }, 'weeks[0].rpe'],
+      [{ name: 'A', weeks: [{ targets: [{ exercise_id: 'not-planned', pct_1rm: 70 }] }] }, 'weeks[0].targets[0].exercise_id'],
+      [{ name: 'A', weeks: [{ targets: [{ exercise_id: REP.id, routine_id: 'r2', pct_1rm: 70 }] }] }, 'weeks[0].targets[0].exercise_id'],
+      [{ name: 'A', weeks: [{ targets: [{ exercise_id: REP.id, routine_id: 'nope', pct_1rm: 70 }] }] }, 'weeks[0].targets[0].routine_id'],
+      [{ name: 'A', weeks: [{ targets: [{ exercise_id: REP.id, pct_1rm: 500 }] }] }, 'weeks[0].targets[0].pct_1rm'],
+      [{ name: 'A', weeks: [{ targets: [{ exercise_id: REP.id, rpe: 2 }] }] }, 'weeks[0].targets[0].rpe'],
+      [{ name: 'A', weeks: [{ targets: [{ exercise_id: REP.id }] }] }, 'weeks[0].targets[0]'],
+      [{ name: 'A', weeks: 4, start: 'yes' }, 'start'],
+    ]
+    for (const [input, field] of cases) {
+      const S = profile()
+      const r = createProgramme(S, input, { today: TODAY })
+      expect(r.problems?.map(p => p.field), JSON.stringify(input)).toContain(field)
+      expect(S.programmes).toBeUndefined()
+      expect(S.programme).toBeUndefined()
+    }
+  })
+  it('refuses a profile with nothing planned, and one that is full', () => {
+    expect(createProgramme(profile({ week: {} }), { name: 'A', weeks: 4 }, { today: TODAY }).problems[0].field).toBe('plan')
+    const S = profile()
+    for (let i = 0; i < 32; i++) expect(createProgramme(S, { name: 'P' + i, weeks: 1 }, { today: TODAY, now: i }).problems).toBeUndefined()
+    expect(createProgramme(S, { name: 'one more', weeks: 1 }, { today: TODAY }).problems[0].field).toBe('programme')
+    expect(programmesOf(S)).toHaveLength(32)
+  })
+  it('never sets a prototype through a target key', () => {
+    const S = profile({ routines: [{ id: 'r1', name: 'Push', ex: [{ id: '__proto__', sets: 3, reps: 8 }] }], week: { 1: ['r1'] } })
+    const r = createProgramme(S, { name: 'A', weeks: [{ targets: [{ exercise_id: '__proto__', pct_1rm: 70 }] }] }, { today: TODAY })
+    expect(({}).pct).toBeUndefined()
+    expect(Object.getPrototypeOf(r.programme?.weeks?.[0]?.t ?? {})).toBe(Object.prototype)
+  })
+})

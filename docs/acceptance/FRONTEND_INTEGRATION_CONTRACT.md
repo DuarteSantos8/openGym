@@ -15,10 +15,11 @@ The [detailed API contract](../api/FRONTEND-INTEGRATION-CONTRACT.md), [endpoint 
 | Minimum | Tools |
 |---|---|
 | `plans:view` | `list_routines`, `get_routine`, `preview_session`, `get_week_plan`, `get_programme` |
-| `workouts:view` | `list_workouts`, `get_workout`, `estimate_1rm`, `muscle_balance` |
+| `workouts:view` | `list_workouts`, `get_workout`, `estimate_1rm`, `muscle_balance`, `get_recovery`, `get_training_summary` |
 | `bodyweight:view` | `get_bodyweight` |
 | `plans:view` or `workouts:view` | `search_exercises` |
 | `workouts:apply` | `log_workout` |
-| `plans:apply` | `create_routine`, `update_routine`, `delete_routine` |
+| `plans:apply` | `create_routine`, `update_routine`, `delete_routine`, `set_progression`, `create_programme` |
+| `bodyweight:apply` | `log_bodyweight`, `set_weight_goal` |
 
 Use MCP dry runs when available and explicit user confirmation for writes where required. Tool annotations are not authorization. Local tests exercise scopes, expiry, denial and unavailable-connector behavior. Hosted discovery and authenticated flows have not been run; see the [release blockers](RELEASE_BLOCKERS.md).

@@ -173,7 +173,7 @@ describe.skipIf(!HAVE_API)('MCP over HTTP with scoped tokens', () => {
     const { token } = await makeToken(A, { workouts: 'view' })
     const client = await connect(token)
     const names = (await client.listTools()).tools.map(t => t.name).sort()
-    expect(names).toEqual(['estimate_1rm', 'get_workout', 'list_workouts', 'muscle_balance', 'search_exercises'])
+    expect(names).toEqual(['estimate_1rm', 'get_recovery', 'get_training_summary', 'get_workout', 'list_workouts', 'muscle_balance', 'search_exercises'])
     const w = await call(client, 'list_workouts')
     expect(JSON.stringify(w)).toContain('Ana day')
     expect(JSON.stringify(w)).not.toContain('Bo day')
@@ -268,6 +268,93 @@ describe.skipIf(!HAVE_API)('MCP over HTTP with scoped tokens', () => {
     expect(S.routines[0].name).toBe('Bo push')
     expect(S.coach.chat[0].text).toBe('private')
     await client.close()
+  })
+
+  test('workouts at view: recovery and the weekly summary, from what was logged', async () => {
+    const { token } = await makeToken(A, { workouts: 'view' })
+    const client = await connect(token)
+    try {
+      const rec = await call(client, 'get_recovery')
+      expect(rec.muscles.length).toBeGreaterThan(10)
+      expect(rec.muscles.every(m => ['ready', 'recovering', 'fatigued'].includes(m.state) && m.fatigue >= 0 && m.fatigue < 1)).toBe(true)
+      expect(rec.workouts_logged).toBeGreaterThan(0)
+      const sum = await call(client, 'get_training_summary', { weeks: 4 })
+      expect(sum.by_week).toHaveLength(4)
+      expect(sum.by_week[0].to).toBe(sum.today)
+      expect(sum.totals.sessions).toBe(sum.by_week.reduce((n, w) => n + w.sessions, 0))
+      expect(sum.streak).toMatchObject({ weeks: expect.any(Number), best: expect.any(Number) })
+      // The plan is not this token's to see: no number of planned days is claimed for it.
+      expect(sum.planned_training_days_per_week).toBeNull()
+      expect(JSON.stringify([rec, sum])).not.toContain('private')
+    } finally { await client.close() }
+  })
+
+  test('body weight at apply: a weigh-in and the goal, and nothing else', async () => {
+    const { token } = await makeToken(A, { bodyweight: 'apply' })
+    const client = await connect(token)
+    try {
+      expect((await client.listTools()).tools.map(t => t.name).sort()).toEqual(['get_bodyweight', 'log_bodyweight', 'set_weight_goal'])
+      const before = stored(A)
+      const dry = await call(client, 'log_bodyweight', { weight: 81.4, dry_run: true })
+      expect(dry).toMatchObject({ saved: false, dry_run: true, would_save: { weigh_in: { weight: 81.4, unit: 'kg' } } })
+      expect(stored(A).bodyweight).toEqual(before.bodyweight)
+      const bad = await call(client, 'log_bodyweight', { weight: 5 })
+      expect(bad).toMatchObject({ saved: false, problems: [{ field: 'weight' }] })
+      const made = await call(client, 'log_bodyweight', { weight: 180, unit: 'lb', date: '2026-10-20', time: '07:30' })
+      expect(made).toMatchObject({ saved: true, weigh_in: { date: '2026-10-20', time: '07:30', weight: 81.6, unit: 'kg', readings: 1 } })
+      const again = await call(client, 'log_bodyweight', { weight: 81.2, date: '2026-10-20', time: '07:30' })
+      expect(again.weigh_in).toMatchObject({ weight: 81.2, readings: 1 })
+      let S = stored(A)
+      expect(S.bodyweight.map(b => [b.d, b.w])).toEqual([['2026-10-13', 80], ['2026-10-20', 81.2]])
+      const goal = await call(client, 'set_weight_goal', { weight: 78 })
+      expect(goal).toMatchObject({ saved: true, goal: 78, unit: 'kg', previous_goal: null })
+      expect(stored(A).targetW).toBe(78)
+      expect(await call(client, 'set_weight_goal', {})).toMatchObject({ saved: false })
+      expect(await call(client, 'set_weight_goal', { clear: true })).toMatchObject({ saved: true, goal: null, previous_goal: 78 })
+      S = stored(A)
+      expect(S.targetW).toBeNull()
+      // What the token does not hold is as it was: the plan, the history, the Coach's chat.
+      expect(S.routines).toEqual(before.routines)
+      expect(S.workouts).toEqual(before.workouts)
+      expect(S.coach.chat[0].text).toBe('private')
+      expect((await call(client, 'get_bodyweight')).latest).toMatchObject({ date: '2026-10-20', weight: 81.2 })
+    } finally { await client.close() }
+  })
+
+  test('plans at apply: a progression rule and a programme over the plan', async () => {
+    const { token } = await makeToken(A, { plans: 'apply' })
+    const client = await connect(token)
+    try {
+      const names = (await client.listTools()).tools.map(t => t.name)
+      expect(names).toEqual(expect.arrayContaining(['set_progression', 'create_programme', 'get_programme']))
+      expect(names).not.toContain('log_bodyweight')
+      const before = stored(A)
+      const rule = await call(client, 'set_progression', { routine_id: 'r1', rule: 'double' })
+      expect(rule).toMatchObject({ saved: true, routine: { id: 'r1', rule: 'double' } })
+      expect(rule.exercises[0]).toMatchObject({ exercise_id: '0025', rule: 'double', set_on: 'routine' })
+      expect(stored(A).routines.find(r => r.id === 'r1').prog).toBe('double')
+      expect(await call(client, 'set_progression', { routine_id: 'r1', rule: 'time', exercise_id: '0025' })).toMatchObject({ saved: false, problems: [{ field: 'rule' }] })
+      const own = await call(client, 'set_progression', { routine_id: 'r1', rule: 'greyskull', exercise_id: '0025' })
+      expect(own.exercises[0]).toMatchObject({ rule: 'greyskull', set_on: 'exercise' })
+
+      const weeks = [{ targets: [{ exercise_id: '0025', pct_1rm: 70 }] }, { rpe: 8, targets: [{ exercise_id: '0025', pct_1rm: 80, rpe: 8.5 }] }, { deload: true }]
+      const dry = await call(client, 'create_programme', { name: 'Winter block', weeks, dry_run: true })
+      expect(dry).toMatchObject({ saved: false, dry_run: true, would_save: { programme: { name: 'Winter block', weeks: 3 }, started: false } })
+      expect(stored(A).programmes).toBeUndefined()
+      expect(await call(client, 'create_programme', { name: 'Bad', weeks: [{ targets: [{ exercise_id: 'not-planned', pct_1rm: 70 }] }] })).toMatchObject({ saved: false, problems: [{ field: 'weeks[0].targets[0].exercise_id' }] })
+      const made = await call(client, 'create_programme', { name: 'Winter block', weeks, start: true })
+      expect(made).toMatchObject({ saved: true, started: true, programme: { name: 'Winter block', weeks: 3 }, running: { week: 1, weeks: 3 } })
+      const S = stored(A)
+      expect(Object.values(S.programmes)).toHaveLength(1)
+      expect(Object.values(S.programmes)[0].weeks).toEqual([{ t: { '0025': { pct: 70 } } }, { rpe: 8, t: { '0025': { pct: 80, rpe: 8.5 } } }, { deload: true }])
+      expect(S.programme).toMatchObject({ id: made.programme.id })
+      const read = await call(client, 'get_programme')
+      expect(read.running).toMatchObject({ name: 'Winter block', week: 1, weeks: 3 })
+      // Outside the plan nothing moved.
+      expect(S.workouts).toEqual(before.workouts)
+      expect(S.bodyweight).toEqual(before.bodyweight)
+      expect(S.coach.chat[0].text).toBe('private')
+    } finally { await client.close() }
   })
 
   test('a body over 1 MB gets its 413, not a reset connection', async () => {

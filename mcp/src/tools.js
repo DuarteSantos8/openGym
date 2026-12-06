@@ -43,7 +43,7 @@ export const isoDate = () => z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'must be YY
 // store load (useStore.js:54). The MCP server deliberately never calls it: http.js serves
 // several profiles from one process behind withRemoteState, so mutating the module-global
 // index would leak one profile's customs into another's reads.
-const customOf = (id, S) => (S.customEx || []).find(ex => ex.id === id)
+export const customOf = (id, S) => (S.customEx || []).find(ex => ex.id === id)
 // exOr's miss is a placeholder object, not null — callers that only need a name are fine
 // with it, callers feeding muscle resolution are NOT. Use customOf directly there.
 const exerciseOf = (id, S) => customOf(id, S) || exOr(id)
