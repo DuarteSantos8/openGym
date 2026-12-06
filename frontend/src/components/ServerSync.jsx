@@ -49,7 +49,7 @@ export function useOnline() {
      tone    'ok' | 'wait' | 'off' | 'bad' | 'quiet' — the colour, from fine to deliberate local use
      line    the short status line: Settings, and the toast after "Sync now"
      banner  the sentence the persistent indicator shows, or null when there is nothing to say
-     action  what the indicator offers: 'retry' | 'pair' | 'signin' | 'connect' | null
+     action  what the indicator offers: 'retry' | 'signin' | 'connect' | null
    `online` is whether the device has a
    network, which decides whether "offline" is the device or the server. Every state that is not
    'ok' says the changes are kept on this device — that is the one thing the person needs to hear
@@ -101,7 +101,7 @@ export function connectionView(sync, { online = isOnline(), cloud = isCloud(), a
 
 // The word on the indicator's button: the view's own `label` when it has one (null for none),
 // else the action's.
-export const actionLabel = view => (view.label !== undefined ? view.label : ({ retry: t('Try again'), pair: t('Pair again'), signin: t('Sign in'), connect: t('Connect') })[view.action] || null)
+export const actionLabel = view => (view.label !== undefined ? view.label : ({ retry: t('Try again'), signin: t('Sign in'), connect: t('Connect') })[view.action] || null)
 
 // "Sync now": whatever is waiting goes, the server's copy is checked, and the answer is said.
 export async function syncNowWithToast() {
@@ -200,7 +200,7 @@ export function OwedSheet({ kind, count: count0, media: media0 = 0, exportBackup
     </div>}
     {media > 0 && <div style={{ marginBottom: 6, fontWeight: 600 }}>{tn('{0} photo or video has not reached your server yet.', '{0} photos or videos have not reached your server yet.', media)}</div>}
     {(tried || refused) && view && <div className="small" style={{ color: 'var(--red)', marginBottom: 6 }}>{view.line}</div>}
-    {/* It names the button below it: Try again, or Pair again / Sign in where the server refuses. */}
+    {/* It names the button below it: Try again, or Sign in where the server refuses. */}
     <div className="muted small" style={{ marginBottom: 18, lineHeight: 1.5 }}>
       {refused
         ? (t('Sign in again, or export a backup first. Going ahead anyway keeps a copy of these changes on this device until it connects to this server as this account again. Then they’re added back.'))

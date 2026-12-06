@@ -1800,7 +1800,6 @@ export default {
   'Keep the numbers, change the label': 'คงตัวเลขไว้ เปลี่ยนแค่ป้าย',
   'Switching the unit offers to convert every stored weight.': 'เมื่อเปลี่ยนหน่วยจะมีตัวเลือกให้แปลงน้ำหนักที่บันทึกไว้ทั้งหมด',
   'Checking…': 'กำลังตรวจสอบ…',
-  'Update to openGym v{0}': 'อัปเดตเป็น openGym v{0}',
   '{0} MB': '{0} MB',
   // --- coach week (Home progress row, components/QueueRow.jsx; day sheet, sheets.jsx) ---
   'Next: {0}, today': 'ถัดไป: {0}, วันนี้',
@@ -1847,7 +1846,6 @@ export default {
   'Your server answered with an error (HTTP {0}). Your changes are kept here.': 'เซิร์ฟเวอร์ของคุณตอบกลับด้วยข้อผิดพลาด (HTTP {0}) การเปลี่ยนแปลงของคุณยังเก็บไว้ที่นี่',
   'The server refuses this browser': 'เซิร์ฟเวอร์ปฏิเสธเบราว์เซอร์นี้',
   'Your server no longer accepts this browser. Your changes are kept here.': 'เซิร์ฟเวอร์ของคุณไม่ยอมรับเบราว์เซอร์นี้อีกต่อไป การเปลี่ยนแปลงของคุณยังเก็บไว้ที่นี่',
-  'Pair again': 'จับคู่ใหม่',
   'Sign in': 'เข้าสู่ระบบ',
   'Sign out anyway': 'ออกจากระบบเลย',
   'Couldn’t keep a copy of the changes on this device. Nothing was removed.': 'เก็บสำเนาการเปลี่ยนแปลงไว้ในอุปกรณ์นี้ไม่ได้ ไม่มีอะไรถูกลบ',
@@ -2677,10 +2675,6 @@ export default {
   // --- Settings → Apple Watch ---
   'Apple Watch': 'Apple Watch',
   'Weight': 'น้ำหนัก',
-  'Start a workout on the phone and openGym pops up on your wrist.': 'เริ่มออกกำลังกายบนโทรศัพท์ แล้ว openGym จะเด้งขึ้นที่ข้อมือ',
-  'openGym is not on your Apple Watch yet. Install it in the Watch app.': 'ยังไม่มี openGym บน Apple Watch ติดตั้งได้ในแอป Watch',
-  'openGym is on your Apple Watch': 'มี openGym บน Apple Watch แล้ว',
-  'The watch hasn’t checked in yet. Open openGym on it once.': 'นาฬิกายังไม่ได้ติดต่อมา เปิด openGym บนนาฬิกาสักครั้ง',
   'Apple Health': 'Apple Health',
   'Set {0} of {1}': 'เซ็ต {0} จาก {1}',
   'All sets done': 'ครบทุกเซ็ตแล้ว',
@@ -2688,7 +2682,6 @@ export default {
   'Next exercise': 'ท่าถัดไป',
   'Skip rest': 'ข้ามการพัก',
   'Open openGym for the next set': 'เปิด openGym เพื่อทำเซ็ตถัดไป',
-  'On the watch': 'บนนาฬิกา',
   'Exercise animation': 'ภาพเคลื่อนไหวท่า',
   'Heart rate': 'ชีพจร',
   'Calories': 'แคลอรี',
@@ -2787,8 +2780,6 @@ export default {
   'Rest day. The loop goes on {0}.': 'วันพัก รอบจะเริ่มต่อ {0}',
   'Support openGym': 'สนับสนุน openGym',
   'openGym is free: no ads, no subscriptions, no tracking. A coffee keeps it that way.': 'openGym ใช้ฟรี: ไม่มีโฆษณา ไม่มีสมาชิกรายเดือน ไม่มีการติดตาม กาแฟสักแก้วช่วยให้เป็นแบบนี้ต่อไป',
-  'Rate openGym on the App Store': 'ให้คะแนน openGym ใน App Store',
-  'Rate openGym on Google Play': 'ให้คะแนน openGym ใน Google Play',
   'Buy me a coffee': 'เลี้ยงกาแฟสักแก้ว',
   'Export as spreadsheet (CSV)': 'ส่งออกเป็นสเปรดชีต (CSV)',
   'Workouts, body weight and measurements': 'การออกกำลังกาย น้ำหนักตัว และสัดส่วน',
@@ -3759,7 +3750,6 @@ export default {
   "Lifts": "ท่ายก",
   // Settings → Zepp OS watch
   "Zepp OS watch": "นาฬิกา Zepp OS",
-  "In the Zepp app, open the openGym watch app’s settings and type in this address and code. The code lasts ten minutes.": "ในแอป Zepp เปิดการตั้งค่าของแอป openGym บนนาฬิกา แล้วพิมพ์ที่อยู่และรหัสนี้ รหัสใช้ได้สิบนาที",
   "Server address": "ที่อยู่เซิร์ฟเวอร์",
   // --- the F-Droid build ---
   // Stats redesign
@@ -3916,7 +3906,6 @@ export default {
   "Up to 30 seconds, from an MP3, M4A, WAV or OGG file. Silence at either end is trimmed off.": "ไม่เกิน 30 วินาที จากไฟล์ MP3, M4A, WAV หรือ OGG ช่วงเงียบหัวท้ายจะถูกตัดออก",
   "Your own sounds": "เสียงของคุณเอง",
   // --- 1.4.5: Zepp page without a server, frozen streak weeks ---
-  "openGym isn’t in the Zepp App Store yet. Until it is, the watch app goes on through the Zepp app’s developer mode. The guide walks you through it.": "openGym ยังไม่มีใน Zepp App Store ระหว่างนี้แอปนาฬิกาติดตั้งผ่านโหมดนักพัฒนาในแอป Zepp คู่มือจะพาคุณทำทีละขั้น",
   "Copy code": "คัดลอกรหัส",
   "A freeze covered the week of {0}, so the streak kept going.": "ตัวหยุดหนึ่งอันช่วยครอบคลุมสัปดาห์ของ {0} สถิติต่อเนื่องจึงยังไปต่อ",
   "Freezes covered the weeks of {0}, so the streak kept going.": "ตัวหยุดช่วยครอบคลุมสัปดาห์ของ {0} สถิติต่อเนื่องจึงยังไปต่อ",
@@ -4949,12 +4938,6 @@ export default {
   "{0} more rep for a record at this weight": "อีก {0} ครั้งเป็นสถิติที่น้ำหนักนี้",
   "{0} more reps for a record at this weight": "อีก {0} ครั้งเป็นสถิติที่น้ำหนักนี้",
   // --- Settings → Garmin (garmin-146) ---
-  "openGym is on your Garmin. Sets you log on the wrist land here.": "openGym อยู่บน Garmin ของคุณแล้ว เซ็ตที่บันทึกบนข้อมือจะมาอยู่ที่นี่",
-  "openGym is on your Garmin. It catches up as soon as the watch is in reach.": "openGym อยู่บน Garmin ของคุณแล้ว จะตามทันทุกอย่างทันทีที่นาฬิกาอยู่ในระยะ",
-  "Your Garmin is here, openGym isn’t on it yet. Get it, then open it once on the watch.": "Garmin ของคุณอยู่ตรงนี้ แต่ยังไม่มี openGym ติดตั้งแล้วเปิดบนนาฬิกาสักครั้ง",
-  "openGym isn’t on it yet": "ยังไม่มี openGym",
-  "Get openGym for Garmin": "รับ openGym สำหรับ Garmin",
-  "Start a workout on the phone and your Garmin asks to open openGym.": "เริ่มการฝึกบนโทรศัพท์ แล้ว Garmin จะถามว่าจะเปิด openGym ไหม",
   // --- daily form, vitals, month story (gm-insights-146) ---
   "10% lighter": "เบาลง 10%",
   "About the same": "พอ ๆ กัน",
@@ -5549,13 +5532,6 @@ export default {
   "Your workout": "การฝึกของคุณ",
   "Level {0} next time": "ครั้งหน้าขึ้นระดับ {0}",
   // --- Settings → Apple Watch: every state says what to do next (1.4.5) ---
-  "No Apple Watch is paired with this iPhone. Pair one in the Watch app, then install openGym on it there.": "ยังไม่มี Apple Watch จับคู่กับ iPhone เครื่องนี้ จับคู่ในแอป Watch แล้วติดตั้ง openGym ลงนาฬิกาจากตรงนั้น",
-  "openGym is not on your Apple Watch yet. Open the Watch app on this iPhone, find openGym under Available Apps and tap Install.": "ยังไม่มี openGym บน Apple Watch เปิดแอป Watch บน iPhone เครื่องนี้ หา openGym ในแอปที่มีอยู่ แล้วแตะติดตั้ง",
-  "Your watch is here, openGym isn’t on it yet. On the watch, open the Play Store and install openGym from “Apps on your phone”.": "นาฬิกาของคุณอยู่ตรงนี้แล้ว แต่ยังไม่มี openGym บนนาฬิกา เปิด Play Store บนนาฬิกา แล้วติดตั้ง openGym จาก “แอปในโทรศัพท์ของคุณ”",
-  "Your watch is here, openGym isn’t on it yet. This phone runs the openGym APK, so the watch needs the Wear OS APK of the same release. One from Google Play won’t pair with it.": "นาฬิกาของคุณอยู่ตรงนี้แล้ว แต่ยังไม่มี openGym บนนาฬิกา โทรศัพท์เครื่องนี้ใช้ openGym แบบ APK นาฬิกาจึงต้องใช้ APK สำหรับ Wear OS ของรุ่นเดียวกัน ตัวจาก Google Play จะจับคู่กับเครื่องนี้ไม่ได้",
-  "openGym is on your watch and in reach. Sets you log on the wrist land here.": "openGym อยู่บนนาฬิกาของคุณและอยู่ในระยะ เซ็ตที่บันทึกบนข้อมือจะมาอยู่ที่นี่",
-  "openGym is on your watch, but the watch is out of reach right now. Sets you log on it wait there and land here once it is back.": "openGym อยู่บนนาฬิกาของคุณ แต่ตอนนี้นาฬิกาอยู่นอกระยะ เซ็ตที่บันทึกบนนาฬิกาจะรออยู่ที่นั่น แล้วมาที่นี่เมื่อนาฬิกากลับมา",
-  "Get openGym for Wear OS": "รับ openGym สำหรับ Wear OS",
   // --- live widget settings rework (status card, moments, help sheet; 1.4.5) ---
   "While you use other apps": "ขณะใช้แอปอื่น",
   "When you touch and hold it": "เมื่อแตะค้างไว้",

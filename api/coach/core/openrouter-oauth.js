@@ -48,14 +48,6 @@ export function readCallback(address, expectedState) {
   return { code };
 }
 
-/** A pasted code from headless mode: the bare code, or the whole callback address. */
-export function pastedCode(raw) {
-  const s = String(raw || '').trim();
-  if (!s) return null;
-  if (/^https?:|^opengym:/i.test(s)) { const r = readCallback(s, null); return r.code || null; }
-  return /^[A-Za-z0-9._~-]{8,512}$/.test(s) ? s : null;
-}
-
 /** Trades the code for the key. { ok, key } or { ok:false, error } in words a person can act on. */
 export async function exchangeCode({ code, verifier, fetch: fetchImpl = globalThis.fetch }) {
   let res;

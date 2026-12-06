@@ -1792,7 +1792,6 @@ export default {
   'Keep the numbers, change the label': 'Számok maradnak, csak a címke változik',
   'Switching the unit offers to convert every stored weight.': 'Mértékegység-váltáskor felajánlja minden tárolt súly átváltását.',
   'Checking…': 'Ellenőrzés…',
-  'Update to openGym v{0}': 'Frissítés az openGym v{0} verzióra',
   '{0} MB': '{0} MB',
   // --- coach week (Home progress row, components/QueueRow.jsx; day sheet, sheets.jsx) ---
   'Next: {0}, today': 'Következő: {0}, ma',
@@ -1839,7 +1838,6 @@ export default {
   'Your server answered with an error (HTTP {0}). Your changes are kept here.': 'A szervered hibával válaszolt (HTTP {0}). A módosításaid itt maradnak.',
   'The server refuses this browser': 'A szerver elutasítja ezt a böngészőt',
   'Your server no longer accepts this browser. Your changes are kept here.': 'A szervered már nem fogadja el ezt a böngészőt. A módosításaid itt maradnak.',
-  'Pair again': 'Újrapárosítás',
   'Sign in': 'Bejelentkezés',
   'Sign out anyway': 'Kijelentkezés mindenképp',
   'Couldn’t keep a copy of the changes on this device. Nothing was removed.': 'Nem sikerült megőrizni a módosítások másolatát ezen az eszközön. Semmi sem lett eltávolítva.',
@@ -2669,10 +2667,6 @@ export default {
   // --- Settings → Apple Watch ---
   'Apple Watch': 'Apple Watch',
   'Weight': 'Súly',
-  'Start a workout on the phone and openGym pops up on your wrist.': 'Indíts edzést a telefonon, és az openGym felugrik a csuklódon.',
-  'openGym is not on your Apple Watch yet. Install it in the Watch app.': 'Az openGym még nincs az Apple Watchodon. Telepítsd a Watch appban.',
-  'openGym is on your Apple Watch': 'Az openGym rajta van az Apple Watchodon',
-  'The watch hasn’t checked in yet. Open openGym on it once.': 'Az óra még nem jelentkezett. Nyisd meg rajta egyszer az openGymet.',
   'Apple Health': 'Apple Egészség',
   'Set {0} of {1}': '{0}. sorozat / {1}',
   'All sets done': 'Minden sorozat kész',
@@ -2680,7 +2674,6 @@ export default {
   'Next exercise': 'Következő gyakorlat',
   'Skip rest': 'Pihenő kihagyása',
   'Open openGym for the next set': 'Nyisd meg az openGymet a következő sorozathoz',
-  'On the watch': 'Az órán',
   'Exercise animation': 'Gyakorlat animációja',
   'Heart rate': 'Pulzus',
   'Calories': 'Kalória',
@@ -2779,8 +2772,6 @@ export default {
   'Rest day. The loop goes on {0}.': 'Pihenőnap. A kör {0} folytatódik.',
   'Support openGym': 'Támogasd az openGymet',
   'openGym is free: no ads, no subscriptions, no tracking. A coffee keeps it that way.': 'Az openGym ingyenes: nincs reklám, előfizetés vagy követés. Egy kávé segít, hogy így maradjon.',
-  'Rate openGym on the App Store': 'Értékeld az openGymet az App Store-ban',
-  'Rate openGym on Google Play': 'Értékeld az openGymet a Google Playen',
   'Buy me a coffee': 'Hívj meg egy kávéra',
   'Export as spreadsheet (CSV)': 'Exportálás táblázatként (CSV)',
   'Workouts, body weight and measurements': 'Edzések, testsúly és testméretek',
@@ -3751,7 +3742,6 @@ export default {
   "Lifts": "Gyakorlatok",
   // Settings → Zepp OS watch
   "Zepp OS watch": "Zepp OS óra",
-  "In the Zepp app, open the openGym watch app’s settings and type in this address and code. The code lasts ten minutes.": "A Zepp appban nyisd meg az openGym óraapp beállításait, és írd be ezt a címet és kódot. A kód tíz percig érvényes.",
   "Server address": "Szervercím",
   // --- the F-Droid build ---
   // Stats redesign
@@ -3908,7 +3898,6 @@ export default {
   "Up to 30 seconds, from an MP3, M4A, WAV or OGG file. Silence at either end is trimmed off.": "Legfeljebb 30 másodperc, MP3, M4A, WAV vagy OGG fájlból. A két végén lévő csendet levágjuk.",
   "Your own sounds": "Saját hangjaid",
   // --- 1.4.5: Zepp page without a server, frozen streak weeks ---
-  "openGym isn’t in the Zepp App Store yet. Until it is, the watch app goes on through the Zepp app’s developer mode. The guide walks you through it.": "Az openGym még nincs fent a Zepp App Store-ban. Addig az órás app a Zepp app fejlesztői módjával kerül fel. Az útmutató végigvezet rajta.",
   "Copy code": "Kód másolása",
   "A freeze covered the week of {0}, so the streak kept going.": "Egy fagyasztó lefedte a(z) {0} hetét, így a sorozat folytatódott.",
   "Freezes covered the weeks of {0}, so the streak kept going.": "Fagyasztók fedték le ezeket a heteket: {0}, így a sorozat folytatódott.",
@@ -4941,12 +4930,6 @@ export default {
   "{0} more rep for a record at this weight": "Még {0} ism. a rekordhoz ezzel a súllyal",
   "{0} more reps for a record at this weight": "Még {0} ism. a rekordhoz ezzel a súllyal",
   // --- Settings → Garmin (garmin-146) ---
-  "openGym is on your Garmin. Sets you log on the wrist land here.": "Az openGym fent van a Garmineden. A csuklón rögzített sorozatok ide érkeznek.",
-  "openGym is on your Garmin. It catches up as soon as the watch is in reach.": "Az openGym fent van a Garmineden. Amint az óra hatótávon belül van, mindent bepótol.",
-  "Your Garmin is here, openGym isn’t on it yet. Get it, then open it once on the watch.": "Itt a Garminod, de az openGym még nincs rajta. Szerezd be, és nyisd meg egyszer az órán.",
-  "openGym isn’t on it yet": "Még nincs rajta az openGym",
-  "Get openGym for Garmin": "openGym Garminra",
-  "Start a workout on the phone and your Garmin asks to open openGym.": "Indíts edzést a telefonon, és a Garmin megkérdezi, megnyissa-e az openGymet.",
   // --- daily form, vitals, month story (gm-insights-146) ---
   "10% lighter": "10%-kal könnyebb",
   "About the same": "Nagyjából ugyanaz",
@@ -5541,13 +5524,6 @@ export default {
   "Your workout": "Az edzésed",
   "Level {0} next time": "Legközelebb {0}. fokozat",
   // --- Settings → Apple Watch: every state says what to do next (1.4.5) ---
-  "No Apple Watch is paired with this iPhone. Pair one in the Watch app, then install openGym on it there.": "Ehhez az iPhone-hoz nincs Apple Watch párosítva. Párosíts egyet a Watch appban, aztán telepítsd rá ott az openGymet.",
-  "openGym is not on your Apple Watch yet. Open the Watch app on this iPhone, find openGym under Available Apps and tap Install.": "Az openGym még nincs az Apple Watchodon. Nyisd meg a Watch appot ezen az iPhone-on, keresd meg az openGymet az Elérhető appok között, és koppints a Telepítés gombra.",
-  "Your watch is here, openGym isn’t on it yet. On the watch, open the Play Store and install openGym from “Apps on your phone”.": "Az órád megvan, de az openGym még nincs rajta. Nyisd meg az órán a Play Áruházat, és telepítsd az openGymet az „Alkalmazások a telefonon” részből.",
-  "Your watch is here, openGym isn’t on it yet. This phone runs the openGym APK, so the watch needs the Wear OS APK of the same release. One from Google Play won’t pair with it.": "Az órád megvan, de az openGym még nincs rajta. Ezen a telefonon az openGym APK fut, ezért az órára ugyanannak a kiadásnak a Wear OS APK-ja kell. A Google Play-es nem párosul vele.",
-  "openGym is on your watch and in reach. Sets you log on the wrist land here.": "Az openGym az órádon van, és elérhető. A csuklón rögzített sorozatok ide érkeznek.",
-  "openGym is on your watch, but the watch is out of reach right now. Sets you log on it wait there and land here once it is back.": "Az openGym az órádon van, de az óra most nincs hatótávon belül. Amit rajta rögzítesz, ott vár, és ide kerül, amint visszatér.",
-  "Get openGym for Wear OS": "openGym letöltése Wear OS-re",
   // --- live widget settings rework (status card, moments, help sheet; 1.4.5) ---
   "While you use other apps": "Amíg más appokat használsz",
   "When you touch and hold it": "Amikor nyomva tartod",

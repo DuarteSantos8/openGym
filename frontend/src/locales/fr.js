@@ -1789,7 +1789,6 @@ export default {
   'Keep the numbers, change the label': 'Garder les nombres, changer l’étiquette',
   'Switching the unit offers to convert every stored weight.': 'Changer d’unité propose de convertir tous les poids enregistrés.',
   'Checking…': 'Vérification…',
-  'Update to openGym v{0}': 'Mettre à jour vers openGym v{0}',
   '{0} MB': '{0} Mo',
   // --- coach week (Home progress row, components/QueueRow.jsx; day sheet, sheets.jsx) ---
   'Next: {0}, today': 'À suivre : {0}, aujourd’hui',
@@ -1836,7 +1835,6 @@ export default {
   'Your server answered with an error (HTTP {0}). Your changes are kept here.': 'Ton serveur a répondu par une erreur (HTTP {0}). Tes modifications restent ici.',
   'The server refuses this browser': 'Le serveur refuse ce navigateur',
   'Your server no longer accepts this browser. Your changes are kept here.': 'Ton serveur n\'accepte plus ce navigateur. Tes modifications restent ici.',
-  'Pair again': 'Associer à nouveau',
   'Sign in': 'Se connecter',
   'Sign out anyway': 'Se déconnecter quand même',
   'Couldn’t keep a copy of the changes on this device. Nothing was removed.': 'Impossible de garder une copie des modifications sur cet appareil. Rien n’a été supprimé.',
@@ -2666,10 +2664,6 @@ export default {
   // --- Settings → Apple Watch ---
   'Apple Watch': 'Apple Watch',
   'Weight': 'Poids',
-  'Start a workout on the phone and openGym pops up on your wrist.': 'Lance une séance sur le téléphone et openGym apparaît à ton poignet.',
-  'openGym is not on your Apple Watch yet. Install it in the Watch app.': 'openGym n’est pas encore sur ton Apple Watch. Installe-le dans l’app Watch.',
-  'openGym is on your Apple Watch': 'openGym est sur ton Apple Watch',
-  'The watch hasn’t checked in yet. Open openGym on it once.': 'La montre ne s’est pas encore manifestée. Ouvre openGym dessus une fois.',
   'Apple Health': 'Apple Santé',
   'Set {0} of {1}': 'Série {0} sur {1}',
   'All sets done': 'Toutes les séries faites',
@@ -2677,7 +2671,6 @@ export default {
   'Next exercise': 'Exercice suivant',
   'Skip rest': 'Passer le repos',
   'Open openGym for the next set': 'Ouvre openGym pour la série suivante',
-  'On the watch': 'Sur la montre',
   'Exercise animation': 'Animation de l’exercice',
   'Heart rate': 'Pouls',
   'Calories': 'Calories',
@@ -2776,8 +2769,6 @@ export default {
   'Rest day. The loop goes on {0}.': 'Jour de repos. La boucle reprend {0}.',
   'Support openGym': 'Soutenir openGym',
   'openGym is free: no ads, no subscriptions, no tracking. A coffee keeps it that way.': 'openGym est gratuit : sans pub, sans abonnement, sans pistage. Un café l’aide à le rester.',
-  'Rate openGym on the App Store': 'Noter openGym sur l’App Store',
-  'Rate openGym on Google Play': 'Noter openGym sur Google Play',
   'Buy me a coffee': 'Offre-moi un café',
   'Export as spreadsheet (CSV)': 'Exporter en tableur (CSV)',
   'Workouts, body weight and measurements': 'Séances, poids et mensurations',
@@ -3748,7 +3739,6 @@ export default {
   "Lifts": "Exercices",
   // Settings → Zepp OS watch
   "Zepp OS watch": "Montre Zepp OS",
-  "In the Zepp app, open the openGym watch app’s settings and type in this address and code. The code lasts ten minutes.": "Dans l’app Zepp, ouvre les réglages de l’app openGym de la montre et saisis cette adresse et ce code. Le code est valable dix minutes.",
   "Server address": "Adresse du serveur",
   // --- the F-Droid build ---
   // Stats redesign
@@ -3905,7 +3895,6 @@ export default {
   "Up to 30 seconds, from an MP3, M4A, WAV or OGG file. Silence at either end is trimmed off.": "Jusqu’à 30 secondes, depuis un fichier MP3, M4A, WAV ou OGG. Le silence au début et à la fin est coupé.",
   "Your own sounds": "Tes propres sons",
   // --- 1.4.5: Zepp page without a server, frozen streak weeks ---
-  "openGym isn’t in the Zepp App Store yet. Until it is, the watch app goes on through the Zepp app’s developer mode. The guide walks you through it.": "openGym n’est pas encore sur le Zepp App Store. En attendant, l’app de la montre s’installe via le mode développeur de l’app Zepp. Le guide t’explique tout.",
   "Copy code": "Copier le code",
   "A freeze covered the week of {0}, so the streak kept going.": "Un gel a couvert la semaine du {0}, la série a donc continué.",
   "Freezes covered the weeks of {0}, so the streak kept going.": "Des gels ont couvert les semaines du {0}, la série a donc continué.",
@@ -4938,12 +4927,6 @@ export default {
   "{0} more rep for a record at this weight": "Encore {0} rép. pour un record à ce poids",
   "{0} more reps for a record at this weight": "Encore {0} rép. pour un record à ce poids",
   // --- Settings → Garmin (garmin-146) ---
-  "openGym is on your Garmin. Sets you log on the wrist land here.": "openGym est sur ta Garmin. Les séries notées au poignet arrivent ici.",
-  "openGym is on your Garmin. It catches up as soon as the watch is in reach.": "openGym est sur ta Garmin. Elle rattrape tout dès que la montre est à portée.",
-  "Your Garmin is here, openGym isn’t on it yet. Get it, then open it once on the watch.": "Ta Garmin est là, mais openGym n’y est pas encore. Installe-le, puis ouvre-le une fois sur la montre.",
-  "openGym isn’t on it yet": "openGym n’y est pas encore",
-  "Get openGym for Garmin": "Obtenir openGym pour Garmin",
-  "Start a workout on the phone and your Garmin asks to open openGym.": "Lance une séance sur le téléphone et ta Garmin propose d’ouvrir openGym.",
   // --- daily form, vitals, month story (gm-insights-146) ---
   "10% lighter": "10 % plus léger",
   "About the same": "À peu près pareil",
@@ -5538,13 +5521,6 @@ export default {
   "Your workout": "Ta séance",
   "Level {0} next time": "Niveau {0} la prochaine fois",
   // --- Settings → Apple Watch: every state says what to do next (1.4.5) ---
-  "No Apple Watch is paired with this iPhone. Pair one in the Watch app, then install openGym on it there.": "Aucune Apple Watch n’est jumelée à cet iPhone. Jumelles-en une dans l’app Watch, puis installe openGym dessus depuis cette app.",
-  "openGym is not on your Apple Watch yet. Open the Watch app on this iPhone, find openGym under Available Apps and tap Install.": "openGym n’est pas encore sur ton Apple Watch. Ouvre l’app Watch sur cet iPhone, trouve openGym dans Apps disponibles et touche Installer.",
-  "Your watch is here, openGym isn’t on it yet. On the watch, open the Play Store and install openGym from “Apps on your phone”.": "Ta montre est là, openGym n’y est pas encore. Sur la montre, ouvre le Play Store et installe openGym depuis « Applis sur ton téléphone ».",
-  "Your watch is here, openGym isn’t on it yet. This phone runs the openGym APK, so the watch needs the Wear OS APK of the same release. One from Google Play won’t pair with it.": "Ta montre est là, openGym n’y est pas encore. Ce téléphone utilise l’APK openGym, la montre a donc besoin de l’APK Wear OS de la même version. Celle de Google Play ne s’associera pas avec.",
-  "openGym is on your watch and in reach. Sets you log on the wrist land here.": "openGym est sur ta montre et à portée. Les séries notées au poignet arrivent ici.",
-  "openGym is on your watch, but the watch is out of reach right now. Sets you log on it wait there and land here once it is back.": "openGym est sur ta montre, mais elle est hors de portée pour l’instant. Les séries que tu y notes attendent là-bas et arrivent ici dès qu’elle revient.",
-  "Get openGym for Wear OS": "Obtenir openGym pour Wear OS",
   // --- live widget settings rework (status card, moments, help sheet; 1.4.5) ---
   "While you use other apps": "Pendant que tu utilises d’autres apps",
   "When you touch and hold it": "Quand tu la touches longuement",

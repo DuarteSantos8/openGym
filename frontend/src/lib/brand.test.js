@@ -31,9 +31,8 @@ describe('brand: the app reads as Ironvane, data and upstream names stay openGym
 })
 
 describe('brand: what still points at openGym keeps its name', () => {
-  it('donations, store ratings and the updater are openGym’s, and say so', () => {
-    for (const k of ['Support openGym', 'Rate openGym on the App Store', 'Rate openGym on Google Play', 'Update to openGym v{0}'])
-      expect(t(k, '9.9.9'), k).toContain('openGym')
+  it('donations are openGym’s, and say so', () => {
+    expect(t('Support openGym')).toContain('openGym')
   })
 })
 
@@ -53,11 +52,9 @@ describe('brand: names that stay openGym in every language, and the person’s o
     _setLangState('en', {})
   })
 
-  it('the credit and the watch apps keep their name in French too', () => {
+  it('the credit keeps its name in French too', () => {
     _setLangState('fr', packs['../locales/fr.js'].default)
     expect(t('Based on openGym')).toContain('openGym')
-    expect(t('Get openGym for Garmin')).not.toContain(APP_NAME)
-    expect(t('Get openGym for Wear OS')).not.toContain(APP_NAME)
     _setLangState('en', {})
   })
 

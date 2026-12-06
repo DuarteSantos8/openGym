@@ -1789,7 +1789,6 @@ export default {
   'Keep the numbers, change the label': '保留数值，只改标签',
   'Switching the unit offers to convert every stored weight.': '切换单位时会提示换算所有已保存的重量。',
   'Checking…': '正在检查…',
-  'Update to openGym v{0}': '更新到 openGym v{0}',
   '{0} MB': '{0} MB',
   // --- coach week (Home progress row, components/QueueRow.jsx; day sheet, sheets.jsx) ---
   'Next: {0}, today': '下一个：{0}，今天',
@@ -1836,7 +1835,6 @@ export default {
   'Your server answered with an error (HTTP {0}). Your changes are kept here.': '你的服务器返回了错误（HTTP {0}）。你的更改保留在这里。',
   'The server refuses this browser': '服务器拒绝了此浏览器',
   'Your server no longer accepts this browser. Your changes are kept here.': '你的服务器不再接受此浏览器。你的更改保留在这里。',
-  'Pair again': '重新配对',
   'Sign in': '登录',
   'Sign out anyway': '仍然退出登录',
   'Couldn’t keep a copy of the changes on this device. Nothing was removed.': '无法在此设备上保留更改的副本。没有删除任何内容。',
@@ -2666,10 +2664,6 @@ export default {
   // --- Settings → Apple Watch ---
   'Apple Watch': 'Apple Watch',
   'Weight': '重量',
-  'Start a workout on the phone and openGym pops up on your wrist.': '在手机上开始训练，openGym 就会出现在你的手腕上。',
-  'openGym is not on your Apple Watch yet. Install it in the Watch app.': '你的 Apple Watch 上还没有 openGym。请在 Watch App 中安装。',
-  'openGym is on your Apple Watch': 'openGym 已在你的 Apple Watch 上',
-  'The watch hasn’t checked in yet. Open openGym on it once.': '手表还没有联系过。请在手表上打开一次 openGym。',
   'Apple Health': 'Apple 健康',
   'Set {0} of {1}': '第 {0} 组，共 {1} 组',
   'All sets done': '所有组已完成',
@@ -2677,7 +2671,6 @@ export default {
   'Next exercise': '下一个动作',
   'Skip rest': '跳过休息',
   'Open openGym for the next set': '打开 openGym 继续下一组',
-  'On the watch': '手表上',
   'Exercise animation': '动作动画',
   'Heart rate': '心率',
   'Calories': '卡路里',
@@ -2776,8 +2769,6 @@ export default {
   'Rest day. The loop goes on {0}.': '休息日。循环将在 {0} 继续。',
   'Support openGym': '支持 openGym',
   'openGym is free: no ads, no subscriptions, no tracking. A coffee keeps it that way.': 'openGym 免费：没有广告、没有订阅、没有追踪。一杯咖啡让它保持这样。',
-  'Rate openGym on the App Store': '在 App Store 为 openGym 评分',
-  'Rate openGym on Google Play': '在 Google Play 为 openGym 评分',
   'Buy me a coffee': '请我喝杯咖啡',
   'Export as spreadsheet (CSV)': '导出为表格 (CSV)',
   'Workouts, body weight and measurements': '训练、体重和围度',
@@ -3748,7 +3739,6 @@ export default {
   "Lifts": "力量动作",
   // Settings → Zepp OS watch
   "Zepp OS watch": "Zepp OS 手表",
-  "In the Zepp app, open the openGym watch app’s settings and type in this address and code. The code lasts ten minutes.": "在 Zepp App 里打开 openGym 手表应用的设置，输入这个地址和配对码。配对码十分钟内有效。",
   "Server address": "服务器地址",
   // --- the F-Droid build ---
   // Stats redesign
@@ -3905,7 +3895,6 @@ export default {
   "Up to 30 seconds, from an MP3, M4A, WAV or OGG file. Silence at either end is trimmed off.": "最长 30 秒，来自 MP3、M4A、WAV 或 OGG 文件。两端的静音会被剪掉。",
   "Your own sounds": "你自己的声音",
   // --- 1.4.5: Zepp page without a server, frozen streak weeks ---
-  "openGym isn’t in the Zepp App Store yet. Until it is, the watch app goes on through the Zepp app’s developer mode. The guide walks you through it.": "openGym 还没有上架 Zepp 应用商店。在那之前，手表应用需通过 Zepp App 的开发者模式安装。指南会一步步带你完成。",
   "Copy code": "复制代码",
   "A freeze covered the week of {0}, so the streak kept going.": "一张冻结卡保住了 {0} 那一周，所以连续记录没有中断。",
   "Freezes covered the weeks of {0}, so the streak kept going.": "冻结卡保住了 {0} 这几周，所以连续记录没有中断。",
@@ -4938,12 +4927,6 @@ export default {
   "{0} more rep for a record at this weight": "这个重量再多 {0} 次就是纪录",
   "{0} more reps for a record at this weight": "这个重量再多 {0} 次就是纪录",
   // --- Settings → Garmin (garmin-146) ---
-  "openGym is on your Garmin. Sets you log on the wrist land here.": "openGym 已在你的 Garmin 上。在手腕上记录的组会来到这里。",
-  "openGym is on your Garmin. It catches up as soon as the watch is in reach.": "openGym 已在你的 Garmin 上。手表一进入范围就会全部补上。",
-  "Your Garmin is here, openGym isn’t on it yet. Get it, then open it once on the watch.": "你的 Garmin 在这儿，但上面还没有 openGym。装上它，然后在手表上打开一次。",
-  "openGym isn’t on it yet": "上面还没有 openGym",
-  "Get openGym for Garmin": "获取 Garmin 版 openGym",
-  "Start a workout on the phone and your Garmin asks to open openGym.": "在手机上开始训练，你的 Garmin 会问要不要打开 openGym。",
   // --- daily form, vitals, month story (gm-insights-146) ---
   "10% lighter": "轻 10%",
   "About the same": "差不多",
@@ -5538,13 +5521,6 @@ export default {
   "Your workout": "你的训练",
   "Level {0} next time": "下次升到第 {0} 级",
   // --- Settings → Apple Watch: every state says what to do next (1.4.5) ---
-  "No Apple Watch is paired with this iPhone. Pair one in the Watch app, then install openGym on it there.": "这台 iPhone 没有配对 Apple Watch。请在 Watch App 中配对一块，然后在那里把 openGym 安装到手表上。",
-  "openGym is not on your Apple Watch yet. Open the Watch app on this iPhone, find openGym under Available Apps and tap Install.": "你的 Apple Watch 上还没有 openGym。请在这台 iPhone 上打开 Watch App，在“可用 App”中找到 openGym 并轻点“安装”。",
-  "Your watch is here, openGym isn’t on it yet. On the watch, open the Play Store and install openGym from “Apps on your phone”.": "手表已经连上，但上面还没有 openGym。在手表上打开 Play 商店，从“手机上的应用”里安装 openGym。",
-  "Your watch is here, openGym isn’t on it yet. This phone runs the openGym APK, so the watch needs the Wear OS APK of the same release. One from Google Play won’t pair with it.": "手表已经连上，但上面还没有 openGym。这部手机用的是 openGym 的 APK，所以手表需要同一版本的 Wear OS APK。Google Play 上的版本无法与它配对。",
-  "openGym is on your watch and in reach. Sets you log on the wrist land here.": "openGym 已在你的手表上，并且在连接范围内。在手腕上记录的组会同步到这里。",
-  "openGym is on your watch, but the watch is out of reach right now. Sets you log on it wait there and land here once it is back.": "openGym 已在你的手表上，但手表现在不在连接范围内。在手表上记录的组会先留在那里，等它回来后同步到这里。",
-  "Get openGym for Wear OS": "获取 Wear OS 版 openGym",
   // --- live widget settings rework (status card, moments, help sheet; 1.4.5) ---
   "While you use other apps": "使用其他 App 时",
   "When you touch and hold it": "长按它时",
