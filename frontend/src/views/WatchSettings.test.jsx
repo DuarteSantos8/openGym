@@ -85,11 +85,23 @@ describe('Settings → Apple Watch', () => {
     expect(readWatchPrefs().autoShow).toBe(false)
   })
 
-  it('has automatic reps off by default, and remembers the phone choice', async () => {
+  it('disables automatic reps until Apple Health is on, and says why', async () => {
     const el = await mount()
-    const sw = row(el, 'Count reps on the watch').querySelector('[role="switch"]')
+    const sw = row(el, 'Count reps from wrist motion').querySelector('[role="switch"]')
+    expect(sw.disabled).toBe(true)
+    expect(el.textContent).toContain('Turn on Apple Health to keep the watch counting with your wrist down.')
+    await act(async () => { sw.click() })
+    expect(readWatchPrefs().autoReps).toBe(false)
+  })
+
+  it('has automatic reps off by default, and remembers the phone choice', async () => {
+    mocks.health = { on: true }
+    const el = await mount()
+    const sw = row(el, 'Count reps from wrist motion').querySelector('[role="switch"]')
+    expect(sw.disabled).toBe(false)
     expect(sw.getAttribute('aria-checked')).toBe('false')
     expect(readWatchPrefs().autoReps).toBe(false)
+    expect(el.textContent).toContain('Motion is processed on the watch and never leaves it.')
     await act(async () => { sw.click() })
     expect(readWatchPrefs().autoReps).toBe(true)
     expect(sw.getAttribute('aria-checked')).toBe('true')

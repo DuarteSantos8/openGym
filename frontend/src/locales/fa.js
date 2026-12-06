@@ -6031,6 +6031,7 @@ export default {
   "openGym has a little sister. Food, supplements and body weight, on your own server like openGym, no ads, nobody reading along. It is in private beta, and you are early.": "openGym یک خواهر کوچک دارد. غذا، مکمل‌ها و وزن بدن، روی سرور خودت مثل openGym، بدون تبلیغ و بدون اینکه کسی سرک بکشد. در بتای خصوصی است و تو زود آمده‌ای.",
   // Auto reps (Settings -> Apple Watch).
   "Automatic reps": "تکرارهای خودکار",
-  "Count reps on the watch": "شمردن تکرارها روی ساعت",
-  "Trial: counts barbell curls, lateral raises, seated shoulder presses and bent-over rows from wrist motion. Review every count on the watch before it is logged.": "آزمایشی: تعداد جلو بازو با هالتر، نشر جانبی، پرس شانه نشسته و زیربغل خم را از حرکت مچ می‌شمارد. پیش از ذخیره هر شمارش را روی ساعت بررسی کنید.",
+  "Count reps from wrist motion": "شمردن تکرارها از حرکت مچ",
+  "Turn on Apple Health to keep the watch counting with your wrist down.": "Apple Health را روشن کن تا ساعت با پایین بودن مچ هم به شمارش ادامه دهد.",
+  "The watch counts reps for four supported exercises. Motion is processed on the watch and never leaves it. Only the rep count you confirm is saved. This uses the Apple Health workout session, so the watch keeps counting with your wrist down.": "ساعت تکرارهای چهار تمرین پشتیبانی‌شده را می‌شمارد. حرکت مچ روی ساعت پردازش می‌شود و هرگز از آن خارج نمی‌شود. فقط تعدادی که تأیید می‌کنید ذخیره می‌شود. این از جلسه تمرین Apple Health استفاده می‌کند، بنابراین ساعت با پایین بودن مچ هم به شمارش ادامه می‌دهد.",
 }

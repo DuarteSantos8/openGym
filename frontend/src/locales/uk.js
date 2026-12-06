@@ -6062,6 +6062,7 @@ export default {
   "openGym has a little sister. Food, supplements and body weight, on your own server like openGym, no ads, nobody reading along. It is in private beta, and you are early.": "У openGym з’явилася молодша сестра. Їжа, добавки й вага тіла, на твоєму власному сервері, як openGym, без реклами й без сторонніх очей. Вона в закритій беті, і ти тут серед перших.",
   // Auto reps (Settings -> Apple Watch).
   "Automatic reps": "Автоматичні повторення",
-  "Count reps on the watch": "Рахувати повторення на годиннику",
-  "Trial: counts barbell curls, lateral raises, seated shoulder presses and bent-over rows from wrist motion. Review every count on the watch before it is logged.": "Тест: рахує підйом штанги на біцепс, махи в сторони, жим гантелей сидячи та тягу в нахилі за рухом зап'ястка. Перевіряй кожен підрахунок на годиннику перед збереженням.",
+  "Count reps from wrist motion": "Рахувати повторення за рухом зап'ястка",
+  "Turn on Apple Health to keep the watch counting with your wrist down.": "Увімкни Apple Здоров'я, щоб годинник продовжував рахувати й з опущеним зап'ястком.",
+  "The watch counts reps for four supported exercises. Motion is processed on the watch and never leaves it. Only the rep count you confirm is saved. This uses the Apple Health workout session, so the watch keeps counting with your wrist down.": "Годинник рахує повторення в чотирьох підтримуваних вправах. Рух зап'ястка обробляється на годиннику і ніколи його не залишає. Зберігається лише підтверджена кількість. Використовується наявна тренувальна сесія Apple Здоров'я, тому годинник продовжує рахувати й з опущеним зап'ястком.",
 }

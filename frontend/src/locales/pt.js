@@ -6065,6 +6065,7 @@ export default {
   "openGym has a little sister. Food, supplements and body weight, on your own server like openGym, no ads, nobody reading along. It is in private beta, and you are early.": "O openGym tem uma irmã mais nova. Comida, suplementos e peso, no teu próprio servidor como o openGym, sem anúncios e sem ninguém a espreitar. Está em beta privada, e chegaste cedo.",
   // Auto reps (Settings -> Apple Watch).
   "Automatic reps": "Repetições automáticas",
-  "Count reps on the watch": "Contar repetições no relógio",
-  "Trial: counts barbell curls, lateral raises, seated shoulder presses and bent-over rows from wrist motion. Review every count on the watch before it is logged.": "Teste: conta curls com barra, elevações laterais, desenvolvimento sentado e remada inclinada a partir do movimento do pulso. Revê cada contagem no relógio antes de a guardar.",
+  "Count reps from wrist motion": "Contar repetições pelo movimento do pulso",
+  "Turn on Apple Health to keep the watch counting with your wrist down.": "Ativa o Apple Saúde para o relógio continuar a contar com o pulso em baixo.",
+  "The watch counts reps for four supported exercises. Motion is processed on the watch and never leaves it. Only the rep count you confirm is saved. This uses the Apple Health workout session, so the watch keeps counting with your wrist down.": "O relógio conta repetições de quatro exercícios suportados. O movimento do pulso é processado no relógio e nunca o abandona. Só a contagem que confirmas é guardada. Isto usa a sessão de treino do Apple Saúde, por isso o relógio continua a contar com o pulso em baixo.",
 }

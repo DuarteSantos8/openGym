@@ -357,7 +357,7 @@ export const SEARCH = [
   { page: 'zepp', title: 'Connect to my server', net: true, icon: 'cloud', tint: 'var(--indigo)', kw: 'zepp server connect', when: c => !c.user },
   // Apple Watch: automatic reps for the four supported lifts.
   { page: 'watch', title: 'Automatic reps', icon: 'watch', tint: 'var(--green)', kw: 'automatic auto reps count motion wrist curl lateral raise shoulder press row', when: c => c.ios },
-  { page: 'watch', title: 'Count reps on the watch', icon: 'watch', tint: 'var(--green)', kw: 'automatic auto reps count motion wrist curl lateral raise shoulder press row', when: c => c.ios },
+  { page: 'watch', title: 'Count reps from wrist motion', icon: 'watch', tint: 'var(--green)', kw: 'automatic auto reps count motion wrist curl lateral raise shoulder press row', when: c => c.ios },
   // Garmin
   { page: 'garmin', title: 'Send workouts to the watch', icon: 'watch', tint: 'var(--grey)', kw: 'garmin send workouts watch' },
   // Gym reminder: the page's own rule (pageVisible), since the search only asks about the parent.

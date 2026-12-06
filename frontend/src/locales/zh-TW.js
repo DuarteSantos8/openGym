@@ -6058,6 +6058,7 @@ export default {
   "openGym has a little sister. Food, supplements and body weight, on your own server like openGym, no ads, nobody reading along. It is in private beta, and you are early.": "openGym 有了一個妹妹。飲食、補充品和體重，像 openGym 一樣放在你自己的伺服器上，沒有廣告，也沒人偷看。目前是私人測試版，你來得很早。",
   // Auto reps (Settings -> Apple Watch).
   "Automatic reps": "自動次數",
-  "Count reps on the watch": "在手錶上計次",
-  "Trial: counts barbell curls, lateral raises, seated shoulder presses and bent-over rows from wrist motion. Review every count on the watch before it is logged.": "試用：根據手腕動作計算槓鈴彎舉、側平舉、坐姿肩推和俯身划船。記錄前請在手錶上核對每次計數。",
+  "Count reps from wrist motion": "根據手腕動作計次",
+  "Turn on Apple Health to keep the watch counting with your wrist down.": "開啟 Apple 健康，手腕放下時手錶也能繼續計次。",
+  "The watch counts reps for four supported exercises. Motion is processed on the watch and never leaves it. Only the rep count you confirm is saved. This uses the Apple Health workout session, so the watch keeps counting with your wrist down.": "手錶為四種支援的訓練計次。手腕動作在手錶上處理，絕不會離開手錶。只有你確認的次數會被儲存。這裡使用現有的 Apple Health 體能訓練工作階段，所以手腕放下時手錶仍會繼續計次。",
 }

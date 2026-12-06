@@ -390,6 +390,54 @@ const PLIST = {
   },
 }
 
+// Auto reps: the sensor is missing on this watch (SessionView.swift).
+OWN['Wrist motion is not available'] = {
+  ar: 'حركة المعصم غير متاحة', bn: 'কব্জির নড়াচড়া উপলব্ধ নয়', cs: 'Pohyb zápěstí není dostupný',
+  da: 'Håndledsbevægelse er ikke tilgængelig', de: 'Handgelenkbewegung ist nicht verfügbar',
+  es: 'El movimiento de la muñeca no está disponible', fa: 'حرکت مچ در دسترس نیست',
+  fr: 'Le mouvement du poignet n’est pas disponible', hi: 'कलाई की गति उपलब्ध नहीं है',
+  hu: 'A csuklómozgás nem érhető el', id: 'Gerakan pergelangan tangan tidak tersedia',
+  it: 'Il movimento del polso non è disponibile', ko: '손목 움직임을 사용할 수 없어요',
+  lt: 'Riešo judesys nepasiekiamas', pl: 'Ruch nadgarstka jest niedostępny',
+  'pt-BR': 'O movimento do pulso não está disponível', 'pt-PT': 'O movimento do pulso não está disponível',
+  ru: 'Движение запястья недоступно', sv: 'Handledsrörelse är inte tillgänglig',
+  th: 'ไม่สามารถใช้การเคลื่อนไหวข้อมือได้', tr: 'Bilek hareketi kullanılamıyor',
+  uk: 'Рух зап\'ястка недоступний', vi: 'Không thể dùng chuyển động cổ tay',
+  'zh-Hans': '无法读取手腕动作', 'zh-Hant': '無法讀取手腕動作',
+}
+OWN['The watch cannot read wrist motion, so count this set by hand.'] = {
+  ar: 'لا تستطيع الساعة قراءة حركة المعصم، لذا احسب هذه المجموعة يدويًا.',
+  bn: 'ঘড়ি কব্জির নড়াচড়া পড়তে পারছে না, তাই এই সেটটি হাতে গুনুন।',
+  cs: 'Hodinky nedokážou snímat pohyb zápěstí, proto tuto sérii počítej ručně.',
+  da: 'Uret kan ikke læse håndledsbevægelse, så tæl dette sæt manuelt.',
+  de: 'Die Uhr kann die Handgelenkbewegung nicht lesen, zähle diesen Satz von Hand.',
+  es: 'El reloj no puede leer el movimiento de la muñeca, así que cuenta esta serie a mano.',
+  fa: 'ساعت نمی‌تواند حرکت مچ را بخواند، پس این ست را دستی بشمار.',
+  fr: 'La montre ne peut pas lire le mouvement du poignet, compte cette série à la main.',
+  hi: 'घड़ी कलाई की गति नहीं पढ़ सकती, इसलिए यह सेट हाथ से गिनें।',
+  hu: 'Az óra nem tudja olvasni a csuklómozgást, ezért ezt a sorozatot kézzel számold.',
+  id: 'Jam tangan tidak bisa membaca gerakan pergelangan tangan, jadi hitung set ini secara manual.',
+  it: 'L’orologio non può leggere il movimento del polso, quindi conta questa serie a mano.',
+  ko: '시계가 손목 움직임을 읽을 수 없으니 이 세트는 직접 세세요.',
+  lt: 'Laikrodis negali nuskaityti riešo judesio, todėl šį seriją skaičiuok rankiniu būdu.',
+  pl: 'Zegarek nie może odczytać ruchu nadgarstka, więc policz tę serię ręcznie.',
+  'pt-BR': 'O relógio não consegue ler o movimento do pulso, então conte esta série manualmente.',
+  'pt-PT': 'O relógio não consegue ler o movimento do pulso, por isso conta esta série manualmente.',
+  ru: 'Часы не могут считать движение запястья, поэтому подсчитай этот подход вручную.',
+  sv: 'Klockan kan inte läsa handledsrörelsen, så räkna detta set för hand.',
+  th: 'นาฬิกาอ่านการเคลื่อนไหวข้อมือไม่ได้ จึงนับเซ็ตนี้ด้วยมือ',
+  tr: 'Saat bilek hareketini okuyamıyor, bu seti elle say.',
+  uk: 'Годинник не може зчитати рух зап\'ястка, тому порахуй цей підхід вручну.',
+  vi: 'Đồng hồ không đọc được chuyển động cổ tay, hãy đếm hiệp này bằng tay.',
+  'zh-Hans': '手表无法读取手腕动作，请手动计数这一组。', 'zh-Hant': '手錶無法讀取手腕動作，請手動計數這一組。',
+}
+OWN['OK'] = {
+  ar: 'حسنًا', bn: 'ঠিক আছে', cs: 'OK', da: 'OK', de: 'OK', es: 'OK', fa: 'باشه', fr: 'OK',
+  hi: 'ठीक है', hu: 'OK', id: 'OK', it: 'OK', ko: '확인', lt: 'Gerai', pl: 'OK',
+  'pt-BR': 'OK', 'pt-PT': 'OK', ru: 'ОК', sv: 'OK', th: 'ตกลง', tr: 'Tamam', uk: 'Гаразд',
+  vi: 'OK', 'zh-Hans': '好', 'zh-Hant': '好',
+}
+
 // #1276: the start screen's note under the routines (HomeView.swift).
 OWN['Archived routines stay on your iPhone.'] = {"ar":"تبقى الروتينات المؤرشفة على iPhone.", "bn":"আর্কাইভ করা রুটিন আপনার iPhone-এই থাকে।", "cs":"Archivované rutiny zůstávají v iPhonu.", "da":"Arkiverede rutiner bliver på din iPhone.", "de":"Archivierte Routinen bleiben auf deinem iPhone.", "es":"Las rutinas archivadas se quedan en tu iPhone.", "fa":"روتین‌های بایگانی‌شده روی iPhone شما می‌مانند.", "fr":"Les routines archivées restent sur ton iPhone.", "hi":"आर्काइव की गई रूटीन आपके iPhone पर ही रहती हैं।", "hu":"Az archivált rutinok az iPhone-odon maradnak.", "id":"Rutinitas yang diarsipkan tetap ada di iPhone-mu.", "it":"Le routine archiviate restano sul tuo iPhone.", "ko":"보관된 루틴은 iPhone에 남아 있어요.", "lt":"Suarchyvuotos programos lieka tavo iPhone.", "pl":"Zarchiwizowane rutyny zostają na iPhonie.", "pt-BR":"Rotinas arquivadas ficam no seu iPhone.", "pt-PT":"As rotinas arquivadas ficam no teu iPhone.", "ru":"Архивные тренировки остаются на iPhone.", "sv":"Arkiverade rutiner stannar på din iPhone.", "th":"รูทีนที่เก็บถาวรจะอยู่บน iPhone ของคุณ", "tr":"Arşivlenen rutinler iPhone'unda kalır.", "uk":"Архівні тренування залишаються на iPhone.", "vi":"Lịch tập đã lưu trữ vẫn ở trên iPhone của bạn.", "zh-Hans":"已归档的训练计划会保留在你的 iPhone 上。", "zh-Hant":"已封存的訓練計畫會保留在你的 iPhone 上。"}
 

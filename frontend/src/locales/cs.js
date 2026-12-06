@@ -6031,6 +6031,7 @@ export default {
   "openGym has a little sister. Food, supplements and body weight, on your own server like openGym, no ads, nobody reading along. It is in private beta, and you are early.": "openGym má mladší sestru. Jídlo, doplňky a tělesná váha, na tvém vlastním serveru jako openGym, bez reklam a bez šmírování. Je v soukromé betě a ty jsi tu brzy.",
   // Auto reps (Settings -> Apple Watch).
   "Automatic reps": "Automatické opakování",
-  "Count reps on the watch": "Počítat opakování na hodinkách",
-  "Trial: counts barbell curls, lateral raises, seated shoulder presses and bent-over rows from wrist motion. Review every count on the watch before it is logged.": "Zkouška: počítá bicepsový zdvih s činkou, upažování, tlak na ramena vsedě a veslování v předklonu podle pohybu zápěstí. Před uložením zkontroluj každé počítání na hodinkách.",
+  "Count reps from wrist motion": "Počítat opakování podle pohybu zápěstí",
+  "Turn on Apple Health to keep the watch counting with your wrist down.": "Zapni Apple Health, aby hodinky počítaly i se svěšeným zápěstím.",
+  "The watch counts reps for four supported exercises. Motion is processed on the watch and never leaves it. Only the rep count you confirm is saved. This uses the Apple Health workout session, so the watch keeps counting with your wrist down.": "Hodinky počítají opakování u čtyř podporovaných cviků. Pohyb zápěstí se zpracovává na hodinkách a nikdy je neopustí. Uloží se jen počet, který potvrdíš. Používá se stávající tréninková relace Apple Health, takže hodinky počítají i se svěšeným zápěstím.",
 }

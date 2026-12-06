@@ -6085,6 +6085,7 @@ export default {
   "openGym has a little sister. Food, supplements and body weight, on your own server like openGym, no ads, nobody reading along. It is in private beta, and you are early.": "openGym hat eine kleine Schwester. Essen, Supplements und Körpergewicht, auf deinem eigenen Server wie openGym, ohne Werbung, ohne dass jemand mitliest. Sie ist in der privaten Beta, und du bist früh dran.",
   // Auto reps (Settings -> Apple Watch).
   "Automatic reps": "Automatische Wiederholungen",
-  "Count reps on the watch": "Wiederholungen auf der Uhr zählen",
-  "Trial: counts barbell curls, lateral raises, seated shoulder presses and bent-over rows from wrist motion. Review every count on the watch before it is logged.": "Test: Zählt Langhantel-Curls, Seitheben, sitzendes Schulterdrücken und vorgebeugtes Rudern anhand der Handgelenkbewegung. Prüfe jeden Zähler auf der Uhr, bevor er gespeichert wird.",
+  "Count reps from wrist motion": "Wiederholungen anhand der Handgelenkbewegung zählen",
+  "Turn on Apple Health to keep the watch counting with your wrist down.": "Schalte Apple Health ein, damit die Uhr auch mit gesenktem Handgelenk weiterzählt.",
+  "The watch counts reps for four supported exercises. Motion is processed on the watch and never leaves it. Only the rep count you confirm is saved. This uses the Apple Health workout session, so the watch keeps counting with your wrist down.": "Die Uhr zählt Wiederholungen für vier unterstützte Übungen. Die Handgelenkbewegung wird auf der Uhr verarbeitet und verlässt sie nie. Nur die bestätigte Anzahl wird gespeichert. Das nutzt die bestehende Apple Health-Trainingseinheit, deshalb zählt die Uhr auch mit gesenktem Handgelenk weiter.",
 }

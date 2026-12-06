@@ -6112,6 +6112,7 @@ export default {
   "openGym has a little sister. Food, supplements and body weight, on your own server like openGym, no ads, nobody reading along. It is in private beta, and you are early.": "openGym har fått en lillasyster. Mat, kosttillskott och kroppsvikt, på din egen server precis som openGym, utan reklam och utan att någon läser med. Den är i privat beta, och du är tidigt ute.",
   // Auto reps (Settings -> Apple Watch).
   "Automatic reps": "Automatiska repetitioner",
-  "Count reps on the watch": "Räkna repetitioner på klockan",
-  "Trial: counts barbell curls, lateral raises, seated shoulder presses and bent-over rows from wrist motion. Review every count on the watch before it is logged.": "Prov: räknar skivstångscurl, sidolyft, sittande axelpress och framåtböjd rodd från handledsrörelsen. Kontrollera varje räkning på klockan innan den sparas.",
+  "Count reps from wrist motion": "Räkna repetitioner från handledsrörelsen",
+  "Turn on Apple Health to keep the watch counting with your wrist down.": "Slå på Apple Hälsa så att klockan fortsätter räkna med handleden nere.",
+  "The watch counts reps for four supported exercises. Motion is processed on the watch and never leaves it. Only the rep count you confirm is saved. This uses the Apple Health workout session, so the watch keeps counting with your wrist down.": "Klockan räknar repetitioner för fyra stödda övningar. Handledsrörelsen bearbetas på klockan och lämnar den aldrig. Bara antalet du bekräftar sparas. Det använder den befintliga Apple Health-träningen, så klockan fortsätter räkna även med handleden nere.",
 }

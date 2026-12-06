@@ -6065,6 +6065,7 @@ export default {
   "openGym has a little sister. Food, supplements and body weight, on your own server like openGym, no ads, nobody reading along. It is in private beta, and you are early.": "openGym की एक छोटी बहन है। खाना, सप्लीमेंट और शरीर का वज़न, openGym की तरह आपके अपने सर्वर पर, बिना विज्ञापन और बिना किसी के झाँके। यह प्राइवेट बीटा में है, और आप जल्दी आए हैं।",
   // Auto reps (Settings -> Apple Watch).
   "Automatic reps": "स्वचालित रेप्स",
-  "Count reps on the watch": "घड़ी पर रेप्स गिनें",
-  "Trial: counts barbell curls, lateral raises, seated shoulder presses and bent-over rows from wrist motion. Review every count on the watch before it is logged.": "परीक्षण: कलाई की गति से बारबेल कर्ल, लेटरल रेज़, बैठकर शोल्डर प्रेस और बेंट-ओवर रो गिनता है। सेव करने से पहले घड़ी पर हर गिनती जांचें।",
+  "Count reps from wrist motion": "कलाई की गति से रेप्स गिनें",
+  "Turn on Apple Health to keep the watch counting with your wrist down.": "कलाई नीचे होने पर भी घड़ी की गिनती जारी रखने के लिए Apple Health चालू करें।",
+  "The watch counts reps for four supported exercises. Motion is processed on the watch and never leaves it. Only the rep count you confirm is saved. This uses the Apple Health workout session, so the watch keeps counting with your wrist down.": "घड़ी चार समर्थित व्यायामों के रेप्स गिनती है। कलाई की गति घड़ी पर ही प्रोसेस होती है और उसे कभी नहीं छोड़ती। सिर्फ़ आपकी पुष्टि की गई गिनती सेव होती है। यह Apple Health वर्कआउट सेशन का उपयोग करता है, इसलिए कलाई नीचे होने पर भी घड़ी गिनती जारी रखती है।",
 }

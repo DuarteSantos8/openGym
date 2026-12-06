@@ -5997,6 +5997,7 @@ export default {
   "openGym has a little sister. Food, supplements and body weight, on your own server like openGym, no ads, nobody reading along. It is in private beta, and you are early.": "openGymに妹ができました。食事、サプリ、体重を、openGymと同じく自分のサーバーで。広告なし、誰にも見られません。いまはプライベートベータで、あなたは一足早い参加者です。",
   // Auto reps (Settings -> Apple Watch).
   "Automatic reps": "自動レップ",
-  "Count reps on the watch": "ウォッチでレップを数える",
-  "Trial: counts barbell curls, lateral raises, seated shoulder presses and bent-over rows from wrist motion. Review every count on the watch before it is logged.": "試験版：手首の動きからバーベルカール、サイドレイズ、座ってのショルダープレス、ベントオーバーロウを数えます。保存前にウォッチで毎回の回数を確認してください。",
+  "Count reps from wrist motion": "手首の動きからレップを数える",
+  "Turn on Apple Health to keep the watch counting with your wrist down.": "手首を下ろしてもウォッチが数え続けるように、Apple Healthをオンにしてください。",
+  "The watch counts reps for four supported exercises. Motion is processed on the watch and never leaves it. Only the rep count you confirm is saved. This uses the Apple Health workout session, so the watch keeps counting with your wrist down.": "ウォッチは対応する4種目のレップを数えます。手首の動きはウォッチ上で処理され、外に出ることはありません。確認した回数だけが保存されます。既存のApple Healthワークアウトセッションを使うため、手首を下ろしても数え続けます。",
 }

@@ -100,6 +100,13 @@ export default function WatchSettingsPage() {
   const healthLine = denied ? t('Not allowed on the watch. Allow it in the Health app on your iPhone.')
     : healthOn ? t('Heart rate during the workout and next to each set, and the workout saved to Apple Health. The watch asks once.')
     : t('Turn on Apple Health and the watch measures your heart rate for every set.')
+  // Auto reps ride on the existing Apple Health workout session; without it the sensor has no
+  // background time, so the switch is disabled and says why instead of silently doing nothing.
+  const autoOff = healthOn === false || denied
+  const autoTitle = t('Count reps from wrist motion')
+  const autoFooter = autoOff
+    ? t('Turn on Apple Health to keep the watch counting with your wrist down.')
+    : t('The watch counts reps for four supported exercises. Motion is processed on the watch and never leaves it. Only the rep count you confirm is saved. This uses the Apple Health workout session, so the watch keeps counting with your wrist down.')
   // The one Apple Health switch, on its page in Settings → Integrations. With the Health module off
   // that page is not there (Settings sends the tap to its root), so the row leads to the module.
   const healthMod = useStore(s => isOn(s.S, 'health'))
@@ -123,9 +130,9 @@ export default function WatchSettingsPage() {
       <Section footer={healthLine}>
         <Row icon="heart" iconTint="var(--red)" title={t('Apple Health')} value={healthValue} accessory="chevron" onClick={openHealth} />
       </Section>
-      <Section title={t('Automatic reps')} footer={t('Trial: counts barbell curls, lateral raises, seated shoulder presses and bent-over rows from wrist motion. Review every count on the watch before it is logged.')}>
-        <Row icon="watch" iconTint="var(--green)" title={t('Count reps on the watch')}>
-          <Switch checked={prefs.autoReps} onChange={v => set({ autoReps: v })} aria-label={t('Count reps on the watch')} />
+      <Section title={t('Automatic reps')} footer={autoFooter}>
+        <Row icon="watch" iconTint="var(--green)" title={autoTitle}>
+          <Switch checked={prefs.autoReps} onChange={v => set({ autoReps: v })} disabled={autoOff} aria-label={autoTitle} />
         </Row>
       </Section>
       {/* What a workout screen shows on the watch: clean by default, the rest one switch away. */}

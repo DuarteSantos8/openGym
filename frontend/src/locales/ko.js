@@ -6065,6 +6065,7 @@ export default {
   "openGym has a little sister. Food, supplements and body weight, on your own server like openGym, no ads, nobody reading along. It is in private beta, and you are early.": "openGym에 여동생이 생겼어요. 식단, 보충제, 체중을 openGym처럼 내 서버에서, 광고도 엿보는 사람도 없이. 지금은 비공개 베타이고, 당신은 남들보다 빨라요.",
   // Auto reps (Settings -> Apple Watch).
   "Automatic reps": "자동 반복",
-  "Count reps on the watch": "시계에서 반복 횟수 세기",
-  "Trial: counts barbell curls, lateral raises, seated shoulder presses and bent-over rows from wrist motion. Review every count on the watch before it is logged.": "시험판: 손목 움직임으로 바벨 컬, 사이드 레이즈, 앉아서 하는 숄더 프레스, 벤트오버 로우를 셉니다. 저장하기 전에 시계에서 매 횟수를 확인하세요.",
+  "Count reps from wrist motion": "손목 움직임으로 반복 횟수 세기",
+  "Turn on Apple Health to keep the watch counting with your wrist down.": "손목을 내려도 시계가 계속 세도록 Apple Health를 켜세요.",
+  "The watch counts reps for four supported exercises. Motion is processed on the watch and never leaves it. Only the rep count you confirm is saved. This uses the Apple Health workout session, so the watch keeps counting with your wrist down.": "시계는 지원되는 네 가지 운동의 반복 횟수를 셉니다. 손목 움직임은 시계에서 처리되며 절대 밖으로 나가지 않습니다. 확인한 횟수만 저장됩니다. 기존 Apple Health 운동 세션을 사용하므로 손목을 내려도 계속 셉니다.",
 }

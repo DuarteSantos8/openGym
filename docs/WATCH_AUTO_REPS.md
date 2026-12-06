@@ -18,7 +18,7 @@ you still set the weight on the watch or phone, and the count is only the number
 ## Turn it on
 
 1. Open **Settings -> Apple Watch** on the iPhone.
-2. Under **Automatic reps**, turn on **Count reps on the watch**.
+2. Under **Automatic reps**, turn on **Count reps from wrist motion**.
 3. Allow Motion access when watchOS asks. The watch app needs it once.
 4. Start a workout that has one of the four exercises. The Apple Health workout session must be
    running; Apple Health stays a separate switch under **Settings -> Apple Watch -> Apple Health**.

@@ -4473,8 +4473,9 @@ export const PT_BR_OVERRIDES = {
   "Save workout": "Salvar treino",
   // Auto reps (Settings -> Apple Watch).
   "Automatic reps": "Repetições automáticas",
-  "Count reps on the watch": "Contar repetições no relógio",
-  "Trial: counts barbell curls, lateral raises, seated shoulder presses and bent-over rows from wrist motion. Review every count on the watch before it is logged.": "Teste: conta rosca direta, elevação lateral, desenvolvimento sentado e remada curvada a partir do movimento do pulso. Revise cada contagem no relógio antes de salvar.",
+  "Count reps from wrist motion": "Contar repetições pelo movimento do pulso",
+  "Turn on Apple Health to keep the watch counting with your wrist down.": "Ative o Apple Saúde para o relógio continuar contando com o pulso abaixado.",
+  "The watch counts reps for four supported exercises. Motion is processed on the watch and never leaves it. Only the rep count you confirm is saved. This uses the Apple Health workout session, so the watch keeps counting with your wrist down.": "O relógio conta repetições de quatro exercícios compatíveis. O movimento do pulso é processado no relógio e nunca sai dele. Só a contagem que você confirmar é salva. Isso usa a sessão de treino do Apple Saúde, então o relógio continua contando com o pulso abaixado.",
 }
 
 export default { ...pt, ...PT_BR_OVERRIDES }
