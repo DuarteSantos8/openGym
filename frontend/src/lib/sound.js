@@ -212,19 +212,9 @@ export const appleTouchDevice = () => {
   const ua = navigator.userAgent || ''
   return /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1)
 }
-// In the iPhone app the page never takes 'playback' (Discord, baodor: "the app pauses my music").
-// The end of a rest rings natively there (RestAlertPlugin.swift tone), which can play through the
-// switch and only turns the music down for a moment, so the page stays 'ambient': it mixes with
-// whatever plays, and its small beeps (3-2-1, a set tick) keep to the ring/silent switch.
-const inApp = () => import.meta.env.VITE_MOBILE === '1'
 export function setPlayOnSilent(on) {
-  // In the app any WebKit with the API stays 'ambient', whatever it says it is (an iPad, a Mac).
-  if (inApp() && typeof navigator !== 'undefined' && navigator.audioSession) {
-    try { navigator.audioSession.type = 'ambient' } catch (e) { /* */ }
-    return
-  }
   if (!playOnSilentSupported()) return
-  try { navigator.audioSession.type = inApp() ? 'ambient' : on ? 'playback' : 'auto' } catch (e) { /* */ }
+  try { navigator.audioSession.type = on ? 'playback' : 'auto' } catch (e) { /* */ }
 }
 
 // Settings → "Vibrate" (Discord, asierlama): the buzz at the end of a rest or a hold and on a set
@@ -248,18 +238,8 @@ export function vibrate(p) {
   try { navigator.vibrate && navigator.vibrate(p) } catch (e) { /* */ }
 }
 
-// Settings → "Vibrate when the phone is on silent" (#375), Android app only. The page's buzz is an
-// ordinary one, and a phone on silent drops it; the end of a rest or a hold then goes through the
-// native side as an alarm (lib/rest-alert.js buzzAsAlarm), which silent mode lets through. App.jsx
-// hands that buzzer in while the setting is on; it answers false when it could not buzz, and the
-// page's own buzz stands in. A set tick never comes here: it should not override silent.
-let alarmBuzzer = null
-export function setAlarmBuzzer(fn) { alarmBuzzer = typeof fn === 'function' ? fn : null }
+// The buzz at the end of a rest or a hold, when Settings → Vibrate is on.
 export function alertBuzz(p) {
   if (!buzz) return
-  const native = alarmBuzzer
-  if (!native) { vibrate(p); return }
-  let asked
-  try { asked = Promise.resolve(native(p)) } catch (e) { asked = Promise.resolve(false) }
-  asked.then(ok => { if (!ok) vibrate(p) }, () => vibrate(p))
+  vibrate(p)
 }

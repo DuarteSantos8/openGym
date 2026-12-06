@@ -63,8 +63,7 @@ the weekly schedule only if they tick it.
 An entry with an exercise id the catalogue does not hold is left out whole, so an import is always
 the routine that was described. At most 500 entries are read.
 
-Serve it with `Content-Type: application/json` and, for the web app, `Access-Control-Allow-Origin: *`
-(the phone apps read it natively).
+Serve it with `Content-Type: application/json` and `Access-Control-Allow-Origin: *`.
 
 ## The opengym.ch library
 

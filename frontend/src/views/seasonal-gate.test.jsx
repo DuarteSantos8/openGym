@@ -3,7 +3,7 @@
 // goes back into hiding on 1 January: outside December nothing of it may show or be reachable,
 // even with the theme set to On (lib/seasonal.js `hidden`). This walks every way in on a day out
 // of December (the last minute of November 2026, 1 January 2027, November 2027): the theme helpers,
-// Settings → Look & Home, Seasonal themes and Modules, the settings search, the app icon picker,
+// Settings → Look & Home, Seasonal themes and Modules, the settings search,
 // the streak icon picker, openSeasonal (the advent row's way in) and the Christmas chunk's own
 // open() and Home card. Then the same on 1 December, where it all turns up and switches off.
 import React, { act } from 'react'
@@ -12,13 +12,12 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { searchSettings } from './settings-pages.js'
 import { activeSeason, seasonAccent, seasonInWorkout, shownThemes, themeOn } from '../lib/seasonal.js'
 import { inAdvent, adventOpenable, openDoor } from '../lib/advent.js'
-import { offeredIcons } from '../lib/app-icon-variants.js'
 import { pickerChoices } from '../lib/streak-icons.js'
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true
 
 const mocks = vi.hoisted(() => {
-  const state = { S: null, user: null, sync: null, config: null, MOBILE: false, push: false, sheets: [], navs: [], toast: null }
+  const state = { S: null, user: null, sync: null, config: null, push: false, sheets: [], navs: [], toast: null }
   state.snapshot = () => ({
     S: state.S, user: state.user, coachLocal: null, sync: state.sync, config: state.config,
     update: mut => { const next = structuredClone(state.S); mut(next); state.S = next },
@@ -42,8 +41,6 @@ vi.mock('react-router-dom', () => ({ useNavigate: () => (...a) => mocks.navs.pus
 vi.mock('../lib/api.js', () => ({ api: vi.fn(path => Promise.resolve(path === '/api/account/passkeys' ? { passkeys: [] } : {})), webauthnOK: () => false, passkeyLogin: vi.fn(), passkeyRegister: vi.fn(), IS_ANDROID: false }))
 vi.mock('../lib/push.js', () => ({ pushSupported: () => mocks.push, enablePush: vi.fn(), disablePush: vi.fn(), sendTestPush: vi.fn(), syncPushSubscription: vi.fn(() => Promise.resolve(mocks.pushOn)) }))
 vi.mock('../lib/wakelock.js', () => ({ wakeLockSupported: () => true }))
-vi.mock('../lib/mobile.js', () => ({ get MOBILE() { return mocks.MOBILE }, isAndroid: () => Promise.resolve(false), shareExport: vi.fn(), shareExportBlob: vi.fn(), syncReminder: vi.fn() }))
-vi.mock('./MobileOnboarding.jsx', () => ({ ConnectSheet: () => null }))
 vi.mock('../sheets.jsx', () => ({
   starterPlanSheet: vi.fn(), confirmSheet: vi.fn(), importFromApp: vi.fn(), importFromHevy: vi.fn(),
   equipmentProfileSheet: vi.fn(), plateInventorySheet: vi.fn(), menuSheet: vi.fn(),
@@ -69,7 +66,7 @@ beforeEach(() => {
     seasonal: { christmas: 'on', christmasColors: true, christmasWorkout: true, halloween: 'off' },
     advent: { year: 2026, opened: [24], done: [] },
   }
-  Object.assign(mocks, { user: null, sync: null, config: null, MOBILE: false, push: false, pushOn: false, toast: vi.fn(), sheets: [], navs: [] })
+  Object.assign(mocks, { user: null, sync: null, config: null, push: false, pushOn: false, toast: vi.fn(), sheets: [], navs: [] })
   host = document.createElement('div'); document.body.appendChild(host); root = createRoot(host)
 })
 afterEach(() => { act(() => root.unmount()); host.remove(); vi.useRealTimers() })
@@ -116,10 +113,8 @@ describe.each([['the last minute of November 2026', NOV], ['New Year\'s Day 2027
     expect(searchSettings('halloween', guestWeb, s => s).length).toBeGreaterThan(0)
   })
 
-  it('no Christmas app icon to pick, no festive streak flame', () => {
-    expect(offeredIcons(new Date(), 'default').map(v => v.id)).not.toContain('christmas')
+  it('no festive streak flame', () => {
     expect(pickerChoices({ advent: { year: 2025, opened: [] } }, 'flame').map(c => c.v)).not.toContain('flameHat')
-    expect(offeredIcons(new Date(), 'christmas').map(v => v.id)).toContain('christmas')   // one in use stays
   })
 
   it('no way in to the calendar: openSeasonal, the chunk\'s own open() and its Home card all say no', async () => {
@@ -152,7 +147,6 @@ describe('1 December 2026, one minute past midnight', () => {
     act(() => host.querySelector('[aria-label="Christmas"]').click())
     expect(mocks.S.seasonal.christmas).toBe('auto')
     expect(searchSettings('christmas', guestWeb, s => s).length).toBeGreaterThan(0)
-    expect(offeredIcons(new Date(), 'default').map(v => v.id)).toContain('christmas')
     expect(await openSeasonal('christmas', 'advent')).toBe(true)
     expect(mocks.sheets).toHaveLength(1)
   })

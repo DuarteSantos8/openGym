@@ -7,8 +7,7 @@ to keep it that way: easy to read, easy to self-host.
 
 ```
 frontend/  React + Vite app (src/views, src/components, src/store, src/lib). Builds to static files.
-           android/ and ios/ are the Capacitor shells for the phone apps, ios/ with the Apple
-           Watch app and the widgets (docs/MOBILE.md).
+           One web app for every screen; there are no native shells (docs/MOBILE.md).
 api/       Backend: server.js on plain node:http, three dependencies (@simplewebauthn/server,
            web-push, undici). coach/ is the optional AI coach; openapi.yaml documents every route.
 web/       Multi-stage Dockerfile (builds the frontend, serves it with nginx) and the nginx template.
@@ -38,8 +37,8 @@ cd mcp && npm test
 
 ## Guidelines
 
-- **Keep it dependency-light.** The frontend uses React, React Router and Zustand (plus the
-  Capacitor plugins for the phone apps); `api/` has three dependencies. A new dependency on either
+- **Keep it dependency-light.** The frontend uses React, React Router and Zustand; `api/` has three
+  dependencies. A new dependency on either
   side is a hard sell.
 - **Match the style.** Small components, clear names, comments only where the *why* isn't obvious.
   State lives in the Zustand store (`src/store`), pure helpers in `src/lib`. There is no linter or
@@ -85,11 +84,9 @@ it in review.
 </picture>
 </p>
 
-A pull request runs the three test suites and builds and boots both api image targets. Changes to
-the iPhone or Apple Watch app (`frontend/ios`) can run the `iOS` workflow too (build, UI tests and the
-WatchCore tests on a macOS runner); ask in the pull request if a maintainer should start it. Signed
-APKs, TestFlight and App Store builds are made by the maintainer at release time, so if your change
-needs a phone build to be judged, say so and we'll put it on TestFlight or send you an APK.
+A pull request runs the three test suites and builds and boots both api image targets. A change
+for phones is judged in the browser: Chromium and WebKit in the acceptance suite, or a real phone
+on your network.
 A first-time contributor's workflows wait for a maintainer to approve them, so "no checks yet"
 just means nobody has pressed the button.
 

@@ -1,28 +1,6 @@
-// NFC stickers, the device side (what a sticker says and does: lib/nfc-tags.js).
-//
-// Phone app: NfcTagsPlugin (ios/App/App/NfcTagsPlugin.swift with Core NFC, android/.../
-// NfcTagsPlugin.java with the NfcAdapter's reader mode) writes a sticker. Reading needs nothing
-// running: Android starts the app for one of our links (the NDEF_DISCOVERED filter in the
-// manifest, delivered by the plugin's `open` event), iOS reads stickers in the background and
-// the link comes back as opengym://nfc?... through @capacitor/app's appUrlOpen.
-// Web: Web NFC (NDEFReader), which only Chrome on Android has. It writes, and reads while the page
-// is open and the site already has the NFC permission (asked when you first write a sticker).
-// Anywhere else nfcSupport() answers false and the NFC rows stay away.
-//
-// Only NDEF stickers of our own: no card emulation, nothing that reads or copies a gym card.
-import { MOBILE } from './mobile.js'
-import { platformNow } from './platform-now.js'
 
-// Kept inside an object: a Capacitor plugin proxy answers `then` with a native call that never
-// settles, so a promise resolved with the bare proxy would hang (the Coach hang, #42).
-let pluginP = null
-const nfcPlugin = () => pluginP || (pluginP = (async () => {
-  if (!MOBILE || !platformNow()) return null
-  const { registerPlugin } = await import('@capacitor/core')
-  return { p: registerPlugin('NfcTags') }
-})().catch(() => null))
-
-const webNfc = () => !MOBILE && typeof globalThis.NDEFReader === 'function' && globalThis.isSecureContext !== false
+// NFC stickers through Web NFC (Chrome on Android): writing a sticker and reading one.
+const webNfc = () => typeof globalThis.NDEFReader === 'function' && globalThis.isSecureContext !== false
 
 /** { supported, enabled }: whether this device can write a sticker at all, and NFC is on.
  *  `supported` cannot change while the app runs, so a positive answer is asked once. */
@@ -32,22 +10,14 @@ export function nfcSupport() {
   return supportP
 }
 async function askSupport() {
-  if (webNfc()) return { supported: true, enabled: true, web: true }
-  try {
-    const w = await nfcPlugin()
-    if (!w) return { supported: false, enabled: false }
-    const r = await w.p.isAvailable()
-    return { supported: !!r?.supported, enabled: r?.enabled !== false }
-  } catch {
-    return { supported: false, enabled: false }
-  }
+  return webNfc() ? { supported: true, enabled: true, web: true } : { supported: false, enabled: false }
 }
 
-/** Why a write did not happen, as the plugins and Web NFC report it. */
+/** Why a write did not happen, as Web NFC reports it. */
 export const WRITE_ERRORS = ['cancelled', 'read-only', 'too-small', 'disabled', 'denied', 'unsupported', 'failed']
 export const writeErrorCode = e => {
   if (WRITE_ERRORS.includes(e?.code)) return e.code
-  // Web NFC's DOMExceptions, and a bare string from a plugin.
+  // Web NFC's DOMExceptions.
   const s = String(e?.name || e?.message || e || '')
   if (/cancel|abort/i.test(s)) return 'cancelled'
   if (/read.?only/i.test(s)) return 'read-only'
@@ -61,11 +31,10 @@ export const writeErrorCode = e => {
 let webAbort = null
 
 /**
- * Writes `url` as the sticker's one record. iOS shows its own sheet with `alert` and `done`;
- * Android and the web wait for the sticker with the page's own sheet up. Resolves when written,
- * rejects with an Error whose `code` is one of writeErrorCode's.
+ * Writes `url` as the sticker's one record, while the page's own sheet waits for the sticker.
+ * Resolves when written, rejects with an Error whose `code` is one of writeErrorCode's.
  */
-export async function writeTag(url, { alert = '', done = '' } = {}) {
+export async function writeTag(url) {
   const fail = e => { const err = new Error(String(e?.message || e)); err.code = writeErrorCode(e); throw err }
   if (webNfc()) {
     webAbort?.abort()
@@ -75,18 +44,12 @@ export async function writeTag(url, { alert = '', done = '' } = {}) {
       return true
     } catch (e) { fail(e) } finally { webAbort = null }
   }
-  const w = await nfcPlugin()
-  if (!w) fail('unsupported')
-  try {
-    await w.p.write({ url, alert, done })
-    return true
-  } catch (e) { fail(e) }
+  fail('unsupported')
 }
 
 /** Stops a write still waiting for its sticker (the sheet's Cancel). */
 export async function cancelWrite() {
-  if (webAbort) { webAbort.abort(); webAbort = null; return }
-  try { const w = await nfcPlugin(); await w?.p.cancel?.() } catch { /* nothing waiting */ }
+  if (webAbort) { webAbort.abort(); webAbort = null }
 }
 
 const urlOf = rec => {
@@ -97,21 +60,14 @@ const urlOf = rec => {
 }
 
 /**
- * Calls `cb(url)` for every link that opened the app or was read from a sticker: the cold start
- * one too (the native events are kept until a listener is there). Returns a function that stops.
+ * Calls `cb(url)` for every link read from a sticker while the page is open. Returns a function
+ * that stops.
  */
 export function onTagLink(cb) {
   const handles = []
   let gone = false
   const keep = h => { if (gone) h?.remove?.(); else handles.push(h) }
-  if (MOBILE) {
-    import('@capacitor/app').then(({ App }) =>
-      Promise.resolve(App.addListener('appUrlOpen', e => { if (e?.url) cb(String(e.url)) })).then(keep)).catch(() => {})
-    nfcPlugin().then(w => {
-      if (!w || platformNow() !== 'android') return
-      return Promise.resolve(w.p.addListener('open', e => { if (e?.url) cb(String(e.url)) })).then(keep)
-    }).catch(() => {})
-  } else if (webNfc()) {
+  if (webNfc()) {
     // Only with the permission already given: a scan() that would ask has to come from a tap.
     let ctrl = typeof AbortController === 'function' ? new AbortController() : null
     keep({ remove: () => ctrl?.abort() })
@@ -128,4 +84,4 @@ export function onTagLink(cb) {
   return () => { gone = true; handles.splice(0).forEach(h => { try { h?.remove?.() } catch { /* gone already */ } }) }
 }
 
-export function _resetNfcForTests() { pluginP = null; webAbort = null; supportP = null }
+export function _resetNfcForTests() { webAbort = null; supportP = null }

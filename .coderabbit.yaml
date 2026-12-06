@@ -42,9 +42,6 @@ reviews:
     - "!frontend/src/exercise-names/**"
     - "!frontend/src/exercise-desc/**"
     - "!api/coach/core/library-data.js"
-    # generated watch strings (frontend/ios/ci/watch-strings.mjs, garmin/garmin-strings.mjs)
-    - "!frontend/ios/App/**/*.lproj/Localizable.strings"
-    - "!frontend/garmin/resources-*/strings/strings.xml"
     - "!catalogue/media/**"
 
   path_instructions:
@@ -59,14 +56,6 @@ reviews:
         Watch for: lost or overwritten user data, sync merge mistakes, missing migrations of saved
         state, hard-coded user-facing strings (all text goes through the locale packs), and
         user-facing text with em dashes (house style: none).
-    - path: "frontend/ios/**/*.swift"
-      instructions: |
-        watchOS / iOS native code. Keep the Apple Watch, Wear OS (frontend/android/wear) and
-        Garmin (frontend/garmin) behaviour in step; flag a change that only fixes one of them.
-    - path: "frontend/android/**/*.{kt,java}"
-      instructions: |
-        Android / Wear OS native code. The fdroid flavour must not pull in Google Play services,
-        Firebase, ML Kit or the Garmin SDK. Keep Wear OS in step with the Apple Watch (WatchCore).
     - path: "api/**"
       instructions: |
         Node API, self-hosted. Check auth and permission checks, input validation, rate limits and

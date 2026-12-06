@@ -1,12 +1,8 @@
-// The watch link, the page's side. Two transports, one protocol:
-//   iPhone + Apple Watch   native ios/App/App/WatchBridgePlugin.swift (WatchConnectivity), the
-//                          watch app ios/App/Watch
-//   Android + Wear OS      native android/app/.../WatchBridgePlugin.java (the Wearable Data
-//                          Layer), the watch app android/wear (docs/WEAR_OS.md)
-//   any + Zepp OS          lib/watch-relay.js: the same calls over the user's own server (the
-//                          watch's Side Service lives in the Zepp app), watch-zepp/ (docs/ZEPP_OS.md)
-// Both plugins are called WatchBridge and answer the same calls, and both watches read the same
-// snapshot and send the same events, so everything below is the same for either.
+// The watch link, the page's side. Inert since the universal web app
+// (docs/next/adr/0016-universal-web-app.md): the native phone bridges and the Zepp relay it was
+// written for are gone, so watchPlugin() below answers null and only a test's fake ever runs the
+// protocol. What stays in use is the workout screen's shared rest and set helpers; the protocol
+// code is trimmed in a follow-up.
 //
 // Phone → watch: while a workout runs, a snapshot of it (each exercise by name, its sets with
 // weight, reps and done, the rest, where you are) goes to the watch whenever it changes. The watch
@@ -19,7 +15,7 @@
 // id, and only then acknowledged, which takes it out of the native queue; until the workout screen
 // is there to apply it, it waits in that queue.
 //
-// Nothing gets lost, nothing runs twice (the 1.4.5 protocol, docs/WATCH_SYNC.md):
+// Nothing gets lost, nothing runs twice (the 1.4.5 protocol):
 //   - the watch keeps every event in an outbox of its own, numbered (`seq`), and sends it again
 //     until the phone says it has it: the snapshot names the ids applied here lately (`acked`);
 //   - here each id is applied once (the applied list survives restarts), the events of one drain
@@ -34,7 +30,6 @@
 import { stripBidi } from './bidi.js'
 import { setBandsOf, bandText } from './bands.js'
 import { isOn } from './modules.js'
-import { MOBILE, nativePlatform } from './mobile.js'
 import { EXIDX, gifSrc, imgSrc, figureOf, isAssisted } from './exercises.js'
 import { packId, packDrawingId, BUILTIN_PX } from './anim-quality.js'
 import { getState as animPacks } from './anim-packs.js'
@@ -901,9 +896,7 @@ let pluginP = null
 // The iPhone's (Apple Watch) or the Android phone's (Wear OS); the web has none.
 export const WATCH_PLATFORMS = ['ios', 'android']
 const watchPlugin = () => pluginP || (pluginP = (async () => {
-  if (!MOBILE || !WATCH_PLATFORMS.includes(await nativePlatform())) return null
-  const { registerPlugin } = await import('@capacitor/core')
-  return { WatchBridge: registerPlugin('WatchBridge') }
+  return null
 })().catch(() => null))
 
 let getStateRef = null
@@ -1174,7 +1167,7 @@ async function runLink (p, { useStore, useUI }, { health = true, clips: withClip
   }
   // Whether a watch with the app is there: asked at start and when the app comes back, not on every
   // change. Without one nothing below runs at all: no snapshot, no clips, no bridge call per tick.
-  // The phone's own link can also reach a Garmin (status `garmin`, docs/GARMIN.md): that watch gets
+  // The phone's own link can also reach a Garmin (status `garmin`): that watch gets
   // the cut-down snapshot (lib/garmin-snapshot.js) alongside, made here so Java and Swift don't.
   let linked = false, garmin = false
   // A Garmin's `acked` list is short (GARMIN_ACKED_MAX, its messages are small), and a workout
@@ -1199,13 +1192,9 @@ async function runLink (p, { useStore, useUI }, { health = true, clips: withClip
     return linked
   }
   await checkLink()
-  // Apple Health on the watch follows the phone's own Apple Health switch (Settings → Data).
-  let healthOn = false, offHealth = () => {}
-  if (health) try {
-    const hs = await import('./health-sync.js')
-    healthOn = !!(await hs.loadHealth())?.on
-    offHealth = hs.onHealthChange(h => { if (!!h?.on !== healthOn) { healthOn = !!h?.on; schedule() } })
-  } catch { /* no Apple Health here: the watch measures nothing */ }
+  // Apple Health on the watch followed the phone app's own switch; the web app has none, so the
+  // watch never writes to a health store from here.
+  const healthOn = false, offHealth = () => {}
   const send = async () => {
     tm = null
     if (useStore.getState().tourSandbox) return
@@ -1505,36 +1494,7 @@ function lateRow (w, exId, setIdx, sid = null) {
   return e.sets[setIdx]
 }
 
-/** Whether a watch is paired and has the app, for Settings → Apple Watch. */
-/**
- * Settings → Garmin (views/GarminSettings.jsx): the native Garmin calls of WatchBridge
- * (garminStatus, garminPick, garminStore; docs/GARMIN.md). No phone app, or a build without them:
- * null.
- */
-export async function garminCall (name, args = {}) {
-  if (!['garminStatus', 'garminPick', 'garminStore'].includes(name)) return null
-  const p = await watchPlugin()
-  if (!p) return null
-  try { return (await p.WatchBridge[name](args)) || null } catch { return null }
-}
-
-/**
- * The Wear OS link by itself, for Settings → Wear OS watch (views/WearSettings.jsx, lib/wear-view.js):
- * { supported, paired, installed, reachable, watches }. A phone app from before the plugin said it
- * that way answers with the plain fields, which are the same thing where there is no Garmin.
- */
-export async function wearStatus () {
-  const none = { supported: false, paired: false, installed: false, reachable: false, watches: [] }
-  const p = await watchPlugin()
-  if (!p) return none
-  try {
-    const st = await p.WatchBridge.status()
-    const w = st?.wear && typeof st.wear === 'object' ? st.wear : (st?.garmin ? null : st)
-    if (!w) return none
-    return { supported: !!w.supported, paired: !!w.paired, installed: !!w.installed, reachable: !!w.reachable, watches: Array.isArray(w.watches) ? w.watches : [] }
-  } catch { return none }
-}
-
+/** Whether a watch is paired and has the app. */
 export async function watchStatus () {
   const p = await watchPlugin()
   if (!p) return { paired: false, installed: false }

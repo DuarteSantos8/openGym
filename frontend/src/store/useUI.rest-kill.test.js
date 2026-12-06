@@ -1,23 +1,14 @@
 // @vitest-environment happy-dom
-// Android kills the app mid-rest (kill -9, low memory): sessionStorage dies with the process and
-// so does the countdown notification, which lives in it. The rest is kept in localStorage, and
-// coming back the app books its end again: one alarm with a fixed id, so it replaces the old
-// one rather than adding a second. A paused rest is held again in the notification.
+// The browser kills the tab mid-rest (low memory, a closed tab): sessionStorage dies with it. The
+// rest is kept in localStorage, and coming back the page picks it up again at the same end; a
+// paused rest comes back held at the seconds it had.
 import { describe, expect, it, beforeEach, afterEach, vi } from 'vitest'
 
-vi.mock('../lib/mobile.js', async importOriginal => ({ ...(await importOriginal()), MOBILE: true }))
-vi.mock('../lib/rest-alert.js', () => ({
-  armRestAlert: vi.fn(() => Promise.resolve(true)),
-  holdRestAlert: vi.fn(),
-  disarmRestAlert: vi.fn(),
-  bindNativeRest: vi.fn(),
-}))
 vi.mock('../lib/sound.js', () => ({ beep: vi.fn(), chime: vi.fn(), vibrate: vi.fn(), alertBuzz: vi.fn() }))
 vi.mock('../lib/api.js', () => ({ api: vi.fn(() => Promise.resolve({ ok: true })) }))
 
 import { useUI, restoreRest, REST_KEY } from './useUI.js'
 import { useStore } from './useStore.js'
-import { armRestAlert, holdRestAlert } from '../lib/rest-alert.js'
 
 let original
 beforeEach(() => {
@@ -26,7 +17,6 @@ beforeEach(() => {
   useStore.setState({ S: { ...original, active: { id: 'a', entries: [] } } })
   useUI.setState({ timer: null, work: null })
   localStorage.clear(); sessionStorage.clear()
-  armRestAlert.mockClear(); holdRestAlert.mockClear()
 })
 afterEach(() => {
   useUI.getState().stopRest()
@@ -41,20 +31,16 @@ describe('the rest timer after the app process was killed', () => {
     expect(sessionStorage.getItem(REST_KEY)).toBeNull()
   })
 
-  it('comes back with its end booked again for the same moment', () => {
+  it('comes back ending at the same moment', () => {
     const endsAt = Date.now() + 60_000
     localStorage.setItem(REST_KEY, JSON.stringify({ endsAt, total: 90, forIdx: 1, kind: null, paused: false, left: 60 }))
     expect(restoreRest()).toBe(true)
     expect(useUI.getState().timer).toMatchObject({ left: 60, total: 90, endsAt })
-    expect(armRestAlert).toHaveBeenCalledTimes(1)
-    expect(armRestAlert.mock.calls[0][0]).toBe(endsAt)
-    expect(armRestAlert.mock.calls[0][1]).toMatchObject({ totalSec: 90 })
   })
 
-  it('a paused one is held again in the notification', () => {
+  it('a paused one comes back held at the seconds it had', () => {
     localStorage.setItem(REST_KEY, JSON.stringify({ endsAt: 0, total: 90, forIdx: 0, kind: null, paused: true, left: 33 }))
     expect(restoreRest()).toBe(true)
-    expect(holdRestAlert).toHaveBeenCalledWith(33, 90)
-    expect(armRestAlert).not.toHaveBeenCalled()
+    expect(useUI.getState().timer).toMatchObject({ left: 33, total: 90, paused: true })
   })
 })

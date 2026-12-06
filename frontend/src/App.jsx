@@ -1,7 +1,6 @@
 import { Suspense, lazy, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { DEMO } from './lib/demo.js'
 import { useDailyWebdav } from './lib/use-daily-webdav.js'
-import { offlineBuild } from './lib/build-caps.js'
 import { hideBoot } from './lib/boot.js'
 import { HashRouter, Routes, Route, Navigate, useNavigate, useLocation, useNavigationType } from 'react-router-dom'
 import { useStore } from './store/useStore.js'
@@ -10,48 +9,32 @@ import { bindUI } from './components/ui.jsx'
 import { setWeightDecimals } from './lib/format.js'
 import { accentValue, applyAccent } from './lib/accent.js'
 import { seasonAccent } from './lib/seasonal.js'
-import { setLang, useLang, baseLang, t } from './lib/i18n.js'
+import { setLang, useLang, baseLang } from './lib/i18n.js'
 import { effectiveLang } from './lib/default-lang.js'
-import { setPlayOnSilent, setVibrate, setAlarmBuzzer, setNativeBuzzer } from './lib/sound.js'
+import { setPlayOnSilent, setVibrate } from './lib/sound.js'
 import { setKnownBands } from './lib/bands.js'
-import { buzzAsAlarm } from './lib/rest-alert.js'
-import { setNav, notePath, keyBefore, navToWorkout, nav } from './lib/nav.js'
-import { onGymReminderOpen, readGymConfig, readGymLeft, onGymLeft } from './lib/gym-reminder.js'
-import { startForgotten, keepGoing } from './lib/forgotten-phone.js'
-import { openForgottenPrompt } from './components/ForgottenPrompt.jsx'
-import { autoGymHere } from './lib/gym-auto.js'
+import { setNav, notePath, keyBefore, navToWorkout } from './lib/nav.js'
 import { workoutVolume, pickedExerciseConfig } from './lib/history.js'
-import { setSystemAccent, setSystemBarsLight } from './lib/system-bars.js'
 import { applyProfileSteps, profileStep } from './lib/weight-step.js'
 import { stepPlaces } from './lib/progression.js'
-import { applyOrientation } from './lib/orientation.js'
 import { initBackButton } from './lib/back.js'
 import { installEdgeSwipeBack, BACK_PREVIEW_EVENT } from './lib/edge-swipe-back.js'
 import { pageMotion } from './lib/page-motion.js'
-import { startWatchSync, bindWatchAppActions, patchSetIn, watchStatus, watchClaimed, onWatchClaim, markDiscarded, notePhoneOpen, ensureWatchSet } from './lib/watch-sync.js'
+import { bindWatchAppActions, patchSetIn, ensureWatchSet } from './lib/watch-sync.js'
 import { buildSessionEntry } from './lib/session-start.js'
 import { EXIDX } from './lib/exercises.js'
-import { readWatchPrefs, readWatchStatus } from './lib/watch-settings.js'
-import { startWatchRelay } from './lib/watch-relay.js'
-import { startPhoneWorkout } from './lib/phone-workout.js'
 import { stampWorkout } from './lib/sync-merge.js'
 import { logWeighIn } from './lib/bodyweight.js'
-import { startWidgetSync } from './lib/widgets.js'
-import { startWidgetActions } from './lib/widget-logger.js'
-import { startWidgetLinks } from './lib/widget-links.js'
-import { startVoice, todayRoutineIds } from './lib/voice.js'
-import { startLiveActivitySync, requestLiveFinish } from './lib/live-activity.js'
 import CircuitPlayer from './components/CircuitPlayer.jsx'
-import { useCircuit, wireCircuit, restoreCircuit } from './store/useCircuit.js'
+import { wireCircuit, restoreCircuit } from './store/useCircuit.js'
 import { useWakeLock, wantsWakeLock } from './lib/wakelock.js'
 import { installViewportGuard } from './lib/viewport-guard.js'
 import { installChipDrag } from './lib/hchips.js'
 import { syncPushSubscription } from './lib/push.js'
-import { MOBILE, nativePlatform } from './lib/mobile.js'
 import { isOn } from './lib/modules.js'
 import { useTour } from './lib/tour.js'
 import { useTourOffer } from './lib/tour-offer.js'
-import { exitWorkoutEdit, startFlow, beginWorkout, bwSheet, finishWorkoutNow, confirmSheet } from './sheets.jsx'
+import { exitWorkoutEdit, beginWorkout } from './sheets.jsx'
 import { BrandMark } from './components/BrandLogo.jsx'
 import TabBar from './components/TabBar.jsx'
 import { startOrPreview, startPickerSheet } from './components/StartSheets.jsx'
@@ -65,12 +48,9 @@ import TimerFlash from './components/TimerFlash.jsx'
 import { SeasonalLayer } from './components/Seasonal.jsx'
 import { WrappedLayer } from './components/WrappedEntry.jsx'
 import { openDeviceLinkRedeem } from './components/Passkeys.jsx'
-import { useAnimPacksBoot, useAnimOffer } from './components/Animations.jsx'
 import { useNfcTagLinks } from './components/Nfc.jsx'
 import { useRoutineLinks } from './components/RoutineShare.jsx'
 import Login from './views/Login.jsx'
-import MobileOnboarding from './views/MobileOnboarding.jsx'
-import PermissionSteps from './views/PermissionSteps.jsx'
 import Home from './views/Home.jsx'
 import { tintCss } from './lib/streak-icons.js'
 import Plan from './views/Plan.jsx'
@@ -91,7 +71,6 @@ const Connect = lazyView(() => import('./views/Connect.jsx'))
 const Measurements = lazyView(() => import('./views/Measurements.jsx'))
 const Nutrition = lazyView(() => import('./views/Nutrition.jsx'))
 const CoachIntake = lazyView(() => import('./views/CoachIntake.jsx'))
-const CoachSetup = lazyView(() => import('./views/CoachSetup.jsx'))
 const Assistants = lazyView(() => import('./views/Assistants.jsx'))
 const StructuralBalance = lazyView(() => import('./views/StructuralBalance.jsx'))
 const Tools = lazyView(() => import('./views/Tools.jsx'))
@@ -150,7 +129,6 @@ function applyPrefs(theme, accent) {
   applyAccent(de, accent, de.dataset.theme)
   const meta = document.querySelector('meta[name="theme-color"]')
   if (meta) meta.content = de.dataset.theme === 'light' ? '#f2f2f7' : '#000000'
-  if (MOBILE) { setSystemBarsLight(de.dataset.theme === 'light'); setSystemAccent(accent) }
 }
 
 function Shell() {
@@ -176,23 +154,15 @@ function Shell() {
   setKnownBands(S.bands)
   // Settings → Vibrate, the same way: one page-level switch rather than a check at each buzz.
   useEffect(() => { setVibrate(S.vibrate !== false) }, [S.vibrate])
-  // Android app: "Vibrate when the phone is on silent" sends the end-of-rest buzz through the
-  // native side as an alarm (#375). buzzAsAlarm answers false off Android, so iOS buzzes as before.
-  useEffect(() => { setAlarmBuzzer(MOBILE && S.vibrate !== false && S.vibrateOnSilent ? buzzAsAlarm : null) }, [S.vibrate, S.vibrateOnSilent])
-  // iPhone app: the page cannot buzz (no navigator.vibrate), its native side can.
-  useEffect(() => { if (MOBILE) nativePlatform().then(p => { if (p === 'ios') setNativeBuzzer(buzzAsAlarm) }) }, [])
-  // Store apps: which animation packs this device has, and the one the chosen quality wants for
-  // the figure shown (components/Animations.jsx). Nothing on the web.
-  useAnimPacksBoot()
   // Backup to WebDAV (#582): this device's daily copy, when one is set up (lib/webdav-run.js).
-  useDailyWebdav(ready && !DEMO && !offlineBuild())
+  useDailyWebdav(ready && !DEMO)
   // A circuit's clock that was running before a reload carries on from where it is now.
   useEffect(() => { if (!ready) return; wireCircuit(); restoreCircuit() }, [ready])
   // Back from "Sign in with OpenRouter" on the admin card (lib/openrouter-signin.js): the code in
   // the address is traded for the key, which becomes the instance's OpenRouter key. Admin only,
   // English like the rest of the admin card.
   useEffect(() => {
-    if (!user?.admin || MOBILE) return
+    if (!user?.admin) return
     import('./lib/openrouter-signin.js').then(async m => {
       if (!m.isWebReturn()) return
       const { api } = await import('./lib/api.js')
@@ -207,12 +177,8 @@ function Shell() {
     }).catch(() => {})
   }, [user?.admin])
   const isGuest = useStore(s => s.isGuest())
-  const needsMobileOnboarding = useStore(s => s.needsMobileOnboarding)
-  const permSteps = useStore(s => s.permSteps)
   const langV = useLang()   // re-renders the whole shell when the language (pack) changes
   useEffect(() => { setNav(navigate) }, [navigate])
-  // Android: Settings → Screen orientation (#821), this device's own choice.
-  useEffect(() => { if (MOBILE) applyOrientation() }, [])
   const lastEditPath = useRef(loc.pathname)
   // Any in-app route exit, browser back included, returns to the persisted draft and asks for a
   // save decision. Reload needs no prompt because the draft itself is already in local storage.
@@ -286,9 +252,9 @@ function Shell() {
   useEffect(() => installChipDrag(), [])
   // Once per signed-in boot, hand the server this browser's push subscription again (see
   // lib/push.js): a subscription the instance lost is back before the next reminder is due,
-  // with nobody having to visit Settings. Web only — the APK has no service worker.
+  // with nobody having to visit Settings.
   useEffect(() => {
-    if (MOBILE || !user || !ready) return
+    if (!user || !ready) return
     syncPushSubscription().catch(() => {})
   }, [user?.id, ready])
   // Opened from a device-link QR code (#95): once boot knows who is here, the sheet that redeems
@@ -385,7 +351,7 @@ function Shell() {
   }, [inWorkout])
   // The chat owns the bottom of the screen as well: its composer sits where the tabs would be.
   // The first-launch card has no tabs either: they changed the route behind it.
-  const noTabs = inWorkout || loc.pathname === '/coach' || needsMobileOnboarding || permSteps
+  const noTabs = inWorkout || loc.pathname === '/coach'
 
   const authed = user || isGuest
   // The first setup is through (sign-in or "Use on this device", and the phone's permission
@@ -394,9 +360,7 @@ function Shell() {
   // screen settles (lib/tour-offer.js): never over a sheet, a dialog or a workout, never right
   // after a tap, and only once the copy is the account's own.
   const tour = useTour()
-  const setupDone = authed && ready && !needsMobileOnboarding && !permSteps
-  // Google Play: the one-time offer of sharper animations, once set up and not mid-workout.
-  useAnimOffer(setupDone && !inWorkout)
+  const setupDone = authed && ready
   // A tapped NFC sticker (components/Nfc.jsx): one that opened the app waits for the setup.
   useNfcTagLinks(setupDone)
   // A friend's routine link (components/RoutineShare.jsx): the same wait for the setup.
@@ -407,7 +371,7 @@ function Shell() {
   useEffect(() => {
     // Connectivity hints can be false even when local assets are reachable.
     // The warm-up already treats each individual request as best-effort.
-    if (!MOBILE && setupDone && !tourPending && !tour) prefetchViews()
+    if (setupDone && !tourPending && !tour) prefetchViews()
   }, [setupDone, tourPending, tour])
   // The boot screen in index.html covers the start; it goes once there is something to show.
   useEffect(() => { if (ready || authed) hideBoot() }, [ready, authed])
@@ -422,7 +386,7 @@ function Shell() {
   // In the Cloud edition the account screen is reachable before this app has a session of its
   // own: it is where a link in an email lands, and where the hosted sign-in server sends someone
   // to approve signing in here (ADR 0013), which by definition happens before they are in.
-  const view = l => (CloudAccount && l.pathname === '/account' ? <CloudAccount /> : !authed ? <Login /> : needsMobileOnboarding ? <MobileOnboarding /> : permSteps ? <PermissionSteps /> : (
+  const view = l => (CloudAccount && l.pathname === '/account' ? <CloudAccount /> : !authed ? <Login /> : (
     <Routes location={l}>
       <Route path="/home" element={<Home />} />
       {/* A module switched off (Settings → Modules, lib/modules.js) takes its screens with it: the
@@ -460,7 +424,6 @@ function Shell() {
       {isOn(S, 'coach') && <Route path="/coach" element={<CoachChat starter={l.state?.coachStarter} />} />}
       {isOn(S, 'coach') && <Route path="/coach/intake" element={<CoachIntake starter={l.state?.coachStarter} />} />}
       {isOn(S, 'coach') && <Route path="/coach/proposal" element={<Navigate to="/coach" replace />} />}
-      {isOn(S, 'coach') && <Route path="/coach/setup" element={<CoachSetup />} />}
       {/* Until boot has asked /api/me, the cached user may be from before an admin grant (or there is
           none yet): a reload on /admin waits for the answer instead of bouncing to Home. */}
       <Route path="/admin" element={user?.admin ? <Admin /> : ready ? <Navigate to="/home" replace /> : null} />
@@ -470,7 +433,7 @@ function Shell() {
       <Route path="*" element={<Navigate to="/home" replace />} />
     </Routes>
   ))
-  const showPreview = !!preview && preview !== loc.pathname && authed && !needsMobileOnboarding && !permSteps
+  const showPreview = !!preview && preview !== loc.pathname && authed
 
   return (
     <>
@@ -498,7 +461,7 @@ function Shell() {
       {tour && authed && <Suspense fallback={null}><Tour /></Suspense>}
       {/* Seasonal decoration (lib/seasonal.js): nothing, and nothing loaded, out of season. Never
           over a running workout or the first-launch screens. */}
-      {authed && !needsMobileOnboarding && !permSteps && <SeasonalLayer hidden={inWorkout || loc.pathname === '/workout'} />}
+      {authed && <SeasonalLayer hidden={inWorkout || loc.pathname === '/workout'} />}
       {/* Your year in openGym (components/WrappedEntry.jsx): nothing loaded until it is opened. */}
       {authed && isOn(S, 'motivation') && <WrappedLayer ready={setupDone} />}
     </>
@@ -547,7 +510,6 @@ export default function App() {
       m.tellLinkFailure({ arrival: oidcArrival(), guest: st.isGuest(), label: oidcLabel(st.config), toast: msg => useUI.getState().toast(msg), clear: clearOidcArrival })
     }, () => {})
   }, [ready])
-  useEffect(() => { if (MOBILE) prefetchViews() }, [])
   // Android system back — sheet, then page, then press-again-to-exit (see lib/back.js)
   useEffect(() => {
     let stop = null, gone = false
@@ -556,22 +518,15 @@ export default function App() {
   }, [])
   // iOS: swipe from the left edge for the page's own back button (lib/edge-swipe-back.js)
   useEffect(() => installEdgeSwipeBack(), [])
-  // iPhone app with an Apple Watch, Android with Wear OS: the running workout goes to the watch,
-  // its ticks come back (lib/watch-sync.js). A Zepp OS watch the same way over the user's own
-  // server (lib/watch-relay.js), from the web app too. Without a paired watch, nothing is sent.
+  // The watch actions (lib/watch-sync.js): no watch links to the web app any more (ADR 0016), so
+  // nothing calls them today; kept bound until the watch protocol code goes in its own change.
   useEffect(() => {
-    let stop = null, gone = false, stopRelay = null
-    if (MOBILE) startWatchSync({ useStore, useUI }).then(fn => { if (gone) fn(); else stop = fn })
-    startWatchRelay({ useStore, useUI }).then(fn => { if (gone) fn(); else stopRelay = fn }).catch(() => {})
     // A session started on the watch starts here as the phone's Start does, with the watch's id
     // and start time, and no weigh-in question (the lifter is at the watch, not here).
     const unbind = bindWatchAppActions({
       start: (ids, { bw = null, ...opts } = {}) => beginWorkout(ids, bw, opts),
       // The watch's weigh-in: logged as the phone's check-in logs one (today's replaces today's).
       weighIn: ({ w, at }) => useStore.getState().update(s => { logWeighIn(s, w, at) }),
-      // The watch removed its copies of deleted workouts from Apple Health: the phone's removal
-      // runs again, finds them gone and stops retrying them.
-      healthDeleted: () => { import('./lib/health-sync.js').then(m => m.syncHealth(useStore.getState().S)).catch(() => {}) },
       patchSet: (where, fields, opts = {}) => useStore.getState().update(s => {
         patchSetIn(s, where, fields, stampWorkout, { ...opts, recount: w => { w.vol = workoutVolume(w) } })
       }),
@@ -587,90 +542,10 @@ export default function App() {
       },
       // A set the watch's set menu added or took out (lib/watch-sync.js addWatchSet, removeWatchSet).
       edit: fn => { let ok = false; useStore.getState().update(s => { ok = !!fn(s) }); return ok },
-      // "Keep going" on a watch's "Still training?": the phone stops asking too (lib/forgotten-phone.js).
-      stillHere: at => keepGoing(at),
       // Ticks from the watch are the workout screen's to apply: it opens, and drains the queue.
       openWorkout: () => { if (!String(window.location.hash || '').startsWith('#/workout')) navToWorkout() },
     })
-    return () => { gone = true; stop?.(); stopRelay?.(); unbind() }
-  }, [])
-  // Settings → Workout → Forgotten workouts (lib/forgotten-phone.js): "Still training?" after a
-  // quiet spell, "Looks like you left the gym" from the gym reminder, and the finish nobody answered.
-  useEffect(() => {
-    if (!ready) return
-    return startForgotten({
-      useStore, useUI,
-      finish: opts => finishWorkoutNow(opts),
-      // Discard from the card asks once more, as the workout screen's Discard does.
-      discard: () => confirmSheet({
-        title: t('Discard workout?'), message: t('The sets you logged in this session will be lost.'), confirmText: t('Discard'), danger: true,
-        onConfirm: () => {
-          markDiscarded(useStore.getState().S.active?.id)
-          useStore.getState().update(s => { s.active = null })
-          useUI.getState().stopRest(); useUI.getState().stopWork()
-          nav('/home')
-        },
-      }),
-      openPrompt: openForgottenPrompt(useUI),
-      gymOn: () => readGymConfig().on,
-      // Keep going here counts as the phone used in the workout: the watches' clocks start again too.
-      noteUse: (wid, at) => notePhoneOpen(wid, at),
-      readLeft: readGymLeft,
-      onLeft: onGymLeft,
-    })
-  }, [ready])
-  // iPhone app on iOS 26+: the phone's own workout session when no Apple Watch app takes the
-  // workout, so AirPods that measure the heart rate fill each set's, as the watch does (#818,
-  // lib/phone-workout.js). Nothing on the web, on Android or on an older iOS.
-  useEffect(() => {
-    if (!MOBILE) return
-    let stop = null, gone = false
-    startPhoneWorkout({
-      useStore, useUI,
-      apply: patches => useStore.getState().update(s => {
-        for (const { where, fields } of patches) patchSetIn(s, where, fields, stampWorkout, { recount: w => { w.vol = workoutVolume(w) } })
-      }),
-      watch: { status: watchStatus, claimed: watchClaimed, onClaim: onWatchClaim, prefs: readWatchPrefs, reported: readWatchStatus },
-    }).then(fn => { if (gone) fn(); else stop = fn }).catch(() => {})
-    return () => { gone = true; stop?.() }
-  }, [])
-  // Phone app: the Home Screen and Lock Screen widgets (lib/widgets.js, iPhone and Android) and
-  // the workout's Live Activity (lib/live-activity.js, iPhone). Nothing at all on the web.
-  useEffect(() => {
-    if (!MOBILE) return
-    const stops = [], gone = { v: false }
-    const keep = fn => { if (gone.v) fn(); else stops.push(fn) }
-    startWidgetSync({ useStore }).then(keep).catch(() => {})
-    // Sets logged from the widget while the app was away (lib/widget-logger.js).
-    startWidgetActions({ useStore }).then(keep).catch(() => {})
-    startLiveActivitySync({ useStore, useUI, useCircuit }).then(keep).catch(() => {})
-    return () => { gone.v = true; stops.forEach(fn => fn()) }
-  }, [])
-  // Phone app: a tap on a widget opens the screen it is about (lib/widget-links.js).
-  useEffect(() => {
-    if (!MOBILE) return
-    let stop = null, gone = false
-    startWidgetLinks({ getS: () => useStore.getState().S, nav, navToWorkout, startFlow, bwSheet, todayIds: todayRoutineIds, finishSheet: requestLiveFinish })
-      .then(fn => { if (gone) fn(); else stop = fn }).catch(() => {})
-    return () => { gone = true; stop?.() }
-  }, [])
-  // iPhone app: weigh-ins Siri logged while the app was closed (lib/voice.js), brought in once.
-  useEffect(() => {
-    if (!MOBILE) return
-    let stop = null, gone = false
-    startVoice({ useStore, toast: msg => useUI.getState().toast(msg) })
-      .then(fn => { if (gone) fn(); else stop = fn }).catch(() => {})
-    return () => { gone = true; stop?.() }
-  }, [])
-  // Phone app: a tap on the gym reminder (lib/gym-reminder.js) opens the Start screen, or the
-  // workout already running. Nothing on the web. A place linked to an equipment profile makes that
-  // gym the active one on the way (lib/gym-auto.js, #808).
-  useEffect(() => {
-    if (!MOBILE) return
-    return onGymReminderOpen(() => {
-      if (!String(window.location.hash || '').startsWith('#/workout')) navToWorkout()
-      autoGymHere()
-    })
+    return () => { unbind() }
   }, [])
   return <HashRouter><Shell /></HashRouter>
 }

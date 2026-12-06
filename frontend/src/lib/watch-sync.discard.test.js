@@ -3,10 +3,6 @@
 // watch drops its Apple Health workout instead of saving it as if it had been finished.
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-vi.mock('./health-sync.js', () => ({
-  loadHealth: async () => ({ on: true }),
-  onHealthChange: () => () => {},
-}))
 
 import { startWatchSync, markDiscarded, discardedFor, leftUnsaved, _setWatchPluginForTest, _resetWatchSync, DISCARDED_FOR_MS } from './watch-sync.js'
 
@@ -125,7 +121,6 @@ describe('a discard the watch hears about, whenever it can', () => {
     const last = JSON.parse(b.sendSnapshot.mock.calls.at(-1)[0].json)
     expect(last.active).toBe(null)
     expect(last.discarded).toEqual(['w-1'])
-    expect(last.healthGone).toContain('opengym-w-w-1')
     stop()
   }))
 

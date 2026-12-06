@@ -8,19 +8,6 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
    exercise id, twins drawn on both figures, a female exercise with a male twin, custom exercises
    with and without a photo, one deleted on another device, an id no catalogue knows). The quality
    choice lives in this device's localStorage under one key and nowhere else. */
-vi.mock('./mobile.js', () => ({ MOBILE: true }))
-vi.mock('@capacitor/core', () => {
-  const impl = {
-    available: async () => ({ available: true }),
-    status: async () => ({ state: 'ready', bytes: 1 }),
-    localPath: async ({ packId }) => ({ path: '/packs/' + packId }),
-    download: async () => {}, remove: async () => {}, addListener: () => ({ remove() {} }),
-  }
-  return {
-    registerPlugin: () => new Proxy({}, { get: (_, k) => impl[k] || (() => new Promise(() => {})) }),
-    Capacitor: { convertFileSrc: p => 'app://files' + p },
-  }
-})
 
 import FIXTURE from './fixtures/anim-safety-state.json' with { type: 'json' }
 import { EXIDX, exOr, isCustomEx, registerCustom, gifSrc, imgSrc, figureOf, canonicalExId } from './exercises.js'

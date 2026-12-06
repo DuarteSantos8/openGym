@@ -4,7 +4,6 @@ import { createRoot } from 'react-dom/client'
 import { beforeEach, afterEach, expect, test, vi } from 'vitest'
 import { webcrypto } from 'node:crypto'
 vi.mock('../../lib/api.js', () => ({ api: vi.fn(), remoteAuth: vi.fn(() => null) }))
-vi.mock('../../lib/mobile.js', async original => ({ ...await original(), MOBILE: false }))
 import { api } from '../../lib/api.js'
 import FoodLookup from './FoodLookup.jsx'
 import EntrySheet from './EntrySheet.jsx'

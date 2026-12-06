@@ -4,7 +4,6 @@
 // every hour while it is open); Back up now and Restore from the sheet (components/WebDavBackup.jsx).
 import { useStore } from '../store/useStore.js'
 import { secureGet, secureSet, secureRemove } from './coach-secrets.js'
-import { nativeFetch } from './capacitor-fetch.js'
 import { davClient, backupTo, readBackup, loadConfig, saveConfig, isDue, ownership, DavError, SECRET_KEY } from './webdav.js'
 
 let running = null
@@ -51,7 +50,7 @@ export async function forgetWebdav() {
   await secureRemove(SECRET_KEY)
 }
 
-export async function clientFor(cfg = loadConfig(), password = null, fetchFn = nativeFetch) {
+export async function clientFor(cfg = loadConfig(), password = null, fetchFn = (u, i) => fetch(u, i)) {
   if (!cfg) throw new DavError('bad-url')
   const pass = password ?? await getPassword()
   if (!pass) throw new DavError('no-password')
@@ -65,7 +64,7 @@ const hasSomething = S => !!(S && ((S.workouts || []).length || (S.routines || [
  * Resolves { ok, name? , skipped?, error? } and never throws; the outcome is kept in the config
  * for the sheet to show.
  */
-export function runBackup({ manual = false, now = Date.now(), fetchFn = nativeFetch } = {}) {
+export function runBackup({ manual = false, now = Date.now(), fetchFn = (u, i) => fetch(u, i) } = {}) {
   if (running) return running
   running = (async () => {
     const cfg = loadConfig()
@@ -92,14 +91,14 @@ export function runBackup({ manual = false, now = Date.now(), fetchFn = nativeFe
 }
 
 /** The list of backups in the folder, newest first. Throws a DavError. */
-export async function listBackups({ fetchFn = nativeFetch } = {}) {
+export async function listBackups({ fetchFn = (u, i) => fetch(u, i) } = {}) {
   guard(loadConfig())
   const client = await clientFor(loadConfig(), null, fetchFn)
   return client.index()
 }
 
 /** One backup's text, checked. Throws a DavError. */
-export async function fetchBackup(name, { fetchFn = nativeFetch } = {}) {
+export async function fetchBackup(name, { fetchFn = (u, i) => fetch(u, i) } = {}) {
   guard(loadConfig())
   const client = await clientFor(loadConfig(), null, fetchFn)
   return readBackup(client, name)

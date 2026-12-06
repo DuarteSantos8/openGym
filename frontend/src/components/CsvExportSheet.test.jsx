@@ -1,13 +1,13 @@
 // @vitest-environment happy-dom
 // "Export as spreadsheet (CSV)" (#647): the range picker says what the file will hold, and each
-// button saves its own file through the share sheet on the phone (as the JSON backup does).
+// button downloads its own file (as the JSON backup does).
 import React, { act } from 'react'
 import { createRoot } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true
 
-const mocks = vi.hoisted(() => ({ S: null, share: vi.fn(async () => {}), toast: vi.fn() }))
+const mocks = vi.hoisted(() => ({ S: null, toast: vi.fn() }))
 vi.mock('../store/useStore.js', () => {
   const snap = () => ({ S: mocks.S })
   const useStore = selector => (selector ? selector(snap()) : snap())
@@ -20,7 +20,6 @@ vi.mock('../store/useUI.js', () => {
   useUI.getState = snap
   return { useUI }
 })
-vi.mock('../lib/mobile.js', () => ({ MOBILE: true, shareExport: (...a) => mocks.share(...a) }))
 
 const { CsvExportSheet } = await import('./CsvExportSheet.jsx')
 const { todayISO } = await import('../lib/format.js')
@@ -29,8 +28,13 @@ let root, host, close
 const iso = n => { const d = new Date(); d.setHours(12); d.setDate(d.getDate() - n); return d.toISOString().slice(0, 10) }
 const wk = (id, n) => ({ id, d: iso(n), start: new Date(iso(n) + 'T18:00:00').getTime(), entries: [{ id: '0025', sets: [{ w: 60, r: 5, done: true }, { w: 60, r: 5, done: true }] }] })
 
+// What the download link was given: the file's Blob and the name it saves under.
+let saved
 beforeEach(() => {
-  mocks.share.mockClear(); mocks.toast.mockClear()
+  saved = []
+  vi.spyOn(URL, 'createObjectURL').mockImplementation(blob => { saved.push({ blob }); return 'blob:csv' })
+  vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function () { saved.at(-1).name = this.download })
+  mocks.toast.mockClear()
   mocks.S = { unit: 'kg', workouts: [wk('a', 2), wk('b', 200)], bodyweight: [{ d: iso(1), w: 80 }] }
   close = vi.fn()
   host = document.createElement('div')
@@ -38,7 +42,7 @@ beforeEach(() => {
   root = createRoot(host)
   act(() => root.render(<CsvExportSheet close={close} />))
 })
-afterEach(() => { act(() => root.unmount()); host.remove() })
+afterEach(() => { act(() => root.unmount()); host.remove(); vi.restoreAllMocks() })
 
 const button = text => [...host.querySelectorAll('button')].find(b => b.textContent.trim() === text)
 const summary = () => host.querySelector('[data-csv-summary]').textContent
@@ -67,21 +71,23 @@ describe('CsvExportSheet', () => {
     expect(count('body')).toBe('1 weigh-in')
   })
 
-  it('shares the workouts file on the phone, named by the day', async () => {
+  it('downloads the workouts file, named by the day', async () => {
     act(() => button('4 weeks').click())
     act(() => button('Workouts (CSV)').click())
     await flush()
     expect(close).toHaveBeenCalled()
-    const [text, name] = mocks.share.mock.calls[0]
+    const { blob, name } = saved[0]
+    const text = await blob.text()
     expect(name).toBe('opengym-workouts-' + todayISO() + '.csv')
     expect(text.trim().split('\r\n')).toHaveLength(3)
     expect(mocks.toast).toHaveBeenCalledWith('CSV exported')
   })
 
-  it('shares body weight as its own file', async () => {
+  it('downloads body weight as its own file', async () => {
     act(() => button('Body weight & measurements (CSV)').click())
     await flush()
-    const [text, name] = mocks.share.mock.calls[0]
+    const { blob, name } = saved[0]
+    const text = await blob.text()
     expect(name).toBe('opengym-body-' + todayISO() + '.csv')
     expect(text).toContain('weight_kg')
   })

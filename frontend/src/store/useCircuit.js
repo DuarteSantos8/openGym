@@ -10,10 +10,7 @@
 import { create } from 'zustand'
 import { useStore } from './useStore.js'
 import { useUI } from './useUI.js'
-import {
-  startRun, tickRun, doneStep, skipStep, pauseRun, resumeRun, stopRun, runStep, stepEndsAt, leftOf,
-  logStation, trimUnlogged, runResult, circuitOf, stationsOf, lockCues, programAdvance, stationNow,
-} from '../lib/circuit.js'
+import { startRun, tickRun, doneStep, skipStep, pauseRun, resumeRun, stopRun, runStep, stepEndsAt, leftOf, logStation, trimUnlogged, runResult, circuitOf, stationsOf, programAdvance, stationNow } from '../lib/circuit.js'
 import { cueWords } from '../lib/circuit-copy.js'
 import { supersetMeta } from '../lib/superset-meta.js'
 import { modeOf, supersetUnits } from '../lib/history.js'
@@ -21,9 +18,6 @@ import { EXIDX } from '../lib/exercises.js'
 import { exerciseNameText } from '../lib/format.js'
 import { beep, chime, vibrate, unlock } from '../lib/sound.js'
 import { speak, voiceOpts } from '../lib/speech.js'
-import { MOBILE } from '../lib/mobile.js'
-import { armRestAlert, disarmRestAlert } from '../lib/rest-alert.js'
-import { accentValue } from '../lib/accent.js'
 import { t } from '../lib/i18n.js'
 import { bindCircuitSource, circuitChanged, markDiscarded } from '../lib/watch-sync.js'
 
@@ -100,12 +94,6 @@ function feedback(run, events, now) {
 
 // The boundaries ahead, for a phone that is about to sleep (the native alarm rings them).
 function bookLock(run) {
-  if (!MOBILE || useStore.getState().tourSandbox) return
-  const plan = lockCues(run, cueWords, nameOf)
-  if (!plan) { disarmRestAlert(); return }
-  const st = S() || {}
-  armRestAlert(plan.at, { title: plan.title, cues: plan.cues, countdown: false, totalSec: Math.max(1, Math.round((plan.at - Date.now()) / 1000)),
-    accent: accentValue(st), sound: !!st.sound, vibrate: st.vibrate !== false, alarmBuzz: st.vibrate !== false && !!st.vibrateOnSilent })
 }
 
 export const useCircuit = create((set, get) => ({
@@ -165,7 +153,6 @@ export const useCircuit = create((set, get) => ({
       if (events.some(e => e.type === 'step')) bookLock(run)
       const end = events.find(e => e.type === 'end')
       if (end) {
-        if (MOBILE) disarmRestAlert()
         // The station the clock caught you in: its reps are asked for before the result is kept.
         const p = run.partial
         if (p && run.stations[p.m]?.mode === 'reps' && (run.cfg.mode === 'amrap' || end.reason === 'stopped')) set({ ask: { m: p.m } })
@@ -205,7 +192,6 @@ export const useCircuit = create((set, get) => ({
     if (!run || run.paused != null || run.ended) return
     const next = pauseRun(run, Date.now())
     set({ run: next }); save(next)
-    if (MOBILE) disarmRestAlert()
   },
   resume() {
     const run = get().run
@@ -266,7 +252,7 @@ export const useCircuit = create((set, get) => ({
   },
 
   /** Throws the clock away (the workout ended or was discarded under it). */
-  reset() { clearInterval(timer); timer = null; if (MOBILE && get().run && !get().run.ended) disarmRestAlert(); set({ run: null, open: false, ask: null, result: null, pending: null }); save(null) },
+  reset() { clearInterval(timer); timer = null;  set({ run: null, open: false, ask: null, result: null, pending: null }); save(null) },
 }))
 
 // Back after a reload: the run of this workout picks up where the clock is.

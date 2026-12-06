@@ -1,10 +1,8 @@
 // Body composition as the phone's health hub has it (lib/health-read.js bodyCompSummary): the
 // latest body fat, lean mass, bone mass and BMR a scale saved there, with the change over about a
 // month. Read-only and only on this phone; the switch is in Settings → Health.
-import { useEffect, useState } from 'react'
-import { loadHealth, onHealthChange } from '../lib/health-sync.js'
+import { useState } from 'react'
 import { bodyCompSummary, LB_PER_KG } from '../lib/health-read.js'
-import { MOBILE, nativePlatform } from '../lib/mobile.js'
 import { fmtDate, fmtNum, isoOf } from '../lib/format.js'
 import { t } from '../lib/i18n.js'
 
@@ -21,14 +19,6 @@ export function bodyCompValue(kind, v, unit) {
 export default function HealthBodyCard({ unit }) {
   const [h, setH] = useState(null)
   const [platform, setPlatform] = useState(null)
-  useEffect(() => {
-    if (!MOBILE) return
-    let gone = false
-    loadHealth().then(f => { if (!gone) setH(f) }).catch(() => {})
-    nativePlatform().then(p => { if (!gone) setPlatform(p) }).catch(() => {})
-    const off = onHealthChange(f => { if (!gone) setH(f) })
-    return () => { gone = true; off() }
-  }, [])
   if (!h?.readBody) return null
   const rows = bodyCompSummary(h.body)
   if (!rows.length) return null

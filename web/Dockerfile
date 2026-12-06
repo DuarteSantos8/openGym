@@ -15,8 +15,7 @@ FROM --platform=$BUILDPLATFORM node:26-alpine AS build
 WORKDIR /app/frontend
 COPY frontend/package.json frontend/package-lock.json* ./
 # --ignore-scripts: the web image only needs `vite build`, and no postinstall should be able to
-# break it (@capacitor/assets' sharp download once timed out on the shared runners; the icon
-# tool is now run with npx, docs/MOBILE.md, and not installed here).
+# break it (a dependency's native download once timed out on the shared runners).
 RUN npm ci --ignore-scripts
 COPY api/coach/core/ /app/api/coach/core/
 COPY routines/learn/ /app/routines/learn/

@@ -392,7 +392,7 @@ test('Continue links a member profile and keeps the Admin dashboard unavailable 
   await expect(page.getByText('Guest mode')).toHaveCount(0)
   await card.click()
   const expectMemberAccount = async () => {
-    await expect(page.getByRole('button', { name: /Pair the mobile app/ })).toBeVisible()
+    await expect(page.getByRole('button', { name: /Add another device/ })).toBeVisible()
     await expect(page.getByRole('button', { name: 'Admin dashboard' })).toHaveCount(0)
     const response = await page.request.get('/api/admin/oidc')
     expect(response.status()).toBe(403)

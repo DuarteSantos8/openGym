@@ -6,7 +6,6 @@ import { useEffect, useRef, useState } from 'react'
 import { t } from '../lib/i18n.js'
 import { Button, Segmented } from './ui.jsx'
 import { shareImage, saveImage } from '../lib/share-image.js'
-import { MOBILE } from '../lib/mobile.js'
 import { FORMAT_IDS, STYLE_IDS } from '../lib/card-draw.js'
 
 // The last format and look picked, per device: a person who posts Stories keeps posting Stories.
@@ -68,7 +67,7 @@ export default function ShareCardSheet({ title, render, deps = [], name, shareTi
     </div>
     {children}
     <div className="sharew-actions">
-      <Button icon="download" disabled={!img?.blob || busy} onClick={() => share(saveImage)}>{t(MOBILE ? 'Save to Photos' : 'Save image')}</Button>
+      <Button icon="download" disabled={!img?.blob || busy} onClick={() => share(saveImage)}>{t('Save image')}</Button>
       <Button variant="primary" icon="share" disabled={!img?.blob || busy} onClick={() => share()}>{t('Share')}</Button>
     </div>
   </>

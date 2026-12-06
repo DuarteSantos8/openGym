@@ -23,8 +23,7 @@ Not covered by emulation:
 - Safari **15.5** specifically (Playwright's WebKit is current; `check-bundle-syntax` guards 15.5 syntax and built-ins);
 - real camera permission prompts;
 - GPU/driver quirks;
-- battery and heat;
-- WKWebView/Capacitor shell behaviour.
+- battery and heat.
 
 ## Real phones: still to do (owner)
 

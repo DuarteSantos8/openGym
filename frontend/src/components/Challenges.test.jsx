@@ -7,7 +7,6 @@ import { DEF, useStore } from '../store/useStore.js'
 import { ChallengesCard, ChallengesStatsCard } from './Challenges.jsx'
 import { monthKeyOf, shiftMonth } from '../lib/challenges.js'
 import { searchSettings } from '../views/settings-pages.js'
-import { buildWidgetSnapshot } from '../lib/widgets.js'
 
 const clone = v => JSON.parse(JSON.stringify(v))
 // Mid-month, so the "new month" line stays out of it unless a test wants it.
@@ -170,14 +169,3 @@ describe('Stats', () => {
   })
 })
 
-describe('widgets', () => {
-  it('carry the month’s challenges, or null when they are off', () => {
-    setS({ challenges: { [KEY]: { picked: PICKED, done: [], at: 1 } } })
-    const snap = buildWidgetSnapshot(S(), { today: `${KEY}-15` })
-    expect(snap.challenges).toMatchObject({ month: KEY, done: 0, total: 3, line: '0 of 3 done' })
-    expect(snap.challenges.items[0]).toMatchObject({ id: 'workouts', count: '2 / 3', pct: 67, done: false })
-    expect(snap.challenges.next).toBe('3 workouts this month · 2 / 3')
-    expect(snap.labels.kinds.challenges).toBe('Challenges')
-    expect(buildWidgetSnapshot({ ...S(), monthlyChallenges: false }, { today: `${KEY}-15` }).challenges).toBeNull()
-  })
-})

@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { useStore } from '../../store/useStore.js'
-import { api, remoteAuth } from '../../lib/api.js'
-import { MOBILE } from '../../lib/mobile.js'
+import { api } from '../../lib/api.js'
 import { isOn } from '../../lib/modules.js'
 import { t } from '../../lib/i18n.js'
 import { sourceSnapshot, sourceFingerprint, validateBarcode, lookupInput } from '../../lib/nutrition/food-source.js'
@@ -14,7 +13,6 @@ import ErrorState from '../ErrorState.jsx'
 import SourceSnapshot from './SourceSnapshot.jsx'
 
 function unavailable(state) {
-  if (MOBILE && !remoteAuth()) return t('Connect this phone to a server to look up food.')
   if (!state.user?.id) return t('Sign in to look up food.')
   if (state.config?.foodLookup?.status === 'disabled') return t('Food lookup is disabled on this server.')
   if (state.config?.foodLookup?.status !== 'configured-unverified') return t('Food lookup is not supported by this server.')

@@ -45,5 +45,4 @@ test('every web build and the e2e run stage media with --web; the app build does
     assert.ok(calls.length > 0, `${where} stages media`)
     for (const call of calls) assert.match(call, /stage-media\.mjs\s+\S+\s+--web\b/, `${where}: ${call.trim()}`)
   }
-  assert.match(pkg['build:mobile'], /stage-media\.mjs dist(?! --web)/, 'the app build may still use APP_MEDIA_DIR')
 })

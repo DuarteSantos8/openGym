@@ -1,11 +1,3 @@
-// Comparing progress photos (#950): two to nine, oldest first. Two can be the before/after slider
-// or side by side; more are side by side, in rows of at most three (lib/photo-compare.js). Every
-// cell has the same shape, the middle one of the set's, so they all stand at the same height; a
-// photo of another shape is cropped and can be dragged to choose what shows. Share draws what is
-// on the screen into one picture (lib/compare-image.js) for the share sheet. The photos are only
-// ever shown here; sharing the picture is something the person does on purpose, and it goes
-// through the phone's share sheet or a download, never to the server or the community library.
-import { MOBILE } from '../lib/mobile.js'
 import { useLayoutEffect, useRef, useState } from 'react'
 import { t, tn } from '../lib/i18n.js'
 import { fmtDate } from '../lib/format.js'
@@ -121,7 +113,7 @@ export default function PhotoCompare({ photos, close, toast }) {
       <button type="button" className="iconbtn" aria-label={t('Close')} onClick={close}><Icon name="xmark" /></button>
       <span className="mviewer-count">{span}</span>
       <span className="mviewer-acts">
-        <button type="button" className="iconbtn" aria-label={t(MOBILE ? 'Save to Photos' : 'Save image')} disabled={sharing} onClick={() => share(true)}><Icon name="download" /></button>
+        <button type="button" className="iconbtn" aria-label={t('Save image')} disabled={sharing} onClick={() => share(true)}><Icon name="download" /></button>
         <button type="button" className="iconbtn" aria-label={t('Share as image')} disabled={sharing} onClick={() => share()}><Icon name="share" /></button>
       </span>
     </div>

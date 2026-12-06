@@ -5,7 +5,6 @@ import { fileURLToPath } from 'node:url'
 import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
 import { lazyAssets, stampSw } from './scripts/sw-stamp.mjs'
-import { mobileViewport } from './src/lib/viewport-zoom.js'
 import { noMediapipeTelemetry } from './scripts/vite-no-mediapipe-telemetry.mjs'
 
 const backend = process.env.API_TARGET || 'http://127.0.0.1:3000'
@@ -78,20 +77,6 @@ const swStamp = {
   }
 }
 
-// The phone flavour says so in its index.html. A web build that ran into the same dist/ between
-// the mobile build and `cap sync` (two builds in one worktree) shipped the web shell inside an
-// APK: no Android-only settings, a service worker, the passkey login. scripts/check-mobile-bundle.mjs
-// reads this tag in the synced copy after `cap sync` and fails the build without it.
-// The phone flavour also keeps zooming off (src/lib/viewport-zoom.js): the web build lets people
-// pinch, the Capacitor apps stay as they were.
-const flavor = {
-  name: 'opengym-flavor',
-  transformIndexHtml(html) {
-    if (process.env.VITE_MOBILE !== '1') return
-    return { html: mobileViewport(html), tags: [{ tag: 'meta', attrs: { name: 'opengym-flavor', content: 'mobile' }, injectTo: 'head' }] }
-  }
-}
-
 // The version people are asked for in #install-help and on every bug report. Read from
 // package.json so it cannot drift from the release it was built in, and inlined at build
 // time so no runtime fetch is involved.
@@ -128,7 +113,7 @@ export default defineConfig({
   // __SEASON_CLOCK__: the seasonal QA date hook (src/lib/season-clock.js), only in a build made
   // with VITE_SEASON_CLOCK=1 for screenshots. false everywhere else, so the hook is compiled out.
   define: { __APP_VERSION__: JSON.stringify(appVersion), __SEASON_CLOCK__: JSON.stringify(process.env.VITE_SEASON_CLOCK === '1') },
-  plugins: [publicCloudConfig, react(), umami, flavor, swStamp, catalogueMedia, noMediapipeTelemetry()],
+  plugins: [publicCloudConfig, react(), umami, swStamp, catalogueMedia, noMediapipeTelemetry()],
   // The Movement Lab's MediaPipe bundle goes through the plugins in dev too (no pre-bundling), so its
   // usage logging is stripped there as well (scripts/vite-no-mediapipe-telemetry.mjs).
   optimizeDeps: { exclude: ['@mediapipe/tasks-vision'] },
@@ -145,10 +130,10 @@ export default defineConfig({
       } : {})
     }
   },
-  // The iOS app's deployment target is 15.5 (ios/App), so its WebView is Safari 15.5, and the web
-  // app follows the same floor. Vite's own default is Safari 16.4: syntax newer than 15.5 went out
-  // unlowered and one regex lookbehind kept 1.4.2 on its splash there. What the transpiler cannot
-  // lower, scripts/check-bundle-syntax.mjs catches (its test builds the bundle).
+  // The web app supports Safari 15.5 and later (iPhones that cannot update past iOS 15).
+  // Vite's own default is Safari 16.4: syntax newer than 15.5 went out unlowered and one regex
+  // lookbehind kept 1.4.2 on its splash there. What the transpiler cannot lower,
+  // scripts/check-bundle-syntax.mjs catches (its test builds the bundle).
   build: { chunkSizeWarningLimit: 1500, target: ['safari15', 'chrome100', 'firefox100', 'edge100'] },
   // Gives happy-dom tests a working localStorage on Node 24+ (#733).
   test: { setupFiles: ['./src/test-setup.js'] }

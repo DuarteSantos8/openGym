@@ -4,6 +4,14 @@ Newest first. Each release is a `## vX.Y.Z (YYYY-MM-DD)` section, and the releas
 GitHub and GitLab are that section, word for word. New work goes under `## Unreleased` until the
 tag. Write it for the people using the app: what changed for them, short, no em dashes.
 
+## Unreleased
+
+**One web app for every screen**
+- openGym is now one web app for desktop, Android, iPhone and iPad. Open your openGym address in the phone's browser and add it to the home screen: it opens full screen with its own icon and syncs like the desktop. There is no App Store, Google Play or APK app any more (docs/MOBILE.md).
+- Gone with the phone apps: the Apple Watch, Wear OS, Garmin and Zepp OS watch apps, Apple Health and Health Connect sync, widgets and the Live Activity, the gym reminder by location, alternative app icons, the in-app updater, and the F-Droid and openGym Offline builds. A phone without a server keeps working as a guest in the browser, where the server allows guests.
+- What the web does instead: rest and day reminders come as Web Push from your server, codes are scanned with the browser camera, and Apple Health weigh-ins come in from the Apple Health export file.
+- Moving from a phone app: export a backup in the old app (Settings, Data and backup, Export backup) and import it in the web app.
+
 ## v1.4.5 (2026-11-14)
 
 **Apple Watch, redesigned and in step with the phone**

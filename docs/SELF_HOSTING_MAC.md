@@ -3,7 +3,7 @@
 A way to run openGym on a spare Mac, with no Docker Desktop, no domain and no reverse proxy.
 [Colima](https://github.com/abiosoft/colima) runs the containers, and
 [Tailscale Serve](https://tailscale.com/kb/1242/tailscale-serve) gives the server an `https://` address
-that your phone can use for passkeys and pairing. The address only works inside your own tailnet
+that your phone can use for passkeys. The address only works inside your own tailnet
 (your devices on Tailscale), so nothing is open to the internet.
 
 This page only covers what is different on a Mac. The rest (users, backups, settings) is in
@@ -84,15 +84,10 @@ The first profile becomes the admin. Once it exists, add `INVITE_ONLY=1` to `.en
 `docker compose up -d` again, so nobody else on your tailnet can add a profile
 (see [Multiple users](./SELF_HOSTING.md#4-multiple-users)).
 
-## 5. Pair the phone
+## 5. Open it on the phone
 
-1. On the phone, turn Tailscale on.
-2. In the browser where you are signed in: Settings, Account, **Pair the mobile app**. You get an
-   8-character code that lasts 5 minutes.
-3. In the openGym app: Settings, Account, **Connect to my server**. Enter your `https://` address and the
-   code.
-
-More on pairing in [MOBILE.md](./MOBILE.md).
+On the phone, turn Tailscale on, open your `https://` address and sign in. Add it to the home
+screen to use it like an app ([MOBILE.md](./MOBILE.md)).
 
 ## 6. Updating
 

@@ -11,7 +11,6 @@ import { EXIDX } from '../lib/exercises.js'
 import { exLine } from '../lib/history.js'
 import { speedUnitOf } from '../lib/speed.js'
 import { nav } from '../lib/nav.js'
-import { MOBILE, shareExport } from '../lib/mobile.js'
 import { copyText } from '../lib/clipboard.js'
 import { buildPlanBundle } from '../lib/plan-share.js'
 import { routineLink, routinePayloadFromUrl, decodePayload, readRoutineBundle, importRoutineLink, FROM_MAX } from '../lib/routine-link.js'
@@ -29,13 +28,7 @@ const isDismissed = e => e?.name === 'AbortError' || /cancel/i.test(String(e?.me
 
 // The phone's own share sheet in the app, the browser's where it has one, else the clipboard.
 async function shareLink(url, text, title) {
-  if (MOBILE) {
-    try {
-      const { Share } = await import('@capacitor/share')
-      await Share.share({ title, text, url, dialogTitle: t('Share with a friend') })
-      return
-    } catch (e) { if (isDismissed(e)) return }
-  } else if (typeof navigator !== 'undefined' && typeof navigator.share === 'function') {
+  if (typeof navigator !== 'undefined' && typeof navigator.share === 'function') {
     try { await navigator.share({ title, text, url }); return } catch (e) { if (isDismissed(e)) return }
   }
   toast(await copyText(text + '\n' + url) ? t('Link copied. Paste it to a friend.') : url)
@@ -46,7 +39,6 @@ async function shareAsPlanFile(st, routine) {
   const bundle = buildPlanBundle({ ...st, routines: [routine], week: {}, programmes: {} }, routine.name || '')
   const json = JSON.stringify(bundle, null, 2)
   const name = 'opengym-routine-' + todayISO() + '.json'
-  if (MOBILE) { try { await shareExport(json, name) } catch (e) { /* dismissed */ } return }
   const blob = new Blob([json], { type: 'application/json' })
   const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; a.click(); URL.revokeObjectURL(a.href)
 }
@@ -178,9 +170,6 @@ const BOOT = (() => {
   } catch { return null }
 })()
 
-// The instance's routines library, for a link into a library that is not opengym.ch's.
-const libraryIndex = () => import('../lib/routine-library.js').then(m => m.indexUrl()).catch(() => null)
-
 /** What an incoming link asks for: a friend's routine ({ payload }), a library one ({ link }), or null. */
 export function incomingLink(url, indexAddress = null) {
   const payload = routinePayloadFromUrl(url)
@@ -208,8 +197,6 @@ export function useRoutineLinks(ready) {
     const got = url => {
       const item = incomingLink(url)
       if (item) { take(item); return !!item.payload }
-      // Not opengym.ch's library: maybe the one this instance's Coach reads.
-      if (MOBILE && /^https?:/i.test(url)) libraryIndex().then(at => { const it = at && incomingLink(url, at); if (it) take(it) })
       return false
     }
     const onHash = () => {
@@ -218,13 +205,6 @@ export function useRoutineLinks(ready) {
     window.addEventListener('hashchange', onHash)
     const handles = []
     let gone = false
-    if (MOBILE) {
-      import('@capacitor/app').then(({ App }) => {
-        Promise.resolve(App.addListener('appUrlOpen', e => { if (e?.url) got(String(e.url)) }))
-          .then(h => { if (gone) h?.remove?.(); else handles.push(h) }).catch(() => {})
-        Promise.resolve(App.getLaunchUrl?.()).then(r => { if (!gone && r?.url) got(String(r.url)) }).catch(() => {})
-      }).catch(() => {})
-    }
     return () => {
       gone = true
       window.removeEventListener('hashchange', onHash)

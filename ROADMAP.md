@@ -5,15 +5,14 @@ detail; everything after that is a list in rough order, and any date on it is a 
 milestones and the issues in them are the working plan, this file is the readable summary.
 
 **A release roughly every one to two weeks.** Each one bundles whatever has been merged and tested
-on gym-test by then, so a fix reaches phones quickly and a branch never drifts for a month. Store
-builds add a few days of App Review on top, which is why a version can be "done" before it is out.
+on gym-test by then, so a fix reaches phones quickly and a branch never drifts for a month.
 Version numbers follow the release rule, not the size of the change: the next release is the last
 published one plus one patch (1.4.2 → 1.4.3), and a minor bump is saved for a step as big as the
 new exercise database (v1.4.0).
 
 - Milestones: https://github.com/DuarteSantos8/openGym/milestones
-- Next, in order: Google Play for everyone, F-Droid, Wear OS out of beta, the set menu on the watches
-  and routine folders (v1.4.6) →
+- Next, in order: one web app for every screen, no native shells
+  ([ADR 0016](docs/next/adr/0016-universal-web-app.md)), and routine folders (v1.4.6) →
   the rest of the progression engine → the list after that
 
 ---
@@ -231,21 +230,11 @@ The biggest release so far. Everything is in [CHANGELOG.md](CHANGELOG.md); the h
   (#223), resistance bands, carries by distance, any plate size (#886), one green and the real logo
 - New languages: Danish, Czech, Persian, Indonesian, Lithuanian and Vietnamese
 
-## v1.4.6: Stores & polish  (planned for December)
+## v1.4.6: One web app  (planned for December)
 
-- **Google Play for everyone.** The closed test runs since v1.4.4 (join:
-  https://groups.google.com/g/opengym-testers/about, then
-  https://play.google.com/apps/testing/ch.duartesantos.opengym). Production access opens once
-  12 testers have had it for 14 days; until then the signed APK on GitHub is the Android app
-- **F-Droid** (#325): the recipe goes in after the v1.4.5 tag, and their review can take a few weeks
-- **The Wear OS app out of beta**, fixing what real wrists find (#673), and the rest timer in
-  Xiaomi's HyperIsland (#727)
-- **The watches, next step**: mark warm-up, failure and drop sets and add or remove sets from the
-  wrist, rebuilt on the 1.4.5 set ids (#1139, #1185); the watch's measured calories kept in Apple
-  Health and written to Health Connect (#1143, #1173); a sign in the workout bar for which links
-  are live (#1160) and the phone mark on the watch start screens (#1198, #1199); Double Tap and
-  the Action Button on the Apple Watch (#1071); watch changes reaching the iPhone while its app is
-  in the background (#882, the native part)
+- **One web app for every screen.** The Android, iPhone, Apple Watch, Wear OS, Garmin and Zepp OS
+  apps are removed; phones use the web app from the home screen
+  ([ADR 0016](docs/next/adr/0016-universal-web-app.md), [docs/MOBILE.md](docs/MOBILE.md))
 - **Routines**: a colour per routine, folders and an archive, and a Routines tab (#1207: #1212,
   #1218, #1219)
 - **Small fixes waiting in review**: a typed value no longer rewrites the whole profile file
@@ -254,8 +243,7 @@ The biggest release so far. Everything is in [CHANGELOG.md](CHANGELOG.md); the h
   an assisted leg curl marked as assisted (#1222); imports that drop several records on one date
   (#1206) and missing voice announcements (#1210)
 - Candidates: the top three mistakes per exercise, routine variants (#1022), markers in exercise
-  videos (#1015), the Liquid Glass look on iPhone (#1028), distance progression and yards,
-  distance sets on the watches, weigh-ins on the right day (#682)
+  videos (#1015), distance progression and yards, weigh-ins on the right day (#682)
 
 ## After v1.4.6  (dates are guesses)
 
@@ -268,9 +256,9 @@ The biggest release so far. Everything is in [CHANGELOG.md](CHANGELOG.md); the h
 - **Accounts**: account recovery when every passkey is lost (#584), the Remote-User header (#522)
 - **Looks & social**: skins (#129), a redesign of the workout display modes (#533), exercise
   goals, favourite lifts on Home, friends on the same server
-- **Garmin & more integrations**: workouts to the watch through Garmin's developer program, and
-  whatever people ask for most on the integrations page
-- **Later, ideas**: Navidrome (#291), a free Coach on the phone itself, deeper openNutrition
+- **More integrations**: whatever people ask for most on the integrations page
+- **Later, ideas**: Navidrome (#291), deeper openNutrition, native features back one at a time
+  where the web cannot do the job (each its own decision)
 
 ## Later: database storage
 

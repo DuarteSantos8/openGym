@@ -1,5 +1,4 @@
-# The check every change goes through: pull requests, main, the release branches (stores,
-# watch) and ci-* branches. One workflow, one result: the last job, `tests-ok`, is the one to
+# The check every change goes through: pull requests, main and ci-* branches. One workflow, one result: the last job, `tests-ok`, is the one to
 # mark as required in a ruleset. It is green when every job that had something to check passed;
 # jobs with nothing to check (most docs-only changes) are skipped, not red, so a required check
 # never hangs waiting for a run that a path filter swallowed.
@@ -15,7 +14,7 @@ name: Tests
 on:
   pull_request:
   push:
-    branches: [main, stores, watch, 'ci-*']
+    branches: [main, 'ci-*']
   workflow_dispatch:
 
 permissions:
@@ -43,7 +42,6 @@ jobs:
       api: ${{ steps.f.outputs.api == 'true' || github.event_name == 'workflow_dispatch' }}
       mcp: ${{ steps.f.outputs.mcp == 'true' || github.event_name == 'workflow_dispatch' }}
       images: ${{ steps.f.outputs.images == 'true' || github.event_name == 'workflow_dispatch' }}
-      android: ${{ steps.f.outputs.android == 'true' || github.event_name == 'workflow_dispatch' }}
       catalogue: ${{ steps.f.outputs.catalogue == 'true' || github.event_name == 'workflow_dispatch' }}
       nodered: ${{ steps.f.outputs.nodered == 'true' || github.event_name == 'workflow_dispatch' }}
       routines: ${{ steps.f.outputs.routines == 'true' || github.event_name == 'workflow_dispatch' }}
@@ -54,9 +52,9 @@ jobs:
       - uses: dorny/paths-filter@ceb8a2b8f2d89434be7ff52d3de7ec3738c5cc9d # v4.0.3
         id: f
         with:
-          # A push compares with the commit before it (its own branch), not with main: stores and
-          # watch are hundreds of commits ahead of main, so against main everything "changed" and
-          # every job ran on every push. Pull requests compare with their base, as always.
+          # A push compares with the commit before it (its own branch), not with main: a long-lived
+          # branch far ahead of main would otherwise show everything as "changed" and run every
+          # job on every push. Pull requests compare with their base, as always.
           base: ${{ github.event_name == 'push' && github.ref_name || '' }}
           filters: |
             frontend:
@@ -129,15 +127,6 @@ jobs:
               - 'mcp/Dockerfile'
               - 'mcp/package*.json'
               - 'mcp/src/**'
-            android:
-              - '.github/workflows/test.yml'
-              - 'frontend/android/**'
-              - 'frontend/package*.json'
-              - 'frontend/capacitor.config.json'
-              - 'frontend/scripts/check-mobile-bundle.mjs'
-              - 'frontend/scripts/check-app-media.mjs'
-              - 'scripts/android/**'
-              - 'scripts/catalogue/stage-media.mjs'
             catalogue:
               - '.github/workflows/test.yml'
               - 'catalogue/**'
@@ -215,11 +204,6 @@ jobs:
       # invisible to it. This walks src/ instead. Report-only (a known backlog of demo strings).
       - name: Untranslated strings in src (report only)
         run: node scripts/check-source-strings.mjs
-        working-directory: frontend
-      # The Garmin watch app (frontend/garmin, Monkey C): brackets, strings in every language,
-      # keywords used as names, the manifest version. No Connect IQ SDK needed (docs/GARMIN.md).
-      - name: Garmin watch app check
-        run: node garmin/check.mjs
         working-directory: frontend
       # The fatigue model must never read higher after a rest day than before it.
       # Property probe over ~108k comparisons; too slow for the unit suite, cheap here.
@@ -633,76 +617,6 @@ jobs:
           # including the fixture provider.
           docker run --rm opengym-api:default id coach
 
-  # The Android app compiles, its JVM unit tests pass, and the phone bundle inside it is the
-  # mobile flavour (check-mobile-bundle runs inside build:mobile). Debug and unsigned: signing
-  # is the release machine's job (scripts/android/build-release.sh).
-  android:
-    needs: changes
-    if: needs.changes.outputs.android == 'true'
-    runs-on: ubuntu-latest
-    timeout-minutes: 30
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
-        with:
-          node-version: ${{ env.NODE_VERSION }}
-          cache: npm
-          cache-dependency-path: frontend/package-lock.json
-      - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5.7.0
-        with:
-          distribution: temurin
-          java-version: 21
-      - uses: gradle/actions/setup-gradle@3f5f9adaf7d9fecd50b5935e54106014257a94e6 # v6.4.0
-        with:
-          # Only main and stores write the Gradle cache; other branches and PRs read it.
-          cache-read-only: ${{ github.ref != 'refs/heads/main' && github.ref != 'refs/heads/stores' }}
-          add-job-summary: on-failure
-      - run: npm ci --ignore-scripts --no-audit --no-fund
-        working-directory: frontend
-      - name: Phone bundle + cap sync
-        run: npm run build:mobile
-        working-directory: frontend
-      # The Wear OS watch app too (wear/, docs/WEAR_OS.md): its JVM tests (the sync protocol, the
-      # codec contract with the phone, the redesign's rules) and a release compile.
-      - name: JVM unit tests, sideload APK, play flavour compiles, F-Droid APK, openGym Offline APK, Wear OS
-        working-directory: frontend/android
-        run: ./gradlew --no-daemon testSideloadDebugUnitTest assembleSideloadDebug compilePlayDebugJavaWithJavac assembleFdroidRelease assembleOfflineDebug :wear:testDebugUnitTest :wear:compileReleaseKotlin
-      # The build F-Droid makes from this source (unsigned here, as on F-Droid's server): nothing
-      # from Google Play services, Firebase or ML Kit in it.
-      - name: F-Droid build is free of Google Play services
-        run: scripts/android/check-fdroid.sh
-      # openGym Offline (flavour "offline"): no INTERNET permission, no network SDK, no Google.
-      - name: openGym Offline has no network
-        run: scripts/android/check-offline.sh
-      # For trying it on a phone: a debug build (its own package, ch.duartesantos.opengym.offline.test),
-      # with the repository's 180 px animations only, kept a week.
-      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
-        with:
-          name: opengym-offline-debug-apk
-          path: frontend/android/app/build/outputs/apk/offline/debug/*.apk
-          retention-days: 7
-          if-no-files-found: error
-      - name: Stats
-        if: always()
-        working-directory: frontend/android
-        run: |
-          {
-            echo "### Android"
-            for a in app/build/outputs/apk/sideload/debug/*.apk; do
-              [ -f "$a" ] && echo "- debug sideload APK: $(numfmt --to=iec "$(stat -c %s "$a")") ($(basename "$a"))"
-            done
-            for a in app/build/outputs/apk/fdroid/release/*.apk; do
-              [ -f "$a" ] && echo "- F-Droid APK (unsigned): $(numfmt --to=iec "$(stat -c %s "$a")") ($(basename "$a"))"
-            done
-            for a in app/build/outputs/apk/offline/debug/*.apk; do
-              [ -f "$a" ] && echo "- openGym Offline debug APK: $(numfmt --to=iec "$(stat -c %s "$a")") ($(basename "$a"))"
-            done
-            cat app/build/test-results/testSideloadDebugUnitTest/*.xml wear/build/test-results/testDebugUnitTest/*.xml 2>/dev/null \
-              | grep -o '<testsuite [^>]*' | sed -E 's/.*name="([^"]*)".*tests="([0-9]+)".*failures="([0-9]+)".*/- JVM: \1: \2 tests, \3 failed/' || true
-          } >> "$GITHUB_STEP_SUMMARY"
-
   # contrib/node-red: the importable webhook receiver. Its signature check against openGym's own
   # signer, the flow JSON against verify.js, and the flow on a real Node-RED (pinned in
   # contrib/node-red/e2e/package-lock.json) sent real signed, tampered, stale, replayed and
@@ -763,7 +677,7 @@ jobs:
   # The single required check. Green when every job that ran passed and the others were
   # skipped because nothing they check changed.
   tests-ok:
-    needs: [changes, frontend, ui-layout, e2e, api, mcp, catalogue, routines, images, android, nodered]
+    needs: [changes, frontend, ui-layout, e2e, api, mcp, catalogue, routines, images, nodered]
     if: always()
     runs-on: ubuntu-latest
     timeout-minutes: 2

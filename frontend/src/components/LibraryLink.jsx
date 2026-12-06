@@ -6,7 +6,6 @@
 import { useStore } from '../store/useStore.js'
 import { useUI } from '../store/useUI.js'
 import { t } from '../lib/i18n.js'
-import { nativeFetch } from '../lib/capacitor-fetch.js'
 import { fetchLibraryRoutine, authorFromEntries } from '../lib/library-link.js'
 import { confirmSheet, planImportSheet } from '../sheets.jsx'
 
@@ -33,7 +32,7 @@ async function indexAddress() {
  * Opens a library link: { kind: 'routine' } fetches and previews it, { kind: 'page' } opens the
  * website. Resolves true when the import sheet opened. `deps` is for tests.
  */
-export async function openLibraryLink(link, { fetchImpl = nativeFetch, now = Date.now(), authorOf } = {}) {
+export async function openLibraryLink(link, { fetchImpl = (u, i) => fetch(u, i), now = Date.now(), authorOf } = {}) {
   if (!link) return false
   // The cold-start link can arrive twice (getLaunchUrl and the retained appUrlOpen event).
   const key = link.pageUrl || link.browserUrl

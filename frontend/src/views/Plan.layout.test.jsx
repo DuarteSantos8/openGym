@@ -24,7 +24,6 @@ vi.mock('../store/useStore.js', () => {
 vi.mock('react-router-dom', () => ({ useNavigate: () => (...args) => mocks.nav(...args) }))
 vi.mock('../components/StartSheets.jsx', () => ({ startOrPreview: vi.fn() }))
 vi.mock('../lib/coach.js', () => ({ coachAvailable: () => mocks.coach }))
-vi.mock('../lib/mobile.js', () => ({ MOBILE: false }))
 vi.mock('../lib/demo.js', () => ({ DEMO: false }))
 vi.mock('../sheets.jsx', () => ({
   dayAssignSheet: vi.fn(), starterPlanSheet: vi.fn(), confirmSheet: vi.fn(), menuSheet: vi.fn(), exerciseDetailSheet: vi.fn(),

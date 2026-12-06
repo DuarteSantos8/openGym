@@ -63,26 +63,8 @@ passkey prompt won't appear. To use openGym from your phone you need a real HTTP
 (You can still open it over LAN in **guest mode**, which stores data only in that browser — or
 turn on **password sign-in**, see [§4](#password-sign-in-optional).)
 
-The standalone mobile app (`docs/MOBILE.md`) sidesteps this entirely for its "connect to my
-server" mode: instead of a passkey ceremony (impossible from inside its WebView, which never
-runs at your real hostname), it pairs by redeeming a short one-time code — minted from
-Settings → Account → "Pair the mobile app" in an already signed-in browser tab — for a bearer token
-sent as an `Authorization` header rather than a cookie. Two consequences worth knowing if
-you're poking at the API directly:
+A script poking at the API directly should know:
 
-- `POST /api/pair/create` (needs a session plus the owner proof: a passkey, or the current
-  password where that counts) and `POST /api/pair/redeem` (doesn't) implement
-  this — see `api/server.js`. The returned token is the exact same signed value a cookie
-  carries, so "sign out everywhere" invalidates it too — and a phone has no passkey to sign
-  back in with, so every paired phone has to be **paired again** afterwards. The phone says
-  so ("Your server no longer accepts this phone") and keeps its data until it is.
-- The token lasts `SESSION_DAYS` like a cookie, but renews itself: `GET /api/me`, which the
-  app calls on every start, answers a bearer token past half its lifetime with a fresh
-  `token` carrying the account's current session version. Revocation is unaffected.
-- The server reflects `Access-Control-Allow-Origin` for any request that sends an `Origin`
-  header, so the app's own WebView origin can call the API cross-origin. It never sends
-  `Access-Control-Allow-Credentials`, so this doesn't let a browser read your cookie session
-  from another origin — only bearer-token requests benefit from it.
 - A request body has to be sent as `Content-Type: application/json`; any other type gets a
   `415`. `curl -d` sends a form type, so a script needs `-H 'Content-Type: application/json'`.
 
@@ -160,69 +142,12 @@ Visit `https://gym.example.com`, create your profile, and add it to your home sc
 > Changing `RP_ID` later invalidates existing passkeys (they were bound to the old hostname).
 > Pick your domain before people register.
 
-#### Phone app and CORS
+#### CORS
 
-The browser app is served from your domain, so it never makes a cross-origin request. The
-[phone app](MOBILE.md#connecting-the-app-to-your-own-server) does: its WebView runs at
-`https://localhost` (Android) or `capacitor://localhost` (iOS), and the browser engine asks your
-server first (a CORS preflight, `OPTIONS`) before every request with a JSON body or a token.
-**openGym answers that preflight itself**: it allows the requesting origin, the methods
-`GET, POST, PUT, DELETE, OPTIONS` and the headers `Content-Type, Authorization` — so the proxy only
-has to pass it through unchanged.
-
-Don't put a CORS middleware on the openGym route. A Traefik `headers` middleware with
-`accessControlAllowOriginList` (or nginx `add_header Access-Control-*` with an `if
-($request_method = OPTIONS) { return 204; }`) answers the preflight on its own and never forwards
-it; when the app's origin is not on its list, the phone refuses to send the real request and
-pairing fails while the openGym containers log nothing. In Traefik's access log the preflight then
-looks like this:
-
-```
-"OPTIONS /api/pair/redeem HTTP/2.0" 200 0 "https://localhost/" "Mozilla/5.0 (Linux; Android 10; K; wv) ..." 16011 "websecure-opengym_rtr@file" "-" 0ms
-```
-
-The signature is status `200` with backend `"-"` and `0ms`: the router matched, but no service
-was asked and no time was spent. When openGym answers it, you see `204`, the openGym service
-name and a few milliseconds. If the middleware has to stay (it is shared with other routes), add
-`https://localhost` and `capacitor://localhost` to the allowed origins, the methods and headers
-above to its lists, and don't set allow-credentials (the app authenticates with a bearer token,
-never a cookie).
-
-The same thing breaks in other shapes:
-
-- **A second `Access-Control-Allow-Origin`.** openGym already sends one. A proxy that adds its
-  own (Nginx Proxy Manager's "Advanced" tab or a custom location with `add_header
-  Access-Control-Allow-Origin ...`, a Caddy `header` line, a Traefik middleware) makes it two,
-  and the browser engine refuses a response with two, even when both say the same origin.
-  Remove the proxy's copy.
-- **A rewritten or stripped header.** A proxy that sets the header to a fixed origin (your
-  domain, or `*` together with credentials) or drops the `Access-Control-*` headers from
-  openGym's answer refuses the app just the same. Pass them through untouched.
-- **SSO or forward-auth in front of `/api/`.** Authelia, Authentik, oauth2-proxy, Cloudflare
-  Access or basic auth answer the app with a redirect to a login page or a `401`, and the
-  preflight never carries cookies, so it can't log in. openGym has its own sign-in (passkeys,
-  passwords and the app's bearer token), so exclude `/api/` from proxy auth. Keep the auth on the
-  rest of the site if you like; the phone app only talks to `/api/`.
-
-Check it yourself from any machine; this is the preflight the phone sends:
-
-```bash
-curl -si -X OPTIONS https://HOST/api/pair/redeem \
-  -H 'Origin: https://localhost' \
-  -H 'Access-Control-Request-Method: POST' \
-  -H 'Access-Control-Request-Headers: content-type'
-```
-
-Expect `HTTP/2 204` (or `HTTP/1.1 204`) with exactly one `access-control-allow-origin:
-https://localhost` line. A `200` with no CORS headers, a `30x` or `401`, an HTML page or two
-`access-control-allow-origin` lines mean the proxy is in the way.
-
-The app tells these cases apart since v1.3.10: when the server is reachable but the request is
-refused, pairing says so instead of "Failed to fetch", and when a login page or proxy rule
-answered in openGym's place, it says that too. Since v1.3.11 the Android app also pairs with a
-plain `http://` address on your LAN (type the `http://`; #428). Sign in on the web with a password
-to make the code, since passkeys need https. Over http the code and the app's token cross your
-network unencrypted, so keep it to a network you trust.
+The app is served from your domain, so it never makes a cross-origin request and the proxy needs no
+CORS rules. Don't add a CORS middleware on the openGym route. If you put SSO or forward-auth
+(Authelia, Authentik, oauth2-proxy, Cloudflare Access, basic auth) in front of the site, exclude
+`/api/`: openGym has its own sign-in (passkeys and passwords).
 
 ## 4. Multiple users
 
@@ -284,8 +209,7 @@ has never picked one in **Settings → Units & language → Language**. Anyone's
 profiles that existed before this setting keep the language they have — the app cannot tell an
 old profile that chose English from one that never looked, so it leaves them alone. Without
 `DEFAULT_LANG`, a new visitor starts in their browser's language when openGym has it, else
-English. A code the app has no translation for is ignored. The phone app in local mode has no
-server to ask and is unaffected.
+English. A code the app has no translation for is ignored.
 
 The language setting covers the app UI. Exercise names and instructions are translated by
 separate catalogue packs; when a selected language has no catalogue pack, that exercise content
@@ -473,9 +397,6 @@ the API without the web container, leave `TRUST_PROXY` off unless whatever is in
 hashes stay in `db.json` and work again if you switch it back on — but while it is off, a profile
 that only has a password cannot sign in.
 
-The mobile app keeps pairing: someone with a password signs in to the website with it and pairs
-from Settings → Account → "Pair the mobile app", as with a passkey.
-
 ### Sign in with your identity provider (OIDC, optional)
 
 Already running Authentik, Authelia, Keycloak, voidAuth or Pocket ID for the rest of your
@@ -500,11 +421,6 @@ What it does:
 - The sign-in screen shows **Sign in with {label}** first. A first sign-in makes a profile, named
   after what the provider calls the person, and `FIRST_USER_ADMIN` works for it exactly as for a
   passkey sign-up: the very first profile on an empty instance becomes its admin and owner.
-- The phone app finds the button on its "Connect to my server" sheet as soon as the address is
-  typed. It opens the provider in the system browser (Safari's sign-in sheet on iPhone, a Custom Tab
-  on Android) and comes back on `opengym://oidc`. Nothing to register for that: the app's way back
-  is a one-time code the server hands out itself, and it only works with a secret that never
-  leaves the phone.
 - A passkey profile can link the provider in Settings → Account → **Sign in with {label}**
   (it asks the usual passkey or password check first), and unlink it again while it has another
   way in. Someone who only ever signed in through the provider can still add passkeys, and
@@ -1012,11 +928,7 @@ it goes quiet until the next workout is logged. Like the reminder it needs the p
 and the reminder switched on; the text is localized from the user's app language.
 
 Where it works: any desktop browser, Android Chrome, and on iOS only the app **added to the Home
-Screen** (Safari in a tab has no Web Push). The Android APK's day reminder is a local
-notification. Its rest timer is a local alarm: the notification shade shows the time left as a
-shrinking bar, and the end alert still fires with the screen off. The lock screen shows that
-notification only when notifications are enabled and the system is set to show them there. A paired account still gets the server push if that alarm
-cannot be scheduled. A reminder that was due while the server was down or
+Screen** (Safari in a tab has no Web Push). A reminder that was due while the server was down or
 restarting is still sent up to 15 minutes late, once; the browser re-registers its subscription
 with the server on every signed-in start, so a subscription the server lost heals itself.
 
@@ -1051,8 +963,8 @@ ALLOWED_PRIVATE_IPS=10.0.0.0/8, 192.168.1.50, 172.16.0.1-172.16.0.9, fd00::/8
 
 ### Integrations: webhooks (`INTEGRATIONS`)
 
-Settings → Integrations works on every instance for what lives on the phone or in the browser
-(Apple Health, Health Connect, the imports, the CSV export). Webhooks are sent by the server, so
+Settings → Integrations works on every instance for what lives in the browser (the imports,
+the CSV export). Webhooks are sent by the server, so
 you switch them on:
 
 ```
@@ -1264,7 +1176,7 @@ moved. Entries that are not exact origins are ignored and named in the log.
 
 > On a LAN without certificates there is nothing to configure that makes passkeys work over
 > plain `http://192.168.x.x`: browsers only allow WebAuthn on HTTPS (or `localhost`). Use guest
-> mode, the standalone mobile app (`docs/MOBILE.md`), or put a certificate in front of it.
+> mode, password sign-in, or put a certificate in front of it.
 
 ## Which passkey providers work
 
@@ -1298,9 +1210,7 @@ then creates a passkey of its own and is signed in by it. So a Windows Hello pas
 the phone's own passkey can sign in to the same profile, instead of the phone ending up with a
 second, empty one. (#95)
 
-The device that makes the code has to be signed in to this server. A phone app that keeps
-everything on the phone has no account here and so no such row: connect it first under
-**Settings → Account → Connect to my server**, and the row shows up in its Server & sync block. (#551)
+The device that makes the code has to be signed in to this server. (#551)
 
 Both ways ask you to confirm first — with a passkey the profile already has, or its password
 while `PASSWORD_LOGIN=1` — because each adds a lasting way in: a session on its own may be a
@@ -1341,7 +1251,7 @@ without `PASSWORD_LOGIN`:
   (see below), and nobody for themselves.
 - **The person** taps **Lost access? → I have a code** on the sign-in screen (or **Use a code from
   your other device**) and enters it. The device they use gets a new passkey for their profile
-  and is signed in. In the phone app: redeem the code in a browser, then pair the app again.
+  and is signed in.
   Once back in, they can remove the lost device's passkey under **Settings → Account → Passkeys**
   and, where `PASSWORD_LOGIN=1`, set a password there too.
 
@@ -1372,9 +1282,6 @@ on its next save. So the server has to be running: `docker compose up -d` first.
 `node recover.js` from the api directory as the same user and with the same `DATA_DIR` as the
 server (or set `ADMIN_SOCKET_DIR` for both).
 
-The phone app never uses a passkey at all: it pairs with a one-time code from a signed-in
-browser (see section 2).
-
 ## Troubleshooting
 
 | Symptom | Fix |
@@ -1392,7 +1299,7 @@ browser (see section 2).
 | No Admin dashboard in Settings, so no AI Coach either | Nobody is admin yet. Put your **Settings → Account → Account ID** in `ADMIN_UIDS`, `docker compose up -d`, reload. See [§4](#4-multiple-users). |
 | Under a subpath: the page loads but no profile can be created, or you sign up and are "not signed in" | `BASE_PATH` doesn't match what the proxy does, or `proxy_cookie_path` rewrote the session cookie. See [nginx under /gym](#nginx-under-gym-both-ways). |
 | Want to reset a stuck login | Delete the cookie in your browser; sessions are just signed cookies. |
-| The app says "Your server no longer accepts this phone" (or "this browser") | The server answered 401. Usual causes: "sign out everywhere" was used, the account was disabled, `data/secret` was lost or replaced when the stack was moved (every session and pairing dies with it), or a proxy with its own login rejects requests that carry `Authorization: Bearer`. Nothing on the device is lost: pair the phone again (browser: Settings → "Pair the mobile app"), or sign in again in the browser, and what the device kept is merged into the account. |
+| The app says "Your server no longer accepts this browser" | The server answered 401. Usual causes: "sign out everywhere" was used, the account was disabled, or `data/secret` was lost or replaced when the stack was moved (every session dies with it). Nothing on the device is lost: sign in again, and what the device kept is merged into the account. |
 | The app says the server "answered with something other than openGym (HTTP 200)" | Something other than the API answered `/api/*` with a success page — an auth proxy's sign-in page, or a catch-all route serving `index.html`. Every API answer is JSON; forward `/api/*` to the API unchanged. |
 | The app says "Your server answered with an error (HTTP …)" | The code is what the server or its proxy sent: 502/504 usually means the API container is down or unreachable from `web`, 413 that the proxy's upload limit is too small. Changes stay on the device and go through once the server answers. |
 | `docker compose pull` fails with "denied" / "unauthorized" | The prebuilt images aren't published yet, or need to be, or the GHCR package is still private — build from source instead (`docker compose up -d --build`). |

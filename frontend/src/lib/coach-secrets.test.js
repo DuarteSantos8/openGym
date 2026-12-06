@@ -1,48 +1,49 @@
-// @vitest-environment node
-import { describe, it, expect, vi, beforeEach } from 'vitest'
+// @vitest-environment happy-dom
+import { describe, it, expect, beforeEach, vi } from 'vitest'
 
-// A stand-in for what @capacitor/core's registerPlugin() really returns: a Proxy that turns ANY
-// property — `then` included — into a method wrapper whose native call fails asynchronously
-// without ever invoking the callbacks it was handed. Resolving a promise with that object makes
-// the promise wait for `then` to call back, which it never does (issues #42 / #58).
-const calls = []
-const backing = new Map()
-const impl = {
-  get: async k => (backing.has(k) ? backing.get(k) : null),
-  set: async (k, v) => { backing.set(k, v) },
-  remove: async k => backing.delete(k)
-}
-const SecureStorage = new Proxy({}, {
-  get(_, prop) {
-    if (prop === '$$typeof') return undefined
-    if (prop === 'toJSON') return () => ({})
-    return (...args) => {
-      calls.push(String(prop))
-      if (impl[prop]) return impl[prop](...args)
-      return Promise.reject(new Error(`"SecureStorage.${String(prop)}()" is not implemented on android`))
-    }
-  }
-})
-vi.mock('@aparajita/capacitor-secure-storage', () => ({ SecureStorage }))
+// The browser's small secrets (lib/coach-secrets.js): kept in localStorage under the key the
+// secure-storage plugin's web implementation used, so values saved before the native shells were
+// removed are still found, survive a reload, and a remove deletes them.
+const LEGACY = 'capacitor-storage_webdav.password'
 
-const secrets = await import('./coach-secrets.js')
+describe('coach-secrets', () => {
+  beforeEach(() => { localStorage.clear(); vi.resetModules() })
 
-const within = (p, ms) => Promise.race([p, new Promise((_, rej) => setTimeout(() => rej(new Error(`hung for ${ms} ms`)), ms))])
-
-describe('coach-secrets against a Capacitor-style plugin proxy', () => {
-  beforeEach(() => { calls.length = 0; backing.clear() })
-
-  it('a round trip settles instead of waiting on the proxy\'s never-answering then()', async () => {
-    await within(secrets.setApiKey('sk-live-1'), 1000)
-    expect(await within(secrets.getApiKey(), 1000)).toBe('sk-live-1')
-    await within(secrets.clearApiKey(), 1000)
-    expect(await within(secrets.getApiKey(), 1000)).toBe(null)
-    expect(calls).not.toContain('then')
+  it('keeps a value across a reload (a fresh module) and forgets it on remove', async () => {
+    let m = await import('./coach-secrets.js')
+    await m.secureSet('webdav.password', '  hunter2  ')
+    expect(localStorage.getItem(LEGACY)).toBe('"hunter2"')
+    vi.resetModules()
+    m = await import('./coach-secrets.js')
+    expect(await m.secureGet('webdav.password')).toBe('hunter2')
+    await m.secureRemove('webdav.password')
+    expect(await m.secureGet('webdav.password')).toBeNull()
+    expect(localStorage.getItem(LEGACY)).toBeNull()
   })
 
-  it('goes through the platform store, not the in-memory fallback', async () => {
-    await within(secrets.setApiKey('sk-live-2'), 1000)
-    expect([...backing.keys()]).toEqual(['coach.apiKey'])
-    expect(calls).toEqual(['set'])
+  it('reads a value the plugin saved before, and a remove deletes it', async () => {
+    localStorage.setItem('capacitor-storage_gym_sister_nutrition_token.x', JSON.stringify('tok'))
+    const m = await import('./coach-secrets.js')
+    expect(await m.secureGet('gym_sister_nutrition_token.x')).toBe('tok')
+    await m.secureRemove('gym_sister_nutrition_token.x')
+    expect(localStorage.getItem('capacitor-storage_gym_sister_nutrition_token.x')).toBeNull()
+  })
+
+  it('treats a blank value as a remove', async () => {
+    const m = await import('./coach-secrets.js')
+    await m.secureSet('k', 'v')
+    await m.secureSet('k', '   ')
+    expect(await m.secureGet('k')).toBeNull()
+    expect(localStorage.getItem('capacitor-storage_k')).toBeNull()
+  })
+
+  it('keeps the value for the visit when localStorage throws', async () => {
+    const m = await import('./coach-secrets.js')
+    const set = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => { throw new Error('quota') })
+    const get = vi.spyOn(Storage.prototype, 'getItem').mockImplementation(() => null)
+    try {
+      await m.secureSet('k2', 'v2')
+      expect(await m.secureGet('k2')).toBe('v2')
+    } finally { set.mockRestore(); get.mockRestore() }
   })
 })

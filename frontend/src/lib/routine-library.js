@@ -4,7 +4,6 @@
 // when it cannot be read. A question to the Coach carries the few entries that match it.
 import { builtinIndex, normalizeIndex, searchRoutines, compactEntry, entryToBundle, DEFAULT_INDEX_URL } from '../../../api/coach/core/routine-library.js'
 import { validatePlan } from '../../../api/coach/core/validate.js'
-import { nativeFetch } from './capacitor-fetch.js'
 import { useStore } from '../store/useStore.js'
 
 const CACHE = 'og_routines_index_v1'
@@ -21,7 +20,7 @@ export function indexUrl(config = useStore.getState().config) {
 const store = () => { try { return globalThis.localStorage || null } catch { return null } }
 
 /** The community entries (normalised), [] when there is no index or it cannot be read. */
-export async function communityEntries({ url = indexUrl(), fetchImpl = nativeFetch, now = Date.now() } = {}) {
+export async function communityEntries({ url = indexUrl(), fetchImpl = (u, i) => fetch(u, i), now = Date.now() } = {}) {
   if (!url) return []
   if (memo && memo.url === url && now - memo.at < TTL_MS) return memo.entries
   try {
