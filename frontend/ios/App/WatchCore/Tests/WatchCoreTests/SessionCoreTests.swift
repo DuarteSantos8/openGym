@@ -29,6 +29,14 @@ final class SessionCoreTests: XCTestCase {
         XCTAssertTrue(s.workout?.entries[0].sets[0].done == true)
     }
 
+    func testFirstOpenSetCanSkipAWarmupForAutoReps() {
+        let warm = SetRow(w: 20, r: 10, sec: nil, done: false, warmup: true, at: nil)
+        let s = SessionCore.applySnapshot(SessionState(), snap(workout("p1", sets: [warm, row(60, 8)])))
+        XCTAssertEqual(SessionCore.setIndex(s, entry: 0), 0, "the ordinary next set is the warm-up")
+        XCTAssertEqual(SessionCore.firstOpenSet(s, entry: 0) { $0.warmup != true }, 1,
+                       "auto reps pick the work set, not the warm-up")
+    }
+
     func testPicksUpAWorkoutRunningOnThePhoneWhenFirstOpened() {
         let s = SessionCore.applySnapshot(SessionState(), snap(workout("p1", sets: [row(60, 8, done: true, at: 1), row(60, 8)], cur: 1)))
         XCTAssertEqual(s.workout?.id, "p1")

@@ -66,17 +66,18 @@ struct RepReviewView: View {
         }
         .confirmationDialog(Text("Change exercise"), isPresented: $choosing, titleVisibility: .visible) {
             ForEach(store.autoExerciseChoices) { choice in
-                Button(choice.name) { store.changeAutoExercise(to: choice.id) }
+                Button(choice.name) { store.changeAutoExercise(to: choice.id, count: count) }
             }
             Button("Cancel", role: .cancel) {}
         }
     }
 
     private var confidence: String {
+        // The app's language follows the phone, not necessarily the watch's system language.
         switch review.confidence {
-        case .good: return NSLocalizedString("Good", comment: "")
-        case .check: return NSLocalizedString("Check", comment: "")
-        case .unsure: return NSLocalizedString("Unsure", comment: "")
+        case .good: return store.L("Good")
+        case .check: return store.L("Check")
+        case .unsure: return store.L("Unsure")
         }
     }
 }

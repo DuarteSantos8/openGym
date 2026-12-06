@@ -158,4 +158,17 @@ final class RepCoordinatorTests: XCTestCase {
         c.keepCounting()
         XCTAssertEqual(c.phase, .counting)
     }
+
+    func testKeepCountingAfterASlowPromptRestartsTheStillnessWindow() {
+        var c = RepCoordinator()
+        _ = c.configure(context())
+        for s in samples(seconds: 4.5, amplitude: 0.8, rotation: 0.2, gravityY: -1) { _ = c.add(s) }
+        XCTAssertEqual(c.phase, .prompt)
+        // The lifter answers ten seconds after the last sample. Without a fresh window the next
+        // still moment would open Review immediately.
+        c.keepCounting(now: 10)
+        XCTAssertEqual(c.phase, .counting)
+        XCTAssertEqual(c.tick(now: 11), [])
+        XCTAssertEqual(c.phase, .counting)
+    }
 }

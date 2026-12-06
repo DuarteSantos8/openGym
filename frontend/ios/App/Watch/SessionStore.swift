@@ -382,6 +382,7 @@ final class SessionStore: NSObject, ObservableObject, WCSessionDelegate, UNUserN
         viewing = nil
         picked[ei] = si
         if ei == entryIndex { loadTargets() }
+        refreshReps()
     }
 
     /// Another exercise on the set page, picked by hand (an Overview row).
@@ -900,6 +901,12 @@ final class SessionStore: NSObject, ObservableObject, WCSessionDelegate, UNUserN
     }
 
     private func repSensorFailed() {
+        // A partial automatic count must not be what Done opens after a sensor failure. Drop the
+        // candidate/count so the next Done takes the everyday manual path.
+        if rep.phase == .candidate || rep.phase == .counting || rep.phase == .prompt {
+            handleRepEffects(rep.discard())
+            repMismatch = false
+        }
         stopRepSensor()
         if !repMotionNoticeShown {
             repMotionNoticeShown = true
@@ -917,6 +924,8 @@ final class SessionStore: NSObject, ObservableObject, WCSessionDelegate, UNUserN
               w.entries.indices.contains(review.entry) else { return false }
         let e = w.entries[review.entry]
         guard e.sets.indices.contains(review.set),
+              ExerciseKind(catalogueID: e.id) == review.exercise,
+              autoSet(e, e.sets[review.set]),
               let sid = review.sid, !sid.isEmpty else { return false }
         return e.sets[review.set].sid == sid
     }
@@ -1085,7 +1094,7 @@ final class SessionStore: NSObject, ObservableObject, WCSessionDelegate, UNUserN
     }
 
     func keepAutoReps() {
-        rep.keepCounting()
+        rep.keepCounting(now: repSampleT)
         repMismatch = false
         refreshReps()
     }
@@ -1096,24 +1105,21 @@ final class SessionStore: NSObject, ObservableObject, WCSessionDelegate, UNUserN
         return w.entries.enumerated().compactMap { i, e in
             guard i != entryIndex, e.mode == "reps", e.group == nil,
                   ExerciseKind(catalogueID: e.id) != nil,
-                  let si = SessionCore.setIndex(state, entry: i), e.sets.indices.contains(si),
-                  autoSet(e, e.sets[si]) else { return nil }
+                  SessionCore.firstOpenSet(state, entry: i, where: { autoSet(e, $0) }) != nil else { return nil }
             return AutoExerciseChoice(id: i, name: e.name)
         }
     }
 
     /// The lifter said the count belongs to another supported exercise: log the same reps there,
     /// at its next open straight set, never changing the workout on the phone.
-    func changeAutoExercise(to entry: Int) {
+    func changeAutoExercise(to entry: Int, count: Int) {
         guard let review = repReview, let w = workout, w.entries.indices.contains(entry),
-              ExerciseKind(catalogueID: w.entries[entry].id) != nil,
-              let si = SessionCore.setIndex(state, entry: entry),
-              w.entries[entry].sets.indices.contains(si) else { return }
+              ExerciseKind(catalogueID: w.entries[entry].id) != nil else { return }
         let target = w.entries[entry]
-        guard autoSet(target, target.sets[si]) else { return }
+        guard let si = SessionCore.firstOpenSet(state, entry: entry, where: { autoSet(target, $0) }) else { return }
         let row = target.sets[si]
         let draft = RepDraft(wid: w.id, entry: entry, set: si, sid: row.sid,
-                             reps: review.count, lastRepAt: review.lastRepAt)
+                             reps: min(200, max(0, count)), lastRepAt: review.lastRepAt)
         _ = rep.discard()
         repReview = nil
         logAutoReps(draft)

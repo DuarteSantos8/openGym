@@ -6071,5 +6071,6 @@ export default {
   "Automatic reps": "Автоматические повторения",
   "Count reps from wrist motion": "Считать повторения по движению запястья",
   "Turn on Apple Health to keep the watch counting with your wrist down.": "Включи Apple Здоровье, чтобы часы продолжали считать и с опущенным запястьем.",
+  "Turn on the Health module to keep the watch counting with your wrist down.": "Включите модуль «Здоровье», чтобы часы продолжали считать с опущенным запястьем.",
   "The watch counts reps for four supported exercises. Motion is processed on the watch and never leaves it. Only the rep count you confirm is saved. This uses the Apple Health workout session, so the watch keeps counting with your wrist down.": "Часы считают повторения в четырёх поддерживаемых упражнениях. Движение запястья обрабатывается на часах и никогда их не покидает. Сохраняется только подтверждённое число. Используется существующая тренировка Apple Здоровье, поэтому часы продолжают считать и с опущенным запястьем.",
 }

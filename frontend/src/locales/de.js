@@ -6087,5 +6087,6 @@ export default {
   "Automatic reps": "Automatische Wiederholungen",
   "Count reps from wrist motion": "Wiederholungen anhand der Handgelenkbewegung zählen",
   "Turn on Apple Health to keep the watch counting with your wrist down.": "Schalte Apple Health ein, damit die Uhr auch mit gesenktem Handgelenk weiterzählt.",
+  "Turn on the Health module to keep the watch counting with your wrist down.": "Schalte das Gesundheits-Modul ein, damit die Uhr auch mit gesenktem Handgelenk weiterzählt.",
   "The watch counts reps for four supported exercises. Motion is processed on the watch and never leaves it. Only the rep count you confirm is saved. This uses the Apple Health workout session, so the watch keeps counting with your wrist down.": "Die Uhr zählt Wiederholungen für vier unterstützte Übungen. Die Handgelenkbewegung wird auf der Uhr verarbeitet und verlässt sie nie. Nur die bestätigte Anzahl wird gespeichert. Das nutzt die bestehende Apple Health-Trainingseinheit, deshalb zählt die Uhr auch mit gesenktem Handgelenk weiter.",
 }

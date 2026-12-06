@@ -6067,5 +6067,6 @@ export default {
   "Automatic reps": "Automatyczne powtórzenia",
   "Count reps from wrist motion": "Licz powtórzenia na podstawie ruchu nadgarstka",
   "Turn on Apple Health to keep the watch counting with your wrist down.": "Włącz Apple Health, aby zegarek liczył dalej także z opuszczonym nadgarstkiem.",
+  "Turn on the Health module to keep the watch counting with your wrist down.": "Włącz moduł Zdrowie, aby zegarek nadal liczył z opuszczonym nadgarstkiem.",
   "The watch counts reps for four supported exercises. Motion is processed on the watch and never leaves it. Only the rep count you confirm is saved. This uses the Apple Health workout session, so the watch keeps counting with your wrist down.": "Zegarek liczy powtórzenia czterech obsługiwanych ćwiczeń. Ruch nadgarstka jest przetwarzany na zegarku i nigdy go nie opuszcza. Zapisuje się tylko potwierdzona liczba. Używa istniejącej sesji treningu Apple Health, więc zegarek liczy dalej także z opuszczonym nadgarstkiem.",
 }

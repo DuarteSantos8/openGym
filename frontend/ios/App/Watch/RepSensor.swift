@@ -16,6 +16,9 @@ final class RepSensor {
     private let lock = NSLock()
     private var buffer: [RepSample] = []
     private let batchSize = 5
+    /// Every start and stop advances this. A callback from an earlier run is ignored by both the
+    /// buffer writer and the main-queue delivery, so a stale error or sample cannot reach the store.
+    private var generation = 0
     private(set) var running = false
 
     /// Called on the main queue with a small batch, in time order.
@@ -31,13 +34,18 @@ final class RepSensor {
         guard motion.isDeviceMotionAvailable else { return false }
         running = true
         lock.lock()
+        generation += 1
+        let run = generation
         buffer.removeAll(keepingCapacity: true)
         lock.unlock()
         motion.deviceMotionUpdateInterval = 0.02   // 50 Hz, the design note's rate
         motion.startDeviceMotionUpdates(to: queue) { [weak self] data, error in
             guard let self = self else { return }
             if error != nil {
-                DispatchQueue.main.async { self.onFailure?() }
+                DispatchQueue.main.async { [weak self] in
+                    guard let self = self, self.isCurrent(run) else { return }
+                    self.onFailure?()
+                }
                 return
             }
             guard let data = data else { return }
@@ -48,6 +56,10 @@ final class RepSensor {
                 rx: data.rotationRate.x, ry: data.rotationRate.y, rz: data.rotationRate.z
             )
             self.lock.lock()
+            guard run == self.generation else {
+                self.lock.unlock()
+                return
+            }
             self.buffer.append(sample)
             var batch: [RepSample] = []
             if self.buffer.count >= self.batchSize {
@@ -57,7 +69,7 @@ final class RepSensor {
             self.lock.unlock()
             if !batch.isEmpty {
                 DispatchQueue.main.async { [weak self] in
-                    guard let self = self, self.running else { return }
+                    guard let self = self, self.isCurrent(run) else { return }
                     self.onSamples?(batch)
                 }
             }
@@ -69,7 +81,15 @@ final class RepSensor {
         running = false
         motion.stopDeviceMotionUpdates()
         lock.lock()
+        generation += 1
         buffer.removeAll(keepingCapacity: true)
         lock.unlock()
+    }
+
+    /// True while `run` is the current run. Stop and start both advance `generation`.
+    private func isCurrent(_ run: Int) -> Bool {
+        lock.lock()
+        defer { lock.unlock() }
+        return run == generation
     }
 }

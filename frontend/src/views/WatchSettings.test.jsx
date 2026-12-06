@@ -52,6 +52,9 @@ describe('Settings → Apple Watch', () => {
     useStore.setState({ S: { ...S, modules: { ...(S.modules || {}), health: false } } })
     try {
       const el = await mount()
+      const sw = row(el, 'Count reps from wrist motion').querySelector('[role="switch"]')
+      expect(sw.disabled).toBe(true)
+      expect(el.textContent).toContain('Turn on the Health module to keep the watch counting with your wrist down.')
       await act(async () => { row(el, 'Apple Health').click() })
       expect(where.pathname).toBe('/settings/modules')
       expect(where.state).toEqual({ find: 'Health' })
@@ -64,6 +67,9 @@ describe('Settings → Apple Watch', () => {
     const el = await mount()
     expect(row(el, 'Apple Health').querySelector('.lrow-v').textContent).toBe('Not allowed')
     expect(el.textContent).toContain('Allow it in the Health app on your iPhone.')
+    // The footer names the fix that works, not "turn on" an already-on switch.
+    expect(el.textContent).not.toContain('Turn on Apple Health to keep the watch counting with your wrist down.')
+    expect(row(el, 'Count reps from wrist motion').querySelector('[role="switch"]').disabled).toBe(true)
   })
 
   // TestFlight "the watch is not syncing": the page shows whether the watch app ever checked in

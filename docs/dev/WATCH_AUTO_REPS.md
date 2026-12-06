@@ -240,25 +240,26 @@ adapter is a thin layer that feeds it.
 
 ### Pre-processing
 
-1. Project `userAcceleration` into a wrist frame using the attitude quaternion, so the same lift
-   looks the same whatever the arm's absolute heading.
-2. Band-pass at roughly **0.2 to 4 Hz**. A 4 s rep has a 0.25 Hz fundamental; 0.2 Hz keeps
-   that slow rep, and 4 Hz keeps the first harmonics that give the waveform its shape. A 0.3 to
-   3 Hz band would cut both ends of the allowed rep range.
-3. Build a scalar rep signal per axis and a magnitude signal. Keep the vertical and lateral
-   components separate; their ratio is one of the strongest features.
+1. Project `userAcceleration` onto the gravity vector with a dot product. This keeps the part of
+   the motion along the forearm and removes the arm's absolute heading; no attitude quaternion is
+   needed.
+2. Remove slow drift with an exponential baseline (alpha **0.02**) and smooth sensor jitter with
+   a low-pass (alpha **0.25**). The implementation does not run a fixed 0.2 to 4 Hz band-pass;
+   those two filters leave the rep cycle while rejecting the slow shift and the fine noise.
+3. Keep the filtered scalar along gravity, the lateral magnitude, the rotation-rate magnitude
+   and the elevation (`-gravity.y`). The vertical/lateral ratio is one of the strongest features.
 
 ### Rep segmentation
 
-A rep is a pair of half-cycles, not a single peak:
+A rep is a positive-to-negative-to-positive cycle, not a single peak:
 
-- Find peaks with an adaptive threshold: median plus `k` times the median absolute deviation
-  over the last 5 s, with a minimum prominence.
-- Refractory period **350 ms**, minimum rep length **0.6 s**, maximum **4 s**.
-- Require a return toward the baseline between halves. A held stretch at the top is a pause, not
-  a second rep.
-- Reject a half-cycle that is much smaller than the previous one (a twitch, a shift, putting the
-  weight down).
+- Find the threshold as `max(0.05, median * 0.9)`, where `median` is the median absolute
+  filtered signal over the last 5 s. There is no MAD term in the implementation.
+- Refractory period **350 ms**, minimum rep length **0.6 s**, maximum **4.2 s**.
+- Require symmetry of at least **0.25** between the two halves. A held stretch at the top is a
+  pause, not a second rep.
+- Reject the walking-shaped cycle and a half-cycle much smaller than its partner (a twitch, a
+  shift, putting the weight down).
 
 The output is a `Rep` with start, peak, end, amplitude, period and the feature vector.
 
@@ -266,28 +267,28 @@ The output is a `Rep` with start, peak, end, amplitude, period and the feature v
 
 Per rep, compute:
 
-- dominant axis and the vertical/lateral energy ratio;
-- forearm elevation from gravity (whether the hand is above the elbow, and roughly overhead);
-- wrist orientation relative to gravity at the start and end of the rep;
-- range of the gravity vector (how much the forearm or upper arm rotates);
-- period and its variability;
-- waveform correlation against the planned exercise's template;
+- the vertical and lateral energy, and the vertical/lateral ratio;
+- forearm elevation from `-gravity.y` (whether the hand is above the elbow, and roughly overhead);
+- the mean rotation-rate magnitude;
+- rep amplitude and period;
 - symmetry between the two halves.
 
 The per-exercise gate returns a score. A score is not a probability; it is a bounded match
 score. The constants below are provisional and uncalibrated until consented sets have been
-measured. They live in one place (`RepTuning`) so a device test can change them without
-touching the state machine:
+measured. The detector constants live in `RepCounter` and the scoring constants in
+`RepClassifier`, so a device test can change them without touching the state machine:
 
-- accept a set at **0.80** or above;
-- ask at **0.60 to 0.80**;
-- reject below **0.60**.
+- **Good** at **0.80** or above;
+- **Check** at **0.60 to 0.80**;
+- **Unsure** below **0.60**.
 
-These numbers are provisional. They are not a claim about accuracy.
+These are review labels, not a gate: a count below 0.60 still reaches Review and is shown as
+"Unsure", with the same Log and Discard actions. A low score never filters a set out. These
+numbers are provisional and are not a claim about accuracy.
 
 ### Set boundaries
 
-- **Open the set** after two reps within 5 s. The first rep is a candidate that is not shown;
+- **Open the set** after two reps within **4 s**. The first rep is a candidate that is not shown;
   the first two reps are included in the count, so a five-rep set reads five, not three. One
   stray movement does not open a set.
 - **Set end** after **4 s** without a rep, or when the lifter taps Done. A rack spike can end it
@@ -311,7 +312,7 @@ The state machine, including every input the first implementation must handle:
 | --- | --- | --- | --- |
 | manual | the setting is off, the Watch module is off, Apple Health is off, the entry is not one of the four, or the row is not a straight work set | manual | none; the existing set page and keypad work as today |
 | idle | a supported straight work set is current, the workout is running, auto is not paused | candidate on the first rep | none yet; the Auto badge is shown |
-| candidate | a second rep within 5 s | counting | the count starts at 2, and the first two reps are included |
+| candidate | a second rep within 4 s | counting | the count starts at 2, and the first two reps are included |
 | candidate | 4 s without a second rep | idle | none; the stray rep is forgotten |
 | candidate | Done | reviewing | Review with the one rep |
 | counting | another rep | counting | count + 1 |

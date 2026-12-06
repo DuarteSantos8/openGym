@@ -6067,5 +6067,6 @@ export default {
   "Automatic reps": "자동 반복",
   "Count reps from wrist motion": "손목 움직임으로 반복 횟수 세기",
   "Turn on Apple Health to keep the watch counting with your wrist down.": "손목을 내려도 시계가 계속 세도록 Apple Health를 켜세요.",
+  "Turn on the Health module to keep the watch counting with your wrist down.": "손목을 내린 상태에서도 시계가 계속 세도록 건강 모듈을 켜세요.",
   "The watch counts reps for four supported exercises. Motion is processed on the watch and never leaves it. Only the rep count you confirm is saved. This uses the Apple Health workout session, so the watch keeps counting with your wrist down.": "시계는 지원되는 네 가지 운동의 반복 횟수를 셉니다. 손목 움직임은 시계에서 처리되며 절대 밖으로 나가지 않습니다. 확인한 횟수만 저장됩니다. 기존 Apple Health 운동 세션을 사용하므로 손목을 내려도 계속 셉니다.",
 }

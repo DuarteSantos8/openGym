@@ -119,7 +119,7 @@ jobs:
         working-directory: frontend
         run: |
           node ios/ci/watch-strings.mjs
-          git diff --exit-code -- ios/App/Watch ios/App/WatchWidgets
+          test -z "$(git status --porcelain -- ios/App/Watch ios/App/WatchWidgets)"
       # The gym reminder's no-nag rule (#614), compiled into the iPhone app, tested on the Mac.
       - name: GymReminderCore tests
         working-directory: frontend/ios/App/GymReminderCore

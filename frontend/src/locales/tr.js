@@ -6067,5 +6067,6 @@ export default {
   "Automatic reps": "Otomatik tekrarlar",
   "Count reps from wrist motion": "Bilek hareketinden tekrarları say",
   "Turn on Apple Health to keep the watch counting with your wrist down.": "Bilek aşağıdayken de saatin saymaya devam etmesi için Apple Sağlık'ı aç.",
+  "Turn on the Health module to keep the watch counting with your wrist down.": "Bileğinizi indirdiğinizde saatin saymaya devam etmesi için Sağlık modülünü açın.",
   "The watch counts reps for four supported exercises. Motion is processed on the watch and never leaves it. Only the rep count you confirm is saved. This uses the Apple Health workout session, so the watch keeps counting with your wrist down.": "Saat, desteklenen dört egzersizin tekrarlarını sayar. Bilek hareketi saatte işlenir ve asla saatten çıkmaz. Yalnızca onayladığın sayı kaydedilir. Mevcut Apple Sağlık antrenman oturumunu kullanır, bu yüzden bilek aşağıdayken de saat saymaya devam eder.",
 }

@@ -17,6 +17,16 @@ you still set the weight on the watch or phone, and the count is only the number
 
 ## Turn it on
 
+First make sure the two prerequisites are on:
+
+1. **Settings -> Apple Watch -> Send workouts to the watch** is on. Without it the **Automatic
+   reps** section is not shown at all.
+2. **Settings -> Modules -> Health** is on, and then **Settings -> Apple Watch -> Apple Health**
+   is on and allowed. Without Apple Health, or with permission denied, the automatic reps switch
+   is disabled and its footer says what to fix.
+
+Then:
+
 1. Open **Settings -> Apple Watch** on the iPhone.
 2. Under **Automatic reps**, turn on **Count reps from wrist motion**.
 3. Allow Motion access when watchOS asks. The watch app needs it once.
@@ -36,13 +46,16 @@ motion check is.
 - **Log set** sends the count through the same `setDone` path as a manual Done. The last rep time
   stays the set's time; the rest timer starts from the moment you tapped Log set.
 - The **+ / -** control changes the count before you log it.
-- **Change exercise** moves the same count to the next open straight set of another supported
-  exercise in this workout. It does not change the workout on the phone.
+- **Change exercise** moves the count shown in the sheet, including any adjustment, to the next
+  open straight set of another supported exercise in this workout. It does not change the
+  workout on the phone.
 - **Discard** throws the count away.
 - **Stop auto** stops counting for the rest of this workout. The next workout starts with your
   setting again.
 
-If one stray rep does not become a set, it is forgotten after four seconds. If the motion looks
+If the watch detects no reps, tapping **Done** takes the ordinary manual path and Review does not
+open. Log the set by hand on the watch with the keypad. If one stray rep does not become a set, it
+is forgotten after four seconds. If the motion looks
 like a different supported exercise for three reps, the watch asks **Still training?** and offers
 **Keep going** or **Stop auto**. It never switches the exercise by itself.
 

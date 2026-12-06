@@ -247,11 +247,13 @@ public struct RepCoordinator {
         return [.dismissReview, .stopSensor]
     }
 
-    /// "Keep counting" on the mismatch prompt.
-    public mutating func keepCounting() {
+    /// "Keep counting" on the mismatch prompt. `now` is the sensor clock; the inactivity window
+    /// restarts here, or a prompt left open for four seconds would review the next still sample.
+    public mutating func keepCounting(now: Double? = nil) {
         guard phase == .prompt else { return }
         phase = count >= 2 ? .counting : .candidate
         mismatchStreak = 0
+        if let now = now { lastRepTime = now }
     }
 
     private mutating func showReview() -> [RepEffect] {

@@ -2,3 +2,4 @@
 
 "NSHealthShareUsageDescription" = "openGym mostra il tuo battito durante l'allenamento e accanto a ogni serie, e usa la tua data di nascita per le zone cardiache.";
 "NSHealthUpdateUsageDescription" = "openGym salva i tuoi allenamenti in Apple Salute se lo attivi.";
+"NSMotionUsageDescription" = "openGym legge il movimento del polso durante un allenamento per contare le ripetizioni degli esercizi supportati. Il movimento resta su questo orologio.";

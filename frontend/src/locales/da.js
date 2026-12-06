@@ -6007,5 +6007,6 @@ export default {
   "Automatic reps": "Automatiske gentagelser",
   "Count reps from wrist motion": "Tæl gentagelser ud fra håndledsbevægelsen",
   "Turn on Apple Health to keep the watch counting with your wrist down.": "Slå Apple Health til, så uret bliver ved med at tælle med håndleddet nede.",
+  "Turn on the Health module to keep the watch counting with your wrist down.": "Slå Sundhed-modulet til, så uret bliver ved med at tælle med håndleddet nede.",
   "The watch counts reps for four supported exercises. Motion is processed on the watch and never leaves it. Only the rep count you confirm is saved. This uses the Apple Health workout session, so the watch keeps counting with your wrist down.": "Uret tæller gentagelser for fire understøttede øvelser. Håndledsbevægelsen behandles på uret og forlader det aldrig. Kun det antal, du bekræfter, gemmes. Det bruger den eksisterende Apple Health-træningssession, så uret bliver ved med at tælle, selv når håndleddet er nede.",
 }

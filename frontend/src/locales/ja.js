@@ -5999,5 +5999,6 @@ export default {
   "Automatic reps": "自動レップ",
   "Count reps from wrist motion": "手首の動きからレップを数える",
   "Turn on Apple Health to keep the watch counting with your wrist down.": "手首を下ろしてもウォッチが数え続けるように、Apple Healthをオンにしてください。",
+  "Turn on the Health module to keep the watch counting with your wrist down.": "手首を下げたまま時計が数え続けられるよう、ヘルスモジュールをオンにしてください。",
   "The watch counts reps for four supported exercises. Motion is processed on the watch and never leaves it. Only the rep count you confirm is saved. This uses the Apple Health workout session, so the watch keeps counting with your wrist down.": "ウォッチは対応する4種目のレップを数えます。手首の動きはウォッチ上で処理され、外に出ることはありません。確認した回数だけが保存されます。既存のApple Healthワークアウトセッションを使うため、手首を下ろしても数え続けます。",
 }

@@ -6067,5 +6067,6 @@ export default {
   "Automatic reps": "Repeticiones automáticas",
   "Count reps from wrist motion": "Contar repeticiones por el movimiento de la muñeca",
   "Turn on Apple Health to keep the watch counting with your wrist down.": "Activa Apple Salud para que el reloj siga contando con la muñeca baja.",
+  "Turn on the Health module to keep the watch counting with your wrist down.": "Activa el módulo Salud para que el reloj siga contando con la muñeca baja.",
   "The watch counts reps for four supported exercises. Motion is processed on the watch and never leaves it. Only the rep count you confirm is saved. This uses the Apple Health workout session, so the watch keeps counting with your wrist down.": "El reloj cuenta repeticiones de cuatro ejercicios compatibles. El movimiento de la muñeca se procesa en el reloj y nunca sale de él. Solo se guarda el número que confirmas. Usa la sesión de entreno de Apple Salud, así que el reloj sigue contando con la muñeca baja.",
 }

@@ -6063,5 +6063,6 @@ export default {
   "Automatic reps": "Automatiniai pakartojimai",
   "Count reps from wrist motion": "Skaičiuoti pakartojimus pagal riešo judesį",
   "Turn on Apple Health to keep the watch counting with your wrist down.": "Įjunk Apple Health, kad laikrodis skaičiuotų ir nuleidus riešą.",
+  "Turn on the Health module to keep the watch counting with your wrist down.": "Įjunkite sveikatos modulį, kad laikrodis toliau skaičiuotų nuleidus riešą.",
   "The watch counts reps for four supported exercises. Motion is processed on the watch and never leaves it. Only the rep count you confirm is saved. This uses the Apple Health workout session, so the watch keeps counting with your wrist down.": "Laikrodis skaičiuoja keturių palaikomų pratimų pakartojimus. Riešo judesys apdorojamas laikrodyje ir jo niekada nepalieka. Išsaugomas tik patvirtintas skaičius. Naudojama esama Apple Health treniruotės sesija, todėl laikrodis skaičiuoja ir nuleidus riešą.",
 }

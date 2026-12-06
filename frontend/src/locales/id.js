@@ -6032,5 +6032,6 @@ export default {
   "Automatic reps": "Rep otomatis",
   "Count reps from wrist motion": "Hitung rep dari gerakan pergelangan tangan",
   "Turn on Apple Health to keep the watch counting with your wrist down.": "Aktifkan Apple Health agar jam tangan tetap menghitung saat pergelangan tangan turun.",
+  "Turn on the Health module to keep the watch counting with your wrist down.": "Aktifkan modul Kesehatan agar jam tetap menghitung dengan pergelangan tangan di bawah.",
   "The watch counts reps for four supported exercises. Motion is processed on the watch and never leaves it. Only the rep count you confirm is saved. This uses the Apple Health workout session, so the watch keeps counting with your wrist down.": "Jam tangan menghitung rep untuk empat latihan yang didukung. Gerakan pergelangan tangan diproses di jam tangan dan tidak pernah keluar. Hanya jumlah yang kamu konfirmasi yang disimpan. Ini memakai sesi latihan Apple Health, jadi jam tangan tetap menghitung saat pergelangan tangan turun.",
 };

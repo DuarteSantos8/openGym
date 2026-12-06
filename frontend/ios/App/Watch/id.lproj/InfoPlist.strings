@@ -2,3 +2,4 @@
 
 "NSHealthShareUsageDescription" = "openGym menampilkan detak jantungmu selama latihan dan di samping setiap set, dan memakai tanggal lahirmu untuk zona detak jantung.";
 "NSHealthUpdateUsageDescription" = "openGym menyimpan latihanmu ke Apple Health jika kamu mengaktifkannya.";
+"NSMotionUsageDescription" = "openGym membaca gerakan pergelangan tangan selama latihan untuk menghitung rep latihan yang didukung. Gerakan tetap di jam tangan ini.";

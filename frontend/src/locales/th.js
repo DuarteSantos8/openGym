@@ -6078,5 +6078,6 @@ export default {
   "Automatic reps": "นับครั้งอัตโนมัติ",
   "Count reps from wrist motion": "นับครั้งจากการเคลื่อนไหวข้อมือ",
   "Turn on Apple Health to keep the watch counting with your wrist down.": "เปิด Apple Health เพื่อให้นาฬิกานับต่อแม้ปล่อยข้อมือลง",
-  "The watch counts reps for four supported exercises. Motion is processed on the watch and never leaves it. Only the rep count you confirm is saved. This uses the Apple Health workout session, so the watch keeps counting with your wrist down.": "นาฬิกานับครั้งสำหรับสี่ท่าที่รองรับ การเคลื่อนไหวข้อมือประมวลผลบนนาฬิกาและไม่เคยออกไปข้างนอก บันทึกเฉพาะจำนวนที่คุณยืนยัน ใช้วงออกกำลังกาย Apple Health ที่มีอยู่ นาฬิกาจึงนับต่อได้แม้ปล่อยข้อมือลง",
+  "Turn on the Health module to keep the watch counting with your wrist down.": "เปิดโมดูลสุขภาพเพื่อให้นาฬิกานับต่อเมื่อข้อมืออยู่ต่ำ",
+  "The watch counts reps for four supported exercises. Motion is processed on the watch and never leaves it. Only the rep count you confirm is saved. This uses the Apple Health workout session, so the watch keeps counting with your wrist down.": "นาฬิกานับครั้งสำหรับสี่ท่าที่รองรับ การเคลื่อนไหวข้อมือประมวลผลบนนาฬิกาและไม่เคยออกไปข้างนอก บันทึกเฉพาะจำนวนที่คุณยืนยัน ใช้เซสชันการออกกำลังกายของ Apple Health ที่มีอยู่ นาฬิกาจึงนับต่อได้แม้ปล่อยข้อมือลง",
 }
