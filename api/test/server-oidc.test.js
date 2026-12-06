@@ -57,14 +57,14 @@ const sessionOf = r => cookieNamed(r, 'gymsid');
 
 /* One provider round trip the way a browser makes it: start, the provider's authorize, back to
    our callback with the flow cookie. `edit(query)` may change what comes back to the callback. */
-async function roundTrip(h, { query = '', cookie, ip, edit, flowCookie } = {}) {
+async function roundTrip(h, { query = '', cookie, cbCookie = cookie, ip, edit, flowCookie } = {}) {
   const start = await h.get('/api/oidc/start' + query, { cookie, ip });
   if (start.status !== 302) return { start, status: start.status, body: await start.json().catch(() => null) };
   const flow = cookieNamed(start, 'gymoidc');
   const auth = await fetch(start.headers.get('location'), { redirect: 'manual' });
   const back = new URL(auth.headers.get('location'));
   if (edit) edit(back.searchParams);
-  const jar = [flowCookie === undefined ? flow : flowCookie, cookie].filter(Boolean).join('; ');
+  const jar = [flowCookie === undefined ? flow : flowCookie, cbCookie].filter(Boolean).join('; ');
   const cb = await h.get('/api/oidc/callback?' + back.searchParams, { cookie: jar, ip });
   const loc = cb.headers.get('location') || '';
   return { start, cb, status: cb.status, location: loc, session: sessionOf(cb), state: back.searchParams.get('state'), flow };
@@ -409,4 +409,43 @@ test('without OIDC_* nothing changes: every route is a 404 and /api/config has n
   assert.equal((await h.get('/api/oidc/start')).status, 404);
   assert.equal((await h.get('/api/oidc/callback')).status, 404);
   assert.equal('oidc' in await (await h.get('/api/config')).json(), false);
+});
+
+test('SESSION_SAMESITE=strict: link and reauth work without the session cookie on callback, but still reject stale sessions or mismatched cookies', async t => {
+  const key = softPasskey(ORIGIN);
+  const users = [
+    { id: 'u_bo', name: 'Bo', created: new Date().toISOString() },
+    { id: 'u_cy', name: 'Cy', created: new Date().toISOString() }
+  ];
+  const h = await setup(t, { env: { SESSION_SAMESITE: 'strict' }, users, creds: [key.row('u_bo')] });
+  const opts = await h.post('/api/login/options', {});
+  const login = await h.post('/api/login/verify', { cid: opts.body.cid, credential: key.assertion(opts.body.options.challenge) });
+  const bo = login.cookie;
+  const step = await h.post('/api/login/options', {});
+  const link = await h.post('/api/oidc/link', { cid: step.body.cid, credential: key.assertion(step.body.options.challenge) }, { cookie: bo });
+  h.mock.next = { sub: 'bo-strict', name: 'Bo' };
+  const linked = await roundTrip(h, { query: link.body.url.slice('/api/oidc/start'.length), cookie: bo, cbCookie: null });
+  assert.equal(landed(linked).get('oidc'), 'linked');
+  assert.ok(linked.session);
+  assert.match(linked.cb.headers.getSetCookie().find(c => c.startsWith('gymsid=')), /SameSite=Strict/);
+
+  const reauth = await roundTrip(h, { query: '?mode=reauth', cookie: linked.session, cbCookie: null });
+  assert.equal(landed(reauth).get('oidc'), 'confirmed');
+
+  // Sending a different profile's session cookie on callback is refused.
+  const cy = 'gymsid=' + (() => {
+    const p = `u_cy:${Date.now() + 86400000}:0`;
+    return p + '.' + crypto.createHmac('sha256', SECRET).update(p).digest('base64url');
+  })();
+  const wrongSession = await roundTrip(h, { query: '?mode=reauth', cookie: reauth.session, cbCookie: cy });
+  assert.equal(landed(wrongSession).get('oidc-error'), 'link-expired');
+
+  // Signing out everywhere between start and callback invalidates the pending flow.
+  const start = await h.get('/api/oidc/start?mode=reauth', { cookie: reauth.session });
+  const flow = cookieNamed(start, 'gymoidc');
+  const auth = await fetch(start.headers.get('location'), { redirect: 'manual' });
+  const back = new URL(auth.headers.get('location'));
+  await h.post('/api/logout/all', {}, { cookie: reauth.session });
+  const stale = await h.get('/api/oidc/callback?' + back.searchParams, { cookie: flow });
+  assert.equal(new URL(stale.headers.get('location'), 'http://x').searchParams.get('oidc-error'), 'link-expired');
 });
