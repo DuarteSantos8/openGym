@@ -98,8 +98,11 @@ export function logWeighIn(S, input, { today, clock = null, exact = true, now = 
   if (input?.replace === true) {
     // A correction needs one reading to correct. Which one is never guessed: not among several
     // that day when no time is named, and not among several that share the time named.
-    const at = input.time == null ? manual : manual.filter(r => cleanTime(r.at) === time)
-    if (input.time == null && manual.length > 1) return { problems: [{ field: 'time', problem: `that day has ${manual.length} weigh-ins: pass the time of the one to correct`, candidates: times }] }
+    // A retry stays with the reading the first attempt chose, by its id: if another device moved it
+    // to another time in between, the time said no longer names it and may name a different one.
+    const kept = correcting != null ? manual.filter(r => String(r.id) === String(correcting)) : null
+    const at = kept || (input.time == null ? manual : manual.filter(r => cleanTime(r.at) === time))
+    if (!kept && input.time == null && manual.length > 1) return { problems: [{ field: 'time', problem: `that day has ${manual.length} weigh-ins: pass the time of the one to correct`, candidates: times }] }
     if (input.time != null && !at.length) return { problems: [{ field: 'time', problem: 'no weigh-in at that time on that day to correct', candidates: times }] }
     if (at.length > 1) return { problems: [{ field: 'time', problem: `${at.length} weigh-ins that day share that time: correct it in the app, where one can be picked`, candidates: times }] }
     if (at.length === 1) {

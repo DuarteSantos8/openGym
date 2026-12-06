@@ -157,6 +157,11 @@ describe('logWeighIn with replace, where which reading is not certain', () => {
     const gone = profile()
     expect(logWeighIn(gone, { weight: 80, replace: true }, { today: TODAY, correcting: 'x' }).problems[0].field).toBe('replace')
     expect(gone.bodyweight).toEqual([])
+    // Moved to 09:00 on another device, with a new reading now at 08:00: the retry corrects the one
+    // it set out for, not the one that took its time.
+    const moved = profile({ bodyweight: [{ d: TODAY, w: 82, t: 3, ins: [{ id: 'b', at: '08:00', w: 82, t: 3 }, { id: 'a', at: '09:00', w: 81, t: 1 }] }] })
+    expect(logWeighIn(moved, { weight: 80, time: '08:00', replace: true }, { today: TODAY, correcting: 'a' })).toMatchObject({ corrected: 'a', weighIn: { time: '09:00', weight: 80 } })
+    expect(moved.bodyweight[0].ins.map(r => [r.id, r.w]).sort()).toEqual([['a', 80], ['b', 82]])
     // With nothing to correct on the first read, a replace is an ordinary weigh-in.
     expect(logWeighIn(profile(), { weight: 80, replace: true }, { today: TODAY })).toMatchObject({ again: false, corrected: null })
   })
