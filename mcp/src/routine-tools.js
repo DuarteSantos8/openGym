@@ -10,7 +10,7 @@
    logged workout. */
 import crypto from 'node:crypto'
 import { z } from 'zod'
-import { getRoutine } from './tools.js'
+import { getRoutine, withCustomsIndexed } from './tools.js'
 import { localUid, invalidate, withProfile, currentProfile } from './state.js'
 import { apiConfig, apiFetch, profilePaths } from './api-client.js'
 import { savesOf, WRITE_LIMIT } from './write-tools.js'
@@ -115,7 +115,7 @@ export const createRoutineTool = {
   },
   handler: async (p, { env = process.env, fetchImpl } = {}) => writePlan({
     env, fetchImpl, dryRun: p.dry_run === true,
-    change: S => { const r = createRoutine(S, p); return r.problems ? r : { ...r, what: `new routine ${r.routine.id}` } },
+    change: S => withCustomsIndexed(S, () => { const r = createRoutine(S, p); return r.problems ? r : { ...r, what: `new routine ${r.routine.id}` } }),
     view: (S, out) => routineView(S, out.routine.id),
   }),
 }
@@ -146,7 +146,7 @@ export const updateRoutineTool = {
     }
     return writePlan({
       env, fetchImpl, dryRun: p.dry_run === true, exact: p.expected_revision ?? null,
-      change: S => { const r = updateRoutine(S, p.routine_id, p); return r.problems ? r : { ...r, what: `routine ${p.routine_id} changed` } },
+      change: S => withCustomsIndexed(S, () => { const r = updateRoutine(S, p.routine_id, p); return r.problems ? r : { ...r, what: `routine ${p.routine_id} changed` } }),
       view: S => routineView(S, p.routine_id),
     })
   },
