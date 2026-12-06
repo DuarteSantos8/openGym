@@ -1614,12 +1614,13 @@ export const useStore = create((set, get) => {
       for (const k of ['deleted', 'edited']) if (S[k] && typeof S[k] === 'object' && S[k] === prev[k]) S[k] = clone(S[k])
       // Equipment per gym (#808): the active gym's plates, dumbbells, bars and stacks are kept in
       // step with its profile, whichever side this change (or a sync before it) touched.
-      syncGymInventory(S, prev)
+      const now = Math.max(Date.now(), highestStamp(prev) + 1)
+      syncGymInventory(S, prev, now)
       // What the change removed, and which routines, workouts, settings and plan days it touched,
       // each with one time that comes after every stamp the copy already carries: a conflict then
       // keeps a removal and the edit made last, even from a device whose clock runs behind
       // (lib/sync-merge.js stampChange).
-      S._ts = stampChange(prev, S, Date.now())
+      S._ts = stampChange(prev, S, now)
       if (prevJson !== null && JSON.stringify(prev) !== prevJson) throw new Error('update(): the previous state was changed in place')
       persist(S, push)
       // A photo or video added to a workout is a change worth the day's backup too: the one
