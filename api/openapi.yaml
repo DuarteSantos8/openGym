@@ -141,9 +141,9 @@ info:
       upload is discarded so the answer reaches the client.
     - `POST /api/oauth/token` and `POST /api/oauth/revoke` accept form data or JSON and use
       a separate 16 KiB body cap. A larger body is refused with `413 {"error":"body too large"}`.
-    - CORS: the request's `Origin` is reflected in `Access-Control-Allow-Origin`
-      **without** `Allow-Credentials`, so cross-origin callers can only ever
-      authenticate with a Bearer token, never with the cookie.
+    - CORS: `Access-Control-Allow-Origin` names the `Origin` only when it is `ORIGIN`, an `ORIGIN_ALIASES` entry, `MCP_PUBLIC_ORIGIN` or an app WebView origin;
+      the public OAuth client endpoints (`/api/oauth/register`, `/token`, `/revoke`) and `/.well-known/` name any origin. `Allow-Credentials` is never
+      sent, so cross-origin callers can only ever authenticate with a Bearer token, never with the cookie.
   license:
     name: AGPL-3.0-or-later
     identifier: AGPL-3.0-or-later

@@ -37,8 +37,8 @@ Contents
   `coachRoutes` (`api/coach/routes.js:50`), `integrationRoutes` (`api/integrations/routes.js:26`),
   the trainer routes (`api/trainers/routes.js:109`, `api/trainers/dashboard-routes.js:120`),
   the library (`api/library/routes.js:126`, `api/library/moderation.js:63`) and `mediaRoutes`
-  (`api/server.js:2285`). The dispatcher (`api/server.js:3753`) maps six templated paths onto
-  their keys (`api/server.js:3794-3804`).
+  (`api/server.js:2285`). The dispatcher (`api/server.js:3761`) maps six templated paths onto
+  their keys (`api/server.js:3811-3821`).
 - **Count.** 175 distinct `METHOD /path` keys. With every flag on they are all served. A key that
   a disabled feature removes answers `404 {"error":"not found"}`.
 - **Not API routes.** `watch-relay.js`, `device-link.js`, `media.js`, `oauth.js` and `tokens.js`
@@ -64,7 +64,7 @@ Contents
 | Hosted web app (Vercel) | Same origin. `frontend/vercel.json` rewrites `/api/:path*` to the external API service (Render today, see `docs/deployment/ARCHITECTURE.md`), with `x-vercel-enable-rewrite-caching: 0` on `/api/:path*`. There is no rewrite for `/mcp` or `/.well-known/*` yet. `docs/deployment/ARCHITECTURE.md:27-31` recommends adding them before the `/api` rule. | API `ORIGIN` must be the Vercel production origin, and `RP_ID` its host. Passkeys, the OIDC callback, CSRF and calendar URLs all derive from `ORIGIN`. |
 | Self-hosted (Docker) | Same origin. The `web` nginx container serves the app and proxies `${BASE_PATH}/api/` (body cap 5 MB, `web/nginx.conf.template:44-48`), `${BASE_PATH}/api/media/` (cap `MEDIA_UPLOAD_MAX`, default 112m, `:135-136`), `${BASE_PATH}/mcp` (1 MB, 120 s, `:90-100`) and the OAuth discovery documents (`:110`). | The same as hosted. `TRUST_PROXY=1` makes the throttles read the client address from proxy headers. |
 | Subpath install (`BASE_PATH`) | The client derives its API base from `location.pathname` (`frontend/src/lib/app-base.js`). Every call is `appBase() + '/api/...'`. | Discovery also answers under the path-insertion forms (`api/server.js:2462`). |
-| Paired phone app (Capacitor) | Absolute base, chosen at pairing (`setRemoteAuth`, `frontend/src/lib/api.js:25`). Every request carries `Authorization: Bearer <session token>`. Optional `CF-Access-Client-Id`/`-Secret` go only to the origin they were entered for (`:26-34`). Android may retry on its native HTTP stack, which bypasses WebView CORS (`:100-120`). | WebView origins are `https://localhost`, `capacitor://localhost` and `http://localhost` (`api/server.js:3751`). The phone is cross-origin to the API, so it never uses the cookie. |
+| Paired phone app (Capacitor) | Absolute base, chosen at pairing (`setRemoteAuth`, `frontend/src/lib/api.js:25`). Every request carries `Authorization: Bearer <session token>`. Optional `CF-Access-Client-Id`/`-Secret` go only to the origin they were entered for (`:26-34`). Android may retry on its native HTTP stack, which bypasses WebView CORS (`:100-120`). | WebView origins are `https://localhost`, `capacitor://localhost` and `http://localhost` (`api/server.js:3747`). The phone is cross-origin to the API, so it never uses the cookie. |
 | Phone background check | The native NudgeCheck plugin calls `GET /api/nudge-check` with the same base and headers (`remoteAuth()`, `frontend/src/lib/api.js:38`). | — |
 
 The web client has only two timeouts: 20 s for a GET and 60 s for anything else
@@ -112,8 +112,8 @@ The web client has only two timeouts: 20 s for a GET and 60 s for anything else
   - An `HttpError` becomes `{error}` with its status.
   - A `MediaError` becomes `{error, code, ...extra}`, with its headers.
   - A `BusyError` (scrypt queue full) becomes `503 {"error":..., "code":"busy"}` plus `Retry-After: 2`.
-  - Anything else is `500 {"error":"server error"}` (`api/server.js:3832-3851`).
-- **Unknown or disabled route.** `404 {"error":"not found"}` (`api/server.js:3806`). A feature that
+  - Anything else is `500 {"error":"server error"}` (`api/server.js:3849-3868`).
+- **Unknown or disabled route.** `404 {"error":"not found"}` (`api/server.js:3823`). A feature that
   keeps its routes but is switched off answers with its own code:
   - `404 sharing-off` (LIBRARY)
   - `404 trainers-off` (TRAINERS)
@@ -123,12 +123,12 @@ The web client has only two timeouts: 20 s for a GET and 60 s for anything else
   - `403 food-lookup-disabled`
 - **Path hygiene.** The server refuses with `400 {"error":"bad request"}` a target that does not
   parse, or one whose raw path differs from the normalised one, such as a backslash or a dot
-  segment (`api/server.js:3782-3790`). `HEAD` is not routed and returns 404.
+  segment (`api/server.js:3799-3807`). `HEAD` is not routed and returns 404.
 - **IDs and templates.**
   - `{hash}`: lowercase sha256 hex (64 characters).
   - Library `{id}`: `s_[a-z2-7]{16}`.
   - Calendar `{token}`: `ogt_[A-Za-z0-9_-]{43}`.
-  - `{uid}`: `[A-Za-z0-9_-]{1,64}` (`api/server.js:3794-3804`).
+  - `{uid}`: `[A-Za-z0-9_-]{1,64}` (`api/server.js:3811-3821`).
 - **PublicUser.** `{id, name, admin: bool, owner?: true, oidc?: true}` (`api/server.js:1446`).
 
 ## 4. Authentication
@@ -205,7 +205,7 @@ Feature roles are decided per request in `api/permissions.js`. They are reported
    Once the token is past half its life, the answer carries a fresh `token` to store
    (`api/server.js:2673-2679`).
 4. A phone Bearer that stops verifying gets `401 {"error":"not signed in"}`, even on a
-   cross-origin write (`api/server.js:3813`). The app reads that as signed out.
+   cross-origin write (`api/server.js:3830`). The app reads that as signed out.
 
 The OIDC phone flow works like this:
 
@@ -309,7 +309,7 @@ returns `provider_logout`, a URL to navigate to (`api/server.js:2838`).
 ### 5.1 CSRF (`csrfOk`, `api/server.js:914`)
 
 The dispatcher evaluates the rules in this order, after routing and before any handler or
-throttle (`api/server.js:3806`):
+throttle (`api/server.js:3823`):
 
 1. `GET`, `HEAD` and `OPTIONS` are never checked.
 2. A key in `CSRF_EXEMPT` passes (`api/server.js:886`). The set is `POST /api/oauth/register`,
@@ -332,7 +332,7 @@ throttle (`api/server.js:3806`):
 
 A refusal is `403 {"error":"cross-origin request refused","code":"origin-mismatch","expected":"<ORIGIN>"}`.
 There is one exception: when the only credential is a Bearer that does not verify, the answer is
-`401 {"error":"not signed in"}` (`api/server.js:3811-3820`). The web client shows `expected` in
+`401 {"error":"not signed in"}` (`api/server.js:3828-3837`). The web client shows `expected` in
 its message (`frontend/src/lib/api.js:56-59`).
 
 Consequences for the frontend:
@@ -344,17 +344,23 @@ Consequences for the frontend:
   The one exception is an origin listed in `ORIGIN_ALIASES` (rule 7), and only in a browser that
   sends no `Sec-Fetch-Site`.
 
-### 5.2 CORS (`api/server.js:3755-3779`)
+### 5.2 CORS (`api/server.js:3747-3794`)
 
-- Every response reflects the request's `Origin` in `Access-Control-Allow-Origin`, plus
-  `Vary: Origin`. The server **never sends `Access-Control-Allow-Credentials`**, so a cross-origin
-  page cannot use the cookie. Cross-origin callers authenticate with a Bearer only.
+- `Access-Control-Allow-Origin` names the request's `Origin` only when it is on the allow-list:
+  `ORIGIN`, each `ORIGIN_ALIASES` entry, `MCP_PUBLIC_ORIGIN` and the three app WebView origins
+  (`:3747-3758`). Any other origin gets no such header, so its page cannot read the answer. The
+  exception is the connector's public OAuth client surface, `/api/oauth/register`, `/api/oauth/token`,
+  `/api/oauth/revoke` and the `/.well-known/` documents, which name any origin because a browser
+  client on any origin registers there and no session acts on them.
+- Every response to a request with an `Origin` carries `Vary: Origin`. The server **never sends
+  `Access-Control-Allow-Credentials`**, so a cross-origin page cannot use the cookie. Cross-origin
+  callers authenticate with a Bearer only.
 - The server answers `OPTIONS` to any path with `204` before routing:
   - `Access-Control-Allow-Methods: GET,POST,PUT,PATCH,DELETE,OPTIONS`
   - `Access-Control-Allow-Headers: Content-Type, Authorization, CF-Access-Client-Id, CF-Access-Client-Secret, X-OpenGym-Account, If-Match`
   - `Access-Control-Max-Age: 86400`
 - `Access-Control-Allow-Private-Network: true` is added only when the request asks for it and the
-  Origin is one of the three app WebView origins (`:3766-3776`).
+  Origin is one of the three app WebView origins (`:3776-3792`).
 - Exposed response headers: only `Content-Length`, and only on media file responses (`:2269`).
   `Retry-After` and `WWW-Authenticate` are **not exposed** to cross-origin fetch. Read `retryAfter`
   from the JSON body instead (section 9).
@@ -532,7 +538,7 @@ by subsystem:
 | Integrations | token buckets per user (test 6, query 30, other 20) | integrations writes and queries | `{code:"rate", retryAfter}` + Retry-After | `api/integrations/index.js:113-117` |
 | Food | addon 12/min per user; lookup per user and per instance | `addons/food`, `food-lookup` | `locked`; `food-lookup-rate-limited` | `api/server.js:109`, `api/food-lookup.js:147-154` |
 | Coach caps | per profile per day, per instance per day | Coach job routes | `{code:"cap"}`, no Retry-After | `api/coach/jobs.js:235-236` |
-| Password hashing queue | all scrypt slots busy | password routes | `503 {code:"busy"}` + `Retry-After: 2` | `api/server.js:3845-3847` |
+| Password hashing queue | all scrypt slots busy | password routes | `503 {code:"busy"}` + `Retry-After: 2` | `api/server.js:3862-3864` |
 | MCP | 30 refused requests/min per client address | `/mcp` | JSON-RPC error + Retry-After | `mcp/src/http.js:67`, `:129-131` |
 
 Counters are in memory and reset when the server restarts. The address is the socket's unless a
@@ -540,7 +546,7 @@ trusted proxy mode is set (`api/client-address.js`): `TRUST_PROXY=1` reads `X-Fo
 `CF-Connecting-IP`, `TRUST_PROXY=cloudflare` reads `CF-Connecting-IP` only, and with
 `TRUST_PROXY_SECRET` a server-side proxy that presents the secret is believed
 (`docs/next/CLOUD-SERVER.md`). Anything else trusts no header. IPv6 is counted by /64. The origin
-check runs before the throttles, so a forged request spends no budget (`api/server.js:3824-3831`).
+check runs before the throttles, so a forged request spends no budget (`api/server.js:3841-3848`).
 
 ## 10. MCP endpoints and OAuth discovery
 
@@ -2401,7 +2407,7 @@ security requirements. This document does not change the spec.
 
 1. **Route keys: none missing in either direction.** 175 `METHOD /path` keys in code and 175 operations in `api/openapi.yaml`, the same set (`api/test/openapi-routes.test.js` enforces it).
 2. Routes in code but not in the spec: the **dynamic aliases**. They are made at start-up, so the key-level test does not see them. Under `BASE_PATH` the discovery documents also answer at `/.well-known/<doc><BASE_PATH>` and `/.well-known/oauth-protected-resource<BASE_PATH>/mcp` (`api/server.js:2462-2470`). With `MCP_PUBLIC_ORIGIN` and `BASE_PATH` both set, `<BASE_PATH>/api/oauth/{authorize,register,token,revoke}` are served too (`api/server.js:2562-2568`).
-3. **`OPTIONS` (CORS preflight) is not in the spec.** The server answers 204 for any path, lists the allowed methods and headers (including `X-OpenGym-Account` and `If-Match`) and grants Private Network Access to the three app origins (`api/server.js:3755-3779`). `Access-Control-Allow-Private-Network` appears nowhere in the spec.
+3. **`OPTIONS` (CORS preflight) is not in the spec.** The server answers 204 for any path, lists the allowed methods and headers (including `X-OpenGym-Account` and `If-Match`) and grants Private Network Access to the three app origins (`api/server.js:3747-3794`). `Access-Control-Allow-Private-Network` appears nowhere in the spec.
 4. **Security requirement wrong on 7 anonymous routes.** The spec has a global `security: [cookieAuth, bearerAuth]` (`api/openapi.yaml:219-221`). These operations declare no `security: []`, so the spec says they need a session, but the code serves them to anyone: `GET /.well-known/oauth-authorization-server`, `GET /.well-known/openid-configuration`, `GET /.well-known/oauth-protected-resource`, `GET /.well-known/oauth-protected-resource/mcp`, `GET /api/oauth/authorize`, `POST /api/oauth/register`, `POST /api/oauth/revoke`.
 5. **`409 account-mismatch` appears in the descriptions only.** `PUT /api/media/{hash}` (`api/openapi.yaml:2716`) and `POST /api/media/missing` (`:2835`) explain the `X-OpenGym-Account` refusal but declare no `409` response. The refusal was verified at runtime.
 6. **`503 state unreadable` is undocumented** on `GET`/`PUT /api/data`, `GET`/`PUT /api/token/data` and `GET /api/calendar/{token}.ics` (`api/server.js:277-286`). The string 'state unreadable' does not occur in the spec. Verified at runtime for `/api/data`.

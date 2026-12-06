@@ -5261,7 +5261,7 @@ export default {
   "The calendar link is served by your own openGym server, so it needs one. Connect this device to it in Account.": "ক্যালেন্ডার লিংক দেয় আপনার নিজের openGym সার্ভার, তাই একটি সার্ভার লাগবে। অ্যাকাউন্টে এই ডিভাইসটি সেটির সাথে সংযুক্ত করুন।",
   "The link stops working at once. What your calendar already shows may stay until it refreshes.": "লিংকটি সঙ্গে সঙ্গে কাজ করা বন্ধ করবে। ক্যালেন্ডারে যা আগেই দেখাচ্ছে তা রিফ্রেশ না হওয়া পর্যন্ত থাকতে পারে।",
   "The old link stops working, and every calendar that uses it needs the new one.": "পুরোনো লিংক কাজ করা বন্ধ করবে, আর যে ক্যালেন্ডারগুলো এটি ব্যবহার করে সবগুলোর নতুনটা লাগবে।",
-  "The password stays on this device, in its secure storage. It is never synced or put in a backup.": "পাসওয়ার্ড এই ডিভাইসেই, এর সুরক্ষিত স্টোরেজে থাকে। এটি কখনো সিঙ্ক হয় না বা ব্যাকআপে যায় না।",
+  "The password stays on this device, in the browser's site storage. It is never synced or put in a backup.": "পাসওয়ার্ড এই ডিভাইসেই, ব্রাউজারের সাইট স্টোরেজে থাকে। এটি কখনো সিঙ্ক হয় না বা ব্যাকআপে যায় না।",
   "The server cannot show this link again. Make a new one.": "সার্ভার এই লিংক আর দেখাতে পারবে না। নতুন একটি বানান।",
   "This device stops backing up and forgets the password. The backups already in the folder stay there.": "এই ডিভাইস ব্যাকআপ নেওয়া বন্ধ করবে এবং পাসওয়ার্ড ভুলে যাবে। ফোল্ডারে আগে থেকে থাকা ব্যাকআপগুলো সেখানেই থাকবে।",
   "Tick the set": "সেটে টিক দিন",

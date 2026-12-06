@@ -9,6 +9,16 @@
 // trade the web app has always made, and it is why only these two device-local secrets go here.
 // Where localStorage is unavailable (private modes, tests without it) a process-local map keeps
 // the value for the visit.
+//
+// Each key is in one of two states, and a read never mixes them:
+//   - stored: the last save or remove reached localStorage and read back as written. `memory`
+//     has no entry and localStorage is the answer.
+//   - held: the last save or remove did not verifiably reach localStorage. `memory` has the
+//     entry (the value, or null for "removed") and it is the only answer for the rest of the
+//     visit; whatever localStorage still holds is older and is never read. The old copy is also
+//     deleted where that is possible, so a reload cannot bring a replaced password back.
+// A save counts as stored only when the value reads back exactly; a write that throws, is cut
+// short or cannot be checked is a failed save.
 const PREFIX = 'capacitor-storage_'
 const memory = new Map()
 
@@ -16,7 +26,13 @@ const store = () => {
   try { return globalThis.localStorage || null } catch { return null }
 }
 
+// True only when localStorage verifiably holds no copy of the key any more.
+const clearStored = (ls, key) => {
+  try { ls.removeItem(PREFIX + key); return ls.getItem(PREFIX + key) == null } catch { return false }
+}
+
 export async function secureGet(key) {
+  if (memory.has(key)) return memory.get(key)
   const ls = store()
   if (ls) {
     try {
@@ -26,9 +42,9 @@ export async function secureGet(key) {
         try { v = JSON.parse(raw) } catch { /* a bare string */ }
         return typeof v === 'string' && v ? v : null
       }
-    } catch { /* fall through */ }
+    } catch { /* nothing readable */ }
   }
-  return memory.get(key) || null
+  return null
 }
 
 export async function secureSet(key, value) {
@@ -36,13 +52,20 @@ export async function secureSet(key, value) {
   if (!v) return secureRemove(key)
   const ls = store()
   if (ls) {
-    try { ls.setItem(PREFIX + key, JSON.stringify(v)); memory.delete(key); return } catch { /* fall through */ }
+    const raw = JSON.stringify(v)
+    let stored = false
+    try { ls.setItem(PREFIX + key, raw); stored = ls.getItem(PREFIX + key) === raw } catch { /* a failed save */ }
+    if (stored) { memory.delete(key); return }
+    // The save failed. Whatever is in storage now is the old value or a broken one: delete it,
+    // and answer from memory either way.
+    clearStored(ls, key)
   }
   memory.set(key, v)
 }
 
 export async function secureRemove(key) {
   const ls = store()
-  if (ls) { try { ls.removeItem(PREFIX + key) } catch { /* nothing to clear */ } }
-  memory.delete(key)
+  // A copy that could not be deleted must not answer again during this visit.
+  if (ls && !clearStored(ls, key)) memory.set(key, null)
+  else memory.delete(key)
 }

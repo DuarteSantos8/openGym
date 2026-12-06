@@ -4192,6 +4192,7 @@ export const PT_BR_OVERRIDES = {
   "Restore it on a new phone in two taps.": "Restaure no celular novo em dois toques.",
   "That file is not an openGym backup.": "Esse arquivo não é um backup do openGym.",
 
+  "The password stays on this device, in the browser's site storage. It is never synced or put in a backup.": "A senha fica neste dispositivo, no armazenamento do site no navegador. Ela nunca é sincronizada nem entra em um backup.",
   // --- WebDAV backup on a shared device (qa2-146) ---
   "Someone else set it up on this device, so nothing of yours goes to their folder. Disconnect it to set up your own.": "Outra pessoa configurou neste dispositivo, então nada seu vai para a pasta dela. Desconecte para configurar a sua.",
   "This backup belongs to another account": "Este backup pertence a outra conta",
