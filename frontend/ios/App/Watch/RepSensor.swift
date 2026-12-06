@@ -20,16 +20,27 @@ final class RepSensor {
 
     /// Called on the main queue with a small batch, in time order.
     var onSamples: (([RepSample]) -> Void)?
+    /// Called on the main queue if CoreMotion reports an error after starting.
+    var onFailure: (() -> Void)?
 
-    func start() {
-        guard !running, motion.isDeviceMotionAvailable else { return }
+    /// Returns whether the sensor is actually running. The caller must not show the Auto badge on
+    /// a watch whose device motion is unavailable: the set can still be counted by hand.
+    @discardableResult
+    func start() -> Bool {
+        if running { return true }
+        guard motion.isDeviceMotionAvailable else { return false }
         running = true
         lock.lock()
         buffer.removeAll(keepingCapacity: true)
         lock.unlock()
         motion.deviceMotionUpdateInterval = 0.02   // 50 Hz, the design note's rate
-        motion.startDeviceMotionUpdates(to: queue) { [weak self] data, _ in
-            guard let self = self, let data = data else { return }
+        motion.startDeviceMotionUpdates(to: queue) { [weak self] data, error in
+            guard let self = self else { return }
+            if error != nil {
+                DispatchQueue.main.async { self.onFailure?() }
+                return
+            }
+            guard let data = data else { return }
             let sample = RepSample(
                 t: data.timestamp,
                 ax: data.userAcceleration.x, ay: data.userAcceleration.y, az: data.userAcceleration.z,
@@ -51,6 +62,7 @@ final class RepSensor {
                 }
             }
         }
+        return true
     }
 
     func stop() {

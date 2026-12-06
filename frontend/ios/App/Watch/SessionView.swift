@@ -28,6 +28,13 @@ struct SessionView: View {
                 MusicPage().tag(SessionTab.music)
             }
             .tabViewStyle(.page)
+            // A second alert on the NavigationStack would compete with the mismatch alert; the
+            // pager owns this one, so either can present while the other is not shown.
+            .alert(Text("Wrist motion is not available"), isPresented: $store.repMotionUnavailable) {
+                Button(role: .cancel) {} label: { Text("OK") }
+            } message: {
+                Text("The watch cannot read wrist motion, so count this set by hand.")
+            }
             .toolbar {
                 ToolbarItem(placement: .topBarLeading) { SessionBadges().environmentObject(store) }
             }
@@ -36,13 +43,17 @@ struct SessionView: View {
         .onChange(of: dimmed) { down in
             if down && (store.tab == .overview || store.tab == .music) { store.tab = .set }
         }
-        .sheet(item: $store.repReview) { review in
+        .sheet(item: $store.repReview, onDismiss: { store.reviewSheetDismissed() }) { review in
             RepReviewView(review: review).environmentObject(store)
+                // The review owns a stopped sensor; Log or Discard must be the way out, or the
+                // coordinator and the sheet disagree about who is counting.
+                .interactiveDismissDisabled()
         }
         .alert(Text("Still training?"), isPresented: $store.repMismatch) {
             Button { store.keepAutoReps() } label: { Text("Keep going") }
             Button(role: .destructive) { store.stopAutoReps() } label: { Text("Stop auto") }
         }
+
     }
 }
 

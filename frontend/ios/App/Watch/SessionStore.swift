@@ -101,6 +101,9 @@ final class SessionStore: NSObject, ObservableObject, WCSessionDelegate, UNUserN
     @Published var repMismatch = false
     /// The Auto badge: the sensor is listening for this set.
     @Published private(set) var autoRepsOn = false
+    /// The watch cannot read device motion on this hardware. The set stays manual.
+    @Published var repMotionUnavailable = false
+    private var repMotionNoticeShown = false
     private var repCancellables = Set<AnyCancellable>()
     /// The running workout's animations, by exercise id, from the phone.
     @Published private(set) var clips: [String: ClipFrames] = [:]
@@ -249,6 +252,7 @@ final class SessionStore: NSObject, ObservableObject, WCSessionDelegate, UNUserN
             WCSession.default.activate()
         }
         repSensor.onSamples = { [weak self] samples in self?.handleRepSamples(samples) }
+        repSensor.onFailure = { [weak self] in self?.repSensorFailed() }
         health.$running.receive(on: RunLoop.main).sink { [weak self] _ in self?.refreshReps() }
             .store(in: &repCancellables)
         // `state` was set in init, where its didSet does not run.
@@ -811,14 +815,16 @@ final class SessionStore: NSObject, ObservableObject, WCSessionDelegate, UNUserN
     /// The last batch's time, to put a counted rep's timestamp back on the wall clock.
     private var repSampleT: Double?
     private var repSampleAt: TimeInterval?
-    /// The workout the open review belongs to, so a new one never leaves it over the wrong screen.
-    private var repReviewWorkout: String?
+    /// A sensor that starts but never delivers a sample is not counting. Fail visibly instead of
+    /// showing Auto forever; one failure per workout keeps a transient start from looping.
+    private var repWatchdog: Timer?
+    private var repSensorStartedAt: Date?
 
     /// A straight work set of the four supported lifts, and nothing the phone marked as a drop,
     /// rest-pause, cluster, warm-up, per-side or timed set.
     private func autoSet(_ e: Entry, _ s: SetRow) -> Bool {
-        e.mode == "reps" && e.group == nil && e.sets.count > 0 && s.sides == nil && s.sideUp == nil
-            && s.warmup != true && s.kind == nil && s.cluster != true
+        e.mode == "reps" && e.group == nil && e.sets.count > 0 && s.sid != nil
+            && s.sides == nil && s.sideUp == nil && s.warmup != true && s.kind == nil && s.cluster != true
     }
 
     /// Re-evaluate the detector's context after every state change. The sensor runs only for one
@@ -826,10 +832,18 @@ final class SessionStore: NSObject, ObservableObject, WCSessionDelegate, UNUserN
     /// review sheet; a stopped workout or a changed exercise discards an unconfirmed candidate.
     private func refreshReps() {
         let enabled = state.settings.autoReps == true
-        if repReview != nil {
-            if repReviewWorkout != workout?.id { repReview = nil; repReviewWorkout = nil }
-            else { return }
+        if rep.context.wid != workout?.id { repMotionNoticeShown = false }
+        // A review belongs to one exact set. If the phone moved, paused, finished or changed the
+        // setting while it was open, discard it before it can log to the wrong row.
+        if let review = repReview, !reviewIsCurrent(review) {
+            handleRepEffects(rep.discard())
+            repReview = nil
+            repMismatch = false
         }
+        if repReview != nil { return }
+        // Defensive: a sheet dismissed outside the store would leave the coordinator reviewing
+        // with no way to finish. Reset it instead of keeping the sensor stopped for the set.
+        if rep.phase == .reviewing { handleRepEffects(rep.discard()) }
         if state.autoRepsStopped == true && !rep.stopped {
             handleRepEffects(rep.stop())
         }
@@ -843,8 +857,7 @@ final class SessionStore: NSObject, ObservableObject, WCSessionDelegate, UNUserN
                                                    entryName: e?.name ?? "", enabled: enabled, eligible: false,
                                                    resting: restEndsAt != nil, paused: workoutPausedAt != nil))
             handleRepEffects(effects)
-            repSensor.stop()
-            autoRepsOn = false
+            stopRepSensor()
             return
         }
         let row = e.sets[si]
@@ -855,12 +868,65 @@ final class SessionStore: NSObject, ObservableObject, WCSessionDelegate, UNUserN
                                                resting: false, paused: false))
         handleRepEffects(effects)
         let listen = rep.isActive && eligible && repReview == nil
-        if listen { repSensor.start() } else { repSensor.stop() }
-        autoRepsOn = listen
+        if listen, !repMotionNoticeShown {
+            let started = repSensor.start()
+            autoRepsOn = started
+            if started {
+                startRepWatchdog()
+            } else {
+                repSensorFailed()
+            }
+        } else {
+            stopRepSensor()
+        }
+    }
+
+    private func startRepWatchdog() {
+        repWatchdog?.invalidate()
+        let began = Date()
+        repSensorStartedAt = began
+        repWatchdog = Timer.scheduledTimer(withTimeInterval: 5, repeats: false) { [weak self] _ in
+            guard let self = self, self.autoRepsOn, self.repSensorStartedAt == began else { return }
+            self.repSensorFailed()
+        }
+    }
+
+    private func stopRepSensor() {
+        repWatchdog?.invalidate()
+        repWatchdog = nil
+        repSensorStartedAt = nil
+        repSensor.stop()
+        autoRepsOn = false
+    }
+
+    private func repSensorFailed() {
+        stopRepSensor()
+        if !repMotionNoticeShown {
+            repMotionNoticeShown = true
+            repMotionUnavailable = true
+        }
+    }
+
+    /// The open review still names the exact workout, entry, set and row the phone shows, and
+    /// every condition that armed auto reps is still true.
+    private func reviewIsCurrent(_ review: RepReview) -> Bool {
+        guard !isDemo, state.settings.autoReps == true, health.running,
+              workoutPausedAt == nil, restEndsAt == nil,
+              let w = workout, w.id == review.wid,
+              entryIndex == review.entry, setIndex == review.set,
+              w.entries.indices.contains(review.entry) else { return false }
+        let e = w.entries[review.entry]
+        guard e.sets.indices.contains(review.set),
+              let sid = review.sid, !sid.isEmpty else { return false }
+        return e.sets[review.set].sid == sid
     }
 
     private func handleRepSamples(_ samples: [RepSample]) {
         guard !samples.isEmpty else { return }
+        // The first batch proves the sensor is delivering; no-data watchdog off.
+        repWatchdog?.invalidate()
+        repWatchdog = nil
+        repSensorStartedAt = nil
         repSampleT = samples[samples.count - 1].t
         repSampleAt = Date().timeIntervalSince1970
         for sample in samples {
@@ -875,11 +941,10 @@ final class SessionStore: NSObject, ObservableObject, WCSessionDelegate, UNUserN
             switch effect {
             case .show(let review):
                 repReview = review
-                repReviewWorkout = workout?.id
-                repSensor.stop()
-                autoRepsOn = false
+                stopRepSensor()
             case .dismissReview:
                 repReview = nil
+                repMismatch = false
             case .log(let draft):
                 logAutoReps(draft)
             case .askMismatch:
@@ -887,10 +952,7 @@ final class SessionStore: NSObject, ObservableObject, WCSessionDelegate, UNUserN
             case .haptic:
                 WKInterfaceDevice.current().play(.click)
             case .stopSensor:
-                repSensor.stop()
-                autoRepsOn = false
-            case .none:
-                break
+                stopRepSensor()
             }
         }
     }
@@ -905,17 +967,36 @@ final class SessionStore: NSObject, ObservableObject, WCSessionDelegate, UNUserN
         }
     }
 
+    /// Resolve a draft by its stable row id when the phone gave one. A reordered workout still
+    /// points at the same set; a removed row (or a changed row id) resolves to nothing, so the
+    /// review is discarded rather than ticking whichever set now has the old index.
+    private func autoRepTarget(_ draft: RepDraft) -> (entry: Int, set: Int, target: Entry, row: SetRow)? {
+        guard let w = workout, let sid = draft.sid, !sid.isEmpty else { return nil }
+        for (ei, entry) in w.entries.enumerated() {
+            guard let si = entry.sets.firstIndex(where: { $0.sid == sid }) else { continue }
+            return (ei, si, entry, entry.sets[si])
+        }
+        return nil
+    }
+
     /// The counted set on the wrist, confirmed by Log set: the same SessionCore.tick a manual Done
     /// uses, with `at` at the last rep and `confirmedAt` at this tap, then the same rest path.
     private func logAutoReps(_ draft: RepDraft) {
-        guard let w = workout, w.entries.indices.contains(draft.entry),
-              w.entries[draft.entry].sets.indices.contains(draft.set) else {
+        guard let w = workout, draft.wid == nil || draft.wid == w.id,
+              let resolved = autoRepTarget(draft) else {
             repReview = nil
+            refreshReps()
             return
         }
-        let ei = draft.entry
-        let target = w.entries[ei]
-        let row = target.sets[draft.set]
+        let ei = resolved.entry
+        let si = resolved.set
+        let target = resolved.target
+        let row = resolved.row
+        guard autoSet(target, row) else {
+            repReview = nil
+            refreshReps()
+            return
+        }
         let now = Date()
         let nowMs = now.timeIntervalSince1970 * 1000
         let setFrom = setStartedAt
@@ -926,16 +1007,18 @@ final class SessionStore: NSObject, ObservableObject, WCSessionDelegate, UNUserN
             guard let t = repSampleT, let at = repSampleAt else { return nowMs }
             return at * 1000 - max(0, t - draft.lastRepAt) * 1000
         }()
-        let load = draft.entry == entryIndex ? weight : (row.w ?? 0)
-        let (next, event0) = SessionCore.tick(state, entry: ei, set: draft.set, w: load, r: Double(draft.reps),
+        let load = ei == entryIndex ? weight : (row.w ?? 0)
+        let (next, event0) = SessionCore.tick(state, entry: ei, set: si, w: load, r: Double(draft.reps),
                                               at: lastRepMs, id: UUID().uuidString, hr: hr, off: off,
                                               confirmedAt: nowMs)
-        let (to, rest) = SessionCore.next(after: next, entry: ei, set: draft.set)
+        let (to, rest) = SessionCore.next(after: next, entry: ei, set: si)
         let restFor = target.restSec ?? w.restSec
         let rests = rest && restFor > 0 && to < (next.workout?.entries.count ?? 0)
         var event = event0
         event?["restEnd"] = rests ? nowMs + restFor * 1000 : 0
-        event?["confirmedAt"] = nowMs
+        // confirmedAt starts the phone's rest at the confirmation. With no rest there is nothing
+        // for the phone to start, so keep the event's older shape.
+        if rests { event?["confirmedAt"] = nowMs }
         if let event = event { send(event: event) }
         state = next
         state.restAt = max(state.restAt ?? 0, nowMs - off)
@@ -946,11 +1029,11 @@ final class SessionStore: NSObject, ObservableObject, WCSessionDelegate, UNUserN
         var rested = false
         if rests {
             startRest(until: now.addingTimeInterval(restFor), notify: true)
-            restAfter = (target.id, ei, draft.set, w.id ?? "", now, row.sid)
+            restAfter = (target.id, ei, si, w.id ?? "", now, row.sid)
             rested = true
             touchLock.lock(at: now)
         }
-        lastLogged = SetRef(entry: ei, set: draft.set)
+        lastLogged = SetRef(entry: ei, set: si)
         lastSide = nil
         lastRated = nil
         lastStep = 1
@@ -958,7 +1041,7 @@ final class SessionStore: NSObject, ObservableObject, WCSessionDelegate, UNUserN
         loadTargets()
         overviewIfDone()
         repReview = nil
-        repReviewWorkout = nil
+        repMismatch = false
         autoRepsOn = false
         if !rested { autoHoldIfDue() }
         refreshReps()
@@ -974,10 +1057,20 @@ final class SessionStore: NSObject, ObservableObject, WCSessionDelegate, UNUserN
         repReview = nil
     }
 
+    /// The sheet left the screen without Log set or Discard. The binding is already nil; if the
+    /// coordinator still owns a review, discard it so the next set can count.
+    func reviewSheetDismissed() {
+        guard rep.phase == .reviewing else { return }
+        handleRepEffects(rep.discard())
+        repReview = nil
+        repMismatch = false
+        refreshReps()
+    }
+
     func discardAutoReps() {
         handleRepEffects(rep.discard())
         repReview = nil
-        repReviewWorkout = nil
+        repMismatch = false
         autoRepsOn = false
         refreshReps()
     }
@@ -985,7 +1078,7 @@ final class SessionStore: NSObject, ObservableObject, WCSessionDelegate, UNUserN
     func stopAutoReps() {
         handleRepEffects(rep.stop())
         repReview = nil
-        repReviewWorkout = nil
+        repMismatch = false
         autoRepsOn = false
         state.autoRepsStopped = true
         refreshReps()
@@ -1019,7 +1112,8 @@ final class SessionStore: NSObject, ObservableObject, WCSessionDelegate, UNUserN
         let target = w.entries[entry]
         guard autoSet(target, target.sets[si]) else { return }
         let row = target.sets[si]
-        let draft = RepDraft(entry: entry, set: si, sid: row.sid, reps: review.count, lastRepAt: review.lastRepAt)
+        let draft = RepDraft(wid: w.id, entry: entry, set: si, sid: row.sid,
+                             reps: review.count, lastRepAt: review.lastRepAt)
         _ = rep.discard()
         repReview = nil
         logAutoReps(draft)
