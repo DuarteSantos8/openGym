@@ -1,8 +1,8 @@
 import SwiftUI
 
-/// The sheet a counted set opens. Nothing is sent until Log set: the count is shown with a
-/// confidence word, and the lifter can adjust it, attribute it to another supported exercise,
-/// discard it, or stop counting for the rest of the workout.
+/// The sheet a counted set opens. Nothing is sent until the lifter logs the count: it is shown
+/// with a confidence word, can be adjusted, logged to another supported exercise, discarded, or
+/// stopped for the rest of the workout.
 struct RepReviewView: View {
     @EnvironmentObject var store: SessionStore
     let review: RepReview

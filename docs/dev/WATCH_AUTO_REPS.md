@@ -24,7 +24,7 @@ that" path.
 
 | Area | Path | What it does today |
 | --- | --- | --- |
-| Watch app | `frontend/ios/App/Watch/` | SwiftUI screens, `SessionStore.swift` (2,026 lines) keeps the session, sends events, drains the snapshot |
+| Watch app | `frontend/ios/App/Watch/` | SwiftUI screens, `SessionStore.swift` keeps the session, sends events, drains the snapshot |
 | Watch logic | `frontend/ios/App/WatchCore/Sources/WatchCore/` | Pure Swift: `SessionCore` (snapshot merge, tick, next, finish), `Outbox`, `RestMath`, `SetNav`, `SnapshotOrder` |
 | Watch session | `frontend/ios/App/Watch/WorkoutManager.swift` | The only `HKWorkoutSession` on the watch, one `HKLiveWorkoutBuilder`, live heart rate, Apple Health save, sync id `opengym-w-<wid>` |
 | Phone bridge | `frontend/ios/App/App/WatchBridgePlugin.swift` | `WatchConnectivity`, the on-disk event queue, snapshot stamps |
@@ -136,14 +136,11 @@ verified here.
 **Motra summary.** Observed: none. Inferred: the vendor and reviewer claims above. Unknown: the
 algorithm, sensors, sample rate, training data, per-exercise accuracy and battery impact.
 
-REA is not installed. `npx rea-agents setup` was not run because it changes the agent
-configuration: it registers REA's MCP server and writes the supported agents' config files,
-backs up the existing config first, and may offer to install Hopper. Run from a trusted folder
-outside this repository (for example `/tmp/rea-setup`) only with the owner's approval.
-
-**Question for the owner: may I run `npx rea-agents setup` from `/tmp/rea-setup`?** No Motra
-installation or authorized device was provided here, so no Motra binary or runtime behaviour was
-examined; REA inspects binaries and apps, not the sensor behaviour of a watch on a wrist.
+REA was later configured outside this repository for the Freebuff client only; "REA
+investigation" below records that setup. It was used on this project's own compiled
+`WatchCoreTests` binary, not on Motra. No Motra installation or authorized device was provided
+here, so no Motra binary or runtime behaviour was examined; REA inspects binaries and apps, not
+the sensor behaviour of a watch on a wrist.
 
 ## Rules that constrain this feature
 
@@ -296,7 +293,7 @@ numbers are provisional and are not a claim about accuracy.
   sooner. Done while counting ends detection and opens Review; it never calls the manual
   `completeSet` with the planned reps.
 - A set with fewer than two detected reps does not open by itself. Done still opens Review with
-  the one rep, and the keypad is right there. This is the heavy-single case.
+  the one rep, and the Reps stepper is right there. This is the heavy-single case.
 - **Review** appears with the count. Nothing is sent to the phone yet.
 - **Rest starts after the set is confirmed**, not at the last rep. That keeps a discarded set
   from starting a rest nobody earned. The cost is a few seconds of delay; the review is quick.
@@ -319,7 +316,7 @@ The state machine, including every input the first implementation must handle:
 | counting | another rep | counting | count + 1 |
 | counting | 4 s without a rep, or Done | reviewing | Review with the count so far |
 | reviewing | Log set | logged | one `setDone`; the rest starts |
-| reviewing | Adjust, then Log | logged | one `setDone` with the corrected count |
+| reviewing | Reps stepper, then Log | logged | one `setDone` with the corrected count |
 | reviewing | Discard | discarded | none; back to the set page |
 | reviewing | Change exercise -> another supported entry with an open straight work set | logged | one `setDone` for that entry's next open straight work set; entries with no open straight work set are not listed |
 | reviewing | the snapshot moves to another entry, or the workout ends | discarded | none; the candidate does not land on the wrong exercise |
@@ -333,7 +330,7 @@ The state machine, including every input the first implementation must handle:
 | any | `WorkoutManager` loses the Health session | manual | sensor stops; the next set or rest that starts a new session can arm it again |
 | any | Stop auto | manual for the rest of this workout | none; the sensor stops, and the saved session keeps it across a relaunch |
 | any | the setting is turned off mid-workout | manual | none; the sensor stops |
-| reviewing | the watch app is killed | manual after relaunch | the unconfirmed candidate is lost; the manual set page is still there |
+| reviewing | the watch app is killed | idle once restored | the unconfirmed count is lost; the eligible set arms again |
 
 A review left open does not start a second set. Detection is paused until the lifter resolves it,
 and a snapshot that moves the workout on dismisses it as discarded. "Stop auto" is kept in
@@ -345,9 +342,9 @@ clears when the workout ends.
 - `Watch/RepSensor.swift` starts and stops `CMMotionManager`, forwards `[RepSample]`, and does no
   interpretation.
 - `WatchCore/RepCoordinator.swift` is pure. It owns the count, confidence, state and review, and
-  returns one of: `.none`, `.show(RepReview)`, `.log(RepDraft)`, `.haptic(...)`, `.stopSensor`.
-  A `RepDraft` carries only `wid`, `entry`, `set`, `sid`, `reps` and `lastRepAt`; it does not
-  build the event.
+  returns `.show(RepReview)`, `.dismissReview`, `.log(RepDraft)`, `.askMismatch`, `.haptic` or
+  `.stopSensor`. A `RepDraft` carries only `wid`, `entry`, `set`, `sid`, `reps` and `lastRepAt`;
+  it does not build the event.
 - `SessionStore` owns the workout, the event send, the rest, the Health session, haptics and
   navigation, and it is the only place that plays a haptic. On `.log(draft)` it calls
   `SessionCore.tick` with the draft's numbers and time, sends the resulting `setDone`, and starts

@@ -29,10 +29,12 @@ public struct RepContext: Equatable, Sendable {
     /// restored session cannot arm the sensor again when its workout id arrives late.
     public var stopped: Bool
 
+    /// A real context. `stopped` has no default: every call must decide whether the workout's
+    /// saved Stop auto flag applies, so a new call site cannot forget it.
     public init(wid: String? = nil, entry: Int = -1, set: Int = -1, sid: String? = nil,
                 exercise: ExerciseKind? = nil, entryName: String = "", enabled: Bool = false,
                 eligible: Bool = false, resting: Bool = false, paused: Bool = false,
-                stopped: Bool = false) {
+                stopped: Bool) {
         self.wid = wid
         self.entry = entry
         self.set = set
@@ -92,7 +94,7 @@ public struct RepCoordinator {
     public private(set) var count = 0
     public private(set) var review: RepReview?
     public private(set) var stopped = false
-    public private(set) var context = RepContext()
+    public private(set) var context = RepContext(stopped: false)
 
     private var counter = RepCounter()
     private var lastRepAt = 0.0

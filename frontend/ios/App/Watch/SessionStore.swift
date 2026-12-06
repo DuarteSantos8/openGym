@@ -95,7 +95,7 @@ final class SessionStore: NSObject, ObservableObject, WCSessionDelegate, UNUserN
     /// Wrist motion, only while a supported straight work set is up (RepSensor -> WatchCore).
     private let repSensor = RepSensor()
     private var rep = RepCoordinator()
-    /// The counted set waiting for a decision. Nothing is sent until Log set.
+    /// The counted set waiting for a decision. Nothing is sent until the lifter logs it.
     @Published var repReview: RepReview?
     /// The classifier saw another supported exercise for three reps: ask, never switch.
     @Published var repMismatch = false
@@ -828,6 +828,19 @@ final class SessionStore: NSObject, ObservableObject, WCSessionDelegate, UNUserN
             && s.sides == nil && s.sideUp == nil && s.warmup != true && s.kind == nil && s.cluster != true
     }
 
+    /// The current set as the coordinator sees it. One builder keeps every gate, including the
+    /// saved Stop auto flag, the same on both refresh paths.
+    private func repContext(eligible: Bool) -> RepContext {
+        let e = entry
+        let si = setIndex
+        let row = e.flatMap { lift in si.flatMap { lift.sets.indices.contains($0) ? lift.sets[$0] : nil } }
+        return RepContext(wid: workout?.id, entry: entryIndex, set: si ?? -1, sid: row?.sid,
+                          exercise: e.flatMap { ExerciseKind(catalogueID: $0.id) },
+                          entryName: e?.name ?? "", enabled: state.settings.autoReps == true,
+                          eligible: eligible, resting: restEndsAt != nil,
+                          paused: workoutPausedAt != nil, stopped: state.autoRepsStopped == true)
+    }
+
     /// Re-evaluate the detector's context after every state change. The sensor runs only for one
     /// supported straight work set, only while the Apple Health session runs, and never behind the
     /// review sheet; a stopped workout or a changed exercise discards an unconfirmed candidate.
@@ -849,26 +862,14 @@ final class SessionStore: NSObject, ObservableObject, WCSessionDelegate, UNUserN
         if rep.phase == .reviewing { handleRepEffects(rep.discard()) }
         guard !isDemo, enabled, health.running, workoutPausedAt == nil, restEndsAt == nil,
               let w = workout, let e = entry, let si = setIndex else {
-            let e = entry, si = setIndex
-            let row = e.flatMap { e in si.flatMap { e.sets.indices.contains($0) ? e.sets[$0] : nil } }
-            let effects = rep.configure(RepContext(wid: workout?.id, entry: entryIndex,
-                                                   set: si ?? -1, sid: row?.sid,
-                                                   exercise: e.flatMap { ExerciseKind(catalogueID: $0.id) },
-                                                   entryName: e?.name ?? "", enabled: enabled, eligible: false,
-                                                   resting: restEndsAt != nil, paused: workoutPausedAt != nil,
-                                                   stopped: state.autoRepsStopped == true))
-            handleRepEffects(effects)
+            handleRepEffects(rep.configure(repContext(eligible: false)))
             stopRepSensor()
             return
         }
         let row = e.sets[si]
         let eligible = autoSet(e, row)
         let old = rep.context
-        let effects = rep.configure(RepContext(wid: w.id, entry: entryIndex, set: si, sid: row.sid,
-                                               exercise: ExerciseKind(catalogueID: e.id), entryName: e.name,
-                                               enabled: enabled, eligible: eligible,
-                                               resting: false, paused: false,
-                                               stopped: state.autoRepsStopped == true))
+        let effects = rep.configure(repContext(eligible: eligible))
         handleRepEffects(effects)
         // The sensor's buffer belongs to the run that filled it. A set or row change resets the
         // coordinator, so restart the sensor rather than let its last few old-set samples open the
@@ -923,7 +924,7 @@ final class SessionStore: NSObject, ObservableObject, WCSessionDelegate, UNUserN
     /// The open review still names the exact workout, entry, set and row the phone shows, and
     /// every condition that armed auto reps is still true.
     private func reviewIsCurrent(_ review: RepReview) -> Bool {
-        guard !isDemo, state.settings.autoReps == true, health.running,
+        guard !isDemo, state.settings.autoReps == true, state.autoRepsStopped != true, health.running,
               workoutPausedAt == nil, restEndsAt == nil,
               let w = workout, w.id == review.wid,
               entryIndex == review.entry, setIndex == review.set,
@@ -1116,8 +1117,8 @@ final class SessionStore: NSObject, ObservableObject, WCSessionDelegate, UNUserN
         }
     }
 
-    /// The lifter said the count belongs to another supported exercise: log the same reps there,
-    /// at its next open straight set, never changing the workout on the phone.
+    /// The lifter said the count belongs to another supported exercise: log the same reps at its
+    /// next open straight set. The phone records that set; the exercise list does not change.
     func changeAutoExercise(to entry: Int, count: Int) {
         guard let review = repReview, let w = workout, w.entries.indices.contains(entry),
               ExerciseKind(catalogueID: w.entries[entry].id) != nil else { return }

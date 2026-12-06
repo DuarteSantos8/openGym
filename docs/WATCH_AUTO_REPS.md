@@ -1,8 +1,8 @@
 # Automatic reps on the Apple Watch
 
 openGym can count reps from wrist motion during four strength exercises. It is off by default and
-you review every count before it is logged. Manual logging, the watch screens and the sync paths
-are unchanged.
+you review every count before it is logged. Manual logging and the sync paths are unchanged; the
+set page adds an **Auto** mark, and a **Review** sheet opens when a set is counted.
 
 ## What it counts
 
@@ -34,8 +34,8 @@ Then:
    running; Apple Health stays a separate switch under **Settings -> Apple Watch -> Apple Health**.
 
 The set page shows a small **Auto** mark while the watch is listening. If the mark is not there,
-the set is not eligible, the setting is off, the Apple Health session is not running, or the watch
-is resting or paused.
+the set is not eligible, the setting is off, the Apple Health session is not running, the watch is
+resting or paused, or the watch could not read wrist motion (it says so once).
 
 ## Log a counted set
 

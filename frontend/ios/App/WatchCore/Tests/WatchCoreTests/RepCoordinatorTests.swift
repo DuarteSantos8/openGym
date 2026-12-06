@@ -131,7 +131,7 @@ final class RepCoordinatorTests: XCTestCase {
         XCTAssertEqual(c.phase, .manual)
 
         var new = RepContext(wid: "w2", entry: 0, set: 0, sid: "s2", exercise: .barbellCurl,
-                             entryName: "Barbell curl", enabled: true, eligible: true)
+                             entryName: "Barbell curl", enabled: true, eligible: true, stopped: false)
         _ = c.configure(new)
         XCTAssertFalse(c.stopped, "a new workout starts with the setting, not the old stop")
         XCTAssertEqual(c.phase, .idle)
@@ -141,7 +141,7 @@ final class RepCoordinatorTests: XCTestCase {
         // A relaunch: the coordinator is new, and the restored workout id reaches configure() after
         // the first refresh. A saved Stop auto must still hold, or an eligible set starts sensing.
         var c = RepCoordinator()
-        _ = c.configure(RepContext())
+        _ = c.configure(RepContext(stopped: false))
         XCTAssertFalse(c.stopped)
 
         let effects = c.configure(context(stopped: true))
