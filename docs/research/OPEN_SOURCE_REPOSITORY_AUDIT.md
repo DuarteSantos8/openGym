@@ -21,7 +21,7 @@ inventory ([OPENGYM_CURRENT_FEATURE_INVENTORY.md](OPENGYM_CURRENT_FEATURE_INVENT
 
 | Repository | Commit (date) | Licence | Stack | What is worth taking | Strategy |
 |---|---|---|---|---|---|
-| InlitX/GymMane | `363ff5e5` (2026-12-05) | GPL-3.0-only, 7(b) attribution term | Flutter | RPE ceiling on progression; Lyfta, StrongLifts, Flex, Garmin import formats | C |
+| InlitX/GymMane | `363ff5e5` (2026-12-05) | GPL-3.0-only, 7(b) attribution term | Flutter | RPE ceiling on progression; Flex and Garmin import formats | C |
 | LibreFitOrg/LibreFit | `9ed7d569` (2026-11-20) | GPL-3.0-or-later, added attribution and trademark terms | Kotlin | Nothing new beyond free-exercise-db fields | E |
 | warpirate/GetFitPro | `f349ae0d` (2026-07-12) | MIT | Kotlin | Nothing; hotlinks ExerciseDB GIFs from a "community mirror" | E |
 | wger-project/wger | `1aab3577` (2026-12-04) | AGPL-3.0; exercise data CC per record | Django | Per-record licence fields (TASL), variation groups, deletion log with `replaced_by`, per-week routine configs | B (ideas and field names) |
@@ -52,9 +52,12 @@ The closest competitor: Flutter, self-hostable, has an MCP server and even impor
   the cap (+0.001), the plan holds and returns `NextMove.tough`. openGym's `lib/progression.js`
   reads RIR for 1RM (`onerm.js`) but no policy holds a step back on effort. **Gap; C.**
 - **Verified: imports.** `lib/services/workout_import.dart` reads Lyfta, StrongLifts, Flex and
-  Garmin exports. openGym (`lib/import-apps.js`, `lib/import-csv.js`) reads FitNotes, Strong,
-  Hevy, GymMane, JEFIT, Fitbod, Liftosaur and Liftoff, not those four. **Gap; C** (a file
-  format is a fact; write the parser from sample files, not from GymMane's code).
+  Garmin exports. openGym already reads FitNotes, Strong, Hevy, GymMane, JEFIT, Fitbod,
+  Liftosaur and Liftoff. StrongLifts has a dedicated `parseStrongLifts` reader and dispatch in
+  `frontend/src/lib/import-apps.js`; Lyfta CSV is supported by loose header matching in
+  `frontend/src/lib/import-csv.js` when date, exercise and measurement columns are present.
+  **Gap; C:** Flex and Garmin only (a file format is a fact; write parsers from sample files,
+  not from GymMane's code). Existing StrongLifts and Lyfta support is not new implementation work.
 - **Catalogue.** `lib/catalog/exercise_catalog.dart` keys exercises by ExerciseDB v1 media ids
   (for example `EIeI8Vf`) and adds a `difficulty` field. Its art is from Workout Guide (bryllim)
   and Everkinetic, both CC BY-SA 4.0, and Open Exercise Art. Nothing to take: openGym has a
@@ -198,6 +201,6 @@ Carried to stage 3 (scoring):
 5. Movement pattern per exercise (data: flow-exercise-dataset, see the dataset audit).
 6. Hard-set rule and per-muscle shares for weekly sets (Ironvellum idea, C).
 7. Constraint-based plan generator (Ironvellum idea, C; large).
-8. Lyfta, StrongLifts, Flex and Garmin imports (formats, C).
+8. Flex and Garmin imports (formats, C); StrongLifts and Lyfta CSV already supported.
 9. Per-field licence and provenance records (wger idea, B).
 10. Random interval-session composer (SimpleHIIT idea, C; low value).
