@@ -52,6 +52,16 @@ Read this first when you resume. Before it: `AGENTS.md` (first-session checklist
 - Translations edited by rule on 2026-12-06 await native review: the WebDAV storage sentence (25 packs) and the
   two sentences that lost their mention of paired phones.
 
+**Production on 2026-12-06 (owner-approved; details and reverts in `docs/deployment/ROLLBACK.md`)**
+- The hosted API, MCP service and web app all run `main` at the merge of #197. The API still runs on Render:
+  this was an update in place, not the Railway cutover.
+- The production web build is now the Cloud edition and sign-in happens on the production domain. Checked
+  there with a throwaway account: sign-up, confirmation, consent, a save read back in a second browser,
+  sign-out, sign-in again, export and delete.
+- Vercel automatic domain assignment is off again: a merge to `main` builds but does not go live.
+- Not done: no `/data` backup was taken before the update; `/mcp` and the discovery documents are not routed
+  on the production domain; the owner's own sign-in on desktop and phone, and the Coach, were not checked.
+
 **Remaining, agent-executable:** nothing from this list. A new task needs the owner.
 
 **Remaining, owner-gated**
