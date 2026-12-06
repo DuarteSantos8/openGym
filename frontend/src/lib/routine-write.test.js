@@ -244,3 +244,190 @@ describe('bands on a slot (#1371)', () => {
     expect(r.routine.ex[2].bands).toBeUndefined()
   })
 })
+
+describe('backup exercises on a slot', () => {
+  test('create stores backup ids from names', () => {
+    const S = base()
+    const r = createRoutine(S, {
+      name: 'Backups',
+      exercises: [{ exercise: 'bench press', backups: ['squat', 'plank'] }],
+    })
+    expect(r.problems).toBeUndefined()
+    expect(r.routine.ex[0]).toMatchObject({ id: '0025', subs: ['0043', '0463'] })
+    expect(r.routine.ex[0].subCfg).toBeUndefined()
+  })
+
+  test('create stores a backup plan from an object', () => {
+    const S = base()
+    const r = createRoutine(S, {
+      name: 'Backups',
+      exercises: [{ exercise: 'bench press', backups: [{ exercise: 'squat', sets: 5, reps: 5, weight: 100, rest_sec: 120 }] }],
+    })
+    expect(r.problems).toBeUndefined()
+    expect(r.routine.ex[0].subs).toEqual(['0043'])
+    expect(r.routine.ex[0].subCfg['0043']).toMatchObject({ sets: 5, reps: 5, weight: 100, restSec: 120, mode: 'reps' })
+  })
+
+  test('create translates backup plan fields and strips plan-only keys', () => {
+    const S = {
+      ...base(),
+      bands: [{ id: 'b-red', name: 'Red', color: '#eb5757', kg: 10 }],
+    }
+    const r = createRoutine(S, {
+      name: 'Mixed',
+      unit: 'lb',
+      speed_unit: 'mph',
+      exercises: [{
+        exercise: 'bench press',
+        sets: 4,
+        reps: 6,
+        backups: [
+          {
+            exercise: 'squat', id: 'bad', subs: ['bad'], subCfg: {}, sg: 'A', sgName: 'bad', sgRest: 30, sgCircuit: true,
+            reps: 5, weight: 225, rest_sec: 120, note: 'paused',
+          },
+          { exercise: 'plank', seconds: 45 },
+          { exercise: 'treadmill', minutes: 10, speed: 3.5 },
+          { exercise: '0784', reps: 12, bands: ['red'] },
+        ],
+      }],
+    })
+    expect(r.problems).toBeUndefined()
+    const cfg = r.routine.ex[0].subCfg
+    expect(cfg['0043']).toMatchObject({ sets: 4, reps: 5, weight: 102.1, restSec: 120, note: 'paused', mode: 'reps' })
+    for (const key of ['id', 'subs', 'subCfg', 'sg', 'sgName', 'sgRest', 'sgCircuit']) {
+      expect(cfg['0043']).not.toHaveProperty(key)
+    }
+    expect(cfg['0463']).toMatchObject({ sets: 4, sec: 45, mode: 'time' })
+    expect(cfg['3666']).toMatchObject({ sets: 4, min: 10, speed: 5.63 })
+    expect(cfg['0784']).toMatchObject({ sets: 4, reps: 12, bands: ['b-red'] })
+  })
+
+  test('create stores a backup plan policy and rep range in the internal keys', () => {
+    const r = createRoutine(base(), {
+      name: 'Backups with a range',
+      exercises: [{
+        exercise: 'bench press',
+        sets: 4,
+        backups: [{ exercise: 'squat', reps: 12, reps_min: 8, policy: 'double' }],
+      }],
+    })
+    expect(r.problems).toBeUndefined()
+    expect(r.routine.ex[0].subCfg['0043']).toMatchObject({
+      sets: 4, reps: 12, repsMin: 8, prog: 'double', mode: 'reps',
+    })
+  })
+
+  test('create gives a backup plan the slot sets when the plan leaves sets out', () => {
+    const r = createRoutine(base(), {
+      name: 'Backups',
+      exercises: [{ exercise: 'bench press', sets: 4, backups: [{ exercise: 'squat', reps: 5, rest_sec: 90 }] }],
+    })
+    expect(r.problems).toBeUndefined()
+    expect(r.routine.ex[0].subCfg['0043']).toMatchObject({ sets: 4, reps: 5, restSec: 90 })
+    expect(r.routine.ex[0].subCfg['0043'].sets).toBeGreaterThan(0)
+  })
+
+  test('update keeps backups when the edit leaves them out', () => {
+    const S = base()
+    S.routines[0].ex[0].subs = ['0043', '0463']
+    S.routines[0].ex[0].subCfg = { '0043': { sets: 5, reps: 5, weight: 90, mode: 'reps' } }
+    const r = updateRoutine(S, 'r1', { exercises: [{ exercise: '0025', sets: 5 }, { exercise: '0025' }] })
+    expect(r.problems).toBeUndefined()
+    expect(r.routine.ex[0].subs).toEqual(['0043', '0463'])
+    expect(r.routine.ex[0].subCfg).toEqual({ '0043': { sets: 5, reps: 5, weight: 90, mode: 'reps' } })
+  })
+
+  test('update replaces the backup list and drops the old plans', () => {
+    const S = base()
+    S.routines[0].ex[0].subs = ['0043']
+    S.routines[0].ex[0].subCfg = { '0043': { sets: 5, reps: 5, weight: 90, mode: 'reps' } }
+    const r = updateRoutine(S, 'r1', { exercises: [{ exercise: '0025', backups: ['0294', '0463'] }, { exercise: '0025' }] })
+    expect(r.problems).toBeUndefined()
+    expect(r.routine.ex[0].subs).toEqual(['0294', '0463'])
+    expect(r.routine.ex[0].subCfg).toBeUndefined()
+  })
+
+  test('update clears backups with an empty list', () => {
+    const S = base()
+    S.routines[0].ex[0].subs = ['0043']
+    S.routines[0].ex[0].subCfg = { '0043': { sets: 5, reps: 5, mode: 'reps' } }
+    const r = updateRoutine(S, 'r1', { exercises: [{ exercise: '0025', backups: [] }, { exercise: '0025' }] })
+    expect(r.problems).toBeUndefined()
+    expect(r.routine.ex[0].subs).toBeUndefined()
+    expect(r.routine.ex[0].subCfg).toBeUndefined()
+  })
+
+  test('update add_exercises keeps the backups on the appended slot', () => {
+    const S = base()
+    const r = updateRoutine(S, 'r1', {
+      add_exercises: [{ exercise: 'bench press', backups: [{ exercise: 'squat', sets: 5, reps: 5, weight: 100, rest_sec: 120 }] }],
+    })
+    expect(r.problems).toBeUndefined()
+    expect(r.routine.ex).toHaveLength(3)
+    expect(r.routine.ex[2]).toMatchObject({ id: '0025', subs: ['0043'] })
+    expect(r.routine.ex[2].subCfg['0043']).toMatchObject({ sets: 5, reps: 5, weight: 100, restSec: 120, mode: 'reps' })
+  })
+
+  test('create rejects the slot exercise as its own backup', () => {
+    const r = createRoutine(base(), { name: 'Bad', exercises: [{ exercise: 'bench press', backups: ['0025'] }] })
+    expect(r.routine).toBeUndefined()
+    expect(r.problems[0]).toMatchObject({ field: 'exercises[0].backups[0]' })
+    expect(r.problems[0].problem).toMatch(/slot exercise/)
+  })
+
+  test('create rejects a backup that is already in the list', () => {
+    const r = createRoutine(base(), { name: 'Bad', exercises: [{ exercise: 'bench press', backups: ['squat', '0043'] }] })
+    expect(r.routine).toBeUndefined()
+    expect(r.problems[0]).toMatchObject({ field: 'exercises[0].backups[1]' })
+    expect(r.problems[0].problem).toMatch(/already/)
+  })
+
+  test('create rejects more than five backups', () => {
+    const backups = ['0043', '0463', '0294', '3666', '0047', '0027']
+    const r = createRoutine(base(), { name: 'Bad', exercises: [{ exercise: 'bench press', backups }] })
+    expect(r.routine).toBeUndefined()
+    expect(r.problems[0]).toMatchObject({ field: 'exercises[0].backups' })
+    expect(r.problems[0].problem).toMatch(/at most 5/)
+  })
+
+  test('create reports candidates for an unknown backup', () => {
+    const r = createRoutine(base(), { name: 'Bad', exercises: [{ exercise: 'bench press', backups: ['ez barbell spider curl'] }] })
+    expect(r.routine).toBeUndefined()
+    expect(r.problems[0]).toMatchObject({ field: 'exercises[0].backups[0].exercise', input: 'ez barbell spider curl' })
+    expect(r.problems[0].candidates.length).toBeGreaterThan(1)
+  })
+
+  test('create rejects invalid fields inside a backup plan and keeps S unchanged', () => {
+    const S = { ...base(), bands: [{ id: 'b-red', name: 'Red', color: '#eb5757', kg: 10 }] }
+    const before = JSON.stringify(S)
+    const r = createRoutine(S, {
+      name: 'Bad backups',
+      exercises: [{
+        exercise: 'bench press',
+        backups: [
+          { exercise: 'squat', reps: 999 },
+          { exercise: 'squat', minutes: 10 },
+          { exercise: '0784', bands: ['red'], weight: 40 },
+        ],
+      }],
+    })
+    expect(r.routine).toBeUndefined()
+    expect(JSON.stringify(S)).toBe(before)
+    expect(r.problems.map(p => p.field)).toEqual([
+      'exercises[0].backups[0].reps',
+      'exercises[0].backups[1].minutes',
+      'exercises[0].backups[2].weight',
+    ])
+  })
+
+  test('create strips nested backups from a backup plan object', () => {
+    const r = createRoutine(base(), {
+      name: 'Nested',
+      exercises: [{ exercise: 'bench press', backups: [{ exercise: 'squat', sets: 4, backups: ['bad-id'] }] }],
+    })
+    expect(r.problems).toBeUndefined()
+    const plan = r.routine.ex[0].subCfg['0043']
+    for (const key of ['subs', 'subCfg', 'backups']) expect(plan).not.toHaveProperty(key)
+  })
+})
