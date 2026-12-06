@@ -4416,5 +4416,8 @@ export const PT_BR_OVERRIDES = {
   "Fewest reps in reserve": "Mínimo de repetições em reserva",
   "Last time a set was RPE {0}, above your cap of {1}. Same target again.": "Da última vez uma série foi RPE {0}, acima do seu limite de {1}. A mesma meta de novo.",
   "Last time a set was RIR {0}, under your limit of {1}. Same target again.": "Da última vez uma série foi RIR {0}, abaixo do seu limite de {1}. A mesma meta de novo.",
+  "Count only hard sets": "Contar só séries pesadas",
+  "A set counts when rated near failure (3 reps in reserve or fewer, RPE 7 or more), taken to failure, or left unrated with 15 reps or fewer.": "Uma série conta quando foi avaliada perto da falha (3 repetições em reserva ou menos, RPE 7 ou mais), levada até a falha, ou ficou sem avaliação com 15 repetições ou menos.",
+  "Week of {0}, hard sets": "Semana de {0}, séries pesadas",
 }
 export default { ...pt, ...PT_BR_OVERRIDES }

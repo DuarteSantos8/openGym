@@ -5905,4 +5905,7 @@ export default {
   "Fewest reps in reserve": "最少保留次數",
   "Last time a set was RPE {0}, above your cap of {1}. Same target again.": "上次有一組 RPE {0}，高於你的上限 {1}。再用相同目標。",
   "Last time a set was RIR {0}, under your limit of {1}. Same target again.": "上次有一組 RIR {0}，低於你的下限 {1}。再用相同目標。",
+  "Count only hard sets": "只計算高強度組",
+  "A set counts when rated near failure (3 reps in reserve or fewer, RPE 7 or more), taken to failure, or left unrated with 15 reps or fewer.": "評分接近力竭（保留 3 次以內、RPE 7 以上）、做到力竭，或未評分且不超過 15 次的組才計入。",
+  "Week of {0}, hard sets": "{0} 那週，高強度組",
 }

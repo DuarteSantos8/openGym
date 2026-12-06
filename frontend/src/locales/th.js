@@ -5923,4 +5923,7 @@ export default {
   "Fewest reps in reserve": "จำนวนครั้งเหลือในถังน้อยสุด",
   "Last time a set was RPE {0}, above your cap of {1}. Same target again.": "ครั้งก่อนมีเซ็ตที่ RPE {0} เกินขีดจำกัด {1} ของคุณ ใช้เป้าหมายเดิมอีกครั้ง",
   "Last time a set was RIR {0}, under your limit of {1}. Same target again.": "ครั้งก่อนมีเซ็ตที่ RIR {0} ต่ำกว่าขีดจำกัด {1} ของคุณ ใช้เป้าหมายเดิมอีกครั้ง",
+  "Count only hard sets": "นับเฉพาะเซ็ตที่หนัก",
+  "A set counts when rated near failure (3 reps in reserve or fewer, RPE 7 or more), taken to failure, or left unrated with 15 reps or fewer.": "เซ็ตจะถูกนับเมื่อให้คะแนนใกล้หมดแรง (เหลือ 3 ครั้งหรือน้อยกว่า, RPE 7 ขึ้นไป) ทำจนหมดแรง หรือไม่ได้ให้คะแนนและมี 15 ครั้งหรือน้อยกว่า",
+  "Week of {0}, hard sets": "สัปดาห์ของ {0}, เซ็ตที่หนัก",
 }

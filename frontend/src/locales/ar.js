@@ -5967,4 +5967,7 @@ export default {
   "Fewest reps in reserve": "أقل عدد تكرارات احتياطية",
   "Last time a set was RPE {0}, above your cap of {1}. Same target again.": "في المرة السابقة كانت مجموعة بـ RPE {0}، فوق حدّك {1}. الهدف نفسه مرة أخرى.",
   "Last time a set was RIR {0}, under your limit of {1}. Same target again.": "في المرة السابقة كانت مجموعة بـ RIR {0}، تحت حدّك {1}. الهدف نفسه مرة أخرى.",
+  "Count only hard sets": "احسب المجموعات الشاقة فقط",
+  "A set counts when rated near failure (3 reps in reserve or fewer, RPE 7 or more), taken to failure, or left unrated with 15 reps or fewer.": "تُحسب المجموعة إذا قُيّمت قريبة من الفشل (3 تكرارات احتياطية أو أقل، RPE 7 أو أكثر)، أو أُديت حتى الفشل، أو تُركت بلا تقييم بـ 15 تكرارًا أو أقل.",
+  "Week of {0}, hard sets": "أسبوع {0}، المجموعات الشاقة",
 }

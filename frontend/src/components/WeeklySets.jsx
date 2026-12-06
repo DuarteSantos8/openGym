@@ -5,10 +5,10 @@ import { useStore } from '../store/useStore.js'
 import { useUI } from '../store/useUI.js'
 import { t } from '../lib/i18n.js'
 import { fmtNum, todayISO } from '../lib/format.js'
-import { weeklyMuscleSets, mostRoom, targetOf, withTarget, TARGET_MUSCLES, TARGET_MAX } from '../lib/muscle-targets.js'
+import { weeklyMuscleSets, mostRoom, targetOf, withTarget, hardSetsOnly, TARGET_MUSCLES, TARGET_MAX } from '../lib/muscle-targets.js'
 import { MUSCLE_NAME } from '../lib/muscles.js'
 import Icon from './Icon.jsx'
-import { Button, Stepper } from './ui.jsx'
+import { Button, Stepper, Row, Switch } from './ui.jsx'
 
 /** Home (Settings → Look & Home → Weekly sets on Home): the muscle with the most room this week. */
 export function WeeklySetsHomeLine({ S, onOpen }) {
@@ -36,6 +36,13 @@ function TargetsEditor() {
   return <>
     <h3>{t('Weekly sets per muscle')}</h3>
     <div className="muted small" style={{ marginBottom: 12 }}>{t('Starting points from hypertrophy research: below the low end is room for more, past the high end extra sets stop paying. Tweak them to fit you.')}</div>
+    {/* #771: count only the sets near failure against the ranges (muscle-targets.js hardSetsOnly). */}
+    <div className="sect-b" style={{ marginBottom: 12 }}>
+      <Row icon="gauge" iconTint="var(--purple)" title={t('Count only hard sets')}
+        subtitle={t('A set counts when rated near failure (3 reps in reserve or fewer, RPE 7 or more), taken to failure, or left unrated with 15 reps or fewer.')}>
+        <Switch checked={hardSetsOnly(S)} onChange={v => update(s => { s.hardSetsOnly = v })} />
+      </Row>
+    </div>
     {TARGET_MUSCLES.map(slug => {
       const [lo, hi] = targetOf(S, slug)
       return <div key={slug} className="wsets-edit">

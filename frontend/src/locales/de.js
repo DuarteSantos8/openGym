@@ -5932,4 +5932,7 @@ export default {
   "Fewest reps in reserve": "Wenigste Wiederholungen in Reserve",
   "Last time a set was RPE {0}, above your cap of {1}. Same target again.": "Letztes Mal hatte ein Satz RPE {0}, über deiner Grenze von {1}. Gleiches Ziel noch einmal.",
   "Last time a set was RIR {0}, under your limit of {1}. Same target again.": "Letztes Mal hatte ein Satz RIR {0}, unter deiner Grenze von {1}. Gleiches Ziel noch einmal.",
+  "Count only hard sets": "Nur harte Sätze zählen",
+  "A set counts when rated near failure (3 reps in reserve or fewer, RPE 7 or more), taken to failure, or left unrated with 15 reps or fewer.": "Ein Satz zählt, wenn er nah am Muskelversagen bewertet wurde (3 Wiederholungen in Reserve oder weniger, RPE 7 oder mehr), bis zum Versagen ging oder unbewertet höchstens 15 Wiederholungen hatte.",
+  "Week of {0}, hard sets": "Woche vom {0}, harte Sätze",
 }

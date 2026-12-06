@@ -5915,4 +5915,7 @@ export default {
   "Fewest reps in reserve": "Legkevesebb tartalék ismétlés",
   "Last time a set was RPE {0}, above your cap of {1}. Same target again.": "Legutóbb egy sorozat RPE {0} volt, a(z) {1} határod fölött. Ugyanaz a cél újra.",
   "Last time a set was RIR {0}, under your limit of {1}. Same target again.": "Legutóbb egy sorozat RIR {0} volt, a(z) {1} határod alatt. Ugyanaz a cél újra.",
+  "Count only hard sets": "Csak a nehéz sorozatok számítanak",
+  "A set counts when rated near failure (3 reps in reserve or fewer, RPE 7 or more), taken to failure, or left unrated with 15 reps or fewer.": "Egy sorozat akkor számít, ha bukáshoz közelinek értékelted (legfeljebb 3 tartalék ismétlés, RPE 7 vagy több), bukásig vitted, vagy értékelés nélkül legfeljebb 15 ismétlés volt.",
+  "Week of {0}, hard sets": "{0} hete, nehéz sorozatok",
 }

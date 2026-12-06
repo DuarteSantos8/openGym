@@ -5912,4 +5912,7 @@ export default {
   "Fewest reps in reserve": "सबसे कम रेप्स इन रिज़र्व",
   "Last time a set was RPE {0}, above your cap of {1}. Same target again.": "पिछली बार एक सेट RPE {0} था, आपकी सीमा {1} से ऊपर। फिर से वही लक्ष्य।",
   "Last time a set was RIR {0}, under your limit of {1}. Same target again.": "पिछली बार एक सेट RIR {0} था, आपकी सीमा {1} से नीचे। फिर से वही लक्ष्य।",
+  "Count only hard sets": "सिर्फ़ कठिन सेट गिनें",
+  "A set counts when rated near failure (3 reps in reserve or fewer, RPE 7 or more), taken to failure, or left unrated with 15 reps or fewer.": "एक सेट तब गिना जाता है जब उसे फ़ेलियर के पास रेट किया गया हो (3 या कम रेप्स इन रिज़र्व, RPE 7 या ज़्यादा), फ़ेलियर तक किया गया हो, या बिना रेटिंग के 15 या कम रेप्स का हो।",
+  "Week of {0}, hard sets": "{0} का सप्ताह, कठिन सेट",
 }

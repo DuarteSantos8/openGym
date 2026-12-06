@@ -5916,4 +5916,7 @@ export default {
   "Fewest reps in reserve": "Минимум повторений в запасе",
   "Last time a set was RPE {0}, above your cap of {1}. Same target again.": "В прошлый раз подход был RPE {0}, выше вашего предела {1}. Та же цель ещё раз.",
   "Last time a set was RIR {0}, under your limit of {1}. Same target again.": "В прошлый раз подход был RIR {0}, ниже вашего предела {1}. Та же цель ещё раз.",
+  "Count only hard sets": "Считать только тяжёлые подходы",
+  "A set counts when rated near failure (3 reps in reserve or fewer, RPE 7 or more), taken to failure, or left unrated with 15 reps or fewer.": "Подход считается, если оценён близко к отказу (3 повторения в запасе или меньше, RPE 7 и выше), выполнен до отказа или без оценки содержит не больше 15 повторений.",
+  "Week of {0}, hard sets": "Неделя с {0}, тяжёлые подходы",
 }

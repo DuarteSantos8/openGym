@@ -5909,4 +5909,7 @@ export default {
   "Fewest reps in reserve": "Найменше повторень у запасі",
   "Last time a set was RPE {0}, above your cap of {1}. Same target again.": "Минулого разу підхід мав RPE {0}, вище вашої межі {1}. Та сама ціль ще раз.",
   "Last time a set was RIR {0}, under your limit of {1}. Same target again.": "Минулого разу підхід мав RIR {0}, нижче вашої межі {1}. Та сама ціль ще раз.",
+  "Count only hard sets": "Рахувати лише важкі підходи",
+  "A set counts when rated near failure (3 reps in reserve or fewer, RPE 7 or more), taken to failure, or left unrated with 15 reps or fewer.": "Підхід рахується, якщо оцінений близько до відмови (3 повторення в запасі або менше, RPE 7 і вище), виконаний до відмови або без оцінки має не більше 15 повторень.",
+  "Week of {0}, hard sets": "Тиждень з {0}, важкі підходи",
 }

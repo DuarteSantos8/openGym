@@ -5903,4 +5903,7 @@ export default {
   "Fewest reps in reserve": "Mažiausiai pakartojimų atsargoje",
   "Last time a set was RPE {0}, above your cap of {1}. Same target again.": "Praėjusį kartą priėjimas buvo RPE {0}, virš tavo ribos {1}. Vėl tas pats tikslas.",
   "Last time a set was RIR {0}, under your limit of {1}. Same target again.": "Praėjusį kartą priėjimas buvo RIR {0}, žemiau tavo ribos {1}. Vėl tas pats tikslas.",
+  "Count only hard sets": "Skaičiuoti tik sunkius priėjimus",
+  "A set counts when rated near failure (3 reps in reserve or fewer, RPE 7 or more), taken to failure, or left unrated with 15 reps or fewer.": "Priėjimas skaičiuojamas, jei įvertintas arti nesėkmės (3 ar mažiau pakartojimų atsargoje, RPE 7 ar daugiau), atliktas iki nesėkmės arba neįvertintas su 15 ar mažiau pakartojimų.",
+  "Week of {0}, hard sets": "{0} savaitė, sunkūs priėjimai",
 }

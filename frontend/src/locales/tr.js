@@ -5912,4 +5912,7 @@ export default {
   "Fewest reps in reserve": "En az yedek tekrar",
   "Last time a set was RPE {0}, above your cap of {1}. Same target again.": "Geçen sefer bir set RPE {0} idi, {1} sınırının üstünde. Yine aynı hedef.",
   "Last time a set was RIR {0}, under your limit of {1}. Same target again.": "Geçen sefer bir set RIR {0} idi, {1} sınırının altında. Yine aynı hedef.",
+  "Count only hard sets": "Yalnızca zor setleri say",
+  "A set counts when rated near failure (3 reps in reserve or fewer, RPE 7 or more), taken to failure, or left unrated with 15 reps or fewer.": "Bir set, tükenişe yakın değerlendirildiyse (3 veya daha az yedek tekrar, RPE 7 veya üstü), tükenişe kadar yapıldıysa ya da değerlendirilmeden 15 veya daha az tekrarla yapıldıysa sayılır.",
+  "Week of {0}, hard sets": "{0} haftası, zor setler",
 }

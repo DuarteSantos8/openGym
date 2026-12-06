@@ -5991,4 +5991,7 @@ export default {
   "Fewest reps in reserve": "সর্বনিম্ন রিপস ইন রিজার্ভ",
   "Last time a set was RPE {0}, above your cap of {1}. Same target again.": "গতবার একটি সেট ছিল RPE {0}, আপনার সীমা {1}-এর উপরে। আবার একই লক্ষ্য।",
   "Last time a set was RIR {0}, under your limit of {1}. Same target again.": "গতবার একটি সেট ছিল RIR {0}, আপনার সীমা {1}-এর নিচে। আবার একই লক্ষ্য।",
+  "Count only hard sets": "শুধু কঠিন সেট গুনুন",
+  "A set counts when rated near failure (3 reps in reserve or fewer, RPE 7 or more), taken to failure, or left unrated with 15 reps or fewer.": "একটি সেট গোনা হয় যদি ব্যর্থতার কাছাকাছি রেট করা হয় (3 বা কম রিপস ইন রিজার্ভ, RPE 7 বা বেশি), ব্যর্থতা পর্যন্ত করা হয়, অথবা রেটিং ছাড়া 15 বা কম রিপের হয়।",
+  "Week of {0}, hard sets": "{0} সপ্তাহ, কঠিন সেট",
 }

@@ -30,7 +30,7 @@ import { offeredMonth, monthLabel } from '../lib/month-story.js'
 import { streakInfo } from '../lib/streak.js'
 import { reportSheet } from '../components/ReportSheet.jsx'
 import { muscleTargetsSheet } from '../components/WeeklySets.jsx'
-import { TARGET_MUSCLES, targetOf, statusOf } from '../lib/muscle-targets.js'
+import { TARGET_MUSCLES, targetOf, statusOf, hardSetsOnly } from '../lib/muscle-targets.js'
 import { BarRow, StackBar, ChartLegend } from '../components/StatBars.jsx'
 import { StrengthLevelsCard } from '../components/StrengthLevel.jsx'
 import BodyMap, { BodyMapLegend } from '../components/BodyMap.jsx'
@@ -46,7 +46,7 @@ import { perSetSessions, perSetLines, dropOffSet } from '../lib/per-set.js'
 import { relativeSeries } from '../lib/relative-strength.js'
 import {
   hasEffort, hasEstimableEffort, displayScale, scaleName, toScale, avgRir, effortSummary, effortWeeks,
-  effortHistogram, isHardSet, HARD_RIR, rirOf
+  effortHistogram, isHardSet, countsAsHardSet, HARD_RIR, rirOf
 } from '../lib/effort.js'
 import { anchorsByWorkout, resolveSetRir } from '../lib/recovery.js'
 import { Button, Segmented, SelectRow, Row, MenuButton } from '../components/ui.jsx'
@@ -278,7 +278,10 @@ function MusclesCard({ S, planFocus = false }) {
   // none the hard view would just be empty and read as "you trained nothing".
   const rated = inWin.some(w => (w.entries || []).some(e => (e.sets || []).some(s => s.done && isHardSet(s))))
   const on = !planned && !weekly && hard && rated
-  const done = loadOfWorkouts(inWin, on ? isHardSet : null)
+  // The week against its target ranges follows Settings → Weekly sets per muscle → Count only hard
+  // sets (#771), the same count the Home line and the ranges sheet use (muscle-targets.js).
+  const weekHard = !planned && weekly && hardSetsOnly(S)
+  const done = loadOfWorkouts(inWin, on ? isHardSet : weekHard ? countsAsHardSet : null)
   const plan = loadOfWeeklyPlan(S)
   const hasPlan = Object.values(plan).some(v => v > 0)
   const weeks = weekly ? 1 : weeksIn(win, inWin, now)
@@ -330,7 +333,7 @@ function MusclesCard({ S, planFocus = false }) {
         : weekly
           ? <div className="mus-week">
             <button className="iconbtn sm" aria-label={t('Previous week')} onClick={() => { setWeekOffset(offset => offset - 1); reset() }}><Icon name="chevronLeft" /></button>
-            <span className="small">{t('Week of {0}', fmtDate(selectedWeek))}</span>
+            <span className="small">{weekHard ? t('Week of {0}, hard sets', fmtDate(selectedWeek)) : t('Week of {0}', fmtDate(selectedWeek))}</span>
             <button className="iconbtn sm" aria-label={t('Next week')} disabled={weekOffset === 0}
               onClick={() => { setWeekOffset(offset => Math.min(0, offset + 1)); reset() }}><Icon name="chevronRight" /></button>
           </div>
@@ -362,7 +365,7 @@ function MusclesCard({ S, planFocus = false }) {
         {/* Folded to one line with its count, the chips a tap away; a chip opens the exercises
             for that muscle (#553). A muscle on a row above is not repeated here. */}
         <button type="button" className="mus-miss" aria-expanded={missOpen} onClick={() => setMissOpen(o => !o)}>
-          <span>{on ? t('No hard sets in this period') : t('Not trained in this period')}</span>
+          <span>{on || weekHard ? t('No hard sets in this period') : t('Not trained in this period')}</span>
           <span className="mus-miss-n">{missed.length}</span>
           <Icon name={missOpen ? 'chevronUp' : 'chevronDown'} className="chev" />
         </button>

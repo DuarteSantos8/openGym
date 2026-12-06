@@ -5877,4 +5877,7 @@ export default {
   "Fewest reps in reserve": "Repetisi cadangan paling sedikit",
   "Last time a set was RPE {0}, above your cap of {1}. Same target again.": "Terakhir kali satu set RPE {0}, di atas batasmu {1}. Target yang sama lagi.",
   "Last time a set was RIR {0}, under your limit of {1}. Same target again.": "Terakhir kali satu set RIR {0}, di bawah batasmu {1}. Target yang sama lagi.",
+  "Count only hard sets": "Hitung set berat saja",
+  "A set counts when rated near failure (3 reps in reserve or fewer, RPE 7 or more), taken to failure, or left unrated with 15 reps or fewer.": "Satu set dihitung jika dinilai mendekati gagal (3 repetisi cadangan atau kurang, RPE 7 atau lebih), dilakukan sampai gagal, atau tanpa nilai dengan 15 repetisi atau kurang.",
+  "Week of {0}, hard sets": "Minggu {0}, set berat",
 };

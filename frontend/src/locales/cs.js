@@ -5878,4 +5878,7 @@ export default {
   "Fewest reps in reserve": "Nejméně opakování v rezervě",
   "Last time a set was RPE {0}, above your cap of {1}. Same target again.": "Minule měla série RPE {0}, nad tvým limitem {1}. Znovu stejný cíl.",
   "Last time a set was RIR {0}, under your limit of {1}. Same target again.": "Minule měla série RIR {0}, pod tvým limitem {1}. Znovu stejný cíl.",
+  "Count only hard sets": "Počítat jen těžké série",
+  "A set counts when rated near failure (3 reps in reserve or fewer, RPE 7 or more), taken to failure, or left unrated with 15 reps or fewer.": "Série se počítá, když je hodnocena blízko selhání (3 opakování v rezervě nebo méně, RPE 7 a víc), dovedená do selhání, nebo nehodnocená s nejvýš 15 opakováními.",
+  "Week of {0}, hard sets": "Týden od {0}, těžké série",
 }

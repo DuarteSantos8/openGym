@@ -5922,4 +5922,7 @@ export default {
   "Fewest reps in reserve": "Minimo di ripetizioni in riserva",
   "Last time a set was RPE {0}, above your cap of {1}. Same target again.": "L’ultima volta una serie era RPE {0}, sopra il tuo limite di {1}. Stesso obiettivo.",
   "Last time a set was RIR {0}, under your limit of {1}. Same target again.": "L’ultima volta una serie era RIR {0}, sotto il tuo limite di {1}. Stesso obiettivo.",
+  "Count only hard sets": "Conta solo le serie dure",
+  "A set counts when rated near failure (3 reps in reserve or fewer, RPE 7 or more), taken to failure, or left unrated with 15 reps or fewer.": "Una serie conta se valutata vicino al cedimento (3 ripetizioni in riserva o meno, RPE 7 o più), portata a cedimento, o non valutata con 15 ripetizioni o meno.",
+  "Week of {0}, hard sets": "Settimana del {0}, serie dure",
 }

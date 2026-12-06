@@ -5878,4 +5878,7 @@ export default {
   "Fewest reps in reserve": "کمترین تکرار ذخیره",
   "Last time a set was RPE {0}, above your cap of {1}. Same target again.": "دفعهٔ قبل یک ست RPE {0} بود، بالاتر از سقف {1}. دوباره همان هدف.",
   "Last time a set was RIR {0}, under your limit of {1}. Same target again.": "دفعهٔ قبل یک ست RIR {0} بود، کمتر از حد {1}. دوباره همان هدف.",
+  "Count only hard sets": "فقط ست‌های سخت شمرده شوند",
+  "A set counts when rated near failure (3 reps in reserve or fewer, RPE 7 or more), taken to failure, or left unrated with 15 reps or fewer.": "یک ست شمرده می‌شود اگر نزدیک به ناتوانی امتیاز گرفته باشد (3 تکرار ذخیره یا کمتر، RPE 7 یا بیشتر)، تا ناتوانی رفته باشد، یا بی‌امتیاز با 15 تکرار یا کمتر باشد.",
+  "Week of {0}, hard sets": "هفتهٔ {0}، ست‌های سخت",
 }

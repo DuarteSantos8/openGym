@@ -5912,4 +5912,7 @@ export default {
   "Fewest reps in reserve": "최소 RIR",
   "Last time a set was RPE {0}, above your cap of {1}. Same target again.": "지난번 한 세트가 RPE {0}로 한도 {1}보다 높았습니다. 같은 목표로 다시.",
   "Last time a set was RIR {0}, under your limit of {1}. Same target again.": "지난번 한 세트가 RIR {0}로 한도 {1}보다 낮았습니다. 같은 목표로 다시.",
+  "Count only hard sets": "힘든 세트만 세기",
+  "A set counts when rated near failure (3 reps in reserve or fewer, RPE 7 or more), taken to failure, or left unrated with 15 reps or fewer.": "실패에 가깝게 기록된 세트(RIR 3 이하, RPE 7 이상), 실패까지 한 세트, 또는 기록 없이 15회 이하인 세트를 셉니다.",
+  "Week of {0}, hard sets": "{0} 주, 힘든 세트",
 }

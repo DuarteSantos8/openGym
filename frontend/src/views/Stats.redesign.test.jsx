@@ -135,6 +135,17 @@ describe('Stats redesign: Muscles', () => {
     expect(rowOf('forearm').querySelector('.sbar-v').textContent).toBe('2')
   })
 
+  it('counts only hard sets against the ranges when the profile asks (#771)', () => {
+    // 8 chest sets: 5 unrated sets of 8, 3 easy sets of 20. Off counts 8, on counts 5.
+    const week = { ...done('2026-09-30', 'chest', 8) }
+    week.entries = [{ ...week.entries[0], sets: [...Array(5).fill({ done: true, r: 8 }), ...Array(3).fill({ done: true, r: 20 })] }]
+    mount(small({ workouts: [week] }))
+    expect(rowOf('chest').querySelector('.sbar-v').textContent).toBe('8 / 10–20')
+    mount(small({ workouts: [week], hardSetsOnly: true }))
+    expect(rowOf('chest').querySelector('.sbar-v').textContent).toBe('5 / 10–20')
+    expect(muscles().querySelector('.mus-week').textContent).toMatch(/hard sets/)
+  })
+
   it('colours a fill by where it sits against the range, by class, never inline', () => {
     mount(small({ workouts: [done('2026-09-30', 'chest', 14), done('2026-09-30', 'biceps', 30)] }))
     expect(rowOf('chest').classList.contains('in')).toBe(true)

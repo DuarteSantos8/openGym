@@ -5878,4 +5878,7 @@ export default {
   "Fewest reps in reserve": "Số rep dự trữ ít nhất",
   "Last time a set was RPE {0}, above your cap of {1}. Same target again.": "Lần trước có một hiệp RPE {0}, cao hơn giới hạn {1}. Giữ mục tiêu cũ.",
   "Last time a set was RIR {0}, under your limit of {1}. Same target again.": "Lần trước có một hiệp RIR {0}, thấp hơn giới hạn {1}. Giữ mục tiêu cũ.",
+  "Count only hard sets": "Chỉ tính hiệp nặng",
+  "A set counts when rated near failure (3 reps in reserve or fewer, RPE 7 or more), taken to failure, or left unrated with 15 reps or fewer.": "Một hiệp được tính khi chấm gần thất bại (dư 3 rep trở xuống, RPE 7 trở lên), tập đến thất bại, hoặc không chấm với 15 rep trở xuống.",
+  "Week of {0}, hard sets": "Tuần {0}, hiệp nặng",
 };

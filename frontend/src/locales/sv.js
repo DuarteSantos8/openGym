@@ -5959,4 +5959,7 @@ export default {
   "Fewest reps in reserve": "Minst antal reps i reserv",
   "Last time a set was RPE {0}, above your cap of {1}. Same target again.": "Förra gången var ett set RPE {0}, över din gräns på {1}. Samma mål igen.",
   "Last time a set was RIR {0}, under your limit of {1}. Same target again.": "Förra gången var ett set RIR {0}, under din gräns på {1}. Samma mål igen.",
+  "Count only hard sets": "Räkna bara tunga set",
+  "A set counts when rated near failure (3 reps in reserve or fewer, RPE 7 or more), taken to failure, or left unrated with 15 reps or fewer.": "Ett set räknas när det skattats nära failure (3 reps i reserv eller färre, RPE 7 eller mer), tagits till failure, eller lämnats oskattat med 15 reps eller färre.",
+  "Week of {0}, hard sets": "Veckan från {0}, tunga set",
 }

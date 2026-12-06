@@ -44,6 +44,22 @@ describe('weekly sets per muscle', () => {
     expect(useStore.getState().S.muscleTargets).toBeUndefined()
   })
 
+  it('the sheet switches the count to hard sets for the profile, and back', () => {
+    // Twelve bench sets this week, half of them easy by their rating.
+    const sets = Array.from({ length: 12 }, (_, i) => ({ w: 60, r: 8, done: true, rir: i % 2 ? 5 : 1 }))
+    useStore.setState(s => ({ S: { ...s.S, workouts: [{ ...bench(12), entries: [{ id: BENCH, sets }] }] } }))
+    muscleTargetsSheet()
+    const host = render(useUI.getState().sheets.at(-1).render(() => {}))
+    const toggle = host.querySelector('[aria-label="Count only hard sets"]')
+    expect(toggle.getAttribute('aria-checked')).toBe('false')
+    act(() => toggle.click())
+    expect(useStore.getState().S.hardSetsOnly).toBe(true)
+    const home = render(<WeeklySetsHomeLine S={useStore.getState().S} onOpen={() => {}} />)
+    expect(home.textContent).toMatch(/^Most room this week: /)
+    act(() => toggle.click())
+    expect(useStore.getState().S.hardSetsOnly).toBe(false)
+  })
+
   it('the sheet keeps both steppers together', () => {
     muscleTargetsSheet()
     const sheet = render(useUI.getState().sheets.at(-1).render(() => {}))

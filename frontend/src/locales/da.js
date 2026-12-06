@@ -5852,4 +5852,7 @@ export default {
   "Fewest reps in reserve": "Færrest reps i reserve",
   "Last time a set was RPE {0}, above your cap of {1}. Same target again.": "Sidst var et sæt RPE {0}, over din grænse på {1}. Samme mål igen.",
   "Last time a set was RIR {0}, under your limit of {1}. Same target again.": "Sidst var et sæt RIR {0}, under din grænse på {1}. Samme mål igen.",
+  "Count only hard sets": "Tæl kun hårde sæt",
+  "A set counts when rated near failure (3 reps in reserve or fewer, RPE 7 or more), taken to failure, or left unrated with 15 reps or fewer.": "Et sæt tæller, når det er vurderet tæt på failure (3 reps i reserve eller færre, RPE 7 eller mere), taget til failure eller uden vurdering med 15 reps eller færre.",
+  "Week of {0}, hard sets": "Ugen fra {0}, hårde sæt",
 }
