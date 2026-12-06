@@ -35,9 +35,10 @@ that" path.
 | Sync | `frontend/src/lib/sync-merge.js`, `api/sync-stamps.js` | Field-by-field merge behind the 409 retry; per-key stamps for settings |
 | Watch settings | `frontend/src/lib/watch-settings.js` | Per-phone watch prefs in `gym_watch_v1`, sent as `settings` in every snapshot |
 
-The important finding: **there is no CoreMotion code in the app today.** `Watch/Motion.swift` is
-SwiftUI animation (fades and the 3-2-1 ring), not the motion sensor. A new sensor layer is
-therefore additive, not a change to an existing one.
+The important finding: **there was no CoreMotion code in the app before this feature.**
+`Watch/Motion.swift` is SwiftUI animation (fades and the 3-2-1 ring), not the motion sensor.
+`Watch/RepSensor.swift` is now the only CoreMotion code, so the sensor layer is additive, not a
+change to an existing one.
 
 The second finding: **there is already exactly one workout session.** `WorkoutManager` owns it
 on the watch; `PhoneWorkoutPlugin.swift` owns the iPhone's session and the two are mutually
@@ -298,11 +299,11 @@ numbers are provisional and are not a claim about accuracy.
 - **Rest starts after the set is confirmed**, not at the last rep. That keeps a discarded set
   from starting a rest nobody earned. The cost is a few seconds of delay; the review is quick.
 
-Detection runs only on a **straight work set**: `phase` is work, there is no `warmup` flag, `type`
-is not `dropset` or `restpause`, there is no `cluster`, there are no `sides`, and (in v1) the
-entry is not part of a superset `group`. Warm-ups, drop sets, rest-pause and cluster sets,
-per-side sets and supersets stay manual. A drop set's sub-sets would otherwise be one set, and a
-warm-up would otherwise count as work.
+Detection runs only on a **straight work set**: `entry.mode` is `reps`, the row has a `sid`, there
+is no `warmup` flag, `kind` is nil (not a drop set or rest pause), there is no `cluster`, there are
+no `sides` or `sideUp`, and (in v1) the entry is not part of a superset `group`. Warm-ups, drop
+sets, rest-pause and cluster sets, per-side sets and supersets stay manual. A drop set's sub-sets
+would otherwise be one set, and a warm-up would otherwise count as work.
 
 The state machine, including every input the first implementation must handle:
 

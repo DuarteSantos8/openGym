@@ -36,7 +36,8 @@ Then:
 
 The set page shows a small **Auto** mark while the watch is listening. If the mark is not there,
 the set is not eligible, the setting is off, the Apple Health session is not running, the watch is
-resting or paused, or the watch could not read wrist motion (it says so once).
+resting or paused, **Stop auto** was tapped for this workout, or the watch could not read wrist
+motion (it says so once).
 
 ## Log a counted set
 
@@ -56,8 +57,9 @@ motion check is.
 
 If the watch detects no reps, tapping **Done** logs the number on the screen and moves on, so type
 the count with the keypad first. A set already logged can still be corrected: on the rest screen,
-tap **‹** to open the set just logged, change the number and tap **Save**. If one stray rep does
-not become a set, it is forgotten after four seconds. If the motion looks like a different
+tap **‹** to open the set just logged, change the number and tap **Save**. With no rest, the set
+page's **‹** opens a logged set in the exercise on screen. If one stray rep does not become a set,
+it is forgotten after four seconds. If the motion looks like a different
 supported exercise for three reps, the watch asks **Still training?** and offers
 **Keep going** or **Stop auto**. It never switches the exercise by itself.
 
