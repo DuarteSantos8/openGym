@@ -17,6 +17,7 @@
  * Pure, so the tests can feed it documents. docs/CALENDAR.md is the reference. */
 import { effectiveRoutineId, queueLiveOn } from '../queue.js';
 import { libraryName } from '../coach/core/library.js';
+import { routineEmoji } from '../push-messages.js';
 import { workoutTime } from './events.js';
 
 export const PAST_DAYS = 7;
@@ -147,11 +148,12 @@ export function buildIcs(S, { uid = 'u', now = Date.now(), tz = S?.reminder?.tz,
       if (!r) continue;
       if (!planNames.has(r)) planNames.set(r, list(r.ex).slice(0, 40).map(e => exerciseName(e.id)));
       const exNames = planNames.get(r);
+      const icon = r.emoji ? routineEmoji(String(r.emoji).slice(0, ICON_MAX)).slice(0, ICON_MAX) : '';
       event([
         'UID:' + icsText(`plan-${iso}-${String(id).slice(0, 60)}-${uid}@opengym`),
         'DTSTAMP:' + stamp(now),
         'DTSTART;VALUE=DATE:' + dateValue(iso), 'DTEND;VALUE=DATE:' + dateValue(addDays(iso, 1)),
-        'SUMMARY:' + icsText([r.emoji && String(r.emoji).slice(0, ICON_MAX), String(r.name || 'Workout').slice(0, NAME_MAX)].filter(Boolean).join(' ')),
+        'SUMMARY:' + icsText([icon, String(r.name || 'Workout').slice(0, NAME_MAX)].filter(Boolean).join(' ')),
         ...(exNames.length ? ['DESCRIPTION:' + icsText(exNames.join('\n'))] : []),
         'CATEGORIES:openGym,Plan', 'TRANSP:TRANSPARENT',
       ]);
