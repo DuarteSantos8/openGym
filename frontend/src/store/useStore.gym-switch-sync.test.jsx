@@ -105,3 +105,34 @@ it('a switch made on a device whose clock runs behind still keeps the other devi
   expect(merged.dumbbells.kg.weights).toEqual([10, 20, 30, 40])
   expect(gym(merged, 'big').dumbbells.kg.weights).toEqual([10, 20, 30, 40])
 })
+
+it('a backup merged in keeps the list it put back when another device, which still holds the edit, synced first', () => {
+  let backup = syncGymInventory({
+    ...clone(DEF), unit: 'kg', _ts: 100,
+    dumbbells: { kg: { weights: [5, 10, 15, 20], _ts: 51 } },
+    equipProfiles: [
+      { id: 'home', name: 'Home gym', equipment: ['dumbbell'], accV: 2, _ts: 10 },
+      { id: 'big', name: 'Big gym', equipment: ['dumbbell'], accV: 2, _ts: 11 },
+    ],
+    activeEquipId: 'home',
+  }, null, 1000)
+  backup._ts = stampChange(null, backup, 1000)
+  backup = change(backup, s => { switchGym(s, 'big', 2000) }, 2000)
+  // The backup is taken with 10, 20, 30 at Big gym; a 40 is added after it and synced.
+  backup = change(backup, s => { s.dumbbells = withDumbbells(s, [10, 20, 30], 2001) }, 2001)
+  const server = change(backup, s => { s.dumbbells = withDumbbells(s, [10, 20, 30, 40], 3001) }, 3001)
+  for (const mergeWith of [{ state: { ...clone(server), _rev: 7 }, rev: 7 }, { device: true }]) {
+    localStorage.setItem('gym_sync', JSON.stringify({ rev: 7, ts: server._ts }))
+    useStore.setState({ S: clone(server), user: mergeWith.device ? null : USER, ready: true, sync: { ...fresh } })
+    api.mockResolvedValue({ ok: true, rev: 8 })
+    useStore.getState().importBackup(clone(backup), { mergeWith })
+    const R = useStore.getState().S
+    expect(R.dumbbells.kg.weights).toEqual([10, 20, 30])
+    // The other device changed something else and pushed first: the merge keeps what was put back.
+    const other = change(server, s => { s.restSec = (s.restSec || 60) + 1 }, R._ts + 10)
+    for (const merged of [mergeStates(R, other), mergeStates(other, R)]) {
+      expect(merged.dumbbells.kg.weights).toEqual([10, 20, 30])
+      expect(gym(merged, 'big').dumbbells.kg.weights).toEqual([10, 20, 30])
+    }
+  }
+})

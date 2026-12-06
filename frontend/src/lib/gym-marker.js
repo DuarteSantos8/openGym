@@ -167,6 +167,48 @@ export function markRestored(S, now) {
 }
 
 /**
+ * After a backup was merged in ("Merge them in", store importBackup): the merge keeps the backup's
+ * equipment with the stamps it was saved under, older than any edit made since, so the next merge
+ * with a copy that holds such an edit took it back out. What the backup put back is edited now:
+ * an entry of a gym's list, or a gym's bars, that one of `others` (this device's copy and the
+ * server's, as they were) held differently or not at all, and the same of the working copy, which
+ * goes with the list of the gym in use. What the backup left as it was keeps its time. Mutates `S`.
+ */
+export function markPutBack(S, others, now) {
+  const was = list(others).filter(Boolean)
+  const stamped = e => isMap(e) && e._ts != null
+  const put = (e, gym) => ({ ...clone(bare(e)), _ts: now, _l: [now, now, gym] })
+  for (const p of list(S?.equipProfiles)) {
+    if (!p || p.id == null) continue
+    const old = was.map(o => list(o.equipProfiles).find(q => q && q.id === p.id)).filter(Boolean)
+    if (!old.length) continue
+    const f = { ...(isMap(p._f) ? p._f : {}) }
+    let moved = false
+    for (const k of MARKED) {
+      if (!isMap(p[k])) continue
+      for (const [key, e] of Object.entries(p[k])) {
+        if (!stamped(e) || !old.some(q => isMap(q[k]) && !sameContent(q[k][key], e))) continue
+        p[k][key] = put(e, p.id); f[k] = now; moved = true
+      }
+    }
+    if ('barDefaults' in p && old.some(q => 'barDefaults' in q && !sameBars(q.barDefaults, p.barDefaults))) { f.barDefaults = f.barsAt = now; p.barsAt = [now, now]; moved = true }
+    if (moved) { p._f = f; p._ts = Math.max(Number(p._ts) || 0, now) }
+  }
+  const g = S?.invGym != null ? S.invGym : S?.activeEquipId
+  const own = g != null && list(S.equipProfiles).find(p => p && p.id === g)
+  if (g != null) for (const k of MARKED) {
+    if (!isMap(S[k])) continue
+    for (const [key, e] of Object.entries(S[k])) {
+      if (!stamped(e)) continue
+      const mine = own && isMap(own[k]) ? own[k][key] : undefined
+      if (stamped(mine) && sameContent(mine, e)) { if (stampOf(mine) === now) S[k][key] = clone(mine) }
+      else if (was.some(o => isMap(o[k]) && !sameContent(o[k][key], e))) S[k][key] = put(e, g)
+    }
+  }
+  return S
+}
+
+/**
  * After two copies merged into `out` (sync-merge.js mergeStates): a gym's list is one field of its
  * profile and came whole from the copy that wrote the field last, which a switch does too, and the
  * first change after the update (it gives every gym the lists in use). Entry by entry, where both

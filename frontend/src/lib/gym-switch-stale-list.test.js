@@ -7,7 +7,7 @@
 import { describe, expect, it } from 'vitest'
 import { DEF } from '../store/useStore.js'
 import { syncGymInventory, switchGym, copyInventory } from './gym-inventory.js'
-import { marked, known, foreign, editedAt, under, seeded, adopted, mergeGymLists, markRestored, barsOf, gymBarsSaid, gymBarsAt } from './gym-marker.js'
+import { marked, known, foreign, editedAt, under, seeded, adopted, mergeGymLists, markRestored, markPutBack, barsOf, gymBarsSaid, gymBarsAt } from './gym-marker.js'
 import { mergeStates, stampChange, stampRestore, stampReplace, highestStamp, keepReset } from './sync-merge.js'
 
 const clone = o => JSON.parse(JSON.stringify(o))
@@ -598,6 +598,127 @@ describe('a restore that replaces', () => {
     expect(S.stackWeights.m2).toEqual({ weights: [2], _ts: 9 })
     expect(S.equipProfiles[0].stackWeights.m1).toEqual({ weights: [1], _ts: 50, _l: [50, 50, 'home'] })
     expect(S.equipProfiles[0].plates.kg).toEqual({ 20: 1, _ts: 7 })
+  })
+})
+
+// importBackup's "Merge them in" (useStore): the backup preferred over the server's copy (with this
+// device's unsent changes merged into that first, when it has any), then stamped as a restore.
+const mergeIn = (cur, server, backup, wall, local = false) => {
+  const now = Math.max(wall, highestStamp(cur) + 1, highestStamp(server) + 1, highestStamp(backup) + 1)
+  const others = local ? mergeStates(clone(cur), clone(server)) : clone(server)
+  const merged = keepReset(others, keepReset(cur, Object.assign(clone(DEF), mergeStates(clone(backup), others, { prefer: 'a' }))))
+  stampRestore(merged, [cur, server, backup], now)
+  markPutBack(merged, [cur, server], now)
+  merged._ts = now
+  return merged
+}
+
+describe.each(Object.keys(KINDS))('a backup merged in: %s', kind => {
+  const K = KINDS[kind]
+  const top = S => K.get(S), at = (S, id) => K.get(gym(S, id))
+  // At Big gym: the backup is taken, then the list is edited (3001) and synced.
+  const setup = () => {
+    const backup = change(agreed(K), s => { switchGym(s, 'big', 3000) }, 3000)
+    return { backup, server: change(backup, s => { K.set(s, K.more, 3001) }, 3001) }
+  }
+
+  it('keeps the list it put back when another device, which still holds the edit, synced first', () => {
+    const { backup, server } = setup()
+    const R = mergeIn(clone(server), server, backup, 5000)
+    expect(top(R)).toEqual(K.big)
+    expect(at(R, 'big')).toEqual(K.big)
+    // The other device changed something else meanwhile and pushed first: this one merges.
+    const B = idle(server, 5100)
+    for (const merged of [sync(R, B), sync(B, R)]) {
+      expect(top(merged)).toEqual(K.big)
+      expect(at(merged, 'big')).toEqual(K.big)
+      expect(top(idle(merged, 5200))).toEqual(K.big)
+    }
+    // An edit made after the restore still wins.
+    const later = change(server, s => { K.set(s, K.side, 6000) }, 6000)
+    for (const merged of [sync(R, later), sync(later, R)]) {
+      expect(top(merged)).toEqual(K.side)
+      expect(at(merged, 'big')).toEqual(K.side)
+    }
+  })
+
+  it('with this device’s unsent changes merged in too', () => {
+    const { backup, server } = setup()
+    const cur = idle(server, 4000)
+    const R = mergeIn(cur, server, backup, 5000, true)
+    const B = idle(server, 5100)
+    for (const merged of [sync(R, B), sync(B, R)]) expect(at(merged, 'big')).toEqual(K.big)
+  })
+
+  it('what the backup left as it was keeps its time, and the working copy goes with the gym’s list', () => {
+    const { backup, server } = setup()
+    const R = mergeIn(clone(server), server, backup, 5000)
+    expect(gym(R, 'home')[kind]).toEqual(gym(server, 'home')[kind])
+    expect(gym(R, 'home')._f[kind]).toBe(gym(server, 'home')._f[kind])
+    expect(entry(R, kind)).toEqual(entry(gym(R, 'big'), kind))
+    expect(gym(R, 'big')._f[kind]).toBe(R._ts)
+    expect(gym(R, 'big')._ts).toBe(R._ts)
+    expect(known(entry(R, kind), 'big')).toBe(true)
+    expect(editedAt(entry(R, kind))).toBe(entry(R, kind)._ts)
+    // A backup that holds what is there already puts nothing back.
+    const same = mergeIn(clone(server), server, clone(server), 5000)
+    expect(gym(same, 'big')[kind]).toEqual(gym(server, 'big')[kind])
+    expect(entry(same, kind)).toEqual(entry(server, kind))
+  })
+
+  it('a backup from before gyms had their own lists puts its one list back at the gym in use', () => {
+    const { backup, server } = setup()
+    const old = clone(backup)
+    delete old.invGym
+    old.equipProfiles = old.equipProfiles.map(p => { const q = { ...p }; for (const k of ['plates', 'dumbbells', 'stackWeights', 'barDefaults']) delete q[k]; return q })
+    const R = mergeIn(clone(server), server, old, 5000)
+    expect(top(R)).toEqual(K.big)
+    expect(known(entry(R, kind), 'big')).toBe(true)
+    expect(editedAt(entry(R, kind))).toBe(R._ts)
+    const B = idle(server, 5100)
+    for (const merged of [sync(R, B), sync(B, R)]) {
+      expect(top(idle(merged, 5200))).toEqual(K.big)
+      expect(at(idle(merged, 5200), 'big')).toEqual(K.big)
+    }
+    // Where that one list is what the working copy held already, nothing was put back.
+    const kept = clone(server)
+    delete kept.invGym
+    kept.equipProfiles = kept.equipProfiles.map(p => { const q = { ...p }; for (const k of ['plates', 'dumbbells', 'stackWeights', 'barDefaults']) delete q[k]; return q })
+    for (const e of Object.values(kept[kind])) delete e._l
+    expect(entry(mergeIn(clone(server), server, kept, 5000), kind)._ts).toBe(entry(server, kind)._ts)
+  })
+
+  it('an entry only the backup holds is put back too', () => {
+    const { backup, server } = setup()
+    const withOther = change(backup, s => { K.set(s, K.side, 2900, K.other) }, 2900)
+    const R = mergeIn(clone(server), server, withOther, 5000)
+    expect(editedAt(entry(gym(R, 'big'), kind, K.other))).toBe(R._ts)
+  })
+})
+
+describe('a backup merged in: the bars', () => {
+  const bars = w => ({ kg: { barbell: w } })
+  it('keeps a gym’s bars it put back when another device, which still holds the edit, synced first', () => {
+    const start = { ...clone(DEF), unit: 'kg', _ts: 100, barDefaults: bars(15), equipProfiles: [
+      { id: 'home', name: 'Home gym', equipment: ['barbell'], accV: 2, _ts: 10 },
+      { id: 'big', name: 'Big gym', equipment: ['barbell'], accV: 2, _ts: 11 },
+    ], activeEquipId: 'home' }
+    let S = syncGymInventory(start, null, 1000)
+    S._ts = stampChange(null, S, 1000)
+    S = change(S, s => { switchGym(s, 'big', 2000) }, 2000)
+    const backup = change(S, s => { s.barDefaults = bars(20) }, 2001)
+    const server = change(backup, s => { s.barDefaults = bars(25) }, 3001)
+    const R = mergeIn(clone(server), server, backup, 5000)
+    expect(gym(R, 'big').barDefaults).toEqual(bars(20))
+    expect(gymBarsAt(gym(R, 'big'))).toBe(R._ts)
+    expect(gym(R, 'home')._f?.barDefaults).toBe(gym(server, 'home')._f?.barDefaults)
+    const B = idle(server, 5100)
+    for (const merged of [sync(R, B), sync(B, R)]) {
+      expect(gym(merged, 'big').barDefaults).toEqual(bars(20))
+      expect(idle(merged, 5200).barDefaults).toEqual(bars(20))
+    }
+    const later = change(server, s => { s.barDefaults = bars(30) }, 6000)
+    for (const merged of [sync(R, later), sync(later, R)]) expect(gym(merged, 'big').barDefaults).toEqual(bars(30))
   })
 })
 
