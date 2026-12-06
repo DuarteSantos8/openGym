@@ -222,4 +222,15 @@ Real gaps worth testing competitors and datasets against:
 
 ## 5. Baseline
 
-See the section below, filled in after the suites finished.
+Run on this commit in the session container (Linux, Node 22.23.5, 4 cores), dependencies from the
+project's own lockfiles (`npm ci`). Nothing else installed.
+
+| Suite | Command | Result |
+|---|---|---|
+| api | `cd api && npm test` | 1,432 tests: 1,429 passed, 0 failed, 3 skipped |
+| mcp | `cd mcp && npm test` | 162 tests: 161 passed, 1 skipped |
+| frontend | `cd frontend && npx vitest run --maxWorkers=4` | 873 files, 9,713 tests passed, 0 failed (188 s) |
+
+Not run: the build, the Safari 15.5 bundle guard, locale/catalogue/coach-asset/API-doc checks, Playwright
+e2e and a11y, `docker compose up`, hosted QA. The counts are slightly above NEXT-STEPS §0 (head of PR 196)
+because PRs 197 to 202 added tests.
