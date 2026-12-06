@@ -375,49 +375,13 @@ test('the provider says no (the person cancelled): back to the app, nothing made
   assert.equal(landed(r).get('oidc-error'), 'cancelled');
 });
 
-test('phone app: exact return address, and the code is worth nothing without the verifier', async t => {
+test('the phone app\'s sign-in is gone: its mode is refused and its redeem route is not there', async t => {
   const h = await setup(t);
-  const verifier = b64u(crypto.randomBytes(40));
-  const astate = b64u(crypto.randomBytes(16));
-  const q = r => `?mode=app&return=${encodeURIComponent(r)}&challenge=${s256(verifier)}&astate=${astate}`;
-  for (const bad of ['opengym://oidc/../x', 'https://evil.example/cb', 'opengym://oidcx', 'evil://oidc']) {
-    const r = await h.get('/api/oidc/start' + q(bad));
-    assert.equal(r.status, 400, bad);
-    assert.equal(r.headers.get('location'), null);
-  }
-  const r = await roundTrip(h, { query: q('opengym://oidc') });
-  assert.equal(r.status, 302);
-  assert.equal(r.session, null, 'no cookie for the app');
-  const back = new URL(r.location);
-  assert.equal(back.protocol + '//' + back.host, 'opengym://oidc');
-  assert.equal(back.searchParams.get('astate'), astate);
-  const code = back.searchParams.get('code');
-  const wrong = await h.post('/api/oidc/app/redeem', { code, verifier: b64u(crypto.randomBytes(40)) }, { headers: { Origin: 'https://localhost', 'Sec-Fetch-Site': 'cross-site' } });
-  assert.equal(wrong.status, 400);
-  assert.equal(wrong.body.code, 'oidc-invalid');
-  // The wrong try burned the code: one go, like a pairing code.
-  const late = await h.post('/api/oidc/app/redeem', { code, verifier }, { headers: { Origin: 'https://localhost', 'Sec-Fetch-Site': 'cross-site' } });
-  assert.equal(late.status, 400);
-
-  const r2 = await roundTrip(h, { query: q('opengym://oidc') });
-  const code2 = new URL(r2.location).searchParams.get('code');
-  const ok = await h.post('/api/oidc/app/redeem', { code: code2, verifier }, { headers: { Origin: 'https://localhost', 'Sec-Fetch-Site': 'cross-site' } });
-  assert.equal(ok.status, 200);
-  assert.equal(ok.cookie, null);
-  const me = await fetch(h.api + '/api/me', { headers: { Authorization: 'Bearer ' + ok.body.token } });
-  assert.equal((await me.json()).user.name, 'Ana');
-  const proof = await h.post('/api/pair/create', { provider: true }, { headers: { Authorization: 'Bearer ' + ok.body.token } });
-  assert.equal(proof.status, 200, 'a fresh provider sign-in proves ownership on the phone');
-});
-
-test('phone app: a refusal goes back to the app with its reason and the app state', async t => {
-  const h = await setup(t, { env: { OIDC_ALLOWED_GROUPS: 'opengym' } });
-  h.mock.next = { sub: 'x', groups: [] };
-  const verifier = b64u(crypto.randomBytes(40));
-  const r = await roundTrip(h, { query: `?mode=app&return=opengym%3A%2F%2Foidc&challenge=${s256(verifier)}&astate=abcdefghijklmnop` });
-  const back = new URL(r.location);
-  assert.equal(back.searchParams.get('error'), 'group');
-  assert.equal(back.searchParams.get('astate'), 'abcdefghijklmnop');
+  const start = await fetch(h.api + '/api/oidc/start?mode=app&return=opengym%3A%2F%2Foidc&challenge=' + 'a'.repeat(43) + '&astate=abcdefghijklmnop', { redirect: 'manual' });
+  assert.equal(start.status, 400);
+  assert.equal((await start.json()).error, 'unknown mode');
+  const redeem = await h.post('/api/oidc/app/redeem', { code: 'x', verifier: 'y' });
+  assert.equal(redeem.status, 404);
 });
 
 test('linking from Settings: needs the proof, a ticket for this session', async t => {
@@ -540,11 +504,11 @@ test('provider proof: fresh after a provider sign-in, refused on a session witho
   const h = await setup(t, { users: [{ id: 'u_bo', name: 'Bo', created: new Date().toISOString() }], creds: [key.row('u_bo')] });
   const opts = await h.post('/api/login/options', {});
   const pk = (await h.post('/api/login/verify', { cid: opts.body.cid, credential: key.assertion(opts.body.options.challenge) })).cookie;
-  const refused = await h.post('/api/pair/create', { provider: true }, { cookie: pk });
+  const refused = await h.post('/api/account/device-link', { provider: true }, { cookie: pk });
   assert.equal(refused.status, 403);
   assert.equal(refused.body.code, 'reauth-required');
   const viaIdp = (await roundTrip(h)).session;
-  const ok = await h.post('/api/pair/create', { provider: true }, { cookie: viaIdp });
+  const ok = await h.post('/api/account/device-link', { provider: true }, { cookie: viaIdp });
   assert.equal(ok.status, 200);
   assert.ok(ok.body.code);
 });

@@ -837,7 +837,7 @@ export default {
   'Not set. Handy for signing in where passkeys don’t work.': 'Belirlenmedi. Geçiş anahtarlarının çalışmadığı yerlerde giriş için işe yarar.',
   'Set a password': 'Şifre belirle',
   'Change password': 'Şifreyi değiştir',
-  'Sign in as “{0}” with it on devices where passkeys do not work. Saving signs you out everywhere else, and paired phones have to be paired again.': 'Geçiş anahtarlarının çalışmadığı cihazlarda bununla “{0}” olarak giriş yaparsın. Kaydedince diğer her yerde oturumun kapanır ve eşleştirilmiş telefonların yeniden eşleştirilmesi gerekir.',
+  'Sign in as “{0}” with it on devices where passkeys do not work. Saving signs you out everywhere else.': 'Geçiş anahtarlarının çalışmadığı cihazlarda bununla “{0}” olarak giriş yaparsın. Kaydedince diğer her yerde oturumun kapanır.',
   'Confirm with passkey & save': 'Geçiş anahtarıyla onayla ve kaydet',
   'Forgot it? Confirm with your passkey instead': 'Unuttun mu? Bunun yerine geçiş anahtarınla onayla',
   'Password saved. You’re now signed out everywhere else.': 'Şifre kaydedildi. Diğer her yerde oturumun kapatıldı.',
@@ -1965,7 +1965,7 @@ export default {
   'The changes your server has not seen are kept on this device, and added back when it connects as this account again.': 'Sunucunun henüz görmediği değişiklikler bu cihazda saklanır ve cihaz bu hesapla yeniden bağlandığında geri eklenir.',
   'This phone switches back to local-only and its copy of your account is removed. First it checks that your server has every change. If not, you choose what happens to them.': 'Bu telefon yerel moda döner ve hesabının kopyası telefondan kaldırılır. Önce sunucunda her değişikliğin olup olmadığı kontrol edilir. Yoksa onlara ne olacağını sen seçersin.',
   'Your data is removed from this browser; your profile on the server keeps it. First it checks that the server has every change. If not, you choose what happens to them.': 'Verilerin bu tarayıcıdan kaldırılır; sunucudaki profilin onları saklar. Önce sunucuda her değişikliğin olup olmadığı kontrol edilir. Yoksa onlara ne olacağını sen seçersin.',
-  'Signs this profile out on every device, including this one. Phones paired with it are disconnected and have to be paired again. Your passkeys keep working, so you can sign in with them again anytime.': 'Bu profilin oturumunu bu cihaz dahil tüm cihazlarda kapatır. Bu profille eşleştirilmiş telefonların bağlantısı kesilir ve yeniden eşleştirilmeleri gerekir. Geçiş anahtarların çalışmaya devam eder, yani istediğin zaman onlarla yeniden giriş yapabilirsin.',
+  'Signs this profile out on every device, including this one. Your passkeys keep working, so you can sign in with them again anytime.': 'Bu profilin oturumunu bu cihaz dahil tüm cihazlarda kapatır. Geçiş anahtarların çalışmaya devam eder, yani istediğin zaman onlarla yeniden giriş yapabilirsin.',
   '{0} change': '{0} değişiklik',
   '{0} changes': '{0} değişiklik',
   // --- plan vs session: the routine's own reps, per-routine progress (#275, #216) ---

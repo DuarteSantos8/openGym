@@ -16,9 +16,10 @@ info:
     ### Authentication
     Sign-in is by **passkey** (WebAuthn, via `@simplewebauthn/server`). A successful
     `register/verify` or `login/verify` sets the session cookie; every authenticated
-    route then works with that cookie. The paired mobile app has no shared cookie jar,
-    so it redeems a short pairing code (`/api/pair/redeem`) for the *same* signed token
-    and sends it as `Authorization: Bearer <token>` instead.
+    route then works with that cookie. The same signed token is also accepted as
+    `Authorization: Bearer <token>`: a token the phone app's pairing gave out before the
+    pairing routes were removed keeps working until it expires or is signed out. No route
+    gives out a new one; scripts and assistants use scoped tokens (tag `tokens`).
 
     An instance started with `PASSWORD_LOGIN=1` also offers **name-and-password
     sign-in** (tag `password`): opt-in per profile, scrypt-hashed, throttled, with an
@@ -37,7 +38,7 @@ info:
     paused the same way, as typed. A password check counts from the moment it
     starts, so checks sent at once get no more tries than checks sent one by one. A
     paused caller gets `429 {"error": …, "code": "locked", "retryAfter": <s>}` with a
-    `Retry-After` header. Passkey sign-up and sign-in and the pairing routes are not
+    `Retry-After` header. Passkey sign-up and sign-in are not
     throttled (their failures reach the audit log at most ten a minute per address).
     The two routes that redeem a one-time device link (tag `passkeys`) share
     the per-address budget, and wrong codes pause the address for link redemption only,
@@ -62,9 +63,7 @@ info:
     State-changing browser requests must come from the app's own origin. The server
     checks `Sec-Fetch-Site` (falling back to `Origin` vs the configured `ORIGIN`);
     a mismatch is refused with `403 {"error":"cross-origin request refused","code":"origin-mismatch","expected":ORIGIN}` on any
-    non-GET route, the passkey routes included. Exempt: `pair/redeem`, which the mobile
-    app calls from its own origin (the code in the body is the credential, and the token
-    comes back in the body, never as a cookie), and any request a Bearer token
+    non-GET route, the passkey routes included. Exempt: any request a Bearer token
     authenticates by itself: a valid session token, with no session cookie beside it, on
     any route but the sign-in ones — the four passkey routes, the password and reset-code
     routes and the two device-link routes, which act on the credential in the body, never
@@ -141,7 +140,7 @@ info:
       upload is discarded so the answer reaches the client.
     - `POST /api/oauth/token` and `POST /api/oauth/revoke` accept form data or JSON and use
       a separate 16 KiB body cap. A larger body is refused with `413 {"error":"body too large"}`.
-    - CORS: `Access-Control-Allow-Origin` names the `Origin` only when it is `ORIGIN`, an `ORIGIN_ALIASES` entry, `MCP_PUBLIC_ORIGIN` or an app WebView origin;
+    - CORS: `Access-Control-Allow-Origin` names the `Origin` only when it is `ORIGIN`, an `ORIGIN_ALIASES` entry, `MCP_PUBLIC_ORIGIN`;
       the public OAuth client endpoints (`/api/oauth/register`, `/token`, `/revoke`) and `/.well-known/` name any origin. `Allow-Credentials` is never
       sent, so cross-origin callers can only ever authenticate with a Bearer token, never with the cookie.
   license:
@@ -162,15 +161,11 @@ tags:
     description: Health and public configuration
   - name: auth
     description: Passkey (WebAuthn) registration and login, sessions
-  - name: pairing
-    description: Mobile-app pairing (code from a signed-in browser tab)
   - name: oidc
     description: >-
       Sign in with an identity provider (OpenID Connect), next to passkeys. Every route here
       is a 404 unless the server runs with `OIDC_ISSUER` and `OIDC_CLIENT_ID`
       (docs/SELF_HOSTING.md, "Sign in with your identity provider").
-  - name: watch
-    description: The watch relay for the former Zepp OS watch app (unused since ADR 0016, removed in a follow-up)
   - name: password
     description: >-
       Optional name-and-password sign-in (`PASSWORD_LOGIN=1`). Every route here is a 404
@@ -553,7 +548,7 @@ paths:
       operationId: getMe
       summary: Who am I?
       description: |
-        Resolves the current session to a user. A paired phone (bearer token) whose token is
+        Resolves the current session to a user. A Bearer session (kind `b`) whose token is
         past half of `SESSION_DAYS` also receives a fresh `token` to use from now on; it carries
         the account's current session version, so "sign out everywhere" revokes it like the old
         one. Cookie sessions never get one.
@@ -908,44 +903,6 @@ paths:
         '302':
           description: Back to the app (see above).
 
-  /api/oidc/app/redeem:
-    post:
-      tags: [oidc]
-      operationId: oidcAppRedeem
-      summary: Trade the phone app's one-time code for a Bearer token
-      description: >-
-        The code from `opengym://oidc?code=…` and the verifier whose SHA-256 the app sent as
-        `challenge`. One try per code, 2 minutes. Returns the same token POST /api/pair/redeem
-        does. CSRF-exempt, like pair/redeem: the credential is in the body, and nothing comes
-        back as a cookie.
-      security: []
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              required: [code, verifier]
-              properties:
-                code: { type: string }
-                verifier: { type: string, minLength: 43, maxLength: 128 }
-      responses:
-        '200':
-          description: Signed in.
-          content:
-            application/json:
-              schema:
-                type: object
-                properties:
-                  token: { type: string }
-                  user: { $ref: '#/components/schemas/SessionUser' }
-        '400':
-          description: Unknown, used or expired code, or the wrong verifier (`oidc-invalid`).
-          content:
-            application/json:
-              schema: { $ref: '#/components/schemas/Error' }
-        '429': { description: Too many tries from this address. }
-
   /api/oidc/link:
     post:
       tags: [oidc]
@@ -1003,8 +960,7 @@ paths:
         Bumps the account's session version, which invalidates **every** cookie and
         Bearer token ever issued for it, on every device, including a copy someone
         walked off with. Passkeys are untouched; signing back in works immediately.
-        Also clears the caller's own cookie. Unredeemed pairing codes for the account
-        are voided too.
+        Also clears the caller's own cookie.
       responses:
         '200':
           description: All sessions revoked.
@@ -1079,147 +1035,6 @@ paths:
               example: { error: "the last admin cannot leave while other profiles remain", code: "last-admin" }
         '429': { $ref: '#/components/responses/TooManyRequests' }
 
-  /api/pair/create:
-    post:
-      tags: [pairing]
-      operationId: pairCreate
-      summary: Mint a pairing code for the mobile app
-      description: |
-        Called from an already signed-in browser tab (Settings → "Pair the mobile
-        app"). Returns an 8-character code (alphabet without 0/O/1/I) the phone
-        redeems within 5 minutes via /api/pair/redeem. One-shot. One live code per
-        profile: minting a new one retires the previous one. Same proof as a device
-        link (a passkey assertion made for this request, or the current password while
-        password sign-in is on), since the phone token a code turns into is renewed for
-        as long as it is used. Audited as `auth.pair.create`.
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema: { $ref: '#/components/schemas/OwnerProof' }
-      responses:
-        '200':
-          description: A fresh pairing code.
-          content:
-            application/json:
-              schema:
-                type: object
-                properties:
-                  code:
-                    type: string
-                    description: 8 chars from ABCDEFGHJKLMNPQRSTUVWXYZ23456789.
-              example: { code: "K7WQ2MZP" }
-        '401': { $ref: '#/components/responses/Unauthorized' }
-        '403': { $ref: '#/components/responses/ProofRefused' }
-        '429': { $ref: '#/components/responses/TooManyRequests' }
-        '503': { $ref: '#/components/responses/Busy' }
-
-  /api/pair/redeem:
-    post:
-      tags: [pairing]
-      operationId: pairRedeem
-      summary: Redeem a pairing code for a Bearer token
-      description: |
-        Called from the mobile app with the code shown in the browser. No session
-        required: the code *is* the credential (one-shot, 5-minute TTL). Returns the
-        same HMAC-signed session token the cookie would carry; the app sends it as
-        `Authorization: Bearer <token>` from then on. CSRF-exempt.
-      security: []
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              required: [code]
-              properties:
-                code:
-                  type: string
-                  description: The pairing code (case-insensitive).
-            example: { code: "K7WQ2MZP" }
-      responses:
-        '200':
-          description: Paired.
-          content:
-            application/json:
-              schema:
-                type: object
-                properties:
-                  token:
-                    type: string
-                    description: Signed session token, valid for SESSION_DAYS.
-                  user: { $ref: '#/components/schemas/SessionUser' }
-        '400':
-          description: >-
-            Code unknown, already used, expired, or the account behind it is gone or
-            disabled (deliberately the same message for all of these).
-          content:
-            application/json:
-              schema: { $ref: '#/components/schemas/Error' }
-              example: { error: "invalid or expired code", code: "pair-invalid" }
-
-  /api/watch/pair:
-    post:
-      tags: [watch]
-      operationId: watchPair
-      summary: A pairing code for a Zepp OS watch
-      description: |
-        A signed-in device asks for a code that the Zepp app's settings page for openGym
-        redeems (`POST /api/watch/redeem`). 12 characters typed as `XXXX-XXXX-XXXX`, one per
-        profile (a new one replaces the last), good for ten minutes, held only as a hash.
-      responses:
-        '200':
-          description: The code and when it expires (ms since the epoch).
-          content:
-            application/json:
-              schema:
-                type: object
-                properties:
-                  code: { type: string }
-                  exp: { type: integer }
-              example: { code: "K7WQ-2MZP-8RTA", exp: 1761743400000 }
-        '401': { $ref: '#/components/responses/Unauthorized' }
-  /api/watch/redeem:
-    post:
-      tags: [watch]
-      operationId: watchRedeem
-      summary: Redeem a watch pairing code for a watch token
-      description: |
-        Called by the openGym watch app's Side Service inside the Zepp phone app. The code is
-        the credential (CSRF-exempt, throttled per address like a device link). The answer is a
-        watch token (`ogw_…`) that opens `GET`/`POST /api/watch/box` and nothing else; it ends
-        with "sign out everywhere", a new password, a disabled account, an unlink, or 90 days
-        without use.
-      security: []
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              required: [code]
-              properties:
-                code: { type: string }
-                name: { type: string, description: The watch's name for Settings (40 characters). }
-            example: { code: "K7WQ-2MZP-8RTA", name: "Amazfit Balance" }
-      responses:
-        '200':
-          description: Paired.
-          content:
-            application/json:
-              schema:
-                type: object
-                properties:
-                  token: { type: string }
-                  id: { type: string }
-                  name: { type: string, description: The profile's name. }
-        '400':
-          description: Code unknown, used or expired.
-          content:
-            application/json:
-              schema: { $ref: '#/components/schemas/Error' }
-        '429':
-          description: Too many wrong codes from this address.
   /api/tokens:
     get:
       tags: [tokens]
@@ -1464,160 +1279,6 @@ paths:
                   rev: { type: integer }
                   wid: { type: string }
         '401': { $ref: '#/components/responses/TokenRefused' }
-  /api/watch/links:
-    get:
-      tags: [watch]
-      operationId: watchLinks
-      summary: The profile's paired watches
-      responses:
-        '200':
-          description: Id, name, when paired and when last used.
-          content:
-            application/json:
-              schema:
-                type: object
-                properties:
-                  links:
-                    type: array
-                    items:
-                      type: object
-                      properties:
-                        id: { type: string }
-                        name: { type: string }
-                        created: { type: integer }
-                        seen: { type: integer }
-        '401': { $ref: '#/components/responses/Unauthorized' }
-  /api/watch/unlink:
-    post:
-      tags: [watch]
-      operationId: watchUnlink
-      summary: Unpair one watch, or every watch
-      description: Without an `id`, every watch of the profile. The mailbox goes with the last one.
-      requestBody:
-        content:
-          application/json:
-            schema:
-              type: object
-              properties:
-                id: { type: string }
-      responses:
-        '200':
-          description: Done; the watches left.
-        '401': { $ref: '#/components/responses/Unauthorized' }
-  /api/watch/snapshot:
-    put:
-      tags: [watch]
-      operationId: watchSnapshot
-      summary: The page's snapshot for the profile's watches
-      description: |
-        The JSON text the page sends any watch (`frontend/src/lib/watch-sync.js` buildSnapshot),
-        64 KB at most. 409 `no-watch` while no watch is paired.
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              required: [json]
-              properties:
-                json: { type: string }
-      responses:
-        '200':
-          description: Stored.
-        '400':
-          description: Not a snapshot.
-        '401': { $ref: '#/components/responses/Unauthorized' }
-        '409':
-          description: No watch paired.
-  /api/watch/events:
-    get:
-      tags: [watch]
-      operationId: watchEvents
-      summary: What the watches sent, oldest first
-      description: |
-        The events exactly as a watch sent them (watch-sync.js applyEvents), until acknowledged
-        (`POST /api/watch/ack`), for two weeks at most. `paired` counts the watches, `seen` is
-        when one last checked in.
-      responses:
-        '200':
-          description: The queue.
-          content:
-            application/json:
-              schema:
-                type: object
-                properties:
-                  events: { type: array, items: { type: object } }
-                  paired: { type: integer }
-                  seen: { type: integer }
-        '401': { $ref: '#/components/responses/Unauthorized' }
-  /api/watch/ack:
-    post:
-      tags: [watch]
-      operationId: watchAck
-      summary: Events applied, out of the queue
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              properties:
-                ids: { type: array, items: { type: string } }
-      responses:
-        '200':
-          description: Done.
-        '401': { $ref: '#/components/responses/Unauthorized' }
-  /api/watch/box:
-    get:
-      tags: [watch]
-      operationId: watchBoxRead
-      summary: The watch reads the page's last snapshot
-      description: With the watch token as `Authorization Bearer`. `json` is null before the page sent one.
-      security: []
-      responses:
-        '200':
-          description: The snapshot text and when it came (ms).
-          content:
-            application/json:
-              schema:
-                type: object
-                properties:
-                  json: { type: string, nullable: true }
-                  at: { type: integer }
-        '401':
-          description: No live watch token (`watch-unpaired`).
-    post:
-      tags: [watch]
-      operationId: watchBoxSend
-      summary: The watch sends its events
-      description: |
-        With the watch token. At most 50 events a request, 4 KB each, of the types the page
-        applies; a queue holds 500. `accepted` names the ids the watch may forget (queued now or
-        before, or refused for good); the rest it sends again. The answer carries the snapshot
-        too, so one request does both.
-      security: []
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              properties:
-                events: { type: array, items: { type: object } }
-      responses:
-        '200':
-          description: Accepted ids, and the snapshot.
-          content:
-            application/json:
-              schema:
-                type: object
-                properties:
-                  accepted: { type: array, items: { type: string } }
-                  json: { type: string, nullable: true }
-                  at: { type: integer }
-        '401':
-          description: No live watch token (`watch-unpaired`).
-
   /api/login/password:
     post:
       tags: [password]
@@ -1854,7 +1515,7 @@ paths:
         *this* profile's passkeys). The passkey is the only way to set a first password, and the way to
         replace a forgotten one. A session alone is never enough. Wrong `current` values
         count toward the same pause as wrong sign-ins. On success the session version is
-        bumped, which ends every other session and pending pairing code of the account; the
+        bumped, which ends every other session of the account; the
         caller's own continues on a fresh cookie, or a fresh `token` for a Bearer caller.
       requestBody:
         required: true
@@ -2032,7 +1693,7 @@ paths:
         shown once, stored only as a SHA-256, valid for 24 h. The person redeems it like a
         device link (`POST /api/device-link/options` and `/verify`): the device they use gets a
         new passkey for the profile and is signed in. Making it bumps the profile's session
-        version (every session, pending pairing code and device link ends); passkeys and the
+        version (every session and device link ends); passkeys and the
         password stay. A newer code replaces an older one.
 
         Any admin may make one for a profile that is not an admin; only the owner for an
@@ -2091,7 +1752,7 @@ paths:
         Returns a code (12 characters from the pairing alphabet, 60 bits) that is shown
         once, stored only as a SHA-256, valid for 24 h and good for one
         `POST /api/login/password-reset`. Issuing it removes the profile's current password
-        and bumps its session version (every session and pending pairing code ends);
+        and bumps its session version (every session ends);
         passkeys keep working. A newer code replaces an older one. Admin accounts are
         refused; an admin sets their own password in Settings. Audited as
         `admin.password.reset`.
@@ -6325,7 +5986,7 @@ components:
       scheme: bearer
       description: >-
         The same signed session token, carried as `Authorization: Bearer <token>` by
-        the paired mobile app (obtained from `POST /api/pair/redeem`). Bearer requests
+        a client paired before the pairing routes were removed. Bearer requests
         skip the CSRF origin check; a browser never attaches this header on its own.
 
     tokenAuth:

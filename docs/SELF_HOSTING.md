@@ -283,8 +283,8 @@ What changes when it is on:
   it asks for the invite code exactly like passkey signup does.
 - Settings → Account gets a **Password** row. Nobody has a password until they set one there.
   Setting a first password asks for the profile's passkey; changing it asks for the current
-  password (or the passkey, if it was forgotten). Either signs the profile out everywhere else,
-  and paired phones have to be paired again. Removing it asks for the password or the passkey
+  password (or the passkey, if it was forgotten). Either signs the profile out everywhere else.
+  Removing it asks for the password or the passkey
   too — a session on its own may be a copied cookie.
 - People sign in with their **profile name** — case and surrounding spaces do not matter — and the
   password. Two profiles with a password cannot share a name; Settings says so when a name is
@@ -604,10 +604,10 @@ resolver does not fail fast — every `/api` request hangs until it times out. O
 it to the cluster DNS service address (`kubectl -n kube-system get svc kube-dns`, commonly
 `10.96.0.10`); under Podman, to whatever its network provides.
 
-`SESSION_DAYS` is how long a browser sign-in and a phone pairing last, counted from when they
-were issued; lowering it never cuts an existing session short. A browser renews its session by
-signing in; a paired phone renews its token by itself whenever it starts past half of that
-time, so only a phone left unopened for longer than `SESSION_DAYS` has to be paired again.
+`SESSION_DAYS` is how long a browser sign-in lasts, counted from when it was issued; lowering it
+never cuts an existing session short. A browser renews its session by signing in. A session
+token an earlier phone pairing gave out renews itself while it is used; pairing is gone
+(docs/next/adr/0016-universal-web-app.md), so one that expires is not replaced.
 
 The web container sends a Content-Security-Policy that lets scripts run only from your instance
 (plus the app's one inline script, by its hash), so a script that found its way into a page does

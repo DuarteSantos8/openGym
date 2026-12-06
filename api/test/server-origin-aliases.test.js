@@ -164,7 +164,7 @@ test('from an alias, no route in the routes table answers a write without a sess
     'POST /api/login/verify', 'POST /api/login/password', 'POST /api/register/password',
     'POST /api/login/password-reset', 'POST /api/device-link/options', 'POST /api/device-link/verify'
   ]) assert.ok(denied.has(key), `${key} must stay refused on an alias`);
-  assert.ok(credentialInBody.has('POST /api/pair/redeem'));
+  assert.ok(credentialInBody.has('POST /api/oauth/token'));
   // Routes that answer 2xx here without a session, each with a reason it acts on nothing:
   // POST /api/logout clears a cookie nobody proved they hold, and POST /api/oauth/revoke answers
   // RFC-7009 style — revoking a token the caller does not present is a no-op, nothing is revoked.

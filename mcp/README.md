@@ -125,40 +125,36 @@ It saves at most 20 workouts an hour (a forgotten week is fine, a client stuck i
 not), and each save leaves one line on the MCP server's stderr with the workout's id, day and
 the server revision it landed at. Workouts it logged have ids starting with `mw`.
 
-### Pairing
+### The token
 
 Writes go through the api rather than straight into `./data`, because the api is what keeps a
-phone's sync and this write from overwriting each other. So the MCP server needs your server's
-address and a sign-in:
+device's sync and this write from overwriting each other. So the MCP server needs your server's
+address and a token:
 
-1. In the app, signed in as the profile to log into: **Settings → Account → Pair the mobile app**.
-   It shows a one-time code (valid five minutes).
-2. Turn the code into a token:
-
-   ```bash
-   node mcp/scripts/pair.mjs https://gym.example.com ABCD-1234
-   ```
-
-3. Add both to the MCP server's `env` in your client config:
+1. In the app, signed in as the profile to log into: **Settings → Integrations → API tokens**
+   ([docs/API_TOKENS.md](../docs/API_TOKENS.md)). Make a token with the categories the tools may
+   change (workouts, to log one). It is shown once.
+2. Add both to the MCP server's `env` in your client config:
 
    ```jsonc
    "env": {
      "OPENGYM_DATA": "/absolute/path/to/openGym/data",
      "OPENGYM_URL": "https://gym.example.com",
-     "OPENGYM_TOKEN": "<the token pair.mjs printed>"
+     "OPENGYM_TOKEN": "ogt_…"
    }
    ```
 
 Things to know about that token:
 
-- It is a **full sign-in to your profile**, the same kind the paired phone app holds, not a
-  workout-only key. Your client's config file holds it in plain text; treat it like a password.
+- It reaches only the categories you ticked. Your client's config file holds it in plain text;
+  treat it like a password.
 - `OPENGYM_URL` has to be `https://` (plain `http://` only to `localhost`), so it never crosses a
   network in the clear.
-- It lasts `SESSION_DAYS` (90 days by default). **Sign out everywhere** in Settings ends it at
-  once. Either way `log_workout` then says the token was not accepted: pair again.
-- Pairing again gets you a new token but does **not** end the old one. To retire a token you
-  think has leaked, use Sign out everywhere (which also disconnects paired phones).
+- Revoke it in Settings → API tokens; **Sign out everywhere** ends it too. `log_workout` then says
+  the token was not accepted: make a new one.
+- The pairing code this used before (`scripts/pair.mjs`, Settings → "Pair the mobile app") is
+  gone with the phone app. A token it gave out keeps working until it expires or you sign out
+  everywhere.
 - If the MCP server also reads a `./data` directory, the token has to belong to the same profile
   (`OPENGYM_UID`); a token for another one is refused. The server can be remote: without
   `OPENGYM_DATA` the read tools have nothing to read, but `log_workout` still works.
@@ -180,8 +176,8 @@ another machine. `OPENGYM_SOURCE=api` or `=data` forces one or the other.
 
 The best token for that is a **scoped token** (`ogt_…`, Settings → Integrations → API tokens,
 [docs/API_TOKENS.md](../docs/API_TOKENS.md)): it sees only the categories you tick, only the tools
-it can use are listed, and it is revoked on its own without signing anything else out. A paired
-session (`pair.mjs`) still works and reads everything.
+it can use are listed, and it is revoked on its own without signing anything else out. A session
+token from an earlier pairing still works and reads everything, until it expires.
 
 ## Over HTTPS
 
@@ -207,8 +203,7 @@ dependencies landed in `frontend/`, no public exports changed.
   `docker-compose.yml`.
 - **No new auth.** The read tools' boundary is the filesystem — same as `docker compose`
   running on the user's box. No passkey material, VAPID keys, or session secrets ever cross it.
-  `log_workout` uses the paired-session token the phone app already uses; no new kind of
-  credential, no new api route.
+  `log_workout` uses a scoped API token; no new kind of credential, no new api route.
 - **No telemetry.** The read tools make no network call. `log_workout` talks to your own
   openGym server and nothing else. The process exits when the LLM client disconnects.
 
@@ -240,7 +235,7 @@ a laptop and fails under `CI`). The workout it builds is tested in
   `PUT /api/data` with the revision they read, as a paired device does, rather than into
   `state-<uid>.json` directly: the api is the one writer of that file, and its sync stamps are
   what keep a write from being undone by the next phone that merges.
-  - **Done:** `log_workout`, on the paired-session token (`scripts/pair.mjs`).
+  - **Done:** `log_workout`, on a scoped API token.
   - Next: `add_bodyweight`, `edit_routine`, `assign_weekday`, `override_day`, log corrections.
 - **Phase 3:** Streamable HTTP transport, opt-in 4th container in `docker-compose.yml`. Same
   tool implementations, second transport — the MCP SDK supports both behind one tool registration.

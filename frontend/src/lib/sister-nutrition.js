@@ -1,7 +1,7 @@
 // openNutrition → openGym (v1.4.5, gm-hooks): what you ate, read-only, opt-in, on this device.
 //
-// The mirror of the pairing openNutrition already does the other way (it redeems an openGym pairing
-// code at POST /api/pair/redeem and reads /api/data). Here openGym is the one that links:
+// The other way round, openNutrition reads openGym with a scoped API token (docs/API_TOKENS.md).
+// Here openGym is the one that links:
 //
 //   1. In openNutrition: Settings → Connected apps → "Link openGym" shows a short code (or, on an
 //      openNutrition from before that, "Create token" gives an `on_…` token with summary:read).

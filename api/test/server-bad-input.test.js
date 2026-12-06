@@ -59,7 +59,6 @@ test('malformed and non-object JSON bodies are a 400 with no stack trace, on JSO
   const routes = [
     ['POST', '/api/register/options', anon],
     ['POST', '/api/register/verify', anon],
-    ['POST', '/api/pair/redeem', anon],
     ['POST', '/api/login/password', anon],
     ['PUT', '/api/data', authed],
     ['POST', '/api/account/delete', authed],
@@ -76,8 +75,6 @@ test('malformed and non-object JSON bodies are a 400 with no stack trace, on JSO
   // A field whose toString is not callable is valid JSON; String() on it used to throw.
   let r = await status(h, 'POST', '/api/register/options', anon, JSON.stringify({ name: 'x', code: { toString: 1 } }));
   assert.notEqual(r.status, 500);
-  r = await status(h, 'POST', '/api/pair/redeem', anon, JSON.stringify({ code: { toString: 1 } }));
-  assert.equal(r.status, 400);
   r = await status(h, 'POST', '/api/register/options', anon, JSON.stringify({ name: { toString: 1 } }));
   assert.equal(r.status, 400);
   assert.equal(r.body.error, 'name required');

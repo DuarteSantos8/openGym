@@ -297,8 +297,7 @@ export default function Settings({ appHelp = false, page = null, find = null, vi
      server is missing a change: the confirm no longer promises a sync it never checked, and when
      something is owed, a second sheet says how much and offers to try again, to export a backup,
      or to go ahead anyway with the changes kept on this device (components/ServerSync.jsx).
-     "Sign out everywhere" also ends every paired phone's token — the phones have no passkey to
-     sign in with, so they have to be paired again, and the confirm says so. Failing, it touches
+     "Sign out everywhere" also ends every Bearer session an earlier pairing gave out. Failing, it touches
      nothing local: still signed in here, and the toast says so. */
   const kept = t('The changes your server has not seen are kept on this device, and added back when it connects as this account again.')
   // A workout running here is kept aside by the sign-out (useStore stashActive): the confirm says so.
@@ -312,7 +311,7 @@ export default function Settings({ appHelp = false, page = null, find = null, vi
   })
   const signOutEverywhere = () => confirmSheet({
     title: t('Sign out everywhere?'),
-    message: t('Signs this profile out on every device, including this one. Phones paired with it are disconnected and have to be paired again. Your passkeys keep working, so you can sign in with them again anytime.') + running(),
+    message: t('Signs this profile out on every device, including this one. Your passkeys keep working, so you can sign in with them again anytime.') + running(),
     confirmText: t('Sign out everywhere'), danger: true,
     onConfirm: () => leave('everywhere', t('Signed out on all devices')),
   })

@@ -31,10 +31,6 @@ import {
   transportsOf,
 } from './passkeys-store.js';
 import { createDeviceLink, findDeviceLink, burnDeviceLink, dropDeviceLinks, recoveryLinkOf, RECOVERY_TTL_MS } from './device-link.js';
-import {
-  createWatchCode, takeWatchCode, dropWatchCodes, createWatchLink, findWatchLink, touchWatchLink, listWatchLinks,
-  dropWatchLinks, boxOf, putSnapshot, pushEvents, queuedEvents, ackEvents
-} from './watch-relay.js';
 import { startAdminSocket } from './admin-socket.js';
 import { createMediaStore, mediaLimits, mediaConfig, MediaError, HASH_RE } from './media.js';
 import { effectiveRoutineId } from './queue.js';
@@ -267,8 +263,8 @@ function atomicWrite(file, content, mode) { durableWrite(file, content, mode); }
 // synced more writes ago than this merges on its next pull instead of taking the server's copy.
 const WID_KEEP = 50;
 const stateFile = uid => path.join(DATA, 'state-' + uid.replace(/[^a-zA-Z0-9_-]/g, '') + '.json');
-// The watch relay's mailbox of a profile (watch-relay.js): the page's last snapshot and what its
-// Zepp OS watches sent. Small, rewritten whole like the state file.
+// The mailbox the watch relay kept for a profile. The relay is gone (ADR 0016); a file an older
+// version wrote is still deleted with its account.
 const watchFile = uid => path.join(DATA, 'watch-' + uid.replace(/[^a-zA-Z0-9_-]/g, '') + '.json');
 // When a profile last fetched its document (GET /api/data). The document's own `_ts` moves only
 // on a push, so a device that only ever read — a second phone, a profile that trains elsewhere
@@ -867,23 +863,14 @@ const clearCookie = COOKIE === LEGACY_COOKIE
 // cross-origin: a passkey only verifies against ORIGIN, so the mobile WebView could never use
 // these routes anyway.
 //
-// pair/redeem is the one exemption, and it has to be: the paired app calls it from its own
-// WebView origin, which is never ORIGIN. It is not a hole. The pairing code in the body is the
-// credential, and the answer sets no cookie: the token comes back in the body, which a
-// cross-site form or a no-cors fetch cannot read.
-//
 // The password routes are deliberately NOT exempt. A name and a password are a credential too,
 // but one a hostile page can know — its own — so an exempt POST /api/login/password would let
 // any site sign a visitor into the attacker's account and collect what they log (login CSRF).
-// The watch relay's two routes for the watch are the same kind: the code in the body, or a watch
-// token in the Authorization header, which no browser attaches on its own.
-// The phone's OIDC redeem is the same kind as pair/redeem: a one-time code and the verifier only
-// the app holds, in the body; the token comes back in the body, never as a cookie.
-// A scoped token's write (tokens.js) is the same kind as the watch's: the token in the
-// Authorization header is the only credential the route reads, and no browser attaches one.
+// A scoped token's write (tokens.js) is exempt: the token in the Authorization header is the only
+// credential the route reads, and no browser attaches one on its own.
 // The connector's OAuth registration and token exchange (oauth.js) are called by the assistant's
 // own server: the code and verifier in the body are the credential, and no cookie is read.
-const CSRF_EXEMPT = new Set(['POST /api/oauth/register', 'POST /api/oauth/token', 'POST /api/oauth/revoke', 'POST /api/pair/redeem', 'POST /api/watch/redeem', 'POST /api/watch/box', 'POST /api/oidc/app/redeem', 'PUT /api/token/data']);
+const CSRF_EXEMPT = new Set(['POST /api/oauth/register', 'POST /api/oauth/token', 'POST /api/oauth/revoke', 'PUT /api/token/data']);
 // The routes that answer to the credential in the body and never to a Bearer. No Bearer is the
 // credential that acts there, so none buys the shortcut below: any valid token would do, the
 // attacker's own included.
@@ -968,40 +955,6 @@ function takeChallenge(cid) {
   return c;
 }
 setInterval(() => { for (const [k, v] of challenges) if (v.exp < Date.now()) challenges.delete(k); }, 60000).unref();
-
-// ---------- device pairing (mobile app "connect to my server", no WebAuthn ceremony) ----------
-// A passkey ceremony can't run inside the app's WebView (its origin never matches RP_ID), so the
-// app authenticates by redeeming a short code minted from an already signed-in browser tab —
-// same 5-min-TTL/one-shot shape as the WebAuthn challenge store above.
-const pairings = new Map(); // code -> {uid, exp}
-const PAIR_CODE_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; // no 0/O/1/I — read off a screen
-function makePairCode() {
-  let code;
-  do {
-    code = Array.from(crypto.randomBytes(8)).map(b => PAIR_CODE_ALPHABET[b % PAIR_CODE_ALPHABET.length]).join('');
-  } while (pairings.has(code));
-  return code;
-}
-setInterval(() => { for (const [k, v] of pairings) if (v.exp < Date.now()) pairings.delete(k); }, 60000).unref();
-
-/* ---------- the watch relay (watch-relay.js; unused since docs/next/adr/0016-universal-web-app.md, removed in a follow-up) ---------- */
-// Pairing codes for watches, in memory like the phone's: hashed, one per profile, ten minutes.
-const watchCodes = new Map();
-setInterval(() => { const now = Date.now(); for (const [k, v] of watchCodes) if (v.exp <= now) watchCodes.delete(k); }, 60000).unref();
-const readBox = uid => { try { return boxOf(JSON.parse(fs.readFileSync(watchFile(uid), 'utf8'))); } catch { return boxOf(null); } };
-const writeBox = (uid, box) => durableWrite(watchFile(uid), JSON.stringify(box), 0o600);
-// The watch link a request carries (`Authorization: Bearer ogw_…`), or null. Never a session: an
-// account that may not sign in, or whose sessions were all ended since, has no live links either.
-function watchLinkFor(req) {
-  const auth = req.headers.authorization || '';
-  if (!auth.startsWith('Bearer ')) return null;
-  const link = findWatchLink(db, auth.slice(7).trim(), uid => {
-    const u = db.users.find(x => x.id === uid);
-    return u && !u.disabled ? sessionVersion(u) : null;
-  });
-  if (link && touchWatchLink(link)) saveDb();
-  return link;
-}
 
 /* ---------- helpers ---------- */
 function json(res, code, obj, extraHeaders) {
@@ -1248,10 +1201,6 @@ const THROTTLED = {
   // budget: the password that may prove them counts its own failures (passwordAttempt).
   'POST /api/device-link/options': 'link', 'POST /api/device-link/verify': 'link',
   'POST /api/account/passkeys/options': null, 'POST /api/account/device-link': null,
-  // Pairing a phone: the same, for the password that may prove it.
-  'POST /api/pair/create': null,
-  // A watch's pairing code (watch-relay.js): a wrong one counts like a wrong device link.
-  'POST /api/watch/redeem': 'watch', 'POST /api/watch/pair': null,
   'DELETE /api/account/passkeys': null,
   // Deleting the account: the same, for the password that may prove it.
   'POST /api/account/delete': null
@@ -1460,7 +1409,6 @@ function setPassword(user, h) {
   user.pw = { h, set: new Date().toISOString() };
   delete user.pwReset;
   user.sv = sessionVersion(user) + 1;
-  for (const [k, v] of pairings) if (v.uid === user.id) pairings.delete(k);
   dropDeviceLinks(db, user.id);
 }
 
@@ -1597,8 +1545,7 @@ function removeAccount(u) {
   db.creds = (db.creds || []).filter(c => c.userId !== u.id);
   db.subs = (db.subs || []).filter(x => x.userId !== u.id);
   dropDeviceLinks(db, u.id);
-  dropWatchLinks(db, u.id);
-  dropWatchCodes(watchCodes, u.id);
+  if (db.watchLinks) db.watchLinks = db.watchLinks.filter(l => !(l && l.userId === u.id));
   revokeTokens(db, u.id);
   presence.delete(u.id);
   // The training history and any Coach credential of theirs, both outside db.json.
@@ -1858,7 +1805,6 @@ const passwordRoutes = {
     delete u.pw;
     u.pwReset = { h: hashResetCode(code), exp: Date.now() + RESET_TTL_MS, by: admin.id };
     u.sv = sessionVersion(u) + 1;
-    for (const [k, v] of pairings) if (v.uid === u.id) pairings.delete(k);
     dropDeviceLinks(db, u.id);
     presence.delete(u.id);
     saveDb();
@@ -1939,7 +1885,6 @@ const lastAdminLeaving = u => isAdmin(u) && db.users.length > 1 && db.users.filt
 // Settings once they are back. Saved and audited here, whoever asked.
 function issueRecovery(req, target, by) {
   target.sv = sessionVersion(target) + 1;
-  for (const [k, v] of pairings) if (v.uid === target.id) pairings.delete(k);
   dropDeviceLinks(db, target.id);
   presence.delete(target.id);
   const made = createDeviceLink(db, target.id, Date.now(), RECOVERY_TTL_MS, { kind: 'recovery', by: by ? by.id : 'server' });
@@ -2841,9 +2786,7 @@ const routes = {
     const user = readSession(req);
     if (!user) return json(res, 401, { error: 'not signed in' });
     user.sv = sessionVersion(user) + 1;
-    // An unredeemed pairing code is a session-in-waiting for this account; it goes too, and so
-    // does an unused device link.
-    for (const [k, v] of pairings) if (v.uid === user.id) pairings.delete(k);
+    // An unused device link is a session-in-waiting for this account; it goes too.
     dropDeviceLinks(db, user.id);
     oidcApi?.forget(user.id);
     // Every scoped token ends with the sessions (its version would stop matching anyway); gone
@@ -2896,136 +2839,6 @@ const routes = {
     removeAccount(user);
     audit(req, 'auth.account.delete', { user, msg: proof });
     json(res, 200, { ok: true }, { 'Set-Cookie': clearCookie });
-  },
-
-  // Mobile app pairing: called from an already signed-in browser tab (Settings → "Pair the
-  // mobile app") to mint a short code the phone can redeem below. The code turns into a phone's
-  // token, which /api/me renews for as long as it is used and which gets the device pass on the
-  // account's own delete, so it asks the proof a device link asks (proveOwner): a session alone
-  // may be a cookie someone walked off with, and minting a phone token is how that cookie would
-  // stop having to expire.
-  'POST /api/pair/create': async (req, res) => {
-    const user = readSession(req);
-    if (!user) return json(res, 401, { error: 'not signed in' });
-    const body = await readBody(req);
-    const proof = await proveOwner(req, res, user, body, 'pair');
-    if (!proof) return;
-    // Awaited: a sign-out everywhere, a disable or an admin reset may have ended this session.
-    if (readSession(req) !== user) return json(res, 401, { error: 'not signed in' });
-    if (proof === 'passkey') saveDb();   // the confirming passkey's counter and last use
-    // One live code per profile: the newest is the one on screen. Keeping every code minted
-    // let one session grow this Map without limit for five minutes at a time.
-    for (const [k, v] of pairings) if (v.uid === user.id) pairings.delete(k);
-    const code = makePairCode();
-    pairings.set(code, { uid: user.id, exp: Date.now() + 5 * 60000 });
-    audit(req, 'auth.pair.create', { user, msg: proof });
-    json(res, 200, { code });
-  },
-
-  // Called from the mobile app itself with the code shown in the browser. No session required —
-  // the code IS the credential, one-shot and 5-minute-lived like a WebAuthn challenge.
-  'POST /api/pair/redeem': async (req, res) => {
-    const body = await readBody(req);
-    const code = text(body.code).trim().toUpperCase();
-    const p = pairings.get(code);
-    if (p) pairings.delete(code);
-    if (!p || p.exp < Date.now()) {
-      auditFail(req, 'auth.pair.fail', { ok: false, msg: 'code-invalid' });
-      return json(res, 400, { error: 'invalid or expired code', code: 'pair-invalid' });
-    }
-    const user = db.users.find(u => u.id === p.uid);
-    if (!user || user.disabled) {
-      audit(req, 'auth.pair.fail', { ok: false, uid: p.uid, msg: 'user-unavailable' });
-      return json(res, 400, { error: 'invalid or expired code', code: 'pair-invalid' });
-    }
-    audit(req, 'auth.pair.ok', { user });
-    json(res, 200, { token: makeSession(user), user: publicUser(user) });
-  },
-
-  // The watch relay (watch-relay.js; unused since ADR 0016). A signed-in device asks for a code, the
-  // Zepp app's settings page for openGym redeems it for a watch token, and from then on the page
-  // and the watch's Side Service meet in this profile's mailbox. A watch token opens the two
-  // /api/watch/box routes and nothing else, so a session is all that minting one asks; "sign out
-  // everywhere" and a new password end every watch link with the sessions (their version).
-  'POST /api/watch/pair': async (req, res) => {
-    const user = readSession(req);
-    if (!user) return json(res, 401, { error: 'not signed in' });
-    const { code, exp } = createWatchCode(watchCodes, user.id);
-    audit(req, 'auth.watch.pair', { user });
-    json(res, 200, { code, exp });
-  },
-  'POST /api/watch/redeem': async (req, res) => {
-    const body = await readBody(req);
-    if (addressPaused(req, res, 'watch')) return;
-    const uid = takeWatchCode(watchCodes, text(body.code));
-    const user = uid && db.users.find(u => u.id === uid);
-    if (!user || user.disabled) {
-      strikeAddress(req, 'watch');
-      auditFail(req, 'auth.watch.fail', { ok: false, msg: 'code-invalid' });
-      return json(res, 400, { error: 'invalid or expired code', code: 'pair-invalid' });
-    }
-    const { token, link } = createWatchLink(db, user.id, sessionVersion(user), text(body.name));
-    saveDb();
-    audit(req, 'auth.watch.ok', { user, msg: link.name });
-    json(res, 200, { token, id: link.id, name: user.name || '' });
-  },
-  'GET /api/watch/links': async (req, res) => {
-    const user = readSession(req);
-    if (!user) return json(res, 401, { error: 'not signed in' });
-    json(res, 200, { links: listWatchLinks(db, user.id) });
-  },
-  'POST /api/watch/unlink': async (req, res) => {
-    const user = readSession(req);
-    if (!user) return json(res, 401, { error: 'not signed in' });
-    const body = await readBody(req);
-    const id = text(body.id) || null;
-    if (dropWatchLinks(db, user.id, id)) saveDb();
-    // The last watch gone: nothing is left to read the mailbox.
-    if (!listWatchLinks(db, user.id).length) { try { fs.unlinkSync(watchFile(user.id)); } catch { /* none */ } }
-    audit(req, 'auth.watch.unlink', { user });
-    json(res, 200, { ok: true, links: listWatchLinks(db, user.id) });
-  },
-  // The page's side: its snapshot for the watches, and what they sent.
-  'PUT /api/watch/snapshot': async (req, res) => {
-    const user = readSession(req);
-    if (!user) return json(res, 401, { error: 'not signed in' });
-    const body = await readBody(req);
-    if (!listWatchLinks(db, user.id).length) return json(res, 409, { error: 'no watch paired', code: 'no-watch' });
-    const box = readBox(user.id);
-    if (!putSnapshot(box, body.json)) return json(res, 400, { error: 'not a snapshot' });
-    writeBox(user.id, box);
-    json(res, 200, { ok: true });
-  },
-  'GET /api/watch/events': async (req, res) => {
-    const user = readSession(req);
-    if (!user) return json(res, 401, { error: 'not signed in' });
-    const links = listWatchLinks(db, user.id);
-    const seen = links.reduce((m, l) => Math.max(m, l.seen || 0), 0);
-    json(res, 200, { events: links.length ? queuedEvents(readBox(user.id)) : [], paired: links.length, seen });
-  },
-  'POST /api/watch/ack': async (req, res) => {
-    const user = readSession(req);
-    if (!user) return json(res, 401, { error: 'not signed in' });
-    const body = await readBody(req);
-    const box = readBox(user.id);
-    if (ackEvents(box, body.ids)) writeBox(user.id, box);
-    json(res, 200, { ok: true });
-  },
-  // The watch's side (its Side Service, with the watch token): the snapshot, and its events.
-  'GET /api/watch/box': async (req, res) => {
-    const link = watchLinkFor(req);
-    if (!link) return json(res, 401, { error: 'not paired', code: 'watch-unpaired' });
-    const box = readBox(link.userId);
-    json(res, 200, { json: box.snapshot, at: box.snapAt });
-  },
-  'POST /api/watch/box': async (req, res) => {
-    const link = watchLinkFor(req);
-    if (!link) return json(res, 401, { error: 'not paired', code: 'watch-unpaired' });
-    const body = await readBody(req);
-    const box = readBox(link.userId);
-    const accepted = pushEvents(box, body.events);
-    if (accepted.length) writeBox(link.userId, box);
-    json(res, 200, { accepted, json: box.snapshot, at: box.snapAt });
   },
 
   /* ---------- scoped tokens (tokens.js, docs/API_TOKENS.md) ---------- */
@@ -3741,15 +3554,11 @@ function bodyDeadline(req) {
   req.allowSlowBody = clear;
 }
 
-// The Capacitor WebView origins of the Android and iOS app. The shells are gone from this
-// repository (docs/next/adr/0016-universal-web-app.md); the origins stay until the owner retires
-// the endpoints an app that is still installed calls.
-const APP_ORIGINS = new Set(['https://localhost', 'capacitor://localhost', 'http://localhost']);
 // The origins a browser may read this API from: the app's own address, its old addresses
-// (ORIGIN_ALIASES), the connector's public address and the app's WebViews. Anything else gets no
+// (ORIGIN_ALIASES) and the connector's public address. Anything else gets no
 // Access-Control-Allow-Origin, so its page cannot read an answer.
 const normalOrigin = o => String(o || '').replace(/\/+$/, '').toLowerCase();
-const CORS_ORIGINS = new Set([ORIGIN, publicConnector, ...ORIGIN_ALIASES, ...APP_ORIGINS].filter(Boolean).map(normalOrigin));
+const CORS_ORIGINS = new Set([ORIGIN, publicConnector, ...ORIGIN_ALIASES].filter(Boolean).map(normalOrigin));
 // The connector's OAuth client endpoints and discovery documents are public by design: a client
 // running in a browser on any origin registers and trades its code there, and no session acts on
 // them (the body carries the credential). Also under a base path or the path-insertion forms.
@@ -3760,9 +3569,8 @@ const corsAllowed = (origin, target) =>
 let draining = false;
 const server = http.createServer(async (req, res) => {
   // Same-origin (the deployed nginx-proxied web app) never triggers CORS, so this only matters
-  // for a caller on another known origin, such as the paired mobile app in its WebView. It
-  // carries no cookie (auth is the Authorization header instead), so Allow-Credentials is
-  // deliberately never set. Only an origin on the allow-list is named; the answer varies by
+  // for a caller on another known origin. It carries no cookie (auth is the Authorization header
+  // instead), so Allow-Credentials is deliberately never set. Only an origin on the allow-list is named; the answer varies by
   // Origin either way, so a cache never serves one origin's headers to another.
   const origin = req.headers.origin;
   if (origin) {
@@ -3774,12 +3582,9 @@ const server = http.createServer(async (req, res) => {
   res.once('finish', () => { if (draining) setImmediate(() => server.closeIdleConnections()); });
   bodyDeadline(req);
   if (req.method === 'OPTIONS') {
-    // Chrome's Private Network Access asks before a page reaches a LAN address (a phone pairing
-    // with 192.168.x.x); an answer without this header is refused like a CORS failure (#329).
-    // Only the app's own WebView origins get it, so an arbitrary website still can't reach a
-    // LAN-only instance through the visitor's browser.
-    const pna = String(req.headers['access-control-request-private-network'] || '').toLowerCase() === 'true'
-      && APP_ORIGINS.has(origin);
+    // Access-Control-Allow-Private-Network is never sent: it existed for the phone app's WebView
+    // pairing with a LAN address, and no website may reach a LAN-only instance through a
+    // visitor's browser.
     res.writeHead(204, {
       'Access-Control-Allow-Methods': 'GET,POST,PUT,PATCH,DELETE,OPTIONS',
       // The CF-Access-* pair: a phone's Cloudflare Access service token (frontend lib/cf-access.js),
@@ -3787,8 +3592,7 @@ const server = http.createServer(async (req, res) => {
       // X-OpenGym-Account: the account a media upload is meant for (GHSA-699c-6p5r-q574).
       // PATCH and If-Match: a new version of a shared item (library/routes.js).
       'Access-Control-Allow-Headers': 'Content-Type, Authorization, CF-Access-Client-Id, CF-Access-Client-Secret, X-OpenGym-Account, If-Match',
-      'Access-Control-Max-Age': '86400',
-      ...(pna ? { 'Access-Control-Allow-Private-Network': 'true' } : {})
+      'Access-Control-Max-Age': '86400'
     });
     return res.end();
   }

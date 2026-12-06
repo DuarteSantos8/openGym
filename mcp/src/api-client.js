@@ -5,9 +5,8 @@
    would be lost — and because that route is what stamps a change so every device's next merge
    keeps it (api/sync-stamps.js names "an API client" as one of the writers it stamps for).
 
-   The credential is a paired session (scripts/pair.mjs): the same token the phone app holds,
-   good for SESSION_DAYS and revoked by "Sign out everywhere". It is a full sign-in to the
-   profile, so it only ever travels over https — plain http to this machine aside, the exception
+   The credential is a scoped API token (Settings → API tokens), or a session token an earlier
+   pairing gave out, which still works until it expires. Either one only ever travels over https — plain http to this machine aside, the exception
    passkeys make too — and it is never put into a result or an error message. */
 
 import { currentProfile } from './state.js'
@@ -93,7 +92,7 @@ export async function apiFetch(cfg, path, { method = 'GET', body, timeoutMs = TI
   if (res.status === 401) {
     throw fail('EAUTH', isScoped(cfg.token)
       ? 'the openGym server did not accept this token: it was revoked, it expired, or the profile signed out everywhere. Make a new one in Settings → API tokens.'
-      : 'the openGym server did not accept OPENGYM_TOKEN: it expired or was signed out everywhere. Pair again (node mcp/scripts/pair.mjs) and update the config.')
+      : 'the openGym server did not accept OPENGYM_TOKEN: it expired or was signed out everywhere. Make an API token in Settings → API tokens and update the config.')
   }
   if (res.status === 403 && data?.code === 'scope') {
     throw fail('ESCOPE', 'this token may not make that change: give it "Change directly" for that category in Settings → API tokens (a new token), or make the change in the app. Nothing was saved.', { status: 403 })

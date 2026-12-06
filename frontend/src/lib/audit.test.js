@@ -66,10 +66,16 @@ describe('auditReason', () => {
 })
 
 describe('auditLine', () => {
-  it('reads the server lists off api/server.js, pairing events included', () => {
+  it('reads the server lists off api/server.js', () => {
     // Guards the extraction itself: an empty match would make the two loops above vacuous.
-    expect(EVENTS).toEqual(expect.arrayContaining(['auth.login.ok', 'auth.pair.create', 'auth.pair.ok', 'auth.pair.fail', 'admin.audit.clear']))
-    expect(REASONS).toEqual(expect.arrayContaining(['challenge-expired', 'code-invalid', 'user-unavailable']))
+    expect(EVENTS).toEqual(expect.arrayContaining(['auth.login.ok', 'auth.logout.all', 'admin.audit.clear']))
+    expect(REASONS).toEqual(expect.arrayContaining(['challenge-expired']))
+  })
+
+  // The pairing routes are gone (ADR 0016), so the server no longer writes these events. An audit
+  // log from before still holds them, and the admin page still has to read them out.
+  it('still words the pairing events an older audit log holds', () => {
+    expect(EVENTS).not.toContain('auth.pair.create')
     expect(auditLine({ ev: 'auth.pair.fail', ok: false, msg: 'code-invalid' })).toEqual({ title: 'Pairing failed', sub: 'unknown caller · wrong or expired pairing code' })
     expect(auditLine({ ev: 'auth.pair.ok', ok: true, name: 'Verifier' })).toEqual({ title: 'Paired a phone', sub: 'Verifier' })
   })

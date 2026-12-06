@@ -837,7 +837,7 @@ export default {
   'Not set. Handy for signing in where passkeys don’t work.': '설정 안 됨. 패스키가 안 되는 곳에서 로그인할 때 편리해요.',
   'Set a password': '비밀번호 설정',
   'Change password': '비밀번호 변경',
-  'Sign in as “{0}” with it on devices where passkeys do not work. Saving signs you out everywhere else, and paired phones have to be paired again.': '패스키가 작동하지 않는 기기에서 이 비밀번호로 "{0}"(으)로 로그인합니다. 저장하면 다른 모든 곳에서 로그아웃되며, 페어링된 휴대폰은 다시 페어링해야 합니다.',
+  'Sign in as “{0}” with it on devices where passkeys do not work. Saving signs you out everywhere else.': '패스키가 작동하지 않는 기기에서 이 비밀번호로 "{0}"(으)로 로그인합니다. 저장하면 다른 모든 곳에서 로그아웃됩니다.',
   'Confirm with passkey & save': '패스키로 확인하고 저장',
   'Forgot it? Confirm with your passkey instead': '잊으셨나요? 대신 패스키로 확인하세요',
   'Password saved. You’re now signed out everywhere else.': '비밀번호가 저장되었습니다. 다른 모든 곳에서 로그아웃되었습니다.',
@@ -1965,7 +1965,7 @@ export default {
   'The changes your server has not seen are kept on this device, and added back when it connects as this account again.': '서버에 아직 없는 변경 사항은 이 기기에 보관되며, 이 계정으로 다시 연결되면 다시 추가됩니다.',
   'This phone switches back to local-only and its copy of your account is removed. First it checks that your server has every change. If not, you choose what happens to them.': '이 휴대폰은 로컬 모드로 돌아가고, 계정 사본이 휴대폰에서 삭제됩니다. 먼저 서버에 모든 변경 사항이 있는지 확인하며, 없으면 어떻게 할지 직접 선택합니다.',
   'Your data is removed from this browser; your profile on the server keeps it. First it checks that the server has every change. If not, you choose what happens to them.': '데이터가 이 브라우저에서 삭제되며, 서버의 프로필에는 그대로 남습니다. 먼저 서버에 모든 변경 사항이 있는지 확인하며, 없으면 어떻게 할지 직접 선택합니다.',
-  'Signs this profile out on every device, including this one. Phones paired with it are disconnected and have to be paired again. Your passkeys keep working, so you can sign in with them again anytime.': '이 기기를 포함한 모든 기기에서 이 프로필을 로그아웃합니다. 이 프로필과 페어링된 휴대폰은 연결이 해제되며 다시 페어링해야 합니다. 패스키는 계속 작동하므로 언제든 다시 로그인할 수 있습니다.',
+  'Signs this profile out on every device, including this one. Your passkeys keep working, so you can sign in with them again anytime.': '이 기기를 포함한 모든 기기에서 이 프로필을 로그아웃합니다. 패스키는 계속 작동하므로 언제든 다시 로그인할 수 있습니다.',
   '{0} change': '변경 {0}개',
   '{0} changes': '변경 {0}개',
   // --- plan vs session: the routine's own reps, per-routine progress (#275, #216) ---

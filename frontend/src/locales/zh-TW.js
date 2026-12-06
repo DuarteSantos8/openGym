@@ -833,7 +833,7 @@ export default {
   'Not set. Handy for signing in where passkeys don’t work.': '未設定。在通行密鑰無法使用的地方登入時很方便。',
   'Set a password': '設定密碼',
   'Change password': '變更密碼',
-  'Sign in as “{0}” with it on devices where passkeys do not work. Saving signs you out everywhere else, and paired phones have to be paired again.': '在無法使用通行密鑰的裝置上，可用此密碼以「{0}」登入。儲存後將會強制登出其他所有裝置，已配對的手機亦需重新配對。',
+  'Sign in as “{0}” with it on devices where passkeys do not work. Saving signs you out everywhere else.': '在無法使用通行密鑰的裝置上，可用此密碼以「{0}」登入。儲存後將會強制登出其他所有裝置。',
   'Confirm with passkey & save': '使用通行密鑰驗證並儲存',
   'Forgot it? Confirm with your passkey instead': '忘記密碼？改用通行密鑰進行驗證',
   'Password saved. You’re now signed out everywhere else.': '密碼已儲存。你在其他所有地方都已登出。',
@@ -1949,7 +1949,7 @@ export default {
   'The changes your server has not seen are kept on this device, and added back when it connects as this account again.': '伺服器尚未收到的修改將保留在裝置上，並於下一次登入該帳號時補回。',
   'This phone switches back to local-only and its copy of your account is removed. First it checks that your server has every change. If not, you choose what happens to them.': '此手機將切換回純本機模式，並移除其中的帳號副本。系統會先確認伺服器是否已有全部變更。若沒有，由你決定如何處理。',
   'Your data is removed from this browser; your profile on the server keeps it. First it checks that the server has every change. If not, you choose what happens to them.': '你的資料將從此瀏覽器中移除；伺服器上的個人檔案會保留它們。系統會先確認伺服器是否已有全部變更。若沒有，由你決定如何處理。',
-  'Signs this profile out on every device, including this one. Phones paired with it are disconnected and have to be paired again. Your passkeys keep working, so you can sign in with them again anytime.': '在所有裝置（包括本裝置）上登出此個人檔案。與它配對的手機會中斷連線，需要重新配對。你的通行密鑰仍然有效，隨時可以用來再次登入。',
+  'Signs this profile out on every device, including this one. Your passkeys keep working, so you can sign in with them again anytime.': '在所有裝置（包括本裝置）上登出此個人檔案。你的通行密鑰仍然有效，隨時可以用來再次登入。',
   '{0} change': '{0} 項變更',
   '{0} changes': '{0} 項變更',
   // --- plan vs session: the routine's own reps, per-routine progress (#275, #216) ---

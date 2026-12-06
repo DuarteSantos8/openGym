@@ -837,7 +837,7 @@ export default {
   'Not set. Handy for signing in where passkeys don’t work.': '未设置。在通行密钥用不了的地方登录时很方便。',
   'Set a password': '设置密码',
   'Change password': '更改密码',
-  'Sign in as “{0}” with it on devices where passkeys do not work. Saving signs you out everywhere else, and paired phones have to be paired again.': '在通行密钥无法使用的设备上，用它以“{0}”登录。保存后你将在其他所有地方退出登录，已配对的手机需要重新配对。',
+  'Sign in as “{0}” with it on devices where passkeys do not work. Saving signs you out everywhere else.': '在通行密钥无法使用的设备上，用它以“{0}”登录。保存后你将在其他所有地方退出登录。',
   'Confirm with passkey & save': '用通行密钥确认并保存',
   'Forgot it? Confirm with your passkey instead': '忘记了？改用你的通行密钥确认',
   'Password saved. You’re now signed out everywhere else.': '密码已保存。你已在其他所有地方退出登录。',
@@ -1965,7 +1965,7 @@ export default {
   'The changes your server has not seen are kept on this device, and added back when it connects as this account again.': '服务器尚未收到的更改会保留在此设备上，并在它再次以此账号连接时重新加入。',
   'This phone switches back to local-only and its copy of your account is removed. First it checks that your server has every change. If not, you choose what happens to them.': '这部手机将切换回仅本地模式，并删除其中的账号副本。会先检查你的服务器是否已有全部更改。如果没有，由你决定如何处理。',
   'Your data is removed from this browser; your profile on the server keeps it. First it checks that the server has every change. If not, you choose what happens to them.': '你的数据将从此浏览器中删除；服务器上的个人资料会保留它们。会先检查服务器是否已有全部更改。如果没有，由你决定如何处理。',
-  'Signs this profile out on every device, including this one. Phones paired with it are disconnected and have to be paired again. Your passkeys keep working, so you can sign in with them again anytime.': '在所有设备（包括此设备）上退出此个人资料。与它配对的手机会断开连接，需要重新配对。你的通行密钥仍然有效，随时可以用它们重新登录。',
+  'Signs this profile out on every device, including this one. Your passkeys keep working, so you can sign in with them again anytime.': '在所有设备（包括此设备）上退出此个人资料。你的通行密钥仍然有效，随时可以用它们重新登录。',
   '{0} change': '{0} 项更改',
   '{0} changes': '{0} 项更改',
   // --- plan vs session: the routine's own reps, per-routine progress (#275, #216) ---

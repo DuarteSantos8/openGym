@@ -41,9 +41,10 @@ code, and a separate stacked pull request with its own full gate.
 ## Consequences
 
 - Users of the native apps lose the features in the table above. The release notes say so.
-- Server endpoints used only by the phone and watch apps still exist: `/api/pair/*`,
-  `/api/oidc/app/*`, the OpenRouter phone callback and the watch relay `/api/watch/*`
-  (`api/watch-relay.js`). They are removed in a follow-up once no shipped app calls them.
+- Server endpoints used only by the phone and watch apps were removed on 2026-12-06: `/api/pair/*`,
+  `/api/oidc/app/redeem` with the OIDC app mode, and the watch relay `/api/watch/*`
+  (`api/watch-relay.js`). A Bearer session an earlier pairing gave out still works until it
+  expires or the profile signs out everywhere; an installed native app cannot pair again.
 - `lib/watch-sync.js`, `lib/watch-settings.js`, `lib/watch-sim.js` and `lib/garmin-snapshot.js`
   were removed on 2026-12-06 with their tests. Nothing in the app started the watch protocol, and
   the rest and set helpers beside it were only reached through it. `lib/anim-packs.js`

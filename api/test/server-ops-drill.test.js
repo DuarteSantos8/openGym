@@ -134,7 +134,7 @@ test('ops drill: late requests on an active socket get a readable cross-origin d
     const socket = net.connect(server.port, '127.0.0.1');
     socket.setTimeout(5000, () => socket.destroy(new Error('timed out waiting for drain response')));
     const body = JSON.stringify({ state: fixture('first-write'), baseRev: 0 });
-    const origin = 'https://localhost'; // Capacitor's WebView origin, not the API's origin.
+    const origin = ORIGIN; // an origin on the allow-list, so the drain answer names it
     let wire = '', stopped;
     try {
       socket.write(`PUT /api/data HTTP/1.1\r\nHost: 127.0.0.1\r\nCookie: ${user.cookie}\r\n`
@@ -156,7 +156,7 @@ test('ops drill: late requests on an active socket get a readable cross-origin d
       assert.ok(late, 'the late request got 503');
       const [headers, response] = late.split('\r\n\r\n');
       assert.match(headers, /^Connection: close$/im);
-      assert.match(headers, /^Access-Control-Allow-Origin: https:\/\/localhost$/im);
+      assert.match(headers, /^Access-Control-Allow-Origin: http:\/\/localhost:8080$/im);
       assert.match(headers, /^Vary: Origin$/im);
       assert.doesNotMatch(headers, /^Access-Control-Allow-Credentials:/im);
       assert.match(response, /\{"error":"server is shutting down, try again shortly"\}/);
