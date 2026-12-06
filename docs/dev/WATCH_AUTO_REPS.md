@@ -329,14 +329,14 @@ The state machine, including every input the first implementation must handle:
 | prompt | Keep going | counting, or candidate with one rep | the quiet window restarts on the next sample; sensor continues |
 | prompt | Stop auto | manual | sensor stops for the rest of the workout |
 | any | `WorkoutManager` loses the Health session | manual | sensor stops; the next set or rest that starts a new session can arm it again |
-| any | Stop auto | manual for the rest of this workout | none; the sensor stops, and the saved session keeps it across a relaunch |
+| any | Stop auto, or the motion sensor cannot start | manual for the rest of this workout | the sensor stops; the saved session keeps the stop across a relaunch, and a motion failure shows its notice once |
 | any | the setting is turned off mid-workout | manual | none; the sensor stops |
 | reviewing | the watch app is killed | idle once restored | the unconfirmed count is lost; the eligible set arms again |
 
 A review left open does not start a second set. Detection is paused until the lifter resolves it,
-and a snapshot that moves the workout on dismisses it as discarded. "Stop auto" is kept in
-the watch's `SessionState` for the rest of the workout, so a relaunch does not restart it; it
-clears when the workout ends.
+and a snapshot that moves the workout on dismisses it as discarded. "Stop auto" and a motion
+sensor that cannot start are kept in the watch's `SessionState` for the rest of the workout, so a
+relaunch does not restart counting or repeat the notice; both clear when the workout ends.
 
 ### Who owns what
 
@@ -390,9 +390,10 @@ Uncertain motion is never silently logged. That sentence decides the UI:
    phone.
 6. After logging, the existing set fix path is the correction path: the rest screen's **‹** opens
    the set just logged while the rest runs on; the set page's **‹** does the same for a set in the
-   current exercise, and a completed exercise opens from the Overview. **Save** sends another
-   `setDone` with a later `at`. The phone's set menu has Remove set (`removeSet`, protocol 2) for a
-   set that should not exist at all.
+   current exercise, and a completed exercise opens from the Overview. If the Overview opens an
+   open warm-up before the logged set, **‹** is disabled there; **›** steps forward to the logged
+   work set. **Save** sends another `setDone` with a later `at`. The phone's set menu has Remove set
+   (`removeSet`, protocol 2) for a set that should not exist at all.
 7. **Change exercise**, on the review sheet, lists the supported exercises already in the current
    workout that have an open straight work set. Picking one logs the same count to that entry's next
    open straight work set, and the exercise list itself does not change. When no other supported

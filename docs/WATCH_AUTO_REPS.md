@@ -30,7 +30,7 @@ Then:
 1. Open **Settings -> Apple Watch** on the iPhone.
 2. Under **Automatic reps**, turn on **Count reps from wrist motion**.
 3. If watchOS asks for Motion access, allow it. If the watch cannot read wrist motion, it says so
-   once and automatic reps stay off for the rest of that workout.
+   once and automatic reps stay off for the rest of that workout, even if the watch app restarts.
 4. Start a workout that has one of the four exercises. The Apple Health workout session must be
    running; Apple Health stays a separate switch under **Settings -> Apple Watch -> Apple Health**.
 
@@ -58,9 +58,10 @@ motion check is.
 If the watch detects no reps, tapping **Done** logs the number on the screen and moves on, so type
 the count with the keypad first. A set already logged can still be corrected: on the rest screen,
 tap **‹** to open the set just logged, change the number and tap **Save**. With no rest, tap the
-completed exercise on the Overview, then use **‹** and **Save**. If one stray rep does not become
-a set, it is forgotten after four seconds. If the motion looks like a different
-supported exercise for three reps, the watch asks **Still training?** and offers
+exercise on the Overview. Use **‹** to open the set just logged; if an open warm-up comes first
+and **‹** is disabled, use **›** to step forward to the logged work set. Then tap **Save**. If one
+stray rep does not become a set, it is forgotten after four seconds. If the motion looks like a
+different supported exercise for three reps, the watch asks **Still training?** and offers
 **Keep going** or **Stop auto**. It never switches the exercise by itself.
 
 ## What stays on the watch
