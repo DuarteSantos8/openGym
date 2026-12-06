@@ -63,6 +63,17 @@ describe('createRoutine', () => {
     expect(createRoutine(base(), { name: 'Bad', exercises: [{ exercise: 'squat', minutes: 10 }] }).problems.map(p => p.field)).toContain('exercises[0].minutes')
     expect(createRoutine(base(), { name: 'Bad', exercises: [{ exercise: 'stationary bike', incline: 5 }] }).problems.map(p => p.field)).toContain('exercises[0].incline')
   })
+  test('a distance-tracked cardio exercise keeps its distance plan', () => {
+    const r = createRoutine(base(), { name: 'Sprints', exercises: [{ exercise: '5216' }] })
+    expect(r.problems).toBeUndefined()
+    expect(r.routine.ex[0]).toMatchObject({ id: '5216', mode: 'distance', sets: 3, m: 20 })
+    expect(r.routine.ex[0].mode).not.toBe('cardio')
+  })
+  test('rejects cardio targets on a new distance-tracked cardio exercise', () => {
+    const r = createRoutine(base(), { name: 'Sprints with targets', exercises: [{ exercise: '5216', minutes: 10, speed: 5 }] })
+    expect(r.routine).toBeUndefined()
+    expect(r.problems.map(p => p.field)).toContain('exercises[0]')
+  })
   test('rejects cardio targets on distance-mode slots without changing the distance plan', () => {
     const S = base()
     S.routines[0].ex.push({ id: '3666', mode: 'distance', distance: 5000 })

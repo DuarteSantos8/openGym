@@ -254,6 +254,7 @@ export const updateRoutineSlotBackupsTool = {
   handler: async (p, { env = process.env, fetchImpl } = {}) => {
     const isPositional = p.position != null || typeof p.exercise === 'number'
     let firstSlotIds = null
+    let firstSlotId = null
     return writePlan({
       env, fetchImpl, dryRun: p.dry_run === true, exact: p.expected_revision ?? null,
       change: S => {
@@ -263,8 +264,19 @@ export const updateRoutineSlotBackupsTool = {
         if (isPositional && firstSlotIds !== null && (slotIds.length !== firstSlotIds.length || slotIds.some((id, i) => id !== firstSlotIds[i]))) {
           return { conflict: true, message: 'Another device changed the routine slots in between. Nothing was saved: read the routine again (get_routine) and try again.' }
         }
+        // A string name must still point at the same exercise. A changed ID means that another device changed the exercise with that name.
+        if (typeof p.exercise === 'string' && firstSlotId !== null) {
+          const hit = resolveExercise(S, p.exercise)
+          if (hit.problem || hit.id !== firstSlotId) {
+            return { conflict: true, message: 'Another device changed the target exercise in between. Nothing was saved: read the routine again (get_routine) and try again.' }
+          }
+        }
         const found = slotOfEdit(S, r, p)
         if (found.problems) return found
+        if (firstSlotId !== null && found.slot.id !== firstSlotId) {
+          return { conflict: true, message: 'Another device changed the target exercise in between. Nothing was saved: read the routine again (get_routine) and try again.' }
+        }
+        if (firstSlotId === null) firstSlotId = found.slot.id
         if (isPositional && firstSlotIds === null) firstSlotIds = slotIds
         const exercises = (r.ex || []).map(s => (s === found.slot ? { exercise: s.id, backups: p.backups } : { exercise: s.id }))
         const out = updateRoutine(S, p.routine_id, { exercises, unit: p.unit, speed_unit: p.speed_unit })

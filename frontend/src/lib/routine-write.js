@@ -14,7 +14,7 @@
 import { resolveExercise } from './log-workout.js'
 import { pickedExerciseConfig, cleanupSg, modeOf } from './history.js'
 import { deleteRoutine } from './routines.js'
-import { exerciseOf, isCardio } from './exercises.js'
+import { exerciseOf, isCardio, isDistanceEx } from './exercises.js'
 import { fromSpeed, speedUnitOf } from './speed.js'
 import { cardioStartSpeed } from './cardio-kind.js'
 import { clampIncline, inclineFits } from './incline.js'
@@ -113,16 +113,17 @@ function slotOf(S, ex, base, unit, speedUnit, at, problems, routine = null) {
     for (const k of ['minutes', 'speed', 'incline']) if (ex?.[k] != null) problems.push({ field: `${at}.${k}`, problem: 'cardio targets can only be set on a cardio exercise' })
     return null
   }
-  if (cardio && base?.mode === 'distance' && ['minutes', 'speed', 'incline'].some(k => ex?.[k] != null)) {
+  if (cardio && (base ? base.mode === 'distance' : isDistanceEx(cardioEx)) && ['minutes', 'speed', 'incline'].some(k => ex?.[k] != null)) {
     problems.push({ field: at, problem: 'this cardio exercise is configured in distance mode; change it to cardio mode in the app before setting minutes, speed, or incline' })
     return null
   }
+  const cardioMode = cardio && !isDistanceEx(cardioEx)
   const slot = base && base.id === hit.id
     ? { ...base }
-    : { id: hit.id, ...(cardio ? { mode: 'cardio' } : {}), ...pickedExerciseConfig(hit.id, cardio ? 'cardio' : (timed ? 'time' : undefined), S) }
+    : { id: hit.id, ...(cardioMode ? { mode: 'cardio' } : {}), ...pickedExerciseConfig(hit.id, cardioMode ? 'cardio' : (timed ? 'time' : undefined), S) }
   // A custom cardio exercise is not in the global index, so defaultConfig cannot read its name.
   // Set its start speed here from the name and equipment in the profile state.
-  if (!(base && base.id === hit.id) && cardio && !exerciseOf(hit.id)) slot.speed = cardioStartSpeed(cardioEx?.n, cardioEx?.eq, speedUnitOf(S))
+  if (!(base && base.id === hit.id) && cardioMode && !exerciseOf(hit.id)) slot.speed = cardioStartSpeed(cardioEx?.n, cardioEx?.eq, speedUnitOf(S))
   if (timed && slot.mode !== 'time') { slot.mode = 'time'; delete slot.reps; delete slot.repsMin }
   if (ex?.reps != null && slot.mode === 'time') { slot.mode = 'reps'; delete slot.sec }
   const check = (k, v, lo, hi) => {
@@ -177,7 +178,7 @@ function slotOf(S, ex, base, unit, speedUnit, at, problems, routine = null) {
   }
   const rest = check('rest_sec', ex?.rest_sec, 0, ROUTINE_LIMITS.maxRestSec)
   if (rest != null) { if (rest > 0) slot.restSec = Math.round(rest); else delete slot.restSec }
-  if (cardio) {
+  if (mode === 'cardio') {
     const minutes = check('minutes', ex?.minutes, 1, 360)
     if (minutes != null) {
       if (!Number.isInteger(minutes)) problems.push({ field: `${at}.minutes`, problem: 'must be a whole number of minutes' })

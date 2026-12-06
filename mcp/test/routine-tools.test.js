@@ -262,11 +262,11 @@ describe('update_routine_slot_backups', () => {
     return doc
   }
 
-  // Start the api on the three slots. The first PUT answers 409 with conflictDoc at conflictRev.
+  // Start the api on startDoc. The first PUT answers 409 with conflictDoc at conflictRev.
   // Later PUT requests succeed. This simulates a concurrent save from another device.
-  const freshConflict = (conflictDoc, conflictRev = 8) => {
+  const freshConflict = (conflictDoc, conflictRev = 8, startDoc = threeSlotDoc()) => {
     api?.server.close()
-    const s = { doc: threeSlotDoc(), rev: 7, puts: [], server: null, env: null, strike: true }
+    const s = { doc: structuredClone(startDoc), rev: 7, puts: [], server: null, env: null, strike: true }
     const server = http.createServer(async (req, res) => {
       const send = (code, body) => {
         res.writeHead(code, { 'content-type': 'application/json' })
@@ -299,6 +299,13 @@ describe('update_routine_slot_backups', () => {
       resolve(s)
     }))
   }
+
+  // A routine with one slot on the custom exercise c1 ("My row").
+  const rowDoc = customEx => ({
+    ...PLAN_DOC(),
+    routines: [{ id: 'r1', name: 'Pull', ex: [{ id: 'c1', sets: 3, reps: 10, mode: 'reps' }] }],
+    customEx,
+  })
 
   test('adds a backup to one slot by name, keeps its fields and leaves the other slot as it was', async () => {
     await fresh()
@@ -407,6 +414,60 @@ describe('update_routine_slot_backups', () => {
     const r = await call({ routine_id: 'r1', position: 1, backups: ['0294'], expected_revision: 1 })
     expect(r).toMatchObject({ saved: false, conflict: true, revision: 7 })
     expect(api.puts).toHaveLength(0)
+  })
+
+  test('a name that moves to another exercise between the read and the write returns a conflict and writes once', async () => {
+    const c1 = { id: 'c1', n: 'My row', bp: 'back' }
+    await freshConflict(
+      rowDoc([{ ...c1, n: 'My row old' }, { id: 'c2', n: 'My row', bp: 'back' }]),
+      8,
+      rowDoc([c1]),
+    )
+    const r = await call({ routine_id: 'r1', exercise: 'My row', backups: ['0294'] })
+    expect(r).toMatchObject({ saved: false, conflict: true })
+    expect(api.puts).toHaveLength(1)
+  })
+
+  test('a name that moves from one custom exercise to another returns a conflict and writes once', async () => {
+    const c1 = { id: 'c1', n: 'My row', bp: 'back' }
+    const c2 = { id: 'c2', n: 'Other row', bp: 'back' }
+    const startDoc = {
+      ...PLAN_DOC(),
+      routines: [{
+        id: 'r1',
+        name: 'Pull',
+        ex: [
+          { id: 'c1', sets: 3, reps: 10, mode: 'reps' },
+          { id: 'c2', sets: 3, reps: 10, mode: 'reps' },
+        ],
+      }],
+      customEx: [c1, c2],
+    }
+    await freshConflict({
+      ...startDoc,
+      customEx: [{ ...c1, n: 'Old row' }, { ...c2, n: 'My row' }],
+    }, 8, startDoc)
+    const r = await call({ routine_id: 'r1', exercise: 'My row', backups: ['0294'] })
+    expect(r).toMatchObject({ saved: false, conflict: true })
+    expect(api.puts).toHaveLength(1)
+  })
+
+  test('a name that no longer resolves after a concurrent delete returns a conflict and writes once', async () => {
+    // Another device deletes the custom exercise c1. The name "My row" no longer resolves.
+    const c1 = { id: 'c1', n: 'My row', bp: 'back' }
+    await freshConflict(rowDoc([]), 8, rowDoc([c1]))
+    const r = await call({ routine_id: 'r1', exercise: 'My row', backups: ['0294'] })
+    expect(r).toMatchObject({ saved: false, conflict: true })
+    expect(api.puts).toHaveLength(1)
+  })
+
+  test('a name that stays on the same exercise retries after a conflict and updates its backups', async () => {
+    const c1 = { id: 'c1', n: 'My row', bp: 'back' }
+    await freshConflict(rowDoc([c1]), 8, rowDoc([c1]))
+    const r = await call({ routine_id: 'r1', exercise: 'My row', backups: ['0294'] })
+    expect(r.saved).toBe(true)
+    expect(api.puts).toHaveLength(2)
+    expect(api.doc.routines[0].ex[0].subs).toEqual(['0294'])
   })
 
   test('a scoped token needs plans:apply', () => {
