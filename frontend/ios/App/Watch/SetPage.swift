@@ -54,7 +54,6 @@ struct SetPanel: View {
                     .environmentObject(store)
                     .modifier(DemoEnvironment())
             }
-            .onChange(of: store.demoBlueprint) { showBlueprint = $0 }
             .confirmationDialog(Text("Skip this set?"), isPresented: $confirmSkip) {
                 Button("Skip set") { store.skipSet() }
                 Button("Cancel", role: .cancel) {}
@@ -77,40 +76,15 @@ struct SetPanel: View {
         VStack(spacing: 3) {
             // The set's lines move with ‹ › (Motion.nudge); the arrows and the button stay still.
             VStack(alignment: .leading, spacing: 3) {
-                Button { showBlueprint = true } label: {
-                    HStack(spacing: 6) {
-                        // The exercise's animation, as the phone sent it for this workout (only the one on show moves).
-                        if store.show.showClip, let clip = store.clips[entry.id] {
-                            ClipView(clip: clip, animating: store.tab == .set).frame(width: 28, height: 28)
-                        }
-                        // Big and left-aligned, as Apple Workout names the exercise (the set number is in the top row).
-                        // A long name is never cut with "…" (a German compound on a 42 mm, mail 11-12): on one
-                        // line at 22 or 18 pt when it fits the width, else on up to three smaller lines, the
-                        // boxes under it giving way (a 41-letter German compound beside the clip on a 40 mm
-                        // was still cut on its second line); only past three lines does it shrink further.
-                        // A third line only when no tag row (side, warm-up, bands) sits under the name: with one,
-                        // three lines ran up into the set pill on a 40 mm.
-                        ViewThatFits(in: .horizontal) {
-                            exerciseName(entry.name, size: 22, lines: 1)
-                            exerciseName(entry.name, size: 18, lines: 1)
-                            exerciseName(entry.name, size: twoLines ? 18 : 16, lines: tagged ? 2 : 3)
-                                .minimumScaleFactor(0.6)
-                                .fixedSize(horizontal: false, vertical: true)
-                        }
-                        Spacer(minLength: 2)
-                        if blueprint {
-                            Image(systemName: "info.circle")
-                                .font(.system(size: 13, weight: .semibold))
-                                .foregroundStyle(Theme.label2)
-                                .opacity(dimmed ? 0 : 1)
-                        }
+                if blueprint {
+                    Button { showBlueprint = true } label: {
+                        headerRow(entry, twoLines: twoLines, tagged: tagged, blueprint: true)
                     }
-                    .padding(.leading, 8) // in line with the set pill beside the clock
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .contentShape(Rectangle())
+                    .buttonStyle(PressStyle())
+                    .disabled(dimmed)
+                } else {
+                    headerRow(entry, twoLines: twoLines, tagged: tagged, blueprint: false)
                 }
-                .buttonStyle(PressStyle())
-                .disabled(dimmed || !blueprint)
                 placeLine(entry, ref: ref, row: row, fixing: fixing, partner: partnerLine ? nil : partnerNames(ref.entry))
                 if partnerLine, let partners = partnerNames(ref.entry) {
                     Label { Text(verbatim: partners) } icon: { Image(systemName: "link") }
@@ -168,6 +142,31 @@ struct SetPanel: View {
         Text(verbatim: name)
             .font(.system(size: size, weight: .bold, design: .rounded))
             .lineLimit(lines)
+    }
+
+    private func headerRow(_ entry: Entry, twoLines: Bool, tagged: Bool, blueprint: Bool) -> some View {
+        HStack(spacing: 6) {
+            if store.show.showClip, let clip = store.clips[entry.id] {
+                ClipView(clip: clip, animating: store.tab == .set).frame(width: 28, height: 28)
+            }
+            ViewThatFits(in: .horizontal) {
+                exerciseName(entry.name, size: 22, lines: 1)
+                exerciseName(entry.name, size: 18, lines: 1)
+                exerciseName(entry.name, size: twoLines ? 18 : 16, lines: tagged ? 2 : 3)
+                    .minimumScaleFactor(0.6)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            if blueprint {
+                Spacer(minLength: 2)
+                Image(systemName: "info.circle")
+                    .font(.system(size: 13, weight: .semibold))
+                    .foregroundStyle(Theme.label2)
+                    .opacity(dimmed ? 0 : 1)
+            }
+        }
+        .padding(.leading, 8)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .contentShape(Rectangle())
     }
 
     /// `partner`: on a small screen the superset's partner goes on this line instead of one of its own.

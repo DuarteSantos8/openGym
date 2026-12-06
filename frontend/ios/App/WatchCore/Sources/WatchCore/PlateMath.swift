@@ -31,6 +31,10 @@ enum PlateMath {
             if rem <= 1e-6 { return greedy }
         }
 
+        // At or above the whole rack, greedy already put every plate on; skip DP (matches plates.js).
+        let maxLoad = rack.reduce(0.0) { $0 + $1.w * Double(single ? $1.n * 2 : $1.n) }
+        if target + 1e-6 >= maxLoad { return greedy }
+
         // Greedy left a remainder (e.g. [35:1, 25:2] for 50/side): bounded DP finds an exact or closer fit.
         if let dp = dpBreakdown(target: target, rack: rack, single: single) {
             let dpSum = dp.reduce(0, +)
@@ -46,8 +50,9 @@ enum PlateMath {
         let quarterClean = rack.allSatisfy { abs(($0.w * 4) - ($0.w * 4).rounded()) < 1e-6 }
             && abs((target * 4) - (target * 4).rounded()) < 1e-6
         let scale: Double = quarterClean ? 4 : 100
-        let cap = Int((target * scale + 1e-6).rounded(.down))
-        guard cap > 0, cap <= 20_000 else { return nil }
+        let scaledTarget = target * scale + 1e-6
+        guard scaledTarget.isFinite, scaledTarget >= 1, scaledTarget <= 20_000 else { return nil }
+        let cap = Int(scaledTarget.rounded(.down))
 
         // dp[s] = min plate count to reach sum s (Int.max = unreachable)
         var dp = [Int](repeating: Int.max, count: cap + 1)
@@ -56,7 +61,9 @@ enum PlateMath {
         dp[0] = 0
 
         for (idx, item) in rack.enumerated() {
-            let w = Int((item.w * scale).rounded())
+            let scaledW = item.w * scale
+            guard scaledW.isFinite, scaledW > 0, scaledW <= Double(cap) else { continue }
+            let w = Int(scaledW.rounded())
             guard w > 0, w <= cap else { continue }
             let copies = min(single ? item.n * 2 : item.n, cap / w)
             for _ in 0..<copies {
@@ -87,11 +94,15 @@ enum PlateMath {
     }
 
     /// Compact display string (e.g. "20 + 15 + 5 / side" or "20 + 10"), nil when nothing to load.
+    /// Appends the shortfall (e.g. "(−10)") when the rack cannot reach the requested weight.
     static func label(total: Double, bar: Double, single: Bool, unit: String, inventory: [PlateCount]?) -> String? {
         let plates = breakdown(total: total, bar: bar, single: single, unit: unit, inventory: inventory)
         guard !plates.isEmpty else { return nil }
+        let target = single ? (total - bar) : (total - bar) / 2
+        let missing = target - plates.reduce(0, +)
         let joined = plates.map(fmt).joined(separator: " + ")
-        return single ? joined : "\(joined) / side"
+        let shortfall = missing > 0.005 ? " (−\(fmt(missing)))" : ""
+        return single ? "\(joined)\(shortfall)" : "\(joined)\(shortfall) / side"
     }
 
     private static func fmt(_ v: Double) -> String {

@@ -178,7 +178,7 @@ struct PulsePage: View {
                           unit: Text(Image(systemName: "heart.fill")) + Text(verbatim: " ") + Text("avg"),
                           size: hero, color: Theme.red)
                     .accessibilityLabel(Text("Heart rate"))
-                Sparkline(points: Metrics.downsample(samples.filter { $0.1 > 0 }, to: 60),
+                Sparkline(points: Metrics.downsample(samples.filter { $0.1.isFinite && $0.1 > 0 }, to: 60),
                           color: Theme.red.opacity(dimmed ? 0.75 : 1),
                           dot: !dimmed,
                           dimmed: dimmed)
@@ -351,10 +351,10 @@ private struct Sparkline: View {
             let midVal = (hiRaw + loRaw) / 2
             let yLo = midVal - spanY / 2
             let yHi = midVal + spanY / 2
-            let hi = Int(yHi.rounded())
-            let lo = Int(yLo.rounded())
-            let mid = Int(midVal.rounded())
-            let mins = max(1, Int((span / 60).rounded()))
+            let hi = SafeNum.rounded(yHi)
+            let lo = SafeNum.rounded(yLo)
+            let mid = SafeNum.rounded(midVal)
+            let mins = max(1, SafeNum.rounded(span / 60))
             let axisColor = Color.white.opacity(0.36)
 
             HStack(alignment: .top, spacing: 4) {

@@ -121,8 +121,6 @@ final class SessionStore: NSObject, ObservableObject, WCSessionDelegate, UNUserN
     /// True for 1.1 s when a logged non-warmup set beats `entry.best` for the first time this workout.
     @Published private(set) var prFlash = false
     private var prHide: DispatchWorkItem?
-    /// Demo video tour hook to open/close the Exercise Blueprint sheet on cue.
-    @Published var demoBlueprint = false
     /// How far this watch's clock is off the phone's (WatchCore ClockOffset), from snapshots that
     /// came as messages; saved, so a relaunch does not start from nothing.
     private var clockSamples: [ClockSample] = {
@@ -1872,7 +1870,7 @@ final class SessionStore: NSObject, ObservableObject, WCSessionDelegate, UNUserN
     /// CI: the part of the Metrics stack the demo opens on ("metrics-pulse", "metrics-effort").
     static var demoMetricsPart: MetricsStack.Part {
         switch demoScreen {
-        case "metrics-pulse", "tour": return .pulse
+        case "metrics-pulse": return .pulse
         case "metrics-effort": return .effort
         case "metrics-zones": return .zones
         case "metrics-muscles": return .muscles
@@ -1978,47 +1976,6 @@ final class SessionStore: NSObject, ObservableObject, WCSessionDelegate, UNUserN
                     w.entries[0].muscles = ["chest": 1, "triceps": 0.4, "front-delts": 0.4]
                     w.muscleNames = ["chest": "Chest", "triceps": "Triceps", "front-delts": "Front delts"]
                     self.state.workout = w
-                }
-            case "tour":
-                if var w = self.state.workout, !w.entries.isEmpty {
-                    w.entries[0].note = "Pin 6 · Bench notch 0"
-                    w.entries[0].cues = ["Pull shoulder blades back and down.", "Lower bar to mid-chest; drive feet."]
-                    w.entries[0].bar = 20
-                    w.entries[0].loadKind = "pairs"
-                    w.entries[0].muscles = ["chest": 1, "triceps": 0.4, "front-delts": 0.4]
-                    w.muscleNames = ["chest": "Chest", "triceps": "Triceps", "front-delts": "Front delts"]
-                    self.state.workout = w
-                }
-                let t0 = Date().addingTimeInterval(-3133)
-                let readings = stride(from: 0.0, to: 3133, by: 5).map { (t0.addingTimeInterval($0), 125 + 22 * sin($0 / 200) + 6 * sin($0 / 23)) }
-                self.health.demo(heartRate: 128, calories: 312, readings: readings, age: 38)
-                self.state.settings.effort = "rir"
-                self.workoutSeenAt = Date().addingTimeInterval(-(24 * 60 + 10))
-                self.picked[0] = 2
-                self.tab = .overview
-                DispatchQueue.main.asyncAfter(deadline: .now() + 2.8) { [weak self] in
-                    withAnimation { self?.tab = .set }
-                }
-                DispatchQueue.main.asyncAfter(deadline: .now() + 5.5) { [weak self] in
-                    self?.demoBlueprint = true
-                }
-                DispatchQueue.main.asyncAfter(deadline: .now() + 8.5) { [weak self] in
-                    self?.demoBlueprint = false
-                }
-                DispatchQueue.main.asyncAfter(deadline: .now() + 9.5) { [weak self] in
-                    guard let self else { return }
-                    self.lastLogged = SetRef(entry: 0, set: 1)
-                    self.startRest(until: Date().addingTimeInterval(83), notify: false)
-                    self.prFlash = true
-                }
-                DispatchQueue.main.asyncAfter(deadline: .now() + 11.4) { [weak self] in
-                    self?.prFlash = false
-                }
-                DispatchQueue.main.asyncAfter(deadline: .now() + 12.6) { [weak self] in
-                    self?.rateLast(2)
-                }
-                DispatchQueue.main.asyncAfter(deadline: .now() + 14.8) { [weak self] in
-                    withAnimation { self?.tab = .metrics }
                 }
             default: break
             }

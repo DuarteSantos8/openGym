@@ -46,4 +46,42 @@ final class PlateMathTests: XCTestCase {
         let only25 = [PlateCount(w: 2.5, n: 2)]
         XCTAssertEqual(PlateMath.breakdown(total: 24.998, bar: 20, single: false, unit: "kg", inventory: only25), [])
     }
+
+    func testShortfallAppendedWhenRackCannotReachTarget() {
+        let small = [PlateCount(w: 20, n: 1), PlateCount(w: 10, n: 1)]
+        XCTAssertEqual(PlateMath.label(total: 100, bar: 20, single: false, unit: "kg", inventory: small), "20 + 10 (−10) / side")
+        XCTAssertEqual(PlateMath.label(total: 100, bar: 20, single: true, unit: "kg", inventory: small), "20 + 20 + 10 + 10 (−20)")
+    }
+
+    func testHugeTargetHitsMaxLoadFastWithoutCrash() {
+        let small = [PlateCount(w: 20, n: 1)]
+        XCTAssertEqual(PlateMath.breakdown(total: 1e18, bar: 20, single: false, unit: "kg", inventory: small), [20])
+    }
+
+    func testBeatsBestAndRecordEdgeCases() {
+        // Weighted hold tie-break at equal seconds beats on weight and produces a .weight record line.
+        let plank = Entry(id: "plank", name: "Weighted Plank", mode: "time", restSec: nil, last: nil, sets: [])
+        let plankSet = SetRow(w: 15, r: nil, sec: 60, done: true, warmup: false)
+        let plankBest = BestSet(w: 10, r: nil, sec: 60)
+        XCTAssertTrue(SessionCore.beatsBest(plank, [plankSet], plankBest))
+        let plankRec = SessionCore.record(plank, [plankSet], plankBest, unit: "kg")
+        XCTAssertEqual(plankRec, RecordLine(name: "Weighted Plank", kind: .weight, old: 10, new: 15, unit: "kg"))
+
+        // 0-rep failed heavier set does not become the weight PR; reps PR wins honestly.
+        let bench = Entry(id: "bench", name: "Bench Press", mode: "reps", restSec: nil, last: nil, sets: [])
+        let failedHeavy = SetRow(w: 110, r: 0, sec: nil, done: true, warmup: false)
+        let repPR = SetRow(w: 100, r: 9, sec: nil, done: true, warmup: false)
+        let benchBest = BestSet(w: 100, r: 8, sec: nil)
+        XCTAssertFalse(SessionCore.beatsBest(bench, [failedHeavy], benchBest))
+        let benchRec = SessionCore.record(bench, [failedHeavy, repPR], benchBest, unit: "kg")
+        XCTAssertEqual(benchRec, RecordLine(name: "Bench Press", kind: .reps, old: 8, new: 9, unit: "kg"))
+
+        // Bodyweight PR when prior best.w is nil still triggers on more reps.
+        let pullup = Entry(id: "pullup", name: "Pull-up", mode: "reps", restSec: nil, last: nil, sets: [], bodyweight: true)
+        let bwSet = SetRow(w: 0, r: 12, sec: nil, done: true, warmup: false)
+        let bwBest = BestSet(w: nil, r: 10, sec: nil)
+        XCTAssertTrue(SessionCore.beatsBest(pullup, [bwSet], bwBest))
+        XCTAssertEqual(SessionCore.record(pullup, [bwSet], bwBest, unit: "kg"),
+                       RecordLine(name: "Pull-up", kind: .reps, old: 10, new: 12, unit: "kg"))
+    }
 }
