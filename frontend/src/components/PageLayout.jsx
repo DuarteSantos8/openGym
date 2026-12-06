@@ -14,11 +14,12 @@ import { useStore } from '../store/useStore.js'
 import { useUI } from '../store/useUI.js'
 import { t } from '../lib/i18n.js'
 import { isOn } from '../lib/modules.js'
+import { statsSections } from '../lib/stats-sections.js'
 import { useListReorder } from '../lib/use-list-reorder.js'
 import { reportCard, cardLive, liveVersion, subscribeLive } from '../lib/card-live.js'
 import Icon from './Icon.jsx'
 import { Button, Segmented, Switch } from './ui.jsx'
-import { PAGES, GROUP_LABELS, STATS_LINKS, groupOf, linkShown, setLinkShown, arrange, cardState, orderedCards, setCardState, moveCard, placeCard, resetLayout, isCustom, dismissedNote } from '../lib/page-layout.js'
+import { PAGES, GROUP_LABELS, STATS_LINKS, groupOf, linkShown, setLinkShown, arrange, cardState, orderedCards, setCardState, moveCard, placeCard, moveStatsSection, statsSectionOrder, resetLayout, isCustom, dismissedNote } from '../lib/page-layout.js'
 
 const labelOf = (page, id) => t(PAGES[page].find(c => c.id === id).label)
 
@@ -127,10 +128,27 @@ function LayoutSheet({ page, close }) {
   const [offered] = useState(() => new Set(orderedCards(S, page)
     .filter(c => cardState(S, page, c.id) === 'hidden' || dismissedNote(S, page, c.id) || cardLive(page, c.id) !== false).map(c => c.id)))
   const cards = orderedCards(S, page).filter(c => (!c.needs || isOn(S, c.needs)) && offered.has(c.id))
-  const groups = [...new Set(cards.map(c => groupOf(c, S)))]
+  const cardGroups = [...new Set(cards.map(c => groupOf(c, S)))]
+  const sectionOrder = statsSectionOrder(S)
+  const groups = page === 'stats' ? sectionOrder.filter(id => cardGroups.includes(id)) : cardGroups
+  const visibleSections = page === 'stats' ? statsSections(S).ids : []
   return <>
     <h3>{t('Customize')} · {t(page === 'home' ? 'Home' : 'Stats')}</h3>
     <div className="muted small">{t('Show what you use, collapse what you rarely open and hide the rest. Hold a card to move it.')}</div>
+    {page === 'stats' && visibleSections.length > 1 && <div className="sect-b lay-list" role="group" aria-label={t('Stats')}>
+      {visibleSections.map((id, i) => {
+        const name = t(GROUP_LABELS[id])
+        return <div key={id} className="lay-row">
+          <div className="lay-top">
+            <span className="lay-name">{name}</span>
+            <button type="button" className="iconbtn" aria-label={t('Move {0} up', name)} disabled={i === 0}
+              onClick={() => update(s => { moveStatsSection(s, visibleSections, id, -1) })}><Icon name="chevronUp" /></button>
+            <button type="button" className="iconbtn" aria-label={t('Move {0} down', name)} disabled={i === visibleSections.length - 1}
+              onClick={() => update(s => { moveStatsSection(s, visibleSections, id, 1) })}><Icon name="chevronDown" /></button>
+          </div>
+        </div>
+      })}
+    </div>}
     {groups.map(g => <LayoutGroup key={g || 'all'} page={page} group={g} cards={cards.filter(c => groupOf(c, S) === g)} S={S} update={update} />)}
     <div style={{ height: 14 }} />
     <Button variant="primary" onClick={close}>{t('Done')}</Button>

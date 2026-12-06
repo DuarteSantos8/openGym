@@ -23,8 +23,8 @@ const workout = { id: 'w1', d: new Date(start).toISOString().slice(0, 10), start
   entries: [{ id: '0025', target: { id: '0025', sets: 1, reps: 5 }, sets: [{ w: 60, r: 5, done: true }] }] }
 let root, host
 afterEach(() => { act(() => root.unmount()); host.remove(); window.history.replaceState(null, '', '#/') })
-function mount() {
-  mocks.S = { body: 'male', effort: 'none', unit: 'kg', targetW: null, bodyweight: [], routines: [], exWeights: {}, workouts: [workout] }
+function mount(statsSectionOrder) {
+  mocks.S = { body: 'male', effort: 'none', unit: 'kg', targetW: null, bodyweight: [], routines: [], exWeights: {}, workouts: [workout], statsSectionOrder }
   host = document.createElement('div'); document.body.appendChild(host)
   root = createRoot(host)
   act(() => root.render(<Stats />))
@@ -59,6 +59,103 @@ describe('Stats sections (P5)', () => {
     window.history.replaceState(null, '', '#/stats?section=body')
     mount()
     expect(index()[1].getAttribute('aria-pressed')).toBe('true')
+  })
+  it('uses the saved order in both the document and sticky index and links Overview off the top', () => {
+    window.history.replaceState(null, '', '#/stats')
+    mount(['lifts', 'body', 'effort', 'overview'])
+    expect(index().map(b => b.textContent)).toEqual(['Lifts', 'Body', 'Effort', 'Overview'])
+    expect([...host.querySelectorAll('[data-stats-sect]')].map(el => el.dataset.statsSect))
+      .toEqual(['lifts', 'body', 'effort', 'overview'])
+    expect(index()[0].getAttribute('aria-pressed')).toBe('true')
+    const into = vi.fn()
+    host.querySelector('#stats-overview').scrollIntoView = into
+    act(() => index().at(-1).click())
+    expect(into).toHaveBeenCalled()
+    expect(window.location.hash).toBe('#/stats?section=overview')
+  })
+  it('keeps an explicit Overview link after it moves down', async () => {
+    window.history.replaceState(null, '', '#/stats?section=overview')
+    mount(['lifts', 'body', 'effort', 'overview'])
+    const into = vi.fn()
+    host.querySelector('#stats-overview').scrollIntoView = into
+    await act(async () => { await new Promise(r => setTimeout(r, 60)) })
+    expect(into).toHaveBeenCalledWith({ block: 'start', behavior: 'auto' })
+    expect(index().at(-1).getAttribute('aria-pressed')).toBe('true')
+  })
+  it('refreshes the scroll spy when the order changes without changing the section count', async () => {
+    mount()
+    mocks.S.statsSectionOrder = ['lifts', 'body', 'effort', 'overview']
+    act(() => root.render(<Stats />))
+    await act(async () => { window.dispatchEvent(new Event('scroll')); await new Promise(r => setTimeout(r, 60)) })
+    expect(index().at(-1).textContent).toBe('Overview')
+    expect(index().at(-1).getAttribute('aria-pressed')).toBe('true')
+  })
+  it('refreshes after Customize unpins the page, even with no scroll event', async () => {
+    mount()
+    const body = document.body
+    body.style.position = 'fixed'
+    try {
+      mocks.S.statsSectionOrder = ['lifts', 'body', 'effort', 'overview']
+      act(() => root.render(<Stats />))
+      for (const [i, el] of [...host.querySelectorAll('[data-stats-sect]')].entries()) {
+        el.getBoundingClientRect = () => ({ top: i * 600 })
+      }
+      const oldHeight = Object.getOwnPropertyDescriptor(document.documentElement, 'scrollHeight')
+      Object.defineProperty(document.documentElement, 'scrollHeight', { configurable: true, value: 9000 })
+      try {
+        expect(index().at(-1).getAttribute('aria-pressed')).toBe('true')
+        await act(async () => { body.style.position = ''; await new Promise(r => setTimeout(r, 60)) })
+        expect(index()[0].textContent).toBe('Lifts')
+        expect(index()[0].getAttribute('aria-pressed')).toBe('true')
+      } finally {
+        if (oldHeight) Object.defineProperty(document.documentElement, 'scrollHeight', oldHeight)
+        else delete document.documentElement.scrollHeight
+      }
+    } finally { body.style.position = '' }
+  })
+  it.each([true, false])('still refreshes after a re-pin before its first frame (initially pinned: %s)', async initiallyPinned => {
+    mount()
+    const body = document.body
+    const frames = new Map()
+    let id = 0
+    const request = vi.spyOn(window, 'requestAnimationFrame').mockImplementation(cb => {
+      frames.set(++id, cb)
+      return id
+    })
+    const cancel = vi.spyOn(window, 'cancelAnimationFrame').mockImplementation(key => frames.delete(key))
+    const flushFrame = () => {
+      const tasks = [...frames.values()]
+      frames.clear()
+      act(() => tasks.forEach(cb => cb(performance.now())))
+    }
+    const changePin = async position => {
+      await act(async () => { body.style.position = position; await new Promise(r => setTimeout(r, 10)) })
+    }
+    const oldHeight = Object.getOwnPropertyDescriptor(document.documentElement, 'scrollHeight')
+    Object.defineProperty(document.documentElement, 'scrollHeight', { configurable: true, value: 9000 })
+    try {
+      if (initiallyPinned) await changePin('fixed')
+      mocks.S.statsSectionOrder = ['lifts', 'body', 'effort', 'overview']
+      act(() => root.render(<Stats />))
+      for (const [i, el] of [...host.querySelectorAll('[data-stats-sect]')].entries()) {
+        el.getBoundingClientRect = () => ({ top: i * 600 })
+      }
+      if (initiallyPinned) await changePin('')
+      expect(frames.size).toBe(1)
+      await changePin('fixed')
+      flushFrame()
+      expect(index().at(-1).getAttribute('aria-pressed')).toBe('true')
+      await changePin('')
+      flushFrame()
+      expect(index()[0].textContent).toBe('Lifts')
+      expect(index()[0].getAttribute('aria-pressed')).toBe('true')
+    } finally {
+      body.style.position = ''
+      request.mockRestore()
+      cancel.mockRestore()
+      if (oldHeight) Object.defineProperty(document.documentElement, 'scrollHeight', oldHeight)
+      else delete document.documentElement.scrollHeight
+    }
   })
   it('leaves the highlight alone while a sheet pins the page (it jumped to the last part)', async () => {
     window.history.replaceState(null, '', '#/stats')

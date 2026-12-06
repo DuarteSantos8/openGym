@@ -1,7 +1,7 @@
 // Home and Stats are yours to arrange (Discord 2026-11-15, #1119): every card can be shown, folded
 // to one line, or hidden, and moved up or down among its neighbours. Home is one list; Stats
-// keeps its four parts (Overview, Body, Lifts, Effort) and a card moves inside its own part, so
-// the sticky index above the page keeps meaning what it says.
+// keeps its four parts (Overview, Body, Lifts, Effort). A card moves inside its own part;
+// reordering those parts also reorders the sticky index.
 //
 // What is stored, with the rest of the profile (it syncs like any other setting):
 //   S.layout = { home: { order: [ids], hidden: [ids], folded: [ids] }, stats: { ... } }
@@ -72,6 +72,30 @@ export function setLinkShown(s, id, on) {
 export const GROUP_LABELS = { overview: 'Overview', body: 'Body', lifts: 'Lifts', effort: 'Effort' }
 
 const list = v => (Array.isArray(v) ? v.filter(x => typeof x === 'string') : [])
+const STATS_SECTIONS = Object.keys(GROUP_LABELS)
+const knownStatsSections = values => [...new Set(list(values).filter(id => STATS_SECTIONS.includes(id)))]
+
+export function statsSectionOrder(S) {
+  const order = knownStatsSections(S?.statsSectionOrder)
+  return [...order, ...STATS_SECTIONS.filter(id => !order.includes(id))]
+}
+
+export function moveStatsSection(s, visible, id, dir) {
+  const order = statsSectionOrder(s)
+  const offered = new Set(knownStatsSections(visible))
+  const peers = order.filter(key => offered.has(key))
+  const from = peers.indexOf(id)
+  const next = peers[from + dir]
+  if (from < 0 || !next || ![-1, 1].includes(dir)) return false
+  const a = order.indexOf(id)
+  const b = order.indexOf(next)
+  order[a] = next
+  order[b] = id
+  // Older clients rebuild layout.stats on any card edit. A separate profile key survives
+  // that operation; an explicit empty array lets Reset sync as a change.
+  s.statsSectionOrder = order.every((key, i) => key === STATS_SECTIONS[i]) ? [] : order
+  return true
+}
 
 /** The stored layout of a page, cleaned: three lists of known ids, never undefined. */
 export function layoutOf(S, page) {
@@ -129,7 +153,7 @@ export function groupHidden(S, page, group) {
 /** True when the person changed anything on this page. */
 export function isCustom(S, page) {
   const l = layoutOf(S, page)
-  return l.order.length > 0 || l.hidden.length > 0 || l.folded.length > 0 || (page === 'stats' && linksOff(S).length > 0)
+  return l.order.length > 0 || l.hidden.length > 0 || l.folded.length > 0 || (page === 'stats' && (knownStatsSections(S?.statsSectionOrder).length > 0 || linksOff(S).length > 0))
 }
 
 // The writers below change the draft `s` in place (useStore's update(s => …)).
@@ -211,7 +235,10 @@ export function placeCard(s, page, id, targetId) {
 }
 
 export function resetLayout(s, page) {
-  if (page === 'stats') delete s.statsLinksOff
+  if (page === 'stats') {
+    delete s.statsLinksOff
+    if (s.statsSectionOrder !== undefined) s.statsSectionOrder = []
+  }
   if (!s.layout || typeof s.layout !== 'object') return
   const { [page]: _gone, ...rest } = s.layout
   s.layout = rest
