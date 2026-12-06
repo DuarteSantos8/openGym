@@ -16,6 +16,7 @@ import { pickedExerciseConfig, cleanupSg, modeOf } from './history.js'
 import { deleteRoutine } from './routines.js'
 import { exerciseOf, isCardio } from './exercises.js'
 import { fromSpeed, speedUnitOf } from './speed.js'
+import { cardioStartSpeed } from './cardio-kind.js'
 import { clampIncline, inclineFits } from './incline.js'
 import { POLICIES_FOR, policyFor, profileRule } from './progression.js'
 import { normalizeRepRange } from './rep-range.js'
@@ -116,7 +117,12 @@ function slotOf(S, ex, base, unit, speedUnit, at, problems, routine = null) {
     problems.push({ field: at, problem: 'this cardio exercise is configured in distance mode; change it to cardio mode in the app before setting minutes, speed, or incline' })
     return null
   }
-  const slot = base && base.id === hit.id ? { ...base } : { id: hit.id, ...pickedExerciseConfig(hit.id, timed ? 'time' : undefined, S) }
+  const slot = base && base.id === hit.id
+    ? { ...base }
+    : { id: hit.id, ...(cardio ? { mode: 'cardio' } : {}), ...pickedExerciseConfig(hit.id, cardio ? 'cardio' : (timed ? 'time' : undefined), S) }
+  // A custom cardio exercise is not in the global index, so defaultConfig cannot read its name.
+  // Set its start speed here from the name and equipment in the profile state.
+  if (!(base && base.id === hit.id) && cardio && !exerciseOf(hit.id)) slot.speed = cardioStartSpeed(cardioEx?.n, cardioEx?.eq, speedUnitOf(S))
   if (timed && slot.mode !== 'time') { slot.mode = 'time'; delete slot.reps; delete slot.repsMin }
   if (ex?.reps != null && slot.mode === 'time') { slot.mode = 'reps'; delete slot.sec }
   const check = (k, v, lo, hi) => {

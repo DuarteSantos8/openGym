@@ -251,6 +251,55 @@ describe('backups in the routine schema and handlers', () => {
 describe('update_routine_slot_backups', () => {
   const call = params => updateRoutineSlotBackupsTool.handler(params, { env: api.env })
 
+  // Three slots show a removed slot and a shift in the list.
+  const threeSlotDoc = () => {
+    const doc = PLAN_DOC()
+    doc.routines[0].ex = [
+      { id: '0025', sets: 5, reps: 5, mode: 'reps' },
+      { id: '0043', sets: 3, reps: 8, mode: 'reps' },
+      { id: '0294', sets: 3, reps: 10, mode: 'reps' },
+    ]
+    return doc
+  }
+
+  // Start the api on the three slots. The first PUT answers 409 with conflictDoc at conflictRev.
+  // Later PUT requests succeed. This simulates a concurrent save from another device.
+  const freshConflict = (conflictDoc, conflictRev = 8) => {
+    api?.server.close()
+    const s = { doc: threeSlotDoc(), rev: 7, puts: [], server: null, env: null, strike: true }
+    const server = http.createServer(async (req, res) => {
+      const send = (code, body) => {
+        res.writeHead(code, { 'content-type': 'application/json' })
+        res.end(JSON.stringify(body))
+      }
+      if (req.url === '/api/me') return send(200, { user: { id: 'u-routine', name: 'Routine user' } })
+      if (req.url === '/api/data' && req.method === 'GET') return send(200, { state: s.doc, rev: s.rev })
+      if (req.url === '/api/data' && req.method === 'PUT') {
+        let raw = ''
+        for await (const c of req) raw += c
+        const body = JSON.parse(raw)
+        s.puts.push(body)
+        if (s.strike) {
+          s.strike = false
+          s.doc = structuredClone(conflictDoc)
+          s.rev = conflictRev
+          return send(409, { error: 'conflict', rev: s.rev, state: s.doc })
+        }
+        if (body.baseRev !== s.rev) return send(409, { error: 'conflict', rev: s.rev, state: s.doc })
+        s.doc = body.state
+        s.rev++
+        return send(200, { ok: true, rev: s.rev })
+      }
+      send(404, { error: 'not found' })
+    })
+    return new Promise(resolve => server.listen(0, '127.0.0.1', () => {
+      s.server = server
+      s.env = { OPENGYM_URL: `http://127.0.0.1:${server.address().port}`, OPENGYM_TOKEN: TOKEN }
+      api = s
+      resolve(s)
+    }))
+  }
+
   test('adds a backup to one slot by name, keeps its fields and leaves the other slot as it was', async () => {
     await fresh()
     const before = structuredClone(api.doc.routines[0].ex[0])
@@ -446,5 +495,84 @@ describe('update_routine_slot_backups', () => {
     expect(schema.safeParse({ routine_id: 'r1', position: 1, backups: ['0294'], unit: 'stone' }).success).toBe(false)
     expect(schema.safeParse({ routine_id: 'r1', exercise: 1.5, backups: ['0294'] }).success).toBe(false)
     expect(schema.safeParse({ routine_id: 'r1', position: 1, backups: [{ exercise: 5 }] }).success).toBe(false)
+  })
+
+  test('custom cardio backups save cardio mode and read back as cardio', async () => {
+    const doc = PLAN_DOC()
+    doc.customEx = [{ id: 'cwalk', n: 'Custom Walk', bp: 'cardio' }]
+    await fresh(doc)
+    const made = await createRoutineTool.handler({
+      name: 'Custom cardio backup',
+      exercises: [{ exercise: 'bench press', backups: [{ exercise: 'cwalk', minutes: 10, speed: 5 }] }],
+    }, { env: api.env })
+    expect(made.saved).toBe(true)
+    const created = api.doc.routines.find(x => x.name === 'Custom cardio backup')
+    expect(created.ex[0].subCfg.cwalk.mode).toBe('cardio')
+    expect(made.routine.exercises[0].backups.find(b => b.id === 'cwalk').mode).toBe('cardio')
+
+    await fresh(doc)
+    const r = await call({ routine_id: 'r1', position: 1, backups: [{ exercise: 'cwalk', minutes: 10, speed: 5 }] })
+    expect(r.saved).toBe(true)
+    expect(api.doc.routines[0].ex[0].subCfg.cwalk.mode).toBe('cardio')
+    expect(r.routine.exercises[0].backups.find(b => b.id === 'cwalk').mode).toBe('cardio')
+  })
+
+  test('returns a conflict when a removed slot moves a positional target', async () => {
+    // The first device sees [A, B, C]. Another device removes A before the first PUT lands.
+    const original = threeSlotDoc()
+    const shifted = threeSlotDoc()
+    shifted.routines[0].ex = [original.routines[0].ex[1], original.routines[0].ex[2]]
+    await freshConflict(shifted)
+    const r = await call({ routine_id: 'r1', position: 2, backups: ['0463'] })
+    expect(r).toMatchObject({ saved: false, conflict: true })
+    expect(r.revision).toBe(8)
+    expect(api.puts).toHaveLength(1)
+  })
+
+  test('returns a conflict when a removed slot moves a numeric exercise target', async () => {
+    // Exercise 2 is B before the removal and C after the removal.
+    const original = threeSlotDoc()
+    const shifted = threeSlotDoc()
+    shifted.routines[0].ex = [original.routines[0].ex[1], original.routines[0].ex[2]]
+    await freshConflict(shifted)
+    const r = await call({ routine_id: 'r1', exercise: 2, backups: ['0463'] })
+    expect(r).toMatchObject({ saved: false, conflict: true })
+    expect(r.revision).toBe(8)
+    expect(api.puts).toHaveLength(1)
+  })
+
+  test('returns a conflict when another device swaps the slot order', async () => {
+    // The first device sees [A, B, C]. Another device swaps the first two slots to [B, A, C].
+    const original = threeSlotDoc()
+    const swapped = threeSlotDoc()
+    swapped.routines[0].ex = [original.routines[0].ex[1], original.routines[0].ex[0], original.routines[0].ex[2]]
+    await freshConflict(swapped)
+    const r = await call({ routine_id: 'r1', position: 2, backups: ['0463'] })
+    expect(r).toMatchObject({ saved: false, conflict: true })
+    expect(api.puts).toHaveLength(1)
+  })
+
+  test('retries a positional target when the slot ids stay in place', async () => {
+    // Another device edits the routine name and leaves every slot id where it was.
+    const edited = threeSlotDoc()
+    edited.routines[0].name = 'Push (renamed)'
+    await freshConflict(edited)
+    const r = await call({ routine_id: 'r1', position: 2, backups: ['0463'] })
+    expect(r.saved).toBe(true)
+    expect(api.puts).toHaveLength(2)
+    expect(api.doc.routines[0].ex[1]).toMatchObject({ id: '0043', subs: ['0463'] })
+  })
+
+  test('retries a unique string exercise after a shift and updates that exercise', async () => {
+    // The new list starts at B. The id '0043' still names B, so the retry is safe.
+    const original = threeSlotDoc()
+    const shifted = threeSlotDoc()
+    shifted.routines[0].ex = [original.routines[0].ex[1], original.routines[0].ex[2]]
+    await freshConflict(shifted)
+    const r = await call({ routine_id: 'r1', exercise: '0043', backups: ['0463'] })
+    expect(r.saved).toBe(true)
+    expect(api.puts).toHaveLength(2)
+    expect(api.doc.routines[0].ex).toHaveLength(2)
+    expect(api.doc.routines[0].ex[0]).toMatchObject({ id: '0043', subs: ['0463'] })
   })
 })

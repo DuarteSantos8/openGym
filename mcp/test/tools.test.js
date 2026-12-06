@@ -345,6 +345,63 @@ describe('get_routine', () => {
     const view = call('get_routine', { routine_id: S.routines[0].id }).exercises[0]
     expect(view.backups).toEqual([])
   })
+
+  test('a cardio backup with no own plan reports a cardio plan, not the slot plan', () => {
+    // The slot is a weighted bench plan. Two cardio backups carry no plan of their own.
+    S.customEx = [{ id: 'cwalk', n: 'Custom Walk', bp: 'cardio' }]
+    const slot = S.routines[0].ex[0]
+    Object.assign(slot, { mode: 'reps', sets: 3, reps: 8, weight: 80 })
+    delete slot.subCfg
+    slot.subs = ['3666', 'cwalk']
+
+    const backups = call('get_routine', { routine_id: S.routines[0].id }).exercises[0].backups
+    expect(backups.map(b => b.id)).toEqual(['3666', 'cwalk'])
+    for (const b of backups) {
+      expect(b.mode).toBe('cardio')
+      expect(b.sets).toBe(1)
+      expect(b.min).toBe(20)
+      expect(b.reps).toBeUndefined()
+      expect(b.weight).toBeUndefined()
+    }
+  })
+
+  test('a cardio slot with a rep-based backup and no own plan reports a reps plan', () => {
+    // The slot is cardio. The bench press backup carries no plan of its own.
+    const slot = S.routines[0].ex[0]
+    Object.assign(slot, { id: '3666', mode: 'cardio', sets: 1, min: 20, speed: 8 })
+    delete slot.subCfg
+    slot.subs = ['0025']
+
+    const backup = call('get_routine', { routine_id: S.routines[0].id }).exercises[0].backups[0]
+    expect(backup.mode).toBe('reps')
+    expect(backup.sets).toBe(3)
+    expect(backup.reps).toBe(10)
+  })
+
+  test('a bodyweight or assisted backup with no own plan reports weight 0', () => {
+    // The slot plans 80 kg. A push-up and an assisted pull-up cannot take that load.
+    const slot = S.routines[0].ex[0]
+    Object.assign(slot, { mode: 'reps', sets: 3, reps: 8, weight: 80 })
+    delete slot.subCfg
+    slot.subs = ['0662', '0017']
+
+    const backups = call('get_routine', { routine_id: S.routines[0].id }).exercises[0].backups
+    expect(backups.map(b => b.id)).toEqual(['0662', '0017'])
+    expect(backups.map(b => b.weight)).toEqual([0, 0])
+    expect(backups.map(b => b.sets)).toEqual([3, 3])
+    expect(backups.map(b => b.reps)).toEqual([8, 8])
+  })
+
+  test('a backup with an explicit own plan returns that plan unchanged', () => {
+    S.customEx = [{ id: 'cx-row', n: 'Cable row', bp: 'back' }]
+    const slot = S.routines[0].ex[0]
+    Object.assign(slot, { mode: 'reps', sets: 3, reps: 8, weight: 80 })
+    slot.subs = ['cx-row']
+    slot.subCfg = { 'cx-row': { sets: 5, reps: 5, weight: 100, restSec: 120, mode: 'reps' } }
+
+    const b = call('get_routine', { routine_id: S.routines[0].id }).exercises[0].backups[0]
+    expect(b).toMatchObject({ id: 'cx-row', sets: 5, reps: 5, weight: 100, rest_sec: 120, mode: 'reps' })
+  })
 })
 
 /* ---------- get_week_plan ---------- */

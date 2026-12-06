@@ -10,7 +10,7 @@
    logged workout. */
 import crypto from 'node:crypto'
 import { z } from 'zod'
-import { getRoutine } from './tools.js'
+import { getRoutine, withCustomsIndexed } from './tools.js'
 import { localUid, invalidate, withProfile, currentProfile } from './state.js'
 import { apiConfig, apiFetch, profilePaths } from './api-client.js'
 import { savesOf, WRITE_LIMIT } from './write-tools.js'
@@ -49,7 +49,8 @@ async function writePlan({ change, exact = null, dryRun = false, env, fetchImpl,
       return { saved: false, conflict: true, revision: rev, message: `The profile changed since revision ${exact} (it is at ${rev} now). Nothing was saved: read the routine again (get_routine), show the user what it is now, and ask before trying again.` }
     }
     const S = structuredClone(doc)
-    const out = change(S)
+    const out = withCustomsIndexed(S, () => change(S))
+    if (out.conflict) return { saved: false, conflict: true, revision: rev, message: out.message }
     if (out.problems) return { saved: false, problems: out.problems, next: 'Nothing was saved. Settle these with the user (pick a candidate id, fix a number) and call again.' }
     const shown = view(S, out)
     if (dryRun) return { saved: false, dry_run: true, would_save: shown, revision: rev }
@@ -250,19 +251,28 @@ export const updateRoutineSlotBackupsTool = {
     expected_revision: z.number().int().min(0).optional().describe('The exact revision, as in update_routine.'),
     dry_run: z.boolean().optional(),
   },
-  handler: async (p, { env = process.env, fetchImpl } = {}) => writePlan({
-    env, fetchImpl, dryRun: p.dry_run === true, exact: p.expected_revision ?? null,
-    change: S => {
-      const r = (S.routines || []).find(x => x && x.id === p.routine_id)
-      if (!r) return { problems: [{ field: 'routine_id', problem: 'no routine with this id; list_routines has them' }] }
-      const found = slotOfEdit(S, r, p)
-      if (found.problems) return found
-      const exercises = (r.ex || []).map(s => (s === found.slot ? { exercise: s.id, backups: p.backups } : { exercise: s.id }))
-      const out = updateRoutine(S, p.routine_id, { exercises, unit: p.unit, speed_unit: p.speed_unit })
-      return out.problems ? out : { ...out, what: `routine ${p.routine_id} backups changed` }
-    },
-    view: S => routineView(S, p.routine_id),
-  }),
+  handler: async (p, { env = process.env, fetchImpl } = {}) => {
+    const isPositional = p.position != null || typeof p.exercise === 'number'
+    let firstSlotIds = null
+    return writePlan({
+      env, fetchImpl, dryRun: p.dry_run === true, exact: p.expected_revision ?? null,
+      change: S => {
+        const r = (S.routines || []).find(x => x && x.id === p.routine_id)
+        if (!r) return { problems: [{ field: 'routine_id', problem: 'no routine with this id; list_routines has them' }] }
+        const slotIds = (r.ex || []).map(s => s?.id)
+        if (isPositional && firstSlotIds !== null && (slotIds.length !== firstSlotIds.length || slotIds.some((id, i) => id !== firstSlotIds[i]))) {
+          return { conflict: true, message: 'Another device changed the routine slots in between. Nothing was saved: read the routine again (get_routine) and try again.' }
+        }
+        const found = slotOfEdit(S, r, p)
+        if (found.problems) return found
+        if (isPositional && firstSlotIds === null) firstSlotIds = slotIds
+        const exercises = (r.ex || []).map(s => (s === found.slot ? { exercise: s.id, backups: p.backups } : { exercise: s.id }))
+        const out = updateRoutine(S, p.routine_id, { exercises, unit: p.unit, speed_unit: p.speed_unit })
+        return out.problems ? out : { ...out, what: `routine ${p.routine_id} backups changed` }
+      },
+      view: S => routineView(S, p.routine_id),
+    })
+  },
 }
 
 export const ROUTINE_TOOLS = [createRoutineTool, updateRoutineTool, deleteRoutineTool, updateRoutineSlotBackupsTool]

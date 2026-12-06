@@ -1,5 +1,7 @@
 import { describe, test, expect } from 'vitest'
 import { createRoutine, updateRoutine, removeRoutine, weekdaysOf, routineWeekdays } from './routine-write.js'
+import { modeOf } from './history.js'
+import { speedUnitOf } from './speed.js'
 
 const base = () => ({
   unit: 'kg',
@@ -429,5 +431,44 @@ describe('backup exercises on a slot', () => {
     expect(r.problems).toBeUndefined()
     const plan = r.routine.ex[0].subCfg['0043']
     for (const key of ['subs', 'subCfg', 'backups']) expect(plan).not.toHaveProperty(key)
+  })
+
+  test('create stores cardio mode for a custom cardio backup', () => {
+    // The custom exercise is not in the global index. The state holds it in customEx.
+    const S = { ...base(), customEx: [{ id: 'cwalk', n: 'Custom Walk', bp: 'cardio' }] }
+    const r = createRoutine(S, {
+      name: 'Custom cardio backup',
+      exercises: [{ exercise: 'bench press', backups: [{ exercise: 'cwalk', minutes: 10, speed: 5 }] }],
+    })
+    expect(r.problems).toBeUndefined()
+    const plan = r.routine.ex[0].subCfg.cwalk
+    expect(modeOf({ id: 'cwalk', ...plan })).toBe('cardio')
+    expect(plan.mode).toBe('cardio')
+    expect(plan.min).toBe(10)
+    expect(plan.speed).toBe(5)
+    expect(plan.reps).toBeUndefined()
+    expect(plan.weight).toBeUndefined()
+  })
+
+  test('create gives a custom cardio backup the cardio start speed', () => {
+    // The profile reads km/h. A walk starts at 5 km/h.
+    const S = { ...base(), customEx: [{ id: 'cwalk', n: 'Custom Walk', bp: 'cardio' }] }
+    const r = createRoutine(S, {
+      name: 'Custom cardio speed',
+      exercises: [{ exercise: 'bench press', backups: [{ exercise: 'cwalk', minutes: 15 }] }],
+    })
+    expect(r.problems).toBeUndefined()
+    expect(r.routine.ex[0].subCfg.cwalk.speed).toBe(5)
+  })
+
+  test('update adds a custom cardio backup and starts it at the mph walk pace', () => {
+    // The profile reads mph. A Custom Walk backup starts at the walk pace, stored as km/h.
+    const S = { ...base(), speedUnit: 'mph', customEx: [{ id: 'cwalk', n: 'Custom Walk', bp: 'cardio' }] }
+    const r = updateRoutine(S, 'r1', {
+      exercises: [{ exercise: '0025', backups: [{ exercise: 'cwalk', minutes: 10 }] }, { exercise: '0025' }],
+    })
+    expect(r.problems).toBeUndefined()
+    expect(speedUnitOf(S)).toBe('mph')
+    expect(r.routine.ex[0].subCfg.cwalk.speed).toBe(4.83)
   })
 })

@@ -26,6 +26,7 @@ import { readingsOf, dailyModeOf } from '../../frontend/src/lib/weigh-ins.js'
 import { setVideosOf, setVideoCount } from '../../frontend/src/lib/set-videos.js'
 import { MEASUREMENT_FIELDS, MEASUREMENT_KEYS, builtinUnit, normalizeMeasurementsState, sameMeasurementKind } from '../../frontend/src/lib/measurements.js'
 import { ownBackupConfig } from '../../frontend/src/lib/routine-backups.js'
+import { replaceSlotExercise } from '../../frontend/src/lib/routines.js'
 import { t } from './i18n.js'
 
 /* ---------- helpers ---------- */
@@ -190,18 +191,13 @@ function planView(S, cfg, r) {
   }
 }
 
-// `backupView` returns the view of one backup of a slot. When own is null, `backupView` passes
-// the slot cfg to `planView`, so the backup shares the slot plan and mode. Then it overwrites
-// id, name, and body_part with the backup values. The object never holds a nested plan property.
+// `backupView` returns the view of one backup of a slot. A backup with its own plan uses that plan.
+// A backup without one takes the slot swapped to the backup exercise, so the plan and mode match
+// what the app opens. The object never holds a nested plan property.
 function backupView(S, cfg, subId, r) {
   const own = ownBackupConfig(cfg, subId)
-  const ex = exerciseOf(subId, S)
-  return {
-    ...planView(S, own ? { ...own, id: subId } : cfg, r),
-    id: subId,
-    name: ex.n,
-    body_part: ex.bp || null
-  }
+  const viewCfg = own ? { ...own, id: subId } : replaceSlotExercise(cfg, subId, S, r.id)
+  return planView(S, viewCfg, r)
 }
 
 /** get_routine — the full exercise list for one routine, including set/rep targets. */
@@ -214,7 +210,7 @@ export const getRoutine = {
     if (!S) return noState()
     const r = (S.routines || []).find(x => x.id === routine_id)
     if (!r) { const e = new Error(t('no_routine', { id: JSON.stringify(routine_id) })); e.code = 'ENOENT'; throw e }
-    return {
+    return withCustomsIndexed(S, () => ({
       id: r.id,
       name: r.name,
       emoji: r.emoji || null,
@@ -232,7 +228,7 @@ export const getRoutine = {
         // Every slot reports a list, and a slot without backups reports an empty list.
         backups: Array.isArray(cfg.subs) ? cfg.subs.map(subId => backupView(S, cfg, subId, r)) : []
       }))
-    }
+    }))
   }
 }
 
