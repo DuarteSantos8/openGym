@@ -87,3 +87,34 @@ describe('a hold across a reload', () => {
     expect(restoreWork()).toBe(false)
   })
 })
+
+// A cardio row times its minutes with the same work timer, so its fallback writes minutes to the
+// row, never seconds: a row carrying both durations would count twice its length
+// (lib/finish-workout.js rowLengthMs).
+describe('a cardio timer across a reload', () => {
+  const cardioOwner = { idx: 0, i: 0, id: 'treadmill' }
+  beforeEach(() => {
+    useStore.setState({ S: { ...useStore.getState().S, active: { id: 'a', entries: [
+      { id: 'treadmill', target: { mode: 'cardio', min: 20 }, sets: [{ min: 20, km: 3 }] },
+    ] } } })
+  })
+
+  it('logs whole minutes, not seconds, when it ends while the app was away', () => {
+    localStorage.setItem(WORK_KEY, JSON.stringify({ endsAt: Date.now() - 5_000, total: 1200, label: 'Treadmill', overtime: false, owner: cardioOwner }))
+    expect(restoreWork()).toBe(true)
+    const set = useStore.getState().S.active.entries[0].sets[0]
+    expect(set).toMatchObject({ min: 20, done: true })
+    expect('sec' in set).toBe(false)
+    expect(saved()).toBeNull()
+  })
+
+  it('keeps the partial minutes and the plan when the timer is displaced', () => {
+    // No screen handler (onDone): this is the fallback that runs when the app was away.
+    useUI.getState().startWork(1200, 'Treadmill', null, cardioOwner)
+    useUI.setState({ work: { ...useUI.getState().work, left: 900 } })
+    useUI.getState().abandonWork()
+    const set = useStore.getState().S.active.entries[0].sets[0]
+    expect(set).toMatchObject({ min: 5, planMin: 20 })
+    expect('sec' in set).toBe(false)
+  })
+})

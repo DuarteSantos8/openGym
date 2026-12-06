@@ -4893,3 +4893,43 @@ button.wl-summary{width:100%;padding:0 0 10px;text-align:start;border-radius:var
 .lp-list .lp-card{padding:4px 6px;gap:3px}
 .lp-list .lp-card i{height:5px}
 @media (prefers-reduced-motion:reduce){.lp-opt:active{transform:none}}
+
+/* -------------------------------------------------- angle level (phone as an inclinometer) -- */
+.lvl-sub{margin:-6px 0 10px}
+.lvl-dial{
+  position:relative;width:min(100%,260px);height:260px;margin:2px auto 10px;
+  border-radius:16px;background:var(--surface-2);border:1px solid var(--sep);overflow:hidden
+}
+.lvl-grid{position:absolute;inset:0;pointer-events:none}
+.lvl-tick{
+  position:absolute;left:22px;bottom:22px;width:calc(100% - 44px);height:1px;
+  transform-origin:0 50%
+}
+.lvl-tick i{
+  position:absolute;right:0;top:-3px;width:1px;height:6px;background:var(--sep);border-radius:1px
+}
+.lvl-tick.major i{top:-5px;height:10px;background:var(--label-2)}
+.lvl-hand{
+  position:absolute;left:22px;bottom:22px;width:calc(100% - 44px);height:3px;border-radius:2px;
+  background:var(--acc);transform-origin:0 50%;transition:transform .08s linear;
+  will-change:transform
+}
+.lvl-hand::after{
+  content:'';position:absolute;right:-5px;top:50%;width:10px;height:10px;border-radius:50%;
+  background:var(--acc);transform:translateY(-50%)
+}
+.lvl-hub{
+  position:absolute;left:22px;bottom:22px;width:14px;height:14px;border-radius:50%;
+  background:var(--surface);border:2px solid var(--acc);transform:translate(-50%,50%)
+}
+.lvl-zero{position:absolute;right:12px;bottom:10px;font-size:11px;color:var(--label-2)}
+.lvl-ninety{position:absolute;left:10px;top:8px;font-size:11px;color:var(--label-2)}
+.lvl-read{position:absolute;top:14px;right:18px;display:flex;align-items:baseline;gap:2px}
+.lvl-num{font-size:44px;font-weight:700;line-height:1;font-variant-numeric:tabular-nums}
+.lvl-deg{font-size:20px;color:var(--label-2)}
+.lvl-dial.is-flat .lvl-hand,.lvl-dial.is-flat .lvl-hand::after{background:var(--green)}
+.lvl-dial.is-flat .lvl-hub{border-color:var(--green)}
+.lvl-hint{margin:0 0 12px;text-align:center;color:var(--label-2);font-size:var(--fs-footnote);line-height:1.35}
+.lvl-hint.dim{opacity:.75}
+@media (prefers-reduced-motion:reduce){.lvl-hand{transition:none}}
+

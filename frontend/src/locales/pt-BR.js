@@ -5,6 +5,13 @@ import pt from './pt.js'
 
 export const PT_BR_OVERRIDES = {
   "Have a look": "Dar uma olhada",
+  "Angle and level": "Ângulo e nível",
+  "Measure the bench with the phone": "Meça o banco com o celular",
+  "Place the phone on the bench, along the incline.": "Coloque o celular no banco, ao longo da inclinação.",
+  "Allow motion sensors to use the level": "Permita os sensores de movimento para usar o nível",
+  "No motion sensor on this device": "Este dispositivo não tem sensor de movimento",
+  "Waiting for the sensor...": "Aguardando o sensor...",
+  "No reading from the sensor. Try again.": "Sem leitura do sensor. Tente novamente.",
   "News about it lands in #announcements on the openGym Discord. Come say hi.": "As novidades chegam no #announcements do Discord do openGym. Passa lá e dá um oi.",
   "Join the Discord": "Entrar no Discord",
   "Meet openNutrition": "Conheça o openNutrition",

@@ -401,6 +401,21 @@ describe('Workout set completion flow', () => {
     expect(mocks.startRest).not.toHaveBeenCalled()
   })
 
+  it('gives a cardio set the same work timer as a timed hold, counting its minutes down', async () => {
+    await mount([exercise('plain-treadmill', [false], {
+      target: { mode: 'cardio', min: 20, speed: 8 },
+      sets: [{ min: 20, speed: 8, done: false }],
+    })])
+    const go = container.querySelector('.setrow .setgo')
+    expect(go).toBeTruthy()
+    await click(go)
+    const start = mocks.uiSnapshot().startWork.mock.calls.at(-1)
+    expect(start[0]).toBe(1200)                       // 20 minutes as seconds
+    await act(async () => { start[2](1200) })          // the timer runs out
+    expect(mocks.S.active.entries[0].sets[0].min).toBe(20)
+    expect(mocks.S.active.entries[0].sets[0].done).toBe(true)
+  })
+
   it('auto-captures a completed weighted exercise without prompting, leaving navigation to Next', async () => {
     await mount([exercise('plain-bench', [false]), exercise('next', [false])])
 
@@ -927,6 +942,61 @@ describe('a hold a rest displaced', () => {
 
     expect(mocks.S.active.entries[0].sets[0]).toMatchObject({ sec: 30, done: true })
     expect(mocks.S.active.entries[0].sets[0].planSec).toBeUndefined()
+  })
+})
+
+// A cardio row uses the same work timer, but its field is minutes. An interrupted timer puts the
+// plan aside (planMin) while the row keeps the partial time, and a row ticked by hand is not
+// overwritten when the timer reaches zero (a cardio tick never starts a rest, so nothing else
+// displaces the hold).
+describe('a cardio timer', () => {
+  const cardio = () => exercise('plain-treadmill', [false, false], {
+    target: { mode: 'cardio', min: 20, speed: 8 },
+    sets: [{ min: 20, speed: 8, done: false }, { min: 20, speed: 8, done: false }],
+  })
+  const pressStart = async (index = 0) => {
+    const button = container.querySelectorAll('button.setgo')[index]
+    expect(button).toBeTruthy()
+    await act(async () => { button.dispatchEvent(new dom.Event('click', { bubbles: true })) })
+    await rerender()
+  }
+  const handBack = async (elapsed, call = 0) => {
+    await act(async () => { mocks.startWork.mock.calls[call][2](elapsed, { abandoned: true }) })
+    await rerender()
+  }
+
+  it('an interrupted timer keeps its partial minutes and the plan for the next Start', async () => {
+    await mount([cardio()])
+    await pressStart(0)
+    expect(mocks.startWork.mock.calls[0][0]).toBe(1200)
+
+    await handBack(300)
+    expect(mocks.S.active.entries[0].sets[0]).toMatchObject({ min: 5, planMin: 20, done: false })
+
+    await pressStart(0)
+    expect(mocks.startWork.mock.calls[1][0]).toBe(1200)   // the plan, not the 5 min it managed
+  })
+
+  it('does not overwrite a set ticked by hand when the timer reaches zero', async () => {
+    await mount([cardio()])
+    await pressStart(0)
+    await toggleSet(0)                                     // ticked by hand while the timer ran
+    expect(mocks.S.active.entries[0].sets[0]).toMatchObject({ min: 20, done: true })
+
+    await act(async () => { mocks.startWork.mock.calls[0][2](1200) })
+    await rerender()
+    expect(mocks.S.active.entries[0].sets[0]).toMatchObject({ min: 20, done: true })
+  })
+
+  it('works the speed out again from the minutes it logged when the row has a distance', async () => {
+    await mount([exercise('plain-treadmill', [false], {
+      target: { mode: 'cardio', min: 30, km: 5, speed: 9 },
+      sets: [{ min: 30, km: 5, speed: 9, done: false }],
+    })])
+    await pressStart(0)
+    await act(async () => { mocks.startWork.mock.calls[0][2](1500) })   // 25 minutes
+    await rerender()
+    expect(mocks.S.active.entries[0].sets[0]).toMatchObject({ min: 25, speed: 12 })
   })
 })
 
@@ -1942,6 +2012,56 @@ describe('workout focus view', () => {
     expect(buttonNamed('Increase reps')).toBeNull()
     await click(buttonNamed('Start set'))
     expect(mocks.uiSnapshot().startWork).toHaveBeenCalled()
+  })
+
+  it('gives a cardio set the same timer in Focus, counting its minutes down', async () => {
+    await mount([exercise('plain-treadmill', [false], {
+      target: { mode: 'cardio', min: 20, speed: 8 },
+      sets: [{ min: 20, speed: 8, done: false }],
+    })], 0, { active: { workoutView: 'focus' } })
+
+    expect(buttonNamed('Start set')).toBeTruthy()
+    await click(buttonNamed('Start set'))
+    const start = mocks.uiSnapshot().startWork.mock.calls.at(-1)
+    expect(start[0]).toBe(1200)                       // 20 minutes as seconds
+    await act(async () => { start[2](1200) })          // the timer runs out
+    expect(mocks.S.active.entries[0].sets[0].min).toBe(20)
+    expect(mocks.S.active.entries[0].sets[0].done).toBe(true)
+  })
+
+  it('keeps a cardio duration edited while the timer runs as the next plan', async () => {
+    await mount([exercise('plain-treadmill', [false], {
+      target: { mode: 'cardio', min: 20, speed: 8 },
+      sets: [{ min: 20, speed: 8, done: false }],
+    })], 0, { active: { workoutView: 'focus' } })
+
+    await click(buttonNamed('Start set'))
+    const start = mocks.uiSnapshot().startWork.mock.calls.at(-1)
+    expect(start[0]).toBe(1200)
+
+    // The user changes the plan to 21 minutes while the timer runs.
+    await click(container.querySelector('button[aria-label="Increase duration"]'))
+    expect(mocks.S.active.entries[0].sets[0].min).toBe(21)
+
+    // A rest displaces the timer after five minutes: the row logs the part it managed, and the
+    // edited 21 minutes stays the plan for the next Start.
+    await act(async () => { start[2](300, { abandoned: true }) })
+    expect(mocks.S.active.entries[0].sets[0]).toMatchObject({ min: 5, planMin: 21, done: false })
+
+    await rerender()
+    await click(buttonNamed('Start set'))
+    expect(mocks.startWork.mock.calls.at(-1)[0]).toBe(1260)   // 21 minutes, not the original 20
+  })
+
+  it('offers Angle and level from the Focus exercise menu', async () => {
+    await mount([exercise('plain-treadmill', [false], {
+      target: { mode: 'cardio', min: 20, speed: 8 },
+      sets: [{ min: 20, speed: 8, done: false }],
+    })], 0, { active: { workoutView: 'focus' } })
+
+    await click(buttonNamed('More'))
+    const labels = menuItemsOf(mocks.menuSheet.mock.calls.at(-1)[0]).map(item => item.label)
+    expect(labels).toContain('Angle and level')
   })
 
   it('advances Focus when a timed set finishes through the shared timer', async () => {
@@ -3890,14 +4010,14 @@ describe('the workout screen chrome (v1.3.11)', () => {
     expect(mocks.exercisePicker).toHaveBeenCalledOnce()
   })
 
-  // v1.4.4 ("the ⋯ menu has a lot lot lot"): the five reached for at the gym on show, the rest in
+  // v1.4.4 ("the ⋯ menu has a lot lot lot"): the handful reached for at the gym on show, the rest in
   // one More fold, grouped, and Remove on its own at the end.
-  it('groups the exercise menu: five on show, the rest under More, and Remove on its own', async () => {
+  it('groups the exercise menu: six on show, the rest under More, and Remove on its own', async () => {
     await mount([exercise('plain-bench', [false]), exercise('plain-row', [false])])
     await openMore()
     const groupsOf = sections => sections.map(g => g.more ? ['More', groupsOf(g.more)] : [g.title, g.items.filter(Boolean).map(it => it.label)])
     expect(groupsOf(lastMenu().sections)).toEqual([
-      [undefined, ['Add note', 'Swap exercise', 'Add warm-up set', 'Rest timer', 'History']],
+      [undefined, ['Add note', 'Angle and level', 'Swap exercise', 'Add warm-up set', 'Rest timer', 'History']],
       ['More', [
         ['Exercise', ['Exercise settings', 'Plate loading', 'How to do it']],
         ['Order and supersets', ['Make superset with next', 'Move up', 'Move down']],
@@ -3914,7 +4034,7 @@ describe('the workout screen chrome (v1.3.11)', () => {
     await openMore()
     const today = lastMenu().sections[0].items.filter(Boolean)
     const name = exerciseNameText(EXIDX['0047'])
-    expect(today.map(it => it.label)).toEqual(['Add note', 'Swap exercise', 'Swap to ' + name, 'Add warm-up set', 'Rest timer', 'History'])
+    expect(today.map(it => it.label)).toEqual(['Add note', 'Angle and level', 'Swap exercise', 'Swap to ' + name, 'Add warm-up set', 'Rest timer', 'History'])
     expect(item('Swap to ' + name).sub).toBe('Planned backup, same sets and reps')
     item('Swap to ' + name).onClick()
     expect(mocks.swapActiveWorkoutToBackup).toHaveBeenCalledWith(0, '0047')

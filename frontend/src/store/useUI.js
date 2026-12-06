@@ -9,6 +9,8 @@ import { deviceId } from '../lib/push.js'
 import { MOBILE } from '../lib/mobile.js'
 import { armRestAlert, bindNativeRest, disarmRestAlert, holdRestAlert, toneNative } from '../lib/rest-alert.js'
 import { useStore } from './useStore.js'
+import { modeOf } from '../lib/history.js'
+import { logCardioElapsed, holdCardioPlan } from '../lib/cardio-timer.ts'
 import { REST_MAX } from '../lib/duration.js'
 import { accentValue } from '../lib/accent.js'
 import { COUNT_IN_SEC, chainCues, heldSec, phaseLeft, resumedEnd, shouldWait } from '../lib/auto-holds.js'
@@ -226,10 +228,21 @@ const ownerDone = wk => !wk?.owner ? null : (elapsed, { abandoned = false } = {}
   if (!ownerSet(wk.owner)) return
   const { idx, i } = wk.owner
   useStore.getState().update(s => {
-    const st = s.active.entries[idx].sets[i]
-    st.sec = elapsed
-    if (abandoned) { if (st.planSec == null) st.planSec = wk.total; return }
-    delete st.planSec
+    const en = s.active.entries[idx]
+    const st = en.sets[i]
+    // Cardio logs minutes, a hold logs seconds: writing the wrong field would leave the row with
+    // both durations and inflate its length (lib/finish-workout.js rowLengthMs).
+    const cardio = modeOf({ ...(en.target || {}), id: en.id }) === 'cardio'
+    if (cardio) {
+      if (abandoned) holdCardioPlan(st, wk.total)
+      else delete st.planMin
+      logCardioElapsed(st, elapsed)
+    } else {
+      st.sec = elapsed
+      if (abandoned) { if (st.planSec == null) st.planSec = wk.total; return }
+      delete st.planSec
+    }
+    if (abandoned) return
     if (st.sides) return   // a per-side row is ticked side by side, on the workout screen
     st.done = true
     st.at = Date.now()

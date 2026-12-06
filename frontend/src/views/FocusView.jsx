@@ -1,4 +1,5 @@
 import { TempoTag, tempoGuideSheet } from '../components/Tempo.jsx'
+import { angleLevelSheet } from '../components/AngleLevel.tsx'
 import { tempoOf, guideReps } from '../lib/tempo.js'
 import { useEffect, useState } from 'react'
 import { useStore } from '../store/useStore.js'
@@ -8,7 +9,7 @@ import { clampIncline, INCLINE_MAX, INCLINE_STEP, clampLevel, LEVEL_MAX, cardioC
 import { exerciseNameClass, exerciseNameFor, t } from '../lib/i18n.js'
 import { fmtDate, fmtNum, fmtPlate, exerciseNameText } from '../lib/format.js'
 import { EFFORT, effortOf, warmupEffortOn, modeOf } from '../lib/history.js'
-import { lastEntryFor, pinnedNoteFor, setsRepsOf } from '../lib/history.js'
+import { lastEntryFor, pinnedNoteFor, setsRepsOf, supersetUnits } from '../lib/history.js'
 import { effortColor, rirOf } from '../lib/effort.js'
 import { progressionGuidance } from '../lib/progression-copy.js'
 import {
@@ -127,7 +128,7 @@ function PlateBadge({ S, entry, set }) {
 }
 
 export default function FocusView({
-  entryIdx, unit, onToggle, onToggleSide, onField, onMutateSet, onStartTimed,
+  entryIdx, unit, editing, onToggle, onToggleSide, onField, onMutateSet, onStartTimed,
   onAddSet, onAddWarmup, onRemoveSetAt, onProgressionSettings, onSwap, onRemoveExercise,
   onNoProg, busy, onSelectEntry, onAdvanceUnit, onPairPrev, onPairNext, onUnpair, pointerEpoch,
 }) {
@@ -228,11 +229,15 @@ export default function FocusView({
     </section>
   }
 
-  const onProgress = ({ unitDone }) => {
+  // `idx`: the entry whose set finished. A timer can outlive a move to another exercise, so the
+  // selection only moves while that entry's unit is still the one on screen.
+  const onProgress = ({ unitDone, idx = entryIdx }) => {
     const active = useStore.getState().S.active
     if (!active) return
+    const curUnit = supersetUnits(active.entries).find(u => u.includes(active.cur))
+    if (!curUnit || !curUnit.includes(idx)) return
     if (unitDone) {
-      onAdvanceUnit()
+      onAdvanceUnit(idx)
       const nextEntryIdx = useStore.getState().S.active?.cur
       if (nextEntryIdx !== entryIdx) clearPointer(nextEntryIdx)
     }
@@ -268,6 +273,7 @@ export default function FocusView({
       ] },
       { more: [
         { title: t('Exercise'), items: [
+          { icon: 'bubbleLevel', label: t('Angle and level'), sub: t('Measure the bench with the phone'), onClick: () => angleLevelSheet(exerciseNameFor(exOr(entry.id))) },
           onProgressionSettings && { icon: 'slider', label: t('Exercise settings'), sub: t('Sets, reps, rest, progression'), onClick: onProgressionSettings },
           mode === 'reps' && { icon: 'plate', label: t('Plate loading'), onClick: () => barWeightSheet(entry.id, { ...(entry.target || {}), id: entry.id }) },
           youtubeSearchUrl(exOr(entry.id)) && { icon: 'play', label: t('Watch on YouTube'), sub: t('Opens a search for good form'), onClick: () => openExternal(youtubeSearchUrl(exOr(entry.id))) },
@@ -363,13 +369,20 @@ export default function FocusView({
             {/* A bike's, a rower's or a cross trainer's resistance level instead. */}
             {cardioCol(ex, entry.sets) === 'level' && <Stepper label={t('Level')} ariaLabel="level" value={set.level || 0} step={1} decimal={false} max={LEVEL_MAX} disabled={readOnly}
               onChange={value => onField(setIdx, 'level', clampLevel(value))} />}
+            {/* The same work timer a timed hold gets: it counts the minutes down and checks the
+                set off when they run out. Hidden while a saved workout is being corrected, as in
+                the Cards layout. */}
+            {!editing && <div className="focus-timed">
+              <Button icon="play" aria-label={t('Start set')} disabled={readOnly || busy}
+                onClick={() => onStartTimed(setIdx, onProgress)}>{t('Start')}</Button>
+            </div>}
           </> : <>
             <Stepper label={t('Load ({0})', S.unit)} ariaLabel="load" value={set.w || 0} step={loadStep} onStep={stepLoad} disabled={readOnly}
               onChange={value => onField(setIdx, 'w', value)} />
           {mode === 'time' ? <div className="focus-timed">
             <strong>{t('{0}s hold', set.sec || entry.target?.sec || 45)}</strong>
-            <Button icon="play" aria-label={t('Start set')} disabled={readOnly || busy}
-              onClick={() => onStartTimed(setIdx, onProgress)}>{t('Start')}</Button>
+            {!editing && <Button icon="play" aria-label={t('Start set')} disabled={readOnly || busy}
+              onClick={() => onStartTimed(setIdx, onProgress)}>{t('Start')}</Button>}
           </div> : mode === 'distance' ? <Stepper label={t('Metres')} ariaLabel="metres" value={set.m || 0} step={5} decimal={false} disabled={readOnly}
             onChange={value => onField(setIdx, 'm', value)} />
             : <Stepper label={t('Reps')} ariaLabel="reps" value={set.r || 0} step={1} decimal={false} disabled={readOnly}

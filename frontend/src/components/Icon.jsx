@@ -227,6 +227,8 @@ const P = {
   // The advent calendar's present (door 19): the streak flame in a Santa hat (owner's pick B, 1.4.6).
   // The flame stops at the brim with flat ends, so nothing of it shows through the hat.
   flameHat: <><path strokeLinecap="butt" d="M11.8 11.2C11.32 11.87 11.06 12.66 11.06 13.47C11.06 14.25 10.67 14.72 10.13 14.72C9.5 14.72 9.19 14.17 9.19 13.31C8.33 14.25 7.79 15.57 7.79 17.13C7.79 19.47 9.5 21.11 12 21.11C14.5 21.11 16.21 19.47 16.21 17.13C16.21 14.68 14.49 13.34 14.15 11.2" /><path d="M8.4 9.6C8.6 6 10.6 3.6 13.4 3.4c2.4-.2 4.3 1.2 5.2 3.4" /><path d="M15.4 9.4c.2-1.4.9-2.4 2.2-2.8" /><rect x="7.4" y="8.8" width="9.4" height="2.6" rx="1.3" /><circle cx="19.2" cy="7.6" r="1.3" /></>,
+  // a spirit level (for setting a bench angle with the phone's sensor)
+  bubbleLevel: <><rect x="2.6" y="9" width="18.8" height="6" rx="3" /><circle cx="12" cy="12" r="2.1" /><path d="M5.4 12h2.2M16.4 12h2.2" /></>,
 }
 
 export const ICON_NAMES = Object.keys(P)

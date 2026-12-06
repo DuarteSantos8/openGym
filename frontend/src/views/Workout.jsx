@@ -17,6 +17,7 @@ import { effectiveRoutines, effectiveRoutineIds, lastEntryFor, bestWeightFor, be
 import { cleanNum, fmtNum, fmtPlate, fmtVol, fmtWeight, exerciseNameText, fmtDate, fmtDaysAgo, todayISO, exCount, DAYN } from '../lib/format.js'
 import { speedUnitOf, toSpeed, fromSpeed } from '../lib/speed.js'
 import { byDistance, withCardioBy, distUnitOf, distLabel, toDist, fromDist, distanceKmOf, settleSpeed } from '../lib/distance.js'
+import { cardioPlanSec, logCardioElapsed, holdCardioPlan } from '../lib/cardio-timer.ts'
 import { clampIncline, inclineFrom, INCLINE_STEP, clampLevel, levelFrom, cardioCol } from '../lib/incline.js'
 import { beep, vibrate, unlock, prepareAudio } from '../lib/sound.js'
 import { pinState } from '../lib/queue.js'
@@ -97,6 +98,7 @@ import { tempoSheet, tempoGuideSheet, TempoTag } from '../components/Tempo.jsx'
 import { tempoOf, normalizeTempo, guideReps } from '../lib/tempo.js'
 import { usesBands, setBandsOf, toggleSetBand } from '../lib/bands.js'
 import { BandChips } from '../components/Bands.jsx'
+import { angleLevelSheet } from '../components/AngleLevel.tsx'
 import { isoDir } from '../lib/bidi.js'
 
 // How long after a key starts a hold the same key is not yet its "Done" (#133). A USB button
@@ -341,6 +343,8 @@ function ExerciseBlock({ entryIdx, compact, listed, dense, editing, onToggle, on
   const mode = modeOf({ ...(entry.target || {}), id: entry.id })
   const cardio = mode === 'cardio'
   const timed = mode === 'time'
+  // A timed hold and a cardio row both start from the play button and share its sizing.
+  const started = timed || cardio
   // The history the rows were built from: before the session's day when it is logged into the
   // past (sessionHistory), so "last time", the best set and the Best chip are not from later on.
   const H = sessionHistory(S)
@@ -628,6 +632,7 @@ function ExerciseBlock({ entryIdx, compact, listed, dense, editing, onToggle, on
     sections: [
       { items: [
         { icon: 'note', label: entry.note ? t('Edit note') : t('Add note'), sub: entry.note || undefined, onClick: () => exerciseNoteSheet(entryIdx) },
+        { icon: 'bubbleLevel', label: t('Angle and level'), sub: t('Measure the bench with the phone'), onClick: () => angleLevelSheet(exerciseNameFor(ex)) },
         onSwap && { icon: 'swap', label: t('Swap exercise'), onClick: onSwap, disabled: busy },
         // The slot's planned backups (#649), one tap each: the machine is taken, the plan says what next.
         ...(onSwapBackup ? backups.map(b => ({ icon: 'swap', label: t('Swap to {0}', exerciseNameText(b)), sub: entry.target?.subCfg?.[b.id] ? t('Planned backup, with its own plan') : t('Planned backup, same sets and reps'), onClick: () => onSwapBackup(b.id), disabled: busy })) : []),
@@ -931,7 +936,7 @@ function ExerciseBlock({ entryIdx, compact, listed, dense, editing, onToggle, on
   const tagMark = s => { const tag = setTagOf(s); return tag ? <span className="settag" style={{ '--tag': tag.color }} aria-hidden="true">{tag.shape}</span> : null }
   const failSay = (s, label) => { const tag = setTagOf(s); const l = isFailureSet(s) ? label + ', ' + t('Taken to failure') : label; return tag ? l + ', ' + setTagName(tag.id) : l }
   const plainRow = (s, i) => (
-    <div ref={el => onSetRowRef?.(i, el)} data-tour="set" className={'setrow' + (s.done ? ' done' : '') + (col3 ? ' eff3' : '') + (timed ? ' timed' : '')}>
+    <div ref={el => onSetRowRef?.(i, el)} data-tour="set" className={'setrow' + (s.done ? ' done' : '') + (col3 ? ' eff3' : '') + (started ? ' timed' : '')}>
       <button type="button" className="n" aria-label={inEx(trendSay(i, failSay(s, setSay(s, i))))} aria-describedby={optsId} title={t('More')} onClick={() => openSetMenu(s, i)}>{setNumOf(s, i)}{failMark(s)}{tagMark(s)}{trendMark(i)}</button>
       {/* Both words sit in the pill's one grid cell (::before/::after, hidden), so Left and
           Right are as wide as the longer of the two in every language and the inputs
@@ -941,8 +946,9 @@ function ExerciseBlock({ entryIdx, compact, listed, dense, editing, onToggle, on
       {col2 && cell(s, i, col2, col2.dec ? 'r dec' : 'r')}
       {col3 && (col3.eff ? effortCell(s, i, col3) : cell(s, i, col3, 'r inc'))}
       {/* A timed set is started, not typed: the timer counts the hold down and checks the
-          set off itself. The checkbox stays for anyone who timed it on their own watch. */}
-      {timed && !editing && <button className="setgo" aria-label={inSet(s, i, t('Start set'))} disabled={s.done || !!working}
+          set off itself. The checkbox stays for anyone who timed it on their own watch. A cardio
+          set counts its minutes down the same way. */}
+      {started && !editing && <button className="setgo" aria-label={inSet(s, i, t('Start set'))} disabled={s.done || !!working}
         onClick={() => onStartTimed(i)}><Icon name="play" /></button>}
       <Check checked={s.done} tour="tick" label={doneSay(s, i)} onChange={() => onToggle(i)} />
     </div>
@@ -1042,10 +1048,10 @@ function ExerciseBlock({ entryIdx, compact, listed, dense, editing, onToggle, on
     <div className="card" style={{ marginTop: 12, marginBottom: 0 }}>
       {/* the header carries the same eff3/timed sizing as the rows, or the labels drift off their
           columns; over L/R rows it also has to skip the side badge that sits in front of the weight cell */}
-      <div className={'sethead' + (col3 ? ' eff3' : '') + (timed ? ' timed' : '') + (perSide ? ' per-side' : '') + (wc.steppers ? '' : ' plain')}><span className="n-sp" /><span className="w-sp">{col1.hd}</span>{col2 && <span className={col2.dec ? 'r-sp dec' : 'r-sp'}>{cardio && !editing
+      <div className={'sethead' + (col3 ? ' eff3' : '') + (started ? ' timed' : '') + (perSide ? ' per-side' : '') + (wc.steppers ? '' : ' plain')}><span className="n-sp" /><span className="w-sp">{col1.hd}</span>{col2 && <span className={col2.dec ? 'r-sp dec' : 'r-sp'}>{cardio && !editing
         ? <button type="button" className="hd-swap" onClick={switchCardioBy} aria-label={byDist ? t('Log speed instead') : t('Log distance instead')}
           title={byDist ? t('Log speed instead') : t('Log distance instead')}>{col2.hd}<Icon name="swap" /></button>
-        : col2.hd}</span>}{col3 && <span className={col3.eff ? 'eff-sp' : 'r-sp inc-sp'}>{col3.hd}</span>}{timed && <span className="ck-sp" />}<span className="ck-sp" /></div>
+        : col2.hd}</span>}{col3 && <span className={col3.eff ? 'eff-sp' : 'r-sp inc-sp'}>{col3.hd}</span>}{started && <span className="ck-sp" />}<span className="ck-sp" /></div>
       <span id={optsId} className="vh">{t('Options: copy, remove')}</span>
       {entry.sets.map((s, i) => {
         const warm = isWarmupRow(s)
@@ -1644,6 +1650,7 @@ function ActiveWorkout() {
     // hold put aside must not outrank what you just typed, or the field would read 45 and the ▶
     // would still hold the 30 the row was asking for before.
     if (field === 'sec') delete e.sets[i].planSec
+    if (field === 'min') delete e.sets[i].planMin
     // A cardio row with a distance (#887): its speed follows the distance and the minutes.
     if (field === 'km' || (field === 'min' && Number(e.sets[i].km) > 0)) settleSpeed(e.sets[i])
     // Changing a work set's weight cascades to the following inherited work sets, so a correction
@@ -1872,9 +1879,15 @@ function ActiveWorkout() {
     routineUpdate: routineUpdateFor(idx),
   })
   const selectFocusEntry = idx => update(s => { if (s.active) s.active.cur = idx })
-  const advanceFocusUnit = () => update(s => {
+  // `idx`: the unit that finished. A timer may end after the user has moved on to another
+  // exercise, so advance from the finished unit only while it is still the one on screen.
+  const advanceFocusUnit = idx => update(s => {
     if (!s.active) return
-    const next = nextUnfinishedUnit(s.active.entries, supersetUnits(s.active.entries), s.active.cur)
+    const owner = Number.isInteger(idx) ? idx : s.active.cur
+    const units = supersetUnits(s.active.entries)
+    const curUnit = units.find(u => u.includes(s.active.cur))
+    if (!curUnit || !curUnit.includes(owner)) return
+    const next = nextUnfinishedUnit(s.active.entries, units, owner)
     if (next) s.active.cur = next[0]
   })
   const navigateUnit = direction => {
@@ -2208,17 +2221,23 @@ function ActiveWorkout() {
     // This tap may be the only one before the hold's countdown beeps (a timed first exercise):
     // get the audio context running while it still counts as a gesture (iOS, #152).
     unlock(S.sound)
+    // A cardio row counts its minutes down as a work timer (the same bar a timed hold uses): the
+    // row's own minutes are the plan, and the timer logs what was actually spent.
+    const cardio = modeOf({ ...(e.target || {}), id: e.id }) === 'cardio'
     // How long to hold: the row's own seconds, unless it is carrying a plan from a hold that was
     // displaced before it finished. `sec` on a timed row is both the plan and the log, so writing
     // what a part-held set managed would otherwise become the next hold's target — 3 seconds of a
     // 30 second plank, and every hold after it is 3 seconds. planSec keeps the plan aside until
     // the row is held to the end, ticked, or given a duration you typed yourself, and it never
     // reaches S.workouts (lib/finish-workout.js).
-    const plan = (!e.sets[i].done && e.sets[i].planSec) || e.sets[i].sec || 45
+    const plan = cardio
+      ? cardioPlanSec(e.sets[i], e.target.min)
+      : (!e.sets[i].done && e.sets[i].planSec) || e.sets[i].sec || 45
     const owner = { idx, i }
     // A hold of an exercise whose holds run themselves gets the chain's controls on its bar, also
-    // when it was started by hand: after it the chain carries on by itself.
-    const auto = autoHoldsFor(useStore.getState().S, e.target)
+    // when it was started by hand: after it the chain carries on by itself. A cardio timer never
+    // joins that chain (it is not a timed hold).
+    const auto = cardio ? false : autoHoldsFor(useStore.getState().S, e.target)
     useUI.getState().startWork(plan, exerciseNameText(exOr(e.id)), holdDone(owner, plan, onFocusProgress), { idx, i, id: e.id }, { startedAt, auto })
     // After startWork: a hold it displaced has already written its seconds to its own row.
     holdAt = { owner, idx, i }
@@ -2232,6 +2251,15 @@ function ActiveWorkout() {
     const mine = holdAt?.owner === owner
     const i = mine ? holdAt.i : owner.i
     if (mine) holdAt = null
+    // A cardio row logs its minutes (not seconds): the timer ran against min * 60, so the time
+    // actually spent is written back as whole minutes (at least one). Read from the live entry so
+    // a hold restored after a reload lands on the right field too.
+    const liveEn = useStore.getState().S.active?.entries?.[idx]
+    const cardio = !!liveEn && modeOf({ ...(liveEn.target || {}), id: liveEn.id }) === 'cardio'
+    const logElapsed = en => {
+      if (cardio) logCardioElapsed(en.sets[i], elapsed)
+      else en.sets[i].sec = elapsed
+    }
     // A hold a rest displaced (useUI.abandonWork: a set ticked on another row, or another
     // exercise) keeps its seconds and nothing else. It is not a finish: the row stays unticked
     // and starts no rest, because the rest that displaced the hold is already counting down —
@@ -2241,10 +2269,20 @@ function ActiveWorkout() {
       // that displaces the hold, so the hand-back lands on a row that is already ticked. It
       // still wants the seconds (that is what was held, not the target), but a finished row has
       // no use for a plan set aside.
-      mutEntry(idx, en => { if (en.sets[i].planSec == null && !en.sets[i].done) en.sets[i].planSec = plan; en.sets[i].sec = elapsed })
+      mutEntry(idx, en => {
+        // A cardio row ticked by hand keeps its own numbers here too: there is nothing to hold
+        // back once the row is finished.
+        if (cardio) { if (en.sets[i].done) return; holdCardioPlan(en.sets[i], plan) }
+        else if (en.sets[i].planSec == null && !en.sets[i].done) en.sets[i].planSec = plan
+        logElapsed(en)
+      })
       return
     }
-    mutEntry(idx, en => { en.sets[i].sec = elapsed; delete en.sets[i].planSec })
+    // A cardio row ticked by hand while its timer ran keeps its own numbers: the timer reaching
+    // zero must not overwrite them. With the rest timer off nothing displaces the hold, so this
+    // is the only guard that stops it.
+    if (cardio && useStore.getState().S.active?.entries?.[idx]?.sets?.[i]?.done) return
+    mutEntry(idx, en => { logElapsed(en); delete en.sets[i].planSec; delete en.sets[i].planMin })
     const restBefore = useUI.getState().timer
     if (!useStore.getState().S.active.entries[idx].sets[i].done) toggle(idx, i, undefined, { quiet: chimed, onFocusProgress })
     // Holds that run themselves (lib/auto-holds.js). A hold that ran out while the phone was locked
@@ -2332,6 +2370,7 @@ function ActiveWorkout() {
       if (!editing && (side ? e.sets[i].sides[side].done : checked)) e.sets[i].at = Date.now()
       // A finished row has no use for a plan set aside by a hold that did not finish.
       if (checked && e.sets[i].planSec != null) delete e.sets[i].planSec
+      if (checked && e.sets[i].planMin != null) delete e.sets[i].planMin
       if (e.sets[i].done && !editing) {
         // A set logged while paused (#976): you are back, and so is the clock.
         if (isPaused(s.active)) resumeWorkout(s.active)
@@ -2440,12 +2479,12 @@ function ActiveWorkout() {
       if (freshUnitDone) stopRest()
       if (!freshUnit || freshUnit.length <= 1) {
         if (restAfterSet({ unitDone: freshUnitDone, lastUnit: freshWorkoutDone })) startRest(restAfter, idx, { forSet: i, rest: restKindAfter({ row: fresh.entries[idx].sets[i], unitDone: freshUnitDone }) })
-        onFocusProgress?.({ unitDone: freshUnitDone })
+        onFocusProgress?.({ unitDone: freshUnitDone, idx })
         return
       }
 
       const step = supersetFlowStep(fresh.entries, freshUnit, idx)
-      if (!step) { onFocusProgress?.({ unitDone: freshUnitDone }); return }
+      if (!step) { onFocusProgress?.({ unitDone: freshUnitDone, idx }); return }
       if (step.unitDone) {
         if (nextUnit?.length) startRest(restAfter, idx, { forSet: i, rest: 'exercise' })
       } else {
@@ -2456,7 +2495,7 @@ function ActiveWorkout() {
         if (step.roundDone) startRest(restAfter, idx, { forSet: i, rest: 'superset' })
         else if (step.nextIdx != null) cues.movedOn(idx)
       }
-      onFocusProgress?.({ unitDone: freshUnitDone })
+      onFocusProgress?.({ unitDone: freshUnitDone, idx })
     }
   }
   // A tap that ticks a set whose weight or reps look mistyped (300 for 30, 8 for 80; see

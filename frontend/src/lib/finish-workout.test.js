@@ -43,6 +43,30 @@ describe('completed workout boundary', () => {
     expect(JSON.stringify(sets)).not.toContain('planSec')
   })
 
+  // A cardio timer puts its plan aside the same way (Workout.startTimed, lib/cardio-timer.ts):
+  // the field is minutes, so an unfinished row goes back to its planned minutes. The speed that
+  // belonged to the partial time is worked out again, and a row with no distance keeps its own.
+  it('never stores planMin: an unfinished cardio row goes back to its planned minutes', () => {
+    const active = {
+      id: 'a', d: '2026-09-18', start: 1000,
+      entries: [{
+        id: 'treadmill',
+        sets: [
+          { done: false, min: 5, planMin: 20, km: 1, speed: 12 },
+          { done: false, min: 5, planMin: 20, speed: 9 },
+          { done: true, min: 22, planMin: 20, km: 4, speed: 11 },
+        ],
+      }],
+    }
+    const sets = buildCompletedWorkout(active, { end: 2000 }).entries[0].sets
+    expect(sets).toEqual([
+      { done: false, min: 20, km: 1, speed: 3 },   // 1 km in 20 min: speed follows the plan
+      { done: false, min: 20, speed: 9 },          // speed-only row: what was entered stays
+      { done: true, min: 22, km: 4, speed: 11 },   // a logged row keeps its log
+    ])
+    expect(JSON.stringify(sets)).not.toContain('planMin')
+  })
+
   // A set's own rest (#609) is picked for this session; the saved workout doesn't carry it, so
   // a next session started from it rests as the exercise does.
   it('never stores a set\'s own rest', () => {

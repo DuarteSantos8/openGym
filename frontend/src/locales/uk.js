@@ -6060,4 +6060,11 @@ export default {
   "Yours. Pick it in the app on your phone: Settings, Look & Home, App icon.": "Він твій. Вибери його в застосунку на телефоні: Налаштування, Вигляд і Головна, Значок застосунку.",
   "Yours. Settings, Look & Home, App icon.": "Він твій. Налаштування, Вигляд і Головна, Значок застосунку.",
   "openGym has a little sister. Food, supplements and body weight, on your own server like openGym, no ads, nobody reading along. It is in private beta, and you are early.": "У openGym з’явилася молодша сестра. Їжа, добавки й вага тіла, на твоєму власному сервері, як openGym, без реклами й без сторонніх очей. Вона в закритій беті, і ти тут серед перших.",
+  "Angle and level": "Angle and level",
+  "Measure the bench with the phone": "Measure the bench with the phone",
+  "Place the phone on the bench, along the incline.": "Place the phone on the bench, along the incline.",
+  "Allow motion sensors to use the level": "Allow motion sensors to use the level",
+  "No motion sensor on this device": "No motion sensor on this device",
+  "Waiting for the sensor...": "Waiting for the sensor...",
+  "No reading from the sensor. Try again.": "No reading from the sensor. Try again.",
 }
