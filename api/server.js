@@ -70,6 +70,9 @@ const PORT = +(process.env.PORT || 3000);
 const DATA = process.env.DATA_DIR || '/data';
 const RP_ID = process.env.RP_ID || 'localhost';
 const ORIGIN = process.env.ORIGIN || 'http://localhost:8080';
+const BASE_PATH = String(process.env.BASE_PATH || '').trim().replace(/\/+$/, '');
+const APP_BASE = BASE_PATH && !BASE_PATH.startsWith('/') ? '/' + BASE_PATH : BASE_PATH;
+const APP_ORIGIN = ORIGIN.replace(/\/+$/, '') + APP_BASE;
 const RP_NAME = process.env.RP_NAME || 'openGym';
 // Admin dashboard (issue): admins are matched by uid (or the admin flag FIRST_USER_ADMIN sets);
 // INVITE_ONLY gates new signups behind a code the admin generates. Off by default, so a fresh
@@ -1364,7 +1367,7 @@ function tokenAuth(req, res) {
 // show the address again. A new address ends the old one; "Turn off" ends it.
 const CAL_KEY = (() => { try { return deriveKey(SECRET); } catch { return null; } })();
 const calRow = uid => (db.apiTokens || []).find(r => r && r.userId === uid && r.kind === 'calendar' && !(r.exp && r.exp <= Date.now())) || null;
-const calUrl = token => ORIGIN.replace(/\/$/, '') + '/api/calendar/' + token + '.ics';
+const calUrl = token => APP_ORIGIN + '/api/calendar/' + token + '.ics';
 function calView(user) {
   const r = calRow(user.id);
   if (!r || r.sv !== (user.sv || 0)) return { on: false };
@@ -2393,7 +2396,7 @@ const trainerRolesOf = uid => {
   return { trainer: r.freeTrainer || r.staff.some(x => x.role === 'trainer' && org.activeGym(x.gymId)), lead: r.staff.some(x => x.role === 'lead' && org.activeGym(x.gymId)) };
 };
 const trainerApi = trainerRoutes({
-  json, readBody, readSession, requireAdmin, isAdmin, audit, origin: ORIGIN,
+  json, readBody, readSession, requireAdmin, isAdmin, audit, origin: APP_ORIGIN,
   userById: id => db.users.find(u => u.id === id) || null,
   addressOf: req => limitAddress(req),
   org, perms, log: shareLog, budgets, codeGuard, on: () => TRAINERS, notify: trainerNotify, nutrition: NUTRITION
@@ -2426,8 +2429,7 @@ const OIDC_ONLY_SIGNUPS = new Set(['POST /api/register/options', 'POST /api/regi
 if (TRAINERS) { const offerSweep = setInterval(() => { try { org.expireOffers(); } catch (e) { console.error('org offers', e.message); } }, 3600000); offerSweep.unref?.(); }
 
 /* ---------- the MCP connector's OAuth (oauth.js) ---------- */
-const APP_BASE = String(process.env.BASE_PATH || '').replace(/\/+$/, '');
-const OAUTH_ORIGIN = ORIGIN.replace(/\/+$/, '') + APP_BASE;
+const OAUTH_ORIGIN = APP_ORIGIN;
 // The address people paste into Claude or ChatGPT; a `resource` parameter has to name it.
 const MCP_RESOURCE = OAUTH_ORIGIN + '/mcp';
 const oauthPending = new Map();
@@ -3644,14 +3646,14 @@ const routes = {
   /* ---------- integrations ---------- */
   // integrations/routes.js, handed the same helpers. With INTEGRATIONS unset they answer an empty
   // list (GET) or 404 "off", so the routes exist on every server and the app can tell.
-  ...integrationRoutes({ json, readBody, readSession, hub: integrations, audit, origin: ORIGIN }),
+  ...integrationRoutes({ json, readBody, readSession, hub: integrations, audit, origin: APP_ORIGIN }),
 
   /* ---------- trainers, gym leads, studios ---------- */
   // trainers/routes.js. Every decision about another profile is permissions.js; with TRAINERS
   // off the routes answer 404 'trainers-off'.
   ...trainerApi.routes,
   ...dashboardRoutes({
-    json, readBody, audit, origin: ORIGIN, userById: id => db.users.find(u => u.id === id) || null,
+    json, readBody, audit, origin: APP_ORIGIN, userById: id => db.users.find(u => u.id === id) || null,
     org, perms, log: shareLog, budgets, notify: trainerNotify, nutrition: NUTRITION, helpers: trainerApi.helpers,
     state: { read: uid => readStateCached(uid), write: writeStateAs },
     media: MEDIA_ON ? { file: (uid, hash) => MEDIA.file(uid, hash), send: sendMediaFile } : null

@@ -389,3 +389,12 @@ test('an offer to stay privately lapses once the trainer may no longer train fre
   assert.equal((await call('u_lea', 'GET', '/api/sharing/inbox')).body.items.find(i => i.id === offer.id).status, 'lapsed');
   assert.equal((await call('u_lea', 'GET', '/api/sharing')).body.grants?.some?.(g => !g.gym && g.status === 'active') ?? false, false);
 });
+
+test('under BASE_PATH: gym join code link carries the prefix', async t => {
+  const { call } = await start(t, { ORIGIN: 'https://gym.example.com', BASE_PATH: '/gym' });
+  const gym = (await call('u_admin', 'POST', '/api/admin/gyms/new', { name: 'FitBox' })).body.gym;
+  await call('u_admin', 'POST', '/api/admin/gyms/staff', { gymId: gym.id, userId: 'u_lena', role: 'lead' });
+  const gc = await call('u_lena', 'POST', '/api/gym/code', { gymId: gym.id });
+  assert.equal(gc.status, 200);
+  assert.ok(gc.body.link.startsWith('https://gym.example.com/gym/#/settings/trainer?code=GY-'));
+});
