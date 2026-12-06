@@ -89,7 +89,7 @@ function slotOf(S, ex, base, unit, speedUnit, at, problems, routine = null) {
   const mode = modeOf(slot)
   if (ex?.policy != null) {
     const allowed = POLICIES_FOR[mode] || ['off']
-    if (ex.policy === 'default') delete slot.prog
+    if (ex.policy === 'default') slot.prog = ''
     else if (!allowed.includes(ex.policy)) problems.push({ field: `${at}.policy`, problem: `not a rule for a ${mode} exercise; one of ${allowed.join(', ')}, or default` })
     else slot.prog = ex.policy
   }
@@ -121,7 +121,7 @@ function slotOf(S, ex, base, unit, speedUnit, at, problems, routine = null) {
     else if (S?.bandEx?.[hit.id] === false) problems.push({ field: `${at}.bands`, problem: 'bands are switched off for this exercise in the app' })
     else if (ids.length > MAX_SET_BANDS) problems.push({ field: `${at}.bands`, problem: `at most ${MAX_SET_BANDS} bands on one set` })
     else if (ids.length) slot.bands = ids
-    else if (!(Array.isArray(ex.bands) && ex.bands.length)) delete slot.bands
+    else if (!(Array.isArray(ex.bands) && ex.bands.length)) slot.bands = []
   }
   const rest = check('rest_sec', ex?.rest_sec, 0, ROUTINE_LIMITS.maxRestSec)
   if (rest != null) { if (rest > 0) slot.restSec = Math.round(rest); else delete slot.restSec }
@@ -142,8 +142,7 @@ function slotOf(S, ex, base, unit, speedUnit, at, problems, routine = null) {
       const incline = clampIncline(value)
       if (!inclineFits(cardioEx)) problems.push({ field: `${at}.incline`, problem: 'this cardio exercise has no incline' })
       else if (value == null || value < 0 || value > 40) problems.push({ field: `${at}.incline`, problem: 'percent, 0–40' })
-      else if (incline > 0) slot.incline = incline
-      else delete slot.incline
+      else slot.incline = incline
     }
   }
   // A weight on a band-loaded slot stops its bands from ever moving up (history.js bandSeed): a
@@ -188,6 +187,28 @@ function slotsOf(S, list, old, unit, speedUnit, field, problems, routine = null)
 // no label at all keeps whatever group the slot had. A group whose members already shared one
 // group keeps it, its name and its rest between rounds; a new one gets a fresh id (the routine
 // editor's 'sg' + id) and none of the meta its members brought from elsewhere.
+// What this file writes instead of taking a key away. A routine written through the MCP goes to the
+// server without `stamped: true`, so keepKeys (api/sync-stamps.js) puts back every key the stored
+// copy has and the sent one lacks — and V139_DROPS cannot name these, since a v1.3.9 app does not
+// know them and would wipe them (#1746). The empty value is what every reader already takes as "not
+// set", the way routine-folders.js stores `folder: ''` (#1740). `sg` itself is in that list and is
+// still dropped: a slot out of its group is one every older app reads the same way.
+const EMPTY_META = { sgName: '', sgRest: 0, sgCircuit: null }
+
+function clearGroupMeta(e) {
+  delete e.sg
+  Object.assign(e, EMPTY_META)
+}
+
+// The meta `cleanupSg` took away from a slot that had it, back as the empty value.
+function keepCleared(before, ex) {
+  ex.forEach((s, i) => {
+    const o = before[i]
+    if (!o) return
+    for (const [k, v] of Object.entries(EMPTY_META)) if (k in o && !(k in s)) s[k] = v
+  })
+}
+
 function groupSupersets(list, slots, field, problems) {
   const labels = list.map(ex => (ex?.superset == null ? null : clean(String(ex.superset), SG_LABEL_MAX).toLowerCase()))
   if (labels.every(l => l == null)) return
@@ -201,7 +222,7 @@ function groupSupersets(list, slots, field, problems) {
   if (problems.length) return
   const taken = new Set(slots.map(s => s?.sg).filter(Boolean))
   labels.forEach((l, i) => {
-    if (l === '' && slots[i]) { delete slots[i].sg; delete slots[i].sgName; delete slots[i].sgRest; delete slots[i].sgCircuit }
+    if (l === '' && slots[i]) clearGroupMeta(slots[i])
   })
   for (const run of runs.values()) {
     const members = run.map(i => slots[i])
@@ -211,7 +232,7 @@ function groupSupersets(list, slots, field, problems) {
     do sg = 'sg' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7)
     while (taken.has(sg))
     taken.add(sg)
-    for (const m of members) { delete m.sgName; delete m.sgRest; delete m.sgCircuit; m.sg = sg }
+    for (const m of members) { clearGroupMeta(m); m.sg = sg }
   }
 }
 
@@ -282,7 +303,7 @@ export function updateRoutine(S, routineId, patch) {
   if (patch?.policy != null) {
     const prog = routinePolicy(patch.policy, problems)
     if (prog) next.prog = prog
-    else if (patch.policy === 'default') delete next.prog
+    else if (patch.policy === 'default') next.prog = ''
   }
   const oldEx = Array.isArray(old.ex) ? old.ex : []
   if (patch?.exercises != null) next.ex = slotsOf(S, patch.exercises, oldEx, unit, speedUnit, 'exercises', problems, next)
@@ -291,7 +312,12 @@ export function updateRoutine(S, routineId, patch) {
   const days = patch?.weekdays == null ? { days: null } : weekdaysOf(patch.weekdays)
   if (days.problem) problems.push({ field: 'weekdays', problem: days.problem })
   if (problems.length) return { problems }
-  if (next.ex !== old.ex) { next.ex = next.ex.map(s => ({ ...s })); cleanupSg(next.ex) }
+  if (next.ex !== old.ex) {
+    next.ex = next.ex.map(s => ({ ...s }))
+    const before = next.ex.map(s => ({ ...s }))
+    cleanupSg(next.ex)
+    keepCleared(before, next.ex)
+  }
   const routines = [...S.routines]
   routines[i] = next
   S.routines = routines
