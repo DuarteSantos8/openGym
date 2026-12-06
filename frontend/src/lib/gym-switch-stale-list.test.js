@@ -577,7 +577,7 @@ describe('a restore that replaces', () => {
     for (const merged of [sync(R, later), sync(later, R)]) expect(K.get(gym(merged, 'big'))).toEqual(K.side)
   })
 
-  it('keeps a gym’s bars it put back over ones another device then loads stale', () => {
+  it('keeps a gymâ€™s bars it put back over ones another device then loads stale', () => {
     const bars = w => ({ kg: { barbell: w } })
     const start = { ...clone(DEF), unit: 'kg', _ts: 100, barDefaults: bars(15), equipProfiles: [
       { id: 'home', name: 'Home gym', equipment: ['barbell'], accV: 2, _ts: 10 },
@@ -795,7 +795,7 @@ describe.each(Object.keys(KINDS))('a backup merged in: %s', kind => {
     for (const merged of [sync(R, B), sync(B, R)]) expect(at(idle(merged, 5200), 'big')).toEqual(K.big)
   })
 
-  it('a gym that had no such list yet takes the backup’s as put back', () => {
+  it('a gym that had no such list yet takes the backupâ€™s as put back', () => {
     const backup = agreed(K)
     const server = clone(backup)
     delete gym(server, 'big')[kind]

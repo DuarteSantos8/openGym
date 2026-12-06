@@ -106,7 +106,7 @@ it('a switch made on a device whose clock runs behind still keeps the other devi
   expect(gym(merged, 'big').dumbbells.kg.weights).toEqual([10, 20, 30, 40])
 })
 
-it('the same with the bars: a slow clock’s switch still leaves the other device’s edit of that gym’s bars', () => {
+it('the same with the bars: a slow clockâ€™s switch still leaves the other deviceâ€™s edit of that gymâ€™s bars', () => {
   const bars = w => ({ kg: { barbell: w } })
   let shared = syncGymInventory({
     ...clone(DEF), unit: 'kg', _ts: 100, barDefaults: bars(20),
