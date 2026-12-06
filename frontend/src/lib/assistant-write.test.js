@@ -162,6 +162,10 @@ describe('logWeighIn with replace, where which reading is not certain', () => {
     const moved = profile({ bodyweight: [{ d: TODAY, w: 82, t: 3, ins: [{ id: 'b', at: '08:00', w: 82, t: 3 }, { id: 'a', at: '09:00', w: 81, t: 1 }] }] })
     expect(logWeighIn(moved, { weight: 80, time: '08:00', replace: true }, { today: TODAY, correcting: 'a' })).toMatchObject({ corrected: 'a', weighIn: { time: '09:00', weight: 80 } })
     expect(moved.bodyweight[0].ins.map(r => [r.id, r.w]).sort()).toEqual([['a', 80], ['b', 82]])
+    // Moved onto a minute another reading holds, which comes first in the day: only the one chosen changes.
+    const shared = profile({ bodyweight: [{ d: TODAY, w: 82, t: 3, ins: [{ id: 'b', at: '09:00', w: 82, t: 3 }, { id: 'a', at: '09:00', w: 81, t: 1 }] }] })
+    expect(logWeighIn(shared, { weight: 80, time: '08:00', replace: true }, { today: TODAY, correcting: 'a', now: 10 })).toMatchObject({ corrected: 'a', weighIn: { time: '09:00', weight: 80, readings: 2 } })
+    expect(shared.bodyweight[0].ins.map(r => [r.id, r.w]).sort()).toEqual([['a', 80], ['b', 82]])
     // With nothing to correct on the first read, a replace is an ordinary weigh-in.
     expect(logWeighIn(profile(), { weight: 80, replace: true }, { today: TODAY })).toMatchObject({ again: false, corrected: null })
   })

@@ -8,7 +8,7 @@
 // lib/programmes.js): this file only checks what was asked and calls them, so an assistant can
 // never store something a screen of the app could not have.
 
-import { addWeighIn, cleanTime, readingsOf } from './weigh-ins.js'
+import { addWeighIn, editWeighIn, cleanTime, readingsOf } from './weigh-ins.js'
 import { POLICIES, POLICIES_FOR, POLICY_NAME, policyFor, profileRule } from './progression.js'
 import { modeOf } from './history.js'
 import {
@@ -126,7 +126,15 @@ export function logWeighIn(S, input, { today, clock = null, exact = true, now = 
     const free = `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`
     time = taken.has(free) ? null : free
   }
-  const reading = addWeighIn(S, { d: date, at: time, w: bw.w, t: now, id })
+  if (id != null) {
+    // A correction changes the reading it chose, by its id (the editor's own editWeighIn). Adding
+    // would match by time as well and could land on another reading that shares the minute.
+    const done = editWeighIn(S, date, id, { w: bw.w }, now)
+    const fixed = done ? readingsOf(S.bodyweight.find(b => b && b.d === date)).find(r => String(r.id) === String(id)) : null
+    if (!fixed) return { problems: [{ field: 'replace', problem: 'the weigh-in to correct could not be changed: nothing was saved' }] }
+    return view(fixed, false, id)
+  }
+  const reading = addWeighIn(S, { d: date, at: time, w: bw.w, t: now })
   if (!reading) return { problems: [{ field: 'weight', problem: 'could not be stored as a weigh-in' }] }
   return view(reading, false, id)
 }
