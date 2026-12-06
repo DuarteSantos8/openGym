@@ -10,8 +10,6 @@ const SCREENS = ['/home', '/plan', '/stats', '/library', '/addons']
 // remove an entry once it is fixed there. Never add an entry for a screen this fork changed.
 const UPSTREAM_BASELINE = {
   '/home': ['label-content-name-mismatch'],
-  '/plan': ['label-content-name-mismatch'],
-  '/stats': ['label-content-name-mismatch'],
 }
 
 for (const route of SCREENS) {

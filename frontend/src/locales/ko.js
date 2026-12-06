@@ -1789,7 +1789,6 @@ export default {
   'Keep the numbers, change the label': '숫자 유지, 표시만 변경',
   'Switching the unit offers to convert every stored weight.': '단위를 바꾸면 저장된 모든 무게를 변환할지 물어봅니다.',
   'Checking…': '확인 중…',
-  'Update to openGym v{0}': 'openGym v{0}(으)로 업데이트',
   '{0} MB': '{0} MB',
   // --- coach week (Home progress row, components/QueueRow.jsx; day sheet, sheets.jsx) ---
   'Next: {0}, today': '다음: {0}, 오늘',
@@ -1836,7 +1835,6 @@ export default {
   'Your server answered with an error (HTTP {0}). Your changes are kept here.': '서버가 오류로 응답했습니다 (HTTP {0}). 변경 사항은 이 기기에 보관됩니다.',
   'The server refuses this browser': '서버가 이 브라우저를 거부합니다',
   'Your server no longer accepts this browser. Your changes are kept here.': '서버가 더 이상 이 브라우저를 허용하지 않습니다. 변경 사항은 이 기기에 보관됩니다.',
-  'Pair again': '다시 페어링',
   'Sign in': '로그인',
   'Sign out anyway': '그래도 로그아웃',
   'Couldn’t keep a copy of the changes on this device. Nothing was removed.': '이 기기에 변경 사항의 사본을 보관하지 못했습니다. 아무것도 삭제되지 않았습니다.',
@@ -2666,10 +2664,6 @@ export default {
   // --- Settings → Apple Watch ---
   'Apple Watch': 'Apple Watch',
   'Weight': '무게',
-  'Start a workout on the phone and openGym pops up on your wrist.': '폰에서 운동을 시작하면 openGym이 손목에 바로 떠요.',
-  'openGym is not on your Apple Watch yet. Install it in the Watch app.': '아직 Apple Watch에 openGym이 없어요. Watch 앱에서 설치하세요.',
-  'openGym is on your Apple Watch': 'Apple Watch에 openGym이 있어요',
-  'The watch hasn’t checked in yet. Open openGym on it once.': '워치가 아직 연결되지 않았어요. 워치에서 openGym을 한 번 열어 주세요.',
   'Apple Health': 'Apple 건강',
   'Set {0} of {1}': '{1}세트 중 {0}세트',
   'All sets done': '모든 세트 완료',
@@ -2677,7 +2671,6 @@ export default {
   'Next exercise': '다음 운동',
   'Skip rest': '휴식 건너뛰기',
   'Open openGym for the next set': '다음 세트는 openGym을 열어 주세요',
-  'On the watch': '워치에서',
   'Exercise animation': '운동 애니메이션',
   'Heart rate': '심박수',
   'Calories': '칼로리',
@@ -2776,8 +2769,6 @@ export default {
   'Rest day. The loop goes on {0}.': '쉬는 날이에요. 순환은 {0}에 이어져요.',
   'Support openGym': 'openGym 후원하기',
   'openGym is free: no ads, no subscriptions, no tracking. A coffee keeps it that way.': 'openGym은 무료예요: 광고도, 구독도, 추적도 없어요. 커피 한 잔이 계속 그렇게 지켜줘요.',
-  'Rate openGym on the App Store': 'App Store에서 openGym 평가하기',
-  'Rate openGym on Google Play': 'Google Play에서 openGym 평가하기',
   'Buy me a coffee': '커피 한 잔 사주기',
   'Export as spreadsheet (CSV)': '스프레드시트로 내보내기 (CSV)',
   'Workouts, body weight and measurements': '운동, 체중, 신체 치수',
@@ -3748,7 +3739,6 @@ export default {
   "Lifts": "리프트",
   // Settings → Zepp OS watch
   "Zepp OS watch": "Zepp OS 워치",
-  "In the Zepp app, open the openGym watch app’s settings and type in this address and code. The code lasts ten minutes.": "Zepp 앱에서 openGym 워치 앱 설정을 열고 이 주소와 코드를 입력하세요. 코드는 10분 동안 유효해요.",
   "Server address": "서버 주소",
   // --- the F-Droid build ---
   // Stats redesign
@@ -3905,7 +3895,6 @@ export default {
   "Up to 30 seconds, from an MP3, M4A, WAV or OGG file. Silence at either end is trimmed off.": "MP3, M4A, WAV, OGG 파일에서 최대 30초. 앞뒤 무음은 잘라내요.",
   "Your own sounds": "내 소리",
   // --- 1.4.5: Zepp page without a server, frozen streak weeks ---
-  "openGym isn’t in the Zepp App Store yet. Until it is, the watch app goes on through the Zepp app’s developer mode. The guide walks you through it.": "openGym은 아직 Zepp 앱 스토어에 없어요. 그때까지 워치 앱은 Zepp 앱의 개발자 모드로 설치해요. 가이드가 차근차근 알려 드려요.",
   "Copy code": "코드 복사",
   "A freeze covered the week of {0}, so the streak kept going.": "동결권이 {0} 주를 지켜 줘서 연속 기록이 이어졌어요.",
   "Freezes covered the weeks of {0}, so the streak kept going.": "동결권이 {0} 주를 지켜 줘서 연속 기록이 이어졌어요.",
@@ -4938,12 +4927,6 @@ export default {
   "{0} more rep for a record at this weight": "이 무게로 {0}회 더 하면 기록",
   "{0} more reps for a record at this weight": "이 무게로 {0}회 더 하면 기록",
   // --- Settings → Garmin (garmin-146) ---
-  "openGym is on your Garmin. Sets you log on the wrist land here.": "openGym이 Garmin에 있어요. 손목에서 기록한 세트가 여기로 와요.",
-  "openGym is on your Garmin. It catches up as soon as the watch is in reach.": "openGym이 Garmin에 있어요. 시계가 가까이 오면 바로 따라잡아요.",
-  "Your Garmin is here, openGym isn’t on it yet. Get it, then open it once on the watch.": "Garmin은 있는데 아직 openGym이 없어요. 설치하고 시계에서 한 번 열어 주세요.",
-  "openGym isn’t on it yet": "아직 openGym이 없어요",
-  "Get openGym for Garmin": "Garmin용 openGym 받기",
-  "Start a workout on the phone and your Garmin asks to open openGym.": "휴대폰에서 운동을 시작하면 Garmin이 openGym을 열지 물어봐요.",
   // --- daily form, vitals, month story (gm-insights-146) ---
   "10% lighter": "10% 가볍게",
   "About the same": "거의 같아요",
@@ -5538,13 +5521,6 @@ export default {
   "Your workout": "내 운동",
   "Level {0} next time": "다음엔 {0}단계",
   // --- Settings → Apple Watch: every state says what to do next (1.4.5) ---
-  "No Apple Watch is paired with this iPhone. Pair one in the Watch app, then install openGym on it there.": "이 iPhone과 페어링된 Apple Watch가 없어요. Watch 앱에서 페어링한 다음 거기서 openGym을 설치하세요.",
-  "openGym is not on your Apple Watch yet. Open the Watch app on this iPhone, find openGym under Available Apps and tap Install.": "아직 Apple Watch에 openGym이 없어요. 이 iPhone에서 Watch 앱을 열고 사용 가능한 앱에서 openGym을 찾아 설치를 탭하세요.",
-  "Your watch is here, openGym isn’t on it yet. On the watch, open the Play Store and install openGym from “Apps on your phone”.": "워치는 있는데 openGym이 아직 없어요. 워치에서 Play 스토어를 열고 “휴대전화의 앱”에서 openGym을 설치하세요.",
-  "Your watch is here, openGym isn’t on it yet. This phone runs the openGym APK, so the watch needs the Wear OS APK of the same release. One from Google Play won’t pair with it.": "워치는 있는데 openGym이 아직 없어요. 이 휴대폰은 openGym APK를 쓰고 있어서, 워치에도 같은 릴리스의 Wear OS APK가 필요해요. Google Play 버전은 이것과 연결되지 않아요.",
-  "openGym is on your watch and in reach. Sets you log on the wrist land here.": "openGym이 워치에 있고 연결 범위 안이에요. 손목에서 기록한 세트가 여기로 들어와요.",
-  "openGym is on your watch, but the watch is out of reach right now. Sets you log on it wait there and land here once it is back.": "openGym이 워치에 있지만 지금은 워치가 범위 밖이에요. 워치에서 기록한 세트는 거기서 기다렸다가 워치가 돌아오면 여기로 들어와요.",
-  "Get openGym for Wear OS": "Wear OS용 openGym 받기",
   // --- live widget settings rework (status card, moments, help sheet; 1.4.5) ---
   "While you use other apps": "다른 앱을 쓰는 동안",
   "When you touch and hold it": "길게 누르면",

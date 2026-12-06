@@ -926,12 +926,6 @@ export const PT_BR_OVERRIDES = {
   "{0} more rep for a record at this weight": "Mais {0} rep para um recorde com este peso",
   "{0} more reps for a record at this weight": "Mais {0} reps para um recorde com este peso",
   // --- Settings → Garmin (garmin-146) ---
-  "openGym is on your Garmin. Sets you log on the wrist land here.": "O openGym está no seu Garmin. As séries que você registra no pulso chegam aqui.",
-  "openGym is on your Garmin. It catches up as soon as the watch is in reach.": "O openGym está no seu Garmin. Ele se atualiza assim que o relógio estiver por perto.",
-  "Your Garmin is here, openGym isn’t on it yet. Get it, then open it once on the watch.": "Seu Garmin está aqui, mas o openGym ainda não. Instale e abra uma vez no relógio.",
-  "openGym isn’t on it yet": "O openGym ainda não está nele",
-  "Get openGym for Garmin": "Obter o openGym para Garmin",
-  "Start a workout on the phone and your Garmin asks to open openGym.": "Comece um treino no celular e seu Garmin pergunta se abre o openGym.",
   // --- API tokens and MCP over HTTPS (mcp-146) ---
   "You made the token {0}": "Você criou o token {0}",
   "The token {0} was revoked": "O token {0} foi revogado",
@@ -1803,7 +1797,6 @@ export const PT_BR_OVERRIDES = {
   'Your server’s address answered with something other than openGym (HTTP {0}). Your changes are kept here.': 'O endereço do seu servidor respondeu com algo que não é o openGym (HTTP {0}). Suas alterações ficam aqui.',
   'Your server answered with an error (HTTP {0}). Your changes are kept here.': 'Seu servidor respondeu com um erro (HTTP {0}). Suas alterações ficam aqui.',
   'Your server no longer accepts this browser. Your changes are kept here.': 'Seu servidor não aceita mais este navegador. Suas alterações ficam aqui.',
-  'Pair again': 'Parear de novo',
   'Sign in': 'Entrar',
   'Sign out anyway': 'Sair mesmo assim',
   'Couldn’t keep a copy of the changes on this device. Nothing was removed.': 'Não foi possível manter uma cópia das alterações neste dispositivo. Nada foi removido.',
@@ -2380,11 +2373,6 @@ export const PT_BR_OVERRIDES = {
   // --- Settings → Apple Watch ---
   'Apple Watch': 'Apple Watch',
   'Weight': 'Peso',
-  'Start a workout on the phone and openGym pops up on your wrist.': 'Comece um treino no celular e o openGym aparece no seu pulso.',
-  'openGym is not on your Apple Watch yet. Install it in the Watch app.': 'O openGym ainda não está no seu Apple Watch. Instale pelo app Watch.',
-  'openGym is on your Apple Watch': 'O openGym está no seu Apple Watch',
-  'The watch hasn’t checked in yet. Open openGym on it once.': 'O relógio ainda não deu sinal. Abra o openGym nele uma vez.',
-  'On the watch': 'No relógio',
   'Exercise animation': 'Animação do exercício',
   'Heart rate': 'Frequência cardíaca',
   'Calories': 'Calorias',
@@ -3150,7 +3138,6 @@ export const PT_BR_OVERRIDES = {
   "Overview": "Visão geral",
   "Lifts": "Exercícios",
   // Settings → Zepp OS watch
-  "In the Zepp app, open the openGym watch app’s settings and type in this address and code. The code lasts ten minutes.": "No aplicativo Zepp, abra as configurações do app openGym do relógio e digite este endereço e este código. O código vale por dez minutos.",
   // --- the F-Droid build ---
   // --- Settings → Modules (1.4.4) ---
   "Beginner to Elite for your main lifts, measured against your body weight.": "De Iniciante a Elite nos seus exercícios principais, medido em relação ao seu peso corporal.",
@@ -3286,7 +3273,6 @@ export const PT_BR_OVERRIDES = {
   "Up to 30 seconds, from an MP3, M4A, WAV or OGG file. Silence at either end is trimmed off.": "Até 30 segundos, de um arquivo MP3, M4A, WAV ou OGG. O silêncio nas pontas é cortado.",
   "Your own sounds": "Seus próprios sons",
   // --- 1.4.5: Zepp page without a server, frozen streak weeks ---
-  "openGym isn’t in the Zepp App Store yet. Until it is, the watch app goes on through the Zepp app’s developer mode. The guide walks you through it.": "O openGym ainda não está na Zepp App Store. Até lá, o app do relógio é instalado pelo modo de desenvolvedor do app Zepp. O guia mostra o passo a passo.",
   "Copy code": "Copiar código",
   "A freeze covered the week of {0}, so the streak kept going.": "Um congelamento cobriu a semana de {0}, então a sequência continuou.",
   "Freezes covered the weeks of {0}, so the streak kept going.": "Os congelamentos cobriram as semanas de {0}, então a sequência continuou.",
@@ -4044,13 +4030,6 @@ export const PT_BR_OVERRIDES = {
   'deload included': 'com deload',
   'Strong, Hevy, FitNotes, Liftosaur, Fitbod, StrongLifts, JEFIT and more, or body weight from Apple Health': 'Strong, Hevy, FitNotes, Liftosaur, Fitbod, StrongLifts, JEFIT e outras, ou o peso do Apple Saúde',
   // --- Settings → Apple Watch: every state says what to do next (1.4.5) ---
-  "No Apple Watch is paired with this iPhone. Pair one in the Watch app, then install openGym on it there.": "Nenhum Apple Watch está pareado com este iPhone. Pareie um no app Watch e depois instale o openGym por lá.",
-  "openGym is not on your Apple Watch yet. Open the Watch app on this iPhone, find openGym under Available Apps and tap Install.": "O openGym ainda não está no seu Apple Watch. Abra o app Watch neste iPhone, procure o openGym em Apps Disponíveis e toque em Instalar.",
-  "Your watch is here, openGym isn’t on it yet. On the watch, open the Play Store and install openGym from “Apps on your phone”.": "Seu relógio está aqui, mas o openGym ainda não está nele. No relógio, abra a Play Store e instale o openGym em “Apps no seu smartphone”.",
-  "Your watch is here, openGym isn’t on it yet. This phone runs the openGym APK, so the watch needs the Wear OS APK of the same release. One from Google Play won’t pair with it.": "Seu relógio está aqui, mas o openGym ainda não está nele. Este celular usa o APK do openGym, então o relógio precisa do APK Wear OS da mesma versão. O do Google Play não pareia com ele.",
-  "openGym is on your watch and in reach. Sets you log on the wrist land here.": "O openGym está no seu relógio e ao alcance. As séries que você registra no pulso chegam aqui.",
-  "openGym is on your watch, but the watch is out of reach right now. Sets you log on it wait there and land here once it is back.": "O openGym está no seu relógio, mas o relógio está fora de alcance agora. As séries que você registrar nele esperam lá e chegam aqui quando ele voltar.",
-  "Get openGym for Wear OS": "Obter o openGym para Wear OS",
   // --- live widget settings rework (status card, moments, help sheet; 1.4.5) ---
   "While you use other apps": "Enquanto você usa outros apps",
   "When you touch and hold it": "Quando você toca e segura",
