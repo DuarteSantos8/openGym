@@ -170,3 +170,37 @@ test('backoff: a key marked keep is never evicted, even when everything else has
   for (const key of ['a', 'b', 'c']) k.fail(key);
   assert.equal(k.size, 3);
 });
+
+test('backoff: undo after an expired pause restores the old state even above free', () => {
+  for (const viaAttempt of [false, true]) {
+    const c = clock();
+    const b = createBackoff({ free: 2, baseMs: 10000, maxMs: 60000, forgetMs: 100000, now: c.now });
+    for (let i = 0; i < 3; i++) { if (viaAttempt) b.attempt('k'); else b.fail('k'); }
+    assert.equal(b.retryAfter('k'), 10);
+    c.t += 10000;
+    assert.equal(b.retryAfter('k'), 0);
+
+    // A valid attempt above free starts a temporary pause, then undo clears it completely.
+    for (let i = 0; i < 3; i++) {
+      const a = b.attempt('k');
+      assert.equal(a.lock, 20);
+      a.undo();
+      assert.equal(b.retryAfter('k'), 0);
+      c.t += 1000;
+    }
+
+    // Valid attempts did not refresh last, so forgetMs expires from the real failures.
+    c.t += 100000;
+    assert.equal(b.fail('k'), 0, 'expired from the real failure time');
+  }
+
+  // A real failure while an above-free attempt is open keeps its earned pause.
+  const c = clock();
+  const b = createBackoff({ free: 2, baseMs: 10000, maxMs: 60000, forgetMs: 100000, now: c.now });
+  for (let i = 0; i < 3; i++) b.fail('k');
+  c.t += 10000;
+  const a = b.attempt('k');
+  assert.equal(b.fail('k'), 40);
+  a.undo();
+  assert.equal(b.retryAfter('k'), 40);
+});

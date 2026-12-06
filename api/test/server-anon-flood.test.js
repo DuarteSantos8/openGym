@@ -23,7 +23,7 @@ function mintSession(uid) {
 }
 const cookie = { Cookie: `gymsid=${mintSession('u_test_1')}` };
 
-async function startServer(t) {
+async function startServer(t, env = {}) {
   const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'gym-flood-'));
   fs.writeFileSync(path.join(dataDir, 'secret'), SECRET, { mode: 0o600 });
   fs.writeFileSync(path.join(dataDir, 'db.json'), JSON.stringify({
@@ -31,7 +31,7 @@ async function startServer(t) {
   }));
   const child = spawn(process.execPath, ['server.js'], {
     cwd: API, stdio: ['ignore', 'pipe', 'pipe'],
-    env: { ...process.env, PORT: '0', DATA_DIR: dataDir, ORIGIN: 'http://localhost:8080', RP_ID: 'localhost', AUDIT_LOG: '1' }
+    env: { ...process.env, PORT: '0', DATA_DIR: dataDir, ORIGIN: 'http://localhost:8080', RP_ID: 'localhost', AUDIT_LOG: '1', ...env }
   });
   const h = { api: '', dataDir, log: '' };
   child.stdout.on('data', d => h.log += d);
@@ -87,4 +87,12 @@ test('minting a pairing code retires the profile\'s previous one', async t => {
   assert.notEqual(first, second);
   assert.equal((await h.post('/api/pair/redeem', { code: first })).status, 400, 'the older code is gone');
   assert.equal((await h.post('/api/pair/redeem', { code: second })).status, 200, 'the newest one works');
+});
+
+test('invite-only signup option denials are answered but throttled in the audit log', async t => {
+  const h = await startServer(t, { INVITE_ONLY: '1' });
+  for (let i = 0; i < 25; i++) {
+    assert.equal((await h.post('/api/register/options', { name: 'Eve' })).status, 403);
+  }
+  assert.equal(h.audit().filter(r => r.ev === 'auth.register.denied').length, 10);
 });
