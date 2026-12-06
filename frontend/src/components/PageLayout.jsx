@@ -18,7 +18,7 @@ import { useListReorder } from '../lib/use-list-reorder.js'
 import { reportCard, cardLive, liveVersion, subscribeLive } from '../lib/card-live.js'
 import Icon from './Icon.jsx'
 import { Button, Segmented, Switch } from './ui.jsx'
-import { PAGES, GROUP_LABELS, STATS_LINKS, groupOf, linkShown, setLinkShown, arrange, cardState, orderedCards, setCardState, moveCard, placeCard, resetLayout, isCustom, dismissedNote } from '../lib/page-layout.js'
+import { PAGES, GROUP_LABELS, STATS_LINKS, groupOf, linkShown, setLinkShown, arrange, cardState, orderedCards, setCardState, moveCard, placeCard, moveStatsSection, statsSectionOrder, resetLayout, isCustom, dismissedNote } from '../lib/page-layout.js'
 
 const labelOf = (page, id) => t(PAGES[page].find(c => c.id === id).label)
 
@@ -65,9 +65,9 @@ export function Arranged({ page, items, S }) {
     : <Shown key={id} page={page} id={id}>{byId.get(id)}</Shown>)
 }
 
-export function CustomizeLink({ page }) {
+export function CustomizeLink({ page, sectionIDs }) {
   return <div className="customize-link">
-    <Button size="sm" variant="ghost" className="dim" icon="layout" onClick={() => layoutSheet(page)}>{t('Customize')}</Button>
+    <Button size="sm" variant="ghost" className="dim" icon="layout" onClick={() => layoutSheet(page, sectionIDs)}>{t('Customize')}</Button>
   </div>
 }
 
@@ -119,7 +119,7 @@ function LinkSwitches({ S, update }) {
   </div>
 }
 
-function LayoutSheet({ page, close }) {
+function LayoutSheet({ page, close, sectionIDs = [] }) {
   const S = useStore(s => s.S)
   const update = useStore(s => s.update)
   // Which cards to offer is decided once, as the sheet opens: what the page drew, plus the hidden
@@ -127,10 +127,27 @@ function LayoutSheet({ page, close }) {
   const [offered] = useState(() => new Set(orderedCards(S, page)
     .filter(c => cardState(S, page, c.id) === 'hidden' || dismissedNote(S, page, c.id) || cardLive(page, c.id) !== false).map(c => c.id)))
   const cards = orderedCards(S, page).filter(c => (!c.needs || isOn(S, c.needs)) && offered.has(c.id))
-  const groups = [...new Set(cards.map(c => groupOf(c, S)))]
+  const cardGroups = [...new Set(cards.map(c => groupOf(c, S)))]
+  const sectionOrder = statsSectionOrder(S)
+  const groups = page === 'stats' ? sectionOrder.filter(id => cardGroups.includes(id)) : cardGroups
+  const visibleSections = sectionOrder.filter(id => sectionIDs.includes(id))
   return <>
     <h3>{t('Customize')} · {t(page === 'home' ? 'Home' : 'Stats')}</h3>
     <div className="muted small">{t('Show what you use, collapse what you rarely open and hide the rest. Hold a card to move it.')}</div>
+    {page === 'stats' && visibleSections.length > 1 && <div className="sect-b lay-list" role="group" aria-label={t('Stats')}>
+      {visibleSections.map((id, i) => {
+        const name = t(GROUP_LABELS[id])
+        return <div key={id} className="lay-row">
+          <div className="lay-top">
+            <span className="lay-name">{name}</span>
+            <button type="button" className="iconbtn" aria-label={t('Move {0} up', name)} disabled={i === 0}
+              onClick={() => update(s => { moveStatsSection(s, visibleSections, id, -1) })}><Icon name="chevronUp" /></button>
+            <button type="button" className="iconbtn" aria-label={t('Move {0} down', name)} disabled={i === visibleSections.length - 1}
+              onClick={() => update(s => { moveStatsSection(s, visibleSections, id, 1) })}><Icon name="chevronDown" /></button>
+          </div>
+        </div>
+      })}
+    </div>}
     {groups.map(g => <LayoutGroup key={g || 'all'} page={page} group={g} cards={cards.filter(c => groupOf(c, S) === g)} S={S} update={update} />)}
     <div style={{ height: 14 }} />
     <Button variant="primary" onClick={close}>{t('Done')}</Button>
@@ -138,4 +155,4 @@ function LayoutSheet({ page, close }) {
   </>
 }
 
-export const layoutSheet = page => useUI.getState().openSheet(close => <LayoutSheet page={page} close={close} />)
+export const layoutSheet = (page, sectionIDs) => useUI.getState().openSheet(close => <LayoutSheet page={page} close={close} sectionIDs={sectionIDs} />)

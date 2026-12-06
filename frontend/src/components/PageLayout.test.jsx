@@ -8,7 +8,7 @@ import { createRoot } from 'react-dom/client'
 import { DEF, useStore } from '../store/useStore.js'
 import { useUI } from '../store/useUI.js'
 import { Arranged, layoutSheet } from './PageLayout.jsx'
-import { orderedCards } from '../lib/page-layout.js'
+import { orderedCards, statsSectionOrder } from '../lib/page-layout.js'
 import { resetLive } from '../lib/card-live.js'
 import { HOLD_MS } from '../lib/use-list-reorder.js'
 
@@ -105,4 +105,22 @@ describe('the Customize sheet', () => {
     act(() => sh.querySelector(`[aria-label="Move ${name} down"]`).click())
     expect(order()).not.toEqual(before)
   })
+})
+
+it('moves whole visible Stats sections from Customize without changing card layout', () => {
+  act(() => useStore.getState().update(s => {
+    s.layout = { stats: { order: ['muscles', 'progress'], hidden: ['strength'] } }
+  }))
+  act(() => layoutSheet('stats', ['overview', 'lifts']))
+  const sh = render(useUI.getState().sheets.at(-1).render(() => {}))
+  const sectionGroup = sh.querySelector('[role="group"][aria-label="Stats"]')
+  const labels = () => [...sectionGroup.querySelectorAll('.lay-name')].map(x => x.textContent)
+  expect(labels()).toEqual(['Overview', 'Lifts'])
+  expect(sectionGroup.querySelector('[aria-label="Move Overview up"]').disabled).toBe(true)
+  act(() => sectionGroup.querySelector('[aria-label="Move Lifts up"]').click())
+  expect(labels()).toEqual(['Lifts', 'Overview'])
+  const s = useStore.getState().S
+  expect(statsSectionOrder(s)).toEqual(['lifts', 'body', 'overview', 'effort'])
+  expect(s.layout.stats.order).toEqual(['muscles', 'progress'])
+  expect(s.layout.stats.hidden).toEqual(['strength'])
 })
