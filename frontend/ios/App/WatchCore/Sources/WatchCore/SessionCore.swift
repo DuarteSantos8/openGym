@@ -50,6 +50,9 @@ struct PendingTick: Codable, Equatable {
     /// The watch's clock minus the phone's when it was ticked (ms, protocol 2): `at` is the watch's
     /// clock, a snapshot's row times are the phone's.
     var off: Double? = nil
+    /// When an auto set was confirmed (watch clock). It only stamps the phone's rest; a manual or
+    /// older tick has none.
+    var confirmedAt: Double? = nil
 }
 
 struct SessionState: Codable, Equatable {
@@ -86,6 +89,8 @@ struct SessionState: Codable, Equatable {
     var restFrom: Double?
     /// The workout's note edited here, until the phone acks it (its snapshot cannot flash it away).
     var noteDraft: NoteDraft?
+    /// "Stop counting" was chosen for this workout: kept across a relaunch, cleared when it ends.
+    var autoRepsStopped: Bool? = nil
 }
 
 /// A note edited on the Overview: its event's id, the workout it is for and its text.
@@ -188,6 +193,7 @@ enum SessionCore {
             s.pending = [:]
             s.skipped = nil
             s.efforts = nil
+            s.autoRepsStopped = nil
             s.entryIndex = next.cur
             // Its rest is that workout's (rule 2): this one's rest stamp starts afresh.
             s.restAt = nil
@@ -257,7 +263,7 @@ enum SessionCore {
     /// tick starts (the watch's clock; 0: none), left out (nil) for a correction of a done set.
     static func tick(_ s0: SessionState, entry ei: Int, set si: Int, side: String? = nil, w: Double?, r: Double?, sec: Double? = nil,
                      at: Double, id: String, hr: [String: Double]? = nil, effort: Effort.Rating? = nil,
-                     off: Double = 0, restEnd: Double? = nil) -> (SessionState, Event?) {
+                     off: Double = 0, restEnd: Double? = nil, confirmedAt: Double? = nil) -> (SessionState, Event?) {
         guard var workout = s0.workout, workout.entries.indices.contains(ei), workout.entries[ei].sets.indices.contains(si) else { return (s0, nil) }
         var s = s0
         let e = workout.entries[ei]
@@ -277,13 +283,14 @@ enum SessionCore {
         s.workout = workout
         // One pending tick per set: an older key of the same set (a 1.4.4 build's) gives way.
         if let old = pendingKey(s, sid: sid, entry: ei, exId: e.id, set: si, side: oneSide) { s.pending[old] = nil }
-        s.pending[rowKey(sid: sid, entry: ei, exId: e.id, set: si, side: oneSide)] = PendingTick(w: w, r: r, at: at, sec: sec, id: id, off: off)
+        s.pending[rowKey(sid: sid, entry: ei, exId: e.id, set: si, side: oneSide)] = PendingTick(w: w, r: r, at: at, sec: sec, id: id, off: off, confirmedAt: confirmedAt)
         var event: Event = [
             "id": id, "type": "setDone", "wid": workout.id ?? "", "exId": e.id,
             "entryIdx": ei, "setIdx": si, "at": at, "off": off,
         ]
         if let sid = sid, !sid.isEmpty { event["sid"] = sid }
         if let restEnd = restEnd { event["restEnd"] = restEnd }
+        if let confirmedAt = confirmedAt { event["confirmedAt"] = confirmedAt }
         if let w = w { event["w"] = w }
         if let r = r { event["r"] = r }
         if let sec = sec { event["sec"] = sec }
@@ -461,6 +468,7 @@ enum SessionCore {
         s.pending = [:]
         s.skipped = nil
         s.efforts = nil
+        s.autoRepsStopped = nil
         s.entryIndex = 0
         s.restAt = nil
         s.restEnd = nil
@@ -480,6 +488,7 @@ enum SessionCore {
         s.pending = [:]
         s.skipped = nil
         s.efforts = nil
+        s.autoRepsStopped = nil
         s.startedHere = nil
         s.startId = nil
         s.restAt = nil

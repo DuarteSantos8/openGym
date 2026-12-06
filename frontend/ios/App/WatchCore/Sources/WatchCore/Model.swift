@@ -163,6 +163,11 @@ struct SetRow: Codable, Equatable {
     var sec: Double?
     var done: Bool
     var warmup: Bool
+    /// The phone's set shape (lib/workout-model.js setType): "dropset" or "restpause", absent
+    /// for a straight set. An older watch ignores it; the auto-rep gate needs it.
+    var kind: String? = nil
+    /// A cluster set rides on a rest-pause row; the auto-rep gate keeps it manual.
+    var cluster: Bool? = nil
     /// When it was ticked (ms since 1970), on whichever side ticked it: the later tick wins.
     var at: Double?
     /// A per-side set's two sides; `done` is both of them.
@@ -200,6 +205,8 @@ struct WatchSettings: Codable, Equatable {
     var show: WatchShow?
     /// The effort the profile logs per set, "rpe" or "rir"; nil: none (no effort tile).
     var effort: String?
+    /// Count reps from wrist motion (Settings -> Apple Watch); nil or false: off, as before.
+    var autoReps: Bool?
     /// Timed holds start by themselves (the phone's Settings → Workout): rest over, 3-2-1, hold.
     var autoHolds: Bool?
     /// The app's accent colour ("#rrggbb", the dark theme's) and the ink that reads on it (1.4.5).
