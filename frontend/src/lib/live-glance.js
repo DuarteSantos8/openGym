@@ -140,9 +140,6 @@ export function glanceOf (S) {
   return migrateV1(S ? S.liveLayout : null)
 }
 
-/** Whether `G` is the default (Settings shows "Reset" only when it is not). */
-export const isDefaultGlance = G => JSON.stringify(normalizeGlance(G)) === JSON.stringify(normalizeGlance(null))
-
 /* ---------- what a set is ---------- */
 
 /** The kind of set `s` of entry `e`: lift, band, hold, cardio or carry. */
@@ -245,14 +242,6 @@ export function bigOf (set) {
   const tv = set.tv || {}
   if (!set.kd && !set.bg && tv.weight && tv.reps) return `${tv.weight} × ${tv.reps}`
   return set.bg || set.target || ''
-}
-
-/** A few letters for the Dynamic Island's pill: "80×8", "45 s", "20 min". */
-export function shortOf (set) {
-  if (!set) return ''
-  const tv = set.tv || {}
-  if (!set.kd && !set.sh && tv.weight && tv.reps) return `${String(tv.weight).replace(/\s*[a-z]+$/i, '')}×${tv.reps}`
-  return set.sh || ''
 }
 
 /**
