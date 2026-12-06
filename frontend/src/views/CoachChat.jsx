@@ -104,16 +104,18 @@ export default function CoachChat() {
       // A proposal already applied or discarded was settled on another device (#779): its reply is
       // in that device's thread, which syncs here. "Nothing I would change" would be wrong.
       const settled = last?.outcome === 'applied' || last?.outcome === 'dismissed' || last?.outcome === 'ready'
-      if (!pending && !settled) {
-        const cls = lastError?.errorClass || (last?.outcome === 'failed' ? (last.errorClass || 'internal') : null)
-        appendChat(s, cls
-          // The server's own line for the class rides along on `last` (api/coach/jobs.js): a
-          // failure it sorts by cause says which cause, even in a build that has no translated
-          // line for that class yet.
-          ? { role: 'coach', kind: 'error', text: jobErrorText(cls, lastError?.detail, last?.message) }
-          : { role: 'coach', kind: 'nochange', text: last?.reading
+      const cls = lastError?.errorClass || (last?.outcome === 'failed' ? (last.errorClass || 'internal') : null)
+      if (cls) {
+        // The server's own line for the class rides along on `last` (api/coach/jobs.js): a
+        // failure it sorts by cause says which cause, even in a build that has no translated
+        // line for that class yet.
+        appendChat(s, { role: 'coach', kind: 'error', text: jobErrorText(cls, lastError?.detail, last?.message) })
+      } else if (!pending && !settled) {
+        appendChat(s, {
+          role: 'coach', kind: 'nochange', text: last?.reading
             ? last.reading
-            : t('I looked through everything and there is nothing I would change right now. Keep it up, and ask me again after a few more sessions.') })
+            : t('I looked through everything and there is nothing I would change right now. Keep it up, and ask me again after a few more sessions.')
+        })
       }
     })
   }, [job, pending, loading, last?.id])
