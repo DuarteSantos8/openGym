@@ -58,9 +58,9 @@ export const lastDay = (today, exact = true) => (isDate(today) ? (exact ? today 
  * a time the same weight on that day is that weigh-in again (`again: true`), not a second one.
  * `replace: true` corrects instead of adding: without a time it takes the place of the one reading
  * entered by hand that day ("it was 81, not 80"); with several that day it needs the time of one.
- * → { problems } | { weighIn: { date, time, weight, unit, day_weight, readings }, again }
+ * → { problems } | { weighIn: { date, time, weight, unit, day_weight, readings }, again, corrected }
  */
-export function logWeighIn(S, input, { today, clock = null, exact = true, now = Date.now() } = {}) {
+export function logWeighIn(S, input, { today, clock = null, exact = true, now = Date.now(), correcting = null } = {}) {
   const problems = []
   const date = input?.date == null ? today : input.date
   const last = lastDay(today, exact)
@@ -74,38 +74,54 @@ export function logWeighIn(S, input, { today, clock = null, exact = true, now = 
   const bw = bodyWeight(S, input?.weight, input?.unit)
   if (bw.problem) problems.push({ field: 'weight', problem: bw.problem })
   if (problems.length) return { problems }
-  const view = (reading, again) => {
+  // `corrected`: the id of the reading a replace took the place of, for a caller that has to know
+  // it is still the same one when a save is built again on a newer document.
+  const view = (reading, again, corrected = null) => {
     const day = S.bodyweight.find(b => b && b.d === date)
-    return { weighIn: { date, time: reading.at || null, weight: reading.w, unit: profileUnit(S), day_weight: day.w, readings: readingsOf(day).length }, again }
+    return { weighIn: { date, time: reading.at || null, weight: reading.w, unit: profileUnit(S), day_weight: day.w, readings: readingsOf(day).length }, again, corrected }
   }
   if (input?.replace != null && typeof input.replace !== 'boolean') return { problems: [{ field: 'replace', problem: 'true or false' }] }
   const day = (Array.isArray(S.bodyweight) ? S.bodyweight : []).find(b => b && b.d === date)
   const manual = day ? readingsOf(day).filter(r => r && !r.src) : []
+  // `correcting`: the reading an earlier attempt of this same call set out to correct. Gone since
+  // (deleted on another device) means the correction has nothing left to correct: it is not turned
+  // into a new weigh-in.
+  if (correcting != null && !manual.some(r => String(r.id) === String(correcting))) {
+    return { problems: [{ field: 'replace', problem: 'the weigh-in to correct was removed on another device in the meantime: nothing was saved, read the log again (get_bodyweight)' }] }
+  }
   let id = null
-  if (input?.time == null) {
+  const times = manual.map(r => r.at || null)
+  if (input?.replace === true) {
+    // A correction needs one reading to correct. Which one is never guessed: not among several
+    // that day when no time is named, and not among several that share the time named.
+    const at = input.time == null ? manual : manual.filter(r => cleanTime(r.at) === time)
+    if (input.time == null && manual.length > 1) return { problems: [{ field: 'time', problem: `that day has ${manual.length} weigh-ins: pass the time of the one to correct`, candidates: times }] }
+    if (input.time != null && !at.length) return { problems: [{ field: 'time', problem: 'no weigh-in at that time on that day to correct', candidates: times }] }
+    if (at.length > 1) return { problems: [{ field: 'time', problem: `${at.length} weigh-ins that day share that time: correct it in the app, where one can be picked`, candidates: times }] }
+    if (at.length === 1) {
+      // Already what it should be: nothing to store.
+      if (at[0].w === bw.w) return view(at[0], true, at[0].id)
+      // The reading keeps its own time: only the weight was wrong.
+      id = at[0].id
+      time = at[0].at || null
+    }
+  } else if (input?.time == null) {
     const same = manual.find(r => r.w === bw.w)
     if (same) return view(same, true)
-    if (input?.replace === true) {
-      if (manual.length > 1) return { problems: [{ field: 'time', problem: `that day has ${manual.length} weigh-ins: pass the time of the one to correct`, candidates: manual.map(r => r.at || null) }] }
-      // The reading keeps its own time: only the weight was wrong.
-      if (manual.length === 1) { id = manual[0].id; time = manual[0].at || null }
-    }
-    // The clock's time is a guess at when, not a name for a reading: two weights said in the same
-    // minute are two readings, so the second moves to the next free minute instead of taking the
-    // place of the first (addWeighIn corrects a reading entered by hand at the same time).
-    if (id == null && inferred) {
-      const taken = new Set(manual.map(r => cleanTime(r.at)).filter(Boolean))
-      let [h, m] = inferred.split(':').map(Number)
-      while (taken.has(`${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`) && (h < 23 || m < 59)) { m++; if (m === 60) { m = 0; h++ } }
-      const free = `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`
-      time = taken.has(free) ? null : free
-    }
-  } else if (input?.replace === true && !manual.some(r => cleanTime(r.at) === time)) {
-    return { problems: [{ field: 'time', problem: 'no weigh-in at that time on that day to correct', candidates: manual.map(r => r.at || null) }] }
+  }
+  // The clock's time is a guess at when, not a name for a reading: two weights said in the same
+  // minute are two readings, so the second moves to the next free minute instead of taking the
+  // place of the first (addWeighIn corrects a reading entered by hand at the same time).
+  if (id == null && input?.time == null && inferred) {
+    const taken = new Set(manual.map(r => cleanTime(r.at)).filter(Boolean))
+    let [h, m] = inferred.split(':').map(Number)
+    while (taken.has(`${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`) && (h < 23 || m < 59)) { m++; if (m === 60) { m = 0; h++ } }
+    const free = `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`
+    time = taken.has(free) ? null : free
   }
   const reading = addWeighIn(S, { d: date, at: time, w: bw.w, t: now, id })
   if (!reading) return { problems: [{ field: 'weight', problem: 'could not be stored as a weigh-in' }] }
-  return view(reading, false)
+  return view(reading, false, id)
 }
 
 /**

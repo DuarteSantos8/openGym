@@ -28,6 +28,7 @@ import { activityStimuli } from '../../frontend/src/lib/activities.js'
 import { MUSCLES } from '../../frontend/src/lib/muscles.js'
 import { setsDone } from '../../frontend/src/lib/history.js'
 import { streakInfo } from '../../frontend/src/lib/streak.js'
+import { scheduleModeOf } from '../../frontend/src/lib/rotation.js'
 
 const p2 = n => String(n).padStart(2, '0')
 const localIso = d => `${d.getFullYear()}-${p2(d.getMonth() + 1)}-${p2(d.getDate())}`
@@ -85,11 +86,19 @@ export const logBodyweightTool = {
   },
   handler: async (p, { env = process.env, fetchImpl, now = new Date() } = {}) => writePlan({
     env, fetchImpl, dryRun: p.dry_run === true,
-    change: pinUnit(p, (S, input) => {
-      const at = personNow(S, now)
-      const r = logWeighIn(S, input, { today: at.today, clock: at.clock, exact: at.exact, now: now.getTime() })
-      return r.problems ? r : { ...r, at, what: `weigh-in ${r.weighIn.date}` }
-    }),
+    change: (() => {
+      // The reading a correction set out to correct on its first attempt. A save that meets a
+      // conflict is built again on the newer document: if that reading is gone there, the
+      // correction stops instead of adding a weigh-in the user had just deleted.
+      let correcting = null
+      return pinUnit(p, (S, input) => {
+        const at = personNow(S, now)
+        const r = logWeighIn(S, input, { today: at.today, clock: at.clock, exact: at.exact, now: now.getTime(), correcting })
+        if (r.problems) return r
+        correcting ??= r.corrected
+        return { ...r, at, what: `weigh-in ${r.weighIn.date}` }
+      })
+    })(),
     view: (S, out) => ({ weigh_in: out.weighIn, again: out.again === true, goal: Number.isFinite(S.targetW) && S.targetW > 0 ? S.targetW : null, time_zone: out.at.time_zone }),
   }),
 }
@@ -173,7 +182,8 @@ export const createProgrammeTool = {
       return r.problems ? r : { ...r, at, what: `new programme ${r.programme.id}` }
     },
     view: (S, out) => {
-      const st = out.started ? programmeStatus(S, out.startedOn) : null
+      // As of today, or the start when that is a day ahead of this server's date.
+      const st = out.started ? programmeStatus(S, out.at.today > out.startedOn ? out.at.today : out.startedOn) : null
       return {
         programme: {
           id: out.programme.id, name: out.programme.name, weeks: out.programme.weeks.length,
@@ -181,7 +191,7 @@ export const createProgrammeTool = {
           week_plan: out.programme.weeks.map((w, i) => ({ week: i + 1, deload: w.deload === true, rpe: w.rpe ?? null, targets: Object.keys(w.t || {}).length })),
         },
         started: out.started === true,
-        ...(st ? { running: { week: st.week, weeks: st.weeks, started_on: st.run.startedOn } } : {}),
+        ...(st ? { running: { week: st.week, weeks: st.weeks, started_on: st.run.startedOn, done: st.done === true } } : {}),
         time_zone: out.at.time_zone,
       }
     },
@@ -264,7 +274,9 @@ export const getTrainingSummaryTool = {
     // grid as it was, dormant, so its days are not the plan. Null when nothing is planned, or the plan
     // is not this connection's to see: a reader without it gets an empty one, and the two look alike here.
     const sched = currentSchedule(S)
-    const rotation = Array.isArray(sched.sequence)
+    // Rotation chosen but no loop built yet is still rotation mode (lib/rotation.js scheduleModeOf):
+    // currentSchedule falls back to the weekday grid there, for a programme to copy, not as the plan.
+    const rotation = Array.isArray(sched.sequence) || scheduleModeOf(S) === 'rotation'
     const days = rotation ? 0 : Object.values(sched.days || {}).filter(v => [].concat(v ?? []).some(x => x != null && x !== '')).length
     const planned = days || null
     // The streak excuses a week with a sick, travel or injury note (api/coach/core/streak.js). Those

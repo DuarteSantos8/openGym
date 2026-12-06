@@ -133,6 +133,33 @@ describe('logWeighIn with replace', () => {
   })
 })
 
+describe('logWeighIn with replace, where which reading is not certain', () => {
+  const two = () => profile({ bodyweight: [{ d: TODAY, w: 81, t: 2, ins: [{ id: 'am', at: '07:00', w: 81, t: 1 }, { id: 'pm', at: '19:00', w: 80, t: 2 }] }] })
+  it('asks for the time among several, even when one of them already has that weight', () => {
+    const S = two()
+    // "One of them was 80, not 81": the evening one is 80 already, the morning one is the mistake.
+    expect(logWeighIn(S, { weight: 80, replace: true }, { today: TODAY }).problems[0]).toMatchObject({ field: 'time', candidates: ['07:00', '19:00'] })
+    expect(logWeighIn(S, { weight: 80, time: '07:00', replace: true }, { today: TODAY })).toMatchObject({ again: false, corrected: 'am', weighIn: { weight: 80, readings: 2 } })
+    // The same correction again stores nothing.
+    expect(logWeighIn(S, { weight: 80, time: '07:00', replace: true }, { today: TODAY })).toMatchObject({ again: true, corrected: 'am' })
+  })
+  it('refuses a time two readings share, as the app\'s editor can leave them', () => {
+    const S = profile({ bodyweight: [{ d: TODAY, w: 80, t: 2, ins: [{ id: 'a', at: '07:00', w: 80, t: 1 }, { id: 'b', at: '07:00', w: 82, t: 2 }] }] })
+    const before = JSON.stringify(S)
+    expect(logWeighIn(S, { weight: 81, time: '07:00', replace: true }, { today: TODAY }).problems[0].field).toBe('time')
+    expect(JSON.stringify(S)).toBe(before)
+  })
+  it('does not turn a correction into a new weigh-in when its reading is gone', () => {
+    const S = profile({ bodyweight: [{ d: TODAY, w: 81, t: 1, ins: [{ id: 'x', at: '07:00', w: 81, t: 1 }] }] })
+    expect(logWeighIn(S, { weight: 80, replace: true }, { today: TODAY }).corrected).toBe('x')
+    const gone = profile()
+    expect(logWeighIn(gone, { weight: 80, replace: true }, { today: TODAY, correcting: 'x' }).problems[0].field).toBe('replace')
+    expect(gone.bodyweight).toEqual([])
+    // With nothing to correct on the first read, a replace is an ordinary weigh-in.
+    expect(logWeighIn(profile(), { weight: 80, replace: true }, { today: TODAY })).toMatchObject({ again: false, corrected: null })
+  })
+})
+
 describe('setWeightGoal', () => {
   it('sets, converts and clears the goal, and says what it was', () => {
     const S = profile({ targetW: 85 })

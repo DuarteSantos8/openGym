@@ -55,6 +55,9 @@ test('the summary reports the schedule the profile trains by, and says when the 
   s = getTrainingSummaryTool.handler({ weeks: 2 })
   expect(s).toMatchObject({ schedule: 'rotation', planned_training_days_per_week: null })
   expect(s.streak.caveat).toBeUndefined()
+  // Rotation chosen, no loop built yet: the grid is dormant all the same.
+  _seedStateForTests({ ...base, scheduleMode: 'rotation' })
+  expect(getTrainingSummaryTool.handler({ weeks: 1 })).toMatchObject({ schedule: 'rotation', planned_training_days_per_week: null })
   _seedStateForTests({ unit: 'kg', workouts: [] })
   expect(getTrainingSummaryTool.handler({ weeks: 1 })).toMatchObject({ schedule: null, planned_training_days_per_week: null })
 })
@@ -69,4 +72,22 @@ test('the summary\'s weeks are the person\'s, and a workout is in the week of it
   expect(s.by_week[1]).toMatchObject({ from: '2026-11-24', to: '2026-11-30', sessions: 1 })
   expect(s.last_workout).toBe('2026-12-07')
   expect(s.streak.this_week_done).toBe(true)
+})
+
+// The user deletes the weigh-in on their phone while the assistant is correcting it: the save meets a
+// conflict, and the newer document no longer has the reading. Nothing is added in its place.
+test('a correction whose reading was deleted in the meantime saves nothing', async () => {
+  _resetWriteWindow()
+  const day = { d: '2026-12-01', w: 81, t: 1, ins: [{ id: 'x', at: '07:00', w: 81, t: 1 }] }
+  const puts = []
+  const fetchImpl = async (url, opts) => {
+    if (url.endsWith('/api/me')) return new Response(JSON.stringify({ user: { id: 'test-uid' } }))
+    if (opts.method === 'GET') return new Response(JSON.stringify({ state: { unit: 'kg', bodyweight: [day] }, rev: 1 }))
+    puts.push(JSON.parse(opts.body))
+    return new Response(JSON.stringify({ state: { unit: 'kg', bodyweight: [] }, rev: 2 }), { status: 409 })
+  }
+  const r = await logBodyweightTool.handler({ weight: 80, date: '2026-12-01', replace: true }, { env: { OPENGYM_URL: 'https://example.invalid', OPENGYM_TOKEN: 'synthetic' }, fetchImpl, now: new Date('2026-12-06T12:00:00') })
+  expect(puts).toHaveLength(1)
+  expect(puts[0].state.bodyweight[0].ins).toEqual([expect.objectContaining({ id: 'x', w: 80 })])
+  expect(r).toMatchObject({ saved: false, problems: [{ field: 'replace' }] })
 })
