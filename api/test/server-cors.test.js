@@ -87,3 +87,40 @@ test('a website on another origin gets no private-network access', async t => {
   assert.equal(r.status, 204);
   assert.equal(r.headers['access-control-allow-private-network'], undefined);
 });
+
+// Only the app's own addresses are named in Access-Control-Allow-Origin. Reflecting every origin
+// let any website read whatever the API answers without a session, which matters most for an
+// instance that is only reachable on a home network.
+test('a website on another origin is not named in Access-Control-Allow-Origin', async t => {
+  const port = await startServer(t);
+  for (const origin of ['https://evil.example', 'null', 'https://gym.example.com.evil.example', 'http://gym.example.com']) {
+    const pre = await send(port, 'OPTIONS', '/api/data', preflight(origin));
+    assert.equal(pre.headers['access-control-allow-origin'], undefined, origin);
+    assert.match(String(pre.headers.vary), /Origin/);
+    const get = await send(port, 'GET', '/api/health', { Origin: origin });
+    assert.equal(get.status, 200);
+    assert.equal(get.headers['access-control-allow-origin'], undefined, origin);
+    assert.match(String(get.headers.vary), /Origin/);
+  }
+});
+
+test('the app\'s own origin is named, still without credentials', async t => {
+  const port = await startServer(t);
+  const r = await send(port, 'GET', '/api/health', { Origin: 'https://gym.example.com' });
+  assert.equal(r.headers['access-control-allow-origin'], 'https://gym.example.com');
+  assert.equal(r.headers['access-control-allow-credentials'], undefined);
+});
+
+test('the public OAuth client endpoints and discovery stay readable from any origin', async t => {
+  const port = await startServer(t);
+  for (const p of ['/api/oauth/register', '/api/oauth/token', '/api/oauth/revoke', '/.well-known/oauth-authorization-server']) {
+    const r = await send(port, 'OPTIONS', p, preflight('https://client.example'));
+    assert.equal(r.headers['access-control-allow-origin'], 'https://client.example', p);
+    assert.equal(r.headers['access-control-allow-credentials'], undefined, p);
+  }
+  // A look-alike path is not the public surface.
+  for (const p of ['/api/oauth/authorize', '/api/data?x=/.well-known/', '/api/oauth/token/extra']) {
+    const r = await send(port, 'OPTIONS', p, preflight('https://client.example'));
+    assert.equal(r.headers['access-control-allow-origin'], undefined, p);
+  }
+});

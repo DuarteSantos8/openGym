@@ -3741,17 +3741,34 @@ function bodyDeadline(req) {
   req.allowSlowBody = clear;
 }
 
-// The Capacitor WebView origins of the Android and iOS app.
+// The Capacitor WebView origins of the Android and iOS app. The shells are gone from this
+// repository (docs/next/adr/0016-universal-web-app.md); the origins stay until the owner retires
+// the endpoints an app that is still installed calls.
 const APP_ORIGINS = new Set(['https://localhost', 'capacitor://localhost', 'http://localhost']);
+// The origins a browser may read this API from: the app's own address, its old addresses
+// (ORIGIN_ALIASES), the connector's public address and the app's WebViews. Anything else gets no
+// Access-Control-Allow-Origin, so its page cannot read an answer.
+const normalOrigin = o => String(o || '').replace(/\/+$/, '').toLowerCase();
+const CORS_ORIGINS = new Set([ORIGIN, publicConnector, ...ORIGIN_ALIASES, ...APP_ORIGINS].filter(Boolean).map(normalOrigin));
+// The connector's OAuth client endpoints and discovery documents are public by design: a client
+// running in a browser on any origin registers and trades its code there, and no session acts on
+// them (the body carries the credential). Also under a base path or the path-insertion forms.
+const CORS_PUBLIC = /(?:^|\/)api\/oauth\/(?:register|token|revoke)$|\/\.well-known\//;
+const corsAllowed = (origin, target) =>
+  CORS_ORIGINS.has(normalOrigin(origin)) || CORS_PUBLIC.test(String(target || '').split('?')[0]);
 
 let draining = false;
 const server = http.createServer(async (req, res) => {
   // Same-origin (the deployed nginx-proxied web app) never triggers CORS, so this only matters
-  // for the paired mobile app calling in from its own WebView origin. It carries no cookie
-  // (auth is the Authorization header instead), so Allow-Credentials is deliberately never set —
-  // reflecting the origin here can't expose the cookie session to anyone.
+  // for a caller on another known origin, such as the paired mobile app in its WebView. It
+  // carries no cookie (auth is the Authorization header instead), so Allow-Credentials is
+  // deliberately never set. Only an origin on the allow-list is named; the answer varies by
+  // Origin either way, so a cache never serves one origin's headers to another.
   const origin = req.headers.origin;
-  if (origin) { res.setHeader('Access-Control-Allow-Origin', origin); res.setHeader('Vary', 'Origin'); }
+  if (origin) {
+    res.setHeader('Vary', 'Origin');
+    if (corsAllowed(origin, req.url)) res.setHeader('Access-Control-Allow-Origin', origin);
+  }
   if (draining) return json(res, 503, { error: 'server is shutting down, try again shortly' }, { Connection: 'close' });
   // A request can become idle after server.close() has swept the previously idle sockets.
   res.once('finish', () => { if (draining) setImmediate(() => server.closeIdleConnections()); });
