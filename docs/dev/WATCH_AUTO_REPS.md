@@ -351,11 +351,10 @@ clears when the workout ends.
   `SessionCore.tick` with the draft's numbers and time, sends the resulting `setDone`, and starts
   the rest. On `.show` it presents the review; on `.haptic` it plays it.
 - `Watch/RepReviewView.swift` is a modal sheet over `SetPage`, not a new `SessionTab`. It has Log
-  set, the count stepper, Change exercise, Discard and Stop auto. It never stacks a second rest: a
-  rest from the previous set can still be counting down when the lifter starts the next set early,
-  and the sheet sits over the set page and leaves that rest alone; Log lets the existing rest rules
-  decide. The set page's Done forwards to the coordinator while it has a candidate or is counting;
-  otherwise it runs `completeSet` as today.
+  set, the count stepper, Change exercise, Discard and Stop auto. A rest stops detection and
+  discards an open review, so a review never sits over a running rest; Log lets the existing rest
+  rules start the next one. The set page's Done forwards to the coordinator while it has a
+  candidate or is counting; otherwise it runs `completeSet` as today.
 
 ### Exercise transitions
 
@@ -398,9 +397,10 @@ Uncertain motion is never silently logged. That sentence decides the UI:
    open straight work set, and the exercise list itself does not change. When no other supported
    exercise has an open straight work set, the action is disabled; the count is never attributed to
    the wrong lift.
-8. **Switch to manual** is always one tap away: the set page's manual keypad. **Stop auto** on the
-   review sheet or the mismatch alert stops detection for the rest of the workout, so the watch does
-   not fight a lifter who has decided to log by hand.
+8. **Switch to manual** is on the review sheet and the mismatch alert: **Stop auto** stops
+   detection for the rest of the workout, so the watch does not fight a lifter who has decided to
+   log by hand. The review's **Reps** stepper is the way to correct or enter a count; the set page
+   keypad does not stop a candidate or a count from reaching Review.
 
 There is no duplicate set and no duplicate Health workout:
 
