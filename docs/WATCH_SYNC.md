@@ -37,7 +37,7 @@ ignores it, and the phone treats an event without the new fields as before. The 
 | Event | Fields | What the phone does |
 | --- | --- | --- |
 | `start` | `wid` (`watch-<uuid>`), `routineIds`, `at`, `bw?` | starts that session with the watch's id and start time |
-| `setDone` | `wid`, `exId`, `entryIdx`, `setIdx`, `sid?`, `w?`, `r?`, `sec?`, `side?`, `at`, `hr?`, `rpe?`/`rir?`, `restEnd?` | the workout screen's own tick; of two changes of one set the later wins (`at` against the set's stamp, below); `restEnd`: the end of the rest the watch started for this tick (watch clock, ms), `0` for none (protocol 2) |
+| `setDone` | `wid`, `exId`, `entryIdx`, `setIdx`, `sid?`, `w?`, `r?`, `sec?`, `side?`, `at`, `confirmedAt?`, `hr?`, `rpe?`/`rir?`, `restEnd?` | the workout screen's own tick; of two changes of one set the later wins (`at` against the set's stamp, below); `confirmedAt` (auto reps only): when Log set confirmed the count, the rest's clock, while `at` stays the last rep; `restEnd`: the end of the rest the watch started for this tick (watch clock, ms), `0` for none (protocol 2) |
 | `setHr` | `wid`, `exId`, `entryIdx`, `setIdx`, `sid?`, `hr?`, `restHr?` | heart rate onto that set, running or saved |
 | `rest` | `wid`, `endsAt` (ms, watch clock) or `null`, `at` | +15, −15 or Skip on the watch (`null`: Skip, or −15 to nothing): the phone's rest follows when `at` is newer than its own last change (protocol 2) |
 | `addSet` | `wid`, `exId`, `entryIdx`, `sid` (the watch's own, e.g. `w-<uuid>`), `after?` (a set's id), `w?`, `r?`, `sec?`, `at` | a row like the exercise's last, after `after` or at the end, with that id; once only (#1139, #1185: ready on the phone, no watch sends it in 1.4.5, the set menu comes in 1.4.6) |
@@ -135,6 +135,12 @@ set rows the snapshot already holds (#911); nothing new is sent for it.
 
 `routinesHash` and the routines file (every routine always reaches the watch): the snapshot is size-limited (about 48 KB, `fitSnapshot` drops routines from the end of `ready.others`), so the phone also sends `ready.others` whole as a file `{"h": hash, "others": [...]}` (`lib/watch-routines-file.js`) and the snapshot names it with `routinesHash` (equal to `h`). iPhone: `WCSession.transferFile`, metadata `kind: routines`; a newer file cancels one still queued, and the watch keeps one file (Application Support). Wear OS: the data item `/opengym/routines` (the JSON an Asset), one item, also read at launch. The watch shows the file's list while its `h` equals the snapshot's `routinesHash`; else the snapshot's own `ready.others` (an older phone, the first launch before the file arrives, an out-of-date file). An older watch ignores both the hash and the file. Archived routines are in neither.
 The watch's `watchStatus` event adds `routinesHash` (the file it shows, `""` for the snapshot's own list) and `routinesCount` (routines listed, today's included), and is sent again when a new file is applied; an older watch sends neither. A report made more than 2 minutes after the file went that still names another file means it was lost (a transfer the system gave up on, or one the watch could not keep): the link sends it again, once per report. Settings → Apple Watch and → Wear OS watch compare them with what the phone last sent (`routinesSync`), and show the answer in the status pill on top of the page (`watchPill`, `components/WatchPill.jsx`): paired, openGym on the watch, in reach, every routine there. On trouble it turns orange and the next step shows under it; with "Send workouts to the watch" off it is not shown.
+
+Auto reps (optional, off by default): each set row may carry `kind` (`dropset` or `restpause`, from the
+phone's set type) and `cluster: true` for a cluster set, so the watch's auto-rep gate keeps those
+manual. `settings.autoReps` (true only after Settings -> Apple Watch -> Automatic reps) turns the
+watch sensor on. An older watch ignores all three; an older phone sends none of them, and its watch
+keeps auto reps off. The snapshot is otherwise unchanged.
 
 Display-only fields for the Metrics pages (1.4.5, #1187, #1188): each entry of `active` and of
 `ready.today`/`ready.others` may carry `muscles` (muscle slug to the phone's weight for one set:
