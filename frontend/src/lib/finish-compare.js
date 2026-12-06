@@ -62,10 +62,12 @@ export function finishCompare(st, w) {
     seen.add(entry.id)
     let last = null, lastHolds = null
     for (let i = workouts.length - 1; i >= 0 && ((today.length && !last) || (holds.length && !lastHolds)); i--) {
-      const prev = (workouts[i].entries || []).find(e => e?.id === entry.id)
-      if (!prev) continue
-      if (today.length && !last) { const sets = workSets(prev); if (sets.length) last = sets }
-      if (holds.length && !lastHolds) { const sets = holdSets(prev); if (sets.length) lastHolds = sets }
+      for (const prev of workouts[i].entries || []) {
+        if (prev?.id !== entry.id) continue
+        if (today.length && !last) { const sets = workSets(prev); if (sets.length) last = sets }
+        if (holds.length && !lastHolds) { const sets = holdSets(prev); if (sets.length) lastHolds = sets }
+        if ((!today.length || last) && (!holds.length || lastHolds)) break
+      }
     }
     let next = null, nextHold = null
     const routine = entry.rid ? (st.routines || []).find(r => r.id === entry.rid) : null

@@ -23,6 +23,15 @@ describe('last time and next time on the finish summary (#324)', () => {
     expect(row.next).toBeTruthy()
     expect(row.next.w).toBeGreaterThanOrEqual(60)
   })
+  it('finds work sets after a warm-up-only occurrence in the previous workout', () => {
+    const older = workout('w1', '2026-10-01', [set(40, 8)])
+    const prev = workout('w2', '2026-10-02', [set(70, 8)])
+    prev.entries.unshift({ id: 'bench', sets: [set(20, 8, { phase: 'warmup' })] })
+    const now = workout('w3', '2026-10-03', [set(60, 8)])
+    const [row] = finishCompare({ workouts: [older, prev, now], routines: [] }, now)
+    expect(row.last).toEqual([{ w: 70, r: 8 }])
+    expect(row.trend).toBe(-1)
+  })
   it('a first time has no last, and a workout out of progression has no next', () => {
     const now = workout('w1', '2026-10-03', [set(60, 5)], { noProg: true })
     const [row] = finishCompare({ unit: 'kg', routines: [routine], workouts: [now] }, now)
@@ -94,6 +103,14 @@ describe('timed holds on the finish summary', () => {
     expect(row.nextHold.kind).toBe('up')
     expect(row.nextHold.w).toBeNull()
     expect(row.next).toBeNull()
+  })
+  it('finds a hold in a later occurrence in the previous workout', () => {
+    const prev = session('h1', '2026-10-01', [hold(45)])
+    prev.entries.unshift({ id: 'plank-x', sets: [hold(20, { phase: 'warmup' })] })
+    const now = session('h2', '2026-10-03', [hold(35)])
+    const [row] = finishCompare({ workouts: [prev, now], routines: [] }, now)
+    expect(row.lastHolds).toEqual([{ sec: 45, w: 0 }])
+    expect(row.trend).toBe(-1)
   })
   it('came up short: the same hold again; no routine or no progression: no promise', () => {
     const now = session('h2', '2026-10-03', [hold(45), hold(30), hold(25)])

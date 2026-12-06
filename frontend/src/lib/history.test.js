@@ -1595,6 +1595,13 @@ describe('routine slots: lastEntryFor / buildSets read the routine\'s own histor
     expect(lastEntryFor(combined, LIFT3, 'A').sets.map(s => [s.w, s.r])).toEqual([[60, 10], [60, 10]])
   })
 
+  it('uses the work sets in a later occurrence of the same exercise', () => {
+    const warmup = session('', 'A', 20, 5, { sets: [{ w: 20, r: 5, done: true, phase: 'warmup' }] })
+    const work = session('', 'A', 70, 8)
+    const workouts = [...S.workouts, { d: '2026-01-05', entries: [warmup, work] }]
+    expect(lastEntryFor({ workouts }, LIFT3, 'A')).toMatchObject({ d: '2026-01-05', sets: work.sets })
+  })
+
   it('opens each routine\'s rows from its own line', () => {
     const cfg = { id: LIFT3, sets: 2, reps: 10, weight: 0 }
     expect(buildSets(S, cfg, { rid: 'A' }).map(s => s.w)).toEqual([60, 60])
