@@ -841,7 +841,7 @@ function BigDoor({ day, kind, onOpen, onDone }) {
       <button type="button" ref={flap} className={"xm-bigflap" + (hint ? " xm-nudge" : "")} data-bigdoor={day}
         aria-label={t('Open door {0}', day)}
         onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={cancel}
-        onClick={e => { if (e.detail === 0) openNow() }}>
+        onClick={e => { if (e.detail === 0 || reducedMotion()) openNow() }}>
         <span className="xm-bigribbon" aria-hidden="true" />
         <span className="xm-bignum" aria-hidden="true">{day}</span>
         <span className="xm-bigknob" aria-hidden="true" />
