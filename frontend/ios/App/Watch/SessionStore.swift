@@ -1099,7 +1099,7 @@ final class SessionStore: NSObject, ObservableObject, WCSessionDelegate, UNUserN
     }
 
     func keepAutoReps() {
-        rep.keepCounting(now: repSampleT)
+        rep.keepCounting()
         repMismatch = false
         refreshReps()
     }

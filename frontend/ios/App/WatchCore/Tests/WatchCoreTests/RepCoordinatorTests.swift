@@ -178,9 +178,12 @@ final class RepCoordinatorTests: XCTestCase {
         _ = c.configure(context())
         for s in samples(seconds: 4.5, amplitude: 0.8, rotation: 0.2, gravityY: -1) { _ = c.add(s) }
         XCTAssertEqual(c.phase, .prompt)
-        // The lifter answers ten seconds after the last sample. Without a fresh window the next
-        // still moment would open Review immediately.
-        c.keepCounting(now: 10)
+        // The lifter answers ten seconds after the last batch. The clock starts again on the first
+        // sample after Keep going, not on the stale batch before the prompt.
+        c.keepCounting()
+        XCTAssertEqual(c.phase, .counting)
+        let delayed = RepSample(t: 10.02, ax: 0, ay: 0, az: 0, gx: 0, gy: -1, gz: 0, rx: 0, ry: 0, rz: 0)
+        XCTAssertEqual(c.add(delayed), [])
         XCTAssertEqual(c.phase, .counting)
         XCTAssertEqual(c.tick(now: 11), [])
         XCTAssertEqual(c.phase, .counting)

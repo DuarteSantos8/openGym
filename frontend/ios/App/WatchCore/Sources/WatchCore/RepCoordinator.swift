@@ -94,6 +94,9 @@ public struct RepCoordinator {
     private var lastRepTime = 0.0
     private var confidence: RepConfidence = .unsure
     private var mismatchStreak = 0
+    /// Set by Keep going when no sensor clock is supplied: the next sample starts the quiet window,
+    /// so time spent reading the prompt does not count as stillness.
+    private var restartWindowOnNextSample = false
 
     public init() {}
 
@@ -115,6 +118,7 @@ public struct RepCoordinator {
         }
         let hadUnconfirmed = review != nil || phase == .candidate || phase == .counting || phase == .prompt
         guard next.enabled, next.eligible, let exercise = next.exercise, !stopped else {
+            restartWindowOnNextSample = false
             phase = .manual
             reset()
             return hadUnconfirmed ? [.dismissReview, .stopSensor] : [.stopSensor]
@@ -132,8 +136,7 @@ public struct RepCoordinator {
         if phase == .manual || phase == .paused || phase == .resting {
             phase = .idle
         }
-        if next.entry != old.entry || next.set != old.set || next.sid != old.sid
-            || next.exercise != old.exercise {
+        if next.changesRun(from: old) {
             reset()
             phase = .idle
             return hadUnconfirmed ? [.dismissReview] : []
@@ -147,6 +150,10 @@ public struct RepCoordinator {
     public mutating func add(_ sample: RepSample) -> [RepEffect] {
         guard !stopped, phase == .idle || phase == .candidate || phase == .counting,
               let planned = context.exercise else { return [] }
+        if restartWindowOnNextSample {
+            lastRepTime = sample.t
+            restartWindowOnNextSample = false
+        }
         var effects: [RepEffect] = []
         if let rep = counter.add(sample) {
             lastRepAt = rep.peak
@@ -184,6 +191,10 @@ public struct RepCoordinator {
     /// stillness window. The sensor keeps sampling, so this runs even when the lifter is still.
     public mutating func tick(now: Double) -> [RepEffect] {
         guard !stopped else { return [] }
+        if restartWindowOnNextSample {
+            lastRepTime = now
+            restartWindowOnNextSample = false
+        }
         if phase == .candidate, now - lastRepTime >= 4 {
             phase = .idle
             count = 0
@@ -259,7 +270,12 @@ public struct RepCoordinator {
         guard phase == .prompt else { return }
         phase = count >= 2 ? .counting : .candidate
         mismatchStreak = 0
-        if let now = now { lastRepTime = now }
+        if let now = now {
+            lastRepTime = now
+            restartWindowOnNextSample = false
+        } else {
+            restartWindowOnNextSample = true
+        }
     }
 
     private mutating func showReview() -> [RepEffect] {
@@ -277,6 +293,7 @@ public struct RepCoordinator {
         review = nil
         count = 0
         mismatchStreak = 0
+        restartWindowOnNextSample = false
         counter.reset()
     }
 }
