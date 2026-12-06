@@ -436,7 +436,7 @@ export const useUI = create((set, get) => ({
     timerTick?.()
   },
   // A watch moved the rest (+15 or −15 there, or the rest it started for a set it ticked): the
-  // phone's ends when the watch's does (lib/watch-sync.js applyRestStep). Running or paused, it runs
+  // phone's ends when the watch's does. Nothing calls it since the watch link went (ADR 0016). Running or paused, it runs
   // to `endsAt` from here; with none running (or its Ready), one starts for the exercise on screen.
   // One that would end now is over.
   alignRest(endsAt) {
@@ -459,7 +459,7 @@ export const useUI = create((set, get) => ({
     bookRestEnd(endsAt, total, tm.kind)
     runRest(set, get)
   },
-  // A rest put back as it was (lib/watch-sync.js: a late tick from a watch started one over a rest
+  // A rest put back as it was (once: a late tick from a watch started one over a rest
   // changed here since): its own end, its own alarm.
   putRest(tm) {
     if (!tm || tm.ready) { get().stopRest(); return }

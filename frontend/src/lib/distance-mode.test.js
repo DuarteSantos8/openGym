@@ -4,7 +4,6 @@ import { modeForSet } from './workout-model.js'
 import { workoutsCSV } from './export-csv.js'
 import { parseWorkoutCSV } from './import-csv.js'
 import { exerciseHistory } from './exercise-history.js'
-import { buildSnapshot } from './watch-sync.js'
 
 // Reddit + #1011/#1012: carries and sleds by distance, a load over metres per set.
 const SLED = '4428' // power sled push
@@ -57,13 +56,5 @@ describe('the distance mode', () => {
     const set = back.workouts[0].entries[0].sets[0]
     expect(set).toMatchObject({ m: 40, w: 32, done: true })
     expect(set.min).toBeUndefined()
-  })
-
-  it('goes to the watches as one logged on the phone', () => {
-    const S = { unit: 'kg', workouts: [], routines: [], active: { id: 'x', start: 1, entries: [{ id: SLED, target: { mode: 'distance', m: 20, sets: 1 }, sets: [{ m: 20, w: 60, done: false }] }] } }
-    const e = buildSnapshot(S).active.entries[0]
-    expect(e.mode).toBe('cardio')
-    expect(e.track).toBe('distance')
-    expect(e.sets[0].m).toBe(20)
   })
 })

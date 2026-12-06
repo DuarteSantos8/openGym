@@ -67,7 +67,7 @@ export function upcomingSets (S) {
   return out
 }
 
-// A still inside the app package: relative, no way out of it, a picture (lib/watch-sync.js inPackage).
+// A still inside the app package: relative, no way out of it, a picture.
 const stillPath = p => (typeof p === 'string' && /\.(webp|jpe?g|png)$/i.test(p) && !/^[a-z]+:|^\//i.test(p) && !p.includes('..') && p.length <= 120 ? p : null)
 const FIELD_OF = { wDown: 'w', wUp: 'w', rDown: 'r', rUp: 'r', effort: 'e' }
 // A detail's key among the set's tile texts (lib/live-tiles.js setValues).

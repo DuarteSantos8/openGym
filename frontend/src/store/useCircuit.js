@@ -19,7 +19,6 @@ import { exerciseNameText } from '../lib/format.js'
 import { beep, chime, vibrate, unlock } from '../lib/sound.js'
 import { speak, voiceOpts } from '../lib/speech.js'
 import { t } from '../lib/i18n.js'
-import { bindCircuitSource, circuitChanged, markDiscarded } from '../lib/watch-sync.js'
 
 const KEY = 'gym_circuit_v1'
 const TICK_MS = 200
@@ -118,7 +117,6 @@ export const useCircuit = create((set, get) => ({
   close() {
     const preview = get().pending?.previewWorkout
     if (preview && !get().run && preview === S()?.active) {
-      markDiscarded(preview.id)
       useStore.getState().update(s => { s.active = null })
     }
     set(preview ? { open: false, pending: null } : { open: false })
@@ -273,10 +271,6 @@ let wired = false
 export function wireCircuit() {
   if (wired) return
   wired = true
-  // The watches count a circuit's rests too (lib/watch-sync.js), told when a step changes.
-  bindCircuitSource(() => useCircuit.getState().run)
-  const stepOf = r => (r ? `${r.i}|${r.at}|${r.paused}|${r.ended}|${r.split}` : '')
-  useCircuit.subscribe((s, prev) => { if (stepOf(s.run) !== stepOf(prev.run)) circuitChanged() })
   useStore.subscribe((s, prev) => {
     const run = useCircuit.getState().run
     if (!run) return

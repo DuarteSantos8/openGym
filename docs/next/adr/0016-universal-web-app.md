@@ -44,7 +44,8 @@ code, and a separate stacked pull request with its own full gate.
 - Server endpoints used only by the phone and watch apps still exist: `/api/pair/*`,
   `/api/oidc/app/*`, the OpenRouter phone callback and the watch relay `/api/watch/*`
   (`api/watch-relay.js`). They are removed in a follow-up once no shipped app calls them.
-- `lib/watch-sync.js` still holds the workout screen's shared rest and set helpers, next to the
-  watch protocol code that nothing starts any more. `lib/garmin-snapshot.js` and
-  `lib/anim-packs.js` (store-delivered animation packs) are inert on the web. All three are
-  trimmed in a follow-up, with their tests.
+- `lib/watch-sync.js`, `lib/watch-settings.js`, `lib/watch-sim.js` and `lib/garmin-snapshot.js`
+  were removed on 2026-12-06 with their tests. Nothing in the app started the watch protocol, and
+  the rest and set helpers beside it were only reached through it. `lib/anim-packs.js`
+  (store-delivered animation packs) still backs Settings, Animation quality, and is trimmed in a
+  follow-up.

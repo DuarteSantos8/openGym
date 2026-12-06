@@ -4167,7 +4167,7 @@ function dailyCheckinSheet(routineIds, opts) {
     }}
     onSkip={() => { close(); go({}) }} />)
 }
-// `opts` from the Apple Watch (lib/watch-sync.js): a session started there keeps the watch's id,
+// `opts`: a session started on another device (once the Apple Watch) keeps that device's id,
 // so the sets ticked on it find it, and its start time, however late the phone hears of it.
 export function beginWorkout(routineIds, bw, { id = null, start = null, lead = null, lighter = null } = {}) {
   const st = S()
@@ -4888,8 +4888,8 @@ export function finishWorkoutSheet({ onDiscard } = {}) {
     ],
   })
 }
-// Finish and save without a question: the Apple Watch's Finish (lib/watch-sync.js) runs exactly
-// what the phone's Finish and save runs.
+// Finish and save without a question: exactly what Finish and save runs. It was the Apple
+// Watch's Finish; nothing calls it since the watch link went (ADR 0016).
 // `end` and `auto` (lib/forgotten-workout.js): a workout that ended by itself is saved ending at
 // its last set plus the usual rest, marked as such, and can be reopened for 24 hours.
 export const finishWorkoutNow = (opts) => doFinishWorkout(opts && typeof opts === 'object' && !opts.nativeEvent ? opts : undefined)
