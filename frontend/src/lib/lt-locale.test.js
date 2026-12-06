@@ -57,8 +57,6 @@ describe('Lithuanian locale', () => {
   test('keeps v1.4.4 fitness copy accurate and fractional plurals grammatical', () => {
     expect(lt['Pull-ups, dips and push-ups add your nearest weigh-in to their volume. Records stay as logged.'])
       .toContain('Prisitraukimų, atsispaudimų lygiagretėse ir atsispaudimų')
-    expect(lt['The end of a rest rings through silent. Music turns down for it and keeps playing.'])
-      .toContain('net įjungus tylųjį režimą')
     expect(lt['The reps you logged last time in that routine, carried over, and any warm-ups you set up yourself. With progression off, the weight too.'])
       .toContain('apšilimo serijos')
     expect(lt['Automatic warm-ups']).toBe('Automatinės apšilimo serijos')

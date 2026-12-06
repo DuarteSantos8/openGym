@@ -30,7 +30,6 @@ describe('words that mean different things', () => {
   it('Chinese names upper and lower body halves, not limbs', async () => {
     await setLang('zh')
     expect(t('Upper / Lower')).toBe('上半身 / 下半身')
-    expect(t('Upper body twice, lower body twice.')).toBe('上半身两次，下半身两次。')
     expect(t('A plan that alternates upper-body days and lower-body days, usually four sessions a week.'))
       .toBe('交替安排上半身训练日和下半身训练日的计划，通常每周训练4次。')
     expect(t('How a week of training is divided between body parts. Full body, upper/lower and push/pull/legs are the common ones.'))

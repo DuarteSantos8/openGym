@@ -18,7 +18,6 @@ import { nameIn } from '../lib/a11y-name.js'
 import LineChart from '../components/LineChart.jsx'
 import Icon from '../components/Icon.jsx'
 import EmptyState from '../components/EmptyState.jsx'
-import HealthBodyCard from '../components/HealthBodyCard.jsx'
 import { Button, NumberField, Section, Segmented, SelectRow, Switch, TextField } from '../components/ui.jsx'
 import { confirmSheet } from '../sheets.jsx'
 
@@ -332,8 +331,6 @@ export default function Measurements() {
         <span><i style={{ background: 'var(--blue)' }} />{t('Diastolic')}</span>
       </div>}
     </div>
-
-    <HealthBodyCard unit={S.unit} />
 
     {/* Check-in reminders (components/CheckinReminder.jsx): how often, bundled into one notification. */}
     <div className="sect-b" style={{ marginBottom: 14 }}><CheckinReminderRow /></div>

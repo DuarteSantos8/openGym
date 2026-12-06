@@ -1243,7 +1243,7 @@ export function parseImport(text, opts) {
  */
 export function mergeImport(S, parsed) {
   if (parsed.kind === 'bodyweight') {
-    // Marked as imported (`src`, as lib/health-read.js marks what it reads): mostly another app's
+    // Marked as imported (`src`): mostly another app's
     // or the health hub's own export, so it is never written back to Apple Health or Health
     // Connect (lib/health-connect.js healthRecords), where it would land a second time.
     // Each weigh-in joins its day (#859); one the day already has (importHasWeighIn) is skipped,
