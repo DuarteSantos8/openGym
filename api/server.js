@@ -520,6 +520,7 @@ function writeStateAs(uid, fn, { skipIf = null } = {}) {
   delete next.active;
   atomicWrite(stateFile(uid), JSON.stringify(next));
   stateCache.delete(uid);
+  stateSummaries.delete(uid);
   if (MEDIA_ON) { try { MEDIA.noteState(uid, next); } catch (e) { console.error('media noteState', e); } }
   try { integrations.onStateWrite(uid, cur, next); } catch (e) { console.error('integrations onStateWrite', e); }
   return result;
@@ -575,6 +576,7 @@ function commitState(uid, cur, state, { overRead = false, stamped = false } = {}
   // the old revision until some later write happened to land on a different tick. This is the
   // only writer of a state file in the tree, so evicting here is the whole fix.
   stateCache.delete(uid);
+  stateSummaries.delete(uid);
   // Starts (or stops) the grace clock of every stored file this write stopped (or started)
   // referencing. Bookkeeping only: the state is already saved, so nothing here may turn a
   // successful write into an error.
@@ -1615,6 +1617,8 @@ function removeAccount(u) {
   presence.delete(u.id);
   // The training history and any Coach credential of theirs, both outside db.json.
   try { fs.unlinkSync(stateFile(u.id)); } catch { /* already gone */ }
+  stateCache.delete(u.id);
+  stateSummaries.delete(u.id);
   try { fs.unlinkSync(watchFile(u.id)); } catch { /* never had a watch */ }
   try { coachConfig.clearProfileAuth(u.id); } catch { /* nothing stored */ }
   // The Coach's own record of them: plans waiting for a yes, the job history, the cohort switch.

@@ -228,6 +228,18 @@ test('streak weeks follow the freeze rule; missed days skip excused ones', () =>
   const P = { routines: [{ id: 'r', name: 'x', ex: [] }], week: { 2: 'r', 3: 'r' }, workouts: [], dayNotes: { '2026-11-03': { tag: 'sick' } } };
   assert.deepEqual(missedDays(P, '2026-11-05'), ['2026-11-04']);   // Tuesday has a sick note
   assert.deepEqual(missedDays(P, '2026-11-05', 9), ['2026-11-04', '2026-10-28', '2026-10-27']);
+  // A queue session done in an earlier week and pinned to a day in the next week still counts as missed on that day.
+  const Q = {
+    routines: [{ id: 'r1', name: 'Push', ex: [] }, { id: 'r2', name: 'Pull', ex: [] }],
+    week: {},
+    queue: { ids: ['r1', 'r2'], startsOn: '2026-10-26', since: 1 },
+    workouts: [
+      { id: 'w1', d: '2026-10-28', start: 2, routineId: 'r1', name: 'Push' },
+      { id: 'w2', d: '2026-10-29', start: 3, routineId: 'r2', name: 'Pull' },
+    ],
+    dayPlan: { '2026-11-03': 'r1' },
+  };
+  assert.deepEqual(missedDays(Q, '2026-11-05', 3), ['2026-11-03']);
 });
 
 test('nutrition: nothing linked by default; the openNutrition adapter asks with the member token only', async () => {
