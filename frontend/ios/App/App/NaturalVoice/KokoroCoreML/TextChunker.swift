@@ -67,9 +67,9 @@ enum KokoroTextChunker {
 
     // MARK: - Boundaries
 
-    static func isSentenceEnd(_ c: Character) -> Bool { c == "." || c == "!" || c == "?" }
+    static func isSentenceEnd(_ c: Character) -> Bool { c == "." || c == "!" || c == "?" || c == "\u{2026}" }
     static func isClauseEnd(_ c: Character) -> Bool { c == "," || c == ";" || c == ":" }
-    private static func isQuote(_ c: Character) -> Bool { c == "\"" || c == "'" }
+    private static func isQuote(_ c: Character) -> Bool { c == "\"" || c == "'" || c == "\u{201C}" || c == "\u{201D}" || c == "\u{2018}" || c == "\u{2019}" }
 
     /// Units ending at `isEnd` punctuation that whitespace or the end of the
     /// text follows; newlines always end a unit. A run of enders and closing

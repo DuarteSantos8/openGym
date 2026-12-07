@@ -95,6 +95,7 @@ actor NaturalVoiceEngine {
         onLoading?(true)
         defer { loading = nil; onLoading?(false) }
         let m = try await task.value
+        m.phonemizer.setOovCacheURL(Self.oovCacheURL)
         model = m
         britishLoaded = false  // fromPretrained loads the US dictionaries
         return m
@@ -143,20 +144,89 @@ actor NaturalVoiceEngine {
         return try await make(text: text, voice: voice, speed: speed)
     }
 
-    private func make(text: String, voice: String, speed: Double) async throws -> URL {
-        let spoken = NaturalVoiceMath.speakable(text)  // keyed on what is said, so audio made before a reading fix is never reused
+    /// Streams sentence WAVs as soon as each sentence finishes when uncached, and saves the
+    /// combined full-line WAV into `cacheDir` for instant future replays.
+    func renderStreaming(
+        text: String,
+        voice: String,
+        speed: Double,
+        onSegment: @Sendable (URL, Int, Bool) async -> Void
+    ) async throws {
+        renders += 1
+        defer { renders -= 1 }
+        let british = voice.hasPrefix("bf_") || voice.hasPrefix("bm_")
+        let spoken = NaturalVoiceMath.speakable(text, british: british)
         let url = Self.cacheDir.appendingPathComponent(
-            NaturalVoiceMath.cacheKey(text: spoken, voice: voice, speed: speed, revision: Self.revision + "-s1") + ".wav")  // -s1: sentence pauses
+            NaturalVoiceMath.cacheKey(text: spoken, voice: voice, speed: speed, revision: Self.revision + "-s2") + ".wav")
+        restartIdleTimer()
+        if FileManager.default.fileExists(atPath: url.path) {
+            await onSegment(url, 0, true)
+            return
+        }
+
+        let m = try await loadedModel()
+        restartIdleTimer()
+        useDictionary(british: british, for: m)
+        let sentences = KokoroTextChunker.splitUnits(spoken, isEnd: KokoroTextChunker.isSentenceEnd)
+        guard sentences.count > 1 else {
+            let chunkText = sentences.first ?? spoken
+            let samples = try m.synthesize(text: chunkText, voice: voice, language: "en", speed: Float(speed))
+            guard !samples.isEmpty else { throw NaturalVoiceError.empty }
+            try FileManager.default.createDirectory(at: Self.cacheDir, withIntermediateDirectories: true)
+            try Self.wav(samples, rate: 24000).write(to: url, options: .atomic)
+            Self.prune()
+            restartIdleTimer()
+            await onSegment(url, 0, true)
+            return
+        }
+
+        try FileManager.default.createDirectory(at: Self.segDir, withIntermediateDirectories: true)
+        var parts: [[Float]] = []
+        parts.reserveCapacity(sentences.count)
+        let stem = url.deletingPathExtension().lastPathComponent
+        for (idx, sentence) in sentences.enumerated() {
+            try Task.checkCancellation()
+            let samples = try m.synthesize(text: sentence, voice: voice, language: "en", speed: Float(speed))
+            parts.append(samples)
+            if !samples.isEmpty {
+                let segURL = Self.segDir.appendingPathComponent("\(stem)-\(idx).wav")
+                try Self.wav(samples, rate: 24000).write(to: segURL, options: .atomic)
+                let pauseMs = idx < sentences.count - 1 ? NaturalVoiceMath.pauseMsAfter(sentence) : 0
+                await onSegment(segURL, pauseMs, idx == sentences.count - 1)
+            } else if idx == sentences.count - 1 {
+                let full = NaturalVoiceMath.joinSentences(parts, sentences: sentences, rate: 24000)
+                guard !full.isEmpty else { throw NaturalVoiceError.empty }
+                try FileManager.default.createDirectory(at: Self.cacheDir, withIntermediateDirectories: true)
+                try Self.wav(full, rate: 24000).write(to: url, options: .atomic)
+                Self.prune()
+                await onSegment(url, 0, true)
+                restartIdleTimer()
+                return
+            }
+        }
+        let full = NaturalVoiceMath.joinSentences(parts, sentences: sentences, rate: 24000)
+        guard !full.isEmpty else { throw NaturalVoiceError.empty }
+        try FileManager.default.createDirectory(at: Self.cacheDir, withIntermediateDirectories: true)
+        try Self.wav(full, rate: 24000).write(to: url, options: .atomic)
+        Self.prune()
+        restartIdleTimer()
+    }
+
+    private func make(text: String, voice: String, speed: Double) async throws -> URL {
+        let british = voice.hasPrefix("bf_") || voice.hasPrefix("bm_")
+        let spoken = NaturalVoiceMath.speakable(text, british: british)  // keyed on what is said, so audio made before a reading fix is never reused
+        let url = Self.cacheDir.appendingPathComponent(
+            NaturalVoiceMath.cacheKey(text: spoken, voice: voice, speed: speed, revision: Self.revision + "-s2") + ".wav")  // -s2: lexicon, length-matched style, Hann polish
         restartIdleTimer()  // a cached line said counts as use, or the model unloads mid-rest
         if FileManager.default.fileExists(atPath: url.path) { return url }
 
         let m = try await loadedModel()
         restartIdleTimer()
-        useDictionary(british: voice == "bf_emma", for: m)
-        // One sentence at a time, so each gets a clear pause after it (the model's own pause at a full stop is too short).
+        useDictionary(british: british, for: m)
+        // One sentence at a time, so each gets a punctuation-aware pause after it.
         let sentences = KokoroTextChunker.splitUnits(spoken, isEnd: KokoroTextChunker.isSentenceEnd)
         let samples = NaturalVoiceMath.joinSentences(
-            try sentences.map { try m.synthesize(text: $0, voice: voice, language: "en", speed: Float(speed)) }, rate: 24000)
+            try sentences.map { try m.synthesize(text: $0, voice: voice, language: "en", speed: Float(speed)) }, sentences: sentences, rate: 24000)
         guard !samples.isEmpty else { throw NaturalVoiceError.empty }
 
         try FileManager.default.createDirectory(at: Self.cacheDir, withIntermediateDirectories: true)
@@ -184,13 +254,28 @@ actor NaturalVoiceEngine {
         FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask)[0].appendingPathComponent("NaturalLines", isDirectory: true)
     }
 
+    private static var segDir: URL {
+        FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask)[0].appendingPathComponent("NaturalSegs", isDirectory: true)
+    }
+
+    private static var oovCacheURL: URL {
+        FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask)[0].appendingPathComponent("NaturalG2PCache.json")
+    }
+
     // shortcut: keeps the newest 300 lines, listed by a directory scan on every render; raise it when the style packs grow.
     private static func prune() {
         let keys: [URLResourceKey] = [.contentModificationDateKey]
         guard let files = try? FileManager.default.contentsOfDirectory(at: cacheDir, includingPropertiesForKeys: keys) else { return }
-        let listed = files.map { (name: $0.lastPathComponent, modified: (try? $0.resourceValues(forKeys: Set(keys)).contentModificationDate)?.timeIntervalSince1970 ?? 0) }
+        let wavs = files.filter { $0.pathExtension == "wav" }
+        let listed = wavs.map { (name: $0.lastPathComponent, modified: (try? $0.resourceValues(forKeys: Set(keys)).contentModificationDate)?.timeIntervalSince1970 ?? 0) }
         for name in NaturalVoiceMath.prune(listed, keep: keep) {
             try? FileManager.default.removeItem(at: cacheDir.appendingPathComponent(name))
+        }
+        if let segs = try? FileManager.default.contentsOfDirectory(at: segDir, includingPropertiesForKeys: keys) {
+            let segList = segs.map { (name: $0.lastPathComponent, modified: (try? $0.resourceValues(forKeys: Set(keys)).contentModificationDate)?.timeIntervalSince1970 ?? 0) }
+            for name in NaturalVoiceMath.prune(segList, keep: 30) {
+                try? FileManager.default.removeItem(at: segDir.appendingPathComponent(name))
+            }
         }
     }
 

@@ -44,6 +44,10 @@ public final class KokoroPhonemizer {
     private var g2pEosId: Int = 2
     private var g2pPadId: Int = 0
 
+    /// Memoized neural G2P results for OOV words (memory + optional JSON cache).
+    private var oovCache: [String: String] = [:]
+    private var oovCacheURL: URL?
+
     /// NL tagger for POS tagging (heteronym resolution).
     private let tagger = NLTagger(tagSchemes: [.lexicalClass])
 
@@ -101,6 +105,15 @@ public final class KokoroPhonemizer {
         if FileManager.default.fileExists(atPath: silverURL.path) {
             silverDict = try parseDictionary(from: silverURL)
             growDictionary(&silverDict)
+        }
+        addPronunciations(british ? GymLexicon.gb : GymLexicon.us)
+    }
+
+    public func setOovCacheURL(_ url: URL) {
+        oovCacheURL = url
+        if let data = try? Data(contentsOf: url),
+           let loaded = try? JSONDecoder().decode([String: String].self, from: data) {
+            for (k, v) in loaded where oovCache[k] == nil { oovCache[k] = v }
         }
     }
 
@@ -366,6 +379,7 @@ public final class KokoroPhonemizer {
         let posTagged = tagPOS(normalized)
 
         var result = ""
+        var posCursor = 0
         for word in words {
             if word.allSatisfy({ $0.isWhitespace }) {
                 result += " "
@@ -377,7 +391,16 @@ public final class KokoroPhonemizer {
                 }
                 continue
             }
-            let pos = posTagged[word.lowercased()]
+            var pos: String?
+            let cleanLower = word.lowercased()
+            while posCursor < posTagged.count {
+                let candidate = posTagged[posCursor]
+                posCursor += 1
+                if candidate.word == cleanLower || cleanLower.hasPrefix(candidate.word) {
+                    pos = candidate.pos
+                    break
+                }
+            }
             if let phonemes = resolveWord(word, pos: pos) {
                 result += phonemes
             }
@@ -390,10 +413,69 @@ public final class KokoroPhonemizer {
     private func resolveWord(_ word: String, pos: String?) -> String? {
         let lower = word.lowercased()
         if let special = specialCase(lower, pos: pos) { return special }
+        if lower.hasSuffix("'s") && lower.count > 2 {
+            let stem = String(lower.dropLast(2))
+            if let base = resolveWord(stem, pos: nil) {
+                return base + possessiveSuffix(base)
+            }
+        }
+        if lower.hasSuffix("s'") && lower.count > 2 {
+            return resolveWord(String(lower.dropLast(1)), pos: nil)
+        }
         if let entry = lookupDict(lower, pos: pos) { return entry }
         if let stemmed = stemAndLookup(lower) { return stemmed }
-        if let g2p = bartG2P(lower) { return g2p }
-        return lower
+        if let cached = oovCache[lower] { return cached }
+        if let g2p = bartG2P(lower) {
+            oovCache[lower] = g2p
+            if let url = oovCacheURL, oovCache.count <= 2000,
+               let data = try? JSONEncoder().encode(oovCache) {
+                try? data.write(to: url, options: .atomic)
+            }
+            return g2p
+        }
+        return fallbackRuleG2P(lower)
+    }
+
+    private func possessiveSuffix(_ phonemes: String) -> String {
+        if phonemes.hasSuffix("tʃ") || phonemes.hasSuffix("dʒ") { return "ɪz" }
+        let last = phonemes.last
+        if last == "s" || last == "z" || last == "ʃ" || last == "ʒ" { return "ɪz" }
+        let voiceless: Set<Character> = ["p", "t", "k", "f", "θ"]
+        if let last, voiceless.contains(last) { return "s" }
+        return "z"
+    }
+
+    private func fallbackRuleG2P(_ word: String) -> String {
+        let chars = Array(word)
+        var out = ""
+        var i = 0
+        while i < chars.count {
+            let c = chars[i]
+            let next: Character? = i + 1 < chars.count ? chars[i + 1] : nil
+            if c == "c" && next == "h" { out += "tʃ"; i += 2; continue }
+            if c == "s" && next == "h" { out += "ʃ"; i += 2; continue }
+            if c == "t" && next == "h" { out += "θ"; i += 2; continue }
+            if c == "p" && next == "h" { out += "f"; i += 2; continue }
+            if c == "q" && next == "u" { out += "kw"; i += 2; continue }
+            if c == "c" && next == "k" { out += "k"; i += 2; continue }
+            if c == "n" && next == "g" { out += "ŋ"; i += 2; continue }
+            switch c {
+            case "a": out += "æ"
+            case "e": out += "ɛ"
+            case "i": out += "ɪ"
+            case "o": out += "ɑ"
+            case "u": out += "ʌ"
+            case "c": out += (next == "e" || next == "i" || next == "y") ? "s" : "k"
+            case "x": out += "ks"
+            case "j": out += "dʒ"
+            case "y": out += (i == 0 ? "j" : "i")
+            case "q": out += "k"
+            case "'", "-": break
+            default: out.append(c)
+            }
+            i += 1
+        }
+        return out
     }
 
     private func lookupDict(_ word: String, pos: String?) -> String? {
@@ -447,7 +529,9 @@ public final class KokoroPhonemizer {
             let stem = String(word.dropLast(2))
             if let phonemes = lookupDict(stem, pos: nil) {
                 let last = phonemes.last
-                if last == "s" || last == "z" || last == "ʃ" || last == "ʒ" { return phonemes + "ɪz" }
+                if phonemes.hasSuffix("tʃ") || phonemes.hasSuffix("dʒ") || last == "s" || last == "z" || last == "ʃ" || last == "ʒ" {
+                    return phonemes + "ɪz"
+                }
                 return phonemes + "z"
             }
         }
@@ -621,6 +705,10 @@ public final class KokoroPhonemizer {
 
     private func normalizeText(_ text: String) -> String {
         var result = text
+            .replacingOccurrences(of: "\u{2019}", with: "'")
+            .replacingOccurrences(of: "\u{2018}", with: "'")
+            .replacingOccurrences(of: "\u{201B}", with: "'")
+            .replacingOccurrences(of: "\u{02BC}", with: "'")
         let contractions: [(String, String)] = [
             ("can't", "can not"), ("won't", "will not"), ("don't", "do not"),
             ("doesn't", "does not"), ("didn't", "did not"), ("isn't", "is not"),
@@ -628,16 +716,17 @@ public final class KokoroPhonemizer {
             ("couldn't", "could not"), ("wouldn't", "would not"), ("shouldn't", "should not"),
             ("haven't", "have not"), ("hasn't", "has not"), ("hadn't", "had not"),
             ("i'm", "i am"), ("i've", "i have"), ("i'll", "i will"), ("i'd", "i would"),
-            ("you're", "you are"), ("you've", "you have"), ("you'll", "you will"),
+            ("you're", "you are"), ("you've", "you have"), ("you'll", "you will"), ("you'd", "you would"),
             ("he's", "he is"), ("she's", "she is"), ("it's", "it is"),
-            ("we're", "we are"), ("we've", "we have"), ("we'll", "we will"),
-            ("they're", "they are"), ("they've", "they have"), ("they'll", "they will"),
-            ("that's", "that is"), ("there's", "there is"), ("let's", "let us"),
+            ("we're", "we are"), ("we've", "we have"), ("we'll", "we will"), ("we'd", "we would"),
+            ("they're", "they are"), ("they've", "they have"), ("they'll", "they will"), ("they'd", "they would"),
+            ("that's", "that is"), ("there's", "there is"), ("here's", "here is"), ("what's", "what is"),
+            ("who's", "who is"), ("how's", "how is"), ("let's", "let us"),
         ]
-        let lower = result.lowercased()
         for (contraction, expansion) in contractions {
-            if lower.contains(contraction) {
-                result = result.replacingOccurrences(of: contraction, with: expansion, options: .caseInsensitive)
+            let pat = "(?i)\\b" + NSRegularExpression.escapedPattern(for: contraction) + "(?!\\w)"
+            if let re = try? NSRegularExpression(pattern: pat) {
+                result = re.stringByReplacingMatches(in: result, range: NSRange(result.startIndex..., in: result), withTemplate: expansion)
             }
         }
         while result.contains("  ") {
@@ -649,7 +738,16 @@ public final class KokoroPhonemizer {
     private func splitWords(_ text: String) -> [String] {
         var words: [String] = []
         var current = ""
-        for char in text {
+        let chars = Array(text)
+        for (idx, char) in chars.enumerated() {
+            if char == "'" && !current.isEmpty {
+                let nextIsLetter = idx + 1 < chars.count && chars[idx + 1].isLetter
+                let pluralPossessive = current.last?.lowercased() == "s" && (idx + 1 == chars.count || !chars[idx + 1].isLetter)
+                if nextIsLetter || pluralPossessive {
+                    current.append(char)
+                    continue
+                }
+            }
             if char.isWhitespace {
                 if !current.isEmpty { words.append(current); current = "" }
                 words.append(" ")
@@ -674,19 +772,20 @@ public final class KokoroPhonemizer {
         case ":": return ":"
         case "-": return "-"
         case "'": return "'"
+        case "\u{2026}": return "..."
         default: return nil
         }
     }
 
     // MARK: - POS Tagging
 
-    private func tagPOS(_ text: String) -> [String: String] {
-        var result = [String: String]()
+    private func tagPOS(_ text: String) -> [(word: String, pos: String?)] {
+        var result: [(word: String, pos: String?)] = []
         tagger.string = text
         let range = text.startIndex..<text.endIndex
         tagger.enumerateTags(in: range, unit: .word, scheme: .lexicalClass) { tag, tokenRange in
             let word = String(text[tokenRange]).lowercased()
-            if let tag { result[word] = tag.rawValue }
+            result.append((word, tag?.rawValue))
             return true
         }
         return result

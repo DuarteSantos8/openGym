@@ -58,6 +58,7 @@
 		AA5A00000000000000000014 /* LatinPhonemizer.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA5A00000000000000000013 /* LatinPhonemizer.swift */; };
 		AA5A00000000000000000016 /* Logging.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA5A00000000000000000015 /* Logging.swift */; };
 		AA5A00000000000000000018 /* Phonemizer.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA5A00000000000000000017 /* Phonemizer.swift */; };
+		AA5A00000000000000000034 /* GymLexicon.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA5A00000000000000000033 /* GymLexicon.swift */; };
 		AA5A0000000000000000001A /* PronunciationDicts.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA5A00000000000000000019 /* PronunciationDicts.swift */; };
 		AA5A0000000000000000001C /* TextChunker.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA5A0000000000000000001B /* TextChunker.swift */; };
 		AA5A00000000000000000021 /* NaturalVoiceEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA5A00000000000000000020 /* NaturalVoiceEngine.swift */; };
@@ -127,6 +128,7 @@
 		AA5A00000000000000000013 /* LatinPhonemizer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = LatinPhonemizer.swift; path = NaturalVoice/KokoroCoreML/LatinPhonemizer.swift; sourceTree = "<group>"; };
 		AA5A00000000000000000015 /* Logging.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = Logging.swift; path = NaturalVoice/KokoroCoreML/Logging.swift; sourceTree = "<group>"; };
 		AA5A00000000000000000017 /* Phonemizer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = Phonemizer.swift; path = NaturalVoice/KokoroCoreML/Phonemizer.swift; sourceTree = "<group>"; };
+		AA5A00000000000000000033 /* GymLexicon.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = GymLexicon.swift; path = NaturalVoice/KokoroCoreML/GymLexicon.swift; sourceTree = "<group>"; };
 		AA5A00000000000000000019 /* PronunciationDicts.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = PronunciationDicts.swift; path = NaturalVoice/KokoroCoreML/PronunciationDicts.swift; sourceTree = "<group>"; };
 		AA5A0000000000000000001B /* TextChunker.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = TextChunker.swift; path = NaturalVoice/KokoroCoreML/TextChunker.swift; sourceTree = "<group>"; };
 		AA5A00000000000000000020 /* NaturalVoiceEngine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = NaturalVoiceEngine.swift; path = NaturalVoice/NaturalVoiceEngine.swift; sourceTree = "<group>"; };
@@ -269,6 +271,7 @@
 				AA5A00000000000000000013 /* LatinPhonemizer.swift */,
 				AA5A00000000000000000015 /* Logging.swift */,
 				AA5A00000000000000000017 /* Phonemizer.swift */,
+				AA5A00000000000000000033 /* GymLexicon.swift */,
 				AA5A00000000000000000019 /* PronunciationDicts.swift */,
 				AA5A0000000000000000001B /* TextChunker.swift */,
 				AA5A00000000000000000020 /* NaturalVoiceEngine.swift */,
@@ -482,6 +485,7 @@
 				AA5A00000000000000000014 /* LatinPhonemizer.swift in Sources */,
 				AA5A00000000000000000016 /* Logging.swift in Sources */,
 				AA5A00000000000000000018 /* Phonemizer.swift in Sources */,
+				AA5A00000000000000000034 /* GymLexicon.swift in Sources */,
 				AA5A0000000000000000001A /* PronunciationDicts.swift in Sources */,
 				AA5A0000000000000000001C /* TextChunker.swift in Sources */,
 				AA5A00000000000000000021 /* NaturalVoiceEngine.swift in Sources */,

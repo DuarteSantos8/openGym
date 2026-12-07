@@ -16,8 +16,38 @@ final class NaturalVoiceMathTests: XCTestCase {
         XCTAssertEqual(NaturalVoiceMath.speakable("Set 3"), "Set three")
         XCTAssertEqual(NaturalVoiceMath.speakable("1"), "one")
         XCTAssertEqual(NaturalVoiceMath.speakable("Set 2, 125 pounds, 12 reps."), "Set two, one hundred twenty five pounds, twelve reps.")
+        XCTAssertEqual(NaturalVoiceMath.speakable("Set 2, 125 pounds.", british: true), "Set two, one hundred and twenty five pounds.")
         XCTAssertEqual(NaturalVoiceMath.speakable("12,500 kilos"), "twelve thousand five hundred kilos")
         XCTAssertEqual(NaturalVoiceMath.speakable("Go!"), "Go!")
+        // Gym shorthand, ordinals, ranges, curly apostrophes
+        XCTAssertEqual(NaturalVoiceMath.speakable("That\u{2019}s 85% of 1RM."), "That's eighty five percent of one rep max.")
+        XCTAssertEqual(NaturalVoiceMath.speakable("3x8 at 8-10 reps"), "three by eight at eight to ten reps")
+        XCTAssertEqual(NaturalVoiceMath.speakable("5\u{00D7}5 on 1st set, +2.5kg, -5"), "five by five on first set, plus two point five kilos, minus five")
+        XCTAssertEqual(NaturalVoiceMath.speakable("1kg, 1lb, 21st, 45sec, 2mins"), "one kilo, one pound, twenty first, forty five seconds, two minutes")
+    }
+
+    func testStyleRowAndAudioPolish() {
+        var table = [Float](repeating: 0, count: 510 * 256)
+        table[0] = 1.0
+        table[4 * 256] = 5.0
+        table[509 * 256] = 9.0
+        XCTAssertEqual(NaturalVoiceMath.styleRow(from: table, phonemeTokens: 1)[0], 1.0)
+        XCTAssertEqual(NaturalVoiceMath.styleRow(from: table, phonemeTokens: 5)[0], 5.0)
+        XCTAssertEqual(NaturalVoiceMath.styleRow(from: table, phonemeTokens: 900)[0], 9.0)
+        let single = [Float](repeating: 0.25, count: 256)
+        XCTAssertEqual(NaturalVoiceMath.styleRow(from: single, phonemeTokens: 40).count, 256)
+
+        var ramp = [Float](repeating: 1.0, count: 10)
+        NaturalVoiceMath.fadeIn(&ramp, count: 4)
+        XCTAssertEqual(ramp[0], 0.0, accuracy: 0.001)
+        XCTAssertLessThan(ramp[1], ramp[2])
+        XCTAssertEqual(ramp[3], 1.0, accuracy: 0.001)
+        NaturalVoiceMath.fadeOut(&ramp, count: 4)
+        XCTAssertEqual(ramp[9], 0.0, accuracy: 0.001)
+
+        let loud = sine(1.5, count: 2400)
+        let polished = NaturalVoiceMath.polishAudio(loud, rate: 24000)
+        XCTAssertTrue(polished.allSatisfy { $0 >= -0.995 && $0 <= 0.995 })
     }
 
     func testUsableLengthAndGap() {
@@ -34,6 +64,13 @@ final class NaturalVoiceMathTests: XCTestCase {
         XCTAssertEqual(NaturalVoiceMath.joinSentences([[1], [], [2]], rate: 24000), [1] + Array(repeating: 0, count: gap) + [2])
         XCTAssertEqual(NaturalVoiceMath.joinSentences([[3]], rate: 24000), [3])
         XCTAssertEqual(NaturalVoiceMath.joinSentences([], rate: 24000), [])
+
+        XCTAssertEqual(NaturalVoiceMath.pauseMsAfter("Let's go!"), 220)
+        XCTAssertEqual(NaturalVoiceMath.pauseMsAfter("Ready?"), 270)
+        XCTAssertEqual(NaturalVoiceMath.pauseMsAfter("Wait…"), 360)
+        XCTAssertEqual(NaturalVoiceMath.pauseMsAfter("Set three."), 300)
+        let custom = NaturalVoiceMath.joinSentences([[1], [2]], sentences: ["Go!", "Next."], rate: 24000)
+        XCTAssertEqual(custom.count, 2 + 24000 * 220 / 1000)
     }
 
     func testPrune() {

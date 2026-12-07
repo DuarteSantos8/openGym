@@ -1,37 +1,61 @@
-// Modified by openGym: iOS 16 availability (the app target is iOS 15.5).
+// Modified by openGym: iOS 16 availability; multi-bucket model loading (5s/10s/15s) with dynamic slot discovery.
 import CoreML
 import Foundation
 
 /// CoreML wrapper for Kokoro-82M end-to-end TTS inference.
 ///
-/// Loads a single pre-compiled `kokoro_5s.mlmodelc` that runs the full pipeline
-/// (BERT → duration → alignment → prosody → decoder) in one CoreML call.
+/// Loads all available pre-compiled CoreML buckets (`kokoro_5s`, optional `kokoro_10s`, `kokoro_15s`, `kokoro`)
+/// that run the full pipeline (BERT -> duration -> alignment -> prosody -> decoder) in one CoreML call.
 @available(iOS 16.0, *)
 class KokoroNetwork {
 
-    private let e2eModel: MLModel
+    struct Bucket {
+        let name: String
+        let tokenBudget: Int
+        let hardCapTokens: Int
+        let inputSlots: Int
+        let model: MLModel
+    }
 
-    /// Load E2E CoreML model from cache directory.
+    private let buckets: [Bucket]
+
+    var maxTokenBudget: Int { buckets.last?.tokenBudget ?? 56 }
+    var maxHardCapTokens: Int { buckets.last?.hardCapTokens ?? 64 }
+    var maxInputSlots: Int { buckets.last?.inputSlots ?? 128 }
+
+    /// Load all available E2E CoreML buckets from cache directory.
     init(directory: URL, computeUnits: MLComputeUnits = .all) throws {
         let config = MLModelConfiguration()
         config.computeUnits = CoreMLComputeUnitsResolver.resolved(default: computeUnits)
 
-        let e2eNames = ["kokoro_5s", "kokoro_10s", "kokoro_15s", "kokoro"]
-        var loaded: MLModel?
-        for name in e2eNames {
-            let url = directory.appendingPathComponent("\(name).mlmodelc", isDirectory: true)
+        let candidates: [(name: String, budget: Int, cap: Int, defaultSlots: Int)] = [
+            ("kokoro_5s", 56, 64, 128),
+            ("kokoro_10s", 112, 120, 256),
+            ("kokoro_15s", 168, 180, 384),
+            ("kokoro", 120, 128, 128),
+        ]
+        var loaded: [Bucket] = []
+        for c in candidates {
+            let url = directory.appendingPathComponent("\(c.name).mlmodelc", isDirectory: true)
             if FileManager.default.fileExists(atPath: url.path) {
-                loaded = try MLModel(contentsOf: url, configuration: config)
-                break
+                let model = try MLModel(contentsOf: url, configuration: config)
+                let shape = model.modelDescription.inputDescriptionsByName["input_ids"]?.multiArrayConstraint?.shape
+                let slots = shape?.last?.intValue ?? c.defaultSlots
+                loaded.append(Bucket(name: c.name, tokenBudget: min(c.budget, slots - 2), hardCapTokens: min(c.cap, slots), inputSlots: slots, model: model))
             }
         }
 
-        guard let model = loaded else {
+        guard !loaded.isEmpty else {
             throw AudioModelError.modelLoadFailed(
                 modelId: "kokoro",
                 reason: "No Kokoro E2E model found in \(directory.path)")
         }
-        e2eModel = model
+        buckets = loaded.sorted { $0.hardCapTokens < $1.hardCapTokens }
+    }
+
+    /// Picks the smallest bucket whose capacity fits `tokenCount`, else the largest available bucket.
+    func bucket(for tokenCount: Int) -> Bucket {
+        buckets.first(where: { tokenCount <= $0.hardCapTokens }) ?? buckets.last!
     }
 
     // MARK: - E2E Inference
@@ -43,6 +67,7 @@ class KokoroNetwork {
     }
 
     func predictE2E(
+        bucket: Bucket,
         inputIds: MLMultiArray,
         attentionMask: MLMultiArray,
         refS: MLMultiArray,
@@ -66,7 +91,7 @@ class KokoroNetwork {
         ]
 
         let input = try MLDictionaryFeatureProvider(dictionary: dict)
-        let output = try e2eModel.prediction(from: input)
+        let output = try bucket.model.prediction(from: input)
 
         guard let audio = output.featureValue(for: "audio")?.multiArrayValue,
               let audioLen = output.featureValue(for: "audio_length_samples")?.multiArrayValue,

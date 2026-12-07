@@ -122,12 +122,12 @@ public final class KokoroTTSModel {
             tokenCache[piece] = ids
             return ids
         }
-        // Chunk up front, as speech-core does. Text within the budget is one
-        // chunk and renders in one call; rendering longer text whole first
-        // would only overrun the 5 s window and cost a discarded pass.
+        // Chunk up front using the largest loaded bucket's budget so medium sentences render in one pass when 10s/15s buckets exist.
         let chunks = Self.chunkPlan(
             text, countTokens: { tokenIds($0).count },
-            capacity: min(config.maxPhonemeLength, Self.inputSlots))
+            maxTokens: network.maxTokenBudget,
+            hardCapTokens: min(config.maxPhonemeLength, network.maxHardCapTokens),
+            capacity: network.maxInputSlots)
 
         guard !chunks.isEmpty else {
             try onChunk([], true)
@@ -141,9 +141,9 @@ public final class KokoroTTSModel {
                 chunk, network: network, style: styleVector, speed: speed,
                 tokenIds: tokenIds, depth: 0)
             for (pieceIndex, var piece) in pieces.enumerated() {
-                // A short fade-in keeps the seam between pieces click-free; voice lab adds a short gap before it.
+                // A raised-cosine fade-in keeps the seam between pieces click-free.
                 if emitted {
-                    fadeIn(&piece)
+                    NaturalVoiceMath.fadeIn(&piece, count: config.sampleRate * 8 / 1000)
                     piece.insert(contentsOf: [Float](repeating: 0, count: NaturalVoiceMath.gapSamples(rate: config.sampleRate)), at: 0)
                 }
                 let isFinal = index == chunks.count - 1 && pieceIndex == pieces.count - 1
@@ -153,16 +153,18 @@ public final class KokoroTTSModel {
         }
     }
 
-    /// The chunks `text` renders as: packed to `chunkTokenBudget`, with a
-    /// short last chunk merged only within `chunkTokenHardCap`.
+    /// The chunks `text` renders as: packed to `maxTokens`, with a
+    /// short last chunk merged only within `hardCapTokens`.
     static func chunkPlan(
         _ text: String,
         countTokens: (String) -> Int,
+        maxTokens: Int = chunkTokenBudget,
+        hardCapTokens: Int = chunkTokenHardCap,
         capacity: Int = inputSlots
     ) -> [String] {
         KokoroTextChunker.chunk(
-            text, countTokens: countTokens, maxTokens: chunkTokenBudget,
-            hardCapTokens: min(chunkTokenHardCap, capacity), minTailTokens: minTailTokens)
+            text, countTokens: countTokens, maxTokens: maxTokens,
+            hardCapTokens: min(hardCapTokens, capacity), minTailTokens: minTailTokens)
     }
 
     /// Renders one chunk, splitting it again while its speech would overrun
@@ -176,7 +178,7 @@ public final class KokoroTTSModel {
         depth: Int
     ) throws -> [[Float]] {
         let ids = tokenIds(text)
-        let capacity = min(config.maxPhonemeLength, Self.inputSlots)
+        let capacity = network.maxInputSlots
         var unsplit: [Float]?
         if ids.count <= capacity {
             let pass = try runModel(tokenIds: ids, network: network, style: style, speed: speed)
@@ -207,20 +209,23 @@ public final class KokoroTTSModel {
     private func runModel(
         tokenIds: [Int],
         network: KokoroNetwork,
-        style styleVector: [Float],
+        style styleTable: [Float],
         speed: Float
     ) throws -> (audio: [Float], overran: Bool) {
-        let padTo = Self.inputSlots
-        let tokenCount = min(tokenIds.count, padTo)
+        let tokenCount = tokenIds.count
+        let bucket = network.bucket(for: tokenCount)
+        let padTo = bucket.inputSlots
+        let clippedCount = min(tokenCount, padTo)
         let paddedIds = phonemizer.pad(Array(tokenIds.prefix(padTo)), to: padTo)
 
+        let row = NaturalVoiceMath.styleRow(from: styleTable, styleDim: config.styleDim, phonemeTokens: max(1, clippedCount - 2))
         let inputIds = try createInt32Array(shape: [1, padTo], values: paddedIds.map { Int32($0) })
-        let maskArray = try createInt32Array(shape: [1, padTo], values: (0..<padTo).map { Int32($0 < tokenCount ? 1 : 0) })
-        let refS = try createFloatArray(shape: [1, config.styleDim], values: styleVector)
+        let maskArray = try createInt32Array(shape: [1, padTo], values: (0..<padTo).map { Int32($0 < clippedCount ? 1 : 0) })
+        let refS = try createFloatArray(shape: [1, config.styleDim], values: row)
         let speedArray = try createFloatArray(shape: [1], values: [speed])
 
         let t0 = CFAbsoluteTimeGetCurrent()
-        let result = try network.predictE2E(inputIds: inputIds, attentionMask: maskArray, refS: refS, speed: speedArray)
+        let result = try network.predictE2E(bucket: bucket, inputIds: inputIds, attentionMask: maskArray, refS: refS, speed: speedArray)
         let elapsed = CFAbsoluteTimeGetCurrent() - t0
 
         let outputCapacity = result.audio.count
@@ -267,32 +272,14 @@ public final class KokoroTTSModel {
         }
         // Voice lab: cut the tail off instead of zeroing it, so a chunk is as long as its speech.
         if speechEnd < validSamples { audio.removeSubrange(speechEnd..<validSamples) }
-        // Linear fade-out on the last ~10 ms of the kept signal so the
-        // boundary between speech and the silenced region is also smooth.
-        let fadeSamples = min(speechEnd, Int(0.010 * Double(config.sampleRate)))
-        if fadeSamples >= 2 {
-            let start = speechEnd - fadeSamples
-            let denom = Float(fadeSamples - 1)
-            for k in 0..<fadeSamples {
-                let gain = Float(fadeSamples - 1 - k) / denom
-                audio[start + k] *= gain
-            }
-        }
-        // The vocoder is not bounded to +-1: the packed-LSTM models occasionally
-        // overshoot by a few percent. Clamp so callers get valid float PCM.
-        for k in 0..<speechEnd { audio[k] = min(1, max(-1, audio[k])) }
+        // Raised-cosine fade-out on the last ~12 ms + active RMS polish and soft-knee limiting.
+        NaturalVoiceMath.fadeOut(&audio, count: config.sampleRate * 12 / 1000)
+        audio = NaturalVoiceMath.polishAudio(audio, rate: config.sampleRate)
 
         let duration = Double(audio.count) / Double(config.sampleRate)
         let elapsedMs = elapsed * 1000
-        AudioLog.inference.info("Kokoro E2E: \(tokenCount) tokens → \(audio.count) samples (\(String(format: "%.1f", duration))s) in \(String(format: "%.0f", elapsedMs))ms")
+        AudioLog.inference.info("Kokoro E2E (\(bucket.name)): \(clippedCount) tokens → \(audio.count) samples (\(String(format: "%.1f", duration))s) in \(String(format: "%.0f", elapsedMs))ms")
         return (audio, overran)
-    }
-
-    /// 5 ms linear fade-in at the start of a piece that follows another.
-    private func fadeIn(_ audio: inout [Float]) {
-        let count = min(audio.count, config.sampleRate / 200)
-        guard count >= 2 else { return }
-        for i in 0..<count { audio[i] *= Float(i) / Float(count) }
     }
 
     /// List available voice presets.
@@ -388,15 +375,17 @@ public final class KokoroTTSModel {
             AudioLog.modelLoading.debug("Loaded CoreML G2P encoder + decoder")
         }
 
-        // Load voice embeddings
+        // Load voice embeddings (.bin takes precedence over .json when both exist for a voice name)
         progressHandler?(0.78, "Loading voice embeddings...")
         var voiceEmbeddings = [String: [Float]]()
         let voicesDir = cacheDir.appendingPathComponent("voices")
         if FileManager.default.fileExists(atPath: voicesDir.path) {
             let files = try FileManager.default.contentsOfDirectory(at: voicesDir, includingPropertiesForKeys: nil)
-            for file in files where file.pathExtension == "json" {
+                .sorted { $0.pathExtension == "bin" && $1.pathExtension != "bin" }
+            for file in files where file.pathExtension == "bin" || file.pathExtension == "json" {
                 let voiceName = file.deletingPathExtension().lastPathComponent
-                if let embedding = try? loadVoiceEmbedding(from: file, styleDim: KokoroConfig.default.styleDim) {
+                if voiceEmbeddings[voiceName] != nil { continue }
+                if let embedding = try? loadVoiceEmbedding(from: file, styleDim: KokoroConfig.default.styleDim), !embedding.isEmpty {
                     voiceEmbeddings[voiceName] = embedding
                 }
             }
@@ -424,11 +413,36 @@ public final class KokoroTTSModel {
         return model
     }
 
-    /// Load voice embedding from JSON file.
+    /// Load voice embedding table ([510, 256] or [1, 256]) from .bin (Float32 / Float16) or .json.
     private static func loadVoiceEmbedding(from url: URL, styleDim: Int) throws -> [Float] {
         let data = try Data(contentsOf: url)
-        guard let json = try JSONSerialization.jsonObject(with: data) as? [String: Any],
-              let embedding = json["embedding"] as? [Double] else { return [] }
+        if url.pathExtension == "bin" {
+            let floatBytes = MemoryLayout<Float>.size
+            if data.count >= styleDim * floatBytes && data.count % (styleDim * floatBytes) == 0 {
+                let count = data.count / floatBytes
+                return data.withUnsafeBytes { raw in
+                    let ptr = raw.bindMemory(to: Float.self)
+                    return Array(ptr.prefix(count))
+                }
+            }
+            let f16Bytes = MemoryLayout<Float16>.size
+            if data.count >= styleDim * f16Bytes && data.count % (styleDim * f16Bytes) == 0 {
+                let count = data.count / f16Bytes
+                return data.withUnsafeBytes { raw in
+                    let ptr = raw.bindMemory(to: Float16.self)
+                    return (0..<count).map { Float(ptr[$0]) }
+                }
+            }
+            return []
+        }
+        guard let json = try JSONSerialization.jsonObject(with: data) as? [String: Any] else { return [] }
+        if let rows = json["embeddings"] as? [[Double]] {
+            return rows.flatMap { $0.prefix(styleDim).map { Float($0) } }
+        }
+        guard let embedding = json["embedding"] as? [Double] else { return [] }
+        if embedding.count >= styleDim && embedding.count % styleDim == 0 {
+            return embedding.map { Float($0) }
+        }
         return embedding.prefix(styleDim).map { Float($0) }
     }
 }
