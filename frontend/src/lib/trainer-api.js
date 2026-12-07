@@ -61,6 +61,10 @@ export const tintOf = id => { let h = 0; for (const c of String(id || '')) h = (
 const ATTENTION = { missed: 3, inactive: 4, pending: 1, weight: 1, pr: 0 }
 export const attentionOf = m => (m.paused ? -1 : (m.summary?.flags || []).reduce((n, f) => n + (ATTENTION[f.kind] || 0), 0))
 
+// The tiebreak. `by` below is the one comparator the sort picked, so `by.name` is that function's
+// name, not a comparator: equal members threw `by.name is not a function` (#1611).
+const byName = (a, b) => String(a.member?.name || '').localeCompare(String(b.member?.name || ''))
+
 /** The list as the search field and the sort menu say. Paused connections always sink. */
 export function sortMembers(list, sort = 'attention', query = '', filter = 'all') {
   const needle = String(query || '').trim().toLowerCase()
@@ -78,7 +82,7 @@ export function sortMembers(list, sort = 'attention', query = '', filter = 'all'
     streak: (a, b) => (b.summary?.streak ?? -1) - (a.summary?.streak ?? -1),
     attention: (a, b) => attentionOf(b) - attentionOf(a) || (last(a) < last(b) ? -1 : last(a) > last(b) ? 1 : 0),
   }[sort] || (() => 0)
-  return list.filter(m => hit(m) && keep(m)).sort((a, b) => (!!a.paused - !!b.paused) || by(a, b) || by.name(a, b))
+  return list.filter(m => hit(m) && keep(m)).sort((a, b) => (!!a.paused - !!b.paused) || by(a, b) || byName(a, b))
 }
 
 /** One flag as a short pill: { kind, text, tone }. */
