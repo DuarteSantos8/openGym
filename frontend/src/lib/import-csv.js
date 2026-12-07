@@ -827,7 +827,7 @@ export function parseWorkoutRows(rows, map, source, { unit = 'kg', customEx = []
             // Seconds with nothing else is a hold when the name says what it is (a plank is
             // core work); a name that says nothing keeps being read as cardio, as before.
             || (mins && !reps ? (secs > 0 ? bpFromName(name.toLowerCase()) : null) || 'cardio' : null)
-            || bpFromName(name.toLowerCase()) || 'upper legs',
+            || bpFromName(name.toLowerCase()),
         }
         created.set(key, c)
         unmatched.add(name)
