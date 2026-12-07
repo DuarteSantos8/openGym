@@ -255,6 +255,14 @@ describe('sign-in adoption helpers', () => {
     expect(localExtras(guest, acct).bodyweight).toBe(1)
     const merged = mergeStates(acct, guest, { prefer: 'a' })
     expect(readingsOf(merged.bodyweight[0]).map(r => r.id)).toEqual(['a', 'b', 'c'])
+    // The guest deleting its first reading must not write its remaining weight over the
+    // account's first reading, and leaves nothing to ask about.
+    const cut = JSON.parse(JSON.stringify(acct))
+    removeWeighIn(cut, '2026-12-06', 'a', 5000)
+    expect(localExtras(cut, acct).bodyweight).toBe(0)
+    const kept = mergeStates(acct, cut, { prefer: 'a' }).bodyweight[0]
+    expect(readingsOf(kept).map(r => [r.id, r.w])).toEqual([['a', 80], ['b', 81]])
+    expect(kept.w).toBe(80)
     // Between two devices of one account the removal still travels.
     expect(readingsOf(mergeStates(acct, guest).bodyweight[0]).map(r => r.id)).toEqual(['a', 'c'])
   })
