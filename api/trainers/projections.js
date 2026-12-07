@@ -58,7 +58,7 @@ export function missedDays(S, today, days = 7) {
     const d = addDays(today, -i);
     if (doc.workouts.some(w => w.d === d) || excusedOn(doc, d)) continue;
     let rid = null;
-    try { rid = effectiveRoutineId(doc, d); } catch { rid = null; }
+    try { rid = effectiveRoutineId(doc, d, d); } catch { rid = null; }
     if (rid) out.push(d);
   }
   return out;
