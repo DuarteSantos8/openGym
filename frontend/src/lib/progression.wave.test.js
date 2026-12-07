@@ -165,6 +165,14 @@ describe('the wave, session by session', () => {
     expect(e.sets.filter(s => !isWarmupRow(s)).map(s => !!s.failure)).toEqual([false, false, true])
   })
 
+  it('another wave that reached the same training max does not decide this one', () => {
+    const at = (d, week, tm, base, r) => ({ d, entries: [{ id: LIFT, target: { sets: 3, reps: 5, rowReps: [5, 3, 1], waveAt: { week, tm, base } }, sets: [77.5, 87.5, 97.5].map(w => ({ w, r, done: true })) }] })
+    const S = { unit: 'kg', routines: [], workouts: [at('2026-03-02', 2, 102.5, 100, 0), at('2026-03-05', 2, 102.5, 102.5, 5)] }
+    const out = nextPrescription(S, cfg({ tm: 100 }), null)
+    expect(out.waveAt).toEqual({ week: 0, tm: 102.5, base: 100 })
+    expect(out.kind).toBe('hold')
+  })
+
   it('a rest-pause or drop-set plan leaves the wave\'s sets as they are', () => {
     const e = rig(cfg({ intensifier: { type: 'restpause', totalReps: 8, restSec: 15 } })).train()
     expect(shape(e)).toEqual([[65, 5], [75, 5], [85, 5]])

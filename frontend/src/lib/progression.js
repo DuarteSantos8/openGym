@@ -1190,9 +1190,10 @@ function wavePrescription(S, cfg, { policy, inc, unit, owned, assisted }) {
     week = prev.week + 1 >= weeks.length ? 0 : prev.week + 1
     tm = prev.tm
     if (week === 0) {
-      // The closing work week of the wave that just ended, at this training max.
+      // The closing work week of the wave that just ended, at this training max, in this wave.
       const k = weeks[closing].reps.length - 1
-      const decide = [...all].reverse().find(s => waveStampOf(s)?.week === closing && s.target.waveAt.tm === tm)
+      const decide = [...all].reverse().find(s => waveStampOf(s)?.week === closing && s.target.waveAt.tm === tm
+        && (s.target.waveAt.base ?? null) === base)
       const goal = decide && Array.isArray(decide.target.rowReps) ? decide.target.rowReps.at(-1) : null
       // Its reps, at its load: a closing set taken lighter is not the wave done.
       const load = at((tm * weeks[closing].pct.at(-1)) / 100)
