@@ -1,6 +1,6 @@
 // Plan → Programmes (#159): the list, a programme's weeks, and the running one's controls. The
 // model is lib/programmes.js; this screen only ever writes through it.
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { useStore } from '../store/useStore.js'
 import { useUI } from '../store/useUI.js'
@@ -219,6 +219,7 @@ const clone = v => JSON.parse(JSON.stringify(v))
 // the field under the finger. Saved once it is one (30 to 110), cleared on leaving it otherwise.
 function PctField({ pct, onChange, label }) {
   const [v, setV] = useState(pct)
+  useEffect(() => { setV(pct) }, [pct])
   return <span className="prog-pct" onBlur={() => { if (cleanPct(v) == null) { setV(null); if (pct != null) onChange(null) } }}>
     <NumberField nullable value={v} aria-label={label}
       onChange={n => { setV(n); if (cleanPct(n) != null) onChange(n) }} /><i>%</i>

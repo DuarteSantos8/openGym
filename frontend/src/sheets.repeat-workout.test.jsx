@@ -71,6 +71,16 @@ describe('WorkoutDetail — repeat today', () => {
     expect(navigated).toBeNull()
   })
 
+  it('skips the weigh-in when the Body module is off', () => {
+    const saved = workout()
+    useStore.setState(s => ({ S: { ...s.S, workouts: [saved], weighIn: true, modules: { body: false } } }))
+    const host = (workoutDetailSheet(saved), renderTop())
+    act(() => { button(host, 'Repeat today').click() })
+    expect(useStore.getState().S.active).toMatchObject({ d: todayISO(), name: 'Push', bw: null })
+    expect(useUI.getState().sheets.length).toBe(0)
+    expect(navigated).toBe('/workout')
+  })
+
   it('is disabled while a workout is running', () => {
     const saved = workout()
     useStore.setState(s => ({ S: { ...s.S, workouts: [saved], active: { id: 'x', d: todayISO(), start: 1, entries: [] } } }))
