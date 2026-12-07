@@ -15,10 +15,12 @@ import { copyText } from '../lib/clipboard.js'
 import { initialOf } from '../lib/avatar.js'
 import {
   socialOn, getSocial, newFriendCode, requestFriend, acceptFriend, declineFriend, removeFriend, setFriendShare,
-  getRanks, getFriend, getLeaderboard, getFeed, tierName, tierOf, tierColor, tierProgress, boardRows, socialError, LIFT_EX, BOARD,
+  getRanks, getFriend, getLeaderboard, getFeed, tierName, tierOf, tierColor, tierProgress, tierLabel, muscleGroups, tierFills,
+  boardRows, socialError, LIFT_EX, BOARD,
 } from '../lib/social-api.js'
 import { Button, Segmented, Section, Row, Switch, TextField, MenuButton } from '../components/ui.jsx'
 import Icon from '../components/Icon.jsx'
+import BodyMap from '../components/BodyMap.jsx'
 import { confirmSheet } from '../sheets.jsx'
 import './Community.css'
 import './Social.css'
@@ -53,7 +55,7 @@ function ScoreBar({ score, tier }) {
 
 function TierRow({ title, subtitle, score, tier, onClick }) {
   return <Row title={title} subtitle={subtitle} onClick={onClick} accessory={onClick ? 'chevron' : 'none'}
-    value={<span className="soc-val"><span className="soc-tier" style={{ color: tierColor(tier) }}>{tierName(tier)}</span><b>{score || 0}</b></span>}>
+    value={<span className="soc-val"><span className="soc-tier" style={{ color: tierColor(tier) }}>{tierLabel(score)}</span><b>{score || 0}</b></span>}>
     <ScoreBar score={score} tier={tier} />
   </Row>
 }
@@ -68,7 +70,7 @@ function Hero({ overall, name }) {
     <TierBadge tier={overall?.tier} size={64} />
     <div className="grow">
       {name && <div className="small dim">{name}</div>}
-      <div className="soc-hero-tier" style={{ color: tierColor(overall?.tier) }}>{tierName(overall?.tier)}</div>
+      <div className="soc-hero-tier" style={{ color: tierColor(overall?.tier) }}>{tierLabel(overall?.score)}</div>
       <div className="small">{t('{0} of 1000 points', String(overall?.score || 0))}</div>
       <ScoreBar score={p.frac * 1000} tier={overall?.tier} />
       {p.toNext != null && overall?.score > 0 && <div className="small dim">{t('{0} points to {1}', String(p.toNext), tierName(p.next))}</div>}
@@ -76,16 +78,49 @@ function Hero({ overall, name }) {
   </div>
 }
 
+/** One muscle inside an open group: a small body with that muscle in its tier colour. */
+function MuscleRow({ m, body }) {
+  const color = m.tier ? tierColor(m.tier) : null
+  return <div className={'soc-mrow' + (m.tier ? '' : ' none')} style={color ? { '--tier': color } : undefined}>
+    <span className="soc-mmap" aria-hidden="true"><BodyMap className="bm-mini bm-rank" body={body} fills={color ? { [m.muscle]: color } : { [m.muscle]: 'var(--label-3)' }} /></span>
+    <span className="grow">
+      <span className="soc-mname">{muscleName(m.muscle)}</span>
+      <span className="soc-mtier">{tierLabel(m.score)}</span>
+      {m.tier && <ScoreBar score={tierProgress(m.score).frac * 1000} tier={m.tier} />}
+    </span>
+    {m.tier && <b className="soc-mscore">{m.score}</b>}
+  </div>
+}
+
+/** A muscle group that opens into its muscles. */
+function GroupRow({ g, body, open, onToggle }) {
+  const color = g.tier ? tierColor(g.tier) : null
+  return <div className={'soc-group' + (open ? ' open' : '') + (g.tier ? '' : ' none')} style={color ? { '--tier': color } : undefined}>
+    <button type="button" className="soc-ghead" aria-expanded={open} onClick={onToggle}>
+      <span className="soc-gmap" aria-hidden="true"><BodyMap className="bm-mini bm-rank" body={body} fills={Object.fromEntries(g.muscles.map(m => [m.muscle, color || 'var(--label-3)']))} /></span>
+      <span className="grow">
+        <span className="soc-gname">{g.name()}</span>
+        <span className="soc-gtier">{tierLabel(g.score)}</span>
+      </span>
+      <Icon name="chevronDown" />
+    </button>
+    {open && <div className="soc-gbody">{g.muscles.map(m => <MuscleRow key={m.muscle} m={m} body={body} />)}</div>}
+  </div>
+}
+
 /** Ranks, your own or a friend's. `numbers`: the set and body weight behind each lift are there. */
 function RankList({ R, numbers }) {
+  const [open, setOpen] = useState(null)
   if (!R) return null
+  const body = R.sex === 'female' ? 'female' : 'male'
+  const groups = muscleGroups(R.muscles)
   return <>
-    {R.muscles?.length > 0 && <Section title={t('Muscles')}>
-      {R.muscles.map(m => <TierRow key={m.muscle} title={muscleName(m.muscle)} score={m.score} tier={m.tier} />)}
-    </Section>}
-    {R.missing?.length > 0 && <Section title={t('Not ranked yet')} footer={t('Each counts as zero in the overall rank. Log one of the ranked lifts that trains it.')}>
-      <div className="chips soc-missing">{R.missing.map(m => <span key={m} className="chip nocap">{muscleName(m)}</span>)}</div>
-    </Section>}
+    <div className="card soc-body"><BodyMap body={body} fills={tierFills(R.muscles)} hits={(R.muscles || []).map(m => m.muscle)} className="soc-bodymap" /></div>
+    <Section title={t('Muscles')}>
+      <div className="soc-groups">
+        {groups.map(g => <GroupRow key={g.id} g={g} body={body} open={open === g.id} onToggle={() => setOpen(o => (o === g.id ? null : g.id))} />)}
+      </div>
+    </Section>
     {R.lifts?.length > 0 && <Section title={t('Lifts')}>
       {R.lifts.map(l => <TierRow key={l.lift} title={liftName(l.lift, l.exId)} score={l.score} tier={l.tier}
         subtitle={numbers && l.w ? t('{0} × {1} on {2}, about {3} for one', num(l.w) + ' ' + R.unit, String(l.r), fmtDate(l.d), num(l.e1rm) + ' ' + R.unit) : l.d ? fmtDate(l.d) : null} />)}

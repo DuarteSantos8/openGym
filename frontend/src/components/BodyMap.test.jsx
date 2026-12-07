@@ -132,12 +132,15 @@ const openTag = (text, from) => {
 // them carries it. Both were read in Chrome's accessibility tree, not assumed:
 //  - the session's header button, whose aria-label names it. A <button aria-label> hides its
 //    subtree where role="img" does not, so the 116 shapes under it are not exposed;
-//  - the Wrapped card, whose wrapper is aria-hidden, the way MiniBodyMap hides itself.
+//  - the Wrapped card, whose wrapper is aria-hidden, the way MiniBodyMap hides itself;
+//  - the ranks screen's group and muscle thumbnails (views/Social.jsx), each in an aria-hidden
+//    span beside the name and tier it pictures.
 // Matched on the text of the call, not on a line number (any unrelated edit above would move it)
 // and not on neighbouring lines. Reformat one and the guard fails and points at it.
 const DECORATION_BY_ANCESTOR = [
   '<BodyMap className="bm-mini bm-session"',
   '<BodyMap load={st.load} body={body} />',
+  '<BodyMap className="bm-mini bm-rank"',
 ]
 
 /** The maps in `text` that are neither tappable, named, nor hidden. */
