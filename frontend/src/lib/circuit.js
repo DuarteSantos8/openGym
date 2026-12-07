@@ -705,22 +705,30 @@ export function composeIntervals({ kinds, rounds, seed } = {}) {
   // The exercises: each kind's list in a shuffled order, from the top again once it runs out (a
   // new shuffle that does not start with the exercise it just ended on).
   const decks = new Map(pools.map(([kind, ids]) => [kind, { ids, deck: shuffled(ids, rand), at: 0 }]))
+  // Each kind's last pass is laid out so that its card for the very last station is not the move the
+  // session began with: the last station leads back into the first when the rounds go round.
+  const end = n - 1
+  const lastOf = (kind, from) => order[end] === kind ? order.slice(from).filter(k => k === kind).length - 1 : -1
+  const mendEnd = (deck, pos, keepFirst) => {
+    const firstId = out[0]?.id
+    if (pos < 0 || pos >= deck.length || firstId == null || deck[pos] !== firstId) return
+    const before = out[out.length - 1]?.id
+    const can = deck.map((_, q) => q).filter(q => q !== pos && !(keepFirst && q === 0) && (pos !== 0 || deck[q] !== before))
+    if (!can.length) return
+    const q = can[Math.floor(rand() * can.length)]
+    ;[deck[q], deck[pos]] = [deck[pos], deck[q]]
+  }
   const out = []
-  for (const kind of order) {
+  order.forEach((kind, i) => {
     const d = decks.get(kind)
     if (d.at >= d.deck.length) {
       const last = d.deck[d.deck.length - 1]
       d.deck = shuffled(d.ids, rand)
       if (d.deck.length > 1 && d.deck[0] === last) d.deck.push(d.deck.shift())
       d.at = 0
+      mendEnd(d.deck, lastOf(kind, i), true)
     }
-    let id = d.deck[d.at++]
-    // The last station leads back into the first: one kind alone must not end on the move it began with.
-    if (out.length === n - 1 && n > 1 && id === out[0].id) {
-      const other = d.ids.filter(x => x !== out[0].id && x !== out[n - 2]?.id)
-      if (other.length) id = other[Math.floor(rand() * other.length)]
-    }
-    out.push({ id, kind })
-  }
+    out.push({ id: d.deck[d.at++], kind })
+  })
   return out
 }

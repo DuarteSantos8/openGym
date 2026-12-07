@@ -2,6 +2,7 @@ import { describe, it, expect } from 'vitest'
 import { EXIDX } from './exercises.js'
 import { ACC_V } from './equipment.js'
 import { INTERVAL_BUILTIN, INTERVAL_KINDS, intervalKind, intervalPool } from './interval-pool.js'
+import { composeIntervals } from './circuit.js'
 
 describe('the built-in moves', () => {
   it('are catalogue exercises with nothing but body weight, and of the kind they are listed under', () => {
@@ -79,6 +80,16 @@ describe('intervalPool', () => {
     expect(pool.cardio).not.toContain('0630')
     const all = Object.values(pool).flat()
     expect(all.length).toBe(new Set(all).size)
+  })
+
+  it('the cases the review found: upper body alone, 12 at seed 24 and 9 at seed 22', () => {
+    const upper = intervalPool({}, ['upper'])
+    const size = upper.upper.length
+    for (const [rounds, seed] of [[12, 24], [9, 22]]) {
+      const got = composeIntervals({ kinds: upper, rounds, seed }).map(s => s.id)
+      for (let p = 0; p < got.length; p += size) expect(new Set(got.slice(p, p + size)).size).toBe(got.slice(p, p + size).length)
+      expect(got[0]).not.toBe(got[got.length - 1])
+    }
   })
 
   it('ignores a kind it does not know, and copes with an empty state', () => {

@@ -40,6 +40,25 @@ describe('composeIntervals', () => {
     expect(six[0]).not.toBe(six[5])
   })
 
+  it('mending the seam keeps every pass through a kind whole: each move once before any comes back', () => {
+    const bad = []
+    for (const size of [3, 4, 5, 6]) {
+      const ids = Array.from({ length: size }, (_, i) => 'u' + i)
+      for (let seed = 1; seed <= 200; seed++) {
+        for (let rounds = 2; rounds <= 20; rounds++) {
+          const got = composeIntervals({ kinds: { upper: ids }, rounds, seed }).map(s => s.id)
+          for (let p = 0; p < got.length; p += size) {
+            const pass = got.slice(p, p + size)
+            if (new Set(pass).size !== pass.length) bad.push(`${size} moves, seed ${seed}, ${rounds}: pass ${got.join(',')}`)
+          }
+          for (let i = 1; i < got.length; i++) if (got[i] === got[i - 1]) bad.push(`${size} moves, seed ${seed}, ${rounds}: in a row`)
+          if (rounds > 1 && got[0] === got[got.length - 1]) bad.push(`${size} moves, seed ${seed}, ${rounds}: seam ${got.join(',')}`)
+        }
+      }
+    }
+    expect(bad).toEqual([])
+  })
+
   it('one kind alone does not end on the move it began with', () => {
     for (let seed = 1; seed <= 200; seed++) {
       for (const rounds of [4, 5, 7, 10]) {
