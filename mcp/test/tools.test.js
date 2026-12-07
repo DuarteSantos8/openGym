@@ -248,6 +248,19 @@ describe('get_routine', () => {
     expect(c.speed_unit).toBe('kmh')
     expect(c.incline).toBe(7)
   })
+
+  test('resolves custom cardio mode without explicit mode and formats distance summaries cleanly', () => {
+    S.customEx = [{ id: 'c-run', n: 'Hill Sprint', custom: true, bp: 'cardio' }]
+    S.routines[0].ex.push({ id: 'c-run', sets: 1 })
+    S.routines[0].ex.push({ id: '1234', mode: 'distance', sets: 3, m: 40, weight: 50 })
+    const r = call('get_routine', { routine_id: S.routines[0].id })
+    const customCardio = r.exercises[r.exercises.length - 2]
+    const distance = r.exercises[r.exercises.length - 1]
+    expect(customCardio.mode).toBe('cardio')
+    expect(distance.mode).toBe('distance')
+    expect(distance.summary).toBe('3 × 40 m · 50 kg')
+    expect(exOr('c-run').missing).toBe(true)
+  })
 })
 
 /* ---------- get_week_plan ---------- */
@@ -620,6 +633,26 @@ describe('get_workout', () => {
     expect(w.entries[0].mode).toBe('cardio')
     expect(w.entries[0].sets[0].label).toBe('20 min @ 8 km/h')
   })
+
+  test('indexes custom exercises when reading workout entries and set labels', () => {
+    S.customEx = [
+      { id: 'c-bw', n: 'Ring Dip', custom: true, bp: 'chest', eq: 'body weight' },
+      { id: 'c-run', n: 'Hill Sprint', custom: true, bp: 'cardio' },
+    ]
+    S.workouts = [{
+      id: 'w-custom', d: '2026-07-25', start: 0, end: 1800000, routineId: 'x', name: 'Custom',
+      bw: 78, vol: 0, prs: [],
+      entries: [
+        { id: 'c-bw', target: { sets: 2, reps: 10 }, sets: [{ w: 0, r: 10, done: true }] },
+        { id: 'c-run', target: { sets: 1, min: 20, speed: 9 }, sets: [{ min: 20, speed: 9, done: true }] },
+      ]
+    }]
+    const w = call('get_workout', { workout_id: 'w-custom' })
+    expect(w.entries[0].sets[0].label).toBe('10')
+    expect(w.entries[1].mode).toBe('cardio')
+    expect(w.entries[1].sets[0].label).toBe('20 min @ 9 km/h')
+    expect(exOr('c-bw').missing).toBe(true)
+  })
 })
 
 /* ---------- get_bodyweight ---------- */
@@ -752,6 +785,20 @@ describe('estimate_1rm', () => {
     expect(bestSetOf(S.workouts[0].entries[0])).toBeNull()
     expect(call('estimate_1rm', {}).pr_table.find(p => p.exId === ASSISTED_PULL_UP)).toBeUndefined()
     expect(call('estimate_1rm', { exercise_id: ASSISTED_PULL_UP }).best).toBeNull()
+  })
+
+  test('excludes custom assisted exercises from estimate_1rm and pr_table', () => {
+    S.customEx = [{ id: 'c-dip', n: 'Assisted Dip', custom: true, assisted: true, bp: 'chest' }]
+    S.workouts = [{
+      id: 'w1', d: '2026-07-06', start: Date.parse('2026-07-06T10:00:00'), end: Date.parse('2026-07-06T11:00:00'), name: 'S',
+      entries: [{ id: 'c-dip', target: { id: 'c-dip' }, sets: [{ done: true, w: 30, r: 8 }, { done: true, w: 25, r: 8 }] }]
+    }]
+    _seedStateForTests(S)
+    const one = call('estimate_1rm', { exercise_id: 'c-dip' })
+    expect(one.best).toBeNull()
+    expect(one.trend).toEqual([])
+    expect(call('estimate_1rm', {}).pr_table.find(p => p.exId === 'c-dip')).toBeUndefined()
+    expect(exOr('c-dip').missing).toBe(true)
   })
 
   test('exercises with no reps-mode history get null best + empty trend (not a 0 estimate)', () => {
@@ -1296,6 +1343,31 @@ describe('preview_session', () => {
   test('an unknown routine_id is an error, not an empty session', () => {
     only({ id: '0025', sets: 3, reps: 8, weight: 50 })
     expect(() => call('preview_session', { routine_id: 'nope' })).toThrow(/no routine with id/)
+  })
+
+  test('keeps custom exercises indexed through preview mapping and formats distance and mph cardio labels', () => {
+    S.customEx = [{ id: 'c-run', n: 'Hill Sprint', custom: true, bp: 'cardio' }]
+    S.unit = 'lb'
+    S.speedUnit = 'mph'
+    S.routines = [{
+      id: 'r-preview', name: 'Preview', emoji: 'barbell', prog: 'off',
+      ex: [
+        { id: 'c-run', sets: 1 },
+        { id: '1234', mode: 'distance', sets: 3, m: 40, weight: 50 },
+        { id: '3666', mode: 'cardio', sets: 1, min: 20, speed: 9.66 },
+      ]
+    }]
+    S.week = { [WD]: 'r-preview' }
+    S.dayPlan = {}
+    S.workouts = []
+    S.exWeights = {}
+    _seedStateForTests(S)
+    const out = call('preview_session')
+    expect(out.exercises[0].mode).toBe('cardio')
+    expect(out.exercises[1].planned.summary).toBe('3 × 40 m · 50 lb')
+    expect(out.exercises[2].planned.summary).toBe('1 × 20 min @ 6 mph')
+    expect(out.exercises[2].opening_sets[0].label).toBe('20 min @ 6 mph')
+    expect(exOr('c-run').missing).toBe(true)
   })
 })
 

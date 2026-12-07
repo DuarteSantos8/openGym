@@ -1,6 +1,8 @@
-import { describe, test, expect } from 'vitest'
+import { describe, test, expect, beforeEach } from 'vitest'
 import { z } from 'zod'
 import { createRoutineTool, updateRoutineTool } from '../src/routine-tools.js'
+import { _resetWriteWindow } from '../src/write-tools.js'
+import { exOr } from '../../frontend/src/lib/exercises.js'
 
 describe('routine cardio target contract', () => {
   test('create and update accept minutes, speed and incline for cardio slots', () => {
@@ -56,5 +58,106 @@ describe('rep range, policy, supersets and bands in the routine schema (#1257, #
     // No api configured: anything past the "nothing to change" guard fails on the missing token.
     await expect(updateRoutineTool.handler({ routine_id: 'r1', policy: 'double' }, { env: {} })).rejects.toThrow()
     expect(await updateRoutineTool.handler({ routine_id: 'r1' }, { env: {} })).toMatchObject({ saved: false })
+  })
+})
+
+describe('custom exercises in create_routine and update_routine', () => {
+  beforeEach(() => _resetWriteWindow())
+
+  function stubFetch(doc) {
+    const s = { doc: structuredClone(doc), rev: 1, puts: [] }
+    const json = (status, body) => ({ ok: status >= 200 && status < 300, status, json: async () => body })
+    const fetchImpl = async (url, opts = {}) => {
+      const path = new URL(url).pathname
+      if (path === '/api/me') return json(200, { user: { id: 'u1', name: 'Test' } })
+      if (path === '/api/data' && (!opts.method || opts.method === 'GET')) return json(200, { state: s.doc, rev: s.rev })
+      if (path === '/api/data' && opts.method === 'PUT') {
+        const body = JSON.parse(opts.body)
+        s.puts.push(body)
+        s.doc = body.state
+        s.rev++
+        return json(200, { ok: true, rev: s.rev })
+      }
+      return json(404, { error: 'not found' })
+    }
+    return { s, env: { OPENGYM_URL: 'http://127.0.0.1:3000', OPENGYM_TOKEN: 'tok.secret' }, fetchImpl }
+  }
+
+  test('create_routine resolves custom cardio, hold, and bodyweight exercises from S.customEx', async () => {
+    const { s, env, fetchImpl } = stubFetch({
+      unit: 'kg',
+      workouts: [],
+      routines: [],
+      customEx: [
+        { id: 'c-run', n: 'Hill Sprint', custom: true, bp: 'cardio' },
+        { id: 'c-hold', n: 'L-Sit Hold', custom: true, bp: 'waist', hd: true },
+        { id: 'c-bw', n: 'Ring Dip', custom: true, bp: 'chest', eq: 'body weight' },
+      ],
+    })
+    const res = await createRoutineTool.handler({
+      name: 'Mixed Custom',
+      exercises: [
+        { exercise: 'c-run', minutes: 20, speed: 10 },
+        { exercise: 'c-hold' },
+        { exercise: 'c-bw', reps: 12 },
+      ],
+    }, { env, fetchImpl })
+
+    expect(res.saved).toBe(true)
+    const savedEx = s.puts[0].state.routines[0].ex
+    expect(savedEx[0]).toMatchObject({ id: 'c-run', sets: 1, min: 20, speed: 10 })
+    expect(savedEx[0].mode).toBeUndefined()
+    expect(savedEx[1]).toMatchObject({ id: 'c-hold', mode: 'time', sets: 3, sec: 45 })
+    expect(savedEx[2]).toMatchObject({ id: 'c-bw', mode: 'reps', reps: 12, bodyweight: true })
+    expect(res.routine.exercises[0]).toMatchObject({ mode: 'cardio', min: 20, speed: 10 })
+    expect(exOr('c-run').missing).toBe(true)
+  })
+
+  test('create_routine enforces the band weight guard for custom band exercises', async () => {
+    const { s, env, fetchImpl } = stubFetch({
+      unit: 'kg',
+      workouts: [],
+      routines: [],
+      customEx: [{ id: 'c-band', n: 'Band Pull-Apart', custom: true, bp: 'back', eq: 'band' }],
+    })
+    const res = await createRoutineTool.handler({
+      name: 'Bands',
+      exercises: [{ exercise: 'c-band', weight: 15 }],
+    }, { env, fetchImpl })
+
+    expect(res.saved).toBe(false)
+    expect(res.problems[0].field).toBe('exercises[0].weight')
+    expect(res.problems[0].problem).toMatch(/bands/)
+    expect(s.puts).toHaveLength(0)
+    expect(exOr('c-band').missing).toBe(true)
+  })
+
+  test('update_routine indexes S.customEx for custom cardio, hold, and band checks', async () => {
+    const { s, env, fetchImpl } = stubFetch({
+      unit: 'kg',
+      workouts: [],
+      routines: [{ id: 'r1', name: 'Base', ex: [{ id: '0025', sets: 3, reps: 8, weight: 60 }] }],
+      customEx: [
+        { id: 'c-run', n: 'Hill Sprint', custom: true, bp: 'cardio' },
+        { id: 'c-band', n: 'Band Row', custom: true, bp: 'back', eq: 'band' },
+      ],
+    })
+    const bad = await updateRoutineTool.handler({
+      routine_id: 'r1',
+      add_exercises: [{ exercise: 'c-band', weight: 10 }],
+    }, { env, fetchImpl })
+    expect(bad.saved).toBe(false)
+    expect(bad.problems[0].field).toBe('add_exercises[0].weight')
+    expect(s.puts).toHaveLength(0)
+
+    const ok = await updateRoutineTool.handler({
+      routine_id: 'r1',
+      add_exercises: [{ exercise: 'c-run', minutes: 15, speed: 9 }],
+    }, { env, fetchImpl })
+    expect(ok.saved).toBe(true)
+    const added = s.puts[0].state.routines[0].ex[1]
+    expect(added).toMatchObject({ id: 'c-run', sets: 1, min: 15, speed: 9 })
+    expect(ok.routine.exercises[1]).toMatchObject({ mode: 'cardio', min: 15, speed: 9 })
+    expect(exOr('c-run').missing).toBe(true)
   })
 })
