@@ -7,18 +7,18 @@ import { exOr } from '../lib/exercises.js'
 import { clampIncline, INCLINE_MAX, INCLINE_STEP, clampLevel, LEVEL_MAX, cardioCol } from '../lib/incline.js'
 import { exerciseNameClass, exerciseNameFor, t } from '../lib/i18n.js'
 import { fmtDate, fmtNum, fmtPlate, exerciseNameText } from '../lib/format.js'
-import { EFFORT, effortOf, warmupEffortOn, modeOf } from '../lib/history.js'
+import { EFFORT, effortOf, warmupEffortOn, modeOf, partialsModeOf } from '../lib/history.js'
 import { lastEntryFor, pinnedNoteFor, setsRepsOf } from '../lib/history.js'
 import { effortColor, rirOf } from '../lib/effort.js'
 import { progressionGuidance } from '../lib/progression-copy.js'
 import {
   addCluster, addDrop, addSideCluster, addSideDrop, clustersOf, dropsOf, isClusterSet,
   isFailureSet, isSideSet, isWarmupRow, nextBurstReps, toggleFailure, nextDropWeight, setClusterAt,
-  setDropAt, setSideClusterAt, setSideDropAt, setSideField,
+  setDropAt, setSideClusterAt, setSideDropAt, setSideField, partialsOf, partialsTotalOf, partialsLost, partialsAllowed, settlePartials, withPartials,
 } from '../lib/workout-model.js'
 import { weightIncrement, stepWeight } from '../lib/progression.js'
 import { speedUnitOf, toSpeed, fromSpeed } from '../lib/speed.js'
-import { effortPickerSheet, exerciseDetailSheet, exerciseHistorySheet, exerciseNoteSheet, menuSheet, barWeightSheet } from '../sheets.jsx'
+import { effortPickerSheet, partialsPickerSheet, exerciseDetailSheet, exerciseHistorySheet, exerciseNoteSheet, menuSheet, barWeightSheet } from '../sheets.jsx'
 import { baseWeightFor, inventoryFor, loadKindFor, rowLoad } from '../lib/plates.js'
 import { usesBar } from '../lib/bar.js'
 import { plateText } from '../lib/plate-text.js'
@@ -232,6 +232,9 @@ export default function FocusView({
     const active = useStore.getState().S.active
     if (!active) return
     if (unitDone) {
+      // Partial reps on "Keep open": the finished exercise stays on screen, so a late addition
+      // (lengthened partials) does not mean going back to it. Next moves on when you are ready.
+      if (partialsModeOf(S) === 'open') return
       onAdvanceUnit()
       const nextEntryIdx = useStore.getState().S.active?.cur
       if (nextEntryIdx !== entryIdx) clearPointer(nextEntryIdx)
@@ -288,18 +291,30 @@ export default function FocusView({
 
   // In the same order as the Cards layout's set menu: effort, then what goes on top of the set,
   // the phase under More, Delete last.
+  // Runs an edit on the set and says so when it took the set's partials with it (a set that is no
+  // longer taken to failure, or has become a warm-up, cannot carry them).
+  const mutateSettling = (fn, why) => {
+    let lost = false
+    onMutateSet(setIdx, row => { const out = settlePartials(fn(row)); lost = partialsLost(row, out); return out })
+    if (lost) useUI.getState().toast(why)
+  }
   const openSetMenu = () => menuSheet({
     title: t('Set {0}', setIdx + 1),
     sections: [
       { items: [
-        !isWarmupRow(set) && mode !== 'cardio' && { icon: 'gauge', label: t('Taken to failure'), sub: t('Nothing left in the tank'), on: isFailureSet(set), onClick: () => onMutateSet(setIdx, toggleFailure) },
+        !isWarmupRow(set) && mode !== 'cardio' && { icon: 'gauge', label: t('Taken to failure'), sub: t('Nothing left in the tank'), on: isFailureSet(set), onClick: () => mutateSettling(toggleFailure, t('Partials removed: the set is no longer taken to failure.')) },
+        partialsModeOf(S) !== 'off' && !isWarmupRow(set) && mode === 'reps' && !isSideSet(set) && set.done && { icon: 'arrowDown', label: t('Lengthened partials'), sidePartialControls: true,
+          sub: !partialsAllowed(set) ? t('Needs a set taken to failure') : partialsOf(set) ? t('Partials: {0}', partialsOf(set)) : t('After failure, no rest'),
+          onClick: () => !partialsAllowed(set)
+            ? useUI.getState().toast(t('Partials only follow a set taken to failure. Mark it as failure, or rate it RIR 0 (RPE 10), first.'))
+            : partialsPickerSheet(partialsOf(set), n => onMutateSet(setIdx, row => withPartials(row, n))) },
         // Cardio rates in RPE from here, as in the list's set menu (Workout.jsx): no column to spare.
         !isWarmupRow(set) && mode === 'cardio' && { icon: 'gauge', label: t('How hard it felt'), sub: set.rpe != null ? t(EFFORT.rpe.hd) + ' ' + fmtNum(set.rpe) : t('Not rated yet'), onClick: () => effortPickerSheet('rpe', set.rpe ?? null, value => onField(setIdx, 'rpe', value), { cardio: true }) },
         { icon: 'arrowDown', label: t('Add drop set'), onClick: () => onMutateSet(setIdx, row => addDropTo(row, entry.target)) },
         { icon: 'bolt', label: t('Add burst'), onClick: () => onMutateSet(setIdx, row => addBurstTo(row, ['restpause', 'cluster'].includes(entry.target?.intensifier?.type) ? entry.target.intensifier.restSec : (S.restPauseSec || 15))) },
       ] },
       { more: [{ items: [
-        { icon: 'flame', label: isWarmupRow(set) ? t('Mark as work set') : t('Mark as warm-up'), onClick: () => onMutateSet(setIdx, toggleWarmup) },
+        { icon: 'flame', label: isWarmupRow(set) ? t('Mark as work set') : t('Mark as warm-up'), onClick: () => mutateSettling(toggleWarmup, t('Partials removed: a warm-up set cannot have partials.')) },
       ] }] },
       { items: [
         { icon: 'trash', label: t('Delete set'), danger: true, disabled: entry.sets.length <= 1, onClick: () => onRemoveSetAt(setIdx) },
@@ -323,7 +338,8 @@ export default function FocusView({
         <h2 className={exerciseNameClass(ex)}>{exerciseNameFor(ex)}</h2>
         <button className="iconbtn" aria-label={t('Details')} onClick={() => exerciseDetailSheet(ex)}><Icon name="info" /></button>
         {isWarmupRow(set) && <Glyph icon="flame" emoji="🔥" className="focus-warmup" label={t('Warm-up')} />}
-        {isFailureSet(set) && <span className="focus-failure" role="img" aria-label={t('Taken to failure')}>{t('F')}</span>}
+        {(isFailureSet(set) || partialsTotalOf(set) > 0) && <span className="focus-failure" role="img"
+          aria-label={partialsTotalOf(set) > 0 ? t('Taken to failure, {0} partial reps', partialsTotalOf(set)) : t('Taken to failure')}>{t('F')}{partialsOf(set) ? '+' + partialsOf(set) : ''}</span>}
         <button className="iconbtn" aria-label={t('More')} onClick={openExerciseMenu}><Icon name="more" /></button>
       </header>
 

@@ -476,12 +476,32 @@ export const ASK_SESSIONS = 8;
 // The library slice a chat question gets, for actions that name exercises (coach-146).
 export const ASK_LIBRARY = 90;
 
+// Partials only count on a failure set (F, RIR 0 or RPE 10), and not one rated short of it.
+// A per-side set keeps each side's own count in sides.L.lp / sides.R.lp, so the total is both sides'.
+const failureRated = x => x.failure === true || x.rir === 0 || x.rpe === 10;
+const ratedShort = x => (x.rir != null && num(x.rir) > 0) || (x.rpe != null && num(x.rpe) < 10);
+function partialsTotal(s) {
+  if (isWarmupSet(s)) return 0;
+  if (s.sides && typeof s.sides === 'object') {
+    let n = 0;
+    for (const k of ['L', 'R']) {
+      const sd = s.sides[k];
+      if (!sd || typeof sd !== 'object' || ratedShort(sd)) continue;
+      if (s.failure === true || sd.rir === 0 || sd.rpe === 10) n += Math.max(0, num(sd.lp) || 0);
+    }
+    return n;
+  }
+  return failureRated(s) && !ratedShort(s) ? Math.max(0, num(s.lp) || 0) : 0;
+}
+
 // A set taken to failure (the app's "F", `failure: true`) is RIR 0 when nothing was rated.
 const fmtSet = s => {
   const eff = s.rir != null ? '@RIR' + s.rir : s.rpe != null ? '@RPE' + s.rpe : s.failure === true && !isWarmupSet(s) ? '@failure' : '';
   if (s.sec != null) return s.sec + 's' + eff;
   if (s.min != null) return s.min + 'min' + (s.speed != null ? '/' + s.speed : '') + eff;
-  return (s.w != null ? s.w + 'x' : '') + (s.r != null ? s.r : '?') + eff;
+  const lp = partialsTotal(s);
+  return (s.w != null ? s.w + 'x' : '') + (s.r != null ? s.r : '?')
+    + (lp > 0 && s.r != null ? '+' + lp + 'p' : '') + eff;
 };
 
 /** One logged set, its numbers only. */
@@ -489,7 +509,17 @@ function cleanSet(s) {
   const o = { done: !!s.done };
   if (isWarmupSet(s)) o.warmup = true;
   else if (s.failure === true) o.failure = true;
-  for (const k of ['w', 'r', 'sec', 'min', 'speed', 'rir', 'rpe']) if (num(s[k]) !== undefined) o[k] = s[k];
+  for (const k of ['w', 'r', 'sec', 'min', 'speed', 'rir', 'rpe', 'lp']) if (num(s[k]) !== undefined) o[k] = s[k];
+  // A unilateral set carries each side's own numbers, partials included (a side's `lp` is its own).
+  if (s.sides && typeof s.sides === 'object') {
+    o.sides = {};
+    for (const k of ['L', 'R']) if (s.sides[k] && typeof s.sides[k] === 'object') o.sides[k] = cleanSide(s.sides[k]);
+  }
+  return o;
+}
+function cleanSide(x) {
+  const o = { done: !!x.done };
+  for (const k of ['w', 'r', 'rir', 'rpe', 'lp']) if (num(x[k]) !== undefined) o[k] = x[k];
   return o;
 }
 const entriesOf = w => list(w.entries).filter(en => en && typeof en === 'object');
