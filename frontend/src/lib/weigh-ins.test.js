@@ -4,6 +4,7 @@ import {
   absorbLegacyEdit, addWeighIn, allReadings, cleanTime, dailyModeOf, dailyValue, dayOf, defaultTimeFor, editWeighIn,
   mergeDay, readingAt, readingsOf, removeWeighIn, restoreWeighIn, settleAll, settleDay, timeOf,
 } from './weigh-ins.js'
+import { putReading as put, readingsOf as rs } from './weigh-ins.js'
 import { mergeBodyweight, mergeStates, stampChange, stampDeletions } from './sync-merge.js'
 import { weeklyWeights, weightRate, weighInAt } from './bodyweight.js'
 import { bodyCSV, csvCounts } from './export-csv.js'
@@ -322,5 +323,24 @@ describe('CSV', () => {
     const lines = bodyCSV(s).trim().split(/\r?\n/)
     expect(lines.slice(1)).toEqual(['2026-10-27,82,', '2026-10-28 07:10,80.2,90', '2026-10-28 21:30,81.4,'])
     expect(csvCounts(s).weighIns).toBe(3)
+  })
+})
+
+describe('putReading', () => {
+  const D = '2026-12-06'
+  it('adds by id, replaces only with a later edit, and leaves other readings alone', () => {
+    const S = { bodyweight: [] }
+    expect(put(S, D, { id: 'a', at: '07:00', w: 80, t: 100 })).toBe(true)
+    // Another id at the same time of day is its own reading, unlike addWeighIn.
+    expect(put(S, D, { id: 'b', at: '07:00', w: 81, t: 200 })).toBe(true)
+    expect(rs(S.bodyweight[0]).map(r => [r.id, r.w]).sort()).toEqual([['a', 80], ['b', 81]])
+    // An older or equal copy of a reading changes nothing; nor does the same reading restamped.
+    expect(put(S, D, { id: 'a', at: '07:00', w: 70, t: 100 })).toBe(false)
+    expect(put(S, D, { id: 'a', at: '07:00', w: 80, t: 900 })).toBe(false)
+    expect(put(S, D, { id: 'a', at: '07:00', w: 79, t: 300 })).toBe(true)
+    expect(rs(S.bodyweight[0]).map(r => [r.id, r.w]).sort()).toEqual([['a', 79], ['b', 81]])
+    expect(S.bodyweight[0].t).toBe(300)
+    expect(put(S, 'nope', { id: 'c', w: 80, t: 1 })).toBe(false)
+    expect(put(S, D, { id: 'c', w: 0, t: 1 })).toBe(false)
   })
 })

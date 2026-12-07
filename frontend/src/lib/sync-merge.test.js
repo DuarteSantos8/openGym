@@ -1,4 +1,6 @@
 import { describe, expect, it } from 'vitest'
+import { addWeighIn, removeWeighIn, readingsOf } from './weigh-ins.js'
+import { adoptWeighIns, stampRestore as restoreStamp } from './sync-merge.js'
 import { highestStamp, stampChange, keepReset, localExtras, mergeDeletions, stampDeletions, stampEdits, mergeBodyweight, mergeResetIds, mergeStampedMap, mergeStates, newerOf, resetIdsOf, RESET_ID_MAX, sinceReset, stampCustomEx, stampRoutines, stampWorkout, unionById } from './sync-merge.js'
 import { mergeImport } from './import-csv.js'
 import { convertBodyWeight, convertStateUnit, convertWeight } from './units.js'
@@ -1006,5 +1008,196 @@ describe('body measurements across devices (#82)', () => {
     const next = { ...base, measurements: [{ d: '2026-10-01', t: 201, waist: 78 }] }
     stampChange(prev, next, 1000)
     expect(next.measurements[0].t).toBe(1000)
+  })
+})
+
+// docs/dev/WEIGH_IN_ADOPTION.md: the rules, and where each of these cases came from.
+describe('weigh-in adoption', () => {
+  const D = '2026-12-06'
+  const state = (...rs) => { const S = { unit: 'kg', bodyweight: [] }; for (const r of rs) addWeighIn(S, { d: D, ...r }); return S }
+  const copy = S => JSON.parse(JSON.stringify(S))
+  const ids = S => list(S.bodyweight).flatMap(e => readingsOf(e).map(r => r.id))
+  const list = x => (Array.isArray(x) ? x : [])
+  const adopt = (acct, guest) => mergeStates(acct, guest, { prefer: 'a', adopt: true })
+  // The store's order: change the state, then record what went (stampDeletions).
+  const change = (S, now, fn) => { const next = copy(S); fn(next); return stampDeletions(S, next, now) }
+  // The question and the adding always agree (rule 5).
+  const both = (acct, guest) => {
+    const n = localExtras(guest, acct).bodyweight
+    const merged = adopt(acct, guest)
+    const same = JSON.stringify(list(merged.bodyweight).map(e => readingsOf(e))) === JSON.stringify(list(acct.bodyweight).map(e => readingsOf(e)))
+    expect(n > 0).toBe(!same)
+    return { n, merged }
+  }
+  const am = { at: '07:00', w: 80, t: 1000, id: 'am' }, pm = { at: '19:00', w: 81, t: 1100, id: 'pm' }
+
+  it('1. counts and adds a second reading at the same weight', () => {
+    const acct = state(am)
+    const guest = copy(acct)
+    addWeighIn(guest, { d: D, at: '18:00', w: 80, t: 4000, id: 'eve' })
+    const { n, merged } = both(acct, guest)
+    expect(n).toBe(1)
+    expect(ids(merged)).toEqual(['am', 'eve'])
+  })
+
+  it('2. keeps a reading on the account that the guest copy removed', () => {
+    const acct = state(am, pm)
+    const guest = copy(acct)
+    removeWeighIn(guest, D, 'pm', 3000)
+    addWeighIn(guest, { d: D, at: '21:00', w: 82, t: 4000, id: 'late' })
+    const { merged } = both(acct, guest)
+    expect(ids(merged)).toEqual(['am', 'pm', 'late'])
+    expect(merged.bodyweight[0].gone).toBeUndefined()
+    // Two devices of one account: the removal still travels.
+    expect(ids(mergeStates(acct, guest))).toEqual(['am', 'late'])
+  })
+
+  it('3. leaves out a reading removed with its day, once the day is logged again', () => {
+    const start = state(am)
+    const guest = copy(start)
+    const emptied = change(start, 2000, S => removeWeighIn(S, D, 'am', 2000))
+    expect(emptied.deleted.bodyweight).toEqual({ [D]: 2000, [`${D}#am`]: 2000 })
+    const acct = change(emptied, 3000, S => addWeighIn(S, { d: D, at: '07:00', w: 81, t: 3000, id: 'new' }))
+    expect(acct.deleted.bodyweight).toEqual({ [D]: -3000, [`${D}#am`]: 2000 })
+    expect(both(acct, guest).n).toBe(0)
+    expect(ids(mergeStates(acct, guest))).toEqual(['new'])
+    // A reading the guest logged that day on its own is still added.
+    addWeighIn(guest, { d: D, at: '18:00', w: 82, t: 4000, id: 'mine' })
+    const { n, merged } = both(acct, guest)
+    expect(n).toBe(1)
+    expect(ids(merged)).toEqual(['new', 'mine'])
+    // Undo of the removal instead: the reading is back and stays.
+    const undone = change(emptied, 2500, S => { S.bodyweight = copy(start.bodyweight) })
+    expect(undone.deleted.bodyweight).toEqual({ [D]: -2500, [`${D}#am`]: -2500 })
+    expect(ids(mergeStates(undone, start))).toEqual(['am'])
+  })
+
+  it('4. does not rewrite the account\'s first reading when the guest removed its own', () => {
+    const acct = state(am, pm)
+    const guest = copy(acct)
+    removeWeighIn(guest, D, 'am', 5000)
+    const { n, merged } = both(acct, guest)
+    expect(n).toBe(0)
+    expect(readingsOf(merged.bodyweight[0]).map(r => [r.id, r.w])).toEqual([['am', 80], ['pm', 81]])
+    expect(merged.bodyweight[0].w).toBe(80)
+  })
+
+  it('5. lets a restored backup bring back a reading removed with its day', () => {
+    const start = state(am)
+    const emptied = change(start, 2000, S => removeWeighIn(S, D, 'am', 2000))
+    const acct = change(emptied, 3000, S => addWeighIn(S, { d: D, at: '07:00', w: 81, t: 3000, id: 'new' }))
+    const restored = restoreStamp(copy(start), [acct], 9000)
+    expect(restored.deleted.bodyweight[`${D}#am`]).toBe(-9000)
+    expect(ids(mergeStates(restored, acct)).sort()).toEqual(['am', 'new'])
+  })
+
+  it('6. changes no weight when the two copies read the day differently', () => {
+    const acct = state(am, pm)
+    const guest = { ...copy(acct), bwDaily: 'last' }
+    addWeighIn(guest, { d: D, at: '20:00', w: 82, t: 2500, id: 'x' })
+    addWeighIn(guest, { d: D, at: '21:00', w: 83, t: 2600, id: 'y' })
+    removeWeighIn(guest, D, 'y', 6000)
+    const { merged } = both(acct, guest)
+    expect(readingsOf(merged.bodyweight[0]).map(r => [r.id, r.w])).toEqual([['am', 80], ['pm', 81], ['x', 82]])
+    expect(merged.bodyweight[0].w).toBe(80)
+  })
+
+  it('7. keeps the profile\'s own removals when a backup is merged into it', () => {
+    const profile = state(am, pm)
+    removeWeighIn(profile, D, 'pm', 3000)
+    const merged = mergeStates({ unit: 'kg', bodyweight: [] }, profile, { prefer: 'a' })
+    expect(ids(merged)).toEqual(['am'])
+    expect(merged.bodyweight[0].gone).toEqual({ pm: 3000 })
+  })
+
+  it('8. keeps the guest\'s own reading on a date the account cleared', () => {
+    const base = state({ at: '06:00', w: 79, t: 500, id: 'theirs' })
+    const acct = change(base, 9000, S => removeWeighIn(S, D, 'theirs', 9000))
+    const guest = state({ at: '07:00', w: 70, t: 7000, id: 'g7' }, { at: '08:00', w: 71, t: 8000, id: 'g8' })
+    removeWeighIn(guest, D, 'g7', 10000)
+    const { n, merged } = both(acct, guest)
+    expect(n).toBe(1)
+    expect(ids(merged)).toEqual(['g8'])
+    // The date is marked as added back, so the account's other devices keep it.
+    expect(merged.deleted.bodyweight[D]).toBeLessThan(0)
+    expect(ids(mergeStates(merged, acct))).toEqual(['g8'])
+  })
+
+  it('9. brings back none of the readings an account removed one by one', () => {
+    const start = state(am, pm)
+    const guest = copy(start)
+    const one = change(start, 2000, S => removeWeighIn(S, D, 'am', 2000))
+    const acct = change(one, 3000, S => removeWeighIn(S, D, 'pm', 3000))
+    expect(acct.deleted.bodyweight).toEqual({ [D]: 3000, [`${D}#pm`]: 3000, [`${D}#am`]: 2000 })
+    removeWeighIn(guest, D, 'pm', 4000)
+    const { n, merged } = both(acct, guest)
+    expect(n).toBe(0)
+    expect(merged.bodyweight).toEqual([])
+  })
+
+  it('10. adds only the guest\'s own reading to a date the account removed', () => {
+    const start = state({ at: '07:00', w: 80, t: 100, id: 'a' }, { at: '08:00', w: 81, t: 110, id: 'b' })
+    const guest = copy(start)
+    const one = change(start, 300, S => removeWeighIn(S, D, 'a', 300))
+    const acct = change(one, 500, S => removeWeighIn(S, D, 'b', 500))
+    addWeighIn(guest, { d: D, at: '12:00', w: 82, t: 350, id: 'c' })
+    removeWeighIn(guest, D, 'a', 550)
+    const { n, merged } = both(acct, guest)
+    expect(n).toBe(1)
+    expect(ids(merged)).toEqual(['c'])
+  })
+
+  it('11. keeps a reading imported again into the day as it is now', () => {
+    const start = state(am)
+    const emptied = change(start, 2000, S => removeWeighIn(S, D, 'am', 2000))
+    const relogged = change(emptied, 3000, S => addWeighIn(S, { d: D, at: '09:00', w: 81, t: 3000, id: 'new' }))
+    // The import puts the original reading back under its id and its old stamp.
+    const imported = change(relogged, 4000, S => { S.bodyweight[0].ins.push({ ...am }) })
+    expect(imported.deleted.bodyweight[`${D}#am`]).toBe(-4000)
+    expect(ids(mergeStates(imported, relogged)).sort()).toEqual(['am', 'new'])
+  })
+
+  it('keeps the rule days from before readings always had', () => {
+    const acct = { unit: 'kg', bodyweight: [{ d: D, w: 80, t: 1000 }] }
+    expect(adoptWeighIns(acct, { unit: 'kg', bodyweight: [{ d: D, w: 80, t: 2000 }] }).changed.size).toBe(0)
+    expect(adoptWeighIns(acct, { unit: 'kg', bodyweight: [{ d: D, w: 81, t: 2000 }] }).changed.size).toBe(1)
+    expect(adoptWeighIns(acct, { unit: 'kg', bodyweight: [{ d: D, w: 81, t: 500 }] }).changed.size).toBe(0)
+    // A date removed whole with only the day's stamp: in again only if touched after that.
+    const cleared = { unit: 'kg', bodyweight: [], deleted: { bodyweight: { [D]: 5000 } } }
+    const g = S => adoptWeighIns(cleared, S).changed.size
+    expect(g(state(am))).toBe(0)
+    expect(g(state({ ...am, t: 6000 }))).toBe(1)
+  })
+
+  it('agrees between the question and the adding over many shuffled histories', () => {
+    let seed = 7
+    const rnd = n => { seed = (seed * 1103515245 + 12345) & 0x7fffffff; return seed % n }
+    for (let round = 0; round < 300; round++) {
+      let acct = state(am, pm), guest = copy(acct), t = 2000
+      const step = (S, mine) => {
+        t += 100
+        const rs = list(S.bodyweight).flatMap(e => readingsOf(e))
+        const pick = rnd(3)
+        if (pick === 0 || !rs.length) addWeighIn(S, { d: D, at: `${10 + rnd(10)}:${10 + rnd(40)}`, w: 70 + rnd(20), t, id: (mine ? 'g' : 'a') + t })
+        else if (pick === 1) removeWeighIn(S, D, rs[rnd(rs.length)].id, t)
+        else { const r = rs[rnd(rs.length)]; addWeighIn(S, { d: D, at: r.at, w: 70 + rnd(20), t, id: r.id }) }
+      }
+      for (let i = 0; i < 1 + rnd(5); i++) {
+        if (rnd(2)) acct = change(acct, t + 100, S => step(S, false)); else step(guest, true)
+      }
+      const before = new Map(list(acct.bodyweight).flatMap(e => readingsOf(e)).map(r => [r.id, r]))
+      const { merged } = both(acct, guest)
+      // Rule 1 and 4: every account reading is still there, changed only by a later edit of it.
+      const after = new Map(list(merged.bodyweight).flatMap(e => readingsOf(e)).map(r => [r.id, r]))
+      for (const [id, r] of before) {
+        expect(after.has(id)).toBe(true)
+        if (after.get(id).w !== r.w) expect(after.get(id).t).toBeGreaterThan(r.t)
+      }
+      // Rule 2: nothing the account has a removal record for comes back unedited.
+      for (const [id, r] of after) {
+        const at = Number(acct.deleted?.bodyweight?.[`${D}#${id}`]) || 0
+        if (!before.has(id) && at > 0) expect(r.t).toBeGreaterThan(at)
+      }
+    }
   })
 })
