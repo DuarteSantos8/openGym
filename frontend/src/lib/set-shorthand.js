@@ -4,7 +4,7 @@
 // The format is the common gym one; no other app's code is followed.
 import { latinDigits } from './number-input.js'
 import { convertExact, EXACT_STORE } from './units.js'
-import { isWarmupRow, makeSideSet, syncSideAggregate } from './workout-model.js'
+import { hasCompletedWork, isWarmupRow, makeSideSet, syncSideAggregate } from './workout-model.js'
 
 export const SHORTHAND_MAX_SETS = 20
 const MAX_W = 2000
@@ -49,11 +49,12 @@ export function parseShorthand(text, { unit = 'kg', to = unit, bodyweight = fals
 
 /**
  * `entry` with the typed `sets` logged, done. They take the place of its work rows not done yet
- * (the plan's untouched rows); warm-ups and rows already done stay, so typing again adds to what
- * was typed. A per-side exercise gets side sets with the reps typed on each side.
+ * (the plan's untouched rows); warm-ups and rows with any work done stay (a per-side row with one
+ * side logged included), so typing again adds to what was typed. A per-side exercise gets side
+ * sets with the reps typed on each side.
  */
 export function applyShorthand(entry, sets, { perSide = false } = {}) {
-  const kept = (entry?.sets || []).filter(x => x && (x.done || isWarmupRow(x)))
+  const kept = (entry?.sets || []).filter(x => x && (hasCompletedWork(x) || isWarmupRow(x)))
   const rows = (sets || []).map(({ w, r }) => perSide ? sideRow(w, r) : { w, r, done: true })
   return { ...entry, sets: [...kept, ...rows] }
 }

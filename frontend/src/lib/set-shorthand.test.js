@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { parseShorthand, applyShorthand, SHORTHAND_MAX_SETS } from './set-shorthand.js'
-import { isSideSet } from './workout-model.js'
+import { isSideSet, makeSideSet, syncSideAggregate } from './workout-model.js'
 
 const kg = { unit: 'kg', to: 'kg' }
 
@@ -89,5 +89,14 @@ describe('applyShorthand', () => {
     expect(row.sides.L).toMatchObject({ w: 20, r: 10, done: true })
     expect(row.sides.R).toMatchObject({ w: 20, r: 10, done: true })
     expect(row).toMatchObject({ w: 20, r: 20, done: true })
+  })
+  it('a per-side row with one side logged is kept', () => {
+    const half = syncSideAggregate((() => { const s = makeSideSet({ w: 20, r: 20 }); return { ...s, sides: { L: { ...s.sides.L, r: 10, done: true }, R: { ...s.sides.R, r: 10, done: false } } } })())
+    const untouched = makeSideSet({ w: 20, r: 20 })
+    const out = applyShorthand(entry([half, untouched]), [{ w: 20, r: 8 }], { perSide: true })
+    expect(out.sets).toHaveLength(2)
+    expect(out.sets[0]).toBe(half)
+    expect(out.sets[0].sides.L.done).toBe(true)
+    expect(out.sets[1].sides.L).toMatchObject({ r: 8, done: true })
   })
 })
