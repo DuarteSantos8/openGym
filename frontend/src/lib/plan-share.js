@@ -231,6 +231,10 @@ function cleanIntensifier(x) {
 const CUSTOM_MUSCLES = new Set([...MUSCLES, 'deltoids', 'cardiovascular system'])
 const muscleList = v => inMuscleOrder([...new Set((Array.isArray(v) ? v : []).filter(m => CUSTOM_MUSCLES.has(m)))])
 
+// Equipment uses stored identifiers, not translated labels. Legacy missing/empty
+// equipment and the importers' 'custom' marker mean unspecified, not a conflict.
+const customEquipment = c => typeof c.eq === 'string' && c.eq !== 'custom' ? c.eq : ''
+
 /** A custom exercise with its own metadata — equipment, muscles, description — in the shape
  *  CustomExForm writes, minus the recipient-side `custom`/`sm` fields mergePlan adds. The bundle
  *  used to carry only {id, n, bp}, so the exercise arrived with an empty equipment tag, no muscle
@@ -388,7 +392,7 @@ export function parsePlan(raw, destinationUnit = 'kg') {
 
 /**
  * Merge a parsed bundle into a draft state `s` (call inside store.update).
- *  - customs: reuse one you already have with the same name + body part, else add it fresh
+ *  - customs: match name + body part, preferring exact equipment; unknown equipment can match
  *  - routines: always added as NEW routines (fresh ids) — never overwrites yours
  *  - schedule: optional; when on, the shared week REPLACES yours (days the shared plan
  *    leaves empty become rest days — a half-overwritten week would silently mix two plans)
@@ -400,7 +404,12 @@ export function mergePlan(s, bundle, { schedule } = {}) {
   s.customEx = s.customEx || []
   const exIdMap = {}
   ;(source.customEx || []).forEach(c => {
-    const same = s.customEx.find(x => (x.n || '').toLowerCase() === (c.n || '').toLowerCase() && x.bp === c.bp)
+    const candidates = s.customEx.filter(x => (x.n || '').toLowerCase() === (c.n || '').toLowerCase() && x.bp === c.bp)
+    const equipment = customEquipment(c)
+    // Prefer exact equipment even when an unknown candidate appears earlier. Retain
+    // legacy reuse when one side is unspecified, without overwriting its definition.
+    const same = candidates.find(x => customEquipment(x) === equipment)
+      || (equipment ? candidates.find(x => !customEquipment(x)) : candidates[0])
     if (same) { exIdMap[c.id] = same.id; return }
     const nid = uid()
     exIdMap[c.id] = nid

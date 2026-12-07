@@ -359,14 +359,74 @@ describe('custom exercises in a shared plan', () => {
     expect(target.customEx[0]).toMatchObject({ primaries: ['lats', 'upper-back'], secondaries: ['biceps'], muscleGroups: ['lats', 'upper-back', 'biceps'], tg: 'lats', sm: ['biceps'] })
   })
 
-  it('still reuses a custom the recipient already has under the same name and body part', () => {
+  it('reuses a custom with the same case-insensitive name, body part and equipment', () => {
     const parsed = parsePlan(JSON.stringify(buildPlanBundle(source, 'Plan')))
-    const mine = { id: 'mine', n: 'qa landmine row', bp: 'back', eq: 'landmine', custom: true }
+    const mine = { id: 'mine', n: 'qa landmine row', bp: 'back', eq: 'barbell', custom: true }
     const target = { routines: [], week: {}, customEx: [mine] }
     mergePlan(target, parsed)
     expect(target.customEx).toEqual([mine])
     expect(target.routines[0].ex[0].id).toBe('mine')
   })
+
+  it.each([
+    ['dumbbell', 'cable'],
+  ])('keeps equipment %s distinct from imported %s, including on repeated import', (existingEq, incomingEq) => {
+    const mine = { id: 'mine', n: 'Row', bp: 'back', eq: existingEq, custom: true, desc: 'My existing exercise' }
+    const incoming = { id: 'incoming', n: 'row', bp: 'back', eq: incomingEq, custom: true, desc: 'Imported exercise' }
+    const file = buildPlanBundle({ ...source, customEx: [incoming], routines: [{ id: 'r', name: 'R', ex: [{ id: 'incoming', sets: 3, reps: 8 }] }] }, 'Plan')
+    const target = { routines: [], week: {}, customEx: [mine] }
+    mergePlan(target, parsePlan(JSON.stringify(file)))
+    expect(target.customEx).toHaveLength(2)
+    expect(target.customEx[0]).toEqual(mine)
+    const added = target.customEx[1]
+    expect(added.id).not.toBe('mine')
+    expect(added.eq || '').toBe(incomingEq || '')
+    expect(added.desc).toBe('Imported exercise')
+    expect(target.routines[0].ex[0].id).toBe(added.id)
+    mergePlan(target, parsePlan(JSON.stringify(file)))
+    expect(target.customEx).toHaveLength(2)
+    expect(target.routines[1].ex[0].id).toBe(added.id)
+  })
+
+  it.each([[undefined, undefined], [undefined, ''], ['', undefined], ['', ''], [undefined, 'cable'], ['dumbbell', undefined], ['', 'cable'], ['dumbbell', ''], ['custom', 'cable'], ['dumbbell', 'custom'], ['custom', undefined]])(
+    'reuses legacy unspecified equipment (%s / %s)', (existingEq, incomingEq) => {
+      const mine = { id: 'mine', n: 'Old row', bp: 'back', eq: existingEq, custom: true }
+      const target = { routines: [], week: {}, customEx: [mine] }
+      mergePlan(target, parsePlan({ opengym_plan: 1,
+        customEx: [{ id: 'old', n: 'old row', bp: 'back', eq: incomingEq }],
+        routines: [{ id: 'r', name: 'R', ex: [{ id: 'old', sets: 3, reps: 8 }] }],
+      }))
+      expect(target.customEx).toEqual([mine])
+      expect(target.routines[0].ex[0].id).toBe('mine')
+    },
+  )
+
+  it.each(['cable', undefined])('prefers exact equipment over an earlier fallback (%s)', eq => {
+    const customs = [
+      { id: 'db', n: 'Row', bp: 'back', eq: 'dumbbell', custom: true },
+      { id: 'unknown', n: 'Row', bp: 'back', eq: 'custom', custom: true },
+      { id: 'cable', n: 'Row', bp: 'back', eq: 'cable', custom: true },
+    ]
+    const target = { routines: [], week: {}, customEx: structuredClone(customs) }
+    mergePlan(target, parsePlan({ opengym_plan: 1,
+      customEx: [{ id: 'incoming', n: 'row', bp: 'back', eq }],
+      routines: [{ id: 'r', name: 'R', ex: [{ id: 'incoming', sets: 3, reps: 8 }] }],
+    }))
+    expect(target.customEx).toEqual(customs)
+    expect(target.routines[0].ex[0].id).toBe(eq ? 'cable' : 'unknown')
+  })
+
+  it('remaps same-name exercises with different equipment within one imported plan', () => {
+    const target = { routines: [], week: {}, customEx: [] }
+    mergePlan(target, parsePlan({ opengym_plan: 1,
+      customEx: [{ id: 'db', n: 'Row', bp: 'back', eq: 'dumbbell' }, { id: 'cable', n: 'Row', bp: 'back', eq: 'cable' }],
+      routines: [{ id: 'r', name: 'R', ex: [{ id: 'db', sets: 3, reps: 8 }, { id: 'cable', sets: 3, reps: 12 }] }],
+    }))
+    expect(target.customEx).toHaveLength(2)
+    expect(target.routines[0].ex.map(e => e.id)).toEqual(target.customEx.map(e => e.id))
+    expect(target.customEx.map(e => e.eq)).toEqual(['dumbbell', 'cable'])
+  })
+
 })
 
 describe('plan-share links and media (#246)', () => {

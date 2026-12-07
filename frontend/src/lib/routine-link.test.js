@@ -204,13 +204,14 @@ describe('routine links: importing', () => {
     expect(friend.week).toEqual({})
   })
 
-  it('reuses a custom exercise the friend already has with that name and body part', async () => {
+  it.each([true, false])('reuses a same-name custom with matching or unspecified equipment (match=%s)', async match => {
     const data = await decoded(state(), push)
-    const friend = { unit: 'kg', routines: [], week: {}, customEx: [{ id: 'mine', n: 'zercher carry ü 💪', bp: 'upper legs', custom: true }] }
+    const friend = { unit: 'kg', routines: [], week: {}, customEx: [{ id: 'mine', n: 'zercher carry ü 💪', bp: 'upper legs', ...(match ? { eq: custom.eq } : {}), custom: true }] }
     registerCustom(friend.customEx)
     const id = importRoutineLink(friend, readRoutineBundle(data, 'kg'))
     expect(friend.customEx).toHaveLength(1)
-    expect(friend.routines.find(x => x.id === id).ex[4].id).toBe('mine')
+    const importedId = friend.routines.find(x => x.id === id).ex[4].id
+    expect(importedId).toBe('mine')
   })
 
   it('converts the weights to the friend’s unit', async () => {
