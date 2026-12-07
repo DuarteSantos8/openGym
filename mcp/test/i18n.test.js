@@ -63,7 +63,7 @@ describe('MCP localization', () => {
     expect(localeCode()).toBe('en')
     expect(TOOLS.map(tool => tool.name)).toEqual([
       'list_routines', 'get_routine', 'preview_session', 'get_week_plan', 'list_workouts',
-      'get_workout', 'get_bodyweight', 'get_measurements', 'estimate_1rm', 'muscle_balance', 'get_programme', 'search_exercises'
+      'get_workout', 'get_bodyweight', 'get_measurements', 'estimate_1rm', 'muscle_balance', 'get_programme', 'search_exercises', 'list_favourites'
     ])
     expect(TOOLS.find(tool => tool.name === 'list_routines').description).toBe(
       "List the workout routines saved in the user's openGym profile (the same list the Plan screen shows). Each routine is a named set of exercises with set/rep targets. Use this to discover the plan structure before diving into a specific routine or today's workout."
