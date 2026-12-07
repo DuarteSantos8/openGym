@@ -6030,4 +6030,5 @@ export default {
   "Yours. Settings, Look & Home, App icon.": "Je tvoje. Nastavení, Vzhled a obrazovka Domů, Ikona aplikace.",
   "openGym has a little sister. Food, supplements and body weight, on your own server like openGym, no ads, nobody reading along. It is in private beta, and you are early.": "openGym má mladší sestru. Jídlo, doplňky a tělesná váha, na tvém vlastním serveru jako openGym, bez reklam a bez šmírování. Je v soukromé betě a ty jsi tu brzy.",
   "{0} reps total · split not recorded": "{0} opakování celkem · rozdělení není zaznamenáno",
+  "Total, not a set": "Celkem, ne jedna série",
 }

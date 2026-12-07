@@ -6067,4 +6067,5 @@ export default {
   "Yours. Settings, Look & Home, App icon.": "A tiéd. Beállítások, Megjelenés és Kezdőlap, Alkalmazásikon.",
   "openGym has a little sister. Food, supplements and body weight, on your own server like openGym, no ads, nobody reading along. It is in private beta, and you are early.": "Az openGymnek van egy húga. Étel, étrend-kiegészítők és testsúly, a saját szervereden, mint az openGym, reklám és kíváncsi szemek nélkül. Zárt bétában van, és te korán érkeztél.",
   "{0} reps total · split not recorded": "{0} ismétlés összesen · a felosztás nincs rögzítve",
+  "Total, not a set": "Összesen, nem egy sorozat",
 }
