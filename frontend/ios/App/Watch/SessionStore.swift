@@ -606,39 +606,35 @@ final class SessionStore: NSObject, ObservableObject, WCSessionDelegate, UNUserN
             // the session ends unsaved instead of carrying on as the next one. Remembered as run
             // here, so its sync id stays on the list of copies to take out of Apple Health should
             // one turn up after all (the phone names discarded workouts in healthGone).
-            let droppedThere = before.workout.map { $0.id != next.workout?.id && SessionCore.discarded($0.id, in: snap) } ?? false
-            if droppedThere {
-                self.health.end(save: false)
-                self.ran(before.workout?.id)
-            }
-            if let ended = before.workout, next.workout == nil {
-                // Ended on the phone: the session here ends too. Finished there, it is saved to Apple
-                // Health and the watch says so instead of quietly going back to the start screen.
-                if !droppedThere {
-                    if !self.isDemo {
+            // Finished there before the next workout started: save and end the prior Apple Health
+            // session and drop its clips before starting the new one.
+            let rollover = SessionCore.healthRollover(from: before.workout, to: next.workout, in: snap)
+            if let ended = before.workout, let end = rollover.end {
+                if end == .discard {
+                    self.health.end(save: false)
+                    self.ran(ended.id)
+                } else {
+                    if next.workout == nil && !self.isDemo {
                         self.summary = SessionCore.summary(ended, end: Date().timeIntervalSince1970 * 1000,
                                                            startedAt: self.workoutSeenAt.map { $0.timeIntervalSince1970 * 1000 }, endedOnPhone: true)
                     }
                     self.ran(ended.id)
-                    self.health.end(save: true) { totals in self.addTotals(totals) }
+                    self.health.end(save: true, totals: next.workout == nil ? { totals in self.addTotals(totals) } : nil)
                 }
                 self.dropClips()
                 self.stopHold()
                 self.skipRest()
-            } else if next.workout != nil && next.workout?.id != before.workout?.id {
+            }
+            if rollover.start, let started = next.workout {
                 // A workout this watch picks up (the app opened mid-workout, or the phone started one).
                 // The rest of the one before (the phone went straight to the next) is that one's (rule 2).
-                if before.workout != nil {
-                    self.stopHold()
-                    self.skipRest()
-                }
                 self.setStartedAt = Date()
                 self.workoutSeenAt = Date()
                 self.picked = [:]
                 self.tab = .set
                 self.viewing = nil
                 self.summary = nil
-                self.health.start(workoutId: next.workout?.id, type: next.workout?.healthType)
+                self.health.start(workoutId: started.id, type: started.healthType)
             }
             if next.workout != nil && next.workout != before.workout {
                 // Paused on the phone (#976): the sensor rests too, as in Apple's own Workout. Not
