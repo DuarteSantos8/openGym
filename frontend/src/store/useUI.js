@@ -555,8 +555,14 @@ export const useUI = create((set, get) => ({
     const endsAt = from + total * 1000
     workDone = onDone
     pageHiddenAt = document.hidden ? Date.now() : null   // see startRest: a stale hide is not a catch-up
-    set({ work: { left: total, total, endsAt, label, overtime: useStore.getState().S.timedSetOvertime === true, ...(owner ? { owner } : {}), ...(auto ? { auto: true } : {}) } })
+    // A hold started by hand rings at its end too, for a phone locked mid-plank (#1824): a hold
+    // that runs itself books its chain below, a hand hold had nothing. The rest after it replaces it.
+    const booked = !auto && MOBILE && !useStore.getState().tourSandbox
+    set({ work: { left: total, total, endsAt, label, overtime: useStore.getState().S.timedSetOvertime === true, ...(owner ? { owner } : {}), ...(auto ? { auto: true } : {}), ...(booked ? { booked: true } : {}) } })
     if (auto && owner) bookAutoChain('hold', endsAt, { ...owner, label, plan: total })
+    else if (booked) {
+      armRestAlert(endsAt, { title: autoWords.done(label || t('Hold')), totalSec: total, countdown: false, ...alertPrefs(useStore.getState().S) })
+    }
     runWork(set, get)
     // Started late (the phone was locked through the count-in): caught up now, not in a second.
     if (from < Date.now() - 1000) workTick?.()
@@ -604,8 +610,9 @@ export const useUI = create((set, get) => ({
     stopWorkTicking()
     workDone = null
     set({ work: null })
-    // The chain's alerts for this hold (its end, the ones after it) go with it.
-    if (wk?.auto && MOBILE) disarmRestAlert()
+    // The chain's alerts for this hold (its end, the ones after it) go with it, as does a hand
+    // hold's own end.
+    if ((wk?.auto || wk?.booked) && MOBILE) disarmRestAlert()
   },
   // Holding a hold where it is (a hold that runs itself, from its bar): the clock stops, and so do
   // the alerts booked for its end. Resume carries on from the seconds it held.
@@ -625,6 +632,7 @@ export const useUI = create((set, get) => ({
     const endsAt = resumedEnd(wk)
     set({ work: { ...rest, endsAt } })
     if (wk.auto && wk.owner) bookAutoChain('hold', endsAt, { ...wk.owner, label: wk.label, plan: wk.total })
+    else if (wk.booked && MOBILE) armRestAlert(endsAt, { title: autoWords.done(wk.label || t('Hold')), totalSec: wk.total, countdown: false, ...alertPrefs(useStore.getState().S) })
     runWork(set, get)
   },
 
