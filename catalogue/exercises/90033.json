@@ -1,0 +1,24 @@
+{
+  "id": "90033",
+  "name": "hangboard hang to failure test",
+  "bodyPart": "lower arms",
+  "equipment": "body weight",
+  "target": "forearms",
+  "secondaryMuscles": [
+    "grip muscles",
+    "hands",
+    "front delts"
+  ],
+  "category": "isometric",
+  "hold": true,
+  "description": "A single continuous hang on an edge you can hold for at least 15 seconds, kept going until you can no longer hold the grip. The time you last is your score and shows how long your forearms keep working through a hard, sustained effort.",
+  "instructions": [
+    "Warm up well with easy climbing and a few short hangs.",
+    "Pick a test edge you can hold for at least 15 seconds and a grip, and use the same ones every time you test.",
+    "Start a timer and lift your feet, hanging with straight arms and active shoulders.",
+    "Stay in the same grip for as long as you can, without letting it change.",
+    "Step down as soon as your grip starts to open or slip, rather than dropping off.",
+    "Record the time you held, along with the edge and grip you used."
+  ],
+  "textSource": "opengym"
+}

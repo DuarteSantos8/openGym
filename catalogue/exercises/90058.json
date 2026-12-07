@@ -1,0 +1,27 @@
+{
+  "id": "90058",
+  "name": "double dyno",
+  "bodyPart": "full body",
+  "equipment": "body weight",
+  "target": "lats",
+  "secondaryMuscles": [
+    "forearms",
+    "grip muscles",
+    "shoulders",
+    "core",
+    "quadriceps",
+    "glutes"
+  ],
+  "category": "plyometrics",
+  "description": "A dynamic move on the wall or a board where both hands leave their holds and catch the target holds at the same moment, with your feet staying on or cutting loose. Do single moves, short series or whole traverses for a few quality tries per set; it trains explosive full-body power, timing and a firm catch.",
+  "instructions": [
+    "Warm up fully, then start on a vertical wall with two good target holds side by side, one short move above a good start.",
+    "Set your feet, sink low with straight arms and look at the target holds.",
+    "Drive up with your legs and pull, letting go with both hands at once.",
+    "Catch both holds together near the top of the jump, with your arms slightly bent and your shoulders engaged.",
+    "Keep your feet on to soften the swing, or let them cut and control the swing with your core.",
+    "Only make the moves longer, the wall steeper or the holds worse once the easy version feels smooth.",
+    "Rest fully between tries, keep the landing area padded and stop when the catches get sloppy."
+  ],
+  "textSource": "opengym"
+}

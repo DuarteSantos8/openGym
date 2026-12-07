@@ -1,0 +1,24 @@
+{
+  "id": "90027",
+  "name": "hangboard long endurance repeaters",
+  "bodyPart": "lower arms",
+  "equipment": "body weight",
+  "target": "forearms",
+  "secondaryMuscles": [
+    "grip muscles",
+    "hands",
+    "front delts"
+  ],
+  "category": "isometric",
+  "hold": true,
+  "description": "Long series of easy 7 second hangs with 3 second rests on a comfortable edge, with a pulley or your feet taking off most of your weight so you work at about a third of your maximum. Done in three blocks of ten short sets, it builds the forearm endurance that lets you climb for longer without getting pumped.",
+  "instructions": [
+    "Pick a comfortable, positive edge and set up a pulley or keep your feet on a box so you carry only about 30-40% of your maximum load.",
+    "Hang for 7 seconds with straight arms and active shoulders, then rest for 3 seconds, and repeat this six times to make one set.",
+    "Rest for 1 minute and do the next set, until you have done 10 sets.",
+    "Keep the effort low: your forearms should feel at most a light pump, and you should never fail a hang.",
+    "Rest about 10 minutes, then repeat the block, for three blocks in total.",
+    "Add load only in small steps, by taking less weight off, once every set feels easy."
+  ],
+  "textSource": "opengym"
+}

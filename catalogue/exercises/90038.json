@@ -1,0 +1,25 @@
+{
+  "id": "90038",
+  "name": "limit bouldering",
+  "bodyPart": "full body",
+  "equipment": "body weight",
+  "target": "forearms",
+  "secondaryMuscles": [
+    "grip muscles",
+    "lats",
+    "biceps",
+    "shoulders",
+    "core"
+  ],
+  "category": "calisthenics",
+  "description": "Hard bouldering on short problems of one to six moves that sit right at your limit, with only a few full-effort attempts on each and long rests between them. It builds maximum finger strength, pulling power and the habit of trying hard on single moves.",
+  "instructions": [
+    "Warm up thoroughly on easier problems, building up to moves that feel close to maximal.",
+    "Pick or set two to four short problems of one to six moves that you can only just do, or nearly do.",
+    "Give each attempt full effort while keeping your shoulders engaged and your body controlled.",
+    "Rest 3 to 4 minutes or more between attempts so you start each one fresh.",
+    "Allow yourself two or three good attempts per problem, then move on.",
+    "End the session when your attempts lose power or precision."
+  ],
+  "textSource": "opengym"
+}

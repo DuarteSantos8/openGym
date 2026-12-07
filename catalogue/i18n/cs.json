@@ -58239,5 +58239,188 @@
       "Nahoře se na chvíli zastav a pak levou patu pomalu spusť zpět do výchozí polohy.",
       "Proveď požadovaný počet opakování a pak přejdi na pravou nohu."
     ]
+  },
+  "90001": {
+    "name": "Vis na tréninkové desce v plně zavřeném úchopu"
+  },
+  "90002": {
+    "name": "Vis na tréninkové desce třemi prsty v otevřeném úchopu"
+  },
+  "90003": {
+    "name": "Vis na tréninkové desce ve dvouprstové díře"
+  },
+  "90004": {
+    "name": "Vis jednoruč na tréninkové desce"
+  },
+  "90005": {
+    "name": "Vis na tréninkové desce ve špetkovém úchopu"
+  },
+  "90006": {
+    "name": "Zvedání bloku špetkovým úchopem"
+  },
+  "90007": {
+    "name": "Zvedání závaží za lištu"
+  },
+  "90008": {
+    "name": "Výdrž v zamčení na jedné ruce"
+  },
+  "90009": {
+    "name": "Shyb frenchie"
+  },
+  "90010": {
+    "name": "Výdrž v přední váze na jednu nohu ve visu"
+  },
+  "90011": {
+    "name": "Shyb na tréninkové desce"
+  },
+  "90012": {
+    "name": "Žebřík na campus boardu"
+  },
+  "90013": {
+    "name": "Dvojitý dyno na campus boardu"
+  },
+  "90014": {
+    "name": "Start skokem na chyt"
+  },
+  "90015": {
+    "name": "Bouldering"
+  },
+  "90016": {
+    "name": "Lezení na systémové stěně"
+  },
+  "90017": {
+    "name": "Bouldering 4x4"
+  },
+  "90018": {
+    "name": "Nepřetržité lezení"
+  },
+  "90019": {
+    "name": "Lezení cest"
+  },
+  "90020": {
+    "name": "Lezení bez nohou"
+  },
+  "90021": {
+    "name": "Klouzání šlach prstů"
+  },
+  "90022": {
+    "name": "Stlačování míčku mezi prsty nůžkami"
+  },
+  "90023": {
+    "name": "Maximální visy na tréninkové desce"
+  },
+  "90024": {
+    "name": "Visy na nejmenší liště tréninkové desky"
+  },
+  "90025": {
+    "name": "Dlouhé visy na tréninkové desce"
+  },
+  "90026": {
+    "name": "Opakované visy na tréninkové desce"
+  },
+  "90027": {
+    "name": "Intervalové visy na tréninkové desce pro dlouhou vytrvalost"
+  },
+  "90028": {
+    "name": "Intervalové visy na tréninkové desce pro krátkou vytrvalost"
+  },
+  "90029": {
+    "name": "Kontrastní visy na tréninkové desce"
+  },
+  "90030": {
+    "name": "Vis na tréninkové desce v jednoprstové díře"
+  },
+  "90031": {
+    "name": "Tah za lištu na siloměru"
+  },
+  "90032": {
+    "name": "Test maximálního visu na tréninkové desce"
+  },
+  "90033": {
+    "name": "Test visu do selhání na tréninkové desce"
+  },
+  "90034": {
+    "name": "Test přerušovaných visů na tréninkové desce"
+  },
+  "90035": {
+    "name": "Test maximální zátěže ve shybu"
+  },
+  "90036": {
+    "name": "Výbušný shyb"
+  },
+  "90037": {
+    "name": "Posun prstů pro červovité svaly"
+  },
+  "90038": {
+    "name": "Bouldering na hranici možností"
+  },
+  "90039": {
+    "name": "Boulderingová pyramida"
+  },
+  "90040": {
+    "name": "Tematický bouldering"
+  },
+  "90041": {
+    "name": "Bouldering na zpevnění těla"
+  },
+  "90042": {
+    "name": "Bouldering s blokováním"
+  },
+  "90043": {
+    "name": "Puštění nohou a jejich vrácení"
+  },
+  "90044": {
+    "name": "Obcházení stupů nohama"
+  },
+  "90045": {
+    "name": "Bouldering se zátěží"
+  },
+  "90046": {
+    "name": "Objemový bouldering"
+  },
+  "90047": {
+    "name": "Vytrvalostní okruhy"
+  },
+  "90048": {
+    "name": "Okruhy na silovou vytrvalost"
+  },
+  "90049": {
+    "name": "Jo-jo na cestě"
+  },
+  "90050": {
+    "name": "Cesty 2x4"
+  },
+  "90051": {
+    "name": "Cesty 3x5"
+  },
+  "90052": {
+    "name": "Cesty 1x4"
+  },
+  "90053": {
+    "name": "Okruhy na campus boardu s nohama"
+  },
+  "90054": {
+    "name": "Rychlé campusování"
+  },
+  "90055": {
+    "name": "Maximální dosah na campus boardu"
+  },
+  "90056": {
+    "name": "Dyno"
+  },
+  "90057": {
+    "name": "Deadpoint"
+  },
+  "90058": {
+    "name": "Dvojitý dyno"
+  },
+  "90059": {
+    "name": "Dyno přes mezichyt"
+  },
+  "90060": {
+    "name": "Pogo dyno"
+  },
+  "90061": {
+    "name": "Dyno na maximální dosah"
   }
 }

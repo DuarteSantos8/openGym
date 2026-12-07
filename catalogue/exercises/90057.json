@@ -1,0 +1,25 @@
+{
+  "id": "90057",
+  "name": "deadpoint",
+  "bodyPart": "full body",
+  "equipment": "body weight",
+  "target": "lats",
+  "secondaryMuscles": [
+    "forearms",
+    "grip muscles",
+    "biceps",
+    "shoulders",
+    "core"
+  ],
+  "category": "plyometrics",
+  "description": "A one-handed dynamic move to a hold just beyond static reach, with your feet and lower hand staying on, timed so you grab the target at the top of the move when your body briefly stops rising. Repeated about 10 times per hand, it trains precise and efficient dynamic climbing.",
+  "instructions": [
+    "Pick a move on a vertical or slightly overhanging wall with good holds, where the target is just beyond your static reach.",
+    "Keep both feet on and sink low with your arms fairly straight.",
+    "Push with your legs and pull with your lower hand, bringing your hips in close to the wall as you rise.",
+    "Release your reaching hand and grab the hold at the highest point of the move, with your elbow slightly bent.",
+    "Keep your lower hand and feet on and hold the position without swinging off.",
+    "Repeat about 10 times per hand, resting between tries, and choose a worse target or worse start holds as it gets easy."
+  ],
+  "textSource": "opengym"
+}

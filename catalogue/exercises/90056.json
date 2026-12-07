@@ -1,0 +1,27 @@
+{
+  "id": "90056",
+  "name": "dyno",
+  "bodyPart": "full body",
+  "equipment": "body weight",
+  "target": "lats",
+  "secondaryMuscles": [
+    "quadriceps",
+    "glutes",
+    "forearms",
+    "grip muscles",
+    "shoulders",
+    "core"
+  ],
+  "category": "plyometrics",
+  "description": "A jump between holds in which at least three points leave the wall, usually both feet and the other hand, driven mainly by your legs. Practised as a few well rested attempts per move, it trains timing, coordination, power and committing to the catch.",
+  "instructions": [
+    "Choose a jump on the bouldering wall with a large target hold and a clear landing over pads.",
+    "Set your feet on good footholds and hang low on straight arms.",
+    "Sink into your legs, then drive up hard with your legs and hips while pulling with your arms to keep your body close to the wall.",
+    "Let go and reach for the target at the top of the jump, keeping your eyes on it.",
+    "Catch it with a slightly bent arm and tense your core to control the swing of your feet.",
+    "If you miss, let go and land on your feet on the pads with bent knees.",
+    "Rest fully between attempts and progress to smaller targets, longer jumps or cross-through moves."
+  ],
+  "textSource": "opengym"
+}

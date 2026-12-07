@@ -10846,19 +10846,19 @@
     "name": "Liegender einbeiniger umgekehrter Bizeps-Curl mit Handtuch"
   },
   "3832": {
-    "name": "Hang am Handboard mit Schräge"
+    "name": "Hang am Fingerboard mit Schräge"
   },
   "3833": {
-    "name": "Hang am Handboard mit offenem Griff"
+    "name": "Hang am Fingerboard mit offenem Griff"
   },
   "3834": {
-    "name": "Hang am Handboard mit Halbcrimp"
+    "name": "Hang am Fingerboard mit Halbcrimp"
   },
   "3835": {
-    "name": "Hang am Handboard mit 90 Grad Ellbogen"
+    "name": "Hang am Fingerboard mit 90 Grad Ellbogen"
   },
   "3836": {
-    "name": "Hang am Handboard mit 135 Grad Ellbogen"
+    "name": "Hang am Fingerboard mit 135 Grad Ellbogen"
   },
   "3838": {
     "name": "Crunch (auf der Bank)"
@@ -26645,5 +26645,188 @@
       "Halte oben kurz inne und senk die linke Ferse dann langsam wieder in die Ausgangsposition ab.",
       "Mach so viele Wiederholungen wie gewünscht und wechsle dann zum rechten Bein."
     ]
+  },
+  "90001": {
+    "name": "Hang am Fingerboard mit Vollcrimp"
+  },
+  "90002": {
+    "name": "Hang am Fingerboard mit Dreifinger-Drag"
+  },
+  "90003": {
+    "name": "Hang am Fingerboard im Zweifingerloch"
+  },
+  "90004": {
+    "name": "Einarmiger Hang am Fingerboard"
+  },
+  "90005": {
+    "name": "Hang am Fingerboard mit Pinch"
+  },
+  "90006": {
+    "name": "Pinch-Block heben"
+  },
+  "90007": {
+    "name": "Leistenblock heben"
+  },
+  "90008": {
+    "name": "Einarmiger Lock-off"
+  },
+  "90009": {
+    "name": "Frenchie-Klimmzug"
+  },
+  "90010": {
+    "name": "Einbeiniger Front Lever halten im Hang"
+  },
+  "90011": {
+    "name": "Klimmzug am Fingerboard"
+  },
+  "90012": {
+    "name": "Campusboard-Leiter"
+  },
+  "90013": {
+    "name": "Doppel-Dyno am Campusboard"
+  },
+  "90014": {
+    "name": "Sprungstart"
+  },
+  "90015": {
+    "name": "Bouldern"
+  },
+  "90016": {
+    "name": "Boardklettern"
+  },
+  "90017": {
+    "name": "4x4-Bouldern"
+  },
+  "90018": {
+    "name": "Kontinuierliches Klettern"
+  },
+  "90019": {
+    "name": "Routenklettern"
+  },
+  "90020": {
+    "name": "Klettern ohne Füße"
+  },
+  "90021": {
+    "name": "Sehnengleiten der Finger"
+  },
+  "90022": {
+    "name": "Ball zwischen den Fingern quetschen (Scherengriff)"
+  },
+  "90023": {
+    "name": "Maximalhänge am Fingerboard"
+  },
+  "90024": {
+    "name": "Hänge an der kleinsten Leiste am Fingerboard"
+  },
+  "90025": {
+    "name": "Lange Hänge am Fingerboard"
+  },
+  "90026": {
+    "name": "Repeaters am Fingerboard"
+  },
+  "90027": {
+    "name": "Intervallhänge am Fingerboard für Langzeitausdauer"
+  },
+  "90028": {
+    "name": "Intervallhänge am Fingerboard für Kurzzeitausdauer"
+  },
+  "90029": {
+    "name": "Kontrasthänge am Fingerboard"
+  },
+  "90030": {
+    "name": "Hang am Fingerboard im Einfingerloch"
+  },
+  "90031": {
+    "name": "Leistenzug am Kraftmesser"
+  },
+  "90032": {
+    "name": "Maximalhang-Test am Fingerboard"
+  },
+  "90033": {
+    "name": "Hängetest bis zum Versagen am Fingerboard"
+  },
+  "90034": {
+    "name": "Intervallhang-Test am Fingerboard"
+  },
+  "90035": {
+    "name": "Klimmzug-Maximaltest"
+  },
+  "90036": {
+    "name": "Explosiver Klimmzug"
+  },
+  "90037": {
+    "name": "Fingergleiten für die Lumbrikalmuskeln"
+  },
+  "90038": {
+    "name": "Limit-Bouldern"
+  },
+  "90039": {
+    "name": "Boulderpyramide"
+  },
+  "90040": {
+    "name": "Themenbouldern"
+  },
+  "90041": {
+    "name": "Körperspannungs-Bouldern"
+  },
+  "90042": {
+    "name": "Bouldern mit Blockieren"
+  },
+  "90043": {
+    "name": "Füße lösen und wieder setzen"
+  },
+  "90044": {
+    "name": "Tritt-Rundgang"
+  },
+  "90045": {
+    "name": "Bouldern mit Zusatzgewicht"
+  },
+  "90046": {
+    "name": "Volumenbouldern"
+  },
+  "90047": {
+    "name": "Ausdauerzirkel"
+  },
+  "90048": {
+    "name": "Kraftausdauerzirkel"
+  },
+  "90049": {
+    "name": "Jo-Jo-Routenrunden"
+  },
+  "90050": {
+    "name": "2x4-Routen"
+  },
+  "90051": {
+    "name": "3x5-Routen"
+  },
+  "90052": {
+    "name": "1x4-Routen"
+  },
+  "90053": {
+    "name": "Campusboard-Runden mit Füßen"
+  },
+  "90054": {
+    "name": "Schnelles Campusen"
+  },
+  "90055": {
+    "name": "Maximale Reichweite am Campusboard"
+  },
+  "90056": {
+    "name": "Dyno"
+  },
+  "90057": {
+    "name": "Deadpoint"
+  },
+  "90058": {
+    "name": "Doppel-Dyno"
+  },
+  "90059": {
+    "name": "Dyno über Zwischengriff"
+  },
+  "90060": {
+    "name": "Pogo-Dyno"
+  },
+  "90061": {
+    "name": "Dyno auf maximale Reichweite"
   }
 }

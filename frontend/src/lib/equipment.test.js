@@ -67,6 +67,10 @@ describe('bench and pull-up bar', () => {
     expect(accessoriesOf(ex('decline sit-up', 'body weight'))).toEqual(['bench', 'adjustable bench'])
     expect(accessoriesOf(ex('chin-up', 'body weight'))).toEqual(['pull-up bar'])
     expect(accessoriesOf(ex('hanging leg raise', 'body weight'))).toEqual(['pull-up bar'])
+    expect(accessoriesOf(ex('frenchie pull up', 'body weight'))).toEqual(['pull-up bar'])
+    expect(accessoriesOf(ex('hangboard pull up', 'body weight'))).toEqual([])
+    expect(accessoriesOf(ex('seated pull up between chairs', 'body weight'))).toEqual([])
+    expect(accessoriesOf(ex('suspension pull up', 'suspension trainer'))).toEqual([])
   })
 
   test('exercises that name neither need neither', () => {

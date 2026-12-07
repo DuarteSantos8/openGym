@@ -1,0 +1,25 @@
+{
+  "id": "90048",
+  "name": "power endurance circuits",
+  "bodyPart": "full body",
+  "equipment": "body weight",
+  "target": "forearms",
+  "secondaryMuscles": [
+    "grip muscles",
+    "lats",
+    "biceps",
+    "shoulders",
+    "core"
+  ],
+  "category": "calisthenics",
+  "description": "Hard circuits of about 25 to 60 moves, lasting roughly 90 seconds to 3 minutes, climbed to a heavy pump, for example 4 to 6 circuits with 3 to 5 minutes of rest. It trains you to keep pulling hard while pumped, and a circuit can copy the moves of a route you are working on.",
+  "instructions": [
+    "Warm up fully with easy climbing and a few harder moves.",
+    "Pick or set a circuit of 25 to 60 moves, or link two board problems, that you can just finish while very pumped.",
+    "Climb it without stopping, keeping your movement precise as the pump builds.",
+    "Rest 3 to 5 minutes, then repeat for 4 to 6 circuits in total.",
+    "For a harder version, do 2 to 4 very hard circuits with 10 minutes or more of rest.",
+    "End the set or session when you can no longer finish the circuit with good technique."
+  ],
+  "textSource": "opengym"
+}

@@ -1,0 +1,25 @@
+{
+  "id": "90040",
+  "name": "themed bouldering",
+  "bodyPart": "full body",
+  "equipment": "body weight",
+  "target": "forearms",
+  "secondaryMuscles": [
+    "grip muscles",
+    "lats",
+    "biceps",
+    "shoulders",
+    "core"
+  ],
+  "category": "calisthenics",
+  "description": "A session in which every problem uses one hold type or movement style, such as pinches, crimps, slopers, pockets, compression or wide and narrow moves. Around 15 attempts spread over about three problems of five or six moves, with full rest, focus the work on that grip or skill.",
+  "instructions": [
+    "Choose one theme for the session, for example pinches, slopers or compression.",
+    "Warm up on easy problems that already use that hold type.",
+    "Pick or set about three problems of five or six moves built around the theme, hard but within reach.",
+    "Make around 15 quality attempts in total, roughly five on each problem.",
+    "Rest at least 3 minutes between attempts.",
+    "Rotate the theme from session to session so your training covers a range of grips."
+  ],
+  "textSource": "opengym"
+}

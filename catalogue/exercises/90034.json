@@ -1,0 +1,24 @@
+{
+  "id": "90034",
+  "name": "hangboard intermittent hang test",
+  "bodyPart": "lower arms",
+  "equipment": "body weight",
+  "target": "forearms",
+  "secondaryMuscles": [
+    "grip muscles",
+    "hands",
+    "front delts"
+  ],
+  "category": "isometric",
+  "hold": true,
+  "description": "A finger endurance test on an edge you can hold for at least 15 seconds: 10 seconds on, 3 seconds off, repeated until you can no longer finish a hang. Scored as the number of full hangs or total time on, it measures how well your forearms recover in short breaks.",
+  "instructions": [
+    "Warm up well with easy climbing and a few short hangs on the test edge.",
+    "Pick an edge you can hold for at least 15 seconds and use the same edge and grip every time you test.",
+    "Set an interval timer to 10 seconds on and 3 seconds off.",
+    "Hang with straight arms and active shoulders for each 10 seconds, then let go and stand on a box or the floor for the 3 seconds.",
+    "Keep going until you cannot complete a full hang in the same grip.",
+    "Record the number of full hangs or the total time on the edge."
+  ],
+  "textSource": "opengym"
+}

@@ -11,6 +11,9 @@
   ],
   "category": "stretching",
   "hold": true,
+  "needs": [
+    "pull-up bar"
+  ],
   "description": "Hanging from a bar to stretch the lats and shoulders. It also decompresses the spine.",
   "instructions": [
     "Grab a pull-up bar with an overhand grip, hands shoulder width apart.",

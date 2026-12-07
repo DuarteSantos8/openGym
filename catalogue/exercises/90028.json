@@ -1,0 +1,24 @@
+{
+  "id": "90028",
+  "name": "hangboard short endurance repeaters",
+  "bodyPart": "lower arms",
+  "equipment": "body weight",
+  "target": "forearms",
+  "secondaryMuscles": [
+    "grip muscles",
+    "hands",
+    "front delts"
+  ],
+  "category": "isometric",
+  "hold": true,
+  "description": "Sets of six 7 second hangs with 3 second rests on a comfortable edge at about 70-80% of your maximum, with long rests between sets. Six hard sets, finishing close to failure at the end, train your forearms to keep pulling through a short, intense pump.",
+  "instructions": [
+    "Warm up well, then choose a comfortable edge and a load, added or taken off, that is about 70-80% of your maximum.",
+    "Hang for 7 seconds with straight arms and active shoulders, then rest for 3 seconds, and repeat this six times to make one set.",
+    "Rest for 3 minutes between sets.",
+    "Do six sets in total, aiming to reach failure only in the last set or two.",
+    "End the set as soon as your grip position collapses, and stop the session if your fingers hurt.",
+    "Adjust the load next session so the first sets stay clean and the last ones are a hard fight, and plan an easy day afterwards."
+  ],
+  "textSource": "opengym"
+}

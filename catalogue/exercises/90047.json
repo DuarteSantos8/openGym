@@ -1,0 +1,25 @@
+{
+  "id": "90047",
+  "name": "endurance circuits",
+  "bodyPart": "full body",
+  "equipment": "body weight",
+  "target": "forearms",
+  "secondaryMuscles": [
+    "grip muscles",
+    "lats",
+    "biceps",
+    "shoulders",
+    "core"
+  ],
+  "category": "calisthenics",
+  "description": "Long circuits on the bouldering wall or a board, each lasting about 4 to 10 minutes at a light to moderate pump, with 2 to 3 minutes of rest between them. It builds aerobic endurance in the forearms, and you progress by adding circuits or time per circuit.",
+  "instructions": [
+    "Warm up on easy climbing first.",
+    "Set or choose a circuit that keeps you on the wall for 4 to 10 minutes, mixing easier and slightly harder sections.",
+    "Climb it at a steady pace, trying to keep the pump light so it comes and goes.",
+    "Shake out on the easier holds and keep your breathing calm.",
+    "Rest 2 to 3 minutes, then climb the next circuit, starting with two circuits per session.",
+    "Add a circuit or a little more time per circuit once the session feels comfortable."
+  ],
+  "textSource": "opengym"
+}

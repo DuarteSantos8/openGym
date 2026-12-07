@@ -1,0 +1,25 @@
+{
+  "id": "90039",
+  "name": "bouldering pyramid",
+  "bodyPart": "full body",
+  "equipment": "body weight",
+  "target": "forearms",
+  "secondaryMuscles": [
+    "grip muscles",
+    "lats",
+    "biceps",
+    "shoulders",
+    "core"
+  ],
+  "category": "calisthenics",
+  "description": "A session where you pick problems by grade in a pyramid, for example three easier ones, two a grade harder, one at the top grade and then back down. The top grade sits one or two grades below your best, each problem gets at most two attempts, and the format builds strength with more volume than pure limit bouldering.",
+  "instructions": [
+    "Warm up well on easy problems.",
+    "Plan your pyramid, such as three problems at the base grade, two one grade up and one at the top grade.",
+    "Set the top grade one or two grades below the hardest problem you have climbed.",
+    "Work up the pyramid, giving each problem at most two attempts.",
+    "Rest at least 3 minutes between attempts.",
+    "Come back down the pyramid the same way while your movement stays precise."
+  ],
+  "textSource": "opengym"
+}

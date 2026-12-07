@@ -1,0 +1,26 @@
+{
+  "id": "90042",
+  "name": "lock off bouldering",
+  "bodyPart": "full body",
+  "equipment": "body weight",
+  "target": "lats",
+  "secondaryMuscles": [
+    "biceps",
+    "forearms",
+    "grip muscles",
+    "shoulders",
+    "core"
+  ],
+  "category": "calisthenics",
+  "description": "Bouldering on steep problems with good holds where you freeze in a lock-off for 2-3 seconds before each catch, or pull through slowly without matching. Done as 10-15 tries of 4-8 moves with 3 minutes or more of rest, it builds lock-off strength and control.",
+  "instructions": [
+    "Warm up fully, then choose a steep problem of 4-8 moves on good holds, well below your limit.",
+    "Pull in and hold the lock-off with your elbow bent and shoulder set, keeping your reaching hand just short of the next hold for 2-3 seconds, then take it.",
+    "Keep your hips close to the wall and your feet pressing so the lock-off stays steady.",
+    "For a harder version, move slowly and take each new hold past the other hand instead of matching.",
+    "Climb down or drop onto the pads, landing with bent knees.",
+    "Rest at least 3 minutes between tries and aim for 10-15 tries in the session.",
+    "Stop when you can no longer hold the pause in control."
+  ],
+  "textSource": "opengym"
+}

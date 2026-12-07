@@ -1,0 +1,25 @@
+{
+  "id": "90055",
+  "name": "campus max reach",
+  "bodyPart": "back",
+  "equipment": "body weight",
+  "target": "lats",
+  "secondaryMuscles": [
+    "forearms",
+    "grip muscles",
+    "biceps",
+    "shoulders",
+    "core"
+  ],
+  "category": "plyometrics",
+  "description": "A single explosive footless move from the lowest campus rung, reaching as high as you can with one hand or with both. Done as about 3 attempts per arm with about 2 minutes rest, it builds maximal pulling power and contact strength.",
+  "instructions": [
+    "Campus only when you are an experienced climber, fresh and fully warmed up.",
+    "Hang from the lowest rung with your feet off the wall and your arms slightly bent.",
+    "Pull hard and fast, then reach one hand as high up the board as you can.",
+    "Catch or slap the highest rung you reach, note which one, then let go in control onto a padded floor.",
+    "For the two-handed version, release both hands together and catch as high as you can.",
+    "Do about 3 attempts per arm, resting about 2 minutes between them."
+  ],
+  "textSource": "opengym"
+}

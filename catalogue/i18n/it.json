@@ -24013,8 +24013,8 @@
     ]
   },
   "3832": {
-    "name": "sospensione su handboard inclinata",
-    "description": "Una sospensione da una presa inclinata su una tavola da arrampicata. Sviluppa la forza di dita e avambracci per l'arrampicata.",
+    "name": "sospensione al trave su svaso",
+    "description": "Una sospensione da uno svaso del trave. Sviluppa la forza di dita e avambracci per l'arrampicata.",
     "instructions": [
       "Afferra la presa inclinata con le mani aperte.",
       "Stacca i piedi da terra e resta sospeso con le braccia distese.",
@@ -24024,8 +24024,8 @@
     ]
   },
   "3833": {
-    "name": "sospensione su handboard a mano aperta",
-    "description": "Una sospensione da una tavola da arrampicata con presa a mano aperta. Sviluppa la forza delle dita sottoponendo le articolazioni a meno stress.",
+    "name": "sospensione al trave a mano aperta",
+    "description": "Una sospensione dal trave con presa a mano aperta. Sviluppa la forza delle dita sottoponendo le articolazioni a meno stress.",
     "instructions": [
       "Afferra il bordo con le dita distese e leggermente incurvate.",
       "Stacca i piedi da terra e resta sospeso con le braccia distese.",
@@ -24035,8 +24035,8 @@
     ]
   },
   "3834": {
-    "name": "sospensione su handboard a mezza chiusura",
-    "description": "Una sospensione da una tavola da arrampicata con presa a mezza chiusura. Sviluppa la forza delle dita per l'arrampicata.",
+    "name": "sospensione al trave a mezza chiusura",
+    "description": "Una sospensione dal trave con presa a mezza chiusura. Sviluppa la forza delle dita per l'arrampicata.",
     "instructions": [
       "Appoggia le dita sul bordo con le nocche piegate a circa 90 gradi.",
       "Stacca i piedi da terra e resta sospeso con le braccia distese.",
@@ -24046,8 +24046,8 @@
     ]
   },
   "3835": {
-    "name": "sospensione su handboard con gomito a 90 gradi",
-    "description": "Una tenuta su tavola da arrampicata con i gomiti piegati a 90 gradi. Sviluppa la forza di tirata e della presa.",
+    "name": "sospensione al trave con gomito a 90 gradi",
+    "description": "Una tenuta al trave con i gomiti piegati a 90 gradi. Sviluppa la forza di tirata e della presa.",
     "instructions": [
       "Afferra la presa e tirati verso l'alto finché i gomiti non formano un angolo di 90 gradi.",
       "Tieni le spalle indietro e l'addome contratto.",
@@ -24057,8 +24057,8 @@
     ]
   },
   "3836": {
-    "name": "sospensione su handboard con gomito a 135 gradi",
-    "description": "Una tenuta su tavola da arrampicata con i gomiti piegati a circa 135 gradi. Sviluppa forza della presa e di tirata in una posizione parzialmente raccolta.",
+    "name": "sospensione al trave con gomito a 135 gradi",
+    "description": "Una tenuta al trave con i gomiti piegati a circa 135 gradi. Sviluppa forza della presa e di tirata in una posizione parzialmente raccolta.",
     "instructions": [
       "Afferra la presa e tirati leggermente verso l'alto, piegando i gomiti a circa 135 gradi.",
       "Tieni le spalle indietro e l'addome contratto.",
@@ -64402,5 +64402,744 @@
       "Ripeti per il numero di ripetizioni desiderato, quindi passa alla gamba destra."
     ],
     "description": "Un sollevamento del polpaccio su una gamba con fascia elastica attorno al piede. Allena i polpacci."
+  },
+  "90001": {
+    "name": "sospensione al trave a chiusura completa",
+    "description": "Una sospensione al trave in chiusura completa, con le nocche centrali delle dita molto piegate e il pollice premuto sopra l'indice. Allena la presa più forte sulle tacche piccole, che è anche quella che carica di più le dita, quindi va costruita nell'arco di diverse settimane.",
+    "instructions": [
+      "Scegli un bordo solido, dritto o leggermente positivo, che riesci a tenere bene.",
+      "Appoggia i polpastrelli sul bordo, piega le nocche centrali verso l'alto e premi il pollice sopra l'indice.",
+      "Se la presa è nuova per te, tieni i piedi a terra o usa una carrucola per scaricare parte del peso.",
+      "Stacca i piedi e resta sospeso con le braccia distese e le spalle attive per 5-10 secondi.",
+      "Interrompi la sospensione appena le dita iniziano ad aprirsi.",
+      "Riposa completamente tra una sospensione e l'altra."
+    ]
+  },
+  "90002": {
+    "name": "sospensione al trave a tre dita distese",
+    "description": "Una sospensione al trave con tre dita in posizione aperta e distesa, appoggiate sopra il bordo invece che chiuse in tacca. Sviluppa la presa passiva usata sugli svasi e sulle prese arrotondate.",
+    "instructions": [
+      "Appoggia indice, medio e anulare sul bordo e lascia libero il mignolo.",
+      "Tieni basse le nocche centrali e lascia i polpastrelli adagiati sul bordo invece di chiuderli in tacca.",
+      "Stacca i piedi e resta sospeso con le braccia distese e le spalle attive.",
+      "Mantieni la posizione per 5-10 secondi senza far chiudere le dita.",
+      "Scendi con controllo e riposa completamente prima della sospensione successiva."
+    ]
+  },
+  "90003": {
+    "name": "sospensione al trave in buco a due dita",
+    "description": "Una sospensione con due dita in un buco del trave. Sviluppa la forza per i buchi e carica molto ogni singolo dito, quindi va aumentata molto gradualmente.",
+    "instructions": [
+      "Inizia con un buco profondo e un carico più leggero di quello che usi a quattro dita.",
+      "Inserisci due dita nel buco, di solito indice e medio oppure medio e anulare.",
+      "Scarica parte del peso con i piedi o una carrucola finché la sospensione è controllata.",
+      "Resta sospeso con le braccia distese e le spalle attive per 5-10 secondi.",
+      "Fermati subito se senti un dolore acuto a un dito.",
+      "Riposa completamente, poi ripeti o cambia coppia di dita."
+    ]
+  },
+  "90004": {
+    "name": "sospensione al trave a un braccio",
+    "description": "Una sospensione da un bordo del trave con una mano sola, che allena la forza delle dita un lato alla volta. È un'opzione avanzata, adatta a chi riesce già a tenere un bloccaggio a un braccio su una presa grande per tutta la durata della sospensione.",
+    "instructions": [
+      "Afferra il bordo con una mano usando la presa che vuoi allenare.",
+      "Se serve, scarica parte del peso con l'altra mano su un anello di fettuccia o con una carrucola.",
+      "Solleva i piedi e resta sospeso con il gomito leggermente piegato e la spalla abbassata e attiva.",
+      "Tieni ferme le anche e non lasciare che il corpo ruoti.",
+      "Mantieni la posizione per 5-10 secondi, poi scendi con controllo.",
+      "Cambia mano e riposa più a lungo che dopo una sospensione a due braccia."
+    ]
+  },
+  "90005": {
+    "name": "sospensione al trave a pinza",
+    "description": "Una sospensione da una presa a pinza sul trave, stretta tra pollice e dita. Sviluppa la forza della pinza e del pollice per l'arrampicata.",
+    "instructions": [
+      "Scegli una presa a pinza sul trave con i lati verticali.",
+      "Metti il pollice su un lato e le dita sull'altro, poi stringi.",
+      "Stacca i piedi e resta sospeso con le braccia distese e le spalle attive.",
+      "Mantieni per 5-10 secondi senza far scivolare il pollice.",
+      "Torna a terra e riposa completamente tra una sospensione e l'altra."
+    ]
+  },
+  "90006": {
+    "name": "sollevamento con blocco a pinza",
+    "description": "Sollevi con una mano un blocco carico, stringendolo tra pollice e dita. Allena la forza della pinza con un carico semplice da seguire e da aumentare.",
+    "instructions": [
+      "Scegli una larghezza del blocco adatta alla pinza che vuoi allenare e caricalo.",
+      "Appoggialo a terra o su un rialzo basso accanto a te.",
+      "Piega ginocchia e anche, tieni la schiena dritta e afferra il blocco con il pollice su un lato e le dita sull'altro.",
+      "Alzati con il braccio disteso, sollevando lentamente in modo che il blocco resti in piano.",
+      "Fai una breve pausa in alto.",
+      "Riabbassalo lentamente con controllo, poi cambia mano dopo la serie."
+    ]
+  },
+  "90007": {
+    "name": "sollevamento con blocco a tacca",
+    "description": "Sollevi da terra un peso con una mano su un piccolo blocco a tacca, invece di appenderti a una tavola. Sviluppa la forza delle dita con un carico che puoi regolare a piccoli passi.",
+    "instructions": [
+      "Aggancia un peso a un blocco con una tacca di 15-20 mm.",
+      "Piega ginocchia e anche, tieni la schiena dritta e appoggia le dita sulla tacca, di solito a mezza chiusura.",
+      "Tieni il braccio disteso e la spalla abbassata.",
+      "Alzati per sollevare il peso appena da terra.",
+      "Mantieni per il tempo stabilito, poi riabbassalo con controllo.",
+      "Riposa, poi ripeti con l'altra mano."
+    ]
+  },
+  "90008": {
+    "name": "bloccaggio a un braccio",
+    "description": "Una tenuta a un braccio alla sbarra con il gomito fermo a un angolo scelto, per esempio tutto piegato, a 90 gradi o a 120 gradi. Sviluppa la forza di trazione a un braccio che serve per restare in posizione mentre l'altra mano si allunga.",
+    "instructions": [
+      "Afferra la sbarra con entrambe le mani, usando un elastico o una carrucola per alleggerirti se serve.",
+      "Tira finché il gomito del braccio che lavora arriva all'angolo che vuoi.",
+      "Lascia la presa con l'altra mano e tieni la spalla che lavora abbassata.",
+      "Resta fermo per il tempo stabilito senza far ruotare il corpo.",
+      "Rimetti la mano libera sulla sbarra e scendi con controllo.",
+      "Riposa, poi cambia braccio."
+    ]
+  },
+  "90009": {
+    "name": "trazioni frenchie",
+    "description": "Una serie di trazioni con una pausa a tre angoli del gomito, un angolo per ripetizione. Sviluppa la forza per tenere il braccio piegato in ogni punto della trazione, utile in arrampicata per bloccare e allungarsi.",
+    "instructions": [
+      "Appenditi alla sbarra per trazioni con le mani a circa la larghezza delle spalle e le braccia distese.",
+      "Tirati su finché il mento supera la sbarra e mantieni la posizione in alto per 3-5 secondi, poi scendi a braccia distese.",
+      "Tirati su di nuovo, scendi finché i gomiti sono piegati a 90 gradi e mantieni per 3-5 secondi, poi scendi a braccia distese.",
+      "Tirati su di nuovo, scendi finché i gomiti sono solo in parte piegati, a circa 120 gradi, e mantieni per 3-5 secondi.",
+      "Scendi con controllo fino a braccia distese. Queste tre trazioni formano un ciclo.",
+      "Tieni le spalle basse ed evita di dondolare tra una tenuta e l'altra."
+    ]
+  },
+  "90010": {
+    "name": "tenuta del front lever a una gamba da appeso",
+    "description": "Una tenuta del front lever sotto la sbarra con una gamba distesa e l'altro ginocchio raccolto. Si colloca tra il raccolto avanzato e il front lever completo e allena dorsali e muscoli del tronco.",
+    "instructions": [
+      "Appenditi alla sbarra per trazioni con le braccia distese e una presa prona alla larghezza delle spalle.",
+      "Abbassa le scapole e solleva il corpo fino all'orizzontale in posizione raccolta.",
+      "Distendi una gamba in linea con il corpo e tieni l'altro ginocchio raccolto.",
+      "Tieni le anche alla stessa altezza delle spalle e la schiena piatta.",
+      "Mantieni la posizione per 5-10 secondi.",
+      "Abbassati lentamente e usa l'altra gamba nella serie successiva."
+    ]
+  },
+  "90011": {
+    "name": "trazioni al trave",
+    "description": "Una trazione eseguita dalle prese di un trave invece che da una sbarra. Allena le dita e i muscoli della trazione a lavorare insieme, come succede in parete.",
+    "instructions": [
+      "Scegli prese da cui riesci ad appenderti comodamente, come tacche grandi o maniglie per iniziare.",
+      "Afferra le prese con entrambe le mani nella presa che vuoi allenare, come mano aperta o mezza chiusura.",
+      "Appenditi con le braccia distese e le spalle attive.",
+      "Tirati su finché il mento arriva al bordo inferiore del trave, mantenendo la presa stabile.",
+      "Scendi con controllo fino a braccia distese.",
+      "Termina la serie se la presa scivola o cambia forma.",
+      "Passa a prese più piccole o a una presa più difficile solo quando le ripetizioni diventano facili."
+    ]
+  },
+  "90012": {
+    "name": "scala al campus board",
+    "description": "Salire su un campus board alternando le mani senza i piedi, afferrando ogni listello quando il gomito è ancora piegato. Sviluppa la potenza esplosiva nella trazione e la forza delle dita per agganciare prese piccole.",
+    "instructions": [
+      "Fai campus solo se sei uno scalatore esperto, riposato e ben riscaldato con arrampicata facile e sospensioni.",
+      "Appenditi al listello più basso con entrambe le mani a mezza chiusura e i piedi staccati dalla parete.",
+      "Tira con decisione e porta una mano a un listello più alto, per esempio il 3.",
+      "Afferra il listello con il gomito ancora piegato e tieni la presa salda.",
+      "Tira di nuovo e porta l'altra mano oltre, a un listello più alto, per esempio il 5, e continua fino in cima.",
+      "Lasciati andare con controllo e atterra in piedi su un pavimento imbottito.",
+      "Rendilo più facile con i piedi sugli appoggi o con distanze più corte, e più difficile con distanze più grandi come 1-4-7."
+    ]
+  },
+  "90013": {
+    "name": "doppio lancio al campus board",
+    "description": "Un movimento al campus board in cui entrambe le mani lasciano un listello insieme e afferrano un altro listello nello stesso momento. È un lavoro avanzato per la potenza esplosiva di trazione e per stringere con forza il listello nel momento in cui lo afferri.",
+    "instructions": [
+      "Appenditi a un listello basso con entrambe le mani nella stessa presa e le braccia leggermente piegate.",
+      "Scendi un poco per caricare le braccia, poi tira con forza e lascia la presa con entrambe le mani insieme.",
+      "Afferra il listello successivo con entrambe le mani nello stesso momento.",
+      "Assorbi la presa con le braccia piegate e le spalle attive.",
+      "Sali o scendi di un listello alla volta, controllando ogni presa.",
+      "Chiudi la serie quando una presa diventa imprecisa e riposa completamente tra le serie."
+    ]
+  },
+  "90014": {
+    "name": "partenza saltata",
+    "description": "Un salto da terra per afferrare una presa piccola o un listello del campus e tenerla ferma. Allena le dita a stringere con forza nell'istante in cui toccano la presa.",
+    "instructions": [
+      "Scegli una presa piccola o un listello che raggiungi appena con un salto.",
+      "Mettiti sotto con i piedi a terra, tenendo se vuoi una presa di partenza con una mano.",
+      "Piega le ginocchia e salta, afferrando la presa con la mano libera o con entrambe le mani.",
+      "Tieni la presa ferma per 2-3 secondi con le spalle attive.",
+      "Lascia la presa e atterra su un pavimento imbottito con le ginocchia piegate.",
+      "Riposa completamente tra i tentativi e fermati quando le prese diventano più deboli."
+    ]
+  },
+  "90015": {
+    "name": "boulder",
+    "description": "Arrampicata su passaggi brevi vicino al suolo, sopra i crash pad e senza corda. Allena la forza delle dita, la potenza e la tecnica di movimento, dai tentativi al limite alle sessioni di volume.",
+    "instructions": [
+      "Riscaldati su passaggi facili e aumenta la difficoltà gradualmente.",
+      "Scegli passaggi adatti all'obiettivo della sessione, come tentativi duri, volume o un tema tecnico.",
+      "Appoggia i piedi con precisione e tieni le braccia il più distese possibile.",
+      "Scendi arrampicando o lasciati cadere sui materassi, atterrando sui piedi con le ginocchia piegate.",
+      "Riposa abbastanza tra i tentativi duri per affrontarli ogni volta freschi.",
+      "Fermati prima che la stanchezza renda i tuoi movimenti imprecisi."
+    ]
+  },
+  "90016": {
+    "name": "arrampicata sulla board",
+    "description": "Boulder su una board di allenamento strapiombante e standardizzata, con una disposizione fissa delle prese e passaggi definiti. Sviluppa la forza delle dita, la tensione del corpo e la potenza sui movimenti duri.",
+    "instructions": [
+      "Riscaldati bene su terreno più facile prima di salire sulla board.",
+      "Inizia con alcuni passaggi facili sulla board per abituarti all'inclinazione.",
+      "Scegli passaggi adatti all'obiettivo della sessione, dai singoli movimenti duri ai circuiti concatenati.",
+      "Spingi i piedi sugli appoggi per mantenere la tensione del corpo.",
+      "Riposa completamente tra i tentativi duri.",
+      "Chiudi la sessione quando la forza delle dita o di trazione cala chiaramente."
+    ]
+  },
+  "90017": {
+    "name": "boulder 4x4",
+    "description": "Un blocco di resistenza alla potenza sul muro boulder: quattro blocchi, ciascuno salito quattro volte di fila quasi senza pausa tra un giro e l'altro. Allena a continuare a tirare forte anche con gli avambracci gonfi.",
+    "instructions": [
+      "Scaldati bene, poi scegli quattro blocchi di 8-12 movimenti, ben alla tua portata e senza un passaggio chiave duro.",
+      "Sali il primo blocco, scendi e riparti subito.",
+      "Fai quattro giri di quel blocco di fila. Questa è una serie.",
+      "Riposa circa 3 minuti, poi fai lo stesso con il blocco successivo.",
+      "Termina quando tutti e quattro i blocchi hanno avuto i loro quattro giri.",
+      "Interrompi prima la serie se la tecnica cede e scegli blocchi più facili la volta successiva."
+    ]
+  },
+  "90018": {
+    "name": "arrampicata continua",
+    "description": "Arrampicata o traverso facile senza fermarsi per 10-20 minuti o più. Sviluppa la resistenza aerobica degli avambracci e offre molta pratica di movimento rilassato.",
+    "instructions": [
+      "Scegli un terreno ben al di sotto del tuo limite, come un lungo traverso o vie facili.",
+      "Inizia ad arrampicare e continua a muoverti senza scendere dalla parete.",
+      "Mantieni uno sforzo abbastanza basso da poter parlare mentre arrampichi, con solo una leggera ghisa.",
+      "Scuoti le braccia sulle prese buone e respira con regolarità.",
+      "Continua per 10-20 minuti o più.",
+      "Rallenta o passa a prese più grandi se la ghisa inizia a salire."
+    ]
+  },
+  "90019": {
+    "name": "arrampicata su via",
+    "description": "Arrampicata su vie con la corda, da primo o in moulinette. Fatta a giri o a serie di vie, sviluppa la resistenza per muoversi in modo efficiente per molti movimenti.",
+    "instructions": [
+      "Controlla nodi, imbrago e assicurazione con il tuo compagno prima di ogni salita.",
+      "Scegli una via adatta all'obiettivo della seduta.",
+      "Arrampica con un ritmo costante, rinvia con calma e scuoti le braccia sulle prese buone.",
+      "Fatti calare e riposa, oppure risali subito la via per un altro giro.",
+      "Ripeti per il numero di vie o serie previsto.",
+      "Annota il grado e quanto ti si sono gonfiati gli avambracci."
+    ]
+  },
+  "90020": {
+    "name": "arrampicata senza piedi",
+    "description": "Brevi blocchi su una parete strapiombante usando solo le mani. Sviluppa la potenza di trazione della parte superiore del corpo, la forza nel bloccaggio e la tensione del core per l'arrampicata in strapiombo.",
+    "instructions": [
+      "Scaldati completamente e riserva questo esercizio a quando riesci a fare circa 10 trazioni.",
+      "Usa una parete strapiombante di almeno 20 gradi e scegli prese grandi.",
+      "Parti appeso con le braccia piegate e tieni il core contratto per controllare l'oscillazione.",
+      "Inizia con blocchi di 3 o 4 movimenti di mano e allungali gradualmente nel corso di qualche settimana, fino a circa 8.",
+      "Raggiungi ogni nuova presa con il gomito già piegato, così da non cadere mai a braccia tese oscillando.",
+      "Recupera completamente tra un blocco e l'altro e smetti quando i movimenti sono ancora precisi."
+    ]
+  },
+  "90021": {
+    "name": "scivolamento dei tendini delle dita",
+    "description": "Un esercizio lento per la mano che porta le dita da distese a uncino, a pugno chiuso e a tavolo piatto. Mantiene i tendini delle dita scorrevoli ed è adatto a chi arrampica come routine leggera quotidiana o nei giorni di riposo.",
+    "instructions": [
+      "Tieni una mano davanti a te con le dita distese e unite.",
+      "Piega solo le articolazioni centrali e quelle delle punte formando un uncino, con le nocche alla base delle dita dritte.",
+      "Continua a chiudere fino a un pugno completo, con il pollice appoggiato all'esterno.",
+      "Torna a dita distese, poi piega solo le nocche alla base così che le dita restino piatte come un tavolo.",
+      "Torna a dita distese e ripeti la sequenza 5-10 volte.",
+      "Muoviti lentamente, resta in un'ampiezza comoda, poi cambia mano."
+    ]
+  },
+  "90022": {
+    "name": "stretta a forbice della pallina tra le dita",
+    "description": "Metti una pallina morbida tra due dita vicine e la stringi avvicinando le dita lateralmente. Rinforza i piccoli muscoli tra le dita che aiutano a tenere la mano stabile sulle prese.",
+    "instructions": [
+      "Metti una pallina morbida, di gommapiuma o spugna, tra due dita vicine.",
+      "Tieni entrambe le dita distese e il polso rilassato.",
+      "Avvicina le dita lateralmente per stringere la pallina, come una forbice che si chiude.",
+      "Mantieni la stretta per un secondo, poi rilassa senza far cadere la pallina.",
+      "Esegui 15-20 ripetizioni, poi sposta la pallina sulla coppia di dita successiva.",
+      "Cambia mano e scegli una pallina più dura quando le ripetizioni diventano facili."
+    ]
+  },
+  "90023": {
+    "name": "sospensioni massimali al trave",
+    "description": "Sospensioni brevi di circa 10 secondi con un carico che potresti tenere solo un paio di secondi in più, 3-5 per presa con 2-3 minuti di recupero. Aggiungere peso nel corso delle settimane sviluppa la forza massima delle dita.",
+    "instructions": [
+      "Riscaldati bene con arrampicata facile e qualche sospensione più leggera fino al carico di lavoro.",
+      "Scegli una presa e una tacca, poi imposta un carico che potresti tenere per circa 13 secondi, aggiungendo peso con un imbrago o togliendone con una carrucola.",
+      "Stacca i piedi e resta appeso per circa 10 secondi a braccia tese, spalle attive e presa stabile.",
+      "Scendi prima che la presa cambi forma o scivoli.",
+      "Recupera 2-3 minuti e ripeti per 3-5 sospensioni, poi passa alla presa successiva.",
+      "Aggiungi un po' di peso quando tutte le sospensioni della seduta risultano solide."
+    ]
+  },
+  "90024": {
+    "name": "sospensioni su tacca minima al trave",
+    "description": "Sospensioni a corpo libero di circa 10 secondi sulla tacca più piccola che riesci a tenere per circa 13 secondi, 4-5 ripetizioni con 3 minuti di recupero. Si progredisce passando a una tacca più piccola invece di aggiungere peso, per allenare la forza delle dita sulle prese piccole.",
+    "instructions": [
+      "Riscaldati a fondo con arrampicata facile e qualche sospensione su tacche più grandi.",
+      "Trova la tacca più piccola che riesci a tenere per circa 13 secondi con il solo peso del corpo.",
+      "Resta appeso per circa 10 secondi a braccia tese, spalle attive e presa stabile.",
+      "Scendi con controllo, poi recupera circa 3 minuti.",
+      "Fai 4-5 sospensioni in totale.",
+      "Passa a una tacca più piccola quando riesci a tenere quella attuale per più di 13 secondi."
+    ]
+  },
+  "90025": {
+    "name": "sospensioni lunghe al trave",
+    "description": "Sospensioni singole di circa 30-45 secondi, con un carico tale che ognuna finisca vicino al cedimento, 3-6 ripetizioni con 2-5 minuti di recupero. Il carico lungo e costante sviluppa la forza di contatto e abitua le dita a tenere una tacca sotto tensione.",
+    "instructions": [
+      "Riscaldati con arrampicata facile e qualche sospensione breve.",
+      "Scegli una tacca comoda, di solito da 20 mm o più, e un carico che riesci a tenere per 30-45 secondi ma non molto di più, togliendo peso con i piedi o una carrucola se serve.",
+      "Resta appeso a braccia tese e spalle attive, mantenendo la stessa presa dall'inizio alla fine.",
+      "Scendi quando raggiungi il tempo stabilito o la presa inizia ad aprirsi.",
+      "Recupera 2-5 minuti e ripeti per 3-6 sospensioni.",
+      "Se sei alle prime armi, inizia da una sbarra o da una presa grande prima di passare a tacche più piccole."
+    ]
+  },
+  "90026": {
+    "name": "sospensioni intermittenti al trave",
+    "description": "Serie di sospensioni brevi con recuperi brevi, per esempio 7 secondi appeso e 3 di pausa per 6 volte, oppure 10 secondi e 5 di pausa per 4 volte, con un carico tale che l'ultima sospensione di ogni serie sia vicina al cedimento. Fai 1-3 serie per presa con 3-5 minuti di recupero per sviluppare la forza e la forza resistente delle dita.",
+    "instructions": [
+      "Riscaldati con arrampicata facile e qualche sospensione breve.",
+      "Scegli una presa, una tacca e un ritmo, per esempio 7 secondi appeso e 3 di pausa, e imposta un timer.",
+      "Resta appeso per il tempo di lavoro a braccia tese e spalle attive, poi scarica il peso per il tempo di pausa.",
+      "Continua per 6 sospensioni con 7 secondi appeso e 3 di pausa, oppure 4 con 10 secondi appeso e 5 di pausa, con un carico che renda l'ultima dura ma pulita.",
+      "Recupera 3-5 minuti, poi ripeti per 1-3 serie per presa.",
+      "Interrompi la serie prima se la presa inizia ad aprirsi o le spalle cedono."
+    ]
+  },
+  "90027": {
+    "name": "sospensioni intermittenti al trave per resistenza lunga",
+    "description": "Lunghe serie di sospensioni facili da 7 secondi con 3 secondi di pausa su una presa comoda, con una carrucola o i piedi che tolgono gran parte del peso, così lavori a circa un terzo del tuo massimo. Svolte in tre blocchi da dieci serie brevi, sviluppano la resistenza degli avambracci che ti permette di scalare più a lungo senza ghisarti.",
+    "instructions": [
+      "Scegli una presa comoda e positiva e prepara una carrucola o tieni i piedi su un rialzo, così sostieni solo il 30-40% circa del tuo carico massimo.",
+      "Resta appeso 7 secondi con le braccia tese e le spalle attive, poi riposa 3 secondi, e ripeti sei volte per completare una serie.",
+      "Riposa 1 minuto e fai la serie successiva, fino a completare 10 serie.",
+      "Tieni lo sforzo basso: gli avambracci devono sentire al massimo una leggera ghisa e non devi mai cedere durante una sospensione.",
+      "Riposa circa 10 minuti, poi ripeti il blocco, per tre blocchi in totale.",
+      "Aumenta il carico solo a piccoli passi, togliendo meno peso, quando ogni serie ti risulta facile."
+    ]
+  },
+  "90028": {
+    "name": "sospensioni intermittenti al trave per resistenza breve",
+    "description": "Serie di sei sospensioni da 7 secondi con 3 secondi di pausa su una presa comoda, a circa il 70-80% del tuo massimo, con lunghi recuperi tra le serie. Sei serie dure, che finiscono vicino al cedimento, allenano gli avambracci a continuare a tirare in una ghisa breve e intensa.",
+    "instructions": [
+      "Scaldati bene, poi scegli una presa comoda e un carico, aggiunto o tolto, pari a circa il 70-80% del tuo massimo.",
+      "Resta appeso 7 secondi con le braccia tese e le spalle attive, poi riposa 3 secondi, e ripeti sei volte per completare una serie.",
+      "Riposa 3 minuti tra una serie e l'altra.",
+      "Fai sei serie in totale, cercando di arrivare al cedimento solo nelle ultime una o due.",
+      "Chiudi la serie appena la posizione delle dita cede, e interrompi la seduta se le dita ti fanno male.",
+      "Regola il carico nella seduta successiva in modo che le prime serie restino pulite e le ultime siano una vera lotta, e prevedi una giornata leggera il giorno dopo."
+    ]
+  },
+  "90029": {
+    "name": "sospensioni a contrasto al trave",
+    "description": "Una sospensione breve e pesante con zavorra, seguita subito da alcune sospensioni rapide ed esplosive sulla stessa presa a corpo libero. Limitate a poche serie di qualità con recupero completo, collegano la forza massima delle dita alla velocità con cui afferri una presa.",
+    "instructions": [
+      "Usala solo se ti alleni già con sospensioni zavorrate, e scaldati a fondo con sospensioni più facili prima di aggiungere peso.",
+      "Resta appeso circa 5-10 secondi con la zavorra su una presa solida, con le braccia tese e le spalle attive.",
+      "Togli subito la zavorra e torna sulla stessa presa.",
+      "Fai alcune sospensioni esplosive: con i piedi a terra, carica la presa in fretta ma con controllo, tieni per un attimo, poi scendi.",
+      "Chiudi la serie appena cala la velocità o le dita si spostano sulla presa, e interrompi la seduta se le dita ti fanno male.",
+      "Riposa completamente, qualche minuto, prima della serie successiva."
+    ]
+  },
+  "90030": {
+    "name": "sospensione al trave in buco a un dito",
+    "description": "Una sospensione con un solo dito in un buco monodito, il carico più concentrato che un dito possa sostenere sul trave. Riservala a quando tieni con facilità i buchi a due dita e le tue vie obiettivo hanno dei monodito, e all'inizio tieni il carico leggero e le sospensioni brevi.",
+    "instructions": [
+      "Provala solo quando tieni con facilità i buchi a due dita.",
+      "Scegli un buco profondo e arrotondato e inserisci il medio o l'anulare fin dove entra comodamente.",
+      "Tieni i piedi a terra o usa una carrucola, così sul dito passa solo una parte del tuo peso.",
+      "Resta appeso brevemente con il braccio teso e la spalla attiva, tenendo il dito in posizione aperta o a mezza chiusura.",
+      "Scendi subito se senti un dolore acuto o se il dito scivola nel buco.",
+      "Riposa completamente tra le sospensioni e aumenta il carico nell'arco di diverse settimane."
+    ]
+  },
+  "90031": {
+    "name": "trazione su tacca con dinamometro",
+    "description": "Tiri una tacca agganciata a un dinamometro, che indica quanto forte stai tirando, quindi non servono pesi. Tenuto per pochi secondi a un carico previsto, allena la forza delle dita in qualsiasi presa, anche con meno dita, e permette di dosare lo sforzo con molta precisione.",
+    "instructions": [
+      "Aggancia il dinamometro tra un ancoraggio solido e una tacca di circa 15-20 mm, regolato in modo che il braccio sia teso quando il cordino è in tensione.",
+      "Metti le dita sulla tacca nella presa che vuoi allenare, ad esempio mezza chiusura o chiusura con meno dita.",
+      "Tieni il braccio teso, la spalla abbassata e il corpo fermo, così la trazione viene dalle dita.",
+      "Tira piano all'inizio e sali in uno o due secondi fino al carico previsto, guardando il display.",
+      "Mantieni quel carico per il tempo stabilito, poi rilascia lentamente.",
+      "Parti ben sotto il tuo massimo, soprattutto con meno dita, e alza l'obiettivo a piccoli passi nel corso di più sedute.",
+      "Recupera completamente, poi ripeti o cambia mano."
+    ]
+  },
+  "90032": {
+    "name": "test di sospensione massimale al trave",
+    "description": "Un test della forza massima delle dita: cerchi il carico più alto che riesci a tenere su una tacca media di circa 15-20 mm per un tempo breve fisso, ad esempio 5 secondi. Il carico migliore, annotato insieme al peso corporeo, è il punteggio da confrontare da un test all'altro.",
+    "instructions": [
+      "Scaldati bene con arrampicata facile e qualche sospensione più leggera sulla tacca del test.",
+      "Scegli tacca, presa, durata e uno o due braccia, e mantienili uguali a ogni test; fai il test a un braccio solo se lo tieni già con pieno controllo.",
+      "Sospenditi con le braccia tese e le spalle attive per il tempo stabilito, partendo da un carico chiaramente gestibile.",
+      "Recupera almeno 3 minuti, poi aggiungi un po' di peso, oppure togli meno peso con la carrucola.",
+      "Fermati quando non riesci a tenere tutto il tempo con una buona tecnica, o quando la presa inizia a cambiare.",
+      "Annota il carico più alto tenuto per tutto il tempo, insieme al tuo peso corporeo."
+    ]
+  },
+  "90033": {
+    "name": "test di sospensione a esaurimento al trave",
+    "description": "Una sola sospensione continua su una tacca che tieni almeno 15 secondi, portata avanti finché non riesci più a mantenere la presa. Il tempo che resisti è il tuo punteggio e mostra per quanto gli avambracci reggono uno sforzo intenso e prolungato.",
+    "instructions": [
+      "Scaldati bene con arrampicata facile e qualche sospensione breve.",
+      "Scegli una tacca del test che tieni almeno 15 secondi e una presa, e usa sempre le stesse a ogni test.",
+      "Avvia il cronometro e stacca i piedi, sospeso con le braccia tese e le spalle attive.",
+      "Resta nella stessa presa il più a lungo possibile, senza lasciarla cambiare.",
+      "Scendi appena la presa inizia ad aprirsi o a scivolare, invece di cadere.",
+      "Annota il tempo tenuto, insieme a tacca e presa usate."
+    ]
+  },
+  "90034": {
+    "name": "test di sospensioni intermittenti al trave",
+    "description": "Un test di resistenza delle dita su una tacca che tieni almeno 15 secondi: 10 secondi appeso, 3 secondi di pausa, ripetuti finché non riesci più a completare una sospensione. Con punteggio dato dal numero di sospensioni complete o dal tempo totale, misura quanto bene recuperano gli avambracci nelle pause brevi.",
+    "instructions": [
+      "Scaldati bene con arrampicata facile e qualche sospensione breve sulla tacca del test.",
+      "Scegli una tacca che tieni almeno 15 secondi e usa sempre la stessa tacca e la stessa presa a ogni test.",
+      "Imposta un timer a intervalli su 10 secondi di lavoro e 3 di pausa.",
+      "Sospenditi con le braccia tese e le spalle attive per ogni blocco da 10 secondi, poi lascia la presa e appoggiati su un rialzo o a terra per i 3 secondi.",
+      "Continua finché non riesci a completare una sospensione intera nella stessa presa.",
+      "Annota il numero di sospensioni complete o il tempo totale sulla tacca."
+    ]
+  },
+  "90035": {
+    "name": "test massimale alle trazioni",
+    "description": "Un test del carico aggiunto più alto con cui riesci a fare una sola trazione pulita, cioè il tuo massimale. Ripetilo ogni qualche settimana e usa il risultato per impostare i carichi delle trazioni zavorrate.",
+    "instructions": [
+      "Scaldati con trazioni facili e qualche serie con poco peso aggiunto.",
+      "Indossa una cintura da zavorra o un giubbotto con un carico che sollevi facilmente per una ripetizione.",
+      "Appenditi alla sbarra a braccia tese e spalle attive, poi tira finché il mento supera la sbarra, senza calci né oscillazioni.",
+      "Recupera 3-5 minuti, poi aggiungi un po' di peso e riprova.",
+      "Fermati quando sbagli una ripetizione o la tecnica peggiora. Il carico più alto sollevato in modo pulito è il tuo risultato.",
+      "Annota il peso corporeo e il carico aggiunto per poter confrontare i test."
+    ]
+  },
+  "90036": {
+    "name": "trazioni esplosive",
+    "description": "Una trazione in cui sali il più velocemente possibile e scendi lentamente, in serie da 3-6 ripetizioni che finiscono appena la velocità cala. Sviluppa la potenza di trazione per i movimenti dinamici; le versioni più difficili prevedono uno stacco o un battito di mani in alto, quelle più facili usano un elastico.",
+    "instructions": [
+      "Scaldati con trazioni facili prima di aggiungere velocità.",
+      "Appenditi alla sbarra a braccia tese con le spalle attive.",
+      "Tira il più velocemente possibile, cercando di portare il petto verso la sbarra.",
+      "Scendi lentamente e con controllo fino alla sospensione completa.",
+      "Fai 3-6 ripetizioni e chiudi la serie appena una ripetizione diventa più lenta.",
+      "Usa un elastico come aiuto se non riesci a muoverti veloce; quando sei forte e sicuro, prova un breve stacco o un battito di mani in alto e riprendi la sbarra a braccia piegate.",
+      "Recupera circa 3 minuti tra le serie."
+    ]
+  },
+  "90037": {
+    "name": "scivolamento delle dita per i lombricali",
+    "description": "Con la mano appoggiata su un tavolo e le dita tese, premi i polpastrelli e li porti verso il polso piegando le nocche. Inizia con 15-20 ripetizioni leggere e premi più forte con meno ripetizioni man mano che progredisci; rinforza i muscoli lombricali del palmo.",
+    "instructions": [
+      "Appoggia la mano sul tavolo, con il palmo verso il basso.",
+      "Tieni il polso sul tavolo e le dita tese, premendo i polpastrelli verso il basso.",
+      "Porta lentamente i polpastrelli verso il polso piegando solo le nocche, così le nocche si alzano mentre le dita restano tese.",
+      "Arriva più lontano che puoi senza piegare le articolazioni delle dita, poi solleva i polpastrelli e riportali alla posizione di partenza.",
+      "Inizia con 15-20 ripetizioni facili, poi premi più forte e fai meno ripetizioni man mano che diventi più forte.",
+      "Ripeti con l'altra mano."
+    ]
+  },
+  "90038": {
+    "name": "boulder al limite",
+    "description": "Boulder duro su blocchi brevi da uno a sei movimenti, proprio al tuo limite, con pochi tentativi a pieno impegno su ciascuno e lunghe pause tra l'uno e l'altro. Sviluppa la forza massima delle dita, la potenza di trazione e l'abitudine a dare tutto sul singolo movimento.",
+    "instructions": [
+      "Scaldati a fondo su blocchi più facili, salendo fino a movimenti quasi massimali.",
+      "Scegli o traccia da due a quattro blocchi brevi di uno-sei movimenti che riesci a fare a malapena o quasi.",
+      "Metti il massimo impegno in ogni tentativo, tenendo le spalle attive e il corpo sotto controllo.",
+      "Riposa 3-4 minuti o più tra i tentativi, così parti fresco ogni volta.",
+      "Concediti due o tre tentativi buoni per blocco, poi passa al successivo.",
+      "Chiudi la sessione quando i tentativi perdono potenza o precisione."
+    ]
+  },
+  "90039": {
+    "name": "piramide di boulder",
+    "description": "Una sessione in cui scegli i blocchi per grado a piramide, per esempio tre più facili, due un grado sopra, uno al grado più alto e poi di nuovo giù. Il vertice sta uno o due gradi sotto il tuo massimo, ogni blocco ha al massimo due tentativi e il formato sviluppa la forza con più volume rispetto al boulder al limite.",
+    "instructions": [
+      "Scaldati bene su blocchi facili.",
+      "Pianifica la piramide, per esempio tre blocchi al grado di base, due un grado sopra e uno al grado più alto.",
+      "Fissa il grado più alto uno o due gradi sotto il blocco più duro che hai chiuso.",
+      "Sali la piramide concedendo a ogni blocco al massimo due tentativi.",
+      "Riposa almeno 3 minuti tra un tentativo e l'altro.",
+      "Ridiscendi la piramide allo stesso modo finché il movimento resta preciso."
+    ]
+  },
+  "90040": {
+    "name": "boulder a tema",
+    "description": "Una sessione in cui tutti i blocchi usano un solo tipo di presa o stile di movimento, come pinze, tacche, svasi, buchi, compressione o movimenti larghi e stretti. Circa 15 tentativi distribuiti su circa tre blocchi di cinque o sei movimenti, con recupero completo, concentrano il lavoro su quella presa o abilità.",
+    "instructions": [
+      "Scegli un tema per la sessione, per esempio pinze, svasi o compressione.",
+      "Scaldati su blocchi facili che usano già quel tipo di presa.",
+      "Scegli o traccia circa tre blocchi di cinque o sei movimenti costruiti sul tema, duri ma alla tua portata.",
+      "Fai circa 15 tentativi di qualità in totale, più o meno cinque per blocco.",
+      "Riposa almeno 3 minuti tra un tentativo e l'altro.",
+      "Cambia tema da una sessione all'altra, così l'allenamento copre una varietà di prese."
+    ]
+  },
+  "90041": {
+    "name": "boulder di tensione corporea",
+    "description": "Blocchi su una parete di circa 40 gradi o più ripida, con appoggi posti in basso o di lato rispetto alle mani, dove i piedi devono restare sulla parete a ogni movimento. Circa 15 tentativi su tre blocchi di cinque o sei movimenti, partendo da prese buone e peggiorandole man mano che migliori, insegnano a collegare dita, core e piedi sotto carico.",
+    "instructions": [
+      "Scaldati bene, anche con un po' di arrampicata facile sulla parete ripida.",
+      "Scegli o traccia tre blocchi di cinque o sei movimenti con appoggi posti ben sotto o di lato rispetto alle mani.",
+      "Parti con prese buone e usa appoggi più piccoli e prese peggiori man mano che diventi più forte.",
+      "Spingi sulle punte e tira con le dita dei piedi mentre muovi le mani, così i piedi restano sulla parete.",
+      "Se un piede si stacca, scendi in modo controllato e ricomincia il blocco.",
+      "Fai circa 15 tentativi in totale, riposando almeno 3 minuti tra uno e l'altro, e fermati quando la stanchezza ti fa staccare i piedi."
+    ]
+  },
+  "90042": {
+    "name": "boulder con bloccaggi",
+    "description": "Boulder su problemi strapiombanti con buone prese, in cui ti fermi in bloccaggio per 2-3 secondi prima di ogni presa, oppure tiri lentamente oltre l'altra mano senza accoppiare. Fatto in 10-15 tentativi da 4-8 movimenti con almeno 3 minuti di recupero, sviluppa forza e controllo nei bloccaggi.",
+    "instructions": [
+      "Riscaldati bene, poi scegli un problema strapiombante da 4-8 movimenti su buone prese, ben sotto il tuo limite.",
+      "Tira e tieni il bloccaggio con il gomito piegato e la spalla attiva, tenendo la mano che sale appena prima della presa successiva per 2-3 secondi, poi prendila.",
+      "Tieni il bacino vicino alla parete e i piedi in spinta, così il bloccaggio resta stabile.",
+      "Per renderlo più difficile, muoviti lentamente e prendi ogni nuova presa oltre l'altra mano invece di accoppiare.",
+      "Disarrampica o lasciati cadere sui materassi, atterrando con le ginocchia piegate.",
+      "Recupera almeno 3 minuti tra i tentativi e punta a 10-15 tentativi nella sessione.",
+      "Fermati quando non riesci più a tenere la pausa con controllo."
+    ]
+  },
+  "90043": {
+    "name": "staccare i piedi e riposizionarli",
+    "description": "Su una parete strapiombante stacchi i piedi, fermi il pendolo con braccia e addome e rimetti i piedi sugli appoggi. Fatto a ogni movimento di un problema o in 4-6 serie da 6-8 pendoli, allena la tensione del corpo e il controllo per recuperare quando un piede scivola.",
+    "instructions": [
+      "Riscaldati, poi appenditi a due buone prese su una parete strapiombante con i piedi sugli appoggi.",
+      "Stacca di proposito entrambi i piedi dalla parete.",
+      "Contrai l'addome e tieni le braccia salde per fermare il pendolo il prima possibile.",
+      "Riporta su i piedi e rimettili con precisione sugli appoggi.",
+      "Per renderlo più difficile, tocca con un piede la presa successiva prima di rimettere i piedi.",
+      "Fallo a ogni movimento di un problema facile, o in 4-6 serie da 6-8 pendoli con circa 3 minuti di recupero.",
+      "Disarrampica o lasciati cadere sui materassi con le ginocchia piegate quando la presa cede."
+    ]
+  },
+  "90044": {
+    "name": "giro dei piedi",
+    "description": "Appeso a due buone prese su una parete strapiombante, sposti i piedi uno alla volta su appoggi piccoli o scarsi a diverse altezze e lati, allontanandoti ogni volta di più senza perderli. Fatto a giri con ciascun piede, allena un lavoro di piedi preciso e la tensione del corpo che li tiene sulla parete.",
+    "instructions": [
+      "Afferra due buone prese su una parete strapiombante e metti i piedi su due appoggi.",
+      "Stacca un piede, appoggialo su un altro appoggio piccolo, poi riportalo indietro.",
+      "Lavora a turno su appoggi alti, bassi, a sinistra e a destra, allontanandoti ogni volta di più dalle mani finché il piede tiene.",
+      "Tieni l'addome contratto e premi bene la punta su ogni appoggio.",
+      "Passa all'altro piede dopo ogni giro.",
+      "Per renderlo più difficile, lascia una mano e lavora con i piedi in diagonale.",
+      "Scendi o lasciati cadere sui materassi quando la presa cede."
+    ]
+  },
+  "90045": {
+    "name": "boulder con peso",
+    "description": "Arrampichi problemi che già conosci, al 75-95% del tuo massimo, indossando cavigliere zavorrate, un giubbotto o una cintura con peso, partendo leggero, per esempio 0,5 kg per gamba. Rende più difficili movimenti noti e sviluppa forza, tensione del corpo e precisione dei piedi.",
+    "instructions": [
+      "Riscaldati bene prima senza pesi.",
+      "Indossa cavigliere zavorrate, un giubbotto o una cintura con peso, partendo leggero, per esempio circa 0,5 kg per gamba.",
+      "Scegli alcuni problemi che conosci bene, impegnativi ma ben dentro le tue capacità, meglio se con appoggi piccoli o svasi.",
+      "Sali ciascuno con piedi precisi e movimenti fluidi, recuperando 2-3 minuti tra i tentativi.",
+      "Disarrampica o lasciati cadere sui materassi con attenzione, atterrando su entrambi i piedi con le ginocchia piegate.",
+      "Aumenta il peso solo a piccoli passi nell'arco di più sessioni e fermati quando i movimenti diventano imprecisi."
+    ]
+  },
+  "90046": {
+    "name": "boulder a volume",
+    "description": "Una seduta di volume con molti blocchi ben sotto il tuo limite, circa 10-15 blocchi a sforzo moderato con qualche minuto di recupero tra uno e l'altro. Sviluppa la tecnica di movimento, il lavoro di piedi e una base di condizione per l'arrampicata.",
+    "instructions": [
+      "Scaldati prima su blocchi facili.",
+      "Scegli 10-15 blocchi che ti sembrano moderati, chiaramente sotto il tuo grado massimo.",
+      "Sali ognuno in modo fluido e cerca di farlo flash o in pochi tentativi.",
+      "Posa ogni piede con precisione e senza rumore, ed evita di saltare tra le prese quando puoi muoverti in modo statico.",
+      "Recupera 2-5 minuti tra un blocco e l'altro così ogni salita resta pulita.",
+      "Fermati quando il movimento diventa impreciso, anche se restano blocchi."
+    ]
+  },
+  "90047": {
+    "name": "circuiti di resistenza",
+    "description": "Circuiti lunghi sul muro boulder o su una board, ciascuno di circa 4-10 minuti con una ghisa da leggera a moderata, con 2-3 minuti di recupero tra uno e l'altro. Sviluppa la resistenza aerobica degli avambracci, e progredisci aggiungendo circuiti o tempo per circuito.",
+    "instructions": [
+      "Scaldati prima con arrampicata facile.",
+      "Traccia o scegli un circuito che ti tenga in parete per 4-10 minuti, alternando tratti più facili e tratti un po' più duri.",
+      "Salilo a ritmo costante, cercando di tenere la ghisa leggera così che vada e venga.",
+      "Scuoti le braccia sulle prese più facili e mantieni il respiro calmo.",
+      "Recupera 2-3 minuti, poi sali il circuito successivo, iniziando con due circuiti per seduta.",
+      "Aggiungi un circuito o un po' di tempo per circuito quando la seduta diventa comoda."
+    ]
+  },
+  "90048": {
+    "name": "circuiti di potenza resistente",
+    "description": "Circuiti duri di circa 25-60 movimenti, della durata di circa 90 secondi-3 minuti, saliti fino a una ghisa forte, per esempio 4-6 circuiti con 3-5 minuti di recupero. Ti allena a continuare a tirare forte anche quando sei ghisato, e un circuito può riprodurre i movimenti di una via che stai provando.",
+    "instructions": [
+      "Scaldati bene con arrampicata facile e qualche movimento più duro.",
+      "Scegli o traccia un circuito di 25-60 movimenti, oppure collega due blocchi della board, che riesci appena a finire molto ghisato.",
+      "Salilo senza fermarti, mantenendo i movimenti precisi mentre la ghisa sale.",
+      "Recupera 3-5 minuti, poi ripeti fino a 4-6 circuiti in totale.",
+      "Per una versione più dura, fai 2-4 circuiti molto duri con 10 minuti o più di recupero.",
+      "Chiudi la serie o la seduta quando non riesci più a finire il circuito con una buona tecnica."
+    ]
+  },
+  "90049": {
+    "name": "giri yo-yo su via",
+    "description": "Una serie di resistenza in corda in cui sali una via da primo, la disarrampichi e poi risali in moulinette, restando sulla parete per circa 5-7 minuti. Recupera più o meno quanto hai arrampicato e fai 2-3 serie, arrivando a 5, per allenare la resistenza prolungata.",
+    "instructions": [
+      "Controlla nodi, imbrago e sistema di assicurazione con il tuo compagno, e concordate il piano, prima di iniziare.",
+      "Scegli una via ben sotto il tuo limite e salila da primo fino alla sosta.",
+      "Moschettona la sosta, poi disarrampica la via mentre chi ti assicura recupera corda.",
+      "Arrivato in basso, risali subito in moulinette senza scendere dalla parete.",
+      "Punta a 5-7 minuti in parete in totale, poi fatti calare e recupera più o meno per lo stesso tempo.",
+      "Inizia con 2-3 serie, aggiungine nelle settimane fino a 5, poi scegli vie un po' più dure."
+    ]
+  },
+  "90050": {
+    "name": "vie 2x4",
+    "description": "Una sessione di resistenza su vie in quattro serie, ciascuna con una via da primo che riesci appena a chiudere seguita subito da una più facile, su cui scuoti le braccia e recuperi. Riposando più o meno quanto è durata ogni coppia, allena ad arrampicare con gli avambracci gonfi e a recuperare in movimento.",
+    "instructions": [
+      "Scaldati su vie facili, poi scegli delle coppie: una via che riesci appena a chiudere con una ghisa moderata e una un po' più facile.",
+      "Sali da primo la via più dura, fatti calare e legati per la più facile senza pause.",
+      "Sali la via più facile con calma, scuotendo le braccia sulle prese buone per far recuperare gli avambracci.",
+      "Riposa più o meno quanto hai impiegato per le due vie. Questa è una serie.",
+      "Fai quattro serie in tutto, cambiando le vie tra una serie e l'altra quando la parete lo permette.",
+      "Controlla il nodo e chi ti assicura prima di ogni via e fermati se moschettonare diventa impreciso."
+    ]
+  },
+  "90051": {
+    "name": "vie 3x5",
+    "description": "Una sessione di resistenza in cinque serie, ciascuna con tre vie di grado simile salite da primo una dopo l'altra, con un riposo lungo più o meno quanto l'arrampicata. Tenendo la ghisa lieve e sotto controllo, costruisce la capacità di arrampicare a lungo.",
+    "instructions": [
+      "Scaldati, poi scegli tre vie di grado simile, un po' più facili di quanto pensi di aver bisogno.",
+      "Sali da primo la prima via, fatti calare e passa subito alla seconda e alla terza.",
+      "Mantieni un ritmo costante, così gli avambracci restano solo un po' gonfi.",
+      "Riposa più o meno quanto hai impiegato per le tre vie. Questa è una serie.",
+      "Ripeti per cinque serie, cambiando le vie quando la parete lo permette.",
+      "Controlla il nodo e chi ti assicura prima di ogni via e passa a vie più facili se la ghisa sale troppo."
+    ]
+  },
+  "90052": {
+    "name": "vie 1x4",
+    "description": "Una sessione di resistenza alla potenza con quattro vie continue, ciascuna abbastanza dura da farti probabilmente cadere vicino alla catena, salite al massimo con circa 10 minuti di riposo tra l'una e l'altra. Allena a continuare a tirare anche con una ghisa profonda.",
+    "instructions": [
+      "Scaldati bene su vie più facili, finendo con una o due vicine al tuo limite.",
+      "Scegli quattro vie continue abbastanza dure da aspettarti di cadere vicino alla catena, oppure ripeti la stessa via se la parete ne ha poche.",
+      "Sali la prima da primo al massimo, lottando contro la ghisa finché arrivi in cima o cadi.",
+      "Riposa circa 10 minuti prima della via successiva.",
+      "Sali tutte e quattro le vie in questo modo.",
+      "Controlla il nodo e chi ti assicura prima di ogni via, e tieni la corda tra te e la parete, lontana dalle gambe."
+    ]
+  },
+  "90053": {
+    "name": "giri al campus board con i piedi",
+    "description": "Movimenti continui in su e in giù tra i listelli del campus board con i piedi appoggiati su una sedia o un appoggio, in serie da 60 a 120 secondi. Cinque o sei serie con 2-3 minuti di riposo costruiscono resistenza alla potenza nelle dita.",
+    "instructions": [
+      "Prima scalda bene le dita con arrampicata facile e sospensioni.",
+      "Sistema una sedia o un appoggio per tenere i piedi appoggiati per tutta la serie.",
+      "Muovi le mani su e giù per i listelli secondo uno schema fisso, come 1-2-1 o 1-2-3-2-1, senza fermarti.",
+      "Continua per 60-120 secondi, poi scendi.",
+      "Riposa 2-3 minuti e fai cinque o sei serie.",
+      "Quando riesci a superare i 120 secondi, metti i piedi più in basso o più lontani dalla tavola per renderla più dura."
+    ]
+  },
+  "90054": {
+    "name": "campus veloce",
+    "description": "Scale al campus board o brevi passaggi senza piedi saliti il più velocemente possibile, tirando su ogni presa appena la tocchi. Si fa in serie cronometrate da 4 a 6 movimenti con circa 3 minuti di recupero e allena la forza di contatto rapida e la trazione esplosiva.",
+    "instructions": [
+      "Fai campus solo se sei uno scalatore esperto, riposato e ben riscaldato.",
+      "Scegli una scala su listelli buoni o una breve sequenza senza piedi di 4-6 prese positive.",
+      "Parti appeso con entrambe le mani e i piedi staccati dalla parete.",
+      "Sali alternando le mani il più velocemente possibile, restando su ogni presa il meno possibile prima di tirare verso la successiva.",
+      "Cronometra ogni serie, poi lasciati andare con controllo e atterra in piedi su un pavimento imbottito.",
+      "Recupera circa 3 minuti tra le serie e smetti quando i tuoi tempi iniziano a peggiorare."
+    ]
+  },
+  "90055": {
+    "name": "allungo massimo al campus board",
+    "description": "Un solo movimento esplosivo senza piedi dal listello più basso del campus board, allungandosi il più in alto possibile con una mano o con entrambe. Si fa con circa 3 tentativi per braccio e circa 2 minuti di recupero e sviluppa la massima potenza di trazione e la forza di contatto.",
+    "instructions": [
+      "Fai campus solo se sei uno scalatore esperto, riposato e ben riscaldato.",
+      "Appenditi al listello più basso con i piedi staccati dalla parete e le braccia leggermente piegate.",
+      "Tira con forza e rapidità, poi allunga una mano il più in alto possibile sulla tavola.",
+      "Afferra o tocca il listello più alto che raggiungi, annota quale, poi lasciati andare con controllo su un pavimento imbottito.",
+      "Nella versione a due mani, stacca entrambe le mani insieme e afferra il più in alto possibile.",
+      "Fai circa 3 tentativi per braccio, recuperando circa 2 minuti tra uno e l'altro."
+    ]
+  },
+  "90056": {
+    "name": "lancio",
+    "description": "Un salto tra due prese in cui almeno tre punti si staccano dalla parete, di solito entrambi i piedi e l'altra mano, con la spinta che arriva soprattutto dalle gambe. Si allena con pochi tentativi ben recuperati per movimento e sviluppa tempismo, coordinazione, potenza e decisione nella presa.",
+    "instructions": [
+      "Scegli un salto sulla parete boulder con una presa d'arrivo grande e un atterraggio libero sui materassi.",
+      "Metti i piedi su appoggi buoni e scendi in basso con le braccia tese.",
+      "Carica le gambe, poi spingi forte con gambe e anche mentre tiri con le braccia per tenere il corpo vicino alla parete.",
+      "Lascia la presa e vai verso l'obiettivo nel punto più alto del salto, tenendo lo sguardo su di esso.",
+      "Afferralo con il braccio leggermente piegato e contrai il core per controllare l'oscillazione dei piedi.",
+      "Se manchi la presa, lasciati andare e atterra in piedi sui materassi con le ginocchia piegate.",
+      "Recupera completamente tra i tentativi e passa a prese più piccole, salti più lunghi o movimenti incrociati."
+    ]
+  },
+  "90057": {
+    "name": "movimento al punto morto",
+    "description": "Un movimento dinamico con una mano verso una presa appena oltre la portata statica, con i piedi e la mano bassa che restano sulla parete, sincronizzato per afferrare l'obiettivo nel punto più alto, quando il corpo smette per un attimo di salire. Ripetuto circa 10 volte per mano, allena un'arrampicata dinamica precisa ed efficiente.",
+    "instructions": [
+      "Scegli un movimento su una parete verticale o poco strapiombante con prese buone, in cui l'obiettivo sia appena oltre la tua portata statica.",
+      "Tieni entrambi i piedi sugli appoggi e scendi in basso con le braccia quasi tese.",
+      "Spingi con le gambe e tira con la mano bassa, portando le anche vicino alla parete mentre sali.",
+      "Stacca la mano che si allunga e afferra la presa nel punto più alto del movimento, con il gomito leggermente piegato.",
+      "Tieni la mano bassa e i piedi sulla parete e mantieni la posizione senza staccarti.",
+      "Ripeti circa 10 volte per mano, recuperando tra i tentativi, e scegli un obiettivo o prese di partenza peggiori quando diventa facile."
+    ]
+  },
+  "90058": {
+    "name": "doppio lancio",
+    "description": "Un movimento dinamico sul muro o su una board in cui entrambe le mani lasciano le prese e prendono insieme le prese di arrivo, con i piedi che restano appoggiati o si staccano. Fai singoli movimenti, brevi serie o interi traversi, con pochi tentativi di qualità per serie; allena la potenza esplosiva di tutto il corpo, il tempismo e una presa salda all'arrivo.",
+    "instructions": [
+      "Riscaldati bene, poi inizia su un muro verticale con due buone prese di arrivo vicine, un movimento corto sopra una buona partenza.",
+      "Sistema i piedi, abbassati con le braccia tese e guarda le prese di arrivo.",
+      "Spingi con le gambe e tira, lasciando le prese con entrambe le mani insieme.",
+      "Prendi le due prese nello stesso momento vicino al culmine del salto, con le braccia leggermente piegate e le spalle attive.",
+      "Tieni i piedi sul muro per attutire l'oscillazione, oppure lasciali andare e controlla l'oscillazione con il core.",
+      "Allunga i movimenti, aumenta la pendenza o peggiora le prese solo quando la versione facile ti riesce fluida.",
+      "Recupera completamente tra un tentativo e l'altro, tieni protetta la zona di atterraggio e smetti quando le prese all'arrivo diventano imprecise."
+    ]
+  },
+  "90059": {
+    "name": "lancio con presa intermedia",
+    "description": "Un movimento dinamico in cui la prima presa che raggiungi è troppo scarsa per tenerla, quindi sfrutti lo slancio e prosegui con una o entrambe le mani verso una presa migliore subito oltre. Esercitati con poche serie brevi di tentativi e buon recupero; allena coordinazione, tempismo e precisione nei movimenti dinamici.",
+    "instructions": [
+      "Riscaldati, poi su un muro da poco a mediamente strapiombante scegli un lancio verso una prima presa con una seconda presa, migliore, subito oltre.",
+      "Comincia con una maniglia come prima presa e rendila più piccola o peggiore solo quando il movimento ti riesce fluido.",
+      "Abbassati, poi spingi verso la prima presa come per un normale lancio.",
+      "Afferra la prima presa solo quanto basta per indirizzare lo slancio, poi prosegui subito verso la presa migliore e prendila con decisione.",
+      "Riparti in fretta quando la prima presa è scarsa e prova a frenare l'oscillazione quando è buona.",
+      "Recupera tra un tentativo e l'altro e smetti quando il movimento perde precisione."
+    ]
+  },
+  "90060": {
+    "name": "lancio pogo",
+    "description": "Un movimento dinamico che parte da una posizione bassa del corpo, in cui slanci una gamba libera indietro e poi in alto per dare velocità al salto. Fai pochi tentativi per serie con recupero completo; allena tempismo, spinta delle anche e coordinazione per movimenti lunghi quando gli appoggi sono scarsi.",
+    "instructions": [
+      "Riscaldati, poi scegli un movimento in cui parti basso con un piede su un appoggio e la presa di arrivo fuori portata in statico.",
+      "Tieniti con entrambe le mani, lascia un piede sull'appoggio e l'altra gamba libera.",
+      "Fai oscillare la gamba libera in basso e indietro, poi portala in avanti e in alto con un unico arco fluido.",
+      "Mentre la gamba slancia verso l'alto, spingi con il piede d'appoggio e tira verso il muro, andando alla presa di arrivo.",
+      "Prendi la presa con decisione e controlla l'oscillazione con il core.",
+      "Recupera completamente tra un tentativo e l'altro e assicurati che la zona di atterraggio sia protetta."
+    ]
+  },
+  "90061": {
+    "name": "lancio a massima distanza",
+    "description": "Partendo da prese buone su un muro strapiombante, salti verso il punto più alto che riesci a raggiungere, limitandoti a toccarlo o prendendo una presa buona vicino al tuo limite. Fai circa 9-12 tentativi distribuiti su tre blocchi con recuperi brevi; allena la potenza esplosiva e la distanza che riesci a coprire in un movimento dinamico.",
+    "instructions": [
+      "Riscaldati bene, poi prepara tre blocchi su un muro da poco a mediamente strapiombante, ognuno con partenza su prese buone e appoggi solidi.",
+      "Abbassati con le braccia tese, poi spingi forte con le gambe e tira, allungandoti il più in alto possibile con una o entrambe le mani.",
+      "Limitati a toccare il punto più alto, oppure prendi una presa buona posta vicino al tuo limite.",
+      "Quando ti limiti a toccare, lascia andare con controllo e atterra in piedi sul materasso con le ginocchia piegate.",
+      "Segna il punto più alto raggiunto e prova a superarlo al tentativo successivo.",
+      "Recupera circa 1 minuto tra un tentativo e l'altro e 2 minuti tra un blocco e l'altro, e smetti quando i salti diventano più bassi."
+    ]
   }
 }
