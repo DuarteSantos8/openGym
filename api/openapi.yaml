@@ -1181,7 +1181,7 @@ paths:
                 type: object
                 properties:
                   user: { type: object, properties: { id: { type: string }, name: { type: string } } }
-                  token: { type: object, properties: { id: { type: string }, name: { type: string }, scopes: { $ref: '#/components/schemas/TokenScopes' }, exp: { type: integer, nullable: true } } }
+                  token: { type: object, properties: { id: { type: string }, name: { type: string }, scopes: { $ref: '#/components/schemas/TokenScopes' }, exp: { type: integer, nullable: true }, equipment: { type: boolean, description: Present and true when equipment writes are enabled for this token. } } }
         '401': { $ref: '#/components/responses/TokenRefused' }
         '429': { description: Too many reads with this token this minute (`TOKEN_READS_PER_MIN`, 120). }
   /api/token/data:
@@ -1248,6 +1248,56 @@ paths:
         '403': { description: 'A key outside what the token may change (`scope`).' }
         '409': { description: 'The revision moved (body has `state` and `rev`), or the profile never synced (`not-synced`).' }
         '429': { description: Too many writes with this token this hour. }
+  /api/token/equipment:
+    post:
+      tags: [tokens]
+      operationId: tokenEquipment
+      summary: Preview or add equipment to a named gym profile
+      description: >-
+        Requires Plans at Change directly and a token designated by
+        `OPENGYM_EQUIPMENT_TOKEN_ID`. A new gym is created if the name does not already exist.
+        The name is matched without case. Equipment, machine types and dumbbell weights are added
+        to the gym's inventory. With `dryRun: true`, the result is a preview and the profile is
+        not saved. To save, repeat the inputs with `dryRun: false` and the preview's `rev` as `baseRev`.
+      security: [{ tokenAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [name, dryRun]
+              properties:
+                name: { type: string, minLength: 1, maxLength: 100 }
+                equipment: { type: array, items: { type: string }, description: Known equipment categories and accessories. }
+                machines: { type: array, items: { type: string }, description: Known machine IDs. }
+                dumbbells:
+                  type: object
+                  additionalProperties: false
+                  properties:
+                    kg: { type: array, maxItems: 200, items: { type: number, exclusiveMinimum: 0, exclusiveMaximum: 10000 } }
+                    lb: { type: array, maxItems: 200, items: { type: number, exclusiveMinimum: 0, exclusiveMaximum: 10000 } }
+                dryRun: { type: boolean }
+                baseRev: { type: integer, description: Required when saving. }
+      responses:
+        '200':
+          description: The preview or saved equipment profile and its revision.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  profile: { type: object }
+                  rev: { type: integer }
+                  dryRun: { type: boolean }
+                  changed: { type: boolean }
+        '400': { description: Invalid equipment inputs or missing revision when saving. }
+        '401': { $ref: '#/components/responses/TokenRefused' }
+        '403': { description: Equipment is unavailable for this token. }
+        '409': { description: The revision moved, the profile has never synced, or more than one gym has that name. }
+        '429': { description: Too many reads or writes for this token. }
+        '503': { description: The profile could not be read. }
   /api/token/data/rev:
     get:
       tags: [tokens]

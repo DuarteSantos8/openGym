@@ -21,18 +21,20 @@ const viaApi = env.OPENGYM_SOURCE === 'api' || (env.OPENGYM_SOURCE !== 'data' &&
 
 let server
 if (viaApi) {
-  let remote = null, scopes = null
+  let remote = null, scopes = null, equipment = false
   try {
     remote = createRemoteProfile(apiConfig(env))
     const me = await remote.me()
     scopes = isScoped(env.OPENGYM_TOKEN) ? me.scopes : null
+    equipment = me.equipment
     console.error(`[opengym-mcp] serving profile ${me.user.name} (${me.user.id}) through ${apiConfig(env).base}`)
   } catch (e) {
-    // Every tool stays listed, so the user sees the reason on the first call after fixing it.
+    // The usual tools still report the connection error when called.
     console.error(`[opengym-mcp] ${e.message}`)
   }
   server = buildServer({
     scopes,
+    equipment,
     around: async fn => {
       if (!remote) remote = createRemoteProfile(apiConfig(env))
       await remote.refresh()
@@ -41,8 +43,7 @@ if (viaApi) {
   })
 } else {
   // Fail fast on bad config so a misnamed OPENGYM_DATA doesn't silently answer every call with
-  // the no-state sentinel. Always register every tool so the LLM sees the full list at
-  // handshake, even when state didn't resolve.
+  // the no-state sentinel. The data-folder tools still appear at handshake.
   try {
     init()
     const u = getUser()

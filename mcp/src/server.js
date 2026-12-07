@@ -30,7 +30,8 @@ const WRITES = new Set(['log_workout', 'create_routine', 'update_routine', 'dele
 
 /** Whether a token holding `scopes` can use tool `name`. No scopes (the data folder, a paired
  *  session): every tool. A tool not in TOOL_NEEDS is never offered to a scoped token. */
-export function toolAllowed(name, scopes) {
+export function toolAllowed(name, scopes, { equipment = false } = {}) {
+  if (name === 'upsert_equipment' && (!equipment || !scopes)) return false
   if (!scopes) return true
   const need = TOOL_NEEDS[name]
   if (!need) return false
@@ -45,7 +46,6 @@ export const INSTRUCTIONS = [
   'Read before you advise: list_routines and get_week_plan for the plan, list_workouts and estimate_1rm for how training went, muscle_balance for what is under- or over-trained, get_bodyweight and get_measurements for the body.',
   'To build or change a plan, find each exercise with search_exercises and pass its id, then call create_routine or update_routine with dry_run: true, show the user the preview and save only after they agree.',
   'For cardio routine targets, put `minutes`, `speed`, and optional `incline` on the exercise object; use `speed_unit` for kmh or mph. A note does not set a numeric duration. Do not apply these fields to slots already in distance mode; change the mode in the app first.',
-  'For equipment, use upsert_equipment with the gym name and verified inventory. Preview before saving and use the returned revision.',
   'To log a session the user describes, use log_workout (dry_run first if you had to guess anything).',
   'Weights are in the profile\'s unit (kg or lb) unless you say otherwise. Deleting needs the user\'s explicit yes.',
   'A tool that is missing was not granted: the user picks what you may see and change when they connect openGym.',
@@ -53,11 +53,15 @@ export const INSTRUCTIONS = [
 
 /** A McpServer with the tools `scopes` allow. `around(fn)` runs each call (the HTTP server puts
  *  the request's profile around it). */
-export function buildServer({ scopes = null, around = fn => fn() } = {}) {
+export function buildServer({ scopes = null, equipment = false, around = fn => fn() } = {}) {
+  const options = { equipment }
+  const instructions = toolAllowed('upsert_equipment', scopes, options)
+    ? INSTRUCTIONS + ' For equipment, use upsert_equipment with the gym name and verified inventory. Preview before saving and use the returned revision.'
+    : INSTRUCTIONS
   // `name` is the id clients key tools by (mcp__opengym__…); `title` is what a client shows.
-  const server = new McpServer({ name: 'opengym', title: 'openGym', version: VERSION, websiteUrl: 'https://opengym.ch' }, { instructions: INSTRUCTIONS })
+  const server = new McpServer({ name: 'opengym', title: 'openGym', version: VERSION, websiteUrl: 'https://opengym.ch' }, { instructions })
   for (const t of ALL_TOOLS) {
-    if (!toolAllowed(t.name, scopes)) continue
+    if (!toolAllowed(t.name, scopes, options)) continue
     const annotations = WRITES.has(t.name)
       ? { readOnlyHint: false, destructiveHint: t.name === 'delete_routine', idempotentHint: t.name === 'log_workout', openWorldHint: false }
       : { readOnlyHint: true, openWorldHint: false }

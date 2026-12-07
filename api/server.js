@@ -1340,6 +1340,8 @@ function noteTokenRead(t) {
 }
 // The token a request carries, and its profile, or null after answering 401 (or 429). Only the
 // token routes ask this: a token is never a session.
+const equipmentGranted = row => row.id === process.env.OPENGYM_EQUIPMENT_TOKEN_ID && row.scopes.plans === 'apply';
+
 function tokenAuth(req, res) {
   const auth = req.headers.authorization || '';
   const tok = auth.startsWith('Bearer ') ? auth.slice(7).trim() : '';
@@ -3096,7 +3098,7 @@ const routes = {
     // The token's side. Whose profile, and what it may do.
     'GET /api/token/me': async (req, res) => {
       const t = tokenAuth(req, res); if (!t) return;
-      json(res, 200, { user: { id: t.user.id, name: t.user.name || '' }, token: { id: t.row.id, name: t.row.name, scopes: { ...t.row.scopes }, exp: t.row.exp || null } });
+      json(res, 200, { user: { id: t.user.id, name: t.user.name || '' }, token: { id: t.row.id, name: t.row.name, scopes: { ...t.row.scopes }, exp: t.row.exp || null, ...(equipmentGranted(t.row) ? { equipment: true } : {}) } });
     },
     // The part of the document the token may read (tokens.js scopedState), with the revision to
     // write back over.
@@ -3114,7 +3116,7 @@ const routes = {
     },
     'POST /api/token/equipment': async (req, res) => {
       const t = tokenAuth(req, res); if (!t) return;
-      if (t.row.id !== process.env.OPENGYM_EQUIPMENT_TOKEN_ID || t.row.scopes.plans !== 'apply') {
+      if (!equipmentGranted(t.row)) {
         return json(res, 403, { error: 'equipment is unavailable for this token' });
       }
       const body = await readBody(req);

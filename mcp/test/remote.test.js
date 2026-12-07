@@ -17,7 +17,7 @@ function stub(docs) {
     const send = (c, b) => { res.writeHead(c, { 'content-type': 'application/json' }); res.end(JSON.stringify(b)) }
     const who = docs[(req.headers.authorization || '').slice(7)]
     if (!who) return send(401, { error: 'no' })
-    if (req.url === '/api/me' || req.url === '/api/token/me') return send(200, { user: { id: who.id, name: who.id }, ...(req.url.includes('token') ? { token: { scopes: { plans: 'view' } } } : {}) })
+    if (req.url === '/api/me' || req.url === '/api/token/me') return send(200, { user: { id: who.id, name: who.id }, ...(req.url.includes('token') ? { token: { scopes: { plans: 'view' }, ...(who.equipment ? { equipment: true } : {}) } } : {}) })
     if (req.url.endsWith('/data/rev')) return send(200, { rev: who.rev })
     if (req.url.endsWith('/data')) return send(200, { state: who.doc, rev: who.rev })
     send(404, {})
@@ -28,7 +28,7 @@ const doc = name => ({ unit: 'kg', routines: [{ id: 'r1', name, ex: [] }], _rev:
 
 describe('remote profile', () => {
   test('a paired session reads the app routes, a scoped token its own, and only again when the revision moved', async () => {
-    const docs = { 'sess.mac': { id: 'u1', doc: doc('A'), rev: 1 }, ['ogt_' + 'x'.repeat(43)]: { id: 'u2', doc: doc('B'), rev: 4 } }
+    const docs = { 'sess.mac': { id: 'u1', doc: doc('A'), rev: 1 }, ['ogt_' + 'x'.repeat(43)]: { id: 'u2', doc: doc('B'), rev: 4, equipment: true } }
     const { base, hits } = await stub(docs)
     const s = createRemoteProfile({ base, token: 'sess.mac' })
     await s.refresh()
@@ -46,6 +46,8 @@ describe('remote profile', () => {
     await t.refresh()
     expect(hits).toEqual(['GET /api/token/me', 'GET /api/token/data'])
     expect(t.snapshot().scopes).toEqual({ plans: 'view' })
+    expect((await t.me()).equipment).toBe(true)
+    expect((await s.me()).equipment).toBe(false)
     t.invalidate()
     await t.refresh()
     expect(hits.at(-1)).toBe('GET /api/token/data')
@@ -73,6 +75,10 @@ describe('which tools a scoped token sees', () => {
     expect(toolAllowed('get_measurements', { measurements: 'view' })).toBe(true)
     expect(toolAllowed('get_measurements', { bodyweight: 'apply', workouts: 'apply' })).toBe(false)
     expect(toolAllowed('get_bodyweight', { measurements: 'apply' })).toBe(false)
+    expect(toolAllowed('upsert_equipment', null)).toBe(false)
+    expect(toolAllowed('upsert_equipment', { plans: 'apply' })).toBe(false)
+    expect(toolAllowed('upsert_equipment', { plans: 'view' }, { equipment: true })).toBe(false)
+    expect(toolAllowed('upsert_equipment', { plans: 'apply' }, { equipment: true })).toBe(true)
     expect(toolAllowed('some_new_tool', { workouts: 'apply', plans: 'apply' })).toBe(false)
     expect(toolAllowed('list_routines', {})).toBe(false)
   })

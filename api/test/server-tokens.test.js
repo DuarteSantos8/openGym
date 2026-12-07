@@ -216,6 +216,9 @@ test('equipment only lets the designated token add to one gym over the previewed
     return { token, other: other.token, env: { OPENGYM_EQUIPMENT_TOKEN_ID: row.id } };
   });
   const call = (body, token = h.fixture.token) => h.call('POST', '/api/token/equipment', { headers: bearer(token), body });
+  const me = token => h.call('GET', '/api/token/me', { headers: bearer(token) });
+  assert.equal((await me(h.fixture.token)).body.token.equipment, true);
+  assert.equal((await me(h.fixture.other)).body.token.equipment, undefined);
   const change = { name: 'Test gym', equipment: ['dumbbell'], machines: ['leg-press'], dumbbells: { kg: [10, 5, 10] }, dryRun: true };
   assert.equal((await call(change, h.fixture.other)).status, 403);
   assert.equal((await call({ ...change, equipment: ['invalid'] })).status, 400);

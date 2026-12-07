@@ -68,7 +68,7 @@ the server's stderr.
 
 ## Tools
 
-Twelve read-only tools, and four that write:
+Twelve read-only tools and up to five write tools:
 
 | Tool | What it answers |
 |---|---|
@@ -88,6 +88,7 @@ Twelve read-only tools, and four that write:
 | `create_routine` | *Writes.* "Squat 5 × 5 at 100 kg, plank 3 × 60 s, Tuesdays and Fridays" → a routine in your plan. Also a progression rule (`policy`, for the routine or one exercise), a rep range (`reps_min` to `reps`), supersets (the same `superset` label on neighbouring exercises) and the bands a band exercise starts with (`bands`, by your band names; a weight there is refused, since it would stop the bands from moving up). |
 | `update_routine` | *Writes.* Rename, replace or append exercises, move to other weekdays; every slot keeps the settings you did not mention (its superset too). The same `policy`, `reps_min`, `superset` and `bands` as `create_routine`. `expected_revision` makes it all-or-nothing against what you saw. |
 | `delete_routine` | *Writes.* Only with `confirm: true` and the `expected_revision` from `get_routine`. |
+| `upsert_equipment` | *Writes.* Create a gym profile or add equipment, machine types and dumbbell weights. Available to a [designated API token](../docs/API_TOKENS.md#equipment-writes). |
 
 `get_routine` and `preview_session` answer two different questions, and confusing them is the
 easiest way for a coach to give wrong advice. `get_routine` reports what the routine *stores*.
@@ -103,6 +104,10 @@ it went into everywhere, also in a workout another device logged against it befo
 Each tool returns JSON the LLM can format as it likes; structured fields (sets, dates, levels)
 are pre-formatted into human-readable labels in `src/labels.js` so the LLM doesn't need to
 re-interpret them.
+
+### Adding equipment to a gym
+
+Pass the exact gym name and the confirmed inventory, for example `{ "name": "Home", "equipment": ["bench"], "dumbbells": { "kg": [5, 10] } }`. The tool previews by default. To save, pass the same inventory, set `dry_run: false` and use the preview's `rev` as `expected_revision`. If the profile has changed in the meantime, preview again.
 
 ## Logging workouts
 

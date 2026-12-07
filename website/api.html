@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <!-- GENERATED FILE - do not edit by hand.
-     Built by scripts/build-api-docs.mjs from api/openapi.yaml (openGym API v1.4.5).
+     Built by scripts/build-api-docs.mjs from api/openapi.yaml (openGym API v1.4.6).
      Regenerate with: node scripts/build-api-docs.mjs -->
 <html lang="en">
 <head>
@@ -332,8 +332,8 @@ main.api-main .lead { color: var(--fg-2); max-width: 58ch; margin: 14px 0 0; fon
   </div>
   <p class="api-facts">
     <span>OpenAPI 3.1.0</span>
-    <span>openGym v1.4.5</span>
-    <span>177 endpoints</span>
+    <span>openGym v1.4.6</span>
+    <span>178 endpoints</span>
     <span>AGPL-3.0-or-later</span>
   </p>
 
@@ -4062,6 +4062,93 @@ main.api-main .lead { color: var(--fg-2); max-width: 58ch; margin: 14px 0 0; fon
   <div class="prow rrow">
     <span class="r-code s4">429</span>
     <span class="p-desc">Too many writes with this token this hour.</span>
+  </div>
+    </div>
+  </div>
+</details>
+
+<details class="ep" id="op-tokenEquipment">
+  <summary>
+    <span class="m post">POST</span>
+    <span class="ep-path"><code>/api/token/equipment</code></span>
+    <span class="ep-chev" aria-hidden="true"></span>
+    <span class="ep-sum">Preview or add equipment to a named gym profile</span>
+  </summary>
+  <div class="ep-body">
+<p>Requires Plans at Change directly and a token designated by <code>OPENGYM_EQUIPMENT_TOKEN_ID</code>. A new gym is created if the name does not already exist. The name is matched without case. Equipment, machine types and dumbbell weights are added to the gym's inventory. With <code>dryRun: true</code>, the result is a preview and the profile is not saved. To save, repeat the inputs with <code>dryRun: false</code> and the preview's <code>rev</code> as <code>baseRev</code>.</p>
+    <p class="ep-auth"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2.5"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg><span>Requires a session: the cookie set at sign-in, or <code>Authorization: Bearer &lt;token&gt;</code> from mobile-app pairing.</span></p>
+
+<p class="ep-h">Request body <span class="p-hint">(JSON)</span></p><div class="ptab">
+  <div class="prow">
+    <span class="p-name">name<em class="p-req" title="required">required</em></span>
+    <span class="p-type">string <span class="p-hint">(&le; 100 chars)</span></span>
+    <span class="p-desc"></span>
+  </div>
+  <div class="prow">
+    <span class="p-name">equipment</span>
+    <span class="p-type">string[]</span>
+    <span class="p-desc">Known equipment categories and accessories.</span>
+  </div>
+  <div class="prow">
+    <span class="p-name">machines</span>
+    <span class="p-type">string[]</span>
+    <span class="p-desc">Known machine IDs.</span>
+  </div>
+  <div class="prow">
+    <span class="p-name">dumbbells</span>
+    <span class="p-type">object</span>
+    <span class="p-desc"></span>
+  </div>
+  <div class="prow">
+    <span class="p-name">dumbbells.kg</span>
+    <span class="p-type">number[]</span>
+    <span class="p-desc"></span>
+  </div>
+  <div class="prow">
+    <span class="p-name">dumbbells.lb</span>
+    <span class="p-type">number[]</span>
+    <span class="p-desc"></span>
+  </div>
+  <div class="prow">
+    <span class="p-name">dryRun<em class="p-req" title="required">required</em></span>
+    <span class="p-type">boolean</span>
+    <span class="p-desc"></span>
+  </div>
+  <div class="prow">
+    <span class="p-name">baseRev</span>
+    <span class="p-type">integer</span>
+    <span class="p-desc">Required when saving.</span>
+  </div>
+</div>
+    <p class="ep-h">Responses</p>
+    <div class="ptab">
+  <div class="prow rrow">
+    <span class="r-code s2">200</span>
+    <span class="p-desc">The preview or saved equipment profile and its revision.<span class="r-sig">{ profile: object, rev: integer, dryRun: boolean, changed: boolean }</span></span>
+  </div>
+  <div class="prow rrow">
+    <span class="r-code s4">400</span>
+    <span class="p-desc">Invalid equipment inputs or missing revision when saving.</span>
+  </div>
+  <div class="prow rrow">
+    <span class="r-code s4">401</span>
+    <span class="p-desc">No token, an unknown, expired or revoked one, or its profile signed out everywhere or is disabled.<span class="r-sig"><code>{&quot;error&quot;:&quot;token not accepted&quot;}</code></span></span>
+  </div>
+  <div class="prow rrow">
+    <span class="r-code s4">403</span>
+    <span class="p-desc">Equipment is unavailable for this token.</span>
+  </div>
+  <div class="prow rrow">
+    <span class="r-code s4">409</span>
+    <span class="p-desc">The revision moved</span>
+  </div>
+  <div class="prow rrow">
+    <span class="r-code s4">429</span>
+    <span class="p-desc">Too many reads or writes for this token.</span>
+  </div>
+  <div class="prow rrow">
+    <span class="r-code s5">503</span>
+    <span class="p-desc">The profile could not be read.</span>
   </div>
     </div>
   </div>
