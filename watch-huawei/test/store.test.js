@@ -422,3 +422,33 @@ test('a delete that failed is tried again after the next save', () => {
   assert.equal([...disk.keys()].filter(u => /g1p/.test(u)).length, 0)
   assert.deepEqual(loadOf(disk), state(12))
 })
+
+test('a load asked while a save or an earlier load is in flight waits until all writes and deletes finish', () => {
+  const disk = new Map()
+  const f = fakeFile(disk)
+  const st = open(f)
+  st.save(state(10)); f.settle()
+  // start a second save so older-generation parts must be deleted at the end
+  st.save(state(20))
+  let loaded = null
+  st.load((s, status) => { loaded = [s, status] })
+  assert.equal(loaded, null, 'the load waits while the save and its deletes are in flight')
+  assert.ok(f.q.length > 0)
+  f.settle()
+  assert.deepEqual(loaded, [state(20), 'ok'])
+
+  // a second load asked while an earlier load is still cleaning up older parts waits and wins
+  st.save(state(30)); f.settle()
+  let firstCalls = 0
+  let second = null
+  st.load(() => { firstCalls += 1 })
+  // drain the reads, stopping right before the cleanup deletes finish
+  while (f.q.length > 1) f.q.shift()()
+  assert.equal(firstCalls, 0)
+  st.load((s, status) => { second = [s, status] })
+  assert.equal(f.maxOutstanding <= 1 || second === null, true)
+  assert.equal(second, null, 'second load waits for cleanup delete to finish')
+  f.settle()
+  assert.equal(firstCalls, 0, 'superseded load callback is dropped')
+  assert.deepEqual(second, [state(30), 'ok'])
+})

@@ -730,6 +730,49 @@ test('page: a second Try again while a retry load is still pending is ignored', 
   } finally { restore() }
 })
 
+test('page: destroying and recreating the home page while a load is pending reuses one store and serializes the loads', async () => {
+  const disk = new Map()
+  const W0 = world(disk)
+  try {
+    let p0 = await boot(W0)
+    fromPhone(W0, snap())
+    p0.start(); p0 = await follow(W0, p0); W0.advance(4); p0.done(); W0.settle()
+    p0.def.onHide.call(p0); W0.settle(); p0.def.onDestroy.call(p0)
+  } finally { restore() }
+  const W = world(disk)
+  W.holdReads = true
+  try {
+    globalThis.__W = W
+    globalThis.setTimeout = (fn, ms) => { W.timers.push({ fn: fn, ms: ms }) }
+    Date.now = () => W.now
+    const def1 = await loadPage(W)
+    const p1 = Object.assign({ $t: dollarT('de-DE') }, def1.data)
+    Object.keys(def1).forEach(k => { if (typeof def1[k] === 'function') p1[k] = def1[k] })
+    p1.def = def1
+    def1.onInit.call(p1)
+    def1.onShow.call(p1)
+    const store1 = globalThis.getApp().data.get().store
+    const held1 = W.held.length
+    assert.ok(held1 > 0, 'first page load is pending')
+
+    // destroy page 1 and recreate page 2 on the same app while reads are still pending
+    def1.onHide.call(p1)
+    def1.onDestroy.call(p1)
+    const p2 = await nextPage(W, 'index')
+    p2.def.onInit.call(p2)
+    p2.def.onShow.call(p2)
+    assert.equal(globalThis.getApp().data.get().store, store1, 'reuses the same store across page lifetimes')
+    assert.equal(W.held.length, held1, 'second page does not start an overlapping read')
+
+    W.holdReads = false
+    W.io.push(...W.held.splice(0))
+    W.settle(); W.advance(2)
+    assert.deepEqual(W.replaced, ['pages/rest/index'])
+    const p3 = await follow(W, p2)
+    p3.def.onDestroy.call(p3)
+  } finally { restore() }
+})
+
 test('page: the 3-2-1 ticks every quarter second, and the count buzzes', async () => {
   const W = world(new Map())
   try {

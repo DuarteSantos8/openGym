@@ -863,16 +863,13 @@ sample code; "not verified" means a blog, a third-party project or a guess.
   ever spoken to it as having the app (`HuaweiLink`: "lean: unsure the SDK answers this for a lite
   watch").
 - **Known gaps from the phone review, not fixed when this was written.** The Huawei watch gets the
-  Garmin snapshot, so its cut order is the Garmin's (`lib/garmin-snapshot.js`); ids cut from
-  `acked` leave the phone's "still to name" list unnamed (a delay, no loss); the link can stay deaf
-  for a session if Huawei Health's first list of watches is empty or fails; every hello makes the
+  Garmin snapshot, so its cut order is the Garmin's (`lib/garmin-snapshot.js`); every hello makes the
   page resend to every link; and the page's `build` words are wrong for a Play or GitHub build
   without ids.
 - **Memory and size.** The 48 KB file limit is from Huawei's engine source, the heap size of a real
   watch is not documented (see "Size and memory"). Saving is cut into parts of 3,000 characters because Huawei's docs say the file
   API reads at most 4 KB per call; one write near 4 KB is from a blog (not verified). A failed delete of an old
-  part leaves the file behind (`// lean:` in `store.js`: nothing reads it, and a new save under the
-  same generation overwrites it; add a sweep if the folder is ever seen to fill up).
+  part is retried after the next save (in memory only, not across a restart; a leftover part is never read, only a few KB).
 - **Message ids**: the phone's frame ids are the clock in seconds, counting up; six base-36
   digits last until 2038 (`// lean:` in `HuaweiLink.java`).
 - **A debug build of the phone app** (`.test`) is not the package registered with Huawei and will most likely be refused.
@@ -885,10 +882,8 @@ sample code; "not verified" means a blog, a third-party project or a guess.
 - **Release rules.** Whether Huawei lets an individual outside mainland China release a lite watch
   app, which countries show third-party watch apps in Huawei Health, and whether the review wants the
   phone app on AppGallery: not verified. Wear Engine is not offered in the United States.
-- **CI** runs the watch app's tests, not a DevEco build and not the Android link against a
-  watch. The Android CI job compiles `HuaweiLink` against the real SDK only if Gradle on the
-  runner can reach Huawei's Maven repository without a login; that has not been seen. If it
-  cannot, the `sideload` and `play` tasks in the Android job fail.
+- **CI** runs the watch app's tests and compiles `HuaweiLink` in the Android job against Huawei's
+  Maven repository, not a DevEco build and not against a real watch.
 - **No iPhone**, see above. No Huawei page in the web app or the iPhone app.
 - **The dependency on Huawei Health.** The link works only with the Huawei Health app on the phone,
   logged in with a HUAWEI ID, allowed to run in the background, and (on a non-Huawei phone) HMS

@@ -137,8 +137,8 @@ A.hide = function () {
   if (A.c && A.store) A.store.save(A.c.s) // the store skips it when nothing changed
 }
 A.dev = devices
-// A new store for a boot. It outlives every page, so it is made here: a store the home page made kept that page in the heap.
-A.newStore = function () { A.store = createStore(file); return A.store }
+// One store for the app, kept here so it never holds a page in the heap.
+A.newStore = function () { return A.store || (A.store = createStore(file)) }
 // A tap may have begun a 3-2-1: do not wait out a slow tick.
 A.poke = function () {
   if (L.on && isCounting() && !L.fast) { L.loop += 1; loop() }

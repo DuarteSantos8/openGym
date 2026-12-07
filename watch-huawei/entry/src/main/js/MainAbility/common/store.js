@@ -34,6 +34,8 @@ export function createStore (file) {
   let stale = [] // part files that would not delete, and the parts of a damaged generation
   let count = 0 // its parts
   let busy = false
+  let loading = false
+  let nextLoad = null
   let want = null // the newest state asked for while a save runs
   let ready = false // a load told "nothing stored" or gave the state: only then may a save write
   let last = null // the text of the last save that made it, so an unchanged state is not written again
@@ -130,6 +132,7 @@ export function createStore (file) {
     const finish = ok => {
       busy = false
       store.failed = !ok
+      if (nextLoad) { const n = nextLoad; nextLoad = null; store.load(n); return }
       if (want !== null) run()
     }
     if (text === last) { finish(true); return }
@@ -160,7 +163,14 @@ export function createStore (file) {
     // files may be fine: ask again later).
     load: function (cb) {
       ready = false
-      const done = (s, status) => { ready = status !== 'unreadable'; cb(s, status) }
+      if (busy || loading) { want = null; nextLoad = cb; return }
+      loading = true
+      const done = (s, status) => {
+        loading = false
+        if (nextLoad) { const n = nextLoad; nextLoad = null; store.load(n); return }
+        ready = status !== 'unreadable'
+        cb(s, status)
+      }
       readHead(headUri(0), (k0, h0) => readHead(headUri(1), (k1, h1) => {
         if (k0 === 'error' || k1 === 'error') { done(null, 'unreadable'); return }
         const heads = [h0, h1].filter(h => h).sort((a, b) => b.g - a.g)
