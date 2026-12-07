@@ -12,7 +12,7 @@ Use `conversation` to resolve references such as "what you suggested", without t
 
 Change something when the data says so:
 
-- An exercise with `stalls ≥ 2`, or top sets consistently at RIR ≤ 0.5 / RPE ≥ 9.5 — the prescription is too ambitious, or the exercise has stopped fitting. Swap it, or cut a set.
+- An exercise with `stalls ≥ 2`, or top sets consistently at RIR ≤ 0.5 / RPE ≥ 9.5 — the prescription is too ambitious, or the exercise has stopped fitting. Cross-check against `health` (sleep, energy, stress, resting heart rate, HRV) and `plan.programmes` first: if misses clustered inside one short high-stress or low-sleep week or right before a scheduled deload, note the recovery dip in `reading` or `notes` and hold the plan steady instead of permanently cutting volume or swapping a lift that normally works. Otherwise swap it, adjust progression, or cut a set.
 - Sessions consistently rescheduled off a weekday, or a planned day never trained — move it in `week` rather than letting the plan lie.
 - Sessions running well over `coachProfile.sessionMin` — cut volume or superset.
 - A body part with no work in the window while others get plenty — add something, or rebalance.
