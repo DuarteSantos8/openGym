@@ -1,7 +1,7 @@
 // P6 (1.4.5 UX round): "Walking on treadmill" opened at 8 km/h in a new routine, a jog. A new
 // cardio slot now starts at a pace that fits what it is; running stays where it was.
 import { describe, it, expect } from 'vitest'
-import { cardioStartSpeed, kindOfName } from './cardio-kind.js'
+import { cardioStartSpeed, kindOfName, calFits, clampCal, hasCal } from './cardio-kind.js'
 import { defaultConfig, pickedExerciseConfig } from './history.js'
 import { toSpeed } from './speed.js'
 import { EXDB } from './exercises-data.js'
@@ -58,5 +58,33 @@ describe('the pace a new cardio exercise starts at', () => {
     const lift = EXDB.find(e => e.bp !== 'cardio' && e.eq === 'barbell').id
     expect(defaultConfig(lift)).toEqual({ sets: 3, reps: 10, weight: 0, mode: 'reps' })
     expect(defaultConfig(lift, 'cardio').speed).toBe(8)
+  })
+})
+
+describe('calories on an erg (#1847)', () => {
+  it('offers them on the machines whose monitors count them', () => {
+    for (const n of ['rowing (with rowing machine)', 'ski ergometer', 'stationary bike run v. 3', 'elliptical machine walk', 'walking on stepmill']) {
+      expect(calFits(byName(n)), n).toBe(true)
+    }
+  })
+  it('leaves a run, a walk, a rope and a drill in minutes', () => {
+    for (const n of ['run', 'run on treadmill', 'walking on treadmill', 'jump rope', 'burpee']) {
+      expect(calFits(byName(n)), n).toBe(false)
+    }
+    expect(calFits(null)).toBe(false)
+  })
+  it('takes your own cardio exercise by its name', () => {
+    expect(calFits({ n: 'Concept2 rower', bp: 'cardio', custom: true })).toBe(true)
+    expect(calFits({ n: 'Box jump', bp: 'cardio', custom: true })).toBe(false)
+  })
+  it('stores a whole count, and a cleared field is no count', () => {
+    expect(clampCal(21)).toBe(21)
+    expect(clampCal('21')).toBe(21)
+    expect(clampCal(21.6)).toBe(22)
+    expect(clampCal(0)).toBe(null)
+    expect(clampCal('')).toBe(null)
+    expect(clampCal(99999)).toBe(10000)
+    expect(hasCal({ cal: 21 })).toBe(true)
+    expect(hasCal({ cal: 0 })).toBe(false)
   })
 })

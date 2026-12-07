@@ -4056,6 +4056,7 @@ export default {
   "Distance ({0})": "Mesafe ({0})",
   "Log speed instead": "Bunun yerine hız gir",
   "Log distance instead": "Bunun yerine mesafe gir",
+  "Log calories instead": "Bunun yerine kalori gir",
   "Weight step": "Ağırlık adımı",
   "Automatic": "Otomatik",
   "Each lift steps by its usual amount, a bigger one for legs.": "Her hareket kendi olağan adımıyla artar, bacaklar daha büyük adımla.",

@@ -74,6 +74,11 @@ describe('what survives a shared plan', () => {
       .toMatchObject({ mode: 'cardio', min: 15, speed: 10, sets: 2 })
   })
 
+  it('carries a calorie station without the minutes it replaced (#1847)', () => {
+    expect(roundTrip({ mode: 'cardio', cal: 21, sets: 2, reps: undefined, weight: undefined }))
+      .toMatchObject({ mode: 'cardio', cal: 21, sets: 2 })
+  })
+
   it('carries a drop-set prescription', () => {
     expect(roundTrip({ intensifier: { type: 'dropset', count: 2, pct: 20 } }).intensifier)
       .toEqual({ type: 'dropset', count: 2, pct: 20 })

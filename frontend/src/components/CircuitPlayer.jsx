@@ -27,7 +27,7 @@ function targetLine(S, st, now) {
   if (!st) return ''
   const s = now || st
   if (st.mode === 'time') return st.sec > 0 ? fmtClock(st.sec) : ''
-  if (st.mode === 'cardio') return ''
+  if (st.mode === 'cardio') return st.cal > 0 ? `${fmtNum(st.cal)} cal` : ''
   const parts = [st.mode === 'distance' ? fmtMetres(st.m) : tn('{0} rep', '{0} reps', s.reps)].filter(Boolean)
   if (s.w > 0) parts.push(`${fmtNum(viewRow(S, st.id, { w: s.w }).w)} ${exUnitOf(S, st.id)}`)
   return parts.join(' · ')

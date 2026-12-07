@@ -4049,6 +4049,7 @@ export default {
   "Distance ({0})": "Quãng đường ({0})",
   "Log speed instead": "Ghi tốc độ thay vào đó",
   "Log distance instead": "Ghi quãng đường thay vào đó",
+  "Log calories instead": "Ghi calo thay thế",
   // --- 1.4.5: Zepp page without a server, frozen streak weeks ---
   "openGym isn’t in the Zepp App Store yet. Until it is, the watch app goes on through the Zepp app’s developer mode. The guide walks you through it.": "openGym chưa có trên Zepp App Store. Trong lúc chờ, ứng dụng đồng hồ được cài qua chế độ nhà phát triển của ứng dụng Zepp. Hướng dẫn sẽ chỉ bạn cách làm.",
   "Install the watch app": "Cài ứng dụng đồng hồ",

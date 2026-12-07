@@ -98,6 +98,9 @@ describe('reading a line: name and sets', () => {
     expect(sets('Rower 2000 meters 8 min')).toEqual([{ dist: 2, du: 'km', min: 8 }])
     expect(sets('Bike 1 h')).toEqual([{ min: 60 }])
     expect(sets('Treadmill 1,5 km')).toEqual([{ dist: 1.5, du: 'km' }])
+    // An erg's monitor: "Row 21 cal" is a count of its own (#1847).
+    expect(sets('Rower 21 cal')).toEqual([{ cal: 21 }])
+    expect(sets('Row 21 cal, 15 cal')).toEqual([{ cal: 21 }, { cal: 15 }])
   })
 
   it('effort after a group goes on that group', () => {
@@ -184,6 +187,12 @@ describe('the rows the sheet shows and the input it saves', () => {
     expect(one(S, 'Run 30 min 3 mi').sets).toEqual([{ minutes: 30, distance: 4.83 }])
   })
 
+  it('a calorie set on a rower is saved as a calorie set (#1847)', () => {
+    expect(one(S, 'Rowing (with rowing machine) 21 cal')).toMatchObject({ problem: null, mode: 'cardio', sets: [{ calories: 21 }] })
+    // A calorie and a minute on one line is neither.
+    expect(one(S, 'Rowing (with rowing machine) 21 cal, 20 min').problem).toBe('mixed')
+  })
+
   it('says what is wrong with a line', () => {
     expect(one(S, 'Squat 100kg').problem).toBe('reps')
     expect(one(S, 'qwzxv 3x10').problem).toBe('match')
@@ -194,6 +203,7 @@ describe('the rows the sheet shows and the input it saves', () => {
     expect(one(S, '60x8').problem).toBe('name')
     expect(one(S, 'Treadmill 3x10').problem).toBe('cardio')
     expect(one(S, 'Treadmill 3 km').problem).toBe('time')
+    expect(one(S, 'Treadmill 21 cal').problem).toBe('cardio')
     expect(one(S, 'Bench 60x8, 30s').problem).toBe('mixed')
     expect(one(S, 'Bench 3 km').problem).toBe('mixed')
     expect(one(S, 'Bench 3000kg x 1').problem).toBe('limit')

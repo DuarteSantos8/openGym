@@ -13,6 +13,12 @@ describe('routine cardio target contract', () => {
     })
     expect(z.object(createRoutineTool.schema).safeParse({ name: 'Warm-up', exercises: [{ exercise: 'treadmill', minutes: 10, speed: 0 }] }).success).toBe(false)
   })
+  test('create and update accept a calorie target for an erg station (#1847)', () => {
+    const exercise = { exercise: 'rowing machine', calories: 20 }
+    expect(z.object(createRoutineTool.schema).parse({ name: 'Conditioning', exercises: [exercise] })).toMatchObject({ exercises: [exercise] })
+    expect(z.object(updateRoutineTool.schema).parse({ routine_id: 'r1', exercises: [exercise] })).toMatchObject({ exercises: [exercise] })
+    expect(z.object(createRoutineTool.schema).safeParse({ name: 'X', exercises: [{ exercise: 'rowing machine', calories: 0 }] }).success).toBe(false)
+  })
 })
 
 test('published MCP tool descriptions expose the cardio fields to clients', async () => {
@@ -32,6 +38,7 @@ test('published MCP tool descriptions expose the cardio fields to clients', asyn
       expect(props.exercises.items.properties.minutes.description).toContain('whole')
       expect(props.exercises.items.properties.speed.description).toContain('Positive')
       expect(props.exercises.items.properties.incline.description).toContain('Distance-mode')
+      expect(props.exercises.items.properties.calories.description).toContain('monitor')
       expect(tool.description).toContain('numeric targets')
     }
     expect(tools.find(item => item.name === 'get_routine').description).toContain('minutes')

@@ -4015,6 +4015,7 @@ export default {
   "Distance ({0})": "Distance ({0})",
   "Log speed instead": "Log hastighed i stedet",
   "Log distance instead": "Log distance i stedet",
+  "Log calories instead": "Registrer kalorier i stedet",
   "Weight step": "Vægtspring",
   "Automatic": "Automatisk",
   "Each lift steps by its usual amount, a bigger one for legs.": "Hvert løft stiger med sit sædvanlige spring, ben med et større.",

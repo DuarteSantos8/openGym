@@ -33,6 +33,39 @@ export function kindOfName(name, eq) {
   return EQ_KIND[String(eq || '').toLowerCase()] || null
 }
 
+/* ---------------------------------------------------------------- calories on the monitor -- */
+//
+// A calorie count is what an erg's monitor shows and what a CrossFit session is scored on
+// ("Row 21 cal"). It is not the energy spent that Health Connect reports (lib/active-energy.js):
+// the monitor derives it from power, so it is a work value, kept in its own `cal` field and never
+// mixed with minutes or distance. Only the machines whose displays count calories offer it.
+const CAL_KINDS = new Set(['row', 'ski', 'ride', 'stairs', 'elliptical'])
+
+/**
+ * Whether this exercise's cardio sets can be logged in calories. Read from the catalogue's
+ * category and the machine's kind, not a new flag; your own exercises are offered it when they
+ * are filed under cardio. A run, a walk, a swim or a rope stays in minutes and distance.
+ */
+export function calFits(ex) {
+  if (!ex || typeof ex !== 'object') return false
+  if (ex.cat !== 'cardio' && ex.bp !== 'cardio') return false
+  return CAL_KINDS.has(kindOfName(ex.n, ex.eq))
+}
+
+/** The most a single set's monitor reading can hold; a typo settles here rather than at 21 000. */
+export const CAL_MAX = 10000
+
+/** A typed or stepped calorie count as it is stored: a whole number, or nothing when cleared. */
+export function clampCal(v) {
+  if (v == null || v === '') return null
+  const n = Math.round(Number(v))
+  if (!Number.isFinite(n) || n <= 0) return null
+  return Math.min(CAL_MAX, n)
+}
+
+/** Whether a set (or a routine slot) carries a calorie count. */
+export const hasCal = s => Number(s?.cal) > 0
+
 /* ---------------------------------------------------------------- a pace to start at ---- */
 
 // What a new cardio exercise opens at, in the unit it will be read in: a round number on the

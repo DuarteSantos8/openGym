@@ -170,6 +170,8 @@ export function stationsOf(entries, unit, modeOf) {
         sec: Math.max(0, Math.round(Number(first.sec ?? target.sec) || 0)),
         // A carry or a sled station (#1011): its metres per round.
         m: Math.max(0, Math.round(Number(first.m ?? target.m) || 0)),
+        // An erg station's calories per round (#1847), instead of its minutes.
+        cal: Math.max(0, Math.round(Number(first.cal ?? target.cal) || 0)),
         // Rows already ticked before the clock started (by hand, or a run before this one): the
         // run's rounds are written after them, never over them.
         base,
@@ -474,6 +476,12 @@ export function logStation(entries, station, r, { reps, w, sec, at }) {
   // A hold's sides are separate rows, so each keeps its own duration and label.
   if (station.side) row.side = station.side
   if (station.mode === 'time') row.sec = Math.max(1, Math.round(sec))
+  else if (station.mode === 'cardio' && station.cal > 0) {
+    // The station's own calorie target is what the monitor must show; the clock's seconds are
+    // not a duration anybody asked for, so the row stays a calorie row.
+    delete row.min; delete row.speed; delete row.km
+    row.cal = station.cal
+  }
   else if (station.mode === 'cardio') row.min = Math.max(0.1, Math.round(sec / 6) / 10)
   else if (station.mode === 'distance') { if (station.m > 0 && !(row.m > 0)) row.m = station.m }
   else row.r = Math.max(0, Math.round(reps))

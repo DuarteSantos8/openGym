@@ -214,6 +214,17 @@ describe('get_routine', () => {
     expect(c.summary).toContain('8 km/h')
   })
 
+  test('reports a calorie station as calories, not the editor\'s default minutes (#1847)', () => {
+    const push = S.routines.find(r => r.name === 'Push Day')
+    push.ex.push({ id: 'synth-rower', sets: 2, cal: 21, mode: 'cardio' })
+    const c = call('get_routine', { routine_id: push.id }).exercises.at(-1)
+    expect(c).toMatchObject({ mode: 'cardio', calories: 21, summary: '2 × 21 cal' })
+    expect(c.min).toBeUndefined()
+    expect(c.minutes).toBeUndefined()
+    expect(c.speed).toBeUndefined()
+    expect(c.speed_unit).toBeUndefined()
+  })
+
   test('throws ENOENT on a bogus routine id', () => {
     expect(() => call('get_routine', { routine_id: 'bogus' })).toThrow()
   })

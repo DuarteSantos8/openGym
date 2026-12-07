@@ -56,7 +56,7 @@ const inputOf = p => ({
     createCustom: ex.create_custom,
     bodyPart: ex.body_part,
     note: ex.note,
-    sets: (ex.sets || []).map(s => ({ reps: s.reps, seconds: s.seconds, weight: s.weight, warmup: s.warmup, failure: s.failure, rir: s.rir, rpe: s.rpe, minutes: s.minutes, speed: s.speed, distance: s.distance, incline: s.incline })),
+    sets: (ex.sets || []).map(s => ({ reps: s.reps, seconds: s.seconds, weight: s.weight, warmup: s.warmup, failure: s.failure, rir: s.rir, rpe: s.rpe, minutes: s.minutes, speed: s.speed, distance: s.distance, incline: s.incline, calories: s.calories })),
   })),
 })
 
@@ -85,7 +85,12 @@ function viewOf(w, S, resolved, speedUnit = speedUnitOf(S)) {
         ...(r?.weightMeans ? { weight_means: r.weightMeans === 'each' ? 'per dumbbell' : 'both dumbbells together' } : {}),
         // The numbers spelled out next to the app's own label ("12×10 F": 12 kg, 10 reps, to
         // failure), so reading it back to the user cannot swap the weight and the reps.
-        sets: e.sets.map((row, i) => row.min != null ? {
+        sets: e.sets.map((row, i) => Number(row.cal) > 0 ? {
+          // A calorie set: the monitor's count, as the app labels it.
+          label: v.sets[i].label,
+          calories: row.cal,
+          ...(row.rpe != null ? { rpe: row.rpe } : {}),
+        } : row.min != null ? {
           // A cardio set: its minutes, the speed in the unit the call used (or the profile's), the
           // distance that follows, and the grade.
           label: v.sets[i].label,
@@ -121,6 +126,7 @@ const setSchema = z.object({
   speed: z.number().min(0).optional().describe('Cardio: average speed in speed_unit. Omit when nobody said it.'),
   distance: z.number().positive().optional().describe('Cardio: distance covered, km (or miles with speed_unit mph), instead of the speed. Not with speed.'),
   incline: z.number().min(0).max(LOG_LIMITS.maxIncline).optional().describe('Cardio on foot (treadmill, stairs): grade in percent. Refused on a bike or rower.'),
+  calories: z.number().int().min(1).max(LOG_LIMITS.maxCal).optional().describe('Cardio on a calorie-counting machine (rower, ski erg, bike, stepper, elliptical): the count its monitor showed, e.g. 21 for "Row 21 cal". Instead of minutes and speed or distance, never with them.'),
 })
 
 export const logWorkout = {
@@ -133,6 +139,7 @@ export const logWorkout = {
     'Only set create_custom for an exercise the user confirms is not in the library.',
     'Call with dry_run: true first when you had to interpret anything, show the user the preview, and log it once they agree.',
     'Cardio is minutes per set plus speed or distance and an optional incline: "20 min treadmill walk at 3.5 mph, incline 7" is {exercise: "treadmill", sets: [{minutes: 20, speed: 3.5, incline: 7}]} with speed_unit "mph".',
+    'An erg\'s calorie count is its own value, not minutes or distance: "Row 21 cal" is {exercise: "rowing machine", sets: [{calories: 21}]}. Use calories only for the machines whose monitors show them (rower, ski erg, bike, stepper, elliptical), never for a run or walk.',
     'Calling again with the same description does not log it twice. Supersets are not supported here.',
   ].join(' '),
   schema: {

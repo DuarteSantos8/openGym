@@ -4059,6 +4059,7 @@ export default {
   "Distance ({0})": "Táv ({0})",
   "Log speed instead": "Inkább sebességet írok",
   "Log distance instead": "Inkább távot írok",
+  "Log calories instead": "Kalória rögzítése helyette",
   "Weight step": "Súlylépés",
   "Automatic": "Automatikus",
   "Each lift steps by its usual amount, a bigger one for legs.": "Minden gyakorlat a szokásos lépéssel nő, a láb nagyobbal.",

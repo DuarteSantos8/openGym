@@ -35,7 +35,7 @@ const type = (n, value) => {
 const row = () => useStore.getState().S.active.entries[0].sets[0]
 
 describe('cardio by distance (#887)', () => {
-  it('switches the heading, shows speed × time, and works the speed out from a typed distance', () => {
+  it('switches speed → distance → calories, and works the speed out from a typed distance', () => {
     mount()
     const swap = () => container.querySelector('.sethead .hd-swap')
     expect(swap().textContent).toBe('Speed (km/h)')
@@ -47,9 +47,17 @@ describe('cardio by distance (#887)', () => {
     expect(row()).toMatchObject({ km: 5, speed: 10 })
     type(0, '25')
     expect(row()).toMatchObject({ min: 25, km: 5, speed: 12 })
+    // A bike's monitor counts calories too (#1847): the same swap reaches it.
+    act(() => swap().click())
+    expect(useStore.getState().S.cardioBy).toEqual({ [BIKE]: 'cal' })
+    expect(swap().textContent).toBe('Calories')
+    type(0, '21')
+    expect(row()).toMatchObject({ cal: 21 })
+    expect(row().min).toBeUndefined()
+    expect(row().km).toBeUndefined()
     act(() => swap().click())
     expect(useStore.getState().S.cardioBy).toEqual({})
-    expect(cellAt(1).querySelector('input').value).toBe('12')
+    expect(swap().textContent).toBe('Speed (km/h)')
   })
   it('in miles for an mph profile, stored in km', () => {
     mount({ unit: 'lb', cardioBy: { [BIKE]: 'distance' } })

@@ -64,6 +64,13 @@ describe('setLabel', () => {
     expect(setLabel(LIFT, { sec: 90, w: 20 }, { mode: 'time' })).toBe('1:30 · 20')
   })
 
+  it('reads a calorie set as the monitor showed it (#1847)', () => {
+    expect(setLabel('2138', { cal: 21 })).toBe('21 cal')
+    expect(setLabel('2138', { cal: 21, rpe: 8 }, { id: '2138', mode: 'cardio' })).toBe('21 cal')
+    expect(setLabel('2138', { cal: 21, level: 8 }, { id: '2138', mode: 'cardio' })).toBe('21 cal · Level 8')
+    expect(setLabel('2138', { cal: 21, min: 20, speed: 8 }, { id: '2138', mode: 'cardio' })).toBe('21 cal')
+  })
+
   it('reads a legacy set with no config exactly as before', () => {
     expect(setLabel(LIFT, { w: 0, r: 0 })).toBe('0×0')
     expect(setLabel(CARDIO, {})).toBe('0 min @ 0 km/h')
@@ -472,6 +479,7 @@ describe('exLine', () => {
     expect(exLine({ id: LIFT, sets: 3, sec: 45, mode: 'time' }, 'kg')).toBe('3 × 0:45')
     expect(exLine({ id: LIFT, sets: 2, sec: 90, weight: 20, mode: 'time' }, 'kg')).toBe('2 × 1:30 · 20 kg')
     expect(exLine({ id: CARDIO, sets: 1, min: 20, speed: 8 }, 'kg')).toBe('1 × 20 min @ 8 km/h')
+    expect(exLine({ id: '2138', sets: 3, cal: 21 }, 'kg')).toBe('3 × 21 cal')
   })
   it('reads a double-progression range as the range, not as its top', () => {
     // "Reps from 10, up to 15" used to read "2 × 15" in the plan and then open at 10.
@@ -484,6 +492,7 @@ describe('exLine', () => {
     expect(setsRepsOf({ id: LIFT, sets: 2, reps: 10, weight: 60 })).toBe('2 × 10')
     expect(setsRepsOf({ id: LIFT, sets: 3, reps: 12, repsMin: 8, weight: 40 })).toBe('3 × 8–12')
     expect(setsRepsOf({ id: LIFT, sets: 2, sec: 45, mode: 'time' })).toBe('2 × 0:45')
+    expect(setsRepsOf({ id: '2138', sets: 2, cal: 21 })).toBe('2 × 21 cal')
   })
 })
 
@@ -660,6 +669,14 @@ describe('buildSets', () => {
   it('builds cardio sets unchanged', () => {
     expect(buildSets(emptyS, { id: CARDIO, sets: 1, min: 25, speed: 9 }))
       .toEqual([{ min: 25, speed: 9, done: false }])
+  })
+
+  it('builds a calorie station without inventing minutes or a speed (#1847)', () => {
+    expect(buildSets(emptyS, { id: '2138', sets: 2, cal: 21 }))
+      .toEqual([{ cal: 21, done: false }, { cal: 21, done: false }])
+    // Last time's damper setting still comes along, as it does for a timed cardio row.
+    const S = { exWeights: {}, workouts: [{ d: '2026-01-01', entries: [{ id: '2138', target: { mode: 'cardio' }, sets: [{ cal: 20, level: 6, done: true }] }] }] }
+    expect(buildSets(S, { id: '2138', sets: 1, cal: 21 })).toEqual([{ cal: 21, level: 6, done: false }])
   })
 
   it('carries last time\'s numbers forward within the same mode', () => {

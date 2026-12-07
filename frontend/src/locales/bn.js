@@ -4135,6 +4135,7 @@ export default {
   "Distance ({0})": "দূরত্ব ({0})",
   "Log speed instead": "বরং গতি লিখো",
   "Log distance instead": "বরং দূরত্ব লিখো",
+  "Log calories instead": "এর বদলে ক্যালরি লিখুন",
   "Weight step": "ওজনের ধাপ",
   "Automatic": "স্বয়ংক্রিয়",
   "Each lift steps by its usual amount, a bigger one for legs.": "প্রতিটি লিফট তার স্বাভাবিক ধাপে বাড়ে, পায়ের জন্য একটু বড় ধাপে।",

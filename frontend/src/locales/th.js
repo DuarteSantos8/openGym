@@ -4067,6 +4067,7 @@ export default {
   "Distance ({0})": "ระยะทาง ({0})",
   "Log speed instead": "บันทึกความเร็วแทน",
   "Log distance instead": "บันทึกระยะทางแทน",
+  "Log calories instead": "บันทึกแคลอรีแทน",
   "Weight step": "ระยะเพิ่มน้ำหนัก",
   "Automatic": "อัตโนมัติ",
   "Each lift steps by its usual amount, a bigger one for legs.": "แต่ละท่าเพิ่มตามระยะปกติของมัน ท่าขาเพิ่มมากกว่า",

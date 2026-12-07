@@ -6,7 +6,9 @@
 // minutes (stats, the CSV, the FIT file, Apple Health and Health Connect, the Coach) gets the same
 // distance without knowing about it. A set logged by speed has no `km`; its distance is speed ×
 // time, as before. Which one a cardio exercise is logged by is the profile's choice per exercise,
-// S.cardioBy[exId] = 'distance' (absent: speed).
+// S.cardioBy[exId] = 'distance' (absent: speed). The same map holds 'cal' for the machines whose
+// monitors count calories (lib/cardio-kind.js calFits), a choice about the view rather than a
+// change to a set: a row carrying `cal` is read as a calorie set wherever it is displayed.
 import { KMH_PER_MPH, speedUnitOf } from './speed.js'
 import { fmtNum } from './format.js'
 
@@ -17,10 +19,13 @@ export const distLabel = unit => (unit === 'mi' ? 'mi' : 'km')
 /** Whether this exercise's cardio sets are logged by distance. */
 export const byDistance = (S, exId) => !!(S?.cardioBy && S.cardioBy[exId] === 'distance')
 
-/** S.cardioBy with `exId` logged by distance, or back on speed (the key goes). */
+/** Whether this exercise's cardio sets are logged in calories (the machine's monitor). */
+export const byCalories = (S, exId) => !!(S?.cardioBy && S.cardioBy[exId] === 'cal')
+
+/** S.cardioBy with `exId` logged by distance or calories, or back on speed (the key goes). */
 export function withCardioBy(map, exId, by) {
   const out = { ...(map && typeof map === 'object' && !Array.isArray(map) ? map : {}) }
-  if (by === 'distance') out[exId] = 'distance'
+  if (by === 'distance' || by === 'cal') out[exId] = by
   else delete out[exId]
   return out
 }
