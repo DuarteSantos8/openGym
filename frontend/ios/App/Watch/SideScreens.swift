@@ -53,7 +53,7 @@ struct MetricsPage: View {
         }
         .ignoresSafeArea(edges: .bottom)
         .clearOfPageDots()
-        .background(BezelAura(color: Theme.yellow, opacity: 0.09, mask: .top))
+        .background(BezelAura(color: Theme.yellow, opacity: 0.24, mask: .top))
         .dynamicTypeSize(...DynamicTypeSize.xxLarge)
     }
 }
@@ -190,7 +190,7 @@ struct PulsePage: View {
         }
         .ignoresSafeArea(edges: .bottom)
         .clearOfPageDots()
-        .background(BezelAura(color: Theme.red, opacity: 0.12, mask: .top))
+        .background(BezelAura(color: Theme.red, opacity: 0.30, mask: .top))
         .dynamicTypeSize(...DynamicTypeSize.xxLarge)
     }
 }
@@ -255,7 +255,7 @@ struct ZonesPage: View {
         }
         .ignoresSafeArea(edges: .bottom)
         .clearOfPageDots()
-        .background(BezelAura(color: now.map { Self.colors[$0 - 1] } ?? Theme.teal, opacity: 0.10, mask: .top))
+        .background(BezelAura(color: now.map { Self.colors[$0 - 1] } ?? Theme.teal, opacity: 0.26, mask: .top))
         .dynamicTypeSize(...DynamicTypeSize.xxLarge)
     }
 
@@ -329,7 +329,7 @@ struct MusclesPage: View {
         }
         .ignoresSafeArea(edges: .bottom)
         .clearOfPageDots()
-        .background(BezelAura(color: accent, opacity: 0.09, mask: .top))
+        .background(BezelAura(color: accent, opacity: 0.26, mask: .top))
         .dynamicTypeSize(...DynamicTypeSize.xxLarge)
     }
 }

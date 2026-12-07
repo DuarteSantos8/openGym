@@ -522,32 +522,60 @@ struct ArrowButton: View {
 struct ExerciseDonePanel: View {
     @EnvironmentObject var store: SessionStore
     @Environment(\.accent) private var accent
+    @Environment(\.isLuminanceReduced) private var dimmed
 
     var body: some View {
         let left = store.entry?.sets.contains { !$0.done } ?? false
+        let still = (store.show.showClip && !dimmed) ? store.entry.flatMap { store.clips[$0.id]?.images.first } : nil
         VStack(spacing: 6) {
+            Spacer(minLength: 4)
             if let e = store.entry {
                 Text(verbatim: e.name)
-                    .font(.system(size: 16, weight: .semibold, design: .rounded))
-                    .lineLimit(3)
-                    .minimumScaleFactor(0.7)
+                    .font(.system(.headline, design: .rounded).weight(.bold))
+                    .foregroundStyle(.white.opacity(dimmed ? 0.75 : 1))
+                    .lineLimit(2)
+                    .minimumScaleFactor(0.8)
                     .multilineTextAlignment(.center)
                     .fixedSize(horizontal: false, vertical: true)
             }
-            Image(systemName: left ? "forward.circle" : "checkmark.circle.fill")
-                .font(.system(size: 34))
-                .foregroundStyle(left ? Theme.label2 : accent)
-                .accessibilityHidden(true)
+            ZStack(alignment: .bottomTrailing) {
+                if let image = still {
+                    Image(uiImage: image)
+                        .resizable()
+                        .scaledToFit()
+                        .brightness(-0.15)
+                        .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
+                        .frame(width: 42, height: 42)
+                        .overlay(RoundedRectangle(cornerRadius: 10, style: .continuous)
+                            .stroke(Theme.surface2.opacity(0.6), lineWidth: 1))
+                    Image(systemName: left ? "forward.circle.fill" : "checkmark.circle.fill")
+                        .font(.system(size: 16, weight: .bold))
+                        .foregroundStyle(left ? Theme.label2 : accent)
+                        .frame(width: 18, height: 18)
+                        .background(Circle().fill(Color.black))
+                        .offset(x: 4, y: 4)
+                } else {
+                    Image(systemName: left ? "forward.circle" : "checkmark.circle.fill")
+                        .font(.system(size: 36))
+                        .foregroundStyle(left ? Theme.label2 : accent.opacity(dimmed ? 0.75 : 1))
+                }
+            }
+            .accessibilityHidden(true)
             Text(left ? LocalizedStringKey("A skipped set is still waiting.") : LocalizedStringKey("All sets done"))
-                .font(.footnote)
-                .foregroundStyle(Theme.label2)
+                .font(.system(.subheadline, design: .rounded).weight(.semibold))
+                .foregroundStyle(Color.white.opacity(dimmed ? 0.65 : 0.85))
                 .multilineTextAlignment(.center)
-                .minimumScaleFactor(0.7)
-            Spacer(minLength: 2)
-            HStack(spacing: 4) {
+                .minimumScaleFactor(0.8)
+            Spacer(minLength: 4)
+            HStack(spacing: 3) {
                 ArrowButton(left: true, enabled: store.canStep(-1)) { store.step(-1) }
-                Button { store.tab = .overview } label: { Text("Overview").lineLimit(1).minimumScaleFactor(0.6) }
-                    .buttonStyle(RowButtonStyle())
+                Button { store.tab = .overview } label: {
+                    Text("Overview")
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.7)
+                        .frame(maxWidth: .infinity, minHeight: Theme.tap)
+                }
+                .buttonStyle(RowButtonStyle())
                 ArrowButton(left: false, enabled: store.canStep(1)) { store.step(1) }
             }
         }
@@ -711,6 +739,16 @@ struct ExerciseDetailSheet: View {
                                unit: unit, inventory: inv)
     }
 
+    private var plateFormula: String? {
+        guard entry.loadKind == "pairs", let bar = entry.bar, bar > 0 else { return nil }
+        let inv = (entry.unit == nil || entry.unit == store.workout?.unit) ? store.workout?.plateInv : nil
+        let plates = PlateMath.breakdown(total: weight, bar: bar, single: false, unit: unit, inventory: inv)
+        guard !plates.isEmpty else { return nil }
+        let loadedPerSide = plates.reduce(0, +)
+        let actualTotal = bar + 2 * loadedPerSide
+        return "\(PlateMath.fmt(bar)) + 2 × \(PlateMath.fmt(loadedPerSide)) = \(PlateMath.fmt(actualTotal)) \(unit)"
+    }
+
     private var muscleLine: String? {
         guard let m = entry.muscles, !m.isEmpty else { return nil }
         let names = store.workout?.muscleNames ?? [:]
@@ -723,7 +761,7 @@ struct ExerciseDetailSheet: View {
         let clipSize: CGFloat = big ? 96 : 72
         ZStack {
             Color.black.ignoresSafeArea()
-            BezelAura(color: accent, opacity: 0.09, mask: .top)
+            BezelAura(color: accent, opacity: 0.24, mask: .top)
             ScrollViewReader { proxy in
             ScrollView {
                 VStack(alignment: .leading, spacing: 6) {
@@ -746,6 +784,8 @@ struct ExerciseDetailSheet: View {
                             .minimumScaleFactor(0.8)
                         Spacer(minLength: 0)
                     }
+                    .padding(.top, big ? 10 : 6)
+                    .padding(.trailing, 54)
 
                     if let clip = store.clips[entry.id] {
                         HStack {
@@ -767,16 +807,26 @@ struct ExerciseDetailSheet: View {
                     }
 
                     if let plates = plateText {
-                        Text(verbatim: plates)
-                            .font(.system(.subheadline, design: .rounded).weight(.bold).monospacedDigit())
-                            .foregroundStyle(Theme.teal.opacity(dimmed ? 0.8 : 1))
-                            .lineLimit(1)
-                            .minimumScaleFactor(0.8)
-                            .padding(.horizontal, 10)
-                            .padding(.vertical, 3)
-                            .background(Capsule().fill(dimmed ? Color.clear : Theme.teal.opacity(0.18)))
-                            .overlay(Capsule().stroke(Theme.teal.opacity(0.55), lineWidth: dimmed ? 1 : 0))
-                            .frame(maxWidth: .infinity)
+                        VStack(spacing: 3) {
+                            Text(verbatim: plates)
+                                .font(.system(.subheadline, design: .rounded).weight(.bold).monospacedDigit())
+                                .foregroundStyle(Theme.teal.opacity(dimmed ? 0.8 : 1))
+                                .lineLimit(1)
+                                .minimumScaleFactor(0.8)
+                                .padding(.horizontal, 10)
+                                .padding(.vertical, 3)
+                                .background(Capsule().fill(dimmed ? Color.clear : Theme.teal.opacity(0.18)))
+                                .overlay(Capsule().stroke(Theme.teal.opacity(0.55), lineWidth: dimmed ? 1 : 0))
+                                .frame(maxWidth: .infinity)
+                            if let formula = plateFormula {
+                                Text(verbatim: formula)
+                                    .font(.system(.caption2, design: .rounded).monospacedDigit())
+                                    .foregroundStyle(Theme.label2)
+                                    .lineLimit(1)
+                                    .minimumScaleFactor(0.8)
+                                    .frame(maxWidth: .infinity)
+                            }
+                        }
                     }
 
                     if let note = entry.note, !note.isEmpty {
@@ -815,6 +865,7 @@ struct ExerciseDetailSheet: View {
                 .padding(.top, 2)
                 .padding(.bottom, 12)
             }
+            .ignoresSafeArea(edges: .top)
             .onAppear { if SessionStore.argument("-OpenGymWatchScroll") == "end" { proxy.scrollTo("blueprint-end", anchor: .bottom) } }
             }
         }

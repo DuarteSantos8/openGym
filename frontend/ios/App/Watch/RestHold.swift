@@ -300,17 +300,21 @@ struct EffortChips: View {
 
     var body: some View {
         let showRated = store.lastRated != nil && !again
+        let anim: Animation? = dimmed ? nil : (reduceMotion ? .easeOut(duration: 0.2) : .spring(duration: 0.38, bounce: 0.18))
+        let trans: AnyTransition = reduceMotion ? .opacity : .scale(scale: 0.84).combined(with: .opacity)
         ZStack {
-            content
+            content(anim: anim, trans: trans)
         }
         .frame(height: (label ? labelHeight : 0) + (tall ? 38 : 34)) // fixed: the rated capsule must not move what is below
-        .animation(dimmed ? nil : (reduceMotion ? .easeOut(duration: 0.15) : .snappy(duration: 0.22)), value: showRated)
+        .animation(anim, value: showRated)
     }
 
-    @ViewBuilder private var content: some View {
+    @ViewBuilder private func content(anim: Animation?, trans: AnyTransition) -> some View {
         let kind = store.effortKind ?? "rir"
         if let rated = store.lastRated, !again {
-            Button { again = true } label: {
+            Button {
+                withAnimation(anim) { again = true }
+            } label: {
                 HStack(spacing: 4) {
                     Text(verbatim: "\(Effort.name(kind)) \(Effort.chipLabel(kind, rated))")
                     Image(systemName: "checkmark").font(.system(size: 10, weight: .bold))
@@ -323,6 +327,7 @@ struct EffortChips: View {
                 .contentShape(Capsule())
             }
             .buttonStyle(PressStyle())
+            .transition(trans)
             .accessibilityLabel(Text("Effort"))
             .accessibilityValue(Text(verbatim: "\(Effort.name(kind)) \(Effort.chipLabel(kind, rated))"))
             .accessibilityHint(Text("Tap to change it."))
@@ -341,8 +346,10 @@ struct EffortChips: View {
                 HStack(spacing: 4) {
                     ForEach(Effort.chips(kind), id: \.self) { v in
                         Button {
-                            store.rateLast(v)
-                            again = false
+                            withAnimation(anim) {
+                                store.rateLast(v)
+                                again = false
+                            }
                         } label: {
                             Text(verbatim: Effort.chipLabel(kind, v))
                                 .font(.system(.body, design: .rounded).weight(.bold).monospacedDigit())
@@ -358,6 +365,7 @@ struct EffortChips: View {
                     }
                 }
             }
+            .transition(trans)
             .onChange(of: store.lastLogged) { _ in again = false }
         }
     }

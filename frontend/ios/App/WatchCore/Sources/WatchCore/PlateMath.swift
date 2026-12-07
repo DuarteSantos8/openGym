@@ -105,7 +105,7 @@ enum PlateMath {
         return single ? "\(joined)\(shortfall)" : "\(joined)\(shortfall) / side"
     }
 
-    private static func fmt(_ v: Double) -> String {
+    static func fmt(_ v: Double) -> String {
         if v.rounded() == v { return String(SafeNum.int(v.rounded())) }
         let two = String(format: "%.2f", v)
         return two.hasSuffix("0") ? String(format: "%.1f", v) : two

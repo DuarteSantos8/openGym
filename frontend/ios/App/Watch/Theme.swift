@@ -236,7 +236,7 @@ struct LockButton: View {
     }
 }
 
-/// OLED-safe perimeter glow that signals workout phase while keeping ~80% of the canvas pure black.
+/// OLED-safe top edge wash that signals workout phase while keeping most of the canvas pure black.
 /// Drops immediately to EmptyView in Always On Display (`isLuminanceReduced || SessionStore.demoAOD`).
 struct BezelAura: View {
     enum Mask { case top, full }
@@ -248,39 +248,15 @@ struct BezelAura: View {
 
     var body: some View {
         if !dimmed && opacity > 0 {
-            EllipticalGradient(
+            LinearGradient(
                 stops: [
-                    .init(color: color.opacity(0), location: 0),
-                    .init(color: color.opacity(opacity * 0.55), location: 0.45),
-                    .init(color: color.opacity(opacity), location: 1)
+                    .init(color: color.opacity(opacity), location: 0),
+                    .init(color: color.opacity(opacity * 0.45), location: 0.24),
+                    .init(color: color.opacity(0), location: mask == .full ? 0.62 : 0.48),
                 ],
-                center: .center,
-                startRadiusFraction: 0.40,
-                endRadiusFraction: 0.54
+                startPoint: .top,
+                endPoint: .bottom
             )
-            .mask {
-                if mask == .top {
-                    LinearGradient(
-                        stops: [
-                            .init(color: .white, location: 0),
-                            .init(color: .white.opacity(0.6), location: 0.30),
-                            .init(color: .clear, location: 0.48)
-                        ],
-                        startPoint: .top,
-                        endPoint: .bottom
-                    )
-                } else {
-                    LinearGradient(
-                        stops: [
-                            .init(color: .white, location: 0),
-                            .init(color: .white, location: 0.84),
-                            .init(color: .clear, location: 0.96)
-                        ],
-                        startPoint: .top,
-                        endPoint: .bottom
-                    )
-                }
-            }
             .ignoresSafeArea()
             .allowsHitTesting(false)
             .accessibilityHidden(true)

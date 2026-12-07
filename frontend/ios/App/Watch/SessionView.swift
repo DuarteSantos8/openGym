@@ -112,23 +112,37 @@ struct SetPill: View {
 struct SyncPill: View {
     @EnvironmentObject var store: SessionStore
     @Environment(\.isLuminanceReduced) private var dimmed
+    @State private var showWaiting = false
 
     var body: some View {
         let state = store.sync
-        if state.count > 0 {
-            HStack(spacing: 2) {
-                Image(systemName: state == .away(state.count) ? "iphone.slash" : "arrow.up")
-                    .font(.system(size: 11, weight: .bold))
-                Text(verbatim: "\(state.count)").font(.system(size: 13, weight: .semibold, design: .rounded).monospacedDigit())
+        let visible = state.count > 0 && (store.isDemo || state == .away(state.count) || showWaiting)
+        Group {
+            if visible {
+                HStack(spacing: 2) {
+                    Image(systemName: state == .away(state.count) ? "iphone.slash" : "arrow.up")
+                        .font(.system(size: 11, weight: .bold))
+                    Text(verbatim: "\(state.count)").font(.system(size: 13, weight: .semibold, design: .rounded).monospacedDigit())
+                }
+                .foregroundStyle(Theme.orange)
+                .padding(.horizontal, 5)
+                .frame(minHeight: 16)
+                .background(Capsule().fill(dimmed ? Color.clear : Theme.orange.opacity(0.18)))
+                .overlay(Capsule().stroke(Theme.orange.opacity(0.6), lineWidth: dimmed ? 1 : 0))
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel(Text("Waiting to sync"))
+                .accessibilityValue(Text(verbatim: "\(state.count)"))
             }
-            .foregroundStyle(Theme.orange)
-            .padding(.horizontal, 5)
-            .frame(minHeight: 16)
-            .background(Capsule().fill(dimmed ? Color.clear : Theme.orange.opacity(0.18)))
-            .overlay(Capsule().stroke(Theme.orange.opacity(0.6), lineWidth: dimmed ? 1 : 0))
-            .accessibilityElement(children: .ignore)
-            .accessibilityLabel(Text("Waiting to sync"))
-            .accessibilityValue(Text(verbatim: "\(state.count)"))
+        }
+        // Only surface waiting-to-sync after 1.8 s so normal fast acks on wrist taps never flash ↑ 1.
+        .task(id: state) {
+            if case .waiting = state, !store.isDemo {
+                showWaiting = false
+                try? await Task.sleep(nanoseconds: 1_800_000_000)
+                if !Task.isCancelled { showWaiting = true }
+            } else {
+                showWaiting = false
+            }
         }
     }
 }
@@ -195,17 +209,17 @@ struct LivePage: View {
             if !dimmed, store.tab == .set, let end = store.holdEndsAt {
                 TimelineView(.periodic(from: store.holdStartedAt ?? end, by: 1)) { ctx in
                     let close = end.timeIntervalSince(ctx.date) <= 5
-                    BezelAura(color: close ? Theme.orange : Theme.teal, opacity: close ? 0.22 : 0.16, mask: .full)
+                    BezelAura(color: close ? Theme.orange : Theme.teal, opacity: close ? 0.40 : 0.34, mask: .full)
                 }
             }
         case .rest:
-            BezelAura(color: accent, opacity: 0.15, mask: .full)
+            BezelAura(color: accent, opacity: 0.34, mask: .full)
         case .set, .fix:
-            BezelAura(color: isWarmup ? Theme.warmup : accent, opacity: isWarmup ? 0.15 : 0.11, mask: .top)
+            BezelAura(color: isWarmup ? Theme.warmup : accent, opacity: isWarmup ? 0.32 : 0.28, mask: .top)
         case .count:
-            BezelAura(color: accent, opacity: 0.12, mask: .top)
+            BezelAura(color: accent, opacity: 0.28, mask: .top)
         case .done:
-            BezelAura(color: accent, opacity: 0.11, mask: .top)
+            BezelAura(color: accent, opacity: 0.28, mask: .top)
         }
     }
 
@@ -243,12 +257,13 @@ struct AllDonePanel: View {
     var body: some View {
         let rate = store.canRateLast
         VStack(spacing: rate ? 4 : 8) {
+            Spacer(minLength: 4)
             Image(systemName: "checkmark.circle.fill")
                 .font(.system(size: rate ? 28 : 40))
                 .foregroundStyle(accent)
                 .accessibilityHidden(true)
             Text("All sets done")
-                .font(.system(.headline, design: .rounded))
+                .font(.system(.title3, design: .rounded).weight(.bold))
                 .multilineTextAlignment(.center)
                 .lineLimit(2)
                 .minimumScaleFactor(0.7)
@@ -256,6 +271,7 @@ struct AllDonePanel: View {
             if rate {
                 EffortChips(label: true, tall: false).opacity(dimmed ? 0 : 1).allowsHitTesting(!dimmed)
             }
+            Spacer(minLength: 4)
             Button { if store.touchAllowed { store.tab = .overview } } label: {
                 Label { Text("Finish workout") } icon: { Image(systemName: "flag.checkered") }
             }
@@ -332,7 +348,7 @@ struct OverviewPage: View {
         // CI screenshots: "-OpenGymWatchScroll end" shows the bottom of the Overview (Finish, note, Discard).
         .onAppear { if SessionStore.argument("-OpenGymWatchScroll") == "end" { proxy.scrollTo("overview-end", anchor: .bottom) } }
         }
-        .background(BezelAura(color: accent, opacity: 0.11, mask: .top))
+        .background(BezelAura(color: accent, opacity: 0.28, mask: .top))
         .confirmationDialog(Text("Discard workout?"), isPresented: $confirmDiscard, titleVisibility: .visible) {
             Button("Discard workout", role: .destructive) { store.discard() }
             Button("Cancel", role: .cancel) {}
