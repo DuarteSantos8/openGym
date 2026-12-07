@@ -4976,8 +4976,9 @@ function doFinishWorkout() {
     }
     // The run/walk ladder moves up now that the session is saved (lib/circuit.js).
     applyProgramAdvances(s.routines, A.circuits)
-    // A session target (#972) is for one workout: this one, now saved, has used it.
-    if (!past) s.sessionTargets = markUsed(s.sessionTargets, A.entries, w.id)
+    // A session target (#972) is for one workout: this one, now saved, has used it. A backfill too:
+    // it builds from its own day (beginBackfill), so it can carry that day's target.
+    s.sessionTargets = markUsed(s.sessionTargets, A.entries, w.id)
     s.active = null
     // A rotation pass this app manages starts its next pass the moment the last session lands
     // (lib/rotation.js). A planner's queue is left alone: it completes and waits for its writer.

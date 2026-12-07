@@ -120,6 +120,22 @@ describe('logging a missed planned day', () => {
     expect(w.entries[0].planned).toMatchObject({ sets: 2, reps: 10 })
   })
 
+  // Review on #210: a backfill now builds from its own day, so it can open with that day's session
+  // target. Saving it uses the target, like a live session does, or a second backfill of the
+  // same routine and day would open with the same one-time rows.
+  it('a backfill that used the day\'s session target marks it used', () => {
+    install({ sessionTargets: { t1: { rid: 'A', d: '2026-09-11', unit: 'kg', _ts: 5, ex: [{ id: BENCH, rows: [{ w: 35, r: 8 }, { w: 35, r: 8 }] }] } } })
+    dayOverrideSheet('2026-09-11')
+    tapInTopSheet('Log this workout')
+    tapInTopSheet('Continue')
+    expect(S().active.entries[0].sessionTarget).toMatchObject({ id: 't1' })
+    expect(S().active.entries[0].sets.map(x => x.w)).toEqual([35, 35])
+    act(() => { useStore.getState().update(s => { s.active.entries = markAllSetsDone(s.active.entries) }) })
+    act(() => finishWorkout())
+    const [w] = S().workouts
+    expect(S().sessionTargets.t1.used).toBe(w.id)
+  })
+
   // Review of #284: Monday missed, the routine trained again on Tuesday, Monday logged on
   // Wednesday. Built from the whole log, Monday opened at the weight Tuesday had progressed to and
   // was saved with it, filed ahead of Tuesday: a spike on the chart and a best set dated a day early.
