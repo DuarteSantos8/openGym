@@ -174,4 +174,13 @@ describe('typing sets while logging a past workout', () => {
     // Half of 60 is 30, which the full gym loads; the sparse one's 10s make 20 or 40, so 20.
     expect(useStore.getState().S.active.entries[0].sets.map(s => s.w)).toEqual([20, 60])
   })
+
+  it('one edited wave set leaves the other sets at their own percentages', () => {
+    const e = { id: BENCH, target: { sets: 3, reps: 5, mode: 'reps', inc: 2.5, rowReps: [5, 5, 5], waveAt: { week: 0, tm: 100, base: 100 } }, sets: [65, 75, 85].map(w => ({ w, r: 5, done: false })) }
+    mount([e], { backfill: false, workoutView: 'list' })
+    const input = container.querySelector('.val input')
+    const set = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set
+    act(() => { set.call(input, '62.5'); input.dispatchEvent(new Event('input', { bubbles: true })); input.dispatchEvent(new Event('blur', { bubbles: true })) })
+    expect(useStore.getState().S.active.entries[0].sets.map(s => s.w)).toEqual([62.5, 75, 85])
+  })
 })

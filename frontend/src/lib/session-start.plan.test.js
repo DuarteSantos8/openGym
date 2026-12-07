@@ -144,6 +144,8 @@ describe('a planned session opens at the plan\'s reps', () => {
         st.workouts.push({ id: 'p', d: '2026-09-01', entries: [{ id: BENCH, target: priorTarget, sets: [{ w: 50, r: 15, done: true }, { w: 50, r: 15, done: true }] }] })
         const [e] = start(st, ['A'])
         if (prog === 'double') expect(reps(e).every(r => r >= 8 && r <= 10)).toBe(true)
+        // A wave's week sets its own sets and reps: the first week is 3 × 5.
+        else if (prog === 'wave') expect(reps(e)).toEqual([5, 5, 5])
         else expect(reps(e)).toEqual([10, 10])
       })
     }

@@ -106,6 +106,19 @@ describe('what survives a shared plan', () => {
     expect('maxRpe' in roundTrip({})).toBe(false)
   })
 
+  it('carries the wave: the training max, the deload week and weeks of your own', () => {
+    expect(roundTrip({ prog: 'wave', tm: 110, wave: { deload: true } })).toMatchObject({ prog: 'wave', tm: 110, wave: { deload: true } })
+    const weeks = [{ pct: [70, 80], reps: [5, 3] }]
+    expect(roundTrip({ wave: { weeks } }).wave).toEqual({ weeks })
+    expect('wave' in roundTrip({ wave: { weeks: 'x' } })).toBe(false)
+    expect('tm' in roundTrip({ tm: 0 })).toBe(false)
+  })
+
+  it('converts the training max with the unit', () => {
+    const source = { unit: 'kg', week: {}, customEx: [], routines: [{ id: 'r', name: 'S', ex: [{ id: '0025', sets: 3, reps: 5, weight: 60, prog: 'wave', tm: 100 }] }] }
+    expect(parsePlan(buildPlanBundle(source, 'S'), 'lb').routines[0].ex[0].tm).toBe(220.5)
+  })
+
   it('carries the layoff reduction only when on, with its gap in range', () => {
     expect(roundTrip({ layoff: { gapDays: 14 } }).layoff).toEqual({ gapDays: 14 })
     expect(roundTrip({ layoff: { gapDays: 900 } }).layoff).toEqual({ gapDays: 60 })

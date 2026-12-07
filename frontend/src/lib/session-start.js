@@ -3,7 +3,7 @@
 // to identical entries, or the two paths drift apart the first time a prescription rule changes.
 // Imports both history.js and progression.js (which itself imports history.js); nothing in
 // either imports this file, so there is no cycle.
-import { buildSets, applyIntensifierPlan, modeOf, barFloor, isBw, isPerSide, lastEntryFor, insertWarmupRow, bandClimbReps } from './history.js'
+import { buildSets, applyIntensifierPlan, applyFailurePlan, modeOf, barFloor, isBw, isPerSide, lastEntryFor, insertWarmupRow, bandClimbReps } from './history.js'
 import { isWarmupRow, isSideSet, syncSideAggregate } from './workout-model.js'
 import { nextPrescription, applyPrescription, defaultIncrement, weightIncrement, plannedOf, deloadTo, DELOAD_FACTOR, sessionsFor } from './progression.js'
 import { dropGrid } from './plates.js'
@@ -133,7 +133,8 @@ function planEntry(stored, cfg, routine, { noProg = false, day } = {}) {
     }
   }
   // What the rows are built from: the routine's own, with a deload week's fewer sets.
-  const rowCfg = cycle ? { ...cfg, sets: plan.sets } : cfg
+  // A wave's week has sets of its own (progression.js wavePrescription): the rows are that many.
+  const rowCfg = cycle || (!slot && plan.waveAt && plan.sets > 0) ? { ...cfg, sets: plan.sets } : cfg
   const policyKind = plan.kind
   if (slot) plan = programmePlan(st, cfg, plan, slot, step)
   const planReps = !startsFromLast(st) || plan.kind === 'programme'
@@ -142,7 +143,8 @@ function planEntry(stored, cfg, routine, { noProg = false, day } = {}) {
   // lands on the heaviest bell under it, never on a weight in between that no rack holds.
   const ramp = (modeOf(cfg) === 'reps' && ownedWeightsFor(st, cfg)) || step
   // Back-off sets step down from the top set by the exercise's own step (lib/backoff.js).
-  const backoffStep = modeOf(cfg) === 'reps' && backoffStepOf(cfg, st.unit) ? step : 0
+  // Not under a wave: its sets climb by percentage (progression.js wavePrescription).
+  const backoffStep = modeOf(cfg) === 'reps' && backoffStepOf(cfg, st.unit) && !(plan.waveAt && !slot) ? step : 0
   // Warm-ups carried from the last session ("Your last session") are final: they go in front
   // AFTER the prescription, back-off and intensifier steps, none of which may rewrite them.
   const warmCarry = carriedWarmups(st, cfg, routine, noProg)
@@ -153,13 +155,16 @@ function planEntry(stored, cfg, routine, { noProg = false, day } = {}) {
   // Bands that go up start the reps again from the bottom (history.js seedBands): the heavier band
   // is this session's progress, not one rep more on top of it.
   const climbReps = plan.reps != null ? bandClimbReps(st, rowCfg, buildOpts) : 0
-  if (climbReps) plan = { ...plan, reps: climbReps, rowReps: undefined, why: undefined }
+  if (climbReps) plan = { ...plan, reps: climbReps, rowReps: undefined, rowWeights: undefined, why: undefined }
   const floor = barFloor(st, cfg.id)
   const grid = dropGrid(st, cfg)
   const snap = plan.layoff && typeof grid === 'function' ? grid : null
   const built = applyPrescription(buildSets(st, warmCarry || block ? { ...rowCfg, warmupSets: 0 } : rowCfg, buildOpts), plan, ramp, floor, isAssisted(cfg))
   const rows = backoffStep ? applyBackoff(built, backoffStep, floor, snap) : built
-  const shaped = applyIntensifierPlan(rows, cfg, grid)
+  // A wave's sets are its own (progression.js wavePrescription): a rest-pause or drop-set plan
+  // would reshape them, and its closing set decides the next training max. "Last set to failure"
+  // only marks a row, so it still applies.
+  const shaped = plan.waveAt && !slot ? applyFailurePlan(rows, cfg) : applyIntensifierPlan(rows, cfg, grid)
   const sets = warmCarry ? withCarriedWarmups(shaped, warmCarry, modeOf(cfg), cfg, ramp, barFloor(st, cfg.id))
     : block ? withWarmupBlock(st, cfg, shaped, { grid: dropGrid(st, cfg), floor: barFloor(st, cfg.id), unit: st.unit })
       : shaped
@@ -192,6 +197,11 @@ function planEntry(stored, cfg, routine, { noProg = false, day } = {}) {
   // Undulating's day (progression.js DUP_DAYS): the next session reads it to pick the day after.
   if (Number.isInteger(plan.dup)) target.dup = plan.dup
   else delete target.dup
+  // The wave's week and training max (progression.js wavePrescription), read back the same way.
+  // Its own key: `target.wave` is the routine's wave settings, copied with the rest of the plan.
+  // The closing set's load as built (after a layoff cap), so the wave grades it by what it asked.
+  if (plan.waveAt) target.waveAt = Array.isArray(plan.rowWeights) && plan.rowWeights.length ? { ...plan.waveAt, load: plan.rowWeights.at(-1) } : plan.waveAt
+  else delete target.waveAt
   // Shorter rests (density): the rest this session runs on, which the next one steps down from.
   // "No timer" on the exercise stays no timer.
   if (plan.rest > 0 && !target.restOff) target.restSec = plan.rest
@@ -258,7 +268,8 @@ export function programmePlan(st, cfg, plan, slot, step) {
  * stamped has only its target.
  */
 export function plannedConfigOf(entry) {
-  const out = { ...(entry?.target || {}) }
+  // Where a wave stood is the session's, not the plan's (progression.js wavePrescription).
+  const { waveAt: _waveAt, ...out } = entry?.target || {}
   const planned = entry?.planned
   if (!planned) return out
   for (const key of ['sets', 'reps', 'repsMin', 'sec']) {

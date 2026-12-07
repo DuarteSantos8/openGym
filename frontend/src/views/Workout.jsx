@@ -151,6 +151,9 @@ function rerampOpen(s, e, i) {
 }
 
 function cascadeBackoff(s, e, i, v, side) {
+  // A wave's sets each have their own percentage (progression.js wavePrescription): one edited
+  // set says nothing about the others.
+  if (e.target?.waveAt) return
   const rawGrid = e.target?.backoffWeights ? dropGrid(exView(sessionGymView(s), e.id), { ...(e.target || {}), id: e.id }) : null
   const snap = typeof rawGrid === 'function' ? rawGrid : null
   e.sets = cascadeWeight(e.sets, i, v, side, e.target?.backoffStep, e.target?.backoffFloor, snap)
