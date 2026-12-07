@@ -75,8 +75,10 @@ describe('a failure set stays a work set', () => {
     const failed = { entries: [{ id: '0025', sets: [{ w: 60, r: 8, done: true }, { w: 60, r: 8, done: true, failure: true }] }] }
     expect(workoutVolume(failed)).toBe(workoutVolume(plain))
     const target = { sets: 2, reps: 8, weight: 60 }
-    expect(readSession({ id: '0025', target, sets: failed.entries[0].sets }, target))
-      .toEqual(readSession({ id: '0025', target, sets: plain.entries[0].sets }, target))
+    // The same read, plus the effort it implies: a failure set is RPE 10 for the RPE ceiling (#120).
+    const { topRpe, ...read } = readSession({ id: '0025', target, sets: failed.entries[0].sets }, target)
+    expect(read).toEqual(readSession({ id: '0025', target, sets: plain.entries[0].sets }, target))
+    expect(topRpe).toBe(10)
   })
 
   it('Greyskull still reads the planned last set as its AMRAP', () => {

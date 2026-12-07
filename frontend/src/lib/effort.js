@@ -8,7 +8,7 @@
 // floor of 6 is only a convention about which sets are worth rating. RPE 8 == RIR 2.
 import { EFFORT, effortOf, workoutAt } from './history.js'
 import { weekKey, weekStartOf, startOfWeek } from './format.js'
-import { isWarmupRow, isFailureSet } from './workout-model.js'
+import { isWarmupRow, isFailureSet, isRestPauseSet, isSideSet } from './workout-model.js'
 import { isAssisted } from './exercises.js'
 
 // At or below this a set is close enough to failure to be the kind that drives adaptation.
@@ -170,6 +170,21 @@ export function effortHistogram(S, days, resolve = rirOf) {
 
 /** A set that counts as hard — the filter behind the muscle map's "hard sets" mode. */
 export const isHardSet = s => { const r = rirOf(s); return r != null && r <= HARD_RIR }
+
+// The weekly targets' "Count only hard sets" (#771, muscle-targets.js): a rating decides when there
+// is one (failure reads as RIR 0 through rirOf), a rest-pause set counts, and an unrated set counts
+// unless it ran past this many reps. Without the unrated rule a profile that rates nothing would
+// read as having trained nothing; with it, a set of 25 easy curls is not taken for a hard one.
+// A unilateral row's `r` is the both-sides total (workout-model.js), so it is read per limb.
+export const HARD_REPS_UNRATED = 15
+export const countsAsHardSet = s => {
+  if (!s) return false
+  const r = rirOf(s)
+  if (r != null) return r <= HARD_RIR
+  if (isRestPauseSet(s)) return true
+  const reps = isSideSet(s) ? Math.max(Number(s.sides.L.r) || 0, Number(s.sides.R.r) || 0) : Number(s.r)
+  return !(reps > HARD_REPS_UNRATED)
+}
 
 // ---------------------------------------------------------------- colour bands --
 //

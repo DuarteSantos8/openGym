@@ -1059,6 +1059,32 @@ describe('preview_session', () => {
     expect(e.planned.summary).toBe('3–5 × 8–12 · 50 kg')
   })
 
+  test('a layoff starts the preview lighter and says why', () => {
+    const lifted = { id: '0025', target: { sets: 3, reps: 8, weight: 100 }, sets: [8, 8, 8].map(r => ({ w: 100, r, done: true })) }
+    only({ id: '0025', sets: 3, reps: 8, weight: 100, layoff: { gapDays: 10 } }, { workouts: [{ id: 'old', d: '2026-06-01', entries: [lifted] }] })
+    const e = call('preview_session').exercises[0]
+    expect(e.prescription).toMatchObject({ kind: 'hold', weight: 80, layoff: { days: 56, factor: 0.8 } })
+    expect(e.prescription.why).toBe('56 days since you last did this, so 80% of last time: 80 kg.')
+    expect(call('get_routine', { routine_id: 'r-preview' }).exercises[0].layoff_gap_days).toBe(10)
+  })
+
+  test('a preview for a later date measures the break to that date (review on #210)', () => {
+    const lifted = { id: '0025', target: { sets: 3, reps: 8, weight: 100 }, sets: [8, 8, 8].map(r => ({ w: 100, r, done: true })) }
+    only({ id: '0025', sets: 3, reps: 8, weight: 100, layoff: { gapDays: 10 } }, { workouts: [{ id: 'old', d: '2026-07-24', routineIds: ['r-preview'], entries: [lifted] }] })
+    expect(call('preview_session', { routine_id: 'r-preview' }).exercises[0].prescription.layoff).toBeUndefined()
+    const later = call('preview_session', { routine_id: 'r-preview', date: '2026-08-10' }).exercises[0]
+    expect(later.prescription).toMatchObject({ weight: 95, layoff: { days: 17, factor: 0.95 } })
+  })
+
+  test('the RPE ceiling holds the preview and says why', () => {
+    const lifted = { id: '0025', target: { sets: 3, reps: 8, weight: 100 }, sets: [8, 8, 8].map(r => ({ w: 100, r, done: true, rpe: 9.5 })) }
+    only({ id: '0025', sets: 3, reps: 8, weight: 100, maxRpe: 9 }, { workouts: [{ id: 'old', d: '2026-07-24', routineIds: ['r-preview'], entries: [lifted] }] })
+    const e = call('preview_session').exercises[0]
+    expect(e.prescription).toMatchObject({ kind: 'hold', weight: 100, reps: 8, rpe_cap: { rpe: 9.5, cap: 9 } })
+    expect(e.prescription.why).toBe('Last time a set was RIR 0.5, under your limit of 1. Same target again.')   // this profile logs RIR
+    expect(call('get_routine', { routine_id: 'r-preview' }).exercises[0].max_rpe).toBe(9)
+  })
+
   test('defaults to the routine scheduled for today', () => {
     only({ id: '0025', sets: 3, reps: 8, weight: 50 })
     const r = call('preview_session')

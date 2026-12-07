@@ -6,7 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createRoot } from 'react-dom/client'
 import { useStore } from './store/useStore.js'
 import { useUI } from './store/useUI.js'
-import { logPastWorkoutSheet } from './sheets.jsx'
+import { logPastWorkoutSheet, finishWorkoutNow } from './sheets.jsx'
 import { todayISO } from './lib/format.js'
 import { pickDate } from './components/DateField.test-util.js'
 
@@ -106,6 +106,50 @@ describe('log a past workout', () => {
     expect(A.d).toBe('2020-01-02')
     expect(new Date(A.start).getHours()).toBe(18)
     expect(A.backfill).toEqual({ durationMin: 60, replaceId: null })
+  })
+
+  it.each([
+    ['2026-01-08', 102.5, undefined],
+    ['2026-01-22', 90, { days: 21, factor: 0.9 }],
+  ])('uses the selected date %s for layoff when starting a planned backfill', (iso, weight, layoff) => {
+    const cfg = { id: '0025', mode: 'reps', sets: 3, reps: 5, weight: 100, inc: 2.5, prog: 'linear', layoff: { gapDays: 10 } }
+    const routine = { id: 'strength', name: 'Strength', ex: [cfg] }
+    const logged = { id: 'jan1', d: '2026-01-01', start: 1, end: 2, routineIds: [routine.id], entries: [{ id: cfg.id, rid: routine.id, target: cfg, sets: Array.from({ length: 3 }, () => ({ w: 100, r: 5, done: true })) }] }
+    const later = { ...logged, id: 'later', d: '2026-02-01', entries: [{ ...logged.entries[0], sets: Array.from({ length: 3 }, () => ({ w: 150, r: 5, done: true })) }] }
+    useStore.setState(s => ({ S: { ...s.S, unit: 'kg', exWeights: {}, routines: [routine], workouts: [logged, later] } }))
+    logPastWorkoutSheet({ iso, routineIds: [routine.id] })
+    const host = mountTopSheet()
+    act(() => { button(host, 'Continue').click() })
+    const A = useStore.getState().S.active
+    expect(A.d).toBe(iso)
+    expect(A.entries[0].plan.layoff).toEqual(layoff)
+    expect(A.entries[0].sets.filter(s => !s.warmup && s.phase !== 'warmup').map(s => s.w)).toEqual(Array(3).fill(weight))
+  })
+
+  it('consumes a one-time coach target when finishing a backfilled workout', () => {
+    const iso = '2026-01-08'
+    const cfg = { id: '0025', mode: 'reps', sets: 2, reps: 5, weight: 60, prog: 'off' }
+    const routine = { id: 'r-once', name: 'Once', ex: [cfg] }
+    const target = { rid: routine.id, d: iso, unit: 'kg', ex: [{ id: cfg.id, rows: [{ w: 35, r: 8 }] }], _ts: 1 }
+    useStore.setState(s => ({ S: { ...s.S, active: null, workouts: [], routines: [routine], startFrom: 'plan', sessionTargets: { once: target } } }))
+    logPastWorkoutSheet({ iso, routineIds: [routine.id] })
+    const host = mountTopSheet()
+    act(() => { button(host, 'Continue').click() })
+    expect(useStore.getState().S.active.entries[0].sessionTarget?.id).toBe('once')
+    expect(useStore.getState().S.active.entries[0].sets.map(s => [s.w, s.r])).toEqual([[35, 8]])
+    act(() => useStore.setState(s => ({ S: { ...s.S, active: { ...s.S.active, entries: s.S.active.entries.map(e => ({ ...e, sets: e.sets.map(row => ({ ...row, done: true })) })) } } })))
+    act(() => finishWorkoutNow())
+    const saved = useStore.getState().S.workouts.find(w => w.d === iso)
+    expect(saved).toBeTruthy()
+    expect(useStore.getState().S.sessionTargets.once.used).toBe(saved.id)
+    logPastWorkoutSheet({ iso, routineIds: [routine.id] })
+    const secondHost = mountTopSheet()
+    act(() => { button(secondHost, 'Continue').click() })
+    const prompt = mountTopSheet()
+    act(() => { button(prompt, 'Add as second workout').click() })
+    const second = useStore.getState().S.active.entries[0]
+    expect(second.sessionTarget).toBeFalsy()
+    expect(second.sets.map(s => [s.w, s.r])).toEqual([[60, 5], [60, 5]])
   })
 
   // The same keystroke clamp as the saved workout's duration: a 60 emptied to type 45 read 145.

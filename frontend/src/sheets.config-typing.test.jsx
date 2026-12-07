@@ -89,6 +89,99 @@ describe('exercise settings: typing into a field with a minimum', () => {
     act(() => save(host))
     expect(onSave.mock.calls[0][0].deloadFactor).toBe(0.85)
   })
+
+  // The layoff switch is offered where withLayoff acts: a loaded lift, not an assistance machine
+  // like '0009' (review on #210), whose help a break would make smaller, not larger.
+  const mountEx = (exercise, cfg) => {
+    const onSave = vi.fn()
+    exConfigSheet(exercise, { sets: 3, reps: 10, weight: 40, mode: 'reps', ...cfg }, onSave)
+    const sheet = useUI.getState().sheets.at(-1)
+    const host = document.createElement('div')
+    document.body.appendChild(host)
+    const root = createRoot(host)
+    mounted.push(root)
+    act(() => root.render(sheet.render(() => useUI.getState().closeSheet(sheet.id))))
+    return { host, onSave }
+  }
+  const PULLDOWN = EXDB.find(e => e.id === '0007')   // a loaded cable exercise
+
+  it('offers no layoff switch on an assistance machine, and drops a stale one on save', () => {
+    const { host, onSave } = renderConfig({ prog: 'linear', layoff: { gapDays: 14 } })
+    expect(host.querySelector('[aria-label="Lighter after a break"]')).toBeNull()
+    act(() => save(host))
+    expect('layoff' in onSave.mock.calls[0][0]).toBe(false)
+  })
+
+  it('saves the layoff reduction only when switched on, with the gap typed', () => {
+    const toggle = host => host.querySelector('[aria-label="Lighter after a break"]')
+    const renderConfig = cfg => mountEx(PULLDOWN, cfg)
+    const off = renderConfig({ prog: 'linear' })
+    expect(toggle(off.host)).toBeTruthy()
+    act(() => save(off.host))
+    expect('layoff' in off.onSave.mock.calls[0][0]).toBe(false)
+
+    const on = renderConfig({ prog: 'linear' })
+    act(() => toggle(on.host).click())
+    const gap = field(on.host, 'Days away before it starts lighter')
+    expect(gap.value).toBe('10')
+    act(() => type(gap, '14'))
+    act(() => save(on.host))
+    expect(on.onSave.mock.calls[0][0].layoff).toEqual({ gapDays: 14 })
+  })
+
+  it('saves the layoff reduction for a weighted bodyweight lift, where it is offered (review on #210)', () => {
+    const dip = EXDB.find(e => e.eq === 'body weight' && e.bp !== 'cardio' && !/assist/i.test(e.n || e.name || ''))
+    const onSave = vi.fn()
+    exConfigSheet(dip, { sets: 3, reps: 8, weight: 10, mode: 'reps', prog: 'linear' }, onSave)
+    const sheet = useUI.getState().sheets.at(-1)
+    const host = document.createElement('div')
+    document.body.appendChild(host)
+    const root = createRoot(host)
+    mounted.push(root)
+    act(() => root.render(sheet.render(() => useUI.getState().closeSheet(sheet.id))))
+    const toggle = host.querySelector('[aria-label="Lighter after a break"]')
+    expect(toggle).toBeTruthy()
+    act(() => toggle.click())
+    act(() => save(host))
+    expect(onSave.mock.calls[0][0].layoff).toEqual({ gapDays: 10 })
+  })
+
+  it('saves the RPE ceiling only when switched on, as RPE in half steps', () => {
+    const toggle = host => host.querySelector('[aria-label="Hold progress after a hard session"]')
+    const off = renderConfig({ prog: 'linear' })
+    act(() => save(off.host))
+    expect('maxRpe' in off.onSave.mock.calls[0][0]).toBe(false)
+
+    const on = renderConfig({ prog: 'linear' })
+    act(() => toggle(on.host).click())
+    const cap = field(on.host, 'Highest RPE')
+    expect(cap.value).toBe('9')
+    act(() => type(cap, '8.4'))
+    act(() => save(on.host))
+    expect(on.onSave.mock.calls[0][0].maxRpe).toBe(8.5)
+  })
+
+  it('shows and takes the RPE ceiling as RIR on a profile that logs RIR', () => {
+    useStore.setState(s => ({ S: { ...s.S, effort: 'rir' } }))
+    try {
+      const { host, onSave } = renderConfig({ prog: 'double', reps: 12, repsMin: 8, maxRpe: 8 })
+      const cap = field(host, 'Fewest reps in reserve')
+      expect(cap.value).toBe('2')
+      act(() => type(cap, '1'))
+      act(() => save(host))
+      expect(onSave.mock.calls[0][0].maxRpe).toBe(9)
+    } finally {
+      useStore.setState(s => ({ S: { ...s.S, effort: null } }))
+    }
+  })
+
+  it('keeps a saved layoff gap, and drops it when switched off', () => {
+    const { host, onSave } = mountEx(PULLDOWN, { prog: 'linear', layoff: { gapDays: 21 } })
+    expect(field(host, 'Days away before it starts lighter').value).toBe('21')
+    act(() => host.querySelector('[aria-label="Lighter after a break"]').click())
+    act(() => save(host))
+    expect('layoff' in onSave.mock.calls[0][0]).toBe(false)
+  })
 })
 
 // QA 1.3.9: a timed bodyweight hold showed "Weight (kg)" and "Added (kg)", two fields bound to

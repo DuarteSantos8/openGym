@@ -42,6 +42,18 @@ describe('buildCombinedEntries', () => {
     expect(entries.find(e => e.id === '0050')).toMatchObject({ rid: 'rehab', noProg: true })
     expect(entries.find(e => e.id === '0025').noProg).toBeUndefined()
   })
+
+  // Review on #210: a backfilled day builds before its session exists, so the break before it is
+  // measured to that day, not to today.
+  it('measures a layoff to the day it is given', () => {
+    const r = { id: 'rL', name: 'Press', ex: [{ id: '0025', sets: 3, reps: 5, weight: 100, prog: 'linear', layoff: { gapDays: 10 } }] }
+    const past = { unit: 'kg', exWeights: {}, routines: [r],
+      workouts: [{ d: '2026-01-01', routineIds: ['rL'], entries: [{ id: '0025', target: { sets: 3, reps: 5, weight: 100 }, sets: [5, 5, 5].map(n => ({ w: 100, r: n, done: true })) }] }] }
+    const [entry] = buildCombinedEntries(past, ['rL'], { day: '2026-01-08' }).entries
+    expect(entry.plan.layoff).toBeUndefined()
+    expect(entry.target.weight).toBe(102.5)
+    expect(buildCombinedEntries(past, ['rL'], { day: '2026-02-01' }).entries[0].plan.layoff).toEqual({ days: 31, factor: 0.9 })
+  })
 })
 
 // A combined day that holds the same exercise twice — a heavy block and a light block — saves

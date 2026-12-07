@@ -670,7 +670,9 @@ function bandSeed(S, cfg, options = {}) {
   const anyBands = lastWork.some(x => setBandsOf(x).length)
   if (!anyBands && !plan.length) return null
   const top = cfg.repsMax > 0 ? cfg.repsMax : cfg.reps
-  const climb = anyBands && cfg.prog !== 'off' && !(cfg.weight > 0) && top > 0 && lastWork.every(x => Number(x.r) >= top)
+  // `holdBands`: the prescription holds this session (progression.js, the RPE ceiling), and for
+  // bands the heavier band is the progress it holds back.
+  const climb = !options.holdBands && anyBands && cfg.prog !== 'off' && !(cfg.weight > 0) && top > 0 && lastWork.every(x => Number(x.r) >= top)
   const from = cfg.repsMin > 0 ? cfg.repsMin : cfg.reps
   return { plan, lastWork, anyBands, climb, from }
 }
@@ -688,18 +690,36 @@ export function bandClimbReps(S, cfg, options = {}) {
   return first.length && nextBandsUp(first, list) ? seed.from : 0
 }
 
+// Use the same row seed for the RPE gate and the actual opening rows.
+function bandIdsForRow(seed, i) {
+  const prev = seed.lastWork[i] || seed.lastWork[seed.lastWork.length - 1]
+  const ids = seed.anyBands ? setBandsOf(prev) : seed.plan
+  return ids.length ? ids : seed.plan
+}
+
+// A band increase can be the only progression, even at the scalar rep/set ceilings.
+// Check every opening work row: one may have room to climb when another is already topped out.
+export function bandWillClimb(S, cfg, options = {}) {
+  const seed = bandSeed(S, cfg, options)
+  if (!seed?.climb || isPerSide(cfg)) return false
+  const list = bandsOf(S)
+  const n = Math.min(Math.max(1, cfg.sets || 1), seed.lastWork.length)
+  for (let i = 0; i < n; i++) {
+    const ids = bandIdsForRow(seed, i)
+    if (ids.length && nextBandsUp(ids, list)) return true
+  }
+  return false
+}
+
 export function seedBands(S, cfg, rows, options = {}) {
   const seed = bandSeed(S, cfg, options)
   if (!seed) return rows
-  const { plan, lastWork, anyBands, climb, from } = seed
+  const { climb, from } = seed
   const list = bandsOf(S)
   let wi = 0
   return rows.map(r => {
     if (isWarmupRow(r) || isSideSet(r)) return r
-    const prev = lastWork[wi] || lastWork[lastWork.length - 1]
-    wi++
-    let ids = anyBands ? setBandsOf(prev) : plan
-    if (!ids.length) ids = plan
+    const ids = bandIdsForRow(seed, wi++)
     if (!ids.length) return r
     if (climb) {
       const up = nextBandsUp(ids, list)

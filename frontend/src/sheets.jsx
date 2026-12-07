@@ -84,7 +84,8 @@ import { exerciseHistory } from './lib/exercise-history.js'
 import { relativeSeries } from './lib/relative-strength.js'
 import { isBellEx, dbLoadOf, dbLoadFor, withDbLoad, entryDbLoad, currentDbLoad, isOneArm, dumbbellsOf, withDumbbells, ownsNoDumbbells, withNoDumbbells, presetWeights, cleanWeights, canHaveStack, stackOf, withStack, stackFromStep, parseWeightList } from './lib/dumbbells.js'
 import { nextStep } from './lib/weight-step.js'
-import { policyFor, profileRule, defaultIncrement, POLICIES_FOR, POLICY_NAME, POLICY_DESC, MAX_BW_SETS, MAX_TRIPLE_SETS, DENSITY_FLOOR, dupReps } from './lib/progression.js'
+import { policyFor, profileRule, defaultIncrement, POLICIES_FOR, POLICY_NAME, POLICY_DESC, MAX_BW_SETS, MAX_TRIPLE_SETS, DENSITY_FLOOR, dupReps, maxRpeOf, MAX_RPE_MIN, MAX_RPE_MAX } from './lib/progression.js'
+import { layoffGapOf, LAYOFF_GAP_DEFAULT, LAYOFF_GAP_MIN, LAYOFF_GAP_MAX } from './lib/layoff.js'
 import { normalizeRepRange } from './lib/rep-range.js'
 import { isBackoff, backoffWeights } from './lib/backoff.js'
 import { isPyramid, normalizePyramid, normalizePyramidRest, normalizePyramidWeight, pyramidFromFlat, flatFromPyramid, pyramidLabel, PYRAMID_MAX, MAX_PYRAMID_SETS, PYRAMID_PRESETS } from './lib/pyramid.js'
@@ -2530,6 +2531,9 @@ const weightlessOf = (c, mode, bw) => mode === 'reps' && bw && !(Number(c.weight
 // Back-off sets (lib/backoff.js) are offered where there is a load to step down: rep work on a
 // loaded exercise, not a pyramid (it owns each set), not a rest-pause (one work set), not an
 // assistance machine (less load is harder there).
+// "Lighter after a break" (lib/layoff.js) where progression.js withLayoff acts: rep work with a
+// load, a weighted bodyweight lift included, and not an assistance machine (more help is lighter).
+const layoffOffered = (c, mode, ex, bw) => mode === 'reps' && !weightlessOf(c, mode, bw) && !isAssisted({ ...c, id: ex.id })
 const backoffOffered = (c, mode, ex, bw) => mode === 'reps' && !bw && !isAssisted({ ...c, id: ex.id })
   && !(Array.isArray(c.pyramid) && c.pyramid.length) && c.intensifier?.type !== 'restpause'
 
@@ -2568,6 +2572,10 @@ function ProgressionFields({ ex, mode, c, setC, routine, unit, perSide, bw, fall
   const epleyEligible = mode === 'reps' && !isBw({ ...c, id: ex.id }) && (active === 'linear' || climbsRange(active))
   // What is typed is shown as typed, 0 for an emptied field included: shown as the default 90
   // instead, the field could not be emptied to type a new percentage.
+  const layoffGap = layoffGapOf(c)
+  // On while the switch is: a value being retyped ('' or out of range) keeps the field open.
+  const capRpe = c.maxRpe != null ? (maxRpeOf(c) ?? c.maxRpe) : null
+  const capInRir = useStore(st => effortOf(st.S)) === 'rir'
   const deloadPercent = Math.round((c.deloadFactor != null && Number.isFinite(Number(c.deloadFactor)) ? Number(c.deloadFactor) : 0.9) * 100)
   const setRule = v => setC(x => {
     const next = { ...x, prog: v || undefined }
@@ -2642,6 +2650,37 @@ function ProgressionFields({ ex, mode, c, setC, routine, unit, perSide, bw, fall
           ? (preview ? t('Sets open at {0}. The first set goes up when every set reaches its reps, and the rest follow it.', preview) : t('The first set goes up when every set reaches its reps, and the rest follow it.'))
           : t('All sets at the same weight.')}
       </div>
+    </>}
+    {/* Lighter after a break (lib/layoff.js): off by default and written only when on. Loaded
+        rep work with a rule; bodyweight and timed work have no weight to take off. */}
+    {layoffOffered(c, mode, ex, bw) && active !== 'off' && freestyle !== 'add' && <>
+      <div className="sect-b" style={{ marginBottom: layoffGap ? 8 : 18 }}>
+        <Row icon="calendar" iconTint="var(--acc)" title={t('Lighter after a break')}
+          subtitle={layoffGap ? t('More than {0} days away: the next session starts at 95% of last time, 90% after twice that, 80% after four times.', layoffGap) : t('Start lighter when it has been a while since you last did this.')}>
+          <Switch checked={!!layoffGap} onChange={v => setC(x => ({ ...x, layoff: v ? { gapDays: LAYOFF_GAP_DEFAULT } : undefined }))} />
+        </Row>
+      </div>
+      {!!layoffGap && <div className="row cfgrow" style={{ marginBottom: 18 }}>
+        <Stepper label={t('Days away before it starts lighter')} value={c.layoff.gapDays ?? LAYOFF_GAP_DEFAULT} step={1} min={LAYOFF_GAP_MIN} max={LAYOFF_GAP_MAX} decimal={false}
+          onChange={v => setC(x => ({ ...x, layoff: { gapDays: v } }))} />
+      </div>}
+    </>}
+    {/* The RPE ceiling (#120, progression.js maxRpeOf): off by default, written only when on.
+        Stored as RPE; a profile that logs RIR sees and types the same limit as RIR. */}
+    {active !== 'off' && active !== 'undulating' && freestyle !== 'add' && <>
+      <div className="sect-b" style={{ marginBottom: capRpe != null ? 8 : 18 }}>
+        <Row icon="gauge" iconTint="var(--purple)" title={t('Hold progress after a hard session')}
+          subtitle={t('Keep the same target when a work set was rated above your limit. Unrated sets never hold it back.')}>
+          <Switch checked={capRpe != null} onChange={v => setC(x => ({ ...x, maxRpe: v ? 9 : undefined }))} />
+        </Row>
+      </div>
+      {capRpe != null && <div className="row cfgrow" style={{ marginBottom: 18 }}>
+        {capInRir
+          ? <Stepper label={t('Fewest reps in reserve')} value={c.maxRpe === '' ? '' : 10 - (Number(c.maxRpe) || 9)} step={0.5} min={10 - MAX_RPE_MAX} max={10 - MAX_RPE_MIN} decimal
+            onChange={v => setC(x => ({ ...x, maxRpe: v === '' ? '' : 10 - Number(v) }))} />
+          : <Stepper label={t('Highest RPE')} value={c.maxRpe} step={0.5} min={MAX_RPE_MIN} max={MAX_RPE_MAX} decimal
+            onChange={v => setC(x => ({ ...x, maxRpe: v }))} />}
+      </div>}
     </>}
   </>
 }
@@ -2817,6 +2856,11 @@ function ExConfig({ ex, existing, onSave, onDelete, onReplace, close, routine, i
       const deloadFactor = Math.max(0.5, Math.min(0.95, Number(c.deloadFactor) || 0.9))
       if (deloadFactor !== 0.9) prog.deloadFactor = deloadFactor
     }
+    // Lighter after a break (lib/layoff.js): only when on, the gap kept in range, and only where
+    // the switch is offered (layoffOffered).
+    if (layoffOffered(c, mode, ex, bw) && activePolicy !== 'off' && layoffGapOf(c) != null) prog.layoff = { gapDays: layoffGapOf(c) }
+    // The RPE ceiling: only when on, held to 7 to 9.5 in half steps.
+    if (c.maxRpe != null && c.maxRpe !== '' && activePolicy !== 'off' && activePolicy !== 'undulating') prog.maxRpe = Math.min(MAX_RPE_MAX, Math.max(MAX_RPE_MIN, Math.round((Number(c.maxRpe) || 9) * 2) / 2))
     // Shorter rests: the floor, only when it is not the default.
     if (mode === 'reps' && activePolicy === 'density') {
       const restMin = Math.max(15, Math.min(600, Math.round(Number(c.restMin)) || DENSITY_FLOOR))
@@ -4340,7 +4384,7 @@ function beginBackfill({ iso, time, durationMin, routineIds, replaceId }) {
   const st = S()
   const start = backfillStart(iso, time)
   const past = historyAsOf(st, { d: iso, start, replaceId })
-  const { entries, routineIds: rids, routines } = buildCombinedEntries(past, routineIds || [])
+  const { entries, routineIds: rids, routines } = buildCombinedEntries(past, routineIds || [], { day: iso })
   update(s => {
     s.active = {
       id: uid(), d: iso, start,
@@ -4932,8 +4976,9 @@ function doFinishWorkout() {
     }
     // The run/walk ladder moves up now that the session is saved (lib/circuit.js).
     applyProgramAdvances(s.routines, A.circuits)
-    // A session target (#972) is for one workout: this one, now saved, has used it.
-    if (!past) s.sessionTargets = markUsed(s.sessionTargets, A.entries, w.id)
+    // A session target (#972) is for one workout: this one, now saved, has used it. A backfill too:
+    // it builds from its own day (beginBackfill), so it can carry that day's target.
+    s.sessionTargets = markUsed(s.sessionTargets, A.entries, w.id)
     s.active = null
     // A rotation pass this app manages starts its next pass the moment the last session lands
     // (lib/rotation.js). A planner's queue is left alone: it completes and waits for its writer.

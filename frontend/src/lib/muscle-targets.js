@@ -22,6 +22,7 @@
 // Below the range is "room for more", never a failing grade.
 import { loadOfWorkouts, MUSCLE_NAME } from './muscles.js'
 import { weekKey, weekStartOf, todayISO } from './format.js'
+import { countsAsHardSet } from './effort.js'
 
 // The main groups, in body order, with their default [low, high] weekly working sets.
 export const DEFAULT_TARGETS = {
@@ -67,6 +68,9 @@ export function targetOf(S, slug) {
   return validRange(savedTargetOf(S, slug)) ?? (DEFAULT_TARGETS[slug] ? [...DEFAULT_TARGETS[slug]] : null)
 }
 
+/** Settings → Weekly sets per muscle → Count only hard sets (#771): off unless set to true. */
+export const hardSetsOnly = S => S?.hardSetsOnly === true
+
 /** 'below', 'in' or 'above' the range. */
 export const statusOf = (sets, [lo, hi]) => (sets < lo - 1e-9 ? 'below' : sets > hi + 1e-9 ? 'above' : 'in')
 
@@ -81,7 +85,7 @@ export function weeklyMuscleSets(S, today = todayISO()) {
   const ws = weekStartOf(S)
   const wk = weekKey(today, ws)
   const workouts = (S?.workouts || []).filter(w => w && weekKey(w.d, ws) === wk)
-  const load = loadOfWorkouts(workouts)
+  const load = loadOfWorkouts(workouts, hardSetsOnly(S) ? countsAsHardSet : null)
   return TARGET_MUSCLES.map(slug => {
     const [lo, hi] = targetOf(S, slug)
     const sets = roundSets(load[slug] || 0)
