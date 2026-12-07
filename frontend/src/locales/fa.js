@@ -6098,6 +6098,8 @@ export default {
   "{0} sessions this week": "{0} جلسه در این هفته",
   "{0} × {1} on {2}, about {3} for one": "{0} × {1} در {2}، حدود {3} برای یک تکرار",
   "Estimated standard": "استاندارد تخمینی",
+  "Cardio rank": "رتبه هوازی",
+  "Your best run, row or ride, against the times for its distance": "بهترین دویدن، پارو زدن یا رکاب زدنت، در برابر زمان‌های همان مسافت",
   "{0} km in {1} on {2}": "{0} کیلومتر در {1} در {2}",
   "{0} s on {1}": "{0} ثانیه در {1}",
   "{0} reps with {1} on {2}": "{0} تکرار با {1} در {2}",

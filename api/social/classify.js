@@ -7,7 +7,7 @@
  *   { std, k, conf, share?, assisted?, uni? }   graded on the row `std` of standards.js
  *   { none }                                    not rankable, `none` says why
  *
- *   std    a row of SOURCED (loads, reps, holds) or 'run' / 'row' (ENDURANCE)
+ *   std    a row of SOURCED (loads, reps, holds) or 'run' / 'row' / 'walk' (ENDURANCE)
  *   k      a load row scaled for this exercise (a dumbbell version, one side of a cable...). For a
  *          hold, how much harder a second of it is than a second of the row's own hold.
  *   share  your body is the load: how much of it one rep moves. A logged weight adds to it (a belt,
@@ -84,10 +84,35 @@ function notRankable(n, e, ex) {
 }
 
 /* ---------------- endurance ---------------- */
+// k on a pace standard scales the distance into the standard's terms. Concept2 pegs a BikeErg metre
+// at half a RowErg metre for the same power ("pegged at 2X", concept2.com, Benefits of Cycling: The
+// BikeErg for Rowers), and SkiErg records run about 6% slower than RowErg records from 500 m to 5 km
+// (c2forum, "Are your skierg results similar to your rower results?"): a SkiErg kilometre counts 1.06.
+const BIKE = 0.5, SKI = 1.06;
+const RUN_NOT = /in place|on (the )?spot|drill|butt kick|high knee|walk|hop|jump|skip|shuffle|bound|backwards|carioca|push to run|semi squat|lunge|squat|\band\b|quick|feet|band|sprinter|knee|arm|stair|tire|sled|place|wall|wheel|figure|hurdle|release|runner|pilates|lying/;
+const WALK_NOT = /crab|bear|duck|monster|lunge|kick|knee|farmer|suitcase|carry|plank|hand|toe|heel|lateral|side|band|spot|place|renegade|butt|walkout|walk out|inchworm|lunge|squat|stilt|hydro/;
 function endurance(n, e, ex) {
   const cardio = String(ex.bp || '').toLowerCase() === 'cardio' || String(ex.cat || ex.category || '').toLowerCase() === 'cardio';
-  if (has(n, /\browing\b|\browing machine\b|\berg(ometer)?\b|\brower\b/) && !has(n, /ski|upper body/) && (cardio || e === 'machine' || e === 'cardio-machine')) return S('row', 1, 's');
-  if (cardio && has(n, /\b(run|running|jog|jogging|sprint|treadmill)\b/) && !has(n, /in place|on (the )?spot|drill|butt kick|high knee|walk|hop|jump|skip|shuffle|bound|backwards|carioca|push to run|assault|semi squat|lunge|squat|\band\b|quick|feet|band|sprinter|knee|arm|stair|tire|sled|place|wall|wheel|backpack|weighted/)) return S('run', 1, 's');
+  const eq = String(ex.eq || '').toLowerCase();
+  if (has(n, /stretch|\bpose\b|yoga|pilates|mobility|boat/)) return null;
+  if (has(n, /\browing\b|\browing machine\b|\berg(ometer)?\b|\brower\b|row ?erg/) && !has(n, /ski|upper body|bike/) && (cardio || e === 'machine' || e === 'cardio-machine')) return S('row', 1, 's');
+  if (!cardio && e !== 'cardio-machine' && !has(n, /treadmill/)) return null;
+  if (has(n, /ski ?erg|ski ergometer/) || eq === 'skierg machine') return S('row', SKI, 'e');
+  if (has(n, /bike ?erg/)) return S('row', BIKE, 'e');
+  // Arm cranks, stair machines and bikes in a pool show no distance that means anything.
+  if (eq === 'upper body ergometer' || has(n, /hands? bike|arm (bike|crank)|aqua|stair|step ?mill|stepper/) || eq === 'stepmill machine') return null;
+  // A cross trainer's distance differs from one maker to the next: graded as a run, ranked on its own.
+  if (has(n, /elliptic|cross trainer|wave machine/) || eq === 'elliptical machine') return S('run', 1, 'g');
+  if (has(n, /\bbike\b|bicycl|cycl|\bspin(ning)?\b|\bride\b|riding/) && !has(n, /air bike|air cycl|crunch|lying|reverse|band/)) {
+    // A road bike's distance is real; a gym bike's, an air bike's or a recumbent's is the machine's guess.
+    return S('row', BIKE, has(n, /outdoor|road|riding/) ? 'e' : 'g');
+  }
+  if (has(n, /treadmill/) && has(n, /walk/)) return has(n, /backward/) ? null : S('walk', 1, 'g');
+  if (has(n, /\b(walk|walking|hike|hiking)\b/) && !has(n, WALK_NOT)) return S('walk', 1, 'g');
+  if (has(n, /treadmill/)) return S('run', 1, 'd');
+  // A curved, self-driven treadmill and a run with a pack: graded as a run, without extra credit.
+  if (has(n, /assault run|backpack run|weighted backpack running/)) return S('run', 1, 'e');
+  if (has(n, /\b(run|running|jog|jogging|sprint)\b/) && !has(n, RUN_NOT)) return S('run', 1, 's');
   return null;
 }
 
@@ -474,10 +499,10 @@ export function classify(ex, muscle = null) {
   const e = eqOf(ex || {});
   const cat = String(ex?.cat || ex?.category || '').toLowerCase();
   if (!n) return NONE('unknown');
-  const why = notRankable(n, e, ex);
-  if (why) return NONE(why);
   const run = endurance(n, e, ex);
   if (run) return run;
+  const why = notRankable(n, e, ex);
+  if (why) return NONE(why);
   const cardio = String(ex.bp || '').toLowerCase() === 'cardio' || cat === 'cardio';
   const h = hold(n, e, ex);
   if (h) return h;

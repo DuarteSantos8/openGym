@@ -6559,7 +6559,7 @@ main.api-main .lead { color: var(--fg-2); max-width: 58ch; margin: 14px 0 0; fon
     <span class="ep-sum">Your strength ranks</span>
   </summary>
   <div class="ep-body">
-<p>Per exercise, per muscle and overall: a score from 1 to 1000 and a tier from Iron to Legend, from your best qualifying set against the published standard of that exercise (docs/SOCIAL.md) for your sex, age and body weight that day. Each entry of <code>lifts</code> is keyed by its exercise id (<code>lift</code>, <code>exId</code>) and says its standard (<code>std</code>), how sure it is (<code>conf</code>: s sourced, d derived, e estimated, g guessed) and what it measured (<code>mode</code>: load, body, hold or pace). With every number behind them, and <code>missing</code>: the muscles of the overall board with no rank yet.</p>
+<p>Per exercise, per muscle and overall: a score from 1 to 1000 and a tier from Iron to Legend, from your best qualifying set against the published standard of that exercise (docs/SOCIAL.md) for your sex, age and body weight that day. Each entry of <code>lifts</code> is keyed by its exercise id (<code>lift</code>, <code>exId</code>) and says its standard (<code>std</code>), how sure it is (<code>conf</code>: s sourced, d derived, e estimated, g guessed) and what it measured (<code>mode</code>: load, body, hold or pace). Runs, rows, rides and walks (<code>pace</code>) are read against the times for their own distance and make <code>cardio</code>, the best of them on a sourced, derived or estimated standard; they do not count toward a muscle. With every number behind them, and <code>missing</code>: the muscles of the overall board with no rank yet.</p>
     <p class="ep-auth"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2.5"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg><span>Requires a session: the cookie set at sign-in, or <code>Authorization: Bearer &lt;token&gt;</code> from mobile-app pairing.</span></p>
 
 
@@ -6661,7 +6661,7 @@ main.api-main .lead { color: var(--fg-2); max-width: 58ch; margin: 14px 0 0; fon
     <span class="ep-sum">You and your friends, ranked</span>
   </summary>
   <div class="ep-body">
-<p>One row for you and one per friend who shares ranks with you: overall, per exercise (keyed by exercise id; <code>names</code> carries the names of their own exercises) and per muscle scores, <code>fresh</code> (a weigh-in within <code>freshDays</code>), and sessions this week where they share workouts. The app sorts it by the board picked.</p>
+<p>One row for you and one per friend who shares ranks with you: overall and cardio, per exercise (keyed by exercise id; <code>names</code> carries the names of their own exercises, <code>paces</code> the runs, rows and rides, which need no weigh-in) and per muscle scores, <code>fresh</code> (a weigh-in within <code>freshDays</code>), and sessions this week where they share workouts. The app sorts it by the board picked.</p>
     <p class="ep-auth"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2.5"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg><span>Requires a session: the cookie set at sign-in, or <code>Authorization: Bearer &lt;token&gt;</code> from mobile-app pairing.</span></p>
 
 

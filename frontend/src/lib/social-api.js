@@ -130,12 +130,13 @@ export function boardLifts(rows) {
 export const BOARD = ['chest', 'front-delts', 'lats', 'upper-back', 'biceps', 'triceps', 'lower-back', 'gluteal', 'quadriceps', 'hamstring']
 
 /**
- * Leaderboard rows sorted for one board: 'overall', 'lift:<exercise id>', 'muscle:<muscle>' or 'week'.
+ * Leaderboard rows sorted for one board: 'overall', 'cardio', 'lift:<exercise id>', 'muscle:<muscle>' or 'week'.
  * Each row gets `value` and `place` (ties share a place). Rows with nothing on that board go last.
  */
 export function boardRows(rows, board) {
   const valueOf = r => {
     if (board === 'overall') return r.overall?.score || 0
+    if (board === 'cardio') return r.cardio?.score || 0
     if (board === 'week') return Number.isFinite(r.week) ? r.week : null
     const [kind, key] = String(board).split(':')
     if (kind === 'lift') return r.lifts?.[key] || 0

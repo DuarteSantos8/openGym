@@ -61,8 +61,14 @@ standard where one exists and against the nearest one where it does not.
     reps tables are read with, so a weighted set and an unweighted one compare.
   - **hold** (planks, hangs, wall sits, levers): seconds, times how much harder the hold is than
     the table's own; a weight on top makes a second count for more. No weigh-in needed.
-  - **pace** (running, the rowing machine): a session of at least 1 km (500 m rowing), its time
-    brought to 5 km or 2 km with Riegel's formula. No weigh-in needed.
+  - **pace** (runs, the rower, the SkiErg, rides, walks): distance and time together, read
+    against the level times **for that distance**. Where the session sits between the levels at
+    its own distance is where it sits at the reference distance (5 km running, 2000 m rowing), and
+    that time is the score. So the same distance in less time scores more, and a longer distance
+    at the same pace scores more, by as much as the tables say: 10 km at the pace of a 22:41 5 km
+    (a man's Intermediate) scores like a 21:15 5 km. Between two table distances the times follow
+    a straight line on a log-log plot; past the longest or shortest, Riegel's formula
+    (T2 = T1 × (D2 / D1)^1.06). At least 1 km (500 m rowing) counts. No weigh-in needed.
   - **bands**: the resistance of the bands the set names (Settings, your bands, kg per band); a
     band with no resistance set is not a weight. Band-assisted pull-ups take the band off.
 - **Nine tiers**: Iron (1 to 199), Bronze, Silver, Gold, Platinum, Diamond, Master,
@@ -73,6 +79,8 @@ standard where one exists and against the nearest one where it does not.
   by how much it trains the muscle (main mover 1, helper 0.4) and how sure its standard is
   (sourced and derived 1, estimated 0.6, guessed 0). So a lighter extra exercise does not pull a
   muscle down, and a guessed standard ranks only itself.
+- **Cardio**: runs, rows and rides rank on their own and do not count toward a muscle (that is
+  strength). Your cardio rank is your best of them on a sourced, derived or estimated standard.
 - **Overall**: the average over ten board muscles (chest, front delts, lats, upper back, biceps,
   triceps, lower back, glutes, quads, hamstrings), an untrained one counting 0, so nobody tops the
   board on bench alone. The ranks screen lists the muscles not ranked yet.
@@ -95,7 +103,16 @@ All in `api/social/standards.js`, with the source on every row.
 - **Age**, from 40: McCulloch's masters coefficients (1.13 at 50, 1.30 at 60, 2.03 at 80), as the
   Strength levels module uses them. Running and rowing use Running Level's own age table, which
   falls more slowly.
-- **Running Level** (5 km) and **Rowing Level** (2000 m ergometer), all-ages tables.
+- **Running Level** (1 mile, 5 km, 10 km, half and full marathon) and **Rowing Level** (500 m,
+  2000 m, 5000 m and 10,000 m on the ergometer), all-ages tables, read on 7 December 2026.
+- **Machines in a rower's terms.** Concept2 pegs a BikeErg metre at half a RowErg metre for the same
+  power, so a ride's distance counts half against the rowing tables (4 km in 7:19 is a 2000 m row
+  in 7:19). SkiErg records run about 6% slower than RowErg records from 500 m to 5 km, so a SkiErg
+  kilometre counts 1.06. A treadmill run is a run.
+- **Walking** has no published percentile table. Ours is an estimate: 5 km at 4.5, 5.2, 6.0, 6.8
+  and 7.8 km/h for men (Beginner to Elite), 5% slower for women, built on everyday walking speed
+  being about 5 km/h (Bohannon and Williams Andrews 2011, 41 studies: 1.34 to 1.43 m/s under 60).
+  It counts as guessed: a walk ranks itself, not your cardio rank.
 - **Wall sit**: Topend Sports single-leg wall sit norms (Wood 2005). **Dead hang**: Marathon
   Handbook's levels. Both are rating bands rather than percentiles, so each level sits in the
   middle of its band.
@@ -112,12 +129,12 @@ they are ranked, and count as estimates at best.
 | confidence | catalogue exercises | what it means |
 |---|---|---|
 | sourced | 644 | the exercise's own Strength Level table |
-| derived | 918 | the same movement with a factor read off two Strength Level tables: incline against flat bench (0.89), decline (1.06), Smith machine (0.97), floor press (0.93), dumbbells against the barbell (0.41 per bell pressing, 0.48 curling, 0.49 rowing, 0.35 shrugging, 0.40 for legs), seated against standing press (1.15), or a push-up's share changed by the hands' height (Ebben et al.: knees 49%, hands raised 41%, feet raised 74%) |
-| estimated | 2,041 | the same movement on other equipment, a variation, one arm or leg of a machine or cable (half, plus the 10% bilateral deficit: × 0.55, Škarabot et al. 2016), or the nearest movement with a judged factor |
-| guessed | 494 | nothing names the movement: the standard of its main muscle on its equipment. Ranks the exercise itself only |
-| not ranked | 1,535 | stretches, mobility, yoga and pilates (1,097), jumps (height is not logged, 185), boxing and conditioning drills (177), holding a weight still (23), cardio machines whose settings differ from one machine to the next (17), balance (12), walking (9), a partner's or a jump's help (3), and 12 nothing fits |
+| derived | 919 | the same movement with a factor read off two Strength Level tables: incline against flat bench (0.89), decline (1.06), Smith machine (0.97), floor press (0.93), dumbbells against the barbell (0.41 per bell pressing, 0.48 curling, 0.49 rowing, 0.35 shrugging, 0.40 for legs), seated against standing press (1.15), or a push-up's share changed by the hands' height (Ebben et al.: knees 49%, hands raised 41%, feet raised 74%) |
+| estimated | 2,045 | the same movement on other equipment, a variation, one arm or leg of a machine or cable (half, plus the 10% bilateral deficit: × 0.55, Škarabot et al. 2016), or the nearest movement with a judged factor |
+| guessed | 511 | nothing names the movement: the standard of its main muscle on its equipment; and the machines whose distance is the machine's own guess (gym bikes, air bikes, cross trainers) and walks. Ranks the exercise itself only |
+| not ranked | 1,513 | stretches, mobility, yoga and pilates (1,097), jumps (height is not logged, 185), boxing and conditioning drills (174), holding a weight still (23), stair machines and arm bikes, which show no distance worth comparing (5), balance (12), walking backwards or on the spot (2), a partner's or a jump's help (3), and 12 nothing fits |
 
-That is 4,097 of the 5,632 catalogue exercises ranked. Machines differ between makers, so a
+That is 4,119 of the 5,632 catalogue exercises ranked. Machines differ between makers, so a
 machine standard is the population's machine, not yours; the board compares friends on the same
 exercise fairly either way, since both read the same standard.
 
@@ -128,12 +145,13 @@ six groups (Chest, Shoulders, Back, Arms, Core, Legs) that open into their muscl
 score is the average of its muscles, an unranked one counting 0, the way the overall rank counts
 the board. Each tier has three steps, I to III, a third of its points each ("Gold II"). The list
 of exercises says what each rank was read from (the set, the reps, the hold or the run) and marks
-an estimated standard.
+an estimated standard. Runs, rows, rides and walks have their own Cardio section, led by your
+cardio rank.
 
 ## After a workout
 
 When you finish a workout that has a ranked exercise, the summary shows "Your ranks": your overall
-rank and the exercises and muscles you trained, each with a bar that fills toward the next tier and
+rank (and your cardio rank after a run, row or ride) and the exercises and muscles you trained, each with a bar that fills toward the next tier and
 the points you gained. Anything that moved up a tier gets an arrow and the new tier name. The
 numbers are worked out on the device with the same engine as the server (`api/social/rank.js` and
 the files it imports, copied into the web image and loaded only for that card), so no request is
@@ -142,9 +160,10 @@ needed. Without a recent weigh-in it asks for one.
 ## Board
 
 You and every friend who shares ranks with you, sorted by **Overall**, one **Lift** (any exercise
-someone on the board has ranked, most people first), one **Muscle**, or sessions **This week**
-(for friends who share workouts). A weigh-in older than 14
-days is marked "not current" on the strength boards.
+someone on the board has ranked, most people first), one **Muscle**, **Cardio**, or
+**Week** (sessions this week, for friends who share workouts). A weigh-in older than 14
+days is marked "not current" on the strength boards. A friend who hides their body weight still
+shows the distance and time of a run: they say nothing about it.
 
 ## API
 
