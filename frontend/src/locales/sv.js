@@ -5982,4 +5982,13 @@ export default {
   "Weeks: {0}": "Veckor: {0}",
   "Empty training max: the wave starts at 90% of your estimated max.": "Utan träningsmax börjar vågen på 90 % av ditt uppskattade max.",
   "A lighter week at 40, 50 and 60% before the next wave starts.": "En lättare vecka på 40, 50 och 60 % innan nästa våg börjar.",
+  "Compose for me": "Sätt ihop åt mig",
+  "An interval session from the kinds you pick, never the same kind twice in a row.": "Ett intervallpass av de typer du väljer, aldrig samma typ två gånger i rad.",
+  "Legs, upper body, core and cardio, dealt out in turn.": "Ben, överkropp, bål och kondition, i tur och ordning.",
+  "Nothing to pick from. Turn on a kind, or check the equipment of your active gym.": "Inget att välja bland. Slå på en typ eller kolla utrustningen i ditt aktiva gym.",
+  "Replace the exercises?": "Ersätta övningarna?",
+  "Session composed.": "Passet är ihopsatt.",
+  "The composed session takes the place of the exercises in this routine.": "Det ihopsatta passet ersätter övningarna i den här rutinen.",
+  "Upper body": "Överkropp",
+  "Use these": "Använd dessa",
 }

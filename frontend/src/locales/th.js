@@ -5946,4 +5946,13 @@ export default {
   "Weeks: {0}": "สัปดาห์: {0}",
   "Empty training max: the wave starts at 90% of your estimated max.": "หากไม่มีเทรนนิ่งแม็กซ์ เวฟจะเริ่มที่ 90% ของแม็กซ์โดยประมาณของคุณ",
   "A lighter week at 40, 50 and 60% before the next wave starts.": "สัปดาห์ที่เบากว่าที่ 40, 50 และ 60% ก่อนเริ่มเวฟถัดไป",
+  "Compose for me": "จัดให้ฉัน",
+  "An interval session from the kinds you pick, never the same kind twice in a row.": "เซสชันอินเทอร์วัลจากประเภทที่คุณเลือก ไม่มีประเภทเดียวกันติดกันสองครั้ง",
+  "Legs, upper body, core and cardio, dealt out in turn.": "ขา ร่างกายส่วนบน แกนกลางลำตัว และคาร์ดิโอ สลับกันไป",
+  "Nothing to pick from. Turn on a kind, or check the equipment of your active gym.": "ไม่มีอะไรให้เลือก เปิดประเภทหนึ่ง หรือตรวจอุปกรณ์ของยิมที่ใช้อยู่",
+  "Replace the exercises?": "แทนที่ท่าออกกำลังกาย?",
+  "Session composed.": "จัดเซสชันแล้ว",
+  "The composed session takes the place of the exercises in this routine.": "เซสชันที่จัดจะแทนที่ท่าในรูทีนนี้",
+  "Upper body": "ร่างกายส่วนบน",
+  "Use these": "ใช้ชุดนี้",
 }

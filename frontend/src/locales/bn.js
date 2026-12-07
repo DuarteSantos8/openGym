@@ -6014,4 +6014,13 @@ export default {
   "Weeks: {0}": "সপ্তাহ: {0}",
   "Empty training max: the wave starts at 90% of your estimated max.": "ট্রেনিং ম্যাক্স না থাকলে ওয়েভ আপনার আনুমানিক ম্যাক্সের 90% থেকে শুরু হয়।",
   "A lighter week at 40, 50 and 60% before the next wave starts.": "পরের ওয়েভের আগে 40, 50 ও 60%-এ একটি হালকা সপ্তাহ।",
+  "Compose for me": "আমার জন্য সাজাও",
+  "An interval session from the kinds you pick, never the same kind twice in a row.": "তোমার বেছে নেওয়া ধরন থেকে একটি ইন্টারভাল সেশন, একই ধরন পরপর দুবার কখনো নয়।",
+  "Legs, upper body, core and cardio, dealt out in turn.": "পা, শরীরের উপরের অংশ, কোর আর কার্ডিও, পালা করে।",
+  "Nothing to pick from. Turn on a kind, or check the equipment of your active gym.": "বেছে নেওয়ার কিছু নেই। একটি ধরন চালু করো, অথবা তোমার সক্রিয় জিমের সরঞ্জাম দেখো।",
+  "Replace the exercises?": "ব্যায়ামগুলো বদলাবে?",
+  "Session composed.": "সেশন সাজানো হয়েছে।",
+  "The composed session takes the place of the exercises in this routine.": "সাজানো সেশনটি এই রুটিনের ব্যায়ামগুলোর জায়গা নেবে।",
+  "Upper body": "শরীরের উপরের অংশ",
+  "Use these": "এগুলোই নাও",
 }

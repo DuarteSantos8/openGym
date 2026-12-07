@@ -5901,4 +5901,13 @@ export default {
   "Weeks: {0}": "Các tuần: {0}",
   "Empty training max: the wave starts at 90% of your estimated max.": "Không có mức tối đa tập luyện, sóng bắt đầu ở 90% mức tối đa ước tính của bạn.",
   "A lighter week at 40, 50 and 60% before the next wave starts.": "Một tuần nhẹ hơn ở 40, 50 và 60% trước khi đợt sóng tiếp theo bắt đầu.",
+  "Compose for me": "Soạn giúp tôi",
+  "An interval session from the kinds you pick, never the same kind twice in a row.": "Một buổi tập interval từ các loại bạn chọn, không bao giờ cùng một loại hai lần liên tiếp.",
+  "Legs, upper body, core and cardio, dealt out in turn.": "Chân, thân trên, cơ trọng tâm và cardio, lần lượt.",
+  "Nothing to pick from. Turn on a kind, or check the equipment of your active gym.": "Không có gì để chọn. Bật một loại, hoặc kiểm tra dụng cụ của phòng tập đang dùng.",
+  "Replace the exercises?": "Thay các bài tập?",
+  "Session composed.": "Đã soạn buổi tập.",
+  "The composed session takes the place of the exercises in this routine.": "Buổi tập vừa soạn sẽ thay cho các bài tập trong lịch này.",
+  "Upper body": "Thân trên",
+  "Use these": "Dùng những bài này",
 };

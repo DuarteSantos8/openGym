@@ -5938,4 +5938,13 @@ export default {
   "Weeks: {0}": "Hetek: {0}",
   "Empty training max: the wave starts at 90% of your estimated max.": "Edzésmaximum nélkül a hullám a becsült maximum 90%-án indul.",
   "A lighter week at 40, 50 and 60% before the next wave starts.": "Egy könnyebb hét 40, 50 és 60%-on a következő hullám előtt.",
+  "Compose for me": "Állítsd össze nekem",
+  "An interval session from the kinds you pick, never the same kind twice in a row.": "Intervallum edzés a választott fajtákból, sosem ugyanaz a fajta kétszer egymás után.",
+  "Legs, upper body, core and cardio, dealt out in turn.": "Láb, felsőtest, törzs és kardió, felváltva.",
+  "Nothing to pick from. Turn on a kind, or check the equipment of your active gym.": "Nincs miből választani. Kapcsolj be egy fajtát, vagy nézd meg az aktív edzőterem felszerelését.",
+  "Replace the exercises?": "Lecseréled a gyakorlatokat?",
+  "Session composed.": "Edzés összeállítva.",
+  "The composed session takes the place of the exercises in this routine.": "Az összeállított edzés a rutin gyakorlatainak helyére kerül.",
+  "Upper body": "Felsőtest",
+  "Use these": "Ezeket kérem",
 }

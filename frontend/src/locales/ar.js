@@ -5990,4 +5990,13 @@ export default {
   "Weeks: {0}": "الأسابيع: {0}",
   "Empty training max: the wave starts at 90% of your estimated max.": "دون حد أقصى تدريبي، تبدأ الموجة عند 90% من حدك الأقصى المقدّر.",
   "A lighter week at 40, 50 and 60% before the next wave starts.": "أسبوع أخف عند 40 و50 و60% قبل بدء الموجة التالية.",
+  "Compose for me": "ركّبها لي",
+  "An interval session from the kinds you pick, never the same kind twice in a row.": "جلسة فترات من الأنواع التي تختارها، ولا يتكرر النوع نفسه مرتين متتاليتين.",
+  "Legs, upper body, core and cardio, dealt out in turn.": "الساقان والجزء العلوي والجذع والكارديو، بالتناوب.",
+  "Nothing to pick from. Turn on a kind, or check the equipment of your active gym.": "لا شيء للاختيار منه. فعّل نوعًا، أو راجع معدات صالتك النشطة.",
+  "Replace the exercises?": "استبدال التمارين؟",
+  "Session composed.": "تم تركيب الجلسة.",
+  "The composed session takes the place of the exercises in this routine.": "الجلسة المركّبة تحل محل التمارين في هذا الروتين.",
+  "Upper body": "الجزء العلوي",
+  "Use these": "استخدم هذه",
 }

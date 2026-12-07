@@ -5926,4 +5926,13 @@ export default {
   "Weeks: {0}": "Savaitės: {0}",
   "Empty training max: the wave starts at 90% of your estimated max.": "Be treniruočių maksimumo banga prasideda nuo 90 % įvertinto maksimumo.",
   "A lighter week at 40, 50 and 60% before the next wave starts.": "Lengvesnė savaitė su 40, 50 ir 60 % prieš kitą bangą.",
+  "Compose for me": "Sudaryk man",
+  "An interval session from the kinds you pick, never the same kind twice in a row.": "Intervalinė treniruotė iš pasirinktų rūšių, niekada ta pati rūšis dukart iš eilės.",
+  "Legs, upper body, core and cardio, dealt out in turn.": "Kojos, viršutinė kūno dalis, liemens raumenys ir kardio, paeiliui.",
+  "Nothing to pick from. Turn on a kind, or check the equipment of your active gym.": "Nėra iš ko rinktis. Įjunk rūšį arba patikrink aktyvios sporto salės įrangą.",
+  "Replace the exercises?": "Pakeisti pratimus?",
+  "Session composed.": "Treniruotė sudaryta.",
+  "The composed session takes the place of the exercises in this routine.": "Sudaryta treniruotė pakeičia šios programos pratimus.",
+  "Upper body": "Viršutinė kūno dalis",
+  "Use these": "Naudoti šiuos",
 }

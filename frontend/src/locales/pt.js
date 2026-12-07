@@ -5935,4 +5935,13 @@ export default {
   "Weeks: {0}": "Semanas: {0}",
   "Empty training max: the wave starts at 90% of your estimated max.": "Sem máximo de treino, a onda começa em 90% do teu máximo estimado.",
   "A lighter week at 40, 50 and 60% before the next wave starts.": "Uma semana mais leve a 40, 50 e 60% antes da onda seguinte.",
+  "Compose for me": "Compõe por mim",
+  "An interval session from the kinds you pick, never the same kind twice in a row.": "Uma sessão de intervalos com os tipos que escolheres, nunca o mesmo tipo duas vezes seguidas.",
+  "Legs, upper body, core and cardio, dealt out in turn.": "Pernas, parte superior, core e cardio, à vez.",
+  "Nothing to pick from. Turn on a kind, or check the equipment of your active gym.": "Não há nada para escolher. Ativa um tipo ou verifica o equipamento do teu ginásio ativo.",
+  "Replace the exercises?": "Substituir os exercícios?",
+  "Session composed.": "Sessão composta.",
+  "The composed session takes the place of the exercises in this routine.": "A sessão composta substitui os exercícios desta rotina.",
+  "Upper body": "Parte superior",
+  "Use these": "Usar estes",
 }

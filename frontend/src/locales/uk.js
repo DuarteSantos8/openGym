@@ -5932,4 +5932,13 @@ export default {
   "Weeks: {0}": "Тижні: {0}",
   "Empty training max: the wave starts at 90% of your estimated max.": "Без тренувального максимуму хвиля починається з 90% розрахункового максимуму.",
   "A lighter week at 40, 50 and 60% before the next wave starts.": "Легший тиждень на 40, 50 і 60% перед наступною хвилею.",
+  "Compose for me": "Склади за мене",
+  "An interval session from the kinds you pick, never the same kind twice in a row.": "Інтервальне тренування з обраних видів, той самий вид ніколи не йде двічі поспіль.",
+  "Legs, upper body, core and cardio, dealt out in turn.": "Ноги, верх тіла, кор і кардіо по черзі.",
+  "Nothing to pick from. Turn on a kind, or check the equipment of your active gym.": "Немає з чого вибирати. Увімкніть вид або перевірте обладнання активного залу.",
+  "Replace the exercises?": "Замінити вправи?",
+  "Session composed.": "Тренування складено.",
+  "The composed session takes the place of the exercises in this routine.": "Складене тренування замінить вправи в цій програмі.",
+  "Upper body": "Верх тіла",
+  "Use these": "Взяти ці",
 }
