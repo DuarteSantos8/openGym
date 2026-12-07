@@ -57,6 +57,30 @@ describe('the RPE ceiling holds the band', () => {
     expect(entry.sets.filter(s => s.phase !== 'warmup').map(s => s.bands)).toEqual([['g'], ['g']])
     expect(entry.plan.rpeCap).toBeUndefined()
   })
+  it('holds a later row that could climb even if the first band is already the heaviest', () => {
+    setKnownBands(BANDS)
+    const cfg = { ...routine.ex[0], sets: 6, repsMax: 12, maxRpe: 8 }
+    const r = { ...routine, ex: [cfg] }
+    const S = stateAfter(Array(6).fill(12))
+    S.routines = [r]
+    S.workouts[0].entries[0].target = { ...cfg }
+    S.workouts[0].entries[0].sets = S.workouts[0].entries[0].sets.map((s, i) => ({ ...s, rpe: 9, bands: i === 0 ? ['g', 'r'] : ['r'] }))
+    const [entry] = buildSessionEntries(S, r)
+    expect(entry.sets.map(s => s.bands)).toEqual([['g', 'r'], ['r'], ['r'], ['r'], ['r'], ['r']])
+    expect(entry.plan.rpeCap).toEqual({ rpe: 9, cap: 8 })
+  })
+  it('does not report a cap when no band or scalar target can increase', () => {
+    setKnownBands(BANDS)
+    const cfg = { ...routine.ex[0], sets: 6, repsMax: 12, maxRpe: 8 }
+    const r = { ...routine, ex: [cfg] }
+    const S = stateAfter(Array(6).fill(12))
+    S.routines = [r]
+    S.workouts[0].entries[0].target = { ...cfg }
+    S.workouts[0].entries[0].sets = S.workouts[0].entries[0].sets.map(s => ({ ...s, rpe: 9, bands: ['g', 'r'] }))
+    const [entry] = buildSessionEntries(S, r)
+    expect(entry.sets.map(s => s.bands)).toEqual(Array.from({ length: 6 }, () => ['g', 'r']))
+    expect(entry.plan.rpeCap).toBeUndefined()
+  })
   // Review on #210: at the rep and set ceilings the policy plans nothing more, but the band still
   // climbs, so the cap must still hold it.
   it('at the rep and set ceilings the cap still holds the band', () => {
