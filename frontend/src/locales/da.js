@@ -6004,6 +6004,9 @@ export default {
   "Yours. Settings, Look & Home, App icon.": "Det er dit. Indstillinger, Udseende og Hjem, App-ikon.",
   "openGym has a little sister. Food, supplements and body weight, on your own server like openGym, no ads, nobody reading along. It is in private beta, and you are early.": "openGym har fået en lillesøster. Mad, kosttilskud og kropsvægt, på din egen server ligesom openGym, uden reklamer og uden nogen der kigger med. Den er i privat beta, og du er tidligt ude.",
   // --- Friends and ranks (views/Social.jsx, lib/social-api.js) ---
+  "Your ranks": "Dine rang",
+  "New tier!": "Nyt niveau!",
+  "See all ranks": "Se alle rang",
   "Feed": "Feed",
   "Nothing from your friends in the last 30 days. Their workouts show up here when they share them with you.": "Intet fra dine venner de sidste 30 dage. Deres træninger vises her, når de deler dem med dig.",
   "Accept": "Accepter",

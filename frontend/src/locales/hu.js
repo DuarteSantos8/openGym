@@ -6067,6 +6067,9 @@ export default {
   "Yours. Settings, Look & Home, App icon.": "A tiéd. Beállítások, Megjelenés és Kezdőlap, Alkalmazásikon.",
   "openGym has a little sister. Food, supplements and body weight, on your own server like openGym, no ads, nobody reading along. It is in private beta, and you are early.": "Az openGymnek van egy húga. Étel, étrend-kiegészítők és testsúly, a saját szervereden, mint az openGym, reklám és kíváncsi szemek nélkül. Zárt bétában van, és te korán érkeztél.",
   // --- Friends and ranks (views/Social.jsx, lib/social-api.js) ---
+  "Your ranks": "A rangjaid",
+  "New tier!": "Új szint!",
+  "See all ranks": "Az összes rang",
   "Feed": "Hírfolyam",
   "Nothing from your friends in the last 30 days. Their workouts show up here when they share them with you.": "Az elmúlt 30 napban semmi a barátaidtól. Az edzéseik itt jelennek meg, ha megosztják veled.",
   "Accept": "Elfogadás",

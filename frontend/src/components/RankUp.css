@@ -1,0 +1,23 @@
+/* Ranks after a workout (components/RankUp.jsx). */
+.rku{text-align:start;display:grid;gap:10px;margin:12px 0}
+.rku .sec{margin:0}
+.rku-row{display:grid;gap:5px}
+.rku-head{display:flex;align-items:baseline;gap:8px;min-width:0}
+.rku-title{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:var(--fs-footnote)}
+.rku-row.big .rku-title{font-weight:700;font-size:var(--fs-body)}
+.rku-tier{color:var(--tier);font-weight:600;font-size:var(--fs-footnote)}
+.rku-score{font-variant-numeric:tabular-nums;min-width:2.6em;text-align:end}
+.rku-row.big .rku-score{font-size:var(--fs-title3)}
+.rku-gain{color:var(--green);font-size:var(--fs-caption);font-weight:600;font-variant-numeric:tabular-nums}
+.rku-bar{height:6px;border-radius:3px;background:var(--surface-3);overflow:hidden}
+.rku-row.big .rku-bar{height:10px;border-radius:5px}
+.rku-bar>span{display:block;height:100%;border-radius:inherit;background:var(--tier);transition:width 900ms cubic-bezier(.22,1,.36,1)}
+.rku-new{display:inline-flex;align-items:center;gap:3px;padding:1px 7px;border-radius:10px;background:var(--tier);color:#fff;
+  font-size:var(--fs-caption);font-weight:700;white-space:nowrap}
+.rku-all{justify-self:center}
+@media (prefers-reduced-motion:no-preference){
+  .rku-row.up .rku-new{animation:rku-pop 500ms cubic-bezier(.34,1.56,.64,1) both;animation-delay:calc(var(--delay) + 1100ms)}
+  .rku-row.up .rku-bar{animation:rku-glow 1200ms ease-out both;animation-delay:calc(var(--delay) + 1100ms)}
+}
+@keyframes rku-pop{from{transform:scale(.4);opacity:0}to{transform:scale(1);opacity:1}}
+@keyframes rku-glow{0%{box-shadow:0 0 0 0 transparent}40%{box-shadow:0 0 10px 2px var(--tier)}100%{box-shadow:0 0 0 0 transparent}}

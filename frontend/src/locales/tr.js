@@ -6064,6 +6064,9 @@ export default {
   "Yours. Settings, Look & Home, App icon.": "Senin. Ayarlar, Görünüm ve Ana sayfa, Uygulama simgesi.",
   "openGym has a little sister. Food, supplements and body weight, on your own server like openGym, no ads, nobody reading along. It is in private beta, and you are early.": "openGym'in bir küçük kız kardeşi var. Yemek, takviyeler ve vücut ağırlığı, openGym gibi kendi sunucunda, reklamsız ve kimse okumadan. Kapalı betada ve sen erken geldin.",
   // --- Friends and ranks (views/Social.jsx, lib/social-api.js) ---
+  "Your ranks": "Rütbelerin",
+  "New tier!": "Yeni seviye!",
+  "See all ranks": "Tüm rütbeleri gör",
   "Feed": "Akış",
   "Nothing from your friends in the last 30 days. Their workouts show up here when they share them with you.": "Son 30 günde arkadaşlarından bir şey yok. Seninle paylaştıklarında antrenmanları burada görünür.",
   "Accept": "Kabul et",

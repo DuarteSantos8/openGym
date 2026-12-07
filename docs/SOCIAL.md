@@ -62,6 +62,14 @@ board place is never a number a phone sent.
   incline bench, dumbbell bench, deadlift, Romanian deadlift, hip thrust, overhead press, dumbbell
   press, barbell row, curl and dumbbell curl.
 
+## After a workout
+
+When you finish a workout that has a graded lift, the summary shows "Your ranks": your overall
+rank and the lifts and muscles you trained, each with a bar that fills toward the next tier and
+the points you gained. Anything that moved up a tier gets an arrow and the new tier name. The
+numbers are worked out on the device with the same engine as the server (`api/social/rank.js`,
+copied into the web image), so no request is needed. Without a recent weigh-in it asks for one.
+
 ## Board
 
 You and every friend who shares ranks with you, sorted by **Overall**, one **Lift**, one

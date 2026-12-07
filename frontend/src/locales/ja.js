@@ -5996,6 +5996,9 @@ export default {
   "Yours. Settings, Look & Home, App icon.": "あなたのものです。設定、表示とホーム、アプリアイコン。",
   "openGym has a little sister. Food, supplements and body weight, on your own server like openGym, no ads, nobody reading along. It is in private beta, and you are early.": "openGymに妹ができました。食事、サプリ、体重を、openGymと同じく自分のサーバーで。広告なし、誰にも見られません。いまはプライベートベータで、あなたは一足早い参加者です。",
   // --- Friends and ranks (views/Social.jsx, lib/social-api.js) ---
+  "Your ranks": "あなたのランク",
+  "New tier!": "ランクアップ！",
+  "See all ranks": "すべてのランクを見る",
   "Feed": "フィード",
   "Nothing from your friends in the last 30 days. Their workouts show up here when they share them with you.": "この30日間、友だちからの記録はありません。友だちが共有するとワークアウトがここに表示されます。",
   "Accept": "承認",

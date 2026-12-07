@@ -6030,6 +6030,9 @@ export default {
   "Yours. Settings, Look & Home, App icon.": "Je tvoje. Nastavení, Vzhled a obrazovka Domů, Ikona aplikace.",
   "openGym has a little sister. Food, supplements and body weight, on your own server like openGym, no ads, nobody reading along. It is in private beta, and you are early.": "openGym má mladší sestru. Jídlo, doplňky a tělesná váha, na tvém vlastním serveru jako openGym, bez reklam a bez šmírování. Je v soukromé betě a ty jsi tu brzy.",
   // --- Friends and ranks (views/Social.jsx, lib/social-api.js) ---
+  "Your ranks": "Tvé hodnosti",
+  "New tier!": "Nová úroveň!",
+  "See all ranks": "Zobrazit všechny hodnosti",
   "Feed": "Novinky",
   "Nothing from your friends in the last 30 days. Their workouts show up here when they share them with you.": "Od přátel za posledních 30 dní nic. Jejich tréninky se tu objeví, když je s tebou budou sdílet.",
   "Accept": "Přijmout",
