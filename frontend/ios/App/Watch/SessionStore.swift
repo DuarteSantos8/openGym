@@ -551,14 +551,15 @@ final class SessionStore: NSObject, ObservableObject, WCSessionDelegate, UNUserN
             }
             if let e = entry, let si = setIndex {
                 let s = e.sets[si]
-                let added = s.w ?? 0
+                let (weight, reps) = s.activeNumbers
+                let added = weight ?? 0
                 let numbers: String = e.isTimed ? "\(formatNumber(s.sec ?? 0)) s"
                     : e.isCardio ? ""
-                    : e.isBodyweight ? (added > 0 ? "+\(formatNumber(added)) \(e.weightUnit(w.unit)) × \(formatNumber(s.r ?? 0))" : "× \(formatNumber(s.r ?? 0))")
-                    : "\(formatNumber(s.w ?? 0)) \(e.weightUnit(w.unit)) × \(formatNumber(s.r ?? 0))"
-                let work = e.sets.filter { !$0.warmup }.count
+                    : e.isBodyweight ? (added > 0 ? "+\(formatNumber(added)) \(e.weightUnit(w.unit)) × \(formatNumber(reps ?? 0))" : "× \(formatNumber(reps ?? 0))")
+                    : "\(formatNumber(weight ?? 0)) \(e.weightUnit(w.unit)) × \(formatNumber(reps ?? 0))"
+                let place = SetNav.place(e, si)
                 return WidgetState(mode: "set", title: e.name, detail: numbers, restEndsAt: nil, done: p.done, total: p.total,
-                                   setLabel: "\(min(si + 1, max(1, work)))/\(max(1, work))")
+                                   setLabel: "\(place.n)/\(place.of)")
             }
             return WidgetState(mode: "set", title: w.name, detail: "", restEndsAt: nil, done: p.done, total: p.total)
         }
@@ -634,6 +635,13 @@ final class SessionStore: NSObject, ObservableObject, WCSessionDelegate, UNUserN
             if rollover.start, let started = next.workout {
                 // A workout this watch picks up (the app opened mid-workout, or the phone started one).
                 // The rest of the one before (the phone went straight to the next) is that one's (rule 2).
+                if before.workout != nil {
+                    self.stopHold()
+                    self.skipRest()
+                }
+                self.cancelCheckin()
+                self.cancelWeighIn()
+                self.stopCountdown()
                 self.setStartedAt = Date()
                 self.workoutSeenAt = Date()
                 self.picked = [:]
@@ -801,6 +809,7 @@ final class SessionStore: NSObject, ObservableObject, WCSessionDelegate, UNUserN
             var ev: [String: Any] = [
                 "id": UUID().uuidString, "type": "setHr", "wid": wid, "exId": t.exId,
                 "entryIdx": t.entryIdx, "setIdx": t.setIdx, "hr": hr,
+                "at": at.timeIntervalSince1970 * 1000,
             ]
             if let sid = t.sid { ev["sid"] = sid }
             send(event: ev)
@@ -837,7 +846,7 @@ final class SessionStore: NSObject, ObservableObject, WCSessionDelegate, UNUserN
     /// The rest is over (or a hold ended with none after it): with the phone's "Timed holds start
     /// by themselves" on and a timed set up next, a 3-2-1 with a tap each second, then the hold.
     func autoHoldIfDue() {
-        guard state.settings.autoHolds == true, workout != nil, entry?.isTimed == true, let si = setIndex,
+        guard state.settings.autoHolds == true, workout != nil, viewing == nil, entry?.isTimed == true, let si = setIndex,
               holdEndsAt == nil, restEndsAt == nil, holdCountFrom == nil, seconds > 0 else { return }
         let from = Date()
         holdCountFrom = from
@@ -942,6 +951,7 @@ final class SessionStore: NSObject, ObservableObject, WCSessionDelegate, UNUserN
     /// `auto`: the count-in started it, so the touch lock after a rest does not hold it back.
     func startHold(auto: Bool = false) {
         guard auto || touchAllowed, entry?.isTimed == true, setIndex != nil, seconds > 0 else { return }
+        closeFix()
         stopHoldCount()
         ackRestOver()
         skipRest()
@@ -1064,7 +1074,7 @@ final class SessionStore: NSObject, ObservableObject, WCSessionDelegate, UNUserN
     /// Starts a ready session here, the phone asleep or not: first the daily check-in and the
     /// weigh-in, as on the phone, unless they are switched off there (Settings → Workout).
     func start(_ session: ReadySession, fromLink: Bool = false) {
-        guard fromLink || homeLock.allows(at: Date()) else { return }
+        guard workout == nil, fromLink || homeLock.allows(at: Date()) else { return }
         let today = DailyForm.day(Date())
         if !isDemo && DailyForm.due(on: state.settings.checkin, answeredDay: state.settings.checkinDay,
                                     askedDay: UserDefaults.standard.string(forKey: SessionStore.checkinAskedKey), today: today) {
@@ -1104,6 +1114,7 @@ final class SessionStore: NSObject, ObservableObject, WCSessionDelegate, UNUserN
     }
 
     private func weighInOrCountIn(_ session: ReadySession) {
+        guard workout == nil else { return }
         if state.settings.weighIn != false && !isDemo {
             bodyWeight = state.settings.lastBw ?? (unit == "lb" ? 160 : 70)
             weighInFor = session
@@ -1135,6 +1146,7 @@ final class SessionStore: NSObject, ObservableObject, WCSessionDelegate, UNUserN
     /// With Apple Health on, a 3-2-1 first: the workout session is prepared meanwhile, so the heart
     /// rate sensor is warm by set 1. Without it there is nothing to wait for.
     private func countIn(_ session: ReadySession, bw: Double?) {
+        guard workout == nil else { return }
         guard health.enabled, !isDemo else { begin(session, bw: bw); return }
         countdownFor = (session, bw)
         let from = Date()
@@ -1186,6 +1198,7 @@ final class SessionStore: NSObject, ObservableObject, WCSessionDelegate, UNUserN
     }
 
     private func begin(_ session: ReadySession, bw: Double?) {
+        guard workout == nil else { return }
         let now = Date()
         let (next, event) = SessionCore.start(state, session, wid: "watch-" + UUID().uuidString,
                                               at: now.timeIntervalSince1970 * 1000, id: UUID().uuidString, bw: bw)
@@ -1489,6 +1502,7 @@ final class SessionStore: NSObject, ObservableObject, WCSessionDelegate, UNUserN
         var ev: [String: Any] = [
             "id": UUID().uuidString, "type": "setHr", "wid": r.wid, "exId": r.exId,
             "entryIdx": r.entryIdx, "setIdx": r.setIdx, "restHr": hr,
+            "at": end.timeIntervalSince1970 * 1000,
         ]
         if let sid = r.sid { ev["sid"] = sid }
         send(event: ev)

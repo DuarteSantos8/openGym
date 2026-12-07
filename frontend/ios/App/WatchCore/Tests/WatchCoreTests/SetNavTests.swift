@@ -18,6 +18,8 @@ final class SetNavTests: XCTestCase {
                       sets: [row(40, 10, warmup: true), row(60, 8), row(62.5, 8), row(62.5, 8)])
         XCTAssertEqual(SetNav.place(e, 0).n, 1)
         XCTAssertEqual(SetNav.place(e, 0).of, 1)
+        XCTAssertEqual(SetNav.place(e, 1).n, 1)
+        XCTAssertEqual(SetNav.place(e, 1).of, 3)
         XCTAssertEqual(SetNav.place(e, 2).n, 2)
         XCTAssertEqual(SetNav.place(e, 2).of, 3)
         XCTAssertEqual(SetNav.step(e, from: 0, by: -1), nil)
@@ -116,5 +118,20 @@ final class SetNavTests: XCTestCase {
         XCTAssertEqual(Array(hold.prefix(3)), [1, 5, 10]); XCTAssertTrue(hold.contains(45)); XCTAssertFalse(hold.contains(46))
         XCTAssertEqual(CrownWheel.choices(step: 1, range: 0...200, current: 201).last, 201, "a synced 201 opens on 201, not on 0")
         XCTAssertEqual(CrownWheel.choices(step: 1e-6, range: 0...700, current: 60), [60], "a bogus phone step builds no giant wheel")
+    }
+
+    func testActiveNumbersUsesTheSideUpOnPerSideSets() {
+        let plain = row(60, 8)
+        XCTAssertEqual(plain.activeNumbers.w, 60)
+        XCTAssertEqual(plain.activeNumbers.r, 8)
+
+        var split = row(20, 16)
+        split.sides = Sides(L: SideRow(w: 20, r: 8, done: false), R: SideRow(w: 18, r: 7, done: false))
+        XCTAssertEqual(split.activeNumbers.w, 20)
+        XCTAssertEqual(split.activeNumbers.r, 8)
+
+        split.sides?.L.done = true
+        XCTAssertEqual(split.activeNumbers.w, 18)
+        XCTAssertEqual(split.activeNumbers.r, 7)
     }
 }
