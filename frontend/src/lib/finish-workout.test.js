@@ -128,6 +128,63 @@ describe('completed workout boundary', () => {
     expect(freestyle.routineId).toBe(null)
   })
 
+  // "Finish the leftover exercises" (#985) starts today's routine with yesterday's leftovers on
+  // top, each keeping its own routine's rid. Doing only the leftovers saved the workout under
+  // today's routine and moved the rotation past a routine that was never done (#1648).
+  describe('a session that started with leftovers (#1648)', () => {
+    const set = [{ done: true, w: 60, r: 8 }]
+    const names = { A: 'Push', B: 'Pull' }
+    const nameFor = ids => ids.map(id => names[id]).join(' + ') || null
+    const session = entries => ({ id: 'w', d: '2026-12-01', start: 1, routineIds: ['B'], name: 'Pull', entries })
+
+    it('is saved under the leftovers\' routine when only they were done', () => {
+      const w = buildCompletedWorkout(session([
+        { id: '0025', rid: 'A', sets: set },
+        { id: '0047', rid: 'B', sets: [{ done: false, w: 40, r: 10 }] },
+      ]), { nameFor })
+      expect(w.routineIds).toEqual(['A'])
+      expect(w.routineId).toBe('A')
+      expect(w.name).toBe('Push')
+    })
+
+    it('keeps today\'s routine too, after the leftovers, when some of it was done', () => {
+      const w = buildCompletedWorkout(session([
+        { id: '0025', rid: 'A', sets: set },
+        { id: '0047', rid: 'B', sets: set },
+      ]), { nameFor })
+      expect(w.routineIds).toEqual(['A', 'B'])
+      expect(w.routineId).toBe('A')
+      expect(w.name).toBe('Push + Pull')
+    })
+
+    it('leaves a name the lifter gave the session alone', () => {
+      const w = buildCompletedWorkout({ ...session([{ id: '0025', rid: 'A', sets: set }]), name: 'Evening', customName: true }, { nameFor })
+      expect(w.routineIds).toEqual(['A'])
+      expect(w.name).toBe('Evening')
+    })
+
+    it('names a leftovers-only session after the leftovers that were done', () => {
+      // Started from leftovers alone: no routine of today's, named after both leftover routines.
+      const w = buildCompletedWorkout({ ...session([
+        { id: '0025', rid: 'A', sets: set },
+        { id: '0047', rid: 'B', sets: [{ done: false, w: 40, r: 10 }] },
+      ]), routineIds: [], name: 'Push + Pull' }, { nameFor })
+      expect(w.routineIds).toEqual(['A'])
+      expect(w.name).toBe('Push')
+    })
+
+    it('renames even when today\'s routine was renamed after the session started', () => {
+      const w = buildCompletedWorkout(session([{ id: '0025', rid: 'A', sets: set }]), { nameFor: ids => ids.map(id => ({ A: 'Push', B: 'Back' })[id]).join(' + ') || null })
+      expect(w.name).toBe('Push')
+    })
+
+    it('changes nothing for a session without leftovers', () => {
+      const w = buildCompletedWorkout({ ...session([{ id: '0047', rid: 'B', sets: set }, { id: '9999', sets: set }]), routineIds: ['B', 'C'] }, { nameFor })
+      expect(w.routineIds).toEqual(['B', 'C'])
+      expect(w.name).toBe('Pull')
+    })
+  })
+
   it('carries per-entry rid and noProg onto the saved entry, written only when set', () => {
     const active = {
       id: 'w', d: '2026-08-08', start: 1, routineIds: ['strength', 'rehab'],
