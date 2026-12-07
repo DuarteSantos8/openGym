@@ -3,20 +3,16 @@ import { useStore } from '../store/useStore.js'
 import { useUI } from '../store/useUI.js'
 import { t } from '../lib/i18n.js'
 import { fmtNum } from '../lib/format.js'
-import { isWarmupRow } from '../lib/workout-model.js'
-import { sessionLoad, sessionLevels, MUSCLES, MUSCLE_NAME } from '../lib/muscles.js'
+import { sessionLoad, sessionLoadKey, sessionLevels, MUSCLES, MUSCLE_NAME } from '../lib/muscles.js'
 import BodyMap from './BodyMap.jsx'
 import { Button } from './ui.jsx'
 
 // What the running session hits (#670): a tiny body in the workout header that lights up as sets
 // are ticked, and a sheet behind it with the full map and done/planned sets per muscle. The
-// header re-renders on every keystroke in a set row, so the load is worked out again only when
-// the exercises or their ticks change, not when a weight is typed.
-const tickKey = entries => (entries || []).map(e =>
-  e.id + ':' + (e.sets || []).map(s => (isWarmupRow(s) ? 'w' : s.done ? '1' : '0')).join('')).join('|')
-
+// header re-renders on every keystroke in a set row, so recalculate the map only
+// when the exercises or their effective set counts change, not when a weight is typed.
 export function useSessionLoad(entries) {
-  const key = tickKey(entries)
+  const key = sessionLoadKey(entries)
   // eslint-disable-next-line react-hooks/exhaustive-deps
   return useMemo(() => sessionLoad(entries), [key])
 }

@@ -341,9 +341,9 @@ export function loadOf(items) {
 // it is half of one (a per-side row is `done` only once both are).
 // Timed unilateral sets instead log one flat row per side (history.js buildSets).
 const plannedShare = (s, target) => !isSideSet(s) && (s.side === 'L' || s.side === 'R') && modeForLoggedSet(s, target) === 'time' ? 0.5 : 1
-const setShare = (s, target) => isSideSet(s)
+const setShare = (s, target, share) => isSideSet(s)
   ? ((s.sides.L?.done ? 1 : 0) + (s.sides.R?.done ? 1 : 0)) / 2
-  : (s.done ? plannedShare(s, target) : 0)
+  : (s.done ? (share ?? plannedShare(s, target)) : 0)
 export const loadOfWorkouts = (workouts, pick) =>
   loadOf((workouts || []).flatMap(w =>
     (w.entries || []).map(e => ({ id: e.id, ex: e.exercise || e, sets: (e.sets || []).reduce((n, s) => (s && !isWarmupRow(s) && (!pick || pick(s)) ? n + setShare(s, e.target) : n), 0) }))))
@@ -366,18 +366,36 @@ export function muscleBalanceWindow(workouts, win, now = Date.now(), today = tod
 export const loadOfRoutine = (routine, exercises = {}) =>
   loadOf((routine?.ex || []).map(c => ({ id: c.id, ex: exercises[c.id] || c, sets: c.sets || 1 })))
 
+function sessionSetShares({ sets, target }) {
+  let done = 0
+  let planned = 0
+  for (const row of sets || []) {
+    if (!row || isWarmupRow(row)) continue
+    const share = plannedShare(row, target)
+    done += setShare(row, target, share)
+    planned += share
+  }
+  return [done, planned]
+}
+
 /**
  * A running session's muscles (#670): `done` from the sets ticked so far, `planned` from every
  * working set on the screen, done or not. Warm-ups count for neither, as in the finished
  * workout's map, so a session that is all ticked shades exactly like its summary.
  */
 export function sessionLoad(entries) {
-  const of = pick => loadOf((entries || []).map(e => ({
-    id: e.id, ex: e.exercise || e, sets: (e.sets || []).reduce((n, s) => (s && !isWarmupRow(s) ? n + pick(s, e.target) : n), 0),
-  })))
-  // Counted as the finished workout counts them (setShare), so a session all ticked shades the same.
-  return { done: of(setShare), planned: of(plannedShare) }
+  const totals = (entries || []).map(e => {
+    const [done, planned] = sessionSetShares(e)
+    return { id: e.id, ex: e.exercise || e, done, planned }
+  })
+  const of = key => loadOf(totals.map(({ id, ex, [key]: sets }) => ({ id, ex, sets })))
+  return { done: of('done'), planned: of('planned') }
 }
+
+// Weight and duration magnitudes don't change set credit. Key the live map by the same
+// counts it displays so changing side, mode or one limb's completion cannot leave it stale.
+export const sessionLoadKey = entries =>
+  JSON.stringify((entries || []).map(e => [e.id, ...sessionSetShares(e)]))
 
 /**
  * Shade steps for the live session map. A muscle still to come gets the faintest step (l1); one

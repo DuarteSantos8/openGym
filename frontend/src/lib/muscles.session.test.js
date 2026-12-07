@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest'
 import { dropBrokenRows } from './backup-sane.js'
 import { buildSets } from './history.js'
 import { EXIDX } from './exercises.js'
-import { MUSCLES, musclesOf, sessionLoad, sessionLevels, loadOfWorkouts } from './muscles.js'
+import { MUSCLES, musclesOf, sessionLoad, sessionLoadKey, sessionLevels, loadOfWorkouts } from './muscles.js'
 
 // #670: the live workout's map. `done` is what the ticked sets hit, `planned` the whole session.
 const SQUAT = '0043'
@@ -97,6 +97,26 @@ describe('sessionLoad', () => {
 
   it('copes with no session at all', () => {
     expect(sessionLoad(undefined)).toEqual({ done: {}, planned: {} })
+  })
+})
+
+describe('sessionLoadKey', () => {
+  it('changes if the same number of unticked rows has different planned set credit', () => {
+    const pair = [{ side: 'L', sec: 30 }, { side: 'R', sec: 30 }]
+    const bothSides = [{ id: BENCH, sets: pair }]
+    const bilateral = [{ id: BENCH, sets: pair.map(({ sec }) => ({ sec })) }]
+    expect(sessionLoadKey(bothSides)).not.toBe(sessionLoadKey(bilateral))
+    const restored = [{ id: BENCH, target: { mode: 'time' }, sets: [{ side: 'L' }] }]
+    const replanned = [{ ...restored[0], target: { mode: 'reps' } }]
+    expect(sessionLoadKey(restored)).not.toBe(sessionLoadKey(replanned))
+  })
+
+  it('ignores weight and duration edits but notices the completion of an individual limb', () => {
+    const timed = [{ id: BENCH, sets: [{ side: 'L', sec: 30, w: 8, done: true }] }]
+    const edited = [{ id: BENCH, sets: [{ side: 'L', sec: 45, w: 12, done: true }] }]
+    expect(sessionLoadKey(timed)).toBe(sessionLoadKey(edited))
+    const paired = done => [{ id: BENCH, sets: [{ done: false, sides: { L: { done }, R: { done: false } } }] }]
+    expect(sessionLoadKey(paired(false))).not.toBe(sessionLoadKey(paired(true)))
   })
 })
 
