@@ -79,7 +79,8 @@ import { SeasonDeco } from '../components/Seasonal.jsx'
 import { entryDbLoad, bellsIn, ownedWeightsFor, stepOwned } from '../lib/dumbbells.js'
 import { sessionGymView, gymsOf, activeGym, gymLabel, switchGym, reRoundOpenSets } from '../lib/gym-inventory.js'
 import { gymNoteFor } from '../lib/journal.js'
-import { exView, viewEntry, inEntryUnit } from '../lib/ex-unit.js'
+import { exView, viewEntry, inEntryUnit, exUnitOf } from '../lib/ex-unit.js'
+import { parseShorthand, applyShorthand } from '../lib/set-shorthand.js'
 import { setTrendOn, setTrendsFor, trendGlyph, trendLabel } from '../lib/set-trend.js'
 import { formulaOf } from '../lib/onerm.js'
 import { cues } from '../lib/spoken-cues.js'
@@ -193,7 +194,33 @@ function LadderNext ({ entry, next }) {
   </div>
 }
 
-function ExerciseBlock({ entryIdx, compact, listed, dense, editing, onToggle, onToggleSide, onField, onAddSet, onRemoveSet, onAddWarmup, onKeepWarmups, onAskCoach, onRemoveSetAt, onCopySetAt, onStartTimed, onPairPrev, onPairNext, onSetRowRef, onProgressionSettings, onRest, onNoProg, routineUpdate, onSwap, onSwapBackup, onMoveUp, onMoveDown, canMoveUp, canMoveDown, onRemoveExercise, busy }) {
+// Typed set shorthand (O3, lib/set-shorthand.js): logging a past workout, "100x5x3" logs three
+// done sets of 100 × 5 in place of the plan's untouched rows. Text it cannot read stays, with a
+// line saying what it takes; nothing is guessed.
+function ShorthandField({ onSubmit, bodyweight, label }) {
+  const [text, setText] = useState('')
+  const [bad, setBad] = useState(false)
+  const hintId = useId()
+  const go = () => {
+    if (!text.trim()) return
+    if (onSubmit(text)) { setText(''); setBad(false) } else setBad(true)
+  }
+  return <div className="wk-shorthand" data-set-shorthand>
+    <div className="row" style={{ gap: 8 }}>
+      <input className="input" type="text" autoComplete="off" autoCapitalize="off" spellCheck={false} enterKeyHint="done"
+        aria-label={label} placeholder={bodyweight ? t('e.g. 12 or +10x8x3') : t('e.g. 100x5x3')}
+        aria-invalid={bad ? 'true' : undefined} aria-describedby={bad ? hintId : undefined}
+        value={text} onChange={e => { setText(e.target.value); setBad(false) }}
+        onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); go() } }} />
+      <Button size="sm" disabled={!text.trim()} onClick={go}>{t('Log')}</Button>
+    </div>
+    {bad && <div id={hintId} className="small wk-shorthand-hint" role="status">{bodyweight
+      ? t('Not understood. Try 12, or +10x8x3 with added weight.')
+      : t('Not understood. Try 100x5 or 100x5x3.')}</div>}
+  </div>
+}
+
+function ExerciseBlock({ entryIdx, compact, listed, dense, editing, onToggle, onToggleSide, onField, onAddSet, onShorthand, onRemoveSet, onAddWarmup, onKeepWarmups, onAskCoach, onRemoveSetAt, onCopySetAt, onStartTimed, onPairPrev, onPairNext, onSetRowRef, onProgressionSettings, onRest, onNoProg, routineUpdate, onSwap, onSwapBackup, onMoveUp, onMoveDown, canMoveUp, canMoveDown, onRemoveExercise, busy }) {
   // The block reads the state as its exercise sees it (lib/ex-unit.js): in the exercise's own
   // weight unit when it has one (#657), so its rows, steppers, plates, owned weights, "last time"
   // and records all speak that unit. Every change goes through inEntryUnit or the parent's
@@ -1174,6 +1201,7 @@ function ExerciseBlock({ entryIdx, compact, listed, dense, editing, onToggle, on
         </div>
       })}
       <div style={{ height: 8 }} />
+      {onShorthand && mode === 'reps' && <ShorthandField onSubmit={onShorthand} bodyweight={bw && !isAssisted(cfg)} label={inEx(t('Type sets'))} />}
       {wc.setShortcuts ? <div className="row" style={{ flexWrap: 'wrap' }}>
         <Button className="wk-add" size="sm" icon="sunrise" aria-label={several ? inEx(t('Add warm-up set')) : undefined} onClick={onAddWarmup}>{t('Add warm-up set')}</Button>
         <Button className="wk-add" size="sm" icon="minus" aria-label={several ? inEx(t('Remove set')) : undefined} disabled={entry.sets.length <= setSpanAt(entry.sets, entry.sets.length - 1)[1]} onClick={onRemoveSet}>{t('Remove set')}</Button>
@@ -1710,6 +1738,18 @@ function ActiveWorkout() {
     }
   })
   const removeSet = idx => mutEntry(idx, e => { e.sets = removeLastSet(e.sets) })
+  // Typed sets (O3): read in the unit the exercise is shown in, written through mutEntry, which
+  // stores them in the profile's. False when the text was not understood.
+  const typeSets = (idx, text) => {
+    const e = A.entries[idx]
+    if (!e) return false
+    const cfg = { ...(e.target || {}), id: e.id }
+    const unit = exUnitOf(S, e.id)
+    const sets = parseShorthand(text, { unit, to: unit, bodyweight: isBw(cfg) && !isAssisted(cfg) })
+    if (!sets) return false
+    mutEntry(idx, x => { x.sets = applyShorthand(x, sets, { perSide: isPerSide(cfg) }).sets })
+    return true
+  }
   const addWarmup = idx => mutEntry(idx, e => {
     const m = modeOf({ ...(e.target || {}), id: e.id })
     const V = exView(S, e.id)
@@ -1868,6 +1908,8 @@ function ActiveWorkout() {
     onField: (i, f, v) => setField(idx, i, f, v),
     onMutateSet: (i, fn) => mutEntry(idx, entry => { entry.sets[i] = fn(entry.sets[i]) }),
     onAddSet: () => addSet(idx),
+    // Only while logging a past workout (O3): a live session logs a set as it is done.
+    onShorthand: A.backfill ? text => typeSets(idx, text) : null,
     onRemoveSet: () => removeSet(idx),
     onAddWarmup: () => addWarmup(idx),
     onKeepWarmups: keepWarmupsFor(idx),

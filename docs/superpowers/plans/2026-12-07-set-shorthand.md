@@ -13,7 +13,7 @@
 ## Global Constraints
 
 - Formats: `W x R`, `W x R x S`, with `x`, `×` or `*` and any spaces; an optional `kg`/`lb`/`lbs` after the weight converts to the profile's unit. A bodyweight exercise also takes a bare `R`, and added load as `+W x R [x S]`; a plain `A x B` there is ambiguous (sets or load) and returns `null`.
-- Decimal point always; a decimal comma only where the language writes one (`number-input.js` `decimalSeparator`). Non-Latin digits are read as Latin.
+- A decimal point or a decimal comma, in every language, as the app's number fields read them (`number-input.js`: a phone's keypad follows the device region, not the app language). Non-Latin digits are read as Latin.
 - Limits: weight 0 to 2000, reps 1 to 999 (whole), sets 1 to 20. Outside them: `null`.
 - Typed sets are done. They replace the exercise's work rows not yet done (the plan's untouched rows); done rows and warm-ups stay. Typing again appends.
 - Per-side exercises: the reps typed are per side (`20x10` is 10 a side), stored as side sets like the editor's.
@@ -22,7 +22,7 @@
 
 ## Review Focus
 
-1. `100,5x5` in an English profile is not 100.5 (returns `null`).
+1. `100,5x5` is 100.5 × 5, the way the weight field would read `100,5`; `1,000x5` (a comma before three digits, which may group thousands) returns `null`, not 1 kg.
 2. `225lb x 5` in a kg profile logs 102.1 kg.
 3. A bodyweight `10x3` is rejected rather than guessed.
 4. Done rows already logged are never overwritten.
