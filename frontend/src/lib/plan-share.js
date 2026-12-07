@@ -557,10 +557,15 @@ function weekHTML(S, m, folders = null) {
   const shown = printableRoutines(S.routines, folders)
   // The printout is read by whoever exported it, so the week runs in their order.
   const rows = weekOrder(weekStartOf(S)).map(d => {
-    const names = [].concat(S.week?.[d] || [])
+    const ids = [].concat(S.week?.[d] || [])
+    const names = ids
       .map(id => shown.find(x => x.id === id)?.name)
       .filter(Boolean)
-    const val = names.length ? esc(deriveSessionName(names)) : `<span class="rest">${esc(t('Rest'))}</span>`
+    // A day whose routines are all left out of this printout is not a rest day: it says there is a
+    // workout, without the name.
+    const val = names.length ? esc(deriveSessionName(names))
+      : ids.length ? `<span class="rest">${esc(t('Workout'))}</span>`
+        : `<span class="rest">${esc(t('Rest'))}</span>`
     return `<tr><th scope="row">${esc(t(DAYN[d]))}</th><td>${val}</td></tr>`
   }).join('')
   return `<div class="keep">${m.s('week')}${m.h('week')}<h3 class="sec-h first">${esc(t('Week schedule'))}</h3><table class="week">${rows}</table>${m.e('week')}</div>`

@@ -7,7 +7,9 @@ import { activeRoutines, inArchive } from '../../frontend/src/lib/routine-folder
 
 const dir = new URL('../../frontend/src/locales/', import.meta.url)
 const WORDS = {}
-for (const f of readdirSync(dir)) {
+let files = []
+try { files = readdirSync(dir) } catch { /* no packs on disk: every profile reads "Archive" */ }
+for (const f of files) {
   if (!f.endsWith('.js')) continue
   try {
     const pack = (await import(new URL(f, dir).href)).default

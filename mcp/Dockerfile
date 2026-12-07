@@ -33,6 +33,8 @@ RUN npm ci --omit=dev && npm cache clean --force \
 # beside its package.json so node reads them as the ES modules they are.
 COPY frontend/package.json /app/frontend/package.json
 COPY frontend/src/lib/ /app/frontend/src/lib/
+# The language packs, read once for the archive folder's name in each profile's language.
+COPY frontend/src/locales/ /app/frontend/src/locales/
 COPY api/package.json /app/api/package.json
 COPY api/coach/core/ /app/api/coach/core/
 COPY mcp/src/ ./src/

@@ -263,7 +263,18 @@ export const getWeekPlan = {
         waiting: view.waiting,
         complete: view.complete,
         // state: done | next (today's session) | pinned (to `pinned_to`) | later
-        sessions: view.items.map(i => ({ routine_id: i.id, routine_name: i.name, state: i.state, pinned_to: i.on ?? null }))
+        // Archived sessions are left out; when the one that was next is among them, the first
+        // session still to come takes its place. The saved queue is not touched.
+        sessions: (() => {
+          const kept = view.items.filter(i => routines.some(x => x.id === i.id))
+          const lostNext = view.items.some(i => i.state === 'next' && !kept.includes(i))
+          let promote = lostNext && !kept.some(i => i.state === 'next')
+          return kept.map(i => {
+            let state = i.state
+            if (promote && state === 'later') { state = 'next'; promote = false }
+            return { routine_id: i.id, routine_name: i.name, state, pinned_to: i.on ?? null }
+          })
+        })()
       } : null,
       days,
       weekdays: [0, 1, 2, 3, 4, 5, 6].map(d => {
