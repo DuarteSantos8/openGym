@@ -256,6 +256,12 @@ describe('weight per set (pyramidWeight, #445)', () => {
     expect(buildSets(lastTime, cfg, { preferLast: true }).map(r => r.w)).toEqual([60, 70, 80, 85, 50])
     expect(buildSets({ exWeights: {}, workouts: [] }, cfg, { preferLast: true }).map(r => r.w)).toEqual([65, 75, 90, 95, 55])
   })
+  // #1581: "Planned sessions start from: Your last session" left a pyramid on its planned weights.
+  it('a planned session set to start from the last one takes last time’s weight per set', () => {
+    const cfg = pyramidCfg({ pyramidWeight: [65, 75, 90, 95, 55] })
+    expect(buildSets(lastTime, cfg, { fromLast: true }).map(r => r.w)).toEqual([60, 70, 80, 85, 50])
+    expect(buildSets({ exWeights: {}, workouts: [] }, cfg, { fromLast: true }).map(r => r.w)).toEqual([65, 75, 90, 95, 55])
+  })
   it('travels with a shared plan and converts between kg and lb', () => {
     const stateWith = ex => ({ unit: 'kg', routines: [{ id: 'r1', name: 'Legs', ex: [ex] }], week: {}, customEx: [] })
     const bundle = JSON.stringify(buildPlanBundle(stateWith(pyramidCfg({ pyramidWeight: [40, 60, 80, 0, 40] })), 'Plan'))
