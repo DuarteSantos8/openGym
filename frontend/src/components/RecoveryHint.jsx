@@ -6,6 +6,7 @@ import { useStore } from '../store/useStore.js'
 import { t } from '../lib/i18n.js'
 import { todayISO } from '../lib/format.js'
 import { fatigueOf, LB_TO_KG } from '../lib/recovery.js'
+import { personalHalfLives } from '../lib/recovery-personal.js'
 import { recoveryHint, hintText } from '../lib/recovery-hint.js'
 import { useUI } from '../store/useUI.js'
 import { lastBW } from '../lib/history.js'
@@ -23,8 +24,8 @@ export default function RecoveryHint({ S }) {
     const now = Date.now()
     const bw = lastBW(S)
     const bodyweightKg = bw && bw.w > 0 ? (S.unit === 'lb' ? bw.w * LB_TO_KG : bw.w) : undefined
-    return recoveryHint(S, { now, today, fatigue: fatigueOf(S.workouts, now, { bodyweightKg, unit: S.unit, activities: activityStimuli(S, now) }) })
-  }, [S.workouts, S.activities, S.activityRecovery, S.recoveryHint, S.recoveryHintDay, S.active, S.week, S.dayPlan, S.queue, S.routines, S.unit, today, hour]) // eslint-disable-line react-hooks/exhaustive-deps
+    return recoveryHint(S, { now, today, fatigue: fatigueOf(S.workouts, now, { bodyweightKg, unit: S.unit, activities: activityStimuli(S, now), halfLives: personalHalfLives(S) }) })
+  }, [S.workouts, S.activities, S.activityRecovery, S.recoveryFeel, S.recoveryHint, S.recoveryHintDay, S.active, S.week, S.dayPlan, S.queue, S.routines, S.unit, today, hour]) // eslint-disable-line react-hooks/exhaustive-deps
   const text = hintText(hint, today)
   if (!text) return null
   // Put away for today, said so, with a way back: the card returns tomorrow on its own.

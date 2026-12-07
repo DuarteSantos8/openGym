@@ -145,6 +145,59 @@ exactly as trained: heavy top sets plus light ramp volume.
 - `frontend/scripts/fatigue-monotonic-probe.mjs` — latest-session (max timestamp)
   deletion contract (mid-history rescoring is intended, not a violation).
 
+## Personal recovery time (#1857)
+
+A person can correct one muscle's fatigue in Stats → Lifts → Muscles → Fatigue (tap the muscle on the
+map or a "Ready again" row) and the app learns a recovery time of its own for it. A muscle with no
+entries keeps `fatigueHalfLifeOf(slug)` exactly: `fatigueOf` reads an optional `opts.halfLives`
+(`{ [slug]: ms }`) and nothing else changes. The helpers are in `frontend/src/lib/recovery-personal.js`.
+
+**What an entry stores.** T, the hours until the muscle is ready again after one hard session: a full
+raw unit of stimulus (`FATIGUE_SETS_PER_UNIT` sets) on a fresh muscle. With `f = 1 - exp(-v)` and the
+ready threshold 0.25,
+
+```
+T = H * log2(1 / -ln(1 - 0.25)) = READY_FACTOR * H,   READY_FACTOR ~ 1.797,   H = T / READY_FACTOR
+```
+
+so the app's own estimates read 43 h (24 h half-life), 54 h (30 h) and 86 h (48 h). T is frozen when
+the entry is saved, so editing the history later never rewrites it. Entries are bounded to 2 h to 168 h.
+
+**Two ways to answer.** For a muscle at time `t` with stimuli `(t_i, s_i)`, `t_i <= t`, the volume is
+`v(H) = sum s_i * 2^(-(t - t_i) / H)` (RIR weighting and the acute:chronic gain come before decay, so
+they do not depend on H). Both ways solve `v(H) = -ln(1 - f*)` by bisection on `ln H`:
+
+- *Drag the fatigue bar* to `p`: `f* = clamp(p, 0.01, 0.97)`, solved over the full 2 h to 168 h range.
+  With that entry alone the bar lands where it was released.
+- *Tap Ready / Recovering / Fatigued*: `f*` is the shown value clamped into the word's band shrunk by
+  0.03 (ready 0 to 0.22, recovering 0.28 to 0.47, fatigued 0.53 to 0.97), solved over 0.5x to 3x the
+  default half-life. A word that already matches the shown band repeats the half-life in use.
+
+Both are offered only when the check-in can teach something: `f(3 * H_default) - f(0.5 * H_default) >= 0.05`
+at `t`. Otherwise the sheet says to train the muscle first and the bar is not draggable.
+
+**Averaging.** `T_avg` is the plain arithmetic mean of the newest 8 entries after the muscle's latest
+reset (no prior, no recency weights); `H_m = T_avg / READY_FACTOR`. It is constant between entries, so
+rest still never increases fatigue (`npm run test:fatigue-probe` is unchanged).
+
+**One entry per visit.** The first change after the sheet opens creates an entry with a new id; later
+changes in the same visit overwrite it. Nothing changed means nothing stored. "Use the default" writes a
+stamped `reset-<slug>` entry; entries from before it are ignored.
+
+**Storage.** `S.recoveryFeel`, a stamped map merged per entry like `recoverySessions`
+(`sync-merge.js` and `api/sync-stamps.js` `STAMPED_MAPS`/`OWN_MERGE`, `api/tokens.js` `KEY_CATEGORY`):
+
+```
+S.recoveryFeel = {
+  '<id>':             { m: 'quadriceps', at, kind: 'feel', felt: 'ready', model: 0.58, T: 61.4, _ts },
+  '<id>':             { m: 'chest', at, kind: 'feel', pct: 20, model: 0.59, T: 14.2, _ts },
+  'reset-quadriceps': { m: 'quadriceps', reset: at, _ts },
+}
+```
+
+The Ready again times, the Home recovery tip and the session builder's "still tired" check all read
+`personalHalfLives(S)`. The watch apps, widgets, the Coach and the MCP tools do not read fatigue.
+
 ## Validation
 
 - `cd frontend && npm test` — recovery suites green (59); full suite: only 2-3

@@ -34,9 +34,23 @@ vi.mock('../lib/recovery.js', async importOriginal => {
   return { ...actual, resolveSetRir: vi.fn(actual.resolveSetRir) }
 })
 
-vi.mock('../store/useStore.js', () => ({
-  useStore: selector => selector({ S: mocks.S }),
-}))
+// A small reactive store: the recovery sheet writes entries and reads them back.
+vi.mock('../store/useStore.js', async () => {
+  const { useSyncExternalStore } = await import('react')
+  const listeners = new Set()
+  const state = {
+    get S() { return mocks.S },
+    update(fn) {
+      const next = structuredClone(mocks.S)
+      fn(next)
+      mocks.S = next
+      listeners.forEach(l => l())
+    },
+  }
+  const useStore = selector => useSyncExternalStore(cb => { listeners.add(cb); return () => listeners.delete(cb) }, () => selector(state))
+  useStore.getState = () => state
+  return { useStore }
+})
 vi.mock('react-router-dom', () => ({ useNavigate: () => () => {} }))
 vi.mock('../sheets.jsx', () => ({
   bwSheet: () => {}, goalSheet: () => {}, calendarSheet: () => {}, workoutDetailSheet: () => {},
@@ -251,7 +265,8 @@ describe('Stats muscle recovery view runtime', () => {
     expectPressed(viewButton('Fatigue'))
     expect(lastMap().thresholds).toBeTruthy()
     expect(container.textContent).toContain('Fatigue shows how recently each muscle was trained. High means rest.')
-    expect(container.querySelector('[data-selected-muscle="chest"]')).toBeTruthy()
+    // The Fatigue map opens a sheet instead of selecting: the selection stays with Sets and Strength.
+    expect(lastMap().selected).toBeUndefined()
 
     await click(viewButton('Strength'))
     expectPressed(viewButton('Strength'))
@@ -290,31 +305,34 @@ describe('Stats muscle recovery view runtime', () => {
     expect(lastMap().load.chest).toBe(6)
   })
 
-  it('shows the selected muscle fatigue as a labelled zone bar with a value marker', async () => {
+  it('opens the muscle sheet with the fatigue bar as a labelled slider with a value marker', async () => {
     await mountStats()
     await click(viewButton('Fatigue'))
     await click(muscleCard().querySelector('[data-muscle="chest"]'))
     const value = lastMap().load.chest
     expect(value).toBeGreaterThan(0.5)
     const pct = Math.round(value * 100)
-    const card = muscleCard()
-    const bar = card.querySelector('.fbar')
-    expect(bar).toBeTruthy()
-    // The bar carries the band, reads the same state the map does, and marks the value.
-    expect(bar.getAttribute('aria-label')).toBe(`Fatigue: ${pct}% · Fatigued`)
-    expect(bar.querySelector('.zone.fatigued')).toBeTruthy()
-    expect(card.querySelector('.knob').getAttribute('style')).toContain(`${pct}%`)
-    // The value rides above the marker; the scale runs 0–100 with each zone named.
-    expect(card.querySelector('.fval').textContent).toBe(`${pct}%`)
-    const ends = [...card.querySelectorAll('.fends span')].map(el => el.textContent)
-    expect(ends).toEqual(['0%', '100%'])
-    const zones = [...card.querySelectorAll('.fzones .z')].map(el => el.textContent)
-    expect(zones).toEqual(['Ready', 'Recovering', 'Fatigued'])
-    expect(card.textContent).toContain('Recovering in')
-    expect(card.textContent).toContain('Ready in')
+    const sheet = document.querySelector('.sheet')
+    expect(sheet.querySelector('h3').textContent).toBe('Chest')
+    const slider = sheet.querySelector('[role="slider"]')
+    expect(slider).toBeTruthy()
+    expect(slider.getAttribute('aria-label')).toBe('How tired it feels')
+    expect(slider.getAttribute('aria-valuenow')).toBe(String(pct))
+    expect(slider.getAttribute('aria-valuetext')).toBe(`${pct}% · Fatigued`)
+    expect(sheet.querySelector('.fbar .zone.fatigued')).toBeTruthy()
+    expect(sheet.querySelector('.knob').getAttribute('style')).toContain(`${pct}%`)
+    expect(sheet.querySelector('.fval').textContent).toBe(`${pct}%`)
+    expect([...sheet.querySelectorAll('.fends span')].map(el => el.textContent)).toEqual(['0%', '100%'])
+    expect([...sheet.querySelectorAll('.fzones .z')].map(el => el.textContent)).toEqual(['Ready', 'Recovering', 'Fatigued'])
+    expect(sheet.textContent).toContain('Recovering in')
+    expect(sheet.textContent).toContain('Ready in')
+    expect(sheet.textContent).toContain('Drag the bar to how tired it feels right now.')
+    expect(sheet.textContent).toContain("The app's estimate: ")
+    // Nothing is stored just for looking.
+    expect(mocks.S.recoveryFeel).toBeUndefined()
   })
 
-  it('lists when each tired muscle is ready again, soonest first, and a tap selects it', async () => {
+  it('lists when each tired muscle is ready again, soonest first, and a tap opens its sheet', async () => {
     await mountStats()
     await click(viewButton('Fatigue'))
     const list = muscleCard().querySelector('[data-recovery-etas]')
@@ -324,7 +342,7 @@ describe('Stats muscle recovery view runtime', () => {
     expect(rows.map(r => r.dataset.eta)).toContain('chest')
     expect(rows[0].getAttribute('aria-label')).toMatch(/ready in ~\d+/)
     await click(rows.find(r => r.dataset.eta === 'chest'))
-    expect(muscleCard().querySelector('.fdetail').textContent).toContain('Chest')
+    expect(document.querySelector('.sheet h3').textContent).toBe('Chest')
   })
 
   it('derives a pound-profile bodyweight in kg and passes it into the rendered Fatigue map', async () => {
@@ -656,5 +674,141 @@ describe('Stats exercise progress picker', () => {
 
     expect(useUI.getState().sheets).toHaveLength(0)
     expect(card.querySelector('.lrow-v').textContent).toContain('Barbell Full Squat')
+  })
+})
+
+
+describe('personal muscle recovery sheet', () => {
+  const openChest = async () => {
+    await click(viewButton('Fatigue'))
+    await click(muscleCard().querySelector('[data-muscle="chest"]'))
+  }
+  const sheet = () => document.querySelector('.sheet')
+  const slider = () => sheet().querySelector('[role="slider"]')
+  const entries = () => Object.values(mocks.S.recoveryFeel || {}).filter(e => e.kind === 'feel')
+  const key = async (name) => {
+    await act(async () => { slider().dispatchEvent(new dom.KeyboardEvent('keydown', { key: name, bubbles: true })) })
+  }
+  const done = () => click(buttonWithText(sheet(), 'Done'))
+
+  beforeEach(() => { delete mocks.S.recoveryFeel })
+
+  it('writes one entry for a drag by keys, and the bar lands on the dropped value', async () => {
+    await mountStats()
+    await openChest()
+    const start = Number(slider().getAttribute('aria-valuenow'))
+    await key('ArrowLeft')
+    expect(entries()).toHaveLength(1)
+    expect(entries()[0]).toMatchObject({ m: 'chest', kind: 'feel', pct: start - 5 })
+    expect(Math.abs(Number(slider().getAttribute('aria-valuenow')) - (start - 5))).toBeLessThanOrEqual(1)
+    // More changes in the same visit overwrite that entry.
+    await key('ArrowLeft')
+    await key('ArrowLeft')
+    expect(entries()).toHaveLength(1)
+    expect(entries()[0].pct).toBe(start - 15)
+    expect(Math.abs(Number(slider().getAttribute('aria-valuenow')) - (start - 15))).toBeLessThanOrEqual(1)
+  })
+
+  it('writes one entry for a pointer drag, on release', async () => {
+    await mountStats()
+    await openChest()
+    const wrap = sheet().querySelector('.fbarwrap')
+    wrap.getBoundingClientRect = () => ({ left: 0, top: 0, width: 200, height: 8, right: 200, bottom: 8 })
+    const fire = (type, x) => act(async () => { wrap.dispatchEvent(new dom.MouseEvent(type, { bubbles: true, clientX: x, button: 0 })) })
+    await fire('pointerdown', 150)
+    await fire('pointermove', 60)
+    expect(slider().getAttribute('aria-valuenow')).toBe('30')
+    expect(entries()).toHaveLength(0)
+    await fire('pointerup', 40)
+    expect(entries()).toHaveLength(1)
+    expect(entries()[0]).toMatchObject({ kind: 'feel', pct: 30 })
+    expect(slider().getAttribute('aria-valuenow')).toBe('30')
+  })
+
+  it('a word tap stores one entry, and a later tap or drag in the visit replaces it', async () => {
+    await mountStats()
+    await openChest()
+    const chip = w => sheet().querySelector(`[data-feel="${w}"]`)
+    await click(chip('recovering'))
+    expect(entries()).toHaveLength(1)
+    expect(entries()[0]).toMatchObject({ kind: 'feel', felt: 'recovering' })
+    await click(chip('ready'))
+    await click(chip('ready'))
+    await click(chip('ready'))
+    expect(entries()).toHaveLength(1)
+    expect(entries()[0].felt).toBe('ready')
+    await key('ArrowRight')
+    expect(entries()).toHaveLength(1)
+    expect(entries()[0].pct).toBeGreaterThan(0)
+    expect(entries()[0].felt).toBeUndefined()
+  })
+
+  it('opening and closing without a change stores nothing; a second visit adds a second entry', async () => {
+    await mountStats()
+    await openChest()
+    await done()
+    expect(mocks.S.recoveryFeel).toBeUndefined()
+    await click(muscleCard().querySelector('[data-muscle="chest"]'))
+    await key('ArrowLeft')
+    await done()
+    await click(muscleCard().querySelector('[data-muscle="chest"]'))
+    await key('ArrowLeft')
+    expect(entries()).toHaveLength(2)
+    expect(sheet().querySelector('[data-rec-avg]').textContent).toMatch(/^Your average: /)
+    expect(sheet().querySelectorAll('[data-rec-entries] .mchip')).toHaveLength(2)
+  })
+
+  it('marks the muscle as yours in Ready again, and Use the default clears it', async () => {
+    await mountStats()
+    await openChest()
+    expect(buttonWithText(sheet(), 'Use the default')).toBeUndefined()
+    await key('ArrowLeft')
+    await done()
+    const row = () => muscleCard().querySelector('[data-eta="chest"]')
+    expect(row().querySelector('[data-yours]').textContent).toBe('yours')
+    expect(row().getAttribute('aria-label')).toMatch(/yours$/)
+    await click(row())
+    await click(buttonWithText(sheet(), 'Use the default'))
+    expect(sheet().querySelector('[data-rec-avg]')).toBeNull()
+    expect(buttonWithText(sheet(), 'Use the default')).toBeUndefined()
+    expect(mocks.S.recoveryFeel['reset-chest']).toMatchObject({ m: 'chest' })
+    await done()
+    expect(row().querySelector('[data-yours]')).toBeNull()
+    // A new change after the reset counts on its own.
+    await tick(1000)
+    await click(row())
+    await key('ArrowLeft')
+    expect(sheet().querySelectorAll('[data-rec-entries] .mchip')).toHaveLength(1)
+  })
+
+  it('moves the map and the ready time with the personal entry', async () => {
+    await mountStats()
+    await openChest()
+    const before = lastMap().load.chest
+    for (let i = 0; i < 6; i += 1) await key('ArrowLeft')
+    await done()
+    expect(lastMap().load.chest).toBeLessThan(before - 0.1)
+  })
+
+  it('does not offer a drag or words for a muscle with nothing recent', async () => {
+    await mountStats()
+    await click(viewButton('Fatigue'))
+    const { muscleRecoverySheet } = await import('../components/MuscleRecoverySheet.jsx')
+    await act(async () => { muscleRecoverySheet('calves') })
+    expect(sheet().querySelector('[role="slider"]')).toBeNull()
+    expect(sheet().querySelector('[data-feel]')).toBeNull()
+    expect(sheet().textContent).toContain('Train it first')
+    expect(sheet().querySelector('.fbar').getAttribute('aria-label')).toBe('Fatigue: 0% · Ready')
+  })
+
+  it('shows ready in green on the Fatigue map, its legend and the bar, and nowhere else', async () => {
+    const css = (await import('node:fs')).readFileSync((await import('node:path')).resolve(process.cwd(), 'src/index.css'), 'utf8')
+    expect(css).toMatch(/\.hm-fatigue \.bm-m\.l0\{fill:var\(--green\)/)
+    expect(css).toMatch(/\.hm-fatigue \.hm-c\.l0\{background:var\(--green\)/)
+    expect(css).toMatch(/\.fbar \.zone\.ready\{[^}]*var\(--green\)/)
+    expect(css).not.toMatch(/\n\.bm-m\.l0\{/)
+    await mountStats()
+    await click(viewButton('Fatigue'))
+    expect(muscleCard().querySelector('.hm-legend.hm-fatigue .hm-c.l0')).toBeTruthy()
   })
 })

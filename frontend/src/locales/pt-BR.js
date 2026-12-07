@@ -4471,6 +4471,16 @@ export const PT_BR_OVERRIDES = {
   "{0} line still needs a look.": "{0} linha ainda precisa de uma olhada.",
   "{0} lines still need a look.": "{0} linhas ainda precisam de uma olhada.",
   "Save workout": "Salvar treino",
+  "Drag the bar to how tired it feels right now.": "Arraste a barra até o quanto cansado ele está agora.",
+  "How tired it feels": "O quanto está cansado",
+  "Or tap how it feels": "Ou toque em como ele está",
+  "Ready again after a hard session": "Pronto de novo após um treino pesado",
+  "What the app uses": "O que o app usa",
+  "Your average: {0}": "Sua média: {0}",
+  "The app's estimate: {0}": "Estimativa do app: {0}",
+  "Use the default": "Usar o padrão",
+  "Train it first: with no recent sets there is nothing to learn from.": "Treine primeiro: sem séries recentes não há nada para aprender.",
+  "yours": "seu",
 }
 
 export default { ...pt, ...PT_BR_OVERRIDES }
