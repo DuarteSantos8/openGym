@@ -68,7 +68,7 @@ export function validateCatalogue(dir) {
     // only a leverage machine with "assisted" in its name reads that way.
     if (e.assisted != null && e.assisted !== true) say(file, '"assisted" is true (the weight logged takes weight off you, so progression goes down) or left out')
     // Carries, sleds and sprints planned in metres (Reddit, #1011/#1012): the app starts them by distance.
-    if (e.side != null && e.side !== true) say(file, '"side" is true (done one arm or leg at a time, so it starts per side) or left out')
+    if ('side' in e && e.side !== true) say(file, '"side" is true (done one arm or leg at a time, so it starts per side) or left out')
     if (e.track != null && e.track !== 'distance') say(file, '"track" is "distance" (a carry, a sled or a sprint, logged in metres) or left out')
     if (e.track != null && e.hold) say(file, '"track" and "hold" do not go together: a hold is logged by time')
     if (e.needs != null && (!Array.isArray(e.needs) || !e.needs.length || e.needs.some(x => !NEEDS.includes(x)) || new Set(e.needs).size !== e.needs.length))
