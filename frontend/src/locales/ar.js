@@ -6193,4 +6193,14 @@ export default {
   "{0} s on {1}": "{0} ث في {1}",
   "{0} reps with {1} on {2}": "{0} تكرار مع {1} في {2}",
   "{0} reps on {1}": "{0} تكرار في {1}",
+  // --- Streak and points (social) ---
+  "+{0} points": "+{0} نقطة",
+  "A streak ends after {0} days in a row without a workout. Points: 10 for showing up, 1 for each set and up to 50 for the volume.": "تنتهي السلسلة بعد {0} أيام متتالية بلا تمرين. النقاط: 10 للحضور، و1 لكل مجموعة، وحتى 50 للحجم.",
+  "Longest streak, days": "أطول سلسلة، بالأيام",
+  "No streak right now. A workout starts one.": "لا سلسلة الآن. تمرين واحد يبدأ واحدة.",
+  "Points": "النقاط",
+  "Points this week": "نقاط هذا الأسبوع",
+  "Train by {0} to keep your streak.": "تمرّن قبل {0} لتحافظ على سلسلتك.",
+  "Train today to keep your streak.": "تمرّن اليوم لتحافظ على سلسلتك.",
+  "{0} day streak": "سلسلة {0} أيام",
 }

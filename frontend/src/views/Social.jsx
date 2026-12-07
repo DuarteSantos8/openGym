@@ -21,6 +21,7 @@ import {
 import { Button, Segmented, Section, Row, Switch, TextField, MenuButton } from '../components/ui.jsx'
 import Icon from '../components/Icon.jsx'
 import BodyMap from '../components/BodyMap.jsx'
+import { EffortCard, effortRules } from '../components/Effort.jsx'
 import { confirmSheet } from '../sheets.jsx'
 import './Community.css'
 import './Social.css'
@@ -190,10 +191,11 @@ function FriendSheet({ id, close, onChanged }) {
     {f.ranks ? <Hero overall={f.ranks.overall} name={f.name} /> : <h2>{f.name}</h2>}
     {!f.ranks && <p className="small dim">{t('{0} does not share ranks with you.', f.name)}</p>}
     {Number.isFinite(f.week) && <p className="small">{t('{0} sessions this week', String(f.week))}</p>}
+    {f.effort && <EffortCard effort={f.effort} mine={false} />}
     <RankList R={f.ranks} numbers={!!f.theyShare?.bodyweight} />
     {f.workouts && <Section title={t('Recent workouts')}>
       {f.workouts.length ? f.workouts.map((w, i) => <Row key={i} icon="dumbbell" iconTint="var(--acc)" title={w.name || t('Workout')}
-        subtitle={[fmtDate(w.d), w.minutes ? t('{0} min', String(w.minutes)) : null, t('{0} sets', String(w.sets)), w.volume ? num(w.volume) + ' ' + f.unit : null, w.prs ? t('PRs: {0}', String(w.prs)) : null].filter(Boolean).join(' · ')}>
+        subtitle={[fmtDate(w.d), w.minutes ? t('{0} min', String(w.minutes)) : null, t('{0} sets', String(w.sets)), w.volume ? num(w.volume) + ' ' + f.unit : null, w.prs ? t('PRs: {0}', String(w.prs)) : null, w.points ? t('+{0} points', String(w.points)) : null].filter(Boolean).join(' · ')}>
         <span className="soc-ex">{w.entries.slice(0, 6).map((e, j) => <span key={j} className="small dim">{(e.name || exerciseNameFor(exOr(e.id)))}{e.best ? ` ${num(e.best.w)}×${e.best.r}` : ''}</span>)}</span>
       </Row>) : <Row title={t('No workouts yet. Everyone starts somewhere.')} />}
     </Section>}
@@ -271,15 +273,18 @@ function FeedTab({ onFriends }) {
   if (error) return <p className="intg-problem" role="alert">{error}</p>
   if (!data) return null
   const open = id => useUI.getState().openSheet(close => <FriendSheet id={id} close={close} onChanged={reload} />)
-  if (!data.items.length) return <div className="empty com-empty"><div className="ico"><Icon name="person" /></div>
+  const mine = data.me && <EffortCard effort={data.me} />
+  if (!data.items.length) return <>{mine}<div className="empty com-empty"><div className="ico"><Icon name="person" /></div>
     <p>{t('Nothing from your friends in the last 30 days. Their workouts show up here when they share them with you.')}</p>
     <Button size="sm" variant="tinted" onClick={onFriends}>{t('Add a friend')}</Button>
-  </div>
+  </div></>
   return <div className="soc-feed">
+    {mine}
     {data.items.map((w, i) => <button key={i} type="button" className="card soc-post" onClick={() => open(w.friend)}>
       <span className="soc-post-top"><Face name={w.by} /><span className="grow"><b>{w.by}</b><span className="small dim">{fmtDate(w.d)}</span></span></span>
       <span className="soc-post-name">{w.name || t('Workout')}</span>
       <span className="small dim">{[w.minutes ? t('{0} min', String(w.minutes)) : null, t('{0} sets', String(w.sets)), w.volume ? num(w.volume) + ' ' + w.unit : null, w.prs ? t('PRs: {0}', String(w.prs)) : null].filter(Boolean).join(' · ')}</span>
+      {w.points > 0 && <span className="soc-post-pts">{t('+{0} points', String(w.points))}</span>}
       <span className="soc-post-ex">{w.entries.slice(0, 6).map((e, j) => <span key={j} className="small">{e.name || exerciseNameFor(exOr(e.id))}{e.best ? ` · ${num(e.best.w)}×${e.best.r}` : ''}</span>)}</span>
     </button>)}
   </div>
@@ -295,14 +300,14 @@ function BoardTab() {
   if (error) return <p className="intg-problem" role="alert">{error}</p>
   if (!data) return null
   const rows = boardRows(data.rows, board)
-  const strength = board !== 'week'
+  const strength = board !== 'week' && board !== 'points'
   const lifts = boardLifts(data.rows)
   const liftOpts = lifts.map(l => ({ value: 'lift:' + l.id, label: liftName(l) }))
   const muscleOpts = BOARD.map(m => ({ value: 'muscle:' + m, label: muscleName(m) }))
   return <>
     <div className="soc-boards">
       <Segmented value={kind === 'lift' || kind === 'muscle' ? kind : board} onChange={v => setBoard(v === 'lift' ? 'lift:' + (lifts[0]?.id || '0043') : v === 'muscle' ? 'muscle:chest' : v)}
-        options={[{ value: 'overall', label: t('Overall') }, { value: 'lift', label: t('Lift') }, { value: 'muscle', label: t('Muscle') }, { value: 'cardio', label: t('Cardio') }, { value: 'week', label: t('Week') }]} />
+        options={[{ value: 'overall', label: t('Overall') }, { value: 'lift', label: t('Lift') }, { value: 'muscle', label: t('Muscle') }, { value: 'cardio', label: t('Cardio') }, { value: 'points', label: t('Points') }]} />
       {kind === 'lift' && <MenuButton title={t('Lift')} value={board} options={liftOpts} onChange={setBoard} />}
       {kind === 'muscle' && <MenuButton title={t('Muscle')} value={board} options={muscleOpts} onChange={setBoard} />}
     </div>
@@ -318,13 +323,15 @@ function BoardTab() {
             <span className="soc-bname">{r.me ? t('You') : r.name}</span>
             {strength && r.value > 0 && <span className="small" style={{ color: tierColor(tier) }}>{tierName(tier)}{stale ? ' · ' + t('weigh-in not current') : ''}</span>}
             {!strength && r.value == null && <span className="small dim">{t('Does not share workouts')}</span>}
+            {!strength && r.value != null && <span className="small dim soc-bstreak">{r.streak?.days > 0 && <><Icon name="flame" /> {t('{0} day streak', String(r.streak.days))} · </>}{t('{0} sessions this week', String(r.week || 0))}</span>}
           </span>
           <b className="soc-score">{r.value ?? '–'}</b>
         </div>
       })}
     </div>
     {rows.length < 2 && <p className="small dim soc-foot">{t('Only you so far. Friends who share their ranks with you show up here.')}</p>}
-    {board !== 'cardio' && board !== 'week' && <p className="small dim soc-foot">{t('Strength boards read each lift against a weigh-in. One older than {0} days is marked as not current.', String(data.freshDays))}</p>}
+    {board === 'points' && <p className="small dim soc-foot">{effortRules()}</p>}
+    {board !== 'cardio' && strength && <p className="small dim soc-foot">{t('Strength boards read each lift against a weigh-in. One older than {0} days is marked as not current.', String(data.freshDays))}</p>}
   </>
 }
 

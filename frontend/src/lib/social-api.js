@@ -130,7 +130,8 @@ export function boardLifts(rows) {
 export const BOARD = ['chest', 'front-delts', 'lats', 'upper-back', 'biceps', 'triceps', 'lower-back', 'gluteal', 'quadriceps', 'hamstring']
 
 /**
- * Leaderboard rows sorted for one board: 'overall', 'cardio', 'lift:<exercise id>', 'muscle:<muscle>' or 'week'.
+ * Leaderboard rows sorted for one board: 'overall', 'cardio', 'lift:<exercise id>', 'muscle:<muscle>', 'week'
+ * (sessions) or 'points' (effort points this week).
  * Each row gets `value` and `place` (ties share a place). Rows with nothing on that board go last.
  */
 export function boardRows(rows, board) {
@@ -138,12 +139,15 @@ export function boardRows(rows, board) {
     if (board === 'overall') return r.overall?.score || 0
     if (board === 'cardio') return r.cardio?.score || 0
     if (board === 'week') return Number.isFinite(r.week) ? r.week : null
+    if (board === 'points') return Number.isFinite(r.points) ? r.points : null
     const [kind, key] = String(board).split(':')
     if (kind === 'lift') return r.lifts?.[key] || 0
     if (kind === 'muscle') return r.muscles?.[key] || 0
     return 0
   }
-  const out = (Array.isArray(rows) ? rows : []).map(r => ({ ...r, value: valueOf(r) }))
+  // A friend who shares workouts but not ranks is only on the points and week boards.
+  const showing = board === 'week' || board === 'points' ? () => true : r => r.ranked !== false
+  const out = (Array.isArray(rows) ? rows : []).filter(showing).map(r => ({ ...r, value: valueOf(r) }))
     .sort((a, b) => (b.value ?? -1) - (a.value ?? -1) || (a.me ? -1 : b.me ? 1 : 0) || String(a.name).localeCompare(String(b.name)))
   let place = 0, last = null
   out.forEach((r, i) => { if (r.value !== last) { place = i + 1; last = r.value } r.place = r.value ? place : null })

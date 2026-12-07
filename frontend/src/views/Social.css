@@ -39,6 +39,8 @@
 .soc-post-top{display:flex;align-items:center;gap:10px}
 .soc-post-top .grow{display:grid;flex:1;min-width:0}
 .soc-post-name{font-weight:600;font-size:var(--fs-body);margin-top:4px}
+.soc-post-pts{justify-self:start;font-size:var(--fs-footnote);font-weight:600;color:var(--acc-ink);background:var(--acc-soft);padding:2px 8px;border-radius:999px}
+.soc-bstreak .icn{display:inline-block;vertical-align:-.15em;color:var(--orange)}
 .soc-post-ex{display:flex;flex-wrap:wrap;gap:2px 12px;color:var(--label-2)}
 /* The ranks body map and its muscle groups. Each group and muscle carries --tier, its tier's colour. */
 .soc-body{padding:14px 10px;margin-bottom:12px}

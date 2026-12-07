@@ -32,6 +32,10 @@ describe('social-api', () => {
     expect(boardRows(rows, 'week').map(r => [r.id, r.value])).toEqual([['b', 3], ['me', 2], ['a', undefined]].map(([i, v]) => [i, v ?? null]))
     expect(boardRows([{ id: 'x', name: 'X', cardio: { score: 450 } }, ...rows], 'cardio').map(r => [r.id, r.place])).toEqual([['x', 1], ['me', null], ['a', null], ['b', null]])
     expect(boardRows(null, 'overall')).toEqual([])
+    // A friend sharing workouts but not ranks: on the points board only.
+    const more = [...rows.map(r => ({ ...r, points: r.week ? r.week * 20 : undefined })), { id: 'w', name: 'W', ranked: false, week: 1, points: 50 }]
+    expect(boardRows(more, 'overall').map(r => r.id)).not.toContain('w')
+    expect(boardRows(more, 'points').map(r => [r.id, r.value, r.place])).toEqual([['b', 60, 1], ['w', 50, 2], ['me', 40, 3], ['a', null, null]])
   })
   it('words the server refusals', () => {
     expect(socialError({ data: { code: 'unknown-code' } })).toBe('Nobody on this server has that code.')

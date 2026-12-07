@@ -4,8 +4,10 @@
  *   ranks       your tiers and scores per lift and muscle, overall and cardio
  *   bodyweight  with ranks: the numbers behind them (estimated 1RM, the set, your weight that day).
  *               Without it a friend sees scores only, since a ratio and a lift give your weight away.
- *   workouts    your last sessions: day, name, length, sets, volume, the exercises and best sets */
+ *   workouts    your last sessions: day, name, length, sets, volume, points, the exercises and best
+ *               sets; and your day streak and this week's points (effort.js) */
 import { ranksOf } from './rank.js';
+import { pointsByWorkout, effortOf } from './effort.js';
 import { workoutVolume, workoutSets, weekOf, addDays } from '../trainers/projections.js';
 
 const records = v => (Array.isArray(v) ? v.filter(x => x && typeof x === 'object' && !Array.isArray(x)) : []);
@@ -28,6 +30,7 @@ const dated = S => records(S?.workouts).filter(w => isISO(w.d)).sort((a, b) => (
 
 /** The last `n` sessions, summed up. Custom exercises carry their own name, since the friend's app does not know them. */
 export function recentWorkouts(S, n = 10) {
+  const points = pointsByWorkout(S);
   const custom = Object.fromEntries(records(S?.customEx).filter(x => typeof x.id === 'string').map(x => [x.id, str(x.n ?? x.name, 80)]));
   return dated(S).slice(0, n).map(w => {
     const minutes = num(w.end) > num(w.start) && num(w.start) > 0 ? Math.round((num(w.end) - num(w.start)) / 60000) : null;
@@ -46,7 +49,7 @@ export function recentWorkouts(S, n = 10) {
     }).filter(e => e.sets > 0);
     return {
       d: w.d, name: str(w.name, 80), minutes, sets: workoutSets(w), volume: workoutVolume(w),
-      prs: Array.isArray(w.prs) ? w.prs.length : 0, entries,
+      prs: Array.isArray(w.prs) ? w.prs.length : 0, points: points.get(w)?.total || 0, entries,
     };
   });
 }
@@ -58,14 +61,14 @@ export function workoutsThisWeek(S, today) {
 }
 
 /** A friend's page: only what `share` lets through. */
-export function friendView(S, share, { now = Date.now(), today } = {}) {
+export function friendView(S, share, { now = Date.now(), today, weekStart } = {}) {
   const out = {};
   if (!S || typeof S !== 'object') return out;
   if (share.ranks) out.ranks = ranksFor(ranksOf(S, { now }), { numbers: !!share.bodyweight });
   if (share.workouts) {
     out.workouts = recentWorkouts(S);
     out.unit = S.unit === 'lb' ? 'lb' : 'kg';
-    if (today) out.week = workoutsThisWeek(S, today);
+    if (today) { out.week = workoutsThisWeek(S, today); out.effort = effortOf(S, today, weekStart || undefined); }
   }
   return out;
 }

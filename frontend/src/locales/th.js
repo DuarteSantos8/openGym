@@ -6149,4 +6149,14 @@ export default {
   "{0} s on {1}": "{0} วินาที วันที่ {1}",
   "{0} reps with {1} on {2}": "{0} ครั้ง กับ {1} วันที่ {2}",
   "{0} reps on {1}": "{0} ครั้ง วันที่ {1}",
+  // --- Streak and points (social) ---
+  "+{0} points": "+{0} คะแนน",
+  "A streak ends after {0} days in a row without a workout. Points: 10 for showing up, 1 for each set and up to 50 for the volume.": "สตรีคจะจบเมื่อไม่ได้ฝึก {0} วันติดกัน คะแนน: 10 สำหรับการมาฝึก 1 ต่อเซ็ต และสูงสุด 50 สำหรับวอลุ่ม",
+  "Longest streak, days": "สตรีคที่ยาวที่สุด (วัน)",
+  "No streak right now. A workout starts one.": "ตอนนี้ยังไม่มีสตรีค ฝึกหนึ่งครั้งเพื่อเริ่ม",
+  "Points": "คะแนน",
+  "Points this week": "คะแนนสัปดาห์นี้",
+  "Train by {0} to keep your streak.": "ฝึกภายใน {0} เพื่อรักษาสตรีค",
+  "Train today to keep your streak.": "ฝึกวันนี้เพื่อรักษาสตรีค",
+  "{0} day streak": "สตรีค {0} วัน",
 }

@@ -93,6 +93,22 @@ test('friends from code to leaderboard', async t => {
   assert.equal(feed.items[0].name, 'Push');
   assert.equal(feed.items[0].friend, id);
   assert.deepEqual((await call('u_ben', 'GET', '/api/social/feed')).body.items, [], 'Ana has no workouts');
+  // Effort: 10 for showing up and 1 for the set; a one day streak, on the board too.
+  assert.equal(feed.items[0].points, 11);
+  assert.deepEqual(feed.me, { streak: { days: 0, workouts: 0, best: 0, last: null, until: null }, points: 0, sessions: 0 });
+  assert.equal(f.effort.points, 11);
+  assert.equal(f.effort.streak.days, 1);
+  let benRow = (await call('u_ana', 'GET', '/api/social/leaderboard')).body.rows.find(r => r.name === 'Ben');
+  assert.equal(benRow.points, 11);
+  assert.equal(benRow.streak.days, 1);
+  assert.equal(benRow.ranked, true);
+  // Without ranks but with workouts Ben stays for the points board, with no ranks in his row.
+  await call('u_ben', 'POST', '/api/social/share', { id, share: { ranks: false } });
+  benRow = (await call('u_ana', 'GET', '/api/social/leaderboard')).body.rows.find(r => r.name === 'Ben');
+  assert.equal(benRow.points, 11);
+  assert.equal(benRow.overall, undefined);
+  assert.equal(benRow.ranked, false);
+  await call('u_ben', 'POST', '/api/social/share', { id, share: { ranks: true } });
   // Ben shares body weight, stops sharing workouts.
   await call('u_ben', 'POST', '/api/social/share', { id, share: { bodyweight: true, workouts: false } });
   f = (await call('u_ana', 'GET', '/api/social/friend?id=' + id)).body;

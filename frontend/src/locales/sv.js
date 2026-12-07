@@ -6185,4 +6185,14 @@ export default {
   "{0} s on {1}": "{0} s den {1}",
   "{0} reps with {1} on {2}": "{0} reps med {1} den {2}",
   "{0} reps on {1}": "{0} reps den {1}",
+  // --- Streak and points (social) ---
+  "+{0} points": "+{0} poäng",
+  "A streak ends after {0} days in a row without a workout. Points: 10 for showing up, 1 for each set and up to 50 for the volume.": "En svit bryts efter {0} dagar i rad utan pass. Poäng: 10 för att du dyker upp, 1 för varje set och upp till 50 för volymen.",
+  "Longest streak, days": "Längsta svit, dagar",
+  "No streak right now. A workout starts one.": "Ingen svit just nu. Ett pass startar en.",
+  "Points": "Poäng",
+  "Points this week": "Poäng den här veckan",
+  "Train by {0} to keep your streak.": "Träna senast {0} för att hålla sviten.",
+  "Train today to keep your streak.": "Träna i dag för att hålla sviten.",
+  "{0} day streak": "{0} dagars svit",
 }

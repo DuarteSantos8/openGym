@@ -6142,4 +6142,14 @@ export default {
   "{0} s on {1}": "{0} с, {1}",
   "{0} reps with {1} on {2}": "{0} повт. с {1}, {2}",
   "{0} reps on {1}": "{0} повт., {1}",
+  // --- Streak and points (social) ---
+  "+{0} points": "+{0} очков",
+  "A streak ends after {0} days in a row without a workout. Points: 10 for showing up, 1 for each set and up to 50 for the volume.": "Серия прерывается после {0} дней подряд без тренировки. Очки: 10 за то, что пришёл, 1 за каждый подход и до 50 за объём.",
+  "Longest streak, days": "Самая длинная серия, дни",
+  "No streak right now. A workout starts one.": "Сейчас серии нет. Тренировка начнёт новую.",
+  "Points": "Очки",
+  "Points this week": "Очки за неделю",
+  "Train by {0} to keep your streak.": "Потренируйся до {0}, чтобы сохранить серию.",
+  "Train today to keep your streak.": "Потренируйся сегодня, чтобы сохранить серию.",
+  "{0} day streak": "Серия: {0} дн.",
 }

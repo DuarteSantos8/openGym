@@ -6593,7 +6593,7 @@ main.api-main .lead { color: var(--fg-2); max-width: 58ch; margin: 14px 0 0; fon
     <span class="ep-sum">One friend's page</span>
   </summary>
   <div class="ep-body">
-<p><code>?id=fl_...</code>. Only what they share with you: their ranks (scores only unless they share body weight), their last ten sessions, sessions this week.</p>
+<p><code>?id=fl_...</code>. Only what they share with you: their ranks (scores only unless they share body weight), their last ten sessions with the points each earned, sessions this week, and <code>effort</code>: their day streak and points this week (in your week).</p>
     <p class="ep-auth"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2.5"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg><span>Requires a session: the cookie set at sign-in, or <code>Authorization: Bearer &lt;token&gt;</code> from mobile-app pairing.</span></p>
 
 
@@ -6627,7 +6627,7 @@ main.api-main .lead { color: var(--fg-2); max-width: 58ch; margin: 14px 0 0; fon
     <span class="ep-sum">Your friends' recent workouts</span>
   </summary>
   <div class="ep-body">
-<p>Newest first, from friends who share workouts with you: the last 30 days, at most 10 per friend and 50 in all. Each item is a session summary (day, name, minutes, sets, volume, PRs, exercises with their best set) with <code>friend</code> (the friendship id) and <code>by</code> (their name).</p>
+<p>Newest first, from friends who share workouts with you: the last 30 days, at most 10 per friend and 50 in all. Each item is a session summary (day, name, minutes, sets, volume, PRs, effort points, exercises with their best set) with <code>friend</code> (the friendship id) and <code>by</code> (their name). <code>me</code> is your own day streak, points and sessions this week.</p>
     <p class="ep-auth"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2.5"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg><span>Requires a session: the cookie set at sign-in, or <code>Authorization: Bearer &lt;token&gt;</code> from mobile-app pairing.</span></p>
 
 
@@ -6661,7 +6661,7 @@ main.api-main .lead { color: var(--fg-2); max-width: 58ch; margin: 14px 0 0; fon
     <span class="ep-sum">You and your friends, ranked</span>
   </summary>
   <div class="ep-body">
-<p>One row for you and one per friend who shares ranks with you: overall and cardio, per exercise (keyed by exercise id; <code>names</code> carries the names of their own exercises, <code>paces</code> the runs, rows and rides, which need no weigh-in) and per muscle scores, <code>fresh</code> (a weigh-in within <code>freshDays</code>), and sessions this week where they share workouts. The app sorts it by the board picked.</p>
+<p>One row for you and one per friend who shares ranks or workouts with you. With ranks (<code>ranked</code>): overall and cardio, per exercise (keyed by exercise id; <code>names</code> carries the names of their own exercises, <code>paces</code> the runs, rows and rides, which need no weigh-in) and per muscle scores, <code>fresh</code> (a weigh-in within <code>freshDays</code>), With workouts: sessions this week (<code>week</code>), effort points this week (<code>points</code>, the week starting on <code>weekStart</code>, the caller's week) and the day streak (<code>streak</code>: <code>days</code>, <code>best</code>, <code>until</code>; it ends after <code>gap</code> days without a workout). The app sorts it by the board picked.</p>
     <p class="ep-auth"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2.5"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg><span>Requires a session: the cookie set at sign-in, or <code>Authorization: Bearer &lt;token&gt;</code> from mobile-app pairing.</span></p>
 
 

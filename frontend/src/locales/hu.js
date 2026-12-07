@@ -6141,4 +6141,14 @@ export default {
   "{0} s on {1}": "{0} mp, {1}",
   "{0} reps with {1} on {2}": "{0} ismétlés {1} súllyal, {2}",
   "{0} reps on {1}": "{0} ismétlés, {1}",
+  // --- Streak and points (social) ---
+  "+{0} points": "+{0} pont",
+  "A streak ends after {0} days in a row without a workout. Points: 10 for showing up, 1 for each set and up to 50 for the volume.": "A sorozat {0} egymást követő edzés nélküli nap után megszakad. Pontok: 10 a megjelenésért, 1 minden szettért és legfeljebb 50 a volumenért.",
+  "Longest streak, days": "Leghosszabb sorozat, nap",
+  "No streak right now. A workout starts one.": "Most nincs sorozatod. Egy edzés elindít egyet.",
+  "Points": "Pontok",
+  "Points this week": "Pontok ezen a héten",
+  "Train by {0} to keep your streak.": "Eddz {0}-ig, hogy megmaradjon a sorozatod.",
+  "Train today to keep your streak.": "Eddz ma, hogy megmaradjon a sorozatod.",
+  "{0} day streak": "{0} napos sorozat",
 }

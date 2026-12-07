@@ -2979,7 +2979,7 @@ paths:
       operationId: socialFriend
       summary: 'One friend''s page'
       description: >-
-        `?id=fl_...`. Only what they share with you: their ranks (scores only unless they share body weight), their last ten sessions, sessions this week.
+        `?id=fl_...`. Only what they share with you: their ranks (scores only unless they share body weight), their last ten sessions with the points each earned, sessions this week, and `effort`: their day streak and points this week (in your week).
       responses:
         '200':
           description: Done.
@@ -3002,7 +3002,8 @@ paths:
       description: >-
         Newest first, from friends who share workouts with you: the last 30 days, at most 10 per
         friend and 50 in all. Each item is a session summary (day, name, minutes, sets, volume,
-        PRs, exercises with their best set) with `friend` (the friendship id) and `by` (their name).
+        PRs, effort points, exercises with their best set) with `friend` (the friendship id) and
+        `by` (their name). `me` is your own day streak, points and sessions this week.
       responses:
         '200':
           description: Done.
@@ -3023,7 +3024,7 @@ paths:
       operationId: socialLeaderboard
       summary: 'You and your friends, ranked'
       description: >-
-        One row for you and one per friend who shares ranks with you: overall and cardio, per exercise (keyed by exercise id; `names` carries the names of their own exercises, `paces` the runs, rows and rides, which need no weigh-in) and per muscle scores, `fresh` (a weigh-in within `freshDays`), and sessions this week where they share workouts. The app sorts it by the board picked.
+        One row for you and one per friend who shares ranks or workouts with you. With ranks (`ranked`): overall and cardio, per exercise (keyed by exercise id; `names` carries the names of their own exercises, `paces` the runs, rows and rides, which need no weigh-in) and per muscle scores, `fresh` (a weigh-in within `freshDays`), With workouts: sessions this week (`week`), effort points this week (`points`, the week starting on `weekStart`, the caller's week) and the day streak (`streak`: `days`, `best`, `until`; it ends after `gap` days without a workout). The app sorts it by the board picked.
       responses:
         '200':
           description: Done.

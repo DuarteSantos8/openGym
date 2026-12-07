@@ -6138,4 +6138,14 @@ export default {
   "{0} s on {1}": "{1} tarihinde {0} sn",
   "{0} reps with {1} on {2}": "{2} tarihinde {1} ile {0} tekrar",
   "{0} reps on {1}": "{1} tarihinde {0} tekrar",
+  // --- Streak and points (social) ---
+  "+{0} points": "+{0} puan",
+  "A streak ends after {0} days in a row without a workout. Points: 10 for showing up, 1 for each set and up to 50 for the volume.": "Seri, art arda {0} gün antrenman yapılmazsa biter. Puanlar: gelmek için 10, her set için 1 ve hacim için en fazla 50.",
+  "Longest streak, days": "En uzun seri, gün",
+  "No streak right now. A workout starts one.": "Şu an serin yok. Bir antrenman yeni bir seri başlatır.",
+  "Points": "Puanlar",
+  "Points this week": "Bu haftaki puanlar",
+  "Train by {0} to keep your streak.": "Serini korumak için {0} tarihine kadar antrenman yap.",
+  "Train today to keep your streak.": "Serini korumak için bugün antrenman yap.",
+  "{0} day streak": "{0} günlük seri",
 }

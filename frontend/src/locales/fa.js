@@ -6104,4 +6104,14 @@ export default {
   "{0} s on {1}": "{0} ثانیه در {1}",
   "{0} reps with {1} on {2}": "{0} تکرار با {1} در {2}",
   "{0} reps on {1}": "{0} تکرار در {1}",
+  // --- Streak and points (social) ---
+  "+{0} points": "+{0} امتیاز",
+  "A streak ends after {0} days in a row without a workout. Points: 10 for showing up, 1 for each set and up to 50 for the volume.": "زنجیره بعد از {0} روز پشت سر هم بدون تمرین تمام می‌شود. امتیاز: ۱۰ برای آمدن، ۱ برای هر ست و تا ۵۰ برای حجم.",
+  "Longest streak, days": "طولانی‌ترین زنجیره، روز",
+  "No streak right now. A workout starts one.": "الان زنجیره‌ای نداری. یک تمرین یکی را شروع می‌کند.",
+  "Points": "امتیاز",
+  "Points this week": "امتیاز این هفته",
+  "Train by {0} to keep your streak.": "تا {0} تمرین کن تا زنجیره‌ات بماند.",
+  "Train today to keep your streak.": "امروز تمرین کن تا زنجیره‌ات بماند.",
+  "{0} day streak": "زنجیرهٔ {0} روزه",
 }

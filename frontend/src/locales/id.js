@@ -6103,4 +6103,14 @@ export default {
   "{0} s on {1}": "{0} dtk pada {1}",
   "{0} reps with {1} on {2}": "{0} repetisi dengan {1} pada {2}",
   "{0} reps on {1}": "{0} repetisi pada {1}",
+  // --- Streak and points (social) ---
+  "+{0} points": "+{0} poin",
+  "A streak ends after {0} days in a row without a workout. Points: 10 for showing up, 1 for each set and up to 50 for the volume.": "Runtutan berakhir setelah {0} hari berturut-turut tanpa latihan. Poin: 10 karena datang, 1 untuk tiap set, dan hingga 50 untuk volume.",
+  "Longest streak, days": "Runtutan terpanjang, hari",
+  "No streak right now. A workout starts one.": "Belum ada runtutan. Satu latihan memulainya.",
+  "Points": "Poin",
+  "Points this week": "Poin minggu ini",
+  "Train by {0} to keep your streak.": "Latihan sebelum {0} agar runtutanmu bertahan.",
+  "Train today to keep your streak.": "Latihan hari ini agar runtutanmu bertahan.",
+  "{0} day streak": "Runtutan {0} hari",
 };

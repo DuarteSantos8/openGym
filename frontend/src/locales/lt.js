@@ -6134,4 +6134,14 @@ export default {
   "{0} s on {1}": "{0} s, {1}",
   "{0} reps with {1} on {2}": "{0} pakart. su {1}, {2}",
   "{0} reps on {1}": "{0} pakart., {1}",
+  // --- Streak and points (social) ---
+  "+{0} points": "+{0} tšk.",
+  "A streak ends after {0} days in a row without a workout. Points: 10 for showing up, 1 for each set and up to 50 for the volume.": "Serija nutrūksta po {0} dienų iš eilės be treniruotės. Taškai: 10 už atėjimą, 1 už kiekvieną seriją ir iki 50 už apimtį.",
+  "Longest streak, days": "Ilgiausia serija, dienos",
+  "No streak right now. A workout starts one.": "Dabar serijos nėra. Treniruotė pradeda naują.",
+  "Points": "Taškai",
+  "Points this week": "Taškai šią savaitę",
+  "Train by {0} to keep your streak.": "Treniruokis iki {0}, kad išlaikytum seriją.",
+  "Train today to keep your streak.": "Treniruokis šiandien, kad išlaikytum seriją.",
+  "{0} day streak": "{0} d. serija",
 }

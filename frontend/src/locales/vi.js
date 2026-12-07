@@ -6104,4 +6104,14 @@ export default {
   "{0} s on {1}": "{0} giây ngày {1}",
   "{0} reps with {1} on {2}": "{0} lần với {1} ngày {2}",
   "{0} reps on {1}": "{0} lần ngày {1}",
+  // --- Streak and points (social) ---
+  "+{0} points": "+{0} điểm",
+  "A streak ends after {0} days in a row without a workout. Points: 10 for showing up, 1 for each set and up to 50 for the volume.": "Chuỗi kết thúc sau {0} ngày liên tiếp không tập. Điểm: 10 cho việc có mặt, 1 cho mỗi hiệp và tối đa 50 cho khối lượng.",
+  "Longest streak, days": "Chuỗi dài nhất, ngày",
+  "No streak right now. A workout starts one.": "Hiện chưa có chuỗi. Một buổi tập sẽ bắt đầu chuỗi mới.",
+  "Points": "Điểm",
+  "Points this week": "Điểm tuần này",
+  "Train by {0} to keep your streak.": "Tập trước {0} để giữ chuỗi.",
+  "Train today to keep your streak.": "Tập hôm nay để giữ chuỗi.",
+  "{0} day streak": "Chuỗi {0} ngày",
 };
