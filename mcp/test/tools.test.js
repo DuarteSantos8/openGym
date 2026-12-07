@@ -1578,3 +1578,52 @@ describe('get_measurements', () => {
     expect(() => call('get_measurements', { from: '2026-07-10', to: '2026-07-01' })).toThrow(/after/)
   })
 })
+
+/* ---------- heart rate and per-set timestamps ---------- */
+
+describe('get_workout heart rate and set timestamps', () => {
+  test('a set carries its tick time and its own reading; the session carries its window and hr', () => {
+    const w0 = S.workouts.find(w => (w.entries || []).some(e => (e.sets || []).length > 1))
+    const set = w0.entries[0].sets[0]
+    const prev = { at: set.at, hr: set.hr, start: w0.start, end: w0.end, hrw: w0.hr }
+    set.at = 1764885600000                     // 2026-12-04T18:00:00Z — when it was ticked
+    set.hr = { avg: 132.4, max: 151.6 }        // as the health hub stores it, unrounded
+    w0.start = 1764885000000
+    w0.end = 1764889200000
+    w0.hr = { avg: 118, max: 158, src: 'watch', n: 640 }
+    _seedStateForTests(S)
+    try {
+      const w = call('get_workout', { workout_id: w0.id })
+      // Whole bpm, the same rounding the app's own screen does.
+      expect(w.entries[0].sets[0].hr).toEqual({ avg: 132, max: 152 })
+      expect(w.entries[0].sets[0].at).toBe(1764885600000)
+      expect(w.hr).toEqual({ avg: 118, max: 158, src: 'watch', n: 640 })
+      expect(w.started_at).toBe(1764885000000)
+      expect(w.finished_at).toBe(1764889200000)
+      // A set with neither reading gains no fields, so a caller can test for presence.
+      expect('hr' in w.entries[0].sets[1]).toBe(false)
+      expect('at' in w.entries[0].sets[1]).toBe(false)
+    } finally {
+      if (prev.at === undefined) delete set.at; else set.at = prev.at
+      if (prev.hr === undefined) delete set.hr; else set.hr = prev.hr
+      if (prev.start === undefined) delete w0.start; else w0.start = prev.start
+      if (prev.end === undefined) delete w0.end; else w0.end = prev.end
+      if (prev.hrw === undefined) delete w0.hr; else w0.hr = prev.hrw
+      _seedStateForTests(S)
+    }
+  })
+
+  test('an implausible reading is dropped, not reported as fact', () => {
+    const w0 = S.workouts.find(w => (w.entries || []).some(e => (e.sets || []).length > 1))
+    const set = w0.entries[0].sets[0]
+    const prev = set.hr
+    set.hr = { avg: 300, max: 310 }            // above any human reading
+    _seedStateForTests(S)
+    try {
+      expect('hr' in call('get_workout', { workout_id: w0.id }).entries[0].sets[0]).toBe(false)
+    } finally {
+      if (prev === undefined) delete set.hr; else set.hr = prev
+      _seedStateForTests(S)
+    }
+  })
+})

@@ -83,6 +83,13 @@ export function entryView(e, S, speedUnit = speedUnitOf(S)) {
       sec: Number(s.sec) || 0,
       min: Number(s.min) || 0,
       speed: Number(s.speed) || 0,
+      // When the set was ticked, ms since epoch — the app keeps one timestamp per set (`at`) and
+      // it is the only way to place a set inside the session's window. Absent on sets ticked in
+      // bulk after the fact and on any logged before the app stored it.
+      ...(Number(s.at) ? { at: Number(s.at) } : {}),
+      // The set's own heart rate in bpm, read back from the phone's health hub (Apple Health /
+      // Health Connect) and stored on the set. Absent when the watch recorded none.
+      ...(setHr(s.hr) ? { hr: setHr(s.hr) } : {}),
       // The set's own note (set menu → Note in the app), when it has one.
       ...(setNoteOf(s) ? { note: setNoteOf(s) } : {}),
       // The set's colour tag (set menu → Colour tag), the lifter's own code: "red", "blue", …
@@ -342,6 +349,28 @@ export const listWorkouts = {
 // Where a workout was done: the name of the gym (equipment profile) the app recorded (#808).
 const gymOf = w => (w && w.gym && typeof w.gym === 'object' && String(w.gym.name || '').trim()) || null
 
+// Heart rate as the app stores it: { avg, max } in whole bpm, or nothing when the reading is not
+// plausible. Same bounds as the UI's sanitizeHr (frontend/src/lib/heart-rate.js) so a number this
+// server reports is a number the app would also show.
+const BPM_MIN = 25, BPM_MAX = 250
+const setHr = v => {
+  if (!v || typeof v !== 'object') return null
+  const avg = Math.round(Number(v.avg)), max = Math.round(Number(v.max))
+  if (!Number.isFinite(avg) || !Number.isFinite(max)) return null
+  if (avg < BPM_MIN || avg > BPM_MAX || max < BPM_MIN || max > BPM_MAX || max < avg) return null
+  return { avg, max }
+}
+// The session's own reading, which the app keeps even when no single set got one.
+const sessionHr = v => {
+  const base = setHr(v)
+  if (!base) return null
+  return {
+    ...base,
+    ...(v.src ? { src: String(v.src) } : {}),
+    ...(Number(v.n) ? { n: Number(v.n) } : {})
+  }
+}
+
 /** get_workout — full entry/set breakdown for one date. */
 export const getWorkout = {
   name: 'get_workout',
@@ -393,6 +422,12 @@ export const getWorkout = {
       sets_done: setsDone(w),
       sets_planned: setUnitsTotal(w.entries),
       duration: w.end && w.start ? friendlyDuration(w.end - w.start) : null,
+      // The session's wall-clock window, ms since epoch: with each set's `at` these place every
+      // set inside the session and say which stretch of it had no work in it.
+      ...(Number(w.start) ? { started_at: Number(w.start) } : {}),
+      ...(Number(w.end) ? { finished_at: Number(w.end) } : {}),
+      // The session's own heart rate, when the phone's health hub gave one.
+      ...(sessionHr(w.hr) ? { hr: sessionHr(w.hr) } : {}),
       prs: (w.prs || []).map(id => {
         const ex = exerciseOf(id, S)
         return ex.missing ? id : ex.n
