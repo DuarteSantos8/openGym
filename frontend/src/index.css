@@ -528,6 +528,9 @@ h4.sec{
 .fold-h:active{transform:scale(var(--press-scale-card))}
 .fold-h .icn{color:var(--label-3);flex:none}
 .fold.open .fold-h{margin-bottom:6px}
+/* Join an expanded fold to its first card without changing other folded content. */
+.fold.open:has(>.fold-b>.card:first-child)>.fold-h{margin-bottom:0;border-end-start-radius:0;border-end-end-radius:0}
+.fold.open:has(>.fold-h)>.fold-b>.card:first-child{border-start-start-radius:0;border-start-end-radius:0}
 .fold-b>:last-child{margin-bottom:0}
 .fold-b[hidden]{display:none}
 .arr{display:contents}
