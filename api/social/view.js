@@ -16,7 +16,9 @@ const isWarm = s => s?.phase === 'warmup' || (s?.phase == null && s?.warmup === 
 
 /** Ranks as a friend sees them: with or without the numbers behind them. */
 export function ranksFor(R, { numbers = false } = {}) {
-  const lift = l => (numbers ? l : { lift: l.lift, exId: l.exId, score: l.score, tier: l.tier, d: l.d });
+  const lift = l => (numbers ? l : {
+    lift: l.lift, exId: l.exId, std: l.std, conf: l.conf, mode: l.mode, score: l.score, tier: l.tier, d: l.d, ...(l.name ? { name: l.name } : {}),
+  });
   return { overall: R.overall, lifts: R.lifts.map(lift), muscles: R.muscles, missing: R.missing, unit: R.unit, ...(numbers ? { sex: R.sex } : {}) };
 }
 
@@ -24,7 +26,7 @@ const dated = S => records(S?.workouts).filter(w => isISO(w.d)).sort((a, b) => (
 
 /** The last `n` sessions, summed up. Custom exercises carry their own name, since the friend's app does not know them. */
 export function recentWorkouts(S, n = 10) {
-  const custom = Object.fromEntries(records(S?.customEx).filter(x => typeof x.id === 'string').map(x => [x.id, str(x.name, 80)]));
+  const custom = Object.fromEntries(records(S?.customEx).filter(x => typeof x.id === 'string').map(x => [x.id, str(x.n ?? x.name, 80)]));
   return dated(S).slice(0, n).map(w => {
     const minutes = num(w.end) > num(w.start) && num(w.start) > 0 ? Math.round((num(w.end) - num(w.start)) / 60000) : null;
     const entries = records(w.entries).slice(0, 20).map(e => {

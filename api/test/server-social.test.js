@@ -82,8 +82,8 @@ test('friends from code to leaderboard', async t => {
   // Ana sees Ben's ranks (scores only) and workouts.
   let f = (await call('u_ana', 'GET', '/api/social/friend?id=' + id)).body;
   assert.equal(f.name, 'Ben');
-  assert.equal(f.ranks.lifts[0].lift, 'bench');
-  assert.equal(f.ranks.lifts[0].score, 500); // 100 / 80 = 1.25 x
+  assert.equal(f.ranks.lifts[0].lift, '0025');
+  assert.equal(f.ranks.lifts[0].score, 415); // 100 / 80 = 1.25 x, just past Intermediate (1.225 x at 80 kg)
   assert.equal(f.ranks.lifts[0].e1rm, undefined);
   assert.equal(f.workouts[0].name, 'Push');
   // Ben's session is in Ana's feed.
@@ -112,7 +112,7 @@ test('friends from code to leaderboard', async t => {
   assert.equal(board.rows[0].me, true);
   assert.equal(board.rows[0].overall.score, 0);
   assert.equal(board.rows[1].name, 'Ben');
-  assert.equal(board.rows[1].lifts.bench, 500);
+  assert.equal(board.rows[1].lifts['0025'], 415);
   assert.equal(board.rows[1].fresh, true);
   assert.equal(board.rows[1].week, undefined, 'workouts are not shared any more');
   // Ben stops sharing ranks: off the board.

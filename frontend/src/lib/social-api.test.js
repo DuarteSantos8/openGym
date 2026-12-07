@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest'
-import { socialOn, tierOf, tierProgress, boardRows, socialError, tierName, tierStep, tierLabel, muscleGroups, tierFills, GROUPS, TIERS } from './social-api.js'
-import { LIFT_MUSCLES } from '../../../api/social/rank.js'
+import { socialOn, tierOf, tierProgress, boardRows, boardLifts, socialError, tierName, tierStep, tierLabel, muscleGroups, tierFills, GROUPS, TIERS } from './social-api.js'
+import { SPECS } from '../../../api/social/exercise-specs.js'
+import { decodeSpec } from '../../../api/social/spec-code.js'
 
 describe('social-api', () => {
   it('is on only for a signed-in, non-guest profile on a server that has it', () => {
@@ -62,11 +63,17 @@ describe('social-api', () => {
     expect(g.legs.tier).toBe(null)
   })
 
-  it('groups exactly the muscles a graded lift ranks', () => {
-    const ranked = new Set(Object.values(LIFT_MUSCLES).flatMap(Object.keys))
+  it('groups muscles that exercises rank, each once', () => {
+    const ranked = new Set(Object.values(SPECS).map(decodeSpec).filter(s => !s.none && s.conf !== 'g').flatMap(s => Object.keys(s.muscles)))
     const grouped = GROUPS.flatMap(g => g.muscles)
-    expect(new Set(grouped)).toEqual(ranked)
-    expect(grouped.length).toBe(ranked.size)
+    for (const m of grouped) expect(ranked.has(m), m).toBe(true)
+    expect(new Set(grouped).size).toBe(grouped.length)
+  })
+
+  it('lists the board’s exercises, most people first, with the names of their own', () => {
+    const rows = [{ lifts: { '0025': 400, c_1: 300 }, names: { c_1: 'Sled push' } }, { lifts: { '0025': 200, '0043': 100 } }]
+    expect(boardLifts(rows)).toEqual([{ id: '0025' }, { id: '0043' }, { id: 'c_1', name: 'Sled push' }])
+    expect(boardLifts(null)).toEqual([])
   })
 
   it('colours ranked muscles by tier', () => {

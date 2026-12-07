@@ -82,16 +82,16 @@ export const tierLabel = score => {
 }
 
 /**
- * The muscle groups of the ranks screen, each with the muscles some graded lift ranks
- * (api/social/rank.js LIFT_MUSCLES). Calves and obliques have no graded lift, so they are not here.
+ * The muscle groups of the ranks screen, each with the muscles exercises rank (api/social/rank.js:
+ * every catalogue exercise ranks the muscles the app's muscle map gives it).
  */
 export const GROUPS = [
   { id: 'chest', name: () => t('Chest'), muscles: ['chest'] },
   { id: 'shoulders', name: () => t('Shoulders'), muscles: ['front-delts', 'side-delts', 'rear-delts', 'trapezius'] },
   { id: 'back', name: () => t('Back'), muscles: ['lats', 'upper-back', 'lower-back'] },
   { id: 'arms', name: () => t('Arms'), muscles: ['biceps', 'triceps', 'forearm'] },
-  { id: 'core', name: () => t('Core'), muscles: ['abs'] },
-  { id: 'legs', name: () => t('Legs'), muscles: ['quadriceps', 'hamstring', 'gluteal', 'adductors'] },
+  { id: 'core', name: () => t('Core'), muscles: ['abs', 'obliques'] },
+  { id: 'legs', name: () => t('Legs'), muscles: ['quadriceps', 'hamstring', 'gluteal', 'adductors', 'calves'] },
 ]
 
 /**
@@ -113,16 +113,24 @@ export function muscleGroups(muscles) {
 export const tierFills = muscles => Object.fromEntries((Array.isArray(muscles) ? muscles : [])
   .filter(m => m.score > 0).map(m => [m.muscle, tierColor(m.tier || tierOf(m.score))]))
 
-/** Graded lifts and their catalogue ids, for names. Mirrors api/social/rank.js STANDARDS. */
-export const LIFT_EX = {
-  squat: '0043', bench: '0025', deadlift: '0032', press: '1162', row: '0027', frontSquat: '0042',
-  incline: '0047', rdl: '0085', hipThrust: '1060', curl: '0031', dbBench: '0289', dbPress: '0405', dbCurl: '0294',
+/**
+ * The exercises on a leaderboard answer, most people first, for the Lift board's menu:
+ * `[{ id, name? }]` (`name` for someone's own exercise, which the app's catalogue does not know).
+ */
+export function boardLifts(rows) {
+  const count = {}, names = {}
+  for (const r of Array.isArray(rows) ? rows : []) {
+    for (const id of Object.keys(r?.lifts || {})) count[id] = (count[id] || 0) + 1
+    Object.assign(names, r?.names || {})
+  }
+  return Object.keys(count).sort((a, b) => count[b] - count[a] || a.localeCompare(b))
+    .map(id => (names[id] ? { id, name: names[id] } : { id }))
 }
 /** The muscles of the overall board. Mirrors api/social/rank.js BOARD. */
 export const BOARD = ['chest', 'front-delts', 'lats', 'upper-back', 'biceps', 'triceps', 'lower-back', 'gluteal', 'quadriceps', 'hamstring']
 
 /**
- * Leaderboard rows sorted for one board: 'overall', 'lift:<lift>', 'muscle:<muscle>' or 'week'.
+ * Leaderboard rows sorted for one board: 'overall', 'lift:<exercise id>', 'muscle:<muscle>' or 'week'.
  * Each row gets `value` and `place` (ties share a place). Rows with nothing on that board go last.
  */
 export function boardRows(rows, board) {

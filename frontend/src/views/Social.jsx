@@ -16,7 +16,7 @@ import { initialOf } from '../lib/avatar.js'
 import {
   socialOn, getSocial, newFriendCode, requestFriend, acceptFriend, declineFriend, removeFriend, setFriendShare,
   getRanks, getFriend, getLeaderboard, getFeed, tierName, tierOf, tierColor, tierProgress, tierLabel, muscleGroups, tierFills,
-  boardRows, socialError, LIFT_EX, BOARD,
+  boardRows, boardLifts, socialError, BOARD,
 } from '../lib/social-api.js'
 import { Button, Segmented, Section, Row, Switch, TextField, MenuButton } from '../components/ui.jsx'
 import Icon from '../components/Icon.jsx'
@@ -27,7 +27,8 @@ import './Social.css'
 
 const toast = msg => useUI.getState().toast(msg)
 const muscleName = m => t(MUSCLE_NAME[m] || m)
-const liftName = (lift, exId) => exerciseNameFor(exOr(exId || LIFT_EX[lift]))
+// An exercise's name: someone's own exercise carries its name, the catalogue knows the rest.
+const liftName = l => l?.name || exerciseNameFor(exOr(l?.exId || l?.id || l?.lift))
 const num = n => (Math.round(Number(n) * 10) / 10).toString()
 
 /** A small async loader: { data, error, loading, reload }. */
@@ -108,6 +109,16 @@ function GroupRow({ g, body, open, onToggle }) {
   </div>
 }
 
+// The set behind a rank, in the words of its standard: a lift, reps of your body, a hold, a run.
+function liftNumbers(l, unit) {
+  if (l.mode === 'pace' && l.km) return t('{0} km in {1} on {2}', num(l.km), fmtSec(l.sec), fmtDate(l.d))
+  if (l.mode === 'hold' && l.sec) return t('{0} s on {1}', String(l.sec), fmtDate(l.d))
+  if (l.mode === 'body' && l.r) return l.w > 0 ? t('{0} reps with {1} on {2}', String(l.r), num(l.w) + ' ' + unit, fmtDate(l.d)) : t('{0} reps on {1}', String(l.r), fmtDate(l.d))
+  if (l.w) return t('{0} × {1} on {2}, about {3} for one', num(l.w) + ' ' + unit, String(l.r), fmtDate(l.d), num(l.e1rm) + ' ' + unit)
+  return null
+}
+const fmtSec = s => { const m = Math.floor((s || 0) / 60), r = Math.round((s || 0) % 60); return m + ':' + String(r).padStart(2, '0') }
+
 /** Ranks, your own or a friend's. `numbers`: the set and body weight behind each lift are there. */
 function RankList({ R, numbers }) {
   const [open, setOpen] = useState(null)
@@ -122,8 +133,9 @@ function RankList({ R, numbers }) {
       </div>
     </Section>
     {R.lifts?.length > 0 && <Section title={t('Lifts')}>
-      {R.lifts.map(l => <TierRow key={l.lift} title={liftName(l.lift, l.exId)} score={l.score} tier={l.tier}
-        subtitle={numbers && l.w ? t('{0} × {1} on {2}, about {3} for one', num(l.w) + ' ' + R.unit, String(l.r), fmtDate(l.d), num(l.e1rm) + ' ' + R.unit) : l.d ? fmtDate(l.d) : null} />)}
+      {R.lifts.map(l => <TierRow key={l.lift} title={liftName(l)} score={l.score} tier={l.tier}
+        subtitle={[numbers ? liftNumbers(l, R.unit) : null, !numbers || !liftNumbers(l, R.unit) ? (l.d ? fmtDate(l.d) : null) : null,
+          l.conf === 'e' || l.conf === 'g' ? t('Estimated standard') : null].filter(Boolean).join(' · ') || null} />)}
     </Section>}
   </>
 }
@@ -138,11 +150,11 @@ function RanksTab() {
   return <>
     <Hero overall={R.overall} />
     {R.bwDays == null && <p className="soc-note"><Icon name="scale" /> {t('Log a weigh-in to get ranked. Ranks read each lift against what you weighed that day.')}</p>}
-    {R.bwDays != null && !R.lifts.length && <p className="soc-note"><Icon name="barbell" /> {t('Log a squat, bench press, deadlift, overhead press or row to get your first rank. Sets of 1 to 12 reps count, warm-ups do not.')}</p>}
+    {R.bwDays != null && !R.lifts.length && <p className="soc-note"><Icon name="barbell" /> {t('Log any exercise with its weight, reps or time to get your first rank. Warm-ups do not count.')}</p>}
     {!R.sex && R.lifts.length > 0 && <p className="soc-note"><Icon name="info" /> {t('Set your sex in Settings, Profile, for a fairer rank. Until then the men’s standards are used.')}</p>}
     {R.bwDays > 14 && <p className="soc-note"><Icon name="scale" /> {t('Strength boards read each lift against a weigh-in. One older than {0} days is marked as not current.', '14')}</p>}
     <RankList R={R} numbers />
-    <p className="small dim soc-foot">{t('Scores run from 1 to 1000 against the strength standards for your sex and age: Gold is a typical lifter, Grandmaster the top 5%. Each lift counts its best set, as an estimated one-rep max against your body weight that day.')}</p>
+    <p className="small dim soc-foot">{t('Scores run from 1 to 1000 against published standards for your sex, age and body weight: Gold is a typical lifter, Grandmaster the top 5%. Each exercise counts its best set.')}</p>
   </>
 }
 
@@ -277,11 +289,12 @@ function BoardTab() {
   if (!data) return null
   const rows = boardRows(data.rows, board)
   const strength = board !== 'week'
-  const liftOpts = Object.keys(LIFT_EX).map(l => ({ value: 'lift:' + l, label: liftName(l) }))
+  const lifts = boardLifts(data.rows)
+  const liftOpts = lifts.map(l => ({ value: 'lift:' + l.id, label: liftName(l) }))
   const muscleOpts = BOARD.map(m => ({ value: 'muscle:' + m, label: muscleName(m) }))
   return <>
     <div className="soc-boards">
-      <Segmented value={kind === 'lift' || kind === 'muscle' ? kind : board} onChange={v => setBoard(v === 'lift' ? 'lift:squat' : v === 'muscle' ? 'muscle:chest' : v)}
+      <Segmented value={kind === 'lift' || kind === 'muscle' ? kind : board} onChange={v => setBoard(v === 'lift' ? 'lift:' + (lifts[0]?.id || '0043') : v === 'muscle' ? 'muscle:chest' : v)}
         options={[{ value: 'overall', label: t('Overall') }, { value: 'lift', label: t('Lift') }, { value: 'muscle', label: t('Muscle') }, { value: 'week', label: t('This week') }]} />
       {kind === 'lift' && <MenuButton title={t('Lift')} value={board} options={liftOpts} onChange={setBoard} />}
       {kind === 'muscle' && <MenuButton title={t('Muscle')} value={board} options={muscleOpts} onChange={setBoard} />}

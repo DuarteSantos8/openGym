@@ -4497,7 +4497,7 @@ export const PT_BR_OVERRIDES = {
   "Grandmaster": "Grão-mestre",
   "Iron": "Ferro",
   "Legend": "Lenda",
-  "Log a squat, bench press, deadlift, overhead press or row to get your first rank. Sets of 1 to 12 reps count, warm-ups do not.": "Registre um agachamento, supino, levantamento terra, desenvolvimento ou remada para o seu primeiro ranking. Contam séries de 1 a 12 repetições, o aquecimento não.",
+  "Log any exercise with its weight, reps or time to get your first rank. Warm-ups do not count.": "Registre qualquer exercício com peso, repetições ou tempo para o seu primeiro ranking. O aquecimento não conta.",
   "Log a weigh-in to get ranked. Ranks read each lift against what you weighed that day.": "Registre uma pesagem para ter ranking. Os rankings comparam cada exercício com o seu peso naquele dia.",
   "Make a new code?": "Criar um código novo?",
   "Master": "Mestre",
@@ -4511,7 +4511,7 @@ export const PT_BR_OVERRIDES = {
   "Platinum": "Platina",
   "Ranks": "Rankings",
   "Remove friend": "Remover amigo",
-  "Scores run from 1 to 1000 against the strength standards for your sex and age: Gold is a typical lifter, Grandmaster the top 5%. Each lift counts its best set, as an estimated one-rep max against your body weight that day.": "As pontuações vão de 1 a 1000 segundo os padrões de força para o seu sexo e idade: Ouro é um praticante típico, Grão-mestre os 5% mais fortes. Cada exercício conta a sua melhor série, como 1RM estimado em relação ao seu peso naquele dia.",
+  "Scores run from 1 to 1000 against published standards for your sex, age and body weight: Gold is a typical lifter, Grandmaster the top 5%. Each exercise counts its best set.": "As pontuações vão de 1 a 1000 segundo padrões publicados para o seu sexo, idade e peso corporal: Ouro é um praticante típico, Grão-mestre os 5% mais fortes. Cada exercício conta a sua melhor série.",
   "Set your sex in Settings, Profile, for a fairer rank. Until then the men’s standards are used.": "Informe seu sexo em Ajustes, Perfil, para um ranking mais justo. Até lá valem os padrões masculinos.",
   "Share your code, or add theirs above.": "Compartilhe seu código ou adicione o deles acima.",
   "Silver": "Prata",
@@ -4539,6 +4539,11 @@ export const PT_BR_OVERRIDES = {
   "{0} points to {1}": "{0} pontos até {1}",
   "{0} sessions this week": "{0} sessões nesta semana",
   "{0} × {1} on {2}, about {3} for one": "{0} × {1} em {2}, cerca de {3} para uma",
+  "Estimated standard": "Padrão estimado",
+  "{0} km in {1} on {2}": "{0} km em {1} em {2}",
+  "{0} s on {1}": "{0} s em {1}",
+  "{0} reps with {1} on {2}": "{0} repetições com {1} em {2}",
+  "{0} reps on {1}": "{0} repetições em {1}",
 }
 
 export default { ...pt, ...PT_BR_OVERRIDES }
