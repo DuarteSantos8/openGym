@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { addWeighIn, removeWeighIn, readingsOf } from './weigh-ins.js'
 import { highestStamp, stampChange, keepReset, localExtras, mergeDeletions, stampDeletions, stampEdits, mergeBodyweight, mergeResetIds, mergeStampedMap, mergeStates, newerOf, resetIdsOf, RESET_ID_MAX, sinceReset, stampCustomEx, stampRoutines, stampWorkout, unionById } from './sync-merge.js'
 import { mergeImport } from './import-csv.js'
 import { convertBodyWeight, convertStateUnit, convertWeight } from './units.js'
@@ -243,6 +244,50 @@ describe('sign-in adoption helpers', () => {
     expect(localExtras(server, server)).toEqual({ workouts: 0, bodyweight: 0, customEx: 0 })
     expect(localExtras(null, server)).toEqual({ workouts: 0, bodyweight: 0, customEx: 0 })
   })
+  it('adding a guest copy never takes a weigh-in out of the account', () => {
+    // Imported earlier: 07:00 and 13:00. The guest copy then deletes 13:00 and logs 18:00.
+    const acct = { unit: 'kg', bodyweight: [] }
+    addWeighIn(acct, { d: '2026-12-06', at: '07:00', w: 80, t: 1000, id: 'a' })
+    addWeighIn(acct, { d: '2026-12-06', at: '13:00', w: 81, t: 2000, id: 'b' })
+    const guest = JSON.parse(JSON.stringify(acct))
+    removeWeighIn(guest, '2026-12-06', 'b', 3000)
+    addWeighIn(guest, { d: '2026-12-06', at: '18:00', w: 82, t: 4000, id: 'c' })
+    expect(localExtras(guest, acct).bodyweight).toBe(1)
+    const merged = mergeStates(acct, guest, { prefer: 'a' })
+    expect(readingsOf(merged.bodyweight[0]).map(r => r.id)).toEqual(['a', 'b', 'c'])
+    // Between two devices of one account the removal still travels.
+    expect(readingsOf(mergeStates(acct, guest).bodyweight[0]).map(r => r.id)).toEqual(['a', 'c'])
+  })
+
+  it('a reading removed with its day stays removed once the day is logged again', () => {
+    const start = { unit: 'kg', bodyweight: [] }
+    addWeighIn(start, { d: '2026-12-06', at: '07:00', w: 80, t: 1000, id: 'old' })
+    const guest = JSON.parse(JSON.stringify(start))
+    // The account deletes its only reading of the day, then logs another.
+    const emptied = JSON.parse(JSON.stringify(start))
+    removeWeighIn(emptied, '2026-12-06', 'old', 2000)
+    stampDeletions(start, emptied, 2000)
+    expect(emptied.deleted.bodyweight).toEqual({ '2026-12-06': 2000, '2026-12-06#old': 2000 })
+    const acct = JSON.parse(JSON.stringify(emptied))
+    addWeighIn(acct, { d: '2026-12-06', at: '07:00', w: 81, t: 3000, id: 'new' })
+    stampDeletions(emptied, acct, 3000)
+    expect(acct.deleted.bodyweight).toEqual({ '2026-12-06': -3000, '2026-12-06#old': 2000 })
+    // The guest copy from before still holds the old reading: not offered, not brought back.
+    expect(localExtras(guest, acct).bodyweight).toBe(0)
+    expect(readingsOf(mergeStates(acct, guest, { prefer: 'a' }).bodyweight[0]).map(r => r.id)).toEqual(['new'])
+    expect(readingsOf(mergeStates(acct, guest).bodyweight[0]).map(r => r.id)).toEqual(['new'])
+    // A reading the guest logged that day on its own is still offered and kept.
+    addWeighIn(guest, { d: '2026-12-06', at: '18:00', w: 82, t: 4000, id: 'mine' })
+    expect(localExtras(guest, acct).bodyweight).toBe(1)
+    expect(readingsOf(mergeStates(acct, guest, { prefer: 'a' }).bodyweight[0]).map(r => r.id)).toEqual(['new', 'mine'])
+    // Undo of the removal instead: the day and its reading are back, and stay.
+    const undone = JSON.parse(JSON.stringify(emptied))
+    undone.bodyweight = JSON.parse(JSON.stringify(start.bodyweight))
+    stampDeletions(emptied, undone, 2500)
+    expect(undone.deleted.bodyweight).toEqual({ '2026-12-06': -2500, '2026-12-06#old': -2500 })
+    expect(readingsOf(mergeStates(undone, guest).bodyweight[0]).map(r => r.id)).toEqual(['old', 'mine'])
+  })
+
   it('localExtras leaves out what the profile removed after the device last touched it', () => {
     // Deleted on another device, then this one signs out and back in with its older copy: the
     // merge drops the workout again, so the sign-in must not ask to add it.
