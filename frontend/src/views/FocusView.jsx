@@ -353,7 +353,9 @@ export default function FocusView({
       <div data-testid="focus-set" data-tour="set" className={'focus-set' + (set.done ? ' complete' : '') + (locked ? ' locked' : '')}>
         {isSideSet(set) ? <div className="focus-sides">{sideFields('L')}{sideFields('R')}</div> : <>
           {mode === 'cardio' ? <>
-            {Number(entry.target?.cal) > 0 || byCalories(S, entry.id) || hasCal(set)
+            {/* A calorie row stays on its count while the field is cleared and retyped: with no
+                minutes, speed or distance left on it, only the count could have been its metric. */}
+            {Number(entry.target?.cal) > 0 || byCalories(S, entry.id) || hasCal(set) || (set.min == null && set.speed == null && set.km == null)
               ? <Stepper label={t('Calories')} value={set.cal || 0} step={1} decimal={false} disabled={readOnly}
                 onChange={value => onField(setIdx, 'cal', clampCal(value))} />
               : <>

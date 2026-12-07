@@ -78,5 +78,12 @@ describe('cardio by distance (#887)', () => {
     // A minutes row in the same exercise keeps its minutes and speed.
     expect(cellValue(1, 'Duration (min)')).toBe('20')
     expect(cellValue(1, 'Speed (km/h)')).toBe('8')
+    // Both metrics are labelled, not just the exercise-wide preference.
+    expect(container.querySelector('.sethead').textContent).toContain('Calories / Duration (min)')
+    expect(container.querySelector('.sethead').textContent).toContain('Speed (km/h)')
+    // Clearing the count keeps the calorie input, so a count can be retyped.
+    type(0, '')
+    expect(useStore.getState().S.active.entries[0].sets[0].cal).toBeUndefined()
+    expect(cellValue(0, 'Calories')).toBe('')
   })
 })

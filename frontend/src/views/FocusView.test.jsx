@@ -234,4 +234,18 @@ describe('Focus view cardio speed', () => {
     act(() => container.querySelector('button[aria-label="Increase speed"]').click())
     expect(stored()).toBe(8.5)
   })
+
+  it('keeps the calorie input while its count is cleared (#1847)', () => {
+    // A freestyle calorie row from MCP: the count is the only sign of its metric.
+    mount({ id: BIKE, target: { mode: 'cardio' }, sets: [{ cal: 21, done: false }] })
+    const calCell = () => [...container.querySelectorAll('.stp-w')].find(x => x.querySelector('.stp-l')?.textContent === 'Calories')
+    expect(calCell()).toBeTruthy()
+    const input = calCell().querySelector('input')
+    act(() => {
+      Object.getOwnPropertyDescriptor(input.constructor.prototype, 'value').set.call(input, '')
+      input.dispatchEvent(new Event('input', { bubbles: true }))
+    })
+    expect(useStore.getState().S.active.entries[0].sets[0].cal).toBeUndefined()
+    expect(calCell()).toBeTruthy()
+  })
 })

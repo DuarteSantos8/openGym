@@ -82,11 +82,13 @@ function slotOf(S, ex, base, unit, speedUnit, at, problems, routine = null) {
   const slot = base && base.id === hit.id ? { ...base } : { id: hit.id, ...pickedExerciseConfig(hit.id, timed ? 'time' : undefined, S) }
   // A machine the catalogue files outside the cardio body part (the ski erg) becomes a cardio
   // slot when it is planned in calories.
-  if (ex?.calories != null && !cardio) { slot.mode = 'cardio'; delete slot.reps; delete slot.repsMin }
+  // A calorie target always makes the slot cardio, whatever mode it was in before (#1847).
+  if (ex?.calories != null) { slot.mode = 'cardio'; delete slot.reps; delete slot.repsMin; delete slot.sec }
   if (timed && slot.mode !== 'time') { slot.mode = 'time'; delete slot.reps; delete slot.repsMin }
   if (ex?.reps != null && slot.mode === 'time') { slot.mode = 'reps'; delete slot.sec }
   // Reps on a calorie station takes it back off the monitor (#1847): a ski erg can be either.
-  if (ex?.reps != null && slot.mode === 'cardio') { slot.mode = 'reps'; delete slot.cal }
+  // A plan-sheet calorie target may carry no mode at all, so cal is the only sign it was one.
+  if (ex?.reps != null && (slot.mode === 'cardio' || (slot.mode == null && Number(slot.cal) > 0))) { slot.mode = 'reps'; delete slot.cal }
   const check = (k, v, lo, hi) => {
     if (v == null) return undefined
     const n = num(v)

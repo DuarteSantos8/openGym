@@ -487,8 +487,14 @@ function ExerciseBlock({ entryIdx, compact, listed, dense, editing, onToggle, on
   // session being corrected shows whatever each row was logged as, so an MCP calorie row keeps its
   // count, and editing one metric never discards the other.
   const planCal = cardio && Number(entry.target?.cal) > 0
-  const editCal = editing && cardio && entry.sets.some(s => !isWarmupRow(s) && hasCal(s))
-  const byCal = planCal || (cardio && (byCalories(S, entry.id) || editCal))
+  // A row's metric when correcting or repeating a mixed entry: a calorie row (or one with no
+  // minutes/speed/distance left) is the count; a row with those keeps them. A calorie field being
+  // cleared to retype it must not turn that row back into a time row.
+  const workRows = entry.sets.filter(s => !isWarmupRow(s))
+  const rowCal = s => hasCal(s) || (s.min == null && s.speed == null && s.km == null)
+  const mixedCal = cardio && workRows.some(rowCal) && workRows.some(s => !rowCal(s))
+  const editCal = editing && cardio && workRows.some(hasCal)
+  const byCal = planCal || (cardio && (byCalories(S, entry.id) || editCal || mixedCal))
   const calCapable = cardio && calFits(ex)
   const calCol = { f: 'cal', step: 1, dec: false, opt: true, hd: t('Calories'), store: clampCal }
   const minCol = { f: 'min', step: 1, dec: false, hd: t('Duration (min)') }
@@ -513,10 +519,10 @@ function ExerciseBlock({ entryIdx, compact, listed, dense, editing, onToggle, on
     : byDist ? distCol
       : cardio ? speedCol
         : timed || distance ? loadCol : repCol
-  // A corrected session's rows keep their own metric: a calorie row opens on its count, a minutes
-  // row on its minutes (and distance/speed), whatever the exercise's preference says.
-  const rowCols = s => !(editing && cardio) ? [col1, col2]
-    : hasCal(s) ? [calCol, null]
+  // A corrected or repeated session's rows keep their own metric: a calorie row opens on its count,
+  // a minutes row on its minutes (and distance/speed), whatever the exercise's preference says.
+  const rowCols = s => !(cardio && (editing || mixedCal)) ? [col1, col2]
+    : rowCal(s) ? [calCol, null]
       : [minCol, Number(s.km) > 0 ? distCol : speedCol]
   // Speed → distance → calories, for the machines whose monitors count them. A planned calorie
   // station keeps the plan's mode: edit the plan to log it another way.
@@ -1076,11 +1082,11 @@ function ExerciseBlock({ entryIdx, compact, listed, dense, editing, onToggle, on
     <div className="card" style={{ marginTop: 12, marginBottom: 0 }}>
       {/* the header carries the same eff3/timed sizing as the rows, or the labels drift off their
           columns; over L/R rows it also has to skip the side badge that sits in front of the weight cell */}
-      <div className={'sethead' + (col3 ? ' eff3' : '') + (timed ? ' timed' : '') + (perSide ? ' per-side' : '') + (wc.steppers ? '' : ' plain')}><span className="n-sp" /><span className="w-sp">{cardio && byCal && !planCal && !editing
+      <div className={'sethead' + (col3 ? ' eff3' : '') + (timed ? ' timed' : '') + (perSide ? ' per-side' : '') + (wc.steppers ? '' : ' plain')}><span className="n-sp" /><span className="w-sp">{cardio && byCal && !planCal && !editing && !mixedCal
         ? <button type="button" className="hd-swap" onClick={switchCardioBy} aria-label={cardioSwapText()} title={cardioSwapText()}>{col1.hd}<Icon name="swap" /></button>
-        : col1.hd}</span>{col2 && <span className={col2.dec ? 'r-sp dec' : 'r-sp'}>{cardio && !editing
+        : mixedCal ? `${t('Calories')} / ${t('Duration (min)')}` : col1.hd}</span>{(col2 || mixedCal) && <span className={mixedCal ? 'r-sp dec' : col2.dec ? 'r-sp dec' : 'r-sp'}>{cardio && !editing && !mixedCal
         ? <button type="button" className="hd-swap" onClick={switchCardioBy} aria-label={cardioSwapText()} title={cardioSwapText()}>{col2.hd}<Icon name="swap" /></button>
-        : col2.hd}</span>}{col3 && <span className={col3.eff ? 'eff-sp' : 'r-sp inc-sp'}>{col3.hd}</span>}{timed && <span className="ck-sp" />}<span className="ck-sp" /></div>
+        : mixedCal ? speedCol.hd : col2.hd}</span>}{col3 && <span className={col3.eff ? 'eff-sp' : 'r-sp inc-sp'}>{col3.hd}</span>}{timed && <span className="ck-sp" />}<span className="ck-sp" /></div>
       <span id={optsId} className="vh">{t('Options: copy, remove')}</span>
       {entry.sets.map((s, i) => {
         const warm = isWarmupRow(s)

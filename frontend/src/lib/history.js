@@ -760,8 +760,11 @@ function buildWorkSets(S, cfg, options = {}) {
       const prev = prevAt(i)
       // A calorie target (#1847) is what the monitor must show, so the rows carry the plan's own
       // count and no invented duration or speed; the damper/grade still comes from last time.
-      // Freestyle reproduces the count that was logged, not the plan's (preferLast).
-      const cal = preferLast && hasCal(prev) ? Number(prev.cal) : hasCal(cfg) ? Number(cfg.cal) : null
+      // Freestyle reproduces what was logged row by row: a calorie row keeps its count, a minutes
+      // row keeps its minutes even when the same exercise's last row was a calorie one.
+      const cal = preferLast && prev && Number(prev.min) > 0 ? null
+        : preferLast && hasCal(prev) ? Number(prev.cal)
+          : hasCal(cfg) ? Number(cfg.cal) : null
       if (cal != null) {
         sets.push({ cal, ...inclineFrom(hasIncline(prev) ? prev : cfg), ...levelFrom(hasLevel(prev) ? prev : cfg), done: false })
         continue

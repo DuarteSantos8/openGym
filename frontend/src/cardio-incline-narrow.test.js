@@ -25,7 +25,7 @@ describe('the incline column on a narrow phone', () => {
 describe('the speed column of a cardio row with the incline', () => {
   it('is marked decimal on the row and the header, and gets the wider number width', () => {
     expect(jsx).toContain("cell(s, i, r2, r2.dec ? 'r dec' : 'r')")
-    expect(jsx).toContain("className={col2.dec ? 'r-sp dec' : 'r-sp'}")
+    expect(jsx).toContain("className={mixedCal ? 'r-sp dec' : col2.dec ? 'r-sp dec' : 'r-sp'}")
     expect(css).toMatch(/\.setrow\.eff3 \.stp\.r\.dec,\.sethead\.eff3 \.r-sp\.dec\{--num:calc\(36px \* var\(--num-k\)\)\}/)
   })
 })

@@ -689,6 +689,15 @@ describe('buildSets', () => {
       .toEqual([{ min: 20, speed: 8, done: false }])
   })
 
+  it('repeats a mixed workout row by row: minutes stay minutes, calories stay calories (#1847)', () => {
+    const S = { exWeights: {}, workouts: [{ d: '2026-01-01', entries: [{ id: '2138', target: { mode: 'cardio' }, sets: [
+      { min: 10, speed: 8, done: true }, { cal: 20, done: true },
+    ] }] }] }
+    // routineFromSession copies the last row, so the target says cal: 20; the first row is still time.
+    expect(buildSets(S, { id: '2138', sets: 2, mode: 'cardio', cal: 20 }, { preferLast: true }))
+      .toEqual([{ min: 10, speed: 8, done: false }, { cal: 20, done: false }])
+  })
+
   it('carries last time\'s numbers forward within the same mode', () => {
     const S = { exWeights: {}, workouts: [{ d: '2026-01-01', entries: [{ id: LIFT, target: { mode: 'time' }, sets: [{ sec: 70, w: 10, done: true }] }] }] }
     expect(buildSets(S, { id: LIFT, mode: 'time', sets: 2, sec: 45, weight: 0 }))
