@@ -6030,6 +6030,9 @@ export default {
   "Yours. Settings, Look & Home, App icon.": "مال توست. تنظیمات، ظاهر و خانه، نماد برنامه.",
   "openGym has a little sister. Food, supplements and body weight, on your own server like openGym, no ads, nobody reading along. It is in private beta, and you are early.": "openGym یک خواهر کوچک دارد. غذا، مکمل‌ها و وزن بدن، روی سرور خودت مثل openGym، بدون تبلیغ و بدون اینکه کسی سرک بکشد. در بتای خصوصی است و تو زود آمده‌ای.",
   // --- Friends and ranks (views/Social.jsx, lib/social-api.js) ---
+  "Your ranks": "رتبه‌های تو",
+  "New tier!": "سطح جدید!",
+  "See all ranks": "دیدن همه رتبه‌ها",
   "Feed": "فید",
   "Nothing from your friends in the last 30 days. Their workouts show up here when they share them with you.": "در ۳۰ روز گذشته چیزی از دوستانت نیست. تمرین‌هایشان وقتی با تو به اشتراک بگذارند اینجا نمایش داده می‌شود.",
   "Accept": "پذیرفتن",

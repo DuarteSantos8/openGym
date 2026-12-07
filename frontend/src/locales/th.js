@@ -6075,6 +6075,9 @@ export default {
   "Yours. Settings, Look & Home, App icon.": "เป็นของคุณแล้ว ตั้งค่า, หน้าตาและหน้าหลัก, ไอคอนแอป",
   "openGym has a little sister. Food, supplements and body weight, on your own server like openGym, no ads, nobody reading along. It is in private beta, and you are early.": "openGym มีน้องสาวแล้ว อาหาร อาหารเสริม และน้ำหนักตัว บนเซิร์ฟเวอร์ของคุณเองเหมือน openGym ไม่มีโฆษณา ไม่มีใครแอบดู ตอนนี้อยู่ในเบต้าแบบปิด และคุณมาก่อนใคร",
   // --- Friends and ranks (views/Social.jsx, lib/social-api.js) ---
+  "Your ranks": "แรงก์ของคุณ",
+  "New tier!": "ระดับใหม่!",
+  "See all ranks": "ดูแรงก์ทั้งหมด",
   "Feed": "ฟีด",
   "Nothing from your friends in the last 30 days. Their workouts show up here when they share them with you.": "ไม่มีอะไรจากเพื่อนใน 30 วันที่ผ่านมา การฝึกของเพื่อนจะแสดงที่นี่เมื่อเขาแชร์กับคุณ",
   "Accept": "ยอมรับ",

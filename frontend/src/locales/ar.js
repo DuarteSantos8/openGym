@@ -6119,6 +6119,9 @@ export default {
   "Yours. Settings, Look & Home, App icon.": "إنها لك. الإعدادات، المظهر والرئيسية، أيقونة التطبيق.",
   "openGym has a little sister. Food, supplements and body weight, on your own server like openGym, no ads, nobody reading along. It is in private beta, and you are early.": "لـ openGym أخت صغيرة. الطعام والمكملات ووزن الجسم، على خادمك الخاص مثل openGym، بلا إعلانات ولا أحد يتطفّل. إنها في نسخة تجريبية خاصة، وأنت من الأوائل.",
   // --- Friends and ranks (views/Social.jsx, lib/social-api.js) ---
+  "Your ranks": "رتبك",
+  "New tier!": "رتبة جديدة!",
+  "See all ranks": "عرض كل الرتب",
   "Feed": "الموجز",
   "Nothing from your friends in the last 30 days. Their workouts show up here when they share them with you.": "لا شيء من أصدقائك في آخر 30 يومًا. تظهر تمارينهم هنا عندما يشاركونها معك.",
   "Accept": "قبول",

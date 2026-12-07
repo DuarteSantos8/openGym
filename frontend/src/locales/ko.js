@@ -6064,6 +6064,9 @@ export default {
   "Yours. Settings, Look & Home, App icon.": "당신의 것이에요. 설정, 화면과 홈, 앱 아이콘.",
   "openGym has a little sister. Food, supplements and body weight, on your own server like openGym, no ads, nobody reading along. It is in private beta, and you are early.": "openGym에 여동생이 생겼어요. 식단, 보충제, 체중을 openGym처럼 내 서버에서, 광고도 엿보는 사람도 없이. 지금은 비공개 베타이고, 당신은 남들보다 빨라요.",
   // --- Friends and ranks (views/Social.jsx, lib/social-api.js) ---
+  "Your ranks": "내 랭크",
+  "New tier!": "새 등급!",
+  "See all ranks": "모든 랭크 보기",
   "Feed": "피드",
   "Nothing from your friends in the last 30 days. Their workouts show up here when they share them with you.": "최근 30일 동안 친구 소식이 없어요. 친구가 공유하면 운동이 여기에 보여요.",
   "Accept": "수락",

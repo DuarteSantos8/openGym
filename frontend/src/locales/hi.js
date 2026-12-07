@@ -6064,6 +6064,9 @@ export default {
   "Yours. Settings, Look & Home, App icon.": "यह आपका है। सेटिंग्स, दिखावट और होम, ऐप आइकन।",
   "openGym has a little sister. Food, supplements and body weight, on your own server like openGym, no ads, nobody reading along. It is in private beta, and you are early.": "openGym की एक छोटी बहन है। खाना, सप्लीमेंट और शरीर का वज़न, openGym की तरह आपके अपने सर्वर पर, बिना विज्ञापन और बिना किसी के झाँके। यह प्राइवेट बीटा में है, और आप जल्दी आए हैं।",
   // --- Friends and ranks (views/Social.jsx, lib/social-api.js) ---
+  "Your ranks": "आपकी रैंक",
+  "New tier!": "नया स्तर!",
+  "See all ranks": "सभी रैंक देखें",
   "Feed": "फ़ीड",
   "Nothing from your friends in the last 30 days. Their workouts show up here when they share them with you.": "पिछले 30 दिनों में दोस्तों की ओर से कुछ नहीं। जब वे साझा करेंगे, उनके वर्कआउट यहां दिखेंगे।",
   "Accept": "स्वीकार करें",

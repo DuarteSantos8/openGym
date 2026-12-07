@@ -6057,6 +6057,9 @@ export default {
   "Yours. Settings, Look & Home, App icon.": "歸你了。設定、外觀與首頁、App 圖示。",
   "openGym has a little sister. Food, supplements and body weight, on your own server like openGym, no ads, nobody reading along. It is in private beta, and you are early.": "openGym 有了一個妹妹。飲食、補充品和體重，像 openGym 一樣放在你自己的伺服器上，沒有廣告，也沒人偷看。目前是私人測試版，你來得很早。",
   // --- Friends and ranks (views/Social.jsx, lib/social-api.js) ---
+  "Your ranks": "你的段位",
+  "New tier!": "段位提升！",
+  "See all ranks": "查看全部段位",
   "Feed": "動態",
   "Nothing from your friends in the last 30 days. Their workouts show up here when they share them with you.": "過去 30 天好友沒有動態。好友與你分享訓練後會顯示在這裡。",
   "Accept": "接受",
