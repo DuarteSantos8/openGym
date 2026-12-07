@@ -25,6 +25,13 @@ describe('the Garmin snapshot', () => {
     expect(JSON.parse(readFileSync(file, 'utf8'))).toEqual(JSON.parse(JSON.stringify(out)))
   })
 
+  it('leaves the session note at home: the Garmin watch shows none (#1729)', () => {
+    const snap = wearSnap()
+    snap.active.note = 'Felt strong. '.repeat(40)
+    const out = garminSnapshot(snap)
+    expect(out.active).not.toHaveProperty('note')
+  })
+
   it('keeps the same fields as the other watches, with where each exercise sits', () => {
     const out = garminSnapshot(wearSnap())
     expect(out.active.id).toBe('w-1')
