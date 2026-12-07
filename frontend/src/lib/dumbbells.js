@@ -127,7 +127,7 @@ export function entryAs(entry, to) {
   if (Array.isArray(target.backoffWeights)) target.backoffWeights = target.backoffWeights.map(w => tidy((Number(w) || 0) * f))
   // A wave's training max (progression.js wavePrescription) is a load like the rest. Its `base`
   // is the number typed on the routine, which a meaning switch leaves as typed, so it stays.
-  if (target.waveAt && Number(target.waveAt.tm) > 0) target.waveAt = { ...target.waveAt, tm: tidy(target.waveAt.tm * f) }
+  if (target.waveAt && Number(target.waveAt.tm) > 0) target.waveAt = { ...target.waveAt, tm: tidy(target.waveAt.tm * f), ...(Number(target.waveAt.load) > 0 ? { load: tidy(target.waveAt.load * f) } : {}) }
   const out = { ...entry, target, sets: (entry.sets || []).map(s => scaleRow(s, f)) }
   if (Number(entry.topW) > 0) out.topW = tidy(entry.topW * f)
   return out

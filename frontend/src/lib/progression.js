@@ -356,6 +356,8 @@ export function readSession(entry, fallback) {
   return {
     mode, target, goal, reps, ...effort,
     weight: loadOf(entry, sets),
+    // A wave grades its closing set by that set's own load (wavePrescription), not the heaviest.
+    ...(target.waveAt && sets.length ? { lastW: Number(sets[sets.length - 1].w) || 0 } : {}),
     count: reps.length,                                   // the dimension bodyweight work grows (#33)
     low: reps.length ? Math.min(...reps) : 0,
     amrap: reps.length ? reps[reps.length - 1] : 0,       // Greyskull's final set
@@ -774,7 +776,7 @@ function policyPrescription(S, cfg, routine) {
     if (out) return out
   }
   if (policy === 'wave' && mode === 'reps') {
-    const out = wavePrescription(S, cfg, { policy, inc, unit, owned, assisted })
+    const out = wavePrescription(S, cfg, { policy, inc, unit, owned, assisted, rid: routine?.id })
     if (out) return out
   }
   if (!last) {
@@ -1166,7 +1168,7 @@ function undulatingPrescription(S, cfg, { policy, inc, unit, owned, assisted }) 
   return { policy, kind, dup: day, weight, reps, why }
 }
 
-function wavePrescription(S, cfg, { policy, inc, unit, owned, assisted }) {
+function wavePrescription(S, cfg, { policy, inc, unit, owned, assisted, rid }) {
   if (assisted) return null
   const all = sessionsFor(S, cfg.id, cfg, null).filter(s => s.mode === 'reps')
   const weeks = waveWeeksOf(cfg)
@@ -1176,7 +1178,11 @@ function wavePrescription(S, cfg, { policy, inc, unit, owned, assisted }) {
   // the same lift at another training max keeps its own wave instead of resetting this one.
   const ofWave = e => waveStampOf(e) && (e.target.waveAt.base ?? null) === base
   const mine = sessionsIn(S, cfg.id, cfg, null, ofWave).filter(s => s.mode === 'reps' && waveStampOf(s))
-  const stamped = mine.at(-1)
+  // This routine's own latest wave, when it has one: a training max typed anew (100, then 90,
+  // then 100 again) starts over instead of resuming an older wave at the same number.
+  const own = rid ? sessionsIn(S, cfg.id, cfg, rid, e => !!waveStampOf(e)).filter(s => waveStampOf(s)).at(-1) : null
+  const restarted = own && (own.target.waveAt.base ?? null) !== base
+  const stamped = restarted ? null : mine.at(-1)
   const prev = stamped ? stamped.target.waveAt : null
   // Every set on the load grid, never under the bar (history.js barFloor); owned bells or a
   // machine's stack land on the nearest weight there is.
@@ -1198,10 +1204,13 @@ function wavePrescription(S, cfg, { policy, inc, unit, owned, assisted }) {
       const k = weeks[closing].reps.length - 1
       const decide = [...mine].reverse().find(s => s.target.waveAt.week === closing && s.target.waveAt.tm === tm)
       const goal = decide && Array.isArray(decide.target.rowReps) ? decide.target.rowReps.at(-1) : null
-      // Its reps, at its load: a closing set taken lighter is not the wave done.
-      const load = at((tm * weeks[closing].pct.at(-1)) / 100)
+      // Its reps, at its load: a closing set taken lighter is not the wave done. The load is the
+      // one the session was built with (a layoff cap included); an older stamp without it falls
+      // back to the percentage of today's grid.
+      const load = Number(decide?.target?.waveAt?.load) > 0 ? Number(decide.target.waveAt.load) : at((tm * weeks[closing].pct.at(-1)) / 100)
+      const lifted = decide && (decide.lastW ?? decide.weight)
       const made = decide && goal > 0 && Array.isArray(decide.reps) && decide.reps.length > k && decide.reps.at(-1) >= goal
-        && decide.weight >= load - 0.05
+        && lifted >= load - 0.05
       if (made) {
         // Only float noise is trimmed: a max halved by a dumbbell switch keeps its own digits,
         // and the sets are snapped to the grid on their own.

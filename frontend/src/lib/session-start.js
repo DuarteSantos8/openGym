@@ -199,7 +199,8 @@ function planEntry(stored, cfg, routine, { noProg = false, day } = {}) {
   else delete target.dup
   // The wave's week and training max (progression.js wavePrescription), read back the same way.
   // Its own key: `target.wave` is the routine's wave settings, copied with the rest of the plan.
-  if (plan.waveAt) target.waveAt = plan.waveAt
+  // The closing set's load as built (after a layoff cap), so the wave grades it by what it asked.
+  if (plan.waveAt) target.waveAt = Array.isArray(plan.rowWeights) && plan.rowWeights.length ? { ...plan.waveAt, load: plan.rowWeights.at(-1) } : plan.waveAt
   else delete target.waveAt
   // Shorter rests (density): the rest this session runs on, which the next one steps down from.
   // "No timer" on the exercise stays no timer.
