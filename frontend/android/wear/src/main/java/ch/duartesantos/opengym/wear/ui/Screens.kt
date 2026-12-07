@@ -870,8 +870,9 @@ fun DonePanel(s: ch.duartesantos.opengym.wear.SessionState) {
             Glyph(if (left && !atEnd) G.NEXT else G.CHECK, if (left && !atEnd) Og.Label2 else a.on, 20.dp)
         }
         Spacer(Modifier.height(6.dp))
-        Text(stringResource(if (left && !atEnd) R.string.skipped_waiting else R.string.all_sets_done), fontSize = 14.sp,
-            textAlign = TextAlign.Center, color = if (atEnd) Og.Text else Og.Label2, fontWeight = if (atEnd) FontWeight.SemiBold else FontWeight.Normal)
+        Text(stringResource(if (left && !atEnd) R.string.skipped_waiting else R.string.all_sets_done), fontSize = 16.sp,
+            // White and medium, not 14 sp grey (#1638); Always On dims it like the rest of the screen.
+            textAlign = TextAlign.Center, color = Og.Text.copy(alpha = if (LocalAmbient.current) 0.8f else 1f), fontWeight = FontWeight.Medium)
         Spacer(Modifier.height(8.dp))
         if (atEnd) {
             PrimaryButton(stringResource(R.string.finish_workout), Modifier.fillMaxWidth(), icon = G.FLAG) { WearStore.page.value = Page.OVERVIEW }

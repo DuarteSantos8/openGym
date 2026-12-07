@@ -1166,6 +1166,11 @@ object WearStore {
                     commit(_state.value.copy(workout = w.copy(entries = w.entries.map { e -> e.copy(sets = e.sets.map { if (it.warmup) it else it.copy(done = true) }) })))
                 }
             }
+            // done: an exercise with nothing left, its panel (#1638).
+            "done" -> _state.value.workout?.let { w ->
+                commit(_state.value.copy(workout = w.copy(entries = w.entries.mapIndexed { i, e -> if (i == 0) e.copy(sets = e.sets.map { it.copy(done = true) }) else e }), entryIndex = 0))
+                page.value = Page.SET
+            }
             "media" -> page.value = Page.MEDIA
             "fix" -> { completeSet(); stopRest(); fixLast() }
             "hold" -> { _state.value.workout?.entries?.indexOfFirst { it.isTimed }?.takeIf { it >= 0 }?.let { jump(it) }; startHold(auto = true) }
