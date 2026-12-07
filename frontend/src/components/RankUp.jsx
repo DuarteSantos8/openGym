@@ -2,12 +2,11 @@
 // muscle this workout trained, with a bar that fills toward the next tier, from where it stood
 // before the workout to where it stands now. A new tier is called out. Only with Friends and
 // ranks on (lib/social-api.js socialTab); worked out on the device (lib/rank-change.js).
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { t, exerciseNameFor } from '../lib/i18n.js'
 import { exOr } from '../lib/exercises.js'
 import { MUSCLE_NAME } from '../lib/muscles.js'
-import { rankChange } from '../lib/rank-change.js'
-import { tierName, tierColor, tierProgress, LIFT_EX } from '../lib/social-api.js'
+import { tierName, tierColor, tierProgress } from '../lib/social-api.js'
 import Icon from './Icon.jsx'
 import './RankUp.css'
 
@@ -54,14 +53,20 @@ function RankBar({ title, row, big, delay = 0 }) {
 }
 
 export default function RankUp({ S, w, onAll }) {
-  const c = useMemo(() => rankChange(S, w), [S, w])
-  if (!c.overall && !c.needsWeighIn) return null
+  // The rank engine carries a standard for every exercise: loaded only for this card.
+  const [c, setC] = useState(null)
+  useEffect(() => {
+    let live = true
+    import('../lib/rank-change.js').then(m => { if (live) setC(m.rankChange(S, w)) }, () => {})
+    return () => { live = false }
+  }, [S, w])
+  if (!c || (!c.overall && !c.needsWeighIn)) return null
   if (!c.overall) return <div className="rku card"><p className="small dim"><Icon name="scale" /> {t('Log a weigh-in to get ranked. Ranks read each lift against what you weighed that day.')}</p></div>
   let i = 0
   return <div className="rku card">
     <h4 className="sec">{t('Your ranks')}</h4>
     <RankBar big title={t('Overall')} row={c.overall} delay={0} />
-    {c.lifts.map(r => <RankBar key={r.key} title={exerciseNameFor(exOr(LIFT_EX[r.key]))} row={r} delay={++i * 120} />)}
+    {c.lifts.map(r => <RankBar key={r.key} title={r.name || exerciseNameFor(exOr(r.key))} row={r} delay={++i * 120} />)}
     {c.muscles.map(r => <RankBar key={r.key} title={t(MUSCLE_NAME[r.key] || r.key)} row={r} delay={++i * 120} />)}
     {onAll && <button type="button" className="btn plain sm rku-all" onClick={onAll}>{t('See all ranks')}</button>}
   </div>

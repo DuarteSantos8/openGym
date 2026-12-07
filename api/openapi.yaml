@@ -2958,7 +2958,7 @@ paths:
       operationId: socialRanks
       summary: 'Your strength ranks'
       description: >-
-        Per lift, per muscle and overall: a score from 1 to 1000 and a tier from Iron to Legend, from your best qualifying set against your body weight that day. With every number behind them, and `missing`: the muscles of the overall board with no rank yet.
+        Per exercise, per muscle and overall: a score from 1 to 1000 and a tier from Iron to Legend, from your best qualifying set against the published standard of that exercise (docs/SOCIAL.md) for your sex, age and body weight that day. Each entry of `lifts` is keyed by its exercise id (`lift`, `exId`) and says its standard (`std`), how sure it is (`conf`: s sourced, d derived, e estimated, g guessed) and what it measured (`mode`: load, body, hold or pace). With every number behind them, and `missing`: the muscles of the overall board with no rank yet.
       responses:
         '200':
           description: Done.
@@ -3023,7 +3023,7 @@ paths:
       operationId: socialLeaderboard
       summary: 'You and your friends, ranked'
       description: >-
-        One row for you and one per friend who shares ranks with you: overall, per lift and per muscle scores, `fresh` (a weigh-in within `freshDays`), and sessions this week where they share workouts. The app sorts it by the board picked.
+        One row for you and one per friend who shares ranks with you: overall, per exercise (keyed by exercise id; `names` carries the names of their own exercises) and per muscle scores, `fresh` (a weigh-in within `freshDays`), and sessions this week where they share workouts. The app sorts it by the board picked.
       responses:
         '200':
           description: Done.
