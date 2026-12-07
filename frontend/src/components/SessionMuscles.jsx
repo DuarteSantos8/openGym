@@ -30,10 +30,9 @@ export function SessionMapButton({ entries, body }) {
   </button>
 }
 
-// A secondary muscle counts as part of a set (bench is 0.4 of a set for the shoulders), which is
-// right for the bar but reads odd as "1/11.2". The numbers say whole sets; a little that would
-// round to nothing says "<1", so a muscle on the list never reads as 0 planned.
-const sets = v => (v > 0 && v < 0.5 ? '<1' : fmtNum(Math.round(v)))
+// Keep exact halves visible so one completed side never reads as a whole set. Otherwise keep
+// rounding the secondary-muscle fractions as before (and never show a positive share as zero).
+const sets = v => (v > 0 && v < 0.5 ? '<1' : fmtNum(Number.isInteger(v * 2) ? v : Math.round(v)))
 const ROWS = 6
 
 // The sheet reads the live session itself, so a set ticked behind it (the watch, another tab)
