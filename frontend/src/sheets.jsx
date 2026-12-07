@@ -2323,7 +2323,7 @@ function commitActiveSwap(index, ex, cfg) {
       }
     }
   }
-  const logged = (current.sets || []).some(set => set.done === true)
+  const logged = (current.sets || []).some(hasCompletedWork)
   if (!logged) { apply(); return }
 
   if (current.sg) {
