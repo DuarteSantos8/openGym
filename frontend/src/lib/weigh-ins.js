@@ -225,6 +225,37 @@ export function addWeighIn(S, { d, at = null, w, t = Date.now(), id = null, src 
 }
 
 /**
+ * Puts reading `r` on day `d` of S.bodyweight (mutated), by its id alone: a reading the day does
+ * not hold is added, one it holds is replaced only by a later edit of it. Unlike addWeighIn, a
+ * reading at the same time of day under another id is left as it is. This is how a guest copy's
+ * readings are taken into an account (lib/sync-merge.js adoptWeighIns). Returns whether the day
+ * changed.
+ */
+export function putReading(S, d, r, mode = dailyModeOf(S)) {
+  const x = cleanReading(r)
+  if (!x || !/^\d{4}-\d{2}-\d{2}$/.test(String(d || ''))) return false
+  x.t = num(x.t)
+  if (!Array.isArray(S.bodyweight)) S.bodyweight = []
+  let day = S.bodyweight.find(b => b && b.d === d)
+  if (!day) {
+    day = { d, w: x.w, t: x.t, ins: [x] }
+    S.bodyweight.push(day)
+  } else {
+    toReadings(day, mode)
+    const i = day.ins.findIndex(y => y && String(y.id) === x.id)
+    const cur = i >= 0 ? cleanReading(day.ins[i]) : null
+    if (cur && !(x.t > num(cur.t))) return false
+    // The same reading under a later stamp is no change.
+    if (cur && cur.w === x.w && cur.at === x.at && cur.src === x.src && cur.sid === x.sid) return false
+    if (i >= 0) day.ins[i] = x; else day.ins.push(x)
+    day.t = Math.max(num(day.t), x.t)
+  }
+  settleDay(day, mode, OWN)
+  sortDays(S)
+  return true
+}
+
+/**
  * Removes one reading (S mutated). The last reading of a day takes the whole day with it, which
  * the store records as a removed day (stampDeletions). Returns what Undo needs to put it back:
  * { d, reading, day } (`day` the whole day when it went), or null.
