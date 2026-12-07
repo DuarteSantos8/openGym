@@ -194,4 +194,30 @@ export const ADAPT_SCHEMA = {
   required: ['coach_contract']
 };
 
-export const SCHEMAS = { review: REVIEW_SCHEMA, create: CREATE_SCHEMA, refine: CREATE_SCHEMA, debrief: DEBRIEF_SCHEMA, ask: ASK_SCHEMA, adapt: ADAPT_SCHEMA };
+const VOICE_EX_SCHEMA = {
+  type: 'object',
+  properties: {
+    id: STR,
+    cue: STR,
+    hit: STRINGS,
+    beat: STRINGS,
+    short: STRINGS,
+    hard: STRINGS,
+    last: STRINGS
+  },
+  required: ['id']
+};
+
+export const VOICE_SCHEMA = {
+  type: 'object',
+  properties: {
+    coach_contract: INT,
+    opener: STRINGS,
+    exercises: { type: 'array', maxItems: 20, items: VOICE_EX_SCHEMA },
+    record: STRINGS,
+    closer: STRINGS
+  },
+  required: ['coach_contract', 'exercises']
+};
+
+export const SCHEMAS = { review: REVIEW_SCHEMA, create: CREATE_SCHEMA, refine: CREATE_SCHEMA, debrief: DEBRIEF_SCHEMA, ask: ASK_SCHEMA, adapt: ADAPT_SCHEMA, voice: VOICE_SCHEMA };

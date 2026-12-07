@@ -169,6 +169,27 @@ const _requestAdapt = async ({ entry, reason, text } = {}) => {
   return DEMO ? (await demo()).demoAdapt(st, body) : LOCAL() ? (await local()).localAdapt(st, body) : api('/api/coach/adapt', { method: 'POST', body: JSON.stringify({ ...body, lang: getLang() }) })
 }
 export const requestAdapt = (...a) => asked(_requestAdapt)(...a).then(track)
+
+const _requestVoiceCoach = async ({ routineId = null, voiceStyle = null, silent = false } = {}) => {
+  const st = S()
+  const lang = getLang()
+  return DEMO
+    ? (await demo()).demoVoice(st, { routineId, voiceStyle })
+    : LOCAL()
+      ? (await local()).localVoice(st, { routineId, voiceStyle, silent })
+      : api('/api/coach/voice', { method: 'POST', body: JSON.stringify({ routineId, voiceStyle, lang }) })
+}
+
+/** Generate personalized Trainer Mode voice lines for one routine (`voice` job). */
+export async function requestVoiceCoach({ routineId = null, voiceStyle = null, silent = false } = {}) {
+  if (!silent) return asked(_requestVoiceCoach)({ routineId, voiceStyle, silent: false }).then(track)
+  if (!DEMO) {
+    const { consentTarget, hasAiConsent } = await import('./coach-consent.js')
+    const target = consentTarget(await disclosure(), coachVia())
+    if (target && !target.local && !(await hasAiConsent(target))) return null
+  }
+  return _requestVoiceCoach({ routineId, voiceStyle, silent: true })
+}
 // An automatic review, if one is due (lib/coach-schedule.js asks while the app is open). Only a
 // phone with its own key runs them here; a server runs its own on its tick. The data-sharing
 // question was asked when they were switched on, and nobody is there to ask it now: a "yes"

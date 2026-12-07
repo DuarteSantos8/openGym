@@ -161,6 +161,21 @@ export function coachRoutes({ json, readBody, readSession, requireAdmin }) {
       } catch (e) { failEnqueue(res, e); }
     },
 
+    // Personalized spoken trainer lines for one routine (`voice` job).
+    'POST /api/coach/voice': async (req, res) => {
+      const user = guard(req, res); if (!user) return;
+      const body = await readBody(req);
+      try {
+        const job = jobs.enqueue(user.id, {
+          kind: 'voice',
+          lang: body.lang,
+          routineId: typeof body.routineId === 'string' ? body.routineId.slice(0, 64) : null,
+          voiceStyle: typeof body.voiceStyle === 'string' ? body.voiceStyle.slice(0, 16) : null
+        });
+        json(res, 202, { job });
+      } catch (e) { failEnqueue(res, e); }
+    },
+
     /* How this profile sits against everyone else on the instance who opted in: medians only,
        at least three people, and nothing for a profile that does not share itself. */
     'GET /api/coach/cohort': async (req, res) => {

@@ -9,6 +9,6 @@
 export function waitingProposal(p, now = Date.now()) {
   if (!p) return null;
   // Changes for a workout in progress (`adapt`) belong to that workout, not to the next question.
-  if (p.kind === 'ask' || p.kind === 'adapt') return waitingProposal(p.prev, now);
+  if (p.kind === 'ask' || p.kind === 'adapt' || p.kind === 'voice') return waitingProposal(p.prev, now);
   return p.expiresAt && p.expiresAt < now ? null : p;
 }

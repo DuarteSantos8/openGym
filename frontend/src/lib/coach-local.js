@@ -129,6 +129,8 @@ export const localAdapt = async (S, { today, entry, reason, text, activeId } = {
     note: text ? String(text).slice(0, coachLimits(d).maxMessageLen) : null,
   })
 }
+export const localVoice = (S, { routineId = null, voiceStyle = null, silent = false } = {}) =>
+  start(S, 'voice', { routineId, voiceStyle, scheduled: !!silent })
 
 /* Automatic reviews. On a server the cadence tick runs them (api/coach/cadence.js); a phone with
    its own key has no server, and for a long time nothing ran them at all: the setting saved, the
@@ -164,7 +166,7 @@ export async function localResolve(body) {
   const d = await loadCoachDevice()
   // As on the server: a decision about another proposal (late, or resent) settles nothing.
   if (!d.pending || (body?.id && d.pending.id !== body.id)) return { ok: true }
-  await saveCoachDevice({ pending: d.pending?.kind === 'ask' || d.pending?.kind === 'adapt' ? waitingProposal(d.pending.prev) : null })
+  await saveCoachDevice({ pending: d.pending?.kind === 'ask' || d.pending?.kind === 'adapt' || d.pending?.kind === 'voice' ? waitingProposal(d.pending.prev) : null })
   return { ok: true }
 }
 export async function localForget() {
@@ -261,6 +263,7 @@ async function run(S, kind, opts, d, adapter, myJob, seq, signal) {
   const useWeb = kind === 'ask' && !!HTTP_PROVIDERS[d.provider]?.web && S.coach?.web === true
   const payload = payloadLib.build(S, {
     handle: await handle(), kind, intake: opts.intake, note: opts.note, refine: opts.refine, previous: opts.previous, workoutId: opts.workoutId, today: opts.today, focus: opts.focus,
+    routineId: opts.routineId, voiceStyle: opts.voiceStyle,
     vitals: opts.vitals || null, web: useWeb, routines: opts.routines || null,
     lang: getLang()   // what the app shows, which a profile that never picked a language does not store (#303)
   })
@@ -328,7 +331,7 @@ async function run(S, kind, opts, d, adapter, myJob, seq, signal) {
   }
   // A question whose answer is a plan or a change-set (core/ask-actions.js) waits as that kind.
   const as = attempt.kind || kind
-  const prev = as === 'ask' || as === 'adapt' ? waitingProposal((await loadCoachDevice()).pending) : undefined
+  const prev = as === 'ask' || as === 'adapt' || as === 'voice' ? waitingProposal((await loadCoachDevice()).pending) : undefined
   if (seq !== forgetSeq) return
   const pending = {
     id: myJob.id, kind: as, createdAt: Date.now(), expiresAt: Date.now() + PENDING_DAYS * 86400000,

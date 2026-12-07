@@ -627,7 +627,75 @@ export function workoutMeta(S, workoutId) {
  * an HMAC on its instance secret (api/coach/handle.js), the phone draws a random one once and
  * keeps it. Either way it is 16 characters and never the uid.
  */
-export const TASKS = ['create', 'review', 'debrief', 'ask', 'adapt'];
+export const TASKS = ['create', 'review', 'debrief', 'ask', 'adapt', 'voice'];
+const VOICE_STYLES = ['plain', 'calm', 'drill', 'hype', 'deadpan'];
+
+function buildVoicePayload(S, opts, custom) {
+  const coach = S?.coach || {};
+  const profile = coach.profile && typeof coach.profile === 'object' ? {
+    goal: word(coach.profile.goal, PROFILE_WORD_MAX),
+    experience: word(coach.profile.experience, PROFILE_WORD_MAX),
+    daysPerWeek: count(coach.profile.daysPerWeek, 1, 7)
+  } : null;
+  const routines = list(S?.routines).filter(r => r && typeof r === 'object');
+  const targetId = opts.routineId ? ident(opts.routineId) : null;
+  const routine = (targetId ? routines.find(r => ident(r.id) === targetId) : null) || routines[0] || null;
+  const recentWorkouts = list(S?.workouts).filter(w => w && w.d).slice(-12);
+  const workWeightOf = en => {
+    const first = list(en?.sets).find(s => s && !isWarmupSet(s) && Number(s.w) > 0);
+    return first ? Number(first.w) : 0;
+  };
+  const entryShort = en => list(en?.sets).some(s => {
+    if (!s || isWarmupSet(s) || !s.done) return false;
+    const min = Number(en.target?.repsMin) > 0 ? Number(en.target.repsMin) : Number(en.target?.reps) || 0;
+    return min > 0 && Number(s.r) < min;
+  });
+  const exercises = list(routine?.ex).slice(0, 20).map(e => {
+    const id = ident(e?.id);
+    if (!id) return null;
+    const ex = exOf(id, custom);
+    const mode = modeOf(e, ex);
+    const matches = recentWorkouts
+      .map(w => list(w.entries).find(en => ident(en?.id) === id && (!routine?.id || !en.rid || ident(en.rid) === ident(routine.id))))
+      .filter(Boolean);
+    const latest = matches.at(-1);
+    const prev = matches.at(-2);
+    let stalls = 0;
+    for (let k = matches.length - 1; k >= 0 && entryShort(matches[k]); k--) stalls++;
+    const lw = workWeightOf(latest);
+    const pw = workWeightOf(prev);
+    let sessionsAtWeight = 0;
+    if (lw > 0) {
+      for (let k = matches.length - 1; k >= 0 && workWeightOf(matches[k]) === lw; k--) sessionsAtWeight++;
+    }
+    const status = stalls >= 2 ? 'stall' : stalls === 1 ? 'hold' : (lw > 0 && pw > 0 && lw > pw) ? 'up' : 'steady';
+    const reps = count(e.reps, 1, 200);
+    const repsMin = count(e.repsMin, 1, 200);
+    return {
+      id,
+      name: nameOf(id, custom) || 'Exercise',
+      mode,
+      sets: count(e.sets, 1, 20) || 3,
+      ...(reps ? { reps } : {}),
+      ...(repsMin ? { repsMin } : {}),
+      ...(count(e.repsMax, 1, 200) ? { repsMax: count(e.repsMax, 1, 200) } : {}),
+      ...(count(e.sec, 1, 3600) ? { sec: count(e.sec, 1, 3600) } : {}),
+      prog: policy(e.prog) || 'off',
+      hasRange: mode === 'reps' && Number(repsMin) > 0 && Number(reps) > Number(repsMin),
+      status,
+      sessionsAtWeight
+    };
+  }).filter(Boolean);
+  return {
+    coach_contract: CONTRACT,
+    task: 'voice',
+    handle: opts.handle,
+    lang: langTag(opts.lang) || word(S?.lang, 16) || 'en',
+    voiceStyle: VOICE_STYLES.includes(opts.voiceStyle) ? opts.voiceStyle : VOICE_STYLES.includes(S?.cueStyle) ? S.cueStyle : 'plain',
+    profile,
+    routine: routine ? { id: ident(routine.id), name: word(routine.name, NAME_MAX) || 'Workout', exercises } : null
+  };
+}
 // Why someone asks the Coach about an exercise in the middle of a workout (the `adapt` job).
 export const ADAPT_REASONS = ['pain', 'busy', 'short', 'great', 'tired', 'other'];
 export const ADAPT_RECENT = 3;
@@ -638,6 +706,7 @@ export function build(S, opts = {}) {
   const profile = opts.intake || coach.profile || null;
   // The profile's own exercises, resolved for every name below. Built once per payload.
   const custom = customOf(S);
+  if (opts.kind === 'voice') return buildVoicePayload(S, opts, custom);
   // The one clock the payload reads, so a test can pin it.
   const now = Number.isFinite(opts.now) ? opts.now : Date.now();
   const p = {

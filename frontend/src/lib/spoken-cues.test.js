@@ -1779,6 +1779,8 @@ describe('the exercise briefing (#1393)', () => {
   })
 })
 
+const { trainerLockedRestLine } = await import('./spoken-cues.js')
+
 describe('trainer mode T4 & live fixes (#1393)', () => {
   beforeEach(() => { vi.useRealTimers(); vi.useFakeTimers(); vi.setSystemTime(new Date('2026-11-18T10:00:00')) })
   afterEach(() => { _resetCueQueue(); _resetPicks() })
@@ -1826,6 +1828,15 @@ describe('trainer mode T4 & live fixes (#1393)', () => {
     expect(spoken()).toEqual([])
   })
 
+  test('trainerLockedRestLine includes next set numbers on rests >= 45s (R112)', () => {
+    const st = {
+      unit: 'kg', spokenCues: true, cueLevel: 'every', cueStyle: 'calm', routines: [], workouts: [],
+      active: { id: 'a1', d: '2026-11-18', start: Date.now(), cur: 0, entries: [entry(BENCH, [set(80, 8, true), set(80, 8)], { mode: 'reps' })] }
+    }
+    expect(trainerLockedRestLine(st, 0, 90)).toBe('80 kilos for 8 reps. In your own time.')
+    expect(trainerLockedRestLine(st, 0, 30)).toBe('In your own time.')
+  })
+
   test('deload entry never emits "It moves to X next time."', () => {
     const st = {
       unit: 'kg', spokenCues: true, cueLevel: 'every', cueStyle: 'plain', routines: [{ id: 'push', name: 'Push', ex: [cfg] }], workouts: [pastBench(80, [8, 8, 8])],
@@ -1834,5 +1845,82 @@ describe('trainer mode T4 & live fixes (#1393)', () => {
     bindCueState(() => st)
     cues.restStarted(0, 2, 0); beat()
     expect(spoken()).toEqual(['8, 8 and 8.'])
+  })
+})
+
+describe('AI Coach cached voice script integration (T9)', () => {
+  let putCachedVoiceScript, _setScriptStore
+  beforeEach(async () => {
+    vi.useRealTimers(); vi.useFakeTimers(); vi.setSystemTime(new Date('2026-11-18T10:00:00'))
+    ;({ putCachedVoiceScript, _setScriptStore } = await import('./voice-coach-script.js'))
+    let store = null
+    _setScriptStore(() => store, v => { store = v })
+  })
+  afterEach(() => { _resetCueQueue(); _resetPicks(); _setScriptStore() })
+  const beat = () => vi.advanceTimersByTime(1500)
+  const spoken = () => speak.mock.calls.map(c => c[0])
+  const cfg = { id: BENCH, sets: 4, reps: 8, weight: 80, prog: 'linear', restSec: 150 }
+  const routine = { id: 'push', name: 'Push', ex: [cfg] }
+
+  test('uses personalized opener, cue, hit, beat, short, hard, record, closer when cached and falls back when cueCoach is false', () => {
+    putCachedVoiceScript({
+      routine, voiceStyle: 'calm', lang: 'en',
+      script: {
+        opener: ['{routine}. Smooth press pace today.'],
+        exercises: {
+          [BENCH]: {
+            cue: 'Drive your heels into the floor on every press.',
+            hit: ['{reps}. Steady pace. {left}', '{reps}. Controlled rhythm. {left}'],
+            beat: ['{reps}. {delta}'],
+            short: ['{reps}. Calm breath. {nextStep}'],
+            hard: ['{reps}. Big push there. {nextStep}'],
+            last: ['{reps}. Final press set next.']
+          }
+        },
+        record: ['New milestone on {exercise}. Built steadily.'],
+        closer: ['Calm finish today. Rest well.']
+      }
+    })
+    const st = {
+      unit: 'kg', spokenCues: true, cueLevel: 'every', cueStyle: 'calm',
+      week: { 1: ['push'], 3: ['push'], 5: ['push'], 6: ['push'] },
+      routines: [routine], workouts: [],
+      active: { id: 'a1', d: '2026-11-18', start: Date.now() - 3e6, cur: 0, routineIds: ['push'], entries: [{ id: BENCH, rid: 'push', target: cfg, planned: plannedOf(cfg), sets: [set(80, 8), set(80, 8), set(80, 8), set(80, 8)] }] }
+    }
+    bindCueState(() => st)
+    cues.began()
+    expect(spoken()[0]).toBe('Good morning. Push, workout 1 of 4 this week. Push. Smooth press pace today.')
+    expect(spoken().at(-1)).toBe('Drive your heels into the floor on every press.')
+
+    speak.mockClear()
+    st.active.entries[0].sets[0] = set(80, 6, true)
+    cues.restStarted(0, 0, 150); beat()
+    expect(spoken()[0]).toBe('6. Calm breath. A longer rest is there if you want it.')
+
+    speak.mockClear()
+    st.active.entries[0].sets[1] = set(80, 8, true)
+    cues.restStarted(0, 1, 150); beat()
+    expect(spoken()[0]).toBe('8. Steady pace. 2 sets left.')
+
+    speak.mockClear()
+    st.active.entries[0].sets[2] = set(80, 8, true)
+    cues.restStarted(0, 2, 150); beat()
+    expect(spoken()[0]).toBe('8. Final press set next.')
+
+    speak.mockClear()
+    cues.record(0, 2); beat()
+    expect(spoken()[0]).toBe('8. New milestone on Barbell bench press. Built steadily.')
+
+    speak.mockClear()
+    const wDone = { ...st.active, end: Date.now(), entries: [{ ...st.active.entries[0], sets: [set(80, 6, true), set(80, 8, true), set(80, 8, true), set(80, 8, true)] }] }
+    cues.finished(st, wDone)
+    expect(spoken()[0]).toMatch(/Calm finish today\. Rest well\.$/)
+
+    // When cueCoach is false, Coach lines stop and deterministic lines take over.
+    st.cueCoach = false
+    speak.mockClear(); _resetCueQueue()
+    cues.began()
+    expect(spoken()[0]).not.toContain('Smooth press pace')
+    expect(spoken()).not.toContain('Drive your heels into the floor on every press.')
   })
 })

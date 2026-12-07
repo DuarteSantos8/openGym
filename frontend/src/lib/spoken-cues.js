@@ -38,7 +38,7 @@
 import { isWarmupRow, isSideSet, isFailureSet, modeForSet } from './workout-model.ts'
 import { modeOf, supersetUnits, lastEntryFor, exNoteFor } from './history.ts'
 import { fmtNum, isoOf } from './format.ts'
-import { t, tn, tnf, exerciseNameFor, dateLocale } from './i18n-core.ts'
+import { t, tn, tnf, exerciseNameFor, dateLocale, getLang } from './i18n-core.ts'
 import { EXIDX } from './exercises.ts'
 import { viewEntry, exUnitOf, shownWeight } from './ex-unit.js'
 import { speak, hush, voiceOpts, speechRateNum } from './speech.js'
@@ -53,6 +53,7 @@ import { setOutcome } from './set-outcome.js'
 import { sessionHistory } from './backfill.js'
 import { opensNext, stakesFor } from './voice-next.js'
 import { dayJobLine, finishStory } from './voice-plan.js'
+import { coachVoiceOn, getCachedVoiceScript, pickCoachLine, refreshVoiceScripts } from './voice-coach-script.js'
 import { plannedConfigOf } from './session-start.js'
 import { recordBaseline, recordHint, recordHintsOn } from './set-records.js'
 import { entryDbLoad } from './dumbbells.js'
@@ -288,12 +289,19 @@ const briefedToday = new Set()
 // exercise's next rest tries again (even though the exercise has begun by then).
 function noteLine(S, idx, maxMs = 30000) {
   const entry = S.active.entries[idx]
-  if (!readNotesOn(S) || !entry || notesRead.has(idx) || (started(entry) && !notesWaiting.has(idx))) return ''
-  const text = entry.target?.note || exNoteFor(S, entry.id) || ''
-  if (maxMs < 5000) { if (text) notesWaiting.add(idx); return '' }
-  notesWaiting.delete(idx)
-  notesRead.add(idx)
-  return speakableNote(text, maxMs, voiceOpts(S).rate, maxMs < 30000)
+  if (!entry) return ''
+  const userText = readNotesOn(S) ? (entry.target?.note || exNoteFor(S, entry.id) || '') : ''
+  if (userText && (!started(entry) || notesWaiting.has(idx)) && !notesRead.has(idx)) {
+    if (maxMs < 5000) { notesWaiting.add(idx); return '' }
+    notesWaiting.delete(idx)
+    notesRead.add(idx)
+    return speakableNote(userText, maxMs, voiceOpts(S).rate, maxMs < 30000)
+  }
+  if (!tsaid.coachCues.has(idx) && !started(entry) && maxMs >= 8000) {
+    const cue = activeCoachScript(S)?.script?.exercises?.[entry.id]?.cue
+    if (cue) { tsaid.coachCues.add(idx); return cue }
+  }
+  return ''
 }
 // The milestones said mid-workout ({ what, n }), so the recap does not say them again.
 let milestonesSaid = []
@@ -423,8 +431,21 @@ export function briefingText(S, next, { restSec = 0, trainer = false, marks = nu
 /* ---------------- trainer mode: a word after every work set (level "every", not style own) ---------------- */
 
 const trainerOn = S => cueLevelOf(S) === 'every' && cueStyleOf(S) !== 'own'
-const freshSaid = () => ({ offer: new Set(), weight: new Set(), firstDay: new Set(), stakes: new Set(), workSets: new Set(), invite: false, restLens: new Set(), run: 0, words: 0 })
+const freshSaid = () => ({ offer: new Set(), weight: new Set(), firstDay: new Set(), stakes: new Set(), workSets: new Set(), coachCues: new Set(), coachUsed: new Set(), invite: false, restLens: new Set(), run: 0, words: 0 })
 const wordsIn = s => String(s).split(/\s+/).filter(Boolean).length
+
+function activeCoachRoutine(S) {
+  const A = S?.active
+  const rids = A?.routineIds?.length ? A.routineIds : A?.routineId ? [A.routineId] : []
+  if (rids.length !== 1) return null
+  return (S?.routines || []).find(r => r?.id === rids[0]) || null
+}
+
+function activeCoachScript(S) {
+  if (!trainerOn(S) || !coachVoiceOn(S)) return null
+  const r = activeCoachRoutine(S)
+  return r ? getCachedVoiceScript(r, cueStyleOf(S), getLang()) : null
+}
 // What trainer mode said this workout: once-per-exercise lines (by entry index), the one invite, the rest lengths already
 // said (R95), the run of long debriefs with no event (R96) and a count of the words said (R97).
 let tsaid = freshSaid()
@@ -546,22 +567,43 @@ function debriefText(S, forIdx, forSet, next, marks, long, { drop = 0, minimal =
     beatText = beatLine(S, entry, o.beat)
     marks.push(() => tsaid.weight.add(forIdx))
   }
-  if (o.outcome === 'short') parts.push(shortSetsOn(S) ? t('{0}.', cnt) : t(TRAINER.shortPlain), shortSetsOn(S) && drop < 4 && firstDayLine(S, entry, row, forIdx, marks))
-  else if (o.outcome === 'hard') parts.push(t(TRAINER.allOfIt, cnt))
-  else {
+  const exScript = drop < 5 ? activeCoachScript(S)?.script?.exercises?.[entry.id] : null
+  const usedCopy = new Set(tsaid.coachUsed)
+  let coachText = ''
+  if (o.outcome === 'short') {
+    const fd = shortSetsOn(S) && drop < 4 ? firstDayLine(S, entry, row, forIdx, marks) : ''
+    const ns = left === 0 ? nextTimeLine(S, entry, forIdx, row, true) : (tsaid.offer.has(forIdx) || drop >= 3 ? tn(TRAINER.setsLeft[0], TRAINER.setsLeft[1], left) : (marks.push(() => tsaid.offer.add(forIdx)), t(TRAINER.longerRest)))
+    const step = [fd, ns].filter(Boolean).join(' ')
+    if (shortSetsOn(S) && exScript?.short?.length && step) coachText = pickCoachLine(exScript.short, { reps: cnt, nextStep: step }, usedCopy)
+    if (!coachText) parts.push(shortSetsOn(S) ? t('{0}.', cnt) : t(TRAINER.shortPlain), fd, ns)
+  } else if (o.outcome === 'hard') {
+    const ns = left === 0 ? nextTimeLine(S, entry, forIdx, row, true) : (tsaid.offer.has(forIdx) || drop >= 3 ? tn(TRAINER.setsLeft[0], TRAINER.setsLeft[1], left) : (marks.push(() => tsaid.offer.add(forIdx)), t(TRAINER.longerRest)))
+    if (exScript?.hard?.length && ns) coachText = pickCoachLine(exScript.hard, { reps: cnt, nextStep: ns }, usedCopy)
+    if (!coachText) parts.push(t(TRAINER.allOfIt, cnt), ns)
+  } else {
     // The tally while every work set so far hit its plan: "8, 8 and 8."
     const done = work.filter(x => !notDone(x))
     event = !!beatText
     const flat = drop < 5 && tsaid.run < 2 && !beatText && !isSideSet(row) && done.length > 1 && done.every(x => !isSideSet(x) && Number(x.r) === plannedReps(entry, x))
-    parts.push(t('{0}.', flat ? new Intl.ListFormat(dateLocale(), { type: 'conjunction' }).format(done.map(x => fmtNum(Number(x.r)))) : cnt), beatText)
-  }
-  if (left === 0) { const nt = nextTimeLine(S, entry, forIdx, row, problem); event ||= !!nt; parts.push(nt) }
-  else if (problem) parts.push(tsaid.offer.has(forIdx) || drop >= 3 ? tn(TRAINER.setsLeft[0], TRAINER.setsLeft[1], left) : (marks.push(() => tsaid.offer.add(forIdx)), t(TRAINER.longerRest)))
-  else {
     const stakes = left > 0 && drop < 2 ? stakesLine(S, entry, forIdx, left, marks) : ''
     const invite = left > 0 && !stakes && drop < 1 ? inviteLine(S, entry, forIdx, next, marks) : ''
     event ||= !!(stakes || invite)
-    parts.push(stakes || tn(TRAINER.setsLeft[0], TRAINER.setsLeft[1], left), invite)
+    const tail = left === 0 ? (() => { const nt = nextTimeLine(S, entry, forIdx, row, false); event ||= !!nt; return nt })() : (stakes || tn(TRAINER.setsLeft[0], TRAINER.setsLeft[1], left))
+    if (beatText && exScript?.beat?.length) {
+      const head = pickCoachLine(exScript.beat, { reps: cnt, delta: beatText }, usedCopy)
+      if (head) coachText = [head, tail, invite].filter(Boolean).join(' ')
+    } else if (!beatText && !flat && !stakes && !invite && left === 1 && exScript?.last?.length) {
+      coachText = pickCoachLine(exScript.last, { reps: cnt }, usedCopy)
+    } else if (!beatText && !flat && !stakes && !invite && left > 0 && exScript?.hit?.length) {
+      coachText = pickCoachLine(exScript.hit, { reps: cnt, left: tn(TRAINER.setsLeft[0], TRAINER.setsLeft[1], left) }, usedCopy)
+    }
+    if (!coachText) {
+      parts.push(t('{0}.', flat ? new Intl.ListFormat(dateLocale(), { type: 'conjunction' }).format(done.map(x => fmtNum(Number(x.r)))) : cnt), beatText, tail, invite)
+    }
+  }
+  if (coachText) {
+    parts.push(coachText)
+    marks.push(() => { for (const x of usedCopy) tsaid.coachUsed.add(x) })
   }
   if (long) parts.push(nextOneLine(S, entry, forIdx, row, next)) // shorter rests say the numbers right after
   const text = parts.filter(Boolean).join(' ')
@@ -711,8 +753,13 @@ export const cues = {
     recordFor = { idx: forIdx, i: forSet }
     // `lead` (trainer mode: the set's reps) is said first, joined to the record line when that is plain text; `tail` (what moves next time) last.
     const saySet = (lead, tail) => {
-      if (hasSomething(S, 'record')) { if (lead) say(S, lead); moment(S, 'record'); if (tail) say(S, tail); return }
       const name = nameOf(S.active.entries?.[forIdx])
+      const hasClip = S.active?.voiceMuted !== true && voiceClipsOf(S, 'record').length > 0
+      const customRec = !hasClip && name && cueStyleOf(S) !== 'own'
+        ? pickCoachLine(activeCoachScript(S)?.script?.record, { exercise: name }, tsaid.coachUsed)
+        : ''
+      if (customRec) { say(S, [lead, customRec, tail].filter(Boolean).join(' ')); return }
+      if (hasSomething(S, 'record')) { if (lead) say(S, lead); moment(S, 'record'); if (tail) say(S, tail); return }
       const line = cueStyleOf(S) !== 'own' && name ? t(NEWS.record, name) : ''
       say(S, [lead, line, tail].filter(Boolean).join(' '))
     }
@@ -741,13 +788,19 @@ export const cues = {
       try { // a failure here must never cost the lifter the first set
         const trainer = trainerOn(S)
         const said = readSaid()
+        const cr = trainer ? activeCoachRoutine(S) : null
+        const cached = trainer ? activeCoachScript(S) : null
         let rawFacts = factsFor(S, 'start', { now: Date.now() })
-        const extra = trainer ? dayJobLine(S) : ''
+        const coachOpener = cached?.script?.opener?.length ? pickCoachLine(cached.script.opener, { routine: cr?.name || '' }, tsaid.coachUsed) : ''
+        const extra = trainer ? (coachOpener || dayJobLine(S)) : ''
         if (trainer) rawFacts = rawFacts.map(f => (f.kind === 'planToday' ? { ...f, vals: { ...f.vals, trainer: true } } : f))
         if (trainer && extra) rawFacts = rawFacts.filter(f => f.kind !== 'trend4w')
         const facts = rankFacts(rawFacts, said, { max: 1, at })
         const text = startText(S, facts, { extra, trainer })
         if (text) { say(S, text); writeSaid(noteSaid(said, usedFacts(S, facts, text), at)) }
+        if (cr && coachVoiceOn(S) && (!cached || cached.stale) && S?.coach?.consent?.agreedAt) {
+          Promise.resolve().then(() => refreshVoiceScripts(S, { routineId: cr.id, silent: true })).catch(() => {})
+        }
       } catch { /* the first set is still said below */ }
     }
     let brief = ''
@@ -793,6 +846,8 @@ export const cues = {
     if (A) own(S)
     const mid = milestonesSaid
     const sameAt = (A && at) ?? w?.start
+    const coachCached = trainerOn(S) ? activeCoachScript(S) : null
+    const coachUsed = new Set(tsaid.coachUsed)
     clearMarkers(); owner = at = undefined
     if (!A || A.backfill || !live() || cueStyleOf(S) === 'own' || !(A.entries || []).some(e => (e.sets || []).some(x => x.done && !isWarmupRow(x)))) return
     const min = Math.floor(((Number(w?.end) || 0) - (Number(w?.start) || 0)) / 60000)
@@ -807,7 +862,8 @@ export const cues = {
       if (trainer && daysSinceLast(S, w) >= 14) all = all.filter(f => f.kind !== 'streak')
       if (trainer) all = oneCounter(all, said, { at: sameAt })
       const facts = rankFacts(all, said, { max: 3, at: sameAt })
-      const closer = trainer ? (cueStyleOf(S) === 'plain' ? pickCloser(said, sameAt) : CLOSERS[cueStyleOf(S)]) : null
+      const coachCloser = coachCached?.script?.closer?.length ? pickCoachLine(coachCached.script.closer, {}, coachUsed) : ''
+      const closer = trainer ? (coachCloser || (cueStyleOf(S) === 'plain' ? pickCloser(said, sameAt) : CLOSERS[cueStyleOf(S)])) : null
       const story = trainer ? finishStory(S, w) : ''
       const text = finishText(S, facts, min, closer, { story })
       say(S, text)
@@ -831,3 +887,14 @@ export const cues = {
 
 /** The line the Settings row says when tried: what a rest would announce. */
 export const sampleCue = (unit = 'kg') => [t('Set {0}', 3), weightWords(unit === 'lb' ? 185 : 80, unit), tn('{0} rep', '{0} reps', 8)].join(', ')
+
+/** Locked-phone Trainer Mode rest-over line: includes the next set's numbers on rests >= 45s (R112). */
+export function trainerLockedRestLine (S, forIdx, restSec) {
+  if (!trainerOn(S)) return ''
+  const next = nextSetAfter(S?.active, forIdx)
+  if (!next) return ''
+  const entry = S.active.entries[next.idx]
+  const numbers = restSec >= 45 && modeOfEntry(entry) === 'reps' ? setNumbers(S, entry, next.i) : ''
+  const go = trainerGoLine(S)
+  return numbers ? [t('{0}.', numbers), go].join(' ') : go
+}

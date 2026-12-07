@@ -238,7 +238,42 @@ export const demoAdapt = (S, { today, entry, reason, activeId } = {}) => start('
     changes,
   }
 })
-export const demoResolve = () => { pending = pending?.kind === 'ask' || pending?.kind === 'adapt' ? waitingProposal(pending.prev) : null; return { ok: true } }
+export const demoVoice = (S, { routineId = null, voiceStyle = null } = {}) => start('voice', () => {
+  const routines = S?.routines || []
+  const routine = (routineId ? routines.find(r => r.id === routineId) : null) || routines[0]
+  const style = voiceStyle || S?.cueStyle || 'plain'
+  const exercises = {}
+  for (const e of (routine?.ex || []).slice(0, 20)) {
+    if (!e?.id) continue
+    exercises[e.id] = {
+      cue: t('Drive the weight with purpose and keep your shoulders set.'),
+      hit: [t('{reps}. Steady pace. {left}'), t('{reps}. Stay composed. {left}')],
+      beat: [t('{reps}. {delta}')],
+      short: [t('{reps}. Steady breath. {nextStep}')],
+      hard: [t('{reps}. Take your breath here. {nextStep}')],
+      last: [t('{reps}. Final set coming up.')]
+    }
+  }
+  return {
+    id: 'demo-voice-' + Date.now().toString(36),
+    kind: 'voice',
+    createdAt: Date.now(),
+    expiresAt: Date.now() + 864e5,
+    planHash: planHash(S),
+    iteration: 1,
+    prev: waitingProposal(pending),
+    routineId: routine?.id || null,
+    voiceStyle: style,
+    lang: 'en',
+    script: {
+      opener: [t('{routine}. Focus on crisp work sets today.')],
+      exercises,
+      record: [t('New best on {exercise}. Earned with patience.')],
+      closer: [t('Solid session today. Rest well.')]
+    }
+  }
+})
+export const demoResolve = () => { pending = pending?.kind === 'ask' || pending?.kind === 'adapt' || pending?.kind === 'voice' ? waitingProposal(pending.prev) : null; return { ok: true } }
 export const demoDisclosure = () => ({
   provider: 'demo', providerLabel: t('the configured AI provider'),
   categories: ['plan', 'training', 'bodyweight', 'profile', 'prefs'], version: 1

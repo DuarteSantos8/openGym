@@ -14,7 +14,9 @@ import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { useStore } from '../store/useStore.js'
 import { savePrefs } from '../lib/device-prefs-sync.js'
 import { useUI } from '../store/useUI.js'
-import { t } from '../lib/i18n.js'
+import { t, getLang } from '../lib/i18n.js'
+import { DEMO } from '../lib/demo.js'
+import { coachVoiceOn, getCachedVoiceScript, refreshVoiceScripts } from '../lib/voice-coach-script.js'
 import { speak, hush, voiceState, onVoices, refreshVoices, langName, speechLang, voiceLabel, voiceOpts, pickedVoice, setPickedVoice, speechRateNum, speechPitchNum, setSpeechRate, setSpeechPitch, speechSupported, SPEECH_MIN, SPEECH_MAX } from '../lib/speech.js'
 import { isNatural, autoNatural, NATURAL_VOICES, NATURAL_MB, naturalState, onNatural, refreshNatural, downloadNatural, cancelNatural, removeNatural, readPrefs, writePrefs } from '../lib/natural-voice.js'
 import { sampleCue, cues } from '../lib/spoken-cues.js'
@@ -556,9 +558,26 @@ export default function VoiceSettings({ openList }) {
   const update = useStore(s => s.update)
   const vs = useVoices()
   useNatural() // redraws the hero when the model arrives or goes
+  const coachLocal = useStore(s => s.coachLocal)
+  const config = useStore(s => s.config)
+  const [coachBusy, setCoachBusy] = useState(false)
+  const [coachRev, setCoachRev] = useState(0)
+  const coachAvail = Boolean(DEMO || coachLocal?.mode === 'byok' || (config?.coach?.enabled && S?.coach?.consent?.agreedAt) || S?.coach?.consent?.agreedAt)
   const style = cueStyleOf(S)
   const cur = pickedVoice()
   const off = S.spokenCues !== true
+  const firstRoutine = (S.routines || [])[0] || null
+  const cachedScript = firstRoutine && coachAvail ? getCachedVoiceScript(firstRoutine, style, getLang()) : null
+  const runCoachRefresh = async () => {
+    if (coachBusy) return
+    setCoachBusy(true)
+    try {
+      const r = await refreshVoiceScripts(S, { routineId: firstRoutine?.id, silent: false })
+      setCoachRev(n => n + 1)
+      if (r?.ok) toast(t('Coach voice lines ready.'))
+      else if (!r?.skipped) toast(t('Couldn’t write Coach voice lines right now.'))
+    } finally { setCoachBusy(false) }
+  }
   const pickStyle = id => {
     update(s => { s.cueStyle = id })
     const after = { ...S_(), cueStyle: id }
@@ -581,13 +600,20 @@ export default function VoiceSettings({ openList }) {
         {CUE_LEVELS.map(id => <Row key={id} icon="speaker" iconTint="var(--teal)" title={t(LEVEL_COPY[id][0])} subtitle={t(LEVEL_COPY[id][1])}
           accessory={cueLevelOf(S) === id ? 'check' : 'none'} onClick={() => update(s => { s.cueLevel = id })} />)}
       </Section>
-      {cueLevelOf(S) === 'every' && <Section>
+      {cueLevelOf(S) === 'every' && style !== 'own' && <Section>
         <Row icon="gauge" iconTint="var(--teal)" title={t('Say a short set’s number')} subtitle={t('With what comes next. Off: a neutral line.')}>
           <Switch checked={shortSetsOn(S)} onChange={v => update(s => { s.cueShortSets = v })} />
         </Row>
         <Row icon="trophy" iconTint="var(--teal)" title={t('Mention what’s at stake')} subtitle={t('Before a last set that can move the weight up, or when a new best is close.')}>
           <Switch checked={stakesOn(S)} onChange={v => update(s => { s.cueStakes = v })} />
         </Row>
+        {coachAvail && <Row icon="sparkles" iconTint="var(--teal)" title={t('Lines from your Coach')} subtitle={t('Custom cues and reactions written for your routines.')}>
+          <Switch checked={coachVoiceOn(S)} onChange={v => update(s => { s.cueCoach = v })} />
+        </Row>}
+        {coachAvail && coachVoiceOn(S) && firstRoutine && <Row key={coachRev} icon="sparkles" iconTint="var(--teal)"
+          title={t('Refresh Coach lines')}
+          subtitle={coachBusy ? t('Writing…') : cachedScript ? (cachedScript.stale ? t('Ready · tap to refresh') : t('Ready')) : t('Tap to write lines for your routines.')}
+          onClick={runCoachRefresh} />}
       </Section>}
       <Section>
         <Row icon="note" iconTint="var(--teal)" title={t('Read my notes')} subtitle={t('Each exercise’s note, read when it starts.')}>
