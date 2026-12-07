@@ -539,7 +539,7 @@ export function nextPrescription(S, cfg, routine, { today } = {}) {
 
 // Whether the last session restarts from the plan (issue #275, see policyPrescription), and
 // whether it was borrowed from another routine.
-function planRestarts(S, cfg, routine, last) {
+export function planRestarts(S, cfg, routine, last) {
   const across = lastAcrossRoutines(S)
   const borrowed = !!routine?.id && !across && last.rid !== routine.id
   const ownPlan = !across || !routine?.id || last.rid === routine.id

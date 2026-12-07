@@ -33,6 +33,16 @@ describe('plateausOf (O13)', () => {
     expect(plateausOf(S)).toEqual([])
   })
 
+  it('a plan edited since the last session clears it, as the next session restarts from the new target', () => {
+    const misses = [1, 4, 7].map(n => session(`2026-11-0${n}`, BENCH, 100, MISS))
+    const edited = [{ id: 'r1', name: 'Push', ex: [cfg(BENCH, { sets: 3, reps: 10, weight: 70 })] }]
+    expect(plateausOf(state(misses, edited))).toEqual([])
+    expect(plateausOf(state(misses, edited, { lastFrom: 'any' }))).toEqual([])
+    // The same plan in another routine still reads the streak as its own.
+    const two = [...edited, { id: 'r2', name: 'Upper', ex: [cfg(BENCH)] }]
+    expect(plateausOf(state(misses, two, { lastFrom: 'any' })).map(p => [p.id, p.rid])).toEqual([[BENCH, null]])
+  })
+
   it('excluded sessions do not count', () => {
     const S = state([session('2026-11-01', BENCH, 100, MISS), session('2026-11-04', BENCH, 100, MISS, { excludeFromProgression: true }), session('2026-11-07', BENCH, 100, MISS)])
     expect(plateausOf(S)).toEqual([])

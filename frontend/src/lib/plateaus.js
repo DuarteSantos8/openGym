@@ -2,7 +2,7 @@
 // weight. Read off the log the way the progression engine reads it (progression.js sessionsFor
 // and stallCount, under the exercise's own policy), so a lift listed here is one the next session
 // is already treating as stalled. Nothing is stored.
-import { sessionsFor, stallCount, policyFor, profileRule, DELOAD_AFTER } from './progression.js'
+import { sessionsFor, stallCount, policyFor, profileRule, planRestarts, DELOAD_AFTER } from './progression.js'
 import { modeOf, lastAcrossRoutines } from './history.js'
 import { allExercises } from './exercises.js'
 import { gymSplitView } from './gym-split.js'
@@ -34,10 +34,15 @@ export function plateausOf(S, { minStalls = 3 } = {}) {
       const last = sessions.at(-1)
       if (!last) continue
       const own = !across && last.rid === routine.id
+      if (own) ownIds.add(cfg.id)
+      // Its plan edited since that session: the next one starts from the new target, so the
+      // streak against the old one is over (progression.js nextPrescription). A routine reading
+      // another's sessions (borrowed) still shows the lift's history, as above.
+      const { restart, borrowed } = planRestarts(S, cfg, routine, last)
+      if (restart && !borrowed) continue
       const key = (own ? routine.id : '') + '|' + cfg.id
       if (seen.has(key)) continue
       seen.add(key)
-      if (own) ownIds.add(cfg.id)
       const stalls = stallCount(sessions, policy)
       if (stalls < minStalls) continue
       out.push({
