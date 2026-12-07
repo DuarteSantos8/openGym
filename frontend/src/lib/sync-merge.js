@@ -660,11 +660,17 @@ export function dropRemovedReadings(days, deleted, mode = 'first') {
 // weight was written over the account's first reading: so the day is settled again from its
 // readings alone, after any real edit of that kind is taken in. `mode` is the guest copy's own
 // (S.bwDaily): its mirror was written under it, and read under the account's a day kept "last"
-// looked edited too.
-const withoutGone = (days, mode = 'first') => list(days).map(e => {
+// looked edited too. `into` is the account's, which the settled mirror is written under.
+const withoutGone = (days, mode = 'first', into = mode, theirs = null) => list(days).map(e => {
   if (!isMap(e) || !isMap(e.gone)) return e
-  const { gone, ...day } = absorbLegacyEdit(clone(e), mode)
-  return settleDay(day, mode, { absorb: false })
+  const { gone, ...rest } = absorbLegacyEdit(clone(e), mode)
+  const day = settleDay(rest, into, { absorb: false })
+  // On a date the account holds no day for (`theirs`, its dates), the day keeps the time it was
+  // last touched: a day the guest changed after the account cleared that date is the guest's own
+  // and outlives that removal (applyDeletions), as the sign-in question already counts it. Not
+  // where the account has the day too: merged with it, the later stamp read as an older app's edit.
+  if (day && theirs && !theirs.has(e.d)) day.t = Math.max(Number(day.t) || 0, Number(e.t) || 0)
+  return day
 }).filter(e => e != null)
 
 /**
@@ -1152,7 +1158,7 @@ export function mergeStates(a0, b0, { prefer } = {}) {
     }
   }
   // With `prefer` the other copy is a guest's: its removals of single readings stay its own.
-  out.bodyweight = mergeBodyweight(n.bodyweight, prefer ? withoutGone(o.bodyweight, dailyModeOf(o)) : o.bodyweight, dailyModeOf(out)).map(clone)
+  out.bodyweight = mergeBodyweight(n.bodyweight, prefer ? withoutGone(o.bodyweight, dailyModeOf(o), dailyModeOf(out), new Set(list(n.bodyweight).map(e => e?.d))) : o.bodyweight, dailyModeOf(out)).map(clone)
   // A day's body measurements are one check-in, kept and merged the way a weigh-in is.
   if (list(n.measurements).length || list(o.measurements).length) out.measurements = mergeBodyweight(n.measurements, o.measurements).map(clone)
   if (list(n.favEx).length || list(o.favEx).length) out.favEx = [...new Set([...list(n.favEx), ...list(o.favEx)])]
@@ -1524,7 +1530,7 @@ export function localExtras(local, server) {
     const converted = inUnitOf({ unit: from, bodyweight: [mine] }, server).bodyweight[0]
     // As "Add them" merges it (mergeStates with `prefer`): the guest's own removals of single
     // readings left out, and no reading the account removed with its day.
-    const [mine1] = withoutGone([converted], dailyModeOf(local))
+    const [mine1] = withoutGone([converted], dailyModeOf(local), mode)
     const [merged] = dropRemovedReadings([mergeDay(theirs, mine1, mode)].filter(Boolean), server?.deleted, mode)
     const before = new Map(readingsOf(settleDay(clone(theirs), mode)).map(r => [r.id, r]))
     return readingsOf(merged).some(r => {

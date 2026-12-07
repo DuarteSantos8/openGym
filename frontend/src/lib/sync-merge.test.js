@@ -273,6 +273,15 @@ describe('sign-in adoption helpers', () => {
     removeWeighIn(lastMode, '2026-12-06', 'y', 6000)
     expect(readingsOf(mergeStates(acct, lastMode, { prefer: 'a' }).bodyweight[0]).map(r => [r.id, r.w]))
       .toEqual([['a', 80], ['b', 81], ['x', 82]])
+    // The account cleared a date (its own, other reading) after the guest logged two readings
+    // there; the guest then deleted one. The other was never on the account: offered, and kept.
+    const cleared = { unit: 'kg', bodyweight: [], deleted: { bodyweight: { '2026-12-01': 9000 } } }
+    const own = { unit: 'kg', bodyweight: [] }
+    addWeighIn(own, { d: '2026-12-01', at: '07:00', w: 70, t: 7000, id: 'g7' })
+    addWeighIn(own, { d: '2026-12-01', at: '08:00', w: 71, t: 8000, id: 'g8' })
+    removeWeighIn(own, '2026-12-01', 'g7', 10000)
+    expect(localExtras(own, cleared).bodyweight).toBe(1)
+    expect(mergeStates(cleared, own, { prefer: 'a' }).bodyweight.map(e => readingsOf(e).map(r => r.id))).toEqual([['g8']])
     // Between two devices of one account the removal still travels.
     expect(readingsOf(mergeStates(acct, guest).bodyweight[0]).map(r => r.id)).toEqual(['a', 'c'])
   })
