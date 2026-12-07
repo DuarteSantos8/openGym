@@ -1254,7 +1254,7 @@ export const useStore = create((set, get) => {
     if (!keys.length) return
     const S = get().S
     let merged = S
-    for (const k of keys) merged = all[k].adopt ? mergeStates(merged, all[k].state, { prefer: 'a', adopt: true }) : mergeStates(merged, all[k].state)
+    for (const k of keys) merged = all[k].adopt ? mergeStates(merged, all[k].state, { prefer: 'a' }) : mergeStates(merged, all[k].state)
     merged = Object.assign(clone(DEF), merged)
     // A kept running workout comes back in the unit of the copy it joins: the account may have
     // switched to lb (converting every weight) since it was kept in kg.
@@ -1387,7 +1387,7 @@ export const useStore = create((set, get) => {
     releaseAdopt()
     if (keep) {
       const S = get().S
-      const merged = Object.assign(clone(DEF), mergeStates(state, S, { prefer: 'a', adopt: true }))
+      const merged = Object.assign(clone(DEF), mergeStates(state, S, { prefer: 'a' }))
       merged.active = carryActive(S, merged)
       // The account's plan wins; a day it has nothing planned for takes the device's.
       for (const f of ['week', 'dayPlan']) {
