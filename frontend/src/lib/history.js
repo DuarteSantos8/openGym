@@ -1161,7 +1161,7 @@ export { streakWeeks } from './streak.js'
  * one more step below the edited one rather than at the same load, so 26 → 27.5 on the top set
  * makes the back-off sets 25.5 and 23.5, not 27.5 three times.
  */
-export function cascadeWeight(rows, from, value, side, backoffStep = 0) {
+export function cascadeWeight(rows, from, value, side, backoffStep = 0, backoffFloor = 0, backoffSnap = null) {
   const source = rows[from]
   if (!source || isWarmupRow(source)) return rows.slice()
   const sides = isSideSet(source) ? (side ? [side] : ['L', 'R']) : null
@@ -1171,7 +1171,7 @@ export function cascadeWeight(rows, from, value, side, backoffStep = 0) {
   const setWeight = row => {
     const out = { ...row }
     if (value == null) delete out.w
-    else out.w = stepDown ? backoffAt(value, k, backoffStep) : value
+    else out.w = stepDown ? backoffAt(value, k, backoffStep, backoffFloor, backoffSnap) : value
     return out
   }
   const setSideWeight = (row, key) => {

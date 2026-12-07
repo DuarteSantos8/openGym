@@ -4419,5 +4419,15 @@ export const PT_BR_OVERRIDES = {
   "Count only hard sets": "Contar só séries pesadas",
   "A set counts when rated near failure (3 reps in reserve or fewer, RPE 7 or more), taken to failure, or left unrated with 15 reps or fewer.": "Uma série conta quando foi avaliada perto da falha (3 repetições em reserva ou menos, RPE 7 ou mais), levada até a falha, ou ficou sem avaliação com 15 repetições ou menos.",
   "Week of {0}, hard sets": "Semana de {0}, séries pesadas",
+  "Type sets": "Digitar séries",
+  "e.g. 100x5x3": "ex.: 100x5x3",
+  "e.g. 12 or +10x8x3": "ex.: 12 ou +10x8x3",
+  "Not understood. Try 100x5 or 100x5x3.": "Não entendi. Tente 100x5 ou 100x5x3.",
+  "Not understood. Try 12, or +10x8x3 with added weight.": "Não entendi. Tente 12, ou +10x8x3 com carga adicional.",
+  "Stalled lifts": "Exercícios estagnados",
+  "Missed the target at the same weight for three sessions or more in a row.": "Meta não atingida com o mesmo peso em três ou mais sessões seguidas.",
+  "{0} missed session": "{0} sessão abaixo da meta",
+  "{0} missed sessions": "{0} sessões abaixo da meta",
+  "My {0} has stalled. What should I change?": "Meu progresso em {0} estagnou. O que devo mudar?",
 }
 export default { ...pt, ...PT_BR_OVERRIDES }
