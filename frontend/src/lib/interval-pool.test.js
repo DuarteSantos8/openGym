@@ -63,6 +63,15 @@ describe('intervalPool', () => {
     expect(pool.legs).toEqual(expect.arrayContaining(INTERVAL_BUILTIN.legs))
   })
 
+  it('leaves out an exercise you merged into another, built in or yours', () => {
+    const merged = { ...S, exMerged: { '3948': { into: '0612', _ts: 1 }, '0336': { into: '0549', _ts: 1 }, '0612': { into: null, _ts: 2 } } }
+    const pool = intervalPool(merged, ['legs'])
+    expect(pool.legs).not.toContain('3948')
+    expect(pool.legs).not.toContain('0336')
+    expect(pool.legs).toContain('0612') // an undone merge (into: null) hides nothing
+    expect(pool.legs).toContain('0549')
+  })
+
   it('ignores a kind it does not know, and copes with an empty state', () => {
     expect(intervalPool({}, ['legs', 'arms'])).toEqual({ legs: INTERVAL_BUILTIN.legs })
     expect(Object.keys(intervalPool(undefined))).toEqual(INTERVAL_KINDS)

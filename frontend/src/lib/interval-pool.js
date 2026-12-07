@@ -4,6 +4,7 @@
 import { EXIDX } from './exercises.js'
 import { EXERCISE_LEVELS } from '../content/exercise-levels.js'
 import { exAvailable } from './equipment.js'
+import { mergedAway } from './exercise-merge.js'
 
 export const INTERVAL_KINDS = ['legs', 'upper', 'core', 'cardio']
 
@@ -37,11 +38,13 @@ export function intervalPool(state, kinds = INTERVAL_KINDS) {
   const yours = new Set()
   for (const r of S.routines || []) for (const e of r?.ex || []) if (e?.id) yours.add(e.id)
   for (const w of S.workouts || []) for (const e of w?.entries || []) if (e?.id) yours.add(e.id)
+  // An exercise merged into another is gone from every list (#656); the composer must not bring it back.
+  const away = mergedAway(S) || new Set()
   const out = {}
   for (const kind of kinds) {
     if (!INTERVAL_KINDS.includes(kind)) continue
     const ids = [...(INTERVAL_BUILTIN[kind] || []), ...[...yours].filter(id => intervalKind(lookup(id)) === kind)]
-    out[kind] = [...new Set(ids)].filter(id => { const ex = lookup(id); return ex && exAvailable(S, ex) })
+    out[kind] = [...new Set(ids)].filter(id => { const ex = !away.has(id) && lookup(id); return ex && exAvailable(S, ex) })
   }
   return out
 }

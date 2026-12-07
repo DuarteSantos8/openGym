@@ -683,14 +683,20 @@ export function composeIntervals({ kinds, rounds, seed } = {}) {
   const left = new Map(pools.map(([kind]) => [kind, Math.floor(n / pools.length)]))
   for (const [kind] of shuffled(pools, rand).slice(0, n % pools.length)) left.set(kind, left.get(kind) + 1)
   // The order: always a kind with the most stations still to place, not the one just placed. Going
-  // for the most left keeps them spread out and is what leaves a different kind for the end.
+  // for the most left keeps them spread out and is what leaves a different kind for the end. The
+  // session goes round again after its last station, so the last is no kind the first was either
+  // (ties go to the first kind, so it runs out early, and the last pick avoids it), wherever that can be.
   const order = []
   let prev = null
   for (let i = 0; i < n; i++) {
-    const open = [...left].filter(([kind, c]) => c > 0 && kind !== prev)
+    const first = order[0]
+    const ok = ([kind, c]) => c > 0 && kind !== prev
+    const notFirst = ([kind, c]) => ok([kind, c]) && kind !== first
+    const open = i === n - 1 && n > 1 && [...left].some(notFirst) ? [...left].filter(notFirst) : [...left].filter(ok)
     const pool = open.length ? open : [...left].filter(([, c]) => c > 0)
     const most = Math.max(...pool.map(([, c]) => c))
-    const top = pool.filter(([, c]) => c === most)
+    const tied = pool.filter(([, c]) => c === most)
+    const top = tied.some(([kind]) => kind === first) ? tied.filter(([kind]) => kind === first) : tied
     const kind = top[Math.floor(rand() * top.length)][0]
     left.set(kind, left.get(kind) - 1)
     order.push(kind)
@@ -708,7 +714,13 @@ export function composeIntervals({ kinds, rounds, seed } = {}) {
       if (d.deck.length > 1 && d.deck[0] === last) d.deck.push(d.deck.shift())
       d.at = 0
     }
-    out.push({ id: d.deck[d.at++], kind })
+    let id = d.deck[d.at++]
+    // The last station leads back into the first: one kind alone must not end on the move it began with.
+    if (out.length === n - 1 && n > 1 && id === out[0].id) {
+      const other = d.ids.filter(x => x !== out[0].id && x !== out[n - 2]?.id)
+      if (other.length) id = other[Math.floor(rand() * other.length)]
+    }
+    out.push({ id, kind })
   }
   return out
 }

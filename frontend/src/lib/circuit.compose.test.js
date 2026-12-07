@@ -21,6 +21,34 @@ describe('composeIntervals', () => {
     }
   })
 
+  it('goes round without the same kind at the seam, last station into the first, wherever that can be', () => {
+    const bad = []
+    for (const [name, kinds] of [['four', KINDS], ['three', { legs: KINDS.legs, upper: KINDS.upper, core: KINDS.core }], ['two', { legs: KINDS.legs, core: KINDS.core }]]) {
+      const k = Object.keys(kinds).length
+      for (let seed = 1; seed <= 300; seed++) {
+        for (let rounds = 2; rounds <= 20; rounds++) {
+          if (k === 2 && rounds % 2) continue // two kinds, an odd number: one kind has to meet itself
+          const ks = kindsOf(composeIntervals({ kinds, rounds, seed }))
+          if (ks[0] === ks[ks.length - 1]) bad.push(`${name} kinds, seed ${seed}, ${rounds} rounds`)
+          for (let i = 1; i < ks.length; i++) if (ks[i] === ks[i - 1]) bad.push(`${name}: in a row at ${i}, seed ${seed}, ${rounds}`)
+        }
+      }
+    }
+    expect(bad).toEqual([])
+    // The case the review found: six from all four kinds, seed 2.
+    const six = kindsOf(composeIntervals({ kinds: KINDS, rounds: 6, seed: 2 }))
+    expect(six[0]).not.toBe(six[5])
+  })
+
+  it('one kind alone does not end on the move it began with', () => {
+    for (let seed = 1; seed <= 200; seed++) {
+      for (const rounds of [4, 5, 7, 10]) {
+        const ids = composeIntervals({ kinds: { core: ['c1', 'c2', 'c3'] }, rounds, seed }).map(s => s.id)
+        expect(ids[ids.length - 1], `seed ${seed}, ${rounds}`).not.toBe(ids[0])
+      }
+    }
+  })
+
   it('shares the rounds out evenly: the kinds differ by one at most', () => {
     for (let seed = 1; seed <= 100; seed++) {
       const out = composeIntervals({ kinds: KINDS, rounds: 10, seed })
