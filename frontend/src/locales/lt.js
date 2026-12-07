@@ -6128,6 +6128,8 @@ export default {
   "{0} sessions this week": "{0} treniruotės šią savaitę",
   "{0} × {1} on {2}, about {3} for one": "{0} × {1}, {2}, apie {3} vienam",
   "Estimated standard": "Apytikris standartas",
+  "Cardio rank": "Kardio rangas",
+  "Your best run, row or ride, against the times for its distance": "Geriausias tavo bėgimas, irklavimas ar važiavimas, palygintas su to atstumo laikais",
   "{0} km in {1} on {2}": "{0} km per {1}, {2}",
   "{0} s on {1}": "{0} s, {1}",
   "{0} reps with {1} on {2}": "{0} pakart. su {1}, {2}",

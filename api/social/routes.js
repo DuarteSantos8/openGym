@@ -135,10 +135,12 @@ export function socialRoutes({ json, readBody, readSession, userById, store, bud
         const R = ranksOf(S, { now: t });
         const v = ranksFor(R, { numbers: false });
         return {
-          ...(me ? { me: true } : {}), name, overall: v.overall,
+          ...(me ? { me: true } : {}), name, overall: v.overall, cardio: v.cardio,
           lifts: Object.fromEntries(v.lifts.map(l => [l.lift, l.score])),
           // Names of their own exercises, which the other phones' catalogues do not know.
           names: Object.fromEntries(v.lifts.filter(l => l.name).map(l => [l.lift, l.name])),
+          // Runs, rows and rides, which read no weigh-in.
+          paces: v.lifts.filter(l => l.mode === 'pace').map(l => l.lift),
           muscles: Object.fromEntries(v.muscles.map(m => [m.muscle, m.score])),
           // Strength boards read against a recent weigh-in; older ones are marked, not dropped.
           fresh: R.bwDays != null && R.bwDays <= FRESH_BW_DAYS,

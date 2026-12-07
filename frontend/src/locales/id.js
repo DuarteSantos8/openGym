@@ -6097,6 +6097,8 @@ export default {
   "{0} sessions this week": "{0} sesi minggu ini",
   "{0} × {1} on {2}, about {3} for one": "{0} × {1} pada {2}, sekitar {3} untuk satu",
   "Estimated standard": "Standar perkiraan",
+  "Cardio rank": "Peringkat kardio",
+  "Your best run, row or ride, against the times for its distance": "Lari, dayung, atau bersepeda terbaikmu, dibandingkan waktu untuk jaraknya",
   "{0} km in {1} on {2}": "{0} km dalam {1} pada {2}",
   "{0} s on {1}": "{0} dtk pada {1}",
   "{0} reps with {1} on {2}": "{0} repetisi dengan {1} pada {2}",

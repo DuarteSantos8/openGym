@@ -60,12 +60,13 @@ export default function RankUp({ S, w, onAll }) {
     import('../lib/rank-change.js').then(m => { if (live) setC(m.rankChange(S, w)) }, () => {})
     return () => { live = false }
   }, [S, w])
-  if (!c || (!c.overall && !c.needsWeighIn)) return null
-  if (!c.overall) return <div className="rku card"><p className="small dim"><Icon name="scale" /> {t('Log a weigh-in to get ranked. Ranks read each lift against what you weighed that day.')}</p></div>
+  if (!c || (!c.overall && !c.cardio && !c.needsWeighIn)) return null
+  if (!c.overall && !c.cardio) return <div className="rku card"><p className="small dim"><Icon name="scale" /> {t('Log a weigh-in to get ranked. Ranks read each lift against what you weighed that day.')}</p></div>
   let i = 0
   return <div className="rku card">
     <h4 className="sec">{t('Your ranks')}</h4>
-    <RankBar big title={t('Overall')} row={c.overall} delay={0} />
+    {c.overall && <RankBar big title={t('Overall')} row={c.overall} delay={0} />}
+    {c.cardio && <RankBar big={!c.overall} title={t('Cardio')} row={c.cardio} delay={c.overall ? ++i * 120 : 0} />}
     {c.lifts.map(r => <RankBar key={r.key} title={r.name || exerciseNameFor(exOr(r.key))} row={r} delay={++i * 120} />)}
     {c.muscles.map(r => <RankBar key={r.key} title={t(MUSCLE_NAME[r.key] || r.key)} row={r} delay={++i * 120} />)}
     {onAll && <button type="button" className="btn plain sm rku-all" onClick={onAll}>{t('See all ranks')}</button>}

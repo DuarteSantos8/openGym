@@ -53,7 +53,10 @@ test('the standards are the Strength Level tables at the reference weight', () =
   for (const [slug, row] of Object.entries(SOURCED)) {
     for (const s of ['m', 'f']) for (let i = 1; i < 5; i++) assert.ok(row[s][i] > row[s][i - 1], slug);
   }
-  for (const e of Object.values(ENDURANCE)) for (const s of ['m', 'f']) for (let i = 1; i < 5; i++) assert.ok(e[s][i] < e[s][i - 1]);
+  // Every endurance level is faster than the one below it, and every distance takes longer.
+  for (const e of Object.values(ENDURANCE)) for (const s of ['m', 'f']) {
+    e[s].forEach((t, j) => { for (let i = 1; i < 5; i++) assert.ok(t[i] < t[i - 1]); if (j) for (let i = 0; i < 5; i++) assert.ok(t[i] > e[s][j - 1][i]); });
+  }
 });
 
 test('thresholds follow body weight the way the tables do: a heavier lifter needs a lower multiple', () => {
@@ -149,20 +152,67 @@ test('holds count seconds, and need no weigh-in', () => {
   assert.equal(bestLifts(profile([{ id: '0463', sets: [set(0, 10)] }]))['0463'], undefined);
 });
 
-test('runs and rows count their pace, brought to 5 km or 2 km', () => {
-  // 5 km in 22:41 is Running Level's Intermediate for men.
-  // (Under 30: Running Level's all-ages times, no age factor.)
-  const run = profile([{ id: '0685', sets: [{ m: 5000, sec: 22 * 60 + 41, done: true }] }], { bodyweight: [], birthYear: 2000 });
-  const b = bestLifts(run)['0685'];
-  assert.equal(b.mode, 'pace');
-  assert.equal(b.score, 400);
-  // The same pace for 10 km is the better run (Riegel).
-  const ten = profile([{ id: '0685', sets: [{ min: 45 + 22 / 60, speed: 5 / ((22 * 60 + 41) / 3600), done: true }] }]);
-  assert.ok(bestLifts(ten)['0685'].score > 400);
-  // Under a kilometre is not a run to grade.
+test('runs and rows count their pace against the tables for their distance', () => {
+  const run = (km, sec, over = {}) => bestLifts(profile([{ id: '0685', sets: [{ m: km * 1000, sec, done: true }] }], { bodyweight: [], birthYear: 2000, ...over }))['0685'];
+  // Running Level's Intermediate for men, at each of its distances: 400 every time.
+  // (Under 30: the all-ages times, no age factor.)
+  assert.equal(run(5, 22 * 60 + 41).mode, 'pace');
+  assert.equal(run(5, 22 * 60 + 41).score, 400);
+  assert.equal(run(10, 48 * 60 + 28).score, 400);
+  assert.equal(run(21.0975, 3600 + 45 * 60 + 48).score, 400);
+  assert.equal(run(42.195, 3 * 3600 + 42 * 60 + 39).score, 400);
+  assert.equal(run(5, 27 * 60 + 19, { sex: 'female' }).score, 400);
+  // The same distance faster scores more.
+  assert.ok(run(5, 21 * 60).score > run(5, 22 * 60).score);
+  // Further at the same pace scores more: 10 km at a 22:41 5 km's pace beats that 5 km.
+  assert.ok(run(10, 2 * (22 * 60 + 41)).score > 400);
+  assert.ok(run(21.0975, 21.0975 / 5 * (22 * 60 + 41)).score > run(10, 2 * (22 * 60 + 41)).score);
+  // Minutes and speed as the cardio screen logs them count the same.
+  const logged = bestLifts(profile([{ id: '0685', sets: [{ min: 22 + 41 / 60, speed: 5 / ((22 * 60 + 41) / 3600), done: true }] }], { birthYear: 2000 }))['0685'];
+  assert.equal(logged.score, 400);
+  // Under a kilometre is not a run to grade, and nobody runs 60 km/h.
   assert.equal(bestLifts(profile([{ id: '0685', sets: [{ min: 2, speed: 12, done: true }] }]))['0685'], undefined);
-  const row = profile([{ id: '1161', sets: [{ m: 2000, sec: 7 * 60 + 19, done: true }] }], { birthYear: 2000 });
-  assert.equal(bestLifts(row)['1161'].score, 400);
+  assert.equal(bestLifts(profile([{ id: '0685', sets: [{ min: 10, speed: 70, done: true }] }]))['0685'], undefined);
+  const row = (km, sec) => bestLifts(profile([{ id: '1161', sets: [{ m: km * 1000, sec, done: true }] }], { birthYear: 2000 }))['1161'].score;
+  assert.equal(row(2, 7 * 60 + 19), 400);
+  assert.equal(row(5, 19 * 60 + 31.4), 400);
+  assert.equal(row(0.5, 95.4), 400);
+});
+
+test('cardio machines read their distance in the terms of a standard', () => {
+  const one = (id, km, sec) => bestLifts(profile([{ id, sets: [{ m: km * 1000, sec, done: true }] }], { birthYear: 2000 }))[id];
+  // A treadmill run is a run.
+  assert.equal(specOf('2197').std, 'run');
+  assert.equal(one('2197', 5, 22 * 60 + 41).score, 400);
+  // A ride's metre is half a rowing metre (Concept2): 4 km in 7:19 is a 2000 m row in 7:19.
+  assert.deepEqual([specOf('5214').std, specOf('5214').k], ['row', 0.5]);
+  assert.equal(one('5214', 4, 7 * 60 + 19).score, 400);
+  // A SkiErg is about 6% slower than a rower.
+  assert.equal(specOf('2142').std, 'row');
+  assert.ok(Math.abs(one('2142', 2, 7 * 60 + 19 + 26).score - 400) <= 15);
+  // A walk has its own (estimated) table: 5 km in 50 minutes is Intermediate.
+  assert.equal(specOf('2258').std, 'walk');
+  assert.equal(one('2258', 5, 3000).score, 400);
+  // Stair machines and arm bikes show no distance worth comparing.
+  assert.equal(specOf('2311').none, 'machine');
+  assert.equal(specOf('2139').none, 'machine');
+});
+
+test('cardio makes its own rank and leaves the muscles to strength', () => {
+  const S = profile([
+    { id: '0685', sets: [{ m: 10000, sec: 42 * 60, done: true }] },
+    { id: '2258', sets: [{ m: 5000, sec: 2400, done: true }] },
+    { id: '0025', sets: [set(80, 5)] },
+  ]);
+  const R = ranksOf(S, { now: NOW });
+  const runs = R.lifts.find(l => l.lift === '0685');
+  assert.deepEqual(R.cardio, { score: runs.score, tier: runs.tier, lift: '0685' });
+  for (const m of R.muscles) assert.ok(!m.lifts.includes('0685') && !m.lifts.includes('2258'), m.muscle);
+  // A guessed standard (the walk) ranks itself but not cardio.
+  const walk = ranksOf(profile([{ id: '2258', sets: [{ m: 5000, sec: 2400, done: true }] }]), { now: NOW });
+  assert.equal(walk.cardio, null);
+  assert.equal(walk.overall.score, 0);
+  assert.equal(walk.lifts.length, 1);
 });
 
 test('bands count the resistance of the bands a set names', () => {

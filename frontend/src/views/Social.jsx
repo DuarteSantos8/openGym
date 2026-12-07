@@ -117,7 +117,10 @@ function liftNumbers(l, unit) {
   if (l.w) return t('{0} × {1} on {2}, about {3} for one', num(l.w) + ' ' + unit, String(l.r), fmtDate(l.d), num(l.e1rm) + ' ' + unit)
   return null
 }
-const fmtSec = s => { const m = Math.floor((s || 0) / 60), r = Math.round((s || 0) % 60); return m + ':' + String(r).padStart(2, '0') }
+const fmtSec = s => {
+  const v = Math.round(s || 0), h = Math.floor(v / 3600), m = Math.floor((v % 3600) / 60), r = v % 60
+  return (h ? h + ':' + String(m).padStart(2, '0') : m) + ':' + String(r).padStart(2, '0')
+}
 
 /** Ranks, your own or a friend's. `numbers`: the set and body weight behind each lift are there. */
 function RankList({ R, numbers }) {
@@ -125,6 +128,10 @@ function RankList({ R, numbers }) {
   if (!R) return null
   const body = R.sex === 'female' ? 'female' : 'male'
   const groups = muscleGroups(R.muscles)
+  const strength = (R.lifts || []).filter(l => l.mode !== 'pace'), cardio = (R.lifts || []).filter(l => l.mode === 'pace')
+  const liftRow = l => <TierRow key={l.lift} title={liftName(l)} score={l.score} tier={l.tier}
+    subtitle={[numbers ? liftNumbers(l, R.unit) : null, !numbers || !liftNumbers(l, R.unit) ? (l.d ? fmtDate(l.d) : null) : null,
+      l.conf === 'e' || l.conf === 'g' ? t('Estimated standard') : null].filter(Boolean).join(' · ') || null} />
   return <>
     <div className="card soc-body"><BodyMap body={body} fills={tierFills(R.muscles)} hits={(R.muscles || []).map(m => m.muscle)} className="soc-bodymap" /></div>
     <Section title={t('Muscles')}>
@@ -132,10 +139,10 @@ function RankList({ R, numbers }) {
         {groups.map(g => <GroupRow key={g.id} g={g} body={body} open={open === g.id} onToggle={() => setOpen(o => (o === g.id ? null : g.id))} />)}
       </div>
     </Section>
-    {R.lifts?.length > 0 && <Section title={t('Lifts')}>
-      {R.lifts.map(l => <TierRow key={l.lift} title={liftName(l)} score={l.score} tier={l.tier}
-        subtitle={[numbers ? liftNumbers(l, R.unit) : null, !numbers || !liftNumbers(l, R.unit) ? (l.d ? fmtDate(l.d) : null) : null,
-          l.conf === 'e' || l.conf === 'g' ? t('Estimated standard') : null].filter(Boolean).join(' · ') || null} />)}
+    {strength.length > 0 && <Section title={t('Lifts')}>{strength.map(liftRow)}</Section>}
+    {(cardio.length > 0 || R.cardio) && <Section title={t('Cardio')}>
+      {R.cardio && <TierRow title={t('Cardio rank')} subtitle={t('Your best run, row or ride, against the times for its distance')} score={R.cardio.score} tier={R.cardio.tier} />}
+      {cardio.map(liftRow)}
     </Section>}
   </>
 }
@@ -295,19 +302,21 @@ function BoardTab() {
   return <>
     <div className="soc-boards">
       <Segmented value={kind === 'lift' || kind === 'muscle' ? kind : board} onChange={v => setBoard(v === 'lift' ? 'lift:' + (lifts[0]?.id || '0043') : v === 'muscle' ? 'muscle:chest' : v)}
-        options={[{ value: 'overall', label: t('Overall') }, { value: 'lift', label: t('Lift') }, { value: 'muscle', label: t('Muscle') }, { value: 'week', label: t('This week') }]} />
+        options={[{ value: 'overall', label: t('Overall') }, { value: 'lift', label: t('Lift') }, { value: 'muscle', label: t('Muscle') }, { value: 'cardio', label: t('Cardio') }, { value: 'week', label: t('Week') }]} />
       {kind === 'lift' && <MenuButton title={t('Lift')} value={board} options={liftOpts} onChange={setBoard} />}
       {kind === 'muscle' && <MenuButton title={t('Muscle')} value={board} options={muscleOpts} onChange={setBoard} />}
     </div>
     <div className="card soc-board" role="list">
       {rows.map(r => {
-        const tier = strength ? (board === 'overall' ? r.overall?.tier : tierOf(r.value)) : null
+        const tier = strength ? (board === 'overall' ? r.overall?.tier : board === 'cardio' ? r.cardio?.tier : tierOf(r.value)) : null
+        // A pace needs no weigh-in, so a cardio row is never out of date.
+        const stale = !r.fresh && board !== 'cardio' && !(kind === 'lift' && r.paces?.includes(key))
         return <div key={r.id} role="listitem" className={'soc-brow' + (r.me ? ' me' : '')}>
           <span className="soc-place">{r.place || '–'}</span>
           <Face name={r.name} />
           <span className="grow">
             <span className="soc-bname">{r.me ? t('You') : r.name}</span>
-            {strength && r.value > 0 && <span className="small" style={{ color: tierColor(tier) }}>{tierName(tier)}{!r.fresh ? ' · ' + t('weigh-in not current') : ''}</span>}
+            {strength && r.value > 0 && <span className="small" style={{ color: tierColor(tier) }}>{tierName(tier)}{stale ? ' · ' + t('weigh-in not current') : ''}</span>}
             {!strength && r.value == null && <span className="small dim">{t('Does not share workouts')}</span>}
           </span>
           <b className="soc-score">{r.value ?? '–'}</b>
@@ -315,7 +324,7 @@ function BoardTab() {
       })}
     </div>
     {rows.length < 2 && <p className="small dim soc-foot">{t('Only you so far. Friends who share their ranks with you show up here.')}</p>}
-    <p className="small dim soc-foot">{t('Strength boards read each lift against a weigh-in. One older than {0} days is marked as not current.', String(data.freshDays))}</p>
+    {board !== 'cardio' && board !== 'week' && <p className="small dim soc-foot">{t('Strength boards read each lift against a weigh-in. One older than {0} days is marked as not current.', String(data.freshDays))}</p>}
   </>
 }
 

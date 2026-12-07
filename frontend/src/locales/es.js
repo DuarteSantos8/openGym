@@ -6132,6 +6132,8 @@ export default {
   "{0} sessions this week": "{0} sesiones esta semana",
   "{0} × {1} on {2}, about {3} for one": "{0} × {1} el {2}, unos {3} a una",
   "Estimated standard": "Estándar estimado",
+  "Cardio rank": "Rango de cardio",
+  "Your best run, row or ride, against the times for its distance": "Tu mejor carrera, remo o pedaleo, frente a los tiempos de su distancia",
   "{0} km in {1} on {2}": "{0} km en {1} el {2}",
   "{0} s on {1}": "{0} s el {1}",
   "{0} reps with {1} on {2}": "{0} repeticiones con {1} el {2}",

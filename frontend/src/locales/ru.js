@@ -6136,6 +6136,8 @@ export default {
   "{0} sessions this week": "Тренировок на этой неделе: {0}",
   "{0} × {1} on {2}, about {3} for one": "{0} × {1}, {2}, около {3} на один раз",
   "Estimated standard": "Примерный норматив",
+  "Cardio rank": "Кардио-ранг",
+  "Your best run, row or ride, against the times for its distance": "Твой лучший бег, гребля или велозаезд по сравнению со временем для этой дистанции",
   "{0} km in {1} on {2}": "{0} км за {1}, {2}",
   "{0} s on {1}": "{0} с, {1}",
   "{0} reps with {1} on {2}": "{0} повт. с {1}, {2}",

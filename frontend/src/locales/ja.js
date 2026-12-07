@@ -6064,6 +6064,8 @@ export default {
   "{0} sessions this week": "今週{0}回",
   "{0} × {1} on {2}, about {3} for one": "{2}に{0} × {1}、1回なら約{3}",
   "Estimated standard": "推定の基準",
+  "Cardio rank": "有酸素ランク",
+  "Your best run, row or ride, against the times for its distance": "あなたの最高のラン、ロー、ライドを、その距離のタイムと比べて",
   "{0} km in {1} on {2}": "{2}に{0} kmを{1}",
   "{0} s on {1}": "{1}に{0}秒",
   "{0} reps with {1} on {2}": "{2}に{1}で{0}回",

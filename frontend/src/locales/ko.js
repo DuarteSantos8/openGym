@@ -6132,6 +6132,8 @@ export default {
   "{0} sessions this week": "이번 주 {0}회",
   "{0} × {1} on {2}, about {3} for one": "{2}에 {0} × {1}, 1회로 약 {3}",
   "Estimated standard": "추정 기준",
+  "Cardio rank": "유산소 등급",
+  "Your best run, row or ride, against the times for its distance": "가장 좋은 달리기, 로잉, 라이딩 기록을 그 거리의 기록과 비교해요",
   "{0} km in {1} on {2}": "{2}에 {0} km를 {1}에",
   "{0} s on {1}": "{1}에 {0}초",
   "{0} reps with {1} on {2}": "{2}에 {1}로 {0}회",

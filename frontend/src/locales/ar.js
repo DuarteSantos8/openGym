@@ -6187,6 +6187,8 @@ export default {
   "{0} sessions this week": "{0} جلسات هذا الأسبوع",
   "{0} × {1} on {2}, about {3} for one": "{0} × {1} في {2}، نحو {3} لتكرار واحد",
   "Estimated standard": "معيار تقديري",
+  "Cardio rank": "رتبة الكارديو",
+  "Your best run, row or ride, against the times for its distance": "أفضل جري أو تجديف أو ركوب دراجة لك، مقارنةً بأزمنة مسافته",
   "{0} km in {1} on {2}": "{0} كم في {1} في {2}",
   "{0} s on {1}": "{0} ث في {1}",
   "{0} reps with {1} on {2}": "{0} تكرار مع {1} في {2}",

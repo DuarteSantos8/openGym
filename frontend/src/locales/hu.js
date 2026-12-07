@@ -6135,6 +6135,8 @@ export default {
   "{0} sessions this week": "{0} edzés ezen a héten",
   "{0} × {1} on {2}, about {3} for one": "{0} × {1}, {2}, kb. {3} egyre",
   "Estimated standard": "Becsült standard",
+  "Cardio rank": "Kardió rang",
+  "Your best run, row or ride, against the times for its distance": "A legjobb futásod, evezésed vagy kerékpározásod a táv idejeihez mérve",
   "{0} km in {1} on {2}": "{0} km {1} alatt, {2}",
   "{0} s on {1}": "{0} mp, {1}",
   "{0} reps with {1} on {2}": "{0} ismétlés {1} súllyal, {2}",

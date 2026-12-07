@@ -1,7 +1,7 @@
 /* What a friend gets to see of you, built on the server from your profile document and never the
  * document itself (the trainers' projection idea, trainers/projections.js). Pure.
  *
- *   ranks       your tiers and scores per lift and muscle, and overall
+ *   ranks       your tiers and scores per lift and muscle, overall and cardio
  *   bodyweight  with ranks: the numbers behind them (estimated 1RM, the set, your weight that day).
  *               Without it a friend sees scores only, since a ratio and a lift give your weight away.
  *   workouts    your last sessions: day, name, length, sets, volume, the exercises and best sets */
@@ -18,8 +18,10 @@ const isWarm = s => s?.phase === 'warmup' || (s?.phase == null && s?.warmup === 
 export function ranksFor(R, { numbers = false } = {}) {
   const lift = l => (numbers ? l : {
     lift: l.lift, exId: l.exId, std: l.std, conf: l.conf, mode: l.mode, score: l.score, tier: l.tier, d: l.d, ...(l.name ? { name: l.name } : {}),
+    // A run's distance and time say nothing about body weight.
+    ...(l.mode === 'pace' ? { km: l.km, sec: l.sec } : {}),
   });
-  return { overall: R.overall, lifts: R.lifts.map(lift), muscles: R.muscles, missing: R.missing, unit: R.unit, ...(numbers ? { sex: R.sex } : {}) };
+  return { overall: R.overall, cardio: R.cardio, lifts: R.lifts.map(lift), muscles: R.muscles, missing: R.missing, unit: R.unit, ...(numbers ? { sex: R.sex } : {}) };
 }
 
 const dated = S => records(S?.workouts).filter(w => isISO(w.d)).sort((a, b) => (a.d < b.d ? 1 : a.d > b.d ? -1 : num(b.start) - num(a.start)));

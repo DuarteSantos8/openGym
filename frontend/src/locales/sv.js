@@ -6179,6 +6179,8 @@ export default {
   "{0} sessions this week": "{0} pass den här veckan",
   "{0} × {1} on {2}, about {3} for one": "{0} × {1} den {2}, ungefär {3} för en",
   "Estimated standard": "Uppskattad standard",
+  "Cardio rank": "Konditionsrang",
+  "Your best run, row or ride, against the times for its distance": "Ditt bästa lopp, roddpass eller cykelpass, mot tiderna för sträckan",
   "{0} km in {1} on {2}": "{0} km på {1} den {2}",
   "{0} s on {1}": "{0} s den {1}",
   "{0} reps with {1} on {2}": "{0} reps med {1} den {2}",

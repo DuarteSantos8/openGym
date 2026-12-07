@@ -32,7 +32,7 @@
  * average of its three best exercises: weight = how much the exercise trains it × how sure its
  * standard is (CONF_WEIGHT). A guessed standard ranks only its own exercise. OVERALL: the average
  * over the BOARD muscles, an untrained one counting 0, so nobody tops the board on bench alone. */
-import { SOURCED, ENDURANCE, ENDURANCE_AGE, RIEGEL, ratioThresholds } from './standards.js';
+import { SOURCED, ENDURANCE, ENDURANCE_AGE, ratioThresholds, levelTimes, referenceTime } from './standards.js';
 import { classify } from './classify.js';
 import { SPECS, ALIAS } from './exercise-specs.js';
 import { decodeSpec, customMuscles } from './spec-code.js';
@@ -46,7 +46,6 @@ export const FRESH_BW_DAYS = 14;
 export const CONF_WEIGHT = { s: 1, d: 1, e: 0.6, g: 0 };
 /** Each muscle averages its best few exercises, so an extra lighter one does not pull it down. */
 export const TOP_PER_MUSCLE = 3;
-const MIN_KM = { run: 1, row: 0.5 };
 const DAY = 86400000;
 
 // McCulloch's masters coefficients (as lib/strength-level.js), interpolated in between.
@@ -192,7 +191,7 @@ export function thresholdsOf(spec, { sex = null, age = null, bw = null } = {}) {
   if (ENDURANCE[spec.std]) {
     const e = ENDURANCE[spec.std];
     const f = enduranceAgeFactor(age);
-    return (sex === 'female' ? e.f : e.m).map(sec => e.km / (sec * f / 3600)); // km/h at the set distance
+    return levelTimes(spec.std, sex, e.ref).map(sec => e.ref / (sec * f / 3600)); // km/h over the reference distance
   }
   const row = SOURCED[spec.std];
   if (!row) return null;
@@ -203,16 +202,18 @@ export function thresholdsOf(spec, { sex = null, age = null, bw = null } = {}) {
 
 /* What one finished set measures against its standard, or null when it cannot count:
  * `{ value, e1rm?, w, r?, sec?, km? }`. `bw` may be null for holds and paces. */
-function measure(spec, mode, x, entry, bw, S) {
+function measure(spec, mode, x, entry, bw, S, sex) {
   const w = num(x.w), r = Math.round(num(x.r));
   if (mode === 'pace') {
     let km = num(x.m) > 0 ? num(x.m) / 1000 : num(x.km);
     let sec = num(x.sec) > 0 ? num(x.sec) : num(x.min) * 60;
     if (!(km > 0) && num(x.speed) > 0 && sec > 0) km = num(x.speed) * sec / 3600;
-    if (!(km >= MIN_KM[spec.std]) || !(sec > 0)) return null;
-    const D = ENDURANCE[spec.std].km;
-    const T = sec * Math.pow(D / km, RIEGEL);
-    return { value: D / (T / 3600), km: Math.round(km * 100) / 100, sec: Math.round(sec) };
+    // A machine's distance in the standard's terms: a BikeErg metre is half a rowing metre.
+    const eq = km * (spec.k || 1);
+    const e = ENDURANCE[spec.std];
+    if (!(eq >= e.min) || !(sec > 0) || !(eq / (sec / 3600) < 60)) return null;
+    const T = referenceTime(spec.std, sex, eq, sec);
+    return { value: e.ref / (T / 3600), km: Math.round(km * 100) / 100, sec: Math.round(sec) };
   }
   if (mode === 'hold') {
     const sec = num(x.sec);
@@ -267,7 +268,7 @@ export function bestLifts(S, { sex = sexOf(S), age = ageOf(S) } = {}) {
       const th = thresholdsOf(spec, { sex, age, bw });
       if (!th) continue;
       for (const x of parts) {
-        const m = measure(spec, mode, x, e, bw, S);
+        const m = measure(spec, mode, x, e, bw, S, sex);
         if (!m) continue;
         const score = scoreOf(m.value, th);
         const cur = out[e.id];
@@ -286,8 +287,10 @@ export function bestLifts(S, { sex = sexOf(S), age = ageOf(S) } = {}) {
 }
 
 /**
- * Every rank of a profile: `{ overall, lifts[], muscles[], missing, sex, age, unit, bwDays }`.
+ * Every rank of a profile: `{ overall, cardio, lifts[], muscles[], missing, sex, age, unit, bwDays }`.
  * `lifts` and `muscles` come strongest first; `bwDays` is how old the latest weigh-in is (null: none).
+ * Runs, rows, rides and walks rank on their own and make the cardio rank (the best of them on a
+ * published or derived standard); they do not count toward a muscle, which is strength.
  */
 export function ranksOf(S, { now = Date.now() } = {}) {
   const sex = sexOf(S), age = ageOf(S, new Date(now).getUTCFullYear());
@@ -299,6 +302,7 @@ export function ranksOf(S, { now = Date.now() } = {}) {
   // Each muscle: its best exercises, weighted by how much each trains it and how sure its standard is.
   const acc = {};
   for (const l of lifts) {
+    if (l.mode === 'pace') continue;
     const spec = specOf(l.exId, S);
     const cw = CONF_WEIGHT[spec?.conf] ?? 0;
     if (!(cw > 0)) continue;
@@ -315,11 +319,13 @@ export function ranksOf(S, { now = Date.now() } = {}) {
   }).sort((a, b) => b.score - a.score || a.muscle.localeCompare(b.muscle));
   const ms = Object.fromEntries(muscles.map(m => [m.muscle, m.score]));
   const boardSum = BOARD.reduce((s, m) => s + (ms[m] || 0), 0);
-  const overallScore = lifts.length ? Math.max(1, Math.round(boardSum / BOARD.length)) : 0;
+  const overallScore = lifts.some(l => l.mode !== 'pace') ? Math.max(1, Math.round(boardSum / BOARD.length)) : 0;
+  const top = lifts.find(l => l.mode === 'pace' && CONF_WEIGHT[l.conf] > 0);
   const pts = weighIns(S);
   const last = pts.length ? pts[pts.length - 1] : null;
   return {
     overall: { score: overallScore, tier: tierOf(overallScore) },
+    cardio: top ? { score: top.score, tier: top.tier, lift: top.lift } : null,
     lifts, muscles,
     // The muscles of the board with nothing ranked yet: where to train next.
     missing: BOARD.filter(m => !(ms[m] > 0)),

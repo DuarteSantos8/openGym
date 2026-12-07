@@ -6125,6 +6125,8 @@ export default {
   "{0} sessions this week": "本週 {0} 次訓練",
   "{0} × {1} on {2}, about {3} for one": "{2} {0} × {1}，單次約 {3}",
   "Estimated standard": "估計標準",
+  "Cardio rank": "有氧等級",
+  "Your best run, row or ride, against the times for its distance": "你最好的跑步、划船或騎車，對照該距離的時間",
   "{0} km in {1} on {2}": "{2} {1} 跑 {0} 公里",
   "{0} s on {1}": "{1} {0} 秒",
   "{0} reps with {1} on {2}": "{2} 負重 {1} 做 {0} 下",

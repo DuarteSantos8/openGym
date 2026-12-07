@@ -49,10 +49,24 @@ describe('rankChange', () => {
     expect(c.muscles.map(m => m.key)).toContain('lats')
   })
 
+  it('a run moves the cardio rank, not the muscles, and needs no weigh-in', () => {
+    const S = { ...base(), bodyweight: [] }
+    const w = { id: 'r', d: '2026-12-06', entries: [{ id: '0685', sets: [{ m: 10000, sec: 45 * 60, done: true }] }] }
+    S.workouts.push(w)
+    const c = rankChange(S, w, { now: NOW })
+    expect(c.cardio.before).toEqual({ score: 0, tier: null })
+    expect(c.cardio.after.score).toBeGreaterThan(400)
+    expect(c.cardio.up).toBe(true)
+    expect(c.muscles).toEqual([])
+    expect(c.needsWeighIn).toBe(false)
+    // A strength session leaves the cardio row out.
+    const b = { id: 'b', d: '2026-12-06', entries: [{ id: '0025', sets: [set(100, 1)] }] }
+    expect(rankChange({ ...base(), workouts: [...base().workouts, b] }, b, { now: NOW }).cardio).toBe(null)
+  })
   it('no ranked exercise: nothing to show; no weigh-in: says so', () => {
     const S = base()
     const w = { id: 'b', d: '2026-12-06', entries: [{ id: '5887', sets: [set(0, 10)] }] } // a yoga pose
-    expect(rankChange({ ...S, workouts: [...S.workouts, w] }, w, { now: NOW })).toEqual({ overall: null, lifts: [], muscles: [], needsWeighIn: false })
+    expect(rankChange({ ...S, workouts: [...S.workouts, w] }, w, { now: NOW })).toEqual({ overall: null, cardio: null, lifts: [], muscles: [], needsWeighIn: false })
     const w2 = { id: 'c', d: '2026-12-06', entries: [{ id: '0289', sets: [set(12.5, 10)] }] }
     const c = rankChange({ sex: 'male', workouts: [w2] }, w2, { now: NOW })
     expect(c.needsWeighIn).toBe(true)

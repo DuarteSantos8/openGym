@@ -6132,6 +6132,8 @@ export default {
   "{0} sessions this week": "Bu hafta {0} antrenman",
   "{0} × {1} on {2}, about {3} for one": "{0} × {1}, {2}, tek tekrar için yaklaşık {3}",
   "Estimated standard": "Tahmini standart",
+  "Cardio rank": "Kardiyo rütbesi",
+  "Your best run, row or ride, against the times for its distance": "En iyi koşun, kürek ya da bisiklet seansın, o mesafenin süreleriyle karşılaştırılır",
   "{0} km in {1} on {2}": "{2} tarihinde {1} sürede {0} km",
   "{0} s on {1}": "{1} tarihinde {0} sn",
   "{0} reps with {1} on {2}": "{2} tarihinde {1} ile {0} tekrar",

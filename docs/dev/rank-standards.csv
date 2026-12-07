@@ -641,8 +641,8 @@ id,name,equipment,standard,factor,body share,confidence,source or reason
 0680,rope climb,rope,,,,,not ranked: drill
 0681,rotate push up (on knees),body weight,push-ups,1,0.49,derived,strengthlevel.com/strength-standards/push-ups
 0683,rotational jacks,body weight,,,,,not ranked: drill
-0684,run (equipment),body weight,run,1,,sourced,runninglevel.com/running-times/5k-times
-0685,run,body weight,run,1,,sourced,runninglevel.com/running-times/5k-times
+0684,run (equipment),body weight,run,1,,sourced,runninglevel.com/running-times
+0685,run,body weight,run,1,,sourced,runninglevel.com/running-times
 0686,russian twist (on stability ball arms straight),stability ball,crunches,1,0.3,derived,strengthlevel.com/strength-standards/crunches
 0687,russian twist,body weight,crunches,1,0.3,derived,strengthlevel.com/strength-standards/crunches
 0688,scapular pull-up,body weight,pull-ups,1,0.5,estimated,strengthlevel.com/strength-standards/pull-ups
@@ -745,7 +745,7 @@ id,name,equipment,standard,factor,body share,confidence,source or reason
 0794,standing lateral stretch,body weight,,,,,not ranked: stretch
 0795,standing single leg curl,body weight,lying-leg-curl,1,0.3,estimated,strengthlevel.com/strength-standards/lying-leg-curl
 0796,standing wheel rollerout,wheel roller,hanging-leg-raise,1,0.5,estimated,strengthlevel.com/strength-standards/hanging-leg-raise
-0798,stationary bike walk,leverage machine,,,,,not ranked: walk
+0798,stationary bike walk,leverage machine,row,0.5,,guessed,rowinglevel.com/rowing-times
 0799,step up crossover,body weight,bodyweight-squat,1,1.25,estimated,strengthlevel.com/strength-standards/bodyweight-squat
 0800,step up opposite elbow to knee twist,body weight,bodyweight-squat,1,1.25,estimated,strengthlevel.com/strength-standards/bodyweight-squat
 0801,step up,body weight,bodyweight-squat,1,1.25,estimated,strengthlevel.com/strength-standards/bodyweight-squat
@@ -770,7 +770,7 @@ id,name,equipment,standard,factor,body share,confidence,source or reason
 0823,twisting crunch (arms straight),body weight,crunches,1,0.3,derived,strengthlevel.com/strength-standards/crunches
 0826,vertical leg raise (on parallel bars),body weight,hanging-leg-raise,1,0.2,estimated,strengthlevel.com/strength-standards/hanging-leg-raise
 0827,vertical mountain climber,body weight,burpees,1,0.3,estimated,strengthlevel.com/strength-standards/burpees
-0828,walk (equipment),body weight,,,,,not ranked: walk
+0828,walk (equipment),body weight,walk,1,,guessed,estimate after Bohannon and Williams Andrews 2011
 0829,walk (high knees),body weight,,,,,not ranked: walk
 0830,weighted bench dip,weighted,dips,1,0.6,estimated,strengthlevel.com/strength-standards/dips
 0831,weighted crunch (bent knee),weighted,crunches,1,0.4,derived,strengthlevel.com/strength-standards/crunches
@@ -1134,8 +1134,8 @@ id,name,equipment,standard,factor,body share,confidence,source or reason
 10673,kettlebell squat,kettlebell,goblet-squat,0.75,,estimated,strengthlevel.com/strength-standards/goblet-squat
 10674,kettlebell back squat,kettlebell,goblet-squat,0.75,,estimated,strengthlevel.com/strength-standards/goblet-squat
 10675,landmine squat jump,landmine,squat,0.3,,estimated,strengthlevel.com/strength-standards/squat
-10676,weighted backpack walking,weighted,,,,,not ranked: walk
-10677,weighted backpack running,weighted,,,,,not ranked: drill
+10676,weighted backpack walking,weighted,walk,1,,guessed,estimate after Bohannon and Williams Andrews 2011
+10677,weighted backpack running,weighted,run,1,,estimated,runninglevel.com/running-times
 1068,cable kickback v. 3,cable,tricep-pushdown,0.3,,estimated,strengthlevel.com/strength-standards/tricep-pushdown
 1069,cable twist v. 3,cable,cable-crunch,0.5,,estimated,strengthlevel.com/strength-standards/cable-crunch
 1070,suspender arm curl,suspension trainer,chin-ups,1,1,guessed,strengthlevel.com/strength-standards/chin-ups
@@ -1426,7 +1426,7 @@ id,name,equipment,standard,factor,body share,confidence,source or reason
 1158,suspender side stretch,suspension trainer,,,,,not ranked: stretch
 1159,suspender abduction lunge,suspension trainer,bodyweight-squat,1,1.25,estimated,strengthlevel.com/strength-standards/bodyweight-squat
 1160,burpee,body weight,burpees,1,0.7,sourced,strengthlevel.com/strength-standards/burpees
-1161,rowing (with rowing machine),leverage machine,row,1,,sourced,rowinglevel.com/rowing-times/2000m-times
+1161,rowing (with rowing machine),leverage machine,row,1,,sourced,rowinglevel.com/rowing-times
 1162,barbell standing military press,barbell,military-press,1,,sourced,strengthlevel.com/strength-standards/military-press
 1163,lying leg raise,body weight,hanging-leg-raise,1,0.2,estimated,strengthlevel.com/strength-standards/hanging-leg-raise
 1164,smith calf raise v. 2,smith machine,barbell-calf-raise,1,,derived,strengthlevel.com/strength-standards/barbell-calf-raise
@@ -2334,11 +2334,11 @@ id,name,equipment,standard,factor,body share,confidence,source or reason
 2135,weighted front plank,weighted,plank,1,0.7,derived,strengthlevel.com/strength-standards/plank
 2136,dumbbell cuban press v. 2,dumbbell,dumbbell-lateral-raise,0.9,,guessed,strengthlevel.com/strength-standards/dumbbell-lateral-raise
 2137,dumbbell arnold press,dumbbell,dumbbell-shoulder-press,0.85,,estimated,strengthlevel.com/strength-standards/dumbbell-shoulder-press
-2138,stationary bike run v. 3,stationary bike,,,,,not ranked: machine
+2138,stationary bike run v. 3,stationary bike,row,0.5,,guessed,rowinglevel.com/rowing-times
 2139,hands bike,upper body ergometer,,,,,not ranked: machine
-2140,walk wave machine,elliptical machine,,,,,not ranked: machine
-2141,walk elliptical cross trainer,elliptical machine,,,,,not ranked: machine
-2142,ski ergometer,skierg machine,,,,,not ranked: machine
+2140,walk wave machine,elliptical machine,run,1,,guessed,runninglevel.com/running-times
+2141,walk elliptical cross trainer,elliptical machine,run,1,,guessed,runninglevel.com/running-times
+2142,ski ergometer,skierg machine,row,1.06,,estimated,rowinglevel.com/rowing-times
 2143,dumbbell standing around world,dumbbell,dumbbell-lateral-raise,1.2,,guessed,strengthlevel.com/strength-standards/dumbbell-lateral-raise
 2144,cable seated chest press,cable,chest-press,0.8,,estimated,strengthlevel.com/strength-standards/chest-press
 2146,lever hip thrust,leverage machine,hip-thrust,1,,estimated,strengthlevel.com/strength-standards/hip-thrust
@@ -2364,9 +2364,9 @@ id,name,equipment,standard,factor,body share,confidence,source or reason
 2187,barbell reverse close-grip bench press,barbell,close-grip-bench-press,1,,sourced,strengthlevel.com/strength-standards/close-grip-bench-press
 2188,dumbbell seated triceps extension,dumbbell,lying-tricep-extension,0.8,,estimated,strengthlevel.com/strength-standards/lying-tricep-extension
 2189,dumbbells seated triceps extension,dumbbell,lying-tricep-extension,0.8,,estimated,strengthlevel.com/strength-standards/lying-tricep-extension
-2192,elliptical machine walk,elliptical machine,,,,,not ranked: machine
-2193,bicycle recline walk,stationary bike,,,,,not ranked: machine
-2197,run on treadmill,stationary bike,,,,,not ranked: machine
+2192,elliptical machine walk,elliptical machine,run,1,,guessed,runninglevel.com/running-times
+2193,bicycle recline walk,stationary bike,row,0.5,,guessed,rowinglevel.com/rowing-times
+2197,run on treadmill,stationary bike,run,1,,derived,runninglevel.com/running-times
 2198,lever triceps extension v. 3,leverage machine,tricep-pushdown,1.3,,estimated,strengthlevel.com/strength-standards/tricep-pushdown
 2200,roll hip thrust,stability ball,glute-bridge,1,0.6,derived,strengthlevel.com/strength-standards/glute-bridge
 2202,roller hip stretch,roller,,,,,not ranked: stretch
@@ -2380,8 +2380,8 @@ id,name,equipment,standard,factor,body share,confidence,source or reason
 2224,sled 45 degrees leg press,sled machine,sled-leg-press,1,,sourced,strengthlevel.com/strength-standards/sled-leg-press
 2234,dumbbell standing lateral raise,dumbbell,dumbbell-lateral-raise,1,,derived,strengthlevel.com/strength-standards/dumbbell-lateral-raise
 2249,cable triceps pushdown (v bar),cable,tricep-pushdown,1,,sourced,strengthlevel.com/strength-standards/tricep-pushdown
-2258,walking,body weight,,,,,not ranked: walk
-2259,walking on treadmill,body weight,,,,,not ranked: walk
+2258,walking,body weight,walk,1,,guessed,estimate after Bohannon and Williams Andrews 2011
+2259,walking on treadmill,body weight,walk,1,,guessed,estimate after Bohannon and Williams Andrews 2011
 2265,lever seated row v. 2,leverage machine,machine-row,1,,sourced,strengthlevel.com/strength-standards/machine-row
 2266,lever back extension v. 2,leverage machine,back-extension,1,0.6,derived,strengthlevel.com/strength-standards/back-extension
 2267,lever seated leg press,leverage machine,horizontal-leg-press,1,,sourced,strengthlevel.com/strength-standards/horizontal-leg-press
@@ -2395,7 +2395,7 @@ id,name,equipment,standard,factor,body share,confidence,source or reason
 2276,lever lying crunch,leverage machine,cable-crunch,1,,estimated,strengthlevel.com/strength-standards/cable-crunch
 2277,lever chest press v. 4,leverage machine,chest-press,1,,sourced,strengthlevel.com/strength-standards/chest-press
 2278,lever decline chest press v. 2,leverage machine,chest-press,1,,sourced,strengthlevel.com/strength-standards/chest-press
-2279,stationary bike run v. 4,stationary bike,,,,,not ranked: machine
+2279,stationary bike run v. 4,stationary bike,row,0.5,,guessed,rowinglevel.com/rowing-times
 2282,lever neck extension (plate loaded),leverage machine,barbell-shrug,1,,guessed,strengthlevel.com/strength-standards/barbell-shrug
 2283,lever neck left side flexion (plate loaded),leverage machine,barbell-shrug,1,,guessed,strengthlevel.com/strength-standards/barbell-shrug
 2284,lever neck right side flexion (plate loaded),leverage machine,barbell-shrug,1,,guessed,strengthlevel.com/strength-standards/barbell-shrug
@@ -2438,7 +2438,7 @@ id,name,equipment,standard,factor,body share,confidence,source or reason
 2328,narrow push-up on exercise ball,stability ball,diamond-push-ups,1,0.64,sourced,strengthlevel.com/strength-standards/diamond-push-ups
 2329,spine twist,body weight,,,,,not ranked: stretch
 2330,cable lat pulldown full range of motion,cable,lat-pulldown,1,,derived,strengthlevel.com/strength-standards/lat-pulldown
-2331,cycle cross trainer,leverage machine,,,,,not ranked: machine
+2331,cycle cross trainer,leverage machine,run,1,,guessed,runninglevel.com/running-times
 2333,arm slingers hanging straight legs,body weight,crunches,1,0.4,guessed,strengthlevel.com/strength-standards/crunches
 2334,sled lying calf press,sled machine,machine-calf-raise,1,,derived,strengthlevel.com/strength-standards/machine-calf-raise
 2335,lever seated calf press,leverage machine,seated-calf-raise,1,,sourced,strengthlevel.com/strength-standards/seated-calf-raise
@@ -2553,7 +2553,7 @@ id,name,equipment,standard,factor,body share,confidence,source or reason
 2612,jump rope,rope,,,,,not ranked: drill
 2616,cable lateral pulldown with v-bar,cable,close-grip-lat-pulldown,1,,derived,strengthlevel.com/strength-standards/close-grip-lat-pulldown
 2656,cable one arm biceps curl v. 2,cable,cable-bicep-curl,0.55,,derived,strengthlevel.com/strength-standards/cable-bicep-curl
-2658,elliptical machine skiing,elliptical machine,,,,,not ranked: machine
+2658,elliptical machine skiing,elliptical machine,run,1,,guessed,runninglevel.com/running-times
 2659,lever incline chest press (plate loaded),leverage machine,chest-press,0.888,,derived,strengthlevel.com/strength-standards/chest-press
 2660,lever preacher curl (plate loaded) v. 2,leverage machine,machine-bicep-curl,1,,estimated,strengthlevel.com/strength-standards/machine-bicep-curl
 2661,cable seated row with v bar,cable,seated-cable-row,1,,sourced,strengthlevel.com/strength-standards/seated-cable-row
@@ -2816,7 +2816,7 @@ id,name,equipment,standard,factor,body share,confidence,source or reason
 3000,resistance band standing forward achilles stretch,resistance band,,,,,not ranked: stretch
 3001,squats knee position,body weight,bodyweight-squat,1,0.88,derived,strengthlevel.com/strength-standards/bodyweight-squat
 3002,single arm push up (on knees),body weight,one-arm-push-ups,1,0.64,sourced,strengthlevel.com/strength-standards/one-arm-push-ups
-3004,briskly walking,body weight,,,,,not ranked: walk
+3004,briskly walking,body weight,walk,1,,guessed,estimate after Bohannon and Williams Andrews 2011
 3006,resistance band seated hip abduction,resistance band,hip-abduction,0.3,,estimated,strengthlevel.com/strength-standards/hip-abduction
 3007,resistance band leg extension,resistance band,leg-extension,0.55,,estimated,strengthlevel.com/strength-standards/leg-extension
 3009,stair up,body weight,,,,,not ranked: drill
@@ -3279,7 +3279,7 @@ id,name,equipment,standard,factor,body share,confidence,source or reason
 3653,band assisted sprinter run,band,hip-abduction,0.3,,estimated,strengthlevel.com/strength-standards/hip-abduction
 3654,barbell lying row on rack,barbell,bent-over-row,1,,derived,strengthlevel.com/strength-standards/bent-over-row
 3655,walking high knees lunge,body weight,bodyweight-squat,1,1.25,estimated,strengthlevel.com/strength-standards/bodyweight-squat
-3656,short stride run,body weight,run,1,,sourced,runninglevel.com/running-times/5k-times
+3656,short stride run,body weight,run,1,,sourced,runninglevel.com/running-times
 3657,static position lying back with pad,body weight,plank,0.6,0.7,estimated,strengthlevel.com/strength-standards/plank
 3658,static position seated back with pad,body weight,plank,0.6,0.7,estimated,strengthlevel.com/strength-standards/plank
 3659,static position standing,body weight,plank,0.6,0.7,estimated,strengthlevel.com/strength-standards/plank
@@ -3289,7 +3289,7 @@ id,name,equipment,standard,factor,body share,confidence,source or reason
 3663,reverse plank with leg lift,body weight,hanging-leg-raise,1,0.2,estimated,strengthlevel.com/strength-standards/hanging-leg-raise
 3664,dumbbell side plank with rear fly,dumbbell,plank,1.6,0.7,estimated,strengthlevel.com/strength-standards/plank
 3665,power point plank,body weight,plank,1,0.7,derived,strengthlevel.com/strength-standards/plank
-3666,walking on incline treadmill,leverage machine,,,,,not ranked: walk
+3666,walking on incline treadmill,leverage machine,walk,1,,guessed,estimate after Bohannon and Williams Andrews 2011
 3667,side lying hip adduction (male),body weight,crunches,1,0.4,guessed,strengthlevel.com/strength-standards/crunches
 3668,dumbbell lying on floor chest press,dumbbell,dumbbell-bench-press,0.929,,derived,strengthlevel.com/strength-standards/dumbbell-bench-press
 3669,standing archer,body weight,,,,,not ranked: stretch
@@ -3481,7 +3481,7 @@ id,name,equipment,standard,factor,body share,confidence,source or reason
 3890,hanging knees to elbows,body weight,hanging-leg-raise,1,0.25,derived,strengthlevel.com/strength-standards/hanging-leg-raise
 3891,hanging toes to bar,body weight,toes-to-bar,1,0.35,sourced,strengthlevel.com/strength-standards/toes-to-bar
 3892,jump on fit box,body weight,,,,,not ranked: jump
-3893,assault bike run,stationary bike,,,,,not ranked: machine
+3893,assault bike run,stationary bike,row,0.5,,guessed,rowinglevel.com/rowing-times
 3894,dumbbell stiff leg deadlift v. 3,dumbbell,romanian-deadlift,0.45,,estimated,strengthlevel.com/strength-standards/romanian-deadlift
 3896,band seated row,band,seated-cable-row,1,,estimated,strengthlevel.com/strength-standards/seated-cable-row
 3899,band bent over row,band,seated-cable-row,1,,estimated,strengthlevel.com/strength-standards/seated-cable-row
@@ -3787,7 +3787,7 @@ id,name,equipment,standard,factor,body share,confidence,source or reason
 4226,cable lying shrug,cable,dumbbell-shrug,2,,estimated,strengthlevel.com/strength-standards/dumbbell-shrug
 4227,cable lying front raise,cable,cable-lateral-raise,1.2,,estimated,strengthlevel.com/strength-standards/cable-lateral-raise
 4228,cable half kneeling push pull,cable,cable-crunch,1,,guessed,strengthlevel.com/strength-standards/cable-crunch
-4229,assault run,body weight,,,,,not ranked: drill
+4229,assault run,body weight,run,1,,estimated,runninglevel.com/running-times
 4230,kettlebell bottoms up to knee turkish get up,kettlebell,dumbbell-shoulder-press,0.8,,estimated,strengthlevel.com/strength-standards/dumbbell-shoulder-press
 4231,weighted seated supination,weighted,dead-hang,1,,guessed,marathonhandbook.com/good-hang-time
 4232,weighted seated reverse wrist curl,weighted,wrist-curl,0.27,,estimated,strengthlevel.com/strength-standards/wrist-curl
@@ -3817,7 +3817,7 @@ id,name,equipment,standard,factor,body share,confidence,source or reason
 4256,stepdown squat,body weight,bodyweight-squat,1,0.88,derived,strengthlevel.com/strength-standards/bodyweight-squat
 4257,shuffle,body weight,,,,,not ranked: jump
 4258,backwards run,body weight,,,,,not ranked: drill
-4259,walking on elliptical machine v. 7,elliptical machine,,,,,not ranked: machine
+4259,walking on elliptical machine v. 7,elliptical machine,run,1,,guessed,runninglevel.com/running-times
 4278,circles knee stretch v. 2,body weight,,,,,not ranked: stretch
 4279,boat stretch,body weight,,,,,not ranked: stretch
 4280,ceiling look stretch v. 2,body weight,,,,,not ranked: stretch
@@ -4560,8 +4560,8 @@ id,name,equipment,standard,factor,body share,confidence,source or reason
 5205,resistance band overhead shoulder press,resistance band,machine-shoulder-press,0.8,,estimated,strengthlevel.com/strength-standards/machine-shoulder-press
 5206,resistance band kneeling ab crunch v. 2,resistance band,crunches,1,0.4,estimated,strengthlevel.com/strength-standards/crunches
 5213,mountain climber v. 2,body weight,burpees,1,0.3,estimated,strengthlevel.com/strength-standards/burpees
-5214,riding outdoor bicycle,body weight,,,,,not ranked: drill
-5216,sprint,body weight,run,1,,sourced,runninglevel.com/running-times/5k-times
+5214,riding outdoor bicycle,body weight,row,0.5,,estimated,rowinglevel.com/rowing-times
+5216,sprint,body weight,run,1,,sourced,runninglevel.com/running-times
 5220,extended side angle yoga pose,body weight,,,,,not ranked: stretch
 5223,smith wide shrug,smith machine,barbell-shrug,1,,derived,strengthlevel.com/strength-standards/barbell-shrug
 5224,barbell wide shrug,barbell,barbell-shrug,1,,sourced,strengthlevel.com/strength-standards/barbell-shrug

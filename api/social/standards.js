@@ -16,8 +16,10 @@
  * used for every exercise, loads and reps alike. A threshold at body weight W is the reference
  * ratio × (W / reference) ^ (b − 1), with W / reference held between 0.6 and 1.75.
  *
- * RUNNING AND ROWING come from the same company's runninglevel.com (5 km) and rowinglevel.com
- * (2000 m ergometer) all-ages tables, kept as times in seconds. */
+ * RUNNING AND ROWING come from the same company's runninglevel.com (1 mile, 5 km, 10 km, half and
+ * full marathon) and rowinglevel.com (500 m, 2000 m, 5000 m and 10,000 m ergometer) all-ages
+ * tables, kept as times in seconds. Walking has no such table: ours is an estimate built on
+ * walking speed studies (see ENDURANCE.walk). */
 
 export const REF_BW = { m: 80, f: 60 };
 export const BW_EXP = {
@@ -163,13 +165,42 @@ for (const line of (SL + GUIDES).split('\n').filter(l => l.trim())) {
   SOURCED[slug] = row;
 }
 
-const mmss = s => s.split(',').map(x => { const [a, b] = x.split(':').map(Number); return a * 60 + b; });
-/** Endurance: times for a set distance (seconds, slower to faster), and the age factors of the source. */
+// '1:45:48' or '9:21' or '1:57.4' to seconds.
+const hms = s => s.split(',').map(x => x.split(':').map(Number).reduce((a, v) => a * 60 + v, 0));
+/**
+ * Endurance: for each distance `d` (km, shortest first) the five level times (seconds, slower to
+ * faster) per sex. `ref` is the distance a score is told in (a 5 km or a 2000 m time), `min` the
+ * shortest session that counts.
+ */
 export const ENDURANCE = {
-  // runninglevel.com/running-times/5k-times, all ages.
-  run: { km: 5, m: mmss('30:38,26:18,22:41,19:46,17:30'), f: mmss('37:03,31:48,27:19,23:38,20:42'), src: 'runninglevel.com/running-times/5k-times' },
-  // rowinglevel.com/rowing-times/2000m-times, all ages.
-  row: { km: 2, m: mmss('9:21,8:07,7:19,6:45,6:20'), f: mmss('10:40,9:16,8:22,7:43,7:16'), src: 'rowinglevel.com/rowing-times/2000m-times' },
+  // runninglevel.com/running-times/<distance>-times, all ages, read 7 December 2026.
+  run: {
+    ref: 5, min: 1, src: 'runninglevel.com/running-times',
+    d: [1.609344, 5, 10, 21.0975, 42.195],
+    m: [hms('8:39,7:09,6:03,5:16,4:42'), hms('30:38,26:18,22:41,19:46,17:30'), hms('1:05:16,56:14,48:28,42:05,37:00'),
+      hms('2:23:33,2:02:41,1:45:48,1:32:30,1:22:14'), hms('5:12:01,4:22:30,3:42:39,3:11:31,2:47:42')],
+    f: [hms('10:22,8:34,7:15,6:18,5:37'), hms('37:03,31:48,27:19,23:38,20:42'), hms('1:15:40,1:05:06,56:14,49:04,43:26'),
+      hms('2:44:56,2:21:55,2:02:58,1:47:50,1:36:03'), hms('5:54:42,5:02:50,4:19:06,3:43:39,3:15:48')],
+  },
+  // rowinglevel.com/rowing-times/<distance>m-times, all ages, read 7 December 2026.
+  row: {
+    ref: 2, min: 0.5, src: 'rowinglevel.com/rowing-times',
+    d: [0.5, 2, 5, 10],
+    m: [hms('1:57.4,1:45.0,1:35.4,1:28.0,1:22.4'), hms('9:21,8:07,7:19,6:45,6:20'), hms('23:41.3,21:18.6,19:31.4,18:10.0,17:08.0'),
+      hms('48:31.3,44:14.9,40:47.0,38:00.8,35:49.8')],
+    f: [hms('2:17.0,2:03.2,1:52.0,1:43.2,1:36.3'), hms('10:40,9:16,8:22,7:43,7:16'), hms('27:08.2,24:17.1,22:10.7,20:35.6,19:23.7'),
+      hms('56:15.1,50:59.1,46:54.2,43:44.3,41:17.6')],
+  },
+  // An estimate, not a published table: 5 km at 4.5, 5.2, 6.0, 6.8 and 7.8 km/h for men, 5% slower
+  // for women. Everyday walking is about 5 km/h (Bohannon and Williams Andrews 2011, a meta-analysis
+  // of 41 studies: 1.34 to 1.43 m/s for adults under 60) and few people hold much over 7 km/h for
+  // long, though the fastest walking reaches 2 to 2.5 m/s (Bohannon 1997).
+  walk: {
+    ref: 5, min: 1, src: 'estimate after Bohannon and Williams Andrews 2011',
+    d: [5],
+    m: [[4000, 3462, 3000, 2647, 2308]],
+    f: [[4200, 3635, 3150, 2779, 2423]],
+  },
 };
 /* Running Level's own age tables (men, Intermediate 5 km: 22:41 at 20, 22:50 at 30, 23:57 at 40,
  * 25:51 at 50, 28:04 at 60, 30:48 at 70), as factors on the time. Endurance keeps more with age
@@ -177,6 +208,38 @@ export const ENDURANCE = {
 export const ENDURANCE_AGE = [[30, 1], [40, 1.056], [50, 1.14], [60, 1.237], [70, 1.358], [80, 1.55]];
 /** Riegel's formula (Riegel 1981, "Athletic records and human endurance"): T2 = T1 × (D2/D1)^1.06. */
 export const RIEGEL = 1.06;
+
+/** The five level times (seconds, no age adjustment) for `km` of endurance `std`: between two
+ * table distances along the straight line on a log-log plot, past the ends by Riegel's formula. */
+export function levelTimes(std, sex, km) {
+  const e = ENDURANCE[std];
+  const t = e[sex === 'female' ? 'f' : 'm'], d = e.d;
+  if (km <= d[0]) return t[0].map(v => v * Math.pow(km / d[0], RIEGEL));
+  const n = d.length - 1;
+  if (km >= d[n]) return t[n].map(v => v * Math.pow(km / d[n], RIEGEL));
+  let i = 0;
+  while (km > d[i + 1]) i++;
+  const x = Math.log(km / d[i]) / Math.log(d[i + 1] / d[i]);
+  return t[i].map((v, L) => v * Math.pow(t[i + 1][L] / v, x));
+}
+
+/**
+ * A session (`km` in `sec`) told as the time it is worth over the reference distance, by where it
+ * sits between the levels at its own distance: halfway from Intermediate to Advanced over 10 km is
+ * halfway from Intermediate to Advanced over 5 km. So a faster time over the same distance and a
+ * longer distance at the same pace both come out better, by as much as the tables say.
+ */
+export function referenceTime(std, sex, km, sec) {
+  const t = levelTimes(std, sex, km), r = levelTimes(std, sex, ENDURANCE[std].ref);
+  if (sec >= t[0]) return r[0] * sec / t[0];
+  for (let i = 1; i < 5; i++) {
+    if (sec >= t[i]) {
+      const x = Math.log(sec / t[i - 1]) / Math.log(t[i] / t[i - 1]);
+      return r[i - 1] * Math.pow(r[i] / r[i - 1], x);
+    }
+  }
+  return r[4] * sec / t[4];
+}
 
 /** A body weight's place against the reference, held to the span the tables were fitted on. */
 export function bwScale(bw, sex) {

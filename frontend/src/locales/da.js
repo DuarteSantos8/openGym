@@ -6072,6 +6072,8 @@ export default {
   "{0} sessions this week": "{0} træninger i denne uge",
   "{0} × {1} on {2}, about {3} for one": "{0} × {1} den {2}, omkring {3} for én",
   "Estimated standard": "Anslået standard",
+  "Cardio rank": "Konditionsrang",
+  "Your best run, row or ride, against the times for its distance": "Dit bedste løb, roning eller cykeltur, målt mod tiderne for distancen",
   "{0} km in {1} on {2}": "{0} km på {1} den {2}",
   "{0} s on {1}": "{0} s den {1}",
   "{0} reps with {1} on {2}": "{0} gentagelser med {1} den {2}",

@@ -30,6 +30,7 @@ describe('social-api', () => {
     expect(boardRows(rows, 'lift:bench').map(r => [r.id, r.place])).toEqual([['me', 1], ['a', 1], ['b', null]])
     expect(boardRows(rows, 'muscle:chest')[0].id).toBe('a')
     expect(boardRows(rows, 'week').map(r => [r.id, r.value])).toEqual([['b', 3], ['me', 2], ['a', undefined]].map(([i, v]) => [i, v ?? null]))
+    expect(boardRows([{ id: 'x', name: 'X', cardio: { score: 450 } }, ...rows], 'cardio').map(r => [r.id, r.place])).toEqual([['x', 1], ['me', null], ['a', null], ['b', null]])
     expect(boardRows(null, 'overall')).toEqual([])
   })
   it('words the server refusals', () => {

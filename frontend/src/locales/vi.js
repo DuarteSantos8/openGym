@@ -6098,6 +6098,8 @@ export default {
   "{0} sessions this week": "{0} buổi tuần này",
   "{0} × {1} on {2}, about {3} for one": "{0} × {1} ngày {2}, khoảng {3} cho một lần",
   "Estimated standard": "Chuẩn ước tính",
+  "Cardio rank": "Hạng cardio",
+  "Your best run, row or ride, against the times for its distance": "Lần chạy, chèo hoặc đạp xe tốt nhất của bạn, so với thời gian của cự ly đó",
   "{0} km in {1} on {2}": "{0} km trong {1} ngày {2}",
   "{0} s on {1}": "{0} giây ngày {1}",
   "{0} reps with {1} on {2}": "{0} lần với {1} ngày {2}",

@@ -6211,6 +6211,8 @@ export default {
   "{0} sessions this week": "এই সপ্তাহে {0}টি সেশন",
   "{0} × {1} on {2}, about {3} for one": "{2} তারিখে {0} × {1}, এক রেপে প্রায় {3}",
   "Estimated standard": "আনুমানিক মান",
+  "Cardio rank": "কার্ডিও র‍্যাঙ্ক",
+  "Your best run, row or ride, against the times for its distance": "আপনার সেরা দৌড়, রোয়িং বা সাইক্লিং, তার দূরত্বের সময়ের সাথে তুলনা করে",
   "{0} km in {1} on {2}": "{2} তারিখে {1}-এ {0} কিমি",
   "{0} s on {1}": "{1} তারিখে {0} সেকেন্ড",
   "{0} reps with {1} on {2}": "{2} তারিখে {1} সহ {0} রেপ",

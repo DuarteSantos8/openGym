@@ -4540,6 +4540,8 @@ export const PT_BR_OVERRIDES = {
   "{0} sessions this week": "{0} sessões nesta semana",
   "{0} × {1} on {2}, about {3} for one": "{0} × {1} em {2}, cerca de {3} para uma",
   "Estimated standard": "Padrão estimado",
+  "Cardio rank": "Nível de cardio",
+  "Your best run, row or ride, against the times for its distance": "Sua melhor corrida, remada ou pedalada, comparada aos tempos da distância",
   "{0} km in {1} on {2}": "{0} km em {1} em {2}",
   "{0} s on {1}": "{0} s em {1}",
   "{0} reps with {1} on {2}": "{0} repetições com {1} em {2}",

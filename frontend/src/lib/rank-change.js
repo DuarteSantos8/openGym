@@ -9,7 +9,7 @@ import { ranksOf, specOf, modeOf, CONF_WEIGHT, BOARD, weighIns, bodyweightAt } f
 const pick = r => ({ score: r?.score || 0, tier: r?.tier || null })
 
 /**
- * `{ overall, lifts, muscles, needsWeighIn }` for workout `w` in profile `S` (which already holds it).
+ * `{ overall, cardio, lifts, muscles, needsWeighIn }` for workout `w` in profile `S` (which already holds it).
  * Each row is `{ key, name?, before, after, up }` (`key`: the exercise id, or the muscle): `up` when
  * it reached a new tier (from unranked counts). Rows are only for what this workout trained and has
  * a rank after it. `needsWeighIn`: it trained a ranked exercise that reads a body weight, and there
@@ -17,7 +17,7 @@ const pick = r => ({ score: r?.score || 0, tier: r?.tier || null })
  */
 export function rankChange(S, w, { now = Date.now() } = {}) {
   const ids = [...new Set((w?.entries || []).map(e => e?.id).filter(id => { const s = specOf(id, S); return !!s && !s.none }))]
-  const empty = { overall: null, lifts: [], muscles: [], needsWeighIn: false }
+  const empty = { overall: null, cardio: null, lifts: [], muscles: [], needsWeighIn: false }
   if (!ids.length) return empty
   const without = { ...S, workouts: (S?.workouts || []).filter(x => x !== w && !(w.id != null && x?.id === w.id)) }
   const before = ranksOf(without, { now }), after = ranksOf({ ...S, workouts: [...without.workouts, w] }, { now })
@@ -28,7 +28,7 @@ export function rankChange(S, w, { now = Date.now() } = {}) {
     .sort((x, y) => y.after.score - x.after.score)
   const muscles = [...new Set(ids.flatMap(id => {
     const s = specOf(id, S)
-    return CONF_WEIGHT[s.conf] > 0 ? Object.keys(s.muscles || {}) : []
+    return CONF_WEIGHT[s.conf] > 0 && modeOf(s) !== 'pace' ? Object.keys(s.muscles || {}) : []
   }))].filter(m => BOARD.includes(m) && ma[m])
   const muscleRows = muscles.map(m => row(m, mb[m], ma[m])).sort((x, y) => y.after.score - x.after.score)
   const at = Number(w?.start) > 0 ? Number(w.start) : Date.parse(w?.d + 'T12:00:00Z')
@@ -36,6 +36,7 @@ export function rankChange(S, w, { now = Date.now() } = {}) {
   const readsBw = ids.some(id => { const m = modeOf(specOf(id, S)); return m === 'load' || m === 'body' })
   return {
     overall: after.overall.score > 0 ? row('overall', before.overall, after.overall) : null,
+    cardio: after.cardio && ids.some(id => modeOf(specOf(id, S)) === 'pace') ? row('cardio', before.cardio, after.cardio) : null,
     lifts: liftRows, muscles: muscleRows,
     needsWeighIn: readsBw && !hasBw,
   }

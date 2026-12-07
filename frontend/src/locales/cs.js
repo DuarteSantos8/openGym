@@ -6098,6 +6098,8 @@ export default {
   "{0} sessions this week": "{0} tréninků tento týden",
   "{0} × {1} on {2}, about {3} for one": "{0} × {1} dne {2}, asi {3} na jedno",
   "Estimated standard": "Odhadovaný standard",
+  "Cardio rank": "Kardio hodnost",
+  "Your best run, row or ride, against the times for its distance": "Tvůj nejlepší běh, veslování nebo jízda podle časů pro danou vzdálenost",
   "{0} km in {1} on {2}": "{0} km za {1} dne {2}",
   "{0} s on {1}": "{0} s dne {1}",
   "{0} reps with {1} on {2}": "{0} opakování s {1} dne {2}",
