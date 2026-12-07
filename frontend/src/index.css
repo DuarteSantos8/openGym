@@ -4653,6 +4653,10 @@ button.wl-summary{width:100%;padding:0 0 10px;text-align:start;border-radius:var
 
 /* Add set / Warm-up / Remove: 44px tall, the leading glyph on the card's content edge; wrapped siblings share the same edge */
 .wk-add{min-height:44px;margin-inline-start:-14px}
+/* Typed set shorthand while logging a past workout (O3). */
+.wk-shorthand{margin-bottom:8px}
+.wk-shorthand .input{flex:1;min-width:0}
+.wk-shorthand-hint{color:var(--orange);margin-top:4px}
 
 /* ------------------------------------------------------------ Ironvane looks --
    Settings → Look (lib/look.js). Bold is the default: tighter corners, and Space Grotesk (bundled
