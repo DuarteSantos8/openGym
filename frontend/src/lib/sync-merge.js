@@ -631,25 +631,24 @@ const capStamps = m => {
 const readingKey = (d, id) => `${d}#${id}`
 
 /**
- * `days` without the readings `deleted` says went with their day and were not edited since. The
- * removal moves into the day's own `gone`, where a reading's removal is kept (lib/weigh-ins.js),
- * so it holds from here on. Returns new days; a day left without a reading is dropped.
+ * `days` without the readings `deleted` says went with their day and were not edited since.
+ * Returns new days; a day left without a reading is dropped.
  */
 export function dropRemovedReadings(days, deleted, mode = 'first') {
   const m = deleted?.bodyweight
   if (!isMap(m)) return list(days)
+  const removed = (d, r) => {
+    const at = Number(m[readingKey(d, r?.id)]) || 0
+    return at > 0 && at >= (Number(r?.t) || 0)
+  }
   return list(days).map(e => {
-    if (!isMap(e) || !Array.isArray(e.ins)) return e
-    const gone = {}
-    for (const r of e.ins) {
-      const at = Number(m[readingKey(e.d, r?.id)]) || 0
-      if (at > 0 && at >= (Number(r?.t) || 0)) gone[r.id] = at
-    }
-    if (!Object.keys(gone).length) return e
-    const day = clone(e)
-    day.gone = { ...(isMap(day.gone) ? day.gone : {}) }
-    for (const [id, at] of Object.entries(gone)) day.gone[id] = Math.max(Number(day.gone[id]) || 0, at)
-    return settleDay(day, mode)
+    if (!isMap(e) || !Array.isArray(e.ins) || !e.ins.some(r => removed(e.d, r))) return e
+    // The record stays in `deleted` alone, where a restored backup can reverse it (stampRestore).
+    // The day is settled from what is left, after any edit by an older app is taken in: its
+    // mirror still names a reading that goes, and must not be read as such an edit afterwards.
+    const day = absorbLegacyEdit(clone(e), mode)
+    day.ins = day.ins.filter(r => !removed(day.d, r))
+    return settleDay(day, mode, { absorb: false })
   }).filter(e => e != null)
 }
 
@@ -659,7 +658,9 @@ export function dropRemovedReadings(days, deleted, mode = 'first') {
 // A removal also moved the day's own stamp and daily value. Left as they were, the day looked
 // edited by an older app once its removals were gone (absorbLegacyEdit), and its remaining
 // weight was written over the account's first reading: so the day is settled again from its
-// readings alone, after any real edit of that kind is taken in.
+// readings alone, after any real edit of that kind is taken in. `mode` is the guest copy's own
+// (S.bwDaily): its mirror was written under it, and read under the account's a day kept "last"
+// looked edited too.
 const withoutGone = (days, mode = 'first') => list(days).map(e => {
   if (!isMap(e) || !isMap(e.gone)) return e
   const { gone, ...day } = absorbLegacyEdit(clone(e), mode)
@@ -1151,7 +1152,7 @@ export function mergeStates(a0, b0, { prefer } = {}) {
     }
   }
   // With `prefer` the other copy is a guest's: its removals of single readings stay its own.
-  out.bodyweight = mergeBodyweight(n.bodyweight, prefer ? withoutGone(o.bodyweight, dailyModeOf(out)) : o.bodyweight, dailyModeOf(out)).map(clone)
+  out.bodyweight = mergeBodyweight(n.bodyweight, prefer ? withoutGone(o.bodyweight, dailyModeOf(o)) : o.bodyweight, dailyModeOf(out)).map(clone)
   // A day's body measurements are one check-in, kept and merged the way a weigh-in is.
   if (list(n.measurements).length || list(o.measurements).length) out.measurements = mergeBodyweight(n.measurements, o.measurements).map(clone)
   if (list(n.favEx).length || list(o.favEx).length) out.favEx = [...new Set([...list(n.favEx), ...list(o.favEx)])]
@@ -1278,6 +1279,11 @@ export function stampRestore(next, others = [], now = Date.now()) {
       if (x == null) continue
       const k = String(key(x))
       if (Number(m[k]) > 0) m[k] = -now
+      // And each reading the backup holds that went with its day (stampDeletions).
+      if (f === 'bodyweight') for (const r of readingsOf(x)) {
+        const rk = readingKey(k, r.id)
+        if (Number(m[rk]) > 0) m[rk] = -now
+      }
     }
   }
   for (const key of OPTIONAL_COLLECTIONS) {
@@ -1518,7 +1524,7 @@ export function localExtras(local, server) {
     const converted = inUnitOf({ unit: from, bodyweight: [mine] }, server).bodyweight[0]
     // As "Add them" merges it (mergeStates with `prefer`): the guest's own removals of single
     // readings left out, and no reading the account removed with its day.
-    const [mine1] = withoutGone([converted], mode)
+    const [mine1] = withoutGone([converted], dailyModeOf(local))
     const [merged] = dropRemovedReadings([mergeDay(theirs, mine1, mode)].filter(Boolean), server?.deleted, mode)
     const before = new Map(readingsOf(settleDay(clone(theirs), mode)).map(r => [r.id, r]))
     return readingsOf(merged).some(r => {
