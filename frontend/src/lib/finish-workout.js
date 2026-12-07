@@ -91,7 +91,13 @@ export function sessionEnd(active, now = Date.now(), gap = FORGOTTEN_GAP_MS) {
     if (run.breakBefore > LONG_BREAK_MS || isBurst(run)) break
     reach = run.reach
   }
-  return breakMs(reach, now) > gap ? reach : now
+  if (breakMs(reach, now) <= gap) return now
+  // resumeWorkout shifted active.start forward by completed pauses, so rolling back to
+  // wall-clock `reach` must add completed pauses after `reach` (not an active pausedAt,
+  // which stopAt handles).
+  const completed = pauseSpans({ pauses: active?.pauses }, now)
+  const rolled = reach + pausedBetween(completed, reach, now)
+  return Math.min(now, Number.isFinite(active?.start) ? Math.max(active.start, rolled) : rolled)
 }
 
 // The records a finished session set, one decision for the finish summary, the saved workout's
@@ -176,12 +182,14 @@ export function buildCompletedWorkout(active, { end = Date.now(), prs = [], snap
   // it — that case is new territory only the per-entry `noProg` readers handle.
   const allNoProg = entries.length > 0 && entries.every(e => e.noProg === true)
 
+  const stopped = stopAt(active, end)
   return {
     id: active.id,
     d: active.d,
     start: active.start,
-    // Finished while paused (#976): it ended at the pause, not while it sat waiting.
-    end: stopAt(active, end),
+    // Finished while paused (#976): it ended at the pause, not while it sat waiting, and never
+    // before start.
+    end: Number.isFinite(active.start) ? Math.max(active.start, stopped) : stopped,
     routineIds,
     routineId: routineIds[0] ?? null,
     name: active.name,
