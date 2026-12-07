@@ -248,4 +248,19 @@ describe('Focus view cardio speed', () => {
     expect(useStore.getState().S.active.entries[0].sets[0].cal).toBeUndefined()
     expect(calCell()).toBeTruthy()
   })
+
+  it('a repeated mixed entry opens each row on its own metric (#1847)', () => {
+    const labels = () => [...container.querySelectorAll('.stp-w .stp-l')].map(x => x.textContent)
+    // The repeat target keeps the last row's calories; the first row is still a 10-minute one.
+    mount({ id: BIKE, target: { mode: 'cardio', cal: 20, sets: 2 }, sets: [
+      { min: 10, speed: 8, done: false }, { cal: 20, done: false },
+    ] })
+    expect(labels()).toContain('Duration (min)')
+    expect(labels()).not.toContain('Calories')
+    act(() => root.unmount()); container.remove()
+    mount({ id: BIKE, target: { mode: 'cardio', cal: 20, sets: 2 }, sets: [
+      { min: 10, speed: 8, done: true }, { cal: 20, done: false },
+    ] })
+    expect(labels()).toContain('Calories')
+  })
 })

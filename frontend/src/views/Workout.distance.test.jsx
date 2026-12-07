@@ -86,4 +86,28 @@ describe('cardio by distance (#887)', () => {
     expect(useStore.getState().S.active.entries[0].sets[0].cal).toBeUndefined()
     expect(cellValue(0, 'Calories')).toBe('')
   })
+  it('a live calorie switch still takes the remaining sets (#1847)', () => {
+    mount({}, { id: 'd', d: '2026-11-03', start: Date.now(), name: 'Cardio', bw: null, cur: 0,
+      entries: [{ id: BIKE, target: { sets: 2, min: 20, speed: 8 }, sets: [
+        { min: 20, speed: 8, done: false }, { min: 20, speed: 8, done: false },
+      ] }] })
+    const swap = () => container.querySelector('.sethead .hd-swap')
+    act(() => swap().click())
+    act(() => swap().click())
+    expect(swap().textContent).toBe('Calories')
+    const input = (i, name) => {
+      const row = container.querySelectorAll('.setrow')[i]
+      return [...row.querySelectorAll('.stp')].find(x => (x.getAttribute('aria-label') || '').endsWith(name))?.querySelector('input')
+    }
+    type(0, '21')
+    // The first count does not turn the next set back into a minutes row.
+    expect(swap()).toBeTruthy()
+    expect(input(1, 'Calories')).toBeTruthy()
+    const second = input(1, 'Calories')
+    act(() => {
+      Object.getOwnPropertyDescriptor(second.constructor.prototype, 'value').set.call(second, '15')
+      second.dispatchEvent(new Event('input', { bubbles: true }))
+    })
+    expect(useStore.getState().S.active.entries[0].sets[1].cal).toBe(15)
+  })
 })

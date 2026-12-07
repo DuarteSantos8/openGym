@@ -492,9 +492,12 @@ function ExerciseBlock({ entryIdx, compact, listed, dense, editing, onToggle, on
   // cleared to retype it must not turn that row back into a time row.
   const workRows = entry.sets.filter(s => !isWarmupRow(s))
   const rowCal = s => hasCal(s) || (s.min == null && s.speed == null && s.km == null)
-  const mixedCal = cardio && workRows.some(rowCal) && workRows.some(s => !rowCal(s))
-  const editCal = editing && cardio && workRows.some(hasCal)
-  const byCal = planCal || (cardio && (byCalories(S, entry.id) || editCal || mixedCal))
+  // Per-row metrics only where the rows can legitimately differ: a corrected session, or a
+  // repeated one whose copy kept the last row's target. A live metric switch stays a preference
+  // for the whole exercise, so entering the first count does not strand the remaining sets.
+  const mixedCal = cardio && (editing || planCal) && workRows.some(rowCal) && workRows.some(s => !rowCal(s))
+  const allCal = cardio && workRows.length > 0 && workRows.every(rowCal)
+  const byCal = planCal || (cardio && (byCalories(S, entry.id) || (editing && allCal)))
   const calCapable = cardio && calFits(ex)
   const calCol = { f: 'cal', step: 1, dec: false, opt: true, hd: t('Calories'), store: clampCal }
   const minCol = { f: 'min', step: 1, dec: false, hd: t('Duration (min)') }

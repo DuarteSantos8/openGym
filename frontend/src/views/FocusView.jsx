@@ -6,7 +6,6 @@ import { useUI } from '../store/useUI.js'
 import { exOr } from '../lib/exercises.js'
 import { clampIncline, INCLINE_MAX, INCLINE_STEP, clampLevel, LEVEL_MAX, cardioCol } from '../lib/incline.js'
 import { clampCal, hasCal } from '../lib/cardio-kind.js'
-import { byCalories } from '../lib/distance.js'
 import { exerciseNameClass, exerciseNameFor, t } from '../lib/i18n.js'
 import { fmtDate, fmtNum, fmtPlate, exerciseNameText } from '../lib/format.js'
 import { EFFORT, effortOf, warmupEffortOn, modeOf } from '../lib/history.js'
@@ -353,9 +352,10 @@ export default function FocusView({
       <div data-testid="focus-set" data-tour="set" className={'focus-set' + (set.done ? ' complete' : '') + (locked ? ' locked' : '')}>
         {isSideSet(set) ? <div className="focus-sides">{sideFields('L')}{sideFields('R')}</div> : <>
           {mode === 'cardio' ? <>
-            {/* A calorie row stays on its count while the field is cleared and retyped: with no
-                minutes, speed or distance left on it, only the count could have been its metric. */}
-            {Number(entry.target?.cal) > 0 || byCalories(S, entry.id) || hasCal(set) || (set.min == null && set.speed == null && set.km == null)
+            {/* A calorie row stays on its count while the field is cleared and retyped, and a row
+                with minutes (a repeated mixed workout) keeps them: the row's own metric decides,
+                not the exercise's target, so a repeated minute row does not open as 0 cal. */}
+            {hasCal(set) || (set.min == null && set.speed == null && set.km == null)
               ? <Stepper label={t('Calories')} value={set.cal || 0} step={1} decimal={false} disabled={readOnly}
                 onChange={value => onField(setIdx, 'cal', clampCal(value))} />
               : <>
