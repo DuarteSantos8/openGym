@@ -184,6 +184,8 @@ final class SessionStore: NSObject, ObservableObject, WCSessionDelegate, UNUserN
 
     override init() {
         super.init()
+        // Sets still on their way from before a relaunch may have waited for hours: no grace for those.
+        if !isDemo, OutboxCore.waitingSets(box) > 0 { unsentSince = .distantPast }
         if !isDemo, let d = try? Data(contentsOf: SessionStore.routinesURL) { routines = try? JSONDecoder().decode(RoutinesFile.self, from: d) }
         if isDemo {
             startDemo()
@@ -313,7 +315,25 @@ final class SessionStore: NSObject, ObservableObject, WCSessionDelegate, UNUserN
     var offline: Bool { queued > 0 && !reachable }
 
     /// Whether the sets logged here have reached the iPhone (WatchCore SyncState).
-    var sync: SyncState { SyncState.of(waiting: unsentSets, reachable: reachable) }
+    /// A set just logged is not said for a moment (SyncState.graceMs), so the pill does not flash.
+    var sync: SyncState {
+        let waited = unsentSince.map { Date().timeIntervalSince($0) * 1000 } ?? .infinity
+        return SyncState.of(waiting: unsentSets, reachable: reachable, waitedMs: waited)
+    }
+    /// When the oldest set still on its way started waiting; nil with none waiting (and on the demo
+    /// screens, which set the count by hand and show it at once), long ago for sets from before a relaunch.
+    private var unsentSince: Date?
+    /// Bumped once the grace is over, so the views read `sync` again.
+    @Published private var syncGraceOver = 0
+
+    private func noteUnsent(_ n: Int) {
+        if n == 0 { unsentSince = nil; return }
+        guard unsentSince == nil else { return }
+        unsentSince = Date()
+        DispatchQueue.main.asyncAfter(deadline: .now() + SyncState.graceMs / 1000 + 0.1) { [weak self] in
+            self?.syncGraceOver += 1
+        }
+    }
 
     func isSkipped(entry ei: Int, _ si: Int) -> Bool { SessionCore.isSkipped(state, entry: ei, si) }
 
@@ -1663,16 +1683,20 @@ final class SessionStore: NSObject, ObservableObject, WCSessionDelegate, UNUserN
     private func updateLink() {
         guard WCSession.isSupported() else { return }
         let session = WCSession.default
-        let o = box
-        let q = OutboxCore.waiting(o)
-        let sets = OutboxCore.waitingSets(o)
         DispatchQueue.main.async {
+            // The outbox too: one read on another thread can land after a newer one and undo it.
+            self.boxLock.lock()
+            let o = self.box
+            self.boxLock.unlock()
+            let q = OutboxCore.waiting(o)
+            let sets = OutboxCore.waitingSets(o)
             // Read here, not before the hop: updates queued out of order must not leave an old state on screen.
             let r = session.activationState == .activated && session.isReachable
             // The demo screens set reachability by hand (idle-away); a live link must not undo it.
             if !self.isDemo, self.reachable != r { self.reachable = r }
             if self.queued != q { self.queued = q }
             if self.unsentSets != sets { self.unsentSets = sets }
+            self.noteUnsent(sets)
         }
     }
 
