@@ -50,9 +50,11 @@ export function parseWidgetLink (url) {
 
 /**
  * Does what a link asks. `deps` are the app's own flows, passed in so this file needs neither the
- * router nor the sheets: { getS, nav, navToWorkout, startFlow, bwSheet, todayIds }.
+ * router nor the sheets: { getS, nav, navToWorkout, start, bwSheet, todayIds }.
+ * `start` is the app's start of a planned session (StartSheets startOrPreview: the leftovers
+ * question, the preview, then the weigh-in).
  */
-export function runWidgetLink (target, { getS, nav, navToWorkout, startFlow, bwSheet, todayIds, finishSheet }) {
+export function runWidgetLink (target, { getS, nav, navToWorkout, start, bwSheet, todayIds, finishSheet }) {
   if (!target) return false
   const S = getS() || {}
   if (target.to) { nav(target.to); return true }
@@ -74,7 +76,7 @@ export function runWidgetLink (target, { getS, nav, navToWorkout, startFlow, bwS
     const asked = target.today && todayIds ? todayIds(S) : target.ids
     const ids = asked.filter(id => have.has(id))
     nav('/')
-    if (ids.length) startFlow(ids)
+    if (ids.length) start(ids)
     return true
   }
   return false

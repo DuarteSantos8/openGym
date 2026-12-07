@@ -54,7 +54,7 @@ import { MOBILE, nativePlatform } from './lib/mobile.js'
 import { isOn } from './lib/modules.js'
 import { useTour } from './lib/tour.js'
 import { useTourOffer } from './lib/tour-offer.js'
-import { exitWorkoutEdit, startFlow, beginWorkout, bwSheet, finishWorkoutNow, confirmSheet } from './sheets.jsx'
+import { exitWorkoutEdit, beginWorkout, bwSheet, finishWorkoutNow, confirmSheet } from './sheets.jsx'
 import { BrandMark } from './components/BrandLogo.jsx'
 import TabBar from './components/TabBar.jsx'
 import { startOrPreview, startPickerSheet } from './components/StartSheets.jsx'
@@ -511,6 +511,9 @@ function Page({ loc, render, under = false, scrollY = 0, motion = 'fade' }) {
   </div>
 }
 
+/** What a widget, shortcut, Siri or NFC link may do. Starts go through the preview-aware start. */
+export const widgetLinkDeps = () => ({ getS: () => useStore.getState().S, nav, navToWorkout, start: startOrPreview, bwSheet, todayIds: todayRoutineIds, finishSheet: requestLiveFinish })
+
 export default function App() {
   const boot = useStore(s => s.boot)
   const ready = useStore(s => s.ready)
@@ -624,7 +627,7 @@ export default function App() {
   useEffect(() => {
     if (!MOBILE) return
     let stop = null, gone = false
-    startWidgetLinks({ getS: () => useStore.getState().S, nav, navToWorkout, startFlow, bwSheet, todayIds: todayRoutineIds, finishSheet: requestLiveFinish })
+    startWidgetLinks(widgetLinkDeps())
       .then(fn => { if (gone) fn(); else stop = fn }).catch(() => {})
     return () => { gone = true; stop?.() }
   }, [])

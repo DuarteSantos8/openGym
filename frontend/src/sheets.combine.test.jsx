@@ -28,6 +28,17 @@ beforeEach(() => {
   ])
 })
 
+describe('beginWorkout while one is already running', () => {
+  it('keeps the running workout; only a start with its own id (the watch) replaces it', () => {
+    act(() => beginWorkout(['strength'], null))
+    const first = useStore.getState().S.active
+    act(() => beginWorkout(['core'], null))
+    expect(useStore.getState().S.active).toBe(first)
+    act(() => beginWorkout(['core'], null, { id: 'watch-1' }))
+    expect(useStore.getState().S.active.id).toBe('watch-1')
+  })
+})
+
 describe('beginWorkout with a routine-id list', () => {
   it('concatenates the routines’ entries in order, stamps rid, derives the name', () => {
     act(() => beginWorkout(['strength', 'core'], null))

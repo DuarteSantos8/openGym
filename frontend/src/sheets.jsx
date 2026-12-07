@@ -4115,6 +4115,9 @@ function dailyCheckinSheet(routineIds, opts) {
 // so the sets ticked on it find it, and its start time, however late the phone hears of it.
 export function beginWorkout(routineIds, bw, { id = null, start = null, lead = null, lighter = null } = {}) {
   const st = S()
+  // A start from the preview, the check-in or the weigh-in can land after another one began (the
+  // watch, a second tap): resume that one, never replace it. A watch start carries its own id.
+  if (st.active && !id) { navToWorkout(); return }
   const built = buildCombinedEntries(st, routineIds)
   const { routineIds: rids, routines } = built
   // The leftovers keep their own routine's `rid`, so the history reads them back per routine;
