@@ -6029,4 +6029,16 @@ export default {
   "Yours. Pick it in the app on your phone: Settings, Look & Home, App icon.": "مال توست. در برنامهٔ گوشی‌ات انتخابش کن: تنظیمات، ظاهر و خانه، نماد برنامه.",
   "Yours. Settings, Look & Home, App icon.": "مال توست. تنظیمات، ظاهر و خانه، نماد برنامه.",
   "openGym has a little sister. Food, supplements and body weight, on your own server like openGym, no ads, nobody reading along. It is in private beta, and you are early.": "openGym یک خواهر کوچک دارد. غذا، مکمل‌ها و وزن بدن، روی سرور خودت مثل openGym، بدون تبلیغ و بدون اینکه کسی سرک بکشد. در بتای خصوصی است و تو زود آمده‌ای.",
+  // --- Stair climbers: steps per minute and the climb (lib/stairs.ts) ---
+  "Steps/min": "گام/دقیقه",
+  "Floors": "طبقه‌ها",
+  "Climbed ({0})": "صعود ({0})",
+  "{0} steps/min": "{0} گام/دقیقه",
+  "{0} floor": "{0} طبقه",
+  "{0} floors": "{0} طبقه",
+  "{0} step": "{0} گام",
+  "{0} steps": "{0} گام",
+  "{0} climbed": "{0} صعود",
+  "Switch to {0}": "تغییر به {0}",
+  "Top steps per minute per workout": "حداکثر گام در دقیقه در هر تمرین",
 }

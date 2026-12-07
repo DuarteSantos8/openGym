@@ -45,6 +45,7 @@ import { nextUnfinishedUnit, restSecFor } from './supersetFlow.js'
 import { speedUnitOf, fmtSpeed } from './speed.js'
 import { fmtDist, distUnitOf } from './distance.js'
 import { hasIncline, hasLevel } from './incline.js'
+import { stairsRows, stairsParts, climbUnitOf } from './stairs.ts'
 import { accentPair, accentValue } from './accent.js'
 import { circuitClock } from './circuit.js'
 import { ACTIONS, REST_ADD_SEC } from './live-layout.js'
@@ -211,9 +212,15 @@ function setExtras (S, A, entryIdx, setIdx, needs, withAdj) {
     if (min != null) out.sh = `${fmtNum(min)} min`
     const km = num(Number(row.km))
     const speed = num(Number(row.speed)) ?? num(Number(e.target?.speed))
-    const parts = [min != null ? `${fmtNum(min)} min` : '', km > 0 ? fmtDist(km, distUnitOf(S)) : speed > 0 ? fmtSpeed(speed, speedUnitOf(S)) : '']
+    // A stair climber (lib/stairs.ts): its steps per minute in the speed's place, the climb as a detail.
+    const stairs = stairsRows(EXIDX[e.id], [row])
+    const pace = stairs ? (Number(row.spm) > 0 ? stairsParts({ spm: row.spm })[0] : '')
+      : km > 0 ? fmtDist(km, distUnitOf(S)) : speed > 0 ? fmtSpeed(speed, speedUnitOf(S)) : ''
+    const parts = [min != null ? `${fmtNum(min)} min` : '', pace]
     if (parts.some(Boolean)) out.bg = parts.filter(Boolean).join(' · ')
     const extra = {}
+    const climb = stairs ? stairsParts({ floors: row.floors, steps: row.steps, climbM: row.climbM }, climbUnitOf(S)) : []
+    if (climb.length) extra.climb = climb.join(' · ')
     if (hasIncline(row)) extra.incline = t('{0}% incline', fmtNum(Number(row.incline)))
     if (hasLevel(row)) extra.level = t('Level {0}', fmtNum(Number(row.level)))
     if (Object.keys(extra).length) {

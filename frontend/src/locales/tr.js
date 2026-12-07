@@ -6063,4 +6063,16 @@ export default {
   "Yours. Pick it in the app on your phone: Settings, Look & Home, App icon.": "Senin. Telefonundaki uygulamada seç: Ayarlar, Görünüm ve Ana sayfa, Uygulama simgesi.",
   "Yours. Settings, Look & Home, App icon.": "Senin. Ayarlar, Görünüm ve Ana sayfa, Uygulama simgesi.",
   "openGym has a little sister. Food, supplements and body weight, on your own server like openGym, no ads, nobody reading along. It is in private beta, and you are early.": "openGym'in bir küçük kız kardeşi var. Yemek, takviyeler ve vücut ağırlığı, openGym gibi kendi sunucunda, reklamsız ve kimse okumadan. Kapalı betada ve sen erken geldin.",
+  // --- Stair climbers: steps per minute and the climb (lib/stairs.ts) ---
+  "Steps/min": "Adım/dk",
+  "Floors": "Kat",
+  "Climbed ({0})": "Tırmanış ({0})",
+  "{0} steps/min": "{0} adım/dk",
+  "{0} floor": "{0} kat",
+  "{0} floors": "{0} kat",
+  "{0} step": "{0} adım",
+  "{0} steps": "{0} adım",
+  "{0} climbed": "{0} tırmanış",
+  "Switch to {0}": "Şuna geç: {0}",
+  "Top steps per minute per workout": "Antrenman başına en yüksek adım/dk",
 }

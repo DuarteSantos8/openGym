@@ -5995,4 +5995,16 @@ export default {
   "Yours. Pick it in the app on your phone: Settings, Look & Home, App icon.": "あなたのものです。スマホのアプリで選んでください：設定、表示とホーム、アプリアイコン。",
   "Yours. Settings, Look & Home, App icon.": "あなたのものです。設定、表示とホーム、アプリアイコン。",
   "openGym has a little sister. Food, supplements and body weight, on your own server like openGym, no ads, nobody reading along. It is in private beta, and you are early.": "openGymに妹ができました。食事、サプリ、体重を、openGymと同じく自分のサーバーで。広告なし、誰にも見られません。いまはプライベートベータで、あなたは一足早い参加者です。",
+  // --- Stair climbers: steps per minute and the climb (lib/stairs.ts) ---
+  "Steps/min": "歩/分",
+  "Floors": "階数",
+  "Climbed ({0})": "上昇（{0}）",
+  "{0} steps/min": "{0}歩/分",
+  "{0} floor": "{0}階分",
+  "{0} floors": "{0}階分",
+  "{0} step": "{0}歩",
+  "{0} steps": "{0}歩",
+  "{0} climbed": "{0}上昇",
+  "Switch to {0}": "{0}に切り替え",
+  "Top steps per minute per workout": "トレーニングごとの最高歩数/分",
 }

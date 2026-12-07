@@ -1591,7 +1591,8 @@ export function ensureWatchSet (s, where, build, fields = null, stamp = null, op
 // nothing of what was logged on `l` (its time, heart rate, effort, note).
 function rowLike (l) {
   if (!l) return { w: null, r: null, done: false }
-  if (l.min != null) return { min: l.min, ...(l.speed != null ? { speed: l.speed } : {}), done: false }
+  // A stair climber's pace is its steps per minute (lib/stairs.ts); its climb is what was logged.
+  if (l.min != null) return { min: l.min, ...(l.speed != null ? { speed: l.speed } : {}), ...(Number(l.spm) > 0 ? { spm: l.spm } : {}), done: false }
   if (isSideSet(l)) {
     const side = v => ({ w: v?.w ?? null, r: v?.r ?? null, done: false })
     return { w: l.w ?? null, r: l.r ?? null, done: false, sides: { L: side(l.sides.L), R: side(l.sides.R) } }

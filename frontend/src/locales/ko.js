@@ -6063,4 +6063,16 @@ export default {
   "Yours. Pick it in the app on your phone: Settings, Look & Home, App icon.": "당신의 것이에요. 휴대폰 앱에서 고르세요: 설정, 화면과 홈, 앱 아이콘.",
   "Yours. Settings, Look & Home, App icon.": "당신의 것이에요. 설정, 화면과 홈, 앱 아이콘.",
   "openGym has a little sister. Food, supplements and body weight, on your own server like openGym, no ads, nobody reading along. It is in private beta, and you are early.": "openGym에 여동생이 생겼어요. 식단, 보충제, 체중을 openGym처럼 내 서버에서, 광고도 엿보는 사람도 없이. 지금은 비공개 베타이고, 당신은 남들보다 빨라요.",
+  // --- Stair climbers: steps per minute and the climb (lib/stairs.ts) ---
+  "Steps/min": "걸음/분",
+  "Floors": "층수",
+  "Climbed ({0})": "오른 높이 ({0})",
+  "{0} steps/min": "{0}걸음/분",
+  "{0} floor": "{0}층",
+  "{0} floors": "{0}층",
+  "{0} step": "{0}걸음",
+  "{0} steps": "{0}걸음",
+  "{0} climbed": "{0} 오름",
+  "Switch to {0}": "{0}(으)로 전환",
+  "Top steps per minute per workout": "운동별 최고 분당 걸음 수",
 }

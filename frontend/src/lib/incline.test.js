@@ -39,8 +39,12 @@ describe('clampIncline', () => {
 })
 
 describe('inclineFits', () => {
-  it('offers the incline on treadmills, walking, running, stairs and ellipticals', () => {
-    for (const id of [TREADMILL, INCLINE_WALK, ELLIPTICAL, STEPMILL, RUN]) expect(inclineFits(EXIDX[id]), EXIDX[id].n).toBe(true)
+  it('offers the incline on treadmills, walking, running and ellipticals', () => {
+    for (const id of [TREADMILL, INCLINE_WALK, ELLIPTICAL, RUN]) expect(inclineFits(EXIDX[id]), EXIDX[id].n).toBe(true)
+  })
+  it('not on a stair climber, which logs its steps and its climb instead (lib/stairs.ts)', () => {
+    expect(inclineFits(EXIDX[STEPMILL])).toBe(false)
+    expect(inclineFits({ id: 'c5', n: 'Stairmaster', bp: 'cardio', custom: true })).toBe(false)
   })
   it('not on a bike, a rower, a rope or jumping jacks', () => {
     for (const id of [BIKE, ROWER, ROPE, JACKS]) expect(inclineFits(EXIDX[id]), EXIDX[id].n).toBe(false)
@@ -162,10 +166,13 @@ describe('importing an incline', () => {
 
 // Discord 2026-11-05: a resistance level for the machines that have a knob instead of a grade.
 describe('resistance level', () => {
-  it('fits bikes, rowers, ellipticals and steppers, never a treadmill, a run or a rope', () => {
+  it('fits bikes, rowers and ellipticals, never a treadmill, a run, a rope or stairs', () => {
     const fits = n => levelFits({ n, eq: '' })
-    expect(['stationary bike', 'rowing machine', 'elliptical', 'cross trainer', 'lever stepper', 'ski erg'].every(fits)).toBe(true)
-    expect(['run on treadmill', 'jump rope', 'riding outdoor bicycle', 'walking'].some(fits)).toBe(false)
+    expect(['stationary bike', 'rowing machine', 'elliptical', 'cross trainer', 'ski erg'].every(fits)).toBe(true)
+    expect(['run on treadmill', 'jump rope', 'riding outdoor bicycle', 'walking', 'lever stepper', 'stairmaster'].some(fits)).toBe(false)
+    // A stepmill's "level" is its pace, logged as steps per minute; its floors have no ceiling.
+    expect(levelFits(EXIDX[STEPMILL])).toBe(false)
+    expect(cardioCol(EXIDX[STEPMILL])).toBeNull()
     expect(levelFits({ n: 'run on treadmill', eq: 'stationary bike' })).toBe(false)
     expect(levelFits({ n: 'stationary bike run v. 3', eq: 'stationary bike' })).toBe(true)
   })

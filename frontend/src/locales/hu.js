@@ -6066,4 +6066,16 @@ export default {
   "Yours. Pick it in the app on your phone: Settings, Look & Home, App icon.": "A tiéd. Válaszd ki a telefonos alkalmazásban: Beállítások, Megjelenés és Kezdőlap, Alkalmazásikon.",
   "Yours. Settings, Look & Home, App icon.": "A tiéd. Beállítások, Megjelenés és Kezdőlap, Alkalmazásikon.",
   "openGym has a little sister. Food, supplements and body weight, on your own server like openGym, no ads, nobody reading along. It is in private beta, and you are early.": "Az openGymnek van egy húga. Étel, étrend-kiegészítők és testsúly, a saját szervereden, mint az openGym, reklám és kíváncsi szemek nélkül. Zárt bétában van, és te korán érkeztél.",
+  // --- Stair climbers: steps per minute and the climb (lib/stairs.ts) ---
+  "Steps/min": "Lépés/perc",
+  "Floors": "Emeletek",
+  "Climbed ({0})": "Emelkedés ({0})",
+  "{0} steps/min": "{0} lépés/perc",
+  "{0} floor": "{0} emelet",
+  "{0} floors": "{0} emelet",
+  "{0} step": "{0} lépés",
+  "{0} steps": "{0} lépés",
+  "{0} climbed": "{0} emelkedés",
+  "Switch to {0}": "Váltás erre: {0}",
+  "Top steps per minute per workout": "Legtöbb lépés percenként edzésenként",
 }

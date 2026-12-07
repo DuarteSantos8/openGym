@@ -18,6 +18,7 @@ import { elapsedMs } from './workout-pause.js'
 import { speedUnitOf, fmtSpeed } from './speed.js'
 import { distUnitOf, fmtDist } from './distance.js'
 import { hasIncline, hasLevel } from './incline.js'
+import { stairsRows, stairsParts, climbUnitOf } from './stairs.ts'
 import { activeGym, gymLabel, gymsOf } from './gym-inventory.js'
 import { sanitizeHr } from './heart-rate.js'
 import { activeKcal, bodyKgFor } from './active-energy.js'
@@ -176,9 +177,23 @@ export function setValues (S, A, entryIdx, setIdx, keys, opts = {}) {
           break
         }
         case 'dist': { const km = numish(row.km); if (km > 0) put(k, fmtDist(km, distUnitOf(S))); break }
-        case 'speed': { const v = numish(row.speed); if (mode === 'cardio' && v > 0) put(k, fmtSpeed(v, speedUnitOf(S))); break }
+        // A stair climber's steps per minute and climb (lib/stairs.ts) sit in the speed's and the
+        // level's tiles. The row decides, as on the Live Activity: a stairs row shows its steps per
+        // minute even when it also carries a speed, a row logged with a speed before shows that.
+        case 'speed': {
+          if (mode !== 'cardio') break
+          const v = numish(row.speed)
+          if (stairsRows(EXIDX[e.id], [row])) { if (Number(row.spm) > 0) put(k, stairsParts({ spm: row.spm })[0]) }
+          else if (v > 0) put(k, fmtSpeed(v, speedUnitOf(S)))
+          break
+        }
         case 'incline': if (hasIncline(row)) put(k, `${fmtNum(Number(row.incline))}%`); break
-        case 'level': if (hasLevel(row)) put(k, t('Level {0}', fmtNum(Number(row.level)))); break
+        case 'level': {
+          if (hasLevel(row)) { put(k, t('Level {0}', fmtNum(Number(row.level)))); break }
+          const climb = stairsParts({ floors: row.floors, steps: row.steps, climbM: row.climbM }, climbUnitOf(S))
+          if (climb.length) put(k, climb.join(' · '))
+          break
+        }
         case 'band': put(k, bandsText(S, s, cfg)); break
         case 'equip': { const eq = EXIDX[e.id]?.eq; if (eq) put(k, t(eq)); break }
         case 'partner': put(k, partnerOf(A, entryIdx)); break

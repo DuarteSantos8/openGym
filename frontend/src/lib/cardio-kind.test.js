@@ -17,10 +17,17 @@ describe('the pace a new cardio exercise starts at', () => {
     }
   })
   it('running stays at 8 km/h, and so do the machines whose speed means something else', () => {
-    for (const n of ['run on treadmill', 'run', 'rowing (with rowing machine)', 'walking on stepmill', 'elliptical machine walk', 'walk elliptical cross trainer', 'lever stepper', 'mountain climber', 'marching on spot', 'walk (high knees)', 'aquabike']) {
+    for (const n of ['run on treadmill', 'run', 'rowing (with rowing machine)', 'elliptical machine walk', 'walk elliptical cross trainer', 'mountain climber', 'marching on spot', 'walk (high knees)', 'aquabike']) {
       const ex = byName(n)
       expect(ex, n).toBeTruthy()
       expect(defaultConfig(ex.id).speed, n).toBe(8)
+    }
+  })
+  it('a stair climber starts with no speed at all: it logs steps per minute (lib/stairs.ts)', () => {
+    for (const n of ['walking on stepmill', 'lever stepper']) {
+      const ex = byName(n)
+      expect(ex, n).toBeTruthy()
+      expect(defaultConfig(ex.id), n).toEqual({ sets: 1, min: 20 })
     }
   })
   it('a bike rides: 20 km/h instead of a crawl', () => {

@@ -6067,4 +6067,16 @@ export default {
   "Yours. Pick it in the app on your phone: Settings, Look & Home, App icon.": "Он твой. Выбери его в приложении на телефоне: Настройки, Вид и Главная, Значок приложения.",
   "Yours. Settings, Look & Home, App icon.": "Он твой. Настройки, Вид и Главная, Значок приложения.",
   "openGym has a little sister. Food, supplements and body weight, on your own server like openGym, no ads, nobody reading along. It is in private beta, and you are early.": "У openGym появилась младшая сестра. Еда, добавки и вес тела, на твоём собственном сервере, как openGym, без рекламы и без посторонних глаз. Она в закрытой бете, и ты здесь одним из первых.",
+  // --- Stair climbers: steps per minute and the climb (lib/stairs.ts) ---
+  "Steps/min": "Шаги/мин",
+  "Floors": "Этажи",
+  "Climbed ({0})": "Подъём ({0})",
+  "{0} steps/min": "{0} шаг/мин",
+  "{0} floor": "{0} этаж",
+  "{0} floors": { one: "{0} этаж", few: "{0} этажа", many: "{0} этажей", other: "{0} этажа" },
+  "{0} step": "{0} шаг",
+  "{0} steps": { one: "{0} шаг", few: "{0} шага", many: "{0} шагов", other: "{0} шага" },
+  "{0} climbed": "подъём {0}",
+  "Switch to {0}": "Переключить на: {0}",
+  "Top steps per minute per workout": "Максимум шагов в минуту за тренировку",
 }

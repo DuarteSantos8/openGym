@@ -6063,4 +6063,16 @@ export default {
   "Yours. Pick it in the app on your phone: Settings, Look & Home, App icon.": "À vous. Choisissez-la dans l’app sur votre téléphone : Réglages, Apparence et Accueil, Icône de l’app.",
   "Yours. Settings, Look & Home, App icon.": "À vous. Réglages, Apparence et Accueil, Icône de l’app.",
   "openGym has a little sister. Food, supplements and body weight, on your own server like openGym, no ads, nobody reading along. It is in private beta, and you are early.": "openGym a une petite sœur. Repas, compléments et poids, sur votre propre serveur comme openGym, sans pub, sans personne qui lit par-dessus votre épaule. Elle est en bêta privée, et vous êtes en avance.",
+  // --- Stair climbers: steps per minute and the climb (lib/stairs.ts) ---
+  "Steps/min": "Pas/min",
+  "Floors": "Étages",
+  "Climbed ({0})": "Dénivelé ({0})",
+  "{0} steps/min": "{0} pas/min",
+  "{0} floor": "{0} étage",
+  "{0} floors": "{0} étages",
+  "{0} step": "{0} pas",
+  "{0} steps": "{0} pas",
+  "{0} climbed": "{0} de dénivelé",
+  "Switch to {0}": "Passer à {0}",
+  "Top steps per minute per workout": "Pas par minute max par séance",
 }

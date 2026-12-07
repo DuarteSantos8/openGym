@@ -6056,4 +6056,16 @@ export default {
   "Yours. Pick it in the app on your phone: Settings, Look & Home, App icon.": "歸你了。在手機上的 App 裡選擇：設定、外觀與首頁、App 圖示。",
   "Yours. Settings, Look & Home, App icon.": "歸你了。設定、外觀與首頁、App 圖示。",
   "openGym has a little sister. Food, supplements and body weight, on your own server like openGym, no ads, nobody reading along. It is in private beta, and you are early.": "openGym 有了一個妹妹。飲食、補充品和體重，像 openGym 一樣放在你自己的伺服器上，沒有廣告，也沒人偷看。目前是私人測試版，你來得很早。",
+  // --- Stair climbers: steps per minute and the climb (lib/stairs.ts) ---
+  "Steps/min": "步/分鐘",
+  "Floors": "樓層",
+  "Climbed ({0})": "爬升（{0}）",
+  "{0} steps/min": "{0} 步/分鐘",
+  "{0} floor": "{0} 層",
+  "{0} floors": "{0} 層",
+  "{0} step": "{0} 步",
+  "{0} steps": "{0} 步",
+  "{0} climbed": "爬升 {0}",
+  "Switch to {0}": "切換為{0}",
+  "Top steps per minute per workout": "每次訓練最高每分鐘步數",
 }

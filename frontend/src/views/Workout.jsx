@@ -18,6 +18,7 @@ import { cleanNum, fmtNum, fmtPlate, fmtVol, fmtWeight, exerciseNameText, fmtDat
 import { speedUnitOf, toSpeed, fromSpeed } from '../lib/speed.js'
 import { byDistance, withCardioBy, distUnitOf, distLabel, toDist, fromDist, distanceKmOf, settleSpeed } from '../lib/distance.js'
 import { clampIncline, inclineFrom, INCLINE_STEP, clampLevel, levelFrom, cardioCol } from '../lib/incline.js'
+import { stairsRows, stairsFrom, SPM_STEP, clampCount, climbCol, climbLogged, climbField, climbHeading, climbUnitOf, nextClimbBy, withClimbBy, toClimb, fromClimb } from '../lib/stairs.ts'
 import { beep, vibrate, unlock, prepareAudio } from '../lib/sound.js'
 import { pinState } from '../lib/queue.js'
 import { t, tn, exerciseNameFor, exerciseNameClass } from '../lib/i18n.js'
@@ -491,8 +492,12 @@ function ExerciseBlock({ entryIdx, compact, listed, dense, editing, onToggle, on
   // Logged by distance instead (#887, lib/distance.js): the distance in km or mi, and the speed
   // worked out from it and the minutes. The column's heading switches between the two.
   const distUnit = distUnitOf(S)
-  const byDist = cardio && byDistance(S, entry.id)
-  const col2 = byDist ? { f: 'km', step: distUnit === 'mi' ? 0.1 : 0.5, dec: true, hd: t('Distance ({0})', distLabel(distUnit)),
+  // A stair climber (lib/stairs.ts) asks for its steps per minute in the speed's place, and for
+  // what it climbed (floors, steps or the height) in the third column. It never goes by distance.
+  const stairs = cardio && stairsRows(ex, entry.sets)
+  const byDist = cardio && !stairs && byDistance(S, entry.id)
+  const col2 = stairs ? { f: 'spm', step: SPM_STEP, dec: false, opt: true, hd: t('Steps/min'), store: clampCount }
+    : byDist ? { f: 'km', step: distUnit === 'mi' ? 0.1 : 0.5, dec: true, hd: t('Distance ({0})', distLabel(distUnit)),
     get: s => { const km = distanceKmOf(s); return km > 0 ? Math.round(km * 10000) / 10000 : (Number(s?.km) === 0 ? 0 : undefined) },
     view: v => toDist(v, distUnit), store: v => fromDist(v, distUnit) }
     : cardio ? { f: 'speed', step: 0.5, dec: true, hd: speedUnit === 'mph' ? t('Speed (mph)') : t('Speed (km/h)'),
@@ -510,8 +515,22 @@ function ExerciseBlock({ entryIdx, compact, listed, dense, editing, onToggle, on
   // one and on any whose rows already carry a grade. `opt` again: a cleared field is no incline,
   // and `store` keeps whatever is typed on the half percent between 0 and 40.
   // A bike, a rower or a cross trainer gets its resistance level there instead (cardioCol).
-  const third = cardio ? cardioCol(ex, entry.sets) : null
-  const inclineCol = third === 'incline'
+  // A stair climber's third column is the climb: the total the rows already carry, else the one
+  // chosen for the exercise on the heading's switch. A count of floors or steps, or the height in
+  // feet or metres (kept in metres). No ceiling on any of them.
+  const climbBy = stairs ? climbCol(S, entry.id, entry.sets) : null
+  const climbUnit = climbUnitOf(S)
+  const climbHd = by => climbHeading(by, climbUnit)
+  // The switch only while no row has a total yet: one typed pins the column, as cardioCol does.
+  const climbSwitch = stairs && !editing && !climbLogged(entry.sets)
+  const switchClimbBy = () => update(st => { st.climbBy = withClimbBy(st.climbBy, entry.id, nextClimbBy(climbBy)) })
+  const climbColumn = !stairs ? null
+    : climbBy === 'height' ? { f: climbField(climbBy), step: climbUnit === 'ft' ? 10 : 5, dec: true, opt: true, hd: climbHd(climbBy),
+      view: v => toClimb(v, climbUnit), store: v => fromClimb(v, climbUnit) }
+      : { f: climbField(climbBy), step: climbBy === 'steps' ? 10 : 1, dec: false, opt: true, hd: climbHd(climbBy), store: clampCount }
+  const third = cardio && !stairs ? cardioCol(ex, entry.sets) : null
+  const inclineCol = stairs ? climbColumn
+    : third === 'incline'
     ? { f: 'incline', step: INCLINE_STEP, dec: true, opt: true, hd: t('Incline (%)'), store: clampIncline }
     : third === 'level' ? { f: 'level', step: 1, dec: false, opt: true, hd: t('Level'), store: clampLevel } : null
   const col3 = cardio ? inclineCol : mode === 'reps' && eff ? { f: eff.f, eff: kind, hd: t(eff.hd) } : null
@@ -1042,10 +1061,13 @@ function ExerciseBlock({ entryIdx, compact, listed, dense, editing, onToggle, on
     <div className="card" style={{ marginTop: 12, marginBottom: 0 }}>
       {/* the header carries the same eff3/timed sizing as the rows, or the labels drift off their
           columns; over L/R rows it also has to skip the side badge that sits in front of the weight cell */}
-      <div className={'sethead' + (col3 ? ' eff3' : '') + (timed ? ' timed' : '') + (perSide ? ' per-side' : '') + (wc.steppers ? '' : ' plain')}><span className="n-sp" /><span className="w-sp">{col1.hd}</span>{col2 && <span className={col2.dec ? 'r-sp dec' : 'r-sp'}>{cardio && !editing
+      <div className={'sethead' + (col3 ? ' eff3' : '') + (timed ? ' timed' : '') + (perSide ? ' per-side' : '') + (wc.steppers ? '' : ' plain')}><span className="n-sp" /><span className="w-sp">{col1.hd}</span>{col2 && <span className={col2.dec ? 'r-sp dec' : 'r-sp'}>{cardio && !stairs && !editing
         ? <button type="button" className="hd-swap" onClick={switchCardioBy} aria-label={byDist ? t('Log speed instead') : t('Log distance instead')}
           title={byDist ? t('Log speed instead') : t('Log distance instead')}>{col2.hd}<Icon name="swap" /></button>
-        : col2.hd}</span>}{col3 && <span className={col3.eff ? 'eff-sp' : 'r-sp inc-sp'}>{col3.hd}</span>}{timed && <span className="ck-sp" />}<span className="ck-sp" /></div>
+        : col2.hd}</span>}{col3 && <span className={col3.eff ? 'eff-sp' : 'r-sp inc-sp'}>{climbSwitch
+        ? <button type="button" className="hd-swap" onClick={switchClimbBy} aria-label={t('Switch to {0}', climbHd(nextClimbBy(climbBy)))}
+          title={t('Switch to {0}', climbHd(nextClimbBy(climbBy)))}>{col3.hd}<Icon name="swap" /></button>
+        : col3.hd}</span>}{timed && <span className="ck-sp" />}<span className="ck-sp" /></div>
       <span id={optsId} className="vh">{t('Options: copy, remove')}</span>
       {entry.sets.map((s, i) => {
         const warm = isWarmupRow(s)
@@ -1663,7 +1685,9 @@ function ActiveWorkout() {
   const addSet = idx => mutEntry(idx, e => {
     const l = e.sets[e.sets.length - 1]
     const m = modeOf({ ...(e.target || {}), id: e.id })
-    if (m === 'cardio') e.sets.push({ min: l ? l.min : (e.target.min || 20), speed: l ? l.speed : (e.target.speed || 8), ...(Number(l?.km) > 0 ? { km: l.km } : {}), ...inclineFrom(l || e.target), ...levelFrom(l || e.target), done: false })
+    // A stair climber's new row takes the steps per minute, never a speed (lib/stairs.ts).
+    if (m === 'cardio' && stairsRows(exOr(e.id), e.sets)) e.sets.push({ min: l ? l.min : (e.target.min || 20), ...stairsFrom(l || e.target), done: false })
+    else if (m === 'cardio') e.sets.push({ min: l ? l.min : (e.target.min || 20), speed: l ? l.speed : (e.target.speed || 8), ...(Number(l?.km) > 0 ? { km: l.km } : {}), ...inclineFrom(l || e.target), ...levelFrom(l || e.target), done: false })
     else if (m === 'time') {
       const sec = l ? l.sec : (e.target.sec || 45)
       const w = l ? (l.w || 0) : (e.target.weight || 0)
