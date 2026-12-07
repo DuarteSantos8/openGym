@@ -10,6 +10,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
+import { createToken } from '../tokens.js';
 import { boundPort } from './helpers.mjs';
 
 const API = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -32,16 +33,18 @@ const STATE = uid => ({
   gymCards: [{ id: 'g1', label: 'My gym', value: 'MEMBER-0001234', fmt: 'code128' }], lastGymCardId: 'g1'
 });
 
-async function startServer(t, env = {}) {
+async function startServer(t, env = {}, seed = () => ({})) {
   const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'gym-tokens-'));
   fs.writeFileSync(path.join(dataDir, 'secret'), SECRET, { mode: 0o600 });
-  fs.writeFileSync(path.join(dataDir, 'db.json'), JSON.stringify({ users: USERS, creds: [], subs: [], invites: [] }));
+  const db = { users: USERS, creds: [], subs: [], invites: [] };
+  const fixture = seed(db);
+  fs.writeFileSync(path.join(dataDir, 'db.json'), JSON.stringify(db));
   for (const u of USERS) fs.writeFileSync(path.join(dataDir, `state-${u.id}.json`), JSON.stringify(STATE(u.id)));
   const child = spawn(process.execPath, ['server.js'], {
     cwd: API, stdio: ['ignore', 'pipe', 'pipe'],
-    env: { ...process.env, PORT: '0', DATA_DIR: dataDir, ORIGIN: 'http://localhost:8080', RP_ID: 'localhost', ADMIN_UIDS: 'u_t_1', ...env }
+    env: { ...process.env, PORT: '0', DATA_DIR: dataDir, ORIGIN: 'http://localhost:8080', RP_ID: 'localhost', ADMIN_UIDS: 'u_t_1', ...env, ...fixture.env }
   });
-  const h = { log: '', dataDir };
+  const h = { log: '', dataDir, fixture };
   child.stdout.on('data', d => h.log += d);
   child.stderr.on('data', d => h.log += d);
   t.after(() => { child.kill('SIGKILL'); fs.rmSync(dataDir, { recursive: true, force: true }); });
@@ -204,4 +207,40 @@ test('rate limited per token, and API_TOKENS=off takes the routes away', async t
   assert.equal(cfg.body.api_tokens, undefined);
   assert.equal((await h.call('GET', '/api/config', { headers: page('u_t_1') })).body.api_tokens, true);
   assert.equal((await h.call('GET', '/api/config')).body.api_tokens, undefined, 'not for a stranger');
+});
+
+test('equipment only lets the designated token add to one gym over the previewed revision', async t => {
+  const h = await startServer(t, {}, db => {
+    const { token, row } = createToken(db, USERS[0], { scopes: { plans: 'apply' } });
+    const other = createToken(db, USERS[1], { scopes: { plans: 'apply' } });
+    return { token, other: other.token, env: { OPENGYM_EQUIPMENT_TOKEN_ID: row.id } };
+  });
+  const call = (body, token = h.fixture.token) => h.call('POST', '/api/token/equipment', { headers: bearer(token), body });
+  const change = { name: 'Test gym', equipment: ['dumbbell'], machines: ['leg-press'], dumbbells: { kg: [10, 5, 10] }, dryRun: true };
+  assert.equal((await call(change, h.fixture.other)).status, 403);
+  assert.equal((await call({ ...change, equipment: ['invalid'] })).status, 400);
+  const preview = await call(change);
+  assert.equal(preview.status, 200);
+  assert.equal(preview.body.rev, 3);
+  assert.deepEqual(preview.body.profile.dumbbells.kg.weights, [5, 10]);
+  assert.equal((await h.call('GET', '/api/data', { headers: page('u_t_1') })).body.state.equipProfiles, undefined);
+
+  const save = await call({ ...change, dryRun: false, baseRev: preview.body.rev });
+  assert.equal(save.status, 200);
+  assert.equal((await call({ ...change, dryRun: false, baseRev: preview.body.rev })).status, 409);
+  const update = await call({ name: 'test gym', dumbbells: { kg: [12], lb: [20] }, dryRun: true });
+  assert.equal(update.body.profile.id, save.body.profile.id);
+  assert.deepEqual(update.body.profile.dumbbells.kg.weights, [5, 10, 12]);
+  assert.equal((await call({ name: 'test gym', dumbbells: { kg: [12], lb: [20] }, dryRun: false, baseRev: update.body.rev })).status, 200);
+  const doc = (await h.call('GET', '/api/data', { headers: page('u_t_1') })).body.state;
+  assert.equal(doc.equipProfiles.length, 1);
+  assert.deepEqual(doc.equipProfiles[0].dumbbells.lb.weights, [20]);
+  assert.deepEqual(doc.equipProfiles[0].dumbbells.kg.weights, [5, 10, 12]);
+  assert.deepEqual(doc.equipProfiles[0].equipment, ['dumbbell', 'leverage machine', 'sled machine']);
+  assert.deepEqual(doc.equipProfiles[0].machines, ['leg-press']);
+  const noop = await call({ name: 'Test gym', dumbbells: { kg: [5, 12] }, dryRun: false, baseRev: doc._rev });
+  assert.equal(noop.body.changed, false);
+  assert.equal(noop.body.rev, doc._rev);
+  assert.equal(doc.routines[0].name, 'Push');
+  assert.equal((await h.call('GET', '/api/data', { headers: page('u_t_2') })).body.state.equipProfiles, undefined);
 });

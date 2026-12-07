@@ -55,6 +55,7 @@ import { OrgError } from './trainers/org-store.js';
 import { nutritionSourceFrom } from './sources/nutrition.js';
 import { createPermissions } from './permissions.js';
 import { createShareLog } from './share-log.js';
+import { addEquipment } from './equipment-token.js';
 import { createToken, findToken, touchToken, listTokens, revokeTokens, scopedState, mergeScoped, readCategories, ScopeError, TOKEN_CATEGORIES, TOKEN_DAYS, DEFAULT_DAYS, TOKEN_PREFIX } from './tokens.js';
 import * as oauth from './oauth.js';
 import { createBudgets, createCodeGuard } from './budgets.js';
@@ -858,7 +859,7 @@ const clearCookie = COOKIE === LEGACY_COOKIE
 // Authorization header is the only credential the route reads, and no browser attaches one.
 // The connector's OAuth registration and token exchange (oauth.js) are called by the assistant's
 // own server: the code and verifier in the body are the credential, and no cookie is read.
-const CSRF_EXEMPT = new Set(['POST /api/oauth/register', 'POST /api/oauth/token', 'POST /api/oauth/revoke', 'POST /api/pair/redeem', 'POST /api/watch/redeem', 'POST /api/watch/box', 'POST /api/oidc/app/redeem', 'PUT /api/token/data']);
+const CSRF_EXEMPT = new Set(['POST /api/oauth/register', 'POST /api/oauth/token', 'POST /api/oauth/revoke', 'POST /api/pair/redeem', 'POST /api/watch/redeem', 'POST /api/watch/box', 'POST /api/oidc/app/redeem', 'PUT /api/token/data', 'POST /api/token/equipment']);
 // The routes that answer to the credential in the body and never to a Bearer. No Bearer is the
 // credential that acts there, so none buys the shortcut below: any valid token would do, the
 // attacker's own included.
@@ -3110,6 +3111,37 @@ const routes = {
       const t = tokenAuth(req, res); if (!t) return;
       const doc = readStateCached(t.user.id);
       json(res, 200, { rev: doc?._rev || 0, ...(doc?._wid ? { wid: doc._wid } : {}) });
+    },
+    'POST /api/token/equipment': async (req, res) => {
+      const t = tokenAuth(req, res); if (!t) return;
+      if (t.row.id !== process.env.OPENGYM_EQUIPMENT_TOKEN_ID || t.row.scopes.plans !== 'apply') {
+        return json(res, 403, { error: 'equipment is unavailable for this token' });
+      }
+      const body = await readBody(req);
+      if (body.dryRun !== true && (body.dryRun !== false || !Number.isInteger(body.baseRev))) {
+        return json(res, 400, { error: 'use dryRun: true for a preview or dryRun: false with the preview revision' });
+      }
+      const cur = readStateStrict(t.user.id);
+      if (cur === UNREADABLE) return json(res, 503, { error: 'state unreadable' });
+      if (!cur) return json(res, 409, { error: 'this profile has not synced from a device yet', code: 'not-synced' });
+      const rev = cur._rev || 0;
+      if (body.dryRun === false && body.baseRev !== rev) return json(res, 409, { error: 'equipment preview is stale', rev });
+      let result;
+      try { result = addEquipment(cur, body); }
+      catch (e) {
+        if (e instanceof ScopeError) return json(res, e.status, { error: e.message, code: e.code });
+        throw e;
+      }
+      const { profile, next, changed } = result;
+      if (body.dryRun || !changed) return json(res, 200, { profile, rev, dryRun: body.dryRun, changed });
+      const wait = TOKEN_WRITES.take(t.row.id);
+      if (wait) return tooMany(res, wait);
+      const done = commitState(t.user.id, cur, next, { overRead: true, stamped: false });
+      if (done.status !== 200) return json(res, done.status, done.body);
+      audit(req, 'token.write', { user: t.user, msg: t.row.name + ': equipment' });
+      try { shareLog.append(t.user.id, { ev: 'token.write', actor: tokenActor(t.row), cat: 'equipment' }); }
+      catch (e) { console.error('share log', e.message); }
+      json(res, 200, { profile: next.equipProfiles.find(p => p?.id === profile.id), rev: next._rev, dryRun: false, changed });
     },
     // A write: the keys the token may change, over the exact revision it read (no blind writes,
     // a 409 carries the current scoped document). Everything else in the profile stays as stored,
