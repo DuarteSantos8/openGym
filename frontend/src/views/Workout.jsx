@@ -18,7 +18,7 @@ import { cleanNum, fmtNum, fmtPlate, fmtVol, fmtWeight, exerciseNameText, fmtDat
 import { speedUnitOf, toSpeed, fromSpeed } from '../lib/speed.js'
 import { byDistance, withCardioBy, distUnitOf, distLabel, toDist, fromDist, distanceKmOf, settleSpeed } from '../lib/distance.js'
 import { clampIncline, inclineFrom, INCLINE_STEP, clampLevel, levelFrom, cardioCol } from '../lib/incline.js'
-import { stairsRows, stairsFrom, SPM_STEP, clampCount, climbCol, climbLogged, climbField, climbHeading, climbUnitOf, nextClimbBy, withClimbBy, toClimb, fromClimb } from '../lib/stairs.js'
+import { stairsRows, stairsFrom, SPM_STEP, clampCount, climbCol, climbLogged, climbField, climbHeading, climbUnitOf, nextClimbBy, withClimbBy, toClimb, fromClimb } from '../lib/stairs.ts'
 import { beep, vibrate, unlock, prepareAudio } from '../lib/sound.js'
 import { pinState } from '../lib/queue.js'
 import { t, tn, exerciseNameFor, exerciseNameClass } from '../lib/i18n.js'
@@ -492,7 +492,7 @@ function ExerciseBlock({ entryIdx, compact, listed, dense, editing, onToggle, on
   // Logged by distance instead (#887, lib/distance.js): the distance in km or mi, and the speed
   // worked out from it and the minutes. The column's heading switches between the two.
   const distUnit = distUnitOf(S)
-  // A stair climber (lib/stairs.js) asks for its steps per minute in the speed's place, and for
+  // A stair climber (lib/stairs.ts) asks for its steps per minute in the speed's place, and for
   // what it climbed (floors, steps or the height) in the third column. It never goes by distance.
   const stairs = cardio && stairsRows(ex, entry.sets)
   const byDist = cardio && !stairs && byDistance(S, entry.id)
@@ -1685,7 +1685,7 @@ function ActiveWorkout() {
   const addSet = idx => mutEntry(idx, e => {
     const l = e.sets[e.sets.length - 1]
     const m = modeOf({ ...(e.target || {}), id: e.id })
-    // A stair climber's new row takes the steps per minute, never a speed (lib/stairs.js).
+    // A stair climber's new row takes the steps per minute, never a speed (lib/stairs.ts).
     if (m === 'cardio' && stairsRows(exOr(e.id), e.sets)) e.sets.push({ min: l ? l.min : (e.target.min || 20), ...stairsFrom(l || e.target), done: false })
     else if (m === 'cardio') e.sets.push({ min: l ? l.min : (e.target.min || 20), speed: l ? l.speed : (e.target.speed || 8), ...(Number(l?.km) > 0 ? { km: l.km } : {}), ...inclineFrom(l || e.target), ...levelFrom(l || e.target), done: false })
     else if (m === 'time') {

@@ -22,7 +22,7 @@ import { workoutDay } from './history.js'
 import { setNoteOf } from './set-notes.js'
 import { setTagCell } from './set-tags.js'
 import { hasLevel } from './incline.js'
-import { isStairsSet } from './stairs.js'
+import { isStairsSet } from './stairs.ts'
 
 export const WORKOUT_COLUMNS = [
   'date', 'start_time', 'end_time', 'workout', 'workout_note', 'exercise', 'exercise_id', 'body_part',
@@ -109,11 +109,12 @@ export function workoutRows(S, { from = null, to = null } = {}) {
       // The bands a set was done with (lib/bands.js), by name: "Red + Yellow"; blank without any.
       // The set's colour tag (lib/set-tags.js) on every row of that set, drops and sides too.
       let tagNow = ''
-      // A stair climber's steps per minute and climb (lib/stairs.js) follow the resistance level;
+      // A stair climber's steps per minute and climb (lib/stairs.ts) follow the resistance level;
       // every other row leaves them blank. The height in metres, the way it is stored.
       const push = (cells, setNote = '', tempo = '', bands = '', stairs = ['', '', '', '']) => { rows.push([...head, ...exCells, ...cells, ...stairs, noteLeft, setNote, tempo, bands, tagNow]); noteLeft = '' }
       const count = v => (Number(v) > 0 ? n(v) : '')
-      const cardio = s => !(s.r > 0) && (s.min > 0 || s.speed > 0)
+      // A stair set is cardio by its steps per minute or climb alone, minutes cleared or not.
+      const cardio = s => !(s.r > 0) && (s.min > 0 || s.speed > 0 || isStairsSet(s))
       for (const s of e.sets || []) {
         if (!hasCompletedWork(s)) continue
         no++

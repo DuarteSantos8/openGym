@@ -26,7 +26,7 @@ import { convertStep, convertWeight } from './units.js'
 import { exUnitPin, withExUnit, viewTarget, exUnitOf } from './ex-unit.js'
 import { fmtSpeed, speedUnitOf } from './speed.js'
 import { clampIncline, hasIncline, clampLevel, hasLevel } from './incline.js'
-import { clampCount } from './stairs.js'
+import { clampCount } from './stairs.ts'
 import { MUSCLES, MUSCLE_MODEL, inMuscleOrder } from './muscles.js'
 import { SG_NAME_MAX } from './superset-meta.js'
 import { esc, printShell, printDocument, probeMarks } from './print-doc.js'
@@ -93,7 +93,7 @@ function cleanEx(e) {
     if (e.speed != null) o.speed = e.speed
     if (hasIncline(e)) o.incline = clampIncline(e.incline)
     if (hasLevel(e)) o.level = clampLevel(e.level)
-    // A stair climber's steps per minute (lib/stairs.js).
+    // A stair climber's steps per minute (lib/stairs.ts).
     if (clampCount(e.spm)) o.spm = clampCount(e.spm)
   } else if (mode === 'time') {
     // Written out even though 'reps' is the fallback for a non-cardio id: a plan file that

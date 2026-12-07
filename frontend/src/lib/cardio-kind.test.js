@@ -23,7 +23,7 @@ describe('the pace a new cardio exercise starts at', () => {
       expect(defaultConfig(ex.id).speed, n).toBe(8)
     }
   })
-  it('a stair climber starts with no speed at all: it logs steps per minute (lib/stairs.js)', () => {
+  it('a stair climber starts with no speed at all: it logs steps per minute (lib/stairs.ts)', () => {
     for (const n of ['walking on stepmill', 'lever stepper']) {
       const ex = byName(n)
       expect(ex, n).toBeTruthy()

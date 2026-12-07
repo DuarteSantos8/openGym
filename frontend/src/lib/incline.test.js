@@ -42,7 +42,7 @@ describe('inclineFits', () => {
   it('offers the incline on treadmills, walking, running and ellipticals', () => {
     for (const id of [TREADMILL, INCLINE_WALK, ELLIPTICAL, RUN]) expect(inclineFits(EXIDX[id]), EXIDX[id].n).toBe(true)
   })
-  it('not on a stair climber, which logs its steps and its climb instead (lib/stairs.js)', () => {
+  it('not on a stair climber, which logs its steps and its climb instead (lib/stairs.ts)', () => {
     expect(inclineFits(EXIDX[STEPMILL])).toBe(false)
     expect(inclineFits({ id: 'c5', n: 'Stairmaster', bp: 'cardio', custom: true })).toBe(false)
   })

@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-// A stair climber (lib/stairs.js): the row asks for steps per minute where a treadmill asks for a
+// A stair climber (lib/stairs.ts): the row asks for steps per minute where a treadmill asks for a
 // speed, and for the climb where a bike asks for a level. The climb's heading switches floors,
 // steps and the height; none of them stops at 30.
 import React, { act } from 'react'

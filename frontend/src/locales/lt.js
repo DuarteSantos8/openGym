@@ -6059,7 +6059,7 @@ export default {
   "Yours. Pick it in the app on your phone: Settings, Look & Home, App icon.": "Ji tavo. Pasirink ją programėlėje telefone: Nustatymai, Išvaizda ir namai, Programėlės piktograma.",
   "Yours. Settings, Look & Home, App icon.": "Ji tavo. Nustatymai, Išvaizda ir namai, Programėlės piktograma.",
   "openGym has a little sister. Food, supplements and body weight, on your own server like openGym, no ads, nobody reading along. It is in private beta, and you are early.": "openGym turi mažąją sesę. Maistas, papildai ir kūno svoris, tavo paties serveryje kaip openGym, be reklamų ir be smalsių akių. Ji privačioje beta versijoje, o tu čia anksti.",
-  // --- Stair climbers: steps per minute and the climb (lib/stairs.js) ---
+  // --- Stair climbers: steps per minute and the climb (lib/stairs.ts) ---
   "Steps/min": "Žingsniai/min",
   "Floors": "Aukštai",
   "Climbed ({0})": "Įkopta ({0})",

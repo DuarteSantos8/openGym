@@ -18,7 +18,7 @@ import { elapsedMs } from './workout-pause.js'
 import { speedUnitOf, fmtSpeed } from './speed.js'
 import { distUnitOf, fmtDist } from './distance.js'
 import { hasIncline, hasLevel } from './incline.js'
-import { stairsParts, climbUnitOf } from './stairs.js'
+import { stairsParts, climbUnitOf } from './stairs.ts'
 import { activeGym, gymLabel, gymsOf } from './gym-inventory.js'
 import { sanitizeHr } from './heart-rate.js'
 import { activeKcal, bodyKgFor } from './active-energy.js'
@@ -177,7 +177,7 @@ export function setValues (S, A, entryIdx, setIdx, keys, opts = {}) {
           break
         }
         case 'dist': { const km = numish(row.km); if (km > 0) put(k, fmtDist(km, distUnitOf(S))); break }
-        // A stair climber's steps per minute and climb (lib/stairs.js) sit in the speed's and the
+        // A stair climber's steps per minute and climb (lib/stairs.ts) sit in the speed's and the
         // level's tiles.
         case 'speed': {
           const v = numish(row.speed)

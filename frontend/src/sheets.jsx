@@ -95,7 +95,7 @@ import { MOBILE, shareExport, shareExportBlob, nativePlatform } from './lib/mobi
 import { loadHealth } from './lib/health-sync.js'
 import { speedUnitOf, toSpeed, fromSpeed } from './lib/speed.js'
 import { clampIncline, inclineFits, INCLINE_MAX, INCLINE_STEP, clampLevel, levelFits, LEVEL_MAX } from './lib/incline.js'
-import { stairsFits, SPM_STEP, clampCount } from './lib/stairs.js'
+import { stairsFits, SPM_STEP, clampCount } from './lib/stairs.ts'
 import { savedEntryRecords, repRecordTable, liveRecordsOn } from './lib/set-records.js'
 import { RecordBadge } from './components/SetRecord.jsx'
 import { sessionPrs, buildCompletedWorkout, sessionEnd } from './lib/finish-workout.js'
@@ -2676,7 +2676,7 @@ function ExConfig({ ex, existing, onSave, onDelete, onReplace, close, routine, i
   // in its `mode` (modeOf reads it before the body part).
   const mode = modeOf({ ...c, id: ex.id })
   const cardio = cardioEx && mode === 'cardio'
-  // A stair climber plans minutes and steps per minute, no speed (lib/stairs.js).
+  // A stair climber plans minutes and steps per minute, no speed (lib/stairs.ts).
   const stairs = cardio && stairsFits(ex)
   // Any change made on the sheet marks it changed (#1079). In a live workout (`keepOnClose`) a
   // changed sheet is saved however it closes: swiped away, Back, the backdrop, not only with the

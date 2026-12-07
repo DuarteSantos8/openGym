@@ -5995,7 +5995,7 @@ export default {
   "Yours. Pick it in the app on your phone: Settings, Look & Home, App icon.": "あなたのものです。スマホのアプリで選んでください：設定、表示とホーム、アプリアイコン。",
   "Yours. Settings, Look & Home, App icon.": "あなたのものです。設定、表示とホーム、アプリアイコン。",
   "openGym has a little sister. Food, supplements and body weight, on your own server like openGym, no ads, nobody reading along. It is in private beta, and you are early.": "openGymに妹ができました。食事、サプリ、体重を、openGymと同じく自分のサーバーで。広告なし、誰にも見られません。いまはプライベートベータで、あなたは一足早い参加者です。",
-  // --- Stair climbers: steps per minute and the climb (lib/stairs.js) ---
+  // --- Stair climbers: steps per minute and the climb (lib/stairs.ts) ---
   "Steps/min": "歩/分",
   "Floors": "階数",
   "Climbed ({0})": "上昇（{0}）",

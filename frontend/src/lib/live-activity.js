@@ -45,7 +45,7 @@ import { nextUnfinishedUnit, restSecFor } from './supersetFlow.js'
 import { speedUnitOf, fmtSpeed } from './speed.js'
 import { fmtDist, distUnitOf } from './distance.js'
 import { hasIncline, hasLevel } from './incline.js'
-import { stairsRows, stairsParts, climbUnitOf } from './stairs.js'
+import { stairsRows, stairsParts, climbUnitOf } from './stairs.ts'
 import { accentPair, accentValue } from './accent.js'
 import { circuitClock } from './circuit.js'
 import { ACTIONS, REST_ADD_SEC } from './live-layout.js'
@@ -212,7 +212,7 @@ function setExtras (S, A, entryIdx, setIdx, needs, withAdj) {
     if (min != null) out.sh = `${fmtNum(min)} min`
     const km = num(Number(row.km))
     const speed = num(Number(row.speed)) ?? num(Number(e.target?.speed))
-    // A stair climber (lib/stairs.js): its steps per minute in the speed's place, the climb as a detail.
+    // A stair climber (lib/stairs.ts): its steps per minute in the speed's place, the climb as a detail.
     const stairs = stairsRows(EXIDX[e.id], [row])
     const pace = stairs ? (Number(row.spm) > 0 ? stairsParts({ spm: row.spm })[0] : '')
       : km > 0 ? fmtDist(km, distUnitOf(S)) : speed > 0 ? fmtSpeed(speed, speedUnitOf(S)) : ''

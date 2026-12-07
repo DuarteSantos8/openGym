@@ -1,17 +1,18 @@
-// Stair climbers (lib/stairs.js): a stepmill asked for a speed in km/h or mph and a resistance
+// Stair climbers (lib/stairs.ts): a stepmill asked for a speed in km/h or mph and a resistance
 // level capped at 30. It now logs the average steps per minute and the climb (floors, steps or the
 // height), none of them capped, and everything that reads a cardio set back reads those.
 import { describe, it, expect } from 'vitest'
 import {
   stairsFits, clampCount, climbByOf, withClimbBy, nextClimbBy, climbCol, climbLogged, climbUnitOf,
   toClimb, fromClimb, isStairsSet, stairsRows, stairsFrom, stairsParts, climbHeading,
-} from './stairs.js'
+} from './stairs.ts'
 import { EXIDX } from './exercises.js'
 import { setLabel, buildSets, insertWarmupRow, exLine, defaultConfig } from './history.js'
 import { buildPlanBundle, parsePlan } from './plan-share.js'
 import { workoutRows, workoutsCSV, WORKOUT_COLUMNS } from './export-csv.js'
 import { parseWorkoutCSV } from './import-csv.js'
 import { setTrend } from './set-trend.js'
+import { bestSetFor } from './exercise-history.js'
 
 const STEPMILL = '2311'       // walking on stepmill
 const STEPMILL_F = '2490'     // the same, drawn on a female figure
@@ -51,7 +52,10 @@ describe('the numbers a stairs set keeps', () => {
     expect(toClimb(152.4, 'ft')).toBe(500)
     expect(toClimb(fromClimb(333, 'ft'), 'ft')).toBe(333)
     expect(fromClimb(120, 'm')).toBe(120)
-    expect(fromClimb(0, 'ft')).toBeNull()
+    expect(toClimb(fromClimb(33.33, 'ft'), 'ft')).toBe(33.33)
+    // 0 is a height (the field cleared to 0 stays 0, not blank); nothing or a minus is none.
+    expect(fromClimb(0, 'ft')).toBe(0)
+    expect(fromClimb(-3, 'm')).toBeNull()
     expect(fromClimb('', 'm')).toBeNull()
   })
   it('in feet with an mph profile, in metres otherwise', () => {
@@ -115,6 +119,13 @@ describe('reading a stairs set back', () => {
   })
   it('a stepmill set logged with a speed before reads as it was', () => {
     expect(setLabel(STEPMILL, { min: 20, speed: 8.05, level: 8, done: true }, null, 'mph')).toBe('20 min @ 5 mph · Level 8')
+    // A level with no speed is still the old log, not a bare stairs label.
+    expect(setLabel(STEPMILL, { min: 20, level: 8, done: true })).toContain('Level 8')
+  })
+  it('the best set goes by steps per minute, and an old speed never counts as one', () => {
+    const at = (d, sets) => ({ id: d, d, start: 0, end: 1, entries: [{ id: STEPMILL, sets }] })
+    const S = { workouts: [at('2026-11-01', [{ min: 20, speed: 100, done: true }]), at('2026-12-01', [{ min: 20, spm: 70, done: true }])] }
+    expect(bestSetFor(S, STEPMILL, 'cardio').set).toMatchObject({ spm: 70 })
   })
   it('the routine line: minutes and the planned pace, never an old plan\'s speed', () => {
     expect(exLine({ id: STEPMILL, sets: 1, min: 20, spm: 70 }, 'kg')).toBe('1 × 20 min @ 70 steps/min')
@@ -185,6 +196,22 @@ describe('the CSV export', () => {
     expect('floors' in entries[0].sets[1]).toBe(false)
     expect(entries[1].sets[0]).not.toHaveProperty('spm')
     expect(entries[1].sets[0].level).toBe(8)
+  })
+  it('keeps a stairs set with no minutes, as cardio, both ways', () => {
+    const S0 = { unit: 'kg', workouts: [{ id: 'w', d: '2026-12-07', start: 0, end: 0, name: 'Stairs', entries: [
+      { id: STEPMILL, sets: [{ min: 0, floors: 12, done: true }] },
+    ] }] }
+    const rows = workoutRows(S0)
+    expect(rows).toHaveLength(1)
+    expect(rows[0][col('floors')]).toBe('12')
+    expect(parseWorkoutCSV(workoutsCSV(S0), { unit: 'kg' }).workouts[0].entries[0].sets[0]).toMatchObject({ floors: 12 })
+  })
+  it('never reads another app\'s Steps column onto a walk', () => {
+    const head = 'Date,Start Date,Workout,Source,Workout Duration (min),Energy,Exercise,Superset,Set,Set Type,Reps,Weight (kg),Distance (km),Set Duration (sec),Incline,Steps,Effort,Workout Notes'
+    const csv = [head, '2026/01/22,2:22 PM,Walk,,30,0,Walking,No,0,Normal,0,0,3,1800,,4000,,'].join('\n')
+    const set = parseWorkoutCSV(csv, { unit: 'kg' }).workouts[0].entries[0].sets[0]
+    expect(set).toMatchObject({ min: 30, speed: 6 })
+    expect(set).not.toHaveProperty('steps')
   })
 })
 

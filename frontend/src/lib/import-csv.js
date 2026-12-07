@@ -34,7 +34,7 @@ import {
 import { isWarmupRow, completedVolumeOf, syncSideAggregate } from './workout-model.js'
 import { HEVY_TITLE_MAP } from './hevy-id-map.js'
 import { clampIncline, inclineFrom, clampLevel, levelFrom } from './incline.js'
-import { clampCount, fromClimb } from './stairs.js'
+import { clampCount, fromClimb, stairsFits } from './stairs.ts'
 import { NOTE_MAX } from './history.js'
 import { pickFor, inRange } from './import-choices.js'
 import { SET_TAGS } from './set-tags.js'
@@ -113,7 +113,7 @@ const COLUMNS = [
   ['incline', ['incline', 'incline percent']],
   // A bike's or rower's resistance knob, 1 to 30 (ours writes resistance_level).
   ['level', ['resistance level']],
-  // A stair climber's steps per minute and climb (lib/stairs.js; ours writes the height in metres).
+  // A stair climber's steps per minute and climb (lib/stairs.ts; ours writes the height in metres).
   ['spm', ['steps per minute']],
   ['floors', ['floors']],
   ['steps', ['steps']],
@@ -713,7 +713,7 @@ export function parseWorkoutRows(rows, map, source, { unit = 'kg', customEx = []
     const v = map[f] === undefined ? '' : String(r[map[f]] ?? '').trim()
     return own && /^'[=+\-@\t\r]/.test(v) ? v.slice(1) : v
   }
-  // A stair climber's steps per minute and climb (lib/stairs.js), where the file has them.
+  // A stair climber's steps per minute and climb (lib/stairs.ts), where the file has them.
   const stairsOf = r => {
     const o = {}
     for (const f of ['spm', 'floors', 'steps']) { const v = clampCount(num(cell(r, f))); if (v) o[f] = v }
@@ -782,7 +782,11 @@ export function parseWorkoutRows(rows, map, source, { unit = 'kg', customEx = []
       : map.distanceM !== undefined && cell(r, 'distanceM')
         ? toKm(cell(r, 'distanceM'), 'm')
         : toKm(cell(r, 'distance'), cell(r, 'distanceUnit'))
-    if (!w && !reps && !mins && !km) { skipped++; continue }
+    // Our own cardio row (it always has a distance cell) can be a stair set with only its steps per
+    // minute or climb, its minutes cleared (lib/stairs.ts). Anything else with no load, reps, time
+    // or distance is no set.
+    const ownStairs = own && cell(r, 'distanceKm') !== '' && Object.keys(stairsOf(r)).length > 0
+    if (!w && !reps && !mins && !km && !ownStairs) { skipped++; continue }
     // Nobody lifts a negative weight or 2 t, nor does 1,000 reps in a set; a cell like that is
     // broken, and kept it would show as an infinite PR or a NaN chart. Skip the row, say so.
     const maxW = rowUnit === 'lb' || (!rowUnit && unit === 'lb') ? MAX_KG / LB_TO_KG : MAX_KG
@@ -852,6 +856,10 @@ export function parseWorkoutRows(rows, map, source, { unit = 'kg', customEx = []
     // loose match ("Walking" → walking lunge) would turn a walk into a hold.
     const nameBp = bpFromName(name.toLowerCase())
     const exCardio = isCardioEx(id) || (created.get(key) || prior.get(key))?.bp === 'cardio' || nameBp === 'cardio'
+    // Steps per minute and a climb only on a stair climber (lib/stairs.ts): another app's Steps or
+    // Floors column on a treadmill row stays off it, or the treadmill would log as stairs. Our own
+    // file wrote them only where the app asked for them, so it is taken as written.
+    const stairsHere = own || stairsFits(EXIDX[id] || created.get(key) || prior.get(key))
     // Ours says it outright: a cardio row always has a distance, "0" included, a timed one none.
     // A carry or a sled of ours (Reddit, #1011): a distance with no seconds on an exercise that is
     // not cardio is metres with a load, not a run at zero minutes.
@@ -869,7 +877,7 @@ export function parseWorkoutRows(rows, map, source, { unit = 'kg', customEx = []
       : timed
       ? { sec: Math.round(secs || fnSecs), w, done: true, u: rowUnit, ...(warmup ? { phase: 'warmup' } : {}) }
       : isCardio
-        ? { min: mins || 0, speed: mins > 0 ? Math.round(km / (mins / 60) * (own ? 100 : 10)) / (own ? 100 : 10) : 0, ...inclineFrom({ incline: clampIncline(num(cell(r, 'incline'))) }), ...levelFrom({ level: clampLevel(num(cell(r, 'level'))) }), ...stairsOf(r), done: true, ...(warmup ? { phase: 'warmup' } : {}) }
+        ? { min: mins || 0, speed: mins > 0 ? Math.round(km / (mins / 60) * (own ? 100 : 10)) / (own ? 100 : 10) : 0, ...inclineFrom({ incline: clampIncline(num(cell(r, 'incline'))) }), ...levelFrom({ level: clampLevel(num(cell(r, 'level'))) }), ...(stairsHere ? stairsOf(r) : {}), done: true, ...(warmup ? { phase: 'warmup' } : {}) }
         : { w, r: reps || 0, done: true, u: rowUnit, ...(warmup ? { phase: 'warmup' } : {}) }
     const tempo = !timed && !isCardio ? normalizeTempo(cell(r, 'tempo')) : null
     if (tempo) set.tempo = tempo

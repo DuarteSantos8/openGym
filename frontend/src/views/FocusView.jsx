@@ -5,7 +5,7 @@ import { useStore } from '../store/useStore.js'
 import { useUI } from '../store/useUI.js'
 import { exOr } from '../lib/exercises.js'
 import { clampIncline, INCLINE_MAX, INCLINE_STEP, clampLevel, LEVEL_MAX, cardioCol } from '../lib/incline.js'
-import { stairsRows, SPM_STEP, clampCount, climbCol, climbField, climbHeading, climbUnitOf, toClimb, fromClimb } from '../lib/stairs.js'
+import { stairsRows, SPM_STEP, clampCount, climbCol, climbField, climbHeading, climbUnitOf, toClimb, fromClimb, climbLogged, nextClimbBy, withClimbBy } from '../lib/stairs.ts'
 import { exerciseNameClass, exerciseNameFor, t } from '../lib/i18n.js'
 import { fmtDate, fmtNum, fmtPlate, exerciseNameText } from '../lib/format.js'
 import { EFFORT, effortOf, warmupEffortOn, modeOf } from '../lib/history.js'
@@ -152,10 +152,15 @@ export default function FocusView({
   const locked = !set.done && setIdx > firstOpenSet
   const readOnly = set.done || locked
   const mode = modeOf({ ...(entry.target || {}), id: entry.id })
-  // A stair climber logs steps per minute and its climb instead of a speed (lib/stairs.js).
+  // A stair climber logs steps per minute and its climb instead of a speed (lib/stairs.ts).
   const stairs = mode === 'cardio' && stairsRows(ex, entry.sets)
   const climbBy = stairs ? climbCol(S, entry.id, entry.sets) : null
   const climbUnit = climbUnitOf(S)
+  // Which total to log, switched under the climb stepper as the list's heading does, until one is
+  // typed (then it is pinned, so a logged value never changes meaning).
+  const updateState = useStore(state => state.update)
+  const climbSwitch = stairs && !readOnly && !climbLogged(entry.sets)
+  const switchClimbBy = () => updateState(st => { st.climbBy = withClimbBy(st.climbBy, entry.id, nextClimbBy(climbBy)) })
   const effort = effortOf(S)
   const effortField = EFFORT[effort]?.f
   const effortValue = effortField ? set[effortField] ?? null : null
@@ -359,15 +364,18 @@ export default function FocusView({
             <Stepper label={t('Duration (min)')} ariaLabel="duration" value={set.min || 0} step={1} decimal={false} disabled={readOnly}
               onChange={value => onField(setIdx, 'min', value)} />
             {/* A stair climber: steps per minute and what it climbed, in the list's own climb
-                column (lib/stairs.js). */}
+                column (lib/stairs.ts). */}
             {stairs ? <>
-              <Stepper label={t('Steps/min')} ariaLabel="steps per minute" value={set.spm || 0} step={SPM_STEP} decimal={false} disabled={readOnly}
+              {/* No ariaLabel: the steppers take their translated labels as their names. */}
+              <Stepper label={t('Steps/min')} value={set.spm || 0} step={SPM_STEP} decimal={false} disabled={readOnly}
                 onChange={value => onField(setIdx, 'spm', clampCount(value))} />
               {climbBy === 'height'
-                ? <Stepper label={climbHeading(climbBy, climbUnit)} ariaLabel="climb" value={toClimb(set.climbM || 0, climbUnit)} step={climbUnit === 'ft' ? 10 : 5} disabled={readOnly}
+                ? <Stepper label={climbHeading(climbBy, climbUnit)} value={toClimb(set.climbM || 0, climbUnit)} step={climbUnit === 'ft' ? 10 : 5} disabled={readOnly}
                   onChange={value => onField(setIdx, 'climbM', fromClimb(value, climbUnit))} />
-                : <Stepper label={climbHeading(climbBy, climbUnit)} ariaLabel="climb" value={set[climbField(climbBy)] || 0} step={climbBy === 'steps' ? 10 : 1} decimal={false} disabled={readOnly}
+                : <Stepper label={climbHeading(climbBy, climbUnit)} value={set[climbField(climbBy)] || 0} step={climbBy === 'steps' ? 10 : 1} decimal={false} disabled={readOnly}
                   onChange={value => onField(setIdx, climbField(climbBy), clampCount(value))} />}
+              {climbSwitch && <button type="button" className="hd-swap" onClick={switchClimbBy}>
+                {t('Switch to {0}', climbHeading(nextClimbBy(climbBy), climbUnit))}<Icon name="swap" /></button>}
             </> : <>
             {/* Stored in km/h, shown and typed in the profile's speed unit, as on every other
                 cardio input (lib/speed.js). */}

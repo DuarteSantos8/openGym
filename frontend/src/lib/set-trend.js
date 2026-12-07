@@ -15,7 +15,7 @@
 //    When they pull in different directions (heavier but fewer reps), the estimated 1RM with the
 //    profile's formula (onerm.js) settles it, so 70 × 6 beats 60 × 8. On an assisted machine less
 //    help is more. A set with no load goes by reps, a hold by its seconds, cardio by its minutes
-//    and then its speed (a stair climber's steps per minute, lib/stairs.js). A per-side set
+//    and then its speed (a stair climber's steps per minute, lib/stairs.ts). A per-side set
 //    compares its summary (the heavier side, both sides' reps).
 //
 // Nothing is stored: it is worked out from the log whenever a row is drawn.

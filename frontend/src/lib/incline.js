@@ -6,7 +6,7 @@
 // ever rewritten and an older app that does not know the key leaves it alone (the server puts a
 // key it never knew back from the stored copy, api/sync-stamps.js keepKeys).
 import { isCustomEx } from './exercises.js'
-import { stairsFits } from './stairs.js'
+import { stairsFits } from './stairs.ts'
 
 // Treadmills top out around 15 %, incline trainers at 40 %. Half a percent is the finest step
 // any of them shows.
@@ -58,7 +58,7 @@ export const inclineFrom = s => (hasIncline(s) ? { incline: Number(s.incline) } 
 // resistance level selector for cardio machines", 2026-11-05): an exercise bike, a rower, a cross
 // trainer. `level` on the set, 1 to 30, a whole step: { min: 20, speed: 25, level: 8 }.
 // Optional and additive in exactly the way `incline` is. A stepmill's or a stepper's "level" is
-// its pace, logged as steps per minute instead (lib/stairs.js).
+// its pace, logged as steps per minute instead (lib/stairs.ts).
 export const LEVEL_MAX = 30
 
 /** A typed or stepped level as it is stored: a whole number from 1 to 30; nothing (or 0) is no level. */

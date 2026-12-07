@@ -44,6 +44,12 @@ export interface SetRow {
   rir?: number | null
   rpe?: number | null
   failure?: boolean
+  /** A stair climber's average steps per minute (lib/stairs.ts). */
+  spm?: number | null
+  /** A stair climber's climb, one of three totals: floors, steps, or the height in metres. */
+  floors?: number | null
+  steps?: number | null
+  climbM?: number | null
   [key: string]: unknown
 }
 
@@ -119,5 +125,7 @@ export interface State {
   recap?: boolean
   /** The recap its × put away, by its key ('w:YYYY-MM-DD' or 'm:YYYY-MM'). */
   recapSeen?: string | null
+  /** The climb a stair climber's new rows ask for, per exercise; absent is floors (lib/stairs.ts). */
+  climbBy?: Record<string, 'steps' | 'height'>
   [key: string]: unknown
 }

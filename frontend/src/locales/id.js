@@ -6028,7 +6028,7 @@ export default {
   "Yours. Pick it in the app on your phone: Settings, Look & Home, App icon.": "Milikmu. Pilih di aplikasi di ponselmu: Pengaturan, Tampilan & Beranda, Ikon aplikasi.",
   "Yours. Settings, Look & Home, App icon.": "Milikmu. Pengaturan, Tampilan & Beranda, Ikon aplikasi.",
   "openGym has a little sister. Food, supplements and body weight, on your own server like openGym, no ads, nobody reading along. It is in private beta, and you are early.": "openGym punya adik perempuan. Makanan, suplemen, dan berat badan, di servermu sendiri seperti openGym, tanpa iklan dan tanpa ada yang mengintip. Masih beta privat, dan kamu datang lebih awal.",
-  // --- Stair climbers: steps per minute and the climb (lib/stairs.js) ---
+  // --- Stair climbers: steps per minute and the climb (lib/stairs.ts) ---
   "Steps/min": "Langkah/menit",
   "Floors": "Lantai",
   "Climbed ({0})": "Pendakian ({0})",

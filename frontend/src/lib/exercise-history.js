@@ -1,7 +1,8 @@
 import { metricEntriesForExercise, metricRowsForEntry, bestWeightForEntry, completedRepsOf, modeOf, workoutAt, countsWarmups } from './history.js'
 import { completedVolumeOf, isWarmupRow } from './workout-model.js'
 import { bestSetOf } from './onerm.js'
-import { beatsWeight } from './exercises.js'
+import { beatsWeight, exerciseOf } from './exercises.js'
+import { stairsFits } from './stairs.ts'
 import { currentDbLoad, historyAs, volumeFactor, workoutAs } from './dumbbells.js'
 
 // One exercise's past, read back for the history sheet (issue #43): a chart series and the
@@ -109,8 +110,11 @@ export function exerciseHistory(S, exId, { limit = HISTORY_SESSIONS } = {}) {
  * Returns { d, set, target } or null.
  */
 export function bestSetFor(S, exId, mode = modeOf({ id: exId }), as) {
-  // Cardio: the minutes, then the pace (a stair climber's steps per minute, lib/stairs.js).
-  const keys = s => mode === 'cardio' ? [Number(s.min) || 0, Number(s.speed) || Number(s.spm) || 0]
+  // Cardio: the minutes, then the pace. A stair climber's pace is its steps per minute only
+  // (lib/stairs.ts): a stepmill set logged with a speed before has no pace to set against it, so
+  // km/h and steps per minute are never compared as one number.
+  const stairs = mode === 'cardio' && stairsFits(exerciseOf(exId))
+  const keys = s => mode === 'cardio' ? [Number(s.min) || 0, (stairs ? Number(s.spm) : Number(s.speed)) || 0]
     : mode === 'time' ? [Number(s.sec) || 0, Number(s.w) || 0]
       : mode === 'distance' ? [Number(s.w) || 0, Number(s.m) || 0]
       : [Number(s.w) || 0, Number(s.r) || 0]
