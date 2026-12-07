@@ -332,7 +332,8 @@ describe('the web container trusts X-Forwarded-For only from REAL_IP_FROM', () =
       expect(r.conf).toBeNull()
     })
 
-  it('leaves a conf mounted read-only by hand in charge, even with REAL_IP_FROM set', () => {
+  // Root writes through a read-only directory, so the case only exists for another user (CI, a dev).
+  it.skipIf(process.getuid?.() === 0)('leaves a conf mounted read-only by hand in charge, even with REAL_IP_FROM set', () => {
     const dir = mkdtempSync(join(tmpdir(), 'realip-ro-'))
     const out = join(dir, '00-real-ip.conf')
     writeFileSync(out, 'set_real_ip_from 172.20.0.1;' + String.fromCharCode(10))
