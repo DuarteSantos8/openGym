@@ -8,9 +8,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true
 
-const mocks = vi.hoisted(() => ({ user: { id: 'u1' }, config: { api_tokens: true, mcp: true }, toasts: [], calls: [], answers: {}, confirm: null, navs: [] }))
+const mocks = vi.hoisted(() => ({ S: {}, mobile: false, user: { id: 'u1' }, config: { api_tokens: true, mcp: true }, toasts: [], calls: [], answers: {}, confirm: null, navs: [] }))
 vi.mock('../store/useStore.js', () => {
-  const snap = () => ({ S: {}, user: mocks.user, config: mocks.config, refreshConfig: () => {} })
+  const snap = () => ({ S: mocks.S, user: mocks.user, config: mocks.config, refreshConfig: () => {} })
   const useStore = selector => (selector ? selector(snap()) : snap())
   useStore.getState = snap
   return { useStore }
@@ -22,6 +22,7 @@ vi.mock('../store/useUI.js', () => {
   return { useUI }
 })
 vi.mock('react-router-dom', () => ({ useNavigate: () => to => mocks.navs.push(to) }))
+vi.mock('../lib/mobile.js', () => ({ get MOBILE() { return mocks.mobile } }))
 vi.mock('../lib/api.js', () => ({
   api: vi.fn(async (path, opts) => {
     const body = opts?.body ? JSON.parse(opts.body) : null
@@ -47,6 +48,7 @@ const CONN = (assistant, used) => ({ id: 't_' + assistant, name: 'x (connector)'
 beforeEach(() => {
   host = document.createElement('div'); document.body.appendChild(host); root = createRoot(host)
   mocks.user = { id: 'u1' }; mocks.config = { api_tokens: true, mcp: true }
+  mocks.S = {}; mocks.mobile = false
   mocks.toasts = []; mocks.calls = []; mocks.confirm = null; mocks.navs = []
   mocks.answers = { '/api/tokens': { tokens: [] } }
 })
@@ -109,5 +111,30 @@ describe('Use your subscription', () => {
     mocks.config = { api_tokens: true }
     await render(<Assistants />)
     expect(host.textContent).toContain('MCP=on')
+  })
+
+  describe.each([true, false])('Coach setup links (mobile=%s)', mobile => {
+    const entries = ['Sign in with OpenRouter', 'Use an API key', 'A model on your network']
+
+    it.each(entries)('%s opens Modules when the Coach module is off', async title => {
+      mocks.mobile = mobile
+      mocks.user = null
+      mocks.S = { modules: { coach: false, body: true } }
+      await render(<Assistants />)
+      await click(byText(host, title))
+      expect(mocks.navs).toEqual(['/settings/modules'])
+      expect(mocks.toasts).toEqual(['The Coach is off'])
+      expect(mocks.S.modules).toEqual({ coach: false, body: true })
+      expect(mocks.calls).toEqual([])
+    })
+
+    it.each(entries)('%s opens the Coach when its module is on', async title => {
+      mocks.mobile = mobile
+      mocks.user = null
+      await render(<Assistants />)
+      await click(byText(host, title))
+      expect(mocks.navs).toEqual([mobile ? '/coach/setup' : '/coach'])
+      expect(mocks.toasts).toEqual([])
+    })
   })
 })
