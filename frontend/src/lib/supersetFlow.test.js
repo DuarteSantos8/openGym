@@ -91,6 +91,16 @@ describe('rest on a re-check', () => {
   it('rests after closing an exercise that is not the last one', () => {
     expect(restOnRecheck({ timerRunning: false, unitDone: true, lastUnit: false })).toBe(true)
   })
+
+  // #1623 (@kurktchiev): a superset member ticked again mid-round started the round's rest.
+  it('owes no rest for a superset member ticked again in the middle of a round', () => {
+    expect(restOnRecheck({ timerRunning: false, unitDone: false, lastUnit: false, roundDone: false })).toBe(false)
+  })
+
+  it('rests after the round’s last member and when the superset is done', () => {
+    expect(restOnRecheck({ timerRunning: false, unitDone: false, lastUnit: false, roundDone: true })).toBe(true)
+    expect(restOnRecheck({ timerRunning: false, unitDone: true, lastUnit: false, roundDone: false })).toBe(true)
+  })
 })
 
 // Issue #10: a routine can give an exercise its own rest, and the global timer stops being the

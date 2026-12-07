@@ -76,8 +76,10 @@ export function restAfterSet({ unitDone, lastUnit }) {
  * So: fill a gap, never disturb a rest that is already counting down. A timer that is running
  * belongs to the set you finished most recently, which is a better answer than restarting it.
  */
-export function restOnRecheck({ timerRunning, unitDone, lastUnit }) {
-  return !timerRunning && restAfterSet({ unitDone, lastUnit })
+// `roundDone`: in a superset, whether this was the round's last open member. A set ticked again in
+// the middle of a round owes no rest yet: the round's rest comes after its last member (#1623).
+export function restOnRecheck({ timerRunning, unitDone, lastUnit, roundDone = true }) {
+  return !timerRunning && (unitDone || roundDone) && restAfterSet({ unitDone, lastUnit })
 }
 
 /**
