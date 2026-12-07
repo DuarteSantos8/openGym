@@ -2853,8 +2853,9 @@ function ExConfig({ ex, existing, onSave, onDelete, onReplace, close, routine, i
       const deloadFactor = Math.max(0.5, Math.min(0.95, Number(c.deloadFactor) || 0.9))
       if (deloadFactor !== 0.9) prog.deloadFactor = deloadFactor
     }
-    // Lighter after a break (lib/layoff.js): only when on, the gap kept in range.
-    if (mode === 'reps' && !bw && activePolicy !== 'off' && layoffGapOf(c) != null) prog.layoff = { gapDays: layoffGapOf(c) }
+    // Lighter after a break (lib/layoff.js): only when on, the gap kept in range. Offered and kept
+    // for anything with a load, a weighted bodyweight lift included (the same test as the switch).
+    if (mode === 'reps' && !weightlessOf(c, mode, bw) && activePolicy !== 'off' && layoffGapOf(c) != null) prog.layoff = { gapDays: layoffGapOf(c) }
     // The RPE ceiling: only when on, held to 7 to 9.5 in half steps.
     if (c.maxRpe != null && c.maxRpe !== '' && activePolicy !== 'off' && activePolicy !== 'undulating') prog.maxRpe = Math.min(MAX_RPE_MAX, Math.max(MAX_RPE_MIN, Math.round((Number(c.maxRpe) || 9) * 2) / 2))
     // Shorter rests: the floor, only when it is not the default.

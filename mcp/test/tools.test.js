@@ -1068,6 +1068,14 @@ describe('preview_session', () => {
     expect(call('get_routine', { routine_id: 'r-preview' }).exercises[0].layoff_gap_days).toBe(10)
   })
 
+  test('a preview for a later date measures the break to that date (review on #210)', () => {
+    const lifted = { id: '0025', target: { sets: 3, reps: 8, weight: 100 }, sets: [8, 8, 8].map(r => ({ w: 100, r, done: true })) }
+    only({ id: '0025', sets: 3, reps: 8, weight: 100, layoff: { gapDays: 10 } }, { workouts: [{ id: 'old', d: '2026-07-24', routineIds: ['r-preview'], entries: [lifted] }] })
+    expect(call('preview_session', { routine_id: 'r-preview' }).exercises[0].prescription.layoff).toBeUndefined()
+    const later = call('preview_session', { routine_id: 'r-preview', date: '2026-08-10' }).exercises[0]
+    expect(later.prescription).toMatchObject({ weight: 95, layoff: { days: 17, factor: 0.95 } })
+  })
+
   test('the RPE ceiling holds the preview and says why', () => {
     const lifted = { id: '0025', target: { sets: 3, reps: 8, weight: 100 }, sets: [8, 8, 8].map(r => ({ w: 100, r, done: true, rpe: 9.5 })) }
     only({ id: '0025', sets: 3, reps: 8, weight: 100, maxRpe: 9 }, { workouts: [{ id: 'old', d: '2026-07-24', routineIds: ['r-preview'], entries: [lifted] }] })

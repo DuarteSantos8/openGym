@@ -106,6 +106,23 @@ describe('exercise settings: typing into a field with a minimum', () => {
     expect(on.onSave.mock.calls[0][0].layoff).toEqual({ gapDays: 14 })
   })
 
+  it('saves the layoff reduction for a weighted bodyweight lift, where it is offered (review on #210)', () => {
+    const dip = EXDB.find(e => e.eq === 'body weight' && e.bp !== 'cardio' && !/assist/i.test(e.n || e.name || ''))
+    const onSave = vi.fn()
+    exConfigSheet(dip, { sets: 3, reps: 8, weight: 10, mode: 'reps', prog: 'linear' }, onSave)
+    const sheet = useUI.getState().sheets.at(-1)
+    const host = document.createElement('div')
+    document.body.appendChild(host)
+    const root = createRoot(host)
+    mounted.push(root)
+    act(() => root.render(sheet.render(() => useUI.getState().closeSheet(sheet.id))))
+    const toggle = host.querySelector('[aria-label="Lighter after a break"]')
+    expect(toggle).toBeTruthy()
+    act(() => toggle.click())
+    act(() => save(host))
+    expect(onSave.mock.calls[0][0].layoff).toEqual({ gapDays: 10 })
+  })
+
   it('saves the RPE ceiling only when switched on, as RPE in half steps', () => {
     const toggle = host => host.querySelector('[aria-label="Hold progress after a hard session"]')
     const off = renderConfig({ prog: 'linear' })

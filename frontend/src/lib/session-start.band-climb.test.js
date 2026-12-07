@@ -31,3 +31,30 @@ describe('bands that go up start the reps again', () => {
     expect(entry.sets.map(s => s.bands)).toEqual([['r'], ['r']])
   })
 })
+
+// The RPE ceiling (cfg.maxRpe) holds all progress, and for bands the heavier band is the progress
+// (review on #210): a session at the top of the range but above the cap keeps its band and reps.
+describe('the RPE ceiling holds the band', () => {
+  const capped = (rpe, cfg = {}) => {
+    const r = { ...routine, ex: [{ ...routine.ex[0], maxRpe: 8, ...cfg }] }
+    const S = stateAfter([12, 12])
+    S.routines = [r]
+    S.workouts[0].routineIds = ['r1']
+    S.workouts[0].entries[0].sets = S.workouts[0].entries[0].sets.map(s => ({ ...s, rpe }))
+    return buildSessionEntries(S, r)[0]
+  }
+  it('above the cap: same band, same reps, and the reason is the cap', () => {
+    setKnownBands(BANDS)
+    const entry = capped(9)
+    const work = entry.sets.filter(s => s.phase !== 'warmup')
+    expect(work.map(s => s.bands)).toEqual([['r'], ['r']])
+    expect(work.map(s => s.r)).toEqual([12, 12])
+    expect(entry.plan.rpeCap).toEqual({ rpe: 9, cap: 8 })
+  })
+  it('at the cap the band still goes up', () => {
+    setKnownBands(BANDS)
+    const entry = capped(8)
+    expect(entry.sets.filter(s => s.phase !== 'warmup').map(s => s.bands)).toEqual([['g'], ['g']])
+    expect(entry.plan.rpeCap).toBeUndefined()
+  })
+})
