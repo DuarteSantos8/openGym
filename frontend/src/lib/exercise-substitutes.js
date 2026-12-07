@@ -1,3 +1,5 @@
+import { byOverlap } from './similar-exercises.js'
+
 // Reviewed catalogue IDs only: names alone also match stretches, holds and different movements.
 // shortcut: unclassified movements use a labelled muscle/type fallback; extend families after review.
 export const SUBSTITUTE_FAMILIES = {
@@ -31,13 +33,15 @@ export function suggestedSubstitutes(list, exercise) {
 }
 
 // Prefer the same type and primary muscle, then related muscles, then a labelled type change.
+// Within each, the most muscles in common first (similar-exercises.js muscleOverlap, O4); a tie
+// keeps the caller's order, which already put its equipment and favourites first.
 export function relatedSubstitutes(list, exercise) {
   if (!exercise?.tg || !exercise.cat) return []
   const candidates = list.filter(candidate => candidate.id !== exercise.id)
   const sameType = candidates.filter(candidate => candidate.cat === exercise.cat)
   const sameMuscle = sameType.filter(candidate => candidate.tg === exercise.tg)
-  if (sameMuscle.length) return sameMuscle.slice(0, 3)
+  if (sameMuscle.length) return byOverlap(sameMuscle, exercise).slice(0, 3)
   const muscles = new Set([exercise.tg, exercise.mg, ...(exercise.sm || [])].filter(Boolean))
   const related = sameType.filter(candidate => [candidate.tg, candidate.mg, ...(candidate.sm || [])].some(muscle => muscle && muscles.has(muscle)))
-  return (related.length ? related : candidates.filter(candidate => candidate.tg === exercise.tg)).slice(0, 3)
+  return byOverlap(related.length ? related : candidates.filter(candidate => candidate.tg === exercise.tg), exercise).slice(0, 3)
 }
