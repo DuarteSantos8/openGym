@@ -700,7 +700,14 @@ export function stampDeletions(prev, next, now = Date.now()) {
         // day is logged again, and then nothing said these were removed: a copy that still held
         // one (a guest copy from before, a device with unsent changes) brought it back beside
         // the replacement. Kept per reading, under `day#id`, which no day is ever named.
-        if (f === 'bodyweight' && Array.isArray(x.ins)) for (const r of readingsOf(x)) m[readingKey(k, r.id)] = m[k]
+        if (f === 'bodyweight' && Array.isArray(x.ins)) {
+          for (const r of readingsOf(x)) m[readingKey(k, r.id)] = m[k]
+          // And the ones removed from that day before (its `gone`), which went out with it.
+          for (const [id, at] of Object.entries(isMap(x.gone) ? x.gone : {})) {
+            const rk = readingKey(k, id)
+            if (Number(at) > 0 && !(Math.abs(Number(m[rk]) || 0) >= Number(at))) m[rk] = Number(at)
+          }
+        }
       }
     }
     // Added back: only a key this change brought in, not every key the copy merely still holds.
@@ -1540,6 +1547,14 @@ export function localExtras(local, server) {
       return !prev || r.w !== prev.w || r.at !== prev.at || r.src !== prev.src || r.sid !== prev.sid
     })
   }
+  // A day the account holds none for: counted while a reading of it would be left by the merge,
+  // which drops the ones the account removed with that day (dropRemovedReadings).
+  const survives = mine => {
+    if (!Array.isArray(mine.ins)) return true
+    const converted = inUnitOf({ unit: from, bodyweight: [mine] }, server).bodyweight[0]
+    const mode = dailyModeOf(server)
+    return dropRemovedReadings(withoutGone([converted], dailyModeOf(local), mode), server?.deleted, mode).length > 0
+  }
   // Routines, and the rest of what a device sets up (plan days, exercise notes, gym cards,
   // equipment profiles), count too: a guest who only built a plan was never asked, and signing in
   // dropped it. Present only when there are any.
@@ -1558,7 +1573,7 @@ export function localExtras(local, server) {
     keysNew('week') + keysNew('dayPlan') + keysNew('exNotes') + keysNew('exAliases') + keysNew('exShownName') + keysNew('programmes')
   return {
     workouts: list(local?.workouts).filter(w => !have.has(workoutKey(w)) && !removed('workouts', w)).length,
-    bodyweight: list(local?.bodyweight).filter(e => e && e.d != null && !removed('bodyweight', e) && (!days.has(e.d) || differs(e, days.get(e.d)))).length,
+    bodyweight: list(local?.bodyweight).filter(e => e && e.d != null && !removed('bodyweight', e) && (days.has(e.d) ? differs(e, days.get(e.d)) : survives(e))).length,
     customEx: list(local?.customEx).filter(e => e && !ex.has(e.id) && !removed('customEx', e)).length,
     ...(routines ? { routines } : {}),
     ...(nutritionEntries ? { nutritionEntries } : {}),
