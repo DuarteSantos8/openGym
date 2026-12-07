@@ -29,11 +29,11 @@ import { plateDeload } from './plates.js'
 import { layoffGapOf, layoffFactor, daysBetween, localToday } from './layoff.js'
 import { rirOf } from './effort.js'
 
-export const POLICIES = ['off', 'linear', 'greyskull', 'double', 'steady', 'triple', 'undulating', 'density', 'ladder', 'time']
+export const POLICIES = ['off', 'linear', 'greyskull', 'double', 'steady', 'triple', 'undulating', 'wave', 'density', 'ladder', 'time']
 
 // Which policies can sensibly drive which logging mode.
 export const POLICIES_FOR = {
-  reps: ['off', 'linear', 'greyskull', 'double', 'steady', 'triple', 'undulating', 'density', 'ladder'],
+  reps: ['off', 'linear', 'greyskull', 'double', 'steady', 'triple', 'undulating', 'wave', 'density', 'ladder'],
   time: ['off', 'time'],
   cardio: ['off']
 }
@@ -46,6 +46,7 @@ export const POLICY_NAME = {
   triple: 'Triple progression',
   steady: 'Steady double progression',
   undulating: 'Undulating days',
+  wave: 'Wave (percentage of training max)',
   density: 'Shorter rests',
   ladder: 'Skill ladder',
   time: 'Add time'
@@ -58,6 +59,7 @@ export const POLICY_DESC = {
   triple: 'Reps climb to the top of the range, then a set is added, up to your most sets. All of them at the top and the weight goes up, back to your first sets and reps.',
   steady: 'Work up a rep range one rep at a time. Every set has to hit the target before it moves, and at the top of the range the weight goes up.',
   undulating: 'Each session rotates: a medium day at your reps, a heavy day with fewer, a light day with more. The weights come from your estimated max, so they climb as you get stronger.',
+  wave: 'Each set is a percentage of your training max, and the weeks of a wave come in turn, heavier each week (the 5/3/1 idea). When the last set of the closing week makes its reps, the next wave starts one step heavier.',
   density: 'Same weight, a bit less rest each time every set is clean. At your shortest rest the weight goes up and the rest starts over.',
   ladder: 'For bodyweight skills. One more rep each clean session up to the top of the range, then the next, harder variation of the ladder, back at the bottom.',
   time: 'Hold every set for the full duration and the target goes up.'
@@ -512,6 +514,51 @@ export function recentEstimatedMax(sessions, perSide = false, lookback = DUP_LOO
   return est.length ? Math.max(...est) : null
 }
 
+// --- wave (percentage of a training max) ----------------------------------------------------
+//
+// Each set is a percentage of the lift's training max (`cfg.tm`, or 90 % of the estimated max when
+// none is set), and the weeks of a wave come in turn, each heavier than the one before. Where the
+// wave stands is stamped on the session target (`target.wave = { week, tm, base }`), like
+// undulating's day, so the next session reads it back and no counter is kept anywhere sync could
+// split. `base` is the training max you typed when the wave started: a different one now starts a
+// new wave from it. When a wave ends, the last set of its closing work week decides: made its
+// reps, the training max goes up one step; short of them, the next wave runs at the same one.
+// The weeks are the widely used 65/75/85 × 5, 70/80/90 × 3, 75/85/95 × 5/3/1, with an optional
+// lighter fourth week; `cfg.wave.weeks` may hold your own. No other app's code is followed.
+export const WAVE_WEEKS = [
+  { pct: [65, 75, 85], reps: [5, 5, 5] },
+  { pct: [70, 80, 90], reps: [3, 3, 3] },
+  { pct: [75, 85, 95], reps: [5, 3, 1] },
+]
+export const WAVE_DELOAD = { pct: [40, 50, 60], reps: [5, 5, 5] }
+export const WAVE_TM_FACTOR = 0.9
+const WAVE_MAX_WEEKS = 6
+const WAVE_MAX_SETS = 10
+const okWaveWeek = w => !!w && Array.isArray(w.pct) && Array.isArray(w.reps) && w.pct.length >= 1
+  && w.pct.length <= WAVE_MAX_SETS && w.pct.length === w.reps.length
+  && w.pct.every(p => Number.isFinite(p) && p >= 30 && p <= 110)
+  && w.reps.every(r => Number.isInteger(r) && r >= 1 && r <= 30)
+const copyWeek = w => ({ pct: [...w.pct], reps: [...w.reps] })
+/** The weeks of one wave: your own when they read cleanly, else the usual three; the deload last. */
+export function waveWeeksOf(cfg) {
+  const own = cfg?.wave?.weeks
+  const weeks = Array.isArray(own) && own.length >= 1 && own.length <= WAVE_MAX_WEEKS && own.every(okWaveWeek)
+    ? own.map(copyWeek) : WAVE_WEEKS.map(copyWeek)
+  return cfg?.wave?.deload ? [...weeks, copyWeek(WAVE_DELOAD)] : weeks
+}
+/** The wave settings worth keeping (a shared plan, a copy): the deload week, weeks of your own. */
+export function waveSettingsOf(cfg) {
+  const own = cfg?.wave?.weeks
+  const out = {}
+  if (cfg?.wave?.deload === true) out.deload = true
+  if (Array.isArray(own) && own.length >= 1 && own.length <= WAVE_MAX_WEEKS && own.every(okWaveWeek)) out.weeks = own.map(copyWeek)
+  return Object.keys(out).length ? out : null
+}
+const waveStampOf = s => {
+  const w = s?.target?.wave
+  return w && Number.isInteger(w.week) && w.week >= 0 && w.tm > 0 ? w : null
+}
+
 // --- shorter rests (density) ------------------------------------------------------------------
 // Same weight and reps, rest a step shorter after every clean session down to a floor; a clean
 // session at the floor earns the next weight and the rest starts over. The rest a session was
@@ -580,7 +627,7 @@ const lastRestOf = (last, S, cfg) => (last.target?.restSec > 0 ? last.target.res
 // Unrated sets never block. Undulating training changes its reps by design, so it is left alone.
 function withRpeCap(S, cfg, routine, out) {
   const cap = maxRpeOf(cfg)
-  if (cap == null || !out || ['off', 'first', 'deload'].includes(out.kind) || out.policy === 'undulating') return out
+  if (cap == null || !out || ['off', 'first', 'deload'].includes(out.kind) || out.policy === 'undulating' || out.policy === 'wave') return out
   S = gymSplitView(S, cfg?.id)
   const mode = modeOf(cfg)
   const last = sessionsFor(S, cfg.id, cfg, routine?.id).filter(s => s.mode === mode).at(-1)
@@ -625,6 +672,8 @@ function lastTrainedDay(S, exId) {
   return day
 }
 
+// A wave's per-set weights stay at or under the weight a layoff comes back at.
+const capRows = (out, weight) => (Array.isArray(out.rowWeights) ? { rowWeights: out.rowWeights.map(w => Math.min(w, weight)) } : {})
 function withLayoff(S, cfg, routine, out, today) {
   const gap = layoffGapOf(cfg)
   if (!gap || !out || out.kind === 'off' || out.kind === 'first') return out
@@ -652,6 +701,7 @@ function withLayoff(S, cfg, routine, out, today) {
         ...out,
         kind: 'hold',
         weight: last.weight,
+        ...capRows(out, last.weight),
         layoff: { days, factor },
         why: ['{0} days since you last did this, so {1}% of last time: {2} {3}.', days, Math.round(factor * 100), last.weight, unit]
       }
@@ -663,6 +713,7 @@ function withLayoff(S, cfg, routine, out, today) {
     ...out,
     kind: out.kind === 'up' ? 'hold' : out.kind,
     weight,
+    ...capRows(out, weight),
     layoff: { days, factor },
     why: ['{0} days since you last did this, so {1}% of last time: {2} {3}.', days, Math.round(factor * 100), weight, unit]
   }
@@ -718,6 +769,10 @@ function policyPrescription(S, cfg, routine) {
   if (policy === 'ladder' && mode === 'reps') return ladderPrescription(S, cfg, last, policy)
   if (policy === 'undulating' && mode === 'reps') {
     const out = undulatingPrescription(S, cfg, { policy, inc, unit, owned, assisted })
+    if (out) return out
+  }
+  if (policy === 'wave' && mode === 'reps') {
+    const out = wavePrescription(S, cfg, { policy, inc, unit, owned, assisted })
     if (out) return out
   }
   if (!last) {
@@ -1109,6 +1164,58 @@ function undulatingPrescription(S, cfg, { policy, inc, unit, owned, assisted }) 
   return { policy, kind, dup: day, weight, reps, why }
 }
 
+function wavePrescription(S, cfg, { policy, inc, unit, owned, assisted }) {
+  if (assisted) return null
+  const all = sessionsFor(S, cfg.id, cfg, null).filter(s => s.mode === 'reps')
+  const weeks = waveWeeksOf(cfg)
+  const closing = (cfg?.wave?.deload ? weeks.length - 1 : weeks.length) - 1
+  const base = Number(cfg.tm) > 0 ? Number(cfg.tm) : null
+  const stamped = [...all].reverse().find(waveStampOf)
+  const prev = stamped && (stamped.target.wave.base ?? null) === base ? stamped.target.wave : null
+  let week = 0
+  let tm
+  let kind = 'hold'
+  let why
+  if (prev) {
+    week = prev.week + 1 >= weeks.length ? 0 : prev.week + 1
+    tm = prev.tm
+    if (week === 0) {
+      // The closing work week of the wave that just ended, at this training max.
+      const k = weeks[closing].reps.length - 1
+      const decide = [...all].reverse().find(s => waveStampOf(s)?.week === closing && s.target.wave.tm === tm)
+      const goal = decide && Array.isArray(decide.target.rowReps) ? decide.target.rowReps.at(-1) : null
+      const made = decide && goal > 0 && Array.isArray(decide.reps) && decide.reps.length > k && decide.reps.at(-1) >= goal
+      if (made) {
+        tm = roundToStep(tm + inc, inc)
+        kind = 'up'
+        why = ['New wave: the last set made its reps, so your training max goes up to {0} {1}.', tm, unit]
+      } else why = ['New wave at the same training max of {0} {1}: the last set fell short of its reps.', tm, unit]
+    }
+  } else if (base) tm = base
+  else {
+    const max = recentEstimatedMax(all, isPerSide(cfg))
+    if (!(max > 0)) {
+      if (all.length && !(all[all.length - 1].weight > 0)) return null
+      return { policy, kind: 'first', why: ['Nothing logged yet, so this session sets the baseline.'] }
+    }
+    tm = Math.max(inc, snapWeight(max * WAVE_TM_FACTOR, inc))
+  }
+  const { pct, reps } = weeks[week]
+  const at = ideal => {
+    if (!owned) return Math.max(inc, snapWeight(ideal, inc))
+    const near = ownedAround(ideal, owned, Math.max(...owned))
+    return near.length ? near.reduce((a, b) => (Math.abs(b - ideal) < Math.abs(a - ideal) ? b : a)) : owned[0]
+  }
+  const rowWeights = pct.map(p => at((tm * p) / 100))
+  const rowReps = reps.map(r => (isPerSide(cfg) ? r * 2 : r))
+  if (!why) {
+    why = cfg?.wave?.deload && week === weeks.length - 1
+      ? ['Deload week of the wave: lighter on purpose, from your training max of {0} {1}.', tm, unit]
+      : ['Week {0} of {1} of the wave, from your training max of {2} {3}.', week + 1, weeks.length, tm, unit]
+  }
+  return { policy, kind, wave: { week, tm, base }, weight: Math.max(...rowWeights), rowWeights, rowReps, sets: pct.length, why }
+}
+
 /**
  * Apply a prescription to freshly built sets. Only the fields the policy actually decided
  * are touched, and only on sets that have not been logged yet. `floor` is the lift's bar
@@ -1167,6 +1274,19 @@ export function applyPrescription(sets, p, step = 2.5, floor = 0, assisted = fal
   }
   // Triple progression's per-set aims, one per open work row in order (the rows grown above
   // included). A logged row keeps what it logged.
+  // A wave's per-set weights (wavePrescription), the same way: one per open work row in order.
+  if (Array.isArray(p.rowWeights)) {
+    let k = -1
+    for (let i = 0; i < out.length; i++) {
+      if (isWarmupRow(out[i])) continue
+      k++
+      const w = p.rowWeights[k]
+      if (out[i].done || !(w >= 0)) continue
+      out[i] = isSideSet(out[i])
+        ? syncSideAggregate({ ...out[i], sides: Object.fromEntries(['L', 'R'].map(side => [side, out[i].sides[side].done ? out[i].sides[side] : { ...out[i].sides[side], w }])) })
+        : { ...out[i], w }
+    }
+  }
   if (Array.isArray(p.rowReps)) {
     let k = -1
     for (let i = 0; i < out.length; i++) {

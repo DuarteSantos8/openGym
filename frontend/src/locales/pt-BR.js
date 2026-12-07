@@ -4429,5 +4429,15 @@ export const PT_BR_OVERRIDES = {
   "{0} missed session": "{0} sessão abaixo da meta",
   "{0} missed sessions": "{0} sessões abaixo da meta",
   "My {0} has stalled. What should I change?": "Meu progresso em {0} estagnou. O que devo mudar?",
+  "Wave (percentage of training max)": "Onda (porcentagem do máximo de treino)",
+  "Each set is a percentage of your training max, and the weeks of a wave come in turn, heavier each week (the 5/3/1 idea). When the last set of the closing week makes its reps, the next wave starts one step heavier.": "Cada série é uma porcentagem do seu máximo de treino e as semanas de uma onda se sucedem, cada uma mais pesada (a ideia do 5/3/1). Se a última série da semana final atingir as repetições, a próxima onda começa um passo mais pesada.",
+  "New wave: the last set made its reps, so your training max goes up to {0} {1}.": "Nova onda: a última série atingiu as repetições, então seu máximo de treino sobe para {0} {1}.",
+  "New wave at the same training max of {0} {1}: the last set fell short of its reps.": "Nova onda com o mesmo máximo de treino de {0} {1}: a última série ficou abaixo das repetições.",
+  "Deload week of the wave: lighter on purpose, from your training max of {0} {1}.": "Semana de descarga da onda: mais leve de propósito, a partir do seu máximo de treino de {0} {1}.",
+  "Week {0} of {1} of the wave, from your training max of {2} {3}.": "Semana {0} de {1} da onda, a partir do seu máximo de treino de {2} {3}.",
+  "Training max ({0})": "Máximo de treino ({0})",
+  "Weeks: {0}": "Semanas: {0}",
+  "Empty training max: the wave starts at 90% of your estimated max.": "Sem máximo de treino, a onda começa em 90% do seu máximo estimado.",
+  "A lighter week at 40, 50 and 60% before the next wave starts.": "Uma semana mais leve a 40, 50 e 60% antes da próxima onda.",
 }
 export default { ...pt, ...PT_BR_OVERRIDES }

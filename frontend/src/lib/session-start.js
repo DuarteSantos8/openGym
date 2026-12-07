@@ -133,7 +133,8 @@ function planEntry(stored, cfg, routine, { noProg = false, day } = {}) {
     }
   }
   // What the rows are built from: the routine's own, with a deload week's fewer sets.
-  const rowCfg = cycle ? { ...cfg, sets: plan.sets } : cfg
+  // A wave's week has sets of its own (progression.js wavePrescription): the rows are that many.
+  const rowCfg = cycle || (!slot && plan.wave && plan.sets > 0) ? { ...cfg, sets: plan.sets } : cfg
   const policyKind = plan.kind
   if (slot) plan = programmePlan(st, cfg, plan, slot, step)
   const planReps = !startsFromLast(st) || plan.kind === 'programme'
@@ -142,7 +143,8 @@ function planEntry(stored, cfg, routine, { noProg = false, day } = {}) {
   // lands on the heaviest bell under it, never on a weight in between that no rack holds.
   const ramp = (modeOf(cfg) === 'reps' && ownedWeightsFor(st, cfg)) || step
   // Back-off sets step down from the top set by the exercise's own step (lib/backoff.js).
-  const backoffStep = modeOf(cfg) === 'reps' && backoffStepOf(cfg, st.unit) ? step : 0
+  // Not under a wave: its sets climb by percentage (progression.js wavePrescription).
+  const backoffStep = modeOf(cfg) === 'reps' && backoffStepOf(cfg, st.unit) && !(plan.wave && !slot) ? step : 0
   // Warm-ups carried from the last session ("Your last session") are final: they go in front
   // AFTER the prescription, back-off and intensifier steps, none of which may rewrite them.
   const warmCarry = carriedWarmups(st, cfg, routine, noProg)
@@ -153,7 +155,7 @@ function planEntry(stored, cfg, routine, { noProg = false, day } = {}) {
   // Bands that go up start the reps again from the bottom (history.js seedBands): the heavier band
   // is this session's progress, not one rep more on top of it.
   const climbReps = plan.reps != null ? bandClimbReps(st, rowCfg, buildOpts) : 0
-  if (climbReps) plan = { ...plan, reps: climbReps, rowReps: undefined, why: undefined }
+  if (climbReps) plan = { ...plan, reps: climbReps, rowReps: undefined, rowWeights: undefined, why: undefined }
   const floor = barFloor(st, cfg.id)
   const grid = dropGrid(st, cfg)
   const snap = plan.layoff && typeof grid === 'function' ? grid : null
@@ -192,6 +194,9 @@ function planEntry(stored, cfg, routine, { noProg = false, day } = {}) {
   // Undulating's day (progression.js DUP_DAYS): the next session reads it to pick the day after.
   if (Number.isInteger(plan.dup)) target.dup = plan.dup
   else delete target.dup
+  // The wave's week and training max (progression.js wavePrescription), read back the same way.
+  if (plan.wave) target.wave = plan.wave
+  else delete target.wave
   // Shorter rests (density): the rest this session runs on, which the next one steps down from.
   // "No timer" on the exercise stays no timer.
   if (plan.rest > 0 && !target.restOff) target.restSec = plan.rest

@@ -84,7 +84,7 @@ import { exerciseHistory } from './lib/exercise-history.js'
 import { relativeSeries } from './lib/relative-strength.js'
 import { isBellEx, dbLoadOf, dbLoadFor, withDbLoad, entryDbLoad, currentDbLoad, isOneArm, dumbbellsOf, withDumbbells, ownsNoDumbbells, withNoDumbbells, presetWeights, cleanWeights, canHaveStack, stackOf, withStack, stackFromStep, parseWeightList } from './lib/dumbbells.js'
 import { nextStep } from './lib/weight-step.js'
-import { policyFor, profileRule, defaultIncrement, POLICIES_FOR, POLICY_NAME, POLICY_DESC, MAX_BW_SETS, MAX_TRIPLE_SETS, DENSITY_FLOOR, dupReps, maxRpeOf, MAX_RPE_MIN, MAX_RPE_MAX } from './lib/progression.js'
+import { policyFor, profileRule, defaultIncrement, POLICIES_FOR, POLICY_NAME, POLICY_DESC, MAX_BW_SETS, MAX_TRIPLE_SETS, DENSITY_FLOOR, dupReps, maxRpeOf, MAX_RPE_MIN, MAX_RPE_MAX, waveWeeksOf, waveSettingsOf } from './lib/progression.js'
 import { layoffGapOf, LAYOFF_GAP_DEFAULT, LAYOFF_GAP_MIN, LAYOFF_GAP_MAX } from './lib/layoff.js'
 import { normalizeRepRange } from './lib/rep-range.js'
 import { isBackoff, backoffWeights } from './lib/backoff.js'
@@ -2547,8 +2547,8 @@ function ProgressionFields({ ex, mode, c, setC, routine, unit, perSide, bw, fall
   // Triple progression adds sets and then load. Bodyweight work with nothing added already climbs
   // reps and then sets on its own (the rep ceiling below), and has no load to finish the cycle
   // with, so it is not offered there.
-  // Undulating days and shorter rests move a load too, so the same holds for them.
-  const LOADED_ONLY = ['triple', 'undulating', 'density']
+  // Undulating days, the wave and shorter rests move a load too, so the same holds for them.
+  const LOADED_ONLY = ['triple', 'undulating', 'wave', 'density']
   const options = (POLICIES_FOR[mode] || ['off']).filter(p => !LOADED_ONLY.includes(p) || !bw || c.weight > 0 || c.prog === p)
   if (options.length < 2) return null
   const inherited = policyFor({ id: ex.id }, routine, mode, fallback)
@@ -2559,7 +2559,8 @@ function ProgressionFields({ ex, mode, c, setC, routine, unit, perSide, bw, fall
   // (Workout.jsx openProgressionSettings). It said "Follow the routine (Linear progression)".
   const active = freestyle === 'add' || (freestyle && !c.prog) ? 'off' : policyFor({ ...c, id: ex.id }, routine, mode, fallback)
   const inc = progressionStepOf(c, mode, ex, unit)
-  const canBackoff = backoffOffered(c, mode, ex, bw)
+  // A wave climbs its sets by percentage of the training max, so it has no back-off sets.
+  const canBackoff = backoffOffered(c, mode, ex, bw) && active !== 'wave'
   const backoff = canBackoff && c.backoff === true
   const weightless = weightlessOf(c, mode, bw)
   const invalid = !progressionStepIsValid(inc, active, backoff, weightless)
@@ -2628,11 +2629,27 @@ function ProgressionFields({ ex, mode, c, setC, routine, unit, perSide, bw, fall
       {/* Shorter rests stop at this floor; the start is the exercise's own rest (or the default). */}
       {active === 'density' && <Stepper label={t('Rest down to (s)')} value={c.restMin ?? DENSITY_FLOOR} step={15} min={15} max={600} decimal={false}
         onChange={v => setC(x => ({ ...x, restMin: v }))} />}
+      {/* The wave's training max (progression.js wavePrescription); empty starts from the estimated max. */}
+      {active === 'wave' && mode === 'reps' && <Stepper label={t('Training max ({0})', unit)} value={c.tm ?? ''} step={inc > 0 ? inc : 2.5} min={0} decimal
+        onChange={v => setC(x => ({ ...x, tm: v }))} />}
     </div>}
     {/* What the three undulating days ask for, from the reps above. */}
     {active === 'undulating' && mode === 'reps' && <div className="small dim" style={{ marginTop: -8, marginBottom: 18 }}>
       {t('Medium {0} reps · heavy {1} · light {2}', dupReps({ ...c, id: ex.id }, 'medium'), dupReps({ ...c, id: ex.id }, 'heavy'), dupReps({ ...c, id: ex.id }, 'light'))}
     </div>}
+    {/* The wave's weeks, and its optional lighter week. */}
+    {active === 'wave' && mode === 'reps' && <>
+      <div className="small dim" style={{ marginTop: -8, marginBottom: 12 }}>
+        {t('Weeks: {0}', waveWeeksOf(c).map(w => `${w.pct.join('/')}% × ${new Set(w.reps).size === 1 ? w.reps[0] : w.reps.join('/')}`).join(' · '))}
+        {!(Number(c.tm) > 0) && <> {t('Empty training max: the wave starts at 90% of your estimated max.')}</>}
+      </div>
+      <div className="sect-b" style={{ marginBottom: 18 }}>
+        <Row icon="calendar" iconTint="var(--acc)" title={t('Deload week')}
+          subtitle={t('A lighter week at 40, 50 and 60% before the next wave starts.')}>
+          <Switch checked={c.wave?.deload === true} onChange={v => setC(x => ({ ...x, wave: { ...(x.wave || {}), deload: v || undefined } }))} />
+        </Row>
+      </div>
+    </>}
     {invalid && <div className="small" role="alert" style={{ color: 'var(--red)', marginTop: -10, marginBottom: 18 }}>
       {t('Enter a positive step to use this progression rule.')}
     </div>}
@@ -2667,7 +2684,7 @@ function ProgressionFields({ ex, mode, c, setC, routine, unit, perSide, bw, fall
     </>}
     {/* The RPE ceiling (#120, progression.js maxRpeOf): off by default, written only when on.
         Stored as RPE; a profile that logs RIR sees and types the same limit as RIR. */}
-    {active !== 'off' && active !== 'undulating' && freestyle !== 'add' && <>
+    {active !== 'off' && active !== 'undulating' && active !== 'wave' && freestyle !== 'add' && <>
       <div className="sect-b" style={{ marginBottom: capRpe != null ? 8 : 18 }}>
         <Row icon="gauge" iconTint="var(--purple)" title={t('Hold progress after a hard session')}
           subtitle={t('Keep the same target when a work set was rated above your limit. Unrated sets never hold it back.')}>
@@ -2860,7 +2877,12 @@ function ExConfig({ ex, existing, onSave, onDelete, onReplace, close, routine, i
     // the switch is offered (layoffOffered).
     if (layoffOffered(c, mode, ex, bw) && activePolicy !== 'off' && layoffGapOf(c) != null) prog.layoff = { gapDays: layoffGapOf(c) }
     // The RPE ceiling: only when on, held to 7 to 9.5 in half steps.
-    if (c.maxRpe != null && c.maxRpe !== '' && activePolicy !== 'off' && activePolicy !== 'undulating') prog.maxRpe = Math.min(MAX_RPE_MAX, Math.max(MAX_RPE_MIN, Math.round((Number(c.maxRpe) || 9) * 2) / 2))
+    if (c.maxRpe != null && c.maxRpe !== '' && activePolicy !== 'off' && activePolicy !== 'undulating' && activePolicy !== 'wave') prog.maxRpe = Math.min(MAX_RPE_MAX, Math.max(MAX_RPE_MIN, Math.round((Number(c.maxRpe) || 9) * 2) / 2))
+    // The wave: its training max when one is typed, and its deload week or weeks of your own.
+    if (mode === 'reps' && activePolicy === 'wave') {
+      if (Number(c.tm) > 0) prog.tm = Math.min(2000, Number(c.tm))
+      if (waveSettingsOf(c)) prog.wave = waveSettingsOf(c)
+    }
     // Shorter rests: the floor, only when it is not the default.
     if (mode === 'reps' && activePolicy === 'density') {
       const restMin = Math.max(15, Math.min(600, Math.round(Number(c.restMin)) || DENSITY_FLOOR))
@@ -2956,7 +2978,7 @@ function ExConfig({ ex, existing, onSave, onDelete, onReplace, close, routine, i
       // decided here, in the plan, not re-decided live each time you train it.
       if (!list.length && c.intensifier && c.intensifier.type) out.intensifier = intensifierToSave(c.intensifier)
       // Back-off sets: written only when on, and only where the sheet offered them.
-      if (c.backoff === true && backoffOffered(out, 'reps', ex, bw) && isBackoff({ ...out, backoff: true })) out.backoff = true
+      if (c.backoff === true && activePolicy !== 'wave' && backoffOffered(out, 'reps', ex, bw) && isBackoff({ ...out, backoff: true })) out.backoff = true
       // A pyramid has its own Max set for this, so the flag is not offered (or kept) there.
       if (!list.length) Object.assign(out, withFailure)
       saveAs(out)

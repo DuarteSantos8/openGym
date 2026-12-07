@@ -108,7 +108,7 @@ the state document plus its sync stamp and merge rule, not a SQL migration.
 | Back-off sets, pyramids, drop sets, rest-pause, cluster sets | IMPLEMENTED | `lib/backoff.js`, `lib/pyramid.js`, `lib/per-set.js`, `lib/workout-model.js` |
 | Structural Balance ratios (Poliquin, Thibaudeau, ATG) | IMPLEMENTED | `lib/structuralBalance.js`, `views/StructuralBalance.jsx` |
 | Strength level / relative strength | IMPLEMENTED | `lib/strength-level.js`, `lib/relative-strength.js` |
-| Wave / percentage progression (5/3/1 style) | PARTIAL | programmes give %1RM per week; no 5/3/1 rule with AMRAP top set and training max (ROADMAP #70, #153) |
+| Wave / percentage progression (5/3/1 style) | IMPLEMENTED (Phase 3, O12) | `wave` policy in `lib/progression.js` (`wavePrescription`): sets at % of a training max, weeks in turn, training max up one step when the closing week's last set makes its reps; programmes still give %1RM per week (ROADMAP #70, #153) |
 | AMRAP as a set type inside straight sets | PARTIAL | Greyskull's last set to failure, "to failure" sets, AMRAP circuits (`lib/circuit.js`); no general AMRAP set with rep-range target (ROADMAP #154) |
 | Auto-regulation on RPE/RIR (load adjusts from logged effort) | MISSING (planned) | no `autoreg` code; RIR feeds 1RM and fatigue only. ROADMAP #120 |
 | Plateau detection as a user-facing insight across exercises | PARTIAL | stalls are counted per exercise inside progression; Coach review reads history; no standalone plateau view |

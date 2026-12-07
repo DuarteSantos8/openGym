@@ -84,6 +84,11 @@ export const mapTargetWeights = (cfg, c, prev, cInc = c) => {
   if (out.backoffFloor > 0) out.backoffFloor = c(out.backoffFloor, p.backoffFloor)
   if (Array.isArray(out.backoffWeights)) out.backoffWeights = out.backoffWeights.map((w, i) => (w > 0 ? c(w, p.backoffWeights?.[i]) : w))
   if (Array.isArray(out.warmup)) out.warmup = out.warmup.map((w, i) => (w && w.weight != null ? { ...w, weight: c(w.weight, p.warmup?.[i]?.weight) } : w))
+  // The wave's training max (progression.js wavePrescription), and the one a session was built on.
+  if (out.tm > 0) out.tm = c(out.tm, p.tm)
+  if (out.wave && typeof out.wave === 'object' && out.wave.tm > 0) {
+    out.wave = { ...out.wave, tm: c(out.wave.tm, p.wave?.tm), ...(out.wave.base > 0 ? { base: c(out.wave.base, p.wave?.base) } : {}) }
+  }
   // A pyramid's own weight per set; 0 ("no plan for this set") stays 0.
   if (Array.isArray(out.pyramidWeight)) out.pyramidWeight = out.pyramidWeight.map((w, i) => (w > 0 ? c(w, p.pyramidWeight?.[i]) : w))
   return out

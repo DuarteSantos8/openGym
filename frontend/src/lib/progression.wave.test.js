@@ -1,0 +1,173 @@
+import { describe, it, expect } from 'vitest'
+import { nextPrescription, POLICIES, POLICIES_FOR, POLICY_NAME, POLICY_DESC, WAVE_WEEKS, WAVE_DELOAD, waveWeeksOf, applyPrescription, readSession } from './progression.js'
+import { buildSessionEntries } from './session-start.js'
+import { isWarmupRow } from './workout-model.js'
+import { EXDB, isAssisted } from './exercises.js'
+import { mapTargetWeights } from './units.js'
+
+// The wave (O12, issues #70 and #153): sets at percentages of a training max, the weeks in turn,
+// the training max one step up per wave when the closing week's last set makes its reps.
+const LIFT = EXDB.find(e => e.bp !== 'cardio' && !['upper legs', 'lower legs', 'back', 'hips', 'glutes'].includes(e.bp) && !['body weight', 'band', 'resistance band'].includes(e.eq) && !isAssisted(e.id)).id
+const work = rows => rows.filter(s => !isWarmupRow(s))
+
+function rig(cfg, extra = {}) {
+  const routine = { id: 'r', name: 'A', ex: [cfg] }
+  let day = 0
+  let st = { unit: 'kg', workouts: [], exWeights: {}, routines: [routine], ...extra }
+  return {
+    get st() { return st },
+    set cfg(c) { routine.ex = [c] },
+    routine,
+    train(lift = aim => aim) {
+      const [entry] = buildSessionEntries(st, routine)
+      let k = -1
+      const rows = work(entry.sets)
+      const sets = entry.sets.map(s => { if (isWarmupRow(s)) return { ...s, done: true }; k++; return { ...s, r: lift(s.r, k, rows.length), done: true } })
+      day++
+      const w = { d: `2026-02-${String(day).padStart(2, '0')}`, routineId: 'r', entries: [{ ...entry, rid: 'r', sets }] }
+      st = { ...st, workouts: [...st.workouts, w] }
+      return entry
+    },
+  }
+}
+const cfg = (extra = {}) => ({ id: LIFT, sets: 3, reps: 5, weight: 60, inc: 2.5, mode: 'reps', prog: 'wave', tm: 100, ...extra })
+const shape = e => work(e.sets).map(s => [s.w, s.r])
+
+describe('wave is a policy like the others', () => {
+  it('is offered for rep work, with a name and an explanation', () => {
+    expect(POLICIES).toContain('wave')
+    expect(POLICIES_FOR.reps).toContain('wave')
+    expect(POLICIES_FOR.time).not.toContain('wave')
+    expect(POLICY_NAME.wave).toBe('Wave (percentage of training max)')
+    expect(POLICY_DESC.wave).not.toMatch(/—/)
+  })
+
+  it('has the usual three weeks and an optional deload week', () => {
+    expect(WAVE_WEEKS.map(w => w.pct)).toEqual([[65, 75, 85], [70, 80, 90], [75, 85, 95]])
+    expect(WAVE_WEEKS.map(w => w.reps)).toEqual([[5, 5, 5], [3, 3, 3], [5, 3, 1]])
+    expect(waveWeeksOf({})).toEqual(WAVE_WEEKS)
+    expect(waveWeeksOf({ wave: { deload: true } })).toEqual([...WAVE_WEEKS, WAVE_DELOAD])
+  })
+
+  it('takes weeks of your own, and the defaults for anything it cannot read', () => {
+    const own = [{ pct: [70, 80], reps: [8, 6] }, { pct: [75, 90], reps: [6, 4] }]
+    expect(waveWeeksOf({ wave: { weeks: own } })).toEqual(own)
+    for (const weeks of [[], 'x', [{ pct: [70], reps: [5, 5] }], [{ pct: [200], reps: [5] }], [{ pct: [70], reps: [0] }], Array(7).fill({ pct: [70], reps: [5] })]) {
+      expect(waveWeeksOf({ wave: { weeks } }), JSON.stringify(weeks)).toEqual(WAVE_WEEKS)
+    }
+  })
+})
+
+describe('the wave, session by session', () => {
+  it('opens week 1 at its percentages of the training max and stamps where it is', () => {
+    const r = rig(cfg())
+    const e = r.train()
+    expect(shape(e)).toEqual([[65, 5], [75, 5], [85, 5]])
+    expect(e.target.wave).toEqual({ week: 0, tm: 100, base: 100 })
+    expect(e.target.rowReps).toEqual([5, 5, 5])
+    expect(e.target.weight).toBe(85)
+  })
+
+  it('runs the weeks in turn, and one step up after a wave whose last set made its reps', () => {
+    const r = rig(cfg())
+    const weeks = [r.train(), r.train(), r.train()]
+    expect(weeks.map(shape)).toEqual([
+      [[65, 5], [75, 5], [85, 5]],
+      [[70, 3], [80, 3], [90, 3]],
+      [[75, 5], [85, 3], [95, 1]],
+    ])
+    const next = r.train()
+    expect(next.target.wave).toEqual({ week: 0, tm: 102.5, base: 100 })
+    expect(next.plan.kind).toBe('up')
+    expect(work(next.sets).map(s => s.w)).toEqual([67.5, 77.5, 87.5])
+  })
+
+  it('holds the training max when that last set fell short', () => {
+    const r = rig(cfg())
+    r.train(); r.train()
+    r.train((aim, k, n) => (k === n - 1 ? 0 : aim))
+    const next = r.train()
+    expect(next.target.wave).toEqual({ week: 0, tm: 100, base: 100 })
+    expect(next.plan.kind).toBe('hold')
+  })
+
+  it('a deload week comes after the third, and the decision is still the third week\'s', () => {
+    const r = rig(cfg({ wave: { deload: true } }))
+    r.train(); r.train(); r.train()
+    const deload = r.train(() => 0) // a deload week nobody finished
+    expect(shape(deload)).toEqual([[40, 5], [50, 5], [60, 5]])
+    const next = r.train()
+    expect(next.target.wave).toEqual({ week: 0, tm: 102.5, base: 100 })
+  })
+
+  it('a session in between without a stamp (a deload week, a programme) does not reset the wave', () => {
+    const r = rig(cfg())
+    r.train(); r.train()
+    const { wave, rowReps, ...plain } = r.st.workouts[1].entries[0].target
+    r.st.workouts.push({ d: '2026-02-20', routineId: 'r', entries: [{ id: LIFT, rid: 'r', target: plain, sets: [{ w: 60, r: 5, done: true }] }] })
+    expect(r.train().target.wave.week).toBe(2)
+  })
+
+  it('a training max you change starts the wave again from it', () => {
+    const r = rig(cfg())
+    r.train(); r.train()
+    r.cfg = cfg({ tm: 120 })
+    const e = r.train()
+    expect(e.target.wave).toEqual({ week: 0, tm: 120, base: 120 })
+    expect(work(e.sets).map(s => s.w)).toEqual([77.5, 90, 102.5])
+  })
+
+  it('without a training max of yours: a baseline first, then 90% of the estimated max', () => {
+    const r = rig(cfg({ tm: undefined }))
+    const first = r.train()
+    expect(first.plan.kind).toBe('first')
+    expect(first.target.wave).toBeUndefined()
+    const e = r.train()
+    // 60 × 5: Epley 70, so a training max of 63 on the 2.5 grid is 62.5.
+    expect(e.target.wave).toEqual({ week: 0, tm: 62.5, base: null })
+    expect(work(e.sets).map(s => s.w)).toEqual([40, 47.5, 52.5])
+  })
+
+  it('back-off sets stay out of a wave: its sets climb', () => {
+    const e = rig(cfg({ backoff: true })).train()
+    expect(work(e.sets).map(s => s.w)).toEqual([65, 75, 85])
+    expect(e.target.backoffStep).toBeUndefined()
+  })
+
+  it('reps double for a per-side lift, as every set counts both sides', () => {
+    const out = nextPrescription({ unit: 'kg', workouts: [], routines: [] }, cfg({ side: true }), null)
+    expect(out.rowReps).toEqual([10, 10, 10])
+  })
+
+  it('leaves the RPE cap out of it: the percentages decide', () => {
+    const r = rig(cfg({ maxRpe: 7 }))
+    r.train(aim => aim)
+    const st = r.st
+    st.workouts[0].entries[0].sets = st.workouts[0].entries[0].sets.map(s => ({ ...s, rpe: 10 }))
+    const out = nextPrescription(st, cfg({ maxRpe: 7 }), r.routine)
+    expect(out.rowWeights).toEqual([70, 80, 90])
+  })
+})
+
+describe('the rows of a wave session', () => {
+  it('applyPrescription writes each set its own weight and reps', () => {
+    const rows = [0, 1, 2].map(() => ({ w: 60, r: 5, done: false }))
+    const out = applyPrescription(rows, { kind: 'hold', weight: 95, rowWeights: [75, 85, 95], rowReps: [5, 3, 1] })
+    expect(work(out).map(s => [s.w, s.r])).toEqual([[75, 5], [85, 3], [95, 1]])
+  })
+
+  it('readSession grades each set by its own reps', () => {
+    const entry = { id: LIFT, target: { sets: 3, reps: 5, rowReps: [5, 3, 1] }, sets: [[75, 5], [85, 3], [95, 4]].map(([w, r]) => ({ w, r, done: true })) }
+    const s = readSession(entry)
+    expect(s.ok).toBe(true)
+    expect(s.weight).toBe(95)
+    expect(s.amrap).toBe(4)
+  })
+
+  it('the training max and the wave stamp convert with the weights, the weeks do not', () => {
+    const toLb = v => Math.round(v * 2.20462 * 2) / 2
+    const out = mapTargetWeights({ weight: 100, tm: 100, wave: { week: 1, tm: 100, base: 100 } }, toLb)
+    expect(out).toMatchObject({ tm: 220.5, wave: { week: 1, tm: 220.5, base: 220.5 } })
+    expect(mapTargetWeights({ tm: 100, wave: { deload: true } }, toLb).wave).toEqual({ deload: true })
+  })
+})
