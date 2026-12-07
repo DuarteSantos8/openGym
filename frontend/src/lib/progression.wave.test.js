@@ -4,7 +4,8 @@ import { buildSessionEntries, plannedConfigOf } from './session-start.js'
 import { entryAs } from './dumbbells.js'
 import { isWarmupRow } from './workout-model.js'
 import { EXDB, isAssisted } from './exercises.js'
-import { mapTargetWeights } from './units.js'
+import { mapTargetWeights, convertStateUnit } from './units.js'
+import { replaceSlotExercise } from './routines.js'
 import { barFloor } from './history.js'
 
 // The wave (O12, issues #70 and #153): sets at percentages of a training max, the weeks in turn,
@@ -205,6 +206,22 @@ describe('the wave, session by session', () => {
     expect(nextPrescription(S, cfg({ tm: 100 }), { id: 'r1' }).waveAt).toEqual({ week: 0, tm: 100, base: 100 })
     // Another routine at the same max still continues the shared wave.
     expect(nextPrescription(S, cfg({ tm: 100 }), { id: 'r2' }).waveAt).toEqual({ week: 2, tm: 100, base: 100 })
+  })
+
+  it('a made closing set still counts after the profile switches to pounds', () => {
+    const r = rig(cfg())
+    r.train(); r.train(); r.train()
+    const lb = convertStateUnit(r.st, 'lb')
+    const stamp = lb.workouts.at(-1).entries[0].target.waveAt
+    const out = nextPrescription(lb, cfg({ tm: stamp.base }), null)
+    expect(out.kind).toBe('up')
+    expect(out.waveAt.week).toBe(0)
+  })
+
+  it('a training max stays with its lift when the exercise is replaced', () => {
+    const out = replaceSlotExercise({ id: LIFT, sets: 3, reps: 5, policy: 'wave', tm: 100 }, '0289', { workouts: [] }, 'r')
+    expect('tm' in out).toBe(false)
+    expect(out.policy).toBe('wave')
   })
 
   it('a rest-pause or drop-set plan leaves the wave\'s sets as they are', () => {

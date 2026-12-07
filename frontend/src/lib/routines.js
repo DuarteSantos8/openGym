@@ -156,7 +156,9 @@ export function replaceSlotExercise(slot, id, S, rid) {
     // With the profile: a walk swapped in opens at a round 3 mph where speeds read in mph (lib/cardio-kind.js).
     return dropSelfBackup({ id, ...defaultConfig(id, undefined, S), ...Object.fromEntries(kept.map(key => [key, old[key]])) })
   }
-  const { id: _replaced, bodyweight: _flag, assisted: _assisted, side: _side, ...carried } = old
+  // A training max (progression.js wave) belongs to the lift it was typed for: the new one starts
+  // from its own history.
+  const { id: _replaced, bodyweight: _flag, assisted: _assisted, side: _side, tm: _tm, ...carried } = old
   const out = dropSelfBackup({ id, ...carried })
   if (isCardio(id)) return out
   if (isBw(old) !== isBodyweightEq(id)) {
