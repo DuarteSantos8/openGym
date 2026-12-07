@@ -3368,7 +3368,11 @@ export const effortPickerSheet = (kind, value, onPick, { cardio = false } = {}) 
 // The caller marks the set as failure for a positive count (workout-model withPartials).
 function PartialsPicker({ value, onPick, close }) {
   const [v, setV] = useState(value || 0)
-  const commit = n => { close(); onPick(Math.max(0, Math.min(99, Math.floor(Number(n) || 0)))) }
+  // The same ceiling as an imported partial count (import-csv.js MAX_REPS), so a stored count is
+  // never cut down by the picker.
+  const MAX_PARTIALS = 1000
+  const clamp = n => Math.max(0, Math.min(MAX_PARTIALS, Math.floor(Number(n) || 0)))
+  const commit = n => { close(); onPick(clamp(n)) }
   return <>
     <h3 style={{ marginBottom: 2 }}>{t('Lengthened partials')}</h3>
     <div className="muted small" style={{ marginBottom: 10 }}>{t('Only after the last full rep, with no rest. Each one counts {0}% of a rep in the volume.', Math.round(PARTIAL_REP_WEIGHT * 100))}</div>
@@ -3377,8 +3381,8 @@ function PartialsPicker({ value, onPick, close }) {
         <div className="grow"><div className="tt">{t('Partial reps')}</div></div>
         <div className="stp effcell-stp">
           <button aria-label={t('Decrease')} onClick={() => setV(x => Math.max(0, (x || 0) - 1))}><Icon name="minus" /></button>
-          <span className="val"><NumberField value={v || ''} placeholder="0" onChange={nv => setV(Math.max(0, Math.floor(Number(nv) || 0)))} aria-label={t('Partial reps')}/></span>
-          <button aria-label={t('Increase')} onClick={() => setV(x => Math.min(99, (x || 0) + 1))}><Icon name="plus" /></button>
+          <span className="val"><NumberField value={v || ''} placeholder="0" onChange={nv => setV(clamp(nv))} aria-label={t('Partial reps')}/></span>
+          <button aria-label={t('Increase')} onClick={() => setV(x => clamp((x || 0) + 1))}><Icon name="plus" /></button>
         </div>
       </div>
     </div>
