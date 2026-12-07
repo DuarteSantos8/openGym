@@ -106,3 +106,7 @@ app/src/main/res/xml/config.xml
 /asset-packs.settings.gradle
 /asset-packs.app.gradle
 /app/src/play/assets/anim-packs.json
+/voice_*/
+/voice-packs.settings.gradle
+/voice-packs.app.gradle
+/app/src/play/assets/voice-packs.json

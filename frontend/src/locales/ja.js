@@ -6186,4 +6186,12 @@ export default {
   "Play: {0}, {1}": "再生：{0}、{1}",
   "Get more voices": "他の音声を取得",
   "Opens your phone’s speech settings.": "端末の音声読み上げ設定を開きます。",
+  "The Natural voice to download, and how to get your phone’s best voices for free.": "ダウンロードできるNatural音声と、スマホの最適な音声を無料で入手する方法。",
+  "Phone voices": "端末の音声",
+  "Get more voices": "他の音声を取得",
+  "Opens your phone’s speech settings.": "端末の音声読み上げ設定を開きます。",
+  "Natural voice speaks English for now. Other languages keep your phone’s voice.": "Natural音声は現在英語のみ対応です。他の言語では端末の音声が話します。",
+  "Your phone’s voice keeps speaking.": "端末の音声が話し続けます。",
+  "Lines are made during the rest, so you do not hear a delay. Where it has no voice for your language, your phone’s voice speaks.": "休憩中にフレーズを生成するため遅延はありません。対応言語の音声がない場合は端末の音声が話します。",
+  "Made on your phone. Nothing leaves it. It uses a bit more battery than your phone’s voices.": "端末内で生成され、外部には送信されません。端末の音声より少し多くバッテリーを使います。",
 }

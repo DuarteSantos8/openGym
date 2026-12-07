@@ -14,3 +14,6 @@ apply from: 'capacitor.settings.gradle'
 if (file('asset-packs.settings.gradle').exists()) {
     apply from: 'asset-packs.settings.gradle'
 }
+if (file('voice-packs.settings.gradle').exists()) {
+    apply from: 'voice-packs.settings.gradle'
+}

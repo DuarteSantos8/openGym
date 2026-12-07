@@ -1,8 +1,8 @@
 # Voice quality: the best voice on the phone, by default (issue #1390)
 
-Status: iPhone part built (ranking, the automatic voice, the voice sheet, the download hint).
-Android (quality from `Voice.getQuality()`, the "Get more voices" row) is a later step: until it
-lands, Android reports no quality, so the automatic choice there is today's default voice.
+Status: iPhone and Android parts built (ranking via `Voice.getQuality()`, automatic voice pick,
+"Get more voices" `ACTION_INSTALL_TTS_DATA` button, and on-device Kokoro-82M Natural voice on 64-bit
+`play` and `sideload` builds; excluded from `fdroid` and `offline`).
 Base: `release-1.4.6`. Sibling: #1393 (AI trainer voice) speaks through the same path and needs
 nothing extra from this spec. Adrián answered the open questions on 2026-11-22 and 2026-11-26;
 his decisions are folded in below and listed under "Decisions".

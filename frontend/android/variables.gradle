@@ -15,6 +15,8 @@ ext {
     cordovaAndroidVersion = '14.0.1'
     healthConnectVersion = '1.1.0'
     assetDeliveryVersion = '2.2.2'
+    // ONNX Runtime for on-device Kokoro-82M Natural Voice (play & sideload only; excluded from fdroid/offline).
+    onnxRuntimeVersion = '1.32.0'
     // The Wearable Data Layer (WatchBridgePlugin, wear/): the phone app and the watch app.
     playServicesWearableVersion = '19.0.0'
     // The Garmin link (GarminLink in app/src/ciq, docs/GARMIN.md): Garmin's Connect IQ Mobile SDK.

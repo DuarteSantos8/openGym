@@ -176,6 +176,21 @@ the repo, so it is built on the release machine and uploaded here.
    the `sourceRoot` (Xcode 26 or later).
 5. Upload it with the same App Store Connect calls as the animation packs above.
 
+#### Android Natural voice pack (`voice_natural_en`)
+
+On 64-bit Android builds (`play` and `sideload`, never `fdroid` or `offline`), the Natural voice
+runs Kokoro-82M quantized ONNX (`model_q8f16.onnx`) locally through ONNX Runtime:
+
+1. For Google Play AABs with Play Asset Delivery, gather the Apache-2.0 files (`model_q8f16.onnx`,
+   `tokenizer.json`, `us_gold.json`, `us_silver.json`, `gb_gold.json`, `gb_silver.json`, and
+   `voices/{af_heart,am_michael,bf_emma}.bin`) into one folder and run
+   `node scripts/voice/make-android-voice-pack.mjs <model-dir>` before building the bundle. It
+   writes `<model-dir>/files.json` (with byte sizes and SHA-256 checksums) and stages the
+   on-demand `voice_natural_en` module beside the animation packs. Remove it afterwards with
+   `--clean`.
+2. For sideloaded APKs (and Play builds created without bundled voice packs), `NaturalVoicePlugin`
+   downloads the verified release files directly over HTTPS when the user taps Download.
+
 ## One-time setup (owner)
 
 ### Google Play

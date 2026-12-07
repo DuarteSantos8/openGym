@@ -189,16 +189,20 @@ system frameworks), without the Corresponding Source of those libraries. Everyth
 under the AGPL: openGym's own source, including the code that talks to these libraries, must
 remain available as the license requires.
 
-## Natural voice (iPhone): speech-swift, Kokoro-82M and misaki
+## Natural voice (iPhone and Android): speech-swift, Kokoro-82M, ONNX Runtime and misaki
 
-The iPhone app can speak workout cues with a Natural voice. That code and model are not
-openGym's own work, and each keeps its own licence:
+The iPhone, Google Play and sideloaded Android apps can speak workout cues with a Natural voice
+(excluded from F-Droid and openGym Offline). That code and model keep their own licences:
 
 - **speech-swift** (`github.com/soniqo/speech-swift`), the Kokoro Core ML sources vendored in
   `frontend/ios/App/App/NaturalVoice/KokoroCoreML/`. Copyright 2025 Ivan Digital. Apache License
   2.0; the licence text is `LICENSE-speech-swift` in that folder. openGym changed it: it trims
-  each chunk, adds an 80 ms gap between chunks, and drops the download code.
-- **Kokoro-82M**, the voice model. By hexgrad, Apache License 2.0. The Core ML conversion
-  (`aufklarer/Kokoro-82M-CoreML-INT8`) is by aufklarer. The phone downloads it on request; it is not
-  in the app or this repository.
-- **misaki**, the British English pronunciation dictionaries. By hexgrad, Apache License 2.0.
+  each chunk, adds an 80 ms gap between chunks, adds a gym lexicon and drops the download code.
+- **Kokoro-82M**, the voice model. By hexgrad, Apache License 2.0. The Core ML conversion for iPhone
+  (`aufklarer/Kokoro-82M-CoreML-INT8`) is by aufklarer, and the ONNX conversion for Android
+  (`onnx-community/Kokoro-82M-v1.0-ONNX`, `model_q8f16.onnx`) is by onnx-community. The phone
+  downloads it on request; it is not in the app or this repository.
+- **misaki**, the English pronunciation dictionaries (`us_gold`, `us_silver`, `gb_gold`,
+  `gb_silver`). By hexgrad, Apache License 2.0.
+- **ONNX Runtime Android** (`com.microsoft.onnxruntime:onnxruntime-android`), used on 64-bit Play
+  and sideload Android builds to run the voice model on-device. MIT License, Microsoft.

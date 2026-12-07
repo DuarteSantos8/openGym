@@ -71,7 +71,7 @@ describe('Play asset packs', () => {
     write(plan, dir)
     expect(fs.existsSync(path.join(dir, 'anim_480_male/src/main/assets/anim-480-male/a.webp'))).toBe(true)
     expect(fs.readFileSync(path.join(dir, 'asset-packs.settings.gradle'), 'utf8')).toMatch(/include ':anim_480_male'/)
-    expect(fs.readFileSync(path.join(dir, 'asset-packs.app.gradle'), 'utf8')).toMatch(/assetPacks = \[":anim_480_male"\]/)
+    expect(fs.readFileSync(path.join(dir, 'asset-packs.app.gradle'), 'utf8')).toMatch(/assetPacks \+= \[":anim_480_male"\]/)
     expect(JSON.parse(fs.readFileSync(path.join(dir, 'app/src/play/assets/anim-packs.json'), 'utf8'))['anim-480-male'].parts).toEqual(['anim_480_male'])
     clean(dir)
     expect(fs.readdirSync(dir).sort()).toEqual(['app', 'settings.gradle', 'src'])

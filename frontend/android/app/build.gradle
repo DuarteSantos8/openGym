@@ -104,8 +104,8 @@ android {
     // source: in the APK and the Play build only, beside the Wear OS link. The F-Droid build's
     // WatchBridgePlugin answers "no Garmin" too (docs/GARMIN.md, "Licence and builds").
     sourceSets {
-        sideload.java.srcDirs += ['src/gms/java', 'src/ciq/java']
-        play.java.srcDirs += ['src/gms/java', 'src/ciq/java']
+        sideload.java.srcDirs += ['src/gms/java', 'src/ciq/java', 'src/ort/java']
+        play.java.srcDirs += ['src/gms/java', 'src/ciq/java', 'src/ort/java']
         // openGym Offline answers "no watch, no Garmin, no packs, no updater" like F-Droid.
         offline.java.srcDirs += ['src/fdroid/java']
     }
@@ -135,6 +135,10 @@ dependencies {
     // The sharper animations as Play asset packs (AnimationPacksPlugin in src/play): the Play
     // build only. The sideloaded APK has no Play Store behind it and keeps its built-in ones.
     playImplementation "com.google.android.play:asset-delivery:$assetDeliveryVersion"
+    // ONNX Runtime for Natural voice (Kokoro-82M): in the APK and Play builds only, never F-Droid/Offline.
+    sideloadImplementation "com.microsoft.onnxruntime:onnxruntime-android:$onnxRuntimeVersion"
+    playImplementation "com.microsoft.onnxruntime:onnxruntime-android:$onnxRuntimeVersion"
+    testImplementation "com.microsoft.onnxruntime:onnxruntime-android:$onnxRuntimeVersion"
     // The Wear OS watch app's link (WatchBridgePlugin, WatchListenerService in src/gms): the
     // Wearable Data Layer of Google Play services. The APK and the Play build have it; on a phone
     // without Play services or without a watch every call just answers "no watch" and nothing
@@ -204,4 +208,7 @@ tasks.configureEach { t ->
 // The asset packs themselves, generated on the release machine only (settings.gradle).
 if (rootProject.file('asset-packs.app.gradle').exists()) {
     apply from: rootProject.file('asset-packs.app.gradle')
+}
+if (rootProject.file('voice-packs.app.gradle').exists()) {
+    apply from: rootProject.file('voice-packs.app.gradle')
 }

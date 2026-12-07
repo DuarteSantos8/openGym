@@ -6254,4 +6254,12 @@ export default {
   "Play: {0}, {1}": "Çal: {0}, {1}",
   "Get more voices": "Daha fazla ses al",
   "Opens your phone’s speech settings.": "Telefonunun konuşma ayarlarını açar.",
+  "The Natural voice to download, and how to get your phone’s best voices for free.": "İndirilebilen Natural ses ve telefonunun en iyi seslerini ücretsiz alma yolu.",
+  "Phone voices": "Telefon sesleri",
+  "Get more voices": "Daha fazla ses al",
+  "Opens your phone’s speech settings.": "Telefonunun konuşma ayarlarını açar.",
+  "Natural voice speaks English for now. Other languages keep your phone’s voice.": "Doğal ses şimdilik İngilizce konuşur. Diğer dillerde telefonunun sesi konuşur.",
+  "Your phone’s voice keeps speaking.": "Telefonunun sesi konuşmaya devam eder.",
+  "Lines are made during the rest, so you do not hear a delay. Where it has no voice for your language, your phone’s voice speaks.": "Cümleler dinlenme sırasında hazırlanır, bu yüzden gecikme duymazsın. Dilin için sesi yoksa telefonunun sesi konuşur.",
+  "Made on your phone. Nothing leaves it. It uses a bit more battery than your phone’s voices.": "Telefonunda üretilir. Dışarı hiçbir şey çıkmaz. Telefonunun seslerinden biraz daha fazla pil kullanır.",
 }

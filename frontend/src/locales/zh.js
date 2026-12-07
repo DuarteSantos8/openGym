@@ -6254,4 +6254,12 @@ export default {
   "Play: {0}, {1}": "播放：{0}，{1}",
   "Get more voices": "获取更多语音",
   "Opens your phone’s speech settings.": "打开手机的语音设置。",
+  "The Natural voice to download, and how to get your phone’s best voices for free.": "可下载的 Natural 语音，以及如何免费获取手机自带的最佳语音。",
+  "Phone voices": "手机语音",
+  "Get more voices": "获取更多语音",
+  "Opens your phone’s speech settings.": "打开手机的语音设置。",
+  "Natural voice speaks English for now. Other languages keep your phone’s voice.": "自然语音目前仅支持英语。其他语言继续使用手机语音。",
+  "Your phone’s voice keeps speaking.": "手机语音会继续播报。",
+  "Lines are made during the rest, so you do not hear a delay. Where it has no voice for your language, your phone’s voice speaks.": "提示语会在休息期间预先生成，因此听不到延迟。没有对应语言的语音时，会由手机语音播报。",
+  "Made on your phone. Nothing leaves it. It uses a bit more battery than your phone’s voices.": "在手机本地生成，不会发送任何数据。耗电量会比手机自带语音略高一些。",
 }

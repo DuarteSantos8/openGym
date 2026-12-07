@@ -6301,4 +6301,12 @@ export default {
   "Play: {0}, {1}": "Spela upp: {0}, {1}",
   "Get more voices": "Hämta fler röster",
   "Opens your phone’s speech settings.": "Öppnar telefonens talinställningar.",
+  "The Natural voice to download, and how to get your phone’s best voices for free.": "Natural-rösten att ladda ner, och hur du får telefonens bästa röster gratis.",
+  "Phone voices": "Telefonens röster",
+  "Get more voices": "Hämta fler röster",
+  "Opens your phone’s speech settings.": "Öppnar telefonens talinställningar.",
+  "Natural voice speaks English for now. Other languages keep your phone’s voice.": "Naturlig röst talar engelska tills vidare. Andra språk använder telefonens röst.",
+  "Your phone’s voice keeps speaking.": "Telefonens röst fortsätter att tala.",
+  "Lines are made during the rest, so you do not hear a delay. Where it has no voice for your language, your phone’s voice speaks.": "Fraserna görs under vilan så du hör ingen fördröjning. Där den saknar röst för ditt språk talar telefonens röst.",
+  "Made on your phone. Nothing leaves it. It uses a bit more battery than your phone’s voices.": "Skapas på din telefon. Inget lämnar den. Använder lite mer batteri än telefonens röster.",
 }

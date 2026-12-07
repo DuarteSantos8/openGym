@@ -302,6 +302,7 @@ describe('the search lands on a row', () => {
     'voice: Try it', // plays a sample
     'voice: Edit these lines', // part of "Your own lines"
     'voice-list: Automatic', // a voice pick, not a setting
+    'voice-list: Get more voices', // opens Android's TTS voice installer, not a setting
     'zepp: Install the watch app', // a link to the install guide
     'integrations: Strava', 'integrations: openNutrition', // brand names, not translated: the Integrations page's own words find them
     'live: Effort', // reads "Effort (RIR)" once effort is on; "Effort per set" answers the word

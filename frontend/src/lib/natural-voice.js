@@ -1,15 +1,15 @@
-// The Natural voice on this iPhone: the state of the downloaded model and the bridge to the
-// native NaturalVoice plugin (ios/App/App/NaturalVoice/NaturalVoicePlugin.swift). Same shape as
+// The Natural voice on this phone: the state of the downloaded model and the bridge to the
+// native NaturalVoice plugin (NaturalVoicePlugin.swift / NaturalVoicePlugin.java). Same shape as
 // anim-packs.js: one lazy plugin, module state with subscribe, prefs in localStorage.
 //
-//   available()  → { available, debugModel }     iOS 26+ with the downloader, or a DEBUG model folder
+//   available()  → { available, debugModel }     iOS 26+ or 64-bit Android with downloader, or DEBUG model folder
 //   status()     → { state: 'ready'|'none'|'downloading', bytes? }
-//   info()       → { downloadSize? }             Apple's figure
+//   info()       → { downloadSize? }             pack size in bytes
 //   download({ wifiOnly }) → resolves once copied; 'progress' events { fraction };
 //                  rejects with a code: 'needs-wifi', 'unavailable', 'cancelled', 'failed'
 //   cancel(), remove()
 //
-// Web and Android have no plugin: available is false and nothing throws.
+// Web and openGym Offline / F-Droid have no downloader: available is false and nothing throws.
 import { MOBILE } from './mobile.js'
 
 export const PREFS_KEY = 'gym_natural_v1'
@@ -71,7 +71,7 @@ let pluginP = null
 const plugin = () => pluginP || (pluginP = (async () => {
   if (!MOBILE) return null
   const { registerPlugin, Capacitor } = await import('@capacitor/core')
-  return Capacitor.getPlatform() === 'ios' ? { Voice: registerPlugin('NaturalVoice') } : null
+  return ['ios', 'android'].includes(Capacitor.getPlatform()) ? { Voice: registerPlugin('NaturalVoice') } : null
 })().catch(() => null))
 
 let progressHooked = false

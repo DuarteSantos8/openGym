@@ -6251,4 +6251,12 @@ export default {
   "Play: {0}, {1}": "Відтворити: {0}, {1}",
   "Get more voices": "Отримати більше голосів",
   "Opens your phone’s speech settings.": "Відкриває налаштування мовлення на телефоні.",
+  "The Natural voice to download, and how to get your phone’s best voices for free.": "Голос Natural для завантаження і як безкоштовно отримати найкращі голоси телефона.",
+  "Phone voices": "Голоси телефона",
+  "Get more voices": "Отримати більше голосів",
+  "Opens your phone’s speech settings.": "Відкриває налаштування мовлення на телефоні.",
+  "Natural voice speaks English for now. Other languages keep your phone’s voice.": "Природний голос поки говорить англійською. Інші мови залишають голос телефона.",
+  "Your phone’s voice keeps speaking.": "Далі говорить голос телефона.",
+  "Lines are made during the rest, so you do not hear a delay. Where it has no voice for your language, your phone’s voice speaks.": "Фрази готуються під час відпочинку, тож затримки не чути. Де немає голосу для твоєї мови, говорить голос телефона.",
+  "Made on your phone. Nothing leaves it. It uses a bit more battery than your phone’s voices.": "Створюється на твоєму телефоні. Нічого не залишає його. Споживає трохи більше заряду, ніж голоси телефона.",
 }

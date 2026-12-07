@@ -6258,4 +6258,12 @@ export default {
   "Play: {0}, {1}": "Воспроизвести: {0}, {1}",
   "Get more voices": "Загрузить ещё голоса",
   "Opens your phone’s speech settings.": "Открывает настройки речи на телефоне.",
+  "The Natural voice to download, and how to get your phone’s best voices for free.": "Голос Natural для загрузки и как бесплатно получить лучшие голоса телефона.",
+  "Phone voices": "Голоса телефона",
+  "Get more voices": "Загрузить ещё голоса",
+  "Opens your phone’s speech settings.": "Открывает настройки речи на телефоне.",
+  "Natural voice speaks English for now. Other languages keep your phone’s voice.": "Естественный голос пока говорит только по-английски. Остальные языки используют голос телефона.",
+  "Your phone’s voice keeps speaking.": "Продолжает говорить голос телефона.",
+  "Lines are made during the rest, so you do not hear a delay. Where it has no voice for your language, your phone’s voice speaks.": "Фразы готовятся во время отдыха, поэтому задержки не слышно. Если для вашего языка нет голоса, говорит голос телефона.",
+  "Made on your phone. Nothing leaves it. It uses a bit more battery than your phone’s voices.": "Создаётся на вашем телефоне. Ничего с него не отправляется. Тратит чуть больше заряда, чем голоса телефона.",
 }

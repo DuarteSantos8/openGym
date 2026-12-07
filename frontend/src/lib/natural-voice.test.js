@@ -68,12 +68,14 @@ describe('the native side', () => {
     await nv.refreshNatural()
     expect(nv.naturalState()).toMatchObject({ available: true, state: 'ready', bytes: 5, total: 123, error: null })
   })
-  it('web and Android have no plugin: not available, nothing throws', async () => {
+  it('web has no plugin and Android registers NaturalVoice when on mobile', async () => {
     mocks.MOBILE = false
     expect(await nv.refreshNatural()).toMatchObject({ available: false, state: 'none' })
     expect(await nv.downloadNatural()).toBe('unavailable')
-    nv._resetNatural(); mocks.MOBILE = true; mocks.platform = 'android'
+    nv._resetNatural(); mocks.MOBILE = true; mocks.platform = 'web'
     expect(await nv.refreshNatural()).toMatchObject({ available: false })
+    nv._resetNatural(); mocks.MOBILE = true; mocks.platform = 'android'
+    expect(await nv.refreshNatural()).toMatchObject({ available: true })
   })
   it('download shows progress, then ready', async () => {
     await nv.refreshNatural()

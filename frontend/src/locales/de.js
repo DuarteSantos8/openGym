@@ -6274,4 +6274,12 @@ export default {
   "Play: {0}, {1}": "Abspielen: {0}, {1}",
   "Get more voices": "Weitere Stimmen holen",
   "Opens your phone’s speech settings.": "Öffnet die Spracheinstellungen deines Telefons.",
+  "The Natural voice to download, and how to get your phone’s best voices for free.": "Die Natural-Stimme zum Herunterladen und wie du die besten Stimmen deines Telefons gratis bekommst.",
+  "Phone voices": "Telefonstimmen",
+  "Get more voices": "Weitere Stimmen holen",
+  "Opens your phone’s speech settings.": "Öffnet die Spracheinstellungen deines Telefons.",
+  "Natural voice speaks English for now. Other languages keep your phone’s voice.": "Die natürliche Stimme spricht vorerst Englisch. Andere Sprachen nutzen weiter die Stimme deines Telefons.",
+  "Your phone’s voice keeps speaking.": "Die Stimme deines Telefons spricht weiter.",
+  "Lines are made during the rest, so you do not hear a delay. Where it has no voice for your language, your phone’s voice speaks.": "Sätze werden in der Pause vorbereitet, sodass du keine Verzögerung hörst. Wo es keine Stimme für deine Sprache gibt, spricht die Stimme deines Telefons.",
+  "Made on your phone. Nothing leaves it. It uses a bit more battery than your phone’s voices.": "Wird auf deinem Telefon erzeugt. Nichts verlässt es. Verbraucht etwas mehr Akku als die Stimmen deines Telefons.",
 }

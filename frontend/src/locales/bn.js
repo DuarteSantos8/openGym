@@ -6333,4 +6333,12 @@ export default {
   "Play: {0}, {1}": "চালান: {0}, {1}",
   "Get more voices": "আরও কণ্ঠ নিন",
   "Opens your phone’s speech settings.": "আপনার ফোনের স্পিচ সেটিংস খোলে।",
+  "The Natural voice to download, and how to get your phone’s best voices for free.": "ডাউনলোড করার Natural কণ্ঠ, আর ফোনের সেরা কণ্ঠ বিনামূল্যে পাওয়ার উপায়।",
+  "Phone voices": "ফোনের কণ্ঠ",
+  "Get more voices": "আরও কণ্ঠ নিন",
+  "Opens your phone’s speech settings.": "আপনার ফোনের স্পিচ সেটিংস খোলে।",
+  "Natural voice speaks English for now. Other languages keep your phone’s voice.": "Natural কণ্ঠ এখন শুধু ইংরেজিতে বলে। অন্য ভাষায় ফোনের নিজের কণ্ঠই থাকবে।",
+  "Your phone’s voice keeps speaking.": "আপনার ফোনের কণ্ঠই বলতে থাকবে।",
+  "Lines are made during the rest, so you do not hear a delay. Where it has no voice for your language, your phone’s voice speaks.": "বিশ্রামের সময় কথাগুলো তৈরি হয়, তাই কোনো দেরি শোনা যায় না। আপনার ভাষার কণ্ঠ না থাকলে ফোনের কণ্ঠ বলবে।",
+  "Made on your phone. Nothing leaves it. It uses a bit more battery than your phone’s voices.": "আপনার ফোনেই তৈরি হয়। বাইরে কিছু যায় না। ফোনের সাধারণ কণ্ঠের চেয়ে একটু বেশি ব্যাটারি খরচ হয়।",
 }

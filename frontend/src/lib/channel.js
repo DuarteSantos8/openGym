@@ -64,7 +64,7 @@ export async function nativeScanner() {
 export async function initBuildCaps() {
   if (!MOBILE) { setIphoneBuild(false); return false }
   const channel = await getChannel()
-  setIphoneBuild(channel === 'appstore') // the iPhone app is the only 'appstore' build
+  setIphoneBuild(channel !== 'web')
   const offline = channel === 'offline'
   setOfflineBuild(offline)
   return offline

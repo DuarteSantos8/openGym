@@ -19,7 +19,7 @@ export const OFFLINE_OFF_MODULES = ['coach', 'integrations', 'community']
 // opennutrition: the sister-app link (lib/sister-nutrition.js, gm-hooks) talks to another server.
 export const OFFLINE_OFF_CARDS = ['hevy', 'strava', 'webdav', 'calendar', 'webhook', 'coach', 'mcp', 'opennutrition']
 
-// The modules only the iPhone app has so far (the Natural voice is iPhone only, until Android has it).
+// Modules only the phone apps have (Natural voice and voice quality tiers are on iPhone and Android, not web).
 export const IPHONE_ONLY_MODULES = ['voices']
 
 let offline = false
