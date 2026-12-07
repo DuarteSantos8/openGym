@@ -1170,8 +1170,18 @@ function wavePrescription(S, cfg, { policy, inc, unit, owned, assisted }) {
   const weeks = waveWeeksOf(cfg)
   const closing = (cfg?.wave?.deload ? weeks.length - 1 : weeks.length) - 1
   const base = Number(cfg.tm) > 0 ? Number(cfg.tm) : null
-  const stamped = [...all].reverse().find(waveStampOf)
-  const prev = stamped && (stamped.target.waveAt.base ?? null) === base ? stamped.target.waveAt : null
+  // The latest stamp of this wave: the one with the training max you typed. A routine that runs
+  // the same lift at another training max keeps its own wave instead of resetting this one.
+  const stamped = [...all].reverse().find(s => waveStampOf(s) && (s.target.waveAt.base ?? null) === base)
+  const prev = stamped ? stamped.target.waveAt : null
+  // Every set on the load grid, never under the bar (history.js barFloor); owned bells or a
+  // machine's stack land on the nearest weight there is.
+  const floor = owned ? 0 : barFloor(S, cfg.id)
+  const at = ideal => {
+    if (!owned) return Math.max(floor, inc, snapWeight(ideal, inc))
+    const near = ownedAround(ideal, owned, Math.max(...owned))
+    return near.length ? near.reduce((a, b) => (Math.abs(b - ideal) < Math.abs(a - ideal) ? b : a)) : owned[0]
+  }
   let week = 0
   let tm
   let kind = 'hold'
@@ -1184,7 +1194,10 @@ function wavePrescription(S, cfg, { policy, inc, unit, owned, assisted }) {
       const k = weeks[closing].reps.length - 1
       const decide = [...all].reverse().find(s => waveStampOf(s)?.week === closing && s.target.waveAt.tm === tm)
       const goal = decide && Array.isArray(decide.target.rowReps) ? decide.target.rowReps.at(-1) : null
+      // Its reps, at its load: a closing set taken lighter is not the wave done.
+      const load = at((tm * weeks[closing].pct.at(-1)) / 100)
       const made = decide && goal > 0 && Array.isArray(decide.reps) && decide.reps.length > k && decide.reps.at(-1) >= goal
+        && decide.weight >= load - 0.05
       if (made) {
         tm = roundToStep(tm + inc, inc)
         kind = 'up'
@@ -1201,11 +1214,6 @@ function wavePrescription(S, cfg, { policy, inc, unit, owned, assisted }) {
     tm = Math.max(inc, snapWeight(max * WAVE_TM_FACTOR, inc))
   }
   const { pct, reps } = weeks[week]
-  const at = ideal => {
-    if (!owned) return Math.max(inc, snapWeight(ideal, inc))
-    const near = ownedAround(ideal, owned, Math.max(...owned))
-    return near.length ? near.reduce((a, b) => (Math.abs(b - ideal) < Math.abs(a - ideal) ? b : a)) : owned[0]
-  }
   const rowWeights = pct.map(p => at((tm * p) / 100))
   const rowReps = reps.map(r => (isPerSide(cfg) ? r * 2 : r))
   if (!why) {

@@ -5,6 +5,7 @@ import { entryAs } from './dumbbells.js'
 import { isWarmupRow } from './workout-model.js'
 import { EXDB, isAssisted } from './exercises.js'
 import { mapTargetWeights } from './units.js'
+import { barFloor } from './history.js'
 
 // The wave (O12, issues #70 and #153): sets at percentages of a training max, the weeks in turn,
 // the training max one step up per wave when the closing week's last set makes its reps.
@@ -125,6 +126,36 @@ describe('the wave, session by session', () => {
     const each = entryAs(entry, 'each')
     expect(each.target.waveAt).toEqual({ week: 1, tm: 20, base: 40 })
     expect(each.sets[0].w).toBe(17)
+  })
+
+  it('a closing set taken lighter does not raise the training max, whatever its reps', () => {
+    const r = rig(cfg())
+    r.train(); r.train(); r.train()
+    const closing = r.st.workouts[2].entries[0].sets.filter(s => !isWarmupRow(s)).at(-1)
+    closing.w = 20
+    const next = r.train()
+    expect(next.target.waveAt).toEqual({ week: 0, tm: 100, base: 100 })
+    expect(next.plan.kind).toBe('hold')
+  })
+
+  it('never prescribes a set under the bar', () => {
+    const BENCH = '0025' // barbell bench press
+    const S = { unit: 'kg', workouts: [], routines: [] }
+    expect(barFloor(S, BENCH)).toBe(20)
+    const out = nextPrescription(S, cfg({ id: BENCH, tm: 30, wave: { weeks: [{ pct: [40, 50, 60, 80], reps: [5, 5, 5, 5] }] } }), null)
+    expect(out.rowWeights).toEqual([20, 20, 20, 25])
+  })
+
+  it('two routines running the lift at different training maxes keep their own waves', () => {
+    const stamp = (d, tm, week) => ({ d, entries: [{ id: LIFT, target: { sets: 3, reps: 5, rowReps: [5, 5, 5], waveAt: { week, tm, base: tm } }, sets: [5, 5, 5].map(r => ({ w: tm * 0.8, r, done: true })) }] })
+    const S = { unit: 'kg', routines: [], workouts: [stamp('2026-03-02', 100, 0), stamp('2026-03-05', 80, 0)] }
+    expect(nextPrescription(S, cfg({ tm: 100 }), null).waveAt).toEqual({ week: 1, tm: 100, base: 100 })
+    expect(nextPrescription(S, cfg({ tm: 80 }), null).waveAt).toEqual({ week: 1, tm: 80, base: 80 })
+  })
+
+  it('a rest-pause or drop-set plan leaves the wave\'s sets as they are', () => {
+    const e = rig(cfg({ intensifier: { type: 'restpause', totalReps: 8, restSec: 15 } })).train()
+    expect(shape(e)).toEqual([[65, 5], [75, 5], [85, 5]])
   })
 
   it('a training max you change starts the wave again from it', () => {

@@ -161,7 +161,9 @@ function planEntry(stored, cfg, routine, { noProg = false, day } = {}) {
   const snap = plan.layoff && typeof grid === 'function' ? grid : null
   const built = applyPrescription(buildSets(st, warmCarry || block ? { ...rowCfg, warmupSets: 0 } : rowCfg, buildOpts), plan, ramp, floor, isAssisted(cfg))
   const rows = backoffStep ? applyBackoff(built, backoffStep, floor, snap) : built
-  const shaped = applyIntensifierPlan(rows, cfg, grid)
+  // A wave's sets are its own (progression.js wavePrescription): a rest-pause or drop-set plan
+  // would reshape them, and its closing set decides the next training max.
+  const shaped = plan.waveAt && !slot ? rows : applyIntensifierPlan(rows, cfg, grid)
   const sets = warmCarry ? withCarriedWarmups(shaped, warmCarry, modeOf(cfg), cfg, ramp, barFloor(st, cfg.id))
     : block ? withWarmupBlock(st, cfg, shaped, { grid: dropGrid(st, cfg), floor: barFloor(st, cfg.id), unit: st.unit })
       : shaped

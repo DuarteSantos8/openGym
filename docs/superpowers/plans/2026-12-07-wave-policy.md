@@ -27,6 +27,8 @@
 - The sets of a session are the week's sets (planEntry builds that many rows, as the deload week does).
 - `withRpeCap` leaves `wave` alone (percentages decide); `withLayoff` caps every row at the layoff weight.
 - Assisted machines: not offered (`LOADED_ONLY`) and the branch returns null.
+- The wave owns its sets: back-off, intensifiers (rest-pause, drop sets) and the weight-edit cascade are off under it. Every set is at least the bar (or the nearest owned weight).
+- The stamp is matched on `base`, so routines holding the lift at different training maxes run their own waves. The closing set raises the TM only when it made its reps at the prescribed load or more.
 
 ## Review Focus
 
@@ -42,7 +44,7 @@
 
 **Files:** Modify `frontend/src/lib/progression.js`, `frontend/src/lib/session-start.js`. Test: `frontend/src/lib/progression.wave.test.js`.
 
-**Produces:** `WAVE_WEEKS`, `WAVE_DELOAD`, `waveWeeksOf(cfg) -> [{ pct:number[], reps:number[] }]`, prescription `{ policy:'wave', kind, wave:{week,tm,base}, weight, rowWeights, rowReps, sets, why }`.
+**Produces:** `WAVE_WEEKS`, `WAVE_DELOAD`, `waveWeeksOf(cfg) -> [{ pct:number[], reps:number[] }]`, prescription `{ policy:'wave', kind, waveAt:{week,tm,base}, weight, rowWeights, rowReps, sets, why }`.
 
 - [ ] Tests: first session without history is `first`; `cfg.tm: 100` week 1 gives `rowWeights [65,75,85]`, `rowReps [5,5,5]`; stamped week 1 gives week 2; week 3 hit wraps to week 1 at tm+inc `up`; miss holds; deload week inserted; changed `cfg.tm` restarts; no `cfg.tm` derives 90% of estimated max; applyPrescription writes per-row weights; readSession grades `rowReps`; withRpeCap leaves it; layoff caps rows.
 - [ ] Implement, run `npx vitest run src/lib/progression.wave.test.js`, then the whole suite.
