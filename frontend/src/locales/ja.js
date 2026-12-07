@@ -6006,4 +6006,5 @@ export default {
   "{0} steps": "{0}歩",
   "{0} climbed": "{0}上昇",
   "Switch to {0}": "{0}に切り替え",
+  "Top steps per minute per workout": "トレーニングごとの最高歩数/分",
 }

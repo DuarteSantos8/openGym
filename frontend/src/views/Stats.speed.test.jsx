@@ -26,9 +26,8 @@ const session = (d, speeds) => ({
 let root, host
 afterEach(() => { act(() => root.unmount()); host.remove(); mocks.charts = [] })
 
-function mount(settings) {
-  mocks.S = { body: 'male', effort: 'none', targetW: null, bodyweight: [], routines: [], exWeights: {}, ...settings,
-    workouts: [session('2026-09-01', [8, 9.66]), session('2026-09-08', [16.09])] }
+function mount(settings, workouts = [session('2026-09-01', [8, 9.66]), session('2026-09-08', [16.09])]) {
+  mocks.S = { body: 'male', effort: 'none', targetW: null, bodyweight: [], routines: [], exWeights: {}, ...settings, workouts }
   host = document.createElement('div')
   document.body.appendChild(host)
   root = createRoot(host)
@@ -44,6 +43,16 @@ describe('Stats — cardio speed', () => {
     expect(chart.points.map(p => p.y)).toEqual([6, 10])
     expect(host.textContent).toContain('10 mph')
     expect(host.textContent).toContain('20 min @ 10 mph')
+  })
+
+  it('a stair climber in steps per minute says so under its chart', () => {
+    const STEPMILL = '2311'
+    const stairs = (d, spm) => ({ ...session(d, []), entries: [{ id: STEPMILL, target: { id: STEPMILL, sets: 1, min: 20 }, sets: [{ min: 20, spm, done: true }] }] })
+    const chart = mount({ unit: 'kg' }, [stairs('2026-09-01', 70), stairs('2026-09-08', 80)])
+    expect(chart.unit).toBe('Steps/min')
+    expect(chart.points.map(p => p.y)).toEqual([70, 80])
+    expect(host.textContent).toContain('Top steps per minute per workout')
+    expect(host.textContent).not.toContain('Top speed per workout')
   })
 
   it('keeps km/h for a kg profile', () => {

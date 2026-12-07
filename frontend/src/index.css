@@ -1775,7 +1775,7 @@ button.whdr-gym{color:var(--acc-ink);cursor:pointer}
 .sethead .hd-swap,.focus-set .hd-swap{all:unset;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:3px;
   min-height:24px;padding:0 4px;border-radius:6px;color:inherit;font:inherit;text-decoration:underline dotted;text-underline-offset:3px}
 .sethead .hd-swap svg,.focus-set .hd-swap svg{font-size:.85em;opacity:.7}
-.sethead .hd-swap:focus-visible,.focus-set .hd-swap:focus-visible{outline:2px solid var(--acc);outline-offset:1px}
+.sethead .hd-swap:focus-visible,.focus-set .hd-swap:focus-visible{outline:2px solid var(--acc-ink);outline-offset:1px}
 .sethead .eff-sp{text-align:center}
 .sethead .ck-sp{width:30px;flex:none}
 .setrow{display:flex;align-items:center;gap:8px;padding:6px 0;position:relative}

@@ -6078,4 +6078,5 @@ export default {
   "{0} steps": { one: "{0} шаг", few: "{0} шага", many: "{0} шагов", other: "{0} шага" },
   "{0} climbed": "подъём {0}",
   "Switch to {0}": "Переключить на: {0}",
+  "Top steps per minute per workout": "Максимум шагов в минуту за тренировку",
 }

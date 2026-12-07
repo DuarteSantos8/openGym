@@ -6153,4 +6153,5 @@ export default {
   "{0} steps": "{0} ধাপ",
   "{0} climbed": "{0} আরোহণ",
   "Switch to {0}": "{0}-এ বদলাও",
+  "Top steps per minute per workout": "প্রতি ওয়ার্কআউটে সর্বোচ্চ ধাপ/মিনিট",
 }

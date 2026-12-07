@@ -6129,4 +6129,5 @@ export default {
   "{0} steps": "{0} خطوات",
   "{0} climbed": "صعود {0}",
   "Switch to {0}": "التبديل إلى {0}",
+  "Top steps per minute per workout": "أعلى خطوات في الدقيقة لكل تمرين",
 }

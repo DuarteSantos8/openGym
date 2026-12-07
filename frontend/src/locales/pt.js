@@ -6074,4 +6074,5 @@ export default {
   "{0} steps": "{0} passos",
   "{0} climbed": "{0} de subida",
   "Switch to {0}": "Mudar para {0}",
+  "Top steps per minute per workout": "Máximo de passos por minuto por treino",
 }

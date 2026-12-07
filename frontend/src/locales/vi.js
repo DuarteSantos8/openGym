@@ -6040,4 +6040,5 @@ export default {
   "{0} steps": "{0} bước",
   "{0} climbed": "leo {0}",
   "Switch to {0}": "Chuyển sang {0}",
+  "Top steps per minute per workout": "Số bước mỗi phút cao nhất mỗi buổi tập",
 };

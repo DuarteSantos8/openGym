@@ -6070,4 +6070,5 @@ export default {
   "{0} steps": { one: "{0} žingsnis", few: "{0} žingsniai", many: "{0} žingsnio", other: "{0} žingsnių" },
   "{0} climbed": "įkopta {0}",
   "Switch to {0}": "Perjungti į: {0}",
+  "Top steps per minute per workout": "Daugiausia žingsnių per minutę per treniruotę",
 }

@@ -6074,4 +6074,5 @@ export default {
   "{0} steps": "{0} 步",
   "{0} climbed": "爬升 {0}",
   "Switch to {0}": "切换为{0}",
+  "Top steps per minute per workout": "每次训练最高每分钟步数",
 }

@@ -13,6 +13,7 @@ import { workoutRows, workoutsCSV, WORKOUT_COLUMNS } from './export-csv.js'
 import { parseWorkoutCSV } from './import-csv.js'
 import { setTrend } from './set-trend.js'
 import { bestSetFor } from './exercise-history.js'
+import { setValues } from './live-tiles.js'
 
 const STEPMILL = '2311'       // walking on stepmill
 const STEPMILL_F = '2490'     // the same, drawn on a female figure
@@ -126,6 +127,14 @@ describe('reading a stairs set back', () => {
     const at = (d, sets) => ({ id: d, d, start: 0, end: 1, entries: [{ id: STEPMILL, sets }] })
     const S = { workouts: [at('2026-11-01', [{ min: 20, speed: 100, done: true }]), at('2026-12-01', [{ min: 20, spm: 70, done: true }])] }
     expect(bestSetFor(S, STEPMILL, 'cardio').set).toMatchObject({ spm: 70 })
+    // A history of only speeds still keeps its fastest.
+    const old = { workouts: [at('2026-10-01', [{ min: 20, speed: 5, done: true }, { min: 20, speed: 7, done: true }])] }
+    expect(bestSetFor(old, STEPMILL, 'cardio').set).toMatchObject({ speed: 7 })
+  })
+  it('the live tile shows a stairs row\'s steps per minute, an old row its speed', () => {
+    const A = { entries: [{ id: STEPMILL, target: { min: 20 }, sets: [{ min: 20, spm: 70, speed: 3, done: false }, { min: 20, speed: 8, done: true }] }] }
+    expect(setValues({ unit: 'kg' }, A, 0, 0, ['speed']).speed).toBe('70 steps/min')
+    expect(setValues({ unit: 'kg' }, A, 0, 1, ['speed']).speed).toBe('8 km/h')
   })
   it('the routine line: minutes and the planned pace, never an old plan\'s speed', () => {
     expect(exLine({ id: STEPMILL, sets: 1, min: 20, spm: 70 }, 'kg')).toBe('1 × 20 min @ 70 steps/min')

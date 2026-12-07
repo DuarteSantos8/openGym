@@ -6040,4 +6040,5 @@ export default {
   "{0} steps": { one: "{0} krok", few: "{0} kroky", many: "{0} kroku", other: "{0} kroků" },
   "{0} climbed": "nastoupáno {0}",
   "Switch to {0}": "Přepnout na: {0}",
+  "Top steps per minute per workout": "Nejvíc kroků za minutu v tréninku",
 }

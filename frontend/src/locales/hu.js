@@ -6077,4 +6077,5 @@ export default {
   "{0} steps": "{0} lépés",
   "{0} climbed": "{0} emelkedés",
   "Switch to {0}": "Váltás erre: {0}",
+  "Top steps per minute per workout": "Legtöbb lépés percenként edzésenként",
 }

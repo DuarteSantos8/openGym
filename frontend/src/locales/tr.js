@@ -6074,4 +6074,5 @@ export default {
   "{0} steps": "{0} adım",
   "{0} climbed": "{0} tırmanış",
   "Switch to {0}": "Şuna geç: {0}",
+  "Top steps per minute per workout": "Antrenman başına en yüksek adım/dk",
 }

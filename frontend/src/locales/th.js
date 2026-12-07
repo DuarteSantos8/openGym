@@ -6085,4 +6085,5 @@ export default {
   "{0} steps": "{0} ก้าว",
   "{0} climbed": "ขึ้น {0}",
   "Switch to {0}": "สลับเป็น {0}",
+  "Top steps per minute per workout": "ก้าวต่อนาทีสูงสุดต่อครั้ง",
 }

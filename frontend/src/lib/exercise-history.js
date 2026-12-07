@@ -110,18 +110,19 @@ export function exerciseHistory(S, exId, { limit = HISTORY_SESSIONS } = {}) {
  * Returns { d, set, target } or null.
  */
 export function bestSetFor(S, exId, mode = modeOf({ id: exId }), as) {
-  // Cardio: the minutes, then the pace. A stair climber's pace is its steps per minute only
-  // (lib/stairs.ts): a stepmill set logged with a speed before has no pace to set against it, so
-  // km/h and steps per minute are never compared as one number.
+  // Cardio: the minutes, then the pace. A stair climber's pace is its steps per minute, then its
+  // speed (lib/stairs.ts): km/h and steps per minute are never compared as one number, a set in
+  // steps per minute beats one logged with a speed before, and a history of only speeds still
+  // keeps its fastest.
   const stairs = mode === 'cardio' && stairsFits(exerciseOf(exId))
-  const keys = s => mode === 'cardio' ? [Number(s.min) || 0, (stairs ? Number(s.spm) : Number(s.speed)) || 0]
+  const keys = s => mode === 'cardio' ? (stairs ? [Number(s.min) || 0, Number(s.spm) || 0, Number(s.speed) || 0] : [Number(s.min) || 0, Number(s.speed) || 0])
     : mode === 'time' ? [Number(s.sec) || 0, Number(s.w) || 0]
       : mode === 'distance' ? [Number(s.w) || 0, Number(s.m) || 0]
       : [Number(s.w) || 0, Number(s.r) || 0]
   const better = (a, b) => {
-    const [a1, a2] = keys(a), [b1, b2] = keys(b)
+    const [a1, a2, a3 = 0] = keys(a), [b1, b2, b3 = 0] = keys(b)
     if (a1 !== b1) return mode === 'reps' ? beatsWeight(exId, a1, b1) : a1 > b1
-    return a2 > b2
+    return a2 !== b2 ? a2 > b2 : a3 > b3
   }
   // One pass over the history as it is stored, with no copy and no sort: this runs on every
   // render of every exercise card while the line shows the best set, and every stepper tap

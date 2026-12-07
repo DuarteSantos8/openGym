@@ -6074,4 +6074,5 @@ export default {
   "{0} steps": "{0}걸음",
   "{0} climbed": "{0} 오름",
   "Switch to {0}": "{0}(으)로 전환",
+  "Top steps per minute per workout": "운동별 최고 분당 걸음 수",
 }

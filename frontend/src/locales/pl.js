@@ -6074,4 +6074,5 @@ export default {
   "{0} steps": { one: "{0} krok", few: "{0} kroki", many: "{0} kroków", other: "{0} kroku" },
   "{0} climbed": "{0} przewyższenia",
   "Switch to {0}": "Przełącz na: {0}",
+  "Top steps per minute per workout": "Najwięcej kroków na minutę na trening",
 }

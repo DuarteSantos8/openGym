@@ -6014,4 +6014,5 @@ export default {
   "{0} steps": "{0} skridt",
   "{0} climbed": "{0} stigning",
   "Switch to {0}": "Skift til {0}",
+  "Top steps per minute per workout": "Flest skridt pr. minut pr. pas",
 }

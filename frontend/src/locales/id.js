@@ -6039,4 +6039,5 @@ export default {
   "{0} steps": "{0} langkah",
   "{0} climbed": "naik {0}",
   "Switch to {0}": "Ganti ke {0}",
+  "Top steps per minute per workout": "Langkah per menit tertinggi per latihan",
 };

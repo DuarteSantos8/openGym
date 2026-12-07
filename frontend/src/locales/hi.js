@@ -6074,4 +6074,5 @@ export default {
   "{0} steps": "{0} कदम",
   "{0} climbed": "{0} चढ़ाई",
   "Switch to {0}": "{0} पर बदलें",
+  "Top steps per minute per workout": "हर वर्कआउट के अधिकतम कदम प्रति मिनट",
 }

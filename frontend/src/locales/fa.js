@@ -6040,4 +6040,5 @@ export default {
   "{0} steps": "{0} گام",
   "{0} climbed": "{0} صعود",
   "Switch to {0}": "تغییر به {0}",
+  "Top steps per minute per workout": "حداکثر گام در دقیقه در هر تمرین",
 }
