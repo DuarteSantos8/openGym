@@ -135,7 +135,7 @@ export function workoutRows(S, { from = null, to = null } = {}) {
           for (const d of dropsOf(x)) push([no, 'drop', side, n(d.w || 0), unit, n(d.r || 0), '', '', '', '', '', ''])
         }
         if (isSideSet(s)) { one(s.sides.L, 'L'); one(s.sides.R, 'R') }
-        else one(s, '')
+        else one(s, s.side === 'L' || s.side === 'R' ? s.side : '')
       }
     }
   }
