@@ -6077,11 +6077,12 @@ export default {
   "Drag the bar to how tired it feels right now.": "ลากแถบไปที่ระดับความล้าของกล้ามเนื้อตอนนี้",
   "How tired it feels": "ล้าแค่ไหน",
   "Or tap how it feels": "หรือแตะว่ารู้สึกอย่างไร",
-  "Ready again after a hard session": "พร้อมอีกครั้งหลังเซสชันหนัก",
   "What the app uses": "สิ่งที่แอปใช้",
   "Your average: {0}": "ค่าเฉลี่ยของคุณ: {0}",
   "The app's estimate: {0}": "ค่าประมาณของแอป: {0}",
   "Use the default": "ใช้ค่าเริ่มต้น",
   "Train it first: with no recent sets there is nothing to learn from.": "ฝึกก่อน: ถ้าไม่มีเซ็ตล่าสุดก็ไม่มีอะไรให้เรียนรู้",
   "yours": "ของคุณ",
+  "Keep changes?": "เก็บการเปลี่ยนแปลงไว้ไหม",
+  "Keep": "เก็บไว้",
 }

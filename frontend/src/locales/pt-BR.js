@@ -4474,13 +4474,14 @@ export const PT_BR_OVERRIDES = {
   "Drag the bar to how tired it feels right now.": "Arraste a barra até o quanto cansado ele está agora.",
   "How tired it feels": "O quanto está cansado",
   "Or tap how it feels": "Ou toque em como ele está",
-  "Ready again after a hard session": "Pronto de novo após um treino pesado",
   "What the app uses": "O que o app usa",
   "Your average: {0}": "Sua média: {0}",
   "The app's estimate: {0}": "Estimativa do app: {0}",
   "Use the default": "Usar o padrão",
   "Train it first: with no recent sets there is nothing to learn from.": "Treine primeiro: sem séries recentes não há nada para aprender.",
   "yours": "seu",
+  "Keep changes?": "Manter as alterações?",
+  "Keep": "Manter",
 }
 
 export default { ...pt, ...PT_BR_OVERRIDES }

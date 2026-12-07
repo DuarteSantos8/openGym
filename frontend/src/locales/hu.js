@@ -6069,11 +6069,12 @@ export default {
   "Drag the bar to how tired it feels right now.": "Húzd a sávot oda, amilyen fáradt most az izom.",
   "How tired it feels": "Mennyire fáradt",
   "Or tap how it feels": "Vagy koppints arra, hogyan érzi magát",
-  "Ready again after a hard session": "Újra kész egy kemény edzés után",
   "What the app uses": "Mit használ az app",
   "Your average: {0}": "Az átlagod: {0}",
   "The app's estimate: {0}": "Az app becslése: {0}",
   "Use the default": "Alapértelmezett használata",
   "Train it first: with no recent sets there is nothing to learn from.": "Edzd meg előbb: friss sorozatok nélkül nincs miből tanulni.",
   "yours": "a tiéd",
+  "Keep changes?": "Megtartod a módosításokat?",
+  "Keep": "Megtartom",
 }

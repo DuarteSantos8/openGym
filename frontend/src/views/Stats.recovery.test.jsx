@@ -56,6 +56,10 @@ vi.mock('../sheets.jsx', () => ({
   bwSheet: () => {}, goalSheet: () => {}, calendarSheet: () => {}, workoutDetailSheet: () => {},
   exerciseHistorySheet: mocks.exerciseHistorySheet,
   WorkoutRow: () => React.createElement('div'), bwDeltaColor: () => 'inherit', weighInsSheet: () => {},
+  // The app's confirm dialog, reduced to its two buttons.
+  confirmSheet: o => useUI.getState().openSheet(close => React.createElement('div', { 'data-confirm': o.title },
+    React.createElement('button', { 'data-keep': true, onClick: () => { close(); o.onConfirm?.() } }, o.confirmText),
+    React.createElement('button', { 'data-discard': true, onClick: () => { close(); o.onCancel?.() } }, o.cancelText)), { kind: 'center' }),
 }))
 vi.mock('../components/LineChart.jsx', () => ({ default: props => {
   mocks.charts.push(props)
@@ -690,26 +694,27 @@ describe('personal muscle recovery sheet', () => {
     await act(async () => { slider().dispatchEvent(new dom.KeyboardEvent('keydown', { key: name, bubbles: true })) })
   }
   const done = () => click(buttonWithText(sheet(), 'Done'))
+  const backdrop = () => click(document.querySelector('.mback'))
+  const confirm = () => document.querySelector('[data-confirm]')
 
   beforeEach(() => { delete mocks.S.recoveryFeel })
 
-  it('writes one entry for a drag by keys, and the bar lands on the dropped value', async () => {
+  it('keeps a key drag as a draft until Done, then stores one entry the bar landed on', async () => {
     await mountStats()
     await openChest()
     const start = Number(slider().getAttribute('aria-valuenow'))
     await key('ArrowLeft')
-    expect(entries()).toHaveLength(1)
-    expect(entries()[0]).toMatchObject({ m: 'chest', kind: 'feel', pct: start - 5 })
     expect(Math.abs(Number(slider().getAttribute('aria-valuenow')) - (start - 5))).toBeLessThanOrEqual(1)
-    // More changes in the same visit overwrite that entry.
     await key('ArrowLeft')
     await key('ArrowLeft')
+    expect(mocks.S.recoveryFeel).toBeUndefined()
+    await done()
+    expect(sheet()).toBeNull()
     expect(entries()).toHaveLength(1)
-    expect(entries()[0].pct).toBe(start - 15)
-    expect(Math.abs(Number(slider().getAttribute('aria-valuenow')) - (start - 15))).toBeLessThanOrEqual(1)
+    expect(entries()[0]).toMatchObject({ m: 'chest', kind: 'feel', pct: start - 15 })
   })
 
-  it('writes one entry for a pointer drag, on release', async () => {
+  it('stores a pointer drag on Done, not on release', async () => {
     await mountStats()
     await openChest()
     const wrap = sheet().querySelector('.fbarwrap')
@@ -718,47 +723,84 @@ describe('personal muscle recovery sheet', () => {
     await fire('pointerdown', 150)
     await fire('pointermove', 60)
     expect(slider().getAttribute('aria-valuenow')).toBe('30')
-    expect(entries()).toHaveLength(0)
     await fire('pointerup', 40)
+    expect(slider().getAttribute('aria-valuenow')).toBe('30')
+    expect(mocks.S.recoveryFeel).toBeUndefined()
+    await done()
     expect(entries()).toHaveLength(1)
     expect(entries()[0]).toMatchObject({ kind: 'feel', pct: 30 })
-    expect(slider().getAttribute('aria-valuenow')).toBe('30')
   })
 
-  it('a word tap stores one entry, and a later tap or drag in the visit replaces it', async () => {
+  it('a word tap is a draft; the last answer of the visit is the one entry', async () => {
     await mountStats()
     await openChest()
     const chip = w => sheet().querySelector(`[data-feel="${w}"]`)
     await click(chip('recovering'))
-    expect(entries()).toHaveLength(1)
-    expect(entries()[0]).toMatchObject({ kind: 'feel', felt: 'recovering' })
     await click(chip('ready'))
     await click(chip('ready'))
+    expect(mocks.S.recoveryFeel).toBeUndefined()
+    await key('ArrowRight')
     await click(chip('ready'))
+    await done()
     expect(entries()).toHaveLength(1)
     expect(entries()[0].felt).toBe('ready')
-    await key('ArrowRight')
-    expect(entries()).toHaveLength(1)
-    expect(entries()[0].pct).toBeGreaterThan(0)
-    expect(entries()[0].felt).toBeUndefined()
   })
 
-  it('opening and closing without a change stores nothing; a second visit adds a second entry', async () => {
+  it('has no list of entries, only the average and the estimate', async () => {
     await mountStats()
     await openChest()
-    await done()
-    expect(mocks.S.recoveryFeel).toBeUndefined()
-    await click(muscleCard().querySelector('[data-muscle="chest"]'))
     await key('ArrowLeft')
     await done()
     await click(muscleCard().querySelector('[data-muscle="chest"]'))
-    await key('ArrowLeft')
-    expect(entries()).toHaveLength(2)
+    expect(sheet().querySelector('[data-rec-entries]')).toBeNull()
+    expect(sheet().textContent).not.toContain('Ready again after a hard session')
     expect(sheet().querySelector('[data-rec-avg]').textContent).toMatch(/^Your average: /)
-    expect(sheet().querySelectorAll('[data-rec-entries] .mchip')).toHaveLength(2)
+    expect(sheet().querySelector('[data-rec-default]').textContent).toMatch(/^The app's estimate: /)
   })
 
-  it('marks the muscle as yours in Ready again, and Use the default clears it', async () => {
+  it('closes silently from the backdrop when nothing changed', async () => {
+    await mountStats()
+    await openChest()
+    await backdrop()
+    expect(confirm()).toBeNull()
+    expect(sheet()).toBeNull()
+    expect(mocks.S.recoveryFeel).toBeUndefined()
+  })
+
+  it('drag, backdrop, Discard stores nothing', async () => {
+    await mountStats()
+    await openChest()
+    await key('ArrowLeft')
+    await backdrop()
+    expect(confirm().dataset.confirm).toBe('Keep changes?')
+    expect(sheet()).toBeTruthy()
+    await click(confirm().querySelector('[data-discard]'))
+    expect(sheet()).toBeNull()
+    expect(mocks.S.recoveryFeel).toBeUndefined()
+  })
+
+  it('drag, backdrop, Keep stores one entry', async () => {
+    await mountStats()
+    await openChest()
+    await key('ArrowLeft')
+    await backdrop()
+    await click(confirm().querySelector('[data-keep]'))
+    expect(sheet()).toBeNull()
+    expect(entries()).toHaveLength(1)
+  })
+
+  it('a second visit adds a second entry', async () => {
+    await mountStats()
+    await openChest()
+    await key('ArrowLeft')
+    await done()
+    await click(muscleCard().querySelector('[data-muscle="chest"]'))
+    await key('ArrowLeft')
+    await done()
+    expect(entries()).toHaveLength(2)
+  })
+
+  it('marks the muscle as yours, and Use the default is a draft that Done saves', async () => {
     await mountStats()
     await openChest()
     expect(buttonWithText(sheet(), 'Use the default')).toBeUndefined()
@@ -767,18 +809,27 @@ describe('personal muscle recovery sheet', () => {
     const row = () => muscleCard().querySelector('[data-eta="chest"]')
     expect(row().querySelector('[data-yours]').textContent).toBe('yours')
     expect(row().getAttribute('aria-label')).toMatch(/yours$/)
+    // Reset, then leave through the backdrop and Discard: still yours.
     await click(row())
     await click(buttonWithText(sheet(), 'Use the default'))
     expect(sheet().querySelector('[data-rec-avg]')).toBeNull()
-    expect(buttonWithText(sheet(), 'Use the default')).toBeUndefined()
-    expect(mocks.S.recoveryFeel['reset-chest']).toMatchObject({ m: 'chest' })
+    await backdrop()
+    await click(confirm().querySelector('[data-discard]'))
+    expect(Object.keys(mocks.S.recoveryFeel).some(k => k.startsWith('reset-'))).toBe(false)
+    expect(row().querySelector('[data-yours]')).toBeTruthy()
+    // Reset and Done: back to the default.
+    await click(row())
+    await click(buttonWithText(sheet(), 'Use the default'))
     await done()
+    expect(mocks.S.recoveryFeel['reset-chest']).toMatchObject({ m: 'chest' })
     expect(row().querySelector('[data-yours]')).toBeNull()
     // A new change after the reset counts on its own.
     await tick(1000)
     await click(row())
     await key('ArrowLeft')
-    expect(sheet().querySelectorAll('[data-rec-entries] .mchip')).toHaveLength(1)
+    expect(sheet().querySelector('[data-rec-avg]')).toBeTruthy()
+    await done()
+    expect(muscleCard().querySelector('[data-eta="chest"] [data-yours]')).toBeTruthy()
   })
 
   it('moves the map and the ready time with the personal entry', async () => {

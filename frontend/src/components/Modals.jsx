@@ -111,7 +111,7 @@ function Sheet({ sheet }) {
     // Where the pull was going decides, not where it was let go (lib/sheet-dismiss.js, #897).
     // A release that has not moved for a moment carries no speed.
     const vy = performance.now() - d.lastT > 80 ? 0 : d.vy
-    if (dismissesOnRelease({ delta: d.delta, vy, height: el.offsetHeight }) && !sheet.locked) { el.style.transform = 'translateY(110%)'; setTimeout(() => closeSheet(sheet.id), 180) }
+    if (dismissesOnRelease({ delta: d.delta, vy, height: el.offsetHeight }) && !sheet.locked && !sheet.guard?.()) { el.style.transform = 'translateY(110%)'; setTimeout(() => closeSheet(sheet.id), 180) }
     else el.style.transform = ''
     drag.current = idle()
   }
@@ -161,14 +161,14 @@ function Sheet({ sheet }) {
   if (sheet.kind === 'center') {
     return (
       <div>
-        <div className="mback" onClick={() => { if (!sheet.locked) close() }} />
+        <div className="mback" onClick={() => { if (!sheet.locked && !sheet.guard?.()) close() }} />
         <div className={'center' + (sheet.wide ? ' wide' : '')} ref={box} {...dialog}>{sheet.render(close)}</div>
       </div>
     )
   }
   return (
     <div>
-      <div className="mback" onClick={() => { if (!sheet.locked) close() }} />
+      <div className="mback" onClick={() => { if (!sheet.locked && !sheet.guard?.()) close() }} />
       <div className="sheet" ref={el => { ref.current = el; box.current = el }} {...dialog} onTouchStart={onTouchStart} onTouchEnd={onTouchEnd}
         onMouseDown={onMouseDown} onMouseMove={onMouseMove} onMouseUp={onMouseUp} onMouseLeave={onMouseUp}>
         <div className="grab" />
@@ -233,7 +233,7 @@ export default function Modals() {
         }
       }
       const top = sheets[sheets.length - 1]
-      if (top && !top.locked) closeSheet(top.id)
+      if (top && !top.locked && !top.guard?.()) closeSheet(top.id)
     }
     window.addEventListener('popstate', onPop)
     return () => window.removeEventListener('popstate', onPop)
@@ -243,7 +243,7 @@ export default function Modals() {
   useEffect(() => {
     if (!sheets.length) return
     const onKey = e => {
-      if (e.key === 'Escape') { const top = useUI.getState().sheets[useUI.getState().sheets.length - 1]; if (top && !top.locked) useUI.getState().closeSheet(top.id) }
+      if (e.key === 'Escape') { const top = useUI.getState().sheets[useUI.getState().sheets.length - 1]; if (top && !top.locked && !top.guard?.()) useUI.getState().closeSheet(top.id) }
       // Tab stays inside the sheet on top (lib/focus-trap.js).
       if (e.key === 'Tab') {
         const boxes = document.querySelectorAll('#modal-root [role="dialog"]')

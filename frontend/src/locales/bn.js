@@ -6145,11 +6145,12 @@ export default {
   "Drag the bar to how tired it feels right now.": "এখন পেশিতে যতটা ক্লান্তি লাগছে, বারটি সেখানে টেনে আনুন।",
   "How tired it feels": "কতটা ক্লান্ত",
   "Or tap how it feels": "অথবা কেমন লাগছে তা ট্যাপ করুন",
-  "Ready again after a hard session": "কঠিন সেশনের পর আবার প্রস্তুত",
   "What the app uses": "অ্যাপ যা ব্যবহার করে",
   "Your average: {0}": "আপনার গড়: {0}",
   "The app's estimate: {0}": "অ্যাপের অনুমান: {0}",
   "Use the default": "ডিফল্ট ব্যবহার করুন",
   "Train it first: with no recent sets there is nothing to learn from.": "আগে এটি ট্রেনিং করুন: সাম্প্রতিক সেট না থাকলে শেখার কিছু নেই।",
   "yours": "আপনার",
+  "Keep changes?": "পরিবর্তনগুলো রাখবেন?",
+  "Keep": "রাখুন",
 }

@@ -6032,11 +6032,12 @@ export default {
   "Drag the bar to how tired it feels right now.": "Přetáhni pruh na to, jak unavený je sval právě teď.",
   "How tired it feels": "Jak moc je unavený",
   "Or tap how it feels": "Nebo klepni na to, jak se cítí",
-  "Ready again after a hard session": "Znovu připraven po těžkém tréninku",
   "What the app uses": "Co aplikace používá",
   "Your average: {0}": "Tvůj průměr: {0}",
   "The app's estimate: {0}": "Odhad aplikace: {0}",
   "Use the default": "Použít výchozí",
   "Train it first: with no recent sets there is nothing to learn from.": "Nejdřív ho procvič: bez nedávných sérií se není z čeho učit.",
   "yours": "tvůj",
+  "Keep changes?": "Ponechat změny?",
+  "Keep": "Ponechat",
 }

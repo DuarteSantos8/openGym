@@ -6066,11 +6066,12 @@ export default {
   "Drag the bar to how tired it feels right now.": "बार को खींचकर वहाँ ले जाएँ जितनी थकान अभी महसूस हो रही है।",
   "How tired it feels": "कितनी थकान है",
   "Or tap how it feels": "या छूकर बताएँ कि कैसा लग रहा है",
-  "Ready again after a hard session": "भारी सत्र के बाद फिर तैयार",
   "What the app uses": "ऐप क्या इस्तेमाल करता है",
   "Your average: {0}": "आपका औसत: {0}",
   "The app's estimate: {0}": "ऐप का अनुमान: {0}",
   "Use the default": "डिफ़ॉल्ट इस्तेमाल करें",
   "Train it first: with no recent sets there is nothing to learn from.": "पहले इसे ट्रेन करें: हाल के सेट के बिना सीखने को कुछ नहीं है।",
   "yours": "आपका",
+  "Keep changes?": "बदलाव रखें?",
+  "Keep": "रखें",
 }

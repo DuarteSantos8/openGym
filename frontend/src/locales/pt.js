@@ -6066,11 +6066,12 @@ export default {
   "Drag the bar to how tired it feels right now.": "Arrasta a barra até ao cansaço que o músculo sente agora.",
   "How tired it feels": "Quão cansado está",
   "Or tap how it feels": "Ou toca em como se sente",
-  "Ready again after a hard session": "Pronto de novo após um treino duro",
   "What the app uses": "O que a app usa",
   "Your average: {0}": "A tua média: {0}",
   "The app's estimate: {0}": "Estimativa da app: {0}",
   "Use the default": "Usar o predefinido",
   "Train it first: with no recent sets there is nothing to learn from.": "Treina-o primeiro: sem séries recentes não há nada a aprender.",
   "yours": "teu",
+  "Keep changes?": "Manter as alterações?",
+  "Keep": "Manter",
 }

@@ -6006,11 +6006,12 @@ export default {
   "Drag the bar to how tired it feels right now.": "Træk bjælken til, hvor træt musklen føles lige nu.",
   "How tired it feels": "Hvor træt den føles",
   "Or tap how it feels": "Eller tryk på, hvordan den føles",
-  "Ready again after a hard session": "Klar igen efter en hård træning",
   "What the app uses": "Hvad appen bruger",
   "Your average: {0}": "Dit gennemsnit: {0}",
   "The app's estimate: {0}": "Appens skøn: {0}",
   "Use the default": "Brug standarden",
   "Train it first: with no recent sets there is nothing to learn from.": "Træn den først: uden nylige sæt er der intet at lære af.",
   "yours": "din",
+  "Keep changes?": "Behold ændringerne?",
+  "Keep": "Behold",
 }

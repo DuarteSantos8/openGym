@@ -6062,11 +6062,12 @@ export default {
   "Drag the bar to how tired it feels right now.": "Nutempk juostą ten, kiek raumuo pavargęs dabar.",
   "How tired it feels": "Kiek pavargęs",
   "Or tap how it feels": "Arba palieskite, kaip jaučiasi",
-  "Ready again after a hard session": "Vėl pasiruošęs po sunkios treniruotės",
   "What the app uses": "Ką naudoja programa",
   "Your average: {0}": "Tavo vidurkis: {0}",
   "The app's estimate: {0}": "Programos įvertinimas: {0}",
   "Use the default": "Naudoti numatytąjį",
   "Train it first: with no recent sets there is nothing to learn from.": "Pirmiausia jį patreniruok: be naujų serijų nėra ko mokytis.",
   "yours": "tavo",
+  "Keep changes?": "Palikti pakeitimus?",
+  "Keep": "Palikti",
 }

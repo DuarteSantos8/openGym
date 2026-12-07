@@ -5998,11 +5998,12 @@ export default {
   "Drag the bar to how tired it feels right now.": "バーをドラッグして、今の疲れ具合に合わせてください。",
   "How tired it feels": "疲れ具合",
   "Or tap how it feels": "または今の感覚をタップ",
-  "Ready again after a hard session": "きつい日の後に回復するまで",
   "What the app uses": "アプリが使う値",
   "Your average: {0}": "あなたの平均: {0}",
   "The app's estimate: {0}": "アプリの推定: {0}",
   "Use the default": "標準に戻す",
   "Train it first: with no recent sets there is nothing to learn from.": "先にトレーニングしてください。最近のセットがないと学べることがありません。",
   "yours": "自分用",
+  "Keep changes?": "変更を保存しますか？",
+  "Keep": "保存",
 }

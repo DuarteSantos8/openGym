@@ -6032,11 +6032,12 @@ export default {
   "Drag the bar to how tired it feels right now.": "Kéo thanh đến mức cơ đang mệt ngay lúc này.",
   "How tired it feels": "Mệt đến mức nào",
   "Or tap how it feels": "Hoặc chạm vào cảm giác của bạn",
-  "Ready again after a hard session": "Sẵn sàng lại sau một buổi tập nặng",
   "What the app uses": "Ứng dụng đang dùng",
   "Your average: {0}": "Trung bình của bạn: {0}",
   "The app's estimate: {0}": "Ước tính của ứng dụng: {0}",
   "Use the default": "Dùng mặc định",
   "Train it first: with no recent sets there is nothing to learn from.": "Hãy tập nhóm cơ này trước: chưa có hiệp gần đây thì chưa có gì để học.",
   "yours": "của bạn",
+  "Keep changes?": "Giữ các thay đổi?",
+  "Keep": "Giữ",
 };

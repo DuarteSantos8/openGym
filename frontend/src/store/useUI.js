@@ -302,7 +302,7 @@ function endTone(enabled, kind, at = 0) {
 }
 
 export const useUI = create((set, get) => ({
-  sheets: [],          // { id, render:(close)=>JSX, kind:'sheet'|'center', locked, wide }
+  sheets: [],          // { id, render:(close)=>JSX, kind:'sheet'|'center', locked, wide, guard } (guard: () => true when it took the dismissal over)
   toastMsg: '',
   toastAction: null,   // { label, run, id } while the toast offers an action (Undo)
   swipeHint: null,     // { idx, i, id }: the set row showing the one-time swipe hint (Workout.jsx)
@@ -323,9 +323,9 @@ export const useUI = create((set, get) => ({
     set(s => ({ timerFlashId: s.timerFlashId + 1 }))
   },
 
-  openSheet(render, { kind = 'sheet', locked = false, wide = false } = {}) {
+  openSheet(render, { kind = 'sheet', locked = false, wide = false, guard } = {}) {
     const id = uid()
-    set(s => ({ sheets: [...s.sheets, { id, render, kind, locked, wide }] }))
+    set(s => ({ sheets: [...s.sheets, { id, render, kind, locked, wide, guard }] }))
     const close = () => get().closeSheet(id)
     return { id, close, lock: v => set(s => ({ sheets: s.sheets.map(x => x.id === id ? { ...x, locked: v } : x) })) }
   },

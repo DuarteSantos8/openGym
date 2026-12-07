@@ -6059,11 +6059,12 @@ export default {
   "Drag the bar to how tired it feels right now.": "拖曳進度條到肌肉現在的疲勞程度。",
   "How tired it feels": "疲勞程度",
   "Or tap how it feels": "或點一下你的感覺",
-  "Ready again after a hard session": "高強度訓練後再次恢復所需時間",
   "What the app uses": "App 使用的數值",
   "Your average: {0}": "你的平均值：{0}",
   "The app's estimate: {0}": "App 的估計：{0}",
   "Use the default": "使用預設值",
   "Train it first: with no recent sets there is nothing to learn from.": "請先訓練：沒有近期的組數，就沒有可學習的內容。",
   "yours": "你的",
+  "Keep changes?": "要保留變更嗎？",
+  "Keep": "保留",
 }

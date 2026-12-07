@@ -6031,11 +6031,12 @@ export default {
   "Drag the bar to how tired it feels right now.": "Geser bilah ke tingkat lelah otot saat ini.",
   "How tired it feels": "Seberapa lelah",
   "Or tap how it feels": "Atau ketuk bagaimana rasanya",
-  "Ready again after a hard session": "Siap lagi setelah sesi berat",
   "What the app uses": "Yang dipakai aplikasi",
   "Your average: {0}": "Rata-ratamu: {0}",
   "The app's estimate: {0}": "Perkiraan aplikasi: {0}",
   "Use the default": "Pakai bawaan",
   "Train it first: with no recent sets there is nothing to learn from.": "Latih dulu: tanpa set terbaru, tidak ada yang bisa dipelajari.",
   "yours": "milikmu",
+  "Keep changes?": "Simpan perubahan?",
+  "Keep": "Simpan",
 };

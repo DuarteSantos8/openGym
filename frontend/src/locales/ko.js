@@ -6066,11 +6066,12 @@ export default {
   "Drag the bar to how tired it feels right now.": "지금 느끼는 피로도만큼 막대를 끌어 주세요.",
   "How tired it feels": "피로도",
   "Or tap how it feels": "또는 느낌을 탭하세요",
-  "Ready again after a hard session": "힘든 운동 후 다시 준비되기까지",
   "What the app uses": "앱이 사용하는 값",
   "Your average: {0}": "내 평균: {0}",
   "The app's estimate: {0}": "앱의 추정: {0}",
   "Use the default": "기본값 사용",
   "Train it first: with no recent sets there is nothing to learn from.": "먼저 운동하세요. 최근 세트가 없으면 배울 것이 없습니다.",
   "yours": "내 값",
+  "Keep changes?": "변경 사항을 유지할까요?",
+  "Keep": "유지",
 }

@@ -6113,11 +6113,12 @@ export default {
   "Drag the bar to how tired it feels right now.": "Dra i stapeln till hur trött muskeln känns just nu.",
   "How tired it feels": "Hur trött den känns",
   "Or tap how it feels": "Eller tryck på hur det känns",
-  "Ready again after a hard session": "Redo igen efter ett hårt pass",
   "What the app uses": "Vad appen använder",
   "Your average: {0}": "Ditt snitt: {0}",
   "The app's estimate: {0}": "Appens uppskattning: {0}",
   "Use the default": "Använd standard",
   "Train it first: with no recent sets there is nothing to learn from.": "Träna den först: utan färska set finns inget att lära av.",
   "yours": "din",
+  "Keep changes?": "Behålla ändringarna?",
+  "Keep": "Behåll",
 }

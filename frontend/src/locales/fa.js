@@ -6032,11 +6032,12 @@ export default {
   "Drag the bar to how tired it feels right now.": "نوار را به میزان خستگی فعلی عضله بکشید.",
   "How tired it feels": "میزان خستگی",
   "Or tap how it feels": "یا روی حسی که دارید بزنید",
-  "Ready again after a hard session": "آماده دوباره پس از یک جلسه سنگین",
   "What the app uses": "آنچه برنامه استفاده می‌کند",
   "Your average: {0}": "میانگین شما: {0}",
   "The app's estimate: {0}": "برآورد برنامه: {0}",
   "Use the default": "استفاده از پیش‌فرض",
   "Train it first: with no recent sets there is nothing to learn from.": "اول آن را تمرین دهید: بدون ست‌های اخیر چیزی برای یادگیری نیست.",
   "yours": "مال شما",
+  "Keep changes?": "تغییرات نگه داشته شود؟",
+  "Keep": "نگه دار",
 }

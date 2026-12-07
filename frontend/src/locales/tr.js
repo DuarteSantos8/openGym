@@ -6066,11 +6066,12 @@ export default {
   "Drag the bar to how tired it feels right now.": "Çubuğu kasın şu an ne kadar yorgun olduğuna sürükle.",
   "How tired it feels": "Ne kadar yorgun",
   "Or tap how it feels": "Ya da nasıl hissettirdiğine dokun",
-  "Ready again after a hard session": "Zor bir antrenmandan sonra yeniden hazır",
   "What the app uses": "Uygulamanın kullandığı",
   "Your average: {0}": "Ortalaman: {0}",
   "The app's estimate: {0}": "Uygulamanın tahmini: {0}",
   "Use the default": "Varsayılanı kullan",
   "Train it first: with no recent sets there is nothing to learn from.": "Önce çalıştır: yakın zamanda set yoksa öğrenecek bir şey yok.",
   "yours": "senin",
+  "Keep changes?": "Değişiklikler korunsun mu?",
+  "Keep": "Koru",
 }

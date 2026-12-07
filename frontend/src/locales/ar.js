@@ -6121,11 +6121,12 @@ export default {
   "Drag the bar to how tired it feels right now.": "اسحب الشريط إلى مدى تعب العضلة الآن.",
   "How tired it feels": "مدى التعب",
   "Or tap how it feels": "أو اضغط على ما تشعر به",
-  "Ready again after a hard session": "جاهزة مجددًا بعد جلسة شاقة",
   "What the app uses": "ما يستخدمه التطبيق",
   "Your average: {0}": "متوسطك: {0}",
   "The app's estimate: {0}": "تقدير التطبيق: {0}",
   "Use the default": "استخدام الافتراضي",
   "Train it first: with no recent sets there is nothing to learn from.": "درّبها أولًا: بلا مجموعات حديثة لا يوجد ما يمكن تعلمه.",
   "yours": "خاص بك",
+  "Keep changes?": "هل تريد الاحتفاظ بالتغييرات؟",
+  "Keep": "احتفظ",
 }

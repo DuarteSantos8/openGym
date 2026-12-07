@@ -1,4 +1,5 @@
 import { useMemo, useRef, useState } from 'react'
+import { confirmSheet } from '../sheets.jsx'
 import { useStore } from '../store/useStore.js'
 import { useUI } from '../store/useUI.js'
 import { t } from '../lib/i18n.js'
@@ -109,42 +110,60 @@ function fatigueOptsOf(S, now) {
   return { bodyweightKg, unit: S.unit, activities: activityStimuli(S, now) }
 }
 
-function MuscleRecovery({ slug, close }) {
+// Changes made in the sheet (a bar drag, a word tap, Use the default) are a draft until Done. The
+// draft is one entry for the visit (the latest answer wins) and maybe a reset before it. `guard`
+// is what the sheet asks before the backdrop, a swipe or Back closes it with a draft open.
+function MuscleRecovery({ slug, close, guardRef }) {
   const S = useStore(s => s.S)
   const update = useStore(s => s.update)
-  const visit = useRef(null)
+  const [draft, setDraft] = useState({ id: null, resetAt: null, entry: null })
+  const dirty = draft.resetAt != null || draft.entry != null
   const now = useMemo(() => Date.now(), [S.workouts, S.recoveryFeel, S.activities]) // eslint-disable-line react-hooks/exhaustive-deps
   const events = useMemo(() => fatigueEventsOf(S.workouts, now, fatigueOptsOf(S, now))[slug] || [], [S.workouts, S.activities, S.bodyweight, S.unit, now, slug]) // eslint-disable-line react-hooks/exhaustive-deps
   const defaultHl = fatigueHalfLifeOf(slug)
-  const info = useMemo(() => personalInfo(S, slug), [S.recoveryFeel, slug]) // eslint-disable-line react-hooks/exhaustive-deps
-  const inUse = personalHalfLives(S)[slug] || defaultHl
+  // What is saved, with the draft laid over it: everything below reads this.
+  const applyDraft = (map, d) => {
+    let next = map
+    if (d.resetAt != null) next = withReset(next, slug, d.resetAt, d.resetAt)
+    if (d.entry) next = withEntry(next, d.id, d.entry, d.entry.at)
+    return next
+  }
+  const shownMap = useMemo(() => applyDraft(S.recoveryFeel, draft), [S.recoveryFeel, draft]) // eslint-disable-line react-hooks/exhaustive-deps
+  const view = { recoveryFeel: shownMap }
+  const info = personalInfo(view, slug)
+  const inUse = personalHalfLives(view)[slug] || defaultHl
   const value = modelValueAt(events, now, inUse)
   const informative = isInformative(events, now, defaultHl)
   const recovery = fatigueRecoveryMs(value, slug, inUse)
   const state = fatigueStateOf(value)
 
-  // One entry per visit: the first change makes it, later ones overwrite it. Each is worked out
-  // against what the app used before this visit's own entry, so two taps of one word agree.
+  const save = () => {
+    if (!dirty) return
+    update(s => { s.recoveryFeel = applyDraft(s.recoveryFeel, draft) })
+  }
+  guardRef.current = { dirty, save }
+
+  // The latest answer replaces the draft's entry. It is worked out against what the app used
+  // before it (the saved entries, after a reset in this visit), so two taps of one word agree.
   const answer = a => {
-    const at = Date.now()
-    const map = S.recoveryFeel && typeof S.recoveryFeel === 'object' ? { ...S.recoveryFeel } : {}
-    if (visit.current) delete map[visit.current]
-    const baseHl = personalHalfLives({ recoveryFeel: map })[slug] || defaultHl
+    const resetAt = draft.resetAt
+    const at = Math.max(Date.now(), (resetAt ?? 0) + 1)
+    const base = { recoveryFeel: resetAt != null ? withReset(S.recoveryFeel, slug, resetAt, resetAt) : S.recoveryFeel }
+    const baseHl = personalHalfLives(base)[slug] || defaultHl
     const T = feelEntryHours(events, at, a, baseHl, defaultHl)
     if (T == null) return
-    if (!visit.current) visit.current = uid()
-    const id = visit.current
     const entry = {
       m: slug, at, kind: 'feel', ...(a.felt ? { felt: a.felt } : { pct: a.pct }),
       model: Math.round(modelValueAt(events, at, baseHl) * 1000) / 1000, T: Math.round(T * 100) / 100,
     }
-    update(s => { s.recoveryFeel = withEntry(s.recoveryFeel, id, entry, at) })
+    setDraft(d => ({ ...d, id: d.id || uid(), entry }))
   }
   const useDefault = () => {
-    const at = Date.now()
-    visit.current = null
-    update(s => { s.recoveryFeel = withReset(s.recoveryFeel, slug, at, at) })
+    // With nothing saved there is nothing to forget: the draft is just dropped.
+    if (!personalInfo(S, slug)) { setDraft({ id: null, resetAt: null, entry: null }); return }
+    setDraft({ id: null, resetAt: Date.now(), entry: null })
   }
+  const done = () => { save(); close() }
 
   return <>
     <h3>{t(MUSCLE_NAME[slug])}</h3>
@@ -162,18 +181,29 @@ function MuscleRecovery({ slug, close }) {
       </>
       : <div className="small muted" style={{ marginTop: 14 }}>{t('Train it first: with no recent sets there is nothing to learn from.')}</div>}
     <h4 className="sec" style={{ marginTop: 18, paddingInline: 0 }}>{t('What the app uses')}</h4>
-    {info && <>
-      <div className="small muted" style={{ marginBottom: 6 }}>{t('Ready again after a hard session')}</div>
-      <div className="mchips rec-entries" data-rec-entries>{info.entries.map(e => <span key={e.id} className="mchip">{fmtSpan(e.T)}</span>)}</div>
-      <div className="rec-avg" data-rec-avg><b>{t('Your average: {0}', fmtSpan(info.avgHours))}</b></div>
-    </>}
+    {info && <div className="rec-avg" data-rec-avg><b>{t('Your average: {0}', fmtSpan(info.avgHours))}</b></div>}
     <div className="small dim" data-rec-default style={{ marginTop: info ? 2 : 0 }}>{t("The app's estimate: {0}", fmtSpan(defaultReadyHours(slug)))}</div>
     <div style={{ height: 16 }} />
     {info && <><Button variant="ghost" icon="undo" onClick={useDefault}>{t('Use the default')}</Button><div style={{ height: 8 }} /></>}
-    <Button variant="primary" icon="check" onClick={close}>{t('Done')}</Button>
+    <Button variant="primary" icon="check" onClick={done}>{t('Done')}</Button>
   </>
 }
 
 /** Open one muscle's recovery sheet. */
-export const muscleRecoverySheet = slug =>
-  useUI.getState().openSheet(close => <MuscleRecovery slug={slug} close={close} />)
+export function muscleRecoverySheet(slug) {
+  const guardRef = { current: { dirty: false, save() {} } }
+  let handle = null
+  // Backdrop, swipe, Back or Escape with a change open: ask first. No change closes as ever.
+  const guard = () => {
+    if (!guardRef.current.dirty) return false
+    const { save } = guardRef.current
+    confirmSheet({
+      title: t('Keep changes?'), confirmText: t('Keep'), cancelText: t('Discard'),
+      onConfirm: () => { save(); handle?.close() },
+      onCancel: () => handle?.close(),
+    })
+    return true
+  }
+  handle = useUI.getState().openSheet(close => <MuscleRecovery slug={slug} close={close} guardRef={guardRef} />, { guard })
+  return handle
+}

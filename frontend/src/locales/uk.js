@@ -6063,11 +6063,12 @@ export default {
   "Drag the bar to how tired it feels right now.": "Перетягни смугу до того, наскільки втомлений м'яз зараз.",
   "How tired it feels": "Наскільки втомлений м'яз",
   "Or tap how it feels": "Або обери, як він почувається",
-  "Ready again after a hard session": "Знову готовий після важкого тренування",
   "What the app uses": "Що використовує застосунок",
   "Your average: {0}": "Твоє середнє: {0}",
   "The app's estimate: {0}": "Оцінка застосунку: {0}",
   "Use the default": "Повернути за замовчуванням",
   "Train it first: with no recent sets there is nothing to learn from.": "Спершу потренуй його: без свіжих підходів вчитися нема на чому.",
   "yours": "твоє",
+  "Keep changes?": "Зберегти зміни?",
+  "Keep": "Зберегти",
 }

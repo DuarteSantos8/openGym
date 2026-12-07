@@ -6070,11 +6070,12 @@ export default {
   "Drag the bar to how tired it feels right now.": "Перетащи полосу туда, насколько устала мышца сейчас.",
   "How tired it feels": "Насколько устала мышца",
   "Or tap how it feels": "Или выбери, как она себя чувствует",
-  "Ready again after a hard session": "Снова готова после тяжёлой тренировки",
   "What the app uses": "Что использует приложение",
   "Your average: {0}": "Твоё среднее: {0}",
   "The app's estimate: {0}": "Оценка приложения: {0}",
   "Use the default": "Вернуть по умолчанию",
   "Train it first: with no recent sets there is nothing to learn from.": "Сначала потренируй её: без свежих подходов учиться не на чем.",
   "yours": "твоё",
+  "Keep changes?": "Сохранить изменения?",
+  "Keep": "Сохранить",
 }
