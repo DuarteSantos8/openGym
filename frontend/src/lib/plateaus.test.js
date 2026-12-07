@@ -51,6 +51,9 @@ describe('plateausOf (O13)', () => {
   it('skips a routine taken out of progression, as its next session builds with progression off', () => {
     const misses = [1, 4, 7].map(n => session(`2026-11-0${n}`, BENCH, 100, MISS))
     expect(plateausOf(state(misses, [{ id: 'r1', name: 'Push', excludeFromProgression: true, ex: [cfg(BENCH)] }]))).toEqual([])
+    // An untrained routine sharing the lift does not bring the excluded routine's streak back.
+    const withUpper = [{ id: 'r1', name: 'Push', excludeFromProgression: true, ex: [cfg(BENCH)] }, { id: 'r2', name: 'Upper', ex: [cfg(BENCH, { reps: 10, weight: 80 })] }]
+    expect(plateausOf(state(misses, withUpper))).toEqual([])
   })
 
   it('skips lifts with progression off, and timed work', () => {

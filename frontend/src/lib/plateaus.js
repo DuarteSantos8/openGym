@@ -24,9 +24,6 @@ export function plateausOf(S, { minStalls = 3 } = {}) {
   const ownIds = new Set()
   const byKey = new Map()
   for (const routine of S.routines) {
-    // A routine taken out of progression builds its next session with progression off
-    // (session-start.js buildSessionEntries), so nothing it trains is stalled.
-    if (routine?.excludeFromProgression === true) continue
     for (const cfg of routine?.ex || []) {
       if (!cfg?.id || !known.has(cfg.id)) continue
       const mode = modeOf(cfg)
@@ -39,6 +36,10 @@ export function plateausOf(S, { minStalls = 3 } = {}) {
       if (!last) continue
       const own = !across && last.rid === routine.id
       if (own) ownIds.add(cfg.id)
+      // A routine taken out of progression builds its next session with progression off
+      // (session-start.js buildSessionEntries), so nothing it trains is stalled. Its sessions
+      // still count as its own above, so a routine borrowing them does not list the streak.
+      if (routine.excludeFromProgression === true) continue
       // Its plan edited since that session: the next one starts from the new target, so the
       // streak against the old one is over (progression.js nextPrescription). A routine reading
       // another's sessions (borrowed) still shows the lift's history, as above.
