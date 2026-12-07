@@ -4472,6 +4472,8 @@ export const PT_BR_OVERRIDES = {
   "{0} lines still need a look.": "{0} linhas ainda precisam de uma olhada.",
   "Save workout": "Salvar treino",
   // --- Friends and ranks (views/Social.jsx, lib/social-api.js) ---
+  "Feed": "Feed",
+  "Nothing from your friends in the last 30 days. Their workouts show up here when they share them with you.": "Nada dos seus amigos nos últimos 30 dias. Os treinos deles aparecem aqui quando compartilham com você.",
   "Accept": "Aceitar",
   "Add a friend": "Adicionar um amigo",
   "Asked on {0}": "Pedido em {0}",

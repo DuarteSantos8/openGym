@@ -15,7 +15,7 @@ import { copyText } from '../lib/clipboard.js'
 import { initialOf } from '../lib/avatar.js'
 import {
   socialOn, getSocial, newFriendCode, requestFriend, acceptFriend, declineFriend, removeFriend, setFriendShare,
-  getRanks, getFriend, getLeaderboard, tierName, tierOf, tierColor, tierProgress, boardRows, socialError, LIFT_EX, BOARD,
+  getRanks, getFriend, getLeaderboard, getFeed, tierName, tierOf, tierColor, tierProgress, boardRows, socialError, LIFT_EX, BOARD,
 } from '../lib/social-api.js'
 import { Button, Segmented, Section, Row, Switch, TextField, MenuButton } from '../components/ui.jsx'
 import Icon from '../components/Icon.jsx'
@@ -209,6 +209,28 @@ function FriendsTab() {
   </>
 }
 
+/* ---------------------------------------------------------------- feed */
+
+function FeedTab({ onFriends }) {
+  const { data, error, loading, reload } = useLoad(getFeed, [])
+  if (loading && !data) return <div className="com-skel" aria-hidden="true"><span /><span /></div>
+  if (error) return <p className="intg-problem" role="alert">{error}</p>
+  if (!data) return null
+  const open = id => useUI.getState().openSheet(close => <FriendSheet id={id} close={close} onChanged={reload} />)
+  if (!data.items.length) return <div className="empty com-empty"><div className="ico"><Icon name="person" /></div>
+    <p>{t('Nothing from your friends in the last 30 days. Their workouts show up here when they share them with you.')}</p>
+    <Button size="sm" variant="tinted" onClick={onFriends}>{t('Add a friend')}</Button>
+  </div>
+  return <div className="soc-feed">
+    {data.items.map((w, i) => <button key={i} type="button" className="card soc-post" onClick={() => open(w.friend)}>
+      <span className="soc-post-top"><Face name={w.by} /><span className="grow"><b>{w.by}</b><span className="small dim">{fmtDate(w.d)}</span></span></span>
+      <span className="soc-post-name">{w.name || t('Workout')}</span>
+      <span className="small dim">{[w.minutes ? t('{0} min', String(w.minutes)) : null, t('{0} sets', String(w.sets)), w.volume ? num(w.volume) + ' ' + w.unit : null, w.prs ? t('PRs: {0}', String(w.prs)) : null].filter(Boolean).join(' · ')}</span>
+      <span className="soc-post-ex">{w.entries.slice(0, 6).map((e, j) => <span key={j} className="small">{e.name || exerciseNameFor(exOr(e.id))}{e.best ? ` · ${num(e.best.w)}×${e.best.r}` : ''}</span>)}</span>
+    </button>)}
+  </div>
+}
+
 /* ---------------------------------------------------------------- board */
 
 function BoardTab() {
@@ -257,7 +279,7 @@ export default function Social() {
   const user = useStore(s => s.user)
   const on = socialOn(config, user)
   const [params, setParams] = useSearchParams()
-  const tab = ['ranks', 'friends', 'board'].includes(params.get('tab')) ? params.get('tab') : params.get('code') ? 'friends' : 'ranks'
+  const tab = ['feed', 'ranks', 'friends', 'board'].includes(params.get('tab')) ? params.get('tab') : params.get('code') ? 'friends' : 'feed'
   const setTab = v => setParams(p => { const n = new URLSearchParams(p); n.set('tab', v); return n }, { replace: true })
 
   if (!on) {
@@ -273,7 +295,8 @@ export default function Social() {
     <div className="hdr"><div className="grow"><h1>{t('Friends and ranks')}</h1>
       <div className="sub">{t('Your strength against your body weight, and your friends on this server.')}</div></div></div>
     <Segmented className="soc-tabs" value={tab} onChange={setTab}
-      options={[{ value: 'ranks', label: t('Ranks'), icon: 'medal' }, { value: 'friends', label: t('Friends'), icon: 'person' }, { value: 'board', label: t('Board'), icon: 'trophy' }]} />
+      options={[{ value: 'feed', label: t('Feed'), icon: 'list' }, { value: 'ranks', label: t('Ranks'), icon: 'medal' }, { value: 'friends', label: t('Friends'), icon: 'person' }, { value: 'board', label: t('Board'), icon: 'trophy' }]} />
+    {tab === 'feed' && <FeedTab onFriends={() => setTab('friends')} />}
     {tab === 'ranks' && <RanksTab />}
     {tab === 'friends' && <FriendsTab />}
     {tab === 'board' && <BoardTab />}

@@ -4,10 +4,14 @@
 // friend's rank or a board place is never a number a device sent; this file only asks and words.
 import { api } from './api.js'
 import { t } from './i18n.js'
+import { isOn } from './modules.js'
 
 const send = (path, body) => api(path, { method: 'POST', body: JSON.stringify(body || {}) })
 
 export const socialOn = (config, user) => !!user && !user.guest && !!config?.social?.on
+/** Whether the bottom bar's last tab is Friends instead of Exercises: the server has it and the module is on.
+ *  The exercise library then opens from Stats. */
+export const socialTab = (config, user, S) => socialOn(config, user) && isOn(S, 'social')
 
 export const getSocial = () => api('/api/social')
 export const newFriendCode = () => send('/api/social/code')
@@ -19,6 +23,7 @@ export const setFriendShare = (id, share) => send('/api/social/share', { id, sha
 export const getRanks = () => api('/api/social/ranks')
 export const getFriend = id => api('/api/social/friend?id=' + encodeURIComponent(id))
 export const getLeaderboard = () => api('/api/social/leaderboard')
+export const getFeed = () => api('/api/social/feed')
 
 /** Nine tiers in order, with their colour. Mirrors api/social/rank.js TIERS. */
 export const TIERS = [

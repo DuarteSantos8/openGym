@@ -6,7 +6,7 @@
  * Ids travel in the body or the query, never the path, like /api/sharing. */
 import { SocialError, SHARE_KEYS } from './store.js';
 import { ranksOf, FRESH_BW_DAYS } from './rank.js';
-import { friendView, ranksFor, workoutsThisWeek } from './view.js';
+import { friendView, ranksFor, workoutsThisWeek, recentWorkouts } from './view.js';
 
 const idOf = v => (typeof v === 'string' && /^fl_[A-Za-z0-9_-]{12}$/.test(v) ? v : null);
 
@@ -110,6 +110,21 @@ export function socialRoutes({ json, readBody, readSession, userById, store, bud
         id: l.id, name: nameOf(l.other), since: l.since, theyShare: share, youShare: store.shareOf(l, user.id),
         ...friendView(readState(l.other), share, { now: now(), today: today() }),
       });
+    }),
+
+    // Friends' recent sessions, newest first: only from friends who share workouts with you, the
+    // last 30 days, at most 10 a friend and 50 in all.
+    'GET /api/social/feed': guard('social.read', async (req, res, user) => {
+      const since = new Date(now() - 30 * 86400000).toISOString().slice(0, 10);
+      const items = [];
+      for (const l of store.linksOf(user.id)) {
+        if (l.status !== 'active' || !live(l.other) || !store.shareOf(l, l.other).workouts) continue;
+        const S = readState(l.other) || {};
+        const unit = S.unit === 'lb' ? 'lb' : 'kg';
+        for (const w of recentWorkouts(S, 10)) if (w.d >= since) items.push({ friend: l.id, by: nameOf(l.other), unit, ...w });
+      }
+      items.sort((a, b) => (a.d < b.d ? 1 : a.d > b.d ? -1 : 0));
+      json(res, 200, { items: items.slice(0, 50) });
     }),
 
     // You and every friend who shares ranks with you. The app sorts it by the board picked.

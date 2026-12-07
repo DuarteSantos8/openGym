@@ -86,11 +86,19 @@ test('friends from code to leaderboard', async t => {
   assert.equal(f.ranks.lifts[0].score, 500); // 100 / 80 = 1.25 x
   assert.equal(f.ranks.lifts[0].e1rm, undefined);
   assert.equal(f.workouts[0].name, 'Push');
+  // Ben's session is in Ana's feed.
+  const feed = (await call('u_ana', 'GET', '/api/social/feed')).body;
+  assert.equal(feed.items.length, 1);
+  assert.equal(feed.items[0].by, 'Ben');
+  assert.equal(feed.items[0].name, 'Push');
+  assert.equal(feed.items[0].friend, id);
+  assert.deepEqual((await call('u_ben', 'GET', '/api/social/feed')).body.items, [], 'Ana has no workouts');
   // Ben shares body weight, stops sharing workouts.
   await call('u_ben', 'POST', '/api/social/share', { id, share: { bodyweight: true, workouts: false } });
   f = (await call('u_ana', 'GET', '/api/social/friend?id=' + id)).body;
   assert.equal(f.ranks.lifts[0].e1rm, 100);
   assert.equal(f.workouts, undefined);
+  assert.equal((await call('u_ana', 'GET', '/api/social/feed')).body.items.length, 0, 'not shared any more');
   // Cat is no friend of Ben's.
   assert.equal((await call('u_cat', 'GET', '/api/social/friend?id=' + id)).status, 404);
 

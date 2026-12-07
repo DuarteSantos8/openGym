@@ -6064,6 +6064,8 @@ export default {
   "Yours. Settings, Look & Home, App icon.": "É teu. Definições, Aspeto e Início, Ícone da app.",
   "openGym has a little sister. Food, supplements and body weight, on your own server like openGym, no ads, nobody reading along. It is in private beta, and you are early.": "O openGym tem uma irmã mais nova. Comida, suplementos e peso, no teu próprio servidor como o openGym, sem anúncios e sem ninguém a espreitar. Está em beta privada, e chegaste cedo.",
   // --- Friends and ranks (views/Social.jsx, lib/social-api.js) ---
+  "Feed": "Feed",
+  "Nothing from your friends in the last 30 days. Their workouts show up here when they share them with you.": "Nada dos teus amigos nos últimos 30 dias. Os treinos deles aparecem aqui quando os partilham contigo.",
   "Accept": "Aceitar",
   "Add a friend": "Adicionar um amigo",
   "Asked on {0}": "Pedido a {0}",

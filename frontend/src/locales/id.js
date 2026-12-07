@@ -6029,6 +6029,8 @@ export default {
   "Yours. Settings, Look & Home, App icon.": "Milikmu. Pengaturan, Tampilan & Beranda, Ikon aplikasi.",
   "openGym has a little sister. Food, supplements and body weight, on your own server like openGym, no ads, nobody reading along. It is in private beta, and you are early.": "openGym punya adik perempuan. Makanan, suplemen, dan berat badan, di servermu sendiri seperti openGym, tanpa iklan dan tanpa ada yang mengintip. Masih beta privat, dan kamu datang lebih awal.",
   // --- Friends and ranks (views/Social.jsx, lib/social-api.js) ---
+  "Feed": "Linimasa",
+  "Nothing from your friends in the last 30 days. Their workouts show up here when they share them with you.": "Belum ada apa-apa dari temanmu dalam 30 hari terakhir. Latihan mereka muncul di sini saat mereka membagikannya denganmu.",
   "Accept": "Terima",
   "Add a friend": "Tambah teman",
   "Asked on {0}": "Diminta pada {0}",
