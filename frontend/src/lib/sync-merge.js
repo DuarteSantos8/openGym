@@ -82,7 +82,7 @@ import { sanitizeAccent } from './accent.js'
 import { readDayNote as readNote } from './day-notes.js'
 import { mergeAdvent } from './advent.js'
 import { mergeChallenges } from './challenges.js'
-import { mergeDay, dailyModeOf, settleAll } from './weigh-ins.js'
+import { mergeDay, dailyModeOf, settleAll, readingsOf, settleDay } from './weigh-ins.js'
 import { applyExerciseMerges } from './exercise-merge.js'
 
 const clone = o => JSON.parse(JSON.stringify(o))
@@ -1437,10 +1437,9 @@ export function stampEntries(prev = [], next = [], now = Date.now()) { return st
 // What `local` holds that `server` does not: the workouts and weigh-ins a device logged while it
 // was signed out, and the custom exercises they use. Sign-in asks about these before the server's
 // profile replaces the local copy; zero of each means there is nothing to ask about.
-// A weigh-in on a day the server has one too counts when it differs and was entered later — the
-// one "Add them" keeps (mergeBodyweight). Counted only on days the server lacked, a weigh-in
-// made on the phone on a day the profile already had one was dropped without the question ever
-// being asked. Weights are compared in the server's unit.
+// A day the server already has counts if an additional or edited reading survives the merge.
+// Legacy single-reading days retain the later/different-weight rule. We compare in the server's
+// unit and leave out readings removed by the account.
 export function localExtras(local, server) {
   // An entry the profile removed after it was last edited is not this device's to add: "Add them"
   // merges, and the merge drops it again (applyDeletions). Counted, it was offered as "logged
@@ -1455,8 +1454,22 @@ export function localExtras(local, server) {
   const days = new Map(list(server?.bodyweight).filter(e => e && e.d != null).map(e => [e.d, e]))
   const ex = new Set(list(server?.customEx).map(e => e?.id))
   const from = unitOf(local), to = unitOf(server)
-  const differs = (mine, theirs) =>
-    (Number(mine.t) || 0) > (Number(theirs.t) || 0) && Number(convertBodyWeight(mine.w, from, to)) !== Number(theirs.w)
+  const differs = (mine, theirs) => {
+    // Legacy days have one reading and retain the existing later/different-weight rule.
+    if (!Array.isArray(mine.ins) && !Array.isArray(theirs.ins)) {
+      return (Number(mine.t) || 0) > (Number(theirs.t) || 0) && Number(convertBodyWeight(mine.w, from, to)) !== Number(theirs.w)
+    }
+    // A day's displayed weight may not change when a second reading is logged. Compare the
+    // readings the account-preferred merge actually retains, including reading tombstones.
+    const mode = dailyModeOf(server)
+    const converted = inUnitOf({ unit: from, bodyweight: [mine] }, server).bodyweight[0]
+    const merged = mergeDay(theirs, converted, mode)
+    const before = new Map(readingsOf(settleDay(clone(theirs), mode)).map(r => [r.id, r]))
+    return readingsOf(merged).some(r => {
+      const prev = before.get(r.id)
+      return !prev || r.w !== prev.w || r.at !== prev.at || r.src !== prev.src || r.sid !== prev.sid
+    })
+  }
   // Routines, and the rest of what a device sets up (plan days, exercise notes, gym cards,
   // equipment profiles), count too: a guest who only built a plan was never asked, and signing in
   // dropped it. Present only when there are any.

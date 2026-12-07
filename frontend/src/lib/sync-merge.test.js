@@ -686,6 +686,33 @@ describe('localExtras and the weigh-ins of a day both copies have', () => {
     expect(localExtras({ unit: 'kg', bodyweight: [{ d: '2026-09-27', w: 80, t: 200 }] }, server).bodyweight).toBe(0)
     expect(localExtras({ unit: 'kg', bodyweight: [{ d: '2026-09-27', w: 82, t: 50 }] }, server).bodyweight).toBe(0)
   })
+  it('offers a separate same-weight reading without resurrecting a deleted workout', () => {
+    const d = '2026-12-06'
+    const am = { id: 'am', at: '07:00', w: 80, t: 100 }
+    const pm = { id: 'pm', at: '18:00', w: 80, t: 200 }
+    const account = { unit: 'kg', bodyweight: [{ d, w: 80, t: 100, ins: [am] }], deleted: { workouts: { stale: 500 } } }
+    const guest = { unit: 'kg', workouts: [{ id: 'stale', d, end: 10 }], bodyweight: [{ d, w: 80, t: 200, ins: [pm] }] }
+    expect(localExtras(guest, account)).toEqual({ workouts: 0, bodyweight: 1, customEx: 0 })
+    const merged = mergeStates(account, guest, { prefer: 'a' })
+    expect(merged.workouts).toEqual([])
+    expect(merged.bodyweight[0].ins).toEqual([am, pm])
+  })
+
+  it('ignores duplicate readings and account tombstones but offers a surviving reading edit', () => {
+    const d = '2026-12-06'
+    const am = { id: 'am', at: '07:00', w: 80, t: 100 }
+    const pm = { id: 'pm', at: '18:00', w: 80, t: 200 }
+    const account = { unit: 'kg', bodyweight: [{ d, w: 80, t: 300, ins: [am], gone: { pm: 300 } }] }
+    const guest = r => ({ unit: 'kg', bodyweight: [{ d, w: r.w, t: r.t, ins: [r] }] })
+    expect(localExtras(guest({ ...am, t: 150 }), account).bodyweight).toBe(0)
+    expect(localExtras(guest(pm), account).bodyweight).toBe(0)
+    expect(localExtras(guest({ ...pm, t: 400 }), account).bodyweight).toBe(1)
+    const both = { unit: 'kg', bodyweight: [{ d, w: 80, t: 200, ins: [am, pm] }] }
+    expect(localExtras(guest({ ...pm, w: 81, t: 150 }), both).bodyweight).toBe(0)
+    expect(localExtras(guest({ ...pm, w: 81, t: 400 }), both).bodyweight).toBe(1)
+    expect(localExtras({ unit: 'lb', bodyweight: [{ d, w: convertBodyWeight(80, 'kg', 'lb'), t: 400, ins: [{ ...am, w: convertBodyWeight(80, 'kg', 'lb'), t: 400 }] }] }, account).bodyweight).toBe(0)
+  })
+
   it('compares in the server\'s unit', () => {
     expect(localExtras({ unit: 'lb', bodyweight: [{ d: '2026-09-27', w: convertBodyWeight(80, 'kg', 'lb'), t: 200 }] }, server).bodyweight).toBe(0)
   })

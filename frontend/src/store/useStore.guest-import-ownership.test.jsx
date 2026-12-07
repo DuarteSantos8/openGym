@@ -100,6 +100,33 @@ describe('guest training after import — owner contract 2026-11-27', () => {
     expect(mergeImportedActivities(state, [imported], 75)).toBe(0)
   })
 
+  it('offers a distinct same-weight guest reading even if its old workout was deleted from the account', async () => {
+    const d = '2026-12-06'
+    const am = { id: 'am', at: '07:00', w: 80, t: 100 }
+    const pm = { id: 'pm', at: '18:00', w: 80, t: 200 }
+    useStore.getState().setGuest(true)
+    useStore.getState().update(s => {
+      s.workouts = [w('stale', d)]
+      s.bodyweight = [{ d, w: 80, t: 200, ins: [pm] }]
+    }, false)
+    const removedAt = Date.now() + 60000
+    doc = { ...clone(DEF), unit: 'kg', _ts: removedAt, bodyweight: [{ d, w: 80, t: 100, ins: [am] }], deleted: { workouts: { stale: removedAt } } }
+    rev = 2
+    serve()
+    signIn('acct-a', 'A')
+    const ask = vi.fn(async () => true)
+    const result = await useStore.getState().adoptProfile(ask)
+    expect(ask).toHaveBeenCalledWith(expect.objectContaining({ workouts: 0, bodyweight: 1 }))
+    expect(result).toEqual({ adopted: true, added: true })
+    expect(useStore.getState().S.workouts).toEqual([])
+    expect(useStore.getState().S.bodyweight[0].ins.map(r => r.id)).toEqual(['am', 'pm'])
+    expect(doc.bodyweight[0].ins.map(r => r.id)).toEqual(['am', 'pm'])
+    await useStore.getState().signOut({ force: true })
+    useStore.getState().setGuest(true)
+    await reload()
+    expect(useStore.getState().S.bodyweight[0].ins.map(r => r.id)).toEqual(['pm'])
+  })
+
   it('regression: Add them copies G01–G10 to the account and returns them to guest History after sign-out and reload', async () => {
     // A's server profile already exists (a state of its own), so the import question is asked.
     doc = { ...JSON.parse(JSON.stringify(DEF)), _ts: 50, restSec: 70, routines: [{ id: 'ra', name: 'A', ex: [] }], _rev: 2 }
