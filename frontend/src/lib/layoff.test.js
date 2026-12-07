@@ -265,6 +265,26 @@ describe('layoff back-off sets respect the bar floor', () => {
     expect(readSession({ ...entry, sets: [40, 15, 15].map(w => ({ w, r: 5, done: true })) }).ok).toBe(false)
   })
 
+  it('uses the smallest reachable plate load even when it is below the progression step', () => {
+    const sled = EXDB.find(e => e.eq === 'sled machine').id
+    const c = cfg(sled, { weight: 4, inc: 2.5, backoff: true, layoff: { gapDays: 10 } })
+    const r = { id: 'r', prog: 'linear', ex: [c] }
+    const S = {
+      unit: 'kg',
+      plates: { kg: { 1: 2, _ts: 1 } },
+      barWeights: { [sled]: 0 },
+      workouts: [{
+        d: '2026-01-01',
+        routineIds: ['r'],
+        entries: [{ id: sled, target: { ...c, backoffStep: 2.5, backoffWeights: [4, 1, 1] }, sets: [4, 1, 1].map(w => ({ w, r: 5, done: true })) }]
+      }]
+    }
+    const entry = buildSessionEntries(S, r, { day: '2026-02-15' })[0]
+    expect(entry.sets.filter(s => !isWarmupRow(s)).map(s => s.w)).toEqual([3, 1, 1])
+    expect(entry.target.backoffWeights).toEqual([3, 1, 1])
+    expect(readSession({ ...entry, sets: entry.sets.map(s => ({ ...s, done: true })) }).ok).toBe(true)
+  })
+
   it('keeps snapped back-off grading consistent across dumbbell Both -> Each conversion', () => {
     const c = cfg(DB, { weight: 40, inc: 5, backoff: true, layoff: { gapDays: 10 } })
     const entry = {

@@ -33,6 +33,13 @@ describe('backoffAt / backoffWeights', () => {
     expect(backoffWeights(10, 3, 2.5, 0, tenKgSnap)).toEqual([10, 10, 10])
   })
 
+  it('uses the reachable positive inventory floor, not the progression step', () => {
+    const oneKgSnap = w => w <= 0 ? w : Math.min(4, Math.floor(w))
+    expect(backoffWeights(3, 3, 2.5, 0, oneKgSnap)).toEqual([3, 1, 1])
+    const negativeSnap = w => w < 1 ? -1 : Math.floor(w)
+    expect(backoffWeights(3, 3, 2.5, 0, negativeSnap)).toEqual([3, 1, 1])
+  })
+
   it('leaves a missing load alone', () => {
     expect(backoffAt(0, 2, 2)).toBe(0)
     expect(backoffAt(30, 2, 0)).toBe(30)

@@ -35,21 +35,23 @@ export function backoffAt(top, k, step, floor = 0, snap = null) {
   if (!(t > 0) || !(s > 0) || !(k > 0)) return t
   const raw = t - k * s
   const onGrid = Math.abs(t - Math.round(t / s) * s) <= 0.1
-  let v = onGrid ? round1(Math.round(raw / s) * s) : round1(raw)
+  const v = onGrid ? round1(Math.round(raw / s) * s) : round1(raw)
   if (typeof snap === 'function') {
-    const snapped = Number(snap(v))
-    if (Number.isFinite(snapped) && snapped > 0) v = snapped
-    else if (snapped === 0) {
-      // Below the lightest plate on a zero-base machine: find the lightest positive load <= t.
-      let lo = 1, hi = Math.max(1, Math.round(t * 4)), minPos = 0
-      while (lo <= hi) {
-        const mid = (lo + hi) >> 1
-        const cand = Number(snap(mid / 4))
-        if (Number.isFinite(cand) && cand > 0) { minPos = cand; hi = mid - 1 }
-        else lo = mid + 1
-      }
-      v = minPos > 0 ? minPos : t
+    // The owned inventory is the grid: the progression step is not its minimum load.
+    // Clamp before snapping, never afterwards (which could invent an unavailable weight).
+    const snapped = Number(snap(Math.max(0, Number(floor) || 0, v)))
+    if (Number.isFinite(snapped) && snapped > 0) return Math.min(t, snapped)
+
+    // No positive load at the requested weight (including a negative/invalid snap).
+    // Find the lightest positive load the inventory can actually make.
+    let lo = 1, hi = Math.max(1, Math.ceil(t * 4)), minPos = 0
+    while (lo <= hi) {
+      const mid = (lo + hi) >> 1
+      const cand = Number(snap(mid / 4))
+      if (Number.isFinite(cand) && cand > 0) { minPos = cand; hi = mid - 1 }
+      else lo = mid + 1
     }
+    return minPos > 0 ? Math.min(t, minPos) : t
   }
   const min = Math.max(s, Number(floor) || 0)
   return Math.max(Math.min(t, min), Math.min(t, v))
