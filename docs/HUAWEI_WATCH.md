@@ -112,7 +112,7 @@ two watches cannot clash.
 - **Heart rate** from the watch's own sensor (`subscribeHeartRate`) while a workout runs. Each
   set logged on the watch carries `hr: { avg, max }`, as on the other watches. Huawei says the
   sensor reports every five seconds; the watch lets the last reading count for 15 seconds and then
-  counts none. Huawei's docs list `READ_HEALTH_DATA` for it. The manifest does not declare it yet (see "The heart-rate permission" below).
+  counts none. Huawei's docs list `READ_HEALTH_DATA` for it. The manifest does not declare it yet (see "Permissions, icon and support lists" below).
   Whether the watch grants it is not verified. The watch keeps only running sums (count, total,
   maximum) for the Metrics page and the summary, not the readings, so a set ticked **on the phone**
   gets no heart rate from the watch (the Garmin's rule).
@@ -835,14 +835,13 @@ sample code; "not verified" means a blog, a third-party project or a guess.
   when hidden, stops its clock, the sensor and the screen lock when the page is hidden (`A.hide` in
   `app.js`), and works the rest and hold times out from the clock when it is shown again. No rest buzz is promised while the screen is off. The vibrator has `short` and `long`
   only, and Huawei documents it for a live app.
-- **Permissions, icon and `supportLists` in `config.json`** (a GT 6 tester, 2026-11-27): the Huawei
-  Watch GT 6 refused the first package (AppManager error 40, then 46). It installed once the
-  41 x 41 `icon_small.png` was in `resources/base/media` (the Lite template has one; the build picks it
-  up by name) and the `reqPermissions` block was gone. So `config.json` has no `reqPermissions` and no
-  placeholder `supportLists` for now. Huawei's docs say `@system.vibrator` needs `ohos.permission.VIBRATE`
-  and `subscribeHeartRate` needs `ohos.permission.READ_HEALTH_DATA`, so vibration and heart rate may not
-  work without them: the code treats both as optional (`try`/`catch` plus a `fail` callback). Which
-  declaration the GT 6 accepts is not verified.
+- **Permissions, icon and support lists.** In GT 6 tests, a missing small icon caused AppManager
+  error 40. Keep the 41 x 41 `icon_small.png` in `resources/base/media`. Declaring `VIBRATE` with just the
+  name caused error 46, and adding `usedScene` alone still failed. The declaration with a non-empty
+  `reason` and an `inuse` scene for `.MainAbility` installed using an API 10/18 Debug build. Vibration
+  itself still needs a device test. `READ_HEALTH_DATA` was accepted in a separate install test and
+  remains out of the manifest until heart-rate reads are verified. Add the real `supportLists` pair
+  when preparing the release connection.
 - **Languages the font may not draw.** Arabic, Bengali, Persian, Hindi and Thai have no language
   file, so they show English, until someone checks on a real watch whether the font draws them.
   Huawei says the lite text component supports only the SourceHanSansSC-Regular font. Japanese has no

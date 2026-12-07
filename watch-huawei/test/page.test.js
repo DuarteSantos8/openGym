@@ -723,6 +723,13 @@ test('config.json: the supportLists pair is the page\'s package and fingerprint,
   assert.equal(cfg.app.bundleName, 'ch.duartesantos.opengym.huawei')
 })
 
+test('config.json: vibration permission has the fields accepted by the Lite installer', () => {
+  const cfg = JSON.parse(readFileSync(new URL('../entry/src/main/config.json', import.meta.url), 'utf8'))
+  const vibration = cfg.module.reqPermissions?.find(p => p.name === 'ohos.permission.VIBRATE')
+  assert.match(vibration?.reason ?? '', /\S/)
+  assert.deepEqual(vibration.usedScene, { ability: [cfg.module.abilities[0].name], when: 'inuse' })
+})
+
 test('style bindings bind single values inside a declaration, never a whole style string', () => {
   const styles = [...hml.matchAll(/\bstyle="([^"]*)"/g)].map(m => m[1])
   assert.ok(styles.length > 5)

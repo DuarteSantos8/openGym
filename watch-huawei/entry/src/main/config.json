@@ -19,6 +19,13 @@
         "type": "page"
       }
     ],
+    "reqPermissions": [
+      {
+        "name": "ohos.permission.VIBRATE",
+        "reason": "Vibrate when workout rest ends",
+        "usedScene": { "ability": [".MainAbility"], "when": "inuse" }
+      }
+    ],
     "js": [
       { "pages": ["pages/index/index", "pages/lift/index", "pages/rest/index", "pages/over/index"], "name": ".MainAbility" }
     ]
