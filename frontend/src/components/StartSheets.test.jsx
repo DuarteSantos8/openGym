@@ -8,6 +8,7 @@ import { DEF, useStore } from '../store/useStore.js'
 import { useUI } from '../store/useUI.js'
 import { bindUI } from './ui.jsx'
 import { todayISO } from '../lib/format.js'
+import { registerCustom } from '../lib/exercises.js'
 
 const started = vi.hoisted(() => [])
 const menus = vi.hoisted(() => [])
@@ -85,8 +86,32 @@ describe('the preview (#976)', () => {
     const items = [...host.querySelectorAll('.preview-list li')]
     expect(items).toHaveLength(1)
     expect(items[0].querySelector('.lrow-s').textContent).toMatch(/^3 sets · /)
+    for (const li of items) expect(li.querySelectorAll('.thumb')).toHaveLength(1)
+    const pic = items[0].querySelector('.thumb')
+    expect(pic.tagName).toBe('IMG')
+    expect(pic.getAttribute('src')).toContain('exercise-media/still/')
+    expect(pic.getAttribute('alt')).toBe('')
     click('Start Push')
     expect(started).toEqual([['push'], ['push']])
+  })
+  it('shows the neutral tile for a custom or unknown exercise, text unchanged', () => {
+    registerCustom([{ id: 'my-cable-thing', n: 'My cable thing', bp: 'back', eq: 'cable', custom: true }])
+    act(() => useStore.getState().update(s => {
+      s.customEx = [...(s.customEx || []), { id: 'my-cable-thing', n: 'My cable thing', bp: 'back', eq: 'cable', custom: true }]
+      s.routines.push({ id: 'mix', name: 'Mix', emoji: null, ex: [{ id: 'my-cable-thing', sets: 2, reps: 12 }, { id: 'no-such-exercise', sets: 1, reps: 5 }] })
+    }))
+    previewSheet(['mix']); renderTop()
+    const items = [...host.querySelectorAll('.preview-list li')]
+    expect(items).toHaveLength(2)
+    for (const li of items) {
+      expect(li.querySelectorAll('.thumb')).toHaveLength(1)
+      expect(li.querySelector('.thumb.thumb-x')).not.toBeNull()
+      expect(li.querySelector('img')).toBeNull()
+    }
+    expect(items[0].querySelector('.lrow-t').textContent).toBe('My cable thing')
+    expect(items[0].querySelector('.lrow-s').textContent).toMatch(/^2 sets · /)
+    expect(items[1].querySelector('.lrow-s').textContent).toMatch(/^1 set · /)
+    registerCustom([])
   })
   it('can swap to another workout from the preview', () => {
     previewSheet(['pull']); renderTop()

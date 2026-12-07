@@ -16,6 +16,7 @@ import { glyphOf } from '../lib/glyphs.js'
 import { leftoversBefore } from '../lib/leftovers.js'
 import { Button, Row } from './ui.jsx'
 import MiniBodyMap from './MiniBodyMap.jsx'
+import { Thumb } from './Media.jsx'
 
 const ui = () => useUI.getState()
 const S = () => useStore.getState().S
@@ -137,6 +138,7 @@ function Preview({ ids, close }) {
         {built.entries.map((e, i) => {
           const ex = exOr(e.id)
           return <li key={e.id + ':' + i} className="lrow">
+            <Thumb ex={ex} />
             <span className="lrow-m">
               <span className={'lrow-t ' + exerciseNameClass(ex)}>{exerciseNameFor(ex)}</span>
               <span className="lrow-s">{setsLine(e, speedUnit) || t('Pick sets as you go')}</span>
