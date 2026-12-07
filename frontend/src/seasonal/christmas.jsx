@@ -14,6 +14,7 @@ import { appIconState, setAppIcon } from '../lib/app-icon.js'
 import { yearStats, workoutsOfYear } from '../lib/wrapped.js'
 import { bestWeightForEntry, defaultConfig } from '../lib/history.js'
 import { buildSessionEntry } from '../lib/session-start.js'
+import { deviceZone } from '../lib/finish-workout.js'
 import { joinSessionNoProg } from '../lib/session-noprog.js'
 import { closeThenNav } from '../lib/nav.js'
 import { MUSCLE_NAME } from '../lib/muscles.js'
@@ -930,7 +931,7 @@ function startOrAdd(update, name, cfgs, close) {
       added = true
       s.active.entries.push(...entries.map(e => joinSessionNoProg(s.active, e)))
     } else {
-      s.active = { id: uid(), d: todayISO(), start: Date.now(), routineIds: [], name, bw: null, cur: 0, entries, workoutView: s.workoutView || 'cards' }
+      s.active = { id: uid(), d: todayISO(), start: Date.now(), tz: deviceZone(), routineIds: [], name, bw: null, cur: 0, entries, workoutView: s.workoutView || 'cards' }
     }
   })
   if (added) { useUI.getState().toast(t('Added to this workout. Finish strong!')); return }

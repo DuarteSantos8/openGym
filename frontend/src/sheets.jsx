@@ -97,7 +97,7 @@ import { speedUnitOf, toSpeed, fromSpeed } from './lib/speed.js'
 import { clampIncline, inclineFits, INCLINE_MAX, INCLINE_STEP, clampLevel, levelFits, LEVEL_MAX } from './lib/incline.js'
 import { savedEntryRecords, repRecordTable, liveRecordsOn } from './lib/set-records.js'
 import { RecordBadge } from './components/SetRecord.jsx'
-import { sessionPrs, buildCompletedWorkout, sessionEnd } from './lib/finish-workout.js'
+import { sessionPrs, buildCompletedWorkout, sessionEnd, deviceZone } from './lib/finish-workout.js'
 import { reopenRecord, saveReopen, readReopen, canReopen, applyReopen } from './lib/forgotten-workout.js'
 import { refillAfter, restartOnRedo } from './lib/rotation.js'
 import { isWarmupRow, hasCompletedWork, isSideSet } from './lib/workout-model.js'
@@ -4124,7 +4124,7 @@ export function beginWorkout(routineIds, bw, { id = null, start = null, lead = n
   const startAt = Number.isFinite(start) && start > 0 ? start : Date.now()
   update(s => {
     s.active = {
-      id: id || uid(), d: id && start ? isoOf(new Date(startAt)) : todayISO(), start: startAt,
+      id: id || uid(), d: id && start ? isoOf(new Date(startAt)) : todayISO(), start: startAt, tz: deviceZone(),
       // A session tracks its routines as a list; per-entry `rid` carries which one each
       // exercise came from. No top-level `excludeFromProgression` — per-entry `noProg` does it.
       routineIds: rids,
@@ -4162,7 +4162,7 @@ export function repeatWorkout(w, close) {
     if (S().active) { toast(t('Finish the current workout first.')); return }
     update(s => {
       s.active = {
-        id: uid(), d: todayISO(), start: Date.now(), routineIds: [],
+        id: uid(), d: todayISO(), start: Date.now(), tz: deviceZone(), routineIds: [],
         name: w.name || t('Freestyle'), bw: bw || null, cur: 0, entries,
         workoutView: s.workoutView || 'cards',
       }
@@ -4189,7 +4189,7 @@ export function startBuiltSession(cfgs, name, close) {
     const entries = cfgs.map(c => ({ id: c.id, ...buildSessionEntry(now, c.id, c, null) }))
     update(s => {
       s.active = {
-        id: uid(), d: todayISO(), start: Date.now(), routineIds: [],
+        id: uid(), d: todayISO(), start: Date.now(), tz: deviceZone(), routineIds: [],
         name: name || t('Freestyle'), bw: bw || null, cur: 0, entries,
         workoutView: s.workoutView || 'cards',
       }
@@ -4304,7 +4304,7 @@ function beginBackfill({ iso, time, durationMin, routineIds, replaceId }) {
   const { entries, routineIds: rids, routines } = buildCombinedEntries(past, routineIds || [])
   update(s => {
     s.active = {
-      id: uid(), d: iso, start,
+      id: uid(), d: iso, start, tz: deviceZone(),
       routineIds: rids,
       name: routines.length ? deriveSessionName(routines.map(r => r.name)) : t('Freestyle'),
       bw: null, cur: 0, entries,
@@ -4876,6 +4876,7 @@ function doFinishWorkout({ end: endAt, auto, kcal } = {}) {
     prs,
     snapshotFor: e => isCustomEx(EXIDX[e.id]) ? exerciseMuscleSnapshot(EXIDX[e.id]) : null,
     brandFor: id => (isGymSplit(st, id) ? brandAt(st, id, A.gym?.id) : ''),
+    tz: deviceZone(),
   })
   w.vol = workoutVolume(w)
   // A run/walk session's step up its ladder was only noted when the run ended (store/useCircuit.js);

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { buildCompletedWorkout, sessionEnd, FORGOTTEN_GAP_MS } from './finish-workout.js'
+import { buildCompletedWorkout, sessionEnd, deviceZone, FORGOTTEN_GAP_MS } from './finish-workout.js'
 import { cascadeWeight } from './history.js'
 import { buildSessionEntries } from './session-start.js'
 import { makeSideSet, setSideField, toggleSide, WEIGHT_ORIGIN_MANUAL } from './workout-model.js'
@@ -369,5 +369,19 @@ describe('sessionEnd: a workout finished long after its last set', () => {
       sides: { L: { w: 20, r: 8, done: true }, R: { w: 20, r: 8, done: false } },
     }] }] }
     expect(sessionEnd(active, T0 + FORGOTTEN_GAP_MS + 1)).toBe(T0)
+  })
+})
+
+describe('the zone a workout was finished in (#1594)', () => {
+  const active = { id: 'a', d: '2026-11-27', start: 1000, entries: [{ id: '0025', sets: [{ done: true, w: 60, r: 8 }] }] }
+  it('keeps the zone it is given, and nothing when there is none', () => {
+    expect(buildCompletedWorkout(active, { end: 2000, tz: 'Europe/Vilnius' }).tz).toBe('Europe/Vilnius')
+    expect('tz' in buildCompletedWorkout(active, { end: 2000 })).toBe(false)
+  })
+  it('keeps the zone the session started in when the device moved on before Finish', () => {
+    expect(buildCompletedWorkout({ ...active, tz: 'UTC' }, { end: 2000, tz: 'Europe/Vilnius' }).tz).toBe('UTC')
+  })
+  it('reads the device zone', () => {
+    expect(deviceZone()).toBe(Intl.DateTimeFormat().resolvedOptions().timeZone)
   })
 })
