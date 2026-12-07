@@ -127,6 +127,7 @@ preview writes with `dry_run`, save after the user agrees.
 | list_workouts, get_workout, estimate_1rm, muscle_balance | Workouts: See |
 | search_exercises, list_favourites | Workouts or Plans: See (the library and my starred shortlist) |
 | get_bodyweight | Body weight: See |
+| get_measurements | Measurements: See |
 | log_workout | Workouts: Change directly |
 | create_routine, update_routine, delete_routine | Plans: Change directly |
 
