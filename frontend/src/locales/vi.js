@@ -3824,6 +3824,8 @@ export default {
   '{0} reps fewer than last time': 'Ít hơn lần trước {0} reps',
   'Better estimated 1RM than last time': '1RM ước tính tốt hơn lần trước',
   'Lower estimated 1RM than last time': '1RM ước tính thấp hơn lần trước',
+  'Heavier band than last time': 'Dây kháng lực nặng hơn lần trước',
+  'Lighter band than last time': 'Dây kháng lực nhẹ hơn lần trước',
   '{0} longer than last time': 'Lâu hơn lần trước {0}',
   '{0} shorter than last time': 'Ngắn hơn lần trước {0}',
   'Faster than last time': 'Nhanh hơn lần trước',

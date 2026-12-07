@@ -3867,6 +3867,8 @@ export default {
   "{0} reps fewer than last time": "น้อยกว่าครั้งที่แล้ว {0} ครั้ง",
   "Better estimated 1RM than last time": "1RM โดยประมาณดีกว่าครั้งที่แล้ว",
   "Lower estimated 1RM than last time": "1RM โดยประมาณต่ำกว่าครั้งที่แล้ว",
+  "Heavier band than last time": "ยางยืดหนักกว่าครั้งก่อน",
+  "Lighter band than last time": "ยางยืดเบากว่าครั้งก่อน",
   "{0} longer than last time": "นานกว่าครั้งที่แล้ว {0}",
   "{0} shorter than last time": "สั้นกว่าครั้งที่แล้ว {0}",
   "Faster than last time": "เร็วกว่าครั้งที่แล้ว",

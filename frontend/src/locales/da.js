@@ -3819,6 +3819,8 @@ export default {
   "{0} reps fewer than last time": "{0} gentagelser færre end sidste gang",
   "Better estimated 1RM than last time": "Bedre anslået 1RM end sidste gang",
   "Lower estimated 1RM than last time": "Lavere anslået 1RM end sidste gang",
+  "Heavier band than last time": "Hårdere elastik end sidst",
+  "Lighter band than last time": "Lettere elastik end sidst",
   "{0} longer than last time": "{0} længere end sidste gang",
   "{0} shorter than last time": "{0} kortere end sidste gang",
   "Faster than last time": "Hurtigere end sidste gang",

@@ -3812,6 +3812,8 @@ export default {
   "{0} reps fewer than last time": "{0} repetisi lebih sedikit dibanding terakhir kali",
   "Better estimated 1RM than last time": "Estimasi 1RM lebih baik dibanding terakhir kali",
   "Lower estimated 1RM than last time": "Estimasi 1RM lebih rendah dibanding terakhir kali",
+  "Heavier band than last time": "Band lebih berat dari terakhir kali",
+  "Lighter band than last time": "Band lebih ringan dari terakhir kali",
   "{0} longer than last time": "{0} lebih lama dibanding terakhir kali",
   "{0} shorter than last time": "{0} lebih singkat dibanding terakhir kali",
   "Faster than last time": "Lebih cepat dibanding terakhir kali",

@@ -5,7 +5,7 @@
 import { isWarmupRow, isFailureSet } from './workout-model.js'
 import { buildPlannedEntry } from './session-start.js'
 import { workoutAt, modeOf } from './history.js'
-import { setBandsOf } from './bands.js'
+import { setBandsOf, compareBands, bandHelps } from './bands.js'
 
 const workSets = entry => (Array.isArray(entry?.sets) ? entry.sets : [])
   .filter(s => s && s.done && !isWarmupRow(s) && Number(s.r) > 0)
@@ -32,11 +32,18 @@ export function holdTrendOf(today, last) {
 const top = sets => sets.reduce((m, s) => Math.max(m, s.w), 0)
 const reps = sets => sets.reduce((n, s) => n + s.r, 0)
 
-/** -1, 0 or 1: today against last time, by the heaviest set first, then by total reps. */
-export function trendOf(today, last) {
+// The bands of the hardest set: the heaviest combination, or the lightest where the band assists.
+const hardestBands = (sets, dir, list) => sets.map(s => s.bands || [])
+  .reduce((best, b) => (compareBands(b, best, list) * dir > 0 ? b : best))
+
+/** -1, 0 or 1: today against last time, by the heaviest set first (weight, then bands), then by total reps. */
+export function trendOf(today, last, { helps = false, bands } = {}) {
   if (!last?.length) return null
   const dw = top(today) - top(last)
   if (Math.abs(dw) > 1e-9) return dw > 0 ? 1 : -1
+  const dir = helps ? -1 : 1
+  const band = today.length ? compareBands(hardestBands(today, dir, bands), hardestBands(last, dir, bands), bands) : 0
+  if (band) return band * dir
   const dr = reps(today) - reps(last)
   return dr ? Math.sign(dr) : 0
 }
@@ -124,7 +131,7 @@ export function finishCompare(st, w) {
       } catch { /* a routine the builder cannot read keeps its row without a "next" */ }
     }
     // Lifted and held in one session: the lift decides the arrow where it has a last time.
-    const trend = today.length && (last || !holds.length) ? trendOf(today, last) : holdTrendOf(holds, lastHolds)
+    const trend = today.length && (last || !holds.length) ? trendOf(today, last, { helps: bandHelps(entry), bands: st?.bands }) : holdTrendOf(holds, lastHolds)
     rows.push({ id: entry.id, today, last, trend, next, ...(holds.length ? { holds, lastHolds, nextHold } : {}) })
   }
   return rows

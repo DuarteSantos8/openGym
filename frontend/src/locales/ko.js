@@ -3856,6 +3856,8 @@ export default {
   "{0} reps fewer than last time": "지난번보다 {0}회 덜",
   "Better estimated 1RM than last time": "지난번보다 추정 1RM이 높음",
   "Lower estimated 1RM than last time": "지난번보다 추정 1RM이 낮음",
+  "Heavier band than last time": "지난번보다 강한 밴드",
+  "Lighter band than last time": "지난번보다 약한 밴드",
   "{0} longer than last time": "지난번보다 {0} 더 길게",
   "{0} shorter than last time": "지난번보다 {0} 더 짧게",
   "Faster than last time": "지난번보다 빠름",

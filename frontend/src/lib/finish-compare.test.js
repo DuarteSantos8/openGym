@@ -136,3 +136,19 @@ describe('timed holds on the finish summary', () => {
     expect(Object.keys(row).sort()).toEqual(['id', 'last', 'next', 'today', 'trend'])
   })
 })
+
+describe('trend of band lifts (#1852)', () => {
+  const BANDS = [{ id: 'r', name: 'Red', color: '#eb5757' }, { id: 'g', name: 'Green', color: '#27ae60' }]
+  const of = (id, bands, r) => ({ id: 'w' + id, d: '2026-10-0' + id, start: Number(id), end: Number(id) + 1, entries: [{ id: '0005', target: { mode: 'reps' }, sets: [set(0, r, { bands })] }] })
+  it('a heavier band for fewer reps is up', () => {
+    const now = of('2', ['g'], 10)
+    const [row] = finishCompare({ unit: 'kg', bands: BANDS, routines: [], workouts: [of('1', ['r'], 15), now] }, now)
+    expect(row.trend).toBe(1)
+  })
+  it('on a band assisted pull-up it is down', () => {
+    const before = of('1', ['r'], 8), now = of('2', ['g'], 8)
+    before.entries[0].id = now.entries[0].id = '0970'
+    const [row] = finishCompare({ unit: 'kg', bands: BANDS, routines: [], workouts: [before, now] }, now)
+    expect(row.trend).toBe(-1)
+  })
+})

@@ -3856,6 +3856,8 @@ export default {
   "{0} reps fewer than last time": "{0} rep. menos que la última vez",
   "Better estimated 1RM than last time": "1RM estimado mejor que la última vez",
   "Lower estimated 1RM than last time": "1RM estimado más bajo que la última vez",
+  "Heavier band than last time": "Banda más fuerte que la última vez",
+  "Lighter band than last time": "Banda más ligera que la última vez",
   "{0} longer than last time": "{0} más que la última vez",
   "{0} shorter than last time": "{0} menos que la última vez",
   "Faster than last time": "Más rápido que la última vez",

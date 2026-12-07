@@ -3824,6 +3824,8 @@ export default {
   '{0} reps fewer than last time': '{0} تکرار کمتر از دفعه قبل',
   'Better estimated 1RM than last time': '1RM تخمینی بهتر از دفعه قبل',
   'Lower estimated 1RM than last time': '1RM تخمینی پایین‌تر از دفعه قبل',
+  'Heavier band than last time': 'کش سنگین‌تر از دفعه قبل',
+  'Lighter band than last time': 'کش سبک‌تر از دفعه قبل',
   '{0} longer than last time': '{0} طولانی‌تر از دفعه قبل',
   '{0} shorter than last time': '{0} کوتاه‌تر از دفعه قبل',
   'Faster than last time': 'سریع‌تر از دفعه قبل',

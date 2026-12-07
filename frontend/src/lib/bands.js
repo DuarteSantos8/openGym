@@ -151,6 +151,28 @@ export function bandRank(ids, list = known) {
 }
 
 /**
+ * -1, 0 or 1: bands `a` against bands `b`. By summed resistance when both sides have one, else by
+ * their places in the list, so the two sides are always measured the same way. 0 as well when one
+ * of them is no longer in the list: there is nothing honest to say about it.
+ */
+export function compareBands(a, b, list = known) {
+  const x = setBandsOf({ bands: a }), y = setBandsOf({ bands: b })
+  const pos = new Map((list || []).map((band, i) => [band.id, i + 1]))
+  if (![...x, ...y].every(id => pos.has(id))) return 0
+  const kg = ids => (ids.length ? bandResistanceKg(ids, list) : 0)
+  const places = ids => ids.reduce((n, id) => n + pos.get(id), 0)
+  const kx = kg(x), ky = kg(y)
+  return Math.sign(kx != null && ky != null ? kx - ky : places(x) - places(y))
+}
+
+/** Whether a heavier band makes this exercise easier: "band assisted pull-up", or marked assisted. */
+export function bandHelps(entry) {
+  const own = entry?.assisted ?? entry?.target?.assisted
+  if (typeof own === 'boolean') return own
+  return /\bband[- ]assisted\b/i.test(String(EXIDX[entry?.id]?.n || entry?.n || ''))
+}
+
+/**
  * One step up from these bands: the lightest single band or pair of bands that ranks above them.
  * Null at the top. What progression offers a band exercise instead of more weight.
  */

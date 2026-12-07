@@ -3824,6 +3824,8 @@ export default {
   '{0} reps fewer than last time': { one: 'O {0} opakování méně než minule', few: 'O {0} opakování méně než minule', many: 'O {0} opakování méně než minule', other: 'O {0} opakování méně než minule' },
   'Better estimated 1RM than last time': 'Lepší odhadované 1RM než minule',
   'Lower estimated 1RM than last time': 'Nižší odhadované 1RM než minule',
+  'Heavier band than last time': 'Silnější guma než minule',
+  'Lighter band than last time': 'Slabší guma než minule',
   '{0} longer than last time': 'O {0} déle než minule',
   '{0} shorter than last time': 'O {0} kratší než minule',
   'Faster than last time': 'Rychleji než minule',

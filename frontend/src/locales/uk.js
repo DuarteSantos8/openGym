@@ -3853,6 +3853,8 @@ export default {
   "{0} reps fewer than last time": { one: "На {0} повт. менше, ніж минулого разу", few: "На {0} повт. менше, ніж минулого разу", many: "На {0} повт. менше, ніж минулого разу" },
   "Better estimated 1RM than last time": "Розрахунковий 1ПМ вищий, ніж минулого разу",
   "Lower estimated 1RM than last time": "Розрахунковий 1ПМ нижчий, ніж минулого разу",
+  "Heavier band than last time": "Сильніша гумка, ніж минулого разу",
+  "Lighter band than last time": "Слабша гумка, ніж минулого разу",
   "{0} longer than last time": "На {0} довше, ніж минулого разу",
   "{0} shorter than last time": "На {0} коротше, ніж минулого разу",
   "Faster than last time": "Швидше, ніж минулого разу",
