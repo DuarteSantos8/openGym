@@ -543,7 +543,7 @@ const HangingBauble = ({ len = 20, gold = false, className = '' }) => (
 )
 
 /* The rest bar: a gold star riding the end of its progress (RestTimer sets --rest-p, 0 to 1),
-   and, with motion, two flakes drifting along its top edge. Under the clock and the buttons. */
+   and, with motion, two flakes drifting along its top edge, under the clock and the buttons. */
 function RestFlakes() {
   return <>
     <span className="xm-reststar" aria-hidden="true"><span className="xm-reststar-i"><svg viewBox="0 0 12 12" aria-hidden="true" focusable="false"><path d="m6 .6 1.5 3.2 3.4.4-2.5 2.4.6 3.4L6 8.4 3 10l.6-3.4L1.1 4.2l3.4-.4Z" /></svg></span></span>
