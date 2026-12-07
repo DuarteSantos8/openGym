@@ -69,9 +69,28 @@ export const TRAINER = {
   invite: ['{0} rep would be a new best at this weight. Only if it’s there.', '{0} reps would be a new best at this weight. Only if it’s there.'],
   workSets: 'Work sets now.',
   call: '{0}. 10 seconds.', // 10 s before a set, the next set's numbers first
+  callEx: '{0}, {1}. 10 seconds.', // inside a superset, name the exercise after the numbers
   go: 'When you’re ready.',
   nextOne: 'Next one: {0}.',
+  jobUp: '{0} moves up to {1} today.',
+  jobMain: 'Main lift today: {0} at {1}.',
+  jobShortLast: 'Last time a set stopped at {0}.',
+  finishAllOnTarget: 'Every work set on target.',
+  finishOnTarget: '{0} of {1} work sets on target.',
+  finishMoves: '{0} moves to {1} next time.',
+  finishStays: '{0} stays at {1} next time.',
 }
+
+// Style-tuned go lines for trainer mode (plain keeps TRAINER.go).
+export const TRAINER_GO = {
+  plain: TRAINER.go,
+  calm: 'In your own time.',
+  drill: 'On the bar.',
+  hype: 'Let’s go!',
+  deadpan: 'Off you go, then.',
+}
+
+export const trainerGoLine = S => t(TRAINER_GO[cueStyleOf(S)] || TRAINER.go)
 
 // The exercise briefing's lines without a count (the counted ones are tn() calls in spoken-cues.js).
 export const BRIEF = {
@@ -94,6 +113,7 @@ export const FACT_LINES = {
   nightBare: 'A late one.',
   weekCount: 'Workout {0} this week.',
   planToday: 'Welcome to {0}, workout {1} of {2} this week.',
+  planTodayTrainer: '{0}, workout {1} of {2} this week.',
   planTodayFree: 'Workout {0} of {1} this week.',
   tomorrow: 'Tomorrow: {0}.',
   tomorrowRest: 'Tomorrow is a rest day.',
@@ -146,7 +166,7 @@ export const PACKS = {
     restStart: ['Breathe. You earned this break.', 'Shoulders down, slow breaths.'],
     tenLeft: ['Ten seconds. Ease back in.', 'Ten seconds left. No rush, just ready.'],
     restOver: ['Whenever you’re ready. Now is good.', 'Back to it, nice and steady.'],
-    lastSet: ['Last set. Make it a tidy one.', 'Final set. Good form all the way.'],
+    lastSet: ['Last set. Make it a tidy one.', 'Final set. Steady all the way.'],
     record: ['That’s a new record. Quietly brilliant.', 'New personal best. Well done, really.'],
   },
   drill: {
@@ -161,13 +181,13 @@ export const PACKS = {
     tenLeft: ['TEN SECONDS! GET HYPED!', 'TEN SECONDS! THE BAR IS CALLING YOUR NAME!'],
     restOver: ['LET’S GO! ONE MORE, CHAMP!', 'BACK TO WORK! YOU CAN DO IT!'],
     lastSet: ['LAST SET! EMPTY THE TANK!', 'FINAL SET! THIS IS YOUR MOMENT!'],
-    record: ['NEW RECORD! ARE YOU KIDDING ME?!', 'PERSONAL BEST! SOMEBODY CALL THE NEWS!'],
+    record: ['NEW RECORD! UNREAL EFFORT!', 'PERSONAL BEST! SOMEBODY CALL THE NEWS!'],
   },
   deadpan: {
     restStart: ['Rest. The weights aren’t going anywhere.', 'Nice set. Probably.'],
     tenLeft: ['Ten seconds. Brace yourself, emotionally.', 'Ten seconds. I’d start getting up.'],
     restOver: ['Rest is over. I don’t make the rules. I do, actually.', 'Time to lift the heavy thing again.'],
-    lastSet: ['Last set. Then you can sit down forever.', 'Final set. Try to look like you meant it.'],
+    lastSet: ['Last set. Then you can sit down forever.', 'Final set. Nearly over now.'],
     record: ['New record. I’ll alert absolutely nobody.', 'Personal best. The weights have filed a complaint.'],
   },
 }

@@ -83,7 +83,7 @@ export function weekWords(S, v) {
 
 const LINES = {
   dayPart: (S, v) => t(L[v.bare ? v.part + 'Bare' : v.part]),
-  planToday: (S, v) => (v.n > v.of ? t(L.weekCount, v.n) : v.name ? t(L.planToday, v.name, v.n, v.of) : t(L.planTodayFree, v.n, v.of)),
+  planToday: (S, v) => (v.n > v.of ? t(L.weekCount, v.n) : v.name ? t(v.trainer ? L.planTodayTrainer : L.planToday, v.name, v.n, v.of) : t(L.planTodayFree, v.n, v.of)),
   planNext: (S, v) => t(v.rest ? (v.when === 'tomorrow' ? L.tomorrowRest : L.nextRest) : v.when === 'tomorrow' ? L.tomorrow : L.nextTime, v.name),
   weekCount: (S, v) => t(L.weekCount, v.n),
   weekVsSamePoint: (S, v) => v.beforeOnly ? tn('Last week at this point, it was {0} workout.', 'Last week at this point, it was {0} workouts.', v.before) : t(L.weekVsSamePoint, tn('{0} workout', '{0} workouts', v.n), v.before),
@@ -123,13 +123,21 @@ function build(S, head, facts, max, tail = '', after = []) {
   return out.join(' ')
 }
 
-/** What is said when a workout starts: the greeting, then the facts, within 50 words. */
-export const startText = (S, facts) => build(S, '', facts, 50)
+/** What is said when a workout starts: the greeting, optional day job, then the facts within 50 words. */
+export function startText (S, facts, { extra = '', trainer = false } = {}) {
+  const mapped = trainer ? facts.map(x => (x.kind === 'planToday' ? { ...x, vals: { ...x.vals, trainer: true } } : x)) : facts
+  if (!extra) return build(S, '', mapped, 50)
+  const head = mapped.filter(f => f.kind === 'dayPart' || f.kind === 'planToday')
+  const rest = mapped.filter(f => f.kind !== 'dayPart' && f.kind !== 'planToday')
+  const lead = [...head.map(f => factLine(S, f)).filter(Boolean), extra].join(' ')
+  return build(S, lead, rest, 50)
+}
 
-/** What is said at the finish: how long, then the facts within 70 words, then "week done" and what comes next, then the closer.
+/** What is said at the finish: how long, optional story, then the facts within 70 words, then "week done" and what comes next, then the closer.
  *  The closer (R46): the week's last workout, else a record day when the record's own line made it into the text, else the style's. */
-export function finishText(S, facts, minutes, closer = null) { // `closer`: trainer mode's own (R98), an English source line
-  const head = minutes >= 1 ? t(NEWS.closer, durationWords(minutes * 60)) : ''
+export function finishText(S, facts, minutes, closer = null, { story = '' } = {}) { // `closer`: trainer mode's own (R98), an English source line
+  const dur = minutes >= 1 ? t(NEWS.closer, durationWords(minutes * 60)) : ''
+  const head = [dur, story].filter(Boolean).join(' ')
   const ranked = facts.filter(f => !closing(f))
   const after = facts.filter(closing).map(f => factLine(S, f)).filter(Boolean)
   const make = tail => build(S, head, ranked, 70, tail, after)

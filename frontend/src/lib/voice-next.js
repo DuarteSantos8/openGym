@@ -25,7 +25,8 @@ export function opensNext(S, idx, now, sim) {
     const built = buildPlannedEntry({ ...S, workouts: [...(S.workouts || []), saved], active: { d: A.d } }, cfg, routine)
     const open = built.sets.find(s => !isWarmupRow(s))
     if (!open || !built.plan) return null
-    return { kind: built.plan.kind, weight: Number(open.w) || 0, reps: Number(open.r) || 0, up: built.plan.kind === 'up' && Number(open.w) > (Number(sets[0]?.w) || 0) }
+    const deload = entry.planned?.kind === 'deload' || entry.target?.deload === true
+    return { kind: built.plan.kind, weight: Number(open.w) || 0, reps: Number(open.r) || 0, up: !deload && built.plan.kind === 'up' && Number(open.w) > (Number(sets[0]?.w) || 0) }
   } catch { return null }
 }
 

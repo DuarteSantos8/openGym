@@ -4,7 +4,7 @@
 // A check whose subject the baseline does not have yet is a test.todo naming the task that turns it on.
 import { readFileSync } from 'node:fs'
 import { describe, expect, it, test } from 'vitest'
-import { NEWS, BRIEF, FACT_LINES, CLOSERS, PACKS, TRAINER } from './voice-styles.js'
+import { NEWS, BRIEF, FACT_LINES, CLOSERS, PACKS, TRAINER, TRAINER_GO } from './voice-styles.js'
 import { CLOSER_ROTATION } from './voice-news.js'
 import { speechMs } from './voice-lines.js'
 
@@ -19,7 +19,7 @@ const finishes = lines.filter(l => l.kind === 'finish')
 
 // The source lines of style plain, with the record lines kept apart (a record may be said big, check 27).
 const RECORD_SOURCE = [NEWS.record, FACT_LINES.recordOne, FACT_LINES.recordDay, ...PACKS.plain.record]
-const SOURCE = [...Object.values(NEWS), ...Object.values(BRIEF), ...Object.values(FACT_LINES), CLOSERS.plain, ...Object.values(PACKS.plain).flat(), ...Object.values(TRAINER).flat()]
+const SOURCE = [...Object.values(NEWS), ...Object.values(BRIEF), ...Object.values(FACT_LINES), CLOSERS.plain, ...Object.values(PACKS.plain).flat(), ...Object.values(TRAINER).flat(), ...Object.values(TRAINER_GO)]
 const norm = s => s.replace(/[’‘]/g, "'")
 const list = words => new RegExp(`(?<!\\w)(?:${words.join('|')})(?!\\w)`, 'i')
 
@@ -299,8 +299,27 @@ describe('voice guardrails (psych report section 6)', () => {
     expect(numbered).toBeGreaterThan(100)
   })
 
-  // The other style packs are T6: every line that breaks a check, named.
-  test.todo('check 5: calm lastSet "Final set. Good form all the way." claims form (psych 6, later step T6)')
-  test.todo('check 7: deadpan lastSet "Final set. Try to look like you meant it." is about how the lifter looks (psych 6, later step T6)')
-  test.todo('check 29: hype record "NEW RECORD! ARE YOU KIDDING ME?!" is a rhetorical question (psych 6, later step T6)')
+  // T6: every style pack (calm, drill, hype, deadpan) passes the hard wording guardrails.
+  it('style packs pass checks 2-7 and 27-29 (and check 1 outside drill)', () => {
+    const CHECK1 = list(['must', 'should', 'have to', 'need to', 'make sure', "you'd better", 'no excuses', 'I want you to'])
+    const CHECK2 = new RegExp(`${list(['behind', 'skipped', 'missed', 'catch up', 'make up for', 'lazy', 'failed', 'lost your', 'broke', 'less than last']).source}|\\bonly (?:\\d|\\{\\d)`, 'i')
+    const CHECK3 = new RegExp(`\\byou(?:'re| are) (?:strong|a beast|a machine|a natural|weak)\\b|${list(['proud of you', "I'm impressed"]).source}`, 'i')
+    const CHECK4 = new RegExp(`${list(['most lifters', 'average', 'others', 'everyone else']).source}|\\btop \\d+ percent`, 'i')
+    const CHECK5 = list(['clean', 'smooth', 'form', 'depth', 'bar moved', 'looked', 'you had more', 'easy', 'room to spare', 'all of it'])
+    const CHECK6 = list(['will make you', 'guaranteed', 'today we get'])
+    const CHECK7 = list(['burn', 'calories', 'earn your', 'weight loss', 'look'])
+    const CHECK27 = list(['incredible', 'amazing', 'perfect', 'awesome', 'crushed', 'smashed'])
+    const CHECK28 = list(['we'])
+    for (const style of ['calm', 'drill', 'hype', 'deadpan']) {
+      for (const [moment, arr] of Object.entries(PACKS[style])) {
+        for (const raw of arr) {
+          const text = norm(raw)
+          if (style !== 'drill') expect(text, `${style}.${moment}`).not.toMatch(CHECK1)
+          for (const re of [CHECK2, CHECK3, CHECK4, CHECK5, CHECK6, CHECK7, CHECK28]) expect(text, `${style}.${moment}`).not.toMatch(re)
+          if (moment !== 'record') expect(text, `${style}.${moment}`).not.toMatch(CHECK27)
+          expect(text, `${style}.${moment}`).not.toMatch(/\?/)
+        }
+      }
+    }
+  })
 })
