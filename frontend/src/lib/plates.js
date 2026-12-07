@@ -9,10 +9,9 @@
 //
 // Logged weights stay the total on the bar (or the added load). Everything here is display.
 
-import { exerciseOf as exOf } from './exercises.js'
+import { exerciseOf as exOf, defaultIncrement } from './exercises.js'
 import { usesBar, barTypeWeight } from './bar.js'
 import { isBw } from './history.js'
-import { weightIncrement } from './progression.js'
 import { ownedWeightsFor, ownedFloor } from './dumbbells.js'
 
 /** The plate sizes the inventory editor lists, heaviest first, per unit. The kg list has the
@@ -299,5 +298,57 @@ export function dropGrid(S, cfg) {
       return base + per * Math.max(0, perSide - missing)
     }
   }
-  return weightIncrement(cfg, S?.unit === 'lb' ? 'lb' : 'kg')
+  return weightIncrementLike(cfg, S?.unit === 'lb' ? 'lb' : 'kg')
+}
+
+const weightIncrementLike = (cfg, unit) => (cfg && cfg.inc > 0 ? cfg.inc : defaultIncrement(cfg?.id, unit))
+
+/**
+ * A deload / layoff weight over the profile's own plate inventory when one is saved and the
+ * exercise is plate-loaded ('pairs' or 'single'): the loadable weight strictly lighter than
+ * `weight` nearest `weight * factor` (heavier on ties, matching dumbbells.js ownedDeload), or
+ * `weight` when nothing lighter can be loaded. Returns null when no plate inventory applies.
+ */
+export function plateDeload(S, cfg, weight, factor) {
+  const kind = loadKindFor(S, cfg)
+  if (!ownsPlates(S) || (kind !== 'pairs' && kind !== 'single')) return null
+  const w = num(weight)
+  if (!(w > 0)) return w
+  const base = Math.max(0, baseWeightFor(S, cfg?.id))
+  if (base > 0 && w <= base) return base
+  const per = kind === 'pairs' ? 2 : 1
+  const limit = Math.floor(((w - base) / per) * Q - 1e-6)
+  if (limit < 0) return w
+  const rawInv = inventoryFor(S)
+  const stock = (kind === 'single' ? rawInv.map(p => ({ ...p, n: p.n * 2 })) : rawInv).filter(p => p.w > 0 && p.n > 0)
+  const all = stock.reduce((sum, p) => sum + q(p.w) * p.n, 0)
+  const cap = Math.min(limit, all)
+  const minS = base > 0 ? 0 : 1
+  if (cap < minS) return w
+  const reach = new Uint8Array(cap + 1)
+  reach[0] = 1
+  for (const p of stock) {
+    const unit = q(p.w)
+    if (unit <= 0 || unit > cap) continue
+    let rem = Math.min(p.n, Math.floor(cap / unit))
+    for (let mult = 1; rem > 0; mult *= 2) {
+      const take = Math.min(mult, rem)
+      const step = take * unit
+      for (let s = cap; s >= step; s--) if (reach[s - step]) reach[s] = 1
+      rem -= take
+    }
+  }
+  const ideal = w * factor
+  let best = null
+  let bestDist = Infinity
+  for (let s = minS; s <= cap; s++) {
+    if (!reach[s]) continue
+    const cand = Math.round((base + per * (s / Q)) * 1000) / 1000
+    const dist = Math.abs(cand - ideal)
+    if (dist < bestDist - 1e-6 || (dist <= bestDist + 1e-6 && (best == null || cand > best))) {
+      best = cand
+      bestDist = dist
+    }
+  }
+  return best ?? w
 }
