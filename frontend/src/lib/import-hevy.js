@@ -9,7 +9,7 @@ import { EXIDX, canonicalExId, isCardio as isCardioEx } from './exercises.js'
 import { uid } from './format.js'
 import { isWarmupRow } from './workout-model.js'
 import { HEVY_ID_MAP, HEVY_TITLE_MAP } from './hevy-id-map.js'
-import { daysBetween, importId, priorCustom, roundWeight } from './import-csv.js'
+import { bpFromName, daysBetween, importId, priorCustom, roundWeight } from './import-csv.js'
 import { NOTE_MAX } from './history.js'
 import { pickFor, nameKey, inRange } from './import-choices.js'
 
@@ -114,7 +114,7 @@ const HEVY_BP = Object.assign(Object.create(null), {
   abdominals: 'waist', abs: 'waist', obliques: 'waist',
   quadriceps: 'upper legs', hamstrings: 'upper legs', glutes: 'upper legs',
   abductors: 'upper legs', adductors: 'upper legs', calves: 'lower legs',
-  cardio: 'cardio', full_body: 'upper legs', other: 'upper legs', neck: 'neck',
+  cardio: 'cardio', neck: 'neck',
 })
 
 /**
@@ -157,7 +157,7 @@ export function localWhen(iso) {
 
 function bpOfTemplate(t) {
   const g = String(t?.primary_muscle_group || '').toLowerCase()
-  return HEVY_BP[g] || 'upper legs'
+  return HEVY_BP[g] || null
 }
 
 /**
@@ -195,8 +195,10 @@ function makeResolver(templates, customEx, matches) {
       const name = (t?.title || fallbackTitle || 'exercise').toLowerCase()
       c = {
         id: importId('im', 'Hevy|' + key), n: name, custom: true, eq: 'custom', tg: '', desc: '',
+        // A muscle group Hevy has no body part for ("full_body", "other") reads the name, and a
+        // name that says nothing leaves it without one: no muscle gets its sets (#1618).
         bp: bpOfTemplate(t) || (t?.type === 'distance_duration' || t?.type === 'duration' ? 'cardio' : null)
-          || 'upper legs',
+          || bpFromName(name) || null,
       }
       created.set(key, c)
       titleOf.set(c.id, t?.title || fallbackTitle || name)
