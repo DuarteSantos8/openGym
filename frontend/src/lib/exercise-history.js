@@ -109,7 +109,8 @@ export function exerciseHistory(S, exId, { limit = HISTORY_SESSIONS } = {}) {
  * Returns { d, set, target } or null.
  */
 export function bestSetFor(S, exId, mode = modeOf({ id: exId }), as) {
-  const keys = s => mode === 'cardio' ? [Number(s.min) || 0, Number(s.speed) || 0]
+  // Cardio: the minutes, then the pace (a stair climber's steps per minute, lib/stairs.js).
+  const keys = s => mode === 'cardio' ? [Number(s.min) || 0, Number(s.speed) || Number(s.spm) || 0]
     : mode === 'time' ? [Number(s.sec) || 0, Number(s.w) || 0]
       : mode === 'distance' ? [Number(s.w) || 0, Number(s.m) || 0]
       : [Number(s.w) || 0, Number(s.r) || 0]

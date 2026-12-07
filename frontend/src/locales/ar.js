@@ -6118,4 +6118,15 @@ export default {
   "Yours. Pick it in the app on your phone: Settings, Look & Home, App icon.": "إنها لك. اخترها في التطبيق على هاتفك: الإعدادات، المظهر والرئيسية، أيقونة التطبيق.",
   "Yours. Settings, Look & Home, App icon.": "إنها لك. الإعدادات، المظهر والرئيسية، أيقونة التطبيق.",
   "openGym has a little sister. Food, supplements and body weight, on your own server like openGym, no ads, nobody reading along. It is in private beta, and you are early.": "لـ openGym أخت صغيرة. الطعام والمكملات ووزن الجسم، على خادمك الخاص مثل openGym، بلا إعلانات ولا أحد يتطفّل. إنها في نسخة تجريبية خاصة، وأنت من الأوائل.",
+  // --- Stair climbers: steps per minute and the climb (lib/stairs.js) ---
+  "Steps/min": "خطوة/دقيقة",
+  "Floors": "الطوابق",
+  "Climbed ({0})": "الصعود ({0})",
+  "{0} steps/min": "{0} خطوة/دقيقة",
+  "{0} floor": "{0} طابق",
+  "{0} floors": "{0} طوابق",
+  "{0} step": "{0} خطوة",
+  "{0} steps": "{0} خطوات",
+  "{0} climbed": "صعود {0}",
+  "Switch to {0}": "التبديل إلى {0}",
 }

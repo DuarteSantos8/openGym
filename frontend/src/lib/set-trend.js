@@ -15,7 +15,8 @@
 //    When they pull in different directions (heavier but fewer reps), the estimated 1RM with the
 //    profile's formula (onerm.js) settles it, so 70 × 6 beats 60 × 8. On an assisted machine less
 //    help is more. A set with no load goes by reps, a hold by its seconds, cardio by its minutes
-//    and then its speed. A per-side set compares its summary (the heavier side, both sides' reps).
+//    and then its speed (a stair climber's steps per minute, lib/stairs.js). A per-side set
+//    compares its summary (the heavier side, both sides' reps).
 //
 // Nothing is stored: it is worked out from the log whenever a row is drawn.
 import { isWarmupRow, isSideSet, hasCompletedWork } from './workout-model.js'
@@ -53,8 +54,10 @@ export function setTrend(cur, prev, { mode = 'reps', assisted = false, formula }
     if (!(a > 0) || !(b > 0)) return null
     const d = a - b
     if (sign(d)) return { dir: sign(d), by: 'min', delta: d }
-    const ds = num(cur.speed) - num(prev.speed)
-    return sign(ds) && num(cur.speed) > 0 && num(prev.speed) > 0 ? { dir: sign(ds), by: 'speed', delta: ds } : { dir: 0, by: 'min', delta: 0 }
+    // The pace: the speed, or a stair climber's steps per minute when both sets have those instead.
+    const f = num(cur.speed) > 0 || num(prev.speed) > 0 ? 'speed' : 'spm'
+    const ds = num(cur[f]) - num(prev[f])
+    return sign(ds) && num(cur[f]) > 0 && num(prev[f]) > 0 ? { dir: sign(ds), by: 'speed', delta: ds } : { dir: 0, by: 'min', delta: 0 }
   }
   const r = num(cur.r), pr = num(prev.r)
   if (!(r > 0) || !(pr > 0)) return null

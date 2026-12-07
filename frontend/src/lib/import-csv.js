@@ -34,6 +34,7 @@ import {
 import { isWarmupRow, completedVolumeOf, syncSideAggregate } from './workout-model.js'
 import { HEVY_TITLE_MAP } from './hevy-id-map.js'
 import { clampIncline, inclineFrom, clampLevel, levelFrom } from './incline.js'
+import { clampCount, fromClimb } from './stairs.js'
 import { NOTE_MAX } from './history.js'
 import { pickFor, inRange } from './import-choices.js'
 import { SET_TAGS } from './set-tags.js'
@@ -112,6 +113,11 @@ const COLUMNS = [
   ['incline', ['incline', 'incline percent']],
   // A bike's or rower's resistance knob, 1 to 30 (ours writes resistance_level).
   ['level', ['resistance level']],
+  // A stair climber's steps per minute and climb (lib/stairs.js; ours writes the height in metres).
+  ['spm', ['steps per minute']],
+  ['floors', ['floors']],
+  ['steps', ['steps']],
+  ['climbM', ['climb m']],
   ['seconds', ['seconds', 'duration seconds', 'set duration sec', 'duration s']],
   ['time', ['time', 'duration']],
   // Strong's current export: the whole workout's length, in seconds, on every row.
@@ -707,6 +713,14 @@ export function parseWorkoutRows(rows, map, source, { unit = 'kg', customEx = []
     const v = map[f] === undefined ? '' : String(r[map[f]] ?? '').trim()
     return own && /^'[=+\-@\t\r]/.test(v) ? v.slice(1) : v
   }
+  // A stair climber's steps per minute and climb (lib/stairs.js), where the file has them.
+  const stairsOf = r => {
+    const o = {}
+    for (const f of ['spm', 'floors', 'steps']) { const v = clampCount(num(cell(r, f))); if (v) o[f] = v }
+    const m = fromClimb(num(cell(r, 'climbM')), 'm')
+    if (m) o.climbM = m
+    return o
+  }
   const sessionKeyOf = (when, r) => map.session !== undefined
     ? when.d + '|' + cell(r, 'session')
     : (source === 'Strong' || source === 'Hevy' || own) && when.t != null
@@ -855,7 +869,7 @@ export function parseWorkoutRows(rows, map, source, { unit = 'kg', customEx = []
       : timed
       ? { sec: Math.round(secs || fnSecs), w, done: true, u: rowUnit, ...(warmup ? { phase: 'warmup' } : {}) }
       : isCardio
-        ? { min: mins || 0, speed: mins > 0 ? Math.round(km / (mins / 60) * (own ? 100 : 10)) / (own ? 100 : 10) : 0, ...inclineFrom({ incline: clampIncline(num(cell(r, 'incline'))) }), ...levelFrom({ level: clampLevel(num(cell(r, 'level'))) }), done: true, ...(warmup ? { phase: 'warmup' } : {}) }
+        ? { min: mins || 0, speed: mins > 0 ? Math.round(km / (mins / 60) * (own ? 100 : 10)) / (own ? 100 : 10) : 0, ...inclineFrom({ incline: clampIncline(num(cell(r, 'incline'))) }), ...levelFrom({ level: clampLevel(num(cell(r, 'level'))) }), ...stairsOf(r), done: true, ...(warmup ? { phase: 'warmup' } : {}) }
         : { w, r: reps || 0, done: true, u: rowUnit, ...(warmup ? { phase: 'warmup' } : {}) }
     const tempo = !timed && !isCardio ? normalizeTempo(cell(r, 'tempo')) : null
     if (tempo) set.tempo = tempo

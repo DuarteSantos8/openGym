@@ -6,6 +6,7 @@
 // ever rewritten and an older app that does not know the key leaves it alone (the server puts a
 // key it never knew back from the stored copy, api/sync-stamps.js keepKeys).
 import { isCustomEx } from './exercises.js'
+import { stairsFits } from './stairs.js'
 
 // Treadmills top out around 15 %, incline trainers at 40 %. Half a percent is the finest step
 // any of them shows.
@@ -32,12 +33,13 @@ const HILLY_EQ = new Set(['elliptical machine', 'stepmill machine'])
 
 /**
  * Whether a cardio exercise offers the incline column. A catalogue exercise does when its name
- * or equipment says treadmill, walking, running, stairs or elliptical. Your own exercise does
- * unless its name says it is a bike, a rower and the like: its name can be in any language, and
- * an optional field you never fill costs nothing.
+ * or equipment says treadmill, walking, running or elliptical. Your own exercise does unless its
+ * name says it is a bike, a rower, stairs and the like: its name can be in any language, and an
+ * optional field you never fill costs nothing.
  */
 export function inclineFits(ex) {
   if (!ex || typeof ex !== 'object') return false
+  if (stairsFits(ex)) return false
   const name = String(ex.n || '')
   if (FLAT.test(name)) return false
   if (HILLY.test(name) || HILLY_EQ.has(String(ex.eq || '').toLowerCase())) return true
@@ -54,8 +56,9 @@ export const inclineFrom = s => (hasIncline(s) ? { incline: Number(s.incline) } 
 //
 // The same idea for the machines that have no grade but a resistance knob (Discord "Add the
 // resistance level selector for cardio machines", 2026-11-05): an exercise bike, a rower, a cross
-// trainer, a stepper. `level` on the set, 1 to 30, a whole step: { min: 20, speed: 25, level: 8 }.
-// Optional and additive in exactly the way `incline` is.
+// trainer. `level` on the set, 1 to 30, a whole step: { min: 20, speed: 25, level: 8 }.
+// Optional and additive in exactly the way `incline` is. A stepmill's or a stepper's "level" is
+// its pace, logged as steps per minute instead (lib/stairs.js).
 export const LEVEL_MAX = 30
 
 /** A typed or stepped level as it is stored: a whole number from 1 to 30; nothing (or 0) is no level. */
@@ -72,11 +75,12 @@ const NO_KNOB = /\brope\b|jump|jack|burpee|run|walk|swim|skat/i
 
 /**
  * Whether a cardio exercise offers the resistance level: a catalogue or own exercise whose name
- * or equipment says bike, rower, elliptical, cross trainer or stepper. A run, a walk or a rope has
+ * or equipment says bike, rower, elliptical or cross trainer. A run, a walk, a rope or stairs has
  * no knob to turn.
  */
 export function levelFits(ex) {
   if (!ex || typeof ex !== 'object') return false
+  if (stairsFits(ex)) return false
   const name = String(ex.n || '')
   // A treadmill has a grade, not a knob, and a bike outdoors has gears (whatever the catalogue
   // files "run on treadmill" under).

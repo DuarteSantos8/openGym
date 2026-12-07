@@ -6003,4 +6003,15 @@ export default {
   "Yours. Pick it in the app on your phone: Settings, Look & Home, App icon.": "Det er dit. Vælg det i appen på din telefon: Indstillinger, Udseende og Hjem, App-ikon.",
   "Yours. Settings, Look & Home, App icon.": "Det er dit. Indstillinger, Udseende og Hjem, App-ikon.",
   "openGym has a little sister. Food, supplements and body weight, on your own server like openGym, no ads, nobody reading along. It is in private beta, and you are early.": "openGym har fået en lillesøster. Mad, kosttilskud og kropsvægt, på din egen server ligesom openGym, uden reklamer og uden nogen der kigger med. Den er i privat beta, og du er tidligt ude.",
+  // --- Stair climbers: steps per minute and the climb (lib/stairs.js) ---
+  "Steps/min": "Skridt/min",
+  "Floors": "Etager",
+  "Climbed ({0})": "Stigning ({0})",
+  "{0} steps/min": "{0} skridt/min",
+  "{0} floor": "{0} etage",
+  "{0} floors": "{0} etager",
+  "{0} step": "{0} skridt",
+  "{0} steps": "{0} skridt",
+  "{0} climbed": "{0} stigning",
+  "Switch to {0}": "Skift til {0}",
 }

@@ -22,11 +22,12 @@ import { workoutDay } from './history.js'
 import { setNoteOf } from './set-notes.js'
 import { setTagCell } from './set-tags.js'
 import { hasLevel } from './incline.js'
+import { isStairsSet } from './stairs.js'
 
 export const WORKOUT_COLUMNS = [
   'date', 'start_time', 'end_time', 'workout', 'workout_note', 'exercise', 'exercise_id', 'body_part',
   'superset_id', 'set', 'set_type', 'side', 'weight', 'unit', 'reps', 'rpe', 'rir', 'distance_km',
-  'seconds', 'incline', 'resistance_level', 'note', 'set_note', 'tempo', 'bands', 'set_color',
+  'seconds', 'incline', 'resistance_level', 'steps_per_minute', 'floors', 'steps', 'climb_m', 'note', 'set_note', 'tempo', 'bands', 'set_color',
 ]
 
 /** One CSV field, RFC 4180: quoted when it holds a comma, a quote or a line break. */
@@ -108,7 +109,10 @@ export function workoutRows(S, { from = null, to = null } = {}) {
       // The bands a set was done with (lib/bands.js), by name: "Red + Yellow"; blank without any.
       // The set's colour tag (lib/set-tags.js) on every row of that set, drops and sides too.
       let tagNow = ''
-      const push = (cells, setNote = '', tempo = '', bands = '') => { rows.push([...head, ...exCells, ...cells, noteLeft, setNote, tempo, bands, tagNow]); noteLeft = '' }
+      // A stair climber's steps per minute and climb (lib/stairs.js) follow the resistance level;
+      // every other row leaves them blank. The height in metres, the way it is stored.
+      const push = (cells, setNote = '', tempo = '', bands = '', stairs = ['', '', '', '']) => { rows.push([...head, ...exCells, ...cells, ...stairs, noteLeft, setNote, tempo, bands, tagNow]); noteLeft = '' }
+      const count = v => (Number(v) > 0 ? n(v) : '')
       const cardio = s => !(s.r > 0) && (s.min > 0 || s.speed > 0)
       for (const s of e.sets || []) {
         if (!hasCompletedWork(s)) continue
@@ -117,7 +121,8 @@ export function workoutRows(S, { from = null, to = null } = {}) {
         let setNote = setNoteOf(s)
         tagNow = setTagCell(s)
         if (cardio(s)) {
-          push([no, type, '', '', unit, '', '', '', distanceKm(s), n(Math.round((Number(s.min) || 0) * 60)), s.incline != null ? n(s.incline) : '', hasLevel(s) ? n(s.level) : ''], setNote)
+          push([no, type, '', '', unit, '', '', '', distanceKm(s), n(Math.round((Number(s.min) || 0) * 60)), s.incline != null ? n(s.incline) : '', hasLevel(s) ? n(s.level) : ''], setNote, '', '',
+            isStairsSet(s) ? [count(s.spm), count(s.floors), count(s.steps), count(s.climbM)] : undefined)
           continue
         }
         const effort = x => [x.rpe != null ? n(x.rpe) : '', x.rir != null ? n(x.rir) : '']

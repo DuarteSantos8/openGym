@@ -6029,4 +6029,15 @@ export default {
   "Yours. Pick it in the app on your phone: Settings, Look & Home, App icon.": "Của bạn. Chọn nó trong ứng dụng trên điện thoại: Cài đặt, Giao diện & Trang chủ, Biểu tượng ứng dụng.",
   "Yours. Settings, Look & Home, App icon.": "Của bạn. Cài đặt, Giao diện & Trang chủ, Biểu tượng ứng dụng.",
   "openGym has a little sister. Food, supplements and body weight, on your own server like openGym, no ads, nobody reading along. It is in private beta, and you are early.": "openGym có một cô em gái. Ăn uống, thực phẩm bổ sung và cân nặng, trên máy chủ của riêng bạn như openGym, không quảng cáo và không ai nhòm ngó. Đang trong bản beta riêng, và bạn đến sớm đấy.",
+  // --- Stair climbers: steps per minute and the climb (lib/stairs.js) ---
+  "Steps/min": "Bước/phút",
+  "Floors": "Số tầng",
+  "Climbed ({0})": "Độ cao đã leo ({0})",
+  "{0} steps/min": "{0} bước/phút",
+  "{0} floor": "{0} tầng",
+  "{0} floors": "{0} tầng",
+  "{0} step": "{0} bước",
+  "{0} steps": "{0} bước",
+  "{0} climbed": "leo {0}",
+  "Switch to {0}": "Chuyển sang {0}",
 };

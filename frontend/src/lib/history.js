@@ -7,6 +7,7 @@ import { cardioStartSpeed } from './cardio-kind.js'
 import { fmtDist, fmtPace } from './distance.js'
 import { setBandsOf, bandText, bandsOf, usesBands, withSetBands, nextBandsUp } from './bands.js'
 import { hasIncline, inclineFrom, hasLevel, levelFrom } from './incline.js'
+import { stairsFits, stairsRows, stairsFrom, stairsParts, isStairsSet, climbUnitFor } from './stairs.js'
 import { isCardio, isHold, isDistanceEx, isOneLimb, isBodyweightEq, isAssisted, betterWeight, exerciseOf } from './exercises.js'
 import { barWeightFor } from './bar.js'
 import { phaseForSet, modeForSet, modeForEntry, isWarmupRow, isFailureSet, isDropSet, isRestPauseSet, normalizeMode, completedVolumeOf, hasCompletedWork, nextDropWeight, splitBurstReps, splitClusterReps, makeSideSet, isSideSet, syncSideAggregate, WEIGHT_ORIGIN_MANUAL, dropsOf, clustersOf } from './workout-model.js'
@@ -182,6 +183,11 @@ function setLabelText(id, s, cfg, speedUnit, wUnit) {
   if (!EXPLICIT_MODES.has(cfg?.mode) && mode !== 'reps' && s.r > 0 && !(s.min > 0 || s.speed > 0 || s.sec > 0)) mode = 'reps'
   // A set logged in metres reads as one even where the target says nothing of it.
   if (!EXPLICIT_MODES.has(cfg?.mode) && Number(s.m) > 0 && !(s.r > 0) && !(s.sec > 0)) mode = 'distance'
+  // A stair climber (lib/stairs.js) reads as its steps per minute and its climb: "20 min · 75
+  // steps/min · 62 floors". One logged with a speed before stairs had their own columns reads as it was.
+  if (mode === 'cardio' && (isStairsSet(s) || (stairsFits(exerciseOf(c.id)) && !(Number(s.speed) > 0) && !(Number(s.km) > 0)))) {
+    return [`${s.min || 0} min`, ...stairsParts(s, climbUnitFor(speedUnit))].join(' · ')
+  }
   // A treadmill grade rides along when the set has one (lib/incline.js); a flat set reads as it did.
   // A set logged by its distance (#887, lib/distance.js) reads as the distance and the pace.
   if (mode === 'cardio' && Number(s.km) > 0) {
@@ -260,6 +266,8 @@ export function defaultConfig(id, mode, S) {
   const m = mode || (isHold(id) ? 'time' : isDistanceEx(id) ? 'distance' : modeOf({ id }))
   if (m === 'cardio') {
     const ex = exerciseOf(id)
+    // A stair climber has no speed: its rows ask for steps per minute and the climb (lib/stairs.js).
+    if (stairsFits(ex)) return { sets: 1, min: 20 }
     return { sets: 1, min: 20, speed: cardioStartSpeed(ex?.n, ex?.eq, speedUnitOf(S)) }
   }
   // Written only when it is true, so a barbell config is byte-for-byte what it was before
@@ -349,6 +357,8 @@ function exLineText(cfg, unit, speedUnit) {
   const load = !cfg.weight ? ''
     : backoff ? ' · ' + ltrRun((isBw(cfg) ? '+' : '') + backoffWeights(cfg.weight, n, backoff).map(fmtNum).join(' → ') + ' ' + unit)
       : ' · ' + ltrRun((isBw(cfg) ? '+' : '') + fmtNum(cfg.weight) + ' ' + unit)
+  // A stair climber's plan is minutes and, when set, steps per minute (lib/stairs.js).
+  if (mode === 'cardio' && stairsFits(exerciseOf(cfg.id))) return `${n} × ${cfg.min || 20} min` + (Number(cfg.spm) > 0 ? ' @ ' + t('{0} steps/min', fmtNum(Number(cfg.spm))) : '')
   if (mode === 'cardio') return `${n} × ${cfg.min || 20} min @ ${fmtSpeed(cfg.speed || 8, speedUnit)}` + (hasIncline(cfg) ? ' · ' + t('{0}% incline', fmtNum(Number(cfg.incline))) : '') + (hasLevel(cfg) ? ' · ' + t('Level {0}', fmtNum(Number(cfg.level))) : '')
   // A timed hold has no rep count to spell a split out of ("8/side" below) — "per side" says it
   // happens twice, once each side (buildWorkSets), rather than trying to divide a duration.
@@ -752,6 +762,15 @@ function buildWorkSets(S, cfg, options = {}) {
   const planReps = !!options.planReps && !preferLast && cfg.reps > 0
 
   if (mode === 'cardio') {
+    // A stair climber (lib/stairs.js): the minutes, and last time's steps per minute or the plan's.
+    // Never a speed, not even one an older plan still holds.
+    if (stairsFits(exerciseOf(cfg.id))) {
+      for (let i = 0; i < n; i++) {
+        const prev = prevAt(i)
+        sets.push({ min: prev ? prev.min : (cfg.min || 20), ...stairsFrom(Number(prev?.spm) > 0 ? prev : cfg), done: false })
+      }
+      return sets
+    }
     for (let i = 0; i < n; i++) {
       const prev = prevAt(i)
       // The grade is last time's when it had one, else the routine's own (set in the exercise's
@@ -1319,7 +1338,13 @@ export function insertWarmupRow(rows, mode, target, step = 2.5, floor = 0) {
     // under `floor` (barFloor), and never over the work weight even when the bar is heavier.
     return Math.min(to, Math.max(0, floor, rungDown(from + (to - from) / 2, step)))
   }
-  const warm = mode === 'cardio'
+  const warm = mode === 'cardio' && stairsRows(exerciseOf(target?.id), rows)
+    ? {
+      min: prev ? prev.min : (work ? work.min : (target.min || 20)),
+      ...stairsFrom(prev || work || target),
+      done: false, phase: 'warmup', warmup: true,
+    }
+    : mode === 'cardio'
     ? {
       min: prev ? prev.min : (work ? work.min : (target.min || 20)),
       speed: prev ? prev.speed : (work ? work.speed : (target.speed || 8)),

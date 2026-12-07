@@ -6029,4 +6029,15 @@ export default {
   "Yours. Pick it in the app on your phone: Settings, Look & Home, App icon.": "Je tvoje. Vyber si ji v aplikaci v telefonu: Nastavení, Vzhled a obrazovka Domů, Ikona aplikace.",
   "Yours. Settings, Look & Home, App icon.": "Je tvoje. Nastavení, Vzhled a obrazovka Domů, Ikona aplikace.",
   "openGym has a little sister. Food, supplements and body weight, on your own server like openGym, no ads, nobody reading along. It is in private beta, and you are early.": "openGym má mladší sestru. Jídlo, doplňky a tělesná váha, na tvém vlastním serveru jako openGym, bez reklam a bez šmírování. Je v soukromé betě a ty jsi tu brzy.",
+  // --- Stair climbers: steps per minute and the climb (lib/stairs.js) ---
+  "Steps/min": "Kroky/min",
+  "Floors": "Patra",
+  "Climbed ({0})": "Nastoupáno ({0})",
+  "{0} steps/min": "{0} kroků/min",
+  "{0} floor": "{0} patro",
+  "{0} floors": { one: "{0} patro", few: "{0} patra", many: "{0} patra", other: "{0} pater" },
+  "{0} step": "{0} krok",
+  "{0} steps": { one: "{0} krok", few: "{0} kroky", many: "{0} kroku", other: "{0} kroků" },
+  "{0} climbed": "nastoupáno {0}",
+  "Switch to {0}": "Přepnout na: {0}",
 }

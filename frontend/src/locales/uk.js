@@ -6060,4 +6060,15 @@ export default {
   "Yours. Pick it in the app on your phone: Settings, Look & Home, App icon.": "Він твій. Вибери його в застосунку на телефоні: Налаштування, Вигляд і Головна, Значок застосунку.",
   "Yours. Settings, Look & Home, App icon.": "Він твій. Налаштування, Вигляд і Головна, Значок застосунку.",
   "openGym has a little sister. Food, supplements and body weight, on your own server like openGym, no ads, nobody reading along. It is in private beta, and you are early.": "У openGym з’явилася молодша сестра. Їжа, добавки й вага тіла, на твоєму власному сервері, як openGym, без реклами й без сторонніх очей. Вона в закритій беті, і ти тут серед перших.",
+  // --- Stair climbers: steps per minute and the climb (lib/stairs.js) ---
+  "Steps/min": "Кроки/хв",
+  "Floors": "Поверхи",
+  "Climbed ({0})": "Підйом ({0})",
+  "{0} steps/min": "{0} крок/хв",
+  "{0} floor": "{0} поверх",
+  "{0} floors": { one: "{0} поверх", few: "{0} поверхи", many: "{0} поверхів", other: "{0} поверху" },
+  "{0} step": "{0} крок",
+  "{0} steps": { one: "{0} крок", few: "{0} кроки", many: "{0} кроків", other: "{0} кроку" },
+  "{0} climbed": "підйом {0}",
+  "Switch to {0}": "Перемкнути на: {0}",
 }
