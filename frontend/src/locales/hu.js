@@ -3859,6 +3859,8 @@ export default {
   "{0} reps fewer than last time": "{0} ismétléssel kevesebb, mint legutóbb",
   "Better estimated 1RM than last time": "Jobb becsült 1RM, mint legutóbb",
   "Lower estimated 1RM than last time": "Alacsonyabb becsült 1RM, mint legutóbb",
+  "Heavier band than last time": "Erősebb gumiszalag, mint legutóbb",
+  "Lighter band than last time": "Gyengébb gumiszalag, mint legutóbb",
   "{0} longer than last time": "{0}-cel hosszabb, mint legutóbb",
   "{0} shorter than last time": "{0}-cel rövidebb, mint legutóbb",
   "Faster than last time": "Gyorsabb, mint legutóbb",

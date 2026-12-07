@@ -3856,6 +3856,8 @@ export default {
   "{0} reps fewer than last time": "Geçen seferden {0} tekrar az",
   "Better estimated 1RM than last time": "Tahmini 1RM geçen seferden iyi",
   "Lower estimated 1RM than last time": "Tahmini 1RM geçen seferden düşük",
+  "Heavier band than last time": "Geçen seferden daha sert bant",
+  "Lighter band than last time": "Geçen seferden daha hafif bant",
   "{0} longer than last time": "Geçen seferden {0} uzun",
   "{0} shorter than last time": "Geçen seferden {0} kısa",
   "Faster than last time": "Geçen seferden hızlı",

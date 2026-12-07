@@ -3903,6 +3903,8 @@ export default {
   "{0} reps fewer than last time": "{0} rep färre än förra gången",
   "Better estimated 1RM than last time": "Bättre beräknat 1RM än förra gången",
   "Lower estimated 1RM than last time": "Lägre beräknat 1RM än förra gången",
+  "Heavier band than last time": "Tyngre gummiband än förra gången",
+  "Lighter band than last time": "Lättare gummiband än förra gången",
   "{0} longer than last time": "{0} längre än förra gången",
   "{0} shorter than last time": "{0} kortare än förra gången",
   "Faster than last time": "Snabbare än förra gången",

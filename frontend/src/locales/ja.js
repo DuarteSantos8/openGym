@@ -3476,6 +3476,8 @@ export default {
   "{0} reps fewer than last time": "前回より{0}回少ない",
   "Better estimated 1RM than last time": "推定1RMが前回より高い",
   "Lower estimated 1RM than last time": "推定1RMが前回より低い",
+  "Heavier band than last time": "前回より強いバンド",
+  "Lighter band than last time": "前回より軽いバンド",
   "{0} longer than last time": "前回より{0}長い",
   "{0} shorter than last time": "前回より{0}短い",
   "Faster than last time": "前回より速い",

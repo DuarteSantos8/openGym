@@ -9,7 +9,7 @@
 // any exercise whose equipment is a band. A plan slot can name the bands each set starts with
 // (`cfg.bands`), and a new session otherwise starts with last time's bands per set.
 import { t } from './i18n-core.js'
-import { EXIDX } from './exercises.js'
+import { EXIDX, isAssisted } from './exercises.js'
 
 export const MAX_BANDS = 12
 export const MAX_SET_BANDS = 4
@@ -148,6 +148,36 @@ export function bandRank(ids, list = known) {
   if (kg != null) return kg
   const pos = new Map((list || []).map((b, i) => [b.id, i + 1]))
   return ids.reduce((n, id) => n + (pos.get(id) || 1), 0)
+}
+
+/**
+ * -1, 0 or 1: the hardest of the band combinations in `a` against the hardest in `b` (the lightest
+ * where the band assists, `helps`). By summed resistance when every combination on both sides has
+ * one, else by their places in the list: one measure for all of them, so the order of the sets
+ * cannot change the answer. 0 as well when any band is no longer in the list: there is nothing
+ * honest to say then. The sign is the band's own: 1 is a heavier band, assisting or not.
+ */
+export function compareHardestBands(a, b, list = known, helps = false) {
+  const clean = combos => combos.map(ids => setBandsOf({ bands: ids }))
+  const x = clean(a), y = clean(b)
+  const pos = new Map((list || []).map((band, i) => [band.id, i + 1]))
+  const all = [...x, ...y]
+  if (!x.length || !y.length || !all.every(ids => ids.every(id => pos.has(id)))) return 0
+  const kg = ids => (ids.length ? bandResistanceKg(ids, list) : 0)
+  const places = ids => ids.reduce((n, id) => n + pos.get(id), 0)
+  const measure = all.every(ids => kg(ids) != null) ? kg : places
+  const hardest = combos => (helps ? Math.min : Math.max)(...combos.map(measure))
+  return Math.sign(hardest(x) - hardest(y))
+}
+
+/** -1, 0 or 1: bands `a` against bands `b`, one set against another. */
+export const compareBands = (a, b, list = known) => compareHardestBands([a], [b], list)
+
+/** Whether a heavier band makes this exercise easier: marked assisted, or "band assisted pull-up". */
+export function bandHelps(entry) {
+  const own = entry?.assisted ?? entry?.target?.assisted ?? EXIDX[entry?.id]?.assisted
+  if (typeof own === 'boolean') return own
+  return isAssisted(entry) || /\bband[- ]assisted\b/i.test(String(EXIDX[entry?.id]?.n || entry?.n || ''))
 }
 
 /**

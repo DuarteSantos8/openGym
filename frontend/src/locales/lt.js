@@ -3849,6 +3849,8 @@ export default {
   "{0} reps fewer than last time": {"one": "{0} mažiau pakartojimo nei paskutinį kartą", "few": "{0} mažiau pakartojimų nei paskutinį kartą", "many": "{0} pakartojimo mažiau nei praėjusį kartą", "other": "{0} mažiau pakartojimų nei paskutinį kartą"},
   "Better estimated 1RM than last time": "Geresnis įvertintas 1RM nei paskutinį kartą",
   "Lower estimated 1RM than last time": "Mažesnis įvertintas 1RM nei paskutinį kartą",
+  "Heavier band than last time": "Stipresnė guma nei praėjusį kartą",
+  "Lighter band than last time": "Silpnesnė guma nei praėjusį kartą",
   "{0} longer than last time": "{0} ilgiau nei paskutinį kartą",
   "{0} shorter than last time": "{0} trumpiau nei paskutinį kartą",
   "Faster than last time": "Greitiau nei paskutinį kartą",

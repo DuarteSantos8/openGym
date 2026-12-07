@@ -93,3 +93,27 @@ describe('labels and the switch', () => {
     expect(setTrendOn({ setTrend: false })).toBe(false)
   })
 })
+
+describe('band sets (#1852)', () => {
+  const bands = [{ id: 'r', name: 'Red', color: '#eb5757', kg: 10 }, { id: 'g', name: 'Green', color: '#27ae60', kg: 15 }]
+  const red = { w: 0, r: 15, done: true, bands: ['r'] }
+  const green = { w: 0, r: 10, done: true, bands: ['g'] }
+  test('a heavier band for fewer reps is up, the other way round is down', () => {
+    expect(setTrend(green, red, { bands })).toEqual({ dir: 1, by: 'band', delta: 1 })
+    expect(setTrend(red, green, { bands })).toEqual({ dir: -1, by: 'band', delta: -1 })
+  })
+  test('where the band assists, more band is down', () => {
+    expect(setTrend(green, red, { bands, helps: true }).dir).toBe(-1)
+  })
+  test('the same band goes by reps, and so does a band that was deleted', () => {
+    expect(setTrend({ ...red, r: 16 }, red, { bands })).toMatchObject({ dir: 1, by: 'r' })
+    expect(setTrend({ ...green, bands: ['gone'] }, red, { bands })).toMatchObject({ dir: -1, by: 'r' })
+  })
+  test('bands without a resistance go by their place in the list', () => {
+    const plain = bands.map(({ kg, ...b }) => b)
+    expect(setTrend(green, red, { bands: plain }).dir).toBe(1)
+  })
+  test('says which way the band went', () => {
+    expect(trendLabel(setTrend(green, red, { bands }))).toBe('Heavier band than last time')
+  })
+})

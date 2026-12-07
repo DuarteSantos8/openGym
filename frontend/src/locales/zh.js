@@ -3856,6 +3856,8 @@ export default {
   "{0} reps fewer than last time": "比上次少 {0} 次",
   "Better estimated 1RM than last time": "估算 1RM 比上次高",
   "Lower estimated 1RM than last time": "估算 1RM 比上次低",
+  "Heavier band than last time": "弹力带比上次重",
+  "Lighter band than last time": "弹力带比上次轻",
   "{0} longer than last time": "比上次长 {0}",
   "{0} shorter than last time": "比上次短 {0}",
   "Faster than last time": "比上次快",

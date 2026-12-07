@@ -3911,6 +3911,8 @@ export default {
   "{0} reps fewer than last time": "{0} تكرارات أقل من المرة الماضية",
   "Better estimated 1RM than last time": "1RM مقدّر أفضل من المرة الماضية",
   "Lower estimated 1RM than last time": "1RM مقدّر أقل من المرة الماضية",
+  "Heavier band than last time": "شريط مقاومة أقوى من المرة السابقة",
+  "Lighter band than last time": "شريط مقاومة أخف من المرة السابقة",
   "{0} longer than last time": "أطول بـ {0} من المرة الماضية",
   "{0} shorter than last time": "أقصر بـ {0} من المرة الماضية",
   "Faster than last time": "أسرع من المرة الماضية",

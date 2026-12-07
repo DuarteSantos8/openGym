@@ -5,7 +5,7 @@
 import { isWarmupRow, isFailureSet } from './workout-model.js'
 import { buildPlannedEntry } from './session-start.js'
 import { workoutAt, modeOf } from './history.js'
-import { setBandsOf } from './bands.js'
+import { setBandsOf, compareHardestBands, bandHelps } from './bands.js'
 
 const workSets = entry => (Array.isArray(entry?.sets) ? entry.sets : [])
   .filter(s => s && s.done && !isWarmupRow(s) && Number(s.r) > 0)
@@ -32,11 +32,16 @@ export function holdTrendOf(today, last) {
 const top = sets => sets.reduce((m, s) => Math.max(m, s.w), 0)
 const reps = sets => sets.reduce((n, s) => n + s.r, 0)
 
-/** -1, 0 or 1: today against last time, by the heaviest set first, then by total reps. */
-export function trendOf(today, last) {
+// The bands of the sets at the session's top weight: a lighter set's band says nothing about it.
+const topBands = sets => sets.filter(s => top(sets) - s.w <= 1e-9).map(s => s.bands || [])
+
+/** -1, 0 or 1: today against last time, by the heaviest set first (weight, then bands), then by total reps. */
+export function trendOf(today, last, { helps = false, bands } = {}) {
   if (!last?.length) return null
   const dw = top(today) - top(last)
   if (Math.abs(dw) > 1e-9) return dw > 0 ? 1 : -1
+  const band = compareHardestBands(topBands(today), topBands(last), bands, helps)
+  if (band) return helps ? -band : band
   const dr = reps(today) - reps(last)
   return dr ? Math.sign(dr) : 0
 }
@@ -124,7 +129,7 @@ export function finishCompare(st, w) {
       } catch { /* a routine the builder cannot read keeps its row without a "next" */ }
     }
     // Lifted and held in one session: the lift decides the arrow where it has a last time.
-    const trend = today.length && (last || !holds.length) ? trendOf(today, last) : holdTrendOf(holds, lastHolds)
+    const trend = today.length && (last || !holds.length) ? trendOf(today, last, { helps: bandHelps(entry), bands: st?.bands }) : holdTrendOf(holds, lastHolds)
     rows.push({ id: entry.id, today, last, trend, next, ...(holds.length ? { holds, lastHolds, nextHold } : {}) })
   }
   return rows

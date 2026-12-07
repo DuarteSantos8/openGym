@@ -3935,6 +3935,8 @@ export default {
   "{0} reps fewer than last time": "গতবারের চেয়ে {0}টি রেপ কম",
   "Better estimated 1RM than last time": "গতবারের চেয়ে ভালো আনুমানিক 1RM",
   "Lower estimated 1RM than last time": "গতবারের চেয়ে কম আনুমানিক 1RM",
+  "Heavier band than last time": "গতবারের চেয়ে ভারী ব্যান্ড",
+  "Lighter band than last time": "গতবারের চেয়ে হালকা ব্যান্ড",
   "{0} longer than last time": "গতবারের চেয়ে {0} বেশি সময়",
   "{0} shorter than last time": "গতবারের চেয়ে {0} কম সময়",
   "Faster than last time": "গতবারের চেয়ে দ্রুত",
