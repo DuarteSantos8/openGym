@@ -107,7 +107,6 @@ import android.view.HapticFeedbackConstants
 import androidx.wear.compose.foundation.CurvedDirection
 import androidx.wear.compose.foundation.CurvedLayout
 import androidx.wear.compose.foundation.curvedComposable
-import androidx.wear.compose.foundation.lazy.TransformingLazyColumn
 import androidx.wear.compose.foundation.lazy.items
 import androidx.wear.compose.foundation.lazy.rememberTransformingLazyColumnState
 import androidx.wear.compose.foundation.pager.HorizontalPager
@@ -289,7 +288,7 @@ fun StartScreen(s: ch.duartesantos.opengym.wear.SessionState) {
     LaunchedEffect(Unit) { while (true) { kotlinx.coroutines.delay(30_000); PhoneLink.refreshNear(ctx) } }
     val near by WearStore.phoneNear.collectAsState()
     Box(Modifier.fillMaxSize()) {
-    TransformingLazyColumn(
+    OgList(
         state = list, modifier = Modifier.fillMaxSize(),
         contentPadding = PaddingValues(start = 12.dp, end = 12.dp, top = 30.dp + 16.dp * (LocalDensity.current.fontScale - 1f).coerceIn(0f, 0.5f), bottom = 40.dp),
         horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(5.dp),
@@ -304,7 +303,7 @@ fun StartScreen(s: ch.duartesantos.opengym.wear.SessionState) {
             // Every routine archived: say where they went.
             if (s.synced) item { Quiet(stringResource(R.string.archived_stay_on_phone), 12.sp, lines = 3) }
             item { VersionLine() }
-            return@TransformingLazyColumn
+            return@OgList
         }
         if (today != null) {
             item { TodayCard(today) }
@@ -393,8 +392,10 @@ fun LogoMark() {
 /** "openGym 1.4.5 (10032)", small at the end of the start screen: which build is on the watch. */
 @Composable
 fun VersionLine() {
+    // Last on the list, where the round screen is narrowest: centred, and two lines rather than past the bezel.
     Text("openGym ${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})", color = Og.Label3, fontSize = 12.sp,
-        modifier = Modifier.padding(top = 6.dp).semantics { contentDescription = "" })
+        textAlign = TextAlign.Center, maxLines = 2,
+        modifier = Modifier.padding(top = 6.dp, start = 16.dp, end = 16.dp).semantics { contentDescription = "" })
 }
 
 /* ---------- the daily check-in ---------- */
@@ -425,12 +426,12 @@ fun CheckinScreen() {
     val view = LocalView.current
     LaunchedEffect(Unit) { try { focus.requestFocus() } catch (_: Exception) {} }
     val list = rememberTransformingLazyColumnState()
-    TransformingLazyColumn(
+    OgList(
         state = list, modifier = Modifier.fillMaxSize().crown(focus) { d ->
             picked = ((picked ?: 3) + d).coerceIn(1, 5)
             view.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
         },
-        rotaryScrollableBehavior = null,
+        crownScrolls = false,
         contentPadding = PaddingValues(start = 12.dp, end = 12.dp, top = 40.dp, bottom = 36.dp),
         horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(5.dp),
     ) {
@@ -491,14 +492,14 @@ fun WeighInScreen() {
     LaunchedEffect(Unit) { try { focus.requestFocus() } catch (_: Exception) {} }
     val (whole, tenth) = WeighIn.parts(bw)
     val list = rememberTransformingLazyColumnState()
-    TransformingLazyColumn(
+    OgList(
         state = list, modifier = Modifier.fillMaxSize().crown(focus) { d ->
             val (wh, te) = WeighIn.parts(WearStore.bodyWeight.value)
             WearStore.bodyWeight.value = if (tenthOn) WeighIn.join(wh, (te + d).coerceIn(0, 9))
             else WeighIn.join((wh + d).coerceIn(WeighIn.minWhole(unit), WeighIn.maxWhole(unit)), te)
             view.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
         },
-        rotaryScrollableBehavior = null,
+        crownScrolls = false,
         contentPadding = PaddingValues(start = 12.dp, end = 12.dp, top = 40.dp, bottom = 36.dp),
         horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(5.dp),
     ) {
@@ -1189,12 +1190,17 @@ fun OverviewPage(onScreen: Boolean) {
     val (done, total) = SessionCore.progress(s)
     val rows = Overview.rows(w, s.entryIndex)
     val ambient = LocalAmbient.current
-    TransformingLazyColumn(
+    OgList(
         state = list, modifier = Modifier.fillMaxSize(),
         contentPadding = PaddingValues(start = 12.dp, end = 12.dp, top = if (LocalRound.current) ListTop else 30.dp, bottom = 40.dp),
         horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(3.dp),
     ) {
-        item { Text(w.name, fontWeight = FontWeight.SemiBold, fontSize = 15.sp, textAlign = TextAlign.Center, maxLines = 2) }
+        // The top of a round screen is its narrowest part: a long name ("Upper body: push, pull and core")
+        // lost its first and last letters to the bezel there. Inset on a round watch, an ellipsis past two lines.
+        item {
+            Text(w.name, fontWeight = FontWeight.SemiBold, fontSize = 15.sp, textAlign = TextAlign.Center, maxLines = 2,
+                overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(horizontal = if (LocalRound.current) 22.dp else 0.dp))
+        }
         if (total > 0) item { Quiet(stringResource(R.string.sets_of, done, total), 12.sp) }
         items(rows) { row ->
             Column(Modifier.fillMaxWidth()) {
@@ -1672,7 +1678,7 @@ fun MediaPage() {
     @Composable fun OpenControls() {
         RowButton(stringResource(R.string.media_open), Modifier.fillMaxWidth()) { try { ctx.startActivity(controls) } catch (_: Exception) {} }
     }
-    TransformingLazyColumn(
+    OgList(
         state = list, modifier = Modifier.fillMaxSize(),
         contentPadding = PaddingValues(start = 18.dp, end = 18.dp, top = 30.dp, bottom = 34.dp),
         horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp),
@@ -1717,7 +1723,7 @@ fun IdlePrompt() {
     val endsAt by WearStore.idleEndsAt.collectAsState()
     val clock = endsAt?.let { java.text.DateFormat.getTimeInstance(java.text.DateFormat.SHORT).format(java.util.Date(it)) }
     val list = rememberTransformingLazyColumnState()
-    TransformingLazyColumn(
+    OgList(
         state = list, modifier = Modifier.fillMaxSize(),
         contentPadding = PaddingValues(start = 14.dp, end = 14.dp, top = if (LocalRound.current) ListTop else 34.dp, bottom = 36.dp),
         horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(5.dp),

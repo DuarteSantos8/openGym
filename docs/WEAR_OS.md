@@ -238,4 +238,14 @@ The watch app goes into the phone app's listing (same package), as its own bundl
 4. Data safety: unchanged in kind (heart rate stays on the device and goes only to the user's own
    phone app), but add "Health info: heart rate" as collected, not shared, if the review asks.
 5. Send it for review. Wear OS apps get their own quality review (round layout, no cut-off text,
-   works with the phone app).
+   works with the phone app). What the review of 1.4.5 (10046) rejected on 2026-12-05, and what
+   keeps it from coming back:
+   - **Scroll indicator** on every scrolling screen: lists are `OgList` (`ui/OgList.kt`, a
+     `ScreenScaffold` around the `TransformingLazyColumn`), never a bare `TransformingLazyColumn`;
+     the summary medal draws its own indicator at the right edge.
+   - **Branded launch**: the app icon on black while it starts (`Theme.OpenGymWear.Starting`,
+     `installSplashScreen()` in `MainActivity`).
+   - **Round screens**: rows shrink at the top and bottom edge (`OgList`), a black fade under the
+     clock once a list is scrolled, long titles inset and ellipsized at the narrow top.
+   - **Listing**: the full description must name the **tile** and the **complication** (the
+     "ON YOUR WATCH (WEAR OS)" block of the Play listing, every language).
