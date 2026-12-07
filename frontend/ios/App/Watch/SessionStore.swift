@@ -1887,7 +1887,7 @@ final class SessionStore: NSObject, ObservableObject, WCSessionDelegate, UNUserN
         DispatchQueue.main.async {
             switch screen {
             case "set", "weight", "rest", "offline", "edit-weight", "edit-reps", "keypad": self.picked[0] = 2
-            case "fix": self.picked[0] = 2; self.open(SetRef(entry: 0, set: 1)); self.fixR = 7
+            case "fix": self.picked[0] = 2; self.state.settings.effort = "rir"; self.open(SetRef(entry: 0, set: 1)); self.fixR = 7
             case "metrics", "metrics-pulse", "metrics-effort", "metrics-zones", "metrics-muscles":
                 self.picked[0] = 2; self.tab = .metrics
                 if screen != "metrics-effort" {

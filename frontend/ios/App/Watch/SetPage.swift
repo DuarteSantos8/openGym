@@ -66,8 +66,8 @@ struct SetPanel: View {
     @ViewBuilder
     private func layout(_ entry: Entry, ref: SetRef, unit: String, fixing: Bool, height: CGFloat) -> some View {
         let row = entry.sets[ref.set]
-        // A tag row (side, warm-up, bands) under the name: the name gets two lines at most (SetPage name).
-        let tagged = row.sideUp != nil || row.sides != nil || row.warmup || !(row.band ?? "").isEmpty
+        // A tag row (side, warm-up, bands, fixing) under the name: the name gets two lines at most (SetPage name).
+        let tagged = fixing || row.sideUp != nil || row.sides != nil || row.warmup || !(row.band ?? "").isEmpty
         let fit = room(entry, ref: ref, row: row, fixing: fixing, height: height)
         let partnerLine = fit.partner
         let lastLine = fit.last
@@ -106,7 +106,6 @@ struct SetPanel: View {
                 } else {
                     numbers(entry, row: row, unit: unit).frame(maxHeight: .infinity)
                 }
-                if fixing, !row.warmup, !entry.isCardio, let kind = store.effortKind { fixEffort(kind) }
                 if lastLine, !fixing, !row.warmup, store.show.showLast, let last = entry.last, !last.isEmpty {
                     Text("Last time: \(last)")
                         .font(.system(size: 12, design: .rounded))
@@ -129,7 +128,10 @@ struct SetPanel: View {
     private func room(_ entry: Entry, ref: SetRef, row: SetRow, fixing: Bool, height: CGFloat) -> (partner: Bool, last: Bool, twoLines: Bool) {
         guard !typeSize.isAccessibilitySize else { return (false, false, false) }
         var spare = height - 146
-        let partner = partnerNames(ref.entry) != nil && spare >= 15
+        let hasPlace = fixing || row.warmup || !(row.band ?? "").isEmpty || row.sideUp != nil
+        if hasPlace { spare -= 20 }
+        if fixing, row.sides != nil { spare -= 26 }
+        let partner = !fixing && partnerNames(ref.entry) != nil && spare >= 15
         if partner { spare -= 15 }
         let hasLast = !fixing && !row.warmup && store.show.showLast && !(entry.last ?? "").isEmpty
         let last = hasLast && spare >= 14
@@ -152,7 +154,8 @@ struct SetPanel: View {
             ViewThatFits(in: .horizontal) {
                 exerciseName(entry.name, size: 22, lines: 1)
                 exerciseName(entry.name, size: 18, lines: 1)
-                exerciseName(entry.name, size: twoLines ? 18 : 16, lines: tagged ? 2 : 3)
+                exerciseName(entry.name, size: 16, lines: 1)
+                exerciseName(entry.name, size: twoLines ? 18 : 15, lines: tagged ? 2 : 3)
                     .minimumScaleFactor(0.6)
                     .fixedSize(horizontal: false, vertical: true)
             }
@@ -172,6 +175,7 @@ struct SetPanel: View {
     /// `partner`: on a small screen the superset's partner goes on this line instead of one of its own.
     private func placeLine(_ entry: Entry, ref: SetRef, row: SetRow, fixing: Bool, partner: String?) -> some View {
         let side = fixing ? store.fixSide : row.sideUp
+        let effortKind = (fixing && !row.warmup && !entry.isCardio) ? store.effortKind : nil
         return HStack(spacing: 4) {
             // "Set 2 of 4" is the top row's pill now (SetPill).
             if row.warmup { Tag(text: Text("Warm-up"), color: Theme.warmup) }
@@ -193,10 +197,17 @@ struct SetPanel: View {
                 Text(timerInterval: SafeNum.timerRange(min(Date(), end), end), countsDown: true)
                     .font(.system(.caption2, design: .rounded).weight(.semibold).monospacedDigit())
                     .foregroundStyle(store.accent)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.75)
                     .frame(maxWidth: 40)
+            }
+            if let kind = effortKind {
+                Spacer(minLength: 4)
+                fixEffort(kind)
             }
         }
         .padding(.leading, 8)
+        .padding(.trailing, effortKind != nil ? 2 : 0)
         .dynamicTypeSize(...DynamicTypeSize.xLarge)
     }
 
@@ -218,6 +229,7 @@ struct SetPanel: View {
                 .accessibilityAddTraits(store.fixSide == side ? AccessibilityTraits.isSelected : AccessibilityTraits())
             }
         }
+        .padding(.leading, 8)
     }
 
     /// The effort on a set being fixed: a tap goes through the quick ratings and back to as it was.
@@ -236,9 +248,11 @@ struct SetPanel: View {
             Text(verbatim: "\(Effort.name(kind)) \(v.map { Effort.chipLabel(kind, $0) } ?? "–")")
                 .font(.system(.caption2, design: .rounded).weight(.semibold).monospacedDigit())
                 .foregroundStyle(color)
-                .padding(.horizontal, 10)
-                .frame(minHeight: 24)
-                .glass(Capsule(), tint: color.opacity(0.35), fill: color.opacity(0.18), dimmed: dimmed)
+                .lineLimit(1)
+                .minimumScaleFactor(0.75)
+                .padding(.horizontal, 8)
+                .frame(minHeight: 22)
+                .glass(Capsule(), tint: v == nil ? nil : color.opacity(0.35), fill: v == nil ? Theme.surface : color.opacity(0.18), dimmed: dimmed)
                 .contentShape(Capsule())
         }
         .buttonStyle(PressStyle())
