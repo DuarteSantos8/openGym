@@ -6138,4 +6138,14 @@ export default {
   "{0} s on {1}": "{1} {0} 秒",
   "{0} reps with {1} on {2}": "{2} 负重 {1} 做 {0} 次",
   "{0} reps on {1}": "{1} 做 {0} 次",
+  // --- Streak and points (social) ---
+  "+{0} points": "+{0} 分",
+  "A streak ends after {0} days in a row without a workout. Points: 10 for showing up, 1 for each set and up to 50 for the volume.": "连续 {0} 天不训练，连胜就会中断。积分：到场 10 分，每组 1 分，训练量最多 50 分。",
+  "Longest streak, days": "最长连胜（天）",
+  "No streak right now. A workout starts one.": "目前没有连胜。练一次就开始。",
+  "Points": "积分",
+  "Points this week": "本周积分",
+  "Train by {0} to keep your streak.": "在 {0} 前训练以保持连胜。",
+  "Train today to keep your streak.": "今天训练以保持连胜。",
+  "{0} day streak": "连胜 {0} 天",
 }

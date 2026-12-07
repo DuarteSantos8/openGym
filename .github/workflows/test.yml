@@ -70,6 +70,7 @@ jobs:
               # The phone build and the Coach import the api's shared core.
               - 'api/coach/core/**'
               - 'api/social/rank.js'
+              - 'api/social/effort.js'
               - 'api/coach/prompts/**'
               - 'api/sync-stamps.js'
               - 'api/nudge-copy.js'

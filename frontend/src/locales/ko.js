@@ -6138,4 +6138,14 @@ export default {
   "{0} s on {1}": "{1}에 {0}초",
   "{0} reps with {1} on {2}": "{2}에 {1}로 {0}회",
   "{0} reps on {1}": "{1}에 {0}회",
+  // --- Streak and points (social) ---
+  "+{0} points": "+{0}점",
+  "A streak ends after {0} days in a row without a workout. Points: 10 for showing up, 1 for each set and up to 50 for the volume.": "운동 없이 {0}일 연속 지나면 스트릭이 끝나요. 점수: 출석 10점, 세트마다 1점, 볼륨으로 최대 50점.",
+  "Longest streak, days": "최장 스트릭, 일",
+  "No streak right now. A workout starts one.": "지금은 스트릭이 없어요. 운동 한 번이면 시작돼요.",
+  "Points": "점수",
+  "Points this week": "이번 주 점수",
+  "Train by {0} to keep your streak.": "스트릭을 지키려면 {0}까지 운동하세요.",
+  "Train today to keep your streak.": "스트릭을 지키려면 오늘 운동하세요.",
+  "{0} day streak": "{0}일 스트릭",
 }

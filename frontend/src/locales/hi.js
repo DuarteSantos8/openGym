@@ -6138,4 +6138,14 @@ export default {
   "{0} s on {1}": "{1} को {0} सेकंड",
   "{0} reps with {1} on {2}": "{2} को {1} के साथ {0} रेप्स",
   "{0} reps on {1}": "{1} को {0} रेप्स",
+  // --- Streak and points (social) ---
+  "+{0} points": "+{0} पॉइंट",
+  "A streak ends after {0} days in a row without a workout. Points: 10 for showing up, 1 for each set and up to 50 for the volume.": "लगातार {0} दिन बिना वर्कआउट के स्ट्रीक टूट जाती है। पॉइंट: आने के 10, हर सेट का 1 और वॉल्यूम के 50 तक।",
+  "Longest streak, days": "सबसे लंबी स्ट्रीक, दिन",
+  "No streak right now. A workout starts one.": "अभी कोई स्ट्रीक नहीं। एक वर्कआउट नई शुरू करता है।",
+  "Points": "पॉइंट",
+  "Points this week": "इस हफ़्ते के पॉइंट",
+  "Train by {0} to keep your streak.": "अपनी स्ट्रीक बनाए रखने के लिए {0} तक ट्रेन करें।",
+  "Train today to keep your streak.": "अपनी स्ट्रीक बनाए रखने के लिए आज ट्रेन करें।",
+  "{0} day streak": "{0} दिन की स्ट्रीक",
 }

@@ -6,7 +6,8 @@
  * Ids travel in the body or the query, never the path, like /api/sharing. */
 import { SocialError, SHARE_KEYS } from './store.js';
 import { ranksOf, FRESH_BW_DAYS } from './rank.js';
-import { friendView, ranksFor, workoutsThisWeek, recentWorkouts } from './view.js';
+import { friendView, ranksFor, recentWorkouts } from './view.js';
+import { effortOf, weekOf, STREAK_GAP } from './effort.js';
 
 const idOf = v => (typeof v === 'string' && /^fl_[A-Za-z0-9_-]{12}$/.test(v) ? v : null);
 
@@ -108,7 +109,7 @@ export function socialRoutes({ json, readBody, readSession, userById, store, bud
       const share = store.shareOf(l, l.other);
       json(res, 200, {
         id: l.id, name: nameOf(l.other), since: l.since, theyShare: share, youShare: store.shareOf(l, user.id),
-        ...friendView(readState(l.other), share, { now: now(), today: today() }),
+        ...friendView(readState(l.other), share, { now: now(), today: today(), weekStart: weekOf(today(), readState(user.id) || {}) }),
       });
     }),
 
@@ -124,18 +125,25 @@ export function socialRoutes({ json, readBody, readSession, userById, store, bud
         for (const w of recentWorkouts(S, 10)) if (w.d >= since) items.push({ friend: l.id, by: nameOf(l.other), unit, ...w });
       }
       items.sort((a, b) => (a.d < b.d ? 1 : a.d > b.d ? -1 : 0));
-      json(res, 200, { items: items.slice(0, 50) });
+      // Your own streak and week, for the card on top.
+      json(res, 200, { me: effortOf(readState(user.id) || {}, today()), items: items.slice(0, 50) });
     }),
 
-    // You and every friend who shares ranks with you. The app sorts it by the board picked.
+    // You and every friend who shares ranks or workouts with you. The app sorts it by the board
+    // picked: strength boards hold the ranked rows, the points board those with workouts.
     'GET /api/social/leaderboard': guard('social.read', async (req, res, user) => {
       const t = now(), day = today();
-      const row = (uid, name, me, share) => {
-        const S = readState(uid) || {};
+      // Points are for the same seven days for everyone: the week of whoever is looking.
+      const weekStart = weekOf(day, readState(user.id) || {});
+      const effortRow = S => {
+        const e = effortOf(S, day, weekStart);
+        return { week: e.sessions, points: e.points, streak: { days: e.streak.days, best: e.streak.best, until: e.streak.until } };
+      };
+      const ranksRow = S => {
         const R = ranksOf(S, { now: t });
         const v = ranksFor(R, { numbers: false });
         return {
-          ...(me ? { me: true } : {}), name, overall: v.overall, cardio: v.cardio,
+          ranked: true, overall: v.overall, cardio: v.cardio,
           lifts: Object.fromEntries(v.lifts.map(l => [l.lift, l.score])),
           // Names of their own exercises, which the other phones' catalogues do not know.
           names: Object.fromEntries(v.lifts.filter(l => l.name).map(l => [l.lift, l.name])),
@@ -144,17 +152,21 @@ export function socialRoutes({ json, readBody, readSession, userById, store, bud
           muscles: Object.fromEntries(v.muscles.map(m => [m.muscle, m.score])),
           // Strength boards read against a recent weigh-in; older ones are marked, not dropped.
           fresh: R.bwDays != null && R.bwDays <= FRESH_BW_DAYS,
-          ...(share.workouts ? { week: workoutsThisWeek(S, day) } : {}),
         };
       };
-      const rows = [{ id: 'me', ...row(user.id, user.name || '', true, { workouts: true }) }];
+      // Ranks with ranks shared; sessions, the day streak and points this week with workouts shared.
+      const row = (uid, name, me, share) => {
+        const S = readState(uid) || {};
+        return { ...(me ? { me: true } : {}), name, ...(share.ranks ? ranksRow(S) : { ranked: false }), ...(share.workouts ? effortRow(S) : {}) };
+      };
+      const rows = [{ id: 'me', ...row(user.id, user.name || '', true, { ranks: true, workouts: true }) }];
       for (const l of store.linksOf(user.id)) {
         if (l.status !== 'active' || !live(l.other)) continue;
         const share = store.shareOf(l, l.other);
-        if (!share.ranks) continue;
+        if (!share.ranks && !share.workouts) continue;
         rows.push({ id: l.id, ...row(l.other, nameOf(l.other), false, share) });
       }
-      json(res, 200, { rows, freshDays: FRESH_BW_DAYS });
+      json(res, 200, { rows, freshDays: FRESH_BW_DAYS, weekStart, gap: STREAK_GAP });
     }),
   };
 }

@@ -155,13 +155,34 @@ rank (and your cardio rank after a run, row or ride) and the exercises and muscl
 the points you gained. Anything that moved up a tier gets an arrow and the new tier name. The
 numbers are worked out on the device with the same engine as the server (`api/social/rank.js` and
 the files it imports, copied into the web image and loaded only for that card), so no request is
-needed. Without a recent weigh-in it asks for one.
+needed. Without a recent weigh-in it asks for one. Above it, a card shows the points the workout
+earned, your day streak and your points this week (`api/social/effort.js`, the same way).
+
+## Streak and points
+
+Ranks only say how strong you are. Streak and points reward showing up, and stay out of the ranks.
+Both are read back from the workouts on the server (`api/social/effort.js`), stored nowhere, and
+seen by a friend only when you share workouts with them.
+
+- **Day streak**: the days from the first workout of a run to the latest one, rest days inside it
+  included. It ends after **3 days in a row without a workout**: train Monday and it lives through
+  Thursday. Two sessions on one day are one training day. It is separate from the app's own week
+  streak on Home, which counts weeks and has freezes.
+- **Points** for every workout with a working set done (warm-ups count for nothing): 10 for showing
+  up (once a day), 1 for each working set (up to 40), and up to 50 for the volume: 1 for each
+  250 kg lifted (lb turned into kg), 4 for each km run, rowed or ridden, 1 for each minute of a set
+  with only a time. So at most 100 a workout. Lifts done with body weight alone earn their sets only.
+- The feed shows your streak and points this week on top, and each friend's session with the points
+  it earned. A friend's page shows theirs. The finish screen shows what the workout earned.
+- A week is the week of whoever looks (their Monday, Sunday or Saturday), so the points board
+  compares the same seven days for everyone.
 
 ## Board
 
 You and every friend who shares ranks with you, sorted by **Overall**, one **Lift** (any exercise
 someone on the board has ranked, most people first), one **Muscle**, **Cardio**, or
-**Week** (sessions this week, for friends who share workouts). A weigh-in older than 14
+**Points** (effort points this week, with each person's day streak and sessions, for friends who
+share workouts; a friend who shares workouts but not ranks is on this board only). A weigh-in older than 14
 days is marked "not current" on the strength boards. A friend who hides their body weight still
 shows the distance and time of a run: they say nothing about it.
 

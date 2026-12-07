@@ -6148,4 +6148,14 @@ export default {
   "{0} s on {1}": "{0} s il {1}",
   "{0} reps with {1} on {2}": "{0} ripetizioni con {1} il {2}",
   "{0} reps on {1}": "{0} ripetizioni il {1}",
+  // --- Streak and points (social) ---
+  "+{0} points": "+{0} punti",
+  "A streak ends after {0} days in a row without a workout. Points: 10 for showing up, 1 for each set and up to 50 for the volume.": "Una serie si interrompe dopo {0} giorni di fila senza allenamento. Punti: 10 per esserci, 1 per ogni serie e fino a 50 per il volume.",
+  "Longest streak, days": "Serie più lunga, giorni",
+  "No streak right now. A workout starts one.": "Nessuna serie al momento. Un allenamento ne avvia una.",
+  "Points": "Punti",
+  "Points this week": "Punti questa settimana",
+  "Train by {0} to keep your streak.": "Allenati entro il {0} per tenere la serie.",
+  "Train today to keep your streak.": "Allenati oggi per tenere la serie.",
+  "{0} day streak": "Serie di {0} giorni",
 }

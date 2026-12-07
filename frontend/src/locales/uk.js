@@ -6135,4 +6135,14 @@ export default {
   "{0} s on {1}": "{0} с, {1}",
   "{0} reps with {1} on {2}": "{0} повт. з {1}, {2}",
   "{0} reps on {1}": "{0} повт., {1}",
+  // --- Streak and points (social) ---
+  "+{0} points": "+{0} балів",
+  "A streak ends after {0} days in a row without a workout. Points: 10 for showing up, 1 for each set and up to 50 for the volume.": "Серія переривається після {0} днів поспіль без тренування. Бали: 10 за те, що прийшов, 1 за кожен підхід і до 50 за обсяг.",
+  "Longest streak, days": "Найдовша серія, дні",
+  "No streak right now. A workout starts one.": "Зараз серії немає. Тренування почне нову.",
+  "Points": "Бали",
+  "Points this week": "Бали за тиждень",
+  "Train by {0} to keep your streak.": "Потренуйся до {0}, щоб зберегти серію.",
+  "Train today to keep your streak.": "Потренуйся сьогодні, щоб зберегти серію.",
+  "{0} day streak": "Серія: {0} дн.",
 }
