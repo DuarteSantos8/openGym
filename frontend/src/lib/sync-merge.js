@@ -86,6 +86,7 @@ import { mergePrizes } from './prizes.js'
 import { mergeChallenges } from './challenges.js'
 import { mergeDay, dailyModeOf, settleAll } from './weigh-ins.js'
 import { applyExerciseMerges } from './exercise-merge.js'
+import { mergeGymLists, markRestored, ownTop } from './gym-marker.js'
 
 const clone = o => JSON.parse(JSON.stringify(o))
 const list = v => (Array.isArray(v) ? v : [])
@@ -1014,6 +1015,8 @@ export function mergeStates(a0, b0, { prefer } = {}) {
   // An exercise merged into another on either copy (#656, lib/exercise-merge.js exMerged): what
   // the other copy still logged against it moves over too.
   applyExerciseMerges(out)
+  // A gym's lists, entry by entry where both copies say when theirs was edited (#1723).
+  if (!prefer) mergeGymLists(out, n, o)
   return out
 }
 
@@ -1069,6 +1072,7 @@ export function stampRestore(next, others = [], now = Date.now()) {
   ed[ORDER_KEY] = now
   next.edited = ed
   for (const f of ['routines', 'customEx']) for (const x of list(next[f])) if (x && typeof x === 'object') x._ts = now
+  ownTop(next)
   return next
 }
 
@@ -1114,6 +1118,8 @@ export function stampReplace(next, others = [], now = Date.now()) {
       if (others.some(o => isMap(o?.[f]) && k in o[f] && !sameJSON({ ...o[f][k], _ts: 0 }, { ...v, _ts: 0 }))) v._ts = Math.max(stampOf(v), now)
     }
   }
+  // The gym lists this put back say so entry by entry (#1723, lib/gym-marker.js).
+  markRestored(next, now)
   return next
 }
 

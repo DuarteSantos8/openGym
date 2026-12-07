@@ -33,16 +33,20 @@ import { t } from './i18n-core.js'
 import { dropGrid } from './plates.js'
 import { exConverted } from './ex-unit.js'
 import { modeOf } from './history.js'
+import { MARKED, marked, known, foreign, editedAt, bare, sameContent, under, seeded, adopted, gone, barsOf, gymBarsAt, gymBarsSaid } from './gym-marker.js'
 
 export const INV_KEYS = ['plates', 'dumbbells', 'barDefaults', 'stackWeights']
 // The fields whose entries carry their own `_ts` (per unit, per exercise).
-const STAMPED = new Set(['plates', 'dumbbells', 'stackWeights'])
+const STAMPED = new Set(MARKED)
 
 const isMap = v => !!v && typeof v === 'object' && !Array.isArray(v)
 const list = v => (Array.isArray(v) ? v : [])
 const clone = v => (v === undefined ? v : JSON.parse(JSON.stringify(v)))
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b)
 const norm = v => (isMap(v) ? v : {})
+// Two lists with the same entries, in whatever order: a merge lists the keys its own way
+// (mergeStampedMap), and a list rewritten for its order alone would be a change to sync, every time.
+const alike = (a, b) => { const ka = Object.keys(a); return ka.length === Object.keys(b).length && ka.every(k => k in b && same(a[k], b[k])) }
 const stampOf = v => (isMap(v) ? Number(v._ts) || 0 : 0)
 
 /** The equipment profiles, each one a gym. */
@@ -64,41 +68,166 @@ function setTop(S, k, v) {
 function restamp(k, v, now) {
   if (!STAMPED.has(k)) return clone(v)
   const out = {}
-  for (const [key, e] of Object.entries(v)) out[key] = isMap(e) && '_ts' in e ? { ...clone(e), _ts: now } : clone(e)
+  for (const [key, e] of Object.entries(v)) out[key] = isMap(e) && '_ts' in e ? { ...clone(bare(e)), _ts: now } : clone(e)
   return out
+}
+
+// The lists a gym starts with when it has none: the ones in use (the migration on update, a gym an
+// older app made). At the gym they are in use at, they are its lists, edited when their stamps
+// say. At any other they are a start nobody edited there. Either way the entries say so (#1723):
+// a gym's first lists are not an edit of it, and must not outvote one made on another device.
+function seed(k, v, gym, mine) {
+  if (!STAMPED.has(k)) return clone(v)
+  const out = {}
+  for (const [key, e] of Object.entries(v)) out[key] = mine ? adopted(e, gym) : seeded(e, gym)
+  return out
+}
+
+// Gym `gym`'s inventory as loaded `now` (#1723): the entries take the time of the switch, as they
+// always did, and say when their content was really edited and whose they are
+// (lib/gym-marker.js), so that a list only loaded does not pass for one edited now.
+function loaded(k, v, now, gym) {
+  if (!STAMPED.has(k)) return clone(v)
+  const out = {}
+  // An entry that never had a stamp (one from before stamps, which a gym's first lists write as 0)
+  // gets none from a switch either, as before: it stays the oldest there is.
+  for (const [key, e] of Object.entries(v)) out[key] = isMap(e) && '_ts' in e && stampOf(e) > 0 ? under(e, now, gym) : clone(e)
+  return out
+}
+
+// What this change did to the working copy, said on the entries: one it stamped is edited now, at
+// the gym the copy is of; one a switch loaded in it keeps its edit time and gym under the change's
+// stamp (stampChange gives every re-stamped entry that same time).
+function mark(S, prev, now, gym) {
+  for (const k of STAMPED) {
+    const top = S[k]
+    if (!isMap(top)) continue
+    const was = norm(prev[k])
+    let next = null
+    for (const [key, e] of Object.entries(top)) {
+      if (!isMap(e) || e._ts == null || stampOf(e) === stampOf(was[key])) continue
+      const m = marked(e) ? under(e, now, e._l[2]) : { ...clone(bare(e)), _ts: now, _l: [now, now, gym] }
+      if (!same(m, e)) (next ||= { ...top })[key] = m
+    }
+    if (next) S[k] = next
+  }
 }
 
 // Key by key, the entry edited last; a tie keeps the top-level one.
 function newerByKey(top, prof) {
   const out = { ...clone(prof), ...clone(top) }
-  for (const k of Object.keys(prof)) if (k in top && stampOf(prof[k]) > stampOf(top[k])) out[k] = clone(prof[k])
+  // On a tie the gym's own entry stays where the two say the same: a working copy that only lacks
+  // the marker is no reason to rewrite the gym's list, which would count as an edit of it.
+  for (const k of Object.keys(prof)) {
+    if (k in top && (stampOf(prof[k]) > stampOf(top[k]) || (stampOf(prof[k]) === stampOf(top[k]) && marked(prof[k]) && !marked(top[k]) && sameContent(prof[k], top[k])))) out[k] = clone(prof[k])
+  }
   return out
 }
 
-// Settles the top-level copy with profile `p` (mutates both). `prev` is the state before this change.
-function settle(S, p, prev) {
+// Entry by entry, where the markers say more than the stamps (#1723) and this change left the
+// entry alone. An entry of the working copy that says it is another gym's (a device at that gym
+// synced it in) gives way to this gym's own, or goes where this gym has none. Where both say they
+// are this gym's, the one edited last stays, whatever a switch stamped the other since. `rest` is
+// what the rule from before the marker makes of the two (the newer stamp, or the working copy after
+// an edit) and stays for every other entry.
+function settleMarked(k, top, own, was, now, gym, rest) {
+  for (const key of new Set([...Object.keys(top), ...Object.keys(own)])) {
+    const te = top[key], oe = own[key]
+    if (!(key in top) || (was && !same(was[key], te))) continue
+    // Both copies end up the same entry, under the stamp the working copy had (or this change's).
+    const both = e => { rest.top[key] = under(e, stampOf(te) >= stampOf(oe) ? stampOf(te) : now, gym); rest.own[key] = clone(rest.top[key]) }
+    if (foreign(te, gym)) {
+      if (key in own) both(oe)
+      else { rest.top[key] = gone(k, key, te, gym); rest.own[key] = clone(rest.top[key]) }
+    } else if (known(te, gym) && known(oe, gym) && editedAt(te) !== editedAt(oe)) {
+      both(editedAt(oe) > editedAt(te) ? oe : te)
+    }
+  }
+  return rest
+}
+
+// What settling moved into the working copy takes this change's stamp (stampChange re-stamps
+// whatever differs from before), and an entry with a marker keeps it under that stamp, in the gym's
+// copy too, so the two stay one entry.
+function level(S, p, prev, now) {
+  for (const k of STAMPED) {
+    const top = S[k]
+    if (!isMap(top)) continue
+    const was = norm(prev[k])
+    let nt = null, no = null
+    for (const [key, e] of Object.entries(top)) {
+      if (!isMap(e) || stampOf(e) === now || stampOf(e) === stampOf(was[key])) continue
+      // An entry without a marker that settling took from the gym's list is loaded from it.
+      const mine = !marked(e) && stampOf(e) > 0 && !!p && isMap(p[k]) && same(p[k][key], e)
+      if (!marked(e) && !mine) continue
+      const m = under(e, now, mine ? p.id : e._l[2])
+      ;(nt ||= { ...top })[key] = m
+      if (p && isMap(p[k]) && sameContent(p[k][key], m)) (no ||= { ...p[k] })[key] = clone(m)
+    }
+    if (nt) S[k] = nt
+    if (no) p[k] = no
+  }
+}
+
+// A bars marker written in this change has to say the stamp the store then gives the bars
+// (sync-merge.js stampChange): `now` where the value changed, else the stamp it had. A switch
+// writes the marker by the clock, which can run behind the stamps this copy already carries, so
+// what it wrote is put right here whatever it says.
+function levelBars(S, gyms, prev, now) {
+  if (!prev || typeof prev !== 'object') return
+  if (Array.isArray(S.barsAt) && !same(S.barsAt, prev.barsAt ?? null)) {
+    const at = same(norm(S.barDefaults), norm(prev.barDefaults)) ? Number(S.edited?.barDefaults) || 0 : now
+    if (S.barsAt[0] !== at) S.barsAt = [at, S.barsAt[1], S.barsAt[2]]
+  }
+  const was = new Map(gymsOf(prev).map(p => [p.id, p]))
+  for (const p of gyms) {
+    const q = was.get(p.id)
+    if (!q || !Array.isArray(p.barsAt) || same(p.barsAt, q.barsAt ?? null)) continue
+    const kept = same(norm(p.barDefaults), norm(q.barDefaults)) && 'barDefaults' in p === 'barDefaults' in q
+    const at = kept ? Number(p._f?.barDefaults) || 0 : now
+    if (p.barsAt[0] !== at) p.barsAt = [at, p.barsAt[1]]
+  }
+}
+
+// When a gym's first bars were edited: the working copy's time where it says nothing of a gym
+// (from before gyms had bars of their own, an edit was an edit of every gym), never where it is
+// another gym's.
+const firstBars = S => { const t = barsOf(S); return t.gym === undefined ? t.at : 0 }
+
+function settle(S, p, prev, now) {
   for (const k of INV_KEYS) {
     const top = topOf(S, k), own = norm(p[k])
-    if (same(top, own)) continue
-    if (prev && !same(norm(prev[k]), top)) { p[k] = clone(top); continue }
+    if (alike(top, own)) continue
+    const was = prev ? norm(prev[k]) : null
+    const edited = !!was && !alike(was, top)
     if (STAMPED.has(k)) {
-      const m = newerByKey(top, own)
-      if (!same(m, own)) p[k] = m
-      if (!same(m, top)) setTop(S, k, clone(m))
+      const all = edited ? clone(top) : newerByKey(top, own)
+      const m = settleMarked(k, top, own, edited ? was : null, now, p.id, { top: clone(all), own: clone(all) })
+      if (!alike(m.own, own)) p[k] = m.own
+      if (!alike(m.top, top)) setTop(S, k, m.top)
       continue
     }
+    // "Your bars": one value. Edited in this change, it is this gym's, edited now.
+    if (edited) { p[k] = clone(top); p.barsAt = [now, now]; S.barsAt = [now, now, p.id]; continue }
+    // Otherwise a sync left the two apart. Bars that say they are another gym's, or this gym's but
+    // edited before its own (a switch loaded them stale), give way; with nothing said the newer
+    // stamp decides, as it always did.
+    const t = barsOf(S), at = gymBarsAt(p)
     const ts = Number(S.edited?.[k]) || 0, ps = Number(p._f?.[k]) || 0
-    if (ps > ts) setTop(S, k, clone(own))
-    else p[k] = clone(top)
+    const mine = t.gym === undefined ? ps > ts : t.gym !== p.id || (gymBarsSaid(p) && at !== t.at ? at > t.at : ps > ts)
+    if (mine) { setTop(S, k, clone(own)); S.barsAt = [now, at, p.id] }
+    else { p[k] = clone(top); p.barsAt = [now, t.at] }
   }
 }
 
 function load(S, p, now) {
   for (const k of INV_KEYS) {
-    const v = restamp(k, norm(p[k]), now)
+    const v = loaded(k, norm(p[k]), now, p.id)
     p[k] = v
     setTop(S, k, clone(v))
   }
+  // The bars are loaded too: they keep the time the gym's were edited.
+  S.barsAt = [now, gymBarsAt(p), p.id]
 }
 
 // States already settled, so the next change can skip the work when it touched none of this.
@@ -120,19 +249,34 @@ export function syncGymInventory(S, prev = null, now = Date.now()) {
     // The migration copies the lists as they were before this change: one made in it (the first
     // edit after the update) is the active gym's alone, and settle hands it over below.
     const base = prev && typeof prev === 'object' ? prev : S
-    for (const p of real) for (const k of INV_KEYS) if (!(k in p)) p[k] = clone(topOf(base, k))
+    const inUse = S.invGym != null ? S.invGym : S.activeEquipId
+    for (const p of real) for (const k of INV_KEYS) {
+      if (k in p) continue
+      p[k] = seed(k, topOf(base, k), p.id, p.id === inUse)
+      // Its first bars are the ones every gym had, edited when they say (as for the lists, seeded).
+      if (k === 'barDefaults') p.barsAt = [now, firstBars(base)]
+      // The working copy says the same of the entries it shares with the gym it is of.
+      if (p.id === inUse && STAMPED.has(k) && isMap(S[k])) {
+        const top = { ...S[k] }
+        for (const [key, e] of Object.entries(top)) if (isMap(e) && !marked(e) && same(e, norm(base[k])[key])) top[key] = adopted(e, p.id)
+        S[k] = top
+      }
+    }
     const A = real.find(p => p.id === S.activeEquipId) || null
     const owner = S.invGym != null ? real.find(p => p.id === S.invGym) || null : null
+    if (prev && typeof prev === 'object') mark(S, prev, now, S.invGym != null ? S.invGym : S.activeEquipId)
     if (A && S.invGym != null && S.invGym !== A.id) {
-      if (owner) settle(S, owner, null)
+      if (owner) settle(S, owner, null, now)
       load(S, A, now)
       S.invGym = A.id
     } else if (A) {
       if (S.invGym !== A.id) S.invGym = A.id
-      settle(S, A, prev)
+      settle(S, A, prev, now)
     } else if (owner) {
-      settle(S, owner, prev)
+      settle(S, owner, prev, now)
     }
+    if (prev && typeof prev === 'object') level(S, real.find(p => p.id === S.invGym) || null, prev, now)
+    levelBars(S, real, prev, now)
     if (!same(gyms, before)) S.equipProfiles = gyms
   }
   tagSession(S)
@@ -162,8 +306,32 @@ export function switchGym(S, id, now = Date.now()) {
   const fromId = S.invGym != null ? S.invGym : S.activeEquipId
   if (fromId === id && S.activeEquipId === id) return false
   const from = gyms.find(p => p && p.id === fromId)
-  if (from) for (const k of INV_KEYS) { const top = topOf(S, k); if (!same(top, norm(from[k]))) from[k] = clone(top) }
-  for (const k of INV_KEYS) if (!(k in to)) to[k] = clone(topOf(S, k))
+  if (from) for (const k of INV_KEYS) {
+    const top = topOf(S, k), own = norm(from[k])
+    if (same(top, own)) continue
+    if (k === 'barDefaults') {
+      // Bars of another gym, or loaded stale, do not go back (as for the lists below).
+      const t = barsOf(S)
+      if (k in from && t.gym !== undefined && (t.gym !== from.id || (gymBarsSaid(from) && gymBarsAt(from) > t.at))) continue
+      from[k] = clone(top)
+      from.barsAt = [now, t.at]
+      continue
+    }
+    // The copy goes back as it is, but for what a sync left in it and no change has settled since
+    // (settleMarked): another gym's entry, or one loaded stale.
+    const back = clone(top)
+    if (STAMPED.has(k)) for (const key of Object.keys(top)) {
+      if (foreign(top[key], from.id)) { if (key in own) back[key] = clone(own[key]); else delete back[key] }
+      else if (known(top[key], from.id) && known(own[key], from.id) && editedAt(own[key]) > editedAt(top[key])) back[key] = clone(own[key])
+    }
+    // Its first lists (a profile from before gyms had their own) are its own, edited when they say.
+    if (!same(back, own)) from[k] = k in from ? back : seed(k, back, from.id, true)
+  }
+  for (const k of INV_KEYS) {
+    if (k in to) continue
+    to[k] = seed(k, topOf(S, k), to.id, false)
+    if (k === 'barDefaults') to.barsAt = [now, firstBars(S)]
+  }
   load(S, to, now)
   S.equipProfiles = gyms
   S.activeEquipId = id
@@ -183,7 +351,7 @@ export function copyInventory(S, fromId, kind, { exId = null, now = Date.now() }
   if (exId != null) {
     const e = norm(from.stackWeights)[exId]
     const next = { ...topOf(S, 'stackWeights') }
-    next[exId] = isMap(e) ? { ...clone(e), _ts: now } : { _ts: now }
+    next[exId] = isMap(e) ? { ...clone(bare(e)), _ts: now } : { _ts: now }
     S.stackWeights = next
     return true
   }
