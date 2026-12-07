@@ -421,12 +421,18 @@ final class SessionStore: NSObject, ObservableObject, WCSessionDelegate, UNUserN
         return d < 0 ? SetRef(entry: entryIndex, set: e.sets.count - 1) : nil
     }
 
-    func canStep(_ d: Int) -> Bool { target(d) != nil }
+    func canStep(_ d: Int) -> Bool { target(d) != nil || (d > 0 && viewing != nil) }
 
     func step(_ d: Int) {
-        guard let to = target(d) else { return }
-        lastStep = d < 0 ? -1 : 1
-        open(to)
+        if let to = target(d) {
+            lastStep = d < 0 ? -1 : 1
+            open(to)
+        } else if d > 0, viewing != nil {
+            // Past the last set in fix mode: exit back to the live rest or next set.
+            lastStep = 1
+            ackRestOver()
+            closeFix()
+        }
     }
 
     /// A set on the set page: a done one opens to be fixed, one still to do becomes the set up next.
@@ -1410,6 +1416,7 @@ final class SessionStore: NSObject, ObservableObject, WCSessionDelegate, UNUserN
         restStartedAt = nil
         restShift = 0
         if state.restEnd != nil || state.restFrom != nil { state.restEnd = nil; state.restFrom = nil }
+        closeFix()
         if onTime { autoHoldIfDue() }
     }
 
@@ -1868,6 +1875,14 @@ final class SessionStore: NSObject, ObservableObject, WCSessionDelegate, UNUserN
                     for i in w.entries[0].sets.indices { w.entries[0].sets[i].done = true; w.entries[0].sets[i].at = 1 }
                     self.state.workout = w
                 }
+            case "rest-last":
+                // Rest right after the last set of entry 0, with entry 1 up next (FixLastSetUITests).
+                if var w = self.state.workout {
+                    for i in w.entries[0].sets.indices { w.entries[0].sets[i].done = true; w.entries[0].sets[i].at = 1 }
+                    self.state.workout = w
+                    self.lastLogged = SetRef(entry: 0, set: w.entries[0].sets.count - 1)
+                }
+                self.state.entryIndex = 1
             case "bodyweight": self.state.entryIndex = 2
             case "side": self.state.entryIndex = 3
             case "superset": self.state.entryIndex = 4
@@ -1894,7 +1909,7 @@ final class SessionStore: NSObject, ObservableObject, WCSessionDelegate, UNUserN
             self.loadTargets()
             // CI: "-OpenGymWatchRestSeconds 6" is a rest that ends within a test's wait.
             let restSeconds = SessionStore.argument("-OpenGymWatchRestSeconds").flatMap(Double.init) ?? 83
-            if screen == "rest" || screen == "effort" { self.startRest(until: Date().addingTimeInterval(restSeconds), notify: false) }
+            if screen == "rest" || screen == "effort" || screen == "rest-last" { self.startRest(until: Date().addingTimeInterval(restSeconds), notify: false) }
             // CI: the rest as it stands while the phone has it paused (protocol 2, restPaused).
             if screen == "rest", ProcessInfo.processInfo.arguments.contains("-OpenGymWatchRestPaused") {
                 self.pauseRest(left: 47)
@@ -1903,7 +1918,7 @@ final class SessionStore: NSObject, ObservableObject, WCSessionDelegate, UNUserN
                 self.state.settings.effort = "rir"
                 self.lastLogged = SetRef(entry: 0, set: 1)
             }
-            if screen == "rest" || screen == "effort" {
+            if screen == "rest" || screen == "effort" || screen == "rest-last" {
                 self.health.setDemoHeartRate(128)
                 self.workoutSeenAt = Date().addingTimeInterval(-(24 * 60 + 10))
                 if let n = SessionStore.argument("-OpenGymWatchRated").flatMap(Double.init), screen == "effort" { self.lastRated = n }
