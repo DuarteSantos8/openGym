@@ -1442,6 +1442,15 @@ export function stampEntries(prev = [], next = [], now = Date.now()) { return st
 // made on the phone on a day the profile already had one was dropped without the question ever
 // being asked. Weights are compared in the server's unit.
 export function localExtras(local, server) {
+  // An entry the profile removed after it was last edited is not this device's to add: "Add them"
+  // merges, and the merge drops it again (applyDeletions). Counted, it was offered as "logged
+  // while signed out" (a workout deleted on another device, then a sign-out and sign-in here) and
+  // sync waited on a question whose yes added nothing.
+  const removed = (f, x) => {
+    const m = server?.deleted?.[f]
+    const at = isMap(m) ? Number(m[String(DEL_LISTS[f](x))]) || 0 : 0
+    return at > 0 && at >= (DEL_TIME[f] || (() => 0))(x)
+  }
   const have = new Set(list(server?.workouts).map(workoutKey))
   const days = new Map(list(server?.bodyweight).filter(e => e && e.d != null).map(e => [e.d, e]))
   const ex = new Set(list(server?.customEx).map(e => e?.id))
@@ -1452,7 +1461,7 @@ export function localExtras(local, server) {
   // equipment profiles), count too: a guest who only built a plan was never asked, and signing in
   // dropped it. Present only when there are any.
   const ids = f => new Set(list(server?.[f]).map(x => x?.id))
-  const routines = list(local?.routines).filter(r => r && r.id != null && !ids('routines').has(r.id)).length
+  const routines = list(local?.routines).filter(r => r && r.id != null && !ids('routines').has(r.id) && !removed('routines', r)).length
   // Adoption offers visible guest foods only; retained deletion evidence is still profile data.
   const nutritionEntries = visibleOptionalEntries(local, 'nutritionEntries').filter(e => !ids('nutritionEntries').has(e.id)).length
   const serverWaterIds = ids('hydrationEntries')
@@ -1465,9 +1474,9 @@ export function localExtras(local, server) {
     Object.entries(isMap(local?.dayNotes) ? local.dayNotes : {}).filter(([k, v]) => readNote(v) && !readNote(server?.dayNotes?.[k])).length +
     keysNew('week') + keysNew('dayPlan') + keysNew('exNotes') + keysNew('exAliases') + keysNew('exShownName') + keysNew('programmes')
   return {
-    workouts: list(local?.workouts).filter(w => !have.has(workoutKey(w))).length,
-    bodyweight: list(local?.bodyweight).filter(e => e && e.d != null && (!days.has(e.d) || differs(e, days.get(e.d)))).length,
-    customEx: list(local?.customEx).filter(e => e && !ex.has(e.id)).length,
+    workouts: list(local?.workouts).filter(w => !have.has(workoutKey(w)) && !removed('workouts', w)).length,
+    bodyweight: list(local?.bodyweight).filter(e => e && e.d != null && !removed('bodyweight', e) && (!days.has(e.d) || differs(e, days.get(e.d)))).length,
+    customEx: list(local?.customEx).filter(e => e && !ex.has(e.id) && !removed('customEx', e)).length,
     ...(routines ? { routines } : {}),
     ...(nutritionEntries ? { nutritionEntries } : {}),
     ...(hydrationEntries ? { hydrationEntries } : {}),

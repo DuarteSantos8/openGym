@@ -243,6 +243,18 @@ describe('sign-in adoption helpers', () => {
     expect(localExtras(server, server)).toEqual({ workouts: 0, bodyweight: 0, customEx: 0 })
     expect(localExtras(null, server)).toEqual({ workouts: 0, bodyweight: 0, customEx: 0 })
   })
+  it('localExtras leaves out what the profile removed after the device last touched it', () => {
+    // Deleted on another device, then this one signs out and back in with its older copy: the
+    // merge drops the workout again, so the sign-in must not ask to add it.
+    const w = { id: 'w1', d: '2026-12-06', start: 1000, end: 2000, entries: [] }
+    const local = { unit: 'kg', workouts: [w], bodyweight: [{ d: '2026-12-06', w: 80, t: 1500 }], customEx: [{ id: 'c1', n: 'Mine', _ts: 1200 }], routines: [{ id: 'r1', name: 'A', ex: [], _ts: 1300 }] }
+    const server = { unit: 'kg', workouts: [], deleted: { workouts: { w1: 5000 }, bodyweight: { '2026-12-06': 5000 }, customEx: { c1: 5000 }, routines: { r1: 5000 } } }
+    expect(localExtras(local, server)).toEqual({ workouts: 0, bodyweight: 0, customEx: 0 })
+    expect(mergeStates(server, local, { prefer: 'a' }).workouts).toEqual([])
+    // Edited here after the removal: still this device's to offer.
+    const later = { ...local, workouts: [{ ...w, _ts: 6000 }] }
+    expect(localExtras(later, server).workouts).toBe(1)
+  })
   it('mergeStates with prefer keeps the preferred side\'s settings and plan although the other is newer', () => {
     const m = mergeStates(server, local, { prefer: 'a' })
     expect(m.unit).toBe('lb'); expect(m.restSec).toBe(60); expect(m.week).toEqual({ 1: ['r1'] })
