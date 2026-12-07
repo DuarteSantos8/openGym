@@ -91,6 +91,36 @@ export const TRAINER_COPY = {
       "body": "একসঙ্গে ব্যক্তিগতভাবে ট্রেনিং চালিয়ে যাবেন? সিদ্ধান্ত নিতে ৩০ দিন সময় আছে।"
     }
   },
+  "ca": {
+    "connected": {
+      "title": "{0} ara és el teu entrenador",
+      "body": "Només veuen el que has compartit i res més; ho pots canviar quan vulguis a Entrenador i gimnàs."
+    },
+    "scopes": {
+      "title": "Ha canviat el que comparteixes",
+      "body": "Acaba de canviar el que veu {0}. No has estat tu? Revisa Entrenador i gimnàs."
+    },
+    "joined": {
+      "title": "Et donem la benvinguda a {0}",
+      "body": "El responsable del gimnàs només veu les opcions que hagis marcat."
+    },
+    "change": {
+      "title": "{0} ha actualitzat el teu entrenament",
+      "body": "Fes-hi un cop d'ull. Si no t'encaixa, ho pots desfer amb un toc a Entrenador i gimnàs."
+    },
+    "suggest": {
+      "title": "{0} té un suggeriment per a tu",
+      "body": "Accepta-ho o descarta-ho a Entrenador i gimnàs."
+    },
+    "comment": {
+      "title": "{0} t'ha deixat una nota",
+      "body": ""
+    },
+    "offer": {
+      "title": "{0} ha deixat {1}",
+      "body": "Vols continuar entrenant en privat? Tens 30 dies per decidir-ho."
+    }
+  },
   "cs": {
     "connected": {
       "title": "{0} je teď tvůj trenér",
@@ -299,6 +329,36 @@ export const TRAINER_COPY = {
     "offer": {
       "title": "{0} a quitté {1}",
       "body": "Continuer à vous entraîner ensemble en privé ? Tu as 30 jours pour décider."
+    }
+  },
+  "he": {
+    "connected": {
+      "title": "{0} הוא עכשיו המאמן שלך",
+      "body": "הם רואים את מה ששיתפת, לא יותר. אפשר לשנות את זה בכל רגע במאמן וחדר כושר."
+    },
+    "scopes": {
+      "title": "השיתוף שלך השתנה",
+      "body": "מה ש-{0} רואה השתנה הרגע. לא את/ה? כדאי לבדוק במאמן וחדר כושר."
+    },
+    "joined": {
+      "title": "ברוכים הבאים ל-{0}",
+      "body": "מנהל חדר הכושר רואה רק את מה שסימנת."
+    },
+    "change": {
+      "title": "{0} עדכן את האימונים שלך",
+      "body": "כדאי להציץ. אם זה לא מתאים, הביטול הוא הקשה אחת במאמן וחדר כושר."
+    },
+    "suggest": {
+      "title": "ל-{0} יש רעיון בשבילך",
+      "body": "אפשר לקחת או לוותר במאמן וחדר כושר."
+    },
+    "comment": {
+      "title": "{0} השאיר לך הערה",
+      "body": ""
+    },
+    "offer": {
+      "title": "{0} עזב את {1}",
+      "body": "להמשיך להתאמן יחד באופן פרטי? יש לך 30 יום להחליט."
     }
   },
   "hi": {

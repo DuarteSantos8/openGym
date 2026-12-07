@@ -13,6 +13,10 @@ export const WRAPPED_COPY = {
     "title": "openGym-এ আপনার {0} তৈরি 🎉",
     "body": "ওয়ার্কআউট, রেকর্ড আর একটা খুবই সৎ পার্সোনালিটি টেস্ট। আপনার বছর দেখতে ট্যাপ করুন।"
   },
+  "ca": {
+    "title": "El teu {0} a openGym ja és a punt 🎉",
+    "body": "Entrenaments, rècords i un test de personalitat ben sincer. Toca per veure el resum de l'any."
+  },
   "cs": {
     "title": "Tvůj rok {0} v openGym je hotový 🎉",
     "body": "Tréninky, rekordy a jeden hodně upřímný test osobnosti. Klepni a podívej se na svůj rok."
@@ -40,6 +44,10 @@ export const WRAPPED_COPY = {
   "fr": {
     "title": "Ton année {0} sur openGym est prête 🎉",
     "body": "Séances, records et un test de personnalité très honnête. Touche pour voir ton année."
+  },
+  "he": {
+    "title": "ה-{0} שלך ב-openGym מוכן 🎉",
+    "body": "אימונים, שיאים ומבחן אישיות אחד כנה מאוד. הקשה כדי לראות את השנה שלך."
   },
   "hi": {
     "title": "openGym में आपका {0} तैयार है 🎉",
