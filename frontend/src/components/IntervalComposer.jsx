@@ -15,10 +15,12 @@ import { Button, Stepper } from './ui.jsx'
 
 export const KIND_NAME = { legs: () => t('Legs'), upper: () => t('Upper body'), core: () => t('Core'), cardio: () => t('Cardio') }
 
-export function IntervalComposer({ close, onUse, initialRounds = 6, initialSeed }) {
+// `max`: an EMOM runs only as many intervals as it is set to, so it takes no more stations than that.
+export function IntervalComposer({ close, onUse, initialRounds = 6, initialSeed, max = 12 }) {
   const S = useStore(s => s.S)
+  const top = Math.max(1, Math.min(12, max))
   const [picked, setPicked] = useState(() => new Set(INTERVAL_KINDS))
-  const [rounds, setRounds] = useState(initialRounds)
+  const [rounds, setRounds] = useState(Math.min(initialRounds, top))
   const [seed, setSeed] = useState(() => initialSeed ?? (Date.now() % 100000))
   const kinds = INTERVAL_KINDS.filter(k => picked.has(k))
   const pool = intervalPool(S, kinds)
@@ -33,7 +35,7 @@ export function IntervalComposer({ close, onUse, initialRounds = 6, initialSeed 
       {INTERVAL_KINDS.map(k => <button key={k} type="button" className={'chip' + (picked.has(k) ? ' on' : '')}
         aria-pressed={picked.has(k)} data-kind={k} onClick={() => flip(k)}>{KIND_NAME[k]()}</button>)}
     </div>
-    <Stepper label={t('Exercises')} ariaLabel={t('Exercises')} value={rounds} min={2} max={12} step={1} decimal={false} onChange={setRounds} />
+    <Stepper label={t('Exercises')} ariaLabel={t('Exercises')} value={rounds} min={Math.min(2, top)} max={top} step={1} decimal={false} onChange={setRounds} />
     {stations.length
       ? <ol className="small" style={{ margin: '12px 0', paddingInlineStart: 22, lineHeight: 1.7 }} data-compose-list>
         {stations.map((s, i) => <li key={i} data-id={s.id}>{exerciseNameText(exOr(s.id))} <span className="dim">· {KIND_NAME[s.kind]()}</span></li>)}
@@ -47,4 +49,4 @@ export function IntervalComposer({ close, onUse, initialRounds = 6, initialSeed 
   </>
 }
 
-export const intervalComposerSheet = onUse => useUI.getState().openSheet(close => <IntervalComposer close={close} onUse={onUse} />)
+export const intervalComposerSheet = (onUse, { max } = {}) => useUI.getState().openSheet(close => <IntervalComposer close={close} onUse={onUse} max={max} />)

@@ -17,7 +17,8 @@ import RoutineEdit from './RoutineEdit.jsx'
 import { DEF, useStore } from '../store/useStore.js'
 import { confirmSheet } from '../sheets.jsx'
 import { intervalComposerSheet } from '../components/IntervalComposer.jsx'
-import { circuitOf } from '../lib/circuit.js'
+import { circuitOf, restoreRegular } from '../lib/circuit.js'
+import { cleanupSg } from '../lib/history.js'
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true
 let root, host
@@ -66,6 +67,30 @@ describe('RoutineEdit: Compose for me', () => {
     expect(circuitOf(ex, ex.map((_, i) => i))).toMatchObject({ mode: 'circuit', rounds: 4, gap: 30 })
     expect(ex[0].sgName).toBe('Finisher')
     expect(ex.every(e => e.sets === 4)).toBe(true)
+  })
+
+  it('gives each exercise its own sets back when the routine goes Regular again', () => {
+    mount([])
+    compose(IDS)
+    const own = routine().ex.map(e => e.preType?.sets)
+    expect(own.every(n => n > 0 && n < 8)).toBe(true)
+    expect(routine().ex.every(e => e.sets === 8)).toBe(true) // default intervals: 8 rounds
+    // What Routine type → Regular does (pickRoutineType).
+    act(() => useStore.getState().update(s => { const ex = s.routines[0].ex; restoreRegular(ex); cleanupSg(ex) }))
+    const ex = routine().ex
+    expect(ex.map(e => e.sets)).toEqual(own)
+    expect(ex.every(e => !e.sg && !e.sgCircuit)).toBe(true)
+  })
+
+  it('asks the composer for no more exercises than an EMOM runs', () => {
+    const cfg = { mode: 'emom', every: 60, count: 4 }
+    mount([{ id: '0025', sets: 4, sg: 'sgA', sgCircuit: cfg }])
+    act(() => composeRow().click())
+    expect(intervalComposerSheet.mock.calls[0][1]).toEqual({ max: 4 })
+    act(() => root.unmount()); host.remove()
+    mount([])
+    act(() => composeRow().click())
+    expect(intervalComposerSheet.mock.calls[1][1]).toEqual({ max: undefined })
   })
 
   it('leaves the routine alone when the replace is cancelled', () => {

@@ -72,6 +72,15 @@ describe('intervalPool', () => {
     expect(pool.legs).toContain('0549')
   })
 
+  it('keeps a built-in move to the kind it is listed under, even when you train it too', () => {
+    // A mountain climber is listed under core and reads as cardio: in both pools it could come twice running.
+    const pool = intervalPool({ routines: [{ id: 'r', ex: [{ id: '0630' }] }] })
+    expect(pool.core).toContain('0630')
+    expect(pool.cardio).not.toContain('0630')
+    const all = Object.values(pool).flat()
+    expect(all.length).toBe(new Set(all).size)
+  })
+
   it('ignores a kind it does not know, and copes with an empty state', () => {
     expect(intervalPool({}, ['legs', 'arms'])).toEqual({ legs: INTERVAL_BUILTIN.legs })
     expect(Object.keys(intervalPool(undefined))).toEqual(INTERVAL_KINDS)

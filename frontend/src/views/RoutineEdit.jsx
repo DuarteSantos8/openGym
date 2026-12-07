@@ -494,6 +494,8 @@ export default function RoutineEdit() {
   // picked, in place of what the routine holds. A routine already on the clock keeps its circuit,
   // name and rest; an empty one starts as intervals.
   const canCompose = !r.ex.length || ['circuit', 'amrap', 'emom', 'intervals'].includes(routineType)
+  // An EMOM runs `count` intervals, one station each: more stations than that would never come up.
+  const composeMax = routineType === 'emom' && allCircuit?.count ? allCircuit.count : undefined
   const compose = () => intervalComposerSheet(ids => {
     const apply = () => {
       const st = useStore.getState().S
@@ -503,14 +505,18 @@ export default function RoutineEdit() {
       const cfg = was && !was.program ? was : defaultCircuit('intervals')
       const meta = cur.length ? supersetMeta(cur, curUnits[0]) : {}
       const sg = cur.find(e => e.sg)?.sg || ('sg' + uid())
-      edit(ex => { ex.splice(0, ex.length, ...ids.map(i => ({ id: i, ...pickedExerciseConfig(i, undefined, st), sg }))) })
+      // Each new exercise's own sets are remembered first, so Regular later gives them back
+      // instead of keeping the clock's rounds as sets.
+      const fresh = rememberRegular(ids.map(i => ({ id: i, ...pickedExerciseConfig(i, undefined, st) })))
+      for (const e of fresh) e.sg = sg
+      edit(ex => { ex.splice(0, ex.length, ...fresh) })
       saveGroup(sg, { ...meta, circuit: cfg })
       toast(t('Session composed.'))
     }
     if (useStore.getState().S.routines.find(x => x.id === id)?.ex.length) {
       confirmSheet({ title: t('Replace the exercises?'), message: t('The composed session takes the place of the exercises in this routine.'), confirmText: t('Replace'), onConfirm: apply })
     } else apply()
-  })
+  }, { max: composeMax })
   const typeName = v => (v === 'regular' ? t('Regular') : modeName(v === 'runwalk' ? { program: 'runwalk' } : { mode: v }))
   const inSS = new Set(units.filter(grouped).flat())
   const profile = activeProfile(S)

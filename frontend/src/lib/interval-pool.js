@@ -10,11 +10,13 @@ export const INTERVAL_KINDS = ['legs', 'upper', 'core', 'cardio']
 
 // Our own pick from the catalogue, all body weight with nothing to set up.
 export const INTERVAL_BUILTIN = {
-  legs: ['3948', '0612', '0514', '0781', '2972', '3109', '2072'],
+  legs: ['3948', '0612', '0514', '0781', '2972', '3109', '2471'],
   upper: ['0662', '1182', '0283', '2921', '5110', '3436'],
   core: ['0463', '0630', '6211', '0687', '0276', '5649', '0459', '0872', '3699', '3930'],
   cardio: ['1160', '3094', '3556', '3037', '3700', '3360', '3361', '3705'],
 }
+
+const BUILTIN_KIND = new Map(Object.entries(INTERVAL_BUILTIN).flatMap(([kind, ids]) => ids.map(id => [id, kind])))
 
 // Kit you can grab and put down between intervals; a barbell or a machine is no station for one.
 const LIGHT = new Set(['body weight', 'dumbbell', 'kettlebell', 'band', 'resistance band', 'medicine ball',
@@ -43,7 +45,9 @@ export function intervalPool(state, kinds = INTERVAL_KINDS) {
   const out = {}
   for (const kind of kinds) {
     if (!INTERVAL_KINDS.includes(kind)) continue
-    const ids = [...(INTERVAL_BUILTIN[kind] || []), ...[...yours].filter(id => intervalKind(lookup(id)) === kind)]
+    // A built-in move counts as the kind it is listed under, never a second one too: in two pools
+    // it could be dealt twice in a row.
+    const ids = [...(INTERVAL_BUILTIN[kind] || []), ...[...yours].filter(id => !BUILTIN_KIND.has(id) && intervalKind(lookup(id)) === kind)]
     out[kind] = [...new Set(ids)].filter(id => { const ex = !away.has(id) && lookup(id); return ex && exAvailable(S, ex) })
   }
   return out

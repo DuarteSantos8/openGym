@@ -17,7 +17,7 @@ const kindOf = id => Object.keys(INTERVAL_BUILTIN).find(k => INTERVAL_BUILTIN[k]
 function mount(props = {}) {
   useStore.setState({ S: JSON.parse(JSON.stringify(DEF)) })
   host = document.createElement('div'); document.body.appendChild(host); root = createRoot(host)
-  act(() => root.render(<IntervalComposer close={props.close || (() => {})} onUse={props.onUse || (() => {})} initialSeed={1} />))
+  act(() => root.render(<IntervalComposer close={props.close || (() => {})} onUse={props.onUse || (() => {})} initialSeed={1} max={props.max} />))
 }
 beforeEach(() => {})
 afterEach(() => { act(() => root.unmount()); host.remove() })
@@ -54,6 +54,14 @@ describe('the interval composer', () => {
     const deals = []
     for (let i = 0; i < 4; i++) { act(() => btn('Shuffle').click()); deals.push(shown().join()) }
     expect(deals.some(d => d !== first.join())).toBe(true)
+  })
+
+  it('deals no more than an EMOM has intervals for', () => {
+    mount({ max: 4 })
+    expect(shown()).toHaveLength(4)
+    act(() => root.unmount()); host.remove()
+    mount({ max: 1 })
+    expect(shown()).toHaveLength(1)
   })
 
   it('hands back exactly the moves it shows, and closes', () => {
