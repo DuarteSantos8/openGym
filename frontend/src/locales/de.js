@@ -2522,6 +2522,8 @@ export default {
   'Both': 'Beide',
   'Weight means': 'Gewicht bedeutet',
   'The weight of the one you hold. One arm, so it counts once.': 'Das Gewicht der einen Hantel in deiner Hand. Ein Arm, also zählt sie einmal.',
+  'The weight of the one bell, held in both hands, so it counts once.': 'Das Gewicht der einen Hantel, die du mit beiden Händen hältst, also zählt sie einmal.',
+  'One bell, so the weight is the same either way: 40 means one 40.': 'Eine Hantel, also ist das Gewicht in beiden Fällen gleich: 40 heißt eine 40er.',
   'The weight of one, so 20 means 20 in each hand. Volume counts both.': 'Das Gewicht einer Hantel: 20 heißt 20 in jeder Hand. Das Volumen zählt beide.',
   'Both together, so 40 means two 20s.': 'Beide zusammen: 40 heißt zwei 20er.',
   'Counted as you type it, the way it always was.': 'Gezählt, wie du es eintippst, so wie immer.',

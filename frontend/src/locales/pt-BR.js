@@ -2293,6 +2293,8 @@ export const PT_BR_OVERRIDES = {
   // --- dumbbell weight meaning (#474) ---
   'As entered': 'Como digitado',
   'The weight of the one you hold. One arm, so it counts once.': 'O peso do que você segura. Um braço só, então conta uma vez.',
+  'The weight of the one bell, held in both hands, so it counts once.': 'O peso da única carga, segurada com as duas mãos, então conta uma vez.',
+  'One bell, so the weight is the same either way: 40 means one 40.': 'Uma só carga, então o peso é o mesmo nos dois casos: 40 significa uma de 40.',
   'The weight of one, so 20 means 20 in each hand. Volume counts both.': 'O peso de um, então 20 significa 20 em cada mão. O volume conta os dois.',
   'Both together, so 40 means two 20s.': 'Os dois juntos, então 40 significa dois de 20.',
   'Counted as you type it, the way it always was.': 'Contado como você digita, como sempre foi.',

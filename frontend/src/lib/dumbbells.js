@@ -69,9 +69,21 @@ export const withDbLoad = (map, exId, mode, now = Date.now()) =>
 // One arm at a time means one bell, whatever the setting says. "Alternating" curls still hold
 // two, so only the words that say a single arm or hand count.
 const ONE_ARM = /\b(one|single)[- ]?(arm|hand|handed)\b/i
+// A goblet lift holds one bell at the chest in both hands, per side or not.
+const GOBLET = /\bgoblet\b/i
 
-/** Whether this exercise uses a single bell: logged per side, or named one-arm. */
-export const isOneArm = cfg => !!cfg?.side || ONE_ARM.test(exOf(cfg?.id)?.n || '')
+// Per side means one bell for an arm (a concentration curl), not for a leg: a lunge, a split
+// squat or a step-up done one leg at a time still has a bell in each hand (#1657).
+const LEG_BP = new Set(['upper legs', 'lower legs'])
+
+/** Whether this exercise uses a single bell: an arm logged per side, named one-arm, or goblet. */
+export const isOneArm = cfg => {
+  const ex = exOf(cfg?.id)
+  const n = ex?.n || ''
+  return (!!cfg?.side && !LEG_BP.has(ex?.bp)) || ONE_ARM.test(n) || GOBLET.test(n)
+}
+/** Whether this is a goblet lift: one bell held at the chest in both hands. */
+export const isGoblet = cfg => GOBLET.test(exOf(cfg?.id)?.n || '')
 /** How many bells are lifted at once: 1 for one-arm work, else 2. */
 export const bellsIn = cfg => (isOneArm(cfg) ? 1 : 2)
 

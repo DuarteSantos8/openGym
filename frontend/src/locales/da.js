@@ -2521,6 +2521,8 @@ export default {
   "Both": "Begge",
   "Weight means": "Vægten betyder",
   "The weight of the one you hold. One arm, so it counts once.": "Vægten på den, du holder. Én arm, så den tæller én gang.",
+  "The weight of the one bell, held in both hands, so it counts once.": "Vægten af det ene redskab, du holder med begge hænder, så det tæller én gang.",
+  "One bell, so the weight is the same either way: 40 means one 40.": "Ét redskab, så vægten er den samme begge veje: 40 betyder ét på 40.",
   "The weight of one, so 20 means 20 in each hand. Volume counts both.": "Vægten på én, så 20 betyder 20 i hver hånd. Volumen tæller begge.",
   "Both together, so 40 means two 20s.": "Begge sammen, så 40 betyder to á 20.",
   "Counted as you type it, the way it always was.": "Tælles som du skriver det, sådan som det altid har været.",

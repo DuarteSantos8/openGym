@@ -2186,6 +2186,8 @@ export default {
   "Both": "両方",
   "Weight means": "入力する重量の意味",
   "The weight of the one you hold. One arm, so it counts once.": "手に持つ器具1つの重量です。片腕で行うため、その重量を1つ分として計算します。",
+  "The weight of the one bell, held in both hands, so it counts once.": "両手で持つ器具1つの重量です。1つなので、1つ分として計算します。",
+  "One bell, so the weight is the same either way: 40 means one 40.": "器具は1つなので、どちらでも重量は同じです。40なら40の器具が1つです。",
   "The weight of one, so 20 means 20 in each hand. Volume counts both.": "器具1つの重量です。20と入力すると、左右それぞれの手に20を持つことになります。総負荷量には両方を含めます。",
   "Both together, so 40 means two 20s.": "左右の合計です。40なら片方20ずつです。",
   "Counted as you type it, the way it always was.": "これまでどおり、入力した数値で記録します。",
