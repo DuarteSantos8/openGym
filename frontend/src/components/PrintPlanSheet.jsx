@@ -64,11 +64,11 @@ export default function PrintPlanSheet({ routineId, name, close }) {
         {folders.map(f => {
           const label = isArchive(f) ? t('Include archived workouts') : t('Include “{0}” workouts', f)
           return <Row key={f} icon={isArchive(f) ? 'archive' : 'folder'} title={label}>
-            <Switch checked={on.has(folderKey(f))} onChange={() => flip(f)} aria-label={label} />
+            <Switch checked={on.has(folderKey(f))} disabled={busy} onChange={() => flip(f)} aria-label={label} />
           </Row>
         })}
       </div>
-      <Button variant="tinted" disabled={everything} onClick={all}>{t('Include everything')}</Button>
+      <Button variant="tinted" disabled={everything || busy} onClick={all}>{t('Include everything')}</Button>
       <div style={{ height: 12 }} />
     </>}
     <Button variant="primary" disabled={busy} onClick={go}>{busy ? t('Loading…') : t('Print / Save as PDF')}</Button>

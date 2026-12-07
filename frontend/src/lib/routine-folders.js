@@ -41,20 +41,23 @@ export function groupRoutines(routines) {
 }
 
 /** Whether a folder is the archive, which starts folded. */
-export const isArchive = name => {
+// `label` is the archive's word in a given language. The app leaves it out and gets the one of the
+// language on screen; a server handling several profiles passes each profile's own, so it never
+// depends on (or changes) a shared language.
+export const isArchive = (name, label = t('Archive')) => {
   const n = cleanFolder(name).toLowerCase()
-  return !!n && (n === 'archive' || n === String(t('Archive')).toLowerCase())
+  return !!n && (n === 'archive' || n === String(label).toLowerCase())
 }
 
 /** Whether a routine sits in the archive folder. */
-export const inArchive = r => isArchive(folderOf(r))
+export const inArchive = (r, label) => isArchive(folderOf(r), label)
 
 /**
  * The routines that are in play: everything but the archive. The archive is for routines you are
  * done with, so they stay out of the schedule and rotation pickers, the printed plan and the MCP
  * tools. They are still in S.routines, and Plan's Routines tab still lists them.
  */
-export const activeRoutines = routines => (routines || []).filter(r => !inArchive(r))
+export const activeRoutines = (routines, label) => (routines || []).filter(r => !inArchive(r, label))
 
 /** A folder's key for matching: lower case, as groupRoutines matches names. */
 export const folderKey = name => cleanFolder(name).toLowerCase()

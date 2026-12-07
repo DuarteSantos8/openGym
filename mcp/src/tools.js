@@ -10,7 +10,7 @@ import {
   fmt, setLabel, exLine, muscleName, policyName, friendlyDuration, ratio, muscleOrder
 } from './labels.js'
 import {
-  modeOf, workoutVolume, setsDone, setUnitsTotal, effectiveRoutine, effectiveRoutineIds, lastEntryFor, workoutAt
+  modeOf, workoutVolume, setsDone, setUnitsTotal, effectiveRoutines, effectiveRoutineIds, lastEntryFor, workoutAt
 } from '../../frontend/src/lib/history.js'
 import { queueView, queueNext, pinState } from '../../frontend/src/lib/queue.js'
 import { exOr, registerCustom, allExercises, searchScore, CATEGORIES } from '../../frontend/src/lib/exercises.js'
@@ -22,7 +22,7 @@ import { loadOfWorkouts, rankOf, levelsOf } from '../../frontend/src/lib/muscles
 import { policyFor, profileRule } from '../../frontend/src/lib/progression.js'
 import { buildSessionEntries, startsFromLast } from '../../frontend/src/lib/session-start.js'
 import { programmesOf, programmeStatus, programmeRoutineIds } from '../../frontend/src/lib/programmes.js'
-import { activeRoutines, inArchive } from '../../frontend/src/lib/routine-folders.js'
+import { activeOf, isArchived } from './archive.js'
 import { readingsOf, dailyModeOf } from '../../frontend/src/lib/weigh-ins.js'
 import { setVideosOf, setVideoCount } from '../../frontend/src/lib/set-videos.js'
 import { MEASUREMENT_FIELDS, MEASUREMENT_KEYS, builtinUnit, normalizeMeasurementsState, sameMeasurementKind } from '../../frontend/src/lib/measurements.js'
@@ -137,11 +137,11 @@ export const listRoutines = {
       unit: S.unit || 'kg',
       // The profile's revision: what update_routine and delete_routine take as expected_revision.
       revision: typeof S._rev === 'number' ? S._rev : null,
-      routines: (include_archived ? (S.routines || []) : activeRoutines(S.routines)).map(r => ({
+      routines: (include_archived ? (S.routines || []) : activeOf(S)).map(r => ({
         id: r.id,
         name: r.name,
         emoji: r.emoji || null,
-        archived: inArchive(r),
+        archived: isArchived(S, r),
         exercise_count: (r.ex || []).length,
         superset_groups: [...new Set((r.ex || []).map(e => e.sg).filter(Boolean))].length || 0,
         policy: policyFor(null, r, 'reps', profileRule(S)),
@@ -159,7 +159,7 @@ export const getRoutine = {
   handler: ({ routine_id, include_archived }) => {
     const S = getState()
     if (!S) return noState()
-    const r = (S.routines || []).find(x => x.id === routine_id && (include_archived || !inArchive(x)))
+    const r = (S.routines || []).find(x => x.id === routine_id && (include_archived || !isArchived(S, x)))
     if (!r) { const e = new Error(t('no_routine', { id: JSON.stringify(routine_id) })); e.code = 'ENOENT'; throw e }
     return {
       id: r.id,
@@ -227,11 +227,13 @@ export const getWeekPlan = {
     const today = new Date()
     const isoToday = today.getFullYear() + '-' + String(today.getMonth() + 1).padStart(2, '0') + '-' + String(today.getDate()).padStart(2, '0')
     const todayWd = today.getDay()
-    const routines = activeRoutines(S.routines)
+    const routines = activeOf(S)
     const nameOf = id => routines.find(x => x.id === id)?.name || null
     // A weekday holds a routine-id list (combine routines); older states hold one id.
     const weekdayIds = d => [].concat(S.week?.[d] || []).filter(id => routines.some(x => x.id === id))
-    const todayIds = effectiveRoutineIds(S, isoToday, isoToday)
+    // The plan keeps archived routines; what is reported leaves them out.
+    const planIds = (iso, today) => effectiveRoutineIds(S, iso, today).filter(id => routines.some(x => x.id === id))
+    const todayIds = planIds(isoToday, isoToday)
     const view = queueView(S, isoToday)
     // How a date's plan was decided — the same precedence as effectiveRoutineIds, named.
     const plannedBy = (iso, ids) => {
@@ -246,7 +248,7 @@ export const getWeekPlan = {
     const days = Array.from({ length: 7 }, (_, i) => {
       const d = new Date(today.getFullYear(), today.getMonth(), today.getDate() + i, 12)
       const iso = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0')
-      const ids = effectiveRoutineIds(S, iso, isoToday)
+      const ids = planIds(iso, isoToday)
       return { date: iso, weekday: d.getDay(), weekday_name: DAY_NAMES[d.getDay()], routine_ids: ids, routine_names: ids.map(nameOf), planned_by: plannedBy(iso, ids) }
     })
     return {
@@ -684,10 +686,11 @@ export const previewSession = {
 
     let r
     if (routine_id) {
-      r = (S.routines || []).find(x => x.id === routine_id && !inArchive(x))
+      r = (S.routines || []).find(x => x.id === routine_id && !isArchived(S, x))
       if (!r) { const e = new Error(t('no_routine', { id: JSON.stringify(routine_id) })); e.code = 'ENOENT'; throw e }
     } else {
-      r = effectiveRoutine(S, iso)
+      // An archived routine never previews, even when it is all the day has: that reads as a rest day.
+      r = effectiveRoutines(S, iso).find(x => !isArchived(S, x))
       if (!r) return { date: iso, routine_id: null, routine_name: null, rest_day: true, note: t('no_routine_scheduled'), exercises: [] }
     }
 
