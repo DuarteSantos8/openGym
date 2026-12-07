@@ -731,6 +731,33 @@ describe('personal muscle recovery sheet', () => {
     expect(entries()[0]).toMatchObject({ kind: 'feel', pct: 30 })
   })
 
+  it('updates the percentage, ready time and average on every move, before release', async () => {
+    await mountStats()
+    await openChest()
+    const wrap = sheet().querySelector('.fbarwrap')
+    wrap.getBoundingClientRect = () => ({ left: 0, top: 0, width: 200, height: 8, right: 200, bottom: 8 })
+    const fire = (type, x) => act(async () => { wrap.dispatchEvent(new dom.MouseEvent(type, { bubbles: true, clientX: x, button: 0 })) })
+    const avg = () => sheet().querySelector('[data-rec-avg]')?.textContent
+    const ready = () => sheet().textContent.match(/Ready in [^(]*\(/)?.[0]
+    expect(avg()).toBeUndefined()
+    const readyBefore = ready()
+    await fire('pointerdown', 140)
+    await fire('pointermove', 60)
+    expect(sheet().querySelector('.fval').textContent).toBe('30%')
+    const a1 = avg()
+    expect(a1).toMatch(/^Your average: /)
+    const r1 = ready()
+    expect(r1).not.toBe(readyBefore)
+    await fire('pointermove', 150)
+    expect(sheet().querySelector('.fval').textContent).toBe('75%')
+    expect(avg()).not.toBe(a1)
+    // Nothing is stored until Done.
+    expect(mocks.S.recoveryFeel).toBeUndefined()
+    await fire('pointerup', 150)
+    await done()
+    expect(entries()).toHaveLength(1)
+  })
+
   it('a word tap is a draft; the last answer of the visit is the one entry', async () => {
     await mountStats()
     await openChest()

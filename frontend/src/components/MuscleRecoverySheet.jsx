@@ -31,8 +31,9 @@ const clampPct = n => Math.min(100, Math.max(0, Math.round(n)))
    it, the 0–100% endpoints below, and each band's name under its own zone. Zones are the legend's
    own ramp (green ready, yellow recovering, red fatigued) and their boundaries match
    fatigueStateOf, so the bar and the map shade never disagree. With `drag` ({ onCommit }) it is a
-   slider: drag it, or use the arrow keys in 5% steps, and the value follows live; onCommit gets the
-   percentage once, when the finger lifts or a key is pressed. */
+   slider: drag it, or use the arrow keys in 5% steps, and the value follows live; onLive gets the
+   percentage on every move (null when the drag ends) and onCommit once, when the finger lifts or a
+   key is pressed. */
 export function FatigueBar({ value, drag = null }) {
   const [live, setLive] = useState(null)
   const liveRef = useRef(null)
@@ -49,12 +50,13 @@ export function FatigueBar({ value, drag = null }) {
     const rtl = typeof document !== 'undefined' && document.documentElement?.dir === 'rtl'
     return clampPct((rtl ? 1 - f : f) * 100)
   }
-  const set = p => { liveRef.current = p; setLive(p) }
+  const set = p => { liveRef.current = p; setLive(p); drag?.onLive?.(p) }
   const finish = commit => {
     const p = liveRef.current
     liveRef.current = null
     setLive(null)
     if (commit && p != null && p !== startRef.current) drag.onCommit(p)
+    drag?.onLive?.(null)
   }
   const handlers = drag ? {
     onPointerDown: e => {
@@ -117,6 +119,7 @@ function MuscleRecovery({ slug, close, guardRef }) {
   const S = useStore(s => s.S)
   const update = useStore(s => s.update)
   const [draft, setDraft] = useState({ id: null, resetAt: null, entry: null })
+  const [livePct, setLivePct] = useState(null) // the bar while it is being dragged
   const dirty = draft.resetAt != null || draft.entry != null
   const now = useMemo(() => Date.now(), [S.workouts, S.recoveryFeel, S.activities]) // eslint-disable-line react-hooks/exhaustive-deps
   const events = useMemo(() => fatigueEventsOf(S.workouts, now, fatigueOptsOf(S, now))[slug] || [], [S.workouts, S.activities, S.bodyweight, S.unit, now, slug]) // eslint-disable-line react-hooks/exhaustive-deps
@@ -128,35 +131,40 @@ function MuscleRecovery({ slug, close, guardRef }) {
     if (d.entry) next = withEntry(next, d.id, d.entry, d.entry.at)
     return next
   }
-  const shownMap = useMemo(() => applyDraft(S.recoveryFeel, draft), [S.recoveryFeel, draft]) // eslint-disable-line react-hooks/exhaustive-deps
-  const view = { recoveryFeel: shownMap }
+  // The entry an answer makes: worked out against what the app used before it (the saved entries,
+  // after a reset in this visit), so two taps of one word agree. Null when there is nothing to learn.
+  const entryFor = (a, d = draft) => {
+    const resetAt = d.resetAt
+    const at = Math.max(Date.now(), (resetAt ?? 0) + 1)
+    const base = { recoveryFeel: resetAt != null ? withReset(S.recoveryFeel, slug, resetAt, resetAt) : S.recoveryFeel }
+    const baseHl = personalHalfLives(base)[slug] || defaultHl
+    const T = feelEntryHours(events, at, a, baseHl, defaultHl)
+    if (T == null) return null
+    return {
+      m: slug, at, kind: 'feel', ...(a.felt ? { felt: a.felt } : { pct: a.pct }),
+      model: Math.round(modelValueAt(events, at, baseHl) * 1000) / 1000, T: Math.round(T * 100) / 100,
+    }
+  }
+  // While the bar is dragged the sheet reads the entry that drag would make, on every move.
+  const liveEntry = livePct != null ? entryFor({ pct: livePct }) : null
+  const shownDraft = liveEntry ? { ...draft, id: draft.id || 'live', entry: liveEntry } : draft
+  const view = { recoveryFeel: applyDraft(S.recoveryFeel, shownDraft) }
   const info = personalInfo(view, slug)
   const inUse = personalHalfLives(view)[slug] || defaultHl
   const value = modelValueAt(events, now, inUse)
   const informative = isInformative(events, now, defaultHl)
   const recovery = fatigueRecoveryMs(value, slug, inUse)
   const state = fatigueStateOf(value)
-
   const save = () => {
     if (!dirty) return
     update(s => { s.recoveryFeel = applyDraft(s.recoveryFeel, draft) })
   }
   guardRef.current = { dirty, save }
 
-  // The latest answer replaces the draft's entry. It is worked out against what the app used
-  // before it (the saved entries, after a reset in this visit), so two taps of one word agree.
+  // The latest answer replaces the draft's entry.
   const answer = a => {
-    const resetAt = draft.resetAt
-    const at = Math.max(Date.now(), (resetAt ?? 0) + 1)
-    const base = { recoveryFeel: resetAt != null ? withReset(S.recoveryFeel, slug, resetAt, resetAt) : S.recoveryFeel }
-    const baseHl = personalHalfLives(base)[slug] || defaultHl
-    const T = feelEntryHours(events, at, a, baseHl, defaultHl)
-    if (T == null) return
-    const entry = {
-      m: slug, at, kind: 'feel', ...(a.felt ? { felt: a.felt } : { pct: a.pct }),
-      model: Math.round(modelValueAt(events, at, baseHl) * 1000) / 1000, T: Math.round(T * 100) / 100,
-    }
-    setDraft(d => ({ ...d, id: d.id || uid(), entry }))
+    const entry = entryFor(a)
+    if (entry) setDraft(d => ({ ...d, id: d.id || uid(), entry }))
   }
   const useDefault = () => {
     // With nothing saved there is nothing to forget: the draft is just dropped.
@@ -168,7 +176,7 @@ function MuscleRecovery({ slug, close, guardRef }) {
   return <>
     <h3>{t(MUSCLE_NAME[slug])}</h3>
     {informative && <div className="muted small" style={{ marginBottom: 2 }}>{t('Drag the bar to how tired it feels right now.')}</div>}
-    <FatigueBar value={value} drag={informative ? { onCommit: pct => answer({ pct }) } : null} />
+    <FatigueBar value={value} drag={informative ? { onCommit: pct => answer({ pct }), onLive: setLivePct } : null} />
     {recovery.toRecoveringMs != null && <div className="small dim" style={{ marginTop: 6 }}>{t('Recovering {0}', fmtRecoveryIn(recovery.toRecoveringMs))}</div>}
     {recovery.toReadyMs != null && <div className="small dim">{t('Ready {0}', fmtRecoveryIn(recovery.toReadyMs))} ({fmtReadyAt(now + recovery.toReadyMs, now)})</div>}
     {informative
