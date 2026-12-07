@@ -263,7 +263,7 @@ object WearStore {
         }
         // Sets ticked on the phone while this watch runs the workout: their heart rate is the watch's (setHr).
         val ticks = SessionCore.phoneTicks(before.workout, after.workout)
-        after.workout?.id?.let { wid -> ticks.forEach { phoneTicked(it, wid, snap.active?.rest != null) } }
+        after.workout?.id?.let { wid -> ticks.forEach { phoneTicked(it, wid, snap.active?.rest != null, off) } }
         val active = snap.active
         val phoneRest = active?.rest?.endsAt
         // The first snapshot that applied our latest tick carries the rest the phone started for
@@ -992,10 +992,9 @@ object WearStore {
      * up to the phone's tick, and sent as a setHr (the Apple Watch's phoneTicked). The next set
      * starts at that tick.
      */
-    private fun phoneTicked(t: PhoneTick, wid: String, resting: Boolean) {
-        val at = t.at.toLong()
+    private fun phoneTicked(t: PhoneTick, wid: String, resting: Boolean, off: Long) {
         // From before this set started (made while the watch was away), or from a clock ahead of this one: no window.
-        if (at <= setFrom || at > now() + 60_000) return
+        val at = SessionCore.phoneTickAt(t.at, off, setFrom, now()) ?: return
         val from = setFrom
         closeRest(at)
         hrOf(from, at)?.let { PhoneLink.send(app, SessionCore.setHrEvent(wid, t.exId, t.entryIdx, t.setIdx, UUID.randomUUID().toString(), hr = it, sid = t.sid)) }

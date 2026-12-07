@@ -291,6 +291,12 @@ object SessionCore {
         return out.sortedBy { it.at }
     }
 
+    /** Phone tick time on this watch's clock (`off`: watch - phone), or null outside `(setFrom, watchNow + 60s]`. */
+    fun phoneTickAt(phoneAt: Double, off: Long, setFrom: Long, watchNow: Long): Long? {
+        val at = phoneAt.toLong() + off
+        return at.takeIf { it > setFrom && it <= watchNow + 60_000 }
+    }
+
     /**
      * Heart rate on a set for the phone (watch-sync.js setHr; the watch has the sensor): `hr` for a
      * set ticked on the phone, `restHr` for the rest after a set, once that rest is over.
