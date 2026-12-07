@@ -776,7 +776,8 @@ final class SessionStore: NSObject, ObservableObject, WCSessionDelegate, UNUserN
         let (next, event0) = SessionCore.tick(state, entry: ei, set: si, side: side, w: tw, r: tr, sec: tsec,
                                               at: nowMs, id: UUID().uuidString, hr: hr, off: off)
         let (to, rest) = SessionCore.next(after: next, entry: ei, set: si)
-        let restFor = e.restSec ?? w.restSec
+        // The set's own rest first (a warm-up's, a pyramid step's, #1839), then the exercise's.
+        let restFor = e.sets[si].rest ?? e.restSec ?? w.restSec
         let rests = rest && restFor > 0 && to < (next.workout?.entries.count ?? 0)
         // Protocol 2: the rest this tick starts goes with it (0: none), so the phone runs the same one
         // even while its page sleeps; the watch's rest stamp moves to the tick (rule 4).

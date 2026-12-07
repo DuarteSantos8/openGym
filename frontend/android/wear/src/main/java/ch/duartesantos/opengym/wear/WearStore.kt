@@ -498,7 +498,7 @@ object WearStore {
         val (nextEi, rest) = SessionCore.next(s1, ei, si)
         // The rest this tick starts here, if any: its end goes with the tick (restEnd, 0 for none), so
         // the phone's rest ends when the wrist's does (protocol 2).
-        val restSec = if (rest && nextEi < w.entries.size) (e.restSec ?: w.restSec.takeIf { it > 0 } ?: s1.restSec).roundToInt() else 0
+        val restSec = if (rest && nextEi < w.entries.size) (e.sets.getOrNull(si)?.rest ?: e.restSec ?: w.restSec.takeIf { it > 0 } ?: s1.restSec).roundToInt() else 0
         val restEnd = if (restSec > 0) at + restSec * 1000L else 0L
         val event = kotlinx.serialization.json.JsonObject(event0 + ("restEnd" to kotlinx.serialization.json.JsonPrimitive(restEnd)))
         PhoneLink.send(app, event)

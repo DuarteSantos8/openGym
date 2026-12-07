@@ -32,6 +32,8 @@
 // The phone apps only. Without a paired watch with the app on it, nothing is sent and nothing
 // arrives: the phone behaves exactly as before.
 import { stripBidi } from './bidi.js'
+import { ownSetRest, restSecFor, warmupRestSecFor } from './supersetFlow.js'
+import { pyramidRestFor } from './pyramid.js'
 import { groupRoutines, folderOf, isArchive } from './routine-folders.js'
 import { setBandsOf, bandText } from './bands.js'
 import { isOn } from './modules.js'
@@ -323,7 +325,7 @@ const sideRow = v => ({ w: num(v?.w), r: num(v?.r), done: v?.done === true })
 
 // One set as the watch shows it. A per-side set (a unilateral exercise) carries its two sides,
 // each ticked on its own; `done` is both.
-function watchSet (s) {
+function watchSet (s, rest = null) {
   return {
     w: num(s.w), r: num(s.r), sec: num(s.sec), done: !!s.done, warmup: !!isWarmupRow(s),
     // the row's own id (#1162): what the watch names it by in its events
@@ -335,7 +337,26 @@ function watchSet (s) {
     // Its bands by name (lib/bands.js), shown as text; a watch app that does not know it ignores it.
     ...(setBandsOf(s).length ? { band: bandText(setBandsOf(s)) } : {}),
     ...(num(s.m) > 0 ? { m: num(s.m) } : {}),
+    // The rest after this set when it is not the exercise's (a warm-up's, a pyramid step's, the
+    // set's own from its menu): the watches rested the work rest after every set (#1839).
+    ...(rest != null ? { rest } : {}),
   }
+}
+
+// The rest after each set as the phone would run it (auto-holds.js restAfterRow), or null where
+// the watch's own reading (the exercise's rest, else the profile's) already says it. Not for a
+// superset: its rests are the round's, which the watches work out themselves.
+function setRests (e, S) {
+  const rows = Array.isArray(e.sets) ? e.sets : []
+  if (!S || e.sg || !rows.length) return rows.map(() => null)
+  const base = num(e.target?.restSec) ?? (num(S.restSec) || 0)
+  return rows.map((row, i) => {
+    try {
+      const work = restSecFor([e], [0], S.restSec, { idx: 0, sec: pyramidRestFor(e.target, rows, i) })
+      const r = ownSetRest(row) ?? warmupRestSecFor(e, i, work, S.warmupRestSec)
+      return Number.isFinite(r) && r !== base ? r : null
+    } catch { return null }
+  })
 }
 
 // One exercise as the watch shows it. Only optional fields were added over time (bodyweight,
@@ -370,7 +391,7 @@ function watchEntry (stored, H, S) {
     ...(mode === 'distance' ? { track: 'distance' } : {}),
     restSec: num(target.restSec),
     last,
-    sets: (e.sets || []).map(watchSet),
+    sets: (rests => (e.sets || []).map((s, i) => watchSet(s, rests[i])))(setRests(e, S)),
     ...(isBw(cfg) ? { bodyweight: true } : {}),
     ...(isPerSide(cfg) ? { perSide: true } : {}),
     // a superset: the exercises next to each other with the same group, done in turns
