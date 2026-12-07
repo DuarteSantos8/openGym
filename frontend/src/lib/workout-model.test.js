@@ -278,6 +278,16 @@ describe('syncSideAggregate', () => {
     expect(s).toEqual({ w: 20, r: 10, done: true })
     expect(isSideSet(s)).toBe(false)
   })
+
+  it('keeps a conditioning total on the row when a side is ticked or edited (#1855)', () => {
+    const row = { ...makeSideSet({ w: 20, r: 250 }), type: 'total' }
+    const ticked = syncSideAggregate({ ...row, sides: { L: { ...row.sides.L, done: true }, R: { ...row.sides.R, done: true } } })
+    expect(isTotalSet(ticked)).toBe(true)
+    expect(isTotalSet(setSideField(ticked, 'L', 'w', 22))).toBe(true)
+    // Unmarking is still possible: with no marker left the sides decide the type again.
+    const { type: _total, ...unmarked } = ticked
+    expect(isTotalSet(syncSideAggregate(unmarked))).toBe(false)
+  })
 })
 
 describe('setSideField', () => {

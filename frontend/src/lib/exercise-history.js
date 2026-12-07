@@ -61,7 +61,7 @@ export function exerciseHistory(S, exId, { limit = HISTORY_SESSIONS } = {}) {
     if (metric === 'min') return rows.reduce((a, s) => a + (Number(s.min) || 0), 0)
     if (metric === 'sec') return Math.max(0, ...rows.map(s => Number(s.sec) || 0))
     if (metric === 'm') return Math.max(0, ...rows.map(s => Number(s.m) || 0))
-    if (metric === 'reps') return Math.max(0, ...rows.map(completedRepsOf))
+    if (metric === 'reps') return Math.max(0, ...rows.filter(s => !isTotalSet(s)).map(completedRepsOf))
     return bestWeightForEntry(en)
   }
 

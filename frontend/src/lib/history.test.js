@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest'
 import { nextTrainingDay, modeOf, isTimed, fmtSec, setLabel, defaultConfig, pickedExerciseConfig, lastLoggedShape, buildSets, freestyleConfig, exLine, workoutVolume, bestWeightFor, bestWeightForEntry, completedRepsOf, metricRowsForEntry, effortOf, stepEffort, capEffort, isBw, isPerSide, sideReps, repStep, cascadeWeight, insertWarmupRow, makeWarmupAt, canBeWarmup, makeWorkAt, removeRowAt, removeLastSet, setSpanAt, workSetsDone, setsDone, setsDoneActive, setUnits, doneUnits, setUnitsTotal, pairAdjacent, unpairSuperset, supersetUnits, sessionSections, applyIntensifierPlan, pinnedNoteFor, exNoteFor, effectiveRoutineIds, effectiveRoutines, effectiveRoutineId, effectiveRoutine, lastEntryFor, entryExcluded, entryRoutineId, setsRepsOf, newExDefaultsOf, NEW_EX_DEFAULTS } from './history.js'
 import { makeSideSet, setSideField, toggleSide, WEIGHT_ORIGIN_MANUAL } from './workout-model.js'
+import { starterBands, setKnownBands } from './bands.js'
 import { EXDB } from './exercises.js'
 import { todayISO, isoOf } from './format.js'
 
@@ -74,6 +75,11 @@ describe('setLabel', () => {
     expect(setLabel(LIFT, { w: 40, r: 125, type: 'total' }, undefined, undefined, 'kg')).toBe('40 kg · 125 reps total · split not recorded')
     // Unloaded conditioning work (a bodyweight movement) has no weight to print.
     expect(setLabel(BW, { w: 0, r: 125, type: 'total' })).toBe('125 reps total · split not recorded')
+    // A dumbbell load keeps its each/total meaning, and bands keep their names.
+    expect(setLabel('0289', { w: 20, r: 125, type: 'total' }, { id: '0289', mode: 'reps', dbLoad: 'each' }, undefined, 'kg')).toBe('20 kg each · 125 reps total · split not recorded')
+    expect(setLabel('0289', { w: 40, r: 125, type: 'total' }, { id: '0289', mode: 'reps', dbLoad: 'total' }, undefined, 'kg')).toBe('40 kg total · 125 reps total · split not recorded')
+    setKnownBands(starterBands())
+    expect(setLabel(LIFT, { w: 0, r: 125, type: 'total', bands: ['b-red', 'b-yellow'] })).toBe('125 reps total · split not recorded · Red + Yellow')
   })
 
   // A target built without an id (a freestyle one) and without a mode used to fall back to reps,
@@ -1369,6 +1375,8 @@ describe('per-side aggregate stays readable by existing consumers', () => {
     expect(bestWeightForEntry({ id: LIFT, sets: [{ w: 40, r: 125, done: true, type: 'total' }] })).toBe(0)
     // An older build wrote that row's load into topW; it is still the total's load, not a set's.
     expect(bestWeightForEntry({ id: LIFT, topW: 40, sets: [{ w: 40, r: 125, done: true, type: 'total' }] })).toBe(0)
+    // A total must not shadow the weighted hold it sits beside.
+    expect(bestWeightForEntry({ id: LIFT, sets: [{ w: 40, r: 125, done: true, type: 'total' }, { sec: 60, w: 20, done: true }] })).toBe(20)
   })
 
   it('uses only completed side loads and reps when the other limb is unfinished', () => {

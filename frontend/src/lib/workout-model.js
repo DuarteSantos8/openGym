@@ -296,8 +296,13 @@ export function syncSideAggregate(row) {
   // Drops/clusters live on the sides now, so the row itself never carries them — only the shared
   // `type` so isDropSet/isRestPauseSet still classify the set. extraVolumeOf reads the sides.
   delete out.drops; delete out.clusters; delete out.type
-  const sideType = setType(L) !== 'straight' ? setType(L) : setType(R)
-  if (sideType !== 'straight') out.type = sideType
+  // A conditioning total is a mark on the whole row, not on either side (#1855): a tick or an
+  // edit on one side resyncs this aggregate and would otherwise silently turn it back into a set.
+  if (isTotalSet(base)) out.type = 'total'
+  else {
+    const sideType = setType(L) !== 'straight' ? setType(L) : setType(R)
+    if (sideType !== 'straight') out.type = sideType
+  }
   return out
 }
 

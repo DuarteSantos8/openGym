@@ -103,7 +103,7 @@ export function repsRecordAt(base, w) {
  * `formula` is the profile's (onerm.js formulaOf).
  */
 export function recordKindsOf(set, base, formula = DEFAULT_FORMULA) {
-  if (!base?.any || !set) return []
+  if (!base?.any || !set || isTotalSet(set)) return []
   const w = num(set.w), r = Math.round(num(set.r))
   if (!(r > 0)) return []
   const kinds = []
@@ -193,7 +193,7 @@ function beforeView(S, before) {
  * set would set as planned.
  */
 export function recordHint(set, base, formula = DEFAULT_FORMULA) {
-  if (!base?.any || !set) return null
+  if (!base?.any || !set || isTotalSet(set)) return null
   const w = num(set.w), r = Math.round(num(set.r))
   if (!(r > 0)) return null
   const record = recordKindsOf(set, base, formula)

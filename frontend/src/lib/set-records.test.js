@@ -70,6 +70,8 @@ describe('record kinds', () => {
     const entry = { id: BENCH, sets: [set(90, 125, { type: 'total' })] }
     expect(sessionPrs(S, [entry])).toEqual({ prs: [], e1prs: [] })
     expect(entryRecords(entry, b)[0]).toEqual([])
+    expect(recordKindsOf(set(90, 125, { type: 'total' }), b)).toEqual([])
+    expect(recordHint(set(90, 125, { type: 'total' }), b)).toBeNull()
   })
   it('on an assistance machine less help is the record, and it has no 1RM or volume', () => {
     const A = S0([wo('a', '2026-10-01', [set(30, 6)], ASSISTED)])
