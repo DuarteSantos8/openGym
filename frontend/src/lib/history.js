@@ -9,7 +9,7 @@ import { setBandsOf, bandText, bandsOf, usesBands, withSetBands, nextBandsUp } f
 import { hasIncline, inclineFrom, hasLevel, levelFrom } from './incline.js'
 import { isCardio, isHold, isDistanceEx, isOneLimb, isBodyweightEq, isAssisted, betterWeight, exerciseOf } from './exercises.js'
 import { barWeightFor } from './bar.js'
-import { phaseForSet, modeForSet, modeForEntry, isWarmupRow, isFailureSet, isDropSet, isRestPauseSet, normalizeMode, completedVolumeOf, hasCompletedWork, nextDropWeight, splitBurstReps, splitClusterReps, makeSideSet, isSideSet, syncSideAggregate, WEIGHT_ORIGIN_MANUAL, dropsOf, clustersOf } from './workout-model.js'
+import { phaseForSet, modeForSet, modeForEntry, isWarmupRow, isFailureSet, isDropSet, isRestPauseSet, isTotalSet, normalizeMode, completedVolumeOf, hasCompletedWork, nextDropWeight, splitBurstReps, splitClusterReps, makeSideSet, isSideSet, syncSideAggregate, WEIGHT_ORIGIN_MANUAL, dropsOf, clustersOf } from './workout-model.js'
 import { backoffAt, backoffStepOf, backoffWeights } from './backoff.js'
 import { dbLoadOf, bellsIn, volumeFactor, historyAs, ownedFloor } from './dumbbells.js'
 import { isRungRow, rungWeight } from './warmup-snap.js'
@@ -196,6 +196,10 @@ function setLabelText(id, s, cfg, speedUnit, wUnit) {
   if (mode === 'time') return fmtSec(s.sec) + (s.w > 0 ? ` · ${amount(s.w)}` : '') + fail
   // A carry or a sled (Reddit, #1011): the distance, then the load, "40 m · 32".
   if (mode === 'distance') return fmtMetres(s.m) + (s.w > 0 ? ` · ${amount(s.w)}` : '') + fail
+  // A conditioning movement's session total (issue #1855) is every rep of that movement in the
+  // session, broken up however the athlete got through them, and the split is not recorded. It is
+  // not one unbroken set, so it reads as a total rather than "40×125".
+  if (isTotalSet(s)) return (s.w > 0 ? amount(s.w) + ' · ' : '') + t('{0} reps total · split not recorded', fmtNum(s.r || 0)) + fail + effortTail(s)
   const bw = isBw(c)
   // A dumbbell weight that says what it means (lib/dumbbells.js, issue #474) says it here too:
   // "20 each × 8" is one 20 in each hand, "40 total × 8" both together. Spaced like the "+10 × 12"
@@ -1530,10 +1534,11 @@ export function bestWeightForEntry(entry = {}) {
     : []
   const repsRows = metricRowsForEntry(entry, 'reps')
   // Reps rows are the authoritative load metric for a mixed entry. Otherwise use every
-  // completed work row (timed holds can carry an added load too).
-  const completedRows = repsRows.length
+  // completed work row (timed holds can carry an added load too). A conditioning total's load
+  // is the load of the movement, not of a set, so it is never this entry's best set (#1855).
+  const completedRows = (repsRows.length
     ? repsRows
-    : workRows.filter(set => hasCompletedWork(set) && !isWarmupRow(set))
+    : workRows.filter(set => hasCompletedWork(set) && !isWarmupRow(set))).filter(set => !isTotalSet(set))
   // On an assistance machine the smallest load is the best set, so "best" folds the other way
   // (issue #232). Everything below still returns a plain number — the caller does not branch.
   const assisted = isAssisted(entry.id ? { id: entry.id } : entry)
@@ -1563,10 +1568,13 @@ export function bestWeightForEntry(entry = {}) {
   const parentMode = modeForSet({}, target)
   const hasNonRepsWorkRow = workRows.some(set => modeForSet(set, target) !== 'reps')
   const hasWarmupRow = Array.isArray(entry.sets) && entry.sets.some(isWarmupRow)
+  // A conditioning total's load is not a working weight, so a topW derived from one (an older
+  // build wrote it that way) must not become the entry's best either (#1855).
+  const hasTotalRow = workRows.some(isTotalSet)
   const topWeight = Number(entry.topW)
   // topW predates phase-tagged warm-ups. It remains a fallback for legacy all-work records,
   // but cannot override resolved work rows once any warm-up marker exists.
-  if (parentMode === 'reps' && !hasNonRepsWorkRow && !hasWarmupRow && Number.isFinite(topWeight)
+  if (parentMode === 'reps' && !hasNonRepsWorkRow && !hasWarmupRow && !hasTotalRow && Number.isFinite(topWeight)
     && (best <= 0 || (assisted ? topWeight > 0 && topWeight < best : topWeight > best))) best = topWeight
   return best
 }

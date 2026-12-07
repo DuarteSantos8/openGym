@@ -233,6 +233,12 @@ describe('bestSetOf', () => {
     expect(bestSetOf(entry).est).toBe(116.7)
   })
 
+  it('ignores a conditioning total, which is the session\'s reps for the movement, not a set (#1855)', () => {
+    const entry = { id: 'x', sets: [{ w: 40, r: 125, done: true, type: 'total' }, { w: 80, r: 5, done: true }] }
+    expect(bestSetOf(entry)).toEqual({ est: 93.3, w: 80, r: 5 })
+    expect(bestSetOf({ id: 'x', sets: [{ w: 40, r: 125, done: true, type: 'total' }] })).toBeNull()
+  })
+
   it('returns null for cardio and timed entries', () => {
     expect(bestSetOf({ id: 'c', sets: [{ min: 20, speed: 9, done: true }] })).toBeNull()
     expect(bestSetOf({ id: 'p', sets: [{ sec: 60, w: 0, done: true }] })).toBeNull()

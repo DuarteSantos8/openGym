@@ -1,5 +1,5 @@
 import { isAssisted } from './exercises.js'
-import { isSideSet } from './workout-model.js'
+import { isSideSet, isTotalSet } from './workout-model.js'
 import { entriesForExercise, metricRowsForEntry, workoutAt } from './history.js'
 import { currentDbLoad, entryDbLoad, workoutAs } from './dumbbells.js'
 // Estimated one-rep max (issue #18, extended issue #155).
@@ -143,6 +143,9 @@ export function bestSetOf(entry, formula = DEFAULT_FORMULA) {
   if (entry?.target?.assisted === true || isAssisted(entry) || isAssisted(entry?.id)) return null
   let best = null
   metricRowsForEntry(entry, 'reps').forEach(s => {
+    // A conditioning total is every rep of the movement in the session, not one set: no split is
+    // recorded, so there is no set to estimate a 1RM from (issue #1855).
+    if (isTotalSet(s)) return
     const sets = isSideSet(s)
       ? [s.sides.L, s.sides.R].filter(side => side?.done === true)
       : [s]

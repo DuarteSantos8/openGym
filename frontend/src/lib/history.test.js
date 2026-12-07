@@ -69,6 +69,13 @@ describe('setLabel', () => {
     expect(setLabel(CARDIO, {})).toBe('0 min @ 0 km/h')
   })
 
+  it('reads a conditioning movement\'s total as a total, not one unbroken set (#1855)', () => {
+    expect(setLabel(LIFT, { w: 40, r: 125, type: 'total' })).toBe('40 · 125 reps total · split not recorded')
+    expect(setLabel(LIFT, { w: 40, r: 125, type: 'total' }, undefined, undefined, 'kg')).toBe('40 kg · 125 reps total · split not recorded')
+    // Unloaded conditioning work (a bodyweight movement) has no weight to print.
+    expect(setLabel(BW, { w: 0, r: 125, type: 'total' })).toBe('125 reps total · split not recorded')
+  })
+
   // A target built without an id (a freestyle one) and without a mode used to fall back to reps,
   // so a run read "0×0": the id the caller passes decides the mode then, as it does with no target.
   it('reads a cardio set by the exercise id when its target carries neither id nor mode', () => {
@@ -890,6 +897,11 @@ describe('workoutVolume', () => {
     expect(workoutVolume({ entries: [{ id: LIFT, sets: [burstRow] }] })).toBe(60 * 20)
   })
 
+  it('keeps a conditioning total\'s tonnage — the reps happened, even though it is not a set (#1855)', () => {
+    const totalRow = { type: 'total', w: 40, r: 125, done: true }
+    expect(workoutVolume({ entries: [{ id: LIFT, sets: [totalRow] }] })).toBe(40 * 125)
+  })
+
   it('ignores drops/bursts on a row that was never checked off', () => {
     const dropRow = { type: 'dropset', w: 100, r: 5, done: false, drops: [{ w: 80, r: 5 }] }
     expect(workoutVolume({ entries: [{ id: LIFT, sets: [dropRow] }] })).toBe(0)
@@ -1347,6 +1359,16 @@ describe('per-side aggregate stays readable by existing consumers', () => {
   it('bestWeightForEntry reads the aggregate weight of a completed per-side set', () => {
     const s = toggleSide(toggleSide(setSideField(makeSideSet({ w: 15, r: 16 }), 'R', 'w', 17.5), 'L'), 'R')
     expect(bestWeightForEntry({ id: LIFT, target: { id: LIFT, side: true }, sets: [s] })).toBe(17.5)
+  })
+
+  it('bestWeightForEntry ignores a conditioning total, which is not one set (#1855)', () => {
+    expect(bestWeightForEntry({ id: LIFT, sets: [
+      { w: 40, r: 125, done: true, type: 'total' },
+      { w: 60, r: 8, done: true },
+    ] })).toBe(60)
+    expect(bestWeightForEntry({ id: LIFT, sets: [{ w: 40, r: 125, done: true, type: 'total' }] })).toBe(0)
+    // An older build wrote that row's load into topW; it is still the total's load, not a set's.
+    expect(bestWeightForEntry({ id: LIFT, topW: 40, sets: [{ w: 40, r: 125, done: true, type: 'total' }] })).toBe(0)
   })
 
   it('uses only completed side loads and reps when the other limb is unfinished', () => {

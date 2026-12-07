@@ -2,7 +2,7 @@ import { splitClusterReps, isClusterSet, syncSideAggregate as syncSides } from '
 import { describe, it, expect } from 'vitest'
 import {
   phaseForSet, isWarmupRow, modeForSet, modeForEntry,
-  setType, isDropSet, isRestPauseSet, dropsOf, clustersOf, extraVolumeOf,
+  setType, isDropSet, isRestPauseSet, isTotalSet, dropsOf, clustersOf, extraVolumeOf,
   addDrop, addCluster, removeDropAt, removeClusterAt, setDropAt, setClusterAt,
   nextDropWeight, nextBurstReps, splitBurstReps,
   isSideSet, makeSideSet, syncSideAggregate, setSideField, toggleSide, WEIGHT_ORIGIN_MANUAL, markWarmupEdited,
@@ -43,6 +43,13 @@ describe('setType / isDropSet / isRestPauseSet', () => {
     expect(isDropSet({ type: 'dropset' })).toBe(true)
     expect(setType({ type: 'restpause' })).toBe('restpause')
     expect(isRestPauseSet({ type: 'restpause' })).toBe(true)
+  })
+
+  it('recognises a conditioning total, and an older build still reads it as a straight row (#1855)', () => {
+    expect(setType({ type: 'total' })).toBe('total')
+    expect(isTotalSet({ type: 'total' })).toBe(true)
+    expect(isTotalSet({ type: 'dropset' })).toBe(false)
+    expect(isDropSet({ type: 'total' })).toBe(false)
   })
 
   it('is a separate axis from warm-up — a row is not both at once by construction, but phase never leaks into type', () => {

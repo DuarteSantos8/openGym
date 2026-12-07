@@ -11,7 +11,7 @@
 import { isAssisted } from './exercises.js'
 import { entriesForExercise, metricRowsForEntry, workoutAt } from './history.js'
 import { onLifter } from './structuralBalance.js'
-import { isSideSet } from './workout-model.js'
+import { isSideSet, isTotalSet } from './workout-model.js'
 import { estimate1RM, formulaOf } from './onerm.js'
 import { currentDbLoad, workoutAs, isBellEx } from './dumbbells.js'
 import { bodyweightAt as bwAt } from './bodyweight.js'
@@ -58,6 +58,9 @@ export function relativeSeries(S, exId, { basis = 'e1rm', formula = formulaOf(S)
       // the plate on the belt, so body weight is part of the load there too.
       const kind = { assisted: isAssisted(entry), bodyweight: onLifter(entry) }
       for (const row of metricRowsForEntry(entry, 'reps')) {
+        // A conditioning total is not one set, so it cannot be the heaviest set the chart plots
+        // (its estimate already fails the rep cap, #1855).
+        if (isTotalSet(row)) continue
         for (const set of isSideSet(row) ? doneSides(row) : [row]) {
           const load = effectiveLoad(kind, set.w, bw)
           if (load <= 0) continue
