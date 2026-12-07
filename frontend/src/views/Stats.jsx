@@ -31,7 +31,7 @@ import { offeredMonth, monthLabel } from '../lib/month-story.js'
 import { streakInfo } from '../lib/streak.js'
 import { reportSheet } from '../components/ReportSheet.jsx'
 import { muscleTargetsSheet } from '../components/WeeklySets.jsx'
-import { TARGET_MUSCLES, targetOf, statusOf } from '../lib/muscle-targets.js'
+import { targetMusclesOf, targetOf, statusOf } from '../lib/muscle-targets.js'
 import { BarRow, StackBar, ChartLegend } from '../components/StatBars.jsx'
 import { StrengthLevelsCard } from '../components/StrengthLevel.jsx'
 import BodyMap, { BodyMapLegend } from '../components/BodyMap.jsx'
@@ -264,8 +264,9 @@ function MusclesCard({ S, planFocus = false }) {
   // or is planned sets after them. Five rows until Show more; a muscle not trained and not on a row
   // is a chip under the bars, so each muscle shows up once.
   const byLoad = (a, b) => b.v - a.v || (b.plan || 0) - (a.plan || 0) || MUSCLES.indexOf(a.m) - MUSCLES.indexOf(b.m)
-  const main = TARGET_MUSCLES.map(rowOf).sort(byLoad)
-  const extra = MUSCLES.filter(m => !TARGET_MUSCLES.includes(m)).map(rowOf).filter(r => r.v > 0 || r.plan > 0).sort(byLoad)
+  const mine = targetMusclesOf(S)
+  const main = mine.map(rowOf).sort(byLoad)
+  const extra = MUSCLES.filter(m => !mine.includes(m)).map(rowOf).filter(r => r.v > 0 || r.plan > 0).sort(byLoad)
   const all = [...main, ...extra]
   // One scale for every row, so a longer bar is more sets wherever it sits.
   const top = Math.max(1, ...all.map(r => Math.max(r.v, r.plan || 0, r.range ? r.range[1] : 0))) * 1.08

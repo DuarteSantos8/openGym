@@ -141,6 +141,15 @@ describe('Stats redesign: Muscles', () => {
     expect(rowOf('forearm').querySelector('.sbar-v').textContent).toBe('2')
   })
 
+  it('follows the list the profile chose: an added muscle gets a range, a removed one a plain bar', () => {
+    mount(small({ weeklyMuscles: { forearm: true, chest: false }, workouts: [done('2026-09-30', 'chest', 8), done('2026-09-30', 'forearm', 2)] }))
+    click(muscles().querySelector('.weekly-volume-toggle'))
+    expect(rowOf('forearm').querySelector('.sbar-band')).toBeTruthy()
+    expect(rowOf('forearm').querySelector('.sbar-v').textContent).toBe('2 / 4–12')
+    expect(rowOf('chest').querySelector('.sbar-band')).toBeNull()
+    expect(rowOf('chest').querySelector('.sbar-v').textContent).toBe('8')
+  })
+
   it('colours a fill by where it sits against the range, by class, never inline', () => {
     mount(small({ workouts: [done('2026-09-30', 'chest', 14), done('2026-09-30', 'biceps', 30)] }))
     expect(rowOf('chest').classList.contains('in')).toBe(true)

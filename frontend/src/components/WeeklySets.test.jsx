@@ -44,6 +44,26 @@ describe('weekly sets per muscle', () => {
     expect(useStore.getState().S.muscleTargets).toBeUndefined()
   })
 
+  it('adds and removes muscles, and back to the defaults clears the list and the ranges', () => {
+    muscleTargetsSheet()
+    const host = render(useUI.getState().sheets.at(-1).render(() => {}))
+    const names = () => [...host.querySelectorAll('.wsets-edit-n')].map(n => n.textContent)
+    expect(names()).not.toContain('Forearms')
+    act(() => host.querySelector('[aria-label="Add Forearms"]').click())
+    expect(useStore.getState().S.weeklyMuscles).toEqual({ forearm: true })
+    expect(names()).toContain('Forearms')
+    expect(host.querySelector('[aria-label="Add Forearms"]')).toBeNull()
+    act(() => host.querySelector('[aria-label="Remove Chest"]').click())
+    expect(useStore.getState().S.weeklyMuscles).toEqual({ forearm: true, chest: false })
+    expect(names()).not.toContain('Chest')
+    act(() => host.querySelector('[aria-label="Increase Forearms: low end"]').click())
+    expect(useStore.getState().S.muscleTargets).toEqual({ forearm: [5, 12] })
+    expect(host.textContent).toContain('Neck exercises count towards Traps.')
+    act(() => [...host.querySelectorAll('button')].find(b => b.textContent.trim() === 'Back to the defaults').click())
+    expect(useStore.getState().S.weeklyMuscles).toBeUndefined()
+    expect(useStore.getState().S.muscleTargets).toBeUndefined()
+  })
+
   it('the sheet keeps both steppers together', () => {
     muscleTargetsSheet()
     const sheet = render(useUI.getState().sheets.at(-1).render(() => {}))

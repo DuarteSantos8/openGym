@@ -5,7 +5,7 @@ import { useStore } from '../store/useStore.js'
 import { useUI } from '../store/useUI.js'
 import { t } from '../lib/i18n.js'
 import { fmtNum, todayISO } from '../lib/format.js'
-import { weeklyMuscleSets, mostRoom, targetOf, withTarget, TARGET_MUSCLES, TARGET_MAX } from '../lib/muscle-targets.js'
+import { weeklyMuscleSets, mostRoom, targetOf, withTarget, withMuscle, targetMusclesOf, ADDABLE_MUSCLES, TARGET_MAX } from '../lib/muscle-targets.js'
 import { MUSCLE_NAME } from '../lib/muscles.js'
 import Icon from './Icon.jsx'
 import { Button, Stepper } from './ui.jsx'
@@ -32,11 +32,17 @@ function TargetsEditor() {
     const next = withTarget(s.muscleTargets, slug, range)
     if (Object.keys(next).length) s.muscleTargets = next; else delete s.muscleTargets
   })
-  const own = S.muscleTargets && Object.keys(S.muscleTargets).length > 0
+  const setMuscle = (slug, on) => update(s => {
+    const next = withMuscle(s.weeklyMuscles, slug, on)
+    if (Object.keys(next).length) s.weeklyMuscles = next; else delete s.weeklyMuscles
+  })
+  const mine = targetMusclesOf(S)
+  const addable = ADDABLE_MUSCLES.filter(m => !mine.includes(m))
+  const own = (S.weeklyMuscles && Object.keys(S.weeklyMuscles).length > 0) || S.muscleTargets && Object.keys(S.muscleTargets).length > 0
   return <>
     <h3>{t('Weekly sets per muscle')}</h3>
     <div className="muted small" style={{ marginBottom: 12 }}>{t('Starting points from hypertrophy research: below the low end is room for more, past the high end extra sets stop paying. Tweak them to fit you.')}</div>
-    {TARGET_MUSCLES.map(slug => {
+    {mine.map(slug => {
       const [lo, hi] = targetOf(S, slug)
       return <div key={slug} className="wsets-edit">
         <div className="wsets-edit-n">{t(MUSCLE_NAME[slug])}</div>
@@ -46,10 +52,18 @@ function TargetsEditor() {
         <span className="dim" aria-hidden="true">–</span>
         <Stepper ariaLabel={t('{0}: high end', t(MUSCLE_NAME[slug]))} value={hi} step={1} min={0} max={TARGET_MAX} decimal={false}
           onChange={v => set(slug, [Math.min(lo, v), v])} />
+        <button type="button" className="iconbtn" aria-label={t('Remove {0}', t(MUSCLE_NAME[slug]))} onClick={() => setMuscle(slug, false)}><Icon name="xmark" /></button>
         </div>
       </div>
     })}
-    {own && <><div style={{ height: 12 }} /><Button variant="ghost" icon="reset" onClick={() => update(s => { delete s.muscleTargets })}>{t('Back to the defaults')}</Button></>}
+    {addable.length > 0 && <>
+      <h3 style={{ marginTop: 16 }}>{t('Add a muscle')}</h3>
+      <div className="mchips">
+        {addable.map(slug => <button key={slug} type="button" className="mchip" aria-label={t('Add {0}', t(MUSCLE_NAME[slug]))} onClick={() => setMuscle(slug, true)}>{t(MUSCLE_NAME[slug])}</button>)}
+      </div>
+    </>}
+    <div className="muted small" style={{ marginTop: 8 }}>{t('Neck exercises count towards Traps.')}</div>
+    {own && <><div style={{ height: 12 }} /><Button variant="ghost" icon="reset" onClick={() => update(s => { delete s.muscleTargets; delete s.weeklyMuscles })}>{t('Back to the defaults')}</Button></>}
   </>
 }
 export const muscleTargetsSheet = () => useUI.getState().openSheet(() => <TargetsEditor />)

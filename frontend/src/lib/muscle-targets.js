@@ -19,8 +19,13 @@
 // be changed (Settings → Plan & schedule → Weekly sets per muscle), stored as
 // S.muscleTargets = { [slug]: [low, high] }, synced like any setting.
 //
+// WHICH MUSCLES. The list is the 13 defaults unless the profile changed it: S.weeklyMuscles =
+// { [slug]: true | false } holds only the differences (true adds a body-map muscle such as
+// forearms, false takes a default one off) and is deleted when empty, so an untouched profile has
+// no field and gets TARGET_MUSCLES itself. A removed muscle keeps its saved range.
+//
 // Below the range is "room for more", never a failing grade.
-import { loadOfWorkouts, MUSCLE_NAME } from './muscles.js'
+import { loadOfWorkouts, MUSCLE_NAME, MUSCLES } from './muscles.js'
 import { weekKey, weekStartOf, todayISO } from './format.js'
 
 // The main groups, in body order, with their default [low, high] weekly working sets.
@@ -44,18 +49,45 @@ export const DEFAULT_TARGETS = {
 }
 export const TARGET_MUSCLES = Object.keys(DEFAULT_TARGETS)
 export const TARGET_MAX = 40
+/** The range a muscle gets when it is added to the list. */
+export const ADDED_TARGET = [4, 12]
+/** Body-map muscles that can be added: every counted muscle that is not a default. */
+export const ADDABLE_MUSCLES = MUSCLES.filter(m => !DEFAULT_TARGETS[m])
 
-/** The `[low, high]` range of a muscle: the profile's own when it set one, else the default. */
+const isDefault = slug => Object.prototype.hasOwnProperty.call(DEFAULT_TARGETS, slug)
+const isKnown = slug => isDefault(slug) || ADDABLE_MUSCLES.includes(slug)
+
+/** `S.weeklyMuscles` cleaned: only known muscles, only real differences from the default list. */
+export function withMuscle(map, slug, on) {
+  const src = { ...(map && typeof map === 'object' ? map : {}) }
+  if (slug !== undefined) src[slug] = on
+  const out = {}
+  for (const k of Object.keys(src)) {
+    if (!isKnown(k) || typeof src[k] !== 'boolean') continue
+    if (src[k] !== isDefault(k)) out[k] = src[k]
+  }
+  return out
+}
+
+/** The muscles on the profile's list: the defaults still on it (default order), then added ones (body order). */
+export function targetMusclesOf(S) {
+  const diff = withMuscle(S?.weeklyMuscles)
+  if (!Object.keys(diff).length) return TARGET_MUSCLES
+  return [...TARGET_MUSCLES.filter(m => diff[m] !== false), ...ADDABLE_MUSCLES.filter(m => diff[m] === true)]
+}
+
 // Ranges saved before the 1.4.5 split (#638): "Shoulders" set the side and rear heads' (the ones
 // that need their own sets), "Lats & upper back" both of its halves. A range set since wins.
 const LEGACY_TARGET = { 'side-delts': 'deltoids', 'rear-delts': 'deltoids', lats: 'upper-back' }
+/** The `[low, high]` range of a muscle on the profile's list: its own when it set one, else the default; null off the list. */
 export function targetOf(S, slug) {
+  if (!targetMusclesOf(S).includes(slug)) return null
   const own = S?.muscleTargets?.[slug] ?? (LEGACY_TARGET[slug] ? S?.muscleTargets?.[LEGACY_TARGET[slug]] : undefined)
   if (Array.isArray(own) && own.length === 2) {
     const lo = Math.round(Number(own[0])), hi = Math.round(Number(own[1]))
     if (Number.isFinite(lo) && Number.isFinite(hi) && lo >= 0 && hi >= lo && hi <= TARGET_MAX) return [lo, hi]
   }
-  return DEFAULT_TARGETS[slug] ? [...DEFAULT_TARGETS[slug]] : null
+  return [...(DEFAULT_TARGETS[slug] || ADDED_TARGET)]
 }
 
 /** 'below', 'in' or 'above' the range. */
@@ -73,7 +105,7 @@ export function weeklyMuscleSets(S, today = todayISO()) {
   const wk = weekKey(today, ws)
   const workouts = (S?.workouts || []).filter(w => w && weekKey(w.d, ws) === wk)
   const load = loadOfWorkouts(workouts)
-  return TARGET_MUSCLES.map(slug => {
+  return targetMusclesOf(S).map(slug => {
     const [lo, hi] = targetOf(S, slug)
     const sets = roundSets(load[slug] || 0)
     return { slug, name: MUSCLE_NAME[slug], sets, lo, hi, status: statusOf(sets, [lo, hi]) }
@@ -93,7 +125,7 @@ export function withTarget(targets, slug, range) {
   if (!range) { delete out[slug]; return out }
   let [lo, hi] = range.map(n => Math.max(0, Math.min(TARGET_MAX, Math.round(Number(n) || 0))))
   if (hi < lo) [lo, hi] = [hi, lo]
-  const d = DEFAULT_TARGETS[slug]
+  const d = DEFAULT_TARGETS[slug] || (ADDABLE_MUSCLES.includes(slug) ? ADDED_TARGET : null)
   if (d && d[0] === lo && d[1] === hi) delete out[slug]
   else out[slug] = [lo, hi]
   return out
