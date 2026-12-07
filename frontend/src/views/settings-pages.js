@@ -140,6 +140,7 @@ const MODULE_KW = {
   coach: 'ai coach llm assistant review suggestions',
   integrations: 'integrations webhook webhooks home assistant n8n mcp automation',
   seasonal: 'seasonal season halloween theme decoration',
+  social: 'friends ranks rank tiers leaderboard board compete strength social',
 }
 // The words for a theme that only exists in its own weeks (lib/seasonal.js `hidden`): outside
 // December "christmas" or "advent" finds nothing at all.
@@ -150,6 +151,8 @@ export const SEARCH = [
   ...MODULES.map(m => ({ page: 'modules', title: m.title, icon: m.icon, tint: m.tint,
     // Community is a row only where the server has a library (views/Modules.jsx).
     ...(m.id === 'community' ? { when: c => !!c.library } : {}),
+    // Friends and ranks the same, where the server runs SOCIAL=on.
+    ...(m.id === 'social' ? { when: c => !!c.social } : {}),
     // Not built into openGym Offline at all (lib/build-caps.js).
     ...(OFFLINE_OFF_MODULES.includes(m.id) ? { net: true } : {}),
     get kw() { return MODULE_KW[m.id] + (m.id === 'seasonal' ? ' ' + seasonKw() : '') + ' module turn on off hide' } })),
