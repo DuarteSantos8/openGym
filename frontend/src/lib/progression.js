@@ -1199,7 +1199,9 @@ function wavePrescription(S, cfg, { policy, inc, unit, owned, assisted }) {
       const made = decide && goal > 0 && Array.isArray(decide.reps) && decide.reps.length > k && decide.reps.at(-1) >= goal
         && decide.weight >= load - 0.05
       if (made) {
-        tm = roundToStep(tm + inc, inc)
+        // Only float noise is trimmed: a max halved by a dumbbell switch keeps its own digits,
+        // and the sets are snapped to the grid on their own.
+        tm = Math.round((tm + inc) * 1e4) / 1e4
         kind = 'up'
         why = ['New wave: the last set made its reps, so your training max goes up to {0} {1}.', tm, unit]
       } else why = ['New wave at the same training max of {0} {1}: the last set fell short of its reps.', tm, unit]

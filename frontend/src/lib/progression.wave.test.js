@@ -138,6 +138,13 @@ describe('the wave, session by session', () => {
     expect(next.plan.kind).toBe('hold')
   })
 
+  it('a raised training max keeps the digits a dumbbell switch gave it', () => {
+    const stamp = (d, week, w, r) => ({ d, entries: [{ id: LIFT, target: { sets: 3, reps: 5, rowReps: [5, 3, 1].slice(0, 3), waveAt: { week, tm: 18.65, base: null } }, sets: [w * 0.75, w * 0.85, w].map(x => ({ w: x, r, done: true })) }] })
+    const S = { unit: 'kg', routines: [], workouts: [stamp('2026-03-02', 2, 20, 5)] }
+    const out = nextPrescription(S, cfg({ tm: undefined }), null)
+    expect(out.waveAt.tm).toBe(21.15)
+  })
+
   it('never prescribes a set under the bar', () => {
     const BENCH = '0025' // barbell bench press
     const S = { unit: 'kg', workouts: [], routines: [] }
