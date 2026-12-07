@@ -6060,6 +6060,8 @@ export default {
   "Yours. Settings, Look & Home, App icon.": "Ji tavo. Nustatymai, Išvaizda ir namai, Programėlės piktograma.",
   "openGym has a little sister. Food, supplements and body weight, on your own server like openGym, no ads, nobody reading along. It is in private beta, and you are early.": "openGym turi mažąją sesę. Maistas, papildai ir kūno svoris, tavo paties serveryje kaip openGym, be reklamų ir be smalsių akių. Ji privačioje beta versijoje, o tu čia anksti.",
   // --- Friends and ranks (views/Social.jsx, lib/social-api.js) ---
+  "Feed": "Naujienos",
+  "Nothing from your friends in the last 30 days. Their workouts show up here when they share them with you.": "Per pastarąsias 30 dienų nieko iš draugų. Jų treniruotės atsiras čia, kai jie jomis pasidalys.",
   "Accept": "Priimti",
   "Add a friend": "Pridėti draugą",
   "Asked on {0}": "Paprašyta {0}",

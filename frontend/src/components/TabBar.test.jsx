@@ -137,3 +137,30 @@ describe('the tab a screen without its own lights', () => {
     expect(lit()).toEqual(['Stats'])
   })
 })
+
+// Friends and ranks (SOCIAL=on, module on) take the last tab; the exercise library then lights Stats.
+describe('the Friends tab', () => {
+  const label = el => el.querySelector('span:last-child').textContent
+  const lit = () => tabs().filter(b => b.classList.contains('on')).map(b => b.textContent)
+  let originalConfig
+  beforeEach(() => { originalConfig = useStore.getState().config; useStore.setState({ config: { social: { on: true } } }) })
+  afterEach(() => useStore.setState({ config: originalConfig }))
+
+  it('replaces Exercises where the server has friends', () => {
+    act(() => { root.render(<TabBar onStart={() => {}} />) })
+    expect(tabs().map(label)).toEqual(['Home', 'Plan', 'Start', 'Stats', 'Friends'])
+    expect(tabs()[4].querySelector('svg')?.getAttribute('data-icon')).toBe('trophy')
+  })
+
+  it('stays Exercises with the module off', () => {
+    useStore.getState().update(s => { s.modules = { social: false } }, false)
+    act(() => { root.render(<TabBar onStart={() => {}} />) })
+    expect(label(tabs()[4])).toBe('Exercises')
+  })
+
+  it.each([['/social', 'Friends'], ['/library', 'Stats'], ['/muscles', 'Stats']])('%s lights %s', (pathname, tab) => {
+    where.loc = { pathname }
+    act(() => { root.render(<TabBar onStart={() => {}} />) })
+    expect(lit()).toEqual([tab])
+  })
+})

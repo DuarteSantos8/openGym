@@ -9,8 +9,16 @@ your friends. Off by default. With it off every `/api/social` route answers
 SOCIAL=on
 ```
 
-Then, in the app: **Settings → Account → Friends and ranks** (the module can be switched off per
-profile in Settings → Modules, like Community).
+Then, in the app, the last tab of the bottom bar becomes **Friends** (in place of Exercises; the
+exercise library then opens from the dumbbell button at the top of Stats). It is also in
+**Settings → Account → Friends and ranks**. Switching the module off in Settings → Modules puts
+Exercises back in the bar.
+
+## Feed
+
+Your friends' sessions from the last 30 days, newest first, from friends who share workouts with
+you: the name, day, length, sets, volume, PRs and each exercise's best set. Tap one for that
+friend's page. Reactions and comments come later.
 
 ## Friends
 
@@ -63,11 +71,11 @@ days is marked "not current" on the strength boards.
 ## API
 
 `GET /api/social`, `POST /api/social/code`, `/request`, `/accept`, `/decline`, `/remove`,
-`/share`, `GET /api/social/ranks`, `/friend?id=`, `/leaderboard`. All need a session and spend a
+`/share`, `GET /api/social/ranks`, `/friend?id=`, `/leaderboard`, `/feed`. All need a session and spend a
 per-account budget (`social.read` 600 an hour, `social.write` 60 an hour). See `api/openapi.yaml`.
 
 ## Not yet
 
-A feed of friends' workouts with reactions and comments, push notifications for a friend's PR,
+Reactions and comments on the feed, push notifications for a friend's PR,
 seasons, and ranks on the body map. Imported workouts are not told apart from logged ones yet,
 so they count toward ranks.

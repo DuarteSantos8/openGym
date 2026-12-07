@@ -6030,6 +6030,8 @@ export default {
   "Yours. Settings, Look & Home, App icon.": "Của bạn. Cài đặt, Giao diện & Trang chủ, Biểu tượng ứng dụng.",
   "openGym has a little sister. Food, supplements and body weight, on your own server like openGym, no ads, nobody reading along. It is in private beta, and you are early.": "openGym có một cô em gái. Ăn uống, thực phẩm bổ sung và cân nặng, trên máy chủ của riêng bạn như openGym, không quảng cáo và không ai nhòm ngó. Đang trong bản beta riêng, và bạn đến sớm đấy.",
   // --- Friends and ranks (views/Social.jsx, lib/social-api.js) ---
+  "Feed": "Bảng tin",
+  "Nothing from your friends in the last 30 days. Their workouts show up here when they share them with you.": "Không có gì từ bạn bè trong 30 ngày qua. Buổi tập của họ sẽ hiện ở đây khi họ chia sẻ với bạn.",
   "Accept": "Chấp nhận",
   "Add a friend": "Thêm bạn",
   "Asked on {0}": "Đã gửi ngày {0}",

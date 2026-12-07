@@ -2994,6 +2994,29 @@ paths:
               schema: { $ref: '#/components/schemas/Error' }
         '429':
           description: Over the account budget (`rate-limited`).
+  /api/social/feed:
+    get:
+      tags: [social]
+      operationId: socialFeed
+      summary: "Your friends' recent workouts"
+      description: >-
+        Newest first, from friends who share workouts with you: the last 30 days, at most 10 per
+        friend and 50 in all. Each item is a session summary (day, name, minutes, sets, volume,
+        PRs, exercises with their best set) with `friend` (the friendship id) and `by` (their name).
+      responses:
+        '200':
+          description: Done.
+          content:
+            application/json:
+              schema: { type: object }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404':
+          description: Not found, or `social-off`.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '429':
+          description: Over the account budget (`rate-limited`).
   /api/social/leaderboard:
     get:
       tags: [social]

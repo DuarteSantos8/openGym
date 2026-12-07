@@ -6061,6 +6061,8 @@ export default {
   "Yours. Settings, Look & Home, App icon.": "Він твій. Налаштування, Вигляд і Головна, Значок застосунку.",
   "openGym has a little sister. Food, supplements and body weight, on your own server like openGym, no ads, nobody reading along. It is in private beta, and you are early.": "У openGym з’явилася молодша сестра. Їжа, добавки й вага тіла, на твоєму власному сервері, як openGym, без реклами й без сторонніх очей. Вона в закритій беті, і ти тут серед перших.",
   // --- Friends and ranks (views/Social.jsx, lib/social-api.js) ---
+  "Feed": "Стрічка",
+  "Nothing from your friends in the last 30 days. Their workouts show up here when they share them with you.": "За останні 30 днів від друзів нічого. Їхні тренування з’являться тут, коли вони ними поділяться.",
   "Accept": "Прийняти",
   "Add a friend": "Додати друга",
   "Asked on {0}": "Запит від {0}",

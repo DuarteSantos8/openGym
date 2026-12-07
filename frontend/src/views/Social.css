@@ -34,3 +34,9 @@
 .soc-place{width:1.6em;text-align:center;font-weight:700;color:var(--label-2);font-variant-numeric:tabular-nums}
 .soc-bname{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .soc-score{font-variant-numeric:tabular-nums;font-size:var(--fs-title3)}
+.soc-feed{display:grid;gap:8px}
+.soc-post{display:grid;gap:4px;text-align:start;width:100%;border:0;color:inherit;font:inherit;cursor:pointer}
+.soc-post-top{display:flex;align-items:center;gap:10px}
+.soc-post-top .grow{display:grid;flex:1;min-width:0}
+.soc-post-name{font-weight:600;font-size:var(--fs-body);margin-top:4px}
+.soc-post-ex{display:flex;flex-wrap:wrap;gap:2px 12px;color:var(--label-2)}
