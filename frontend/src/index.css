@@ -615,6 +615,8 @@ h4.sec{
 .lrow:has(.lrow-i)+.lrow:has(.lrow-i)::before{inset-inline-start:55px}
 /* the preview rows lead with a 50px picture: 14 padding + 50 + 12 gap */
 .preview-list .lrow+.lrow::before{inset-inline-start:76px}
+/* a long unbroken name wraps beside the picture instead of pushing past the sheet */
+.preview-list .lrow-m{min-width:0;overflow-wrap:anywhere}
 .lrow.tap:active{background:var(--press-fill)}
 .lrow-i{
   width:29px;height:29px;border-radius:7px;flex:none;font-size:1.125rem;

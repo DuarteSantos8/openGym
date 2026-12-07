@@ -9,6 +9,7 @@ import { useUI } from '../store/useUI.js'
 import { bindUI } from './ui.jsx'
 import { todayISO } from '../lib/format.js'
 import { registerCustom } from '../lib/exercises.js'
+import { readFileSync } from 'node:fs'
 
 const started = vi.hoisted(() => [])
 const menus = vi.hoisted(() => [])
@@ -112,6 +113,11 @@ describe('the preview (#976)', () => {
     expect(items[0].querySelector('.lrow-s').textContent).toMatch(/^2 sets · /)
     expect(items[1].querySelector('.lrow-s').textContent).toMatch(/^1 set · /)
     registerCustom([])
+  })
+  it('lets a long name wrap beside the picture, in the preview only', () => {
+    const css = readFileSync('src/index.css', 'utf8')
+    expect(css).toMatch(/\.preview-list \.lrow-m\{min-width:0;overflow-wrap:anywhere\}/)
+    expect(css).not.toMatch(/(^|\n)\.lrow-m\{[^}]*overflow-wrap:anywhere/)
   })
   it('can swap to another workout from the preview', () => {
     previewSheet(['pull']); renderTop()
