@@ -10,6 +10,7 @@ import { warmupAutoOf, warmupModeOf, warmupBlock, isCompoundEx, ownRowsOf, autoR
 import { isWarmupRow } from '../lib/workout-model.js'
 import { isAssisted } from '../lib/exercises.js'
 import { isoRun } from '../lib/bidi.js'
+import { pyramidWeightAt } from '../lib/pyramid.js'
 
 const LB_KG = 0.45359237
 
@@ -44,7 +45,9 @@ export default function WarmupConfig({ st, ex, c, setC }) {
   const followsAuto = setting === 'all' || (setting === 'compounds' && isCompoundEx(ex.id))
   const defaultLabel = followsAuto ? t('Default (auto)') : t('Default (none)')
   // The work weight the preview is built on: the slot's own, else the confirmed working weight.
-  const work = Number(c.weight) > 0 ? Number(c.weight) : Number(st.exWeights?.[ex.id]?.w) || 0
+  // A pyramid with weights per set opens at its first set's.
+  const firstSet = pyramidWeightAt(c, 0)
+  const work = firstSet > 0 ? firstSet : Number(c.weight) > 0 ? Number(c.weight) : Number(st.exWeights?.[ex.id]?.w) || 0
   const unit = st.unit === 'lb' ? 'lb' : 'kg'
   const kg = unit === 'lb' ? work * LB_KG : work
   // A block of your own starts from your ramp in Settings (#1423), else from what Auto would do,

@@ -581,7 +581,7 @@ const PLAN_CSS = `
   .ex-en { color: var(--faint); font-size: 8pt; text-transform: capitalize; overflow-wrap: anywhere; }
   .ex-note { color: var(--ink-2); font-size: 8.5pt; margin-top: 2pt; font-style: italic; }
   .ex-s { flex: none; max-width: 46%; text-align: end; color: var(--ink-2); font-weight: 500; }
-  .ex-s .s-main { display: block; white-space: nowrap; }
+  .ex-s .s-main { display: block; white-space: normal; }
   .ex-s .s-x { display: block; font-size: 8pt; font-weight: 400; color: var(--muted); }
   .ex-s .sep { display: none; }
   .ticks { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 3pt; margin-top: 4pt; }
