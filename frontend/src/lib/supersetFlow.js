@@ -300,7 +300,8 @@ export function advanceAfterTimedRest(entries, units, forIdx, cur, isTimed) {
  */
 export function restKindAfter({ row, unitDone = false, superset = false }) {
   if (unitDone) return 'exercise'
-  if (superset) return 'superset'
+  // A warm-up in a superset still rests as a warm-up: the ramp's rest is not a work round's.
   if (row && isWarmupRow(row)) return 'warmup'
+  if (superset) return 'superset'
   return 'work'
 }

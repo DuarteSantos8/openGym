@@ -355,6 +355,7 @@ describe('restKindAfter (#165)', () => {
     expect(restKindAfter({ row: { w: 60, r: 8 }, unitDone: true })).toBe('exercise')
     expect(restKindAfter({ row: { w: 60, r: 8 }, superset: true })).toBe('superset')
     expect(restKindAfter({ row: { w: 20, r: 8, phase: 'warmup' } })).toBe('warmup')
+    expect(restKindAfter({ row: { w: 20, r: 8, phase: 'warmup' }, superset: true })).toBe('warmup')
     expect(restKindAfter({ row: { w: 60, r: 8 } })).toBe('work')
     expect(restKindAfter({})).toBe('work')
   })

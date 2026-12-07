@@ -13,7 +13,7 @@ import { bestsFor, lastRowFor, oddValues } from '../lib/typo-check.js'
 import { usesBar } from '../lib/bar.js'
 import { loadKindFor, baseWeightFor, inventoryFor, rowLoad, sameLoad, plateDelta, dropGrid } from '../lib/plates.js'
 import { plateText } from '../lib/plate-text.js'
-import { effectiveRoutines, effectiveRoutineIds, lastEntryFor, bestWeightFor, bestWeightForEntry, freestyleConfig, pickedExerciseConfig, setsDoneActive, setUnitsTotal, supersetUnits, unitOf, setLabel, modeOf, isBw, isPerSide, repStep, EFFORT, effortOf, warmupEffortOn, stepEffort, capEffort, cascadeWeight, liveReramp, insertWarmupRow, barFloor, makeWarmupAt, canBeWarmup, makeWorkAt, removeRowAt, removeLastSet, setSpanAt, copyRowAt, copySpanAt, insertRowAt, pairAdjacent, unpairSuperset, cleanupSg, applyIntensifierPlan, pinnedNoteFor, exNoteFor, setsRepsOf, sessionVolume } from '../lib/history.js'
+import { effectiveRoutines, effectiveRoutineIds, lastEntryFor, bestWeightFor, bestWeightForEntry, freestyleConfig, pickedExerciseConfig, setsDoneActive, setUnitsTotal, supersetUnits, unitOf, setLabel, modeOf, isBw, isPerSide, repStep, EFFORT, effortOf, warmupEffortOn, stepEffort, capEffort, cascadeWeight, liveReramp, insertWarmupRow, barFloor, makeWarmupAt, canBeWarmup, makeWorkAt, removeRowAt, removeLastSet, setSpanAt, copyRowAt, copySpanAt, insertRowAt, pairAdjacent, unpairSuperset, unpairMember, cleanupSg, applyIntensifierPlan, pinnedNoteFor, exNoteFor, setsRepsOf, sessionVolume } from '../lib/history.js'
 import { cleanNum, fmtNum, fmtPlate, fmtVol, fmtWeight, exerciseNameText, fmtDate, fmtDaysAgo, todayISO, exCount, DAYN } from '../lib/format.js'
 import { speedUnitOf, toSpeed, fromSpeed } from '../lib/speed.js'
 import { byDistance, withCardioBy, distUnitOf, distLabel, toDist, fromDist, distanceKmOf, settleSpeed } from '../lib/distance.js'
@@ -1169,6 +1169,19 @@ const shiftRowRefs = (idx, from, by) => {
   const rest = useUI.getState().timer
   if (rest && rest.forIdx === idx && rest.forSet != null && rest.forSet >= from) setUI({ timer: { ...rest, forSet: rest.forSet + by } })
 }
+/** Entries moved in the list (one inserted, one moved to the end of its group): everything that
+ *  points at an exercise by its place follows it. `remap` takes an old index to the new one: the
+ *  running hold (its row, its saved owner) and the rest the last set started. */
+const remapEntryRefs = remap => {
+  if (holdAt) {
+    if (holdAt.owner && Number.isInteger(holdAt.owner.idx)) holdAt.owner.idx = remap(holdAt.owner.idx)
+    holdAt = { ...holdAt, idx: remap(holdAt.idx) }
+  }
+  const wk = useUI.getState().work
+  if (wk?.owner && Number.isInteger(wk.owner.idx)) setUI({ work: { ...wk, owner: { ...wk.owner, idx: remap(wk.owner.idx) } } })
+  const rest = useUI.getState().timer
+  if (rest && Number.isInteger(rest.forIdx)) setUI({ timer: { ...rest, forIdx: remap(rest.forIdx) } })
+}
 /** The number a set row shows: counted per phase (warm-ups and work sets each from 1), and a
  *  timed per-side L/R pair as one set. */
 export function setNumberAt(sets, i) {
@@ -1706,10 +1719,18 @@ function ActiveWorkout() {
     if (focusMode) focusPointerEpoch.current++
     s.active.entries = pairAdjacent(s.active.entries, first, second)
   })
-  const unpairAt = idx => update(s => {
+  const unpairAt = idx => {
     if (focusMode) focusPointerEpoch.current++
-    s.active.entries = unpairSuperset(s.active.entries, idx)
-  })
+    // Taking a middle member out moves it to the end of the group, so the others stay paired.
+    let remap = i => i
+    update(s => {
+      const out = unpairMember(s.active.entries, idx)
+      s.active.entries = out.entries
+      remap = out.remap
+      if (Number.isInteger(s.active.cur)) s.active.cur = remap(s.active.cur)
+    })
+    remapEntryRefs(remap)
+  }
   // A superset's header "Unpair": two members just come apart; with three or more it asks which
   // exercise leaves, since detaching "the current one" is not obvious from the header.
   const unpairFrom = u => {
@@ -2010,12 +2031,16 @@ function ActiveWorkout() {
         // A planned session builds the exercise the way its routine would (prescription, reps
         // source, target); freestyle reproduces what you did last time (buildSessionEntry).
         const built = buildSessionEntry(s, ex.id, cfg, routine, curEntry)
-        const into = group ? insertionIntoUnit(s.active.entries, group) : null
+        // The group as it is now, not as the picker found it: an earlier addition has already
+        // grown it, and the next one goes after that, in the order they were picked.
+        const liveGroup = group ? supersetUnits(s.active.entries).find(u => u.includes(group[0])) : null
+        const into = liveGroup ? insertionIntoUnit(s.active.entries, liveGroup) : null
         const insertAt = into ? into.index : insertionIndexAfterCurrentUnit(supersetUnits(s.active.entries), s.active.cur, s.active.entries.length)
         // `addedInSession`: the finish summary offers to keep it in the routine (#592).
         s.active.entries.splice(insertAt, 0, joinSessionNoProg(s.active, { id: ex.id, ...built, ...(curRid ? { rid: curRid, addedInSession: true } : {}), ...(noProg ? { noProg: true } : {}), ...(into ? { sg: into.sg } : {}) }))
         s.active.cur = insertAt
-        useUI.getState().shiftRestOwner(insertAt, 1)
+        // Whatever points at an exercise from here on (a running hold, the rest) follows it down.
+        remapEntryRefs(i => (i >= insertAt ? i + 1 : i))
       })
     }
     // The "+" on a picker row reads as "add this now" — routed through the same detail
@@ -2489,7 +2514,7 @@ function ActiveWorkout() {
         // A round's rest announces what comes after it; between members there is no rest, so
         // the member that is next gets said here instead, or a circuit says only its first
         // exercise (#1210).
-        if (step.roundDone) startRest(restAfter, idx, { forSet: i, rest: 'superset' })
+        if (step.roundDone) startRest(restAfter, idx, { forSet: i, rest: restKindAfter({ row: fresh.entries[idx].sets[i], superset: true }) })
         else if (step.nextIdx != null) cues.movedOn(idx)
       }
       onFocusProgress?.({ unitDone: freshUnitDone })

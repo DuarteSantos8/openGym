@@ -423,6 +423,26 @@ export function unpairSuperset(items, idx) {
 }
 
 /**
+ * Take one member out of its superset. From the middle of three or more (A, B, C: B leaves), the
+ * others must stay one contiguous pair, so B moves to just after the group instead of only losing
+ * its tag (which would split A and C and unpair them both). Returns the new entries and `remap`,
+ * which takes an old entry index to its new one, for whatever points at an exercise by its place
+ * (the current exercise, a running hold, a rest). Anywhere else it is unpairSuperset, indexes unchanged.
+ */
+export function unpairMember(items, idx) {
+  const same = i => i
+  if (!Array.isArray(items) || !Number.isInteger(idx) || !items[idx]) return { entries: unpairSuperset(items, idx), remap: same }
+  const group = items[idx].sg ? contiguousSgGroup(items, idx) : []
+  const first = Math.min(...group), last = Math.max(...group)
+  if (group.length < 3 || idx <= first || idx >= last) return { entries: unpairSuperset(items, idx), remap: same }
+  const next = items.map(e => ({ ...e }))
+  const [moved] = next.splice(idx, 1)
+  delete moved.sg
+  next.splice(last, 0, moved)
+  return { entries: next, remap: i => (i === idx ? last : i > idx && i <= last ? i - 1 : i) }
+}
+
+/**
  * Is this completed entry excluded from progression / session read-back?
  *
  * "Excluded" moved from a whole-workout flag to a per-entry one (ENG-11): a rehab routine

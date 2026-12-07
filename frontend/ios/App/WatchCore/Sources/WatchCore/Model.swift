@@ -87,6 +87,10 @@ struct ActiveWorkout: Codable, Equatable {
     var muscleNames: [String: String]? = nil
     /// The workout's own note (the phone's session note, cut at 280), for the Overview's "Add note".
     var note: String? = nil
+    /// Where a superset's warm-ups go (the phone's Settings → Superset warm-ups): "each" warms a
+    /// member up just before its own first work set; anything else, or nothing, is "all": every
+    /// member's warm-ups first, then the work rounds. Older phones never send it.
+    var supersetWarmups: String? = nil
 }
 
 struct RestInfo: Codable, Equatable {

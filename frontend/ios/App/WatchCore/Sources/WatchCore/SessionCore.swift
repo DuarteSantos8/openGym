@@ -375,6 +375,20 @@ enum SessionCore {
             if hi > lo {
                 let members = Array(lo...hi)
                 let inTurn = members.filter { $0 > ei } + members.filter { $0 <= ei }
+                // A warm-up ramp set follows the phone's superset warm-up setting and always rests:
+                // "each" stays on the exercise until its warm-ups are done, then its first work set;
+                // "all" stays on warm-ups, member by member, until none is left, then the work.
+                if w.entries[ei].sets.indices.contains(si), w.entries[ei].sets[si].warmup {
+                    let warmLeft: (Int) -> Bool = { i in w.entries[i].sets.contains { $0.warmup && !$0.done } }
+                    let next: Int?
+                    if w.supersetWarmups == "each" {
+                        next = open(ei) ? ei : inTurn.first(where: open)
+                    } else {
+                        let fromHere = members.filter { $0 >= ei } + members.filter { $0 < ei }
+                        next = fromHere.first(where: warmLeft) ?? members.first(where: open)
+                    }
+                    if let n = next { return (n, true) }
+                }
                 if let n = inTurn.first(where: open) { return (n, n <= ei) }
                 if let n = ((hi + 1)..<count).first(where: open) ?? (0..<lo).first(where: open) { return (n, true) }
                 return (count, true)

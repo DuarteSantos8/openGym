@@ -41,7 +41,7 @@ import { exerciseNameText, fmtNum } from './format.js'
 import { setLabel, supersetUnits, fmtSec, fmtMetres } from './history.js'
 import { viewRow, exUnitTag, exUnitOf } from './ex-unit.js'
 import { isWarmupRow } from './workout-model.js'
-import { nextUnfinishedUnit, restSecFor } from './supersetFlow.js'
+import { nextUnfinishedUnit, restSecFor, supersetOrder, warmupRestSecFor } from './supersetFlow.js'
 import { speedUnitOf, fmtSpeed } from './speed.js'
 import { fmtDist, distUnitOf } from './distance.js'
 import { hasIncline, hasLevel } from './incline.js'
@@ -103,9 +103,23 @@ export function upcomingSets (S) {
   const order = [...units.slice(start), ...units.slice(0, start)]
   const out = []
   for (const unit of order) {
-    const rounds = Math.max(0, ...unit.map(i => (A.entries[i]?.sets || []).length))
     let rest = 0
     try { rest = restSecFor(A.entries, unit, num(S.restSec) || 0) || 0 } catch { rest = num(S.restSec) || 0 }
+    if (unit.length > 1) {
+      // A superset leads through its sets in the order the screen does (Settings → Superset
+      // warm-ups): every ramp set rests, a work round rests once it is over.
+      const todo = supersetOrder(A.entries, unit, S.supersetWarmups === 'each' ? 'each' : 'all')
+        .filter(st => !A.entries[st.entryIdx]?.sets?.[st.setIdx]?.done)
+      todo.forEach((st, k) => {
+        const nextStep = todo[k + 1]
+        const restAfter = st.warmup
+          ? (warmupRestSecFor(A.entries[st.entryIdx], st.setIdx, rest, num(S.warmupRestSec)) ?? rest)
+          : (!nextStep || nextStep.round !== st.round ? rest : 0)
+        out.push({ entryIdx: st.entryIdx, setIdx: st.setIdx, restAfter, unit: unit[0] })
+      })
+      continue
+    }
+    const rounds = Math.max(0, ...unit.map(i => (A.entries[i]?.sets || []).length))
     for (let r = 0; r < rounds; r++) {
       const inRound = unit.filter(i => { const s = A.entries[i]?.sets?.[r]; return s && !s.done })
       inRound.forEach((i, k) => out.push({ entryIdx: i, setIdx: r, restAfter: k === inRound.length - 1 ? rest : 0, unit: unit[0] }))

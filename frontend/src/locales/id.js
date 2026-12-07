@@ -80,6 +80,14 @@ export default {
   "Metres": "Meter",
   // --- next exercise when the rest ends (#1017) ---
   "Next exercise when the rest ends": "Latihan berikutnya saat istirahat selesai",
+
+  "Superset warm-ups": "Pemanasan superset",
+
+  "All first: every warm-up, then the work sets. Per exercise: each exercise warms up just before its first work set.": "Semua dulu: semua pemanasan, lalu set kerja. Per latihan: tiap latihan dipanaskan tepat sebelum set kerja pertamanya.",
+
+  "All first": "Semua dulu",
+
+  "Per exercise": "Per latihan",
   "In Cards and Focus, the next exercise comes up by itself once the rest after the last set runs out. Hands stay on the chalk.": "Di Kartu dan Fokus, latihan berikutnya muncul sendiri begitu istirahat setelah set terakhir habis. Tangan tetap di kapur.",
   // --- voice for spoken cues (voice-146) ---
   "A clip plays instead of the line. Up to {0} here, {1} seconds each. Your clips stay yours: they sync to your own devices and are never shared.": "Klip diputar sebagai ganti kalimat. Maksimal {0} di sini, masing-masing {1} detik. Klipmu tetap milikmu: hanya disinkronkan ke perangkatmu sendiri dan tidak pernah dibagikan.",

@@ -25,6 +25,21 @@ describe('upcomingSets', () => {
     expect(up.map(x => [x.entryIdx, x.setIdx])).toEqual([[0, 0], [1, 0], [0, 1], [1, 1]])
     expect(up.map(x => x.restAfter > 0)).toEqual([false, true, false, true])
   })
+  it('follows the superset warm-up order, resting after every warm-up and after each work round', () => {
+    const warm = over => set({ phase: 'warmup', ...over })
+    const A = { id: 'a', cur: 0, entries: [entry('0025', [warm(), set(), set()], { sg: 'g' }), entry('0043', [warm(), set(), set()], { sg: 'g' })] }
+    const label = up => up.map(x => 'AB'[x.entryIdx] + x.setIdx)
+    const all = L.upcomingSets(S(A))
+    expect(label(all)).toEqual(['A0', 'B0', 'A1', 'B1', 'A2', 'B2'])
+    expect(all.map(x => x.restAfter > 0)).toEqual([true, true, false, true, false, true])
+    const each = L.upcomingSets(S(A, { supersetWarmups: 'each' }))
+    expect(label(each)).toEqual(['A0', 'A1', 'B0', 'B1', 'A2', 'B2'])
+    expect(each.map(x => x.restAfter > 0)).toEqual([true, false, true, true, false, true])
+  })
+  it('skips superset rows already done', () => {
+    const A = { id: 'a', cur: 0, entries: [entry('0025', [set({ done: true }), set()], { sg: 'g' }), entry('0043', [set(), set()], { sg: 'g' })] }
+    expect(L.upcomingSets(S(A)).map(x => [x.entryIdx, x.setIdx])).toEqual([[1, 0], [0, 1], [1, 1]])
+  })
   it('is empty without a workout', () => {
     expect(L.upcomingSets(S(null))).toEqual([])
   })

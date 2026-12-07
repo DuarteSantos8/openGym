@@ -94,6 +94,8 @@ data class ActiveWorkout(
     val muscleNames: Map<String, String>? = null,
     /** The workout's own note (the phone's session note, cut at 280), for the Overview's "Add session note". */
     val note: String? = null,
+    /** Where a superset's warm-ups go: "each" warms a member up just before its first work set; else "all" first. Older phones never send it. */
+    val supersetWarmups: String? = null,
 )
 
 @Serializable

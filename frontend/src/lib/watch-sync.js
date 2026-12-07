@@ -464,6 +464,9 @@ export function buildSnapshot(S, { timer = null, ready = null, activeAt = null, 
       unit,
       cur: Math.max(0, Math.min(A.entries.length - 1, A.cur || 0)),
       restSec: num(S.restSec) || 0,
+      // Where a superset's warm-ups go on the phone (Settings → Superset warm-ups): the watches
+      // follow it when choosing the next exercise and whether a rest comes first.
+      supersetWarmups: S.supersetWarmups === 'each' ? 'each' : 'all',
       // a rest running on the phone, so the watch counts down the same one
       rest: timer && !timer.paused && !timer.ready && num(timer.endsAt) ? { endsAt: timer.endsAt, ...(num(timer.total) > 0 ? { total: num(timer.total) } : {}) } : null,
       // Paused, not over (#1149, #1165): `rest` is null then, and a watch must not take that for a
