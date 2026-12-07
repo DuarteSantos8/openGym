@@ -292,6 +292,7 @@ export default {
   "Ready when you are": "Redo när du är",
   "Regular": "Vanlig",
   "Rest between stations": "Vila mellan stationer",
+  "Rest between exercises": "Vila mellan övningar",
   "Rest. {0} is next": "Vila. Nästa: {0}",
   "Round done. Breathe. {0} is next": "Varv klart. Andas. Nästa: {0}",
   "Round {0} of {1}": "Varv {0} av {1}",

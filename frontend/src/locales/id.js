@@ -292,6 +292,7 @@ export default {
   "Ready when you are": "Siap kapan pun kamu siap",
   "Regular": "Biasa",
   "Rest between stations": "Istirahat antar pos",
+  "Rest between exercises": "Istirahat antar latihan",
   "Rest. {0} is next": "Istirahat. Berikutnya {0}",
   "Round done. Breathe. {0} is next": "Ronde selesai. Tarik napas. Berikutnya {0}",
   "Round {0} of {1}": "Ronde {0} dari {1}",

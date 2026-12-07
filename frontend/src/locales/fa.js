@@ -292,6 +292,7 @@ export default {
   "Ready when you are": "هر وقت آماده بودی",
   "Regular": "معمولی",
   "Rest between stations": "استراحت بین ایستگاه‌ها",
+  "Rest between exercises": "استراحت بین تمرین‌ها",
   "Rest. {0} is next": "استراحت. بعدی {0}",
   "Round done. Breathe. {0} is next": "دور تمام شد. نفس بکش. بعدی {0}",
   "Round {0} of {1}": "دور {0} از {1}",

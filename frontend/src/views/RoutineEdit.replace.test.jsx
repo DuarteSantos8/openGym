@@ -91,6 +91,38 @@ describe('RoutineEdit — Replace exercise', () => {
     expect(picker.close).toHaveBeenCalledOnce()
   })
 
+  it('configured replacements preserve every group setting after replacing both members', () => {
+    mount()
+    const meta = { sgName: 'Pair', sgRest: 90, sgGap: 15, sgCircuit: { mode: 'circuit', rounds: 3, gap: 5 } }
+    act(() => useStore.getState().update(s => { s.routines[0].ex.forEach(e => Object.assign(e, meta)) }))
+    for (const [index, replacement] of [[0, DB_BENCH], [1, BENCH]]) {
+      act(() => host.querySelectorAll('[data-row-open]')[index].click())
+      act(() => sheets.exConfigSheet.mock.lastCall[6]())
+      act(() => sheets.exercisePicker.mock.lastCall[0](EXIDX[replacement], false))
+      const save = sheets.exConfigSheet.mock.lastCall[2]
+      act(() => save({ sets: 3, mode: 'reps', reps: 8, weight: 30 }))
+      expect(slots()[index]).toMatchObject({ id: replacement, sg: 'g1', ...meta, sets: 3, reps: 8, weight: 30 })
+    }
+    slots().forEach(slot => expect(slot).toMatchObject(meta))
+  })
+
+  it.each([false, true])('configured replacement respects synced group changes while open (ungroup=%s)', ungroup => {
+    mount()
+    act(() => useStore.getState().update(s => { s.routines[0].ex.forEach(e => { e.sgGap = 15 }) }))
+    const onPick = openReplace()
+    act(() => onPick(EXIDX[DB_BENCH], false))
+    const save = sheets.exConfigSheet.mock.lastCall[2]
+    // A sync arrives after the settings sheet was seeded.
+    act(() => useStore.getState().update(s => {
+      const slot = s.routines[0].ex[0]
+      slot.sgGap = 30
+      if (ungroup) delete slot.sg
+    }))
+    act(() => save({ sets: 3, mode: 'reps', reps: 8, weight: 30 }))
+    expect(slots()[0].sgGap).toBe(ungroup ? undefined : 30)
+    expect(slots()[0].sg).toBe(ungroup ? undefined : 'g1')
+  })
+
   it('"+" on the exercise already in the slot changes nothing and says nothing', () => {
     mount()
     const onPick = openReplace()

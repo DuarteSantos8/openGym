@@ -292,6 +292,7 @@ export default {
   "Ready when you are": "Gotowe, kiedy ty jesteś",
   "Regular": "Zwykła",
   "Rest between stations": "Przerwa między stacjami",
+  "Rest between exercises": "Przerwa między ćwiczeniami",
   "Rest. {0} is next": "Przerwa. Dalej {0}",
   "Round done. Breathe. {0} is next": "Runda zrobiona. Oddychaj. Dalej {0}",
   "Round {0} of {1}": "Runda {0} z {1}",

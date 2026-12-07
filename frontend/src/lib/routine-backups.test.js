@@ -96,3 +96,13 @@ describe('a backup with its own plan (#978)', () => {
     expect('subCfg' in parsePlan(JSON.stringify(bundle)).routines[0].ex[0]).toBe(false)
   })
 })
+
+
+it('keeps the slot transition through a backup with its own prescription and back', () => {
+  const slot = { id: '0025', sets: 2, reps: 8, sg: 'pair', sgGap: 15, subs: ['0047'],
+    subCfg: { '0047': { sets: 3, reps: 10, sgGap: 99 } } }
+  const swapped = backupSlotConfig(slot, '0047', { workouts: [] }, 'r')
+  expect(swapped.sgGap).toBe(15)
+  expect(swapped.subCfg['0025'].sgGap).toBeUndefined()
+  expect(backupSlotConfig(swapped, '0025', { workouts: [] }, 'r').sgGap).toBe(15)
+})

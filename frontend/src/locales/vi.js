@@ -292,6 +292,7 @@ export default {
   "Ready when you are": "Sẵn sàng khi bạn sẵn sàng",
   "Regular": "Thường",
   "Rest between stations": "Nghỉ giữa các trạm",
+  "Rest between exercises": "Nghỉ giữa các bài tập",
   "Rest. {0} is next": "Nghỉ. Tiếp theo {0}",
   "Round done. Breathe. {0} is next": "Xong vòng. Hít thở. Tiếp theo {0}",
   "Round {0} of {1}": "Vòng {0}/{1}",

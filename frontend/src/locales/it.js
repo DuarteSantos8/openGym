@@ -294,6 +294,7 @@ export default {
   "Ready when you are": "Pronto quando lo sei tu",
   "Regular": "Normale",
   "Rest between stations": "Recupero tra le stazioni",
+  "Rest between exercises": "Recupero tra gli esercizi",
   "Rest. {0} is next": "Recupero. Poi tocca a {0}",
   "Round done. Breathe. {0} is next": "Giro fatto. Respira. Poi tocca a {0}",
   "Round {0} of {1}": "Giro {0} di {1}",

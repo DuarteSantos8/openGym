@@ -292,6 +292,7 @@ export default {
   "Ready when you are": "जब आप तैयार हों",
   "Regular": "सामान्य",
   "Rest between stations": "स्टेशनों के बीच आराम",
+  "Rest between exercises": "व्यायामों के बीच आराम",
   "Rest. {0} is next": "आराम। अगला {0}",
   "Round done. Breathe. {0} is next": "राउंड पूरा। साँस लें। अगला {0}",
   "Round {0} of {1}": "राउंड {0} / {1}",

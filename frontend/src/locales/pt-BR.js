@@ -742,6 +742,7 @@ export const PT_BR_OVERRIDES = {
   "Ready when you are": "Pronto quando você estiver",
   "Regular": "Normal",
   "Rest between stations": "Descanso entre estações",
+  "Rest between exercises": "Descanso entre exercícios",
   "Rest. {0} is next": "Descanso. Depois: {0}",
   "Round done. Breathe. {0} is next": "Rodada feita. Respire. Depois: {0}",
   "Round {0} of {1}": "Rodada {0} de {1}",

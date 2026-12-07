@@ -292,6 +292,7 @@ export default {
   "Ready when you are": "Готов, когда ты готов",
   "Regular": "Обычная",
   "Rest between stations": "Отдых между станциями",
+  "Rest between exercises": "Отдых между упражнениями",
   "Rest. {0} is next": "Отдых. Дальше {0}",
   "Round done. Breathe. {0} is next": "Круг готов. Дыши. Дальше {0}",
   "Round {0} of {1}": "Круг {0} из {1}",

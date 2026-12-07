@@ -14,6 +14,14 @@ const rebuild = cfg => buildSessionEntries(
 )[0]
 
 describe('routineFromSession', () => {
+  it('does not save a transition gap on an orphan exercise', () => {
+    const result = routineFromSession({ name: 'Unpaired', entries: [
+      entry('0025', { mode: 'reps', sets: 2, reps: 8, sgGap: 15 }, [row()]),
+    ] })
+    expect(result.ex[0].sg).toBeUndefined()
+    expect(result.ex[0].sgGap).toBeUndefined()
+  })
+
   it('saves a per-side timed hold with its planned sets, not one per side row (#322)', () => {
     const hold = side => ({ sec: 40, w: 0, side, done: true })
     const w = { id: 'w-hold', entries: [entry('plank', { mode: 'time', side: true, sets: 2, sec: 30 }, [hold('L'), hold('R'), hold('L'), hold('R')])] }

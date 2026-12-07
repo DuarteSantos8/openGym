@@ -131,6 +131,59 @@ describe('a per-side hold', () => {
     expect(useUI.getState().timer.total).toBe(useStore.getState().S.restSec)
   })
 
+  it('finishes both sides before the superset gap when recovery is Off', () => {
+    const first = sidePlank()
+    first.sg = 'g'
+    Object.assign(first.target, { sg: 'g', sgGap: 15, restOff: true })
+    const second = { id: '0025', sg: 'g', target: { mode: 'reps', sets: 2, reps: 8, sgGap: 15, restOff: true },
+      sets: [{ w: 0, r: 8, done: false }, { w: 0, r: 8, done: false }] }
+    renderWorkout([first, second])
+    holdRow(0)
+    expect(useStore.getState().S.active.cur).toBe(0)
+    expect(useUI.getState().timer).toBeNull()
+    holdRow(1)
+    expect(useStore.getState().S.active.cur).toBe(1)
+    expect(useUI.getState().timer.total).toBe(15)
+  })
+
+  it.each([
+    { seconds: 90, paused: false },
+    { seconds: 5, paused: true },
+    { seconds: 5, paused: false },
+  ])('manual side completion preserves recovery until transition: %o', ({ seconds, paused }) => {
+    const first = sidePlank()
+    first.sg = 'g'
+    Object.assign(first.target, { sg: 'g', sgGap: 15, restOff: true })
+    const second = { id: '0025', sg: 'g', target: { mode: 'reps', sets: 2, reps: 8, sgGap: 15, restOff: true },
+      sets: [{ w: 0, r: 8, done: false }, { w: 0, r: 8, done: false }] }
+    renderWorkout([first, second])
+    const recovery = { left: seconds, total: seconds, endsAt: Date.now() + seconds * 1000, forIdx: 1, paused }
+    act(() => useUI.setState({ timer: recovery }))
+    act(() => container.querySelectorAll('[role="checkbox"]')[0].click())
+    expect(doneOf()).toEqual([true, false, false, false])
+    expect(useStore.getState().S.active.cur).toBe(0)
+    expect(useUI.getState().timer).toEqual(recovery)
+    act(() => container.querySelectorAll('[role="checkbox"]')[1].click())
+    expect(doneOf()).toEqual([true, true, false, false])
+    expect(useStore.getState().S.active.cur).toBe(1)
+    if (paused || seconds > 15) expect(useUI.getState().timer).toEqual(recovery)
+    else expect(useUI.getState().timer).toMatchObject({ total: 15, endsAt: Date.now() + 15000 })
+  })
+
+  it.each([0, 15])('keeps manual circuit hold behavior unchanged with hidden gap %s', gap => {
+    const first = sidePlank()
+    first.sg = 'g'
+    const circuit = { mode: 'circuit', rounds: 2, gap: 0 }
+    Object.assign(first.target, { sg: 'g', sgGap: gap, restOff: true, sgCircuit: circuit })
+    const second = { id: '0025', sg: 'g', target: { mode: 'reps', sets: 2, reps: 8, sgGap: gap, restOff: true, sgCircuit: circuit },
+      sets: [{ w: 0, r: 8, done: false }, { w: 0, r: 8, done: false }] }
+    // Another unit keeps the optional circuit player from opening automatically.
+    renderWorkout([first, second, plank()])
+    holdRow(0)
+    expect(useStore.getState().S.active.cur).toBe(1)
+    expect(useUI.getState().timer).toBeNull()
+  })
+
   it('Left and Right pills carry both words, so they are one width (#322)', () => {
     renderWorkout([sidePlank()])
     const pills = [...container.querySelectorAll('.sidepill')]

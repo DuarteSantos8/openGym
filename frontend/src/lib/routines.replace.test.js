@@ -18,7 +18,7 @@ const PULLDOWN = '0150'   // lat pulldown, cable
 describe('replaceSlotExercise', () => {
   it('keeps the slot\'s sets, reps, weight, rule, rest, warm-ups, note and superset', () => {
     const slot = {
-      id: BENCH, sg: 'sgA', sets: 4, mode: 'reps', reps: 8, repsMin: 6, weight: 60, prog: 'double', inc: 1.25,
+      id: BENCH, sg: 'sgA', sgGap: 15, sets: 4, mode: 'reps', reps: 8, repsMin: 6, weight: 60, prog: 'double', inc: 1.25,
       deloadFactor: 0.85, note: 'pause on the chest', warmupSets: 2, restSec: 150,
       intensifier: { type: 'dropset', count: 1, pct: 20 },
     }
@@ -74,8 +74,8 @@ describe('replaceSlotExercise', () => {
   })
 
   it('starts from the new exercise\'s defaults between cardio and lifting, keeping the note, rest and superset', () => {
-    expect(replaceSlotExercise({ id: BENCH, sg: 'sgA', sets: 4, mode: 'reps', reps: 8, weight: 60, note: 'n', restSec: 90 }, BIKE))
-      .toEqual({ id: BIKE, sets: 1, min: 20, speed: 20, sg: 'sgA', note: 'n', restSec: 90 })
+    expect(replaceSlotExercise({ id: BENCH, sg: 'sgA', sgGap: 15, sets: 4, mode: 'reps', reps: 8, weight: 60, note: 'n', restSec: 90 }, BIKE))
+      .toEqual({ id: BIKE, sets: 1, min: 20, speed: 20, sg: 'sgA', sgGap: 15, note: 'n', restSec: 90 })
     expect(replaceSlotExercise({ id: BIKE, sets: 2, min: 30, speed: 12, note: 'easy' }, BENCH))
       .toEqual({ id: BENCH, sets: 3, reps: 10, weight: 0, mode: 'reps', note: 'easy' })
   })

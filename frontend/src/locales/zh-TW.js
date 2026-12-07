@@ -291,6 +291,7 @@ export default {
   "Ready when you are": "準備好就開始",
   "Regular": "一般",
   "Rest between stations": "站與站之間休息",
+  "Rest between exercises": "動作之間休息",
   "Rest. {0} is next": "休息。接下來 {0}",
   "Round done. Breathe. {0} is next": "一輪完成。喘口氣。接下來 {0}",
   "Round {0} of {1}": "第 {0} 輪，共 {1} 輪",

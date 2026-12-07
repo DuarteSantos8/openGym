@@ -3,6 +3,7 @@ import { createRoot } from 'react-dom/client'
 import { parseHTML } from 'linkedom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import Workout from './Workout.jsx'
+import { cues } from '../lib/spoken-cues.js'
 import { effortPickerSheet } from '../sheets.jsx'
 import { menuItemsOf } from '../lib/menu-items.js'
 
@@ -56,6 +57,7 @@ vi.mock('../sheets.jsx', () => ({
   exerciseNoteSheet: vi.fn(), sessionNoteSheet: vi.fn(), renameWorkoutSheet: vi.fn(),
   effortPickerSheet: vi.fn(), exerciseHistorySheet: vi.fn(), addRoutineToSessionSheet: vi.fn(),
 }))
+vi.mock('../lib/spoken-cues.js', () => ({ cues: { movedOn: vi.fn(), record: vi.fn() } }))
 vi.mock('../components/Media.jsx', () => ({ default: () => null }))
 vi.mock('../components/Modals.jsx', () => ({ afterScrollRestore: mocks.afterScrollRestore, scrollRestorePending: mocks.scrollRestorePending }))
 vi.mock('../lib/api.js', () => ({
@@ -114,6 +116,7 @@ beforeEach(() => {
   mocks.startRest.mockClear(); mocks.startWork.mockClear()
   mocks.stopRest.mockClear(); mocks.stopWork.mockClear(); mocks.menuSheet.mockClear()
   effortPickerSheet.mockClear()
+  cues.movedOn.mockClear(); cues.record.mockClear()
 })
 afterEach(async () => {
   if (root) await act(async () => { root.unmount() })
@@ -161,6 +164,146 @@ describe('the superset card after a rating', () => {
     expect(seen).toEqual([partnerFirstRow()])
   })
 
+  it('times the partner transition, keeps the round rest, and does not replay a recheck', async () => {
+    const entries = superset()
+    entries[0].target.sgGap = entries[1].target.sgGap = 15
+    entries[0].target.sgRest = entries[1].target.sgRest = 90
+    await mount(entries)
+    await press(container.querySelector('[role="checkbox"]'))
+    await rerender()
+    expect(mocks.S.active.cur).toBe(1)
+    expect(mocks.startRest).toHaveBeenLastCalledWith(15, 0, { forSet: 0, rest: 'work' })
+    expect(cues.movedOn).not.toHaveBeenCalled()
+    mocks.startRest.mockClear()
+    await press(container.querySelector('[role="checkbox"]'))
+    await rerender()
+    await press(container.querySelector('[role="checkbox"]'))
+    await rerender()
+    expect(mocks.startRest).not.toHaveBeenCalled()
+    await press(partnerFirstRow().querySelector('[role="checkbox"]'))
+    expect(mocks.startRest).toHaveBeenLastCalledWith(90, 1, { forSet: 0, rest: 'superset' })
+  })
+
+  it.each([null, 'running', 'paused', 'ready'])('rechecking respects explicit rest with timer %s', async state => {
+    const entries = superset()
+    entries[0].target.sgGap = entries[1].target.sgGap = 15
+    entries[0].sets[0].restSec = 25
+    await mount(entries)
+    await press(container.querySelector('[role="checkbox"]'))
+    await rerender()
+    await press(container.querySelector('[role="checkbox"]'))
+    await rerender()
+    const timer = state ? { left: state === 'ready' ? 0 : 40, total: 40, paused: state === 'paused', ready: state === 'ready' } : null
+    mocks.timer = timer
+    mocks.startRest.mockClear()
+    const cur = mocks.S.active.cur
+    await press(container.querySelector('[role="checkbox"]'))
+    expect(mocks.S.active.cur).toBe(cur)
+    if (state === 'running' || state === 'paused') {
+      expect(mocks.startRest).not.toHaveBeenCalled()
+      expect(mocks.timer).toEqual(timer)
+    } else expect(mocks.startRest).toHaveBeenLastCalledWith(25, 0, { forSet: 0, rest: 'superset' })
+  })
+
+  it('rechecking a No timer set never substitutes the partner gap', async () => {
+    const entries = superset()
+    entries[0].target.sgGap = entries[1].target.sgGap = 15
+    entries[0].sets[0].restSec = 0
+    await mount(entries)
+    await press(container.querySelector('[role="checkbox"]'))
+    await rerender()
+    await press(container.querySelector('[role="checkbox"]'))
+    await rerender()
+    mocks.startRest.mockClear()
+    await press(container.querySelector('[role="checkbox"]'))
+    // startRest(0) is the existing store API's no-countdown behavior.
+    expect(mocks.startRest.mock.calls.every(([seconds]) => seconds === 0)).toBe(true)
+  })
+
+  it.each([false, true])('does not shorten a running or paused round rest after B then A (paused=%s)', async paused => {
+    const entries = superset()
+    entries[0].target.sgGap = entries[1].target.sgGap = 15
+    entries[0].target.sgRest = entries[1].target.sgRest = 90
+    await mount(entries)
+    await press(partnerFirstRow().querySelector('[role="checkbox"]'))
+    await rerender()
+    expect(mocks.startRest).toHaveBeenLastCalledWith(90, 1, { forSet: 0, rest: 'superset' })
+    mocks.timer = { left: 80, total: 90, paused, rk: 'superset' }
+    mocks.startRest.mockClear()
+    await press(container.querySelector('[role="checkbox"]'))
+    expect(mocks.startRest).not.toHaveBeenCalled()
+    expect(mocks.S.active.cur).toBe(1)
+  })
+
+  it('preserves spoken partner cues when transition rest is not configured', async () => {
+    await mount(superset())
+    await press(container.querySelector('[role="checkbox"]'))
+    expect(cues.movedOn).toHaveBeenCalledWith(0)
+    expect(mocks.startRest).not.toHaveBeenCalled()
+  })
+
+  it('uses the station gap on the existing warm-up-to-partner navigation', async () => {
+    const entries = superset()
+    entries[0].target.sgGap = entries[1].target.sgGap = 15
+    entries[0].target.warmupRestSec = 45
+    entries[0].sets[0].phase = 'warmup'
+    await mount(entries)
+    await press(container.querySelector('[role="checkbox"]'))
+    expect(mocks.S.active.cur).toBe(1)
+    expect(mocks.startRest).toHaveBeenLastCalledWith(15, 0, { forSet: 0, rest: 'work' })
+  })
+
+  it.each([0, 25])('honors a set-specific %s-second rest over the partner gap', async seconds => {
+    const entries = superset()
+    entries[0].target.sgGap = entries[1].target.sgGap = 15
+    entries[0].sets[0].restSec = seconds
+    await mount(entries)
+    mocks.timer = { left: 40, total: 90, forIdx: 1 }
+    await press(container.querySelector('[role="checkbox"]'))
+    if (seconds === 0) {
+      expect(mocks.startRest).not.toHaveBeenCalled()
+      expect(mocks.stopRest).toHaveBeenCalled()
+      expect(cues.movedOn).toHaveBeenCalledWith(0)
+    } else expect(mocks.startRest).toHaveBeenLastCalledWith(seconds, 0, { forSet: 0, rest: 'work' })
+    expect(mocks.S.active.cur).toBe(1)
+  })
+
+  it('keeps final-round rest when moving to the next group', async () => {
+    const entries = superset()
+    for (const e of entries.slice(0, 2)) {
+      e.sets = e.sets.slice(0, 1)
+      Object.assign(e.target, { sgGap: 15, sgRest: 90, nextRestSec: 120 })
+    }
+    await mount(entries)
+    await press(container.querySelectorAll('[role="checkbox"]')[0])
+    await rerender()
+    await press(container.querySelectorAll('[role="checkbox"]')[1])
+    expect(mocks.startRest).toHaveBeenLastCalledWith(120, 1, { forSet: 0, rest: 'exercise' })
+  })
+
+  it('ends the session without adding a transition after the final partner', async () => {
+    const entries = superset().slice(0, 2)
+    for (const e of entries) {
+      e.sets = e.sets.slice(0, 1)
+      Object.assign(e.target, { sgGap: 15, sgRest: 90 })
+    }
+    await mount(entries)
+    await press(container.querySelectorAll('[role="checkbox"]')[0])
+    await rerender()
+    mocks.startRest.mockClear()
+    await press(container.querySelectorAll('[role="checkbox"]')[1])
+    expect(mocks.startRest).not.toHaveBeenCalled()
+    expect(mocks.stopRest).toHaveBeenCalled()
+  })
+
+  it('omits round recovery from the heading when round recovery is Off', async () => {
+    const entries = superset()
+    for (const e of entries.slice(0, 2)) Object.assign(e.target, { sgGap: 15, restOff: true, restSec: 0 })
+    await mount(entries)
+    expect(container.textContent).toContain('Rest between exercises')
+    expect(container.textContent).not.toContain('Off rest after each round')
+  })
+
   it('a plain tick scrolls at once, as it did', async () => {
     await mount(superset(), 0)
     const seen = watchScrolls()
@@ -168,6 +311,7 @@ describe('the superset card after a rating', () => {
     await rerender()
     expect(mocks.S.active.cur).toBe(1)
     expect(seen).toEqual([partnerFirstRow()])
+    expect(mocks.startRest).not.toHaveBeenCalled()
   })
 
   it('unpairing during the wait cancels the queued scroll', async () => {

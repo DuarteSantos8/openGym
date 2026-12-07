@@ -292,6 +292,7 @@ export default {
   "Ready when you are": "جاهز متى كنت جاهزًا",
   "Regular": "عادي",
   "Rest between stations": "راحة بين المحطات",
+  "Rest between exercises": "راحة بين التمارين",
   "Rest. {0} is next": "راحة. التالي {0}",
   "Round done. Breathe. {0} is next": "انتهت الجولة. تنفّس. التالي {0}",
   "Round {0} of {1}": "الجولة {0} من {1}",

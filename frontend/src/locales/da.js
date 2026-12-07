@@ -288,6 +288,7 @@ export default {
   "Ready when you are": "Klar når du er",
   "Regular": "Normal",
   "Rest between stations": "Pause mellem stationer",
+  "Rest between exercises": "Pause mellem øvelser",
   "Rest. {0} is next": "Pause. Næste: {0}",
   "Round done. Breathe. {0} is next": "Runde klaret. Træk vejret. Næste: {0}",
   "Round {0} of {1}": "Runde {0} af {1}",

@@ -2090,6 +2090,7 @@ export default {
   "More conservative above five reps.": "6回以上では推定値が低めになります。",
   "Name and rest of this superset": "このスーパーセットの名前と休憩",
   "Name, e.g. Arm finisher": "名前（例：腕の仕上げ）",
+  "Rest between exercises": "エクササイズ間の休憩",
   "Rest after each round": "各ラウンド後の休憩",
   "Superset position {0}": "スーパーセット内の順番：{0}",
   "The common one. A bit generous at higher reps.": "一般的な計算式です。回数が多いと推定値がやや高めになります。",
