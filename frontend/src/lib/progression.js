@@ -392,7 +392,12 @@ function sessionsIn(S, exId, fallback, rid, pick, prefer) {
   ;(S.workouts || []).forEach(w => {
     const ok = e => e && e.id === exId && (!rid || entryRoutineId(w, e) === rid) && (!pick || pick(e))
     const entries = w.entries || []
-    const entry = (prefer && entries.find(e => ok(e) && entryRoutineId(w, e) === prefer)) || entries.find(ok)
+    // With a preference, an entry that does not count (excluded, nothing done) is no candidate,
+    // so the other routine's entry in the same workout can still be read.
+    const counts = e => ok(e) && !entryExcluded(w, e) && e.sets.some(s => s.done && !isWarmupRow(s))
+    const entry = prefer
+      ? entries.find(e => counts(e) && entryRoutineId(w, e) === prefer) || entries.find(counts)
+      : entries.find(ok)
     if (!entry) return
     // A session that does not count for this exercise cannot become the baseline for its next
     // prescription. Exclusion is per-entry now (ENG-11): a legacy whole-workout
