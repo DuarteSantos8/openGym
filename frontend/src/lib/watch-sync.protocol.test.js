@@ -268,7 +268,8 @@ describe('a watch that comes into reach mid-workout gets the running workout at 
     const bridge = readFileSync(resolve('ios/App/App/WatchBridgePlugin.swift'), 'utf8')
     const fn = bridge.slice(bridge.indexOf('func sessionReachabilityDidChange'))
     expect(fn).toMatch(/^func sessionReachabilityDidChange\(_ session: WCSession\) \{\s+guard session\.isReachable else \{ return \}\s+tell\("watchState"/)
-    expect(fn.slice(0, 400)).toMatch(/let last = session\.applicationContext[\s\S]*session\.sendMessage\(last, replyHandler: nil/)
+    // The replay is marked cached (and sent with a reply handler) so the watch never reads its age as clock skew (#1754).
+    expect(fn.slice(0, 700)).toMatch(/var last = session\.applicationContext[\s\S]*last\["cached"\] = true[\s\S]*session\.sendMessage\(last, replyHandler:/)
   })
 })
 
