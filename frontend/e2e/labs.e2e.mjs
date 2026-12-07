@@ -56,3 +56,36 @@ test('3D muscle map: loads, shades the trained muscles, closes cleanly', async (
   await click(lab.getByRole('button', { name: 'Close 3D' }))
   await expect(lab.locator('.addon-3d canvas')).toHaveCount(0)
 })
+
+test('anatomy static fallback is keyboard accessible and fits phone, tablet and desktop', async ({ page }, testInfo) => {
+  // Disable only WebGL, leaving the rest of the browser and the existing SVG fallback real.
+  await page.addInitScript(() => {
+    const original = HTMLCanvasElement.prototype.getContext
+    HTMLCanvasElement.prototype.getContext = function (kind, ...args) {
+      return /^(webgl2?|experimental-webgl)$/.test(kind) ? null : original.call(this, kind, ...args)
+    }
+  })
+  let modelRequests = 0
+  page.on('request', r => { if (r.url().includes('/anatomy/muscles.glb')) modelRequests++ })
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await enterAsGuest(page, [workout(1, EX.squat, 12)])
+  await openRoute(page, '/addons')
+  const lab = page.locator('section[aria-labelledby="addon-anatomy-title"]')
+  await expect(lab.locator('.anatomy-static svg')).toHaveCount(2)
+  expect(modelRequests).toBe(0)
+  await lab.getByRole('button', { name: 'Show in 3D' }).press('Enter')
+  await expect(lab.getByRole('alert')).toContainText('cannot show 3D')
+  await expect(lab.locator('.addon-3d canvas')).toHaveCount(0)
+  const row = lab.locator('.addon-muscles button', { hasText: 'Quads' })
+  await row.press('Space')
+  await expect(row).toHaveAttribute('aria-pressed', 'true')
+  for (const width of [320, 768, 1440]) {
+    await page.setViewportSize({ width, height: 900 })
+    await expect.poll(() => lab.evaluate(el => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(1)
+    await expect(lab.locator('.anatomy-static svg')).toHaveCount(2)
+    await testInfo.attach('anatomy-fallback-' + width, { body: await lab.locator('.anatomy-stage').screenshot(), contentType: 'image/png' })
+  }
+  expect(modelRequests).toBe(0)
+  await lab.getByRole('button', { name: 'Close 3D' }).press('Enter')
+  await expect(lab.getByRole('alert')).toHaveCount(0)
+})
