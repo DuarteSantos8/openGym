@@ -5,7 +5,7 @@
 import { isWarmupRow, isFailureSet } from './workout-model.js'
 import { buildPlannedEntry } from './session-start.js'
 import { workoutAt, modeOf } from './history.js'
-import { setBandsOf, compareBands, bandHelps } from './bands.js'
+import { setBandsOf, compareHardestBands, bandHelps } from './bands.js'
 
 const workSets = entry => (Array.isArray(entry?.sets) ? entry.sets : [])
   .filter(s => s && s.done && !isWarmupRow(s) && Number(s.r) > 0)
@@ -32,18 +32,16 @@ export function holdTrendOf(today, last) {
 const top = sets => sets.reduce((m, s) => Math.max(m, s.w), 0)
 const reps = sets => sets.reduce((n, s) => n + s.r, 0)
 
-// The bands of the hardest set: the heaviest combination, or the lightest where the band assists.
-const hardestBands = (sets, dir, list) => sets.map(s => s.bands || [])
-  .reduce((best, b) => (compareBands(b, best, list) * dir > 0 ? b : best))
+// The bands of the sets at the session's top weight: a lighter set's band says nothing about it.
+const topBands = sets => sets.filter(s => top(sets) - s.w <= 1e-9).map(s => s.bands || [])
 
 /** -1, 0 or 1: today against last time, by the heaviest set first (weight, then bands), then by total reps. */
 export function trendOf(today, last, { helps = false, bands } = {}) {
   if (!last?.length) return null
   const dw = top(today) - top(last)
   if (Math.abs(dw) > 1e-9) return dw > 0 ? 1 : -1
-  const dir = helps ? -1 : 1
-  const band = today.length ? compareBands(hardestBands(today, dir, bands), hardestBands(last, dir, bands), bands) : 0
-  if (band) return band * dir
+  const band = compareHardestBands(topBands(today), topBands(last), bands, helps)
+  if (band) return helps ? -band : band
   const dr = reps(today) - reps(last)
   return dr ? Math.sign(dr) : 0
 }

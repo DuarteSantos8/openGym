@@ -1,3 +1,4 @@
+import { bandHelps } from './bands.js'
 import { describe, it, expect } from 'vitest'
 import { finishCompare, trendOf, holdTrendOf } from './finish-compare.js'
 
@@ -145,10 +146,33 @@ describe('trend of band lifts (#1852)', () => {
     const [row] = finishCompare({ unit: 'kg', bands: BANDS, routines: [], workouts: [of('1', ['r'], 15), now] }, now)
     expect(row.trend).toBe(1)
   })
+  it('an exercise the catalogue marks assisted says the same beside the set and in the summary', () => {
+    const before = of('1', ['r'], 8), now = of('2', ['g'], 6)
+    before.entries[0].id = now.entries[0].id = '3235'
+    const [row] = finishCompare({ unit: 'kg', bands: BANDS, routines: [], workouts: [before, now] }, now)
+    expect(row.trend).toBe(-1)
+    expect(bandHelps(now.entries[0])).toBe(true)
+  })
   it('on a band assisted pull-up it is down', () => {
     const before = of('1', ['r'], 8), now = of('2', ['g'], 8)
     before.entries[0].id = now.entries[0].id = '0970'
     const [row] = finishCompare({ unit: 'kg', bands: BANDS, routines: [], workouts: [before, now] }, now)
     expect(row.trend).toBe(-1)
+  })
+})
+
+describe('hardest band of a session (#1852)', () => {
+  const bands = [{ id: 'r', name: 'Red', kg: 10 }, { id: 'g', name: 'Green', kg: 15 }]
+  const s = (w, r, id) => ({ w, r, bands: [id] })
+  it('only the top weight sets decide', () => {
+    expect(trendOf([s(20, 8, 'r'), s(10, 8, 'g')], [s(20, 8, 'g'), s(10, 8, 'g')], { bands })).toBe(-1)
+  })
+  it('a deleted band leaves it to the reps', () => {
+    expect(trendOf([s(0, 10, 'g'), s(0, 5, 'gone')], [s(0, 10, 'r'), s(0, 10, 'r')], { bands })).toBe(-1)
+  })
+  it('the order of the sets does not matter when only some bands have a resistance', () => {
+    const mixed = [['a', 1], ['b', 2], ['c', 4], ['d', 100], ['e']].map(([id, kg]) => ({ id, name: id, kg }))
+    const x = { w: 0, r: 8, bands: ['d'] }, y = { w: 0, r: 8, bands: ['a', 'b', 'c'] }, u = { w: 0, r: 8, bands: ['e'] }
+    expect(trendOf([x, y, u], [u, x, y], { bands: mixed })).toBe(0)
   })
 })

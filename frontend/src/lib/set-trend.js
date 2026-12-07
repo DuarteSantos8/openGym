@@ -93,7 +93,7 @@ export function setTrendsFor(entry, last, { formula, mode, assisted } = {}) {
   const lastMode = last?.target ? modeOf({ ...last.target, id: entry.id }) : m
   if (lastMode !== m) return rows.map(() => null)
   const helped = assisted ?? isAssisted(entry)
-  const helps = assisted ?? (helped || bandHelps(entry))
+  const helps = assisted ?? bandHelps(entry)
   let n = -1
   return rows.map(s => {
     if (!s || isWarmupRow(s)) return null
