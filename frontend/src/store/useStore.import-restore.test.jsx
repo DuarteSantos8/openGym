@@ -111,4 +111,38 @@ describe('a restored backup brings back what it holds, and it stays', () => {
     expect(ids(doc.workouts)).toEqual(expect.arrayContaining(['w1', 'w2', 'w3']))
     await vi.waitFor(() => expect(toast).toHaveBeenCalled())
   })
+
+  it('keeps the backup\'s weight unit when an offline device had an earlier unit switch ("Replace" and "Merge them in")', async () => {
+    const lifted = (id, w, t) => ({ id, d: '2026-09-20', start: t - 3600e3, end: t, entries: [{ id: '0025', sets: [{ w, r: 5, done: true }] }] })
+    const kgCur = { ...clone(DEF), _ts: T + 500, unit: 'kg', unitSet: { at: T + 500, convert: true }, workouts: [lifted('w1', 60, T)] }
+    const offlineB = change({ ...clone(kgCur), _rev: 5 }, S => { S.workouts.push(lifted('w5', 80, Date.now() - 1000)) })
+    const lbBackup = { ...clone(DEF), _ts: T - 1000, unit: 'lb', workouts: [lifted('w1', 135, T - 1000)] }
+
+    // Replace path
+    doc = { ...clone(kgCur), _rev: 5 }
+    localStorage.setItem('gym_sync', JSON.stringify({ rev: 5, ts: kgCur._ts }))
+    useStore.setState({ S: clone(kgCur), user: { id: 'u1' }, ready: true, sync: { offline: false, pending: false, lastSynced: 0 } })
+    await useStore.getState().importConflict(lbBackup)
+    useStore.getState().importBackup(lbBackup)
+    await useStore.getState().pushState()
+    expect(doc.unit).toBe('lb')
+    expect(doc.unitSet.convert).toBe(true)
+    expect(doc.unitSet.at).toBeGreaterThan(T + 500)
+    for (const m of [mergeStates(offlineB, doc), mergeStates(doc, offlineB)]) {
+      expect(m.unit).toBe('lb')
+      expect(m.workouts.find(x => x.id === 'w1').entries[0].sets[0].w).toBe(135)
+      expect(m.workouts.find(x => x.id === 'w5').entries[0].sets[0].w).toBeGreaterThan(170)
+    }
+
+    // Merge path
+    doc = { ...clone(kgCur), _rev: 5 }
+    localStorage.setItem('gym_sync', JSON.stringify({ rev: 5, ts: kgCur._ts }))
+    useStore.setState({ S: clone(kgCur), user: { id: 'u1' }, ready: true, sync: { offline: false, pending: false, lastSynced: 0 } })
+    const c = await useStore.getState().importConflict(lbBackup)
+    useStore.getState().importBackup(lbBackup, { mergeWith: c || { state: clone(doc), rev: doc._rev } })
+    await useStore.getState().pushState()
+    expect(doc.unit).toBe('lb')
+    expect(mergeStates(offlineB, doc).unit).toBe('lb')
+    expect(mergeStates(offlineB, doc).workouts.find(x => x.id === 'w1').entries[0].sets[0].w).toBe(135)
+  })
 })
