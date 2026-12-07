@@ -61,6 +61,17 @@ final class SetNavTests: XCTestCase {
         XCTAssertNil(event["restEnd"], "a fix starts no rest and moves none")
     }
 
+    func testTheLastSetOfAWorkoutTakesAnEffortWithNoRestAfterIt() throws {
+        let e = Entry(id: "b", name: "Bench", mode: "reps", restSec: nil, last: nil, sets: [row(60, 8, done: true, at: 5000)])
+        let (s, ev) = SetFix.correct(state(e), entry: 0, set: 0, side: nil, to: .init(w: 60, r: 8, sec: nil),
+                                     effort: Effort.Rating(kind: "rir", value: 2), now: 6000, id: "last")
+        let event = try XCTUnwrap(ev)
+        XCTAssertEqual(event["rir"] as? Double, 2)
+        XCTAssertNil(event["rpe"])
+        XCTAssertNil(event["restEnd"], "rating the last set starts no rest")
+        XCTAssertEqual(s.pending[SessionCore.rowKey(sid: nil, entry: 0, exId: "b", set: 0)]?.id, "last")
+    }
+
     func testOnlyALoggedSetCanBeFixedAndNeverCardio() {
         let e = Entry(id: "b", name: "Bench", mode: "reps", restSec: nil, last: nil, sets: [row(60, 8)])
         XCTAssertNil(SetFix.correct(state(e), entry: 0, set: 0, side: nil, to: .init(w: 1, r: 1), now: 1, id: "x").1)

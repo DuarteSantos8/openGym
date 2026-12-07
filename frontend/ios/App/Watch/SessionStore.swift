@@ -665,6 +665,7 @@ final class SessionStore: NSObject, ObservableObject, WCSessionDelegate, UNUserN
                 self.setStartedAt = Date()
                 self.workoutSeenAt = Date()
                 self.picked = [:]
+                self.lastLogged = nil; self.lastRated = nil
                 self.tab = .set
                 self.viewing = nil
                 self.summary = nil
@@ -808,7 +809,8 @@ final class SessionStore: NSObject, ObservableObject, WCSessionDelegate, UNUserN
         lastStep = 1
         if to != ei { state.entryIndex = to }
         loadTargets()
-        overviewIfDone()
+        // The last set of the workout stays on the done panel to be rated (no rest follows it); Finish is there.
+        if !canRateLast { overviewIfDone() }
         // A hold with no rest after it (the other side, or the rest timer off): the next one counts in.
         if heldFor != nil && !rested { autoHoldIfDue() }
     }
@@ -845,6 +847,7 @@ final class SessionStore: NSObject, ObservableObject, WCSessionDelegate, UNUserN
         let ei = entryIndex
         state = SessionCore.skip(state, entry: ei, set: si)
         picked[ei] = nil
+        lastLogged = nil; lastRated = nil   // a skipped set ends the last one's rating (its chips would rate an older set)
         noteActivity()
         if setIndex == nil {
             let (to, _) = SessionCore.next(after: state, entry: ei, set: si)
@@ -1224,6 +1227,7 @@ final class SessionStore: NSObject, ObservableObject, WCSessionDelegate, UNUserN
                                               at: now.timeIntervalSince1970 * 1000, id: UUID().uuidString, bw: bw)
         send(event: event)
         state = next
+        lastLogged = nil; lastRated = nil   // the last workout's set is not this one's to rate
         picked = [:]
         tab = .set
         viewing = nil
@@ -1921,6 +1925,17 @@ final class SessionStore: NSObject, ObservableObject, WCSessionDelegate, UNUserN
                     self.lastLogged = SetRef(entry: 0, set: w.entries[0].sets.count - 1)
                 }
                 self.state.entryIndex = 1
+            case "lastset":
+                // The last set of the workout just done: the done panel offers its effort ("-OpenGymWatchRpe": RPE; "-OpenGymWatchRated 2": already rated).
+                if var w = self.state.workout {
+                    for e in w.entries.indices { for i in w.entries[e].sets.indices { w.entries[e].sets[i].done = true; w.entries[e].sets[i].at = 1 } }
+                    self.state.workout = w
+                    self.state.entryIndex = w.entries.count
+                    self.state.settings.effort = ProcessInfo.processInfo.arguments.contains("-OpenGymWatchRpe") ? "rpe" : "rir"
+                    if ProcessInfo.processInfo.arguments.contains("-OpenGymWatchNoEffort") { self.state.settings.effort = nil }
+                    self.lastLogged = SetRef(entry: 0, set: w.entries[0].sets.count - 1)
+                    self.lastRated = SessionStore.argument("-OpenGymWatchRated").flatMap(Double.init)
+                }
             case "bodyweight": self.state.entryIndex = 2
             case "side": self.state.entryIndex = 3
             case "superset": self.state.entryIndex = 4
