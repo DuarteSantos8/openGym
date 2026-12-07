@@ -34,7 +34,9 @@ export function leftoversOf(S, today) {
   // A session with nothing logged was ticked off as done (a day marked done, an import), not
   // cut short: there is nothing it "didn't get to".
   if (!rids.length || !(Array.isArray(w.entries) && w.entries.length)) return null
-  const done = new Set((w.entries || []).map(e => canonicalExId(String(e?.id))))
+  // An exercise swapped for another in its slot counts as done (swapFrom); one removed, or whose
+  // replacement was never touched, leaves no trace in the entries and is still left over.
+  const done = new Set((w.entries || []).flatMap(e => [e?.id, ...(Array.isArray(e?.swapFrom) ? e.swapFrom : [])]).filter(id => id != null).map(id => canonicalExId(String(id))))
   const routines = [], ex = []
   for (const rid of rids) {
     const r = (S.routines || []).find(x => x && x.id === rid)
