@@ -74,6 +74,8 @@ Read this first when you resume. Before it: `AGENTS.md` (first-session checklist
   write tools on production, a write grant and the Coach were not checked. A guest who opens a consent
   link sees the expired message instead of an offer to sign in.
 
+**Owner-directed anatomy handoff (2026-12-07, draft):** existing Extension Lab 3D muscle map now has a stable SVG fallback, native front/back camera actions, bounded on-demand WebGL, cancellation and gesture ownership. See [handoff](../architecture/ANATOMY_RENDER_HANDOFF.md). Full CI, Chromium/WebKit device checks and production approval remain outstanding.
+
 **Remaining, agent-executable:** nothing from this list. A new task needs the owner.
 
 **Remaining, owner-gated**

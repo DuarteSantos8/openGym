@@ -6,6 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 globalThis.IS_REACT_ACT_ENVIRONMENT = true
 const mocks = vi.hoisted(() => ({ S: { workouts: [] } }))
 vi.mock('../store/useStore.js', () => ({ useStore: sel => sel({ S: mocks.S }) }))
+vi.mock('./BodyMap.jsx', () => ({ default: ({ selected }) => <div data-static-selected={selected || ''} /> }))
 import AnatomyViewer from './AnatomyViewer.jsx'
 import { muscleLevels3d } from '../lib/muscle-3d.js'
 import { EXDB } from '../lib/exercises.js'
@@ -17,7 +18,7 @@ const sq = EXDB.find(e => /squat/i.test(e.n || e.name || ''))?.id || EXDB[0].id
 let host, root, scene, createScene, pick
 beforeEach(() => {
   mocks.S = { workouts: [{ id: 'w1', d: day(1), entries: [{ id: sq, sets: [1, 2, 3].map(() => ({ w: 80, r: 5, done: true })) }] }] }
-  scene = { setLevels: vi.fn(), highlight: vi.fn(), dispose: vi.fn() }
+  scene = { setLevels: vi.fn(), highlight: vi.fn(), setView: vi.fn(), dispose: vi.fn() }
   createScene = vi.fn(async (el, opts) => { pick = opts.onPick; return scene })
   host = document.createElement('div'); document.body.append(host); root = createRoot(host)
 })
@@ -65,6 +66,48 @@ describe('the 3D muscle map (EP12)', () => {
     await click(btn('Show in 3D'))
     act(() => root.unmount()); root = createRoot(host)
     expect(scene.dispose).toHaveBeenCalledTimes(2)
+  })
+
+  it('keeps the static map synchronized and exposes keyboard camera actions only when ready', async () => {
+    await mount()
+    const staticMap = () => host.querySelector('[data-static-selected]')
+    expect(staticMap()).toBeTruthy()
+    const calves = [...host.querySelectorAll('.addon-muscles button')].find(b => b.textContent.startsWith('Calves'))
+    await click(calves)
+    expect(staticMap().getAttribute('data-static-selected')).toBe('calves')
+    expect(btn('Front view')).toBeUndefined()
+    await click(btn('Show in 3D'))
+    expect(staticMap()).toBeNull()
+    expect(scene.highlight).toHaveBeenLastCalledWith('calves')
+    await click(btn('Back view'))
+    expect(scene.setView).toHaveBeenLastCalledWith('back')
+    await click(btn('Front view'))
+    expect(scene.setView).toHaveBeenLastCalledWith('front')
+    await click(btn('Close 3D'))
+    expect(staticMap().getAttribute('data-static-selected')).toBe('calves')
+  })
+
+  it('aborts an in-flight scene and ignores callbacks and late completion after close', async () => {
+    let finish, options
+    createScene = vi.fn((el, opts) => { options = opts; return new Promise(resolve => { finish = resolve }) })
+    await mount(); await click(btn('Show in 3D'))
+    expect(host.querySelector('[role="status"]').textContent).toMatch(/Loading/)
+    await click(btn('Close 3D'))
+    expect(options.signal.aborted).toBe(true)
+    await act(async () => { options.onPick({ id: 'calves' }); options.onPick({ lost: true }); finish(scene) })
+    expect(scene.dispose).toHaveBeenCalledTimes(1)
+    expect(host.querySelector('[role="alert"]')).toBeNull()
+    expect(host.querySelector('[data-static-selected]').getAttribute('data-static-selected')).toBe('')
+  })
+
+  it('releases a lost context immediately and keeps selection available in the fallback', async () => {
+    await mount(); await click(btn('Show in 3D'))
+    await act(async () => { pick({ id: 'calves' }); pick({ lost: true }) })
+    expect(scene.dispose).toHaveBeenCalledTimes(1)
+    expect(host.querySelector('[role="alert"]')).toBeTruthy()
+    expect(host.querySelector('[data-static-selected]').getAttribute('data-static-selected')).toBe('calves')
+    await click(btn('Close 3D'))
+    expect(scene.dispose).toHaveBeenCalledTimes(1)
   })
 
   it('without WebGL it says so and the list still carries the data', async () => {

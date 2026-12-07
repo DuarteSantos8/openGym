@@ -115,3 +115,29 @@
 .addon-advanced>summary::after{content:'+';margin-inline-start:auto;font-size:var(--fs-title3);color:var(--label-2)}
 .addon-advanced[open]>summary::after{content:'−'}
 .addon-advanced[open]>summary{margin-bottom:12px}
+
+/* Anatomy handoff: scoped tokens, stable 2D/3D stage, native 44px controls, no permanent layers. */
+.anatomy-card{--anatomy-radius:14px;--anatomy-gap:8px;--anatomy-enter:160ms;--anatomy-stage-h:clamp(240px,52vh,420px)}
+.anatomy-controls{align-items:end;flex-wrap:wrap;margin-bottom:12px}
+.anatomy-controls .addon-field{flex:1 1 140px;min-width:0}
+.anatomy-controls select,.anatomy-controls button{min-height:44px;max-width:100%}
+.anatomy-controls select{width:100%}
+.anatomy-controls button{flex:1 1 130px;white-space:normal;overflow-wrap:anywhere}
+.anatomy-stage{position:relative;isolation:isolate;height:var(--anatomy-stage-h);border:1px solid var(--sep);border-radius:var(--anatomy-radius);background:var(--surface-2);overflow:hidden}
+.anatomy-static{position:absolute;inset:0;display:grid;place-items:center;padding:12px;pointer-events:none}
+.anatomy-static .bodymap{width:100%;max-width:360px;max-height:100%}
+.anatomy-static .bm-v{max-height:calc(var(--anatomy-stage-h) - 24px)}
+.anatomy-stage .addon-3d{position:absolute;inset:0;height:100%;border-radius:0;background:transparent;visibility:hidden}
+.anatomy-stage .addon-3d[hidden]{display:none}
+.anatomy-stage[data-state="ready"] .addon-3d{visibility:visible}
+.anatomy-camera-tools{display:flex;gap:var(--anatomy-gap);flex-wrap:wrap;margin-top:10px}
+.anatomy-camera-tools button{flex:1 1 110px;min-height:44px;min-width:0;white-space:normal;overflow-wrap:anywhere}
+.anatomy-card .addon-muscles{grid-template-columns:repeat(auto-fit,minmax(min(100%,170px),1fr));gap:var(--anatomy-gap)}
+.anatomy-card .addon-muscles button{min-width:0;border-color:var(--sep);padding:9px;flex-wrap:wrap}
+.anatomy-card .addon-muscles button>span:nth-child(2){flex:1 1 80px;min-width:0;overflow-wrap:anywhere}
+.anatomy-card .addon-muscles small{overflow-wrap:anywhere;max-width:100%}
+.anatomy-card .addon-muscles button[aria-pressed="true"]{border-color:var(--acc);background:var(--acc-soft)}
+@media(hover:hover) and (pointer:fine){.anatomy-card .addon-muscles button:hover{background:var(--surface-2)}.anatomy-card .addon-muscles button[aria-pressed="true"]:hover{background:var(--acc-soft)}}
+@media(prefers-reduced-motion:no-preference){.anatomy-stage[data-state="ready"] .addon-3d{animation:anatomy-reveal var(--anatomy-enter) var(--ease) both}}
+@keyframes anatomy-reveal{from{opacity:0}to{opacity:1}}
+@media(prefers-reduced-motion:reduce){.anatomy-stage .addon-3d{animation:none}}
