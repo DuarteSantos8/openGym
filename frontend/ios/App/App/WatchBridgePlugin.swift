@@ -486,8 +486,13 @@ final class WatchLink: NSObject, WCSessionDelegate {
     public func sessionReachabilityDidChange(_ session: WCSession) {
         guard session.isReachable else { return }
         tell("watchState", ["reachable": true])
-        let last = session.applicationContext
-        if last["snapshot"] != nil { session.sendMessage(last, replyHandler: nil, errorHandler: nil) }
+        var last = session.applicationContext
+        if last["snapshot"] != nil {
+            // Cached context replay: replyHandler routes even v1.4.6 watch apps to live: false,
+            // and `cached: true` marks it explicitly so ClockOffset never mistakes age for skew.
+            last["cached"] = true
+            session.sendMessage(last, replyHandler: { _ in }, errorHandler: nil)
+        }
     }
     public func sessionDidBecomeInactive(_ session: WCSession) {}
     public func sessionDidDeactivate(_ session: WCSession) {
