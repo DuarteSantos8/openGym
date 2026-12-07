@@ -203,6 +203,14 @@ tags:
       it and when. Importing copies the item into your own profile. Reports, admin review
       (`SHARE_REVIEW=on`), removal and bans are all logged. The built-in exercise media can
       never be shared (blocked by SHA-256). Every route spends a per-account budget.
+  - name: social
+    description: >-
+      Friends on this server and strength ranks (docs/SOCIAL.md). Off unless the server runs
+      with `SOCIAL=on`; then every route here answers, otherwise 404 `social-off`. Friends add
+      each other with a friend code and the other side accepts. Each side decides per friend what
+      the other sees (ranks, workouts, body weight). Ranks are worked out on the server from the
+      profile, never sent by a device. Every route needs a session and spends a per-account
+      budget (429 `rate-limited`, Retry-After).
   - name: tokens
     description: >-
       Scoped tokens (docs/API_TOKENS.md): a key a profile makes in Settings for one program, an
@@ -2756,6 +2764,257 @@ paths:
               schema: { $ref: '#/components/schemas/Error' }
               example: { error: "too many uploads, try again later", code: "locked", retryAfter: 1200 }
 
+  /api/social:
+    get:
+      tags: [social]
+      operationId: socialOverview
+      summary: 'Your friend code, friends and requests'
+      description: >-
+        Your friend code (made on first ask), your friends with what each side shares, and requests to you and from you.
+      responses:
+        '200':
+          description: Done.
+          content:
+            application/json:
+              schema: { type: object }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404':
+          description: Not found, or `social-off`.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '429':
+          description: Over the account budget (`rate-limited`).
+  /api/social/code:
+    post:
+      tags: [social]
+      operationId: socialNewCode
+      summary: 'A new friend code'
+      description: >-
+        The old code stops working. Friends you have stay. Answers the overview.
+      responses:
+        '200':
+          description: Done.
+          content:
+            application/json:
+              schema: { type: object }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404':
+          description: Not found, or `social-off`.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '429':
+          description: Over the account budget (`rate-limited`).
+  /api/social/request:
+    post:
+      tags: [social]
+      operationId: socialRequest
+      summary: 'Ask someone to be friends'
+      description: >-
+        By their friend code. If they had already asked you, you are friends at once (`status: active`). 400 `own-code`, 409 `already-friends`, `already-asked` or `too-many`.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                code: { type: string, description: "FR-XXXXX-XXXXX, any case, spaces and dashes optional" }
+      responses:
+        '200':
+          description: Done.
+          content:
+            application/json:
+              schema: { type: object }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404':
+          description: Not found (`unknown-code`), or `social-off`.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '429':
+          description: Over the account budget (`rate-limited`).
+  /api/social/accept:
+    post:
+      tags: [social]
+      operationId: socialAccept
+      summary: 'Accept a friend request'
+      description: >-
+        Only a request made to you. 409 `not-pending`.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                id: { type: string, description: "The friendship or request id (fl_...)" }
+      responses:
+        '200':
+          description: Done.
+          content:
+            application/json:
+              schema: { type: object }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404':
+          description: Not found (`not-found`), or `social-off`.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '429':
+          description: Over the account budget (`rate-limited`).
+  /api/social/decline:
+    post:
+      tags: [social]
+      operationId: socialDecline
+      summary: 'Decline a request, or take back yours'
+      description: >-
+        The request is gone. 409 `not-pending` for a friendship (use remove).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                id: { type: string, description: "The friendship or request id (fl_...)" }
+      responses:
+        '200':
+          description: Done.
+          content:
+            application/json:
+              schema: { type: object }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404':
+          description: Not found (`not-found`), or `social-off`.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '429':
+          description: Over the account budget (`rate-limited`).
+  /api/social/remove:
+    post:
+      tags: [social]
+      operationId: socialRemove
+      summary: 'End a friendship'
+      description: >-
+        Either side can. Nothing is shared from then on.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                id: { type: string, description: "The friendship or request id (fl_...)" }
+      responses:
+        '200':
+          description: Done.
+          content:
+            application/json:
+              schema: { type: object }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404':
+          description: Not found (`not-found`), or `social-off`.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '429':
+          description: Over the account budget (`rate-limited`).
+  /api/social/share:
+    post:
+      tags: [social]
+      operationId: socialShare
+      summary: 'What one friend sees of you'
+      description: >-
+        Any subset of `ranks`, `workouts`, `bodyweight` (booleans). New friendships start with ranks and workouts on and body weight off. Body weight also covers the numbers behind your ranks (estimated 1RM, the set, your weight that day).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                id: { type: string, description: "The friendship or request id (fl_...)" }
+                share: { type: object, description: "{ ranks, workouts, bodyweight }: booleans" }
+      responses:
+        '200':
+          description: Done.
+          content:
+            application/json:
+              schema: { type: object }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404':
+          description: Not found (`not-found`), or `social-off`.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '429':
+          description: Over the account budget (`rate-limited`).
+  /api/social/ranks:
+    get:
+      tags: [social]
+      operationId: socialRanks
+      summary: 'Your strength ranks'
+      description: >-
+        Per lift, per muscle and overall: a score from 1 to 1000 and a tier from Iron to Legend, from your best qualifying set against your body weight that day. With every number behind them, and `missing`: the muscles of the overall board with no rank yet.
+      responses:
+        '200':
+          description: Done.
+          content:
+            application/json:
+              schema: { type: object }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404':
+          description: Not found, or `social-off`.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '429':
+          description: Over the account budget (`rate-limited`).
+  /api/social/friend:
+    get:
+      tags: [social]
+      operationId: socialFriend
+      summary: 'One friend''s page'
+      description: >-
+        `?id=fl_...`. Only what they share with you: their ranks (scores only unless they share body weight), their last ten sessions, sessions this week.
+      responses:
+        '200':
+          description: Done.
+          content:
+            application/json:
+              schema: { type: object }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404':
+          description: Not found (`not-found`), or `social-off`.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '429':
+          description: Over the account budget (`rate-limited`).
+  /api/social/leaderboard:
+    get:
+      tags: [social]
+      operationId: socialLeaderboard
+      summary: 'You and your friends, ranked'
+      description: >-
+        One row for you and one per friend who shares ranks with you: overall, per lift and per muscle scores, `fresh` (a weigh-in within `freshDays`), and sessions this week where they share workouts. The app sorts it by the board picked.
+      responses:
+        '200':
+          description: Done.
+          content:
+            application/json:
+              schema: { type: object }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404':
+          description: Not found, or `social-off`.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '429':
+          description: Over the account budget (`rate-limited`).
   /api/shared:
     get:
       tags: [shared]

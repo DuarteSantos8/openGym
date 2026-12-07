@@ -17,6 +17,7 @@ export const moduleCopy = () => ({
   coach: [t('AI Coach'), t('Reviews your training and suggests changes. You still say yes or no.')],
   integrations: [t('Integrations'), t('Webhooks for Home Assistant and friends, and the MCP server.')],
   community: [t('Community'), t('Exercises, plans and sounds people on your server shared, and a way to share yours.')],
+  social: [t('Friends and ranks'), t('Strength ranks from Iron to Legend, friends on your server and a board to compare.')],
   seasonal: [t('Seasonal themes'), t('Halloween and friends, little extras for the time of year. All optional.')],
 })
 

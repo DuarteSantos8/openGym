@@ -50,9 +50,9 @@ const sw = title => row(title).querySelector('[role="switch"]')
 
 describe('the Modules page', () => {
   it('lists every module in its group, all on for a profile from before Modules', () => {
-    // Community shows only on a server with a library (LIBRARY=on), to a signed-in profile.
+    // Community shows only on a server with a library (LIBRARY=on), Friends and ranks only with SOCIAL=on, to a signed-in profile.
     mocks.user = { id: 'u1', name: 'Anna' }
-    mocks.config = { shared: { types: ['sound'] } }
+    mocks.config = { shared: { types: ['sound'] }, social: { on: true } }
     mount()
     expect([...host.querySelectorAll('.sect-t')].map(h => h.textContent)).toEqual(expect.arrayContaining(['Training', 'Body and health', 'Extras']))
     for (const m of MODULES) {

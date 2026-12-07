@@ -1,0 +1,36 @@
+/* Friends and ranks (views/Social.jsx). Shares the page frame of Community.css (.com, .com-skel, .com-empty). */
+.soc .soc-tabs{margin-bottom:12px}
+.soc-hero{display:flex;align-items:center;gap:14px;margin-bottom:12px}
+.soc-hero .grow{display:grid;gap:4px;min-width:0}
+.soc-hero-tier{font-size:var(--fs-title2);font-weight:700;line-height:1.1}
+.soc-badge{flex:none;display:grid;place-items:center;border-radius:50%;color:#fff;font-size:1.4em;background:var(--tier);
+  background:radial-gradient(circle at 30% 30%,color-mix(in srgb,var(--tier) 70%,#fff),var(--tier));
+  box-shadow:0 0 0 3px var(--sep);box-shadow:0 0 0 3px color-mix(in srgb,var(--tier) 30%,transparent)}
+.soc-bar{display:block;height:6px;border-radius:3px;background:var(--surface-3);overflow:hidden;margin-top:6px;width:100%}
+.soc-bar>span{display:block;height:100%;border-radius:3px}
+.soc .lrow .soc-bar{position:absolute;left:16px;right:16px;bottom:6px;width:auto;height:3px;margin:0}
+.soc .lrow:has(.soc-bar){position:relative;padding-bottom:12px}
+.soc-val{display:inline-flex;align-items:baseline;gap:8px;font-variant-numeric:tabular-nums}
+.soc-tier{font-size:var(--fs-footnote);font-weight:600}
+.soc-note{display:flex;gap:8px;align-items:flex-start;color:var(--label-2);font-size:var(--fs-footnote);margin:0 0 10px}
+.soc-foot{margin:12px 4px}
+.soc-missing{display:flex;flex-wrap:wrap;gap:6px;padding:10px 12px}
+.soc-code{display:flex;align-items:center;gap:8px;padding:10px 12px}
+.soc-code code{flex:1;font-size:var(--fs-title3);font-weight:700;letter-spacing:.06em;user-select:all}
+.soc-add{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;padding:10px 12px;align-items:center}
+.soc-add>.field{width:100%;min-width:0}
+.soc-add>.btn{width:auto}
+.soc-acts{display:flex;gap:6px}
+.soc-face{flex:none;display:inline-grid;place-items:center;width:30px;height:30px;border-radius:50%;background:var(--blue);color:#fff;font-weight:700;font-size:var(--fs-footnote)}
+.soc-ex{display:flex;flex-wrap:wrap;gap:2px 10px;max-width:50%}
+.soc-sheet{display:grid;gap:10px}
+.soc-boards{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:10px}
+.soc-boards .seg{flex:1;min-width:260px}
+.soc-board{padding:4px 0}
+.soc-brow{display:flex;align-items:center;gap:10px;padding:10px 14px}
+.soc-brow+.soc-brow{border-top:.5px solid var(--sep)}
+.soc-brow.me{background:var(--surface-2);background:color-mix(in srgb,var(--acc) 10%,transparent)}
+.soc-brow .grow{flex:1;display:grid;min-width:0}
+.soc-place{width:1.6em;text-align:center;font-weight:700;color:var(--label-2);font-variant-numeric:tabular-nums}
+.soc-bname{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.soc-score{font-variant-numeric:tabular-nums;font-size:var(--fs-title3)}

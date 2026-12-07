@@ -1,0 +1,281 @@
+// Friends and ranks (docs/SOCIAL.md): your strength rank per lift, per muscle and overall, your
+// friends on this server and what each of you shares, and a board to compare. Only a signed-in
+// profile on a server with SOCIAL=on sees any of this (lib/social-api.js socialOn); everyone else
+// gets a friendly line instead. Every number here comes from the server (api/social/rank.js).
+import { useCallback, useEffect, useState } from 'react'
+import { useNavigate, useSearchParams } from 'react-router-dom'
+import { useStore } from '../store/useStore.js'
+import { useUI } from '../store/useUI.js'
+import { t } from '../lib/i18n.js'
+import { exerciseNameFor } from '../lib/i18n.js'
+import { exOr } from '../lib/exercises.js'
+import { fmtDate } from '../lib/format.js'
+import { MUSCLE_NAME } from '../lib/muscles.js'
+import { copyText } from '../lib/clipboard.js'
+import { initialOf } from '../lib/avatar.js'
+import {
+  socialOn, getSocial, newFriendCode, requestFriend, acceptFriend, declineFriend, removeFriend, setFriendShare,
+  getRanks, getFriend, getLeaderboard, tierName, tierOf, tierColor, tierProgress, boardRows, socialError, LIFT_EX, BOARD,
+} from '../lib/social-api.js'
+import { Button, Segmented, Section, Row, Switch, TextField, MenuButton } from '../components/ui.jsx'
+import Icon from '../components/Icon.jsx'
+import { confirmSheet } from '../sheets.jsx'
+import './Community.css'
+import './Social.css'
+
+const toast = msg => useUI.getState().toast(msg)
+const muscleName = m => t(MUSCLE_NAME[m] || m)
+const liftName = (lift, exId) => exerciseNameFor(exOr(exId || LIFT_EX[lift]))
+const num = n => (Math.round(Number(n) * 10) / 10).toString()
+
+/** A small async loader: { data, error, loading, reload }. */
+function useLoad(fn, deps) {
+  const [st, setSt] = useState({ data: null, error: '', loading: true })
+  const reload = useCallback(() => {
+    setSt(s => ({ ...s, loading: true, error: '' }))
+    return fn().then(data => setSt({ data, error: '', loading: false }), e => setSt(s => ({ ...s, error: socialError(e), loading: false })))
+  }, deps) // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { reload() }, [reload])
+  return { ...st, reload, set: data => setSt({ data, error: '', loading: false }) }
+}
+
+/* ---------------------------------------------------------------- pieces */
+
+export function TierBadge({ tier, size = 44 }) {
+  return <span className="soc-badge" style={{ width: size, height: size, '--tier': tierColor(tier) }} aria-hidden="true">
+    <Icon name={tier === 'legend' || tier === 'grandmaster' ? 'crown' : 'medal'} />
+  </span>
+}
+
+function ScoreBar({ score, tier }) {
+  return <span className="soc-bar" aria-hidden="true"><span style={{ width: Math.max(2, Math.min(100, (score || 0) / 10)) + '%', background: tierColor(tier) }} /></span>
+}
+
+function TierRow({ title, subtitle, score, tier, onClick }) {
+  return <Row title={title} subtitle={subtitle} onClick={onClick} accessory={onClick ? 'chevron' : 'none'}
+    value={<span className="soc-val"><span className="soc-tier" style={{ color: tierColor(tier) }}>{tierName(tier)}</span><b>{score || 0}</b></span>}>
+    <ScoreBar score={score} tier={tier} />
+  </Row>
+}
+
+function Face({ name }) {
+  return <span className="soc-face" aria-hidden="true">{initialOf(name || '?')}</span>
+}
+
+function Hero({ overall, name }) {
+  const p = tierProgress(overall?.score)
+  return <div className="card soc-hero">
+    <TierBadge tier={overall?.tier} size={64} />
+    <div className="grow">
+      {name && <div className="small dim">{name}</div>}
+      <div className="soc-hero-tier" style={{ color: tierColor(overall?.tier) }}>{tierName(overall?.tier)}</div>
+      <div className="small">{t('{0} of 1000 points', String(overall?.score || 0))}</div>
+      <ScoreBar score={p.frac * 1000} tier={overall?.tier} />
+      {p.toNext != null && overall?.score > 0 && <div className="small dim">{t('{0} points to {1}', String(p.toNext), tierName(p.next))}</div>}
+    </div>
+  </div>
+}
+
+/** Ranks, your own or a friend's. `numbers`: the set and body weight behind each lift are there. */
+function RankList({ R, numbers }) {
+  if (!R) return null
+  return <>
+    {R.muscles?.length > 0 && <Section title={t('Muscles')}>
+      {R.muscles.map(m => <TierRow key={m.muscle} title={muscleName(m.muscle)} score={m.score} tier={m.tier} />)}
+    </Section>}
+    {R.missing?.length > 0 && <Section title={t('Not ranked yet')} footer={t('Each counts as zero in the overall rank. Log one of the ranked lifts that trains it.')}>
+      <div className="chips soc-missing">{R.missing.map(m => <span key={m} className="chip nocap">{muscleName(m)}</span>)}</div>
+    </Section>}
+    {R.lifts?.length > 0 && <Section title={t('Lifts')}>
+      {R.lifts.map(l => <TierRow key={l.lift} title={liftName(l.lift, l.exId)} score={l.score} tier={l.tier}
+        subtitle={numbers && l.w ? t('{0} × {1} on {2}, about {3} for one', num(l.w) + ' ' + R.unit, String(l.r), fmtDate(l.d), num(l.e1rm) + ' ' + R.unit) : l.d ? fmtDate(l.d) : null} />)}
+    </Section>}
+  </>
+}
+
+/* ---------------------------------------------------------------- ranks */
+
+function RanksTab() {
+  const { data: R, error, loading } = useLoad(getRanks, [])
+  if (loading && !R) return <div className="com-skel" aria-hidden="true"><span /><span /></div>
+  if (error) return <p className="intg-problem" role="alert">{error}</p>
+  if (!R) return null
+  return <>
+    <Hero overall={R.overall} />
+    {R.bwDays == null && <p className="soc-note"><Icon name="scale" /> {t('Log a weigh-in to get ranked. Ranks read each lift against what you weighed that day.')}</p>}
+    {R.bwDays != null && !R.lifts.length && <p className="soc-note"><Icon name="barbell" /> {t('Log a squat, bench press, deadlift, overhead press or row to get your first rank. Sets of 1 to 12 reps count, warm-ups do not.')}</p>}
+    {!R.sex && R.lifts.length > 0 && <p className="soc-note"><Icon name="info" /> {t('Set your sex in Settings, Profile, for a fairer rank. Until then the men’s standards are used.')}</p>}
+    {R.bwDays > 14 && <p className="soc-note"><Icon name="scale" /> {t('Strength boards read each lift against a weigh-in. One older than {0} days is marked as not current.', '14')}</p>}
+    <RankList R={R} numbers />
+    <p className="small dim soc-foot">{t('Scores run from 1 to 1000 against the strength standards for your sex and age: Gold is a typical lifter, Grandmaster the top 5%. Each lift counts its best set, as an estimated one-rep max against your body weight that day.')}</p>
+  </>
+}
+
+/* ---------------------------------------------------------------- friends */
+
+const SHARE_ROWS = () => [
+  { key: 'ranks', icon: 'medal', title: t('Ranks'), sub: t('Your tiers and scores') },
+  { key: 'workouts', icon: 'dumbbell', title: t('Workouts'), sub: t('Your last sessions and the sets in them') },
+  { key: 'bodyweight', icon: 'scale', title: t('Body weight'), sub: t('With ranks: the lifts and body weight behind them') },
+]
+
+function FriendSheet({ id, close, onChanged }) {
+  const { data: f, error, loading, set } = useLoad(() => getFriend(id), [id])
+  const share = (key, value) => setFriendShare(id, { [key]: value })
+    .then(() => { set({ ...f, youShare: { ...f.youShare, [key]: value } }); onChanged?.() })
+    .catch(e => toast(socialError(e)))
+  const remove = () => confirmSheet({
+    title: t('Remove {0}?', f?.name || ''), message: t('You stop seeing each other’s training. You can add each other again with a code.'),
+    confirmText: t('Remove'), danger: true,
+    onConfirm: () => removeFriend(id).then(() => { close(); onChanged?.() }).catch(e => toast(socialError(e))),
+  })
+  if (loading && !f) return <div className="soc soc-sheet"><div className="com-skel" aria-hidden="true"><span /><span /></div></div>
+  if (error) return <div className="soc soc-sheet"><p className="intg-problem" role="alert">{error}</p></div>
+  if (!f) return null
+  return <div className="soc soc-sheet">
+    {f.ranks ? <Hero overall={f.ranks.overall} name={f.name} /> : <h2>{f.name}</h2>}
+    {!f.ranks && <p className="small dim">{t('{0} does not share ranks with you.', f.name)}</p>}
+    {Number.isFinite(f.week) && <p className="small">{t('{0} sessions this week', String(f.week))}</p>}
+    <RankList R={f.ranks} numbers={!!f.theyShare?.bodyweight} />
+    {f.workouts && <Section title={t('Recent workouts')}>
+      {f.workouts.length ? f.workouts.map((w, i) => <Row key={i} icon="dumbbell" iconTint="var(--acc)" title={w.name || t('Workout')}
+        subtitle={[fmtDate(w.d), w.minutes ? t('{0} min', String(w.minutes)) : null, t('{0} sets', String(w.sets)), w.volume ? num(w.volume) + ' ' + f.unit : null, w.prs ? t('PRs: {0}', String(w.prs)) : null].filter(Boolean).join(' · ')}>
+        <span className="soc-ex">{w.entries.slice(0, 6).map((e, j) => <span key={j} className="small dim">{(e.name || exerciseNameFor(exOr(e.id)))}{e.best ? ` ${num(e.best.w)}×${e.best.r}` : ''}</span>)}</span>
+      </Row>) : <Row title={t('No workouts yet. Everyone starts somewhere.')} />}
+    </Section>}
+    <Section title={t('What you share with {0}', f.name)}>
+      {SHARE_ROWS().map(r => <Row key={r.key} icon={r.icon} iconTint="var(--blue)" title={r.title} subtitle={r.sub}>
+        <Switch checked={!!f.youShare?.[r.key]} onChange={v => share(r.key, v)} />
+      </Row>)}
+    </Section>
+    <Button variant="danger" icon="trash" onClick={remove}>{t('Remove friend')}</Button>
+  </div>
+}
+
+function FriendsTab() {
+  const { data, error, loading, reload, set } = useLoad(getSocial, [])
+  const [code, setCode] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [params] = useSearchParams()
+  // A friend's link: #/social?code=FR-… fills the field.
+  useEffect(() => { const c = params.get('code'); if (c) setCode(c) }, [params])
+  const act = (p, msg) => { setBusy(true); return p.then(r => { set(r); if (msg) toast(msg) }).catch(e => toast(socialError(e))).finally(() => setBusy(false)) }
+  const add = e => {
+    e?.preventDefault()
+    if (!code.trim()) return
+    act(requestFriend(code.trim()).then(r => { setCode(''); toast(r.status === 'active' ? t('You are friends now.') : t('Asked. They see it next time they open Friends.')); return r }))
+  }
+  const open = f => useUI.getState().openSheet(close => <FriendSheet id={f.id} close={close} onChanged={reload} />)
+  const copy = () => copyText(data.code).then(ok => toast(ok ? t('Copied') : data.code))
+  const rotate = () => confirmSheet({
+    title: t('Make a new code?'), message: t('Your old code stops working. Friends you have stay.'), confirmText: t('New code'),
+    onConfirm: () => act(newFriendCode()),
+  })
+  if (loading && !data) return <div className="com-skel" aria-hidden="true"><span /><span /></div>
+  if (error && !data) return <p className="intg-problem" role="alert">{error}</p>
+  if (!data) return null
+  return <>
+    <Section title={t('Your friend code')} footer={t('Give it to a friend on this server. They add you with it, then you accept.')}>
+      <div className="soc-code">
+        <code>{data.code}</code>
+        <Button size="sm" variant="tinted" icon="copy" onClick={copy}>{t('Copy')}</Button>
+        <Button size="sm" icon="reset" onClick={rotate} aria-label={t('New code')} />
+      </div>
+    </Section>
+    <Section title={t('Add a friend')}>
+      <form className="soc-add" onSubmit={add}>
+        <TextField value={code} onChange={e => setCode(e.target.value)} placeholder="FR-XXXXX-XXXXX" aria-label={t('Friend code')} autoCapitalize="characters" autoComplete="off" spellCheck={false} />
+        <Button type="submit" variant="primary" disabled={busy || !code.trim()}>{t('Add')}</Button>
+      </form>
+    </Section>
+    {data.incoming.length > 0 && <Section title={t('Asking to be friends')}>
+      {data.incoming.map(r => <Row key={r.id} title={r.name} subtitle={fmtDate(new Date(r.created).toISOString().slice(0, 10))}>
+        <span className="soc-acts">
+          <Button size="sm" variant="primary" disabled={busy} onClick={() => act(acceptFriend(r.id), t('You are friends now.'))}>{t('Accept')}</Button>
+          <Button size="sm" disabled={busy} onClick={() => act(declineFriend(r.id))}>{t('Decline')}</Button>
+        </span>
+      </Row>)}
+    </Section>}
+    {data.outgoing.length > 0 && <Section title={t('Waiting for them')}>
+      {data.outgoing.map(r => <Row key={r.id} title={r.name} subtitle={t('Asked on {0}', fmtDate(new Date(r.created).toISOString().slice(0, 10)))}>
+        <Button size="sm" disabled={busy} onClick={() => act(declineFriend(r.id))}>{t('Take back')}</Button>
+      </Row>)}
+    </Section>}
+    <Section title={t('Friends')}>
+      {data.friends.length ? data.friends.map(f => <Row key={f.id} title={f.name} accessory="chevron" onClick={() => open(f)}
+        subtitle={f.theyShare.ranks ? null : t('{0} does not share ranks with you.', f.name)}><Face name={f.name} /></Row>)
+        : <Row icon="person" iconTint="var(--grey)" title={t('No friends here yet')} subtitle={t('Share your code, or add theirs above.')} />}
+    </Section>
+  </>
+}
+
+/* ---------------------------------------------------------------- board */
+
+function BoardTab() {
+  const { data, error, loading } = useLoad(getLeaderboard, [])
+  const [board, setBoard] = useState('overall')
+  const [kind, key] = board.split(':')
+  if (loading && !data) return <div className="com-skel" aria-hidden="true"><span /><span /></div>
+  if (error) return <p className="intg-problem" role="alert">{error}</p>
+  if (!data) return null
+  const rows = boardRows(data.rows, board)
+  const strength = board !== 'week'
+  const liftOpts = Object.keys(LIFT_EX).map(l => ({ value: 'lift:' + l, label: liftName(l) }))
+  const muscleOpts = BOARD.map(m => ({ value: 'muscle:' + m, label: muscleName(m) }))
+  return <>
+    <div className="soc-boards">
+      <Segmented value={kind === 'lift' || kind === 'muscle' ? kind : board} onChange={v => setBoard(v === 'lift' ? 'lift:squat' : v === 'muscle' ? 'muscle:chest' : v)}
+        options={[{ value: 'overall', label: t('Overall') }, { value: 'lift', label: t('Lift') }, { value: 'muscle', label: t('Muscle') }, { value: 'week', label: t('This week') }]} />
+      {kind === 'lift' && <MenuButton title={t('Lift')} value={board} options={liftOpts} onChange={setBoard} />}
+      {kind === 'muscle' && <MenuButton title={t('Muscle')} value={board} options={muscleOpts} onChange={setBoard} />}
+    </div>
+    <div className="card soc-board" role="list">
+      {rows.map(r => {
+        const tier = strength ? (board === 'overall' ? r.overall?.tier : tierOf(r.value)) : null
+        return <div key={r.id} role="listitem" className={'soc-brow' + (r.me ? ' me' : '')}>
+          <span className="soc-place">{r.place || '–'}</span>
+          <Face name={r.name} />
+          <span className="grow">
+            <span className="soc-bname">{r.me ? t('You') : r.name}</span>
+            {strength && r.value > 0 && <span className="small" style={{ color: tierColor(tier) }}>{tierName(tier)}{!r.fresh ? ' · ' + t('weigh-in not current') : ''}</span>}
+            {!strength && r.value == null && <span className="small dim">{t('Does not share workouts')}</span>}
+          </span>
+          <b className="soc-score">{r.value ?? '–'}</b>
+        </div>
+      })}
+    </div>
+    {rows.length < 2 && <p className="small dim soc-foot">{t('Only you so far. Friends who share their ranks with you show up here.')}</p>}
+    <p className="small dim soc-foot">{t('Strength boards read each lift against a weigh-in. One older than {0} days is marked as not current.', String(data.freshDays))}</p>
+  </>
+}
+
+/* ---------------------------------------------------------------- page */
+
+export default function Social() {
+  const nav = useNavigate()
+  const config = useStore(s => s.config)
+  const user = useStore(s => s.user)
+  const on = socialOn(config, user)
+  const [params, setParams] = useSearchParams()
+  const tab = ['ranks', 'friends', 'board'].includes(params.get('tab')) ? params.get('tab') : params.get('code') ? 'friends' : 'ranks'
+  const setTab = v => setParams(p => { const n = new URLSearchParams(p); n.set('tab', v); return n }, { replace: true })
+
+  if (!on) {
+    return <div className="com soc">
+      <div className="hdr"><div><h1>{t('Friends and ranks')}</h1></div></div>
+      <div className="empty com-empty"><div className="ico"><Icon name="trophy" /></div>
+        <p>{user && !user.guest ? t('Friends are off on this server.') : t('Sharing works once you are connected to a server.')}</p>
+        <Button size="sm" variant="tinted" onClick={() => nav('/settings')}>{t('Settings')}</Button>
+      </div>
+    </div>
+  }
+  return <div className="com soc">
+    <div className="hdr"><div className="grow"><h1>{t('Friends and ranks')}</h1>
+      <div className="sub">{t('Your strength against your body weight, and your friends on this server.')}</div></div></div>
+    <Segmented className="soc-tabs" value={tab} onChange={setTab}
+      options={[{ value: 'ranks', label: t('Ranks'), icon: 'medal' }, { value: 'friends', label: t('Friends'), icon: 'person' }, { value: 'board', label: t('Board'), icon: 'trophy' }]} />
+    {tab === 'ranks' && <RanksTab />}
+    {tab === 'friends' && <FriendsTab />}
+    {tab === 'board' && <BoardTab />}
+  </div>
+}

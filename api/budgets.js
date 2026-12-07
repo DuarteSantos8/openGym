@@ -25,6 +25,9 @@ export const BUDGETS = {
   'library.edit': { max: 60, windowMs: H },
   'library.report': { max: 10, windowMs: H },
   'library.import': { max: 120, windowMs: H },
+  // Friends and ranks (social/routes.js)
+  'social.read': { max: 600, windowMs: H },
+  'social.write': { max: 60, windowMs: H },
 };
 
 /** One window per budget. `take(name, key)` is 0 within budget, else the seconds to wait. */
