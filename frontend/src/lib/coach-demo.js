@@ -19,11 +19,12 @@ import { best1RM } from './onerm.ts'
 import { fmtNum } from './format.ts'
 import { planHash } from './coach.js'
 import { waitingProposal } from '../../../api/coach/core/pending.js'
-import { t } from './i18n.js'
+import { t, getLang } from './i18n.js'
 
 const DELAY = 2200      // long enough to see "the Coach is thinking…", short enough to forgive
 
 let pending = null
+let voice = null
 let job = null
 let timer = null
 let lastError = null    // the last job that ended without a proposal, in the server's shape
@@ -169,7 +170,7 @@ export function demoCohort(S) {
 
 /* ---------------- the API surface the demo stands in for ---------------- */
 
-export const demoStatus = () => ({ job, pending, cap: { used: 0, limit: 0 }, lastError })
+export const demoStatus = () => ({ job, pending, voice, cap: { used: 0, limit: 0 }, lastError })
 
 function start(kind, make) {
   if (job) throw Object.assign(new Error(t('The Coach is already thinking about your training.')), { status: 409 })
@@ -182,7 +183,11 @@ function start(kind, make) {
   // job-ended effect writes the same error line it would for them. `nostate` because the only
   // thing a builder can trip over is the shape of the profile's own data.
   timer = setTimeout(() => {
-    try { pending = make() }
+    try {
+      const out = make()
+      if (kind === 'voice') voice = out
+      else pending = out
+    }
     catch (e) { lastError = { errorClass: 'nostate', detail: String(e && e.message || e) } }
     finally { job = null }
   }, DELAY)
@@ -238,12 +243,15 @@ export const demoAdapt = (S, { today, entry, reason, activeId } = {}) => start('
     changes,
   }
 })
-export const demoVoice = (S, { routineId = null, voiceStyle = null } = {}) => start('voice', () => {
+export const demoVoice = (S, { routineId = null, voiceStyle = null, lang = null } = {}) => start('voice', () => {
   const routines = S?.routines || []
-  const routine = (routineId ? routines.find(r => r.id === routineId) : null) || routines[0]
+  const routine = routineId ? (routines.find(r => r.id === routineId) || null) : (routines[0] || null)
   const style = voiceStyle || S?.cueStyle || 'plain'
+  if (!routine) {
+    return { id: 'demo-voice', outcome: 'failed', errorClass: 'noroutine', at: Date.now() }
+  }
   const exercises = {}
-  for (const e of (routine?.ex || []).slice(0, 20)) {
+  for (const e of (routine.ex || []).slice(0, 20)) {
     if (!e?.id) continue
     exercises[e.id] = {
       cue: t('Drive the weight with purpose and keep your shoulders set.'),
@@ -255,16 +263,12 @@ export const demoVoice = (S, { routineId = null, voiceStyle = null } = {}) => st
     }
   }
   return {
-    id: 'demo-voice-' + Date.now().toString(36),
-    kind: 'voice',
+    id: 'demo-voice',
+    outcome: 'ready',
     createdAt: Date.now(),
-    expiresAt: Date.now() + 864e5,
-    planHash: planHash(S),
-    iteration: 1,
-    prev: waitingProposal(pending),
-    routineId: routine?.id || null,
+    routineId: routine.id,
     voiceStyle: style,
-    lang: 'en',
+    lang: lang || getLang(),
     script: {
       opener: [t('{routine}. Focus on crisp work sets today.')],
       exercises,
@@ -273,7 +277,7 @@ export const demoVoice = (S, { routineId = null, voiceStyle = null } = {}) => st
     }
   }
 })
-export const demoResolve = () => { pending = pending?.kind === 'ask' || pending?.kind === 'adapt' || pending?.kind === 'voice' ? waitingProposal(pending.prev) : null; return { ok: true } }
+export const demoResolve = () => { pending = pending?.kind === 'ask' || pending?.kind === 'adapt' ? waitingProposal(pending.prev) : null; return { ok: true } }
 export const demoDisclosure = () => ({
   provider: 'demo', providerLabel: t('the configured AI provider'),
   categories: ['plan', 'training', 'bodyweight', 'profile', 'prefs'], version: 1

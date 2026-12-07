@@ -6,8 +6,7 @@ import {
 
 const coachApiMock = vi.hoisted(() => ({
   coachStatus: vi.fn(),
-  requestVoiceCoach: vi.fn(),
-  resolvePending: vi.fn(() => Promise.resolve({ ok: true }))
+  requestVoiceCoach: vi.fn()
 }))
 vi.mock('./coach-api.js', () => coachApiMock)
 
@@ -25,7 +24,6 @@ beforeEach(() => {
   _setScriptStore(() => raw, v => { raw = v })
   coachApiMock.coachStatus.mockReset()
   coachApiMock.requestVoiceCoach.mockReset()
-  coachApiMock.resolvePending.mockClear()
 })
 afterEach(() => { _setScriptStore() })
 
@@ -46,9 +44,11 @@ describe('voice-coach-script', () => {
     expect(getCachedVoiceScript(edited, 'calm', 'en', t0)).toBe(null)
   })
 
-  it('fills slots and refuses lines with missing slot values', () => {
+  it('fills slots, preserves braces in slot values, collapses duplicate stops, and refuses missing values', () => {
     expect(fillVoiceLine('{reps}. Stay tight. {left}', { reps: '8', left: '2 sets left.' })).toBe('8. Stay tight. 2 sets left.')
     expect(fillVoiceLine('{reps}. Stay tight. {left}', { reps: '8' })).toBe('')
+    expect(fillVoiceLine('New best on {exercise}.', { exercise: 'Bench {Paused}' })).toBe('New best on Bench {Paused}.')
+    expect(fillVoiceLine('{reps}. {delta}.', { reps: '8', delta: '1 rep more than last time.' })).toBe('8. 1 rep more than last time.')
   })
 
   it('rotates unused variants before reusing', () => {
@@ -59,23 +59,49 @@ describe('voice-coach-script', () => {
     expect(pickCoachLine(bucket, { reps: '8', left: '1 set left.' }, used)).toBe('8. Smooth rhythm. 1 set left.')
   })
 
-  it('refreshVoiceScripts requests, polls, caches and settles pending without clobbering', async () => {
+  it('refreshVoiceScripts requests, tolerates transient poll failures, and caches matching isolated voice results', async () => {
     coachApiMock.coachStatus
-      .mockResolvedValueOnce({ job: null, pending: null })
-      .mockResolvedValueOnce({ job: { id: 'j1', kind: 'voice' }, pending: null })
-      .mockResolvedValueOnce({ job: null, pending: { id: 'j1', kind: 'voice', script } })
+      .mockResolvedValueOnce({ job: null, pending: { id: 'rev1', kind: 'review' }, voice: null, cap: { used: 0, limit: 10 } })
+      .mockResolvedValueOnce({ job: { id: 'j1', kind: 'voice' }, voice: null })
+      .mockResolvedValueOnce(null)
+      .mockResolvedValueOnce(null)
+      .mockResolvedValueOnce({ job: null, voice: { id: 'j1', outcome: 'ready', createdAt: Date.now(), routineId: 'push', voiceStyle: 'calm', lang: 'en', script } })
     coachApiMock.requestVoiceCoach.mockResolvedValueOnce({ job: { id: 'j1', kind: 'voice' } })
 
     const S = { cueLevel: 'every', cueStyle: 'calm', routines: [routine] }
-    const res = await refreshVoiceScripts(S, { routineId: 'push', pollMs: 1, maxPolls: 5 })
+    const res = await refreshVoiceScripts(S, { routineId: 'push', pollMs: 1, maxPolls: 8 })
     expect(res).toMatchObject({ ok: true, routineId: 'push' })
-    expect(coachApiMock.resolvePending).toHaveBeenCalledWith({ id: 'j1', dismissed: false })
     expect(getCachedVoiceScript(routine, 'calm', 'en')?.script).toEqual(script)
   })
 
-  it('skips silent refresh when a pending proposal already exists or request returns null', async () => {
-    coachApiMock.coachStatus.mockResolvedValueOnce({ job: null, pending: { id: 'rev1', kind: 'review' } })
+  it('refuses mismatched routine/style/job voice results and invalid targets', async () => {
+    const emptyRoutine = { id: 'empty', name: 'Empty', ex: [] }
+    expect(await refreshVoiceScripts({ routines: [routine] }, { routineId: 'missing' })).toEqual({ ok: false, error: 'noroutine' })
+    expect(await refreshVoiceScripts({ routines: [emptyRoutine] }, { routineId: 'empty' })).toEqual({ ok: false, error: 'noroutine' })
+    expect(coachApiMock.requestVoiceCoach).not.toHaveBeenCalled()
+
+    coachApiMock.coachStatus
+      .mockResolvedValueOnce({ job: null, pending: null, voice: null, cap: { used: 0, limit: 10 } })
+      .mockResolvedValueOnce({ job: null, voice: { id: 'other-job', outcome: 'ready', createdAt: Date.now(), routineId: 'push', voiceStyle: 'calm', lang: 'en', script } })
+    coachApiMock.requestVoiceCoach.mockResolvedValueOnce({ job: { id: 'j2', kind: 'voice' } })
+
+    const res = await refreshVoiceScripts({ cueStyle: 'calm', routines: [routine] }, { routineId: 'push', pollMs: 1, maxPolls: 3 })
+    expect(res).toEqual({ ok: false, error: 'failed' })
+    expect(getCachedVoiceScript(routine, 'calm', 'en')).toBe(null)
+  })
+
+  it('reserves final daily slot on silent refresh and reuses ready cur0.voice without enqueueing', async () => {
+    coachApiMock.coachStatus.mockResolvedValueOnce({ job: null, pending: null, voice: null, cap: { used: 9, limit: 10 } })
     expect(await refreshVoiceScripts({ routines: [routine] }, { silent: true })).toEqual({ ok: false, skipped: true })
     expect(coachApiMock.requestVoiceCoach).not.toHaveBeenCalled()
+
+    coachApiMock.coachStatus.mockResolvedValueOnce({
+      job: null, pending: null, cap: { used: 0, limit: 10 },
+      voice: { id: 'j0', outcome: 'ready', createdAt: Date.now(), routineId: 'push', voiceStyle: 'calm', lang: 'en', script }
+    })
+    const res = await refreshVoiceScripts({ cueStyle: 'calm', routines: [routine] }, { silent: true })
+    expect(res).toMatchObject({ ok: true, routineId: 'push' })
+    expect(coachApiMock.requestVoiceCoach).not.toHaveBeenCalled()
+    expect(getCachedVoiceScript(routine, 'calm', 'en')?.script).toEqual(script)
   })
 })

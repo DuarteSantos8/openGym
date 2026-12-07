@@ -1923,4 +1923,42 @@ describe('AI Coach cached voice script integration (T9)', () => {
     expect(spoken()[0]).not.toContain('Smooth press pace')
     expect(spoken()).not.toContain('Drive your heels into the floor on every press.')
   })
+
+  test('alternates opener and closer variants across workouts and suppresses Coach short lines on minimal rests', () => {
+    putCachedVoiceScript({
+      routine, voiceStyle: 'calm', lang: 'en',
+      script: {
+        opener: ['{routine}. Variant zero.', '{routine}. Variant one.'],
+        exercises: {
+          [BENCH]: {
+            cue: 'Drive through the floor.',
+            short: ['{reps}. Long Coach recovery talk here. {nextStep}'],
+            hit: ['{reps}. Keep going. {left}']
+          }
+        },
+        record: ['New best on {exercise}.'],
+        closer: ['Closer zero.', 'Closer one.']
+      }
+    })
+    const st = {
+      unit: 'kg', spokenCues: true, cueLevel: 'every', cueStyle: 'calm',
+      week: { 1: ['push'], 3: ['push'], 5: ['push'] },
+      routines: [routine],
+      workouts: [{ id: 'w0', d: '2026-11-09' }],
+      active: { id: 'a1', d: '2026-11-18', start: Date.now() - 3e6, cur: 0, routineIds: ['push'], entries: [{ id: BENCH, rid: 'push', target: cfg, planned: plannedOf(cfg), sets: [set(80, 6), set(80, 8)] }] }
+    }
+    bindCueState(() => st)
+    cues.began()
+    expect(spoken()[0]).toContain('Push. Variant one.')
+
+    speak.mockClear()
+    st.active.entries[0].sets[0] = set(80, 6, true)
+    cues.restStarted(0, 0, 20); beat()
+    expect(spoken()[0]).not.toContain('Long Coach recovery talk here')
+
+    speak.mockClear()
+    const wDone = { ...st.active, end: Date.now(), entries: [{ ...st.active.entries[0], sets: [set(80, 6, true), set(80, 8, true)] }] }
+    cues.finished(st, wDone)
+    expect(spoken()[0]).toMatch(/Closer one\.$/)
+  })
 })

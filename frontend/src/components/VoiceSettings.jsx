@@ -572,7 +572,7 @@ export default function VoiceSettings({ openList }) {
     if (coachBusy) return
     setCoachBusy(true)
     try {
-      const r = await refreshVoiceScripts(S, { routineId: firstRoutine?.id, silent: false })
+      const r = await refreshVoiceScripts(S, { routineId: firstRoutine?.id, silent: false, getState: () => useStore.getState().S })
       setCoachRev(n => n + 1)
       if (r?.ok) toast(t('Coach voice lines ready.'))
       else if (!r?.skipped) toast(t('Couldn’t write Coach voice lines right now.'))

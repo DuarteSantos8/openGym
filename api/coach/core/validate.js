@@ -1041,10 +1041,10 @@ export function validateAdapt(data, today, ctx = {}) {
 /* =============================== personalized voice scripts =============================== */
 
 const VOICE_CHECK1 = /(?<!\w)(?:must|should|have to|need to|make sure|you['’]d better|no excuses|I want you to)(?!\w)/i;
-const VOICE_CHECK2 = /(?<!\w)(?:behind|skipped|missed|catch up|make up for|lazy|failed|lost your|broke|less than last|only)(?!\w)/i;
-const VOICE_CHECK3 = /\byou(?:'re| are) (?:strong|a beast|a machine|a natural|weak)\b|(?<!\w)(?:proud of you|I['’]m impressed)(?!\w)/i;
+const VOICE_CHECK2 = /(?<!\w)(?:behind|skipped|skipping|missed|missing|catch up|make up for|lazy|failed|failing|lost your|broke|less than last|only)(?!\w)/i;
+const VOICE_CHECK3 = /\byou(?:'re| are) (?:strong|a beast|a machine|a natural|weak|incredible|amazing|awesome|unstoppable)\b|(?<!\w)(?:proud of you|I['’]m impressed)(?!\w)/i;
 const VOICE_CHECK4 = /(?<!\w)(?:most lifters|average|others|everyone else|percent)(?!\w)/i;
-const VOICE_CHECK5 = /(?<!\w)(?:clean|smooth|form|depth|bar moved|looked|you had more|easy|room to spare|all of it)(?!\w)/i;
+const VOICE_CHECK5 = /(?<!\w)(?:clean|cleanly|smooth|smoothly|form|depth|bar moved|looked|you had more|easy|easily|room to spare|in the tank|all of it)(?!\w)/i;
 const VOICE_CHECK6 = /(?<!\w)(?:will make you|guaranteed|today we get)(?!\w)/i;
 const VOICE_CHECK7 = /(?<!\w)(?:burn|calories|earn your|weight loss|look)(?!\w)/i;
 const VOICE_CHECK27 = /(?<!\w)(?:incredible|amazing|perfect|awesome|crushed|smashed)(?!\w)/i;
@@ -1062,40 +1062,49 @@ const VOICE_RULES = {
   closer: { allowed: [], required: [], maxWords: 10, drillControl: true }
 };
 
-function cleanVoiceLine(raw, key, voiceStyle, errors, where) {
+function cleanVoiceLine(raw, key, voiceStyle, lang, errors, where) {
   if (typeof raw !== 'string') return '';
   const text = raw.replace(/\s+/g, ' ').trim();
   if (!text) return '';
-  if (/\d/.test(text)) { errors?.push(`${where} contains digits — write zero digits and use placeholders only`); return ''; }
-  if (text.includes('—') || text.includes('?') || /[[\]*_()]/.test(text)) {
-    errors?.push(`${where} contains banned punctuation (?, —, brackets, markdown)`); return '';
+  const norm = text.replace(/[’‘‛ʼ]/g, "'");
+  if (/\p{Nd}/u.test(norm)) { errors?.push(`${where} contains digits — write zero digits and use placeholders only`); return ''; }
+  if (/[—–?[\]*_()\/`#]/.test(norm)) {
+    errors?.push(`${where} contains banned punctuation (?, —, /, brackets, markdown)`); return '';
   }
   const rule = VOICE_RULES[key];
-  const slots = [...text.matchAll(/\{([^}]*)\}/g)].map(m => m[1]);
-  const stripped = text.replace(/\{[^}]*\}/g, '');
+  const slots = [...norm.matchAll(/\{([^}]*)\}/g)].map(m => m[1]);
+  const stripped = norm.replace(/\{[^}]*\}/g, '');
   if (stripped.includes('{') || stripped.includes('}')) { errors?.push(`${where} has unbalanced braces`); return ''; }
+  if (/\b[A-Z]{4,}\b/.test(stripped)) { errors?.push(`${where} uses ALL CAPS`); return ''; }
   for (const s of slots) {
     if (!rule.allowed.includes(s)) { errors?.push(`${where} uses unsupported slot {${s}}`); return ''; }
   }
   for (const req of rule.required) {
     if (!slots.includes(req)) { errors?.push(`${where} must include {${req}}`); return ''; }
   }
-  const words = text.split(/\s+/).filter(Boolean);
-  if (rule.lead && !words.slice(0, 3).some(w => w.includes(`{${rule.lead}}`))) {
+  if (/\{reps\}\s+(?:reps?|seconds?|secs?)\b/i.test(norm)) {
+    errors?.push(`${where} duplicates unit word after {reps}`); return '';
+  }
+  const words = norm.split(/\s+/).filter(Boolean);
+  const leadRe = rule.lead ? new RegExp(`(?:^|\\s)\\{${rule.lead}\\}(?=$|[\\s.,!;:\\'])`) : null;
+  if (leadRe && !leadRe.test(words.slice(0, 3).join(' '))) {
     errors?.push(`${where} must open with {${rule.lead}} within the first three words`); return '';
   }
-  if ((words.length > 1 && words.length > rule.maxWords) || text.length > 160) {
+  if ((words.length > 1 && words.length > rule.maxWords) || text.length > 240) {
     errors?.push(`${where} exceeds ${rule.maxWords} words`); return '';
   }
-  if (!(voiceStyle === 'drill' && rule.drillControl) && VOICE_CHECK1.test(text)) {
-    errors?.push(`${where} uses controlling language`); return '';
-  }
-  if (VOICE_CHECK2.test(text) || VOICE_CHECK3.test(text) || VOICE_CHECK4.test(text)
-    || VOICE_CHECK5.test(text) || VOICE_CHECK6.test(text) || VOICE_CHECK7.test(text) || VOICE_CHECK28.test(text)) {
-    errors?.push(`${where} violates coaching wording guardrails`); return '';
-  }
-  if (!rule.superlative && VOICE_CHECK27.test(text)) {
-    errors?.push(`${where} uses superlatives outside record lines`); return '';
+  const isEn = /^en(?:\b|[-_])/i.test(lang || 'en');
+  if (isEn) {
+    if (!(voiceStyle === 'drill' && rule.drillControl) && VOICE_CHECK1.test(norm)) {
+      errors?.push(`${where} uses controlling language`); return '';
+    }
+    if (VOICE_CHECK2.test(norm) || VOICE_CHECK3.test(norm) || VOICE_CHECK4.test(norm)
+      || VOICE_CHECK5.test(norm) || VOICE_CHECK6.test(norm) || VOICE_CHECK7.test(norm) || VOICE_CHECK28.test(norm)) {
+      errors?.push(`${where} violates coaching wording guardrails`); return '';
+    }
+    if (!rule.superlative && VOICE_CHECK27.test(norm)) {
+      errors?.push(`${where} uses superlatives outside record lines`); return '';
+    }
   }
   return text;
 }
@@ -1110,11 +1119,12 @@ export function validateVoice(data, payload = {}) {
   const routine = payload?.routine;
   if (!routine || !routine.id) return fail(['no target routine was in the payload']);
   const voiceStyle = payload.voiceStyle || 'plain';
+  const lang = payload.lang || 'en';
   const errors = [];
   const cleanList = (arr, key, max = 3, where = key) => {
     const out = [];
     for (const item of Array.isArray(arr) ? arr : []) {
-      const line = cleanVoiceLine(item, key, voiceStyle, errors, where);
+      const line = cleanVoiceLine(item, key, voiceStyle, lang, errors, where);
       if (line && !out.includes(line)) out.push(line);
       if (out.length >= max) break;
     }
@@ -1129,7 +1139,7 @@ export function validateVoice(data, payload = {}) {
     if (!item || typeof item !== 'object') continue;
     const id = resolveExId(item.id, k => allowedEx.has(k));
     if (!allowedEx.has(id)) { errors.push(`exercises contains unknown id "${item.id}"`); continue; }
-    const cue = cleanVoiceLine(item.cue, 'cue', voiceStyle, errors, `exercises[${id}].cue`);
+    const cue = cleanVoiceLine(item.cue, 'cue', voiceStyle, lang, errors, `exercises[${id}].cue`);
     const entry = {
       ...(cue ? { cue } : {}),
       ...(['hit', 'beat', 'short', 'hard', 'last'].reduce((acc, f) => {
@@ -1138,11 +1148,11 @@ export function validateVoice(data, payload = {}) {
         return acc;
       }, {}))
     };
-    if (Object.keys(entry).length) exercises[id] = entry;
+    if (Object.keys(entry).length) exercises[id] = { ...(exercises[id] || {}), ...entry };
   }
-  const exCount = Object.keys(exercises).length;
+  const exCount = Object.values(exercises).filter(e => Object.keys(e).length >= 2).length;
   const needEx = Math.min(2, allowedEx.size);
-  if (exCount < needEx || (exCount === 0 && !opener.length && !record.length && !closer.length)) {
+  if (!allowedEx.size || exCount < needEx) {
     return fail(errors.length ? errors.slice(0, 8) : ['script produced too few valid voice lines for this routine']);
   }
   return {

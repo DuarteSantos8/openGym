@@ -168,6 +168,7 @@ export function coachRoutes({ json, readBody, readSession, requireAdmin }) {
       try {
         const job = jobs.enqueue(user.id, {
           kind: 'voice',
+          trigger: body.silent ? 'scheduled' : 'manual',
           lang: body.lang,
           routineId: typeof body.routineId === 'string' ? body.routineId.slice(0, 64) : null,
           voiceStyle: typeof body.voiceStyle === 'string' ? body.voiceStyle.slice(0, 16) : null

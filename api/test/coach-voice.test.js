@@ -94,14 +94,14 @@ test('validateVoice enforces zero digits, allowed slots, lead {reps} and psychol
       {
         id: '43',
         cue: 'Push the floor apart.',
-        hit: ['{reps}. Smoothly done. {left}', '{reps}. Steady cadence. {left}'],
+        hit: ['{reps}. Smoothly done. {left}', '{reps}. Steady cadence. {left}', '{reps}. Firm lock. {left}'],
         beat: ['{reps}. {delta}'],
-        short: ['{reps}. Reset well. {nextStep}'],
+        short: ['{reps}. Reset well. {nextStep}', '{reps}. You\u2019re weak today. {nextStep}'],
         hard: ['{reps}. Solid push. {nextStep}'],
         last: ['{reps}. Last press next.']
       }
     ],
-    record: ['New milestone on {exercise}. Incredible focus.', 'PR? {exercise}.'],
+    record: ['New milestone on {exercise}. Incredible focus.', 'PR? {exercise}.', 'You\u2019re incredible on {exercise}.', 'GREAT WORK on {exercise}.'],
     closer: ['Solid work today. Rest well.', 'What a workout?']
   };
   const r = validateVoice(candidate, payload);
@@ -109,9 +109,31 @@ test('validateVoice enforces zero digits, allowed slots, lead {reps} and psychol
   assert.deepEqual(r.proposal.script.opener, ['{routine}. Quiet focus on every rep.']);
   assert.deepEqual(r.proposal.script.exercises['0025'].hit, ['{reps}. Steady pace. {left}']);
   assert.deepEqual(r.proposal.script.exercises['0025'].short, ['{reps}. Calm breath. {nextStep}']);
-  assert.deepEqual(r.proposal.script.exercises['0043'].hit, ['{reps}. Smoothly done. {left}', '{reps}. Steady cadence. {left}']);
+  assert.deepEqual(r.proposal.script.exercises['0043'].hit, ['{reps}. Steady cadence. {left}', '{reps}. Firm lock. {left}']);
+  assert.deepEqual(r.proposal.script.exercises['0043'].short, ['{reps}. Reset well. {nextStep}']);
   assert.deepEqual(r.proposal.script.record, ['New milestone on {exercise}. Incredible focus.']);
   assert.deepEqual(r.proposal.script.closer, ['Solid work today. Rest well.']);
+});
+
+test('validateVoice enforces Unicode digits, unit dedupe, glued slots and non-English freedom', () => {
+  const plPayload = build(S, { handle: 'opaque_handle_01', kind: 'voice', routineId: 'push', voiceStyle: 'calm', lang: 'pl' });
+  const rPl = validateVoice({
+    coach_contract: 1,
+    exercises: [
+      {
+        id: '0025',
+        cue: 'Pchaj podłogę nogami.',
+        hit: ['{reps}. Spokojnie we własnym tempie. {left}', '{reps} reps done. {left}', 'Nice{reps}. {left}', '{reps}. Pr\u0668ba. {left}']
+      },
+      {
+        id: '0043',
+        cue: 'Stabilna góra.',
+        hit: ['{reps}. Równe tempo. {left}']
+      }
+    ]
+  }, plPayload);
+  assert.equal(rPl.ok, true, (rPl.errors || []).join('; '));
+  assert.deepEqual(rPl.proposal.script.exercises['0025'].hit, ['{reps}. Spokojnie we własnym tempie. {left}']);
 });
 
 test('validateVoice triggers repair round when unusable and succeeds on valid repair', async () => {
@@ -147,16 +169,37 @@ test('validateVoice triggers repair round when unusable and succeeds on valid re
   const badDrill = validateVoice({
     coach_contract: 1,
     exercises: [
-      { id: '0025', short: ['{reps}. You must push harder. {nextStep}'], hit: ['{reps}. Stay sharp. {left}'] },
-      { id: '0043', cue: 'Drive the bar up.' }
+      { id: '0025', cue: 'Press strong.', short: ['{reps}. You must push harder. {nextStep}'], hit: ['{reps}. Stay sharp. {left}'] },
+      { id: '0043', cue: 'Drive the bar up.', hit: ['{reps}. Steady speed. {left}'] }
     ]
   }, payload);
   assert.equal(badDrill.ok, true);
   assert.equal(badDrill.proposal.script.exercises['0025'].short, undefined);
 });
 
-test('waitingProposal preserves an earlier review proposal underneath a pending voice job', () => {
+test('buildVoicePayload refuses missing/empty routine and handles unilateral s.sides sets', () => {
+  const missing = build(S, { handle: 'opaque_handle_01', kind: 'voice', routineId: 'missing' });
+  assert.equal(missing.routine, null);
+
+  const emptyRoutine = build({ ...S, routines: [{ id: 'empty', name: 'Empty', ex: [] }] }, { handle: 'opaque_handle_01', kind: 'voice', routineId: 'empty' });
+  assert.equal(emptyRoutine.routine, null);
+
+  const sidedState = {
+    ...S,
+    workouts: [
+      { id: 'w1', d: '2026-11-10', entries: [{ id: '0025', rid: 'push', target: { sets: 3, reps: 8 }, sets: [{ sides: { L: { w: 20, r: 8, done: true }, R: { w: 20, r: 6, done: true } } }] }] },
+      { id: 'w2', d: '2026-11-17', entries: [{ id: '0025', rid: 'push', target: { sets: 3, reps: 8 }, sets: [{ sides: { L: { w: 20, r: 7, done: true }, R: { w: 20, r: 7, done: true } } }] }] }
+    ]
+  };
+  const sided = build(sidedState, { handle: 'opaque_handle_01', kind: 'voice', routineId: 'push' });
+  const ex0 = sided.routine.exercises.find(e => e.id === '0025');
+  assert.equal(ex0.status, 'stall');
+  assert.equal(ex0.sessionsAtWeight, 2);
+});
+
+test('waitingProposal unwraps ask/adapt to prior review while ignoring unrelated voice jobs', () => {
   const rev = { id: 'r1', kind: 'review', expiresAt: Date.now() + 60000 };
-  const v = { id: 'v1', kind: 'voice', expiresAt: Date.now() + 60000, prev: rev };
-  assert.deepEqual(waitingProposal(v), rev);
+  const ask = { id: 'a1', kind: 'ask', expiresAt: Date.now() + 60000, prev: rev };
+  assert.deepEqual(waitingProposal(ask), rev);
+  assert.deepEqual(waitingProposal(rev), rev);
 });

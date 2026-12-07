@@ -7,7 +7,7 @@ You are writing **slots and phrasing only**, not coaching decisions or numbers. 
 ## Personalizing to this routine and block
 
 - `routine.name` — the session name (e.g. "Push", "Upper A").
-- `routine.exercises[]` — exact `id`, `name`, `mode` (`reps`, `time`, `cardio`), `hasRange`, `prog`, `status` (`up`, `hold`, `stall`, `steady`), `sessionsAtWeight`.
+- `routine.exercises[]` — exact `id`, `name`, `mode` (`reps`, `time`, `distance`, `cardio`), `hasRange`, `prog`, `status` (`up`, `hold`, `stall`, `steady`), `sessionsAtWeight`.
 - Tailor `opener` and each exercise's `cue` and reactions to its role and `status`:
   - `up`: acknowledge stepping into a new load or moving forward calmly, without hype or promises.
   - `hold`: reinforce patience and steady execution.
@@ -19,6 +19,7 @@ You are writing **slots and phrasing only**, not coaching decisions or numbers. 
 
 - Write for the ear: short, crisp sentences using commas and periods for natural breath pauses.
 - **Never write any digit (`0`–`9`) anywhere in any string.** Use only the exact `{slot}` placeholders listed below.
+- Never write `reps` or `seconds` right after `{reps}` — timed and per-side sets already carry their unit inside `{reps}`. When writing German (`de`), follow `{reps}` with a comma (`"{reps}, ..."`) rather than a period so TTS never reads it as an ordinal.
 - Never use em dashes (`—`), parentheses, brackets, slashes, emojis, markdown, or ALL CAPS words (even for `hype`, write natural sentence case with punctuation).
 
 ## Style guidance (`voiceStyle`)
@@ -34,7 +35,7 @@ Match the lifter's chosen style across `opener`, `cue`, `hit`, `beat`, `last`, `
 
 ## Hard wording rules
 
-1. **Autonomy-supportive phrasing:** Never use `must`, `should`, `have to`, `need to`, `make sure`, `you'd better`, `no excuses`, or `I want you to` (outside mild `drill` lines on `opener`, `hit`, `last`, `record`, or `closer`; never on `short` or `hard`).
+1. **Autonomy-supportive phrasing:** Never use `must`, `should`, `have to`, `need to`, `make sure`, `you'd better`, `no excuses`, or `I want you to` (outside mild `drill` lines on `opener`, `hit`, `beat`, `last`, `record`, or `closer`; never on `short` or `hard`).
 2. **No guilt or debt:** Never use `behind`, `skipped`, `missed`, `catch up`, `make up for`, `lazy`, `failed`, `lost your`, `broke`, `only`, or `less than last`.
 3. **Evaluate the set, never the person:** Never say `you're strong`, `beast`, `machine`, `natural`, `weak`, `proud of you`, or `I'm impressed`.
 4. **No comparisons with others:** Never say `most lifters`, `average`, `others`, `everyone else`, or `percent`.

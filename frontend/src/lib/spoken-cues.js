@@ -567,7 +567,7 @@ function debriefText(S, forIdx, forSet, next, marks, long, { drop = 0, minimal =
     beatText = beatLine(S, entry, o.beat)
     marks.push(() => tsaid.weight.add(forIdx))
   }
-  const exScript = drop < 5 ? activeCoachScript(S)?.script?.exercises?.[entry.id] : null
+  const exScript = !minimal && drop < 3 ? activeCoachScript(S)?.script?.exercises?.[entry.id] : null
   const usedCopy = new Set(tsaid.coachUsed)
   let coachText = ''
   if (o.outcome === 'short') {
@@ -629,6 +629,8 @@ const daysSinceLast = (S, w) => {
 }
 
 const markBriefed = (S, idx, brief) => { const l = lastTimeLine(S, S.active.entries[idx]); if (l && brief.includes(l)) briefed.add(idx) }
+
+const rotateCoach = (arr, n) => (Array.isArray(arr) && arr.length > 1 && n % arr.length ? [...arr.slice(n % arr.length), ...arr.slice(0, n % arr.length)] : arr)
 
 export const cues = {
   /** A rest began after set `forSet` of entry `forIdx`: the next set, then what to say about the
@@ -791,7 +793,8 @@ export const cues = {
         const cr = trainer ? activeCoachRoutine(S) : null
         const cached = trainer ? activeCoachScript(S) : null
         let rawFacts = factsFor(S, 'start', { now: Date.now() })
-        const coachOpener = cached?.script?.opener?.length ? pickCoachLine(cached.script.opener, { routine: cr?.name || '' }, tsaid.coachUsed) : ''
+        const nW = S.workouts?.length || 0
+        const coachOpener = cached?.script?.opener?.length ? pickCoachLine(rotateCoach(cached.script.opener, nW), { routine: cr?.name?.trim() || t('Workout') }, tsaid.coachUsed) : ''
         const extra = trainer ? (coachOpener || dayJobLine(S)) : ''
         if (trainer) rawFacts = rawFacts.map(f => (f.kind === 'planToday' ? { ...f, vals: { ...f.vals, trainer: true } } : f))
         if (trainer && extra) rawFacts = rawFacts.filter(f => f.kind !== 'trend4w')
@@ -799,7 +802,7 @@ export const cues = {
         const text = startText(S, facts, { extra, trainer })
         if (text) { say(S, text); writeSaid(noteSaid(said, usedFacts(S, facts, text), at)) }
         if (cr && coachVoiceOn(S) && (!cached || cached.stale) && S?.coach?.consent?.agreedAt) {
-          Promise.resolve().then(() => refreshVoiceScripts(S, { routineId: cr.id, silent: true })).catch(() => {})
+          Promise.resolve().then(() => refreshVoiceScripts(S, { routineId: cr.id, silent: true, getState: () => readStore?.() })).catch(() => {})
         }
       } catch { /* the first set is still said below */ }
     }
@@ -862,7 +865,7 @@ export const cues = {
       if (trainer && daysSinceLast(S, w) >= 14) all = all.filter(f => f.kind !== 'streak')
       if (trainer) all = oneCounter(all, said, { at: sameAt })
       const facts = rankFacts(all, said, { max: 3, at: sameAt })
-      const coachCloser = coachCached?.script?.closer?.length ? pickCoachLine(coachCached.script.closer, {}, coachUsed) : ''
+      const coachCloser = coachCached?.script?.closer?.length ? pickCoachLine(rotateCoach(coachCached.script.closer, S.workouts?.length || 0), {}, coachUsed) : ''
       const closer = trainer ? (coachCloser || (cueStyleOf(S) === 'plain' ? pickCloser(said, sameAt) : CLOSERS[cueStyleOf(S)])) : null
       const story = trainer ? finishStory(S, w) : ''
       const text = finishText(S, facts, min, closer, { story })

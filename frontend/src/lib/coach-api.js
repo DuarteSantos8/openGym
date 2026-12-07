@@ -174,10 +174,10 @@ const _requestVoiceCoach = async ({ routineId = null, voiceStyle = null, silent 
   const st = S()
   const lang = getLang()
   return DEMO
-    ? (await demo()).demoVoice(st, { routineId, voiceStyle })
+    ? (await demo()).demoVoice(st, { routineId, voiceStyle, lang })
     : LOCAL()
       ? (await local()).localVoice(st, { routineId, voiceStyle, silent })
-      : api('/api/coach/voice', { method: 'POST', body: JSON.stringify({ routineId, voiceStyle, lang }) })
+      : api('/api/coach/voice', { method: 'POST', body: JSON.stringify({ routineId, voiceStyle, lang, silent: !!silent }) })
 }
 
 /** Generate personalized Trainer Mode voice lines for one routine (`voice` job). */

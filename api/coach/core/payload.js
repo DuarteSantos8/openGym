@@ -639,16 +639,21 @@ function buildVoicePayload(S, opts, custom) {
   } : null;
   const routines = list(S?.routines).filter(r => r && typeof r === 'object');
   const targetId = opts.routineId ? ident(opts.routineId) : null;
-  const routine = (targetId ? routines.find(r => ident(r.id) === targetId) : null) || routines[0] || null;
+  const routine = targetId ? (routines.find(r => ident(r.id) === targetId) || null) : (routines[0] || null);
   const recentWorkouts = list(S?.workouts).filter(w => w && w.d).slice(-12);
+  const setWeightOf = s => Number(s.w) > 0 ? Number(s.w) : Math.max(Number(s.sides?.L?.w) || 0, Number(s.sides?.R?.w) || 0);
   const workWeightOf = en => {
-    const first = list(en?.sets).find(s => s && !isWarmupSet(s) && Number(s.w) > 0);
-    return first ? Number(first.w) : 0;
+    const first = list(en?.sets).find(s => s && !isWarmupSet(s) && setWeightOf(s) > 0);
+    return first ? setWeightOf(first) : 0;
   };
   const entryShort = en => list(en?.sets).some(s => {
-    if (!s || isWarmupSet(s) || !s.done) return false;
+    if (!s || isWarmupSet(s)) return false;
     const min = Number(en.target?.repsMin) > 0 ? Number(en.target.repsMin) : Number(en.target?.reps) || 0;
-    return min > 0 && Number(s.r) < min;
+    if (!(min > 0)) return false;
+    if (s.sides && typeof s.sides === 'object') {
+      return Boolean(s.sides.L?.done && s.sides.R?.done && Math.min(Number(s.sides.L.r) || 0, Number(s.sides.R.r) || 0) < min);
+    }
+    return Boolean(s.done && Number(s.r) < min);
   });
   const exercises = list(routine?.ex).slice(0, 20).map(e => {
     const id = ident(e?.id);
@@ -693,7 +698,7 @@ function buildVoicePayload(S, opts, custom) {
     lang: langTag(opts.lang) || word(S?.lang, 16) || 'en',
     voiceStyle: VOICE_STYLES.includes(opts.voiceStyle) ? opts.voiceStyle : VOICE_STYLES.includes(S?.cueStyle) ? S.cueStyle : 'plain',
     profile,
-    routine: routine ? { id: ident(routine.id), name: word(routine.name, NAME_MAX) || 'Workout', exercises } : null
+    routine: routine && exercises.length ? { id: ident(routine.id), name: word(routine.name, NAME_MAX) || 'Workout', exercises } : null
   };
 }
 // Why someone asks the Coach about an exercise in the middle of a workout (the `adapt` job).

@@ -50,7 +50,7 @@ const HISTORY_MAX = 20;
 
 const safe = uid => String(uid).replace(/[^a-zA-Z0-9_-]/g, '');
 const userFile = uid => path.join(COACH_DIR, safe(uid) + '.json');
-const EMPTY = { daily: null, current: null, pending: null, history: [] };
+const EMPTY = { daily: null, current: null, pending: null, voice: null, history: [] };
 
 export function readUser(uid) {
   try { return { ...EMPTY, ...JSON.parse(fs.readFileSync(userFile(uid), 'utf8')) }; }
@@ -154,6 +154,7 @@ export function status(uid) {
   return {
     job: rec.current ? { id: rec.current.id, kind: rec.current.kind, state: rec.current.state, startedAt: rec.current.startedAt } : null,
     pending: rec.pending || null,
+    voice: rec.voice || null,
     cap: capState(uid),
     // How the most recent job ended, so the chat can say "nothing to change" or "that failed"
     // in the Coach's own bubble rather than leaving a job that silently stopped appearing.
@@ -161,7 +162,7 @@ export function status(uid) {
   };
 }
 function lastOutcome(rec) {
-  const h = (rec.history || []).at(-1);
+  const h = (rec.history || []).filter(x => x.kind !== 'voice').at(-1);
   return h ? { id: h.id, kind: h.kind, outcome: h.outcome, errorClass: h.errorClass || null, at: h.at, ...(h.message ? { message: h.message } : {}), ...(h.trigger === 'scheduled' ? { trigger: 'scheduled' } : {}), ...(h.reading ? { reading: h.reading } : {}) } : null;
 }
 function archive(uid, rec, outcome) {
@@ -328,13 +329,19 @@ function finish(job, result) {
     // the admin card renders, and which carries counts and outcomes only (FR-12/42).
     ...(result.reading ? { reading: String(result.reading).slice(0, 4000) } : {})
   }].slice(-HISTORY_MAX);
+  const nextVoice = result.voice !== undefined
+    ? result.voice
+    : (job.kind === 'voice' && result.outcome === 'failed'
+      ? { id: job.id, outcome: 'failed', errorClass: result.errorClass || 'internal', at: Date.now() }
+      : rec.voice);
   writeUser(job.uid, {
     ...rec,
     current: null,
     pending: result.pending !== undefined ? result.pending : rec.pending,
+    voice: nextVoice,
     history
   });
-  if (result.outcome === 'ready' && onProposal) {
+  if (result.outcome === 'ready' && result.pending && onProposal) {
     try { onProposal(job.uid, result.pending, job); } catch (e) { console.error('coach notify failed', e); }
   }
 }
@@ -429,6 +436,9 @@ async function execute(job) {
     if (attempt.nochange) {
       return finish(job, { outcome: 'nochange', pending: null, detail: null, reading: attempt.reading });
     }
+    if (job.kind === 'voice') {
+      return finish(job, { outcome: 'ready', voice: { id: job.id, outcome: 'ready', createdAt: Date.now(), ...attempt.result } });
+    }
     // A question whose answer is a plan or a change-set (core/ask-actions.js) waits as that kind.
     const kind = attempt.kind || job.kind;
     const pending = {
@@ -443,7 +453,7 @@ async function execute(job) {
       ...(job.trigger === 'scheduled' ? { trigger: 'scheduled' } : {}),
       // A debrief names the session it read, so the card can show it after the fact.
       ...(job.kind === 'debrief' ? { workout: payloadLib.workoutMeta(S, job.workoutId) } : {}),
-      ...(kind === 'ask' || kind === 'adapt' || kind === 'voice' ? { prev: waitingProposal(readUser(job.uid).pending) } : {}),
+      ...(kind === 'ask' || kind === 'adapt' ? { prev: waitingProposal(readUser(job.uid).pending) } : {}),
       ...(kind !== job.kind ? { from: job.kind } : {}),
       ...(job.kind === 'adapt' ? { activeId: job.activeId, focus: payload.focus } : {}),
       ...attempt.result
@@ -468,7 +478,7 @@ export function resolvePending(uid, { id = null, accepted = [], rejected = [], d
     accepted: accepted.length, rejected: rejected.length, at: Date.now()
   }].slice(-HISTORY_MAX);
   // A read answer gives back the proposal it was asked beside (core/pending.js).
-  const back = rec.pending.kind === 'ask' || rec.pending.kind === 'adapt' || rec.pending.kind === 'voice' ? waitingProposal(rec.pending.prev) : null;
+  const back = rec.pending.kind === 'ask' || rec.pending.kind === 'adapt' ? waitingProposal(rec.pending.prev) : null;
   writeUser(uid, { ...rec, pending: back, history });
   return { ok: true };
 }

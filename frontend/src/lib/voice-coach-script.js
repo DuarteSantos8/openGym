@@ -77,12 +77,18 @@ export function putCachedVoiceScript({ routine, voiceStyle = 'plain', lang = 'en
   return entry
 }
 
-/** Replace `{slot}` tokens; returns '' if any slot remains unfilled or result is blank. */
+/** Replace `{slot}` tokens; returns '' if any slot remains unfilled, braces are stray, or result is blank. */
 export function fillVoiceLine(template, slots = {}) {
   if (typeof template !== 'string' || !template.trim()) return ''
-  const filled = template.replace(/\{([a-zA-Z0-9_]+)\}/g, (m, k) => (slots[k] != null && slots[k] !== '' ? String(slots[k]) : m))
-  if (/\{[^}]*\}/.test(filled)) return ''
-  return filled.replace(/\s+/g, ' ').trim()
+  if (/[{}]/.test(template.replace(/\{[a-zA-Z0-9_]+\}/g, ''))) return ''
+  let missing = false
+  const filled = template.replace(/\{([a-zA-Z0-9_]+)\}/g, (_, k) => {
+    const val = slots[k] != null ? String(slots[k]).trim() : ''
+    if (!val) { missing = true; return '' }
+    return val
+  })
+  if (missing) return ''
+  return filled.replace(/([.!?])\s*[.,;]+/g, '$1').replace(/\s+/g, ' ').trim()
 }
 
 /** Pick an unused template variant from `bucket` (preferring unseen in `usedSet`), fill slots, and record use. */
@@ -106,12 +112,13 @@ const wait = ms => new Promise(r => setTimeout(r, ms))
  * Request, poll, cache and settle one personalized routine script through the Coach pipeline.
  * Safe in the background (`silent: true`): skips without prompting if unconsented or another job/proposal is active.
  */
-export async function refreshVoiceScripts(S, { routineId = null, silent = false, pollMs = 1500, maxPolls = 45 } = {}) {
+export async function refreshVoiceScripts(S, { routineId = null, silent = false, pollMs = 1500, maxPolls = 120, getState = null } = {}) {
   const routines = S?.routines || []
   const activeRids = S?.active?.routineIds?.length ? S.active.routineIds : S?.active?.routineId ? [S.active.routineId] : []
-  const targetId = routineId || (activeRids.length === 1 ? activeRids[0] : null)
-  const routine = (targetId ? routines.find(r => r?.id === targetId) : null) || routines[0]
-  if (!routine?.id) return { ok: false, error: 'noroutine' }
+  const routine = routineId
+    ? (routines.find(r => r?.id === routineId) || null)
+    : ((activeRids.length === 1 ? routines.find(r => r?.id === activeRids[0]) : null) || routines[0] || null)
+  if (!routine?.id || !(routine.ex || []).length) return { ok: false, error: 'noroutine' }
   const style = cueStyleOf(S)
   if (style === 'own') return { ok: false, skipped: true }
   const lang = getLang()
@@ -119,25 +126,48 @@ export async function refreshVoiceScripts(S, { routineId = null, silent = false,
   if (silent && failAt.has(key) && Date.now() - failAt.get(key) < RETRY_MS) return { ok: false, skipped: true }
   if (inFlight.has(key)) return inFlight.get(key)
 
+  const matchesTarget = v => Boolean(v && v.outcome === 'ready' && v.script && v.routineId === routine.id && v.voiceStyle === style && v.lang === lang)
+  const latestRoutine = () => {
+    const liveList = getState?.()?.routines
+    return (Array.isArray(liveList) ? liveList.find(r => r?.id === routine.id) : null) || routine
+  }
+
   const run = (async () => {
     try {
-      const { coachStatus, requestVoiceCoach, resolvePending } = await import('./coach-api.js')
+      const { coachStatus, requestVoiceCoach } = await import('./coach-api.js')
       const cur0 = await coachStatus().catch(() => null)
-      if (!cur0 || cur0.job || (silent && cur0.pending)) return { ok: false, skipped: true }
+      if (!cur0 || cur0.job) return { ok: false, skipped: true }
+      const reserve = cur0.cap?.limit > 1 ? 1 : 0
+      if (silent && cur0.cap?.limit > 0 && cur0.cap.used >= cur0.cap.limit - reserve) return { ok: false, skipped: true }
+      if (silent && matchesTarget(cur0.voice)) {
+        const target = latestRoutine()
+        const cached = getCachedVoiceScript(target, style, lang)
+        if (!cached || (cur0.voice.createdAt || 0) > cached.updatedAt) {
+          putCachedVoiceScript({ routine: target, voiceStyle: style, lang, script: cur0.voice.script })
+          return { ok: true, routineId: routine.id, script: cur0.voice.script }
+        }
+      }
       const queued = await requestVoiceCoach({ routineId: routine.id, voiceStyle: style, silent })
       if (!queued?.job?.id) return { ok: false, skipped: true }
       let cur = await coachStatus().catch(() => null)
-      for (let i = 0; i < maxPolls && cur?.job?.id === queued.job.id; i++) {
+      let errs = 0
+      for (let i = 0; i < maxPolls; i++) {
+        if (cur && cur.job?.id !== queued.job.id) break
         await wait(pollMs)
-        cur = await coachStatus().catch(() => null)
+        const next = await coachStatus().catch(() => null)
+        if (!next) {
+          if (++errs >= 3) break
+          continue
+        }
+        errs = 0
+        cur = next
       }
-      if (cur?.pending?.kind === 'voice' && cur.pending.script) {
-        putCachedVoiceScript({ routine, voiceStyle: style, lang, script: cur.pending.script })
-        await resolvePending({ id: cur.pending.id, dismissed: false }).catch(() => {})
-        return { ok: true, routineId: routine.id, script: cur.pending.script }
+      if (cur?.voice?.id === queued.job.id && matchesTarget(cur.voice)) {
+        putCachedVoiceScript({ routine: latestRoutine(), voiceStyle: style, lang, script: cur.voice.script })
+        return { ok: true, routineId: routine.id, script: cur.voice.script }
       }
       if (silent) failAt.set(key, Date.now())
-      return { ok: false, error: cur?.last?.errorClass || 'failed' }
+      return { ok: false, error: cur?.voice?.errorClass || 'failed' }
     } catch (e) {
       if (silent) failAt.set(key, Date.now())
       return { ok: false, error: e?.code || 'failed' }
