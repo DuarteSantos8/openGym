@@ -159,6 +159,7 @@ fs.mkdirSync(DATA, { recursive: true });
  * fail closed. */
 const lock = f => { try { fs.chmodSync(path.join(DATA, f), 0o600); } catch { /* not present yet, or host says no */ } };
 ['secret', 'db.json', 'coach.json'].forEach(lock);
+coachConfig.ensureCredentialHome();
 
 /* ---------- secret + db ---------- */
 const secretFile = path.join(DATA, 'secret');

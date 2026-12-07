@@ -8,6 +8,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { tempData } from './helpers.mjs';
 
 const dir = tempData();
@@ -162,4 +164,47 @@ test('jobEnv only ever carries the credential it was handed', () => {
 
   const none = cfg.jobEnv('/tmp/job', { ok: false });
   assert.equal(Object.values(none).some(v => String(v).includes('tok-for-env')), false);
+});
+
+test('ensureCredentialHome locks a bind-mounted directory to 0700 and skips symlinks', () => {
+  const ids = typeof process.getuid === 'function' ? { uid: process.getuid(), gid: process.getgid() } : null;
+  const authDir = path.join(dir, 'coach-auth');
+  fs.mkdirSync(authDir, { mode: 0o755 });
+  fs.chmodSync(authDir, 0o755);
+  fs.writeFileSync(path.join(authDir, 'auth.json'), '{}', { mode: 0o600 });
+
+  // No-op when not running as root / no coach user ids.
+  assert.equal(cfg.ensureCredentialHome(null, authDir), false);
+  assert.equal(fs.statSync(authDir).mode & 0o777, 0o755);
+
+  if (ids) {
+    assert.equal(cfg.ensureCredentialHome(ids, authDir), true);
+    assert.equal(fs.statSync(authDir).mode & 0o777, 0o700);
+  }
+
+  // Missing dir is left alone by default, and created only when requested.
+  const missing = path.join(dir, 'missing-auth');
+  assert.equal(cfg.ensureCredentialHome(ids || { uid: 0, gid: 0 }, missing, { create: false }), false);
+  assert.equal(fs.existsSync(missing), false);
+  if (ids) {
+    assert.equal(cfg.ensureCredentialHome(ids, missing, { create: true }), true);
+    assert.equal(fs.statSync(missing).mode & 0o777, 0o700);
+  }
+
+  // Never follow a symlink at CREDENTIAL_HOME.
+  const target = path.join(dir, 'symlink-target');
+  const link = path.join(dir, 'symlink-auth');
+  fs.mkdirSync(target, { mode: 0o755 });
+  fs.chmodSync(target, 0o755);
+  fs.symlinkSync(target, link);
+  assert.equal(cfg.ensureCredentialHome(ids || { uid: 0, gid: 0 }, link), false);
+  assert.equal(fs.statSync(target).mode & 0o777, 0o755);
+});
+
+test('server.js repairs /coach-auth permissions at startup for the compose bind mount', () => {
+  const apiDir = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
+  const serverSrc = fs.readFileSync(path.join(apiDir, 'server.js'), 'utf8');
+  const composeSrc = fs.readFileSync(path.join(apiDir, '..', 'docker-compose.yml'), 'utf8');
+  assert.match(serverSrc, /coachConfig\.ensureCredentialHome\(/);
+  assert.match(composeSrc, /\.\/coach-auth:\/coach-auth/);
 });
