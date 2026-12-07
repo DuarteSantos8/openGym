@@ -136,6 +136,12 @@ export const EXERCISE_GUIDES = {
     mistakes: [['Arching the lower back at the top.', 'Keep your ribs down and stop when your hips are level.'], ['Pushing through your toes.', 'Push through your heels.']],
     feel: 'Glutes.', breathing: BREATHE_LIFT, easier: '2471', harder: '1060',
   }),
+  3335: draft({
+    level: 'beginner', pattern: 'hinge',
+    cues: ['Lie on your back, knees bent, feet flat and close to your hips.', 'Rest the dumbbell across your hips and hold it in place with both hands.', 'Push through your heels and lift your hips until your body is straight from shoulders to knees.', 'Squeeze your glutes at the top, then lower slowly.'],
+    mistakes: [['Arching the lower back at the top.', 'Keep your ribs down and stop when your hips are level.'], ['Pushing through your toes.', 'Push through your heels.']],
+    feel: 'Glutes.', breathing: BREATHE_LIFT, easier: '2471', harder: '4742',
+  }),
   1459: draft({
     level: 'beginner', pattern: 'hinge',
     cues: ['Dumbbells in front of your thighs, knees slightly bent and staying that way.', 'Push your hips straight back, as if closing a car door with them.', 'Let the weights slide down close to your legs, back flat.', 'When you feel the back of your thighs stretch, stand up by pushing your hips forward.'],

@@ -11,6 +11,9 @@
     "lower back"
   ],
   "category": "calisthenics",
+  "needs": [
+    "bench"
+  ],
   "description": "A hip thrust with your upper back on a bench, driving both hips up to train the glutes.",
   "instructions": [
     "Sit on the floor with your upper back against a bench and knees bent.",

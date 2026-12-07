@@ -10,6 +10,9 @@
     "core"
   ],
   "category": "strength",
+  "needs": [
+    "bench"
+  ],
   "description": "A hip thrust with a resistance band over the hips, adding load that increases toward the top.",
   "instructions": [
     "Sit with your upper back against a bench and the band over your hips, anchored at both sides.",

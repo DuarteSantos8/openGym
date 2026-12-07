@@ -9,6 +9,9 @@
     "core"
   ],
   "category": "calisthenics",
+  "needs": [
+    "bench"
+  ],
   "description": "A one-leg hip thrust that works the glutes hard and challenges balance and hip stability.",
   "instructions": [
     "Sit with your upper back against a bench and one foot flat on the floor.",

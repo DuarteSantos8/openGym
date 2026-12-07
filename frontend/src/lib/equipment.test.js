@@ -137,6 +137,17 @@ describe('kit the name does not mention (catalogue "needs")', () => {
   test('a floor pullover stays benchless', () => {
     expect(accessoriesOf(EXIDX['4318'])).toEqual([])
   })
+
+  // A hip thrust is a bridge with the upper back on a bench; a bare-floor profile was offered it.
+  test('a hip thrust needs a bench, a glute bridge and a kneeling thrust do not', () => {
+    for (const id of ['2072', '2071', '4742', '1060']) {
+      expect(accessoriesOf(EXIDX[id])).toContain('bench')
+    }
+    expect(exAvailable(profile([]), EXIDX['2072'])).toBe(false)
+    expect(exAvailable(profile(['bench']), EXIDX['2072'])).toBe(true)
+    expect(exAvailable(profile([]), EXIDX['2471'])).toBe(true)
+    expect(exAvailable(profile([]), EXIDX['4669'])).toBe(true)
+  })
 })
 
 describe('massage ball and foam roller', () => {

@@ -11,6 +11,9 @@
     "adductors"
   ],
   "category": "strength",
+  "needs": [
+    "bench"
+  ],
   "description": "A barbell hip thrust with a band adding extra tension at the top, focused on the glutes.",
   "instructions": [
     "Sit with your upper back against a bench and the loaded bar across your hips.",

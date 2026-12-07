@@ -10,6 +10,9 @@
     "core"
   ],
   "category": "strength",
+  "needs": [
+    "bench"
+  ],
   "description": "A bench-supported bridge with a barbell across your hips. It is a go-to move for building strong glutes.",
   "instructions": [
     "Sit on the floor with your upper back against a bench and a padded barbell over your hips.",

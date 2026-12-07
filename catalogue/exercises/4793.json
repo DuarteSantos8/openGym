@@ -11,6 +11,9 @@
     "core"
   ],
   "category": "plyometrics",
+  "needs": [
+    "bench"
+  ],
   "description": "An explosive one-leg hip thrust where you jump your hips off the floor. It trains glute power.",
   "instructions": [
     "Sit with your upper back on a bench and one foot planted.",

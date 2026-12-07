@@ -11,6 +11,9 @@
     "quadriceps"
   ],
   "category": "strength",
+  "needs": [
+    "bench"
+  ],
   "description": "A barbell hip thrust with a band around the knees to add outward tension. Strongly works the glutes and hip stabilisers.",
   "instructions": [
     "Sit with your upper back against a bench, a padded barbell over your hips and a band above your knees.",

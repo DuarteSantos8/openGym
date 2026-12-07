@@ -11,6 +11,9 @@
     "core"
   ],
   "category": "strength",
+  "needs": [
+    "bench"
+  ],
   "description": "A loaded hip thrust on a Smith machine with the soles of your feet together, strongly targeting the glutes.",
   "instructions": [
     "Sit with your upper back on a bench and the Smith bar over your hips.",
