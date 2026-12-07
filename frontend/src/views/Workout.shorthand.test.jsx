@@ -8,6 +8,7 @@ import Workout from './Workout.jsx'
 import { DEF, useStore } from '../store/useStore.js'
 import { useUI } from '../store/useUI.js'
 import { withExUnit } from '../lib/ex-unit.js'
+import { readSession } from '../lib/progression.js'
 
 vi.mock('../lib/sound.js', () => ({ beep: vi.fn(), vibrate: vi.fn(), alertBuzz: vi.fn(), unlock: vi.fn(), restOver: vi.fn() }))
 vi.mock('../lib/api.js', () => ({ api: vi.fn(() => Promise.resolve({})) }))
@@ -102,5 +103,22 @@ describe('typing sets while logging a past workout', () => {
     expect(upNext).toBeTruthy()
     act(() => upNext.click())
     expect(fields()[0].value).toBe('')
+  })
+
+  it('recomputes target.backoffWeights when editing the top weight of a plate-snapped layoff session', () => {
+    const e = {
+      id: BENCH,
+      target: { sets: 3, reps: 5, mode: 'reps', inc: 2.5, backoff: true, backoffStep: 2.5, backoffFloor: 20, backoffWeights: [40, 20, 20] },
+      sets: [40, 20, 20].map(w => ({ w, r: 5, done: false })),
+    }
+    mount([e], { backfill: false, workoutView: 'list', plates: { kg: { 10: 2, _ts: 1 } } })
+    const weightInput = container.querySelector('.val input')
+    expect(weightInput).toBeTruthy()
+    const set = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set
+    act(() => { set.call(weightInput, '60'); weightInput.dispatchEvent(new Event('input', { bubbles: true })); weightInput.dispatchEvent(new Event('blur', { bubbles: true })) })
+    const updated = useStore.getState().S.active.entries[0]
+    expect(updated.sets.map(s => s.w)).toEqual([60, 40, 40])
+    expect(updated.target.backoffWeights).toEqual([60, 40, 40])
+    expect(readSession({ ...updated, sets: updated.sets.map(s => ({ ...s, done: true })) }).ok).toBe(true)
   })
 })

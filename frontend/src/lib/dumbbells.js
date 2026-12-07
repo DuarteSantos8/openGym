@@ -121,7 +121,11 @@ export function entryAs(entry, to) {
   const from = entryDbLoad(entry)
   const f = meaningFactor(from, to, cfgOfEntry(entry))
   if (f === 1) return entry
-  const out = { ...entry, target: { ...(entry.target || {}), dbLoad: to }, sets: (entry.sets || []).map(s => scaleRow(s, f)) }
+  const target = { ...(entry.target || {}), dbLoad: to }
+  if (Number(target.backoffStep) > 0) target.backoffStep = tidy(target.backoffStep * f)
+  if (Number(target.backoffFloor) > 0) target.backoffFloor = tidy(target.backoffFloor * f)
+  if (Array.isArray(target.backoffWeights)) target.backoffWeights = target.backoffWeights.map(w => tidy((Number(w) || 0) * f))
+  const out = { ...entry, target, sets: (entry.sets || []).map(s => scaleRow(s, f)) }
   if (Number(entry.topW) > 0) out.topW = tidy(entry.topW * f)
   return out
 }

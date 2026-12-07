@@ -3,6 +3,7 @@ import { layoffGapOf, layoffFactor, daysBetween, LAYOFF_GAP_DEFAULT, LAYOFF_GAP_
 import { nextPrescription, readSession } from './progression.js'
 import { buildSessionEntries } from './session-start.js'
 import { isWarmupRow } from './workout-model.js'
+import { entryAs } from './dumbbells.js'
 import { EXDB, isAssisted } from './exercises.js'
 
 describe('layoffGapOf', () => {
@@ -262,5 +263,20 @@ describe('layoff back-off sets respect the bar floor', () => {
     expect(entry.target.backoffWeights).toEqual([40, 20, 20])
     expect(readSession({ ...entry, sets: entry.sets.map(s => ({ ...s, done: true })) }).ok).toBe(true)
     expect(readSession({ ...entry, sets: [40, 15, 15].map(w => ({ w, r: 5, done: true })) }).ok).toBe(false)
+  })
+
+  it('keeps snapped back-off grading consistent across dumbbell Both -> Each conversion', () => {
+    const c = cfg(DB, { weight: 40, inc: 5, backoff: true, layoff: { gapDays: 10 } })
+    const entry = {
+      id: DB,
+      target: { ...c, dbLoad: 'total', backoffStep: 5, backoffWeights: [40, 20, 20] },
+      sets: [40, 20, 20].map(w => ({ w, r: 5, done: true }))
+    }
+    expect(readSession(entry).ok).toBe(true)
+    const each = entryAs(entry, 'each')
+    expect(each.target.backoffWeights).toEqual([20, 10, 10])
+    expect(readSession(each).ok).toBe(true)
+    const missed = { ...each, sets: [20, 5, 10].map(w => ({ w, r: 5, done: true })) }
+    expect(readSession(missed).ok).toBe(false)
   })
 })

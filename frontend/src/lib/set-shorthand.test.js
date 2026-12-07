@@ -100,4 +100,11 @@ describe('applyShorthand', () => {
     expect(out.sets[0].sides.L.done).toBe(true)
     expect(out.sets[1].sides.L).toMatchObject({ r: 8, done: true })
   })
+  it('preserves band selections on replaced work rows and subsequent entries', () => {
+    const open = [{ w: 0, r: 12, done: false, bands: ['red'] }, { w: 0, r: 12, done: false, bands: ['red'] }]
+    const first = applyShorthand(entry(open), [{ w: 0, r: 10 }, { w: 0, r: 10 }, { w: 0, r: 10 }])
+    expect(first.sets.map(s => s.bands)).toEqual([['red'], ['red'], ['red']])
+    const second = applyShorthand(first, [{ w: 0, r: 8 }])
+    expect(second.sets[3].bands).toEqual(['red'])
+  })
 })

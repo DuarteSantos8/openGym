@@ -11,6 +11,7 @@ import { EXIDX, exOr, betterWeight, isAssisted } from '../lib/exercises.js'
 import { bestsFor, lastRowFor, oddValues } from '../lib/typo-check.js'
 import { usesBar } from '../lib/bar.js'
 import { loadKindFor, baseWeightFor, inventoryFor, rowLoad, sameLoad, plateDelta, dropGrid } from '../lib/plates.js'
+import { backoffWeights } from '../lib/backoff.js'
 import { plateText } from '../lib/plate-text.js'
 import { effectiveRoutines, effectiveRoutineIds, lastEntryFor, bestWeightFor, bestWeightForEntry, freestyleConfig, pickedExerciseConfig, setsDoneActive, setUnits, setUnitsTotal, supersetUnits, unitOf, setLabel, modeOf, isBw, isPerSide, repStep, EFFORT, effortOf, stepEffort, cascadeWeight, liveReramp, insertWarmupRow, barFloor, makeWarmupAt, canBeWarmup, makeWorkAt, removeRowAt, removeLastSet, setSpanAt, copyRowAt, copySpanAt, insertRowAt, pairAdjacent, unpairSuperset, cleanupSg, pinnedNoteFor, exNoteFor, setsRepsOf, sessionVolume } from '../lib/history.js'
 import { cleanNum, fmtNum, fmtPlate, fmtVol, fmtWeight, exerciseNameText, fmtDate, fmtDaysAgo, todayISO, exCount, DAYN } from '../lib/format.js'
@@ -147,6 +148,16 @@ function rerampOpen(s, e, i) {
   if (modeOf(cfg) !== 'reps') return
   const V = exView(s, e.id)
   e.sets = liveReramp(e.sets, dropGrid(V, cfg), barFloor(V, e.id), isAssisted(cfg))
+}
+
+function cascadeBackoff(s, e, i, v, side) {
+  const rawGrid = e.target?.backoffWeights ? dropGrid(exView(s, e.id), { ...(e.target || {}), id: e.id }) : null
+  const snap = typeof rawGrid === 'function' ? rawGrid : null
+  e.sets = cascadeWeight(e.sets, i, v, side, e.target?.backoffStep, e.target?.backoffFloor, snap)
+  if (snap && e.sets.findIndex(x => !isWarmupRow(x)) === i && Number(e.sets[i]?.w) > 0) {
+    const work = e.sets.filter(x => !isWarmupRow(x))
+    e.target = { ...e.target, backoffWeights: backoffWeights(Number(work[0].w), work.length, e.target.backoffStep, e.target.backoffFloor || 0, snap) }
+  }
 }
 
 // A set-row column's number as it is shown. Most columns show what is stored; one with a `view`
@@ -321,8 +332,7 @@ function ExerciseBlock({ entryIdx, compact, listed, dense, editing, onToggle, on
       const row = setSideField(e.sets[i], side, field, v)
       row.sides[side].weightOrigin = WEIGHT_ORIGIN_MANUAL
       e.sets[i] = markWarmupEdited(row, field)
-      const grid = e.target?.backoffWeights ? dropGrid(exView(s, e.id), { ...(e.target || {}), id: e.id }) : null
-      e.sets = cascadeWeight(e.sets, i, v, side, e.target?.backoffStep, e.target?.backoffFloor, typeof grid === 'function' ? grid : null)
+      cascadeBackoff(s, e, i, v, side)
       rerampOpen(s, e, i)
     }), true)
   }
@@ -1708,8 +1718,7 @@ function ActiveWorkout() {
     if (field === 'w') {
       e.sets[i].weightOrigin = WEIGHT_ORIGIN_MANUAL
       const cur = useStore.getState().S
-      const grid = e.target?.backoffWeights ? dropGrid(exView(cur, e.id), { ...(e.target || {}), id: e.id }) : null
-      e.sets = cascadeWeight(e.sets, i, v, undefined, e.target?.backoffStep, e.target?.backoffFloor, typeof grid === 'function' ? grid : null)
+      cascadeBackoff(cur, e, i, v)
       rerampOpen(cur, e, i)
     }
     // A warm-up you changed is yours from now on ("Your last session" carries it, #525).

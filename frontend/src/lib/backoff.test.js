@@ -28,6 +28,9 @@ describe('backoffAt / backoffWeights', () => {
     expect(backoffWeights(20, 3, 2.5, 20)).toEqual([20, 20, 20])
     expect(backoffWeights(22.5, 3, 2.5, 20)).toEqual([22.5, 20, 20])
     expect(backoffAt(15, 2, 2.5, 20)).toBe(15)
+    // On a zero-base machine with only 10 kg plates, snap(7.5) === 0 falls back to 10 (lightest positive load).
+    const tenKgSnap = w => (w >= 10 ? Math.floor(w / 10) * 10 : 0)
+    expect(backoffWeights(10, 3, 2.5, 0, tenKgSnap)).toEqual([10, 10, 10])
   })
 
   it('leaves a missing load alone', () => {

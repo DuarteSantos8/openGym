@@ -5,6 +5,7 @@
 import { latinDigits } from './number-input.js'
 import { convertExact, EXACT_STORE } from './units.js'
 import { hasCompletedWork, isWarmupRow, makeSideSet, syncSideAggregate } from './workout-model.js'
+import { setBandsOf, withSetBands } from './bands.js'
 
 export const SHORTHAND_MAX_SETS = 20
 const MAX_W = 2000
@@ -56,8 +57,21 @@ export function parseShorthand(text, { unit = 'kg', to = unit, bodyweight = fals
  * sets with the reps typed on each side.
  */
 export function applyShorthand(entry, sets, { perSide = false } = {}) {
-  const kept = (entry?.sets || []).filter(x => x && (hasCompletedWork(x) || isWarmupRow(x)))
-  const rows = (sets || []).map(({ w, r }) => perSide ? sideRow(w, r) : { w, r, done: true })
+  const kept = []
+  const replaced = []
+  for (const x of entry?.sets || []) {
+    if (!x) continue
+    if (hasCompletedWork(x) || isWarmupRow(x)) kept.push(x)
+    else replaced.push(x)
+  }
+  const lastWork = kept.filter(x => !isWarmupRow(x)).at(-1)
+  const fallbackBands = [replaced[0], lastWork, entry?.target].map(setBandsOf).find(b => b.length) || []
+  const rows = (sets || []).map(({ w, r }, i) => {
+    const row = perSide ? sideRow(w, r) : { w, r, done: true }
+    const own = setBandsOf(replaced[i])
+    const bands = own.length ? own : fallbackBands
+    return bands.length ? withSetBands(row, bands) : row
+  })
   return { ...entry, sets: [...kept, ...rows] }
 }
 

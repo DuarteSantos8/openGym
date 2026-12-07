@@ -39,6 +39,17 @@ export function backoffAt(top, k, step, floor = 0, snap = null) {
   if (typeof snap === 'function') {
     const snapped = Number(snap(v))
     if (Number.isFinite(snapped) && snapped > 0) v = snapped
+    else if (snapped === 0) {
+      // Below the lightest plate on a zero-base machine: find the lightest positive load <= t.
+      let lo = 1, hi = Math.max(1, Math.round(t * 4)), minPos = 0
+      while (lo <= hi) {
+        const mid = (lo + hi) >> 1
+        const cand = Number(snap(mid / 4))
+        if (Number.isFinite(cand) && cand > 0) { minPos = cand; hi = mid - 1 }
+        else lo = mid + 1
+      }
+      v = minPos > 0 ? minPos : t
+    }
   }
   const min = Math.max(s, Number(floor) || 0)
   return Math.max(Math.min(t, min), Math.min(t, v))
