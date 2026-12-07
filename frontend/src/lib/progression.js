@@ -606,12 +606,13 @@ function withRpeCap(S, cfg, routine, out) {
 // is not taken. A policy's own lighter number (a deload) stands. Bodyweight work, timed holds and
 // assistance machines are left to their policy. `today` is the session's day: the workout in
 // progress, else the local date. The break is time away from the lift itself, in any routine or
-// gym; the routine's own last session still sets the weight it scales.
+// gym; the routine's own last session still sets the weight it scales. A session kept out of
+// progression is not a baseline, so it does not end a break either.
 function lastTrainedDay(S, exId) {
   let day = null
   for (const w of S?.workouts || []) {
     if (!w?.d || (day && w.d <= day)) continue
-    const entry = (w.entries || []).find(e => e && e.id === exId)
+    const entry = (w.entries || []).find(e => e && e.id === exId && !entryExcluded(w, e))
     if (entry && (entry.sets || []).some(s => s?.done && !isWarmupRow(s))) day = w.d
   }
   return day

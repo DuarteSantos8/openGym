@@ -90,8 +90,31 @@ describe('exercise settings: typing into a field with a minimum', () => {
     expect(onSave.mock.calls[0][0].deloadFactor).toBe(0.85)
   })
 
+  // The layoff switch is offered where withLayoff acts: a loaded lift, not an assistance machine
+  // like '0009' (review on #210), whose help a break would make smaller, not larger.
+  const mountEx = (exercise, cfg) => {
+    const onSave = vi.fn()
+    exConfigSheet(exercise, { sets: 3, reps: 10, weight: 40, mode: 'reps', ...cfg }, onSave)
+    const sheet = useUI.getState().sheets.at(-1)
+    const host = document.createElement('div')
+    document.body.appendChild(host)
+    const root = createRoot(host)
+    mounted.push(root)
+    act(() => root.render(sheet.render(() => useUI.getState().closeSheet(sheet.id))))
+    return { host, onSave }
+  }
+  const PULLDOWN = EXDB.find(e => e.id === '0007')   // a loaded cable exercise
+
+  it('offers no layoff switch on an assistance machine, and drops a stale one on save', () => {
+    const { host, onSave } = renderConfig({ prog: 'linear', layoff: { gapDays: 14 } })
+    expect(host.querySelector('[aria-label="Lighter after a break"]')).toBeNull()
+    act(() => save(host))
+    expect('layoff' in onSave.mock.calls[0][0]).toBe(false)
+  })
+
   it('saves the layoff reduction only when switched on, with the gap typed', () => {
     const toggle = host => host.querySelector('[aria-label="Lighter after a break"]')
+    const renderConfig = cfg => mountEx(PULLDOWN, cfg)
     const off = renderConfig({ prog: 'linear' })
     expect(toggle(off.host)).toBeTruthy()
     act(() => save(off.host))
@@ -153,7 +176,7 @@ describe('exercise settings: typing into a field with a minimum', () => {
   })
 
   it('keeps a saved layoff gap, and drops it when switched off', () => {
-    const { host, onSave } = renderConfig({ prog: 'linear', layoff: { gapDays: 21 } })
+    const { host, onSave } = mountEx(PULLDOWN, { prog: 'linear', layoff: { gapDays: 21 } })
     expect(field(host, 'Days away before it starts lighter').value).toBe('21')
     act(() => host.querySelector('[aria-label="Lighter after a break"]').click())
     act(() => save(host))

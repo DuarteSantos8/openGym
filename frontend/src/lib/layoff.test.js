@@ -165,3 +165,21 @@ describe('a layoff is measured across routines', () => {
     expect(p.layoff?.days).toBe(30)
   })
 })
+
+// A session kept out of progression ("Don't count for progression", whole workout or one exercise)
+// is not the baseline, so it does not end the break either (review on #210): otherwise a light
+// excluded session would cancel the reduction while the old weight stays the starting point.
+describe('excluded sessions do not end a break', () => {
+  const S = excl => ({
+    unit: 'kg',
+    workouts: [
+      { d: '2026-01-01', entries: [{ id: LIFT, target: { sets: 3, reps: 5, weight: 100 }, sets: [5, 5, 5].map(r => ({ w: 100, r, done: true })) }] },
+      { d: '2026-01-30', ...(excl === 'workout' ? { excludeFromProgression: true } : {}), entries: [{ id: LIFT, ...(excl === 'entry' ? { noProg: true } : {}), sets: [5, 5, 5].map(r => ({ w: 40, r, done: true })) }] }
+    ]
+  })
+  it.each(['workout', 'entry'])('excluded as a %s', excl => {
+    const p = nextPrescription(S(excl), cfg(LIFT, { layoff: { gapDays: 10 } }), null, { today: '2026-01-31' })
+    expect(p.layoff).toEqual({ days: 30, factor: 0.9 })
+    expect(p.weight).toBe(90)
+  })
+})

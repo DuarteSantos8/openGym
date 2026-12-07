@@ -2531,6 +2531,9 @@ const weightlessOf = (c, mode, bw) => mode === 'reps' && bw && !(Number(c.weight
 // Back-off sets (lib/backoff.js) are offered where there is a load to step down: rep work on a
 // loaded exercise, not a pyramid (it owns each set), not a rest-pause (one work set), not an
 // assistance machine (less load is harder there).
+// "Lighter after a break" (lib/layoff.js) where progression.js withLayoff acts: rep work with a
+// load, a weighted bodyweight lift included, and not an assistance machine (more help is lighter).
+const layoffOffered = (c, mode, ex, bw) => mode === 'reps' && !weightlessOf(c, mode, bw) && !isAssisted({ ...c, id: ex.id })
 const backoffOffered = (c, mode, ex, bw) => mode === 'reps' && !bw && !isAssisted({ ...c, id: ex.id })
   && !(Array.isArray(c.pyramid) && c.pyramid.length) && c.intensifier?.type !== 'restpause'
 
@@ -2650,7 +2653,7 @@ function ProgressionFields({ ex, mode, c, setC, routine, unit, perSide, bw, fall
     </>}
     {/* Lighter after a break (lib/layoff.js): off by default and written only when on. Loaded
         rep work with a rule; bodyweight and timed work have no weight to take off. */}
-    {mode === 'reps' && active !== 'off' && !weightless && freestyle !== 'add' && <>
+    {layoffOffered(c, mode, ex, bw) && active !== 'off' && freestyle !== 'add' && <>
       <div className="sect-b" style={{ marginBottom: layoffGap ? 8 : 18 }}>
         <Row icon="calendar" iconTint="var(--acc)" title={t('Lighter after a break')}
           subtitle={layoffGap ? t('More than {0} days away: the next session starts at 95% of last time, 90% after twice that, 80% after four times.', layoffGap) : t('Start lighter when it has been a while since you last did this.')}>
@@ -2853,9 +2856,9 @@ function ExConfig({ ex, existing, onSave, onDelete, onReplace, close, routine, i
       const deloadFactor = Math.max(0.5, Math.min(0.95, Number(c.deloadFactor) || 0.9))
       if (deloadFactor !== 0.9) prog.deloadFactor = deloadFactor
     }
-    // Lighter after a break (lib/layoff.js): only when on, the gap kept in range. Offered and kept
-    // for anything with a load, a weighted bodyweight lift included (the same test as the switch).
-    if (mode === 'reps' && !weightlessOf(c, mode, bw) && activePolicy !== 'off' && layoffGapOf(c) != null) prog.layoff = { gapDays: layoffGapOf(c) }
+    // Lighter after a break (lib/layoff.js): only when on, the gap kept in range, and only where
+    // the switch is offered (layoffOffered).
+    if (layoffOffered(c, mode, ex, bw) && activePolicy !== 'off' && layoffGapOf(c) != null) prog.layoff = { gapDays: layoffGapOf(c) }
     // The RPE ceiling: only when on, held to 7 to 9.5 in half steps.
     if (c.maxRpe != null && c.maxRpe !== '' && activePolicy !== 'off' && activePolicy !== 'undulating') prog.maxRpe = Math.min(MAX_RPE_MAX, Math.max(MAX_RPE_MIN, Math.round((Number(c.maxRpe) || 9) * 2) / 2))
     // Shorter rests: the floor, only when it is not the default.
