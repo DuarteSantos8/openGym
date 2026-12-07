@@ -160,6 +160,11 @@ describe('the wave, session by session', () => {
     expect(nextPrescription(S, cfg({ tm: 80 }), null).waveAt).toEqual({ week: 1, tm: 80, base: 80 })
   })
 
+  it('"Last set to failure" still marks the wave\'s closing set', () => {
+    const e = rig(cfg({ lastToFailure: true })).train()
+    expect(e.sets.filter(s => !isWarmupRow(s)).map(s => !!s.failure)).toEqual([false, false, true])
+  })
+
   it('a rest-pause or drop-set plan leaves the wave\'s sets as they are', () => {
     const e = rig(cfg({ intensifier: { type: 'restpause', totalReps: 8, restSec: 15 } })).train()
     expect(shape(e)).toEqual([[65, 5], [75, 5], [85, 5]])
