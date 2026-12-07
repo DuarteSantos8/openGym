@@ -213,14 +213,9 @@ object WearStore {
     fun workoutStart(): Long? = _state.value.workout?.let { w -> w.start?.takeIf { it > 0 }?.toLong() ?: seenAt }
 
     /** The rest's chips: the profile rates effort and the set just done is a work set. */
-    fun canRateLast(): Boolean {
-        val kind = _state.value.settings.effort ?: return false
-        if (Effort.notches(kind) == null) return false
-        val ref = lastLogged.value ?: return false
-        val e = _state.value.workout?.entries?.getOrNull(ref.entry) ?: return false
-        val row = e.sets.getOrNull(ref.set) ?: return false
-        return !e.isCardio && !row.warmup
-    }
+    fun canRateLast() = Effort.canRate(_state.value, lastLogged.value)
+
+    private fun settleEndPage() { Overview.endPage(_state.value, lastLogged.value)?.let { page.value = it } }
 
     /* ---------- from the phone ---------- */
 
@@ -259,7 +254,7 @@ object WearStore {
             noteRestAt(0.0, after.workout.id)
             readings.clear(); setFrom = now(); seenAt = now(); _summary.value = null; restAfter = null
             kcal.switchTo(after.workout.id); _calories.value = null
-            picked.clear(); closeFix(); page.value = Page.SET; lastLogged.value = null
+            picked.clear(); closeFix(); page.value = Page.SET; lastLogged.value = null; lastSide = null
         }
         // Sets ticked on the phone while this watch runs the workout: their heart rate is the watch's (setHr).
         val ticks = SessionCore.phoneTicks(before.workout, after.workout)
@@ -529,8 +524,10 @@ object WearStore {
         lastRated.value = null
         lastStep.value = 1
         loadTargets(force = true)
-        // Every set done or passed over: the Overview, where Finish is.
-        if (Overview.atEnd(_state.value)) page.value = Page.OVERVIEW
+        // No rest runs on the workout's last set, so arm the same 1 s guard before the end panel's chips and Finish button.
+        if (!rested && Overview.endPage(_state.value, lastLogged.value) == Page.SET) touchLock.lock(at)
+        // Every set done or passed over: SET while the last set can be rated, else Overview (#1637).
+        settleEndPage()
         if (heldFor != null && !rested) autoHoldIfDue()
     }
 
@@ -539,6 +536,8 @@ object WearStore {
         if (!touchAllowed()) return
         val si = setIndex() ?: return
         val ei = entryIndex
+        lastLogged.value = null   // the skipped set was not done: nothing to rate on the end panel
+        lastSide = null
         var s1 = SessionCore.skip(_state.value, ei, si)
         picked.remove(ei)
         if (SessionCore.setIndex(s1, ei) == null) s1 = s1.copy(entryIndex = SessionCore.next(s1, ei, si).first)
@@ -547,7 +546,7 @@ object WearStore {
         Haptics.skip(app)
         noteActivity()
         loadTargets(force = true)
-        if (Overview.atEnd(_state.value)) page.value = Page.OVERVIEW
+        settleEndPage()
     }
 
     /* ---------- starting: the weigh-in, the 3-2-1, Go! ---------- */
@@ -1010,11 +1009,12 @@ object WearStore {
      */
     private fun followPhoneTick(t: PhoneTick) {
         lastLogged.value = SetRef(t.entryIdx, t.setIdx)
+        lastSide = t.side
         lastRated.value = null
         if (fix.value != null || _hold.value != null || _holdCountIn.value != null) return
         val s = _state.value
         SessionCore.followTick(s, t.entryIdx, t.setIdx)?.let { nextEi -> picked.remove(entryIndex); picked.remove(nextEi); commit(s.copy(entryIndex = nextEi)); loadTargets(force = true) }
-        if (Overview.atEnd(_state.value)) page.value = Page.OVERVIEW
+        settleEndPage()
     }
 
     /** The set a running rest follows, and since when (ms): the rest's heart rate goes to it (the Apple Watch's restAfter). */
@@ -1169,6 +1169,15 @@ object WearStore {
             "done" -> _state.value.workout?.let { w ->
                 commit(_state.value.copy(workout = w.copy(entries = w.entries.mapIndexed { i, e -> if (i == 0) e.copy(sets = e.sets.map { it.copy(done = true) }) else e }), entryIndex = 0))
                 page.value = Page.SET
+            }
+            // last-set: the workout's last set logged, so the end panel asks how hard it was (#1637).
+            "last-set" -> {
+                val st = _state.value
+                st.workout?.let { w ->
+                    val es = w.entries.filter { it.id != "d5" }.map { e -> e.copy(sets = e.sets.map { r -> if (e.id == "d4" && r === e.sets.last()) r else r.copy(done = true) }) }
+                    commit(st.copy(workout = w.copy(entries = es), entryIndex = 3))
+                }
+                completeSet(); stopRest(); touchLock.unlock()
             }
             "media" -> page.value = Page.MEDIA
             "fix" -> { completeSet(); stopRest(); fixLast() }

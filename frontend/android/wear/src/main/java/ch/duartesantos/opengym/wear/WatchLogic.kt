@@ -100,6 +100,13 @@ object Overview {
         val w = s.workout ?: return false
         return s.entryIndex >= w.entries.size
     }
+
+    /** The page the end of the workout opens on: SET while the set just logged can be rated, OVERVIEW otherwise; null mid-workout (#1637). */
+    fun endPage(s: SessionState, last: SetRef?): Page? =
+        if (!atEnd(s)) null else if (Effort.canRate(s, last)) Page.SET else Page.OVERVIEW
+
+    /** The end of the workout goes to the Overview at once, unless the set just logged can still be rated (#1637). */
+    fun goesToOverview(s: SessionState, last: SetRef?) = endPage(s, last) == Page.OVERVIEW
 }
 
 /* ---------- ‹ › and fixing a logged set ---------- */
@@ -269,6 +276,14 @@ object Effort {
         "rpe" -> (0..8).map { 6.0 + it * 0.5 }
         "rir" -> listOf(5.0, 4.0, 3.0, 2.0, 1.0, 0.0)
         else -> null
+    }
+
+    /** The profile rates effort and `ref` is a logged work set: the chips apply to it. */
+    fun canRate(s: SessionState, ref: SetRef?): Boolean {
+        if (notches(s.settings.effort) == null || ref == null) return false
+        val e = s.workout?.entries?.getOrNull(ref.entry) ?: return false
+        val row = e.sets.getOrNull(ref.set) ?: return false
+        return !e.isCardio && !row.warmup
     }
 
     fun name(kind: String) = if (kind == "rpe") "RPE" else "RIR"

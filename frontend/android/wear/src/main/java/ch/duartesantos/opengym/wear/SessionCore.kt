@@ -98,7 +98,7 @@ data class RecordLine(val name: String, val kind: Kind, val old: Double, val new
 typealias Event = JsonObject
 
 /** A set the phone ticked, which the watch did not: its heart rate is the watch's to work out. `at`: ms since 1970. */
-data class PhoneTick(val exId: String, val entryIdx: Int, val setIdx: Int, val at: Double, val sid: String? = null)
+data class PhoneTick(val exId: String, val entryIdx: Int, val setIdx: Int, val at: Double, val sid: String? = null, val side: String? = null)
 
 object SessionCore {
     /** The key of 1.4.4 and before ("exerciseId#setIndex"): the Effort page's, and pending ticks saved by an older version. */
@@ -284,8 +284,15 @@ object SessionCore {
             e.sets.forEachIndexed { si, row ->
                 val at = row.at ?: return@forEachIndexed
                 val was = old.getOrNull(si) ?: return@forEachIndexed
-                val newSide = listOf("L", "R").any { row.sides?.get(it)?.done == true && was.sides?.get(it)?.done != true }
-                if ((row.done && !was.done) || newSide) out += PhoneTick(e.id, ei, si, at, row.sid)
+                val newSides = listOf("L", "R").filter { row.sides?.get(it)?.done == true && was.sides?.get(it)?.done != true }
+                if ((row.done && !was.done) || newSides.isNotEmpty()) {
+                    val side = when {
+                        newSides.size == 1 -> newSides.first()
+                        row.sides != null -> "R"
+                        else -> null
+                    }
+                    out += PhoneTick(e.id, ei, si, at, row.sid, side)
+                }
             }
         }
         return out.sortedBy { it.at }

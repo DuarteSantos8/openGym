@@ -863,6 +863,9 @@ fun DonePanel(s: ch.duartesantos.opengym.wear.SessionState) {
     val e = WearStore.entry()
     val atEnd = Overview.atEnd(s)
     val left = e?.sets?.any { !it.done } ?: false
+    // The last set of the workout can still be rated here before Finish (#1637).
+    val rate = atEnd && WearStore.canRateLast()
+    BoxWithConstraints(Modifier.fillMaxSize()) {
     Column(Modifier.fillMaxSize().padding(horizontal = 22.dp, vertical = 24.dp), horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center) {
         if (!atEnd && e != null) Text(e.name, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center, maxLines = 2)
@@ -874,13 +877,19 @@ fun DonePanel(s: ch.duartesantos.opengym.wear.SessionState) {
             // White and medium, not 14 sp grey (#1638); Always On dims it like the rest of the screen.
             textAlign = TextAlign.Center, color = Og.Text.copy(alpha = if (LocalAmbient.current) 0.8f else 1f), fontWeight = FontWeight.Medium)
         Spacer(Modifier.height(8.dp))
+        if (rate && !LocalAmbient.current) {
+            EffortChips(this@BoxWithConstraints.maxHeight.value >= 260)
+            Spacer(Modifier.height(8.dp))
+        }
         if (atEnd) {
-            PrimaryButton(stringResource(R.string.finish_workout), Modifier.fillMaxWidth(), icon = G.FLAG) { WearStore.page.value = Page.OVERVIEW }
+            // The thumb that logged the last set is still down: Finish waits for it, as the rest's buttons do.
+            PrimaryButton(stringResource(R.string.finish_workout), Modifier.fillMaxWidth(), icon = G.FLAG) { if (WearStore.touchAllowed()) WearStore.page.value = Page.OVERVIEW }
         } else Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
             ArrowButton(true, WearStore.canStep(-1)) { WearStore.step(-1) }
             RowButton(stringResource(R.string.overview), Modifier.weight(1f), lines = 1) { WearStore.page.value = Page.OVERVIEW }
             ArrowButton(false, WearStore.canStep(1)) { WearStore.step(1) }
         }
+    }
     }
 }
 
