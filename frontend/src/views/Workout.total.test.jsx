@@ -71,5 +71,16 @@ describe('a conditioning total in the set menu', () => {
     expect(menuItem(menu, 'Taken to failure')).toBeUndefined()
     expect(menuItem(menu, 'Drop set')).toBeUndefined()
     expect(menuItem(menu, 'Rest-pause burst')).toBeUndefined()
+    // A copy would be a second total, so the row is not copied like a set.
+    expect(menuItem(menu, 'Copy this set')).toBeUndefined()
+  })
+
+  it('takes no set number, so the sets after it keep their own', () => {
+    mount([{ w: 40, r: 125, done: true, type: 'total' }, { w: 60, r: 8, done: false }])
+    expect([...container.querySelectorAll('.setrow .n')].map(el => el.textContent)).toEqual(['Σ', '1'])
+    act(() => container.querySelectorAll('.setrow .n')[0].click())
+    const menu = renderTop()
+    expect(menu.textContent).toContain('Total, not a set')
+    expect(menu.textContent).toContain('40 · 125 reps total · split not recorded')
   })
 })

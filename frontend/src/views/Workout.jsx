@@ -395,7 +395,7 @@ function ExerciseBlock({ entryIdx, compact, listed, dense, editing, onToggle, on
     const row = entry.sets[hintAt]
     // A per-side row is planned as one load for both sides: its first open side speaks for it.
     const side = isSideSet(row) ? (!row.sides.L.done ? row.sides.L : row.sides.R) : row
-    return recordHint({ w: side.w, r: side.r }, recBase, formulaOf(S))
+    return recordHint({ w: side.w, r: side.r, type: row.type }, recBase, formulaOf(S))
   })() : null
   const recordLine = i => <>
     {recs?.[i]?.length > 0 && <RecordMark kinds={recs[i]} assisted={recBase.assisted} />}
@@ -631,7 +631,7 @@ function ExerciseBlock({ entryIdx, compact, listed, dense, editing, onToggle, on
   // Settings → Modules → Effort off: no cardio chip either (the set menu keeps its row).
   const effortOn = isOn(S, 'effort')
   const filmAt = videosOn ? filmTarget(entry) : -1
-  const setTitle = (s, i) => isWarmupRow(s) ? t('Warm-up') : sideTagOf(s) ? t('Set {0} ({1})', setNumOf(s, i), sideTagOf(s)) : t('Set {0}', setNumOf(s, i))
+  const setTitle = (s, i) => isWarmupRow(s) ? t('Warm-up') : isTotalSet(s) ? t('Total, not a set') : sideTagOf(s) ? t('Set {0} ({1})', setNumOf(s, i), sideTagOf(s)) : t('Set {0}', setNumOf(s, i))
   // A timed per-side hold is one set over two rows; its video sits on the first of them.
   const filmSet = i => {
     const at = setSpanAt(entry.sets, i)[0]
@@ -692,6 +692,7 @@ function ExerciseBlock({ entryIdx, compact, listed, dense, editing, onToggle, on
   // control in the row carries it (inSet), since each row has the same steppers and fields:
   // "Set 2: Weight (kg)", "Set 2: Reps: Increase". `side` names one half of an L/R stack.
   const setSay = (s, i, side) => {
+    if (isTotalSet(s)) return t('Total, not a set')
     const n = setNumOf(s, i), tag = side ? (side === 'L' ? t('Left') : t('Right')) : sideTagOf(s)
     if (isWarmupRow(s)) return tag ? t('Warm-up {0}', n) + ' (' + tag + ')' : t('Warm-up {0}', n)
     return tag ? t('Set {0} ({1})', n, tag) : t('Set {0}', n)
@@ -708,6 +709,7 @@ function ExerciseBlock({ entryIdx, compact, listed, dense, editing, onToggle, on
   const subSay = (s, i, sub, label, side) => inSet(s, i, label ? nameIn(sub, label) : sub, side)
   const doneSay = (s, i, side) => {
     if (isWarmupRow(s)) return inSet(s, i, t('Done'), side)
+    if (isTotalSet(s)) return inEx(t('Total, not a set'))
     const tag = side ? (side === 'L' ? t('Left') : t('Right')) : sideTagOf(s)
     return inEx(tag ? t('Set {0} ({1}) done', setNumOf(s, i), tag) : t('Set {0} done', setNumOf(s, i)))
   }
@@ -748,15 +750,14 @@ function ExerciseBlock({ entryIdx, compact, listed, dense, editing, onToggle, on
   }
   const openSetMenu = (s, i) => {
     const warm = isWarmupRow(s)
-    const sideTag = sideTagOf(s)
     const ownRestHere = ownSetRest(entry.sets[setSpanAt(entry.sets, i)[0]])
     const spanStart = setSpanAt(entry.sets, i)[0]
     const video = setVideoOf(entry.sets[spanStart])
     const noteHere = setNoteOf(entry.sets[spanStart])
     const tagHere = setTagOf(entry.sets[spanStart])
-    const tagItem = { icon: 'palette', label: t('Colour tag'), sub: tagHere ? `${tagHere.shape} ${setTagName(tagHere.id)}` : t('Your own code for this set'), onClick: () => tagSheet(spanStart, warm ? t('Warm-up') : t('Set {0}', setNumOf(s, i))) }
+    const tagItem = { icon: 'palette', label: t('Colour tag'), sub: tagHere ? `${tagHere.shape} ${setTagName(tagHere.id)}` : t('Your own code for this set'), onClick: () => tagSheet(spanStart, setTitle(s, i)) }
     menuSheet({
-      title: warm ? t('Warm-up') : sideTag ? t('Set {0} ({1})', setNumOf(s, i), sideTag) : t('Set {0}', setNumOf(s, i)),
+      title: setTitle(s, i),
       subtitle: setLabel(entry.id, s, entry.target, speedUnit),
       // What you do to a set mid-workout comes first (failure, a drop or a burst on top, a copy);
       // the phase and the set's own rest are rarer and fold under More (v1.4.4). Remove stays last.
@@ -774,14 +775,14 @@ function ExerciseBlock({ entryIdx, compact, listed, dense, editing, onToggle, on
           !warm && mode === 'reps' && !isDropSet(s) && !isTotalSet(s) && (isClusterSet(s)
             ? { icon: 'bolt', label: t('One more mini-set'), sub: t('+ Mini-set'), onClick: () => addBurstRow(i) }
             : { icon: 'bolt', label: t('Rest-pause burst'), sub: t('+ Burst'), onClick: () => addBurstRow(i) }),
-          onCopySetAt && { icon: 'copy', label: t('Copy this set'), onClick: () => onCopySetAt(i) },
+          onCopySetAt && !isTotalSet(s) && { icon: 'copy', label: t('Copy this set'), onClick: () => onCopySetAt(i) },
           // Your own form video (v1.4.4). Up here rather than under More: it is filmed while the
           // set happens, one tap from the number; once there is one, the same row plays it.
           !videosOn ? null : video
             ? { icon: 'play', label: t('Watch your video'), sub: video.dur != null ? fmtClip(video.dur) : undefined, onClick: () => setVideoAt(spanStart) }
             : { icon: 'camera', label: t('Film this set'), sub: t('Check your form later'), onClick: () => filmSet(i) },
           // A word about this one set (lib/set-notes.js), kept with the workout.
-          { icon: 'note', label: noteHere ? t('Edit note') : t('Note'), sub: noteHere || t('A word about this set'), onClick: () => setNoteSheet(entryIdx, spanStart, warm ? t('Warm-up') : t('Set {0}', setNumOf(s, i))) },
+          { icon: 'note', label: noteHere ? t('Edit note') : t('Note'), sub: noteHere || t('A word about this set'), onClick: () => setNoteSheet(entryIdx, spanStart, setTitle(s, i)) },
           // A colour of your own for this set (lib/set-tags.js): up here once the set has one, under
           // More until then, so the menu stays as it was for everyone who never uses it.
           tagHere && tagItem,
@@ -950,7 +951,7 @@ function ExerciseBlock({ entryIdx, compact, listed, dense, editing, onToggle, on
   const failSay = (s, label) => { const tag = setTagOf(s); const l = isFailureSet(s) ? label + ', ' + t('Taken to failure') : label; return tag ? l + ', ' + setTagName(tag.id) : l }
   const plainRow = (s, i) => (
     <div ref={el => onSetRowRef?.(i, el)} data-tour="set" className={'setrow' + (s.done ? ' done' : '') + (col3 ? ' eff3' : '') + (timed ? ' timed' : '')}>
-      <button type="button" className="n" aria-label={inEx(trendSay(i, failSay(s, setSay(s, i))))} aria-describedby={optsId} title={t('More')} onClick={() => openSetMenu(s, i)}>{setNumOf(s, i)}{failMark(s)}{tagMark(s)}{trendMark(i)}</button>
+      <button type="button" className="n" aria-label={inEx(trendSay(i, failSay(s, setSay(s, i))))} aria-describedby={optsId} title={t('More')} onClick={() => openSetMenu(s, i)}>{isTotalSet(s) ? 'Σ' : setNumOf(s, i)}{failMark(s)}{tagMark(s)}{trendMark(i)}</button>
       {/* Both words sit in the pill's one grid cell (::before/::after, hidden), so Left and
           Right are as wide as the longer of the two in every language and the inputs
           after them line up (#322). */}
@@ -979,7 +980,7 @@ function ExerciseBlock({ entryIdx, compact, listed, dense, editing, onToggle, on
     const mine = j => j != null && j >= from && j < from + count
     return <SwipeRow data-tour="swipe" canDelete={editing || entry.sets.length > count}
       deleteName={inSet(s, i, t('Delete'))} copyName={inSet(s, i, t('Copy set'))}
-      onDelete={() => onRemoveSetAt(i)} onCopy={() => onCopySetAt(i)}
+      onDelete={() => onRemoveSetAt(i)} onCopy={isTotalSet(s) ? undefined : () => onCopySetAt(i)}
       onBlocked={() => useUI.getState().toast(t('Keep at least one set, champ'))}
       onStart={dismissHint}
       closeKey={[entry.sets.length, s.done ? 1 : 0, count === 2 && entry.sets[from + 1]?.done ? 1 : 0, s.sides?.L?.done ? 1 : 0, s.sides?.R?.done ? 1 : 0, restEnds || 0, working?.endsAt || 0, S.active.cur].join('|')}
@@ -1070,7 +1071,8 @@ function ExerciseBlock({ entryIdx, compact, listed, dense, editing, onToggle, on
         const warmBefore = i > 0 && isWarmupRow(entry.sets[i - 1])
         const isFirstWarmup = warm && !warmBefore
         // Numbering restarts per phase: with two warm-ups the first work set reads 1, not 3.
-        const phaseNum = entry.sets.slice(0, i + 1).filter(x => isWarmupRow(x) === warm).length
+        // A conditioning total is not a set and takes no number, so it is left out of the count.
+        const phaseNum = entry.sets.slice(0, i + 1).filter(x => isWarmupRow(x) === warm && !isTotalSet(x)).length
         // A timed per-side hold is an L row and an R row that delete and copy as one set, so they
         // also swipe as one: the L row's turn draws both, the R row's draws neither.
         const [spanStart, spanCount] = setSpanAt(entry.sets, i)
@@ -1091,7 +1093,7 @@ function ExerciseBlock({ entryIdx, compact, listed, dense, editing, onToggle, on
             // ticked on its own (issue #60). Warm-ups split the same way as the work sets they
             // ramp toward, so a warm-up side set shows L/R too (#388).
             <div ref={el => onSetRowRef?.(i, el)} className={'setrow-side' + (s.done ? ' done' : '')}>
-              <button type="button" className="n" aria-label={inEx(trendSay(i, failSay(s, warm ? t('Warm-up {0}', phaseNum) : t('Set {0}', phaseNum))))} aria-describedby={optsId} title={t('More')} onClick={() => openSetMenu(s, i)}>{phaseNum}{failMark(s)}{tagMark(s)}{trendMark(i)}</button>
+              <button type="button" className="n" aria-label={inEx(trendSay(i, failSay(s, setSay(s, i))))} aria-describedby={optsId} title={t('More')} onClick={() => openSetMenu(s, i)}>{isTotalSet(s) ? 'Σ' : phaseNum}{failMark(s)}{tagMark(s)}{trendMark(i)}</button>
               <div className="side-rows">
                 {sideRow(s, i, 'L', col1, col2, col3)}
                 {sideExtras(s, i, 'L')}
@@ -1119,7 +1121,7 @@ function ExerciseBlock({ entryIdx, compact, listed, dense, editing, onToggle, on
           {!pairTail && recordLine(i)}
           {/* The set's own note (lib/set-notes.js): a quiet line under the row, a tap edits it. */}
           {!pairTail && setNoteOf(s) && <button type="button" className="setnote-line" aria-label={t('Edit note') + ': ' + setNoteOf(s)}
-            onClick={() => setNoteSheet(entryIdx, i, isWarmupRow(s) ? t('Warm-up') : t('Set {0}', setNumOf(s, i)))}>
+            onClick={() => setNoteSheet(entryIdx, i, setTitle(s, i))}>
             <Icon name="note" /><span>{setNoteOf(s)}</span>
           </button>}
           {/* The set's own form video: a badge, and the player right under the row on a tap. */}
@@ -1188,11 +1190,13 @@ const shiftRowRefs = (idx, from, by) => {
   if (rest && rest.forIdx === idx && rest.forSet != null && rest.forSet >= from) setUI({ timer: { ...rest, forSet: rest.forSet + by } })
 }
 /** The number a set row shows: counted per phase (warm-ups and work sets each from 1), and a
- *  timed per-side L/R pair as one set. */
+ *  timed per-side L/R pair as one set. A conditioning total is not a set, so it takes no number
+ *  and does not count toward the ones after it (#1855); it reads as null. */
 export function setNumberAt(sets, i) {
   const s = sets[i]
+  if (isTotalSet(s)) return null
   const warm = isWarmupRow(s)
-  const phaseNum = sets.slice(0, i + 1).filter(x => isWarmupRow(x) === warm).length
+  const phaseNum = sets.slice(0, i + 1).filter(x => isWarmupRow(x) === warm && !isTotalSet(x)).length
   return s?.side ? Math.ceil(phaseNum / 2) : phaseNum
 }
 /** Removes set `i` of active entry `idx`, with an Undo on the toast. In a live session one set
@@ -1222,7 +1226,7 @@ export function deleteActiveSet(idx, i, { editing = false } = {}) {
     if (editing) en.sets.splice(start, count)
     else en.sets = removeRowAt(en.sets, i)
   }, true)
-  const msg = warm ? t('Warm-up gone.') : stopped ? t('Set {0} gone. Its timer stopped too.', n) : t('Set {0} gone.', n)
+  const msg = warm ? t('Warm-up gone.') : n == null ? t('That set is gone.') : stopped ? t('Set {0} gone. Its timer stopped too.', n) : t('Set {0} gone.', n)
   ui.toast(msg, { action: t('Undo'), onAction: () => undoDeleteSet(token) })
   return true
 }

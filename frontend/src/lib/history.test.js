@@ -80,6 +80,9 @@ describe('setLabel', () => {
     expect(setLabel('0289', { w: 40, r: 125, type: 'total' }, { id: '0289', mode: 'reps', dbLoad: 'total' }, undefined, 'kg')).toBe('40 kg total · 125 reps total · split not recorded')
     setKnownBands(starterBands())
     expect(setLabel(LIFT, { w: 0, r: 125, type: 'total', bands: ['b-red', 'b-yellow'] })).toBe('125 reps total · split not recorded · Red + Yellow')
+    // A per-side row records the split on its sides, so it reads per side; a side not done stays
+    // hidden rather than lending its planned numbers to the aggregate (#1855).
+    expect(setLabel(LIFT, { w: 40, r: 250, type: 'total', sides: { L: { w: 20, r: 125, done: true }, R: { w: 40, r: 125, done: false } } })).toBe('L 20×125 · R –')
   })
 
   // A target built without an id (a freestyle one) and without a mode used to fall back to reps,

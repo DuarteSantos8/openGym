@@ -202,20 +202,6 @@ function setLabelText(id, s, cfg, speedUnit, wUnit) {
   // of added weight, since the number is no longer the whole load on its own. As entered, and a
   // one-arm exercise (one bell, so both meanings are the same number), read as they always did.
   const meaning = !bw && bellsIn(c) === 2 ? dbLoadOf(c.dbLoad) : null
-  // A conditioning movement's session total (issue #1855) is every rep of that movement in the
-  // session, broken up however the athlete got through them, and the split is not recorded. It is
-  // not one unbroken set, so it reads as a total rather than "40×125". The load keeps its own
-  // each/total meaning and any bands, exactly as the straight-set label would have shown them.
-  if (isTotalSet(s)) {
-    const bands = setBandsOf(s)
-    const loadText = !(s.w > 0) ? ''
-      : bw ? '+' + amount(s.w)
-        : meaning === 'each' ? t('{0} each', amount(s.w))
-          : meaning === 'total' ? t('{0} total', amount(s.w))
-            : amount(s.w)
-    return (loadText ? loadText + ' · ' : '') + t('{0} reps total · split not recorded', fmtNum(s.r || 0))
-      + (bands.length ? ' · ' + bandText(bands) : '') + fail + effortTail(s)
-  }
   const load = (w, reps) => (bw ? ltrRun((w > 0 ? `+${amount(w)} × ` : '') + reps)
     : meaning === 'each' ? `${t('{0} each', amount(w || 0))} × ${reps}`
       : meaning === 'total' ? `${t('{0} total', amount(w || 0))} × ${reps}`
@@ -255,6 +241,22 @@ function setLabelText(id, s, cfg, speedUnit, wUnit) {
       const side = s.sides[key]
       return `${t(key)} ${partial && !side.done ? '–' : oneSide(side) + effortTail(side)}`
     }).join(' · ') + (setBandsOf(s).length ? ' · ' + bandText(setBandsOf(s)) : '') + fail
+  }
+  // A conditioning movement's session total (issue #1855) is every rep of that movement in the
+  // session, broken up however the athlete got through them, and the split is not recorded. It is
+  // not one unbroken set, so it reads as a total rather than "40×125". The load keeps its own
+  // each/total meaning and any bands, exactly as the straight-set label would have shown them.
+  // A per-side row records the split on its sides, so it never reaches this: the branch above
+  // reads it as the set it was, unfinished side and all.
+  if (isTotalSet(s)) {
+    const bands = setBandsOf(s)
+    const loadText = !(s.w > 0) ? ''
+      : bw ? '+' + amount(s.w)
+        : meaning === 'each' ? t('{0} each', amount(s.w))
+          : meaning === 'total' ? t('{0} total', amount(s.w))
+            : amount(s.w)
+    return (loadText ? loadText + ' · ' : '') + t('{0} reps total · split not recorded', fmtNum(s.r || 0))
+      + (bands.length ? ' · ' + bandText(bands) : '') + fail + effortTail(s)
   }
   // Bands (lib/bands.js, Reddit): "15 × Red + Yellow", or "20×15 + Red" with a weight as well.
   const bands = setBandsOf(s)
