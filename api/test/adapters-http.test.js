@@ -292,6 +292,20 @@ test('compatible: MiniMax refusing a union type in the schema is retried once in
   assert.deepEqual(f.calls[1].body.response_format, { type: 'json_object' });
 });
 
+// openrouter/auto can land on a provider that caps a strict schema's optional fields (Discord,
+// 12-2026): "too many optional parameters (26), limit 24". The Coach then answers in JSON mode.
+test('compatible: a cap on optional schema parameters is retried in plain JSON mode', async () => {
+  const f = fakeFetch(n => n === 1
+    ? { status: 400, body: { error: { message: 'too many optional parameters (26), limit 24' } } }
+    : ok({ choices: [{ message: { content: ANSWER }, finish_reason: 'stop' }] }));
+  const schema = { type: 'object', properties: { a: { type: 'string' } } };
+  const r = await compatible.invoke({ cfg: cfgCompat, prompt: 'P', schema, env: {}, model: 'openrouter/auto-optional', fetch: f });
+  assert.equal(r.code, 0, r.stderr);
+  assert.equal(f.calls.length, 2);
+  assert.equal(f.calls[0].body.response_format.type, 'json_schema');
+  assert.deepEqual(f.calls[1].body.response_format, { type: 'json_object' });
+});
+
 test('compatible: an "invalid params" 400 that is not a type mismatch keeps the JSON mode', async () => {
   const f = fakeFetch(n => n === 1
     ? { status: 400, body: { error: { message: 'invalid params, temperature out of range' } } }

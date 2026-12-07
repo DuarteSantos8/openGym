@@ -147,6 +147,9 @@ export function rememberCompatProfile(id, cfg, model, steps) {
 // complaint usually also says "response_format".
 function namedRungs(msg) {
   if (/additionalProperties|must be explicitly set/i.test(msg)) return ['strict', 'json_object', 'plain'];
+  // A provider behind OpenRouter (openrouter/auto) caps how many optional fields a strict schema
+  // may have: "too many optional parameters (26), limit 24". The schema itself is the problem.
+  if (/optional param(?:eter)?s?\b|too many (?:optional )?param/i.test(msg)) return ['json_object', 'plain'];
   if (/max_(?:completion_)?tokens/i.test(msg)) return ['tokens'];
   if (/temperature/i.test(msg)) return ['temperature'];
   // MiniMax refuses a union type in the schema with "invalid params, Mismatch type string with
