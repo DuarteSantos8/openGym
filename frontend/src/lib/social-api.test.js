@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest'
-import { socialOn, tierOf, tierProgress, boardRows, socialError, tierName } from './social-api.js'
+import { socialOn, tierOf, tierProgress, boardRows, socialError, tierName, tierStep, tierLabel, muscleGroups, tierFills, GROUPS, TIERS } from './social-api.js'
+import { LIFT_MUSCLES } from '../../../api/social/rank.js'
 
 describe('social-api', () => {
   it('is on only for a signed-in, non-guest profile on a server that has it', () => {
@@ -33,5 +34,43 @@ describe('social-api', () => {
   it('words the server refusals', () => {
     expect(socialError({ data: { code: 'unknown-code' } })).toBe('Nobody on this server has that code.')
     expect(socialError({ message: 'boom' })).toBe('boom')
+  })
+
+  it('splits each tier into three steps', () => {
+    expect(tierStep(0)).toBe(null)
+    expect(tierStep(1)).toBe(1)
+    expect(tierStep(199)).toBe(3)
+    expect(tierStep(400)).toBe(1)
+    expect(tierStep(433)).toBe(1)
+    expect(tierStep(434)).toBe(2)
+    expect(tierStep(467)).toBe(3)
+    expect(tierStep(499)).toBe(3)
+    expect(tierStep(1000)).toBe(3)
+    expect(tierLabel(450)).toBe('Gold II')
+    expect(tierLabel(0)).toBe('Unranked')
+  })
+
+  it('rolls muscles up into groups, an unranked muscle counting zero', () => {
+    const g = Object.fromEntries(muscleGroups([
+      { muscle: 'biceps', score: 450 }, { muscle: 'triceps', score: 300 }, { muscle: 'chest', score: 520 },
+    ]).map(x => [x.id, x]))
+    expect(g.arms.score).toBe(250)
+    expect(g.arms.tier).toBe('bronze')
+    expect(g.arms.muscles.map(m => [m.muscle, m.tier])).toEqual([['biceps', 'gold'], ['triceps', 'silver'], ['forearm', null]])
+    expect(g.chest.tier).toBe('platinum')
+    expect(g.legs.score).toBe(0)
+    expect(g.legs.tier).toBe(null)
+  })
+
+  it('groups exactly the muscles a graded lift ranks', () => {
+    const ranked = new Set(Object.values(LIFT_MUSCLES).flatMap(Object.keys))
+    const grouped = GROUPS.flatMap(g => g.muscles)
+    expect(new Set(grouped)).toEqual(ranked)
+    expect(grouped.length).toBe(ranked.size)
+  })
+
+  it('colours ranked muscles by tier', () => {
+    expect(tierFills([{ muscle: 'chest', score: 450, tier: 'gold' }, { muscle: 'lats', score: 0 }]))
+      .toEqual({ chest: TIERS.find(x => x.id === 'gold').color })
   })
 })

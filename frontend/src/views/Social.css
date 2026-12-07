@@ -40,3 +40,33 @@
 .soc-post-top .grow{display:grid;flex:1;min-width:0}
 .soc-post-name{font-weight:600;font-size:var(--fs-body);margin-top:4px}
 .soc-post-ex{display:flex;flex-wrap:wrap;gap:2px 12px;color:var(--label-2)}
+/* The ranks body map and its muscle groups. Each group and muscle carries --tier, its tier's colour. */
+.soc-body{padding:14px 10px;margin-bottom:12px}
+.soc-bodymap .bm-v path[style]{filter:drop-shadow(0 0 2px rgba(0,0,0,.25))}
+.soc-groups{display:grid;gap:8px;padding:8px}
+.soc-group{--tier:var(--grey);border-radius:14px;overflow:hidden;background:var(--surface-2);
+  background:linear-gradient(100deg,color-mix(in srgb,var(--tier) 26%,var(--surface-2)),var(--surface-2) 70%);
+  box-shadow:inset 3px 0 0 var(--tier)}
+.soc-group.none{box-shadow:none}
+.soc-ghead{display:flex;align-items:center;gap:12px;width:100%;padding:10px 14px 10px 12px;border:0;background:none;color:inherit;font:inherit;text-align:start;cursor:pointer}
+.soc-ghead .grow{flex:1;display:grid;min-width:0}
+.soc-ghead>.icon,.soc-ghead>svg:last-child{flex:none;transition:transform .2s;color:var(--label-2)}
+.soc-group.open .soc-ghead>svg:last-child{transform:rotate(180deg)}
+.soc-gname{font-weight:700;font-size:var(--fs-body)}
+.soc-gtier{font-weight:800;letter-spacing:.04em;text-transform:uppercase;color:var(--tier);font-size:var(--fs-subhead)}
+.soc-group.none .soc-gtier,.soc-mrow.none .soc-mtier{color:var(--label-3)}
+.soc-gmap,.soc-mmap{flex:none;display:grid;place-items:center;width:58px;height:58px;border-radius:50%;background:var(--surface);
+  box-shadow:0 0 0 2px var(--tier)}
+.soc-group.none .soc-gmap,.soc-mrow.none .soc-mmap{box-shadow:0 0 0 1px var(--sep)}
+.soc-gmap .bodymap.bm-mini .bm-v{height:48px}
+.soc-gbody{display:grid;gap:6px;padding:0 10px 10px}
+.soc-mrow{--tier:var(--grey);display:flex;align-items:center;gap:12px;padding:8px 12px;border-radius:12px;background:var(--surface)}
+.soc-mrow .grow{flex:1;display:grid;min-width:0}
+.soc-mmap{width:48px;height:48px}
+.soc-mmap .bodymap.bm-mini .bm-v{height:40px}
+.soc-mname{font-weight:600}
+.soc-mtier{font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--tier);font-size:var(--fs-footnote)}
+.soc-mrow .soc-bar{height:4px;margin-top:4px}
+.soc-mscore{font-variant-numeric:tabular-nums;font-size:var(--fs-title3);color:var(--tier)}
+/* Unranked muscles sit back, darker than any tier, so Iron and Silver still stand out. */
+.soc .bm-m:not([style]),.soc-sheet .bm-m:not([style]){fill:var(--surface-3)}

@@ -62,6 +62,57 @@ export function tierProgress(score) {
   return { frac: Math.min(1, (s - lo) / (hi - lo)), toNext: TIERS[i + 1] ? hi - s : null, next: TIERS[i + 1]?.id || null }
 }
 
+/**
+ * The step inside a tier, 1 to 3 (shown I, II, III), each a third of the tier's points. Null when
+ * unranked. Iron runs 1 to 199, so its steps are wider than the others'.
+ */
+export function tierStep(score) {
+  const s = Number(score) || 0
+  if (s < 1) return null
+  let i = 0
+  for (let k = 0; k < TIERS.length; k++) if (s >= TIERS[k].min) i = k
+  const lo = TIERS[i].min, hi = TIERS[i + 1]?.min ?? 1001
+  return Math.min(3, 1 + Math.floor(((s - lo) * 3) / (hi - lo)))
+}
+const ROMAN = ['', 'I', 'II', 'III']
+/** "Gold II", or "Unranked". */
+export const tierLabel = score => {
+  const id = tierOf(score)
+  return id ? tierName(id) + ' ' + ROMAN[tierStep(score)] : tierName(null)
+}
+
+/**
+ * The muscle groups of the ranks screen, each with the muscles some graded lift ranks
+ * (api/social/rank.js LIFT_MUSCLES). Calves and obliques have no graded lift, so they are not here.
+ */
+export const GROUPS = [
+  { id: 'chest', name: () => t('Chest'), muscles: ['chest'] },
+  { id: 'shoulders', name: () => t('Shoulders'), muscles: ['front-delts', 'side-delts', 'rear-delts', 'trapezius'] },
+  { id: 'back', name: () => t('Back'), muscles: ['lats', 'upper-back', 'lower-back'] },
+  { id: 'arms', name: () => t('Arms'), muscles: ['biceps', 'triceps', 'forearm'] },
+  { id: 'core', name: () => t('Core'), muscles: ['abs'] },
+  { id: 'legs', name: () => t('Legs'), muscles: ['quadriceps', 'hamstring', 'gluteal', 'adductors'] },
+]
+
+/**
+ * Ranks rolled up per group from the `muscles` rows of a ranks answer. A group's score is the
+ * average of its muscles, an unranked one counting 0 (the way the overall rank counts the board),
+ * so one strong lift does not make a whole group Gold. Rows keep the GROUPS order.
+ */
+export function muscleGroups(muscles) {
+  const by = Object.fromEntries((Array.isArray(muscles) ? muscles : []).map(m => [m.muscle, m.score || 0]))
+  return GROUPS.map(g => {
+    const rows = g.muscles.map(m => ({ muscle: m, score: by[m] || 0, tier: tierOf(by[m] || 0) }))
+    const ranked = rows.some(r => r.score > 0)
+    const score = ranked ? Math.max(1, Math.round(rows.reduce((a, r) => a + r.score, 0) / rows.length)) : 0
+    return { id: g.id, name: g.name, score, tier: tierOf(score), muscles: rows }
+  })
+}
+
+/** Each ranked muscle in its tier's colour, for BodyMap `fills`. */
+export const tierFills = muscles => Object.fromEntries((Array.isArray(muscles) ? muscles : [])
+  .filter(m => m.score > 0).map(m => [m.muscle, tierColor(m.tier || tierOf(m.score))]))
+
 /** Graded lifts and their catalogue ids, for names. Mirrors api/social/rank.js STANDARDS. */
 export const LIFT_EX = {
   squat: '0043', bench: '0025', deadlift: '0032', press: '1162', row: '0027', frontSquat: '0042',

@@ -62,6 +62,14 @@ board place is never a number a phone sent.
   incline bench, dumbbell bench, deadlift, Romanian deadlift, hip thrust, overhead press, dumbbell
   press, barbell row, curl and dumbbell curl.
 
+## The ranks screen
+
+A front and back body map, each ranked muscle in its tier's colour and the rest dark. Below it,
+six groups (Chest, Shoulders, Back, Arms, Core, Legs) that open into their muscles. A group's
+score is the average of its muscles, an unranked one counting 0, the way the overall rank counts
+the board. Each tier has three steps, I to III, a third of its points each ("Gold II"). Calves
+and obliques are left out: no graded lift trains them.
+
 ## After a workout
 
 When you finish a workout that has a graded lift, the summary shows "Your ranks": your overall
