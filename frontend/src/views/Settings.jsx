@@ -710,6 +710,13 @@ export default function Settings({ page = null, find = null, via = null, entryKe
           <Switch aria-label={t('Next exercise when the rest ends')} checked={S.autoNextExercise !== false}
             onChange={v => update(s => { if (v) delete s.autoNextExercise; else s.autoNextExercise = false })} />
         </Row>
+        {/* Where a superset's warm-ups go (lib/supersetFlow.js supersetOrder). */}
+        <Row icon="flame" iconTint="var(--orange)" title={t('Superset warm-ups')}
+          subtitle={t('All first: every warm-up, then the work sets. Per exercise: each exercise warms up just before its first work set.')}>
+          <Segmented className="seg-inline"
+            options={[{ value: 'all', label: t('All first') }, { value: 'each', label: t('Per exercise') }]}
+            value={S.supersetWarmups === 'each' ? 'each' : 'all'} onChange={v => update(s => { s.supersetWarmups = v })} />
+        </Row>
       </Section>
       <Section title={t('Before and during')}>
         {/* #930: the Start button starts today's plan in one tap (the default), or asks which

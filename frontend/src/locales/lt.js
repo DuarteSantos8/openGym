@@ -80,6 +80,14 @@ export default {
   "Metres": "Metrai",
   // --- next exercise when the rest ends (#1017) ---
   "Next exercise when the rest ends": "Kitas pratimas pasibaigus poilsiui",
+
+  "Superset warm-ups": "Supersetų apšilimas",
+
+  "All first: every warm-up, then the work sets. Per exercise: each exercise warms up just before its first work set.": "Pirmiausia viskas: visi apšilimai, tada darbiniai setai. Kiekvienam pratimui: pratimas apšildomas prieš pat pirmą darbinį setą.",
+
+  "All first": "Pirmiausia viskas",
+
+  "Per exercise": "Kiekvienam pratimui",
   "In Cards and Focus, the next exercise comes up by itself once the rest after the last set runs out. Hands stay on the chalk.": "Kortelėse ir Fokuse kitas pratimas atsiranda pats, kai baigiasi poilsis po paskutinės serijos. Rankos lieka magnezijoje.",
   // --- voice for spoken cues (voice-146) ---
   "A clip plays instead of the line. Up to {0} here, {1} seconds each. Your clips stay yours: they sync to your own devices and are never shared.": "Klipas skamba vietoj frazės. Čia galima iki {0}, kiekvienas iki {1} s. Jūsų klipai lieka jūsų: jie sinchronizuojami tik su jūsų įrenginiais ir niekam nebendrinami.",

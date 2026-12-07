@@ -80,6 +80,14 @@ export default {
   "Metres": "متر",
   // --- next exercise when the rest ends (#1017) ---
   "Next exercise when the rest ends": "تمرین بعدی وقتی استراحت تمام شد",
+
+  "Superset warm-ups": "گرم‌کردن در سوپرست",
+
+  "All first: every warm-up, then the work sets. Per exercise: each exercise warms up just before its first work set.": "اول همه: همه گرم‌کردن‌ها، سپس ست‌های اصلی. برای هر حرکت: هر حرکت درست پیش از اولین ست اصلی‌اش گرم می‌شود.",
+
+  "All first": "اول همه",
+
+  "Per exercise": "برای هر حرکت",
   "In Cards and Focus, the next exercise comes up by itself once the rest after the last set runs out. Hands stay on the chalk.": "در چیدمان کارت و تمرکز، وقتی استراحتِ بعد از آخرین ست تمام شود، تمرین بعدی خودش می‌آید. دست‌ها روی پودر منیزیم می‌مانند.",
   // --- voice for spoken cues (voice-146) ---
   "A clip plays instead of the line. Up to {0} here, {1} seconds each. Your clips stay yours: they sync to your own devices and are never shared.": "به‌جای این جمله، یک کلیپ پخش می‌شود. اینجا تا {0} کلیپ، هرکدام {1} ثانیه. کلیپ‌هایتان مال خودتان می‌ماند: فقط با دستگاه‌های خودتان همگام می‌شود و هرگز به اشتراک گذاشته نمی‌شود.",

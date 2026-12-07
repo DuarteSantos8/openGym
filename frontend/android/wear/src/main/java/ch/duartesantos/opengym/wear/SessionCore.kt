@@ -346,6 +346,19 @@ object SessionCore {
             if (hi > lo) {
                 val members = (lo..hi).toList()
                 val inTurn = members.filter { it > ei } + members.filter { it <= ei }
+                // A warm-up ramp set follows the phone's superset warm-up setting and always rests:
+                // "each" stays on the exercise until its warm-ups are done, then its first work set;
+                // "all" stays on warm-ups, member by member, until none is left, then the work.
+                if (e.sets.getOrNull(si)?.warmup == true) {
+                    val warmLeft = { i: Int -> w.entries[i].sets.any { it.warmup && !it.done } }
+                    val next = if (w.supersetWarmups == "each") {
+                        if (open(ei)) ei else inTurn.firstOrNull(open)
+                    } else {
+                        val fromHere = members.filter { it >= ei } + members.filter { it < ei }
+                        fromHere.firstOrNull(warmLeft) ?: members.firstOrNull(open)
+                    }
+                    if (next != null) return next to true
+                }
                 inTurn.firstOrNull(open)?.let { return it to (it <= ei) }
                 (((hi + 1) until count).firstOrNull(open) ?: (0 until lo).firstOrNull(open))?.let { return it to true }
                 return count to true

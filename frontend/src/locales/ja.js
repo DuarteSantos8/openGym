@@ -3674,6 +3674,14 @@ export default {
   "Bands every set starts with": "すべてのセットの開始バンド",
   "Metres": "メートル",
   "Next exercise when the rest ends": "休憩終了時に次の種目へ",
+
+  "Superset warm-ups": "スーパーセットのウォームアップ",
+
+  "All first: every warm-up, then the work sets. Per exercise: each exercise warms up just before its first work set.": "まとめて先に: すべてのウォームアップのあとに本セット。種目ごと: 各種目の最初の本セットの直前にウォームアップ。",
+
+  "All first": "まとめて先に",
+
+  "Per exercise": "種目ごと",
   "In Cards and Focus, the next exercise comes up by itself once the rest after the last set runs out. Hands stay on the chalk.": "カードとフォーカスでは、最後のセットの後の休憩が終わると、次の種目が自動で表示されます。手はチョークをつけたままで大丈夫です。",
   "A clip plays instead of the line. Up to {0} here, {1} seconds each. Your clips stay yours: they sync to your own devices and are never shared.": "クリップはセリフの代わりに再生されます。ここには最大{0}件、1件あたり{1}秒まで追加できます。クリップはあなたのものです。ご自身の端末間で同期され、共有されることはありません。",
   "Add a line": "セリフを追加",
