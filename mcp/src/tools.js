@@ -55,8 +55,10 @@ const exerciseOf = (id, S) => customOf(id, S) || exOr(id)
 // of one synchronous build and takes them back out in the same call: nothing else, and no other
 // profile's read, can run in between.
 export function withCustomsIndexed(S, build) {
-  registerCustom(Array.isArray(S.customEx) ? S.customEx : [])
-  try { return build() } finally { registerCustom([]) }
+  try {
+    registerCustom(Array.isArray(S.customEx) ? S.customEx : [])
+    return build()
+  } finally { registerCustom([]) }
 }
 
 export function entryView(e, S, speedUnit = speedUnitOf(S)) {
