@@ -296,23 +296,23 @@ export default function FocusView({
   const openSetMenu = () => {
     if (!set) return
     menuSheet({
-      title: t('Set {0}', setIdx + 1),
-      sections: [
-        { items: [
-          !isWarmupRow(set) && mode !== 'cardio' && { icon: 'gauge', label: t('Taken to failure'), sub: t('Nothing left in the tank'), on: isFailureSet(set), onClick: () => onMutateSet(setIdx, toggleFailure) },
-          // Cardio rates in RPE from here, as in the list's set menu (Workout.jsx): no column to spare.
-          !isWarmupRow(set) && mode === 'cardio' && { icon: 'gauge', label: t('How hard it felt'), sub: set.rpe != null ? t(EFFORT.rpe.hd) + ' ' + fmtNum(set.rpe) : t('Not rated yet'), onClick: () => effortPickerSheet('rpe', set.rpe ?? null, value => onField(setIdx, 'rpe', value), { cardio: true }) },
-          { icon: 'arrowDown', label: t('Add drop set'), onClick: () => onMutateSet(setIdx, row => addDropTo(row, entry.target)) },
-          { icon: 'bolt', label: t('Add burst'), onClick: () => onMutateSet(setIdx, row => addBurstTo(row, ['restpause', 'cluster'].includes(entry.target?.intensifier?.type) ? entry.target.intensifier.restSec : (S.restPauseSec || 15))) },
-        ] },
-        { more: [{ items: [
-          { icon: 'flame', label: isWarmupRow(set) ? t('Mark as work set') : t('Mark as warm-up'), onClick: () => onMutateSet(setIdx, toggleWarmup) },
-        ] }] },
-        { items: [
-          { icon: 'trash', label: t('Delete set'), danger: true, disabled: sets.length <= 1, onClick: () => onRemoveSetAt(setIdx) },
-        ] },
-      ],
-    })
+    title: t('Set {0}', setIdx + 1),
+    sections: [
+      { items: [
+        !isWarmupRow(set) && mode !== 'cardio' && { icon: 'gauge', label: t('Taken to failure'), sub: t('Nothing left in the tank'), on: isFailureSet(set), onClick: () => onMutateSet(setIdx, toggleFailure) },
+        // Cardio rates in RPE from here, as in the list's set menu (Workout.jsx): no column to spare.
+        !isWarmupRow(set) && mode === 'cardio' && { icon: 'gauge', label: t('How hard it felt'), sub: set.rpe != null ? t(EFFORT.rpe.hd) + ' ' + fmtNum(set.rpe) : t('Not rated yet'), onClick: () => effortPickerSheet('rpe', set.rpe ?? null, value => onField(setIdx, 'rpe', value), { cardio: true }) },
+        { icon: 'arrowDown', label: t('Add drop set'), onClick: () => onMutateSet(setIdx, row => addDropTo(row, entry.target)) },
+        { icon: 'bolt', label: t('Add burst'), onClick: () => onMutateSet(setIdx, row => addBurstTo(row, ['restpause', 'cluster'].includes(entry.target?.intensifier?.type) ? entry.target.intensifier.restSec : (S.restPauseSec || 15))) },
+      ] },
+      { more: [{ items: [
+        { icon: 'flame', label: isWarmupRow(set) ? t('Mark as work set') : t('Mark as warm-up'), onClick: () => onMutateSet(setIdx, toggleWarmup) },
+      ] }] },
+      { items: [
+        { icon: 'trash', label: t('Delete set'), danger: true, disabled: sets.length <= 1, onClick: () => onRemoveSetAt(setIdx, onProgress) },
+      ] },
+    ],
+  })
   }
 
   return <div className="focus-view" data-testid="focus-view">
