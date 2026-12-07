@@ -78,6 +78,23 @@ describe('sessionLoad', () => {
     expect(loadOfWorkouts(state.workouts)).toEqual(done)
   })
 
+  it('keeps the mode of logged rows after the entry is replanned', () => {
+    const timed = buildSets({}, { id: BENCH, mode: 'time', sets: 1, sec: 30, side: true })
+    const timedThenReps = { id: BENCH, target: { mode: 'reps' },
+      sets: [...timed.map(row => ({ ...row, done: true })), set(false)] }
+    const distanceThenTimed = { id: BENCH, target: { mode: 'time' },
+      sets: [{ m: 20, side: 'R', done: true }, { sec: 20, side: 'L', done: false }] }
+    const muscle = top(BENCH)
+    const weight = musclesOf(EXIDX[BENCH])[muscle]
+    for (const [entry, expectedPlanned] of [[timedThenReps, 2], [distanceThenTimed, 1.5]]) {
+      const entries = [entry]
+      const { done, planned } = sessionLoad(entries)
+      expect(done[muscle]).toBeCloseTo(weight)
+      expect(planned[muscle]).toBeCloseTo(weight * expectedPlanned)
+      expect(loadOfWorkouts([{ entries }])).toEqual(done)
+    }
+  })
+
   it('copes with no session at all', () => {
     expect(sessionLoad(undefined)).toEqual({ done: {}, planned: {} })
   })

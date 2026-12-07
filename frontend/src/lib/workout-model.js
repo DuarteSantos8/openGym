@@ -412,6 +412,11 @@ export function modeForSet(set, target = {}) {
   return explicitMode(set) || inferredMode(target) || inferredMode(set) || 'reps'
 }
 
+/** A logged row can outlive an edit to its target. Use that target only if the row has no mode evidence. */
+export function modeForLoggedSet(set, target = {}) {
+  return inferredMode(set) || inferredMode(target) || 'reps'
+}
+
 /** Resolve a single mode for an entry; mixed work-row modes intentionally return null. */
 export function modeForEntry(entry, fallback = null) {
   const source = objectOf(entry)
