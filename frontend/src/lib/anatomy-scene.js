@@ -1,104 +1,196 @@
-// The three.js side of the 3D body (EP12): loaded lazily by components/AnatomyViewer.jsx only when
-// the person opens the 3D view. It renders on demand (after an orbit, a pick or a colour change),
-// never in a constant loop, caps the pixel ratio, pauses while off screen and frees everything on
-// dispose(). The model is this app's own file; nothing is fetched elsewhere.
+// Optional, on-demand Three.js anatomy scene. One WebGL context, one frame gate,
+// explicit abort/cleanup, no continuous rendering or external assets.
 import * as THREE from 'three'
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js'
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js'
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js'
 import { NEUTRAL } from './muscle-3d.js'
+import { ANATOMY_MODEL_BYTES, anatomyRenderRatio, createFrameGate, createAnatomyTap } from './anatomy-runtime.js'
 
 const SELECTED = new THREE.Color(0xffffff)
+const abortError = () => Object.assign(new Error('Anatomy load cancelled'), { name: 'AbortError' })
+const materialsOf = mesh => Array.isArray(mesh.material) ? mesh.material : [mesh.material]
 
-export async function createAnatomyScene(container, { url, colors, onPick, reduceMotion = false }) {
-  const probe = document.createElement('canvas')
-  if (!(probe.getContext('webgl2') || probe.getContext('webgl'))) throw Object.assign(new Error('webgl'), { code: 'webgl' })
+function disposeModel(model) {
+  const geometry = new Set(), materials = new Set()
+  model?.traverse(o => {
+    if (!o.isMesh) return
+    if (o.geometry) geometry.add(o.geometry)
+    for (const m of materialsOf(o)) if (m) materials.add(m)
+  })
+  for (const g of geometry) g.dispose()
+  for (const m of materials) m.dispose()
+}
 
-  const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'low-power' })
-  renderer.setPixelRatio(Math.min(globalThis.devicePixelRatio || 1, 2))
-  container.append(renderer.domElement)
+export async function createAnatomyScene(container, { url, colors, onPick, reduceMotion = false, signal }) {
+  if (signal?.aborted) throw abortError()
+  let renderer
+  try {
+    renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'low-power' })
+  } catch {
+    throw Object.assign(new Error('webgl'), { code: 'webgl' })
+  }
+  const canvas = renderer.domElement
   const scene = new THREE.Scene()
   const camera = new THREE.PerspectiveCamera(30, 1, 0.05, 20)
-  scene.add(new THREE.HemisphereLight(0xffffff, 0x404048, 1.6))
-  const key = new THREE.DirectionalLight(0xffffff, 1.4); key.position.set(1.5, 2.5, 3); scene.add(key)
-  const rim = new THREE.DirectionalLight(0xffffff, 0.6); rim.position.set(-2, 1.5, -3); scene.add(rim)
-
-  const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder)
-  const gltf = await loader.loadAsync(url)
-  const meshes = new Map()
-  gltf.scene.traverse(o => {
-    if (!o.isMesh) return
-    o.material = new THREE.MeshStandardMaterial({ roughness: 0.62, metalness: 0, color: new THREE.Color(...colors[0]),
-      ...(o.name === NEUTRAL ? { transparent: true, opacity: 0.55, depthWrite: false } : {}) })
-    if (o.name === NEUTRAL) o.renderOrder = 1
-    meshes.set(o.name, o)
-  })
-  scene.add(gltf.scene)
-
-  // Frame the body: orbit around its middle, upright, never under the floor or over the head.
-  const box = new THREE.Box3().setFromObject(gltf.scene)
-  const mid = box.getCenter(new THREE.Vector3()), size = box.getSize(new THREE.Vector3())
-  camera.position.set(mid.x, mid.y, mid.z + size.y * 2.1)
-  const controls = new OrbitControls(camera, renderer.domElement)
-  controls.target.copy(mid)
-  Object.assign(controls, { enablePan: false, enableDamping: !reduceMotion, dampingFactor: 0.12, minPolarAngle: Math.PI * 0.2, maxPolarAngle: Math.PI * 0.8,
-    minDistance: size.y * 0.9, maxDistance: size.y * 3 })
-
-  let raf = 0, visible = true, disposed = false
-  const render = () => { raf = 0; if (disposed || !visible) return; if (controls.update()) request(); renderer.render(scene, camera) }
-  const request = () => { if (!raf && !disposed) raf = requestAnimationFrame(render) }
-  controls.addEventListener('change', request)
-  const resize = () => {
-    const w = container.clientWidth || 320, h = container.clientHeight || 420
-    renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); request()
-  }
-  const ro = typeof ResizeObserver === 'function' ? new ResizeObserver(resize) : null
-  ro?.observe(container)
-  const io = typeof IntersectionObserver === 'function' ? new IntersectionObserver(([e]) => { visible = e.isIntersecting; if (visible) request() }) : null
-  io?.observe(container)
-  const onLost = ev => { ev.preventDefault(); onPick?.({ lost: true }) }
-  renderer.domElement.addEventListener('webglcontextlost', onLost)
-
-  // A tap that did not drag picks the muscle under it.
+  let disposed = false, visible = true, model = null, controls = null, ro = null, io = null
+  let mid, size, levels = {}, selected = null
+  const meshes = new Map(), tap = createAnatomyTap()
   const ray = new THREE.Raycaster(), ndc = new THREE.Vector2()
-  let down = null
-  const onDown = e => { down = [e.clientX, e.clientY] }
+  const media = globalThis.matchMedia?.('(prefers-reduced-motion: reduce)')
+  let pickable = []
+  let width = 0, height = 0, ratio = 0
+  const gate = createFrameGate({
+    requestFrame: fn => requestAnimationFrame(fn),
+    cancelFrame: id => cancelAnimationFrame(id),
+    draw: () => {
+      const moving = controls.update()
+      renderer.render(scene, camera)
+      return moving && controls.enableDamping
+    },
+  })
+  const updateVisibility = () => {
+    if (document.hidden || !visible) tap.reset()
+    gate.setActive(!disposed && !!controls && visible && !document.hidden)
+  }
+  const onMotion = e => {
+    if (!controls || disposed) return
+    controls.enableDamping = !e.matches
+    gate.request()
+  }
+  const onLost = ev => {
+    ev.preventDefault()
+    if (disposed) return
+    dispose()
+    onPick?.({ lost: true })
+  }
+  const onDown = e => tap.down(e)
+  const onMove = e => tap.move(e)
+  const onCancel = e => tap.cancel(e)
   const onUp = e => {
-    if (!down || Math.hypot(e.clientX - down[0], e.clientY - down[1]) > 6) return
-    const r = renderer.domElement.getBoundingClientRect()
+    if (disposed || !controls || !tap.up(e)) return
+    const r = canvas.getBoundingClientRect()
+    if (!r.width || !r.height) return
     ndc.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1)
     ray.setFromCamera(ndc, camera)
-    const hit = ray.intersectObjects([...meshes.values()].filter(m => m.name !== NEUTRAL), false)[0]
+    const hit = ray.intersectObjects(pickable, false)[0]
     onPick?.({ id: hit ? hit.object.name : null })
   }
-  renderer.domElement.addEventListener('pointerdown', onDown)
-  renderer.domElement.addEventListener('pointerup', onUp)
-
-  let levels = {}, selected = null
-  const paint = () => {
-    for (const [name, m] of meshes) {
-      if (name === NEUTRAL) { m.material.color.setRGB(...colors[0]); continue }
-      m.material.color.setRGB(...colors[Math.max(0, Math.min(4, levels[name] | 0))])
-      if (name === selected) m.material.color.lerp(SELECTED, 0.45)
-      m.material.emissive = new THREE.Color(name === selected ? 0x222222 : 0x000000)
+  const resize = () => {
+    if (disposed) return
+    const w = container.clientWidth, h = container.clientHeight
+    if (!w || !h) return
+    const dpr = anatomyRenderRatio(w, h, globalThis.devicePixelRatio)
+    if (w !== width || h !== height || dpr !== ratio) {
+      width = w; height = h; ratio = dpr
+      renderer.setPixelRatio(dpr)
+      renderer.setSize(w, h, false)
+      camera.aspect = w / h; camera.updateProjectionMatrix()
     }
-    request()
+    gate.request()
   }
-  resize()
-
-  return {
-    meshNames: [...meshes.keys()],
-    setLevels(next) { levels = next || {}; paint() },
-    highlight(id) { selected = id || null; paint() },
-    dispose() {
-      disposed = true
-      if (raf) cancelAnimationFrame(raf)
-      ro?.disconnect(); io?.disconnect(); controls.dispose()
-      renderer.domElement.removeEventListener('pointerdown', onDown)
-      renderer.domElement.removeEventListener('pointerup', onUp)
-      renderer.domElement.removeEventListener('webglcontextlost', onLost)
-      for (const m of meshes.values()) { m.geometry.dispose(); m.material.dispose() }
-      renderer.dispose(); renderer.forceContextLoss?.(); renderer.domElement.remove()
+  function dispose() {
+    if (disposed) return
+    disposed = true
+    gate.dispose(); tap.reset()
+    ro?.disconnect(); io?.disconnect()
+    controls?.removeEventListener('change', gate.request); controls?.dispose()
+    document.removeEventListener('visibilitychange', updateVisibility)
+    globalThis.removeEventListener?.('resize', resize)
+    media?.removeEventListener?.('change', onMotion)
+    signal?.removeEventListener('abort', dispose)
+    canvas.removeEventListener('pointerdown', onDown)
+    canvas.removeEventListener('pointermove', onMove)
+    canvas.removeEventListener('pointerup', onUp)
+    canvas.removeEventListener('pointercancel', onCancel)
+    canvas.removeEventListener('lostpointercapture', onCancel)
+    canvas.removeEventListener('webglcontextlost', onLost)
+    disposeModel(model)
+    renderer.dispose(); renderer.forceContextLoss?.(); canvas.remove()
+  }
+  const paint = () => {
+    if (disposed) return
+    for (const [name, m] of meshes) {
+      m.material.color.setRGB(...colors[name === NEUTRAL ? 0 : Math.max(0, Math.min(4, levels[name] | 0))])
+      if (name === selected && name !== NEUTRAL) m.material.color.lerp(SELECTED, 0.45)
+      m.material.emissive.setHex(name === selected && name !== NEUTRAL ? 0x222222 : 0x000000)
     }
+    gate.request()
+  }
+
+  try {
+    canvas.addEventListener('webglcontextlost', onLost)
+    signal?.addEventListener('abort', dispose, { once: true })
+    container.append(canvas)
+    // The shipped GLB embeds every buffer and has no textures or external references.
+    const modelUrl = new URL(url, document.baseURI)
+    if (modelUrl.origin !== document.location.origin) throw new Error('Anatomy model must be local')
+    const response = await fetch(modelUrl.href, { signal })
+    if (!response.ok) throw new Error('Anatomy model request failed')
+    if (Number(response.headers.get('content-length')) > ANATOMY_MODEL_BYTES) throw new Error('Anatomy model exceeds budget')
+    const bytes = await response.arrayBuffer()
+    if (bytes.byteLength > ANATOMY_MODEL_BYTES) throw new Error('Anatomy model exceeds budget')
+    if (disposed || signal?.aborted) throw abortError()
+    const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder)
+    const gltf = await loader.parseAsync(bytes, new URL('.', modelUrl).href)
+    if (disposed || signal?.aborted) { disposeModel(gltf.scene); throw abortError() }
+    model = gltf.scene
+    const originals = new Set()
+    model.traverse(o => {
+      if (!o.isMesh) return
+      for (const m of materialsOf(o)) if (m) originals.add(m)
+      o.material = new THREE.MeshStandardMaterial({ roughness: 0.62, metalness: 0, color: new THREE.Color(...colors[0]),
+        ...(o.name === NEUTRAL ? { transparent: true, opacity: 0.55, depthWrite: false } : {}) })
+      if (o.name === NEUTRAL) o.renderOrder = 1
+      meshes.set(o.name, o)
+    })
+    for (const material of originals) material.dispose()
+    pickable = [...meshes.values()].filter(m => m.name !== NEUTRAL)
+    scene.add(model)
+    scene.add(new THREE.HemisphereLight(0xffffff, 0x404048, 1.6))
+    const key = new THREE.DirectionalLight(0xffffff, 1.4); key.position.set(1.5, 2.5, 3); scene.add(key)
+    const rim = new THREE.DirectionalLight(0xffffff, 0.6); rim.position.set(-2, 1.5, -3); scene.add(rim)
+    const box = new THREE.Box3().setFromObject(model)
+    mid = box.getCenter(new THREE.Vector3()); size = box.getSize(new THREE.Vector3())
+    camera.position.set(mid.x, mid.y, mid.z + size.y * 2.1)
+    controls = new OrbitControls(camera, canvas)
+    controls.target.copy(mid)
+    Object.assign(controls, { enablePan: false, enableDamping: !(media?.matches ?? reduceMotion), dampingFactor: 0.12,
+      minPolarAngle: Math.PI * 0.2, maxPolarAngle: Math.PI * 0.8, minDistance: size.y * 0.9, maxDistance: size.y * 3 })
+    controls.addEventListener('change', gate.request)
+    canvas.addEventListener('pointerdown', onDown)
+    canvas.addEventListener('pointermove', onMove)
+    canvas.addEventListener('pointerup', onUp)
+    canvas.addEventListener('pointercancel', onCancel)
+    canvas.addEventListener('lostpointercapture', onCancel)
+    document.addEventListener('visibilitychange', updateVisibility)
+    globalThis.addEventListener?.('resize', resize)
+    media?.addEventListener?.('change', onMotion)
+    ro = typeof ResizeObserver === 'function' ? new ResizeObserver(resize) : null
+    ro?.observe(container)
+    io = typeof IntersectionObserver === 'function' ? new IntersectionObserver(([e]) => {
+      visible = e.isIntersecting; updateVisibility()
+    }) : null
+    io?.observe(container)
+    resize(); updateVisibility()
+    return {
+      meshNames: [...meshes.keys()],
+      setLevels(next) { levels = next || {}; paint() },
+      highlight(id) { selected = id || null; paint() },
+      setView(view) {
+        if (disposed || !['front', 'back'].includes(view)) return
+        // Flush residual orbit inertia, then set an exact view with no animated camera travel.
+        const damping = controls.enableDamping
+        controls.enableDamping = false; controls.update()
+        const distance = camera.position.distanceTo(mid)
+        camera.position.set(mid.x, mid.y, mid.z + (view === 'front' ? distance : -distance))
+        controls.target.copy(mid); controls.update(); controls.enableDamping = damping
+        gate.request()
+      },
+      dispose,
+    }
+  } catch (error) {
+    dispose()
+    throw error
   }
 }
