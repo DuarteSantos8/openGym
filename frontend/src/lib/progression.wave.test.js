@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest'
 import { nextPrescription, POLICIES, POLICIES_FOR, POLICY_NAME, POLICY_DESC, WAVE_WEEKS, WAVE_DELOAD, waveWeeksOf, applyPrescription, readSession } from './progression.js'
-import { buildSessionEntries } from './session-start.js'
+import { buildSessionEntries, plannedConfigOf } from './session-start.js'
+import { entryAs } from './dumbbells.js'
 import { isWarmupRow } from './workout-model.js'
 import { EXDB, isAssisted } from './exercises.js'
 import { mapTargetWeights } from './units.js'
@@ -63,7 +64,7 @@ describe('the wave, session by session', () => {
     const r = rig(cfg())
     const e = r.train()
     expect(shape(e)).toEqual([[65, 5], [75, 5], [85, 5]])
-    expect(e.target.wave).toEqual({ week: 0, tm: 100, base: 100 })
+    expect(e.target.waveAt).toEqual({ week: 0, tm: 100, base: 100 })
     expect(e.target.rowReps).toEqual([5, 5, 5])
     expect(e.target.weight).toBe(85)
   })
@@ -77,7 +78,7 @@ describe('the wave, session by session', () => {
       [[75, 5], [85, 3], [95, 1]],
     ])
     const next = r.train()
-    expect(next.target.wave).toEqual({ week: 0, tm: 102.5, base: 100 })
+    expect(next.target.waveAt).toEqual({ week: 0, tm: 102.5, base: 100 })
     expect(next.plan.kind).toBe('up')
     expect(work(next.sets).map(s => s.w)).toEqual([67.5, 77.5, 87.5])
   })
@@ -87,7 +88,7 @@ describe('the wave, session by session', () => {
     r.train(); r.train()
     r.train((aim, k, n) => (k === n - 1 ? 0 : aim))
     const next = r.train()
-    expect(next.target.wave).toEqual({ week: 0, tm: 100, base: 100 })
+    expect(next.target.waveAt).toEqual({ week: 0, tm: 100, base: 100 })
     expect(next.plan.kind).toBe('hold')
   })
 
@@ -97,15 +98,33 @@ describe('the wave, session by session', () => {
     const deload = r.train(() => 0) // a deload week nobody finished
     expect(shape(deload)).toEqual([[40, 5], [50, 5], [60, 5]])
     const next = r.train()
-    expect(next.target.wave).toEqual({ week: 0, tm: 102.5, base: 100 })
+    expect(next.target.waveAt).toEqual({ week: 0, tm: 102.5, base: 100 })
   })
 
   it('a session in between without a stamp (a deload week, a programme) does not reset the wave', () => {
     const r = rig(cfg())
     r.train(); r.train()
-    const { wave, rowReps, ...plain } = r.st.workouts[1].entries[0].target
+    const { waveAt, rowReps, ...plain } = r.st.workouts[1].entries[0].target
     r.st.workouts.push({ d: '2026-02-20', routineId: 'r', entries: [{ id: LIFT, rid: 'r', target: plain, sets: [{ w: 60, r: 5, done: true }] }] })
-    expect(r.train().target.wave.week).toBe(2)
+    expect(r.train().target.waveAt.week).toBe(2)
+  })
+
+  it('the settings sheet reopens with the wave settings, not the stamp', () => {
+    const own = [{ pct: [70, 80], reps: [8, 6] }]
+    const e = rig(cfg({ wave: { deload: true, weeks: own } })).train()
+    expect(e.target.wave).toEqual({ deload: true, weeks: own })
+    expect(e.target.waveAt).toEqual({ week: 0, tm: 100, base: 100 })
+    const opened = plannedConfigOf(e)
+    expect(opened.wave).toEqual({ deload: true, weeks: own })
+    expect(opened.waveAt).toBeUndefined()
+  })
+
+  it('a dumbbell switched from total to per bell reads the stamped training max per bell too', () => {
+    const DB = '0289' // dumbbell bench press, two bells
+    const entry = { id: DB, target: { dbLoad: 'total', waveAt: { week: 1, tm: 40, base: 40 } }, sets: [{ w: 34, r: 5, done: true }] }
+    const each = entryAs(entry, 'each')
+    expect(each.target.waveAt).toEqual({ week: 1, tm: 20, base: 40 })
+    expect(each.sets[0].w).toBe(17)
   })
 
   it('a training max you change starts the wave again from it', () => {
@@ -113,7 +132,7 @@ describe('the wave, session by session', () => {
     r.train(); r.train()
     r.cfg = cfg({ tm: 120 })
     const e = r.train()
-    expect(e.target.wave).toEqual({ week: 0, tm: 120, base: 120 })
+    expect(e.target.waveAt).toEqual({ week: 0, tm: 120, base: 120 })
     expect(work(e.sets).map(s => s.w)).toEqual([77.5, 90, 102.5])
   })
 
@@ -121,10 +140,10 @@ describe('the wave, session by session', () => {
     const r = rig(cfg({ tm: undefined }))
     const first = r.train()
     expect(first.plan.kind).toBe('first')
-    expect(first.target.wave).toBeUndefined()
+    expect(first.target.waveAt).toBeUndefined()
     const e = r.train()
     // 60 × 5: Epley 70, so a training max of 63 on the 2.5 grid is 62.5.
-    expect(e.target.wave).toEqual({ week: 0, tm: 62.5, base: null })
+    expect(e.target.waveAt).toEqual({ week: 0, tm: 62.5, base: null })
     expect(work(e.sets).map(s => s.w)).toEqual([40, 47.5, 52.5])
   })
 
@@ -166,8 +185,8 @@ describe('the rows of a wave session', () => {
 
   it('the training max and the wave stamp convert with the weights, the weeks do not', () => {
     const toLb = v => Math.round(v * 2.20462 * 2) / 2
-    const out = mapTargetWeights({ weight: 100, tm: 100, wave: { week: 1, tm: 100, base: 100 } }, toLb)
-    expect(out).toMatchObject({ tm: 220.5, wave: { week: 1, tm: 220.5, base: 220.5 } })
+    const out = mapTargetWeights({ weight: 100, tm: 100, waveAt: { week: 1, tm: 100, base: 100 } }, toLb)
+    expect(out).toMatchObject({ tm: 220.5, waveAt: { week: 1, tm: 220.5, base: 220.5 } })
     expect(mapTargetWeights({ tm: 100, wave: { deload: true } }, toLb).wave).toEqual({ deload: true })
   })
 })

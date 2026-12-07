@@ -134,7 +134,7 @@ function planEntry(stored, cfg, routine, { noProg = false, day } = {}) {
   }
   // What the rows are built from: the routine's own, with a deload week's fewer sets.
   // A wave's week has sets of its own (progression.js wavePrescription): the rows are that many.
-  const rowCfg = cycle || (!slot && plan.wave && plan.sets > 0) ? { ...cfg, sets: plan.sets } : cfg
+  const rowCfg = cycle || (!slot && plan.waveAt && plan.sets > 0) ? { ...cfg, sets: plan.sets } : cfg
   const policyKind = plan.kind
   if (slot) plan = programmePlan(st, cfg, plan, slot, step)
   const planReps = !startsFromLast(st) || plan.kind === 'programme'
@@ -144,7 +144,7 @@ function planEntry(stored, cfg, routine, { noProg = false, day } = {}) {
   const ramp = (modeOf(cfg) === 'reps' && ownedWeightsFor(st, cfg)) || step
   // Back-off sets step down from the top set by the exercise's own step (lib/backoff.js).
   // Not under a wave: its sets climb by percentage (progression.js wavePrescription).
-  const backoffStep = modeOf(cfg) === 'reps' && backoffStepOf(cfg, st.unit) && !(plan.wave && !slot) ? step : 0
+  const backoffStep = modeOf(cfg) === 'reps' && backoffStepOf(cfg, st.unit) && !(plan.waveAt && !slot) ? step : 0
   // Warm-ups carried from the last session ("Your last session") are final: they go in front
   // AFTER the prescription, back-off and intensifier steps, none of which may rewrite them.
   const warmCarry = carriedWarmups(st, cfg, routine, noProg)
@@ -195,8 +195,9 @@ function planEntry(stored, cfg, routine, { noProg = false, day } = {}) {
   if (Number.isInteger(plan.dup)) target.dup = plan.dup
   else delete target.dup
   // The wave's week and training max (progression.js wavePrescription), read back the same way.
-  if (plan.wave) target.wave = plan.wave
-  else delete target.wave
+  // Its own key: `target.wave` is the routine's wave settings, copied with the rest of the plan.
+  if (plan.waveAt) target.waveAt = plan.waveAt
+  else delete target.waveAt
   // Shorter rests (density): the rest this session runs on, which the next one steps down from.
   // "No timer" on the exercise stays no timer.
   if (plan.rest > 0 && !target.restOff) target.restSec = plan.rest
@@ -263,7 +264,8 @@ export function programmePlan(st, cfg, plan, slot, step) {
  * stamped has only its target.
  */
 export function plannedConfigOf(entry) {
-  const out = { ...(entry?.target || {}) }
+  // Where a wave stood is the session's, not the plan's (progression.js wavePrescription).
+  const { waveAt: _waveAt, ...out } = entry?.target || {}
   const planned = entry?.planned
   if (!planned) return out
   for (const key of ['sets', 'reps', 'repsMin', 'sec']) {

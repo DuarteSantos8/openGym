@@ -518,7 +518,7 @@ export function recentEstimatedMax(sessions, perSide = false, lookback = DUP_LOO
 //
 // Each set is a percentage of the lift's training max (`cfg.tm`, or 90 % of the estimated max when
 // none is set), and the weeks of a wave come in turn, each heavier than the one before. Where the
-// wave stands is stamped on the session target (`target.wave = { week, tm, base }`), like
+// wave stands is stamped on the session target (`target.waveAt = { week, tm, base }`), like
 // undulating's day, so the next session reads it back and no counter is kept anywhere sync could
 // split. `base` is the training max you typed when the wave started: a different one now starts a
 // new wave from it. When a wave ends, the last set of its closing work week decides: made its
@@ -555,7 +555,7 @@ export function waveSettingsOf(cfg) {
   return Object.keys(out).length ? out : null
 }
 const waveStampOf = s => {
-  const w = s?.target?.wave
+  const w = s?.target?.waveAt
   return w && Number.isInteger(w.week) && w.week >= 0 && w.tm > 0 ? w : null
 }
 
@@ -1171,7 +1171,7 @@ function wavePrescription(S, cfg, { policy, inc, unit, owned, assisted }) {
   const closing = (cfg?.wave?.deload ? weeks.length - 1 : weeks.length) - 1
   const base = Number(cfg.tm) > 0 ? Number(cfg.tm) : null
   const stamped = [...all].reverse().find(waveStampOf)
-  const prev = stamped && (stamped.target.wave.base ?? null) === base ? stamped.target.wave : null
+  const prev = stamped && (stamped.target.waveAt.base ?? null) === base ? stamped.target.waveAt : null
   let week = 0
   let tm
   let kind = 'hold'
@@ -1182,7 +1182,7 @@ function wavePrescription(S, cfg, { policy, inc, unit, owned, assisted }) {
     if (week === 0) {
       // The closing work week of the wave that just ended, at this training max.
       const k = weeks[closing].reps.length - 1
-      const decide = [...all].reverse().find(s => waveStampOf(s)?.week === closing && s.target.wave.tm === tm)
+      const decide = [...all].reverse().find(s => waveStampOf(s)?.week === closing && s.target.waveAt.tm === tm)
       const goal = decide && Array.isArray(decide.target.rowReps) ? decide.target.rowReps.at(-1) : null
       const made = decide && goal > 0 && Array.isArray(decide.reps) && decide.reps.length > k && decide.reps.at(-1) >= goal
       if (made) {
@@ -1213,7 +1213,7 @@ function wavePrescription(S, cfg, { policy, inc, unit, owned, assisted }) {
       ? ['Deload week of the wave: lighter on purpose, from your training max of {0} {1}.', tm, unit]
       : ['Week {0} of {1} of the wave, from your training max of {2} {3}.', week + 1, weeks.length, tm, unit]
   }
-  return { policy, kind, wave: { week, tm, base }, weight: Math.max(...rowWeights), rowWeights, rowReps, sets: pct.length, why }
+  return { policy, kind, waveAt: { week, tm, base }, weight: Math.max(...rowWeights), rowWeights, rowReps, sets: pct.length, why }
 }
 
 /**

@@ -4,7 +4,7 @@
 
 **Goal:** A `wave` progression policy (O12, issues #70 and #153): each session's sets are percentages of a per-exercise training max, the weeks of a wave come in turn, and the training max rises one increment per wave when the last set of the closing week makes its reps.
 
-**Architecture:** A new branch in `progression.js` `policyPrescription`, built like `undulating`: the position in the wave is stamped on the session target (`target.wave = { week, tm, base }`), so the next session reads it back and nothing is stored on the routine that sync could desynchronise. Per-set weights travel as `rowWeights` next to the existing `rowReps`; `applyPrescription` writes them, `readSession` already grades `rowReps`.
+**Architecture:** A new branch in `progression.js` `policyPrescription`, built like `undulating`: the position in the wave is stamped on the session target (`target.waveAt = { week, tm, base }`, apart from the `target.wave` settings), so the next session reads it back and nothing is stored on the routine that sync could desynchronise. Per-set weights travel as `rowWeights` next to the existing `rowReps`; `applyPrescription` writes them, `readSession` already grades `rowReps`.
 
 **Tech Stack:** React 19 + Vite, plain JS, vitest; api plain node (`node --test`).
 
