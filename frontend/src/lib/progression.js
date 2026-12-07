@@ -16,7 +16,7 @@
 //   · fewer sets than prescribed                       → miss
 // So a session that fell apart can never advance the load as though it had succeeded.
 
-import { modeOf, repStep, rerampWarmups, isBw, isPerSide, entryExcluded, entryRoutineId, lastAcrossRoutines, barFloor, effortOf, bandClimbReps } from './history.js'
+import { modeOf, repStep, rerampWarmups, isBw, isPerSide, entryExcluded, entryRoutineId, lastAcrossRoutines, barFloor, effortOf, bandWillClimb } from './history.js'
 import { EXIDX, isAssisted, isLoadedEq, defaultIncrement } from './exercises.js'
 import { isWarmupRow, isSideSet, syncSideAggregate, makeSideSet } from './workout-model.js'
 import { normalizeRepRange } from './rep-range.js'
@@ -584,7 +584,7 @@ function withRpeCap(S, cfg, routine, out) {
   // A heavier band is progress too (history.js seedBands), even at the rep and set ceilings where
   // the policy itself plans nothing more.
   if (planRestarts(S, cfg, routine, last).restart) return out
-  if (!plansMore(out, last, mode, S, cfg) && !(bandClimbReps(S, cfg, { rid: routine?.id }) > 0)) return out
+  if (!plansMore(out, last, mode, S, cfg) && !bandWillClimb(S, cfg, { rid: routine?.id })) return out
   // Said in the scale the profile logs in: RIR 1 is RPE 9.
   const why = effortOf(S) === 'rir'
     ? ['Last time a set was RIR {0}, under your limit of {1}. Same target again.', Math.round((10 - last.topRpe) * 10) / 10, 10 - cap]
