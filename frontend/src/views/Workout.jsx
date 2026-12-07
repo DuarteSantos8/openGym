@@ -1767,7 +1767,7 @@ function ActiveWorkout() {
   }
   const addWarmup = idx => mutEntry(idx, e => {
     const m = modeOf({ ...(e.target || {}), id: e.id })
-    const V = exView(S, e.id)
+    const V = exView(sessionGymView(S), e.id) // a saved workout's own gym, as rerampOpen
     // A warm-up of a dumbbell lift lands on a bell you own when the profile lists them (#376).
     const ramp = (m === 'reps' && ownedWeightsFor(V, { ...(e.target || {}), id: e.id })) || defaultIncrement(e.id, V.unit)
     const at = e.sets.findIndex(x => !isWarmupRow(x))

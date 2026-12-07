@@ -2960,6 +2960,20 @@ describe('workout controls: the more menu and the set menu', () => {
     expect(mocks.S.active.entries[0].sets.map(s => s.edited)).toEqual([true, undefined])
   })
 
+  it('a warm-up added to a saved workout starts at the bar of the gym it was done at', async () => {
+    const bench = exercise('0025', [false], { target: { mode: 'reps', reps: 5, weight: 30 }, sets: [{ w: 30, r: 5, done: false }] })
+    const gym = (id, bar) => ({ id, name: id, equipment: [], plates: {}, dumbbells: {}, barDefaults: { kg: { barbell: bar } }, stackWeights: {} })
+    // The active gym has a 20 kg bar; the workout was done at one with a 15 kg bar.
+    await mount([bench], 0, {
+      equipProfiles: [gym('then', 15), gym('now', 20)], activeEquipId: 'now', barDefaults: { kg: { barbell: 20 } },
+      active: { editingWorkoutId: 'saved', gym: { id: 'then', name: 'then' } },
+    })
+    await act(async () => { container.querySelector('button[aria-label="More"]').dispatchEvent(new dom.Event('click', { bubbles: true })) })
+    await act(async () => { item('Add warm-up set').onClick() })
+    // Half of 30 is 15, which that gym's bar allows; the active gym's 20 kg bar would not.
+    expect(mocks.S.active.entries[0].sets.map(s => s.w)).toEqual([15, 30])
+  })
+
   // Move down on a superset member's More menu moved the whole superset and left the member next
   // to the same partner (#377 reports it in the routine editor). It now swaps inside the superset.
   it('moves a superset member inside its superset from that member\'s More menu', async () => {
