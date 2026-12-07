@@ -173,6 +173,13 @@ describe('the wave, session by session', () => {
     expect(out.kind).toBe('hold')
   })
 
+  it('a workout holding the lift for two waves advances both', () => {
+    const entry = (tm, week) => ({ id: LIFT, target: { sets: 3, reps: 5, rowReps: [5, 5, 5], waveAt: { week, tm, base: tm } }, sets: [5, 5, 5].map(r => ({ w: tm * 0.8, r, done: true })) })
+    const S = { unit: 'kg', routines: [], workouts: [{ d: '2026-03-02', entries: [entry(100, 0), entry(80, 0)] }] }
+    expect(nextPrescription(S, cfg({ tm: 100 }), null).waveAt).toEqual({ week: 1, tm: 100, base: 100 })
+    expect(nextPrescription(S, cfg({ tm: 80 }), null).waveAt).toEqual({ week: 1, tm: 80, base: 80 })
+  })
+
   it('a rest-pause or drop-set plan leaves the wave\'s sets as they are', () => {
     const e = rig(cfg({ intensifier: { type: 'restpause', totalReps: 8, restSec: 15 } })).train()
     expect(shape(e)).toEqual([[65, 5], [75, 5], [85, 5]])

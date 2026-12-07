@@ -382,10 +382,12 @@ export function sessionsFor(S, exId, fallback, rid) {
   return sessionsIn(S, exId, fallback, null)
 }
 
-function sessionsIn(S, exId, fallback, rid) {
+// `pick`, when given, chooses which entry of the exercise a workout contributes: a workout that
+// combines two routines can hold the lift twice (wavePrescription reads its own wave's entry).
+function sessionsIn(S, exId, fallback, rid, pick) {
   const out = []
   ;(S.workouts || []).forEach(w => {
-    const entry = (w.entries || []).find(e => e && e.id === exId && (!rid || entryRoutineId(w, e) === rid))
+    const entry = (w.entries || []).find(e => e && e.id === exId && (!rid || entryRoutineId(w, e) === rid) && (!pick || pick(e)))
     if (!entry) return
     // A session that does not count for this exercise cannot become the baseline for its next
     // prescription. Exclusion is per-entry now (ENG-11): a legacy whole-workout
@@ -1172,7 +1174,9 @@ function wavePrescription(S, cfg, { policy, inc, unit, owned, assisted }) {
   const base = Number(cfg.tm) > 0 ? Number(cfg.tm) : null
   // The latest stamp of this wave: the one with the training max you typed. A routine that runs
   // the same lift at another training max keeps its own wave instead of resetting this one.
-  const stamped = [...all].reverse().find(s => waveStampOf(s) && (s.target.waveAt.base ?? null) === base)
+  const ofWave = e => waveStampOf(e) && (e.target.waveAt.base ?? null) === base
+  const mine = sessionsIn(S, cfg.id, cfg, null, ofWave).filter(s => s.mode === 'reps' && waveStampOf(s))
+  const stamped = mine.at(-1)
   const prev = stamped ? stamped.target.waveAt : null
   // Every set on the load grid, never under the bar (history.js barFloor); owned bells or a
   // machine's stack land on the nearest weight there is.
@@ -1192,8 +1196,7 @@ function wavePrescription(S, cfg, { policy, inc, unit, owned, assisted }) {
     if (week === 0) {
       // The closing work week of the wave that just ended, at this training max, in this wave.
       const k = weeks[closing].reps.length - 1
-      const decide = [...all].reverse().find(s => waveStampOf(s)?.week === closing && s.target.waveAt.tm === tm
-        && (s.target.waveAt.base ?? null) === base)
+      const decide = [...mine].reverse().find(s => s.target.waveAt.week === closing && s.target.waveAt.tm === tm)
       const goal = decide && Array.isArray(decide.target.rowReps) ? decide.target.rowReps.at(-1) : null
       // Its reps, at its load: a closing set taken lighter is not the wave done.
       const load = at((tm * weeks[closing].pct.at(-1)) / 100)
