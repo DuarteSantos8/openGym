@@ -57,4 +57,19 @@ describe('the RPE ceiling holds the band', () => {
     expect(entry.sets.filter(s => s.phase !== 'warmup').map(s => s.bands)).toEqual([['g'], ['g']])
     expect(entry.plan.rpeCap).toBeUndefined()
   })
+  // Review on #210: at the rep and set ceilings the policy plans nothing more, but the band still
+  // climbs, so the cap must still hold it.
+  it('at the rep and set ceilings the cap still holds the band', () => {
+    setKnownBands(BANDS)
+    const r = { ...routine, ex: [{ ...routine.ex[0], sets: 6, reps: 12, repsMin: 8, repsMax: 12, maxRpe: 8 }] }
+    const S = stateAfter([12, 12, 12, 12, 12, 12])
+    S.routines = [r]
+    S.workouts[0].routineIds = ['r1']
+    S.workouts[0].entries[0].sets = S.workouts[0].entries[0].sets.map(s => ({ ...s, rpe: 9 }))
+    const entry = buildSessionEntries(S, r)[0]
+    const work = entry.sets.filter(s => s.phase !== 'warmup')
+    expect(work.map(s => s.bands)).toEqual(Array(6).fill(['r']))
+    expect(work.map(s => s.r)).toEqual(Array(6).fill(12))
+    expect(entry.plan.rpeCap).toEqual({ rpe: 9, cap: 8 })
+  })
 })
