@@ -6,6 +6,7 @@ import { sessionsFor, stallCount, policyFor, profileRule, planRestarts, DELOAD_A
 import { modeOf, lastAcrossRoutines } from './history.js'
 import { allExercises } from './exercises.js'
 import { gymSplitView } from './gym-split.js'
+import { dbLoadFor, historyAs } from './dumbbells.js'
 
 /**
  * `[{ id, rid, routine, weight, stalls, policy, since, last }]`, most stalls first. One entry per
@@ -29,7 +30,7 @@ export function plateausOf(S, { minStalls = 3 } = {}) {
       if (mode !== 'reps') continue
       const policy = policyFor(cfg, routine, mode, profileRule(S))
       if (!DELOAD_AFTER[policy]) continue
-      const view = gymSplitView(S, cfg.id)
+      const view = historyAs(gymSplitView(S, cfg.id), cfg.id, dbLoadFor(S, cfg))
       const sessions = sessionsFor(view, cfg.id, cfg, routine.id).filter(s => s.mode === mode)
       const last = sessions.at(-1)
       if (!last) continue

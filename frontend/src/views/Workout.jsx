@@ -151,7 +151,7 @@ function rerampOpen(s, e, i) {
 }
 
 function cascadeBackoff(s, e, i, v, side) {
-  const rawGrid = e.target?.backoffWeights ? dropGrid(exView(s, e.id), { ...(e.target || {}), id: e.id }) : null
+  const rawGrid = e.target?.backoffWeights ? dropGrid(exView(sessionGymView(s), e.id), { ...(e.target || {}), id: e.id }) : null
   const snap = typeof rawGrid === 'function' ? rawGrid : null
   e.sets = cascadeWeight(e.sets, i, v, side, e.target?.backoffStep, e.target?.backoffFloor, snap)
   if (snap && e.sets.findIndex(x => !isWarmupRow(x)) === i && Number(e.sets[i]?.w) > 0) {

@@ -107,4 +107,10 @@ describe('applyShorthand', () => {
     const second = applyShorthand(first, [{ w: 0, r: 8 }])
     expect(second.sets[3].bands).toEqual(['red'])
   })
+  it('does not re-add bands to an open row whose bands were cleared', () => {
+    const open = [{ w: 60, r: 5, done: false, bands: ['red'] }, { w: 60, r: 5, done: false }]
+    const out = applyShorthand(entry(open), [{ w: 60, r: 5 }, { w: 60, r: 5 }])
+    expect(out.sets[0].bands).toEqual(['red'])
+    expect(out.sets[1].bands).toBeUndefined()
+  })
 })

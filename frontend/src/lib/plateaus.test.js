@@ -102,4 +102,15 @@ describe('plateausOf (O13)', () => {
     expect(plateausOf(state(workouts, [lin, dbl], { lastFrom: 'any' })).map(p => [p.id, p.stalls, p.policy])).toEqual([[BENCH, 3, 'linear']])
     void misses
   })
+
+  it('normalizes dumbbell Both/Each weight meanings before counting stalls', () => {
+    const DB = '0289' // dumbbell bench press
+    const workouts = [
+      { d: '2026-11-01', routineIds: ['r1'], entries: [{ id: DB, target: { sets: 3, reps: 5, weight: 40, dbLoad: 'total' }, sets: MISS.map(r => ({ w: 40, r, done: true })) }] },
+      { d: '2026-11-04', routineIds: ['r1'], entries: [{ id: DB, target: { sets: 3, reps: 5, weight: 40, dbLoad: 'total' }, sets: MISS.map(r => ({ w: 40, r, done: true })) }] },
+      { d: '2026-11-07', routineIds: ['r1'], entries: [{ id: DB, target: { sets: 3, reps: 5, weight: 20, dbLoad: 'each' }, sets: MISS.map(r => ({ w: 20, r, done: true })) }] },
+    ]
+    const S = state(workouts, [{ id: 'r1', name: 'Push', ex: [cfg(DB, { weight: 20 })] }], { dbLoad: { [DB]: { mode: 'each', _ts: 1 } } })
+    expect(plateausOf(S).map(p => [p.id, p.stalls, p.weight])).toEqual([[DB, 3, 20]])
+  })
 })

@@ -121,4 +121,33 @@ describe('typing sets while logging a past workout', () => {
     expect(updated.target.backoffWeights).toEqual([60, 40, 40])
     expect(readSession({ ...updated, sets: updated.sets.map(s => ({ ...s, done: true })) }).ok).toBe(true)
   })
+
+  it('uses the workout\'s recorded gym inventory rather than the currently active gym when cascading backoff', () => {
+    const e = {
+      id: BENCH,
+      target: { sets: 3, reps: 5, mode: 'reps', inc: 2.5, backoff: true, backoffStep: 2.5, backoffFloor: 20, backoffWeights: [40, 20, 20] },
+      sets: [40, 20, 20].map(w => ({ w, r: 5, done: false })),
+    }
+    const S = clone(DEF)
+    S.unit = 'kg'
+    S.workoutView = 'list'
+    S.invGym = 'g2'
+    S.plates = { kg: { 20: 2, 10: 2, 5: 2, 2.5: 2, _ts: 2 } }
+    S.equipProfiles = [
+      { id: 'g1', name: 'Sparse', equipment: [], plates: { kg: { 10: 2, _ts: 1 } }, dumbbells: {}, barDefaults: {}, stackWeights: {} },
+      { id: 'g2', name: 'Full', equipment: [], plates: { kg: { 20: 2, 10: 2, 5: 2, 2.5: 2, _ts: 2 } }, dumbbells: {}, barDefaults: {}, stackWeights: {} },
+    ]
+    S.active = { id: 'u-gym', editingWorkoutId: 'w1', d: '2026-10-09', start: Date.now(), routineId: null, name: 'Saved', bw: null, cur: 0, gym: { id: 'g1', name: 'Sparse' }, entries: [e], workoutView: 'list' }
+    useStore.setState({ S, user: null })
+    container = document.createElement('div')
+    document.body.appendChild(container)
+    root = createRoot(container)
+    act(() => root.render(<MemoryRouter><Workout /></MemoryRouter>))
+    const weightInput = container.querySelector('.val input')
+    const set = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set
+    act(() => { set.call(weightInput, '60'); weightInput.dispatchEvent(new Event('input', { bubbles: true })); weightInput.dispatchEvent(new Event('blur', { bubbles: true })) })
+    const updated = useStore.getState().S.active.entries[0]
+    expect(updated.sets.map(s => s.w)).toEqual([60, 40, 40])
+    expect(updated.target.backoffWeights).toEqual([60, 40, 40])
+  })
 })

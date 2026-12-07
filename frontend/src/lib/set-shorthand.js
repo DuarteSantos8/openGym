@@ -68,8 +68,7 @@ export function applyShorthand(entry, sets, { perSide = false } = {}) {
   const fallbackBands = [replaced[0], lastWork, entry?.target].map(setBandsOf).find(b => b.length) || []
   const rows = (sets || []).map(({ w, r }, i) => {
     const row = perSide ? sideRow(w, r) : { w, r, done: true }
-    const own = setBandsOf(replaced[i])
-    const bands = own.length ? own : fallbackBands
+    const bands = replaced[i] ? setBandsOf(replaced[i]) : fallbackBands
     return bands.length ? withSetBands(row, bands) : row
   })
   return { ...entry, sets: [...kept, ...rows] }
