@@ -226,7 +226,9 @@ export function buildLoggedWorkout(S, input, { now = Date.now(), unit: fallbackU
     }
     const own = [...(S.customEx || []), ...customEx].find(c => c?.id === hit.id)
     const cardioEx = own || EXIDX[hit.id]
-    if (isCardio(hit.id) || own?.bp === 'cardio' || calFits(cardioEx)) {
+    // A calorie machine the catalogue files outside the cardio body part (the ski erg) keeps its
+    // reps/seconds path unless the sets themselves ask for calories (#1847).
+    if (isCardio(hit.id) || own?.bp === 'cardio' || (calFits(cardioEx) && sets.some(s => s?.calories != null))) {
       const rows = cardioRows(sets, at, cardioEx, speedUnit, problems)
       if (!rows) return
       const note = String(ex.note ?? '').trim().slice(0, 280)

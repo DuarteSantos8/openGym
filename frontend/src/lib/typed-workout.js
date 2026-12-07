@@ -325,7 +325,9 @@ export function typedWorkoutInput(S, lines, { picks = {} } = {}) {
     if (row.unread.length) return fail('unread')
     if (!l.sets.length) return fail('sets')
     const ex = exOf(S, hit.id)
-    if (isCardio(ex) || calFits(ex)) {
+    // A calorie machine outside the cardio body part (the ski erg) only takes the cardio path
+    // when the line carries a calorie token; its seconds and reps keep their old meaning (#1847).
+    if (isCardio(ex) || (calFits(ex) && l.sets.some(s => s.cal != null))) {
       if (l.sets.some(s => s.reps !== undefined || s.w != null)) return fail('cardio')
       const cal = l.sets.some(s => s.cal != null)
       if (cal && !l.sets.every(s => s.cal != null)) return fail('mixed')

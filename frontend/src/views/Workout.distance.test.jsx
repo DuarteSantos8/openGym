@@ -15,9 +15,9 @@ globalThis.IS_REACT_ACT_ENVIRONMENT = true
 const BIKE = '2138'
 let root, container
 
-function mount(settings = {}) {
+function mount(settings = {}, active = null) {
   const S = { ...JSON.parse(JSON.stringify(DEF)), ...settings }
-  S.active = { id: 'd', d: '2026-11-03', start: Date.now(), name: 'Cardio', bw: null, cur: 0,
+  S.active = active || { id: 'd', d: '2026-11-03', start: Date.now(), name: 'Cardio', bw: null, cur: 0,
     entries: [{ id: BIKE, target: { sets: 1, min: 30, speed: 8 }, sets: [{ min: 30, speed: 8, done: false }] }] }
   useStore.setState({ S, user: null })
   container = document.createElement('div'); document.body.appendChild(container); root = createRoot(container)
@@ -64,5 +64,19 @@ describe('cardio by distance (#887)', () => {
     expect(container.querySelector('.sethead .hd-swap').textContent).toBe('Distance (mi)')
     type(1, '3.1')
     expect(row().km).toBeCloseTo(4.989, 3)
+  })
+  it('editing a saved workout shows each row it was logged as (#1847)', () => {
+    mount({}, { id: 'd', d: '2026-11-03', start: Date.now(), name: 'Cardio', bw: null, cur: 0, editingWorkoutId: 'w-saved',
+      entries: [{ id: BIKE, target: { id: BIKE, mode: 'cardio' }, sets: [{ cal: 21, done: true }, { min: 20, speed: 8, done: true }] }] })
+    const cellValue = (i, name) => {
+      const row = container.querySelectorAll('.setrow')[i]
+      const group = [...row.querySelectorAll('.stp')].find(x => (x.getAttribute('aria-label') || '').endsWith(name))
+      return group?.querySelector('input')?.value
+    }
+    // A calorie row logged through MCP has no cardioBy: it still opens on its count.
+    expect(cellValue(0, 'Calories')).toBe('21')
+    // A minutes row in the same exercise keeps its minutes and speed.
+    expect(cellValue(1, 'Duration (min)')).toBe('20')
+    expect(cellValue(1, 'Speed (km/h)')).toBe('8')
   })
 })

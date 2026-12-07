@@ -91,6 +91,15 @@ describe('routineFromSession', () => {
     expect(hold.sg).not.toBe('entry-group')
   })
 
+  it('copies a calorie target that carries no mode as a calorie station (#1847)', () => {
+    // The routine editor stores { sets, cal } with no mode, and a calorie-only row has none either.
+    const session = { entries: [entry('rower', { sets: 3, cal: 21 }, [row({ cal: 21 })])] }
+    const copied = routineFromSession(session).ex[0]
+    expect(copied).toMatchObject({ cal: 21, sets: 1 })
+    expect(copied.min).toBeUndefined()
+    expect(copied.speed).toBeUndefined()
+  })
+
   it('round-trips a real bilateral per-side row as a flat total, not 16 per side', () => {
     const logged = completeSides(makeSideSet({ w: 20, r: 16 })) // 8 + 8, aggregate r is 16
     const saved = buildCompletedWorkout({

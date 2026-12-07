@@ -679,6 +679,16 @@ describe('buildSets', () => {
     expect(buildSets(S, { id: '2138', sets: 1, cal: 21 })).toEqual([{ cal: 21, level: 6, done: false }])
   })
 
+  it('freestyle copies the calorie count, and a time plan after it still opens on its minutes (#1847)', () => {
+    const S = { exWeights: {}, workouts: [{ d: '2026-01-01', entries: [{ id: '2138', target: { mode: 'cardio' }, sets: [{ cal: 20, done: true }] }] }] }
+    // No calorie target of its own: freestyle reproduces the count that was logged.
+    expect(buildSets(S, { id: '2138', sets: 1, mode: 'cardio' }, { preferLast: true }))
+      .toEqual([{ cal: 20, done: false }])
+    // The plan asks for minutes; a calorie row from last time has no minutes to lend it.
+    expect(buildSets(S, { id: '2138', sets: 1, mode: 'cardio', min: 20, speed: 8 }))
+      .toEqual([{ min: 20, speed: 8, done: false }])
+  })
+
   it('carries last time\'s numbers forward within the same mode', () => {
     const S = { exWeights: {}, workouts: [{ d: '2026-01-01', entries: [{ id: LIFT, target: { mode: 'time' }, sets: [{ sec: 70, w: 10, done: true }] }] }] }
     expect(buildSets(S, { id: LIFT, mode: 'time', sets: 2, sec: 45, weight: 0 }))

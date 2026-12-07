@@ -85,6 +85,8 @@ function slotOf(S, ex, base, unit, speedUnit, at, problems, routine = null) {
   if (ex?.calories != null && !cardio) { slot.mode = 'cardio'; delete slot.reps; delete slot.repsMin }
   if (timed && slot.mode !== 'time') { slot.mode = 'time'; delete slot.reps; delete slot.repsMin }
   if (ex?.reps != null && slot.mode === 'time') { slot.mode = 'reps'; delete slot.sec }
+  // Reps on a calorie station takes it back off the monitor (#1847): a ski erg can be either.
+  if (ex?.reps != null && slot.mode === 'cardio') { slot.mode = 'reps'; delete slot.cal }
   const check = (k, v, lo, hi) => {
     if (v == null) return undefined
     const n = num(v)

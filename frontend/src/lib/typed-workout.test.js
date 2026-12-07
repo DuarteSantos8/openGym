@@ -193,6 +193,12 @@ describe('the rows the sheet shows and the input it saves', () => {
     expect(one(S, 'Rowing (with rowing machine) 21 cal, 20 min').problem).toBe('mixed')
   })
 
+  it('a ski erg typed without calories keeps its seconds and reps (#1847)', () => {
+    expect(one(S, 'Ski ergometer 45s')).toMatchObject({ problem: null, mode: 'time', sets: [{ seconds: 45 }] })
+    expect(one(S, 'Ski ergometer 3x10')).toMatchObject({ problem: null, mode: 'reps', sets: rep(3, { reps: 10 }) })
+    expect(one(S, 'Ski ergometer 15 cal')).toMatchObject({ problem: null, mode: 'cardio', sets: [{ calories: 15 }] })
+  })
+
   it('says what is wrong with a line', () => {
     expect(one(S, 'Squat 100kg').problem).toBe('reps')
     expect(one(S, 'qwzxv 3x10').problem).toBe('match')

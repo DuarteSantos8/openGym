@@ -760,13 +760,17 @@ function buildWorkSets(S, cfg, options = {}) {
       const prev = prevAt(i)
       // A calorie target (#1847) is what the monitor must show, so the rows carry the plan's own
       // count and no invented duration or speed; the damper/grade still comes from last time.
-      if (hasCal(cfg)) {
-        sets.push({ cal: Number(cfg.cal), ...inclineFrom(hasIncline(prev) ? prev : cfg), ...levelFrom(hasLevel(prev) ? prev : cfg), done: false })
+      // Freestyle reproduces the count that was logged, not the plan's (preferLast).
+      const cal = preferLast && hasCal(prev) ? Number(prev.cal) : hasCal(cfg) ? Number(cfg.cal) : null
+      if (cal != null) {
+        sets.push({ cal, ...inclineFrom(hasIncline(prev) ? prev : cfg), ...levelFrom(hasLevel(prev) ? prev : cfg), done: false })
         continue
       }
       // The grade is last time's when it had one, else the routine's own (set in the exercise's
-      // settings, Discord "can not set incline"): a flat walk last time never hides it.
-      sets.push({ min: prev ? prev.min : (cfg.min || 20), speed: prev ? prev.speed : (cfg.speed || 8), ...inclineFrom(hasIncline(prev) ? prev : cfg), ...levelFrom(hasLevel(prev) ? prev : cfg), done: false })
+      // settings, Discord "can not set incline"): a flat walk last time never hides it. Last
+      // time's minutes only seed a row that had minutes: a calorie row has none to carry.
+      const mins = prev && Number(prev.min) > 0 ? prev : null
+      sets.push({ min: mins ? mins.min : (cfg.min || 20), speed: mins ? mins.speed : (cfg.speed || 8), ...inclineFrom(hasIncline(prev) ? prev : cfg), ...levelFrom(hasLevel(prev) ? prev : cfg), done: false })
     }
     return sets
   }

@@ -86,6 +86,14 @@ describe('createRoutine', () => {
     expect(createRoutine(base(), { name: 'Bad', exercises: [{ exercise: 'rowing (with rowing machine)', calories: 20, minutes: 10 }] }).problems.map(p => p.field)).toContain('exercises[0]')
     expect(createRoutine(base(), { name: 'Bad', exercises: [{ exercise: 'rowing (with rowing machine)', calories: 20, reps: 10 }] }).problems.map(p => p.field)).toContain('exercises[0]')
   })
+  test('reps on a ski erg calorie station take it off the monitor (#1847)', () => {
+    const S = base()
+    S.routines[0].ex.push({ id: '2142', mode: 'cardio', sets: 1, cal: 15 })
+    const r = updateRoutine(S, 'r1', { exercises: [{ exercise: '0025' }, { exercise: '0025' }, { exercise: 'ski ergometer', reps: 10 }] })
+    expect(r.problems).toBeUndefined()
+    expect(r.routine.ex[2]).toMatchObject({ id: '2142', reps: 10, mode: 'reps' })
+    expect(r.routine.ex[2].cal).toBeUndefined()
+  })
   test('rejects cardio targets on distance-mode slots without changing the distance plan', () => {
     const S = base()
     S.routines[0].ex.push({ id: '3666', mode: 'distance', distance: 5000 })

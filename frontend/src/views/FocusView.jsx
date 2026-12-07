@@ -354,7 +354,7 @@ export default function FocusView({
         {isSideSet(set) ? <div className="focus-sides">{sideFields('L')}{sideFields('R')}</div> : <>
           {mode === 'cardio' ? <>
             {Number(entry.target?.cal) > 0 || byCalories(S, entry.id) || hasCal(set)
-              ? <Stepper label={t('Calories')} ariaLabel="calories" value={set.cal || 0} step={1} decimal={false} disabled={readOnly}
+              ? <Stepper label={t('Calories')} value={set.cal || 0} step={1} decimal={false} disabled={readOnly}
                 onChange={value => onField(setIdx, 'cal', clampCal(value))} />
               : <>
                 <Stepper label={t('Duration (min)')} ariaLabel="duration" value={set.min || 0} step={1} decimal={false} disabled={readOnly}

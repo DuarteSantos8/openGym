@@ -17,7 +17,7 @@ import { effectiveRoutines, effectiveRoutineIds, lastEntryFor, bestWeightFor, be
 import { cleanNum, fmtNum, fmtPlate, fmtVol, fmtWeight, exerciseNameText, fmtDate, fmtDaysAgo, todayISO, exCount, DAYN } from '../lib/format.js'
 import { speedUnitOf, toSpeed, fromSpeed } from '../lib/speed.js'
 import { byDistance, byCalories, withCardioBy, distUnitOf, distLabel, toDist, fromDist, distanceKmOf, settleSpeed } from '../lib/distance.js'
-import { calFits, clampCal } from '../lib/cardio-kind.js'
+import { calFits, clampCal, hasCal } from '../lib/cardio-kind.js'
 import { clampIncline, inclineFrom, INCLINE_STEP, clampLevel, levelFrom, cardioCol } from '../lib/incline.js'
 import { beep, vibrate, unlock, prepareAudio } from '../lib/sound.js'
 import { pinState } from '../lib/queue.js'
@@ -483,12 +483,17 @@ function ExerciseBlock({ entryIdx, compact, listed, dense, editing, onToggle, on
   // A carry or a sled (Reddit, #1011): the metres first, then the load, like a timed hold's seconds.
   const distance = mode === 'distance'
   // A calorie set (#1847): an erg's monitor instead of minutes and speed. The plan's own target
-  // decides, and a live switch is remembered per exercise in S.cardioBy (lib/distance.js).
+  // decides, and a live switch is remembered per exercise in S.cardioBy (lib/distance.js). A saved
+  // session being corrected shows whatever each row was logged as, so an MCP calorie row keeps its
+  // count, and editing one metric never discards the other.
   const planCal = cardio && Number(entry.target?.cal) > 0
-  const byCal = planCal || (cardio && byCalories(S, entry.id))
+  const editCal = editing && cardio && entry.sets.some(s => !isWarmupRow(s) && hasCal(s))
+  const byCal = planCal || (cardio && (byCalories(S, entry.id) || editCal))
   const calCapable = cardio && calFits(ex)
-  const col1 = byCal ? { f: 'cal', step: 1, dec: false, opt: true, hd: t('Calories'), store: clampCal }
-    : cardio ? { f: 'min', step: 1, dec: false, hd: t('Duration (min)') }
+  const calCol = { f: 'cal', step: 1, dec: false, opt: true, hd: t('Calories'), store: clampCal }
+  const minCol = { f: 'min', step: 1, dec: false, hd: t('Duration (min)') }
+  const col1 = byCal ? calCol
+    : cardio ? minCol
       : timed ? { f: 'sec', step: 5, dec: false, hd: t('Seconds') }
         : distance ? { f: 'm', step: 5, dec: false, hd: t('Metres') }
           : loadCol
@@ -499,13 +504,20 @@ function ExerciseBlock({ entryIdx, compact, listed, dense, editing, onToggle, on
   // worked out from it and the minutes. The column's heading switches between the two.
   const distUnit = distUnitOf(S)
   const byDist = cardio && byDistance(S, entry.id)
-  const col2 = byCal ? null
-    : byDist ? { f: 'km', step: distUnit === 'mi' ? 0.1 : 0.5, dec: true, hd: t('Distance ({0})', distLabel(distUnit)),
+  const distCol = { f: 'km', step: distUnit === 'mi' ? 0.1 : 0.5, dec: true, hd: t('Distance ({0})', distLabel(distUnit)),
     get: s => { const km = distanceKmOf(s); return km > 0 ? Math.round(km * 10000) / 10000 : (Number(s?.km) === 0 ? 0 : undefined) },
     view: v => toDist(v, distUnit), store: v => fromDist(v, distUnit) }
-    : cardio ? { f: 'speed', step: 0.5, dec: true, hd: speedUnit === 'mph' ? t('Speed (mph)') : t('Speed (km/h)'),
+  const speedCol = { f: 'speed', step: 0.5, dec: true, hd: speedUnit === 'mph' ? t('Speed (mph)') : t('Speed (km/h)'),
     view: v => toSpeed(v, speedUnit), store: v => fromSpeed(v, speedUnit) }
-    : timed || distance ? loadCol : repCol
+  const col2 = byCal ? null
+    : byDist ? distCol
+      : cardio ? speedCol
+        : timed || distance ? loadCol : repCol
+  // A corrected session's rows keep their own metric: a calorie row opens on its count, a minutes
+  // row on its minutes (and distance/speed), whatever the exercise's preference says.
+  const rowCols = s => !(editing && cardio) ? [col1, col2]
+    : hasCal(s) ? [calCol, null]
+      : [minCol, Number(s.km) > 0 ? distCol : speedCol]
   // Speed → distance → calories, for the machines whose monitors count them. A planned calorie
   // station keeps the plan's mode: edit the plan to log it another way.
   const cardioNext = () => {
@@ -949,15 +961,17 @@ function ExerciseBlock({ entryIdx, compact, listed, dense, editing, onToggle, on
   // The set's colour tag: its shape in its colour, beside the number; said with the number.
   const tagMark = s => { const tag = setTagOf(s); return tag ? <span className="settag" style={{ '--tag': tag.color }} aria-hidden="true">{tag.shape}</span> : null }
   const failSay = (s, label) => { const tag = setTagOf(s); const l = isFailureSet(s) ? label + ', ' + t('Taken to failure') : label; return tag ? l + ', ' + setTagName(tag.id) : l }
-  const plainRow = (s, i) => (
+  const plainRow = (s, i) => {
+    const [r1, r2] = rowCols(s)
+    return (
     <div ref={el => onSetRowRef?.(i, el)} data-tour="set" className={'setrow' + (s.done ? ' done' : '') + (col3 ? ' eff3' : '') + (timed ? ' timed' : '')}>
       <button type="button" className="n" aria-label={inEx(trendSay(i, failSay(s, setSay(s, i))))} aria-describedby={optsId} title={t('More')} onClick={() => openSetMenu(s, i)}>{setNumOf(s, i)}{failMark(s)}{tagMark(s)}{trendMark(i)}</button>
       {/* Both words sit in the pill's one grid cell (::before/::after, hidden), so Left and
           Right are as wide as the longer of the two in every language and the inputs
           after them line up (#322). */}
       {sideTagOf(s) && <span className="tag acc nocap sidepill" data-l={t('Left')} data-r={t('Right')}><span className="full">{sideTagOf(s)}</span><span className="short" aria-hidden="true">{s.side === 'L' ? t('L') : t('R')}</span></span>}
-      {cell(s, i, col1, 'w')}
-      {col2 && cell(s, i, col2, col2.dec ? 'r dec' : 'r')}
+      {cell(s, i, r1, 'w')}
+      {r2 && cell(s, i, r2, r2.dec ? 'r dec' : 'r')}
       {col3 && (col3.eff ? effortCell(s, i, col3) : cell(s, i, col3, 'r inc'))}
       {/* A timed set is started, not typed: the timer counts the hold down and checks the
           set off itself. The checkbox stays for anyone who timed it on their own watch. */}
@@ -965,7 +979,8 @@ function ExerciseBlock({ entryIdx, compact, listed, dense, editing, onToggle, on
         onClick={() => onStartTimed(i)}><Icon name="play" /></button>}
       <Check checked={s.done} tour="tick" label={doneSay(s, i)} onChange={() => onToggle(i)} />
     </div>
-  )
+    )
+  }
   // Swipe on sets (v1.3.11, Settings → Workout): a set row swiped toward the start of the line is
   // removed with an Undo, toward the end copied below itself. Off, the row is the plain row it
   // was, and the Cards swipe works from it again. The row closes whenever its exercise's rows

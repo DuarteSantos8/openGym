@@ -95,7 +95,7 @@ import { MOBILE, shareExport, shareExportBlob, nativePlatform } from './lib/mobi
 import { loadHealth } from './lib/health-sync.js'
 import { speedUnitOf, toSpeed, fromSpeed } from './lib/speed.js'
 import { clampIncline, inclineFits, INCLINE_MAX, INCLINE_STEP, clampLevel, levelFits, LEVEL_MAX } from './lib/incline.js'
-import { calFits, clampCal, hasCal } from './lib/cardio-kind.js'
+import { calFits, clampCal } from './lib/cardio-kind.js'
 import { savedEntryRecords, repRecordTable, liveRecordsOn } from './lib/set-records.js'
 import { RecordBadge } from './components/SetRecord.jsx'
 import { sessionPrs, buildCompletedWorkout, sessionEnd } from './lib/finish-workout.js'
@@ -2660,7 +2660,9 @@ function ExConfig({ ex, existing, onSave, onDelete, onReplace, close, routine, i
   const speedUnit = speedUnitOf(st)
   const seedStored = existing || initial || pickedExerciseConfig(ex.id, undefined, live)
   const seed = viewTarget(live, ex.id, seedStored)
-  const cardioEx = isCardio(ex.id) || modeOf({ ...seed, id: ex.id }) === 'cardio'
+  // A machine whose monitor counts calories (#1847) is planned as cardio even when the catalogue
+  // files it outside the cardio body part (the ski erg), so its calorie target is reachable.
+  const cardioEx = isCardio(ex.id) || calFits(ex) || modeOf({ ...seed, id: ex.id }) === 'cardio'
   const [c, setDraft] = useState(() => {
     const cfg = { ...seed }
     // A session's target carries the meaning of its dumbbell weight as a stamp (lib/dumbbells.js);
@@ -2677,7 +2679,9 @@ function ExConfig({ ex, existing, onSave, onDelete, onReplace, close, routine, i
   const mode = modeOf({ ...c, id: ex.id })
   const cardio = cardioEx && mode === 'cardio'
   // A calorie station (#1847): the plan asks for the monitor's count instead of minutes and speed.
-  const planCal = cardio && hasCal(c)
+  // The picked metric, not the current number: clearing the field to retype a count emits 0 and
+  // must not silently turn the station back into a time target.
+  const planCal = cardio && c.cal != null
   // Any change made on the sheet marks it changed (#1079). In a live workout (`keepOnClose`) a
   // changed sheet is saved however it closes: swiped away, Back, the backdrop, not only with the
   // button, so a rest time or a per-side switch set mid-set is not lost. Nothing changed, nothing

@@ -208,8 +208,9 @@ function setExtras (S, A, entryIdx, setIdx, needs, withAdj) {
     // Minutes and speed (or distance) as the big line; incline and level as details, so a long
     // treadmill line is not cut off on a small screen. An erg's calorie count (#1847) is the
     // whole line, the way the monitor shows it.
-    const cal = num(Number(row.cal))
-    if (cal != null) {
+    // A cleared calorie field (null) is not a count of 0: it must not hide the row's minutes.
+    const cal = row.cal == null || row.cal === '' ? null : num(Number(row.cal))
+    if (cal > 0) {
       out.sh = `${fmtNum(cal)} cal`
       out.bg = out.sh
     } else {

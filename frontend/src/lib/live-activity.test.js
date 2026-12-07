@@ -56,6 +56,16 @@ describe('buildLiveActivity', () => {
     const all = { ...A, entries: A.entries.map(e => ({ ...e, sets: e.sets.map(s => ({ ...s, done: true })) })) }
     expect(L.buildLiveActivity(S(all)).state).toMatchObject({ cur: null, ahead: [], done: 4, total: 4 })
   })
+  it('reads a calorie row as its count, and a cleared one as its minutes (#1847)', () => {
+    const cardio = sets => ({
+      id: 'w3', name: 'Row', start: 1, cur: 0,
+      entries: [{ id: '2138', target: { mode: 'cardio' }, sets }],
+    })
+    expect(L.buildLiveActivity(S(cardio([{ cal: 21, done: false }]))).state.cur.sh).toBe('21 cal')
+    const cleared = L.buildLiveActivity(S(cardio([{ cal: null, min: 20, speed: 8, done: false }]))).state.cur
+    expect(cleared.bg).toContain('20 min')
+    expect(cleared.sh).not.toContain('cal')
+  })
   it('says Log set, not Done, so it does not read like finishing the workout (Discord)', () => {
     expect(L.buildLiveActivity(S(A)).attributes.labels.done).toBe('Log set')
   })

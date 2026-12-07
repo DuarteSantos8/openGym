@@ -400,7 +400,8 @@ function inferredMode(source) {
   const explicit = explicitMode(value)
   if (explicit) return explicit
   if (String(value.mode || '').trim().toLowerCase() === 'amrap') return 'reps'
-  if (value.min != null || value.speed != null) return 'cardio'
+  // A calorie target or row (#1847) is cardio too, for the shapes that carry no mode of their own.
+  if (value.min != null || value.speed != null || Number(value.cal) > 0) return 'cardio'
   if (value.sec != null || value.seconds != null || value.durationSec != null) return 'time'
   if (value.m != null && value.r == null) return 'distance'
   if (value.r != null || value.reps != null || value.actualReps != null) return 'reps'

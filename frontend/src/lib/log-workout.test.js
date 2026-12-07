@@ -415,6 +415,16 @@ describe('cardio (#942): minutes at a speed, as a cardio set finished on the pho
     expect(p([{ calories: 21 }], 'treadmill')).toMatch(/counts calories/)
     expect(p([{ calories: 21 }], 'bench press')).toMatch(/cardio exercises/)
   })
+  it('a ski erg set by seconds or reps keeps the path it always had (#1847)', () => {
+    const timed = build(profile(), { date: TODAY, exercises: [{ exercise: 'ski ergometer', sets: [{ seconds: 45 }] }] })
+    expect(timed.problems).toBeUndefined()
+    expect(timed.workout.entries[0].sets).toMatchObject([{ sec: 45 }])
+    const reps = build(profile(), { date: TODAY, exercises: [{ exercise: 'ski ergometer', sets: [{ reps: 10 }] }] })
+    expect(reps.problems).toBeUndefined()
+    expect(reps.workout.entries[0].sets).toMatchObject([{ r: 10 }])
+    // Minutes are still not a ski erg's unit.
+    expect(build(profile(), { date: TODAY, exercises: [{ exercise: 'ski ergometer', sets: [{ minutes: 10 }] }] }).problems?.[0]?.problem).toMatch(/reps or seconds/)
+  })
   it('a distance stands in for the speed; km/h is the default for a kg profile; no speed reads as 0', () => {
     const r = build(profile(), { date: TODAY, exercises: [{ exercise: 'treadmill', sets: [{ minutes: 30, distance: 5 }, { minutes: 10 }] }] })
     expect(r.workout.entries[0].sets).toEqual([{ min: 30, speed: 10, km: 5, done: true }, { min: 10, speed: 0, done: true }])
