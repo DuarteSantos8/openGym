@@ -197,6 +197,23 @@ describe('Focus workout view', () => {
 
     expect(useStore.getState().S.active.entries[0].sets[0].clusters[0].restSec).toBe(7)
   })
+
+  it('offers no set-only action on a conditioning total (#1855)', () => {
+    mount({ id: SQUAT, target: { sets: 1, reps: 10 }, sets: [{ w: 40, r: 125, done: true, type: 'total' }] })
+    act(() => container.querySelector('button[aria-label="Set menu"]').click())
+    const sheet = useUI.getState().sheets.at(-1)
+    sheetContainer = document.createElement('div')
+    document.body.appendChild(sheetContainer)
+    sheetRoot = createRoot(sheetContainer)
+    act(() => sheetRoot.render(sheet.render(() => useUI.getState().closeSheet(sheet.id))))
+    const menu = unfold(sheetContainer)
+    expect(menu.querySelector('h3').textContent).toContain('Total, not a set')
+    const items = [...menu.querySelectorAll('.menu-item')].map(el => el.querySelector('.tt')?.textContent)
+    expect(items).not.toContain('Add drop set')
+    expect(items).not.toContain('Add burst')
+    expect(items).not.toContain('Taken to failure')
+    expect(items).not.toContain('Mark as warm-up')
+  })
 })
 
 // The speed stepper follows the profile's speed unit like the set row does (lib/speed.js): shown,

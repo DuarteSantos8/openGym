@@ -100,12 +100,16 @@ export function extraVolumeOf(set) {
 
 /** Append a weight drop to a row, marking it a drop-set. */
 export function addDrop(set, drop) {
+  // A conditioning total is not a set (#1855): a drop would turn it back into one.
+  if (isTotalSet(set)) return objectOf(set)
   const prev = Array.isArray(objectOf(set).drops) ? objectOf(set).drops : []
   return { ...objectOf(set), type: 'dropset', drops: [...prev, { w: Number(drop?.w) || 0, r: Number(drop?.r) || 0 }] }
 }
 
 /** Append a short-rest burst to a row, marking it a rest-pause set. */
 export function addCluster(set, cluster) {
+  // Same as addDrop: a total has no bursts to add, and must stay a total.
+  if (isTotalSet(set)) return objectOf(set)
   const prev = Array.isArray(objectOf(set).clusters) ? objectOf(set).clusters : []
   return { ...objectOf(set), type: 'restpause', clusters: [...prev, { r: Number(cluster?.r) || 0, restSec: Number(cluster?.restSec) || 0 }] }
 }

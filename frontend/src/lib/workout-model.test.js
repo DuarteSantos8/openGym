@@ -116,6 +116,14 @@ describe('addDrop / addCluster', () => {
     expect(next.type).toBe('restpause')
     expect(next.clusters).toEqual([{ r: 4, restSec: 15 }])
   })
+
+  it('leaves a conditioning total alone (#1855)', () => {
+    const row = { w: 40, r: 125, done: true, type: 'total' }
+    expect(addDrop(row, { w: 30, r: 125 })).toEqual(row)
+    expect(addCluster(row, { r: 10, restSec: 15 })).toEqual(row)
+    expect(isDropSet(addDrop(row, { w: 30, r: 125 }))).toBe(false)
+    expect(isRestPauseSet(addCluster(row, { r: 10, restSec: 15 }))).toBe(false)
+  })
 })
 
 describe('removeDropAt / removeClusterAt', () => {

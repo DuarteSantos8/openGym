@@ -80,9 +80,9 @@ describe('setLabel', () => {
     expect(setLabel('0289', { w: 40, r: 125, type: 'total' }, { id: '0289', mode: 'reps', dbLoad: 'total' }, undefined, 'kg')).toBe('40 kg total · 125 reps total · split not recorded')
     setKnownBands(starterBands())
     expect(setLabel(LIFT, { w: 0, r: 125, type: 'total', bands: ['b-red', 'b-yellow'] })).toBe('125 reps total · split not recorded · Red + Yellow')
-    // A per-side row records the split on its sides, so it reads per side; a side not done stays
-    // hidden rather than lending its planned numbers to the aggregate (#1855).
-    expect(setLabel(LIFT, { w: 40, r: 250, type: 'total', sides: { L: { w: 20, r: 125, done: true }, R: { w: 40, r: 125, done: false } } })).toBe('L 20×125 · R –')
+    // A per-side row records the split on its sides: each completed side reads as that side's
+    // session total, and a side not done stays hidden (#1855).
+    expect(setLabel(LIFT, { w: 40, r: 250, type: 'total', sides: { L: { w: 20, r: 125, done: true }, R: { w: 40, r: 125, done: false } } })).toBe('L 20 · 125 reps total · split not recorded · R –')
   })
 
   // A target built without an id (a freestyle one) and without a mode used to fall back to reps,
@@ -702,6 +702,18 @@ describe('buildSets', () => {
     const S = { exWeights: { [LIFT]: { w: 75 } }, workouts: [{ d: '2026-01-01', entries: [{ id: LIFT, sets: [{ w: 60, r: 10, done: true }] }] }] }
     expect(buildSets(S, { id: LIFT, sets: 1, reps: 8, weight: 50 })).toEqual([{ w: 60, r: 10, done: false }])
     expect(buildSets({ ...S, workouts: [] }, { id: LIFT, sets: 1, reps: 8, weight: 50 })).toEqual([{ w: 75, r: 8, done: false }])
+  })
+
+  it('repeats a conditioning total as a total, never as a straight set of its session reps (#1855)', () => {
+    const S = { exWeights: {}, workouts: [{ d: '2026-01-01', entries: [{ id: LIFT, sets: [
+      { w: 60, r: 8, done: true },
+      { w: 40, r: 125, done: true, type: 'total' },
+    ] }] }] }
+    expect(buildSets(S, { id: LIFT, sets: 2, reps: 8, weight: 50 }, { preferLast: true }))
+      .toEqual([{ w: 60, r: 8, done: false }, { w: 40, r: 125, done: false, type: 'total' }])
+    // A per-side exercise repeats a total flat: a total has no side split to divide.
+    const [row] = buildSets(S, { id: LIFT, sets: 2, reps: 8, weight: 50, side: true }, { preferLast: true }).slice(1)
+    expect(row).toEqual({ w: 40, r: 125, done: false, type: 'total' })
   })
 
   it('opens at the plan\'s reps with planReps, taking only the weight from the last session', () => {

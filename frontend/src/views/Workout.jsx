@@ -692,7 +692,7 @@ function ExerciseBlock({ entryIdx, compact, listed, dense, editing, onToggle, on
   // control in the row carries it (inSet), since each row has the same steppers and fields:
   // "Set 2: Weight (kg)", "Set 2: Reps: Increase". `side` names one half of an L/R stack.
   const setSay = (s, i, side) => {
-    if (isTotalSet(s)) return t('Total, not a set')
+    if (isTotalSet(s)) return t('Total, not a set') + (side === 'L' ? ' (' + t('Left') + ')' : side === 'R' ? ' (' + t('Right') + ')' : '')
     const n = setNumOf(s, i), tag = side ? (side === 'L' ? t('Left') : t('Right')) : sideTagOf(s)
     if (isWarmupRow(s)) return tag ? t('Warm-up {0}', n) + ' (' + tag + ')' : t('Warm-up {0}', n)
     return tag ? t('Set {0} ({1})', n, tag) : t('Set {0}', n)
@@ -709,7 +709,7 @@ function ExerciseBlock({ entryIdx, compact, listed, dense, editing, onToggle, on
   const subSay = (s, i, sub, label, side) => inSet(s, i, label ? nameIn(sub, label) : sub, side)
   const doneSay = (s, i, side) => {
     if (isWarmupRow(s)) return inSet(s, i, t('Done'), side)
-    if (isTotalSet(s)) return inEx(t('Total, not a set'))
+    if (isTotalSet(s)) return inEx(t('Total, not a set') + (side === 'L' ? ' (' + t('Left') + ')' : side === 'R' ? ' (' + t('Right') + ')' : ''))
     const tag = side ? (side === 'L' ? t('Left') : t('Right')) : sideTagOf(s)
     return inEx(tag ? t('Set {0} ({1}) done', setNumOf(s, i), tag) : t('Set {0} done', setNumOf(s, i)))
   }
@@ -1115,7 +1115,7 @@ function ExerciseBlock({ entryIdx, compact, listed, dense, editing, onToggle, on
           {loadLine(String(i))}
           {/* The bands this set is done with (lib/bands.js, Reddit): "15 × Red + Yellow". */}
           {/* Per-side sets too (TestFlight 11-08): one band choice for the pair, both sides use it. */}
-          {!pairTail && bandsHere && <BandChips value={setBandsOf(s)} label={t('Bands for set {0}', setNumOf(s, i))}
+          {!pairTail && bandsHere && <BandChips value={setBandsOf(s)} label={isTotalSet(s) ? t('Bands') : t('Bands for set {0}', setNumOf(s, i))}
             onToggle={id => mutSet(i, row => toggleSetBand(row, id))} />}
           {/* The trophy a set earned, and how close the next one is (lib/set-records.js), under its plates. */}
           {!pairTail && recordLine(i)}
@@ -1877,7 +1877,12 @@ function ActiveWorkout() {
     onToggle: (i, onFocusProgress) => checkedToggle(idx, i, undefined, { onFocusProgress }),
     onToggleSide: (i, side, onFocusProgress) => checkedToggle(idx, i, side, { onFocusProgress }),
     onField: (i, f, v) => setField(idx, i, f, v),
-    onMutateSet: (i, fn) => mutEntry(idx, entry => { entry.sets[i] = fn(entry.sets[i]) }),
+    onMutateSet: (i, fn) => mutEntry(idx, entry => {
+      const next = fn(entry.sets[i])
+      // A conditioning total is not a set (#1855): a set-only mutation must not turn it back
+      // into one. Unmarking goes through toggleTotalAt, not this path.
+      entry.sets[i] = isTotalSet(entry.sets[i]) && !isTotalSet(next) ? { ...next, type: 'total' } : next
+    }),
     onAddSet: () => addSet(idx),
     onRemoveSet: () => removeSet(idx),
     onAddWarmup: () => addWarmup(idx),

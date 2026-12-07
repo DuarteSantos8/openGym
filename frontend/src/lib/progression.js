@@ -18,7 +18,7 @@
 
 import { modeOf, repStep, rerampWarmups, isBw, isPerSide, entryExcluded, entryRoutineId, lastAcrossRoutines, restPauseGoal } from './history.js'
 import { EXIDX, isAssisted, isLoadedEq, defaultIncrement } from './exercises.js'
-import { isWarmupRow, isSideSet, syncSideAggregate, makeSideSet, isRestPauseSet } from './workout-model.js'
+import { isWarmupRow, isTotalSet, isSideSet, syncSideAggregate, makeSideSet, isRestPauseSet } from './workout-model.js'
 import { normalizeRepRange } from './rep-range.js'
 import { nextRung } from './ladders.js'
 import { gymSplitView } from './gym-split.js'
@@ -302,7 +302,9 @@ export function readSession(entry, fallback) {
   const mode = modeOf({ ...target, id: entry && entry.id })
   // Warm-up rows are prep, not the session: one filtered read beats guarding every consumer
   // below (an undone warm-up otherwise poisons `ok` forever and its reps drag `low`/`count`).
-  const logged = ((entry && entry.sets) || []).filter(s => !isWarmupRow(s))
+  // A conditioning total is the session's reps for the movement, not a set (#1855): counting it
+  // would tell the policy the planned sets were met, so it is read only by volume and history.
+  const logged = ((entry && entry.sets) || []).filter(s => !isWarmupRow(s) && !isTotalSet(s))
   // A timed per-side hold doubles its row count (buildWorkSets: one set on the plan becomes an
   // L row and an R row) — `target.sets` is still the plan's pre-doubling number, so it has to
   // double here too, or `sets` below stops after the first side's rows and the other side's
