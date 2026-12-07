@@ -6,6 +6,7 @@ import { useUI } from '../store/useUI.js'
 import { exOr } from '../lib/exercises.js'
 import { clampIncline, INCLINE_MAX, INCLINE_STEP, clampLevel, LEVEL_MAX, cardioCol } from '../lib/incline.js'
 import { clampCal, hasCal } from '../lib/cardio-kind.js'
+import { byCalories } from '../lib/distance.js'
 import { exerciseNameClass, exerciseNameFor, t } from '../lib/i18n.js'
 import { fmtDate, fmtNum, fmtPlate, exerciseNameText } from '../lib/format.js'
 import { EFFORT, effortOf, warmupEffortOn, modeOf } from '../lib/history.js'
@@ -152,6 +153,15 @@ export default function FocusView({
   const locked = !set.done && setIdx > firstOpenSet
   const readOnly = set.done || locked
   const mode = modeOf({ ...(entry.target || {}), id: entry.id })
+  // A row's own metric: a calorie count, or an empty row whose count was cleared to retype it. A
+  // live switch to calories (S.cardioBy) carries the whole exercise, even over minutes recorded
+  // before it, but a repeated mixed session keeps each recorded row's minutes; a planned calorie
+  // target decides per row only when the rows disagree.
+  const rowCal = row => hasCal(row) || (row.min == null && row.speed == null && row.km == null)
+  const workRows = entry.sets.filter(row => !isWarmupRow(row))
+  const mixedCal = mode === 'cardio' && Number(entry.target?.cal) > 0 &&
+    workRows.some(rowCal) && workRows.some(row => !rowCal(row))
+  const showCal = mode === 'cardio' && (mixedCal ? rowCal(set) : byCalories(S, entry.id) || rowCal(set))
   const effort = effortOf(S)
   const effortField = EFFORT[effort]?.f
   const effortValue = effortField ? set[effortField] ?? null : null
@@ -354,8 +364,9 @@ export default function FocusView({
           {mode === 'cardio' ? <>
             {/* A calorie row stays on its count while the field is cleared and retyped, and a row
                 with minutes (a repeated mixed workout) keeps them: the row's own metric decides,
-                not the exercise's target, so a repeated minute row does not open as 0 cal. */}
-            {hasCal(set) || (set.min == null && set.speed == null && set.km == null)
+                not the exercise's target, so a repeated minute row does not open as 0 cal. A live
+                switch to calories applies to the exercise until it is switched back. */}
+            {showCal
               ? <Stepper label={t('Calories')} value={set.cal || 0} step={1} decimal={false} disabled={readOnly}
                 onChange={value => onField(setIdx, 'cal', clampCal(value))} />
               : <>

@@ -263,4 +263,23 @@ describe('Focus view cardio speed', () => {
     ] })
     expect(labels()).toContain('Calories')
   })
+
+  it('keeps a live switch to calories over minutes recorded before it (#1847)', () => {
+    const labels = () => [...container.querySelectorAll('.stp-w .stp-l')].map(x => x.textContent)
+    mount({ id: BIKE, target: { mode: 'cardio', min: 20, speed: 8 }, sets: [
+      { min: 20, speed: 8, done: false },
+    ] }, { cardioBy: { [BIKE]: 'cal' } })
+    expect(labels()).toContain('Calories')
+    expect(labels()).not.toContain('Duration (min)')
+  })
+
+  it('a repeated mixed entry keeps its minutes even with the exercise set to calories (#1847)', () => {
+    const labels = () => [...container.querySelectorAll('.stp-w .stp-l')].map(x => x.textContent)
+    // An earlier live switch is remembered, but the repeated session's first row was a minute one.
+    mount({ id: BIKE, target: { mode: 'cardio', cal: 20, sets: 2 }, sets: [
+      { min: 10, speed: 8, done: false }, { cal: 20, done: false },
+    ] }, { cardioBy: { [BIKE]: 'cal' } })
+    expect(labels()).toContain('Duration (min)')
+    expect(labels()).not.toContain('Calories')
+  })
 })
