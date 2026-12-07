@@ -48,6 +48,11 @@ describe('plateausOf (O13)', () => {
     expect(plateausOf(S)).toEqual([])
   })
 
+  it('skips a routine taken out of progression, as its next session builds with progression off', () => {
+    const misses = [1, 4, 7].map(n => session(`2026-11-0${n}`, BENCH, 100, MISS))
+    expect(plateausOf(state(misses, [{ id: 'r1', name: 'Push', excludeFromProgression: true, ex: [cfg(BENCH)] }]))).toEqual([])
+  })
+
   it('skips lifts with progression off, and timed work', () => {
     const misses = [1, 4, 7].map(n => session(`2026-11-0${n}`, BENCH, 100, MISS))
     expect(plateausOf(state(misses, [{ id: 'r1', name: 'Push', ex: [cfg(BENCH, { prog: 'off' })] }]))).toEqual([])

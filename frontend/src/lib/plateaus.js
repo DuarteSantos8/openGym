@@ -24,6 +24,9 @@ export function plateausOf(S, { minStalls = 3 } = {}) {
   const ownIds = new Set()
   const byKey = new Map()
   for (const routine of S.routines) {
+    // A routine taken out of progression builds its next session with progression off
+    // (session-start.js buildSessionEntries), so nothing it trains is stalled.
+    if (routine?.excludeFromProgression === true) continue
     for (const cfg of routine?.ex || []) {
       if (!cfg?.id || !known.has(cfg.id)) continue
       const mode = modeOf(cfg)

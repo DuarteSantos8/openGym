@@ -46,6 +46,19 @@ describe('backoffAt / backoffWeights', () => {
   })
 })
 
+describe('backoffAt on a saved workout rebuilt on another gym', () => {
+  it('never drops a back-off set below the recorded bar, even when the current plates cannot make it', () => {
+    // Recorded on a 20 kg bar; the gym now has a 15 kg bar and one pair each of 1.25 and 5 kg
+    // plates (15, 17.5, 25, 27.5). Correcting the top set to 25 kg must not rewrite the back-off
+    // targets to 17.5 kg, under the bar the sets were lifted on.
+    const loads = [15, 17.5, 25, 27.5]
+    const snap = w => loads.filter(x => x <= w + 1e-9).at(-1) ?? 0
+    expect(backoffWeights(25, 3, 5, 20, snap)).toEqual([25, 20, 20])
+    // Never above the top set either.
+    expect(backoffAt(18, 1, 5, 20, snap)).toBe(18)
+  })
+})
+
 describe('isBackoff', () => {
   it('is off unless switched on, so older plans build as before', () => {
     expect(isBackoff({ id: LIFT, sets: 3, reps: 6, weight: 26 })).toBe(false)

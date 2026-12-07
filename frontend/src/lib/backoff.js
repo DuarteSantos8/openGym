@@ -39,8 +39,11 @@ export function backoffAt(top, k, step, floor = 0, snap = null) {
   if (typeof snap === 'function') {
     // The owned inventory is the grid: the progression step is not its minimum load.
     // Clamp before snapping, never afterwards (which could invent an unavailable weight).
-    const snapped = Number(snap(Math.max(0, Number(floor) || 0, v)))
-    if (Number.isFinite(snapped) && snapped > 0) return Math.min(t, snapped)
+    // The bar the sets were recorded on stays the lower bound: a saved workout rebuilt on a
+    // gym whose plates cannot make it keeps that bar weight, never a lighter load under it.
+    const fl = Math.max(0, Number(floor) || 0)
+    const snapped = Number(snap(Math.max(fl, v)))
+    if (Number.isFinite(snapped) && snapped > 0) return Math.min(t, Math.max(fl, snapped))
 
     // No positive load at the requested weight (including a negative/invalid snap).
     // Find the lightest positive load the inventory can actually make.
@@ -51,7 +54,7 @@ export function backoffAt(top, k, step, floor = 0, snap = null) {
       if (Number.isFinite(cand) && cand > 0) { minPos = cand; hi = mid - 1 }
       else lo = mid + 1
     }
-    return minPos > 0 ? Math.min(t, minPos) : t
+    return minPos > 0 ? Math.min(t, Math.max(fl, minPos)) : t
   }
   const min = Math.max(s, Number(floor) || 0)
   return Math.max(Math.min(t, min), Math.min(t, v))
