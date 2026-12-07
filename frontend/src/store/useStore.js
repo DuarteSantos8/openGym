@@ -1423,7 +1423,7 @@ export const useStore = create((set, get) => {
       releaseAdopt()
       const S = get().S
       const { base, owed } = metaOf()
-      if (!hasData(S) || (!owed && base && !localChanged(S))) {
+      if (!owed && !localChanged(S) && (!hasData(S) || base)) {
         takeServer()
         await applyStash()
         return { adopted: true, added: false, merged: false }
