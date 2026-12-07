@@ -150,4 +150,28 @@ describe('typing sets while logging a past workout', () => {
     expect(updated.sets.map(s => s.w)).toEqual([60, 40, 40])
     expect(updated.target.backoffWeights).toEqual([60, 40, 40])
   })
+
+  it('re-aims the open warm-up on the workout\'s recorded gym too', () => {
+    const e = { id: BENCH, target: { sets: 1, reps: 5, mode: 'reps', inc: 2.5 }, sets: [{ w: 20, r: 5, done: false, phase: 'warmup' }, { w: 40, r: 5, done: false }] }
+    const S = clone(DEF)
+    S.unit = 'kg'
+    S.workoutView = 'list'
+    S.plates = { kg: { 20: 2, 10: 2, 5: 2, 2.5: 2, _ts: 2 } }
+    S.equipProfiles = [
+      { id: 'g1', name: 'Sparse', equipment: [], plates: { kg: { 10: 2, _ts: 1 } }, dumbbells: {}, barDefaults: {}, stackWeights: {} },
+      { id: 'g2', name: 'Full', equipment: [], plates: { kg: { 20: 2, 10: 2, 5: 2, 2.5: 2, _ts: 2 } }, dumbbells: {}, barDefaults: {}, stackWeights: {} },
+    ]
+    S.activeEquipId = 'g2'
+    S.active = { id: 'u-gym', editingWorkoutId: 'w1', d: '2026-10-09', start: Date.now(), routineId: null, name: 'Saved', bw: null, cur: 0, gym: { id: 'g1', name: 'Sparse' }, entries: [e], workoutView: 'list' }
+    useStore.setState({ S, user: null })
+    container = document.createElement('div')
+    document.body.appendChild(container)
+    root = createRoot(container)
+    act(() => root.render(<MemoryRouter><Workout /></MemoryRouter>))
+    const work = container.querySelectorAll('.val input')[2] // warm-up w, r, then the work set's w
+    const set = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set
+    act(() => { set.call(work, '60'); work.dispatchEvent(new Event('input', { bubbles: true })); work.dispatchEvent(new Event('blur', { bubbles: true })) })
+    // Half of 60 is 30, which the full gym loads; the sparse one's 10s make 20 or 40, so 20.
+    expect(useStore.getState().S.active.entries[0].sets.map(s => s.w)).toEqual([20, 60])
+  })
 })
