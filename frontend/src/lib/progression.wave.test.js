@@ -224,6 +224,13 @@ describe('the wave, session by session', () => {
     expect(out.policy).toBe('wave')
   })
 
+  it('a combined workout reads each routine\'s own week at a shared training max', () => {
+    const e = (rid, week) => ({ id: LIFT, rid, target: { sets: 3, reps: 5, rowReps: [5, 5, 5], waveAt: { week, tm: 100, base: 100 } }, sets: [5, 5, 5].map(r => ({ w: 80, r, done: true })) })
+    const S = { unit: 'kg', routines: [{ id: 'a' }, { id: 'b' }], workouts: [{ d: '2026-03-02', entries: [e('a', 1), e('b', 0)] }] }
+    expect(nextPrescription(S, cfg({ tm: 100 }), { id: 'b' }).waveAt.week).toBe(1)
+    expect(nextPrescription(S, cfg({ tm: 100 }), { id: 'a' }).waveAt.week).toBe(2)
+  })
+
   it('a rest-pause or drop-set plan leaves the wave\'s sets as they are', () => {
     const e = rig(cfg({ intensifier: { type: 'restpause', totalReps: 8, restSec: 15 } })).train()
     expect(shape(e)).toEqual([[65, 5], [75, 5], [85, 5]])

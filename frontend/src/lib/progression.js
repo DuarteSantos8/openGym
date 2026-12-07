@@ -386,10 +386,13 @@ export function sessionsFor(S, exId, fallback, rid) {
 
 // `pick`, when given, chooses which entry of the exercise a workout contributes: a workout that
 // combines two routines can hold the lift twice (wavePrescription reads its own wave's entry).
-function sessionsIn(S, exId, fallback, rid, pick) {
+// `prefer`, a routine id: among the entries that qualify, that routine's own comes first.
+function sessionsIn(S, exId, fallback, rid, pick, prefer) {
   const out = []
   ;(S.workouts || []).forEach(w => {
-    const entry = (w.entries || []).find(e => e && e.id === exId && (!rid || entryRoutineId(w, e) === rid) && (!pick || pick(e)))
+    const ok = e => e && e.id === exId && (!rid || entryRoutineId(w, e) === rid) && (!pick || pick(e))
+    const entries = w.entries || []
+    const entry = (prefer && entries.find(e => ok(e) && entryRoutineId(w, e) === prefer)) || entries.find(ok)
     if (!entry) return
     // A session that does not count for this exercise cannot become the baseline for its next
     // prescription. Exclusion is per-entry now (ENG-11): a legacy whole-workout
@@ -1177,7 +1180,7 @@ function wavePrescription(S, cfg, { policy, inc, unit, owned, assisted, rid }) {
   // The latest stamp of this wave: the one with the training max you typed. A routine that runs
   // the same lift at another training max keeps its own wave instead of resetting this one.
   const ofWave = e => waveStampOf(e) && (e.target.waveAt.base ?? null) === base
-  const mine = sessionsIn(S, cfg.id, cfg, null, ofWave).filter(s => s.mode === 'reps' && waveStampOf(s))
+  const mine = sessionsIn(S, cfg.id, cfg, null, ofWave, rid).filter(s => s.mode === 'reps' && waveStampOf(s))
   // This routine's own latest wave, when it has one: a training max typed anew (100, then 90,
   // then 100 again) starts over instead of resuming an older wave at the same number.
   const own = rid ? sessionsIn(S, cfg.id, cfg, rid, e => !!waveStampOf(e)).filter(s => waveStampOf(s)).at(-1) : null
