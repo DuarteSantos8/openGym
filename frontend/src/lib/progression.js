@@ -25,6 +25,7 @@ import { gymSplitView } from './gym-split.js'
 import { isPyramid } from './pyramid.js'
 import { backoffAt } from './backoff.js'
 import { ownedWeightsFor, ownedKindFor, ownedUp, ownedDeload, ownedAround } from './dumbbells.js'
+import { plateDeload } from './plates.js'
 import { layoffGapOf, layoffFactor, daysBetween, localToday } from './layoff.js'
 import { rirOf } from './effort.js'
 
@@ -344,8 +345,9 @@ export function readSession(entry, fallback) {
   // not the sequence done, so it reads like a set short of its reps. Only a session that was
   // built with back-off sets carries the step; every other session reads exactly as before.
   const step = entry && entry.target ? Number(entry.target.backoffStep) || 0 : 0
+  const floor = entry && entry.target ? Number(entry.target.backoffFloor) || 0 : 0
   const top = step > 0 && sets.length ? Number(sets[0].w) || 0 : 0
-  const heavyEnough = (s, k) => !(top > 0) || k === 0 || (Number(s.w) || 0) >= backoffAt(top, k, step) - 0.05
+  const heavyEnough = (s, k) => !(top > 0) || k === 0 || (Number(s.w) || 0) >= backoffAt(top, k, step, floor) - 0.05
   const reps = sets.map((s, k) => (s.done && heavyEnough(s, k) ? (s.r || 0) : 0))
   return {
     mode, target, goal, reps, ...effort,
@@ -636,8 +638,11 @@ function withLayoff(S, cfg, routine, out, today) {
   const owned = ownedWeightsFor(S, cfg)
   const inc = weightIncrement(cfg, S.unit || 'kg')
   const floor = barFloor(S, cfg.id)
-  const scaled = owned ? ownedDeload(owned, last.weight, factor) : snapWeight(last.weight * factor, inc)
-  const weight = Math.max(floor, owned ? scaled : Math.max(inc, scaled))
+  const plated = !owned ? plateDeload(S, cfg, last.weight, factor) : null
+  const scaled = owned ? ownedDeload(owned, last.weight, factor)
+    : plated != null ? plated
+      : snapWeight(last.weight * factor, inc)
+  const weight = Math.max(floor, owned || plated != null ? scaled : Math.max(inc, scaled))
   if (!(weight < last.weight)) return out
   if (out.weight != null && out.weight <= weight) return out
   const unit = S.unit || 'kg'

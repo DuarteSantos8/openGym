@@ -1,6 +1,8 @@
 import { describe, it, expect } from 'vitest'
 import { layoffGapOf, layoffFactor, daysBetween, LAYOFF_GAP_DEFAULT, LAYOFF_GAP_MIN, LAYOFF_GAP_MAX } from './layoff.js'
-import { nextPrescription } from './progression.js'
+import { nextPrescription, readSession } from './progression.js'
+import { buildSessionEntries } from './session-start.js'
+import { isWarmupRow } from './workout-model.js'
 import { EXDB, isAssisted } from './exercises.js'
 
 describe('layoffGapOf', () => {
@@ -181,5 +183,64 @@ describe('excluded sessions do not end a break', () => {
     const p = nextPrescription(S(excl), cfg(LIFT, { layoff: { gapDays: 10 } }), null, { today: '2026-01-31' })
     expect(p.layoff).toEqual({ days: 30, factor: 0.9 })
     expect(p.weight).toBe(90)
+  })
+})
+
+describe('layoff snaps to owned plates when a plate inventory is saved', () => {
+  const SLED = EXDB.find(e => e.eq === 'sled machine').id
+  const routineFor = (id, extra = {}) => ({ id: 'r', prog: 'linear', ex: [cfg(id, { layoff: { gapDays: 10 }, ...extra })] })
+
+  it('opens barbell work rows on a load the sparse plate inventory can make', () => {
+    // 20 kg bar + 10 kg pairs only -> loadable weights are 20, 40, 60...
+    const S = state(LIFT, 60, '2026-01-01', { plates: { kg: { 10: 2, _ts: 1 } } })
+    const r = routineFor(LIFT, { weight: 60 })
+    const entry = buildSessionEntries(S, r, { day: '2026-01-15' })[0]
+    expect(entry.plan.kind).toBe('hold')
+    expect(entry.plan.weight).toBe(40)
+    expect(entry.sets.filter(s => !isWarmupRow(s)).map(s => s.w)).toEqual([40, 40, 40])
+  })
+
+  it('picks the nearest lighter loadable plate weight (matching increment rounding)', () => {
+    // 20 kg bar + {20:1, 10:1, 5:1, 2.5:1, 1.25:1}: 62.5 * 0.95 = 59.375 -> 60 kg (not 57.5)
+    const S = state(LIFT, 62.5, '2026-01-01', { plates: { kg: { 20: 1, 10: 1, 5: 1, 2.5: 1, 1.25: 1, _ts: 1 } } })
+    const p = nextPrescription(S, cfg(LIFT, { weight: 62.5, layoff: { gapDays: 10 } }), null, { today: '2026-01-15' })
+    expect(p.weight).toBe(60)
+  })
+
+  it('handles single-stack plate-loaded equipment and holds when no lighter positive plate load exists', () => {
+    const S = state(SLED, 40, '2026-01-01', { plates: { kg: { 10: 2, _ts: 1 } }, barWeights: { [SLED]: 0 } })
+    // 40 * 0.8 = 32 -> nearest loadable < 40 with 10 kg plates (single stack uses pairs) is 30
+    const p = nextPrescription(S, cfg(SLED, { weight: 40, layoff: { gapDays: 10 } }), null, { today: '2026-03-01' })
+    expect(p.weight).toBe(30)
+
+    // With 10 kg already on a 0-base sled and only 10 kg plates, nothing positive is lighter -> holds
+    const atMin = state(SLED, 10, '2026-01-01', { plates: { kg: { 10: 1, _ts: 1 } }, barWeights: { [SLED]: 0 } })
+    const pMin = nextPrescription(atMin, cfg(SLED, { weight: 10, layoff: { gapDays: 10 } }), null, { today: '2026-03-01' })
+    expect(pMin.layoff).toBeUndefined()
+  })
+})
+
+describe('layoff back-off sets respect the bar floor', () => {
+  it('never drops back-off sets below the bar and judges the reduced session consistently', () => {
+    const c = cfg(LIFT, { weight: 25, inc: 2.5, backoff: true, layoff: { gapDays: 10 } })
+    const r = { id: 'r', prog: 'linear', ex: [c] }
+    const S = {
+      unit: 'kg',
+      workouts: [{
+        d: '2026-01-01',
+        routineIds: ['r'],
+        entries: [{ id: LIFT, target: { ...c, backoffStep: 2.5, backoffFloor: 20 }, sets: [25, 22.5, 20].map(w => ({ w, r: 5, done: true })) }]
+      }]
+    }
+    // 45 days away -> 80% of 25 = 20 (the bare bar): all back-off sets stay at 20, not 17.5/15.
+    const entry = buildSessionEntries(S, r, { day: '2026-02-15' })[0]
+    expect(entry.sets.filter(s => !isWarmupRow(s)).map(s => s.w)).toEqual([20, 20, 20])
+    expect(entry.target.backoffFloor).toBe(20)
+    expect(readSession({ ...entry, sets: entry.sets.map(s => ({ ...s, done: true })) }).ok).toBe(true)
+    expect(readSession({ ...entry, sets: [20, 17.5, 15].map(w => ({ w, r: 5, done: true })) }).ok).toBe(false)
+
+    // 25 days away -> 90% of 25 = 22.5: [22.5, 20, 20]
+    const entry2 = buildSessionEntries(S, r, { day: '2026-01-26' })[0]
+    expect(entry2.sets.filter(s => !isWarmupRow(s)).map(s => s.w)).toEqual([22.5, 20, 20])
   })
 })

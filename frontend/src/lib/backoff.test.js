@@ -22,9 +22,12 @@ describe('backoffAt / backoffWeights', () => {
     expect(backoffWeights(27, 3, 2)).toEqual([27, 25, 23])        // a top set off the 2 kg grid
   })
 
-  it('never goes below one step, and never above the top set', () => {
+  it('never goes below one step or the bar floor, and never above the top set', () => {
     expect(backoffWeights(6, 5, 2)).toEqual([6, 4, 2, 2, 2])
     expect(backoffAt(1, 3, 2)).toBe(1)
+    expect(backoffWeights(20, 3, 2.5, 20)).toEqual([20, 20, 20])
+    expect(backoffWeights(22.5, 3, 2.5, 20)).toEqual([22.5, 20, 20])
+    expect(backoffAt(15, 2, 2.5, 20)).toBe(15)
   })
 
   it('leaves a missing load alone', () => {
@@ -194,6 +197,10 @@ describe('editing a weight mid-session', () => {
   })
   it('keeps the old flat cascade when the session has no back-off', () => {
     expect(cascadeWeight(rows(), 0, 28).map(r => r.w)).toEqual([26, 28, 28])
+  })
+  it('respects backoffFloor when cascading mid-session edits', () => {
+    const r = rows()
+    expect(cascadeWeight(r, 0, 22.5, undefined, 2.5, 20).map(x => x.w)).toEqual([26, 20, 20])
   })
   it('a logged set in between keeps its place in the sequence', () => {
     const r = rows(); r[1] = { ...r[1], done: true }
