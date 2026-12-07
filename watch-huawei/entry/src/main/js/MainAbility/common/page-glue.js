@@ -42,7 +42,7 @@ export function createGlue (name, fields, after) {
   let K = null
   const own = {}
   fields.forEach(function (k) { own[k] = true })
-  const S = { boot: 0, shown: false, left: false, t: null, ticks: 0, reg: 'pending', sum: false, rx: null, cb: null }
+  const S = { boot: 0, loading: false, shown: false, left: false, t: null, ticks: 0, reg: 'pending', sum: false, rx: null, cb: null }
   const G = { S: S }
 
   G.init = function () {
@@ -162,7 +162,7 @@ export function createGlue (name, fields, after) {
   G.hide = function () { S.shown = false; pause() }
   // what this page put in the app goes with it (its radio and redraw); the core, the store and the ui stay
   G.destroy = function () {
-    S.shown = false; S.sum = false; S.t = null; S.boot += 1
+    S.loading = false; S.shown = false; S.sum = false; S.t = null; S.boot += 1
     pause()
     if (A.radio === S.rx) A.radio = null
     S.rx = null

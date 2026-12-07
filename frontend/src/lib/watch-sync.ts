@@ -1417,13 +1417,19 @@ async function runLink (p: { WatchBridge: WatchBridgeLink }, { useStore, useUI }
         replayed = new Set()
         const r = await p.WatchBridge.sendSnapshot({ json, ...(g ? { garmin: g } : {}), ...(h ? { huawei: h, ...(sendAgain ? { again: true } : {}) } : {}) })
         if (r && r.sent) {
-          if (!replayed.size) lastSent = same
+          const allTook = (!g || r.garmin !== false) && (!h || r.huawei !== false)
+          if (!replayed.size && allTook) lastSent = same
           // Only the ids the snapshots really named are done with (a short snapshot cuts its list);
           // the rest go with the next one. A snapshot the link did not take names nobody: the native
           // side says per link whether it took its own (an older build says nothing: taken).
           const done: Record<'garmin' | 'huawei', string[]> = { garmin: r.garmin === false ? [] : gSnap?.acked || [], huawei: r.huawei === false ? [] : hSnap?.acked || [] }
-          for (const k of ['garmin', 'huawei'] as const) unnamed[k] = unnamed[k].filter(id => !done[k].includes(id) || replayed.has(id))
-          if (unnamed.garmin.length || unnamed.huawei.length) schedule()
+          let more = false
+          for (const k of ['garmin', 'huawei'] as const) {
+            const before = unnamed[k].length
+            unnamed[k] = unnamed[k].filter(id => !done[k].includes(id) || replayed.has(id))
+            if (unnamed[k].length && (unnamed[k].length < before || replayed.size)) more = true
+          }
+          if (more) schedule()
         }
       }
       // The watch reports another file than the one sent, minutes after it went: lost on the way (a

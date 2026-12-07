@@ -698,6 +698,38 @@ test('page: a second boot (Try again) drops the first core: only the new one sav
   } finally { restore() }
 })
 
+test('page: a second Try again while a retry load is still pending is ignored', async () => {
+  const disk = new Map()
+  const W0 = world(disk)
+  try {
+    let p0 = await boot(W0)
+    fromPhone(W0, snap())
+    p0.start(); p0 = await follow(W0, p0); W0.advance(4); p0.done(); W0.settle()
+    p0.def.onHide.call(p0); W0.settle(); p0.def.onDestroy.call(p0)
+  } finally { restore() }
+  const W = world(disk)
+  W.failReads = true
+  try {
+    const page = await boot(W)
+    assert.equal(page.s_lost, true)
+    W.failReads = false
+    W.holdReads = true
+    page.retry()
+    const store1 = globalThis.getApp().data.get().store
+    const held1 = W.held.length
+    assert.ok(held1 > 0, 'the first retry is waiting for its read')
+    page.retry()
+    assert.equal(globalThis.getApp().data.get().store, store1, 'no replacement store while the load is in flight')
+    assert.equal(W.held.length, held1, 'no second read started while the first is pending')
+    W.holdReads = false
+    W.io.push(...W.held.splice(0))
+    W.settle(); W.advance(2)
+    assert.deepEqual(W.replaced, ['pages/rest/index'])
+    const p2 = await follow(W, page)
+    p2.def.onDestroy.call(p2)
+  } finally { restore() }
+})
+
 test('page: the 3-2-1 ticks every quarter second, and the count buzzes', async () => {
   const W = world(new Map())
   try {

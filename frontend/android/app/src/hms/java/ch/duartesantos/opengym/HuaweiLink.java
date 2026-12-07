@@ -99,6 +99,7 @@ final class HuaweiLink {
     /** Which watch's missing from Huawei Health's answers how often (HuaweiForget), and when each was last asked about the app. */
     private final HuaweiForget forget = new HuaweiForget();
     private final Map<String, Long> askedAt = new HashMap<>();
+    private final Map<String, Integer> probeGen = new ConcurrentHashMap<>();
     /** Main thread: the frame each message is at, and the messages that gave up waiting for a frame (their answer or GRACE_MS ends them). */
     private final Map<String, Integer> frameAt = new HashMap<>();
     private final Set<String> stalled = new HashSet<>();
@@ -399,6 +400,7 @@ final class HuaweiLink {
             frameAt.remove(id);
             stalled.remove(id);
             askedAt.remove(id);
+            probeGen.merge(id, 1, Integer::sum);
             // The SDK registration goes with it: a watch that comes back registers a new listener.
             MonitorListener l = watched.remove(id);
             if (l != null) try { HiWear.getMonitorClient(ctx).unregister(l); } catch (Throwable ignored) {}
@@ -453,11 +455,12 @@ final class HuaweiLink {
         Long last = askedAt.get(id);
         if (last != null && now - last < ASK_MS) return;
         askedAt.put(id, now);
+        final int gen = probeGen.getOrDefault(id, 0);
         try {
             p2p.isAppInstalled(d, WATCH_PKG).addOnSuccessListener(has -> {
                 boolean yes = Boolean.TRUE.equals(has);
                 // The watch left the list while this probe was on its way: its answer is stale.
-                if (!devices.containsKey(id)) return;
+                if (!devices.containsKey(id) || probeGen.getOrDefault(id, 0) != gen) return;
                 // lean: unsure the SDK answers this for a lite watch. A watch that ever spoke to us has the
                 // app whatever it says; it is only forgotten when it leaves Huawei Health.
                 if (!yes && heard.contains(id)) return;

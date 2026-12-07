@@ -1295,6 +1295,14 @@ export function applySnapshot (c, snap) {
   const old = sameOne && !held2 ? doneKeys(s) : null
 
   const p = s.p
+  const live = {}
+  s.ob.forEach(ev => {
+    if (!same(evField(ev, 1), 'setDone')) return
+    const id = evField(ev, 15)
+    const sd = evField(ev, 10)
+    const k = typeof id === 'string' ? 's:' + id : 'e' + evField(ev, 5) + ':' + strOf(evField(ev, 4)) + '#' + evField(ev, 6)
+    live[sd != null ? k + '#' + sd : k] = true
+  })
   const seen = {}
   es.forEach((e, ei) => {
     if (!dictOf(e)) return
@@ -1323,9 +1331,11 @@ export function applySnapshot (c, snap) {
         const sd = dictOf(row.sides)
         const one = sd ? dictOf(sd[side]) : null
         const rowAt2 = toF(row.at)
-        // the row's `at` is the newest change of either side: this side is clear only when it shows the correction's own numbers
+        // the row's `at` is the newest change of either side: while our setDone is still in the outbox,
+        // wait until this side shows our numbers; once acknowledged, let a newer phone edit replace it.
+        const unacked = live[ks] || live[placeKey(e, ei, si, side)]
         const mine = one && (ts[0] == null || toF(one.w) === ts[0]) && (ts[1] == null || toF(one.r) === ts[1])
-        if (!held2 && one && isTrue(one.done) && mine && (rowAt2 == null || rowAt2 >= ts[2])) delete p[ks]
+        if (!held2 && one && isTrue(one.done) && (!unacked || mine) && (rowAt2 == null || rowAt2 >= ts[2])) delete p[ks]
         else if (sd) markSide(row, side, ts[0], ts[1], ts[2])
         else delete p[ks]
       })
@@ -1335,14 +1345,6 @@ export function applySnapshot (c, snap) {
   // ticks of sets this snapshot no longer has: the phone has them (it moved the window on). Not while their
   // setDone is still in the outbox: the phone may only be behind, and an older whole-workout snapshot would
   // show the set open again.
-  const live = {}
-  s.ob.forEach(ev => {
-    if (!same(evField(ev, 1), 'setDone')) return
-    const id = evField(ev, 15)
-    const sd = evField(ev, 10)
-    const k = typeof id === 'string' ? 's:' + id : 'e' + evField(ev, 5) + ':' + strOf(evField(ev, 4)) + '#' + evField(ev, 6)
-    live[sd != null ? k + '#' + sd : k] = true
-  })
   Object.keys(p).forEach(k => { if (!seen[k] && !live[k]) delete p[k] })
 
   let pos = 0

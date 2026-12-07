@@ -44,6 +44,8 @@ function start (page, stored) {
 // any older core first: only one core may save into one store. Later pages find the core running and
 // only adopt it (onInit): its summary, hold, rest, heart-rate totals and screen state carry on.
 function boot (page) {
+  if (S.loading) return
+  S.loading = true
   const A = G.A
   S.boot += 1
   S.t = null // the new page's $t, not the old one's
@@ -52,9 +54,12 @@ function boot (page) {
   const gen = A.gen
   const store = A.newStore() // made by the app: a store made here would keep this page in the heap after it is gone
   store.load(function (stored, status) {
-    if (mine !== S.boot || gen !== A.gen) return
-    if (status === 'unreadable') { showLost(page); return }
-    G.whenVersion(function () { if (mine === S.boot && gen === A.gen) start(page, stored) })
+    if (mine !== S.boot || gen !== A.gen) { S.loading = false; return }
+    if (status === 'unreadable') { S.loading = false; showLost(page); return }
+    G.whenVersion(function () {
+      S.loading = false
+      if (mine === S.boot && gen === A.gen) start(page, stored)
+    })
   })
 }
 

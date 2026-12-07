@@ -286,6 +286,23 @@ describe('a Huawei watch on the watch link', () => {
     stop()
   })
 
+  it('a retry without changing workout state still sends to Huawei after huawei: false', async () => {
+    const hs = Array.from({ length: 70 }, (_, i) => 'h' + String(i).padStart(3, '0'))
+    const b = bridge({ paired: true, installed: true, garmin: true, huawei: true })
+    b.sendSnapshot.mockResolvedValue({ sent: true, garmin: true, huawei: false })
+    b.drain.mockResolvedValueOnce({ events: hs.map(evOf) })
+    const { stop } = await run(b, { ...S0, active })
+    await vi.runAllTimersAsync()
+    const from = b.sendSnapshot.mock.calls.length
+    b.sendSnapshot.mockResolvedValue({ sent: true, garmin: true, huawei: true })
+    Object.defineProperty(document, 'visibilityState', { value: 'visible', configurable: true })
+    document.dispatchEvent(new Event('visibilitychange'))
+    await vi.runAllTimersAsync()
+    const named = new Set(b.sendSnapshot.mock.calls.slice(from).flatMap(c => JSON.parse(c[0].huawei).acked || []))
+    expect(hs.filter(id => !named.has(id))).toEqual([])
+    stop()
+  })
+
   it('a replay that comes while a snapshot is on its way is not lost', async () => {
     const b = bridge({ paired: true, installed: true, huawei: true })
     b.drain.mockResolvedValueOnce({ events: [evOf('h1')] })

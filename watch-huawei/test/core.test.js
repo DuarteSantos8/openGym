@@ -203,6 +203,33 @@ test('a side\'s pending correction waits for that side: a newer change of the ot
   assert.equal(m.s.p['s:s1#L'], undefined)
 })
 
+test('an acknowledged side change yields to a later phone edit on that side, while a newer unacked fix still holds', () => {
+  const sided = () => ent('a', 0, [{ w: 20, r: 10, sid: 's1', sides: { L: { w: 20, r: 10 }, R: { w: 20, r: 10 } } }])
+  const m = running([sided()])
+  K.tickSet(m.c, 0, 0, 'L', 20, 9, null, 60)
+  const ev1 = m.evs()[0]
+  const phone = sided()
+  phone.sets[0].sides.L.done = true
+  phone.sets[0].sides.L.r = 10 // phone accepted ev1 and later edited L to 10 reps
+  phone.sets[0].at = T0 + 5000
+  K.onPhone(m.c, snapOf(act([phone]), { acked: [ev1.id] }))
+  assert.equal(m.s.p['s:s1#L'], undefined)
+  assert.equal(m.s.w.entries[0].sets[0].sides.L.r, 10)
+
+  // if a second fix on L is still unacked in the outbox, an ack for ev1 does not drop the newer fix
+  const m2 = running([sided()])
+  K.tickSet(m2.c, 0, 0, 'L', 20, 9, null, 60)
+  const first = m2.evs()[0]
+  K.tickSet(m2.c, 0, 0, 'L', 20, 11, null, 60) // second unacked fix for L
+  const phone2 = sided()
+  phone2.sets[0].sides.L.done = true
+  phone2.sets[0].sides.L.r = 10
+  phone2.sets[0].at = T0 + 5000
+  K.onPhone(m2.c, snapOf(act([phone2]), { acked: [first.id] }))
+  assert.ok(m2.s.p['s:s1#L'], 'unacked second fix stays pending')
+  assert.equal(m2.s.w.entries[0].sets[0].sides.L.r, 11)
+})
+
 test('weights stay on the grid', () => {
   assert.equal(K.stepWeight(60, 2.5, 1), 62.5)
   assert.equal(K.stepWeight(61, 2.5, 1), 62.5)
