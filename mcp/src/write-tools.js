@@ -72,7 +72,9 @@ function viewOf(w, S, resolved, speedUnit = speedUnitOf(S)) {
     duration: w.end > w.start ? friendlyDuration(w.end - w.start) : null,
     name: w.name,
     unit: S.unit === 'lb' ? 'lb' : 'kg',
-    volume: sessionVolume(w, S),
+    // Inside the customs index: whether a custom exercise is one-sided (and so how its load adds
+    // up) is read from it.
+    volume: withCustomsIndexed(withCustoms, () => sessionVolume(w, S)),
     volume_counts: volumeBasis(S),
     ...(partialsNote(w) ? { partials_note: partialsNote(w) } : {}),
     ...(w.note ? { note: w.note } : {}),
@@ -125,7 +127,7 @@ const setSchema = z.object({
   speed: z.number().min(0).optional().describe('Cardio: average speed in speed_unit. Omit when nobody said it.'),
   distance: z.number().positive().optional().describe('Cardio: distance covered, km (or miles with speed_unit mph), instead of the speed. Not with speed.'),
   incline: z.number().min(0).max(LOG_LIMITS.maxIncline).optional().describe('Cardio on foot (treadmill, stairs): grade in percent. Refused on a bike or rower.'),
-  lengthened_partials: z.number().int().min(1).max(LOG_LIMITS.maxReps).optional().describe('Lengthened partial reps (extra reps in the stretched half of the range) done right after the last full rep, with no rest. Only for a set taken to failure: it is marked as failure automatically, and a rir above 0 or rpe below 10 is refused. Count only the partials, not the full reps. They add a little effort but are not counted as volume. Not for warm-ups or timed sets.'),
+  lengthened_partials: z.number().int().min(1).max(LOG_LIMITS.maxReps).optional().describe('Lengthened partial reps (extra reps in the stretched half of the range) done right after the last full rep, with no rest. Only for a set taken to failure: it is marked as failure automatically, and a rir above 0 or rpe below 10 is refused. Count only the partials, not the full reps. They add a little effort. They never change the saved volume; the volume shown follows the profile's partials setting (see volume_counts). Not for warm-ups or timed sets.'),
 })
 
 export const logWorkout = {

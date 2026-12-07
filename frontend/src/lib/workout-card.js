@@ -58,7 +58,7 @@ export function workoutCardModel(w, { unit, nameOf, warmups = false, streak = 0,
     // Imported history has no clock: an unknown duration is left out rather than shown as 0.
     stats: [
       ...(ms >= 60000 ? [{ label: t('Duration'), value: fmtDur(ms) }] : []),
-      { label: t('Volume'), value: fmtVol(warmups || partials ? workoutVolume(w, { warmups, partials }) : (w.vol ?? workoutVolume(w)), unit) },
+      { label: t('Volume'), value: fmtVol(Array.isArray(w.entries) && (warmups || partials) ? workoutVolume(w, { warmups, partials }) : (w.vol ?? workoutVolume(w)), unit) },
       { label: t('Sets'), value: fmtNum(sets) },
       // The trophy is drawn (layoutWorkoutCard), not the system's emoji: it takes the card's accent.
       { label: t('PRs'), value: records.length ? fmtNum(records.length) : '–', ...(records.length ? { icon: 'trophy' } : {}) },

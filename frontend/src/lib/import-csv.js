@@ -892,7 +892,15 @@ export function parseWorkoutRows(rows, map, source, { unit = 'kg', customEx = []
       // RPE 10 - the rule the app itself keeps (workout-model partialsAllowed). Anything else is
       // read as a set without them rather than a set the app could not show them on.
       const lp = Math.floor(num(cell(r, 'partials')))
-      if (lp >= 0 && lp <= MAX_REPS && !warmup && partialsAllowed(set)) set.lp = lp;
+      if (lp > 0 && lp <= MAX_REPS && !warmup) {
+        // Judged on the file's own ratings, so a set still counts as failure when the import
+        // leaves effort out (keepEffort off drops the rating but not the failure it showed).
+        const probe = { ...set, ...(rir != null ? { rir } : {}), ...(rpe != null ? { rpe } : {}) }
+        if (partialsAllowed(probe)) {
+          set.lp = lp
+          if (!keepEffort && !set.failure) set.failure = true
+        }
+      }
     }
 
     // Strong and Hevy write the workout's start on every row, so two sessions on one day are

@@ -71,7 +71,7 @@ import { bindWatchActions, markDiscarded, watchTickRest, applyRestStep, restAtFo
 import { bestSetFor } from '../lib/exercise-history.js'
 import { bindLiveActions } from '../lib/live-activity.js'
 import { bindWidgetActions } from '../lib/widget-logger.js'
-import { isWarmupRow, isFailureSet, toggleFailure, withPartials, partialsOf, partialsRefused, partialsAllowed, settlePartials, hasStoredPartials, sidePartialsAllowed, sidePartialsOf, setSidePartials, isDropSet, isRestPauseSet, isClusterSet, dropsOf, clustersOf, addDrop, addCluster, removeDropAt, removeClusterAt, setDropAt, setClusterAt, nextDropWeight, nextBurstReps, isSideSet, makeSideSet, setSideField, toggleSide, addSideDrop, removeSideDropAt, setSideDropAt, addSideCluster, removeSideClusterAt, setSideClusterAt, WEIGHT_ORIGIN_MANUAL, markWarmupEdited } from '../lib/workout-model.js'
+import { isWarmupRow, isFailureSet, toggleFailure, withPartials, partialsOf, partialsRefused, partialsAllowed, settlePartials, partialsLost, hasStoredPartials, sidePartialsAllowed, sidePartialsOf, setSidePartials, isDropSet, isRestPauseSet, isClusterSet, dropsOf, clustersOf, addDrop, addCluster, removeDropAt, removeClusterAt, setDropAt, setClusterAt, nextDropWeight, nextBurstReps, isSideSet, makeSideSet, setSideField, toggleSide, addSideDrop, removeSideDropAt, setSideDropAt, addSideCluster, removeSideClusterAt, setSideClusterAt, WEIGHT_ORIGIN_MANUAL, markWarmupEdited } from '../lib/workout-model.js'
 import { canMoveActiveWorkoutUnit, moveActiveWorkoutUnit, canMoveActiveWorkoutEntry, moveActiveWorkoutEntry, moveActiveWorkoutUnitTo } from '../lib/active-workout-order.js'
 import { useListReorder } from '../lib/use-list-reorder.js'
 import { nextOpenSet, workoutKeyAction } from '../lib/workout-keys.js'
@@ -252,9 +252,9 @@ function ExerciseBlock({ entryIdx, compact, listed, dense, editing, onToggle, on
       for (let j = start; j < start + count; j++) {
         if (isFailureSet(e.sets[j]) !== on) e.sets[j] = toggleFailure(e.sets[j])
         // Switching F off ends the partials too, unless a RIR 0 / RPE 10 rating still holds the failure.
-        const had = hasStoredPartials(e.sets[j])
+        const before = e.sets[j]
         e.sets[j] = settlePartials(e.sets[j])
-        if (had && !hasStoredPartials(e.sets[j])) lost = true
+        if (partialsLost(before, e.sets[j])) lost = true
       }
     }, true)
     if (lost) useUI.getState().toast(t('Partials removed: the set is no longer taken to failure.'))
@@ -337,9 +337,8 @@ function ExerciseBlock({ entryIdx, compact, listed, dense, editing, onToggle, on
       // A rating that ends the failure ends this side's partials (setSideField settles them).
       let lost = false
       mutSet(i, row => {
-        const had = hasStoredPartials(row)
         const out = markWarmupEdited(setSideField(row, side, field, v), field)
-        lost = had && !hasStoredPartials(out)
+        lost = partialsLost(row, out)
         return out
       })
       if (lost) useUI.getState().toast(t('Partials removed: the set is no longer taken to failure.'))
@@ -1443,6 +1442,9 @@ function ActiveWorkout() {
     if (readyRestEnds === undefined || !readyRest?.ready || listMode || editing) return
     const live = useStore.getState().S.active
     if (!live) return
+    // Partial reps on "Keep open": the exercise stays on screen when the rest ends, so a late
+    // addition (partials) does not have the next one slide in over it.
+    if (partialsModeOf(useStore.getState().S) === 'open') return
     // #1017: with "Next exercise when the rest ends" on (the default since #1149), weighted work moves on too.
     const every = useStore.getState().S.autoNextExercise !== false
     const timed = idx => every || modeOf({ ...(live.entries[idx]?.target || {}), id: live.entries[idx]?.id }) === 'time'
@@ -1462,12 +1464,17 @@ function ActiveWorkout() {
   // Settings → Workout → Partial reps on "Keep open": the exercise just left stays open one step
   // longer, so a late addition such as lengthened partials doesn't mean reopening it. Remembered
   // per screen.
-  const prevCurRef = useRef(cur)
+  // Remembered by the exercise itself (its occurrence id), not its place: moving exercises about
+  // changes the index of the current one without leaving it, and the left one keeps its mark.
+  const keyAt = i => A.entries[i]?.occurrenceId || A.entries[i]?.id || null
+  const curKey = keyAt(cur)
+  const prevCurRef = useRef(curKey)
   const leftRef = useRef(null)
-  if (prevCurRef.current !== cur) { leftRef.current = prevCurRef.current; prevCurRef.current = cur }
+  if (prevCurRef.current !== curKey) { leftRef.current = prevCurRef.current; prevCurRef.current = curKey }
   const keepLast = partialsModeOf(S) === 'open'
+  const leftIdx = leftRef.current == null ? -1 : A.entries.findIndex((_, i) => keyAt(i) === leftRef.current)
   const collapsed = new Set(collapseOn ? units.filter(u =>
-    !u.includes(cur) && !(keepLast && leftRef.current != null && u.includes(leftRef.current)) && !openedHas(u.join('-')) && finished(u),
+    !u.includes(cur) && !(keepLast && leftIdx >= 0 && u.includes(leftIdx)) && !openedHas(u.join('-')) && finished(u),
   ).map(u => u.join('-')) : [])
   const setUnitOpen = (key, open) => setOpenedState(prev => {
     const keys = new Set(prev.len === A.entries.length ? prev.keys : [])
@@ -1709,9 +1716,9 @@ function ActiveWorkout() {
     if (v == null) delete e.sets[i][field]; else e.sets[i][field] = v
     // A rating short of failure ends the set's partials with it (workout-model settlePartials).
     if (field === 'rir' || field === 'rpe') {
-      const had = Number(e.sets[i].lp) > 0
+      const before = e.sets[i]
       e.sets[i] = settlePartials(e.sets[i])
-      lost = had && !(Number(e.sets[i].lp) > 0)
+      lost = partialsLost(before, e.sets[i])
     }
     // Typing a duration IS the new plan, the same way ticking the row ends it: a plan a displaced
     // hold put aside must not outrank what you just typed, or the field would read 45 and the ▶

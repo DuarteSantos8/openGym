@@ -252,7 +252,7 @@ written only when above zero, like `drops` and `clusters`.
 - CSV: the export has a `partials` column (after `incline`); the importer reads it back, only on a
   failure set (`partialsAllowed`). Hevy has no such field, so a Hevy import never carries them.
 - Setting: Settings → Workout → "Partial reps", right under Effort per set, with an (i) that
-  explains them. Tri-state in `S.partials`: `off` (default; no chip, no menu entry, nothing counted),
+  explains them. Tri-state in `S.partials`: `off` (default; no chip, no menu entry, partials left out of the displayed volume),
   `fold` (on; a finished exercise folds as usual) and `open` (on; the exercise you just left stays
   open, the screen does not scroll on, and the finish sheet does not come up after the last set).
   `partialsModeOf(S)` is the one reader: it reads `off` for an absent or unknown value and while
@@ -263,5 +263,5 @@ written only when above zero, like `drops` and `clusters`.
   wherever a volume is shown (`sessionVolume`, `workoutVolume({ partials })`, exercise history, the
   print report, copy as text, the share card, the MCP). The saved `vol` never includes them, like the
   warm-up switch (#719). Set counts stay whole sets: a set is a set. The recovery map reads the
-  rows' own partials whatever the setting says: it is real effort, and `off` only hides the feature.
+  rows' own partials whatever the setting says: it is real effort, and `off` only hides the feature and keeps partials out of displayed volume. Stored partials still earn recovery credit.
 

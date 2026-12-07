@@ -476,15 +476,32 @@ export const ASK_SESSIONS = 8;
 // The library slice a chat question gets, for actions that name exercises (coach-146).
 export const ASK_LIBRARY = 90;
 
+// Partials only count on a failure set (F, RIR 0 or RPE 10), and not one rated short of it.
+// A per-side set keeps each side's own count in sides.L.lp / sides.R.lp, so the total is both sides'.
+const failureRated = x => x.failure === true || x.rir === 0 || x.rpe === 10;
+const ratedShort = x => (x.rir != null && num(x.rir) > 0) || (x.rpe != null && num(x.rpe) < 10);
+function partialsTotal(s) {
+  if (isWarmupSet(s)) return 0;
+  if (s.sides && typeof s.sides === 'object') {
+    let n = 0;
+    for (const k of ['L', 'R']) {
+      const sd = s.sides[k];
+      if (!sd || typeof sd !== 'object' || ratedShort(sd)) continue;
+      if (s.failure === true || sd.rir === 0 || sd.rpe === 10) n += Math.max(0, num(sd.lp) || 0);
+    }
+    return n;
+  }
+  return failureRated(s) && !ratedShort(s) ? Math.max(0, num(s.lp) || 0) : 0;
+}
+
 // A set taken to failure (the app's "F", `failure: true`) is RIR 0 when nothing was rated.
 const fmtSet = s => {
   const eff = s.rir != null ? '@RIR' + s.rir : s.rpe != null ? '@RPE' + s.rpe : s.failure === true && !isWarmupSet(s) ? '@failure' : '';
   if (s.sec != null) return s.sec + 's' + eff;
   if (s.min != null) return s.min + 'min' + (s.speed != null ? '/' + s.speed : '') + eff;
-  // Partials only count on a failure set (F, RIR 0 or RPE 10); eligibility gates the suffix alone.
-  const eligiblePartials = !isWarmupSet(s) && (s.failure === true || s.rir === 0 || s.rpe === 10);
+  const lp = partialsTotal(s);
   return (s.w != null ? s.w + 'x' : '') + (s.r != null ? s.r : '?')
-    + (eligiblePartials && num(s.lp) > 0 && s.r != null ? '+' + s.lp + 'p' : '') + eff;
+    + (lp > 0 && s.r != null ? '+' + lp + 'p' : '') + eff;
 };
 
 /** One logged set, its numbers only. */

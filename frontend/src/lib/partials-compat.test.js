@@ -81,8 +81,8 @@ describe('what the partials cell may hold', () => {
   const read = cells => sets(parseWorkoutCSV(WORKOUT_COLUMNS.join(',') + '\n' + cells.map(row).join('\n'), { unit: 'kg' }))
 
   it('empty, zero, negative, text and absurd values add nothing; a fraction is floored', () => {
-    const out = read(['', '0', '-3', 'abc', '100', '2.7', '12'])
-    expect(out.map(s => s.lp)).toEqual([undefined, undefined, undefined, undefined, undefined, 2, 12])
+    const out = read(['', '0', '-3', 'abc', '1001', '100', '2.7', '12'])
+    expect(out.map(s => s.lp)).toEqual([undefined, undefined, undefined, undefined, undefined, 100, 2, 12])
   })
 })
 

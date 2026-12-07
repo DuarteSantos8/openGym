@@ -21,7 +21,7 @@ export function workoutText(w, { unit, nameOf, speedUnit, warmups = false, state
     ...durPart((w.end || 0) - (w.start || 0)),
     // `warmups`: the profile counts warm-ups in volume (#719); the set list below stays work sets.
     // `partials`: it counts lengthened partials too (a fifth of a rep each).
-    fmtVol(warmups || partials ? workoutVolume(w, { warmups, partials }) : (w.vol ?? workoutVolume(w)), unit),
+    fmtVol(Array.isArray(w.entries) && (warmups || partials) ? workoutVolume(w, { warmups, partials }) : (w.vol ?? workoutVolume(w)), unit),
     ...(w.bw ? [t('Body weight') + ' ' + fmtNum(w.bw) + ' ' + unit] : []),
   ]
   const blocks = [[[w.name, fmtDate(w.d, true, true)].filter(Boolean).join(' · '), facts.join(' · ')].join('\n')]

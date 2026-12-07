@@ -368,6 +368,17 @@ export function hasStoredPartials(row) {
   const s = objectOf(row)
   return isSideSet(s) ? Number(s.sides.L.lp) > 0 || Number(s.sides.R.lp) > 0 : Number(s.lp) > 0
 }
+/**
+ * Whether an edit took stored partials off a row: any limb (or the row itself) that held some
+ * before and holds none after. A side losing its count counts even when the other side keeps its own.
+ */
+export function partialsLost(before, after) {
+  const was = objectOf(before), now = objectOf(after)
+  if (isSideSet(was)) {
+    return ['L', 'R'].some(k => Number(was.sides[k]?.lp) > 0 && !(Number(now.sides?.[k]?.lp) > 0))
+  }
+  return Number(was.lp) > 0 && !(Number(now.lp) > 0)
+}
 /** Sets one side's partial count (0 or less clears it). Like withPartials, the row is not marked. */
 export function setSidePartials(row, side, count) {
   const n = Math.floor(Number(count))
@@ -456,6 +467,10 @@ export function setSideField(row, side, field, value) {
   const cur = { ...sideOf(base.sides[side]) }
   if (value == null && (field === 'rir' || field === 'rpe')) delete cur[field]
   else cur[field] = value
+  // A side is rated on one scale: writing one clears the other, so a switch from RIR to RPE (or
+  // back) cannot leave the old rating behind to contradict the new one.
+  if (value != null && field === 'rir') delete cur.rpe
+  else if (value != null && field === 'rpe') delete cur.rir
   // A rating that ends the failure ends that side's partials with it (settlePartials).
   return settlePartials(syncSideAggregate({ ...base, sides: { ...base.sides, [side]: cur } }))
 }
