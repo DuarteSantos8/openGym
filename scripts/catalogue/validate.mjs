@@ -51,7 +51,11 @@ export function validateCatalogue(dir) {
     if (e.id !== f.slice(0, -5)) say(file, `"id" must be "${f.slice(0, -5)}"`)
     for (const k of Object.keys(e)) if (!KEYS.includes(k)) say(file, `unknown field "${k}"`)
     exercises.push(e)
-    if (e.variantOf) continue // a drawing of another exercise: no text of its own
+    if (e.variantOf) { // a drawing of another exercise: no text of its own
+      // The build takes everything from the parent, so a "side" here would be silently ignored.
+      if ('side' in e) say(file, `"side" goes on ${e.variantOf}, the exercise this is a drawing of`)
+      continue
+    }
     if (!isText(e.name) || e.name !== e.name.toLowerCase()) say(file, '"name" must be lowercase text without surrounding spaces')
     if (!BODY_PARTS.includes(e.bodyPart)) say(file, `"bodyPart" must be one of: ${BODY_PARTS.join(', ')}`)
     if (!EQUIPMENT.includes(e.equipment)) say(file, `"equipment" must be one of: ${EQUIPMENT.join(', ')}`)
