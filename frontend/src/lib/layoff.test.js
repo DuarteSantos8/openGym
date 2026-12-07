@@ -213,10 +213,11 @@ describe('layoff snaps to owned plates when a plate inventory is saved', () => {
     const p = nextPrescription(S, cfg(SLED, { weight: 40, layoff: { gapDays: 10 } }), null, { today: '2026-03-01' })
     expect(p.weight).toBe(30)
 
-    // With 10 kg already on a 0-base sled and only 10 kg plates, nothing positive is lighter -> holds
+    // With 10 kg already on a 0-base sled and only 10 kg plates, nothing positive is lighter -> holds at 10
     const atMin = state(SLED, 10, '2026-01-01', { plates: { kg: { 10: 1, _ts: 1 } }, barWeights: { [SLED]: 0 } })
     const pMin = nextPrescription(atMin, cfg(SLED, { weight: 10, layoff: { gapDays: 10 } }), null, { today: '2026-03-01' })
-    expect(pMin.layoff).toBeUndefined()
+    expect(pMin.kind).toBe('hold')
+    expect(pMin.weight).toBe(10)
   })
 })
 
@@ -242,5 +243,24 @@ describe('layoff back-off sets respect the bar floor', () => {
     // 25 days away -> 90% of 25 = 22.5: [22.5, 20, 20]
     const entry2 = buildSessionEntries(S, r, { day: '2026-01-26' })[0]
     expect(entry2.sets.filter(s => !isWarmupRow(s)).map(s => s.w)).toEqual([22.5, 20, 20])
+  })
+
+  it('snaps layoff back-off sets to the saved plate inventory and grades consistently', () => {
+    const c = cfg(LIFT, { weight: 60, inc: 2.5, backoff: true, layoff: { gapDays: 10 } })
+    const r = { id: 'r', prog: 'linear', ex: [c] }
+    const S = {
+      unit: 'kg',
+      plates: { kg: { 10: 2, _ts: 1 } },
+      workouts: [{
+        d: '2026-01-01',
+        routineIds: ['r'],
+        entries: [{ id: LIFT, target: { ...c, backoffStep: 2.5, backoffFloor: 20 }, sets: [60, 57.5, 55].map(w => ({ w, r: 5, done: true })) }]
+      }]
+    }
+    const entry = buildSessionEntries(S, r, { day: '2026-01-15' })[0]
+    expect(entry.sets.filter(s => !isWarmupRow(s)).map(s => s.w)).toEqual([40, 20, 20])
+    expect(entry.target.backoffWeights).toEqual([40, 20, 20])
+    expect(readSession({ ...entry, sets: entry.sets.map(s => ({ ...s, done: true })) }).ok).toBe(true)
+    expect(readSession({ ...entry, sets: [40, 15, 15].map(w => ({ w, r: 5, done: true })) }).ok).toBe(false)
   })
 })

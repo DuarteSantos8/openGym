@@ -79,4 +79,27 @@ describe('plateausOf (O13)', () => {
     expect(plateausOf({})).toEqual([])
     expect(plateausOf(null)).toEqual([])
   })
+
+  it('drops a streak when the routine plan changed since the last session', () => {
+    const misses = [1, 4, 7].map(n => session(`2026-11-0${n}`, BENCH, 100, MISS))
+    const edited = [{ id: 'r1', name: 'Push', ex: [cfg(BENCH, { reps: 10, weight: 70 })] }]
+    expect(plateausOf(state(misses, edited))).toEqual([])
+    expect(plateausOf(state(misses, edited, { lastFrom: 'any' }))).toEqual([])
+  })
+
+  it('is independent of routine order under Any workout history', () => {
+    const misses = [1, 4, 7].map(n => session(`2026-11-0${n}`, BENCH, 100, MISS, { sets: 3, reps: 5 }))
+    // Double progression breaks a streak when reps improve (2 -> 3 -> 4) below target 5,
+    // while linear counts all three as misses.
+    const workouts = [2, 3, 4].map((r, i) => ({
+      d: `2026-11-0${i * 3 + 1}`,
+      routineIds: ['r1'],
+      entries: [{ id: BENCH, target: { sets: 3, reps: 5, weight: 100 }, sets: [r, r, r].map(x => ({ w: 100, r: x, done: true })) }],
+    }))
+    const dbl = { id: 'r1', name: 'Double', ex: [cfg(BENCH, { prog: 'double', repsMin: 5, reps: 8 })] }
+    const lin = { id: 'r2', name: 'Linear', ex: [cfg(BENCH, { prog: 'linear' })] }
+    expect(plateausOf(state(workouts, [dbl, lin], { lastFrom: 'any' })).map(p => [p.id, p.stalls, p.policy])).toEqual([[BENCH, 3, 'linear']])
+    expect(plateausOf(state(workouts, [lin, dbl], { lastFrom: 'any' })).map(p => [p.id, p.stalls, p.policy])).toEqual([[BENCH, 3, 'linear']])
+    void misses
+  })
 })

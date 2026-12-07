@@ -90,4 +90,17 @@ describe('typing sets while logging a past workout', () => {
     mount([entry(BENCH, [{ sec: 30, done: false }], { mode: 'time', sec: 30 })])
     expect(fields()).toEqual([])
   })
+
+  it('clears an unsubmitted draft when switching cards with Up next', () => {
+    const SQUAT = '0043'
+    mount([entry(BENCH, [work(100)]), entry(SQUAT, [work(140)])], { workoutView: 'cards' })
+    const input = fields()[0]
+    const set = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set
+    act(() => { set.call(input, '100x5x3'); input.dispatchEvent(new Event('input', { bubbles: true })) })
+    expect(fields()[0].value).toBe('100x5x3')
+    const upNext = container.querySelector('.upnext')
+    expect(upNext).toBeTruthy()
+    act(() => upNext.click())
+    expect(fields()[0].value).toBe('')
+  })
 })

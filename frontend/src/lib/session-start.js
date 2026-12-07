@@ -155,9 +155,11 @@ function planEntry(stored, cfg, routine, { noProg = false, day } = {}) {
   const climbReps = plan.reps != null ? bandClimbReps(st, rowCfg, buildOpts) : 0
   if (climbReps) plan = { ...plan, reps: climbReps, rowReps: undefined, why: undefined }
   const floor = barFloor(st, cfg.id)
+  const grid = dropGrid(st, cfg)
+  const snap = plan.layoff && typeof grid === 'function' ? grid : null
   const built = applyPrescription(buildSets(st, warmCarry || block ? { ...rowCfg, warmupSets: 0 } : rowCfg, buildOpts), plan, ramp, floor, isAssisted(cfg))
-  const rows = backoffStep ? applyBackoff(built, backoffStep, floor) : built
-  const shaped = applyIntensifierPlan(rows, cfg, dropGrid(st, cfg))
+  const rows = backoffStep ? applyBackoff(built, backoffStep, floor, snap) : built
+  const shaped = applyIntensifierPlan(rows, cfg, grid)
   const sets = warmCarry ? withCarriedWarmups(shaped, warmCarry, modeOf(cfg), cfg, ramp, barFloor(st, cfg.id))
     : block ? withWarmupBlock(st, cfg, shaped, { grid: dropGrid(st, cfg), floor: barFloor(st, cfg.id), unit: st.unit })
       : shaped
@@ -180,9 +182,12 @@ function planEntry(stored, cfg, routine, { noProg = false, day } = {}) {
     target.backoffStep = backoffStep
     if (floor > 0) target.backoffFloor = floor
     else delete target.backoffFloor
+    if (snap) target.backoffWeights = rows.filter(x => !isWarmupRow(x)).map(x => x.w)
+    else delete target.backoffWeights
   } else {
     delete target.backoffStep
     delete target.backoffFloor
+    delete target.backoffWeights
   }
   // Undulating's day (progression.js DUP_DAYS): the next session reads it to pick the day after.
   if (Number.isInteger(plan.dup)) target.dup = plan.dup

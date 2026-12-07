@@ -57,9 +57,10 @@ describe('parseShorthand (O3)', () => {
     expect(SHORTHAND_MAX_SETS).toBe(20)
   })
   it('refuses anything else', () => {
-    for (const s of ['', '   ', 'abc', '100', '100x', 'x5', '100x5x3x2', '100-5', '100x5 bench', '100 5 3', null, undefined, 42]) {
+    for (const s of ['', '   ', 'abc', '100', '100x', 'x5', '100x5x3x2', '100-5', '100x5 bench', '100 5 3', '20 x 5\n30 x 4', '20 x 5 30 x 4', '1 00 x 5', null, undefined, 42]) {
       expect(parseShorthand(s, kg), String(s)).toBeNull()
     }
+    expect(parseShorthand('1 2', { ...kg, bodyweight: true })).toBeNull()
   })
 })
 

@@ -82,6 +82,7 @@ export const mapTargetWeights = (cfg, c, prev, cInc = c) => {
   // The step a session's back-off sets were built with is that same increment.
   if (out.backoffStep > 0) out.backoffStep = cInc(out.backoffStep, p.backoffStep)
   if (out.backoffFloor > 0) out.backoffFloor = c(out.backoffFloor, p.backoffFloor)
+  if (Array.isArray(out.backoffWeights)) out.backoffWeights = out.backoffWeights.map((w, i) => (w > 0 ? c(w, p.backoffWeights?.[i]) : w))
   if (Array.isArray(out.warmup)) out.warmup = out.warmup.map((w, i) => (w && w.weight != null ? { ...w, weight: c(w.weight, p.warmup?.[i]?.weight) } : w))
   // A pyramid's own weight per set; 0 ("no plan for this set") stays 0.
   if (Array.isArray(out.pyramidWeight)) out.pyramidWeight = out.pyramidWeight.map((w, i) => (w > 0 ? c(w, p.pyramidWeight?.[i]) : w))

@@ -13,8 +13,10 @@ const MAX_R = 999
 const NUM = '(\\d+(?:[.,]\\d+)?)'
 const UNIT = '(kg|lbs?)?'
 const INT = '(\\d+)'
-// [+]W[unit] x R [x S], the separators already folded to "x" and the spaces taken out.
-const LOADED = new RegExp(`^(\\+)?${NUM}${UNIT}x${INT}(?:x${INT})?$`)
+const WS = '[ \\t]*'
+// [+]W[unit] x R [x S], the separators already folded to "x"; spaces are allowed around
+// operators and units only, never inside a number or across lines.
+const LOADED = new RegExp(`^(\\+)?${WS}${NUM}${WS}${UNIT}${WS}x${WS}${INT}(?:${WS}x${WS}${INT})?$`)
 const BARE = /^(\d+)$/
 
 /**
@@ -26,7 +28,7 @@ const BARE = /^(\d+)$/
  */
 export function parseShorthand(text, { unit = 'kg', to = unit, bodyweight = false } = {}) {
   if (typeof text !== 'string') return null
-  const s = latinDigits(text).toLowerCase().replace(/[×*]/g, 'x').replace(/\s+/g, '')
+  const s = latinDigits(text).toLowerCase().replace(/[×*]/g, 'x').trim()
   if (!s) return null
   if (bodyweight && BARE.test(s)) {
     const r = Number(s)

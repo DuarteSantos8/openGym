@@ -18,11 +18,10 @@ export function plateausOf(S, { minStalls = 3 } = {}) {
   if (!S || !Array.isArray(S.routines)) return []
   const known = new Set(allExercises(S).map(e => e.id))
   const across = lastAcrossRoutines(S)
-  const seen = new Set()
   // Lifts some routine has sessions of its own for: a routine not trained yet reads the lift's
   // whole history, which is mostly those sessions again, so it adds no line of its own.
   const ownIds = new Set()
-  const out = []
+  const byKey = new Map()
   for (const routine of S.routines) {
     for (const cfg of routine?.ex || []) {
       if (!cfg?.id || !known.has(cfg.id)) continue
@@ -30,7 +29,8 @@ export function plateausOf(S, { minStalls = 3 } = {}) {
       if (mode !== 'reps') continue
       const policy = policyFor(cfg, routine, mode, profileRule(S))
       if (!DELOAD_AFTER[policy]) continue
-      const sessions = sessionsFor(gymSplitView(S, cfg.id), cfg.id, cfg, routine.id).filter(s => s.mode === mode)
+      const view = gymSplitView(S, cfg.id)
+      const sessions = sessionsFor(view, cfg.id, cfg, routine.id).filter(s => s.mode === mode)
       const last = sessions.at(-1)
       if (!last) continue
       const own = !across && last.rid === routine.id
@@ -38,24 +38,25 @@ export function plateausOf(S, { minStalls = 3 } = {}) {
       // Its plan edited since that session: the next one starts from the new target, so the
       // streak against the old one is over (progression.js nextPrescription). A routine reading
       // another's sessions (borrowed) still shows the lift's history, as above.
-      const { restart, borrowed } = planRestarts(S, cfg, routine, last)
+      const { restart, borrowed } = planRestarts(view, cfg, routine, last)
       if (restart && !borrowed) continue
-      const key = (own ? routine.id : '') + '|' + cfg.id
-      if (seen.has(key)) continue
-      seen.add(key)
       const stalls = stallCount(sessions, policy)
       if (stalls < minStalls) continue
-      out.push({
-        id: cfg.id,
-        rid: own ? routine.id : null,
-        routine: own ? routine.name || null : null,
-        weight: last.weight,
-        stalls,
-        policy,
-        since: sessions[sessions.length - stalls].d,
-        last: last.d,
-      })
+      const key = (own ? routine.id : '') + '|' + cfg.id
+      const prev = byKey.get(key)
+      if (!prev || stalls > prev.stalls || (stalls === prev.stalls && last.d > prev.last)) {
+        byKey.set(key, {
+          id: cfg.id,
+          rid: own ? routine.id : null,
+          routine: own ? routine.name || null : null,
+          weight: last.weight,
+          stalls,
+          policy,
+          since: sessions[sessions.length - stalls].d,
+          last: last.d,
+        })
+      }
     }
   }
-  return out.filter(p => across || p.rid || !ownIds.has(p.id)).sort((a, b) => b.stalls - a.stalls || (a.last < b.last ? 1 : a.last > b.last ? -1 : 0))
+  return [...byKey.values()].filter(p => across || p.rid || !ownIds.has(p.id)).sort((a, b) => b.stalls - a.stalls || (a.last < b.last ? 1 : a.last > b.last ? -1 : 0))
 }

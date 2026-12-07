@@ -220,7 +220,7 @@ function ShorthandField({ onSubmit, bodyweight, label }) {
   </div>
 }
 
-function ExerciseBlock({ entryIdx, compact, listed, dense, editing, onToggle, onToggleSide, onField, onAddSet, onShorthand, onRemoveSet, onAddWarmup, onKeepWarmups, onAskCoach, onRemoveSetAt, onCopySetAt, onStartTimed, onPairPrev, onPairNext, onSetRowRef, onProgressionSettings, onRest, onNoProg, routineUpdate, onSwap, onSwapBackup, onMoveUp, onMoveDown, canMoveUp, canMoveDown, onRemoveExercise, busy }) {
+function ExerciseBlock({ entryIdx, compact, listed, dense, editing, onToggle, onToggleSide, onField, onAddSet, onShorthand, shorthandKey, onRemoveSet, onAddWarmup, onKeepWarmups, onAskCoach, onRemoveSetAt, onCopySetAt, onStartTimed, onPairPrev, onPairNext, onSetRowRef, onProgressionSettings, onRest, onNoProg, routineUpdate, onSwap, onSwapBackup, onMoveUp, onMoveDown, canMoveUp, canMoveDown, onRemoveExercise, busy }) {
   // The block reads the state as its exercise sees it (lib/ex-unit.js): in the exercise's own
   // weight unit when it has one (#657), so its rows, steppers, plates, owned weights, "last time"
   // and records all speak that unit. Every change goes through inEntryUnit or the parent's
@@ -321,7 +321,8 @@ function ExerciseBlock({ entryIdx, compact, listed, dense, editing, onToggle, on
       const row = setSideField(e.sets[i], side, field, v)
       row.sides[side].weightOrigin = WEIGHT_ORIGIN_MANUAL
       e.sets[i] = markWarmupEdited(row, field)
-      e.sets = cascadeWeight(e.sets, i, v, side, e.target?.backoffStep, e.target?.backoffFloor)
+      const grid = e.target?.backoffWeights ? dropGrid(exView(s, e.id), { ...(e.target || {}), id: e.id }) : null
+      e.sets = cascadeWeight(e.sets, i, v, side, e.target?.backoffStep, e.target?.backoffFloor, typeof grid === 'function' ? grid : null)
       rerampOpen(s, e, i)
     }), true)
   }
@@ -1201,7 +1202,7 @@ function ExerciseBlock({ entryIdx, compact, listed, dense, editing, onToggle, on
         </div>
       })}
       <div style={{ height: 8 }} />
-      {onShorthand && mode === 'reps' && <ShorthandField onSubmit={onShorthand} bodyweight={bw && !isAssisted(cfg)} label={inEx(t('Type sets'))} />}
+      {onShorthand && mode === 'reps' && <ShorthandField key={shorthandKey} onSubmit={onShorthand} bodyweight={bw && !isAssisted(cfg)} label={inEx(t('Type sets'))} />}
       {wc.setShortcuts ? <div className="row" style={{ flexWrap: 'wrap' }}>
         <Button className="wk-add" size="sm" icon="sunrise" aria-label={several ? inEx(t('Add warm-up set')) : undefined} onClick={onAddWarmup}>{t('Add warm-up set')}</Button>
         <Button className="wk-add" size="sm" icon="minus" aria-label={several ? inEx(t('Remove set')) : undefined} disabled={entry.sets.length <= setSpanAt(entry.sets, entry.sets.length - 1)[1]} onClick={onRemoveSet}>{t('Remove set')}</Button>
@@ -1706,8 +1707,10 @@ function ActiveWorkout() {
     // warm-up edit stays on its own row, and the later rungs keep their ramp loads.
     if (field === 'w') {
       e.sets[i].weightOrigin = WEIGHT_ORIGIN_MANUAL
-      e.sets = cascadeWeight(e.sets, i, v, undefined, e.target?.backoffStep, e.target?.backoffFloor)
-      rerampOpen(useStore.getState().S, e, i)
+      const cur = useStore.getState().S
+      const grid = e.target?.backoffWeights ? dropGrid(exView(cur, e.id), { ...(e.target || {}), id: e.id }) : null
+      e.sets = cascadeWeight(e.sets, i, v, undefined, e.target?.backoffStep, e.target?.backoffFloor, typeof grid === 'function' ? grid : null)
+      rerampOpen(cur, e, i)
     }
     // A warm-up you changed is yours from now on ("Your last session" carries it, #525).
     e.sets[i] = markWarmupEdited(e.sets[i], field)
@@ -1910,6 +1913,7 @@ function ActiveWorkout() {
     onAddSet: () => addSet(idx),
     // Only while logging a past workout (O3): a live session logs a set as it is done.
     onShorthand: A.backfill ? text => typeSets(idx, text) : null,
+    shorthandKey: `${A.id || ''}:${idx}:${A.entries[idx]?.id || ''}`,
     onRemoveSet: () => removeSet(idx),
     onAddWarmup: () => addWarmup(idx),
     onKeepWarmups: keepWarmupsFor(idx),

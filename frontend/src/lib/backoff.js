@@ -29,15 +29,19 @@ export function isBackoff(cfg) {
  * the grid steps down from where it is. Never below one step — an empty bar is not a set — and
  * never above the top set itself.
  */
-export function backoffAt(top, k, step, floor = 0) {
+export function backoffAt(top, k, step, floor = 0, snap = null) {
   const t = Number(top) || 0
   const s = Number(step) || 0
   if (!(t > 0) || !(s > 0) || !(k > 0)) return t
   const raw = t - k * s
   const onGrid = Math.abs(t - Math.round(t / s) * s) <= 0.1
-  const v = onGrid ? round1(Math.round(raw / s) * s) : round1(raw)
+  let v = onGrid ? round1(Math.round(raw / s) * s) : round1(raw)
+  if (typeof snap === 'function') {
+    const snapped = Number(snap(v))
+    if (Number.isFinite(snapped) && snapped > 0) v = snapped
+  }
   const min = Math.max(s, Number(floor) || 0)
-  return Math.max(Math.min(t, min), v)
+  return Math.max(Math.min(t, min), Math.min(t, v))
 }
 
 /** The step back-off sets use: the exercise's own (cfg.inc), else its default — the same
@@ -49,8 +53,8 @@ export function backoffStepOf(cfg, unit) {
 }
 
 /** The planned weights for `n` work sets: "26 → 24 → 22". */
-export function backoffWeights(top, n, step, floor = 0) {
-  return Array.from({ length: Math.max(0, n) }, (_, k) => backoffAt(top, k, step, floor))
+export function backoffWeights(top, n, step, floor = 0, snap = null) {
+  return Array.from({ length: Math.max(0, n) }, (_, k) => backoffAt(top, k, step, floor, snap))
 }
 
 /**
@@ -58,7 +62,7 @@ export function backoffWeights(top, n, step, floor = 0) {
  * left alone (they ramp toward the top set), a logged row is never rewritten, and a per-side
  * row steps both limbs.
  */
-export function applyBackoff(rows, step, floor = 0) {
+export function applyBackoff(rows, step, floor = 0, snap = null) {
   if (!(step > 0)) return rows
   const first = rows.find(r => !isWarmupRow(r))
   const top = first ? Number(first.w) || 0 : 0
@@ -68,7 +72,7 @@ export function applyBackoff(rows, step, floor = 0) {
     if (isWarmupRow(row)) return row
     k++
     if (k === 0) return row
-    const w = backoffAt(top, k, step, floor)
+    const w = backoffAt(top, k, step, floor, snap)
     if (isSideSet(row)) {
       const side = s => (s.done ? s : { ...s, w })
       return syncSideAggregate({ ...row, sides: { L: side(row.sides.L), R: side(row.sides.R) } })
