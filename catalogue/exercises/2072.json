@@ -9,6 +9,9 @@
     "core"
   ],
   "category": "calisthenics",
+  "needs": [
+    "bench"
+  ],
   "description": "A glute-focused bridge with the upper back on a bench, lifting the hips to build strong glutes.",
   "instructions": [
     "Sit on the floor with your upper back against a bench and knees bent.",

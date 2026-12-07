@@ -10,6 +10,9 @@
     "core"
   ],
   "category": "strength",
+  "needs": [
+    "bench"
+  ],
   "description": "A hip thrust with added weight for building strong glutes.",
   "instructions": [
     "Sit on the floor with your upper back against a bench and the weight across your hips.",

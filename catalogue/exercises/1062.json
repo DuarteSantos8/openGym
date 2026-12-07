@@ -10,6 +10,9 @@
     "quadriceps"
   ],
   "category": "strength",
+  "needs": [
+    "bench"
+  ],
   "description": "A single-leg hip thrust with weight resting on your hips. It strengthens each glute separately and fixes side-to-side gaps.",
   "instructions": [
     "Rest your upper back on a bench and place the weight on your hips.",

@@ -12,6 +12,9 @@
     "adductors"
   ],
   "category": "strength",
+  "needs": [
+    "bench"
+  ],
   "description": "A hip thrust with the bar on a Smith machine, giving a steady path to load the glutes.",
   "instructions": [
     "Sit on the floor with your upper back against a bench and the Smith bar over your hips.",

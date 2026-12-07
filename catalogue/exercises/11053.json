@@ -10,6 +10,9 @@
     "core"
   ],
   "category": "strength",
+  "needs": [
+    "bench"
+  ],
   "description": "A hip thrust on the Smith machine with a staggered stance. It builds the glutes.",
   "instructions": [
     "Sit with your upper back on a bench and the bar over your hips.",

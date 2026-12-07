@@ -11,6 +11,9 @@
     "adductors"
   ],
   "category": "strength",
+  "needs": [
+    "bench"
+  ],
   "description": "Hip thrust with a band across the hips for resistance. It is a direct glute builder.",
   "instructions": [
     "Sit with your upper back against a bench and the band across your hips, anchored to each side.",

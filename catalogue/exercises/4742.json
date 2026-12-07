@@ -10,6 +10,9 @@
     "core"
   ],
   "category": "strength",
+  "needs": [
+    "bench"
+  ],
   "description": "A hip thrust with a dumbbell across your hips. It is a direct way to build the glutes.",
   "instructions": [
     "Sit on the floor with your upper back against a bench and a dumbbell across your hips.",

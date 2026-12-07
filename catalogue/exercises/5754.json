@@ -10,6 +10,9 @@
     "core"
   ],
   "category": "strength",
+  "needs": [
+    "bench"
+  ],
   "description": "A hip thrust with a dumbbell resting on your hips. Strong glute builder for the glutes.",
   "instructions": [
     "Sit with your upper back against a bench and a dumbbell on your hips.",

@@ -10,6 +10,9 @@
     "adductors"
   ],
   "category": "strength",
+  "needs": [
+    "bench"
+  ],
   "description": "A hip thrust with one foot set slightly ahead of the other. Shifts more load to one side and challenges hip stability.",
   "instructions": [
     "Sit with your upper back against a bench and a barbell over your hips.",
