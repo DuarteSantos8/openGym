@@ -1053,7 +1053,7 @@ function applyEdits(out, n, o) {
 // `prefer` names the side whose settings, plan and per-exercise config win regardless of `_ts`:
 // on sign-in the server's profile is the truth and the device only contributes the entries it
 // logged while signed out. Without it the newer copy decides, as for a conflict between devices.
-export function mergeStates(a0, b0, { prefer } = {}) {
+export function mergeStates(a0, b0, { prefer, adopt = false } = {}) {
   if (!a0) return b0 ? clone(b0) : b0
   if (!b0) return clone(a0)
   let a = a0, b = b0
@@ -1157,8 +1157,10 @@ export function mergeStates(a0, b0, { prefer } = {}) {
       })
     }
   }
-  // With `prefer` the other copy is a guest's: its removals of single readings stay its own.
-  out.bodyweight = mergeBodyweight(n.bodyweight, prefer ? withoutGone(o.bodyweight, dailyModeOf(o), dailyModeOf(out), new Set(list(n.bodyweight).map(e => e?.d))) : o.bodyweight, dailyModeOf(out)).map(clone)
+  // With `adopt` the other copy is a guest's, taken into the account at sign-in: its removals
+  // of single readings stay its own. Not with `prefer` alone, which a backup merged into the
+  // profile uses too: there the other copy is the profile, and its removals hold.
+  out.bodyweight = mergeBodyweight(n.bodyweight, prefer && adopt ? withoutGone(o.bodyweight, dailyModeOf(o), dailyModeOf(out), new Set(list(n.bodyweight).map(e => e?.d))) : o.bodyweight, dailyModeOf(out)).map(clone)
   // A day's body measurements are one check-in, kept and merged the way a weigh-in is.
   if (list(n.measurements).length || list(o.measurements).length) out.measurements = mergeBodyweight(n.measurements, o.measurements).map(clone)
   if (list(n.favEx).length || list(o.favEx).length) out.favEx = [...new Set([...list(n.favEx), ...list(o.favEx)])]

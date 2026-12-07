@@ -253,14 +253,14 @@ describe('sign-in adoption helpers', () => {
     removeWeighIn(guest, '2026-12-06', 'b', 3000)
     addWeighIn(guest, { d: '2026-12-06', at: '18:00', w: 82, t: 4000, id: 'c' })
     expect(localExtras(guest, acct).bodyweight).toBe(1)
-    const merged = mergeStates(acct, guest, { prefer: 'a' })
+    const merged = mergeStates(acct, guest, { prefer: 'a', adopt: true })
     expect(readingsOf(merged.bodyweight[0]).map(r => r.id)).toEqual(['a', 'b', 'c'])
     // The guest deleting its first reading must not write its remaining weight over the
     // account's first reading, and leaves nothing to ask about.
     const cut = JSON.parse(JSON.stringify(acct))
     removeWeighIn(cut, '2026-12-06', 'a', 5000)
     expect(localExtras(cut, acct).bodyweight).toBe(0)
-    const kept = mergeStates(acct, cut, { prefer: 'a' }).bodyweight[0]
+    const kept = mergeStates(acct, cut, { prefer: 'a', adopt: true }).bodyweight[0]
     expect(readingsOf(kept).map(r => [r.id, r.w])).toEqual([['a', 80], ['b', 81]])
     expect(kept.w).toBe(80)
     // A guest copy that reads the day's value from its last reading, added to an account that
@@ -271,7 +271,7 @@ describe('sign-in adoption helpers', () => {
     addWeighIn(lastMode, { d: '2026-12-06', at: '18:00', w: 82, t: 2500, id: 'x' })
     addWeighIn(lastMode, { d: '2026-12-06', at: '19:00', w: 83, t: 2600, id: 'y' })
     removeWeighIn(lastMode, '2026-12-06', 'y', 6000)
-    expect(readingsOf(mergeStates(acct, lastMode, { prefer: 'a' }).bodyweight[0]).map(r => [r.id, r.w]))
+    expect(readingsOf(mergeStates(acct, lastMode, { prefer: 'a', adopt: true }).bodyweight[0]).map(r => [r.id, r.w]))
       .toEqual([['a', 80], ['b', 81], ['x', 82]])
     // The account cleared a date (its own, other reading) after the guest logged two readings
     // there; the guest then deleted one. The other was never on the account: offered, and kept.
@@ -281,7 +281,11 @@ describe('sign-in adoption helpers', () => {
     addWeighIn(own, { d: '2026-12-01', at: '08:00', w: 71, t: 8000, id: 'g8' })
     removeWeighIn(own, '2026-12-01', 'g7', 10000)
     expect(localExtras(own, cleared).bodyweight).toBe(1)
-    expect(mergeStates(cleared, own, { prefer: 'a' }).bodyweight.map(e => readingsOf(e).map(r => r.id))).toEqual([['g8']])
+    expect(mergeStates(cleared, own, { prefer: 'a', adopt: true }).bodyweight.map(e => readingsOf(e).map(r => r.id))).toEqual([['g8']])
+    // A backup merged into the profile also prefers one side, but is no adoption: the profile's
+    // own removal of a reading holds.
+    expect(readingsOf(mergeStates({ unit: 'kg', bodyweight: [] }, guest, { prefer: 'a' }).bodyweight[0]).map(r => r.id)).toEqual(['a', 'c'])
+    expect(mergeStates({ unit: 'kg', bodyweight: [] }, guest, { prefer: 'a' }).bodyweight[0].gone).toEqual({ b: 3000 })
     // Between two devices of one account the removal still travels.
     expect(readingsOf(mergeStates(acct, guest).bodyweight[0]).map(r => r.id)).toEqual(['a', 'c'])
   })
@@ -301,12 +305,12 @@ describe('sign-in adoption helpers', () => {
     expect(acct.deleted.bodyweight).toEqual({ '2026-12-06': -3000, '2026-12-06#old': 2000 })
     // The guest copy from before still holds the old reading: not offered, not brought back.
     expect(localExtras(guest, acct).bodyweight).toBe(0)
-    expect(readingsOf(mergeStates(acct, guest, { prefer: 'a' }).bodyweight[0]).map(r => r.id)).toEqual(['new'])
+    expect(readingsOf(mergeStates(acct, guest, { prefer: 'a', adopt: true }).bodyweight[0]).map(r => r.id)).toEqual(['new'])
     expect(readingsOf(mergeStates(acct, guest).bodyweight[0]).map(r => r.id)).toEqual(['new'])
     // A reading the guest logged that day on its own is still offered and kept.
     addWeighIn(guest, { d: '2026-12-06', at: '18:00', w: 82, t: 4000, id: 'mine' })
     expect(localExtras(guest, acct).bodyweight).toBe(1)
-    expect(readingsOf(mergeStates(acct, guest, { prefer: 'a' }).bodyweight[0]).map(r => r.id)).toEqual(['new', 'mine'])
+    expect(readingsOf(mergeStates(acct, guest, { prefer: 'a', adopt: true }).bodyweight[0]).map(r => r.id)).toEqual(['new', 'mine'])
     // A backup with the old reading, restored over the account, brings it back for good.
     const restored = JSON.parse(JSON.stringify(start))
     stampRestore(restored, [acct], 9000)
