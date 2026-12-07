@@ -13,14 +13,19 @@ apply plugin: 'org.jetbrains.kotlin.plugin.serialization'
 
 // Version: read from the phone app (app/build.gradle), so a release bumps one place.
 //   versionName  the phone's
-//   versionCode  the phone's + 10000
+//   versionCode  the phone's - 10000
 // Play keeps one versionCode space per app listing, phone and watch bundles together; the offset
-// keeps the two from ever colliding (the phone is at 30 for 1.4.4), and the watch build of a release
-// is always newer than the watch build of the one before. Docs: docs/WEAR_OS.md "Versions".
+// keeps the two from ever colliding, and the watch build of a release is always newer than the
+// watch build of the one before. Until 1.4.6 the watch sat 10000 ABOVE the phone, so the watch APK
+// installed on a phone by mistake replaced the phone app and the phone APK was then refused as a
+// downgrade (#1359, #1687). Since 1.4.7 the phone sits at 20000+ and the watch below it: on a phone
+// the watch APK is now refused, and the phone APK upgrades a phone that got the watch app before,
+// data kept. Docs: docs/WEAR_OS.md "Versions".
 def phoneGradle = rootProject.file('app/build.gradle').text
 def phoneCode = (phoneGradle =~ /versionCode\s+(\d+)/)[0][1] as int
 def phoneName = (phoneGradle =~ /versionName\s+"([^"]+)"/)[0][1]
 ext.WEAR_VERSION_OFFSET = 10000
+if (phoneCode < 2 * WEAR_VERSION_OFFSET) throw new GradleException("app/build.gradle versionCode must be 20000 or more (the watch is 10000 below it, #1687)")
 
 android {
     namespace = "ch.duartesantos.opengym.wear"
@@ -29,7 +34,7 @@ android {
         applicationId "ch.duartesantos.opengym"
         minSdkVersion rootProject.ext.wearMinSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode phoneCode + WEAR_VERSION_OFFSET
+        versionCode phoneCode - WEAR_VERSION_OFFSET
         versionName phoneName
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
     }

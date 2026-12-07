@@ -220,10 +220,17 @@ phone image that has one. Neither receiver exists in a release build.
 
 ### Versions
 
-The watch app takes the phone's `versionName` and **`versionCode` = phone versionCode + 10000**
-(read from `app/build.gradle` by `wear/build.gradle`, nothing to bump by hand). Google Play keeps
-one versionCode space per app for every form factor, so the phone (30 for 1.4.4) and the watch
-(10030) never collide, and each release's watch build is newer than the last one's.
+The watch app takes the phone's `versionName` and **`versionCode` = phone versionCode - 10000**
+(read from `app/build.gradle` by `wear/build.gradle`, nothing to bump by hand). Since 1.4.7 the
+phone counts from 20000 (20059 for 1.4.7, watch 10059). Google Play keeps one versionCode space per
+app for every form factor, so the two never collide, and each release's watch build is newer than
+the last one's.
+
+Up to 1.4.6 it was the other way round (phone 57, watch 10057): the watch APK installed on a phone
+replaced the phone app, and the phone APK was then refused as a downgrade (#1359, #1687). With the
+phone always above the watch, a phone now refuses the watch APK, and anyone who got the watch app
+on their phone before gets the phone app back by installing the normal phone APK, data kept.
+Never lower the phone's code below 20000 again.
 
 ## Google Play
 
