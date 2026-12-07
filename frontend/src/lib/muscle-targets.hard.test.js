@@ -62,3 +62,18 @@ describe('weekly targets with hard sets only', () => {
     expect(next.edited.hardSetsOnly).toBe(1000)
   })
 })
+
+// A unilateral row keeps the both-sides total in `r` (workout-model.js), so the unrated rule reads
+// the reps per limb (review on #210): 12 a side is a hard set, 20 a side is not.
+describe('unilateral rows', () => {
+  const side = (L, R, extra = {}) => ({ r: L + R, w: 20, done: true, sides: { L: { w: 20, r: L, done: true }, R: { w: 20, r: R, done: true } }, ...extra })
+  test('the unrated rule reads reps per side', () => {
+    expect(countsAsHardSet(side(12, 12))).toBe(true)
+    expect(countsAsHardSet(side(15, 14))).toBe(true)
+    expect(countsAsHardSet(side(16, 16))).toBe(false)
+  })
+  test('a rating still decides', () => {
+    expect(countsAsHardSet(side(20, 20, { rir: 1 }))).toBe(true)
+    expect(countsAsHardSet(side(8, 8, { rir: 5 }))).toBe(false)
+  })
+})

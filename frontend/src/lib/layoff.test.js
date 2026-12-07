@@ -131,3 +131,37 @@ describe('nextPrescription with a layoff', () => {
     expect(nextPrescription(S, cfg(LIFT, { layoff: { gapDays: 10 } }), null).weight).toBe(90)
   })
 })
+
+// A break is time away from the lift, not from one routine's copy of it (review on #210): with
+// history kept per routine (the default), a press trained yesterday in another routine is no
+// layoff for this one, while the routine's own last session still sets the weight.
+describe('a layoff is measured across routines', () => {
+  const two = (lastHere, lastElsewhere, extra = {}) => ({
+    unit: 'kg',
+    workouts: [
+      { d: lastHere, routineIds: ['rA'], entries: [{ id: LIFT, target: { sets: 3, reps: 5, weight: 100 }, sets: [5, 5, 5].map(r => ({ w: 100, r, done: true })) }] },
+      ...(lastElsewhere ? [{ d: lastElsewhere, routineIds: ['rB'], entries: [{ id: LIFT, target: { sets: 3, reps: 5, weight: 80 }, sets: [5, 5, 5].map(r => ({ w: 80, r, done: true })) }] }] : [])
+    ],
+    ...extra
+  })
+  const c = cfg(LIFT, { layoff: { gapDays: 10 } })
+
+  it('no reduction when another routine trained the lift inside the gap', () => {
+    const p = nextPrescription(two('2026-01-01', '2026-01-30'), c, { id: 'rA' }, { today: '2026-01-31' })
+    expect(p.layoff).toBeUndefined()
+    expect(p.weight).toBe(102.5)
+  })
+
+  it('still reduces from the routine\'s own weight when nothing trained it inside the gap', () => {
+    const p = nextPrescription(two('2026-01-01', '2026-01-05'), c, { id: 'rA' }, { today: '2026-01-31' })
+    expect(p.layoff).toEqual({ days: 26, factor: 0.9 })
+    expect(p.weight).toBe(90)
+  })
+
+  it('a warm-up alone elsewhere does not count as training it', () => {
+    const S = two('2026-01-01', null)
+    S.workouts.push({ d: '2026-01-30', routineIds: ['rB'], entries: [{ id: LIFT, sets: [{ w: 40, r: 5, done: true, warmup: true }] }] })
+    const p = nextPrescription(S, c, { id: 'rA' }, { today: '2026-01-31' })
+    expect(p.layoff?.days).toBe(30)
+  })
+})

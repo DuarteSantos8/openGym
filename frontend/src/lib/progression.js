@@ -605,16 +605,28 @@ function withRpeCap(S, cfg, routine, out) {
 // lifted at, scaled down by how long it has been, and holds there: a raise earned three weeks ago
 // is not taken. A policy's own lighter number (a deload) stands. Bodyweight work, timed holds and
 // assistance machines are left to their policy. `today` is the session's day: the workout in
-// progress, else the local date.
+// progress, else the local date. The break is time away from the lift itself, in any routine or
+// gym; the routine's own last session still sets the weight it scales.
+function lastTrainedDay(S, exId) {
+  let day = null
+  for (const w of S?.workouts || []) {
+    if (!w?.d || (day && w.d <= day)) continue
+    const entry = (w.entries || []).find(e => e && e.id === exId)
+    if (entry && (entry.sets || []).some(s => s?.done && !isWarmupRow(s))) day = w.d
+  }
+  return day
+}
+
 function withLayoff(S, cfg, routine, out, today) {
   const gap = layoffGapOf(cfg)
   if (!gap || !out || out.kind === 'off' || out.kind === 'first') return out
+  const trained = lastTrainedDay(S, cfg?.id)
   S = gymSplitView(S, cfg?.id)
   const mode = modeOf(cfg)
   if (mode !== 'reps' || isAssisted(cfg)) return out
   const last = sessionsFor(S, cfg.id, cfg, routine?.id).filter(s => s.mode === mode).at(-1)
   if (!last || !(last.weight > 0)) return out
-  const days = daysBetween(last.d, today || S.active?.d || localToday())
+  const days = daysBetween(trained && trained > last.d ? trained : last.d, today || S.active?.d || localToday())
   const factor = layoffFactor(days, gap)
   if (factor >= 1) return out
   const owned = ownedWeightsFor(S, cfg)
