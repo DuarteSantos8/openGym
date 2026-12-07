@@ -3,6 +3,7 @@ import { createRoot } from 'react-dom/client'
 import { parseHTML } from 'linkedom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import Workout from './Workout.jsx'
+import { cues } from '../lib/spoken-cues.js'
 import { effortPickerSheet } from '../sheets.jsx'
 import { menuItemsOf } from '../lib/menu-items.js'
 
@@ -56,6 +57,7 @@ vi.mock('../sheets.jsx', () => ({
   exerciseNoteSheet: vi.fn(), sessionNoteSheet: vi.fn(), renameWorkoutSheet: vi.fn(),
   effortPickerSheet: vi.fn(), exerciseHistorySheet: vi.fn(), addRoutineToSessionSheet: vi.fn(),
 }))
+vi.mock('../lib/spoken-cues.js', () => ({ cues: { movedOn: vi.fn(), record: vi.fn() } }))
 vi.mock('../components/Media.jsx', () => ({ default: () => null }))
 vi.mock('../components/Modals.jsx', () => ({ afterScrollRestore: mocks.afterScrollRestore, scrollRestorePending: mocks.scrollRestorePending }))
 vi.mock('../lib/api.js', () => ({
@@ -114,6 +116,7 @@ beforeEach(() => {
   mocks.startRest.mockClear(); mocks.startWork.mockClear()
   mocks.stopRest.mockClear(); mocks.stopWork.mockClear(); mocks.menuSheet.mockClear()
   effortPickerSheet.mockClear()
+  cues.movedOn.mockClear(); cues.record.mockClear()
 })
 afterEach(async () => {
   if (root) await act(async () => { root.unmount() })
@@ -170,6 +173,7 @@ describe('the superset card after a rating', () => {
     await rerender()
     expect(mocks.S.active.cur).toBe(1)
     expect(mocks.startRest).toHaveBeenLastCalledWith(15, 0, { forSet: 0, rest: 'work' })
+    expect(cues.movedOn).not.toHaveBeenCalled()
     mocks.startRest.mockClear()
     await press(container.querySelector('[role="checkbox"]'))
     await rerender()
@@ -231,6 +235,13 @@ describe('the superset card after a rating', () => {
     expect(mocks.S.active.cur).toBe(1)
   })
 
+  it('preserves spoken partner cues when transition rest is not configured', async () => {
+    await mount(superset())
+    await press(container.querySelector('[role="checkbox"]'))
+    expect(cues.movedOn).toHaveBeenCalledWith(0)
+    expect(mocks.startRest).not.toHaveBeenCalled()
+  })
+
   it('uses the station gap on the existing warm-up-to-partner navigation', async () => {
     const entries = superset()
     entries[0].target.sgGap = entries[1].target.sgGap = 15
@@ -252,6 +263,7 @@ describe('the superset card after a rating', () => {
     if (seconds === 0) {
       expect(mocks.startRest).not.toHaveBeenCalled()
       expect(mocks.stopRest).toHaveBeenCalled()
+      expect(cues.movedOn).toHaveBeenCalledWith(0)
     } else expect(mocks.startRest).toHaveBeenLastCalledWith(seconds, 0, { forSet: 0, rest: 'work' })
     expect(mocks.S.active.cur).toBe(1)
   })
