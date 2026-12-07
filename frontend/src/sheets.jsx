@@ -3368,13 +3368,12 @@ function EffortPicker({ kind, value, onPick, close, cardio = false }) {
         </div>
       </div>
     </div>
-    {v != null && <>
-      <div style={{ height: 10 }} />
-      {/* Only after the exact field has moved the value off what is stored: the preset rows
-          close themselves, so this row exists for the one path that does not. */}
-      {v !== (value ?? null) && <Button icon="check" onClick={() => commit(v)}>{t('Done')}</Button>}
-      <Button variant="ghost" className="dim" icon="xmark" onClick={() => commit(null)}>{t('Clear rating')}</Button>
-    </>}
+    <div style={{ height: 10 }} />
+    {/* Done is for the exact field (the preset rows close themselves) and is live once the value
+        moved off what is stored. Both buttons are always there: a sheet that grew a button while
+        you tapped + slid the stepper away and put Done under the finger (#1841). */}
+    <Button icon="check" disabled={v === (value ?? null)} onClick={() => commit(v)}>{t('Done')}</Button>
+    <Button variant="ghost" className="dim" icon="xmark" disabled={v == null} onClick={() => commit(null)}>{t('Clear rating')}</Button>
     <div style={{ height: 4 }} />
   </>
 }
