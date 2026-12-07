@@ -5875,4 +5875,13 @@ export default {
   "Weeks: {0}": "Uger: {0}",
   "Empty training max: the wave starts at 90% of your estimated max.": "Uden træningsmax starter bølgen på 90 % af dit estimerede max.",
   "A lighter week at 40, 50 and 60% before the next wave starts.": "En lettere uge på 40, 50 og 60 % før næste bølge starter.",
+  "Compose for me": "Sammensæt for mig",
+  "An interval session from the kinds you pick, never the same kind twice in a row.": "En intervaltræning af de typer, du vælger, aldrig samme type to gange i træk.",
+  "Legs, upper body, core and cardio, dealt out in turn.": "Ben, overkrop, core og cardio, på skift.",
+  "Nothing to pick from. Turn on a kind, or check the equipment of your active gym.": "Intet at vælge fra. Slå en type til, eller tjek udstyret i dit aktive fitnesscenter.",
+  "Replace the exercises?": "Erstat øvelserne?",
+  "Session composed.": "Træning sammensat.",
+  "The composed session takes the place of the exercises in this routine.": "Den sammensatte træning erstatter øvelserne i denne rutine.",
+  "Upper body": "Overkrop",
+  "Use these": "Brug disse",
 }

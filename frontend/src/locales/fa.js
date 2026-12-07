@@ -5901,4 +5901,13 @@ export default {
   "Weeks: {0}": "هفته‌ها: {0}",
   "Empty training max: the wave starts at 90% of your estimated max.": "بدون حداکثر تمرینی، موج از ۹۰٪ حداکثر تخمینی شما شروع می‌شود.",
   "A lighter week at 40, 50 and 60% before the next wave starts.": "یک هفته سبک‌تر با ۴۰، ۵۰ و ۶۰٪ پیش از شروع موج بعدی.",
+  "Compose for me": "برایم بچین",
+  "An interval session from the kinds you pick, never the same kind twice in a row.": "یک جلسهٔ اینتروال از نوع‌هایی که انتخاب می‌کنی، هرگز یک نوع دو بار پشت سر هم.",
+  "Legs, upper body, core and cardio, dealt out in turn.": "پاها، بالاتنه، مرکز بدن و کاردیو، به نوبت.",
+  "Nothing to pick from. Turn on a kind, or check the equipment of your active gym.": "چیزی برای انتخاب نیست. یک نوع را روشن کن یا تجهیزات باشگاه فعالت را بررسی کن.",
+  "Replace the exercises?": "تمرین‌ها جایگزین شوند؟",
+  "Session composed.": "جلسه چیده شد.",
+  "The composed session takes the place of the exercises in this routine.": "جلسهٔ چیده‌شده جای تمرین‌های این روتین را می‌گیرد.",
+  "Upper body": "بالاتنه",
+  "Use these": "همین‌ها",
 }

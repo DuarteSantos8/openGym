@@ -5935,4 +5935,13 @@ export default {
   "Weeks: {0}": "各周：{0}",
   "Empty training max: the wave starts at 90% of your estimated max.": "未填训练最大重量时，波浪从估算最大重量的 90% 开始。",
   "A lighter week at 40, 50 and 60% before the next wave starts.": "下一个波浪开始前，以 40%、50% 和 60% 轻练一周。",
+  "Compose for me": "帮我组合",
+  "An interval session from the kinds you pick, never the same kind twice in a row.": "从你选的类型组成间歇训练，同一类型不会连续出现两次。",
+  "Legs, upper body, core and cardio, dealt out in turn.": "腿部、上半身、核心和有氧，轮流进行。",
+  "Nothing to pick from. Turn on a kind, or check the equipment of your active gym.": "没有可选的动作。打开一种类型，或检查当前健身房的器材。",
+  "Replace the exercises?": "要替换动作吗？",
+  "Session composed.": "已组合训练。",
+  "The composed session takes the place of the exercises in this routine.": "组合好的训练会取代此计划中的动作。",
+  "Upper body": "上半身",
+  "Use these": "就用这些",
 }

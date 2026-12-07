@@ -5901,4 +5901,13 @@ export default {
   "Weeks: {0}": "Týdny: {0}",
   "Empty training max: the wave starts at 90% of your estimated max.": "Bez tréninkového maxima začne vlna na 90 % odhadovaného maxima.",
   "A lighter week at 40, 50 and 60% before the next wave starts.": "Lehčí týden na 40, 50 a 60 % před další vlnou.",
+  "Compose for me": "Sestav mi to",
+  "An interval session from the kinds you pick, never the same kind twice in a row.": "Intervalový trénink z druhů, které vybereš, nikdy stejný druh dvakrát po sobě.",
+  "Legs, upper body, core and cardio, dealt out in turn.": "Nohy, horní část těla, střed těla a kardio, střídavě.",
+  "Nothing to pick from. Turn on a kind, or check the equipment of your active gym.": "Není z čeho vybírat. Zapni nějaký druh nebo zkontroluj vybavení aktivní posilovny.",
+  "Replace the exercises?": "Nahradit cviky?",
+  "Session composed.": "Trénink sestaven.",
+  "The composed session takes the place of the exercises in this routine.": "Sestavený trénink nahradí cviky v této rutině.",
+  "Upper body": "Horní část těla",
+  "Use these": "Použít tyto",
 }

@@ -5900,4 +5900,13 @@ export default {
   "Weeks: {0}": "Minggu: {0}",
   "Empty training max: the wave starts at 90% of your estimated max.": "Tanpa training max, gelombang dimulai di 90% dari perkiraan max kamu.",
   "A lighter week at 40, 50 and 60% before the next wave starts.": "Satu minggu lebih ringan di 40, 50, dan 60% sebelum gelombang berikutnya.",
+  "Compose for me": "Susunkan untukku",
+  "An interval session from the kinds you pick, never the same kind twice in a row.": "Sesi interval dari jenis yang kamu pilih, tidak pernah jenis yang sama dua kali berturut-turut.",
+  "Legs, upper body, core and cardio, dealt out in turn.": "Kaki, tubuh atas, inti tubuh, dan kardio, bergiliran.",
+  "Nothing to pick from. Turn on a kind, or check the equipment of your active gym.": "Tidak ada yang bisa dipilih. Nyalakan satu jenis, atau periksa peralatan gym aktifmu.",
+  "Replace the exercises?": "Ganti latihannya?",
+  "Session composed.": "Sesi tersusun.",
+  "The composed session takes the place of the exercises in this routine.": "Sesi yang disusun menggantikan latihan di rutinitas ini.",
+  "Upper body": "Tubuh atas",
+  "Use these": "Pakai ini",
 };

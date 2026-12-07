@@ -22,6 +22,7 @@ import { Button, Row, SelectRow, Switch } from '../components/ui.jsx'
 import { shareRoutineSheet } from '../components/RoutineShare.jsx'
 import SwipeRow from '../components/SwipeRow.jsx'
 import { RoutineFolderRow } from '../components/RoutineFolder.jsx'
+import { intervalComposerSheet } from '../components/IntervalComposer.jsx'
 import { workoutControls } from '../lib/workout-controls.js'
 import { copyRoutine, deleteRoutine, replaceSlotExercise } from '../lib/routines.js'
 import { markEntryUndone } from '../lib/sync-merge.js'
@@ -489,6 +490,33 @@ export default function RoutineEdit() {
     const ex2 = useStore.getState().S.routines.find(x => x.id === id).ex
     supersetSheet({ ...supersetMeta(ex2, ex2.map((_, k) => k)), circuit: circuitOf(ex2, ex2.map((_, k) => k)) }, meta => saveGroup(sg, meta), { single: ex2.length < 2 })
   }
+  // Compose for me (O14, components/IntervalComposer.jsx): an interval session dealt from the kinds
+  // picked, in place of what the routine holds. A routine already on the clock keeps its circuit,
+  // name and rest; an empty one starts as intervals.
+  const canCompose = !r.ex.length || ['circuit', 'amrap', 'emom', 'intervals'].includes(routineType)
+  // An EMOM runs `count` intervals, one station each: more stations than that would never come up.
+  const composeMax = routineType === 'emom' && allCircuit?.count ? allCircuit.count : undefined
+  const compose = () => intervalComposerSheet(ids => {
+    const apply = () => {
+      const st = useStore.getState().S
+      const cur = st.routines.find(x => x.id === id).ex
+      const curUnits = supersetUnits(cur)
+      const was = cur.length && curUnits.length === 1 ? circuitOf(cur, curUnits[0]) : null
+      const cfg = was && !was.program ? was : defaultCircuit('intervals')
+      const meta = cur.length ? supersetMeta(cur, curUnits[0]) : {}
+      const sg = cur.find(e => e.sg)?.sg || ('sg' + uid())
+      // Each new exercise's own sets are remembered first, so Regular later gives them back
+      // instead of keeping the clock's rounds as sets.
+      const fresh = rememberRegular(ids.map(i => ({ id: i, ...pickedExerciseConfig(i, undefined, st) })))
+      for (const e of fresh) e.sg = sg
+      edit(ex => { ex.splice(0, ex.length, ...fresh) })
+      saveGroup(sg, { ...meta, circuit: cfg })
+      toast(t('Session composed.'))
+    }
+    if (useStore.getState().S.routines.find(x => x.id === id)?.ex.length) {
+      confirmSheet({ title: t('Replace the exercises?'), message: t('The composed session takes the place of the exercises in this routine.'), confirmText: t('Replace'), onConfirm: apply })
+    } else apply()
+  }, { max: composeMax })
   const typeName = v => (v === 'regular' ? t('Regular') : modeName(v === 'runwalk' ? { program: 'runwalk' } : { mode: v }))
   const inSS = new Set(units.filter(grouped).flat())
   const profile = activeProfile(S)
@@ -519,6 +547,7 @@ export default function RoutineEdit() {
       {/* How the routine runs (lib/circuit.js): set by set, or on the clock as one circuit. */}
       <SelectRow icon="stopwatch" title={t('Routine type')} sheetTitle={t('Routine type')} value={routineType} onChange={pickRoutineType}
         options={['regular', 'circuit', 'amrap', 'emom', 'intervals', 'runwalk'].map(v => ({ value: v, label: typeName(v), subtitle: t(v === 'regular' ? 'Set by set, at your own pace. Supersets welcome.' : MODE_HINT[v]) }))} />
+      {canCompose && <Row icon="shuffle" title={t('Compose for me')} subtitle={t('Legs, upper body, core and cardio, dealt out in turn.')} accessory="chevron" onClick={compose} />}
       {/* Two controls that read alike and are not (issue #294). Progression picks how this
           routine's own targets move, and "No automatic progression" keeps them where they are.
           This switch decides whether the routine's workouts count at all: a deload routine's

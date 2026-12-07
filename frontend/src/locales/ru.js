@@ -5939,4 +5939,13 @@ export default {
   "Weeks: {0}": "Недели: {0}",
   "Empty training max: the wave starts at 90% of your estimated max.": "Без тренировочного максимума волна начинается с 90% расчётного максимума.",
   "A lighter week at 40, 50 and 60% before the next wave starts.": "Более лёгкая неделя на 40, 50 и 60% перед следующей волной.",
+  "Compose for me": "Собери за меня",
+  "An interval session from the kinds you pick, never the same kind twice in a row.": "Интервальная тренировка из выбранных видов, один и тот же вид никогда не идёт дважды подряд.",
+  "Legs, upper body, core and cardio, dealt out in turn.": "Ноги, верх тела, кор и кардио по очереди.",
+  "Nothing to pick from. Turn on a kind, or check the equipment of your active gym.": "Не из чего выбирать. Включите вид или проверьте оборудование активного зала.",
+  "Replace the exercises?": "Заменить упражнения?",
+  "Session composed.": "Тренировка собрана.",
+  "The composed session takes the place of the exercises in this routine.": "Собранная тренировка заменит упражнения в этой программе.",
+  "Upper body": "Верх тела",
+  "Use these": "Взять эти",
 }

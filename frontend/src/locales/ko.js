@@ -5935,4 +5935,13 @@ export default {
   "Weeks: {0}": "주차: {0}",
   "Empty training max: the wave starts at 90% of your estimated max.": "트레이닝 맥스가 없으면 추정 최대치의 90%에서 웨이브를 시작합니다.",
   "A lighter week at 40, 50 and 60% before the next wave starts.": "다음 웨이브 전에 40, 50, 60%로 가볍게 보내는 한 주.",
+  "Compose for me": "알아서 구성",
+  "An interval session from the kinds you pick, never the same kind twice in a row.": "고른 종류로 만드는 인터벌 세션, 같은 종류가 두 번 연달아 오지 않습니다.",
+  "Legs, upper body, core and cardio, dealt out in turn.": "하체, 상체, 코어, 유산소를 번갈아.",
+  "Nothing to pick from. Turn on a kind, or check the equipment of your active gym.": "고를 것이 없습니다. 종류를 켜거나 활성 헬스장의 장비를 확인하세요.",
+  "Replace the exercises?": "운동을 바꿀까요?",
+  "Session composed.": "세션을 구성했습니다.",
+  "The composed session takes the place of the exercises in this routine.": "구성한 세션이 이 루틴의 운동을 대신합니다.",
+  "Upper body": "상체",
+  "Use these": "이걸로",
 }

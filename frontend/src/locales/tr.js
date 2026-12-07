@@ -5935,4 +5935,13 @@ export default {
   "Weeks: {0}": "Haftalar: {0}",
   "Empty training max: the wave starts at 90% of your estimated max.": "Antrenman maksimumu yoksa dalga tahmini maksimumunun %90'ından başlar.",
   "A lighter week at 40, 50 and 60% before the next wave starts.": "Sonraki dalgadan önce %40, 50 ve 60 ile daha hafif bir hafta.",
+  "Compose for me": "Benim için oluştur",
+  "An interval session from the kinds you pick, never the same kind twice in a row.": "Seçtiğin türlerden bir interval seansı, aynı tür asla art arda iki kez gelmez.",
+  "Legs, upper body, core and cardio, dealt out in turn.": "Bacak, üst vücut, core ve kardiyo, sırayla.",
+  "Nothing to pick from. Turn on a kind, or check the equipment of your active gym.": "Seçilecek bir şey yok. Bir türü aç ya da aktif spor salonunun ekipmanını kontrol et.",
+  "Replace the exercises?": "Egzersizler değiştirilsin mi?",
+  "Session composed.": "Seans oluşturuldu.",
+  "The composed session takes the place of the exercises in this routine.": "Oluşturulan seans bu rutindeki egzersizlerin yerini alır.",
+  "Upper body": "Üst vücut",
+  "Use these": "Bunları kullan",
 }

@@ -637,3 +637,98 @@ export function circuitClock(run, now = Date.now()) {
   const paused = run.paused != null
   return { kind: restLike ? 'rest' : 'hold', endsAt: end, total, left: Math.max(1, Math.ceil((end - (paused ? run.paused : now)) / 1000)), paused }
 }
+
+// --- composing an interval session (O14) -------------------------------------------------------
+//
+// "Pick the exercises for me": given a few kinds of exercise (legs, upper body, core, cardio) and
+// the exercises each kind may use, fill `rounds` stations so that the same kind never comes twice
+// in a row when another kind is left, and every kind gets its fair share (they differ by one at
+// most). Seeded, so one seed always gives the same session: Shuffle is the next seed, and a test
+// or a shared plan can say which session it means. Our own rules, written from the idea only.
+
+// mulberry32: small, fast and the same on every engine.
+function seededRandom(seed) {
+  let a = (Number(seed) >>> 0) || 1
+  return () => {
+    a = (a + 0x6D2B79F5) >>> 0
+    let x = a
+    x = Math.imul(x ^ (x >>> 15), x | 1)
+    x ^= x + Math.imul(x ^ (x >>> 7), x | 61)
+    return ((x ^ (x >>> 14)) >>> 0) / 4294967296
+  }
+}
+
+function shuffled(list, rand) {
+  const out = list.slice()
+  for (let i = out.length - 1; i > 0; i--) {
+    const j = Math.floor(rand() * (i + 1))
+    ;[out[i], out[j]] = [out[j], out[i]]
+  }
+  return out
+}
+
+/**
+ * `kinds`: `{ [kind]: exerciseId[] }`, in the order they were picked; a kind with no exercises is
+ * left out. Returns `[{ id, kind }]`, `rounds` long (1 to 50), or `[]` when no kind has any.
+ * Within a kind an exercise comes back only once all of that kind's others have had a turn.
+ */
+export function composeIntervals({ kinds, rounds, seed } = {}) {
+  const pools = Object.entries(kinds || {})
+    .map(([kind, ids]) => [kind, [...new Set((Array.isArray(ids) ? ids : []).filter(Boolean))]])
+    .filter(([, ids]) => ids.length)
+  const n = Math.max(1, Math.min(50, Math.round(Number(rounds)) || 0))
+  if (!pools.length) return []
+  const rand = seededRandom(seed)
+  // Fair shares: every kind gets n / k, and the stations left over go to kinds drawn at random.
+  const left = new Map(pools.map(([kind]) => [kind, Math.floor(n / pools.length)]))
+  for (const [kind] of shuffled(pools, rand).slice(0, n % pools.length)) left.set(kind, left.get(kind) + 1)
+  // The order: always a kind with the most stations still to place, not the one just placed. Going
+  // for the most left keeps them spread out and is what leaves a different kind for the end. The
+  // session goes round again after its last station, so the last is no kind the first was either
+  // (ties go to the first kind, so it runs out early, and the last pick avoids it), wherever that can be.
+  const order = []
+  let prev = null
+  for (let i = 0; i < n; i++) {
+    const first = order[0]
+    const ok = ([kind, c]) => c > 0 && kind !== prev
+    const notFirst = ([kind, c]) => ok([kind, c]) && kind !== first
+    const open = i === n - 1 && n > 1 && [...left].some(notFirst) ? [...left].filter(notFirst) : [...left].filter(ok)
+    const pool = open.length ? open : [...left].filter(([, c]) => c > 0)
+    const most = Math.max(...pool.map(([, c]) => c))
+    const tied = pool.filter(([, c]) => c === most)
+    const top = tied.some(([kind]) => kind === first) ? tied.filter(([kind]) => kind === first) : tied
+    const kind = top[Math.floor(rand() * top.length)][0]
+    left.set(kind, left.get(kind) - 1)
+    order.push(kind)
+    prev = kind
+  }
+  // The exercises: each kind's list in a shuffled order, from the top again once it runs out (a
+  // new shuffle that does not start with the exercise it just ended on).
+  const decks = new Map(pools.map(([kind, ids]) => [kind, { ids, deck: shuffled(ids, rand), at: 0 }]))
+  // Each kind's last pass is laid out so that its card for the very last station is not the move the
+  // session began with: the last station leads back into the first when the rounds go round.
+  const end = n - 1
+  const lastOf = (kind, from) => order[end] === kind ? order.slice(from).filter(k => k === kind).length - 1 : -1
+  const mendEnd = (deck, pos, keepFirst) => {
+    const firstId = out[0]?.id
+    if (pos < 0 || pos >= deck.length || firstId == null || deck[pos] !== firstId) return
+    const before = out[out.length - 1]?.id
+    const can = deck.map((_, q) => q).filter(q => q !== pos && !(keepFirst && q === 0) && (pos !== 0 || deck[q] !== before))
+    if (!can.length) return
+    const q = can[Math.floor(rand() * can.length)]
+    ;[deck[q], deck[pos]] = [deck[pos], deck[q]]
+  }
+  const out = []
+  order.forEach((kind, i) => {
+    const d = decks.get(kind)
+    if (d.at >= d.deck.length) {
+      const last = d.deck[d.deck.length - 1]
+      d.deck = shuffled(d.ids, rand)
+      if (d.deck.length > 1 && d.deck[0] === last) d.deck.push(d.deck.shift())
+      d.at = 0
+      mendEnd(d.deck, lastOf(kind, i), true)
+    }
+    out.push({ id: d.deck[d.at++], kind })
+  })
+  return out
+}
