@@ -1,4 +1,5 @@
 import { describe, it, expect } from 'vitest'
+import { ANATOMY_MODEL_BYTES } from './anatomy-runtime.js'
 import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { muscleLevels3d, glbMeshNames, parseCssColor, NEUTRAL } from './muscle-3d.js'
@@ -19,6 +20,15 @@ describe('the 3D model (EP12)', () => {
     for (const m of MUSCLES) expect(names, m).toContain(m)
     expect(names).toContain(NEUTRAL)
     expect(names).toHaveLength(MUSCLES.length + 1)
+  })
+  it('fits the optional model budget and embeds all geometry without external assets', () => {
+    const json = JSON.parse(new TextDecoder().decode(glb.subarray(20, 20 + glb.readUInt32LE(12))))
+    expect(glb.byteLength).toBeLessThanOrEqual(ANATOMY_MODEL_BYTES)
+    expect((json.buffers || []).every(b => !b.uri)).toBe(true)
+    expect((json.images || []).length).toBe(0)
+    expect((json.textures || []).length).toBe(0)
+    const triangles = json.meshes.reduce((sum, m) => sum + m.primitives.reduce((n, p) => n + json.accessors[p.indices].count / 3, 0), 0)
+    expect(triangles).toBeLessThanOrEqual(100_000)
   })
   it('carries its licence in the file itself', () => {
     const json = JSON.parse(new TextDecoder().decode(glb.subarray(20, 20 + glb.readUInt32LE(12))))
