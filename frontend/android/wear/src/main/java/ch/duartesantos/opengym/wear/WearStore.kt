@@ -824,6 +824,9 @@ object WearStore {
                 if (seconds > left + 1 && at > now()) { delay(at - now()); Haptics.count(app) }
             }
             delay((end - now()).coerceAtLeast(0))
+            // Time's up gets the rest end's strong buzz, not a light tick: a plank ends with the
+            // arm on the floor and the screen out of sight (Discord, 12-2026).
+            if (buzz()) Haptics.restOver(app)
             endHold(early = false)
         }
     }
