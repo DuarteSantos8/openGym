@@ -231,3 +231,30 @@ test('backoff: an older pending attempt cannot undo a newer wave failure pause',
   bWave.undo();
   assert.equal(b2.retryAfter('k'), 40, 'A and B undoing must not lift C pause');
 });
+
+test('backoff: undoing an earlier attempt preserves last for a newer counted attempt', () => {
+  const c = clock();
+  const b = createBackoff({ free: 2, baseMs: 10000, maxMs: 60000, forgetMs: 100000, now: c.now });
+  b.fail('k');
+  const a = b.attempt('k'); // A at t=0 (within free)
+  c.t += 90000;
+  const bAttempt = b.attempt('k'); // B fails at t=90000 (never calls undo)
+  assert.equal(bAttempt.lock, 10);
+  a.undo();
+  assert.equal(b.retryAfter('k'), 0, 'n returned to free so the lock is lifted');
+  c.t += 10001; // t=100001: past forgetMs from t=0, still within forgetMs from B at t=90000
+  assert.equal(b.fail('k'), 10, 'B at t=90000 stays counted and triggers the 10s pause');
+
+  // If B is also undone after A, last returns to the remaining failure at t=0.
+  const c2 = clock();
+  const b2 = createBackoff({ free: 2, baseMs: 10000, maxMs: 60000, forgetMs: 100000, now: c2.now });
+  b2.fail('k');
+  const a2 = b2.attempt('k');
+  c2.t += 90000;
+  const bAttempt2 = b2.attempt('k');
+  a2.undo();
+  bAttempt2.undo();
+  c2.t += 10001; // t=100001: past forgetMs from t=0
+  assert.equal(b2.fail('k'), 0, 'both A and B undone so forgetMs runs from t=0');
+  assert.equal(b2.fail('k'), 0, 'first failure after forgetMs counts as 1 of 2 free');
+});

@@ -65,10 +65,10 @@ export function createBackoff({ free = 5, baseMs = MINUTE, maxMs = 60 * MINUTE, 
   const map = boundedMap(maxKeys, e => (locked(e) ? 1e9 : 0) + Math.max(0, e.n - 1), keep);
   const fresh = e => e && now() - Math.max(e.last, e.until) <= forgetMs;
   // `calm` holds `{ until, last, open }` from before the active wave of in-flight attempts pushed
-  // past `free` or past an expired pause: what the key goes back to once every attempt in that
-  // wave is taken back (or the count returns to `free`), whichever order they settle in. A real
-  // failure over `free`, or a newer wave starting after an expired pause, supersedes it so an
-  // older undo can never lift a newer failure's pause.
+  // past `free` or past an expired pause: `until` goes back once every attempt in that wave is
+  // taken back or the count returns to `free`, while `last` is only restored (and `calm` cleared)
+  // when every attempt in that wave is taken back so a remaining newer attempt keeps its `last`.
+  // Any real failure, below-free bump, or newer wave after an expired pause supersedes `calm`.
   function bump(key, real) {
     const prev = map.get(key);
     const e = fresh(prev) ? prev : { n: 0, until: 0, last: 0 };
@@ -84,6 +84,8 @@ export function createBackoff({ free = 5, baseMs = MINUTE, maxMs = 60 * MINUTE, 
       if (!real) snap = e.calm;
       lock = Math.min(maxMs, baseMs * 2 ** Math.min(30, e.n - free - 1));
       e.until = e.last + lock;
+    } else {
+      e.calm = undefined;
     }
     map.set(key, e);
     return { e, snap, lock: Math.ceil(lock / 1000) };
@@ -112,12 +114,15 @@ export function createBackoff({ free = 5, baseMs = MINUTE, maxMs = 60 * MINUTE, 
           if (map.get(key) !== e) return;
           e.n -= 1;
           if (snap && e.calm === snap) snap.open -= 1;
-          // Back at or under `free`, or every attempt in the current wave taken back, the pause
-          // they started goes with them — unless a real failure or newer wave superseded `calm`.
-          if (e.calm !== undefined && (e.n <= free || (snap && e.calm === snap && snap.open === 0))) {
+          // Back at or under `free` lifts the pause; `last` is only restored once every attempt in
+          // the wave that advanced it has been taken back.
+          const waveCleared = snap && e.calm === snap && snap.open === 0;
+          if (e.calm !== undefined && (e.n <= free || waveCleared)) {
             e.until = e.calm.until;
-            e.last = e.calm.last;
-            e.calm = undefined;
+            if (waveCleared) {
+              e.last = e.calm.last;
+              e.calm = undefined;
+            }
           }
           if (e.n <= 0 && !locked(e)) map.delete(key);
         }
