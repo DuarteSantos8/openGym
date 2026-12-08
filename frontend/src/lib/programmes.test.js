@@ -10,7 +10,7 @@ import {
 import { buildSessionEntries } from './session-start.js'
 import { buildCompletedWorkout } from './finish-workout.js'
 import { isWarmupRow } from './workout-model.ts'
-import { queueOf } from './queue.js'
+import { queueOf } from './queue.ts'
 import { progressionGuidance } from './progression-copy.js'
 import { buildPlanBundle, buildProgrammeBundle, parsePlan, mergePlan } from './plan-share.js'
 import { todayISO } from './format.ts'

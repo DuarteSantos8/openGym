@@ -14,7 +14,7 @@
 //    Home's Today row uses.
 //
 // Nothing is stored here; null means "nothing to say" (no plan, or no target).
-import { weekTally, queueOf } from './queue.js'
+import { weekTally, queueOf } from './queue.ts'
 import { scheduleModeOf } from './rotation.js'
 import { weekKey, weekStartOf, todayISO } from './format.ts'
 import { effectiveRoutineIds } from './history.js'

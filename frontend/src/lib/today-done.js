@@ -2,7 +2,7 @@
 // a tap on Start after the day's session does not quietly begin the same routine again.
 import { effectiveRoutines } from './history.js'
 import { todayISO } from './format.ts'
-import { queueOf } from './queue.js'
+import { queueOf } from './queue.ts'
 
 /** Whether a workout logged on `day` covers routine `id`. A queue session never counts as covered. */
 export function coveredOn(S, id, day = todayISO()) {

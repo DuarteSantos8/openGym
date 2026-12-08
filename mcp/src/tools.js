@@ -12,7 +12,7 @@ import {
 import {
   modeOf, workoutVolume, setsDone, setUnitsTotal, effectiveRoutine, effectiveRoutineIds, lastEntryFor, workoutAt, isBw, isPerSide
 } from '../../frontend/src/lib/history.js'
-import { queueView, queueNext, pinState } from '../../frontend/src/lib/queue.js'
+import { queueView, queueNext, pinState } from '../../frontend/src/lib/queue.ts'
 import { exOr, registerCustom, allExercises, searchScore, CATEGORIES } from '../../frontend/src/lib/exercises.js'
 import { isWarmupRow, isFailureSet } from '../../frontend/src/lib/workout-model.ts'
 import {

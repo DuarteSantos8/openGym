@@ -16,7 +16,7 @@
 import { isWarmupRow, isSideSet, modeForLoggedSet } from './workout-model.ts'
 import { EXIDX, smOf, isBuiltinEx } from './exercises.js'
 import { todayISO, weekKey, MONDAY } from './format.ts'
-import { queueOf } from './queue.js'
+import { queueOf } from './queue.ts'
 import { sequenceOf, REST } from './rotation.js'
 import { weekTargetOf } from './week-left.js'
 import { workoutAt } from './history.js'

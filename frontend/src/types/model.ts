@@ -141,6 +141,8 @@ export interface State {
   barWeights?: Record<string, number>
   /** Your weight per bar type, kept per unit (lib/bar.ts ownBarDefault). */
   barDefaults?: Partial<Record<WeightUnit, Record<string, number>>>
+  /** The floating coach week (lib/queue.ts queueOf): its sessions in order, from when it applies. */
+  queue?: { ids: string[]; since?: Millis; startsOn?: ISODate; label?: string; strict?: boolean; rotationId?: string; [key: string]: unknown } | null
   /** The streak celebration already shown (lib/streak.ts streakCelebration). */
   streakSeen?: { badge?: number; wk?: ISODate | null } | null
   [key: string]: unknown

@@ -30,7 +30,7 @@
 // shown with it and leaves the weight to the policy. A deload week without a %1RM takes the policy's
 // weight down by the usual deload factor, and none of its sessions count for progression.
 import { isoOf, todayISO, uid, weekKey, weekStartOf } from './format.ts'
-import { queueOf } from './queue.js'
+import { queueOf } from './queue.ts'
 import { REST, saveRotation, startPass, stopPass, chooseFixedWeek } from './rotation.js'
 import { best1RM } from './onerm.ts'
 import { t } from './i18n-core.ts'

@@ -1,7 +1,7 @@
 // Types for the shared libraries converted in TypeScript round 2 (docs/dev/TYPESCRIPT.md): what
 // lib/streak, lib/bar, lib/queue, lib/routines, lib/plates, lib/dumbbells, lib/effort,
 // lib/muscles, lib/recovery, lib/exercises and lib/finish-workout hand back and take.
-import type { ISODate } from './model.ts'
+import type { ISODate, State } from './model.ts'
 
 /** What the streak walk decided for one week (lib/streak.ts streakInfo `log`). */
 export interface StreakWeekLog {
@@ -85,3 +85,22 @@ export type ExOrId = Exercise | string | null | undefined
 export type PluralForms = Partial<Record<Intl.LDMLPluralRule, string>>
 /** A locale pack: English source string to its translation, or to its plural forms. */
 export type LocaleDict = Record<string, string | PluralForms>
+
+/** S.queue as stored (lib/queue.ts). */
+export type QueuePlan = NonNullable<State['queue']>
+/** S.queue as queueOf reads it: only sessions whose routine exists, and always dated. */
+export type ReadQueue = QueuePlan & { startsOn: ISODate }
+
+/** One chip of Home's progress row (lib/queue.ts queueView). */
+export interface QueueItem { id: string; name: string; state: 'done' | 'next' | 'pinned' | 'later'; on?: ISODate }
+export interface QueueView {
+  label: string
+  items: QueueItem[]
+  remaining: string[]
+  complete: boolean
+  startsOn: ISODate
+  waiting: boolean
+}
+
+/** The streak card's fraction (lib/queue.ts weekTally). */
+export interface WeekTally { done: number; planned: number }

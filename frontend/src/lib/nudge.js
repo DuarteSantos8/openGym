@@ -23,7 +23,7 @@
 // api/nudge-copy.js carries the server's copy of their translations (a test keeps the two equal).
 import { isoOf } from './format.ts'
 import { effectiveRoutineIds } from './history.js'
-import { queueLiveOn } from './queue.js'
+import { queueLiveOn } from './queue.ts'
 import { excusedOn } from './day-notes.js'
 
 export const NUDGE_TONES = ['friendly', 'guilt', 'drill']
