@@ -5,7 +5,7 @@ import { describe, expect, it, vi } from 'vitest'
 import { equipAt, normGym } from './gym-reminder.js'
 import { applyAutoGym, autoGymHere } from './gym-auto.js'
 import { syncGymInventory } from './gym-inventory.ts'
-import { dumbbellsOf } from './dumbbells.js'
+import { dumbbellsOf } from './dumbbells.ts'
 import { EXDB } from './exercises-data.js'
 
 const CURL = EXDB.find(e => e.eq === 'dumbbell' && /curl/.test(e.n)).id

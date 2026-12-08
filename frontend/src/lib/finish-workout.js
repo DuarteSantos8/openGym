@@ -5,7 +5,7 @@ import { bestWeightForEntry, bestWeightFor, cleanupSg } from './history.js'
 import { hasCompletedWork, isSideSet, isWarmupRow } from './workout-model.ts'
 import { beatsWeight, betterWeight } from './exercises.js'
 import { is1RMRecord } from './onerm.ts'
-import { entryDbLoad } from './dumbbells.js'
+import { entryDbLoad } from './dumbbells.ts'
 import { cleanBrand } from './gym-split.js'
 
 // planSec is live-session bookkeeping: a hold displaced before it finished puts its plan aside so

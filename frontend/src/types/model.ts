@@ -150,6 +150,12 @@ export interface State {
   plates?: Partial<Record<WeightUnit, Record<string, unknown>>>
   /** An exercise's own loading, stamped: { kind, _ts }, or the bare kind of the first builds (lib/plates.ts loadKindOf). */
   loadKind?: Record<string, { kind?: string | null; _ts?: number } | string | null>
+  /** What a dumbbell exercise's weight means by default, stamped: { mode, _ts } (lib/dumbbells.ts dbLoadOf). */
+  dbLoad?: Record<string, { mode?: string | null; _ts?: number } | string | null>
+  /** The dumbbells you own per unit, and the "none at all" switch (lib/dumbbells.ts dumbbellsOf). */
+  dumbbells?: Partial<Record<WeightUnit, { weights?: unknown; _ts?: number }>> & { none?: { on?: boolean; _ts?: number } }
+  /** A machine's own weight stack per exercise, in the unit it was typed in (lib/dumbbells.ts stackOf). */
+  stackWeights?: Record<string, { unit?: string; weights?: unknown; _ts?: number }>
   /** The streak celebration already shown (lib/streak.ts streakCelebration). */
   streakSeen?: { badge?: number; wk?: ISODate | null } | null
   [key: string]: unknown

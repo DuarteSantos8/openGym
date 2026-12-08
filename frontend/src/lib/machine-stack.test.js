@@ -4,7 +4,7 @@
 import { describe, expect, it } from 'vitest'
 import {
   stackOf, withStack, canHaveStack, ownedWeightsFor, ownedKindFor, stackFromStep, stackCountTo, cleanWeights,
-} from './dumbbells.js'
+} from './dumbbells.ts'
 import { nextPrescription } from './progression.ts'
 import { buildPlannedEntry } from './session-start.js'
 import { dropGrid } from './plates.ts'

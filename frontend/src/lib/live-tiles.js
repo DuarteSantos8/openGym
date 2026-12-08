@@ -25,7 +25,7 @@ import { plannedType } from './health-connect.js'
 import { TILES } from './live-layout.js'
 import { recordBaseline, recordHint, recordHintText, recordHintsOn } from './set-records.js'
 import { sessionHistory } from './backfill.js'
-import { entryDbLoad } from './dumbbells.js'
+import { entryDbLoad } from './dumbbells.ts'
 import { formulaOf } from './onerm.ts'
 import { setBandsOf, bandText, bandsOf } from './bands.js'
 

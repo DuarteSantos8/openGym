@@ -7,7 +7,7 @@ import {
 import { convertStateUnit, convertExact, convertStep } from './units.js'
 import { buildPlannedEntry, buildSessionEntry } from './session-start.js'
 import { inventoryFor, baseWeightFor, rowLoad } from './plates.ts'
-import { ownedWeightsFor, stepOwned, withStack, stackOf } from './dumbbells.js'
+import { ownedWeightsFor, stepOwned, withStack, stackOf } from './dumbbells.ts'
 import { weightIncrement, stepWeight } from './progression.ts'
 import { pctWeight } from './programmes.js'
 import { mergeStates, STAMPED_MAPS } from './sync-merge.ts'

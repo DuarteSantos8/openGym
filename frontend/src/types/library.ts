@@ -144,3 +144,6 @@ export interface RowLoad extends PlateStack {
   bar?: number
   perSide: number
 }
+
+/** What a dumbbell exercise's logged weight means (lib/dumbbells.ts): as entered, one bell, or both. */
+export type DbLoad = 'as' | 'each' | 'total'

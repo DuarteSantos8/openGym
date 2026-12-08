@@ -3,7 +3,7 @@
 // fixed it, so session start now uses the same rule: the heaviest owned load at or under it.
 import { describe, expect, it } from 'vitest'
 import { buildPlannedEntry, buildSessionEntry } from './session-start.js'
-import { rowsOnOwned, withDbLoad } from './dumbbells.js'
+import { rowsOnOwned, withDbLoad } from './dumbbells.ts'
 import { repeatSessionEntries } from './session-repeat.js'
 import { EXIDX } from './exercises.js'
 

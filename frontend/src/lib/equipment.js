@@ -1,6 +1,6 @@
 import { t } from './i18n-core.ts'
 import { EXDB } from './exercises-data.js'
-import { ownsNoDumbbells } from './dumbbells.js'
+import { ownsNoDumbbells } from './dumbbells.ts'
 import { machineKindOf, profileMachines, NO_MACHINE } from './machine-kinds.js'
 
 // Pieces of kit the catalogue never names as an exercise's equipment — "dumbbell bench press" is

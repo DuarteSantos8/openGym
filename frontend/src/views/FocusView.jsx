@@ -22,7 +22,7 @@ import { effortPickerSheet, exerciseDetailSheet, exerciseHistorySheet, exerciseN
 import { baseWeightFor, inventoryFor, loadKindFor, rowLoad } from '../lib/plates.ts'
 import { usesBar } from '../lib/bar.ts'
 import { plateText } from '../lib/plate-text.js'
-import { ownedWeightsFor, stepOwned } from '../lib/dumbbells.js'
+import { ownedWeightsFor, stepOwned } from '../lib/dumbbells.ts'
 import { sessionGymView } from '../lib/gym-inventory.ts'
 import { exView } from '../lib/ex-unit.js'
 import Icon from '../components/Icon.jsx'

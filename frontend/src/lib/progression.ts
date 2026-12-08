@@ -24,7 +24,7 @@ import { nextRung } from './ladders.js'
 import { gymSplitView } from './gym-split.js'
 import { isPyramid } from './pyramid.js'
 import { backoffAt } from './backoff.js'
-import { ownedWeightsFor, ownedKindFor, ownedUp, ownedDeload, ownedAround } from './dumbbells.js'
+import { ownedWeightsFor, ownedKindFor, ownedUp, ownedDeload, ownedAround } from './dumbbells.ts'
 import type { Entry, Routine, SetRow, State } from '../types/model.ts'
 import type { DeloadCandidate, ExerciseCfg, Planned, Prescription, ProgPolicy, Session, SessionRead, Why } from '../types/training.ts'
 
@@ -996,7 +996,7 @@ function undulatingPrescription(S: State, cfg: ExerciseCfg, { policy, inc, unit,
   let weight
   if (owned) {
     const near = ownedAround(ideal, owned, Math.max(...owned))
-    weight = near.length ? near.reduce((a, b) => (Math.abs(b - ideal) < Math.abs(a - ideal) ? b : a)) : owned[0]
+    weight = near.length ? near.reduce((a, b) => (Math.abs(b - ideal) < Math.abs(a - ideal) ? b : a)) : owned[0]!
   } else weight = Math.max(inc, snapWeight(ideal, inc))
   // Compared with the last session of the same kind of day: that is what "up" means here.
   const prev = [...all].reverse().find(s => s.target && s.target.dup === day && s.weight > 0)

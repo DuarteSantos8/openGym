@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest'
 import {
   presetWeights, cleanWeights, dumbbellsOf, ownsDumbbells, withDumbbells, ownedWeightsFor,
   ownedUp, ownedDown, ownedFloor, stepOwned, ownedDeload, ownedAround, withDbLoad,
-} from './dumbbells.js'
+} from './dumbbells.ts'
 import { nextPrescription, selectDeloadCandidate } from './progression.ts'
 import { buildPlannedEntry } from './session-start.js'
 import { dropGrid } from './plates.ts'
