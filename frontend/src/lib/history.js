@@ -8,6 +8,7 @@ export { workoutAt, entryExcluded, entryRoutineId, lastAcrossRoutines, lastEntry
 import { entryExcluded, lastEntryFor } from './history/lookups.ts'
 export { cleanupSg, pairAdjacent, unpairSuperset, supersetUnits, sessionSections, moveSupersetUnit, moveRoutineEntry, unitOf } from './history/supersets.ts'
 export { effectiveRoutineIds, effectiveRoutines, effectiveRoutineId, effectiveRoutine, nextTrainingDay } from './history/day-plan.ts'
+export { workoutVolume, countsWarmups, sessionVolume, lifetimeVolume, workoutDay, workoutDuration, setUnits, doneUnits, setUnitsTotal, setsDone, setsDoneActive, lastBW, workSetsDone, countsBodyweight } from './history/volume.ts'
 import { syncSupersetMeta } from './superset-meta.js'
 import { isOn } from './modules.js'
 import { todayISO, isoOf, weekKey, weekStartOf, fmtNum } from './format.ts'
@@ -578,117 +579,6 @@ export function restPauseGoal(target, row) {
   }
   return (row?.act === true ? activation : 0) + bursts
 }
-export function workoutVolume(w, { warmups = false, bodyweight = 0 } = {}) {
-  let v = 0
-  // Count each completed limb at its own load, including drops. A rest-pause side's r already
-  // includes its bursts. Unchecked limbs and warm-ups contribute no volume.
-  // Warm-ups are excluded here as everywhere else. The config sheet promises it in so many
-  // words ("left out of volume, records and progression") and every other consumer already
-  // does it; this line was the one that did not, which only stopped being harmless when a
-  // routine started planning warm-ups by default. The number is written into the saved
-  // workout, so an inflated one would stay wrong forever.
-  // A per-side row's mirror is `w = max(L, R), r = L + R` (workout-model syncSideAggregate) —
-  // right for a headline, wrong for a product: 14×10 left and 12.5×6 right is 215, not 14×16.
-  // Each side is its own weight × reps, with its own drops and bursts.
-  // A dumbbell entry logged per bell counts both bells (volumeFactor, lib/dumbbells.js); every
-  // other entry, and every one saved before the setting existed, counts its weight once.
-  // `bodyweight` (#794, lib/bw-load.js) is the session's body weight when the profile counts it:
-  // a pull-up rep then moves that times the exercise's share plus the belt, an assisted one the
-  // share less the machine's help (never below 0). Reps sets only; a hold has no tonnage.
-  ;(Array.isArray(w?.entries) ? w.entries : []).forEach(e => {
-    const f = volumeFactor(e)
-    const body = bodyweight > 0 ? bodyLoadOf(e?.id) : null
-    const own = body ? bodyweight * body.share : 0
-    ;(Array.isArray(e?.sets) ? e.sets : []).forEach(s => {
-      if (!warmups && isWarmupRow(s)) return
-      if (body && modeForSet(s, e.target) === 'reps') {
-        v += body.assisted
-          ? completedVolumeOf(withLoad(s, x => Math.max(0, own - x)))
-          : completedVolumeOf(s) * f + completedVolumeOf(withLoad(s, () => own))
-      } else v += completedVolumeOf(s) * f
-    })
-  })
-  return v
-}
-// The same set with every load in it (the row, each side, each drop) mapped through `fn`.
-const loadOf = (row, fn) => {
-  if (!row || typeof row !== 'object') return row
-  const out = { ...row, w: fn(Number(row.w) || 0) }
-  if (Array.isArray(row.drops)) out.drops = row.drops.map(d => ({ ...d, w: fn(Number(d?.w) || 0) }))
-  return out
-}
-const withLoad = (s, fn) => (isSideSet(s)
-  ? { ...s, sides: { L: loadOf(s.sides.L, fn), R: loadOf(s.sides.R, fn) } }
-  : loadOf(s, fn))
-export { countsBodyweight }
-// Settings → Units → "Count warm-ups in volume" (#719), off by default. The saved `vol` stays
-// work sets only whatever it says, so the switch only changes what screens show and can be
-// flipped back without rewriting a single workout.
-export const countsWarmups = S => S?.volumeWarmups === true
-// The volume a screen shows for one session: counted from its sets, so units and the warm-up
-// switch always apply. A legacy record without entries only has its cached number.
-// With "Count body weight in bodyweight lifts" on (#794) the session's body weight goes in too.
-export function sessionVolume(w, S) {
-  if (Array.isArray(w?.entries)) {
-    const bodyweight = countsBodyweight(S) ? bodyweightFor(w, S) : 0
-    return Math.max(0, Number(workoutVolume(w, { warmups: countsWarmups(S), bodyweight })) || 0)
-  }
-  const v = Number(w?.vol)
-  return Number.isFinite(v) ? Math.max(0, v) : 0
-}
-// Everything ever lifted, the Stats tile (Discord): each session counted the way it shows.
-export const lifetimeVolume = S => (Array.isArray(S?.workouts) ? S.workouts : []).reduce((n, w) => n + sessionVolume(w, S), 0)
-// Finished sessions carry their canonical local calendar day in `d`. Keep it aligned with
-// History/calendar readers, and use the local start timestamp only for older records whose date
-// is missing or malformed. Invalid records stay out of the activity map.
-const timestampOf = value => {
-  if (typeof value === 'number') return Number.isFinite(value) ? value : null
-  if (typeof value === 'string' && value.trim()) {
-    const n = Number(value)
-    return Number.isFinite(n) ? n : null
-  }
-  return null
-}
-export function workoutDay(w) {
-  const day = String(w?.d || '')
-  if (/^\d{4}-\d{2}-\d{2}$/.test(day)) {
-    const date = new Date(day + 'T12:00:00')
-    if (isoOf(date) === day) return day
-  }
-  const start = timestampOf(w?.start)
-  if (start !== null) {
-    const date = new Date(start)
-    if (!Number.isNaN(date.getTime())) return isoOf(date)
-  }
-  return null
-}
-
-// Duration is derived from the completed session timestamps rather than a cached display value.
-export function workoutDuration(w) {
-  const start = timestampOf(w?.start)
-  const end = timestampOf(w?.end)
-  return start !== null && end !== null ? Math.max(0, end - start) : 0
-}
-
-// A unilateral row counts as two toward the "x / y sets" progress — one per side — since each
-// side is logged and ticked on its own (issue #60). Every other row counts as one.
-export const setUnits = s => (isSideSet(s) ? 2 : 1)
-// How many of a row's units are done: both sides independently for a per-side row, else 0/1.
-export const doneUnits = s => (isSideSet(s) ? (s.sides.L.done ? 1 : 0) + (s.sides.R.done ? 1 : 0) : (s.done ? 1 : 0))
-// Total completion-units across a session's rows (both sides of every unilateral set counted).
-export const setUnitsTotal = entries => (entries || []).reduce((n, e) => n + (e.sets || []).reduce((m, s) => m + setUnits(s), 0), 0)
-
-export function setsDone(w) {
-  let n = 0
-  w.entries.forEach(e => e.sets.forEach(s => { n += doneUnits(s) }))
-  return n
-}
-export function setsDoneActive(A) {
-  let n = 0
-  if (A) A.entries.forEach(e => e.sets.forEach(s => { n += doneUnits(s) }))
-  return n
-}
-export const lastBW = S => (S.bodyweight.length ? S.bodyweight[S.bodyweight.length - 1] : null)
 
 // The week streak, with its freezes and badges, lives in lib/streak.js.
 export { streakWeeks } from './streak.ts'
@@ -1009,13 +899,4 @@ export function removeRowAt(rows, i) {
 
 /** "Remove set": the last set, which for a timed per-side exercise is its last L/R pair. */
 export const removeLastSet = rows => rows.length ? removeRowAt(rows, rows.length - 1) : rows.slice()
-
-/** Completed non-warm-up sets across a workout's entries, counted the way setsDone counts them —
- *  each side of a unilateral row on its own — so "22 sets · 19 work" never reads as three
- *  warm-ups on a workout that had none. */
-export function workSetsDone(w) {
-  return (w?.entries || []).reduce(
-    (n, e) => n + (e.sets || []).reduce((m, s) => m + (isWarmupRow(s) ? 0 : doneUnits(s)), 0), 0,
-  )
-}
 
