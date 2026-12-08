@@ -23,7 +23,7 @@ const watchSources = ['Core.mc', 'App.mc', 'Actions.mc', 'Views.mc', 'Ui.mc', 'N
 const java = read('android', 'app', 'src', 'ciq', 'java', 'ch', 'duartesantos', 'opengym', 'GarminLink.java')
 const javaMessages = read('android', 'app', 'src', 'main', 'java', 'ch', 'duartesantos', 'opengym', 'GarminMessages.java')
 const swift = read('ios', 'App', 'App', 'GarminLink.swift')
-const watchSync = read('src', 'lib', 'watch-sync.js')
+const watchSync = read('src', 'lib', 'watch-sync.ts')
 const snapshotJs = read('src', 'lib', 'garmin-snapshot.js')
 const manifest = read('garmin', 'manifest.xml')
 // (a plain yes or no, so a failure names the line here instead of printing a whole source file)

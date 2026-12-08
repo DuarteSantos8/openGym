@@ -3,7 +3,7 @@
 // throws must not block the queue for good, a late status must not undo a newer one, and a set for
 // a row the running workout does not have gets its row.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { applyEvents, bindWatchActions, bindWatchAppActions, drainWatchEvents, ensureWatchSet, patchSetIn, _setWatchPluginForTest, _resetWatchSync, DEFER_MAX_MS, POISON_TRIES, RERUN_MS } from './watch-sync.js'
+import { applyEvents, bindWatchActions, bindWatchAppActions, drainWatchEvents, ensureWatchSet, patchSetIn, _setWatchPluginForTest, _resetWatchSync, DEFER_MAX_MS, POISON_TRIES, RERUN_MS } from './watch-sync.ts'
 import { readWatchStatus } from './watch-settings.js'
 
 beforeEach(() => { localStorage.clear(); _resetWatchSync() })

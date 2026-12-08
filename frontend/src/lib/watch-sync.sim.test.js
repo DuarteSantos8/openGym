@@ -6,7 +6,7 @@
 // the history has to hold every set exactly once.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { makeWorld, readyOf } from './watch-sim.js'
-import { _resetWatchSync } from './watch-sync.js'
+import { _resetWatchSync } from './watch-sync.ts'
 
 const T0 = 1_800_000_000_000
 const routines = {

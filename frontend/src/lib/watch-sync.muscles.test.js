@@ -1,7 +1,7 @@
 // The watch's Muscles page: the phone sends what each exercise of the running workout trains, with
 // its own weights, and the muscles' names in the app's language; the watch adds up the sets.
 import { describe, expect, it } from 'vitest'
-import { buildSnapshot, buildReady, fitSnapshot } from './watch-sync.js'
+import { buildSnapshot, buildReady, fitSnapshot } from './watch-sync.ts'
 import { EXIDX } from './exercises.js'
 import { musclesOf, MUSCLES, MUSCLE_NAME } from './muscles.js'
 

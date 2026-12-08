@@ -14,7 +14,7 @@ import { DEF, freshState, restartedState, restoredStateFor, useStore } from '../
 import { ACCENTS, ACCENT_INK, ACCENT_NAMES } from './format.js'
 import { NEW_ACCENT, DEFAULT_ACCENT, accentKey, accentValue, accentPair, sanitizeAccent, contrast } from './accent.js'
 import { mergeStates } from './sync-merge.js'
-import { watchAccent } from './watch-sync.js'
+import { watchAccent } from './watch-sync.ts'
 import { garminLook } from './garmin-snapshot.js'
 
 const clone = v => JSON.parse(JSON.stringify(v))
