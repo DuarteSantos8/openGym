@@ -28,6 +28,7 @@ export function setRemoteAuth(base, token) { remoteBase = base || ''; remoteToke
 let accessHeaders = {}
 let accessOrigin = ''
 export function setAccessHeaders(h, origin) { accessHeaders = Object.assign({}, h); accessOrigin = origin || '' }
+export const accessHeadersActive = () => !!accessOrigin && Object.keys(accessHeaders).length > 0
 const originOf = base => { try { return new URL(base).origin } catch { return '' } }
 const accessFor = base => (base && accessOrigin && originOf(base) === accessOrigin ? accessHeaders : {})
 const remoteHeaders = () => Object.assign({}, accessFor(remoteBase), remoteToken ? { Authorization: 'Bearer ' + remoteToken } : {})
@@ -101,11 +102,12 @@ async function request(url, init, ms) {
 // any kind, or an abort, stands.
 const viaNative = new Set()
 export const _viaNativeForTests = viaNative
-async function transport(url, init) {
+async function transport(url, opts) {
+  const { gzip, ...init } = opts || {}
   const origin = /^https?:\/\//i.test(url) ? originOf(url) : ''
   if (origin && viaNative.has(origin)) return nativeFetch(url, init)
   try {
-    return await fetch(url, init)
+    return await fetch(url, gzip ? await gzipInit(init) : init)
   } catch (e) {
     if (!origin || e?.name === 'AbortError' || init?.signal?.aborted || !(await inAndroidApp())) throw e
     let r
@@ -115,12 +117,40 @@ async function transport(url, init) {
   }
 }
 
+// `gzip: true` is the sync push to a server whose /api/config says `gzip_body` (#1489): the whole
+// profile goes up after every set, and gzipped it is about a tenth of the bytes. A WebView or
+// browser without CompressionStream sends it plain, and so does the native retry above, whose
+// transport only takes a string body. The server caps what the body unzips to, same 5 MiB.
+export async function gzipInit(init) {
+  if (typeof CompressionStream !== 'function' || typeof init.body !== 'string') return init
+  try {
+    const stream = new Blob([init.body]).stream().pipeThrough(new CompressionStream('gzip'))
+    const body = new Uint8Array(await new Response(stream).arrayBuffer())
+    return { ...init, body, headers: { ...init.headers, 'Content-Encoding': 'gzip' } }
+  } catch { return init }
+}
+
+// An answer from Cloudflare Access rather than from openGym: a 401/403 whose body is not openGym's
+// JSON from a Cloudflare edge (cf-ray) or with Access's own markers, or any answer that ended on
+// Access's sign-in page (the redirect a request without a valid token gets).
+const header = (r, k) => { try { return (r.headers && typeof r.headers.get === 'function' && r.headers.get(k)) || '' } catch { return '' } }
+export function cfAccessRefusal(r, body) {
+  const url = String((r && r.url) || '')
+  if (/\.cloudflareaccess\.com\//i.test(url) || /\/cdn-cgi\/access\//i.test(url)) return true
+  if (!r || (r.status !== 401 && r.status !== 403)) return false
+  if (body && typeof body.error === 'string') return false   // openGym's own refusal
+  return !!(header(r, 'cf-ray') || header(r, 'cf-access-domain') || /cloudflareaccess/i.test(header(r, 'www-authenticate')))
+}
+
 async function exchange(url, init) {
   const r = await transport(url, init)
   let data
   let parsed = true
   try { data = await r.json() } catch { parsed = false }
   const body = parsed && data && typeof data === 'object' ? data : null
+  // Cloudflare Access at the edge, not openGym, said no (#1529): it was shown as a plain server
+  // error, or as "not openGym" for its login page. Its own words say what to look at.
+  if (cfAccessRefusal(r, body)) throw failure(t('Cloudflare Access refused the request'), 'cf-access', r.status)
   // The body rides along on the error: a 409 from /api/data carries the server's document.
   if (!r.ok) { const e = new Error(refusal(r.status, body)); e.status = r.status; e.data = body || {}; throw e }
   if (!body) throw failure(t('The server answered with something other than openGym data.'), 'bad-response', r.status)
@@ -287,6 +317,20 @@ async function healthAnswer(base, ms) {
     return null
   } finally { clearTimeout(timer) }
 }
+/** The Android app's own error for a server it cannot reach, in the system's words; '' elsewhere. */
+async function nativeWhy(base, ms) {
+  if (!(await inAndroidApp())) return ''
+  let timer = null
+  try {
+    await Promise.race([
+      nativeFetch(base + '/api/health', { method: 'GET', headers: { Accept: 'application/json' } }),
+      new Promise((_, reject) => { timer = setTimeout(() => reject(new Error('timeout')), ms) }),
+    ])
+    return ''
+  } catch (e) {
+    return String(e?.message || e || '').replace(/\s+/g, ' ').trim().slice(0, 200)
+  } finally { clearTimeout(timer) }
+}
 async function whyUnreachable(base, ms) {
   let reached = false
   const ctl = typeof AbortController === 'function' ? new AbortController() : null
@@ -314,14 +358,20 @@ async function whyUnreachable(base, ms) {
     const origin = globalThis.location?.origin || 'https://localhost'
     return failure(t('Your server was reached, but it refused the app’s request (CORS). If a reverse proxy such as Traefik adds CORS headers, let requests from {0} through to openGym unchanged. See “Phone app and CORS” in docs/SELF_HOSTING.md.', origin), 'cors')
   }
+  // What the app's own network stack said (#870): "Unable to resolve host", "Trust anchor for
+  // certification path not found", "Failed to connect to /192.168.1.5:443". The WebView only ever
+  // says "Failed to fetch", so without this a phone that cannot reach a server its browser opens
+  // (another DNS, a VPN the app is not in, a certificate store of the browser's own) cannot say why.
+  const detail = await nativeWhy(base, ms)
+  const said = msg => failure(detail ? `${msg} (${detail})` : msg, 'unreachable')
   // An address typed without a scheme is tried as https://. A home server on plain http gives
   // that try nothing to talk to, while the phone's browser, which tries http, opens it (#428).
   let u = null
   try { u = new URL(base) } catch { /* said as it is below */ }
   if (u && u.protocol === 'https:' && looksLocal(u.hostname)) {
-    return failure(t('Could not reach {0} over https://. If your server runs on plain http (common at home), type http://{0} instead.', hostOfBase(base)), 'unreachable')
+    return said(t('Could not reach {0} over https://. If your server runs on plain http (common at home), type http://{0} instead.', hostOfBase(base)))
   }
-  return failure(t('Could not reach {0}. Check the address and that this phone can reach it.', hostOfBase(base)), 'unreachable')
+  return said(t('Could not reach {0}. Check the address and that this phone can reach it.', hostOfBase(base)))
 }
 
 // An address that only makes sense on a home network: a private or link-local IP, a name
