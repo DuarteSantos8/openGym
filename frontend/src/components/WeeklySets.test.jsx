@@ -64,6 +64,18 @@ describe('weekly sets per muscle', () => {
     expect(useStore.getState().S.muscleTargets).toBeUndefined()
   })
 
+  it('a removed default muscle can be added back, with its saved range', () => {
+    muscleTargetsSheet()
+    const host = render(useUI.getState().sheets.at(-1).render(() => {}))
+    act(() => host.querySelector('[aria-label="Increase Chest: low end"]').click())
+    act(() => host.querySelector('[aria-label="Remove Chest"]').click())
+    expect(useStore.getState().S.weeklyMuscles).toEqual({ chest: false })
+    act(() => host.querySelector('[aria-label="Add Chest"]').click())
+    expect(useStore.getState().S.weeklyMuscles).toBeUndefined()
+    expect(useStore.getState().S.muscleTargets).toEqual({ chest: [11, 20] })
+    expect(host.querySelector('[aria-label="Add Chest"]')).toBeNull()
+  })
+
   it('the sheet keeps both steppers together', () => {
     muscleTargetsSheet()
     const sheet = render(useUI.getState().sheets.at(-1).render(() => {}))

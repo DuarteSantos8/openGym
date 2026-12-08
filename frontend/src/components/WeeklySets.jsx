@@ -5,8 +5,8 @@ import { useStore } from '../store/useStore.js'
 import { useUI } from '../store/useUI.js'
 import { t } from '../lib/i18n.js'
 import { fmtNum, todayISO } from '../lib/format.js'
-import { weeklyMuscleSets, mostRoom, targetOf, withTarget, withMuscle, targetMusclesOf, ADDABLE_MUSCLES, TARGET_MAX } from '../lib/muscle-targets.js'
-import { MUSCLE_NAME } from '../lib/muscles.js'
+import { weeklyMuscleSets, mostRoom, targetOf, withTarget, withMuscle, targetMusclesOf, TARGET_MAX } from '../lib/muscle-targets.js'
+import { MUSCLE_NAME, MUSCLES } from '../lib/muscles.js'
 import Icon from './Icon.jsx'
 import { Button, Stepper } from './ui.jsx'
 
@@ -37,7 +37,7 @@ function TargetsEditor() {
     if (Object.keys(next).length) s.weeklyMuscles = next; else delete s.weeklyMuscles
   })
   const mine = targetMusclesOf(S)
-  const addable = ADDABLE_MUSCLES.filter(m => !mine.includes(m))
+  const addable = MUSCLES.filter(m => !mine.includes(m))
   const own = (S.weeklyMuscles && Object.keys(S.weeklyMuscles).length > 0) || S.muscleTargets && Object.keys(S.muscleTargets).length > 0
   return <>
     <h3>{t('Weekly sets per muscle')}</h3>
