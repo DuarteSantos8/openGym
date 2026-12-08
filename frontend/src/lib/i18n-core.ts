@@ -142,7 +142,13 @@ export function tn(one: string, other: string, n: number, ...rest: unknown[]): s
 export function tnf(one: string, other: string, n: number, shown: unknown, ...rest: unknown[]): string {
   const forms = dict[other]
   let v: string | null | undefined = forms && typeof forms === 'object' ? (forms[pluralCategory(n)] || forms.other || forms.many || forms.one) : null
-  if (!v) v = (n === 1 ? dict[one] as string : (typeof forms === 'string' ? forms : null)) || (n === 1 ? one : other)
+  if (!v) {
+    // A pack may keep a word's plural forms under the singular key too: read the form, never the
+    // object itself (replaceAll on it threw).
+    const single = n === 1 ? dict[one] : null
+    const fromOne = typeof single === 'string' ? single : single && typeof single === 'object' ? (single.one || single.other) : null
+    v = (n === 1 ? fromOne : (typeof forms === 'string' ? forms : null)) || (n === 1 ? one : other)
+  }
   const args = [shown, ...rest]
   for (let i = 0; i < args.length; i++) v = v.replaceAll('{' + i + '}', args[i] as string)
   return v
