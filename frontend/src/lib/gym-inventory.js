@@ -33,7 +33,7 @@ import { t } from './i18n-core.js'
 import { dropGrid } from './plates.js'
 import { exConverted } from './ex-unit.js'
 import { modeOf } from './history.js'
-import { MARKED, marked, known, foreign, editedAt, bare, sameContent, under, seeded, adopted, gone, barsOf, gymBarsAt, gymBarsSaid } from './gym-marker.js'
+import { MARKED, marked, known, foreign, editedAt, bare, sameContent, under, seeded, adopted, gone, barsOf, gymBarsAt, gymBarsSaid } from './gym-marker.ts'
 
 export const INV_KEYS = ['plates', 'dumbbells', 'barDefaults', 'stackWeights']
 // The fields whose entries carry their own `_ts` (per unit, per exercise).

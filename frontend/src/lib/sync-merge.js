@@ -86,7 +86,7 @@ import { mergePrizes } from './prizes.js'
 import { mergeChallenges } from './challenges.js'
 import { mergeDay, dailyModeOf, settleAll } from './weigh-ins.js'
 import { applyExerciseMerges } from './exercise-merge.js'
-import { mergeGymLists, markRestored, ownTop } from './gym-marker.js'
+import { mergeGymLists, markRestored, ownTop } from './gym-marker.ts'
 
 const clone = o => JSON.parse(JSON.stringify(o))
 const list = v => (Array.isArray(v) ? v : [])
