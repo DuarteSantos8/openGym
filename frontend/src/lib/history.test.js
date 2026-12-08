@@ -653,6 +653,59 @@ describe('freestyleConfig', () => {
     const cfg = freestyleConfig(emptyS, { id: LIFT, mode: 'reps', sets: 3, reps: 10, weight: 50 })
     expect(cfg).toEqual({ id: LIFT, mode: 'reps', sets: 3, reps: 10, weight: 50 })
   })
+
+  it('does not double set counts on per-side timed holds across freestyle sessions', () => {
+    const firstCfg = { id: LIFT, mode: 'time', sets: 2, sec: 30, weight: 0, side: true }
+    const firstRows = buildSets(emptyS, firstCfg).map(r => ({ ...r, done: true }))
+    expect(firstRows).toHaveLength(4)
+
+    const S1 = {
+      exWeights: {},
+      workouts: [{
+        d: '2026-01-04',
+        entries: [{ id: LIFT, target: firstCfg, sets: firstRows }],
+      }],
+    }
+    const nextCfg = freestyleConfig(S1, { id: LIFT, mode: 'time', sets: 3, sec: 45, weight: 0 })
+    expect(nextCfg.sets).toBe(2)
+    const nextRows = buildSets(S1, nextCfg)
+    expect(nextRows).toHaveLength(4)
+    expect(nextRows.map(r => r.side)).toEqual(['L', 'R', 'L', 'R'])
+  })
+
+  it('counts each pair with at least one completed side in per-side timed holds', () => {
+    const firstCfg = { id: LIFT, mode: 'time', sets: 2, sec: 30, weight: 0, side: true }
+    const rows = buildSets(emptyS, firstCfg)
+    rows[0].done = true
+    rows[3].done = true
+    const S1 = {
+      exWeights: {},
+      workouts: [{
+        d: '2026-01-04',
+        entries: [{ id: LIFT, target: firstCfg, sets: rows }],
+      }],
+    }
+    const nextCfg = freestyleConfig(S1, { id: LIFT, mode: 'time', sets: 3, sec: 45, weight: 0 })
+    expect(nextCfg.sets).toBe(2)
+  })
+
+  it('keeps planned set count and unsided shape when a one-limb timed session had no side flag', () => {
+    const ONE_ARM = '4837'
+    const S1 = {
+      exWeights: {},
+      workouts: [{
+        d: '2026-01-04',
+        entries: [{
+          id: ONE_ARM,
+          target: { mode: 'time', sets: 2, sec: 30, weight: 0 },
+          sets: [{ sec: 30, w: 0, done: true }, { sec: 30, w: 0, done: true }],
+        }],
+      }],
+    }
+    const seed = freestyleConfig(S1, { id: ONE_ARM, mode: 'time', sets: 3, sec: 45, weight: 0, side: true })
+    expect(seed.side).toBeUndefined()
+    expect(seed.sets).toBe(2)
+  })
 })
 
 describe('buildSets', () => {
