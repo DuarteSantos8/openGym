@@ -829,7 +829,7 @@ export function nextPrescription(S: State, cfg: ExerciseCfg, routine?: Routine |
         const perSide = isPerSide(cfg)
         const target1RM = deloadTarget1RM(w, Math.max(...rows), deloadFactorOf(cfg), perSide)
         const ideal = target1RM == null ? null : target1RM / (1 + (perSide ? bottom / 2 : bottom) / 30)
-        const grid = ideal == null ? [] : positiveGridAround(ideal, inc, w, true)
+        const grid = ideal == null ? [] : (owned ? ownedAround(ideal, owned, w, true) : positiveGridAround(ideal, inc, w, true))
         if (grid.length) dw = grid.reduce((a, b) => (Math.abs(b - ideal!) < Math.abs(a - ideal!) ? b : a))
       }
       if (dw == null) dw = easier(w)
@@ -857,9 +857,12 @@ export function nextPrescription(S: State, cfg: ExerciseCfg, routine?: Routine |
       return out('hold', w, [...got.slice(0, n - 1).map(() => top), aim], ['Same weight, aim for {0} reps on the last set.', aim])
     }
     if (n < setsMax) return out('up', w, [...got.map(() => top), bottom], ['{0} reps in every set! Add a set at {1} reps.', top, bottom])
-    return out('up', harder(w, inc), startRows(bottom), assisted
+    if (topped(w)) return toppedOut(w, { reps: top, sets: n, rowReps: got.map(() => top) })
+    const up = harder(w, inc)
+    const by = owned ? Math.round((up - w) * 100) / 100 : inc
+    return out('up', up, startRows(bottom), assisted
       ? ['Top of the range on all {0} sets. {1} {2} less help, back to {3} sets of {4}.', n, inc, unit, setsMin, bottom]
-      : ['Top of the range on all {0} sets. {1} {2} more, back to {3} sets of {4}.', n, inc, unit, setsMin, bottom])
+      : ['Top of the range on all {0} sets. {1} {2} more, back to {3} sets of {4}.', n, by, unit, setsMin, bottom])
   }
 
   if (steady) {
