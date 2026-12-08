@@ -1,4 +1,6 @@
 import React, { act } from 'react'
+import { readFileSync } from 'node:fs'
+import { resolve } from 'node:path'
 import { createRoot } from 'react-dom/client'
 import { parseHTML } from 'linkedom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -2482,14 +2484,22 @@ describe('workout compact view', () => {
       workouts: [{ d: '2026-08-27', entries: [{ id: 'plain-bench', target: { reps: 5, weight: 60 }, note: 'Go up 2.5 next time', notePin: true, sets: [{ w: 60, r: 5, done: true }] }] }],
     })
 
-    const notes = [...container.querySelectorAll('.exnote.dense')].map(el => el.textContent)
+    const noteEls = [...container.querySelectorAll('.exnote.dense')]
+    const notes = noteEls.map(el => el.textContent)
     expect(notes).toContain('Pause on chest')
     expect(notes).toContain('Bench pin 4')
-    expect(notes.some(x => x.includes('Go up 2.5 next time'))).toBe(true)
+    const pinnedEl = noteEls.find(el => el.textContent.includes('Go up 2.5 next time'))
+    expect(pinnedEl).toBeTruthy()
+    expect(pinnedEl.style.color).toBe('var(--gold-ink)')
     expect(notes).toContain('Elbow felt tight')
     expect(container.querySelector('.progline')).toBeNull()
     expect(container.textContent).not.toContain('Best:')
     expect(container.textContent).not.toContain('Last time')
+
+    const css = readFileSync(resolve(process.cwd(), 'src/index.css'), 'utf8')
+    const exnoteRule = css.match(/\.exnote\{([^}]*)\}/)?.[1] || ''
+    expect(exnoteRule).toMatch(/overflow-wrap:anywhere/)
+    expect(css).toMatch(/\.exnote>\.icn\{[^}]*display:inline-block/)
   })
 
   it('keeps those same elements in list mode (the strip is compact-only)', async () => {

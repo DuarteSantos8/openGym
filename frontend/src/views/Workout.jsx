@@ -976,7 +976,7 @@ function ExerciseBlock({ entryIdx, compact, listed, dense, editing, onToggle, on
     {cfg.note && <div className={noteClass}>{cfg.note}</div>}
     {standingNote && <div className={noteClass}><Icon name="info" style={{ fontSize: 'var(--fs-footnote)', marginInlineEnd: 5, verticalAlign: '-2px' }} />{standingNote}</div>}
     {gymNote && <div className={'exnote gym-pin' + (dense ? ' dense' : '')} title={t('Pinned at {0}', gymNote.gym.name || t('My gym'))}><Icon name="mapPin" style={{ fontSize: 'var(--fs-footnote)', marginInlineEnd: 5, verticalAlign: '-2px' }} />{gymNote.text}</div>}
-    {pinnedNote && <div className={noteClass} style={{ color: 'var(--yellow)' }}>
+    {pinnedNote && <div className={noteClass} style={{ color: 'var(--gold-ink)' }}>
       <Icon name="pin" style={{ fontSize: 'var(--fs-footnote)', marginInlineEnd: 5, verticalAlign: '-2px' }} />
       {t('From {0}:', fmtDate(pinnedNote.d, true))} {pinnedNote.note}
     </div>}
