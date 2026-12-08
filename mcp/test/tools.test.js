@@ -1688,3 +1688,33 @@ describe('get_workout notes and attached media (#1585)', () => {
     expect('attached_media' in w).toBe(false)
   })
 })
+
+/* ---------- heart rate and per-set timestamps (#1837) ---------- */
+
+describe('get_workout tick times and heart rate (#1837)', () => {
+  test('a set carries its tick time and reading; the session its window and hr', () => {
+    const w0 = S.workouts.find(w => (w.entries || []).some(e => (e.sets || []).length > 1))
+    const [s0, s1] = w0.entries[0].sets
+    s0.at = 1764885600000
+    s0.hr = { avg: 132.4, max: 151.6 }
+    delete s1.at; delete s1.hr
+    w0.start = 1764885000000
+    w0.end = 1764889200000
+    w0.hr = { avg: 118, max: 158, src: 'watch', n: 640 }
+    _seedStateForTests(S)
+    const w = call('get_workout', { workout_id: w0.id })
+    expect(w.entries[0].sets[0]).toMatchObject({ at: 1764885600000, hr: { avg: 132, max: 152 } })
+    expect('at' in w.entries[0].sets[1]).toBe(false)
+    expect('hr' in w.entries[0].sets[1]).toBe(false)
+    expect(w).toMatchObject({ started_at: 1764885000000, finished_at: 1764889200000, hr: { avg: 118, max: 158, src: 'watch', n: 640 } })
+  })
+  test('an implausible reading is dropped, as the app drops it', () => {
+    const w0 = S.workouts.find(w => (w.entries || []).some(e => (e.sets || []).length > 0))
+    w0.entries[0].sets[0].hr = { avg: 300, max: 310 }
+    w0.hr = { avg: 150, max: 120 }
+    _seedStateForTests(S)
+    const w = call('get_workout', { workout_id: w0.id })
+    expect('hr' in w.entries[0].sets[0]).toBe(false)
+    expect('hr' in w).toBe(false)
+  })
+})

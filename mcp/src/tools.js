@@ -25,6 +25,7 @@ import { programmesOf, programmeStatus, programmeRoutineIds } from '../../fronte
 import { readingsOf, dailyModeOf } from '../../frontend/src/lib/weigh-ins.js'
 import { setVideosOf, setVideoCount } from '../../frontend/src/lib/set-videos.js'
 import { workoutMediaOf } from '../../frontend/src/lib/media-refs.js'
+import { sanitizeHr } from '../../frontend/src/lib/heart-rate.js'
 import { MEASUREMENT_FIELDS, MEASUREMENT_KEYS, builtinUnit, normalizeMeasurementsState, sameMeasurementKind } from '../../frontend/src/lib/measurements.js'
 import { t } from './i18n.js'
 
@@ -87,7 +88,13 @@ export function entryView(e, S, speedUnit = speedUnitOf(S)) {
       // The set's own note (set menu → Note in the app), when it has one.
       ...(setNoteOf(s) ? { note: setNoteOf(s) } : {}),
       // The set's colour tag (set menu → Colour tag), the lifter's own code: "red", "blue", …
-      ...(setTagCell(s) ? { color_tag: setTagCell(s) } : {})
+      ...(setTagCell(s) ? { color_tag: setTagCell(s) } : {}),
+      // When the set was ticked, ms since epoch (#1837): the one timestamp the app keeps per set,
+      // which places it inside the session. Absent on sets logged before the app stored it.
+      ...(Number(s.at) > 0 ? { at: Number(s.at) } : {}),
+      // Its heart rate, { avg, max } bpm, from the watch or the phone's health hub, dropped when
+      // implausible the way the app's own label drops it (heart-rate.js sanitizeHr).
+      ...(sanitizeHr(s.hr) ? { hr: sanitizeHr(s.hr) } : {})
     })),
     // The note written on the exercise that day ("swapped for the plate-loaded row"), and
     // whether it is pinned: a pinned note shows again the next time the exercise comes up.
@@ -347,6 +354,14 @@ export const listWorkouts = {
 // Where a workout was done: the name of the gym (equipment profile) the app recorded (#808).
 const gymOf = w => (w && w.gym && typeof w.gym === 'object' && String(w.gym.name || '').trim()) || null
 
+// A finished workout's heart rate: { avg, max } as the app shows it, plus where it came from
+// ('watch', 'hc' Health Connect, 'ah' Apple Health) and how many samples it was worked out from.
+const sessionHr = v => {
+  const hr = sanitizeHr(v)
+  if (!hr) return null
+  return { ...hr, ...(typeof v.src === 'string' && v.src ? { src: v.src } : {}), ...(Number(v.n) > 0 ? { n: Math.round(Number(v.n)) } : {}) }
+}
+
 /** get_workout — full entry/set breakdown for one date. */
 export const getWorkout = {
   name: 'get_workout',
@@ -399,6 +414,11 @@ export const getWorkout = {
         sets_done: setsDone(w),
         sets_planned: setUnitsTotal(w.entries),
         duration: w.end && w.start ? friendlyDuration(w.end - w.start) : null,
+        // The session's window, ms since epoch: with each set's `at`, where in it the work sat.
+        ...(Number(w.start) > 0 ? { started_at: Number(w.start) } : {}),
+        ...(Number(w.end) > 0 ? { finished_at: Number(w.end) } : {}),
+        // The session's own heart rate, kept even when no single set got one.
+        ...(sessionHr(w.hr) ? { hr: sessionHr(w.hr) } : {}),
         prs: (w.prs || []).map(id => {
           const ex = exerciseOf(id, S)
           return ex.missing ? id : ex.n
