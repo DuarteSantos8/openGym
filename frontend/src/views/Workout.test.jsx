@@ -1125,6 +1125,13 @@ describe('progression guidance', () => {
       .toContain('Linear progression · Every rep last time. 2.5 kg more.')
   })
 
+  it('does not say the rule twice when its reason names it (QA 1.4.7)', async () => {
+    await mount([exercise('plain-bench', [false, false, false], {
+      plan: { policy: 'wendler', kind: 'hold', weight: 65, why: ['5/3/1 starts at week 1 on a training max of {0} {1}, from your plan.', 100, 'kg'] },
+    })])
+    expect(container.querySelector('.progline')?.textContent).toBe('5/3/1 starts at week 1 on a training max of 100 kg, from your plan.')
+  })
+
   it('is a keyboard-accessible button that opens settings for the pressed grouped entry', async () => {
     const plan = {
       policy: 'linear', kind: 'up', weight: 62.5,
