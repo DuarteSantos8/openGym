@@ -523,3 +523,21 @@ describe('distance work in a shared plan (night QA 146)', () => {
     expect(carry[1].reps).toBeUndefined()
   })
 })
+
+// #1742: the routine's own note travels with a shared plan (file and link) and lands on the copy.
+describe('the routine note in a shared plan', () => {
+  it('goes out, comes back cleaned, and lands on the added routine', () => {
+    const source = { routines: [{ id: 'r1', name: 'Push', note: 'Strict rests.\nDrop the last set if short.', ex: [{ id: '0025', sets: 3, reps: 5 }] }], week: {}, customEx: [] }
+    const bundle = buildPlanBundle(source, 'Plan')
+    expect(bundle.routines[0].note).toBe('Strict rests.\nDrop the last set if short.')
+    const s = { routines: [], customEx: [], week: {} }
+    mergePlan(s, parsePlan(JSON.stringify(bundle)), { schedule: false })
+    expect(s.routines[0].note).toBe('Strict rests.\nDrop the last set if short.')
+  })
+  it('a routine without one, or a hand-edited one that is not text, carries none', () => {
+    expect('note' in buildPlanBundle(stateWith({}), 'Plan').routines[0]).toBe(false)
+    const s = { routines: [], customEx: [], week: {} }
+    mergePlan(s, parsePlan(JSON.stringify({ opengym_plan: 1, name: 'x', week: {}, customEx: [], routines: [{ id: 'r', name: 'R', note: { evil: 1 }, ex: [{ id: '0025', sets: 3, reps: 5 }] }] })), { schedule: false })
+    expect('note' in s.routines[0]).toBe(false)
+  })
+})

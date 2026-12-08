@@ -6078,4 +6078,15 @@ export default {
   "Keep any of it for next time? This workout stays as you logged it.": "Pasilikti ką nors kitam kartui? Ši treniruotė lieka tokia, kokią įrašei.",
   "Keep {0} change": "Palikti {0} pakeitimą",
   "Keep {0} changes": { one: "Palikti {0} pakeitimą", few: "Palikti {0} pakeitimus", many: "Palikti {0} pakeitimo", other: "Palikti {0} pakeitimų" },
+  // --- Stats: key lifts (Discord #dev-talk 2026-12-02) ---
+  "Key lifts": "Pagrindiniai pratimai",
+  "Heaviest first": "Sunkiausias pirmas",
+  "Pick up to {0} lifts you care about. The card opens on them, and they come first.": "Pasirink iki {0} tau svarbių pratimų. Kortelė atsidarys nuo jų, ir jie bus pirmi.",
+  // --- Customize Stats: the order of the parts (#1833) ---
+  "Sections": "Skiltys",
+  // --- Weigh-ins: where each one came from (#1647) ---
+  "Manual": "Rankiniu būdu",
+  // --- Routine editor: a note for the whole routine (#1742) ---
+  "Routine note": "Programos pastaba",
+  "How to run this routine. Shown at the top of the workout.": "Kaip atlikti šią programą. Rodoma treniruotės viršuje.",
 }

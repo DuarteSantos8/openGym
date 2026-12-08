@@ -10,7 +10,7 @@ import {
   fmt, setLabel, exLine, muscleName, policyName, friendlyDuration, ratio, muscleOrder
 } from './labels.js'
 import {
-  modeOf, workoutVolume, setsDone, setUnitsTotal, effectiveRoutine, effectiveRoutineIds, lastEntryFor, workoutAt
+  modeOf, workoutVolume, setsDone, setUnitsTotal, effectiveRoutine, effectiveRoutineIds, lastEntryFor, workoutAt, isBw, isPerSide
 } from '../../frontend/src/lib/history.js'
 import { queueView, queueNext, pinState } from '../../frontend/src/lib/queue.js'
 import { exOr, registerCustom, allExercises, searchScore, CATEGORIES } from '../../frontend/src/lib/exercises.js'
@@ -24,6 +24,10 @@ import { buildSessionEntries, startsFromLast } from '../../frontend/src/lib/sess
 import { programmesOf, programmeStatus, programmeRoutineIds } from '../../frontend/src/lib/programmes.js'
 import { readingsOf, dailyModeOf } from '../../frontend/src/lib/weigh-ins.js'
 import { setVideosOf, setVideoCount } from '../../frontend/src/lib/set-videos.js'
+import { workoutMediaOf } from '../../frontend/src/lib/media-refs.js'
+import { sanitizeHr } from '../../frontend/src/lib/heart-rate.js'
+import { folderOf, foldersOf } from '../../frontend/src/lib/routine-folders.js'
+import { warmupModeOf, warmupAutoOf, ownRowsOf, ownRowsLine } from '../../frontend/src/lib/warmup-ramp.js'
 import { MEASUREMENT_FIELDS, MEASUREMENT_KEYS, builtinUnit, normalizeMeasurementsState, sameMeasurementKind } from '../../frontend/src/lib/measurements.js'
 import { t } from './i18n.js'
 
@@ -86,13 +90,23 @@ export function entryView(e, S, speedUnit = speedUnitOf(S)) {
       // The set's own note (set menu → Note in the app), when it has one.
       ...(setNoteOf(s) ? { note: setNoteOf(s) } : {}),
       // The set's colour tag (set menu → Colour tag), the lifter's own code: "red", "blue", …
-      ...(setTagCell(s) ? { color_tag: setTagCell(s) } : {})
+      ...(setTagCell(s) ? { color_tag: setTagCell(s) } : {}),
+      // When the set was ticked, ms since epoch (#1837): the one timestamp the app keeps per set,
+      // which places it inside the session. Absent on sets logged before the app stored it.
+      ...(Number(s.at) > 0 ? { at: Number(s.at) } : {}),
+      // Its heart rate, { avg, max } bpm, from the watch or the phone's health hub, dropped when
+      // implausible the way the app's own label drops it (heart-rate.js sanitizeHr).
+      ...(sanitizeHr(s.hr) ? { hr: sanitizeHr(s.hr) } : {})
     })),
+    // The note written on the exercise that day ("swapped for the plate-loaded row"), and
+    // whether it is pinned: a pinned note shows again the next time the exercise comes up.
+    ...(noteOf(e.note) ? { note: noteOf(e.note), ...(e.notePin ? { note_pinned: true } : {}) } : {}),
     // How many of its sets have a form video (frontend lib/set-videos.js) — the count only. The
     // videos themselves, their files and their refs never reach a client of this server.
     ...(formVideos(e) ? { form_videos: formVideos(e) } : {})
   }
 }
+const noteOf = v => (typeof v === 'string' ? v.trim() : '')
 const formVideos = e => (Array.isArray(e?.sets) ? e.sets.reduce((n, s) => n + setVideosOf(s).length, 0) : 0)
 
 // Best estimate per exercise, mirroring the UI's PR table: every eligible set across history, biggest wins.
@@ -122,6 +136,34 @@ function prTable(S, formula) {
   return [...byId.values()].sort((a, b) => b.est - a.est)
 }
 
+// Each routine's folder as Plan shows it (#1740): folders match without case and take the spelling
+// of the first routine in them, so "abf" reads as "ABF" beside it. → r => the name, or null.
+const shownFolders = S => {
+  const names = new Map(foldersOf(S.routines).map(f => [f.toLowerCase(), f]))
+  return r => names.get(folderOf(r).toLowerCase()) ?? null
+}
+
+// A slot's warm-ups (#1631) in the shape create_routine and update_routine take them: 'own' rows
+// are percents of the work weight, `about` that percent of the planned weight in the profile's unit.
+// 'count' is the older ramp-set number, 'setting' a slot that follows Settings → Warm-ups.
+function warmupsOf(S, cfg, mode) {
+  if (mode !== 'reps') return undefined
+  const own = warmupModeOf(cfg)
+  if (own === 'own') {
+    const rows = ownRowsOf(cfg)
+    if (!rows.length) return { mode: 'none' }
+    const work = Number(cfg.weight) || 0
+    return {
+      mode: 'own',
+      sets: rows.map(r => (r.wb ? { bar: true, reps: r.r } : { percent: r.wp, reps: r.r, ...(work > 0 && r.wp > 0 ? { about: Math.round(work * r.wp / 50) / 2 } : {}) })),
+      summary: ownRowsLine(rows),
+    }
+  }
+  if (own === 'auto' || own === 'none') return { mode: own }
+  if ((Math.round(cfg.warmupSets) || 0) > 0) return { mode: 'count', count: Math.round(cfg.warmupSets) }
+  return { mode: 'setting', setting: warmupAutoOf(S) }
+}
+
 /* ---------- the 8 tools ---------- */
 
 /** list_routines — names + counts of each routine in the user's plan. */
@@ -132,13 +174,17 @@ export const listRoutines = {
   handler: () => {
     const S = getState()
     if (!S) return noState()
+    const folder = shownFolders(S)
     return {
       unit: S.unit || 'kg',
       // The profile's revision: what update_routine and delete_routine take as expected_revision.
       revision: typeof S._rev === 'number' ? S._rev : null,
+      // The folders in use, in the order Plan lists them.
+      folders: foldersOf(S.routines),
       routines: (S.routines || []).map(r => ({
         id: r.id,
         name: r.name,
+        folder: folder(r),
         emoji: r.emoji || null,
         exercise_count: (r.ex || []).length,
         superset_groups: [...new Set((r.ex || []).map(e => e.sg).filter(Boolean))].length || 0,
@@ -162,6 +208,7 @@ export const getRoutine = {
     return withCustomsIndexed(S, () => ({
       id: r.id,
       name: r.name,
+      folder: shownFolders(S)(r),
       emoji: r.emoji || null,
       policy: policyFor(null, r, 'reps', profileRule(S)),
       policy_name: policyName(policyFor(null, r, 'reps', profileRule(S))),
@@ -198,11 +245,17 @@ export const getRoutine = {
           speed_unit: mode === 'cardio' ? 'kmh' : undefined,
           incline: mode === 'cardio' && cfg.incline != null ? cfg.incline : undefined,
           weight: cfg.weight != null ? cfg.weight : undefined,
+          // Per side (#1614): `reps` (and reps_min) are the total of both sides, as the app logs
+          // them; a hold is done once per side. Bodyweight: `weight` is the load added.
+          side: (mode === 'reps' || mode === 'time') && isPerSide(cfg) ? true : undefined,
+          reps_per_side: mode === 'reps' && isPerSide(cfg) ? (cfg.reps || 0) / 2 : undefined,
+          bodyweight: mode === 'reps' || mode === 'time' ? isBw(cfg) : undefined,
           increment: cfg.inc != null ? cfg.inc : undefined,
           deload_factor: cfg.deloadFactor != null ? cfg.deloadFactor : undefined,
           // The exercise's own rest (issue #10). Absent means it inherits the global rest
           // timer; a superset rests once, taking the longest its members ask for.
           rest_sec: cfg.restSec > 0 ? cfg.restSec : undefined,
+          warmups: warmupsOf(S, cfg, mode),
           policy: policyFor(cfg, r, mode, profileRule(S)),
           policy_override: cfg.prog || null,
           superset_group: cfg.sg || null,
@@ -342,6 +395,14 @@ export const listWorkouts = {
 // Where a workout was done: the name of the gym (equipment profile) the app recorded (#808).
 const gymOf = w => (w && w.gym && typeof w.gym === 'object' && String(w.gym.name || '').trim()) || null
 
+// A finished workout's heart rate: { avg, max } as the app shows it, plus where it came from
+// ('watch', 'hc' Health Connect, 'ah' Apple Health) and how many samples it was worked out from.
+const sessionHr = v => {
+  const hr = sanitizeHr(v)
+  if (!hr) return null
+  return { ...hr, ...(typeof v.src === 'string' && v.src ? { src: v.src } : {}), ...(Number(v.n) > 0 ? { n: Math.round(Number(v.n)) } : {}) }
+}
+
 /** get_workout — full entry/set breakdown for one date. */
 export const getWorkout = {
   name: 'get_workout',
@@ -394,13 +455,23 @@ export const getWorkout = {
         sets_done: setsDone(w),
         sets_planned: setUnitsTotal(w.entries),
         duration: w.end && w.start ? friendlyDuration(w.end - w.start) : null,
+        // The session's window, ms since epoch: with each set's `at`, where in it the work sat.
+        ...(Number(w.start) > 0 ? { started_at: Number(w.start) } : {}),
+        ...(Number(w.end) > 0 ? { finished_at: Number(w.end) } : {}),
+        // The session's own heart rate, kept even when no single set got one.
+        ...(sessionHr(w.hr) ? { hr: sessionHr(w.hr) } : {}),
         prs: (w.prs || []).map(id => {
           const ex = exerciseOf(id, S)
           return ex.missing ? id : ex.n
         }),
+        // The note on the whole session, when it has one.
+        ...(noteOf(w.note) ? { note: noteOf(w.note) } : {}),
         entries: (w.entries || []).map(e => entryView(e, S)),
         // The number of sets filmed that day (form videos), nothing about the videos themselves.
-        ...(setVideoCount(w) ? { form_videos: setVideoCount(w) } : {})
+        ...(setVideoCount(w) ? { form_videos: setVideoCount(w) } : {}),
+        // How many photos and videos are attached to the workout (#1585), counted as the app
+        // shows them (workoutMediaOf). A count only: no hash, no kind, nothing to fetch them by.
+        ...(workoutMediaOf(w).length ? { attached_media: workoutMediaOf(w).length } : {})
       }
     })
   }

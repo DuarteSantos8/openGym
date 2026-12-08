@@ -5989,4 +5989,15 @@ export default {
   "Keep any of it for next time? This workout stays as you logged it.": "Pidetäänkö jotain tästä ensi kertaa varten? Tämä treeni jää sellaiseksi kuin kirjasit sen.",
   "Keep {0} change": "Pidä {0} muutos",
   "Keep {0} changes": "Pidä {0} muutosta",
+  // --- Stats: key lifts (Discord #dev-talk 2026-12-02) ---
+  "Key lifts": "Avainliikkeet",
+  "Heaviest first": "Raskain ensin",
+  "Pick up to {0} lifts you care about. The card opens on them, and they come first.": "Valitse enintään {0} liikettä, joista välität. Kortti avautuu niihin, ja ne tulevat ensin.",
+  // --- Customize Stats: the order of the parts (#1833) ---
+  "Sections": "Osiot",
+  // --- Weigh-ins: where each one came from (#1647) ---
+  "Manual": "Käsin",
+  // --- Routine editor: a note for the whole routine (#1742) ---
+  "Routine note": "Ohjelman muistiinpano",
+  "How to run this routine. Shown at the top of the workout.": "Miten tämä ohjelma tehdään. Näkyy treenin yläosassa.",
 }

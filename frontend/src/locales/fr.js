@@ -6082,4 +6082,15 @@ export default {
   "Keep any of it for next time? This workout stays as you logged it.": "Tu gardes quelque chose pour la prochaine fois ? Cette séance reste telle que tu l’as enregistrée.",
   "Keep {0} change": "Garder {0} changement",
   "Keep {0} changes": "Garder {0} changements",
+  // --- Stats: key lifts (Discord #dev-talk 2026-12-02) ---
+  "Key lifts": "Exercices clés",
+  "Heaviest first": "Le plus lourd d’abord",
+  "Pick up to {0} lifts you care about. The card opens on them, and they come first.": "Choisis jusqu’à {0} exercices qui comptent pour toi. La carte s’ouvre sur eux, et ils passent en premier.",
+  // --- Customize Stats: the order of the parts (#1833) ---
+  "Sections": "Sections",
+  // --- Weigh-ins: where each one came from (#1647) ---
+  "Manual": "Manuel",
+  // --- Routine editor: a note for the whole routine (#1742) ---
+  "Routine note": "Note de la routine",
+  "How to run this routine. Shown at the top of the workout.": "Comment se déroule cette routine. Affiché en haut de la séance.",
 }

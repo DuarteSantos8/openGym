@@ -6048,4 +6048,15 @@ export default {
   "Keep any of it for next time? This workout stays as you logged it.": "چیزی از این‌ها را برای دفعهٔ بعد نگه می‌داری؟ این تمرین همان‌طور که ثبتش کردی می‌ماند.",
   "Keep {0} change": "{0} تغییر را نگه دار",
   "Keep {0} changes": "{0} تغییر را نگه دار",
+  // --- Stats: key lifts (Discord #dev-talk 2026-12-02) ---
+  "Key lifts": "حرکت‌های کلیدی",
+  "Heaviest first": "اول سنگین‌ترین",
+  "Pick up to {0} lifts you care about. The card opens on them, and they come first.": "تا {0} حرکتی را که برایت مهم است انتخاب کن. کارت با آن‌ها باز می‌شود و اول می‌آیند.",
+  // --- Customize Stats: the order of the parts (#1833) ---
+  "Sections": "بخش‌ها",
+  // --- Weigh-ins: where each one came from (#1647) ---
+  "Manual": "دستی",
+  // --- Routine editor: a note for the whole routine (#1742) ---
+  "Routine note": "یادداشت روتین",
+  "How to run this routine. Shown at the top of the workout.": "این روتین چطور اجرا شود. بالای تمرین نشان داده می‌شود.",
 }

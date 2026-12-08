@@ -4483,6 +4483,17 @@ export const PT_BR_OVERRIDES = {
   "Keep any of it for next time? This workout stays as you logged it.": "Quer manter alguma coisa para a próxima? Este treino fica do jeito que você salvou.",
   "Keep {0} change": "Manter {0} mudança",
   "Keep {0} changes": "Manter {0} mudanças",
+  // --- Stats: key lifts (Discord #dev-talk 2026-12-02) ---
+  "Key lifts": "Exercícios-chave",
+  "Heaviest first": "Mais pesado primeiro",
+  "Pick up to {0} lifts you care about. The card opens on them, and they come first.": "Escolha até {0} exercícios que importam para você. O cartão abre neles e eles aparecem primeiro.",
+  // --- Customize Stats: the order of the parts (#1833) ---
+  "Sections": "Seções",
+  // --- Weigh-ins: where each one came from (#1647) ---
+  "Manual": "Manual",
+  // --- Routine editor: a note for the whole routine (#1742) ---
+  "Routine note": "Nota da rotina",
+  "How to run this routine. Shown at the top of the workout.": "Como fazer esta rotina. Aparece no topo do treino.",
 }
 
 export default { ...pt, ...PT_BR_OVERRIDES }

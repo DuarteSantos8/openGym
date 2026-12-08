@@ -421,3 +421,60 @@ describe('cardio (#942): minutes at a speed, as a cardio set finished on the pho
     expect(a).not.toBe(b)
   })
 })
+
+describe('the user\'s own exercises (#1595, #1596)', () => {
+  it('newCustomExercise: one id per name, the body part given or read off the name', async () => {
+    const { newCustomExercise } = await import('./log-workout.ts')
+    const a = newCustomExercise('  Tindeq half crimp pull ', 'lower arms').custom
+    expect(a).toMatchObject({ n: 'Tindeq half crimp pull', bp: 'lower arms', custom: true, eq: 'custom' })
+    expect(newCustomExercise('tindeq  HALF crimp pull', 'back').custom.id).toBe(a.id)
+    expect(newCustomExercise('Frobnicator').problem).toMatch(/needed for a new exercise/)
+    expect(newCustomExercise('x'.repeat(100), 'back').custom.n).toHaveLength(80)
+  })
+  it('a long name finds the exercise it made again instead of making it twice', () => {
+    const long = 'Tindeq 20 mm half crimp max pull on the left hand then the right hand, ten seconds each'
+    const S = profile()
+    const first = build(S, { date: TODAY, exercises: [{ exercise: long, createCustom: true, bodyPart: 'lower arms', sets: [{ reps: 1 }] }] })
+    appendLoggedWorkout(S, first, { now: NOW })
+    expect(resolveExercise(S, long)).toMatchObject({ id: first.customEx[0].id, custom: true })
+  })
+  it('create_custom never makes an exercise of a name the library spells twice', () => {
+    const r = build(profile(), { date: TODAY, exercises: [{ exercise: 'ez barbell spider curl', createCustom: true, sets: [{ reps: 8 }] }] })
+    expect(r.problems[0].field).toBe('exercises[0].exercise')
+    expect(r.problems[0].candidates.length).toBeGreaterThan(1)
+  })
+  it('createCustomExercise: made with its details, nothing else touched', async () => {
+    const { createCustomExercise } = await import('./log-workout.ts')
+    const S = profile()
+    const r = createCustomExercise(S, { name: 'Tindeq half crimp pull', body_part: 'lower arms', equipment: 'body weight', description: 'Pull for 10 s.', primary_muscles: ['forearm'], secondary_muscles: ['forearm', 'biceps'] })
+    expect(r.problems).toBeUndefined()
+    expect(r.exercise).toMatchObject({ n: 'Tindeq half crimp pull', bp: 'lower arms', eq: 'body weight', desc: 'Pull for 10 s.', tg: 'forearm', primaries: ['forearm'], secondaries: ['biceps'], mv: 2 })
+    expect(S.customEx).toHaveLength(1)
+    expect(S.workouts).toHaveLength(0)
+    // The same name again, in another case: refused with the id.
+    const again = createCustomExercise(S, { name: 'TINDEQ half crimp pull' })
+    expect(again.problems[0].candidates[0].id).toBe(r.exercise.id)
+  })
+  it('refuses what the library has, what means several, junk details, and a name over 80', async () => {
+    const { createCustomExercise } = await import('./log-workout.ts')
+    const { EXIDX } = await import('./exercises.js')
+    const S = profile()
+    const before = JSON.stringify(S)
+    const fields = input => createCustomExercise(S, input).problems?.map(p => p.field)
+    expect(fields({ name: EXIDX['0043'].n })).toEqual(['name'])
+    expect(fields({ name: 'ez barbell spider curl' })).toEqual(['name'])
+    expect(fields({ name: 'Frobnicator' })).toEqual(['body_part'])
+    expect(fields({ name: 'Frobnicator', body_part: 'back', equipment: 'spaceship' })).toEqual(['equipment'])
+    expect(fields({ name: 'Frobnicator', body_part: 'back', primary_muscles: ['wings'] })).toEqual(['muscles'])
+    expect(fields({ name: 'x'.repeat(81), body_part: 'back' })).toEqual(['name'])
+    expect(fields({ name: '   ' })).toEqual(['name'])
+    expect(JSON.stringify(S)).toBe(before)
+  })
+  it('a name whose exercise was renamed since still holds its id', async () => {
+    const { createCustomExercise, newCustomExercise } = await import('./log-workout.ts')
+    const { custom } = newCustomExercise('Frobnicator', 'back')
+    const S = profile({ customEx: [{ ...custom, n: 'Frob row' }] })
+    const r = createCustomExercise(S, { name: 'Frobnicator', body_part: 'back' })
+    expect(r.problems[0].candidates[0]).toEqual({ id: custom.id, name: 'Frob row' })
+  })
+})

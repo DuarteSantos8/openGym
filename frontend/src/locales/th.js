@@ -6093,4 +6093,15 @@ export default {
   "Keep any of it for next time? This workout stays as you logged it.": "เก็บบางอย่างไว้ใช้ครั้งหน้าไหม? การฝึกนี้ยังคงเป็นแบบที่คุณบันทึกไว้",
   "Keep {0} change": "เก็บ {0} การเปลี่ยนแปลง",
   "Keep {0} changes": "เก็บ {0} การเปลี่ยนแปลง",
+  // --- Stats: key lifts (Discord #dev-talk 2026-12-02) ---
+  "Key lifts": "ท่าหลัก",
+  "Heaviest first": "หนักสุดก่อน",
+  "Pick up to {0} lifts you care about. The card opens on them, and they come first.": "เลือกท่าที่คุณสนใจได้สูงสุด {0} ท่า การ์ดจะเปิดที่ท่าเหล่านี้ และจะแสดงก่อน",
+  // --- Customize Stats: the order of the parts (#1833) ---
+  "Sections": "ส่วน",
+  // --- Weigh-ins: where each one came from (#1647) ---
+  "Manual": "กรอกเอง",
+  // --- Routine editor: a note for the whole routine (#1742) ---
+  "Routine note": "โน้ตของรูทีน",
+  "How to run this routine. Shown at the top of the workout.": "วิธีเล่นรูทีนนี้ จะแสดงไว้บนสุดของการออกกำลังกาย",
 }

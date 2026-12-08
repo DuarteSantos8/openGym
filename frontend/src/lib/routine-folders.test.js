@@ -29,3 +29,12 @@ describe('routine folders', () => {
     expect(folderOpen('push')).toBe(false)
   })
 })
+
+describe('tidyFolder', () => {
+  it('tidies like cleanFolder without the cut', async () => {
+    const { tidyFolder, cleanFolder, FOLDER_MAX } = await import('./routine-folders.js')
+    expect(tidyFolder('  a \n  b ')).toBe('a b')
+    expect(tidyFolder('x'.repeat(50))).toHaveLength(50)
+    expect(cleanFolder('x'.repeat(50))).toHaveLength(FOLDER_MAX)
+  })
+})

@@ -6048,4 +6048,15 @@ export default {
   "Keep any of it for next time? This workout stays as you logged it.": "Chceš si z toho něco nechat na příště? Tenhle trénink zůstane, jak jsi ho zapsal.",
   "Keep {0} change": "Ponechat {0} změnu",
   "Keep {0} changes": { one: "Ponechat {0} změnu", few: "Ponechat {0} změny", many: "Ponechat {0} změny", other: "Ponechat {0} změn" },
+  // --- Stats: key lifts (Discord #dev-talk 2026-12-02) ---
+  "Key lifts": "Klíčové cviky",
+  "Heaviest first": "Nejtěžší první",
+  "Pick up to {0} lifts you care about. The card opens on them, and they come first.": "Vyber až {0} cviků, na kterých ti záleží. Karta se otevře na nich a budou první.",
+  // --- Customize Stats: the order of the parts (#1833) ---
+  "Sections": "Sekce",
+  // --- Weigh-ins: where each one came from (#1647) ---
+  "Manual": "Ručně",
+  // --- Routine editor: a note for the whole routine (#1742) ---
+  "Routine note": "Poznámka k sestavě",
+  "How to run this routine. Shown at the top of the workout.": "Jak tuhle sestavu cvičit. Ukáže se nahoře v tréninku.",
 }

@@ -6022,4 +6022,15 @@ export default {
   "Keep any of it for next time? This workout stays as you logged it.": "Vil du beholde noget af det til næste gang? Denne træning forbliver, som du loggede den.",
   "Keep {0} change": "Behold {0} ændring",
   "Keep {0} changes": "Behold {0} ændringer",
+  // --- Stats: key lifts (Discord #dev-talk 2026-12-02) ---
+  "Key lifts": "Nøgleløft",
+  "Heaviest first": "Tungeste først",
+  "Pick up to {0} lifts you care about. The card opens on them, and they come first.": "Vælg op til {0} løft, du går op i. Kortet åbner på dem, og de kommer først.",
+  // --- Customize Stats: the order of the parts (#1833) ---
+  "Sections": "Sektioner",
+  // --- Weigh-ins: where each one came from (#1647) ---
+  "Manual": "Manuelt",
+  // --- Routine editor: a note for the whole routine (#1742) ---
+  "Routine note": "Rutinens note",
+  "How to run this routine. Shown at the top of the workout.": "Sådan kører du rutinen. Vises øverst i træningen.",
 }

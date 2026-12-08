@@ -6085,4 +6085,15 @@ export default {
   "Keep any of it for next time? This workout stays as you logged it.": "Megtartasz belőle valamit a következő alkalomra? Ez az edzés úgy marad, ahogy rögzítetted.",
   "Keep {0} change": "{0} módosítás megtartása",
   "Keep {0} changes": "{0} módosítás megtartása",
+  // --- Stats: key lifts (Discord #dev-talk 2026-12-02) ---
+  "Key lifts": "Kulcsgyakorlatok",
+  "Heaviest first": "A legnehezebb elöl",
+  "Pick up to {0} lifts you care about. The card opens on them, and they come first.": "Válassz legfeljebb {0} gyakorlatot, ami fontos neked. A kártya ezekkel nyílik, és ezek jönnek elöl.",
+  // --- Customize Stats: the order of the parts (#1833) ---
+  "Sections": "Szakaszok",
+  // --- Weigh-ins: where each one came from (#1647) ---
+  "Manual": "Kézi",
+  // --- Routine editor: a note for the whole routine (#1742) ---
+  "Routine note": "Rutin megjegyzése",
+  "How to run this routine. Shown at the top of the workout.": "Hogyan menjen ez a rutin. Az edzés tetején látszik.",
 }

@@ -6048,4 +6048,15 @@ export default {
   "Keep any of it for next time? This workout stays as you logged it.": "Giữ lại gì đó cho lần sau không? Buổi tập này vẫn giữ nguyên như bạn đã ghi.",
   "Keep {0} change": "Giữ {0} thay đổi",
   "Keep {0} changes": "Giữ {0} thay đổi",
+  // --- Stats: key lifts (Discord #dev-talk 2026-12-02) ---
+  "Key lifts": "Bài tập chính",
+  "Heaviest first": "Nặng nhất trước",
+  "Pick up to {0} lifts you care about. The card opens on them, and they come first.": "Chọn tối đa {0} bài tập bạn quan tâm. Thẻ sẽ mở ở các bài này và chúng luôn đứng đầu.",
+  // --- Customize Stats: the order of the parts (#1833) ---
+  "Sections": "Các phần",
+  // --- Weigh-ins: where each one came from (#1647) ---
+  "Manual": "Thủ công",
+  // --- Routine editor: a note for the whole routine (#1742) ---
+  "Routine note": "Ghi chú lịch tập",
+  "How to run this routine. Shown at the top of the workout.": "Cách tập lịch này. Hiện ở đầu buổi tập.",
 };

@@ -6082,4 +6082,15 @@ export default {
   "Keep any of it for next time? This workout stays as you logged it.": "Bir kısmını bir dahaki sefere saklayalım mı? Bu antrenman kaydettiğin gibi kalır.",
   "Keep {0} change": "{0} değişikliği sakla",
   "Keep {0} changes": "{0} değişikliği sakla",
+  // --- Stats: key lifts (Discord #dev-talk 2026-12-02) ---
+  "Key lifts": "Ana hareketler",
+  "Heaviest first": "Önce en ağır",
+  "Pick up to {0} lifts you care about. The card opens on them, and they come first.": "Önemsediğin en fazla {0} hareketi seç. Kart onlarla açılır ve önce onlar gelir.",
+  // --- Customize Stats: the order of the parts (#1833) ---
+  "Sections": "Bölümler",
+  // --- Weigh-ins: where each one came from (#1647) ---
+  "Manual": "Elle",
+  // --- Routine editor: a note for the whole routine (#1742) ---
+  "Routine note": "Rutin notu",
+  "How to run this routine. Shown at the top of the workout.": "Bu rutin nasıl yapılır. Antrenmanın en üstünde görünür.",
 }

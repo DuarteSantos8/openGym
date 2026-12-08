@@ -246,3 +246,160 @@ describe('bands on a slot (#1371)', () => {
     expect(r.routine.ex[2].bands).toEqual([])
   })
 })
+
+describe('per side, bodyweight and the weight step (#1614)', () => {
+  test('per side keeps reps the total, rounded up to even, and a range moves with it', () => {
+    const S = base()
+    const r = createRoutine(S, { name: 'Legs', policy: 'double', exercises: [{ exercise: 'squat', side: true, reps: 15 }, { exercise: 'squat', side: true, reps_min: 16, reps: 24 }] })
+    expect(r.problems).toBeUndefined()
+    expect(r.routine.ex[0]).toMatchObject({ side: true, reps: 16 })
+    expect(r.routine.ex[1]).toMatchObject({ side: true, reps: 24, repsMin: 16 })
+    // Off takes the key away (an app without it reads the slot the same way).
+    const u = updateRoutine(S, r.routine.id, { exercises: [{ exercise: 'squat', side: false }, { exercise: 'squat' }] })
+    expect('side' in u.routine.ex[0]).toBe(false)
+    expect(u.routine.ex[1].side).toBe(true)
+  })
+  test('a hold per side keeps its seconds', () => {
+    const r = createRoutine(base(), { name: 'Core', exercises: [{ exercise: 'plank', seconds: 45, side: true }] })
+    expect(r.routine.ex[0]).toMatchObject({ mode: 'time', sec: 45, side: true })
+  })
+  test('bodyweight: stored only where it differs from the library, weight then the load added', () => {
+    let r = createRoutine(base(), { name: 'A', exercises: [{ exercise: 'squat', weight: 60, bodyweight: true }, { exercise: 'plank', bodyweight: true }] })
+    expect(r.routine.ex[0]).toMatchObject({ bodyweight: true, weight: 60 })
+    expect('bodyweight' in r.routine.ex[1]).toBe(false)
+    const S = base()
+    r = updateRoutine(S, 'r1', { exercises: [{ exercise: '0025', bodyweight: true }, { exercise: '0025' }] })
+    expect(r.routine.ex[0]).toMatchObject({ bodyweight: true, weight: 0 })
+    r = createRoutine(base(), { name: 'B', exercises: [{ exercise: 'plank', bodyweight: false }] })
+    expect(r.routine.ex[0].bodyweight).toBe(false)
+  })
+  test('increment: the slot\'s step in the profile\'s unit, seconds on a hold', () => {
+    let r = createRoutine(base(), { name: 'A', exercises: [{ exercise: 'squat', increment: 2.5 }, { exercise: 'plank', increment: 10 }] })
+    expect(r.routine.ex[0].inc).toBe(2.5)
+    expect(r.routine.ex[1].inc).toBe(10)
+    r = createRoutine(base(), { name: 'A', unit: 'lb', exercises: [{ exercise: 'squat', increment: 5 }] })
+    expect(r.routine.ex[0].inc).toBe(2.27)
+    r = createRoutine(base(), { name: 'A', exercises: [{ exercise: 'squat', increment: 0 }, { exercise: 'plank', increment: 2.5 }, { exercise: 'treadmill', increment: 1 }] })
+    expect(r.problems.map(p => p.field)).toEqual(['exercises[0].increment', 'exercises[1].increment', 'exercises[2].increment'])
+  })
+  test('not on cardio', () => {
+    const r = createRoutine(base(), { name: 'A', exercises: [{ exercise: 'treadmill', side: true, bodyweight: true }] })
+    expect(r.problems.map(p => p.field)).toEqual(['exercises[0].side', 'exercises[0].bodyweight'])
+  })
+})
+
+describe('routine folders (#1740)', () => {
+  const foldered = () => ({ ...base(), routines: [...base().routines, { id: 'r2', name: 'Pull', folder: 'ABF Block', ex: [] }] })
+  test('create files it, joining a folder in use in its spelling', () => {
+    const S = foldered()
+    let r = createRoutine(S, { name: 'Legs', folder: '  abf   block ', exercises: [{ exercise: 'squat' }] })
+    expect(r.routine.folder).toBe('ABF Block')
+    r = createRoutine(S, { name: 'Arms', folder: 'Summer', exercises: [{ exercise: 'squat' }] })
+    expect(r.routine.folder).toBe('Summer')
+    r = createRoutine(S, { name: 'Core', exercises: [{ exercise: 'plank' }] })
+    expect('folder' in r.routine).toBe(false)
+    r = createRoutine(S, { name: 'Core 2', folder: '', exercises: [{ exercise: 'plank' }] })
+    expect('folder' in r.routine).toBe(false)
+  })
+  test('a name longer than Plan takes is said, not cut', () => {
+    const S = foldered()
+    const before = JSON.stringify(S)
+    const r = createRoutine(S, { name: 'Legs', folder: 'x'.repeat(41), exercises: [{ exercise: 'squat' }] })
+    expect(r.problems.map(p => p.field)).toEqual(['folder'])
+    expect(JSON.stringify(S)).toBe(before)
+  })
+  test('update moves it, and out of a folder is folder "" (a removed key would come back from the server)', () => {
+    const S = foldered()
+    let r = updateRoutine(S, 'r1', { folder: 'abf block' })
+    expect(r.routine.folder).toBe('ABF Block')
+    r = updateRoutine(S, 'r2', { folder: '' })
+    expect(r.routine.folder).toBe('')
+    expect('folder' in r.routine).toBe(true)
+    // A routine never in a folder stays without the key.
+    const T = base()
+    r = updateRoutine(T, 'r1', { folder: '' })
+    expect('folder' in r.routine).toBe(false)
+  })
+  test('its own folder can be spelled anew', () => {
+    const S = foldered()
+    expect(updateRoutine(S, 'r2', { folder: 'abf block' }).routine.folder).toBe('abf block')
+  })
+})
+
+describe('create_custom on a routine\'s exercise (#1595)', () => {
+  test('made once per name, only when the whole call holds', () => {
+    const S = base()
+    const r = createRoutine(S, { name: 'Climb', exercises: [
+      { exercise: 'Tindeq half crimp pull', create_custom: true, body_part: 'lower arms', seconds: 10 },
+      { exercise: 'tindeq half crimp pull', create_custom: true, seconds: 7 },
+      { exercise: 'squat', create_custom: true },
+    ] })
+    expect(r.problems).toBeUndefined()
+    expect(r.created).toHaveLength(1)
+    expect(S.customEx.map(c => c.n)).toEqual(['Tindeq half crimp pull'])
+    expect(r.routine.ex.map(s => s.id)).toEqual([r.created[0].id, r.created[0].id, '0043'])
+    expect(r.routine.ex[0]).toMatchObject({ mode: 'time', sec: 10 })
+  })
+  test('nothing made when anything in the call is a problem, and no cardio made here', () => {
+    const S = base()
+    const before = JSON.stringify(S)
+    let r = createRoutine(S, { name: 'Climb', exercises: [{ exercise: 'Tindeq pull', create_custom: true, body_part: 'lower arms' }, { exercise: 'squat', sets: 99 }] })
+    expect(r.problems.map(p => p.field)).toEqual(['exercises[1].sets'])
+    r = createRoutine(S, { name: 'Run', exercises: [{ exercise: 'Hill blaster', create_custom: true, body_part: 'cardio' }] })
+    expect(r.problems.map(p => p.field)).toEqual(['exercises[0].body_part'])
+    r = createRoutine(S, { name: 'Run', exercises: [{ exercise: 'Frobnicator', create_custom: true }] })
+    expect(r.problems.map(p => p.field)).toEqual(['exercises[0].body_part'])
+    expect(JSON.stringify(S)).toBe(before)
+  })
+  test('update: add_exercises makes it, and a second call finds it', () => {
+    const S = base()
+    let r = updateRoutine(S, 'r1', { add_exercises: [{ exercise: 'Frob row', create_custom: true, body_part: 'back' }] })
+    expect(r.created).toHaveLength(1)
+    r = updateRoutine(S, 'r1', { add_exercises: [{ exercise: 'frob row', create_custom: true }] })
+    expect(r.created).toHaveLength(0)
+    expect(S.customEx).toHaveLength(1)
+  })
+})
+
+describe('warm-up sets on a slot (#1631, #1652)', () => {
+  test('a block of its own, stored as "Keep these warm-ups" stores it', () => {
+    const r = createRoutine(base(), { name: 'Legs', exercises: [{ exercise: 'squat', weight: 100, warmups: [{ bar: true, reps: 10 }, { weight: 50, reps: 5 }, { percent: 75, reps: 3 }] }] })
+    expect(r.problems).toBeUndefined()
+    expect(r.routine.ex[0]).toMatchObject({ warmup: 'own', warmupRows: [{ wb: true, r: 10 }, { wp: 50, r: 5 }, { wp: 75, r: 3 }] })
+  })
+  test('a load in the other unit is measured against the weight as typed', () => {
+    const r = createRoutine(base(), { name: 'Legs', unit: 'lb', exercises: [{ exercise: 'squat', weight: 225, warmups: [{ weight: 135, reps: 5 }] }] })
+    expect(r.routine.ex[0].warmupRows).toEqual([{ wp: 60, r: 5 }])
+  })
+  test('an edit measures a load against the planned weight, and auto / none clear the rows by value', () => {
+    const S = base()
+    S.routines[0].ex[0].warmupSets = 2
+    let r = updateRoutine(S, 'r1', { exercises: [{ exercise: '0025', warmups: [{ weight: 40, reps: 8 }] }, { exercise: '0025' }] })
+    expect(r.routine.ex[0]).toMatchObject({ warmup: 'own', warmupRows: [{ wp: 50, r: 8 }] })
+    expect('warmupSets' in r.routine.ex[0]).toBe(false)
+    r = updateRoutine(S, 'r1', { exercises: [{ exercise: '0025', warmups: 'none' }, { exercise: '0025', warmups: 'auto' }] })
+    expect(r.routine.ex[0]).toMatchObject({ warmup: 'none', warmupRows: [] })
+    expect(r.routine.ex[1].warmup).toBe('auto')
+    expect('warmupRows' in r.routine.ex[1]).toBe(false)
+    r = updateRoutine(S, 'r1', { exercises: [{ exercise: '0025', warmups: [] }, { exercise: '0025' }] })
+    expect(r.routine.ex[0].warmup).toBe('none')
+    // Named without warmups, a slot keeps its block.
+    r = updateRoutine(S, 'r1', { exercises: [{ exercise: '0025', sets: 5 }, { exercise: '0025' }] })
+    expect(r.routine.ex[0].warmup).toBe('none')
+  })
+  test('every bad row is said, and nothing is changed', () => {
+    const S = base()
+    const before = JSON.stringify(S)
+    const r = updateRoutine(S, 'r1', { exercises: [{ exercise: '0025', warmups: [{ reps: 5 }, { percent: 120, reps: 3 }, { percent: 50, weight: 20, reps: 3 }, { percent: 50, reps: 0 }] }, { exercise: '0025' }] })
+    expect(r.problems.map(p => p.field)).toEqual(['exercises[0].warmups[0]', 'exercises[0].warmups[1]', 'exercises[0].warmups[2]', 'exercises[0].warmups[3].reps'])
+    expect(JSON.stringify(S)).toBe(before)
+  })
+  test('not on a hold, not without a weight to measure a load against, at most five', () => {
+    let r = createRoutine(base(), { name: 'A', exercises: [{ exercise: 'plank', warmups: 'auto' }] })
+    expect(r.problems.map(p => p.field)).toEqual(['exercises[0].warmups'])
+    r = createRoutine(base(), { name: 'A', exercises: [{ exercise: 'squat', warmups: [{ weight: 20, reps: 5 }] }] })
+    expect(r.problems.map(p => p.field)).toEqual(['exercises[0].warmups[0].weight'])
+    r = createRoutine(base(), { name: 'A', exercises: [{ exercise: 'squat', warmups: Array.from({ length: 6 }, () => ({ percent: 50, reps: 5 })) }] })
+    expect(r.problems.map(p => p.field)).toEqual(['exercises[0].warmups'])
+  })
+})

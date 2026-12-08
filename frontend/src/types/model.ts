@@ -106,6 +106,8 @@ export interface Routine {
   folder?: string | null
   /** The routine's default progression rule (lib/progression.ts policyFor). */
   prog?: string
+  /** A note for the whole routine, shown at the top of its workouts (lib/routine-note.ts). */
+  note?: string
   [key: string]: unknown
 }
 
