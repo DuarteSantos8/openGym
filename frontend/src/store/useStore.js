@@ -2020,6 +2020,43 @@ export const useStore = create((set, get) => {
       const all = await readStashes()
       return all[stashKey(server, uid)]?.state || null
     },
+    // A kept copy added to the profile this device is signed in to (#1730): "Keep profile as is"
+    // sets what the device held aside, and nothing brings it back on its own, so the way back is
+    // here. Merged like a conflict between two devices (the union of workouts, the later edit of
+    // each setting), marked owed and pushed; the kept copy goes once that is saved. False when
+    // nobody is signed in or there is no such copy.
+    async addKept(server, uid) {
+      const user = get().user
+      if (!user) return false
+      const tok = currentSession()
+      const key = stashKey(server, uid)
+      const all = await readStashes()
+      if (!isCurrent(tok) || !all[key]?.state) return false
+      const S = get().S
+      // A reset made on the kept copy (a guest's "Reset everything") is that copy's own history, not
+      // the account's: carried in, its stamps would wipe the account's settings (sinceReset). Its
+      // removals are its own too: keyed by day (weigh-ins) or exercise, they would name the
+      // account's entry of that day, which the guest never had (as in the sign-in merge).
+      const { resetAt, resetIds, deleted, ...kept } = all[key].state
+      const merged = Object.assign(clone(DEF), mergeStates(S, kept))
+      // Either running workout comes in the merged profile's unit: the kept copy may have switched it.
+      merged.active = carryActive(S, merged) || carryActive(all[key].state, merged) || null
+      persist(merged, false)
+      markOwed(true)
+      if (MOBILE) await nativePersist(true)   // the durable copy holds it before the kept one goes
+      await get().pushState()
+      if (!isCurrent(tok)) return true
+      // persist and pushState both swallow their errors. A device out of storage that could not
+      // reach the server holds these workouts in memory only: the kept copy stays, to try again.
+      // A running workout never reaches the server (it is device-local), so with one in the copy
+      // the push landing is no save of it: a failed write here keeps the kept copy too.
+      if (storeLag && (metaOf().owed || merged.active)) return false
+      const now = await readStashes()
+      delete now[key]
+      await writeStashes(now)
+      set({ keptRev: get().keptRev + 1 })
+      return true
+    },
     // The copy kept for one account thrown away, from Settings (#1269): for a server that is not
     // coming back, where "added back when it connects" never happens. Its photos and videos go
     // with the next clean-up (stashedMediaHashes no longer lists them). False if nothing went.
