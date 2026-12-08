@@ -41,6 +41,7 @@ import DateField from './components/DateField.jsx'
 import { TypedWorkout } from './components/TypedWorkoutSheet.jsx'
 import { durationSheet } from './components/DurationWheel.jsx'
 import { cleanBackups, cleanBackupConfigs, withBackups, MAX_BACKUPS, backupSlotConfig } from './lib/routine-backups.js'
+import { freeSwapConfig } from './lib/swap-plan.ts'
 import { replaceSlotExercise } from './lib/routines.js'
 import KitChips from './components/KitChips.jsx'
 import { normalizeAliases } from './lib/exercise-aliases.js'
@@ -2255,14 +2256,20 @@ export function swapActiveWorkoutExercise(index, { askCoach } = {}) {
   // flows; tapping the row still opens the config sheet first.
   // Worded for the session, not the routine: a swap changes today's workout only.
   // One of the slot's planned backups opens at its plan (its own, #978, else the slot's), the way
-  // the ⋯ menu's one-tap swap does; anything else at its defaults.
+  // the ⋯ menu's one-tap swap does.
   const asBackup = ex => {
     const cur = S().active?.entries?.[index]
     return cur && (cur.target?.subs || []).includes(ex.id)
       ? backupSlotConfig({ ...plannedConfigOf(cur), id: cur.id }, ex.id, S(), cur.rid, id => !!EXIDX[id])
       : null
   }
-  const picker = exercisePicker((ex, quick) => quick ? swapTo(ex, asBackup(ex) || pickedExerciseConfig(ex.id, undefined, S())) : exConfigSheet(ex, null, cfg => swapTo(ex, cfg), null, null, asBackup(ex), null, t('Use in this workout'), { freestyle: (S().routines || []).some(r => r.id === active.entries[index].rid) ? false : 'add' }), { title: t('Swap exercise'), like: active.entries[index].id, backups: active.entries[index].target?.subs, askCoach })
+  // Anything else keeps the slot's planned sets, reps and rest where the kind of work matches,
+  // at its own weight (lib/swap-plan.ts, Discord).
+  const freeSwap = ex => {
+    const cur = S().active?.entries?.[index]
+    return freeSwapConfig(cur ? { ...plannedConfigOf(cur), id: cur.id } : null, ex.id, S())
+  }
+  const picker = exercisePicker((ex, quick) => quick ? swapTo(ex, asBackup(ex) || freeSwap(ex)) : exConfigSheet(ex, null, cfg => swapTo(ex, cfg), null, null, asBackup(ex) || freeSwap(ex), null, t('Use in this workout'), { freestyle: (S().routines || []).some(r => r.id === active.entries[index].rid) ? false : 'add' }), { title: t('Swap exercise'), like: active.entries[index].id, backups: active.entries[index].target?.subs, askCoach })
   function swapTo(ex, cfg) {
     // The picker is a chooser here, not a stack you keep adding from: one swap, then back to
     // the workout. (The add flow deliberately leaves it open.)
