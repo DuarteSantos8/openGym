@@ -6,7 +6,7 @@ import {
 } from './ex-unit.js'
 import { convertStateUnit, convertExact, convertStep } from './units.js'
 import { buildPlannedEntry, buildSessionEntry } from './session-start.js'
-import { inventoryFor, baseWeightFor, rowLoad } from './plates.js'
+import { inventoryFor, baseWeightFor, rowLoad } from './plates.ts'
 import { ownedWeightsFor, stepOwned, withStack, stackOf } from './dumbbells.js'
 import { weightIncrement, stepWeight } from './progression.ts'
 import { pctWeight } from './programmes.js'

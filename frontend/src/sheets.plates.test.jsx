@@ -10,7 +10,7 @@ import { useStore, DEF } from './store/useStore.js'
 import { useUI } from './store/useUI.js'
 import { barWeightSheet, plateInventorySheet, barDefaultsSheet } from './sheets.jsx'
 import { EXIDX } from './lib/exercises.js'
-import { loadKindFor, baseWeightFor } from './lib/plates.js'
+import { loadKindFor, baseWeightFor } from './lib/plates.ts'
 import { barWeightFor } from './lib/bar.ts'
 
 const SQUAT = '0043'      // barbell

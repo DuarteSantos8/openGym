@@ -7,7 +7,7 @@ import {
 } from './dumbbells.js'
 import { nextPrescription, selectDeloadCandidate } from './progression.ts'
 import { buildPlannedEntry } from './session-start.js'
-import { dropGrid } from './plates.js'
+import { dropGrid } from './plates.ts'
 import { nextDropWeight } from './workout-model.ts'
 import { mergeStates } from './sync-merge.ts'
 import { EXIDX } from './exercises.js'

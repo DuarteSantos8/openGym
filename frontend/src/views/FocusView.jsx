@@ -19,7 +19,7 @@ import {
 import { weightIncrement, stepWeight } from '../lib/progression.ts'
 import { speedUnitOf, toSpeed, fromSpeed } from '../lib/speed.js'
 import { effortPickerSheet, exerciseDetailSheet, exerciseHistorySheet, exerciseNoteSheet, menuSheet, barWeightSheet } from '../sheets.jsx'
-import { baseWeightFor, inventoryFor, loadKindFor, rowLoad } from '../lib/plates.js'
+import { baseWeightFor, inventoryFor, loadKindFor, rowLoad } from '../lib/plates.ts'
 import { usesBar } from '../lib/bar.ts'
 import { plateText } from '../lib/plate-text.js'
 import { ownedWeightsFor, stepOwned } from '../lib/dumbbells.js'

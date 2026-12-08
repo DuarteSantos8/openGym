@@ -3,7 +3,7 @@ import { highestStamp, stampChange, keepReset, localExtras, mergeDeletions, stam
 import { mergeImport } from './import-csv.js'
 import { convertBodyWeight, convertStateUnit, convertWeight } from './units.js'
 import { retimeWorkout } from './workout-date.ts'
-import { inventoryFor, loadKindFor, withLoadKind, withPlatePairs, withStandardPlates } from './plates.js'
+import { inventoryFor, loadKindFor, withLoadKind, withPlatePairs, withStandardPlates } from './plates.ts'
 
 const workout = (id, d = '2026-09-01', start = 1) => ({ id, d, start, entries: [] })
 const routine = (id, name = id) => ({ id, name, ex: [] })

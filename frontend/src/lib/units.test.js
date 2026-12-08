@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest'
 import { convertWeight, convertStateUnit } from './units.js'
 import { workoutVolume } from './history.js'
-import { inventoryFor, withPlatePairs } from './plates.js'
+import { inventoryFor, withPlatePairs } from './plates.ts'
 
 describe('convertWeight', () => {
   it('rounds lb to a half and kg to a quarter', () => {

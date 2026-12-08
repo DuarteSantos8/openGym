@@ -146,6 +146,10 @@ export interface State {
   queue?: { ids: string[]; since?: Millis; startsOn?: ISODate; label?: string; strict?: boolean; rotationId?: string; [key: string]: unknown } | null
   /** The in-app rotation's saved loop (lib/rotation.js). */
   rotation?: { sequence?: string[]; [key: string]: unknown } | null
+  /** The plates you own per unit: { [size]: pairs, _ts } (lib/plates.ts inventoryFor). */
+  plates?: Partial<Record<WeightUnit, Record<string, unknown>>>
+  /** An exercise's own loading, stamped: { kind, _ts }, or the bare kind of the first builds (lib/plates.ts loadKindOf). */
+  loadKind?: Record<string, { kind?: string | null; _ts?: number } | string | null>
   /** The streak celebration already shown (lib/streak.ts streakCelebration). */
   streakSeen?: { badge?: number; wk?: ISODate | null } | null
   [key: string]: unknown
