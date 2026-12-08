@@ -337,6 +337,7 @@ body.resting{--vp-b:calc(100px + var(--sab) + var(--vp-rb,80px))}  /* the floati
 body.no-tabbar{--vp-b:max(34px,var(--sab))}
 body.no-tabbar.resting{--vp-b:calc(var(--vp-rb,80px) + 12px)}  /* --vp-rb: the rest bar's measured height (VoiceOrb.jsx) */
 body.vpill #app,body.vpill.resting #app,body.vpill.no-tabbar #app,body.vpill.no-tabbar.resting #app{padding-bottom:calc(var(--vp-b) + var(--vp-h,0px) + 10px)}
+:root[data-native-kb] body.vpill #app,:root[data-native-kb] body.vpill.resting #app,:root[data-native-kb] body.vpill.no-tabbar #app,:root[data-native-kb] body.vpill.no-tabbar.resting #app{padding-bottom:max(calc(88px + var(--native-kb)),calc(var(--vp-b) + var(--vp-h,0px) + 10px))}
 /* The page sits over the bar-mode edge glow (VoiceOrb.css, z 0) and under the orb's halo (z 2). Sheets and the rest bar are outside #app. */
 body.vpill #app{position:relative;z-index:1}
 .workout-end-spacer{height:0}

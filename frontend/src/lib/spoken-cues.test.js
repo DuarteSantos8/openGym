@@ -920,6 +920,46 @@ describe('trainer mode: a word after every work set (R3-1)', () => {
     expect(said()).toEqual(['9.', 'When you’re ready.'])
   })
 
+  test('muting, ending or replacing the workout cancels text waiting behind a clip', async () => {
+    _setClipPlayer(async () => true)
+    const m = { kind: 'audio', hash: 'f'.repeat(64), mime: 'audio/wav', size: 100, width: 1, height: 1, dur: 5 }
+    let st = T([set(80, 8, true), set(80, 8, true), set(80, 9, true)], { more: true, sounds: [{ id: 'r1', name: 'x', m, voice: 'record' }] })
+    bindCueState(() => st, mut => mut(st))
+    cues.record(0, 2); beat()
+    expect(said()).toEqual(['9.'])
+    useCaption.getState().hide()
+    cues.mute(true)
+    cues.mute(false) // even if unmuted before the clip window passes, the cancelled line stays cancelled
+    await vi.advanceTimersByTimeAsync(9000)
+    expect(said()).toEqual(['9.'])
+    expect(useCaption.getState().text).toBe('')
+
+    // Mute or workout switch observed only via store state when the timer fires
+    speak.mockClear(); _resetCueQueue()
+    st = T([set(80, 8, true), set(80, 8, true), set(80, 9, true)], { more: true, sounds: [{ id: 'r1', name: 'x', m, voice: 'record' }] })
+    st.active.id = 'w1'
+    cues.record(0, 2); beat()
+    st = { ...st, active: { ...st.active, voiceMuted: true } }
+    await vi.advanceTimersByTimeAsync(9000)
+    expect(said()).toEqual(['9.'])
+
+    speak.mockClear(); _resetCueQueue()
+    st = T([set(80, 8, true), set(80, 8, true), set(80, 9, true)], { more: true, sounds: [{ id: 'r1', name: 'x', m, voice: 'record' }] })
+    st.active.id = 'w1'
+    cues.record(0, 2); beat()
+    st = { ...st, active: { ...st.active, id: 'w2' } }
+    await vi.advanceTimersByTimeAsync(9000)
+    expect(said()).toEqual(['9.'])
+
+    // Same unmuted workout still plays the delayed text normally
+    speak.mockClear(); _resetCueQueue()
+    st = T([set(80, 8, true), set(80, 8, true), set(80, 9, true)], { more: true, sounds: [{ id: 'r1', name: 'x', m, voice: 'record' }] })
+    st.active.id = 'w1'
+    cues.record(0, 2); beat()
+    await vi.advanceTimersByTimeAsync(9000)
+    expect(said()).toEqual(['9.', 'It moves to 82.5 kilos next time.'])
+  })
+
   test('style own on every set and the level "rest" keep the old lines', () => {
     const own = T([set(80, 8, true), set(80, 8)], { cueStyle: 'own', cueLines: { restOver: ['Up!'], tenLeft: ['Soon.'] } })
     bindCueState(() => own)

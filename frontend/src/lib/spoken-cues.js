@@ -199,7 +199,12 @@ const say = (S, text, opts = {}) => {
   const wait = clipUntil - Date.now()
   if (wait > 0) {
     freeAt = Math.max(freeAt, clipUntil) + speechMs(text, voiceOpts(S).rate)
-    later(() => voice(readStore?.() || S, text, opts), wait)
+    const id = S.active ? keyOf(S.active) : undefined
+    later(() => {
+      const cur = readStore ? readStore() : S
+      if (!cuesOn(cur) || (typeof document !== 'undefined' && document.hidden) || cur.active.voiceMuted === true || (S.active && keyOf(cur.active) !== id)) return
+      voice(cur, text, opts)
+    }, wait)
     return
   }
   sayNow(S, text, opts)
@@ -821,7 +826,7 @@ export const cues = {
   /** Mute the voice for this workout, or unmute: it goes with `S.active`. */
   mute(on) {
     writeStore?.(S => { if (S.active) S.active.voiceMuted = on ? true : undefined }, false)
-    if (on) { clearBeat(); hush() }
+    if (on) { clearBeat(); cutWaiting(); freeAt = clipUntil = 0; hush() }
   },
   /** Say the last pill line again (shows, speaks, respects mute). */
   replay() { const S = live(); const text = useCaption.getState().last; if (S && text) say(S, text) },

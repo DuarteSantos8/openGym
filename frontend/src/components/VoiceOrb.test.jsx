@@ -885,4 +885,13 @@ describe('the style', () => {
     expect(lift).not.toBeNull()
     expect(idx.indexOf(lift[0])).toBeGreaterThan(idx.indexOf('body.no-tabbar.resting #toast{'))
   })
+
+  it('preserves the larger of native-keyboard and orb clearance on #app', () => {
+    const idx = readFileSync('src/index.css', 'utf8')
+    const vpill = 'body.vpill #app,body.vpill.resting #app,body.vpill.no-tabbar #app,body.vpill.no-tabbar.resting #app{padding-bottom:calc(var(--vp-b) + var(--vp-h,0px) + 10px)}'
+    const kb = ':root[data-native-kb] body.vpill #app,:root[data-native-kb] body.vpill.resting #app,:root[data-native-kb] body.vpill.no-tabbar #app,:root[data-native-kb] body.vpill.no-tabbar.resting #app{padding-bottom:max(calc(88px + var(--native-kb)),calc(var(--vp-b) + var(--vp-h,0px) + 10px))}'
+    expect(idx).toContain(vpill)
+    expect(idx).toContain(kb)
+    expect(idx.indexOf(kb)).toBeGreaterThan(idx.indexOf(vpill))
+  })
 })
