@@ -57,7 +57,7 @@ describe('Tools page', () => {
     expect(range.mid).toBe(116.7)
     expect(range.low).toBeLessThan(range.mid)
     expect(range.high).toBeGreaterThan(range.mid)
-    expect(pct.textContent).toContain(`The formulas say ${range.low} to ${range.high} kg.`)
+    expect(pct.textContent).toContain(`The formulas say ${range.low}–${range.high} kg.`)
   })
   it('works out a pace', () => {
     mount()
