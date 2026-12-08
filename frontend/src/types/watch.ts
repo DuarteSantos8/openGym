@@ -273,7 +273,7 @@ export interface GarminSnapshot {
   v: number
   unit: WeightUnit
   restSec: number
-  settings: { restHaptics: boolean; lang?: string; show: { hr?: boolean; last?: boolean; next?: boolean } } & GarminLook
+  settings: { restHaptics: boolean; lang?: string; show: { hr?: boolean; last?: boolean; next?: boolean; [key: string]: boolean | undefined } } & GarminLook
   streak: WatchStreak | null
   discarded?: string[]
   acked?: string[]
@@ -396,3 +396,7 @@ export interface WatchLinkStatus {
   watches?: unknown[]
   [key: string]: unknown
 }
+
+/** What the Garmin's window and totals read of a running workout (a snapshot's `active`, or the sim's copy). */
+export type GarminEntryIn = Partial<WatchEntry>
+export interface GarminActiveIn { entries?: GarminEntryIn[]; cur?: number; unit?: string }

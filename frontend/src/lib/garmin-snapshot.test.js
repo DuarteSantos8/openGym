@@ -6,7 +6,7 @@ import { describe, expect, it } from 'vitest'
 import { readFileSync, writeFileSync } from 'node:fs'
 import { join, dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { garminSnapshot, garminWindow, garminUpNow, garminTotals, garminLook, GARMIN_MAX_BYTES, GARMIN_ACKED_MAX } from './garmin-snapshot.js'
+import { garminSnapshot, garminWindow, garminUpNow, garminTotals, garminLook, GARMIN_MAX_BYTES, GARMIN_ACKED_MAX } from './garmin-snapshot.ts'
 import { EXIDX } from './exercises.js'
 import { exerciseNameText } from './format.js'
 

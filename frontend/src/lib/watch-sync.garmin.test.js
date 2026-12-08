@@ -8,7 +8,7 @@ vi.mock('./health-sync.js', () => ({ loadHealth: async () => ({ on: false }), on
 
 import { startWatchSync, startLinkSync, _setWatchPluginForTest, _resetWatchSync } from './watch-sync.ts'
 import { readGarminLink, writeWatchPrefs } from './watch-settings.js'
-import { GARMIN_SNAPSHOT_VERSION } from './garmin-snapshot.js'
+import { GARMIN_SNAPSHOT_VERSION } from './garmin-snapshot.ts'
 
 function store(initial) {
   let st = initial

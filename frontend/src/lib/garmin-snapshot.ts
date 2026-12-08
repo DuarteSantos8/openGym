@@ -24,6 +24,8 @@
 // Pure: lib/watch-sync.js makes it with every snapshot when the watch link says a Garmin is there
 // (status `garmin`), and the native bridge (the Connect IQ Mobile SDK on the phone: GarminLink in
 // android/app/src/ciq and ios/App/App) sends it as a Connect IQ dictionary.
+import type { GarminActiveIn, GarminEntry, GarminEntryIn, GarminLook, GarminSnapshot, LeanRow, ReadySession, WatchSnapshot, WatchSnapshotSettings } from '../types/watch.ts'
+
 export const GARMIN_SNAPSHOT_VERSION = 1
 // Connect IQ hands a message to the app as one object in its memory; older watches give a watch
 // app 64 to 128 KB in all. Kept small enough that a parse never runs it out: in the simulator the
@@ -39,35 +41,35 @@ export const GARMIN_ACKED_MAX = 16
 // How many go when the snapshot is short of room (a long circuit while a workout drains).
 export const GARMIN_ACKED_CUT = 8
 
-const bytesOf = v => new TextEncoder().encode(JSON.stringify(v)).length
-const num = v => (typeof v === 'number' && Number.isFinite(v) ? v : null)
-const hex = v => (typeof v === 'string' && /^#[0-9a-fA-F]{6}$/.test(v) ? v.toLowerCase() : null)
+const bytesOf = (v: unknown): number => new TextEncoder().encode(JSON.stringify(v)).length
+const num = (v: unknown): number | null => (typeof v === 'number' && Number.isFinite(v) ? v : null)
+const hex = (v: unknown): string | null => (typeof v === 'string' && /^#[0-9a-fA-F]{6}$/.test(v) ? v.toLowerCase() : null)
 
 /** The watch-redesign settings a Garmin understands, each left out when the phone has none. */
-export function garminLook (st = {}) {
+export function garminLook (st: WatchSnapshotSettings = {}): GarminLook {
   return {
-    ...(hex(st.accent) ? { accent: hex(st.accent) } : {}),
-    ...(hex(st.accent) && hex(st.onAccent) ? { onAccent: hex(st.onAccent) } : {}),
+    ...(hex(st.accent) ? { accent: hex(st.accent)! } : {}),
+    ...(hex(st.accent) && hex(st.onAccent) ? { onAccent: hex(st.onAccent)! } : {}),
     ...(st.crown === 'weight' || st.crown === 'reps' ? { crown: st.crown } : {}),
     ...(st.effort === 'rir' || st.effort === 'rpe' ? { effort: st.effort } : {}),
-    ...(st.autoHolds === true ? { autoHolds: true } : {}),
+    ...(st.autoHolds === true ? { autoHolds: true as const } : {}),
     // forgotten workouts: minutes without a set before "Still training?" (0: never by time)
-    ...(Number.isFinite(st.forgotten?.askMin) && st.forgotten.askMin >= 0 ? { askMin: st.forgotten.askMin } : {}),
+    ...(Number.isFinite(st.forgotten?.askMin) && st.forgotten!.askMin! >= 0 ? { askMin: st.forgotten!.askMin! } : {}),
   }
 }
 
 // A set the watch still has to do: not done, or a per-side set with a side to go.
-const openRow = s => !!s && !s.done
-const openEntry = e => e?.mode !== 'cardio' && (e?.sets || []).some(openRow)
+const openRow = (s: { done?: unknown } | null | undefined): boolean => !!s && !s.done
+const openEntry = (e: GarminEntryIn | null | undefined): boolean => e?.mode !== 'cardio' && (e?.sets || []).some(openRow)
 
 // The block an exercise belongs to: its whole superset (the exercises next to each other with the
 // same group), else just itself, as [first, last].
-function blockOf (entries, at) {
+function blockOf (entries: { group?: unknown }[], at: number): [number, number] {
   let lo = at, hi = at
-  const g = entries[at].group
+  const g = entries[at]!.group
   if (g != null) {
-    while (lo > 0 && entries[lo - 1].group === g) lo--
-    while (hi + 1 < entries.length && entries[hi + 1].group === g) hi++
+    while (lo > 0 && entries[lo - 1]!.group === g) lo--
+    while (hi + 1 < entries.length && entries[hi + 1]!.group === g) hi++
   }
   return [lo, hi]
 }
@@ -77,11 +79,11 @@ function blockOf (entries, at) {
  * the first anywhere; with only cardio left (logged on the phone), the first of that, so the
  * watch says so instead of waiting for a next part that never comes.
  */
-export function garminUpNow (active) {
+export function garminUpNow (active: GarminActiveIn | null | undefined): number {
   const entries = active?.entries || []
   const n = entries.length
   if (!n) return -1
-  const cur = Math.max(0, Math.min(n - 1, active.cur || 0))
+  const cur = Math.max(0, Math.min(n - 1, active!.cur || 0))
   for (let k = 0; k < n; k++) { const i = (cur + k) % n; if (openEntry(entries[i])) return i }
   for (let k = 0; k < n; k++) { const i = (cur + k) % n; if ((entries[i]?.sets || []).some(openRow)) return i }
   return cur
@@ -94,22 +96,22 @@ export function garminUpNow (active) {
  * used to end on "Next exercise is on its way from your phone" until the phone answered, minutes
  * when the link was slow; and a lone first member of the next superset was done as straight sets).
  */
-export function garminWindow (active) {
+export function garminWindow (active: GarminActiveIn | null | undefined): number[] {
   const entries = active?.entries || []
   const n = entries.length
   if (!n) return []
   const [lo, hi] = blockOf(entries, garminUpNow(active))
-  const out = []
+  const out: number[] = []
   for (let i = lo; i <= hi; i++) out.push(i)
   if (hi + 1 < n) { const [, hi2] = blockOf(entries, hi + 1); for (let i = hi + 1; i <= hi2; i++) out.push(i) }
   return out
 }
 
 /** Work sets done and in all, and the volume so far, over the whole workout. */
-export function garminTotals (active) {
+export function garminTotals (active: GarminActiveIn | null | undefined): { progress: [number, number]; volume: number } {
   let done = 0, all = 0, volume = 0
   for (const e of active?.entries || []) {
-    const f = !e.unit || e.unit === active.unit ? 1 : (e.unit === 'lb' ? 0.45359237 : 1 / 0.45359237)
+    const f = !e.unit || e.unit === active!.unit ? 1 : (e.unit === 'lb' ? 0.45359237 : 1 / 0.45359237)
     for (const s of e.sets || []) {
       if (s.warmup) continue
       all++
@@ -121,17 +123,17 @@ export function garminTotals (active) {
   return { progress: [done, all], volume: Math.round(volume * 10) / 10 }
 }
 
-const slim = (e, ...keys) => { const o = { ...e }; for (const k of keys) delete o[k]; return o }
+const slim = <T extends object>(e: T, ...keys: string[]): T => { const o = { ...e } as Record<string, unknown>; for (const k of keys) delete o[k]; return o as T }
 // A routine's row as the watch reads it: a missing key is null or no, so nulls and noes stay home
 // (the bridges leave nulls out anyway; counted here they cost a long routine its exercises).
-const leanRow = row => Object.fromEntries(Object.entries(row || {}).filter(([, v]) => v != null && v !== false))
-const nameOnly = r => ({ routineIds: r.routineIds || [], name: r.name || '', entries: [] })
+const leanRow = (row: object | null | undefined): LeanRow => Object.fromEntries(Object.entries(row || {}).filter(([, v]) => v != null && v !== false))
+const nameOnly = (r: { routineIds?: string[]; name?: string }): ReadySession => ({ routineIds: r.routineIds || [], name: r.name || '', entries: [] })
 // A running workout's exercise as the watch reads it: the same lean rows (a set not done and not a
 // warm-up goes without `done: false`, `warmup: false`, `sec: null`), and the exercise without its
 // nulls and noes, without `mode` when it is reps and without `step` when it is the watch's own
 // default (2.5 kg, 5 lb: Core.stepOf). Half the bytes: a six-exercise circuit fits (#1471).
-const leanEntry = (e, unit) => {
-  const out = { ...leanRow(e), sets: (e.sets || []).map(r => (r && typeof r === 'object' && !Array.isArray(r) ? leanRow(r) : r)) }
+const leanEntry = (e: GarminEntryIn, unit: string): GarminEntry => {
+  const out: GarminEntry = { ...(leanRow(e) as Omit<GarminEntry, 'sets'>), sets: (e.sets || []).map(r => (r && typeof r === 'object' && !Array.isArray(r) ? leanRow(r) : r)) }
   if (out.mode === 'reps') delete out.mode
   if (out.step === ((e.unit || unit) === 'lb' ? 5 : 2.5)) delete out.step
   return out
@@ -139,12 +141,12 @@ const leanEntry = (e, unit) => {
 // A name cut for room, at a space, to at most this long (the watch shows two lines of it at the
 // most, and cuts what is longer itself).
 const NAME_MAX = 32
-const cutName = n => {
+const cutName = (n: string | undefined): string | undefined => {
   if (typeof n !== 'string' || n.length <= NAME_MAX) return n
   const at = n.lastIndexOf(' ', NAME_MAX)
   return n.slice(0, at > NAME_MAX / 2 ? at : NAME_MAX).trimEnd()
 }
-const shortName = e => ({ ...e, name: cutName(e.name) })
+const shortName = <E extends { name?: string }>(e: E): E => ({ ...e, name: cutName(e.name) })
 
 /**
  * The snapshot (buildSnapshot's, with settings, streak and discarded as startWatchSync adds them)
@@ -155,10 +157,10 @@ const shortName = e => ({ ...e, name: cutName(e.name) })
  * that come furthest after it (#1471: a six-exercise circuit did not fit). The exercise up now
  * always stays, with every set.
  */
-export function garminSnapshot (snap, { max = GARMIN_MAX_BYTES } = {}) {
-  const st = snap?.settings || {}
-  const show = st.show || {}
-  const out = {
+export function garminSnapshot (snap: WatchSnapshot | null | undefined, { max = GARMIN_MAX_BYTES }: { max?: number } = {}): GarminSnapshot {
+  const st: WatchSnapshotSettings = snap?.settings || {}
+  const show: NonNullable<WatchSnapshotSettings['show']> = st.show || {}
+  const out: GarminSnapshot = {
     v: GARMIN_SNAPSHOT_VERSION,
     unit: snap?.unit === 'lb' ? 'lb' : 'kg',
     restSec: num(snap?.restSec) || 0,
@@ -172,7 +174,7 @@ export function garminSnapshot (snap, { max = GARMIN_MAX_BYTES } = {}) {
     ...(Array.isArray(snap?.discarded) && snap.discarded.length ? { discarded: snap.discarded.slice(-5) } : {}),
     ...(Array.isArray(snap?.acked) && snap.acked.length ? { acked: snap.acked.filter(x => typeof x === 'string').slice(-GARMIN_ACKED_MAX) } : {}),
     // the phone's clock as it made this (docs/WATCH_SYNC.md: the watch's clock offset, `off`)
-    ...(num(snap?.now) ? { now: num(snap.now) } : {}),
+    ...(num(snap?.now) ? { now: num(snap!.now)! } : {}),
     active: null,
     ready: null,
   }
@@ -185,7 +187,7 @@ export function garminSnapshot (snap, { max = GARMIN_MAX_BYTES } = {}) {
     // The Garmin watch has no Muscles page and shows no session note: both would only cost bytes
     // (a long note filled the snapshot the watch has little room for, #1729).
     const { entries, muscleNames, note: _note, ...rest } = A
-    out.active = { ...rest, count: entries.length, progress, volume, entries: win.map(i => ({ ...leanEntry(slim(entries[i], 'muscles'), A.unit), i })) }
+    out.active = { ...rest, count: entries.length, progress, volume, entries: win.map(i => ({ ...leanEntry(slim(entries[i]!, 'muscles'), A.unit), i })) }
     upNow = garminUpNow(A)
   }
   const R = snap?.ready
@@ -213,10 +215,10 @@ export function garminSnapshot (snap, { max = GARMIN_MAX_BYTES } = {}) {
     () => { const sh = out.settings.show; for (const k of Object.keys(sh)) if (sh[k]) delete sh[k]; delete out.settings.lang },
     // fewer of the applied ids, rather than an exercise of the superset up now: the phone names
     // one again whenever the watch sends it again (otherwise they always go whole)
-    () => { if (out.acked && out.active?.entries.length > 1) out.acked = out.acked.slice(-GARMIN_ACKED_CUT) },
+    () => { if (out.acked && (out.active?.entries.length ?? 0) > 1) out.acked = out.acked.slice(-GARMIN_ACKED_CUT) },
   ]
   // whether the exercise at `i` (in the whole workout) is of the block up now
-  const inBlock = i => { const [lo, hi] = blockOf(A.entries, upNow); return i >= lo && i <= hi }
+  const inBlock = (i: number | undefined) => { const [lo, hi] = blockOf(A!.entries, upNow); return i! >= lo && i! <= hi }
   for (const step of steps) {
     if (bytesOf(out) <= max) break
     step()
@@ -225,8 +227,8 @@ export function garminSnapshot (snap, { max = GARMIN_MAX_BYTES } = {}) {
   // come furthest after the one up now go, one by one. The phone's next snapshot, a set later,
   // brings them again.
   if (out.active && upNow >= 0 && bytesOf(out) > max) {
-    const [lo, hi] = blockOf(A.entries, upNow)
-    const turn = []
+    const [lo, hi] = blockOf(A!.entries, upNow)
+    const turn: number[] = []
     for (let i = upNow + 1; i <= hi; i++) turn.push(i)
     for (let i = lo; i < upNow; i++) turn.push(i)
     while (turn.length && bytesOf(out) > max) {

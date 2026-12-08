@@ -10,7 +10,7 @@ import { readFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { EV_KEYS, BATCH, MAX, HARD, RETRY_UNSENT_MS, RETRY_UNACKED_MS, GIVE_UP_MS, HELLO_EVERY_MS, HEARD_RESEND_MS, QUIET_MAX, NEED_MS, PLACES, emptyState } from '../../garmin/test/watch-model.mjs'
-import { garminSnapshot, GARMIN_MAX_BYTES, GARMIN_ACKED_MAX } from './garmin-snapshot.js'
+import { garminSnapshot, GARMIN_MAX_BYTES, GARMIN_ACKED_MAX } from './garmin-snapshot.ts'
 import { GARMIN_STORE_ID } from './garmin-view.js'
 
 const frontend = join(dirname(fileURLToPath(import.meta.url)), '..', '..')
@@ -24,7 +24,7 @@ const java = read('android', 'app', 'src', 'ciq', 'java', 'ch', 'duartesantos', 
 const javaMessages = read('android', 'app', 'src', 'main', 'java', 'ch', 'duartesantos', 'opengym', 'GarminMessages.java')
 const swift = read('ios', 'App', 'App', 'GarminLink.swift')
 const watchSync = read('src', 'lib', 'watch-sync.ts')
-const snapshotJs = read('src', 'lib', 'garmin-snapshot.js')
+const snapshotJs = read('src', 'lib', 'garmin-snapshot.ts')
 const manifest = read('garmin', 'manifest.xml')
 // (a plain yes or no, so a failure names the line here instead of printing a whole source file)
 const has = (text, re) => re.test(text)

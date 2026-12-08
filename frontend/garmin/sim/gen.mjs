@@ -10,7 +10,7 @@
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { garminSnapshot } from '../../src/lib/garmin-snapshot.js'
+import { garminSnapshot } from '../../src/lib/garmin-snapshot.ts'
 
 const here = dirname(fileURLToPath(import.meta.url))
 const snap = JSON.parse(readFileSync(join(here, '..', 'test', 'snapshot.json'), 'utf8'))
