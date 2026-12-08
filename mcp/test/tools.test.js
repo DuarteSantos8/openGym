@@ -1650,3 +1650,126 @@ describe('get_measurements', () => {
     expect(() => call('get_measurements', { from: '2026-07-10', to: '2026-07-01' })).toThrow(/after/)
   })
 })
+
+/* ---------- notes and attached media (#1585) ---------- */
+
+describe('get_workout notes and attached media (#1585)', () => {
+  const ref = h => ({ kind: 'image', hash: h.repeat(32), mime: 'image/webp', size: 90000, width: 720, height: 960, at: 1 })
+  test('the session note, each exercise note with its pin, and a count of the photos', () => {
+    const w0 = S.workouts.find(w => (w.entries || []).length > 1)
+    w0.note = '  Gym was packed  '
+    w0.entries[0].note = 'Swapped for the plate-loaded row machine'
+    w0.entries[0].notePin = true
+    w0.entries[1].note = 'RIR 0'
+    delete w0.entries[1].notePin
+    w0.media = [ref('a1'), ref('c3'), ref('a1')]
+    _seedStateForTests(S)
+    const w = call('get_workout', { workout_id: w0.id })
+    expect(w.note).toBe('Gym was packed')
+    expect(w.entries[0]).toMatchObject({ note: 'Swapped for the plate-loaded row machine', note_pinned: true })
+    expect(w.entries[1].note).toBe('RIR 0')
+    expect('note_pinned' in w.entries[1]).toBe(false)
+    // The same file twice is one photo, as the app shows it; nothing to fetch it by.
+    expect(w.attached_media).toBe(2)
+    const json = JSON.stringify(w)
+    for (const leak of ['a1a1a1', 'c3c3c3', '"media"', 'image/webp']) expect(json).not.toContain(leak)
+  })
+  test('blank notes and no media add no fields', () => {
+    const w0 = S.workouts.find(w => (w.entries || []).length > 0)
+    w0.note = '   '
+    w0.entries[0].note = ''
+    w0.entries[0].notePin = true
+    delete w0.media
+    _seedStateForTests(S)
+    const w = call('get_workout', { workout_id: w0.id })
+    expect('note' in w).toBe(false)
+    expect('note' in w.entries[0]).toBe(false)
+    expect('note_pinned' in w.entries[0]).toBe(false)
+    expect('attached_media' in w).toBe(false)
+  })
+})
+
+/* ---------- heart rate and per-set timestamps (#1837) ---------- */
+
+describe('get_workout tick times and heart rate (#1837)', () => {
+  test('a set carries its tick time and reading; the session its window and hr', () => {
+    const w0 = S.workouts.find(w => (w.entries || []).some(e => (e.sets || []).length > 1))
+    const [s0, s1] = w0.entries[0].sets
+    s0.at = 1764885600000
+    s0.hr = { avg: 132.4, max: 151.6 }
+    delete s1.at; delete s1.hr
+    w0.start = 1764885000000
+    w0.end = 1764889200000
+    w0.hr = { avg: 118, max: 158, src: 'watch', n: 640 }
+    _seedStateForTests(S)
+    const w = call('get_workout', { workout_id: w0.id })
+    expect(w.entries[0].sets[0]).toMatchObject({ at: 1764885600000, hr: { avg: 132, max: 152 } })
+    expect('at' in w.entries[0].sets[1]).toBe(false)
+    expect('hr' in w.entries[0].sets[1]).toBe(false)
+    expect(w).toMatchObject({ started_at: 1764885000000, finished_at: 1764889200000, hr: { avg: 118, max: 158, src: 'watch', n: 640 } })
+  })
+  test('an implausible reading is dropped, as the app drops it', () => {
+    const w0 = S.workouts.find(w => (w.entries || []).some(e => (e.sets || []).length > 0))
+    w0.entries[0].sets[0].hr = { avg: 300, max: 310 }
+    w0.hr = { avg: 150, max: 120 }
+    _seedStateForTests(S)
+    const w = call('get_workout', { workout_id: w0.id })
+    expect('hr' in w.entries[0].sets[0]).toBe(false)
+    expect('hr' in w).toBe(false)
+  })
+})
+
+/* ---------- per side and bodyweight in get_routine (#1614) ---------- */
+
+describe('get_routine says per side and bodyweight (#1614)', () => {
+  test('a per-side slot reads as the total with the split, a bodyweight one as such', () => {
+    const cfg = S.routines[0].ex[0]
+    Object.assign(cfg, { mode: 'reps', sets: 3, reps: 24, repsMin: 16, side: true, bodyweight: true, weight: 10, inc: 2.5 })
+    delete cfg.pyramid
+    _seedStateForTests(S)
+    const ex = call('get_routine', { routine_id: S.routines[0].id }).exercises[0]
+    expect(ex).toMatchObject({ side: true, reps: 24, reps_min: 16, reps_per_side: 12, bodyweight: true, weight: 10, increment: 2.5 })
+    expect(ex.summary).toMatch(/side/)
+    delete cfg.side
+    cfg.bodyweight = false
+    _seedStateForTests(S)
+    const off = call('get_routine', { routine_id: S.routines[0].id }).exercises[0]
+    expect(off.side).toBeUndefined()
+    expect(off.bodyweight).toBe(false)
+  })
+})
+
+/* ---------- routine folders (#1740) ---------- */
+
+describe('list_routines and get_routine say the folder (#1740)', () => {
+  test('each routine\'s folder in Plan\'s spelling, and the folders in use', () => {
+    S.routines[0].folder = 'ABF'
+    if (S.routines[1]) S.routines[1].folder = ' abf '
+    if (S.routines[2]) S.routines[2].folder = ''
+    _seedStateForTests(S)
+    const list = call('list_routines')
+    expect(list.folders).toEqual(['ABF'])
+    expect(list.routines[0].folder).toBe('ABF')
+    if (S.routines[1]) expect(list.routines[1].folder).toBe('ABF')
+    if (S.routines[2]) expect(list.routines[2].folder).toBeNull()
+    expect(call('get_routine', { routine_id: S.routines[0].id }).folder).toBe('ABF')
+  })
+})
+
+/* ---------- warm-ups in get_routine (#1631) ---------- */
+
+describe('get_routine says a slot\'s warm-ups in the shape the routine tools take them (#1631)', () => {
+  test('own, auto, the older count, and the setting', () => {
+    const cfg = S.routines[0].ex[0]
+    Object.assign(cfg, { mode: 'reps', sets: 3, reps: 5, weight: 100, warmup: 'own', warmupRows: [{ wb: true, r: 10 }, { wp: 50, r: 5 }, { wp: 75, r: 3 }] })
+    delete cfg.pyramid
+    const read = () => { _seedStateForTests(S); return call('get_routine', { routine_id: S.routines[0].id }).exercises[0].warmups }
+    expect(read()).toEqual({ mode: 'own', sets: [{ bar: true, reps: 10 }, { percent: 50, reps: 5, about: 50 }, { percent: 75, reps: 3, about: 75 }], summary: 'Bar × 10 · 50% × 5 · 75% × 3' })
+    cfg.warmup = 'auto'
+    expect(read()).toEqual({ mode: 'auto' })
+    delete cfg.warmup; cfg.warmupRows = []; cfg.warmupSets = 2
+    expect(read()).toEqual({ mode: 'count', count: 2 })
+    delete cfg.warmupSets
+    expect(read().mode).toBe('setting')
+  })
+})

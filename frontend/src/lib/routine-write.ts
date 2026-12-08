@@ -8,17 +8,20 @@
 // a slot already had that the description does not mention (rest, warm-ups, progression, notes),
 // slot by slot, and a routine's place on the weekdays is changed only when weekdays are given.
 // Names resolve like log_workout's (resolveExercise): a name the library spells twice, or one it
-// does not have, comes back as a problem with candidates instead of a guess.
-import { resolveExercise } from './log-workout.ts'
+// does not have, comes back as a problem with candidates instead of a guess, unless the description
+// says create_custom: then it becomes one of the profile's own exercises, as log_workout makes it.
+import { resolveExercise, newCustomExercise } from './log-workout.ts'
 import { pickedExerciseConfig, cleanupSg, modeOf } from './history.js'
 import { deleteRoutine } from './routines.js'
-import { exerciseOf, isCardio } from './exercises.js'
+import { exerciseOf, isCardio, isBodyweightEq } from './exercises.js'
 import { fromSpeed, speedUnitOf } from './speed.js'
 import { clampIncline, inclineFits } from './incline.js'
 import { POLICIES_FOR, policyFor, profileRule } from './progression.ts'
 import { normalizeRepRange } from './rep-range.js'
+import { tidyFolder, cleanFolder, foldersOf, FOLDER_MAX } from './routine-folders.js'
+import { cleanOwnRow, MAX_OWN_WARMUPS, OWN_PCT_MIN, OWN_PCT_MAX, OWN_REPS_MAX } from './warmup-ramp.js'
 import { bandsOf, usesBands, MAX_SET_BANDS } from './bands.js'
-import type { LogProfile } from './log-workout.ts'
+import type { LogProfile, CustomExercise } from './log-workout.ts'
 import type { Routine, RoutineSlot } from '../types/model.ts'
 
 /** A routine's exercise as the editor stores it, with what this file sets on it. */
@@ -27,6 +30,8 @@ export interface PlanSlot extends RoutineSlot {
   /** The slot's own progression rule; '' takes it away. */
   prog?: string
   side?: unknown
+  bodyweight?: boolean
+  inc?: number
   bands?: string[]
   restSec?: number
   min?: number
@@ -37,6 +42,10 @@ export interface PlanSlot extends RoutineSlot {
   sgName?: string
   sgRest?: number
   sgCircuit?: unknown
+  warmup?: string
+  warmupRows?: { wb?: boolean; wp?: number; r: number }[]
+  warmupSets?: number
+  intensifier?: { type?: string } | null
 }
 
 export interface PlanRoutine extends Routine {
@@ -67,6 +76,12 @@ export interface RoutineExerciseInput {
   speed?: unknown
   incline?: unknown
   note?: unknown
+  side?: unknown
+  bodyweight?: unknown
+  increment?: unknown
+  create_custom?: unknown
+  body_part?: unknown
+  warmups?: unknown
   [key: string]: unknown
 }
 
@@ -77,6 +92,7 @@ export interface RoutineInput {
   weekdays?: unknown
   unit?: string | null
   speed_unit?: string | null
+  folder?: unknown
 }
 
 export interface RoutinePatch extends RoutineInput {
@@ -91,7 +107,8 @@ export interface RoutineProblem {
 }
 
 const LB_TO_KG = 0.45359237
-export const ROUTINE_LIMITS = { maxExercises: 40, maxSets: 20, maxReps: 100, maxSec: 3600, maxRestSec: 900, maxKg: 2000, maxName: 80, maxNote: 280 }
+export const WARMUP_LIMITS = { maxRows: MAX_OWN_WARMUPS, minPct: OWN_PCT_MIN, maxPct: OWN_PCT_MAX, maxReps: OWN_REPS_MAX }
+export const ROUTINE_LIMITS = { maxExercises: 40, maxSets: 20, maxReps: 100, maxSec: 3600, maxRestSec: 900, maxKg: 2000, maxName: 80, maxNote: 280, maxIncKg: 50, maxIncSec: 600 }
 // JS getDay() order, the state's own (S.week is keyed 0 Sunday … 6 Saturday).
 export const WEEKDAYS = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday']
 
@@ -121,12 +138,23 @@ export function weekdaysOf(list: unknown): Weekdays {
 
 // One described exercise as a slot. `base` is the slot it edits (its settings stay), else a fresh
 // pick. Weight is in `unit` and stored in the profile's.
-function slotOf(S: RoutineProfile, ex: RoutineExerciseInput | null | undefined, base: PlanSlot | null, unit: string, speedUnit: string, at: string, problems: RoutineProblem[], routine: { prog?: string } | null = null): PlanSlot | null {
+function slotOf(S: RoutineProfile, ex: RoutineExerciseInput | null | undefined, base: PlanSlot | null, unit: string, speedUnit: string, at: string, problems: RoutineProblem[], routine: { prog?: string } | null = null, made: CustomExercise[] = []): PlanSlot | null {
   const want = ex?.exercise
   let hit: { id?: string; problem?: string; candidates?: unknown[] }
   if (base && (want == null || want === base.id)) hit = { id: base.id }
   else {
-    hit = resolveExercise(S, want)
+    // One made earlier in the same call counts as the profile's: a name twice is one exercise.
+    const found = resolveExercise({ ...S, customEx: [...(S.customEx || []), ...made] }, want)
+    hit = found
+    if (found.problem && !found.ambiguous && ex?.create_custom === true && String(want ?? '').trim()) {
+      const out = newCustomExercise(want, ex.body_part)
+      if (out.problem) { problems.push({ field: at + '.body_part', problem: out.problem }); return null }
+      // A cardio slot is planned from the catalogue's speeds, which an exercise made in this call
+      // has none of: it would be planned as sets of reps.
+      if (out.custom!.bp === 'cardio') { problems.push({ field: at + '.body_part', problem: 'a new cardio exercise cannot be planned in the call that makes it: make it with create_exercise first, then pass its id' }); return null }
+      made.push(out.custom!)
+      hit = { id: out.custom!.id }
+    }
     if (hit.problem) { problems.push({ field: at + '.exercise', input: want ?? null, problem: hit.problem, ...(hit.candidates ? { candidates: hit.candidates } : {}) }); return null }
   }
   // (hit.problem is never '': past it, hit is an exercise)
@@ -158,6 +186,44 @@ function slotOf(S: RoutineProfile, ex: RoutineExerciseInput | null | undefined, 
   if (reps != null) { slot.reps = Math.round(reps); if (slot.repsMin! >= slot.reps) delete slot.repsMin }
   const sec = check('seconds', ex?.seconds, 1, ROUTINE_LIMITS.maxSec)
   if (sec != null) slot.sec = Math.round(sec)
+  // Per side and bodyweight, the editor's two switches (#1614). Per side keeps `reps` the total of
+  // both sides, as the app logs it, rounded up to even the way the switch rounds it: half of an
+  // odd total is a rep one side does not get. On a hold it means the whole hold once per side.
+  if (ex?.side != null || ex?.bodyweight != null) {
+    if (cardio || slot.mode === 'distance') {
+      for (const k of ['side', 'bodyweight']) if (ex?.[k] != null) problems.push({ field: `${at}.${k}`, problem: 'not for a cardio exercise' })
+    } else {
+      if (ex?.side != null) { if (ex.side === true) slot.side = true; else delete slot.side }
+      if (ex?.bodyweight != null) {
+        const bw = ex.bodyweight === true
+        // Written only when it differs from what the library says, as the editor writes it.
+        if (bw === isBodyweightEq(hit.id)) delete slot.bodyweight; else slot.bodyweight = bw
+        // Switched on, the weight starts at nothing, as the switch does; a weight given in the same
+        // call is then the load added (a dip belt).
+        if (bw && ex?.weight == null) slot.weight = 0
+      }
+    }
+  }
+  if (slot.side && slot.mode !== 'time' && !cardio && (ex?.side != null || reps != null) && slot.reps) {
+    slot.reps = Math.ceil(slot.reps / 2) * 2
+    if (ex?.reps_min == null && slot.repsMin! > 0) Object.assign(slot, normalizeRepRange(slot.reps, slot.repsMin, 2))
+  }
+  // The slot's own weight step (the editor's "Step"): in `unit` for a weight, seconds for a hold.
+  if (ex?.increment != null) {
+    const v = num(ex.increment)
+    if (cardio) problems.push({ field: `${at}.increment`, problem: 'not for a cardio exercise' })
+    else if (slot.mode === 'time') {
+      if (v == null || !Number.isInteger(v) || v < 1 || v > ROUTINE_LIMITS.maxIncSec) problems.push({ field: `${at}.increment`, problem: `whole seconds, 1 to ${ROUTINE_LIMITS.maxIncSec}, for a hold` })
+      else slot.inc = v
+    } else {
+      const kg = v == null ? null : unit === 'lb' ? v * LB_TO_KG : v
+      if (v == null || v <= 0 || kg! > ROUTINE_LIMITS.maxIncKg) problems.push({ field: `${at}.increment`, problem: `more than 0 and at most ${ROUTINE_LIMITS.maxIncKg} kg` })
+      else {
+        const profileUnit = S.unit === 'lb' ? 'lb' : 'kg'
+        slot.inc = unit === profileUnit ? v : Math.round((unit === 'lb' ? v * LB_TO_KG : v / LB_TO_KG) * 100) / 100
+      }
+    }
+  }
   // The slot's own rule (#1258), what get_routine reads back as policy_override.
   const mode = modeOf(slot)
   if (ex?.policy != null) {
@@ -233,12 +299,74 @@ function slotOf(S: RoutineProfile, ex: RoutineExerciseInput | null | undefined, 
     }
   }
   if (ex?.note != null) { const n = clean(ex.note, ROUTINE_LIMITS.maxNote); if (n) slot.note = n; else delete slot.note }
+  if (ex?.warmups != null) applyWarmups(S, slot, ex.warmups, unit, `${at}.warmups`, problems, num(ex?.weight))
   return slot
+}
+
+// A slot's warm-ups (#1631), stored the way "Keep these warm-ups" stores them (routines.js
+// keepOwnWarmups): `warmup: 'own'` and each row a percent of the work weight, so the block climbs
+// with progression. 'auto' is the generator, 'none' (or []) no warm-ups. A load in `unit` becomes a
+// percent of the work weight: the one this same call typed (`typedWork`, before it was converted
+// and rounded), else the slot's planned one. Problems go to `problems` and leave the slot as it was.
+function applyWarmups(S: RoutineProfile, slot: PlanSlot, want: unknown, unit: string, at: string, problems: RoutineProblem[], typedWork: number | null): void {
+  if (modeOf(slot) !== 'reps') { problems.push({ field: at, problem: 'warm-up sets are for an exercise done in reps (not a hold or cardio)' }); return }
+  if (slot.intensifier?.type === 'restpause') { problems.push({ field: at, problem: 'a rest-pause exercise builds its own warm-up set' }); return }
+  if (want === 'auto' || want === 'none' || (Array.isArray(want) && !want.length)) {
+    slot.warmup = want === 'auto' ? 'auto' : 'none'
+    // Emptied, not taken away: the server puts a missing key back for a writer without stamps
+    // (api/sync-stamps.js keepKeys), and `warmupRows` is no key a v1.3.9 app drops. Rows are only
+    // read under 'own', so [] and an absent list read the same. `warmupSets` is one it drops.
+    if ('warmupRows' in slot) slot.warmupRows = []
+    delete slot.warmupSets
+    return
+  }
+  if (!Array.isArray(want)) { problems.push({ field: at, problem: 'a list of warm-up sets, "auto" or "none"' }); return }
+  if (want.length > MAX_OWN_WARMUPS) { problems.push({ field: at, problem: `at most ${MAX_OWN_WARMUPS} warm-up sets` }); return }
+  const work = Number(slot.weight) || 0
+  const profileUnit = S.unit === 'lb' ? 'lb' : 'kg'
+  const rows: { wb?: boolean; wp?: number; r: number }[] = []
+  want.forEach((row: Record<string, unknown> | null, j: number) => {
+    const here = `${at}[${j}]`
+    const reps = num(row?.reps)
+    if (reps == null || !Number.isInteger(reps) || reps < 1 || reps > OWN_REPS_MAX) { problems.push({ field: `${here}.reps`, problem: `whole reps, 1 to ${OWN_REPS_MAX}` }); return }
+    const given = ['percent', 'weight', 'bar'].filter(k => row?.[k] != null)
+    if (given.length !== 1) { problems.push({ field: here, problem: 'give exactly one of percent, weight or bar' }); return }
+    let out: { wb?: true; wp?: number; r: number }
+    if (given[0] === 'bar') {
+      if (row!.bar !== true) { problems.push({ field: `${here}.bar`, problem: 'bar: true, or leave it out' }); return }
+      out = { wb: true, r: reps }
+    } else {
+      let pct = num(row!.percent)
+      if (given[0] === 'weight') {
+        const w = num(row!.weight)
+        if (w == null || w < 0) { problems.push({ field: `${here}.weight`, problem: 'must be 0 or more' }); return }
+        const own = unit === profileUnit ? w : (unit === 'lb' ? w * LB_TO_KG : w / LB_TO_KG)
+        if (own === 0) pct = 0
+        else if (typedWork != null && typedWork > 0) pct = (w / typedWork) * 100
+        else if (!(work > 0)) { problems.push({ field: `${here}.weight`, problem: 'this exercise has no planned weight to measure the load against: give percent, or a weight for the exercise' }); return }
+        else pct = (own / work) * 100
+      }
+      // Checked before rounding, to a millionth first so float error does not refuse an exact 5 %:
+      // a load just above zero is not the body alone, nor 95.4 % a 95 % row.
+      if (pct != null) pct = Math.round(pct * 1e6) / 1e6
+      if (pct == null || (pct !== 0 && (pct < OWN_PCT_MIN || pct > OWN_PCT_MAX))) {
+        problems.push({ field: here, problem: `the load is ${pct == null ? '?' : Math.round(pct * 10) / 10}% of the work weight; a warm-up sits between ${OWN_PCT_MIN}% and ${OWN_PCT_MAX}% (0: the body alone)` })
+        return
+      }
+      out = { wp: Math.round(pct), r: reps }
+    }
+    const kept = cleanOwnRow(out)
+    if (kept) rows.push(kept); else problems.push({ field: here, problem: 'not a warm-up set' })
+  })
+  if (rows.length !== want.length) return
+  slot.warmup = 'own'
+  slot.warmupRows = rows
+  delete slot.warmupSets
 }
 
 // The slots a list of described exercises stands for. With `old` (an edit), each exercise named
 // again takes the next unused slot of that exercise, so repeated slots keep their own settings.
-function slotsOf(S: RoutineProfile, list: RoutineExerciseInput[] | null | undefined, old: PlanSlot[] | null, unit: string, speedUnit: string, field: string, problems: RoutineProblem[], routine: { prog?: string } | null = null): PlanSlot[] {
+function slotsOf(S: RoutineProfile, list: RoutineExerciseInput[] | null | undefined, old: PlanSlot[] | null, unit: string, speedUnit: string, field: string, problems: RoutineProblem[], routine: { prog?: string } | null = null, made: CustomExercise[] = []): PlanSlot[] {
   if (!Array.isArray(list) || !list.length) { problems.push({ field, problem: 'at least one exercise' }); return [] }
   if (list.length > ROUTINE_LIMITS.maxExercises) { problems.push({ field, problem: `at most ${ROUTINE_LIMITS.maxExercises}` }); return [] }
   const used = new Set<number>()
@@ -250,7 +378,7 @@ function slotsOf(S: RoutineProfile, list: RoutineExerciseInput[] | null | undefi
       const j = old.findIndex((s, k) => !used.has(k) && s.id === id)
       if (j >= 0) { used.add(j); base = old[j]! }
     }
-    return slotOf(S, ex, base, unit, speedUnit, `${field}[${i}]`, problems, routine)
+    return slotOf(S, ex, base, unit, speedUnit, `${field}[${i}]`, problems, routine, made)
   })
   groupSupersets(list, slots, field, problems)
   return slots.filter((s): s is PlanSlot => Boolean(s))
@@ -311,6 +439,11 @@ function groupSupersets(list: (RoutineExerciseInput | null | undefined)[], slots
   }
 }
 
+// The exercises a call made, into the profile, once nothing in the call has a problem.
+function keepMade(S: RoutineProfile, made: CustomExercise[]): void {
+  if (made.length) S.customEx = [...(S.customEx || []), ...made]
+}
+
 function placeOnWeekdays(S: RoutineProfile, id: string, days: number[]): void {
   S.week = S.week && typeof S.week === 'object' ? S.week : {}
   for (let d = 0; d < 7; d++) {
@@ -323,6 +456,18 @@ function placeOnWeekdays(S: RoutineProfile, id: string, days: number[]): void {
   }
 }
 
+// The folder a routine is filed in (#1740, lib/routine-folders.js), as Plan stores it: the name
+// tidied, a longer one than Plan takes said rather than cut, and in the spelling of a folder already
+// in use when one matches without case, so "abf" joins "ABF" the way Plan groups them. `others`: the
+// routines to match against (not the one being changed). → the name ('' for none), or null after a
+// problem was said.
+function routineFolder(v: unknown, others: PlanRoutine[], problems: RoutineProblem[]): string | null {
+  if (typeof v !== 'string') { problems.push({ field: 'folder', problem: 'a folder is a name, or "" for no folder' }); return null }
+  const name = tidyFolder(v)
+  if (name.length > FOLDER_MAX) { problems.push({ field: 'folder', problem: `at most ${FOLDER_MAX} characters` }); return null }
+  return foldersOf(others).find((f: string) => f.toLowerCase() === name.toLowerCase()) || cleanFolder(name)
+}
+
 // The routine's own rule (#1258): one of the reps rules, or 'default' for the profile's. → the
 // rule to store, or null (none given, 'default', or a problem said).
 function routinePolicy(v: string | null | undefined, problems: RoutineProblem[]): string | null {
@@ -332,11 +477,12 @@ function routinePolicy(v: string | null | undefined, problems: RoutineProblem[])
 }
 
 /**
- * A new routine into `S` (mutated). `input`: { name, exercises: [{ exercise, sets?, reps? | seconds?,
+ * A new routine into `S` (mutated), and the exercises it made (`created`, create_custom). `input`:
+ * { name, exercises: [{ exercise, create_custom?, body_part?, sets?, reps? | seconds?,
  * reps_min?, policy?, superset?, bands?, weight?, rest_sec?, minutes?, speed?, incline?, note? }],
- * policy?, weekdays?, unit?, speed_unit? }. → { routine } or { problems } (S untouched).
+ * policy?, folder?, weekdays?, unit?, speed_unit? }. → { routine } or { problems } (S untouched).
  */
-export function createRoutine(S: RoutineProfile, input: RoutineInput | null | undefined, { id }: { id?: string } = {}): { routine: PlanRoutine; problems?: undefined } | { problems: RoutineProblem[]; routine?: undefined } {
+export function createRoutine(S: RoutineProfile, input: RoutineInput | null | undefined, { id }: { id?: string } = {}): { routine: PlanRoutine; created: CustomExercise[]; problems?: undefined } | { problems: RoutineProblem[]; routine?: undefined } {
   const problems: RoutineProblem[] = []
   const name = clean(input?.name, ROUTINE_LIMITS.maxName)
   if (!name) problems.push({ field: 'name', problem: 'a routine needs a name' })
@@ -346,22 +492,26 @@ export function createRoutine(S: RoutineProfile, input: RoutineInput | null | un
   const unit = input?.unit === 'lb' || input?.unit === 'kg' ? input.unit : S.unit === 'lb' ? 'lb' : 'kg'
   const speedUnit = input?.speed_unit === 'kmh' || input?.speed_unit === 'mph' ? input.speed_unit : speedUnitOf(S)
   const prog = routinePolicy(input?.policy, problems)
-  const ex = slotsOf(S, input?.exercises, null, unit, speedUnit, 'exercises', problems, prog ? { prog } : null)
+  const made: CustomExercise[] = []
+  const ex = slotsOf(S, input?.exercises, null, unit, speedUnit, 'exercises', problems, prog ? { prog } : null, made)
   const days: Weekdays = input?.weekdays == null ? { days: null } : weekdaysOf(input.weekdays)
   if (days.problem) problems.push({ field: 'weekdays', problem: days.problem })
+  const folder = input?.folder == null ? null : routineFolder(input.folder, S.routines || [], problems)
   if (problems.length) return { problems }
-  const routine: PlanRoutine = { id: id || 'mr' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), name, emoji: 'figureStrength', ...(prog ? { prog } : {}), ex }
+  const routine: PlanRoutine = { id: id || 'mr' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), name, emoji: 'figureStrength', ...(prog ? { prog } : {}), ...(folder ? { folder } : {}), ex }
   cleanupSg(routine.ex)
+  keepMade(S, made)
   S.routines = [...(S.routines || []), routine]
   if (days.days) placeOnWeekdays(S, routine.id, days.days)
-  return { routine }
+  return { routine, created: made }
 }
 
 /**
  * An existing routine changed in `S` (mutated). `patch`: { name?, exercises? (the whole new list),
- * add_exercises? (appended), policy?, weekdays? (the days it is on, all of them), unit?, speed_unit? }.
+ * add_exercises? (appended), policy?, folder? ('' takes it out of its folder), weekdays? (the days
+ * it is on, all of them), unit?, speed_unit? }.
  */
-export function updateRoutine(S: RoutineProfile, routineId: string, patch: RoutinePatch | null | undefined): { routine: PlanRoutine; problems?: undefined } | { problems: RoutineProblem[]; routine?: undefined } {
+export function updateRoutine(S: RoutineProfile, routineId: string, patch: RoutinePatch | null | undefined): { routine: PlanRoutine; created: CustomExercise[]; problems?: undefined } | { problems: RoutineProblem[]; routine?: undefined } {
   const i = (S.routines || []).findIndex(r => r && r.id === routineId)
   if (i < 0) return { problems: [{ field: 'routine_id', problem: 'no routine with this id; list_routines has them' }] }
   const old = S.routines[i]!
@@ -381,11 +531,21 @@ export function updateRoutine(S: RoutineProfile, routineId: string, patch: Routi
     else if (patch!.policy === 'default') next.prog = ''
   }
   const oldEx = Array.isArray(old.ex) ? old.ex : []
-  if (patch?.exercises != null) next.ex = slotsOf(S, patch.exercises, oldEx, unit, speedUnit, 'exercises', problems, next)
-  if (patch?.add_exercises != null) next.ex = [...(next.ex || oldEx), ...slotsOf(S, patch.add_exercises, null, unit, speedUnit, 'add_exercises', problems, next)]
+  const made: CustomExercise[] = []
+  if (patch?.exercises != null) next.ex = slotsOf(S, patch.exercises, oldEx, unit, speedUnit, 'exercises', problems, next, made)
+  if (patch?.add_exercises != null) next.ex = [...(next.ex || oldEx), ...slotsOf(S, patch.add_exercises, null, unit, speedUnit, 'add_exercises', problems, next, made)]
   if ((next.ex || []).length > ROUTINE_LIMITS.maxExercises) problems.push({ field: 'exercises', problem: `at most ${ROUTINE_LIMITS.maxExercises}` })
   const days: Weekdays = patch?.weekdays == null ? { days: null } : weekdaysOf(patch.weekdays)
   if (days.problem) problems.push({ field: 'weekdays', problem: days.problem })
+  if (patch?.folder != null) {
+    const folder = routineFolder(patch.folder, S.routines.filter((_, j) => j !== i), problems)
+    // Out of its folder is the name emptied, never the key taken away: the MCP writes without
+    // stamps, and for such a writer the server puts back a key the stored copy has and the sent one
+    // lacks (api/sync-stamps.js keepKeys; `folder` is no key a v1.3.9 app drops, #1746), so the
+    // folder would come back. Every reader takes '' as no folder (folderOf). A routine that never
+    // had one gets no key at all.
+    if (folder != null && (folder || 'folder' in old)) next.folder = folder
+  }
   if (problems.length) return { problems }
   if (next.ex !== old.ex) {
     next.ex = next.ex.map(s => ({ ...s }))
@@ -396,8 +556,9 @@ export function updateRoutine(S: RoutineProfile, routineId: string, patch: Routi
   const routines = [...S.routines]
   routines[i] = next
   S.routines = routines
+  keepMade(S, made)
   if (days.days) placeOnWeekdays(S, routineId, days.days)
-  return { routine: next }
+  return { routine: next, created: made }
 }
 
 /** A routine gone from `S` (mutated), off every weekday and date it was planned on. */

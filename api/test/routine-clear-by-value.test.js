@@ -72,3 +72,26 @@ test('the empty values read as not set in the app', () => {
   assert.equal(r.ex[0].incline, 0, 'a flat treadmill is no incline (hasIncline)');
   assert.deepEqual(supersetMeta(r.ex, [2, 3]), { name: '', rest: 0 });
 });
+
+test('a routine taken out of its folder stays out once the server keeps the push (#1740)', () => {
+  const cur = profile();
+  cur.routines[0].folder = 'ABF';
+  const next = clone(cur);
+  const out = updateRoutine(next, 'r1', { folder: '' });
+  assert.equal(out.problems, undefined);
+  stampPut(cur, next, { overRead: true, stamped: false, now: NOW });
+  assert.equal(next.routines[0].folder, '');
+});
+
+test('warm-ups set to none stay without rows once the server keeps the push (#1631)', () => {
+  const cur = profile();
+  Object.assign(cur.routines[0].ex[2], { warmup: 'own', warmupRows: [{ wp: 50, r: 5 }] });
+  const next = clone(cur);
+  const out = updateRoutine(next, 'r1', { exercises: [
+    { exercise: '3666' }, { exercise: '0784' }, { exercise: '0025', warmups: 'none' }, { exercise: '0025' },
+  ] });
+  assert.equal(out.problems, undefined);
+  stampPut(cur, next, { overRead: true, stamped: false, now: NOW });
+  assert.equal(next.routines[0].ex[2].warmup, 'none');
+  assert.deepEqual(next.routines[0].ex[2].warmupRows, []);
+});
