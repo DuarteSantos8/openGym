@@ -17,7 +17,7 @@
 // the session. No heart rate, no calories: openGym never had them.
 import { exOr } from './exercises.js'
 import { modeOf, workoutAt } from './history.js'
-import { isSideSet, dropsOf } from './workout-model.js'
+import { isSideSet, dropsOf } from './workout-model.ts'
 
 /* ------------------------------------------------------------- the container -- */
 

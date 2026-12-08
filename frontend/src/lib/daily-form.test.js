@@ -1,7 +1,7 @@
 // The daily-form check-in (lib/daily-form.js): what it stores, when it asks, and going lighter.
 import { describe, it, expect } from 'vitest'
 import { offerCheckin, readForm, formOf, formDays, formScore, isRough, checkinMode, withForm, sleepRatingOf, lighterChanges, goLighter, canGoLighter, LIGHTER_PCT } from './daily-form.js'
-import { isWarmupRow } from './workout-model.js'
+import { isWarmupRow } from './workout-model.ts'
 import { STAMPED_MAPS, mergeStates } from './sync-merge.ts'
 
 const BENCH = '0025', CURL = '0294', PLANK = '0464'

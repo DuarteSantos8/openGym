@@ -4,7 +4,7 @@ import { useStore } from '../store/useStore.js'
 import { useUI } from '../store/useUI.js'
 import { t, tn, exerciseNameFor, exerciseNameClass, dateLocale } from '../lib/i18n.js'
 import { exOr } from '../lib/exercises.js'
-import { fmtDate, todayISO, isoOf, uid } from '../lib/format.js'
+import { fmtDate, todayISO, isoOf, uid } from '../lib/format.ts'
 import { tappable, useSheetKeyboard } from '../lib/use-sheet-keyboard.js'
 import {
   collectNotes, filterNotes, normFilter, filterIsEmpty, kindCounts, notedExercises, foldersOf, withFolder,

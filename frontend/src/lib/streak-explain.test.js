@@ -3,7 +3,7 @@
 // gap in September a freeze covered, then 6 more: 11.
 import { describe, expect, it } from 'vitest'
 import { streakInfo } from './streak.js'
-import { isoOf } from './format.js'
+import { isoOf } from './format.ts'
 import { streakWeeks, explainWeek, freezeLine } from './streak-explain.js'
 
 const day = (iso, n) => { const d = new Date(iso + 'T12:00:00'); d.setDate(d.getDate() + n); return isoOf(d) }

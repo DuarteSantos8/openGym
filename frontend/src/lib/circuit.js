@@ -23,7 +23,7 @@
 // The run is a list of steps (get ready, work, rest), each fixed in length or open (until Done).
 // A step that ends by the clock hands over at its end time, never at the tick that noticed it, so
 // a phone that was locked for three minutes wakes up exactly where the clock is.
-import { isWarmupRow } from './workout-model.js'
+import { isWarmupRow } from './workout-model.ts'
 
 export const CIRCUIT_MODES = ['circuit', 'amrap', 'emom', 'intervals']
 export const PREP_SEC = 10

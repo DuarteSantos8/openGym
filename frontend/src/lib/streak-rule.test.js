@@ -3,7 +3,7 @@
 // along in a sync merge and in a backup.
 import { describe, expect, it } from 'vitest'
 import { streakInfo } from './streak.js'
-import { isoOf } from './format.js'
+import { isoOf } from './format.ts'
 import { streakRuleOf, ruleTimeline, ruleAt, setStreakRule, currentRule, HISTORY_MAX } from './streak-rule.js'
 import { mergeStates, stampEdits } from './sync-merge.ts'
 

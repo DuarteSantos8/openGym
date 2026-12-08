@@ -14,12 +14,12 @@ import {
 } from '../../frontend/src/lib/history.js'
 import { queueView, queueNext, pinState } from '../../frontend/src/lib/queue.js'
 import { exOr, registerCustom, allExercises, searchScore, CATEGORIES } from '../../frontend/src/lib/exercises.js'
-import { isWarmupRow, isFailureSet } from '../../frontend/src/lib/workout-model.js'
+import { isWarmupRow, isFailureSet } from '../../frontend/src/lib/workout-model.ts'
 import {
   bestSetOf, best1RM, e1rmSeries, DEFAULT_FORMULA, REP_CAP
-} from '../../frontend/src/lib/onerm.js'
+} from '../../frontend/src/lib/onerm.ts'
 import { loadOfWorkouts, rankOf, levelsOf } from '../../frontend/src/lib/muscles.js'
-import { policyFor, profileRule } from '../../frontend/src/lib/progression.js'
+import { policyFor, profileRule } from '../../frontend/src/lib/progression.ts'
 import { buildSessionEntries, startsFromLast } from '../../frontend/src/lib/session-start.js'
 import { programmesOf, programmeStatus, programmeRoutineIds } from '../../frontend/src/lib/programmes.js'
 import { readingsOf, dailyModeOf } from '../../frontend/src/lib/weigh-ins.js'

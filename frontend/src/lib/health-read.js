@@ -15,7 +15,7 @@
 //     lib/health-connect.js healthRecords leaves it out).
 import { hrFromSamples, sanitizeHr } from './heart-rate.js'
 import { stampWorkout } from './sync-merge.ts'
-import { isoOf } from './format.js'
+import { isoOf } from './format.ts'
 import { addWeighIn, readingsOf, timeOf, hashId } from './weigh-ins.js'
 
 export const LB_PER_KG = 2.2046226218

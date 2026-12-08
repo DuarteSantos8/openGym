@@ -14,7 +14,7 @@
 // the time the answer is read the session may have moved on (a set ticked, an exercise added on
 // the watch), so each change finds its exercise again first (resolveEntry) and is marked stale
 // when it cannot: never applied to whatever now sits at that index.
-import { isWarmupRow, isSideSet, syncSideAggregate, hasCompletedWork } from './workout-model.js'
+import { isWarmupRow, isSideSet, syncSideAggregate, hasCompletedWork } from './workout-model.ts'
 import { supersetUnits, modeOf, barFloor, liveReramp, defaultConfig, setsFromRows, isBw } from './history.js'
 import { insertionIndexAfterCurrentUnit } from './supersetFlow.js'
 import { buildSessionEntry, plannedConfigOf, builtOutOfProgression } from './session-start.js'

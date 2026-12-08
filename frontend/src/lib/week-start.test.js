@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest'
-import { MONDAY, SUNDAY, SATURDAY, weekStartOf, weekOrder, weekDayOffset, startOfWeek, weekKey, isoOf } from './format.js'
+import { MONDAY, SUNDAY, SATURDAY, weekStartOf, weekOrder, weekDayOffset, startOfWeek, weekKey, isoOf } from './format.ts'
 import { streakWeeks } from './history.js'
 import { muscleBalanceWindow } from './muscles.js'
 import { effortWeeks } from './effort.js'

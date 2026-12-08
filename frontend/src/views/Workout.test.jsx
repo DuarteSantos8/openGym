@@ -4,10 +4,10 @@ import { parseHTML } from 'linkedom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import Workout from './Workout.jsx'
 import { api, beacon } from '../lib/api.js'
-import { nextPrescription } from '../lib/progression.js'
+import { nextPrescription } from '../lib/progression.ts'
 import { buildCombinedEntries } from '../lib/session-merge.js'
 import { buildCompletedWorkout } from '../lib/finish-workout.js'
-import { isWarmupRow } from '../lib/workout-model.js'
+import { isWarmupRow } from '../lib/workout-model.ts'
 import { discardedFor } from '../lib/watch-sync.js'
 import { finishWorkout, finishWorkoutSheet } from '../sheets.jsx'
 import { menuItemsOf } from '../lib/menu-items.js'
@@ -3909,7 +3909,7 @@ describe('the workout screen chrome (v1.3.11)', () => {
 
   it('offers each planned backup of the slot in one tap, and only the ones that exist (#649)', async () => {
     const { EXIDX } = await import('../lib/exercises.js')
-    const { exerciseNameText } = await import('../lib/format.js')
+    const { exerciseNameText } = await import('../lib/format.ts')
     await mount([exercise('0025', [false], { target: { mode: 'reps', sets: 3, reps: 5, weight: 60, subs: ['0047', 'gone', '0025'] } })])
     await openMore()
     const today = lastMenu().sections[0].items.filter(Boolean)

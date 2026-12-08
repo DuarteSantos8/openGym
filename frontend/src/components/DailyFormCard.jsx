@@ -5,7 +5,7 @@
 // how sure it is. Shown with the Health module on, once there is a check-in or a vital to show.
 import { useEffect, useMemo, useState } from 'react'
 import { t, tn } from '../lib/i18n.js'
-import { fmtNum, todayISO } from '../lib/format.js'
+import { fmtNum, todayISO } from '../lib/format.ts'
 import { MOBILE, nativePlatform } from '../lib/mobile.js'
 import { loadHealth, onHealthChange } from '../lib/health-sync.js'
 import { vitalsSummary } from '../lib/vitals.js'

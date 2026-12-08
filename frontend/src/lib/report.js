@@ -11,12 +11,12 @@
 //  - new bests are the ones each workout recorded when it was finished (w.prs).
 // Nothing here writes to the state.
 import { sessionVolume, workoutDuration, workoutDay, workoutAt, doneUnits, streakWeeks } from './history.js'
-import { isWarmupRow } from './workout-model.js'
+import { isWarmupRow } from './workout-model.ts'
 import { loadOfWorkouts, rankOf, MUSCLE_NAME } from './muscles.js'
-import { e1rmSeries, bestSetOf, formulaOf } from './onerm.js'
+import { e1rmSeries, bestSetOf, formulaOf } from './onerm.ts'
 import { isAssisted } from './exercises.js'
 import { weighInAt } from './bodyweight.js'
-import { isoOf, todayISO, weekKey, weekStartOf } from './format.js'
+import { isoOf, todayISO, weekKey, weekStartOf } from './format.ts'
 import { activityTotals } from './activities.js'
 import { nutritionSummary } from './sister-nutrition.js'
 

@@ -18,7 +18,7 @@ const OLD = path.resolve(oldTree, 'frontend/src')
 const load = async (root) => ({
   ex: await import(pathToFileURL(path.join(root, 'lib/exercises.js'))),
   hist: await import(pathToFileURL(path.join(root, 'lib/history.js'))),
-  orm: await import(pathToFileURL(path.join(root, 'lib/onerm.js'))),
+  orm: await import(pathToFileURL(path.join(root, 'lib/onerm.ts'))),
   mus: await import(pathToFileURL(path.join(root, 'lib/muscles.js'))),
 })
 const o = await load(OLD), n = await load(NEW)

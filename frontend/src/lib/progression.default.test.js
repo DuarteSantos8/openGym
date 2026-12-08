@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { policyFor, profileRule, nextPrescription } from './progression.js'
+import { policyFor, profileRule, nextPrescription } from './progression.ts'
 import { EXDB, isAssisted } from './exercises.js'
 
 // A plainly loaded lift, as in progression.test.js.

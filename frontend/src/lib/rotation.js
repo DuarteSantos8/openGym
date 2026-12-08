@@ -32,7 +32,7 @@
 // fallback for an early or unreliable clock. Without the boundary the session that finished the
 // old pass would immediately tick an item of the new one.
 
-import { isoOf, todayISO, uid } from './format.js'
+import { isoOf, todayISO, uid } from './format.ts'
 import { queueOf, queueView, queueDone } from './queue.js'
 
 const routineIdsOf = w => (Array.isArray(w?.routineIds) ? w.routineIds : (w?.routineId ? [w.routineId] : []))

@@ -3,7 +3,7 @@
 import { afterEach, expect, it } from 'vitest'
 import { registerExerciseAliases, shownNameOf } from './exercise-aliases.js'
 import { exerciseNameFor, exerciseNameClass, exerciseOwnName } from './i18n-core.js'
-import { exerciseNameText } from './format.js'
+import { exerciseNameText } from './format.ts'
 import { CATALOGUE } from './exercises.js'
 import { stampEdits, mergeStates, sinceReset } from './sync-merge.ts'
 

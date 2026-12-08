@@ -8,7 +8,7 @@ import { useNavigate } from 'react-router-dom'
 import { useStore } from '../store/useStore.js'
 import { useUI } from '../store/useUI.js'
 import { t, baseLang } from '../lib/i18n.js'
-import { fmtDate, isoOf, exCount } from '../lib/format.js'
+import { fmtDate, isoOf, exCount } from '../lib/format.ts'
 import { remoteAuth } from '../lib/api.js'
 import {
   libraryOf, libraryOn, listShared, getShared, publishShared, editShared, withdrawShared, importShared, reportShared,

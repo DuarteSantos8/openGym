@@ -1,5 +1,5 @@
 import { create } from 'zustand'
-import { uid } from '../lib/format.js'
+import { uid } from '../lib/format.ts'
 import { beep, chime, vibrate, alertBuzz } from '../lib/sound.js'
 import { restSoundOf } from '../lib/rest-sounds.js'
 import { toneFor, REST_KINDS } from '../lib/user-sounds.js'

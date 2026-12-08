@@ -10,7 +10,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { stampPut } from '../sync-stamps.js';
 import { updateRoutine } from '../../frontend/src/lib/routine-write.js';
-import { policyFor } from '../../frontend/src/lib/progression.js';
+import { policyFor } from '../../frontend/src/lib/progression.ts';
 import { setBandsOf } from '../../frontend/src/lib/bands.js';
 import { supersetMeta } from '../../frontend/src/lib/superset-meta.js';
 

@@ -13,9 +13,9 @@
 // heads, the front most (GENERIC). And "Lats & upper back" was one muscle before: a custom
 // exercise or snapshot saved before the split (no `mv: 2`) that names it gets both (LEGACY).
 
-import { isWarmupRow, isSideSet, modeForLoggedSet } from './workout-model.js'
+import { isWarmupRow, isSideSet, modeForLoggedSet } from './workout-model.ts'
 import { EXIDX, smOf, isBuiltinEx } from './exercises.js'
-import { todayISO, weekKey, MONDAY } from './format.js'
+import { todayISO, weekKey, MONDAY } from './format.ts'
 import { queueOf } from './queue.js'
 import { sequenceOf, REST } from './rotation.js'
 import { weekTargetOf } from './week-left.js'

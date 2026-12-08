@@ -21,8 +21,8 @@ const LIB = new URL('../../frontend/src/lib/', import.meta.url)
 // Every frontend/src/lib module the server reaches today. Named individually so a failure says
 // which one, rather than which import chain.
 const MODULES = [
-  'i18n-core.js', 'format.js', 'exercises.js', 'exercises-data.js',
-  'history.js', 'muscles.js', 'onerm.js', 'progression.js', 'queue.js',
+  'i18n-core.js', 'format.ts', 'exercises.js', 'exercises-data.js',
+  'history.js', 'muscles.js', 'onerm.ts', 'progression.ts', 'queue.js',
   'import-csv.js', 'log-workout.js', 'finish-workout.js', 'dumbbells.js', 'backfill.js', 'workout-date.js', 'sync-merge.ts',
   'routine-write.js', 'routines.js'
 ]

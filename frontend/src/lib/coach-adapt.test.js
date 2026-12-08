@@ -4,7 +4,7 @@
 import { describe, it, expect } from 'vitest'
 import { applyAdapt, markAdaptStale, resolveEntry, adaptFor, adaptLogEntry } from './coach-adapt.js'
 import { applyChangeSet, markStale, revertLast, changeMeaning, changeValues, changeTitle } from './coach.js'
-import { isWarmupRow, isSideSet, syncSideAggregate } from './workout-model.js'
+import { isWarmupRow, isSideSet, syncSideAggregate } from './workout-model.ts'
 import { programmeById, programmesOf } from './programmes.js'
 
 const BENCH = '0025', CURL = '0294', SQUAT = '0043', DBPRESS = '0289', ROW = '0027', PLANK = '0463', PUSHUP = '0662', PULLUP = '0652', ASSISTED = '0015', PULLDOWN = '0150', LUNGE = '0292', CARRY = '2917'

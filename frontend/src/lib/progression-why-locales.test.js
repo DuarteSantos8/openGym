@@ -5,7 +5,7 @@
 import { readdirSync, readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 
-const src = readFileSync(new URL('./progression.js', import.meta.url), 'utf8')
+const src = readFileSync(new URL('./progression.ts', import.meta.url), 'utf8')
 // A reason is the first string of an array literal that also holds a placeholder value: ['…', x]
 const reasons = [...new Set([...src.matchAll(/\[\s*'([^'\n]*\{0\}[^'\n]*)'\s*,/g)].map(m => m[1]))]
 

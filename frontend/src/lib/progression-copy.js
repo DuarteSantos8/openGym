@@ -1,4 +1,4 @@
-import { POLICY_NAME } from './progression.js'
+import { POLICY_NAME } from './progression.ts'
 
 /**
  * Presentation-only view of a progression result. The engine remains the source of truth for

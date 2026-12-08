@@ -7,8 +7,8 @@
  * exercise twice in one workout keeps counting across both entries. Pure, so the chart and the
  * tests read the same thing. */
 import { entriesForExercise, completedRepsOf, workoutAt } from './history.js'
-import { phaseForSet, modeForSet, hasCompletedWork, isSideSet } from './workout-model.js'
-import { estimate1RM } from './onerm.js'
+import { phaseForSet, modeForSet, hasCompletedWork, isSideSet } from './workout-model.ts'
+import { estimate1RM } from './onerm.ts'
 
 export const PER_SET_MAX = 5
 

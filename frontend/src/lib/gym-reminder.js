@@ -13,7 +13,7 @@
 // excuses today, and the notification text in the app's language.
 import { MOBILE } from './mobile.js'
 import { t } from './i18n-core.js'
-import { isoOf } from './format.js'
+import { isoOf } from './format.ts'
 import { excusedOn } from './day-notes.js'
 import { remoteAuth } from './api.js'
 import { readForgottenPrefs } from './forgotten-workout.js'

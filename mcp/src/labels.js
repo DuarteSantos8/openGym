@@ -2,8 +2,8 @@
 // to the LLM.
 import { MUSCLE_NAME, MUSCLES } from '../../frontend/src/lib/muscles.js'
 import { exLine, setLabel } from '../../frontend/src/lib/history.js'
-import { POLICY_NAME } from '../../frontend/src/lib/progression.js'
-import { fmtDate, fmtDur } from '../../frontend/src/lib/format.js'
+import { POLICY_NAME } from '../../frontend/src/lib/progression.ts'
+import { fmtDate, fmtDur } from '../../frontend/src/lib/format.ts'
 import { t } from './i18n.js'
 
 // Apply {0},{1},… substitutions to the template strings the lib returns.

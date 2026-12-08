@@ -13,7 +13,7 @@
 import { buildCompletedWorkout } from './finish-workout.js'
 import { beatsWeight } from './exercises.js'
 import { bestWeightForEntry, workoutVolume } from './history.js'
-import { hasCompletedWork } from './workout-model.js'
+import { hasCompletedWork } from './workout-model.ts'
 import { stampWorkout } from './sync-merge.ts'
 import { legacySyncKey, rebuildPrHistory } from './workout-date.js'
 

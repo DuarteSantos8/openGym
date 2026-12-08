@@ -8,7 +8,7 @@ import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { registerCustom, EXIDX, isCustomEx } from './lib/exercises.js'
 import { exerciseNameClass, exerciseNameFor } from './lib/i18n-core.js'
-import { exerciseNameText } from './lib/format.js'
+import { exerciseNameText } from './lib/format.ts'
 import { shareCardModel } from './lib/share-card.js'
 import { workoutText } from './lib/workout-text.js'
 

@@ -7,7 +7,7 @@
 import { describe, it, expect } from 'vitest'
 import { buildCombinedEntries } from './session-merge.js'
 import { buildCompletedWorkout } from './finish-workout.js'
-import { isWarmupRow } from './workout-model.js'
+import { isWarmupRow } from './workout-model.ts'
 
 const SQUAT = '0043'
 const work = e => e.sets.filter(s => !isWarmupRow(s))

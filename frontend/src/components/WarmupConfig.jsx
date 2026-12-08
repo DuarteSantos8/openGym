@@ -3,11 +3,11 @@
 // `warmup`, `warmupRows` and the older `warmupSets` count.
 import { t } from '../lib/i18n.js'
 import { SelectRow, Stepper, Button } from './ui.jsx'
-import { fmtNum } from '../lib/format.js'
+import { fmtNum } from '../lib/format.ts'
 import { MAX_PLANNED_WARMUPS, barFloor, isBw, modeOf } from '../lib/history.js'
 import { dropGrid } from '../lib/plates.js'
 import { warmupAutoOf, warmupModeOf, warmupBlock, isCompoundEx, ownRowsOf, autoRungs, rampOf, MAX_OWN_WARMUPS, OWN_PCT_MAX } from '../lib/warmup-ramp.js'
-import { isWarmupRow } from '../lib/workout-model.js'
+import { isWarmupRow } from '../lib/workout-model.ts'
 import { isAssisted } from '../lib/exercises.js'
 import { isoRun } from '../lib/bidi.js'
 import { pyramidWeightAt } from '../lib/pyramid.js'

@@ -13,7 +13,7 @@
 // What counts for an activity: a cardio exercise by its name (the catalogue's or your own) and its
 // equipment, and an activity (lib/activities.js: Health, Strava through Health, an import, by hand)
 // by its sport. Everything that is cardio counts for "any". Pure, from the profile.
-import { isWarmupRow } from './workout-model.js'
+import { isWarmupRow } from './workout-model.ts'
 import { cardioMinOf } from './challenges.js'
 import { doneUnits, workoutDay } from './history.js'
 import { isCardio, exerciseOf } from './exercises.js'
@@ -21,7 +21,7 @@ import { kindOfName } from './cardio-kind.js'
 export { kindOfName }
 import { activitiesOf } from './activities.js'
 import { distanceKmOf, distUnitOf } from './distance.js'
-import { weekKey, weekStartOf, todayISO, isoOf } from './format.js'
+import { weekKey, weekStartOf, todayISO, isoOf } from './format.ts'
 
 export const CARDIO_KINDS = ['any', 'run', 'ride', 'swim', 'walk', 'hike', 'row', 'elliptical', 'stairs', 'rope', 'ski']
 export const KIND_LABEL = {

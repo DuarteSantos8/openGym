@@ -319,7 +319,7 @@ describe('the record of a finished workout is kept between saves', async () => {
     expect(first()).toEqual(was)
   })
   it('a switch to two weight decimals builds it again', async () => {
-    const { setWeightDecimals } = await import('./format.js')
+    const { setWeightDecimals } = await import('./format.ts')
     const S2 = { ...S, workouts: [workout([{ ...strength, sets: [{ w: 60.25, r: 8, done: true }] }])] }
     expect(healthRecords(S2, opts).sessions[0].notes).toContain('60.3')
     try {

@@ -44,6 +44,8 @@ export interface SetRow {
   rir?: number | null
   rpe?: number | null
   failure?: boolean
+  /** A per-side (unilateral) row's two limbs (lib/workout-model.ts isSideSet). */
+  sides?: { L?: SetRow | null; R?: SetRow | null } | null
   [key: string]: unknown
 }
 
@@ -52,6 +54,10 @@ export interface Entry {
   id: string
   sets: SetRow[]
   note?: string
+  /** The plan and exercise settings the entry was started with (assisted, dbLoad, …). */
+  target?: Record<string, unknown> | null
+  /** What the routine asked for when the session was built (lib/progression.ts plannedOf). */
+  planned?: Record<string, unknown> | null
   [key: string]: unknown
 }
 
@@ -98,6 +104,8 @@ export interface Routine {
   ex: RoutineSlot[]
   /** Plan's folder for it (a block, a goal, or Archive). */
   folder?: string | null
+  /** The routine's default progression rule (lib/progression.ts policyFor). */
+  prog?: string
   [key: string]: unknown
 }
 
@@ -121,5 +129,11 @@ export interface State {
   recap?: boolean
   /** The recap its × put away, by its key ('w:YYYY-MM-DD' or 'm:YYYY-MM'). */
   recapSeen?: string | null
+  /** The one-rep-max formula picked in Settings (lib/onerm.ts formulaOf); unknown reads as Epley. */
+  oneRmFormula?: string
+  /** The progression rule for a reps exercise whose routine names none (lib/progression.ts profileRule). */
+  progDefault?: string
+  /** The default rest between sets, in seconds. */
+  restSec?: number
   [key: string]: unknown
 }

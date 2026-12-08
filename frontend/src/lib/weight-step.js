@@ -6,7 +6,7 @@
 // "Apply to all exercises" clears those so the whole plan follows the one picked here.
 import { setProfileSteps } from './exercises.js'
 import { modeOf } from './history.js'
-import { fmtPlate } from './format.js'
+import { fmtPlate } from './format.ts'
 
 export const STEPS = {
   kg: [0.1, 0.25, 0.5, 1, 1.25, 2, 2.5, 5],

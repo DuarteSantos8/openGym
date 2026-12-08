@@ -3,7 +3,7 @@
 // is held in component state only, never in the store or localStorage: it is someone else's.
 import { api, apiBlob } from './api.js'
 import { t } from './i18n.js'
-import { todayISO, exerciseNameText, DAYN } from './format.js'
+import { todayISO, exerciseNameText, DAYN } from './format.ts'
 import { exOr } from './exercises.js'
 
 const post = (path, body) => api(path, { method: 'POST', body: JSON.stringify(body || {}) })

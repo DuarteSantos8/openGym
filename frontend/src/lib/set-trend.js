@@ -18,13 +18,13 @@
 //    and then its speed. A per-side set compares its summary (the heavier side, both sides' reps).
 //
 // Nothing is stored: it is worked out from the log whenever a row is drawn.
-import { isWarmupRow, isSideSet, hasCompletedWork } from './workout-model.js'
+import { isWarmupRow, isSideSet, hasCompletedWork } from './workout-model.ts'
 import { lastEntryFor, modeOf, workoutAt, entryRoutineId } from './history.js'
 import { isAssisted } from './exercises.js'
 import { entryAs, entryDbLoad } from './dumbbells.js'
-import { estimate1RM } from './onerm.js'
+import { estimate1RM } from './onerm.ts'
 import { t, tn } from './i18n-core.js'
-import { fmtNum } from './format.js'
+import { fmtNum } from './format.ts'
 import { fmtSec } from './history.js'
 
 const EPS = 1e-6

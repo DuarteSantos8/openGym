@@ -2,7 +2,7 @@ import { isCustomEx } from '../lib/exercises.js'
 import { mediaOf, cleanUrl } from '../lib/media-refs.js'
 import { t } from '../lib/i18n.js'
 import { nameIn } from '../lib/a11y-name.js'
-import { exerciseNameText } from '../lib/format.js'
+import { exerciseNameText } from '../lib/format.ts'
 import { Thumb } from './Media.jsx'
 import Icon from './Icon.jsx'
 

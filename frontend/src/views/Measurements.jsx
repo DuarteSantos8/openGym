@@ -12,7 +12,7 @@ import {
   MEASUREMENT_NOTE_MAX,
 } from '../lib/measurements.js'
 import { CheckinReminderRow } from '../components/CheckinReminder.jsx'
-import { fmtDate, fmtNum, todayISO, uid } from '../lib/format.js'
+import { fmtDate, fmtNum, todayISO, uid } from '../lib/format.ts'
 import { t } from '../lib/i18n.js'
 import { nameIn } from '../lib/a11y-name.js'
 import LineChart from '../components/LineChart.jsx'

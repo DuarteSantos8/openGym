@@ -5,8 +5,8 @@
 // same on every platform. No exercise media is ever put on paper.
 import { EXIDX } from './exercises.js'
 import { setLabel, sessionSections, workoutVolume, sessionVolume, countsWarmups, workoutDuration, workoutDay } from './history.js'
-import { isWarmupRow, hasCompletedWork } from './workout-model.js'
-import { fmtNum, fmtVol, fmtDur, fmtDate, todayISO, DAYS, weekOrder, weekDayOffset } from './format.js'
+import { isWarmupRow, hasCompletedWork } from './workout-model.ts'
+import { fmtNum, fmtVol, fmtDur, fmtDate, todayISO, DAYS, weekOrder, weekDayOffset } from './format.ts'
 import { t, tn, dateLocale } from './i18n-core.js'
 import { speedUnitOf } from './speed.js'
 import { printedName } from './plan-share.js'

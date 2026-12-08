@@ -12,7 +12,7 @@
 // for a hold, else a few seconds a rep, and it never reaches back past the set before it or the
 // session's start. Sets without a stamp (older workouts, imports) give no segment.
 import { EXIDX } from './exercises.js'
-import { hasCompletedWork, isSideSet, dropsOf, modeForEntry } from './workout-model.js'
+import { hasCompletedWork, isSideSet, dropsOf, modeForEntry } from './workout-model.ts'
 
 export const SEC_PER_REP = 3.5
 const MIN_MS = 10_000

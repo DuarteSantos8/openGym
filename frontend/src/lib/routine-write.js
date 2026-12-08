@@ -15,7 +15,7 @@ import { deleteRoutine } from './routines.js'
 import { exerciseOf, isCardio } from './exercises.js'
 import { fromSpeed, speedUnitOf } from './speed.js'
 import { clampIncline, inclineFits } from './incline.js'
-import { POLICIES_FOR, policyFor, profileRule } from './progression.js'
+import { POLICIES_FOR, policyFor, profileRule } from './progression.ts'
 import { normalizeRepRange } from './rep-range.js'
 import { bandsOf, usesBands, MAX_SET_BANDS } from './bands.js'
 

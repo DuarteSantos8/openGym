@@ -11,10 +11,10 @@
 // on the card: the body map is the app's own drawing, the logo is the official lockup (card-draw.js drawBrand).
 import { sessionSections, workoutVolume, workoutDuration, workoutDay, doneUnits } from './history.js'
 import { EXIDX } from './exercises.js'
-import { isWarmupRow } from './workout-model.js'
+import { isWarmupRow } from './workout-model.ts'
 import { MUSCLES, INERT, levelsOf, loadOfWorkouts } from './muscles.js'
 import { regionLevel } from './body-geometry-level.js'
-import { fmtDate, fmtDur, fmtNum, fmtVol, capWords } from './format.js'
+import { fmtDate, fmtDur, fmtNum, fmtVol, capWords } from './format.ts'
 import { t, exerciseNameClass } from './i18n-core.js'
 import { parseColor, mixColor, FORMATS, drawBrand, roundRect } from './card-draw.js'
 import { isoRun } from './bidi.js'

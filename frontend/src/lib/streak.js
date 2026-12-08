@@ -19,7 +19,7 @@
 // one or two (the numbers above are `generous`, the rule of every profile that never picked).
 // Each week is judged by the rule in force that week, so a new pick never rewrites the past; on
 // the first week of a new rule the freezes banked are trimmed to what it keeps.
-import { todayISO, weekKey } from './format.js'
+import { todayISO, weekKey } from './format.ts'
 import { streakWalk } from '../../../api/coach/core/streak.js'
 
 export { FREEZE_EVERY, FREEZE_MAX, STREAK_BADGES } from '../../../api/coach/core/streak.js'
