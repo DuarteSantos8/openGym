@@ -11,11 +11,14 @@
 // recorded and trimmed in the page (lib/sound-ingest.js), and a clip stays with the account that
 // made it (never in the community library). Nothing imitates a real person.
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
+import { useNavigate } from 'react-router-dom'
 import { useStore } from '../store/useStore.js'
 import { savePrefs } from '../lib/device-prefs-sync.js'
 import { useUI } from '../store/useUI.js'
-import { t, getLang } from '../lib/i18n.js'
+import { t, tn, tnf, getLang } from '../lib/i18n.js'
 import { DEMO } from '../lib/demo.js'
+import { jobErrorText } from '../lib/coach-api.js'
+import { useOfflineBuild } from '../lib/use-offline-build.js'
 import { coachVoiceOn, getCachedVoiceScript, refreshVoiceScripts } from '../lib/voice-coach-script.js'
 import { speak, hush, voiceState, onVoices, refreshVoices, langName, speechLang, voiceLabel, voiceOpts, pickedVoice, setPickedVoice, speechRateNum, speechPitchNum, setSpeechRate, setSpeechPitch, speechSupported, SPEECH_MIN, SPEECH_MAX } from '../lib/speech.js'
 import { isNatural, autoNatural, NATURAL_VOICES, NATURAL_MB, naturalState, onNatural, refreshNatural, downloadNatural, cancelNatural, removeNatural, readPrefs, writePrefs } from '../lib/natural-voice.js'
@@ -553,30 +556,123 @@ function StyleGrid({ S, style, pickStyle }) {
   </section>
 }
 
+const STOP_ERRORS = new Set(['outage', 'quota', 'auth', 'cap', 'cutoff', 'unreachable', 'timeout', 'consent', 'declined', 'off', 'aborted'])
+
+function prioritizeRoutines(list, S) {
+  const first = new Set()
+  if (S?.active?.routineIds?.length) S.active.routineIds.forEach(id => first.add(id))
+  if (S?.active?.routineId) first.add(S.active.routineId)
+  const todayId = S?.week?.[new Date().getDay()]
+  const head = []
+  const tail = []
+  for (const r of list) {
+    if (first.has(r.id)) head.push(r)
+    else tail.push(r)
+  }
+  if (todayId && !first.has(todayId)) {
+    const idx = tail.findIndex(r => r.id === todayId)
+    if (idx >= 0) head.push(...tail.splice(idx, 1))
+  }
+  return [...head, ...tail]
+}
+
 export default function VoiceSettings({ openList }) {
+  const nav = useNavigate()
   const S = useStore(s => s.S)
   const update = useStore(s => s.update)
   const vs = useVoices()
   useNatural() // redraws the hero when the model arrives or goes
   const coachLocal = useStore(s => s.coachLocal)
   const config = useStore(s => s.config)
+  const offline = useOfflineBuild()
   const [coachBusy, setCoachBusy] = useState(false)
+  const [coachProg, setCoachProg] = useState(null)
+  const [elapsed, setElapsed] = useState(0)
   const [coachRev, setCoachRev] = useState(0)
+  const abortRef = useRef(null)
   const coachAvail = Boolean(DEMO || coachLocal?.mode === 'byok' || (config?.coach?.enabled && S?.coach?.consent?.agreedAt) || S?.coach?.consent?.agreedAt)
+  const canSetupCoach = !DEMO && !coachAvail && ((MOBILE && !offline) || Boolean(config?.coach?.enabled))
   const style = cueStyleOf(S)
   const cur = pickedVoice()
   const off = S.spokenCues !== true
-  const firstRoutine = (S.routines || [])[0] || null
-  const cachedScript = firstRoutine && coachAvail ? getCachedVoiceScript(firstRoutine, style, getLang()) : null
+  const routinesWithEx = (S.routines || []).filter(r => (r?.ex || []).length > 0)
+  const lang = getLang()
+  const readyCount = coachAvail ? routinesWithEx.filter(r => {
+    const c = getCachedVoiceScript(r, style, lang)
+    return c && !c.stale
+  }).length : 0
+  useEffect(() => {
+    if (!coachBusy || !coachProg?.startedAt) { setElapsed(0); return }
+    const tick = () => setElapsed(Math.max(0, Math.floor((Date.now() - coachProg.startedAt) / 1000)))
+    tick()
+    const id = setInterval(tick, 1000)
+    return () => clearInterval(id)
+  }, [coachBusy, coachProg?.startedAt])
+  const coachSub = !coachVoiceOn(S)
+    ? t('Custom cues and reactions written for your routines.')
+    : coachBusy && coachProg
+      ? t('Writing {0} of {1} ({2}) · {3}s', coachProg.i, coachProg.total, coachProg.name, elapsed)
+      : coachBusy
+        ? t('Writing…')
+        : routinesWithEx.length
+          ? tnf('Ready for {0} of {1} routine', 'Ready for {0} of {1} routines', routinesWithEx.length, readyCount, routinesWithEx.length)
+          : t('Custom cues and reactions written for your routines.')
   const runCoachRefresh = async () => {
-    if (coachBusy) return
+    if (coachBusy || !routinesWithEx.length) return
+    const ordered = prioritizeRoutines(routinesWithEx, S)
+    const pending = ordered.filter(r => {
+      const c = getCachedVoiceScript(r, style, lang)
+      return !c || c.stale
+    })
+    const list = pending.length ? pending : ordered
+    const ctl = new AbortController()
+    abortRef.current = ctl
+    const startedAt = Date.now()
     setCoachBusy(true)
+    setCoachProg({ i: 1, total: list.length, name: list[0]?.name || list[0]?.id || '', startedAt })
     try {
-      const r = await refreshVoiceScripts(S, { routineId: firstRoutine?.id, silent: false, getState: () => useStore.getState().S })
+      let ok = 0, skipped = true, stopErr = null, stopDetail = null
+      for (let i = 0; i < list.length; i++) {
+        if (ctl.signal.aborted) { stopErr = 'aborted'; break }
+        const r = list[i]
+        setCoachProg({ i: i + 1, total: list.length, name: r.name || r.id || '', startedAt })
+        const res = await refreshVoiceScripts(useStore.getState().S || S, {
+          routineId: r.id, silent: false, pollMs: 750, getState: () => useStore.getState().S, signal: ctl.signal
+        })
+        if (res?.ok) {
+          ok += 1
+          skipped = false
+          setCoachRev(n => n + 1)
+          continue
+        }
+        if (res?.aborted || ctl.signal.aborted) {
+          stopErr = 'aborted'
+          skipped = false
+          break
+        }
+        if (!res?.skipped) skipped = false
+        if (res?.error && !stopErr) { stopErr = res.error; stopDetail = res.detail || null }
+        if (STOP_ERRORS.has(res?.error)) break
+      }
       setCoachRev(n => n + 1)
-      if (r?.ok) toast(t('Coach voice lines ready.'))
-      else if (!r?.skipped) toast(t('Couldn’t write Coach voice lines right now.'))
-    } finally { setCoachBusy(false) }
+      if (stopErr === 'declined') return
+      if (stopErr === 'aborted') {
+        toast(ok > 0 ? tn('Stopped. Saved lines for {0} routine.', 'Stopped. Saved lines for {0} routines.', ok) : t('Stopped.'))
+        return
+      }
+      const reason = stopDetail && !stopErr
+        ? stopDetail
+        : stopErr && stopErr !== 'failed'
+          ? jobErrorText(stopErr, stopDetail)
+          : t('Couldn’t write Coach voice lines right now.')
+      if (ok > 0 && stopErr) toast(t('Saved lines for {0} of {1}. {2}', ok, list.length, reason))
+      else if (ok > 0) toast(t('Coach voice lines ready.'))
+      else if (!skipped) toast(reason)
+    } finally {
+      if (abortRef.current === ctl) abortRef.current = null
+      setCoachBusy(false)
+      setCoachProg(null)
+    }
   }
   const pickStyle = id => {
     update(s => { s.cueStyle = id })
@@ -607,13 +703,24 @@ export default function VoiceSettings({ openList }) {
         <Row icon="trophy" iconTint="var(--teal)" title={t('Mention what’s at stake')} subtitle={t('Before a last set that can move the weight up, or when a new best is close.')}>
           <Switch checked={stakesOn(S)} onChange={v => update(s => { s.cueStakes = v })} />
         </Row>
-        {coachAvail && <Row icon="sparkles" iconTint="var(--teal)" title={t('Lines from your Coach')} subtitle={t('Custom cues and reactions written for your routines.')}>
-          <Switch checked={coachVoiceOn(S)} onChange={v => update(s => { s.cueCoach = v })} />
-        </Row>}
-        {coachAvail && coachVoiceOn(S) && firstRoutine && <Row key={coachRev} icon="sparkles" iconTint="var(--teal)"
-          title={t('Refresh Coach lines')}
-          subtitle={coachBusy ? t('Writing…') : cachedScript ? (cachedScript.stale ? t('Ready · tap to refresh') : t('Ready')) : t('Tap to write lines for your routines.')}
-          onClick={runCoachRefresh} />}
+        {coachAvail && (
+          <Row key={coachRev} icon="sparkles" iconTint="var(--teal)" title={t('Lines from your Coach')} subtitle={coachSub} className="vs-coach-row">
+            <span className="vs-coach-ctrl">
+              {coachVoiceOn(S) && routinesWithEx.length > 0 && (
+                coachBusy
+                  ? <Button size="sm" variant="tinted" onClick={() => abortRef.current?.abort()}>{t('Stop')}</Button>
+                  : <Button size="sm" variant="tinted" onClick={runCoachRefresh}>{t('Refresh')}</Button>
+              )}
+              <Switch aria-label={t('Lines from your Coach')} checked={coachVoiceOn(S)} onChange={v => update(s => { s.cueCoach = v })} />
+            </span>
+          </Row>
+        )}
+        {canSetupCoach && (
+          <Row icon="sparkles" iconTint="var(--teal)" title={t('Lines from your Coach')}
+            subtitle={t('Set up AI Coach to write custom spoken lines for your routines.')} className="vs-coach-row vs-coach-muted">
+            <Button size="sm" variant="tinted" onClick={() => nav(MOBILE && coachLocal?.mode !== 'server' ? '/coach/setup' : '/coach')}>{t('Set up')}</Button>
+          </Row>
+        )}
       </Section>}
       <Section>
         <Row icon="note" iconTint="var(--teal)" title={t('Read my notes')} subtitle={t('Each exercise’s note, read when it starts.')}>

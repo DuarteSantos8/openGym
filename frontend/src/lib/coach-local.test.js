@@ -443,3 +443,39 @@ describe('forgetting the phone Coach mid-job', () => {
     expect(s.last?.id).toBe(second.job.id)
   })
 })
+
+describe('Voice script jobs and cancellation on the phone', () => {
+  beforeEach(async () => {
+    _resetCoachDevice(); local._resetLocal()
+    device.data = { mode: 'byok', provider: 'openai', model: 'gpt-t', baseUrl: null }
+    wire.calls = []; secret.key = 'sk-test-1'
+  })
+
+  it('caps voice tokens at VOICE_MAX_TOKENS, saves failure detail, and keeps Coach chat lastError intact', async () => {
+    wire.answer = { status: 400, body: { error: { message: 'chat bad request' } } }
+    await local.localReview(state())
+    const chatFail = await settle()
+    expect(chatFail.lastError).toMatchObject({ errorClass: 'provider', detail: expect.stringMatching(/chat bad request/) })
+
+    wire.calls = []
+    wire.answer = { status: 402, body: { error: { message: 'insufficient_quota on voice' } } }
+    await local.localVoice(state(), { routineId: 'r1', voiceStyle: 'calm' })
+    const voiceFail = await settle()
+    expect(wire.calls[0].body.max_completion_tokens ?? wire.calls[0].body.max_tokens).toBeLessThanOrEqual(local.VOICE_MAX_TOKENS)
+    expect(voiceFail.voice).toMatchObject({ outcome: 'failed', errorClass: 'quota', detail: expect.stringMatching(/insufficient_quota on voice/) })
+    expect(voiceFail.lastError).toEqual(chatFail.lastError)
+  })
+
+  it('localCancel clears the active job without recording a chat error', async () => {
+    let release
+    wire.answer = () => new Promise(resolve => { release = () => resolve(chat(JSON.stringify(review))) })
+    const { job } = await local.localReview(state())
+    expect((await local.localStatus()).job?.id).toBe(job.id)
+    expect(local.localCancel(job.id)).toEqual({ ok: true })
+    const after = await local.localStatus()
+    expect(after.job).toBeNull()
+    expect(after.lastError).toBeNull()
+    expect(after.last).toMatchObject({ id: job.id, outcome: 'cancelled' })
+    release?.()
+  })
+})

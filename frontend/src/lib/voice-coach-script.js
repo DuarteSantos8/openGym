@@ -112,7 +112,8 @@ const wait = ms => new Promise(r => setTimeout(r, ms))
  * Request, poll, cache and settle one personalized routine script through the Coach pipeline.
  * Safe in the background (`silent: true`): skips without prompting if unconsented or another job/proposal is active.
  */
-export async function refreshVoiceScripts(S, { routineId = null, silent = false, pollMs = 1500, maxPolls = 120, getState = null } = {}) {
+export async function refreshVoiceScripts(S, { routineId = null, silent = false, pollMs = 1500, maxPolls = 120, getState = null, signal = null } = {}) {
+  if (signal?.aborted) return { ok: false, aborted: true, error: 'aborted' }
   const routines = S?.routines || []
   const activeRids = S?.active?.routineIds?.length ? S.active.routineIds : S?.active?.routineId ? [S.active.routineId] : []
   const routine = routineId
@@ -134,7 +135,7 @@ export async function refreshVoiceScripts(S, { routineId = null, silent = false,
 
   const run = (async () => {
     try {
-      const { coachStatus, requestVoiceCoach } = await import('./coach-api.js')
+      const { coachStatus, requestVoiceCoach, cancelCoachJob } = await import('./coach-api.js')
       const cur0 = await coachStatus().catch(() => null)
       if (!cur0 || cur0.job) return { ok: false, skipped: true }
       const reserve = cur0.cap?.limit > 1 ? 1 : 0
@@ -147,13 +148,26 @@ export async function refreshVoiceScripts(S, { routineId = null, silent = false,
           return { ok: true, routineId: routine.id, script: cur0.voice.script }
         }
       }
+      if (signal?.aborted) return { ok: false, aborted: true, error: 'aborted' }
       const queued = await requestVoiceCoach({ routineId: routine.id, voiceStyle: style, silent })
       if (!queued?.job?.id) return { ok: false, skipped: true }
+      if (signal?.aborted) {
+        await cancelCoachJob?.(queued.job.id).catch(() => {})
+        return { ok: false, aborted: true, error: 'aborted' }
+      }
       let cur = await coachStatus().catch(() => null)
       let errs = 0
       for (let i = 0; i < maxPolls; i++) {
+        if (signal?.aborted) {
+          await cancelCoachJob?.(queued.job.id).catch(() => {})
+          return { ok: false, aborted: true, error: 'aborted' }
+        }
         if (cur && cur.job?.id !== queued.job.id) break
         await wait(pollMs)
+        if (signal?.aborted) {
+          await cancelCoachJob?.(queued.job.id).catch(() => {})
+          return { ok: false, aborted: true, error: 'aborted' }
+        }
         const next = await coachStatus().catch(() => null)
         if (!next) {
           if (++errs >= 3) break
@@ -167,10 +181,10 @@ export async function refreshVoiceScripts(S, { routineId = null, silent = false,
         return { ok: true, routineId: routine.id, script: cur.voice.script }
       }
       if (silent) failAt.set(key, Date.now())
-      return { ok: false, error: cur?.voice?.errorClass || 'failed' }
+      return { ok: false, error: cur?.voice?.errorClass || 'failed', ...(cur?.voice?.detail ? { detail: cur.voice.detail } : {}) }
     } catch (e) {
       if (silent) failAt.set(key, Date.now())
-      return { ok: false, error: e?.code || 'failed' }
+      return { ok: false, error: e?.code || e?.data?.code || 'failed', ...(e?.message ? { detail: e.message } : {}) }
     } finally {
       inFlight.delete(key)
     }

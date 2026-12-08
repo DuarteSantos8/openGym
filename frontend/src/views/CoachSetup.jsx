@@ -253,7 +253,7 @@ export default function CoachSetup() {
         accessory="chevron" onClick={() => nav('/assistants')} />
     </Section>
 
-    <Section title={t('How should the Coach run?')} footer={current}>
+    <Section title={t('How should the Coach run?')} footer={<>{current} {t('Turning on the Coach also unlocks custom spoken lines in Voice settings.')}</>}>
       <Row icon="rocket" iconTint="var(--indigo)" title={t('Use my self-hosted openGym')}
         subtitle={user ? (serverHasCoach ? t('Your server runs the Coach with whatever provider its admin set up. Nothing new leaves this phone beyond what already syncs.') : config == null ? t('Loading…') : t('Your server has no Coach enabled. Ask its admin, or bring your own key below.')) : t('Connect to my server')}
         accessory="chevron" onClick={() => { if (!user || serverHasCoach) useServer(); else setChoice('server') }} />

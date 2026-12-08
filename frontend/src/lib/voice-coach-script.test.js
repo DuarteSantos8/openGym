@@ -6,7 +6,8 @@ import {
 
 const coachApiMock = vi.hoisted(() => ({
   coachStatus: vi.fn(),
-  requestVoiceCoach: vi.fn()
+  requestVoiceCoach: vi.fn(),
+  cancelCoachJob: vi.fn(() => Promise.resolve({ ok: true }))
 }))
 vi.mock('./coach-api.js', () => coachApiMock)
 
@@ -24,6 +25,8 @@ beforeEach(() => {
   _setScriptStore(() => raw, v => { raw = v })
   coachApiMock.coachStatus.mockReset()
   coachApiMock.requestVoiceCoach.mockReset()
+  coachApiMock.cancelCoachJob.mockReset()
+  coachApiMock.cancelCoachJob.mockResolvedValue({ ok: true })
 })
 afterEach(() => { _setScriptStore() })
 
@@ -103,5 +106,27 @@ describe('voice-coach-script', () => {
     expect(res).toMatchObject({ ok: true, routineId: 'push' })
     expect(coachApiMock.requestVoiceCoach).not.toHaveBeenCalled()
     expect(getCachedVoiceScript(routine, 'calm', 'en')?.script).toEqual(script)
+  })
+
+  it('aborts in-flight refresh via signal, cancels the job, and returns error details on failure', async () => {
+    const ctl = new AbortController()
+    coachApiMock.coachStatus
+      .mockResolvedValueOnce({ job: null, pending: null, voice: null, cap: { used: 0, limit: 10 } })
+      .mockResolvedValue({ job: { id: 'j3', kind: 'voice' }, voice: null })
+    coachApiMock.requestVoiceCoach.mockResolvedValueOnce({ job: { id: 'j3', kind: 'voice' } })
+
+    const p = refreshVoiceScripts({ cueStyle: 'calm', routines: [routine] }, { routineId: 'push', pollMs: 10, maxPolls: 5, signal: ctl.signal })
+    setTimeout(() => ctl.abort(), 5)
+    const aborted = await p
+    expect(aborted).toEqual({ ok: false, aborted: true, error: 'aborted' })
+    expect(coachApiMock.cancelCoachJob).toHaveBeenCalledWith('j3')
+
+    coachApiMock.coachStatus.mockReset()
+    coachApiMock.coachStatus
+      .mockResolvedValueOnce({ job: null, pending: null, voice: null, cap: { used: 0, limit: 10 } })
+      .mockResolvedValueOnce({ job: null, voice: { id: 'j4', outcome: 'failed', errorClass: 'outage', detail: '503 overloaded' } })
+    coachApiMock.requestVoiceCoach.mockResolvedValueOnce({ job: { id: 'j4', kind: 'voice' } })
+    const failed = await refreshVoiceScripts({ cueStyle: 'calm', routines: [routine] }, { routineId: 'push', pollMs: 1, maxPolls: 3 })
+    expect(failed).toEqual({ ok: false, error: 'outage', detail: '503 overloaded' })
   })
 })

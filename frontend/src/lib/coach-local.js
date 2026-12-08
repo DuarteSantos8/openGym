@@ -42,6 +42,8 @@ export const ADAPTERS = { anthropic, openai, gemini, minimax, openrouter, compat
 // somebody's laptop is slower still, so the OpenAI-compatible endpoint gets the long budget.
 export const TIMEOUT_MS = 10 * 60000
 export const LOCAL_ENDPOINT_TIMEOUT_MS = 25 * 60000
+export const VOICE_TIMEOUT_MS = 90000
+export const VOICE_MAX_TOKENS = 2048
 export const timeoutFor = provider => (provider === 'compatible' ? LOCAL_ENDPOINT_TIMEOUT_MS : TIMEOUT_MS)
 const PENDING_DAYS = 14
 const HANDLE_LENGTH = 16
@@ -229,6 +231,18 @@ const DROPPED = new Set(['cutoff', 'unreachable'])
 
 /* ---------- running a job ---------- */
 
+export function localCancel(id) {
+  if (!job || (id && job.id !== id)) return { ok: false }
+  const cur = job
+  job = null
+  jobAbort?.abort()
+  jobAbort = null
+  if (cur.kind !== 'voice') {
+    last = { id: cur.id, kind: cur.kind, outcome: 'cancelled', errorClass: null, at: Date.now() }
+  }
+  return { ok: true }
+}
+
 async function start(S, kind, opts) {
   if (job) throw Object.assign(new Error(t('The Coach is already thinking about your training.')), { status: 409, code: 'busy' })
   if (!S?.coach?.consent?.agreedAt) throw Object.assign(new Error(t('The Coach needs your go-ahead first.')), { status: 403, code: 'consent' })
@@ -248,10 +262,11 @@ async function start(S, kind, opts) {
   const myJob = { id: 'local-' + Date.now().toString(36), kind, state: 'running', startedAt: Date.now(), ...(opts.scheduled ? { trigger: 'scheduled' } : {}) }
   job = myJob
   jobAbort = ctl
-  lastError = null
+  // A voice script runs beside the chat: its failure is its own, never the chat's error.
+  if (kind !== 'voice') lastError = null
   // Not awaited: the screens poll, exactly as they do against a server.
   run(S, kind, opts, d, adapter, myJob, seq, ctl.signal)
-    .catch(e => { if (seq === forgetSeq) lastError = { errorClass: 'internal', detail: String(e && e.message || e) } })
+    .catch(e => { if (seq === forgetSeq && !ctl.signal.aborted && kind !== 'voice') lastError = { errorClass: 'internal', detail: String(e && e.message || e) } })
     .finally(() => { if (job === myJob) job = null; if (jobAbort === ctl) jobAbort = null })
   return { job: myJob }
 }
@@ -277,17 +292,20 @@ async function run(S, kind, opts, d, adapter, myJob, seq, signal) {
   // simpler request is asked that way first instead of paying for the same 400s every launch.
   const base = baseUrlFor(d.provider, cfgOf(d))
   if (d.compat && d.compat.provider === d.provider && d.compat.base === base && d.compat.model === model) rememberCompatProfile(d.provider, cfgOf(d), model, d.compat.steps)
+  const limits = coachLimits(d)
+  const timeoutMs = kind === 'voice' ? Math.min(timeoutFor(d.provider), VOICE_TIMEOUT_MS) : timeoutFor(d.provider)
+  const maxTokens = kind === 'voice' ? Math.min(limits.maxOutputTokens, VOICE_MAX_TOKENS) : limits.maxOutputTokens
   const ask = () => runPipeline({
     adapter, cfg: cfgOf(d), kind, payload,
-    model, timeoutMs: timeoutFor(d.provider),
-    invokeOpts: { env: envOf(d, key), fetch: guardedFetch, signal, maxTokens: coachLimits(d).maxOutputTokens, ...(useWeb ? { web: true } : {}) }
+    model, timeoutMs,
+    invokeOpts: { env: envOf(d, key), fetch: guardedFetch, signal, maxTokens, ...(useWeb ? { web: true } : {}) }
   })
   let attempt = await ask()
   if (seq !== forgetSeq) return
   // Cut off because the app was in the background (#1290): once more, when it is back.
-  if (!attempt.ok && DROPPED.has(attempt.errorClass) && (wentBackground || inBackground)) {
+  if (!signal.aborted && !attempt.ok && DROPPED.has(attempt.errorClass) && (wentBackground || inBackground)) {
     await backInForeground()
-    if (seq !== forgetSeq) return
+    if (seq !== forgetSeq || signal.aborted) return
     wentBackground = false
     myJob.resumed = true
     if (notify && !opts.scheduled) notify({ kind: 'resumed' })
@@ -310,16 +328,21 @@ async function run(S, kind, opts, d, adapter, myJob, seq, signal) {
     await saveCoachDevice({ compat: steps ? { provider: d.provider, base, model: used, steps } : null })
     if (seq !== forgetSeq) return
   }
+  // Cancelled (localCancel): nothing of this job is kept but a voice run's failure.
+  if (signal.aborted) {
+    if (kind === 'voice') await saveCoachDevice({ voice: { id: myJob.id, outcome: 'failed', errorClass: 'aborted', at: Date.now() } })
+    return
+  }
   if (!attempt.ok) {
-    if (kind === 'voice') {
-      await saveCoachDevice({ voice: { id: myJob.id, outcome: 'failed', errorClass: attempt.errorClass, at: Date.now() } })
-      return
-    }
     // There is no admin card on a phone, so the reason has to reach the person holding it:
     // the provider's own words for a refusal, the validator's for an answer that did not fit.
     const detail = attempt.detail || (Array.isArray(attempt.errors) && attempt.errors.length
       ? attempt.errors.slice(0, 3).map(String).join(' · ').slice(0, 300)
       : null)
+    if (kind === 'voice') {
+      await saveCoachDevice({ voice: { id: myJob.id, outcome: 'failed', errorClass: attempt.errorClass, ...(detail ? { detail } : {}), at: Date.now() } })
+      return
+    }
     lastError = { errorClass: attempt.errorClass, detail }
     last = { id: myJob.id, kind, outcome: 'failed', errorClass: attempt.errorClass, at: Date.now() }
     // A failure no retry fixes settles the round, as on the server (core/due.js); a passing one

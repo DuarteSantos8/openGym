@@ -63,6 +63,9 @@
 .vm-tags { display: flex; flex-wrap: wrap; gap: 6px }
 .vm-tags span { padding: 2px 8px; border-radius: 10px; background: var(--surface-2, var(--sep)); font-size: var(--fs-caption); font-weight: 600 }
 .vp-nopitch .lrow-s { color: var(--label-2) }
+.vs-coach-ctrl { display: inline-flex; align-items: center; gap: 8px; flex: none }
+.vs-coach-muted .lrow-m, .vs-coach-muted .lrow-i { opacity: .5 }
+.text-big .vs-coach-row { flex-wrap: wrap; row-gap: 8px }
 
 .text-big .vs-tile { min-height: 120px }
 

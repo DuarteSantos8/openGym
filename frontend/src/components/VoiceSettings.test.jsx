@@ -6,9 +6,25 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 globalThis.IS_REACT_ACT_ENVIRONMENT = true
 
 const mocks = vi.hoisted(() => {
-  const state = { S: null, sheets: [], opts: [], mobile: false, voices: { voices: [], auto: null, ios: false }, subs: [], refresh: () => Promise.resolve(), nat: null, natCalls: [], natSubs: [], lineCbs: [], loc: 'en-GB' }
-  state.snapshot = () => ({ S: state.S, update: mut => { const next = structuredClone(state.S); mut(next); state.S = next } })
+  const state = {
+    S: null, coachLocal: null, config: null, offline: false, navs: [], toasts: [], sheets: [], opts: [], mobile: false,
+    voices: { voices: [], auto: null, ios: false }, subs: [], refresh: () => Promise.resolve(), nat: null, natCalls: [], natSubs: [], lineCbs: [], loc: 'en-GB',
+    refreshVoice: null
+  }
+  state.snapshot = () => ({
+    S: state.S, coachLocal: state.coachLocal, config: state.config,
+    update: mut => { const next = structuredClone(state.S); mut(next); state.S = next }
+  })
   return state
+})
+vi.mock('react-router-dom', () => ({ useNavigate: () => to => mocks.navs.push(to) }))
+vi.mock('../lib/use-offline-build.js', () => ({ useOfflineBuild: () => mocks.offline }))
+vi.mock('../lib/voice-coach-script.js', async importOriginal => {
+  const o = await importOriginal()
+  return {
+    ...o,
+    refreshVoiceScripts: (...a) => (mocks.refreshVoice ? mocks.refreshVoice(...a) : o.refreshVoiceScripts(...a))
+  }
 })
 vi.mock('../store/useStore.js', () => {
   const useStore = selector => (selector ? selector(mocks.snapshot()) : mocks.snapshot())
@@ -16,7 +32,7 @@ vi.mock('../store/useStore.js', () => {
   return { useStore }
 })
 vi.mock('../store/useUI.js', () => {
-  const snap = () => ({ toast: vi.fn(), openSheet: render => { mocks.sheets.push(render) } })
+  const snap = () => ({ toast: m => mocks.toasts.push(m), openSheet: render => { mocks.sheets.push(render) } })
   const useUI = selector => (selector ? selector(snap()) : snap())
   useUI.getState = snap
   return { useUI }
@@ -59,6 +75,12 @@ beforeEach(() => {
   window.SpeechSynthesisUtterance = function (text) { this.text = text }
   window.speechSynthesis = { speak: u => spoken.push(u), cancel: () => {}, getVoices: () => [{ voiceURI: 'anna', name: 'Anna', lang: 'en-GB', localService: true }, { voiceURI: 'hans', name: 'Hans', lang: 'de-DE' }] }
   mocks.S = { unit: 'kg', spokenCues: true }
+  mocks.coachLocal = null
+  mocks.config = null
+  mocks.offline = false
+  mocks.navs = []
+  mocks.toasts = []
+  mocks.refreshVoice = null
   mocks.sheets = []
   mocks.opts = []
   mocks.subs = []
@@ -931,5 +953,77 @@ describe('Settings → Timer alerts → Voice', () => {
     expect(micErrorText(new Error('x'))).toMatch(/No microphone/)
     expect(recordType({ isTypeSupported: x => x === 'audio/webm' })).toBe('audio/webm')
     expect(recordType(undefined)).toBe('')
+  })
+
+  describe('Coach voice lines in Trainer mode', () => {
+    const rA = { id: 'rA', name: 'Push', ex: [{ id: '0025' }] }
+    const rB = { id: 'rB', name: 'Pull', ex: [{ id: '0026' }] }
+
+    it('shows a muted Set up row when no Coach is configured on mobile, and hides it when offline', async () => {
+      mocks.mobile = true
+      mocks.S = { unit: 'kg', spokenCues: true, cueLevel: 'every', cueStyle: 'calm', routines: [rA] }
+      await render(<VoiceSettings />)
+      const row = rowTitled('Lines from your Coach')
+      expect(row.classList.contains('vs-coach-muted')).toBe(true)
+      const setupBtn = [...row.querySelectorAll('.btn')].find(b => b.textContent.trim() === 'Set up')
+      expect(setupBtn).toBeTruthy()
+      await act(async () => { setupBtn.click() })
+      expect(mocks.navs).toEqual(['/coach/setup'])
+
+      mocks.offline = true
+      await render(<VoiceSettings />)
+      expect(rowTitled('Lines from your Coach')).toBeUndefined()
+    })
+
+    it('prioritizes today/active routine, skips fresh routines on resume, and stops fast on 503', async () => {
+      const { putCachedVoiceScript } = await import('../lib/voice-coach-script.js')
+      mocks.mobile = true
+      mocks.coachLocal = { mode: 'byok', provider: 'gemini' }
+      mocks.S = {
+        unit: 'kg', spokenCues: true, cueLevel: 'every', cueStyle: 'calm',
+        active: { routineId: 'rB' },
+        routines: [rA, rB, { id: 'rC', name: 'Legs', ex: [{ id: '0027' }] }]
+      }
+      putCachedVoiceScript({
+        routine: rA, voiceStyle: 'calm', lang: 'en',
+        script: { opener: ['{routine}.'], exercises: { '0025': { cue: 'Go.' } } }
+      })
+      const calls = []
+      mocks.refreshVoice = async (_S, opts) => {
+        calls.push(opts.routineId)
+        return { ok: false, error: 'outage', detail: '503 overloaded' }
+      }
+      await render(<VoiceSettings />)
+      const row = rowTitled('Lines from your Coach')
+      expect(row.textContent).toContain('Ready for 1 of 3 routines')
+      const btn = [...row.querySelectorAll('.btn')].find(b => b.textContent.trim() === 'Refresh')
+      await act(async () => { btn.click() })
+      expect(calls).toEqual(['rB'])
+      expect(mocks.toasts.at(-1)).toContain('503 overloaded')
+    })
+
+    it('lets the user stop an in-flight refresh and keeps completed routines', async () => {
+      mocks.mobile = true
+      mocks.coachLocal = { mode: 'byok', provider: 'gemini' }
+      mocks.S = { unit: 'kg', spokenCues: true, cueLevel: 'every', cueStyle: 'calm', routines: [rA, rB] }
+      let releaseSecond = null
+      let n = 0
+      mocks.refreshVoice = (_S, opts) => {
+        n++
+        if (n === 1) return Promise.resolve({ ok: true, routineId: opts.routineId })
+        return new Promise(resolve => {
+          opts.signal?.addEventListener('abort', () => resolve({ ok: false, aborted: true, error: 'aborted' }), { once: true })
+          releaseSecond = resolve
+        })
+      }
+      await render(<VoiceSettings />)
+      const refreshBtn = [...rowTitled('Lines from your Coach').querySelectorAll('.btn')].find(b => b.textContent.trim() === 'Refresh')
+      await act(async () => { refreshBtn.click(); await Promise.resolve() })
+      const stopBtn = [...rowTitled('Lines from your Coach').querySelectorAll('.btn')].find(b => b.textContent.trim() === 'Stop')
+      expect(stopBtn).toBeTruthy()
+      await act(async () => { stopBtn.click() })
+      expect(mocks.toasts.at(-1)).toBe('Stopped. Saved lines for 1 routine.')
+      releaseSecond?.({ ok: false })
+    })
   })
 })

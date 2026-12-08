@@ -180,9 +180,25 @@ const _requestVoiceCoach = async ({ routineId = null, voiceStyle = null, silent 
       : api('/api/coach/voice', { method: 'POST', body: JSON.stringify({ routineId, voiceStyle, lang, silent: !!silent }) })
 }
 
+/** Cancel an active phone BYOK Coach job, if one is running. */
+export async function cancelCoachJob(id) {
+  if (DEMO || !LOCAL()) return { ok: false }
+  return (await local()).localCancel(id)
+}
+
 /** Generate personalized Trainer Mode voice lines for one routine (`voice` job). */
 export async function requestVoiceCoach({ routineId = null, voiceStyle = null, silent = false } = {}) {
-  if (!silent) return asked(_requestVoiceCoach)({ routineId, voiceStyle, silent: false }).then(track)
+  if (!silent) {
+    await ensureAiConsent()
+    if (!DEMO && !S()?.coach?.consent?.agreedAt) {
+      const { emptyCoach, CONSENT_VERSION } = await import('./coach.js')
+      useStore.getState().update?.(s => {
+        const c = (s.coach = s.coach || emptyCoach())
+        if (!c.consent?.agreedAt) c.consent = { agreedAt: new Date().toISOString(), version: CONSENT_VERSION }
+      })
+    }
+    return _requestVoiceCoach({ routineId, voiceStyle, silent: false })
+  }
   if (!DEMO) {
     const { consentTarget, hasAiConsent } = await import('./coach-consent.js')
     const target = consentTarget(await disclosure(), coachVia())
