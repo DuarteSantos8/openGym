@@ -2426,6 +2426,8 @@ export default {
   "Without one, the superset rests as long as its longest exercise rest.": "בלי הגדרה, הסופרסט נח כמו המנוחה הארוכה ביותר מבין התרגילים שבו.",
   "{0} formula: calculated from one set, not a tested max.": "נוסחת {0}: מחושב מסט אחד, לא מקסימום שנבדק בפועל.",
   "{0} rest after each round": "{0} מנוחה אחרי כל סבב",
+  "Rest between exercises": "מנוחה בין תרגילים",
+  "{0} between exercises": "{0} בין תרגילים",
   "{0} · back-to-back, {1} rest after each round": "{0} · ברצף, {1} מנוחה אחרי כל סבב",
   "{0} · do these back-to-back, rest when done": "{0} · לבצע ברצף, ולנוח בסיום",
   "Add burst": "הוספת פרץ",

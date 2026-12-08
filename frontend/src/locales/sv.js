@@ -2427,6 +2427,8 @@ export default {
   'Without one, the superset rests as long as its longest exercise rest.': 'Utan en sådan vilar supersetet lika länge som den längsta vilan bland övningarna.',
   '{0} formula: calculated from one set, not a tested max.': '{0}s formel: beräknat från ett set, inte ett testat max.',
   '{0} rest after each round': '{0} vila efter varje varv',
+  'Rest between exercises': 'Vila mellan övningar',
+  '{0} between exercises': '{0} mellan övningar',
   '{0} · back-to-back, {1} rest after each round': '{0} · direkt efter varandra, {1} vila efter varje varv',
   '{0} · do these back-to-back, rest when done': '{0} · gör dessa direkt efter varandra och vila när du är klar',
   'Add burst': 'Lägg till burst',

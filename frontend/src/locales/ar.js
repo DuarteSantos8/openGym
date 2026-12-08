@@ -2461,6 +2461,8 @@ export default {
   'Without one, the superset rests as long as its longest exercise rest.': 'بدونها، تستريح المجموعة الفائقة بقدر أطول راحة تمرين فيها.',
   '{0} formula: calculated from one set, not a tested max.': 'معادلة {0}: محسوبة من مجموعة واحدة، وليست حدًّا أقصى مُختبرًا.',
   '{0} rest after each round': 'راحة {0} بعد كل جولة',
+  'Rest between exercises': 'راحة بين التمارين',
+  '{0} between exercises': '{0} بين التمارين',
   '{0} · back-to-back, {1} rest after each round': '{0} · متتالية، وراحة {1} بعد كل جولة',
   '{0} · do these back-to-back, rest when done': '{0} · نفّذها متتالية، ثم استرح عند الانتهاء',
   'Add burst': 'إضافة مجموعة راحة مؤقتة',

@@ -41,6 +41,7 @@ export interface PlanSlot extends RoutineSlot {
   sg?: string
   sgName?: string
   sgRest?: number
+  sgGap?: number
   sgCircuit?: unknown
   warmup?: string
   warmupRows?: { wb?: boolean; wp?: number; r: number }[]
@@ -395,7 +396,7 @@ function slotsOf(S: RoutineProfile, list: RoutineExerciseInput[] | null | undefi
 // know them and would wipe them (#1746). The empty value is what every reader already takes as "not
 // set", the way routine-folders.js stores `folder: ''` (#1740). `sg` itself is in that list and is
 // still dropped: a slot out of its group is one every older app reads the same way.
-const EMPTY_META = { sgName: '', sgRest: 0, sgCircuit: null }
+const EMPTY_META = { sgName: '', sgRest: 0, sgGap: 0, sgCircuit: null }
 
 function clearGroupMeta(e: PlanSlot): void {
   delete e.sg

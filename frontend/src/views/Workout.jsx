@@ -25,7 +25,7 @@ import { t, tn, exerciseNameFor, exerciseNameClass } from '../lib/i18n.js'
 import { nameIn, said } from '../lib/a11y-name.js'
 import { api, beacon } from '../lib/api.js'
 import { pyramidRestFor, maxRecordAt, isPyramid, pyramidLabel } from '../lib/pyramid.js'
-import { insertionIndexAfterCurrentUnit, nextUnfinishedUnit, setProgressHighWater, supersetFlowStep, restAfterSet, restOnRecheck, restSecFor, warmupRestSecFor, sideRestFor, ownSetRest, ownExerciseRest, stepUnitIndex, advanceAfterTimedRest, transitionRestFor, restKindAfter } from '../lib/supersetFlow.js'
+import { insertionIndexAfterCurrentUnit, nextUnfinishedUnit, setProgressHighWater, supersetFlowStep, supersetGapRest, restAfterSet, restOnRecheck, restSecFor, warmupRestSecFor, sideRestFor, ownSetRest, ownExerciseRest, stepUnitIndex, advanceAfterTimedRest, transitionRestFor, restKindAfter } from '../lib/supersetFlow.js'
 import Media from '../components/Media.jsx'
 import WorkoutScrollAnchor from '../components/WorkoutScrollAnchor.jsx'
 import WorkoutChips from '../components/WorkoutChips.jsx'
@@ -1364,6 +1364,9 @@ function ActiveWorkout() {
     // A circuit says what it is: "Finisher · AMRAP · 12:00 on the clock" (lib/circuit.js).
     const circ = circuitOf(A.entries, u, { onTarget: true })
     if (circ) return m.name ? `${m.name} · ${circuitLine(circ)}` : circuitLine(circ)
+    // With a rest between its members (#1656) it is not back-to-back: "Arms · 0:15 between
+    // exercises · 1:30 rest after each round".
+    if (m.gap > 0) return [m.name || t('Superset'), t('{0} between exercises', fmtRest(m.gap)), ...(m.rest > 0 ? [t('{0} rest after each round', fmtRest(m.rest))] : [])].join(' · ')
     if (m.rest > 0) return t('{0} · back-to-back, {1} rest after each round', m.name || t('Superset'), fmtRest(m.rest))
     return m.name ? t('{0} · do these back-to-back, rest when done', m.name) : t('Superset · do these back-to-back, rest when done')
   }
@@ -2172,6 +2175,11 @@ function ActiveWorkout() {
         // happens to occupy the same index.
         if (!activeEntry || activeEntry.id !== entryId) return
         const full = { ...cfg, id: activeEntry.id }
+        // The group's own settings (name, rests, how it runs) ride on its members' targets and are
+        // not the exercise sheet's to drop: edited on both members, the group lost them (#1656).
+        if (activeEntry.sg) {
+          for (const k of ['sgName', 'sgRest', 'sgGap', 'sgCircuit']) if (activeEntry.target?.[k] != null) full[k] = activeEntry.target[k]
+        }
         // The weight the sheet showed is today's. Left as it was, it is not an edit of the plan's:
         // stamped as the plan, a later edit of the reps would restart from today's load as though
         // it had been typed in (nextPrescription), so the plan keeps its own.
@@ -2495,8 +2503,12 @@ function ActiveWorkout() {
         if (step.nextIdx != null) update(s => { if (s.active) s.active.cur = step.nextIdx })
         // A round's rest announces what comes after it; between members there is no rest, so
         // the member that is next gets said here instead, or a circuit says only its first
-        // exercise (#1210).
+        // exercise (#1210). A superset given a short rest between its members (#1656) times
+        // that instead, and the rest says the next member as any rest does. A set given its own
+        // rest in its menu (#609) keeps it there too; its "No timer" means no gap.
+        const gap = step.roundDone ? 0 : supersetGapRest(fresh.entries, freshUnit, idx)
         if (step.roundDone) startRest(restAfter, idx, { forSet: i, rest: 'superset' })
+        else if (gap > 0 && ownRest !== 0) startRest(ownRest ?? gap, idx, { forSet: i, rest: 'work' })
         else if (step.nextIdx != null) cues.movedOn(idx)
       }
       onFocusProgress?.({ unitDone: freshUnitDone })

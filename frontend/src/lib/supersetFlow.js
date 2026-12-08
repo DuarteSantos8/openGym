@@ -220,6 +220,28 @@ export function supersetFlowStep(entries, unit, fromIdx) {
 }
 
 /**
+ * The superset's own short rest between its members (#1656, `sgGap`), in seconds, 0 for none:
+ * A, then 15 s, then B. Off unless the group set one. A circuit (lib/circuit.js) times its own
+ * stations, so a gap a member still carries from before it became one does nothing there.
+ */
+export function supersetGapFor(entries, unit) {
+  if (!Array.isArray(entries) || !Array.isArray(unit) || unit.length < 2) return 0
+  if (unit.some(idx => entries[idx]?.target?.sgCircuit)) return 0
+  return supersetMeta(entries, unit, { onTarget: true }).gap || 0
+}
+
+/**
+ * The rest a newly ticked set of member `fromIdx` earns on its way to the next member of the same
+ * round (#1656), or 0: no gap set, the round is over (its rest is the round's, restSecFor) or the
+ * whole group is done (the rest into the next exercise, transitionRestFor).
+ */
+export function supersetGapRest(entries, unit, fromIdx) {
+  const step = supersetFlowStep(entries, unit, fromIdx)
+  if (!step || step.unitDone || step.roundDone || step.nextIdx == null) return 0
+  return supersetGapFor(entries, unit)
+}
+
+/**
  * Where Cards and Focus move on their own once the rest after a timed exercise's last set has run
  * out (#532): a plank or an L-sit has nothing to adjust before the next exercise, so the screen
  * goes there without a tap. Only when every exercise of the unit the rest was for is timed

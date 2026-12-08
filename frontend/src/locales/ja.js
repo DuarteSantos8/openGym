@@ -2098,6 +2098,8 @@ export default {
   "Without one, the superset rests as long as its longest exercise rest.": "設定しない場合、スーパーセット内の種目で最も長い休憩時間を使います。",
   "{0} formula: calculated from one set, not a tested max.": "{0}式：1セットから算出した値です。実測した最大重量ではありません。",
   "{0} rest after each round": "各ラウンド後に{0}休憩",
+  "Rest between exercises": "エクササイズ間の休憩",
+  "{0} between exercises": "エクササイズ間 {0}",
   "{0} · back-to-back, {1} rest after each round": "{0} · 連続で行い、各ラウンド後に{1}休憩",
   "{0} · do these back-to-back, rest when done": "{0} · 連続で行い、終わったら休憩",
   "Add burst": "バーストを追加",

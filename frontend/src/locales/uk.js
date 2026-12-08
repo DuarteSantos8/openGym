@@ -2403,6 +2403,8 @@ export default {
   'Without one, the superset rests as long as its longest exercise rest.': 'Якщо не задано, суперсет відпочиває стільки ж, скільки найдовша вправа в ньому.',
   '{0} formula: calculated from one set, not a tested max.': 'Формула {0}: рахується за одним підходом, це не перевірений максимум.',
   '{0} rest after each round': 'Відпочинок після кожного кола: {0}',
+  'Rest between exercises': 'Відпочинок між вправами',
+  '{0} between exercises': '{0} між вправами',
   '{0} · back-to-back, {1} rest after each round': '{0} · поспіль, відпочинок після кожного кола: {1}',
   '{0} · do these back-to-back, rest when done': '{0} · робіть поспіль, відпочинок наприкінці',
   'Add burst': 'Додати підхід рест-паузи',

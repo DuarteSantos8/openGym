@@ -2371,6 +2371,8 @@ export default {
   'Without one, the superset rests as long as its longest exercise rest.': 'Nếu không đặt, thời gian nghỉ của superset sẽ bằng thời gian nghỉ dài nhất của bài tập.',
   '{0} formula: calculated from one set, not a tested max.': 'Công thức {0}: tính từ một hiệp, không phải mức tạ tối đa kiểm tra thực tế.',
   '{0} rest after each round': 'Nghỉ {0} sau mỗi vòng',
+  'Rest between exercises': 'Nghỉ giữa các bài tập',
+  '{0} between exercises': '{0} giữa các bài tập',
   '{0} · back-to-back, {1} rest after each round': '{0} · tập liên tục, nghỉ {1} sau mỗi vòng',
   '{0} · do these back-to-back, rest when done': '{0} · tập liên tục các bài này, nghỉ khi hoàn thành',
   'Add burst': 'Thêm burst',

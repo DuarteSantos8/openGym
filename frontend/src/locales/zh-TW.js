@@ -2383,6 +2383,8 @@ export default {
   'Without one, the superset rests as long as its longest exercise rest.': '沒有設定的話，超級組的休息時間等於其中最長的動作休息。',
   '{0} formula: calculated from one set, not a tested max.': '{0} 公式：由單組計算而來，不是實測的最大值。',
   '{0} rest after each round': '每輪後休息 {0}',
+  'Rest between exercises': '動作之間休息',
+  '{0} between exercises': '動作之間 {0}',
   '{0} · back-to-back, {1} rest after each round': '{0} · 連續完成，每輪後休息 {1}',
   '{0} · do these back-to-back, rest when done': '{0} · 連續完成這些，做完再休息',
   'Health Connect': 'Health Connect',

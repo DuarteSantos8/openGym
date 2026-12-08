@@ -2406,6 +2406,8 @@ export default {
   'Without one, the superset rests as long as its longest exercise rest.': 'इसके बिना सुपरसेट उतना ही आराम करता है जितना उसकी सबसे लंबी एक्सरसाइज़ का आराम है।',
   '{0} formula: calculated from one set, not a tested max.': '{0} फ़ॉर्मूला: एक सेट से निकाला गया है, जाँचा हुआ मैक्स नहीं।',
   '{0} rest after each round': 'हर राउंड के बाद {0} आराम',
+  'Rest between exercises': 'व्यायामों के बीच आराम',
+  '{0} between exercises': 'व्यायामों के बीच {0}',
   '{0} · back-to-back, {1} rest after each round': '{0} · लगातार, हर राउंड के बाद {1} आराम',
   '{0} · do these back-to-back, rest when done': '{0} · इन्हें लगातार करें, ख़त्म होने पर आराम',
   'Add burst': 'रेस्ट-पॉज़ सेट जोड़ें',

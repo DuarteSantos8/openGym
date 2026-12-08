@@ -2401,6 +2401,8 @@ export default {
   "Without one, the superset rests as long as its longest exercise rest.": "اگر تعیین نشود، استراحت سوپرست برابر طولانی‌ترین استراحت تمرین‌های آن است.",
   "{0} formula: calculated from one set, not a tested max.": "فرمول {0}: از یک ست محاسبه می‌شود، نه حداکثر آزمایش شده.",
   "{0} rest after each round": "{0} بعد از هر دور استراحت کنید",
+  "Rest between exercises": "استراحت بین تمرین‌ها",
+  "{0} between exercises": "{0} بین تمرین‌ها",
   "{0} · back-to-back, {1} rest after each round": "{0} · پشت سر هم، {1} بعد از هر دور استراحت کنید",
   "{0} · do these back-to-back, rest when done": "{0} · این کارها را پشت سر هم انجام دهید، پس از اتمام استراحت کنید",
   "Add burst": "افزودن بخش کوتاه",

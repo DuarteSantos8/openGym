@@ -2406,6 +2406,8 @@ export default {
   'Without one, the superset rests as long as its longest exercise rest.': '不设置的话，超级组的休息时间等于其中最长的动作休息。',
   '{0} formula: calculated from one set, not a tested max.': '{0} 公式：由单组计算得出，并非实测最大值。',
   '{0} rest after each round': '每轮后休息 {0}',
+  'Rest between exercises': '动作之间休息',
+  '{0} between exercises': '动作之间 {0}',
   '{0} · back-to-back, {1} rest after each round': '{0} · 连续完成，每轮后休息 {1}',
   '{0} · do these back-to-back, rest when done': '{0} · 连续完成这些，做完再休息',
   'Add burst': '添加暂停组',

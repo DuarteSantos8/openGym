@@ -2426,6 +2426,8 @@ export default {
   'Without one, the superset rests as long as its longest exercise rest.': 'Ohne Angabe pausiert der Supersatz so lange wie die längste Übungspause.',
   '{0} formula: calculated from one set, not a tested max.': '{0}-Formel: aus einem Satz berechnet, kein getestetes Maximum.',
   '{0} rest after each round': '{0} Pause nach jeder Runde',
+  'Rest between exercises': 'Pause zwischen den Übungen',
+  '{0} between exercises': '{0} zwischen den Übungen',
   '{0} · back-to-back, {1} rest after each round': '{0} · direkt hintereinander, {1} Pause nach jeder Runde',
   '{0} · do these back-to-back, rest when done': '{0} · direkt hintereinander, danach Pause',
   'Add burst': 'Rest-Pause-Satz hinzufügen',

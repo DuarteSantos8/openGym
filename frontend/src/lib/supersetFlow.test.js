@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { insertionIndexAfterCurrentUnit, nextUnfinishedUnit, setProgressHighWater, supersetFlowStep, restAfterSet, restOnRecheck, restSecFor, warmupRestSecFor, sideRestFor, ownSetRest, ownExerciseRest, stepUnitIndex, advanceAfterTimedRest, transitionRestFor } from './supersetFlow.js'
+import { supersetGapFor, supersetGapRest, insertionIndexAfterCurrentUnit, nextUnfinishedUnit, setProgressHighWater, supersetFlowStep, restAfterSet, restOnRecheck, restSecFor, warmupRestSecFor, sideRestFor, ownSetRest, ownExerciseRest, stepUnitIndex, advanceAfterTimedRest, transitionRestFor } from './supersetFlow.js'
 
 const entry = done => ({ sets: done.map(value => ({ done: value })) })
 
@@ -367,5 +367,39 @@ describe('restKindAfter (#165)', () => {
     expect(restKindAfter({ row: { w: 20, r: 8, phase: 'warmup' } })).toBe('warmup')
     expect(restKindAfter({ row: { w: 60, r: 8 } })).toBe('work')
     expect(restKindAfter({})).toBe('work')
+  })
+})
+
+describe('a short rest between the members of a superset (#1656)', () => {
+  const member = (done, target = {}) => ({ target, sets: done.map(value => ({ done: value })) })
+  it('times the gap from one member to the next inside a round, not after the round', () => {
+    const entries = [member([true, false], { sgGap: 15 }), member([false, false], { sgGap: 15 })]
+    expect(supersetGapRest(entries, [0, 1], 0)).toBe(15)
+    // B closes the round: that rest is the round's (restSecFor), not the gap.
+    entries[1].sets[0].done = true
+    expect(supersetGapRest(entries, [0, 1], 1)).toBe(0)
+  })
+  it('skips a spent member and gives no gap once the whole group is done', () => {
+    const entries = [member([true, false], { sgGap: 20 }), member([true]), member([false, false])]
+    expect(supersetGapRest(entries, [0, 1, 2], 0)).toBe(20)
+    const done = [member([true], { sgGap: 20 }), member([true])]
+    expect(supersetGapRest(done, [0, 1], 0)).toBe(0)
+  })
+  it('a gap of 0, none at all or junk behaves exactly as before: no rest between members', () => {
+    for (const sgGap of [0, undefined, -5, 'x', null]) {
+      const entries = [member([true, false], { sgGap }), member([false, false], { sgGap })]
+      expect(supersetGapRest(entries, [0, 1], 0)).toBe(0)
+      expect(supersetFlowStep(entries, [0, 1], 0)).toEqual({ unitDone: false, roundDone: false, nextIdx: 1 })
+    }
+  })
+  it('means nothing on a lone exercise or in a circuit, which times its own stations', () => {
+    expect(supersetGapFor([member([true, false], { sgGap: 15 })], [0])).toBe(0)
+    const circuit = { mode: 'circuit', rounds: 3, gap: 10 }
+    const entries = [member([true, false], { sgGap: 15, sgCircuit: circuit }), member([false, false], { sgGap: 15, sgCircuit: circuit })]
+    expect(supersetGapRest(entries, [0, 1], 0)).toBe(0)
+  })
+  it('leaves the round rest as it was', () => {
+    const entries = [member([true, false], { sgGap: 15, sgRest: 90 }), member([false, false], { sgGap: 15, sgRest: 90 })]
+    expect(restSecFor(entries, [0, 1], 60)).toBe(90)
   })
 })

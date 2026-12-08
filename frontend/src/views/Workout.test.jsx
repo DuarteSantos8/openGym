@@ -1154,6 +1154,18 @@ describe('progression guidance', () => {
     expect(mocks.S.active.cur).toBe(0)
   })
 
+  it('saving a superset member\'s settings keeps the group\'s own name and rests (#1656)', async () => {
+    const plan = { policy: 'linear', kind: 'up', weight: 62.5, why: ['Every rep last time. {0} {1} more.', 2.5, 'kg'] }
+    const meta = { sgName: 'Arms', sgRest: 90, sgGap: 15 }
+    const entries = [0, 1].map(() => exercise('plain-bench', [false, false], {
+      sg: 'group', plan, target: { mode: 'reps', sets: 2, reps: 8, weight: 60, bodyweight: false, ...meta },
+    }))
+    await mount(entries)
+    await pressProgression(0)
+    await act(async () => mocks.exConfigSheet.mock.calls.at(-1)[2]({ mode: 'reps', sets: 2, reps: 10, weight: 60 }))
+    expect(mocks.S.active.entries[0].target).toMatchObject({ reps: 10, ...meta })
+  })
+
   it('does not save into a different duplicate occurrence after the entry list shifts', async () => {
     const plan = {
       policy: 'linear', kind: 'up', weight: 62.5,

@@ -541,3 +541,21 @@ describe('the routine note in a shared plan', () => {
     expect('note' in s.routines[0]).toBe(false)
   })
 })
+
+describe('a superset\'s rest between its members in a shared plan (#1656)', () => {
+  it('travels with the group, next to the round rest', () => {
+    const source = stateWith({ sg: 'g', sgGap: 15, sgRest: 90 })
+    source.routines[0].ex.push({ id: '0007', sets: 3, reps: 10, sg: 'g', sgGap: 15, sgRest: 90 })
+    const ex = parsePlan(JSON.stringify(buildPlanBundle(source, 'Pair'))).routines[0].ex
+    expect(ex.map(e => [e.sgGap, e.sgRest])).toEqual([[15, 90], [15, 90]])
+  })
+  it('is dropped on a lone exercise or when it is not a positive number, and capped', () => {
+    expect(roundTrip({ sgGap: 15 }).sgGap).toBeUndefined()
+    for (const sgGap of [0, -5, 'no', true, [15]]) {
+      const parsed = parsePlan({ opengym_plan: 1, routines: [{ ex: [{ id: '0025', sets: 2, sg: 'g', sgGap }, { id: '0007', sets: 2, sg: 'g', sgGap }] }] })
+      expect(parsed.routines[0].ex[0].sgGap).toBeUndefined()
+    }
+    const big = parsePlan({ opengym_plan: 1, routines: [{ ex: [{ id: '0025', sets: 2, sg: 'g', sgGap: 99999 }, { id: '0007', sets: 2, sg: 'g' }] }] })
+    expect(big.routines[0].ex[0].sgGap).toBe(900)
+  })
+})

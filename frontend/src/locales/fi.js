@@ -2426,6 +2426,8 @@ export default {
   "Without one, the superset rests as long as its longest exercise rest.": "Ilman tätä supersarjan tauko on yhtä pitkä kuin sen pisin liiketauko.",
   "{0} formula: calculated from one set, not a tested max.": "{0}-kaava: laskettu yhdestä sarjasta, ei testattu maksimi.",
   "{0} rest after each round": "{0} tauko jokaisen kierroksen jälkeen",
+  "Rest between exercises": "Lepo liikkeiden välillä",
+  "{0} between exercises": "{0} liikkeiden välillä",
   "{0} · back-to-back, {1} rest after each round": "{0} · peräkkäin, {1} tauko joka kierroksen jälkeen",
   "{0} · do these back-to-back, rest when done": "{0} · tee nämä peräkkäin, pidä tauko lopuksi",
   "Add burst": "Lisää rest-pause-osa",

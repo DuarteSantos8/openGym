@@ -419,6 +419,7 @@ export default function RoutineEdit() {
     sg: slot.sg,
     ...(slot.sgName ? { sgName: slot.sgName } : {}),
     ...(slot.sgRest ? { sgRest: slot.sgRest } : {}),
+    ...(slot.sgGap ? { sgGap: slot.sgGap } : {}),
     ...(slot.sgCircuit ? { sgCircuit: slot.sgCircuit } : {}),
   } : {})
   const replace = i => {
@@ -481,7 +482,8 @@ export default function RoutineEdit() {
   // Name, rest and how the group runs (lib/circuit.js). A circuit's stations get one row per round,
   // so the session opens with the right number of sets to fill in.
   const saveGroup = (sg, meta) => edit(ex => {
-    setSupersetMeta(ex, sg, meta)
+    // A circuit times its own stations: the superset's rest between members (#1656) goes.
+    setSupersetMeta(ex, sg, meta.circuit ? { ...meta, gap: 0 } : meta)
     setCircuit(ex, sg, meta.circuit)
     if (meta.circuit) {
       const members = ex.filter(e => e.sg === sg)
@@ -639,6 +641,7 @@ export default function RoutineEdit() {
               const circ = circuitOf(r.ex, unitOf.get(i))
               return circ ? <><Icon name="stopwatch" /><span className="ss-label-name">{meta.name ? `${meta.name} · ${circuitLine(circ)}` : circuitLine(circ)}</span></>
                 : <><Icon name="link" /><span className="ss-label-name">{meta.name || t('Superset')}</span>
+                  {meta.gap > 0 && <span className="dim">· {t('{0} between exercises', fmtRest(meta.gap))}</span>}
                   {meta.rest > 0 && <span className="dim">· {t('{0} rest after each round', fmtRest(meta.rest))}</span>}</>
             })()}
             <Icon name="pencil" />

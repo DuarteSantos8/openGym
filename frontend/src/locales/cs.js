@@ -2371,6 +2371,8 @@ export default {
   'Without one, the superset rests as long as its longest exercise rest.': 'Pokud ji nenastavíš, pauza supersérie bude stejně dlouhá jako nejdelší pauza jejích cviků.',
   '{0} formula: calculated from one set, not a tested max.': 'Vzorec {0}: vypočteno z jedné série, nejde o skutečně otestované maximum.',
   '{0} rest after each round': 'pauza {0} po každém kole',
+  'Rest between exercises': 'Pauza mezi cviky',
+  '{0} between exercises': '{0} mezi cviky',
   '{0} · back-to-back, {1} rest after each round': '{0} · cviky hned po sobě, po každém kole pauza {1}',
   '{0} · do these back-to-back, rest when done': '{0} · cviky hned po sobě, pauza až potom',
   'Add burst': 'Přidat minisérii',
