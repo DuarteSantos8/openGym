@@ -134,6 +134,6 @@ export interface State {
   /** The progression rule for a reps exercise whose routine names none (lib/progression.ts profileRule). */
   progDefault?: string
   /** The default rest between sets, in seconds. */
-  restSec?: number
+  restSec?: number | null
   [key: string]: unknown
 }

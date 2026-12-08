@@ -62,6 +62,7 @@ import { accentValue, accentPair, customAccentVars } from './accent.js'
 import { circuitClock } from './circuit.js'
 import { routinesFile } from './watch-routines-file.js'
 import { watchCheckinOn, lastFormDay, FORM_KEYS } from './daily-form.js'
+import type { ExerciseLike } from '../types/training.ts'
 import type { ISODate, Millis } from '../types/model.ts'
 import type {
   LiveEntry, LiveSetRow, LiveWorkout, ReadySession, SideHalf, RestStep, RestTimer, RestUI, SetWhere, TickFields, WatchActive,
@@ -375,7 +376,7 @@ function setRests (e: LiveEntry, S: WatchProfile | null | undefined): (number | 
 // (the workout screen's mutEntry and patchSetIn store them in the profile's unit).
 function watchEntry (stored: LiveEntry, H: unknown, S: WatchProfile | null | undefined): WatchEntry {
   const e = S ? viewEntry(S, stored) : stored
-  const ex = (EXIDX as Record<string, unknown>)[e.id]
+  const ex = (EXIDX as Record<string, ExerciseLike | undefined>)[e.id]
   const target: NonNullable<LiveEntry['target']> = e.target || {}
   const cfg = { ...target, id: e.id }
   const mode = modeOf(cfg)

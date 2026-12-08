@@ -31,7 +31,7 @@ import type { DeloadCandidate, ExerciseCfg, Planned, Prescription, ProgPolicy, S
 export const POLICIES: ProgPolicy[] = ['off', 'linear', 'greyskull', 'double', 'steady', 'triple', 'undulating', 'density', 'ladder', 'time']
 
 // Which policies can sensibly drive which logging mode.
-export const POLICIES_FOR: Record<string, string[]> = {
+export const POLICIES_FOR: Record<string, string[]> & { reps: string[]; time: string[]; cardio: string[] } = {
   reps: ['off', 'linear', 'greyskull', 'double', 'steady', 'triple', 'undulating', 'density', 'ladder'],
   time: ['off', 'time'],
   cardio: ['off']

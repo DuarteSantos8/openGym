@@ -77,9 +77,7 @@ export interface GymDoc {
 }
 
 /** A set row that may be split per side (`sides.L`, `sides.R`, a unilateral set). */
-export interface SidedSet extends SetRow {
-  sides?: { L?: unknown; R?: unknown; [key: string]: unknown }
-}
+export type SidedSet = SetRow
 
 /** When the working copy's bars were edited, and the gym they are of (undefined: it does not say). */
 export interface BarsTime {
