@@ -103,7 +103,7 @@ function PercentCard({ S, lifts, unit, formula }) {
       <Stepper label={t('1RM ({0})', unit)} value={Math.round(L.oneRm * 10) / 10} step={unit === 'lb' ? 5 : 2.5} onChange={L.setOneRm} />
     </div>
     <div className="small dim" style={{ marginBottom: 8 }}>{L.best && !L.typed
-      ? t('Your best estimate, from {0} × {1}.', isoRun(fmtNum(L.best.w) + ' ' + unit), L.best.r) + (spread ? ' ' + t('The formulas say {0}.', isoRun(t('{0} to {1}', fmtNum(spread.low), fmtNum(spread.high)) + ' ' + unit)) : '')
+      ? t('Your best estimate, from {0} × {1}.', isoRun(fmtNum(L.best.w) + ' ' + unit), L.best.r) + (spread ? ' ' + t('The formulas say {0}.', isoRun(fmtNum(spread.low) + '–' + fmtNum(spread.high) + ' ' + unit)) : '')
       : t('Rounded down to what your plates can load.')}</div>
     <table className="reptable tools-table">
       <thead><tr><th scope="col">%</th><th scope="col">{t('Load')}</th><th scope="col">{t('About')}</th></tr></thead>

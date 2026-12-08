@@ -382,7 +382,7 @@ function MusclesCard({ S, planFocus = false }) {
             label={<>
               <span className="sbar-l1"><span className={EXIDX[row.id] ? exerciseNameClass(EXIDX[row.id]) : undefined}>{row.name}</span>
                 <span className="sbar-tag">{row.primary === sel ? t('primary') : t('secondary')}</span></span>
-              <span className="sbar-l2">{t('Est. 1RM')}: {fmtNum(row.est)} {S.unit}{row.spread && <span className="e1-range"> ({t('{0} to {1}', fmtNum(row.spread.low), fmtNum(row.spread.high))})</span>} · {fmtDate(row.estDate, true)}</span>
+              <span className="sbar-l2">{t('Est. 1RM')}: {fmtNum(row.est)} {S.unit}{row.spread && <span className="e1-range"> ({isoRun(fmtNum(row.spread.low) + '–' + fmtNum(row.spread.high))})</span>} · {fmtDate(row.estDate, true)}</span>
             </>}
             value={<><b>{fmtNum(row.current)} {S.unit}</b><span className="sbar-of"> · {Math.round(row.decay * 100)}%</span></>}
             onClick={() => exerciseHistorySheet(row.id)} />
@@ -1076,7 +1076,7 @@ export default function Stats() {
             : onMax ? <> · {t('Best:')}{' '}<b>{maxBest} {t('reps')}</b></>
             : onEff || onSets ? '' : <> · {t('Best:')}{' '}<b>{fmtNum(onE1 ? e1Best.est : exBest)} {onE1 ? XS.unit : exUnit}</b>
               {/* How far the formulas disagree about it (onerm.ts estimate1RMRange), muted beside it. */}
-              {onE1 && e1Spread && <span className="dim e1-range"> ({t('{0} to {1}', fmtNum(e1Spread.low), fmtNum(e1Spread.high))})</span>}</>}
+              {onE1 && e1Spread && <span className="dim e1-range"> ({isoRun(fmtNum(e1Spread.low) + '–' + fmtNum(e1Spread.high))})</span>}</>}
         </div>
         {onRel && !rangeTooShort && (() => {
           const inRange = relPts.filter(p => p.t >= exFrom)
