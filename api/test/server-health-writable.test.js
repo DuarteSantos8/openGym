@@ -11,6 +11,7 @@ import path from 'node:path';
 import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import webpush from 'web-push';
+import { cannotDenyWrites } from './helpers.mjs';
 
 const API = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const SECRET = crypto.randomBytes(32).toString('hex');
@@ -52,11 +53,7 @@ test('a writable data directory answers 200, and says so', async t => {
   assert.deepEqual(await r.json(), { ok: true, users: 1, writable: true });
 });
 
-test('a data directory the server cannot write to is 503, not healthy', async t => {
-  if (typeof process.getuid === 'function' && process.getuid() === 0) {
-    t.skip('running as root: a mode that denies writes does not deny them to root');
-    return;
-  }
+test('a data directory the server cannot write to is 503, not healthy', { skip: cannotDenyWrites }, async t => {
   const dir = seedDir();
   const h = await startServer(t, dir);
 

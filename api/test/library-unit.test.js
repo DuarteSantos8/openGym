@@ -6,6 +6,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import crypto from 'node:crypto';
+import { fileURLToPath } from 'node:url';
 import { cleanPayload, cleanText, cleanUrl, refsOf, LibraryError } from '../library/clean.js';
 import { jpegClean, pngClean, webpClean, gifClean, wavInfo, mp4Clean } from '../library/metadata.js';
 import { createLibraryStore, loadCatalogueHashes, newItemId, ITEM_ID_RE } from '../library/store.js';
@@ -107,7 +108,7 @@ test('store: ids, catalogue hashes blocked, blocklist kept, files and GC', () =>
 test('the real catalogue list blocks every built-in media file (by hash, nothing decoded)', () => {
   const set = loadCatalogueHashes();
   assert.ok(set.size > 10000, `only ${set.size} catalogue hashes: run node scripts/catalogue/media-hashes.mjs`);
-  const media = path.join(path.dirname(new URL(import.meta.url).pathname), '..', '..', 'catalogue', 'media');
+  const media = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', '..', 'catalogue', 'media');
   // A handful of files, read as bytes for the checksum only.
   const sample = [];
   for (const sub of ['still', 'clip']) {
