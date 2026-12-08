@@ -23,7 +23,7 @@ import { baseWeightFor, inventoryFor, loadKindFor, rowLoad } from '../lib/plates
 import { usesBar } from '../lib/bar.js'
 import { plateText } from '../lib/plate-text.js'
 import { ownedWeightsFor, stepOwned } from '../lib/dumbbells.js'
-import { sessionGymView } from '../lib/gym-inventory.js'
+import { sessionGymView } from '../lib/gym-inventory.ts'
 import { exView } from '../lib/ex-unit.js'
 import Icon from '../components/Icon.jsx'
 import { BandChips } from '../components/Bands.jsx'

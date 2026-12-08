@@ -4,7 +4,7 @@
 import { describe, expect, it, beforeEach } from 'vitest'
 import { DEF, useStore } from '../store/useStore.js'
 import { EXDB } from './exercises-data.js'
-import { syncGymInventory, switchGym, copyInventory, reRoundOpenSets, gymView, sessionGymView, activeGym, INV_KEYS, workoutGymLabel } from './gym-inventory.js'
+import { syncGymInventory, switchGym, copyInventory, reRoundOpenSets, gymView, sessionGymView, activeGym, INV_KEYS, workoutGymLabel } from './gym-inventory.ts'
 import { inventoryFor, rowLoad, baseWeightFor, loadKindFor } from './plates.js'
 import { dumbbellsOf, ownsNoDumbbells, stackOf, ownedWeightsFor } from './dumbbells.js'
 import { barTypeWeight } from './bar.js'

@@ -10,7 +10,7 @@ import {
   collectNotes, filterNotes, normFilter, filterIsEmpty, kindCounts, notedExercises, foldersOf, withFolder,
   withGymNote, gymNoteText, NOTE_KINDS, NOTE_KIND_LABEL, NOTE_KIND_ICON, EXERCISE_KINDS, ANY_EX, FOLDERS_MAX,
 } from '../lib/journal.js'
-import { gymsOf, gymLabel, activeGym } from '../lib/gym-inventory.js'
+import { gymsOf, gymLabel, activeGym } from '../lib/gym-inventory.ts'
 import { RECOVERY_ICON } from '../lib/recovery-sessions.js'
 import { DAY_NOTE_ICON } from '../lib/day-notes.js'
 import { copyText } from '../lib/clipboard.js'

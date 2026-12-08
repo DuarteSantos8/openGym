@@ -9,7 +9,7 @@ import { t } from './i18n-core.js'
 import { MOBILE } from './mobile.js'
 import { hasCompletedWork } from './workout-model.js'
 import { loadGymConfig, gymPermissions, currentPosition, equipAt } from './gym-reminder.js'
-import { gymsOf, gymLabel, switchGym, reRoundOpenSets } from './gym-inventory.js'
+import { gymsOf, gymLabel, switchGym, reRoundOpenSets } from './gym-inventory.ts'
 
 /**
  * Makes gym `id` active because the phone is there. A running session with a set done already is

@@ -19,7 +19,7 @@ import { setNoteOf } from './set-notes.js'
 import { dayNoteOf, DAY_NOTE_LABEL } from './day-notes.js'
 import { recoverySessionsOf, RECOVERY_LABEL } from './recovery-sessions.js'
 import { workoutMediaOf } from './media-refs.js'
-import { gymsOf, activeGym } from './gym-inventory.js'
+import { gymsOf, activeGym } from './gym-inventory.ts'
 
 // In the order the filter offers them. Labels are English source strings.
 export const NOTE_KINDS = ['workout', 'exercise', 'set', 'standing', 'tip', 'gym', 'body', 'day', 'recovery']

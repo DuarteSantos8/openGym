@@ -4,7 +4,7 @@
    gym's list switches to that gym: saving joins the other tab's copy in (persist, joinSaved), and
    the joined copy holds the edited list at the top level too, as a merge with the server's does. */
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
-import { syncGymInventory, switchGym } from '../lib/gym-inventory.js'
+import { syncGymInventory, switchGym } from '../lib/gym-inventory.ts'
 import { withDumbbells } from '../lib/dumbbells.js'
 import { stampChange, highestStamp } from '../lib/sync-merge.js'
 

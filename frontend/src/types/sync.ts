@@ -2,6 +2,7 @@
 // The merge reads two copies of the profile document that can come from any app version, a backup
 // or the server, so it trusts nothing: every field it reads is checked the way the JavaScript always
 // checked it. These types say what it looks for, not what it can count on.
+import type { SetRow, Workout } from './model.ts'
 
 /** A JSON object whose fields are not described: an entry, a settings map, a copy. */
 export type Bag = Record<string, unknown>
@@ -65,8 +66,14 @@ export interface GymDoc {
   barsAt?: unknown
   barDefaults?: unknown
   edited?: Stamps
-  active?: unknown
+  /** The running session; `gym` says where it is done (lib/gym-inventory.ts tagSession). */
+  active?: Workout | null
   [key: string]: unknown
+}
+
+/** A set row that may be split per side (`sides.L`, `sides.R`, a unilateral set). */
+export interface SidedSet extends SetRow {
+  sides?: { L?: unknown; R?: unknown; [key: string]: unknown }
 }
 
 /** When the working copy's bars were edited, and the gym they are of (undefined: it does not say). */
