@@ -100,11 +100,37 @@ export function garminWindow (active: GarminActiveIn | null | undefined): number
   const entries = active?.entries || []
   const n = entries.length
   if (!n) return []
-  const [lo, hi] = blockOf(entries, garminUpNow(active))
-  const out: number[] = []
-  for (let i = lo; i <= hi; i++) out.push(i)
-  if (hi + 1 < n) { const [, hi2] = blockOf(entries, hi + 1); for (let i = hi + 1; i <= hi2; i++) out.push(i) }
-  return out
+  const take = new Set<number>()
+  // a block and the one after it
+  const add = (at: number): void => {
+    const [lo, hi] = blockOf(entries, at)
+    for (let i = lo; i <= hi; i++) take.add(i)
+    if (hi + 1 < n) { const [, hi2] = blockOf(entries, hi + 1); for (let i = hi + 1; i <= hi2; i++) take.add(i) }
+  }
+  add(garminUpNow(active))
+  // The phone looking ahead (#1066 has the watch go along) leaves the exercise being done behind
+  // `cur` (or a look back, ahead of it). It stays in the window with the block after it, so a set ticked on it on the phone
+  // brings the watch back there (Core.followTick needs it in the window it had), and the watch's
+  // own next Done moves on from it, not into the exercise looked at (#1692).
+  const doing = garminDoing(active)
+  if (doing >= 0 && !take.has(doing)) add(doing)
+  return [...take].sort((a, b) => a - b)
+}
+
+/**
+ * Where the workout really is, whatever the phone shows: the exercise of the newest set done (by
+ * its time), or the first after it with a set to do; -1 before the first set.
+ */
+export function garminDoing (active: GarminActiveIn | null | undefined): number {
+  const entries = active?.entries || []
+  let at = 0, k = -1
+  entries.forEach((e, i) => {
+    for (const s of e?.sets || []) {
+      const t = num(s?.at)
+      if (t != null && t >= at && (s.done || s.sides?.L?.done || s.sides?.R?.done)) { at = t; k = i }
+    }
+  })
+  return k < 0 ? -1 : garminUpNow({ ...active, cur: k })
 }
 
 /** Work sets done and in all, and the volume so far, over the whole workout. */
@@ -207,8 +233,9 @@ export function garminSnapshot (snap: WatchSnapshot | null | undefined, { max = 
     () => { if (out.ready?.today) out.ready.today = nameOnly(out.ready.today) },
     () => { if (out.active) out.active.entries = out.active.entries.map(e => slim(e, 'last')) },
     () => { if (out.ready) out.ready.others = [] },
-    // the block after the one up now, all of it
-    () => { if (out.active && upNow >= 0) out.active.entries = out.active.entries.filter(e => inBlock(e.i)) },
+    // the block after the one up now, all of it (the block being done, when the phone looks
+    // ahead of it, stays: #1692)
+    () => { if (out.active && upNow >= 0) out.active.entries = out.active.entries.filter(e => inBlock(e.i) || inDoing(e.i)) },
     () => { if (out.active) out.active.entries = out.active.entries.map(shortName) },
     () => { if (out.ready?.today) out.ready.today = shortName(out.ready.today) },
     // what the watch takes as said when it is missing: every line shown, the language (unused)
@@ -219,6 +246,8 @@ export function garminSnapshot (snap: WatchSnapshot | null | undefined, { max = 
   ]
   // whether the exercise at `i` (in the whole workout) is of the block up now
   const inBlock = (i: number | undefined) => { const [lo, hi] = blockOf(A!.entries, upNow); return i! >= lo && i! <= hi }
+  const doing = A && Array.isArray(A.entries) ? garminDoing(A) : -1
+  const inDoing = (i: number | undefined) => { if (doing < 0) return false; const [lo, hi] = blockOf(A!.entries, doing); return i! >= lo && i! <= hi }
   for (const step of steps) {
     if (bytesOf(out) <= max) break
     step()

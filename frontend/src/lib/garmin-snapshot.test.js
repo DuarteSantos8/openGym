@@ -78,6 +78,22 @@ describe('the Garmin snapshot', () => {
     expect(garminWindow(C)).toEqual([2])
   })
 
+  it('keeps the exercise being done when the phone looks ahead of it (#1692)', () => {
+    const done = at => ({ ...row(true), at })
+    const A = { cur: 4, unit: 'kg', entries: [ex('a', [done(1)]), ex('b', [done(2), row(false)]), ex('c', [row(false)]), ex('d', [row(false)]), ex('e', [row(false), row(false)]), ex('f', [row(false)])] }
+    // b with the block after it, and e (looked at) with the one after it
+    expect(garminWindow(A)).toEqual([1, 2, 4, 5])
+    // b done: the next one to do is c
+    A.entries[1].sets[1] = done(3)
+    expect(garminWindow(A)).toEqual([2, 3, 4, 5])
+    // working on the one looked at: just that, as before
+    A.entries[4].sets[0] = done(4)
+    expect(garminWindow(A)).toEqual([4, 5])
+    // a look back at a finished exercise: the next open one, and still the one being done
+    A.cur = 0
+    expect(garminWindow(A)).toEqual([2, 3, 4, 5])
+  })
+
   it('sends a superset whole, plus the exercise after it', () => {
     const A = { cur: 1, unit: 'kg', entries: [ex('a', [row(true)]), ex('b', [row(false)], { group: 'g' }), ex('c', [row(false)], { group: 'g' }), ex('d', [row(false)]), ex('e', [row(false)])] }
     expect(garminWindow(A)).toEqual([1, 2, 3])
