@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { PAGES, arrange, cardState, groupHidden, isCustom, layoutOf, moveCard, orderedCards, placeCard, resetLayout, setCardState, dismissedNote } from './page-layout.js'
+import { PAGES, arrange, cardState, groupHidden, isCustom, layoutOf, moveCard, orderedCards, placeCard, resetLayout, setCardState, dismissedNote, statsSectionOrder, sortSections, placeSection, moveSection } from './page-layout.js'
+import { mergeStates, stampEdits } from './sync-merge.ts'
 
 const ids = page => PAGES[page].map(c => c.id)
 
@@ -123,5 +124,59 @@ describe('cards put away with their own × (Discord 2026-11-20)', () => {
     expect(dismissedNote(s, 'home', 'recap', new Date(2026, 10, 30, 12))).toBe(null)
     setCardState(s, 'home', 'recap', 'shown')
     expect(s.recapSeen).toBe(null)
+  })
+})
+
+// #1833: the order of Stats' parts, a profile setting of its own.
+describe('Stats section order', () => {
+  it('is the built-in order for an old profile; unknown and repeated ids are dropped, a missing part sits after its built-in neighbour', () => {
+    expect(statsSectionOrder({})).toEqual(['overview', 'body', 'lifts', 'effort'])
+    expect(statsSectionOrder({ statsSectionOrder: ['lifts', 'nope', 'lifts', 7, 'overview'] })).toEqual(['lifts', 'effort', 'overview', 'body'])
+    expect(sortSections({ statsSectionOrder: ['effort', 'lifts', 'overview', 'body'] }, ['overview', 'lifts'])).toEqual(['lifts', 'overview'])
+  })
+
+  it('moves among the offered parts only; one it does not list keeps its slot', () => {
+    const s = {}
+    const offered = ['overview', 'lifts', 'effort']
+    expect(placeSection(s, offered, 'body', 'overview')).toBe(false)
+    expect(placeSection(s, offered, 'effort', 'overview')).toBe(true)
+    expect(statsSectionOrder(s)).toEqual(['effort', 'body', 'overview', 'lifts'])
+    expect(isCustom(s, 'stats')).toBe(true)
+    expect(moveSection(s, offered, 'effort', -1)).toBe(false)
+    expect(moveSection(s, offered, 'effort', 1)).toBe(true)
+    expect(moveSection(s, offered, 'effort', 1)).toBe(true)
+    // back to the built-in order: nothing is left stored
+    expect('statsSectionOrder' in s).toBe(false)
+    expect(isCustom(s, 'stats')).toBe(false)
+  })
+
+  it('survives card edits, and Reset clears it', () => {
+    const s = {}
+    placeSection(s, ['overview', 'body', 'lifts'], 'lifts', 'overview')
+    setCardState(s, 'stats', 'recent', 'hidden')
+    moveCard(s, 'stats', 'muscles', -1)
+    expect(statsSectionOrder(s)).toEqual(['lifts', 'overview', 'body', 'effort'])
+    resetLayout(s, 'stats')
+    expect('statsSectionOrder' in s).toBe(false)
+    expect(cardState(s, 'stats', 'recent')).toBe('shown')
+  })
+
+  it('syncs as its own stamped setting: an older app\'s card edit does not undo a reorder', () => {
+    const base = { _ts: 1, unit: 'kg', workouts: [], routines: [] }
+    const phone = structuredClone(base); phone._ts = 2
+    placeSection(phone, ['overview', 'body', 'lifts'], 'lifts', 'overview')
+    stampEdits(base, phone, 2)
+    expect(phone.edited.statsSectionOrder).toBe(2)
+    // an older app rewrites layout.stats whole and knows nothing of the order
+    const old = structuredClone(base); old._ts = 3; old.layout = { stats: { order: [], hidden: ['recent'], folded: [] } }
+    stampEdits(base, old, 3)
+    for (const m of [mergeStates(phone, old), mergeStates(old, phone)]) {
+      expect(statsSectionOrder(m)).toEqual(['lifts', 'overview', 'body', 'effort'])
+      expect(cardState(m, 'stats', 'recent')).toBe('hidden')
+    }
+    // a later Reset wins over the earlier reorder
+    const reset = structuredClone(phone); reset._ts = 4; resetLayout(reset, 'stats'); stampEdits(phone, reset, 4)
+    expect(statsSectionOrder(mergeStates(reset, phone))).toEqual(['overview', 'body', 'lifts', 'effort'])
+    expect(statsSectionOrder(mergeStates(phone, reset))).toEqual(['overview', 'body', 'lifts', 'effort'])
   })
 })

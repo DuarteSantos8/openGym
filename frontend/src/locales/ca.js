@@ -6103,4 +6103,6 @@ export default {
   "Key lifts": "Exercicis clau",
   "Heaviest first": "Primer el més pesat",
   "Pick up to {0} lifts you care about. The card opens on them, and they come first.": "Tria fins a {0} exercicis que t’importin. La targeta s’obre amb ells i surten primer.",
+  // --- Customize Stats: the order of the parts (#1833) ---
+  "Sections": "Seccions",
 }

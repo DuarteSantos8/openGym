@@ -11,7 +11,7 @@ import { entryTimes, exerciseTimeRows } from '../lib/exercise-time.js'
 import { speedUnitOf, speedLabel, toSpeed } from '../lib/speed.js'
 import { t, tn, exerciseNameFor, exerciseNameClass, getLang } from '../lib/i18n.js'
 import { Arranged, CustomizeLink } from '../components/PageLayout.jsx'
-import { groupHidden, linkShown } from '../lib/page-layout.js'
+import { groupHidden, linkShown, sortSections } from '../lib/page-layout.js'
 import { nameIn } from '../lib/a11y-name.js'
 import { lifetimeTotals, likenessOf } from '../lib/lifetime.js'
 import { LB_KG } from '../lib/units.js'
@@ -532,22 +532,25 @@ export function ExerciseTimeCard({ S }) {
 const sectionOfHash = () => (/[?&]section=([a-z]+)/.exec(typeof window === 'undefined' ? '' : window.location.hash || '') || [])[1] || ''
 export function StatsIndex({ sections }) {
   const asked = sectionOfHash()
-  const [cur, setCur] = useState(sections.some(x => x.value === asked) ? asked : 'overview')
+  // The first part is the top of the page, whichever it is (Customize can move them, #1833).
+  const first = sections[0]?.value
+  const orderKey = sections.map(x => x.value).join(',')
+  const [cur, setCur] = useState(sections.some(x => x.value === asked) ? asked : first)
   const quietUntil = useRef(0)   // the scroll a tap started is not the reader's: hold the spy
   const go = (v, smooth = true) => {
     setCur(v)
     quietUntil.current = Date.now() + 900
     const behavior = smooth ? 'smooth' : 'auto'
     // The same way up as the back-to-top button: a glide WebKit drops is finished as a jump.
-    if (v === 'overview') { if (smooth) scrollToTop(); else window.scrollTo?.({ top: 0, behavior }) }
+    if (v === first) { if (smooth) scrollToTop(); else window.scrollTo?.({ top: 0, behavior }) }
     else document.getElementById('stats-' + v)?.scrollIntoView?.({ block: 'start', behavior })
     try {
       const base = (window.location.hash || '#/stats').split('?')[0]
-      window.history.replaceState(window.history.state, '', base + (v === 'overview' ? '' : '?section=' + v))
+      window.history.replaceState(window.history.state, '', base + (v === first ? '' : '?section=' + v))
     } catch { /* a sandboxed frame: the scroll is what matters */ }
   }
   useEffect(() => {
-    if (!asked || asked === 'overview' || !sections.some(x => x.value === asked)) return
+    if (!asked || asked === first || !sections.some(x => x.value === asked)) return
     // Once now, and once more when the cards above have drawn their charts and grown: the first
     // jump alone landed a screen short. Not again if the reader has started scrolling by then.
     const frame = window.requestAnimationFrame(() => go(asked, false))
@@ -569,7 +572,7 @@ export function StatsIndex({ sections }) {
       if (document.body.style.position === 'fixed') return
       const bar = document.querySelector('.stats-index')
       const line = (bar ? bar.getBoundingClientRect().bottom : 0) + 24
-      let on = 'overview'
+      let on = first
       for (const x of sections) {
         const el = document.getElementById('stats-' + x.value)
         if (el && el.getBoundingClientRect().top <= line) on = x.value
@@ -581,9 +584,9 @@ export function StatsIndex({ sections }) {
     const onScroll = () => { if (!raf) raf = window.requestAnimationFrame(spy) }
     window.addEventListener('scroll', onScroll, { passive: true })
     return () => { window.removeEventListener('scroll', onScroll); if (raf) window.cancelAnimationFrame(raf) }
-  }, [sections.length]) // eslint-disable-line react-hooks/exhaustive-deps
+  }, [orderKey]) // eslint-disable-line react-hooks/exhaustive-deps
   return <nav className="stats-index" aria-label={t('Stats')}>
-    <Segmented className="stats-index-seg" value={cur} onChange={v => go(v)} options={sections} />
+    <Segmented className="stats-index-seg" value={sections.some(x => x.value === cur) ? cur : first} onChange={v => go(v)} options={sections} />
   </nav>
 }
 
@@ -917,12 +920,14 @@ export default function Stats() {
   // their list of pages, so they stay).
   const gone = g => groupHidden(S, 'stats', g)
   const hasEffortSect = (effortCard || (effortOn && timeCard)) && !gone('effort')
-  const sections = [
+  // In the order Customize gave the parts (#1833, lib/page-layout.js statsSectionOrder).
+  const sectionList = [
     ...(gone('overview') ? [] : [{ value: 'overview', label: t('Overview') }]),
     ...(bodyOn && !gone('body') ? [{ value: 'body', label: t('Body') }] : []),
     { value: 'lifts', label: t('Lifts') },
     ...(hasEffortSect ? [{ value: 'effort', label: t('Effort') }] : []),
   ]
+  const sections = sortSections(S, sectionList.map(x => x.value)).map(v => sectionList.find(x => x.value === v))
   const recent = [...logged].reverse().slice(0, RECENT_ROWS)
   const wrapped = motivationOn ? wrappedYears(S) : []
   // Your month (v1.4.5): last month's story once it is over, this month's so far before that.
@@ -955,19 +960,9 @@ export default function Stats() {
     <div className="sect-b stats-links" data-stats-links>{linkRows}</div>
   </div>
 
-  return <>
-    <div className="hdr"><SeasonDeco spot="stats-hdr" /><div><h1>{t('Stats')}</h1><div className="sub">{t('Progress & history')}</div></div>
-      <div className="row" style={{ gap: 8 }}>
-        <button className="iconbtn" onClick={reportSheet} aria-label={t('Performance report')} title={t('Performance report')}><Icon name="note" /></button>
-        <button className="iconbtn" data-tour="stats-history" onClick={() => nav('/history')} aria-label={t('History')}><Icon name="history" /></button>
-      </div></div>
-
-    {/* The page in four parts (redesign 1.4.5, P5), each with its own heading, and a sticky index
-        that jumps to them and follows the scroll. It is still one page: every card is where a
-        scroll finds it. /stats?section=lifts (and body, effort) opens on that part. */}
-    <StatsIndex sections={sections} />
-
-    {!gone('overview') && <section className="stats-sect" id="stats-overview" data-stats-sect="overview" aria-label={t('Overview')}>
+  // The parts of the page, drawn in the order of the index above them (#1833).
+  const parts = {
+    overview: <section key="overview" className="stats-sect" id="stats-overview" data-stats-sect="overview" aria-label={t('Overview')}>
     {/* The headline numbers as one divided card: three across, the lifetime total under them at
         full width (a few hundred sessions make a long number). The week streak is not a tile any
         more: it is the card right below, once. */}
@@ -1012,9 +1007,8 @@ export default function Stats() {
     </div> },
     ]} />
 
-    </section>}
-
-    {bodyOn && !gone('body') && <section className="stats-sect" id="stats-body" data-stats-sect="body" aria-labelledby="stats-h-body">
+    </section>,
+    body: <section key="body" className="stats-sect" id="stats-body" data-stats-sect="body" aria-labelledby="stats-h-body">
       <h2 className="stats-sect-h" id="stats-h-body">{t('Body')}</h2>
     <Arranged page="stats" S={S} items={[{ id: 'bodyweight', node: <div className="card">
       <div className="row between bw-head" style={{ marginBottom: 8 }}>
@@ -1036,9 +1030,8 @@ export default function Stats() {
       <SeasonDeco spot="stats-web" />
     </div> },
       { id: 'links', node: statsLinks }]} />
-    </section>}
-
-    <section className="stats-sect" id="stats-lifts" data-stats-sect="lifts" aria-labelledby="stats-h-lifts">
+    </section>,
+    lifts: <section key="lifts" className="stats-sect" id="stats-lifts" data-stats-sect="lifts" aria-labelledby="stats-h-lifts">
       <h2 className="stats-sect-h" id="stats-h-lifts">{t('Lifts')}</h2>
     <Arranged page="stats" S={S} items={[
       { id: 'progress', node: <div className="card" data-tour="stats-records">
@@ -1117,15 +1110,29 @@ export default function Stats() {
       { id: 'time', node: !effortOn && timeCard && <ExerciseTimeCard S={S} /> },
       { id: 'links', node: !bodyOn && statsLinks },
     ]} />
-    </section>
-
-    {hasEffortSect && <section className="stats-sect" id="stats-effort" data-stats-sect="effort" aria-labelledby="stats-h-effort">
+    </section>,
+    effort: <section key="effort" className="stats-sect" id="stats-effort" data-stats-sect="effort" aria-labelledby="stats-h-effort">
       <h2 className="stats-sect-h" id="stats-h-effort">{t('Effort')}</h2>
     <Arranged page="stats" S={S} items={[
       { id: 'effort', node: effortCard && <EffortCard S={S} /> },
       { id: 'time', node: timeCard && <ExerciseTimeCard S={S} /> },
     ]} />
-    </section>}
+    </section>,
+  }
+
+  return <>
+    <div className="hdr"><SeasonDeco spot="stats-hdr" /><div><h1>{t('Stats')}</h1><div className="sub">{t('Progress & history')}</div></div>
+      <div className="row" style={{ gap: 8 }}>
+        <button className="iconbtn" onClick={reportSheet} aria-label={t('Performance report')} title={t('Performance report')}><Icon name="note" /></button>
+        <button className="iconbtn" data-tour="stats-history" onClick={() => nav('/history')} aria-label={t('History')}><Icon name="history" /></button>
+      </div></div>
+
+    {/* The page in four parts (redesign 1.4.5, P5), each with its own heading, and a sticky index
+        that jumps to them and follows the scroll. It is still one page: every card is where a
+        scroll finds it. /stats?section=lifts (and body, effort) opens on that part. */}
+    <StatsIndex sections={sections} />
+
+    {sections.map(x => parts[x.value])}
     <CustomizeLink page="stats" />
   </>
 }

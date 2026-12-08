@@ -6040,4 +6040,6 @@ export default {
   "Key lifts": "حرکت‌های کلیدی",
   "Heaviest first": "اول سنگین‌ترین",
   "Pick up to {0} lifts you care about. The card opens on them, and they come first.": "تا {0} حرکتی را که برایت مهم است انتخاب کن. کارت با آن‌ها باز می‌شود و اول می‌آیند.",
+  // --- Customize Stats: the order of the parts (#1833) ---
+  "Sections": "بخش‌ها",
 }

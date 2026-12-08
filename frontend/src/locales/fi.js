@@ -5981,4 +5981,6 @@ export default {
   "Key lifts": "Avainliikkeet",
   "Heaviest first": "Raskain ensin",
   "Pick up to {0} lifts you care about. The card opens on them, and they come first.": "Valitse enintään {0} liikettä, joista välität. Kortti avautuu niihin, ja ne tulevat ensin.",
+  // --- Customize Stats: the order of the parts (#1833) ---
+  "Sections": "Osiot",
 }

@@ -1,10 +1,14 @@
 // Home and Stats are yours to arrange (Discord 2026-11-15, #1119): every card can be shown, folded
 // to one line, or hidden, and moved up or down among its neighbours. Home is one list; Stats
 // keeps its four parts (Overview, Body, Lifts, Effort) and a card moves inside its own part, so
-// the sticky index above the page keeps meaning what it says.
+// the sticky index above the page keeps meaning what it says. The parts themselves can be moved
+// too (#1833): the page and its index follow S.statsSectionOrder.
 //
 // What is stored, with the rest of the profile (it syncs like any other setting):
 //   S.layout = { home: { order: [ids], hidden: [ids], folded: [ids] }, stats: { ... } }
+//   S.statsSectionOrder = ['lifts', 'overview', 'body', 'effort']   (optional, Stats' parts)
+// The parts' order is a profile setting of its own, not a field of S.layout.stats: an older app
+// rebuilds S.layout.stats from the three lists it knows on every card it moves, and would drop it.
 // Nothing stored means the page as it always was. An id the list does not know (a card from a
 // newer version, or one that was removed) is ignored, and a card that is not in `order` yet
 // (new in this version) keeps its built-in place, so an update never drops a card off the page.
@@ -73,6 +77,59 @@ export const GROUP_LABELS = { overview: 'Overview', body: 'Body', lifts: 'Lifts'
 
 const list = v => (Array.isArray(v) ? v.filter(x => typeof x === 'string') : [])
 
+// ---- The order of Stats' parts (#1833) ----
+export const STATS_SECTIONS = Object.keys(GROUP_LABELS)
+const storedSections = S => [...new Set(list(S?.statsSectionOrder).filter(id => STATS_SECTIONS.includes(id)))]
+
+/** Stats' four parts in the order they are drawn. A part the stored order lacks keeps its built-in place. */
+export function statsSectionOrder(S) {
+  const order = storedSections(S)
+  if (!order.length) return STATS_SECTIONS
+  const out = [...order]
+  STATS_SECTIONS.forEach((id, i) => {
+    if (out.includes(id)) return
+    let at = 0
+    for (let j = i - 1; j >= 0; j--) {
+      const k = out.indexOf(STATS_SECTIONS[j])
+      if (k >= 0) { at = k + 1; break }
+    }
+    out.splice(at, 0, id)
+  })
+  return out
+}
+
+/** `ids` (the parts a view has right now) in drawing order. */
+export const sortSections = (S, ids) => statsSectionOrder(S).filter(id => ids.includes(id))
+
+// Writes the order, or removes the field when it is the built-in one again (nothing left behind).
+function storeSections(s, order) {
+  if (order.every((id, i) => id === STATS_SECTIONS[i])) delete s.statsSectionOrder
+  else s.statsSectionOrder = order
+}
+
+/**
+ * Puts the part `id` where `targetId` is, among the parts `offered` (the ones the Customize sheet
+ * lists). Parts it does not list keep their places. Mutates the draft `s`; returns whether it moved.
+ */
+export function placeSection(s, offered, id, targetId) {
+  const order = statsSectionOrder(s)
+  const peers = order.filter(x => offered.includes(x))
+  const from = peers.indexOf(id), to = peers.indexOf(targetId)
+  if (from < 0 || to < 0 || from === to) return false
+  peers.splice(from, 1)
+  peers.splice(to, 0, id)
+  let k = 0
+  storeSections(s, order.map(x => (offered.includes(x) ? peers[k++] : x)))
+  return true
+}
+
+/** One place up (-1) or down (+1) among the offered parts; the keyboard's way of placeSection. */
+export function moveSection(s, offered, id, dir) {
+  const peers = statsSectionOrder(s).filter(x => offered.includes(x))
+  const other = peers[peers.indexOf(id) + dir]
+  return !!other && peers.includes(id) && placeSection(s, offered, id, other)
+}
+
 /** The stored layout of a page, cleaned: three lists of known ids, never undefined. */
 export function layoutOf(S, page) {
   const known = new Set((PAGES[page] || []).map(c => c.id))
@@ -129,7 +186,7 @@ export function groupHidden(S, page, group) {
 /** True when the person changed anything on this page. */
 export function isCustom(S, page) {
   const l = layoutOf(S, page)
-  return l.order.length > 0 || l.hidden.length > 0 || l.folded.length > 0 || (page === 'stats' && linksOff(S).length > 0)
+  return l.order.length > 0 || l.hidden.length > 0 || l.folded.length > 0 || (page === 'stats' && (linksOff(S).length > 0 || storedSections(S).length > 0))
 }
 
 // The writers below change the draft `s` in place (useStore's update(s => …)).
@@ -211,7 +268,7 @@ export function placeCard(s, page, id, targetId) {
 }
 
 export function resetLayout(s, page) {
-  if (page === 'stats') delete s.statsLinksOff
+  if (page === 'stats') { delete s.statsLinksOff; delete s.statsSectionOrder }
   if (!s.layout || typeof s.layout !== 'object') return
   const { [page]: _gone, ...rest } = s.layout
   s.layout = rest

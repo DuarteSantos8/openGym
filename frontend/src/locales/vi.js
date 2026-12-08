@@ -6040,4 +6040,6 @@ export default {
   "Key lifts": "Bài tập chính",
   "Heaviest first": "Nặng nhất trước",
   "Pick up to {0} lifts you care about. The card opens on them, and they come first.": "Chọn tối đa {0} bài tập bạn quan tâm. Thẻ sẽ mở ở các bài này và chúng luôn đứng đầu.",
+  // --- Customize Stats: the order of the parts (#1833) ---
+  "Sections": "Các phần",
 };

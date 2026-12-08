@@ -6074,4 +6074,6 @@ export default {
   "Key lifts": "Exercices clés",
   "Heaviest first": "Le plus lourd d’abord",
   "Pick up to {0} lifts you care about. The card opens on them, and they come first.": "Choisis jusqu’à {0} exercices qui comptent pour toi. La carte s’ouvre sur eux, et ils passent en premier.",
+  // --- Customize Stats: the order of the parts (#1833) ---
+  "Sections": "Sections",
 }

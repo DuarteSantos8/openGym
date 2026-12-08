@@ -6121,4 +6121,6 @@ export default {
   "Key lifts": "Nyckelövningar",
   "Heaviest first": "Tyngst först",
   "Pick up to {0} lifts you care about. The card opens on them, and they come first.": "Välj upp till {0} övningar du bryr dig om. Kortet öppnar på dem, och de kommer först.",
+  // --- Customize Stats: the order of the parts (#1833) ---
+  "Sections": "Sektioner",
 }

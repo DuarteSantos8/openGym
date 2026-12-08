@@ -6074,4 +6074,6 @@ export default {
   "Key lifts": "핵심 운동",
   "Heaviest first": "무거운 순",
   "Pick up to {0} lifts you care about. The card opens on them, and they come first.": "중요한 운동을 최대 {0}개까지 고르세요. 카드가 그 운동으로 열리고, 맨 앞에 나와요.",
+  // --- Customize Stats: the order of the parts (#1833) ---
+  "Sections": "섹션",
 }

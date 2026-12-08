@@ -6074,4 +6074,6 @@ export default {
   "Key lifts": "Ana hareketler",
   "Heaviest first": "Önce en ağır",
   "Pick up to {0} lifts you care about. The card opens on them, and they come first.": "Önemsediğin en fazla {0} hareketi seç. Kart onlarla açılır ve önce onlar gelir.",
+  // --- Customize Stats: the order of the parts (#1833) ---
+  "Sections": "Bölümler",
 }

@@ -6039,4 +6039,6 @@ export default {
   "Key lifts": "Latihan utama",
   "Heaviest first": "Terberat dulu",
   "Pick up to {0} lifts you care about. The card opens on them, and they come first.": "Pilih hingga {0} latihan yang penting buatmu. Kartu dibuka dengan latihan itu, dan latihan itu tampil duluan.",
+  // --- Customize Stats: the order of the parts (#1833) ---
+  "Sections": "Bagian",
 };

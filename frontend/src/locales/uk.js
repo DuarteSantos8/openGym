@@ -6071,4 +6071,6 @@ export default {
   "Key lifts": "Ключові вправи",
   "Heaviest first": "Спершу найважча",
   "Pick up to {0} lifts you care about. The card opens on them, and they come first.": "Обери до {0} вправ, які тобі важливі. Картка відкриється на них, і вони будуть першими.",
+  // --- Customize Stats: the order of the parts (#1833) ---
+  "Sections": "Розділи",
 }

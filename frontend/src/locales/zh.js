@@ -6074,4 +6074,6 @@ export default {
   "Key lifts": "核心动作",
   "Heaviest first": "最重的在前",
   "Pick up to {0} lifts you care about. The card opens on them, and they come first.": "最多选 {0} 个你在意的动作。卡片会先显示它们，并排在最前面。",
+  // --- Customize Stats: the order of the parts (#1833) ---
+  "Sections": "板块",
 }

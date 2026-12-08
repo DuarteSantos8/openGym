@@ -6014,4 +6014,6 @@ export default {
   "Key lifts": "Nøgleløft",
   "Heaviest first": "Tungeste først",
   "Pick up to {0} lifts you care about. The card opens on them, and they come first.": "Vælg op til {0} løft, du går op i. Kortet åbner på dem, og de kommer først.",
+  // --- Customize Stats: the order of the parts (#1833) ---
+  "Sections": "Sektioner",
 }

@@ -6006,4 +6006,6 @@ export default {
   "Key lifts": "主要種目",
   "Heaviest first": "重い順",
   "Pick up to {0} lifts you care about. The card opens on them, and they come first.": "大事な種目を{0}つまで選べます。カードはその種目で開き、一覧の先頭に並びます。",
+  // --- Customize Stats: the order of the parts (#1833) ---
+  "Sections": "セクション",
 }

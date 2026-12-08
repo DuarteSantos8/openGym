@@ -6078,4 +6078,6 @@ export default {
   "Key lifts": "Ключевые упражнения",
   "Heaviest first": "Сначала самое тяжёлое",
   "Pick up to {0} lifts you care about. The card opens on them, and they come first.": "Выберите до {0} упражнений, которые вам важны. Карточка откроется на них, и они будут первыми.",
+  // --- Customize Stats: the order of the parts (#1833) ---
+  "Sections": "Разделы",
 }

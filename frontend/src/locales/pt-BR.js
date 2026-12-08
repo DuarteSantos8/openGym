@@ -4479,6 +4479,8 @@ export const PT_BR_OVERRIDES = {
   "Key lifts": "Exercícios-chave",
   "Heaviest first": "Mais pesado primeiro",
   "Pick up to {0} lifts you care about. The card opens on them, and they come first.": "Escolha até {0} exercícios que importam para você. O cartão abre neles e eles aparecem primeiro.",
+  // --- Customize Stats: the order of the parts (#1833) ---
+  "Sections": "Seções",
 }
 
 export default { ...pt, ...PT_BR_OVERRIDES }
