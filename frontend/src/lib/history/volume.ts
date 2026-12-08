@@ -4,12 +4,16 @@ import { isoOf } from '../format.ts'
 import { modeForSet, isWarmupRow, completedVolumeOf, isSideSet } from '../workout-model.ts'
 import { volumeFactor } from '../dumbbells.ts'
 import { bodyLoadOf, bodyweightFor, countsBodyweight } from '../bw-load.js'
+import { setBandLoad, bandsOf, bandsHelp } from '../bands.js'
 import type { Entry, ISODate, State, Workout } from '../../types/model.ts'
 import type { MaybeRow } from '../../types/training.ts'
 
 type WorkoutLike = Partial<Workout> | null | undefined
 
-export function workoutVolume(w: WorkoutLike, { warmups = false, bodyweight = 0 }: { warmups?: boolean; bodyweight?: number } = {}): number {
+// The lifter's bands and the unit the sets are in, for counting what bands add (see workoutVolume).
+export type BandCount = { list: unknown[]; unit?: string }
+
+export function workoutVolume(w: WorkoutLike, { warmups = false, bodyweight = 0, bands = null }: { warmups?: boolean; bodyweight?: number; bands?: BandCount | null } = {}): number {
   let v = 0
   // Count each completed limb at its own load, including drops. A rest-pause side's r already
   // includes its bursts. Unchecked limbs and warm-ups contribute no volume.
@@ -26,17 +30,29 @@ export function workoutVolume(w: WorkoutLike, { warmups = false, bodyweight = 0 
   // `bodyweight` (#794, lib/bw-load.js) is the session's body weight when the profile counts it:
   // a pull-up rep then moves that times the exercise's share plus the belt, an assisted one the
   // share less the machine's help (never below 0). Reps sets only; a hold has no tonnage.
+  // `bands` (.cognative on Discord) counts a reps set's resistance bands when every one of them has
+  // a resistance set (lib/bands.js setBandLoad): their load rides on every rep, once, never per
+  // bell. On an assisted exercise (bands.js bandsHelp: a machine, or a band assisted pull-up) the
+  // bands help: with body weight counted they come off it, without it they count for nothing
+  // (help is not lifted). A band with
+  // no resistance leaves the set as it always was. The saved `vol` never passes it, like body weight.
   ;(Array.isArray(w?.entries) ? w.entries : []).forEach(e => {
     const f = volumeFactor(e)
     const body = bodyweight > 0 ? bodyLoadOf(e?.id) : null
     const own = body ? bodyweight * (body.share as number) : 0
+    const helped = body ? !!body.assisted : !!bands && bandsHelp(e)
     ;(Array.isArray(e?.sets) ? e.sets : []).forEach(s => {
       if (!warmups && isWarmupRow(s)) return
-      if (body && modeForSet(s, e.target) === 'reps') {
+      const reps = modeForSet(s, e.target) === 'reps'
+      const band = bands && reps ? Number(setBandLoad(s, bands.unit, bands.list)) || 0 : 0
+      if (body && reps) {
         v += body.assisted
-          ? completedVolumeOf(withLoad(s, x => Math.max(0, own - x)))
-          : completedVolumeOf(s) * f + completedVolumeOf(withLoad(s, () => own))
-      } else v += completedVolumeOf(s) * f
+          ? completedVolumeOf(withLoad(s, x => Math.max(0, own - x - band)))
+          : completedVolumeOf(s) * f + completedVolumeOf(withLoad(s, () => own + band))
+      } else {
+        v += completedVolumeOf(s) * f
+        if (band > 0 && !helped) v += completedVolumeOf(withLoad(s, () => band))
+      }
     })
   })
   return v
@@ -56,13 +72,20 @@ export { countsBodyweight }
 // work sets only whatever it says, so the switch only changes what screens show and can be
 // flipped back without rewriting a single workout.
 export const countsWarmups = (S: State | null | undefined): boolean => S?.volumeWarmups === true
+// What sessionVolume counts bands with: the profile's bands in the profile's unit (sets are stored
+// in it). Null without any bands, so a profile that never set one up counts exactly as before.
+export function bandCountOf(S: State | null | undefined): BandCount | null {
+  const list = bandsOf(S)
+  return list.length ? { list, unit: S?.unit === 'lb' ? 'lb' : 'kg' } : null
+}
 // The volume a screen shows for one session: counted from its sets, so units and the warm-up
 // switch always apply. A legacy record without entries only has its cached number.
-// With "Count body weight in bodyweight lifts" on (#794) the session's body weight goes in too.
+// With "Count body weight in bodyweight lifts" on (#794) the session's body weight goes in too,
+// and a set's bands when every one of them has a resistance.
 export function sessionVolume(w: WorkoutLike, S: State | null | undefined): number {
   if (Array.isArray(w?.entries)) {
     const bodyweight = countsBodyweight(S) ? bodyweightFor(w, S) : 0
-    return Math.max(0, Number(workoutVolume(w, { warmups: countsWarmups(S), bodyweight })) || 0)
+    return Math.max(0, Number(workoutVolume(w, { warmups: countsWarmups(S), bodyweight, bands: bandCountOf(S) })) || 0)
   }
   const v = Number(w?.vol)
   return Number.isFinite(v) ? Math.max(0, v) : 0
