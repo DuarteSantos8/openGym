@@ -4,6 +4,8 @@
    write again on its side (api/tokens.js); this list is so a client does not offer what would
    only be refused. */
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js'
+import { z } from 'zod'
+import { ignoredFields, withIgnored } from './ignored-fields.js'
 import { TOOLS } from './tools.js'
 import { WRITE_TOOLS } from './write-tools.js'
 import { ROUTINE_TOOLS } from './routine-tools.js'
@@ -58,14 +60,18 @@ export function buildServer({ scopes = null, around = fn => fn() } = {}) {
     const annotations = WRITES.has(t.name)
       ? { readOnlyHint: false, destructiveHint: t.name === 'delete_routine', idempotentHint: t.name === 'log_workout', openWorldHint: false }
       : { readOnlyHint: true, openWorldHint: false }
-    server.tool(t.name, t.description, t.schema, annotations, async params => {
+    const run = async params => {
       try {
+        // A write keeps the keys it does not know (loose objects) only to say them (#1613).
+        const ignored = WRITES.has(t.name) ? ignoredFields(t.schema, params || {}) : []
         const result = await around(() => t.handler(params || {}))
-        return { content: [{ type: 'text', text: JSON.stringify(result, null, 2) }] }
+        return { content: [{ type: 'text', text: JSON.stringify(withIgnored(result, ignored), null, 2) }] }
       } catch (err) {
         return { isError: true, content: [{ type: 'text', text: `${err.code || 'ERROR'}: ${err.message}` }] }
       }
-    })
+    }
+    if (WRITES.has(t.name)) server.registerTool(t.name, { description: t.description, inputSchema: z.looseObject(t.schema), annotations }, run)
+    else server.tool(t.name, t.description, t.schema, annotations, run)
   }
   return server
 }

@@ -135,6 +135,9 @@ preview writes with `dry_run`, save after the user agrees.
 `confirm: true`) write over exactly the revision the user saw, or not at all: a profile that moved
 comes back as a conflict to read again, never a retry against data nobody looked at.
 
+A field a write tool does not know is not applied, and the answer names it in `ignored_fields`
+(a typo, or a setting the tools do not take yet), so nothing is reported as saved that was not.
+
 ## Security notes
 
 - A paired session's token (the phone's) is refused here: only `ogt_` tokens, so a hosted

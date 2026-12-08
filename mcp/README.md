@@ -104,6 +104,12 @@ Each tool returns JSON the LLM can format as it likes; structured fields (sets, 
 are pre-formatted into human-readable labels in `src/labels.js` so the LLM doesn't need to
 re-interpret them.
 
+A write tool given a field it does not know (a typo like `rep_min`, or `per_side` where the
+parameter is `side`) still does the rest, and its answer lists those fields under
+`ignored_fields`, so the assistant can say what did not land instead of reporting it as saved.
+It does not refuse the call: a client that hands `get_routine`'s slots back as they came
+(`position`, `summary`) keeps working.
+
 ## Logging workouts
 
 `log_workout` lets you tell your LLM what you did instead of tapping it in:
