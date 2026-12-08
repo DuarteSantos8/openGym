@@ -5,7 +5,7 @@ import { useCircuit, circuitUnitAt, restoreCircuit } from './useCircuit.js'
 import { useUI } from './useUI.js'
 import { buildCompletedWorkout } from '../lib/finish-workout.js'
 import { buildLiveActivity } from '../lib/live-activity.js'
-import { watchRestTimer } from '../lib/watch-sync.js'
+import { watchRestTimer } from '../lib/watch-sync.ts'
 import { PREP_SEC } from '../lib/circuit.js'
 
 const original = useStore.getState()

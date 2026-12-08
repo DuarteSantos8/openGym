@@ -1,7 +1,7 @@
 // The watches rested the exercise's work rest after every set, warm-ups and a set's own rest
 // included (#1839). The snapshot now says the rest after a set where it is not the exercise's.
 import { beforeEach, describe, expect, it } from 'vitest'
-import { buildSnapshot, _resetWatchSync } from './watch-sync.js'
+import { buildSnapshot, _resetWatchSync } from './watch-sync.ts'
 
 const warm = (over = {}) => ({ w: 20, r: 10, done: false, phase: 'warmup', ...over })
 const work = (over = {}) => ({ w: 60, r: 8, done: false, ...over })

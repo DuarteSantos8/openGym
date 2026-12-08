@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it } from 'vitest'
 import { _setLangState } from './i18n-core.js'
 import { readTypedLine, readTypedWorkout, splitTypedLine, matchTypedName, typedWorkoutInput } from './typed-workout.js'
-import { buildLoggedWorkout, appendLoggedWorkout, findDuplicate, LOG_LIMITS } from './log-workout.js'
+import { buildLoggedWorkout, appendLoggedWorkout, findDuplicate, LOG_LIMITS } from './log-workout.ts'
 
 const profile = (over = {}) => ({ unit: 'kg', workouts: [], routines: [], customEx: [], exAliases: {}, exWeights: {}, deleted: {}, edited: {}, ...over })
 // The sets a line was read as, without the line itself.

@@ -8,7 +8,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { sanitizeHr, hrLabel } from './heart-rate.js'
 import { buildCompletedWorkout } from './finish-workout.js'
 import { mergeStates } from './sync-merge.ts'
-import { patchSetIn } from './watch-sync.js'
+import { patchSetIn } from './watch-sync.ts'
 
 const workout = (id, sets, extra = {}) => ({ id, d: '2026-10-10', name: 'Push', start: 1000, end: 4000, entries: [{ id: '0025', target: { sets: sets.length, reps: 8 }, sets }], ...extra })
 const plainSets = () => [{ w: 60, r: 8, done: true, at: 2000 }, { w: 60, r: 7, done: true, at: 3000 }]

@@ -9,7 +9,7 @@
 // slot by slot, and a routine's place on the weekdays is changed only when weekdays are given.
 // Names resolve like log_workout's (resolveExercise): a name the library spells twice, or one it
 // does not have, comes back as a problem with candidates instead of a guess.
-import { resolveExercise } from './log-workout.js'
+import { resolveExercise } from './log-workout.ts'
 import { pickedExerciseConfig, cleanupSg, modeOf } from './history.js'
 import { deleteRoutine } from './routines.js'
 import { exerciseOf, isCardio } from './exercises.js'
@@ -18,6 +18,77 @@ import { clampIncline, inclineFits } from './incline.js'
 import { POLICIES_FOR, policyFor, profileRule } from './progression.ts'
 import { normalizeRepRange } from './rep-range.js'
 import { bandsOf, usesBands, MAX_SET_BANDS } from './bands.js'
+import type { LogProfile } from './log-workout.ts'
+import type { Routine, RoutineSlot } from '../types/model.ts'
+
+/** A routine's exercise as the editor stores it, with what this file sets on it. */
+export interface PlanSlot extends RoutineSlot {
+  mode?: string
+  /** The slot's own progression rule; '' takes it away. */
+  prog?: string
+  side?: unknown
+  bands?: string[]
+  restSec?: number
+  min?: number
+  speed?: number
+  incline?: number | null
+  weight?: number
+  sg?: string
+  sgName?: string
+  sgRest?: number
+  sgCircuit?: unknown
+}
+
+export interface PlanRoutine extends Routine {
+  ex: PlanSlot[]
+  prog?: string
+}
+
+/** The profile, with what writing a routine reads beyond log-workout's. */
+export interface RoutineProfile extends LogProfile {
+  routines: PlanRoutine[]
+  /** Bands switched off per exercise (false). */
+  bandEx?: Record<string, boolean>
+}
+
+/** One described exercise (the MCP tools' schema; numbers are checked here again). */
+export interface RoutineExerciseInput {
+  exercise?: unknown
+  sets?: unknown
+  reps?: unknown
+  seconds?: unknown
+  reps_min?: unknown
+  policy?: string | null
+  superset?: unknown
+  bands?: unknown
+  weight?: unknown
+  rest_sec?: unknown
+  minutes?: unknown
+  speed?: unknown
+  incline?: unknown
+  note?: unknown
+  [key: string]: unknown
+}
+
+export interface RoutineInput {
+  name?: unknown
+  exercises?: RoutineExerciseInput[]
+  policy?: string | null
+  weekdays?: unknown
+  unit?: string | null
+  speed_unit?: string | null
+}
+
+export interface RoutinePatch extends RoutineInput {
+  add_exercises?: RoutineExerciseInput[]
+}
+
+export interface RoutineProblem {
+  field: string
+  problem: string
+  input?: unknown
+  candidates?: unknown[]
+}
 
 const LB_TO_KG = 0.45359237
 export const ROUTINE_LIMITS = { maxExercises: 40, maxSets: 20, maxReps: 100, maxSec: 3600, maxRestSec: 900, maxKg: 2000, maxName: 80, maxNote: 280 }
@@ -32,13 +103,14 @@ export const RANGE_POLICIES = ['double', 'steady', 'triple']
 export const POLICY_INPUTS = [...POLICIES_FOR.reps, 'time', 'default']
 const SG_LABEL_MAX = 20
 
-const num = v => (typeof v === 'number' && Number.isFinite(v) ? v : null)
-const clean = (v, n) => (typeof v === 'string' ? v.replace(/[\u0000-\u001f\u007f]/g, ' ').trim().slice(0, n) : '')
+const num = (v: unknown): number | null => (typeof v === 'number' && Number.isFinite(v) ? v : null)
+const clean = (v: unknown, n: number): string => (typeof v === 'string' ? v.replace(/[\u0000-\u001f\u007f]/g, ' ').trim().slice(0, n) : '')
 
 /** The weekday indexes a description names ('monday' or 1), or a problem. */
-export function weekdaysOf(list) {
+type Weekdays = { problem: string; days?: undefined } | { days: number[] | null; problem?: undefined }
+export function weekdaysOf(list: unknown): Weekdays {
   if (!Array.isArray(list)) return { problem: 'weekdays must be a list' }
-  const out = new Set()
+  const out = new Set<number>()
   for (const d of list) {
     const i = typeof d === 'number' ? d : WEEKDAYS.indexOf(String(d).toLowerCase().trim())
     if (!Number.isInteger(i) || i < 0 || i > 6) return { problem: `not a weekday: ${JSON.stringify(d)}` }
@@ -49,14 +121,15 @@ export function weekdaysOf(list) {
 
 // One described exercise as a slot. `base` is the slot it edits (its settings stay), else a fresh
 // pick. Weight is in `unit` and stored in the profile's.
-function slotOf(S, ex, base, unit, speedUnit, at, problems, routine = null) {
+function slotOf(S: RoutineProfile, ex: RoutineExerciseInput | null | undefined, base: PlanSlot | null, unit: string, speedUnit: string, at: string, problems: RoutineProblem[], routine: { prog?: string } | null = null): PlanSlot | null {
   const want = ex?.exercise
-  let hit
+  let hit: { id?: string; problem?: string; candidates?: unknown[] }
   if (base && (want == null || want === base.id)) hit = { id: base.id }
   else {
     hit = resolveExercise(S, want)
     if (hit.problem) { problems.push({ field: at + '.exercise', input: want ?? null, problem: hit.problem, ...(hit.candidates ? { candidates: hit.candidates } : {}) }); return null }
   }
+  // (hit.problem is never '': past it, hit is an exercise)
   const cardioEx = (S.customEx || []).find(item => item?.id === hit.id) || exerciseOf(hit.id)
   const cardio = isCardio(cardioEx)
   const timed = ex?.seconds != null
@@ -70,10 +143,10 @@ function slotOf(S, ex, base, unit, speedUnit, at, problems, routine = null) {
     problems.push({ field: at, problem: 'this cardio exercise is configured in distance mode; change it to cardio mode in the app before setting minutes, speed, or incline' })
     return null
   }
-  const slot = base && base.id === hit.id ? { ...base } : { id: hit.id, ...pickedExerciseConfig(hit.id, timed ? 'time' : undefined, S) }
+  const slot: PlanSlot = base && base.id === hit.id ? { ...base } : { id: hit.id!, ...pickedExerciseConfig(hit.id, timed ? 'time' : undefined, S) }
   if (timed && slot.mode !== 'time') { slot.mode = 'time'; delete slot.reps; delete slot.repsMin }
   if (ex?.reps != null && slot.mode === 'time') { slot.mode = 'reps'; delete slot.sec }
-  const check = (k, v, lo, hi) => {
+  const check = (k: string, v: unknown, lo: number, hi: number): number | undefined => {
     if (v == null) return undefined
     const n = num(v)
     if (n == null || n < lo || n > hi) { problems.push({ field: `${at}.${k}`, problem: `must be ${lo} to ${hi}` }); return undefined }
@@ -82,16 +155,16 @@ function slotOf(S, ex, base, unit, speedUnit, at, problems, routine = null) {
   const sets = check('sets', ex?.sets, 1, ROUTINE_LIMITS.maxSets)
   if (sets != null) slot.sets = Math.round(sets)
   const reps = check('reps', ex?.reps, 1, ROUTINE_LIMITS.maxReps)
-  if (reps != null) { slot.reps = Math.round(reps); if (slot.repsMin >= slot.reps) delete slot.repsMin }
+  if (reps != null) { slot.reps = Math.round(reps); if (slot.repsMin! >= slot.reps) delete slot.repsMin }
   const sec = check('seconds', ex?.seconds, 1, ROUTINE_LIMITS.maxSec)
   if (sec != null) slot.sec = Math.round(sec)
   // The slot's own rule (#1258), what get_routine reads back as policy_override.
   const mode = modeOf(slot)
   if (ex?.policy != null) {
-    const allowed = POLICIES_FOR[mode] || ['off']
+    const allowed: string[] = (POLICIES_FOR as Record<string, string[] | undefined>)[mode] || ['off']
     if (ex.policy === 'default') slot.prog = ''
-    else if (!allowed.includes(ex.policy)) problems.push({ field: `${at}.policy`, problem: `not a rule for a ${mode} exercise; one of ${allowed.join(', ')}, or default` })
-    else slot.prog = ex.policy
+    else if (!allowed.includes(ex.policy!)) problems.push({ field: `${at}.policy`, problem: `not a rule for a ${mode} exercise; one of ${allowed.join(', ')}, or default` })
+    else slot.prog = ex.policy!
   }
   // A rep range, the editor's "Reps from" (reps is "Reps up to"): only where the rule climbs one.
   if (ex?.reps_min != null) {
@@ -109,8 +182,8 @@ function slotOf(S, ex, base, unit, speedUnit, at, problems, routine = null) {
   }
   // The bands each set starts with (#1371, lib/bands.js), by id or by name from the profile's own.
   if (ex?.bands != null) {
-    const list = bandsOf(S)
-    const ids = []
+    const list: { id: string; name: string; kg?: number }[] = bandsOf(S)
+    const ids: string[] = []
     for (const [k, want] of (Array.isArray(ex.bands) ? ex.bands : [ex.bands]).entries()) {
       const key = String(want ?? '').trim().toLowerCase()
       const hitBand = list.find(b => b.id.toLowerCase() === key) || list.find(b => b.name.toLowerCase() === key)
@@ -118,7 +191,7 @@ function slotOf(S, ex, base, unit, speedUnit, at, problems, routine = null) {
       if (!ids.includes(hitBand.id)) ids.push(hitBand.id)
     }
     if (mode !== 'reps') problems.push({ field: `${at}.bands`, problem: 'bands are for an exercise done in reps' })
-    else if (S?.bandEx?.[hit.id] === false) problems.push({ field: `${at}.bands`, problem: 'bands are switched off for this exercise in the app' })
+    else if (S?.bandEx?.[hit.id!] === false) problems.push({ field: `${at}.bands`, problem: 'bands are switched off for this exercise in the app' })
     else if (ids.length > MAX_SET_BANDS) problems.push({ field: `${at}.bands`, problem: `at most ${MAX_SET_BANDS} bands on one set` })
     else if (ids.length) slot.bands = ids
     else if (!(Array.isArray(ex.bands) && ex.bands.length)) slot.bands = []
@@ -147,12 +220,13 @@ function slotOf(S, ex, base, unit, speedUnit, at, problems, routine = null) {
   }
   // A weight on a band-loaded slot stops its bands from ever moving up (history.js bandSeed): a
   // band's resistance is not a load to add. Said, instead of the slot quietly losing its climb.
-  if (num(ex?.weight) > 0 && mode === 'reps' && usesBands(S, hit.id, slot)) {
+  // @ts-expect-error usesBands's JS default (cfg = null) infers the slot as null only
+  if ((num(ex?.weight) ?? 0) > 0 && mode === 'reps' && usesBands(S, hit.id, slot)) {
     problems.push({ field: `${at}.weight`, problem: 'this exercise is loaded with bands: a weight here would stop its bands from moving up. Leave weight out and set bands; an exercise with both bands and a weight is set up in the app' })
   } else if (ex?.weight != null) {
     const w = num(ex.weight)
     const kg = w == null ? null : unit === 'lb' ? w * LB_TO_KG : w
-    if (w == null || w < 0 || kg > ROUTINE_LIMITS.maxKg) problems.push({ field: `${at}.weight`, problem: `must be 0 to ${ROUTINE_LIMITS.maxKg} kg` })
+    if (w == null || w < 0 || kg! > ROUTINE_LIMITS.maxKg) problems.push({ field: `${at}.weight`, problem: `must be 0 to ${ROUTINE_LIMITS.maxKg} kg` })
     else {
       const profileUnit = S.unit === 'lb' ? 'lb' : 'kg'
       slot.weight = unit === profileUnit ? w : Math.round((unit === 'lb' ? w * LB_TO_KG : w / LB_TO_KG) * 10) / 10
@@ -164,22 +238,22 @@ function slotOf(S, ex, base, unit, speedUnit, at, problems, routine = null) {
 
 // The slots a list of described exercises stands for. With `old` (an edit), each exercise named
 // again takes the next unused slot of that exercise, so repeated slots keep their own settings.
-function slotsOf(S, list, old, unit, speedUnit, field, problems, routine = null) {
+function slotsOf(S: RoutineProfile, list: RoutineExerciseInput[] | null | undefined, old: PlanSlot[] | null, unit: string, speedUnit: string, field: string, problems: RoutineProblem[], routine: { prog?: string } | null = null): PlanSlot[] {
   if (!Array.isArray(list) || !list.length) { problems.push({ field, problem: 'at least one exercise' }); return [] }
   if (list.length > ROUTINE_LIMITS.maxExercises) { problems.push({ field, problem: `at most ${ROUTINE_LIMITS.maxExercises}` }); return [] }
-  const used = new Set()
+  const used = new Set<number>()
   const slots = list.map((ex, i) => {
-    let base = null
+    let base: PlanSlot | null = null
     if (old) {
       const ref = ex?.exercise
       const id = ref == null ? null : (old.find((s, j) => !used.has(j) && s.id === ref) ? ref : resolveExercise(S, ref).id)
       const j = old.findIndex((s, k) => !used.has(k) && s.id === id)
-      if (j >= 0) { used.add(j); base = old[j] }
+      if (j >= 0) { used.add(j); base = old[j]! }
     }
     return slotOf(S, ex, base, unit, speedUnit, `${field}[${i}]`, problems, routine)
   })
   groupSupersets(list, slots, field, problems)
-  return slots.filter(Boolean)
+  return slots.filter((s): s is PlanSlot => Boolean(s))
 }
 
 // Superset labels (#1257): consecutive exercises with the same `superset` ("A", "B") are one
@@ -195,13 +269,13 @@ function slotsOf(S, list, old, unit, speedUnit, field, problems, routine = null)
 // still dropped: a slot out of its group is one every older app reads the same way.
 const EMPTY_META = { sgName: '', sgRest: 0, sgCircuit: null }
 
-function clearGroupMeta(e) {
+function clearGroupMeta(e: PlanSlot): void {
   delete e.sg
   Object.assign(e, EMPTY_META)
 }
 
 // The meta `cleanupSg` took away from a slot that had it, back as the empty value.
-function keepCleared(before, ex) {
+function keepCleared(before: PlanSlot[], ex: PlanSlot[]): void {
   ex.forEach((s, i) => {
     const o = before[i]
     if (!o) return
@@ -209,14 +283,14 @@ function keepCleared(before, ex) {
   })
 }
 
-function groupSupersets(list, slots, field, problems) {
+function groupSupersets(list: (RoutineExerciseInput | null | undefined)[], slots: (PlanSlot | null)[], field: string, problems: RoutineProblem[]): void {
   const labels = list.map(ex => (ex?.superset == null ? null : clean(String(ex.superset), SG_LABEL_MAX).toLowerCase()))
   if (labels.every(l => l == null)) return
-  const runs = new Map()
+  const runs = new Map<string, number[]>()
   labels.forEach((l, i) => {
     if (!l) return
     const run = runs.get(l)
-    if (run && run[run.length - 1] !== i - 1) { problems.push({ field: `${field}[${i}].superset`, input: list[i].superset, problem: 'the exercises of one superset go next to each other' }); return }
+    if (run && run[run.length - 1] !== i - 1) { problems.push({ field: `${field}[${i}].superset`, input: list[i]!.superset, problem: 'the exercises of one superset go next to each other' }); return }
     if (run) run.push(i); else runs.set(l, [i])
   })
   if (problems.length) return
@@ -225,10 +299,11 @@ function groupSupersets(list, slots, field, problems) {
     if (l === '' && slots[i]) clearGroupMeta(slots[i])
   })
   for (const run of runs.values()) {
-    const members = run.map(i => slots[i])
-    const kept = members[0].sg
+    // (no problem said: every member's slot is there)
+    const members = run.map(i => slots[i]!)
+    const kept = members[0]!.sg
     if (kept && members.every(m => m.sg === kept) && slots.filter(x => x?.sg === kept).length === members.length) continue
-    let sg
+    let sg: string
     do sg = 'sg' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7)
     while (taken.has(sg))
     taken.add(sg)
@@ -236,21 +311,21 @@ function groupSupersets(list, slots, field, problems) {
   }
 }
 
-function placeOnWeekdays(S, id, days) {
+function placeOnWeekdays(S: RoutineProfile, id: string, days: number[]): void {
   S.week = S.week && typeof S.week === 'object' ? S.week : {}
   for (let d = 0; d < 7; d++) {
-    const ids = [].concat(S.week[d] ?? []).filter(x => x != null && x !== '')
+    const ids = ([] as (string | null)[]).concat((S.week as Record<number, string[] | undefined>)[d] ?? []).filter(x => x != null && x !== '')
     const has = ids.includes(id)
     const want = days.includes(d)
     if (has === want) continue
     const next = want ? [...ids, id] : ids.filter(x => x !== id)
-    if (next.length) S.week[d] = next; else delete S.week[d]
+    if (next.length) (S.week as Record<number, string[]>)[d] = next as string[]; else delete (S.week as Record<number, string[]>)[d]
   }
 }
 
 // The routine's own rule (#1258): one of the reps rules, or 'default' for the profile's. → the
 // rule to store, or null (none given, 'default', or a problem said).
-function routinePolicy(v, problems) {
+function routinePolicy(v: string | null | undefined, problems: RoutineProblem[]): string | null {
   if (v == null || v === 'default') return null
   if (!POLICIES_FOR.reps.includes(v)) { problems.push({ field: 'policy', problem: `one of ${POLICIES_FOR.reps.join(', ')}, or default` }); return null }
   return v
@@ -261,8 +336,8 @@ function routinePolicy(v, problems) {
  * reps_min?, policy?, superset?, bands?, weight?, rest_sec?, minutes?, speed?, incline?, note? }],
  * policy?, weekdays?, unit?, speed_unit? }. → { routine } or { problems } (S untouched).
  */
-export function createRoutine(S, input, { id } = {}) {
-  const problems = []
+export function createRoutine(S: RoutineProfile, input: RoutineInput | null | undefined, { id }: { id?: string } = {}): { routine: PlanRoutine; problems?: undefined } | { problems: RoutineProblem[]; routine?: undefined } {
+  const problems: RoutineProblem[] = []
   const name = clean(input?.name, ROUTINE_LIMITS.maxName)
   if (!name) problems.push({ field: 'name', problem: 'a routine needs a name' })
   if ((S.routines || []).some(r => r && String(r.name || '').toLowerCase() === name.toLowerCase())) {
@@ -272,10 +347,10 @@ export function createRoutine(S, input, { id } = {}) {
   const speedUnit = input?.speed_unit === 'kmh' || input?.speed_unit === 'mph' ? input.speed_unit : speedUnitOf(S)
   const prog = routinePolicy(input?.policy, problems)
   const ex = slotsOf(S, input?.exercises, null, unit, speedUnit, 'exercises', problems, prog ? { prog } : null)
-  const days = input?.weekdays == null ? { days: null } : weekdaysOf(input.weekdays)
+  const days: Weekdays = input?.weekdays == null ? { days: null } : weekdaysOf(input.weekdays)
   if (days.problem) problems.push({ field: 'weekdays', problem: days.problem })
   if (problems.length) return { problems }
-  const routine = { id: id || 'mr' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), name, emoji: 'figureStrength', ...(prog ? { prog } : {}), ex }
+  const routine: PlanRoutine = { id: id || 'mr' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), name, emoji: 'figureStrength', ...(prog ? { prog } : {}), ex }
   cleanupSg(routine.ex)
   S.routines = [...(S.routines || []), routine]
   if (days.days) placeOnWeekdays(S, routine.id, days.days)
@@ -286,12 +361,12 @@ export function createRoutine(S, input, { id } = {}) {
  * An existing routine changed in `S` (mutated). `patch`: { name?, exercises? (the whole new list),
  * add_exercises? (appended), policy?, weekdays? (the days it is on, all of them), unit?, speed_unit? }.
  */
-export function updateRoutine(S, routineId, patch) {
+export function updateRoutine(S: RoutineProfile, routineId: string, patch: RoutinePatch | null | undefined): { routine: PlanRoutine; problems?: undefined } | { problems: RoutineProblem[]; routine?: undefined } {
   const i = (S.routines || []).findIndex(r => r && r.id === routineId)
   if (i < 0) return { problems: [{ field: 'routine_id', problem: 'no routine with this id; list_routines has them' }] }
-  const old = S.routines[i]
-  const problems = []
-  const next = { ...old }
+  const old = S.routines[i]!
+  const problems: RoutineProblem[] = []
+  const next: PlanRoutine = { ...old }
   if (patch?.name != null) {
     const name = clean(patch.name, ROUTINE_LIMITS.maxName)
     if (!name) problems.push({ field: 'name', problem: 'a routine needs a name' })
@@ -303,13 +378,13 @@ export function updateRoutine(S, routineId, patch) {
   if (patch?.policy != null) {
     const prog = routinePolicy(patch.policy, problems)
     if (prog) next.prog = prog
-    else if (patch.policy === 'default') next.prog = ''
+    else if (patch!.policy === 'default') next.prog = ''
   }
   const oldEx = Array.isArray(old.ex) ? old.ex : []
   if (patch?.exercises != null) next.ex = slotsOf(S, patch.exercises, oldEx, unit, speedUnit, 'exercises', problems, next)
   if (patch?.add_exercises != null) next.ex = [...(next.ex || oldEx), ...slotsOf(S, patch.add_exercises, null, unit, speedUnit, 'add_exercises', problems, next)]
   if ((next.ex || []).length > ROUTINE_LIMITS.maxExercises) problems.push({ field: 'exercises', problem: `at most ${ROUTINE_LIMITS.maxExercises}` })
-  const days = patch?.weekdays == null ? { days: null } : weekdaysOf(patch.weekdays)
+  const days: Weekdays = patch?.weekdays == null ? { days: null } : weekdaysOf(patch.weekdays)
   if (days.problem) problems.push({ field: 'weekdays', problem: days.problem })
   if (problems.length) return { problems }
   if (next.ex !== old.ex) {
@@ -326,7 +401,7 @@ export function updateRoutine(S, routineId, patch) {
 }
 
 /** A routine gone from `S` (mutated), off every weekday and date it was planned on. */
-export function removeRoutine(S, routineId) {
+export function removeRoutine(S: RoutineProfile, routineId: string): { routine: PlanRoutine; dropped: unknown; problems?: undefined } | { problems: RoutineProblem[]; routine?: undefined } {
   const r = (S.routines || []).find(x => x && x.id === routineId)
   if (!r) return { problems: [{ field: 'routine_id', problem: 'no routine with this id; list_routines has them' }] }
   S.routines = [...S.routines]
@@ -337,4 +412,4 @@ export function removeRoutine(S, routineId) {
 }
 
 /** The weekdays a routine is planned on, as names. */
-export const routineWeekdays = (S, id) => WEEKDAYS.filter((_, d) => [].concat(S?.week?.[d] ?? []).includes(id))
+export const routineWeekdays = (S: RoutineProfile | null | undefined, id: unknown): string[] => WEEKDAYS.filter((_, d) => ([] as unknown[]).concat((S?.week as Record<number, unknown> | undefined)?.[d] ?? []).includes(id))

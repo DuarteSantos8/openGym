@@ -20,7 +20,7 @@
 import { allExercises, searchExercises, everydayScore, isCardio, isHold, EXIDX, canonicalExId } from './exercises.js'
 import { exerciseCandidates } from './import-csv.js'
 import { aliasMatches, nameKey } from './import-choices.js'
-import { LOG_LIMITS } from './log-workout.js'
+import { LOG_LIMITS } from './log-workout.ts'
 import { speedUnitOf, KMH_PER_MPH } from './speed.js'
 
 export const TYPED_MAX_CHARS = 4000

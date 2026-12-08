@@ -8,7 +8,7 @@ import { nextPrescription } from '../lib/progression.ts'
 import { buildCombinedEntries } from '../lib/session-merge.js'
 import { buildCompletedWorkout } from '../lib/finish-workout.js'
 import { isWarmupRow } from '../lib/workout-model.ts'
-import { discardedFor } from '../lib/watch-sync.js'
+import { discardedFor } from '../lib/watch-sync.ts'
 import { finishWorkout, finishWorkoutSheet } from '../sheets.jsx'
 import { menuItemsOf } from '../lib/menu-items.js'
 

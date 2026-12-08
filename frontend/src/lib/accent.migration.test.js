@@ -14,8 +14,8 @@ import { DEF, freshState, restartedState, restoredStateFor, useStore } from '../
 import { ACCENTS, ACCENT_INK, ACCENT_NAMES } from './format.ts'
 import { NEW_ACCENT, DEFAULT_ACCENT, accentKey, accentValue, accentPair, sanitizeAccent, contrast } from './accent.js'
 import { mergeStates } from './sync-merge.ts'
-import { watchAccent } from './watch-sync.js'
-import { garminLook } from './garmin-snapshot.js'
+import { watchAccent } from './watch-sync.ts'
+import { garminLook } from './garmin-snapshot.ts'
 
 const clone = v => JSON.parse(JSON.stringify(v))
 const blank = () => ({ workouts: [], routines: [], bodyweight: [], customEx: [] })

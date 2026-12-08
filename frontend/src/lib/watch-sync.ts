@@ -54,7 +54,7 @@ import { sanitizeHr } from './heart-rate.js'
 import { noteHeard } from './device-link-live.js'
 import { readWatchPrefs, settingsForWatch, writeWatchStatus, readWatchStatus, noteRoutinesSent, onWatchPrefs, writeGarminLink, noteWatchHeard } from './watch-settings.js'
 import { forgottenForWatch, readForgottenPrefs, readForgottenState, onForgottenChange, gymReminderOn } from './forgotten-workout.js'
-import { garminSnapshot, GARMIN_ACKED_MAX } from './garmin-snapshot.js'
+import { garminSnapshot, GARMIN_ACKED_MAX } from './garmin-snapshot.ts'
 import { plannedType } from './health-connect.js'
 import { exView, exConverted, exUnitOf, viewEntry, viewRow, shownWeight, storedWeight } from './ex-unit.js'
 import { streakInfo } from './streak.js'
@@ -62,17 +62,23 @@ import { accentValue, accentPair, customAccentVars } from './accent.js'
 import { circuitClock } from './circuit.js'
 import { routinesFile } from './watch-routines-file.js'
 import { watchCheckinOn, lastFormDay, FORM_KEYS } from './daily-form.js'
+import type { ISODate, Millis } from '../types/model.ts'
+import type {
+  LiveEntry, LiveSetRow, LiveWorkout, ReadySession, SideHalf, RestStep, RestTimer, RestUI, SetWhere, TickFields, WatchActive,
+  WatchAppActions, WatchBest, WatchBridgeLink, WatchClip, WatchEntry, WatchEvent, WatchLinkStatus, WatchProfile, WatchReady,
+  WatchScreenActions, WatchSet, WatchSnapshot, WatchSnapshotSettings, WatchStore, WatchStreak,
+} from '../types/watch.ts'
 
 // A circuit's clock (lib/circuit.js, store/useCircuit.js), when one runs: its rests and its get
 // ready go to the watch as the rest it already counts down; the station on now is the current
 // exercise (`cur`). The watch apps have no screen for a circuit's work interval or its round, so
 // those stay on the phone. The store tells this module, rather than this module importing it.
-let circuitRun = () => null
-const circuitListeners = new Set()
-export function bindCircuitSource (get) { circuitRun = typeof get === 'function' ? get : () => null }
-export function circuitChanged () { for (const fn of circuitListeners) { try { fn() } catch { /* the next change tries again */ } } }
+let circuitRun: () => unknown = () => null
+const circuitListeners = new Set<() => void>()
+export function bindCircuitSource (get: unknown): void { circuitRun = typeof get === 'function' ? get as () => unknown : () => null }
+export function circuitChanged (): void { for (const fn of circuitListeners) { try { fn() } catch { /* the next change tries again */ } } }
 /** The rest the watch should count: a circuit's rest when its clock runs, else the rest timer. */
-export function watchRestTimer (timer, run = circuitRun()) {
+export function watchRestTimer (timer: RestTimer | null, run: unknown = circuitRun()): RestTimer | null {
   const cc = circuitClock(run)
   // A paused rest is said as paused (#1149, #1165): the watch then holds its countdown instead of
   // taking the missing end for a Skip.
@@ -93,28 +99,29 @@ export function watchRestTimer (timer, run = circuitRun()) {
 const REST_CLOCK_KEY = 'gym_watch_rest'
 // A rest whose end is this close is taken as run out, not skipped.
 const RAN_OUT_SLACK_MS = 1500
-let restClock = null
-const noRestClock = () => ({ wid: null, at: 0, shape: '' })
-function readRestClock () {
+interface RestClock { wid: string | null; at: number; shape: string }
+let restClock: RestClock | null = null
+const noRestClock = (): RestClock => ({ wid: null, at: 0, shape: '' })
+function readRestClock (): RestClock {
   if (restClock) return restClock
   try {
-    const v = JSON.parse(localStorage.getItem(REST_CLOCK_KEY))
-    restClock = v && typeof v.wid === 'string' && num(v.at) ? { wid: v.wid, at: num(v.at), shape: typeof v.shape === 'string' ? v.shape : '' } : noRestClock()
+    const v = JSON.parse(localStorage.getItem(REST_CLOCK_KEY) as string)
+    restClock = v && typeof v.wid === 'string' && num(v.at) ? { wid: v.wid, at: num(v.at)!, shape: typeof v.shape === 'string' ? v.shape : '' } : noRestClock()
   } catch { restClock = noRestClock() }
   return restClock
 }
-function writeRestClock (c) {
+function writeRestClock (c: RestClock): void {
   restClock = c
   try { localStorage.setItem(REST_CLOCK_KEY, JSON.stringify(c)) } catch { /* then a reopened app counts its restored rest as new once */ }
 }
 /** The rest as the watches see it: '' for none (or its Ready), `r<endsAt>` running, `p<left>` paused. */
-export function restShape (t) {
+export function restShape (t: RestTimer | null | undefined): string {
   if (!t || t.ready) return ''
   if (t.paused) return 'p' + Math.round(num(t.left) || 0)
-  return num(t.endsAt) ? 'r' + Math.round(t.endsAt) : ''
+  return num(t.endsAt) ? 'r' + Math.round(t.endsAt!) : ''
 }
 /** When the rest of workout `wid` was last changed on purpose (phone clock, ms), else 0. */
-export function restAtFor (wid) {
+export function restAtFor (wid: string | null | undefined): number {
   const c = readRestClock()
   return wid && c.wid === wid ? c.at : 0
 }
@@ -123,7 +130,7 @@ export function restAtFor (wid) {
  * with now; one a watch's event made is stamped by that event (applyRestStep), never here. A rest
  * that ran out keeps the stamp of its last change.
  */
-export function noteRestChange (wid, next, now = Date.now()) {
+export function noteRestChange (wid: string | null | undefined, next: RestTimer | null, now: number = Date.now()): void {
   if (!wid || applyingWatch) return
   const c = readRestClock()
   const shape = restShape(next)
@@ -146,12 +153,13 @@ export function noteRestChange (wid, next, now = Date.now()) {
  *   { lag }    seconds to take off (an older watch)
  *   null       nothing to change
  */
-export function watchTickRest ({ before = null, timer = null, at = null, restEnd, restAt = 0, now = Date.now() }) {
-  if (num(at) && restAt && at < restAt) return { keep: before }
+export function watchTickRest ({ before = null, timer = null, at = null, restEnd, restAt = 0, now = Date.now() }: { before?: RestTimer | null; timer?: RestTimer | null; at?: number | null; restEnd?: number | null; restAt?: number; now?: number }): RestStep | null {
+  if (num(at) && restAt && at! < restAt) return { keep: before }
   if (restEnd === 0) return timer && !timer.ready ? { end: true } : null
-  if (num(restEnd)) return restEnd > now + 500 ? { align: restEnd } : timer && !timer.ready ? { end: true } : null
+  if (num(restEnd)) return restEnd! > now + 500 ? { align: restEnd! } : timer && !timer.ready ? { end: true } : null
   const lag = restLagSec(timer, at, now)
-  return lag > 0 ? (lag >= timer.left ? { end: true } : { lag }) : null
+  // restLagSec is 0 without a running timer
+  return lag > 0 ? (lag >= timer!.left! ? { end: true } : { lag }) : null
 }
 
 /**
@@ -159,7 +167,7 @@ export function watchTickRest ({ before = null, timer = null, at = null, restEnd
  * the phone's rest through the timer's own actions (`ui`: the store/useUI.js store, or the
  * simulator's), and, unless it kept what was there, stamps the rest with `at` for workout `wid`.
  */
-export function applyRestStep (ui, step, { wid = null, at = Date.now() } = {}) {
+export function applyRestStep (ui: RestUI | null | undefined, step: RestStep | null, { wid = null, at = Date.now() }: { wid?: string | null; at?: number | null } = {}): void {
   if (!ui?.getState) return
   const s = () => ui.getState()
   if (step && 'keep' in step) {
@@ -169,8 +177,8 @@ export function applyRestStep (ui, step, { wid = null, at = Date.now() } = {}) {
   }
   if (step?.skip) s().skipRest(step.skip)
   else if (step?.end) s().stopRest()
-  else if (num(step?.align)) s().alignRest(step.align)
-  else if (num(step?.lag)) s().addRest(-step.lag)
+  else if (num(step?.align)) s().alignRest(step!.align!)
+  else if (num(step?.lag)) s().addRest(-step!.lag!)
   if (wid) writeRestClock({ wid, at: Math.max(num(at) || Date.now(), 1), shape: restShape(s().timer) })
 }
 
@@ -184,12 +192,12 @@ export function applyRestStep (ui, step, { wid = null, at = Date.now() } = {}) {
 // that is simply wrong, not one that is off: left as it is.
 export const MAX_OFF_MS = 12 * 3600e3
 /** The event with its times on the phone's clock (`off` taken off `at`, `restEnd`, `endsAt`). */
-export function phoneClock (ev) {
+export function phoneClock<E extends { off?: unknown, [key: string]: unknown }> (ev: E): E {
   const off = num(ev?.off)
   if (!off || Math.abs(off) > MAX_OFF_MS) return ev
-  const out = { ...ev }
-  for (const k of ['at', 'restEnd', 'endsAt']) if (num(out[k]) && out[k] > 0) out[k] = out[k] - off
-  return out
+  const out: Record<string, unknown> = { ...ev }
+  for (const k of ['at', 'restEnd', 'endsAt']) { const v = num(out[k]); if (v && v > 0) out[k] = v - off }
+  return out as E
 }
 
 /* ---------- a set's identity (#1162) ---------- */
@@ -200,14 +208,14 @@ export function phoneClock (ev) {
 // workout is two exercises. The position (entryIdx, setIdx) still goes along, for a watch or a
 // phone that has no ids yet. Saved with the workout like a set's `at`; nothing else reads it.
 const SID_RE = /^[A-Za-z0-9_-]{1,40}$/
-export const sidOk = v => typeof v === 'string' && SID_RE.test(v)
+export const sidOk = (v: unknown): v is string => typeof v === 'string' && SID_RE.test(v)
 let sidN = 0
 // Short: a Garmin's whole snapshot is 4 KB. Unique within a workout is all it needs to be.
 const newSid = () => 's' + Math.floor(Math.random() * 2176782336).toString(36).padStart(6, '0') + (++sidN).toString(36)
 /** Whether some row of `A` has no id, or one another row has too. */
-export function needsSetIds (A) {
+export function needsSetIds (A: LiveWorkout | null | undefined): boolean {
   if (!A || !Array.isArray(A.entries) || A.editingWorkoutId || A.backfill) return false
-  const seen = new Set()
+  const seen = new Set<string>()
   for (const e of A.entries) for (const s of e?.sets || []) {
     if (!s || typeof s !== 'object') continue
     if (!sidOk(s.sid) || seen.has(s.sid)) return true
@@ -220,13 +228,13 @@ export function needsSetIds (A) {
  * rows with the same id the first keeps it (a copy goes in after what it copies). Returns whether
  * anything changed.
  */
-export function ensureSetIds (A) {
+export function ensureSetIds (A: LiveWorkout | null | undefined): boolean {
   if (!needsSetIds(A)) return false
-  const seen = new Set()
-  for (const e of A.entries) for (const s of e?.sets || []) {
+  const seen = new Set<string>()
+  for (const e of A!.entries) for (const s of e?.sets || []) {
     if (!s || typeof s !== 'object') continue
     if (!sidOk(s.sid) || seen.has(s.sid)) s.sid = newSid()
-    seen.add(s.sid)
+    seen.add(s.sid!)
   }
   return true
 }
@@ -235,28 +243,28 @@ export function ensureSetIds (A) {
  * the phone (`eat`). Of two changes of the same set, here or on a watch, the later wins by this: a
  * weight corrected on the phone after the tick is not undone by an older correction from the wrist.
  */
-export const setStamp = s => Math.max(num(s?.at) || 0, num(s?.eat) || 0)
+export const setStamp = (s: { at?: unknown; eat?: unknown } | null | undefined): number => Math.max(num(s?.at) || 0, num(s?.eat) || 0)
 /**
  * The rows of the running workout whose numbers were changed on the phone while they were done
  * (`prev` → `next`, the same row by its id, else its place): [entry, set] each.
  */
-export function editedDoneRows (prev, next) {
-  const out = []
+export function editedDoneRows (prev: LiveWorkout | null | undefined, next: LiveWorkout | null | undefined): [number, number][] {
+  const out: [number, number][] = []
   if (!prev || !next || prev.id !== next.id || !Array.isArray(next.entries) || !Array.isArray(prev.entries)) return out
-  const nums = s => JSON.stringify([s.w, s.r, s.sec, s.sides?.L?.w, s.sides?.L?.r, s.sides?.R?.w, s.sides?.R?.r, s.rpe, s.rir])
+  const nums = (s: LiveSetRow) => JSON.stringify([s.w, s.r, s.sec, s.sides?.L?.w, s.sides?.L?.r, s.sides?.R?.w, s.sides?.R?.r, s.rpe, s.rir])
   next.entries.forEach((e, i) => (e?.sets || []).forEach((s, j) => {
     if (!s?.done) return
-    const hit = sidOk(s.sid) ? rowBySid(prev, s.sid) : (prev.entries[i]?.id === e.id ? [i, j] : null)
+    const hit = sidOk(s.sid) ? rowBySid(prev, s.sid) : (prev.entries[i]?.id === e.id ? [i, j] as [number, number] : null)
     const p = hit ? prev.entries[hit[0]]?.sets?.[hit[1]] : null
     if (p?.done && p !== s && nums(p) !== nums(s)) out.push([i, j])
   }))
   return out
 }
 /** [entry index, set index] of the row with id `sid` in workout `w`, else null. */
-export function rowBySid (w, sid) {
+export function rowBySid (w: { entries?: LiveEntry[] } | null | undefined, sid: unknown): [number, number] | null {
   if (!sidOk(sid) || !Array.isArray(w?.entries)) return null
-  for (let i = 0; i < w.entries.length; i++) {
-    const sets = w.entries[i]?.sets || []
+  for (let i = 0; i < w!.entries!.length; i++) {
+    const sets = w!.entries![i]?.sets || []
     for (let j = 0; j < sets.length; j++) if (sets[j]?.sid === sid) return [i, j]
   }
   return null
@@ -277,20 +285,20 @@ const SEND_DEBOUNCE_MS = 400
 // A watch report this long after the routines file went that still names another file: it was lost.
 const ROUTINES_GRACE_MS = 2 * 60e3
 
-const num = v => (typeof v === 'number' && Number.isFinite(v) ? v : null)
+const num = (v: unknown): number | null => (typeof v === 'number' && Number.isFinite(v) ? v : null)
 // A body weight from the watch that holds up (kg or lb, whatever the profile uses).
-const okBw = v => { const n = num(v); return n != null && n > 0 && n < 700 }
+const okBw = (v: unknown): boolean => { const n = num(v); return n != null && n > 0 && n < 700 }
 // One side of a per-side set, from the watch: 'L', 'R', or none (the whole set).
-const sideOf = v => (v === 'L' || v === 'R' ? v : null)
+const sideOf = (v: unknown): 'L' | 'R' | null => (v === 'L' || v === 'R' ? v : null)
 // What a tick of a hold (`sec`) or of one side carries besides the numbers; nothing for a plain set.
-const extraOf = ev => ({ ...(num(ev.sec) != null ? { sec: num(ev.sec) } : {}), ...(sideOf(ev.side) ? { side: sideOf(ev.side) } : {}), ...effortFrom(ev) })
+const extraOf = (ev: WatchEvent) => ({ ...(num(ev.sec) != null ? { sec: num(ev.sec) } : {}), ...(sideOf(ev.side) ? { side: sideOf(ev.side) } : {}), ...effortFrom(ev) })
 // The effort the watch logged on a set: { rpe } or { rir } on the half-point grid, inside the
 // phone's own scale (lib/history.js EFFORT); nothing for none, or for a number that does not hold up.
-export function effortFrom (ev) {
+export function effortFrom (ev: { rpe?: unknown; rir?: unknown; [key: string]: unknown } | null | undefined): { rpe?: number; rir?: number } {
   for (const k of ['rpe', 'rir']) {
     const v = num(ev?.[k])
     if (v == null) continue
-    const e = EFFORT[k]
+    const e = EFFORT[k as 'rpe' | 'rir']
     const snapped = Math.round(v * 2) / 2
     return snapped >= (k === 'rpe' ? 1 : e.min) && snapped <= e.max ? { [k]: snapped } : {}
   }
@@ -301,8 +309,8 @@ export function effortFrom (ev) {
 
 // The best set before today, per exercise and mode, for the watch's PRs at the finish. Worked out
 // once per history (S.workouts), not on every tick of the running session.
-let bestCache = { workouts: null, map: new Map() }
-function bestFor (S, id, mode) {
+let bestCache: { workouts: unknown; map: Map<string, WatchBest | null> } = { workouts: null, map: new Map() }
+function bestFor (S: WatchProfile, id: string, mode: string): WatchBest | null | undefined {
   if (mode !== 'reps' && mode !== 'time') return null
   if (bestCache.workouts !== S?.workouts) bestCache = { workouts: S?.workouts, map: new Map() }
   const key = id + '|' + mode
@@ -316,16 +324,16 @@ function bestFor (S, id, mode) {
 
 // The watch's weight wheel moves 1.25 kg (2.5 lb) at most: a heavy lift's 5 kg default skipped
 // the weights between (#1284). A finer step of the exercise's own (0.5 kg) is kept.
-const stepOf = (cfg, S) => {
+const stepOf = (cfg: Record<string, unknown>, S: WatchProfile | null | undefined): number | null => {
   const unit = S?.unit === 'lb' ? 'lb' : 'kg'
   try { const s = num(weightIncrement(cfg, unit)); return s ? Math.min(s, unit === 'lb' ? 2.5 : 1.25) : s } catch { return null }
 }
 
-const sideRow = v => ({ w: num(v?.w), r: num(v?.r), done: v?.done === true })
+const sideRow = (v: { w?: unknown; r?: unknown; done?: unknown } | null | undefined) => ({ w: num(v?.w), r: num(v?.r), done: v?.done === true })
 
 // One set as the watch shows it. A per-side set (a unilateral exercise) carries its two sides,
 // each ticked on its own; `done` is both.
-function watchSet (s, rest = null) {
+function watchSet (s: LiveSetRow, rest: number | null = null): WatchSet {
   return {
     w: num(s.w), r: num(s.r), sec: num(s.sec), done: !!s.done, warmup: !!isWarmupRow(s),
     // the row's own id (#1162): what the watch names it by in its events
@@ -333,10 +341,10 @@ function watchSet (s, rest = null) {
     // when it was ticked (or its numbers changed here since): of two changes of the same set
     // (phone and watch), the later wins
     ...(setStamp(s) ? { at: setStamp(s) } : {}),
-    ...(isSideSet(s) ? { sides: { L: sideRow(s.sides.L), R: sideRow(s.sides.R) } } : {}),
+    ...(isSideSet(s) ? { sides: { L: sideRow(s.sides!.L), R: sideRow(s.sides!.R) } } : {}),
     // Its bands by name (lib/bands.js), shown as text; a watch app that does not know it ignores it.
     ...(setBandsOf(s).length ? { band: bandText(setBandsOf(s)) } : {}),
-    ...(num(s.m) > 0 ? { m: num(s.m) } : {}),
+    ...((num(s.m) ?? 0) > 0 ? { m: num(s.m)! } : {}),
     // The rest after this set when it is not the exercise's (a warm-up's, a pyramid step's, the
     // set's own from its menu): the watches rested the work rest after every set (#1839).
     ...(rest != null ? { rest } : {}),
@@ -346,12 +354,13 @@ function watchSet (s, rest = null) {
 // The rest after each set as the phone would run it (auto-holds.js restAfterRow), or null where
 // the watch's own reading (the exercise's rest, else the profile's) already says it. Not for a
 // superset: its rests are the round's, which the watches work out themselves.
-function setRests (e, S) {
+function setRests (e: LiveEntry, S: WatchProfile | null | undefined): (number | null)[] {
   const rows = Array.isArray(e.sets) ? e.sets : []
   if (!S || e.sg || !rows.length) return rows.map(() => null)
   const base = num(e.target?.restSec) ?? (num(S.restSec) || 0)
   return rows.map((row, i) => {
     try {
+      // @ts-expect-error restSecFor's JS default (setRest = null) infers the option as null only
       const work = restSecFor([e], [0], S.restSec, { idx: 0, sec: pyramidRestFor(e.target, rows, i) })
       const r = ownSetRest(row) ?? warmupRestSecFor(e, i, work, S.warmupRestSec)
       return Number.isFinite(r) && r !== base ? r : null
@@ -364,17 +373,17 @@ function setRests (e, S) {
 // An exercise in a weight unit of its own (#657) goes to the watch in that unit, its weights, last
 // time, best and step converted and `unit` saying which; the watch's numbers come back in it too
 // (the workout screen's mutEntry and patchSetIn store them in the profile's unit).
-function watchEntry (stored, H, S) {
+function watchEntry (stored: LiveEntry, H: unknown, S: WatchProfile | null | undefined): WatchEntry {
   const e = S ? viewEntry(S, stored) : stored
-  const ex = EXIDX[e.id]
-  const target = e.target || {}
+  const ex = (EXIDX as Record<string, unknown>)[e.id]
+  const target: NonNullable<LiveEntry['target']> = e.target || {}
   const cfg = { ...target, id: e.id }
   const mode = modeOf(cfg)
   const own = S && exConverted(S, e.id) ? exUnitOf(S, e.id) : null
   let last = null
   try {
     const l = H ? lastEntryFor(H, e.id, e.rid) : null
-    if (l && Array.isArray(l.sets) && l.sets.length) last = l.sets.map(s => stripBidi(setLabel(e.id, own ? viewRow(S, e.id, s) : s, l.target))).join(', ')
+    if (l && Array.isArray(l.sets) && l.sets.length) last = l.sets.map((s: LiveSetRow) => stripBidi(setLabel(e.id, own ? viewRow(S, e.id, s) : s, l.target))).join(', ')
   } catch { last = null }
   const stBest = S ? bestFor(S, e.id, mode) : null
   const best = stBest && own && stBest.w != null ? { ...stBest, w: shownWeight(S, e.id, stBest.w) } : stBest
@@ -391,7 +400,7 @@ function watchEntry (stored, H, S) {
     ...(mode === 'distance' ? { track: 'distance' } : {}),
     restSec: num(target.restSec),
     last,
-    sets: (rests => (e.sets || []).map((s, i) => watchSet(s, rests[i])))(setRests(e, S)),
+    sets: (rests => (e.sets || []).map((s: LiveSetRow, i: number) => watchSet(s, rests[i])))(setRests(e, S)),
     ...(isBw(cfg) ? { bodyweight: true } : {}),
     ...(isPerSide(cfg) ? { perSide: true } : {}),
     // a superset: the exercises next to each other with the same group, done in turns
@@ -400,7 +409,7 @@ function watchEntry (stored, H, S) {
     ...(mode === 'reps' && isAssisted(e.id) ? { assisted: true } : {}),
     // the step the weight moves in, as on the phone (this exercise's own, else its plates' default);
     // a hold too: a weighted plank's wheel fell back to the watch's 2.5 kg without it
-    ...(stepOf(cfg, V) ? { step: stepOf(cfg, V) } : {}),
+    ...(stepOf(cfg, V) ? { step: stepOf(cfg, V)! } : {}),
     ...(own ? { unit: own } : {}),
   }
 }
@@ -410,20 +419,20 @@ function watchEntry (stored, H, S) {
  * routines (by folder, none archived), each with its exercises built exactly as starting it on the phone builds them
  * (buildCombinedEntries, as sheets.jsx beginWorkout does).
  */
-export function buildReady (S, today = todayISO()) {
-  let H = null
+export function buildReady (S: WatchProfile, today: ISODate = todayISO()): WatchReady {
+  let H: unknown = null
   try { H = sessionHistory(S) } catch { H = null }
   // One routine that cannot be built is left out, not the whole list with it.
-  const session = ids => {
+  const session = (ids: string[]): ReadySession | null => {
     try {
       const { entries, routineIds, routines } = buildCombinedEntries(S, ids)
       if (!routines.length) return null
       const healthType = plannedType(entries)
       return {
         routineIds: routineIds.map(String),
-        name: String(deriveSessionName(routines.map(r => r.name)) || ''),
+        name: String(deriveSessionName(routines.map((r: { name?: string }) => r.name)) || ''),
         // with their muscles, so a workout the watch starts offline fills its Muscles page too
-        entries: entries.filter(e => e && e.id != null).map(e => ({ ...watchEntry(e, H, S), ...musclesFor(e) })),
+        entries: entries.filter((e: LiveEntry) => e && e.id != null).map((e: LiveEntry) => ({ ...watchEntry(e, H, S), ...musclesFor(e) })),
         ...muscleNames(entries),
         // Apple Health's workout type on the watch: a run is a run (#799)
         ...(healthType ? { healthType } : {}),
@@ -432,40 +441,40 @@ export function buildReady (S, today = todayISO()) {
   }
   // Archived routines stay on the phone, even one the week still names.
   const archived = new Set((S.routines || []).filter(r => r && (r.archived === true || isArchive(folderOf(r)))).map(r => r.id))
-  let todayIds = []
-  try { todayIds = (effectiveRoutineIds({ ...S, routines: S.routines || [], week: S.week || {}, dayPlan: S.dayPlan || {} }, today, today) || []).filter(id => !archived.has(id)) } catch { todayIds = [] }
+  let todayIds: string[] = []
+  try { todayIds = (effectiveRoutineIds({ ...S, routines: S.routines || [], week: S.week || {}, dayPlan: S.dayPlan || {} }, today, today) || []).filter((id: string) => !archived.has(id)) } catch { todayIds = [] }
   const planned = todayIds.length ? session(todayIds) : null
   // By folder like the phone's Plan (no folder first).
   const shown = (S.routines || []).filter(r => r && !archived.has(r.id) && !todayIds.includes(r.id))
-  const others = groupRoutines(shown).flatMap(g => g.routines.map(r => {
+  const others = groupRoutines(shown).flatMap((g: { folder?: string | null; routines: { id: string }[] }) => g.routines.map(r => {
     const s = session([r.id])
     return s && g.folder ? { ...s, folder: g.folder } : s
-  })).filter(Boolean)
+  })).filter((s): s is ReadySession => Boolean(s))
   return { today: planned, others }
 }
 
 // What one exercise trains, with the phone's own weights (helpers count 0.4): the watch adds up the
 // sets it logs into its Muscles page, offline too. loadOf of one set resolves the exercise as the phone's map does.
 // Only the muscles the phone's map draws: a burpee's "cardiovascular system" is no row on the watch either.
-const musclesFor = e => {
-  let m = {}
+const musclesFor = (e: { id: string; exercise?: unknown; [key: string]: unknown }): { muscles?: Record<string, number> } => {
+  let m: Record<string, number> = {}
   try { m = loadOf([{ id: e.id, ex: e.exercise || e, sets: 1 }]) } catch { m = {} }
   const out = Object.fromEntries(Object.entries(m).filter(([k, w]) => w > 0 && (MUSCLES.includes(k) || k === 'deltoids')).map(([k, w]) => [k, Math.round(w * 100) / 100]))
   return Object.keys(out).length ? { muscles: out } : {}
 }
-const muscleNames = entries => {
-  const names = {}
-  for (const e of entries || []) for (const slug in musclesFor(e).muscles || {}) names[slug] = t(MUSCLE_NAME[slug] || slug)
+const muscleNames = (entries: { id: string }[] | null | undefined): { muscleNames?: Record<string, string> } => {
+  const names: Record<string, string> = {}
+  for (const e of entries || []) for (const slug in musclesFor(e).muscles || {}) names[slug] = t((MUSCLE_NAME as Record<string, string | undefined>)[slug] || slug)
   return Object.keys(names).length ? { muscleNames: names } : {}
 }
 
 /** What the watch needs to run the session: plain data, no media (licence: text only). */
-export function buildSnapshot(S, { timer = null, ready = null, activeAt = null, restAt = 0 } = {}) {
+export function buildSnapshot(S: WatchProfile | null | undefined, { timer = null, ready = null, activeAt = null, restAt = 0 }: { timer?: RestTimer | null; ready?: WatchReady | null; activeAt?: number | null; restAt?: number } = {}): WatchSnapshot {
   const A = S && S.active
   const unit = S && S.unit === 'lb' ? 'lb' : 'kg'
   const restSec = num(S && S.restSec) || 0
   if (!A || !Array.isArray(A.entries)) return { v: SNAPSHOT_VERSION, unit, restSec, active: null, ready }
-  let H = null
+  let H: unknown = null
   try { H = sessionHistory(S) } catch { H = null }
   const healthType = plannedType(A.entries)
   return {
@@ -479,20 +488,20 @@ export function buildSnapshot(S, { timer = null, ready = null, activeAt = null, 
       // the session note (cut): the Overview's "Add note" shows it; `was` of the watch's edit
       ...(typeof A.note === 'string' && A.note ? { note: A.note.slice(0, WATCH_NOTE_MAX) } : {}),
       // when it started (ms), for the watch's summary at the finish
-      ...(num(A.start) ? { start: num(A.start) } : {}),
+      ...(num(A.start) ? { start: num(A.start)! } : {}),
       // paused on the phone (#976): the watch's clock stands at this moment (ms) until it resumes
-      ...(num(A.pausedAt) ? { pausedAt: num(A.pausedAt) } : {}),
+      ...(num(A.pausedAt) ? { pausedAt: num(A.pausedAt)! } : {}),
       unit,
       cur: Math.max(0, Math.min(A.entries.length - 1, A.cur || 0)),
-      restSec: num(S.restSec) || 0,
+      restSec: num(S!.restSec) || 0,
       // a rest running on the phone, so the watch counts down the same one
-      rest: timer && !timer.paused && !timer.ready && num(timer.endsAt) ? { endsAt: timer.endsAt, ...(num(timer.total) > 0 ? { total: num(timer.total) } : {}) } : null,
+      rest: timer && !timer.paused && !timer.ready && num(timer.endsAt) ? { endsAt: timer.endsAt!, ...((num(timer.total) ?? 0) > 0 ? { total: num(timer.total)! } : {}) } : null,
       // Paused, not over (#1149, #1165): `rest` is null then, and a watch must not take that for a
       // Skip. The seconds it holds at, for a watch that shows the pause.
-      ...(timer && timer.paused && !timer.ready ? { restPaused: true, ...(num(timer.left) > 0 ? { restLeft: num(timer.left) } : {}) } : {}),
+      ...(timer && timer.paused && !timer.ready ? { restPaused: true as const, ...((num(timer.left) ?? 0) > 0 ? { restLeft: num(timer.left)! } : {}) } : {}),
       // When the rest was last changed on purpose (phone clock): a watch follows only a change
       // newer than its own newest, so a Skip here (rest null, this newer) ends the watch's too.
-      ...(num(restAt) > 0 ? { restAt: num(restAt) } : {}),
+      ...((num(restAt) ?? 0) > 0 ? { restAt: num(restAt)! } : {}),
       entries: A.entries.filter(e => e && e.id != null).map(e => ({ ...watchEntry(e, H, S), ...musclesFor(e) })),
       // The names of those muscles in the app's language, for the watch's Muscles page.
       ...muscleNames(A.entries),
@@ -500,7 +509,7 @@ export function buildSnapshot(S, { timer = null, ready = null, activeAt = null, 
       ...(healthType ? { healthType } : {}),
       // The last thing done in it on the phone (#904): the watch's forgotten-workout clock
       // counts from it, so sets ticked on the phone keep the watch from ending the workout.
-      ...(num(activeAt) ? { activeAt: num(activeAt) } : {}),
+      ...(num(activeAt) ? { activeAt: num(activeAt)! } : {}),
     },
   }
 }
@@ -518,24 +527,24 @@ export const IDLE_GUARD_MS = 20 * 60 * 1000
 const CLOCK_SLACK_MS = 60 * 1000
 // The workout last changed by hand here (ticks, edits), and the app last brought to the front
 // with it running. Not what the watch's own events change (applyingWatch).
-let editedHere = { wid: null, at: 0 }
-let openedHere = { wid: null, at: 0 }
+let editedHere: { wid: string | null; at: number } = { wid: null, at: 0 }
+let openedHere: { wid: string | null; at: number } = { wid: null, at: 0 }
 let applyingWatch = false
-export function notePhoneEdit (wid, now = Date.now()) { if (wid && !applyingWatch) editedHere = { wid, at: now } }
-export function notePhoneOpen (wid, now = Date.now()) { if (wid) openedHere = { wid, at: now } }
+export function notePhoneEdit (wid: string | null | undefined, now: number = Date.now()): void { if (wid && !applyingWatch) editedHere = { wid, at: now } }
+export function notePhoneOpen (wid: string | null | undefined, now: number = Date.now()): void { if (wid) openedHere = { wid, at: now } }
 /** The newest set ticked in the running workout (either side's tick counts), else 0. */
-export function lastTickIn (A) {
+export function lastTickIn (A: LiveWorkout | null | undefined): number {
   let last = 0
   for (const e of A?.entries || []) for (const s of e?.sets || []) { const at = num(s?.at); if (at && (s.done || s.sides?.L?.done || s.sides?.R?.done) && at > last) last = at }
   return last
 }
 /** When the running workout was last worked on here: a set ticked or an edit made. */
-export function phoneWorkedAt (A) {
+export function phoneWorkedAt (A: LiveWorkout | null | undefined): number {
   if (!A) return 0
   return Math.max(lastTickIn(A), editedHere.wid === A.id ? editedHere.at : 0)
 }
 /** What the watch hears: the above, or the app opened with the workout on screen, whichever is later. */
-export function phoneActiveAt (A) {
+export function phoneActiveAt (A: LiveWorkout | null | undefined): number {
   if (!A) return 0
   return Math.max(phoneWorkedAt(A), openedHere.wid === A.id ? openedHere.at : 0)
 }
@@ -546,7 +555,7 @@ export function phoneActiveAt (A) {
  * workout running then, and for any idle finish of a workout paused here. A watch built before
  * `idle` existed sends an idle finish at its last set, which the first rule catches too.
  */
-export function staleWatchFinish (A, ev, now = Date.now()) {
+export function staleWatchFinish (A: LiveWorkout | null | undefined, ev: WatchEvent | null | undefined, now: number = Date.now()): boolean {
   // Paused here on purpose (#1449): never forgotten, even by a watch that missed the pause.
   if (ev?.idle === true && num(A?.pausedAt)) return true
   const worked = phoneWorkedAt(A)
@@ -554,8 +563,8 @@ export function staleWatchFinish (A, ev, now = Date.now()) {
   const at = num(ev?.at)
   if (at && worked > at + CLOCK_SLACK_MS) return true
   // Ended because the lifter left the gym, which this phone saw too, after the last work here: not stale.
-  if (ev?.idle === true && ev?.left === true && A.id) {
-    const left = num(readForgottenState(A.id)?.leftAt)
+  if (ev?.idle === true && ev?.left === true && A!.id) {
+    const left = num(readForgottenState(A!.id)?.leftAt)
     if (left && worked <= left) return false
   }
   return ev?.idle === true && now - worked < IDLE_GUARD_MS
@@ -574,18 +583,18 @@ export function staleWatchFinish (A, ev, now = Date.now()) {
  */
 export const WATCH_PACK_PX = 240
 // A file inside the app package: relative, no way out of it, and of the expected kind.
-const inPackage = (p, kind) => typeof p === 'string' && kind.test(p) && !/^[a-z]+:|^\//i.test(p) && !p.includes('..')
+const inPackage = (p: unknown, kind: RegExp): p is string => typeof p === 'string' && kind.test(p) && !/^[a-z]+:|^\//i.test(p) && !p.includes('..')
 // The built-in clip a Wear OS watch may get: an animated WebP of a 180 px build only.
-export const wearClip = (path, builtin = BUILTIN_PX) => builtin === 180 && inPackage(path, /\.webp$/i)
-export function clipsFor (S, packs = animPacks().packs || {}) {
+export const wearClip = (path: unknown, builtin: number = BUILTIN_PX): boolean => builtin === 180 && inPackage(path, /\.webp$/i)
+export function clipsFor (S: WatchProfile | null | undefined, packs: Record<string, { state?: string } | undefined> = animPacks().packs || {}): WatchClip[] {
   const A = S && S.active
   if (!A || !Array.isArray(A.entries)) return []
   const figure = figureOf(S)
   const pid = packId(WATCH_PACK_PX, figure)
   const pack = packs[pid] && packs[pid].state === 'ready' ? pid : null
-  const out = [], seen = new Set()
+  const out: WatchClip[] = [], seen = new Set<string>()
   for (const e of A.entries) {
-    const ex = e && EXIDX[e.id]
+    const ex = e && (EXIDX as Record<string, { gif?: unknown } | undefined>)[e.id]
     if (!ex || seen.has(e.id) || !ex.gif) continue
     seen.add(e.id)
     const s = imgSrc(ex, figure)
@@ -608,50 +617,51 @@ export function clipsFor (S, packs = animPacks().packs || {}) {
 let rerunSoon = false
 export const RERUN_MS = 250
 // How often an event's action threw (this run of the page).
-const failedTries = new Map()
+const failedTries = new Map<string, number>()
 export const POISON_TRIES = 3
-let handlers = null      // the workout screen's: setDone, finish, discard
-let appHandlers = null   // the app's: start
-const readList = key => { try { const v = JSON.parse(localStorage.getItem(key)); return Array.isArray(v) ? v.filter(x => typeof x === 'string') : [] } catch { return [] } }
+let handlers: WatchScreenActions | null = null      // the workout screen's: setDone, finish, discard
+let appHandlers: WatchAppActions | null = null   // the app's: start
+const readList = (key: string): string[] => { try { const v: unknown = JSON.parse(localStorage.getItem(key) as string); return Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string') : [] } catch { return [] } }
 const readApplied = () => readList(APPLIED_KEY)
-const writeApplied = ids => { try { localStorage.setItem(APPLIED_KEY, JSON.stringify(ids.slice(-APPLIED_MAX))) } catch { /* the queue's ack is what counts */ } }
+const writeApplied = (ids: string[]): void => { try { localStorage.setItem(APPLIED_KEY, JSON.stringify(ids.slice(-APPLIED_MAX))) } catch { /* the queue's ack is what counts */ } }
 const readSeen = () => readList(SEEN_KEY)
-const noteSeen = (seen, wid) => {
+const noteSeen = (seen: string[], wid: string | null | undefined): void => {
   if (!wid || seen.includes(wid)) return
   seen.push(wid)
   try { localStorage.setItem(SEEN_KEY, JSON.stringify(seen.slice(-SEEN_MAX))) } catch { /* only a guard */ }
 }
 /** The ids of the events applied here lately, newest last: the watch's outbox lets go of them. */
-export function ackedIds (max = ACKED_MAX) { return readApplied().slice(-max) }
+export function ackedIds (max: number = ACKED_MAX): string[] { return readApplied().slice(-max) }
 
 /**
  * The events in the order the watch made them: those that carry the watch's `seq` are sorted by it
  * among themselves (they can arrive out of order: a fast message overtaking a queued transfer), the
  * others keep their places.
  */
-export function inWatchOrder (events) {
-  const at = [], withSeq = []
+export function inWatchOrder<E extends { seq?: unknown } | null | undefined> (events: E[]): E[] {
+  const at: number[] = [], withSeq: E[] = []
   events.forEach((ev, i) => { if (num(ev?.seq) != null) { at.push(i); withSeq.push(ev) } })
   if (withSeq.length < 2) return events
-  withSeq.sort((a, b) => num(a.seq) - num(b.seq))
+  withSeq.sort((a, b) => num(a!.seq)! - num(b!.seq)!)
   const out = events.slice()
-  at.forEach((i, k) => { out[i] = withSeq[k] })
+  at.forEach((i, k) => { out[i] = withSeq[k]! })
   return out
 }
 
 // A tick as the fields of a set, for a set that is written directly (a saved workout's, or a row
 // the running workout had to be given): what the workout screen's own tick would have put there.
-function tickFields (ev) {
-  const fields = { done: true, ...(num(ev.w) != null ? { w: num(ev.w) } : {}), ...(num(ev.r) != null ? { r: num(ev.r) } : {}), ...(num(ev.sec) != null ? { sec: num(ev.sec) } : {}), ...(num(ev.at) ? { at: num(ev.at) } : {}), ...effortFrom(ev) }
+function tickFields (ev: WatchEvent): TickFields {
+  const fields: TickFields = { done: true, ...(num(ev.w) != null ? { w: num(ev.w) } : {}), ...(num(ev.r) != null ? { r: num(ev.r) } : {}), ...(num(ev.sec) != null ? { sec: num(ev.sec) } : {}), ...(num(ev.at) ? { at: num(ev.at) } : {}), ...effortFrom(ev) }
   const hr = sanitizeHr(ev.hr)
   if (hr) fields.hr = hr
   return fields
 }
-const whereOf = (ev, wid = ev.wid) => ({ wid, exId: ev.exId, entryIdx: ev.entryIdx, setIdx: ev.setIdx, ...(sideOf(ev.side) ? { side: sideOf(ev.side) } : {}), ...(sidOk(ev.sid) ? { sid: ev.sid } : {}) })
+const whereOf = (ev: WatchEvent, wid: string | null | undefined = ev.wid): SetWhere => ({ wid, exId: ev.exId, entryIdx: ev.entryIdx, setIdx: ev.setIdx, ...(sideOf(ev.side) ? { side: sideOf(ev.side) } : {}), ...(sidOk(ev.sid) ? { sid: ev.sid } : {}) })
 
 /** The entry an event means: by position when it still holds that exercise, else by the exercise. */
-function entryIndexOf (A, ev) {
-  if (A.entries[ev.entryIdx] && A.entries[ev.entryIdx].id === ev.exId) return ev.entryIdx
+function entryIndexOf (A: LiveWorkout, ev: WatchEvent): number {
+  // entryIdx can be missing: no entry at undefined
+  if (A.entries[ev.entryIdx!] && A.entries[ev.entryIdx!]!.id === ev.exId) return ev.entryIdx!
   return A.entries.findIndex(e => e.id === ev.exId)
 }
 
@@ -661,10 +671,10 @@ function entryIndexOf (A, ev) {
  * exercise that is in the workout twice); a row with that id that is gone is no other row. Else
  * by position, as watches without ids name it.
  */
-function rowOf (A, ev) {
+function rowOf (A: LiveWorkout, ev: WatchEvent): [number, number] | null {
   if (sidOk(ev.sid)) return rowBySid(A, ev.sid)
   const idx = entryIndexOf(A, ev)
-  return idx >= 0 && A.entries[idx].sets?.[ev.setIdx] ? [idx, ev.setIdx] : null
+  return idx >= 0 && A.entries[idx]!.sets?.[ev.setIdx!] ? [idx, ev.setIdx!] : null
 }
 
 /** The most of the workout's note the watch carries and sends (the snapshot stays small; the phone's own limit is NOTE_MAX). */
@@ -675,11 +685,11 @@ export const WATCH_NOTE_MAX = 280
  * the one the watch last saw (`was`, '' for none): the phone wins a clash, and a phone note longer than
  * the watch carries never matches, so the wrist cannot cut it. Cleaned as the session note sheet does.
  */
-export function setWatchNote (s, ev) {
+export function setWatchNote (s: WatchProfile | null | undefined, ev: WatchEvent | null | undefined): boolean {
   const A = s?.active
   if (!A || A.editingWorkoutId || ev?.wid !== A.id || typeof ev.note !== 'string') return false
-  if ((A.note || '') !== (typeof ev.was === 'string' ? ev.was : '')) return false
-  const text = ev.note.replace(/[\u0000-\u001f\u007f]/g, ' ').trim().slice(0, WATCH_NOTE_MAX)
+  if ((A.note || '') !== (typeof ev!.was === 'string' ? ev!.was : '')) return false
+  const text = (ev!.note as string).replace(/[\u0000-\u001f\u007f]/g, ' ').trim().slice(0, WATCH_NOTE_MAX)
   if (text) A.note = text; else delete A.note
   return true
 }
@@ -690,20 +700,20 @@ export function setWatchNote (s, ev) {
  * the watch gave. Once only: a row with that id already there is left as it is. Returns whether
  * the workout changed.
  */
-export function addWatchSet (s, ev) {
+export function addWatchSet (s: WatchProfile | null | undefined, ev: WatchEvent | null | undefined): boolean {
   const A = s?.active
-  if (!A || !Array.isArray(A.entries) || A.editingWorkoutId || !sidOk(ev?.sid) || rowBySid(A, ev.sid)) return false
-  const after = rowBySid(A, ev.after)
-  const idx = after ? after[0] : entryIndexOf(A, ev)
+  if (!A || !Array.isArray(A.entries) || A.editingWorkoutId || !sidOk(ev?.sid) || rowBySid(A, ev!.sid)) return false
+  const after = rowBySid(A, ev!.after)
+  const idx = after ? after[0] : entryIndexOf(A, ev!)
   const e = idx >= 0 ? A.entries[idx] : null
   if (!e) return false
   if (!Array.isArray(e.sets)) e.sets = []
   const at = after ? after[1] + 1 : e.sets.length
   if (e.sets.length >= 100) return false
-  const row = { ...rowLike(e.sets[Math.min(at, e.sets.length) - 1] || e.sets[e.sets.length - 1]), sid: ev.sid }
-  if (num(ev.w) != null) row.w = storedWeight(s, e.id, num(ev.w), row.w)
-  if (num(ev.r) != null) row.r = num(ev.r)
-  if (num(ev.sec) != null) row.sec = num(ev.sec)
+  const row: LiveSetRow = { ...rowLike(e.sets[Math.min(at, e.sets.length) - 1] || e.sets[e.sets.length - 1]), sid: ev!.sid as string }
+  if (num(ev!.w) != null) row.w = storedWeight(s, e.id, num(ev!.w), row.w)
+  if (num(ev!.r) != null) row.r = num(ev!.r)
+  if (num(ev!.sec) != null) row.sec = num(ev!.sec)
   e.sets.splice(at, 0, row)
   return true
 }
@@ -712,13 +722,13 @@ export function addWatchSet (s, ev) {
  * A set the watch took out (its set menu), by its id. A set that is done is never taken out from
  * the wrist (what was logged stays), nor one that is gone already. Returns whether it changed.
  */
-export function removeWatchSet (s, ev) {
+export function removeWatchSet (s: WatchProfile | null | undefined, ev: WatchEvent | null | undefined): boolean {
   const A = s?.active
   if (!A || A.editingWorkoutId) return false
   const hit = rowBySid(A, ev?.sid)
   if (!hit) return false
-  const sets = A.entries[hit[0]].sets
-  const row = sets[hit[1]]
+  const sets = A.entries[hit[0]]!.sets
+  const row = sets[hit[1]]!
   if (row.done || row.sides?.L?.done || row.sides?.R?.done || sets.length <= 1) return false
   sets.splice(hit[1], 1)
   return true
@@ -729,12 +739,12 @@ export function removeWatchSet (s, ev) {
 // Workouts the watch said it runs: it sent a heart rate for them, or anything at all about them
 // while its Apple Health is on (its workout session then runs). The iPhone's own session (#818)
 // leaves those to the watch, so Apple Health gets one workout, not two.
-const claimedByWatch = new Set()
-const claimListeners = new Set()
+const claimedByWatch = new Set<string>()
+const claimListeners = new Set<(wid: string) => void>()
 /** Whether the watch runs this workout's session (as far as its events tell). */
-export const watchClaimed = wid => !!wid && (claimedByWatch.has(wid) || (startedOnWatch.has(wid) && readWatchStatus()?.health === 'on'))
-export function onWatchClaim (fn) { claimListeners.add(fn); return () => claimListeners.delete(fn) }
-function claim (ev) {
+export const watchClaimed = (wid: string | null | undefined): boolean => !!wid && (claimedByWatch.has(wid!) || (startedOnWatch.has(wid!) && readWatchStatus()?.health === 'on'))
+export function onWatchClaim (fn: (wid: string) => void): () => boolean { claimListeners.add(fn); return () => claimListeners.delete(fn) }
+function claim (ev: WatchEvent): void {
   const wid = typeof ev.wid === 'string' && ev.wid ? ev.wid : null
   if (!wid || claimedByWatch.has(wid)) return
   const measured = !!(sanitizeHr(ev.hr) || sanitizeHr(ev.restHr))
@@ -769,21 +779,21 @@ function claim (ev) {
 // The events about one workout: they wait for a watch-started workout's start, and they tell that
 // the watch runs that workout.
 const WORKOUT_EVENTS = ['setDone', 'setHr', 'finish', 'discard', 'rest', 'addSet', 'removeSet', 'workoutNote']
-export function applyEvents (events, getState, now) {
+export function applyEvents (events: unknown, getState: () => { S?: WatchProfile | null } | null | undefined, now?: number): string[] {
   if (!Array.isArray(events)) return []
   // What the watch's events change in the workout is the watch's activity, not the phone's.
   applyingWatch = true
   try { return applyEach(events, getState, now) } finally { applyingWatch = false }
 }
-function applyEach (events, getState, now = Date.now()) {
+function applyEach (events: (WatchEvent | null | undefined)[], getState: () => { S?: WatchProfile | null } | null | undefined, now: number = Date.now()): string[] {
   const applied = readApplied()
   const seen = readSeen()
-  const done = []
+  const done: string[] = []
   // The workouts whose start is in this very queue and not applied yet: what belongs to them
   // waits for it, whatever its age. And those something waited for in this run: when their start
   // is applied later in the same run (it came after them), one more drain follows by itself.
-  const startWaits = new Set(events.filter(e => e && e.type === 'start' && typeof e.id === 'string' && typeof e.wid === 'string' && e.wid && !applied.includes(e.id)).map(e => e.wid))
-  const waited = new Set()
+  const startWaits = new Set(events.filter(e => e && e.type === 'start' && typeof e.id === 'string' && typeof e.wid === 'string' && e.wid && !applied.includes(e.id)).map(e => e!.wid))
+  const waited = new Set<string>()
   for (const raw of inWatchOrder(events)) {
     if (!raw || typeof raw.id !== 'string') continue
     // Its times on this phone's clock (the watch says how far off its own is).
@@ -804,7 +814,7 @@ function applyEach (events, getState, now = Date.now()) {
     // While its start is here and waiting (below: another workout runs on the phone), it waits
     // with it however old it is, a heart rate without a time of its own too.
     if (ev.type !== 'start' && wid && wid.startsWith('watch-') && !ours && !saved && WORKOUT_EVENTS.includes(ev.type) &&
-        !seen.includes(wid) && !discardedFor(now).includes(wid) && (startWaits.has(wid) || (ev.type === 'setHr' && num(ev.at) == null) || (num(ev.at) && now - num(ev.at) < DEFER_MAX_MS))) { waited.add(wid); continue }
+        !seen.includes(wid) && !discardedFor(now).includes(wid) && (startWaits.has(wid) || (ev.type === 'setHr' && num(ev.at) == null) || (num(ev.at) && now - num(ev.at)! < DEFER_MAX_MS))) { waited.add(wid); continue }
     // A copy of a start for a workout this phone already had (saved, discarded, or running) is
     // not a new workout: nothing starts again (no zombie session after a resend).
     const had = ev.type === 'start' && wid && (seen.includes(wid) || saved || discardedFor(now).includes(wid))
@@ -837,7 +847,7 @@ function applyEach (events, getState, now = Date.now()) {
           if (appHandlers?.openWorkout) appHandlers.openWorkout()
           break
         }
-        const hit = rowOf(A, ev)
+        const hit = rowOf(A!, ev)
         // `restEnd`: the end of the rest the watch started for this set (0: none), for the phone's
         // to end with it (watchTickRest).
         if (hit) handlers.setDone(hit[0], hit[1], { w: num(ev.w), r: num(ev.r), at: num(ev.at), hr: sanitizeHr(ev.hr), ...extraOf(ev), ...(ev.restEnd === 0 || num(ev.restEnd) ? { restEnd: num(ev.restEnd) } : {}) })
@@ -846,12 +856,12 @@ function applyEach (events, getState, now = Date.now()) {
         // deleted) since the watch last heard. A set done at the wrist is never thrown away: the
         // workout gets the row with the set in it, in one change (ensureWatchSet), as a set for a
         // workout already saved does. Only an exercise this phone does not know is let go of.
-        else if (!A.editingWorkoutId && appHandlers?.ensureSet) {
-          appHandlers.ensureSet(whereOf(ev, A.id), tickFields(ev))
+        else if (!A!.editingWorkoutId && appHandlers?.ensureSet) {
+          appHandlers.ensureSet(whereOf(ev, A!.id), tickFields(ev))
           // The rest the watch started for it is the phone's too, as for a set the screen ticks.
           if (uiRef && (ev.restEnd === 0 || num(ev.restEnd))) {
             const t = uiRef.getState().timer
-            applyRestStep(uiRef, watchTickRest({ before: t, timer: t, at: num(ev.at), restEnd: num(ev.restEnd), restAt: restAtFor(A.id), now }), { wid: A.id, at: num(ev.at) || now })
+            applyRestStep(uiRef, watchTickRest({ before: t, timer: t, at: num(ev.at), restEnd: num(ev.restEnd), restAt: restAtFor(A!.id), now }), { wid: A!.id, at: num(ev.at) || now })
           }
         }
       } else if (ev.type === 'rest' && ours) {
@@ -860,14 +870,14 @@ function applyEach (events, getState, now = Date.now()) {
         // actions (a Skip counts the next hold in, as the phone's own Skip does). Needs no screen.
         if (!uiRef) break
         const at = num(ev.at) || now
-        if (at > restAtFor(A.id) && !A.editingWorkoutId) {
+        if (at > restAtFor(A!.id) && !A!.editingWorkoutId) {
           const end = num(ev.endsAt)
-          applyRestStep(uiRef, end == null ? { skip: Math.min(at, now) } : end > now + 500 ? { align: end } : { end: true }, { wid: A.id, at })
+          applyRestStep(uiRef, end == null ? { skip: Math.min(at, now) } : end > now + 500 ? { align: end } : { end: true }, { wid: A!.id, at })
         }
       } else if ((ev.type === 'addSet' || ev.type === 'removeSet') && ours) {
         // The watch's set menu (#1139, #1185), by the set's id (#1162).
         if (!appHandlers?.edit) break
-        if (!A.editingWorkoutId) appHandlers.edit(s => (ev.type === 'addSet' ? addWatchSet(s, ev) : removeWatchSet(s, ev)))
+        if (!A!.editingWorkoutId) appHandlers.edit(s => (ev.type === 'addSet' ? addWatchSet(s, ev) : removeWatchSet(s, ev)))
       } else if (ev.type === 'workoutNote' && ours) {
         // The Overview's "Add note": the running workout's own note (A.note), the phone's text wins a clash.
         if (!appHandlers?.edit) break
@@ -897,11 +907,11 @@ function applyEach (events, getState, now = Date.now()) {
       } else if (ev.type === 'watchStatus') {
         // What the watch says about itself, for Settings → Apple Watch. Never queued behind anything.
         // An older one that arrives late (a transfer overtaken by a message) does not undo a newer one.
-        if (!(num(ev.at) && num(readWatchStatus()?.at) > num(ev.at))) writeWatchStatus(ev)
+        if (!(num(ev.at) && (num(readWatchStatus()?.at) ?? 0) > num(ev.at)!)) writeWatchStatus(ev)
       } else if (ev.type === 'setHr') {
         // The rest's heart rate comes once the rest is over, maybe after the workout was saved:
         // a field on that set, wherever the set is now. Nothing for a reading that does not hold up.
-        const fields = {}
+        const fields: TickFields = {}
         const hr = sanitizeHr(ev.hr), restHr = sanitizeHr(ev.restHr)
         if (hr) fields.hr = hr
         if (restHr) fields.restHr = restHr
@@ -921,11 +931,11 @@ function applyEach (events, getState, now = Date.now()) {
         // A workout the watch ended as forgotten ends where the watch says (its last set plus the
         // rest), marked so the summary and History offer Reopen (lib/forgotten-workout.js).
         if (ev.type === 'finish') {
-          const kcal = num(ev.kcal) > 0 ? { kcal: num(ev.kcal) } : {}
-          if (ev.idle === true && num(ev.at)) handlers.finish({ end: num(ev.at), auto: ev.left === true ? 'left' : 'idle', ...kcal })
+          const kcal = (num(ev.kcal) ?? 0) > 0 ? { kcal: num(ev.kcal)! } : {}
+          if (ev.idle === true && num(ev.at)) handlers.finish({ end: num(ev.at)!, auto: ev.left === true ? 'left' : 'idle', ...kcal })
           // Finish tapped at the wrist: the workout ended then, not when the phone hears of it (a
           // workout done with the phone in the locker, merged an hour later).
-          else if (num(ev.at) && num(ev.at) < now) handlers.finish({ end: num(ev.at), ...kcal })
+          else if (num(ev.at) && num(ev.at)! < now) handlers.finish({ end: num(ev.at)!, ...kcal })
           else handlers.finish(kcal)
         } else handlers.discard?.()
       }
@@ -945,9 +955,9 @@ function applyEach (events, getState, now = Date.now()) {
 }
 
 // The answers of a watch's dailyForm event, each 1 to 5 (anything else is left out), or null for none.
-export function formFromWatch (ev) {
-  const out = {}
-  for (const k of FORM_KEYS) { const v = ev?.[k]; if (Number.isInteger(v) && v >= 1 && v <= 5) out[k] = v }
+export function formFromWatch (ev: Record<string, unknown> | null | undefined): Record<string, number> | null {
+  const out: Record<string, number> = {}
+  for (const k of FORM_KEYS as string[]) { const v = ev?.[k]; if (typeof v === 'number' && Number.isInteger(v) && v >= 1 && v <= 5) out[k] = v }
   return Object.keys(out).length ? out : null
 }
 
@@ -960,15 +970,15 @@ export function formFromWatch (ev) {
  * not start just now), one that is paused or over, a tick heard within two seconds, or a tick
  * from a clock ahead of this one. More than is left: the rest is over already.
  */
-export function restLagSec (timer, at, now = Date.now()) {
+export function restLagSec (timer: RestTimer | null | undefined, at: unknown, now: number = Date.now()): number {
   if (!timer || timer.ready || timer.paused || !num(at) || !num(timer.endsAt) || !num(timer.total)) return 0
-  if (Math.abs(now - (timer.endsAt - timer.total * 1000)) > 1500) return 0
-  const lag = now - at
+  if (Math.abs(now - (timer.endsAt! - timer.total! * 1000)) > 1500) return 0
+  const lag = now - (at as number)
   return lag >= 2000 ? Math.round(lag / 1000) : 0
 }
 
 /** The app's own actions, for what needs no screen (starting a session, a set's heart rate). */
-export function bindWatchAppActions (h) {
+export function bindWatchAppActions (h: WatchAppActions): () => void {
   appHandlers = h
   drainWatchEvents()
   return () => { if (appHandlers === h) appHandlers = null }
@@ -976,23 +986,23 @@ export function bindWatchAppActions (h) {
 
 /* ---------- the native plugin ---------- */
 
-let pluginP = null
+let pluginP: Promise<{ WatchBridge: WatchBridgeLink } | null> | null = null
 // Inside an object: a Capacitor plugin proxy answers `then`, so a promise must never resolve with
 // the bare proxy (lib/rest-alert.js, the Coach hang #42).
 // The iPhone's (Apple Watch) or the Android phone's (Wear OS); the web has none.
-export const WATCH_PLATFORMS = ['ios', 'android']
+export const WATCH_PLATFORMS: (string | null)[] = ['ios', 'android']
 const watchPlugin = () => pluginP || (pluginP = (async () => {
   if (!MOBILE || !WATCH_PLATFORMS.includes(await nativePlatform())) return null
   const { registerPlugin } = await import('@capacitor/core')
-  return { WatchBridge: registerPlugin('WatchBridge') }
+  return { WatchBridge: registerPlugin<WatchBridgeLink>('WatchBridge') }
 })().catch(() => null))
 
-let getStateRef = null
+let getStateRef: (() => Partial<ReturnType<WatchStore['getState']>> | null | undefined) | null = null
 // The rest timer's store (store/useUI.js), for a watch's `rest` event, which needs no screen.
-let uiRef = null
-let draining = null
+let uiRef: RestUI | null = null
+let draining: Promise<string[]> | null = null
 let drainAgain = false
-let rerunTm = null
+let rerunTm: ReturnType<typeof setTimeout> | null = null
 // The store has its copy back (boot's finishBoot: the file mirror, the server's pull). Before that,
 // S can be the empty copy a WebView whose storage was evicted starts with: a tick would find no
 // workout, count as meaningless and be acknowledged away, and a "start" would begin a new session
@@ -1003,7 +1013,7 @@ const storeReady = () => getStateRef?.()?.ready !== false
  * Takes what the watch sent from the native queue, applies it, and acknowledges what is done, but
  * only once the change is on disk (the store's saveNow): the queue is the event's last copy.
  */
-export function drainWatchEvents () {
+export function drainWatchEvents (): Promise<string[]> {
   // Asked while a drain runs (a set from the watch landed meanwhile): one more drain right after,
   // or that set would wait for the next event to be seen (REDDIT-146, "not always syncing").
   if (draining) { drainAgain = true; return draining }
@@ -1012,7 +1022,7 @@ export function drainWatchEvents () {
     try {
       const native = await watchPlugin()
       if (!getStateRef || !storeReady()) return []
-      const all = []
+      const all: string[] = []
       // The native link first, then the others (the Zepp watches' relay), each on its own: one
       // that cannot be reached keeps nobody else's events waiting.
       for (const p of [native, ...extraLinks]) {
@@ -1034,15 +1044,15 @@ export function drainWatchEvents () {
     } catch { return [] } finally {
       draining = null
       if (drainAgain) { drainAgain = false; rerunSoon = false; Promise.resolve().then(() => drainWatchEvents()) }
-      else if (rerunSoon) { rerunSoon = false; clearTimeout(rerunTm); rerunTm = setTimeout(() => { drainWatchEvents() }, RERUN_MS) }
+      else if (rerunSoon) { rerunSoon = false; clearTimeout(rerunTm ?? undefined); rerunTm = setTimeout(() => { drainWatchEvents() }, RERUN_MS) }
     }
   })()
   return draining
 }
-const ackListeners = new Set()
+const ackListeners = new Set<(ids: string[]) => void>()
 
 /** The workout screen hands over its own actions while it is mounted. Returns the unbind. */
-export function bindWatchActions (h) {
+export function bindWatchActions (h: WatchScreenActions): () => void {
   handlers = h
   drainWatchEvents()
   return () => { if (handlers === h) handlers = null }
@@ -1053,7 +1063,7 @@ export function bindWatchActions (h) {
  * and only what differs from the last one sent), drains the queue when the app comes back.
  */
 // Workouts the watch started, so the phone doesn't open the watch app for them again.
-const startedOnWatch = new Set()
+const startedOnWatch = new Set<string>()
 /** How long after its start a workout that turns up still opens the watch app (not one restored on launch). */
 export const OPEN_ON_WATCH_WINDOW_MS = 2 * 60 * 1000
 
@@ -1062,7 +1072,7 @@ export const OPEN_ON_WATCH_WINDOW_MS = 2 * 60 * 1000
  * "Open on the watch"): a new live session started here a moment ago, not one the watch started,
  * not a backfilled past one, and not one that came back with the app's saved state.
  */
-export function shouldOpenOnWatch (prev, next, { prefs = readWatchPrefs(), now = Date.now(), fromWatch = startedOnWatch } = {}) {
+export function shouldOpenOnWatch (prev: { id?: string | null } | null | undefined, next: { id?: string | null; backfill?: unknown; start?: unknown } | null | undefined, { prefs = readWatchPrefs(), now = Date.now(), fromWatch = startedOnWatch }: { prefs?: { enabled?: boolean; autoShow?: boolean }; now?: number; fromWatch?: Set<string> } = {}): boolean {
   if (!next || !next.id || (prev && prev.id === next.id)) return false
   if (!prefs.enabled || !prefs.autoShow || next.backfill || fromWatch.has(next.id)) return false
   const start = Number(next.start)
@@ -1072,7 +1082,7 @@ export function shouldOpenOnWatch (prev, next, { prefs = readWatchPrefs(), now =
 // The application context has a size limit (about 65 KB); a snapshot over it is refused, and then
 // the watch would never hear of the workout. Kept well under it, with room for the settings.
 export const SNAPSHOT_MAX_BYTES = 48 * 1024
-const bytesOf = v => new TextEncoder().encode(typeof v === 'string' ? v : JSON.stringify(v)).length
+const bytesOf = (v: unknown): number => new TextEncoder().encode(typeof v === 'string' ? v : JSON.stringify(v)).length
 
 /**
  * The snapshot made small enough to send, dropping first what matters least: the "last time" lines
@@ -1080,10 +1090,10 @@ const bytesOf = v => new TextEncoder().encode(typeof v === 'string' ? v : JSON.s
  * time" lines and records, then the "last time" of the running workout, then what is ready
  * altogether. The running workout's sets are never cut: without them the watch has nothing to do.
  */
-export function fitSnapshot (snap, max = SNAPSHOT_MAX_BYTES, size = bytesOf) {
+export function fitSnapshot<T extends WatchSnapshot> (snap: T, max: number = SNAPSHOT_MAX_BYTES, size: (v: unknown) => number = bytesOf): T {
   if (size(snap) <= max) return snap
-  const out = JSON.parse(JSON.stringify(snap))
-  const strip = (entries, ...keys) => { for (const e of entries || []) for (const k of keys) delete e[k] }
+  const out: T = JSON.parse(JSON.stringify(snap))
+  const strip = (entries: WatchEntry[] | null | undefined, ...keys: (keyof WatchEntry)[]) => { for (const e of entries || []) for (const k of keys) delete e[k] }
   const steps = [
     // the muscles first: the Muscles page is extra, it never costs the workout what it had before.
     // The other routines' go first, then today's, the running workout's last, so a lifter with many
@@ -1106,7 +1116,7 @@ export function fitSnapshot (snap, max = SNAPSHOT_MAX_BYTES, size = bytesOf) {
   return out
 }
 
-const escapeAscii = json => json.replace(/[\u0080-\uffff]/g, c => '\\u' + c.charCodeAt(0).toString(16).padStart(4, '0'))
+const escapeAscii = (json: string): string => json.replace(/[\u0080-\uffff]/g, c => '\\u' + c.charCodeAt(0).toString(16).padStart(4, '0'))
 /**
  * The snapshot's JSON as the iPhone sends it. WatchConnectivity keeps a string with any character
  * beyond ASCII as UTF-16, two bytes a character: the one "×" of a history line doubled the whole
@@ -1114,12 +1124,12 @@ const escapeAscii = json => json.replace(/[\u0080-\uffff]/g, c => '\\u' + c.char
  * watch's JSON reader gets the same text back. Left as it is when escaping costs more than UTF-16
  * (a profile mostly in Cyrillic or Chinese, six bytes a character escaped).
  */
-export function asciiJson (json) {
+export function asciiJson (json: string): string {
   const esc = escapeAscii(json)
   return esc.length < 2 * json.length ? esc : json
 }
 // What asciiJson's string costs on the iPhone's wire, for fitSnapshot to measure instead of UTF-8.
-export const iosBytes = v => { const json = JSON.stringify(v); return Math.min(escapeAscii(json).length, 2 * json.length) }
+export const iosBytes = (v: unknown): number => { const json = JSON.stringify(v); return Math.min(escapeAscii(json).length, 2 * json.length) }
 
 // How many deleted workouts the watch is told about at most (the newest deletions).
 export const HEALTH_GONE_MAX = 60
@@ -1130,8 +1140,8 @@ export const HEALTH_GONE_MAX = 60
  * may not delete it, nor the heart rate and calories saved with it (lib/health-connect.js goneIds
  * names the same ids for the phone's own copies).
  */
-export function healthGoneFor (S, max = HEALTH_GONE_MAX) {
-  const del = S?.deleted && typeof S.deleted === 'object' && S.deleted.workouts && typeof S.deleted.workouts === 'object' ? S.deleted.workouts : {}
+export function healthGoneFor (S: WatchProfile | null | undefined, max: number = HEALTH_GONE_MAX): string[] {
+  const del: Record<string, unknown> = S?.deleted && typeof S.deleted === 'object' && S.deleted.workouts && typeof S.deleted.workouts === 'object' ? S.deleted.workouts : {}
   return Object.entries(del)
     .filter(([, at]) => Number(at) > 0)
     .sort((a, b) => Number(b[1]) - Number(a[1]))
@@ -1147,12 +1157,12 @@ const DISCARDED_KEY = 'gym_watch_discarded'
 const DISCARDED_MAX = 5
 // Long enough for a watch out of range (or asleep in a bag) to hear it.
 export const DISCARDED_FOR_MS = 12 * 3600e3
-const readDiscarded = () => {
-  try { const v = JSON.parse(localStorage.getItem(DISCARDED_KEY)); return Array.isArray(v) ? v.filter(x => x && typeof x.id === 'string' && Number(x.at) > 0) : [] } catch { return [] }
+const readDiscarded = (): { id: string; at: number }[] => {
+  try { const v: unknown = JSON.parse(localStorage.getItem(DISCARDED_KEY) as string); return Array.isArray(v) ? v.filter(x => x && typeof x.id === 'string' && Number(x.at) > 0) : [] } catch { return [] }
 }
 
 /** The running workout `wid` is being discarded: call before it leaves S.active. */
-export function markDiscarded (wid, now = Date.now()) {
+export function markDiscarded (wid: unknown, now: number = Date.now()): void {
   if (!wid || typeof wid !== 'string') return
   const list = [...readDiscarded().filter(x => x.id !== wid), { id: wid, at: now }].slice(-DISCARDED_MAX)
   try { localStorage.setItem(DISCARDED_KEY, JSON.stringify(list)) } catch { /* the watch then saves it, as before */ }
@@ -1162,8 +1172,8 @@ export function markDiscarded (wid, now = Date.now()) {
  * The ids of the workouts discarded here lately, oldest first. With `S`: never one that runs or is
  * in the history after all (a workout set aside for the tour and back, then finished).
  */
-export function discardedFor (now = Date.now(), S = null) {
-  const kept = id => !S || (S.active?.id !== id && !(Array.isArray(S.workouts) && S.workouts.some(w => w && w.id === id)))
+export function discardedFor (now: number = Date.now(), S: WatchProfile | null = null): string[] {
+  const kept = (id: string) => !S || (S.active?.id !== id && !(Array.isArray(S.workouts) && S.workouts.some(w => w && w.id === id)))
   return readDiscarded().filter(x => now - Number(x.at) < DISCARDED_FOR_MS && kept(x.id)).map(x => x.id)
 }
 
@@ -1174,7 +1184,7 @@ export function discardedFor (now = Date.now(), S = null) {
  * synced in), so the watch never takes it for finished. Not for the tour's practice workout
  * (the real one is only set aside), a saved workout's editor, or one logged into the past.
  */
-export function leftUnsaved (prev, next, { tour = false } = {}) {
+export function leftUnsaved (prev: WatchProfile | null | undefined, next: WatchProfile | null | undefined, { tour = false }: { tour?: boolean } = {}): string | null {
   const A = prev?.active
   if (tour || !A || !A.id || A.editingWorkoutId || A.backfill) return null
   if (next?.active?.id === A.id) return null
@@ -1188,7 +1198,7 @@ export function leftUnsaved (prev, next, { tour = false } = {}) {
  * weigh-in (Settings → During a workout) with the last body weight to start the crown from, and
  * whether it asks the daily check-in first (#1535).
  */
-export function watchExtras (S, show = {}) {
+export function watchExtras (S: WatchProfile | null | undefined, show: { zones?: unknown; [key: string]: unknown } | null | undefined = {}): WatchSnapshotSettings {
   let lang = 'en'
   try { lang = baseLang(getLang()) || 'en' } catch { lang = 'en' }
   const bw = Array.isArray(S?.bodyweight) && S.bodyweight.length ? S.bodyweight[S.bodyweight.length - 1] : null
@@ -1197,28 +1207,28 @@ export function watchExtras (S, show = {}) {
     weighIn: S?.weighIn !== false,
     // the Overview's "Add note" button: an older phone never says so, and the watch shows no button then
     workoutNote: true,
-    ...(bw && num(bw.w) ? { lastBw: num(bw.w) } : {}),
+    ...(bw && num(bw.w) ? { lastBw: num(bw.w)! } : {}),
     // the effort scale the profile logs ('rpe' or 'rir'): the watch's set page offers it then
-    ...(EFFORT[effortOf(S)] ? { effort: effortOf(S) } : {}),
+    ...(EFFORT[effortOf(S) as 'rir' | 'rpe'] ? { effort: effortOf(S) } : {}),
     // Settings → Workout → Daily check-in → "Ask on the watch too" (#1535): a workout started at the
     // wrist asks first, unless `checkinDay` (the newest day answered, the phone's date) is today.
-    ...(watchCheckinOn(S) ? { checkin: true, ...(lastFormDay(S) ? { checkinDay: lastFormDay(S) } : {}) } : {}),
+    ...(watchCheckinOn(S) ? { checkin: true as const, ...(lastFormDay(S) ? { checkinDay: lastFormDay(S) } : {}) } : {}),
     // Settings → Workout → "Timed holds start by themselves": the watch's holds count in after a rest too.
-    ...(S?.autoHolds === true ? { autoHolds: true } : {}),
+    ...(S?.autoHolds === true ? { autoHolds: true as const } : {}),
     // The age for the watch's heart-rate zones (10 to 100 like live-tiles hrZone), only with zones on.
-    ...(show?.zones !== false && ageOk(S?.birthYear) ? { birthYear: Math.round(Number(S.birthYear)) } : {}),
+    ...(show?.zones !== false && ageOk(S?.birthYear) ? { birthYear: Math.round(Number(S!.birthYear)) } : {}),
     // The accent the app wears, as the dark theme draws it, and the ink on it: the watch wears it too.
     ...watchAccent(S),
   }
 }
 
-function ageOk (y) {
+function ageOk (y: unknown): boolean {
   const age = new Date().getFullYear() - Math.round(Number(y))
   return age >= 10 && age <= 100
 }
 
 /** The app's accent for the watch's black screen: a preset as is, the user's own colour made readable on black. */
-export function watchAccent (S) {
+export function watchAccent (S: WatchProfile | null | undefined): { accent?: string; onAccent?: string } {
   try {
     const v = accentValue(S)
     const own = customAccentVars(v, 'dark')
@@ -1231,14 +1241,14 @@ export function watchAccent (S) {
  * The week streak for the watch's Tile and complication (Wear OS; the Apple Watch ignores it):
  * weeks in a row, and whether this week has a workout yet (lib/streak.js).
  */
-export function streakFor (S, today = todayISO()) {
+export function streakFor (S: WatchProfile | null | undefined, today: ISODate = todayISO()): WatchStreak {
   try {
     const st = streakInfo(S, today)
     return { weeks: st.current, thisWeekDone: !!st.thisWeekDone }
   } catch { return { weeks: 0, thisWeekDone: false } }
 }
 
-export async function startWatchSync ({ useStore, useUI }) {
+export async function startWatchSync ({ useStore, useUI }: { useStore: WatchStore; useUI: RestUI }): Promise<() => void> {
   const p = await watchPlugin()
   if (!p) return () => {}
   // Only the iPhone's WatchConnectivity stores text as UTF-16; Android sends UTF-8 as it is.
@@ -1247,14 +1257,14 @@ export async function startWatchSync ({ useStore, useUI }) {
 
 // Links besides the phone's own WatchBridge, with the same calls (lib/watch-relay.js). Their
 // events are drained with the native queue's.
-const extraLinks = new Set()
+const extraLinks = new Set<{ WatchBridge: WatchBridgeLink }>()
 
 /**
  * Runs the sync below over another link than the native one: `plugin` answers WatchBridge's calls
  * (status, sendSnapshot, drain, ack, addListener). `health: false` for a watch that has no Apple
  * Health, `clips: false` for one that gets no animations. Returns the stop.
  */
-export async function startLinkSync (plugin, { useStore, useUI }, opts = {}) {
+export async function startLinkSync (plugin: WatchBridgeLink, { useStore, useUI }: { useStore: WatchStore; useUI: RestUI }, opts: LinkOpts = {}): Promise<() => void> {
   const p = { WatchBridge: plugin }
   extraLinks.add(p)
   let stop = () => {}
@@ -1262,19 +1272,20 @@ export async function startLinkSync (plugin, { useStore, useUI }, opts = {}) {
   return () => { extraLinks.delete(p); stop() }
 }
 
-async function runLink (p, { useStore, useUI }, { health = true, clips: withClips = true, garmin: withGarmin = false, ascii = false } = {}) {
+interface LinkOpts { health?: boolean; clips?: boolean; garmin?: boolean; ascii?: boolean }
+async function runLink (p: { WatchBridge: WatchBridgeLink }, { useStore, useUI }: { useStore: WatchStore; useUI: RestUI }, { health = true, clips: withClips = true, garmin: withGarmin = false, ascii = false }: LinkOpts = {}): Promise<() => void> {
   getStateRef = () => useStore.getState()
   uiRef = useUI
   // `sentAt`: when the last snapshot went, for the next change to go at once (sendSoon).
-  let lastSent = null, lastClips = null, tm = null, sentAt = 0
+  let lastSent: string | null = null, lastClips: string | null = null, tm: ReturnType<typeof setTimeout> | null = null, sentAt = 0
   // The routines file: made once per ready list, sent once per change (lastRoutines).
   // `routinesAt`: when it went; `retriedAt`: the watch's report that last had it sent again.
-  let fileOf = null, file = null, lastRoutines = null, routinesAt = 0, retriedAt = null
+  let fileOf: WatchReady | null | undefined = null, file: { hash: string; json: string } | null = null, lastRoutines: string | null = null, routinesAt = 0, retriedAt: unknown = null
   // The ready sessions only change with the plan, the log or the day: built again only then.
-  let readyKey = null, ready = null
-  const readyFor = S => {
+  let readyKey: unknown[] | null = null, ready: WatchReady | null = null
+  const readyFor = (S: WatchProfile): WatchReady | null => {
     const key = [S.routines, S.week, S.dayPlan, S.workouts, S.exWeights, S.unit, todayISO()]
-    if (!readyKey || key.some((v, i) => v !== readyKey[i])) {
+    if (!readyKey || key.some((v, i) => v !== readyKey![i])) {
       readyKey = key
       try { ready = buildReady(S) } catch { ready = null }
     }
@@ -1289,8 +1300,8 @@ async function runLink (p, { useStore, useUI }, { health = true, clips: withClip
   // logged with the phone away comes back as dozens of events within a second or two. The ids
   // applied since the last snapshot wait here and are named oldest first, a list per snapshot,
   // or the first ones would only be named after the watch sent them a second time a minute later.
-  let unnamed = []
-  const onAcked = (ids = []) => {
+  let unnamed: string[] = []
+  const onAcked = (ids: string[] = []) => {
     if (garmin && Array.isArray(ids)) unnamed = [...unnamed.filter(id => !ids.includes(id)), ...ids].slice(-ACKED_MAX)
     // Sent again even when nothing differs: an event that came a second time means the watch never
     // got the snapshot that named it (the link dropped it), and the same one again is what it needs.
@@ -1299,7 +1310,7 @@ async function runLink (p, { useStore, useUI }, { health = true, clips: withClip
   }
   const checkLink = async () => {
     const was = linked
-    try { const st = await p.WatchBridge.status(); linked = !!(st && st.paired && st.installed); garmin = withGarmin && linked && !!st.garmin } catch { linked = false; garmin = false }
+    try { const st = await p.WatchBridge.status(); linked = !!(st && st.paired && st.installed); garmin = withGarmin && linked && !!st!.garmin } catch { linked = false; garmin = false }
     if (withGarmin) writeGarminLink(garmin)
     // A watch that is new here (the app just installed on it, or reinstalled): it has nothing yet,
     // so the snapshot goes again even when it is the same as the last one sent.
@@ -1312,7 +1323,7 @@ async function runLink (p, { useStore, useUI }, { health = true, clips: withClip
   if (health) try {
     const hs = await import('./health-sync.js')
     healthOn = !!(await hs.loadHealth())?.on
-    offHealth = hs.onHealthChange(h => { if (!!h?.on !== healthOn) { healthOn = !!h?.on; schedule() } })
+    offHealth = hs.onHealthChange((h: { on?: boolean } | null | undefined) => { if (!!h?.on !== healthOn) { healthOn = !!h?.on; schedule() } })
   } catch { /* no Apple Health here: the watch measures nothing */ }
   const send = async () => {
     tm = null
@@ -1324,7 +1335,7 @@ async function runLink (p, { useStore, useUI }, { health = true, clips: withClip
       // Settings → Modules: the Watch module off pauses the watch the same way as its own switch.
       const prefs = isOn(S, 'watch') ? readWatchPrefs() : { ...readWatchPrefs(), enabled: false }
       // Settings → Apple Watch: off, the watch is told there is nothing (no workout, nothing ready).
-      const snap = prefs.enabled
+      const snap: WatchSnapshot = prefs.enabled
         ? buildSnapshot(S, { timer: watchRestTimer(useUI.getState().timer), ready: readyFor(S), activeAt: phoneActiveAt(S.active), restAt: restAtFor(S.active?.id) })
         : { v: SNAPSHOT_VERSION, unit: S.unit === 'lb' ? 'lb' : 'kg', active: null, ready: null }
       // The phone's clock as it made this: each watch works out how far off its own clock is.
@@ -1333,7 +1344,8 @@ async function runLink (p, { useStore, useUI }, { health = true, clips: withClip
       if (snap.ready !== fileOf) { fileOf = snap.ready; file = routinesFile(snap.ready) }
       if (file) snap.routinesHash = file.hash
       // What Settings → Apple Watch compares with the watch's report: today's routines and the others.
-      const count = file ? (snap.ready.today?.routineIds?.length || 0) + snap.ready.others.length : 0
+      // a file is made only from a ready list with routines in it
+      const count = file ? (snap.ready!.today?.routineIds?.length || 0) + snap.ready!.others.length : 0
       noteRoutinesSent(file ? { hash: file.hash, count } : null)
       // Apple Health on the watch pauses with the Health module, as the phone's own sync does.
       const hOn = healthOn && isOn(S, 'health')
@@ -1380,7 +1392,7 @@ async function runLink (p, { useStore, useUI }, { health = true, clips: withClip
       // watch that cannot keep it is not sent it with every set.
       const ws = readWatchStatus()
       if (lastRoutines && typeof ws?.routinesHash === 'string' && ws.routinesHash !== lastRoutines &&
-        ws.at > routinesAt + ROUTINES_GRACE_MS && ws.at !== retriedAt) { retriedAt = ws.at; lastRoutines = null }
+        (ws.at as number) > routinesAt + ROUTINES_GRACE_MS && ws.at !== retriedAt) { retriedAt = ws.at; lastRoutines = null }
       // Held here: a send that overlaps this one may replace `file` while this upload is on its way.
       const f = file
       if (f && f.hash !== lastRoutines) {
@@ -1389,10 +1401,10 @@ async function runLink (p, { useStore, useUI }, { health = true, clips: withClip
       }
       // The workout's animations, once per workout and exercise (the native side remembers).
       // Not with the watch's Animation switch off: nothing on the watch would draw them (Wear OS hides them too).
-      const clips = prefs.enabled && withClips && prefs.show.clip !== false ? clipsFor(S) : []
+      const clips = prefs.enabled && withClips && (prefs.show as Record<string, unknown>).clip !== false ? clipsFor(S) : []
       const key = S.active ? S.active.id + '|' + clips.map(c => c.exId).join(',') : ''
       if (clips.length && key !== lastClips) {
-        await p.WatchBridge.sendClips({ wid: S.active.id, clips })
+        await p.WatchBridge.sendClips({ wid: S.active!.id, clips })
         lastClips = key
       } else if (!S.active && lastClips) {
         // The workout is over: animations still on their way to the watch are not wanted any more.
@@ -1443,7 +1455,7 @@ async function runLink (p, { useStore, useUI }, { health = true, clips: withClip
     // The running workout ended or changed here: a start from the watch that waited for it applies now.
     if (prev.S?.active?.id && s.S?.active?.id !== prev.S.active.id) drainWatchEvents()
     // A workout started on the phone: the watch app opens with it (HealthKit's startWatchApp).
-    if (linked && shouldOpenOnWatch(prev.S?.active, s.S?.active)) Promise.resolve().then(() => p.WatchBridge.openOnWatch({ type: plannedType(s.S.active.entries) || undefined })).catch(() => {})
+    if (linked && shouldOpenOnWatch(prev.S?.active, s.S?.active)) Promise.resolve().then(() => p.WatchBridge.openOnWatch({ type: plannedType(s.S.active!.entries) || undefined })).catch(() => {})
     // Every row of the running workout gets its id before the watch hears of it (#1162), in a
     // change of its own that nobody counts as an edit. Not the tour's practice workout.
     const st = useStore.getState()
@@ -1453,7 +1465,7 @@ async function runLink (p, { useStore, useUI }, { health = true, clips: withClip
     }
   })
   // The rest as the watch needs it changes when it starts, stops or is paused, not every second.
-  const restOf = t => (t ? `${t.endsAt}|${!!t.paused}|${!!t.ready}` : '')
+  const restOf = (t: RestTimer | null) => (t ? `${t.endsAt}|${!!t.paused}|${!!t.ready}` : '')
   const offUI = useUI.subscribe((s, prev) => {
     if (s.timer === prev.timer || restOf(s.timer) === restOf(prev.timer)) return
     // A change of the rest made here gets its time (a watch's event stamps its own: applyRestStep).
@@ -1498,12 +1510,12 @@ async function runLink (p, { useStore, useUI }, { health = true, clips: withClip
   }
   schedule()
   drainWatchEvents()
-  return () => { ackListeners.delete(onAcked); circuitListeners.delete(schedule); offStore(); offUI(); offPrefs(); offForgotten(); offHealth(); offLang(); sub?.remove?.(); subLink?.remove?.(); document.removeEventListener('visibilitychange', onVisible); clearTimeout(tm) }
+  return () => { ackListeners.delete(onAcked); circuitListeners.delete(schedule); offStore(); offUI(); offPrefs(); offForgotten(); offHealth(); offLang(); sub?.remove?.(); subLink?.remove?.(); document.removeEventListener('visibilitychange', onVisible); clearTimeout(tm ?? undefined) }
 }
 
 // Test seams.
-export function _setWatchPluginForTest (plugin, getState) { pluginP = Promise.resolve(plugin ? { WatchBridge: plugin } : null); getStateRef = getState || null }
-export function _resetWatchSync () { restClock = null; uiRef = null; extraLinks.clear(); ackListeners.clear(); startedOnWatch.clear(); claimedByWatch.clear(); handlers = null; appHandlers = null; pluginP = null; getStateRef = null; draining = null; drainAgain = false; rerunSoon = false; clearTimeout(rerunTm); rerunTm = null; failedTries.clear(); editedHere = { wid: null, at: 0 }; openedHere = { wid: null, at: 0 }; applyingWatch = false }
+export function _setWatchPluginForTest (plugin: WatchBridgeLink | null | undefined, getState?: (() => Partial<ReturnType<WatchStore['getState']>> | null | undefined) | null): void { pluginP = Promise.resolve(plugin ? { WatchBridge: plugin } : null); getStateRef = getState || null }
+export function _resetWatchSync (): void { restClock = null; uiRef = null; extraLinks.clear(); ackListeners.clear(); startedOnWatch.clear(); claimedByWatch.clear(); handlers = null; appHandlers = null; pluginP = null; getStateRef = null; draining = null; drainAgain = false; rerunSoon = false; clearTimeout(rerunTm ?? undefined); rerunTm = null; failedTries.clear(); editedHere = { wid: null, at: 0 }; openedHere = { wid: null, at: 0 }; applyingWatch = false }
 
 /**
  * Writes `fields` (heart rate) onto one set: in the running session when it is that workout, else in
@@ -1511,18 +1523,18 @@ export function _resetWatchSync () { restClock = null; uiRef = null; extraLinks.
  * (lib/sync-merge.js: of two copies of a workout the one edited last wins). Only these optional
  * fields are ever added; nothing is removed or renamed.
  */
-export function patchSetIn (s, { wid, exId, entryIdx, setIdx, side = null, sid = null }, fields, stamp, { ifNewer = null, recount = null } = {}) {
+export function patchSetIn (s: WatchProfile, { wid, exId, entryIdx, setIdx, side = null, sid = null }: SetWhere, fields: TickFields, stamp?: ((w: LiveWorkout) => void) | null, { ifNewer = null, recount = null }: { ifNewer?: number | null; recount?: ((w: LiveWorkout) => void) | null } = {}): boolean {
   // One side of a per-side set: that side takes the numbers and the tick, the row's own w/r/done
   // follow from both sides (lib/workout-model.js syncSideAggregate).
-  const write = (set, given) => {
+  const write = (set: LiveSetRow, given: TickFields) => {
     // A weight from the watch is in the exercise's own unit (#657), the one it was sent in.
-    const f = given.w != null ? { ...given, w: storedWeight(s, exId, given.w, side && isSideSet(set) ? set.sides[side]?.w : set.w) } : given
+    const f: TickFields = given.w != null ? { ...given, w: storedWeight(s, exId, given.w, side && isSideSet(set) ? set.sides![side]?.w : set.w) } : given
     // A warm-up whose numbers the watch changed is set by hand, as on the phone (#525).
-    const cur = side && isSideSet(set) ? set.sides[side] || {} : set
+    const cur: SideHalf = side && isSideSet(set) ? set.sides![side] || {} : set
     if (isWarmupRow(set) && ((f.w != null && f.w !== cur.w) || (f.r != null && f.r !== cur.r))) set.edited = true
     if (side && isSideSet(set)) {
       const { w, r, done, rpe, rir, ...rest } = f
-      const one = { ...set.sides[side] }
+      const one = { ...set.sides![side] }
       if (w != null) one.w = w
       if (r != null) one.r = r
       if (done) one.done = true
@@ -1535,12 +1547,12 @@ export function patchSetIn (s, { wid, exId, entryIdx, setIdx, side = null, sid =
       Object.assign(set, agg, rest)
     } else Object.assign(set, f)
   }
-  const find = w => {
+  const find = (w: LiveWorkout | null | undefined): LiveSetRow | null => {
     if (!w || !Array.isArray(w.entries)) return null
     // By the set's own id when the watch sent one (#1162): that row wherever it is, or none.
-    if (sidOk(sid)) { const hit = rowBySid(w, sid); return hit ? w.entries[hit[0]].sets[hit[1]] : null }
-    const i = w.entries[entryIdx] && w.entries[entryIdx].id === exId ? entryIdx : w.entries.findIndex(e => e && e.id === exId)
-    return i >= 0 ? w.entries[i].sets?.[setIdx] || null : null
+    if (sidOk(sid)) { const hit = rowBySid(w, sid); return hit ? w.entries[hit[0]]!.sets[hit[1]]! : null }
+    const i = w.entries[entryIdx!] && w.entries[entryIdx!]!.id === exId ? entryIdx! : w.entries.findIndex(e => e && e.id === exId)
+    return i >= 0 ? w.entries[i]!.sets?.[setIdx!] || null : null
   }
   if (s.active && s.active.id === wid) {
     const set = find(s.active)
@@ -1550,11 +1562,11 @@ export function patchSetIn (s, { wid, exId, entryIdx, setIdx, side = null, sid =
   const w = (s.workouts || []).find(x => x && x.id === wid)
   // A set the watch logged after the phone saved the workout, of an exercise the phone had left
   // without a set done (so not in what it saved), or past its last row: it gets its place there.
-  const set = find(w) || (w && Array.isArray(w.entries) && fields.done && exId != null && Number.isInteger(setIdx) && setIdx >= 0 && setIdx < 100 ? lateRow(w, exId, setIdx, sidOk(sid) ? sid : null) : null)
+  const set = find(w) || (w && Array.isArray(w.entries) && fields.done && exId != null && Number.isInteger(setIdx) && setIdx! >= 0 && setIdx! < 100 ? lateRow(w, exId, setIdx!, sidOk(sid) ? sid : null) : null)
   if (!set) return false
   // Two changes of the same set: the later one wins (a tick from the watch older than an edit
   // made on the phone since keeps the phone's numbers; its heart rate still lands).
-  let f = fields
+  let f: TickFields = fields
   if (ifNewer != null && set.done && setStamp(set) > ifNewer) {
     f = {}
     if (fields.hr) f.hr = fields.hr
@@ -1568,8 +1580,8 @@ export function patchSetIn (s, { wid, exId, entryIdx, setIdx, side = null, sid =
   // The same event again (the queue handed it over twice): nothing new, so the saved workout is
   // not stamped as edited now, which would let it win over a later edit made on another device.
   if (JSON.stringify(set) === before) return true
-  if (recount) recount(w)
-  if (stamp) stamp(w)
+  if (recount) recount(w!)
+  if (stamp) stamp(w!)
   return true
 }
 
@@ -1580,57 +1592,57 @@ export function patchSetIn (s, { wid, exId, entryIdx, setIdx, side = null, sid =
  * null for an exercise this phone does not know). With `fields`, the set is written into the row
  * in the same change. Returns whether the row is there now.
  */
-export function ensureWatchSet (s, where, build, fields = null, stamp = null, opts = {}) {
+export function ensureWatchSet (s: WatchProfile | null | undefined, where: SetWhere | null | undefined, build: ((exId: string) => unknown) | null | undefined, fields: TickFields | null = null, stamp: ((w: LiveWorkout) => void) | null = null, opts: { ifNewer?: number | null; recount?: ((w: LiveWorkout) => void) | null } = {}): boolean {
   const { exId, setIdx } = where || {}
   const A = s?.active
-  if (!A || !Array.isArray(A.entries) || A.editingWorkoutId || exId == null || !Number.isInteger(setIdx) || setIdx < 0 || setIdx >= 100) return false
+  if (!A || !Array.isArray(A.entries) || A.editingWorkoutId || exId == null || !Number.isInteger(setIdx) || setIdx! < 0 || setIdx! >= 100) return false
   // The exercise at the event's place when it is that one (the same exercise can be in twice).
-  let e = A.entries[where.entryIdx]?.id === exId ? A.entries[where.entryIdx] : A.entries.find(x => x && x.id === exId)
+  let e = A.entries[where!.entryIdx!]?.id === exId ? A.entries[where!.entryIdx!] : A.entries.find(x => x && x.id === exId)
   if (!e) {
-    let made = null
+    let made: unknown = null
     try { made = build ? build(exId) : null } catch { made = null }
     if (!made || typeof made !== 'object') return false
-    e = { ...made, id: exId, sets: Array.isArray(made.sets) ? made.sets : [] }
+    e = { ...made, id: exId, sets: Array.isArray((made as { sets?: unknown }).sets) ? (made as { sets: LiveSetRow[] }).sets : [] }
     A.entries.push(e)
   }
   if (!Array.isArray(e.sets)) e.sets = []
   // A set named by an id this workout has no row for (#1162): a row of its own at the end of the
   // exercise, with that id, never a place another set holds now.
-  if (sidOk(where.sid)) {
-    if (!rowBySid(A, where.sid)) {
+  if (sidOk(where!.sid)) {
+    if (!rowBySid(A, where!.sid)) {
       if (e.sets.length >= 100) return false
-      while (e.sets.length < setIdx) e.sets.push(rowLike(e.sets[e.sets.length - 1]))
-      e.sets.push({ ...rowLike(e.sets[e.sets.length - 1]), sid: where.sid })
+      while (e.sets.length < setIdx!) e.sets.push(rowLike(e.sets[e.sets.length - 1]))
+      e.sets.push({ ...rowLike(e.sets[e.sets.length - 1]), sid: where!.sid! })
     }
-  } else while (e.sets.length <= setIdx) e.sets.push(rowLike(e.sets[e.sets.length - 1]))
+  } else while (e.sets.length <= setIdx!) e.sets.push(rowLike(e.sets[e.sets.length - 1]))
   // The set itself, when given: written as a set from the watch is anywhere else (patchSetIn).
-  if (fields) patchSetIn(s, { ...where, wid: A.id }, fields, stamp, opts)
+  if (fields) patchSetIn(s!, { ...where, wid: A.id }, fields, stamp, opts)
   return true
 }
 
 // One more row after `l`, as the workout screen's "add set" makes one: the same plan, not done,
 // nothing of what was logged on `l` (its time, heart rate, effort, note).
-function rowLike (l) {
+function rowLike (l: LiveSetRow | null | undefined): LiveSetRow {
   if (!l) return { w: null, r: null, done: false }
   if (l.min != null) return { min: l.min, ...(l.speed != null ? { speed: l.speed } : {}), done: false }
   if (isSideSet(l)) {
-    const side = v => ({ w: v?.w ?? null, r: v?.r ?? null, done: false })
-    return { w: l.w ?? null, r: l.r ?? null, done: false, sides: { L: side(l.sides.L), R: side(l.sides.R) } }
+    const side = (v: SideHalf | null | undefined) => ({ w: v?.w ?? null, r: v?.r ?? null, done: false })
+    return { w: l.w ?? null, r: l.r ?? null, done: false, sides: { L: side(l.sides!.L), R: side(l.sides!.R) } }
   }
   return { w: l.w ?? null, r: l.r ?? null, ...(l.sec != null ? { sec: l.sec } : {}), done: false }
 }
 
 /** The row for set `setIdx` of `exId` in saved workout `w`, made with its entry when missing. */
-function lateRow (w, exId, setIdx, sid = null) {
+function lateRow (w: LiveWorkout, exId: string, setIdx: number, sid: string | null = null): LiveSetRow {
   let e = w.entries.find(x => x && x.id === exId)
   if (!e) { e = { id: exId, sets: [], topW: null, target: null }; w.entries.push(e) }
   if (!Array.isArray(e.sets)) e.sets = []
   // A set with an id that is not there gets its own place: its position when that is past the last
   // row, else a row at the end, never a place another set holds.
-  if (sid && e.sets.length > setIdx) { e.sets.push({ w: null, r: null, done: false, sid }); return e.sets[e.sets.length - 1] }
-  if (sid) { while (e.sets.length < setIdx) e.sets.push({ w: null, r: null, done: false }); e.sets.push({ w: null, r: null, done: false, sid }); return e.sets[setIdx] }
+  if (sid && e.sets.length > setIdx) { e.sets.push({ w: null, r: null, done: false, sid }); return e.sets[e.sets.length - 1]! }
+  if (sid) { while (e.sets.length < setIdx) e.sets.push({ w: null, r: null, done: false }); e.sets.push({ w: null, r: null, done: false, sid }); return e.sets[setIdx]! }
   while (e.sets.length <= setIdx) e.sets.push({ w: null, r: null, done: false })
-  return e.sets[setIdx]
+  return e.sets[setIdx]!
 }
 
 /** Whether a watch is paired and has the app, for Settings → Apple Watch. */
@@ -1639,11 +1651,11 @@ function lateRow (w, exId, setIdx, sid = null) {
  * (garminStatus, garminPick, garminStore; docs/GARMIN.md). No phone app, or a build without them:
  * null.
  */
-export async function garminCall (name, args = {}) {
+export async function garminCall (name: string, args: Record<string, unknown> = {}): Promise<unknown> {
   if (!['garminStatus', 'garminPick', 'garminStore'].includes(name)) return null
   const p = await watchPlugin()
   if (!p) return null
-  try { return (await p.WatchBridge[name](args)) || null } catch { return null }
+  try { return (await (p.WatchBridge[name] as (a: Record<string, unknown>) => Promise<unknown>)(args)) || null } catch { return null }
 }
 
 /**
@@ -1651,7 +1663,7 @@ export async function garminCall (name, args = {}) {
  * { supported, paired, installed, reachable, watches }. A phone app from before the plugin said it
  * that way answers with the plain fields, which are the same thing where there is no Garmin.
  */
-export async function wearStatus () {
+export async function wearStatus (): Promise<{ supported: boolean; paired: boolean; installed: boolean; reachable: boolean; watches: unknown[] }> {
   const none = { supported: false, paired: false, installed: false, reachable: false, watches: [] }
   const p = await watchPlugin()
   if (!p) return none
@@ -1663,7 +1675,7 @@ export async function wearStatus () {
   } catch { return none }
 }
 
-export async function watchStatus () {
+export async function watchStatus (): Promise<{ supported: boolean; paired: boolean; installed: boolean; activated?: boolean; reachable?: boolean; wear?: WatchLinkStatus['wear'] }> {
   const p = await watchPlugin()
   if (!p) return { supported: false, paired: false, installed: false }
   try {
@@ -1675,13 +1687,13 @@ export async function watchStatus () {
 }
 
 /** A round trip to the watch app: { ok, ms }. Only for the Devices sheet and the workout's link check. */
-export async function pingWatch () {
+export async function pingWatch (): Promise<{ ok: boolean; ms?: number }> {
   const p = await watchPlugin()
   try { return (await p?.WatchBridge.ping?.()) || { ok: false } } catch { return { ok: false } }
 }
 
 /** The Zepp relay's link, when one runs: { linked, reachable }, else null. */
-export async function relayStatus () {
+export async function relayStatus (): Promise<{ linked: boolean; reachable: boolean } | null> {
   for (const p of extraLinks) {
     try { const st = await p.WatchBridge.status(); if (st?.paired) return { linked: true, reachable: !!st.reachable } } catch { /* not now */ }
   }
@@ -1689,4 +1701,4 @@ export async function relayStatus () {
 }
 
 /** The store's state, for the Devices sheet's live signals. */
-export const watchState = () => getStateRef?.() ?? null
+export const watchState = (): Partial<ReturnType<WatchStore['getState']>> | null => getStateRef?.() ?? null

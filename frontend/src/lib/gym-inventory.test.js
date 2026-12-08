@@ -10,7 +10,7 @@ import { dumbbellsOf, ownsNoDumbbells, stackOf, ownedWeightsFor } from './dumbbe
 import { barTypeWeight } from './bar.js'
 import { mergeStates, stampChange } from './sync-merge.ts'
 import { buildCompletedWorkout } from './finish-workout.js'
-import { buildSnapshot } from './watch-sync.js'
+import { buildSnapshot } from './watch-sync.ts'
 import * as coachPayload from '../../../api/coach/core/payload.js'
 
 const BENCH = EXDB.find(e => e.eq === 'barbell' && /bench press/.test(e.n)).id

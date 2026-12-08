@@ -25,7 +25,7 @@ import { MOBILE } from '../lib/mobile.js'
 import { armRestAlert, disarmRestAlert } from '../lib/rest-alert.js'
 import { accentValue } from '../lib/accent.js'
 import { t } from '../lib/i18n.js'
-import { bindCircuitSource, circuitChanged } from '../lib/watch-sync.js'
+import { bindCircuitSource, circuitChanged } from '../lib/watch-sync.ts'
 
 const KEY = 'gym_circuit_v1'
 const TICK_MS = 200

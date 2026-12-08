@@ -23,8 +23,8 @@ const LIB = new URL('../../frontend/src/lib/', import.meta.url)
 const MODULES = [
   'i18n-core.js', 'format.ts', 'exercises.js', 'exercises-data.js',
   'history.js', 'muscles.js', 'onerm.ts', 'progression.ts', 'queue.js',
-  'import-csv.js', 'log-workout.js', 'finish-workout.js', 'dumbbells.js', 'backfill.js', 'workout-date.js', 'sync-merge.ts',
-  'routine-write.js', 'routines.js'
+  'import-csv.js', 'log-workout.ts', 'finish-workout.js', 'dumbbells.js', 'backfill.js', 'workout-date.js', 'sync-merge.ts',
+  'routine-write.ts', 'routines.js'
 ]
 
 let failed = 0

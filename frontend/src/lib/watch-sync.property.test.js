@@ -20,7 +20,7 @@
 // WATCH_SIM_RUNS=<n> runs n seeds, SEED_FROM=<k> starting at seed k (for thousands, in batches).
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { makeWorld, seeded } from './watch-sim.js'
-import { _resetWatchSync } from './watch-sync.js'
+import { _resetWatchSync } from './watch-sync.ts'
 
 const T0 = 1_800_000_000_000
 const RUNS = Number(process.env.WATCH_SIM_RUNS) || 120
