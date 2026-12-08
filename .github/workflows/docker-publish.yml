@@ -48,9 +48,10 @@ jobs:
     strategy:
       matrix:
         include:
+          # The Go port. Repo-root context: its coach target installs the Agent SDK from api/'s lockfile.
           - image: api
-            context: ./api
-            file: ./api/Dockerfile
+            context: .
+            file: ./api-go/Dockerfile
           - image: web
             context: .
             file: ./web/Dockerfile

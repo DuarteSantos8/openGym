@@ -2,6 +2,7 @@
    gym and a trainer, the trainer makes a code, a member reads it, says yes, the trainer confirms,
    the member changes and ends it, reads the log, exports it and deletes the account. Plus the
    switch being off, the budgets, code guessing, and ADMIN_DATA_VIEW off and on. */
+import { serverCmd } from './helpers.mjs';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import crypto from 'node:crypto';
@@ -34,7 +35,7 @@ async function start(t, env = {}) {
     unit: 'kg', _rev: 3, workouts: [{ id: 'w1', name: 'Push A', d: '2026-11-01', start: 1, end: 2, entries: [] }],
     bodyweight: [{ d: '2026-11-01', w: 68.4 }], routines: [{ id: 'r1', name: 'Push A', ex: [] }]
   }));
-  const child = spawn(process.execPath, ['server.js'], {
+  const child = spawn(...serverCmd(), {
     cwd: API, stdio: ['ignore', 'pipe', 'pipe'],
     env: { ...process.env, PORT: '0', DATA_DIR: dataDir, ORIGIN: 'http://localhost:8080', RP_ID: 'localhost', TRAINERS: 'on', ...env }
   });

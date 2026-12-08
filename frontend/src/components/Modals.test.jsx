@@ -77,9 +77,9 @@ async function popstate() {
 function mouse(target, type, clientY, clientX = 0) {
   const event = new dom.Event(type, { bubbles: true })
   Object.defineProperties(event, {
-    button: { value: 0 },
-    clientX: { value: clientX },
-    clientY: { value: clientY },
+    button: { enumerable: true, value: 0 },
+    clientX: { enumerable: true, value: clientX },
+    clientY: { enumerable: true, value: clientY },
   })
   target.dispatchEvent(event)
 }

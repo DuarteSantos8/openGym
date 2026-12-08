@@ -3,6 +3,7 @@
    is who can get at it (the account itself, and nobody else: not another user, not an admin, not
    an admin's views of the profile), that the image caps apply to it, that the sweep keeps it while
    the state names it, and that an instance with uploads off neither takes it nor offers it. */
+import { serverCmd } from './helpers.mjs';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import crypto from 'node:crypto';
@@ -40,7 +41,7 @@ async function start(t, env = {}) {
     ],
     creds: [], subs: [], invites: []
   }));
-  const child = spawn(process.execPath, ['server.js'], {
+  const child = spawn(...serverCmd(), {
     cwd: API, stdio: ['ignore', 'pipe', 'pipe'],
     env: { ...process.env, PORT: '0', DATA_DIR: dataDir, ORIGIN, RP_ID: 'localhost', MEDIA_MIN_FREE_MB: '1', ADMIN_UIDS: ADMIN, ...env }
   });

@@ -2,6 +2,7 @@
    only with the owner's proof, unique across profiles, typed at sign-in and at a reset in place of
    the name — with the same pause behind both — and never written out in full anywhere but the
    owner's own account row and the admin's user list. Same harness as server-password.test.js. */
+import { serverCmd } from './helpers.mjs';
 import { test, before } from 'node:test';
 import assert from 'node:assert/strict';
 import crypto from 'node:crypto';
@@ -69,7 +70,7 @@ async function startServer(t, { env = {}, users = [], creds = [], invites = [] }
   const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'gym-pw-'));
   fs.writeFileSync(path.join(dataDir, 'secret'), SECRET, { mode: 0o600 });
   fs.writeFileSync(path.join(dataDir, 'db.json'), JSON.stringify({ users, creds, subs: [], invites }));
-  const child = spawn(process.execPath, ['server.js'], {
+  const child = spawn(...serverCmd(), {
     cwd: API, stdio: ['ignore', 'pipe', 'pipe'],
     env: {
       ...process.env, PORT: '0', DATA_DIR: dataDir, ORIGIN, RP_ID: 'localhost',

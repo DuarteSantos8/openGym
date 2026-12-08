@@ -22,7 +22,7 @@ afterEach(() => {
 function pointer(target, type, { x = 0, y = 0, button = 0 } = {}) {
   const event = new Event(type, { bubbles: true, cancelable: true })
   for (const [k, v] of Object.entries({ pointerId: 1, pointerType: 'touch', isPrimary: true, button, clientX: x, clientY: y })) {
-    Object.defineProperty(event, k, { configurable: true, value: v })
+    Object.defineProperty(event, k, { configurable: true, enumerable: true, value: v })
   }
   act(() => target.dispatchEvent(event))
   return event

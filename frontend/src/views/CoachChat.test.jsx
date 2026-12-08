@@ -103,6 +103,8 @@ async function mount(pending, job = null, { community = false, S = state() } = {
   await act(async () => { root.render(React.createElement(CoachChat)) })
 }
 
+// linkedom keeps attribute names as written (browsers lower-case them): React writes maxLength, Redact maxlength.
+const maxLen = () => { const ta = container.querySelector('.composer textarea'); return ta.getAttribute('maxlength') ?? ta.getAttribute('maxLength') }
 const byText = re => [...container.querySelectorAll('button')].find(b => re.test(b.textContent || ''))
 async function click(el) {
   expect(el).toBeTruthy()
@@ -173,14 +175,14 @@ describe('the Coach chat', () => {
 
   it('caps the composer at the admin\'s configured message length, not the old 1000-char default (issue #267)', async () => {
     await mount(null)
-    expect(container.querySelector('.composer textarea').getAttribute('maxLength')).toBe('2200')
+    expect(maxLen()).toBe('2200')
   })
 
   it('falls back to 1000 while the status poll has not answered yet', async () => {
     mocks.maxMessageLen = undefined
     try {
       await mount(null)
-      expect(container.querySelector('.composer textarea').getAttribute('maxLength')).toBe('1000')
+      expect(maxLen()).toBe('1000')
     } finally {
       mocks.maxMessageLen = 2200
     }

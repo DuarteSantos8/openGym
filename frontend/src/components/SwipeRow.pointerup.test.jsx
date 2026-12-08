@@ -10,7 +10,7 @@ import SwipeRow from './SwipeRow.jsx'
 globalThis.IS_REACT_ACT_ENVIRONMENT = true
 const pe = (type, x, t) => {
   const e = new Event(type, { bubbles: true, cancelable: true })
-  Object.defineProperties(e, { pointerId: { value: 1 }, pointerType: { value: 'touch' }, clientX: { value: x }, clientY: { value: 100 }, timeStamp: { value: t } })
+  Object.defineProperties(e, { pointerId: { enumerable: true, value: 1 }, pointerType: { enumerable: true, value: 'touch' }, clientX: { enumerable: true, value: x }, clientY: { enumerable: true, value: 100 }, timeStamp: { enumerable: true, value: t } })
   return e
 }
 let widthDesc

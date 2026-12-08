@@ -2,6 +2,7 @@
    full disk or a bind mount that had come back read-only, where every write path in the server is
    broken and the container's healthcheck (`wget --spider`, api/Dockerfile) still reads healthy.
    It writes a probe file under DATA_DIR now, and answers 503 when it cannot. */
+import { serverCmd } from './helpers.mjs';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import crypto from 'node:crypto';
@@ -29,7 +30,7 @@ function seedDir() {
 }
 
 async function startServer(t, dataDir) {
-  const child = spawn(process.execPath, ['server.js'], {
+  const child = spawn(...serverCmd(), {
     cwd: API, stdio: ['ignore', 'pipe', 'pipe'],
     env: { ...process.env, PORT: '0', DATA_DIR: dataDir, ORIGIN: 'http://localhost:8080', RP_ID: 'localhost' }
   });

@@ -2,6 +2,7 @@
    admin, through either way of registering. Never retroactive — an instance that already has
    profiles changes nothing. Off unless FIRST_USER_ADMIN=1. Real server.js in a child, the
    same harness as server-passkeys.test.js. */
+import { serverCmd } from './helpers.mjs';
 import { test, before } from 'node:test';
 import assert from 'node:assert/strict';
 import crypto from 'node:crypto';
@@ -81,7 +82,7 @@ async function startServer(t, { env = {}, users = [], creds = [], deviceLinks } 
   const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'gym-fa-'));
   fs.writeFileSync(path.join(dataDir, 'secret'), SECRET, { mode: 0o600 });
   fs.writeFileSync(path.join(dataDir, 'db.json'), JSON.stringify({ users, creds, subs: [], invites: [], ...(deviceLinks ? { deviceLinks } : {}) }));
-  const child = spawn(process.execPath, ['server.js'], {
+  const child = spawn(...serverCmd(), {
     cwd: API, stdio: ['ignore', 'pipe', 'pipe'],
     env: {
       ...process.env, PORT: '0', DATA_DIR: dataDir, ORIGIN, RP_ID: 'localhost',

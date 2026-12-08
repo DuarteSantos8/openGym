@@ -3,6 +3,7 @@
    with ORIGIN, and every write is refused. The log has to say which setting fixes it, and the 403
    carries a `code` the app turns into a sentence instead of a bare "cross-origin request refused".
    A passkey ceremony made at the wrong address says the same. Real server.js in a child. */
+import { serverCmd } from './helpers.mjs';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import crypto from 'node:crypto';
@@ -24,7 +25,7 @@ async function startServer(t) {
     users: [{ id: 'u1', name: 'Ana', created: new Date().toISOString() }],
     creds: [key.row('u1')], subs: [], invites: []
   }));
-  const child = spawn(process.execPath, ['server.js'], {
+  const child = spawn(...serverCmd(), {
     cwd: API, stdio: ['ignore', 'pipe', 'pipe'],
     env: { ...process.env, PORT: '0', DATA_DIR: dataDir, ORIGIN, RP_ID: 'localhost' }
   });

@@ -4,6 +4,7 @@
    audience, a forged signature, an unverified e-mail, a group that is not allowed. And the good
    paths: auto-provisioning from the group, FIRST_USER_ADMIN, roles from the role map, the phone
    app's code and verifier, linking from Settings, unlinking, OIDC_ONLY, provider logout. */
+import { serverCmd } from './helpers.mjs';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import crypto from 'node:crypto';
@@ -26,7 +27,7 @@ async function setup(t, { env = {}, users = [], creds = [], mock: mockOpts = {} 
   const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'gym-oidc-'));
   fs.writeFileSync(path.join(dataDir, 'secret'), SECRET, { mode: 0o600 });
   fs.writeFileSync(path.join(dataDir, 'db.json'), JSON.stringify({ users, creds, subs: [], invites: [] }));
-  const child = spawn(process.execPath, ['server.js'], {
+  const child = spawn(...serverCmd(), {
     cwd: API, stdio: ['ignore', 'pipe', 'pipe'],
     env: {
       ...process.env, PORT: '0', DATA_DIR: dataDir, ORIGIN, RP_ID: 'localhost', AUDIT_LOG: '1', TRUST_PROXY: '1',

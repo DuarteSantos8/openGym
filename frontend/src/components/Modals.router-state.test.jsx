@@ -50,7 +50,9 @@ describe('a sheet\'s history entry', () => {
     await act(async () => { useUI.getState().openSheet(() => null) })
     await act(async () => { useUI.getState().openSheet(c => { closeSecond = c; return null }) })
     const back = popped()
-    await act(async () => { closeSecond(); await back })
+    // Two acts: the close commits (and its effect walks history back) before the wait for popstate.
+    await act(async () => { closeSecond() })
+    await act(async () => { await back })
     expect(history.state.openGymSheet).toBe(true)
     expect(state).toEqual({ from: 'routine' })
   })

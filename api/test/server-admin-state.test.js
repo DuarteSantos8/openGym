@@ -4,6 +4,7 @@
    those lists and dereferences what it finds. One throw is a 500 for the whole drill-down: the
    sheet never leaves "Loading…", and the Disable button lives inside that sheet, so the account
    an operator opened the dashboard to stop stays un-disableable. Real server.js in a child. */
+import { serverCmd } from './helpers.mjs';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import crypto from 'node:crypto';
@@ -34,7 +35,7 @@ async function startServer(t) {
       { id: VICTIM, name: 'Mallory', created: new Date().toISOString() }
     ], creds: [], subs: [], invites: []
   }));
-  const child = spawn(process.execPath, ['server.js'], {
+  const child = spawn(...serverCmd(), {
     cwd: API, stdio: ['ignore', 'pipe', 'pipe'],
     // The drill-down and the live row with their contents: ADMIN_DATA_VIEW on (off is server-trainers.test.js).
     env: { ...process.env, PORT: '0', DATA_DIR: dataDir, ORIGIN: 'http://localhost:8080', RP_ID: 'localhost', ADMIN_DATA_VIEW: 'on' }

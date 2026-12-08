@@ -1703,7 +1703,7 @@ describe('moving an exercise in the list by hold-and-drag (Discord 2026-11-21)',
   const grips = () => [...container.querySelectorAll('.wl-unit [data-reorder-handle]')]
   const key = async (el, k) => {
     const e = new dom.Event('keydown', { bubbles: true })
-    Object.defineProperty(e, 'key', { value: k })
+    Object.defineProperty(e, 'key', { enumerable: true, value: k })
     await act(async () => { el.dispatchEvent(e) })
   }
   it('every unit in the list is a reorder row with a grip named for it, and its arrow keys move it', async () => {
@@ -2382,7 +2382,7 @@ async function swipeToNext() {
   }
   const markup = el => {
     const ids = new Map()
-    return el.innerHTML.replace(/_r_[0-9a-z]+_/g, m => { if (!ids.has(m)) ids.set(m, 'id' + ids.size); return ids.get(m) })
+    return el.innerHTML.replace(/_r_[0-9a-z]+_|:r[0-9a-z]+/g, m => { if (!ids.has(m)) ids.set(m, 'id' + ids.size); return ids.get(m) })
   }
   await pointer('pointerdown', 250)
   await pointer('pointermove', 150)

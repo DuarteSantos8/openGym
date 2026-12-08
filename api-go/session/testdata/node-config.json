@@ -1,0 +1,187 @@
+{
+  "base": {
+    "anon": { "invite_only": true, "allow_guest": false, "signed_in": false },
+    "signed": {
+      "invite_only": true,
+      "allow_guest": false,
+      "signed_in": true,
+      "gzip_body": true,
+      "api_tokens": true,
+      "coach": { "enabled": true, "provider": "fixture", "providerLabel": "Fixture (testing)", "authMode": "instance", "community": false, "web": false }
+    },
+    "paired": {
+      "invite_only": true,
+      "allow_guest": false,
+      "signed_in": true,
+      "gzip_body": true,
+      "api_tokens": true,
+      "coach": { "enabled": true, "provider": "fixture", "providerLabel": "Fixture (testing)", "authMode": "instance", "community": false, "web": false }
+    }
+  },
+  "coachoff": {
+    "anon": { "invite_only": true, "allow_guest": false, "signed_in": false },
+    "signed": { "invite_only": true, "allow_guest": false, "signed_in": true, "gzip_body": true, "api_tokens": true, "coach": null },
+    "paired": { "invite_only": true, "allow_guest": false, "signed_in": true, "gzip_body": true, "api_tokens": true, "coach": null }
+  },
+  "full": {
+    "anon": {
+      "invite_only": true,
+      "allow_guest": false,
+      "signed_in": false,
+      "password_login": true,
+      "default_lang": "pt-BR",
+      "media": { "imageMB": 2, "gifMB": 8, "videoMB": 100, "videoSec": 60, "audioMB": 2, "quotaMB": 200, "workouts": true, "days": true, "sets": true, "sounds": true, "avatar": true, "builtin": true }
+    },
+    "signed": {
+      "invite_only": true,
+      "allow_guest": false,
+      "signed_in": true,
+      "password_login": true,
+      "gzip_body": true,
+      "api_tokens": true,
+      "mcp": true,
+      "default_lang": "pt-BR",
+      "media": { "imageMB": 2, "gifMB": 8, "videoMB": 100, "videoSec": 60, "audioMB": 2, "quotaMB": 200, "workouts": true, "days": true, "sets": true, "sounds": true, "avatar": true, "builtin": true },
+      "coach": null,
+      "shared": {
+        "types": ["sound", "exercise", "plan", "equipment", "tip", "look", "measures", "avatar"],
+        "review": false,
+        "personalMedia": false,
+        "limits": { "quotaMB": 50, "videoMB": 25, "imageMB": 2, "gifMB": 8, "soundMB": 2, "soundSec": 30, "title": 60, "desc": 500 },
+        "consent": { "kind": "library", "v": 1, "hash": "3d9ee11c7db462b321beac7acd6e93ae8ea29b14e9669f51e6c8c7a02491c5a8" }
+      },
+      "integrations": { "providers": ["webhook"] },
+      "trainers": { "on": true, "leadAccess": "row", "roles": { "trainer": false, "lead": false } }
+    },
+    "paired": {
+      "invite_only": true,
+      "allow_guest": false,
+      "signed_in": true,
+      "password_login": true,
+      "gzip_body": true,
+      "api_tokens": true,
+      "mcp": true,
+      "default_lang": "pt-BR",
+      "media": { "imageMB": 2, "gifMB": 8, "videoMB": 100, "videoSec": 60, "audioMB": 2, "quotaMB": 200, "workouts": true, "days": true, "sets": true, "sounds": true, "avatar": true, "builtin": true },
+      "coach": null,
+      "shared": {
+        "types": ["sound", "exercise", "plan", "equipment", "tip", "look", "measures", "avatar"],
+        "review": false,
+        "personalMedia": false,
+        "limits": { "quotaMB": 50, "videoMB": 25, "imageMB": 2, "gifMB": 8, "soundMB": 2, "soundSec": 30, "title": 60, "desc": 500 },
+        "consent": { "kind": "library", "v": 1, "hash": "3d9ee11c7db462b321beac7acd6e93ae8ea29b14e9669f51e6c8c7a02491c5a8" }
+      },
+      "integrations": { "providers": ["webhook"] },
+      "trainers": { "on": true, "leadAccess": "row", "roles": { "trainer": false, "lead": false } }
+    }
+  },
+  "langbad": {
+    "anon": { "invite_only": true, "allow_guest": false, "signed_in": false },
+    "signed": {
+      "invite_only": true,
+      "allow_guest": false,
+      "signed_in": true,
+      "gzip_body": true,
+      "api_tokens": true,
+      "coach": { "enabled": true, "provider": "fixture", "providerLabel": "Fixture (testing)", "authMode": "instance", "community": false, "web": false }
+    },
+    "paired": {
+      "invite_only": true,
+      "allow_guest": false,
+      "signed_in": true,
+      "gzip_body": true,
+      "api_tokens": true,
+      "coach": { "enabled": true, "provider": "fixture", "providerLabel": "Fixture (testing)", "authMode": "instance", "community": false, "web": false }
+    }
+  },
+  "oidc": {
+    "anon": { "invite_only": true, "allow_guest": false, "signed_in": false, "oidc": { "label": "SSO", "only": true } },
+    "signed": {
+      "invite_only": true,
+      "allow_guest": false,
+      "signed_in": true,
+      "gzip_body": true,
+      "api_tokens": true,
+      "oidc": { "label": "SSO", "only": true },
+      "coach": { "enabled": true, "provider": "fixture", "providerLabel": "Fixture (testing)", "authMode": "instance", "community": false, "web": false }
+    },
+    "paired": {
+      "invite_only": true,
+      "allow_guest": false,
+      "signed_in": true,
+      "gzip_body": true,
+      "api_tokens": true,
+      "oidc": { "label": "SSO", "only": true },
+      "coach": { "enabled": true, "provider": "fixture", "providerLabel": "Fixture (testing)", "authMode": "instance", "community": false, "web": false }
+    }
+  },
+  "guest": {
+    "anon": { "invite_only": false, "allow_guest": true, "signed_in": false },
+    "signed": {
+      "invite_only": false,
+      "allow_guest": true,
+      "signed_in": true,
+      "gzip_body": true,
+      "api_tokens": true,
+      "coach": { "enabled": true, "provider": "fixture", "providerLabel": "Fixture (testing)", "authMode": "instance", "community": false, "web": false }
+    },
+    "paired": {
+      "invite_only": false,
+      "allow_guest": true,
+      "signed_in": true,
+      "gzip_body": true,
+      "api_tokens": true,
+      "coach": { "enabled": true, "provider": "fixture", "providerLabel": "Fixture (testing)", "authMode": "instance", "community": false, "web": false }
+    }
+  },
+  "langfull": {
+    "anon": {
+      "invite_only": true,
+      "allow_guest": false,
+      "signed_in": false,
+      "password_login": true,
+      "default_lang": "pt-BR",
+      "media": { "imageMB": 2, "gifMB": 8, "videoMB": 100, "videoSec": 60, "audioMB": 2, "quotaMB": 200, "workouts": true, "days": true, "sets": true, "sounds": true, "avatar": true, "builtin": true }
+    },
+    "signed": {
+      "invite_only": true,
+      "allow_guest": false,
+      "signed_in": true,
+      "password_login": true,
+      "gzip_body": true,
+      "api_tokens": true,
+      "default_lang": "pt-BR",
+      "media": { "imageMB": 2, "gifMB": 8, "videoMB": 100, "videoSec": 60, "audioMB": 2, "quotaMB": 200, "workouts": true, "days": true, "sets": true, "sounds": true, "avatar": true, "builtin": true },
+      "coach": { "enabled": true, "provider": "fixture", "providerLabel": "Fixture (testing)", "authMode": "instance", "community": false, "web": false },
+      "shared": {
+        "types": ["sound", "exercise", "plan", "equipment", "tip", "look", "measures", "avatar"],
+        "review": false,
+        "personalMedia": false,
+        "limits": { "quotaMB": 50, "videoMB": 25, "imageMB": 2, "gifMB": 8, "soundMB": 2, "soundSec": 30, "title": 60, "desc": 500 },
+        "consent": { "kind": "library", "v": 1, "hash": "3d9ee11c7db462b321beac7acd6e93ae8ea29b14e9669f51e6c8c7a02491c5a8" }
+      },
+      "integrations": { "providers": ["webhook"] },
+      "trainers": { "on": true, "leadAccess": "row", "roles": { "trainer": false, "lead": false } }
+    },
+    "paired": {
+      "invite_only": true,
+      "allow_guest": false,
+      "signed_in": true,
+      "password_login": true,
+      "gzip_body": true,
+      "api_tokens": true,
+      "default_lang": "pt-BR",
+      "media": { "imageMB": 2, "gifMB": 8, "videoMB": 100, "videoSec": 60, "audioMB": 2, "quotaMB": 200, "workouts": true, "days": true, "sets": true, "sounds": true, "avatar": true, "builtin": true },
+      "coach": { "enabled": true, "provider": "fixture", "providerLabel": "Fixture (testing)", "authMode": "instance", "community": false, "web": false },
+      "shared": {
+        "types": ["sound", "exercise", "plan", "equipment", "tip", "look", "measures", "avatar"],
+        "review": false,
+        "personalMedia": false,
+        "limits": { "quotaMB": 50, "videoMB": 25, "imageMB": 2, "gifMB": 8, "soundMB": 2, "soundSec": 30, "title": 60, "desc": 500 },
+        "consent": { "kind": "library", "v": 1, "hash": "3d9ee11c7db462b321beac7acd6e93ae8ea29b14e9669f51e6c8c7a02491c5a8" }
+      },
+      "integrations": { "providers": ["webhook"] },
+      "trainers": { "on": true, "leadAccess": "row", "roles": { "trainer": false, "lead": false } }
+    }
+  }
+}

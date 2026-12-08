@@ -14,7 +14,7 @@ globalThis.IS_REACT_ACT_ENVIRONMENT = true
 
 const pe = (type, x, t = 0, y = 100) => {
   const e = new Event(type, { bubbles: true, cancelable: true })
-  Object.defineProperties(e, { pointerId: { value: 1 }, pointerType: { value: 'touch' }, clientX: { value: x }, clientY: { value: y }, timeStamp: { value: t }, button: { value: 0 } })
+  Object.defineProperties(e, { pointerId: { enumerable: true, value: 1 }, pointerType: { enumerable: true, value: 'touch' }, clientX: { enumerable: true, value: x }, clientY: { enumerable: true, value: y }, timeStamp: { enumerable: true, value: t }, button: { enumerable: true, value: 0 } })
   return e
 }
 

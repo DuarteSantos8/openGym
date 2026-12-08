@@ -29,3 +29,20 @@ export function ensureWebStorage(g = globalThis) {
 }
 
 ensureWebStorage()
+
+// Browsers expose event fields (target, key, clientX...) as enumerable WebIDL attributes; happy-dom
+// declares them as class getters, which are not. Redact copies an event's fields with for...in, so
+// without this a handler's e.target is undefined in tests only.
+export function enumerableEventFields(g = globalThis) {
+  if (typeof g.Event !== 'function') return
+  for (const name of Object.getOwnPropertyNames(g)) {
+    if (!name.endsWith('Event')) continue
+    let C
+    try { C = g[name] } catch { continue }
+    if (typeof C !== 'function' || !(C === g.Event || C.prototype instanceof g.Event)) continue
+    for (const [key, d] of Object.entries(Object.getOwnPropertyDescriptors(C.prototype)))
+      if (d.get && !d.enumerable && d.configurable) Object.defineProperty(C.prototype, key, { ...d, enumerable: true })
+  }
+}
+
+enumerableEventFields()

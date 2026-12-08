@@ -5,6 +5,7 @@
    can hold no passkey for the server, proves a profile without a password by its pairing. The last admin cannot
    leave an instance others still use. Real server.js in a child, same harness as
    server-admin-delete.test.js. */
+import { serverCmd } from './helpers.mjs';
 import { test, before } from 'node:test';
 import assert from 'node:assert/strict';
 import crypto from 'node:crypto';
@@ -55,7 +56,7 @@ async function startServer(t, { users: which = ['admin', 'user'], env = {} } = {
       pending: { id: 'j1', plan: { routines: [{ name: 'Secret plan' }] } },
     }));
   }
-  const child = spawn(process.execPath, ['server.js'], {
+  const child = spawn(...serverCmd(), {
     cwd: API, stdio: ['ignore', 'pipe', 'pipe'],
     env: { ...process.env, PORT: '0', DATA_DIR: dataDir, ORIGIN: 'http://localhost:8080', RP_ID: 'localhost', PASSWORD_LOGIN: '1', AUDIT_LOG: '1', ...env },
   });

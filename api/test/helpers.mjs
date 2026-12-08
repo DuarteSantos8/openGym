@@ -154,3 +154,10 @@ export function softPasskey(ORIGIN = 'http://localhost:8080') {
   };
 }
 
+
+/* What a server test spawns: `node server.js`, or the Go port's binary when OPENGYM_SERVER_BIN
+ * names it (api-go/, the same HTTP contract). Spread into spawn: spawn(...serverCmd(), opts). */
+export function serverCmd() {
+  const bin = process.env.OPENGYM_SERVER_BIN;
+  return bin ? [bin, []] : [process.execPath, ['server.js']];
+}

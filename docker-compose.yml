@@ -1,7 +1,7 @@
 name: opengym
 
 services:
-  # Passkey auth + per-user data (Node, no framework).
+  # Passkey auth + per-user data (the Go port, api-go/).
   # image: prebuilt (docker compose pull). build: from source (docker compose up --build).
   api:
     image: ghcr.io/duartesantos8/opengym-api:latest
@@ -11,7 +11,8 @@ services:
     # `--build` matters: with an `image:` also set, compose would otherwise pull the prebuilt
     # default rather than build the coach one.
     build:
-      context: ./api
+      context: .
+      dockerfile: api-go/Dockerfile
       target: ${API_TARGET:-default}
     restart: unless-stopped
     env_file: .env

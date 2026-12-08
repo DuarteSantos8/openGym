@@ -1,0 +1,59 @@
+{
+  "now": 1000000,
+  "verifier": "893govWPtCiO9NWoWrzB26xlF9r8OodSEnR5b1nwygs",
+  "redirect": "https://claude.ai/api/mcp/auth_callback",
+  "client_id": "ogc_HKnJM4Xw4lbBXFefquUldVz6",
+  "access_token": "ogt_344fIYR2P8rszzK6uHIlFRpTFItRmCKBNt6fuzgqQpI",
+  "refresh_token": "ogr_KGs0yCZJeZtrhgYGZ_0EQD8LP3SykreDQ3XQ5m_T2D4",
+  "db": {
+    "users": [
+      {
+        "id": "u1",
+        "name": "Ana",
+        "sv": 0
+      }
+    ],
+    "apiTokens": [
+      {
+        "id": "t_9c9976a3c92d",
+        "userId": "u1",
+        "sv": 0,
+        "h": "1d3dd66ba630cf2dadfdd4d3114d72198e658f755c9a1be11708523c3159d72e",
+        "hint": "344fIY",
+        "name": "Claude (connector)",
+        "scopes": {
+          "workouts": "view",
+          "plans": "apply",
+          "bodyweight": "off",
+          "measurements": "off",
+          "notes": "off"
+        },
+        "created": 1796684622848,
+        "exp": 1804460622848,
+        "used": null,
+        "connector": {
+          "assistant": "claude",
+          "client": "ogc_HKnJM4Xw4lbBXFefquUldVz6",
+          "name": "Claude",
+          "rh": "7328ed7906d82d556c48e6d49a426bd536e01b69fd726318e6912a6161b1ae22"
+        },
+        "aexp": 87400000
+      }
+    ],
+    "oauthClients": [
+      {
+        "id": "ogc_HKnJM4Xw4lbBXFefquUldVz6",
+        "name": "Claude",
+        "redirects": [
+          "https://claude.ai/api/mcp/auth_callback"
+        ],
+        "grants": [
+          "authorization_code",
+          "refresh_token"
+        ],
+        "created": 1000000,
+        "used": 1000000
+      }
+    ]
+  }
+}

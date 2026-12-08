@@ -2,6 +2,7 @@
  * pushed with PUT /api/data arriving signed at a receiver. The receiver is on 127.0.0.1, which
  * only INTEGRATIONS_ALLOW_LAN plus ALLOWED_PRIVATE_IPS=127.0.0.1 open (the same door a self-hoster
  * opens for Home Assistant on their own network). */
+import { serverCmd } from './helpers.mjs';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import crypto from 'node:crypto';
@@ -25,7 +26,7 @@ async function startServer(t, env) {
   fs.writeFileSync(path.join(dataDir, 'db.json'), JSON.stringify({
     users: [{ id: 'u_a', name: 'A', created: new Date().toISOString() }, { id: 'u_b', name: 'B', created: new Date().toISOString() }], creds: [], subs: [], invites: []
   }));
-  const child = spawn(process.execPath, ['server.js'], {
+  const child = spawn(...serverCmd(), {
     cwd: API, stdio: ['ignore', 'pipe', 'pipe'],
     env: { ...process.env, PORT: '0', DATA_DIR: dataDir, ORIGIN: 'http://localhost:8080', RP_ID: 'localhost', ...env }
   });

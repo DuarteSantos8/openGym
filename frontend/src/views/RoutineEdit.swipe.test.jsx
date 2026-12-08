@@ -39,7 +39,7 @@ const swrows = () => [...host.querySelectorAll('.swrow')]
 function pointer(target, type, x, y = 300) {
   const event = new Event(type, { bubbles: true, cancelable: true })
   for (const [key, value] of Object.entries({ pointerId: 7, pointerType: 'touch', isPrimary: true, button: 0, clientX: x, clientY: y })) {
-    Object.defineProperty(event, key, { configurable: true, value })
+    Object.defineProperty(event, key, { configurable: true, enumerable: true, value })
   }
   act(() => { target.dispatchEvent(event) })
 }

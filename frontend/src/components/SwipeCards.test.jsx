@@ -36,7 +36,7 @@ const render = () => act(() => root.render(
 function pointer(type, x, y = 20, target = host.querySelector('[data-testid="workout-swipe-surface"]'), pointerType = 'touch', timeStamp) {
   const event = new Event(type, { bubbles: true })
   Object.assign(event, { pointerId: 1, pointerType, clientX: x, clientY: y })
-  if (timeStamp != null) Object.defineProperty(event, 'timeStamp', { value: timeStamp })
+  if (timeStamp != null) Object.defineProperty(event, 'timeStamp', { enumerable: true, value: timeStamp })
   act(() => target.dispatchEvent(event))
 }
 

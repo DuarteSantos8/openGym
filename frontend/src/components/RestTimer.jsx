@@ -111,7 +111,9 @@ export default function RestTimer() {
   // so it is not a new region each time the bar changes from count-in to hold (a screen reader
   // reads a region that changes, not one that arrives with its words already in it).
   const say = <span className="vh" role="status" aria-live="polite">{autoSay}</span>
-  if (!on) return say
+  // A fragment like the returns below, so the live region stays one node: Redact, unlike React,
+  // does not match a bare child against a fragment's first.
+  if (!on) return <>{say}</>
   const pct = Math.max(0, Math.min(100, ((on.left ?? on.total) / on.total) * 100))
 
   if (countIn) {
