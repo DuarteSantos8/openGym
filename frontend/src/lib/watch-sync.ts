@@ -63,6 +63,7 @@ import { circuitClock } from './circuit.js'
 import { routinesFile } from './watch-routines-file.js'
 import { watchCheckinOn, lastFormDay, FORM_KEYS } from './daily-form.js'
 import type { ExerciseLike } from '../types/training.ts'
+import type { HistoryState } from '../types/history.ts'
 import type { MuscleEx } from '../types/library.ts'
 import type { ISODate, Millis } from '../types/model.ts'
 import type {
@@ -375,7 +376,7 @@ function setRests (e: LiveEntry, S: WatchProfile | null | undefined): (number | 
 // An exercise in a weight unit of its own (#657) goes to the watch in that unit, its weights, last
 // time, best and step converted and `unit` saying which; the watch's numbers come back in it too
 // (the workout screen's mutEntry and patchSetIn store them in the profile's unit).
-function watchEntry (stored: LiveEntry, H: unknown, S: WatchProfile | null | undefined): WatchEntry {
+function watchEntry (stored: LiveEntry, H: HistoryState | null, S: WatchProfile | null | undefined): WatchEntry {
   const e = S ? viewEntry(S, stored) : stored
   const ex = (EXIDX as Record<string, ExerciseLike | undefined>)[e.id]
   const target: NonNullable<LiveEntry['target']> = e.target || {}
@@ -385,7 +386,7 @@ function watchEntry (stored: LiveEntry, H: unknown, S: WatchProfile | null | und
   let last = null
   try {
     const l = H ? lastEntryFor(H, e.id, e.rid) : null
-    if (l && Array.isArray(l.sets) && l.sets.length) last = l.sets.map((s: LiveSetRow) => stripBidi(setLabel(e.id, own ? viewRow(S, e.id, s) : s, l.target))).join(', ')
+    if (l && Array.isArray(l.sets) && l.sets.length) last = l.sets.map(s => stripBidi(setLabel(e.id, own ? viewRow(S, e.id, s) : s, l.target))).join(', ')
   } catch { last = null }
   const stBest = S ? bestFor(S, e.id, mode) : null
   const best = stBest && own && stBest.w != null ? { ...stBest, w: shownWeight(S, e.id, stBest.w) } : stBest
@@ -422,7 +423,7 @@ function watchEntry (stored: LiveEntry, H: unknown, S: WatchProfile | null | und
  * (buildCombinedEntries, as sheets.jsx beginWorkout does).
  */
 export function buildReady (S: WatchProfile, today: ISODate = todayISO()): WatchReady {
-  let H: unknown = null
+  let H: HistoryState | null = null
   try { H = sessionHistory(S) } catch { H = null }
   // One routine that cannot be built is left out, not the whole list with it.
   const session = (ids: string[]): ReadySession | null => {
@@ -476,7 +477,7 @@ export function buildSnapshot(S: WatchProfile | null | undefined, { timer = null
   const unit = S && S.unit === 'lb' ? 'lb' : 'kg'
   const restSec = num(S && S.restSec) || 0
   if (!A || !Array.isArray(A.entries)) return { v: SNAPSHOT_VERSION, unit, restSec, active: null, ready }
-  let H: unknown = null
+  let H: HistoryState | null = null
   try { H = sessionHistory(S) } catch { H = null }
   const healthType = plannedType(A.entries)
   return {

@@ -72,10 +72,10 @@ describe('nothing re-implements the rule', () => {
       if (e.isDirectory()) return e.name === 'locales' ? [] : walk(p)
       return /\.(js|jsx|ts|tsx)$/.test(e.name) && !/\.test\.(js|jsx|ts|tsx)$/.test(e.name) ? [p] : []
     })
-    // `w.start || new Date(w.d)` and its spellings. history.js itself is where the rule lives.
+    // `w.start || new Date(w.d)` and its spellings. lib/history/lookups.ts itself is where the rule lives.
     const handRolled = /\bstart\s*(\|\||\?\?)\s*(Number\()?new Date\s*\(/
     const offenders = [...walk(root), ...walk(mcp)]
-      .filter(p => !p.endsWith(path.join('lib', 'history.js')))
+      .filter(p => !p.endsWith(path.join('lib', 'history', 'lookups.ts')))
       .filter(p => handRolled.test(fs.readFileSync(p, 'utf8')))
       .map(p => path.relative(root, p))
     expect(offenders).toEqual([])
