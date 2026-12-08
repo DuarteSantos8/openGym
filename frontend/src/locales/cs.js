@@ -1326,6 +1326,7 @@ export default {
   'Add {0}': 'Přidat cvik {0}',
   'Drop {0}': 'Drop {0}',
   'Swap {0} for {1}': 'Vyměnit cvik {0} za cvik {1}',
+  'Remove {0} from the routine': 'Odebrat cvik {0} ze sestavy',
   '{0}: sets': '{0}: série',
   '{0}: reps': '{0}: opakování',
   '{0}: rep-range floor': '{0}: spodní hranice opakování',

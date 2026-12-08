@@ -1226,6 +1226,7 @@ export default {
   "Before the Coach’s changes": "قبل از تغییر مربی",
   "Add {0}": "افزودن {0}",
   "Swap {0} for {1}": "تعویض {0} با {1}",
+  "Remove {0} from the routine": "حذف {0} از روتین",
   "{0}: sets": "{0}: ست‌ها",
   "{0}: reps": "{0}: تکرار",
   "{0}: rep-range floor": "{0}: حداقل بازه تکرار",

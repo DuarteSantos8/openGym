@@ -1295,6 +1295,7 @@ export default {
   'Add {0}': 'Aggiungi {0}',
   'Drop {0}': 'Rimuovi {0}',
   'Swap {0} for {1}': 'Sostituisci {0} con {1}',
+  'Remove {0} from the routine': 'Togli {0} dalla routine',
   '{0}: sets': '{0}: serie',
   '{0}: reps': '{0}: ripetizioni',
   '{0}: rep-range floor': '{0}: minimo del range di ripetizioni',

@@ -1291,6 +1291,7 @@ export default {
   'Add {0}': 'Adicionar {0}',
   'Drop {0}': 'Queda {0}',
   'Swap {0} for {1}': 'Trocar {0} por {1}',
+  'Remove {0} from the routine': 'Tirar {0} da rotina',
   '{0}: sets': '{0}: séries',
   '{0}: reps': '{0}: repetições',
   '{0}: rep-range floor': '{0}: mínimo do intervalo de repetições',

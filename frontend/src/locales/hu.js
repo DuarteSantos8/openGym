@@ -1450,6 +1450,7 @@ export default {
   'Before the Coach’s changes': 'Az Edző módosításai előtt',
   'Add {0}': '{0} hozzáadása',
   'Swap {0} for {1}': '{0} cseréje erre: {1}',
+  'Remove {0} from the routine': '{0} eltávolítása a rutinból',
   '{0}: sets': '{0}: sorozatok',
   '{0}: reps': '{0}: ismétlések',
   '{0}: rep-range floor': '{0}: ismétléstartomány alja',

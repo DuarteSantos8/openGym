@@ -1361,6 +1361,7 @@ export default {
   "Add {0}": "Tilføj {0}",
   "Drop {0}": "Drop {0}",
   "Swap {0} for {1}": "Byt {0} ud med {1}",
+  "Remove {0} from the routine": "Fjern {0} fra rutinen",
   "{0}: sets": "{0}: sæt",
   "{0}: reps": "{0}: reps",
   "{0}: rep-range floor": "{0}: rep-intervallets bund",

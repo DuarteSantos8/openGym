@@ -4550,6 +4550,7 @@ export const PT_BR_OVERRIDES = {
   "The formulas say {0}.": "As fórmulas dizem {0}.",
   "Make a custom copy": "Criar uma cópia sua",
   "One long picture with every set. The bigger the workout, the longer it gets.": "Uma imagem comprida com todas as séries. Quanto maior o treino, mais comprida ela fica.",
+  "Remove {0} from the routine": "Tirar {0} da rotina",
 }
 
 export default { ...pt, ...PT_BR_OVERRIDES }

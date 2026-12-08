@@ -1291,6 +1291,7 @@ export default {
   'Add {0}': '{0} ekle',
   'Drop {0}': 'Düşüş {0}',
   'Swap {0} for {1}': '{0} yerine {1}',
+  'Remove {0} from the routine': '{0} rutinden çıkar',
   '{0}: sets': '{0}: set',
   '{0}: reps': '{0}: tekrar',
   '{0}: rep-range floor': '{0}: tekrar aralığı alt sınırı',

@@ -1310,6 +1310,7 @@ export default {
   'Add {0}': 'Lägg till {0}',
   'Drop {0}': 'Drop {0}',
   'Swap {0} for {1}': 'Byt {0} mot {1}',
+  'Remove {0} from the routine': 'Ta bort {0} från rutinen',
   '{0}: sets': '{0}: set',
   '{0}: reps': '{0}: reps',
   '{0}: rep-range floor': '{0}: repintervallets golv',

@@ -1291,6 +1291,7 @@ export default {
   'Add {0}': '添加 {0}',
   'Drop {0}': '递减 {0}',
   'Swap {0} for {1}': '将 {0} 换成 {1}',
+  'Remove {0} from the routine': '从训练日中移除 {0}',
   '{0}: sets': '{0}：组数',
   '{0}: reps': '{0}：次数',
   '{0}: rep-range floor': '{0}：次数区间下限',

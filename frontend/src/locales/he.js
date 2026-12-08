@@ -1237,6 +1237,7 @@ export default {
   "Before the Coach’s changes": "לפני השינויים של המאמן",
   "Add {0}": "הוספת {0}",
   "Swap {0} for {1}": "החלפת {0} ב-{1}",
+  "Remove {0} from the routine": "הסרת {0} מהשגרה",
   "{0}: sets": "{0}: סטים",
   "{0}: reps": "{0}: חזרות",
   "{0}: rep-range floor": "{0}: תחתית טווח החזרות",

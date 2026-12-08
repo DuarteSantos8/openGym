@@ -1309,6 +1309,7 @@ export default {
   'Add {0}': '{0} hinzufügen',
   'Drop {0}': 'Drop {0}',
   'Swap {0} for {1}': '{0} durch {1} ersetzen',
+  'Remove {0} from the routine': '{0} aus der Routine entfernen',
   '{0}: sets': '{0}: Sätze',
   '{0}: reps': '{0}: Wiederholungen',
   '{0}: rep-range floor': '{0}: Untergrenze des Wiederholungsbereichs',

@@ -9,6 +9,9 @@ import { DEF, useStore } from './store/useStore.js'
 import { useUI } from './store/useUI.js'
 import { finishWorkoutNow } from './sheets.jsx'
 import { mergeEntry } from './lib/sync-merge.ts'
+import { _setLangState } from './lib/i18n-core.ts'
+import de from './locales/de.js'
+import ptBR from './locales/pt-BR.js'
 
 const clone = v => JSON.parse(JSON.stringify(v))
 const S = () => useStore.getState().S
@@ -67,7 +70,9 @@ describe('finish summary: Update routine', () => {
     expect(offer).toBeTruthy()
     expect(offer.textContent).toContain('Different from “Push A”')
     const lines = [...offer.querySelectorAll('[data-change]')].map(x => x.textContent)
-    expect(lines.some(l => l.includes('Drop'))).toBe(true)
+    // Its own string, not the drop set's "Drop {0}" (QA 1.4.7).
+    expect(lines.some(l => /^Remove .+ from the routine$/.test(l))).toBe(true)
+    expect(lines.some(l => l.includes('Drop'))).toBe(false)
     expect(lines.some(l => l.includes('3 → 4 sets'))).toBe(true)
     expect([...offer.querySelectorAll('[role="checkbox"]')].every(c => c.getAttribute('aria-checked') === 'true')).toBe(true)
     expect(S().routines[0]).toEqual(routine())
@@ -98,6 +103,19 @@ describe('finish summary: Update routine', () => {
     const merged = mergeEntry(other, r)
     expect(merged.name).toBe('Push day')
     expect(merged.ex[0].sets).toBe(4)
+  })
+
+  it('names a removal in words of its own, not as a drop set (QA 1.4.7)', async () => {
+    try {
+      _setLangState('de', de, null, null)
+      install([bench(), raise()])
+      await finish()
+      const line = host.querySelector('[data-change="remove:2"]').textContent
+      expect(line).toMatch(/ aus der Routine entfernen$/)
+      expect(line).not.toMatch(/^Drop /)
+      expect(ptBR['Remove {0} from the routine']).toBe('Tirar {0} da rotina')
+      expect(ptBR['Remove {0} from the routine']).not.toBe(ptBR['Drop {0}'])
+    } finally { _setLangState('en', null, null, null) }
   })
 
   it('"Not now" takes the offer away and leaves the routine alone', async () => {

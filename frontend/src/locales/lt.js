@@ -1327,6 +1327,7 @@ export default {
   "Add {0}": "Pridėti {0}",
   "Drop {0}": "Mažinamo svorio serija {0}",
   "Swap {0} for {1}": "Pakeisti {0} į {1}",
+  "Remove {0} from the routine": "Pašalinti {0} iš programos",
   "{0}: sets": "{0}: serijos",
   "{0}: reps": "{0}: pakartojimai",
   "{0}: rep-range floor": "{0}: pakartojimų diapazono apatinė riba",

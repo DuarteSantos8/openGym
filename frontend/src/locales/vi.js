@@ -1326,6 +1326,7 @@ export default {
   'Add {0}': 'Thêm {0}',
   'Drop {0}': 'Bỏ {0}',
   'Swap {0} for {1}': 'Thay {0} bằng {1}',
+  'Remove {0} from the routine': 'Gỡ {0} khỏi lịch tập',
   '{0}: sets': '{0}: hiệp',
   '{0}: reps': '{0}: reps',
   '{0}: rep-range floor': '{0}: reps tối thiểu',

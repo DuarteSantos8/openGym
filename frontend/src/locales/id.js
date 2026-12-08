@@ -1366,6 +1366,7 @@ export default {
   "Add {0}": "Tambahkan {0}",
   "Drop {0}": "Drop {0}",
   "Swap {0} for {1}": "Tukar {0} dengan {1}",
+  "Remove {0} from the routine": "Hapus {0} dari rutinitas",
   "{0}: sets": "{0}: set",
   "{0}: reps": "{0}: repetisi",
   "{0}: rep-range floor": "{0}: batas bawah repetisi",

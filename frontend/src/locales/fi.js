@@ -1354,6 +1354,7 @@ export default {
   "Add {0}": "Lisää {0}",
   "Drop {0}": "Pudotus {0}",
   "Swap {0} for {1}": "Korvaa {0} liikkeellä {1}",
+  "Remove {0} from the routine": "Poista {0} ohjelmasta",
   "{0}: sets": "{0}: sarjat",
   "{0}: reps": "{0}: toistot",
   "{0}: rep-range floor": "{0}: toistoalueen alaraja",

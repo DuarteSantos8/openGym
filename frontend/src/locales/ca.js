@@ -961,6 +961,7 @@ export default {
   'Add {0}': 'Afegeix {0}',
   'Drop {0}': 'Descendent {0}',
   'Swap {0} for {1}': 'Canvia {0} per {1}',
+  'Remove {0} from the routine': 'Treu {0} de la rutina',
   '{0}: sets': '{0}: sèries',
   '{0}: reps': '{0}: repeticions',
   '{0}: rep-range floor': '{0}: mínim de l\'interval de repeticions',

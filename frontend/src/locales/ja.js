@@ -1033,6 +1033,7 @@ export default {
   "Add {0}": "{0}を追加",
   "Drop {0}": "ドロップ{0}",
   "Swap {0} for {1}": "{0}を{1}に変更",
+  "Remove {0} from the routine": "{0}をルーティンから外す",
   "{0}: sets": "{0}：セット数",
   "{0}: reps": "{0}：回数",
   "{0}: rep-range floor": "{0}：回数の下限",

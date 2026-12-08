@@ -1247,6 +1247,7 @@ export default {
   'Before the Coach’s changes': 'قبل تغييرات المدرب',
   'Add {0}': 'إضافة {0}',
   'Swap {0} for {1}': 'استبدال {0} بـ {1}',
+  'Remove {0} from the routine': 'إزالة {0} من الروتين',
   '{0}: sets': '{0}: المجموعات',
   '{0}: reps': '{0}: التكرارات',
   '{0}: rep-range floor': '{0}: الحد الأدنى لنطاق التكرارات',

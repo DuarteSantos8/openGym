@@ -4994,7 +4994,7 @@ function KeepInRoutine({ additions }) {
 const exNameOf = id => (EXIDX[id] ? exerciseNameText(EXIDX[id]) : id)
 function routineChangeLine(st, c) {
   if (c.kind === 'swap') return t('Swap {0} for {1}', exNameOf(c.from), exNameOf(c.to))
-  if (c.kind === 'remove') return t('Drop {0}', exNameOf(c.id))
+  if (c.kind === 'remove') return t('Remove {0} from the routine', exNameOf(c.id))
   if (c.kind === 'add') return t('Add {0}', exNameOf(c.id))
   if (c.kind === 'order') return t('Do them in today’s order')
   if (c.kind === 'sets') return t('{0}: {1} → {2} sets', exNameOf(c.id), c.from, c.to)

@@ -1291,6 +1291,7 @@ export default {
   'Add {0}': '{0} 추가',
   'Drop {0}': '드롭 {0}',
   'Swap {0} for {1}': '{0}을(를) {1}(으)로 교체',
+  'Remove {0} from the routine': '루틴에서 {0} 빼기',
   '{0}: sets': '{0}: 세트',
   '{0}: reps': '{0}: 횟수',
   '{0}: rep-range floor': '{0}: 횟수 범위 하한',

@@ -1283,6 +1283,7 @@ export default {
   'Add {0}': '新增 {0}',
   'Drop {0}': '遞減 {0}',
   'Swap {0} for {1}': '將 {0} 替換為 {1}',
+  'Remove {0} from the routine': '從課表移除 {0}',
   '{0}: sets': '{0}：組數',
   '{0}: reps': '{0}：次數',
   '{0}: rep-range floor': '{0}：次數下限',
