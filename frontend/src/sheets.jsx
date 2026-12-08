@@ -16,7 +16,7 @@ import { machinePickerSheet, NotHereButton } from './components/MachinePicker.js
 import { activeGym, gymsOf, gymLabel, copyInventory, gymHasStack, workoutGymLabel } from './lib/gym-inventory.ts'
 import { autoGymHere } from './lib/gym-auto.js'
 import { withDayApart } from './lib/day-sessions.js'
-import { isoRun } from './lib/bidi.js'
+import { isoRun, ltrRun } from './lib/bidi.js'
 import { workoutKcal } from './lib/active-energy.js'
 import { fmtDate, fmtClock, fmtDateRange, fmtNum, cleanNum, fmtPlate, exerciseNameText, fmtVol, fmtWeight, fmtDur, durPart, todayISO, isoOf, uid, exCount, routineCount, setsWorkCount, DAYN, DAYS, weekOrder, weekStartOf, weekKey, weekDayOffset, MONTHS_LONG, ACCENTS, fmtAgo, fmtDaysAgo } from './lib/format.ts'
 import { fmtSec, lastEntryFor, bestWeightFor, bestWeightForEntry, buildSets, effectiveRoutineIds, workoutDay, workoutVolume, sessionVolume, countsWarmups, setsDone, setsDoneActive, setUnitsTotal, lastBW, sessionSections, setLabel, defaultConfig, pickedExerciseConfig, cleanupSg, modeOf, effortOf, EFFORT, capEffort, stepEffort, isBw, isPerSide, sideReps, workSetsDone, applyIntensifierPlan, MAX_PLANNED_WARMUPS, NOTE_MAX, exLine, fmtMetres } from './lib/history.ts'
@@ -4902,22 +4902,26 @@ export function exitWorkoutEdit(onExit = () => nav('/history')) {
 // "60 kg × 5, 5, 4", or "60×5 · 62.5×5" when the weight changed between sets; a bodyweight lift
 // without load is just its reps. A set taken to failure keeps its "F", as it does in the history,
 // and a band set its colours, "12 × Red".
+// In a right-to-left language every set is an isolate of its own, its numbers a left-to-right run
+// inside it: a Hebrew "כ" (F) loose in the run of numbers turned the list round (QA 1.4.7).
+// Elsewhere isoRun and ltrRun hand the text back as it is.
 export function setsLine(sets, unit) {
   const ws = new Set(sets.map(s => s.w))
-  const reps = s => s.r + (s.bands?.length ? ' × ' + bandText(s.bands) : '') + (s.f ? ' ' + t('F') : '')
+  const tail = s => (s.bands?.length ? ' × ' + bandText(s.bands) : '') + (s.f ? ' ' + t('F') : '')
+  const one = (s, nums) => (tail(s) ? isoRun(ltrRun(nums) + tail(s)) : isoRun(nums))
   if (ws.size === 1) {
     const w0 = sets[0].w
-    return isoRun((w0 > 0 ? fmtNum(w0) + ' ' + unit + ' × ' : '') + sets.map(reps).join(', '))
+    return isoRun((w0 > 0 ? fmtNum(w0) + ' ' + unit + ' × ' : '') + sets.map(s => one(s, String(s.r))).join(', '))
   }
-  return sets.map(s => isoRun((s.w > 0 ? fmtNum(s.w) + '×' : '') + reps(s))).join(' · ')
+  return sets.map(s => one(s, (s.w > 0 ? fmtNum(s.w) + '×' : '') + s.r)).join(' · ')
 }
 // The holds of a session the same way: "0:45, 0:45, 0:45", "10 kg × 1:00, 1:00" with weight added,
-// and a per-side hold side by side, "L 0:30, 0:30  ·  R 0:30, 0:25".
+// and a per-side hold side by side, "L 0:30, 0:30  ·  R 0:30, 0:25". Each hold isolated as above.
 export function holdsLine(sets, unit) {
-  const time = s => fmtSec(s.sec) + (s.f ? ' ' + t('F') : '')
+  const time = (s, nums) => isoRun(s.f ? ltrRun(nums) + ' ' + t('F') : nums)
   const one = list => {
-    if (new Set(list.map(s => s.w)).size === 1) return (list[0].w > 0 ? fmtNum(list[0].w) + ' ' + unit + ' × ' : '') + list.map(time).join(', ')
-    return list.map(s => (s.w > 0 ? fmtNum(s.w) + '×' : '') + time(s)).join(' · ')
+    if (new Set(list.map(s => s.w)).size === 1) return (list[0].w > 0 ? fmtNum(list[0].w) + ' ' + unit + ' × ' : '') + list.map(s => time(s, fmtSec(s.sec))).join(', ')
+    return list.map(s => time(s, (s.w > 0 ? fmtNum(s.w) + '×' : '') + fmtSec(s.sec))).join(' · ')
   }
   const groups = [['', sets.filter(s => !s.side)], ['L', sets.filter(s => s.side === 'L')], ['R', sets.filter(s => s.side === 'R')]].filter(g => g[1].length)
   return groups.map(([k, list]) => isoRun((k ? t(k) + ' ' : '') + one(list))).join('  ·  ')
