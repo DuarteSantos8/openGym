@@ -53,6 +53,7 @@
 // the reminder builder asks each coming date as if it were today (lib/mobile.js).
 
 import { isoOf, todayISO, weekKey, weekStartOf } from './format.ts'
+import { dayPicks } from './day-pick.ts'
 import type { ISODate, State, Workout } from '../types/model.ts'
 import type { QueueView, ReadQueue, WeekTally } from '../types/library.ts'
 
@@ -127,10 +128,13 @@ export function queueNext(S: State, iso: ISODate, today: ISODate): string | null
   return nextOn(S, queueRemaining(S, today), on, today)
 }
 
-/** Active pins, `[{ iso, id }]`: dayPlan entries naming a session still to do, dated today or later. */
-const activePins = (S: State, remaining: string[], today: ISODate): { iso: ISODate; id: string }[] => Object.entries(S.dayPlan || {})
-  .filter(([iso, id]) => iso >= today && remaining.includes(id))
-  .map(([iso, id]) => ({ iso, id }))
+/**
+ * Active pins, `[{ iso, id }]`: dated picks naming a session still to do, dated today or later.
+ * A date given several routines (lib/day-pick.ts) pins every queue session in its list.
+ */
+const activePins = (S: State, remaining: string[], today: ISODate): { iso: ISODate; id: string }[] => dayPicks(S)
+  .filter(([iso]) => iso >= today)
+  .flatMap(([iso, ids]) => ids.filter(id => remaining.includes(id)).map(id => ({ iso, id })))
 
 /** The queue's session for the date `on`: the one pinned there, else the first undone one not pinned to another day. */
 const nextOn = (S: State, remaining: string[], on: ISODate, today: ISODate): string | null => {

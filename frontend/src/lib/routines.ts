@@ -6,6 +6,7 @@ import { isWarmupRow } from './workout-model.ts'
 import { ownExerciseRest } from './supersetFlow.js'
 import { warmupModeOf, ownRowsOf, ownRowsFromSession, sameOwnRows } from './warmup-ramp.js'
 import { isRungRow } from './warmup-snap.js'
+import { dayPick, dayPickList, setDayPick, tidyDayPlanIds } from './day-pick.ts'
 import type { Entry, ISODate, Routine, RoutineSlot, State } from '../types/model.ts'
 import type { ExerciseCfg } from '../types/training.ts'
 import type { OwnWarmupRow, RoutineChange, RoutineSnapshot, WeekKey } from '../types/library.ts'
@@ -49,8 +50,12 @@ export function deleteRoutine(s: State, id: string): Record<ISODate, string> {
   })
   const dropped: Record<ISODate, string> = {}
   Object.keys(s.dayPlan || {}).forEach(iso => {
+    // A date given several routines (lib/day-pick.ts) keeps the others.
+    const pick = dayPickList(s, iso)
+    if (pick?.includes(id)) { setDayPick(s, iso, pick.filter(x => x !== id)); return }
     if (s.dayPlan![iso] === id) { dropped[iso] = id; delete s.dayPlan![iso] }
   })
+  tidyDayPlanIds(s)
   return dropped
 }
 
@@ -72,9 +77,11 @@ export function routineSnapshot(S: State, id: string): RoutineSnapshot | null {
   })
   const dayPlan: Record<ISODate, string> = {}
   Object.keys(S.dayPlan || {}).forEach(iso => { if (S.dayPlan![iso] === id) dayPlan[iso] = id })
+  const dayPlanIds: Record<ISODate, string[]> = {}
+  Object.keys(S.dayPlan || {}).forEach(iso => { const list = dayPickList(S, iso); if (list?.includes(id)) dayPlanIds[iso] = list })
   const seqAt = Array.isArray(S.rotation?.sequence) ? S.rotation.sequence.indexOf(id) : -1
   const queueAt = Array.isArray(S.queue?.ids) ? S.queue.ids.indexOf(id) : -1
-  return { routine: structuredClone(S.routines[index]!), index, week, dayPlan, seqAt, queueAt }
+  return { routine: structuredClone(S.routines[index]!), index, week, dayPlan, ...(Object.keys(dayPlanIds).length ? { dayPlanIds } : {}), seqAt, queueAt }
 }
 
 const putBack = (list: string[], at: number, id: string): string[] => {
@@ -101,6 +108,10 @@ export function restoreRoutine(s: State, snap: RoutineSnapshot | null | undefine
   })
   if (Object.keys(snap.dayPlan).length) s.dayPlan = s.dayPlan || {}
   Object.keys(snap.dayPlan).forEach(iso => { if (s.dayPlan![iso] == null) s.dayPlan![iso] = id })
+  // A combined date gets its whole pick back, unless it was planned again since.
+  Object.entries(snap.dayPlanIds || {}).forEach(([iso, list]) => {
+    if (JSON.stringify(dayPick(s, iso)) === JSON.stringify(list.filter(x => x !== id))) setDayPick(s, iso, list)
+  })
   if (snap.seqAt >= 0 && Array.isArray(s.rotation?.sequence)) {
     s.rotation = { ...s.rotation, sequence: putBack(s.rotation.sequence, snap.seqAt, id) }
   }

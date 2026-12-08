@@ -34,6 +34,7 @@
 
 import { isoOf, todayISO, uid } from './format.ts'
 import { queueOf, queueView, queueDone } from './queue.ts'
+import { dayPick, setDayPick } from './day-pick.ts'
 
 const routineIdsOf = w => (Array.isArray(w?.routineIds) ? w.routineIds : (w?.routineId ? [w.routineId] : []))
 const dayAfter = iso => { const d = new Date(iso + 'T12:00:00'); d.setDate(d.getDate() + 1); return isoOf(d) }
@@ -112,7 +113,10 @@ const sinceAfter = (s, q, now) => Math.max(now, ...creditWindow(s, q).map(w => (
 const sweepPins = (s, ids, today) => {
   if (!ids.length) return
   Object.keys(s.dayPlan || {}).forEach(iso => {
-    if (iso >= today && ids.includes(s.dayPlan[iso])) delete s.dayPlan[iso]
+    if (iso < today) return
+    // A date given several routines (lib/day-pick.ts) loses those sessions and keeps the rest.
+    const pick = dayPick(s, iso)
+    if (pick.some(id => ids.includes(id))) setDayPick(s, iso, pick.filter(id => !ids.includes(id)))
   })
 }
 

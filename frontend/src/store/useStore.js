@@ -1459,10 +1459,15 @@ export const useStore = create((set, get) => {
       const merged = Object.assign(clone(DEF), mergeStates(state, S, { prefer: 'a' }))
       merged.active = carryActive(S, merged)
       // The account's plan wins; a day it has nothing planned for takes the device's.
+      // A date's combined list (dayPlanIds) goes with its dayPlan entry: the device's only for a
+      // date the account has no pick for.
+      const planned = new Set(Object.keys(merged.dayPlan || {}))
       for (const f of ['week', 'dayPlan']) {
         const mine = S[f] && typeof S[f] === 'object' ? S[f] : {}
         merged[f] = { ...mine, ...(merged[f] || {}) }
       }
+      const myLists = Object.entries(S.dayPlanIds && typeof S.dayPlanIds === 'object' ? S.dayPlanIds : {}).filter(([iso]) => !planned.has(iso))
+      if (myLists.length) merged.dayPlanIds = { ...(merged.dayPlanIds || {}), ...Object.fromEntries(myLists) }
       persist(merged, false)
       if (rev != null) writeSync(rev, 0, state?._wid)
       else dropSync()

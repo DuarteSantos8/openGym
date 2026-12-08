@@ -350,6 +350,18 @@ describe('get_week_plan — coach week and pins', () => {
     expect(r.today_routine_names).toEqual(['Push Day'])
   })
 
+  test('a date given several routines in the app (dayPlanIds) lists them all as an override; a stale list is ignored', () => {
+    S.dayPlan = { '2026-07-29': rid('Leg Day') }
+    S.dayPlanIds = { '2026-07-29': [rid('Leg Day'), rid('Push Day')] }
+    let r = call('get_week_plan')
+    expect(r.days[2]).toMatchObject({ routine_names: ['Leg Day', 'Push Day'], planned_by: 'override' })
+    S.dayPlan = { '2026-07-29': rid('Pull Day') }   // an older app changed the day
+    r = call('get_week_plan')
+    expect(r.days[2]).toMatchObject({ routine_names: ['Pull Day'], planned_by: 'override' })
+    delete S.dayPlanIds
+    S.dayPlan = {}
+  })
+
   test('a weekday holding several routines (combine routines) lists them all; the singular fields keep the first', () => {
     S.week[2] = [rid('Pull Day'), rid('Leg Day')]
     const r = call('get_week_plan')

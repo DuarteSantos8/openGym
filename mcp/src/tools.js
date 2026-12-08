@@ -13,6 +13,7 @@ import {
   modeOf, workoutVolume, setsDone, setUnitsTotal, effectiveRoutine, effectiveRoutineIds, lastEntryFor, workoutAt, isBw, isPerSide
 } from '../../frontend/src/lib/history.ts'
 import { queueView, queueNext, pinState } from '../../frontend/src/lib/queue.ts'
+import { dayPick } from '../../frontend/src/lib/day-pick.ts'
 import { exOr, registerCustom, allExercises, searchScore, CATEGORIES } from '../../frontend/src/lib/exercises.ts'
 import { isWarmupRow, isFailureSet } from '../../frontend/src/lib/workout-model.ts'
 import {
@@ -334,6 +335,10 @@ export const getWeekPlan = {
     const plannedBy = (iso, ids) => {
       const ov = S.dayPlan?.[iso]
       if (ov === 'rest') return 'rest_override'
+      // A date given several routines in the app (dayPlanIds, frontend lib/day-pick.ts): the
+      // routines its pick still trains, pinned when a coach-week session is among them.
+      const pick = dayPick(S, iso)
+      if (pick.length > 1 && ids.length && ids.every(id => pick.includes(id))) return pick.some(id => pinState(S, id, isoToday, iso) === 'open') ? 'pinned' : 'override'
       const pin = pinState(S, ov, isoToday, iso)
       if (pin === 'open') return 'pinned'
       if (!pin && ov && routines.some(x => x.id === ov)) return 'override'
