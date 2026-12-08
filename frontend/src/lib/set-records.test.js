@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { recordBaseline, recordKindsOf, entryRecords, savedEntryRecords, recordHint, repRecordTable, repsRecordAt, repFactor, liveRecordsOn, recordHintsOn, recordSoundOn } from './set-records.js'
-import { sessionPrs, isWeightPr } from './finish-workout.js'
+import { sessionPrs, isWeightPr } from './finish-workout.ts'
 import { estimate1RM } from './onerm.ts'
 
 const BENCH = '0025'

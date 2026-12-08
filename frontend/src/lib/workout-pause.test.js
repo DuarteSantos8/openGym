@@ -2,7 +2,7 @@
 // survives a reload (it lives in S.active), and finishing while paused ends it at the pause.
 import { describe, expect, it } from 'vitest'
 import { isPaused, canPause, pauseWorkout, resumeWorkout, elapsedMs, stopAt, pauseSpans, pausedBetween } from './workout-pause.js'
-import { buildCompletedWorkout, sessionEnd } from './finish-workout.js'
+import { buildCompletedWorkout, sessionEnd } from './finish-workout.ts'
 
 const live = () => ({ id: 'a', d: '2026-11-03', start: 1_000_000, cur: 0, entries: [] })
 

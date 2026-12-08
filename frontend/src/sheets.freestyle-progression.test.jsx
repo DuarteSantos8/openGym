@@ -12,7 +12,7 @@ import { useUI } from './store/useUI.js'
 import { exConfigSheet } from './sheets.jsx'
 import { bindUI } from './components/ui.jsx'
 import { buildSessionEntry, buildPlannedEntry } from './lib/session-start.js'
-import { buildCompletedWorkout } from './lib/finish-workout.js'
+import { buildCompletedWorkout } from './lib/finish-workout.ts'
 import { freestyleConfig, pickedExerciseConfig } from './lib/history.js'
 import { isWarmupRow } from './lib/workout-model.ts'
 

@@ -11,7 +11,7 @@ import { insertChronological, backfillStart } from './backfill.js'
 import { bestWeightForEntry } from './history.js'
 import { beatsWeight } from './exercises.ts'
 import { stampWorkout } from './sync-merge.ts'
-import { deviceZone } from './finish-workout.js'
+import { deviceZone } from './finish-workout.ts'
 import type { ISODate, Millis, Workout } from '../types/model.ts'
 
 /** What tells two copies of a workout apart: its id, or a legacy record's day and start. */

@@ -7,6 +7,13 @@ import { beatsWeight, betterWeight } from './exercises.ts'
 import { is1RMRecord } from './onerm.ts'
 import { entryDbLoad } from './dumbbells.ts'
 import { cleanBrand } from './gym-split.js'
+import type { Entry, Millis, SetRow, State, Workout } from '../types/model.ts'
+import type { OneRmRecord } from '../types/training.ts'
+import type { DoneEntry, FinishActive, FinishEntry } from '../types/library.ts'
+
+/** A ticked row with its tick time (lib/watch-sync.ts stamps `at`). */
+type TickedRow = SetRow & { at?: Millis }
+type Tick = { at: number; len: number }
 
 // planSec is live-session bookkeeping: a hold displaced before it finished puts its plan aside so
 // the row still knows what it is asking for (Workout.startTimed). A finished session keeps only
@@ -21,17 +28,17 @@ import { cleanBrand } from './gym-split.js'
 //
 // Rows that carry neither are passed through by reference, so an ordinary session is the shape
 // it always was.
-function finishedRow(set) {
+function finishedRow(set: SetRow): SetRow {
   if (!set) return set
   const sideMarked = isSideSet(set) && (set.sides.L.weightOrigin != null || set.sides.R.weightOrigin != null)
   // A set's own rest (#609) was for this session only, so it isn't kept with the workout.
   if (set.planSec == null && set.weightOrigin == null && set.restSec === undefined && !sideMarked) return set
   const { planSec, weightOrigin, restSec: _ownRest, ...rest } = set
   if (sideMarked) {
-    const side = ({ weightOrigin: _, ...kept }) => kept
-    rest.sides = { ...rest.sides, L: side(rest.sides.L), R: side(rest.sides.R) }
+    const side = ({ weightOrigin: _, ...kept }: SetRow) => kept
+    rest.sides = { ...rest.sides, L: side(rest.sides!.L!), R: side(rest.sides!.R!) }
   }
-  return planSec == null || rest.done ? rest : { ...rest, sec: planSec }
+  return planSec == null || rest.done ? rest : { ...rest, sec: planSec as number }
 }
 
 // A session left open and finished hours later (the phone went back in the bag, Finish was
@@ -49,44 +56,44 @@ function finishedRow(set) {
 // apart (catching up a few sets in a row after the workout, not sets with rests between them).
 // Those stay logged but do not stretch the clock. Time paused on purpose (#976,
 // lib/workout-pause.js) is never a break.
-export const FORGOTTEN_GAP_MS = 20 * 60 * 1000
-export const LONG_BREAK_MS = 2 * 60 * 60 * 1000
+export const FORGOTTEN_GAP_MS: number = 20 * 60 * 1000
+export const LONG_BREAK_MS: number = 2 * 60 * 60 * 1000
 const BURST_MS = 20 * 1000
 
 // How long a ticked row itself took: a cardio row its minutes, a hold its seconds (both sides of
 // a per-side hold). A 30-minute treadmill finisher ticked at its end follows the last lift by
 // more than the gap without the session being over, so that time is not counted as a break.
-function rowLengthMs(set) {
-  const n = v => (Number(v) > 0 ? Number(v) : 0)
+function rowLengthMs(set: SetRow): number {
+  const n = (v: unknown) => (Number(v) > 0 ? Number(v) : 0)
   if (isSideSet(set)) return (n(set.sides.L?.sec) + n(set.sides.R?.sec)) * 1000
   return n(set.min) * 60000 + n(set.sec) * 1000
 }
 
 // A run after a break that is only the log catching up: two or more ticks, each within seconds
 // of the one before.
-const isBurst = run => run.ticks.length > 1 && run.ticks.every((t, i) => i === 0 || t.at - run.ticks[i - 1].at < BURST_MS)
+const isBurst = (run: { ticks: Tick[] }) => run.ticks.length > 1 && run.ticks.every((t, i) => i === 0 || t.at - run.ticks[i - 1]!.at < BURST_MS)
 
-export function sessionEnd(active, now = Date.now(), gap = FORGOTTEN_GAP_MS) {
+export function sessionEnd(active: { entries?: { sets?: TickedRow[] }[]; start?: Millis; pauses?: unknown; [key: string]: unknown } | null | undefined, now: Millis = Date.now(), gap: number = FORGOTTEN_GAP_MS): Millis {
   const ticks = (active?.entries || [])
     .flatMap(e => e.sets || [])
     .filter(s => hasCompletedWork(s) && Number.isFinite(s.at))
-    .map(s => ({ at: s.at, len: rowLengthMs(s) }))
+    .map(s => ({ at: s.at!, len: rowLengthMs(s) }))
     .sort((a, b) => a.at - b.at)
   if (!ticks.length) return now
   const spans = pauseSpans(active, now)
-  const breakMs = (from, to) => to - from - pausedBetween(spans, from, to)
+  const breakMs = (from: number, to: number) => to - from - pausedBetween(spans, from, to)
   // A row may have been ticked when it was done or when it was started (a treadmill row ticked,
   // then run for 30 minutes before Finish, QA 10-06), so the session reaches to the later of the
   // two: its tick plus its own length. That reach, not the bare tick, is what the next tick and
   // the Finish tap are measured against, and where a forgotten session ends.
-  const runs = []
+  const runs: { ticks: Tick[]; reach: number; breakBefore: number }[] = []
   for (const t of ticks) {
     const last = runs[runs.length - 1]
     const pause = last ? breakMs(last.reach, t.at - t.len) : 0
     if (!last || pause > gap) runs.push({ ticks: [t], reach: t.at + t.len, breakBefore: pause })
     else { last.ticks.push(t); last.reach = Math.max(last.reach, t.at + t.len) }
   }
-  let reach = runs[0].reach
+  let reach = runs[0]!.reach
   for (const run of runs.slice(1)) {
     if (run.breakBefore > LONG_BREAK_MS || isBurst(run)) break
     reach = run.reach
@@ -97,7 +104,7 @@ export function sessionEnd(active, now = Date.now(), gap = FORGOTTEN_GAP_MS) {
   // which stopAt handles).
   const completed = pauseSpans({ pauses: active?.pauses }, now)
   const rolled = reach + pausedBetween(completed, reach, now)
-  return Math.min(now, Number.isFinite(active?.start) ? Math.max(active.start, rolled) : rolled)
+  return Math.min(now, Number.isFinite(active?.start) ? Math.max(active!.start!, rolled) : rolled)
 }
 
 // The records a finished session set, one decision for the finish summary, the saved workout's
@@ -105,15 +112,15 @@ export function sessionEnd(active, now = Date.now(), gap = FORGOTTEN_GAP_MS) {
 // load in the history before it (on an assistance machine, less help), read the way this session
 // logs a dumbbell weight (lib/dumbbells.js). Kept here so the live mark and the summary can never
 // disagree about what counts.
-export const isWeightPr = (H, exId, w, as = 'as') => beatsWeight(exId, Number(w) || 0, bestWeightFor(H, exId, as))
+export const isWeightPr = (H: State, exId: string, w: unknown, as: string = 'as'): boolean => beatsWeight(exId, Number(w) || 0, bestWeightFor(H, exId, as))
 
 // `prs`: the exercises whose top load is a PR. `e1prs`: a heavier estimate without a heavier top
 // set (same weight, more reps), reported apart so it can't be read as a load PR.
-export function sessionPrs(H, entries, { formula } = {}) {
-  const prs = []
-  const e1prs = []
+export function sessionPrs(H: State, entries: Entry[] | null | undefined, { formula }: { formula?: string } = {}): { prs: string[]; e1prs: ({ id: string } & OneRmRecord)[] } {
+  const prs: string[] = []
+  const e1prs: ({ id: string } & OneRmRecord)[] = []
   ;(entries || []).forEach(e => {
-    const loads = (e.sets || []).filter(s => s.done && !isWarmupRow(s)).map(s => s.w).filter(w => w > 0)
+    const loads = (e.sets || []).filter(s => s.done && !isWarmupRow(s)).map(s => s.w).filter((w): w is number => w! > 0)
     const mx = loads.length ? loads.reduce((a, b) => betterWeight(e.id, a, b)) : 0
     if (isWeightPr(H, e.id, mx, entryDbLoad(e))) prs.push(e.id)
     const rec = formula ? is1RMRecord(H, e.id, e, formula) : is1RMRecord(H, e.id, e)
@@ -126,15 +133,15 @@ export function sessionPrs(H, entries, { formula } = {}) {
 // for an entry that does not carry one yet. `nameFor(routineIds)`: the name a session of those
 // routines gets (session-merge.js deriveSessionName), for a session that started with leftovers.
 /** This device's IANA time zone ("Europe/Vilnius"), or null when the platform cannot say. */
-export function deviceZone() {
+export function deviceZone(): string | null {
   try { return Intl.DateTimeFormat().resolvedOptions().timeZone || null } catch { return null }
 }
 
-export function buildCompletedWorkout(active, { end = Date.now(), prs = [], snapshotFor, brandFor, nameFor, tz = null } = {}) {
+export function buildCompletedWorkout(active: FinishActive, { end = Date.now(), prs = [], snapshotFor, brandFor, nameFor, tz = null }: { end?: Millis; prs?: string[]; snapshotFor?: (entry: FinishEntry) => unknown; brandFor?: (exId: string) => unknown; nameFor?: (routineIds: string[]) => string | null | undefined; tz?: string | null } = {}): Workout {
   // The zone the session started in, else the one it finishes in (#1594).
   const zone = [active?.tz, tz].find(z => typeof z === 'string' && z)
   const entries = (active?.entries || []).map(entry => {
-    const completed = {
+    const completed: DoneEntry = {
       id: entry.id,
       // Only what was logged — the live-session bookkeeping on a row stays behind (finishedRow).
       sets: (entry.sets || []).map(finishedRow),
@@ -179,12 +186,12 @@ export function buildCompletedWorkout(active, { end = Date.now(), prs = [], snap
   cleanupSg(entries)
 
   const sessionNote = (active?.note || '').trim()
-  const planned = [].concat(active?.routineIds ?? (active?.routineId ? [active.routineId] : []))
+  const planned = ([] as string[]).concat(active?.routineIds ?? (active?.routineId ? [active.routineId] : []))
   // Leftovers from the last session (#985, lib/leftovers.js) ride in with their own routine's
   // `rid` while the session is today's. Their routine leads, and today's routines stay only when
   // something of theirs was logged, so finishing just the leftovers neither credits today's
   // routine nor moves the rotation past it (#1648). Without leftovers nothing changes.
-  const logged = new Set(entries.map(e => e.rid).filter(Boolean))
+  const logged = new Set(entries.map(e => e.rid).filter(Boolean) as string[])
   const carried = [...logged].filter(rid => !planned.includes(rid))
   const routineIds = carried.length ? [...carried, ...planned.filter(rid => logged.has(rid))] : planned
   // The name follows, unless the lifter renamed the session (`customName`, the same flag adding
@@ -204,7 +211,7 @@ export function buildCompletedWorkout(active, { end = Date.now(), prs = [], snap
     start: active.start,
     // Finished while paused (#976): it ended at the pause, not while it sat waiting, and never
     // before start.
-    end: Number.isFinite(active.start) ? Math.max(active.start, stopped) : stopped,
+    end: Number.isFinite(active.start) ? Math.max(active.start!, stopped) : stopped,
     routineIds,
     routineId: routineIds[0] ?? null,
     name,

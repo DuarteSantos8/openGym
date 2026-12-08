@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { sessionNoProg, setSessionNoProg, setEntryNoProg, joinSessionNoProg } from './session-noprog.js'
-import { buildCompletedWorkout } from './finish-workout.js'
+import { buildCompletedWorkout } from './finish-workout.ts'
 import { entryExcluded, lastEntryFor } from './history.js'
 
 // "Don't count for progression" for the whole workout (Discord, asierlama: an injury day).

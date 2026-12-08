@@ -12,7 +12,7 @@ import { workoutDay, workoutDuration, sessionVolume, doneUnits } from './history
 import { isWarmupRow } from './workout-model.ts'
 import { isAssisted } from './exercises.ts'
 import { MUSCLES, MUSCLE_NAME, loadOfWorkouts, levelsOf } from './muscles.ts'
-import { sessionPrs } from './finish-workout.js'
+import { sessionPrs } from './finish-workout.ts'
 import { comparisonFor } from './wrapped.js'
 import { volumeParts, hoursOf, comparisonLine, exName } from './wrapped-cards.js'
 import { weekKey, weekStartOf, fmtDur, fmtNum, MONTHS_LONG } from './format.ts'

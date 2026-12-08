@@ -5,7 +5,7 @@
 import { describe, it, expect } from 'vitest'
 import { buildCombinedEntries } from './session-merge.js'
 import { buildSessionEntries } from './session-start.js'
-import { buildCompletedWorkout } from './finish-workout.js'
+import { buildCompletedWorkout } from './finish-workout.ts'
 import { POLICIES } from './progression.ts'
 import { isWarmupRow } from './workout-model.ts'
 

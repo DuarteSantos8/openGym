@@ -16,7 +16,7 @@ import { ALL_EQUIPMENT } from './equipment.js'
 import { mergedInto } from './exercise-merge.js'
 import { exerciseCandidates, importId, bpFromName } from './import-csv.js'
 import { bestWeightFor, bestWeightForEntry, workoutVolume, EFFORT } from './history.js'
-import { buildCompletedWorkout } from './finish-workout.js'
+import { buildCompletedWorkout } from './finish-workout.ts'
 import { withMeaning, entryDbLoad } from './dumbbells.ts'
 import { isWarmupRow } from './workout-model.ts'
 import { insertChronological, backfillStart } from './backfill.js'
@@ -490,8 +490,8 @@ export function buildLoggedWorkout(S: LogProfile, input: LoggedWorkoutInput | nu
   // no muscle at all.
   const customs = [...(S.customEx || []), ...customEx]
   const workout: Workout = buildCompletedWorkout(
-    { id, d: date, start, name, bw: null, routineIds: [], note, entries },
-    // @ts-expect-error buildCompletedWorkout's JS destructuring infers its options without snapshotFor
+    // `date` was checked above: a problem returned before this for anything but a real YYYY-MM-DD.
+    { id, d: date as string, start, name, bw: null, routineIds: [], note, entries },
     { end, prs: [], snapshotFor: (e: { id: string }) => { const c = customs.find(x => x?.id === e.id); return c ? exerciseMuscleSnapshot(c) : null } },
   )
   // finish-workout's whitelist keeps `target`, which a timed hold and a dumbbell meaning need to

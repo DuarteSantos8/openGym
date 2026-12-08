@@ -17,7 +17,7 @@ vi.mock('./useUI.js', () => ({ useUI: { getState: () => ({ toast }) } }))
 import { api } from '../lib/api.js'
 import { DEF, useStore } from './useStore.js'
 import { buildCombinedEntries } from '../lib/session-merge.js'
-import { buildCompletedWorkout } from '../lib/finish-workout.js'
+import { buildCompletedWorkout } from '../lib/finish-workout.ts'
 import { convertWeight } from '../lib/units.js'
 import { isWarmupRow } from '../lib/workout-model.ts'
 

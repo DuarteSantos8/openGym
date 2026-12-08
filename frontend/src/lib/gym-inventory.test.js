@@ -9,7 +9,7 @@ import { inventoryFor, rowLoad, baseWeightFor, loadKindFor } from './plates.ts'
 import { dumbbellsOf, ownsNoDumbbells, stackOf, ownedWeightsFor } from './dumbbells.ts'
 import { barTypeWeight } from './bar.ts'
 import { mergeStates, stampChange } from './sync-merge.ts'
-import { buildCompletedWorkout } from './finish-workout.js'
+import { buildCompletedWorkout } from './finish-workout.ts'
 import { buildSnapshot } from './watch-sync.ts'
 import * as coachPayload from '../../../api/coach/core/payload.js'
 

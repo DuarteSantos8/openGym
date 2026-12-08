@@ -207,3 +207,25 @@ export interface FatigueOpts {
 export interface FatigueEvent { slug: string; timestamp: number; stimulus: number }
 /** A set's RIR with where it came from (lib/recovery.ts resolveSetRir). */
 export interface SetRir { rir: number; source: 'logged' | 'estimated' }
+
+/** A running session's entry as Finish reads it (lib/finish-workout.ts). */
+export interface FinishEntry extends Entry {
+  /** The routine it came from. */
+  rid?: string | null
+  noProg?: boolean
+  sg?: string | number | null
+  swapFrom?: unknown
+  brand?: unknown
+  notePin?: unknown
+}
+/** The running session Finish turns into a saved workout (lib/finish-workout.ts buildCompletedWorkout). */
+export interface FinishActive extends Workout {
+  entries: FinishEntry[]
+  /** Renamed by the lifter: the name no longer follows the routines. */
+  customName?: unknown
+  circuits?: unknown
+  gym?: { id?: unknown; name?: unknown } | null
+  pauses?: unknown
+}
+/** A finished session's entry, as buildCompletedWorkout writes it. */
+export interface DoneEntry extends FinishEntry { topW?: number | null; swapFrom?: string[]; brand?: string; muscleSnapshot?: object; notePin?: boolean }

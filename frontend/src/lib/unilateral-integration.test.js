@@ -4,7 +4,7 @@ import { applyPrescription } from './progression.ts'
 import { buildSessionEntries } from './session-start.js'
 import { workoutVolume, applyIntensifierPlan, setLabel, setsDone } from './history.js'
 import { convertStateUnit } from './units.js'
-import { buildCompletedWorkout } from './finish-workout.js'
+import { buildCompletedWorkout } from './finish-workout.ts'
 import { exerciseHistory } from './exercise-history.js'
 
 const row = () => makeSideSet({ w: 20, r: 16 })

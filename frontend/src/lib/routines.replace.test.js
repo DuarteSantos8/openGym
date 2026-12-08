@@ -3,7 +3,7 @@
 import { describe, it, expect } from 'vitest'
 import { replaceSlotExercise } from './routines.ts'
 import { buildCombinedEntries } from './session-merge.js'
-import { buildCompletedWorkout } from './finish-workout.js'
+import { buildCompletedWorkout } from './finish-workout.ts'
 import { lastEntryFor } from './history.js'
 import { isWarmupRow } from './workout-model.ts'
 

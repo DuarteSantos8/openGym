@@ -6,7 +6,7 @@
 // so a sync keeps the change.
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { sanitizeHr, hrLabel } from './heart-rate.js'
-import { buildCompletedWorkout } from './finish-workout.js'
+import { buildCompletedWorkout } from './finish-workout.ts'
 import { mergeStates } from './sync-merge.ts'
 import { patchSetIn } from './watch-sync.ts'
 
