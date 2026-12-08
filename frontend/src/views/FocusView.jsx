@@ -308,7 +308,10 @@ export default function FocusView({
       { more: [{ items: [
         // Same toggle as the Cards layout's set menu (#1855): marks a reps row as a total and
         // unmarks a total row.
-        !isWarmupRow(set) && mode === 'reps' && !isDropSet(set) && !isRestPauseSet(set) && { icon: 'list', label: t('Total, not a set'), on: isTotalSet(set), onClick: () => onToggleTotal(setIdx) },
+        // An existing total can always be unmarked, even once the exercise's mode changes: a
+        // timed or cardio edit keeps the logged row and its marker. Marking stays a reps-row
+        // action, as in the Cards layout (#1855).
+        (isTotalSet(set) || (!isWarmupRow(set) && mode === 'reps' && !isDropSet(set) && !isRestPauseSet(set))) && { icon: 'list', label: t('Total, not a set'), on: isTotalSet(set), onClick: () => onToggleTotal(setIdx) },
         !isTotalSet(set) && { icon: 'flame', label: isWarmupRow(set) ? t('Mark as work set') : t('Mark as warm-up'), onClick: () => onMutateSet(setIdx, toggleWarmup) },
       ] }] },
       { items: [

@@ -21,10 +21,10 @@ afterEach(() => {
   act(() => { mounted.splice(0).forEach(r => r.unmount()) })
   if (root) act(() => root.unmount()); container?.remove(); root = container = null
 })
-function mount(sets) {
+function mount(sets, target = { mode: 'reps', sets: 1, reps: 8 }) {
   const S = clone(DEF)
   Object.assign(S, { unit: 'kg', workoutView: 'list' })
-  S.active = { id: 'a', d: '2026-10-09', start: Date.now(), routineId: null, name: 'Conditioning', bw: null, cur: 0, workoutView: 'list', entries: [{ id: BENCH, target: { mode: 'reps', sets: 1, reps: 8 }, sets }] }
+  S.active = { id: 'a', d: '2026-10-09', start: Date.now(), routineId: null, name: 'Conditioning', bw: null, cur: 0, workoutView: 'list', entries: [{ id: BENCH, target, sets }] }
   useStore.setState({ S, user: null })
   container = document.createElement('div')
   document.body.appendChild(container)
@@ -73,6 +73,16 @@ describe('a conditioning total in the set menu', () => {
     expect(menuItem(menu, 'Rest-pause burst')).toBeUndefined()
     // A copy would be a second total, so the row is not copied like a set.
     expect(menuItem(menu, 'Copy this set')).toBeUndefined()
+  })
+
+  // A logged total survives the exercise's mode changing to Time, and so does its unmark action.
+  it('unmarks a total after the exercise switches to time', () => {
+    mount([{ w: 40, r: 125, done: true, type: 'total' }], { mode: 'time', sets: 1, sec: 30 })
+    act(() => container.querySelector('.setrow .n').click())
+    const menu = renderTop()
+    act(() => menu.querySelector('.menu-more').click())
+    act(() => menuItem(menu, 'Total, not a set').click())
+    expect(useStore.getState().S.active.entries[0].sets[0]).not.toHaveProperty('type')
   })
 
   it('takes no set number, so the sets after it keep their own', () => {

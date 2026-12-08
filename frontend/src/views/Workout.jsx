@@ -790,7 +790,9 @@ function ExerciseBlock({ entryIdx, compact, listed, dense, editing, onToggle, on
         { more: [{ items: [
           // A conditioning movement's total (#1855): the row is the session's reps for that
           // movement, not a set. A toggle, checked while the mark is on.
-          !warm && mode === 'reps' && !isDropSet(s) && !isRestPauseSet(s) && { icon: 'list', label: t('Total, not a set'), on: isTotalSet(s), onClick: () => toggleTotalAt(i) },
+          // An existing total can always be unmarked, even after the exercise's mode changes;
+          // marking stays a reps-row action.
+          (isTotalSet(s) || (!warm && mode === 'reps' && !isDropSet(s) && !isRestPauseSet(s))) && { icon: 'list', label: t('Total, not a set'), on: isTotalSet(s), onClick: () => toggleTotalAt(i) },
           // A warm-up logged as a work set (or the other way round) changes phase here. Reps sets
           // only, the kind a warm-up is added as; one work set always stays. A per-side set keeps
           // its two sides either way (#575), so it goes back and forth like any other.

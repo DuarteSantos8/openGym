@@ -253,6 +253,22 @@ describe('Focus workout view', () => {
     act(() => sheetRoot.render(sheet.render(() => useUI.getState().closeSheet(sheet.id))))
     expect(unfold(sheetContainer).querySelector('h3').textContent).toContain('Warm-up 1')
   })
+
+  // A logged total survives the exercise's mode changing to Time, so its unmark action has to as
+  // well: the reps-only gate would otherwise strand the marker (#1855 follow-up).
+  it('unmarks a total after the exercise switches to time', () => {
+    mount({ id: SQUAT, target: { mode: 'time', sets: 1, sec: 30 }, sets: [{ w: 40, r: 125, done: true, type: 'total' }] })
+    act(() => container.querySelector('button[aria-label="Set menu"]').click())
+    const sheet = useUI.getState().sheets.at(-1)
+    sheetContainer = document.createElement('div')
+    document.body.appendChild(sheetContainer)
+    sheetRoot = createRoot(sheetContainer)
+    act(() => sheetRoot.render(sheet.render(() => useUI.getState().closeSheet(sheet.id))))
+    const toggle = [...unfold(sheetContainer).querySelectorAll('.menu-item')].find(el => el.querySelector('.tt')?.textContent === 'Total, not a set')
+    expect(toggle).toBeTruthy()
+    act(() => toggle.click())
+    expect(useStore.getState().S.active.entries[0].sets[0]).not.toHaveProperty('type')
+  })
 })
 
 // The speed stepper follows the profile's speed unit like the set row does (lib/speed.js): shown,
