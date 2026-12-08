@@ -4,7 +4,7 @@
 // workout's swap sheet shows them first ("Your backups"), and the exercise's ⋯ menu offers each in
 // one tap (#649). Nothing else reads it, and a routine entry without it is exactly what it was.
 
-import { replaceSlotExercise } from './routines.js'
+import { replaceSlotExercise } from './routines.ts'
 
 export const MAX_BACKUPS = 5
 

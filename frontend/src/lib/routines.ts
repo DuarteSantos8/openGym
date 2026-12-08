@@ -6,12 +6,18 @@ import { isWarmupRow } from './workout-model.ts'
 import { ownExerciseRest } from './supersetFlow.js'
 import { warmupModeOf, ownRowsOf, ownRowsFromSession, sameOwnRows } from './warmup-ramp.js'
 import { isRungRow } from './warmup-snap.js'
+import type { Entry, ISODate, Routine, RoutineSlot, State } from '../types/model.ts'
+import type { ExerciseCfg } from '../types/training.ts'
+import type { OwnWarmupRow, RoutineChange, RoutineSnapshot, WeekKey } from '../types/library.ts'
+
+/** What a session would save into its slot (setupOf): the rest, the note and the warm-ups. */
+interface SlotSetup { restSec: number; note: string; warmupRows?: OwnWarmupRow[]; warmupSets?: number }
 
 /**
  * Create a deep copy of a routine with a new id and a "(Copy)" suffix.
  * All exercises and their configuration are preserved independently.
  */
-export function copyRoutine(routine, suffix = 'Copy') {
+export function copyRoutine(routine: Routine, suffix: string = 'Copy'): Routine {
   const copy = structuredClone(routine)
   copy.id = uid()
   // "Push (Copy)" copied again becomes "Push (Copy 2)", not "Push (Copy) (Copy)".
@@ -33,17 +39,17 @@ export function copyRoutine(routine, suffix = 'Copy') {
  * Returns the dropped dayPlan entries ({ iso: id }), which the Coach records so a revert can put
  * them back.
  */
-export function deleteRoutine(s, id) {
+export function deleteRoutine(s: State, id: string): Record<ISODate, string> {
   s.routines = s.routines.filter(r => r.id !== id)
-  Object.keys(s.week || {}).forEach(d => {
-    const ids = [].concat(s.week[d])
+  ;(Object.keys(s.week || {}) as WeekKey[]).forEach(d => {
+    const ids = ([] as string[]).concat(s.week![d]!)
     if (!ids.includes(id)) return
     const next = ids.filter(rid => rid !== id)
-    if (next.length) s.week[d] = next; else delete s.week[d]
+    if (next.length) s.week![d] = next; else delete s.week![d]
   })
-  const dropped = {}
+  const dropped: Record<ISODate, string> = {}
   Object.keys(s.dayPlan || {}).forEach(iso => {
-    if (s.dayPlan[iso] === id) { dropped[iso] = id; delete s.dayPlan[iso] }
+    if (s.dayPlan![iso] === id) { dropped[iso] = id; delete s.dayPlan![iso] }
   })
   return dropped
 }
@@ -56,22 +62,22 @@ export function deleteRoutine(s, id) {
  * skipped where they are read), but a save in between may have dropped it, so they are kept too.
  * Null when there is no such routine.
  */
-export function routineSnapshot(S, id) {
+export function routineSnapshot(S: State, id: string): RoutineSnapshot | null {
   const index = (S.routines || []).findIndex(r => r.id === id)
   if (index < 0) return null
-  const week = {}
-  Object.keys(S.week || {}).forEach(d => {
-    const at = [].concat(S.week[d]).indexOf(id)
+  const week: RoutineSnapshot['week'] = {}
+  ;(Object.keys(S.week || {}) as WeekKey[]).forEach(d => {
+    const at = ([] as string[]).concat(S.week![d]!).indexOf(id)
     if (at >= 0) week[d] = at
   })
-  const dayPlan = {}
-  Object.keys(S.dayPlan || {}).forEach(iso => { if (S.dayPlan[iso] === id) dayPlan[iso] = id })
+  const dayPlan: Record<ISODate, string> = {}
+  Object.keys(S.dayPlan || {}).forEach(iso => { if (S.dayPlan![iso] === id) dayPlan[iso] = id })
   const seqAt = Array.isArray(S.rotation?.sequence) ? S.rotation.sequence.indexOf(id) : -1
   const queueAt = Array.isArray(S.queue?.ids) ? S.queue.ids.indexOf(id) : -1
-  return { routine: structuredClone(S.routines[index]), index, week, dayPlan, seqAt, queueAt }
+  return { routine: structuredClone(S.routines[index]!), index, week, dayPlan, seqAt, queueAt }
 }
 
-const putBack = (list, at, id) => {
+const putBack = (list: string[], at: number, id: string): string[] => {
   if (list.includes(id)) return list
   const next = list.slice()
   next.splice(Math.min(at, next.length), 0, id)
@@ -84,17 +90,17 @@ const putBack = (list, at, id) => {
  * shorter; a reschedule only where that date has not been planned again since. False, and nothing
  * changed, when a routine with that id exists again (another device put it back first).
  */
-export function restoreRoutine(s, snap) {
+export function restoreRoutine(s: State, snap: RoutineSnapshot | null | undefined): boolean {
   if (!snap?.routine || !Array.isArray(s.routines)) return false
   const id = snap.routine.id
   if (s.routines.some(r => r.id === id)) return false
   s.routines.splice(Math.min(snap.index, s.routines.length), 0, structuredClone(snap.routine))
   if (Object.keys(snap.week).length) s.week = s.week || {}
-  Object.entries(snap.week).forEach(([d, at]) => {
-    s.week[d] = putBack(s.week[d] == null ? [] : [].concat(s.week[d]), at, id)
+  ;(Object.entries(snap.week) as [WeekKey, number][]).forEach(([d, at]) => {
+    s.week![d] = putBack(s.week![d] == null ? [] : ([] as string[]).concat(s.week![d]!), at, id)
   })
   if (Object.keys(snap.dayPlan).length) s.dayPlan = s.dayPlan || {}
-  Object.keys(snap.dayPlan).forEach(iso => { if (s.dayPlan[iso] == null) s.dayPlan[iso] = id })
+  Object.keys(snap.dayPlan).forEach(iso => { if (s.dayPlan![iso] == null) s.dayPlan![iso] = id })
   if (snap.seqAt >= 0 && Array.isArray(s.rotation?.sequence)) {
     s.rotation = { ...s.rotation, sequence: putBack(s.rotation.sequence, snap.seqAt, id) }
   }
@@ -134,7 +140,7 @@ export function restoreRoutine(s, snap) {
  */
 // The slot's planned substitutes stay with the slot (lib/routine-backups.js), less the exercise
 // that now fills it: a backup of itself means nothing.
-function dropSelfBackup(out) {
+function dropSelfBackup(out: Partial<RoutineSlot>): Partial<RoutineSlot> {
   if (!Array.isArray(out.subs)) { delete out.subCfg; return out }
   const subs = out.subs.filter(x => x !== out.id)
   if (subs.length) out.subs = subs
@@ -148,8 +154,8 @@ function dropSelfBackup(out) {
   return out
 }
 
-export function replaceSlotExercise(slot, id, S, rid) {
-  const old = slot || {}
+export function replaceSlotExercise(slot: Partial<RoutineSlot> | null | undefined, id: string, S?: State | null, rid?: string | null): Partial<RoutineSlot> {
+  const old: Partial<RoutineSlot> = slot || {}
   if (old.id === id) return { ...old }
   if ((modeOf(old) === 'cardio') !== isCardio(id)) {
     const kept = ['note', 'restSec', 'restOff', 'subs', 'subCfg', ...(old.sg ? ['sg', 'sgName', 'sgRest', 'sgCircuit'] : [])].filter(key => old[key] != null)
@@ -184,10 +190,10 @@ export function replaceSlotExercise(slot, id, S, rid) {
  * exercise twice, so the match is by position among the twins: the second bench press of that
  * routine in the session is the routine's second bench press.
  */
-export function routineSlotIndex(routine, entries, idx) {
+export function routineSlotIndex(routine: Routine | null | undefined, entries: (Entry | null | undefined)[] | null | undefined, idx: number): number {
   const entry = entries?.[idx]
   if (!entry || !routine || !Array.isArray(routine.ex) || entry.rid !== routine.id) return -1
-  const twinsBefore = entries.slice(0, idx).filter(e => e && e.rid === routine.id && e.id === entry.id).length
+  const twinsBefore = entries!.slice(0, idx).filter(e => e && e.rid === routine.id && e.id === entry.id).length
   let seen = 0
   for (let i = 0; i < routine.ex.length; i++) {
     if (routine.ex[i]?.id === entry.id && seen++ === twinsBefore) return i
@@ -201,11 +207,11 @@ export function routineSlotIndex(routine, entries, idx) {
 // a cardio interval has no warm-ups, and rest-pause builds its own warm-up row (ExConfig hides
 // the stepper for both).
 // A rest reads as one number: its own seconds, 0 for the default, and -1 for "No timer" (restOff).
-const restOf = x => { const own = ownExerciseRest(x); return own === 0 ? -1 : own || 0 }
+const restOf = (x: unknown): number => { const own = ownExerciseRest(x); return own === 0 ? -1 : own || 0 }
 
-function setupOf(entry, slot, floor) {
-  const target = entry.target || {}
-  const out = {
+function setupOf(entry: Entry, slot: RoutineSlot, floor: number): SlotSetup {
+  const target: ExerciseCfg = entry.target || {}
+  const out: SlotSetup = {
     restSec: restOf(target),
     note: String(target.note || '').trim().slice(0, NOTE_MAX),
   }
@@ -225,7 +231,7 @@ function setupOf(entry, slot, floor) {
  * warm-ups you touched count as yours: a generated block left alone is the generator's, and
  * saving it would freeze today's rounding. `force` keeps them anyway ("Keep these warm-ups").
  */
-export function ownWarmupsChange(slot, entry, floor = 0, { force = false } = {}) {
+export function ownWarmupsChange(slot: RoutineSlot | null | undefined, entry: Entry | null | undefined, floor: number = 0, { force = false }: { force?: boolean } = {}): OwnWarmupRow[] | null | undefined {
   const warm = (entry?.sets || []).filter(isWarmupRow)
   const chose = warmupModeOf(slot)
   if (!force && !chose && !warm.some(isRungRow)) return undefined
@@ -248,16 +254,17 @@ export function ownWarmupsChange(slot, entry, floor = 0, { force = false } = {})
  * editor does). Sets, reps and weight are not offered: the progression engine moves those every
  * session, and the routine is the plan it reads them against.
  */
-export function routineChangesFromEntry(routine, entries, idx, floor = 0) {
+export function routineChangesFromEntry(routine: Routine, entries: Entry[], idx: number, floor: number = 0): { at: number; changes: RoutineChange[] } | null {
   const at = routineSlotIndex(routine, entries, idx)
   if (at < 0) return null
-  const slot = routine.ex[at]
-  const now = setupOf(entries[idx], slot, floor)
-  const changes = []
+  const slot = routine.ex[at]!
+  const now = setupOf(entries[idx]!, slot, floor)
+  const changes: RoutineChange[] = []
   if (now.warmupRows) changes.push({ key: 'warmupRows', from: warmupModeOf(slot) === 'own' ? ownRowsOf(slot) : null, to: now.warmupRows })
-  for (const key of ['warmupSets', 'restSec', 'note']) {
+  for (const key of ['warmupSets', 'restSec', 'note'] as const) {
     if (now[key] === undefined) continue
     const from = key === 'note' ? String(slot.note || '').trim() : key === 'restSec' ? restOf(slot) : Math.max(0, Math.round(Number(slot[key])) || 0)
+    // @ts-expect-error `from` and `to` are the same field (`key`) of the slot and the session, which TS cannot correlate
     if (from !== now[key]) changes.push({ key, from, to: now[key] })
   }
   return changes.length ? { at, changes } : null
@@ -268,16 +275,17 @@ export function routineChangesFromEntry(routine, entries, idx, floor = 0) {
  * does: a key is only stored when it has a value, so "no warm-ups" removes it instead of leaving
  * a 0 that no plan file ever had. Returns the changes it applied, or null.
  */
-export function updateRoutineFromEntry(routine, entries, idx, floor = 0) {
+export function updateRoutineFromEntry(routine: Routine, entries: Entry[], idx: number, floor: number = 0): RoutineChange[] | null {
   const found = routineChangesFromEntry(routine, entries, idx, floor)
   if (!found) return null
-  const slot = routine.ex[found.at]
+  const slot = routine.ex[found.at]!
   for (const { key, to } of found.changes) {
     // A block of your own replaces whatever the slot warmed up with before.
     if (key === 'warmupRows') { keepOwnWarmups(slot, to); continue }
     // "No timer" is stored as restOff, never as a negative rest an older app would misread.
     if (key === 'restSec') delete slot.restOff
     if (key === 'restSec' && to < 0) { delete slot.restSec; slot.restOff = true }
+    // @ts-expect-error `key` and `to` come from one change (a note's text, a count's number), which TS cannot correlate
     else if (to) slot[key] = to
     else delete slot[key]
   }
@@ -285,7 +293,7 @@ export function updateRoutineFromEntry(routine, entries, idx, floor = 0) {
 }
 
 /** The slot warms up with `rows` from now on: its own block, the older count gone. */
-export function keepOwnWarmups(slot, rows) {
+export function keepOwnWarmups(slot: RoutineSlot, rows: OwnWarmupRow[]): void {
   slot.warmup = 'own'
   slot.warmupRows = rows
   delete slot.warmupSets

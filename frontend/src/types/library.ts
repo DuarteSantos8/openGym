@@ -1,7 +1,7 @@
 // Types for the shared libraries converted in TypeScript round 2 (docs/dev/TYPESCRIPT.md): what
 // lib/streak, lib/bar, lib/queue, lib/routines, lib/plates, lib/dumbbells, lib/effort,
 // lib/muscles, lib/recovery, lib/exercises and lib/finish-workout hand back and take.
-import type { ISODate, State } from './model.ts'
+import type { ISODate, Routine, State, Weekday } from './model.ts'
 
 /** What the streak walk decided for one week (lib/streak.ts streakInfo `log`). */
 export interface StreakWeekLog {
@@ -104,3 +104,27 @@ export interface QueueView {
 
 /** The streak card's fraction (lib/queue.ts weekTally). */
 export interface WeekTally { done: number; planned: number }
+
+/** A key of S.week as Object.keys reads it: a weekday's number as a string. */
+export type WeekKey = `${Weekday}`
+
+/** What deleteRoutine takes away, for an Undo (lib/routines.ts routineSnapshot). */
+export interface RoutineSnapshot {
+  routine: Routine
+  index: number
+  /** Its position on each weekday that held it. */
+  week: Partial<Record<WeekKey, number>>
+  /** The reschedules that named it. */
+  dayPlan: Record<ISODate, string>
+  seqAt: number
+  queueAt: number
+}
+
+/** A warm-up row of a slot's own block (lib/warmup-ramp.js ownRowsOf). */
+export type OwnWarmupRow = Record<string, unknown>
+
+/** What a running session's exercise would change in its routine slot (lib/routines.ts). */
+export type RoutineChange =
+  | { key: 'warmupRows'; from: OwnWarmupRow[] | null; to: OwnWarmupRow[] }
+  | { key: 'warmupSets' | 'restSec'; from: number; to: number }
+  | { key: 'note'; from: string; to: string }

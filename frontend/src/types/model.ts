@@ -121,8 +121,9 @@ export interface State {
   weekStart?: number
   workouts: Workout[]
   routines: Routine[]
-  /** Weekday plan: which routines each weekday holds. */
-  week?: Partial<Record<Weekday | `${Weekday}`, string[]>>
+  /** Weekday plan: which routines each weekday holds. Keyed by the weekday as a string (a number
+   *  indexes it too): with the numbers in the key union as well, TS 7 refused every index. */
+  week?: Partial<Record<`${Weekday}`, string[]>>
   /** Per-date overrides: a routine id, 'rest', or a pinned queue session. */
   dayPlan?: Record<ISODate, string>
   /** The running session, if any. */
@@ -143,6 +144,8 @@ export interface State {
   barDefaults?: Partial<Record<WeightUnit, Record<string, number>>>
   /** The floating coach week (lib/queue.ts queueOf): its sessions in order, from when it applies. */
   queue?: { ids: string[]; since?: Millis; startsOn?: ISODate; label?: string; strict?: boolean; rotationId?: string; [key: string]: unknown } | null
+  /** The in-app rotation's saved loop (lib/rotation.js). */
+  rotation?: { sequence?: string[]; [key: string]: unknown } | null
   /** The streak celebration already shown (lib/streak.ts streakCelebration). */
   streakSeen?: { badge?: number; wk?: ISODate | null } | null
   [key: string]: unknown
