@@ -10,7 +10,7 @@ import { workoutVolume, setLabel, bestWeightFor, freestyleConfig } from './histo
 import { best1RM, is1RMRecord, e1rmSeries } from './onerm.js'
 import { exerciseHistory, bestSetFor } from './exercise-history.js'
 import { buildPlannedEntry } from './session-start.js'
-import { mergeStates, stampChange } from './sync-merge.js'
+import { mergeStates, stampChange } from './sync-merge.ts'
 import { buildPlanBundle, parsePlan } from './plan-share.js'
 import { EXIDX } from './exercises.js'
 
@@ -258,7 +258,7 @@ describe('sync and sharing', () => {
 describe('the no-dumbbells switch', () => {
   it('is its own key, beside the per-unit lists, and the later flip wins a sync', async () => {
     const { ownsNoDumbbells, withNoDumbbells } = await import('./dumbbells.js')
-    const { mergeStates } = await import('./sync-merge.js')
+    const { mergeStates } = await import('./sync-merge.ts')
     const S = { unit: 'kg', dumbbells: { kg: { weights: [10], _ts: 1 } } }
     expect(ownsNoDumbbells(S)).toBe(false)
     const on = { ...S, dumbbells: withNoDumbbells(S, true, 5), _ts: 5 }

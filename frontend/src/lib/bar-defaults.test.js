@@ -6,7 +6,7 @@ import { barWeightFor, barTypeWeight, ownBarDefault, withBarDefault, withStandar
 import { baseWeightFor, rowLoad, dropGrid } from './plates.js'
 import { barFloor } from './history.js'
 import { convertStateUnit } from './units.js'
-import { mergeStates, stampChange, stampEdits, stampRestore } from './sync-merge.js'
+import { mergeStates, stampChange, stampEdits, stampRestore } from './sync-merge.ts'
 import * as Server from '../../../api/sync-stamps.js'
 import { EXDB } from './exercises-data.js'
 

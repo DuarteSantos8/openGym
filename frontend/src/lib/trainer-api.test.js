@@ -3,7 +3,7 @@
 // (api/trainers/ops.js) merging on a member's device like any second device's change, `_by` and all.
 import { describe, expect, it } from 'vitest'
 import { sortMembers, flagText, changeText, changeLines, assignOutcome, assignResult, showsDashboard, trainerRoles, trainerError, initials, attentionOf } from './trainer-api.js'
-import { mergeStates } from './sync-merge.js'
+import { mergeStates } from './sync-merge.ts'
 import { applyOps, cleanOps } from '../../../api/trainers/ops.js'
 
 const m = (id, name, summary = {}, extra = {}) => ({ grantId: 'g' + id, member: { id, name }, summary: { flags: [], ...summary }, ...extra })

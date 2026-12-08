@@ -4,15 +4,15 @@
    gym's list switches to that gym: saving joins the other tab's copy in (persist, joinSaved), and
    the joined copy holds the edited list at the top level too, as a merge with the server's does. */
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
-import { syncGymInventory, switchGym } from '../lib/gym-inventory.js'
+import { syncGymInventory, switchGym } from '../lib/gym-inventory.ts'
 import { withDumbbells } from '../lib/dumbbells.js'
-import { stampChange, highestStamp } from '../lib/sync-merge.js'
+import { stampChange, highestStamp } from '../lib/sync-merge.ts'
 
 vi.mock('../lib/api.js', () => ({ api: async () => { throw new TypeError('Failed to fetch') }, setRemoteAuth: () => {} }))
 vi.mock('./useUI.js', () => ({ useUI: { getState: () => ({ toast: () => {}, stopRest: () => {}, abandonWork: () => {} }) } }))
 
 await Promise.all([
-  import('../lib/exercises.js'), import('../lib/mobile.js'), import('../lib/sync-merge.js'), import('../lib/media-store.js'),
+  import('../lib/exercises.js'), import('../lib/mobile.js'), import('../lib/sync-merge.ts'), import('../lib/media-store.js'),
   import('../lib/remote.js'), import('../lib/health-sync.js'), import('../lib/i18n.js'),
 ])
 

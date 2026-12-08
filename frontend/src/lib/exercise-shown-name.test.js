@@ -5,7 +5,7 @@ import { registerExerciseAliases, shownNameOf } from './exercise-aliases.js'
 import { exerciseNameFor, exerciseNameClass, exerciseOwnName } from './i18n-core.js'
 import { exerciseNameText } from './format.js'
 import { CATALOGUE } from './exercises.js'
-import { stampEdits, mergeStates, sinceReset } from './sync-merge.js'
+import { stampEdits, mergeStates, sinceReset } from './sync-merge.ts'
 
 afterEach(() => registerExerciseAliases({}))
 const ex = CATALOGUE.find(e => e.id === '1162')

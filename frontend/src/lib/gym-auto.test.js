@@ -4,7 +4,7 @@
 import { describe, expect, it, vi } from 'vitest'
 import { equipAt, normGym } from './gym-reminder.js'
 import { applyAutoGym, autoGymHere } from './gym-auto.js'
-import { syncGymInventory } from './gym-inventory.js'
+import { syncGymInventory } from './gym-inventory.ts'
 import { dumbbellsOf } from './dumbbells.js'
 import { EXDB } from './exercises-data.js'
 

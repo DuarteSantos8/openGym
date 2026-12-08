@@ -23,7 +23,7 @@
 // when the two copies meet (sync-merge.js mergeStates → applyExerciseMerges), and the MCP bridge
 // reads it the same way (mcp/src/state.js). Undo clears the record (`into: null`, stamped) and puts
 // everything back as it was.
-import { stampWorkout } from './sync-merge.js'
+import { stampWorkout } from './sync-merge.ts'
 import { betterWeight, isCustomEx, EXIDX } from './exercises.js'
 import { exerciseMuscleSnapshot } from './muscles.js'
 import { exerciseAliases, normalizeAliases } from './exercise-aliases.js'

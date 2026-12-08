@@ -6,9 +6,9 @@
    both say so, that decides. */
 import { describe, expect, it } from 'vitest'
 import { DEF } from '../store/useStore.js'
-import { syncGymInventory, switchGym, copyInventory } from './gym-inventory.js'
-import { marked, known, foreign, editedAt, bare, under, seeded, adopted, mergeGymLists, markRestored, markPutBack, barsOf, gymBarsSaid, gymBarsAt } from './gym-marker.js'
-import { mergeStates, stampChange, stampRestore, stampReplace, highestStamp, keepReset } from './sync-merge.js'
+import { syncGymInventory, switchGym, copyInventory } from './gym-inventory.ts'
+import { marked, known, foreign, editedAt, bare, under, seeded, adopted, mergeGymLists, markRestored, markPutBack, barsOf, gymBarsSaid, gymBarsAt } from './gym-marker.ts'
+import { mergeStates, stampChange, stampRestore, stampReplace, highestStamp, keepReset } from './sync-merge.ts'
 
 const clone = o => JSON.parse(JSON.stringify(o))
 const gym = (S, id) => S.equipProfiles.find(p => p.id === id)

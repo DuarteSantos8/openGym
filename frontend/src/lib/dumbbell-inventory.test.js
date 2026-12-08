@@ -9,7 +9,7 @@ import { nextPrescription, selectDeloadCandidate } from './progression.js'
 import { buildPlannedEntry } from './session-start.js'
 import { dropGrid } from './plates.js'
 import { nextDropWeight } from './workout-model.js'
-import { mergeStates } from './sync-merge.js'
+import { mergeStates } from './sync-merge.ts'
 import { EXIDX } from './exercises.js'
 
 const CURL = '0294'      // dumbbell biceps curl

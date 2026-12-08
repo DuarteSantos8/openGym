@@ -23,7 +23,7 @@ import { newProgramme, programmeById, saveProgramme, normalizeProgramme } from '
 import { ownRowsOf, cleanOwnRow, ownRowsLine } from './warmup-ramp.js'
 import { fmtSpeed, speedUnitOf } from './speed.js'
 import { t, tn, exerciseNameFor } from './i18n.js'
-import { snapshotKey } from './sync-merge.js'
+import { snapshotKey } from './sync-merge.ts'
 import { scheduleModeOf, startNewPass } from './rotation.js'
 import { queueOf } from './queue.js'
 
