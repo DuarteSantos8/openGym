@@ -2,6 +2,11 @@
 export default {
   // --- What's new after an update, and the update nudge ---
   "New in {0}": "{0} में नया",
+  "Training max plans like 5/3/1: a top set, back-off sets and sets to failure, all worked out for you.": "5/3/1 जैसे ट्रेनिंग मैक्स वाले प्रोग्राम: टॉप सेट, बैक-ऑफ़ सेट और फ़ेलियर तक सेट, सब आपके लिए गिना हुआ।",
+  "Workout went off script? At the end, tick what to keep and your routine catches up.": "वर्कआउट प्लान से अलग चला गया? आख़िर में चुनें कि क्या रखना है, और रूटीन उसी हिसाब से अपडेट हो जाएगा।",
+  "One date, several routines. Legs in the morning, a run at night, both on the plan.": "एक तारीख, कई रूटीन। सुबह लेग्स, शाम को दौड़, दोनों प्लान में।",
+  "The new All sets share picture puts every set of your workout on one long image.": "नई \"सभी सेट\" शेयर तस्वीर आपके वर्कआउट का हर सेट एक लंबी तस्वीर में दिखाती है।",
+  "Forgot to log a workout? Tap any past day and add it there.": "वर्कआउट दर्ज करना भूल गए? कोई भी पिछला दिन टैप करें और वहीं जोड़ दें।",
   "Shake your phone in December and the snow goes wild, like a snow globe.": "दिसंबर में फ़ोन हिलाइए और बर्फ़ बर्फ़ीले गोले की तरह झूम उठेगी।",
   "Workouts open on the dumbbells you own. No more 30 kg when your rack stops at 28.": "वर्कआउट उन्हीं डम्बल से शुरू होते हैं जो आपके पास सच में हैं। रैक 28 पर खत्म हो तो अब 30 किलो नहीं।",
   "Log a past workout by typing it out, the way it sits in your notes.": "पिछला वर्कआउट वैसे ही टाइप करके दर्ज करें जैसा आपके नोट्स में लिखा है।",

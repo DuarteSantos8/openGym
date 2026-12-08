@@ -2,6 +2,11 @@
 export default {
   // --- What's new after an update, and the update nudge ---
   "New in {0}": "Có gì mới trong {0}",
+  "Training max plans like 5/3/1: a top set, back-off sets and sets to failure, all worked out for you.": "Giáo án theo training max như 5/3/1: hiệp chính, hiệp back-off và hiệp đến kiệt sức, tất cả được tính sẵn cho bạn.",
+  "Workout went off script? At the end, tick what to keep and your routine catches up.": "Buổi tập lệch khỏi kế hoạch? Cuối buổi, đánh dấu những gì muốn giữ và lịch tập sẽ cập nhật theo.",
+  "One date, several routines. Legs in the morning, a run at night, both on the plan.": "Một ngày, nhiều lịch tập. Sáng tập chân, tối chạy bộ, cả hai đều trong kế hoạch.",
+  "The new All sets share picture puts every set of your workout on one long image.": "Ảnh chia sẻ mới Tất cả các hiệp đặt mọi hiệp của buổi tập vào một ảnh dài.",
+  "Forgot to log a workout? Tap any past day and add it there.": "Quên ghi một buổi tập? Chạm vào bất kỳ ngày nào đã qua và thêm vào đó.",
   "Shake your phone in December and the snow goes wild, like a snow globe.": "Lắc điện thoại vào tháng Mười Hai và tuyết sẽ quay cuồng như trong quả cầu tuyết.",
   "Workouts open on the dumbbells you own. No more 30 kg when your rack stops at 28.": "Buổi tập mở bằng đúng những quả tạ đơn bạn có. Không còn 30 kg khi giá tạ của bạn chỉ tới 28.",
   "Log a past workout by typing it out, the way it sits in your notes.": "Ghi lại một buổi tập cũ bằng cách gõ đúng như trong ghi chú của bạn.",

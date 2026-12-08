@@ -2,6 +2,11 @@
 export default {
   // --- What's new after an update, and the update nudge ---
   "New in {0}": "{0} 新功能",
+  "Training max plans like 5/3/1: a top set, back-off sets and sets to failure, all worked out for you.": "5/3/1 等基于训练最大重量的计划：顶组、递减组和力竭组，全都替你算好。",
+  "Workout went off script? At the end, tick what to keep and your routine catches up.": "训练没按计划来？结束时勾选要保留的改动，训练计划就会跟上。",
+  "One date, several routines. Legs in the morning, a run at night, both on the plan.": "一天可以排多个训练计划。早上练腿，晚上跑步，都在计划里。",
+  "The new All sets share picture puts every set of your workout on one long image.": "新的「所有组」分享图把这次训练的每一组都放进一张长图。",
+  "Forgot to log a workout? Tap any past day and add it there.": "忘了记录训练？点任意过去的日子，在那里补上。",
   "Shake your phone in December and the snow goes wild, like a snow globe.": "十二月摇一摇手机，雪花就会像水晶球里一样狂舞。",
   "Workouts open on the dumbbells you own. No more 30 kg when your rack stops at 28.": "训练会用你真正拥有的哑铃开始。哑铃架只到 28 公斤，就不会再出现 30 公斤。",
   "Log a past workout by typing it out, the way it sits in your notes.": "按笔记里的样子直接输入，记录过去的训练。",

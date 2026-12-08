@@ -2,6 +2,11 @@
 export default {
   // --- What's new after an update, and the update nudge ---
   "New in {0}": "{0}-এ নতুন",
+  "Training max plans like 5/3/1: a top set, back-off sets and sets to failure, all worked out for you.": "5/3/1-এর মতো ট্রেনিং ম্যাক্স প্রোগ্রাম: টপ সেট, ব্যাক-অফ সেট আর ফেইলিওর পর্যন্ত সেট, সব আপনার জন্য হিসাব করা।",
+  "Workout went off script? At the end, tick what to keep and your routine catches up.": "ওয়ার্কআউট প্ল্যান থেকে সরে গেছে? শেষে বেছে নিন কী রাখবেন, রুটিন সেভাবে আপডেট হবে।",
+  "One date, several routines. Legs in the morning, a run at night, both on the plan.": "এক তারিখে কয়েকটি রুটিন। সকালে পা, সন্ধ্যায় দৌড়, দুটোই প্ল্যানে।",
+  "The new All sets share picture puts every set of your workout on one long image.": "নতুন \"সব সেট\" শেয়ার ছবি আপনার ওয়ার্কআউটের প্রতিটি সেট একটি লম্বা ছবিতে রাখে।",
+  "Forgot to log a workout? Tap any past day and add it there.": "ওয়ার্কআউট লিখতে ভুলে গেছেন? আগের যেকোনো দিনে ট্যাপ করে সেখানেই যোগ করুন।",
   "Shake your phone in December and the snow goes wild, like a snow globe.": "ডিসেম্বরে ফোন ঝাঁকান, আর তুষার স্নো গ্লোবের মতো পাগলের মতো ঘুরবে।",
   "Workouts open on the dumbbells you own. No more 30 kg when your rack stops at 28.": "ওয়ার্কআউট শুরু হয় আপনার আসলেই থাকা ডাম্বেল দিয়ে। র‍্যাক ২৮-এ থামলে আর ৩০ কেজি নয়।",
   "Log a past workout by typing it out, the way it sits in your notes.": "আগের কোনো ওয়ার্কআউট আপনার নোটে যেমন আছে তেমনই টাইপ করে লিখে রাখুন।",

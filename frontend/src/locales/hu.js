@@ -2,6 +2,11 @@
 export default {
   // --- What's new after an update, and the update nudge ---
   "New in {0}": "Újdonságok: {0}",
+  "Training max plans like 5/3/1: a top set, back-off sets and sets to failure, all worked out for you.": "Edzésmaximum alapú programok, mint az 5/3/1: csúcssorozat, csökkenő sorozatok és sorozatok izombukásig, mindent kiszámol helyetted az app.",
+  "Workout went off script? At the end, tick what to keep and your routine catches up.": "Másképp ment az edzés, mint a terv? A végén pipáld ki, mit tartasz meg, és a rutin felzárkózik.",
+  "One date, several routines. Legs in the morning, a run at night, both on the plan.": "Egy nap, több rutin. Reggel láb, este futás, mindkettő a tervben.",
+  "The new All sets share picture puts every set of your workout on one long image.": "Az új Minden sorozat megosztókép az edzésed minden sorozatát egyetlen hosszú képre teszi.",
+  "Forgot to log a workout? Tap any past day and add it there.": "Elfelejtettél rögzíteni egy edzést? Koppints bármelyik elmúlt napra, és add hozzá ott.",
   "Shake your phone in December and the snow goes wild, like a snow globe.": "Rázd meg decemberben a telefonod, és megvadul a hó, mint egy hógömbben.",
   "Workouts open on the dumbbells you own. No more 30 kg when your rack stops at 28.": "Az edzés azokkal a kézisúlyzókkal indul, amik tényleg megvannak. Nincs több 30 kg, ha az állványod 28-nál véget ér.",
   "Log a past workout by typing it out, the way it sits in your notes.": "Rögzíts egy korábbi edzést úgy, hogy begépeled, ahogy a jegyzeteidben áll.",

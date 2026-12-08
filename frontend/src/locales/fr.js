@@ -2,6 +2,11 @@
 export default {
   // --- What's new after an update, and the update nudge ---
   "New in {0}": "Nouveau dans la {0}",
+  "Training max plans like 5/3/1: a top set, back-off sets and sets to failure, all worked out for you.": "Des programmes sur training max comme le 5/3/1 : série principale, séries dégressives et séries à l’échec, tout est calculé pour toi.",
+  "Workout went off script? At the end, tick what to keep and your routine catches up.": "La séance a dérapé du plan ? À la fin, coche ce que tu gardes et ta routine suit.",
+  "One date, several routines. Legs in the morning, a run at night, both on the plan.": "Une date, plusieurs routines. Jambes le matin, course le soir, les deux au programme.",
+  "The new All sets share picture puts every set of your workout on one long image.": "La nouvelle image Toutes les séries met chaque série de ta séance sur une seule longue image.",
+  "Forgot to log a workout? Tap any past day and add it there.": "Oublié d’enregistrer une séance ? Touche n’importe quel jour passé et ajoute-la là.",
   "Shake your phone in December and the snow goes wild, like a snow globe.": "Secoue ton téléphone en décembre et la neige s’affole, comme dans une boule à neige.",
   "Workouts open on the dumbbells you own. No more 30 kg when your rack stops at 28.": "Les séances démarrent avec les haltères que tu as vraiment. Fini les 30 kg quand ton rack s’arrête à 28.",
   "Log a past workout by typing it out, the way it sits in your notes.": "Ajoute une séance passée en la tapant, telle qu’elle est dans tes notes.",

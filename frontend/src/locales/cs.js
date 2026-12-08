@@ -2,6 +2,11 @@
 export default {
   // --- What's new after an update, and the update nudge ---
   "New in {0}": "Novinky ve {0}",
+  "Training max plans like 5/3/1: a top set, back-off sets and sets to failure, all worked out for you.": "Plány s tréninkovým maximem jako 5/3/1: hlavní série, back-off série a série do selhání, všechno spočítané za tebe.",
+  "Workout went off script? At the end, tick what to keep and your routine catches up.": "Trénink se odchýlil od plánu? Na konci zaškrtni, co si nechat, a sestava se srovná.",
+  "One date, several routines. Legs in the morning, a run at night, both on the plan.": "Jedno datum, víc sestav. Nohy ráno, běh večer, obojí v plánu.",
+  "The new All sets share picture puts every set of your workout on one long image.": "Nový obrázek Všechny série dá každou sérii tvého tréninku do jednoho dlouhého obrázku.",
+  "Forgot to log a workout? Tap any past day and add it there.": "Zapomněl jsi zapsat trénink? Klepni na kterýkoli minulý den a přidej ho tam.",
   "Shake your phone in December and the snow goes wild, like a snow globe.": "Zatřes v prosinci telefonem a sníh se rozběsní jako ve sněžítku.",
   "Workouts open on the dumbbells you own. No more 30 kg when your rack stops at 28.": "Tréninky začínají s jednoručkami, které opravdu máš. Žádných 30 kg, když tvůj stojan končí na 28.",
   "Log a past workout by typing it out, the way it sits in your notes.": "Zapiš starší trénink tak, že ho napíšeš, jak ho máš v poznámkách.",

@@ -4,6 +4,11 @@ export const metadata = { description: 'Diario personale di allenamento e peso c
 export default {
   // --- What's new after an update, and the update nudge ---
   "New in {0}": "Novità della {0}",
+  "Training max plans like 5/3/1: a top set, back-off sets and sets to failure, all worked out for you.": "Programmi a training max come il 5/3/1: serie top, serie a scalare e serie a cedimento, tutto calcolato per te.",
+  "Workout went off script? At the end, tick what to keep and your routine catches up.": "L’allenamento è andato diversamente? Alla fine spunta cosa tenere e la tua routine si aggiorna.",
+  "One date, several routines. Legs in the morning, a run at night, both on the plan.": "Una data, più routine. Gambe al mattino, corsa la sera, tutte e due nel piano.",
+  "The new All sets share picture puts every set of your workout on one long image.": "La nuova immagine Tutte le serie mette ogni serie del tuo allenamento in un’unica immagine lunga.",
+  "Forgot to log a workout? Tap any past day and add it there.": "Ti sei scordato di registrare un allenamento? Tocca un giorno passato qualsiasi e aggiungilo lì.",
   "Shake your phone in December and the snow goes wild, like a snow globe.": "Scuoti il telefono a dicembre e la neve impazzisce, come in una palla di neve.",
   "Workouts open on the dumbbells you own. No more 30 kg when your rack stops at 28.": "Gli allenamenti partono con i manubri che hai davvero. Niente più 30 kg se la tua rastrelliera arriva a 28.",
   "Log a past workout by typing it out, the way it sits in your notes.": "Registra un allenamento passato scrivendolo così com’è nei tuoi appunti.",

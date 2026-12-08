@@ -2,6 +2,11 @@
 export default {
   // --- What's new after an update, and the update nudge ---
   "New in {0}": "Baru di {0}",
+  "Training max plans like 5/3/1: a top set, back-off sets and sets to failure, all worked out for you.": "Program berbasis training max seperti 5/3/1: set puncak, back-off set, dan set sampai gagal, semua sudah dihitung untukmu.",
+  "Workout went off script? At the end, tick what to keep and your routine catches up.": "Latihan melenceng dari rencana? Di akhir, centang yang mau disimpan dan rutinitasmu ikut menyesuaikan.",
+  "One date, several routines. Legs in the morning, a run at night, both on the plan.": "Satu tanggal, beberapa rutinitas. Kaki di pagi hari, lari di malam hari, dua-duanya ada di rencana.",
+  "The new All sets share picture puts every set of your workout on one long image.": "Gambar bagikan Semua set yang baru menaruh setiap set latihanmu dalam satu gambar panjang.",
+  "Forgot to log a workout? Tap any past day and add it there.": "Lupa mencatat latihan? Ketuk hari mana pun yang sudah lewat dan tambahkan di sana.",
   "Shake your phone in December and the snow goes wild, like a snow globe.": "Guncang ponselmu di bulan Desember dan saljunya mengamuk, seperti di bola salju.",
   "Workouts open on the dumbbells you own. No more 30 kg when your rack stops at 28.": "Latihan dibuka dengan dumbel yang benar-benar kamu punya. Tak ada lagi 30 kg kalau rakmu berhenti di 28.",
   "Log a past workout by typing it out, the way it sits in your notes.": "Catat latihan yang sudah lewat dengan mengetiknya persis seperti di catatanmu.",

@@ -1,6 +1,11 @@
 // Hebrew UI strings. Keys are the English source strings (see lib/i18n.js).
 export default {
   "New in {0}": "חדש בגרסה {0}",
+  "Training max plans like 5/3/1: a top set, back-off sets and sets to failure, all worked out for you.": "תוכניות לפי מקסימום אימון כמו 5/3/1: סט עליון, סטי בק-אוף וסטים עד כשל, הכול מחושב בשבילכם.",
+  "Workout went off script? At the end, tick what to keep and your routine catches up.": "האימון יצא מהתוכנית? בסוף מסמנים מה לשמור והשגרה מתעדכנת.",
+  "One date, several routines. Legs in the morning, a run at night, both on the plan.": "תאריך אחד, כמה שגרות. רגליים בבוקר, ריצה בערב, שתיהן בתוכנית.",
+  "The new All sets share picture puts every set of your workout on one long image.": "תמונת השיתוף החדשה \"כל הסטים\" שמה כל סט מהאימון בתמונה ארוכה אחת.",
+  "Forgot to log a workout? Tap any past day and add it there.": "שכחתם לרשום אימון? מקישים על כל יום שעבר ומוסיפים אותו שם.",
   "Shake your phone in December and the snow goes wild, like a snow globe.": "בדצמבר, ניעור הטלפון מטלטל את השלג, כמו בכדור שלג.",
   "Workouts open on the dumbbells you own. No more 30 kg when your rack stops at 28.": "האימונים נפתחים עם הדאמבלים שיש לכם. לא עוד 30 ק״ג כשהמתקן נגמר ב-28.",
   "Log a past workout by typing it out, the way it sits in your notes.": "אפשר לרשום אימון קודם בהקלדה חופשית, בדיוק כמו שהוא כתוב בפתקים.",

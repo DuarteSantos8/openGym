@@ -2,6 +2,11 @@
 export default {
   // --- What's new after an update, and the update nudge ---
   "New in {0}": "Новое в {0}",
+  "Training max plans like 5/3/1: a top set, back-off sets and sets to failure, all worked out for you.": "Программы на тренировочном максимуме, как 5/3/1: топ-сет, подходы со снижением веса и подходы до отказа, всё рассчитано за вас.",
+  "Workout went off script? At the end, tick what to keep and your routine catches up.": "Тренировка пошла не по плану? В конце отметьте, что оставить, и программа подстроится.",
+  "One date, several routines. Legs in the morning, a run at night, both on the plan.": "Одна дата, несколько программ. Ноги утром, пробежка вечером, обе в плане.",
+  "The new All sets share picture puts every set of your workout on one long image.": "Новая картинка «Все подходы» собирает каждый подход тренировки на одном длинном изображении.",
+  "Forgot to log a workout? Tap any past day and add it there.": "Забыли записать тренировку? Нажмите на любой прошедший день и добавьте её туда.",
   "Shake your phone in December and the snow goes wild, like a snow globe.": "Встряхните телефон в декабре, и снег закружится, как в снежном шаре.",
   "Workouts open on the dumbbells you own. No more 30 kg when your rack stops at 28.": "Тренировка начинается с гантелей, которые у вас есть. Никаких 30 кг, если ваша стойка заканчивается на 28.",
   "Log a past workout by typing it out, the way it sits in your notes.": "Добавьте прошлую тренировку, просто написав её так, как она записана в заметках.",

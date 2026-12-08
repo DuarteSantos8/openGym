@@ -2,6 +2,11 @@
 export default {
   // --- What's new after an update, and the update nudge ---
   "New in {0}": "{0} sürümünde yeni",
+  "Training max plans like 5/3/1: a top set, back-off sets and sets to failure, all worked out for you.": "5/3/1 gibi antrenman maksimumlu programlar: üst set, azalan setler ve tükenişe kadar setler, hepsi senin için hesaplanır.",
+  "Workout went off script? At the end, tick what to keep and your routine catches up.": "Antrenman plandan mı saptı? Sonunda neyin kalacağını işaretle, rutinin de ona uysun.",
+  "One date, several routines. Legs in the morning, a run at night, both on the plan.": "Bir tarih, birkaç rutin. Sabah bacak, akşam koşu, ikisi de planda.",
+  "The new All sets share picture puts every set of your workout on one long image.": "Yeni Tüm setler paylaşım görseli antrenmanının her setini tek uzun bir resme koyar.",
+  "Forgot to log a workout? Tap any past day and add it there.": "Bir antrenmanı kaydetmeyi mi unuttun? Geçmiş herhangi bir güne dokun ve oraya ekle.",
   "Shake your phone in December and the snow goes wild, like a snow globe.": "Aralıkta telefonunu salla, kar tıpkı bir kar küresindeki gibi çılgına dönsün.",
   "Workouts open on the dumbbells you own. No more 30 kg when your rack stops at 28.": "Antrenmanlar gerçekten sahip olduğun dambıllarla açılır. Rafın 28’de bitiyorsa artık 30 kg yok.",
   "Log a past workout by typing it out, the way it sits in your notes.": "Geçmiş bir antrenmanı notlarındaki gibi yazarak kaydet.",

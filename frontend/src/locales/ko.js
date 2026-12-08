@@ -2,6 +2,11 @@
 export default {
   // --- What's new after an update, and the update nudge ---
   "New in {0}": "{0}의 새로운 기능",
+  "Training max plans like 5/3/1: a top set, back-off sets and sets to failure, all worked out for you.": "5/3/1 같은 트레이닝 맥스 프로그램: 탑 세트, 백오프 세트, 실패 지점까지 가는 세트까지 알아서 계산해요.",
+  "Workout went off script? At the end, tick what to keep and your routine catches up.": "운동이 계획과 달라졌나요? 마지막에 남길 것만 체크하면 루틴이 따라와요.",
+  "One date, several routines. Legs in the morning, a run at night, both on the plan.": "하루에 루틴 여러 개. 아침엔 하체, 저녁엔 러닝, 둘 다 계획에 넣을 수 있어요.",
+  "The new All sets share picture puts every set of your workout on one long image.": "새 공유 이미지 '모든 세트'는 운동의 모든 세트를 긴 이미지 한 장에 담아요.",
+  "Forgot to log a workout? Tap any past day and add it there.": "운동 기록을 깜빡했나요? 지난 날짜를 탭해서 거기에 추가하세요.",
   "Shake your phone in December and the snow goes wild, like a snow globe.": "12월에 휴대폰을 흔들면 스노볼처럼 눈이 휘몰아쳐요.",
   "Workouts open on the dumbbells you own. No more 30 kg when your rack stops at 28.": "운동이 실제로 가진 덤벨로 시작돼요. 랙이 28 kg까지면 이제 30 kg은 없어요.",
   "Log a past workout by typing it out, the way it sits in your notes.": "지난 운동을 메모에 적힌 그대로 입력해서 기록하세요.",

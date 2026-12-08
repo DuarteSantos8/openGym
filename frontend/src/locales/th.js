@@ -2,6 +2,11 @@
 export default {
   // --- What's new after an update, and the update nudge ---
   "New in {0}": "มีอะไรใหม่ใน {0}",
+  "Training max plans like 5/3/1: a top set, back-off sets and sets to failure, all worked out for you.": "โปรแกรมแบบ training max อย่าง 5/3/1: ท็อปเซ็ต เซ็ตลดน้ำหนัก และเซ็ตจนหมดแรง คำนวณให้ครบ",
+  "Workout went off script? At the end, tick what to keep and your routine catches up.": "การฝึกไม่เป็นไปตามแผน? ตอนจบติ๊กสิ่งที่อยากเก็บไว้ แล้วรูทีนจะอัปเดตตาม",
+  "One date, several routines. Legs in the morning, a run at night, both on the plan.": "วันเดียว หลายรูทีน ขาตอนเช้า วิ่งตอนเย็น อยู่ในแผนทั้งคู่",
+  "The new All sets share picture puts every set of your workout on one long image.": "รูปแชร์แบบใหม่ \"ทุกเซ็ต\" รวมทุกเซ็ตของการฝึกไว้ในรูปยาวรูปเดียว",
+  "Forgot to log a workout? Tap any past day and add it there.": "ลืมบันทึกการฝึก? แตะวันไหนก็ได้ที่ผ่านมาแล้วเพิ่มได้เลย",
   "Shake your phone in December and the snow goes wild, like a snow globe.": "เขย่ามือถือในเดือนธันวาคม แล้วหิมะจะหมุนวนเหมือนในลูกแก้วหิมะ",
   "Workouts open on the dumbbells you own. No more 30 kg when your rack stops at 28.": "การฝึกเริ่มด้วยดัมเบลที่คุณมีจริง ไม่มี 30 กก. อีกแล้วเมื่อชั้นวางของคุณมีถึงแค่ 28",
   "Log a past workout by typing it out, the way it sits in your notes.": "บันทึกการฝึกที่ผ่านมาโดยพิมพ์ตามที่จดไว้ในโน้ต",

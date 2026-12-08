@@ -1,6 +1,11 @@
 // Finnish UI strings. Keys are the English source strings (see lib/i18n.js).
 export default {
   "New in {0}": "Uutta versiossa {0}",
+  "Training max plans like 5/3/1: a top set, back-off sets and sets to failure, all worked out for you.": "Treenimaksimiin perustuvat ohjelmat kuten 5/3/1: huippusarja, back-off-sarjat ja sarjat uupumukseen asti, kaikki laskettuna valmiiksi.",
+  "Workout went off script? At the end, tick what to keep and your routine catches up.": "Menikö treeni eri tavalla kuin piti? Rastita lopuksi, mitä pidetään, niin ohjelma päivittyy.",
+  "One date, several routines. Legs in the morning, a run at night, both on the plan.": "Yksi päivä, monta ohjelmaa. Jalat aamulla, juoksu illalla, molemmat suunnitelmassa.",
+  "The new All sets share picture puts every set of your workout on one long image.": "Uusi Kaikki sarjat -jakokuva kokoaa treenisi jokaisen sarjan yhteen pitkään kuvaan.",
+  "Forgot to log a workout? Tap any past day and add it there.": "Unohtuiko treeni kirjata? Napauta mitä tahansa mennyttä päivää ja lisää se sinne.",
   "Shake your phone in December and the snow goes wild, like a snow globe.": "Ravista puhelinta joulukuussa, niin lumi pöllyää kuin lumisadepallossa.",
   "Workouts open on the dumbbells you own. No more 30 kg when your rack stops at 28.": "Treenit käyttävät omia käsipainojasi. Ei enää 30 kg, kun telineesi loppuu 28:aan.",
   "Log a past workout by typing it out, the way it sits in your notes.": "Kirjaa aiempi treeni kirjoittamalla se, samaan tapaan kuin muistiinpanoissasi.",

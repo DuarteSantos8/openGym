@@ -2,6 +2,11 @@
 export default {
   // --- What's new after an update, and the update nudge ---
   "New in {0}": "{0}の新機能",
+  "Training max plans like 5/3/1: a top set, back-off sets and sets to failure, all worked out for you.": "5/3/1 などトレーニングマックスのプログラム。トップセット、バックオフセット、限界までのセットを自動で計算します。",
+  "Workout went off script? At the end, tick what to keep and your routine catches up.": "予定どおりに行かなかった日も、最後に残したい変更にチェックを入れればルーティンが追いつきます。",
+  "One date, several routines. Legs in the morning, a run at night, both on the plan.": "1日に複数のルーティン。朝は脚、夜はランニング、どちらも予定に入れられます。",
+  "The new All sets share picture puts every set of your workout on one long image.": "新しい共有画像「全セット」で、トレーニングの全セットを1枚の縦長画像にまとめられます。",
+  "Forgot to log a workout? Tap any past day and add it there.": "記録し忘れたトレーニングも、過去の日をタップすればそこに追加できます。",
   "Shake your phone in December and the snow goes wild, like a snow globe.": "12月にスマホを振ると、スノードームのように雪が舞い上がります。",
   "Workouts open on the dumbbells you own. No more 30 kg when your rack stops at 28.": "トレーニングは実際に持っているダンベルで始まります。ラックが28 kgまでなら、もう30 kgは出てきません。",
   "Log a past workout by typing it out, the way it sits in your notes.": "過去のトレーニングを、メモにある通りに打ち込んで記録できます。",

@@ -2,6 +2,11 @@
 export default {
   // --- What's new after an update, and the update nudge ---
   "New in {0}": "الجديد في {0}",
+  "Training max plans like 5/3/1: a top set, back-off sets and sets to failure, all worked out for you.": "برامج مبنية على الحد الأقصى التدريبي مثل 5/3/1: مجموعة قمة ومجموعات تنازلية ومجموعات حتى الفشل، وكلها محسوبة لك.",
+  "Workout went off script? At the end, tick what to keep and your routine catches up.": "خرج التمرين عن الخطة؟ في النهاية اختر ما تريد الاحتفاظ به وسيلحق روتينك بك.",
+  "One date, several routines. Legs in the morning, a run at night, both on the plan.": "تاريخ واحد وعدة روتينات. أرجل في الصباح وجري في المساء، وكلاهما في الخطة.",
+  "The new All sets share picture puts every set of your workout on one long image.": "صورة المشاركة الجديدة «كل المجموعات» تضع كل مجموعة من تمرينك في صورة طويلة واحدة.",
+  "Forgot to log a workout? Tap any past day and add it there.": "نسيت تسجيل تمرين؟ اضغط على أي يوم سابق وأضفه هناك.",
   "Shake your phone in December and the snow goes wild, like a snow globe.": "هزّ هاتفك في ديسمبر وسيجنّ الثلج، تمامًا مثل كرة الثلج.",
   "Workouts open on the dumbbells you own. No more 30 kg when your rack stops at 28.": "تبدأ التمارين بالدمبلز التي تملكها فعلًا. لا مزيد من 30 كغ عندما يتوقف حاملك عند 28.",
   "Log a past workout by typing it out, the way it sits in your notes.": "سجّل تمرينًا سابقًا بكتابته كما هو في ملاحظاتك.",

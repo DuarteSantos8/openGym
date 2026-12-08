@@ -2,6 +2,11 @@
 export default {
   // --- What's new after an update, and the update nudge ---
   "New in {0}": "Kas naujo {0}",
+  "Training max plans like 5/3/1: a top set, back-off sets and sets to failure, all worked out for you.": "Programos pagal treniruočių maksimumą, kaip 5/3/1: pagrindinė serija, atstatymo serijos ir serijos iki nesėkmės, viskas apskaičiuota už tave.",
+  "Workout went off script? At the end, tick what to keep and your routine catches up.": "Treniruotė nukrypo nuo plano? Pabaigoje pažymėk, ką palikti, ir programa atsinaujins.",
+  "One date, several routines. Legs in the morning, a run at night, both on the plan.": "Viena data, kelios programos. Kojos ryte, bėgimas vakare, abi plane.",
+  "The new All sets share picture puts every set of your workout on one long image.": "Naujas bendrinimo paveikslėlis Visos serijos sudeda kiekvieną treniruotės seriją į vieną ilgą vaizdą.",
+  "Forgot to log a workout? Tap any past day and add it there.": "Pamiršai įrašyti treniruotę? Bakstelėk bet kurią praėjusią dieną ir pridėk ją ten.",
   "Shake your phone in December and the snow goes wild, like a snow globe.": "Gruodį pakratyk telefoną ir sniegas pasiutiškai sukasi, kaip sniego rutulyje.",
   "Workouts open on the dumbbells you own. No more 30 kg when your rack stops at 28.": "Treniruotės prasideda nuo hantelių, kuriuos tikrai turi. Jokių 30 kg, kai tavo stovas baigiasi ties 28.",
   "Log a past workout by typing it out, the way it sits in your notes.": "Įrašyk buvusią treniruotę tiesiog ją surašydamas, kaip ji parašyta tavo užrašuose.",

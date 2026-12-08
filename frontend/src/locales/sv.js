@@ -2,6 +2,11 @@
 export default {
   // --- What's new after an update, and the update nudge ---
   "New in {0}": "Nytt i {0}",
+  "Training max plans like 5/3/1: a top set, back-off sets and sets to failure, all worked out for you.": "Träningsmax-program som 5/3/1: toppset, back-off-set och set till failure, allt uträknat åt dig.",
+  "Workout went off script? At the end, tick what to keep and your routine catches up.": "Gick passet inte som planerat? Bocka i det du vill behålla på slutet, så hänger rutinen med.",
+  "One date, several routines. Legs in the morning, a run at night, both on the plan.": "Ett datum, flera rutiner. Ben på morgonen, löpning på kvällen, båda i planen.",
+  "The new All sets share picture puts every set of your workout on one long image.": "Den nya delningsbilden Alla set lägger varje set från ditt pass i en enda lång bild.",
+  "Forgot to log a workout? Tap any past day and add it there.": "Glömt att logga ett pass? Tryck på valfri tidigare dag och lägg till det där.",
   "Shake your phone in December and the snow goes wild, like a snow globe.": "Skaka telefonen i december så går snön bananas, som i en snöglob.",
   "Workouts open on the dumbbells you own. No more 30 kg when your rack stops at 28.": "Passen börjar med hantlarna du faktiskt har. Inga 30 kg när ditt ställ slutar på 28.",
   "Log a past workout by typing it out, the way it sits in your notes.": "Logga ett tidigare pass genom att skriva det som det står i dina anteckningar.",

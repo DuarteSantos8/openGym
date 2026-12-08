@@ -2,6 +2,11 @@
 export default {
   // --- What's new after an update, and the update nudge ---
   "New in {0}": "تازه‌های {0}",
+  "Training max plans like 5/3/1: a top set, back-off sets and sets to failure, all worked out for you.": "برنامه‌های مبتنی بر حداکثر تمرینی مثل 5/3/1: ست اصلی، ست‌های کاهشی و ست‌های تا ناتوانی، همه برایت حساب می‌شود.",
+  "Workout went off script? At the end, tick what to keep and your routine catches up.": "تمرین طبق برنامه پیش نرفت؟ آخر کار تیک بزن چه چیزی بماند تا روتینت به‌روز شود.",
+  "One date, several routines. Legs in the morning, a run at night, both on the plan.": "یک تاریخ، چند روتین. صبح پا، شب دویدن، هر دو در برنامه.",
+  "The new All sets share picture puts every set of your workout on one long image.": "تصویر اشتراک‌گذاری جدید «همه ست‌ها» همهٔ ست‌های تمرینت را در یک تصویر بلند می‌گذارد.",
+  "Forgot to log a workout? Tap any past day and add it there.": "یادت رفت تمرینی را ثبت کنی؟ روی هر روز گذشته بزن و همان‌جا اضافه‌اش کن.",
   "Shake your phone in December and the snow goes wild, like a snow globe.": "در دسامبر گوشی‌ات را تکان بده تا برف دیوانه‌وار بچرخد، درست مثل گوی برفی.",
   "Workouts open on the dumbbells you own. No more 30 kg when your rack stops at 28.": "تمرین‌ها با دمبل‌هایی شروع می‌شوند که واقعاً داری. دیگر خبری از ۳۰ کیلو نیست وقتی جای دمبلت تا ۲۸ است.",
   "Log a past workout by typing it out, the way it sits in your notes.": "یک تمرین گذشته را همان‌طور که در یادداشت‌هایت هست تایپ کن و ثبت کن.",
