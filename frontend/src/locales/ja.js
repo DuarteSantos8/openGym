@@ -6184,4 +6184,6 @@ export default {
   "10 s": "10秒",
   "Over": "終了",
   "Play: {0}, {1}": "再生：{0}、{1}",
+  "Get more voices": "他の音声を取得",
+  "Opens your phone’s speech settings.": "端末の音声読み上げ設定を開きます。",
 }

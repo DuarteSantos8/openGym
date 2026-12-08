@@ -6262,4 +6262,6 @@ export default {
   "10 s": "10 s",
   "Over": "Fine",
   "Play: {0}, {1}": "Riproduci: {0}, {1}",
+  "Get more voices": "Ottieni altre voci",
+  "Opens your phone’s speech settings.": "Apre le impostazioni vocali del telefono.",
 }

@@ -22,6 +22,7 @@ import { confirmSheet } from '../sheets.jsx'
 import { MOMENTS, MOMENT_COPY, STYLE_COPY, cueStyleOf, linesFor, ownLines, setOwnLines, startOwnFrom, hasOwnLines, sampleLine, LINES_MAX, LINE_MAX } from '../lib/voice-styles.js'
 import { voiceClipsOf, addVoiceClip, removeVoiceClip, CLIPS_PER_MOMENT, CLIP_SEC } from '../lib/voice-clips.js'
 import { MOBILE } from '../lib/mobile.js'
+import { offlineBuild } from '../lib/build-caps.js'
 import { mediaStore } from '../lib/media-store.js'
 import { fmtClip } from '../lib/media-refs.js'
 import { unlock, chime } from '../lib/sound.js'
@@ -31,7 +32,7 @@ import Icon from './Icon.jsx'
 import TierTile, { tierKey, tierName, useEnding, accentClass } from './VoiceTier.jsx'
 import { isOn } from '../lib/modules.js'
 import { speakMs } from '../lib/voice-caption.js'
-import { onVoiceLine } from '../lib/rest-alert.js'
+import { onVoiceLine, installVoicesNative } from '../lib/rest-alert.js'
 import './VoiceSettings.css'
 
 const toast = m => useUI.getState().toast(m)
@@ -110,8 +111,8 @@ export function useVoices() {
   return st
 }
 
-// The tier word on a row: Premium and Enhanced everywhere, Standard only on the iPhone (Android has no ladder).
-const tierWord = (v, ios) => (v.quality === 'premium' || v.quality === 'enhanced' ? tierName(v.quality) : ios ? tierName('standard') : null)
+// The tier word on a row: Premium and Enhanced everywhere, Standard on phone apps.
+const tierWord = (v, ios) => (v.quality === 'premium' || v.quality === 'enhanced' ? tierName(v.quality) : ios || MOBILE ? tierName('standard') : null)
 const LADDER = ['natural', 'premium', 'enhanced', 'standard']
 const legendName = k => (k === 'natural' ? t('Natural') : tierName(k)) // short, so the legend fits one line
 
@@ -198,7 +199,7 @@ export function VoiceList() {
   const lang = langName(speechLang().split('-')[0])
   const premium = voices.some(v => v.quality === 'premium')
   // With no Premium or Enhanced voice, voiceOpts passes '' and the phone speaks its default for the language, which is the top of this ranked list in practice; the name is that list's first voice.
-  const autoNote = !ios ? null : autoN
+  const autoNote = !(ios || MOBILE) ? null : autoN
     ? t('Uses {0} ({1}), the best voice for your accent.', autoN.name, tierName('natural'))
     : auto
     ? (on ? t('Uses {0} ({1}), the best voice for your accent.', voiceLabel(auto), tierName(tierKey(auto))) : t('Uses {0}, the best voice for your accent.', voiceLabel(auto)))
@@ -223,10 +224,12 @@ export function VoiceList() {
       <Button variant="tinted" className="vp-how" onClick={() => useUI.getState().openSheet(close => <StepsSheet close={close} lang={lang} />)}>{t('Show me how')}</Button>
     </div></section>}
     {on && ios && premium && <p className="sect-f vp-note"><Icon name="info" aria-hidden="true" />{t('You already have a Premium voice. Nothing to add.')}</p>}
+    {on && !ios && MOBILE && !offlineBuild() && <Section><Row icon="download" iconTint="var(--teal)" title={t('Get more voices')} subtitle={t('Opens your phone’s speech settings.')} accessory="chevron" onClick={() => installVoicesNative()} /></Section>}
   </>
-  const natural = on && ios && (nat.available || nat.debugModel)
-  // With the model installed the Natural voices lead and the Apple voices fold into one row (frame 6); a pick among them keeps them open.
+  const natural = on && (nat.available || nat.debugModel)
+  // With the model installed the Natural voices lead and the phone voices fold into one row (frame 6); a pick among them keeps them open.
   const folded = natural && isEnglish() && nat.state === 'ready' && !showApple && !(cur && !isNatural(cur)) && voices.length > 0
+  const sysTitle = ios ? t('Apple voices') : t('Phone voices')
   const names = voices.slice(0, 3).map(voiceLabel).join(', ')
   const kinds = LADDER.filter(k => k !== 'natural' || natural).concat(voices.some(v => v.online) ? ['online'] : [])
   return <>
@@ -238,17 +241,16 @@ export function VoiceList() {
     <Section footer={voices.length ? null : t('No other voices for this language here. Your device’s settings can add more.')}>
       <Row icon={tile(autoN ? 'natural' : 'plain', '', 'bolt', autoN?.id)} className={rowCls('')} title={t('Automatic')} subtitle={w === 2 && playKey === 'auto' ? t('Loading, please wait…') : autoNote} ariaLabel={t('Automatic') + sel(!cur)} accessory={!cur ? 'check' : 'none'} onClick={() => pick('', autoN?.id || auto?.id || '')} />
     </Section>
-    {natural && nat.state === 'ready' && <NaturalGroup nat={nat} cur={cur} pick={pick} tile={tile} rowCls={rowCls} fresh={fresh} wait={id => (w === 2 && playKey === id ? t('Loading, please wait…') : null)} />}
+    {natural && nat.state === 'ready' && <NaturalGroup ios={ios} nat={nat} cur={cur} pick={pick} tile={tile} rowCls={rowCls} fresh={fresh} wait={id => (w === 2 && playKey === id ? t('Loading, please wait…') : null)} />}
     {folded
-      ? <Section title={t('Apple voices')}><Row title={names} ariaLabel={t('Apple voices') + ', ' + names} accessory="chevron" className={fresh ? 'vp-in' : ''} style={fresh ? { '--i': NATURAL_VOICES.length + 3 } : null} onClick={() => setShowApple(true)} /></Section>
+      ? <Section title={sysTitle}><Row title={names} ariaLabel={sysTitle + ', ' + names} accessory="chevron" className={fresh ? 'vp-in' : ''} style={fresh ? { '--i': NATURAL_VOICES.length + 3 } : null} onClick={() => setShowApple(true)} /></Section>
       : apple}
-    {natural && nat.state !== 'ready' && <NaturalGroup nat={nat} cur={cur} pick={pick} tile={tile} rowCls={rowCls} />}
-    {!ios && list !== null && MOBILE && <p className="sect-f vp-note"><Icon name="info" aria-hidden="true" />{t('Natural voice is on iPhone first. Android uses your phone’s voices for now.')}</p>}
+    {natural && nat.state !== 'ready' && <NaturalGroup ios={ios} nat={nat} cur={cur} pick={pick} tile={tile} rowCls={rowCls} />}
   </>
 }
 
 /** Natural voice in the picker: the offer, the download, a stop, and the installed voices with Remove. */
-function NaturalGroup({ nat, cur, pick, tile, rowCls, fresh, wait }) {
+function NaturalGroup({ ios, nat, cur, pick, tile, rowCls, fresh, wait }) {
   const [wifi, setWifi] = useState(() => readPrefs().wifiOnly)
   const lastMb = useRef(0) // where a download was when it stopped; the state forgets it
   const total = nat.total > 0 ? mbOf(nat.total) : NATURAL_MB
@@ -256,8 +258,8 @@ function NaturalGroup({ nat, cur, pick, tile, rowCls, fresh, wait }) {
   if (nat.state === 'downloading') lastMb.current = doneMb
   const switchRow = <Row title={t('Wi-Fi only')}><Switch checked={wifi} onChange={v => { writePrefs({ wifiOnly: v }); setWifi(v) }} /></Row>
   if (!isEnglish()) {
-    return <Section className="vp-dim" title={t('Natural voice')} footer={t('Natural voice speaks English for now. Other languages keep the Apple voice.')}>
-      <Row title={t('Not in {0} yet', langName(speechLang().split('-')[0]))} subtitle={t('Your Apple voice keeps speaking.')} />
+    return <Section className="vp-dim" title={t('Natural voice')} footer={ios ? t('Natural voice speaks English for now. Other languages keep the Apple voice.') : t('Natural voice speaks English for now. Other languages keep your phone’s voice.')}>
+      <Row title={t('Not in {0} yet', langName(speechLang().split('-')[0]))} subtitle={ios ? t('Your Apple voice keeps speaking.') : t('Your phone’s voice keeps speaking.')} />
     </Section>
   }
   if (nat.state === 'ready') {
@@ -266,7 +268,7 @@ function NaturalGroup({ nat, cur, pick, tile, rowCls, fresh, wait }) {
     const n = NATURAL_VOICES.length
     return <>
       <Section title={<span className={'vp-head' + (fresh ? ' vp-in' : '')} style={fresh ? { '--i': 0 } : null}>{t('Natural voice · English')}<span className="vp-pill">{t('Installed')}</span></span>}
-        footer={<span className={fresh ? 'vp-in' : undefined} style={fresh ? { '--i': n + 1 } : null}>{t('Lines are made during the rest, so you do not hear a delay. Where it has no voice for your language, the Apple voice speaks.')}</span>}>
+        footer={<span className={fresh ? 'vp-in' : undefined} style={fresh ? { '--i': n + 1 } : null}>{ios ? t('Lines are made during the rest, so you do not hear a delay. Where it has no voice for your language, the Apple voice speaks.') : t('Lines are made during the rest, so you do not hear a delay. Where it has no voice for your language, your phone’s voice speaks.')}</span>}>
         {NATURAL_VOICES.map((v, i) => <Row key={v.id} icon={tile('natural', v.id)} title={v.name} value={v.region} subtitle={wait?.(v.id)} className={rowCls(v.id) + (fresh ? ' vp-in' : '')} style={fresh ? { '--i': i + 1 } : null}
           ariaLabel={[v.name, t('Natural voice'), v.region].join(', ') + sel(v.id)} accessory={cur === v.id ? 'check' : 'none'} onClick={() => pick(v.id)} />)}
       </Section>
@@ -278,7 +280,7 @@ function NaturalGroup({ nat, cur, pick, tile, rowCls, fresh, wait }) {
   const downloading = nat.state === 'downloading'
   const failed = !downloading && nat.error && nat.error !== 'cancelled'
   const pct = Math.round((nat.fraction || 0) * 100)
-  return <Section title={t('Natural voice')} footer={downloading ? t('You can leave this page. The download keeps going while the app is open.') : t('Made on your phone. Nothing leaves it. It uses a bit more battery than Apple voices.')}>
+  return <Section title={t('Natural voice')} footer={downloading ? t('You can leave this page. The download keeps going while the app is open.') : (ios ? t('Made on your phone. Nothing leaves it. It uses a bit more battery than Apple voices.') : t('Made on your phone. Nothing leaves it. It uses a bit more battery than your phone’s voices.'))}>
     {downloading
       ? <div className="lrow">
         <span className="lrow-m">
@@ -489,7 +491,7 @@ function VoiceHero({ vs, cur, openList }) {
   const accent = nat ? cur : autoN?.id
   const key = !on ? 'plain' : nat || autoN ? 'natural' : apple ? tierKey(apple) : used ? tierKey(used) : 'plain'
   const name = nat ? nat.name : apple ? voiceLabel(apple) : t('Automatic')
-  const tier = !on ? null : nat ? `${tierName('natural')} · ${nat.region}` : apple ? tierName(key) : used ? tierName(key) : vs.ios && vs.voices ? t('Standard voice') : null
+  const tier = !on ? null : nat ? `${tierName('natural')} · ${nat.region}` : apple ? tierName(key) : used ? tierName(key) : (vs.ios || MOBILE) && vs.voices ? t('Standard voice') : null
   const sub = used ? [autoN ? autoN.name : voiceLabel(used), on && tierName(key)].filter(Boolean).join(' · ') : tier
   const tryIt = () => {
     const cue = sampleCue(S.unit), line = sampleLine(S)

@@ -6218,4 +6218,6 @@ export default {
   "10 s": "10 s",
   "Over": "Konec",
   "Play: {0}, {1}": "Přehrát: {0}, {1}",
+  "Get more voices": "Stáhnout další hlasy",
+  "Opens your phone’s speech settings.": "Otevře nastavení řeči v telefonu.",
 }

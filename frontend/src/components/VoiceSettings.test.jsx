@@ -335,19 +335,28 @@ describe('Settings → Timer alerts → Voice', () => {
       await render(<VoiceList />)
       expect(host.textContent).toContain('No other voices')
     })
-    it('Android and the web get no subtitle, no tier and no hint', async () => {
-      for (const mobile of [true, false]) {
-        phone([anna], null, false)
-        mocks.mobile = mobile
-        await render(<VoiceSettings />)
-        expect(heroName()).toBe('Automatic')
-        expect(heroSub()).toBeNull()
-        await render(<VoiceList />)
-        expect(rowTitled('Automatic').querySelector('.lrow-s')).toBeNull()
-        expect(rowTitled('Anna').querySelector('.lrow-v')).toBeNull()
-        expect(host.textContent).not.toContain('Read & Speak')
-        expect(host.textContent).not.toContain(hint)
-      }
+    it('the web gets no subtitle, no tier and no hint, while Android gets voice ranking and no iPhone hint', async () => {
+      phone([anna], null, false)
+      mocks.mobile = false
+      await render(<VoiceSettings />)
+      expect(heroName()).toBe('Automatic')
+      expect(heroSub()).toBeNull()
+      await render(<VoiceList />)
+      expect(rowTitled('Automatic').querySelector('.lrow-s')).toBeNull()
+      expect(rowTitled('Anna').querySelector('.lrow-v')).toBeNull()
+      expect(host.textContent).not.toContain('Read & Speak')
+      expect(host.textContent).not.toContain(hint)
+
+      phone([anna], null, false)
+      mocks.mobile = true
+      await render(<VoiceSettings />)
+      expect(heroName()).toBe('Automatic')
+      expect(heroSub()).toBe('Standard voice')
+      await render(<VoiceList />)
+      expect(rowTitled('Automatic').querySelector('.lrow-s').textContent).toBe('Uses Anna, your phone’s standard voice.')
+      expect(rowTitled('Anna').querySelector('.lrow-v').textContent).toBe('Standard')
+      expect(host.textContent).not.toContain('Read & Speak')
+      expect(host.textContent).not.toContain(hint)
     })
     it('a picked voice shows its name in the hero', async () => {
       phone([anna], null)
@@ -695,12 +704,17 @@ describe('Settings → Timer alerts → Voice', () => {
       await render(<VoiceList />)
       expect(host.textContent).not.toContain('Natural voice')
     })
-    it('Android says Natural voice is on iPhone first; no Download', async () => {
+    it('Android shows Get more voices and Natural voice when available, and hides Download when unavailable', async () => {
       mocks.mobile = true
-      mocks.voices = { voices: [{ id: 'g', name: 'Google US English', lang: 'en-US' }], auto: null, ios: false }
+      mocks.voices = { voices: [{ id: 'g', name: 'Google US English', lang: 'en-US', quality: 'enhanced' }], auto: { id: 'g', name: 'Google US English', lang: 'en-US', quality: 'enhanced' }, ios: false }
+      mocks.nat = { ...idleNat, available: false }
       await render(<VoiceList />)
-      expect(host.textContent).toContain('Natural voice is on iPhone first. Android uses your phone’s voices for now.')
+      expect(host.textContent).toContain('Get more voices')
       expect(button('Download')).toBeUndefined()
+      mocks.nat = { ...idleNat, available: true, state: 'ready', bytes: 88e6 }
+      await render(<VoiceList key="and-nat" />)
+      expect(host.textContent).toContain('Phone voices')
+      expect(host.textContent).toContain('Heart')
     })
     it('the web shows nothing about Natural voice', async () => {
       await render(<VoiceList />)

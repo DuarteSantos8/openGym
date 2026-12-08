@@ -6248,4 +6248,6 @@ export default {
   "10 s": "10 s",
   "Over": "Pabaiga",
   "Play: {0}, {1}": "Groti: {0}, {1}",
+  "Get more voices": "Gauti daugiau balsų",
+  "Opens your phone’s speech settings.": "Atveria telefono kalbos nustatymus.",
 }

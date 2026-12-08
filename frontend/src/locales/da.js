@@ -6192,4 +6192,6 @@ export default {
   "10 s": "10 s",
   "Over": "Slut",
   "Play: {0}, {1}": "Afspil: {0}, {1}",
+  "Get more voices": "Hent flere stemmer",
+  "Opens your phone’s speech settings.": "Åbner telefonens taleindstillinger.",
 }

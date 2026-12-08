@@ -6217,4 +6217,6 @@ export default {
   "10 s": "10 dtk",
   "Over": "Selesai",
   "Play: {0}, {1}": "Putar: {0}, {1}",
+  "Get more voices": "Dapatkan suara lainnya",
+  "Opens your phone’s speech settings.": "Membuka setelan ucapan ponselmu.",
 };

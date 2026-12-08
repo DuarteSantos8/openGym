@@ -6252,4 +6252,6 @@ export default {
   "10 s": "10 s",
   "Over": "Fim",
   "Play: {0}, {1}": "Reproduzir: {0}, {1}",
+  "Get more voices": "Obter mais vozes",
+  "Opens your phone’s speech settings.": "Abre as definições de voz do teu telemóvel.",
 }

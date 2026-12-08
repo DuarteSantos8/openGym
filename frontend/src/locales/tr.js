@@ -6252,4 +6252,6 @@ export default {
   "10 s": "10 sn",
   "Over": "Bitti",
   "Play: {0}, {1}": "Çal: {0}, {1}",
+  "Get more voices": "Daha fazla ses al",
+  "Opens your phone’s speech settings.": "Telefonunun konuşma ayarlarını açar.",
 }

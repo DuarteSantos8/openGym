@@ -6218,4 +6218,6 @@ export default {
   "10 s": "۱۰ ث",
   "Over": "پایان",
   "Play: {0}, {1}": "پخش: {0}، {1}",
+  "Get more voices": "دریافت صداهای بیشتر",
+  "Opens your phone’s speech settings.": "تنظیمات گفتار گوشی را باز می‌کند.",
 }

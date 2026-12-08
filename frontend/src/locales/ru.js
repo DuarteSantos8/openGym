@@ -6256,4 +6256,6 @@ export default {
   "10 s": "10 с",
   "Over": "Конец",
   "Play: {0}, {1}": "Воспроизвести: {0}, {1}",
+  "Get more voices": "Загрузить ещё голоса",
+  "Opens your phone’s speech settings.": "Открывает настройки речи на телефоне.",
 }

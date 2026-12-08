@@ -6218,4 +6218,6 @@ export default {
   "10 s": "10 giây",
   "Over": "Hết",
   "Play: {0}, {1}": "Phát: {0}, {1}",
+  "Get more voices": "Tải thêm giọng nói",
+  "Opens your phone’s speech settings.": "Mở phần cài đặt giọng nói của điện thoại.",
 };

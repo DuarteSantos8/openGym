@@ -6307,4 +6307,6 @@ export default {
   "10 s": "10 ث",
   "Over": "انتهت",
   "Play: {0}, {1}": "تشغيل: {0}، {1}",
+  "Get more voices": "الحصول على المزيد من الأصوات",
+  "Opens your phone’s speech settings.": "يفتح إعدادات النطق على هاتفك.",
 }

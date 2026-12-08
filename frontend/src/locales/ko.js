@@ -6252,4 +6252,6 @@ export default {
   "10 s": "10초",
   "Over": "끝",
   "Play: {0}, {1}": "재생: {0}, {1}",
+  "Get more voices": "더 많은 음성 받기",
+  "Opens your phone’s speech settings.": "휴대폰의 음성 출력 설정을 엽니다.",
 }

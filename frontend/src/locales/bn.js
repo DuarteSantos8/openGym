@@ -6331,4 +6331,6 @@ export default {
   "10 s": "১০ সে",
   "Over": "শেষ",
   "Play: {0}, {1}": "চালান: {0}, {1}",
+  "Get more voices": "আরও কণ্ঠ নিন",
+  "Opens your phone’s speech settings.": "আপনার ফোনের স্পিচ সেটিংস খোলে।",
 }

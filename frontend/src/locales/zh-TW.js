@@ -6245,4 +6245,6 @@ export default {
   "10 s": "10 秒",
   "Over": "結束",
   "Play: {0}, {1}": "播放：{0}，{1}",
+  "Get more voices": "取得更多語音",
+  "Opens your phone’s speech settings.": "開啟手機的語音設定。",
 }

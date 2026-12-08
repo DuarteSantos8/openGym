@@ -4611,6 +4611,8 @@ export const PT_BR_OVERRIDES = {
   "Screen blinks": "A tela pisca",
   "Wakes the screen": "Acende a tela",
   "Screen stays dark": "A tela fica apagada",
+  "Get more voices": "Baixar mais vozes",
+  "Opens your phone’s speech settings.": "Abre as configurações de fala do seu celular.",
 }
 
 export default { ...pt, ...PT_BR_OVERRIDES }

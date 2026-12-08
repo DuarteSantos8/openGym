@@ -210,11 +210,19 @@ export function speakNative(text, { lang = '', rate = 1, pitch = 1, voice = '', 
     .catch(() => false)
 }
 
-/** Has the phone make these lines ahead in the Natural voice (iPhone only; an older app lacks the call). */
+/** Has the phone make these lines ahead in the Natural voice (phone apps; an older app lacks the call). */
 export function prepareNative(texts, { voice = '', rate = 1 } = {}) {
   if (!MOBILE || !Array.isArray(texts) || !texts.length) return Promise.resolve(false)
   return restPlugin()
     .then(plugin => (plugin ? plugin.RestAlert.prepare({ texts: texts.map(String), voice: String(voice || ''), rate: Number(rate) || 1 }).then(() => true) : false))
+    .catch(() => false)
+}
+
+/** Opens the phone's speech voice install or TTS settings screen (Android). */
+export function installVoicesNative() {
+  if (!MOBILE) return Promise.resolve(false)
+  return restPlugin()
+    .then(plugin => (plugin ? plugin.RestAlert.installVoices().then(r => r?.opened !== false) : false))
     .catch(() => false)
 }
 

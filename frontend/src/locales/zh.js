@@ -6252,4 +6252,6 @@ export default {
   "10 s": "10 秒",
   "Over": "结束",
   "Play: {0}, {1}": "播放：{0}，{1}",
+  "Get more voices": "获取更多语音",
+  "Opens your phone’s speech settings.": "打开手机的语音设置。",
 }

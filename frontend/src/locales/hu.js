@@ -6255,4 +6255,6 @@ export default {
   "10 s": "10 mp",
   "Over": "Vége",
   "Play: {0}, {1}": "Lejátszás: {0}, {1}",
+  "Get more voices": "További hangok letöltése",
+  "Opens your phone’s speech settings.": "Megnyitja a telefon beszédbeállításait.",
 }

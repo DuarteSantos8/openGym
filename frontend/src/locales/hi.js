@@ -6252,4 +6252,6 @@ export default {
   "10 s": "10 से",
   "Over": "खत्म",
   "Play: {0}, {1}": "चलाएँ: {0}, {1}",
+  "Get more voices": "और आवाज़ें लें",
+  "Opens your phone’s speech settings.": "आपके फ़ोन की स्पीच सेटिंग्स खोलता है।",
 }
