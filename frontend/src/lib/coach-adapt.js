@@ -89,6 +89,9 @@ function swapConfig(s, entry, c, open) {
     intensifier: _int, warmup: _wu, warmupRows: _wuRows,
     bands: _bands, lastToFailure: _fail, subs: _subs, subCfg: _subCfg,
     rowReps: _rowReps, dup: _dup, backoff: _backoff, backoffStep: _backoffStep,
+    // Engine v2 port: the sets to failure, a training max and its stamps, % back-off.
+    failureSets: _failSets, tm: _tm, tmU: _tmU, tmInc: _tmInc, wk: _wk, ph: _ph,
+    backoffPct: _backoffPct, backoffReps: _backoffReps, rowWeights: _rowWeights,
     ...base
   } = plannedConfigOf(entry)
   const oldMode = modeOf(oldCfg)

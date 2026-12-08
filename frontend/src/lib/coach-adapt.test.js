@@ -172,6 +172,26 @@ describe('applying the Coach’s changes to the workout in progress', () => {
     ])
   })
 
+  it('a swap does not carry the sets to failure, a training max or % back-off onto the replacement', () => {
+    const S = session()
+    const tmSlot = {
+      id: SQUAT, sets: 3, reps: 5, weight: 100, prog: 'wendler', tm: 140, tmU: 'kg', tmInc: 5,
+      failureSets: 'all', backoff: true, backoffPct: 85, backoffReps: 8,
+    }
+    S.routines[0].ex[2] = tmSlot
+    S.active.entries[2] = {
+      id: SQUAT, rid: 'push',
+      target: { ...tmSlot, wk: 2, ph: 'acc', rowWeights: [105, 120, 133] },
+      sets: [row(105, 5), row(120, 3), row(133, 1, false, { failure: true })],
+    }
+    const p = proposal([{ type: 'swap', entry: 2, exId: SQUAT, to: ROW, reps: 8 }])
+    applyAdapt(S, p, ids(p))
+    const target = S.active.entries[2].target
+    expect(S.active.entries[2].id).toBe(ROW)
+    for (const k of ['failureSets', 'tm', 'tmU', 'tmInc', 'wk', 'ph', 'backoffPct', 'backoffReps', 'rowWeights']) expect(target[k]).toBeUndefined()
+    expect(S.active.entries[2].sets.some(r => r.failure)).toBe(false)
+  })
+
   it('a swap onto a bodyweight lift drops the barbell load unless the Coach sets one', () => {
     const S = session()
     const p = proposal([{ type: 'swap', entry: 2, exId: SQUAT, to: PUSHUP, reps: 12 }])
