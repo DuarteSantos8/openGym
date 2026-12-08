@@ -398,29 +398,33 @@ export function sessionLevels({ done, planned }) {
  * Your own rotation with a weekly target (Settings, Workouts per week, lib/week-left.js) is a loop,
  * not a week (#1249): one turn of it, repeats counted, is scaled to the sessions a week holds.
  * A loop of 6 sessions at 4 a week plans 4/6 of the loop's sets. With no target a loop has no week
- * to scale to, and it counts as before.
+ * to scale to, and one turn of it counts as the week.
+ *
+ * Either way the loop is the plan, not the pass that is running (#1418): a loop with a repeat or a
+ * rest day runs one segment at a time (lib/rotation.js), so its live queue holds only part of it.
  */
 export function loadOfWeeklyPlan(S) {
   const routines = new Map((S?.routines || []).map(routine => [routine.id, routine]))
   const exercises = Object.fromEntries((S?.customEx || []).map(exercise => [exercise.id, exercise]))
   const q = queueOf(S)
   const target = weekTargetOf(S)
-  if (q && target && S.rotation && q.rotationId === S.rotation.id) {
-    const sessions = sequenceOf(S).filter(id => id !== REST)
-    if (sessions.length) {
-      const load = {}
-      for (const id of sessions) {
-        for (const [slug, sets] of Object.entries(loadOfRoutine(routines.get(id), exercises))) {
-          load[slug] = (load[slug] || 0) + sets * target / sessions.length
-        }
+  const loop = q && S.rotation && q.rotationId === S.rotation.id ? sequenceOf(S).filter(id => id !== REST) : []
+  if (loop.length && target) {
+    const load = {}
+    for (const id of loop) {
+      for (const [slug, sets] of Object.entries(loadOfRoutine(routines.get(id), exercises))) {
+        load[slug] = (load[slug] || 0) + sets * target / loop.length
       }
-      return load
     }
+    return load
   }
-  const queued = new Set(q ? (S.queue.ids || []) : [])
+  const sessions = loop.length ? loop : (q ? q.ids : [])
+  // A weekday routine drops out only for a session counted below. The loop alone, when it is the
+  // plan: a queue merged apart from an edited loop can still name a routine the loop dropped.
+  const queued = new Set(loop.length ? loop : (q ? S.queue.ids || [] : []))
   const ids = [
     ...Object.values(S?.week || {}).flatMap(value => [].concat(value || [])).filter(id => !queued.has(id)),
-    ...(q ? q.ids : []),
+    ...sessions,
   ]
   const load = {}
   for (const id of ids) {
