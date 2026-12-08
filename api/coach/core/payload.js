@@ -534,17 +534,21 @@ function cleanWorkout(w, custom) {
     ...(w.rating ? { rating: typeof w.rating === 'number' ? w.rating : text(String(w.rating), 20) } : {}),
     ...(w.note ? { note: String(w.note).slice(0, NOTE_MAX) } : {}),
     prs: list(w.prs).length,
-    entries: entriesOf(w).map(en => ({
-      id: ident(en.id),
-      name: nameOf(en.id, custom),
-      target: targetOf(en),
-      // A set's own note rides along like the workout's note above (the app's set menu → Note).
-      sets: setsOf(en).slice(0, MAX_SETS_PER_ENTRY).map(s => {
-        const o = cleanSet(s);
-        if (typeof s.note === 'string' && s.note.trim()) o.note = s.note.trim().slice(0, SET_NOTE_MAX);
-        return o;
-      })
-    }))
+    entries: entriesOf(w).map(en => {
+      const sg = typeof en.sg === 'string' && en.sg ? ident(en.sg) : null;
+      return {
+        id: ident(en.id),
+        name: nameOf(en.id, custom),
+        ...(sg ? { sg } : {}),
+        target: targetOf(en),
+        // A set's own note rides along like the workout's note above (the app's set menu → Note).
+        sets: setsOf(en).slice(0, MAX_SETS_PER_ENTRY).map(s => {
+          const o = cleanSet(s);
+          if (typeof s.note === 'string' && s.note.trim()) o.note = s.note.trim().slice(0, SET_NOTE_MAX);
+          return o;
+        })
+      };
+    })
   };
 }
 const SET_NOTE_MAX = 140;

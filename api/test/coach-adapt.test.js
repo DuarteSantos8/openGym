@@ -107,6 +107,19 @@ test('adapt payload: the running session indexed, the exercise asked about, like
   // A reason nobody knows reads as other; an index past the session focuses nothing.
   assert.equal(payloadLib.build(S, { handle: H, kind: 'adapt', today, focus: { entry: 0, reason: 'x' } }).focus.reason, 'other');
   assert.equal(payloadLib.build(S, { handle: H, kind: 'adapt', today, focus: { entry: 9 } }).focus, null);
+  // Mid-workout superset tags stay bounded on paired entries and omitted on standalone ones.
+  const pairedToday = {
+    ...today,
+    entries: [
+      { ...today.entries[0], sg: 'sg-live-'.padEnd(100, 'x') },
+      { ...today.entries[1], sg: 'sg-live-'.padEnd(100, 'x') },
+      today.entries[2]
+    ]
+  };
+  const paired = payloadLib.build(S, { handle: H, kind: 'adapt', now: NOW, today: pairedToday, focus: { entry: 0, reason: 'busy' } });
+  assert.equal(paired.today.entries[0].sg.length, payloadLib.ID_MAX);
+  assert.equal(paired.today.entries[0].sg, paired.today.entries[1].sg);
+  assert.equal('sg' in paired.today.entries[2], false);
 });
 
 const adaptPayload = () => payloadLib.build(S, { handle: H, kind: 'adapt', now: NOW, today, focus: { entry: 0, reason: 'busy' } });
