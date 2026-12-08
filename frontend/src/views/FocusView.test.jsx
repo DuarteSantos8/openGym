@@ -16,13 +16,13 @@ const SQUAT = '0043'
 
 let root, container, sheetRoot, sheetContainer
 
-function mount(entry, over = {}) {
+function mount(entry, over = {}, active = {}) {
   const S = clone(DEF)
   S.unit = 'lb'
   Object.assign(S, over)
   S.active = {
     id: 'focus-test', d: '2026-09-28', start: Date.now(), routineId: null,
-    name: 'Focus', bw: null, cur: 0, workoutView: 'focus', entries: [entry],
+    name: 'Focus', bw: null, cur: 0, workoutView: 'focus', ...active, entries: [entry],
   }
   useStore.setState({ S, user: null })
   container = document.createElement('div')
@@ -276,9 +276,22 @@ describe('Focus view cardio speed', () => {
   it('a repeated mixed entry keeps its minutes even with the exercise set to calories (#1847)', () => {
     const labels = () => [...container.querySelectorAll('.stp-w .stp-l')].map(x => x.textContent)
     // An earlier live switch is remembered, but the repeated session's first row was a minute one.
-    mount({ id: BIKE, target: { mode: 'cardio', cal: 20, sets: 2 }, sets: [
-      { min: 10, speed: 8, done: false }, { cal: 20, done: false },
-    ] }, { cardioBy: { [BIKE]: 'cal' } })
+    // The repeat target may carry the last row's calories, or none when that row was minutes.
+    for (const target of [{ mode: 'cardio', cal: 20, sets: 2 }, { mode: 'cardio', sets: 2 }]) {
+      mount({ id: BIKE, target, sets: [
+        { min: 10, speed: 8, done: false }, { cal: 20, done: false },
+      ] }, { cardioBy: { [BIKE]: 'cal' } })
+      expect(labels()).toContain('Duration (min)')
+      expect(labels()).not.toContain('Calories')
+      act(() => root.unmount()); container.remove()
+    }
+  })
+
+  it('a saved workout being corrected shows each cardio row as it was logged (#1847)', () => {
+    const labels = () => [...container.querySelectorAll('.stp-w .stp-l')].map(x => x.textContent)
+    mount({ id: BIKE, target: { mode: 'cardio', sets: 2 }, sets: [
+      { min: 10, speed: 8, done: false }, { cal: 21, done: false },
+    ] }, { cardioBy: { [BIKE]: 'cal' } }, { editingWorkoutId: 'w-saved' })
     expect(labels()).toContain('Duration (min)')
     expect(labels()).not.toContain('Calories')
   })

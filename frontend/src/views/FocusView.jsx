@@ -129,7 +129,7 @@ function PlateBadge({ S, entry, set }) {
 }
 
 export default function FocusView({
-  entryIdx, unit, onToggle, onToggleSide, onField, onMutateSet, onStartTimed,
+  entryIdx, unit, editing, onToggle, onToggleSide, onField, onMutateSet, onStartTimed,
   onAddSet, onAddWarmup, onRemoveSetAt, onProgressionSettings, onSwap, onRemoveExercise,
   onNoProg, busy, onSelectEntry, onAdvanceUnit, onPairPrev, onPairNext, onUnpair, pointerEpoch,
 }) {
@@ -153,15 +153,14 @@ export default function FocusView({
   const locked = !set.done && setIdx > firstOpenSet
   const readOnly = set.done || locked
   const mode = modeOf({ ...(entry.target || {}), id: entry.id })
-  // A row's own metric: a calorie count, or an empty row whose count was cleared to retype it. A
-  // live switch to calories (S.cardioBy) carries the whole exercise, even over minutes recorded
-  // before it, but a repeated mixed session keeps each recorded row's minutes; a planned calorie
-  // target decides per row only when the rows disagree.
+  // A row's own metric: a calorie count, or an empty row whose count was cleared to retype it.
+  // Correcting a saved workout, or repeating one, shows each row as it was recorded, so a mixed
+  // entry keeps its minute rows minute rows. The live switch to calories (S.cardioBy) covers an
+  // exercise whose rows agree on one metric, even over minutes recorded before the switch.
   const rowCal = row => hasCal(row) || (row.min == null && row.speed == null && row.km == null)
   const workRows = entry.sets.filter(row => !isWarmupRow(row))
-  const mixedCal = mode === 'cardio' && Number(entry.target?.cal) > 0 &&
-    workRows.some(rowCal) && workRows.some(row => !rowCal(row))
-  const showCal = mode === 'cardio' && (mixedCal ? rowCal(set) : byCalories(S, entry.id) || rowCal(set))
+  const mixedCal = mode === 'cardio' && workRows.some(rowCal) && workRows.some(row => !rowCal(row))
+  const showCal = mode === 'cardio' && (editing || mixedCal ? rowCal(set) : byCalories(S, entry.id) || rowCal(set))
   const effort = effortOf(S)
   const effortField = EFFORT[effort]?.f
   const effortValue = effortField ? set[effortField] ?? null : null
