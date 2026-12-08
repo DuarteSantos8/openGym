@@ -176,3 +176,31 @@ test('the admin socket is private, and recover.js says so when no server runs', 
   assert.equal(r.code, 1);
   assert.match(r.err, /not running|Could not ask/);
 });
+
+test('a full profile does not lose its oldest passkey when recovery fails on a duplicate credential', async t => {
+  const keys = Array.from({ length: MAX_PASSKEYS }, () => softPasskey());
+  const rows = keys.map((k, i) => k.row('u1', { name: 'Key ' + i, lastUsed: new Date(Date.UTC(2026, 0, 1 + i)).toISOString() }));
+  const taken = softPasskey();
+  const h = await startServer(t, { users: [OWNER, ANA, BEA], creds: [...rows, taken.row('u2', { name: 'Bea key' })] });
+  const { body } = await h.req('POST', '/api/admin/user/recovery', { body: { id: 'u1' }, cookie: mintSession('o1') });
+
+  const dup = await redeem(h, body.code, taken);
+  assert.equal(dup.opt.status, 200);
+  assert.equal(dup.done.status, 409);
+  assert.equal(dup.done.body.code, 'credential-exists');
+
+  // Verify live memory kept every original passkey (a failed attempt never saves to db.json).
+  const live = await h.req('GET', '/api/account/passkeys', { cookie: mintSession('u1', 1) });
+  assert.equal(live.status, 200);
+  assert.equal(live.body.passkeys.length, MAX_PASSKEYS);
+  assert.ok(live.body.passkeys.some(p => p.id === keys[0].id), 'Key 0 stays in the live store after 409');
+
+  const fresh = softPasskey();
+  const ok = await redeem(h, body.code, fresh);
+  assert.equal(ok.done.status, 200);
+  const ids = h.db().creds.filter(c => c.userId === 'u1').map(c => c.id);
+  assert.equal(ids.length, MAX_PASSKEYS);
+  assert.ok(ids.includes(fresh.id));
+  assert.ok(!ids.includes(keys[0].id), 'only Key 0 was replaced');
+  assert.ok(ids.includes(keys[1].id), 'Key 1 was not lost during the failed attempt');
+});
