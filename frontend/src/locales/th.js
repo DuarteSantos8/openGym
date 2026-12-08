@@ -6168,4 +6168,9 @@ export default {
   "Sets {0} to failure": "เซ็ต {0} จนหมดแรง",
   "The formulas say {0}.": "สูตรคำนวณบอกว่า {0}",
   "One long picture with every set. The bigger the workout, the longer it gets.": "ภาพยาวภาพเดียวที่มีทุกเซต ยิ่งออกกำลังกายเยอะ ภาพก็ยิ่งยาว",
+  "All hosts": "โฮสต์ทั้งหมด",
+  "Failed": "ล้มเหลว",
+  "Filtered": "กรองแล้ว",
+  "In flight…": "กำลังส่ง…",
+  "Tap a host to filter the list below.": "แตะโฮสต์เพื่อกรองรายการด้านล่าง",
 }

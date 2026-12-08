@@ -6160,4 +6160,9 @@ export default {
   "Sets {0} to failure": "Bukásig menő sorozatok: {0}",
   "The formulas say {0}.": "A képletek szerint {0}.",
   "One long picture with every set. The bigger the workout, the longer it gets.": "Egy hosszú kép minden sorozattal. Minél nagyobb az edzés, annál hosszabb.",
+  "All hosts": "Összes kiszolgáló",
+  "Failed": "Sikertelen",
+  "Filtered": "Szűrve",
+  "In flight…": "Folyamatban…",
+  "Tap a host to filter the list below.": "Koppints egy kiszolgálóra az alábbi lista szűréséhez.",
 }

@@ -4558,6 +4558,11 @@ export const PT_BR_OVERRIDES = {
   "Remove {0} from the routine": "Tirar {0} da rotina",
   "Round to ({0})": "Arredondar para ({0})",
   "New copy": "Nova cópia",
+  "All hosts": "Todos os servidores",
+  "Failed": "Falhou",
+  "Filtered": "Filtrado",
+  "In flight…": "Em andamento…",
+  "Tap a host to filter the list below.": "Toque em um servidor para filtrar a lista abaixo.",
 }
 
 export default { ...pt, ...PT_BR_OVERRIDES }

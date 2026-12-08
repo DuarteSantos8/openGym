@@ -6089,4 +6089,9 @@ export default {
   "Sets {0} to failure": "セット{0}は限界まで",
   "The formulas say {0}.": "計算式では{0}。",
   "One long picture with every set. The bigger the workout, the longer it gets.": "すべてのセットを載せた縦長の1枚。ワークアウトが長いほど、画像も長くなります。",
+  "All hosts": "すべてのホスト",
+  "Failed": "失敗",
+  "Filtered": "絞り込み中",
+  "In flight…": "通信中…",
+  "Tap a host to filter the list below.": "ホストをタップして下のリストを絞り込みます。",
 }

@@ -6123,4 +6123,9 @@ export default {
   "Sets {0} to failure": "Hiệp {0} đến thất bại",
   "The formulas say {0}.": "Các công thức cho ra {0}.",
   "One long picture with every set. The bigger the workout, the longer it gets.": "Một ảnh dài có đủ mọi hiệp. Buổi tập càng dài, ảnh càng dài.",
+  "All hosts": "Tất cả máy chủ",
+  "Failed": "Thất bại",
+  "Filtered": "Đã lọc",
+  "In flight…": "Đang thực hiện…",
+  "Tap a host to filter the list below.": "Chạm vào máy chủ để lọc danh sách bên dưới.",
 };

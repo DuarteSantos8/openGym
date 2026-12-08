@@ -6157,4 +6157,9 @@ export default {
   "Sets {0} to failure": "第 {0} 组做到力竭",
   "The formulas say {0}.": "公式算出 {0}。",
   "One long picture with every set. The bigger the workout, the longer it gets.": "一张长图，列出每一组。训练越多，图越长。",
+  "All hosts": "全部主机",
+  "Failed": "失败",
+  "Filtered": "已筛选",
+  "In flight…": "进行中…",
+  "Tap a host to filter the list below.": "轻触主机以筛选下方列表。",
 }

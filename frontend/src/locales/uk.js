@@ -6154,4 +6154,9 @@ export default {
   "Sets {0} to failure": "Підходи {0} до відмови",
   "The formulas say {0}.": "За формулами: {0}.",
   "One long picture with every set. The bigger the workout, the longer it gets.": "Одне довге зображення з усіма підходами. Що більше тренування, то воно довше.",
+  "All hosts": "Усі хости",
+  "Failed": "Помилка",
+  "Filtered": "Відфільтровано",
+  "In flight…": "Виконується…",
+  "Tap a host to filter the list below.": "Натисніть на хост, щоб відфільтрувати список нижче.",
 }

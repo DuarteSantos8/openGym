@@ -6097,4 +6097,9 @@ export default {
   "Sets {0} to failure": "Sæt {0} til failure",
   "The formulas say {0}.": "Formlerne siger {0}.",
   "One long picture with every set. The bigger the workout, the longer it gets.": "Ét langt billede med hvert eneste sæt. Jo større træning, jo længere bliver det.",
+  "All hosts": "Alle værter",
+  "Failed": "Mislykkedes",
+  "Filtered": "Filtreret",
+  "In flight…": "I gang…",
+  "Tap a host to filter the list below.": "Tryk på en vært for at filtrere listen nedenfor.",
 }

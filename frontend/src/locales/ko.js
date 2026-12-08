@@ -6157,4 +6157,9 @@ export default {
   "Sets {0} to failure": "{0}세트 실패 지점까지",
   "The formulas say {0}.": "공식으로는 {0}.",
   "One long picture with every set. The bigger the workout, the longer it gets.": "모든 세트를 담은 긴 이미지 한 장. 운동이 길수록 이미지도 길어져요.",
+  "All hosts": "모든 호스트",
+  "Failed": "실패",
+  "Filtered": "필터됨",
+  "In flight…": "진행 중…",
+  "Tap a host to filter the list below.": "아래 목록을 필터링하려면 호스트를 탭하세요.",
 }

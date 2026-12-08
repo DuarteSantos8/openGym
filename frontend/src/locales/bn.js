@@ -6236,4 +6236,9 @@ export default {
   "Sets {0} to failure": "সেট {0} ফেইলিউর পর্যন্ত",
   "The formulas say {0}.": "ফর্মুলাগুলো বলছে {0}।",
   "One long picture with every set. The bigger the workout, the longer it gets.": "প্রতিটি সেট সহ একটি লম্বা ছবি। ওয়ার্কআউট যত বড়, ছবি তত লম্বা।",
+  "All hosts": "সব হোস্ট",
+  "Failed": "ব্যর্থ",
+  "Filtered": "ফিল্টার করা",
+  "In flight…": "চলমান…",
+  "Tap a host to filter the list below.": "নিচের তালিকা ফিল্টার করতে একটি হোস্টে ট্যাপ করুন।",
 }

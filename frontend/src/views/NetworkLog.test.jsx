@@ -5,7 +5,7 @@ import { createRoot } from 'react-dom/client'
 import { MemoryRouter } from 'react-router-dom'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import NetworkLogPage, { NetworkLogRow } from './NetworkLog.jsx'
-import { logRequest, _resetNetLog } from '../lib/net-log.js'
+import { logRequest, finishRequest, _resetNetLog } from '../lib/net-log.js'
 import { setOfflineBuild } from '../lib/build-caps.js'
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true
@@ -38,5 +38,24 @@ describe('Network log', () => {
     draw(<NetworkLogRow />)
     act(() => { logRequest('https://a.example/') })
     expect(host.querySelector('.lrow-v').textContent).toBe('1')
+  })
+
+  it('shows status and duration, filters Latest by host on tap, and clears', () => {
+    draw(<NetworkLogPage />)
+    act(() => {
+      const a = logRequest('https://api.example/v1/ok', { method: 'GET', at: 1000 })
+      finishRequest(a, { status: 200, ok: true }, 1400)
+      const b = logRequest('https://ai.example/v1beta/models', { method: 'POST', via: 'native', at: 2000 })
+      finishRequest(b, { status: 503, ok: false, error: 'overloaded' }, 3200)
+    })
+    expect(host.textContent).toContain('200 · 0.4s')
+    expect(host.textContent).toContain('Failed · 1.2s · overloaded')
+    const aiHostRow = [...host.querySelectorAll('.lrow')].find(r => r.textContent.includes('ai.example'))
+    act(() => { aiHostRow.click() })
+    expect(host.querySelectorAll('.netlog-row')).toHaveLength(1)
+    expect(host.textContent).not.toContain('GET api.example/v1/ok')
+    const clearBtn = [...host.querySelectorAll('.btn')].find(b => b.textContent.trim() === 'Clear')
+    act(() => { clearBtn.click() })
+    expect(host.querySelector('.netlog-n').textContent).toBe('0 requests this session')
   })
 })

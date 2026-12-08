@@ -6161,4 +6161,9 @@ export default {
   "Sets {0} to failure": "Подходы {0} до отказа",
   "The formulas say {0}.": "По формулам: {0}.",
   "One long picture with every set. The bigger the workout, the longer it gets.": "Одна длинная картинка со всеми подходами. Чем больше тренировка, тем она длиннее.",
+  "All hosts": "Все хосты",
+  "Failed": "Ошибка",
+  "Filtered": "Фильтр",
+  "In flight…": "Выполняется…",
+  "Tap a host to filter the list below.": "Нажмите на хост, чтобы отфильтровать список ниже.",
 }
