@@ -4471,6 +4471,11 @@ export const PT_BR_OVERRIDES = {
   "{0} line still needs a look.": "{0} linha ainda precisa de uma olhada.",
   "{0} lines still need a look.": "{0} linhas ainda precisam de uma olhada.",
   "Save workout": "Salvar treino",
+  "Choose which recorded metrics appear on recovery sessions.": "Escolha quais métricas aparecem nas sessões de recuperação.",
+  "Log {0} sessions": "Registrar {0} sessões",
+  "{0} sessions logged. Your muscles say thanks.": "{0} sessões registradas. Seus músculos agradecem.",
 }
 
-export default { ...pt, ...PT_BR_OVERRIDES }
+export default { ...pt, ...PT_BR_OVERRIDES,
+  "{0} activities logged. Your legs have opinions.": "{0} atividades registradas. Suas pernas têm opinião.",
+}

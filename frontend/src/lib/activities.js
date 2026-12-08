@@ -24,22 +24,26 @@
 // never makes a second one, and a removed one is never brought back (the stamp stays).
 import { NOTE_MAX } from './history.js'
 import { hashId } from './weigh-ins.js'
+import {
+  HEALTH_SOURCES, SRC_ID_MAX, TITLE_MAX, APP_MAX,
+  appNameForOrigin, readSessionMetrics, readPackKg,
+} from './health-metrics.js'
 
-export const SPORTS = ['run', 'ride', 'swim', 'hike', 'row', 'ski', 'football', 'racket', 'ball', 'climb', 'fight', 'yoga', 'dance', 'other']
+export const SPORTS = ['run', 'ride', 'swim', 'hike', 'ruck', 'row', 'ski', 'football', 'racket', 'ball', 'climb', 'fight', 'yoga', 'dance', 'other']
 export const SPORT_LABEL = {
-  run: 'Run', ride: 'Ride', swim: 'Swim', hike: 'Hike', row: 'Rowing', ski: 'Skiing', football: 'Football',
+  run: 'Run', ride: 'Ride', swim: 'Swim', hike: 'Hike', ruck: 'Rucking', row: 'Rowing', ski: 'Skiing', football: 'Football',
   racket: 'Racket sports', ball: 'Ball games', climb: 'Climbing', fight: 'Boxing & martial arts', yoga: 'Yoga & pilates',
   dance: 'Dance', other: 'Other sport',
 }
 export const SPORT_ICON = {
-  run: 'figureRun', ride: 'bike', swim: 'swim', hike: 'tree', row: 'arm', ski: 'snowflake', football: 'target',
+  run: 'figureRun', ride: 'bike', swim: 'swim', hike: 'tree', ruck: 'backpack', row: 'arm', ski: 'snowflake', football: 'target',
   racket: 'bolt', ball: 'trophy', climb: 'pullup', fight: 'boxing', yoga: 'stretch', dance: 'sparkles', other: 'flag',
 }
 // The durations the sheet offers in one tap, in minutes.
 export const SPORT_PRESETS = [30, 60, 90]
+export const RUCK_PACK_PRESETS = { kg: [5, 10, 15, 20], lb: [10, 20, 30, 45] }
 export const ACTIVITY_MIN_MAX = 24 * 60
 export const SOURCES = ['hc', 'ah', 'import', 'manual', 'or']
-const TITLE_MAX = 80
 
 // What a sport asks of the muscles, for the recovery model: per 30 minutes, in hard-set
 // equivalents, spread over the muscles by weight (the way musclesOf weights an exercise). Rough on
@@ -51,6 +55,7 @@ export const SPORT_LOAD = {
   ride: { sets: 2.5, muscles: { quadriceps: 0.9, gluteal: 0.5, hamstring: 0.3, calves: 0.3 } },
   swim: { sets: 2, muscles: { lats: 0.7, 'front-delts': 0.4, 'side-delts': 0.3, triceps: 0.3, 'upper-back': 0.3 } },
   hike: { sets: 1.5, muscles: { quadriceps: 0.6, gluteal: 0.6, calves: 0.5, hamstring: 0.3 } },
+  ruck: { sets: 2, muscles: { quadriceps: 0.7, gluteal: 0.7, calves: 0.6, hamstring: 0.4, 'upper-back': 0.4, trapezius: 0.4, 'lower-back': 0.3, abs: 0.3 } },
   row: { sets: 2.5, muscles: { lats: 0.6, 'upper-back': 0.6, quadriceps: 0.5, gluteal: 0.4, biceps: 0.3, hamstring: 0.3 } },
   ski: { sets: 2.5, muscles: { quadriceps: 0.9, gluteal: 0.5, adductors: 0.4, abs: 0.2 } },
   football: { sets: 3, muscles: { quadriceps: 0.7, hamstring: 0.7, calves: 0.6, gluteal: 0.5, adductors: 0.5, 'hip-flexors': 0.4 } },
@@ -67,22 +72,28 @@ const isMap = v => !!v && typeof v === 'object' && !Array.isArray(v)
 const ISO = /^\d{4}-\d{2}-\d{2}$/
 const roundKm = v => Math.round(v * 100) / 100
 
-/** One stored entry read back: { d, sport, min, km?, at?, title?, src } or null for a cleared or broken one. */
+/** One stored entry read back: { d, sport, min, km?, packKg?, at?, title?, note?, src, srcId?, app?, ...metrics } or null. */
 export function readActivity(entry) {
   if (!isMap(entry) || !ISO.test(String(entry.d || ''))) return null
   const sport = SPORTS.includes(entry.sport) ? entry.sport : 'other'
   const min = Math.round(Number(entry.min))
   if (!Number.isFinite(min) || min < 1) return null
-  const km = Number(entry.km)
   const at = Number(entry.at)
   const title = typeof entry.title === 'string' ? entry.title.trim().slice(0, TITLE_MAX) : ''
   const note = typeof entry.note === 'string' ? entry.note.trim().slice(0, NOTE_MAX) : ''
+  const srcId = typeof entry.srcId === 'string' ? entry.srcId.trim().slice(0, SRC_ID_MAX) : ''
+  const app = typeof entry.app === 'string' ? entry.app.trim().slice(0, APP_MAX) : ''
+  const packKg = readPackKg(entry.packKg)
+  const metrics = readSessionMetrics(entry)
   return {
     d: entry.d, sport, min: Math.min(ACTIVITY_MIN_MAX, min),
-    ...(km > 0 && km < 1000 ? { km: roundKm(km) } : {}),
-    ...(at > 0 ? { at } : {}),
+    ...metrics,
+    ...(packKg > 0 ? { packKg } : {}),
+    ...(Number.isFinite(at) && at > 0 ? { at } : {}),
     ...(title ? { title } : {}),
     ...(note ? { note } : {}),
+    ...(srcId ? { srcId } : {}),
+    ...(app ? { app } : {}),
     src: SOURCES.includes(entry.src) ? entry.src : 'manual',
   }
 }
@@ -157,7 +168,8 @@ export function activityStimuli(S, now = Date.now(), windowMs = 30 * 86400e3) {
     const ts = a.at > 0 ? a.at + a.min * 60e3 : localNoon(a.d)
     if (!(ts <= now) || now - ts > windowMs) continue
     const load = SPORT_LOAD[a.sport] || SPORT_LOAD.other
-    const scale = load.sets * a.min / 30
+    const packBoost = a.sport === 'ruck' && a.packKg > 0 ? 1 + Math.min(0.5, a.packKg / 40) : 1
+    const scale = load.sets * packBoost * a.min / 30
     const sets = {}
     for (const [slug, w] of Object.entries(load.muscles)) sets[slug] = scale * w
     out.push({ timestamp: ts, sets })
@@ -168,10 +180,11 @@ export function activityStimuli(S, now = Date.now(), windowMs = 30 * 86400e3) {
 /* ----------------------------------------------------------- from elsewhere ---- */
 
 // The names the native readWorkouts answer with (HealthConnectPlugin.java / AppleHealthPlugin.swift
-// sportName): the sports above, plus three that are not activities. 'strength' and 'gym' (an
+// sportName): the sports above, plus four that are not activities. 'strength' and 'gym' (an
 // elliptical, a stair machine, a treadmill, a spin bike, HIIT) belong in a workout, where openGym
-// logs them itself; 'walk' would bring every stroll a watch noticed.
-export const NOT_ACTIVITY = new Set(['strength', 'gym', 'walk'])
+// logs them itself; 'walk' and 'stretch' are offered on demand inside Log recovery instead of
+// bringing every stroll or stretch into Activities automatically.
+export const NOT_ACTIVITY = new Set(['strength', 'gym', 'walk', 'stretch'])
 
 // openGym's own records in the hub, and the watch app's: never read back as activities.
 const OWN_ORIGIN = /^(ch\.duartesantos\.opengym|ch\.opengym\.app)(\.|$)/
@@ -183,7 +196,7 @@ export const isOwnRecord = rec => /^opengym-/.test(String(rec?.clientId || '')) 
 export const healthActivityId = (rec, src) => src + hashId(String(rec?.id || `${rec?.start}|${rec?.sport}`))
 
 // A workout logged in openGym over the same time (a treadmill run the watch also saved as a run).
-function overlapsWorkout(S, start, end) {
+export function overlapsWorkout(S, start, end) {
   for (const w of Array.isArray(S?.workouts) ? S.workouts : []) {
     const ws = Number(w?.start), we = Number(w?.end) || ws
     if (ws > 0 && start < we && end > ws) return true
@@ -193,6 +206,21 @@ function overlapsWorkout(S, start, end) {
 
 const isoLocal = t => { const d = new Date(t); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}` }
 
+const RUCK_RE = /\b(ruck|rucking|rucksack|ruck\s*march|weighted\s+(?:walk|hike))\b/i
+// Health Connect and Apple Health lack a native rucking exercise type, so Garmin and other apps
+// export Rucking as Hiking, Walking or Other (sometimes with "Rucking" in the title, sometimes not).
+const RUCK_FALLBACK_SPORTS = new Set(['ruck', 'hike', 'walk', 'other'])
+
+/** Whether a workout's title or notes identify it as Rucking. */
+export const isRuckName = (title, notes = '') => RUCK_RE.test(String(title || '')) || RUCK_RE.test(String(notes || ''))
+
+/** Effective sport for a health-store record, upgrading Rucking-titled sessions to 'ruck'. */
+export function resolveHealthSport(rec) {
+  if (!rec) return ''
+  if (isRuckName(rec.title, rec.notes)) return 'ruck'
+  return String(rec.sport || '')
+}
+
 /**
  * One workout record from the health store (`{ id, sport, start, end, title?, km?, origin?, clientId? }`)
  * as an activity, or null when it is not one: openGym's own, strength or gym cardio, a walk, under
@@ -200,14 +228,128 @@ const isoLocal = t => { const d = new Date(t); return `${d.getFullYear()}-${Stri
  */
 export function activityFromHealth(rec, S, src, now = Date.now()) {
   if (!rec || isOwnRecord(rec)) return null
-  const sport = String(rec.sport || '')
+  const sport = resolveHealthSport(rec)
   if (NOT_ACTIVITY.has(sport)) return null
   const start = Number(rec.start), end = Number(rec.end)
   if (!(start > 0) || !(end > start) || end > now + 60e3) return null
   const min = Math.round((end - start) / 60e3)
   if (min < 5) return null
   if (overlapsWorkout(S, start, end)) return null
-  return readActivity({ d: isoLocal(start), sport: SPORTS.includes(sport) ? sport : 'other', min, at: start, km: Number(rec.km) || 0, title: typeof rec.title === 'string' ? rec.title : '', src })
+  const srcId = typeof rec.id === 'string' ? rec.id.trim().slice(0, SRC_ID_MAX) : ''
+  const app = appNameForOrigin(rec.origin, rec.sourceName)
+  return readActivity({
+    d: isoLocal(start),
+    sport: SPORTS.includes(sport) ? sport : 'other',
+    min,
+    at: start,
+    title: typeof rec.title === 'string' ? rec.title : '',
+    src,
+    ...(srcId ? { srcId } : {}),
+    ...(app ? { app } : {}),
+    ...readSessionMetrics(rec),
+  })
+}
+
+function recoverySrcIdsOf(S) {
+  const map = isMap(S?.recoverySessions) ? S.recoverySessions : {}
+  const out = new Set()
+  for (const e of Object.values(map)) {
+    if (!isMap(e) || !ISO.test(String(e.d || '')) || !(Number(e.min) >= 1)) continue
+    const id = typeof e.srcId === 'string' ? e.srcId.trim() : ''
+    if (id) out.add(id)
+  }
+  return out
+}
+
+function findLoggedActivity(existing, { d, start, srcId }) {
+  if (srcId) {
+    const exact = existing.find(a => a.srcId === srcId)
+    if (exact) return exact
+  }
+  for (const a of existing) {
+    if (srcId && a.srcId && a.srcId !== srcId) continue
+    if (a.d === d && a.at > 0 && Math.abs(a.at - start) < 60e3) return a
+  }
+  return null
+}
+
+// Health Connect has no native Rucking type, so background "Read sport" auto-imports Garmin
+// Rucking sessions as generic 'other' ("Workout") or 'hike' without full details or pack weight.
+// Allow Log an activity -> Rucking to surface and upgrade those auto-imported entries in place.
+const RECLASSIFY_TO_RUCK = new Set(['other', 'hike'])
+const canReclassifyAsRuck = (existing, sport) => !!(
+  existing && sport === 'ruck'
+  && HEALTH_SOURCES.includes(existing.src)
+  && RECLASSIFY_TO_RUCK.has(existing.sport)
+)
+
+/**
+ * One health-store workout record as a selectable candidate for `ActivitySheet` on date `d` and
+ * `sport`, or null when it does not match. For `sport === 'ruck'`, matches sessions titled as
+ * Rucking first and also includes generic Hiking, Walking and Other sessions (since Health Connect
+ * and Apple Health have no dedicated Rucking type, Garmin often exports Rucking under those).
+ */
+export function activityCandidateFromHealth(rec, S, { d, sport, src = null, now = Date.now() } = {}, existing = null, recoverySrcIds = null) {
+  if (!rec || isOwnRecord(rec)) return null
+  if (!SPORTS.includes(sport) || !ISO.test(String(d || ''))) return null
+  const rawSport = String(rec.sport || '')
+  const resolved = resolveHealthSport(rec)
+  const exact = resolved === sport
+  const matches = sport === 'ruck' ? (exact || RUCK_FALLBACK_SPORTS.has(rawSport)) : exact
+  if (!matches) return null
+  const start = Number(rec.start), end = Number(rec.end)
+  if (!(start > 0) || !(end > start) || end > now + 60e3) return null
+  if (isoLocal(start) !== d) return null
+  const min = Math.round((end - start) / 60e3)
+  if (!Number.isFinite(min) || min < 5) return null
+  if (overlapsWorkout(S, start, end)) return null
+  const srcId = typeof rec.id === 'string' ? rec.id.trim().slice(0, SRC_ID_MAX) : ''
+  const logged = existing || activitiesOf(S)
+  const recIds = recoverySrcIds || recoverySrcIdsOf(S)
+  if (srcId && recIds.has(srcId)) return null
+  const prior = findLoggedActivity(logged, { d, start, srcId })
+  const replaceId = canReclassifyAsRuck(prior, sport) ? prior.id : ''
+  if (prior && !replaceId) return null
+  const cleanSrc = HEALTH_SOURCES.includes(src) ? src : ''
+  const app = appNameForOrigin(rec.origin, rec.sourceName)
+  const title = typeof rec.title === 'string' ? rec.title.trim().slice(0, TITLE_MAX) : ''
+  const notes = typeof rec.notes === 'string' ? rec.notes.trim().slice(0, NOTE_MAX) : ''
+  return {
+    id: srcId || `${cleanSrc || 'h'}:${start}:${end}`,
+    ...(replaceId ? { replaceId } : {}),
+    ...(srcId ? { srcId } : {}),
+    ...(cleanSrc ? { src: cleanSrc } : {}),
+    ...(app ? { app } : {}),
+    d, sport, rawSport, exact, start, end,
+    min: Math.min(ACTIVITY_MIN_MAX, min),
+    ...(title ? { title } : {}),
+    ...(notes ? { notes } : {}),
+    ...readSessionMetrics(rec),
+  }
+}
+
+/**
+ * Matching health-store sessions for date `d` and `sport`, deduped and sorted with exact matches
+ * first, then newest start first.
+ */
+export function matchingActivitySessions(records, S, opts = {}) {
+  if (!Array.isArray(records) || !records.length) return []
+  if (!SPORTS.includes(opts.sport) || !ISO.test(String(opts.d || ''))) return []
+  const existing = activitiesOf(S)
+  const recIds = recoverySrcIdsOf(S)
+  const seenIds = new Set()
+  const seenSpans = new Set()
+  const out = []
+  for (const rec of records) {
+    const item = activityCandidateFromHealth(rec, S, opts, existing, recIds)
+    if (!item) continue
+    const span = `${item.start}|${item.end}`
+    if (seenIds.has(item.id) || seenSpans.has(span)) continue
+    seenIds.add(item.id)
+    seenSpans.add(span)
+    out.push(item)
+  }
+  return out.sort((a, b) => (Number(b.exact) - Number(a.exact)) || (b.start - a.start))
 }
 
 // One run reaching us twice, from a file and from the health store (#1313): ids differ between
@@ -258,6 +400,7 @@ const NAME_SPORT = [
   [/\b(boxing|kickboxing|muay thai|mma|bjj|jiu.?jitsu|judo|karate|taekwondo|martial arts|wrestling|boxen|kampfsport)\b/, 'fight'],
   [/\b(yoga|pilates)\b/, 'yoga'],
   [/\b(dance|dancing|zumba|salsa|tanzen|danse|dan[cç]a)\b/, 'dance'],
+  [/\b(ruck|rucking|rucksack|ruck\s*march|weighted\s+(?:walk|hike))\b/, 'ruck'],
   [/\b(hike|hiking|wandern|trekking|randonn[ée]e|senderismo)\b/, 'hike'],
   [/\b(ski|skiing|snowboard|snowboarding|skifahren|langlauf|cross.?country ski)\b/, 'ski'],
   [/\b(swim|swimming|schwimmen|natation|nata[cç][aã]o|nuoto)\b/, 'swim'],
@@ -291,10 +434,10 @@ const HK_SPORT = {
   Yoga: 'yoga', Pilates: 'yoga', MindAndBody: 'yoga', TaiChi: 'yoga',
   SocialDance: 'dance', CardioDance: 'dance', Dance: 'dance', DanceInspiredTraining: 'dance', Barre: 'dance',
   Walking: 'walk', WheelchairWalkPace: 'walk', WheelchairRunPace: 'walk',
+  Flexibility: 'stretch', Cooldown: 'stretch', PreparationAndRecovery: 'stretch',
   TraditionalStrengthTraining: 'strength', FunctionalStrengthTraining: 'strength', CoreTraining: 'strength',
   Elliptical: 'gym', StairClimbing: 'gym', Stairs: 'gym', StepTraining: 'gym', HighIntensityIntervalTraining: 'gym',
-  MixedCardio: 'gym', MixedMetabolicCardioTraining: 'gym', CrossTraining: 'gym', JumpRope: 'gym', Flexibility: 'gym',
-  Cooldown: 'gym', PreparationAndRecovery: 'gym', FitnessGaming: 'gym',
+  MixedCardio: 'gym', MixedMetabolicCardioTraining: 'gym', CrossTraining: 'gym', JumpRope: 'gym', FitnessGaming: 'gym',
 }
 export const hkSportName = type => HK_SPORT[String(type || '').replace(/^HKWorkoutActivityType/, '')] || 'other'
 
@@ -340,7 +483,7 @@ export function activitiesFromHealthExport(text) {
 const STRAVA_SPORT = {
   run: 'run', trailrun: 'run', ride: 'ride', mountainbikeride: 'ride', gravelride: 'ride', ebikeride: 'ride',
   emountainbikeride: 'ride', handcycle: 'ride', velomobile: 'ride', swim: 'swim', surf: 'swim', surfing: 'swim',
-  windsurf: 'swim', kitesurf: 'swim', hike: 'hike', rowing: 'row', kayaking: 'row', canoeing: 'row',
+  windsurf: 'swim', kitesurf: 'swim', hike: 'hike', ruck: 'ruck', rucking: 'ruck', rowing: 'row', kayaking: 'row', canoeing: 'row',
   standuppaddling: 'row', sail: 'row', alpineski: 'ski', backcountryski: 'ski', nordicski: 'ski', rollerski: 'ski',
   snowboard: 'ski', snowshoe: 'ski', iceskate: 'ski', inlineskate: 'ski', soccer: 'football', football: 'football',
   tennis: 'racket', badminton: 'racket', squash: 'racket', tabletennis: 'racket', pickleball: 'racket',

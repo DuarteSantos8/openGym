@@ -13,6 +13,14 @@
 // mergeStampedMap, STAMPED_MAPS), and a removal is a stamped empty entry (`{ _ts }`), never a
 // deleted key, which the other device's copy would bring straight back.
 import { NOTE_MAX } from './history.js'
+import { isOwnRecord, overlapsWorkout, isRuckName, activitiesOf } from './activities.js'
+import {
+  HEALTH_SOURCES, SRC_ID_MAX, TITLE_MAX, APP_MAX,
+  appNameForOrigin, readSessionMetrics,
+  sessionPace, sessionSpeedText, sessionAvgSpeedKmh, sessionElevText, sessionCadenceVal,
+  formatLapSec, hasSessionSpecs,
+} from './health-metrics.js'
+export { appNameForOrigin, formatLapSec }
 
 export const RECOVERY_KINDS = ['sauna', 'cold', 'massage', 'stretch', 'walk', 'other']
 export const RECOVERY_LABEL = { sauna: 'Sauna', cold: 'Ice bath', massage: 'Massage', stretch: 'Mobility', walk: 'Easy walk', other: 'Other recovery' }
@@ -20,19 +28,68 @@ export const RECOVERY_ICON = { sauna: 'flame', cold: 'snowflake', massage: 'hear
 // The durations the sheet offers in one tap, in minutes, per kind (a typed one is fine too).
 export const RECOVERY_PRESETS = { sauna: [10, 15, 20], cold: [2, 3, 5], massage: [30, 45, 60], stretch: [10, 20, 30], walk: [20, 30, 45], other: [10, 20, 30] }
 export const RECOVERY_MIN_MAX = 600
+// Kinds that may match sessions recorded in Health Connect or Apple Health on the same day.
+export const HEALTH_RECOVERY_KINDS = new Set(['walk', 'stretch'])
+// All recorded session metrics shown by default; users can disable individual metrics in S.recoveryMetrics.
+export const RECOVERY_METRIC_KEYS = ['km', 'pace', 'speed', 'steps', 'cadence', 'hr', 'kcal', 'elev', 'floors', 'laps']
+export const RECOVERY_METRIC_LABEL = {
+  km: 'Distance',
+  pace: 'Pace',
+  speed: 'Avg speed',
+  steps: 'Steps',
+  cadence: 'Cadence',
+  hr: 'Heart rate',
+  kcal: 'Calories',
+  elev: 'Elevation',
+  floors: 'Floors',
+  laps: 'Splits',
+}
+
+/** Whether a recovery session metric is enabled for display (all on by default). */
+export const isRecoveryMetricOn = (S, key) => S?.recoveryMetrics?.[key] !== false
+
+/** Update S.recoveryMetrics for one metric key; stores `false` only when disabled. */
+export function withRecoveryMetric(map, key, on) {
+  const next = isMap(map) ? { ...map } : {}
+  if (on) delete next[key]
+  else next[key] = false
+  return next
+}
 
 const isMap = v => !!v && typeof v === 'object' && !Array.isArray(v)
 const ISO = /^\d{4}-\d{2}-\d{2}$/
+const isoLocal = t => { const d = new Date(t); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}` }
 
-/** One stored entry read back: { d, kind, min, note } or null for a cleared or broken one. */
+/** One stored entry read back: { d, kind, min, note?, at?, src?, srcId?, app?, title?, km?, kcal?, steps?, hr?, elev?, speed?, cadence?, floors?, laps? } or null. */
 export function readRecovery(entry) {
   if (!isMap(entry) || !ISO.test(String(entry.d || ''))) return null
   const kind = RECOVERY_KINDS.includes(entry.kind) ? entry.kind : 'other'
   const min = Math.round(Number(entry.min))
   if (!Number.isFinite(min) || min < 1) return null
   const note = typeof entry.note === 'string' ? entry.note.trim().slice(0, NOTE_MAX) : ''
-  return { d: entry.d, kind, min: Math.min(RECOVERY_MIN_MAX, min), ...(note ? { note } : {}) }
+  const at = Number(entry.at)
+  const src = HEALTH_SOURCES.includes(entry.src) ? entry.src : ''
+  const srcId = typeof entry.srcId === 'string' ? entry.srcId.trim().slice(0, SRC_ID_MAX) : ''
+  const app = typeof entry.app === 'string' ? entry.app.trim().slice(0, APP_MAX) : ''
+  const title = typeof entry.title === 'string' ? entry.title.trim().slice(0, TITLE_MAX) : ''
+  return {
+    d: entry.d, kind, min: Math.min(RECOVERY_MIN_MAX, min),
+    ...(note ? { note } : {}),
+    ...(Number.isFinite(at) && at > 0 ? { at } : {}),
+    ...(src ? { src } : {}),
+    ...(srcId ? { srcId } : {}),
+    ...(app ? { app } : {}),
+    ...(title ? { title } : {}),
+    ...readSessionMetrics(entry),
+  }
 }
+
+export const recoveryPace = sessionPace
+export const recoverySpeedText = sessionSpeedText
+export const recoveryAvgSpeedKmh = sessionAvgSpeedKmh
+export const recoveryElevText = sessionElevText
+export const recoveryCadenceVal = sessionCadenceVal
+export const hasRecoverySpecs = hasSessionSpecs
 
 /** Every recovery session, newest day first, as { id, d, kind, min, note? }. */
 export function recoverySessionsOf(S) {
@@ -74,4 +131,75 @@ export function recoveryTotals(S, from, to) {
   const out = {}
   for (const r of recoverySessionsOf(S)) if (r.d >= from && r.d <= to) out[r.kind] = (out[r.kind] || 0) + r.min
   return out
+}
+
+function alreadyLoggedRecovery(existing, activitySrcIds, { d, kind, start, srcId }) {
+  if (srcId && activitySrcIds.has(srcId)) return true
+  for (const r of existing) {
+    if (srcId && r.srcId && r.srcId === srcId) return true
+    if (r.d === d && r.kind === kind && r.at > 0 && Math.abs(r.at - start) < 60e3) return true
+  }
+  return false
+}
+
+/**
+ * One health-store workout record (`{ id, sport, start, end, title?, origin?, clientId? }`) as a
+ * selectable recovery candidate for date `d` and recovery `kind` ('walk' or 'stretch'), or null
+ * when it does not match: openGym's own, wrong sport/date, under 5 minutes, in the future,
+ * overlapping an openGym workout, or already logged as recovery.
+ */
+export function recoveryFromHealth(rec, S, { d, kind, src = null, now = Date.now() } = {}, existing = null, activitySrcIds = null) {
+  if (!rec || isOwnRecord(rec)) return null
+  if (!HEALTH_RECOVERY_KINDS.has(kind) || !ISO.test(String(d || ''))) return null
+  if (String(rec.sport || '') !== kind) return null
+  if (kind === 'walk' && isRuckName(rec.title, rec.notes)) return null
+  const start = Number(rec.start), end = Number(rec.end)
+  if (!(start > 0) || !(end > start) || end > now + 60e3) return null
+  if (isoLocal(start) !== d) return null
+  const min = Math.round((end - start) / 60e3)
+  if (!Number.isFinite(min) || min < 5) return null
+  if (overlapsWorkout(S, start, end)) return null
+  const srcId = typeof rec.id === 'string' ? rec.id.trim().slice(0, SRC_ID_MAX) : ''
+  const logged = existing || recoverySessionsOf(S)
+  const actIds = activitySrcIds || new Set(activitiesOf(S).map(a => a.srcId).filter(Boolean))
+  if (alreadyLoggedRecovery(logged, actIds, { d, kind, start, srcId })) return null
+  const cleanSrc = HEALTH_SOURCES.includes(src) ? src : ''
+  const app = appNameForOrigin(rec.origin, rec.sourceName)
+  const title = typeof rec.title === 'string' ? rec.title.trim().slice(0, TITLE_MAX) : ''
+  const notes = typeof rec.notes === 'string' ? rec.notes.trim().slice(0, NOTE_MAX) : ''
+  return {
+    id: srcId || `${cleanSrc || 'h'}:${start}:${end}`,
+    ...(srcId ? { srcId } : {}),
+    ...(cleanSrc ? { src: cleanSrc } : {}),
+    ...(app ? { app } : {}),
+    d, kind, start, end,
+    min: Math.min(RECOVERY_MIN_MAX, min),
+    ...(title ? { title } : {}),
+    ...(notes ? { notes } : {}),
+    ...readSessionMetrics(rec),
+  }
+}
+
+/**
+ * Matching health-store sessions for date `d` and recovery `kind` ('walk' | 'stretch'), deduped
+ * and sorted newest start first.
+ */
+export function matchingRecoverySessions(records, S, opts = {}) {
+  if (!Array.isArray(records) || !records.length) return []
+  if (!HEALTH_RECOVERY_KINDS.has(opts.kind) || !ISO.test(String(opts.d || ''))) return []
+  const existing = recoverySessionsOf(S)
+  const actIds = new Set(activitiesOf(S).map(a => a.srcId).filter(Boolean))
+  const seenIds = new Set()
+  const seenSpans = new Set()
+  const out = []
+  for (const rec of records) {
+    const item = recoveryFromHealth(rec, S, opts, existing, actIds)
+    if (!item) continue
+    const span = `${item.start}|${item.end}`
+    if (seenIds.has(item.id) || seenSpans.has(span)) continue
+    seenIds.add(item.id)
+    seenSpans.add(span)
+    out.push(item)
+  }
+  return out.sort((a, b) => b.start - a.start)
 }
