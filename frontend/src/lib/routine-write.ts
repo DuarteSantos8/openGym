@@ -715,6 +715,7 @@ export function removeRoutine(S: RoutineProfile, routineId: string): { routine: 
   S.routines = [...S.routines]
   S.week = { ...(S.week || {}) }
   S.dayPlan = { ...(S.dayPlan || {}) }
+  if (S.dayPlanIds) S.dayPlanIds = { ...S.dayPlanIds }
   const dropped = deleteRoutine(S, routineId)
   return { routine: r, dropped }
 }

@@ -1287,7 +1287,7 @@ async function runLink (p: { WatchBridge: WatchBridgeLink }, { useStore, useUI }
   // The ready sessions only change with the plan, the log or the day: built again only then.
   let readyKey: unknown[] | null = null, ready: WatchReady | null = null
   const readyFor = (S: WatchProfile): WatchReady | null => {
-    const key = [S.routines, S.week, S.dayPlan, S.workouts, S.exWeights, S.unit, todayISO()]
+    const key = [S.routines, S.week, S.dayPlan, S.dayPlanIds, S.workouts, S.exWeights, S.unit, todayISO()]
     if (!readyKey || key.some((v, i) => v !== readyKey![i])) {
       readyKey = key
       try { ready = buildReady(S) } catch { ready = null }

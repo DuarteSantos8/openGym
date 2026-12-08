@@ -2,6 +2,7 @@
 // weekday's own routines), and the next day with something to train.
 import { todayISO, isoOf } from '../format.ts'
 import { queueNext, pinState, queueLiveOn } from '../queue.ts'
+import { dayPick, dayPickList } from '../day-pick.ts'
 import type { ISODate, Routine, State, Weekday } from '../../types/model.ts'
 import type { NextTrainingDay } from '../../types/history.ts'
 
@@ -11,8 +12,12 @@ import type { NextTrainingDay } from '../../types/history.ts'
  * are thin wrappers. `[]` — a stray empty array, or a key that is absent — all mean rest, so
  * "is this a rest day?" is `effectiveRoutineIds(S, iso).length === 0`.
  *
- * `S.dayPlan[iso]` stays scalar (a routine id, the `'rest'` sentinel, or undefined): the
- * per-date override and Start-time are single-pick. All array-tolerance is on `S.week`.
+ * `S.dayPlan[iso]` stays scalar (a routine id, the `'rest'` sentinel, or undefined), so every
+ * older app reads it as before. A date given several routines (1.4.7) keeps the whole list in
+ * `S.dayPlanIds[iso]`, read only while its first id is still `S.dayPlan[iso]` (lib/day-pick.ts).
+ * Such a combined pick is the day: the weekday's routines do not ride along, queue sessions in
+ * it are pins like a single one, and a fulfilled one drops out. When nothing of it is left to
+ * train (every routine gone or done), the day reads as its single first id would.
  *
  * A coach week (`S.queue`, lib/queue.js) has no weekdays: its sessions are done in order, and
  * the first undone one is today's session — so it goes in front of whatever the weekday
@@ -26,8 +31,13 @@ import type { NextTrainingDay } from '../../types/history.ts'
  * from today on, only when it was done in the pinned day's own week (pinState).
  */
 export function effectiveRoutineIds(S: State, iso: ISODate, today: ISODate = todayISO()): string[] {
-  const ov = S.dayPlan![iso]
+  const ov = S.dayPlan?.[iso]
   if (ov === 'rest') return []
+  const list = dayPickList(S, iso)
+  if (list) {
+    const left = list.filter(id => S.routines.some(r => r.id === id) && pinState(S, id, today, iso) !== 'done')
+    if (left.length) return left
+  }
   const pin = pinState(S, ov, today, iso)
   if (!pin && ov && S.routines.some(r => r.id === ov)) return [ov]
   const wd = new Date(iso + 'T12:00:00').getDay()
@@ -37,6 +47,19 @@ export function effectiveRoutineIds(S: State, iso: ISODate, today: ISODate = tod
   // it (every remaining one pinned to another day): those sessions have their days.
   const own = q || queueLiveOn(S, iso, today) ? weekday.filter(id => !S.queue!.ids.includes(id)) : weekday
   return q ? [q, ...own] : own
+}
+/**
+ * Whether a date's own pick is in force (the "changed for this day" / "rescheduled" marks): a
+ * rest marker, or a pick with something not yet fulfilled. A pinned queue session done since
+ * reads as no override, and so does a combined pick whose every session is.
+ */
+export function dayOverridden(S: State, iso: ISODate, today: ISODate = todayISO()): boolean {
+  const ov = S.dayPlan?.[iso]
+  if (ov === undefined) return false
+  if (ov === 'rest') return true
+  // A combined pick counts by the routines it still holds; with none left, as its first id alone.
+  const held = dayPick(S, iso).filter(id => S.routines.some(r => r.id === id))
+  return (held.length > 1 ? held : [ov]).some(id => pinState(S, id, today, iso) !== 'done')
 }
 export function effectiveRoutines(S: State, iso: ISODate): Routine[] {
   return effectiveRoutineIds(S, iso).map(id => S.routines.find(r => r.id === id)).filter(Boolean) as Routine[]

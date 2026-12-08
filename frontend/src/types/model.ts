@@ -153,6 +153,8 @@ export interface State {
   week?: Partial<Record<`${Weekday}`, string[]>>
   /** Per-date overrides: a routine id, 'rest', or a pinned queue session. */
   dayPlan?: Record<ISODate, string>
+  /** A date's whole pick when it holds two or more routines; its first id is dayPlan's (lib/day-pick.ts). */
+  dayPlanIds?: Record<ISODate, string[]>
   /** The running session, if any. */
   active?: Workout | null
   /** The week and month recap card (Settings → Look & Home); false switches it off. */

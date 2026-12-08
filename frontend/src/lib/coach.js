@@ -26,6 +26,7 @@ import { t, tn, exerciseNameFor } from './i18n.js'
 import { snapshotKey } from './sync-merge.ts'
 import { scheduleModeOf, startNewPass } from './rotation.js'
 import { queueOf } from './queue.ts'
+import { dayPickList } from './day-pick.ts'
 
 // Bumping this re-prompts everyone: it means what we share, or who we share it with, changed.
 // 2: the training line names the session notes, which the payload carries and version 1 never
@@ -249,12 +250,16 @@ const clone = o => JSON.parse(JSON.stringify(o))
  * of it in the snapshot ring would crowd real snapshots out of the 256 KB namespace budget that
  * `trim()` enforces. The first value recorded for a date wins — that is the pre-apply one.
  */
-function recordDayPlanDrops(s, dropped) {
+function recordDayPlanDrops(s, dropped, lists = {}) {
   if (!Object.keys(dropped).length) return
   const snaps = coachOf(s).snapshots || []
   const snap = snaps[snaps.length - 1]
   if (!snap) return
-  snap.dayPlanRestore = { ...dropped, ...(snap.dayPlanRestore || {}) }
+  const had = snap.dayPlanRestore || {}
+  snap.dayPlanRestore = { ...dropped, ...had }
+  // A date's combined pick (lib/day-pick.ts), kept with the first value recorded for that date.
+  const fresh = Object.entries(lists).filter(([iso]) => !(iso in had))
+  if (fresh.length) snap.dayPlanIdsRestore = { ...(snap.dayPlanIdsRestore || {}), ...Object.fromEntries(fresh) }
 }
 
 /**
@@ -265,11 +270,19 @@ function recordDayPlanDrops(s, dropped) {
  * over the new week on that day. Past dates stay — those are history, not intent.
  */
 function sweepDayPlan(s, fromIso) {
-  const dropped = {}
+  const dropped = {}, lists = {}
   Object.keys(s.dayPlan || {}).forEach(iso => {
-    if (iso >= fromIso) { dropped[iso] = s.dayPlan[iso]; delete s.dayPlan[iso] }
+    if (iso < fromIso) return
+    const list = dayPickList(s, iso)
+    if (list) lists[iso] = list
+    dropped[iso] = s.dayPlan[iso]; delete s.dayPlan[iso]
   })
-  recordDayPlanDrops(s, dropped)
+  // A date's combined pick (lib/day-pick.ts) goes with it, and comes back with it on revert.
+  if (s.dayPlanIds) {
+    Object.keys(s.dayPlanIds).forEach(iso => { if (iso >= fromIso) delete s.dayPlanIds[iso] })
+    if (!Object.keys(s.dayPlanIds).length) delete s.dayPlanIds
+  }
+  recordDayPlanDrops(s, dropped, lists)
 }
 
 /** Snapshot `{routines, week}` before touching either. The unit of revert (FR-30/31). */
@@ -297,6 +310,7 @@ export function revertLast(s) {
   s.week = clone(snap.week)
   // Snapshots taken before this field existed have nothing to put back.
   if (snap.dayPlanRestore) Object.assign(s.dayPlan, snap.dayPlanRestore)
+  if (snap.dayPlanIdsRestore) s.dayPlanIds = { ...(s.dayPlanIds || {}), ...snap.dayPlanIdsRestore }
   // A created plan that took over the rotation (useInRotation) gives the old loop and its pass back.
   if (snap.rotationRestore) {
     s.rotation = clone(snap.rotationRestore.rotation)

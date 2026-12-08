@@ -15,7 +15,7 @@
  * finished workouts are timed events in UTC.
  *
  * Pure, so the tests can feed it documents. docs/CALENDAR.md is the reference. */
-import { effectiveRoutineId, queueLiveOn } from '../queue.js';
+import { dayPick, effectiveRoutineId, pinState, queueLiveOn } from '../queue.js';
 import { libraryName } from '../coach/core/library.js';
 import { routineEmoji } from '../push-messages.js';
 import { workoutTime } from './events.js';
@@ -84,6 +84,12 @@ export function dayRoutines(S, iso, today) {
     const wd = new Date(iso + 'T12:00:00').getDay();
     const queued = new Set(Array.isArray(S.queue?.ids) ? S.queue.ids : []);
     return [].concat(S.week?.[wd] || []).filter(id => known.has(id) && !queued.has(id));
+  }
+  // A date given several routines by hand (dayPick) trains them all, the fulfilled pins aside.
+  const pick = dayPick(S, iso);
+  if (pick.length > 1) {
+    const left = pick.filter(id => known.has(id) && pinState(S, id, today, iso) !== 'done');
+    if (left.length) return left;
   }
   const first = effectiveRoutineId(S, iso, today);
   if (!first) return [];

@@ -119,6 +119,8 @@ export interface RoutineSnapshot {
   week: Partial<Record<WeekKey, number>>
   /** The reschedules that named it. */
   dayPlan: Record<ISODate, string>
+  /** The combined picks that held it, whole (lib/day-pick.ts); absent in older snapshots. */
+  dayPlanIds?: Record<ISODate, string[]>
   seqAt: number
   queueAt: number
 }
