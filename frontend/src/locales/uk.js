@@ -6067,4 +6067,16 @@ export default {
   "Self-timer": "Таймер",
   "Overlay: {0}": "Накладання: {0}",
   "No camera available here. Add the photo from your gallery instead.": "Камера недоступна. Додайте фото з галереї.",
+  // Finish summary: Update <routine> (#1705)
+  "Do them in today’s order": "У сьогоднішньому порядку",
+  "{0}: {1} → {2} sets": "{0}: підходи {1} → {2}",
+  "{0}: {1} → {2}": "{0}: {1} → {2}",
+  "{0}: {1} → {2} reps": "{0}: повторення {1} → {2}",
+  "That routine is gone, so there is nothing to update.": "Цієї програми вже немає, тож оновлювати нічого.",
+  "“{0}” changed on another device meanwhile, so it stays as it is.": "«{0}» тим часом змінили на іншому пристрої, тому вона лишається як є.",
+  "“{0}” is up to date": "«{0}» актуальна",
+  "Different from “{0}”": "Не так, як у «{0}»",
+  "Keep any of it for next time? This workout stays as you logged it.": "Залишити щось на наступний раз? Це тренування лишиться таким, як ви його записали.",
+  "Keep {0} change": "Залишити {0} зміну",
+  "Keep {0} changes": { one: "Залишити {0} зміну", few: "Залишити {0} зміни", many: "Залишити {0} змін", other: "Залишити {0} зміни" },
 }

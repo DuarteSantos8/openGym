@@ -203,6 +203,12 @@ export function routineAdditions(active, routines = []) {
   }))
 }
 
+/**
+ * One session entry set up as a slot of `routine`, the way Save as routine and "New in this
+ * workout" copy it (copiedEntry): its own superset tag kept as it was, for the caller to tidy.
+ */
+export const slotFromEntry = (entry, routine) => copiedEntry(entry, routine)
+
 /** Append those exercises to the routine (a store draft), skipping any it has by now. Returns how many. */
 export function addToRoutine(routine, ex) {
   if (!routine || !Array.isArray(routine.ex)) return 0

@@ -6036,4 +6036,16 @@ export default {
   "Self-timer": "تایمر عکاسی",
   "Overlay: {0}": "روی‌هم‌گذاری: {0}",
   "No camera available here. Add the photo from your gallery instead.": "اینجا دوربینی در دسترس نیست. عکس را از گالری اضافه کن.",
+  // Finish summary: Update <routine> (#1705)
+  "Do them in today’s order": "به ترتیب امروز",
+  "{0}: {1} → {2} sets": "{0}: ست‌ها {1} → {2}",
+  "{0}: {1} → {2}": "{0}: {1} → {2}",
+  "{0}: {1} → {2} reps": "{0}: تکرارها {1} → {2}",
+  "That routine is gone, so there is nothing to update.": "این روتین دیگر وجود ندارد، پس چیزی برای به‌روزرسانی نیست.",
+  "“{0}” changed on another device meanwhile, so it stays as it is.": "«{0}» در این فاصله روی دستگاه دیگری تغییر کرد، پس همان‌طور که هست می‌ماند.",
+  "“{0}” is up to date": "«{0}» به‌روز است",
+  "Different from “{0}”": "متفاوت با «{0}»",
+  "Keep any of it for next time? This workout stays as you logged it.": "چیزی از این‌ها را برای دفعهٔ بعد نگه می‌داری؟ این تمرین همان‌طور که ثبتش کردی می‌ماند.",
+  "Keep {0} change": "{0} تغییر را نگه دار",
+  "Keep {0} changes": "{0} تغییر را نگه دار",
 }

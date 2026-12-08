@@ -6010,4 +6010,16 @@ export default {
   "Self-timer": "Selvudløser",
   "Overlay: {0}": "Overlæg: {0}",
   "No camera available here. Add the photo from your gallery instead.": "Intet kamera her. Tilføj billedet fra dit galleri i stedet.",
+  // Finish summary: Update <routine> (#1705)
+  "Do them in today’s order": "Tag dem i dagens rækkefølge",
+  "{0}: {1} → {2} sets": "{0}: sæt {1} → {2}",
+  "{0}: {1} → {2}": "{0}: {1} → {2}",
+  "{0}: {1} → {2} reps": "{0}: gentagelser {1} → {2}",
+  "That routine is gone, so there is nothing to update.": "Den rutine findes ikke længere, så der er intet at opdatere.",
+  "“{0}” changed on another device meanwhile, so it stays as it is.": "“{0}” er ændret på en anden enhed i mellemtiden, så den bliver som den er.",
+  "“{0}” is up to date": "“{0}” er opdateret",
+  "Different from “{0}”": "Anderledes end “{0}”",
+  "Keep any of it for next time? This workout stays as you logged it.": "Vil du beholde noget af det til næste gang? Denne træning forbliver, som du loggede den.",
+  "Keep {0} change": "Behold {0} ændring",
+  "Keep {0} changes": "Behold {0} ændringer",
 }

@@ -31,6 +31,7 @@ import { t } from './i18n-core.js'
 import { isoRun, ltrRun } from './bidi.js'
 import { gymSplitView } from './gym-split.js'
 import { queueNext, pinState, queueLiveOn } from './queue.js'
+import { failureSetSelected, failureSuffix, hasFailurePlan } from './failure-selection.ts'
 import { isPyramid, pyramidLabel, pyramidTargetAt, pyramidWeightAt, normalizePyramidWeight, PYRAMID_MAX } from './pyramid.js'
 
 // When a workout happened, as epoch ms: its own recorded start, else noon on its calendar day.
@@ -340,6 +341,8 @@ function setsRepsText(cfg) {
 export function exLine(cfg, unit, speedUnit) {
   return isoRun(exLineText(cfg, unit, speedUnit))
 }
+// The training-max rules (package P1 owns their logic); read straight off the slot here.
+const isTmRule = cfg => (cfg.prog === 'wendler' || cfg.prog === 'accumulation') && Number(cfg.tm) > 0
 function exLineText(cfg, unit, speedUnit) {
   const mode = modeOf(cfg)
   const n = cfg.sets || 1
@@ -353,16 +356,23 @@ function exLineText(cfg, unit, speedUnit) {
   const perSetLoad = !perSet.length ? ''
     : perSet.every(w => w === perSet[0]) ? ' · ' + ltrRun((isBw(cfg) ? '+' : '') + fmtNum(perSet[0]) + ' ' + unit)
       : ' · ' + ltrRun((isBw(cfg) ? '+' : '') + perSet.map(w => (w > 0 ? fmtNum(w) : '–')).join(' → ') + ' ' + unit)
-  const load = perSet.length ? perSetLoad : !cfg.weight ? ''
+  // A training-max rule (5/3/1, accumulation/intensification) works every set out of its TM, so
+  // the TM is the number the line has room for: "3 × 5+ · TM 100 kg".
+  const tm = mode === 'reps' && isTmRule(cfg) ? ' · ' + ltrRun(t('TM {0}', fmtNum(cfg.tm) + ' ' + (cfg.tmU === 'kg' || cfg.tmU === 'lb' ? cfg.tmU : unit))) : ''
+  const load = tm || (perSet.length ? perSetLoad : !cfg.weight ? ''
     : backoff ? ' · ' + ltrRun((isBw(cfg) ? '+' : '') + backoffWeights(cfg.weight, n, backoff).map(fmtNum).join(' → ') + ' ' + unit)
-      : ' · ' + ltrRun((isBw(cfg) ? '+' : '') + fmtNum(cfg.weight) + ' ' + unit)
+      : ' · ' + ltrRun((isBw(cfg) ? '+' : '') + fmtNum(cfg.weight) + ' ' + unit))
   if (mode === 'cardio') return `${n} × ${cfg.min || 20} min @ ${fmtSpeed(cfg.speed || 8, speedUnit)}` + (hasIncline(cfg) ? ' · ' + t('{0}% incline', fmtNum(Number(cfg.incline))) : '') + (hasLevel(cfg) ? ' · ' + t('Level {0}', fmtNum(Number(cfg.level))) : '')
   // A timed hold has no rep count to spell a split out of ("8/side" below) — "per side" says it
   // happens twice, once each side (buildWorkSets), rather than trying to divide a duration.
-  if (mode === 'time' || mode === 'distance') return `${setsRepsOf(cfg)}${load}${isPerSide(cfg) ? ' · ' + t('per side') : ''}`
+  // "+" after the reps (or the time) when every set goes to failure, "(+)" when some do: the
+  // number is the least, not the end. Counted over the most sets the plan can have.
+  const count = isPyramid(cfg) ? cfg.pyramid.length : Math.max(n, cfg.setsMax || 0)
+  const target = isoRun(setsRepsText(cfg) + failureSuffix(cfg, count))
+  if (mode === 'time' || mode === 'distance') return `${target}${load}${isPerSide(cfg) ? ' · ' + t('per side') : ''}`
   // This is the line with room for it, so the split is spelled out: "3 × 16 · 8/side".
   const split = isPerSide(cfg) ? ' · ' + t('{0}/side', repsOf(cfg, v => fmtNum(sideReps(v)))) : ''
-  return `${setsRepsOf(cfg)}${load}${split}`
+  return `${target}${load}${split}`
 }
 
 // Drop superset ids that no longer have an adjacent partner (after unlink/reorder/remove).
@@ -866,20 +876,25 @@ export function applyIntensifierPlan(sets, cfg, grid) {
 }
 
 /**
- * "Last set to failure" (`cfg.lastToFailure`, written only when on): the last work row of a
- * freshly built exercise is marked as taken to failure, the way Greyskull's final set is an
- * AMRAP. Only that one row, and only a row not logged yet; every other row keeps what it had, so
- * a plan without the flag builds exactly the rows it always did. Runs inside applyIntensifierPlan,
- * the step every way of building an exercise's rows ends with, so none of them can forget it.
+ * Sets planned to failure (`cfg.lastToFailure` for the last one, `cfg.failureSets` for 'all' or
+ * the 1-based numbers of the sets, see failure-selection.ts; each written only when on): the
+ * chosen work rows of a freshly built exercise are marked as taken to failure, the way Greyskull's
+ * final set is an AMRAP. Only rows not logged yet; every other row keeps what it had, so a plan
+ * without either builds exactly the rows it always did. Runs inside applyIntensifierPlan, the step
+ * every way of building an exercise's rows ends with, so none of them can forget it.
  */
 export function applyFailurePlan(sets, cfg) {
-  if (!cfg || cfg.lastToFailure !== true || modeOf(cfg) === 'cardio') return sets
-  let last = -1
-  sets.forEach((s, i) => { if (!isWarmupRow(s)) last = i })
-  // A timed per-side hold is an L row and an R row that read as one set: both halves are the set.
-  const from = last > 0 && sets[last]?.side === 'R' && sets[last - 1]?.side === 'L' ? last - 1 : last
-  if (last < 0) return sets
-  return sets.map((s, i) => (i >= from && i <= last && !s.done ? { ...s, failure: true } : s))
+  if (!cfg || !hasFailurePlan(cfg) || modeOf(cfg) === 'cardio') return sets
+  // A set is a work row, or a timed per-side hold's L row and R row together: both halves are the set.
+  const groups = []
+  for (let i = 0; i < sets.length; i++) {
+    if (isWarmupRow(sets[i])) continue
+    const pair = sets[i]?.side === 'L' && sets[i + 1]?.side === 'R' && !isWarmupRow(sets[i + 1])
+    groups.push(pair ? [i, ++i] : [i])
+  }
+  const marked = new Set(groups.filter((_, n) => failureSetSelected(cfg, n, groups.length)).flat())
+  if (!marked.size) return sets
+  return sets.map((s, i) => (marked.has(i) && !s.done ? { ...s, failure: true } : s))
 }
 
 function shapeRows(sets, cfg, grid) {
