@@ -9,7 +9,7 @@ import { exerciseNameClass, exerciseNameFor, t, tn } from '../lib/i18n.js'
 import { fmtDate, fmtNum, fmtPlate, exerciseNameText } from '../lib/format.ts'
 import { EFFORT, effortOf, warmupEffortOn, modeOf } from '../lib/history.js'
 import { lastEntryFor, pinnedNoteFor, setsRepsOf } from '../lib/history.js'
-import { effortColor, rirOf } from '../lib/effort.js'
+import { effortColor, rirOf } from '../lib/effort.ts'
 import { progressionGuidance } from '../lib/progression-copy.js'
 import {
   addCluster, addDrop, addSideCluster, addSideDrop, clustersOf, dropsOf, isClusterSet,

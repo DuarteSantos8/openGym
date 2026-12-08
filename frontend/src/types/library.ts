@@ -1,7 +1,7 @@
 // Types for the shared libraries converted in TypeScript round 2 (docs/dev/TYPESCRIPT.md): what
 // lib/streak, lib/bar, lib/queue, lib/routines, lib/plates, lib/dumbbells, lib/effort,
 // lib/muscles, lib/recovery, lib/exercises and lib/finish-workout hand back and take.
-import type { ISODate, Routine, State, Weekday } from './model.ts'
+import type { Entry, ISODate, Routine, SetRow, State, Weekday, Workout } from './model.ts'
 
 /** What the streak walk decided for one week (lib/streak.ts streakInfo `log`). */
 export interface StreakWeekLog {
@@ -147,3 +147,8 @@ export interface RowLoad extends PlateStack {
 
 /** What a dumbbell exercise's logged weight means (lib/dumbbells.ts): as entered, one bell, or both. */
 export type DbLoad = 'as' | 'each' | 'total'
+
+/** A set's RIR as a resolver hands it back: a number, or recovery.ts resolveSetRir's answer. */
+export type ResolvedRir = number | { rir?: number | null; source?: string; estimated?: boolean } | null | undefined
+/** Maps a finished set to its RIR (lib/effort.ts; recovery.ts builds one with estimates). */
+export type RirResolver = (s: SetRow, w: Workout, e: Entry) => ResolvedRir
