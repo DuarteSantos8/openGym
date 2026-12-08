@@ -213,7 +213,7 @@ export function Segmented({ options, value, onChange, className = '', tour, aria
 // `min` and `max` hold for the buttons at once, but for typing only once the field is left:
 // clamped on every keystroke, a field emptied to type a new number snapped to the minimum, and
 // the digits typed next landed after it (a 48 retyped as 75 saved 175).
-export function Stepper({ value, step = 1, min = 0, max = Infinity, onChange, decimal = true, className = '', label, unit, invalid = false, disabled = false, onStep, ariaLabel, display, of }) {
+export function Stepper({ value, step = 1, min = 0, max = Infinity, onChange, decimal = true, className = '', label, unit, invalid = false, disabled = false, onStep, ariaLabel, display, of, nullable = false, placeholder }) {
   const clamp = v => Math.min(max, Math.max(min, v))
   const set = v => onChange(clamp(Math.round((v || 0) * 100) / 100))
   // Holding a button repeats the step; the latest value/step live in a ref so
@@ -265,6 +265,7 @@ export function Stepper({ value, step = 1, min = 0, max = Infinity, onChange, de
             +/- still step from `value`. */}
         {display != null ? <span className="stp-word">{display}</span>
           : <NumberField value={value} decimal={decimal} step={step} onChange={onChange} disabled={disabled} aria-invalid={invalid ? 'true' : undefined}
+            nullable={nullable} placeholder={placeholder}
             aria-label={ariaLabel || own || undefined} />}
         {display == null && unit && <i>{unit}</i>}
       </span>

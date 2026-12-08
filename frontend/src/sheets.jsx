@@ -56,7 +56,7 @@ import { SeasonDeco } from './components/Seasonal.jsx'
 import { useNfcSupported, nfcExerciseSheet } from './components/Nfc.jsx'
 import { usesBands, withBandEx, setBandsOf, toggleSetBand, bandText } from './lib/bands.js'
 import { BandChips } from './components/Bands.jsx'
-import { Button, Slider, Switch, Segmented, SelectRow, Row, TextField, NumberField, MultiSelectRow, Check } from './components/ui.jsx'
+import { Button, Slider, Switch, Segmented, SelectRow, Row, TextField, NumberField, MultiSelectRow, Check, openSelectSheet } from './components/ui.jsx'
 import { glyphOf, GLYPH_GROUPS, DEFAULT_GLYPH } from './lib/glyphs.js'
 import BodyMap from './components/BodyMap.jsx'
 import MuscleExplorer from './components/MuscleExplorer.jsx'
@@ -90,7 +90,9 @@ import { nextStep } from './lib/weight-step.js'
 import { mergeSlotEdit } from './lib/slot-edit.ts'
 import { policyFor, profileRule, defaultIncrement, weightIncrement, POLICIES_FOR, POLICY_NAME, POLICY_DESC, MAX_BW_SETS, MAX_TRIPLE_SETS, DENSITY_FLOOR, dupReps } from './lib/progression.ts'
 import { normalizeRepRange } from './lib/rep-range.js'
-import { isBackoff, backoffWeights } from './lib/backoff.js'
+import { isBackoff, backoffWeights, backoffPctAt, BACKOFF_PCT_MIN, BACKOFF_PCT_MAX } from './lib/backoff.js'
+import { isTmPolicy, tmParams, TM_DEFAULTS, TM_FACTOR } from './lib/training-max.ts'
+import { failureSetsOf, failureFieldsOf } from './lib/failure-selection.ts'
 import { isPyramid, normalizePyramid, normalizePyramidRest, normalizePyramidWeight, pyramidFromFlat, flatFromPyramid, pyramidLabel, PYRAMID_MAX, MAX_PYRAMID_SETS, PYRAMID_PRESETS } from './lib/pyramid.js'
 import { MOBILE, shareExport, shareExportBlob, nativePlatform } from './lib/mobile.js'
 import { loadHealth } from './lib/health-sync.js'
@@ -2453,16 +2455,23 @@ const backoffOffered = (c, mode, ex, bw) => mode === 'reps' && !bw && !isAssiste
 
 // Double and triple progression both climb a rep range (`repsMin`..`reps`), so the sheet keeps it
 // normalised for either.
-const climbsRange = policy => policy === 'double' || policy === 'steady' || policy === 'triple'
+// Accumulation (lib/training-max.ts) climbs the same range before its heavy phase.
+const climbsRange = policy => policy === 'double' || policy === 'steady' || policy === 'triple' || policy === 'accumulation'
+// The default % of a top set for "Top set, then % lighter" (giulioleuci's engine v2 template).
+const BACKOFF_PCT_DEFAULT = 90
 // Triple progression's set ceiling while it is being edited: never below the starting sets.
 const setsMaxOf = c => Math.max(Math.max(1, Math.round(c.sets) || 1), Math.min(MAX_TRIPLE_SETS, Math.round(c.setsMax) || 0))
 
 function ProgressionFields({ ex, mode, c, setC, routine, unit, perSide, bw, fallback, freestyle }) {
+  const live = useStore(st => st.S)
+  // The accumulation / intensification numbers sit behind "More".
+  const [moreTm, setMoreTm] = useState(false)
   // Triple progression adds sets and then load. Bodyweight work with nothing added already climbs
   // reps and then sets on its own (the rep ceiling below), and has no load to finish the cycle
   // with, so it is not offered there.
   // Undulating days and shorter rests move a load too, so the same holds for them.
-  const LOADED_ONLY = ['triple', 'undulating', 'density']
+  // A training max (5/3/1, accumulation / intensification) is a load as well.
+  const LOADED_ONLY = ['triple', 'undulating', 'density', 'wendler', 'accumulation']
   const options = (POLICIES_FOR[mode] || ['off']).filter(p => !LOADED_ONLY.includes(p) || !bw || c.weight > 0 || c.prog === p)
   if (options.length < 2) return null
   const inherited = policyFor({ id: ex.id }, routine, mode, fallback)
@@ -2473,17 +2482,33 @@ function ProgressionFields({ ex, mode, c, setC, routine, unit, perSide, bw, fall
   // (Workout.jsx openProgressionSettings). It said "Follow the routine (Linear progression)".
   const active = freestyle === 'add' || (freestyle && !c.prog) ? 'off' : policyFor({ ...c, id: ex.id }, routine, mode, fallback)
   const inc = progressionStepOf(c, mode, ex, unit)
-  const canBackoff = backoffOffered(c, mode, ex, bw)
+  const tmRule = mode === 'reps' && isTmPolicy(active)
+  // A training-max rule plans every set's weight itself, so back-off sets are not offered beside it.
+  const canBackoff = backoffOffered(c, mode, ex, bw) && !tmRule
   const backoff = canBackoff && c.backoff === true
+  const pctMode = backoff && c.backoffPct != null
+  // An empty training max starts from 90 % of the best estimated 1RM (training-max.ts startTm),
+  // in the unit this sheet shows, on the step's grid.
+  const tmFromBest = (() => {
+    if (!tmRule || Number(c.tm) > 0) return null
+    const best = best1RM(live, ex.id)?.est
+    if (!(best > 0)) return null
+    const shown = Number(viewTarget(live, ex.id, { weight: best }).weight) || 0
+    const ideal = shown * TM_FACTOR
+    return inc > 0 ? Math.max(inc, Math.round(Math.round(ideal / inc) * inc * 1000) / 1000) : Math.round(ideal * 10) / 10
+  })()
   const weightless = weightlessOf(c, mode, bw)
   const invalid = !progressionStepIsValid(inc, active, backoff, weightless)
   // "26 → 24 → 22 kg": what the sets will open at, from the weight and step typed above.
+  const setCount = Math.max(1, Math.round(c.sets) || 1)
   const preview = backoff && c.weight > 0 && inc > 0
-    ? backoffWeights(c.weight, Math.max(1, Math.round(c.sets) || 1), inc).map(fmtNum).join(' → ') + ' ' + unit
+    ? (pctMode
+      ? Array.from({ length: setCount }, (_, k) => (k === 0 ? c.weight : backoffPctAt(c.weight, Number(c.backoffPct) || BACKOFF_PCT_DEFAULT, inc)))
+      : backoffWeights(c.weight, setCount, inc)).map(fmtNum).join(' → ') + ' ' + unit
     : ''
   const stride = mode === 'reps' && perSide ? 2 : 1
   const range = climbsRange(active) ? normalizeRepRange(c.reps, c.repsMin, stride) : null
-  const epleyEligible = mode === 'reps' && !isBw({ ...c, id: ex.id }) && (active === 'linear' || climbsRange(active))
+  const epleyEligible = mode === 'reps' && !isBw({ ...c, id: ex.id }) && !tmRule && (active === 'linear' || climbsRange(active))
   // What is typed is shown as typed, 0 for an emptied field included: shown as the default 90
   // instead, the field could not be emptied to type a new percentage.
   const deloadPercent = Math.round((c.deloadFactor != null && Number.isFinite(Number(c.deloadFactor)) ? Number(c.deloadFactor) : 0.9) * 100)
@@ -2492,7 +2517,7 @@ function ProgressionFields({ ex, mode, c, setC, routine, unit, perSide, bw, fall
     // Greyskull's final set is taken to failure by design, so choosing it here switches "Last set
     // to failure" on too, unless it was already decided. Only the sheet's draft: nothing is
     // written until Save, and a plan saved before stays what it was.
-    if (v === 'greyskull' && next.lastToFailure == null) next.lastToFailure = true
+    if (v === 'greyskull' && next.lastToFailure == null && next.failureSets == null) next.lastToFailure = true
     const picked = policyFor({ ...next, id: ex.id }, routine, mode, fallback)
     // Triple progression opens with room for two more sets, the usual 3 to 5.
     if (picked === 'triple' && !(next.setsMax > 0)) next.setsMax = Math.min(MAX_TRIPLE_SETS, Math.max(1, Math.round(next.sets) || 1) + 2)
@@ -2539,6 +2564,40 @@ function ProgressionFields({ ex, mode, c, setC, routine, unit, perSide, bw, fall
       {active === 'density' && <Stepper label={t('Rest down to (s)')} value={c.restMin ?? DENSITY_FLOOR} step={15} min={15} max={600} decimal={false}
         onChange={v => setC(x => ({ ...x, restMin: v }))} />}
     </div>}
+    {/* 5/3/1 and accumulation / intensification (lib/training-max.ts): the training max every
+        weight is a share of, and what it grows by each cycle. An empty TM starts from the best
+        estimated 1RM; neither is written unless set (commitDraft). */}
+    {tmRule && <>
+      <div className="row cfgrow" style={{ marginBottom: 8 }}>
+        <Stepper label={t('Training max ({0})', unit)} value={Number(c.tm) > 0 ? c.tm : null} nullable
+          placeholder={tmFromBest != null ? fmtNum(tmFromBest) : undefined} step={inc > 0 ? inc : 2.5}
+          onStep={(v, s, dir) => (!(v > 0) && tmFromBest != null ? tmFromBest : Math.max(0, v + dir * s))}
+          onChange={v => setC(x => ({ ...x, tm: v > 0 ? v : undefined }))} />
+        <Stepper label={t('Add each cycle ({0})', unit)} value={c.tmInc > 0 ? c.tmInc : inc} step={1.25}
+          onStep={(v, _s, dir) => nextStep(v, dir, unit)}
+          onChange={v => setC(x => ({ ...x, tmInc: v }))} />
+      </div>
+      <div className="small dim" style={{ marginBottom: active === 'accumulation' ? 8 : 18 }}>
+        {Number(c.tm) > 0 ? '' : tmFromBest != null ? t('From your best e1RM: {0} {1}.', fmtNum(tmFromBest), unit) + ' ' : t('No e1RM yet, so the first session sets the baseline.') + ' '}
+        {active === 'wendler' ? t('Sets and reps come from the week of the cycle.') : t('Then {0} × {1} at {2} % for {3} good sessions.', tmParams(c).intSets, tmParams(c).intReps, tmParams(c).intPct, tmParams(c).intWins)}
+      </div>
+      {active === 'accumulation' && <>
+        <Button size="sm" variant="ghost" trailingIcon={moreTm ? 'chevronUp' : 'chevronDown'} aria-expanded={moreTm}
+          style={{ marginBottom: moreTm ? 8 : 18 }} onClick={() => setMoreTm(v => !v)}>{t('More')}</Button>
+        {moreTm && <div className="row cfgrow cfgrow-4" style={{ marginBottom: 18 }}>
+          <Stepper label={t('Light (% of TM)')} value={c.accPct ?? TM_DEFAULTS.accPct} step={5} min={30} max={100} decimal={false}
+            onChange={v => setC(x => ({ ...x, accPct: v }))} />
+          <Stepper label={t('Heavy sets')} value={c.intSets ?? TM_DEFAULTS.intSets} step={1} min={1} max={10} decimal={false}
+            onChange={v => setC(x => ({ ...x, intSets: v }))} />
+          <Stepper label={t('Heavy reps')} value={c.intReps ?? TM_DEFAULTS.intReps} step={1} min={1} max={30} decimal={false}
+            onChange={v => setC(x => ({ ...x, intReps: v }))} />
+          <Stepper label={t('Heavy (% of TM)')} value={c.intPct ?? TM_DEFAULTS.intPct} step={5} min={30} max={100} decimal={false}
+            onChange={v => setC(x => ({ ...x, intPct: v }))} />
+          <Stepper label={t('Heavy sessions')} value={c.intWins ?? TM_DEFAULTS.intWins} step={1} min={1} max={20} decimal={false}
+            onChange={v => setC(x => ({ ...x, intWins: v }))} />
+        </div>}
+      </>}
+    </>}
     {/* What the three undulating days ask for, from the reps above. */}
     {active === 'undulating' && mode === 'reps' && <div className="small dim" style={{ marginTop: -8, marginBottom: 18 }}>
       {t('Medium {0} reps · heavy {1} · light {2}', dupReps({ ...c, id: ex.id }, 'medium'), dupReps({ ...c, id: ex.id }, 'heavy'), dupReps({ ...c, id: ex.id }, 'light'))}
@@ -2551,13 +2610,25 @@ function ProgressionFields({ ex, mode, c, setC, routine, unit, perSide, bw, fall
     {canBackoff && <>
       <div className="sect-b" style={{ marginBottom: 8 }}>
         <Row icon="steps" iconTint="var(--acc)" title={t('Back-off sets')}
-          subtitle={t('Each set one step lighter than the one before. The weight above is the first set.')}>
+          subtitle={pctMode ? t('A top set, then every set at a share of it. The weight above is the top set.') : t('Each set one step lighter than the one before. The weight above is the first set.')}>
           <Switch checked={backoff} onChange={v => setC(x => ({ ...x, backoff: v || undefined }))} />
         </Row>
+        {/* Top set, then % back-off (lib/backoff.js backoffPctOf): only written when picked. */}
+        {backoff && <SelectRow stackedValue title={t('Back-off weight')} value={pctMode ? 'pct' : 'step'}
+          onChange={v => setC(x => (v === 'pct' ? { ...x, backoffPct: x.backoffPct ?? BACKOFF_PCT_DEFAULT } : { ...x, backoffPct: undefined, backoffReps: undefined }))}
+          options={[{ value: 'step', label: t('One step lighter each set') }, { value: 'pct', label: t('Top set, then % lighter') }]} />}
       </div>
+      {pctMode && <div className="row cfgrow" style={{ marginBottom: 8 }}>
+        <Stepper label={t('Back-off (% of top set)')} value={c.backoffPct} step={5} min={BACKOFF_PCT_MIN} max={BACKOFF_PCT_MAX} decimal={false}
+          onChange={v => setC(x => ({ ...x, backoffPct: v }))} />
+        <Stepper label={t('Back-off reps')} value={c.backoffReps > 0 ? c.backoffReps : (Math.round(c.reps) || 0)} step={perSide ? 2 : 1} min={1} decimal={false}
+          onChange={v => setC(x => ({ ...x, backoffReps: v }))} />
+      </div>}
       <div className="small dim" style={{ marginBottom: 18 }}>
         {backoff
-          ? (preview ? t('Sets open at {0}. The first set goes up when every set reaches its reps, and the rest follow it.', preview) : t('The first set goes up when every set reaches its reps, and the rest follow it.'))
+          ? pctMode
+            ? (preview ? t('Sets open at {0}. Only the top set decides when the weight goes up.', preview) : t('Only the top set decides when the weight goes up.'))
+            : (preview ? t('Sets open at {0}. The first set goes up when every set reaches its reps, and the rest follow it.', preview) : t('The first set goes up when every set reaches its reps, and the rest follow it.'))
           : t('All sets at the same weight.')}
       </div>
     </>}
@@ -2697,6 +2768,28 @@ function ExConfig({ ex, existing, onSave, onDelete, onReplace, close, routine, i
   const opened = useRef(null)
   if (opened.current == null) opened.current = JSON.stringify(c)
   const [showOther, setShowOther] = useState(false)
+  // Sets to failure (lib/failure-selection.ts): none, the last set, all of them, or the ones picked.
+  // "Choose sets" stays chosen while its list is emptied, so the chips do not vanish under the finger.
+  const failureSel = failureSetsOf(c)
+  const [failurePick, setFailurePick] = useState(() => Array.isArray(failureSel) && failureSel.length > 0)
+  const failureChoice = typeof failureSel === 'string' ? failureSel : (failurePick || failureSel.length ? 'pick' : 'none')
+  const failureCount = Math.min(PLAN_MAX_SETS, Math.max(1, Math.round(c.sets) || 1))
+  const setFailure = v => {
+    setFailurePick(v === 'pick')
+    setC(x => {
+      const { lastToFailure: _last, failureSets: was, ...rest } = x
+      if (v === 'last') return { ...rest, lastToFailure: true }
+      if (v === 'all') return { ...rest, failureSets: 'all' }
+      if (v === 'pick') return { ...rest, failureSets: Array.isArray(was) && was.length ? was : [Math.min(PLAN_MAX_SETS, Math.max(1, Math.round(x.sets) || 1))] }
+      return rest
+    })
+  }
+  const toggleFailureSet = k => setC(x => {
+    const { lastToFailure: _last, ...rest } = x
+    const cur = failureSetsOf(x)
+    const list = Array.isArray(cur) ? cur : []
+    return { ...rest, failureSets: list.includes(k) ? list.filter(n => n !== k) : [...list, k].sort((a, b) => a - b) }
+  })
   // Both default from the dataset and are then whatever the config says — see isBw.
   const bw = !cardio && isBw({ ...c, id: ex.id })
   const perSide = isPerSide(c)
@@ -2767,7 +2860,7 @@ function ExConfig({ ex, existing, onSave, onDelete, onReplace, close, routine, i
     if (c.inc > 0) prog.inc = c.inc
     // Epley deloading is configurable per occurrence, but the default stays omitted so older
     // plans retain their compact shape and keep the existing 90% behaviour.
-    if (mode === 'reps' && !bw && (activePolicy === 'linear' || climbsRange(activePolicy))) {
+    if (mode === 'reps' && !bw && !isTmPolicy(activePolicy) && (activePolicy === 'linear' || climbsRange(activePolicy))) {
       const deloadFactor = Math.max(0.5, Math.min(0.95, Number(c.deloadFactor) || 0.9))
       if (deloadFactor !== 0.9) prog.deloadFactor = deloadFactor
     }
@@ -2775,6 +2868,19 @@ function ExConfig({ ex, existing, onSave, onDelete, onReplace, close, routine, i
     if (mode === 'reps' && activePolicy === 'density') {
       const restMin = Math.max(15, Math.min(600, Math.round(Number(c.restMin)) || DENSITY_FLOOR))
       if (restMin !== DENSITY_FLOOR) prog.restMin = restMin
+    }
+    // A training-max rule (lib/training-max.ts): the TM only when typed, with the unit it was typed
+    // in (`tmU`, so a kg/lb switch elsewhere cannot leave it meaning the other unit); the cycle's
+    // step and the accumulation / intensification numbers only when they are not the defaults.
+    if (mode === 'reps' && isTmPolicy(activePolicy)) {
+      const tm = Number(c.tm)
+      if (tm > 0) { prog.tm = Math.round(tm * 1000) / 1000; prog.tmU = st.unit }
+      const tmInc = Number(c.tmInc)
+      if (tmInc > 0 && tmInc !== progressionStepOf(c, mode, ex, st.unit)) prog.tmInc = tmInc
+      if (activePolicy === 'accumulation') {
+        const params = tmParams(c)
+        for (const key of Object.keys(TM_DEFAULTS)) if (params[key] !== TM_DEFAULTS[key]) prog[key] = params[key]
+      }
     }
     // Written only when it differs from what the dataset already says, so a barbell config
     // stays exactly the shape it was before these flags existed.
@@ -2807,8 +2913,10 @@ function ExConfig({ ex, existing, onSave, onDelete, onReplace, close, routine, i
     // picked its own, so every other config stays the shape it was.
     const dbLoad = isBellEx(ex) && !bw ? dbLoadOf(c.dbLoad) : null
     const withMeant = dbLoad ? { dbLoad } : {}
-    // "Last set to failure": written only when on, so a plan that never asked keeps its shape.
-    const withFailure = c.lastToFailure === true ? { lastToFailure: true } : {}
+    // Sets to failure (lib/failure-selection.ts): "Last set" stays the `lastToFailure` flag older
+    // apps read, all or picked sets are `failureSets`, and none writes nothing, so a plan that
+    // never asked keeps its shape.
+    const withFailure = failureFieldsOf(failureSetsOf(c), sets)
     // The warm-ups' own rest and the break between sides (Discord "set-specific rest timers"):
     // optional fields, written only when chosen, so a config that never touched them keeps its
     // exact shape and rests as it always did (lib/supersetFlow.js warmupRestSecFor, sideRestFor).
@@ -2866,7 +2974,13 @@ function ExConfig({ ex, existing, onSave, onDelete, onReplace, close, routine, i
       // decided here, in the plan, not re-decided live each time you train it.
       if (!list.length && c.intensifier && c.intensifier.type) out.intensifier = intensifierToSave(c.intensifier)
       // Back-off sets: written only when on, and only where the sheet offered them.
-      if (c.backoff === true && backoffOffered(out, 'reps', ex, bw) && isBackoff({ ...out, backoff: true })) out.backoff = true
+      if (c.backoff === true && !isTmPolicy(activePolicy) && backoffOffered(out, 'reps', ex, bw) && isBackoff({ ...out, backoff: true })) out.backoff = true
+      // Top set, then % lighter: the share, and the back-off reps only when they are not the top set's.
+      if (out.backoff && c.backoffPct != null) {
+        out.backoffPct = Math.max(BACKOFF_PCT_MIN, Math.min(BACKOFF_PCT_MAX, Math.round(Number(c.backoffPct)) || BACKOFF_PCT_DEFAULT))
+        const backReps = perSide ? Math.ceil((Math.round(Number(c.backoffReps)) || 0) / 2) * 2 : Math.round(Number(c.backoffReps)) || 0
+        if (backReps > 0 && backReps !== out.reps) out.backoffReps = Math.min(PLAN_MAX_REPS, backReps)
+      }
       // A pyramid has its own Max set for this, so the flag is not offered (or kept) there.
       if (!list.length) Object.assign(out, withFailure)
       saveAs(out)
@@ -3155,10 +3269,33 @@ function ExConfig({ ex, existing, onSave, onDelete, onReplace, close, routine, i
       {/* The last work set of every session is marked as taken to failure, like Greyskull's
           final AMRAP set (workout-model isFailureSet, history.js applyFailurePlan). A pyramid
           already has its Max set for that. */}
-      {!pyramid && <Row icon="gauge" iconTint="var(--purple)" title={t('Last set to failure')}
-        subtitle={c.lastToFailure ? t('The last set goes until nothing is left, and counts as all-out effort unless you rate it.') : t('Plan the final set as an all-out one.')}>
-        <Switch checked={c.lastToFailure === true} onChange={v => setC(x => ({ ...x, lastToFailure: v || undefined }))} />
-      </Row>}
+      {!pyramid && (() => {
+        const options = [
+          { value: 'none', label: t('None') },
+          { value: 'last', label: t('Last set') },
+          { value: 'all', label: t('All sets') },
+          { value: 'pick', label: t('Choose sets') },
+        ]
+        const subtitle = {
+          none: t('Every set leaves a little in the tank.'),
+          last: t('The last set goes until nothing is left, and counts as all-out effort unless you rate it.'),
+          all: t('Every set goes until nothing is left, and counts as all-out effort unless you rate it.'),
+          pick: t('The sets you pick go until nothing is left, and count as all-out effort unless you rate them.'),
+        }[failureChoice]
+        return <>
+          <Row icon="gauge" iconTint="var(--purple)" title={t('Sets to failure')} subtitle={subtitle} accessory="chevron"
+            value={options.find(o => o.value === failureChoice).label}
+            onClick={() => openSelectSheet({ title: t('Sets to failure'), value: failureChoice, options, onChange: setFailure })} />
+          {failureChoice === 'pick' && <div className="chips failure-chips" role="group" aria-label={t('Sets to failure')}
+            style={{ flexWrap: 'wrap', overflow: 'visible', touchAction: 'auto', padding: '4px 12px 12px' }}>
+            {Array.from({ length: failureCount }, (_, i) => i + 1).map(k => {
+              const on = Array.isArray(failureSel) && failureSel.includes(k)
+              return <button key={k} type="button" className={'chip nocap' + (on ? ' on' : '')} aria-pressed={on}
+                aria-label={t('Set {0}', k)} onClick={() => toggleFailureSet(k)}>{k}</button>
+            })}
+          </div>}
+        </>
+      })()}
       {mode === 'reps' && <Row icon="steps" iconTint="var(--acc)" title={t('Pyramid sets')}
         subtitle={t('A different rep target for each set, e.g. 12 · 8 · 6 · Max · 12.')}>
         <Switch checked={pyramid} onChange={v => setC(x => (v
