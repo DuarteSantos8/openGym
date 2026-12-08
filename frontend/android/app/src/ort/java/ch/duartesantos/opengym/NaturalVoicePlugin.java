@@ -191,7 +191,7 @@ public class NaturalVoicePlugin extends Plugin {
             if (!destDir.exists() && !destDir.mkdirs()) {
                 throw new IOException("Cannot create destination folder.");
             }
-            List<RemoteFile> files = resolveRemoteFiles();
+            List<RemoteFile> files = fetchManifest();
             long totalExpected = 0L;
             for (RemoteFile rf : files) {
                 if (rf.expectedSize > 0) totalExpected += rf.expectedSize;
@@ -261,33 +261,14 @@ public class NaturalVoicePlugin extends Plugin {
         }
     }
 
-    private List<RemoteFile> resolveRemoteFiles() {
-        List<RemoteFile> fromManifest = tryFetchManifest();
-        if (fromManifest != null && !fromManifest.isEmpty()) return fromManifest;
-
-        List<RemoteFile> list = new ArrayList<>();
-        String hf = "https://huggingface.co/onnx-community/Kokoro-82M-v1.0-ONNX/resolve/main";
-        list.add(new RemoteFile("model_q8f16.onnx", hf + "/onnx/model_q8f16.onnx", -1L, "", true));
-        list.add(new RemoteFile("tokenizer.json", hf + "/tokenizer.json", -1L, "", true));
-
-        String[] voices = { "af_heart", "am_michael", "bf_emma" };
-        for (String v : voices) {
-            list.add(new RemoteFile("voices/" + v + ".bin", hf + "/voices/" + v + ".bin", -1L, "", true));
-        }
-
-        String misaki = "https://raw.githubusercontent.com/hexgrad/misaki/main/misaki/data";
-        list.add(new RemoteFile("us_gold.json", misaki + "/us_gold.json", -1L, "", false));
-        list.add(new RemoteFile("us_silver.json", misaki + "/us_silver.json", -1L, "", false));
-        list.add(new RemoteFile("gb_gold.json", misaki + "/gb_gold.json", -1L, "", false));
-        list.add(new RemoteFile("gb_silver.json", misaki + "/gb_silver.json", -1L, "", false));
-        return list;
-    }
-
-    private List<RemoteFile> tryFetchManifest() {
+    private List<RemoteFile> fetchManifest() throws IOException {
         HttpURLConnection conn = null;
         try {
             conn = openFollowingRedirects(RELEASE_MANIFEST_URL, 8000);
-            if (conn.getResponseCode() != HttpURLConnection.HTTP_OK) return null;
+            int code = conn.getResponseCode();
+            if (code != HttpURLConnection.HTTP_OK) {
+                throw new IOException("Voice manifest unavailable (HTTP " + code + ").");
+            }
             String raw;
             try (InputStream in = conn.getInputStream(); ByteArrayOutputStream out = new ByteArrayOutputStream()) {
                 byte[] buf = new byte[4096];
@@ -297,21 +278,31 @@ public class NaturalVoicePlugin extends Plugin {
             }
             JSONObject json = new JSONObject(raw);
             JSONArray files = json.optJSONArray("files");
-            if (files == null || files.length() == 0) return null;
+            if (files == null || files.length() == 0) {
+                throw new IOException("Voice manifest is empty.");
+            }
             String baseUrl = RELEASE_MANIFEST_URL.substring(0, RELEASE_MANIFEST_URL.lastIndexOf('/'));
             List<RemoteFile> out = new ArrayList<>(files.length());
             for (int i = 0; i < files.length(); i++) {
                 JSONObject item = files.getJSONObject(i);
-                String rel = item.getString("path");
-                String url = item.optString("url", baseUrl + "/" + rel);
+                String rel = item.optString("path", "").trim();
+                String url = item.optString("url", "").trim();
+                if (url.isEmpty() && !rel.isEmpty()) {
+                    url = baseUrl + "/" + rel;
+                }
                 long size = item.optLong("size", -1L);
-                String sha = item.optString("sha256", "");
+                String sha = item.optString("sha256", "").trim();
                 boolean req = item.optBoolean("required", true);
+                if (rel.isEmpty() || url.isEmpty() || sha.isEmpty()) {
+                    throw new IOException("Voice manifest entry missing checksum or path.");
+                }
                 out.add(new RemoteFile(rel, url, size, sha, req));
             }
             return out;
-        } catch (Exception ignored) {
-            return null;
+        } catch (IOException e) {
+            throw e;
+        } catch (Exception e) {
+            throw new IOException("Invalid voice manifest.", e);
         } finally {
             if (conn != null) conn.disconnect();
         }
@@ -362,11 +353,12 @@ public class NaturalVoicePlugin extends Plugin {
             if (rf.expectedSize > 0 && total != rf.expectedSize) {
                 throw new IOException("Size mismatch for " + rf.relPath);
             }
-            if (!rf.expectedSha256.isEmpty()) {
-                String sha = NaturalVoiceMath.sha256Hex(tmp);
-                if (!rf.expectedSha256.equalsIgnoreCase(sha)) {
-                    throw new IOException("Checksum mismatch for " + rf.relPath);
-                }
+            if (rf.expectedSha256 == null || rf.expectedSha256.isEmpty()) {
+                throw new IOException("Missing checksum for " + rf.relPath);
+            }
+            String sha = NaturalVoiceMath.sha256Hex(tmp);
+            if (!rf.expectedSha256.equalsIgnoreCase(sha)) {
+                throw new IOException("Checksum mismatch for " + rf.relPath);
             }
             if (target.exists() && !target.delete()) {
                 throw new IOException("Cannot replace " + rf.relPath);
@@ -417,7 +409,7 @@ public class NaturalVoicePlugin extends Plugin {
         notifyListeners("progress", data);
     }
 
-    private static boolean isUnmeteredWifi(Context ctx) {
+    static boolean isUnmeteredWifi(Context ctx) {
         ConnectivityManager cm = (ConnectivityManager) ctx.getSystemService(Context.CONNECTIVITY_SERVICE);
         if (cm == null) return false;
         Network net = cm.getActiveNetwork();

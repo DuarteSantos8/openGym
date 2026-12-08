@@ -75,7 +75,7 @@ final class NaturalVoiceEngine {
 
     private static final class LoadedState {
         final File rootDir;
-        final boolean british;
+        boolean british;
         final OrtEnvironment env;
         final OrtSession session;
         final KokoroPhonemizer phonemizer;
@@ -85,6 +85,9 @@ final class NaturalVoiceEngine {
         final String styleInputName;
         final String speedInputName;
         final OnnxBartG2P bartG2P;
+        int activeLeases = 0;
+        boolean retired = false;
+        private boolean closed = false;
 
         LoadedState(
             File rootDir,
@@ -110,7 +113,31 @@ final class NaturalVoiceEngine {
             this.bartG2P = bartG2P;
         }
 
-        void close() {
+        void acquire() {
+            activeLeases++;
+        }
+
+        void release() {
+            boolean shouldClose;
+            synchronized (MODEL_LOCK) {
+                activeLeases--;
+                shouldClose = retired && activeLeases <= 0;
+            }
+            if (shouldClose) {
+                close();
+            }
+        }
+
+        void retire() {
+            retired = true;
+            if (activeLeases <= 0) {
+                close();
+            }
+        }
+
+        synchronized void close() {
+            if (closed) return;
+            closed = true;
             try {
                 session.close();
             } catch (Exception ignored) {}
@@ -197,11 +224,18 @@ final class NaturalVoiceEngine {
                 int decBos = vocab.optInt("dec_bos", 2);
                 int decEos = vocab.optInt("dec_eos", 2);
 
-                OrtSession.SessionOptions opts = new OrtSession.SessionOptions();
-                opts.setIntraOpNumThreads(2);
-                OrtSession enc = env.createSession(encFile.getAbsolutePath(), opts);
-                OrtSession dec = env.createSession(decFile.getAbsolutePath(), opts);
-                return new OnnxBartG2P(env, enc, dec, encMap, decMap, encBos, encEos, encUnk, decBos, decEos);
+                OrtSession enc = null;
+                try (OrtSession.SessionOptions opts = new OrtSession.SessionOptions()) {
+                    opts.setIntraOpNumThreads(2);
+                    enc = env.createSession(encFile.getAbsolutePath(), opts);
+                    OrtSession dec = env.createSession(decFile.getAbsolutePath(), opts);
+                    return new OnnxBartG2P(env, enc, dec, encMap, decMap, encBos, encEos, encUnk, decBos, decEos);
+                } catch (Throwable inner) {
+                    if (enc != null) {
+                        try { enc.close(); } catch (Exception ignored) {}
+                    }
+                    return null;
+                }
             } catch (Throwable ignored) {
                 return null;
             }
@@ -277,6 +311,8 @@ final class NaturalVoiceEngine {
 
     private static final Object MODEL_LOCK = new Object();
     private static LoadedState state;
+    private static boolean loadingInProgress = false;
+    private static long loadEpoch = 0L;
     private static final ExecutorService PREPARE_EXEC = Executors.newSingleThreadExecutor(r -> {
         Thread t = new Thread(r, "NaturalVoicePrepare");
         t.setPriority(Thread.MIN_PRIORITY + 1);
@@ -376,8 +412,9 @@ final class NaturalVoiceEngine {
     static void unload() {
         MAIN_HANDLER.removeCallbacks(IDLE_UNLOAD);
         synchronized (MODEL_LOCK) {
+            loadEpoch++;
             if (state != null) {
-                state.close();
+                state.retire();
                 state = null;
             }
         }
@@ -415,52 +452,81 @@ final class NaturalVoiceEngine {
         File root = modelRoot(ctx);
         if (root == null) throw new IOException("Natural voice model files are not installed.");
         boolean startedLoad = false;
-        synchronized (MODEL_LOCK) {
-            if (state != null && state.rootDir.equals(root)) {
-                if (state.british != british) {
-                    state.phonemizer.loadDictionaries(root, british);
-                    LoadedState updated = new LoadedState(
-                        state.rootDir,
-                        british,
-                        state.env,
-                        state.session,
-                        state.phonemizer,
-                        state.tokensInputName,
-                        state.tokensInt32,
-                        state.styleInputName,
-                        state.speedInputName,
-                        state.bartG2P
-                    );
-                    updated.voiceTables.putAll(state.voiceTables);
-                    state = updated;
-                }
-                touchIdleTimer(ctx);
-                return state;
-            }
-            if (state != null) {
-                state.close();
-                state = null;
-            }
-        }
-
-        if (listener != null) {
-            startedLoad = true;
-            listener.onLoadStart();
-        }
+        long myEpoch;
         try {
-            LoadedState loaded = loadEngine(ctx, root, british);
             synchronized (MODEL_LOCK) {
-                if (state != null) {
-                    state.close();
+                while (loadingInProgress) {
+                    if (!startedLoad && listener != null) {
+                        startedLoad = true;
+                        listener.onLoadStart();
+                    }
+                    MODEL_LOCK.wait();
                 }
-                state = loaded;
-                touchIdleTimer(ctx);
+                if (state != null && state.rootDir.equals(root)) {
+                    if (state.british != british) {
+                        state.phonemizer.loadDictionaries(root, british);
+                        state.british = british;
+                    }
+                    state.acquire();
+                    touchIdleTimer(ctx);
+                    if (startedLoad && listener != null) {
+                        listener.onLoadEnd(true);
+                    }
+                    return state;
+                }
+                if (state != null) {
+                    state.retire();
+                    state = null;
+                }
+                loadingInProgress = true;
+                myEpoch = loadEpoch;
             }
-            if (startedLoad && listener != null) {
-                listener.onLoadEnd(true);
+
+            if (!startedLoad && listener != null) {
+                startedLoad = true;
+                listener.onLoadStart();
             }
-            return loaded;
+
+            LoadedState loaded = null;
+            boolean transferred = false;
+            try {
+                loaded = loadEngine(ctx, root, british);
+                synchronized (MODEL_LOCK) {
+                    loadingInProgress = false;
+                    if (myEpoch != loadEpoch) {
+                        MODEL_LOCK.notifyAll();
+                        throw new IOException("Natural voice model was unloaded.");
+                    }
+                    if (state != null) {
+                        state.retire();
+                    }
+                    state = loaded;
+                    loaded.acquire();
+                    touchIdleTimer(ctx);
+                    transferred = true;
+                    MODEL_LOCK.notifyAll();
+                }
+                if (startedLoad && listener != null) {
+                    listener.onLoadEnd(true);
+                }
+                return loaded;
+            } finally {
+                if (!transferred) {
+                    synchronized (MODEL_LOCK) {
+                        if (loadingInProgress) {
+                            loadingInProgress = false;
+                            MODEL_LOCK.notifyAll();
+                        }
+                    }
+                    if (loaded != null) {
+                        loaded.close();
+                    }
+                }
+            }
         } catch (Exception e) {
+            if (e instanceof InterruptedException) {
+                Thread.currentThread().interrupt();
+            }
             if (startedLoad && listener != null) {
                 listener.onLoadEnd(false);
             }
@@ -475,51 +541,63 @@ final class NaturalVoiceEngine {
         }
         OrtEnvironment env = OrtEnvironment.getEnvironment();
         OrtSession session = createSession(env, modelFile);
+        OnnxBartG2P g2p = null;
+        boolean transferred = false;
+        try {
+            KokoroPhonemizer phonemizer = KokoroPhonemizer.loadVocab(root);
+            phonemizer.loadDictionaries(root, british);
+            g2p = OnnxBartG2P.tryLoad(env, root);
+            if (g2p != null) {
+                phonemizer.setOovG2P(g2p);
+            }
+            phonemizer.setOovCacheFile(new File(ctx.getCacheDir(), "NaturalG2PCache.json"));
 
-        KokoroPhonemizer phonemizer = KokoroPhonemizer.loadVocab(root);
-        phonemizer.loadDictionaries(root, british);
-        OnnxBartG2P g2p = OnnxBartG2P.tryLoad(env, root);
-        if (g2p != null) {
-            phonemizer.setOovG2P(g2p);
-        }
-        phonemizer.setOovCacheFile(new File(ctx.getCacheDir(), "NaturalG2PCache.json"));
-
-        String tokensName = null;
-        boolean tokensInt32 = false;
-        String styleName = null;
-        String speedName = null;
-        Map<String, NodeInfo> inputs = session.getInputInfo();
-        for (Map.Entry<String, NodeInfo> entry : inputs.entrySet()) {
-            String key = entry.getKey();
-            String low = key.toLowerCase(Locale.ROOT);
-            if (low.contains("input_ids") || low.contains("token")) {
-                tokensName = key;
-                if (entry.getValue().getInfo() instanceof TensorInfo) {
-                    TensorInfo ti = (TensorInfo) entry.getValue().getInfo();
-                    tokensInt32 = (ti.type == OnnxJavaType.INT32);
+            String tokensName = null;
+            boolean tokensInt32 = false;
+            String styleName = null;
+            String speedName = null;
+            Map<String, NodeInfo> inputs = session.getInputInfo();
+            for (Map.Entry<String, NodeInfo> entry : inputs.entrySet()) {
+                String key = entry.getKey();
+                String low = key.toLowerCase(Locale.ROOT);
+                if (low.contains("input_ids") || low.contains("token")) {
+                    tokensName = key;
+                    if (entry.getValue().getInfo() instanceof TensorInfo) {
+                        TensorInfo ti = (TensorInfo) entry.getValue().getInfo();
+                        tokensInt32 = (ti.type == OnnxJavaType.INT32);
+                    }
+                } else if (low.contains("style") || low.contains("ref_s")) {
+                    styleName = key;
+                } else if (low.contains("speed")) {
+                    speedName = key;
                 }
-            } else if (low.contains("style") || low.contains("ref_s")) {
-                styleName = key;
-            } else if (low.contains("speed")) {
-                speedName = key;
+            }
+            if (tokensName == null) tokensName = "input_ids";
+            if (styleName == null) styleName = "style";
+            if (speedName == null) speedName = "speed";
+
+            LoadedState loaded = new LoadedState(
+                root,
+                british,
+                env,
+                session,
+                phonemizer,
+                tokensName,
+                tokensInt32,
+                styleName,
+                speedName,
+                g2p
+            );
+            transferred = true;
+            return loaded;
+        } finally {
+            if (!transferred) {
+                if (g2p != null) g2p.close();
+                try {
+                    session.close();
+                } catch (Exception ignored) {}
             }
         }
-        if (tokensName == null) tokensName = "input_ids";
-        if (styleName == null) styleName = "style";
-        if (speedName == null) speedName = "speed";
-
-        return new LoadedState(
-            root,
-            british,
-            env,
-            session,
-            phonemizer,
-            tokensName,
-            tokensInt32,
-            styleName,
-            speedName,
-            g2p
-        );
     }
 
     private static OrtSession createSession(OrtEnvironment env, File modelFile) throws Exception {
@@ -643,6 +721,22 @@ final class NaturalVoiceEngine {
         return out;
     }
 
+    private static File cacheFileFor(Context ctx, String speakable, String voiceId, float speed) {
+        String cacheKey = NaturalVoiceMath.cacheKey(speakable, voiceId, speed, CACHE_REV);
+        File cacheDir = new File(ctx.getCacheDir(), "NaturalLines");
+        return new File(cacheDir, cacheKey + ".wav");
+    }
+
+    static boolean hasCachedLine(Context ctx, String rawText, String rawVoice, float rate) {
+        if (ctx == null || rawText == null) return false;
+        String voiceId = resolveVoiceId(rawVoice);
+        boolean british = isBritishVoice(voiceId);
+        float speed = Math.max(0.5f, Math.min(2.0f, rate <= 0 ? 1.0f : rate));
+        String speakable = NaturalVoiceMath.speakable(rawText, british);
+        if (speakable.isEmpty()) return false;
+        return cacheFileFor(ctx, speakable, voiceId, speed).isFile();
+    }
+
     static void renderStreaming(
         Context ctx,
         String rawText,
@@ -658,9 +752,8 @@ final class NaturalVoiceEngine {
         String speakable = NaturalVoiceMath.speakable(rawText, british);
         if (speakable.isEmpty()) return;
 
-        String cacheKey = NaturalVoiceMath.cacheKey(speakable, voiceId, speed, CACHE_REV);
         File cacheDir = new File(ctx.getCacheDir(), "NaturalLines");
-        File cacheFile = new File(cacheDir, cacheKey + ".wav");
+        File cacheFile = cacheFileFor(ctx, speakable, voiceId, speed);
         if (cacheFile.isFile()) {
             try {
                 short[] cached = NaturalVoiceMath.decodeWav16Mono(cacheFile);
@@ -673,30 +766,33 @@ final class NaturalVoiceEngine {
             }
         }
 
+        List<float[]> sentenceAudios = new ArrayList<>();
+        List<String> spokenSentences = new ArrayList<>();
         LoadedState s = ensureLoaded(ctx, british, loadListener);
-        float[] voiceTable = getOrLoadVoiceTable(s, voiceId);
-        List<String> sentences = TextChunker.splitUnits(speakable, true);
-        if (sentences.isEmpty()) sentences = Collections.singletonList(speakable);
+        try {
+            float[] voiceTable = getOrLoadVoiceTable(s, voiceId);
+            List<String> sentences = TextChunker.splitUnits(speakable, true);
+            if (sentences.isEmpty()) sentences = Collections.singletonList(speakable);
 
-        List<float[]> sentenceAudios = new ArrayList<>(sentences.size());
-        List<String> spokenSentences = new ArrayList<>(sentences.size());
+            for (int i = 0; i < sentences.size(); i++) {
+                if (cancelled.get()) return;
+                String sent = sentences.get(i);
+                float[] audio = synthesizeSentence(s, voiceTable, sent, speed, cancelled);
+                if (cancelled.get()) return;
+                if (audio.length == 0) continue;
 
-        for (int i = 0; i < sentences.size(); i++) {
-            if (cancelled.get()) return;
-            String sent = sentences.get(i);
-            float[] audio = synthesizeSentence(s, voiceTable, sent, speed, cancelled);
-            if (cancelled.get()) return;
-            if (audio.length == 0) continue;
+                sentenceAudios.add(audio);
+                spokenSentences.add(sent);
 
-            sentenceAudios.add(audio);
-            spokenSentences.add(sent);
-
-            boolean isLast = (i == sentences.size() - 1);
-            int pauseMs = isLast ? 0 : NaturalVoiceMath.pauseMsAfter(sent);
-            short[] pcm16 = NaturalVoiceMath.floatToPcm16(audio);
-            if (!consumer.onSegment(pcm16, pauseMs, sent)) {
-                return;
+                boolean isLast = (i == sentences.size() - 1);
+                int pauseMs = isLast ? 0 : NaturalVoiceMath.pauseMsAfter(sent);
+                short[] pcm16 = NaturalVoiceMath.floatToPcm16(audio);
+                if (!consumer.onSegment(pcm16, pauseMs, sent)) {
+                    return;
+                }
             }
+        } finally {
+            s.release();
         }
 
         if (!cancelled.get() && !sentenceAudios.isEmpty()) {
@@ -727,24 +823,28 @@ final class NaturalVoiceEngine {
                     File cacheFile = new File(cacheDir, key + ".wav");
                     if (cacheFile.isFile()) continue;
 
+                    List<float[]> parts = new ArrayList<>();
+                    List<String> kept = new ArrayList<>();
                     LoadedState s = ensureLoaded(appCtx, british, null);
-                    float[] table = getOrLoadVoiceTable(s, voiceId);
-                    if (gen != PREPARE_GEN.get() || speakingActive) return;
+                    try {
+                        float[] table = getOrLoadVoiceTable(s, voiceId);
+                        if (gen != PREPARE_GEN.get() || speakingActive) return;
 
-                    List<String> sentences = TextChunker.splitUnits(speakable, true);
-                    if (sentences.isEmpty()) sentences = Collections.singletonList(speakable);
-                    List<float[]> parts = new ArrayList<>(sentences.size());
-                    List<String> kept = new ArrayList<>(sentences.size());
-                    for (String sent : sentences) {
-                        if (gen != PREPARE_GEN.get() || speakingActive) {
-                            cancelled.set(true);
-                            return;
+                        List<String> sentences = TextChunker.splitUnits(speakable, true);
+                        if (sentences.isEmpty()) sentences = Collections.singletonList(speakable);
+                        for (String sent : sentences) {
+                            if (gen != PREPARE_GEN.get() || speakingActive) {
+                                cancelled.set(true);
+                                return;
+                            }
+                            float[] audio = synthesizeSentence(s, table, sent, speed, cancelled);
+                            if (audio.length > 0) {
+                                parts.add(audio);
+                                kept.add(sent);
+                            }
                         }
-                        float[] audio = synthesizeSentence(s, table, sent, speed, cancelled);
-                        if (audio.length > 0) {
-                            parts.add(audio);
-                            kept.add(sent);
-                        }
+                    } finally {
+                        s.release();
                     }
                     if (!parts.isEmpty() && !cancelled.get()) {
                         float[] joined = NaturalVoiceMath.joinSentences(parts, kept, NaturalVoiceMath.SAMPLE_RATE);

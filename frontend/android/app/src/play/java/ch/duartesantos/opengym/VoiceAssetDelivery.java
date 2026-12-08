@@ -41,8 +41,12 @@ final class VoiceAssetDelivery {
         void onError(String code, String message);
     }
 
-    private static volatile AssetPackManager activeManager;
-    private static volatile AssetPackStateUpdateListener activeListener;
+    private static final Object STATE_LOCK = new Object();
+    private static AssetPackManager activeManager;
+    private static AssetPackStateUpdateListener activeListener;
+    private static Callback activeCallback;
+    private static AtomicBoolean activeSettled;
+    private static AtomicBoolean activeFetchDone;
     private static final AtomicBoolean cancelled = new AtomicBoolean(false);
 
     private VoiceAssetDelivery() {}
@@ -68,17 +72,32 @@ final class VoiceAssetDelivery {
         cancelled.set(false);
         Context appCtx = ctx.getApplicationContext();
         AssetPackManager manager = AssetPackManagerFactory.getInstance(appCtx);
-        activeManager = manager;
+        final AtomicBoolean settled = new AtomicBoolean(false);
+        final AtomicBoolean fetchDone = new AtomicBoolean(false);
+        synchronized (STATE_LOCK) {
+            activeManager = manager;
+            activeCallback = callback;
+            activeSettled = settled;
+            activeFetchDone = fetchDone;
+        }
 
         AssetPackLocation existing = manager.getPackLocation(PACK_NAME);
         if (existing != null && existing.assetsPath() != null) {
-            copyVerifiedInBackground(manager, existing.assetsPath(), destDir, callback);
+            fetchDone.set(true);
+            copyVerifiedInBackground(manager, existing.assetsPath(), destDir, settled, callback);
             return;
         }
 
-        final AtomicBoolean finished = new AtomicBoolean(false);
+        if (wifiOnly && !NaturalVoicePlugin.isUnmeteredWifi(appCtx)) {
+            if (settled.compareAndSet(false, true)) {
+                clearActive(settled);
+                callback.onError("needs-wifi", "Connect to Wi-Fi to download the natural voice.");
+            }
+            return;
+        }
+
         AssetPackStateUpdateListener listener = state -> {
-            if (!PACK_NAME.equals(state.name()) || finished.get()) return;
+            if (!PACK_NAME.equals(state.name()) || settled.get()) return;
             int st = state.status();
             if (st == AssetPackStatus.DOWNLOADING || st == AssetPackStatus.TRANSFERRING) {
                 long total = state.totalBytesToDownload();
@@ -86,60 +105,106 @@ final class VoiceAssetDelivery {
                 callback.onProgress(frac);
             } else if (st == AssetPackStatus.WAITING_FOR_WIFI) {
                 if (wifiOnly) {
-                    if (finished.compareAndSet(false, true)) {
+                    if (fetchDone.compareAndSet(false, true)) {
                         cleanupListener(manager);
                         manager.cancel(Collections.singletonList(PACK_NAME));
-                        callback.onError("needs-wifi", "Connect to Wi-Fi to download the natural voice.");
+                        if (settled.compareAndSet(false, true)) {
+                            clearActive(settled);
+                            callback.onError("needs-wifi", "Connect to Wi-Fi to download the natural voice.");
+                        }
                     }
                 } else {
                     // Proceed once cellular confirmation isn't required or notify user if Play blocks cellular.
                     callback.onProgress(0.0);
                 }
             } else if (st == AssetPackStatus.COMPLETED) {
-                if (finished.compareAndSet(false, true)) {
+                if (fetchDone.compareAndSet(false, true)) {
                     cleanupListener(manager);
                     AssetPackLocation loc = manager.getPackLocation(PACK_NAME);
                     if (loc == null || loc.assetsPath() == null) {
-                        callback.onError("failed", "Voice pack completed without an assets path.");
-                    } else {
-                        copyVerifiedInBackground(manager, loc.assetsPath(), destDir, callback);
+                        if (settled.compareAndSet(false, true)) {
+                            clearActive(settled);
+                            callback.onError("failed", "Voice pack completed without an assets path.");
+                        }
+                    } else if (!settled.get()) {
+                        copyVerifiedInBackground(manager, loc.assetsPath(), destDir, settled, callback);
                     }
                 }
             } else if (st == AssetPackStatus.CANCELED) {
-                if (finished.compareAndSet(false, true)) {
+                if (fetchDone.compareAndSet(false, true)) {
                     cleanupListener(manager);
-                    callback.onError("cancelled", "Cancelled");
+                    if (settled.compareAndSet(false, true)) {
+                        clearActive(settled);
+                        callback.onError("cancelled", "Cancelled");
+                    }
                 }
             } else if (st == AssetPackStatus.FAILED) {
-                if (finished.compareAndSet(false, true)) {
+                if (fetchDone.compareAndSet(false, true)) {
                     cleanupListener(manager);
-                    callback.onError("failed", "Play Asset Delivery failed (" + state.errorCode() + ").");
+                    if (settled.compareAndSet(false, true)) {
+                        clearActive(settled);
+                        callback.onError("failed", "Play Asset Delivery failed (" + state.errorCode() + ").");
+                    }
                 }
             }
         };
 
-        activeListener = listener;
-        manager.registerListener(listener);
+        synchronized (STATE_LOCK) {
+            if (settled.get()) return;
+            activeListener = listener;
+            manager.registerListener(listener);
+        }
         manager.fetch(Collections.singletonList(PACK_NAME)).addOnFailureListener(err -> {
-            if (finished.compareAndSet(false, true)) {
+            if (fetchDone.compareAndSet(false, true)) {
                 cleanupListener(manager);
-                callback.onError("failed", err.getMessage() != null ? err.getMessage() : "Play fetch failed.");
+                if (settled.compareAndSet(false, true)) {
+                    clearActive(settled);
+                    callback.onError("failed", err.getMessage() != null ? err.getMessage() : "Play fetch failed.");
+                }
             }
         });
     }
 
     static void cancel(Context ctx) {
         cancelled.set(true);
-        AssetPackManager manager = activeManager;
+        AssetPackManager manager;
+        Callback cb;
+        AtomicBoolean settled;
+        AtomicBoolean fetchDone;
+        synchronized (STATE_LOCK) {
+            manager = activeManager;
+            cb = activeCallback;
+            settled = activeSettled;
+            fetchDone = activeFetchDone;
+            if (fetchDone != null) fetchDone.set(true);
+            clearActive(settled);
+        }
         if (manager != null) {
             cleanupListener(manager);
             manager.cancel(Collections.singletonList(PACK_NAME));
         }
+        if (settled != null && settled.compareAndSet(false, true) && cb != null) {
+            cb.onError("cancelled", "Cancelled");
+        }
+    }
+
+    private static void clearActive(AtomicBoolean expectedSettled) {
+        synchronized (STATE_LOCK) {
+            if (expectedSettled == null || activeSettled == expectedSettled) {
+                activeManager = null;
+                activeCallback = null;
+                activeSettled = null;
+                activeFetchDone = null;
+            }
+        }
     }
 
     private static void cleanupListener(AssetPackManager manager) {
-        AssetPackStateUpdateListener l = activeListener;
-        activeListener = null;
+        AssetPackStateUpdateListener l;
+        synchronized (STATE_LOCK) {
+            l = activeListener;
+            activeListener = null;
+        }
         if (l != null) {
             try {
                 manager.unregisterListener(l);
@@ -151,6 +216,7 @@ final class VoiceAssetDelivery {
         AssetPackManager manager,
         String assetsPath,
         File destDir,
+        AtomicBoolean settled,
         Callback callback
     ) {
         new Thread(() -> {
@@ -174,8 +240,11 @@ final class VoiceAssetDelivery {
                 }
 
                 for (int i = 0; i < files.length(); i++) {
-                    if (cancelled.get()) {
-                        callback.onError("cancelled", "Cancelled");
+                    if (cancelled.get() || settled.get()) {
+                        if (settled.compareAndSet(false, true)) {
+                            clearActive(settled);
+                            callback.onError("cancelled", "Cancelled");
+                        }
                         return;
                     }
                     JSONObject entry = files.getJSONObject(i);
@@ -199,7 +268,9 @@ final class VoiceAssetDelivery {
                             throw new IOException("Checksum mismatch copying " + rel);
                         }
                     }
-                    callback.onProgress(0.95 + 0.05 * ((double) (i + 1) / (double) files.length()));
+                    if (!settled.get()) {
+                        callback.onProgress(0.95 + 0.05 * ((double) (i + 1) / (double) files.length()));
+                    }
                 }
 
                 // Write files.json + complete.json atomically last.
@@ -218,9 +289,15 @@ final class VoiceAssetDelivery {
                 try {
                     manager.removePack(PACK_NAME);
                 } catch (Exception ignored) {}
-                callback.onSuccess();
+                if (settled.compareAndSet(false, true)) {
+                    clearActive(settled);
+                    callback.onSuccess();
+                }
             } catch (Exception e) {
-                callback.onError("failed", e.getMessage() != null ? e.getMessage() : "Copy failed");
+                if (settled.compareAndSet(false, true)) {
+                    clearActive(settled);
+                    callback.onError("failed", e.getMessage() != null ? e.getMessage() : "Copy failed");
+                }
             }
         }, "VoiceAssetCopy").start();
     }

@@ -105,8 +105,14 @@ final class NaturalVoiceSpeech {
         }
 
         if (flush) {
-            cancelActiveAndClearQueue();
-            SpeechCue.hush();
+            boolean workerBusyUnloaded;
+            synchronized (LOCK) {
+                workerBusyUnloaded = draining && !NaturalVoiceEngine.isLoaded();
+            }
+            cancelActiveAndClearQueue(true);
+            if (!patient && (workerBusyUnloaded || !NaturalVoiceEngine.hasCachedLine(ctx, text, rawVoice, rate))) {
+                return false;
+            }
         }
 
         int gen = GENERATION.get();
@@ -127,21 +133,23 @@ final class NaturalVoiceSpeech {
     }
 
     static void hush() {
-        cancelActiveAndClearQueue();
-        SpeechCue.hush();
+        cancelActiveAndClearQueue(true);
         RestAlertPlugin.emitVoiceLoading(false, false);
     }
 
-    private static void cancelActiveAndClearQueue() {
-        GENERATION.incrementAndGet();
+    private static void cancelActiveAndClearQueue(boolean hushSystem) {
         AtomicBoolean cancelRef;
         AudioTrack trackRef;
         synchronized (LOCK) {
+            GENERATION.incrementAndGet();
             QUEUE.clear();
             cancelRef = activeCancelled;
             trackRef = activeTrack;
+            if (cancelRef != null) cancelRef.set(true);
+            if (hushSystem) {
+                SpeechCue.hush();
+            }
         }
-        if (cancelRef != null) cancelRef.set(true);
         stopTrackQuietly(trackRef);
         releaseFocus();
     }
@@ -196,11 +204,8 @@ final class NaturalVoiceSpeech {
                 );
                 boolean show = loading.get() && step.action != NaturalVoiceMath.CoverAction.NONE;
                 RestAlertPlugin.emitVoiceLoading(show, !hasAudio.get() && loading.get());
-                if (step.action == NaturalVoiceMath.CoverAction.COVER && fellBack.compareAndSet(false, true)) {
-                    cancelled.set(true);
-                    RestAlertPlugin.emitVoiceLoading(false, false);
-                    emitCoverLine(req.text);
-                    SpeechCue.speak(req.ctx, req.text, req.lang, req.rate, req.pitch, req.fallbackVoice, false);
+                if (step.action == NaturalVoiceMath.CoverAction.COVER) {
+                    submitFallback(req, cancelled, fellBack, hasAudio, true);
                     return;
                 }
                 if (!hasAudio.get() || loading.get()) {
@@ -235,23 +240,24 @@ final class NaturalVoiceSpeech {
                     if (cancelled.get() || req.generation != GENERATION.get() || fellBack.get()) {
                         return false;
                     }
-                    hasAudio.set(true);
-                    RestAlertPlugin.emitVoiceLoading(false, false);
-                    playSegment(pcm16, trailingPauseMs, req.text, cancelled, req.generation);
+                    boolean started = playSegment(pcm16, trailingPauseMs, cancelled, req.generation, () -> {
+                        hasAudio.set(true);
+                        RestAlertPlugin.emitVoiceLoading(false, false);
+                        emitSegmentLine(pcm16, req.text, trailingPauseMs > 0);
+                    });
+                    if (!started && !hasAudio.get()) {
+                        return false;
+                    }
                     return !cancelled.get() && req.generation == GENERATION.get();
                 }
             );
 
-            if (!hasAudio.get() && !fellBack.get() && req.generation == GENERATION.get() && !cancelled.get()) {
-                fellBack.set(true);
-                emitCoverLine(req.text);
-                SpeechCue.speak(req.ctx, req.text, req.lang, req.rate, req.pitch, req.fallbackVoice, false);
+            if (!hasAudio.get() && req.generation == GENERATION.get() && !cancelled.get()) {
+                submitFallback(req, cancelled, fellBack, hasAudio, false);
             }
         } catch (Exception e) {
-            if (!hasAudio.get() && !fellBack.get() && req.generation == GENERATION.get()) {
-                fellBack.set(true);
-                emitCoverLine(req.text);
-                SpeechCue.speak(req.ctx, req.text, req.lang, req.rate, req.pitch, req.fallbackVoice, false);
+            if (!hasAudio.get() && req.generation == GENERATION.get() && !cancelled.get()) {
+                submitFallback(req, cancelled, fellBack, hasAudio, false);
             }
         } finally {
             MAIN.removeCallbacks(coverTick);
@@ -275,21 +281,37 @@ final class NaturalVoiceSpeech {
         }
     }
 
-    private static void playSegment(
+    private static void submitFallback(
+        Request req,
+        AtomicBoolean cancelled,
+        AtomicBoolean fellBack,
+        AtomicBoolean hasAudio,
+        boolean fromTimeout
+    ) {
+        synchronized (LOCK) {
+            if (req.generation != GENERATION.get() || hasAudio.get()) return;
+            if (!fromTimeout && cancelled.get()) return;
+            if (!fellBack.compareAndSet(false, true)) return;
+            cancelled.set(true);
+            RestAlertPlugin.emitVoiceLoading(false, false);
+            emitCoverLine(req.text);
+            SpeechCue.speak(req.ctx, req.text, req.lang, req.rate, req.pitch, req.fallbackVoice, false);
+        }
+    }
+
+    private static boolean playSegment(
         short[] pcm16,
         int trailingPauseMs,
-        String lineText,
         AtomicBoolean cancelled,
-        int generation
+        int generation,
+        Runnable onStarted
     ) {
-        if (pcm16 == null || pcm16.length == 0) return;
+        if (pcm16 == null || pcm16.length == 0) return false;
 
         int pauseSamples = trailingPauseMs > 0 ? (trailingPauseMs * SAMPLE_RATE) / 1000 : 0;
         int totalSamples = pcm16.length + Math.max(pauseSamples, BT_TAIL_PAD_SAMPLES);
         short[] padded = new short[totalSamples];
         System.arraycopy(pcm16, 0, padded, 0, pcm16.length);
-
-        emitSegmentLine(pcm16, lineText, trailingPauseMs > 0);
 
         boolean useStatic = totalSamples <= STATIC_BUFFER_MAX_SAMPLES;
         int minBytes = AudioTrack.getMinBufferSize(
@@ -307,6 +329,7 @@ final class NaturalVoiceSpeech {
             .build();
 
         AudioTrack track = null;
+        boolean started = false;
         try {
             track = new AudioTrack.Builder()
                 .setAudioAttributes(SpeechCue.ATTRS)
@@ -318,14 +341,29 @@ final class NaturalVoiceSpeech {
             synchronized (LOCK) {
                 if (cancelled.get() || generation != GENERATION.get()) {
                     track.release();
-                    return;
+                    track = null;
+                    return false;
                 }
                 activeTrack = track;
             }
 
             if (useStatic) {
                 track.write(padded, 0, padded.length);
+            }
+
+            synchronized (LOCK) {
+                if (cancelled.get() || generation != GENERATION.get()) {
+                    if (activeTrack == track) activeTrack = null;
+                    track.release();
+                    track = null;
+                    return false;
+                }
                 track.play();
+                started = true;
+                if (onStarted != null) onStarted.run();
+            }
+
+            if (useStatic) {
                 long playMs = (totalSamples * 1000L) / SAMPLE_RATE;
                 long deadline = System.currentTimeMillis() + playMs + 40L;
                 while (System.currentTimeMillis() < deadline) {
@@ -333,7 +371,6 @@ final class NaturalVoiceSpeech {
                     Thread.sleep(25L);
                 }
             } else {
-                track.play();
                 int offset = 0;
                 int chunkSize = Math.max(1024, bufBytes / 4);
                 while (offset < padded.length) {
@@ -348,7 +385,9 @@ final class NaturalVoiceSpeech {
                     Thread.sleep(Math.min(1200L, tailWaitMs));
                 }
             }
+            return started;
         } catch (Throwable ignored) {
+            return started;
         } finally {
             synchronized (LOCK) {
                 if (activeTrack == track) {
