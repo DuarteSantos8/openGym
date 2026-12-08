@@ -6063,4 +6063,10 @@ export default {
   "Yours. Pick it in the app on your phone: Settings, Look & Home, App icon.": "यह आपका है। फ़ोन के ऐप में चुनें: सेटिंग्स, दिखावट और होम, ऐप आइकन।",
   "Yours. Settings, Look & Home, App icon.": "यह आपका है। सेटिंग्स, दिखावट और होम, ऐप आइकन।",
   "openGym has a little sister. Food, supplements and body weight, on your own server like openGym, no ads, nobody reading along. It is in private beta, and you are early.": "openGym की एक छोटी बहन है। खाना, सप्लीमेंट और शरीर का वज़न, openGym की तरह आपके अपने सर्वर पर, बिना विज्ञापन और बिना किसी के झाँके। यह प्राइवेट बीटा में है, और आप जल्दी आए हैं।",
+  // --- the friends' leaderboard ---
+  "Leaderboard": "लीडरबोर्ड",
+  "Friends on this server, side by side.": "इस सर्वर पर दोस्त, साथ-साथ।",
+  "See who trains the most and who gets stronger fastest. Only people who join are on the board, and only they can see it.": "देखें कौन सबसे ज़्यादा ट्रेन करता है और कौन सबसे तेज़ी से मज़बूत होता है। बोर्ड पर सिर्फ़ वही लोग हैं जो जुड़ते हैं, और सिर्फ़ वही इसे देख सकते हैं।",
+  "People on the board: {0}": "बोर्ड पर लोग: {0}",
+  "Progress is how much stronger: the median gain in estimated 1RM per exercise, against before this period.": "प्रगति का मतलब है कितना ज़्यादा मज़बूत: हर एक्सरसाइज़ में अनुमानित 1RM की मीडियन बढ़त, इस अवधि से पहले की तुलना में।",
 }

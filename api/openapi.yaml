@@ -196,6 +196,12 @@ tags:
       connects to a trainer with the trainer's code and a consent, decides per category what is
       shared, and can change or end it any time, effective on the next request. Every route
       spends a per-account budget (429 `rate-limited`, Retry-After).
+  - name: leaderboard
+    description: >-
+      Friends on the same server, side by side (docs/LEADERBOARD.md). Off unless the server runs
+      with `LEADERBOARD=on`; otherwise 404 `leaderboard-off`. Only profiles that joined are
+      ranked, and only a profile that joined sees the board. Every route spends a per-account
+      budget (429 `rate-limited`, Retry-After).
   - name: shared
     description: >-
       The community library (`LIBRARY=on`, off by default): things people chose to share
@@ -5675,6 +5681,80 @@ paths:
               schema: { $ref: '#/components/schemas/Error' }
         '404':
           description: Not found, or `trainers-off`.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '429':
+          description: Over the account budget (`rate-limited`).
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+
+  /api/leaderboard:
+    get:
+      tags: [leaderboard]
+      operationId: leaderboard
+      summary: The board for a period
+      description: >-
+        One row per profile that joined: workouts, active days, minutes, volume in kg, work sets,
+        PRs, the week streak and progress (the median gain of best estimated 1RM per exercise
+        against before the period, in percent; null without anything to compare). A caller that
+        has not joined gets `{ joined: false, people }` and no rows.
+      parameters:
+        - name: period
+          in: query
+          schema: { type: string, enum: [week, month, year, all], default: month }
+          description: The last 7, 30 or 365 days including today, or everything.
+        - name: today
+          in: query
+          schema: { type: string, format: date }
+          description: The caller's today; taken only within a day of the server's.
+      responses:
+        '200':
+          description: Done.
+          content:
+            application/json:
+              schema: { type: object }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404':
+          description: Not found, or `leaderboard-off`.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '429':
+          description: Over the account budget (`rate-limited`).
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+
+  /api/leaderboard/join:
+    post:
+      tags: [leaderboard]
+      operationId: leaderboardJoin
+      summary: Join or leave the board
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [join]
+              properties:
+                join: { type: boolean }
+      responses:
+        '200':
+          description: Done.
+          content:
+            application/json:
+              schema: { type: object }
+        '400':
+          description: '`join` is not a boolean.'
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404':
+          description: Not found, or `leaderboard-off`.
           content:
             application/json:
               schema: { $ref: '#/components/schemas/Error' }

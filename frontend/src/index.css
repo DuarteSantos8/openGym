@@ -4893,3 +4893,18 @@ button.wl-summary{width:100%;padding:0 0 10px;text-align:start;border-radius:var
 .lp-list .lp-card{padding:4px 6px;gap:3px}
 .lp-list .lp-card i{height:5px}
 @media (prefers-reduced-motion:reduce){.lp-opt:active{transform:none}}
+
+/* The friends' leaderboard (views/Leaderboard.jsx) */
+.lb .seg{margin-bottom:12px}
+.lb-metrics{margin-bottom:12px}
+.lb-join{display:flex;flex-direction:column;gap:12px;align-items:flex-start}
+.lb-join p{margin:0}
+.lb-rows{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;background:var(--surface);border-radius:var(--r-card);overflow:hidden}
+.lb-row{display:flex;align-items:center;gap:12px;padding:10px 14px;position:relative}
+.lb-row+.lb-row::before{content:'';position:absolute;top:0;inset-inline:62px 0;border-top:var(--hair) solid var(--sep)}
+.lb-row.me{background:var(--acc-soft)}
+.lb-rank{flex:none;width:22px;text-align:center;font-weight:650;font-variant-numeric:tabular-nums;color:var(--label-2)}
+.lb-rank.top{color:var(--acc)}
+.lb-name{flex:1;min-width:0;font-weight:600;overflow-wrap:anywhere}
+.lb-val{flex:none;font-variant-numeric:tabular-nums;color:var(--label-2)}
+.lb-leave{margin-top:24px;text-align:center}

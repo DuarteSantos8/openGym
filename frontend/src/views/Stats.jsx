@@ -57,6 +57,7 @@ import { exView, exUnitOf, shownWeight } from '../lib/ex-unit.js'
 import { isOn } from '../lib/modules.js'
 import { activityStimuli } from '../lib/activities.js'
 import { isoRun } from '../lib/bidi.js'
+import { leaderboardOn } from '../lib/leaderboard.ts'
 
 // Set 1 to 5 on the per-set chart — system colours, so each line keeps its hue in dark mode.
 const SET_COLORS = ['var(--blue)', 'var(--green)', 'var(--orange)', 'var(--purple)', 'var(--pink)']
@@ -923,6 +924,8 @@ export default function Stats() {
     keep('balance') && workouts.length > 0 && <Row key="b" title={t('Structural balance')} subtitle={t('See which lift is holding back the rest.')} accessory="chevron" className="stats-link" onClick={() => nav('/structural-balance')} />,
     // Every note in one feed (views/Journal.jsx): workouts, sets, exercises, check-ins, days off.
     keep('journal') && <Row key="j" title={t('Journal')} subtitle={t('Every note you wrote, in one place.')} accessory="chevron" className="stats-link" onClick={() => nav('/journal')} />,
+    // The friends' leaderboard (views/Leaderboard.jsx), where the server has it on.
+    leaderboardOn(photoConfig) && <Row key="lb" title={t('Leaderboard')} subtitle={t('Friends on this server, side by side.')} accessory="chevron" className="stats-link" onClick={() => nav('/leaderboard')} />,
     keep('tools') && <Row key="t" title={t('Tools')} subtitle={t('1RM table, RPE load, DOTS, BMI, body fat, pace.')} accessory="chevron" className="stats-link" onClick={() => nav('/tools')} />,
     keep('month') && storyMonth && <Row key="month" title={t('Your month')} value={storyMonth === todayISO().slice(0, 7) ? t('So far') : monthLabel(storyMonth)} accessory="chevron"
       className="stats-link month-story" onClick={() => openMonthStory(storyMonth)} />,

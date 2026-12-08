@@ -4471,6 +4471,9 @@ export const PT_BR_OVERRIDES = {
   "{0} line still needs a look.": "{0} linha ainda precisa de uma olhada.",
   "{0} lines still need a look.": "{0} linhas ainda precisam de uma olhada.",
   "Save workout": "Salvar treino",
+  // --- the friends' leaderboard ---
+  "See who trains the most and who gets stronger fastest. Only people who join are on the board, and only they can see it.": "Veja quem treina mais e quem fica mais forte mais rápido. Só aparece quem entrar, e só essas pessoas podem ver.",
+  "Progress is how much stronger: the median gain in estimated 1RM per exercise, against before this period.": "O progresso é quanto mais forte: o ganho mediano do 1RM estimado por exercício, em relação a antes deste período.",
 }
 
 export default { ...pt, ...PT_BR_OVERRIDES }

@@ -6074,4 +6074,10 @@ export default {
   "Yours. Pick it in the app on your phone: Settings, Look & Home, App icon.": "เป็นของคุณแล้ว เลือกได้ในแอปบนมือถือ: ตั้งค่า, หน้าตาและหน้าหลัก, ไอคอนแอป",
   "Yours. Settings, Look & Home, App icon.": "เป็นของคุณแล้ว ตั้งค่า, หน้าตาและหน้าหลัก, ไอคอนแอป",
   "openGym has a little sister. Food, supplements and body weight, on your own server like openGym, no ads, nobody reading along. It is in private beta, and you are early.": "openGym มีน้องสาวแล้ว อาหาร อาหารเสริม และน้ำหนักตัว บนเซิร์ฟเวอร์ของคุณเองเหมือน openGym ไม่มีโฆษณา ไม่มีใครแอบดู ตอนนี้อยู่ในเบต้าแบบปิด และคุณมาก่อนใคร",
+  // --- the friends' leaderboard ---
+  "Leaderboard": "ตารางอันดับ",
+  "Friends on this server, side by side.": "เพื่อนบนเซิร์ฟเวอร์นี้ เทียบกันแบบเคียงข้าง",
+  "See who trains the most and who gets stronger fastest. Only people who join are on the board, and only they can see it.": "ดูว่าใครฝึกมากที่สุดและใครแข็งแรงขึ้นเร็วที่สุด เฉพาะคนที่เข้าร่วมเท่านั้นที่อยู่ในตาราง และมีแค่พวกเขาที่ดูได้",
+  "People on the board: {0}": "จำนวนคนในตาราง: {0}",
+  "Progress is how much stronger: the median gain in estimated 1RM per exercise, against before this period.": "ความก้าวหน้าคือแข็งแรงขึ้นเท่าไร: ค่ามัธยฐานของการเพิ่มขึ้นของ 1RM โดยประมาณต่อท่า เทียบกับก่อนช่วงเวลานี้",
 }

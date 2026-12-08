@@ -6063,4 +6063,10 @@ export default {
   "Yours. Pick it in the app on your phone: Settings, Look & Home, App icon.": "당신의 것이에요. 휴대폰 앱에서 고르세요: 설정, 화면과 홈, 앱 아이콘.",
   "Yours. Settings, Look & Home, App icon.": "당신의 것이에요. 설정, 화면과 홈, 앱 아이콘.",
   "openGym has a little sister. Food, supplements and body weight, on your own server like openGym, no ads, nobody reading along. It is in private beta, and you are early.": "openGym에 여동생이 생겼어요. 식단, 보충제, 체중을 openGym처럼 내 서버에서, 광고도 엿보는 사람도 없이. 지금은 비공개 베타이고, 당신은 남들보다 빨라요.",
+  // --- the friends' leaderboard ---
+  "Leaderboard": "리더보드",
+  "Friends on this server, side by side.": "이 서버의 친구들과 나란히.",
+  "See who trains the most and who gets stronger fastest. Only people who join are on the board, and only they can see it.": "누가 가장 많이 운동하고 누가 가장 빨리 강해지는지 확인하세요. 참여한 사람만 보드에 오르고, 참여한 사람만 볼 수 있습니다.",
+  "People on the board: {0}": "보드 참여 인원: {0}",
+  "Progress is how much stronger: the median gain in estimated 1RM per exercise, against before this period.": "진행도는 얼마나 강해졌는지입니다: 운동별 추정 1RM 증가율의 중앙값을 이 기간 이전과 비교한 값입니다.",
 }

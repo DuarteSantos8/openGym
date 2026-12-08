@@ -6142,4 +6142,10 @@ export default {
   "Yours. Pick it in the app on your phone: Settings, Look & Home, App icon.": "এটা আপনার। ফোনের অ্যাপে বেছে নিন: সেটিংস, চেহারা ও হোম, অ্যাপ আইকন।",
   "Yours. Settings, Look & Home, App icon.": "এটা আপনার। সেটিংস, চেহারা ও হোম, অ্যাপ আইকন।",
   "openGym has a little sister. Food, supplements and body weight, on your own server like openGym, no ads, nobody reading along. It is in private beta, and you are early.": "openGym-এর একটি ছোট বোন আছে। খাবার, সাপ্লিমেন্ট আর শরীরের ওজন, openGym-এর মতোই আপনার নিজের সার্ভারে, বিজ্ঞাপন ছাড়া, কেউ উঁকি দেয় না। এটি প্রাইভেট বেটায় আছে, আর আপনি আগেভাগে এসেছেন।",
+  // --- the friends' leaderboard ---
+  "Leaderboard": "লিডারবোর্ড",
+  "Friends on this server, side by side.": "এই সার্ভারের বন্ধুরা, পাশাপাশি।",
+  "See who trains the most and who gets stronger fastest. Only people who join are on the board, and only they can see it.": "দেখুন কে সবচেয়ে বেশি ট্রেনিং করে আর কে সবচেয়ে দ্রুত শক্তিশালী হয়। যারা যোগ দেয় শুধু তারাই বোর্ডে থাকে, আর শুধু তারাই এটি দেখতে পায়।",
+  "People on the board: {0}": "বোর্ডে মানুষ: {0}",
+  "Progress is how much stronger: the median gain in estimated 1RM per exercise, against before this period.": "অগ্রগতি মানে কতটা বেশি শক্তিশালী: প্রতিটি এক্সারসাইজে আনুমানিক 1RM-এর মিডিয়ান বৃদ্ধি, এই সময়ের আগের তুলনায়।",
 }

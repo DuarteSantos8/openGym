@@ -6029,4 +6029,10 @@ export default {
   "Yours. Pick it in the app on your phone: Settings, Look & Home, App icon.": "مال توست. در برنامهٔ گوشی‌ات انتخابش کن: تنظیمات، ظاهر و خانه، نماد برنامه.",
   "Yours. Settings, Look & Home, App icon.": "مال توست. تنظیمات، ظاهر و خانه، نماد برنامه.",
   "openGym has a little sister. Food, supplements and body weight, on your own server like openGym, no ads, nobody reading along. It is in private beta, and you are early.": "openGym یک خواهر کوچک دارد. غذا، مکمل‌ها و وزن بدن، روی سرور خودت مثل openGym، بدون تبلیغ و بدون اینکه کسی سرک بکشد. در بتای خصوصی است و تو زود آمده‌ای.",
+  // --- the friends' leaderboard ---
+  "Leaderboard": "جدول رده‌بندی",
+  "Friends on this server, side by side.": "دوستان روی این سرور، کنار هم.",
+  "See who trains the most and who gets stronger fastest. Only people who join are on the board, and only they can see it.": "ببین چه کسی بیشتر از همه تمرین می‌کند و چه کسی سریع‌تر قوی‌تر می‌شود. فقط کسانی که بپیوندند در جدول هستند و فقط همان‌ها آن را می‌بینند.",
+  "People on the board: {0}": "افراد در جدول: {0}",
+  "Progress is how much stronger: the median gain in estimated 1RM per exercise, against before this period.": "پیشرفت یعنی چقدر قوی‌تر شده‌ای: میانه‌ی افزایش 1RM تخمینی در هر حرکت نسبت به پیش از این بازه.",
 }

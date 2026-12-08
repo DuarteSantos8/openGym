@@ -6073,4 +6073,10 @@ export default {
   "Yours. Pick it in the app on your phone: Settings, Look & Home, App icon.": "È tua. Sceglila nell’app sul telefono: Impostazioni, Aspetto e Home, Icona dell’app.",
   "Yours. Settings, Look & Home, App icon.": "È tua. Impostazioni, Aspetto e Home, Icona dell’app.",
   "openGym has a little sister. Food, supplements and body weight, on your own server like openGym, no ads, nobody reading along. It is in private beta, and you are early.": "openGym ha una sorellina. Cibo, integratori e peso corporeo, sul tuo server come openGym, senza pubblicità e senza nessuno che legga. È in beta privata, e tu sei tra i primi.",
+  // --- the friends' leaderboard ---
+  "Leaderboard": "Classifica",
+  "Friends on this server, side by side.": "Gli amici su questo server, fianco a fianco.",
+  "See who trains the most and who gets stronger fastest. Only people who join are on the board, and only they can see it.": "Guarda chi si allena di più e chi diventa più forte più in fretta. In classifica c’è solo chi si unisce, e solo loro possono vederla.",
+  "People on the board: {0}": "Persone in classifica: {0}",
+  "Progress is how much stronger: the median gain in estimated 1RM per exercise, against before this period.": "Il progresso è quanto sei più forte: l’aumento mediano dell’1RM stimato per esercizio, rispetto a prima di questo periodo.",
 }

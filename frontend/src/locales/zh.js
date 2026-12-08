@@ -6063,4 +6063,10 @@ export default {
   "Yours. Pick it in the app on your phone: Settings, Look & Home, App icon.": "归你了。在手机上的 App 里选择：设置、外观与首页、应用图标。",
   "Yours. Settings, Look & Home, App icon.": "归你了。设置、外观与首页、应用图标。",
   "openGym has a little sister. Food, supplements and body weight, on your own server like openGym, no ads, nobody reading along. It is in private beta, and you are early.": "openGym 有了一个妹妹。饮食、补剂和体重，像 openGym 一样放在你自己的服务器上，没有广告，也没人偷看。目前是私密测试版，你来得很早。",
+  // --- the friends' leaderboard ---
+  "Leaderboard": "排行榜",
+  "Friends on this server, side by side.": "这台服务器上的朋友，并排比较。",
+  "See who trains the most and who gets stronger fastest. Only people who join are on the board, and only they can see it.": "看看谁练得最多，谁变强最快。只有加入的人才会上榜，也只有他们能看到。",
+  "People on the board: {0}": "榜上人数：{0}",
+  "Progress is how much stronger: the median gain in estimated 1RM per exercise, against before this period.": "进步表示变强了多少：每个动作估算 1RM 增幅的中位数，与此时段之前相比。",
 }

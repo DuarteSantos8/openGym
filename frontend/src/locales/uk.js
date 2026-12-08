@@ -6060,4 +6060,10 @@ export default {
   "Yours. Pick it in the app on your phone: Settings, Look & Home, App icon.": "Він твій. Вибери його в застосунку на телефоні: Налаштування, Вигляд і Головна, Значок застосунку.",
   "Yours. Settings, Look & Home, App icon.": "Він твій. Налаштування, Вигляд і Головна, Значок застосунку.",
   "openGym has a little sister. Food, supplements and body weight, on your own server like openGym, no ads, nobody reading along. It is in private beta, and you are early.": "У openGym з’явилася молодша сестра. Їжа, добавки й вага тіла, на твоєму власному сервері, як openGym, без реклами й без сторонніх очей. Вона в закритій беті, і ти тут серед перших.",
+  // --- the friends' leaderboard ---
+  "Leaderboard": "Рейтинг",
+  "Friends on this server, side by side.": "Друзі на цьому сервері, пліч-о-пліч.",
+  "See who trains the most and who gets stronger fastest. Only people who join are on the board, and only they can see it.": "Дивись, хто тренується найбільше і хто найшвидше стає сильнішим. У рейтингу лише ті, хто приєднався, і бачать його лише вони.",
+  "People on the board: {0}": "Учасників у рейтингу: {0}",
+  "Progress is how much stronger: the median gain in estimated 1RM per exercise, against before this period.": "Прогрес показує, наскільки ти став сильнішим: медіанний приріст розрахункового 1ПМ за кожною вправою порівняно з періодом до цього.",
 }

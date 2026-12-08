@@ -6059,4 +6059,10 @@ export default {
   "Yours. Pick it in the app on your phone: Settings, Look & Home, App icon.": "Ji tavo. Pasirink ją programėlėje telefone: Nustatymai, Išvaizda ir namai, Programėlės piktograma.",
   "Yours. Settings, Look & Home, App icon.": "Ji tavo. Nustatymai, Išvaizda ir namai, Programėlės piktograma.",
   "openGym has a little sister. Food, supplements and body weight, on your own server like openGym, no ads, nobody reading along. It is in private beta, and you are early.": "openGym turi mažąją sesę. Maistas, papildai ir kūno svoris, tavo paties serveryje kaip openGym, be reklamų ir be smalsių akių. Ji privačioje beta versijoje, o tu čia anksti.",
+  // --- the friends' leaderboard ---
+  "Leaderboard": "Lyderių lentelė",
+  "Friends on this server, side by side.": "Draugai šiame serveryje, greta vienas kito.",
+  "See who trains the most and who gets stronger fastest. Only people who join are on the board, and only they can see it.": "Pažiūrėk, kas treniruojasi daugiausia ir kas greičiausiai stiprėja. Lentelėje yra tik prisijungusieji, ir tik jie gali ją matyti.",
+  "People on the board: {0}": "Žmonių lentelėje: {0}",
+  "Progress is how much stronger: the median gain in estimated 1RM per exercise, against before this period.": "Pažanga rodo, kiek tapai stipresnis: vidutinis (medianos) apskaičiuoto 1RM prieaugis kiekvienam pratimui, palyginti su laikotarpiu prieš tai.",
 }

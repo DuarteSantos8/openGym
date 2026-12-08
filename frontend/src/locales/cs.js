@@ -6029,4 +6029,10 @@ export default {
   "Yours. Pick it in the app on your phone: Settings, Look & Home, App icon.": "Je tvoje. Vyber si ji v aplikaci v telefonu: Nastavení, Vzhled a obrazovka Domů, Ikona aplikace.",
   "Yours. Settings, Look & Home, App icon.": "Je tvoje. Nastavení, Vzhled a obrazovka Domů, Ikona aplikace.",
   "openGym has a little sister. Food, supplements and body weight, on your own server like openGym, no ads, nobody reading along. It is in private beta, and you are early.": "openGym má mladší sestru. Jídlo, doplňky a tělesná váha, na tvém vlastním serveru jako openGym, bez reklam a bez šmírování. Je v soukromé betě a ty jsi tu brzy.",
+  // --- the friends' leaderboard ---
+  "Leaderboard": "Žebříček",
+  "Friends on this server, side by side.": "Přátelé na tomto serveru, vedle sebe.",
+  "See who trains the most and who gets stronger fastest. Only people who join are on the board, and only they can see it.": "Podívej se, kdo trénuje nejvíc a kdo nejrychleji sílí. V žebříčku jsou jen ti, kdo se přidají, a jen oni ho vidí.",
+  "People on the board: {0}": "Lidé v žebříčku: {0}",
+  "Progress is how much stronger: the median gain in estimated 1RM per exercise, against before this period.": "Pokrok je, o kolik jsi silnější: medián nárůstu odhadovaného 1RM na cvik oproti době před tímto obdobím.",
 }

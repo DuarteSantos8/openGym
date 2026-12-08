@@ -6028,4 +6028,10 @@ export default {
   "Yours. Pick it in the app on your phone: Settings, Look & Home, App icon.": "Milikmu. Pilih di aplikasi di ponselmu: Pengaturan, Tampilan & Beranda, Ikon aplikasi.",
   "Yours. Settings, Look & Home, App icon.": "Milikmu. Pengaturan, Tampilan & Beranda, Ikon aplikasi.",
   "openGym has a little sister. Food, supplements and body weight, on your own server like openGym, no ads, nobody reading along. It is in private beta, and you are early.": "openGym punya adik perempuan. Makanan, suplemen, dan berat badan, di servermu sendiri seperti openGym, tanpa iklan dan tanpa ada yang mengintip. Masih beta privat, dan kamu datang lebih awal.",
+  // --- the friends' leaderboard ---
+  "Leaderboard": "Papan peringkat",
+  "Friends on this server, side by side.": "Teman di server ini, berdampingan.",
+  "See who trains the most and who gets stronger fastest. Only people who join are on the board, and only they can see it.": "Lihat siapa yang paling banyak latihan dan siapa yang paling cepat makin kuat. Hanya yang ikut yang ada di papan, dan hanya mereka yang bisa melihatnya.",
+  "People on the board: {0}": "Orang di papan: {0}",
+  "Progress is how much stronger: the median gain in estimated 1RM per exercise, against before this period.": "Kemajuan adalah seberapa jauh lebih kuat: kenaikan median 1RM perkiraan per latihan, dibanding sebelum periode ini.",
 };

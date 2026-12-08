@@ -6118,4 +6118,10 @@ export default {
   "Yours. Pick it in the app on your phone: Settings, Look & Home, App icon.": "إنها لك. اخترها في التطبيق على هاتفك: الإعدادات، المظهر والرئيسية، أيقونة التطبيق.",
   "Yours. Settings, Look & Home, App icon.": "إنها لك. الإعدادات، المظهر والرئيسية، أيقونة التطبيق.",
   "openGym has a little sister. Food, supplements and body weight, on your own server like openGym, no ads, nobody reading along. It is in private beta, and you are early.": "لـ openGym أخت صغيرة. الطعام والمكملات ووزن الجسم، على خادمك الخاص مثل openGym، بلا إعلانات ولا أحد يتطفّل. إنها في نسخة تجريبية خاصة، وأنت من الأوائل.",
+  // --- the friends' leaderboard ---
+  "Leaderboard": "لوحة الصدارة",
+  "Friends on this server, side by side.": "الأصدقاء على هذا الخادم، جنبًا إلى جنب.",
+  "See who trains the most and who gets stronger fastest. Only people who join are on the board, and only they can see it.": "اعرف من يتمرن أكثر ومن يزداد قوة أسرع. لا يظهر في اللوحة إلا من ينضم، ولا يراها إلا هم.",
+  "People on the board: {0}": "الأشخاص في اللوحة: {0}",
+  "Progress is how much stronger: the median gain in estimated 1RM per exercise, against before this period.": "التقدم هو مقدار ازدياد القوة: الزيادة الوسيطة في 1RM التقديري لكل تمرين مقارنة بما قبل هذه الفترة.",
 }

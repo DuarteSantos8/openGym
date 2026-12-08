@@ -6003,4 +6003,10 @@ export default {
   "Yours. Pick it in the app on your phone: Settings, Look & Home, App icon.": "Det er dit. Vælg det i appen på din telefon: Indstillinger, Udseende og Hjem, App-ikon.",
   "Yours. Settings, Look & Home, App icon.": "Det er dit. Indstillinger, Udseende og Hjem, App-ikon.",
   "openGym has a little sister. Food, supplements and body weight, on your own server like openGym, no ads, nobody reading along. It is in private beta, and you are early.": "openGym har fået en lillesøster. Mad, kosttilskud og kropsvægt, på din egen server ligesom openGym, uden reklamer og uden nogen der kigger med. Den er i privat beta, og du er tidligt ude.",
+  // --- the friends' leaderboard ---
+  "Leaderboard": "Rangliste",
+  "Friends on this server, side by side.": "Venner på denne server, side om side.",
+  "See who trains the most and who gets stronger fastest. Only people who join are on the board, and only they can see it.": "Se hvem der træner mest, og hvem der bliver stærkere hurtigst. Kun dem, der deltager, er på ranglisten, og kun de kan se den.",
+  "People on the board: {0}": "Personer på ranglisten: {0}",
+  "Progress is how much stronger: the median gain in estimated 1RM per exercise, against before this period.": "Fremgang er, hvor meget stærkere: den mediane stigning i estimeret 1RM pr. øvelse i forhold til før denne periode.",
 }

@@ -49,6 +49,7 @@ import { excusedOn, nudgeFor, nudgeWindowOpen, toneOf } from './nudge.js';
 import { wrappedPushYear, wrappedSummary, wrappedPushOwed, wrappedPush } from './wrapped.js';
 import { createOrgStore } from './trainers/org-store.js';
 import { trainerRoutes } from './trainers/routes.js';
+import { leaderboardRoutes } from './leaderboard/routes.js';
 import { dashboardRoutes } from './trainers/dashboard-routes.js';
 import { createNotify } from './trainers/notify.js';
 import { OrgError } from './trainers/org-store.js';
@@ -110,6 +111,9 @@ const TRAINERS_LEAD_ACCESS = process.env.TRAINERS_LEAD_ACCESS || 'row';
 // Whether the admin dashboard shows a member's workouts and weigh-ins (1.4.5: off by default).
 // Off, admins see counts only; on, every look is in the activity log and the member's sharing log.
 const ADMIN_DATA_VIEW = /^(1|true|yes|on)$/i.test(process.env.ADMIN_DATA_VIEW || '');
+// Friends on the same server, side by side (docs/LEADERBOARD.md). Off by default; with it on,
+// only profiles that joined are ranked, and only they can see the board.
+const LEADERBOARD = /^(1|true|yes|on)$/i.test(process.env.LEADERBOARD || '');
 // The community library (docs/dev/SHARED-LIBRARY-API.md): LIBRARY=on, off by default. SHARING=off
 // still closes it. Read once; library/config.js has every SHARE_* switch.
 const LIBRARY = libraryConfig(process.env);
@@ -2625,7 +2629,9 @@ const routes = {
       // Trainers and studios (docs/TRAINERS.md): only to a session and only when on, so the app
       // shows no trace of the feature anywhere else.
       // `roles` decides whether the app shows the trainer dashboard; every route checks again anyway.
-      ...(TRAINERS && readSession(req) ? { trainers: { on: true, leadAccess: org.leadMode, roles: trainerRolesOf(readSession(req).id) } } : {})
+      ...(TRAINERS && readSession(req) ? { trainers: { on: true, leadAccess: org.leadMode, roles: trainerRolesOf(readSession(req).id) } } : {}),
+      // The friends' leaderboard: only to a session and only when on; `joined` says which screen to show.
+      ...(LEADERBOARD && readSession(req) ? { leaderboard: { on: true, joined: readSession(req).leaderboard === true } } : {})
     });
   },
 
@@ -3655,6 +3661,13 @@ const routes = {
     org, perms, log: shareLog, budgets, notify: trainerNotify, nutrition: NUTRITION, helpers: trainerApi.helpers,
     state: { read: uid => readStateCached(uid), write: writeStateAs },
     media: MEDIA_ON ? { file: (uid, hash) => MEDIA.file(uid, hash), send: sendMediaFile } : null
+  }),
+
+  /* ---------- the friends' leaderboard ---------- */
+  // leaderboard/routes.js; with LEADERBOARD off the routes answer 404 'leaderboard-off'.
+  ...leaderboardRoutes({
+    json, readBody, readSession, audit, saveDb, budgets, on: () => LEADERBOARD,
+    users: () => db.users, readState: uid => readStateCached(uid)
   }),
 
   /* ---------- the community library ---------- */

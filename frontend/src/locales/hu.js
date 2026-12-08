@@ -6066,4 +6066,10 @@ export default {
   "Yours. Pick it in the app on your phone: Settings, Look & Home, App icon.": "A tiéd. Válaszd ki a telefonos alkalmazásban: Beállítások, Megjelenés és Kezdőlap, Alkalmazásikon.",
   "Yours. Settings, Look & Home, App icon.": "A tiéd. Beállítások, Megjelenés és Kezdőlap, Alkalmazásikon.",
   "openGym has a little sister. Food, supplements and body weight, on your own server like openGym, no ads, nobody reading along. It is in private beta, and you are early.": "Az openGymnek van egy húga. Étel, étrend-kiegészítők és testsúly, a saját szervereden, mint az openGym, reklám és kíváncsi szemek nélkül. Zárt bétában van, és te korán érkeztél.",
+  // --- the friends' leaderboard ---
+  "Leaderboard": "Ranglista",
+  "Friends on this server, side by side.": "Barátok ezen a szerveren, egymás mellett.",
+  "See who trains the most and who gets stronger fastest. Only people who join are on the board, and only they can see it.": "Nézd meg, ki edz a legtöbbet és ki erősödik a leggyorsabban. Csak az szerepel a listán, aki csatlakozik, és csak ők láthatják.",
+  "People on the board: {0}": "Résztvevők a listán: {0}",
+  "Progress is how much stronger: the median gain in estimated 1RM per exercise, against before this period.": "A fejlődés azt mutatja, mennyivel lettél erősebb: a becsült 1RM gyakorlatonkénti medián növekedése az időszak előttihez képest.",
 }

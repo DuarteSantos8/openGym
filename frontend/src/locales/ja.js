@@ -5995,4 +5995,10 @@ export default {
   "Yours. Pick it in the app on your phone: Settings, Look & Home, App icon.": "あなたのものです。スマホのアプリで選んでください：設定、表示とホーム、アプリアイコン。",
   "Yours. Settings, Look & Home, App icon.": "あなたのものです。設定、表示とホーム、アプリアイコン。",
   "openGym has a little sister. Food, supplements and body weight, on your own server like openGym, no ads, nobody reading along. It is in private beta, and you are early.": "openGymに妹ができました。食事、サプリ、体重を、openGymと同じく自分のサーバーで。広告なし、誰にも見られません。いまはプライベートベータで、あなたは一足早い参加者です。",
+  // --- the friends' leaderboard ---
+  "Leaderboard": "ランキング",
+  "Friends on this server, side by side.": "このサーバーの仲間と横並びで。",
+  "See who trains the most and who gets stronger fastest. Only people who join are on the board, and only they can see it.": "誰が一番トレーニングしているか、誰が一番早く強くなっているかを見られます。参加した人だけがランキングに載り、参加した人だけが見られます。",
+  "People on the board: {0}": "参加人数: {0}",
+  "Progress is how much stronger: the median gain in estimated 1RM per exercise, against before this period.": "進歩は強くなった度合いです: 種目ごとの推定1RMの伸びの中央値を、この期間より前と比べたものです。",
 }
