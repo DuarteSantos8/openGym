@@ -6082,4 +6082,7 @@ export default {
   "Sections": "Разделы",
   // --- Weigh-ins: where each one came from (#1647) ---
   "Manual": "Вручную",
+  // --- Routine editor: a note for the whole routine (#1742) ---
+  "Routine note": "Заметка к программе",
+  "How to run this routine. Shown at the top of the workout.": "Как выполнять эту программу. Видно вверху тренировки.",
 }

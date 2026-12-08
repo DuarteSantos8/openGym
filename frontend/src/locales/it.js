@@ -6088,4 +6088,7 @@ export default {
   "Sections": "Sezioni",
   // --- Weigh-ins: where each one came from (#1647) ---
   "Manual": "Manuale",
+  // --- Routine editor: a note for the whole routine (#1742) ---
+  "Routine note": "Nota della routine",
+  "How to run this routine. Shown at the top of the workout.": "Come si svolge questa routine. Compare in cima all’allenamento.",
 }

@@ -6043,4 +6043,7 @@ export default {
   "Sections": "Bagian",
   // --- Weigh-ins: where each one came from (#1647) ---
   "Manual": "Manual",
+  // --- Routine editor: a note for the whole routine (#1742) ---
+  "Routine note": "Catatan rutinitas",
+  "How to run this routine. Shown at the top of the workout.": "Cara menjalankan rutinitas ini. Tampil di bagian atas latihan.",
 };

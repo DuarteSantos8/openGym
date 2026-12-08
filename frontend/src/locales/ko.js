@@ -6078,4 +6078,7 @@ export default {
   "Sections": "섹션",
   // --- Weigh-ins: where each one came from (#1647) ---
   "Manual": "직접 입력",
+  // --- Routine editor: a note for the whole routine (#1742) ---
+  "Routine note": "루틴 메모",
+  "How to run this routine. Shown at the top of the workout.": "이 루틴을 어떻게 할지 적어 두세요. 운동 맨 위에 보여요.",
 }

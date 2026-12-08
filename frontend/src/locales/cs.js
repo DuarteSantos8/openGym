@@ -6044,4 +6044,7 @@ export default {
   "Sections": "Sekce",
   // --- Weigh-ins: where each one came from (#1647) ---
   "Manual": "Ručně",
+  // --- Routine editor: a note for the whole routine (#1742) ---
+  "Routine note": "Poznámka k sestavě",
+  "How to run this routine. Shown at the top of the workout.": "Jak tuhle sestavu cvičit. Ukáže se nahoře v tréninku.",
 }

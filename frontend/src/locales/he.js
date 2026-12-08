@@ -5985,4 +5985,7 @@ export default {
   "Sections": "מקטעים",
   // --- Weigh-ins: where each one came from (#1647) ---
   "Manual": "ידני",
+  // --- Routine editor: a note for the whole routine (#1742) ---
+  "Routine note": "הערה לשגרה",
+  "How to run this routine. Shown at the top of the workout.": "איך מבצעים את השגרה הזו. מוצג בראש האימון.",
 }

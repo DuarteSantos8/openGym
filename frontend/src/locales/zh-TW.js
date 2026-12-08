@@ -6071,4 +6071,7 @@ export default {
   "Sections": "區塊",
   // --- Weigh-ins: where each one came from (#1647) ---
   "Manual": "手動",
+  // --- Routine editor: a note for the whole routine (#1742) ---
+  "Routine note": "課表備註",
+  "How to run this routine. Shown at the top of the workout.": "這份課表怎麼練。顯示在訓練頁面頂部。",
 }

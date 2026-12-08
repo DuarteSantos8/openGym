@@ -6044,4 +6044,7 @@ export default {
   "Sections": "Các phần",
   // --- Weigh-ins: where each one came from (#1647) ---
   "Manual": "Thủ công",
+  // --- Routine editor: a note for the whole routine (#1742) ---
+  "Routine note": "Ghi chú lịch tập",
+  "How to run this routine. Shown at the top of the workout.": "Cách tập lịch này. Hiện ở đầu buổi tập.",
 };

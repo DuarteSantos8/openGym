@@ -5985,4 +5985,7 @@ export default {
   "Sections": "Osiot",
   // --- Weigh-ins: where each one came from (#1647) ---
   "Manual": "Käsin",
+  // --- Routine editor: a note for the whole routine (#1742) ---
+  "Routine note": "Ohjelman muistiinpano",
+  "How to run this routine. Shown at the top of the workout.": "Miten tämä ohjelma tehdään. Näkyy treenin yläosassa.",
 }

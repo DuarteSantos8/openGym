@@ -6010,4 +6010,7 @@ export default {
   "Sections": "セクション",
   // --- Weigh-ins: where each one came from (#1647) ---
   "Manual": "手入力",
+  // --- Routine editor: a note for the whole routine (#1742) ---
+  "Routine note": "ルーティンのメモ",
+  "How to run this routine. Shown at the top of the workout.": "このルーティンの進め方。ワークアウトの一番上に表示されます。",
 }

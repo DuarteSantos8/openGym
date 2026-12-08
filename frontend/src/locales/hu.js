@@ -6081,4 +6081,7 @@ export default {
   "Sections": "Szakaszok",
   // --- Weigh-ins: where each one came from (#1647) ---
   "Manual": "Kézi",
+  // --- Routine editor: a note for the whole routine (#1742) ---
+  "Routine note": "Rutin megjegyzése",
+  "How to run this routine. Shown at the top of the workout.": "Hogyan menjen ez a rutin. Az edzés tetején látszik.",
 }

@@ -6078,4 +6078,7 @@ export default {
   "Sections": "板块",
   // --- Weigh-ins: where each one came from (#1647) ---
   "Manual": "手动",
+  // --- Routine editor: a note for the whole routine (#1742) ---
+  "Routine note": "训练日备注",
+  "How to run this routine. Shown at the top of the workout.": "这个训练日怎么练。显示在训练页面顶部。",
 }

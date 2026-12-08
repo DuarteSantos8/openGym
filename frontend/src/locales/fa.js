@@ -6044,4 +6044,7 @@ export default {
   "Sections": "بخش‌ها",
   // --- Weigh-ins: where each one came from (#1647) ---
   "Manual": "دستی",
+  // --- Routine editor: a note for the whole routine (#1742) ---
+  "Routine note": "یادداشت روتین",
+  "How to run this routine. Shown at the top of the workout.": "این روتین چطور اجرا شود. بالای تمرین نشان داده می‌شود.",
 }

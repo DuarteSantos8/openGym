@@ -6018,4 +6018,7 @@ export default {
   "Sections": "Sektioner",
   // --- Weigh-ins: where each one came from (#1647) ---
   "Manual": "Manuelt",
+  // --- Routine editor: a note for the whole routine (#1742) ---
+  "Routine note": "Rutinens note",
+  "How to run this routine. Shown at the top of the workout.": "Sådan kører du rutinen. Vises øverst i træningen.",
 }

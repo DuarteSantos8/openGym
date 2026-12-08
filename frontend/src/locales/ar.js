@@ -6133,4 +6133,7 @@ export default {
   "Sections": "الأقسام",
   // --- Weigh-ins: where each one came from (#1647) ---
   "Manual": "يدوي",
+  // --- Routine editor: a note for the whole routine (#1742) ---
+  "Routine note": "ملاحظة الروتين",
+  "How to run this routine. Shown at the top of the workout.": "كيف يُنفَّذ هذا الروتين. تظهر أعلى التمرين.",
 }

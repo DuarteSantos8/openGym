@@ -6089,4 +6089,7 @@ export default {
   "Sections": "ส่วน",
   // --- Weigh-ins: where each one came from (#1647) ---
   "Manual": "กรอกเอง",
+  // --- Routine editor: a note for the whole routine (#1742) ---
+  "Routine note": "โน้ตของรูทีน",
+  "How to run this routine. Shown at the top of the workout.": "วิธีเล่นรูทีนนี้ จะแสดงไว้บนสุดของการออกกำลังกาย",
 }

@@ -6074,4 +6074,7 @@ export default {
   "Sections": "Skiltys",
   // --- Weigh-ins: where each one came from (#1647) ---
   "Manual": "Rankiniu būdu",
+  // --- Routine editor: a note for the whole routine (#1742) ---
+  "Routine note": "Programos pastaba",
+  "How to run this routine. Shown at the top of the workout.": "Kaip atlikti šią programą. Rodoma treniruotės viršuje.",
 }

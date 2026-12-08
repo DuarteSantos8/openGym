@@ -6078,4 +6078,7 @@ export default {
   "Sections": "Bölümler",
   // --- Weigh-ins: where each one came from (#1647) ---
   "Manual": "Elle",
+  // --- Routine editor: a note for the whole routine (#1742) ---
+  "Routine note": "Rutin notu",
+  "How to run this routine. Shown at the top of the workout.": "Bu rutin nasıl yapılır. Antrenmanın en üstünde görünür.",
 }

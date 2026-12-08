@@ -6157,4 +6157,7 @@ export default {
   "Sections": "বিভাগ",
   // --- Weigh-ins: where each one came from (#1647) ---
   "Manual": "হাতে লেখা",
+  // --- Routine editor: a note for the whole routine (#1742) ---
+  "Routine note": "রুটিনের নোট",
+  "How to run this routine. Shown at the top of the workout.": "এই রুটিন কীভাবে করবে। ওয়ার্কআউটের ওপরে দেখা যাবে।",
 }
