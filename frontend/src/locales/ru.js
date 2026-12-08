@@ -6166,4 +6166,6 @@ export default {
   "Sets {0} to failure": "Подходы {0} до отказа",
   "The formulas say {0}.": "По формулам: {0}.",
   "One long picture with every set. The bigger the workout, the longer it gets.": "Одна длинная картинка со всеми подходами. Чем больше тренировка, тем она длиннее.",
+  "Get more voices": "Загрузить ещё голоса",
+  "Opens your phone’s speech settings.": "Открывает настройки речи на телефоне.",
 }

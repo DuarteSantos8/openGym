@@ -155,25 +155,26 @@ describe('Settings → Timer alerts → Voice', () => {
       expect(mocks.sheets).toHaveLength(1)
       expect(await sheetText()).toContain('No other voices')
     })
-    it('Android gets no "on this iPhone" subtitle and no standard-voice note', async () => {
+    it('Android gets no "on this iPhone" subtitle, shows ranked quality and offers Get more voices', async () => {
       phone([anna], null, false)
       await render(<VoiceSettings />)
       await openSheet()
       await render(mocks.sheets[0](() => {}))
-      expect(rowTitled('Automatic').querySelector('.lrow-s')).toBeNull()
+      expect(rowTitled('Automatic').querySelector('.lrow-s').textContent).toBe('Uses your phone’s standard voice.')
+      expect(host.textContent).not.toContain('on this iPhone')
+      expect(rowTitled('Get more voices')).toBeTruthy()
     })
-    it('Android and the web get no download hint', async () => {
-      for (const mobile of [true, false]) {
-        phone([anna], null, false)
-        mocks.mobile = mobile
-        await render(<VoiceSettings />)
-        expect(rowTitled('Voice').querySelector('.lrow-v').textContent).toBe('Automatic')
-        expect(host.textContent).not.toContain(hint)
-        await openSheet()
-        const text = await sheetText()
-        expect(text).not.toContain('Read & Speak')
-        mocks.sheets = []
-      }
+    it('the web gets no standard-voice note, no download hint and no Get more voices', async () => {
+      phone([anna], null, false)
+      mocks.mobile = false
+      await render(<VoiceSettings />)
+      expect(rowTitled('Voice').querySelector('.lrow-v').textContent).toBe('Automatic')
+      expect(host.textContent).not.toContain(hint)
+      await openSheet()
+      const text = await sheetText()
+      expect(text).not.toContain('Read & Speak')
+      expect(text).not.toContain('Get more voices')
+      expect(rowTitled('Automatic').querySelector('.lrow-s')).toBeNull()
     })
     it('a picked voice shows its name and no hint', async () => {
       phone([anna], null)

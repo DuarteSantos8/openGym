@@ -6128,4 +6128,6 @@ export default {
   "Sets {0} to failure": "ست‌های {0} تا ناتوانی",
   "The formulas say {0}.": "فرمول‌ها می‌گویند {0}.",
   "One long picture with every set. The bigger the workout, the longer it gets.": "یک تصویر بلند با همه‌ی ست‌ها. هرچه تمرین بزرگ‌تر، تصویر بلندتر.",
+  "Get more voices": "دریافت صداهای بیشتر",
+  "Opens your phone’s speech settings.": "تنظیمات گفتار گوشی را باز می‌کند.",
 }

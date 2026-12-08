@@ -4563,6 +4563,8 @@ export const PT_BR_OVERRIDES = {
   "Remove {0} from the routine": "Tirar {0} da rotina",
   "Round to ({0})": "Arredondar para ({0})",
   "New copy": "Nova cópia",
+  "Get more voices": "Baixar mais vozes",
+  "Opens your phone’s speech settings.": "Abre as configurações de fala do seu celular.",
 }
 
 export default { ...pt, ...PT_BR_OVERRIDES }

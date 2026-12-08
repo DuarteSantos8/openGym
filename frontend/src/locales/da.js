@@ -6102,4 +6102,6 @@ export default {
   "Sets {0} to failure": "Sæt {0} til failure",
   "The formulas say {0}.": "Formlerne siger {0}.",
   "One long picture with every set. The bigger the workout, the longer it gets.": "Ét langt billede med hvert eneste sæt. Jo større træning, jo længere bliver det.",
+  "Get more voices": "Hent flere stemmer",
+  "Opens your phone’s speech settings.": "Åbner telefonens taleindstillinger.",
 }

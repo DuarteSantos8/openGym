@@ -6173,4 +6173,6 @@ export default {
   "Sets {0} to failure": "เซ็ต {0} จนหมดแรง",
   "The formulas say {0}.": "สูตรคำนวณบอกว่า {0}",
   "One long picture with every set. The bigger the workout, the longer it gets.": "ภาพยาวภาพเดียวที่มีทุกเซต ยิ่งออกกำลังกายเยอะ ภาพก็ยิ่งยาว",
+  "Get more voices": "รับเสียงเพิ่มเติม",
+  "Opens your phone’s speech settings.": "เปิดการตั้งค่าเสียงพูดของโทรศัพท์",
 }

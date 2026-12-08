@@ -6162,4 +6162,6 @@ export default {
   "Sets {0} to failure": "Setler {0} tükenişe kadar",
   "The formulas say {0}.": "Formüller {0} diyor.",
   "One long picture with every set. The bigger the workout, the longer it gets.": "Her seti içeren tek uzun bir görsel. Antrenman büyüdükçe görsel de uzar.",
+  "Get more voices": "Daha fazla ses al",
+  "Opens your phone’s speech settings.": "Telefonunun konuşma ayarlarını açar.",
 }

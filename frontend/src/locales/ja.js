@@ -6094,4 +6094,6 @@ export default {
   "Sets {0} to failure": "セット{0}は限界まで",
   "The formulas say {0}.": "計算式では{0}。",
   "One long picture with every set. The bigger the workout, the longer it gets.": "すべてのセットを載せた縦長の1枚。ワークアウトが長いほど、画像も長くなります。",
+  "Get more voices": "他の音声を取得",
+  "Opens your phone’s speech settings.": "端末の音声読み上げ設定を開きます。",
 }

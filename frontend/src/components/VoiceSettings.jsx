@@ -20,6 +20,8 @@ import { sampleCue } from '../lib/spoken-cues.js'
 import { MOMENTS, MOMENT_COPY, STYLE_COPY, STYLE_IDS, cueStyleOf, linesFor, ownLines, setOwnLines, startOwnFrom, hasOwnLines, sampleLine, LINES_MAX, LINE_MAX } from '../lib/voice-styles.js'
 import { voiceClipsOf, addVoiceClip, removeVoiceClip, CLIPS_PER_MOMENT, CLIP_SEC } from '../lib/voice-clips.js'
 import { MOBILE } from '../lib/mobile.js'
+import { offlineBuild } from '../lib/build-caps.js'
+import { installVoicesNative } from '../lib/rest-alert.js'
 import { mediaStore } from '../lib/media-store.js'
 import { fmtClip } from '../lib/media-refs.js'
 import { unlock, chime } from '../lib/sound.js'
@@ -68,8 +70,11 @@ function VoiceSheet({ close }) {
     sayIt(sampleLine(S_()) || sampleCue(S_().unit), { voice: say })
   }
   const lang = langName(tag || speechLang())
-  const autoNote = !ios ? null : auto
-    ? t('Uses {0} ({1}), the best {2} voice on this iPhone.', voiceLabel(auto), auto.quality === 'premium' ? t('Premium') : t('Enhanced'), lang)
+  const phone = ios || MOBILE
+  const autoNote = !phone ? null : auto
+    ? (ios
+      ? t('Uses {0} ({1}), the best {2} voice on this iPhone.', voiceLabel(auto), auto.quality === 'premium' ? t('Premium') : t('Enhanced'), lang)
+      : [voiceLabel(auto), auto.quality === 'premium' ? t('Premium') : t('Enhanced'), lang].join(' · '))
     : t('Uses your phone’s standard voice.')
   const iosNote = !ios ? null : auto ? t('More voices: Settings → Accessibility → Read & Speak → Voices.') : t('Your iPhone only has the standard voice for {0}. For one that sounds more like a person, download a {0} voice marked Enhanced or Premium: Settings → Accessibility → Read & Speak → Voices. Each is 100 MB or more, so use Wi-Fi. openGym uses it as soon as it is there.', lang)
   const empty = voices.length ? null : t('No other voices for this language here. Your device’s settings can add more.')
@@ -82,6 +87,9 @@ function VoiceSheet({ close }) {
         subtitle={[v.quality === 'premium' ? t('Premium') : v.quality === 'enhanced' ? t('Enhanced') : null, langName(v.lang), v.online ? t('Needs internet') : null].filter(Boolean).join(' · ') || null}
         accessory={cur === v.id ? 'check' : 'none'} onClick={() => pick(v.id)} />)}
     </Section>
+    {!ios && MOBILE && !offlineBuild() && <Section>
+      <Row icon="download" iconTint="var(--teal)" title={t('Get more voices')} subtitle={t('Opens your phone’s speech settings.')} accessory="chevron" onClick={() => installVoicesNative()} />
+    </Section>}
     <div style={{ height: 14 }} />
     <Button variant="primary" onClick={close}>{t('Done')}</Button>
   </>

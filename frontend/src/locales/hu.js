@@ -6165,4 +6165,6 @@ export default {
   "Sets {0} to failure": "Bukásig menő sorozatok: {0}",
   "The formulas say {0}.": "A képletek szerint {0}.",
   "One long picture with every set. The bigger the workout, the longer it gets.": "Egy hosszú kép minden sorozattal. Minél nagyobb az edzés, annál hosszabb.",
+  "Get more voices": "További hangok letöltése",
+  "Opens your phone’s speech settings.": "Megnyitja a telefon beszédbeállításait.",
 }

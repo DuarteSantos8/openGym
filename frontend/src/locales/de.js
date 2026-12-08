@@ -6182,4 +6182,6 @@ export default {
   "Sets {0} to failure": "Sätze {0} bis zum Versagen",
   "The formulas say {0}.": "Die Formeln sagen {0}.",
   "One long picture with every set. The bigger the workout, the longer it gets.": "Ein langes Bild mit jedem Satz. Je größer das Training, desto länger wird es.",
+  "Get more voices": "Weitere Stimmen holen",
+  "Opens your phone’s speech settings.": "Öffnet die Spracheinstellungen deines Telefons.",
 }

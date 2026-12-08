@@ -222,6 +222,14 @@ export function voicesNative() {
     .catch(() => null)
 }
 
+/** Opens the phone's speech voice install or TTS settings screen (Android). */
+export function installVoicesNative() {
+  if (!MOBILE) return Promise.resolve(false)
+  return restPlugin()
+    .then(plugin => (plugin ? plugin.RestAlert.installVoices().then(r => r?.opened !== false) : false))
+    .catch(() => false)
+}
+
 /** Stops whatever the phone is saying. */
 export function hushNative() {
   if (!MOBILE) return Promise.resolve(false)

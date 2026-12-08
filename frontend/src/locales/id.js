@@ -6127,4 +6127,6 @@ export default {
   "Sets {0} to failure": "Set {0} hingga tak kuat lagi",
   "The formulas say {0}.": "Rumusnya bilang {0}.",
   "One long picture with every set. The bigger the workout, the longer it gets.": "Satu gambar panjang berisi semua set. Makin besar latihannya, makin panjang gambarnya.",
+  "Get more voices": "Dapatkan suara lainnya",
+  "Opens your phone’s speech settings.": "Membuka setelan ucapan ponselmu.",
 };

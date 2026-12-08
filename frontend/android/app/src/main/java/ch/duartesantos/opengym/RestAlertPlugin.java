@@ -1,7 +1,11 @@
 package ch.duartesantos.opengym;
 
+import android.content.ActivityNotFoundException;
 import android.content.Context;
 import android.content.Intent;
+import android.provider.Settings;
+import android.speech.tts.TextToSpeech;
+import android.speech.tts.Voice;
 import com.getcapacitor.JSArray;
 import com.getcapacitor.JSObject;
 import com.getcapacitor.Plugin;
@@ -177,7 +181,8 @@ public class RestAlertPlugin extends Plugin {
     }
 
     /**
-     * The phone's voices for Settings → Timer alerts → Voice: { voices: [{ id, name, lang, online }] }.
+     * The phone's voices for Settings → Timer alerts → Voice:
+     * { voices: [{ id, name, lang, online, quality? }] }.
      * `id` is the voice's name, which speak({ voice }) takes back. Voices whose language data is not
      * installed are left out: they would say nothing.
      */
@@ -190,14 +195,17 @@ public class RestAlertPlugin extends Plugin {
         }
         SpeechCue.voices(ctx, list -> {
             JSArray out = new JSArray();
-            for (android.speech.tts.Voice v : list) {
+            for (Voice v : list) {
                 try {
-                    if (v.getFeatures() != null && v.getFeatures().contains(android.speech.tts.TextToSpeech.Engine.KEY_FEATURE_NOT_INSTALLED)) continue;
+                    if (v.getFeatures() != null && v.getFeatures().contains(TextToSpeech.Engine.KEY_FEATURE_NOT_INSTALLED)) continue;
                     JSObject o = new JSObject();
                     o.put("id", v.getName());
                     o.put("name", v.getName());
                     o.put("lang", v.getLocale() == null ? "" : v.getLocale().toLanguageTag());
                     o.put("online", v.isNetworkConnectionRequired());
+                    int q = v.getQuality();
+                    if (q >= Voice.QUALITY_VERY_HIGH) o.put("quality", "premium");
+                    else if (q >= Voice.QUALITY_HIGH) o.put("quality", "enhanced");
                     out.put(o);
                 } catch (Exception ignored) { /* a voice that cannot describe itself */ }
             }
@@ -205,6 +213,36 @@ public class RestAlertPlugin extends Plugin {
             res.put("voices", out);
             call.resolve(res);
         });
+    }
+
+    /** Opens the phone's speech voice download screen, falling back to TTS or system settings. */
+    @PluginMethod
+    public void installVoices(PluginCall call) {
+        Context ctx = getContext();
+        if (ctx == null) {
+            call.reject("no context");
+            return;
+        }
+        Intent[] intents = new Intent[] {
+            new Intent(TextToSpeech.Engine.ACTION_INSTALL_TTS_DATA).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+            new Intent("com.android.settings.TTS_SETTINGS").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+            new Intent(Settings.ACTION_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+        };
+        boolean opened = false;
+        for (Intent intent : intents) {
+            try {
+                ctx.startActivity(intent);
+                opened = true;
+                break;
+            } catch (ActivityNotFoundException ignored) {
+                // try next settings screen
+            } catch (Exception ignored) {
+                // try next settings screen
+            }
+        }
+        JSObject res = new JSObject();
+        res.put("opened", opened);
+        call.resolve(res);
     }
 
     @PluginMethod
