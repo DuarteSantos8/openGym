@@ -26,7 +26,7 @@ describe('openGym Offline', () => {
     const S = { modules: { coach: true } }
     expect(isOn(S, 'coach')).toBe(true)
     setOfflineBuild(true)
-    for (const id of ['coach', 'integrations', 'community']) { expect(isOn(S, id)).toBe(false); expect(moduleBuilt(id)).toBe(false) }
+    for (const id of ['coach', 'integrations', 'community', 'social']) { expect(isOn(S, id)).toBe(false); expect(moduleBuilt(id)).toBe(false) }
     expect(isOn(S, 'body')).toBe(true)
     expect(S.modules.coach).toBe(true)
     // "Everything" still reads as everything here

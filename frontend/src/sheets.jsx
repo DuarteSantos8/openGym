@@ -116,6 +116,9 @@ import { useAutoMore } from './lib/use-auto-more.js'
 import { isFav, toggleFav, sortFavouritesFirst, sortYoursFirst } from './lib/favourites.js'
 import { buildSessionEntries, buildPlannedEntry, buildSessionEntry, plannedConfigOf } from './lib/session-start.js'
 import { finishCompare, finishCardio } from './lib/finish-compare.js'
+import RankUp from './components/RankUp.jsx'
+import { FinishEffort } from './components/Effort.jsx'
+import { socialTab } from './lib/social-api.js'
 import { workoutFit, fitFileName } from './lib/fit-export.js'
 import { joinSessionNoProg } from './lib/session-noprog.js'
 import { buildCombinedEntries, deriveSessionName } from './lib/session-merge.js'
@@ -4779,6 +4782,8 @@ function KeepInRoutine({ additions }) {
 
 function FinishSummary({ w, prs, e1prs = [], additions = [], close }) {
   const st = useStore(s => s.S)
+  // Friends and ranks on: the ranks this workout moved, right under the numbers.
+  const ranks = useStore(s => socialTab(s.config, s.user, s.S))
   const trained = loadOfWorkouts([w])
   return <div style={{ textAlign: 'center', padding: '8px 0' }}>
     {/* Sticky, so the summary can be left from the top however far it has been scrolled. */}
@@ -4797,6 +4802,9 @@ function FinishSummary({ w, prs, e1prs = [], additions = [], close }) {
       {e1prs.map(p => <div key={p.id} className="small accent row" style={{ gap: 6, alignItems: 'flex-start' }}><Icon name="chartLine" style={{ fontSize: 'var(--fs-footnote)', marginTop: 2, flex: 'none' }} /><span>{t('Best estimated 1RM:')} <span className={exerciseNameClass(EXIDX[p.id])}>{EXIDX[p.id] ? exerciseNameFor(EXIDX[p.id]) : p.id}</span> · {fmtNum(p.est)} {st.unit}</span></div>)}
     </div>}
     <CircuitResults w={w} />
+    {/* Showing up counts too: what this workout earned, the day streak and the week (docs/SOCIAL.md). */}
+    {ranks && <FinishEffort S={st} w={w} />}
+    {ranks && <RankUp S={st} w={w} onAll={() => closeThenNav(close, '/social?tab=ranks')} />}
     {/* Done is one tap away right under the numbers: the body map, what's next and the photo
         corner sit below it for whoever wants them, nobody has to scroll to leave (Discord). */}
     <div className="fin-actions">

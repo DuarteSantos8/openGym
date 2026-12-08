@@ -1,0 +1,14 @@
+/* The day streak and effort points (components/Effort.jsx). */
+.eff{display:grid;gap:10px;margin-bottom:12px;text-align:start}
+.eff-top{display:flex;align-items:center;gap:12px}
+.eff-grow{flex:1;display:grid;gap:2px;min-width:0}
+.eff-big{font-size:var(--fs-title3);line-height:1.15}
+.eff-flame{flex:none;display:grid;place-items:center;width:44px;height:44px;border-radius:50%;font-size:1.4em;
+  color:var(--label-3);background:var(--surface-2)}
+.eff-flame.lit{color:#fff;background:var(--orange);
+  background:radial-gradient(circle at 30% 30%,color-mix(in srgb,var(--orange) 65%,#fff),var(--orange))}
+.eff-gain{flex:none;color:var(--acc-ink);font-size:var(--fs-title3);font-variant-numeric:tabular-nums}
+.eff-tiles{display:flex;gap:8px}
+.eff-tiles>span{flex:1;display:grid;gap:2px;padding:8px 10px;border-radius:12px;background:var(--surface-2)}
+.eff-tiles b{font-size:var(--fs-title3);font-variant-numeric:tabular-nums}
+.eff-fin{margin-top:4px}

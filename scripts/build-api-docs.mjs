@@ -148,6 +148,7 @@ const TAGS = {
   mcp: { title: 'MCP connector', side: 'OAuth sign-in for Claude &amp; ChatGPT (MCP)' },
   trainers: { title: 'Trainers', side: 'Studios, sharing &amp; consent (TRAINERS)' },
   shared: { title: 'Community', side: 'The shared library (LIBRARY)' },
+  social: { title: 'Friends &amp; ranks', side: 'Friends on this server, strength ranks (SOCIAL)' },
   admin: { title: 'Admin', side: 'Users, invites, audit log, Coach' }
 }
 

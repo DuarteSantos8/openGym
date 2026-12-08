@@ -61,6 +61,9 @@ import { createBudgets, createCodeGuard } from './budgets.js';
 import { libraryConfig, publicLibraryConfig } from './library/config.js';
 import { createLibraryStore } from './library/store.js';
 import { libraryRoutes } from './library/routes.js';
+import { createSocialStore } from './social/store.js';
+import { createActivityStore } from './social/activity.js';
+import { socialRoutes } from './social/routes.js';
 import { currentConsent } from './consent.js';
 import { oidcConfig } from './oidc/config.js';
 import { createProvider } from './oidc/provider.js';
@@ -113,6 +116,9 @@ const ADMIN_DATA_VIEW = /^(1|true|yes|on)$/i.test(process.env.ADMIN_DATA_VIEW ||
 // The community library (docs/dev/SHARED-LIBRARY-API.md): LIBRARY=on, off by default. SHARING=off
 // still closes it. Read once; library/config.js has every SHARE_* switch.
 const LIBRARY = libraryConfig(process.env);
+// Friends on this server and strength ranks (docs/SOCIAL.md): SOCIAL=on, off by default. Off,
+// every /api/social route answers 404 'social-off' and the app shows none of it.
+const SOCIAL = /^(1|true|yes|on)$/i.test(process.env.SOCIAL || '');
 // Sign in with an identity provider (#130, docs/SELF_HOSTING.md): on once OIDC_ISSUER and
 // OIDC_CLIENT_ID are set. OIDC_ONLY makes the provider the one way in (admins keep their passkeys).
 const OIDC = oidcConfig(process.env, { origin: ORIGIN });
@@ -223,6 +229,10 @@ const perms = createPermissions({
   flags: () => ({ trainers: TRAINERS, adminDataView: ADMIN_DATA_VIEW, sharing: LIBRARY.on })
 });
 const budgets = createBudgets();
+// Friends and friend codes (friends.json), apart from db.json and org.json.
+const social = createSocialStore({ file: path.join(DATA, 'friends.json') });
+// Fist bumps and comments on workouts (social-activity.json), beside it.
+const socialActivity = createActivityStore({ file: path.join(DATA, 'social-activity.json') });
 const codeGuard = createCodeGuard();
 // 0600: db.json holds passkey credential material. It used to be covered by a blanket 0700 on
 // the whole directory; now that the directory stays traversable, the file carries its own mode.
@@ -1631,6 +1641,10 @@ function removeAccount(u) {
   } catch (e) { console.error('org: could not remove', u.id, e.message); }
   // What they shared with the server stops being shared; copies others took stay theirs.
   try { library.removeUser(u.id); } catch (e) { console.error('library: could not withdraw items of', u.id, e.message); }
+  // Their friend code and every friendship or request they had.
+  try { social.forget(u.id); } catch (e) { console.error('social: could not remove', u.id, e.message); }
+  // Their bumps and comments, and those on their workouts.
+  try { socialActivity.forget(u.id); } catch (e) { console.error('social: could not remove activity of', u.id, e.message); }
   saveDb();
 }
 
@@ -2625,7 +2639,9 @@ const routes = {
       // Trainers and studios (docs/TRAINERS.md): only to a session and only when on, so the app
       // shows no trace of the feature anywhere else.
       // `roles` decides whether the app shows the trainer dashboard; every route checks again anyway.
-      ...(TRAINERS && readSession(req) ? { trainers: { on: true, leadAccess: org.leadMode, roles: trainerRolesOf(readSession(req).id) } } : {})
+      ...(TRAINERS && readSession(req) ? { trainers: { on: true, leadAccess: org.leadMode, roles: trainerRolesOf(readSession(req).id) } } : {}),
+      // Friends and ranks (docs/SOCIAL.md): only to a session and only when on.
+      ...(SOCIAL && readSession(req) ? { social: { on: true } } : {})
     });
   },
 
@@ -3660,6 +3676,15 @@ const routes = {
   /* ---------- the community library ---------- */
   // library/routes.js and library/moderation.js; with LIBRARY off they answer 404 'sharing-off'.
   ...library.routes,
+
+  /* ---------- friends and ranks ---------- */
+  // social/routes.js; with SOCIAL off they answer 404 'social-off'.
+  ...socialRoutes({
+    json, readBody, readSession, audit, budgets, store: social, activity: socialActivity, on: () => SOCIAL,
+    userById: id => db.users.find(u => u.id === id) || null,
+    readState: uid => readStateCached(uid),
+    today: () => userNow(process.env.TZ || 'UTC')?.date || new Date().toISOString().slice(0, 10)
+  }),
 
   /* ---------- photos & videos ---------- */
   // Absent, not refusing, when MEDIA_UPLOADS=0: a 404 is what a server from before the feature

@@ -19,6 +19,10 @@ COPY frontend/package.json frontend/package-lock.json* ./
 # tool is now run with npx, docs/MOBILE.md, and not installed here).
 RUN npm ci --ignore-scripts
 COPY api/coach/core/ /app/api/coach/core/
+# The rank engine of the social module (api/social/rank.js and the pure files it imports: the
+# standards, the classifier and the generated table), for the ranks after a workout, and effort.js
+# for the streak and points there.
+COPY api/social/rank.js api/social/effort.js api/social/standards.js api/social/classify.js api/social/spec-code.js api/social/exercise-specs.js /app/api/social/
 COPY frontend/ ./
 # Which build this is, shown in the app as "1.3.8+<build>" next to the version. Without it every
 # image built between two releases calls itself the same thing, and "which build are you running?"

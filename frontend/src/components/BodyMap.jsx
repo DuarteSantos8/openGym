@@ -35,7 +35,11 @@ const isSel = (selected, slug) => (Array.isArray(selected) ? selected.includes(s
 // With no tap handler there is no button to name, so `label` names the whole picture instead and
 // `hide` takes the view out of the accessibility tree; either way the shapes themselves are never
 // announced, which is what left 116 unnamed symbols where one sentence belongs.
-function View({ view, levels, onMuscle, selected, silent, label, hide }) {
+// `fills`: a colour per muscle instead of the shade steps (the strength ranks, views/Social.jsx).
+// A region the view blends into another (the side delts) takes the first colour it has.
+const fillOf = (fills, slug, view) => fills && (fills[slug] || (view?.blend?.[slug] || []).map(m => fills[m]).find(Boolean))
+
+function View({ view, levels, fills, onMuscle, selected, silent, label, hide }) {
   const heard = (slug, i) => !!onMuscle && i === 0 && !silent?.(slug)
   const activate = (event, slug) => {
     if (event.key !== 'Enter' && event.key !== ' ') return
@@ -52,6 +56,7 @@ function View({ view, levels, onMuscle, selected, silent, label, hide }) {
           key={slug + i}
           className={'bm-m l' + regionLevel(levels, slug, view) + (isSel(selected, slug) ? ' sel' : '')}
           d={d}
+          style={fillOf(fills, slug, view) ? { fill: fillOf(fills, slug, view) } : undefined}
           onClick={onMuscle ? () => onMuscle(slug) : undefined}
           onKeyDown={heard(slug, i) ? event => activate(event, slug) : undefined}
           role={heard(slug, i) ? 'button' : undefined}
@@ -74,9 +79,10 @@ function View({ view, levels, onMuscle, selected, silent, label, hide }) {
  * to keep their semantic bands stable); omitting it preserves the balance behavior. `levels`
  * hands over ready-made steps instead (the live session map, lib/muscles.js sessionLevels).
  * `hits` is the muscle list the picture stands for, most-worked first (`rankOf(load).worked`).
+ * `fills` colours muscles directly (`{ chest: '#e0b53a' }`); the rest keep their shade step.
  * Only a read-only map reads it out; a tappable one already names every muscle as its own button.
  */
-export default function BodyMap({ load = {}, thresholds, levels: given, body = 'male', onMuscle, selected, hits, className = '' }) {
+export default function BodyMap({ load = {}, thresholds, levels: given, fills, body = 'male', onMuscle, selected, hits, className = '' }) {
   const paths = useBodyPaths()
   const levels = given || levelsOf(load, thresholds)
   const g = paths && (paths[body] || paths.male)
@@ -86,9 +92,9 @@ export default function BodyMap({ load = {}, thresholds, levels: given, body = '
   return (
     <div className={'bodymap ' + className}>
       {g ? <>
-        <View view={g.front} levels={levels} onMuscle={onMuscle} selected={selected} label={named || undefined} hide={!onMuscle && !named} />
+        <View view={g.front} levels={levels} fills={fills} onMuscle={onMuscle} selected={selected} label={named || undefined} hide={!onMuscle && !named} />
         {/* One body, not two loads: the back view adds shapes, never muscles the front lacks. */}
-        <View view={g.back} levels={levels} onMuscle={onMuscle} selected={selected} silent={slug => !!g.front.p[slug]?.length} hide={!onMuscle} />
+        <View view={g.back} levels={levels} fills={fills} onMuscle={onMuscle} selected={selected} silent={slug => !!g.front.p[slug]?.length} hide={!onMuscle} />
       </> : <div className="bm-ph" aria-hidden="true" />}
     </div>
   )
