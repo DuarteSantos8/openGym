@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { MODULES, MODULE_IDS, GROUPS, PRESETS, isOn, moduleStates, presetModules, presetOf, applyPreset, setModule, turnedOff, onCount } from './modules.js'
+import { MODULES, MODULE, MODULE_IDS, GROUPS, PRESETS, isOn, moduleStates, presetModules, presetOf, applyPreset, setModule, turnedOff, onCount } from './modules.js'
 
 describe('modules', () => {
   it('every module belongs to a group, with an icon and copy', () => {
@@ -12,12 +12,14 @@ describe('modules', () => {
     expect(new Set(MODULE_IDS).size).toBe(MODULE_IDS.length)
   })
 
-  it('a profile from before Modules has every module on', () => {
-    for (const id of MODULE_IDS) expect(isOn({}, id)).toBe(true)
+  it('a profile from before Modules has every module on, except the opt-in ones', () => {
+    for (const id of MODULE_IDS) expect(isOn({}, id)).toBe(!MODULE[id].optIn)
+    expect(isOn({}, 'leaderboard')).toBe(false)
+    expect(isOn({ modules: { leaderboard: true } }, 'leaderboard')).toBe(true)
     expect(isOn(null, 'body')).toBe(true)
     expect(isOn({ modules: 'junk' }, 'body')).toBe(true)
     expect(presetOf({})).toBe('all')
-    expect(onCount({})).toBe(MODULE_IDS.length)
+    expect(onCount({})).toBe(MODULE_IDS.filter(id => !MODULE[id].optIn).length)
   })
 
   it('reads an explicit choice, and an unknown id is on', () => {
@@ -42,7 +44,8 @@ describe('modules', () => {
       const s = {}
       applyPreset(s, p.id)
       expect(presetOf(s)).toBe(p.id)
-      expect(Object.keys(s.modules).sort()).toEqual([...MODULE_IDS].sort())
+      // A preset never decides an opt-in module: only its own switch does.
+      expect(Object.keys(s.modules).sort()).toEqual(MODULE_IDS.filter(id => !MODULE[id].optIn).sort())
     }
     expect(presetModules('nope')).toBe(null)
   })
@@ -69,5 +72,14 @@ describe('modules', () => {
   it('names what a change switches off', () => {
     expect(turnedOff({}, presetModules('training')).sort()).toEqual(['body', 'checkin', 'coach', 'community', 'health', 'integrations', 'motivation', 'seasonal', 'strength', 'videos'])
     expect(turnedOff({ modules: { body: false } }, { body: false, coach: false })).toEqual(['coach'])
+  })
+})
+
+describe('opt-in modules', () => {
+  it('keep their own choice whatever preset is picked', () => {
+    const s = { modules: { leaderboard: true } }
+    applyPreset(s, 'training')
+    expect(isOn(s, 'leaderboard')).toBe(true)
+    expect(presetOf(s)).toBe('training')
   })
 })

@@ -78,6 +78,7 @@ import Home from './views/Home.jsx'
 import { tintCss } from './lib/streak-icons.js'
 import Plan from './views/Plan.jsx'
 import Workout from './views/Workout.jsx'
+import { leaderboardOn } from './lib/leaderboard.ts'
 
 // Screens most sessions never open (the Coach, the admin dashboard, photos, measurements, the
 // balance check) are their own chunks rather than part of the code every start parses: ~200 KB
@@ -107,6 +108,7 @@ const Journal = lazyView(() => import('./views/Journal.jsx'))
 const ProgressPhotos = lazyView(() => import('./views/ProgressPhotos.jsx'))
 // The trainer dashboard (docs/TRAINERS.md): only for sessions that train someone or lead a gym.
 const Trainer = lazyView(() => import('./views/Trainer.jsx'))
+const Leaderboard = lazyView(() => import('./views/Leaderboard.jsx'))
 // The tabs and screens past Home (Stats, History, the Library, Settings, ...) as well: a start
 // only needs Home, and these are fetched right behind it the same way.
 const CheckIn = lazyView(() => import('./views/CheckIn.jsx'))
@@ -445,6 +447,9 @@ function Shell() {
       {/* The dashboard decides for itself once the config is in, so a deep link survives the boot. */}
       {user && <Route path="/trainer" element={<Trainer />} />}
       {user && <Route path="/trainer/m/:id" element={<Trainer />} />}
+      {/* Until the config is in, a reload on a leaderboard link waits for it instead of going Home. */}
+      {user && (config == null || leaderboardOn(config)) && isOn(S, 'leaderboard') && <Route path="/leaderboard" element={<Leaderboard />} />}
+      {user && (config == null || leaderboardOn(config)) && isOn(S, 'leaderboard') && <Route path="/leaderboard/:kind/:id" element={<Leaderboard />} />}
       <Route path="*" element={<Navigate to="/home" replace />} />
     </Routes>
   ))

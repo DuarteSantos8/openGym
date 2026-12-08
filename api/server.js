@@ -49,6 +49,8 @@ import { excusedOn, nudgeFor, nudgeWindowOpen, toneOf } from './nudge.js';
 import { wrappedPushYear, wrappedSummary, wrappedPushOwed, wrappedPush } from './wrapped.js';
 import { createOrgStore } from './trainers/org-store.js';
 import { trainerRoutes } from './trainers/routes.js';
+import { leaderboardRoutes } from './leaderboard/routes.js';
+import { createLeaderboardStore } from './leaderboard/store.js';
 import { dashboardRoutes } from './trainers/dashboard-routes.js';
 import { createNotify } from './trainers/notify.js';
 import { OrgError } from './trainers/org-store.js';
@@ -110,6 +112,9 @@ const TRAINERS_LEAD_ACCESS = process.env.TRAINERS_LEAD_ACCESS || 'row';
 // Whether the admin dashboard shows a member's workouts and weigh-ins (1.4.5: off by default).
 // Off, admins see counts only; on, every look is in the activity log and the member's sharing log.
 const ADMIN_DATA_VIEW = /^(1|true|yes|on)$/i.test(process.env.ADMIN_DATA_VIEW || '');
+// Friends on the same server, side by side (docs/LEADERBOARD.md). Off by default; with it on,
+// only profiles that joined are ranked, and only they can see the board.
+const LEADERBOARD = /^(1|true|yes|on)$/i.test(process.env.LEADERBOARD || '');
 // The community library (docs/dev/SHARED-LIBRARY-API.md): LIBRARY=on, off by default. SHARING=off
 // still closes it. Read once; library/config.js has every SHARE_* switch.
 const LIBRARY = libraryConfig(process.env);
@@ -2425,6 +2430,25 @@ const OIDC_ONLY_SIGNUPS = new Set(['POST /api/register/options', 'POST /api/regi
 // Offers to stay with a trainer privately run out after 30 days even if nobody opens the app.
 if (TRAINERS) { const offerSweep = setInterval(() => { try { org.expireOffers(); } catch (e) { console.error('org offers', e.message); } }, 3600000); offerSweep.unref?.(); }
 
+// The friends' leaderboard (docs/LEADERBOARD.md): its routes, its kudos and challenges in
+// DATA_DIR/leaderboard.json, and a tick for its notifications (who passed whom, Monday's summary).
+const leaderboardApi = leaderboardRoutes({
+  json, readBody, readSession, audit, saveDb, budgets, isAdmin, on: () => LEADERBOARD,
+  users: () => db.users, readState: uid => readStateCached(uid),
+  store: createLeaderboardStore({ file: path.join(DATA, 'leaderboard.json') }),
+  sendPush: (uid, p) => sendPush(uid, p)
+});
+if (LEADERBOARD) {
+  const LEADERBOARD_TICK_MS = Math.max(50, +(process.env.LEADERBOARD_TICK_MS || 600000) || 600000);
+  const lbTick = setInterval(() => {
+    // The server's own clock: Monday 09:00 is the same moment for everyone on it.
+    const now = userNow(undefined);
+    try { if (now) leaderboardApi.notifyTick({ today: now.date, hour: +now.hhmm.slice(0, 2) }); }
+    catch (e) { console.error('leaderboard tick', e.message); }
+  }, LEADERBOARD_TICK_MS);
+  lbTick.unref?.();
+}
+
 /* ---------- the MCP connector's OAuth (oauth.js) ---------- */
 const APP_BASE = String(process.env.BASE_PATH || '').replace(/\/+$/, '');
 const OAUTH_ORIGIN = ORIGIN.replace(/\/+$/, '') + APP_BASE;
@@ -2625,7 +2649,9 @@ const routes = {
       // Trainers and studios (docs/TRAINERS.md): only to a session and only when on, so the app
       // shows no trace of the feature anywhere else.
       // `roles` decides whether the app shows the trainer dashboard; every route checks again anyway.
-      ...(TRAINERS && readSession(req) ? { trainers: { on: true, leadAccess: org.leadMode, roles: trainerRolesOf(readSession(req).id) } } : {})
+      ...(TRAINERS && readSession(req) ? { trainers: { on: true, leadAccess: org.leadMode, roles: trainerRolesOf(readSession(req).id) } } : {}),
+      // The friends' leaderboard: only to a session and only when on; `joined` says which screen to show.
+      ...(LEADERBOARD && readSession(req) ? { leaderboard: { on: true, joined: readSession(req).leaderboard === true, weight: readSession(req).leaderboardWeight === true } } : {})
     });
   },
 
@@ -3656,6 +3682,10 @@ const routes = {
     state: { read: uid => readStateCached(uid), write: writeStateAs },
     media: MEDIA_ON ? { file: (uid, hash) => MEDIA.file(uid, hash), send: sendMediaFile } : null
   }),
+
+  /* ---------- the friends' leaderboard ---------- */
+  // leaderboard/routes.js; with LEADERBOARD off the routes answer 404 'leaderboard-off'.
+  ...leaderboardApi.routes,
 
   /* ---------- the community library ---------- */
   // library/routes.js and library/moderation.js; with LIBRARY off they answer 404 'sharing-off'.

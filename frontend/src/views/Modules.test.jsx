@@ -52,13 +52,14 @@ describe('the Modules page', () => {
   it('lists every module in its group, all on for a profile from before Modules', () => {
     // Community shows only on a server with a library (LIBRARY=on), to a signed-in profile.
     mocks.user = { id: 'u1', name: 'Anna' }
-    mocks.config = { shared: { types: ['sound'] } }
+    // The leaderboard likewise only where the server has it (LEADERBOARD=on), and it starts off.
+    mocks.config = { shared: { types: ['sound'] }, leaderboard: { on: true, joined: false } }
     mount()
     expect([...host.querySelectorAll('.sect-t')].map(h => h.textContent)).toEqual(expect.arrayContaining(['Training', 'Body and health', 'Extras']))
     for (const m of MODULES) {
       expect(row(m.title), m.id).toBeTruthy()
       expect(row(m.title).querySelector('.lrow-s').textContent).toBe(m.desc)
-      expect(sw(m.title).getAttribute('aria-checked')).toBe('true')
+      expect(sw(m.title).getAttribute('aria-checked')).toBe(m.optIn ? 'false' : 'true')
     }
     expect(row('Start from').querySelector('.lrow-v').textContent).toBe('Everything')
   })
@@ -66,6 +67,11 @@ describe('the Modules page', () => {
   it('Community is not offered where the server has no library', () => {
     mount()
     expect(row('Community')).toBeFalsy()
+  })
+
+  it('the Leaderboard is not offered where the server has it off', () => {
+    mount()
+    expect(row('Leaderboard')).toBeFalsy()
   })
 
   it('a switch writes that one module, and the preset turns Custom', () => {

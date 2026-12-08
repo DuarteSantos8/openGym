@@ -39,6 +39,7 @@ to install.
 | [API tokens](API_TOKENS.md) | A program (an assistant, a planner, a script) should see or change only some of your data |
 | [Integrations](INTEGRATIONS.md) | You're turning on webhooks (`INTEGRATIONS`), or letting them reach your home network |
 | [Trainers](TRAINERS.md) | You're turning on gyms, gym leads and trainers (`TRAINERS`), or want admins to see training data again (`ADMIN_DATA_VIEW`) |
+| [Leaderboard](LEADERBOARD.md) | You want friends on the same server to see who trains the most and who gets stronger fastest (`LEADERBOARD`) |
 | [NixOS](NIX.md) | You run NixOS and want openGym native: flake packages and a NixOS module, no Docker |
 | [Security](../SECURITY.md) | You host it for other people, or want to report a vulnerability |
 

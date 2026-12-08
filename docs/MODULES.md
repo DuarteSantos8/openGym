@@ -28,6 +28,7 @@ cannot be switched off.
 | **Motivation** | The streak card on Home and in Stats, monthly challenges and the trophy shelf, the week and month recap, Your year (its Home card, its Stats rows and its December notification), Share as image, the streak on the watch. With it off, Weekly sets on Home gets a small card of its own. |
 | **AI Coach** | The Coach button on Plan, Ask the Coach in a workout, the Coach screens, its Settings row and Integrations card, scheduled reviews. |
 | **Integrations** | The Webhooks and MCP server cards and search hits. Webhooks pause (see below). Imports and the CSV export are core and stay. |
+| **Leaderboard** | The Leaderboard tab: friends on the same server ranked by workouts, progress, volume, streak and records ([LEADERBOARD.md](LEADERBOARD.md)). Opt-in: off until switched on, never set by a preset, and offered only where the server runs `LEADERBOARD=on`. |
 | **Seasonal themes** | Halloween, Christmas and the advent calendar, their colours and decorations, the Seasonal themes page. |
 
 A module that is off is gone everywhere it shows: Home, Stats and its index, Settings pages and

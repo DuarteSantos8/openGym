@@ -196,6 +196,12 @@ tags:
       connects to a trainer with the trainer's code and a consent, decides per category what is
       shared, and can change or end it any time, effective on the next request. Every route
       spends a per-account budget (429 `rate-limited`, Retry-After).
+  - name: leaderboard
+    description: >-
+      Friends on the same server, side by side (docs/LEADERBOARD.md). Off unless the server runs
+      with `LEADERBOARD=on`; otherwise 404 `leaderboard-off`. Only profiles that joined are
+      ranked, and only a profile that joined sees the board. Every route spends a per-account
+      budget (429 `rate-limited`, Retry-After).
   - name: shared
     description: >-
       The community library (`LIBRARY=on`, off by default): things people chose to share
@@ -5675,6 +5681,445 @@ paths:
               schema: { $ref: '#/components/schemas/Error' }
         '404':
           description: Not found, or `trainers-off`.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '429':
+          description: Over the account budget (`rate-limited`).
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+
+  /api/leaderboard:
+    get:
+      tags: [leaderboard]
+      operationId: leaderboard
+      summary: The board for a period
+      description: >-
+        One row per profile that joined: workouts, active days, minutes, volume in kg, work sets,
+        PRs, the week streak and progress (the median gain of best estimated 1RM per exercise
+        against before the period, in percent; null without anything to compare); `lifts` (best
+        e1RM per exercise in kg, now and before, most trained first), `prList` (the latest
+        records), `names` (custom exercise names) and, only for a profile that shares it,
+        `weight` (how body weight moved over the period, in kg: the change only, never the weight). A caller that has not
+        joined gets `{ joined: false, people }` and no rows.
+      parameters:
+        - name: period
+          in: query
+          schema: { type: string, enum: [week, month, year, all], default: month }
+          description: The last 7, 30 or 365 days including today, or everything.
+        - name: today
+          in: query
+          schema: { type: string, format: date }
+          description: The caller's today; taken only within a day of the server's.
+      responses:
+        '200':
+          description: Done.
+          content:
+            application/json:
+              schema: { type: object }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404':
+          description: Not found, or `leaderboard-off`.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '429':
+          description: Over the account budget (`rate-limited`).
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+
+  /api/leaderboard/join:
+    post:
+      tags: [leaderboard]
+      operationId: leaderboardJoin
+      summary: Join or leave the board
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [join]
+              properties:
+                join: { type: boolean }
+                weight:
+                  type: boolean
+                  description: Also show my body weight change. Kept as it was when absent; leaving clears it.
+      responses:
+        '200':
+          description: Done.
+          content:
+            application/json:
+              schema: { type: object }
+        '400':
+          description: '`join` or `weight` is not a boolean.'
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404':
+          description: Not found, or `leaderboard-off`.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '429':
+          description: Over the account budget (`rate-limited`).
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+
+  /api/leaderboard/settings:
+    post:
+      tags: [leaderboard]
+      operationId: leaderboardSettings
+      summary: What I share, and which notifications I get
+      description: >-
+        Any of the fields; the rest stay as they are. `weight` shows my body weight change,
+        `ratio` my big-three-to-body-weight ratio, `hide` keeps exercises off the board, `push`
+        switches the passed, weekly and kudos notifications.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                weight: { type: boolean }
+                ratio: { type: boolean }
+                hide: { type: array, maxItems: 200, items: { type: string } }
+                push:
+                  type: object
+                  properties:
+                    passed: { type: boolean }
+                    weekly: { type: boolean }
+                    kudos: { type: boolean }
+      responses:
+        '200':
+          description: Done.
+          content:
+            application/json:
+              schema: { type: object }
+        '400':
+          description: A field of the wrong type.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403':
+          description: Not on the board (`not-joined`).
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '404':
+          description: Not found, or `leaderboard-off`.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '429':
+          description: Over the account budget (`rate-limited`).
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+
+  /api/leaderboard/series:
+    get:
+      tags: [leaderboard]
+      operationId: leaderboardSeries
+      summary: One line per person over the period
+      description: >-
+        Running figures per person for a chart: `workouts` and `volume` so far, the best estimated
+        1RM so far of one exercise (`lift`, with `ex`), or the body weight change since the start
+        (`weight`, only people who share it). Buckets are days (1W, 1M), weeks (1Y) or months (All).
+      parameters:
+        - name: period
+          in: query
+          schema: { type: string, enum: [week, month, year, all], default: month }
+        - name: kind
+          in: query
+          schema: { type: string, enum: [workouts, volume, lift, weight], default: workouts }
+        - name: ex
+          in: query
+          schema: { type: string }
+          description: The exercise, for `lift`.
+        - name: today
+          in: query
+          schema: { type: string, format: date }
+          description: The caller's today; taken only within a day of the server's.
+      responses:
+        '200':
+          description: Done.
+          content:
+            application/json:
+              schema: { type: object }
+        '400':
+          description: A lift chart without an exercise.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403':
+          description: Not on the board (`not-joined`).
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '404':
+          description: Not found, or `leaderboard-off`.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '429':
+          description: Over the account budget (`rate-limited`).
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+
+  /api/leaderboard/kudos:
+    post:
+      tags: [leaderboard]
+      operationId: leaderboardKudos
+      summary: Give or take back kudos on someone's record
+      description: The record has to be on the board; the owner gets a notification unless they switched it off.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [to, d, id, 'on']
+              properties:
+                to: { type: string }
+                d: { type: string, format: date }
+                id: { type: string }
+                'on': { type: boolean }
+      responses:
+        '200':
+          description: Done.
+          content:
+            application/json:
+              schema: { type: object }
+        '400':
+          description: Missing fields, or kudos for yourself (`self`).
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403':
+          description: Not on the board (`not-joined`).
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '404':
+          description: Not found, or `leaderboard-off`.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '429':
+          description: Over the account budget (`rate-limited`).
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+
+  /api/leaderboard/remove:
+    post:
+      tags: [leaderboard]
+      operationId: leaderboardRemove
+      summary: 'Admin: take someone off the board'
+      description: They can join again; their sharing choices are cleared.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [id]
+              properties:
+                id: { type: string }
+      responses:
+        '200':
+          description: Done.
+          content:
+            application/json:
+              schema: { type: object }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403':
+          description: Not an admin.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '404':
+          description: No such profile, or `leaderboard-off`.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+
+  /api/leaderboard/challenges:
+    get:
+      tags: [leaderboard]
+      operationId: leaderboardChallenges
+      summary: Every challenge, with status and standings
+      description: Live first, then upcoming, then done (with `winners`). Standings list members still on the board.
+      parameters:
+        - name: today
+          in: query
+          schema: { type: string, format: date }
+          description: The caller's today; taken only within a day of the server's.
+      responses:
+        '200':
+          description: Done.
+          content:
+            application/json:
+              schema: { type: object }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403':
+          description: Not on the board (`not-joined`).
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '404':
+          description: Not found, or `leaderboard-off`.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '429':
+          description: Over the account budget (`rate-limited`).
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+    post:
+      tags: [leaderboard]
+      operationId: leaderboardChallengeNew
+      summary: Make a challenge
+      description: >-
+        A title, a metric (`workouts`, `activeDays`, `volumeKg`, `minutes`, `prs`, `progress`, or
+        `lift` with `ex`), and the days it runs: at most a year, starting at most a month ago, not
+        over yet. The maker joins it. At most 20 run at once (409 `too-many`).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [title, metric, start, end]
+              properties:
+                title: { type: string, maxLength: 60 }
+                metric: { type: string, enum: [workouts, activeDays, volumeKg, minutes, prs, progress, lift] }
+                ex: { type: string }
+                start: { type: string, format: date }
+                end: { type: string, format: date }
+                today: { type: string, format: date }
+      responses:
+        '200':
+          description: Done.
+          content:
+            application/json:
+              schema: { type: object }
+        '400':
+          description: 'What is wrong with it: `title`, `metric`, `ex` or `dates`.'
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '409':
+          description: Too many challenges running (`too-many`).
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403':
+          description: Not on the board (`not-joined`).
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '404':
+          description: Not found, or `leaderboard-off`.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '429':
+          description: Over the account budget (`rate-limited`).
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+
+  /api/leaderboard/challenges/join:
+    post:
+      tags: [leaderboard]
+      operationId: leaderboardChallengeJoin
+      summary: Join or leave a challenge
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [id, join]
+              properties:
+                id: { type: string }
+                join: { type: boolean }
+                today: { type: string, format: date }
+      responses:
+        '200':
+          description: Done.
+          content:
+            application/json:
+              schema: { type: object }
+        '400':
+          description: '`join` is not a boolean.'
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '409':
+          description: The challenge is over (`over`).
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403':
+          description: Not on the board (`not-joined`).
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '404':
+          description: Not found, or `leaderboard-off`.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '429':
+          description: Over the account budget (`rate-limited`).
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+
+  /api/leaderboard/challenges/delete:
+    post:
+      tags: [leaderboard]
+      operationId: leaderboardChallengeDelete
+      summary: End a challenge
+      description: Only who made it, or an admin.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [id]
+              properties:
+                id: { type: string }
+      responses:
+        '200':
+          description: Done.
+          content:
+            application/json:
+              schema: { type: object }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403':
+          description: Not on the board (`not-joined`).
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '404':
+          description: Not found, or `leaderboard-off`.
           content:
             application/json:
               schema: { $ref: '#/components/schemas/Error' }

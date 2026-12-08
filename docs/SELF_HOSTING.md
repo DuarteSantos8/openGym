@@ -1157,6 +1157,17 @@ SHA-256 of every catalogue file (`node scripts/catalogue/media-hashes.mjs` makes
 alone). As the host you answer for what people share: say in your terms how to report something
 and that you remove it when told. Details: [dev/SHARED-LIBRARY-API.md](dev/SHARED-LIBRARY-API.md).
 
+### Friends' leaderboard (`LEADERBOARD`)
+
+```bash
+LEADERBOARD=on
+```
+
+adds a Leaderboard module (Settings → Modules, off until switched on) with its own tab. Each profile chooses to join; only profiles
+that joined are ranked, and only they can see the board. The server sends a few numbers per person
+(workouts, active days, minutes, volume, sets, PRs, streak, progress), never the workouts
+themselves. Details: [LEADERBOARD.md](LEADERBOARD.md).
+
 ### Trainers and gyms (`TRAINERS`) and what admins see (`ADMIN_DATA_VIEW`)
 
 ```

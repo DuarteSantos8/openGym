@@ -25,6 +25,11 @@ export const BUDGETS = {
   'library.edit': { max: 60, windowMs: H },
   'library.report': { max: 10, windowMs: H },
   'library.import': { max: 120, windowMs: H },
+  // Friends' leaderboard (docs/LEADERBOARD.md)
+  'leaderboard.read': { max: 600, windowMs: H },
+  'leaderboard.write': { max: 60, windowMs: H },
+  'leaderboard.kudos': { max: 300, windowMs: H },
+  'leaderboard.challenge': { max: 10, windowMs: H },     // new challenges per person per hour
 };
 
 /** One window per budget. `take(name, key)` is 0 within budget, else the seconds to wait. */
