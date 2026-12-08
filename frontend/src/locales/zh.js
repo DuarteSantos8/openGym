@@ -6070,4 +6070,16 @@ export default {
   "Self-timer": "自拍计时",
   "Overlay: {0}": "叠加：{0}",
   "No camera available here. Add the photo from your gallery instead.": "此处没有可用的摄像头。请改为从相册添加照片。",
+  // Finish summary: Update <routine> (#1705)
+  "Do them in today’s order": "按今天的顺序",
+  "{0}: {1} → {2} sets": "{0}：组数 {1} → {2}",
+  "{0}: {1} → {2}": "{0}：{1} → {2}",
+  "{0}: {1} → {2} reps": "{0}：次数 {1} → {2}",
+  "That routine is gone, so there is nothing to update.": "这个训练日已经不在了，没什么可更新的。",
+  "“{0}” changed on another device meanwhile, so it stays as it is.": "「{0}」在这期间已在另一台设备上更改，所以保持不变。",
+  "“{0}” is up to date": "「{0}」已是最新",
+  "Different from “{0}”": "和「{0}」不一样",
+  "Keep any of it for next time? This workout stays as you logged it.": "要把哪些留到下次吗？这次训练会按你记录的样子保留。",
+  "Keep {0} change": "保留 {0} 项更改",
+  "Keep {0} changes": "保留 {0} 项更改",
 }

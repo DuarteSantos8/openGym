@@ -6070,4 +6070,16 @@ export default {
   "Self-timer": "सेल्फ़-टाइमर",
   "Overlay: {0}": "ओवरले: {0}",
   "No camera available here. Add the photo from your gallery instead.": "यहाँ कोई कैमरा उपलब्ध नहीं है। अपनी गैलरी से फ़ोटो जोड़ें।",
+  // Finish summary: Update <routine> (#1705)
+  "Do them in today’s order": "आज के क्रम में करें",
+  "{0}: {1} → {2} sets": "{0}: सेट {1} → {2}",
+  "{0}: {1} → {2}": "{0}: {1} → {2}",
+  "{0}: {1} → {2} reps": "{0}: रेप्स {1} → {2}",
+  "That routine is gone, so there is nothing to update.": "यह रूटीन अब नहीं है, इसलिए अपडेट करने को कुछ नहीं।",
+  "“{0}” changed on another device meanwhile, so it stays as it is.": "“{0}” इस बीच किसी दूसरे डिवाइस पर बदल गया, इसलिए यह जैसा है वैसा ही रहेगा।",
+  "“{0}” is up to date": "“{0}” अप टू डेट है",
+  "Different from “{0}”": "“{0}” से अलग",
+  "Keep any of it for next time? This workout stays as you logged it.": "इसमें से कुछ अगली बार के लिए रखें? यह वर्कआउट वैसा ही रहेगा जैसा आपने लॉग किया।",
+  "Keep {0} change": "{0} बदलाव रखें",
+  "Keep {0} changes": "{0} बदलाव रखें",
 }

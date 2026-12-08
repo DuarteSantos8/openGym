@@ -5977,4 +5977,16 @@ export default {
   "Self-timer": "טיימר עצמי",
   "Overlay: {0}": "שכבת-על: {0}",
   "No camera available here. Add the photo from your gallery instead.": "אין כאן מצלמה זמינה. הוסיפו את התמונה מהגלריה במקום.",
+  // Finish summary: Update <routine> (#1705)
+  "Do them in today’s order": "לפי הסדר של היום",
+  "{0}: {1} → {2} sets": "{0}: סטים {1} → {2}",
+  "{0}: {1} → {2}": "{0}: {1} → {2}",
+  "{0}: {1} → {2} reps": "{0}: חזרות {1} → {2}",
+  "That routine is gone, so there is nothing to update.": "השגרה הזו כבר לא קיימת, אז אין מה לעדכן.",
+  "“{0}” changed on another device meanwhile, so it stays as it is.": "“{0}” השתנתה בינתיים במכשיר אחר, אז היא נשארת כמו שהיא.",
+  "“{0}” is up to date": "“{0}” מעודכנת",
+  "Different from “{0}”": "שונה מ“{0}”",
+  "Keep any of it for next time? This workout stays as you logged it.": "לשמור משהו מזה לפעם הבאה? האימון הזה נשאר כמו שרשמת אותו.",
+  "Keep {0} change": "שמור שינוי {0}",
+  "Keep {0} changes": "שמור {0} שינויים",
 }

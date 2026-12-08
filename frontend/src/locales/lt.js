@@ -6066,4 +6066,16 @@ export default {
   "Self-timer": "Laikmatis",
   "Overlay: {0}": "Perdanga: {0}",
   "No camera available here. Add the photo from your gallery instead.": "Čia nėra kameros. Pridėk nuotrauką iš galerijos.",
+  // Finish summary: Update <routine> (#1705)
+  "Do them in today’s order": "Šiandienine tvarka",
+  "{0}: {1} → {2} sets": "{0}: serijos {1} → {2}",
+  "{0}: {1} → {2}": "{0}: {1} → {2}",
+  "{0}: {1} → {2} reps": "{0}: pakartojimai {1} → {2}",
+  "That routine is gone, so there is nothing to update.": "Šios rutinos nebėra, tad nėra ką atnaujinti.",
+  "“{0}” changed on another device meanwhile, so it stays as it is.": "„{0}“ tuo metu pasikeitė kitame įrenginyje, todėl lieka tokia, kokia yra.",
+  "“{0}” is up to date": "„{0}“ atnaujinta",
+  "Different from “{0}”": "Kitaip nei „{0}“",
+  "Keep any of it for next time? This workout stays as you logged it.": "Pasilikti ką nors kitam kartui? Ši treniruotė lieka tokia, kokią įrašei.",
+  "Keep {0} change": "Palikti {0} pakeitimą",
+  "Keep {0} changes": { one: "Palikti {0} pakeitimą", few: "Palikti {0} pakeitimus", many: "Palikti {0} pakeitimo", other: "Palikti {0} pakeitimų" },
 }

@@ -6080,4 +6080,16 @@ export default {
   "Self-timer": "Timer di scatto",
   "Overlay: {0}": "Sovrapposizione: {0}",
   "No camera available here. Add the photo from your gallery instead.": "Nessuna fotocamera disponibile qui. Aggiungi la foto dalla galleria.",
+  // Finish summary: Update <routine> (#1705)
+  "Do them in today’s order": "Nell’ordine di oggi",
+  "{0}: {1} → {2} sets": "{0}: serie {1} → {2}",
+  "{0}: {1} → {2}": "{0}: {1} → {2}",
+  "{0}: {1} → {2} reps": "{0}: ripetizioni {1} → {2}",
+  "That routine is gone, so there is nothing to update.": "Questa routine non c’è più, quindi non c’è niente da aggiornare.",
+  "“{0}” changed on another device meanwhile, so it stays as it is.": "«{0}» è cambiata nel frattempo su un altro dispositivo, quindi resta com’è.",
+  "“{0}” is up to date": "«{0}» è aggiornata",
+  "Different from “{0}”": "Diverso da «{0}»",
+  "Keep any of it for next time? This workout stays as you logged it.": "Vuoi tenere qualcosa per la prossima volta? Questo allenamento resta come l’hai registrato.",
+  "Keep {0} change": "Tieni {0} modifica",
+  "Keep {0} changes": "Tieni {0} modifiche",
 }

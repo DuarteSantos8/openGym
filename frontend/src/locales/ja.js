@@ -6002,4 +6002,16 @@ export default {
   "Yours. Pick it in the app on your phone: Settings, Look & Home, App icon.": "あなたのものです。スマホのアプリで選んでください：設定、表示とホーム、アプリアイコン。",
   "Yours. Settings, Look & Home, App icon.": "あなたのものです。設定、表示とホーム、アプリアイコン。",
   "openGym has a little sister. Food, supplements and body weight, on your own server like openGym, no ads, nobody reading along. It is in private beta, and you are early.": "openGymに妹ができました。食事、サプリ、体重を、openGymと同じく自分のサーバーで。広告なし、誰にも見られません。いまはプライベートベータで、あなたは一足早い参加者です。",
+  // Finish summary: Update <routine> (#1705)
+  "Do them in today’s order": "今日の順番にする",
+  "{0}: {1} → {2} sets": "{0}：セット {1} → {2}",
+  "{0}: {1} → {2}": "{0}：{1} → {2}",
+  "{0}: {1} → {2} reps": "{0}：回数 {1} → {2}",
+  "That routine is gone, so there is nothing to update.": "そのルーティンはもうないので、更新するものはありません。",
+  "“{0}” changed on another device meanwhile, so it stays as it is.": "「{0}」はその間に別の端末で変更されたので、そのままにします。",
+  "“{0}” is up to date": "「{0}」は最新です",
+  "Different from “{0}”": "「{0}」との違い",
+  "Keep any of it for next time? This workout stays as you logged it.": "次回のために残しますか？このワークアウトは記録したとおりのままです。",
+  "Keep {0} change": "{0}件の変更を残す",
+  "Keep {0} changes": "{0}件の変更を残す",
 }

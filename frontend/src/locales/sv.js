@@ -6117,4 +6117,16 @@ export default {
   "Self-timer": "Självutlösare",
   "Overlay: {0}": "Överlagring: {0}",
   "No camera available here. Add the photo from your gallery instead.": "Ingen kamera tillgänglig här. Lägg till fotot från ditt galleri.",
+  // Finish summary: Update <routine> (#1705)
+  "Do them in today’s order": "I dagens ordning",
+  "{0}: {1} → {2} sets": "{0}: set {1} → {2}",
+  "{0}: {1} → {2}": "{0}: {1} → {2}",
+  "{0}: {1} → {2} reps": "{0}: reps {1} → {2}",
+  "That routine is gone, so there is nothing to update.": "Den rutinen finns inte längre, så det finns inget att uppdatera.",
+  "“{0}” changed on another device meanwhile, so it stays as it is.": "”{0}” ändrades under tiden på en annan enhet, så den får vara som den är.",
+  "“{0}” is up to date": "”{0}” är uppdaterad",
+  "Different from “{0}”": "Annorlunda än ”{0}”",
+  "Keep any of it for next time? This workout stays as you logged it.": "Vill du behålla något till nästa gång? Det här passet blir kvar som du loggade det.",
+  "Keep {0} change": "Behåll {0} ändring",
+  "Keep {0} changes": "Behåll {0} ändringar",
 }

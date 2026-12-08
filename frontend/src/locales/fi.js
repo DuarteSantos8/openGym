@@ -5977,4 +5977,16 @@ export default {
   "Self-timer": "Itselaukaisin",
   "Overlay: {0}": "Päällekkäin: {0}",
   "No camera available here. Add the photo from your gallery instead.": "Kameraa ei ole saatavilla. Lisää kuva galleriasta.",
+  // Finish summary: Update <routine> (#1705)
+  "Do them in today’s order": "Tämän päivän järjestyksessä",
+  "{0}: {1} → {2} sets": "{0}: sarjat {1} → {2}",
+  "{0}: {1} → {2}": "{0}: {1} → {2}",
+  "{0}: {1} → {2} reps": "{0}: toistot {1} → {2}",
+  "That routine is gone, so there is nothing to update.": "Tätä rutiinia ei enää ole, joten päivitettävää ei ole.",
+  "“{0}” changed on another device meanwhile, so it stays as it is.": "”{0}” muuttui sillä välin toisella laitteella, joten se jää ennalleen.",
+  "“{0}” is up to date": "”{0}” on ajan tasalla",
+  "Different from “{0}”": "Eri kuin ”{0}”",
+  "Keep any of it for next time? This workout stays as you logged it.": "Pidetäänkö jotain tästä ensi kertaa varten? Tämä treeni jää sellaiseksi kuin kirjasit sen.",
+  "Keep {0} change": "Pidä {0} muutos",
+  "Keep {0} changes": "Pidä {0} muutosta",
 }

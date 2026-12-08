@@ -6081,4 +6081,16 @@ export default {
   "Self-timer": "ตั้งเวลาถ่าย",
   "Overlay: {0}": "ซ้อนทับ: {0}",
   "No camera available here. Add the photo from your gallery instead.": "ไม่มีกล้องให้ใช้ที่นี่ เพิ่มรูปจากแกลเลอรีแทน",
+  // Finish summary: Update <routine> (#1705)
+  "Do them in today’s order": "ทำตามลำดับของวันนี้",
+  "{0}: {1} → {2} sets": "{0}: เซ็ต {1} → {2}",
+  "{0}: {1} → {2}": "{0}: {1} → {2}",
+  "{0}: {1} → {2} reps": "{0}: ครั้ง {1} → {2}",
+  "That routine is gone, so there is nothing to update.": "รูทีนนั้นไม่มีแล้ว จึงไม่มีอะไรให้อัปเดต",
+  "“{0}” changed on another device meanwhile, so it stays as it is.": "“{0}” ถูกเปลี่ยนบนอุปกรณ์อื่นระหว่างนี้ เลยคงไว้แบบเดิม",
+  "“{0}” is up to date": "“{0}” อัปเดตแล้ว",
+  "Different from “{0}”": "ต่างจาก “{0}”",
+  "Keep any of it for next time? This workout stays as you logged it.": "เก็บบางอย่างไว้ใช้ครั้งหน้าไหม? การฝึกนี้ยังคงเป็นแบบที่คุณบันทึกไว้",
+  "Keep {0} change": "เก็บ {0} การเปลี่ยนแปลง",
+  "Keep {0} changes": "เก็บ {0} การเปลี่ยนแปลง",
 }
