@@ -20,7 +20,7 @@
 // S.muscleTargets = { [slug]: [low, high] }, synced like any setting.
 //
 // Below the range is "room for more", never a failing grade.
-import { loadOfWorkouts, MUSCLE_NAME } from './muscles.js'
+import { loadOfWorkouts, MUSCLE_NAME } from './muscles.ts'
 import { weekKey, weekStartOf, todayISO } from './format.ts'
 
 // The main groups, in body order, with their default [low, high] weekly working sets.

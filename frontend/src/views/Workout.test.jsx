@@ -6,7 +6,7 @@ import Workout from './Workout.jsx'
 import { api, beacon } from '../lib/api.js'
 import { nextPrescription } from '../lib/progression.ts'
 import { buildCombinedEntries } from '../lib/session-merge.js'
-import { buildCompletedWorkout } from '../lib/finish-workout.js'
+import { buildCompletedWorkout } from '../lib/finish-workout.ts'
 import { isWarmupRow } from '../lib/workout-model.ts'
 import { discardedFor } from '../lib/watch-sync.ts'
 import { finishWorkout, finishWorkoutSheet } from '../sheets.jsx'
@@ -3422,7 +3422,7 @@ describe('per-side effort completion', () => {
 // exercise name has to show the same label the detail sheet does (Glutes), not the raw id.
 describe('Workout exercise tags', () => {
   it('names a custom exercise\'s target muscle by its display name', async () => {
-    const { registerCustom } = await import('../lib/exercises.js')
+    const { registerCustom } = await import('../lib/exercises.ts')
     registerCustom([{ id: 'cqa1', n: 'QA Custom Thrust', bp: 'upper legs', eq: 'barbell', custom: true, tg: 'gluteal', sm: [], primaries: ['gluteal'], secondaries: [], muscleGroups: ['gluteal'] }])
     try {
       await mount([exercise('cqa1', [false])])
@@ -3435,7 +3435,7 @@ describe('Workout exercise tags', () => {
   // The cardio target "cardiovascular system" is a translated key of its own; mapping it through
   // MUSCLE_NAME must not turn "Herz-Kreislauf" back into English for every built-in cardio exercise.
   it('keeps the cardio target translated (burpee, de)', async () => {
-    const { _setLangState } = await import('../lib/i18n-core.js')
+    const { _setLangState } = await import('../lib/i18n-core.ts')
     const { default: de } = await import('../locales/de.js')
     _setLangState('de', de, null, null)
     try {
@@ -3675,7 +3675,7 @@ describe('the reference line: last time or best set', () => {
   // right, each word stood on the wrong side of its numbers and the numbers after it turned
   // round; isolated in its own direction it reads as before, next to sets that are forced.
   it('leaves a set with right-to-left words in its own direction', async () => {
-    const { _setLangState } = await import('../lib/i18n-core.js')
+    const { _setLangState } = await import('../lib/i18n-core.ts')
     const { default: ar } = await import('../locales/ar.js')
     const side = r => ({ w: 15, r, done: true })
     const sided = [{ d: '2026-08-26', start: Date.parse('2026-08-26T18:00:00'), routineIds: ['A'],
@@ -3920,7 +3920,7 @@ describe('the workout screen chrome (v1.3.11)', () => {
   })
 
   it('offers each planned backup of the slot in one tap, and only the ones that exist (#649)', async () => {
-    const { EXIDX } = await import('../lib/exercises.js')
+    const { EXIDX } = await import('../lib/exercises.ts')
     const { exerciseNameText } = await import('../lib/format.ts')
     await mount([exercise('0025', [false], { target: { mode: 'reps', sets: 3, reps: 5, weight: 60, subs: ['0047', 'gone', '0025'] } })])
     await openMore()

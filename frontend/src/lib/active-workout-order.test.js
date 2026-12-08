@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { canMoveActiveWorkoutUnit, moveActiveWorkoutUnit, canMoveActiveWorkoutEntry, moveActiveWorkoutEntry, moveActiveWorkoutUnitTo } from './active-workout-order.js'
 import { supersetFlowStep } from './supersetFlow.js'
 import { supersetUnits } from './history.js'
-import { LANGS, DERIVED_LOCALES } from './i18n-core.js'
+import { LANGS, DERIVED_LOCALES } from './i18n-core.ts'
 import { PT_BR_OVERRIDES } from '../locales/pt-BR.js'
 
 const entry = (id, extra = {}) => ({

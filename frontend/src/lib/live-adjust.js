@@ -10,7 +10,7 @@
 import { fmtNum, cleanNum } from './format.ts'
 import { modeOf, repStep, EFFORT, effortOf } from './history.js'
 import { weightIncrement, stepWeight } from './progression.ts'
-import { ownedWeightsFor, stepOwned } from './dumbbells.js'
+import { ownedWeightsFor, stepOwned } from './dumbbells.ts'
 import { shownWeight, exUnitOf } from './ex-unit.js'
 import { isSideSet, syncSideAggregate } from './workout-model.ts'
 

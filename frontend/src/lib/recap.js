@@ -10,7 +10,7 @@
 import { reportData } from './report.js'
 import { todayISO } from './format.ts'
 import { recapPeriod } from './recap-period.ts'
-import { streakWeeks } from './streak.js'
+import { streakWeeks } from './streak.ts'
 import { isOn } from './modules.js'
 
 

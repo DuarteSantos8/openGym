@@ -12,7 +12,7 @@ vi.mock('./useUI.js', () => ({ useUI: { getState: () => ({ toast }) } }))
 import { api } from '../lib/api.js'
 import { DEF, useStore } from './useStore.js'
 import { syncGymInventory, switchGym } from '../lib/gym-inventory.ts'
-import { withDumbbells } from '../lib/dumbbells.js'
+import { withDumbbells } from '../lib/dumbbells.ts'
 import { stampChange, highestStamp, mergeStates } from '../lib/sync-merge.ts'
 
 const clone = value => JSON.parse(JSON.stringify(value))

@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it } from 'vitest'
 import { exerciseNameText } from './format.ts'
-import { _setLangState } from './i18n-core.js'
+import { _setLangState } from './i18n-core.ts'
 import de from '../exercise-names/de.js'
 import es from '../exercise-names/es.js'
 

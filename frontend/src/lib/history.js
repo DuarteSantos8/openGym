@@ -7,11 +7,11 @@ import { cardioStartSpeed } from './cardio-kind.js'
 import { fmtDist, fmtPace } from './distance.js'
 import { setBandsOf, bandText, bandsOf, usesBands, withSetBands, nextBandsUp } from './bands.js'
 import { hasIncline, inclineFrom, hasLevel, levelFrom } from './incline.js'
-import { isCardio, isHold, isDistanceEx, isOneLimb, isBodyweightEq, isAssisted, betterWeight, exerciseOf } from './exercises.js'
-import { barWeightFor } from './bar.js'
+import { isCardio, isHold, isDistanceEx, isOneLimb, isBodyweightEq, isAssisted, betterWeight, exerciseOf } from './exercises.ts'
+import { barWeightFor } from './bar.ts'
 import { phaseForSet, modeForSet, modeForEntry, isWarmupRow, isFailureSet, isDropSet, isRestPauseSet, normalizeMode, completedVolumeOf, hasCompletedWork, nextDropWeight, splitBurstReps, splitClusterReps, makeSideSet, isSideSet, syncSideAggregate, WEIGHT_ORIGIN_MANUAL, dropsOf, clustersOf } from './workout-model.ts'
 import { backoffAt, backoffStepOf, backoffWeights } from './backoff.js'
-import { dbLoadOf, bellsIn, volumeFactor, historyAs, ownedFloor } from './dumbbells.js'
+import { dbLoadOf, bellsIn, volumeFactor, historyAs, ownedFloor } from './dumbbells.ts'
 import { isRungRow, rungWeight } from './warmup-snap.js'
 import { bodyLoadOf, bodyweightFor, countsBodyweight } from './bw-load.js'
 const objectOf = value => value && typeof value === 'object' && !Array.isArray(value) ? value : {}
@@ -27,10 +27,10 @@ const workRowsForMode = (entry = {}, mode = 'reps') => {
 // React. i18n.js is the Vite half — import.meta.glob over the locale packs, useSyncExternalStore
 // for the hook — and it re-exports this very `t` from core, so nothing changes here except what
 // gets dragged along behind it.
-import { t } from './i18n-core.js'
+import { t } from './i18n-core.ts'
 import { isoRun, ltrRun } from './bidi.js'
 import { gymSplitView } from './gym-split.js'
-import { queueNext, pinState, queueLiveOn } from './queue.js'
+import { queueNext, pinState, queueLiveOn } from './queue.ts'
 import { failureSetSelected, failureSuffix, hasFailurePlan } from './failure-selection.ts'
 import { isPyramid, pyramidLabel, pyramidTargetAt, pyramidWeightAt, normalizePyramidWeight, PYRAMID_MAX } from './pyramid.js'
 
@@ -1173,7 +1173,7 @@ export function moveRoutineEntry(items, index, direction) {
 export function unitOf(units, idx) { return units.find(u => u.includes(idx)) || [idx] }
 
 // The week streak, with its freezes and badges, lives in lib/streak.js.
-export { streakWeeks } from './streak.js'
+export { streakWeeks } from './streak.ts'
 
 /**
  * Cascade an explicit work-set load edit through the later inherited work sets.

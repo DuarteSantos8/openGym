@@ -43,7 +43,7 @@ import { nfcStickerSheet, nfcExerciseSheet, handleTagLink, useNfcTagLinks, addEx
 import { confirmSheet, exerciseDetailSheet } from '../sheets.jsx'
 import { startOrPreview } from './StartSheets.jsx'
 import { writeTag } from '../lib/nfc.js'
-import { EXIDX } from '../lib/exercises.js'
+import { EXIDX } from '../lib/exercises.ts'
 
 let host, root
 const flush = () => act(async () => { await Promise.resolve(); await Promise.resolve() })

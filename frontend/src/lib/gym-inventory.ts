@@ -29,12 +29,13 @@
 //     where the field carries its own `_ts`, for the bars by their edit stamps; a tie keeps the
 //     top-level copy, which is what an older app edits.
 // With no profile at all nothing here does anything: the top-level fields are the inventory.
-import { t } from './i18n-core.js'
-import { dropGrid } from './plates.js'
+import { t } from './i18n-core.ts'
+import { dropGrid } from './plates.ts'
 import { exConverted } from './ex-unit.js'
 import { modeOf } from './history.js'
 import { MARKED, marked, known, foreign, editedAt, bare, sameContent, under, seeded, adopted, gone, barsOf, gymBarsAt, gymBarsSaid } from './gym-marker.ts'
 import type { Bag, Gym, GymDoc, GymSlot, MarkedEntry, SidedSet } from '../types/sync.ts'
+import type { State } from '../types/model.ts'
 
 export const INV_KEYS: string[] = ['plates', 'dumbbells', 'barDefaults', 'stackWeights']
 // The fields whose entries carry their own `_ts` (per unit, per exercise).
@@ -396,7 +397,7 @@ export function reRoundOpenSets(S: GymDoc | null | undefined): number {
     if (!e || !Array.isArray(e.sets)) return e
     const cfg = { ...(e.target || {}), id: e.id }
     if (modeOf(cfg) !== 'reps' || exConverted(S, e.id)) return e
-    const grid = dropGrid(S, cfg)
+    const grid = dropGrid(S as Partial<State>, cfg)
     if (typeof grid !== 'function') return e
     const snap = <T>(w: T): T | number => {
       const v = Number(w)

@@ -8,7 +8,7 @@
 // now. A tile with nothing to say is left out (no heart rate without a source, no band on a set
 // without one) and the surface simply does not draw it.
 import { stripBidi } from './bidi.js'
-import { EXIDX } from './exercises.js'
+import { EXIDX } from './exercises.ts'
 import { t } from './i18n.js'
 import { exerciseNameText, fmtNum, fmtVol } from './format.ts'
 import { setLabel, supersetUnits, modeOf, isBw, EFFORT, effortOf, sessionVolume, exNoteFor } from './history.js'
@@ -25,7 +25,7 @@ import { plannedType } from './health-connect.js'
 import { TILES } from './live-layout.js'
 import { recordBaseline, recordHint, recordHintText, recordHintsOn } from './set-records.js'
 import { sessionHistory } from './backfill.js'
-import { entryDbLoad } from './dumbbells.js'
+import { entryDbLoad } from './dumbbells.ts'
 import { formulaOf } from './onerm.ts'
 import { setBandsOf, bandText, bandsOf } from './bands.js'
 

@@ -17,7 +17,7 @@
 // "recovering" band below it is normal training and says nothing. Only people who train get a
 // hint: three workouts in the last 30 days, so a new profile is not told its back is neglected.
 // The card can be put away for the day (S.recoveryHintDay) and switched off (S.recoveryHint).
-import { loadOfWorkouts, loadOfRoutine } from './muscles.js'
+import { loadOfWorkouts, loadOfRoutine } from './muscles.ts'
 import { workoutAt, effectiveRoutines } from './history.js'
 import { t } from './i18n.js'
 import { DAYN, fmtDate, todayISO } from './format.ts'

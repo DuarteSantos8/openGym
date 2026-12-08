@@ -28,9 +28,9 @@
 // No shaming, ever: a challenge not made just ends with its month.
 import { workoutDay, sessionVolume, completedRepsOf, doneUnits } from './history.js'
 import { isWarmupRow } from './workout-model.ts'
-import { EXIDX, isCardio, canonicalExId } from './exercises.js'
+import { EXIDX, isCardio, canonicalExId } from './exercises.ts'
 import { kindOfName } from './cardio-kind.js'
-import { musclesOf } from './muscles.js'
+import { musclesOf } from './muscles.ts'
 import { isoOf, weekKey, weekStartOf } from './format.ts'
 import { LB_KG } from './units.js'
 import { isOn } from './modules.js'

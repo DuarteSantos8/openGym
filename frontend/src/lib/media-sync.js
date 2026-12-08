@@ -27,7 +27,7 @@ import { prefetchAllowed } from './media-prefetch.js'
 import { MB, BG_UPLOAD_METERED_MAX_MB, LOCAL_CACHE_MAX_MB, LOCAL_GC_GRACE_MS, limitsFrom, fmtMB } from './media-limits.js'
 import { MOBILE, nativeLoad } from './mobile.js'
 import { registerMediaRunner, publishMediaStatus, pendingRefCount, loadPending } from './media-owed.js'
-import { t } from './i18n-core.js'
+import { t } from './i18n-core.ts'
 
 const MIN = 60000
 const DEDUPE_MS = 10 * MIN

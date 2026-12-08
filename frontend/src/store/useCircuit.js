@@ -17,7 +17,7 @@ import {
 import { cueWords } from '../lib/circuit-copy.js'
 import { supersetMeta } from '../lib/superset-meta.js'
 import { modeOf, supersetUnits } from '../lib/history.js'
-import { EXIDX } from '../lib/exercises.js'
+import { EXIDX } from '../lib/exercises.ts'
 import { exerciseNameText } from '../lib/format.ts'
 import { beep, chime, vibrate, unlock } from '../lib/sound.js'
 import { speak, voiceOpts } from '../lib/speech.js'

@@ -8,7 +8,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { DEF, useStore } from '../store/useStore.js'
 import { useUI } from '../store/useUI.js'
 import { closeOpenRow } from '../lib/use-swipe-row.js'
-import { restoreRoutine, routineSnapshot, deleteRoutine } from '../lib/routines.js'
+import { restoreRoutine, routineSnapshot, deleteRoutine } from '../lib/routines.ts'
 import Plan, { deleteRoutineWithUndo, takeOutOfLoop } from './Plan.jsx'
 import { chooseFixedWeek, saveRotation, scheduleModeOf } from '../lib/rotation.js'
 

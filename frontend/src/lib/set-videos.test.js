@@ -10,7 +10,7 @@ import {
 } from './set-videos.js'
 import { normalizeMediaRef, referencedHashes, keptHashes, referencedFiles, uploadableFiles, stateMediaRefs } from './media-refs.js'
 import { copyRowAt, removeRowAt } from './history.js'
-import { buildCompletedWorkout } from './finish-workout.js'
+import { buildCompletedWorkout } from './finish-workout.ts'
 import { sanitizeCustomMedia } from './backup-media.js'
 import { createMediaSync } from './media-sync.js'
 import { createMediaStore, memoryBackend, _setMediaStore } from './media-store.js'

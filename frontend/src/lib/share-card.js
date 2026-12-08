@@ -11,13 +11,13 @@
 // knows where they live, and the photo slot only takes what the sheet decoded from the owner's
 // file.
 import { sessionSections, workoutVolume, workoutDuration, doneUnits, modeOf, isBw, setLabel } from './history.js'
-import { EXIDX } from './exercises.js'
+import { EXIDX } from './exercises.ts'
 import { isWarmupRow, hasCompletedWork, isSideSet } from './workout-model.ts'
 import { bestSetOf } from './onerm.ts'
 import { sanitizeHr } from './heart-rate.js'
 import { viewEntry, exUnitOf } from './ex-unit.js'
 import { fmtDur, fmtNum, fmtVol, capWords } from './format.ts'
-import { t, tn, exerciseNameClass } from './i18n-core.js'
+import { t, tn, exerciseNameClass } from './i18n-core.ts'
 import { parseColor, mixColor, drawBrand, roundRect, BRAND, accTextOnLight } from './card-draw.js'
 import { isoRun } from './bidi.js'
 import { workoutCardModel, wrapText, fitSize, mapColors, drawView, drawIcon, TROPHY, FLAME, FLAME_COLOR, CARD_FONT } from './workout-card.js'

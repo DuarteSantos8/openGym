@@ -1,5 +1,5 @@
 // Formatting + date helpers (ported from the vanilla app, unit taken from the store where needed).
-import { dateLocale, t, tn, exerciseNameFor, exerciseNameClass } from './i18n-core.js'
+import { dateLocale, t, tn, exerciseNameFor, exerciseNameClass } from './i18n-core.ts'
 import { isoRun } from './bidi.js'
 import type { ISODate, Millis, State } from '../types/model.ts'
 import type { ExerciseLike } from '../types/training.ts'

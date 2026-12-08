@@ -11,18 +11,18 @@
 // variant ("shoulder press" is the barbell one), and the reply says which; what it does not do is
 // pick between names the catalogue spells alike or invent an exercise: those come back as a
 // problem to put to the user instead of a workout filed under the wrong lift.
-import { EXIDX, canonicalExId, betterWeight, beatsWeight, isCardio, allExercises } from './exercises.js'
+import { EXIDX, canonicalExId, betterWeight, beatsWeight, isCardio, allExercises } from './exercises.ts'
 import { ALL_EQUIPMENT } from './equipment.js'
 import { mergedInto } from './exercise-merge.js'
 import { exerciseCandidates, importId, bpFromName } from './import-csv.js'
 import { bestWeightFor, bestWeightForEntry, workoutVolume, EFFORT } from './history.js'
-import { buildCompletedWorkout } from './finish-workout.js'
-import { withMeaning, entryDbLoad } from './dumbbells.js'
+import { buildCompletedWorkout } from './finish-workout.ts'
+import { withMeaning, entryDbLoad } from './dumbbells.ts'
 import { isWarmupRow } from './workout-model.ts'
 import { insertChronological, backfillStart } from './backfill.js'
-import { rebuildPrHistory } from './workout-date.js'
+import { rebuildPrHistory } from './workout-date.ts'
 import { stampWorkout } from './sync-merge.ts'
-import { exerciseMuscleSnapshot, MUSCLES, inMuscleOrder, MUSCLE_MODEL } from './muscles.js'
+import { exerciseMuscleSnapshot, MUSCLES, inMuscleOrder, MUSCLE_MODEL } from './muscles.ts'
 import { fromSpeed, speedUnitOf, KMH_PER_MPH } from './speed.js'
 import { clampIncline, inclineFits } from './incline.js'
 import type { Entry, ISODate, SetRow, State, WeightUnit, Workout } from '../types/model.ts'
@@ -490,8 +490,8 @@ export function buildLoggedWorkout(S: LogProfile, input: LoggedWorkoutInput | nu
   // no muscle at all.
   const customs = [...(S.customEx || []), ...customEx]
   const workout: Workout = buildCompletedWorkout(
-    { id, d: date, start, name, bw: null, routineIds: [], note, entries },
-    // @ts-expect-error buildCompletedWorkout's JS destructuring infers its options without snapshotFor
+    // `date` was checked above: a problem returned before this for anything but a real YYYY-MM-DD.
+    { id, d: date as string, start, name, bw: null, routineIds: [], note, entries },
     { end, prs: [], snapshotFor: (e: { id: string }) => { const c = customs.find(x => x?.id === e.id); return c ? exerciseMuscleSnapshot(c) : null } },
   )
   // finish-workout's whitelist keeps `target`, which a timed hold and a dumbbell meaning need to
@@ -539,7 +539,6 @@ export function appendLoggedWorkout(S: LogProfile, built: BuiltWorkout, { now = 
   if (built.past || later) {
     stampWorkout(w, now)
     const touched = [...new Set(w.entries.map(e => e.id))]
-    // @ts-expect-error rebuildPrHistory's JS default (moved = null) infers the option as null only
     S.workouts = rebuildPrHistory(insertChronological(S.workouts, w), touched, w)
   } else {
     w.prs = []

@@ -38,11 +38,11 @@ import { groupRoutines, folderOf, isArchive } from './routine-folders.js'
 import { setBandsOf, bandText } from './bands.js'
 import { isOn } from './modules.js'
 import { MOBILE, nativePlatform } from './mobile.js'
-import { EXIDX, gifSrc, imgSrc, figureOf, isAssisted } from './exercises.js'
+import { EXIDX, gifSrc, imgSrc, figureOf, isAssisted } from './exercises.ts'
 import { packId, packDrawingId, BUILTIN_PX } from './anim-quality.js'
 import { getState as animPacks } from './anim-packs.js'
 import { getLang, baseLang, onLangChange, t } from './i18n.js'
-import { loadOf, MUSCLES, MUSCLE_NAME } from './muscles.js'
+import { loadOf, MUSCLES, MUSCLE_NAME } from './muscles.ts'
 import { modeOf, setLabel, lastEntryFor, effectiveRoutineIds, isBw, isPerSide, EFFORT, effortOf } from './history.js'
 import { isWarmupRow, isSideSet, syncSideAggregate } from './workout-model.ts'
 import { bestSetFor } from './exercise-history.js'
@@ -57,12 +57,13 @@ import { forgottenForWatch, readForgottenPrefs, readForgottenState, onForgottenC
 import { garminSnapshot, GARMIN_ACKED_MAX } from './garmin-snapshot.ts'
 import { plannedType } from './health-connect.js'
 import { exView, exConverted, exUnitOf, viewEntry, viewRow, shownWeight, storedWeight } from './ex-unit.js'
-import { streakInfo } from './streak.js'
+import { streakInfo } from './streak.ts'
 import { accentValue, accentPair, customAccentVars } from './accent.js'
 import { circuitClock } from './circuit.js'
 import { routinesFile } from './watch-routines-file.js'
 import { watchCheckinOn, lastFormDay, FORM_KEYS } from './daily-form.js'
 import type { ExerciseLike } from '../types/training.ts'
+import type { MuscleEx } from '../types/library.ts'
 import type { ISODate, Millis } from '../types/model.ts'
 import type {
   LiveEntry, LiveSetRow, LiveWorkout, ReadySession, SideHalf, RestStep, RestTimer, RestUI, SetWhere, TickFields, WatchActive,
@@ -459,7 +460,7 @@ export function buildReady (S: WatchProfile, today: ISODate = todayISO()): Watch
 // Only the muscles the phone's map draws: a burpee's "cardiovascular system" is no row on the watch either.
 const musclesFor = (e: { id: string; exercise?: unknown; [key: string]: unknown }): { muscles?: Record<string, number> } => {
   let m: Record<string, number> = {}
-  try { m = loadOf([{ id: e.id, ex: e.exercise || e, sets: 1 }]) } catch { m = {} }
+  try { m = loadOf([{ id: e.id, ex: (e.exercise as MuscleEx | undefined) || e, sets: 1 }]) } catch { m = {} }
   const out = Object.fromEntries(Object.entries(m).filter(([k, w]) => w > 0 && (MUSCLES.includes(k) || k === 'deltoids')).map(([k, w]) => [k, Math.round(w * 100) / 100]))
   return Object.keys(out).length ? { muscles: out } : {}
 }
@@ -595,7 +596,7 @@ export function clipsFor (S: WatchProfile | null | undefined, packs: Record<stri
   const pack = packs[pid] && packs[pid].state === 'ready' ? pid : null
   const out: WatchClip[] = [], seen = new Set<string>()
   for (const e of A.entries) {
-    const ex = e && (EXIDX as Record<string, { gif?: unknown } | undefined>)[e.id]
+    const ex = e && EXIDX[e.id]
     if (!ex || seen.has(e.id) || !ex.gif) continue
     seen.add(e.id)
     const s = imgSrc(ex, figure)

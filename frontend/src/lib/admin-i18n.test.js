@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from 'vitest'
-import { _setLangState } from './i18n-core.js'
+import { _setLangState } from './i18n-core.ts'
 import { auditLine } from './audit.js'
 import { adminT } from './admin-i18n.js'
 

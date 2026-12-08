@@ -2,11 +2,11 @@
 import { afterEach, describe, it, expect, vi } from 'vitest'
 import { planPrintHTML, printPlan } from './plan-share.js'
 import { PLACEHOLDER_PICTURE, MEDIA_CREDIT } from './print-pictures.js'
-import { EXIDX, registerCustom } from './exercises.js'
+import { EXIDX, registerCustom } from './exercises.ts'
 import { printDocument } from './print-doc.js'
 
 vi.mock('./print-doc.js', async orig => ({ ...await orig(), printDocument: vi.fn(() => Promise.resolve()) }))
-import { ownCasedNameLang, EXERCISE_NAME_LANGS, _setLangState } from './i18n-core.js'
+import { ownCasedNameLang, EXERCISE_NAME_LANGS, _setLangState } from './i18n-core.ts'
 
 const S = {
   unit: 'kg',

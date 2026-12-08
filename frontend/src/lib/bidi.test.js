@@ -1,7 +1,7 @@
 // Numbers in a right-to-left page (lib/bidi.js): every set, weight and volume the app writes is
 // its own isolated run in Arabic, Persian and Hebrew, and exactly what it was in every other language.
 import { afterEach, describe, expect, it } from 'vitest'
-import { _setLangState } from './i18n-core.js'
+import { _setLangState } from './i18n-core.ts'
 import ar from '../locales/ar.js'
 import fa from '../locales/fa.js'
 import he from '../locales/he.js'

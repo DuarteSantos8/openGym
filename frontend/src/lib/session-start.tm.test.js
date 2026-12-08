@@ -4,7 +4,7 @@
 // engine v2 (#823 to #825).
 import { describe, it, expect } from 'vitest'
 import { buildSessionEntries, plannedConfigOf } from './session-start.js'
-import { buildCompletedWorkout } from './finish-workout.js'
+import { buildCompletedWorkout } from './finish-workout.ts'
 import { isWarmupRow } from './workout-model.ts'
 import { saveProgramme, startProgramme } from './programmes.js'
 import { buildReady } from './watch-sync.ts'

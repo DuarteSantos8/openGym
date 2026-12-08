@@ -8,7 +8,7 @@
 //                           start) already holds: those exercises come with it anyway
 //   leadEntries(S, lead)    the session entries for them, built like Start builds a routine's
 import { buildCombinedEntries } from './session-merge.js'
-import { canonicalExId } from './exercises.js'
+import { canonicalExId } from './exercises.ts'
 
 // An offer older than this is a different week's plan, not a session to finish.
 export const LEFTOVER_DAYS = 7

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { buildCompletedWorkout, sessionEnd, deviceZone, FORGOTTEN_GAP_MS } from './finish-workout.js'
+import { buildCompletedWorkout, sessionEnd, deviceZone, FORGOTTEN_GAP_MS } from './finish-workout.ts'
 import { cascadeWeight } from './history.js'
 import { buildSessionEntries } from './session-start.js'
 import { makeSideSet, setSideField, toggleSide, WEIGHT_ORIGIN_MANUAL } from './workout-model.ts'

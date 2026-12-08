@@ -5,8 +5,8 @@ import { nextSetAfter } from './spoken-cues.js'
 import { isWarmupRow, isSideSet } from './workout-model.ts'
 import { modeOf } from './history.js'
 import { fmtNum, exerciseNameText } from './format.ts'
-import { t, tn } from './i18n-core.js'
-import { EXIDX } from './exercises.js'
+import { t, tn } from './i18n-core.ts'
+import { EXIDX } from './exercises.ts'
 import { viewEntry, exUnitOf } from './ex-unit.js'
 
 /** The next set after a rest started by entry `forIdx`, as a line, or '' when nothing is left. */

@@ -6,7 +6,7 @@ import { useUI } from '../store/useUI.js'
 import { t } from '../lib/i18n.js'
 import { fmtNum, todayISO } from '../lib/format.ts'
 import { weeklyMuscleSets, mostRoom, targetOf, withTarget, TARGET_MUSCLES, TARGET_MAX } from '../lib/muscle-targets.js'
-import { MUSCLE_NAME } from '../lib/muscles.js'
+import { MUSCLE_NAME } from '../lib/muscles.ts'
 import Icon from './Icon.jsx'
 import { Button, Stepper } from './ui.jsx'
 

@@ -12,7 +12,7 @@
 // Nothing here ships in a self-hosted bundle: every entry point is behind DEMO, which Vite
 // replaces at build time.
 
-import { EXIDX, EXDB } from './exercises.js'
+import { EXIDX, EXDB } from './exercises.ts'
 import { modeOf, workoutVolume, workoutAt } from './history.js'
 import { isWarmupRow } from './workout-model.ts'
 import { best1RM } from './onerm.ts'

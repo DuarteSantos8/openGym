@@ -5,7 +5,7 @@
 // with `node scripts/build-hevy-id-map.mjs`. The API key never leaves this module's
 // callers: nothing here stores it.
 
-import { EXIDX, canonicalExId, isCardio as isCardioEx } from './exercises.js'
+import { EXIDX, canonicalExId, isCardio as isCardioEx } from './exercises.ts'
 import { uid } from './format.ts'
 import { isWarmupRow } from './workout-model.ts'
 import { HEVY_ID_MAP, HEVY_TITLE_MAP } from './hevy-id-map.js'

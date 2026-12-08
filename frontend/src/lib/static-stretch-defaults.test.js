@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { pickedExerciseConfig } from './history.js'
-import { isHold } from './exercises.js'
+import { isHold } from './exercises.ts'
 
 // A static stretch whose instructions prescribe a hold (#1537) is picked as a timed hold, not as
 // 3 x 10 reps, and one done a side at a time starts per side. A moving drill stays reps.

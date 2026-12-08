@@ -12,7 +12,7 @@
 // native code follows): when you last trained, whether a session is running, a day note that
 // excuses today, and the notification text in the app's language.
 import { MOBILE } from './mobile.js'
-import { t } from './i18n-core.js'
+import { t } from './i18n-core.ts'
 import { isoOf } from './format.ts'
 import { excusedOn } from './day-notes.js'
 import { remoteAuth } from './api.js'

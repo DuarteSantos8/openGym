@@ -6,11 +6,11 @@ import { useUI } from '../store/useUI.js'
 import { t } from '../lib/i18n.js'
 import { nameIn } from '../lib/a11y-name.js'
 import { fmtNum, fmtDate, exerciseNameText } from '../lib/format.ts'
-import { dateLocale } from '../lib/i18n-core.js'
+import { dateLocale } from '../lib/i18n-core.ts'
 
 // A bodyweight ratio to two decimals whatever the weight decimals are set to: 1.25 is not 1.3.
 const fmtRatio = r => new Intl.NumberFormat(dateLocale(), { maximumFractionDigits: 2 }).format(r)
-import { EXIDX } from '../lib/exercises.js'
+import { EXIDX } from '../lib/exercises.ts'
 import { strengthLevel, strengthLevels, liftOf, LEVELS, LEVEL_NAME, sexOf } from '../lib/strength-level.js'
 import Icon from './Icon.jsx'
 import { Button, Segmented, Stepper } from './ui.jsx'

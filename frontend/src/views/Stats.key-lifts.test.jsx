@@ -9,7 +9,7 @@ import { useStatsPick } from '../lib/stats-pick.ts'
 import { useUI } from '../store/useUI.js'
 import { pickerOptions } from './stats-pick.test-util.js'
 import { exerciseNameText } from '../lib/format.ts'
-import { EXIDX } from '../lib/exercises.js'
+import { EXIDX } from '../lib/exercises.ts'
 
 const mocks = vi.hoisted(() => ({ S: null }))
 vi.mock('../store/useStore.js', () => {

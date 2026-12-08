@@ -12,8 +12,8 @@
 // says create_custom: then it becomes one of the profile's own exercises, as log_workout makes it.
 import { resolveExercise, newCustomExercise } from './log-workout.ts'
 import { pickedExerciseConfig, cleanupSg, modeOf } from './history.js'
-import { deleteRoutine } from './routines.js'
-import { exerciseOf, isCardio, isBodyweightEq } from './exercises.js'
+import { deleteRoutine } from './routines.ts'
+import { exerciseOf, isCardio, isBodyweightEq } from './exercises.ts'
 import { fromSpeed, speedUnitOf } from './speed.js'
 import { clampIncline, inclineFits } from './incline.js'
 import { POLICIES_FOR, ROUTINE_POLICIES, policyFor, profileRule } from './progression.ts'

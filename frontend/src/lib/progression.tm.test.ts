@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest'
 import { nextPrescription, policyFor, profileRule, applyPrescription, readSession, plannedOf, POLICIES, POLICIES_FOR, ROUTINE_POLICIES, POLICY_NAME, POLICY_DESC } from './progression.ts'
-import { EXDB, isAssisted } from './exercises.js'
+import { EXDB, isAssisted } from './exercises.ts'
 import { buildSessionEntries } from './session-start.js'
 import { isWarmupRow } from './workout-model.ts'
 

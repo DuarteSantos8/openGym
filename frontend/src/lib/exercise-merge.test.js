@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'vitest'
 import { mergeExercise, undoMerge, mergePreview, mergeBlocked, mergedInto, mergedAway, applyExerciseMerges } from './exercise-merge.js'
 import { mergeStates, stampChange } from './sync-merge.ts'
-import { allExercises, EXIDX, registerCustom } from './exercises.js'
+import { allExercises, EXIDX, registerCustom } from './exercises.ts'
 
 const BENCH = '0025'   // barbell bench press (catalogue)
 const SQUAT = '0043'   // barbell squat (catalogue)

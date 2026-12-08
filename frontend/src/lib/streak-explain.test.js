@@ -2,7 +2,7 @@
 // they can never disagree with the number. The case from Discord (dimarei, 11-04): 5 weeks, a
 // gap in September a freeze covered, then 6 more: 11.
 import { describe, expect, it } from 'vitest'
-import { streakInfo } from './streak.js'
+import { streakInfo } from './streak.ts'
 import { isoOf } from './format.ts'
 import { streakWeeks, explainWeek, freezeLine } from './streak-explain.js'
 

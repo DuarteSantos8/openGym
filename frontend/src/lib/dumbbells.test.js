@@ -5,14 +5,14 @@ import { describe, expect, it } from 'vitest'
 import {
   dbLoadOf, dbLoadFor, withDbLoad, isBellEx, isOneArm, isGoblet, bellsIn, entryDbLoad, volumeFactor,
   meaningFactor, entryAs, historyAs, currentDbLoad, withMeaning,
-} from './dumbbells.js'
+} from './dumbbells.ts'
 import { workoutVolume, setLabel, bestWeightFor, freestyleConfig } from './history.js'
 import { best1RM, is1RMRecord, e1rmSeries } from './onerm.ts'
 import { exerciseHistory, bestSetFor } from './exercise-history.js'
 import { buildPlannedEntry } from './session-start.js'
 import { mergeStates, stampChange } from './sync-merge.ts'
 import { buildPlanBundle, parsePlan } from './plan-share.js'
-import { EXIDX } from './exercises.js'
+import { EXIDX } from './exercises.ts'
 
 const BENCH = '0289'     // dumbbell bench press: two bells
 const ROW = '0292'       // dumbbell one arm bent-over row: one bell
@@ -257,7 +257,7 @@ describe('sync and sharing', () => {
 // "I own no dumbbells" (Discord, deamondo) rides in the same stamped map, under `none`.
 describe('the no-dumbbells switch', () => {
   it('is its own key, beside the per-unit lists, and the later flip wins a sync', async () => {
-    const { ownsNoDumbbells, withNoDumbbells } = await import('./dumbbells.js')
+    const { ownsNoDumbbells, withNoDumbbells } = await import('./dumbbells.ts')
     const { mergeStates } = await import('./sync-merge.ts')
     const S = { unit: 'kg', dumbbells: { kg: { weights: [10], _ts: 1 } } }
     expect(ownsNoDumbbells(S)).toBe(false)

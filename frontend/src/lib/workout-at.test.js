@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest'
 import { workoutAt } from './history.js'
-import { muscleBalanceWindow } from './muscles.js'
+import { muscleBalanceWindow } from './muscles.ts'
 
 // Several copies of "when did this workout happen" had drifted apart, and the two ways they were
 // wrong are the two things worth pinning: the UTC-midnight parse, and `||` swallowing a start

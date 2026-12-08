@@ -10,7 +10,7 @@
 // (#823 to #825): the 5/3/1 cycle, a TM of 90 % of the best estimated 1RM, accumulation at 65 %,
 // intensification 3 × 4 at 80 % for 4 good sessions.
 import { convertWeight, convertStep } from './units.js'
-import { ownedAround } from './dumbbells.js'
+import { ownedAround } from './dumbbells.ts'
 import type { ExerciseCfg, Planned, SessionRead, Why } from '../types/training.ts'
 
 export const TM_POLICIES = ['wendler', 'accumulation']

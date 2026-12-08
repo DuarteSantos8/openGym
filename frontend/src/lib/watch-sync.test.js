@@ -239,7 +239,7 @@ describe('heart rate from the watch', () => {
 describe('the workout\'s animations for the watch', () => {
   it('are what the phone shows: the built-in clip of each exercise in the app package', async () => {
     const { clipsFor } = await import('./watch-sync.ts')
-    const { EXIDX } = await import('./exercises.js')
+    const { EXIDX } = await import('./exercises.ts')
     const clips = clipsFor(state(), {})
     expect(clips.map(c => c.exId)).toEqual(['0025', '0001'].filter(id => EXIDX[id]?.gif))
     for (const c of clips) {
@@ -276,7 +276,7 @@ describe('the workout\'s animations for the watch', () => {
 
   it('each with the still of the same figure beside it, for a watch that shows only stills (Wear OS)', async () => {
     const { clipsFor } = await import('./watch-sync.ts')
-    const { EXIDX, imgSrc } = await import('./exercises.js')
+    const { EXIDX, imgSrc } = await import('./exercises.ts')
     const packs = { 'anim-240-male': { state: 'ready' } }
     for (const clips of [clipsFor(state(), {}), clipsFor(state(), packs)]) {
       expect(clips.length).toBeGreaterThan(0)

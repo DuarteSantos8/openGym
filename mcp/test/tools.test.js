@@ -5,7 +5,7 @@
 import { describe, beforeAll, afterAll, beforeEach, test, expect, vi } from 'vitest'
 import { z } from 'zod'
 import { buildDemoState } from '../../frontend/src/lib/demoSeed.js'
-import { EXDB, exOr } from '../../frontend/src/lib/exercises.js'
+import { EXDB, exOr } from '../../frontend/src/lib/exercises.ts'
 import { _seedStateForTests } from '../src/state.js'
 import { TOOLS } from '../src/tools.js'
 import { bestSetOf } from '../../frontend/src/lib/onerm.ts'

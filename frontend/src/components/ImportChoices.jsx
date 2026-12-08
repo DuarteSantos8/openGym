@@ -3,7 +3,7 @@
 // ratings come along. Nothing here writes to the store; the summary reads the file again with the
 // choices (lib/import-choices.js) and Import does the rest.
 import { useState } from 'react'
-import { EXIDX } from '../lib/exercises.js'
+import { EXIDX } from '../lib/exercises.ts'
 import { t, tn, exerciseNameFor } from '../lib/i18n.js'
 import { Check, Switch } from './ui.jsx'
 import DateField from './DateField.jsx'

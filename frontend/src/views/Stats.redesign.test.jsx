@@ -7,7 +7,7 @@
 import React, { act } from 'react'
 import { createRoot } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { MUSCLES, loadOfWeeklyPlan } from '../lib/muscles.js'
+import { MUSCLES, loadOfWeeklyPlan } from '../lib/muscles.ts'
 import { TARGET_MUSCLES, DEFAULT_TARGETS } from '../lib/muscle-targets.js'
 import { buildDemoState } from '../lib/demoSeed.js'
 import { DEF } from '../store/useStore.js'

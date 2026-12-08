@@ -16,7 +16,7 @@
 //
 // A clip of one's own for a moment (lib/voice-clips.js) is played instead of that moment's line.
 // The count of a hold ("3", "2", "1", "Go!") is not a moment: it stays a number in every style.
-import { t } from './i18n-core.js'
+import { t } from './i18n-core.ts'
 
 export const MOMENTS = ['restStart', 'tenLeft', 'restOver', 'lastSet', 'record']
 export const STYLE_IDS = ['plain', 'calm', 'drill', 'hype', 'deadpan', 'own']

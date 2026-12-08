@@ -81,6 +81,8 @@ export interface Workout {
   entries: Entry[]
   /** Volume as Finish stores it. */
   vol?: number
+  /** The exercise ids this session set a weight record on (lib/workout-date.ts rebuildPrHistory). */
+  prs?: string[]
   [key: string]: unknown
 }
 
@@ -121,8 +123,9 @@ export interface State {
   weekStart?: number
   workouts: Workout[]
   routines: Routine[]
-  /** Weekday plan: which routines each weekday holds. */
-  week?: Partial<Record<Weekday | `${Weekday}`, string[]>>
+  /** Weekday plan: which routines each weekday holds. Keyed by the weekday as a string (a number
+   *  indexes it too): with the numbers in the key union as well, TS 7 refused every index. */
+  week?: Partial<Record<`${Weekday}`, string[]>>
   /** Per-date overrides: a routine id, 'rest', or a pinned queue session. */
   dayPlan?: Record<ISODate, string>
   /** The running session, if any. */
@@ -137,5 +140,27 @@ export interface State {
   progDefault?: string
   /** The default rest between sets, in seconds. */
   restSec?: number | null
+  /** Your bar weight per exercise id; 0 is "no bar" (lib/bar.ts barWeightFor). */
+  barWeights?: Record<string, number>
+  /** Your weight per bar type, kept per unit (lib/bar.ts ownBarDefault). */
+  barDefaults?: Partial<Record<WeightUnit, Record<string, number>>>
+  /** The floating coach week (lib/queue.ts queueOf): its sessions in order, from when it applies. */
+  queue?: { ids: string[]; since?: Millis; startsOn?: ISODate; label?: string; strict?: boolean; rotationId?: string; [key: string]: unknown } | null
+  /** The in-app rotation's saved loop (lib/rotation.js). */
+  rotation?: { sequence?: string[]; [key: string]: unknown } | null
+  /** The plates you own per unit: { [size]: pairs, _ts } (lib/plates.ts inventoryFor). */
+  plates?: Partial<Record<WeightUnit, Record<string, unknown>>>
+  /** An exercise's own loading, stamped: { kind, _ts }, or the bare kind of the first builds (lib/plates.ts loadKindOf). */
+  loadKind?: Record<string, { kind?: string | null; _ts?: number } | string | null>
+  /** What a dumbbell exercise's weight means by default, stamped: { mode, _ts } (lib/dumbbells.ts dbLoadOf). */
+  dbLoad?: Record<string, { mode?: string | null; _ts?: number } | string | null>
+  /** The dumbbells you own per unit, and the "none at all" switch (lib/dumbbells.ts dumbbellsOf). */
+  dumbbells?: Partial<Record<WeightUnit, { weights?: unknown; _ts?: number }>> & { none?: { on?: boolean; _ts?: number } }
+  /** A machine's own weight stack per exercise, in the unit it was typed in (lib/dumbbells.ts stackOf). */
+  stackWeights?: Record<string, { unit?: string; weights?: unknown; _ts?: number }>
+  /** Exercises merged into another (lib/exercise-merge.js): by id, where each went. */
+  exMerged?: Record<string, { into?: string; [key: string]: unknown } | null>
+  /** The streak celebration already shown (lib/streak.ts streakCelebration). */
+  streakSeen?: { badge?: number; wk?: ISODate | null } | null
   [key: string]: unknown
 }

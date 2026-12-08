@@ -3,7 +3,7 @@
 // it. The caller opens the picker, so this stays a plain button with no sheet of its own.
 import { t } from '../lib/i18n.js'
 import { fmtNum } from '../lib/format.ts'
-import { effortColor } from '../lib/effort.js'
+import { effortColor } from '../lib/effort.ts'
 import Icon from './Icon.jsx'
 
 export default function CardioEffortChip({ value, onOpen, disabled = false }) {

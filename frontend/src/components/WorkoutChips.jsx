@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react'
 import Icon from './Icon.jsx'
-import { exOr } from '../lib/exercises.js'
+import { exOr } from '../lib/exercises.ts'
 import { exerciseNameText } from '../lib/format.ts'
 import { exerciseChips } from '../lib/exercise-chips.js'
 import { revealChip } from '../lib/use-sheet-keyboard.js'

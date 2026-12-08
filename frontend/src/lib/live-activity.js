@@ -35,7 +35,7 @@
 // No animations, ever (Gym visual licence). Phone apps only, apart from the in-app card.
 import { stripBidi } from './bidi.js'
 import { MOBILE, nativePlatform } from './mobile.js'
-import { EXIDX, imgSrc, figureOf } from './exercises.js'
+import { EXIDX, imgSrc, figureOf } from './exercises.ts'
 import { t } from './i18n.js'
 import { exerciseNameText, fmtNum } from './format.ts'
 import { setLabel, supersetUnits, fmtSec, fmtMetres } from './history.js'

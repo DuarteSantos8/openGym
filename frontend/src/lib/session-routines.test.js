@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { routineFromSession, routineSources, saveSessionAsRoutine } from './session-routines.js'
-import { buildCompletedWorkout } from './finish-workout.js'
+import { buildCompletedWorkout } from './finish-workout.ts'
 import { buildSessionEntries } from './session-start.js'
 import { makeSideSet, setSideField, toggleSide, isWarmupRow } from './workout-model.ts'
 import { parseWorkoutCSV } from './import-csv.js'

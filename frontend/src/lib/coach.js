@@ -13,11 +13,11 @@
 // is the point of it being separate from them.
 
 import { offlineBuild } from './build-caps.js'
-import { EXIDX, canonicalExId } from './exercises.js'
+import { EXIDX, canonicalExId } from './exercises.ts'
 import { modeOf, isBw, isPerSide, cleanupSg } from './history.js'
 import { uid, todayISO, DAYN, exerciseNameText } from './format.ts'
 import { mergePlan } from './plan-share.js'
-import { deleteRoutine } from './routines.js'
+import { deleteRoutine } from './routines.ts'
 import { POLICIES, POLICY_NAME, POLICY_DESC } from './progression.ts'
 import { newProgramme, programmeById, saveProgramme, normalizeProgramme } from './programmes.js'
 import { ownRowsOf, cleanOwnRow, ownRowsLine } from './warmup-ramp.js'
@@ -25,7 +25,7 @@ import { fmtSpeed, speedUnitOf } from './speed.js'
 import { t, tn, exerciseNameFor } from './i18n.js'
 import { snapshotKey } from './sync-merge.ts'
 import { scheduleModeOf, startNewPass } from './rotation.js'
-import { queueOf } from './queue.js'
+import { queueOf } from './queue.ts'
 
 // Bumping this re-prompts everyone: it means what we share, or who we share it with, changed.
 // 2: the training line names the session notes, which the payload carries and version 1 never

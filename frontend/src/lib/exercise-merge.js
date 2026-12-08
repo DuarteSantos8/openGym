@@ -24,8 +24,8 @@
 // reads it the same way (mcp/src/state.js). Undo clears the record (`into: null`, stamped) and puts
 // everything back as it was.
 import { stampWorkout } from './sync-merge.ts'
-import { betterWeight, isCustomEx, EXIDX } from './exercises.js'
-import { exerciseMuscleSnapshot } from './muscles.js'
+import { betterWeight, isCustomEx, EXIDX } from './exercises.ts'
+import { exerciseMuscleSnapshot } from './muscles.ts'
 import { exerciseAliases, normalizeAliases } from './exercise-aliases.js'
 import { NOTE_MAX } from './history.js'
 

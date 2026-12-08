@@ -457,7 +457,7 @@ describe('the user\'s own exercises (#1595, #1596)', () => {
   })
   it('refuses what the library has, what means several, junk details, and a name over 80', async () => {
     const { createCustomExercise } = await import('./log-workout.ts')
-    const { EXIDX } = await import('./exercises.js')
+    const { EXIDX } = await import('./exercises.ts')
     const S = profile()
     const before = JSON.stringify(S)
     const fields = input => createCustomExercise(S, input).problems?.map(p => p.field)

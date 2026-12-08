@@ -13,7 +13,7 @@
 // log date) is kept as that day, never shifted through UTC.
 
 import { parseCSV, parseImport, parseWorkoutRows, matchExercise, isNoMatch, importId, priorCustom, bpFromName, roundWeight } from './import-csv.js'
-import { EXIDX, canonicalExId } from './exercises.js'
+import { EXIDX, canonicalExId } from './exercises.ts'
 import { uid } from './format.ts'
 import { LIFTOSAUR_EXERCISES } from './liftosaur-exercises.js'
 import { NOTE_MAX } from './history.js'

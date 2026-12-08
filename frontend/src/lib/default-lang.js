@@ -14,7 +14,7 @@
 // languages — and the state is synced: a derived language stored in it would be pushed by one
 // device, pulled by the other, re-derived there and pushed back, round after round. `lang` is
 // only written when someone picks one in Settings, which also clears the mark.
-import { LANGS } from './i18n-core.js'
+import { LANGS } from './i18n-core.ts'
 
 const KEYS = Object.keys(LANGS)
 

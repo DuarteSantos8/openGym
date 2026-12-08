@@ -20,7 +20,7 @@ import { fmtClip } from '../lib/media-refs.js'
 import { limitsFrom } from '../lib/media-limits.js'
 import { setLabel } from '../lib/history.js'
 import { speedUnitOf } from '../lib/speed.js'
-import { exOr } from '../lib/exercises.js'
+import { exOr } from '../lib/exercises.ts'
 import { fmtDate, exerciseNameText } from '../lib/format.ts'
 import {
   attachSetVideo, detachSetVideo, removeSavedSetVideo, filmsLocally, filmSecCap, formVideosFor,

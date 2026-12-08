@@ -16,7 +16,7 @@ import {
 } from '../lib/shared-api.js'
 import { TYPE, browseTypes, ownItems, applyImport, importedRefs, cardLine, bylineOf, hasCopy, newerThanCopy, typeWords } from '../lib/shared-items.js'
 import { exerciseNameFor, exerciseNameClass } from '../lib/i18n.js'
-import { exOr } from '../lib/exercises.js'
+import { exOr } from '../lib/exercises.ts'
 import { initialOf } from '../lib/avatar.js'
 import { Button, SearchField, Segmented, Check, TextField, TextArea } from '../components/ui.jsx'
 import Icon from '../components/Icon.jsx'

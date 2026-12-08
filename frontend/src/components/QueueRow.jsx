@@ -1,4 +1,4 @@
-import { queueView, queueRemaining } from '../lib/queue.js'
+import { queueView, queueRemaining } from '../lib/queue.ts'
 import { effectiveRoutineIds } from '../lib/history.js'
 import { fmtDate, isoOf } from '../lib/format.ts'
 import { workoutsOn } from '../lib/backfill.js'

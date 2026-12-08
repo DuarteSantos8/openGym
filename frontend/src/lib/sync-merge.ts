@@ -76,7 +76,7 @@
  * device that came back online after any time away brought back every workout, routine, custom
  * exercise, weigh-in or favourite the other device had removed meanwhile.
  */
-import { beatsWeight } from './exercises.js'
+import { beatsWeight } from './exercises.ts'
 import { bestWeightForEntry } from './history.js'
 import { convertStateUnit, convertBodyWeight } from './units.js'
 import { sanitizeAccent } from './accent.js'
@@ -233,7 +233,7 @@ function correctedExWeight(id: string, workouts: SyncWorkout[], sources: Iterabl
  * as a whole decided: a phone that logged a weigh-in after the desktop corrected a workout brought
  * the uncorrected one back on the next conflict. Mutates and returns `w`.
  */
-export function stampWorkout(w: SyncEntry | null | undefined, now: number = Date.now()): SyncEntry | null | undefined {
+export function stampWorkout<W extends SyncEntry | null | undefined>(w: W, now: number = Date.now()): W {
   if (w && typeof w === 'object') w._ts = now
   return w
 }

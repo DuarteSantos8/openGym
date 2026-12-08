@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from 'vitest'
-import { streakInfo, streakWeeks, streakCelebration, STREAK_BADGES, FREEZE_MAX } from './streak.js'
+import { streakInfo, streakWeeks, streakCelebration, STREAK_BADGES, FREEZE_MAX } from './streak.ts'
 import { isoOf } from './format.ts'
 
 // 2026-10-28 is a Wednesday. Its Monday week starts 2026-10-26, its Sunday week 2026-10-25.

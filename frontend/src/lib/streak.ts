@@ -21,6 +21,8 @@
 // the first week of a new rule the freezes banked are trimmed to what it keeps.
 import { todayISO, weekKey } from './format.ts'
 import { streakWalk } from '../../../api/coach/core/streak.js'
+import type { ISODate, State } from '../types/model.ts'
+import type { StreakCelebration, StreakInfo, StreakWeekLog } from '../types/library.ts'
 
 export { FREEZE_EVERY, FREEZE_MAX, STREAK_BADGES } from '../../../api/coach/core/streak.js'
 
@@ -45,12 +47,13 @@ export { FREEZE_EVERY, FREEZE_MAX, STREAK_BADGES } from '../../../api/coach/core
  * The walk itself is api/coach/core/streak.js, shared with the server so a trainer's member list
  * shows the same number as the member's phone.
  */
-export function streakInfo (S, today = todayISO(), log = null) {
+export function streakInfo (S: Partial<State> | null | undefined, today: ISODate = todayISO(), log: Map<ISODate, StreakWeekLog> | null = null): StreakInfo {
+  // @ts-expect-error streakWalk's JS default (log = null) infers the option as null only
   return streakWalk(S, today, { log, weekKey })
 }
 
 /** Just the number, as Home, Stats, the report and the widgets show it. */
-export const streakWeeks = (S, today = todayISO()) => streakInfo(S, today).current
+export const streakWeeks = (S: Partial<State> | null | undefined, today: ISODate = todayISO()): number => streakInfo(S, today).current
 
 /**
  * What Home should celebrate now, once: a milestone the best run reached since the last one
@@ -62,10 +65,10 @@ export const streakWeeks = (S, today = todayISO()) => streakInfo(S, today).curre
  * A profile that never saw one (no S.streakSeen yet, e.g. right after the update) gets its top
  * badge so far once: a welcome for the run it already has, then the usual one at a time.
  */
-export function streakCelebration (S, info, tally = {}) {
-  const seen = S?.streakSeen && typeof S.streakSeen === 'object' ? S.streakSeen : {}
+export function streakCelebration (S: Partial<State> | null | undefined, info: StreakInfo, tally: { done?: number; planned?: number } = {}): StreakCelebration | null {
+  const seen: NonNullable<State['streakSeen']> = S?.streakSeen && typeof S.streakSeen === 'object' ? S.streakSeen : {}
   const top = info.badges.at(-1) || 0
-  const weekDone = info.thisWeekDone && (tally.planned > 0 ? tally.done >= tally.planned : true)
+  const weekDone = info.thisWeekDone && (tally.planned! > 0 ? tally.done! >= tally.planned! : true)
   const wk = weekDone ? info.weekKey : (seen.wk ?? null)
   if (top > (Number(seen.badge) || 0)) return { kind: 'badge', weeks: top, seen: { badge: top, wk } }
   if (weekDone && seen.wk !== info.weekKey) return { kind: 'week', weeks: info.current, seen: { badge: Number(seen.badge) || 0, wk } }

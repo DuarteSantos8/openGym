@@ -1,7 +1,7 @@
-import { isAssisted } from './exercises.js'
+import { isAssisted } from './exercises.ts'
 import { isSideSet } from './workout-model.ts'
 import { entriesForExercise, metricRowsForEntry, workoutAt } from './history.js'
-import { currentDbLoad, entryDbLoad, workoutAs } from './dumbbells.js'
+import { currentDbLoad, entryDbLoad, workoutAs } from './dumbbells.ts'
 import type { Entry, SetRow, State } from '../types/model.ts'
 import type { Best1RM, BestSet, E1rmPoint, OneRmFn, OneRmFormula, OneRmFormulaName, OneRmRecord } from '../types/training.ts'
 // Estimated one-rep max (issue #18, extended issue #155).

@@ -4,7 +4,7 @@
 // way the app does it, so the history has the shape the app saves.
 import { beforeEach, describe, it, expect } from 'vitest'
 import { buildCombinedEntries } from './session-merge.js'
-import { buildCompletedWorkout } from './finish-workout.js'
+import { buildCompletedWorkout } from './finish-workout.ts'
 import { lastEntryFor, lastAcrossRoutines } from './history.js'
 import { isWarmupRow } from './workout-model.ts'
 

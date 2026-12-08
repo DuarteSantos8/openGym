@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest'
 import { supersetMeta, setSupersetMeta, syncSupersetMeta, cleanSgGap } from './superset-meta.js'
 import { restSecFor } from './supersetFlow.js'
-import { copyRoutine } from './routines.js'
+import { copyRoutine } from './routines.ts'
 import { rememberRegular, restoreRegular } from './circuit.js'
 
 describe('a superset\'s name and rest between rounds (#292)', () => {

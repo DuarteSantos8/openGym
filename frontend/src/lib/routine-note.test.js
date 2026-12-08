@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { cleanRoutineNote, routineNoteOf, setRoutineNote, sessionRoutineNotes, ROUTINE_NOTE_MAX } from './routine-note.ts'
-import { copyRoutine } from './routines.js'
+import { copyRoutine } from './routines.ts'
 import { mergeStates, stampChange } from './sync-merge.ts'
 
 describe('the routine note (#1742)', () => {

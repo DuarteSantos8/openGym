@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useUI } from '../store/useUI.js'
 import { t } from '../lib/i18n.js'
-import { dateLocale } from '../lib/i18n-core.js'
+import { dateLocale } from '../lib/i18n-core.ts'
 import { appBase } from '../lib/api.js'
 import { fmtAgo } from '../lib/format.ts'
 import { loadLink, onNutritionChange, link, unlink, refresh, setShown, guessUrl, cleanUrl, fastingNow } from '../lib/sister-nutrition.js'

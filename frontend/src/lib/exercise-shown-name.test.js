@@ -2,9 +2,9 @@
 // everywhere it is named, while ids, exports and the catalogue title stay what they were.
 import { afterEach, expect, it } from 'vitest'
 import { registerExerciseAliases, shownNameOf } from './exercise-aliases.js'
-import { exerciseNameFor, exerciseNameClass, exerciseOwnName } from './i18n-core.js'
+import { exerciseNameFor, exerciseNameClass, exerciseOwnName } from './i18n-core.ts'
 import { exerciseNameText } from './format.ts'
-import { CATALOGUE } from './exercises.js'
+import { CATALOGUE } from './exercises.ts'
 import { stampEdits, mergeStates, sinceReset } from './sync-merge.ts'
 
 afterEach(() => registerExerciseAliases({}))
