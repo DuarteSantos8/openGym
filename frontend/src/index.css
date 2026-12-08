@@ -1091,6 +1091,14 @@ body.chips-dragging *{cursor:inherit}
 .measure-select{margin-bottom:10px;background:var(--surface-2)}
 .measure-preview{display:flex;flex-wrap:wrap;gap:6px 12px;margin-top:11px;padding-top:10px;border-top:1px solid var(--sep);font-size:var(--fs-caption);color:var(--label-2)}
 .measure-preview b{color:var(--label);font-weight:500}
+/* Body measurements on Home (components/MeasurementsCard.jsx): two tiles a row, each a name, its
+   last reading and a line of how it went. The tiles let a tap through to the card's own button. */
+.measure-home-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:10px}
+.measure-home-tile{pointer-events:none;min-width:0;padding:10px 12px;border-radius:12px;background:var(--surface-2)}
+.measure-home-name{font-size:var(--fs-caption);color:var(--label-2);overflow-wrap:anywhere}
+.measure-home-val{font-size:var(--fs-title3);font-weight:600;letter-spacing:-.02em;margin-top:2px;font-variant-numeric:tabular-nums}
+.measure-home-val span{font-size:var(--fs-footnote);font-weight:400;color:var(--label-2);letter-spacing:0}
+.measure-home-spark{margin-top:6px}
 /* Body composition from the health hub (components/HealthBodyCard.jsx): two tiles a row. */
 .hc-body{margin-top:12px}
 .hc-body-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px 10px;margin-top:10px}
