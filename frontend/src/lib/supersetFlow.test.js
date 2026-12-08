@@ -146,6 +146,18 @@ describe('restSecFor', () => {
     expect(restSecFor(entries, [7], 90)).toBe(90)
     expect(restSecFor(undefined, [0], undefined)).toBe(0)
   })
+
+  it('uses compoundRestSec for compound lifts without overriding explicit exercise rest', () => {
+    const mixed = [
+      { id: '0043', target: {} }, // Barbell squat (compound)
+      { id: '0294', target: {} }, // Dumbbell bicep curl (isolation)
+      { id: '0025', target: { restSec: 240 } }, // Barbell bench press with own rest
+    ]
+    expect(restSecFor(mixed, [0], 90, null, 150)).toBe(150)
+    expect(restSecFor(mixed, [1], 90, null, 150)).toBe(90)
+    expect(restSecFor(mixed, [2], 90, null, 150)).toBe(240)
+    expect(restSecFor(mixed, [0, 1], 90, null, 150)).toBe(150)
+  })
 })
 
 describe('set-specific rests (Discord: rest for warm-ups and between sides)', () => {

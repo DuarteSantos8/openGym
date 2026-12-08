@@ -13,7 +13,7 @@ describe('buildRestAlert', () => {
   })
 
   it('carries the rest-over line and optional warn cue as given, or null', () => {
-    const line = { text: 'Rest is over', lang: 'en-GB', rate: 1, pitch: 1, voice: '' }
+    const line = { text: 'Rest is over', lang: 'en-GB', rate: 1, pitch: 1, volume: 0.8, voice: '' }
     const warn = { at: now + 80_000, text: '10 seconds' }
     const built = buildRestAlert({ at: now + 90_000, line, warn, now })
     expect(built.line).toBe(line)
@@ -104,7 +104,7 @@ describe('setLockedAudioNative & native warn forwarding', () => {
 
     const now = Date.now()
     const warn = { at: now + 80_000, text: '10 seconds' }
-    await mod.armRestAlert(now + 90_000, { title: 'Rest over', warn, line: { text: 'Rest is over' } })
-    expect(schedule).toHaveBeenCalledWith(expect.objectContaining({ warn, line: { text: 'Rest is over' } }))
+    await mod.armRestAlert(now + 90_000, { title: 'Rest over', warn, line: { text: 'Rest is over', volume: 0.7 } })
+    expect(schedule).toHaveBeenCalledWith(expect.objectContaining({ warn, line: { text: 'Rest is over', volume: 0.7 } }))
   })
 })

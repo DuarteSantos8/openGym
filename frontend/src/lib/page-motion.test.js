@@ -4,6 +4,12 @@ import { pageMotion } from './page-motion.js'
 it('slides a settings page in from the right and its parent back in from the left', () => {
   expect(pageMotion('/settings', '/settings/workout', 'PUSH')).toBe('push')
   expect(pageMotion('/settings/workout', '/settings', 'POP')).toBe('pop')
+  expect(pageMotion('/settings/alerts', '/settings/voice', 'PUSH')).toBe('push')
+  expect(pageMotion('/settings/voice', '/settings/voice-list', 'PUSH')).toBe('push')
+  expect(pageMotion('/settings/alerts', '/settings/voice-list', 'PUSH')).toBe('push')
+  expect(pageMotion('/settings/workout', '/settings/advanced', 'PUSH')).toBe('push')
+  expect(pageMotion('/settings/voice-list', '/settings/voice', 'POP')).toBe('pop')
+  expect(pageMotion('/settings/voice', '/settings/alerts', 'POP')).toBe('pop')
 })
 
 it('keeps the fade for tabs, fresh loads, siblings and back into a deeper page', () => {

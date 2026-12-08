@@ -24,13 +24,18 @@ export const SPEECH_RATES = { slow: 0.8, normal: 1, fast: 1.25 }
 export const speechRateOf = S => (S?.speechRate in SPEECH_RATES ? S.speechRate : 'normal')
 export const SPEECH_MIN = 0.5
 export const SPEECH_MAX = 2
+export const SPEECH_VOL_MIN = 0.2
+export const SPEECH_VOL_MAX = 1
 const clampSpeech = n => Math.round(Math.min(SPEECH_MAX, Math.max(SPEECH_MIN, n)) * 100) / 100
+const clampVol = n => Math.round(Math.min(SPEECH_VOL_MAX, Math.max(SPEECH_VOL_MIN, n)) * 100) / 100
 const okNum = v => typeof v === 'number' && Number.isFinite(v)
 
 /** The speed a profile speaks at, as a number (1 is normal). */
 export const speechRateNum = S => (okNum(S?.speechRateN) ? clampSpeech(S.speechRateN) : SPEECH_RATES[speechRateOf(S)])
 /** The pitch a profile speaks at (1 is normal). */
 export const speechPitchNum = S => (okNum(S?.speechPitch) ? clampSpeech(S.speechPitch) : 1)
+/** The voice volume a profile speaks at (0.2 to 1, default 1). */
+export const speechVolumeNum = S => (okNum(S?.speechVol) ? clampVol(S.speechVol) : 1)
 
 /** Sets the speed on a store draft, and the old Slow/Normal/Fast field an older app reads. */
 export function setSpeechRate (s, n) {
@@ -39,6 +44,7 @@ export function setSpeechRate (s, n) {
   s.speechRate = s.speechRateN < 0.9 ? 'slow' : s.speechRateN > 1.12 ? 'fast' : 'normal'
 }
 export function setSpeechPitch (s, n) { if (okNum(n)) s.speechPitch = clampSpeech(n) }
+export function setSpeechVolume (s, n) { if (okNum(n)) s.speechVol = clampVol(n) }
 
 const VOICE_KEY = 'og_speech_voice'
 /** What is stored as the pick, usable or not: this is what syncs, so a phone without the model keeps another phone's Natural pick. */
@@ -66,7 +72,7 @@ export const voiceOpts = S => {
   const picked = pickedVoice()
   // A Natural voice that fails or is too slow on a line is said by Apple's automatic voice instead.
   const voice = picked || autoNatural(speechLang(), naturalState()) || auto // Automatic is the Natural voice when it can speak here
-  return { rate: speechRateNum(S), pitch: speechPitchNum(S), voice, ...(isNatural(voice) ? { fallback: auto } : {}) }
+  return { rate: speechRateNum(S), pitch: speechPitchNum(S), volume: speechVolumeNum(S), voice, ...(isNatural(voice) ? { fallback: auto } : {}) }
 }
 
 /** The app's language as a voice language: 'de-DE', 'pt-BR', 'ar' (no Unicode extensions). */
@@ -101,7 +107,7 @@ function voiceFor(synth, lang, picked = '') {
   return same.find(v => v.default) || same.find(v => v.localService) || same[0] || null
 }
 
-function speakWeb(text, { lang, rate, pitch, voice }) {
+function speakWeb(text, { lang, rate, pitch, volume = 1, voice }) {
   const synth = webSpeech()
   if (!synth) return false
   try {
@@ -109,6 +115,7 @@ function speakWeb(text, { lang, rate, pitch, voice }) {
     u.lang = lang
     u.rate = rate
     if (pitch !== 1) u.pitch = pitch
+    if (okNum(volume) && volume !== 1) u.volume = Math.min(1, Math.max(0, volume))
     const v = voiceFor(synth, lang, voice)
     if (v) u.voice = v
     synth.speak(u)
@@ -122,12 +129,12 @@ function speakWeb(text, { lang, rate, pitch, voice }) {
  * `onSilent` is on by default: a voice someone switched on is heard through the iPhone's silent
  * switch and whether or not the end-of-rest sound is on (lib/spoken-cues.js VOICE_ON_SILENT).
  */
-export async function speak(text, { rate = 1, pitch = 1, voice = '', fallback = '', lang = speechLang(), onSilent = true, queue = true, patient = false } = {}) {
+export async function speak(text, { rate = 1, pitch = 1, volume = 1, voice = '', fallback = '', lang = speechLang(), onSilent = true, queue = true, patient = false } = {}) {
   if (!text) return false
   // 'muted' (the phone's volume is 0) is truthy and passes through for the pill (lib/voice-caption.js).
-  if (MOBILE) { const res = await speakNative(text, { lang, rate, pitch, voice, fallback, onSilent, flush: !queue, patient }); if (res) return res }
+  if (MOBILE) { const res = await speakNative(text, { lang, rate, pitch, volume, voice, fallback, onSilent, flush: !queue, patient }); if (res) return res }
   if (!queue) { try { webSpeech()?.cancel() } catch { /* nothing to stop */ } }
-  return speakWeb(text, { lang, rate, pitch, voice })
+  return speakWeb(text, { lang, rate, pitch, volume, voice })
 }
 
 // The browser lists its voices late (Chrome only after 'voiceschanged'): wait a moment for them.

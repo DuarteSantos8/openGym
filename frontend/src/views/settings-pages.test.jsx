@@ -102,10 +102,10 @@ describe('the root', () => {
     expect(host.querySelector('.sp-acct .lrow-s').textContent).toBe('Your data lives on this device. Sign in to sync.')
     // a guest in a browser has no reminders (no push server) and no Coach page (the server's Coach)
     // #1105: what you change each week, then what you set once, then connections (option C)
-    expect(titles()).toEqual(['Guest', 'Workout', 'Timer alerts', 'Plan & schedule', 'Units & language', 'Equipment', 'Look & Home', 'Modules', 'Integrations', 'Use your subscription', 'Data & backup', 'About & updates'])
+    expect(titles()).toEqual(['Guest', 'Workout', 'Rest & alerts', 'Plan & schedule', 'Units & language', 'Equipment', 'Look & Home', 'Modules', 'Integrations', 'Use your subscription', 'Data & backup', 'About & updates'])
     expect([...host.querySelectorAll('.sect-t')].map(h => h.textContent)).toEqual(['Training', 'Set once', 'Connections'])
-    expect(rowTitled('Workout').querySelector('.lrow-v').textContent).toBe('1:30 rest · Cards')
-    expect(rowTitled('Timer alerts').querySelector('.lrow-v').textContent).toBe('Sound · Vibrate')
+    expect(rowTitled('Workout').querySelector('.lrow-v').textContent).toBe('Cards')
+    expect(rowTitled('Rest & alerts').querySelector('.lrow-v').textContent).toBe('1:30 · Sound · Vibrate')
     expect(rowTitled('Plan & schedule').querySelector('.lrow-v').textContent).toMatch(/^Fixed Week · Mon/)
     expect(rowTitled('Units & language').querySelector('.lrow-v').textContent).toBe('kg · English')
     expect(rowTitled('Equipment').querySelector('.lrow-v').textContent).toBe('Everything')
@@ -114,7 +114,7 @@ describe('the root', () => {
 
   it('marks the page rows so a long preview wraps instead of losing its second half', () => {
     mount()
-    const rows = ['Workout', 'Timer alerts', 'Plan & schedule', 'Units & language', 'Look & Home'].map(rowTitled)
+    const rows = ['Workout', 'Rest & alerts', 'Plan & schedule', 'Units & language', 'Look & Home'].map(rowTitled)
     for (const r of rows) expect(r.classList.contains('sp-root-row')).toBe(true)
     // index.css: the marked rows' value may wrap, and never shrinks below its longest word
     const css = readFileSync(resolve(process.cwd(), 'src/index.css'), 'utf8')
@@ -135,10 +135,13 @@ describe('the root', () => {
   it('previews a rest that was never on the old list, and no timer at all', () => {
     mocks.S.restSec = 105
     mount()
-    expect(rowTitled('Workout').querySelector('.lrow-v').textContent).toBe('1:45 rest · Cards')
+    expect(rowTitled('Rest & alerts').querySelector('.lrow-v').textContent).toBe('1:45 · Sound · Vibrate')
     mocks.S.restSec = 0
     mount()
-    expect(rowTitled('Workout').querySelector('.lrow-v').textContent).toBe('No rest timer · Cards')
+    expect(rowTitled('Rest & alerts').querySelector('.lrow-v').textContent).toBe('No rest timer · Sound · Vibrate')
+    mocks.S.restSec = 90; mocks.S.sound = false; mocks.S.vibrate = false; mocks.S.spokenCues = true
+    mount()
+    expect(rowTitled('Rest & alerts').querySelector('.lrow-v').textContent).toBe('1:30 · Voice')
   })
 
   it('signed in, Reminders is there and the card names the account; on the phone app the Coach too', () => {
@@ -190,7 +193,7 @@ describe('the root', () => {
   it('a row opens its page; the Coach row opens the phone Coach setup; the card opens Account', () => {
     mocks.MOBILE = true
     mount()
-    act(() => rowTitled('Timer alerts').click())
+    act(() => rowTitled('Rest & alerts').click())
     act(() => rowTitled('AI Coach').click())
     act(() => host.querySelector('.sp-acct').click())
     expect(mocks.navs).toEqual([['/settings/alerts'], ['/coach/setup'], ['/settings/account']])
@@ -232,7 +235,7 @@ describe('the root', () => {
     })
     type('haptic')
     expect(titles()).toEqual(['Vibrate'])
-    expect(host.querySelector('.lrow .lrow-s').textContent).toBe('Timer alerts')
+    expect(host.querySelector('.lrow .lrow-s').textContent).toBe('Rest & alerts')
     act(() => rowTitled('Vibrate').click())
     expect(mocks.navs.at(-1)).toEqual(['/settings/alerts', { state: { find: 'Vibrate' } }])
     type('zzzz')
@@ -302,6 +305,7 @@ describe('the search lands on a row', () => {
     'voice: Try it', // plays a sample
     'voice: Edit these lines', // part of "Your own lines"
     'voice-list: Automatic', // a voice pick, not a setting
+    'voice-list: Get more voices', // opens Android's TTS voice installer, not a setting
     'zepp: Install the watch app', // a link to the install guide
     'integrations: Strava', 'integrations: openNutrition', // brand names, not translated: the Integrations page's own words find them
     'live: Effort', // reads "Effort (RIR)" once effort is on; "Effort per set" answers the word
@@ -310,19 +314,23 @@ describe('the search lands on a row', () => {
   // past the search. A row that opens a page (a sub-page, or Zepp inside Watches) counts through
   // that page's own entry.
   for (const [name, setUp] of Object.entries(scenarios)) it(`${name}: every row on a page is in the search`, async () => {
-    setUp()
-    const ctx = ctxNow()
-    const missing = []
-    const shown = p => pageVisible(p, ctx) && (!PAGES[p].parent || shown(PAGES[p].parent))
-    for (const page of PAGE_IDS) {
-      // coach: a redirect. live-custom: per exercise type checklists, found through the page itself.
-      if (page === 'coach' || page === 'live-custom' || !shown(page)) continue
-      const known = new Set([...SEARCH.filter(e => e.page === page).map(e => e.title), ...PAGE_IDS.map(id => PAGES[id].title)])
-      mount(page)
-      await settle()
-      for (const title of titles()) if (!known.has(title) && !NOT_SEARCHABLE.has(`${page}: ${title}`)) missing.push(`${page}: ${title}`)
-    }
-    expect(missing).toEqual([])
+    vi.useFakeTimers({ toFake: ['Date'] })
+    vi.setSystemTime(new Date('2026-06-15T10:00:00'))
+    try {
+      setUp()
+      const ctx = ctxNow()
+      const missing = []
+      const shown = p => pageVisible(p, ctx) && (!PAGES[p].parent || shown(PAGES[p].parent))
+      for (const page of PAGE_IDS) {
+        // coach: a redirect. live-custom: per exercise type checklists, found through the page itself.
+        if (page === 'coach' || page === 'live-custom' || !shown(page)) continue
+        const known = new Set([...SEARCH.filter(e => e.page === page).map(e => e.title), ...PAGE_IDS.map(id => PAGES[id].title)])
+        mount(page)
+        await settle()
+        for (const title of titles()) if (!known.has(title) && !NOT_SEARCHABLE.has(`${page}: ${title}`)) missing.push(`${page}: ${title}`)
+      }
+      expect(missing).toEqual([])
+    } finally { vi.useRealTimers() }
   })
 
   // Settings → Look & Home → Text size (1.4.5): people ask for a bigger font in their own words.
@@ -436,7 +444,7 @@ describe('the search query', () => {
     window.history.replaceState({ key: 'root2', idx: 3 }, '')  // the gear, a tab, Android Back then the gear
     mount()
     expect(host.querySelector('.sp-search input').value).toBe('')
-    expect(titles()).toContain('Timer alerts')
+    expect(titles()).toContain('Rest & alerts')
   })
 })
 
@@ -455,10 +463,10 @@ describe('the pages', () => {
     }
   })
 
-  it('every old row has a home: the Workout page holds the warm-ups, rest, logging and the before/during rows', () => {
+  it('every old row has a home: the Workout page holds the warm-ups, logging and the before/during rows', () => {
     mount('workout')
-    expect([...host.querySelectorAll('.sect-t')].map(e => e.textContent)).toEqual(['Warm-ups', 'Rest', 'Logging', 'Before and during'])
-    expect(titles()).toEqual(['Automatic warm-ups', 'Rest timer', 'Rest between warm-ups', 'Rest before the next exercise', 'Rest-pause rest', 'Effort per set', 'Shown under each exercise', 'Compare sets with last time', 'Record trophies', 'Cheer on a record', 'How close to a record', 'New exercises start with', 'Your warm-up ramp', 'Layout',
+    expect([...host.querySelectorAll('.sect-t')].map(e => e.textContent)).toEqual(['Warm-ups', 'Logging', 'Before and during'])
+    expect(titles()).toEqual(['Automatic warm-ups', 'Effort per set', 'Shown under each exercise', 'Compare sets with last time', 'Record trophies', 'Cheer on a record', 'How close to a record', 'New exercises start with', 'Your warm-up ramp', 'Layout',
       'Collapse completed exercises', 'Skip completed exercises', 'Next exercise when the rest ends', 'Start button', 'Preview before starting', 'Weigh in before workouts', 'Daily check-in', 'Keep screen awake', 'Exercise animations', 'Live widget', 'Fine-tuning'])
     // QA 10-05: the "screen stays on" line is the awake row's own subtitle, not a section footer
     // that read as if it explained the animations above it.
@@ -535,7 +543,7 @@ describe('the pages', () => {
     mount('alerts')
     expect(host.querySelector('.sp-back').textContent).toBe('Settings')
     expect(host.querySelector('.sp-back').hasAttribute('aria-label')).toBe(false)   // its name is the word it shows
-    expect(host.querySelector('.sp-title').textContent).toBe('Timer alerts')
+    expect(host.querySelector('.sp-title').textContent).toBe('Rest & alerts')
     mount('advanced')
     expect(host.querySelector('.sp-back').textContent).toBe('Workout')
     act(() => host.querySelector('.sp-back').click())
@@ -577,8 +585,8 @@ describe('the rest wheels', () => {
     return { h, r, close }
   }
   it('Rest timer opens the wheel and stores any value as seconds in restSec', () => {
-    mount('workout')
-    expect(rowTitled('Rest timer').querySelector('.lrow-v').textContent).toBe('1:30')
+    mount('alerts')
+    expect(host.querySelector('.rest-dial-v').textContent).toBe('1:30')
     act(() => rowTitled('Rest timer').click())
     const { h, r } = doneIn(mocks.sheets.at(-1))
     expect(h.querySelector('h3').textContent).toBe('Rest timer')
@@ -589,19 +597,22 @@ describe('the rest wheels', () => {
     act(() => { [...h.querySelectorAll('button')].find(b => b.textContent === 'Done').click() })
     expect(mocks.S.restSec).toBe(101)
     act(() => r.unmount()); h.remove()
-    mount('workout')
-    expect(rowTitled('Rest timer').querySelector('.lrow-v').textContent).toBe('1:41')
+    mount('alerts')
+    expect(host.querySelector('.rest-dial-v').textContent).toBe('1:41')
   })
 
   it('0:00 is the timer off', () => {
     mocks.S.restSec = 0
-    mount('workout')
-    expect(rowTitled('Rest timer').querySelector('.lrow-v').textContent).toBe('Off')
+    mount('alerts')
+    expect(host.querySelector('.rest-dial-v').textContent).toBe('Off')
   })
 
   it('Rest-pause rest uses the wheel too, 5 s to 5 minutes', () => {
-    mount('workout')
-    act(() => rowTitled('Rest-pause rest').click())
+    mount('alerts')
+    act(() => rowTitled('More timers & bar').click())
+    const more = doneIn(mocks.sheets.at(-1))
+    const rp = [...more.h.querySelectorAll('.lrow')].find(x => x.querySelector('.lrow-t')?.textContent === 'Rest-pause rest')
+    act(() => rp.click())
     const { h, r } = doneIn(mocks.sheets.at(-1))
     const [min, sec] = h.querySelectorAll('[role="spinbutton"]')
     expect(min.getAttribute('aria-valuemax')).toBe('5')
@@ -609,13 +620,14 @@ describe('the rest wheels', () => {
     act(() => { [...h.querySelectorAll('button')].find(b => b.textContent === 'Done').click() })
     expect(mocks.S.restPauseSec).toBe(5)
     act(() => r.unmount()); h.remove()
+    act(() => more.r.unmount()); more.h.remove()
   })
 })
 
 describe('searchSettings', () => {
   const tr = s => s
   it('matches titles, synonyms and pages, ignoring case and accents', () => {
-    expect(searchSettings('Vibrate', guestWeb, tr).map(h => h.title)).toEqual(['Vibrate'])
+    expect(searchSettings('Vibrate', guestWeb, tr).map(h => h.title)).toEqual(['Vibrate', 'Rest & alerts'])
     expect(searchSettings('buzz', guestWeb, tr).map(h => h.title)).toEqual(['Vibrate'])
     expect(searchSettings('pounds', guestWeb, tr).map(h => h.title)).toEqual(['Weight unit'])
     expect(searchSettings('dark mode', guestWeb, tr).map(h => h.title)).toEqual(['Theme'])
@@ -627,7 +639,7 @@ describe('searchSettings', () => {
   it('pages are hits too, and a title starting with the query comes first', () => {
     const hits = searchSettings('units', guestWeb, tr)
     expect(hits[0]).toMatchObject({ title: 'Units & language', isPage: true, page: 'units' })
-    expect(searchSettings('rest', guestWeb, tr).slice(0, 2).map(h => h.title)).toEqual(['Rest timer', 'Rest-pause rest'])
+    expect(searchSettings('rest', guestWeb, tr).slice(0, 2).map(h => h.title)).toEqual(['Rest & alerts', 'Rest timer'])
   })
 
   it('names Fine-tuning under Workout, and keeps to the rows this device shows', () => {
@@ -647,9 +659,9 @@ describe('searchSettings', () => {
   })
 
   it('searches in the app language as well', () => {
-    const de = { Vibrate: 'Vibration', 'Timer alerts': 'Timer-Hinweise', Settings: 'Einstellungen' }
+    const de = { Vibrate: 'Vibration', 'Rest & alerts': 'Pause & Signale', Settings: 'Einstellungen' }
     const hits = searchSettings('vibration', guestWeb, s => de[s] || s)
-    expect(hits[0]).toMatchObject({ title: 'Vibrate', label: 'Vibration', trail: 'Timer-Hinweise' })
+    expect(hits[0]).toMatchObject({ title: 'Vibrate', label: 'Vibration', trail: 'Pause & Signale' })
   })
 
   it('finds the translated choices of a row, and words of its own language', async () => {

@@ -14,19 +14,21 @@ import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { useStore } from '../store/useStore.js'
 import { savePrefs } from '../lib/device-prefs-sync.js'
 import { useUI } from '../store/useUI.js'
-import { t } from '../lib/i18n.js'
-import { speak, hush, voiceState, onVoices, refreshVoices, langName, speechLang, voiceLabel, voiceOpts, pickedVoice, setPickedVoice, speechRateNum, speechPitchNum, setSpeechRate, setSpeechPitch, speechSupported, SPEECH_MIN, SPEECH_MAX } from '../lib/speech.js'
+import { t, tn } from '../lib/i18n.js'
+import { exerciseNameFor } from '../lib/i18n-core.js'
+import { EXIDX } from '../lib/exercises.js'
+import { speak, hush, voiceState, onVoices, refreshVoices, langName, speechLang, voiceLabel, voiceOpts, pickedVoice, setPickedVoice, speechRateNum, speechPitchNum, speechVolumeNum, setSpeechRate, setSpeechPitch, setSpeechVolume, speechSupported, SPEECH_MIN, SPEECH_MAX, SPEECH_VOL_MIN, SPEECH_VOL_MAX } from '../lib/speech.js'
 import { isNatural, autoNatural, NATURAL_VOICES, NATURAL_MB, naturalState, onNatural, refreshNatural, downloadNatural, cancelNatural, removeNatural, readPrefs, writePrefs } from '../lib/natural-voice.js'
 import { sampleCue, cues } from '../lib/spoken-cues.js'
 import { confirmSheet } from '../sheets.jsx'
-import { MOMENTS, MOMENT_COPY, STYLE_COPY, CUE_LEVELS, LEVEL_COPY, cueStyleOf, cueLevelOf, readNotesOn, shortSetsOn, stakesOn, lockedVoiceOn, linesFor, ownLines, setOwnLines, startOwnFrom, hasOwnLines, sampleLine, LINES_MAX, LINE_MAX } from '../lib/voice-styles.js'
+import { MOMENTS, MOMENT_COPY, STYLE_COPY, LEVEL_COPY, cueStyleOf, cueLevelOf, readNotesOn, shortSetsOn, stakesOn, lockedVoiceOn, trainerGoLine, linesFor, ownLines, setOwnLines, startOwnFrom, hasOwnLines, sampleLine, LINES_MAX, LINE_MAX } from '../lib/voice-styles.js'
 import { voiceClipsOf, addVoiceClip, removeVoiceClip, CLIPS_PER_MOMENT, CLIP_SEC } from '../lib/voice-clips.js'
 import { MOBILE } from '../lib/mobile.js'
 import { mediaStore } from '../lib/media-store.js'
 import { fmtClip } from '../lib/media-refs.js'
 import { unlock, chime } from '../lib/sound.js'
 import { soundErrorText } from './OwnSounds.jsx'
-import { Section, Row, Slider, Switch, Button, TextField } from './ui.jsx'
+import { Section, Row, Slider, Switch, Segmented, Button, TextField } from './ui.jsx'
 import Icon from './Icon.jsx'
 import TierTile, { tierKey, tierName, useEnding, accentClass } from './VoiceTier.jsx'
 import { isOn } from '../lib/modules.js'
@@ -307,17 +309,15 @@ function NaturalGroup({ nat, cur, pick, tile, rowCls, fresh, wait }) {
   </Section>
 }
 
-/** A row with a slider under its title: speed or pitch, 0.5× to 2×. */
-function SliderRow({ icon, title, value, set, low, high }) {
-  const update = useStore(s => s.update)
-  return <div className="lrow voice-sld">
-    <span className="lrow-i" style={{ '--tint': 'var(--teal)' }}><Icon name={icon} /></span>
-    <span className="lrow-m">
-      <span className="voice-sld-h"><span className="lrow-t">{title}</span><span className="lrow-v">{fmtX(value)}</span></span>
-      <Slider value={value} min={SPEECH_MIN} max={SPEECH_MAX} step={0.05} ariaLabel={title} ariaValueText={fmtX(value)}
-        onChange={v => update(s => { set(s, v) })} onEnd={() => sayIt(sampleCue(S_().unit))} />
-      <span className="voice-sld-ends" aria-hidden="true"><span>{low}</span><span>{high}</span></span>
-    </span>
+/** Integrated hero slider for Volume, Speed, or Pitch. */
+function HeroSlider({ icon, title, value, min, max, fmt, onChange, onEnd }) {
+  return <div className="vhero-sld" data-find={title}>
+    <div className="vhero-sld-h">
+      <span className="vhero-sld-t">{icon && <Icon name={icon} aria-hidden="true" />}<span>{title}</span></span>
+      <span className="vhero-sld-v">{fmt(value)}</span>
+    </div>
+    <Slider value={value} min={min} max={max} step={0.05} ariaLabel={title} ariaValueText={fmt(value)}
+      onChange={onChange} onEnd={onEnd} />
   </div>
 }
 
@@ -461,6 +461,25 @@ function MomentSheet({ moment, close }) {
 }
 const momentSheet = moment => useUI.getState().openSheet(close => <MomentSheet moment={moment} close={close} />)
 
+function CustomClipsSheet({ close }) {
+  const S = useStore(s => s.S)
+  const style = cueStyleOf(S)
+  const own = style === 'own'
+  const trainer = cueLevelOf(S) === 'every'
+  const [replace, makeOwn] = useEditLines()
+  return <>
+    <h3>{t('Custom clips & lines')}</h3>
+    {trainer && <p className="vs-note">{t('Recorded clips play instead of the trainer at that moment.')}</p>}
+    <Section title={t('Moments')} footer={replace ? REPLACE_NOTE() : t('Tap a moment to record your own voice for it or pick an audio file, up to {0} seconds.', CLIP_SEC)}>
+      {MOMENTS.map(m => <Row key={m} icon="bell" iconTint="var(--orange)" title={t(MOMENT_COPY[m])} subtitle={momentSummary(S, m)} accessory="chevron" onClick={() => momentSheet(m)} />)}
+      {!own && <EditLinesRow replace={replace} go={makeOwn} />}
+    </Section>
+    <div style={{ height: 14 }} />
+    <Button variant="primary" onClick={close}>{t('Done')}</Button>
+  </>
+}
+const customClipsSheet = () => useUI.getState().openSheet(close => <CustomClipsSheet close={close} />)
+
 /** What a moment's row says: that a clip of your own plays, else the first line, else that it is quiet. */
 export function momentSummary(S, moment) {
   if (voiceClipsOf(S, moment).length) return t('Your clip')
@@ -470,9 +489,10 @@ export function momentSummary(S, moment) {
 // The waveform is decoration: 28 bars of fixed height and period, moving only while a sample plays. They start from flat and fade out before they stop.
 const WAVE = Array.from({ length: 28 }, (_, i) => ({ '--h': (0.35 + 0.6 * Math.abs(Math.sin(i * 1.7))).toFixed(2), '--d': [0.8, 0.9, 1.1, 1.3][i % 4] + 's', '--dl': `${(((i * 0.37) % 1) * 0.4).toFixed(2)}s` }))
 
-/** The voice in use: its tile, its name, Change (opens the picker), a waveform and Try it. */
-function VoiceHero({ vs, cur, openList }) {
+/** Card 1: The voice in use, real-routine sample button, and integrated Volume, Speed and Pitch sliders. */
+function VoiceHero({ vs, cur, openList, firstRoutine }) {
   const S = useStore(s => s.S)
+  const update = useStore(s => s.update)
   const [playing, setPlaying] = useState(false)
   const w = useWait()
   const lit = playing && !w // the look starts with the line, not the tap
@@ -491,15 +511,22 @@ function VoiceHero({ vs, cur, openList }) {
   const name = nat ? nat.name : apple ? voiceLabel(apple) : t('Automatic')
   const tier = !on ? null : nat ? `${tierName('natural')} · ${nat.region}` : apple ? tierName(key) : used ? tierName(key) : vs.ios && vs.voices ? t('Standard voice') : null
   const sub = used ? [autoN ? autoN.name : voiceLabel(used), on && tierName(key)].filter(Boolean).join(' · ') : tier
+  const hidePitch = isNatural(cur) || autoNat(cur)
+  const ex0 = firstRoutine?.ex?.[0] || null
+  const exObj = ex0?.id ? EXIDX[ex0.id] : null
+  const exTitle = exObj ? exerciseNameFor(exObj, S) : (ex0?.name || '')
+  const tryLabel = firstRoutine?.name ? t('Try with {0}', firstRoutine.name) : t('Try it')
   const tryIt = () => {
-    const cue = sampleCue(S.unit), line = sampleLine(S)
+    const cue = exTitle ? t('Next up: {0}.', exTitle) : sampleCue(S.unit)
+    const line = firstRoutine && cueLevelOf(S) === 'every' && cueStyleOf(S) !== 'own' ? trainerGoLine(S) : sampleLine(S)
     sayIt(cue)
     speak(line, { ...voiceOpts(S), patient: true })
     setPlaying(true)
     endAfter(timer, `${cue}. ${line}`, line, speechRateNum(S), () => setPlaying(false), isNatural(voiceOpts(S).voice))
   }
   const ending = useEnding(lit)
-  return <div className={`vhero tier-${key}${accentClass(accent)}${lit ? ' play' : ''}${ending ? ' end' : ''}`}>
+  return <div className={`vhero tier-${key}${accentClass(accent)}${lit ? ' play' : ''}${ending ? ' end' : ''}`}
+    data-find={hidePitch ? t('Pitch') : undefined}>
     <button type="button" className="vhero-main" aria-label={`${t('Using now')}, ${[name, sub].filter(Boolean).join(', ')}. ${t('Change voice')}`} onClick={openList}>
       <TierTile tier={key} size="xl" accent={accentClass(accent)} playing={lit} />
       <span className="vhero-tx">
@@ -510,23 +537,33 @@ function VoiceHero({ vs, cur, openList }) {
       <span className="vhero-chg">{t('Change')}<Icon name="chevronRight" aria-hidden="true" /></span>
     </button>
     <div className="vhero-wave" aria-hidden="true">{WAVE.map((st, i) => <i key={i} style={st} />)}</div>
-    <Button variant="primary" className="vhero-try" icon="play" onClick={tryIt}>{lit ? t('Playing') : t('Try it')}</Button>
+    <Button variant="primary" className="vhero-try" icon="play" data-find={t('Try it')} onClick={tryIt}>{lit ? t('Playing') : tryLabel}</Button>
+    <div className="vhero-slds">
+      <HeroSlider icon="speaker" title={t('Volume')} value={speechVolumeNum(S)} min={SPEECH_VOL_MIN} max={SPEECH_VOL_MAX}
+        fmt={v => `${Math.round(v * 100)}%`}
+        onChange={v => update(s => { setSpeechVolume(s, v) })} onEnd={() => sayIt(sampleCue(S_().unit))} />
+      <HeroSlider icon="gauge" title={t('Speed')} value={speechRateNum(S)} min={SPEECH_MIN} max={SPEECH_MAX}
+        fmt={fmtX}
+        onChange={v => update(s => { setSpeechRate(s, v) })} onEnd={() => sayIt(sampleCue(S_().unit))} />
+      {!hidePitch && <HeroSlider icon="chartLine" title={t('Pitch')} value={speechPitchNum(S)} min={SPEECH_MIN} max={SPEECH_MAX}
+        fmt={fmtX}
+        onChange={v => update(s => { setSpeechPitch(s, v) })} onEnd={() => sayIt(sampleCue(S_().unit))} />}
+    </div>
   </div>
 }
 
 const STYLE_LOOK = { hype: ['bolt', '#f97316'], plain: ['list', '#8e8e93'], calm: ['heart', '#14a3a8'], drill: ['flag', '#e5484d'], deadpan: ['smile', '#7c7cf0'], own: ['pencil', '#8e8e93'] }
 // The tiles as drawn (flow-studio): Hype man first. STYLE_IDS keeps its own order.
 const TILE_ORDER = ['hype', 'plain', 'calm', 'drill', 'deadpan', 'own']
-const BUBBLES = ['restStart', 'restOver']
 
-/** The six styles as tiles, then the picked style's first line for two moments, then "Edit these lines". */
-function StyleGrid({ S, style, pickStyle }) {
+/** Card 3: The six styles + Custom clips & lines launcher. */
+function StyleCard({ S, style, pickStyle }) {
   const [popped, setPopped] = useState(null) // the tile tapped this visit: only its check pops
-  const [replace, makeOwn] = useEditLines()
   const own = style === 'own'
-  const [, color] = STYLE_LOOK[style]
+  const clipCount = MOMENTS.reduce((sum, m) => sum + voiceClipsOf(S, m).length, 0)
+  const clipsVal = clipCount > 0 ? tn('{0} clip', '{0} clips', clipCount) : hasOwnLines(S) ? t('Edited') : t('None')
   return <section className="sect">
-    <h2 className="sect-t" id="vp-style-h">{t('Style')}</h2>
+    <h2 className="sect-t" id="vp-style-h">{t('Tone & custom clips')}</h2>
     <div className="vs-grid" role="radiogroup" aria-labelledby="vp-style-h">
       {TILE_ORDER.map((id, i) => {
         const [icon, c] = STYLE_LOOK[id], nm = t(STYLE_COPY[id][0])
@@ -538,16 +575,13 @@ function StyleGrid({ S, style, pickStyle }) {
         </button>
       })}
     </div>
-    <div className="vs-smp" style={{ '--c': color }}>
-      {BUBBLES.map(m => {
-        const line = linesFor(S, m)[0]
-        return line ? <button key={m} type="button" className="vs-bub" aria-label={t('Play: {0}, {1}', t(MOMENT_COPY[m]), line)} onClick={() => sayIt(line)}>
-          <small><Icon name="play" aria-hidden="true" />{t(MOMENT_COPY[m])}</small>{line}
-        </button> : null
-      })}
+    <div className="sect-b vs-clips-card">
+      <Row icon="mic" iconTint="var(--pink)" title={t('Custom clips & lines')}
+        find={[t('Custom clips & lines'), ...MOMENTS.map(m => t(MOMENT_COPY[m]))].join('|')}
+        subtitle={t('Record your voice or pick an audio file for any moment.')}
+        value={clipsVal} accessory="chevron" onClick={customClipsSheet} />
+      {own && MOMENTS.map(m => <Row key={m} icon="bell" iconTint="var(--orange)" title={t(MOMENT_COPY[m])} subtitle={momentSummary(S, m)} accessory="chevron" onClick={() => momentSheet(m)} />)}
     </div>
-    {!own && <div className="sect-b vs-edit"><EditLinesRow replace={replace} go={makeOwn} /></div>}
-    <p className="sect-f">{replace ? REPLACE_NOTE() : t('Only the words change. Your own lines live here too.')}</p>
   </section>
 }
 
@@ -557,8 +591,11 @@ export default function VoiceSettings({ openList }) {
   const vs = useVoices()
   useNatural() // redraws the hero when the model arrives or goes
   const style = cueStyleOf(S)
+  const level = cueLevelOf(S)
   const cur = pickedVoice()
   const off = S.spokenCues !== true
+  const routinesWithEx = (S.routines || []).filter(r => (r?.ex || []).length > 0)
+  const firstRoutine = routinesWithEx[0] || null
   const pickStyle = id => {
     update(s => { s.cueStyle = id })
     const after = { ...S_(), cueStyle: id }
@@ -574,22 +611,27 @@ export default function VoiceSettings({ openList }) {
       <Button variant="primary" className="vp-how" onClick={() => { update(s => { s.spokenCues = true }); sayIt(sampleCue(S.unit)) }}>{t('Turn on')}</Button>
     </div></section>}
     <div className={off ? 'vp-body vp-off-dim' : 'vp-body'} inert={off}>
-      <VoiceHero vs={vs} cur={cur} openList={openList} />
+      <VoiceHero vs={vs} cur={cur} openList={openList} firstRoutine={firstRoutine} />
       {footer && <p className="sect-f">{footer}</p>}
-      <StyleGrid S={S} style={style} pickStyle={pickStyle} />
-      <Section title={t('How much it says')}>
-        {CUE_LEVELS.map(id => <Row key={id} icon="speaker" iconTint="var(--teal)" title={t(LEVEL_COPY[id][0])} subtitle={t(LEVEL_COPY[id][1])}
-          accessory={cueLevelOf(S) === id ? 'check' : 'none'} onClick={() => update(s => { s.cueLevel = id })} />)}
-      </Section>
-      {cueLevelOf(S) === 'every' && <Section>
-        <Row icon="gauge" iconTint="var(--teal)" title={t('Say a short set’s number')} subtitle={t('With what comes next. Off: a neutral line.')}>
-          <Switch checked={shortSetsOn(S)} onChange={v => update(s => { s.cueShortSets = v })} />
-        </Row>
-        <Row icon="trophy" iconTint="var(--teal)" title={t('Mention what’s at stake')} subtitle={t('Before a last set that can move the weight up, or when a new best is close.')}>
-          <Switch checked={stakesOn(S)} onChange={v => update(s => { s.cueStakes = v })} />
-        </Row>
-      </Section>}
-      <Section>
+      <Section title={t('What it says')}>
+        <div className="lrow vs-level" data-find={[t('What it says'), t('Records and the end'), t('Once per rest'), t('Trainer mode')].join('|')}>
+          <span className="lrow-m">
+            <span className="lrow-t">{t('What it says')}</span>
+            <span className="lrow-s">{t(LEVEL_COPY[level][1])}</span>
+          </span>
+          <Segmented
+            options={[{ value: 'end', icon: 'bell', label: t('Minimal') }, { value: 'rest', icon: 'play', label: t('Next set') }, { value: 'every', icon: 'sparkles', label: t('Trainer') }]}
+            value={level}
+            onChange={v => update(s => { s.cueLevel = v })} />
+        </div>
+        {level === 'every' && style !== 'own' && <>
+          <Row icon="gauge" iconTint="var(--teal)" title={t('Say a short set’s number')} subtitle={t('With what comes next. Off: a neutral line.')}>
+            <Switch checked={shortSetsOn(S)} onChange={v => update(s => { s.cueShortSets = v })} />
+          </Row>
+          <Row icon="trophy" iconTint="var(--teal)" title={t('Mention what’s at stake')} subtitle={t('Before a last set that can move the weight up, or when a new best is close.')}>
+            <Switch checked={stakesOn(S)} onChange={v => update(s => { s.cueStakes = v })} />
+          </Row>
+        </>}
         <Row icon="note" iconTint="var(--teal)" title={t('Read my notes')} subtitle={t('Each exercise’s note, read when it starts.')}>
           <Switch checked={readNotesOn(S)} onChange={v => update(s => { s.readNotes = v })} />
         </Row>
@@ -597,25 +639,7 @@ export default function VoiceSettings({ openList }) {
           <Switch aria-label={t('Speak when phone is locked')} checked={lockedVoiceOn(S)} onChange={v => update(s => { s.spokenLocked = v })} />
         </Row>}
       </Section>
-      {/* Where your own voice goes in (TestFlight 11-08: "upload my own voice, or a file"): said
-          up front, since the clips sit one tap down, in each moment's sheet. */}
-      <Section title={t('Moments')} footer={<>{t('Tap a moment to record your own voice for it or pick an audio file, up to {0} seconds.', CLIP_SEC)} {t('Your next set is still said first when a rest starts. The count of a hold stays a count.')}</>}>
-        <div className="vm-tl" aria-hidden="true">
-          <span className="vm-tl-t">{t('One rest, in order')}</span>
-          <div className="vm-trk">
-            {[[8, t('Starts')], [60, t('10 s')], [92, t('Over')]].map(([x, l]) => <span key={x}><b style={{ left: x + '%' }} /><u style={{ left: x + '%' }}>{l}</u></span>)}
-          </div>
-          <div className="vm-tags"><span>{t(MOMENT_COPY.lastSet)}</span><span>{t(MOMENT_COPY.record)}</span></div>
-        </div>
-        {MOMENTS.map(m => <Row key={m} icon="bell" iconTint="var(--orange)" title={t(MOMENT_COPY[m])} subtitle={momentSummary(S, m)} accessory="chevron" onClick={() => momentSheet(m)} />)}
-      </Section>
-      <Section title={t('Fine tune')}>
-        <SliderRow icon="gauge" title={t('Speed')} value={speechRateNum(S)} set={setSpeechRate} low={t('Slower')} high={t('Faster')} />
-        {/* Kokoro has no pitch, and shifting it afterwards spoils the sound (Ruling 2). */}
-        {isNatural(cur) || autoNat(cur)
-          ? <div className="lrow vp-nopitch" data-find={t('Pitch')}><span className="lrow-i" style={{ '--tint': 'var(--teal)' }}><Icon name="speaker" /></span><span className="lrow-m"><span className="lrow-s">{t('No pitch for Natural voices.')}</span></span></div>
-          : <SliderRow icon="speaker" title={t('Pitch')} value={speechPitchNum(S)} set={setSpeechPitch} low={t('Lower')} high={t('Higher')} />}
-      </Section>
+      <StyleCard S={S} style={style} pickStyle={pickStyle} />
     </div>
   </>
 }

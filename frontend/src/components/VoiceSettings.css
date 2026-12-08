@@ -15,7 +15,7 @@
 .vhero-n { font-size: var(--fs-title2); font-weight: 700; line-height: 1.15; overflow-wrap: anywhere }
 .vhero-s { font-size: var(--fs-footnote); color: var(--label-2) }
 :root[data-theme="light"] .vhero-s { color: rgba(60,60,67,.86) }
-.vhero-chg { display: flex; align-items: center; gap: 2px; flex: none; min-height: 44px; font-size: var(--fs-body); font-weight: 500; color: var(--acc) }
+.vhero-chg { display: flex; align-items: center; gap: 2px; flex: none; min-height: 44px; font-size: var(--fs-body); font-weight: 500; color: var(--acc-ink, var(--acc)) }
 .vhero-chg .icn { width: 14px; height: 14px }
 .vhero-wave { display: flex; align-items: center; justify-content: center; gap: 3px; height: 56px; margin: 10px 0 12px }
 .vhero-wave i { flex: none; width: 4px; height: 100%; border-radius: 2px; background: var(--tier-a); transform: scaleY(.12); opacity: .55; transition: opacity 120ms var(--ease-out) }
@@ -26,13 +26,30 @@
 @keyframes vhero-wv { from { transform: scaleY(.12) } to { transform: scaleY(var(--h)) } }
 .btn.vhero-try { width: 100%; min-height: 52px; border-radius: 16px; transition: transform 160ms var(--ease-out) }
 .btn.vhero-try:active { transform: scale(var(--press-scale)) }
+.vhero-slds { margin-top: 14px; padding-top: 12px; border-top: .5px solid var(--sep); display: grid; gap: 10px }
+.vhero-sld { display: grid; gap: 2px }
+.vhero-sld .sld { margin-inline: 13px }
+.vhero-sld.sp-flash { animation: spflash 1.8s ease; border-radius: 12px }
+.vhero-sld-h { display: flex; align-items: center; justify-content: space-between; font-size: var(--fs-footnote); font-weight: 600; color: var(--label) }
+.vhero-sld-t { display: inline-flex; align-items: center; gap: 6px }
+.vhero-sld-t .icn { width: 14px; height: 14px; color: var(--label-2); flex: none }
+.vhero-sld-v { font-variant-numeric: tabular-nums; min-width: 4ch; text-align: end; color: var(--label-2) }
+.vs-level { display: grid; gap: 10px; padding-block: 12px }
+.vs-level .seg { width: 100% }
+.vs-level .seg button { display: inline-flex; align-items: center; justify-content: center; gap: 5px }
+.vs-level .seg .icn { width: 13px; height: 13px }
+.vs-coach-ctrl { display: inline-flex; align-items: center; gap: 8px; flex: none }
+.text-big .vs-coach-row { flex-wrap: wrap; row-gap: 8px }
+.vs-clips-card { margin-top: 10px }
+.vs-note { margin: 0 0 12px; padding: 10px 14px; border-radius: 14px; background: var(--surface-2, var(--surface)); font-size: var(--fs-footnote); line-height: 1.4; color: var(--label-2) }
 
 /* Style: six tiles, two columns, they grow in height at large text. */
 .vs-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px }
 .vs-tile { position: relative; display: block; min-height: 84px; padding: 10px 12px; border: 0; border-radius: 16px; background: var(--surface); box-shadow: inset 0 0 0 .5px var(--sep); font: inherit; color: var(--label); text-align: start; cursor: pointer; transition: transform 160ms var(--ease-out) }
 .vs-tile:active { transform: scale(var(--press-scale)) }
 .vs-tile.sel { box-shadow: inset 0 0 0 2px var(--c); background: var(--surface-2, var(--surface)); background: color-mix(in srgb, var(--c) 14%, var(--surface)) }
-.vs-tile.own { background: transparent; box-shadow: none; border: 1.5px dashed var(--label-3, var(--sep)) }
+:root[data-theme="light"] .vs-tile.sel { background: var(--surface-2, var(--surface)); background: color-mix(in srgb, var(--c) 10%, var(--surface)) }
+.vs-tile.own { background: transparent; box-shadow: none; padding: 8.5px 10.5px; border: 1.5px dashed var(--label-3, var(--sep)) }
 .vs-tile.own.sel { border-color: var(--c); box-shadow: inset 0 0 0 .5px var(--c) }
 .vs-ch { display: flex; align-items: center; gap: 8px; padding-inline-end: 20px }
 .vs-ico { display: grid; place-items: center; flex: none; width: 26px; height: 26px; border-radius: 8px; background: var(--c); color: #fff }
@@ -47,21 +64,13 @@
 
 /* The picked style's first lines, each a button. */
 .vs-smp { display: flex; flex-direction: column; gap: 6px; margin-top: 10px }
-.vs-bub { display: block; width: 100%; min-height: 44px; padding: 8px 12px; border: 0; border-radius: 16px 16px 16px 5px; background: var(--surface-2, var(--surface)); background: color-mix(in srgb, var(--c) 22%, var(--surface-2, var(--surface))); font: inherit; font-size: var(--fs-subhead); line-height: 1.3; color: var(--label); text-align: start; cursor: pointer; transition: transform 160ms var(--ease-out) }
+.vs-bub { display: block; width: 100%; min-height: 44px; padding: 8px 12px; border: 0; border-radius: 16px; border-end-start-radius: 5px; background: var(--surface-2, var(--surface)); background: color-mix(in srgb, var(--c) 22%, var(--surface-2, var(--surface))); font: inherit; font-size: var(--fs-subhead); line-height: 1.3; color: var(--label); text-align: start; cursor: pointer; transition: transform 160ms var(--ease-out) }
 .vs-bub:active { transform: scale(var(--press-scale)) }
 .vs-bub small { display: flex; align-items: center; gap: 4px; margin-bottom: 2px; font-size: var(--fs-caption2); color: var(--label-2) }
 :root[data-theme="light"] .vs-bub small { color: rgba(60,60,67,.9) }
 .vs-bub small .icn { width: 10px; height: 10px }
 .vs-edit { margin-top: 10px }
 
-/* Moments: the small "one rest, in order" card above the rows. */
-.vm-tl { padding: 14px 16px 12px; border-bottom: .5px solid var(--sep) }
-.vm-tl-t { display: block; font-size: var(--fs-caption); color: var(--label-2) }
-.vm-trk { position: relative; height: 3px; margin: 14px 6px 36px; border-radius: 2px; background: var(--surface-3, var(--sep)) }
-.vm-trk b { position: absolute; top: -6px; width: 15px; height: 15px; margin-inline-start: -7px; border-radius: 50%; background: var(--orange); box-shadow: 0 0 0 3px var(--surface) }
-.vm-trk u { position: absolute; top: 14px; font-size: var(--fs-caption2); color: var(--label-2); text-decoration: none; white-space: nowrap; transform: translateX(-50%) }
-.vm-tags { display: flex; flex-wrap: wrap; gap: 6px }
-.vm-tags span { padding: 2px 8px; border-radius: 10px; background: var(--surface-2, var(--sep)); font-size: var(--fs-caption); font-weight: 600 }
 .vp-nopitch .lrow-s { color: var(--label-2) }
 
 .text-big .vs-tile { min-height: 120px }

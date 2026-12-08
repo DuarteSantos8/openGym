@@ -64,7 +64,7 @@ describe('the voice picker (v1.4.5)', () => {
     expect(spoken[1].voice.name).toBe('Otto')
   })
   test('speed and pitch as numbers, the old three speeds still read and written', async () => {
-    const { speechRateNum, speechPitchNum, setSpeechRate, setSpeechPitch, voiceOpts, setPickedVoice, pickedVoice } = await import('./speech.js')
+    const { speechRateNum, speechPitchNum, speechVolumeNum, setSpeechRate, setSpeechPitch, setSpeechVolume, voiceOpts, setPickedVoice, pickedVoice } = await import('./speech.js')
     expect(speechRateNum({ speechRate: 'fast' })).toBe(1.25)
     expect(speechRateNum({ speechRate: 'fast', speechRateN: 0.7 })).toBe(0.7)
     const s = {}
@@ -73,9 +73,14 @@ describe('the voice picker (v1.4.5)', () => {
     setSpeechRate(s, 1.05); expect(s.speechRate).toBe('normal')
     setSpeechPitch(s, 0.1); expect(speechPitchNum(s)).toBe(0.5)
     expect(speechPitchNum({ speechPitch: 'high' })).toBe(1)
+    expect(speechVolumeNum({})).toBe(1)
+    setSpeechVolume(s, 0.05); expect(speechVolumeNum(s)).toBe(0.2)
+    setSpeechVolume(s, 1.5); expect(speechVolumeNum(s)).toBe(1)
+    setSpeechVolume(s, 0.65); expect(speechVolumeNum(s)).toBe(0.65)
     setPickedVoice('anna')
     expect(pickedVoice()).toBe('anna')
-    expect(voiceOpts({ speechRateN: 1.5 })).toEqual({ rate: 1.5, pitch: 1, voice: 'anna' })
+    expect(voiceOpts({ speechRateN: 1.5 })).toEqual({ rate: 1.5, pitch: 1, volume: 1, voice: 'anna' })
+    expect(voiceOpts({ speechVol: 0.7 })).toEqual({ rate: 1, pitch: 1, volume: 0.7, voice: 'anna' })
     setPickedVoice('')
     expect(pickedVoice()).toBe('')
   })
@@ -249,14 +254,14 @@ describe('the Natural voice (iPhone)', () => {
   test('an English app with the model ready: the Natural voice, and Apple\'s automatic voice as the fallback', async () => {
     await setup('en-GB')
     expect(mod.pickedVoice()).toBe('natural:af_heart')
-    expect(mod.voiceOpts({})).toEqual({ rate: 1, pitch: 1, voice: 'natural:af_heart', fallback: 'ava' })
+    expect(mod.voiceOpts({})).toEqual({ rate: 1, pitch: 1, volume: 1, voice: 'natural:af_heart', fallback: 'ava' })
     await mod.speak('Go', mod.voiceOpts({}))
     expect(native.mock.calls[0][1]).toMatchObject({ voice: 'natural:af_heart', fallback: 'ava' })
   })
   test('a German app, or no model: Apple\'s automatic voice speaks', async () => {
     await setup('de-DE')
     expect(mod.pickedVoice()).toBe('')
-    expect(mod.voiceOpts({})).toEqual({ rate: 1, pitch: 1, voice: 'ava' })
+    expect(mod.voiceOpts({})).toEqual({ rate: 1, pitch: 1, volume: 1, voice: 'ava' })
     await setup('en-GB')
     usable = false
     expect(mod.pickedVoice()).toBe('')
@@ -265,12 +270,12 @@ describe('the Natural voice (iPhone)', () => {
   test('Automatic is the Natural voice when it can speak, by accent; a pick still wins', async () => {
     await setup('en-GB')
     mod.setPickedVoice('')
-    expect(mod.voiceOpts({})).toEqual({ rate: 1, pitch: 1, voice: 'natural:bf_emma', fallback: 'ava' })
+    expect(mod.voiceOpts({})).toEqual({ rate: 1, pitch: 1, volume: 1, voice: 'natural:bf_emma', fallback: 'ava' })
     mod.setPickedVoice('ava')
-    expect(mod.voiceOpts({})).toEqual({ rate: 1, pitch: 1, voice: 'ava' })
+    expect(mod.voiceOpts({})).toEqual({ rate: 1, pitch: 1, volume: 1, voice: 'ava' })
     mod.setPickedVoice('')
     usable = false
-    expect(mod.voiceOpts({})).toEqual({ rate: 1, pitch: 1, voice: 'ava' })
+    expect(mod.voiceOpts({})).toEqual({ rate: 1, pitch: 1, volume: 1, voice: 'ava' })
   })
   test('speak() passes a muted phone through', async () => {
     await setup('en-GB')

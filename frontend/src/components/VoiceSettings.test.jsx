@@ -90,18 +90,17 @@ const radio = name => [...host.querySelectorAll('[role="radio"]')].find(r => r.g
 const rowTitled = title => [...host.querySelectorAll('.lrow')].find(r => r.querySelector('.lrow-t')?.textContent === title)
 
 describe('Settings → Timer alerts → Voice', () => {
-  it('shows the hero, the six styles, the moments, then speed and pitch', async () => {
+  it('shows the hero with integrated sliders, What it says, and Tone & custom clips', async () => {
     await render(<VoiceSettings />)
-    expect(titles()).toEqual(['Edit these lines', 'Records and the end', 'Once per rest', 'Trainer mode', 'Read my notes', 'When a rest starts', '10 seconds left', 'When the rest is over', 'Before the last set', 'New record', 'Speed', 'Pitch'])
+    expect(titles()).toEqual(['What it says', 'Read my notes', 'Custom clips & lines'])
     expect(heroName()).toBe('Automatic')
     expect(host.querySelectorAll('[role="radio"]')).toHaveLength(6)
-    expect(host.querySelectorAll('[role="slider"]')).toHaveLength(2)
-    expect(host.querySelector('[role="slider"]').getAttribute('aria-valuetext')).toBe('1×')
+    const sliders = [...host.querySelectorAll('[role="slider"]')]
+    expect(sliders).toHaveLength(3)
+    expect(sliders.map(s => s.getAttribute('aria-valuetext'))).toEqual(['100%', '1×', '1×'])
     const at = txt => host.textContent.indexOf(txt)
-    expect(at('Using now')).toBeLessThan(at('Style'))
-    expect(at('Style')).toBeLessThan(at('One rest, in order'))
-    expect(at('One rest, in order')).toBeLessThan(at('Fine tune'))
-    expect(host.querySelector('.vm-tl').getAttribute('aria-hidden')).toBe('true')
+    expect(at('Using now')).toBeLessThan(at('What it says'))
+    expect(at('What it says')).toBeLessThan(at('Tone & custom clips'))
   })
   it('the hero: Using now, the Natural name and tier, one button that opens the picker', async () => {
     localStorage.setItem('og_speech_voice', 'natural:af_heart')
@@ -162,8 +161,14 @@ describe('Settings → Timer alerts → Voice', () => {
     const btn = () => host.querySelector('.vhero-try')
     await act(async () => { btn().click() })
     expect(btn().textContent).toBe('Playing')
-    await act(async () => { host.querySelector('.vs-bub').click() })
+    await act(async () => { radio('Hype man').click() })
     expect(btn().textContent).toBe('Try it')
+  })
+  it('names the sample button after the first routine when one exists', async () => {
+    mocks.S.routines = [{ id: 'r1', name: 'Push Day', ex: [{ id: '0025' }] }]
+    await render(<VoiceSettings />)
+    expect(host.querySelector('.vhero-try').textContent).toBe('Try with Push Day')
+    expect(host.querySelector('.vhero-try').dataset.find).toBe('Try it')
   })
   it('the styles are a radiogroup; a pick keeps the style and says a line', async () => {
     await render(<VoiceSettings />)
@@ -180,24 +185,27 @@ describe('Settings → Timer alerts → Voice', () => {
     expect(radio('Hype man').querySelector('.vs-ok')).not.toBeNull()
     expect(radio('Hype man').dataset.find).toBe('Hype man')
   })
-  it('"How much it says": three levels, once per rest by default, a tap sets the level', async () => {
+  it('"What it says": three levels in a segmented bar, once per rest by default, a tap sets the level', async () => {
     await render(<VoiceSettings />)
-    expect(titles()).toEqual(expect.arrayContaining(['Records and the end', 'Once per rest', 'Trainer mode']))
-    expect(rowTitled('Once per rest').querySelector('.lrow-k')).not.toBeNull()
-    expect(rowTitled('Trainer mode').querySelector('.lrow-k')).toBeNull()
-    await act(async () => { rowTitled('Trainer mode').click() })
+    const segBtns = [...host.querySelectorAll('.vs-level .seg button')]
+    expect(segBtns.map(b => b.textContent)).toEqual(['Minimal', 'Next set', 'Trainer'])
+    expect(segBtns[1].getAttribute('aria-pressed')).toBe('true')
+    await act(async () => { segBtns[2].click() })
     expect(mocks.S.cueLevel).toBe('every')
   })
-  it('trainer mode shows two switches, on by default, that write their fields; other levels show none', async () => {
+  it('trainer mode shows switches and Speak when phone is locked on mobile', async () => {
     await render(<VoiceSettings />)
     expect(titles()).not.toContain('Say a short set’s number')
+    expect(titles()).not.toContain('Speak when phone is locked')
+    mocks.mobile = true
     mocks.S.cueLevel = 'every'
+    mocks.S.routines = [{ id: 'p1', name: 'Push', ex: [{ id: '0025' }] }, { id: 'p2', name: 'Pull', ex: [{ id: '0043' }] }]
     await render(<VoiceSettings />)
-    expect(titles()).toEqual(expect.arrayContaining(['Say a short set’s number', 'Mention what’s at stake']))
-    expect(rowTitled('Trainer mode').textContent).toContain('A word after every set, and the next set called before it starts.')
-    for (const [title, field] of [['Say a short set’s number', 'cueShortSets'], ['Mention what’s at stake', 'cueStakes']]) {
+    expect(titles()).toEqual(expect.arrayContaining(['Say a short set’s number', 'Mention what’s at stake', 'Speak when phone is locked']))
+    expect(host.querySelector('.vs-level').textContent).toContain('A word after every set, and the next set called before it starts.')
+    for (const [title, field, dflt] of [['Say a short set’s number', 'cueShortSets', 'true'], ['Mention what’s at stake', 'cueStakes', 'true'], ['Speak when phone is locked', 'spokenLocked', 'true']]) {
       const sw = () => rowTitled(title).querySelector('[role="switch"]')
-      expect(sw().getAttribute('aria-checked')).toBe('true')
+      expect(sw().getAttribute('aria-checked')).toBe(dflt)
       await act(async () => { sw().click() })
       expect(mocks.S[field]).toBe(false)
       await render(<VoiceSettings />)
@@ -221,14 +229,6 @@ describe('Settings → Timer alerts → Voice', () => {
     await act(async () => { rowTitled('Read my notes').querySelector('[role="switch"]').click() })
     expect(mocks.S.readNotes).toBe(false)
   })
-  it('"Speak when phone is locked" shows on mobile, defaults on, and toggles spokenLocked', async () => {
-    mocks.mobile = true
-    await render(<VoiceSettings />)
-    const sw = rowTitled('Speak when phone is locked').querySelector('[role="switch"]')
-    expect(sw.getAttribute('aria-checked')).toBe('true')
-    await act(async () => { sw.click() })
-    expect(mocks.S.spokenLocked).toBe(false)
-  })
   it('the style check pops only on a tap', async () => {
     await render(<VoiceSettings />)
     expect(radio('Just the facts').querySelector('.vs-ok').classList.contains('pop')).toBe(false)
@@ -236,26 +236,19 @@ describe('Settings → Timer alerts → Voice', () => {
     await render(<VoiceSettings />) // the mocked store does not redraw by itself
     expect(radio('Calm coach').querySelector('.vs-ok').classList.contains('pop')).toBe(true)
   })
-  it('the two bubbles play the picked style’s lines', async () => {
-    mocks.S.cueStyle = 'hype'
-    await render(<VoiceSettings />)
-    const bubs = [...host.querySelectorAll('.vs-bub')]
-    const [start, over] = [linesFor(mocks.S, 'restStart')[0], linesFor(mocks.S, 'restOver')[0]]
-    expect(bubs.map(b => b.getAttribute('aria-label'))).toEqual([`Play: When a rest starts, ${start}`, `Play: When the rest is over, ${over}`])
-    await act(async () => { bubs[0].click() })
-    expect(spoken.at(-1).text).toBe(start)
-    await act(async () => { bubs[1].click() })
-    expect(spoken.at(-1).text).toBe(over)
-  })
-  it('Your own lines has no Edit row; a pack asks twice to replace lines you wrote', async () => {
+  it('Your own lines shows the moments inline; Custom clips & lines sheet asks twice to replace lines you wrote', async () => {
     mocks.S.cueStyle = 'own'
     await render(<VoiceSettings />)
     expect(titles()).not.toContain('Edit these lines')
+    expect(titles()).toEqual(expect.arrayContaining(['When a rest starts', '10 seconds left', 'When the rest is over', 'Before the last set', 'New record']))
     mocks.S = { ...mocks.S, cueStyle: 'calm', cueLines: { restStart: ['mine'] } }
     await render(<VoiceSettings />)
+    await act(async () => { rowTitled('Custom clips & lines').click() })
+    await render(mocks.sheets.at(-1)(() => {}))
     await act(async () => { rowTitled('Edit these lines').click() })
     expect(mocks.S.cueStyle).toBe('calm')
     expect(host.textContent).toContain('This replaces the lines you wrote before. Tap again to go ahead.')
+    await render(mocks.sheets.at(-1)(() => {}))
     await act(async () => { rowTitled('Replace my lines').click() })
     expect(mocks.S.cueStyle).toBe('own')
   })
@@ -296,9 +289,8 @@ describe('Settings → Timer alerts → Voice', () => {
     localStorage.setItem('og_speech_voice', 'natural:af_heart')
     mocks.nat = { ...idleNat, available: true, state: 'ready', bytes: 90e6 }
     await render(<VoiceSettings />)
-    expect(host.querySelectorAll('[role="slider"]')).toHaveLength(1)
-    expect(host.textContent).toContain('No pitch for Natural voices.')
-    expect(host.querySelector('.vp-nopitch').dataset.find).toBe('Pitch')
+    expect(host.querySelectorAll('[role="slider"]')).toHaveLength(2)
+    expect(host.querySelector('.vhero').dataset.find).toBe('Pitch')
   })
   describe('the picker and the iPhone hint', () => {
     const phone = (voices, auto, ios = true) => { mocks.mobile = true; mocks.voices = { voices, auto, ios } }
@@ -678,7 +670,7 @@ describe('Settings → Timer alerts → Voice', () => {
       await render(<VoiceSettings />)
       expect(heroName()).toBe('Automatic')
       expect(heroSub()).toBe('Anna · Enhanced')
-      expect(host.querySelectorAll('[role="slider"]')).toHaveLength(2)
+      expect(host.querySelectorAll('[role="slider"]')).toHaveLength(3)
       expect(localStorage.getItem('og_speech_voice')).toBe('natural:af_heart')
     })
     it('Automatic with the model ready is Heart in en-US and Emma in en-GB: row, note, hero, no Pitch; not ready, the Apple voice', async () => {
@@ -692,14 +684,14 @@ describe('Settings → Timer alerts → Voice', () => {
         expect(heroName()).toBe('Automatic')
         expect(heroSub()).toBe(`${name} · Natural voice`)
         expect(host.querySelector('.vhero').className).toContain('tier-natural')
-        expect(host.querySelectorAll('[role="slider"]')).toHaveLength(1)
+        expect(host.querySelectorAll('[role="slider"]')).toHaveLength(2)
         expect(host.querySelector('.vhero').className).toContain('nv-' + accent)
       }
       mocks.loc = 'en-GB'
       phone({ state: 'none' }); mocks.voices.auto = apple
       await render(<VoiceSettings />)
       expect(heroSub()).toBe('Anna · Enhanced')
-      expect(host.querySelectorAll('[role="slider"]')).toHaveLength(2)
+      expect(host.querySelectorAll('[role="slider"]')).toHaveLength(3)
     })
     it('Automatic with the module off shows the Apple voice even with the model ready', async () => {
       mocks.S.modules = { voices: false }
@@ -727,7 +719,7 @@ describe('Settings → Timer alerts → Voice', () => {
       localStorage.setItem('og_speech_voice', 'natural:af_heart')
       await render(<VoiceSettings />)
       expect(heroName()).toBe('Heart')
-      expect(host.querySelectorAll('[role="slider"]')).toHaveLength(1)
+      expect(host.querySelectorAll('[role="slider"]')).toHaveLength(2)
     })
     it('a German app gets the note, no Download and no Natural voices', async () => {
       mocks.loc = 'de-DE'
@@ -743,13 +735,6 @@ describe('Settings → Timer alerts → Voice', () => {
       phone({ available: false })
       await render(<VoiceList />)
       expect(host.textContent).not.toContain('Natural voice')
-    })
-    it('Android says Natural voice is on iPhone first; no Download', async () => {
-      mocks.mobile = true
-      mocks.voices = { voices: [{ id: 'g', name: 'Google US English', lang: 'en-US' }], auto: null, ios: false }
-      await render(<VoiceList />)
-      expect(host.textContent).toContain('Natural voice is on iPhone first. Android uses your phone’s voices for now.')
-      expect(button('Download')).toBeUndefined()
     })
     it('the web shows nothing about Natural voice', async () => {
       await render(<VoiceList />)
@@ -776,8 +761,10 @@ describe('Settings → Timer alerts → Voice', () => {
   it('editing a pack’s lines makes them your own', async () => {
     mocks.S.cueStyle = 'drill'
     await render(<VoiceSettings />)
-    await act(async () => { rowTitled('New record').click() })
+    await act(async () => { rowTitled('Custom clips & lines').click() })
     await render(mocks.sheets[0](() => {}))
+    await act(async () => { rowTitled('New record').click() })
+    await render(mocks.sheets[1](() => {}))
     expect(titles()).toContain('New record. I am almost impressed.')
     await act(async () => { rowTitled('Edit these lines').click() })
     expect(mocks.S.cueStyle).toBe('own')

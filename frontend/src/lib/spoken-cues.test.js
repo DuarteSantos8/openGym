@@ -1896,11 +1896,14 @@ describe('locked iPhone cues & restWarnCue', () => {
     }
   })
 
-  test('restWarnCue honors locked voice toggle and 20s minimum rest margin', () => {
+  test('restWarnCue honors Off / 10 s / 30 s and minimum rest margin', () => {
     const base = S([entry(BENCH, [set(80, 8, true), set(80, 8)])])
     const endsAt = Date.now() + 90_000
+    expect(restWarnCue({ ...base, restWarnSec: 0 }, { forIdx: 0, endsAt, restSec: 90 })).toBeNull()
     expect(restWarnCue({ ...base, spokenLocked: false }, { forIdx: 0, endsAt, restSec: 90 })).toBeNull()
     expect(restWarnCue(base, { forIdx: 0, endsAt, restSec: 15 })).toBeNull()
     expect(restWarnCue(base, { forIdx: 0, endsAt, restSec: 90 })).toEqual({ at: endsAt - 10000, line: expect.objectContaining({ text: expect.stringContaining('10 seconds') }) })
+    expect(restWarnCue({ ...base, restWarnSec: 30 }, { forIdx: 0, endsAt, restSec: 35 })).toBeNull()
+    expect(restWarnCue({ ...base, restWarnSec: 30 }, { forIdx: 0, endsAt, restSec: 90 })).toEqual({ at: endsAt - 30000, line: expect.objectContaining({ text: expect.stringContaining('30 seconds') }) })
   })
 })

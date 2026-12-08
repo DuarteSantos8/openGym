@@ -66,7 +66,7 @@ describe('Timer alerts page', () => {
     mount()
     expect(names()).toEqual(['Sound', 'Flash the screen', 'Spoken cues'])
     expect([...host.querySelectorAll('.at.wide .nm')].map(e => e.textContent)).toEqual(['Spoken cues'])
-    expect([...host.querySelectorAll('.sect-f')].map(p => p.textContent)).toEqual([
+    expect([...host.querySelectorAll('.alert-foot .sect-f')].map(p => p.textContent)).toEqual([
       'Says your next set, “10 seconds” and “Rest is over”, and counts holds down.',
       'Only while the app is on screen. Music turns down for a moment, it never stops.',
       'iPhone doesn’t let openGym vibrate. A sound or a flash does the job.',
@@ -78,7 +78,31 @@ describe('Timer alerts page', () => {
     speak(false)
     mount()
     expect(names()).toEqual(['Sound', 'Flash the screen'])
-    expect([...host.querySelectorAll('.sect-f')].map(p => p.textContent)).toEqual(['This browser can’t speak. Try another one.'])
+    expect([...host.querySelectorAll('.alert-foot .sect-f')].map(p => p.textContent)).toEqual(['This browser can’t speak. Try another one.'])
+  })
+
+  it('Kinetic Hybrid card: Training focus presets, quick chips, Before rest ends and Docked Voice Quick-Bar', () => {
+    mount()
+    const pills = [...host.querySelectorAll('.ri-pill')].map(b => b.textContent)
+    expect(pills).toEqual(['Strength', 'Hypertrophy', 'Conditioning', 'Custom'])
+    const strength = [...host.querySelectorAll('.ri-pill')].find(b => b.textContent === 'Strength')
+    act(() => { strength.click() })
+    expect(mocks.S.restSec).toBe(180)
+    expect(mocks.S.compoundRestSec).toBe(210)
+    expect(mocks.S.restStepSec).toBe(30)
+
+    const warn30 = [...host.querySelectorAll('.seg button')].find(b => b.textContent === '30 s')
+    act(() => { warn30.click() })
+    expect(mocks.S.restWarnSec).toBe(30)
+
+    expect(host.querySelector('.vdock')).toBeNull()
+    mocks.S.spokenCues = true
+    mount()
+    expect(host.querySelector('.vdock')).not.toBeNull()
+    expect(host.querySelector('.vdock').textContent).toContain('Voice studio')
+    const trainer = [...host.querySelectorAll('.vdock-seg button')].find(b => b.textContent === 'Trainer')
+    act(() => { trainer.click() })
+    expect(mocks.S.cueLevel).toBe('every')
   })
 
   it('Spoken cues: the strip is the Voice button and shows only while cues are on', () => {
@@ -97,7 +121,7 @@ describe('Search landing on the tiles', () => {
   it('an option in the Sound sheet flashes the Sound strip', () => {
     mount('Play even on silent')
     expect(flashed().map(e => e.className)).toEqual(['at-op sp-flash'])
-    expect(flashed()[0].dataset.find).toBe('Sound|Play even on silent')
+    expect(flashed()[0].dataset.find).toBe('Sound|Play even on silent|3-2-1 countdown ticks')
   })
   it('a tile name flashes its top, and the iPhone Vibrate entry flashes the footer', () => {
     mount('Play a sound')

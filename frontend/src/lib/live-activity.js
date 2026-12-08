@@ -105,7 +105,7 @@ export function upcomingSets (S) {
   for (const unit of order) {
     const rounds = Math.max(0, ...unit.map(i => (A.entries[i]?.sets || []).length))
     let rest = 0
-    try { rest = restSecFor(A.entries, unit, num(S.restSec) || 0) || 0 } catch { rest = num(S.restSec) || 0 }
+    try { rest = restSecFor(A.entries, unit, num(S.restSec) || 0, null, S.compoundRestSec) || 0 } catch { rest = num(S.restSec) || 0 }
     for (let r = 0; r < rounds; r++) {
       const inRound = unit.filter(i => { const s = A.entries[i]?.sets?.[r]; return s && !s.done })
       inRound.forEach((i, k) => out.push({ entryIdx: i, setIdx: r, restAfter: k === inRound.length - 1 ? rest : 0, unit: unit[0] }))

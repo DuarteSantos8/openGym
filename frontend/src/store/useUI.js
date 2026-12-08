@@ -15,6 +15,7 @@ import { accentValue } from '../lib/accent.js'
 import { COUNT_IN_SEC, chainCues, heldSec, phaseLeft, resumedEnd, shouldWait } from '../lib/auto-holds.js'
 import { cues, bindCueState, restOverCue, restWarnCue } from '../lib/spoken-cues.js'
 import { lockedVoiceOn } from '../lib/voice-styles.js'
+import { restTicksOn, restAutoHideOf } from '../lib/rest-prefs.js'
 import { refreshVoices } from '../lib/speech.js'
 import { refreshNatural, setNaturalAllowed, onNatural, naturalState } from '../lib/natural-voice.js'
 import { useVoiceLevel } from '../lib/voice-level.js'
@@ -157,6 +158,7 @@ const runToast = set => {
 }
 let timerInt = null
 let timerTick = null
+let readyHideTm = null
 let workInt = null
 let workTick = null
 let workDone = null
@@ -291,9 +293,16 @@ const runRest = (set, get) => {
       cancelPushRestTimer()
       stopRestTicking()
       set({ timer: { ...tm, left: 0, ready: true } })
+      if (restAutoHideOf(st)) {
+        clearTimeout(readyHideTm)
+        readyHideTm = setTimeout(() => {
+          const cur = useUI.getState().timer
+          if (cur?.ready && cur?.endsAt === tm.endsAt) useUI.getState().stopRest()
+        }, 3000)
+      }
       return
     }
-    if (left <= 3) beep(snd, 660, 0.1)
+    if (left <= 3 && restTicksOn(st)) beep(snd, 660, 0.1)
     if (seenLive) cues.restLeft(left, tm.total)
     set({ timer: { ...tm, left } })
   }
@@ -532,6 +541,7 @@ export const useUI = create((set, get) => ({
     runRest(set, get)
   },
   stopRest() {
+    clearTimeout(readyHideTm); readyHideTm = null
     stopRestTicking()
     // Skip, Dismiss, a rest replacing this one and "rest off" all take the native alarm and
     // its notifications down with it, or the alert fires after the user already moved on.

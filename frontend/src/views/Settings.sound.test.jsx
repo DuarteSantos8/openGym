@@ -98,13 +98,13 @@ describe('Settings — play sounds when the phone is on silent', () => {
     expect(row).toBeTruthy()
     expect(row.querySelector('.lrow-s').textContent).toBe('Music playing on this phone stops during a workout and does not resume by itself.iPhone only')
     const rows = [...host.querySelectorAll('.lrow')]
-    expect(rows.indexOf(row)).toBe(rows.indexOf(rowTitled('Soft')) + 1)
+    expect(rows.indexOf(row)).toBe(rows.indexOf(rowTitled('Soft')) + 2)
   })
 
   it('is not on the page any more: the Sound strip is its way in', () => {
     mount()
     expect(rowTitled('Play even on silent')).toBeUndefined()
-    expect(stripOf('Sound').dataset.find).toBe('Sound|Play even on silent')
+    expect(stripOf('Sound').dataset.find).toBe('Sound|Play even on silent|3-2-1 countdown ticks')
   })
 
   it('is not offered where the browser has no audio session API', () => {
@@ -268,10 +268,14 @@ describe('Settings — which sound', () => {
     // the mocked store does not re-render on its own: render again to read the new tick
     const render = () => act(() => root.render(<RestSoundSheet close={close} />))
     render()
-    expect([...host.querySelectorAll('.lrow-t')].map(e => e.textContent)).toEqual(['Chime (louder)', 'Classic beeps', 'Bell', 'Beep-beep', 'Whistle', 'Soft', 'Play even on silent', 'Add a sound',   // and a sound of your own (v1.4.5)
+    expect([...host.querySelectorAll('.lrow-t')].map(e => e.textContent)).toEqual(['Chime (louder)', 'Classic beeps', 'Bell', 'Beep-beep', 'Whistle', 'Soft', '3-2-1 countdown ticks', 'Play even on silent', 'Add a sound',   // and a sound of your own (v1.4.5)
       // and one for each kind of rest (#165)
       'After a warm-up set', 'Between working sets', 'Between superset rounds', 'Before the next exercise'])
     expect(rowTitled('Chime (louder)').querySelector('.lrow-k')).toBeTruthy()
+    const tickSw = rowTitled('3-2-1 countdown ticks').querySelector('[role="switch"]')
+    expect(tickSw.getAttribute('aria-checked')).toBe('true')
+    act(() => { tickSw.click() })
+    expect(mocks.S.restTicks).toBe(false)
 
     act(() => { rowTitled('Bell').click() })
     expect(mocks.S).toMatchObject({ restSound: 'bell', classicChime: false })

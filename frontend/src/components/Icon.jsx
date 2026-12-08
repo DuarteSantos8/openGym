@@ -60,6 +60,8 @@ const P = {
   // Named after the split or the kit, because that's how people name routines
   // ("Push Day", "Leg Day", "Kettlebell") — an award icon says nothing about it.
   arm: <><circle cx="7" cy="5.8" r="1.9" /><path d="M7 8.8v4.6l-1.2 6.2M7 11.4l4.4 1.9" /><rect x="12.2" y="10.8" width="2.3" height="5" rx=".9" /><rect x="15.9" y="10.8" width="2.3" height="5" rx=".9" /><path d="M14.5 13.3h1.4" /></>,
+  // Flexed bicep for Training Focus -> Hypertrophy (Rest & alerts).
+  bicep: <><path d="M4.5 19C4.3 15.2 5.4 11.6 7.8 10c2.3-1.5 4.8-.2 5.6 2.4l.4-4.2c-1.3.2-2.6-.7-2.6-2.1 0-1.5 1.4-1.9 3.9-1.5 1.4.2 2.4 1.5 2.8 3.6l1.3 6.3c.5 2.7-1.2 4.5-4 4.5H4.5Z" /><path d="M8.6 14.8c1.2-1.9 3.4-2.4 5-1.6" /></>,
   // Six-pack, not a grid: the centre seam runs down the gap between the crease
   // pairs and every crease stops short of the outline, so no stroke crosses another
   // (the old version drew full-width lines through a centre line — a see-through #).

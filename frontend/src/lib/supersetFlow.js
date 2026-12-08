@@ -2,6 +2,7 @@ import { supersetMeta } from './superset-meta.js'
 // Pure decisions for the active-workout superset flow. Keeping these independent of React and
 // the stores makes the uneven-round and re-check rules explicit and directly testable.
 import { isWarmupRow } from './workout-model.ts'
+import { isCompoundEx } from './warmup-ramp.js'
 
 const hasWork = (entries, idx) => !!entries[idx]?.sets?.some(set => !set.done)
 
@@ -98,8 +99,9 @@ export function restOnRecheck({ timerRunning, unitDone, lastUnit, roundDone = tr
  * have no rest of their own, but an exercise that explicitly asks for one still gets it — the
  * setting is a default, and this field overrides the default.
  */
-export function restSecFor(entries, unit, defaultRestSec, setRest = null) {
+export function restSecFor(entries, unit, defaultRestSec, setRest = null, compoundRestSec = null) {
   const fallback = defaultRestSec > 0 ? defaultRestSec : 0
+  const compDefault = typeof compoundRestSec === 'number' && Number.isFinite(compoundRestSec) && compoundRestSec >= 0 ? Math.round(compoundRestSec) : null
   const idxs = Array.isArray(unit) && unit.length ? unit : []
   if (!idxs.length) return fallback
   // A superset with a rest of its own (#292) rests exactly that after each round.
@@ -111,7 +113,8 @@ export function restSecFor(entries, unit, defaultRestSec, setRest = null) {
     // `setRest` is the ticked set's own rest ({ idx, sec }, a pyramid set): it stands in for
     // that member's exercise rest, and a superset still takes the longest of the group.
     const own = setRest && setRest.idx === idx && setRest.sec > 0 ? setRest.sec : ownExerciseRest(entries?.[idx]?.target)
-    return Math.max(longest, own ?? fallback)
+    const entryDefault = compDefault !== null && isCompoundEx(entries?.[idx]?.id || entries?.[idx]?.target?.id) ? compDefault : fallback
+    return Math.max(longest, own ?? entryDefault)
   }, 0)
 }
 

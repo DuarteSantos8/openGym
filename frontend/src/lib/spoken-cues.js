@@ -49,6 +49,7 @@ import { factsFor } from './voice-facts.js'
 import { rankFacts, noteSaid, oneCounter, pickCloser } from './voice-news.js'
 import { prepareNative } from './rest-alert.js'
 import { pickLine, linesFor, cueLevelOf, cueStyleOf, readNotesOn, shortSetsOn, stakesOn, lockedVoiceOn, trainerGoLine, NEWS, BRIEF, TRAINER, CLOSERS, FACT_LINES } from './voice-styles.js'
+import { restWarnSecOf } from './rest-prefs.js'
 import { setOutcome } from './set-outcome.js'
 import { sessionHistory } from './backfill.js'
 import { opensNext, stakesFor } from './voice-next.js'
@@ -606,13 +607,16 @@ export function restOverCue(S, { forIdx = null, restSec = 0 } = {}) {
 }
 
 /**
- * What a locked phone says 10 s before the rest ends (booked with the rest),
+ * What a locked phone says before the rest ends (10 s or 30 s heads-up, booked with the rest),
  * or null when off or too short.
  */
 export function restWarnCue(S, { forIdx = null, endsAt = 0, restSec = 0 } = {}) {
   if (!cuesOn(S) || !lockedVoiceOn(S) || S?.active?.voiceMuted === true) return null
-  const at = Math.round(endsAt - 10_000)
-  if (!(restSec >= 20) || !(at > Date.now())) return null
+  const warnSec = restWarnSecOf(S)
+  if (!warnSec) return null
+  const minTotal = warnSec === 30 ? 45 : 20
+  const at = Math.round(endsAt - warnSec * 1000)
+  if (!(restSec >= minTotal) || !(at > Date.now())) return null
   let text = ''
   if (trainerOn(S)) {
     const next = restSec >= 45 ? nextSetAfter(S.active, forIdx) : null
@@ -621,12 +625,14 @@ export function restWarnCue(S, { forIdx = null, endsAt = 0, restSec = 0 } = {}) 
     if (numbers) {
       const unit = supersetUnits(S.active.entries).find(u => u.includes(next.idx))
       const multi = unit && unit.length > 1 && next.idx !== forIdx && nameOf(nextEntry)
-      text = multi ? t(TRAINER.callEx, numbers, nameOf(nextEntry)) : t(TRAINER.call, numbers)
+      text = warnSec === 30
+        ? (multi ? t(TRAINER.callEx30, numbers, nameOf(nextEntry)) : t(TRAINER.call30, numbers))
+        : (multi ? t(TRAINER.callEx, numbers, nameOf(nextEntry)) : t(TRAINER.call, numbers))
     } else {
-      text = t('10 seconds')
+      text = warnSec === 30 ? t('30 seconds') : t('10 seconds')
     }
   } else {
-    text = pickLine(S, 'tenLeft', Math.random, { keep: false }) || t('10 seconds')
+    text = warnSec === 30 ? t('30 seconds') : (pickLine(S, 'tenLeft', Math.random, { keep: false }) || t('10 seconds'))
   }
   const clip = pickClip(S, 'tenLeft')
   const said = text ? { text, lang: speechLang(), ...voiceOpts(S) } : null
@@ -644,10 +650,11 @@ export const cues = {
     const next = nextSetAfter(S.active, forIdx)
     const level = cueLevelOf(S)
     const trainer = trainerOn(S)
+    const warnSec = restWarnSecOf(S)
     const key = Number.isInteger(forSet) ? setKey(S, forIdx, forSet) : null
-    // R91: from 45 s of rest the next set's numbers are the call at 10 s; a shorter rest says them after the debrief.
+    // R91: from 45 s of rest the next set's numbers are the call at the heads-up; a shorter rest says them after the debrief.
     // A timed or cardio set keeps its amount at the start: "30 seconds. 10 seconds." would be two durations in a row (R110).
-    const long = trainer && restSec >= 45 && !!next && modeOfEntry(S.active.entries[next.idx]) === 'reps'
+    const long = trainer && warnSec > 0 && restSec >= 45 && !!next && modeOfEntry(S.active.entries[next.idx]) === 'reps'
     const callKey = key || (next ? `next:${next.idx}:${next.i}` : null)
     callFor = long ? { forIdx, key: callKey } : null
     noNext = !next
@@ -702,8 +709,9 @@ export const cues = {
         } catch { /* the rest goes on */ }
       }
       if (brief) { say(S, brief); bmarks.forEach(f => f()) }
-      // the room left in the rest after what is queued, less 12 s so nothing runs past "10 seconds"
-      const note = noteLine(S, next.idx, restSec > 0 ? Math.min(30000, restSec * 1000 - Math.max(0, freeAt - Date.now()) - 12000) : 30000)
+      // the room left in the rest after what is queued, less heads-up tail so nothing runs past the warning
+      const roomTail = (warnSec > 0 ? warnSec + 2 : 2) * 1000
+      const note = noteLine(S, next.idx, restSec > 0 ? Math.min(30000, restSec * 1000 - Math.max(0, freeAt - Date.now()) - roomTail) : 30000)
       if (note) say(S, note)
       if (level === 'end' || ((news || brief) && level === 'rest')) return
       if (wasRecord && level !== 'every') return
@@ -713,10 +721,13 @@ export const cues = {
     else if (beat) beat.run.push(emit)
     else emit()
   },
-  /** A rest's second ticked: 10 s before the end once, on rests long enough for it to help. */
+  /** A rest's second ticked: 10 s or 30 s before the end once, on rests long enough for it to help. */
   restLeft(left, total) {
-    const S = left === 10 ? live() : null
+    const S = live()
     if (!S) return
+    const warnSec = restWarnSecOf(S)
+    if (!warnSec || left !== warnSec) return
+    const minTotal = warnSec === 30 ? 45 : 20
     if (trainerOn(S)) { // the call (R91), queued behind what is being said; the style's quips are not used (R81)
       if (total >= 45 && callFor) {
         if (callFor.key && called === callFor.key) return
@@ -726,15 +737,23 @@ export const cues = {
           called = callFor.key
           const unit = supersetUnits(S.active.entries).find(u => u.includes(row.idx))
           const nextEntry = S.active.entries[row.idx]
-          const line = unit && unit.length > 1 && row.idx !== callFor.forIdx && nameOf(nextEntry)
-            ? t(TRAINER.callEx, numbers, nameOf(nextEntry))
-            : t(TRAINER.call, numbers)
+          const multi = unit && unit.length > 1 && row.idx !== callFor.forIdx && nameOf(nextEntry)
+          const line = warnSec === 30
+            ? (multi ? t(TRAINER.callEx30, numbers, nameOf(nextEntry)) : t(TRAINER.call30, numbers))
+            : (multi ? t(TRAINER.callEx, numbers, nameOf(nextEntry)) : t(TRAINER.call, numbers))
           say(S, line)
           return
         }
       }
-      if (total >= 20 && freeAt <= Date.now()) say(S, t('10 seconds'))
-    } else if (total >= 20 && freeAt <= Date.now()) moment(S, 'tenLeft')
+      if (total >= minTotal && freeAt <= Date.now()) say(S, warnSec === 30 ? t('30 seconds') : t('10 seconds'))
+    } else if (total >= minTotal && freeAt <= Date.now()) {
+      if (warnSec === 10) moment(S, 'tenLeft')
+      else {
+        const clip = S.active?.voiceMuted === true ? null : pickClip(S, 'tenLeft')
+        if (clip) playClip(S, clip, t('30 seconds'))
+        else say(S, t('30 seconds'))
+      }
+    }
   },
   /** The rest ran out on screen. In trainer mode the go, which cuts off what is still being said and ends the rest's talk (R93). */
   restOver() {

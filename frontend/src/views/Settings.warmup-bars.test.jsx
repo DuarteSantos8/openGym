@@ -8,7 +8,7 @@ import { bindUI } from '../components/ui.jsx'
 globalThis.IS_REACT_ACT_ENVIRONMENT = true
 
 const mocks = vi.hoisted(() => {
-  const state = { S: null }
+  const state = { S: null, page: null, sheet: null, render: null }
   state.snapshot = () => ({
     S: state.S,
     user: null,
@@ -16,6 +16,7 @@ const mocks = vi.hoisted(() => {
       const next = structuredClone(state.S)
       mut(next)
       state.S = next
+      state.render?.()
     },
     replaceState: vi.fn(), setUser: vi.fn(), pullState: vi.fn(), pushState: vi.fn(),
     signOut: vi.fn(), signOutAll: vi.fn(), resetDemo: vi.fn(), disconnectServer: vi.fn(),
@@ -28,7 +29,10 @@ vi.mock('../store/useStore.js', () => {
   return { useStore, DEF: { reminder: { time: '17:30' } }, hasData: () => false }
 })
 vi.mock('../store/useUI.js', () => {
-  const snap = () => ({ toast: vi.fn(), openSheet: vi.fn() })
+  const snap = () => ({
+    toast: vi.fn(),
+    openSheet: fn => { mocks.sheet = fn; mocks.render?.() },
+  })
   const useUI = selector => selector ? selector(snap()) : snap()
   useUI.getState = snap
   return { useUI }
@@ -55,6 +59,8 @@ let host, root
 beforeEach(() => {
   mocks.menu = null
   mocks.wheel = null
+  mocks.sheet = null
+  mocks.page = null
   mocks.S = {
     unit: 'kg', restSec: 90, restPauseSec: 15, sound: false, effort: 'none',
     gifSize: 'full', workouts: [], routines: [], exWeights: {},
@@ -62,36 +68,43 @@ beforeEach(() => {
   host = document.createElement('div')
   document.body.appendChild(host)
   root = createRoot(host)
+  mocks.render = () => act(() => root.render(
+    <>
+      <Settings page={mocks.page} />
+      {mocks.sheet ? mocks.sheet(() => { mocks.sheet = null; mocks.render?.() }) : null}
+    </>
+  ))
 })
 afterEach(() => {
+  mocks.render = null
   act(() => root.unmount())
   host.remove()
 })
 
-const mount = page => act(() => root.render(<Settings page={page} />))
+const mount = page => { mocks.page = page; mocks.render() }
 const row = title => [...host.querySelectorAll('.lrow')].find(r => r.querySelector('.lrow-t')?.textContent === title)
 const pick = label => act(() => mocks.menu.items.find(i => i.label === label).onClick())
 
-// Discord (seals187): one warm-up rest for every exercise without its own.
+// Discord (seals187): one warm-up rest for every exercise without its own (now inside Rest & alerts → More timers & bar).
 describe('Settings: rest between warm-ups', () => {
   it('an older profile reads like the work sets and stores nothing', () => {
-    mount('workout')
+    mount('alerts')
+    act(() => row('More timers & bar').click())
     expect(row('Rest between warm-ups').querySelector('.lrow-v').textContent).toBe('Like the work sets')
     expect('warmupRestSec' in mocks.S).toBe(false)
   })
 
   it('no timer is a 0, a picked time its seconds, and like the work sets takes the key away', () => {
-    mount('workout')
+    mount('alerts')
+    act(() => row('More timers & bar').click())
     act(() => row('Rest between warm-ups').click())
     pick('No timer')
     expect(mocks.S.warmupRestSec).toBe(0)
-    mount('workout')
     expect(row('Rest between warm-ups').querySelector('.lrow-v').textContent).toBe('No timer')
     act(() => row('Rest between warm-ups').click())
     pick('Pick a time')
     act(() => mocks.wheel.onDone(30))
     expect(mocks.S.warmupRestSec).toBe(30)
-    mount('workout')
     expect(row('Rest between warm-ups').querySelector('.lrow-v').textContent).toBe('30s')
     act(() => row('Rest between warm-ups').click())
     pick('Like the work sets')

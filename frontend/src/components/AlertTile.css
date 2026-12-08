@@ -4,7 +4,7 @@
 :root[data-theme="light"] .at { --at-l2: rgba(60,60,67,.86) }
 .at.wide { grid-column: 1 / -1 }
 .at.on { background: var(--surface-2, var(--surface)); background: color-mix(in srgb, var(--c) 18%, var(--surface)); box-shadow: inset 0 0 0 1.5px var(--c) }
-.at-sw { position: relative; flex: 1; min-height: 92px; padding: 12px 14px 10px; text-align: start; color: var(--label); background: none; border: 0; font: inherit; cursor: pointer }
+.at-sw { position: relative; flex: 1; display: flex; flex-direction: column; align-items: flex-start; min-height: 92px; padding: 12px 14px 10px; text-align: start; color: var(--label); background: none; border: 0; font: inherit; cursor: pointer }
 .at:has(.at-sw:active) { transform: scale(var(--press-scale)) }
 .at .chip { display: grid; place-items: center; width: 36px; height: 36px; padding: 0; border-radius: 11px; background: var(--c); color: #fff; transition: background var(--med) var(--ease), color var(--med) var(--ease) }
 .at[style*="yellow"] .chip { color: #3a2400 }
@@ -45,4 +45,50 @@ button.at-op:active { background: var(--press-fill, rgba(128,128,128,.2)); backg
   /* No press scale: an instant dim says the press landed. */
   .at:has(.at-sw:active) { transform: none }
   .at-sw:active { opacity: .6 }
+}
+
+/* Proposal #4 (Kinetic Hybrid): Rest timer card controls + Docked Voice Quick-Bar */
+.rest-intent { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; padding: 10px 12px; border-bottom: .5px solid var(--sep) }
+.ri-pill { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; min-height: 54px; padding: 8px 4px; border: 0; border-radius: 12px; background: var(--surface-2, rgba(120,120,128,.16)); color: var(--label-2); font: inherit; font-size: var(--fs-caption, 12px); font-weight: 600; cursor: pointer; text-align: center; transition: background var(--fast) var(--ease), color var(--fast) var(--ease), box-shadow var(--fast) var(--ease), transform 160ms var(--ease-out) }
+.ri-pill .icn { width: 17px; height: 17px; color: var(--label-2); flex: none; transition: color var(--fast) var(--ease) }
+.ri-pill.on { background: var(--surface-2, var(--surface)); background: color-mix(in srgb, var(--c) 16%, var(--surface)); color: var(--label); box-shadow: inset 0 0 0 1.5px var(--c) }
+:root[data-theme="light"] .ri-pill.on { background: var(--surface-2, var(--surface)); background: color-mix(in srgb, var(--c) 11%, var(--surface)) }
+.ri-pill.on .icn { color: var(--c) }
+.ri-pill:active, .rc-chip:active { transform: scale(var(--press-scale)) }
+.rest-dial-row { align-items: center; border-bottom: 0; box-shadow: none }
+.rest-dial-row::after { display: none }
+.rest-dial-v { font-size: 26px; font-weight: 800; font-variant-numeric: tabular-nums; letter-spacing: -.02em; color: var(--label); line-height: 1 }
+.rest-chips { display: flex; flex-wrap: wrap; gap: 5px; padding: 2px 14px 12px; border-bottom: .5px solid var(--sep) }
+.rc-chip { display: inline-flex; align-items: center; gap: 5px; min-height: 36px; padding: 0 10px; border: 0; border-radius: 999px; background: var(--surface-2, rgba(120,120,128,.16)); color: var(--label); font: inherit; font-size: var(--fs-footnote); font-weight: 600; font-variant-numeric: tabular-nums; cursor: pointer; transition: background var(--fast) var(--ease), color var(--fast) var(--ease), box-shadow var(--fast) var(--ease), transform 160ms var(--ease-out) }
+.rc-chip .icn { width: 13px; height: 13px; color: var(--label-2); flex: none }
+.rc-chip.on { background: var(--surface-2, var(--surface)); background: var(--acc-soft, color-mix(in srgb, var(--acc) 16%, var(--surface))); color: var(--acc-ink, var(--acc)); box-shadow: inset 0 0 0 1.5px var(--acc); box-shadow: inset 0 0 0 1.5px var(--acc-line, color-mix(in srgb, var(--acc) 55%, transparent)) }
+.rc-chip.on .icn { color: var(--acc-ink, var(--acc)) }
+.vdock { margin: 4px 0 14px; border-radius: 20px; background: var(--surface); background: linear-gradient(180deg, color-mix(in srgb, var(--teal) 10%, var(--surface)), var(--surface) 70%); box-shadow: inset 0 0 0 .5px var(--sep); box-shadow: inset 0 0 0 .5px color-mix(in srgb, var(--teal) 35%, var(--sep)); overflow: hidden }
+:root[data-theme="light"] .vdock { background: var(--surface); background: linear-gradient(180deg, color-mix(in srgb, var(--teal) 8%, var(--surface)), var(--surface) 72%) }
+.vdock-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 12px 14px 10px }
+.vdock-lead { display: flex; align-items: center; gap: 11px; min-width: 0; flex: 1 }
+.vdock-ico { display: grid; place-items: center; flex: none; width: 36px; height: 36px; border-radius: 11px; background: var(--teal); color: #fff }
+.vdock-ico .icn { width: 20px; height: 20px }
+.vdock-meta { display: flex; flex-direction: column; min-width: 0; gap: 2px }
+.vdock-k { font-size: var(--fs-caption, 12px); color: var(--label-2); font-weight: 600 }
+.vdock-v { font-size: var(--fs-body); font-weight: 600; color: var(--label); overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
+.vdock-seg { margin: 0 14px 12px }
+.vdock-seg button { display: inline-flex; align-items: center; justify-content: center; gap: 5px }
+.vdock-seg .icn { width: 13px; height: 13px }
+.vdock-go { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 8px; width: 100%; min-height: 44px; padding: 10px 14px; border: 0; border-top: .5px solid var(--sep); background: none; font: inherit; font-size: var(--fs-subhead); font-weight: 600; color: var(--label); cursor: pointer; transition: background var(--fast) var(--ease) }
+.vdock-go:active { background: var(--press-fill, rgba(128,128,128,.14)); background: color-mix(in srgb, var(--teal) 14%, transparent) }
+.vdock-go-v { display: inline-flex; align-items: center; gap: 7px; font-size: var(--fs-footnote); font-weight: 500; color: var(--label-2) }
+.vdock-badge { padding: 3px 9px; border-radius: 999px; background: var(--surface-2, var(--surface)); background: color-mix(in srgb, var(--teal) 14%, var(--surface-2, var(--surface))); color: var(--label); font-size: var(--fs-caption, 12px); font-weight: 600 }
+.vdock-go-v .icn { width: 7px; height: 12px; color: var(--teal) }
+.lrow.rest-warn-row { flex-wrap: nowrap; gap: 8px }
+.lrow.rest-warn-row .lrow-m { min-width: 0 }
+.lrow.rest-warn-row .seg-inline { min-width: 0 }
+.lrow.rest-warn-row .seg-inline button { padding: 5px 9px }
+.text-big .rest-intent { grid-template-columns: 1fr 1fr }
+.text-big .lrow:has(.seg-inline), .text-big .lrow.rest-warn-row { flex-wrap: wrap; row-gap: 8px }
+.text-big .lrow .seg-inline { width: 100% }
+[data-find].sp-flash { animation: spflash 1.8s ease }
+@media (prefers-reduced-motion: reduce) {
+  .ri-pill, .ri-pill .icn, .rc-chip, .vdock-go { transition: none }
+  .ri-pill:active, .rc-chip:active { transform: none; opacity: .6 }
 }
