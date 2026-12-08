@@ -6036,4 +6036,16 @@ export default {
   "Self-timer": "Samospoušť",
   "Overlay: {0}": "Překrytí: {0}",
   "No camera available here. Add the photo from your gallery instead.": "Kamera tu není k dispozici. Přidej fotku z galerie.",
+  // Finish summary: Update <routine> (#1705)
+  "Do them in today’s order": "Cvičit v dnešním pořadí",
+  "{0}: {1} → {2} sets": "{0}: série {1} → {2}",
+  "{0}: {1} → {2}": "{0}: {1} → {2}",
+  "{0}: {1} → {2} reps": "{0}: opakování {1} → {2}",
+  "That routine is gone, so there is nothing to update.": "Tahle rutina už neexistuje, takže není co aktualizovat.",
+  "“{0}” changed on another device meanwhile, so it stays as it is.": "„{0}“ se mezitím změnila na jiném zařízení, takže zůstává, jak je.",
+  "“{0}” is up to date": "„{0}“ je aktuální",
+  "Different from “{0}”": "Jinak než „{0}“",
+  "Keep any of it for next time? This workout stays as you logged it.": "Chceš si z toho něco nechat na příště? Tenhle trénink zůstane, jak jsi ho zapsal.",
+  "Keep {0} change": "Ponechat {0} změnu",
+  "Keep {0} changes": { one: "Ponechat {0} změnu", few: "Ponechat {0} změny", many: "Ponechat {0} změny", other: "Ponechat {0} změn" },
 }

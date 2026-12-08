@@ -6149,4 +6149,16 @@ export default {
   "Self-timer": "সেলফ-টাইমার",
   "Overlay: {0}": "ওভারলে: {0}",
   "No camera available here. Add the photo from your gallery instead.": "এখানে কোনো ক্যামেরা নেই। গ্যালারি থেকে ছবি যোগ করুন।",
+  // Finish summary: Update <routine> (#1705)
+  "Do them in today’s order": "আজকের ক্রমে করুন",
+  "{0}: {1} → {2} sets": "{0}: সেট {1} → {2}",
+  "{0}: {1} → {2}": "{0}: {1} → {2}",
+  "{0}: {1} → {2} reps": "{0}: রেপ {1} → {2}",
+  "That routine is gone, so there is nothing to update.": "রুটিনটি আর নেই, তাই আপডেট করার কিছু নেই।",
+  "“{0}” changed on another device meanwhile, so it stays as it is.": "“{0}” এর মধ্যে অন্য ডিভাইসে বদলেছে, তাই যেমন আছে তেমনই থাকবে।",
+  "“{0}” is up to date": "“{0}” এখন হালনাগাদ",
+  "Different from “{0}”": "“{0}” থেকে আলাদা",
+  "Keep any of it for next time? This workout stays as you logged it.": "এর কিছু পরের বারের জন্য রাখবেন? এই ওয়ার্কআউট যেমন লগ করেছেন তেমনই থাকবে।",
+  "Keep {0} change": "{0}টি পরিবর্তন রাখুন",
+  "Keep {0} changes": "{0}টি পরিবর্তন রাখুন",
 }

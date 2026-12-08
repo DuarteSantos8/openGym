@@ -6036,4 +6036,16 @@ export default {
   "Self-timer": "Hẹn giờ chụp",
   "Overlay: {0}": "Lớp phủ: {0}",
   "No camera available here. Add the photo from your gallery instead.": "Không có camera ở đây. Hãy thêm ảnh từ thư viện.",
+  // Finish summary: Update <routine> (#1705)
+  "Do them in today’s order": "Theo thứ tự hôm nay",
+  "{0}: {1} → {2} sets": "{0}: hiệp {1} → {2}",
+  "{0}: {1} → {2}": "{0}: {1} → {2}",
+  "{0}: {1} → {2} reps": "{0}: số lần {1} → {2}",
+  "That routine is gone, so there is nothing to update.": "Lịch tập đó không còn nữa nên không có gì để cập nhật.",
+  "“{0}” changed on another device meanwhile, so it stays as it is.": "“{0}” đã thay đổi trên thiết bị khác trong lúc này nên được giữ nguyên.",
+  "“{0}” is up to date": "“{0}” đã được cập nhật",
+  "Different from “{0}”": "Khác với “{0}”",
+  "Keep any of it for next time? This workout stays as you logged it.": "Giữ lại gì đó cho lần sau không? Buổi tập này vẫn giữ nguyên như bạn đã ghi.",
+  "Keep {0} change": "Giữ {0} thay đổi",
+  "Keep {0} changes": "Giữ {0} thay đổi",
 };

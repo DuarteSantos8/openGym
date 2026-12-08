@@ -4475,6 +4475,14 @@ export const PT_BR_OVERRIDES = {
   // Progress-photo camera (#951, restored in #1315)
   "Flip camera": "Trocar de câmera",
   "No camera available here. Add the photo from your gallery instead.": "Não há câmera disponível aqui. Adicione a foto da sua galeria.",
+  // Finish summary: Update <routine> (#1705)
+  "That routine is gone, so there is nothing to update.": "Essa rotina não existe mais, então não há nada para atualizar.",
+  "“{0}” changed on another device meanwhile, so it stays as it is.": "“{0}” mudou enquanto isso em outro dispositivo, então fica como está.",
+  "“{0}” is up to date": "“{0}” está atualizada",
+  "Different from “{0}”": "Diferente de “{0}”",
+  "Keep any of it for next time? This workout stays as you logged it.": "Quer manter alguma coisa para a próxima? Este treino fica do jeito que você salvou.",
+  "Keep {0} change": "Manter {0} mudança",
+  "Keep {0} changes": "Manter {0} mudanças",
 }
 
 export default { ...pt, ...PT_BR_OVERRIDES }

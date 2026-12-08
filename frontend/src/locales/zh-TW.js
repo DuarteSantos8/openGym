@@ -6063,4 +6063,16 @@ export default {
   "Self-timer": "自拍計時",
   "Overlay: {0}": "疊加：{0}",
   "No camera available here. Add the photo from your gallery instead.": "此處沒有可用的鏡頭。請改為從相簿新增照片。",
+  // Finish summary: Update <routine> (#1705)
+  "Do them in today’s order": "照今天的順序",
+  "{0}: {1} → {2} sets": "{0}：組數 {1} → {2}",
+  "{0}: {1} → {2}": "{0}：{1} → {2}",
+  "{0}: {1} → {2} reps": "{0}：次數 {1} → {2}",
+  "That routine is gone, so there is nothing to update.": "這個課表已經不在了，沒有可以更新的。",
+  "“{0}” changed on another device meanwhile, so it stays as it is.": "「{0}」在這段期間已在另一台裝置上修改，所以維持原樣。",
+  "“{0}” is up to date": "「{0}」已是最新",
+  "Different from “{0}”": "和「{0}」不一樣",
+  "Keep any of it for next time? This workout stays as you logged it.": "要把哪些留到下次嗎？這次訓練會照你記錄的樣子保留。",
+  "Keep {0} change": "保留 {0} 項修改",
+  "Keep {0} changes": "保留 {0} 項修改",
 }

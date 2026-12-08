@@ -6070,4 +6070,16 @@ export default {
   "Self-timer": "Zamanlayıcı",
   "Overlay: {0}": "Bindirme: {0}",
   "No camera available here. Add the photo from your gallery instead.": "Burada kamera yok. Fotoğrafı galerinden ekle.",
+  // Finish summary: Update <routine> (#1705)
+  "Do them in today’s order": "Bugünkü sırayla",
+  "{0}: {1} → {2} sets": "{0}: setler {1} → {2}",
+  "{0}: {1} → {2}": "{0}: {1} → {2}",
+  "{0}: {1} → {2} reps": "{0}: tekrarlar {1} → {2}",
+  "That routine is gone, so there is nothing to update.": "Bu rutin artık yok, güncellenecek bir şey kalmadı.",
+  "“{0}” changed on another device meanwhile, so it stays as it is.": "“{0}” bu arada başka bir cihazda değişti, o yüzden olduğu gibi kalıyor.",
+  "“{0}” is up to date": "“{0}” güncel",
+  "Different from “{0}”": "“{0}” rutininden farklı",
+  "Keep any of it for next time? This workout stays as you logged it.": "Bir kısmını bir dahaki sefere saklayalım mı? Bu antrenman kaydettiğin gibi kalır.",
+  "Keep {0} change": "{0} değişikliği sakla",
+  "Keep {0} changes": "{0} değişikliği sakla",
 }

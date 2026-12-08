@@ -6125,4 +6125,16 @@ export default {
   "Self-timer": "مؤقّت ذاتي",
   "Overlay: {0}": "تراكب: {0}",
   "No camera available here. Add the photo from your gallery instead.": "لا توجد كاميرا متاحة هنا. أضف الصورة من معرضك.",
+  // Finish summary: Update <routine> (#1705)
+  "Do them in today’s order": "بترتيب اليوم",
+  "{0}: {1} → {2} sets": "{0}: المجموعات {1} → {2}",
+  "{0}: {1} → {2}": "{0}: {1} → {2}",
+  "{0}: {1} → {2} reps": "{0}: التكرارات {1} → {2}",
+  "That routine is gone, so there is nothing to update.": "هذا الروتين لم يعد موجودًا، فلا شيء لتحديثه.",
+  "“{0}” changed on another device meanwhile, so it stays as it is.": "تغيّر «{0}» على جهاز آخر في الأثناء، فسيبقى كما هو.",
+  "“{0}” is up to date": "«{0}» محدَّث",
+  "Different from “{0}”": "مختلف عن «{0}»",
+  "Keep any of it for next time? This workout stays as you logged it.": "هل تحتفظ بشيء من هذا للمرة القادمة؟ يبقى هذا التمرين كما سجّلته.",
+  "Keep {0} change": "احتفظ بـ {0} تغيير",
+  "Keep {0} changes": "احتفظ بـ {0} تغييرات",
 }

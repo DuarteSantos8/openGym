@@ -6073,4 +6073,16 @@ export default {
   "Self-timer": "Önkioldó",
   "Overlay: {0}": "Átfedés: {0}",
   "No camera available here. Add the photo from your gallery instead.": "Itt nincs elérhető kamera. Add hozzá a fotót a galériádból.",
+  // Finish summary: Update <routine> (#1705)
+  "Do them in today’s order": "A mai sorrendben",
+  "{0}: {1} → {2} sets": "{0}: sorozatok {1} → {2}",
+  "{0}: {1} → {2}": "{0}: {1} → {2}",
+  "{0}: {1} → {2} reps": "{0}: ismétlések {1} → {2}",
+  "That routine is gone, so there is nothing to update.": "Ez a rutin már nincs meg, így nincs mit frissíteni.",
+  "“{0}” changed on another device meanwhile, so it stays as it is.": "A(z) „{0}” közben egy másik eszközön megváltozott, ezért marad, ahogy van.",
+  "“{0}” is up to date": "A(z) „{0}” naprakész",
+  "Different from “{0}”": "Eltér ettől: „{0}”",
+  "Keep any of it for next time? This workout stays as you logged it.": "Megtartasz belőle valamit a következő alkalomra? Ez az edzés úgy marad, ahogy rögzítetted.",
+  "Keep {0} change": "{0} módosítás megtartása",
+  "Keep {0} changes": "{0} módosítás megtartása",
 }

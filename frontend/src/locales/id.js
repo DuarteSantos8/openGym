@@ -6035,4 +6035,16 @@ export default {
   "Self-timer": "Timer otomatis",
   "Overlay: {0}": "Lapisan: {0}",
   "No camera available here. Add the photo from your gallery instead.": "Tidak ada kamera di sini. Tambahkan foto dari galeri.",
+  // Finish summary: Update <routine> (#1705)
+  "Do them in today’s order": "Sesuai urutan hari ini",
+  "{0}: {1} → {2} sets": "{0}: set {1} → {2}",
+  "{0}: {1} → {2}": "{0}: {1} → {2}",
+  "{0}: {1} → {2} reps": "{0}: repetisi {1} → {2}",
+  "That routine is gone, so there is nothing to update.": "Rutin itu sudah tidak ada, jadi tidak ada yang perlu diperbarui.",
+  "“{0}” changed on another device meanwhile, so it stays as it is.": "“{0}” berubah di perangkat lain sementara itu, jadi tetap seperti adanya.",
+  "“{0}” is up to date": "“{0}” sudah terbaru",
+  "Different from “{0}”": "Berbeda dari “{0}”",
+  "Keep any of it for next time? This workout stays as you logged it.": "Simpan sebagian untuk lain kali? Latihan ini tetap seperti yang kamu catat.",
+  "Keep {0} change": "Simpan {0} perubahan",
+  "Keep {0} changes": "Simpan {0} perubahan",
 };
