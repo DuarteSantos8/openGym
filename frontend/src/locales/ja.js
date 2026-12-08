@@ -6016,6 +6016,7 @@ export default {
   "{0} sessions logged. Your muscles say thanks.": "{0} 件のセッションを記録しました。筋肉が喜んでいます。",
   "Rucking": "ラッキング",
   "Pack weight": "パック重量",
+  "Max {0}": "最大 {0}",
   "Pack weight (optional)": "パック重量（任意）",
   "{0} {1} pack": "パック {0} {1}",
   "Activity details": "アクティビティ詳細",

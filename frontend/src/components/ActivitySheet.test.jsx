@@ -259,4 +259,51 @@ describe('ActivitySheet: Rucking & Health Connect auto-detection', () => {
     await act(async () => { sportBtn('Rucking').click() })
     expect(chipBtn('30 lb')?.getAttribute('aria-pressed')).toBe('true')
   })
+
+  it('preserves an existing user note when replacing a Health Connect hike as Rucking, and clears generic Hike title on edit', async () => {
+    const start = at('2026-12-02', 9, 0)
+    const S = useStore.getState().S
+    S.activities = withActivity({}, 'hc-hike-note', {
+      d: '2026-12-02', sport: 'hike', min: 50, at: start, src: 'hc', srcId: 'hc-uuid-hike',
+      title: 'Hike', note: 'Heavy trail pack',
+    })
+    useStore.setState({ S: { ...S } })
+    vi.setSystemTime(at('2026-12-08', 8, 30))
+
+    mocks.readDayWorkouts.mockResolvedValue({
+      src: 'hc',
+      records: [
+        {
+          id: 'hc-uuid-hike', sport: 'hike', title: 'Hike',
+          start, end: start + 50 * 60e3, origin: 'com.garmin.android.apps.connectmobile',
+          km: 5.0, kcal: 380, hrAvg: 126,
+        },
+      ],
+    })
+
+    // 1. Replacing via fresh Log an activity -> Rucking preserves the existing user note and strips "Hike".
+    await mount({ day: '2026-12-02' })
+    await act(async () => { sportBtn('Rucking').click() })
+    await act(async () => { host.querySelector('.rec-pick').click() })
+    await act(async () => { chipBtn('20 lb').click() })
+    await act(async () => { saveBtn().click() })
+
+    let saved = activitiesOf(useStore.getState().S)
+    expect(saved).toHaveLength(1)
+    expect(saved[0]).toMatchObject({ id: 'hc-hike-note', sport: 'ruck', note: 'Heavy trail pack', packKg: 9.072 })
+    expect(saved[0].title).toBeUndefined()
+
+    // 2. Editing a manual pack-only ruck still displays the Pack weight spec cell.
+    useStore.setState(st => ({
+      S: {
+        ...st.S,
+        activities: withActivity(st.S.activities, 'manual-pack', {
+          d: '2026-11-21', sport: 'ruck', min: 40, packKg: 13.608, src: 'manual',
+        }),
+      },
+    }))
+    await mount({ id: 'manual-pack' })
+    expect(host.textContent).toContain('Pack weight')
+    expect(host.textContent).toContain('30 lb')
+  })
 })

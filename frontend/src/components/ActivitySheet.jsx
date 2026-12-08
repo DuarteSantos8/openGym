@@ -186,7 +186,7 @@ function ActivityLog({ id = null, day = null, close }) {
   const specFrom = (o, nextSport = sport) => {
     const title = titleForSport(o.title, nextSport)
     return {
-      at: o.start ?? o.at, src: o.src, srcId: o.srcId, app: o.app, ...(title ? { title } : {}),
+      at: o.start ?? o.at, src: o.src, srcId: o.srcId, app: o.app, title,
       km: o.km, kcal: o.kcal, steps: o.steps, hr: o.hr, elev: o.elev,
       speed: o.speed, cadence: o.cadence, floors: o.floors, laps: o.laps,
     }
@@ -220,12 +220,20 @@ function ActivityLog({ id = null, day = null, close }) {
           if (dup) continue
           if (item.srcId) seenSrc.add(item.srcId)
           if (item.start > 0) insertedStarts.push(item.start)
-          const itemNote = typedNote || (item.notes ? item.notes.slice(0, NOTE_MAX) : '')
-          map = withActivity(map, idForPicked(item), {
-            d, sport, min: item.min, note: itemNote, ...specFrom(item),
-            ...(packKg > 0 ? { packKg } : {}),
-            src: item.src || 'manual',
-          }, baseNow + count)
+          const targetId = idForPicked(item)
+          const prev = item.replaceId ? existing.find(a => a.id === item.replaceId) : null
+          const itemNote = typedNote || (item.notes ? item.notes.slice(0, NOTE_MAX) : '') || prev?.note || ''
+          const next = {
+            ...(prev || {}),
+            ...specFrom(item),
+            d, sport, min: item.min, note: itemNote,
+            src: item.src || prev?.src || 'manual',
+          }
+          if (packKg > 0) next.packKg = packKg
+          else if (prev?.packKg > 0 && sport === 'ruck') next.packKg = prev.packKg
+          else delete next.packKg
+          if (!next.title) delete next.title
+          map = withActivity(map, targetId, next, baseNow + count)
           count++
         }
         if (count > 0) s.activities = map
@@ -245,15 +253,19 @@ function ActivityLog({ id = null, day = null, close }) {
       )
       if (logged) { inserted = false; return }
       const entryId = id || (singlePicked ? idForPicked(singlePicked) : 'm' + uid())
+      const baseline = had || (singlePicked?.replaceId ? existing.find(a => a.id === singlePicked.replaceId) : null)
+      const typedNote = note.trim().slice(0, NOTE_MAX)
       const next = {
-        ...(had || {}),
+        ...(baseline || {}),
         ...(activeSpec || {}),
         d, sport, min,
-        note: note.trim().slice(0, NOTE_MAX),
-        src: (singlePicked?.src) || had?.src || 'manual',
+        note: had ? typedNote : (typedNote || baseline?.note || ''),
+        src: (singlePicked?.src) || baseline?.src || 'manual',
       }
       if (packKg > 0) next.packKg = packKg
+      else if (!had && baseline?.packKg > 0 && sport === 'ruck') next.packKg = baseline.packKg
       else delete next.packKg
+      if (!next.title) delete next.title
       s.activities = withActivity(s.activities, entryId, next)
     })
     close()

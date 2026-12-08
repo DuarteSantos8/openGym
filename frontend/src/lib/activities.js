@@ -262,8 +262,12 @@ function recoverySrcIdsOf(S) {
 }
 
 function findLoggedActivity(existing, { d, start, srcId }) {
+  if (srcId) {
+    const exact = existing.find(a => a.srcId === srcId)
+    if (exact) return exact
+  }
   for (const a of existing) {
-    if (srcId && a.srcId && a.srcId === srcId) return a
+    if (srcId && a.srcId && a.srcId !== srcId) continue
     if (a.d === d && a.at > 0 && Math.abs(a.at - start) < 60e3) return a
   }
   return null

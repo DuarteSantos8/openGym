@@ -391,10 +391,21 @@ public class AppleHealthPlugin: CAPPlugin, CAPBridgedPlugin {
 
     private func workoutLaps(_ w: HKWorkout) -> [[String: Any]] {
         guard let events = w.workoutEvents else { return [] }
+        let laps = events.filter { $0.type == .lap && Int($0.dateInterval.duration.rounded()) >= 1 }
+        if !laps.isEmpty {
+            return Array(laps.prefix(50)).map { ["sec": Int($0.dateInterval.duration.rounded())] }
+        }
+        // Fallback to non-overlapping segments when no explicit lap events were recorded.
+        let segments = events
+            .filter { $0.type == .segment && Int($0.dateInterval.duration.rounded()) >= 1 }
+            .sorted { $0.dateInterval.start < $1.dateInterval.start }
         var out: [[String: Any]] = []
-        for ev in events where ev.type == .lap || ev.type == .segment {
+        var lastEnd = Date.distantPast
+        for ev in segments {
+            if ev.dateInterval.start < lastEnd { continue }
             let sec = Int(ev.dateInterval.duration.rounded())
-            if sec >= 1 { out.append(["sec": sec]) }
+            out.append(["sec": sec])
+            lastEnd = ev.dateInterval.end
             if out.count >= 50 { break }
         }
         return out

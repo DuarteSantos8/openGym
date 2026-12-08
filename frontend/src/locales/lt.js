@@ -6080,6 +6080,7 @@ export default {
   "{0} sessions logged. Your muscles say thanks.": "Įrašyta sesijų: {0}. Raumenys dėkoja.",
   "Rucking": "Rucking",
   "Pack weight": "Kuprinės svoris",
+  "Max {0}": "Maks. {0}",
   "Pack weight (optional)": "Kuprinės svoris (nebūtina)",
   "{0} {1} pack": "{0} {1} kuprinė",
   "Activity details": "Veiklos duomenys",

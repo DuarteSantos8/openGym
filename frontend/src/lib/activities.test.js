@@ -301,4 +301,23 @@ describe('activities: rucking, pack weight, and health-store detection', () => {
     expect(matchingActivitySessions(records, S, { d: '2026-11-21', sport: 'ruck', src: 'hc', now }).map(m => [m.id, m.replaceId || null]))
       .toEqual([['r-other', 'a2']])
   })
+
+  it('prefers exact srcId match before start-time fallback so distinct nearby activities are never overwritten', () => {
+    const t0 = at('2026-11-21', 9, 0)
+    const S = {
+      activities: {
+        // B starts 30s after A so activitiesOf() returns B before A.
+        actA: { d: '2026-11-21', sport: 'other', min: 40, srcId: 'id-A', at: t0, src: 'hc' },
+        actB: { d: '2026-11-21', sport: 'hike', min: 45, srcId: 'id-B', at: t0 + 30e3, src: 'hc' },
+      },
+    }
+    const recs = [
+      { id: 'id-A', sport: 'other', start: t0, end: t0 + 40 * 60e3, origin: 'com.garmin.android.apps.connectmobile' },
+      { id: 'id-B', sport: 'hike', start: t0 + 30e3, end: t0 + 30e3 + 45 * 60e3, origin: 'com.garmin.android.apps.connectmobile' },
+    ]
+    const matched = matchingActivitySessions(recs, S, { d: '2026-11-21', sport: 'ruck', src: 'hc', now })
+    const byId = Object.fromEntries(matched.map(m => [m.id, m.replaceId]))
+    expect(byId['id-A']).toBe('actA')
+    expect(byId['id-B']).toBe('actB')
+  })
 })

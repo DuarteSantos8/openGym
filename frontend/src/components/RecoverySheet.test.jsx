@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createRoot } from 'react-dom/client'
 import { DEF, useStore } from '../store/useStore.js'
 import { recoverySessionsOf, withRecovery } from '../lib/recovery-sessions.js'
+import { withActivity } from '../lib/activities.js'
 
 const mocks = vi.hoisted(() => ({
   MOBILE: true,
@@ -382,5 +383,27 @@ describe('RecoverySheet: Health Connect / Apple Health suggestions', () => {
     expect(saved).toHaveLength(2)
     expect(saved.map(r => r.srcId).sort()).toEqual(['w-afternoon', 'w-garmin'])
     expect(mocks.toast).toHaveBeenCalledWith('2 sessions logged. Your muscles say thanks.')
+  })
+
+  it('skips saving a selected walk if another device logged that srcId as an activity before Save', async () => {
+    const startA = at('2026-11-21', 9, 0)
+    mocks.readDayWorkouts.mockResolvedValue({
+      src: 'hc',
+      records: [{ id: 'w-raced', sport: 'walk', start: startA, end: startA + 30 * 60e3, km: 2.5 }],
+    })
+    await mount()
+    await act(async () => { kindBtn('Easy walk').click() })
+    await flush()
+    await act(async () => { host.querySelector('.rec-pick').click() })
+    // Simulate another device syncing the same srcId into S.activities before the user taps Log.
+    await act(async () => {
+      useStore.getState().update(s => {
+        s.activities = withActivity(s.activities, 'synced-ruck', {
+          d: '2026-11-21', sport: 'ruck', min: 30, at: startA, src: 'hc', srcId: 'w-raced',
+        })
+      })
+    })
+    await act(async () => { saveBtn().click() })
+    expect(recoverySessionsOf(useStore.getState().S)).toHaveLength(0)
   })
 })

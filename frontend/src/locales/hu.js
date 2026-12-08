@@ -6087,6 +6087,7 @@ export default {
   "{0} sessions logged. Your muscles say thanks.": "{0} alkalom naplózva. Az izmaid megköszönik.",
   "Rucking": "Rucking",
   "Pack weight": "Hátizsák súlya",
+  "Max {0}": "Max. {0}",
   "Pack weight (optional)": "Hátizsák súlya (opcionális)",
   "{0} {1} pack": "{0} {1} hátizsák",
   "Activity details": "Tevékenység részletei",

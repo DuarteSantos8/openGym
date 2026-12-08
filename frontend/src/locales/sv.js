@@ -6131,6 +6131,7 @@ export default {
   "{0} sessions logged. Your muscles say thanks.": "{0} pass loggade. Dina muskler tackar.",
   "Rucking": "Rucking",
   "Pack weight": "Packningsvikt",
+  "Max {0}": "Max {0}",
   "Pack weight (optional)": "Packningsvikt (valfritt)",
   "{0} {1} pack": "{0} {1} packning",
   "Activity details": "Aktivitetsdetaljer",

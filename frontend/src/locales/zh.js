@@ -6084,6 +6084,7 @@ export default {
   "{0} sessions logged. Your muscles say thanks.": "已记录 {0} 次，肌肉会感谢你的。",
   "Rucking": "负重徒步",
   "Pack weight": "负重重量",
+  "Max {0}": "最高 {0}",
   "Pack weight (optional)": "负重重量（可选）",
   "{0} {1} pack": "{0} {1} 负重",
   "Activity details": "活动详情",

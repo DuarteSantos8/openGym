@@ -6050,6 +6050,7 @@ export default {
   "{0} sessions logged. Your muscles say thanks.": "Zapsáno {0} relací. Svaly děkují.",
   "Rucking": "Rucking",
   "Pack weight": "Hmotnost zátěže",
+  "Max {0}": "Max {0}",
   "Pack weight (optional)": "Hmotnost zátěže (volitelné)",
   "{0} {1} pack": "zátěž {0} {1}",
   "Activity details": "Podrobnosti aktivity",

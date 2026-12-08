@@ -6084,6 +6084,7 @@ export default {
   "{0} sessions logged. Your muscles say thanks.": "{0} seans kaydedildi. Kasların sana teşekkür ediyor.",
   "Rucking": "Rucking",
   "Pack weight": "Çanta ağırlığı",
+  "Max {0}": "Maks. {0}",
   "Pack weight (optional)": "Çanta ağırlığı (isteğe bağlı)",
   "{0} {1} pack": "{0} {1} çanta",
   "Activity details": "Aktivite ayrıntıları",

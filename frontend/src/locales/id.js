@@ -6049,6 +6049,7 @@ export default {
   "{0} sessions logged. Your muscles say thanks.": "{0} sesi dicatat. Ototmu berterima kasih.",
   "Rucking": "Rucking",
   "Pack weight": "Berat beban",
+  "Max {0}": "Maks {0}",
   "Pack weight (optional)": "Berat beban (opsional)",
   "{0} {1} pack": "beban {0} {1}",
   "Activity details": "Detail aktivitas",

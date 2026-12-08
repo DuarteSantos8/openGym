@@ -6084,6 +6084,7 @@ export default {
   "{0} sessions logged. Your muscles say thanks.": "{0} séances enregistrées. Vos muscles vous remercient.",
   "Rucking": "Rucking",
   "Pack weight": "Poids du sac",
+  "Max {0}": "Max {0}",
   "Pack weight (optional)": "Poids du sac (facultatif)",
   "{0} {1} pack": "sac de {0} {1}",
   "Activity details": "Détails de l’activité",

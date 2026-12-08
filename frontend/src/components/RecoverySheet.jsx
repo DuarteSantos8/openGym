@@ -12,6 +12,7 @@ import {
   HEALTH_RECOVERY_KINDS, isRecoveryMetricOn, recoverySessionsOf, withRecovery, recoveryLine,
   matchingRecoverySessions,
 } from '../lib/recovery-sessions.js'
+import { activitiesOf } from '../lib/activities.js'
 import SessionSpecs, { distText, sessionPickSummary } from './SessionSpecs.jsx'
 import DateField from './DateField.jsx'
 import Icon from './Icon.jsx'
@@ -167,7 +168,10 @@ function RecoveryLog({ id = null, day = null, close }) {
       const baseNow = Date.now()
       update(s => {
         const existing = recoverySessionsOf(s)
-        const seenSrc = new Set(existing.map(r => r.srcId).filter(Boolean))
+        const seenSrc = new Set([
+          ...existing.map(r => r.srcId).filter(Boolean),
+          ...activitiesOf(s).map(a => a.srcId).filter(Boolean),
+        ])
         const insertedStarts = []
         let map = s.recoverySessions
         for (const item of ordered) {
@@ -196,8 +200,9 @@ function RecoveryLog({ id = null, day = null, close }) {
     let inserted = true
     update(s => {
       const existing = recoverySessionsOf(s)
+      const activitySrc = new Set(activitiesOf(s).map(a => a.srcId).filter(Boolean))
       const logged = !id && singlePicked && (
-        (singlePicked.srcId && existing.some(r => r.srcId === singlePicked.srcId))
+        (singlePicked.srcId && (existing.some(r => r.srcId === singlePicked.srcId) || activitySrc.has(singlePicked.srcId)))
         || existing.some(r => r.d === d && r.kind === kind && r.at > 0 && Math.abs(r.at - singlePicked.start) < 60e3)
       )
       if (logged) { inserted = false; return }

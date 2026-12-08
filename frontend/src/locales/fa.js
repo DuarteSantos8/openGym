@@ -6050,6 +6050,7 @@ export default {
   "{0} sessions logged. Your muscles say thanks.": "{0} جلسه ثبت شد. عضلاتت سپاسگزارند.",
   "Rucking": "راکینگ",
   "Pack weight": "وزن کوله",
+  "Max {0}": "حداکثر {0}",
   "Pack weight (optional)": "وزن کوله (اختیاری)",
   "{0} {1} pack": "کوله {0} {1}",
   "Activity details": "جزئیات فعالیت",

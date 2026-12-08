@@ -6095,6 +6095,7 @@ export default {
   "{0} sessions logged. Your muscles say thanks.": "บันทึก {0} เซสชันแล้ว กล้ามเนื้อของคุณขอบคุณมาก",
   "Rucking": "รักกิ้ง",
   "Pack weight": "น้ำหนักเป้",
+  "Max {0}": "สูงสุด {0}",
   "Pack weight (optional)": "น้ำหนักเป้ (ไม่บังคับ)",
   "{0} {1} pack": "เป้ {0} {1}",
   "Activity details": "รายละเอียดกิจกรรม",

@@ -6050,6 +6050,7 @@ export default {
   "{0} sessions logged. Your muscles say thanks.": "Đã ghi {0} buổi. Cơ bắp của bạn sẽ cảm ơn đấy.",
   "Rucking": "Rucking",
   "Pack weight": "Trọng lượng ba lô",
+  "Max {0}": "Tối đa {0}",
   "Pack weight (optional)": "Trọng lượng ba lô (tùy chọn)",
   "{0} {1} pack": "ba lô {0} {1}",
   "Activity details": "Chi tiết hoạt động",

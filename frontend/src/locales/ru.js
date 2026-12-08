@@ -6088,6 +6088,7 @@ export default {
   "{0} sessions logged. Your muscles say thanks.": "Записано сессий: {0}. Мышцы скажут спасибо.",
   "Rucking": "Ракинг",
   "Pack weight": "Вес рюкзака",
+  "Max {0}": "Макс. {0}",
   "Pack weight (optional)": "Вес рюкзака (необязательно)",
   "{0} {1} pack": "рюкзак {0} {1}",
   "Activity details": "Данные активности",

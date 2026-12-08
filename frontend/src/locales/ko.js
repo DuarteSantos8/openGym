@@ -6084,6 +6084,7 @@ export default {
   "{0} sessions logged. Your muscles say thanks.": "세션 {0}개가 기록되었습니다. 근육이 고마워해요.",
   "Rucking": "러킹",
   "Pack weight": "배낭 무게",
+  "Max {0}": "최대 {0}",
   "Pack weight (optional)": "배낭 무게 (선택)",
   "{0} {1} pack": "{0} {1} 배낭",
   "Activity details": "활동 세부 정보",

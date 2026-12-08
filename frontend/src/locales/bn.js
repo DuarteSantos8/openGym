@@ -6163,6 +6163,7 @@ export default {
   "{0} sessions logged. Your muscles say thanks.": "{0}টি সেশন লগ করা হয়েছে। আপনার পেশিগুলো ধন্যবাদ জানাচ্ছে।",
   "Rucking": "রাকিং",
   "Pack weight": "প্যাকের ওজন",
+  "Max {0}": "সর্বোচ্চ {0}",
   "Pack weight (optional)": "প্যাকের ওজন (ঐচ্ছিক)",
   "{0} {1} pack": "{0} {1} প্যাক",
   "Activity details": "কার্যকলাপের বিবরণ",

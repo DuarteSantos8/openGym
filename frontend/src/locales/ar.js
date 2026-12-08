@@ -6139,6 +6139,7 @@ export default {
   "{0} sessions logged. Your muscles say thanks.": "تم تسجيل {0} جلسات. عضلاتك تشكرك.",
   "Rucking": "مشي بحقيبة مثقلة",
   "Pack weight": "وزن الحقيبة",
+  "Max {0}": "الأقصى {0}",
   "Pack weight (optional)": "وزن الحقيبة (اختياري)",
   "{0} {1} pack": "حقيبة {0} {1}",
   "Activity details": "تفاصيل النشاط",

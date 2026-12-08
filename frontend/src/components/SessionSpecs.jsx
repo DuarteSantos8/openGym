@@ -34,33 +34,34 @@ export const sessionPickSummary = (S, m) => [
 /** Recorded workout metrics card shared by RecoverySheet and ActivitySheet. */
 export default function SessionSpecs({ S, spec, min, update, titleKey = 'Recovery details', packKg = 0 }) {
   const [editingMetrics, setEditingMetrics] = useState(false)
-  if (!hasSessionSpecs(spec)) return null
-  const pace = sessionPace(min, spec.km, S?.unit)
-  const avgSpeed = sessionAvgSpeedKmh(spec, min)
-  const speedText = sessionSpeedText(avgSpeed, S?.unit)
-  const maxSpeedText = spec.speed?.max > (avgSpeed || 0) ? sessionSpeedText(spec.speed.max, S?.unit) : null
-  const elevText = sessionElevText(spec.elev, S?.unit)
-  const cadence = sessionCadenceVal(spec, min)
-  const laps = Array.isArray(spec.laps) && spec.laps.length > 0 ? spec.laps : null
   const unit = S?.unit === 'lb' ? 'lb' : 'kg'
-  const packVal = packDisplayFromKg(packKg || spec.packKg, unit)
+  const packVal = packDisplayFromKg(packKg || spec?.packKg, unit)
+  if (!hasSessionSpecs(spec) && !(packVal > 0)) return null
+  const s = spec || {}
+  const pace = sessionPace(min, s.km, S?.unit)
+  const avgSpeed = sessionAvgSpeedKmh(s, min)
+  const speedText = sessionSpeedText(avgSpeed, S?.unit)
+  const maxSpeedText = s.speed?.max > (avgSpeed || 0) ? sessionSpeedText(s.speed.max, S?.unit) : null
+  const elevText = sessionElevText(s.elev, S?.unit)
+  const cadence = sessionCadenceVal(s, min)
+  const laps = Array.isArray(s.laps) && s.laps.length > 0 ? s.laps : null
 
   const available = []
-  if (spec.km > 0) available.push({ k: 'km', label: t('Distance'), val: distText(S, spec.km) })
+  if (s.km > 0) available.push({ k: 'km', label: t('Distance'), val: distText(S, s.km) })
   if (pace) available.push({ k: 'pace', label: t('Pace'), val: pace })
-  if (speedText) available.push({ k: 'speed', label: t('Avg speed'), val: speedText, sub: maxSpeedText ? `${t('Max')} ${maxSpeedText}` : null })
-  if (spec.steps > 0) available.push({ k: 'steps', label: t('Steps'), val: fmtNum(spec.steps) })
+  if (speedText) available.push({ k: 'speed', label: t('Avg speed'), val: speedText, sub: maxSpeedText ? t('Max {0}', maxSpeedText) : null })
+  if (s.steps > 0) available.push({ k: 'steps', label: t('Steps'), val: fmtNum(s.steps) })
   if (cadence) available.push({ k: 'cadence', label: t('Cadence'), val: t('{0} spm', fmtNum(cadence)) })
-  if (spec.hr?.avg > 0) {
+  if (s.hr?.avg > 0) {
     const hrSub = [
-      spec.hr.min > 0 && spec.hr.min < spec.hr.avg ? `${t('Min')} ${fmtNum(spec.hr.min)}` : null,
-      spec.hr.max > spec.hr.avg ? `${t('Max')} ${fmtNum(spec.hr.max)}` : null,
+      s.hr.min > 0 && s.hr.min < s.hr.avg ? `${t('Min')} ${fmtNum(s.hr.min)}` : null,
+      s.hr.max > s.hr.avg ? t('Max {0}', fmtNum(s.hr.max)) : null,
     ].filter(Boolean).join(' · ')
-    available.push({ k: 'hr', label: t('Heart rate'), val: t('{0} bpm', fmtNum(spec.hr.avg)), sub: hrSub || null })
+    available.push({ k: 'hr', label: t('Heart rate'), val: t('{0} bpm', fmtNum(s.hr.avg)), sub: hrSub || null })
   }
-  if (spec.kcal > 0) available.push({ k: 'kcal', label: t('Calories'), val: t('{0} kcal', fmtNum(spec.kcal)) })
+  if (s.kcal > 0) available.push({ k: 'kcal', label: t('Calories'), val: t('{0} kcal', fmtNum(s.kcal)) })
   if (elevText) available.push({ k: 'elev', label: t('Elevation'), val: elevText })
-  if (spec.floors > 0) available.push({ k: 'floors', label: t('Floors'), val: fmtNum(spec.floors) })
+  if (s.floors > 0) available.push({ k: 'floors', label: t('Floors'), val: fmtNum(s.floors) })
 
   const cells = [
     ...(packVal > 0 ? [{ k: 'pack', label: t('Pack weight'), val: `${fmtNum(packVal)} ${unit}` }] : []),
@@ -68,15 +69,15 @@ export default function SessionSpecs({ S, spec, min, update, titleKey = 'Recover
   ]
   const showLaps = laps && isRecoveryMetricOn(S, 'laps')
   const head = [
-    spec.app || null,
-    SOURCE_LINE[spec.src] ? t(SOURCE_LINE[spec.src]) : null,
-    spec.at > 0 ? `${t('Started')} ${fmtClock(spec.at)}` : null,
+    s.app || null,
+    SOURCE_LINE[s.src] ? t(SOURCE_LINE[s.src]) : null,
+    s.at > 0 ? `${t('Started')} ${fmtClock(s.at)}` : null,
   ].filter(Boolean).join(' · ')
   if (!available.length && !laps && !head && !(packVal > 0)) return null
 
   const toggleMetric = key => {
     const nextOn = !isRecoveryMetricOn(S, key)
-    update(s => { s.recoveryMetrics = withRecoveryMetric(s.recoveryMetrics, key, nextOn) })
+    update(st => { st.recoveryMetrics = withRecoveryMetric(st.recoveryMetrics, key, nextOn) })
   }
 
   return <div className="rec-specs">
