@@ -39,6 +39,16 @@ export function setType(set) {
 export const isDropSet = set => setType(set) === 'dropset'
 export const isRestPauseSet = set => setType(set) === 'restpause'
 export const isTotalSet = set => setType(set) === 'total'
+/** The number a set row shows: counted per phase (warm-ups and work sets each from 1), and a
+ *  timed per-side L/R pair as one set. A conditioning total is not a set, so it takes no number
+ *  and does not count toward the ones after it (#1855); it reads as null. */
+export function setNumberAt(sets, i) {
+  const s = sets[i]
+  if (isTotalSet(s)) return null
+  const warm = isWarmupRow(s)
+  const phaseNum = sets.slice(0, i + 1).filter(x => isWarmupRow(x) === warm && !isTotalSet(x)).length
+  return s?.side ? Math.ceil(phaseNum / 2) : phaseNum
+}
 // A cluster set (1.4.5): one working set cut into mini-sets at the same weight, a short rest
 // between them ("3+3+3, 20 s"). It rides on the rest-pause shape, a 'restpause' row whose `r` is
 // the total and whose `clusters` are the mini-sets, plus `cluster: true` for its name. So volume,
@@ -345,6 +355,9 @@ function patchSide(row, side, fn) {
 // Apply an editing fn to both sides and resync (used to add/remove a drop/burst symmetrically).
 function patchBothSides(row, fn) {
   const base = objectOf(row)
+  // A conditioning total is not a set (#1855): drops and bursts do not belong on it, even
+  // per side.
+  if (isTotalSet(base)) return { ...base }
   if (!isSideSet(base)) return { ...base }
   return syncSideAggregate({ ...base, sides: { L: fn(sideOf(base.sides.L), 'L'), R: fn(sideOf(base.sides.R), 'R') } })
 }

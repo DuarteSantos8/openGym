@@ -824,7 +824,9 @@ function buildWorkSets(S, cfg, options = {}) {
     const row = { w, r: planReps || !usable ? cfg.reps : usable.r, done: false }
     // A conditioning total is the session's reps for the movement, not one set: repeating the
     // session copies it back as a total, never as a straight set holding whole-session reps.
-    if (isTotalSet(usable)) row.type = 'total'
+    // Only when those reps come from the recorded total: a plan that owns its reps opens a
+    // straight planned set at the plan's number, whatever the last session did.
+    if (!planReps && isTotalSet(usable)) row.type = 'total'
     // Pyramid sets: the plan owns each set's own target; a max set opens at what you managed
     // in that same set last time, so the number to beat is already there.
     if (isPyramid(cfg)) {
@@ -846,7 +848,10 @@ function buildWorkSets(S, cfg, options = {}) {
     // each seeded with half the total reps at the same weight. When "last time" was itself a
     // per-side set, carry its two sides over so an asymmetry you logged persists — both sides'
     // weights always, their reps only when the plan does not own them.
-    if (isPerSide(cfg) && !isTotalSet(row)) sets.push(usable && isSideSet(usable) ? seedSideFromLast(row, usable, planReps) : makeSideSet(row))
+    // A flat total stays flat (a total has no split to divide), but a per-side total recorded
+    // its sides, so repeating it carries them over: same per-side volume, still a total.
+    const keepSides = !isTotalSet(row) || isSideSet(usable)
+    if (isPerSide(cfg) && keepSides) sets.push(usable && isSideSet(usable) ? seedSideFromLast(row, usable, planReps) : makeSideSet(row))
     else sets.push(row)
   }
   return sets

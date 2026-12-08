@@ -366,6 +366,12 @@ describe('addSideDrop / removeSideDropAt / setSideDropAt', () => {
     expect(s.sides.R.drops).toEqual([])
     expect(s.type).toBeUndefined()                     // no side is a drop-set anymore
   })
+
+  it('leaves a per-side conditioning total alone (#1855)', () => {
+    const total = { w: 30, r: 225, done: true, type: 'total', sides: { L: { w: 20, r: 125, done: true, type: 'total' }, R: { w: 30, r: 100, done: true, type: 'total' } } }
+    expect(addSideDrop(total, 20)).toEqual(total)
+    expect(addSideCluster(total, 15)).toEqual(total)
+  })
 })
 
 describe('addSideCluster / removeSideClusterAt / setSideClusterAt', () => {

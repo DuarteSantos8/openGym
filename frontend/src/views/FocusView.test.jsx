@@ -199,7 +199,7 @@ describe('Focus workout view', () => {
   })
 
   it('offers no set-only action on a conditioning total (#1855)', () => {
-    mount({ id: SQUAT, target: { sets: 1, reps: 10 }, sets: [{ w: 40, r: 125, done: true, type: 'total' }] })
+    mount({ id: SQUAT, target: { sets: 1, reps: 10 }, sets: [{ w: 40, r: 125, done: false, type: 'total' }] })
     act(() => container.querySelector('button[aria-label="Set menu"]').click())
     const sheet = useUI.getState().sheets.at(-1)
     sheetContainer = document.createElement('div')
@@ -213,6 +213,27 @@ describe('Focus workout view', () => {
     expect(items).not.toContain('Add burst')
     expect(items).not.toContain('Taken to failure')
     expect(items).not.toContain('Mark as warm-up')
+    // …but it can be unmarked, the same toggle the Cards layout offers.
+    const toggle = [...menu.querySelectorAll('.menu-item')].find(el => el.querySelector('.tt')?.textContent === 'Total, not a set')
+    act(() => toggle.click())
+    expect(useStore.getState().S.active.entries[0].sets[0].type).toBeUndefined()
+  })
+
+  it('numbers sets around a total and labels its pager dot (#1855)', () => {
+    mount({ id: SQUAT, target: { sets: 2, reps: 5 }, sets: [
+      { w: 40, r: 125, done: false, type: 'total' },
+      { w: 95, r: 5, done: false },
+    ] })
+    const dots = [...container.querySelectorAll('.focus-dots button')]
+    expect(dots.map(d => d.getAttribute('aria-label'))).toEqual(['Total, not a set', 'Set 1'])
+    act(() => dots[1].click())
+    act(() => container.querySelector('button[aria-label="Set menu"]').click())
+    const sheet = useUI.getState().sheets.at(-1)
+    sheetContainer = document.createElement('div')
+    document.body.appendChild(sheetContainer)
+    sheetRoot = createRoot(sheetContainer)
+    act(() => sheetRoot.render(sheet.render(() => useUI.getState().closeSheet(sheet.id))))
+    expect(unfold(sheetContainer).querySelector('h3').textContent).toContain('Set 1')
   })
 })
 

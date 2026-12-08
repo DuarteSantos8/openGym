@@ -711,9 +711,25 @@ describe('buildSets', () => {
     ] }] }] }
     expect(buildSets(S, { id: LIFT, sets: 2, reps: 8, weight: 50 }, { preferLast: true }))
       .toEqual([{ w: 60, r: 8, done: false }, { w: 40, r: 125, done: false, type: 'total' }])
-    // A per-side exercise repeats a total flat: a total has no side split to divide.
+    // A flat total on a per-side exercise repeats flat: a total has no side split to divide.
     const [row] = buildSets(S, { id: LIFT, sets: 2, reps: 8, weight: 50, side: true }, { preferLast: true }).slice(1)
     expect(row).toEqual({ w: 40, r: 125, done: false, type: 'total' })
+    // A plan that owns its reps opens a straight planned set: those reps come from the plan,
+    // not from last session's total (#1855 review).
+    expect(buildSets(S, { id: LIFT, sets: 2, reps: 8, weight: 50 }, { planReps: true }))
+      .toEqual([{ w: 60, r: 8, done: false }, { w: 40, r: 8, done: false }])
+  })
+
+  it('repeats a per-side total with its sides, so the volume is the same (#1855)', () => {
+    const prev = { w: 30, r: 225, done: true, type: 'total', sides: { L: { w: 20, r: 125, done: true }, R: { w: 30, r: 100, done: true } } }
+    const S = { exWeights: {}, workouts: [{ d: '2026-01-01', entries: [{ id: LIFT, sets: [prev] }] }] }
+    const [row] = buildSets(S, { id: LIFT, sets: 1, reps: 8, weight: 50, side: true }, { preferLast: true })
+    expect(row).toEqual({
+      w: 30, r: 225, done: false, type: 'total',
+      sides: { L: { w: 20, r: 125, done: false }, R: { w: 30, r: 100, done: false } },
+    })
+    // Same per-side weights and reps the recorded total carried, so the volume matches.
+    expect([row.sides.L, row.sides.R].map(s => s.w * s.r)).toEqual([2500, 3000])
   })
 
   it('opens at the plan\'s reps with planReps, taking only the weight from the last session', () => {
