@@ -57,7 +57,7 @@ import { forgottenForWatch, readForgottenPrefs, readForgottenState, onForgottenC
 import { garminSnapshot, GARMIN_ACKED_MAX } from './garmin-snapshot.ts'
 import { plannedType } from './health-connect.js'
 import { exView, exConverted, exUnitOf, viewEntry, viewRow, shownWeight, storedWeight } from './ex-unit.js'
-import { streakInfo } from './streak.js'
+import { streakInfo } from './streak.ts'
 import { accentValue, accentPair, customAccentVars } from './accent.js'
 import { circuitClock } from './circuit.js'
 import { routinesFile } from './watch-routines-file.js'

@@ -135,5 +135,7 @@ export interface State {
   progDefault?: string
   /** The default rest between sets, in seconds. */
   restSec?: number | null
+  /** The streak celebration already shown (lib/streak.ts streakCelebration). */
+  streakSeen?: { badge?: number; wk?: ISODate | null } | null
   [key: string]: unknown
 }

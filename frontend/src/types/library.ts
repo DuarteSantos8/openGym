@@ -1,0 +1,40 @@
+// Types for the shared libraries converted in TypeScript round 2 (docs/dev/TYPESCRIPT.md): what
+// lib/streak, lib/bar, lib/queue, lib/routines, lib/plates, lib/dumbbells, lib/effort,
+// lib/muscles, lib/recovery, lib/exercises and lib/finish-workout hand back and take.
+import type { ISODate } from './model.ts'
+
+/** What the streak walk decided for one week (lib/streak.ts streakInfo `log`). */
+export interface StreakWeekLog {
+  s: 'on' | 'frozen' | 'excused' | 'broke' | 'missed' | 'open'
+  run: number
+  bank: number
+  earned: boolean
+  rule: string
+  /** The day-note tag that excused the week. */
+  tag?: string
+}
+
+/** The streak as of a day (lib/streak.ts streakInfo, api/coach/core/streak.js streakWalk). */
+export interface StreakInfo {
+  current: number
+  best: number
+  freezes: number
+  frozen: ISODate[]
+  excused: ISODate[]
+  excuseCap: number
+  excuseLeft: number
+  thisWeekDone: boolean
+  badges: number[]
+  /** The next badge, null past the last one (undefined only to the type checker: STREAK_BADGES[0]). */
+  next: number | null | undefined
+  toNextFreeze: number
+  /** This week's key (its first day). */
+  weekKey: ISODate
+  rule: string
+  max: number
+}
+
+/** What S.streakSeen remembers: the top badge shown and the week last celebrated. */
+export interface StreakSeen { badge: number; wk: ISODate | null }
+
+export interface StreakCelebration { kind: 'badge' | 'week'; weeks: number; seen: StreakSeen }

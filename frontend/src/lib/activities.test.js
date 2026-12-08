@@ -4,7 +4,7 @@ import {
   sportOfName, activitiesFromHealthExport, splitSportWorkouts, mergeImportedActivities, isOwnRecord, hkSportName, activityLine,
   activitiesFromStravaExport, isStravaExport, stravaStart,
 } from './activities.js'
-import { streakInfo } from './streak.js'
+import { streakInfo } from './streak.ts'
 import { fatigueOf } from './recovery.js'
 import { parseImport, mergeImport, parseCSV } from './import-csv.js'
 
