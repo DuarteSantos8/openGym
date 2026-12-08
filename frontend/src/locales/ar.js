@@ -788,6 +788,7 @@ export default {
   'Create your own exercise': 'أنشئ تمرينك الخاص',
   'Edit custom exercise': 'تعديل تمرين مخصص',
   "Make a custom copy": "أنشئ نسخة خاصة بك",
+  "New copy": "نسخة جديدة",
   'Exercise name': 'اسم التمرين',
   'Other names': 'أسماء أخرى',
   'The search finds it by these too. Separate them with commas.': 'يجده البحث بهذه الأسماء أيضًا. افصل بينها بفواصل.',

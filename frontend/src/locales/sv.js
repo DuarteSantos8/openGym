@@ -902,6 +902,7 @@ export default {
   'Create your own exercise': 'Skapa en egen övning',
   'Edit custom exercise': 'Redigera egen övning',
   "Make a custom copy": "Gör en egen kopia",
+  "New copy": "Ny kopia",
   'Exercise name': 'Övningens namn',
   'Other names': 'Andra namn',
   'The search finds it by these too. Separate them with commas.': 'Sökningen hittar den på de här också. Skilj dem åt med kommatecken.',

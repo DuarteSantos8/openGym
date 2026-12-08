@@ -949,6 +949,7 @@ export default {
   'Create your own exercise': 'Vytvoř si vlastní cvik',
   'Edit custom exercise': 'Upravit vlastní cvik',
   "Make a custom copy": "Vytvořit vlastní kopii",
+  "New copy": "Nová kopie",
   'Exercise name': 'Název cviku',
   'Create exercise': 'Vytvořit cvik',
   'Give it a name': 'Zadej název',

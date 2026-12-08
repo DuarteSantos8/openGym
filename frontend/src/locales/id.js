@@ -971,6 +971,7 @@ export default {
   "Create your own exercise": "Buat latihanmu sendiri",
   "Edit custom exercise": "Edit latihan khusus",
   "Make a custom copy": "Buat salinan sendiri",
+  "New copy": "Salinan baru",
   "Exercise name": "Nama latihan",
   "Other names": "Nama lain",
   "The search finds it by these too. Separate them with commas.": "Pencarian menemukannya juga. Pisahkan dengan koma.",

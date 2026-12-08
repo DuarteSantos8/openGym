@@ -779,6 +779,7 @@ export default {
   "Create your own exercise": "יצירת תרגיל משלך",
   "Edit custom exercise": "עריכת תרגיל מותאם",
   "Make a custom copy": "צור עותק משלך",
+  "New copy": "עותק חדש",
   "Exercise name": "שם התרגיל",
   "Other names": "שמות נוספים",
   "The search finds it by these too. Separate them with commas.": "החיפוש ימצא אותו גם לפיהם. מפרידים בפסיקים.",

@@ -949,6 +949,7 @@ export default {
   'Create your own exercise': 'Tự tạo bài tập của bạn',
   'Edit custom exercise': 'Chỉnh sửa bài tập tùy chỉnh',
   "Make a custom copy": "Tạo bản sao riêng",
+  "New copy": "Bản sao mới",
   'Exercise name': 'Tên bài tập',
   'Create exercise': 'Tạo bài tập',
   'Give it a name': 'Đặt tên cho bài tập',

@@ -882,6 +882,7 @@ export default {
   'Create your own exercise': 'Kendi egzersizini oluştur',
   'Edit custom exercise': 'Özel egzersizi düzenle',
   "Make a custom copy": "Kendi kopyanı oluştur",
+  "New copy": "Yeni kopya",
   'Exercise name': 'Egzersiz adı',
   'Other names': 'Diğer adlar',
   'The search finds it by these too. Separate them with commas.': 'Arama bunu bu adlarla da bulur. Virgülle ayır.',

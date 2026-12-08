@@ -872,6 +872,7 @@ export default {
   'Create your own exercise': 'Создать своё упражнение',
   'Edit custom exercise': 'Изменить своё упражнение',
   "Make a custom copy": "Сделать свою копию",
+  "New copy": "Новая копия",
   'Exercise name': 'Название упражнения',
   'Other names': 'Другие названия',
   'The search finds it by these too. Separate them with commas.': 'Поиск найдёт упражнение и по ним. Разделяйте запятыми.',

@@ -718,6 +718,7 @@ export default {
   'Create your own exercise': 'Створити свою вправу',
   'Edit custom exercise': 'Змінити свою вправу',
   "Make a custom copy": "Створити власну копію",
+  "New copy": "Нова копія",
   'Exercise name': 'Назва вправи',
   'Other names': 'Інші назви',
   'The search finds it by these too. Separate them with commas.': 'Пошук знайде вправу і за ними. Розділяйте комами.',

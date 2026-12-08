@@ -882,6 +882,7 @@ export default {
   'Create your own exercise': 'Cria o teu próprio exercício',
   'Edit custom exercise': 'Editar exercício personalizado',
   "Make a custom copy": "Criar uma cópia tua",
+  "New copy": "Nova cópia",
   'Exercise name': 'Nome do exercício',
   'Other names': 'Outros nomes',
   'The search finds it by these too. Separate them with commas.': 'A pesquisa também o encontra por estes. Separa-os com vírgulas.',

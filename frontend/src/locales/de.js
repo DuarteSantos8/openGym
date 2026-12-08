@@ -901,6 +901,7 @@ export default {
   'Create your own exercise': 'Eigene Übung erstellen',
   'Edit custom exercise': 'Eigene Übung bearbeiten',
   "Make a custom copy": "Eigene Kopie erstellen",
+  "New copy": "Neue Kopie",
   'Exercise name': 'Übungsname',
   'Other names': 'Andere Namen',
   'The search finds it by these too. Separate them with commas.': 'Die Suche findet sie auch darunter. Mit Kommas trennen.',
