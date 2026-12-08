@@ -1,3 +1,10 @@
+# Every text file is LF in the working tree too, whatever core.autocrlf says (#1570). The tests
+# compare generated files (Coach prompts, the copy modules) byte for byte with what the build
+# scripts write, and those write LF; a CRLF checkout, Git for Windows' default, failed six of them.
+# Binary files are left alone (auto), and the one Windows batch file keeps the bytes it has.
+* text=auto eol=lf
+*.bat -text
+
 # Shell scripts and container files keep Unix line endings on every checkout, Windows included:
 # a CRLF in a script's #! line makes the container report "not found" at start-up (#1025).
 *.sh text eol=lf

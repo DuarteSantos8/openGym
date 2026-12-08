@@ -36,6 +36,10 @@ cd api && npm test
 cd mcp && npm test
 ```
 
+On Windows the api suite passes as well, with a few checks it cannot make there: file modes
+(reported as "not checked" lines) and the tests that need a read-only directory or the Unix admin
+socket (skipped, with the reason). CI runs them all on Linux.
+
 ## Guidelines
 
 - **Keep it dependency-light.** The frontend uses React, React Router and Zustand (plus the
