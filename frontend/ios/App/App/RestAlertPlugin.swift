@@ -141,7 +141,7 @@ public class RestAlertPlugin: CAPPlugin, CAPBridgedPlugin, AVSpeechSynthesizerDe
                     guard let self = self else { return }
                     self.modelLoading = on
                     if !on { self.loadEndedAt = Date(); self.waitingSent = false }
-                    let waiting = on && self.naturalQueue.contains { $0.wav == nil && !$0.done && !$0.fallBack }
+                    let waiting = on && self.naturalQueue.contains { !$0.hasAudio && !$0.done && !$0.fallBack }
                     if waiting { self.waitingSent = true }
                     self.notifyListeners("voiceLoading", data: ["on": on, "waiting": waiting])
                 }
