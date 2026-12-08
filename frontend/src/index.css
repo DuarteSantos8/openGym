@@ -1147,6 +1147,7 @@ body.chips-dragging *{cursor:inherit}
   background:var(--surface);border-radius:var(--r);padding:13px 15px;
   line-height:1.45;white-space:pre-wrap;font-size:var(--fs-subhead);margin-bottom:10px;color:var(--label-2);
 }
+.exnote.dense{padding:7px 11px;margin-bottom:6px;font-size:var(--fs-footnote);line-height:1.35}
 
 /* --- search field --- */
 .searchf{position:relative;display:flex;align-items:center}

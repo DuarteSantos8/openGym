@@ -2471,6 +2471,27 @@ describe('workout compact view', () => {
     expect(container.querySelector('button[aria-label^="More"]')).toBeTruthy()
   })
 
+  it('shows routine, standing, pinned and today exercise notes in compact view', async () => {
+    const noted = exercise('plain-bench', [false], {
+      target: { sets: 1, mode: 'reps', reps: 5, weight: 60, note: 'Pause on chest' },
+      note: 'Elbow felt tight',
+    })
+    await mount([noted], 0, {
+      workoutView: 'compact',
+      exNotes: { 'plain-bench': 'Bench pin 4' },
+      workouts: [{ d: '2026-08-27', entries: [{ id: 'plain-bench', target: { reps: 5, weight: 60 }, note: 'Go up 2.5 next time', notePin: true, sets: [{ w: 60, r: 5, done: true }] }] }],
+    })
+
+    const notes = [...container.querySelectorAll('.exnote.dense')].map(el => el.textContent)
+    expect(notes).toContain('Pause on chest')
+    expect(notes).toContain('Bench pin 4')
+    expect(notes.some(x => x.includes('Go up 2.5 next time'))).toBe(true)
+    expect(notes).toContain('Elbow felt tight')
+    expect(container.querySelector('.progline')).toBeNull()
+    expect(container.textContent).not.toContain('Best:')
+    expect(container.textContent).not.toContain('Last time')
+  })
+
   it('keeps those same elements in list mode (the strip is compact-only)', async () => {
     const state = {
       workoutView: 'list',
