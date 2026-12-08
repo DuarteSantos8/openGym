@@ -85,8 +85,7 @@ export const isNoBar = (S: BarState, exId: string): boolean => (S?.barWeights ||
 /** True when the user has set their own bar weight for this exercise — including "no bar". */
 export const hasBarOverride = (S: BarState, exId: string): boolean => {
   const own = (S?.barWeights || {})[exId]
-  // @ts-expect-error a missing key is undefined, and undefined > 0 is false: no override
-  return own === 0 || own > 0
+  return own === 0 || own! > 0
 }
 
 /**
@@ -100,8 +99,7 @@ export function barWeightFor(S: BarState, exOrId: ExOrId): number | null {
   if (!BAR_EQ.has(ex?.eq)) return null
   const own = (S?.barWeights || {})[ex.id]
   if (own === 0) return 0
-  // @ts-expect-error a missing key is undefined, and undefined > 0 is false: the type's bar
-  if (own > 0) return own
+  if (own! > 0) return own!
   return barTypeWeight(S, ex.eq)
 }
 
@@ -113,8 +111,6 @@ export function barWeightFor(S: BarState, exOrId: ExOrId): number | null {
 export function plateSplit(total: number | null | undefined, bar: number | null | undefined): number | null {
   // `bar` of 0 is a real answer, not a missing one: with no bar every kilo you logged is on the
   // ends, so the split is simply half of it (issue #138).
-  // @ts-expect-error a missing total fails > 0 (null > 0 is false), a missing bar the null/undefined checks
-  if (!(total > 0) || !(bar >= 0) || bar === null || bar === undefined || total <= bar) return null
-  // @ts-expect-error the line above returned for a total that is not above 0
-  return Math.round(((total - bar) / 2) * 100) / 100
+  if (!(total! > 0) || !(bar! >= 0) || bar === null || bar === undefined || total! <= bar) return null
+  return Math.round(((total! - bar) / 2) * 100) / 100
 }

@@ -68,8 +68,7 @@ export const streakWeeks = (S: Partial<State> | null | undefined, today: ISODate
 export function streakCelebration (S: Partial<State> | null | undefined, info: StreakInfo, tally: { done?: number; planned?: number } = {}): StreakCelebration | null {
   const seen: NonNullable<State['streakSeen']> = S?.streakSeen && typeof S.streakSeen === 'object' ? S.streakSeen : {}
   const top = info.badges.at(-1) || 0
-  // @ts-expect-error a missing tally is {}: undefined > 0 is false, as for a week without a plan
-  const weekDone = info.thisWeekDone && (tally.planned > 0 ? tally.done >= tally.planned : true)
+  const weekDone = info.thisWeekDone && (tally.planned! > 0 ? tally.done! >= tally.planned! : true)
   const wk = weekDone ? info.weekKey : (seen.wk ?? null)
   if (top > (Number(seen.badge) || 0)) return { kind: 'badge', weeks: top, seen: { badge: top, wk } }
   if (weekDone && seen.wk !== info.weekKey) return { kind: 'week', weeks: info.current, seen: { badge: Number(seen.badge) || 0, wk } }
