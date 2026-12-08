@@ -7,7 +7,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createRoot } from 'react-dom/client'
 import { useStore } from '../store/useStore.js'
 import { useUI } from '../store/useUI.js'
-import { _setLangState } from '../lib/i18n-core.js'
+import { _setLangState } from '../lib/i18n-core.ts'
 
 const probe = vi.hoisted(() => ({ fn: null }))
 vi.mock('../lib/api.js', async orig => ({ ...(await orig()), serverConfig: (...a) => probe.fn(...a) }))

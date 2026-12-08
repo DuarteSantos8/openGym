@@ -12,7 +12,7 @@ import { STRENGTH_FULL_MS, STRENGTH_HALF_LIFE_MS, STRENGTH_FLOOR, halfLifeDecay 
 import { musclesOf, muscleWeightsOf } from './muscles.js'
 import { EXIDX } from './exercises.js'
 import { hasCompletedWork, isWarmupRow } from './workout-model.ts'
-import { exerciseNameFor } from './i18n-core.js'
+import { exerciseNameFor } from './i18n-core.ts'
 
 const round1 = value => Math.round(value * 10) / 10
 

@@ -23,7 +23,7 @@ import { lastEntryFor, modeOf, workoutAt, entryRoutineId } from './history.js'
 import { isAssisted } from './exercises.js'
 import { entryAs, entryDbLoad } from './dumbbells.js'
 import { estimate1RM } from './onerm.ts'
-import { t, tn } from './i18n-core.js'
+import { t, tn } from './i18n-core.ts'
 import { fmtNum } from './format.ts'
 import { fmtSec } from './history.js'
 

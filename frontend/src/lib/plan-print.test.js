@@ -6,7 +6,7 @@ import { EXIDX, registerCustom } from './exercises.js'
 import { printDocument } from './print-doc.js'
 
 vi.mock('./print-doc.js', async orig => ({ ...await orig(), printDocument: vi.fn(() => Promise.resolve()) }))
-import { ownCasedNameLang, EXERCISE_NAME_LANGS, _setLangState } from './i18n-core.js'
+import { ownCasedNameLang, EXERCISE_NAME_LANGS, _setLangState } from './i18n-core.ts'
 
 const S = {
   unit: 'kg',

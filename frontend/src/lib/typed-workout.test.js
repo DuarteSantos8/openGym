@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from 'vitest'
-import { _setLangState } from './i18n-core.js'
+import { _setLangState } from './i18n-core.ts'
 import { readTypedLine, readTypedWorkout, splitTypedLine, matchTypedName, typedWorkoutInput } from './typed-workout.js'
 import { buildLoggedWorkout, appendLoggedWorkout, findDuplicate, LOG_LIMITS } from './log-workout.ts'
 

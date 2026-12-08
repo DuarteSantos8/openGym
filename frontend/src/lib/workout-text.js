@@ -6,7 +6,7 @@ import { setLabel, sessionSections, workoutVolume } from './history.js'
 import { EXIDX } from './exercises.js'
 import { hasCompletedWork, isWarmupRow } from './workout-model.ts'
 import { fmtDate, fmtNum, fmtVol, durPart, capWords } from './format.ts'
-import { t, exerciseNameClass } from './i18n-core.js'
+import { t, exerciseNameClass } from './i18n-core.ts'
 import { viewEntry, exUnitOf } from './ex-unit.js'
 
 /**

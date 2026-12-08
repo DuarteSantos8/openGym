@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest'
 import { matchExercise, normalizeStr, byCategory, byCategories, byEquipment, togglePick } from './exercises.js'
-import { _setLangState } from './i18n-core.js'
+import { _setLangState } from './i18n-core.ts'
 
 describe('normalizeStr', () => {
   it('handles null, undefined and empty strings', () => {

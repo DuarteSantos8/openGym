@@ -3,7 +3,7 @@
 // "Archive" (in English or the reader's language) starts folded, for last block's routines.
 // No new model: a routine without the key is in no folder, and an older app keeps the key as it
 // keeps any other it does not know. Which folders are open is this device's own (localStorage).
-import { t } from './i18n-core.js'
+import { t } from './i18n-core.ts'
 
 export const FOLDER_MAX = 40
 

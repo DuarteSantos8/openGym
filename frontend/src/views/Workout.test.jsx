@@ -3423,7 +3423,7 @@ describe('Workout exercise tags', () => {
   // The cardio target "cardiovascular system" is a translated key of its own; mapping it through
   // MUSCLE_NAME must not turn "Herz-Kreislauf" back into English for every built-in cardio exercise.
   it('keeps the cardio target translated (burpee, de)', async () => {
-    const { _setLangState } = await import('../lib/i18n-core.js')
+    const { _setLangState } = await import('../lib/i18n-core.ts')
     const { default: de } = await import('../locales/de.js')
     _setLangState('de', de, null, null)
     try {
@@ -3663,7 +3663,7 @@ describe('the reference line: last time or best set', () => {
   // right, each word stood on the wrong side of its numbers and the numbers after it turned
   // round; isolated in its own direction it reads as before, next to sets that are forced.
   it('leaves a set with right-to-left words in its own direction', async () => {
-    const { _setLangState } = await import('../lib/i18n-core.js')
+    const { _setLangState } = await import('../lib/i18n-core.ts')
     const { default: ar } = await import('../locales/ar.js')
     const side = r => ({ w: 15, r, done: true })
     const sided = [{ d: '2026-08-26', start: Date.parse('2026-08-26T18:00:00'), routineIds: ['A'],

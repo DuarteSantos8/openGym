@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, test } from 'vitest'
 import fi from '../locales/fi.js'
-import { DATE_LOCALES, LANGS, _setLangState, t, tn } from './i18n-core.js'
+import { DATE_LOCALES, LANGS, _setLangState, t, tn } from './i18n-core.ts'
 import { matchLocale } from './default-lang.js'
 
 describe('Finnish locale', () => {

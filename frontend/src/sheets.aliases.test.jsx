@@ -8,7 +8,7 @@ import { bindUI } from './components/ui.jsx'
 import { customExSheet, exerciseDetailSheet } from './sheets.jsx'
 import { CATALOGUE, registerCustom, searchExercises } from './lib/exercises.js'
 import { registerExerciseAliases } from './lib/exercise-aliases.js'
-import { _setLangState } from './lib/i18n-core.js'
+import { _setLangState } from './lib/i18n-core.ts'
 
 bindUI(useUI)
 let root, host

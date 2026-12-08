@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest'
 import { EXIDX, EXDB, smOf } from './exercises.js'
-import { LANGS, DERIVED_LOCALES } from './i18n-core.js'
+import { LANGS, DERIVED_LOCALES } from './i18n-core.ts'
 import {
   MUSCLE_NAME, exerciseMuscleSnapshot, hasExplicitMuscleMetadata, levelsOf, loadOf,
   loadOfWorkouts, loadOfWeeklyPlan, matchesMuscleGroups, muscleBalanceWindow, muscleGroupsOf,

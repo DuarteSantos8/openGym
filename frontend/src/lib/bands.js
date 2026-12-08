@@ -8,7 +8,7 @@
 // Which exercises get the band chips: S.bandEx[exId] when the lifter said (true or false), else
 // any exercise whose equipment is a band. A plan slot can name the bands each set starts with
 // (`cfg.bands`), and a new session otherwise starts with last time's bands per set.
-import { t } from './i18n-core.js'
+import { t } from './i18n-core.ts'
 import { EXIDX } from './exercises.js'
 
 export const MAX_BANDS = 12

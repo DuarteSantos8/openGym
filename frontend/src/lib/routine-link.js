@@ -23,7 +23,7 @@
 // exercises, so the website can show the routine without the exercise database.
 import { EXIDX, isCustomEx } from './exercises.js'
 import { buildPlanBundle, parsePlan, mergePlan } from './plan-share.js'
-import { t } from './i18n-core.js'
+import { t } from './i18n-core.ts'
 import { appBase } from './app-base.js'
 
 export const LINK_FMT = 1

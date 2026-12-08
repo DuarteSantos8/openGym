@@ -27,7 +27,7 @@ import { dayPhotosOf, removeDayPhoto, restoreDayPhoto, serverTakesDayPhotos, fil
 import { photoDateOfFile } from '../lib/photo-date.js'
 import { photoNudge, monthGroups, photoCounts } from '../lib/photo-gallery.js'
 import { byDate, COMPARE_MAX } from '../lib/photo-compare.js'
-import { dateLocale } from '../lib/i18n-core.js'
+import { dateLocale } from '../lib/i18n-core.ts'
 import { sameWorkout } from '../lib/workout-date.ts'
 import { syncMedia } from '../lib/media-sync.js'
 import { useMediaPicker } from '../components/CustomMediaField.jsx'

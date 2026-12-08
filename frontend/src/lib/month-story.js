@@ -18,7 +18,7 @@ import { volumeParts, hoursOf, comparisonLine, exName } from './wrapped-cards.js
 import { weekKey, weekStartOf, fmtDur, fmtNum, MONTHS_LONG } from './format.ts'
 import { shownWeight, exUnitOf } from './ex-unit.js'
 import { LB_KG } from './units.js'
-import { t, tn, tnf, dateLocale } from './i18n-core.js'
+import { t, tn, tnf, dateLocale } from './i18n-core.ts'
 import { activityTotals } from './activities.js'
 import { nutritionSummary } from './sister-nutrition.js'
 

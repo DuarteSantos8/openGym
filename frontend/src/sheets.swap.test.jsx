@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-import { LANGS, DERIVED_LOCALES } from './lib/i18n-core.js'
+import { LANGS, DERIVED_LOCALES } from './lib/i18n-core.ts'
 import { act } from 'react'
 import { createRoot } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'

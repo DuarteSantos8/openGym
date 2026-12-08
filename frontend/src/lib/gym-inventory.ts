@@ -29,7 +29,7 @@
 //     where the field carries its own `_ts`, for the bars by their edit stamps; a tie keeps the
 //     top-level copy, which is what an older app edits.
 // With no profile at all nothing here does anything: the top-level fields are the inventory.
-import { t } from './i18n-core.js'
+import { t } from './i18n-core.ts'
 import { dropGrid } from './plates.js'
 import { exConverted } from './ex-unit.js'
 import { modeOf } from './history.js'

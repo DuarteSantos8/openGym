@@ -69,8 +69,19 @@ export interface Exercise {
   /** Measured over a distance. */
   ds?: boolean
   assisted?: boolean
+  /** Steps of its own (a custom exercise, an older plan file), when no pack has any. */
+  st?: string[]
+  /** A description of its own (lib/i18n-core.ts descFor). */
+  desc?: string
+  /** One of your own (lib/exercises.ts isCustomEx). */
+  custom?: boolean
   [key: string]: unknown
 }
 
 /** An exercise, or its id, as most of lib/exercises.ts takes it. */
 export type ExOrId = Exercise | string | null | undefined
+
+/** A plural key's forms in a locale pack, by CLDR category (lib/i18n-core.ts tn). */
+export type PluralForms = Partial<Record<Intl.LDMLPluralRule, string>>
+/** A locale pack: English source string to its translation, or to its plural forms. */
+export type LocaleDict = Record<string, string | PluralForms>

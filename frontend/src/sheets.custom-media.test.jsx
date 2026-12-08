@@ -14,7 +14,7 @@ vi.mock('./lib/media-ingest.js', () => ({ ingestMediaFile: (...a) => h.ingest(..
 import { registerCustom } from './lib/exercises.js'
 import { DEF, useStore } from './store/useStore.js'
 import { useUI } from './store/useUI.js'
-import { _setLangState } from './lib/i18n-core.js'
+import { _setLangState } from './lib/i18n-core.ts'
 import { bindUI } from './components/ui.jsx'
 import { createMediaStore, memoryBackend, _setMediaStore } from './lib/media-store.js'
 import { customExSheet } from './sheets.jsx'

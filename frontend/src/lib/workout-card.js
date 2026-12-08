@@ -15,7 +15,7 @@ import { isWarmupRow } from './workout-model.ts'
 import { MUSCLES, INERT, levelsOf, loadOfWorkouts } from './muscles.js'
 import { regionLevel } from './body-geometry-level.js'
 import { fmtDate, fmtDur, fmtNum, fmtVol, capWords } from './format.ts'
-import { t, exerciseNameClass } from './i18n-core.js'
+import { t, exerciseNameClass } from './i18n-core.ts'
 import { parseColor, mixColor, FORMATS, drawBrand, roundRect } from './card-draw.js'
 import { isoRun } from './bidi.js'
 
