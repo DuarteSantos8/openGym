@@ -1,7 +1,7 @@
 // Back-off sets (lib/backoff.js): the top set is planned and progressed, every set after it is
 // one step lighter, and the sequence only moves up when every planned set reached its target.
 import { describe, it, expect } from 'vitest'
-import { isBackoff, backoffAt, backoffWeights, applyBackoff } from './backoff.js'
+import { isBackoff, backoffAt, backoffWeights, applyBackoff, backoffPctAt, backoffPctOf, backoffRepsOf, applyBackoffReps } from './backoff.js'
 import { buildSessionEntries } from './session-start.js'
 import { readSession, nextPrescription } from './progression.ts'
 import { cascadeWeight } from './history.js'
@@ -211,5 +211,111 @@ describe('nextPrescription with back-off', () => {
     const p = nextPrescription(S, cfg)
     expect(p.kind).toBe('up')
     expect(p.weight).toBe(28)
+  })
+})
+
+// Top set, then % back-off (giulioleuci's engine v2, #823 to #825, golden top_set_backoff): the
+// back-off sets at a share of the top set and reps of their own, the top set alone deciding.
+describe('backoffPctAt / backoffPctOf', () => {
+  it('takes the share of the top set on its grid', () => {
+    expect(backoffPctAt(100, 90, 2.5)).toBe(90)
+    expect(backoffPctAt(102.5, 90, 2.5)).toBe(92.5)
+    expect(backoffPctAt(105, 90, 2.5)).toBe(95)
+    expect(backoffPctAt(27, 80, 2)).toBe(21.6)        // a top set off the grid: to a tenth
+    expect(backoffPctAt(3, 50, 2.5)).toBe(2.5)        // never below a step
+    expect(backoffPctAt(0, 90, 2.5)).toBe(0)
+  })
+  it('is only a share when back-off is on and the number makes sense', () => {
+    expect(backoffPctOf({ id: LIFT, backoff: true, backoffPct: 90 })).toBe(90)
+    expect(backoffPctOf({ id: LIFT, backoffPct: 90 })).toBe(0)
+    expect(backoffPctOf({ id: LIFT, backoff: true, backoffPct: 120 })).toBe(0)
+    expect(backoffPctOf({ id: LIFT, backoff: true })).toBe(0)
+    expect(backoffRepsOf({ id: LIFT, backoff: true, backoffPct: 90, backoffReps: 8 })).toBe(8)
+    expect(backoffRepsOf({ id: LIFT, backoff: true, backoffReps: 8 })).toBe(0)
+  })
+  it('applies to the open back-off rows, both sides of a per-side row', () => {
+    const rows = [{ w: 20, r: 5, warmup: true, phase: 'warmup' }, { w: 100, r: 6 }, { w: 100, r: 6, done: true }, { w: 100, r: 6 }]
+    expect(applyBackoff(rows, 2.5, 90).map(s => s.w)).toEqual([20, 100, 100, 90])
+    expect(applyBackoffReps(rows, 8).map(s => s.r)).toEqual([5, 6, 6, 8])
+    const side = applyBackoffReps([makeSideSet({ w: 10, r: 10 }), makeSideSet({ w: 10, r: 10 })], 16)
+    expect(side[1].sides.L.r).toBe(8)
+  })
+})
+
+describe('a routine with % back-off sets, session by session (golden top_set_backoff)', () => {
+  const cfg = { id: LIFT, sets: 4, reps: 6, weight: 100, inc: 2.5, backoff: true, backoffPct: 90, backoffReps: 8 }
+  const routine = { id: 'r', prog: 'linear', ex: [cfg] }
+  const start = (workouts, c = cfg) => buildSessionEntries({ unit: 'kg', exWeights: {}, routines: [{ ...routine, ex: [c] }], workouts }, { ...routine, ex: [c] })[0]
+  const work = entry => entry.sets.filter(s => !isWarmupRow(s))
+  const rowsOf = entry => work(entry).map(s => `${s.r}@${s.w}`)
+  let day = 0
+  const run = (outcome, hist) => {
+    const e = start(hist)
+    const n = work(e).length
+    const sets = work(e).map((s, k) => ({ ...s, done: true,
+      w: outcome === 'light' ? s.w - 5 : s.w,
+      r: outcome === 'bad' ? s.r - 2 : outcome === 'miss' && k === n - 1 ? s.r - 1 : s.r }))
+    return [e, [...hist, { d: `2026-02-${String(++day).padStart(2, '0')}`, routineIds: ['r'], entries: [{ ...e, rid: 'r', sets }] }]]
+  }
+
+  it('opens with the top set and three back-off sets at 90 % and 8 reps, stamped', () => {
+    const e = start([])
+    expect(rowsOf(e)).toEqual(['6@100', '8@90', '8@90', '8@90'])
+    expect(e.target).toMatchObject({ backoffPct: 90, rowWeights: [100, 90, 90, 90], rowReps: [6, 8, 8, 8] })
+    expect(e.target.backoffStep).toBeUndefined()
+  })
+
+  it('only the top set decides; a back-off set short of its reps holds nothing back', () => {
+    let hist = []
+    const seen = []
+    for (const o of ['hit', 'miss', 'light', 'bad', 'hit']) { const [e, h] = run(o, hist); seen.push(rowsOf(e)); hist = h }
+    expect(seen).toEqual([
+      ['6@100', '8@90', '8@90', '8@90'],
+      ['6@102.5', '8@92.5', '8@92.5', '8@92.5'],
+      ['6@105', '8@95', '8@95', '8@95'],
+      // The engine holds 105 after a top set taken 5 kg light; openGym progresses from what was
+      // lifted, so 100 × 6 clean earns 102.5 (a deliberate difference, see the port notes).
+      ['6@102.5', '8@92.5', '8@92.5', '8@92.5'],
+      ['6@102.5', '8@92.5', '8@92.5', '8@92.5'],
+    ])
+    expect(rowsOf(start(hist))).toEqual(['6@105', '8@95', '8@95', '8@95'])
+  })
+
+  it('a back-off set taken lighter than its share does not count as done', () => {
+    const e = start([])
+    const sets = work(e).map((s, k) => ({ ...s, done: true, w: k === 1 ? 80 : s.w }))
+    const read = readSession({ ...e, sets })
+    expect(read.reps).toEqual([6, 0, 8, 8])
+    expect(read.ok).toBe(true)
+    expect(read.low).toBe(6)
+  })
+
+  it('keeps the top set’s reps without back-off reps, and steps by the step without a share', () => {
+    expect(rowsOf(start([], { ...cfg, backoffReps: undefined }))).toEqual(['6@100', '6@90', '6@90', '6@90'])
+    const stepped = start([], { ...cfg, backoffPct: undefined, backoffReps: undefined })
+    expect(rowsOf(stepped)).toEqual(['6@100', '6@97.5', '6@95', '6@92.5'])
+    expect(stepped.target.backoffStep).toBe(2.5)
+    expect(stepped.target.rowWeights).toBeUndefined()
+  })
+
+  it('reads as a plain session in an app that only knows the step', () => {
+    // An older app reads the rows against target.reps / rowReps with no step-down to check.
+    const e = start([])
+    expect(e.target.backoffStep).toBeUndefined()
+    expect(e.target.rowReps).toEqual([6, 8, 8, 8])
+  })
+
+  it('under double progression the top set climbs the range', () => {
+    const c = { ...cfg, reps: 8, repsMin: 6 }
+    const r2 = { ...routine, prog: 'double', ex: [c] }
+    const e = buildSessionEntries({ unit: 'kg', exWeights: {}, routines: [r2], workouts: [] }, r2)[0]
+    const sets = work(e).map(s => ({ ...s, done: true }))
+    const hist = [{ d: '2026-03-01', routineIds: ['r'], entries: [{ ...e, rid: 'r', sets }] }]
+    // The top of the range on the top set: the weight goes up, the top set back to the bottom.
+    const next = buildSessionEntries({ unit: 'kg', exWeights: {}, routines: [r2], workouts: hist }, r2)[0]
+    expect(rowsOf(next)).toEqual(['6@102.5', '8@92.5', '8@92.5', '8@92.5'])
+    hist.push({ d: '2026-03-02', routineIds: ['r'], entries: [{ ...next, rid: 'r', sets: work(next).map(s => ({ ...s, done: true })) }] })
+    const third = buildSessionEntries({ unit: 'kg', exWeights: {}, routines: [r2], workouts: hist }, r2)[0]
+    expect(rowsOf(third)).toEqual(['7@102.5', '8@92.5', '8@92.5', '8@92.5'])
   })
 })

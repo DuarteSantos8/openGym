@@ -23,7 +23,7 @@ import { normalizeRepRange } from './rep-range.js'
 import { nextRung } from './ladders.js'
 import { gymSplitView } from './gym-split.js'
 import { isPyramid } from './pyramid.js'
-import { backoffAt } from './backoff.js'
+import { backoffAt, backoffPctOf } from './backoff.js'
 import { ownedWeightsFor, ownedKindFor, ownedUp, ownedDeload, ownedAround } from './dumbbells.js'
 import { best1RM } from './onerm.ts'
 import { isTmPolicy, wendlerPrescription, accumulationPrescription } from './training-max.ts'
@@ -392,9 +392,28 @@ export function readSession(entry: Entry | null | undefined, fallback?: Exercise
   // planned is not the row done. Only a session built under such a rule carries both stamps.
   const rowW = entry && entry.target && Number(target.tm) > 0 && Array.isArray(target.rowWeights) && !isAssisted({ id: entry.id })
     ? (target.rowWeights as unknown[]).map(w => Number(w) || 0) : null
+  // Top set then % back-off (lib/backoff.js): only the top set decides, and each back-off set is
+  // held to its share of the top set as logged, at its planned weight when the top went as planned.
+  const pct = entry && entry.target && !(step > 0) && !rowW ? backoffPctOf(target) : 0
+  const topW = pct && sets.length ? Number(sets[0]!.w) || 0 : 0
+  const planW = pct && Array.isArray(target.rowWeights) ? (target.rowWeights as unknown[]).map(w => Number(w) || 0) : null
+  const pctFloor = (k: number): number => (planW && planW[k]! > 0 && Math.abs(topW - (planW[0] ?? 0)) < 0.05
+    ? planW[k]! - 0.05 : (topW * pct) / 100 - weightIncrement(target) / 2)
   const heavyEnough = (s: SetRow, k: number) => (rowW ? (Number(s.w) || 0) >= (rowW[k] ?? 0) - 0.05
-    : !(top > 0) || k === 0 || (Number(s.w) || 0) >= backoffAt(top, k, step) - 0.05)
+    : pct ? k === 0 || !(topW > 0) || (Number(s.w) || 0) >= pctFloor(k)
+      : !(top > 0) || k === 0 || (Number(s.w) || 0) >= backoffAt(top, k, step) - 0.05)
   const reps = sets.map((s, k) => (s.done && heavyEnough(s, k) ? (s.r || 0) : 0))
+  if (pct) {
+    const goal0 = rowGoals ? rowGoals[0] ?? 0 : (target.reps || 0)
+    return {
+      mode, target, goal: goal0, reps,
+      weight: loadOf(entry, sets),
+      count: reps.length,
+      low: reps.length ? reps[0]! : 0,
+      amrap: reps.length ? reps[reps.length - 1] : 0,
+      ok: goal0 > 0 && enough && reps.length > 0 && reps[0]! >= goal0
+    }
+  }
   return {
     mode, target, goal, reps,
     weight: loadOf(entry, sets),
