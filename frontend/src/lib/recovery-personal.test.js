@@ -3,7 +3,7 @@ import { fatigueEventsOf, fatigueHalfLifeOf, fatigueOf, FATIGUE_STATES } from '.
 import { fatigueStateOf } from './recovery-view.js'
 import {
   READY_FACTOR, KEEP, FEEL_BANDS, defaultReadyHours, feelEntryHours, isInformative, modelValueAt,
-  entriesOf, personalInfo, personalHalfLives, readEntry, withEntry, withReset, halfLifeOfHours,
+  entriesOf, personalInfo, personalHalfLives, readEntry, withEntry, withReset, halfLifeOfHours, resetAtOf,
 } from './recovery-personal.js'
 
 const HOUR = 3600000
@@ -189,5 +189,49 @@ describe('corrupt entries', () => {
     expect(entriesOf({}, 'chest')).toEqual([])
     expect(entriesOf({ recoveryFeel: [] }, 'chest')).toEqual([])
     expect(personalHalfLives(null)).toEqual({})
+  })
+})
+
+describe('word answers stay inside what an entry may hold', () => {
+  it('a 48 h muscle tapped Fatigued is capped at 7 days and reads back', () => {
+    const hl = fatigueHalfLifeOf('quadriceps')
+    const events = [{ slug: 'quadriceps', timestamp: NOW - 72 * HOUR, stimulus: 1 }]
+    const T = feelEntryHours(events, NOW, { felt: 'fatigued' }, hl, hl)
+    expect(T).toBeLessThanOrEqual(168)
+    expect(T).toBeGreaterThanOrEqual(2)
+    const stored = readEntry({ m: 'quadriceps', at: NOW, kind: 'feel', felt: 'fatigued', T: Math.round(T * 100) / 100 })
+    expect(stored).not.toBeNull()
+    const map = withEntry({}, 'a', { m: 'quadriceps', at: NOW, kind: 'feel', felt: 'fatigued', T: Math.round(T * 100) / 100 }, NOW)
+    expect(personalHalfLives({ recoveryFeel: map }).quadriceps).toBeGreaterThan(0)
+  })
+  it('every word on every muscle default gives a readable entry', () => {
+    for (const slug of ['biceps', 'chest', 'quadriceps', 'lower-back']) {
+      const hl = fatigueHalfLifeOf(slug)
+      for (const age of [6, 20, 48, 72, 120]) {
+        const events = [{ slug, timestamp: NOW - age * HOUR, stimulus: 1.5 }]
+        for (const felt of Object.keys(FEEL_BANDS)) {
+          const T = feelEntryHours(events, NOW, { felt }, hl, hl)
+          if (T != null) expect(readEntry({ m: slug, at: NOW, kind: 'feel', felt, T })).not.toBeNull()
+        }
+      }
+    }
+  })
+})
+
+describe('a reset never goes back in time', () => {
+  it('keeps a later reset already in the map when an older one is applied', () => {
+    let map = withReset({}, 'chest', 120, 120)
+    map = withEntry(map, 'a', entry(48, 110), 110) // between the two cutoffs
+    const after = withReset(map, 'chest', 100, 130)
+    expect(after['reset-chest']).toEqual(map['reset-chest'])
+    expect(resetAtOf(after, 'chest')).toBe(120)
+    expect(entriesOf({ recoveryFeel: after }, 'chest')).toEqual([])
+  })
+  it('still moves the reset forward, and does not touch the input', () => {
+    const map = withReset({}, 'chest', 100, 100)
+    const after = withReset(map, 'chest', 200, 200)
+    expect(resetAtOf(after, 'chest')).toBe(200)
+    expect(resetAtOf(map, 'chest')).toBe(100)
+    expect(resetAtOf(undefined, 'chest')).toBe(0)
   })
 })

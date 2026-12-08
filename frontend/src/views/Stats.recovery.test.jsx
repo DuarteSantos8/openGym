@@ -165,6 +165,7 @@ function exercisePickerWorkouts(now = BASE_NOW) {
 }
 
 function resetFixture(workouts = lifecycleWorkouts()) {
+  mocks.S = { ...mocks.S } // a fresh copy each time: countedS keeps its result per copy of S
   mocks.S.unit = 'kg'
   mocks.S.bodyweight = []
   mocks.S.workouts = workouts
@@ -771,6 +772,29 @@ describe('personal muscle recovery sheet', () => {
     await done()
     expect(entries()).toHaveLength(1)
     expect(entries()[0].felt).toBe('ready')
+  })
+
+  it('the keys keep stepping down from the percentage that was set, with entries saved already', async () => {
+    // Seven earlier entries pull the average, so the bar must follow the selection, not the average.
+    mocks.S.recoveryFeel = Object.fromEntries(Array.from({ length: 7 }, (_, i) => [`old${i}`,
+      { m: 'chest', at: BASE_NOW - (i + 2) * DAY, kind: 'feel', felt: 'recovering', T: 54, _ts: 1 }]))
+    await mountStats()
+    await openChest()
+    const seen = []
+    for (let i = 0; i < 4; i += 1) { await key('ArrowLeft'); seen.push(Number(slider().getAttribute('aria-valuenow'))) }
+    for (let i = 1; i < seen.length; i += 1) expect(seen[i]).toBe(seen[i - 1] - 5)
+    await done()
+    expect(entries().filter(e => e.pct != null)).toHaveLength(1)
+  })
+
+  it('reads the same history as the map: sets kept out of progression do not count in the sheet', async () => {
+    resetFixture([workout('np', BASE_NOW - DAY, [{ ...entry('1254', Array.from({ length: 6 }, () => set(true, { rir: 0 }))), noProg: true }]), workout('abs-old', BASE_NOW - 20 * DAY, [entry('1002', [set(true, { rir: 2 })])])])
+    await mountStats()
+    await click(viewButton('Fatigue'))
+    expect(lastMap().load.chest).toBe(0)
+    await click(muscleCard().querySelector('[data-muscle="chest"]'))
+    expect(slider()).toBeNull()
+    expect(sheet().querySelector('.fbar').getAttribute('aria-label')).toBe('Fatigue: 0% · Ready')
   })
 
   it('has no list of entries, only the average and the estimate', async () => {

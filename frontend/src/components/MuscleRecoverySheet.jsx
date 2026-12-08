@@ -8,10 +8,11 @@ import { uid } from '../lib/format.js'
 import { MUSCLE_NAME } from '../lib/muscles.js'
 import { fatigueEventsOf, fatigueHalfLifeOf, LB_TO_KG } from '../lib/recovery.js'
 import { activityStimuli } from '../lib/activities.js'
+import { countedS } from '../lib/counted-log.js'
 import { fatigueStateOf, fatigueRecoveryMs, fmtRecoveryIn, fmtReadyAt } from '../lib/recovery-view.js'
 import {
   FEEL_WORDS, defaultReadyHours, feelEntryHours, isInformative, modelValueAt,
-  personalInfo, personalHalfLives, withEntry, withReset,
+  personalInfo, personalHalfLives, resetAtOf, withEntry, withReset,
 } from '../lib/recovery-personal.js'
 import { Button } from './ui.jsx'
 
@@ -121,8 +122,10 @@ function MuscleRecovery({ slug, close, guardRef }) {
   const [draft, setDraft] = useState({ id: null, resetAt: null, entry: null })
   const [livePct, setLivePct] = useState(null) // the bar while it is being dragged
   const dirty = draft.resetAt != null || draft.entry != null
-  const now = useMemo(() => Date.now(), [S.workouts, S.recoveryFeel, S.activities]) // eslint-disable-line react-hooks/exhaustive-deps
-  const events = useMemo(() => fatigueEventsOf(S.workouts, now, fatigueOptsOf(S, now))[slug] || [], [S.workouts, S.activities, S.bodyweight, S.unit, now, slug]) // eslint-disable-line react-hooks/exhaustive-deps
+  // The same history the Stats map reads: what is kept out of progression is kept out here too.
+  const C = useMemo(() => countedS(S), [S])
+  const now = useMemo(() => Date.now(), [C.workouts, S.recoveryFeel, S.activities]) // eslint-disable-line react-hooks/exhaustive-deps
+  const events = useMemo(() => fatigueEventsOf(C.workouts, now, fatigueOptsOf(C, now))[slug] || [], [C.workouts, S.activities, S.bodyweight, S.unit, now, slug]) // eslint-disable-line react-hooks/exhaustive-deps
   const defaultHl = fatigueHalfLifeOf(slug)
   // What is saved, with the draft laid over it: everything below reads this.
   const applyDraft = (map, d) => {
@@ -135,7 +138,8 @@ function MuscleRecovery({ slug, close, guardRef }) {
   // after a reset in this visit), so two taps of one word agree. Null when there is nothing to learn.
   const entryFor = (a, d = draft) => {
     const resetAt = d.resetAt
-    const at = Math.max(Date.now(), (resetAt ?? 0) + 1)
+    // Ordered after the saved reset and this visit's own, even if this clock is behind a reset another device made.
+    const at = Math.max(Date.now(), (resetAt ?? 0) + 1, resetAtOf(S.recoveryFeel, slug) + 1)
     const base = { recoveryFeel: resetAt != null ? withReset(S.recoveryFeel, slug, resetAt, resetAt) : S.recoveryFeel }
     const baseHl = personalHalfLives(base)[slug] || defaultHl
     const T = feelEntryHours(events, at, a, baseHl, defaultHl)
@@ -151,7 +155,13 @@ function MuscleRecovery({ slug, close, guardRef }) {
   const view = { recoveryFeel: applyDraft(S.recoveryFeel, shownDraft) }
   const info = personalInfo(view, slug)
   const inUse = personalHalfLives(view)[slug] || defaultHl
-  const value = modelValueAt(events, now, inUse)
+  // The forecast is read at the time of the answer shown, the same instant it was solved at.
+  const obsNow = shownDraft.entry?.at ?? now
+  const value = modelValueAt(events, obsNow, inUse)
+  // The bar keeps the percentage the person set (a drag or the keys), also after release; the
+  // forecast lines and the average follow the newest-eight average.
+  const selectedPct = shownDraft.entry?.pct ?? null
+  const barValue = selectedPct != null ? selectedPct / 100 : value
   const informative = isInformative(events, now, defaultHl)
   const recovery = fatigueRecoveryMs(value, slug, inUse)
   const state = fatigueStateOf(value)
@@ -169,16 +179,16 @@ function MuscleRecovery({ slug, close, guardRef }) {
   const useDefault = () => {
     // With nothing saved there is nothing to forget: the draft is just dropped.
     if (!personalInfo(S, slug)) { setDraft({ id: null, resetAt: null, entry: null }); return }
-    setDraft({ id: null, resetAt: Date.now(), entry: null })
+    setDraft({ id: null, resetAt: Math.max(Date.now(), resetAtOf(S.recoveryFeel, slug) + 1), entry: null })
   }
   const done = () => { save(); close() }
 
   return <>
     <h3>{t(MUSCLE_NAME[slug])}</h3>
     {informative && <div className="muted small" style={{ marginBottom: 2 }}>{t('Drag the bar to how tired it feels right now.')}</div>}
-    <FatigueBar value={value} drag={informative ? { onCommit: pct => answer({ pct }), onLive: setLivePct } : null} />
+    <FatigueBar value={barValue} drag={informative ? { onCommit: pct => answer({ pct }), onLive: setLivePct } : null} />
     {recovery.toRecoveringMs != null && <div className="small dim" style={{ marginTop: 6 }}>{t('Recovering {0}', fmtRecoveryIn(recovery.toRecoveringMs))}</div>}
-    {recovery.toReadyMs != null && <div className="small dim">{t('Ready {0}', fmtRecoveryIn(recovery.toReadyMs))} ({fmtReadyAt(now + recovery.toReadyMs, now)})</div>}
+    {recovery.toReadyMs != null && <div className="small dim">{t('Ready {0}', fmtRecoveryIn(recovery.toReadyMs))} ({fmtReadyAt(obsNow + recovery.toReadyMs, obsNow)})</div>}
     {informative
       ? <>
         <div className="small muted" style={{ margin: '14px 0 6px' }}>{t('Or tap how it feels')}</div>

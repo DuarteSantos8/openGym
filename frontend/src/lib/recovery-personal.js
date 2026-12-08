@@ -128,7 +128,11 @@ export function feelEntryHours(events, at, answer, inUseHl, defaultHl) {
   // The word already says what the bar says: the entry repeats the half-life in use.
   if (fatigueStateOf(shown) === answer.felt) return READY_FACTOR * inUseHl / HOUR
   const target = clamp(shown, band[0], band[1])
-  const hl = solveHalfLife(events, at, target, FEEL_MIN_X * defaultHl, FEEL_MAX_X * defaultHl)
+  // 0.5x to 3x of the default, but never outside the times an entry may hold (2 h to 7 d), or the
+  // saved answer would be read back as broken and count for nothing.
+  const lo = Math.max(FEEL_MIN_X * defaultHl, ENTRY_MIN_H * HOUR / READY_FACTOR)
+  const hi = Math.min(FEEL_MAX_X * defaultHl, ENTRY_MAX_H * HOUR / READY_FACTOR)
+  const hl = solveHalfLife(events, at, target, lo, Math.max(lo, hi))
   return READY_FACTOR * hl / HOUR
 }
 
@@ -153,7 +157,8 @@ export function readEntry(entry) {
 }
 
 /** The time of the latest "Use the default" for a muscle, or 0. */
-function resetOf(map, slug) {
+export function resetAtOf(map, slug) {
+  if (!isMap(map)) return 0
   const r = map[`reset-${slug}`]
   const t = isMap(r) && r.m === slug ? Number(r.reset) : 0
   return Number.isFinite(t) ? t : 0
@@ -162,7 +167,7 @@ function resetOf(map, slug) {
 /** A muscle's counting entries, newest first, at most KEEP, after its latest reset: `{ id, m, at, T, ... }`. */
 export function entriesOf(S, slug) {
   const map = isMap(S?.recoveryFeel) ? S.recoveryFeel : {}
-  const reset = resetOf(map, slug)
+  const reset = resetAtOf(map, slug)
   const out = []
   for (const [id, e] of Object.entries(map)) {
     const r = readEntry(e)
@@ -197,7 +202,12 @@ export function withEntry(map, id, entry, now = Date.now()) {
   return { ...(isMap(map) ? map : {}), [id]: { ...entry, _ts: now } }
 }
 
-/** S.recoveryFeel with the muscle reset at `at`: its earlier entries stop counting. */
+/**
+ * S.recoveryFeel with the muscle reset at `at`: its earlier entries stop counting. A later reset
+ * already in the map (from another device) is kept as it is, so an older draft never brings back
+ * the entries between the two.
+ */
 export function withReset(map, slug, at, now = Date.now()) {
+  if (resetAtOf(map, slug) >= at) return isMap(map) ? { ...map } : {}
   return { ...(isMap(map) ? map : {}), [`reset-${slug}`]: { m: slug, reset: at, _ts: now } }
 }

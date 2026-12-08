@@ -185,6 +185,11 @@ export default function Modals() {
   const suppressPop = useRef(false)
   const pushedEntries = useRef(0)
   const sheetEntries = useRef([])
+  const pushSheetEntry = () => {
+    const { idx, usr } = history.state || {}
+    history.pushState({ ...(usr !== undefined && { usr }), openGymSheet: true, ...(typeof idx === 'number' && { idx: idx + 1 }) }, '')
+    pushedEntries.current++
+  }
 
   // Every opened sheet gets a history entry so Android back dismisses it instead of
   // leaving the page (issue #63). Keep the pushed-entry count and each active sheet's
@@ -200,9 +205,7 @@ export default function Modals() {
         // entry over (closeThenNav) or is pushed after it gets its index from it, and Settings'
         // back reads that index to tell whether there is a page to go back to.
         // The page's router state (usr) rides along too, so going back onto a sheet keeps location.state.
-        const { idx, usr } = history.state || {}
-        history.pushState({ ...(usr !== undefined && { usr }), openGymSheet: true, ...(typeof idx === 'number' && { idx: idx + 1 }) }, '')
-        pushedEntries.current++
+        pushSheetEntry()
       }
     } else if (sheets.length < prev) {
       const closedEntries = sheetEntries.current.splice(sheets.length, prev - sheets.length)
@@ -226,14 +229,23 @@ export default function Modals() {
       // The browser has already spent one pushed entry. Mark the latest live active
       // sheet entry spent even when the sheet is locked; with no active entry this is a
       // moved-on leak, which is still accounted for by the counter decrement above.
+      let spent = -1
       for (let i = sheetEntries.current.length - 1; i >= 0; i--) {
         if (sheetEntries.current[i].live) {
           sheetEntries.current[i].live = false
+          spent = i
           break
         }
       }
       const top = sheets[sheets.length - 1]
-      if (top && !top.locked && !top.guard?.()) closeSheet(top.id)
+      if (top && !top.locked) {
+        if (top.guard?.()) {
+          // The sheet stays open (it asked something first): give it a history entry again, so the
+          // next Back still reaches its guard instead of leaving the page.
+          if (spent >= 0) sheetEntries.current[spent].live = true
+          pushSheetEntry()
+        } else closeSheet(top.id)
+      }
     }
     window.addEventListener('popstate', onPop)
     return () => window.removeEventListener('popstate', onPop)

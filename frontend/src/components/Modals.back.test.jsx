@@ -55,3 +55,36 @@ describe('a page that takes over a sheet\'s history entry', () => {
     expect(history.state.idx).toBe(workout + 2)
   })
 })
+
+describe('a sheet that asks before it closes (guard)', () => {
+  const wait = ms => new Promise(r => setTimeout(r, ms))
+  const back = async () => { await act(async () => { history.back(); await wait(30) }) }
+
+  it('Back runs the guard, and still does after the question was dismissed', async () => {
+    let asked = 0
+    let askId = null
+    const guard = () => {
+      asked += 1
+      askId = useUI.getState().openSheet(() => null, { kind: 'center' }).id
+      return true
+    }
+    await act(async () => { useUI.getState().openSheet(() => null, { guard }) })
+    const ids = () => useUI.getState().sheets.map(s => s.id)
+    expect(ids()).toHaveLength(1)
+    await back()
+    expect(asked).toBe(1)
+    expect(ids()).toHaveLength(2)
+    // The question is dismissed (Escape or its backdrop): the sheet below stays and keeps an entry.
+    await act(async () => { useUI.getState().closeSheet(askId); await wait(120) })
+    expect(ids()).toHaveLength(1)
+    // The page now sits on a sheet entry again, so the next Back lands in the guard's reach
+    // instead of leaving the page.
+    expect(history.state.openGymSheet).toBe(true)
+  })
+
+  it('a guard that lets go closes the sheet on Back', async () => {
+    await act(async () => { useUI.getState().openSheet(() => null, { guard: () => false }) })
+    await back()
+    expect(useUI.getState().sheets).toHaveLength(0)
+  })
+})
