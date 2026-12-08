@@ -28,6 +28,8 @@ export const BUDGETS = {
   // Friends' leaderboard (docs/LEADERBOARD.md)
   'leaderboard.read': { max: 600, windowMs: H },
   'leaderboard.write': { max: 60, windowMs: H },
+  'leaderboard.kudos': { max: 300, windowMs: H },
+  'leaderboard.challenge': { max: 10, windowMs: H },     // new challenges per person per hour
 };
 
 /** One window per budget. `take(name, key)` is 0 within budget, else the seconds to wait. */

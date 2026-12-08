@@ -21,6 +21,8 @@ export const PAGES = {
     { id: 'recovery', label: 'Recovery tips', needs: 'health' },
     { id: 'deload', label: 'Deload week' },
     { id: 'challenges', label: 'Challenges' },
+    // The friends' leaderboard: where you stand this week (components/LeaderboardHomeCard.jsx).
+    { id: 'leaderboard', label: 'Leaderboard', needs: 'leaderboard' },
     { id: 'checkin', label: 'Check in', needs: 'checkin' },
     // Settings → Look & Home has had a switch for this card since v1.3: it stays the one truth.
     { id: 'bodyweight', label: 'Body weight', legacy: 'showWeightCard', needs: 'body' },

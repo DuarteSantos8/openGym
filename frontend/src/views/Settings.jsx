@@ -127,6 +127,7 @@ import { offlineBuild } from '../lib/build-caps.js'
 import NetworkLogPage, { NetworkLogRow } from './NetworkLog.jsx'
 import ReminderSounds from '../components/ReminderSounds.jsx'
 import DisplayRows from '../components/DisplayRows.jsx'
+import { leaderboardOn } from '../lib/leaderboard.ts'
 
 /* Settings (v1.3.11). The root is one screen: an account card, a row per page under four headings
    (/settings/<page>), and a search over every row. Rare things live one level further down
@@ -492,6 +493,7 @@ export default function Settings({ page = null, find = null, via = null, entryKe
     trainers: !!config?.trainers?.on,
     apiTokens: !!config?.api_tokens,
     library: libraryOn(config, user),
+    leaderboard: leaderboardOn(config),
     rotation: scheduleModeOf(S) === 'rotation' && !externalQ,
     spokenCues: S.spokenCues === true,
     // Settings → Modules: which feature areas are on (pageVisible and the search ask it).

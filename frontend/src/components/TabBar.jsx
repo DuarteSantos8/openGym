@@ -9,6 +9,8 @@ import Icon from './Icon.jsx'
 import Elapsed from './Elapsed.jsx'
 import { useConnectionTrouble } from './SyncBanner.jsx'
 import { retapTab } from '../lib/scroll-top.js'
+import { isOn } from '../lib/modules.js'
+import { leaderboardOn } from '../lib/leaderboard.ts'
 
 // Module scope, not TabBar's render body. Declared inside it, `Tab` was a new function on every
 // render, so React saw a different component type each time and threw the button away and built a
@@ -32,6 +34,8 @@ export default function TabBar({ onStart, onPick }) {
   const S = useStore(s => s.S)
   const user = useStore(s => s.user)
   const isGuest = useStore(s => s.isGuest())
+  // Settings → Modules → Leaderboard, where the server has it: a tab of its own.
+  const board = useStore(s => isOn(s.S, 'leaderboard') && leaderboardOn(s.config))
   // With the connection banner switched off, a sync problem shows as a dot on Home, the tab
   // Settings lives under (#369, #330).
   const trouble = useConnectionTrouble()
@@ -100,6 +104,7 @@ export default function TabBar({ onStart, onPick }) {
       </button>
       <Tab active={on('stats')} icon="chart" label={t('Stats')} onClick={() => switchTab('/stats')} tour="tab-stats" />
       <Tab active={on('library')} icon="dumbbell" label={t('Exercises')} onClick={() => switchTab('/library')} tour="tab-library" />
+      {board && <Tab active={on('leaderboard')} icon="trophy" label={t('Leaderboard')} onClick={() => switchTab('/leaderboard')} tour="tab-leaderboard" />}
     </nav>
   )
 }

@@ -50,6 +50,7 @@ import { wrappedPushYear, wrappedSummary, wrappedPushOwed, wrappedPush } from '.
 import { createOrgStore } from './trainers/org-store.js';
 import { trainerRoutes } from './trainers/routes.js';
 import { leaderboardRoutes } from './leaderboard/routes.js';
+import { createLeaderboardStore } from './leaderboard/store.js';
 import { dashboardRoutes } from './trainers/dashboard-routes.js';
 import { createNotify } from './trainers/notify.js';
 import { OrgError } from './trainers/org-store.js';
@@ -2429,6 +2430,25 @@ const OIDC_ONLY_SIGNUPS = new Set(['POST /api/register/options', 'POST /api/regi
 // Offers to stay with a trainer privately run out after 30 days even if nobody opens the app.
 if (TRAINERS) { const offerSweep = setInterval(() => { try { org.expireOffers(); } catch (e) { console.error('org offers', e.message); } }, 3600000); offerSweep.unref?.(); }
 
+// The friends' leaderboard (docs/LEADERBOARD.md): its routes, its kudos and challenges in
+// DATA_DIR/leaderboard.json, and a tick for its notifications (who passed whom, Monday's summary).
+const leaderboardApi = leaderboardRoutes({
+  json, readBody, readSession, audit, saveDb, budgets, isAdmin, on: () => LEADERBOARD,
+  users: () => db.users, readState: uid => readStateCached(uid),
+  store: createLeaderboardStore({ file: path.join(DATA, 'leaderboard.json') }),
+  sendPush: (uid, p) => sendPush(uid, p)
+});
+if (LEADERBOARD) {
+  const LEADERBOARD_TICK_MS = Math.max(50, +(process.env.LEADERBOARD_TICK_MS || 600000) || 600000);
+  const lbTick = setInterval(() => {
+    // The server's own clock: Monday 09:00 is the same moment for everyone on it.
+    const now = userNow(undefined);
+    try { if (now) leaderboardApi.notifyTick({ today: now.date, hour: +now.hhmm.slice(0, 2) }); }
+    catch (e) { console.error('leaderboard tick', e.message); }
+  }, LEADERBOARD_TICK_MS);
+  lbTick.unref?.();
+}
+
 /* ---------- the MCP connector's OAuth (oauth.js) ---------- */
 const APP_BASE = String(process.env.BASE_PATH || '').replace(/\/+$/, '');
 const OAUTH_ORIGIN = ORIGIN.replace(/\/+$/, '') + APP_BASE;
@@ -2631,7 +2651,7 @@ const routes = {
       // `roles` decides whether the app shows the trainer dashboard; every route checks again anyway.
       ...(TRAINERS && readSession(req) ? { trainers: { on: true, leadAccess: org.leadMode, roles: trainerRolesOf(readSession(req).id) } } : {}),
       // The friends' leaderboard: only to a session and only when on; `joined` says which screen to show.
-      ...(LEADERBOARD && readSession(req) ? { leaderboard: { on: true, joined: readSession(req).leaderboard === true } } : {})
+      ...(LEADERBOARD && readSession(req) ? { leaderboard: { on: true, joined: readSession(req).leaderboard === true, weight: readSession(req).leaderboardWeight === true } } : {})
     });
   },
 
@@ -3665,10 +3685,7 @@ const routes = {
 
   /* ---------- the friends' leaderboard ---------- */
   // leaderboard/routes.js; with LEADERBOARD off the routes answer 404 'leaderboard-off'.
-  ...leaderboardRoutes({
-    json, readBody, readSession, audit, saveDb, budgets, on: () => LEADERBOARD,
-    users: () => db.users, readState: uid => readStateCached(uid)
-  }),
+  ...leaderboardApi.routes,
 
   /* ---------- the community library ---------- */
   // library/routes.js and library/moderation.js; with LIBRARY off they answer 404 'sharing-off'.

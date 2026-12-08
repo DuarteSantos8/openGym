@@ -1163,7 +1163,7 @@ and that you remove it when told. Details: [dev/SHARED-LIBRARY-API.md](dev/SHARE
 LEADERBOARD=on
 ```
 
-adds Stats → More → Leaderboard for everyone signed in. Each profile chooses to join; only profiles
+adds a Leaderboard module (Settings → Modules, off until switched on) with its own tab. Each profile chooses to join; only profiles
 that joined are ranked, and only they can see the board. The server sends a few numbers per person
 (workouts, active days, minutes, volume, sets, PRs, streak, progress), never the workouts
 themselves. Details: [LEADERBOARD.md](LEADERBOARD.md).

@@ -46,11 +46,17 @@ export const MODULES = [
     desc: 'Webhooks for Home Assistant and friends, and the MCP server.' },
   { id: 'community', group: 'extras', icon: 'globe', tint: 'var(--blue)', title: 'Community',
     desc: 'Exercises, plans and sounds people on your server shared, and a way to share yours.' },
+  // Opt-in (`optIn`): off until switched on, and left out of the presets, since it shows you to
+  // other people. Offered only where the server runs LEADERBOARD=on (views/Modules.jsx).
+  { id: 'leaderboard', group: 'extras', icon: 'trophy', tint: 'var(--yellow)', title: 'Leaderboard', optIn: true,
+    desc: 'Compete with friends on your server: who trains the most and who gets stronger.' },
   { id: 'seasonal', group: 'extras', icon: 'pumpkin', tint: 'var(--orange)', title: 'Seasonal themes',
     desc: 'Halloween and friends, little extras for the time of year. All optional.' },
 ]
 export const MODULE_IDS = MODULES.map(m => m.id)
 export const MODULE = Object.fromEntries(MODULES.map(m => [m.id, m]))
+// The modules a preset decides: every one but the opt-in ones, which only their own switch turns on.
+const PRESET_IDS = MODULES.filter(m => !m.optIn).map(m => m.id)
 
 export const GROUPS = [
   { id: 'training', title: 'Training' },
@@ -63,7 +69,7 @@ const TRAINING = ['effort', 'plates', 'watch']
 export const PRESETS = [
   { id: 'training', title: 'Just training', desc: 'Log, plan, progress. Nothing else on the screen.', on: TRAINING },
   { id: 'body', title: 'Training and body', desc: 'Plus weigh-ins, measurements, photos and your health apps.', on: [...TRAINING, 'strength', 'body', 'health'] },
-  { id: 'all', title: 'Everything', desc: 'Streaks, the Coach, themes, the lot.', on: MODULE_IDS },
+  { id: 'all', title: 'Everything', desc: 'Streaks, the Coach, themes, the lot.', on: PRESET_IDS },
 ]
 export const PRESET = Object.fromEntries(PRESETS.map(p => [p.id, p]))
 
@@ -84,7 +90,7 @@ export function isOn(S, id) {
   if (typeof v === 'boolean') return v
   // Before 1.4.4 the check-in had its own switch in Look & Home; it decides until Modules does.
   if (id === 'checkin') return S?.checkIn !== false
-  return true
+  return !MODULE[id]?.optIn
 }
 
 /** { [id]: boolean } for every module, as this profile has them now. */
@@ -97,14 +103,14 @@ export function presetModules(presetId) {
   const p = PRESET[presetId]
   if (!p) return null
   const on = new Set(p.on)
-  return Object.fromEntries(MODULE_IDS.map(id => [id, on.has(id)]))
+  return Object.fromEntries(PRESET_IDS.map(id => [id, on.has(id)]))
 }
 
 /** 'training' | 'body' | 'all' when the modules match a preset exactly, else 'custom'. */
 export function presetOf(S) {
   const now = moduleStates(S)
   // A module this build lacks is left out of the comparison: "Everything" is still everything here.
-  const ids = MODULE_IDS.filter(moduleBuilt)
+  const ids = PRESET_IDS.filter(moduleBuilt)
   for (const p of PRESETS) {
     const want = presetModules(p.id)
     if (ids.every(id => now[id] === want[id])) return p.id
