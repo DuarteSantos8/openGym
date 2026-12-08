@@ -1,6 +1,8 @@
 import { describe, it, expect } from 'vitest'
 import { nextPrescription, policyFor, profileRule, applyPrescription, readSession, plannedOf, POLICIES, POLICIES_FOR, ROUTINE_POLICIES, POLICY_NAME, POLICY_DESC } from './progression.ts'
 import { EXDB, isAssisted } from './exercises.js'
+import { buildSessionEntries } from './session-start.js'
+import { isWarmupRow } from './workout-model.ts'
 
 // 5/3/1 and accumulation / intensification as progression rules (lib/training-max.ts), the way
 // nextPrescription dispatches them. Ported from giulioleuci's engine v2 (#823 to #825).
@@ -119,5 +121,26 @@ describe('the plan and the rows', () => {
     const out = applyPrescription(sets as never, { policy: 'wendler', kind: 'hold', weight: 65, reps: 5, rowReps: [5, 5, 5], rowWeights: [65, 75, 85] })
     expect(out.map(s => s.w)).toEqual([50, 75, 85])
     expect(out[0]).toBe(sets[0])
+  })
+})
+
+describe('units', () => {
+  it('runs in lb on the lb step, and puts right a TM an older app left in kg', () => {
+    const p = nextPrescription({ unit: 'lb', workouts: [] } as never, { ...W531, inc: 5, tm: 100, tmU: 'kg' })
+    expect(p).toMatchObject({ tm: 220.5, rowWeights: [145, 165, 185] })
+  })
+
+  it('an exercise in its own unit builds on that unit’s grid and stores back in the profile’s', () => {
+    const BENCH = '0025'
+    const tm = 102.0582   // 225 lb, stored in kg
+    const routine = { id: 'A', name: 'A', ex: [{ id: BENCH, sets: 3, reps: 5, inc: 2.5, prog: 'wendler', tm, tmU: 'kg' }] }
+    const S = { unit: 'kg', exUnit: { [BENCH]: { unit: 'lb', _ts: 1 } }, exWeights: {}, routines: [routine], workouts: [] }
+    const [e] = buildSessionEntries(S, routine)
+    const work = e.sets.filter((x: { phase?: string; warmup?: boolean }) => !isWarmupRow(x as never))
+    // 65, 75 and 85 % of 225 lb on the 5 lb step: 145, 170, 190 lb, kept in kg to four places.
+    expect(work.map((x: { w: number }) => Math.round(x.w / 0.45359237))).toEqual([145, 170, 190])
+    expect(e.target.tm).toBe(tm)
+    expect(e.target.tmU).toBe('kg')
+    expect(e.target.rowWeights.map((w: number) => Math.round(w / 0.45359237))).toEqual([145, 170, 190])
   })
 })
