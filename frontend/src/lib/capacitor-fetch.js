@@ -18,7 +18,7 @@ export async function nativeFetch(url, init = {}) {
   try { cap = await import('@capacitor/core') } catch { /* not a Capacitor build */ }
   if (!cap || !cap.Capacitor || !cap.Capacitor.isNativePlatform()) return fetch(url, init)
   // Past the WebView, so the page's own wrappers never see it: Settings → Network log (lib/net-log.js).
-  const reqId = logRequest(url, { method: init.method || 'GET', via: 'native' })
+  const reqId = logRequest(url, { method: init.method || 'GET', via: 'native', track: true })
 
   const headers = { ...(init.headers || {}) }
   let data = init.body

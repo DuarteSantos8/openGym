@@ -25,7 +25,15 @@ const clock = at => {
   try { return new Intl.DateTimeFormat(dateLocale(), { hour: '2-digit', minute: '2-digit', second: '2-digit' }).format(new Date(at)) } catch { return '' }
 }
 
-const durOf = ms => (ms == null ? null : `${(ms / 1000).toFixed(ms >= 10000 ? 0 : 1)}s`)
+const durOf = ms => {
+  if (ms == null) return null
+  const digits = ms >= 10000 ? 0 : 1
+  try {
+    return t('{0} s', new Intl.NumberFormat(dateLocale(), { minimumFractionDigits: digits, maximumFractionDigits: digits }).format(ms / 1000))
+  } catch {
+    return t('{0} s', (ms / 1000).toFixed(digits))
+  }
+}
 
 async function copyText(str) {
   try {
@@ -109,7 +117,7 @@ export default function NetworkLogPage() {
           ? (dur ? `${t('Failed')} · ${dur} · ${e.error}` : `${t('Failed')} · ${e.error}`)
           : e.status != null
             ? (dur ? `${e.status} · ${dur}` : String(e.status))
-            : e.ok === null
+            : e.pending
               ? t('In flight…')
               : e.ok === false
                 ? (dur ? `${t('Failed')} · ${dur}` : t('Failed'))

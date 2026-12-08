@@ -44,12 +44,12 @@ export function addressOf(raw, own = ownOrigin()) {
 }
 
 /** Notes one request. `via` says how it went out: fetch, xhr, native, img, iframe, ... Returns the entry id or false. */
-export function logRequest(url, { method = 'GET', via = 'fetch', at = Date.now() } = {}) {
+export function logRequest(url, { method = 'GET', via = 'fetch', at = Date.now(), track = false } = {}) {
   const a = addressOf(url)
   if (!a) return false
   total++
   const id = nextId++
-  entries = [...entries, { id, at, method: String(method || 'GET').toUpperCase(), via, ...a, status: null, ok: null, ms: null, error: null }]
+  entries = [...entries, { id, at, method: String(method || 'GET').toUpperCase(), via, ...a, status: null, ok: null, ms: null, error: null, pending: Boolean(track) }]
   if (entries.length > MAX) entries = entries.slice(-MAX)
   notify()
   return id
@@ -64,7 +64,7 @@ export function finishRequest(id, { status = null, ok = null, error = null } = {
   const ms = Math.max(0, at - cur.at)
   const cleanErr = error ? redactNetError(error) : null
   const next = entries.slice()
-  next[idx] = { ...cur, status, ok, ms, error: cleanErr }
+  next[idx] = { ...cur, status, ok, ms, error: cleanErr, pending: false }
   entries = next
   notify()
   return true
@@ -83,8 +83,8 @@ export function formatNetLog(list) {
       try { return new Date(e.at).toISOString().slice(11, 19) } catch { return '' }
     })()
     const dur = e.ms != null ? ` (${(e.ms / 1000).toFixed(e.ms >= 10000 ? 0 : 1)}s)` : ''
-    const out = e.error ? `ERR${dur} ${e.error}` : e.status != null ? `${e.status}${dur}` : e.ok === true ? `OK${dur}` : e.ok === false ? `ERR${dur}` : 'pending'
-    return `${t}  ${e.method} ${e.host}${e.path}  ->  ${out}  [${e.via}]`
+    const out = e.error ? `ERR${dur} ${e.error}` : e.status != null ? `${e.status}${dur}` : e.ok === true ? `OK${dur}` : e.ok === false ? `ERR${dur}` : e.pending ? 'pending' : null
+    return `${t}  ${e.method} ${e.host}${e.path}${out ? `  ->  ${out}` : ''}  [${e.via}]`
   }).join('\n')
 }
 
@@ -125,14 +125,24 @@ export function startNetLog(win = globalThis) {
       let id = false
       try {
         const url = typeof input === 'string' || input instanceof URL ? String(input) : input?.url
-        id = logRequest(url, { method: init?.method || input?.method || 'GET', via: 'fetch' })
+        id = logRequest(url, { method: init?.method || input?.method || 'GET', via: 'fetch', track: true })
       } catch { /* never in the way of the request */ }
-      const p = f.apply(win, arguments)
-      if (id && p && typeof p.then === 'function') {
-        p.then(
-          res => finishRequest(id, { status: res?.status ?? null, ok: res?.ok ?? null }),
-          err => finishRequest(id, { ok: false, error: err?.name === 'AbortError' ? 'aborted' : (err?.message || 'network error') })
-        )
+      let p
+      try {
+        p = f.apply(win, arguments)
+      } catch (err) {
+        if (id) finishRequest(id, { ok: false, error: err?.message || 'network error' })
+        throw err
+      }
+      if (id) {
+        if (p && typeof p.then === 'function') {
+          p.then(
+            res => finishRequest(id, { status: res?.status ?? null, ok: res?.ok ?? null }),
+            err => finishRequest(id, { ok: false, error: err?.name === 'AbortError' ? 'aborted' : (err?.message || 'network error') })
+          )
+        } else {
+          finishRequest(id, {})
+        }
       }
       return p
     }
@@ -142,8 +152,9 @@ export function startNetLog(win = globalThis) {
     const open = X.prototype.open
     X.prototype.open = function (method, url) {
       let id = false
-      try { id = logRequest(url, { method, via: 'xhr' }) } catch { /* as above */ }
-      if (id && typeof this.addEventListener === 'function') {
+      const tracked = typeof this.addEventListener === 'function'
+      try { id = logRequest(url, { method, via: 'xhr', track: tracked }) } catch { /* as above */ }
+      if (id && tracked) {
         try {
           this.addEventListener('loadend', () => {
             finishRequest(id, {
@@ -152,9 +163,14 @@ export function startNetLog(win = globalThis) {
               error: this.status === 0 ? 'network error' : null
             })
           }, { once: true })
-        } catch { /* never in the way of XHR */ }
+        } catch { finishRequest(id, {}) }
       }
-      return open.apply(this, arguments)
+      try {
+        return open.apply(this, arguments)
+      } catch (err) {
+        if (id) finishRequest(id, { ok: false, error: err?.message || 'network error' })
+        throw err
+      }
     }
   }
   const nav = win.navigator
