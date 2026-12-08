@@ -4,6 +4,8 @@ import { MUSCLES, musclesOf } from './muscles.ts'
 import { isWarmupRow, dropsOf, isSideSet } from './workout-model.ts'
 import { estimate1RM, REP_CAP } from './onerm.ts'
 import { rirOf, HARD_RIR } from './effort.ts'
+import type { Entry, Millis, SetRow, Workout } from '../types/model.ts'
+import type { Exercise, FatigueEvent, FatigueOpts, MuscleWeights, SetRir } from '../types/library.ts'
 
 // Fatigue stimulus in effective hard sets, not tonnage: hypertrophy dose-response
 // tracks sets near failure (~5-30 reps), while tonnage overweights heavy compounds
@@ -51,7 +53,7 @@ export const BODYWEIGHT_REF_LOAD = 75
 const FATIGUE_HL_24H = 24 * 60 * 60 * 1000
 const FATIGUE_HL_30H = 30 * 60 * 60 * 1000
 const FATIGUE_HL_48H = 48 * 60 * 60 * 1000
-const FATIGUE_HL_BY_MUSCLE = {
+const FATIGUE_HL_BY_MUSCLE: Record<string, number> = {
   trapezius: FATIGUE_HL_30H, deltoids: FATIGUE_HL_24H, 'front-delts': FATIGUE_HL_24H, 'side-delts': FATIGUE_HL_24H, 'rear-delts': FATIGUE_HL_24H,
   chest: FATIGUE_HL_30H, lats: FATIGUE_HL_30H, 'upper-back': FATIGUE_HL_30H, serratus: FATIGUE_HL_24H,
   biceps: FATIGUE_HL_24H, triceps: FATIGUE_HL_24H, forearm: FATIGUE_HL_24H,
@@ -62,7 +64,7 @@ const FATIGUE_HL_BY_MUSCLE = {
 }
 
 /** Exponential half-life for fatigue stimulus of one muscle. */
-export function fatigueHalfLifeOf(slug) {
+export function fatigueHalfLifeOf(slug: string): number {
   return FATIGUE_HL_BY_MUSCLE[slug] || FATIGUE_HL_30H
 }
 
@@ -92,7 +94,7 @@ export const FATIGUE_STATES = Object.freeze({
  * @param {number} halfLifeMs Duration of one half-life in milliseconds.
  * @returns {number} Remaining fraction, using the exact `0.5 ** (age / halfLife)` formula.
  */
-export function halfLifeDecay(ageMs, halfLifeMs) {
+export function halfLifeDecay(ageMs: number, halfLifeMs: number): number {
   return 0.5 ** (ageMs / halfLifeMs)
 }
 
@@ -102,19 +104,19 @@ export function halfLifeDecay(ageMs, halfLifeMs) {
 // midnight, which is the previous day west of Greenwich.
 const workoutTimestamp = workoutAt
 
-function emptyMuscleMap(value) {
+function emptyMuscleMap(value: number): MuscleWeights {
   return Object.fromEntries(MUSCLES.map(slug => [slug, value]))
 }
 
 // Current catalogue metadata stays authoritative. Finished entries retain a nested muscle
 // snapshot specifically so deleted custom exercises can still contribute to recovery maps.
-function exerciseFor(entry) {
-  return EXIDX[entry?.id] || entry
+function exerciseFor(entry: Entry | null | undefined): Exercise | Entry | null | undefined {
+  return EXIDX[entry?.id!] || entry
 }
 
 export const LB_TO_KG = 0.45359237
 
-function numeric(value) {
+function numeric(value: unknown): number | null {
   if (value === null || value === undefined || value === '' || typeof value === 'boolean') return null
   const n = Number(value)
   return Number.isFinite(n) ? n : null
@@ -127,26 +129,26 @@ function numeric(value) {
 // Stats reads every set of the whole history through these (estimated effort), so they stay
 // plain loops over a fixed key list.
 const UNIT_KEYS = ['unit', 'u', 'weightUnit', 'weight_unit', 'loadUnit']
-const stamped = value => value !== undefined && value !== null && String(value).trim() !== ''
+const stamped = (value: unknown) => value !== undefined && value !== null && String(value).trim() !== ''
 
-function unitOf(...records) {
+function unitOf(...records: unknown[]): unknown {
   for (let i = 0; i < records.length; i += 1) {
     const record = records[i]
     if (!record || typeof record !== 'object') continue
     for (let k = 0; k < UNIT_KEYS.length; k += 1) {
-      if (stamped(record[UNIT_KEYS[k]])) return record[UNIT_KEYS[k]]
+      if (stamped((record as Record<string, unknown>)[UNIT_KEYS[k]!])) return (record as Record<string, unknown>)[UNIT_KEYS[k]!]
     }
   }
   return 'kg'
 }
 
-function isPounds(unit) {
+function isPounds(unit: unknown): boolean {
   if (unit === 'kg' || unit === undefined || unit === null) return false
   if (unit === 'lb') return true
   return /^(?:lb|lbs|pound|pounds)$/i.test(String(unit).trim())
 }
 
-function kgOf(value, unit) {
+function kgOf(value: unknown, unit: unknown): number {
   const n = numeric(value)
   if (n === null) return 0
   return Math.max(0, n) * (isPounds(unit) ? LB_TO_KG : 1)
@@ -156,7 +158,7 @@ function kgOf(value, unit) {
 // carry one, use the current profile's canonical bodyweight supplied by Stats, then the stable
 // fallback. `bodyweightKg` is already canonical; `bodyweight` is accepted for callers that
 // provide a display-unit value explicitly.
-function bodyweightKgFor(workout, opts = {}, stampedLoadUnit) {
+function bodyweightKgFor(workout: Workout | null | undefined, opts: FatigueOpts = {}, stampedLoadUnit?: unknown): number {
   const stamped = numeric(workout?.bw) ?? numeric(workout?.bodyweight)
   if (stamped !== null) {
     return kgOf(stamped, unitOf(
@@ -174,19 +176,19 @@ function bodyweightKgFor(workout, opts = {}, stampedLoadUnit) {
   return BODYWEIGHT_REF_LOAD
 }
 
-function bodyweightTarget(entry) {
+function bodyweightTarget(entry: Entry | null | undefined): boolean | null {
   const target = entry?.target
   if (target && Object.prototype.hasOwnProperty.call(target, 'bodyweight')) return !!target.bodyweight
   if (entry && Object.prototype.hasOwnProperty.call(entry, 'bodyweight')) return !!entry.bodyweight
   return null
 }
 
-function hasUnitStamp(...records) {
+function hasUnitStamp(...records: unknown[]): boolean {
   return records.some(record => record && typeof record === 'object'
-    && UNIT_KEYS.some(key => Object.prototype.hasOwnProperty.call(record, key) && stamped(record[key])))
+    && UNIT_KEYS.some(key => Object.prototype.hasOwnProperty.call(record, key) && stamped((record as Record<string, unknown>)[key])))
 }
 
-function bodyweightConfigured(ex, entry, set, workout, opts = {}) {
+function bodyweightConfigured(ex: Exercise | Entry | null | undefined, entry: Entry | null | undefined, set: SetRow | null | undefined, workout: Workout | null | undefined, opts: FatigueOpts = {}): boolean {
   const configured = bodyweightTarget(entry)
   if (configured !== null) return configured
   // Only a catalogue bodyweight exercise can count body mass by default; nothing below matters
@@ -210,7 +212,7 @@ function bodyweightConfigured(ex, entry, set, workout, opts = {}) {
 // itself, one side of a side set, or a drop; whether the exercise counts body mass is decided by
 // the parent set so a drop never flips the semantics of its own row. Without the body mass a
 // weighted dip's back-off (+10 kg after +20 kg) would read as RIR 10 against a 20 kg "max".
-function loadKgFor(ex, entry, set, workout, opts = {}, row = set) {
+function loadKgFor(ex: Exercise | Entry | null | undefined, entry: Entry | null | undefined, set: SetRow | null | undefined, workout: Workout | null | undefined, opts: FatigueOpts = {}, row: SetRow | null | undefined = set): number {
   const rowUnit = unitOf(row, set, entry?.target, entry, workout, opts)
   const addedKg = kgOf(row?.w, rowUnit)
   if (!bodyweightConfigured(ex, entry, set, workout, opts)) return addedKg
@@ -227,7 +229,7 @@ function loadKgFor(ex, entry, set, workout, opts = {}, row = set) {
  * @param {number|null} rir Reps in reserve, or null when intensity is unknown.
  * @returns {number} Set weight in [0.3, 1].
  */
-export function rirWeightFor(rir) {
+export function rirWeightFor(rir: number | null | undefined): number {
   if (rir == null) return 1
   if (rir <= HARD_RIR) return 1
   if (rir >= 6) return FATIGUE_RIR_FLOOR_WEIGHT
@@ -246,14 +248,14 @@ export function rirWeightFor(rir) {
  * @param {number|null} anchorKg Recent best 1RM estimate for the exercise, in kg.
  * @returns {{rir: number, source: 'estimated'}|null} Clamped RIR in [0, 10].
  */
-export function estimateSetRir(set, anchorKg, unit) {
+export function estimateSetRir(set: { w?: unknown; r?: unknown; unit?: unknown } | null | undefined, anchorKg: number | null | undefined, unit?: unknown): { rir: number; source: 'estimated' } | null {
   const w = numeric(set?.w)
   const r = numeric(set?.r)
-  if (!(anchorKg > 0) || !(w > 0) || !(r >= 1) || r > REP_CAP) return null
+  if (!(anchorKg! > 0) || !(w! > 0) || !(r! >= 1) || r! > REP_CAP) return null
   const wKg = kgOf(w, unit ?? set?.unit)
   if (!(wKg > 0)) return null
-  const maxReps = 30 * (anchorKg / wKg - 1)
-  const rir = Math.min(10, Math.max(0, maxReps - r))
+  const maxReps = 30 * (anchorKg! / wKg - 1)
+  const rir = Math.min(10, Math.max(0, maxReps - r!))
   return { rir, source: 'estimated' }
 }
 
@@ -267,9 +269,9 @@ export function estimateSetRir(set, anchorKg, unit) {
 // scaled by its RIR weight: logged effort first, estimated RIR second, full credit
 // when intensity is unknowable (rings, load-less imports). Anchors come
 // from the 90-day window ending at this session, never from its future.
-function sessionEffSets(workout, anchors, opts = {}) {
+function sessionEffSets(workout: Workout, anchors: Map<string, number> | undefined, opts: FatigueOpts = {}): MuscleWeights {
   const sums = emptyMuscleMap(0)
-  const score = (row, set, entry, weights, requireDone = true) => {
+  const score = (row: SetRow, set: SetRow, entry: Entry, weights: MuscleWeights, requireDone = true) => {
     if (requireDone && row?.done !== true) return
     const resolved = resolveSetRir(row, set, entry, workout, anchors, opts)
     const count = resolved?.source !== 'logged' && isWarmupRow(set)
@@ -281,7 +283,7 @@ function sessionEffSets(workout, anchors, opts = {}) {
       ? Math.max(0, minutes) / CARDIO_MINUTES_PER_SET
       : 1
     for (const [slug, weight] of Object.entries(weights)) {
-      if (Object.prototype.hasOwnProperty.call(MUSCLES_BY_SLUG, slug)) sums[slug] += count * durationScale * weight
+      if (Object.prototype.hasOwnProperty.call(MUSCLES_BY_SLUG, slug)) sums[slug]! += count * durationScale * weight
     }
   }
   for (const entry of workout?.entries || []) {
@@ -292,10 +294,10 @@ function sessionEffSets(workout, anchors, opts = {}) {
       // Drop-set drops carry their own load against the same anchor - extra work at
       // a discount, never double-counted. Drops carry no done flag of their own;
       // performed as part of a done set, they count unconditionally.
-      if (set?.done === true) for (const drop of dropsOf(set)) score(drop, set, entry, weights, false)
+      if (set?.done === true) for (const drop of dropsOf(set)) score(drop as SetRow, set, entry, weights, false)
     }
   }
-  for (const slug of MUSCLES) sums[slug] = Math.min(sums[slug], FATIGUE_MAX_SETS_PER_SESSION)
+  for (const slug of MUSCLES) sums[slug] = Math.min(sums[slug]!, FATIGUE_MAX_SETS_PER_SESSION)
   return sums
 }
 
@@ -313,9 +315,9 @@ function sessionEffSets(workout, anchors, opts = {}) {
 // and an unrated twin of a rated set reads the same RIR. Past the rep cap an
 // easy rated set anchors nothing, which is the honest answer (work capacity,
 // not strength), matching estimate1RM.
-function sessionBests(workout, opts = {}) {
-  const best = new Map()
-  const consider = (ex, set, entry, exId) => {
+function sessionBests(workout: Workout, opts: FatigueOpts = {}): Map<string, number> {
+  const best = new Map<string, number>()
+  const consider = (ex: Exercise | Entry | null | undefined, set: SetRow, entry: Entry, exId: string) => {
     if (set?.done !== true) return
     const sides = isSideSet(set) ? [set.sides.L, set.sides.R].filter(s => s?.done === true) : [set]
     for (const side of sides) {
@@ -323,7 +325,7 @@ function sessionBests(workout, opts = {}) {
       const logged = rirOf(side) ?? rirOf(set)
       const effective = reps != null && logged != null ? reps + logged : reps
       const est = estimate1RM(loadKgFor(ex, entry, set, workout, opts, side), effective)
-      if (est !== null && (!best.has(exId) || est > best.get(exId))) best.set(exId, est)
+      if (est !== null && (!best.has(exId) || est > best.get(exId)!)) best.set(exId, est)
     }
   }
   for (const entry of workout?.entries || []) {
@@ -345,23 +347,23 @@ function sessionBests(workout, opts = {}) {
  * profile bodyweight for bodyweight exercises (the same options fatigueOf takes).
  * @returns {Map<object, Map<string, number>>} Workout -> exercise id -> anchor.
  */
-export function anchorsByWorkout(workouts, opts = {}) {
+export function anchorsByWorkout(workouts: Workout[] | null | undefined, opts: FatigueOpts = {}): Map<Workout, Map<string, number>> {
   const ordered = (workouts || [])
     .map((workout, index) => ({ workout, index, timestamp: workoutTimestamp(workout) }))
     .filter(item => Number.isFinite(item.timestamp))
     .sort((a, b) => a.timestamp - b.timestamp || a.index - b.index)
   const bests = ordered.map(item => sessionBests(item.workout, opts))
-  const out = new Map()
+  const out = new Map<Workout, Map<string, number>>()
   // `ordered` is sorted by time, so the window's first workout only ever moves forward: each
   // workout looks back over its own 90 days instead of visiting the whole history to skip it.
   let lo = 0
   ordered.forEach((item, i) => {
-    const anchors = new Map()
-    while (lo < i && ordered[lo].timestamp <= item.timestamp - FATIGUE_RIR_WINDOW_MS) lo += 1
+    const anchors = new Map<string, number>()
+    while (lo < i && ordered[lo]!.timestamp <= item.timestamp - FATIGUE_RIR_WINDOW_MS) lo += 1
     for (let j = lo; j <= i; j += 1) {
-      if (ordered[j].timestamp <= item.timestamp - FATIGUE_RIR_WINDOW_MS) continue
-      for (const [exId, est] of bests[j]) {
-        if (!anchors.has(exId) || est > anchors.get(exId)) anchors.set(exId, est)
+      if (ordered[j]!.timestamp <= item.timestamp - FATIGUE_RIR_WINDOW_MS) continue
+      for (const [exId, est] of bests[j]!) {
+        if (!anchors.has(exId) || est > anchors.get(exId)!) anchors.set(exId, est)
       }
     }
     out.set(item.workout, anchors)
@@ -374,11 +376,11 @@ export function anchorsByWorkout(workouts, opts = {}) {
  * against the workout's anchors second, null when intensity is unknowable. The same
  * precedence fatigue scoring uses, so stats and the map never disagree about a set.
  */
-export function resolveSetRir(row, set, entry, workout, anchors, opts = {}) {
+export function resolveSetRir(row: SetRow | null | undefined, set: SetRow | null | undefined, entry: Entry | null | undefined, workout: Workout | null | undefined, anchors: Map<string, number> | null | undefined, opts: FatigueOpts = {}): SetRir | null {
   const logged = rirOf(row)
   if (logged != null) return { rir: logged, source: 'logged' }
-  const anchor = anchors?.get(entry?.id)
-  if (!(anchor > 0)) return null
+  const anchor = anchors?.get(entry?.id!)
+  if (!(anchor! > 0)) return null
   // Same load rule as the anchor: canonical kg, body mass included for bodyweight work.
   const loadKg = loadKgFor(exerciseFor(entry), entry, set || row, workout, opts, row)
   return estimateSetRir({ w: loadKg, r: row?.r }, anchor, 'kg')
@@ -394,7 +396,7 @@ export function resolveSetRir(row, set, entry, workout, anchors, opts = {}) {
 // through their anchors and gains (adaptation is history-dependent by design).
 // Deleting the latest session still never increases anything: earlier windows end
 // before it.
-function fatigueStimuli(workouts, current, opts = {}) {
+function fatigueStimuli(workouts: Workout[] | null | undefined, current: number, opts: FatigueOpts = {}): Record<string, FatigueEvent[]> {
   const scanCutoff = current - FATIGUE_SCAN_MS
   // The pool covers every window a scored session can read: its anchor reaches 90d
   // back from its own timestamp, and the oldest scored session is 30d old, so the
@@ -408,31 +410,31 @@ function fatigueStimuli(workouts, current, opts = {}) {
   const scored = pool.filter(item => item.timestamp > scanCutoff)
   const byWorkout = anchorsByWorkout(pool.map(item => item.workout), opts)
   const effSets = pool.map(item => sessionEffSets(item.workout, byWorkout.get(item.workout), opts))
-  const byMuscle = Object.fromEntries(MUSCLES.map(slug => [slug, []]))
+  const byMuscle: Record<string, FatigueEvent[]> = Object.fromEntries(MUSCLES.map(slug => [slug, []]))
 
   for (const item of scored) {
     const i = pool.indexOf(item)
     const acute = emptyMuscleMap(0)
     const chronic = emptyMuscleMap(0)
     for (let j = 0; j <= i; j += 1) {
-      const age = item.timestamp - pool[j].timestamp
+      const age = item.timestamp - pool[j]!.timestamp
       if (age < 0 || age > FATIGUE_CHRONIC_WINDOW_MS) continue
       for (const slug of MUSCLES) {
-        if (age <= FATIGUE_ACUTE_WINDOW_MS) acute[slug] += effSets[j][slug]
-        chronic[slug] += effSets[j][slug]
+        if (age <= FATIGUE_ACUTE_WINDOW_MS) acute[slug]! += effSets[j]![slug]!
+        chronic[slug]! += effSets[j]![slug]!
       }
     }
     for (const slug of MUSCLES) {
-      const stimulus = effSets[i][slug]
+      const stimulus = effSets[i]![slug]!
       if (!(stimulus > 0)) continue
       const gain = Math.min(
         FATIGUE_RATIO_MAX,
         Math.max(
           FATIGUE_RATIO_MIN,
-          (acute[slug] + FATIGUE_NOVICE_WEEKLY_SETS) / (chronic[slug] / 4 + FATIGUE_NOVICE_WEEKLY_SETS),
+          (acute[slug]! + FATIGUE_NOVICE_WEEKLY_SETS) / (chronic[slug]! / 4 + FATIGUE_NOVICE_WEEKLY_SETS),
         ),
       )
-      byMuscle[slug].push({ slug, timestamp: item.timestamp, stimulus: stimulus / FATIGUE_SETS_PER_UNIT * gain })
+      byMuscle[slug]!.push({ slug, timestamp: item.timestamp, stimulus: stimulus / FATIGUE_SETS_PER_UNIT * gain })
     }
   }
   // Sport outside the gym (lib/activities.js activityStimuli: a run, a football match), already in
@@ -440,10 +442,10 @@ function fatigueStimuli(workouts, current, opts = {}) {
   // against), the same per-session cap as a workout, the same causal window.
   for (const a of opts.activities || []) {
     const ts = Number(a?.timestamp)
-    if (!(ts > scanCutoff) || ts > current || !a.sets) continue
-    for (const [slug, v] of Object.entries(a.sets)) {
+    if (!(ts > scanCutoff) || ts > current || !a!.sets) continue
+    for (const [slug, v] of Object.entries(a!.sets)) {
       if (!Object.prototype.hasOwnProperty.call(MUSCLES_BY_SLUG, slug) || !(v > 0)) continue
-      byMuscle[slug].push({ slug, timestamp: ts, stimulus: Math.min(v, FATIGUE_MAX_SETS_PER_SESSION) / FATIGUE_SETS_PER_UNIT })
+      byMuscle[slug]!.push({ slug, timestamp: ts, stimulus: Math.min(v, FATIGUE_MAX_SETS_PER_SESSION) / FATIGUE_SETS_PER_UNIT })
     }
   }
   return byMuscle
@@ -451,13 +453,13 @@ function fatigueStimuli(workouts, current, opts = {}) {
 
 const MUSCLES_BY_SLUG = Object.fromEntries(MUSCLES.map(slug => [slug, true]))
 
-function fatigueValue(events, now, slug) {
+function fatigueValue(events: FatigueEvent[], now: number, slug: string): number {
   if (!events.length) return 0
   const halfLife = fatigueHalfLifeOf(slug)
   events.sort((a, b) => a.timestamp - b.timestamp)
 
   let value = 0
-  let lastTimestamp = events[0].timestamp
+  let lastTimestamp = events[0]!.timestamp
   for (const event of events) {
     value *= halfLifeDecay(event.timestamp - lastTimestamp, halfLife)
     value += event.stimulus
@@ -493,12 +495,12 @@ function fatigueValue(events, now, slug) {
  * is lib/activities.js activityStimuli(S): runs and matches, loading the muscles they use.
  * @returns {Record<string, number>} Fatigue values keyed by every drawable muscle slug.
  */
-export function fatigueOf(workouts, now, opts = {}) {
+export function fatigueOf(workouts: Workout[] | null | undefined, now: Millis, opts: FatigueOpts = {}): MuscleWeights {
   const current = Number(now)
   const result = emptyMuscleMap(0)
   if (!Number.isFinite(current)) return result
   const byMuscle = fatigueStimuli(workouts, current, opts)
-  for (const slug of MUSCLES) result[slug] = fatigueValue(byMuscle[slug], current, slug)
+  for (const slug of MUSCLES) result[slug] = fatigueValue(byMuscle[slug]!, current, slug)
   return result
 }
 
@@ -514,16 +516,16 @@ export function fatigueOf(workouts, now, opts = {}) {
  * @param {number} now Current time in milliseconds; injected to keep this function deterministic.
  * @returns {Record<string, number>} Retained-strength values keyed by every drawable muscle slug.
  */
-export function strengthOf(workouts, now, opts = {}) {
+export function strengthOf(workouts: Workout[] | null | undefined, now: Millis, opts: FatigueOpts = {}): MuscleWeights {
   const current = Number(now)
-  const latest = Object.fromEntries(MUSCLES.map(slug => [slug, -Infinity]))
+  const latest: MuscleWeights = Object.fromEntries(MUSCLES.map(slug => [slug, -Infinity]))
   for (const workout of workouts || []) {
     const timestamp = workoutTimestamp(workout)
     if (!Number.isFinite(timestamp)) continue
     for (const entry of workout.entries || []) {
       if (!(entry.sets || []).some(set => set?.done === true && !isWarmupRow(set))) continue
       for (const slug of Object.keys(musclesOf(exerciseFor(entry)))) {
-        if (Object.prototype.hasOwnProperty.call(MUSCLES_BY_SLUG, slug) && timestamp > latest[slug]) {
+        if (Object.prototype.hasOwnProperty.call(MUSCLES_BY_SLUG, slug) && timestamp > latest[slug]!) {
           latest[slug] = timestamp
         }
       }
@@ -533,7 +535,7 @@ export function strengthOf(workouts, now, opts = {}) {
   const result = emptyMuscleMap(STRENGTH_FLOOR)
   if (!Number.isFinite(current)) return result
   for (const slug of MUSCLES) {
-    const lastTimestamp = latest[slug]
+    const lastTimestamp = latest[slug]!
     if (!Number.isFinite(lastTimestamp)) continue
     const age = current - lastTimestamp
     if (age <= STRENGTH_FULL_MS) {
@@ -558,7 +560,7 @@ export function strengthOf(workouts, now, opts = {}) {
  * @example
  * const avoid = fatiguedMuscles(workouts, now)
  */
-export function fatiguedMuscles(workouts, now, opts = {}) {
+export function fatiguedMuscles(workouts: Workout[] | null | undefined, now: Millis, opts: FatigueOpts = {}): string[] {
   return Object.entries(fatigueOf(workouts, now, opts))
     .filter(([, value]) => value > 0.5)
     .map(([slug]) => slug)
@@ -574,7 +576,7 @@ export function fatiguedMuscles(workouts, now, opts = {}) {
  * @example
  * const targets = detrainedMuscles(workouts, now)
  */
-export function detrainedMuscles(workouts, now, opts = {}) {
+export function detrainedMuscles(workouts: Workout[] | null | undefined, now: Millis, opts: FatigueOpts = {}): string[] {
   return Object.entries(strengthOf(workouts, now, opts))
     .filter(([, value]) => value < 1)
     .map(([slug]) => slug)

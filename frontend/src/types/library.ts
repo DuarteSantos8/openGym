@@ -188,3 +188,22 @@ export interface MuscleSnapshot {
 }
 /** One exercise's sets for lib/muscles.ts loadOf. */
 export interface MuscleLoadItem { id?: string; sets?: number; ex?: MuscleEx; exercise?: MuscleEx; [key: string]: unknown }
+
+/** What the fatigue and strength maps take beside the workouts (lib/recovery.ts fatigueOf). */
+export interface FatigueOpts {
+  /** The profile unit, for loads without a unit stamp. */
+  unit?: string
+  profileUnit?: string
+  /** The profile bodyweight in kg, for bodyweight exercises. */
+  bodyweightKg?: unknown
+  /** Or in a display unit, with that unit. */
+  bodyweight?: unknown
+  bodyweightUnit?: string
+  /** Sport outside the gym (lib/activities.js activityStimuli): hard-set equivalents per muscle. */
+  activities?: ({ timestamp?: unknown; sets?: Record<string, number> } | null | undefined)[]
+  [key: string]: unknown
+}
+/** One session's stimulus on one muscle (lib/recovery.ts). */
+export interface FatigueEvent { slug: string; timestamp: number; stimulus: number }
+/** A set's RIR with where it came from (lib/recovery.ts resolveSetRir). */
+export interface SetRir { rir: number; source: 'logged' | 'estimated' }

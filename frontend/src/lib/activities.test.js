@@ -5,7 +5,7 @@ import {
   activitiesFromStravaExport, isStravaExport, stravaStart,
 } from './activities.js'
 import { streakInfo } from './streak.ts'
-import { fatigueOf } from './recovery.js'
+import { fatigueOf } from './recovery.ts'
 import { parseImport, mergeImport, parseCSV } from './import-csv.js'
 
 const at = (iso, h = 18) => new Date(`${iso}T${String(h).padStart(2, '0')}:00:00`).getTime()

@@ -5,7 +5,7 @@ import {
   effortColor, EFFORT_BANDS, EFFORT_PRESETS
 } from './effort.ts'
 import { isoOf } from './format.ts'
-import { anchorsByWorkout, resolveSetRir } from './recovery.js'
+import { anchorsByWorkout, resolveSetRir } from './recovery.ts'
 
 const daysAgo = n => { const d = new Date(); d.setDate(d.getDate() - n); return d }
 // One workout on a day, with the sets given. Everything here is a finished set unless a set

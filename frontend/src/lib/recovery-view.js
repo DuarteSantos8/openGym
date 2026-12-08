@@ -1,4 +1,4 @@
-import { FATIGUE_STATES, fatigueHalfLifeOf } from './recovery.js'
+import { FATIGUE_STATES, fatigueHalfLifeOf } from './recovery.ts'
 import { dateLocale } from './i18n-core.ts'
 
 /**
