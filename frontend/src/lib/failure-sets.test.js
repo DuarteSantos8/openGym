@@ -4,7 +4,7 @@ import { rirOf, effortSummary, effortHistogram, isHardSet, hasEffort } from './e
 import { resolveSetRir, anchorsByWorkout } from './recovery.js'
 import { setLabel, workoutVolume, applyFailurePlan, applyIntensifierPlan, copyRowAt, makeWarmupAt } from './history.js'
 import { buildSessionEntries } from './session-start.js'
-import { readSession, nextPrescription } from './progression.js'
+import { readSession, nextPrescription } from './progression.ts'
 import { workoutText } from './workout-text.js'
 import { finishCompare } from './finish-compare.js'
 import { buildPlanBundle, parsePlan, planPrintHTML } from './plan-share.js'

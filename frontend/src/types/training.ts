@@ -43,3 +43,112 @@ export interface E1rmPoint { t: number; d: string; y: number; w: number; r: numb
 export interface Best1RM extends BestSet { d: string; t: number }
 /** A finished entry's estimate that beat history, with the best before it (0 for none). */
 export interface OneRmRecord extends BestSet { prev: number }
+
+/** A progression rule (lib/progression.ts POLICIES). */
+export type ProgPolicy = 'off' | 'linear' | 'greyskull' | 'double' | 'steady' | 'triple' | 'undulating' | 'density' | 'ladder' | 'time'
+
+/**
+ * An exercise's settings as a routine slot, an entry's `target` or a picked config carries them
+ * (`cfg` in lib/progression.ts and lib/history.js). Older plans miss most of them.
+ */
+export interface ExerciseCfg {
+  id?: string
+  sets?: number
+  reps?: number
+  repsMin?: number
+  /** Bodyweight work: the top of the rep range, where a set is added instead (issue #33). */
+  repsMax?: number
+  /** Triple progression's set ceiling. */
+  setsMax?: number
+  sec?: number
+  m?: number
+  weight?: number | null
+  /** The load step (seconds for a hold). */
+  inc?: number
+  prog?: string
+  deloadFactor?: unknown
+  restSec?: number
+  /** Shorter rests' floor. */
+  restMin?: number
+  /** Triple progression's per-set aims a session was built with. */
+  rowReps?: unknown
+  intensifier?: { type?: string; [key: string]: unknown } | null
+  backoffStep?: unknown
+  /** The undulating day a session was (0 medium, 1 heavy, 2 light). */
+  dup?: unknown
+  bodyweight?: unknown
+  side?: unknown
+  [key: string]: unknown
+}
+
+/** What a routine's exercise asked for, as stamped on an entry (`entry.planned`, issue #275). */
+export interface Planned {
+  sets?: number
+  reps?: number
+  repsMin?: number
+  sec?: number
+  m?: number
+  setsMax?: number
+  weight?: unknown
+  [key: string]: unknown
+}
+
+/** One finished entry as a policy judges it (lib/progression.ts readSession). */
+export interface SessionRead {
+  mode: string
+  target: ExerciseCfg
+  goal: number
+  weight: number
+  ok: boolean
+  /** Timed: the seconds each set was held. */
+  held?: number[]
+  best?: number
+  /** Reps: the reps each set counted for. */
+  reps?: number[]
+  count?: number
+  low?: number
+  amrap?: number
+}
+
+/** A past session for an exercise (lib/progression.ts sessionsFor): its read, day and plan. */
+export interface Session extends SessionRead {
+  d?: string
+  /** The routine it was trained in. */
+  rid?: string
+  planned?: Planned
+}
+
+/** A translatable template and its arguments: why a number is what it is. */
+export type Why = [string, ...unknown[]]
+
+/** The next prescription for one exercise (lib/progression.ts nextPrescription). */
+export interface Prescription {
+  policy: string
+  kind: 'first' | 'up' | 'hold' | 'deload' | 'off' | 'ladder'
+  weight?: number
+  reps?: number
+  sets?: number
+  sec?: number
+  rest?: number
+  rowReps?: number[]
+  dup?: number
+  /** The skill ladder's next rung. */
+  next?: unknown
+  target1RM?: number | null
+  deloadFactor?: number
+  why?: Why
+}
+
+/** An Epley deload candidate (lib/progression.ts selectDeloadCandidate). */
+export interface DeloadCandidate {
+  weight: number
+  reps: number
+  epley: number | null
+  error: number
+  repChange: number
+  fallback: boolean
+  target1RM: number
+  factor: number
+  upper: number
+  bottom: number
+}

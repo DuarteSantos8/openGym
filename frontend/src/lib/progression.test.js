@@ -3,7 +3,7 @@ import {
   readSession, sessionsFor, stallCount, nextPrescription, applyPrescription, plannedOf, planChanged,
   policyFor, defaultIncrement, weightIncrement, epley1RM, deloadTarget1RM,
   deloadFactorOf, DELOAD_FACTOR, POLICIES_FOR, DELOAD_AFTER, MAX_BW_SETS
-} from './progression.js'
+} from './progression.ts'
 import { entryExcluded } from './history.js'
 import { EXDB, isAssisted } from './exercises.js'
 

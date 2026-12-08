@@ -5,7 +5,7 @@ import {
   normalizePyramidWeight, pyramidWeightAt, maxRecordAt, maxRepsSeries,
 } from './pyramid.js'
 import { buildSets, setsRepsOf } from './history.js'
-import { policyFor } from './progression.js'
+import { policyFor } from './progression.ts'
 import { buildPlanBundle, parsePlan } from './plan-share.js'
 import { convertWeight } from './units.js'
 

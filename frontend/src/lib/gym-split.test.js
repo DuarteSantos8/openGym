@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest'
 import { isGymSplit, brandAt, withExGym, gymSplitView, matchesContext, splitLabel, placesOf, onlyPlace, cleanBrand, currentGymId } from './gym-split.js'
 import { lastEntryFor } from './history.js'
-import { nextPrescription } from './progression.js'
+import { nextPrescription } from './progression.ts'
 import { buildCompletedWorkout } from './finish-workout.js'
 import { mergeStates, STAMPED_MAPS } from './sync-merge.js'
 import { STAMPED_MAPS as API_STAMPED_MAPS } from '../../../api/sync-stamps.js'

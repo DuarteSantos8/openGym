@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest'
 import { buildSessionEntries, plannedConfigOf, builtOutOfProgression } from './session-start.js'
-import { readSession } from './progression.js'
+import { readSession } from './progression.ts'
 import { isWarmupRow } from './workout-model.ts'
 
 // The session builder used by the live start and by "log a past workout".

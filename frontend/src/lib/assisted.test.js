@@ -4,7 +4,7 @@
 import { describe, it, expect } from 'vitest'
 import { isAssisted, betterWeight, beatsWeight, EXIDX } from './exercises.js'
 import { bestWeightFor, bestWeightForEntry } from './history.js'
-import { readSession, nextPrescription } from './progression.js'
+import { readSession, nextPrescription } from './progression.ts'
 import { bestSetOf, e1rmSeries, is1RMRecord } from './onerm.ts'
 
 const ASSISTED = '0017'          // assisted pull-up, leverage machine

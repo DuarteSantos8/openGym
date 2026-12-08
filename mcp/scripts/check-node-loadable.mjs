@@ -22,7 +22,7 @@ const LIB = new URL('../../frontend/src/lib/', import.meta.url)
 // which one, rather than which import chain.
 const MODULES = [
   'i18n-core.js', 'format.ts', 'exercises.js', 'exercises-data.js',
-  'history.js', 'muscles.js', 'onerm.ts', 'progression.js', 'queue.js',
+  'history.js', 'muscles.js', 'onerm.ts', 'progression.ts', 'queue.js',
   'import-csv.js', 'log-workout.js', 'finish-workout.js', 'dumbbells.js', 'backfill.js', 'workout-date.js', 'sync-merge.js',
   'routine-write.js', 'routines.js'
 ]

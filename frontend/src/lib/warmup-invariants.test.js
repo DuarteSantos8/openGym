@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { workoutVolume, insertWarmupRow, buildSets, applyIntensifierPlan } from './history.js'
-import { applyPrescription } from './progression.js'
+import { applyPrescription } from './progression.ts'
 import { isSideSet, isWarmupRow } from './workout-model.ts'
 
 // The config sheet tells users warm-ups are "left out of volume, records and progression",
