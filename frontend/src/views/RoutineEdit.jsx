@@ -25,7 +25,8 @@ import { workoutControls } from '../lib/workout-controls.js'
 import { copyRoutine, deleteRoutine, replaceSlotExercise } from '../lib/routines.js'
 import { markEntryUndone } from '../lib/sync-merge.ts'
 import { speedUnitOf } from '../lib/speed.js'
-import { POLICIES_FOR, POLICY_NAME, POLICY_DESC, profileRule } from '../lib/progression.ts'
+import { ROUTINE_POLICIES, POLICY_NAME, POLICY_DESC, profileRule } from '../lib/progression.ts'
+import { mergeSlotEdit, EDITOR_KEYS } from '../lib/slot-edit.ts'
 import { ROUTINE_NOTE_MAX, routineNoteOf, setRoutineNote } from '../lib/routine-note.ts'
 import BodyMap from '../components/BodyMap.jsx'
 import { loadOfRoutine, rankOf, MUSCLE_NAME } from '../lib/muscles.js'
@@ -39,6 +40,8 @@ export const ROUTINE_LONG_PRESS_MS = HOLD_MS
 export const ROUTINE_DRAG_SLOP = SLOP
 
 const clamp = (value, low, high) => Math.max(low, Math.min(high, value))
+// A replacement opened from the old slot keeps its superset as the slot is now (keepGroup), not as it was.
+const SLOT_AND_GROUP_KEYS = [...EDITOR_KEYS, 'sg', 'sgName', 'sgRest', 'sgCircuit']
 
 // Slots are defined after removing the source unit, so a grouped run can never be split.
 export function reorderRoutineUnit(exercises, sourceIndex, targetSlot) {
@@ -441,7 +444,7 @@ export default function RoutineEdit() {
       if (quick && ex.id === openedOn) { picker.close(); return }
       if (quick) { commit(ex, current => replaceSlotExercise(current, ex.id, live, id)); return }
       const next = replaceSlotExercise(slot, ex.id, live, id)
-      exConfigSheet(ex, next, cfg => commit(ex, current => ({ id: ex.id, ...keepGroup(current), ...cfg })), null, r, null, null, t('Replace'), { backups: true })
+      exConfigSheet(ex, next, cfg => commit(ex, current => ({ ...mergeSlotEdit(next, cfg, SLOT_AND_GROUP_KEYS), id: ex.id, ...keepGroup(current) })), null, r, null, null, t('Replace'), { backups: true })
     }, { title: t('Replace exercise'), like: openedOn, backups: r.ex[i]?.subs })
   }
   // This routine on paper (#282): the print step (sheets.jsx printPlanSheet, "With pictures"
@@ -545,7 +548,7 @@ export default function RoutineEdit() {
     <div className="sect-b" style={{ marginBottom: 16 }}>
       <SelectRow icon="chartLine" title={t('Progression')} sheetTitle={t('Progression')}
         value={r.prog || profileRule(S)} onChange={v => update(s => { s.routines.find(x => x.id === id).prog = v })}
-        options={POLICIES_FOR.reps.map(p => ({ value: p, label: t(POLICY_NAME[p]), subtitle: t(POLICY_DESC[p]) }))} />
+        options={ROUTINE_POLICIES.map(p => ({ value: p, label: t(POLICY_NAME[p]), subtitle: t(POLICY_DESC[p]) }))} />
       {/* Its folder in Plan (Q11): a block, a goal, or Archive. */}
       <RoutineFolderRow r={r} />
       {/* How the routine runs (lib/circuit.js): set by set, or on the clock as one circuit. */}
@@ -609,7 +612,7 @@ export default function RoutineEdit() {
       // (.tap-main, card dismiss pass), with the rail's buttons above it, so pressing Move up
       // neither opens the sheet nor fills the row. The long press treats it as the row
       // (data-row-open, useRoutineReorder).
-      const openEx = () => exConfigSheet(ex, e, cfg => edit(x => { x[i] = { id: x[i].id, ...keepGroup(x[i]), ...cfg }; cleanupSg(x) }), removeHere, r, null, () => replace(i), undefined, { backups: true })
+      const openEx = () => exConfigSheet(ex, e, cfg => edit(x => { x[i] = { ...mergeSlotEdit(x[i], cfg), id: x[i].id }; cleanupSg(x) }), removeHere, r, null, () => replace(i), undefined, { backups: true })
       const item = <div className={'item tap-host' + (inSS.has(i) ? ' in-ss' : '')}>
           {/* Shown on pointer devices only (index.css .routine-grip); the Move buttons and the
               long press stay the way in for a keyboard and a finger. */}

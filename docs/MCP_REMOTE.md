@@ -140,6 +140,14 @@ An exercise the library lacks becomes one of your own through `create_exercise`,
 `create_custom` on a routine's exercise: no session is logged to make it. Both are part of the
 plan, so they need Plans at Change directly (`log_workout`'s own `create_custom` stays with Workouts).
 
+`create_routine` and `update_routine` also take the training-max rules per exercise (`policy`
+`wendler` for 5/3/1 or `accumulation`, with `training_max` and its numbers), a top set with % back-off
+(`back_off_percent`, `back_off_reps`), `sets_to_failure` and a `note` for the whole routine;
+`get_routine` reads them back under the same names. A cleared setting is saved as its empty value
+(`note: ""`, `failureSets: null`), because the server puts back a key a writer without stamps leaves
+out. `estimate_1rm` follows the formula picked in Settings and returns `low` and `high` with every
+estimate.
+
 A field a write tool does not know is not applied, and the answer names it in `ignored_fields`
 (a typo, or a setting the tools do not take yet), so nothing is reported as saved that was not.
 

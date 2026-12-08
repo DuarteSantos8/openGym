@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { estimate1RM, bestSetOf, e1rmSeries, best1RM, is1RMRecord, REP_CAP, WEIGHTED_REP_CAP, FORMULAS, calculate1RMAccuracy, formulaOf } from './onerm.ts'
+import { estimate1RM, bestSetOf, e1rmSeries, best1RM, is1RMRecord, REP_CAP, WEIGHTED_REP_CAP, FORMULAS, calculate1RMAccuracy, formulaOf, estimate1RMRange, e1rmSpread } from './onerm.ts'
 
 describe('estimate1RM', () => {
   it('returns the load unchanged for a single rep', () => {
@@ -370,5 +370,87 @@ describe('the formula a profile picked (Settings, Discord request)', () => {
     expect(best1RM(S, 'x').est).toBe(estimate1RM(100, 8, 'epley'))
     expect(best1RM({ ...S, oneRmFormula: 'brzycki' }, 'x').est).toBe(estimate1RM(100, 8, 'brzycki'))
     expect(best1RM({ ...S, oneRmFormula: 'brzycki' }, 'x').est).toBeLessThan(best1RM(S, 'x').est)
+  })
+})
+
+// Ported from giulioleuci's engine v2 (#823-#825): the estimate with the spread of the models.
+describe('estimate1RMRange', () => {
+  it('has the estimate in the middle and the spread of the models around it', () => {
+    const r = estimate1RMRange(100, 8, 'weighted')
+    expect(r.mid).toBe(estimate1RM(100, 8, 'weighted'))
+    expect(r.low).toBeLessThan(r.mid)
+    expect(r.high).toBeGreaterThan(r.mid)
+    const all = Object.keys(FORMULAS).map(f => estimate1RM(100, 8, f))
+    expect(r.low).toBeLessThanOrEqual(Math.min(...all))
+    expect(r.high).toBeGreaterThanOrEqual(Math.max(...all))
+  })
+
+  it('follows the default formula, and a named formula keeps its own mid inside the range', () => {
+    // This app's default stays Epley (the contributor's engine defaults to the blend).
+    expect(estimate1RMRange(100, 5)).toEqual(estimate1RMRange(100, 5, 'epley'))
+    const r = estimate1RMRange(100, 5, 'epley')
+    expect(r.mid).toBe(116.7)
+    expect(r.low).toBeLessThanOrEqual(116.7)
+    expect(r.high).toBeGreaterThanOrEqual(116.7)
+    // A name this build does not know reads as Epley, the way estimate1RM reads it.
+    expect(estimate1RMRange(100, 5, 'nope')).toEqual(r)
+  })
+
+  it('is monotone: more reps at the same weight never lowers any of the three', () => {
+    for (const f of ['epley', 'weighted']) {
+      const cap = f === 'weighted' ? WEIGHTED_REP_CAP : REP_CAP
+      let prev = { low: 0, mid: 0, high: 0 }
+      for (let reps = 1; reps <= cap; reps++) {
+        const r = estimate1RMRange(100, reps, f)
+        expect(r.low).toBeLessThanOrEqual(r.mid)
+        expect(r.mid).toBeLessThanOrEqual(r.high)
+        expect(r.low).toBeGreaterThanOrEqual(prev.low)
+        expect(r.mid).toBeGreaterThanOrEqual(prev.mid)
+        expect(r.high).toBeGreaterThanOrEqual(prev.high)
+        prev = r
+      }
+    }
+  })
+
+  it('reads the RIR into the spread under the blend only', () => {
+    expect(estimate1RMRange(100, 5, 'weighted', 2).mid).toBe(estimate1RM(100, 5, 'weighted', 2))
+    expect(estimate1RMRange(100, 5, 'weighted', 2).high).toBeGreaterThan(estimate1RMRange(100, 5, 'weighted').high)
+    expect(estimate1RMRange(100, 5, 'epley', 2)).toEqual(estimate1RMRange(100, 5, 'epley'))
+  })
+
+  it('has no spread for a single to failure: that is a measurement', () => {
+    expect(estimate1RMRange(100, 1)).toEqual({ low: 100, mid: 100, high: 100 })
+    expect(estimate1RMRange(100, 1, 'weighted')).toEqual({ low: 100, mid: 100, high: 100 })
+    expect(estimate1RMRange(100, 1, 'weighted', 0)).toEqual({ low: 100, mid: 100, high: 100 })
+    // A single with reps left in it is an estimate again, with its spread.
+    const left = estimate1RMRange(100, 1, 'weighted', 2)
+    expect(left.mid).toBeGreaterThan(100)
+    expect(left.high).toBeGreaterThan(left.low)
+  })
+
+  it('has no answer past the rep cap or without a load', () => {
+    expect(estimate1RMRange(0, 5)).toBeNull()
+    expect(estimate1RMRange(100, 0)).toBeNull()
+    expect(estimate1RMRange('x', 5)).toBeNull()
+    expect(estimate1RMRange(100, REP_CAP)).not.toBeNull()
+    expect(estimate1RMRange(100, REP_CAP + 1, 'epley')).toBeNull()
+    expect(estimate1RMRange(100, WEIGHTED_REP_CAP, 'weighted')).not.toBeNull()
+    expect(estimate1RMRange(100, WEIGHTED_REP_CAP + 1, 'weighted')).toBeNull()
+    expect(estimate1RMRange(100, 14, 'weighted', 2)).toBeNull()
+  })
+})
+
+describe('e1rmSpread', () => {
+  it('is the range around the best estimate, scaled to it', () => {
+    const r = estimate1RMRange(100, 5)
+    expect(e1rmSpread({ est: r.mid, w: 100, r: 5 })).toEqual({ low: r.low, high: r.high })
+    // A best whose estimate is its own (a bodyweight lift's effective load) keeps the same shares.
+    const s = e1rmSpread({ est: r.mid * 2, w: 100, r: 5 })
+    expect(s.low).toBeCloseTo(r.low * 2, 0)
+    expect(s.high).toBeCloseTo(r.high * 2, 0)
+  })
+  it('is null for a single rep, which is a measurement, and for no best', () => {
+    expect(e1rmSpread({ est: 100, w: 100, r: 1 })).toBeNull()
+    expect(e1rmSpread(null)).toBeNull()
   })
 })

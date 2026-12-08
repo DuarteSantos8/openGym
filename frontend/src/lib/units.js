@@ -72,10 +72,22 @@ export const mapSetWeights = (set, c, prev) => {
   if (Array.isArray(out.drops)) out.drops = out.drops.map((d, i) => ({ ...d, w: c(d.w, p?.drops?.[i]?.w) }))
   return out
 }
-export const mapTargetWeights = (cfg, c, prev, cInc = c) => {
+// `units` ({ from, to }), when the caller knows them, also carries a training max's unit (`tmU`,
+// lib/training-max.ts) along, and first puts right a TM an older app left in the old unit: it
+// converted every weight it knew and not the TM, whose `tmU` still names the unit it was in.
+export const mapTargetWeights = (cfg, c, prev, cInc = c, units = null) => {
   if (!cfg || typeof cfg !== 'object') return cfg
   const p = prev && typeof prev === 'object' ? prev : {}
   const out = { ...cfg }
+  if (Number(out.tm) > 0) {
+    const stale = !!units && (out.tmU === 'kg' || out.tmU === 'lb') && out.tmU !== units.from
+    const tmInc = stale && out.tmInc > 0 ? convertStep(out.tmInc, out.tmU, units.from) : out.tmInc
+    out.tm = c(stale ? convertWeight(out.tm, out.tmU, units.from) : out.tm, stale ? undefined : p.tm)
+    if (tmInc > 0) out.tmInc = cInc(tmInc, stale ? undefined : p.tmInc)
+    if (units && (out.tmU === 'kg' || out.tmU === 'lb')) out.tmU = units.to
+  } else if (out.tmInc > 0) out.tmInc = cInc(out.tmInc, p.tmInc)
+  // The weight each row of a training-max or % back-off session was planned at.
+  if (Array.isArray(out.rowWeights)) out.rowWeights = out.rowWeights.map((w, i) => (w > 0 ? c(w, p.rowWeights?.[i]) : w))
   if (out.weight != null) out.weight = c(out.weight, p.weight)
   // A per-exercise increment is a load too — 2.5 kg is 5 lb, not 2.5 lb.
   if (out.inc > 0 && (out.mode == null || out.mode === 'reps')) out.inc = cInc(out.inc, p.inc)
@@ -86,15 +98,15 @@ export const mapTargetWeights = (cfg, c, prev, cInc = c) => {
   if (Array.isArray(out.pyramidWeight)) out.pyramidWeight = out.pyramidWeight.map((w, i) => (w > 0 ? c(w, p.pyramidWeight?.[i]) : w))
   return out
 }
-export const mapEntryWeights = (e, c, prev, cInc = c) => {
+export const mapEntryWeights = (e, c, prev, cInc = c, units = null) => {
   if (!e || typeof e !== 'object') return e
   const p = prev && typeof prev === 'object' ? prev : {}
   return {
     ...e,
     ...(e.topW != null ? { topW: c(e.topW, p.topW) } : {}),
-    ...(e.target ? { target: mapTargetWeights(e.target, c, p.target, cInc) } : {}),
+    ...(e.target ? { target: mapTargetWeights(e.target, c, p.target, cInc, units) } : {}),
     // The plan the entry was built from (lib/session-start.js) carries the routine's weight too.
-    ...(e.planned ? { planned: mapTargetWeights(e.planned, c, p.planned, cInc) } : {}),
+    ...(e.planned ? { planned: mapTargetWeights(e.planned, c, p.planned, cInc, units) } : {}),
     ...(Array.isArray(e.sets) ? { sets: e.sets.map((s, i) => mapSetWeights(s, c, p.sets?.[i])) } : {}),
   }
 }
@@ -134,8 +146,9 @@ export function convertStateUnit(S, to) {
   // A step is not a load on the bar: its usual counterpart, else exact to the hundredth. The plate
   // grid made a 0.1 kg step 0 lb (and so the default again) and a 2.5 kg one 5.5 lb.
   const incOf = id => (exUnitPin(S, id) ? v => convertStep(v, from, to) : v => convertStep(v, from, to, 2))
-  const convEntry = e => mapEntryWeights(e, convOf(e?.id), null, incOf(e?.id))
-  const convTarget = cfg => mapTargetWeights(cfg, convOf(cfg?.id), null, incOf(cfg?.id))
+  const units = { from, to }
+  const convEntry = e => mapEntryWeights(e, convOf(e?.id), null, incOf(e?.id), units)
+  const convTarget = cfg => mapTargetWeights(cfg, convOf(cfg?.id), null, incOf(cfg?.id), units)
   const bw = v => convertBodyWeight(v, from, to)
   // A session carries its body weight of the day and a cached total volume; History rows, the
   // detail header, the month calendar and the heatmap tooltips read those rather than summing

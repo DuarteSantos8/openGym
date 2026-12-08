@@ -137,6 +137,37 @@ export function estimate1RM(w: unknown, r: unknown, formula: string = DEFAULT_FO
   return Math.round(est * 10) / 10
 }
 
+// The same estimate with the spread of the eight readings behind it (seven formulas and the RIR
+// map) at the same effective reps: `mid` is what estimate1RM() says, `low`/`high` are how far the
+// models disagree. A single rep to failure is a measurement, so it has no spread. The RIR only
+// widens the blend's reps, the way estimate1RM() reads it; a named formula ignores it there too.
+// Ported from giulioleuci's engine v2 (#823-#825).
+export function estimate1RMRange(w: unknown, r: unknown, formula: string = DEFAULT_FORMULA, rir: unknown = null): { low: number; mid: number; high: number } | null {
+  const mid = estimate1RM(w, r, formula, rir)
+  if (mid == null) return null
+  const reps = formula === 'weighted'
+    ? Number(r) + (rir != null && Number(rir) > 0 ? Number(rir) : 0)
+    : Math.round(Number(r))
+  if (reps <= 1) return { low: mid, mid, high: mid }
+  const weight = Number(w)
+  const readings = [...Object.values(FORMULAS).map(f => f(weight, reps)), rirEstimate(weight, reps)]
+  const round = (x: number) => Math.round(x * 10) / 10
+  return { low: Math.min(round(Math.min(...readings)), mid), mid, high: Math.max(round(Math.max(...readings)), mid) }
+}
+
+/**
+ * How far the models spread around a best estimate (estimate1RMRange), scaled to that estimate so a
+ * bodyweight lift's or a dumbbell's own reading keeps its meaning. Null when they agree (one rep).
+ */
+export function e1rmSpread(best: BestSet | null | undefined, formula: string = DEFAULT_FORMULA): { low: number; high: number } | null {
+  if (!best || !(best.est > 0)) return null
+  const range = estimate1RMRange(best.w, best.r, formula)
+  if (!range || !(range.mid > 0) || range.high - range.low < 0.1) return null
+  const k = best.est / range.mid
+  const round = (x: number) => Math.round(x * 10) / 10
+  return { low: round(range.low * k), high: round(range.high * k) }
+}
+
 // Best estimate out of one workout entry's completed sets.
 // `topW` is ignored on purpose: it records the working weight a user confirmed after the
 // exercise, with no rep count attached, so it cannot produce an estimate.
