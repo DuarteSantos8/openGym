@@ -118,7 +118,11 @@ export function finishCompare(st, w) {
               : nw != null && nw > top(today) + 1e-9 ? 'up'
                 : nw != null && nw < top(today) - 1e-9 ? 'down'
                   : nw == null && nr != null && nr > topR ? 'up'
-                    : nw == null && nr != null && nr < topR ? 'down' : 'hold'
+                    : nw == null && nr != null && nr < topR ? 'down'
+                      // The same weight for more reps, where the rule itself moved up (accumulation
+                      // climbing its rep range, double progression a rep at a time): that is the
+                      // step up, not "same again" (QA 1.4.7).
+                      : built.plan?.kind === 'up' && nr != null && nr > topR ? 'up' : 'hold'
           next = { w: nw ?? null, r: nr ?? null, sets: built.target?.sets ?? null, kind, ...(nb.length ? { bands: nb } : {}) }
         }
       } catch { /* a routine the builder cannot read keeps its row without a "next" */ }
