@@ -102,7 +102,7 @@ export function workoutRows(S, { from = null, to = null } = {}) {
       if (e.sg && !groups.has(e.sg)) groups.set(e.sg, groups.size + 1)
       const exCells = [name, e.id, ex?.bp || '', e.sg ? groups.get(e.sg) : '']
       let no = 0, noteLeft = e.note || ''
-      // The entry's note rides on its first row only: the importer keeps one note per exercise.
+      // The entry's note rides on its first row only: the importer keeps one note per entry.
       // A set's own note (lib/set-notes.js) on that set's row, its first one for a per-side set.
       // The tempo the set was done at (#572): its own, else the exercise's; blank without one.
       // The bands a set was done with (lib/bands.js), by name: "Red + Yellow"; blank without any.
