@@ -35,6 +35,7 @@ import { loadCoachDevice, saveCoachDevice, coachLimits } from './coach-device.js
 import { planHash } from './coach.js'
 import { todayISO } from './format.ts'
 import { t, getLang } from './i18n.js'
+import { routineVoiceHash } from '../../../api/coach/core/voice-hash.js'
 
 export const ADAPTERS = { anthropic, openai, gemini, minimax, openrouter, compatible }
 // Ten minutes for a cloud API: a thinking model can take several before its last word, and the
@@ -287,6 +288,8 @@ async function run(S, kind, opts, d, adapter, myJob, seq, signal) {
     await saveCoachDevice({ voice: { id: myJob.id, outcome: 'failed', errorClass: 'unusable', at: Date.now() } })
     return
   }
+  const startVoiceRoutine = kind === 'voice' ? ((S.routines || []).find(r => r && r.id === payload.routine?.id) || null) : null
+  const startVoiceHash = startVoiceRoutine ? routineVoiceHash(startVoiceRoutine, payload.voiceStyle, payload.lang) : null
   const model = d.model || HTTP_PROVIDERS[d.provider].defaultModel
   // What this endpoint and model needed last time (#804), so a gateway that only takes a
   // simpler request is asked that way first instead of paying for the same 400s every launch.
@@ -361,7 +364,7 @@ async function run(S, kind, opts, d, adapter, myJob, seq, signal) {
     return
   }
   if (kind === 'voice') {
-    await saveCoachDevice({ voice: { id: myJob.id, outcome: 'ready', createdAt: Date.now(), ...attempt.result } })
+    await saveCoachDevice({ voice: { id: myJob.id, outcome: 'ready', createdAt: Date.now(), ...(startVoiceHash ? { routineHash: startVoiceHash } : {}), ...attempt.result } })
     return
   }
   // A question whose answer is a plan or a change-set (core/ask-actions.js) waits as that kind.

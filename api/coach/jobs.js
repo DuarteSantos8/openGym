@@ -26,6 +26,7 @@ import { hashPlan } from './core/plan-hash.js';
 import { buildPrompt } from './core/prompt.js';
 import { waitingProposal } from './core/pending.js';
 import { handleFor } from './handle.js';
+import { routineVoiceHash } from './core/voice-hash.js';
 import { fetchFor } from './node-fetch.js';
 import { privilegeRefusal, unprivilegedIds } from './adapters/spawn.js';
 import { cohortForPayload, invalidate as invalidateCohort } from './cohort.js';
@@ -437,7 +438,12 @@ async function execute(job) {
       return finish(job, { outcome: 'nochange', pending: null, detail: null, reading: attempt.reading });
     }
     if (job.kind === 'voice') {
-      return finish(job, { outcome: 'ready', voice: { id: job.id, outcome: 'ready', createdAt: Date.now(), ...attempt.result } });
+      const routine = (S.routines || []).find(r => r && r.id === payload.routine?.id) || null;
+      const routineHash = routine ? routineVoiceHash(routine, payload.voiceStyle, payload.lang) : null;
+      return finish(job, {
+        outcome: 'ready',
+        voice: { id: job.id, outcome: 'ready', createdAt: Date.now(), ...(routineHash ? { routineHash } : {}), ...attempt.result }
+      });
     }
     // A question whose answer is a plan or a change-set (core/ask-actions.js) waits as that kind.
     const kind = attempt.kind || job.kind;

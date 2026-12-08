@@ -19,7 +19,7 @@ import { t, tn, tnf, getLang } from '../lib/i18n.js'
 import { DEMO } from '../lib/demo.js'
 import { jobErrorText } from '../lib/coach-api.js'
 import { useOfflineBuild } from '../lib/use-offline-build.js'
-import { coachVoiceOn, getCachedVoiceScript, refreshVoiceScripts } from '../lib/voice-coach-script.js'
+import { coachVoiceOn, getCachedVoiceScript, refreshVoiceScripts, VOICE_SCRIPT_CACHE_MAX } from '../lib/voice-coach-script.js'
 import { speak, hush, voiceState, onVoices, refreshVoices, langName, speechLang, voiceLabel, voiceOpts, pickedVoice, setPickedVoice, speechRateNum, speechPitchNum, setSpeechRate, setSpeechPitch, speechSupported, SPEECH_MIN, SPEECH_MAX } from '../lib/speech.js'
 import { isNatural, autoNatural, NATURAL_VOICES, NATURAL_MB, naturalState, onNatural, refreshNatural, downloadNatural, cancelNatural, removeNatural, readPrefs, writePrefs } from '../lib/natural-voice.js'
 import { sampleCue, cues } from '../lib/spoken-cues.js'
@@ -331,12 +331,17 @@ function useEditLines(onStart) {
   const S = useStore(s => s.S)
   const update = useStore(s => s.update)
   const style = cueStyleOf(S)
-  const [replace, setReplace] = useState(false)
+  const sig = JSON.stringify([style, S?.cueLines || null])
+  const [replaceFor, setReplaceFor] = useState(null)
+  const replace = replaceFor === sig
+  useEffect(() => {
+    if (replaceFor && replaceFor !== sig) setReplaceFor(null)
+  }, [replaceFor, sig])
   const go = () => {
-    if (hasOwnLines(S) && !replace) { setReplace(true); return }
+    if (hasOwnLines(S) && !replace) { setReplaceFor(sig); return }
     update(s => { startOwnFrom(s, style) })
     onStart?.(style)
-    setReplace(false)
+    setReplaceFor(null)
   }
   return [replace, go]
 }
@@ -562,15 +567,18 @@ function prioritizeRoutines(list, S) {
   const first = new Set()
   if (S?.active?.routineIds?.length) S.active.routineIds.forEach(id => first.add(id))
   if (S?.active?.routineId) first.add(S.active.routineId)
-  const todayId = S?.week?.[new Date().getDay()]
+  const todayRaw = S?.week?.[new Date().getDay()]
+  const todayIds = Array.isArray(todayRaw) ? todayRaw : todayRaw ? [todayRaw] : []
   const head = []
   const tail = []
   for (const r of list) {
     if (first.has(r.id)) head.push(r)
     else tail.push(r)
   }
-  if (todayId && !first.has(todayId)) {
-    const idx = tail.findIndex(r => r.id === todayId)
+  for (const id of todayIds) {
+    if (!id || first.has(id)) continue
+    first.add(id)
+    const idx = tail.findIndex(r => r.id === id)
     if (idx >= 0) head.push(...tail.splice(idx, 1))
   }
   return [...head, ...tail]
@@ -590,6 +598,14 @@ export default function VoiceSettings({ openList }) {
   const [elapsed, setElapsed] = useState(0)
   const [coachRev, setCoachRev] = useState(0)
   const abortRef = useRef(null)
+  const mountedRef = useRef(true)
+  useEffect(() => {
+    mountedRef.current = true
+    return () => {
+      mountedRef.current = false
+      abortRef.current?.abort()
+    }
+  }, [])
   const coachAvail = Boolean(DEMO || coachLocal?.mode === 'byok' || (config?.coach?.enabled && S?.coach?.consent?.agreedAt) || S?.coach?.consent?.agreedAt)
   const canSetupCoach = !DEMO && !coachAvail && ((MOBILE && !offline) || Boolean(config?.coach?.enabled))
   const style = cueStyleOf(S)
@@ -618,13 +634,14 @@ export default function VoiceSettings({ openList }) {
           ? tnf('Ready for {0} of {1} routine', 'Ready for {0} of {1} routines', routinesWithEx.length, readyCount, routinesWithEx.length)
           : t('Custom cues and reactions written for your routines.')
   const runCoachRefresh = async () => {
-    if (coachBusy || !routinesWithEx.length) return
+    const targetStyle = style
+    if (coachBusy || !routinesWithEx.length || targetStyle === 'own') return
     const ordered = prioritizeRoutines(routinesWithEx, S)
     const pending = ordered.filter(r => {
-      const c = getCachedVoiceScript(r, style, lang)
+      const c = getCachedVoiceScript(r, targetStyle, lang)
       return !c || c.stale
     })
-    const list = pending.length ? pending : ordered
+    const list = (pending.length ? pending : ordered).slice(0, VOICE_SCRIPT_CACHE_MAX)
     const ctl = new AbortController()
     abortRef.current = ctl
     const startedAt = Date.now()
@@ -635,14 +652,14 @@ export default function VoiceSettings({ openList }) {
       for (let i = 0; i < list.length; i++) {
         if (ctl.signal.aborted) { stopErr = 'aborted'; break }
         const r = list[i]
-        setCoachProg({ i: i + 1, total: list.length, name: r.name || r.id || '', startedAt })
+        if (mountedRef.current) setCoachProg({ i: i + 1, total: list.length, name: r.name || r.id || '', startedAt })
         const res = await refreshVoiceScripts(useStore.getState().S || S, {
-          routineId: r.id, silent: false, pollMs: 750, getState: () => useStore.getState().S, signal: ctl.signal
+          routineId: r.id, voiceStyle: targetStyle, silent: false, pollMs: 750, getState: () => useStore.getState().S, signal: ctl.signal
         })
         if (res?.ok) {
           ok += 1
           skipped = false
-          setCoachRev(n => n + 1)
+          if (mountedRef.current) setCoachRev(n => n + 1)
           continue
         }
         if (res?.aborted || ctl.signal.aborted) {
@@ -651,9 +668,11 @@ export default function VoiceSettings({ openList }) {
           break
         }
         if (!res?.skipped) skipped = false
-        if (res?.error && !stopErr) { stopErr = res.error; stopDetail = res.detail || null }
-        if (STOP_ERRORS.has(res?.error)) break
+        const stops = STOP_ERRORS.has(res?.error)
+        if (res?.error && (stops || !stopErr)) { stopErr = res.error; stopDetail = res.detail || null }
+        if (stops) break
       }
+      if (!mountedRef.current) return
       setCoachRev(n => n + 1)
       if (stopErr === 'declined') return
       if (stopErr === 'aborted') {
@@ -670,8 +689,10 @@ export default function VoiceSettings({ openList }) {
       else if (!skipped) toast(reason)
     } finally {
       if (abortRef.current === ctl) abortRef.current = null
-      setCoachBusy(false)
-      setCoachProg(null)
+      if (mountedRef.current) {
+        setCoachBusy(false)
+        setCoachProg(null)
+      }
     }
   }
   const pickStyle = id => {

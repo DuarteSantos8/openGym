@@ -1,9 +1,12 @@
 // Cached, slot-filled AI Coach spoken scripts per routine/style/language (#1393, T9).
 import { getLang } from './i18n-core.js'
 import { cueStyleOf } from './voice-styles.js'
+import { routineVoiceHash } from '../../../api/coach/core/voice-hash.js'
+
+export { routineVoiceHash }
 
 const SCRIPT_KEY = 'og_voice_scripts'
-const MAX_ENTRIES = 12
+export const VOICE_SCRIPT_CACHE_MAX = 12
 export const STALE_MS = 7 * 86400000
 export const RETRY_MS = 15 * 60000
 
@@ -26,23 +29,6 @@ export function _setScriptStore(
 /** Whether AI Coach spoken script lines are enabled in Trainer Mode (on until switched off). */
 export const coachVoiceOn = S => S?.cueCoach !== false
 
-/** Deterministic hash of the routine exercises, voice style and UI language. */
-export function routineVoiceHash(routine, voiceStyle = 'plain', lang = 'en') {
-  const sig = JSON.stringify({
-    id: routine?.id || '',
-    name: routine?.name || '',
-    style: voiceStyle || 'plain',
-    lang: lang || 'en',
-    ex: (routine?.ex || []).map(e => [e?.id, e?.sets, e?.reps, e?.repsMin, e?.repsMax, e?.sec, e?.prog])
-  })
-  let h = 2166136261
-  for (let i = 0; i < sig.length; i++) {
-    h ^= sig.charCodeAt(i)
-    h = Math.imul(h, 16777619)
-  }
-  return (h >>> 0).toString(16)
-}
-
 function readAll() {
   try {
     const arr = JSON.parse(storeGet())
@@ -53,7 +39,7 @@ function readAll() {
 }
 
 function writeAll(list) {
-  try { storeSet(JSON.stringify(list.slice(0, MAX_ENTRIES))) } catch { /* ignore */ }
+  try { storeSet(JSON.stringify(list.slice(0, VOICE_SCRIPT_CACHE_MAX))) } catch { /* ignore */ }
 }
 
 const keyOf = (routineId, voiceStyle, lang) => `${routineId}:${voiceStyle}:${lang}`
@@ -67,12 +53,12 @@ export function getCachedVoiceScript(routine, voiceStyle = 'plain', lang = 'en',
   return { script: hit.script, updatedAt: hit.updatedAt || 0, stale: now - (hit.updatedAt || 0) > STALE_MS }
 }
 
-/** Persist a validated AI Coach script for one routine/style/language, pruning oldest past MAX_ENTRIES. */
+/** Persist a validated AI Coach script for one routine/style/language, pruning oldest past VOICE_SCRIPT_CACHE_MAX. */
 export function putCachedVoiceScript({ routine, voiceStyle = 'plain', lang = 'en', script, now = Date.now() }) {
   if (!routine?.id || !script || typeof script !== 'object') return null
   const entry = { routineId: routine.id, voiceStyle, lang, hash: routineVoiceHash(routine, voiceStyle, lang), updatedAt: now, script }
   const k = keyOf(routine.id, voiceStyle, lang)
-  const next = [entry, ...readAll().filter(x => keyOf(x.routineId, x.voiceStyle, x.lang) !== k)].slice(0, MAX_ENTRIES)
+  const next = [entry, ...readAll().filter(x => keyOf(x.routineId, x.voiceStyle, x.lang) !== k)].slice(0, VOICE_SCRIPT_CACHE_MAX)
   writeAll(next)
   return entry
 }
@@ -106,13 +92,31 @@ export function pickCoachLine(bucket, slots = {}, usedSet = null) {
   return ''
 }
 
-const wait = ms => new Promise(r => setTimeout(r, ms))
+const wait = (ms, signal) => new Promise(r => {
+  if (signal?.aborted) { r(); return }
+  const done = () => { clearTimeout(t); signal?.removeEventListener('abort', done); r() }
+  const t = setTimeout(done, ms)
+  signal?.addEventListener('abort', done, { once: true })
+})
+
+function awaitWithSignal(promise, signal) {
+  if (!signal) return promise
+  if (signal.aborted) return Promise.resolve({ ok: false, aborted: true, error: 'aborted' })
+  return new Promise((resolve, reject) => {
+    const onAbort = () => resolve({ ok: false, aborted: true, error: 'aborted' })
+    signal.addEventListener('abort', onAbort, { once: true })
+    promise.then(
+      val => { signal.removeEventListener('abort', onAbort); resolve(val) },
+      err => { signal.removeEventListener('abort', onAbort); reject(err) }
+    )
+  })
+}
 
 /**
  * Request, poll, cache and settle one personalized routine script through the Coach pipeline.
  * Safe in the background (`silent: true`): skips without prompting if unconsented or another job/proposal is active.
  */
-export async function refreshVoiceScripts(S, { routineId = null, silent = false, pollMs = 1500, maxPolls = 120, getState = null, signal = null } = {}) {
+export async function refreshVoiceScripts(S, { routineId = null, voiceStyle = null, silent = false, pollMs = 1500, maxPolls = 120, getState = null, signal = null } = {}) {
   if (signal?.aborted) return { ok: false, aborted: true, error: 'aborted' }
   const routines = S?.routines || []
   const activeRids = S?.active?.routineIds?.length ? S.active.routineIds : S?.active?.routineId ? [S.active.routineId] : []
@@ -120,17 +124,22 @@ export async function refreshVoiceScripts(S, { routineId = null, silent = false,
     ? (routines.find(r => r?.id === routineId) || null)
     : ((activeRids.length === 1 ? routines.find(r => r?.id === activeRids[0]) : null) || routines[0] || null)
   if (!routine?.id || !(routine.ex || []).length) return { ok: false, error: 'noroutine' }
-  const style = cueStyleOf(S)
+  const style = voiceStyle || cueStyleOf(S)
   if (style === 'own') return { ok: false, skipped: true }
   const lang = getLang()
   const key = keyOf(routine.id, style, lang)
   if (silent && failAt.has(key) && Date.now() - failAt.get(key) < RETRY_MS) return { ok: false, skipped: true }
-  if (inFlight.has(key)) return inFlight.get(key)
+  if (inFlight.has(key)) return awaitWithSignal(inFlight.get(key), signal)
 
-  const matchesTarget = v => Boolean(v && v.outcome === 'ready' && v.script && v.routineId === routine.id && v.voiceStyle === style && v.lang === lang)
+  const startRoutine = routine
+  const startHash = routineVoiceHash(startRoutine, style, lang)
+  const matchesTarget = (v, requireHash = false) => Boolean(
+    v && v.outcome === 'ready' && v.script && v.routineId === startRoutine.id && v.voiceStyle === style && v.lang === lang
+    && (v.routineHash ? v.routineHash === startHash : !requireHash)
+  )
   const latestRoutine = () => {
     const liveList = getState?.()?.routines
-    return (Array.isArray(liveList) ? liveList.find(r => r?.id === routine.id) : null) || routine
+    return (Array.isArray(liveList) ? liveList.find(r => r?.id === startRoutine.id) : null) || startRoutine
   }
 
   const run = (async () => {
@@ -140,16 +149,16 @@ export async function refreshVoiceScripts(S, { routineId = null, silent = false,
       if (!cur0 || cur0.job) return { ok: false, skipped: true }
       const reserve = cur0.cap?.limit > 1 ? 1 : 0
       if (silent && cur0.cap?.limit > 0 && cur0.cap.used >= cur0.cap.limit - reserve) return { ok: false, skipped: true }
-      if (silent && matchesTarget(cur0.voice)) {
-        const target = latestRoutine()
-        const cached = getCachedVoiceScript(target, style, lang)
+      if (routineVoiceHash(latestRoutine(), style, lang) !== startHash) return { ok: false, skipped: true }
+      if (silent && matchesTarget(cur0.voice, true)) {
+        const cached = getCachedVoiceScript(startRoutine, style, lang)
         if (!cached || (cur0.voice.createdAt || 0) > cached.updatedAt) {
-          putCachedVoiceScript({ routine: target, voiceStyle: style, lang, script: cur0.voice.script })
-          return { ok: true, routineId: routine.id, script: cur0.voice.script }
+          putCachedVoiceScript({ routine: startRoutine, voiceStyle: style, lang, script: cur0.voice.script })
+          return { ok: true, routineId: startRoutine.id, script: cur0.voice.script }
         }
       }
       if (signal?.aborted) return { ok: false, aborted: true, error: 'aborted' }
-      const queued = await requestVoiceCoach({ routineId: routine.id, voiceStyle: style, silent })
+      const queued = await requestVoiceCoach({ routineId: startRoutine.id, voiceStyle: style, silent })
       if (!queued?.job?.id) return { ok: false, skipped: true }
       if (signal?.aborted) {
         await cancelCoachJob?.(queued.job.id).catch(() => {})
@@ -163,7 +172,7 @@ export async function refreshVoiceScripts(S, { routineId = null, silent = false,
           return { ok: false, aborted: true, error: 'aborted' }
         }
         if (cur && cur.job?.id !== queued.job.id) break
-        await wait(pollMs)
+        await wait(pollMs, signal)
         if (signal?.aborted) {
           await cancelCoachJob?.(queued.job.id).catch(() => {})
           return { ok: false, aborted: true, error: 'aborted' }
@@ -177,8 +186,9 @@ export async function refreshVoiceScripts(S, { routineId = null, silent = false,
         cur = next
       }
       if (cur?.voice?.id === queued.job.id && matchesTarget(cur.voice)) {
-        putCachedVoiceScript({ routine: latestRoutine(), voiceStyle: style, lang, script: cur.voice.script })
-        return { ok: true, routineId: routine.id, script: cur.voice.script }
+        if (routineVoiceHash(latestRoutine(), style, lang) !== startHash) return { ok: false, skipped: true }
+        putCachedVoiceScript({ routine: startRoutine, voiceStyle: style, lang, script: cur.voice.script })
+        return { ok: true, routineId: startRoutine.id, script: cur.voice.script }
       }
       if (silent) failAt.set(key, Date.now())
       return { ok: false, error: cur?.voice?.errorClass || 'failed', ...(cur?.voice?.detail ? { detail: cur.voice.detail } : {}) }

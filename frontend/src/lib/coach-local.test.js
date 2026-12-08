@@ -467,6 +467,30 @@ describe('Voice script jobs and cancellation on the phone', () => {
     expect(voiceFail.lastError).toEqual(chatFail.lastError)
   })
 
+  it('attaches routineHash on completed localVoice results', async () => {
+    const { routineVoiceHash } = await import('./voice-coach-script.js')
+    const S = state()
+    wire.answer = chat(JSON.stringify({
+      coach_contract: 1,
+      opener: ['{routine}. Steady focus today.'],
+      exercises: [
+        { id: EX, cue: 'Brace and press.', hit: ['{reps}. Steady pace. {left}'] },
+        { id: EX2, cue: 'Pull through the elbows.', hit: ['{reps}. Controlled tempo. {left}'] }
+      ],
+      record: ['New best on {exercise}.'],
+      closer: ['Solid work today.']
+    }))
+    await local.localVoice(S, { routineId: 'r1', voiceStyle: 'calm' })
+    const s = await settle()
+    expect(s.voice).toMatchObject({
+      outcome: 'ready',
+      routineId: 'r1',
+      voiceStyle: 'calm',
+      lang: 'en',
+      routineHash: routineVoiceHash(S.routines[0], 'calm', 'en')
+    })
+  })
+
   it('localCancel clears the active job without recording a chat error', async () => {
     let release
     wire.answer = () => new Promise(resolve => { release = () => resolve(chat(JSON.stringify(review))) })

@@ -273,6 +273,19 @@ describe('Settings → Timer alerts → Voice', () => {
     await act(async () => { rowTitled('Replace my lines').click() })
     expect(mocks.S.cueStyle).toBe('own')
   })
+  it('switching style clears replace-lines confirmation so another pack requires fresh confirmation', async () => {
+    mocks.S = { ...mocks.S, cueStyle: 'calm', cueLines: { restStart: ['mine'] } }
+    await render(<VoiceSettings />)
+    await act(async () => { rowTitled('Edit these lines').click() })
+    expect(rowTitled('Replace my lines')).toBeTruthy()
+    await act(async () => { radio('Drill sergeant').click() })
+    await render(<VoiceSettings />)
+    expect(rowTitled('Replace my lines')).toBeUndefined()
+    await act(async () => { rowTitled('Edit these lines').click() })
+    expect(mocks.S.cueStyle).toBe('drill')
+    expect(mocks.S.cueLines).toEqual({ restStart: ['mine'] })
+    expect(rowTitled('Replace my lines')).toBeTruthy()
+  })
   it('the picker lists this language’s voices; a pick is kept on this device', async () => {
     await render(<VoiceList />)
     expect(titles()).toEqual(['Automatic', 'Anna'])
@@ -1024,6 +1037,69 @@ describe('Settings → Timer alerts → Voice', () => {
       await act(async () => { stopBtn.click() })
       expect(mocks.toasts.at(-1)).toBe('Stopped. Saved lines for 1 routine.')
       releaseSecond?.({ ok: false })
+    })
+
+    it('prioritizes array S.week[day] after active routines, caps batch at 12, locks style, and reports stopping errors', async () => {
+      const { VOICE_SCRIPT_CACHE_MAX } = await import('../lib/voice-coach-script.js')
+      mocks.mobile = true
+      mocks.coachLocal = { mode: 'byok', provider: 'gemini' }
+      const many = Array.from({ length: 14 }, (_, i) => ({ id: `r${i}`, name: `R${i}`, ex: [{ id: '0025' }] }))
+      const day = new Date().getDay()
+      mocks.S = {
+        unit: 'kg', spokenCues: true, cueLevel: 'every', cueStyle: 'calm',
+        active: { routineId: 'r13' },
+        week: { [day]: ['r11', 'r12'] },
+        routines: many
+      }
+      const seen = []
+      mocks.refreshVoice = async (_S, opts) => {
+        seen.push({ id: opts.routineId, style: opts.voiceStyle })
+        if (seen.length === 1) mocks.S = { ...mocks.S, cueStyle: 'drill' }
+        return { ok: true, routineId: opts.routineId }
+      }
+      await render(<VoiceSettings />)
+      const refreshBtn = [...rowTitled('Lines from your Coach').querySelectorAll('.btn')].find(b => b.textContent.trim() === 'Refresh')
+      await act(async () => { refreshBtn.click() })
+      expect(VOICE_SCRIPT_CACHE_MAX).toBe(12)
+      expect(seen).toHaveLength(12)
+      expect(seen.slice(0, 3).map(x => x.id)).toEqual(['r13', 'r11', 'r12'])
+      expect(seen.every(x => x.style === 'calm')).toBe(true)
+
+      // Stopping error overrides an earlier non-stopping error so the toast shows why the batch stopped.
+      mocks.toasts = []
+      mocks.S = { unit: 'kg', spokenCues: true, cueLevel: 'every', cueStyle: 'calm', routines: [rA, rB] }
+      let step = 0
+      mocks.refreshVoice = async () => {
+        step++
+        return step === 1
+          ? { ok: false, error: 'unusable', detail: 'bad json' }
+          : { ok: false, error: 'quota', detail: 'daily cap hit' }
+      }
+      await render(<VoiceSettings />)
+      const retryBtn = [...rowTitled('Lines from your Coach').querySelectorAll('.btn')].find(b => b.textContent.trim() === 'Refresh')
+      await act(async () => { retryBtn.click() })
+      expect(mocks.toasts.at(-1)).toContain('daily cap hit')
+    })
+
+    it('aborts in-flight refresh on unmount without firing completion toasts', async () => {
+      mocks.mobile = true
+      mocks.coachLocal = { mode: 'byok', provider: 'gemini' }
+      mocks.S = { unit: 'kg', spokenCues: true, cueLevel: 'every', cueStyle: 'calm', routines: [rA, rB] }
+      let aborted = false
+      mocks.refreshVoice = (_S, opts) => new Promise(resolve => {
+        opts.signal?.addEventListener('abort', () => {
+          aborted = true
+          resolve({ ok: false, aborted: true, error: 'aborted' })
+        }, { once: true })
+      })
+      await render(<VoiceSettings />)
+      const refreshBtn = [...rowTitled('Lines from your Coach').querySelectorAll('.btn')].find(b => b.textContent.trim() === 'Refresh')
+      await act(async () => { refreshBtn.click(); await Promise.resolve() })
+      await act(async () => { root.unmount() })
+      await act(async () => { await new Promise(r => setTimeout(r, 0)) })
+      expect(aborted).toBe(true)
+      expect(mocks.toasts).toEqual([])
+      root = createRoot(host)
     })
   })
 })

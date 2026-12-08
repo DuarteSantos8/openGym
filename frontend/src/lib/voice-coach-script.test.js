@@ -100,12 +100,44 @@ describe('voice-coach-script', () => {
 
     coachApiMock.coachStatus.mockResolvedValueOnce({
       job: null, pending: null, cap: { used: 0, limit: 10 },
-      voice: { id: 'j0', outcome: 'ready', createdAt: Date.now(), routineId: 'push', voiceStyle: 'calm', lang: 'en', script }
+      voice: { id: 'j0', outcome: 'ready', createdAt: Date.now(), routineId: 'push', voiceStyle: 'calm', lang: 'en', routineHash: routineVoiceHash(routine, 'calm', 'en'), script }
     })
     const res = await refreshVoiceScripts({ cueStyle: 'calm', routines: [routine] }, { silent: true })
     expect(res).toMatchObject({ ok: true, routineId: 'push' })
     expect(coachApiMock.requestVoiceCoach).not.toHaveBeenCalled()
     expect(getCachedVoiceScript(routine, 'calm', 'en')?.script).toEqual(script)
+  })
+
+  it('refuses stale or missing routineHash in cur0.voice on silent refresh', async () => {
+    const edited = { ...routine, ex: [{ id: '0025', sets: 5, reps: 5, prog: 'linear' }] }
+    coachApiMock.coachStatus
+      .mockResolvedValueOnce({
+        job: null, pending: null, cap: { used: 0, limit: 10 },
+        voice: { id: 'j0', outcome: 'ready', createdAt: Date.now(), routineId: 'push', voiceStyle: 'calm', lang: 'en', routineHash: routineVoiceHash(routine, 'calm', 'en'), script }
+      })
+      .mockResolvedValueOnce({
+        job: null,
+        voice: { id: 'j-edited', outcome: 'ready', createdAt: Date.now(), routineId: 'push', voiceStyle: 'calm', lang: 'en', routineHash: routineVoiceHash(edited, 'calm', 'en'), script }
+      })
+    coachApiMock.requestVoiceCoach.mockResolvedValueOnce({ job: { id: 'j-edited', kind: 'voice' } })
+    const resEdited = await refreshVoiceScripts({ cueStyle: 'calm', routines: [edited] }, { routineId: 'push', silent: true, pollMs: 1, maxPolls: 3 })
+    expect(resEdited).toMatchObject({ ok: true, routineId: 'push' })
+    expect(coachApiMock.requestVoiceCoach).toHaveBeenCalledTimes(1)
+  })
+
+  it('never caches an old script under the new hash when routine exercises change mid-generation', async () => {
+    const edited = { ...routine, ex: [{ id: '0025', sets: 5, reps: 5, prog: 'linear' }] }
+    let liveState = { cueStyle: 'calm', routines: [routine] }
+    coachApiMock.coachStatus
+      .mockResolvedValueOnce({ job: null, pending: null, voice: null, cap: { used: 0, limit: 10 } })
+      .mockImplementationOnce(async () => {
+        liveState = { cueStyle: 'calm', routines: [edited] }
+        return { job: null, voice: { id: 'j-mid', outcome: 'ready', createdAt: Date.now(), routineId: 'push', voiceStyle: 'calm', lang: 'en', routineHash: routineVoiceHash(routine, 'calm', 'en'), script } }
+      })
+    coachApiMock.requestVoiceCoach.mockResolvedValueOnce({ job: { id: 'j-mid', kind: 'voice' } })
+    const midRes = await refreshVoiceScripts(liveState, { routineId: 'push', pollMs: 1, maxPolls: 3, getState: () => liveState })
+    expect(midRes).toEqual({ ok: false, skipped: true })
+    expect(getCachedVoiceScript(edited, 'calm', 'en')).toBe(null)
   })
 
   it('aborts in-flight refresh via signal, cancels the job, and returns error details on failure', async () => {
@@ -128,5 +160,31 @@ describe('voice-coach-script', () => {
     coachApiMock.requestVoiceCoach.mockResolvedValueOnce({ job: { id: 'j4', kind: 'voice' } })
     const failed = await refreshVoiceScripts({ cueStyle: 'calm', routines: [routine] }, { routineId: 'push', pollMs: 1, maxPolls: 3 })
     expect(failed).toEqual({ ok: false, error: 'outage', detail: '503 overloaded' })
+  })
+
+  it('aborts a joining caller wait without cancelling a shared background refresh, and honors voiceStyle override', async () => {
+    let releaseJob
+    coachApiMock.coachStatus
+      .mockResolvedValueOnce({ job: null, pending: null, voice: null, cap: { used: 0, limit: 10 } })
+      .mockImplementationOnce(() => new Promise(resolve => {
+        releaseJob = () => resolve({
+          job: null,
+          voice: { id: 'j5', outcome: 'ready', createdAt: Date.now(), routineId: 'push', voiceStyle: 'calm', lang: 'en', routineHash: routineVoiceHash(routine, 'calm', 'en'), script }
+        })
+      }))
+    coachApiMock.requestVoiceCoach.mockResolvedValueOnce({ job: { id: 'j5', kind: 'voice' } })
+
+    const bg = refreshVoiceScripts({ cueStyle: 'drill', routines: [routine] }, { routineId: 'push', voiceStyle: 'calm', silent: true, pollMs: 1, maxPolls: 3 })
+    await new Promise(r => setTimeout(r, 5))
+    const joinCtl = new AbortController()
+    const joiner = refreshVoiceScripts({ cueStyle: 'drill', routines: [routine] }, { routineId: 'push', voiceStyle: 'calm', pollMs: 1, maxPolls: 3, signal: joinCtl.signal })
+    joinCtl.abort()
+
+    expect(await joiner).toEqual({ ok: false, aborted: true, error: 'aborted' })
+    expect(coachApiMock.cancelCoachJob).not.toHaveBeenCalled()
+    releaseJob()
+    expect(await bg).toMatchObject({ ok: true, routineId: 'push' })
+    expect(coachApiMock.requestVoiceCoach).toHaveBeenCalledWith({ routineId: 'push', voiceStyle: 'calm', silent: true })
+    expect(getCachedVoiceScript(routine, 'calm', 'en')?.script).toEqual(script)
   })
 })

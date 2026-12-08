@@ -19,6 +19,7 @@ import { best1RM } from './onerm.ts'
 import { fmtNum } from './format.ts'
 import { planHash } from './coach.js'
 import { waitingProposal } from '../../../api/coach/core/pending.js'
+import { routineVoiceHash } from '../../../api/coach/core/voice-hash.js'
 import { t, getLang } from './i18n.js'
 
 const DELAY = 2200      // long enough to see "the Coach is thinking…", short enough to forgive
@@ -262,13 +263,15 @@ export const demoVoice = (S, { routineId = null, voiceStyle = null, lang = null 
       last: [t('{reps}. Final set coming up.')]
     }
   }
+  const langUsed = lang || getLang()
   return {
     id: 'demo-voice',
     outcome: 'ready',
     createdAt: Date.now(),
     routineId: routine.id,
     voiceStyle: style,
-    lang: lang || getLang(),
+    lang: langUsed,
+    routineHash: routineVoiceHash(routine, style, langUsed),
     script: {
       opener: [t('{routine}. Focus on crisp work sets today.')],
       exercises,
