@@ -33,13 +33,26 @@ const render = () => { act(() => root.render(<ShareWorkout w={w} close={() => {}
 const button = (el, text) => [...el.querySelectorAll('button')].find(b => b.textContent.trim() === text)
 
 describe('ShareWorkout', () => {
-  it('offers the four templates and remembers the one picked', () => {
+  it('offers the five templates and remembers the one picked', () => {
     const el = render()
-    for (const name of ['Classic', 'Photo', 'Lifts', 'Sticker']) expect(button(el, name)).toBeTruthy()
+    for (const name of ['Classic', 'Photo', 'Lifts', 'Sticker', 'All sets']) expect(button(el, name)).toBeTruthy()
     act(() => button(el, 'Sticker').click())
     expect(readSharePref().template).toBe('sticker')
     // A sticker has no size and no page: those controls go.
     expect(button(el, 'Story 9:16')).toBeFalsy()
+  })
+
+  it('offers the long picture with every set, without sizes, and a warm-up switch kept on the device', () => {
+    const el = render()
+    act(() => button(el, 'All sets').click())
+    expect(readSharePref().template).toBe('full')
+    expect(button(el, 'Story 9:16')).toBeFalsy()
+    expect(button(el, 'Muscle map')).toBeFalsy()
+    expect(el.querySelector('.sharew-stage.is-full')).toBeTruthy()
+    expect(readSharePref().warmups).toBe(false)
+    act(() => button(el, 'Warm-ups').click())
+    expect(readSharePref().warmups).toBe(true)
+    expect(useStore.getState().S.shareHide || []).toEqual([])
   })
 
   it('keeps the element switches with the profile', () => {

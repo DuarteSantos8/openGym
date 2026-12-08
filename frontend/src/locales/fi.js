@@ -6055,4 +6055,5 @@ export default {
   "All sets to failure": "Kaikki sarjat uupumukseen",
   "Sets {0} to failure": "Sarjat {0} uupumukseen",
   "The formulas say {0}.": "Kaavat sanovat {0}.",
+  "One long picture with every set. The bigger the workout, the longer it gets.": "Yksi pitkä kuva, jossa on jokainen sarja. Mitä isompi treeni, sitä pidempi kuva.",
 }

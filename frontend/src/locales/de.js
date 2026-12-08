@@ -6168,4 +6168,5 @@ export default {
   "All sets to failure": "Alle Sätze bis zum Versagen",
   "Sets {0} to failure": "Sätze {0} bis zum Versagen",
   "The formulas say {0}.": "Die Formeln sagen {0}.",
+  "One long picture with every set. The bigger the workout, the longer it gets.": "Ein langes Bild mit jedem Satz. Je größer das Training, desto länger wird es.",
 }
