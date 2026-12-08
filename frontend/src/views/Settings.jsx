@@ -50,7 +50,7 @@ import { aboutYouSheet } from '../components/StrengthLevel.jsx'
 import { api, webauthnOK, passkeyRegister, passkeyError, IS_ANDROID } from '../lib/api.js'
 import { pushSupported, enablePush, disablePush, sendTestPush, syncPushSubscription } from '../lib/push.js'
 import { wakeLockSupported } from '../lib/wakelock.js'
-import { t, tn, LANGS, EXERCISE_NAME_LANGS, baseLang, dateLocale } from '../lib/i18n.js'
+import { t, tn, LANGS, EXERCISE_NAME_LANGS, baseLang, dateLocale, onLangChange } from '../lib/i18n.js'
 import { nameIn, said } from '../lib/a11y-name.js'
 import { effectiveLang } from '../lib/default-lang.js'
 import { DEMO, REPO } from '../lib/demo.js'
@@ -197,9 +197,13 @@ export default function Settings({ page = null, find = null, via = null, entryKe
   const credsChanged = () => { passkeys.load(); setCredsV(v => v + 1) }
   const { update, importConflict, importBackup, setUnit, resetEverything: resetAll, setUser, pullState, pushState, resetDemo } = useStore()
   const toast = useUI(s => s.toast)
-  // The Timer alerts row reads the voice list: draw again when a refresh lands (a voice downloaded in iPhone Settings).
+  // The Timer alerts row reads the voice list: draw again when a refresh lands (a voice downloaded in iPhone Settings) or the language changes.
   const [, voicesV] = useState(0)
-  useEffect(() => onVoices(() => voicesV(v => v + 1)), [])
+  useEffect(() => {
+    const offV = onVoices(() => voicesV(v => v + 1))
+    const offL = onLangChange(() => voicesV(v => v + 1))
+    return () => { offV(); offL() }
+  }, [])
   const fileRef = useRef(null)
   const importRef = useRef(null)
   const body = useRef(null)
@@ -869,6 +873,7 @@ export default function Settings({ page = null, find = null, via = null, entryKe
 
     alerts: () => {
       const iPhone = appleTouchDevice()
+      const voice = S.spokenCues === true ? voiceState() : null
       return <>
         <Section title={t('When a rest ends')}>
           <Row icon="speaker" iconTint="var(--pink)" title={t('Play a sound')}>
@@ -936,7 +941,7 @@ export default function Settings({ page = null, find = null, via = null, entryKe
           {/* Settings → Timer alerts → Voice (components/VoiceSettings.jsx, v1.4.5): the voice,
               speed and pitch, a style, and lines and clips of your own per moment. */}
           {S.spokenCues === true && <Row icon="chat" iconTint="var(--teal)" title={t('Voice')} value={t(STYLE_COPY[cueStyleOf(S)][0])}
-            subtitle={voiceState().ios && !voiceState().auto && !pickedVoice() ? t('Better voices need a download. Tap Voice to see how.') : null} accessory="chevron" onClick={() => nav('/settings/voice')} />}
+            subtitle={voice.ios && !voice.auto && !pickedVoice() ? t('Better voices need a download. Tap Voice to see how.') : null} accessory="chevron" onClick={() => nav('/settings/voice')} />}
         </Section>
       </>
     },

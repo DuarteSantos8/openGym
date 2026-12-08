@@ -193,11 +193,27 @@ describe('the automatic voice (#1390)', () => {
     mod = await import('./speech.js')
     await mod.refreshVoices()
     expect(mod.voiceOpts({}).voice).toBe('ava')
+    expect(mod.voiceState().auto.id).toBe('ava')
     loc = 'de-DE'
     list = [{ id: 'anna', name: 'Anna', lang: 'de-DE', online: false, quality: 'premium' }]
     expect(mod.voiceOpts({}).voice).toBe('')
+    expect(mod.voiceState()).toEqual({ voices: null, auto: null, tag: '', ios: false })
     await new Promise(r => setTimeout(r, 0))
     expect(mod.voiceOpts({}).voice).toBe('anna')
+    expect(mod.voiceState()).toMatchObject({ ios: true, auto: { id: 'anna' } })
+  })
+  test('voiceState drops stale automatic voice when switching to a language without enhanced voices', async () => {
+    let loc = 'en-GB'
+    vi.resetModules()
+    vi.doMock('./i18n-core.js', async orig => ({ ...(await orig()), dateLocale: () => loc }))
+    mod = await import('./speech.js')
+    await mod.refreshVoices()
+    expect(mod.voiceState()).toMatchObject({ ios: true, auto: { id: 'ava' } })
+    loc = 'de-DE'
+    list = [{ id: 'de-std', name: 'Helena', lang: 'de-DE', online: false }]
+    expect(mod.voiceState()).toEqual({ voices: null, auto: null, tag: '', ios: false })
+    await new Promise(r => setTimeout(r, 0))
+    expect(mod.voiceState()).toEqual({ voices: [{ id: 'de-std', name: 'Helena', lang: 'de-DE', online: false }], auto: null, tag: 'de-DE', ios: true })
   })
   test('an older listing that finishes last does not overwrite the newer one', async () => {
     const waits = []

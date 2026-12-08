@@ -4,7 +4,7 @@ import { beep, chime, vibrate, alertBuzz } from '../lib/sound.js'
 import { restSoundOf } from '../lib/rest-sounds.js'
 import { toneFor, REST_KINDS } from '../lib/user-sounds.js'
 import { api } from '../lib/api.js'
-import { t } from '../lib/i18n.js'
+import { t, onLangChange } from '../lib/i18n.js'
 import { deviceId } from '../lib/push.js'
 import { MOBILE, onAppActive } from '../lib/mobile.js'
 import { armRestAlert, bindNativeRest, disarmRestAlert, holdRestAlert, toneNative } from '../lib/rest-alert.js'
@@ -921,6 +921,7 @@ bindCueState(() => useStore.getState?.()?.S)
 if (MOBILE) {
   refreshVoices().catch(() => {})
   onAppActive(() => refreshVoices().catch(() => {}))
+  onLangChange(() => refreshVoices().catch(() => {}))
 }
 
 // A workout that begins gets its first set announced (#1210): only a rest announced anything

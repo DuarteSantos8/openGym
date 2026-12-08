@@ -205,26 +205,35 @@ export function langName(tag, ui = speechLang()) {
 
 let voiceCache = null // { lang, tag, voices, auto, ios }
 const voiceSubs = new Set()
-/** The phone's voices for the app's language, the automatic one, the accent tag it looks for, and whether this is an iPhone. voices: null before the first refresh. */
-export const voiceState = () => ({ voices: voiceCache?.voices ?? null, auto: voiceCache?.auto ?? null, tag: voiceCache?.tag || '', ios: !!voiceCache?.ios })
+/** The phone's voices for the app's language, the automatic one, the accent tag it looks for, and whether this is an iPhone. voices: null before the first refresh or when the language changed. */
+export const voiceState = () => {
+  const fresh = voiceCache?.lang === speechLang()
+  if (MOBILE && voiceCache && !fresh) refreshOnce()
+  return fresh
+    ? { voices: voiceCache.voices, auto: voiceCache.auto, tag: voiceCache.tag, ios: !!voiceCache.ios }
+    : { voices: null, auto: null, tag: '', ios: false }
+}
 /** Calls cb after each refresh; returns the way to stop. */
 export function onVoices(cb) { voiceSubs.add(cb); return () => voiceSubs.delete(cb) }
 /** Lists the voices again (app opened, back in front, language changed) and tells the listeners. */
-let seq = 0
+let seq = 0, active = null, activeLang = ''
 export async function refreshVoices() {
   const n = ++seq
   const lang = speechLang()
-  const voices = await listVoices({ lang, offline: offlineBuild() })
-  const ios = (await nativePlatform()) === 'ios'
-  if (n !== seq) return // a newer listing started meanwhile and wins
-  const phone = typeof navigator !== 'undefined' ? navigator.language : ''
-  voiceCache = { lang, tag: accentTag(lang, phone), voices, auto: autoVoice(voices, lang, phone), ios }
-  voiceSubs.forEach(cb => { try { cb() } catch { /* a listener must not stop the others */ } })
+  const run = (async () => {
+    const voices = await listVoices({ lang, offline: offlineBuild() })
+    const ios = (await nativePlatform()) === 'ios'
+    if (n !== seq) return // a newer listing started meanwhile and wins
+    const phone = typeof navigator !== 'undefined' ? navigator.language : ''
+    voiceCache = { lang, tag: accentTag(lang, phone), voices, auto: autoVoice(voices, lang, phone), ios }
+    voiceSubs.forEach(cb => { try { cb() } catch { /* a listener must not stop the others */ } })
+  })().finally(() => { if (active === run) active = null })
+  active = run; activeLang = lang
+  return run
 }
 // Cues ask for options several times while a refresh is pending: they share one listing.
-let pending = null
 function refreshOnce() {
-  pending ??= refreshVoices().catch(() => {}).finally(() => { pending = null })
+  if (!active || activeLang !== speechLang()) refreshVoices().catch(() => {})
 }
 
 /** Stops speaking, and drops what was still waiting to be said. */
