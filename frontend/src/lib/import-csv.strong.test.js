@@ -65,6 +65,23 @@ describe('a Hevy export with a superset', () => {
     expect(w.note).toBe('Felt fresh')
   })
 
+  // GitHub #1689: the same exercise in two supersets of one workout was filed as one entry, so
+  // the two supersets merged into one.
+  it('keeps an exercise that sits in two different supersets as two entries', () => {
+    const row = (ex, ss, n) => `"Push","3 févr. 2026, 18:00","3 févr. 2026, 18:30","","${ex}",${ss},"",${n},"normal",50,10,,,`
+    const csv = [HEVY.split('\n')[0],
+      row('Bench Press (Barbell)', 1, 0), row('Lateral Raise (Dumbbell)', 1, 0),
+      row('Bench Press (Barbell)', 2, 0), row('Triceps Pushdown', 2, 0),
+    ].join('\n')
+    const [w] = parseWorkoutCSV(csv, { unit: 'kg' }).workouts
+    expect(w.entries).toHaveLength(4)
+    expect(w.entries.map(e => e.sets.length)).toEqual([1, 1, 1, 1])
+    expect(w.entries[0].id).toBe(w.entries[2].id)
+    expect(w.entries[0].sg).toBe(w.entries[1].sg)
+    expect(w.entries[2].sg).toBe(w.entries[3].sg)
+    expect(w.entries[0].sg).not.toBe(w.entries[2].sg)
+  })
+
   it('reads a Hevy timed hold as seconds too', () => {
     const csv = [HEVY.split('\n')[0], '"Core","3 févr. 2026, 18:00","3 févr. 2026, 18:30","","Plank",,"",0,"normal",,,,45,'].join('\n')
     const [w] = parseWorkoutCSV(csv, { unit: 'kg' }).workouts
