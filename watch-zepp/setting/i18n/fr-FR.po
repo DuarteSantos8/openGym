@@ -7,6 +7,9 @@ msgstr "Code d’association"
 msgid "how"
 msgstr "Dans openGym, ouvre Réglages, Montre Zepp OS, Associer une montre, et saisis ici l’adresse et le code affichés."
 
+msgid "cf_how"
+msgstr "Uniquement si ton serveur est derrière Cloudflare Access : le jeton de service que ce téléphone envoie avec chaque requête."
+
 msgid "pair"
 msgstr "Associer"
 

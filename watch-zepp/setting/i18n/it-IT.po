@@ -7,6 +7,9 @@ msgstr "Codice di abbinamento"
 msgid "how"
 msgstr "In openGym apri Impostazioni, Orologio Zepp OS, Abbina un orologio, e inserisci qui indirizzo e codice."
 
+msgid "cf_how"
+msgstr "Solo se il tuo server è dietro Cloudflare Access: il token di servizio che questo telefono invia a ogni richiesta."
+
 msgid "pair"
 msgstr "Abbina"
 
