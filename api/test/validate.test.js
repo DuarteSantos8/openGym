@@ -206,6 +206,17 @@ test('values are type-checked per change type', () => {
   assert.equal(review([change({ type: 'inc', after: -5 })]).ok, false);
 });
 
+test('the training-max rules are an exercise\'s own, never a routine\'s (5/3/1, accumulation)', () => {
+  for (const p of ['wendler', 'accumulation']) {
+    assert.equal(review([change({ type: 'exercise-prog', after: p })]).ok, true, p);
+    assert.equal(review([change({ type: 'routine-prog', target: { routineId: 'r1' }, after: p })]).ok, false, p);
+    const ok = validatePlan({ routines: [{ name: 'A', ex: [{ id: '0009', sets: 3, reps: 5, prog: p }] }] });
+    assert.equal(ok.ok, true, p);
+    assert.equal(ok.bundle.routines[0].ex[0].prog, p);
+    assert.equal(validatePlan({ routines: [{ name: 'A', prog: p, ex: [{ id: '0009', sets: 3, reps: 5 }] }] }).ok, false, p);
+  }
+});
+
 test('cardio on a non-cardio exercise keeps its mode, minutes and pace (#640)', () => {
   // 0001 is a reps exercise in the catalogue: without the mode written out, every reader falls
   // back to reps and the 15 minutes at 10 km/h are gone.
