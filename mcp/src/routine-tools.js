@@ -14,7 +14,7 @@ import { getRoutine, withCustomsIndexed } from './tools.js'
 import { localUid, invalidate, withProfile, currentProfile } from './state.js'
 import { apiConfig, apiFetch, profilePaths } from './api-client.js'
 import { savesOf, WRITE_LIMIT } from './write-tools.js'
-import { createRoutine, updateRoutine, removeRoutine, routineWeekdays, ROUTINE_LIMITS, WEEKDAYS, POLICY_INPUTS } from '../../frontend/src/lib/routine-write.js'
+import { createRoutine, updateRoutine, removeRoutine, routineWeekdays, ROUTINE_LIMITS, WEEKDAYS, POLICY_INPUTS } from '../../frontend/src/lib/routine-write.ts'
 import { POLICIES_FOR } from '../../frontend/src/lib/progression.js'
 
 const MAX_ATTEMPTS = 3

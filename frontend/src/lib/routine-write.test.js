@@ -1,5 +1,5 @@
 import { describe, test, expect } from 'vitest'
-import { createRoutine, updateRoutine, removeRoutine, weekdaysOf, routineWeekdays } from './routine-write.js'
+import { createRoutine, updateRoutine, removeRoutine, weekdaysOf, routineWeekdays } from './routine-write.ts'
 
 const base = () => ({
   unit: 'kg',
