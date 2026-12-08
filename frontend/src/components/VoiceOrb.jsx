@@ -154,7 +154,7 @@ function Orb() {
     // Read once per line, not per frame: the motion setting, the theme and the three lines.
     Object.assign(loop.current, { calm: reduced(), light: document.documentElement.dataset.theme === 'light', bars: [...lines.current.children] })
     loop.current.raf = requestAnimationFrame(frame)
-  }, [speaking, loading])
+  }, [speaking, loading, c.beat])
   useEffect(() => { if (settled || silent || loading) endLoop() }, [settled, silent, loading])
   useEffect(() => () => { cancelAnimationFrame(loop.current.raf); fx.current?.querySelectorAll('.vo-rp').forEach(r => r.remove()) }, [])
 

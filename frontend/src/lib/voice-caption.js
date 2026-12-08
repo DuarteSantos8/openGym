@@ -33,17 +33,31 @@ export const speakMs = (text, speed = 1) => Math.round(words(text) * 400 / speed
 let timer = null
 let expired = false // the hold ran out while the pill was open
 const clear = () => { clearTimeout(timer); timer = null }
+const RECENT_TTL = 90000
+const recent = new Map()
+const pruneRecent = now => { for (const [k, v] of recent) if (now - v.at > RECENT_TTL) recent.delete(k) }
+const record = (text, source) => {
+  const now = Date.now()
+  pruneRecent(now)
+  recent.delete(text)
+  recent.set(text, { source: source ?? null, at: now })
+  if (recent.size > 10) recent.delete(recent.keys().next().value)
+}
 
 export const useCaption = create((set, get) => ({
   text: '', kind: null, source: null, silent: false, muted: false,
-  speaking: false, expanded: false, shownAt: 0, last: '', lastAt: 0,
+  speaking: false, expanded: false, shownAt: 0, last: '', lastAt: 0, beat: 0,
 
   show (text, { source = null, silent = false, muted = false, speed = 1 } = {}) {
     clear()
     expired = false
+    if (muted) recent.clear()
+    else if (silent) recent.delete(text)
+    else if (text) record(text, source)
     const kind = captionKind(text)
     const speaking = !silent && !muted
-    set({ text, kind, source, silent, muted, speaking, shownAt: Date.now(), last: text, lastAt: Date.now() })
+    const now = Date.now()
+    set({ text, kind, source, silent, muted, speaking, shownAt: now, last: text, lastAt: now, beat: get().beat + 1 })
     if (speaking) useVoiceLevel.getState().startLine(text, speed)
     if (muted || kind === 'card') {
       if (speaking) timer = setTimeout(() => set({ speaking: false }), speakMs(text, speed))
@@ -55,13 +69,27 @@ export const useCaption = create((set, get) => ({
     } else hold()
   },
 
-  // The phone says how long the line really is: the speaking end moves to that, the hold starts after it.
-  heard (text, ms) {
-    const { text: cur, muted, silent, kind } = get()
-    if (text !== cur || muted || silent) return
+  // The phone says how long the line really is: restores a queued/native workout line too, then starts hold after it.
+  heard (text, ms, { workout = false } = {}) {
+    if (!text || !(ms > 0) || get().muted) return
+    const now = Date.now()
+    pruneRecent(now)
+    const { text: cur, silent, kind, beat } = get()
+    if (text === cur) {
+      if (silent) return
+      clear()
+      set({ speaking: true, beat: beat + 1 })
+      const end = () => { set({ speaking: false }); if (kind === 'pill') timer = setTimeout(get().hide, holdMs(text)) }
+      timer = setTimeout(end, ms)
+      return
+    }
+    if (!recent.has(text) && workout !== true) return
     clear()
-    set({ speaking: true })
-    const end = () => { set({ speaking: false }); if (kind === 'pill') timer = setTimeout(get().hide, holdMs(text)) }
+    expired = false
+    const meta = recent.get(text)
+    const nextKind = captionKind(text)
+    set({ text, kind: nextKind, source: meta?.source ?? null, silent: false, muted: false, speaking: true, shownAt: now, last: text, lastAt: now, beat: beat + 1 })
+    const end = () => { set({ speaking: false }); if (nextKind === 'pill') timer = setTimeout(get().hide, holdMs(text)) }
     timer = setTimeout(end, ms)
   },
 

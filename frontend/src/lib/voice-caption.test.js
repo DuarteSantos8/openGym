@@ -111,6 +111,40 @@ describe('store', () => {
     s().show('Rest is over', { silent: true })
     expect(s().lastAt).toBeGreaterThan(0)
   })
+  it('heard restores queued multi-line cues in speaking order, even after estimate expiry', () => {
+    s().show('Queued line 1')
+    s().show('Queued line 2')
+    s().show('Queued line 3')
+    expect(s().text).toBe('Queued line 3')
+
+    s().heard('Queued line 1', 2000)
+    expect(s().text).toBe('Queued line 1')
+    expect(s().speaking).toBe(true)
+
+    s().heard('Queued line 2', 4000)
+    expect(s().text).toBe('Queued line 2')
+    expect(s().speaking).toBe(true)
+
+    s().hide()
+    expect(s().text).toBe('')
+    s().heard('Queued line 3', 2000)
+    expect(s().text).toBe('Queued line 3')
+    expect(s().speaking).toBe(true)
+  })
+  it('heard shows a native workout timer line even when caption is empty, unless muted', () => {
+    s().heard('10 seconds', 1500, { workout: true })
+    expect(s().text).toBe('10 seconds')
+    expect(s().speaking).toBe(true)
+    vi.advanceTimersByTime(1500)
+    expect(s().speaking).toBe(false)
+    vi.advanceTimersByTime(1200)
+    expect(s().text).toBe('')
+
+    s().show('Muted cue', { muted: true })
+    s().heard('10 seconds', 1500, { workout: true })
+    expect(s().text).toBe('Muted cue')
+    expect(s().speaking).toBe(false)
+  })
 })
 
 describe('agoText', () => {

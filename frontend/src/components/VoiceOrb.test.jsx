@@ -718,6 +718,24 @@ describe('the motion', () => {
     expect(rafs.length).toBe(1)
   })
 
+  it('a queued line arriving via heard restarts the halo loop after the previous line ended', async () => {
+    await mount()
+    await show('First queued line')
+    await show('Second queued line')
+    await act(async () => { useCaption.setState({ speaking: false }) })
+    useVoiceLevel.setState({ now: () => 0, real: false })
+    await frames(80)
+    expect(rafs.length).toBe(0)
+    useVoiceLevel.setState({ now: () => 1 })
+    await act(async () => {
+      useCaption.getState().heard('First queued line', 2000)
+      useVoiceLevel.getState().fromNative({ text: 'First queued line', levels: new Array(40).fill(1) })
+    })
+    expect(rafs.length).toBe(1)
+    await frames(12)
+    expect(Number(q('.vo-halo').style.opacity)).toBeGreaterThan(0.9)
+  })
+
   it('the edge glow is only in bar mode, tinted, hidden from screen readers, and lifts over the rest bar', async () => {
     await mount()
     await show(SHORT)

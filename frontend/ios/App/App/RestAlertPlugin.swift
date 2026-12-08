@@ -93,6 +93,7 @@ public class RestAlertPlugin: CAPPlugin, CAPBridgedPlugin, AVSpeechSynthesizerDe
         var patient = false
         /// The Apple voice is saying it now; the line stays first until that ends.
         var speaking = false
+        var frontAt: Date?
         init(text: String, voice: String, speed: Double, id: Int, apple: (lang: String, rate: Float, pitch: Float, fallback: String, onSilent: Bool)) {
             self.text = text; self.voice = voice; self.speed = speed; self.id = id; self.apple = apple
         }
@@ -380,6 +381,13 @@ public class RestAlertPlugin: CAPPlugin, CAPBridgedPlugin, AVSpeechSynthesizerDe
         let line = NaturalLine(text: text, voice: raw, speed: speed, id: id, apple: apple)
         line.patient = patient
         naturalQueue.append(line)
+        if let cachedURL = NaturalVoiceEngine.cachedFile(text: text, voice: raw, speed: speed) {
+            line.segments.append((url: cachedURL, pauseMs: 0))
+            line.streamDone = true
+            Task { await NaturalVoiceEngine.shared.touchIdle() }
+            self.playNext()
+            return
+        }
         Task {
             do {
                 try await NaturalVoiceEngine.shared.renderStreaming(text: text, voice: raw, speed: speed) { url, pauseMs, isFinal in
@@ -411,13 +419,20 @@ public class RestAlertPlugin: CAPPlugin, CAPBridgedPlugin, AVSpeechSynthesizerDe
                 }
             }
         }
-        checkCover(line, asked: Date(), patient: patient, after: patient ? NaturalVoiceMath.patientFallBackSec : NaturalVoiceMath.fallBackSec)
+        startCoverIfFront(line)
+    }
+
+    private func startCoverIfFront(_ line: NaturalLine) {
+        guard !line.done, !line.fallBack, !line.hasAudio, line.frontAt == nil, naturalQueue.first === line else { return }
+        let now = Date()
+        line.frontAt = now
+        checkCover(line, asked: now, patient: line.patient, after: line.patient ? NaturalVoiceMath.patientFallBackSec : NaturalVoiceMath.fallBackSec)
     }
 
     /// Covers a line with the Apple voice only when no model load is running; a load holds it (up to the cap), then its window starts fresh.
     private func checkCover(_ line: NaturalLine, asked: Date, patient: Bool, after: Double) {
         DispatchQueue.main.asyncAfter(deadline: .now() + after) {
-            guard !line.done, !line.fallBack else { return }
+            guard !line.done, !line.fallBack, self.naturalQueue.first === line else { return }
             let ended = self.loadEndedAt.flatMap { $0 > asked ? Date().timeIntervalSince($0) : nil }
             switch NaturalVoiceMath.coverStep(loading: self.modelLoading, sinceAsked: Date().timeIntervalSince(asked), sinceLoadEnded: ended, hasAudio: line.hasAudio, patient: patient) {
             case .none: break
@@ -448,7 +463,7 @@ public class RestAlertPlugin: CAPPlugin, CAPBridgedPlugin, AVSpeechSynthesizerDe
             return
         }
         guard line.player == nil, line.segIdx < line.segments.count else {
-            if line.streamDone && line.segIdx >= line.segments.count { finish(line) }
+            if line.streamDone && line.segIdx >= line.segments.count { finish(line) } else { startCoverIfFront(line) }
             return
         }
         let seg = line.segments[line.segIdx]

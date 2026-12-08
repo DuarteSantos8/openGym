@@ -18,7 +18,7 @@ actor NaturalVoiceEngine {
     static let shared = NaturalVoiceEngine()
     static let revision = NaturalVoicePaths.revision
     private static let keep = 300
-    private static let idleSeconds: UInt64 = 300
+    private static let idleSeconds: UInt64 = 600
 
     private var model: KokoroTTSModel?
     private var loading: Task<KokoroTTSModel, Error>?
@@ -135,8 +135,20 @@ actor NaturalVoiceEngine {
         }
     }
 
+    func touchIdle() { restartIdleTimer() }
+
     /// Renders in progress for a line to say now: the warm-up's `prepare` waits for them, so a line never queues behind it.
     private var renders = 0
+
+    /// Returns the cached WAV URL immediately when already rendered on disk (no actor hop).
+    static func cachedFile(text: String, voice: String, speed: Double) -> URL? {
+        let british = voice.hasPrefix("bf_") || voice.hasPrefix("bm_")
+        let spoken = NaturalVoiceMath.speakable(text, british: british)
+        guard !spoken.isEmpty else { return nil }
+        let url = cacheDir.appendingPathComponent(
+            NaturalVoiceMath.cacheKey(text: spoken, voice: voice, speed: speed, revision: revision + "-s2") + ".wav")
+        return FileManager.default.fileExists(atPath: url.path) ? url : nil
+    }
 
     func render(text: String, voice: String, speed: Double) async throws -> URL {
         renders += 1
@@ -212,7 +224,7 @@ actor NaturalVoiceEngine {
         restartIdleTimer()
     }
 
-    private func make(text: String, voice: String, speed: Double) async throws -> URL {
+    private func make(text: String, voice: String, speed: Double, yieldForRenders: Bool = false) async throws -> URL {
         let british = voice.hasPrefix("bf_") || voice.hasPrefix("bm_")
         let spoken = NaturalVoiceMath.speakable(text, british: british)  // keyed on what is said, so audio made before a reading fix is never reused
         let url = Self.cacheDir.appendingPathComponent(
@@ -225,8 +237,17 @@ actor NaturalVoiceEngine {
         useDictionary(british: british, for: m)
         // One sentence at a time, so each gets a punctuation-aware pause after it.
         let sentences = KokoroTextChunker.splitUnits(spoken, isEnd: KokoroTextChunker.isSentenceEnd)
-        let samples = NaturalVoiceMath.joinSentences(
-            try sentences.map { try m.synthesize(text: $0, voice: voice, language: "en", speed: Float(speed)) }, sentences: sentences, rate: 24000)
+        var parts: [[Float]] = []
+        parts.reserveCapacity(sentences.count)
+        for sentence in sentences {
+            if yieldForRenders {
+                await Task.yield()
+                while renders > 0 && !Task.isCancelled { try? await Task.sleep(nanoseconds: 50_000_000) }
+                if Task.isCancelled { throw CancellationError() }
+            }
+            parts.append(try m.synthesize(text: sentence, voice: voice, language: "en", speed: Float(speed)))
+        }
+        let samples = NaturalVoiceMath.joinSentences(parts, sentences: sentences, rate: 24000)
         guard !samples.isEmpty else { throw NaturalVoiceError.empty }
 
         try FileManager.default.createDirectory(at: Self.cacheDir, withIntermediateDirectories: true)
@@ -244,7 +265,7 @@ actor NaturalVoiceEngine {
             await Task.yield() // gives the actor back, so a render waiting for it can register in `renders`
             while renders > 0 && !Task.isCancelled { try? await Task.sleep(nanoseconds: 50_000_000) }
             if Task.isCancelled { return }
-            _ = try? await make(text: text, voice: voice, speed: speed)
+            _ = try? await make(text: text, voice: voice, speed: speed, yieldForRenders: true)
         }
     }
 
