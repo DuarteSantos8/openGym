@@ -194,3 +194,14 @@ describe('folders through create_routine and update_routine (#1740)', () => {
     expect(s.doc.routines[0].folder).toBe('')
   })
 })
+
+test('warmups: a list of rows or auto / none in the schema (#1631)', async () => {
+  const { ignoredFields } = await import('../src/ignored-fields.js')
+  const s = z.looseObject(createRoutineTool.schema)
+  const rows = [{ bar: true, reps: 10 }, { percent: 50, reps: 5 }, { weight: 60, reps: 3 }]
+  expect(s.safeParse({ name: 'A', exercises: [{ exercise: 'squat', warmups: rows }] }).success).toBe(true)
+  expect(s.safeParse({ name: 'A', exercises: [{ exercise: 'squat', warmups: 'auto' }] }).success).toBe(true)
+  expect(s.safeParse({ name: 'A', exercises: [{ exercise: 'squat', warmups: 'sometimes' }] }).success).toBe(false)
+  expect(s.safeParse({ name: 'A', exercises: [{ exercise: 'squat', warmups: [{ percent: 50, reps: 99 }] }] }).success).toBe(false)
+  expect(ignoredFields(createRoutineTool.schema, { name: 'A', exercises: [{ exercise: 'squat', warmups: [{ percent: 50, reps: 5, tempo: 'slow' }] }] })).toEqual(['exercises[0].warmups[0].tempo'])
+})

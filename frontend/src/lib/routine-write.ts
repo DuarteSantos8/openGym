@@ -19,6 +19,7 @@ import { clampIncline, inclineFits } from './incline.js'
 import { POLICIES_FOR, policyFor, profileRule } from './progression.ts'
 import { normalizeRepRange } from './rep-range.js'
 import { tidyFolder, cleanFolder, foldersOf, FOLDER_MAX } from './routine-folders.js'
+import { cleanOwnRow, MAX_OWN_WARMUPS, OWN_PCT_MIN, OWN_PCT_MAX, OWN_REPS_MAX } from './warmup-ramp.js'
 import { bandsOf, usesBands, MAX_SET_BANDS } from './bands.js'
 import type { LogProfile, CustomExercise } from './log-workout.ts'
 import type { Routine, RoutineSlot } from '../types/model.ts'
@@ -41,6 +42,10 @@ export interface PlanSlot extends RoutineSlot {
   sgName?: string
   sgRest?: number
   sgCircuit?: unknown
+  warmup?: string
+  warmupRows?: { wb?: boolean; wp?: number; r: number }[]
+  warmupSets?: number
+  intensifier?: { type?: string } | null
 }
 
 export interface PlanRoutine extends Routine {
@@ -76,6 +81,7 @@ export interface RoutineExerciseInput {
   increment?: unknown
   create_custom?: unknown
   body_part?: unknown
+  warmups?: unknown
   [key: string]: unknown
 }
 
@@ -101,6 +107,7 @@ export interface RoutineProblem {
 }
 
 const LB_TO_KG = 0.45359237
+export const WARMUP_LIMITS = { maxRows: MAX_OWN_WARMUPS, minPct: OWN_PCT_MIN, maxPct: OWN_PCT_MAX, maxReps: OWN_REPS_MAX }
 export const ROUTINE_LIMITS = { maxExercises: 40, maxSets: 20, maxReps: 100, maxSec: 3600, maxRestSec: 900, maxKg: 2000, maxName: 80, maxNote: 280, maxIncKg: 50, maxIncSec: 600 }
 // JS getDay() order, the state's own (S.week is keyed 0 Sunday … 6 Saturday).
 export const WEEKDAYS = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday']
@@ -292,7 +299,69 @@ function slotOf(S: RoutineProfile, ex: RoutineExerciseInput | null | undefined, 
     }
   }
   if (ex?.note != null) { const n = clean(ex.note, ROUTINE_LIMITS.maxNote); if (n) slot.note = n; else delete slot.note }
+  if (ex?.warmups != null) applyWarmups(S, slot, ex.warmups, unit, `${at}.warmups`, problems, num(ex?.weight))
   return slot
+}
+
+// A slot's warm-ups (#1631), stored the way "Keep these warm-ups" stores them (routines.js
+// keepOwnWarmups): `warmup: 'own'` and each row a percent of the work weight, so the block climbs
+// with progression. 'auto' is the generator, 'none' (or []) no warm-ups. A load in `unit` becomes a
+// percent of the work weight: the one this same call typed (`typedWork`, before it was converted
+// and rounded), else the slot's planned one. Problems go to `problems` and leave the slot as it was.
+function applyWarmups(S: RoutineProfile, slot: PlanSlot, want: unknown, unit: string, at: string, problems: RoutineProblem[], typedWork: number | null): void {
+  if (modeOf(slot) !== 'reps') { problems.push({ field: at, problem: 'warm-up sets are for an exercise done in reps (not a hold or cardio)' }); return }
+  if (slot.intensifier?.type === 'restpause') { problems.push({ field: at, problem: 'a rest-pause exercise builds its own warm-up set' }); return }
+  if (want === 'auto' || want === 'none' || (Array.isArray(want) && !want.length)) {
+    slot.warmup = want === 'auto' ? 'auto' : 'none'
+    // Emptied, not taken away: the server puts a missing key back for a writer without stamps
+    // (api/sync-stamps.js keepKeys), and `warmupRows` is no key a v1.3.9 app drops. Rows are only
+    // read under 'own', so [] and an absent list read the same. `warmupSets` is one it drops.
+    if ('warmupRows' in slot) slot.warmupRows = []
+    delete slot.warmupSets
+    return
+  }
+  if (!Array.isArray(want)) { problems.push({ field: at, problem: 'a list of warm-up sets, "auto" or "none"' }); return }
+  if (want.length > MAX_OWN_WARMUPS) { problems.push({ field: at, problem: `at most ${MAX_OWN_WARMUPS} warm-up sets` }); return }
+  const work = Number(slot.weight) || 0
+  const profileUnit = S.unit === 'lb' ? 'lb' : 'kg'
+  const rows: { wb?: boolean; wp?: number; r: number }[] = []
+  want.forEach((row: Record<string, unknown> | null, j: number) => {
+    const here = `${at}[${j}]`
+    const reps = num(row?.reps)
+    if (reps == null || !Number.isInteger(reps) || reps < 1 || reps > OWN_REPS_MAX) { problems.push({ field: `${here}.reps`, problem: `whole reps, 1 to ${OWN_REPS_MAX}` }); return }
+    const given = ['percent', 'weight', 'bar'].filter(k => row?.[k] != null)
+    if (given.length !== 1) { problems.push({ field: here, problem: 'give exactly one of percent, weight or bar' }); return }
+    let out: { wb?: true; wp?: number; r: number }
+    if (given[0] === 'bar') {
+      if (row!.bar !== true) { problems.push({ field: `${here}.bar`, problem: 'bar: true, or leave it out' }); return }
+      out = { wb: true, r: reps }
+    } else {
+      let pct = num(row!.percent)
+      if (given[0] === 'weight') {
+        const w = num(row!.weight)
+        if (w == null || w < 0) { problems.push({ field: `${here}.weight`, problem: 'must be 0 or more' }); return }
+        const own = unit === profileUnit ? w : (unit === 'lb' ? w * LB_TO_KG : w / LB_TO_KG)
+        if (own === 0) pct = 0
+        else if (typedWork != null && typedWork > 0) pct = (w / typedWork) * 100
+        else if (!(work > 0)) { problems.push({ field: `${here}.weight`, problem: 'this exercise has no planned weight to measure the load against: give percent, or a weight for the exercise' }); return }
+        else pct = (own / work) * 100
+      }
+      // Checked before rounding, to a millionth first so float error does not refuse an exact 5 %:
+      // a load just above zero is not the body alone, nor 95.4 % a 95 % row.
+      if (pct != null) pct = Math.round(pct * 1e6) / 1e6
+      if (pct == null || (pct !== 0 && (pct < OWN_PCT_MIN || pct > OWN_PCT_MAX))) {
+        problems.push({ field: here, problem: `the load is ${pct == null ? '?' : Math.round(pct * 10) / 10}% of the work weight; a warm-up sits between ${OWN_PCT_MIN}% and ${OWN_PCT_MAX}% (0: the body alone)` })
+        return
+      }
+      out = { wp: Math.round(pct), r: reps }
+    }
+    const kept = cleanOwnRow(out)
+    if (kept) rows.push(kept); else problems.push({ field: here, problem: 'not a warm-up set' })
+  })
+  if (rows.length !== want.length) return
+  slot.warmup = 'own'
+  slot.warmupRows = rows
+  delete slot.warmupSets
 }
 
 // The slots a list of described exercises stands for. With `old` (an edit), each exercise named

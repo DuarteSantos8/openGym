@@ -360,3 +360,46 @@ describe('create_custom on a routine\'s exercise (#1595)', () => {
     expect(S.customEx).toHaveLength(1)
   })
 })
+
+describe('warm-up sets on a slot (#1631, #1652)', () => {
+  test('a block of its own, stored as "Keep these warm-ups" stores it', () => {
+    const r = createRoutine(base(), { name: 'Legs', exercises: [{ exercise: 'squat', weight: 100, warmups: [{ bar: true, reps: 10 }, { weight: 50, reps: 5 }, { percent: 75, reps: 3 }] }] })
+    expect(r.problems).toBeUndefined()
+    expect(r.routine.ex[0]).toMatchObject({ warmup: 'own', warmupRows: [{ wb: true, r: 10 }, { wp: 50, r: 5 }, { wp: 75, r: 3 }] })
+  })
+  test('a load in the other unit is measured against the weight as typed', () => {
+    const r = createRoutine(base(), { name: 'Legs', unit: 'lb', exercises: [{ exercise: 'squat', weight: 225, warmups: [{ weight: 135, reps: 5 }] }] })
+    expect(r.routine.ex[0].warmupRows).toEqual([{ wp: 60, r: 5 }])
+  })
+  test('an edit measures a load against the planned weight, and auto / none clear the rows by value', () => {
+    const S = base()
+    S.routines[0].ex[0].warmupSets = 2
+    let r = updateRoutine(S, 'r1', { exercises: [{ exercise: '0025', warmups: [{ weight: 40, reps: 8 }] }, { exercise: '0025' }] })
+    expect(r.routine.ex[0]).toMatchObject({ warmup: 'own', warmupRows: [{ wp: 50, r: 8 }] })
+    expect('warmupSets' in r.routine.ex[0]).toBe(false)
+    r = updateRoutine(S, 'r1', { exercises: [{ exercise: '0025', warmups: 'none' }, { exercise: '0025', warmups: 'auto' }] })
+    expect(r.routine.ex[0]).toMatchObject({ warmup: 'none', warmupRows: [] })
+    expect(r.routine.ex[1].warmup).toBe('auto')
+    expect('warmupRows' in r.routine.ex[1]).toBe(false)
+    r = updateRoutine(S, 'r1', { exercises: [{ exercise: '0025', warmups: [] }, { exercise: '0025' }] })
+    expect(r.routine.ex[0].warmup).toBe('none')
+    // Named without warmups, a slot keeps its block.
+    r = updateRoutine(S, 'r1', { exercises: [{ exercise: '0025', sets: 5 }, { exercise: '0025' }] })
+    expect(r.routine.ex[0].warmup).toBe('none')
+  })
+  test('every bad row is said, and nothing is changed', () => {
+    const S = base()
+    const before = JSON.stringify(S)
+    const r = updateRoutine(S, 'r1', { exercises: [{ exercise: '0025', warmups: [{ reps: 5 }, { percent: 120, reps: 3 }, { percent: 50, weight: 20, reps: 3 }, { percent: 50, reps: 0 }] }, { exercise: '0025' }] })
+    expect(r.problems.map(p => p.field)).toEqual(['exercises[0].warmups[0]', 'exercises[0].warmups[1]', 'exercises[0].warmups[2]', 'exercises[0].warmups[3].reps'])
+    expect(JSON.stringify(S)).toBe(before)
+  })
+  test('not on a hold, not without a weight to measure a load against, at most five', () => {
+    let r = createRoutine(base(), { name: 'A', exercises: [{ exercise: 'plank', warmups: 'auto' }] })
+    expect(r.problems.map(p => p.field)).toEqual(['exercises[0].warmups'])
+    r = createRoutine(base(), { name: 'A', exercises: [{ exercise: 'squat', warmups: [{ weight: 20, reps: 5 }] }] })
+    expect(r.problems.map(p => p.field)).toEqual(['exercises[0].warmups[0].weight'])
+    r = createRoutine(base(), { name: 'A', exercises: [{ exercise: 'squat', warmups: Array.from({ length: 6 }, () => ({ percent: 50, reps: 5 })) }] })
+    expect(r.problems.map(p => p.field)).toEqual(['exercises[0].warmups'])
+  })
+})

@@ -27,6 +27,7 @@ import { setVideosOf, setVideoCount } from '../../frontend/src/lib/set-videos.js
 import { workoutMediaOf } from '../../frontend/src/lib/media-refs.js'
 import { sanitizeHr } from '../../frontend/src/lib/heart-rate.js'
 import { folderOf, foldersOf } from '../../frontend/src/lib/routine-folders.js'
+import { warmupModeOf, warmupAutoOf, ownRowsOf, ownRowsLine } from '../../frontend/src/lib/warmup-ramp.js'
 import { MEASUREMENT_FIELDS, MEASUREMENT_KEYS, builtinUnit, normalizeMeasurementsState, sameMeasurementKind } from '../../frontend/src/lib/measurements.js'
 import { t } from './i18n.js'
 
@@ -142,6 +143,27 @@ const shownFolders = S => {
   return r => names.get(folderOf(r).toLowerCase()) ?? null
 }
 
+// A slot's warm-ups (#1631) in the shape create_routine and update_routine take them: 'own' rows
+// are percents of the work weight, `about` that percent of the planned weight in the profile's unit.
+// 'count' is the older ramp-set number, 'setting' a slot that follows Settings → Warm-ups.
+function warmupsOf(S, cfg, mode) {
+  if (mode !== 'reps') return undefined
+  const own = warmupModeOf(cfg)
+  if (own === 'own') {
+    const rows = ownRowsOf(cfg)
+    if (!rows.length) return { mode: 'none' }
+    const work = Number(cfg.weight) || 0
+    return {
+      mode: 'own',
+      sets: rows.map(r => (r.wb ? { bar: true, reps: r.r } : { percent: r.wp, reps: r.r, ...(work > 0 && r.wp > 0 ? { about: Math.round(work * r.wp / 50) / 2 } : {}) })),
+      summary: ownRowsLine(rows),
+    }
+  }
+  if (own === 'auto' || own === 'none') return { mode: own }
+  if ((Math.round(cfg.warmupSets) || 0) > 0) return { mode: 'count', count: Math.round(cfg.warmupSets) }
+  return { mode: 'setting', setting: warmupAutoOf(S) }
+}
+
 /* ---------- the 8 tools ---------- */
 
 /** list_routines — names + counts of each routine in the user's plan. */
@@ -233,6 +255,7 @@ export const getRoutine = {
           // The exercise's own rest (issue #10). Absent means it inherits the global rest
           // timer; a superset rests once, taking the longest its members ask for.
           rest_sec: cfg.restSec > 0 ? cfg.restSec : undefined,
+          warmups: warmupsOf(S, cfg, mode),
           policy: policyFor(cfg, r, mode, profileRule(S)),
           policy_override: cfg.prog || null,
           superset_group: cfg.sg || null,

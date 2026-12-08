@@ -1755,3 +1755,21 @@ describe('list_routines and get_routine say the folder (#1740)', () => {
     expect(call('get_routine', { routine_id: S.routines[0].id }).folder).toBe('ABF')
   })
 })
+
+/* ---------- warm-ups in get_routine (#1631) ---------- */
+
+describe('get_routine says a slot\'s warm-ups in the shape the routine tools take them (#1631)', () => {
+  test('own, auto, the older count, and the setting', () => {
+    const cfg = S.routines[0].ex[0]
+    Object.assign(cfg, { mode: 'reps', sets: 3, reps: 5, weight: 100, warmup: 'own', warmupRows: [{ wb: true, r: 10 }, { wp: 50, r: 5 }, { wp: 75, r: 3 }] })
+    delete cfg.pyramid
+    const read = () => { _seedStateForTests(S); return call('get_routine', { routine_id: S.routines[0].id }).exercises[0].warmups }
+    expect(read()).toEqual({ mode: 'own', sets: [{ bar: true, reps: 10 }, { percent: 50, reps: 5, about: 50 }, { percent: 75, reps: 3, about: 75 }], summary: 'Bar × 10 · 50% × 5 · 75% × 3' })
+    cfg.warmup = 'auto'
+    expect(read()).toEqual({ mode: 'auto' })
+    delete cfg.warmup; cfg.warmupRows = []; cfg.warmupSets = 2
+    expect(read()).toEqual({ mode: 'count', count: 2 })
+    delete cfg.warmupSets
+    expect(read().mode).toBe('setting')
+  })
+})

@@ -15,7 +15,7 @@ import { getRoutine, withCustomsIndexed } from './tools.js'
 import { localUid, invalidate, withProfile, currentProfile } from './state.js'
 import { apiConfig, apiFetch, profilePaths } from './api-client.js'
 import { savesOf, WRITE_LIMIT } from './write-tools.js'
-import { createRoutine, updateRoutine, removeRoutine, routineWeekdays, ROUTINE_LIMITS, WEEKDAYS, POLICY_INPUTS } from '../../frontend/src/lib/routine-write.ts'
+import { createRoutine, updateRoutine, removeRoutine, routineWeekdays, ROUTINE_LIMITS, WARMUP_LIMITS, WEEKDAYS, POLICY_INPUTS } from '../../frontend/src/lib/routine-write.ts'
 import { POLICIES_FOR } from '../../frontend/src/lib/progression.ts'
 import { FOLDER_MAX } from '../../frontend/src/lib/routine-folders.js'
 import { BODY_PARTS, CUSTOM_NAME_MAX, createCustomExercise } from '../../frontend/src/lib/log-workout.ts'
@@ -87,6 +87,15 @@ const planView = (S, out, id) => ({
   ...(out.created?.length ? { new_custom_exercises: out.created.map(c => ({ id: c.id, name: c.n, body_part: c.bp })) } : {}),
 })
 
+const warmupRowSchema = z.looseObject({
+  reps: z.number().int().min(1).max(WARMUP_LIMITS.maxReps).describe('Reps of this warm-up set.'),
+  percent: z.number().min(0).max(WARMUP_LIMITS.maxPct).optional().describe(`Load as a percent of the work weight (${WARMUP_LIMITS.minPct}-${WARMUP_LIMITS.maxPct}); 0 is the body alone on a weighted bodyweight lift.`),
+  weight: z.number().min(0).optional().describe('Load in `unit`; saved as a percent of the exercise\'s work weight (the `weight` in the same call, else the planned one), so the exercise needs one.'),
+  bar: z.literal(true).optional().describe('The empty bar.'),
+})
+const warmupsSchema = z.union([z.array(warmupRowSchema).max(WARMUP_LIMITS.maxRows), z.enum(['auto', 'none'])])
+  .describe(`Warm-up sets before the work sets, lightest first, at most ${WARMUP_LIMITS.maxRows}, each with reps and exactly one of percent, weight or bar. Saved as percents of the work weight, as the app's "Keep these warm-ups" does, so they climb with progression. "auto": the app's generated ramp. "none" or []: no warm-ups. Omit to keep what the slot has. Rep exercises only.`)
+
 const exerciseSchema = z.looseObject({
   exercise: z.string().min(1).max(120).describe('Exercise name as the user said it ("barbell squat"), or an exercise id from search_exercises or an earlier answer (an id never matches the wrong exercise).'),
   create_custom: z.boolean().optional().describe(`Make this the user's own exercise when the library has nothing matching, as log_workout does (named with its first ${CUSTOM_NAME_MAX} characters). Only after the user confirms the name; listed under new_custom_exercises. Not for cardio: make that with create_exercise first.`),
@@ -105,6 +114,7 @@ const exerciseSchema = z.looseObject({
   side: z.boolean().optional().describe('Per side (lunges, one-arm rows, side planks). For reps, `reps` stays the TOTAL of both sides, as the app logs it: 3 × 16 per side is 8 each side, and an odd total is rounded up to even. For a hold, the whole hold is done once per side. false switches it off. One-limb exercises start per side already.'),
   bodyweight: z.boolean().optional().describe('Done with the body as the load (no weight asked per set). true sets the weight to 0 unless you pass `weight` too, which is then the load added (a dip belt). Omit to keep what the library says.'),
   increment: z.number().positive().optional().describe('This exercise\'s own progression step: the weight added each time it moves up, in `unit` (e.g. 2.5), or seconds for a hold. Omit for the default step.'),
+  warmups: warmupsSchema.optional(),
   rest_sec: z.number().int().min(0).max(ROUTINE_LIMITS.maxRestSec).optional().describe('Rest after each set, seconds. 0 or omitted: the global rest timer.'),
   note: z.string().max(ROUTINE_LIMITS.maxNote).optional().describe('A note shown with this exercise in the workout.'),
 })
@@ -121,6 +131,7 @@ export const createRoutineTool = {
     'Exercises are matched against the library like log_workout: when a name matches several or none, nothing is saved and `problems` lists candidates to put to the user.',
     'Each exercise starts the way picking it in the app starts it; only what you pass is set on top. For cardio, set numeric targets on that exercise, for example {exercise: "treadmill", minutes: 10, speed: 5, incline: 1}. `minutes` is 1–360 whole minutes; `incline` is 0–40 percent on incline-capable cardio. A note is text only and does not set duration. Do not set these fields on a slot already configured in distance mode; change its mode in the app first. `speed` uses top-level `speed_unit` (`kmh` or `mph`), defaulting to the profile unit. `weekdays` puts it on those days of the weekly plan, next to whatever is planned there already.',
     'Rep ranges and progression: `policy` on the routine or an exercise ("double"), and `reps_min` with `reps` for the range, e.g. {exercise: "bench press", reps_min: 8, reps: 12}, and `increment` for its own weight step. `side: true` plans it per side, with `reps` the total of both sides (8 each side is reps 16); `bodyweight: true` for a bodyweight exercise, where `weight` is the load added. Supersets: the same `superset` label on exercises next to each other. Band exercises: `bands` by the profile\'s band names, never a weight.',
+    'Warm-ups: `warmups` on an exercise, e.g. [{bar: true, reps: 10}, {percent: 50, reps: 5}, {percent: 75, reps: 3}], or "auto" / "none".',
     'An exercise the user confirms is not in the library is made as their own with create_custom (and body_part when the name does not say); the answer lists it under new_custom_exercises. A name close to one library exercise is planned as that one, so check the names in the answer.',
     '`folder` files it under that folder in Plan: when the user keeps related routines in a folder (a programme, a training block), put the new one there too, and ask when it is not clear which.',
     'Call with dry_run: true first when you interpreted anything, show the preview, and save once the user agrees.',
@@ -147,7 +158,7 @@ export const updateRoutineTool = {
   description: [
     'Change a routine: rename it, replace its exercise list, append exercises, move it to another folder, or move it to other weekdays. Use routine_id from list_routines.',
     '`exercises` is the whole new list in order; an exercise named again keeps everything its slot had (rest, warm-ups, progression, notes) except what you pass. For cardio, set numeric targets on the exercise itself, e.g. {exercise: "treadmill", minutes: 10, speed: 5, incline: 1}. `minutes` is 1–360 whole minutes; `incline` is 0–40 percent when supported. Notes are text only and do not set duration. Do not set these fields on a slot already configured in distance mode; change its mode in the app first. `speed` uses top-level `speed_unit` (`kmh` or `mph`), defaulting to the profile unit. `add_exercises` appends. `weekdays` is every day it should be on (it leaves the others); omit it to leave the schedule alone.',
-    'Each exercise takes the same reps_min, policy, superset, bands, side, bodyweight, increment and create_custom as in create_routine; `policy` at the top changes the routine\'s own rule.',
+    'Each exercise takes the same reps_min, policy, superset, bands, side, bodyweight, increment, warmups and create_custom as in create_routine; `policy` at the top changes the routine\'s own rule.',
     '`folder` moves it to that folder (an existing one from list_routines, or a new name) and "" takes it out of its folder; omit it to leave it where it is.',
     'Pass expected_revision (from get_routine) when the user confirmed a change against what they saw: if the profile moved since, nothing is saved and you get a conflict to read again.',
   ].join(' '),
