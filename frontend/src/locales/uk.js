@@ -6079,4 +6079,15 @@ export default {
   "Keep any of it for next time? This workout stays as you logged it.": "Залишити щось на наступний раз? Це тренування лишиться таким, як ви його записали.",
   "Keep {0} change": "Залишити {0} зміну",
   "Keep {0} changes": { one: "Залишити {0} зміну", few: "Залишити {0} зміни", many: "Залишити {0} змін", other: "Залишити {0} зміни" },
+  // --- Stats: key lifts (Discord #dev-talk 2026-12-02) ---
+  "Key lifts": "Ключові вправи",
+  "Heaviest first": "Спершу найважча",
+  "Pick up to {0} lifts you care about. The card opens on them, and they come first.": "Обери до {0} вправ, які тобі важливі. Картка відкриється на них, і вони будуть першими.",
+  // --- Customize Stats: the order of the parts (#1833) ---
+  "Sections": "Розділи",
+  // --- Weigh-ins: where each one came from (#1647) ---
+  "Manual": "Вручну",
+  // --- Routine editor: a note for the whole routine (#1742) ---
+  "Routine note": "Нотатка до програми",
+  "How to run this routine. Shown at the top of the workout.": "Як виконувати цю програму. Видно вгорі тренування.",
 }

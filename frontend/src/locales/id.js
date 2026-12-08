@@ -6047,4 +6047,15 @@ export default {
   "Keep any of it for next time? This workout stays as you logged it.": "Simpan sebagian untuk lain kali? Latihan ini tetap seperti yang kamu catat.",
   "Keep {0} change": "Simpan {0} perubahan",
   "Keep {0} changes": "Simpan {0} perubahan",
+  // --- Stats: key lifts (Discord #dev-talk 2026-12-02) ---
+  "Key lifts": "Latihan utama",
+  "Heaviest first": "Terberat dulu",
+  "Pick up to {0} lifts you care about. The card opens on them, and they come first.": "Pilih hingga {0} latihan yang penting buatmu. Kartu dibuka dengan latihan itu, dan latihan itu tampil duluan.",
+  // --- Customize Stats: the order of the parts (#1833) ---
+  "Sections": "Bagian",
+  // --- Weigh-ins: where each one came from (#1647) ---
+  "Manual": "Manual",
+  // --- Routine editor: a note for the whole routine (#1742) ---
+  "Routine note": "Catatan rutinitas",
+  "How to run this routine. Shown at the top of the workout.": "Cara menjalankan rutinitas ini. Tampil di bagian atas latihan.",
 };

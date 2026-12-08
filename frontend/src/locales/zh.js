@@ -6082,4 +6082,15 @@ export default {
   "Keep any of it for next time? This workout stays as you logged it.": "要把哪些留到下次吗？这次训练会按你记录的样子保留。",
   "Keep {0} change": "保留 {0} 项更改",
   "Keep {0} changes": "保留 {0} 项更改",
+  // --- Stats: key lifts (Discord #dev-talk 2026-12-02) ---
+  "Key lifts": "核心动作",
+  "Heaviest first": "最重的在前",
+  "Pick up to {0} lifts you care about. The card opens on them, and they come first.": "最多选 {0} 个你在意的动作。卡片会先显示它们，并排在最前面。",
+  // --- Customize Stats: the order of the parts (#1833) ---
+  "Sections": "板块",
+  // --- Weigh-ins: where each one came from (#1647) ---
+  "Manual": "手动",
+  // --- Routine editor: a note for the whole routine (#1742) ---
+  "Routine note": "训练日备注",
+  "How to run this routine. Shown at the top of the workout.": "这个训练日怎么练。显示在训练页面顶部。",
 }

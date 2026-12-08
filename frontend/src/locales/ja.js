@@ -6014,4 +6014,15 @@ export default {
   "Keep any of it for next time? This workout stays as you logged it.": "次回のために残しますか？このワークアウトは記録したとおりのままです。",
   "Keep {0} change": "{0}件の変更を残す",
   "Keep {0} changes": "{0}件の変更を残す",
+  // --- Stats: key lifts (Discord #dev-talk 2026-12-02) ---
+  "Key lifts": "主要種目",
+  "Heaviest first": "重い順",
+  "Pick up to {0} lifts you care about. The card opens on them, and they come first.": "大事な種目を{0}つまで選べます。カードはその種目で開き、一覧の先頭に並びます。",
+  // --- Customize Stats: the order of the parts (#1833) ---
+  "Sections": "セクション",
+  // --- Weigh-ins: where each one came from (#1647) ---
+  "Manual": "手入力",
+  // --- Routine editor: a note for the whole routine (#1742) ---
+  "Routine note": "ルーティンのメモ",
+  "How to run this routine. Shown at the top of the workout.": "このルーティンの進め方。ワークアウトの一番上に表示されます。",
 }

@@ -6137,4 +6137,15 @@ export default {
   "Keep any of it for next time? This workout stays as you logged it.": "هل تحتفظ بشيء من هذا للمرة القادمة؟ يبقى هذا التمرين كما سجّلته.",
   "Keep {0} change": "احتفظ بـ {0} تغيير",
   "Keep {0} changes": "احتفظ بـ {0} تغييرات",
+  // --- Stats: key lifts (Discord #dev-talk 2026-12-02) ---
+  "Key lifts": "التمارين الأساسية",
+  "Heaviest first": "الأثقل أولًا",
+  "Pick up to {0} lifts you care about. The card opens on them, and they come first.": "اختر حتى {0} تمارين تهمّك. تفتح البطاقة عليها وتأتي أولًا.",
+  // --- Customize Stats: the order of the parts (#1833) ---
+  "Sections": "الأقسام",
+  // --- Weigh-ins: where each one came from (#1647) ---
+  "Manual": "يدوي",
+  // --- Routine editor: a note for the whole routine (#1742) ---
+  "Routine note": "ملاحظة الروتين",
+  "How to run this routine. Shown at the top of the workout.": "كيف يُنفَّذ هذا الروتين. تظهر أعلى التمرين.",
 }

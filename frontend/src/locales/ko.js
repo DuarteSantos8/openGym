@@ -6082,4 +6082,15 @@ export default {
   "Keep any of it for next time? This workout stays as you logged it.": "다음에도 쓰고 싶은 게 있나요? 이번 운동은 기록한 그대로 남아요.",
   "Keep {0} change": "변경 {0}개 유지",
   "Keep {0} changes": "변경 {0}개 유지",
+  // --- Stats: key lifts (Discord #dev-talk 2026-12-02) ---
+  "Key lifts": "핵심 운동",
+  "Heaviest first": "무거운 순",
+  "Pick up to {0} lifts you care about. The card opens on them, and they come first.": "중요한 운동을 최대 {0}개까지 고르세요. 카드가 그 운동으로 열리고, 맨 앞에 나와요.",
+  // --- Customize Stats: the order of the parts (#1833) ---
+  "Sections": "섹션",
+  // --- Weigh-ins: where each one came from (#1647) ---
+  "Manual": "직접 입력",
+  // --- Routine editor: a note for the whole routine (#1742) ---
+  "Routine note": "루틴 메모",
+  "How to run this routine. Shown at the top of the workout.": "이 루틴을 어떻게 할지 적어 두세요. 운동 맨 위에 보여요.",
 }

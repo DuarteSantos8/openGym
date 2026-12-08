@@ -6129,4 +6129,15 @@ export default {
   "Keep any of it for next time? This workout stays as you logged it.": "Vill du behålla något till nästa gång? Det här passet blir kvar som du loggade det.",
   "Keep {0} change": "Behåll {0} ändring",
   "Keep {0} changes": "Behåll {0} ändringar",
+  // --- Stats: key lifts (Discord #dev-talk 2026-12-02) ---
+  "Key lifts": "Nyckelövningar",
+  "Heaviest first": "Tyngst först",
+  "Pick up to {0} lifts you care about. The card opens on them, and they come first.": "Välj upp till {0} övningar du bryr dig om. Kortet öppnar på dem, och de kommer först.",
+  // --- Customize Stats: the order of the parts (#1833) ---
+  "Sections": "Sektioner",
+  // --- Weigh-ins: where each one came from (#1647) ---
+  "Manual": "Manuellt",
+  // --- Routine editor: a note for the whole routine (#1742) ---
+  "Routine note": "Rutinens anteckning",
+  "How to run this routine. Shown at the top of the workout.": "Hur rutinen ska köras. Visas högst upp i passet.",
 }

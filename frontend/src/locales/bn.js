@@ -6161,4 +6161,15 @@ export default {
   "Keep any of it for next time? This workout stays as you logged it.": "এর কিছু পরের বারের জন্য রাখবেন? এই ওয়ার্কআউট যেমন লগ করেছেন তেমনই থাকবে।",
   "Keep {0} change": "{0}টি পরিবর্তন রাখুন",
   "Keep {0} changes": "{0}টি পরিবর্তন রাখুন",
+  // --- Stats: key lifts (Discord #dev-talk 2026-12-02) ---
+  "Key lifts": "মূল ব্যায়াম",
+  "Heaviest first": "সবচেয়ে ভারী আগে",
+  "Pick up to {0} lifts you care about. The card opens on them, and they come first.": "তোমার কাছে গুরুত্বপূর্ণ সর্বোচ্চ {0}টি ব্যায়াম বাছো। কার্ডটি এগুলো দিয়েই খুলবে, আর এগুলো আগে থাকবে।",
+  // --- Customize Stats: the order of the parts (#1833) ---
+  "Sections": "বিভাগ",
+  // --- Weigh-ins: where each one came from (#1647) ---
+  "Manual": "হাতে লেখা",
+  // --- Routine editor: a note for the whole routine (#1742) ---
+  "Routine note": "রুটিনের নোট",
+  "How to run this routine. Shown at the top of the workout.": "এই রুটিন কীভাবে করবে। ওয়ার্কআউটের ওপরে দেখা যাবে।",
 }

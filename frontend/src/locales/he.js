@@ -5989,4 +5989,15 @@ export default {
   "Keep any of it for next time? This workout stays as you logged it.": "לשמור משהו מזה לפעם הבאה? האימון הזה נשאר כמו שרשמת אותו.",
   "Keep {0} change": "שמור שינוי {0}",
   "Keep {0} changes": "שמור {0} שינויים",
+  // --- Stats: key lifts (Discord #dev-talk 2026-12-02) ---
+  "Key lifts": "תרגילי מפתח",
+  "Heaviest first": "הכבד ביותר קודם",
+  "Pick up to {0} lifts you care about. The card opens on them, and they come first.": "בחרו עד {0} תרגילים שחשובים לכם. הכרטיס נפתח עליהם, והם מופיעים ראשונים.",
+  // --- Customize Stats: the order of the parts (#1833) ---
+  "Sections": "מקטעים",
+  // --- Weigh-ins: where each one came from (#1647) ---
+  "Manual": "ידני",
+  // --- Routine editor: a note for the whole routine (#1742) ---
+  "Routine note": "הערה לשגרה",
+  "How to run this routine. Shown at the top of the workout.": "איך מבצעים את השגרה הזו. מוצג בראש האימון.",
 }

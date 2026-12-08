@@ -274,3 +274,14 @@ describe('printPlan', () => {
     expect(printDocument).toHaveBeenCalledOnce()
   })
 })
+
+describe('the routine note on paper (#1742)', () => {
+  it('prints under the routine heading, escaped, in the list and the grid', () => {
+    const withNote = { ...S, routines: S.routines.map(r => (r.id === 'push' ? { ...r, note: 'Strict rests <90 s' } : r)) }
+    const html = planPrintHTML(withNote, 'Ana')
+    expect(html).toContain('<div class="r-note">Strict rests &lt;90 s</div>')
+    expect(planPrintHTML(S, 'Ana')).not.toContain('class="r-note"')
+    const one = planPrintHTML(withNote, 'Ana', { routineId: 'push', pictures: {} })
+    expect(text(one)).toContain('Strict rests')
+  })
+})

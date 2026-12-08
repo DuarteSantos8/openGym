@@ -552,33 +552,48 @@ function SelectSheet({ title, value, options, onChange, search, close }) {
 
 /** Multi-select row for additive exercise metadata. The sheet mirrors selection locally so
  * each tap updates its checkmark immediately while the caller persists the value. */
-export function MultiSelectRow({ icon, iconTint, title, values, options, onToggle, sheetTitle, noneLabel, doneLabel }) {
+// `summary` replaces the joined labels on the row (a count, when the names would run long);
+// `hint` is a line under the sheet's title; `search` filters the list, as SelectRow's does.
+export function MultiSelectRow({ icon, iconTint, title, values, options, onToggle, sheetTitle, noneLabel, doneLabel, summary, hint, search, max, className = '' }) {
   const selected = options.filter(o => values.includes(o.value))
-  const summary = selected.length ? selected.map(o => o.label).join(', ') : (noneLabel || '')
+  const shown = selected.length ? (summary ?? selected.map(o => o.label).join(', ')) : (noneLabel || '')
   const open = () => {
     const { openSheet } = require_ui()
     openSheet(close => <MultiSelectSheet values={values} options={options} onToggle={onToggle}
-      title={sheetTitle || title} doneLabel={doneLabel} close={close} />)
+      title={sheetTitle || title} doneLabel={doneLabel} hint={hint} search={search} max={max} close={close} />)
   }
   return (
-    <Row icon={icon} iconTint={iconTint} title={title} value={summary} accessory="chevron" onClick={open} />
+    <Row icon={icon} iconTint={iconTint} title={title} value={shown} accessory="chevron" onClick={open} className={className} />
   )
 }
 
-function MultiSelectSheet({ values, options, onToggle, title, doneLabel, close }) {
+function MultiSelectSheet({ values, options, onToggle, title, doneLabel, hint, search, max, close }) {
   const [sel, setSel] = useState(values)
+  const [query, setQuery] = useState('')
+  const full = max > 0 && sel.length >= max
   const toggle = value => {
+    if (full && !sel.includes(value)) return
     setSel(current => current.includes(value) ? current.filter(x => x !== value) : [...current, value])
     onToggle(value)
   }
+  const matcher = typeof search === 'function' ? search : search?.match
+  const visible = matcher && query.trim() ? options.filter(o => matcher(o, query)) : options
   return (
     <>
       <h3>{title}</h3>
+      {hint && <p className="small dim" style={{ margin: '0 0 12px' }}>{hint}</p>}
+      {search && <div className="picker-search">
+        <SearchField value={query} onChange={e => setQuery(e.target.value)} onInput={e => setQuery(e.target.value)}
+          onClear={() => setQuery('')} placeholder={search.placeholder} aria-label={search.label || search.placeholder} />
+      </div>}
       <div className="sect-b">
-        {options.map(o => {
+        {!visible.length && search && <div className="empty">
+          <div className="ico"><Icon name="magnifier" /></div>{search.emptyLabel}
+        </div>}
+        {visible.map(o => {
           const on = sel.includes(o.value)
           return (
-            <button key={o.value} className={'lrow tap' + (on ? ' on' : '')} onClick={() => toggle(o.value)}>
+            <button key={o.value} className={'lrow tap' + (on ? ' on' : '')} aria-pressed={on} disabled={full && !on} onClick={() => toggle(o.value)}>
               <span className="lrow-m"><span className="lrow-t">{o.label}</span>
                 {o.subtitle && <span className="lrow-s">{o.subtitle}</span>}</span>
               {on && <Icon name="check" className="lrow-k" />}
