@@ -1,7 +1,7 @@
 // #1252: rest-pause's activation set is the start of the work set, not a warm-up, and a planned
 // rest-pause progresses like any lift. Rebuilt from @jclainezr's #1253.
 import { describe, expect, it } from 'vitest'
-import { applyIntensifierPlan, setLabel, workoutVolume, restPauseGoal } from './history.js'
+import { applyIntensifierPlan, setLabel, workoutVolume, restPauseGoal } from './history.ts'
 import { readSession, nextPrescription } from './progression.ts'
 import { isWarmupRow, makeSideSet } from './workout-model.ts'
 import { EXDB, isAssisted } from './exercises.ts'

@@ -8,7 +8,7 @@ import { todayISO } from '../lib/format.ts'
 import { fatigueOf, LB_TO_KG } from '../lib/recovery.ts'
 import { recoveryHint, hintText } from '../lib/recovery-hint.js'
 import { useUI } from '../store/useUI.js'
-import { lastBW } from '../lib/history.js'
+import { lastBW } from '../lib/history.ts'
 import { dayOverrideSheet } from '../sheets.jsx'
 import { activityStimuli } from '../lib/activities.js'
 

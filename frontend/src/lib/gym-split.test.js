@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest'
 import { isGymSplit, brandAt, withExGym, gymSplitView, matchesContext, splitLabel, placesOf, onlyPlace, cleanBrand, currentGymId } from './gym-split.js'
-import { lastEntryFor } from './history.js'
+import { lastEntryFor } from './history.ts'
 import { nextPrescription } from './progression.ts'
 import { buildCompletedWorkout } from './finish-workout.ts'
 import { mergeStates, STAMPED_MAPS } from './sync-merge.ts'

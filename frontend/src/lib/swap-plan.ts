@@ -1,4 +1,4 @@
-import { pickedExerciseConfig, modeOf, isPerSide } from './history.js'
+import { pickedExerciseConfig, modeOf, isPerSide } from './history.ts'
 import type { StartState } from '../types/history.ts'
 // A free swap in a running workout (sheets.jsx swapActiveWorkoutExercise, Discord): the exercise
 // picked takes over the slot's job, so it opens at the slot's planned sets, reps (or range) and

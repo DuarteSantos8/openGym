@@ -19,7 +19,7 @@ import { todayISO, weekKey, MONDAY } from './format.ts'
 import { queueOf } from './queue.ts'
 import { sequenceOf, REST } from './rotation.js'
 import { weekTargetOf } from './week-left.js'
-import { workoutAt } from './history.js'
+import { workoutAt } from './history.ts'
 import type { Entry, ISODate, Millis, Routine, SetRow, State, Workout } from '../types/model.ts'
 import type { MuscleEx, MuscleLoadItem, MuscleSnapshot, MuscleWeights } from '../types/library.ts'
 

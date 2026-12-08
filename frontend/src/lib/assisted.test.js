@@ -3,7 +3,7 @@
 // assistance, then 20 kg — the 20 is the new best, and the next session should ask for less.
 import { describe, it, expect } from 'vitest'
 import { isAssisted, betterWeight, beatsWeight, EXIDX } from './exercises.ts'
-import { bestWeightFor, bestWeightForEntry } from './history.js'
+import { bestWeightFor, bestWeightForEntry } from './history.ts'
 import { readSession, nextPrescription } from './progression.ts'
 import { bestSetOf, e1rmSeries, is1RMRecord } from './onerm.ts'
 

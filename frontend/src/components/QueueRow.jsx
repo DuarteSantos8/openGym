@@ -1,5 +1,5 @@
 import { queueView, queueRemaining } from '../lib/queue.ts'
-import { effectiveRoutineIds } from '../lib/history.js'
+import { effectiveRoutineIds } from '../lib/history.ts'
 import { fmtDate, isoOf } from '../lib/format.ts'
 import { workoutsOn } from '../lib/backfill.js'
 import { t } from '../lib/i18n.js'

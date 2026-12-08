@@ -1,5 +1,5 @@
 import { EXIDX, isAssisted } from './exercises.ts'
-import { modeOf, workoutAt } from './history.js'
+import { modeOf, workoutAt } from './history.ts'
 import { MUSCLES, musclesOf } from './muscles.ts'
 import { isWarmupRow, dropsOf, isSideSet } from './workout-model.ts'
 import { estimate1RM, REP_CAP } from './onerm.ts'

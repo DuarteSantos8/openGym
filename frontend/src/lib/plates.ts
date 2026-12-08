@@ -11,7 +11,7 @@
 
 import { exerciseOf as exOf } from './exercises.ts'
 import { usesBar, barTypeWeight } from './bar.ts'
-import { isBw } from './history.js'
+import { isBw } from './history.ts'
 import { weightIncrement } from './progression.ts'
 import { ownedWeightsFor, ownedFloor } from './dumbbells.ts'
 import type { Millis, State, WeightUnit } from '../types/model.ts'

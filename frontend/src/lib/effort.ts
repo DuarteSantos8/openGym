@@ -6,7 +6,7 @@
 // half-empty series. So everything aggregates in RIR and is converted back for display.
 // RIR is the internal unit because it has a real zero — a set taken to failure — where RPE's
 // floor of 6 is only a convention about which sets are worth rating. RPE 8 == RIR 2.
-import { EFFORT, effortOf, workoutAt } from './history.js'
+import { EFFORT, effortOf, workoutAt } from './history.ts'
 import { weekKey, weekStartOf, startOfWeek } from './format.ts'
 import { isWarmupRow, isFailureSet, modeForSet } from './workout-model.ts'
 import { isAssisted } from './exercises.ts'

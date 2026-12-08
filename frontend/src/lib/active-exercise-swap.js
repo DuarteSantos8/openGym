@@ -1,4 +1,4 @@
-import { supersetUnits, unitOf } from './history.js'
+import { supersetUnits, unitOf } from './history.ts'
 import { hasCompletedWork } from './workout-model.ts'
 
 function hasLoggedSet(entry) {

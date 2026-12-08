@@ -38,7 +38,7 @@ import { MOBILE, nativePlatform } from './mobile.js'
 import { EXIDX, imgSrc, figureOf } from './exercises.ts'
 import { t } from './i18n.js'
 import { exerciseNameText, fmtNum } from './format.ts'
-import { setLabel, supersetUnits, fmtSec, fmtMetres } from './history.js'
+import { setLabel, supersetUnits, fmtSec, fmtMetres } from './history.ts'
 import { viewRow, exUnitTag, exUnitOf } from './ex-unit.js'
 import { isWarmupRow } from './workout-model.ts'
 import { nextUnfinishedUnit, restSecFor } from './supersetFlow.js'
@@ -54,7 +54,7 @@ import { setValues, sessionValues, heartSource, clip, effortText } from './live-
 import { adjustFor, stepped, NO_EFFORT, withNumbers } from './live-adjust.js'
 import { isPaused } from './workout-pause.js'
 import { liveHeartRate, onLiveHeartRate } from './phone-workout.js'
-import { makeWarmupAt, makeWorkAt, canBeWarmup, modeOf, EFFORT, effortOf } from './history.js'
+import { makeWarmupAt, makeWorkAt, canBeWarmup, modeOf, EFFORT, effortOf } from './history.ts'
 
 export const LIVE_VERSION = 4
 const APPLIED_KEY = 'gym_live_applied'

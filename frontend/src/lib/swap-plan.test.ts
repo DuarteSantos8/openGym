@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { freeSwapConfig } from './swap-plan.ts'
-import { pickedExerciseConfig } from './history.js'
+import { pickedExerciseConfig } from './history.ts'
 
 const BENCH = '0025'     // barbell bench press
 const PULLDOWN = '0150'  // lat pulldown

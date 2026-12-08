@@ -11,7 +11,7 @@
 // web bundles; the Capacitor plugins are only ever imported behind it.
 import { t, tn } from './i18n-core.ts'
 import { isoOf, todayISO } from './format.ts'
-import { effectiveRoutineIds } from './history.js'
+import { effectiveRoutineIds } from './history.ts'
 import { NUDGE_COPY, lineIndex, nudgeFor, nudgeMinute, toneOf } from './nudge.js'
 import { excusedOn } from './day-notes.js'
 import { stateJson } from './state-json.js'

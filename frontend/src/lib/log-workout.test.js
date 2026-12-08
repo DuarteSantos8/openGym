@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { buildLoggedWorkout, appendLoggedWorkout, resolveExercise, findDuplicate } from './log-workout.ts'
-import { setLabel, workoutVolume, setsDone } from './history.js'
+import { setLabel, workoutVolume, setsDone } from './history.ts'
 import { best1RM } from './onerm.ts'
 import { mergeStates, stampChange } from './sync-merge.ts'
 

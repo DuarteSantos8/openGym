@@ -14,7 +14,7 @@
 //
 // Only today and the days before can take a note. A note on a future day reads as permission to
 // skip it, and the issue asked for nothing that nudges towards procrastination.
-import { NOTE_MAX } from './history.js'
+import { NOTE_MAX } from './history.ts'
 import { todayISO } from './format.ts'
 
 /** The quick picks, in the order the sheet shows them. Labels are English source strings. */

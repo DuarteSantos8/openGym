@@ -2,7 +2,7 @@
 // out of the bundle self-hosters ship.
 import { isoOf, uid } from './format.ts'
 import { starterRoutines } from './starter.js'
-import { modeOf } from './history.js'
+import { modeOf } from './history.ts'
 import { emptyMeasurement } from './measurements.js'
 
 // Starting weight and weekly increment per exercise of the starter plan (kg).

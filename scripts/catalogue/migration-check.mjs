@@ -17,7 +17,7 @@ const [oldTree, ...files] = process.argv.slice(2)
 const OLD = path.resolve(oldTree, 'frontend/src')
 const load = async (root) => ({
   ex: await import(pathToFileURL(path.join(root, 'lib/exercises.ts'))),
-  hist: await import(pathToFileURL(path.join(root, 'lib/history.js'))),
+  hist: await import(pathToFileURL(path.join(root, 'lib/history.ts'))),
   orm: await import(pathToFileURL(path.join(root, 'lib/onerm.ts'))),
   mus: await import(pathToFileURL(path.join(root, 'lib/muscles.ts'))),
 })

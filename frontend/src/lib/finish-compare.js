@@ -4,7 +4,7 @@
 // after this workout was saved, so the summary cannot promise a number the next session won't.
 import { isWarmupRow, isFailureSet } from './workout-model.ts'
 import { buildPlannedEntry } from './session-start.js'
-import { workoutAt, modeOf } from './history.js'
+import { workoutAt, modeOf } from './history.ts'
 import { setBandsOf } from './bands.js'
 
 const workSets = entry => (Array.isArray(entry?.sets) ? entry.sets : [])

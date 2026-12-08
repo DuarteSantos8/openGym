@@ -12,7 +12,7 @@ import {
 import { MOBILE } from '../lib/mobile.js'
 import { appIconState, setAppIcon } from '../lib/app-icon.js'
 import { yearStats, workoutsOfYear } from '../lib/wrapped.js'
-import { bestWeightForEntry, defaultConfig } from '../lib/history.js'
+import { bestWeightForEntry, defaultConfig } from '../lib/history.ts'
 import { buildSessionEntry } from '../lib/session-start.js'
 import { deviceZone } from '../lib/finish-workout.ts'
 import { joinSessionNoProg } from '../lib/session-noprog.js'

@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest'
 import { dropBrokenRows } from './backup-sane.js'
-import { buildSets } from './history.js'
+import { buildSets } from './history.ts'
 import { EXIDX } from './exercises.ts'
 import { MUSCLES, musclesOf, sessionLoad, sessionLoadKey, sessionLevels, loadOfWorkouts } from './muscles.ts'
 

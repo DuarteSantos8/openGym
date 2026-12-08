@@ -19,13 +19,13 @@
 //
 // Nothing is stored: it is worked out from the log whenever a row is drawn.
 import { isWarmupRow, isSideSet, hasCompletedWork } from './workout-model.ts'
-import { lastEntryFor, modeOf, workoutAt, entryRoutineId } from './history.js'
+import { lastEntryFor, modeOf, workoutAt, entryRoutineId } from './history.ts'
 import { isAssisted } from './exercises.ts'
 import { entryAs, entryDbLoad } from './dumbbells.ts'
 import { estimate1RM } from './onerm.ts'
 import { t, tn } from './i18n-core.ts'
 import { fmtNum } from './format.ts'
-import { fmtSec } from './history.js'
+import { fmtSec } from './history.ts'
 
 const EPS = 1e-6
 const num = v => Number(v) || 0

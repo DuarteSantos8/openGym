@@ -5,7 +5,7 @@
 // defaultIncrement: 2.5 kg, 5 for the legs). An exercise's own Step (`inc`) still wins, and
 // "Apply to all exercises" clears those so the whole plan follows the one picked here.
 import { setProfileSteps } from './exercises.ts'
-import { modeOf } from './history.js'
+import { modeOf } from './history.ts'
 import { fmtPlate } from './format.ts'
 
 export const STEPS = {

@@ -4,7 +4,7 @@ import { describe, it, expect } from 'vitest'
 import { isBackoff, backoffAt, backoffWeights, applyBackoff, backoffPctAt, backoffPctOf, backoffRepsOf, applyBackoffReps } from './backoff.js'
 import { buildSessionEntries } from './session-start.js'
 import { readSession, nextPrescription } from './progression.ts'
-import { cascadeWeight } from './history.js'
+import { cascadeWeight } from './history.ts'
 import { isWarmupRow, makeSideSet } from './workout-model.ts'
 
 const LIFT = '0025'

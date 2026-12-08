@@ -5,7 +5,7 @@
 import { beforeEach, describe, it, expect } from 'vitest'
 import { buildCombinedEntries } from './session-merge.js'
 import { buildCompletedWorkout } from './finish-workout.ts'
-import { lastEntryFor, lastAcrossRoutines } from './history.js'
+import { lastEntryFor, lastAcrossRoutines } from './history.ts'
 import { isWarmupRow } from './workout-model.ts'
 
 const BENCH = '0025'   // barbell bench press, 2.5 kg step

@@ -1,6 +1,6 @@
 // Cluster as a set type (1.4.5): every work set cut into mini-sets at the same weight.
 import { describe, expect, it } from 'vitest'
-import { applyIntensifierPlan } from './history.js'
+import { applyIntensifierPlan } from './history.ts'
 import { isClusterSet, clustersOf } from './workout-model.ts'
 
 describe('cluster plan', () => {

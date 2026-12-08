@@ -12,7 +12,7 @@
  * as long as they answer the same.
  */
 import { describe, it, expect } from 'vitest'
-import { modeOf as uiModeOf, isBw as uiIsBw, isPerSide as uiIsPerSide } from './history.js'
+import { modeOf as uiModeOf, isBw as uiIsBw, isPerSide as uiIsPerSide } from './history.ts'
 import { modeOf as srvModeOf, isBw as srvIsBw, isPerSide as srvIsPerSide } from '../../../api/coach/core/payload.js'
 import { exOr } from './exercises.ts'
 

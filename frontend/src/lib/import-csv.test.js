@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { workoutVolume } from './history.js'
+import { workoutVolume } from './history.ts'
 import { parseWhen, parseWorkoutCSV, parseBodyweight, mergeImport } from './import-csv.js'
 import { muscleWeightsOf } from './muscles.ts'
 

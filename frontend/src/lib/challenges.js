@@ -26,7 +26,7 @@
 // what was done (mergeChallenges, used by lib/sync-merge.js and api/sync-stamps.js).
 //
 // No shaming, ever: a challenge not made just ends with its month.
-import { workoutDay, sessionVolume, completedRepsOf, doneUnits } from './history.js'
+import { workoutDay, sessionVolume, completedRepsOf, doneUnits } from './history.ts'
 import { isWarmupRow } from './workout-model.ts'
 import { EXIDX, isCardio, canonicalExId } from './exercises.ts'
 import { kindOfName } from './cardio-kind.js'

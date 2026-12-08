@@ -15,7 +15,7 @@
 // What a day "was": the check-in's answers (lib/daily-form.js) and the hours slept from the phone's
 // health store (lib/vitals.js). A day the check-in made lighter is left out of every comparison: it
 // was easier on purpose. Pure, and nothing here is sent anywhere.
-import { workoutDay, sessionVolume } from './history.js'
+import { workoutDay, sessionVolume } from './history.ts'
 import { bestSetOf, formulaOf } from './onerm.ts'
 import { isCardio } from './exercises.ts'
 import { isWarmupRow } from './workout-model.ts'

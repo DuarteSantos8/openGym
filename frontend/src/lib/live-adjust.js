@@ -8,7 +8,7 @@
 //
 // For effort, -1 stands for "not rated" (the lists are numbers only, for Swift and Java).
 import { fmtNum, cleanNum } from './format.ts'
-import { modeOf, repStep, EFFORT, effortOf } from './history.js'
+import { modeOf, repStep, EFFORT, effortOf } from './history.ts'
 import { weightIncrement, stepWeight } from './progression.ts'
 import { ownedWeightsFor, stepOwned } from './dumbbells.ts'
 import { shownWeight, exUnitOf } from './ex-unit.js'

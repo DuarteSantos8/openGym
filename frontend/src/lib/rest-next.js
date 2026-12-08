@@ -3,7 +3,7 @@
 // watches name (lib/spoken-cues.js nextSetAfter), in the unit the exercise is shown in.
 import { nextSetAfter } from './spoken-cues.js'
 import { isWarmupRow, isSideSet } from './workout-model.ts'
-import { modeOf } from './history.js'
+import { modeOf } from './history.ts'
 import { fmtNum, exerciseNameText } from './format.ts'
 import { t, tn } from './i18n-core.ts'
 import { EXIDX } from './exercises.ts'

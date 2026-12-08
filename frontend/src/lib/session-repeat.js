@@ -9,7 +9,7 @@
 // narrowed to this one entry of this one workout, so "last time" is that day.
 import { EXIDX } from './exercises.ts'
 import { routineFromSession } from './session-routines.js'
-import { buildSets, applyIntensifierPlan, modeOf, setsFromRows } from './history.js'
+import { buildSets, applyIntensifierPlan, modeOf, setsFromRows } from './history.ts'
 import { isWarmupRow } from './workout-model.ts'
 import { dropGrid } from './plates.ts'
 import { ownedWeightsFor, rowsOnOwned } from './dumbbells.ts'

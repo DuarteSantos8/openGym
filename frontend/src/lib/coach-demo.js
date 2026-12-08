@@ -13,7 +13,7 @@
 // replaces at build time.
 
 import { EXIDX, EXDB } from './exercises.ts'
-import { modeOf, workoutVolume, workoutAt } from './history.js'
+import { modeOf, workoutVolume, workoutAt } from './history.ts'
 import { isWarmupRow } from './workout-model.ts'
 import { best1RM } from './onerm.ts'
 import { fmtNum } from './format.ts'
