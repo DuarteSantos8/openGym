@@ -26,10 +26,11 @@ const MAX_ATTEMPTS = 3
 const fail = (code, message) => Object.assign(new Error(message), { code })
 
 /**
- * Reads the profile, applies `change(S)` (→ { problems } | { result }), and writes it back.
+ * Reads the profile, applies `change(S)` (→ { problems } | { result }), and writes it back over the
+ * revision it read (PUT with baseRev), building again on a conflict. log_bodyweight writes this way too.
  * `exact`: a revision the write must land on, no retry. → the tool's answer.
  */
-async function writePlan({ change, exact = null, dryRun = false, env, fetchImpl, view }) {
+export async function writePlan({ change, exact = null, dryRun = false, env, fetchImpl, view }) {
   const cfg = apiConfig(env)
   const opts = fetchImpl ? { fetchImpl } : {}
   const paths = profilePaths(cfg)
@@ -61,7 +62,7 @@ async function writePlan({ change, exact = null, dryRun = false, env, fetchImpl,
     if (put.status !== 409) {
       invalidate()
       saves.push(now)
-      console.error(`[opengym-mcp] plan saved (${out.what}), rev ${put.body?.rev ?? '?'}`)
+      console.error(`[opengym-mcp] saved (${out.what}), rev ${put.body?.rev ?? '?'}`)
       return { saved: true, ...shown, revision: put.body?.rev ?? null }
     }
     if (exact != null) {

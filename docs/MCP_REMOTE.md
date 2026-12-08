@@ -26,7 +26,7 @@ Without the container `/mcp` answers a JSON 503 saying MCP is not running.
 
 1. **Settings → Integrations → API tokens → New token.** Tick what it may see, and Change
    directly only where you want it to write (Workouts to log sessions, Plans & routines to make
-   and change routines). Copy the token; it is shown once.
+   and change routines and your own exercises, Body weight to log weigh-ins). Copy the token; it is shown once.
 2. In the assistant, add a custom MCP connector with the address from that page
    (`https://<your host>/mcp`) and the header `Authorization: Bearer ogt_…`.
 
@@ -130,6 +130,7 @@ preview writes with `dry_run`, save after the user agrees.
 | get_measurements | Measurements: See |
 | log_workout | Workouts: Change directly |
 | create_routine, update_routine, delete_routine, create_exercise | Plans: Change directly |
+| log_bodyweight | Body weight: Change directly |
 
 `update_routine` with `expected_revision` and `delete_routine` (which needs it, and
 `confirm: true`) write over exactly the revision the user saw, or not at all: a profile that moved

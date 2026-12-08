@@ -190,6 +190,24 @@ describe.skipIf(!HAVE_API)('MCP over HTTP with scoped tokens', () => {
     await client.close()
   })
 
+  test('body weight at apply: log_bodyweight goes through the token route, and nothing else is offered', async () => {
+    const { token } = await makeToken(B, { bodyweight: 'apply' })
+    const client = await connect(token)
+    const names = (await client.listTools()).tools.map(t => t.name)
+    expect(names).toContain('log_bodyweight')
+    expect(names).not.toContain('log_workout')
+    const before = stored(B)
+    const r = await call(client, 'log_bodyweight', { weight: 81.2, date: '2026-10-20', time: '07:05', confirmed: true })
+    expect(r.saved).toBe(true)
+    const S = stored(B)
+    const day = S.bodyweight.find(b => b.d === '2026-10-20')
+    expect(day.w).toBe(81.2)
+    expect(day.ins.map(x => x.at)).toEqual(['07:05'])
+    expect(S.workouts).toEqual(before.workouts)
+    expect(S.coach.chat[0].text).toBe('private')
+    await client.close()
+  })
+
   test('workouts at apply: log_workout goes through the token route', async () => {
     const { token } = await makeToken(B, { workouts: 'apply' })
     const client = await connect(token)
