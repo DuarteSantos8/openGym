@@ -22,6 +22,7 @@ import { exerciseCandidates } from './import-csv.js'
 import { aliasMatches, nameKey } from './import-choices.js'
 import { LOG_LIMITS } from './log-workout.js'
 import { speedUnitOf, KMH_PER_MPH } from './speed.js'
+import { calFits } from './cardio-kind.js'
 
 export const TYPED_MAX_CHARS = 4000
 const LB_TO_KG = 0.45359237
@@ -37,6 +38,7 @@ const UNITS = {
   h: 'h', hr: 'h', hrs: 'h', hour: 'h', hours: 'h',
   km: 'km', kms: 'km', kilometer: 'km', kilometers: 'km', kilometre: 'km', kilometres: 'km',
   mi: 'mi', mile: 'mi', miles: 'mi',
+  cal: 'cal', cals: 'cal', calorie: 'cal', calories: 'cal',
   meter: 'm', meters: 'm', metre: 'm', metres: 'm',
 }
 const UNIT_ALT = Object.keys(UNITS).sort((a, b) => b.length - a.length).join('|')
@@ -174,6 +176,8 @@ function readAt(k, i, ctx) {
   if (isTime(a) && isNum(b, 'km', 'mi')) return { n: 2, sets: [{ ...timeOf(a), dist: b.v, du: b.u }] }
   if (isNum(a, 'km', 'mi') && isTime(b)) return { n: 2, sets: [{ ...timeOf(b), dist: a.v, du: a.u }] }
   if (isNum(a, 'km', 'mi')) return { n: 1, sets: [{ dist: a.v, du: a.u }] }
+  // "Row 21 cal": the count an erg's monitor shows, a cardio set of its own (#1847).
+  if (isNum(a, 'cal')) return { n: 1, sets: [{ cal: a.v }] }
   if (isTime(a)) return { n: 1, sets: [timeOf(a)] }
   // 60kg or bw on its own: the weight of the reps that follow
   if (isUnitLoad(a)) { const left = unusedCarry(ctx); ctx.carry = loadOf(a); ctx.carryUsed = false; return { n: 1, sets: left } }
@@ -321,8 +325,18 @@ export function typedWorkoutInput(S, lines, { picks = {} } = {}) {
     if (row.unread.length) return fail('unread')
     if (!l.sets.length) return fail('sets')
     const ex = exOf(S, hit.id)
-    if (isCardio(ex)) {
+    // A calorie machine outside the cardio body part (the ski erg) only takes the cardio path
+    // when the line carries a calorie token; its seconds and reps keep their old meaning (#1847).
+    if (isCardio(ex) || (calFits(ex) && l.sets.some(s => s.cal != null))) {
       if (l.sets.some(s => s.reps !== undefined || s.w != null)) return fail('cardio')
+      const cal = l.sets.some(s => s.cal != null)
+      if (cal && !l.sets.every(s => s.cal != null)) return fail('mixed')
+      if (cal && !calFits(ex)) return fail('cardio')
+      if (cal) {
+        const sets = l.sets.map(s => ({ calories: Math.max(1, Math.round(s.cal)), ...(s.rpe != null ? { rpe: s.rpe } : {}) }))
+        if (sets.some(s => s.calories > LOG_LIMITS.maxCal)) return fail('limit')
+        return { ...row, sets, mode: 'cardio' }
+      }
       if (l.sets.some(s => s.min == null && s.sec == null)) return fail('time')
       const sets = l.sets.map(s => ({
         minutes: Math.max(1, Math.round(s.min != null ? s.min : s.sec / 60)),
@@ -332,7 +346,7 @@ export function typedWorkoutInput(S, lines, { picks = {} } = {}) {
       if (sets.some(s => s.minutes > LOG_LIMITS.maxCardioMin)) return fail('limit')
       return { ...row, sets, mode: 'cardio' }
     }
-    if (l.sets.some(s => s.dist != null)) return fail('mixed')
+    if (l.sets.some(s => s.dist != null || s.cal != null)) return fail('mixed')
     // A hold (a plank) counts seconds: "Plank 3x60" is three minutes of plank, not 60 reps.
     const hold = isHold(ex) && l.sets.every(s => s.min == null && s.sec == null && s.reps != null)
     const timed = l.sets.map(s => hold || s.min != null || s.sec != null)

@@ -4048,6 +4048,7 @@ export default {
   "Distance ({0})": "Jarak ({0})",
   "Log speed instead": "Catat kecepatan saja",
   "Log distance instead": "Catat jarak saja",
+  "Log calories instead": "Catat kalori sebagai gantinya",
   // --- 1.4.5: Zepp page without a server, frozen streak weeks ---
   "openGym isn’t in the Zepp App Store yet. Until it is, the watch app goes on through the Zepp app’s developer mode. The guide walks you through it.": "openGym belum ada di Zepp App Store. Sampai saat itu, aplikasi jam dipasang lewat mode pengembang di aplikasi Zepp. Panduannya menjelaskan caranya.",
   "Install the watch app": "Pasang aplikasi jam",

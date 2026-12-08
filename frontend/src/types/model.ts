@@ -32,6 +32,8 @@ export interface SetRow {
   sec?: number | null
   /** Metres, for carries and sleds. */
   m?: number | null
+  /** Calories on an erg's monitor, instead of minutes, speed or distance (#1847). */
+  cal?: number | null
   done?: boolean
   phase?: SetPhase | string
   /** Legacy warm-up flag, read only when `phase` is missing. */
@@ -85,6 +87,8 @@ export interface RoutineSlot {
   setsMax?: number
   sec?: number
   m?: number
+  /** A calorie station's target, instead of minutes and speed (#1847). */
+  cal?: number
   note?: string
   [key: string]: unknown
 }

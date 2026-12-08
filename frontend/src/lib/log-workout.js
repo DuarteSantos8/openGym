@@ -23,10 +23,11 @@ import { stampWorkout } from './sync-merge.js'
 import { exerciseMuscleSnapshot } from './muscles.js'
 import { fromSpeed, speedUnitOf, KMH_PER_MPH } from './speed.js'
 import { clampIncline, inclineFits } from './incline.js'
+import { calFits } from './cardio-kind.js'
 
 const LB_TO_KG = 0.45359237
 // The importer's bounds (import-csv.js MAX_KG / MAX_REPS): nobody lifts 2 t or does 1,000 reps.
-export const LOG_LIMITS = { maxKg: 2000, maxReps: 1000, maxSec: 6 * 3600, maxSets: 50, maxExercises: 40, maxDurationMin: 24 * 60, maxCardioMin: 360, maxKmh: 60, maxIncline: 40 }
+export const LOG_LIMITS = { maxKg: 2000, maxReps: 1000, maxSec: 6 * 3600, maxSets: 50, maxExercises: 40, maxDurationMin: 24 * 60, maxCardioMin: 360, maxKmh: 60, maxIncline: 40, maxCal: 10000 }
 export const BODY_PARTS = ['back', 'cardio', 'chest', 'lower arms', 'lower legs', 'neck', 'shoulders', 'upper arms', 'upper legs', 'waist']
 
 // The least a "just did" squeezed in after today's last session lasts.
@@ -100,6 +101,7 @@ function rowOf(set, mode, toProfile) {
 // A cardio exercise's described sets as the rows the app stores: { min, speed (km/h), km?, incline?,
 // rpe?, done }, as a cardio set finished on the phone. Minutes are whole, as the app's stepper is;
 // a distance stands in for the speed (and is kept, lib/distance.js); no weight, reps or RIR.
+// A calorie set (#1847) is `{ cal, rpe?, done }` instead, the count an erg's monitor showed.
 function cardioRows(sets, at, ex, speedUnit, problems) {
   const rows = []
   const before = problems.length
@@ -108,6 +110,21 @@ function cardioRows(sets, at, ex, speedUnit, problems) {
     const where = `${at}.sets[${j}]`
     for (const k of ['reps', 'seconds', 'weight', 'rir']) if (s?.[k] != null) { problems.push({ field: where, problem: `a cardio set is minutes (and speed or distance), not ${k}` }); return }
     if (s?.warmup === true || s?.failure === true) { problems.push({ field: where, problem: 'a cardio set is not a warm-up or taken to failure' }); return }
+    // The calorie count an erg's monitor shows (#1847), instead of minutes and a distance.
+    const cal = num(s?.calories)
+    if (cal != null) {
+      if (!calFits(ex)) { problems.push({ field: where + '.calories', problem: 'only a machine that counts calories takes a calorie set (rower, ski erg, bike, stepper, elliptical)' }); return }
+      if (!Number.isInteger(cal) || cal < 1 || cal > LOG_LIMITS.maxCal) { problems.push({ field: where + '.calories', problem: `whole calories, 1–${LOG_LIMITS.maxCal}` }); return }
+      if (['minutes', 'speed', 'distance', 'incline'].some(k => s?.[k] != null)) { problems.push({ field: where, problem: 'a calorie set is calories alone, not minutes, speed or distance' }); return }
+      const row = { cal, done: true }
+      if (s.rpe != null) {
+        const v = num(s.rpe), e = EFFORT.rpe
+        if (v == null || v < e.min || v > e.max) { problems.push({ field: where + '.rpe', problem: `RPE must be between ${e.min} and ${e.max}` }); return }
+        row.rpe = v
+      }
+      rows.push(row)
+      return
+    }
     const min = num(s?.minutes)
     if (!Number.isInteger(min) || min < 1 || min > LOG_LIMITS.maxCardioMin) { problems.push({ field: where + '.minutes', problem: `whole minutes, 1–${LOG_LIMITS.maxCardioMin}` }); return }
     if (s.speed != null && s.distance != null) { problems.push({ field: where, problem: 'give the speed or the distance, not both' }); return }
@@ -208,16 +225,19 @@ export function buildLoggedWorkout(S, input, { now = Date.now(), unit: fallbackU
       return
     }
     const own = [...(S.customEx || []), ...customEx].find(c => c?.id === hit.id)
-    if (isCardio(hit.id) || own?.bp === 'cardio') {
-      const rows = cardioRows(sets, at, own || EXIDX[hit.id], speedUnit, problems)
+    const cardioEx = own || EXIDX[hit.id]
+    // A calorie machine the catalogue files outside the cardio body part (the ski erg) keeps its
+    // reps/seconds path unless the sets themselves ask for calories (#1847).
+    if (isCardio(hit.id) || own?.bp === 'cardio' || (calFits(cardioEx) && sets.some(s => s?.calories != null))) {
+      const rows = cardioRows(sets, at, cardioEx, speedUnit, problems)
       if (!rows) return
       const note = String(ex.note ?? '').trim().slice(0, 280)
       entries.push({ id: hit.id, sets: rows, target: { id: hit.id, mode: 'cardio' }, ...(note ? { note } : {}) })
       resolved.push({ input: ex.exercise, id: hit.id, name: hit.name, mode: 'cardio', ...(hit.created ? { created: true } : {}) })
       return
     }
-    if (sets.some(st => st?.minutes != null || st?.speed != null || st?.distance != null || st?.incline != null)) {
-      problems.push({ field: at + '.sets', problem: 'minutes, speed, distance and incline are for cardio exercises; this one takes reps or seconds' })
+    if (sets.some(st => st?.minutes != null || st?.speed != null || st?.distance != null || st?.incline != null || st?.calories != null)) {
+      problems.push({ field: at + '.sets', problem: 'minutes, speed, distance, incline and calories are for cardio exercises; this one takes reps or seconds' })
       return
     }
     const timed = sets.some(s => s?.seconds != null), counted = sets.some(s => s?.reps != null)
@@ -306,7 +326,10 @@ export function buildLoggedWorkout(S, input, { now = Date.now(), unit: fallbackU
         // Cardio's fields join only when there are any: every lifting description keeps the id it
         // always had, so a retry across versions still finds its workout.
         const cardio = [s.minutes, s.speed, s.distance, s.incline]
-        return cardio.some(v => v != null) ? [...row, ...cardio.map(v => v ?? null), input.speedUnit ?? null] : row
+        // Calories join only a description that has them, so every minutes/speed description keeps
+        // the id it always had (a retry across versions still finds its workout).
+        const cal = s.calories != null ? [s.calories] : []
+        return cardio.some(v => v != null) || cal.length ? [...row, ...cardio.map(v => v ?? null), ...cal, input.speedUnit ?? null] : row
       })]),
   ]))
   // A custom exercise's muscles go with the entry, as Finish writes them: a device that deletes

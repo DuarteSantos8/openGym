@@ -394,6 +394,37 @@ describe('cardio (#942): minutes at a speed, as a cardio set finished on the pho
     expect(added.workout.prs).toEqual([])
     expect(S.exWeights).toEqual({})
   })
+  it('"Row 21 cal": the monitor count is the set, with no minutes invented (#1847)', () => {
+    const r = build(profile(), { date: TODAY, exercises: [{ exercise: 'rowing (with rowing machine)', sets: [{ calories: 21, rpe: 7 }] }] })
+    expect(r.problems).toBeUndefined()
+    const e = r.workout.entries[0]
+    expect(e.id).toBe('1161')
+    expect(e.target).toEqual({ id: '1161', mode: 'cardio' })
+    expect(e.sets).toEqual([{ cal: 21, rpe: 7, done: true }])
+    expect(setLabel(e.id, e.sets[0], e.target)).toBe('21 cal')
+    // The ski erg is filed under cardio but not under the cardio body part; the machine still counts.
+    const ski = build(profile(), { date: TODAY, exercises: [{ exercise: 'ski ergometer', sets: [{ calories: 15 }] }] })
+    expect(ski.problems).toBeUndefined()
+    expect(ski.workout.entries[0].sets).toEqual([{ cal: 15, done: true }])
+  })
+  it('refuses a calorie set mixed with time, and calories on a lift', () => {
+    const p = (sets, ex = 'rowing (with rowing machine)') => build(profile(), { date: TODAY, exercises: [{ exercise: ex, sets }] }).problems?.[0]?.problem || ''
+    expect(p([{ calories: 21, minutes: 20 }])).toMatch(/calories alone/)
+    expect(p([{ calories: 21, distance: 5 }])).toMatch(/calories alone/)
+    expect(p([{ calories: 0 }])).toMatch(/whole calories/)
+    expect(p([{ calories: 21 }], 'treadmill')).toMatch(/counts calories/)
+    expect(p([{ calories: 21 }], 'bench press')).toMatch(/cardio exercises/)
+  })
+  it('a ski erg set by seconds or reps keeps the path it always had (#1847)', () => {
+    const timed = build(profile(), { date: TODAY, exercises: [{ exercise: 'ski ergometer', sets: [{ seconds: 45 }] }] })
+    expect(timed.problems).toBeUndefined()
+    expect(timed.workout.entries[0].sets).toMatchObject([{ sec: 45 }])
+    const reps = build(profile(), { date: TODAY, exercises: [{ exercise: 'ski ergometer', sets: [{ reps: 10 }] }] })
+    expect(reps.problems).toBeUndefined()
+    expect(reps.workout.entries[0].sets).toMatchObject([{ r: 10 }])
+    // Minutes are still not a ski erg's unit.
+    expect(build(profile(), { date: TODAY, exercises: [{ exercise: 'ski ergometer', sets: [{ minutes: 10 }] }] }).problems?.[0]?.problem).toMatch(/reps or seconds/)
+  })
   it('a distance stands in for the speed; km/h is the default for a kg profile; no speed reads as 0', () => {
     const r = build(profile(), { date: TODAY, exercises: [{ exercise: 'treadmill', sets: [{ minutes: 30, distance: 5 }, { minutes: 10 }] }] })
     expect(r.workout.entries[0].sets).toEqual([{ min: 30, speed: 10, km: 5, done: true }, { min: 10, speed: 0, done: true }])

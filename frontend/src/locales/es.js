@@ -4056,6 +4056,7 @@ export default {
   "Distance ({0})": "Distancia ({0})",
   "Log speed instead": "Anotar la velocidad",
   "Log distance instead": "Anotar la distancia",
+  "Log calories instead": "Registrar calorías en su lugar",
   "Weight step": "Paso de peso",
   "Automatic": "Automático",
   "Each lift steps by its usual amount, a bigger one for legs.": "Cada ejercicio sube su paso habitual, las piernas uno mayor.",

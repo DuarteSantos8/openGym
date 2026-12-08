@@ -57,9 +57,55 @@ describe('createRoutine', () => {
     expect(r.routine.ex[2]).toMatchObject({ id: '3666', min: 10, speed: 6.44 })
     expect(r.routine.ex[2]).not.toHaveProperty('incline')
   })
+  test('keeps a calorie station when another field is edited, and time switches it back', () => {
+    const withCal = () => {
+      const S = base()
+      S.routines[0].ex.push({ id: '1161', mode: 'cardio', sets: 2, cal: 20 })
+      return S
+    }
+    const kept = updateRoutine(withCal(), 'r1', { exercises: [{ exercise: '0025' }, { exercise: '0025' }, { exercise: 'rowing (with rowing machine)', sets: 3 }] })
+    expect(kept.routine.ex[2]).toMatchObject({ id: '1161', sets: 3, cal: 20 })
+    const timed = updateRoutine(withCal(), 'r1', { exercises: [{ exercise: '0025' }, { exercise: '0025' }, { exercise: 'rowing (with rowing machine)', minutes: 10 }] })
+    expect(timed.routine.ex[2]).toMatchObject({ id: '1161', min: 10 })
+    expect(timed.routine.ex[2].cal).toBeUndefined()
+  })
   test('rejects cardio targets on non-cardio and incline on flat cardio', () => {
     expect(createRoutine(base(), { name: 'Bad', exercises: [{ exercise: 'squat', minutes: 10 }] }).problems.map(p => p.field)).toContain('exercises[0].minutes')
     expect(createRoutine(base(), { name: 'Bad', exercises: [{ exercise: 'stationary bike', incline: 5 }] }).problems.map(p => p.field)).toContain('exercises[0].incline')
+  })
+  test('plans a calorie station, without minutes or a speed (#1847)', () => {
+    const r = createRoutine(base(), { name: 'Conditioning', exercises: [{ exercise: 'rowing (with rowing machine)', sets: 5, calories: 20 }] })
+    expect(r.problems).toBeUndefined()
+    expect(r.routine.ex[0]).toEqual({ id: '1161', sets: 5, cal: 20, mode: 'cardio' })
+    // A ski erg is filed outside the cardio body part; its monitor still counts.
+    expect(createRoutine(base(), { name: 'Ski', exercises: [{ exercise: 'ski ergometer', calories: 15 }] }).routine.ex[0])
+      .toMatchObject({ id: '2142', cal: 15, mode: 'cardio' })
+  })
+  test('an accepted calorie target makes the slot cardio whatever mode it had (#1847)', () => {
+    const S = base()
+    S.routines[0].ex.push({ id: '1161', mode: 'reps', sets: 3, reps: 10 })
+    const r = updateRoutine(S, 'r1', { exercises: [{ exercise: '0025' }, { exercise: '0025' }, { exercise: 'rowing (with rowing machine)', calories: 20 }] })
+    expect(r.problems).toBeUndefined()
+    expect(r.routine.ex[2]).toMatchObject({ id: '1161', sets: 3, cal: 20, mode: 'cardio' })
+    expect(r.routine.ex[2].reps).toBeUndefined()
+  })
+  test('rejects a calorie target on a run, and calories mixed with time', () => {
+    expect(createRoutine(base(), { name: 'Bad', exercises: [{ exercise: 'treadmill', calories: 20 }] }).problems.map(p => p.field)).toContain('exercises[0].calories')
+    expect(createRoutine(base(), { name: 'Bad', exercises: [{ exercise: 'rowing (with rowing machine)', calories: 20, minutes: 10 }] }).problems.map(p => p.field)).toContain('exercises[0]')
+    expect(createRoutine(base(), { name: 'Bad', exercises: [{ exercise: 'rowing (with rowing machine)', calories: 20, reps: 10 }] }).problems.map(p => p.field)).toContain('exercises[0]')
+  })
+  test('reps on a ski erg calorie station take it off the monitor (#1847)', () => {
+    const S = base()
+    // The plan sheet stores a calorie target with no mode; the ski erg is outside the cardio bp.
+    S.routines[0].ex.push({ id: '2142', sets: 1, cal: 15 })
+    const r = updateRoutine(S, 'r1', { exercises: [{ exercise: '0025' }, { exercise: '0025' }, { exercise: 'ski ergometer', reps: 10 }] })
+    expect(r.problems).toBeUndefined()
+    expect(r.routine.ex[2]).toMatchObject({ id: '2142', reps: 10, mode: 'reps' })
+    expect(r.routine.ex[2].cal).toBeUndefined()
+    // An explicit cardio slot behaves the same.
+    const explicit = base()
+    explicit.routines[0].ex.push({ id: '2142', mode: 'cardio', sets: 1, cal: 15 })
+    expect(updateRoutine(explicit, 'r1', { exercises: [{ exercise: '0025' }, { exercise: '0025' }, { exercise: 'ski ergometer', reps: 10 }] }).routine.ex[2].cal).toBeUndefined()
   })
   test('rejects cardio targets on distance-mode slots without changing the distance plan', () => {
     const S = base()

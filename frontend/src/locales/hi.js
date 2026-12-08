@@ -4056,6 +4056,7 @@ export default {
   "Distance ({0})": "दूरी ({0})",
   "Log speed instead": "इसके बजाय गति लिखें",
   "Log distance instead": "इसके बजाय दूरी लिखें",
+  "Log calories instead": "इसके बजाय कैलोरी लिखें",
   "Weight step": "वज़न का कदम",
   "Automatic": "अपने आप",
   "Each lift steps by its usual amount, a bigger one for legs.": "हर लिफ़्ट अपने सामान्य कदम से बढ़ती है, पैरों के लिए थोड़ा बड़ा।",

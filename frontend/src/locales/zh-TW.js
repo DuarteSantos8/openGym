@@ -4049,6 +4049,7 @@ export default {
   "Distance ({0})": "距離（{0}）",
   "Log speed instead": "改記速度",
   "Log distance instead": "改記距離",
+  "Log calories instead": "改為記錄卡路里",
   "Weight step": "重量級距",
   "Automatic": "自動",
   "Each lift steps by its usual amount, a bigger one for legs.": "每個動作按它慣常的級距增加，腿部動作級距更大。",

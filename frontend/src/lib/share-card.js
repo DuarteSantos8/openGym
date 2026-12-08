@@ -86,7 +86,7 @@ function bestSetText(entry, { unit = 'kg', speedUnit } = {}) {
     const r = Math.round(Number(top.r))
     return Number(top.w) > 0 ? (bw ? `+${fmtNum(top.w)} ${unit} × ${r}` : `${fmtNum(top.w)} ${unit} × ${r}`) : t('{0} reps', r)
   }
-  const score = s => (mode === 'time' ? Number(s.sec) || 0 : (Number(s.km) || 0) * 1e4 + (Number(s.min) || 0))
+  const score = s => (mode === 'time' ? Number(s.sec) || 0 : Number(s.cal) > 0 ? Number(s.cal) * 1e6 : (Number(s.km) || 0) * 1e4 + (Number(s.min) || 0))
   const top = sets.reduce((a, s) => (!a || score(s) > score(a) ? s : a), null)
   return top ? setLabel(entry.id, top, entry.target, speedUnit) : null
 }

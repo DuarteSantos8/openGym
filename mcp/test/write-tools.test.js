@@ -90,6 +90,15 @@ describe('log_workout writes through the server', () => {
     expect(saved.prs).toEqual([])
   })
 
+  test('cardio: an erg\'s calorie count is a set of its own (#1847)', async () => {
+    const r = await call({ exercises: [{ exercise: 'rowing (with rowing machine)', sets: [{ calories: 21 }] }] })
+    expect(r.logged).toBe(true)
+    expect(r.exercises[0].sets[0]).toMatchObject({ label: '21 cal', calories: 21 })
+    const saved = api.puts[0].state.workouts.at(-1)
+    expect(saved.entries[0].sets[0]).toEqual({ cal: 21, done: true })
+    expect(saved.prs).toEqual([])
+  })
+
   test('dry_run builds the preview and writes nothing', async () => {
     const r = await call({ ...CURLS, dry_run: true })
     expect(r).toMatchObject({ logged: false, dry_run: true })

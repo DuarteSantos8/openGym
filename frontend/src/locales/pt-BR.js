@@ -3437,6 +3437,7 @@ export const PT_BR_OVERRIDES = {
   "Distance ({0})": "Distância ({0})",
   "Log speed instead": "Registrar a velocidade",
   "Log distance instead": "Registrar a distância",
+  "Log calories instead": "Registrar calorias",
   "Weight step": "Incremento de peso",
   "Automatic": "Automático",
   "Each lift steps by its usual amount, a bigger one for legs.": "Cada exercício sobe o incremento de sempre, as pernas um maior.",

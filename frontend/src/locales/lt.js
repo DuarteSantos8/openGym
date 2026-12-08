@@ -4057,6 +4057,7 @@ export default {
   "Distance ({0})": "Atstumas ({0})",
   "Log speed instead": "Vietoj to įrašyti greitį",
   "Log distance instead": "Vietoj to įrašyti atstumą",
+  "Log calories instead": "Įrašyti kalorijas",
   "Weight step": "Svorio žingsnis",
   "Automatic": "Automatiškai",
   "Each lift steps by its usual amount, a bigger one for legs.": "Kiekvienas pratimas kyla įprastu žingsniu, kojoms didesniu.",

@@ -5,6 +5,8 @@ import { useStore } from '../store/useStore.js'
 import { useUI } from '../store/useUI.js'
 import { exOr } from '../lib/exercises.js'
 import { clampIncline, INCLINE_MAX, INCLINE_STEP, clampLevel, LEVEL_MAX, cardioCol } from '../lib/incline.js'
+import { clampCal, hasCal } from '../lib/cardio-kind.js'
+import { byCalories } from '../lib/distance.js'
 import { exerciseNameClass, exerciseNameFor, t } from '../lib/i18n.js'
 import { fmtDate, fmtNum, fmtPlate, exerciseNameText } from '../lib/format.js'
 import { EFFORT, effortOf, warmupEffortOn, modeOf } from '../lib/history.js'
@@ -127,7 +129,7 @@ function PlateBadge({ S, entry, set }) {
 }
 
 export default function FocusView({
-  entryIdx, unit, onToggle, onToggleSide, onField, onMutateSet, onStartTimed,
+  entryIdx, unit, editing, onToggle, onToggleSide, onField, onMutateSet, onStartTimed,
   onAddSet, onAddWarmup, onRemoveSetAt, onProgressionSettings, onSwap, onRemoveExercise,
   onNoProg, busy, onSelectEntry, onAdvanceUnit, onPairPrev, onPairNext, onUnpair, pointerEpoch,
 }) {
@@ -151,6 +153,14 @@ export default function FocusView({
   const locked = !set.done && setIdx > firstOpenSet
   const readOnly = set.done || locked
   const mode = modeOf({ ...(entry.target || {}), id: entry.id })
+  // A row's own metric: a calorie count, or an empty row whose count was cleared to retype it.
+  // Correcting a saved workout, or repeating one, shows each row as it was recorded, so a mixed
+  // entry keeps its minute rows minute rows. The live switch to calories (S.cardioBy) covers an
+  // exercise whose rows agree on one metric, even over minutes recorded before the switch.
+  const rowCal = row => hasCal(row) || (row.min == null && row.speed == null && row.km == null)
+  const workRows = entry.sets.filter(row => !isWarmupRow(row))
+  const mixedCal = mode === 'cardio' && workRows.some(rowCal) && workRows.some(row => !rowCal(row))
+  const showCal = mode === 'cardio' && (editing || mixedCal ? rowCal(set) : byCalories(S, entry.id) || rowCal(set))
   const effort = effortOf(S)
   const effortField = EFFORT[effort]?.f
   const effortValue = effortField ? set[effortField] ?? null : null
@@ -351,12 +361,21 @@ export default function FocusView({
       <div data-testid="focus-set" data-tour="set" className={'focus-set' + (set.done ? ' complete' : '') + (locked ? ' locked' : '')}>
         {isSideSet(set) ? <div className="focus-sides">{sideFields('L')}{sideFields('R')}</div> : <>
           {mode === 'cardio' ? <>
-            <Stepper label={t('Duration (min)')} ariaLabel="duration" value={set.min || 0} step={1} decimal={false} disabled={readOnly}
-              onChange={value => onField(setIdx, 'min', value)} />
-            {/* Stored in km/h, shown and typed in the profile's speed unit, as on every other
-                cardio input (lib/speed.js). */}
-            <Stepper label={speedUnit === 'mph' ? t('Speed (mph)') : t('Speed (km/h)')} ariaLabel="speed" value={toSpeed(set.speed || 0, speedUnit)} step={0.5} disabled={readOnly}
-              onChange={value => onField(setIdx, 'speed', fromSpeed(value, speedUnit))} />
+            {/* A calorie row stays on its count while the field is cleared and retyped, and a row
+                with minutes (a repeated mixed workout) keeps them: the row's own metric decides,
+                not the exercise's target, so a repeated minute row does not open as 0 cal. A live
+                switch to calories applies to the exercise until it is switched back. */}
+            {showCal
+              ? <Stepper label={t('Calories')} value={set.cal || 0} step={1} decimal={false} disabled={readOnly}
+                onChange={value => onField(setIdx, 'cal', clampCal(value))} />
+              : <>
+                <Stepper label={t('Duration (min)')} ariaLabel="duration" value={set.min || 0} step={1} decimal={false} disabled={readOnly}
+                  onChange={value => onField(setIdx, 'min', value)} />
+                {/* Stored in km/h, shown and typed in the profile's speed unit, as on every other
+                    cardio input (lib/speed.js). */}
+                <Stepper label={speedUnit === 'mph' ? t('Speed (mph)') : t('Speed (km/h)')} ariaLabel="speed" value={toSpeed(set.speed || 0, speedUnit)} step={0.5} disabled={readOnly}
+                  onChange={value => onField(setIdx, 'speed', fromSpeed(value, speedUnit))} />
+              </>}
             {/* The treadmill's grade, where the exercise has one (lib/incline.js). */}
             {cardioCol(ex, entry.sets) === 'incline' && <Stepper label={t('Incline (%)')} ariaLabel="incline" value={set.incline || 0} step={INCLINE_STEP} max={INCLINE_MAX} disabled={readOnly}
               onChange={value => onField(setIdx, 'incline', clampIncline(value))} />}

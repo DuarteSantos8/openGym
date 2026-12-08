@@ -95,6 +95,7 @@ import { MOBILE, shareExport, shareExportBlob, nativePlatform } from './lib/mobi
 import { loadHealth } from './lib/health-sync.js'
 import { speedUnitOf, toSpeed, fromSpeed } from './lib/speed.js'
 import { clampIncline, inclineFits, INCLINE_MAX, INCLINE_STEP, clampLevel, levelFits, LEVEL_MAX } from './lib/incline.js'
+import { calFits, clampCal } from './lib/cardio-kind.js'
 import { savedEntryRecords, repRecordTable, liveRecordsOn } from './lib/set-records.js'
 import { RecordBadge } from './components/SetRecord.jsx'
 import { sessionPrs, buildCompletedWorkout, sessionEnd } from './lib/finish-workout.js'
@@ -2659,7 +2660,9 @@ function ExConfig({ ex, existing, onSave, onDelete, onReplace, close, routine, i
   const speedUnit = speedUnitOf(st)
   const seedStored = existing || initial || pickedExerciseConfig(ex.id, undefined, live)
   const seed = viewTarget(live, ex.id, seedStored)
-  const cardioEx = isCardio(ex.id) || modeOf({ ...seed, id: ex.id }) === 'cardio'
+  // A machine whose monitor counts calories (#1847) is planned as cardio even when the catalogue
+  // files it outside the cardio body part (the ski erg), so its calorie target is reachable.
+  const cardioEx = isCardio(ex.id) || calFits(ex) || modeOf({ ...seed, id: ex.id }) === 'cardio'
   const [c, setDraft] = useState(() => {
     const cfg = { ...seed }
     // A session's target carries the meaning of its dumbbell weight as a stamp (lib/dumbbells.js);
@@ -2675,6 +2678,10 @@ function ExConfig({ ex, existing, onSave, onDelete, onReplace, close, routine, i
   // in its `mode` (modeOf reads it before the body part).
   const mode = modeOf({ ...c, id: ex.id })
   const cardio = cardioEx && mode === 'cardio'
+  // A calorie station (#1847): the plan asks for the monitor's count instead of minutes and speed.
+  // The picked metric, not the current number: clearing the field to retype a count emits 0 and
+  // must not silently turn the station back into a time target.
+  const planCal = cardio && c.cal != null
   // Any change made on the sheet marks it changed (#1079). In a live workout (`keepOnClose`) a
   // changed sheet is saved however it closes: swiped away, Back, the backdrop, not only with the
   // button, so a rest time or a per-side switch set mid-set is not lost. Nothing changed, nothing
@@ -2798,7 +2805,8 @@ function ExConfig({ ex, existing, onSave, onDelete, onReplace, close, routine, i
     // The treadmill's grade, only when it has one, so a flat slot keeps the shape it had.
     const incline = clampIncline(c.incline)
     const level = clampLevel(c.level)
-    if (cardio) saveAs({ sets, min: Math.max(1, Math.round(c.min) || 20), speed: Math.max(0, c.speed || 8), ...(incline > 0 ? { incline } : {}), ...(level > 0 ? { level } : {}), ...withNote, ...withRest, ...withNext, ...withSubs })
+    if (cardio && planCal) saveAs({ sets, cal: clampCal(c.cal) || 20, ...(incline > 0 ? { incline } : {}), ...(level > 0 ? { level } : {}), ...withNote, ...withRest, ...withNext, ...withSubs })
+    else if (cardio) saveAs({ sets, min: Math.max(1, Math.round(c.min) || 20), speed: Math.max(0, c.speed || 8), ...(incline > 0 ? { incline } : {}), ...(level > 0 ? { level } : {}), ...withNote, ...withRest, ...withNext, ...withSubs })
     else if (mode === 'distance') saveAs({ sets, mode: 'distance', m: Math.max(1, Math.round(c.m) || 20), weight: Math.max(0, c.weight || 0), ...flags, ...withNote, ...withWarmups, ...withRest, ...withSetRests, ...withMeant, ...withFailure, ...withSubs })
     else if (mode === 'time') saveAs({ sets, mode: 'time', sec: Math.max(1, Math.round(c.sec) || 45), weight: Math.max(0, c.weight || 0), ...flags, ...(perSide ? { side: true } : {}), ...prog, ...withNote, ...withWarmups, ...withRest, ...withSetRests, ...withMeant, ...withFailure, ...withSubs })
     else {
@@ -2874,13 +2882,24 @@ function ExConfig({ ex, existing, onSave, onDelete, onReplace, close, routine, i
       <Segmented className="seg-range" value={mode} onChange={setMode}
         options={[...(cardioEx ? [{ value: 'cardio', label: t('Cardio') }] : []), { value: 'reps', label: t('Reps') }, { value: 'time', label: t('Time') }, { value: 'distance', label: t('Distance') }]} />
     </div>
+    {cardio && calFits(ex) && <div style={{ marginBottom: 10 }}>
+      {/* The machines whose monitors count calories can be planned by that count (#1847), the
+          way a station already takes minutes, metres or a hold. A run keeps its minutes. */}
+      <Segmented className="seg-inline" value={planCal ? 'cal' : 'time'}
+        onChange={v => setC(x => v === 'cal' ? { ...x, cal: clampCal(x.cal) || 20 } : { ...x, cal: undefined })}
+        options={[{ value: 'time', label: t('Time') }, { value: 'cal', label: t('Calories') }]} />
+    </div>}
     <div className="row cfgrow" style={{ marginBottom: mode === 'time' ? 8 : 18 }}>
       {cardio ? <>
         <Stepper label={t('Intervals')} value={c.sets} step={1} decimal={false} onChange={v => setC(x => ({ ...x, sets: v }))} />
-        <Stepper label={t('Minutes')} value={c.min} step={1} decimal={false} onChange={v => setC(x => ({ ...x, min: v }))} />
-        {/* Typed and stepped in the profile's unit, kept in km/h (lib/speed.js). */}
-        <Stepper label={speedUnit === 'mph' ? t('Speed (mph)') : t('Speed (km/h)')} value={toSpeed(c.speed, speedUnit)} step={0.5}
-          onChange={v => setC(x => ({ ...x, speed: fromSpeed(v, speedUnit) }))} />
+        {planCal
+          ? <Stepper label={t('Calories')} value={c.cal || 0} step={1} decimal={false} onChange={v => setC(x => ({ ...x, cal: v }))} />
+          : <>
+            <Stepper label={t('Minutes')} value={c.min} step={1} decimal={false} onChange={v => setC(x => ({ ...x, min: v }))} />
+            {/* Typed and stepped in the profile's unit, kept in km/h (lib/speed.js). */}
+            <Stepper label={speedUnit === 'mph' ? t('Speed (mph)') : t('Speed (km/h)')} value={toSpeed(c.speed, speedUnit)} step={0.5}
+              onChange={v => setC(x => ({ ...x, speed: fromSpeed(v, speedUnit) }))} />
+          </>}
         {/* The grade it starts at, where the exercise has one (lib/incline.js); the workout rows
             take it from here when last time had none. */}
         {(inclineFits(ex) || c.incline > 0) && <Stepper label={t('Incline (%)')} value={c.incline || 0} step={INCLINE_STEP} max={INCLINE_MAX}

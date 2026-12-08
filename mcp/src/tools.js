@@ -83,6 +83,7 @@ export function entryView(e, S, speedUnit = speedUnitOf(S)) {
       sec: Number(s.sec) || 0,
       min: Number(s.min) || 0,
       speed: Number(s.speed) || 0,
+      ...(Number(s.cal) > 0 ? { calories: Number(s.cal) } : {}),
       // The set's own note (set menu → Note in the app), when it has one.
       ...(setNoteOf(s) ? { note: setNoteOf(s) } : {}),
       // The set's colour tag (set menu → Colour tag), the lifter's own code: "red", "blue", …
@@ -173,6 +174,8 @@ export const getRoutine = {
       exercises: (r.ex || []).map((cfg, i) => {
         const ex = exerciseOf(cfg.id, S)
         const mode = modeOf(cfg)
+        // A calorie station (#1847) has its own target, not the editor's default 20 min @ 8 km/h.
+        const cal = mode === 'cardio' && Number(cfg.cal) > 0
         return {
           position: i + 1,
           id: cfg.id,
@@ -190,12 +193,13 @@ export const getRoutine = {
           // Each pyramid set's own planned weight (#445), 0 meaning it starts from that set last time.
           pyramid_weight: mode === 'reps' && Array.isArray(cfg.pyramid) && cfg.pyramid.length && Array.isArray(cfg.pyramidWeight) && cfg.pyramidWeight.length ? cfg.pyramidWeight : undefined,
           sec: mode === 'time' ? (cfg.sec || 0) : undefined,
-          min: mode === 'cardio' ? (cfg.min || 0) : undefined,
-          minutes: mode === 'cardio' ? (cfg.min || 0) : undefined,
+          calories: cal ? cfg.cal : undefined,
+          min: mode === 'cardio' && !cal ? (cfg.min || 0) : undefined,
+          minutes: mode === 'cardio' && !cal ? (cfg.min || 0) : undefined,
           // The editor treats an unset/zero speed as its 8 km/h default. Report that effective target
           // so it agrees with the summary and the session the app opens.
-          speed: mode === 'cardio' ? (cfg.speed || 8) : undefined,
-          speed_unit: mode === 'cardio' ? 'kmh' : undefined,
+          speed: mode === 'cardio' && !cal ? (cfg.speed || 8) : undefined,
+          speed_unit: mode === 'cardio' && !cal ? 'kmh' : undefined,
           incline: mode === 'cardio' && cfg.incline != null ? cfg.incline : undefined,
           weight: cfg.weight != null ? cfg.weight : undefined,
           increment: cfg.inc != null ? cfg.inc : undefined,

@@ -15,12 +15,13 @@ import { deleteRoutine } from './routines.js'
 import { exerciseOf, isCardio } from './exercises.js'
 import { fromSpeed, speedUnitOf } from './speed.js'
 import { clampIncline, inclineFits } from './incline.js'
+import { calFits } from './cardio-kind.js'
 import { POLICIES_FOR, policyFor, profileRule } from './progression.js'
 import { normalizeRepRange } from './rep-range.js'
 import { bandsOf, usesBands, MAX_SET_BANDS } from './bands.js'
 
 const LB_TO_KG = 0.45359237
-export const ROUTINE_LIMITS = { maxExercises: 40, maxSets: 20, maxReps: 100, maxSec: 3600, maxRestSec: 900, maxKg: 2000, maxName: 80, maxNote: 280 }
+export const ROUTINE_LIMITS = { maxExercises: 40, maxSets: 20, maxReps: 100, maxSec: 3600, maxRestSec: 900, maxKg: 2000, maxName: 80, maxNote: 280, maxCal: 10000 }
 // JS getDay() order, the state's own (S.week is keyed 0 Sunday … 6 Saturday).
 export const WEEKDAYS = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday']
 
@@ -59,20 +60,35 @@ function slotOf(S, ex, base, unit, speedUnit, at, problems, routine = null) {
   }
   const cardioEx = (S.customEx || []).find(item => item?.id === hit.id) || exerciseOf(hit.id)
   const cardio = isCardio(cardioEx)
+  // The machines whose monitors count calories (#1847) can be planned by that count even when the
+  // catalogue files them outside the cardio body part (the ski erg).
+  const calCapable = calFits(cardioEx)
   const timed = ex?.seconds != null
   if (timed && ex?.reps != null) { problems.push({ field: at, problem: 'give reps or seconds, not both' }); return null }
   if (cardio && (ex?.reps != null || timed)) { problems.push({ field: at, problem: 'a cardio exercise is planned in minutes in the app; leave reps and seconds out' }); return null }
+  if (ex?.calories != null) {
+    if (!calCapable) { problems.push({ field: `${at}.calories`, problem: 'this exercise has no calorie count (a run, a walk, a rope)' }); return null }
+    if (ex?.minutes != null || ex?.speed != null) { problems.push({ field: at, problem: 'calories or minutes and speed, not both' }); return null }
+    if (ex?.reps != null || timed) { problems.push({ field: at, problem: 'a calorie station is not reps or seconds' }); return null }
+  }
   if (!cardio && ['minutes', 'speed', 'incline'].some(k => ex?.[k] != null)) {
     for (const k of ['minutes', 'speed', 'incline']) if (ex?.[k] != null) problems.push({ field: `${at}.${k}`, problem: 'cardio targets can only be set on a cardio exercise' })
     return null
   }
-  if (cardio && base?.mode === 'distance' && ['minutes', 'speed', 'incline'].some(k => ex?.[k] != null)) {
-    problems.push({ field: at, problem: 'this cardio exercise is configured in distance mode; change it to cardio mode in the app before setting minutes, speed, or incline' })
+  if ((cardio || calCapable) && base?.mode === 'distance' && ['minutes', 'speed', 'incline', 'calories'].some(k => ex?.[k] != null)) {
+    problems.push({ field: at, problem: 'this cardio exercise is configured in distance mode; change it to cardio mode in the app before setting minutes, speed, incline, or calories' })
     return null
   }
   const slot = base && base.id === hit.id ? { ...base } : { id: hit.id, ...pickedExerciseConfig(hit.id, timed ? 'time' : undefined, S) }
+  // A machine the catalogue files outside the cardio body part (the ski erg) becomes a cardio
+  // slot when it is planned in calories.
+  // A calorie target always makes the slot cardio, whatever mode it was in before (#1847).
+  if (ex?.calories != null) { slot.mode = 'cardio'; delete slot.reps; delete slot.repsMin; delete slot.sec }
   if (timed && slot.mode !== 'time') { slot.mode = 'time'; delete slot.reps; delete slot.repsMin }
   if (ex?.reps != null && slot.mode === 'time') { slot.mode = 'reps'; delete slot.sec }
+  // Reps on a calorie station takes it back off the monitor (#1847): a ski erg can be either.
+  // A plan-sheet calorie target may carry no mode at all, so cal is the only sign it was one.
+  if (ex?.reps != null && (slot.mode === 'cardio' || (slot.mode == null && Number(slot.cal) > 0))) { slot.mode = 'reps'; delete slot.cal }
   const check = (k, v, lo, hi) => {
     if (v == null) return undefined
     const n = num(v)
@@ -125,17 +141,32 @@ function slotOf(S, ex, base, unit, speedUnit, at, problems, routine = null) {
   }
   const rest = check('rest_sec', ex?.rest_sec, 0, ROUTINE_LIMITS.maxRestSec)
   if (rest != null) { if (rest > 0) slot.restSec = Math.round(rest); else delete slot.restSec }
-  if (cardio) {
-    const minutes = check('minutes', ex?.minutes, 1, 360)
-    if (minutes != null) {
-      if (!Number.isInteger(minutes)) problems.push({ field: `${at}.minutes`, problem: 'must be a whole number of minutes' })
-      else slot.min = minutes
-    }
-    if (ex?.speed != null) {
-      const value = num(ex.speed)
-      const kmh = value == null || value < 0 ? null : fromSpeed(value, speedUnit)
-      if (kmh == null || kmh <= 0 || kmh > 60) problems.push({ field: `${at}.speed`, problem: 'must be more than 0 and at most 60 km/h after converting speed_unit; omit it to keep the existing/default speed' })
-      else slot.speed = kmh
+  if (cardio || ex?.calories != null) {
+    if (ex?.calories != null) {
+      // A calorie station (#1847): the monitor's count, instead of minutes and a speed.
+      const cal = check('calories', ex.calories, 1, ROUTINE_LIMITS.maxCal)
+      if (cal != null) {
+        if (!Number.isInteger(cal)) problems.push({ field: `${at}.calories`, problem: 'must be a whole number of calories' })
+        else {
+          slot.cal = Math.round(cal)
+          delete slot.min
+          delete slot.speed
+        }
+      }
+    } else {
+      // Minutes or a speed put a calorie slot back on time.
+      if (ex?.minutes != null || ex?.speed != null) delete slot.cal
+      const minutes = check('minutes', ex?.minutes, 1, 360)
+      if (minutes != null) {
+        if (!Number.isInteger(minutes)) problems.push({ field: `${at}.minutes`, problem: 'must be a whole number of minutes' })
+        else slot.min = minutes
+      }
+      if (ex?.speed != null) {
+        const value = num(ex.speed)
+        const kmh = value == null || value < 0 ? null : fromSpeed(value, speedUnit)
+        if (kmh == null || kmh <= 0 || kmh > 60) problems.push({ field: `${at}.speed`, problem: 'must be more than 0 and at most 60 km/h after converting speed_unit; omit it to keep the existing/default speed' })
+        else slot.speed = kmh
+      }
     }
     if (ex?.incline != null) {
       const value = num(ex.incline)
@@ -237,7 +268,7 @@ function routinePolicy(v, problems) {
 
 /**
  * A new routine into `S` (mutated). `input`: { name, exercises: [{ exercise, sets?, reps? | seconds?,
- * reps_min?, policy?, superset?, bands?, weight?, rest_sec?, minutes?, speed?, incline?, note? }],
+ * reps_min?, policy?, superset?, bands?, weight?, rest_sec?, minutes?, speed?, incline?, calories?, note? }],
  * policy?, weekdays?, unit?, speed_unit? }. → { routine } or { problems } (S untouched).
  */
 export function createRoutine(S, input, { id } = {}) {

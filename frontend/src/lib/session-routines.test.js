@@ -77,14 +77,27 @@ describe('routineFromSession', () => {
           row({ sec: 35, w: 7 })
         ], { sg: 'entry-group' }),
         entry('run', { mode: 'cardio', min: 15, speed: 7, sg: 'target-group' }, [row({ min: 22, speed: 9 })], { sg: 'entry-group' }),
+        entry('rower', { mode: 'cardio', cal: 21 }, [row({ cal: 21 })]),
       ]
     }
 
-    const [hold, run] = routineFromSession(session).ex
+    const [hold, run, rower] = routineFromSession(session).ex
     expect(hold).toMatchObject({ mode: 'time', sec: 35, weight: 7, sets: 1, warmupSets: 1 })
     expect(run).toMatchObject({ mode: 'cardio', min: 22, speed: 9, sets: 1, warmupSets: 0 })
+    expect(rower).toMatchObject({ mode: 'cardio', cal: 21, sets: 1 })
+    expect(rower.min).toBeUndefined()
+    expect(rower.speed).toBeUndefined()
     expect(hold.sg).toBe(run.sg)
     expect(hold.sg).not.toBe('entry-group')
+  })
+
+  it('copies a calorie target that carries no mode as a calorie station (#1847)', () => {
+    // The routine editor stores { sets, cal } with no mode, and a calorie-only row has none either.
+    const session = { entries: [entry('rower', { sets: 3, cal: 21 }, [row({ cal: 21 })])] }
+    const copied = routineFromSession(session).ex[0]
+    expect(copied).toMatchObject({ cal: 21, sets: 1 })
+    expect(copied.min).toBeUndefined()
+    expect(copied.speed).toBeUndefined()
   })
 
   it('round-trips a real bilateral per-side row as a flat total, not 16 per side', () => {

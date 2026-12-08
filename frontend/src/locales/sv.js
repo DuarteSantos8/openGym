@@ -4103,6 +4103,7 @@ export default {
   "Distance ({0})": "Distans ({0})",
   "Log speed instead": "Logga fart i stället",
   "Log distance instead": "Logga distans i stället",
+  "Log calories instead": "Logga kalorier i stället",
   "Weight step": "Viktsteg",
   "Automatic": "Automatiskt",
   "Each lift steps by its usual amount, a bigger one for legs.": "Varje lyft ökar med sitt vanliga steg, ben med ett större.",

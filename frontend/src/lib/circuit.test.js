@@ -49,6 +49,14 @@ describe('group storage', () => {
     expect(st[0]).toMatchObject({ idx: 0, reps: 10, w: 22, mode: 'reps' })
     expect(st[1]).toMatchObject({ mode: 'time', sec: 40 })
   })
+  it('reads and logs a calorie station as its count, not the clock (#1847)', () => {
+    const entries = [{ id: 'rower', target: { mode: 'cardio', cal: 21 }, sets: [{ cal: 21 }] }]
+    const st = stationsOf(entries, [0], c => c.mode)
+    expect(st[0]).toMatchObject({ mode: 'cardio', cal: 21 })
+    logStation(entries, st[0], 0, { sec: 180, at: 1 })
+    expect(entries[0].sets[0]).toMatchObject({ cal: 21, done: true })
+    expect(entries[0].sets[0].min).toBeUndefined()
+  })
 })
 
 describe('steps', () => {
