@@ -890,14 +890,3 @@ export const cues = {
 
 /** The line the Settings row says when tried: what a rest would announce. */
 export const sampleCue = (unit = 'kg') => [t('Set {0}', 3), weightWords(unit === 'lb' ? 185 : 80, unit), tn('{0} rep', '{0} reps', 8)].join(', ')
-
-/** Locked-phone Trainer Mode rest-over line: includes the next set's numbers on rests >= 45s (R112). */
-export function trainerLockedRestLine (S, forIdx, restSec) {
-  if (!trainerOn(S)) return ''
-  const next = nextSetAfter(S?.active, forIdx)
-  if (!next) return ''
-  const entry = S.active.entries[next.idx]
-  const numbers = restSec >= 45 && modeOfEntry(entry) === 'reps' ? setNumbers(S, entry, next.i) : ''
-  const go = trainerGoLine(S)
-  return numbers ? [t('{0}.', numbers), go].join(' ') : go
-}

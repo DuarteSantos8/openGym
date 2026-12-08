@@ -1779,8 +1779,6 @@ describe('the exercise briefing (#1393)', () => {
   })
 })
 
-const { trainerLockedRestLine } = await import('./spoken-cues.js')
-
 describe('trainer mode T4 & live fixes (#1393)', () => {
   beforeEach(() => { vi.useRealTimers(); vi.useFakeTimers(); vi.setSystemTime(new Date('2026-11-18T10:00:00')) })
   afterEach(() => { _resetCueQueue(); _resetPicks() })
@@ -1826,15 +1824,6 @@ describe('trainer mode T4 & live fixes (#1393)', () => {
     speak.mockClear()
     cues.restLeft(10, 105)
     expect(spoken()).toEqual([])
-  })
-
-  test('trainerLockedRestLine includes next set numbers on rests >= 45s (R112)', () => {
-    const st = {
-      unit: 'kg', spokenCues: true, cueLevel: 'every', cueStyle: 'calm', routines: [], workouts: [],
-      active: { id: 'a1', d: '2026-11-18', start: Date.now(), cur: 0, entries: [entry(BENCH, [set(80, 8, true), set(80, 8)], { mode: 'reps' })] }
-    }
-    expect(trainerLockedRestLine(st, 0, 90)).toBe('80 kilos for 8 reps. In your own time.')
-    expect(trainerLockedRestLine(st, 0, 30)).toBe('In your own time.')
   })
 
   test('deload entry never emits "It moves to X next time."', () => {
