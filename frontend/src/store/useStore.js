@@ -2020,6 +2020,32 @@ export const useStore = create((set, get) => {
       const all = await readStashes()
       return all[stashKey(server, uid)]?.state || null
     },
+    // A kept copy added to the profile this device is signed in to (#1730): "Keep profile as is"
+    // sets what the device held aside, and nothing brings it back on its own, so the way back is
+    // here. Merged like a conflict between two devices (the union of workouts, the later edit of
+    // each setting), marked owed and pushed; the kept copy goes once that is saved. False when
+    // nobody is signed in or there is no such copy.
+    async addKept(server, uid) {
+      const user = get().user
+      if (!user) return false
+      const tok = currentSession()
+      const key = stashKey(server, uid)
+      const all = await readStashes()
+      if (!isCurrent(tok) || !all[key]?.state) return false
+      const S = get().S
+      const merged = Object.assign(clone(DEF), mergeStates(S, all[key].state))
+      merged.active = S.active || carryActive(all[key].state, merged) || null
+      persist(merged, false)
+      markOwed(true)
+      if (MOBILE) await nativePersist(true)   // the durable copy holds it before the kept one goes
+      await get().pushState()
+      if (!isCurrent(tok)) return true
+      const now = await readStashes()
+      delete now[key]
+      await writeStashes(now)
+      set({ keptRev: get().keptRev + 1 })
+      return true
+    },
     // The copy kept for one account thrown away, from Settings (#1269): for a server that is not
     // coming back, where "added back when it connects" never happens. Its photos and videos go
     // with the next clean-up (stashedMediaHashes no longer lists them). False if nothing went.

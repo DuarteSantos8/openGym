@@ -289,6 +289,8 @@ export function ServerSyncSection({ children }) {
 
 // The changes a forced sign-out or disconnect kept on this device, waiting for their server and
 // account — so a device that went ahead anyway still says what it holds and for whom.
+// The copy "Keep profile as is" sets aside has no account to come back to (useStore keepAside).
+const isDeviceCopy = k => String(k.uid).startsWith('device-')
 export function KeptChangesRows() {
   const kept = useStore(s => s.keptChanges)
   const rev = useStore(s => s.keptRev)
@@ -314,6 +316,12 @@ export function KeptChangesRows() {
     setTimeout(() => URL.revokeObjectURL(a.href), 60000)
     useUI.getState().toast(t('Backup exported'))
   }
+  // What "Keep profile as is" set aside (a `device-` copy) comes back by choice, not on its own
+  // (#1730): added to the profile this device is signed in to.
+  const addBack = async k => {
+    const ok = await useStore.getState().addKept(k.server, k.uid)
+    useUI.getState().toast(ok ? t('Added to your profile') : t('Something went wrong. Try again.'))
+  }
   // A server that will never come back (#1269) leaves these waiting forever: they can go, after
   // a warning that says what is lost, with the backup file one tap away in the same menu.
   const remove = k => confirmSheet({
@@ -327,9 +335,10 @@ export function KeptChangesRows() {
   })
   return rows.map(k => <Row key={(k.server || '') + '|' + k.uid} icon="history" iconTint="var(--orange)"
     title={t('Changes kept for {0}', k.name || k.uid)}
-    subtitle={(k.server ? hostOf(k.server) + ' · ' : '') + t('Added back when this device connects as that account again.')}
+    subtitle={(k.server ? hostOf(k.server) + ' · ' : '') + (isDeviceCopy(k) ? t('Not added back on its own. Open this to add it to your profile.') : t('Added back when this device connects as that account again.'))}
     accessory="chevron"
     onClick={() => menuSheet({ title: t('Changes kept for {0}', k.name || k.uid), items: [
+      ...(user && isDeviceCopy(k) ? [{ icon: 'plus', label: t('Add to your profile'), onClick: () => addBack(k) }] : []),
       { icon: 'download', label: t('Save as a backup file'), onClick: () => save(k) },
       { icon: 'trash', label: t('Remove'), danger: true, onClick: () => remove(k) },
     ] })} />)

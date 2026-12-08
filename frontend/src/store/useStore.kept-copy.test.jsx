@@ -73,3 +73,34 @@ describe('another account on a copy whose session ended', () => {
     expect(await useStore.getState().keptChanges()).toEqual([])
   })
 })
+
+// GitHub #1730: "Keep profile as is" set a device's week of workouts aside, and nothing in the app
+// could bring it back but exporting a file and importing it again.
+describe('the copy "Keep profile as is" set aside', () => {
+  it('is added to the profile with one call, and goes once it is', async () => {
+    // A week logged here, then a connection that answered "Keep profile as is".
+    localStorage.removeItem('gym_owner')
+    useStore.setState({ S: { ...clone(DEF), _ts: 500, workouts: [w('d1', '2026-12-01'), w('d2', '2026-12-02')] }, user: null, ready: true })
+    const server = { ...clone(DEF), _ts: 400, workouts: [w('s1', '2026-11-20')], _rev: 4 }
+    api.mockImplementation(async (p, o) => (o?.method === 'PUT' ? { ok: true, rev: 5 } : { state: clone(server), rev: 4 }))
+    useStore.getState().setUser({ id: 'me', name: 'Me' }, { adopt: true })
+    await useStore.getState().adoptProfile(async () => false)
+    expect(ids(useStore.getState().S.workouts)).toEqual(['s1'])
+    const [k] = await useStore.getState().keptChanges()
+    expect(k.uid).toMatch(/^device-/)
+
+    expect(await useStore.getState().addKept(k.server, 'device-nothing')).toBe(false)
+    expect(await useStore.getState().addKept(k.server, k.uid)).toBe(true)
+    expect(ids(useStore.getState().S.workouts)).toEqual(['d1', 'd2', 's1'])
+    expect(await useStore.getState().keptChanges()).toEqual([])
+  })
+
+  it('stays where it is when nobody is signed in', async () => {
+    olgasCopy()
+    useStore.getState().setUser({ id: 'yuri', name: 'Yuri' })
+    const [k] = await useStore.getState().keptChanges()
+    useStore.setState({ user: null })
+    expect(await useStore.getState().addKept(k.server, k.uid)).toBe(false)
+    expect((await useStore.getState().keptChanges()).length).toBe(1)
+  })
+})

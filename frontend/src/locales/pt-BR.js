@@ -4,6 +4,9 @@
 import pt from './pt.js'
 
 export const PT_BR_OVERRIDES = {
+  "Add to your profile": "Adicionar ao seu perfil",
+  "Added to your profile": "Adicionado ao seu perfil",
+  "Not added back on its own. Open this to add it to your profile.": "Não é adicionado sozinho. Abra isto para adicioná-lo ao seu perfil.",
   "Have a look": "Dar uma olhada",
   "News about it lands in #announcements on the openGym Discord. Come say hi.": "As novidades chegam no #announcements do Discord do openGym. Passa lá e dá um oi.",
   "Join the Discord": "Entrar no Discord",
