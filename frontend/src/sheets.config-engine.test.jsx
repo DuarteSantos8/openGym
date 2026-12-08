@@ -88,6 +88,42 @@ describe('exercise settings: training-max rules', () => {
     expect(saved(onSave).tmInc).toBe(5)
   })
 
+  it('"Add each cycle" steps by the weight step, and the step says it is what weights round to (QA 1.4.7)', () => {
+    const { host, onSave } = open({ ...base, inc: 2.5 })
+    expect(field(host, 'Step (kg)')).toBeTruthy()
+    pick(host, 'Rule', '5/3/1')
+    expect(field(host, 'Step (kg)')).toBeUndefined()
+    expect(field(host, 'Round to (kg)')).toBeTruthy()
+    type(field(host, 'Add each cycle (kg)'), '5')
+    const plus = [...field(host, 'Add each cycle (kg)').closest('.stp-w').querySelectorAll('button')].find(b => b.getAttribute('aria-label')?.includes('Increase'))
+    act(() => plus.click())
+    save(host)
+    expect(saved(onSave).tmInc).toBe(7.5)
+  })
+
+  it('5/3/1 with a training max hides Sets and Reps, which the cycle decides (QA 1.4.7)', () => {
+    const { host, onSave } = open(base)
+    expect(field(host, 'Sets')).toBeTruthy()
+    pick(host, 'Rule', '5/3/1')
+    // No TM and no e1RM: the first session is a baseline at the plan's numbers, so they stay.
+    expect(field(host, 'Sets')).toBeTruthy()
+    expect(field(host, 'Reps')).toBeTruthy()
+    type(field(host, 'Training max (kg)'), '100')
+    expect(field(host, 'Sets')).toBeUndefined()
+    expect(field(host, 'Reps')).toBeUndefined()
+    expect(host.querySelector('[data-cycle-sets]')?.textContent).toBe('Sets and reps come from the week of the cycle.')
+    expect(host.textContent.split('Sets and reps come from the week of the cycle.').length).toBe(2)   // said once
+    save(host)
+    expect(saved(onSave)).toMatchObject({ sets: 3, reps: 5, prog: 'wendler', tm: 100 })   // the plan's numbers are kept
+  })
+
+  it('accumulation keeps the Sets stepper: it climbs the plan\'s sets and range', () => {
+    const { host } = open({ ...base, reps: 12, repsMin: 8, tm: 100 })
+    pick(host, 'Rule', 'Accumulation / intensification')
+    expect(field(host, 'Sets')).toBeTruthy()
+    expect(host.querySelector('[data-cycle-sets]')).toBeNull()
+  })
+
   it('accumulation keeps its range and writes the More numbers only when changed', () => {
     const { host, onSave } = open({ ...base, reps: 12, repsMin: 8 })
     pick(host, 'Rule', 'Accumulation / intensification')

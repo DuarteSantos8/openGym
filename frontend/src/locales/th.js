@@ -885,6 +885,7 @@ export default {
   'Create your own exercise': 'สร้างท่าออกกำลังกายของตัวเอง',
   'Edit custom exercise': 'แก้ไขท่าที่สร้างเอง',
   "Make a custom copy": "สร้างสำเนาของคุณเอง",
+  "New copy": "สำเนาใหม่",
   'Exercise name': 'ชื่อท่าออกกำลังกาย',
   'Other names': 'ชื่ออื่น',
   'The search finds it by these too. Separate them with commas.': 'ค้นหาด้วยชื่อเหล่านี้ก็เจอเหมือนกัน คั่นด้วยเครื่องหมายจุลภาค',
@@ -1458,6 +1459,7 @@ export default {
   'Before the Coach’s changes': 'ก่อนการเปลี่ยนแปลงของโค้ช',
   'Add {0}': 'เพิ่ม {0}',
   'Swap {0} for {1}': 'เปลี่ยน {0} เป็น {1}',
+  'Remove {0} from the routine': 'เอา {0} ออกจากรูทีน',
   '{0}: sets': '{0}: เซ็ต',
   '{0}: reps': '{0}: จำนวนครั้ง',
   '{0}: rep-range floor': '{0}: ขั้นต่ำของช่วงจำนวนครั้ง',
@@ -6130,6 +6132,7 @@ export default {
   // --- Training max, % back-off, sets to failure and the 1RM range (engine port) ---
   "Training max ({0})": "ค่าสูงสุดสำหรับฝึก ({0})",
   "Add each cycle ({0})": "เพิ่มทุกรอบ ({0})",
+  "Round to ({0})": "ปัดเศษทีละ ({0})",
   "From your best e1RM: {0} {1}.": "จาก e1RM ที่ดีที่สุดของคุณ: {0} {1}",
   "No e1RM yet, so the first session sets the baseline.": "ยังไม่มี e1RM เซสชันแรกจึงเป็นตัวตั้งต้น",
   "Sets and reps come from the week of the cycle.": "จำนวนเซ็ตและครั้งมาจากสัปดาห์ในรอบ",

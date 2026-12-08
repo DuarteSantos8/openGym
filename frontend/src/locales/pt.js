@@ -882,6 +882,7 @@ export default {
   'Create your own exercise': 'Cria o teu próprio exercício',
   'Edit custom exercise': 'Editar exercício personalizado',
   "Make a custom copy": "Criar uma cópia tua",
+  "New copy": "Nova cópia",
   'Exercise name': 'Nome do exercício',
   'Other names': 'Outros nomes',
   'The search finds it by these too. Separate them with commas.': 'A pesquisa também o encontra por estes. Separa-os com vírgulas.',
@@ -1291,6 +1292,7 @@ export default {
   'Add {0}': 'Adicionar {0}',
   'Drop {0}': 'Queda {0}',
   'Swap {0} for {1}': 'Trocar {0} por {1}',
+  'Remove {0} from the routine': 'Tirar {0} da rotina',
   '{0}: sets': '{0}: séries',
   '{0}: reps': '{0}: repetições',
   '{0}: rep-range floor': '{0}: mínimo do intervalo de repetições',
@@ -6119,6 +6121,7 @@ export default {
   // --- Training max, % back-off, sets to failure and the 1RM range (engine port) ---
   "Training max ({0})": "Máximo de treino ({0})",
   "Add each cycle ({0})": "Somar a cada ciclo ({0})",
+  "Round to ({0})": "Arredondar a ({0})",
   "From your best e1RM: {0} {1}.": "Do teu melhor e1RM: {0} {1}.",
   "No e1RM yet, so the first session sets the baseline.": "Ainda sem e1RM, por isso a primeira sessão define a base.",
   "Sets and reps come from the week of the cycle.": "As séries e as repetições vêm da semana do ciclo.",

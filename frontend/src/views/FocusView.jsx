@@ -8,7 +8,7 @@ import { clampIncline, INCLINE_MAX, INCLINE_STEP, clampLevel, LEVEL_MAX, cardioC
 import { exerciseNameClass, exerciseNameFor, t, tn } from '../lib/i18n.js'
 import { fmtDate, fmtNum, fmtPlate, exerciseNameText } from '../lib/format.ts'
 import { EFFORT, effortOf, warmupEffortOn, modeOf } from '../lib/history.ts'
-import { lastEntryFor, pinnedNoteFor, setsRepsOf } from '../lib/history.ts'
+import { lastEntryFor, pinnedNoteFor, entryPlan } from '../lib/history.ts'
 import { effortColor, rirOf } from '../lib/effort.ts'
 import { progressionGuidance } from '../lib/progression-copy.js'
 import {
@@ -105,17 +105,19 @@ function Prescription({ entry, setIdx, unit, fallbackRest, children }) {
   </div>
 }
 
-function PlanBadge({ entry, mode }) {
+function PlanBadge({ entry, mode, unit }) {
   const planned = entry.planned && mode !== 'cardio' ? entry.planned : null
   if (!planned) return null
   const today = entry.target || {}
+  // A training-max rule's plan is its own sets for today (and its TM), not the slot's (QA 1.4.7).
+  const plan = entryPlan(planned, today, mode, unit)
   const todaySets = today.sets || planned.sets || 1
-  const inPlan = mode === 'time'
+  const inPlan = plan.tm || (mode === 'time'
     ? today.sec == null || today.sec === planned.sec
-    : today.reps == null || (planned.repsMin > 0 ? today.reps >= planned.repsMin && today.reps <= planned.reps : today.reps === planned.reps)
-  if (todaySets === (planned.sets || 1) && inPlan)
+    : today.reps == null || (planned.repsMin > 0 ? today.reps >= planned.repsMin && today.reps <= planned.reps : today.reps === planned.reps))
+  if (todaySets === plan.sets && inPlan)
     return entry.carried ? <span className="focus-badge plan">{t('reps from your last session')}</span> : null
-  return <span className="focus-badge plan">{t('Plan: {0}', setsRepsOf({ ...planned, mode }))}</span>
+  return <span className="focus-badge plan">{t('Plan: {0}', plan.text)}</span>
 }
 
 function PlateBadge({ S, entry, set }) {
@@ -350,7 +352,7 @@ export default function FocusView({
         {guidance && <button className="focus-guidance" onClick={onProgressionSettings}><Icon name="lightbulb" />{t(guidance.policyLabel)}</button>}
       </div>
       <Prescription entry={entry} setIdx={setIdx} unit={S.unit} fallbackRest={S.restSec}>
-        <PlanBadge entry={entry} mode={mode} />
+        <PlanBadge entry={entry} mode={mode} unit={S.unit} />
         <PlateBadge S={S} entry={entry} set={set} />
         {entry.noProg === true && <span className="focus-badge warning"><Icon name="pause" />{t('Not counted for progression')}{onNoProg && <button type="button" className="focus-badge-action" onClick={() => onNoProg(false)}>{t('Undo')}</button>}</span>}
       </Prescription>

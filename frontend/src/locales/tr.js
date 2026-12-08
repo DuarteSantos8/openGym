@@ -882,6 +882,7 @@ export default {
   'Create your own exercise': 'Kendi egzersizini oluştur',
   'Edit custom exercise': 'Özel egzersizi düzenle',
   "Make a custom copy": "Kendi kopyanı oluştur",
+  "New copy": "Yeni kopya",
   'Exercise name': 'Egzersiz adı',
   'Other names': 'Diğer adlar',
   'The search finds it by these too. Separate them with commas.': 'Arama bunu bu adlarla da bulur. Virgülle ayır.',
@@ -1291,6 +1292,7 @@ export default {
   'Add {0}': '{0} ekle',
   'Drop {0}': 'Düşüş {0}',
   'Swap {0} for {1}': '{0} yerine {1}',
+  'Remove {0} from the routine': '{0} rutinden çıkar',
   '{0}: sets': '{0}: set',
   '{0}: reps': '{0}: tekrar',
   '{0}: rep-range floor': '{0}: tekrar aralığı alt sınırı',
@@ -6119,6 +6121,7 @@ export default {
   // --- Training max, % back-off, sets to failure and the 1RM range (engine port) ---
   "Training max ({0})": "Antrenman maksimumu ({0})",
   "Add each cycle ({0})": "Her döngüde ekle ({0})",
+  "Round to ({0})": "Yuvarlama adımı ({0})",
   "From your best e1RM: {0} {1}.": "En iyi e1RM'inden: {0} {1}.",
   "No e1RM yet, so the first session sets the baseline.": "Henüz e1RM yok, yani ilk antrenman başlangıç noktasını belirler.",
   "Sets and reps come from the week of the cycle.": "Setler ve tekrarlar döngünün haftasından gelir.",

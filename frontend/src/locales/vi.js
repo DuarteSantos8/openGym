@@ -949,6 +949,7 @@ export default {
   'Create your own exercise': 'Tự tạo bài tập của bạn',
   'Edit custom exercise': 'Chỉnh sửa bài tập tùy chỉnh',
   "Make a custom copy": "Tạo bản sao riêng",
+  "New copy": "Bản sao mới",
   'Exercise name': 'Tên bài tập',
   'Create exercise': 'Tạo bài tập',
   'Give it a name': 'Đặt tên cho bài tập',
@@ -1326,6 +1327,7 @@ export default {
   'Add {0}': 'Thêm {0}',
   'Drop {0}': 'Bỏ {0}',
   'Swap {0} for {1}': 'Thay {0} bằng {1}',
+  'Remove {0} from the routine': 'Gỡ {0} khỏi lịch tập',
   '{0}: sets': '{0}: hiệp',
   '{0}: reps': '{0}: reps',
   '{0}: rep-range floor': '{0}: reps tối thiểu',
@@ -6085,6 +6087,7 @@ export default {
   // --- Training max, % back-off, sets to failure and the 1RM range (engine port) ---
   "Training max ({0})": "Mức tối đa tập luyện ({0})",
   "Add each cycle ({0})": "Cộng thêm mỗi chu kỳ ({0})",
+  "Round to ({0})": "Làm tròn theo ({0})",
   "From your best e1RM: {0} {1}.": "Từ e1RM tốt nhất của bạn: {0} {1}.",
   "No e1RM yet, so the first session sets the baseline.": "Chưa có e1RM, nên buổi đầu tiên sẽ đặt mốc khởi đầu.",
   "Sets and reps come from the week of the cycle.": "Số hiệp và số rep lấy theo tuần trong chu kỳ.",

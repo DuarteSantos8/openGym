@@ -872,6 +872,7 @@ export default {
   'Create your own exercise': 'Создать своё упражнение',
   'Edit custom exercise': 'Изменить своё упражнение',
   "Make a custom copy": "Сделать свою копию",
+  "New copy": "Новая копия",
   'Exercise name': 'Название упражнения',
   'Other names': 'Другие названия',
   'The search finds it by these too. Separate them with commas.': 'Поиск найдёт упражнение и по ним. Разделяйте запятыми.',
@@ -1272,6 +1273,7 @@ export default {
   'Add {0}': 'Добавить {0}',
   'Drop {0}': 'Дроп {0}',
   'Swap {0} for {1}': 'Заменить {0} на {1}',
+  'Remove {0} from the routine': 'Убрать {0} из программы',
   '{0}: sets': '{0}: подходы',
   '{0}: reps': '{0}: повторения',
   '{0}: rep-range floor': '{0}: нижняя граница диапазона повторений',
@@ -6123,6 +6125,7 @@ export default {
   // --- Training max, % back-off, sets to failure and the 1RM range (engine port) ---
   "Training max ({0})": "Тренировочный максимум ({0})",
   "Add each cycle ({0})": "Прибавка за цикл ({0})",
+  "Round to ({0})": "Округлять до ({0})",
   "From your best e1RM: {0} {1}.": "Из твоего лучшего e1RM: {0} {1}.",
   "No e1RM yet, so the first session sets the baseline.": "e1RM пока нет, так что базу задаст первая тренировка.",
   "Sets and reps come from the week of the cycle.": "Подходы и повторения берутся из недели цикла.",

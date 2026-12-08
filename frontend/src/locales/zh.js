@@ -882,6 +882,7 @@ export default {
   'Create your own exercise': '创建自己的动作',
   'Edit custom exercise': '编辑自定义动作',
   "Make a custom copy": "复制为自定义动作",
+  "New copy": "新副本",
   'Exercise name': '动作名称',
   'Other names': '其他名称',
   'The search finds it by these too. Separate them with commas.': '搜索时也能用这些名称找到它。用逗号分隔。',
@@ -1291,6 +1292,7 @@ export default {
   'Add {0}': '添加 {0}',
   'Drop {0}': '递减 {0}',
   'Swap {0} for {1}': '将 {0} 换成 {1}',
+  'Remove {0} from the routine': '从训练日中移除 {0}',
   '{0}: sets': '{0}：组数',
   '{0}: reps': '{0}：次数',
   '{0}: rep-range floor': '{0}：次数区间下限',
@@ -6119,6 +6121,7 @@ export default {
   // --- Training max, % back-off, sets to failure and the 1RM range (engine port) ---
   "Training max ({0})": "训练最大重量（{0}）",
   "Add each cycle ({0})": "每个周期增加（{0}）",
+  "Round to ({0})": "取整单位（{0}）",
   "From your best e1RM: {0} {1}.": "来自你的最佳 e1RM：{0} {1}。",
   "No e1RM yet, so the first session sets the baseline.": "还没有 e1RM，所以第一次训练定下基准。",
   "Sets and reps come from the week of the cycle.": "组数和次数由周期中的那一周决定。",

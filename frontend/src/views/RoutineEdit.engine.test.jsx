@@ -69,4 +69,13 @@ describe('routine editor and the training-max rules', () => {
     expect('tm' in slot).toBe(false)
     expect('tmU' in slot).toBe(false)
   })
+
+  it('the row reads the rule\'s own numbers for the next week, not the slot\'s sets (QA 1.4.7)', () => {
+    const host = renderRoutine({ ex: [{ id: '0025', sets: 4, reps: 8, weight: 60, prog: 'wendler', tm: 100, tmU: 'kg' }] })
+    expect(host.querySelector('.item-open .ss').textContent).toBe('3 × 5+ · TM 100 kg')
+    act(() => useStore.getState().update(s => {
+      s.workouts = [{ id: 'w1', d: '2026-12-01', start: 1, entries: [{ id: '0025', target: { prog: 'wendler', tm: 100, tmU: 'kg', wk: 0, sets: 3, reps: 5 }, planned: { sets: 4, reps: 8, tm: 100 }, sets: [{ w: 65, r: 5, done: true }] }] }]
+    }))
+    expect(host.querySelector('.item-open .ss').textContent).toBe('3 × 3+ · TM 100 kg')
+  })
 })

@@ -5,7 +5,10 @@ import { createRoot } from 'react-dom/client'
 import { EXDB } from './lib/exercises.ts'
 import { useStore } from './store/useStore.js'
 import { useUI } from './store/useUI.js'
-import { exConfigSheet, setsLine } from './sheets.jsx'
+import { exConfigSheet, setsLine, holdsLine } from './sheets.jsx'
+import { _setLangState } from './lib/i18n-core.ts'
+import { LRI, FSI, PDI, stripBidi } from './lib/bidi.js'
+import he from './locales/he.js'
 import { bindUI } from './components/ui.jsx'
 
 // Sets to failure: none, the last set, all sets or the ones picked, on the exercise's settings.
@@ -134,5 +137,24 @@ describe('exercise settings: sets to failure', () => {
   it('the finish summary line marks a failure set', () => {
     expect(setsLine([{ w: 60, r: 5 }, { w: 60, r: 9, f: true }], 'kg')).toBe('60 kg × 5, 9 F')
     expect(setsLine([{ w: 60, r: 5 }, { w: 65, r: 4, f: true }], 'kg')).toBe('60×5 · 65×4 F')
+    expect(holdsLine([{ w: 0, sec: 45, f: true }, { w: 0, sec: 40 }], 'kg')).toBe('0:45 F, 0:40')
+  })
+
+  it('in Hebrew each set is an isolate of its own, so the failure mark cannot turn the list round (QA 1.4.7)', () => {
+    try {
+      _setLangState('he', he, null, null)
+      const F = he.F
+      const same = setsLine([{ w: 60, r: 12, f: true }, { w: 60, r: 12 }, { w: 60, r: 12, f: true }], 'kg')
+      // The text is the English one with the Hebrew mark…
+      expect(stripBidi(same)).toBe(`60 kg × 12 ${F}, 12, 12 ${F}`)
+      // …and every set sits in its own isolate, its number a left-to-right run inside it.
+      const set = FSI + LRI + '12' + PDI + ' ' + F + PDI
+      expect(same).toBe(FSI + '60 kg × ' + set + ', ' + LRI + '12' + PDI + ', ' + set + PDI)
+      const mixed = setsLine([{ w: 60, r: 5 }, { w: 65, r: 4, f: true }], 'kg')
+      expect(mixed).toBe(LRI + '60×5' + PDI + ' · ' + FSI + LRI + '65×4' + PDI + ' ' + F + PDI)
+      const holds = holdsLine([{ w: 0, sec: 45, f: true }, { w: 0, sec: 40 }], 'kg')
+      expect(stripBidi(holds)).toBe(`0:45 ${F}, 0:40`)
+      expect(holds).toContain(FSI + LRI + '0:45' + PDI + ' ' + F + PDI)
+    } finally { _setLangState('en', null, null, null) }
   })
 })

@@ -949,6 +949,7 @@ export default {
   'Create your own exercise': 'Vytvoř si vlastní cvik',
   'Edit custom exercise': 'Upravit vlastní cvik',
   "Make a custom copy": "Vytvořit vlastní kopii",
+  "New copy": "Nová kopie",
   'Exercise name': 'Název cviku',
   'Create exercise': 'Vytvořit cvik',
   'Give it a name': 'Zadej název',
@@ -1326,6 +1327,7 @@ export default {
   'Add {0}': 'Přidat cvik {0}',
   'Drop {0}': 'Drop {0}',
   'Swap {0} for {1}': 'Vyměnit cvik {0} za cvik {1}',
+  'Remove {0} from the routine': 'Odebrat cvik {0} ze sestavy',
   '{0}: sets': '{0}: série',
   '{0}: reps': '{0}: opakování',
   '{0}: rep-range floor': '{0}: spodní hranice opakování',
@@ -6085,6 +6087,7 @@ export default {
   // --- Training max, % back-off, sets to failure and the 1RM range (engine port) ---
   "Training max ({0})": "Tréninkové maximum ({0})",
   "Add each cycle ({0})": "Přidat každý cyklus ({0})",
+  "Round to ({0})": "Zaokrouhlit na ({0})",
   "From your best e1RM: {0} {1}.": "Z tvého nejlepšího e1RM: {0} {1}.",
   "No e1RM yet, so the first session sets the baseline.": "Zatím žádné e1RM, takže základ určí první trénink.",
   "Sets and reps come from the week of the cycle.": "Série a opakování určuje týden cyklu.",

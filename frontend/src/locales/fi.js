@@ -960,6 +960,7 @@ export default {
   "Create your own exercise": "Luo oma liike",
   "Edit custom exercise": "Muokkaa omaa liikettä",
   "Make a custom copy": "Tee oma kopio",
+  "New copy": "Uusi kopio",
   "Exercise name": "Liikkeen nimi",
   "Other names": "Muut nimet",
   "The search finds it by these too. Separate them with commas.": "Haku löytää liikkeen myös näillä nimillä. Erottele ne pilkuilla.",
@@ -1354,6 +1355,7 @@ export default {
   "Add {0}": "Lisää {0}",
   "Drop {0}": "Pudotus {0}",
   "Swap {0} for {1}": "Korvaa {0} liikkeellä {1}",
+  "Remove {0} from the routine": "Poista {0} ohjelmasta",
   "{0}: sets": "{0}: sarjat",
   "{0}: reps": "{0}: toistot",
   "{0}: rep-range floor": "{0}: toistoalueen alaraja",
@@ -6026,6 +6028,7 @@ export default {
   // --- Training max, % back-off, sets to failure and the 1RM range (engine port) ---
   "Training max ({0})": "Harjoitusmaksimi ({0})",
   "Add each cycle ({0})": "Lisäys joka sykli ({0})",
+  "Round to ({0})": "Pyöristys ({0})",
   "From your best e1RM: {0} {1}.": "Parhaasta e1RM:stäsi: {0} {1}.",
   "No e1RM yet, so the first session sets the baseline.": "Ei vielä e1RM:ää, joten ensimmäinen treeni asettaa lähtötason.",
   "Sets and reps come from the week of the cycle.": "Sarjat ja toistot tulevat syklin viikosta.",

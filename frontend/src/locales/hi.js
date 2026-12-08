@@ -882,6 +882,7 @@ export default {
   'Create your own exercise': 'अपनी एक्सरसाइज़ बनाएं',
   'Edit custom exercise': 'कस्टम एक्सरसाइज़ संपादित करें',
   "Make a custom copy": "अपनी कॉपी बनाएं",
+  "New copy": "नई कॉपी",
   'Exercise name': 'एक्सरसाइज़ का नाम',
   'Other names': 'दूसरे नाम',
   'The search finds it by these too. Separate them with commas.': 'खोज इन नामों से भी इसे ढूंढ लेती है। इन्हें कॉमा से अलग करें।',
@@ -1291,6 +1292,7 @@ export default {
   'Add {0}': '{0} जोड़ें',
   'Drop {0}': 'ड्रॉप {0}',
   'Swap {0} for {1}': '{0} की जगह {1}',
+  'Remove {0} from the routine': 'रूटीन से {0} हटाएँ',
   '{0}: sets': '{0}: सेट',
   '{0}: reps': '{0}: रेप्स',
   '{0}: rep-range floor': '{0}: रेप-रेंज की न्यूनतम सीमा',
@@ -6119,6 +6121,7 @@ export default {
   // --- Training max, % back-off, sets to failure and the 1RM range (engine port) ---
   "Training max ({0})": "ट्रेनिंग मैक्स ({0})",
   "Add each cycle ({0})": "हर साइकिल में जोड़ें ({0})",
+  "Round to ({0})": "राउंड करने का स्टेप ({0})",
   "From your best e1RM: {0} {1}.": "आपके सबसे अच्छे e1RM से: {0} {1}।",
   "No e1RM yet, so the first session sets the baseline.": "अभी कोई e1RM नहीं, तो पहला सेशन शुरुआती आधार तय करेगा।",
   "Sets and reps come from the week of the cycle.": "सेट और रेप्स साइकिल के हफ़्ते से आते हैं।",

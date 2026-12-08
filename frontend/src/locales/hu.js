@@ -885,6 +885,7 @@ export default {
   'Create your own exercise': 'Saját gyakorlat létrehozása',
   'Edit custom exercise': 'Egyéni gyakorlat szerkesztése',
   "Make a custom copy": "Saját másolat készítése",
+  "New copy": "Új másolat",
   'Exercise name': 'Gyakorlat neve',
   'Other names': 'Más nevek',
   'The search finds it by these too. Separate them with commas.': 'A keresés ezeken a neveken is megtalálja. Vesszővel válaszd el őket.',
@@ -1450,6 +1451,7 @@ export default {
   'Before the Coach’s changes': 'Az Edző módosításai előtt',
   'Add {0}': '{0} hozzáadása',
   'Swap {0} for {1}': '{0} cseréje erre: {1}',
+  'Remove {0} from the routine': '{0} eltávolítása a rutinból',
   '{0}: sets': '{0}: sorozatok',
   '{0}: reps': '{0}: ismétlések',
   '{0}: rep-range floor': '{0}: ismétléstartomány alja',
@@ -6122,6 +6124,7 @@ export default {
   // --- Training max, % back-off, sets to failure and the 1RM range (engine port) ---
   "Training max ({0})": "Edzésmaximum ({0})",
   "Add each cycle ({0})": "Ciklusonkénti növelés ({0})",
+  "Round to ({0})": "Kerekítés ({0})",
   "From your best e1RM: {0} {1}.": "A legjobb e1RM-edből: {0} {1}.",
   "No e1RM yet, so the first session sets the baseline.": "Még nincs e1RM, így az első edzés adja az alapot.",
   "Sets and reps come from the week of the cycle.": "A sorozatok és ismétlések a ciklus hetéből jönnek.",

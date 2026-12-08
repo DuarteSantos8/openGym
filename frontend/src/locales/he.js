@@ -779,6 +779,7 @@ export default {
   "Create your own exercise": "יצירת תרגיל משלך",
   "Edit custom exercise": "עריכת תרגיל מותאם",
   "Make a custom copy": "צור עותק משלך",
+  "New copy": "עותק חדש",
   "Exercise name": "שם התרגיל",
   "Other names": "שמות נוספים",
   "The search finds it by these too. Separate them with commas.": "החיפוש ימצא אותו גם לפיהם. מפרידים בפסיקים.",
@@ -1237,6 +1238,7 @@ export default {
   "Before the Coach’s changes": "לפני השינויים של המאמן",
   "Add {0}": "הוספת {0}",
   "Swap {0} for {1}": "החלפת {0} ב-{1}",
+  "Remove {0} from the routine": "הסרת {0} מהשגרה",
   "{0}: sets": "{0}: סטים",
   "{0}: reps": "{0}: חזרות",
   "{0}: rep-range floor": "{0}: תחתית טווח החזרות",
@@ -6026,6 +6028,7 @@ export default {
   // --- Training max, % back-off, sets to failure and the 1RM range (engine port) ---
   "Training max ({0})": "מקסימום אימון ({0})",
   "Add each cycle ({0})": "תוספת בכל מחזור ({0})",
+  "Round to ({0})": "עיגול ל ({0})",
   "From your best e1RM: {0} {1}.": "מה-e1RM הטוב ביותר שלך: {0} {1}.",
   "No e1RM yet, so the first session sets the baseline.": "עדיין אין e1RM, אז האימון הראשון קובע את נקודת הפתיחה.",
   "Sets and reps come from the week of the cycle.": "הסטים והחזרות נקבעים לפי השבוע במחזור.",

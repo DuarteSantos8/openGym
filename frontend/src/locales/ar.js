@@ -788,6 +788,7 @@ export default {
   'Create your own exercise': 'أنشئ تمرينك الخاص',
   'Edit custom exercise': 'تعديل تمرين مخصص',
   "Make a custom copy": "أنشئ نسخة خاصة بك",
+  "New copy": "نسخة جديدة",
   'Exercise name': 'اسم التمرين',
   'Other names': 'أسماء أخرى',
   'The search finds it by these too. Separate them with commas.': 'يجده البحث بهذه الأسماء أيضًا. افصل بينها بفواصل.',
@@ -1247,6 +1248,7 @@ export default {
   'Before the Coach’s changes': 'قبل تغييرات المدرب',
   'Add {0}': 'إضافة {0}',
   'Swap {0} for {1}': 'استبدال {0} بـ {1}',
+  'Remove {0} from the routine': 'إزالة {0} من الروتين',
   '{0}: sets': '{0}: المجموعات',
   '{0}: reps': '{0}: التكرارات',
   '{0}: rep-range floor': '{0}: الحد الأدنى لنطاق التكرارات',
@@ -6174,6 +6176,7 @@ export default {
   // --- Training max, % back-off, sets to failure and the 1RM range (engine port) ---
   "Training max ({0})": "الحدّ الأقصى التدريبي ({0})",
   "Add each cycle ({0})": "أضف كل دورة ({0})",
+  "Round to ({0})": "التقريب إلى ({0})",
   "From your best e1RM: {0} {1}.": "من أفضل e1RM لديك: {0} {1}.",
   "No e1RM yet, so the first session sets the baseline.": "لا يوجد e1RM بعد، لذا تضع الحصة الأولى خط الأساس.",
   "Sets and reps come from the week of the cycle.": "المجموعات والتكرارات تأتي من أسبوع الدورة.",

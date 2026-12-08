@@ -659,6 +659,7 @@ export default {
   "Create your own exercise": "オリジナル種目を作成",
   "Edit custom exercise": "カスタム種目を編集",
   "Make a custom copy": "自分用のコピーを作る",
+  "New copy": "新しいコピー",
   "Exercise name": "種目名",
   "Other names": "別名",
   "The search finds it by these too. Separate them with commas.": "別名でも検索できます。複数ある場合はカンマで区切ってください。",
@@ -1033,6 +1034,7 @@ export default {
   "Add {0}": "{0}を追加",
   "Drop {0}": "ドロップ{0}",
   "Swap {0} for {1}": "{0}を{1}に変更",
+  "Remove {0} from the routine": "{0}をルーティンから外す",
   "{0}: sets": "{0}：セット数",
   "{0}: reps": "{0}：回数",
   "{0}: rep-range floor": "{0}：回数の下限",
@@ -6051,6 +6053,7 @@ export default {
   // --- Training max, % back-off, sets to failure and the 1RM range (engine port) ---
   "Training max ({0})": "トレーニングマックス（{0}）",
   "Add each cycle ({0})": "サイクルごとの加算（{0}）",
+  "Round to ({0})": "丸め幅（{0}）",
   "From your best e1RM: {0} {1}.": "ベストe1RMから：{0} {1}。",
   "No e1RM yet, so the first session sets the baseline.": "まだe1RMがないので、最初のセッションが基準になります。",
   "Sets and reps come from the week of the cycle.": "セット数と回数はサイクルの週で決まります。",

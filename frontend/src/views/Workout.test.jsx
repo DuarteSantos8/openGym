@@ -1125,6 +1125,13 @@ describe('progression guidance', () => {
       .toContain('Linear progression · Every rep last time. 2.5 kg more.')
   })
 
+  it('does not say the rule twice when its reason names it (QA 1.4.7)', async () => {
+    await mount([exercise('plain-bench', [false, false, false], {
+      plan: { policy: 'wendler', kind: 'hold', weight: 65, why: ['5/3/1 starts at week 1 on a training max of {0} {1}, from your plan.', 100, 'kg'] },
+    })])
+    expect(container.querySelector('.progline')?.textContent).toBe('5/3/1 starts at week 1 on a training max of 100 kg, from your plan.')
+  })
+
   it('is a keyboard-accessible button that opens settings for the pressed grouped entry', async () => {
     const plan = {
       policy: 'linear', kind: 'up', weight: 62.5,
@@ -2543,6 +2550,19 @@ describe('the plan line', () => {
   it('reads a pyramid as its targets, like the routine row (#367)', async () => {
     await mount([planned({ planned: { sets: 5, reps: 12 }, target: { mode: 'reps', sets: 5, reps: 12, pyramid: [12, 8, 6, 'max', 12] } })])
     expect(line()).toBe('Plan: 12 · 8 · 6 · Max · 12')
+  })
+
+  it('carries the failure mark the routine row has (QA 1.4.7)', async () => {
+    await mount([planned({ target: { mode: 'reps', sets: 2, reps: 10, weight: 62.5, lastToFailure: true } })])
+    expect(line()).toBe('Plan: 2 × 10(+)')
+  })
+
+  it('reads a 5/3/1 week as the rule plans it, with its TM, not the slot\'s sets (QA 1.4.7)', async () => {
+    await mount([planned({
+      planned: { sets: 4, reps: 8, weight: 60, tm: 100, tmU: 'kg' },
+      target: { mode: 'reps', prog: 'wendler', sets: 3, reps: 5, weight: 65, tm: 100, tmU: 'kg', wk: 0, rowReps: [5, 5, 5] },
+    })])
+    expect(line()).toBe('Plan: 3 × 5+ · TM 100 kg')
   })
 
   it('is not there for an entry with no plan (freestyle, or started before plans were kept)', async () => {

@@ -902,6 +902,7 @@ export default {
   'Create your own exercise': 'Skapa en egen övning',
   'Edit custom exercise': 'Redigera egen övning',
   "Make a custom copy": "Gör en egen kopia",
+  "New copy": "Ny kopia",
   'Exercise name': 'Övningens namn',
   'Other names': 'Andra namn',
   'The search finds it by these too. Separate them with commas.': 'Sökningen hittar den på de här också. Skilj dem åt med kommatecken.',
@@ -1310,6 +1311,7 @@ export default {
   'Add {0}': 'Lägg till {0}',
   'Drop {0}': 'Drop {0}',
   'Swap {0} for {1}': 'Byt {0} mot {1}',
+  'Remove {0} from the routine': 'Ta bort {0} från rutinen',
   '{0}: sets': '{0}: set',
   '{0}: reps': '{0}: reps',
   '{0}: rep-range floor': '{0}: repintervallets golv',
@@ -6166,6 +6168,7 @@ export default {
   // --- Training max, % back-off, sets to failure and the 1RM range (engine port) ---
   "Training max ({0})": "Träningsmax ({0})",
   "Add each cycle ({0})": "Lägg till varje cykel ({0})",
+  "Round to ({0})": "Avrunda till ({0})",
   "From your best e1RM: {0} {1}.": "Från ditt bästa e1RM: {0} {1}.",
   "No e1RM yet, so the first session sets the baseline.": "Inget e1RM än, så första passet sätter utgångsläget.",
   "Sets and reps come from the week of the cycle.": "Set och reps kommer från veckan i cykeln.",

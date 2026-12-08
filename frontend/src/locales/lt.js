@@ -950,6 +950,7 @@ export default {
   "Create your own exercise": "Sukurkite savo pratimą",
   "Edit custom exercise": "Redaguoti pasirinktinį pratimą",
   "Make a custom copy": "Sukurti savo kopiją",
+  "New copy": "Nauja kopija",
   "Exercise name": "Pratimo pavadinimas",
   "Create exercise": "Sukurti pratimą",
   "Give it a name": "Suteikite pavadinimą",
@@ -1327,6 +1328,7 @@ export default {
   "Add {0}": "Pridėti {0}",
   "Drop {0}": "Mažinamo svorio serija {0}",
   "Swap {0} for {1}": "Pakeisti {0} į {1}",
+  "Remove {0} from the routine": "Pašalinti {0} iš programos",
   "{0}: sets": "{0}: serijos",
   "{0}: reps": "{0}: pakartojimai",
   "{0}: rep-range floor": "{0}: pakartojimų diapazono apatinė riba",
@@ -6115,6 +6117,7 @@ export default {
   // --- Training max, % back-off, sets to failure and the 1RM range (engine port) ---
   "Training max ({0})": "Treniruočių maksimumas ({0})",
   "Add each cycle ({0})": "Pridėti kas ciklą ({0})",
+  "Round to ({0})": "Apvalinti iki ({0})",
   "From your best e1RM: {0} {1}.": "Iš tavo geriausio e1RM: {0} {1}.",
   "No e1RM yet, so the first session sets the baseline.": "Dar nėra e1RM, tad pirmoji treniruotė nustatys atskaitos tašką.",
   "Sets and reps come from the week of the cycle.": "Serijos ir pakartojimai priklauso nuo ciklo savaitės.",

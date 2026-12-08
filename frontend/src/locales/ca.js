@@ -574,6 +574,7 @@ export default {
   'Create your own exercise': 'Crea el teu propi exercici',
   'Edit custom exercise': 'Edita l\'exercici personalitzat',
   "Make a custom copy": "Fes-ne una còpia pròpia",
+  "New copy": "Còpia nova",
   'Exercise name': 'Nom de l\'exercici',
   'Other names': 'Altres noms',
   'The search finds it by these too. Separate them with commas.': 'La cerca també el trobarà per aquests noms. Separa\'ls amb comes.',
@@ -961,6 +962,7 @@ export default {
   'Add {0}': 'Afegeix {0}',
   'Drop {0}': 'Descendent {0}',
   'Swap {0} for {1}': 'Canvia {0} per {1}',
+  'Remove {0} from the routine': 'Treu {0} de la rutina',
   '{0}: sets': '{0}: sèries',
   '{0}: reps': '{0}: repeticions',
   '{0}: rep-range floor': '{0}: mínim de l\'interval de repeticions',
@@ -6148,6 +6150,7 @@ export default {
   // --- Training max, % back-off, sets to failure and the 1RM range (engine port) ---
   "Training max ({0})": "Màxim d'entrenament ({0})",
   "Add each cycle ({0})": "Suma a cada cicle ({0})",
+  "Round to ({0})": "Arrodoneix a ({0})",
   "From your best e1RM: {0} {1}.": "Del teu millor e1RM: {0} {1}.",
   "No e1RM yet, so the first session sets the baseline.": "Encara no hi ha e1RM, així que la primera sessió marca la base.",
   "Sets and reps come from the week of the cycle.": "Les sèries i les repeticions surten de la setmana del cicle.",

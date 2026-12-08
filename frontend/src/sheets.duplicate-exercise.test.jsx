@@ -54,7 +54,8 @@ describe('duplicate an exercise', () => {
     // the edit form of the copy, in place of the detail sheet
     expect(useUI.getState().sheets).toHaveLength(1)
     const form = renderTop()
-    expect(form.querySelector('h3').textContent).toBe('Edit custom exercise')
+    // titled as the new exercise it is to the person, not "Edit custom exercise" (QA 1.4.7)
+    expect(form.querySelector('h3').textContent).toBe('New copy')
     expect(form.querySelector('input.input').value).toBe(copy.n)
     // its history starts empty: the logged sets stay with the original
     expect(S().workouts.flatMap(w => w.entries).map(e => e.id)).toEqual([BENCH])

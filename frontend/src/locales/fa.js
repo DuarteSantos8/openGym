@@ -775,6 +775,7 @@ export default {
   "Create your own exercise": "تمرین خود را ایجاد کنید",
   "Edit custom exercise": "تمرین سفارشی را ویرایش کنید",
   "Make a custom copy": "یک نسخهٔ شخصی بساز",
+  "New copy": "نسخهٔ جدید",
   "Exercise name": "نام تمرین",
   "Other names": "نام های دیگر",
   "The search finds it by these too. Separate them with commas.": "با این نام‌ها هم می‌توانید آن را پیدا کنید. نام‌ها را با ویرگول جدا کنید.",
@@ -1226,6 +1227,7 @@ export default {
   "Before the Coach’s changes": "قبل از تغییر مربی",
   "Add {0}": "افزودن {0}",
   "Swap {0} for {1}": "تعویض {0} با {1}",
+  "Remove {0} from the routine": "حذف {0} از روتین",
   "{0}: sets": "{0}: ست‌ها",
   "{0}: reps": "{0}: تکرار",
   "{0}: rep-range floor": "{0}: حداقل بازه تکرار",
@@ -6085,6 +6087,7 @@ export default {
   // --- Training max, % back-off, sets to failure and the 1RM range (engine port) ---
   "Training max ({0})": "حداکثر تمرینی ({0})",
   "Add each cycle ({0})": "افزایش در هر دوره ({0})",
+  "Round to ({0})": "گرد کردن به ({0})",
   "From your best e1RM: {0} {1}.": "از بهترین e1RM تو: {0} {1}.",
   "No e1RM yet, so the first session sets the baseline.": "هنوز e1RM نداری، پس جلسه اول مبنا را تعیین می‌کند.",
   "Sets and reps come from the week of the cycle.": "ست‌ها و تکرارها از هفته دوره می‌آیند.",

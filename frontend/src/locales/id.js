@@ -971,6 +971,7 @@ export default {
   "Create your own exercise": "Buat latihanmu sendiri",
   "Edit custom exercise": "Edit latihan khusus",
   "Make a custom copy": "Buat salinan sendiri",
+  "New copy": "Salinan baru",
   "Exercise name": "Nama latihan",
   "Other names": "Nama lain",
   "The search finds it by these too. Separate them with commas.": "Pencarian menemukannya juga. Pisahkan dengan koma.",
@@ -1366,6 +1367,7 @@ export default {
   "Add {0}": "Tambahkan {0}",
   "Drop {0}": "Drop {0}",
   "Swap {0} for {1}": "Tukar {0} dengan {1}",
+  "Remove {0} from the routine": "Hapus {0} dari rutinitas",
   "{0}: sets": "{0}: set",
   "{0}: reps": "{0}: repetisi",
   "{0}: rep-range floor": "{0}: batas bawah repetisi",
@@ -6084,6 +6086,7 @@ export default {
   // --- Training max, % back-off, sets to failure and the 1RM range (engine port) ---
   "Training max ({0})": "Maksimum latihan ({0})",
   "Add each cycle ({0})": "Tambah tiap siklus ({0})",
+  "Round to ({0})": "Bulatkan ke ({0})",
   "From your best e1RM: {0} {1}.": "Dari e1RM terbaikmu: {0} {1}.",
   "No e1RM yet, so the first session sets the baseline.": "Belum ada e1RM, jadi sesi pertama yang menentukan titik awal.",
   "Sets and reps come from the week of the cycle.": "Set dan repetisi mengikuti minggu dalam siklus.",

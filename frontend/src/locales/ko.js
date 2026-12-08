@@ -882,6 +882,7 @@ export default {
   'Create your own exercise': '나만의 운동 만들기',
   'Edit custom exercise': '커스텀 운동 편집',
   "Make a custom copy": "내 사본 만들기",
+  "New copy": "새 사본",
   'Exercise name': '운동 이름',
   'Other names': '다른 이름',
   'The search finds it by these too. Separate them with commas.': '검색에서 이 이름으로도 찾을 수 있어요. 쉼표로 구분하세요.',
@@ -1291,6 +1292,7 @@ export default {
   'Add {0}': '{0} 추가',
   'Drop {0}': '드롭 {0}',
   'Swap {0} for {1}': '{0}을(를) {1}(으)로 교체',
+  'Remove {0} from the routine': '루틴에서 {0} 빼기',
   '{0}: sets': '{0}: 세트',
   '{0}: reps': '{0}: 횟수',
   '{0}: rep-range floor': '{0}: 횟수 범위 하한',
@@ -6119,6 +6121,7 @@ export default {
   // --- Training max, % back-off, sets to failure and the 1RM range (engine port) ---
   "Training max ({0})": "트레이닝 맥스 ({0})",
   "Add each cycle ({0})": "사이클마다 추가 ({0})",
+  "Round to ({0})": "반올림 단위 ({0})",
   "From your best e1RM: {0} {1}.": "최고 e1RM 기준: {0} {1}.",
   "No e1RM yet, so the first session sets the baseline.": "아직 e1RM이 없어서 첫 세션이 기준이 돼요.",
   "Sets and reps come from the week of the cycle.": "세트와 반복수는 사이클의 주차에 따라 정해져요.",

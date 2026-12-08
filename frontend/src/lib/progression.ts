@@ -26,7 +26,7 @@ import { isPyramid } from './pyramid.js'
 import { backoffAt, backoffPctOf } from './backoff.js'
 import { ownedWeightsFor, ownedKindFor, ownedUp, ownedDeload, ownedAround } from './dumbbells.ts'
 import { best1RM } from './onerm.ts'
-import { isTmPolicy, wendlerPrescription, accumulationPrescription } from './training-max.ts'
+import { isTmPolicy, wendlerPrescription, accumulationPrescription, wendlerWeekNext } from './training-max.ts'
 import type { Entry, Routine, SetRow, State } from '../types/model.ts'
 import type { DeloadCandidate, ExerciseCfg, Planned, Prescription, ProgPolicy, Session, SessionRead, Why } from '../types/training.ts'
 
@@ -1051,6 +1051,12 @@ function undulatingPrescription(S: State, cfg: ExerciseCfg, { policy, inc, unit,
     : day === 2 ? ['Light day: {0} reps at {1} {2}, from your estimated max of {3} {2}.', reps, weight, unit, round1(max!)]
       : ['Medium day: {0} reps at {1} {2}, from your estimated max of {3} {2}.', reps, weight, unit, round1(max!)]
   return { policy, kind, dup: day, weight, reps, why }
+}
+
+/** Where a slot's training-max rule stands next session, for its routine row (history.ts exLine `at`): the 5/3/1 week. */
+export function tmWeekFor(S: State, cfg: ExerciseCfg): { wk?: number } {
+  if (cfg?.prog !== 'wendler' || !cfg.id) return {}
+  return { wk: wendlerWeekNext(cfg, sessionsFor(S, cfg.id, cfg, null).filter(s => s.mode === 'reps')) }
 }
 
 // A training-max rule's prescription, or the first session's baseline when there is no TM yet

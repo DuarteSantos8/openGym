@@ -967,6 +967,7 @@ export default {
   "Create your own exercise": "Lav din egen øvelse",
   "Edit custom exercise": "Rediger egen øvelse",
   "Make a custom copy": "Lav din egen kopi",
+  "New copy": "Ny kopi",
   "Exercise name": "Øvelsens navn",
   "Other names": "Andre navne",
   "The search finds it by these too. Separate them with commas.": "Søgningen finder den også på disse. Adskil dem med komma.",
@@ -1361,6 +1362,7 @@ export default {
   "Add {0}": "Tilføj {0}",
   "Drop {0}": "Drop {0}",
   "Swap {0} for {1}": "Byt {0} ud med {1}",
+  "Remove {0} from the routine": "Fjern {0} fra rutinen",
   "{0}: sets": "{0}: sæt",
   "{0}: reps": "{0}: reps",
   "{0}: rep-range floor": "{0}: rep-intervallets bund",
@@ -6059,6 +6061,7 @@ export default {
   // --- Training max, % back-off, sets to failure and the 1RM range (engine port) ---
   "Training max ({0})": "Træningsmax ({0})",
   "Add each cycle ({0})": "Læg til hver cyklus ({0})",
+  "Round to ({0})": "Afrund til ({0})",
   "From your best e1RM: {0} {1}.": "Fra dit bedste e1RM: {0} {1}.",
   "No e1RM yet, so the first session sets the baseline.": "Intet e1RM endnu, så den første træning sætter udgangspunktet.",
   "Sets and reps come from the week of the cycle.": "Sæt og reps kommer fra ugen i cyklussen.",
