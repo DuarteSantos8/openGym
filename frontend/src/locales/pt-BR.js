@@ -4476,4 +4476,6 @@ export const PT_BR_OVERRIDES = {
   "{0} sessions logged. Your muscles say thanks.": "{0} sessões registradas. Seus músculos agradecem.",
 }
 
-export default { ...pt, ...PT_BR_OVERRIDES }
+export default { ...pt, ...PT_BR_OVERRIDES,
+  "{0} activities logged. Your legs have opinions.": "{0} atividades registradas. Suas pernas têm opinião.",
+}

@@ -6085,4 +6085,10 @@ export default {
   "{0} min total": "Összesen {0} perc",
   "Log {0} sessions": "{0} alkalom naplózása",
   "{0} sessions logged. Your muscles say thanks.": "{0} alkalom naplózva. Az izmaid megköszönik.",
+  "Rucking": "Rucking",
+  "Pack weight": "Hátizsák súlya",
+  "Pack weight (optional)": "Hátizsák súlya (opcionális)",
+  "{0} {1} pack": "{0} {1} hátizsák",
+  "Activity details": "Tevékenység részletei",
+  "{0} activities logged. Your legs have opinions.": "{0} tevékenység rögzítve. A lábaidnak van véleménye.",
 }

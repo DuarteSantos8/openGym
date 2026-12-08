@@ -6082,4 +6082,10 @@ export default {
   "{0} min total": "共 {0} 分钟",
   "Log {0} sessions": "记录 {0} 次训练",
   "{0} sessions logged. Your muscles say thanks.": "已记录 {0} 次，肌肉会感谢你的。",
+  "Rucking": "负重徒步",
+  "Pack weight": "负重重量",
+  "Pack weight (optional)": "负重重量（可选）",
+  "{0} {1} pack": "{0} {1} 负重",
+  "Activity details": "活动详情",
+  "{0} activities logged. Your legs have opinions.": "已记录 {0} 次活动。你的腿有话要说。",
 }

@@ -6093,4 +6093,10 @@ export default {
   "{0} min total": "รวม {0} นาที",
   "Log {0} sessions": "บันทึก {0} เซสชัน",
   "{0} sessions logged. Your muscles say thanks.": "บันทึก {0} เซสชันแล้ว กล้ามเนื้อของคุณขอบคุณมาก",
+  "Rucking": "รักกิ้ง",
+  "Pack weight": "น้ำหนักเป้",
+  "Pack weight (optional)": "น้ำหนักเป้ (ไม่บังคับ)",
+  "{0} {1} pack": "เป้ {0} {1}",
+  "Activity details": "รายละเอียดกิจกรรม",
+  "{0} activities logged. Your legs have opinions.": "บันทึก {0} กิจกรรมแล้ว ขาของคุณมีความเห็น",
 }

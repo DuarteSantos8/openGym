@@ -6022,4 +6022,10 @@ export default {
   "{0} min total": "{0} min i alt",
   "Log {0} sessions": "Log {0} sessioner",
   "{0} sessions logged. Your muscles say thanks.": "{0} sessioner logget. Dine muskler takker dig.",
+  "Rucking": "Rucking",
+  "Pack weight": "Oppakningsvægt",
+  "Pack weight (optional)": "Oppakningsvægt (valgfri)",
+  "{0} {1} pack": "{0} {1} oppakning",
+  "Activity details": "Aktivitetsdetaljer",
+  "{0} activities logged. Your legs have opinions.": "{0} aktiviteter logget. Dine ben har meninger.",
 }

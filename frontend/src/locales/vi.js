@@ -6048,4 +6048,10 @@ export default {
   "{0} min total": "Tổng {0} phút",
   "Log {0} sessions": "Ghi {0} buổi",
   "{0} sessions logged. Your muscles say thanks.": "Đã ghi {0} buổi. Cơ bắp của bạn sẽ cảm ơn đấy.",
+  "Rucking": "Rucking",
+  "Pack weight": "Trọng lượng ba lô",
+  "Pack weight (optional)": "Trọng lượng ba lô (tùy chọn)",
+  "{0} {1} pack": "ba lô {0} {1}",
+  "Activity details": "Chi tiết hoạt động",
+  "{0} activities logged. Your legs have opinions.": "Đã ghi {0} hoạt động. Đôi chân bạn có ý kiến đấy.",
 };

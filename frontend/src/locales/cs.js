@@ -6048,4 +6048,10 @@ export default {
   "{0} min total": "Celkem {0} min",
   "Log {0} sessions": "Zapsat {0} relace",
   "{0} sessions logged. Your muscles say thanks.": "Zapsáno {0} relací. Svaly děkují.",
+  "Rucking": "Rucking",
+  "Pack weight": "Hmotnost zátěže",
+  "Pack weight (optional)": "Hmotnost zátěže (volitelné)",
+  "{0} {1} pack": "zátěž {0} {1}",
+  "Activity details": "Podrobnosti aktivity",
+  "{0} activities logged. Your legs have opinions.": "Zapsáno {0} aktivit. Tvoje nohy mají názor.",
 }

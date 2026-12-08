@@ -351,6 +351,15 @@ describe('day workouts for recovery suggestions', () => {
     // Subsequent call within TTL hits the in-memory cache without a second native query.
     expect(await hs.readDayWorkouts(day, S)).toEqual({ records: [walk], src: 'hc' })
     expect(reads('readWorkouts')).toHaveLength(1)
+
+    // sports: null fetches all day workouts (used by ActivitySheet for Rucking/Run/Hike) with its own cache key.
+    expect(await hs.readDayWorkouts(day, S, { sports: null })).toEqual({ records: [walk], src: 'hc' })
+    expect(reads('readWorkouts')).toHaveLength(2)
+    expect(reads('readWorkouts')[1][1]).toEqual({
+      since: new Date('2026-10-15T00:00:00').getTime(),
+      until: new Date('2026-10-16T00:00:00').getTime(),
+      details: true,
+    })
   })
 
   it('on iOS, reads silently when Health is enabled and does nothing while Health is off', async () => {

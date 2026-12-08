@@ -6075,4 +6075,10 @@ export default {
   "{0} min total": "共 {0} 分鐘",
   "Log {0} sessions": "記錄 {0} 次",
   "{0} sessions logged. Your muscles say thanks.": "已記錄 {0} 次，肌肉會感謝你的。",
+  "Rucking": "負重健行",
+  "Pack weight": "負重重量",
+  "Pack weight (optional)": "負重重量（選填）",
+  "{0} {1} pack": "{0} {1} 負重",
+  "Activity details": "活動詳情",
+  "{0} activities logged. Your legs have opinions.": "已記錄 {0} 次活動。你的腿有話要說。",
 }

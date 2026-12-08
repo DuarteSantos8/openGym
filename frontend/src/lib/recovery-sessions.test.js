@@ -149,4 +149,14 @@ describe('recovery suggestions from the health store', () => {
     const out = matchingRecoverySessions(records, {}, { d: '2026-11-21', kind: 'walk', src: 'hc', now })
     expect(out.map(r => [r.id, r.min])).toEqual([['dup', 25], ['long', 600]])
   })
+
+  it('skips walks titled as Rucking and sessions already logged in activities', () => {
+    const records = [
+      walk('ruck1', 8, 45, { title: 'Morning Rucking' }),
+      walk('act1', 10, 30, { title: 'Logged Walk' }),
+      walk('ok1', 12, 25, { title: 'Easy Stroll' }),
+    ]
+    const S = { activities: { a1: { d: '2026-11-21', sport: 'ruck', min: 30, srcId: 'act1' } } }
+    expect(matchingRecoverySessions(records, S, { d: '2026-11-21', kind: 'walk', src: 'hc', now }).map(r => r.id)).toEqual(['ok1'])
+  })
 })

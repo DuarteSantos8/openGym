@@ -6082,4 +6082,10 @@ export default {
   "{0} min total": "कुल {0} मिनट",
   "Log {0} sessions": "{0} सत्र लॉग करें",
   "{0} sessions logged. Your muscles say thanks.": "{0} सत्र लॉग किए गए। आपकी मांसपेशियाँ धन्यवाद कहती हैं।",
+  "Rucking": "रकिंग",
+  "Pack weight": "पैक का वज़न",
+  "Pack weight (optional)": "पैक का वज़न (वैकल्पिक)",
+  "{0} {1} pack": "{0} {1} पैक",
+  "Activity details": "गतिविधि विवरण",
+  "{0} activities logged. Your legs have opinions.": "{0} गतिविधियां दर्ज हुईं। आपके पैरों की अपनी राय है।",
 }

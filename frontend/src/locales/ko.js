@@ -6082,4 +6082,10 @@ export default {
   "{0} min total": "총 {0}분",
   "Log {0} sessions": "세션 {0}개 기록",
   "{0} sessions logged. Your muscles say thanks.": "세션 {0}개가 기록되었습니다. 근육이 고마워해요.",
+  "Rucking": "러킹",
+  "Pack weight": "배낭 무게",
+  "Pack weight (optional)": "배낭 무게 (선택)",
+  "{0} {1} pack": "{0} {1} 배낭",
+  "Activity details": "활동 세부 정보",
+  "{0} activities logged. Your legs have opinions.": "활동 {0}개 기록 완료. 다리가 할 말이 있대요.",
 }

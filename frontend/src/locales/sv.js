@@ -6129,4 +6129,10 @@ export default {
   "{0} min total": "{0} min totalt",
   "Log {0} sessions": "Logga {0} pass",
   "{0} sessions logged. Your muscles say thanks.": "{0} pass loggade. Dina muskler tackar.",
+  "Rucking": "Rucking",
+  "Pack weight": "Packningsvikt",
+  "Pack weight (optional)": "Packningsvikt (valfritt)",
+  "{0} {1} pack": "{0} {1} packning",
+  "Activity details": "Aktivitetsdetaljer",
+  "{0} activities logged. Your legs have opinions.": "{0} aktiviteter loggade. Dina ben har åsikter.",
 }

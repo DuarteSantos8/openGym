@@ -2,8 +2,9 @@ import { describe, it, expect } from 'vitest'
 import {
   readActivity, activitiesOf, withActivity, activityTotals, activityStimuli, activityFromHealth, mergeHealthActivities,
   sportOfName, activitiesFromHealthExport, splitSportWorkouts, mergeImportedActivities, isOwnRecord, hkSportName, activityLine,
-  activitiesFromStravaExport, isStravaExport, stravaStart,
+  activitiesFromStravaExport, isStravaExport, stravaStart, isRuckName, resolveHealthSport, matchingActivitySessions,
 } from './activities.js'
+import { packKgFromDisplay, packDisplayFromKg } from './health-metrics.js'
 import { streakInfo } from './streak.js'
 import { fatigueOf } from './recovery.js'
 import { parseImport, mergeImport, parseCSV } from './import-csv.js'
@@ -211,5 +212,93 @@ describe('activities: a Strava archive', () => {
     expect(p.activities).toHaveLength(1)
     expect(parseImport([HEAD, '2,"Nov 2, 2026, 7:00:00 AM",Legs,Weight Training,,1,1,1,3600,0'].join('\n'), { unit: 'kg' }))
       .toEqual({ kind: 'bodyweight', source: 'Strava', bodyweight: [] })
+  })
+})
+
+describe('activities: rucking, pack weight, and health-store detection', () => {
+  const now = at('2026-11-21', 20)
+  const rec = (id, sport, h, min, extra = {}) => ({
+    id, sport, start: at('2026-11-21', h), end: at('2026-11-21', h) + min * 60e3,
+    origin: 'com.garmin.android.apps.connectmobile', ...extra,
+  })
+
+  it('stores canonical packKg and recorded metrics cleanly and round-trips lb values', () => {
+    const kg = packKgFromDisplay(20, 'lb')
+    expect(kg).toBe(9.072)
+    expect(packDisplayFromKg(kg, 'lb')).toBe(20)
+    const clean = readActivity({
+      d: '2026-11-21', sport: 'ruck', min: 45, packKg: kg, km: 5.25, kcal: 410,
+      steps: 6100, hr: { avg: 132, min: 98, max: 154 }, elev: 85, speed: { avg: 7.0, max: 8.2 },
+      cadence: 122, floors: 8.5, laps: [{ sec: 900, km: 1.61 }],
+      src: 'hc', srcId: 'g-ruck-1', app: 'Garmin Connect', title: 'Morning Rucking',
+    })
+    expect(clean).toMatchObject({
+      d: '2026-11-21', sport: 'ruck', min: 45, packKg: 9.072, km: 5.25, kcal: 410,
+      steps: 6100, hr: { avg: 132, min: 98, max: 154 }, elev: 85, speed: { avg: 7, max: 8.2 },
+      cadence: 122, floors: 8.5, laps: [{ sec: 900, km: 1.61 }],
+      src: 'hc', srcId: 'g-ruck-1', app: 'Garmin Connect', title: 'Morning Rucking',
+    })
+    expect(readActivity({ d: '2026-11-21', sport: 'ruck', min: 30, packKg: -5 }).packKg).toBeUndefined()
+    expect(readActivity({ d: '2026-11-21', sport: 'ruck', min: 30, packKg: 500 }).packKg).toBeUndefined()
+  })
+
+  it('loads legs, back, traps and core in recovery and scales gently with pack weight', () => {
+    const baseS = { activities: { a: { d: '2026-11-21', sport: 'ruck', min: 60, at: at('2026-11-21', 10) } } }
+    const heavyS = { activities: { a: { d: '2026-11-21', sport: 'ruck', min: 60, packKg: 20, at: at('2026-11-21', 10) } } }
+    const fBase = fatigueOf([], now, { activities: activityStimuli(baseS, now) })
+    const fHeavy = fatigueOf([], now, { activities: activityStimuli(heavyS, now) })
+    expect(fBase.quadriceps).toBeGreaterThan(0)
+    expect(fBase.trapezius).toBeGreaterThan(0)
+    expect(fBase['upper-back']).toBeGreaterThan(0)
+    expect(fBase['lower-back']).toBeGreaterThan(0)
+    expect(fHeavy.quadriceps).toBeGreaterThan(fBase.quadriceps)
+    expect(fHeavy.trapezius).toBeGreaterThan(fBase.trapezius)
+  })
+
+  it('recognizes Rucking titles across Garmin Health Connect types (hike, walk, other) and Strava', () => {
+    expect(isRuckName('Rucking')).toBe(true)
+    expect(isRuckName('Tampa Rucking')).toBe(true)
+    expect(isRuckName('Weighted walk')).toBe(true)
+    expect(isRuckName('Morning Walk')).toBe(false)
+    expect(sportOfName('Morning Rucking')).toBe('ruck')
+    expect(resolveHealthSport({ sport: 'other', title: 'Rucking' })).toBe('ruck')
+    expect(resolveHealthSport({ sport: 'walk', title: 'Neighborhood Ruck' })).toBe('ruck')
+    expect(resolveHealthSport({ sport: 'hike', title: 'Rucking' })).toBe('ruck')
+    // Even if Health Connect typed a titled Rucking session as 'walk', activityFromHealth keeps it as 'ruck'.
+    const fromWalk = activityFromHealth(rec('g1', 'walk', 8, 45, { title: 'Rucking', km: 5.1, kcal: 390, hrAvg: 130 }), {}, 'hc', now)
+    expect(fromWalk).toMatchObject({ d: '2026-11-21', sport: 'ruck', min: 45, km: 5.1, kcal: 390, hr: { avg: 130 }, app: 'Garmin Connect', srcId: 'g1' })
+  })
+
+  it('matches Rucking candidates in priority order (titled Ruck first, then hike/walk/other fallback) and skips already-logged sessions', () => {
+    const records = [
+      rec('r-run', 'run', 7, 30, { title: 'Morning Run' }),
+      rec('r-other', 'other', 8, 40, { title: 'Garmin Outdoor', km: 4.5, kcal: 350, hrAvg: 128 }),
+      rec('r-hike', 'hike', 9, 50, { title: 'Trail', km: 5.2, elev: 110 }),
+      rec('r-ruck', 'other', 10, 45, { title: 'Rucking', km: 4.8, steps: 5800, hrAvg: 135, kcal: 420 }),
+      rec('r-walk', 'walk', 11, 25, { title: 'Lunch Walk' }),
+    ]
+    const ruckMatches = matchingActivitySessions(records, {}, { d: '2026-11-21', sport: 'ruck', src: 'hc', now })
+    // Exact 'Rucking' title comes first even though r-walk started later; run is excluded.
+    expect(ruckMatches.map(m => [m.id, m.exact])).toEqual([
+      ['r-ruck', true],
+      ['r-walk', false],
+      ['r-hike', false],
+      ['r-other', false],
+    ])
+    // For 'run', only exact runs match.
+    expect(matchingActivitySessions(records, {}, { d: '2026-11-21', sport: 'run', src: 'hc', now }).map(m => m.id)).toEqual(['r-run'])
+
+    // Excludes sessions already logged in S.activities (when already ruck) or S.recoverySessions by srcId,
+    // while allowing auto-imported generic hc/ah 'other' or 'hike' entries to be upgraded in place to 'ruck'.
+    const S = {
+      activities: {
+        a1: { d: '2026-11-21', sport: 'ruck', min: 45, srcId: 'r-ruck', at: at('2026-11-21', 10), src: 'hc' },
+        a2: { d: '2026-11-21', sport: 'other', min: 40, at: at('2026-11-21', 8), src: 'hc' },
+        a3: { d: '2026-11-21', sport: 'hike', min: 50, at: at('2026-11-21', 9), src: 'manual' },
+      },
+      recoverySessions: { rec1: { d: '2026-11-21', kind: 'walk', min: 25, srcId: 'r-walk', at: at('2026-11-21', 11) } },
+    }
+    expect(matchingActivitySessions(records, S, { d: '2026-11-21', sport: 'ruck', src: 'hc', now }).map(m => [m.id, m.replaceId || null]))
+      .toEqual([['r-other', 'a2']])
   })
 })

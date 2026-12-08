@@ -6082,4 +6082,10 @@ export default {
   "{0} min total": "{0} min au total",
   "Log {0} sessions": "Enregistrer {0} séances",
   "{0} sessions logged. Your muscles say thanks.": "{0} séances enregistrées. Vos muscles vous remercient.",
+  "Rucking": "Rucking",
+  "Pack weight": "Poids du sac",
+  "Pack weight (optional)": "Poids du sac (facultatif)",
+  "{0} {1} pack": "sac de {0} {1}",
+  "Activity details": "Détails de l’activité",
+  "{0} activities logged. Your legs have opinions.": "{0} activités enregistrées. Tes jambes ont un avis.",
 }

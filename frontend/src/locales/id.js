@@ -6047,4 +6047,10 @@ export default {
   "{0} min total": "Total {0} mnt",
   "Log {0} sessions": "Catat {0} sesi",
   "{0} sessions logged. Your muscles say thanks.": "{0} sesi dicatat. Ototmu berterima kasih.",
+  "Rucking": "Rucking",
+  "Pack weight": "Berat beban",
+  "Pack weight (optional)": "Berat beban (opsional)",
+  "{0} {1} pack": "beban {0} {1}",
+  "Activity details": "Detail aktivitas",
+  "{0} activities logged. Your legs have opinions.": "{0} aktivitas tercatat. Kakimu punya pendapat.",
 };

@@ -6048,4 +6048,10 @@ export default {
   "{0} min total": "مجموع {0} دقیقه",
   "Log {0} sessions": "ثبت {0} جلسه",
   "{0} sessions logged. Your muscles say thanks.": "{0} جلسه ثبت شد. عضلاتت سپاسگزارند.",
+  "Rucking": "راکینگ",
+  "Pack weight": "وزن کوله",
+  "Pack weight (optional)": "وزن کوله (اختیاری)",
+  "{0} {1} pack": "کوله {0} {1}",
+  "Activity details": "جزئیات فعالیت",
+  "{0} activities logged. Your legs have opinions.": "{0} فعالیت ثبت شد. پاهایت نظر دارند.",
 }

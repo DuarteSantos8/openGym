@@ -478,9 +478,10 @@ export function clearDayWorkoutsCache() {
 }
 
 /**
- * One day's workouts from the phone's health store, for RecoverySheet to suggest walks and
- * mobility sessions on demand. Foreground only, never triggers a permission dialog, caches
- * results briefly and deduplicates concurrent reads so opening the sheet feels immediate.
+ * One day's workouts from the phone's health store, for RecoverySheet and ActivitySheet to suggest
+ * sessions on demand. Foreground only, never triggers a permission dialog, caches results briefly
+ * and deduplicates concurrent reads so opening the sheet feels immediate. Pass `sports: null` (or
+ * `[]`) to fetch all workout types for the day.
  */
 export async function readDayWorkouts(dayIso, S = null, { sports = ['walk', 'stretch'], force = false } = {}) {
   if (!MOBILE) return { records: [], src: null }
@@ -491,7 +492,8 @@ export async function readDayWorkouts(dayIso, S = null, { sports = ['walk', 'str
   if (!Number.isFinite(dayStart)) return { records: [], src: null }
   dayStartDate.setDate(dayStartDate.getDate() + 1)
   const dayEnd = dayStartDate.getTime()
-  const key = `${dayIso}|${Array.isArray(sports) ? sports.join(',') : ''}`
+  const filter = Array.isArray(sports) && sports.length ? sports : null
+  const key = `${dayIso}|${filter ? filter.join(',') : 'all'}`
   const hit = !force && dayWorkoutCache.get(key)
   if (hit && Date.now() - hit.at < DAY_WORKOUT_CACHE_MS) return hit.value
   if (!force && dayWorkoutPending.has(key)) return dayWorkoutPending.get(key)
@@ -509,7 +511,7 @@ export async function readDayWorkouts(dayIso, S = null, { sports = ['walk', 'str
         const h = await loadHealth().catch(() => null)
         if (!st.granted && !h?.on && !h?.readSport) return { records: [], src }
       }
-      const res = await p.HC.readWorkouts({ since: dayStart, until: dayEnd, details: true, sports })
+      const res = await p.HC.readWorkouts({ since: dayStart, until: dayEnd, details: true, ...(filter ? { sports: filter } : {}) })
       const value = { records: Array.isArray(res?.records) ? res.records : [], src }
       if (generation === dayWorkoutGeneration) dayWorkoutCache.set(key, { at: Date.now(), value })
       return value

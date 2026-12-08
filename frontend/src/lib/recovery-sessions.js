@@ -13,9 +13,14 @@
 // mergeStampedMap, STAMPED_MAPS), and a removal is a stamped empty entry (`{ _ts }`), never a
 // deleted key, which the other device's copy would bring straight back.
 import { NOTE_MAX } from './history.js'
-import { isOwnRecord, overlapsWorkout } from './activities.js'
-import { t } from './i18n.js'
-import { fmtNum } from './format.js'
+import { isOwnRecord, overlapsWorkout, isRuckName, activitiesOf } from './activities.js'
+import {
+  HEALTH_SOURCES, SRC_ID_MAX, TITLE_MAX, APP_MAX,
+  appNameForOrigin, readSessionMetrics,
+  sessionPace, sessionSpeedText, sessionAvgSpeedKmh, sessionElevText, sessionCadenceVal,
+  formatLapSec, hasSessionSpecs,
+} from './health-metrics.js'
+export { appNameForOrigin, formatLapSec }
 
 export const RECOVERY_KINDS = ['sauna', 'cold', 'massage', 'stretch', 'walk', 'other']
 export const RECOVERY_LABEL = { sauna: 'Sauna', cold: 'Ice bath', massage: 'Massage', stretch: 'Mobility', walk: 'Easy walk', other: 'Other recovery' }
@@ -51,84 +56,9 @@ export function withRecoveryMetric(map, key, on) {
   return next
 }
 
-const HEALTH_SOURCES = ['hc', 'ah']
-const SRC_ID_MAX = 120
-const TITLE_MAX = 80
-const APP_MAX = 60
-const BPM_MIN = 25
-const BPM_MAX = 250
-const MI = 1.609344
-const FT_PER_M = 3.28084
-const roundKm = v => Math.round(v * 100) / 100
-const round1 = v => Math.round(v * 10) / 10
 const isMap = v => !!v && typeof v === 'object' && !Array.isArray(v)
 const ISO = /^\d{4}-\d{2}-\d{2}$/
 const isoLocal = t => { const d = new Date(t); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}` }
-
-// Known Health Connect package names and Apple Health bundle IDs to clean brand names.
-// Falls back to the OS-reported app name (`sourceName`) for anything else.
-const ORIGIN_APP = [
-  [/^com\.garmin\./i, 'Garmin Connect'],
-  [/^com\.strava(\.|$)/i, 'Strava'],
-  [/^com\.fitbit\./i, 'Fitbit'],
-  [/^com\.sec\.android\.app\.shealth$/i, 'Samsung Health'],
-  [/^com\.google\.android\.apps\.fitness$/i, 'Google Fit'],
-  [/^fi\.polar\./i, 'Polar Flow'],
-  [/^com\.coros\./i, 'COROS'],
-  [/^com\.suunto\./i, 'Suunto'],
-  [/^com\.whoop\./i, 'WHOOP'],
-  [/^com\.ouraring\./i, 'Oura'],
-  [/^com\.withings\./i, 'Withings'],
-  [/^com\.peloton\./i, 'Peloton'],
-  [/^com\.nike\.(plusgps|omega)/i, 'Nike Run Club'],
-  [/^com\.alltrails\./i, 'AllTrails'],
-  [/^com\.runtastic\./i, 'adidas Running'],
-  [/^com\.wahoofitness\./i, 'Wahoo'],
-  [/^com\.runna\./i, 'Runna'],
-]
-
-/** Human-readable source app name from a Health Connect package or Apple Health bundle id + label. */
-export function appNameForOrigin(origin, sourceName = '') {
-  const pkg = String(origin || '').trim()
-  for (const [re, name] of ORIGIN_APP) if (re.test(pkg)) return name
-  const fallback = typeof sourceName === 'string' ? sourceName.trim().slice(0, APP_MAX) : ''
-  if (fallback) return fallback
-  if (/^com\.apple\.health(\.|$)/i.test(pkg)) return 'Apple Watch'
-  return ''
-}
-
-function readRecoveryHr(raw) {
-  if (!isMap(raw)) return null
-  const avg = Math.round(Number(raw.avg))
-  if (!Number.isFinite(avg) || avg < BPM_MIN || avg > BPM_MAX) return null
-  const min = Math.round(Number(raw.min))
-  const max = Math.round(Number(raw.max))
-  const validMin = Number.isFinite(min) && min >= BPM_MIN && min <= avg
-  const validMax = Number.isFinite(max) && max >= avg && max <= BPM_MAX
-  return { avg, ...(validMin ? { min } : {}), ...(validMax ? { max } : {}) }
-}
-
-function readRecoverySpeed(raw) {
-  if (!isMap(raw)) return null
-  const avg = Number(raw.avg)
-  if (!Number.isFinite(avg) || avg < 0.1 || avg > 120) return null
-  const max = Number(raw.max)
-  const validMax = Number.isFinite(max) && max >= avg && max <= 120
-  return { avg: round1(avg), ...(validMax ? { max: round1(max) } : {}) }
-}
-
-function readRecoveryLaps(raw) {
-  if (!Array.isArray(raw) || !raw.length) return null
-  const out = []
-  for (const lap of raw.slice(0, 50)) {
-    if (!isMap(lap)) continue
-    const sec = Math.round(Number(lap.sec))
-    if (!Number.isFinite(sec) || sec < 1 || sec > 86400) continue
-    const km = Number(lap.km)
-    out.push({ sec, ...(Number.isFinite(km) && km > 0 && km < 1000 ? { km: roundKm(km) } : {}) })
-  }
-  return out.length ? out : null
-}
 
 /** One stored entry read back: { d, kind, min, note?, at?, src?, srcId?, app?, title?, km?, kcal?, steps?, hr?, elev?, speed?, cadence?, floors?, laps? } or null. */
 export function readRecovery(entry) {
@@ -142,15 +72,6 @@ export function readRecovery(entry) {
   const srcId = typeof entry.srcId === 'string' ? entry.srcId.trim().slice(0, SRC_ID_MAX) : ''
   const app = typeof entry.app === 'string' ? entry.app.trim().slice(0, APP_MAX) : ''
   const title = typeof entry.title === 'string' ? entry.title.trim().slice(0, TITLE_MAX) : ''
-  const km = Number(entry.km)
-  const kcal = Math.round(Number(entry.kcal))
-  const steps = Math.round(Number(entry.steps))
-  const hr = readRecoveryHr(entry.hr)
-  const elev = Math.round(Number(entry.elev))
-  const speed = readRecoverySpeed(entry.speed)
-  const cadence = Math.round(Number(entry.cadence))
-  const floors = Number(entry.floors)
-  const laps = readRecoveryLaps(entry.laps)
   return {
     d: entry.d, kind, min: Math.min(RECOVERY_MIN_MAX, min),
     ...(note ? { note } : {}),
@@ -159,75 +80,16 @@ export function readRecovery(entry) {
     ...(srcId ? { srcId } : {}),
     ...(app ? { app } : {}),
     ...(title ? { title } : {}),
-    ...(Number.isFinite(km) && km > 0 && km < 1000 ? { km: roundKm(km) } : {}),
-    ...(Number.isFinite(kcal) && kcal >= 1 && kcal <= 20000 ? { kcal } : {}),
-    ...(Number.isFinite(steps) && steps >= 1 && steps <= 500000 ? { steps } : {}),
-    ...(hr ? { hr } : {}),
-    ...(Number.isFinite(elev) && elev >= 1 && elev <= 20000 ? { elev } : {}),
-    ...(speed ? { speed } : {}),
-    ...(Number.isFinite(cadence) && cadence >= 20 && cadence <= 260 ? { cadence } : {}),
-    ...(Number.isFinite(floors) && floors >= 0.5 && floors <= 2000 ? { floors: round1(floors) } : {}),
-    ...(laps ? { laps } : {}),
+    ...readSessionMetrics(entry),
   }
 }
 
-/** Pace string from minutes and km ("10:15 /km" or "16:30 /mi"), or null when unavailable/implausible. */
-export function recoveryPace(min, km, unit = 'kg') {
-  const m = Number(min), dKm = Number(km)
-  if (!(m > 0) || !(dKm > 0)) return null
-  const dist = unit === 'lb' ? dKm / MI : dKm
-  const paceMin = m / dist
-  if (!Number.isFinite(paceMin) || paceMin < 1 || paceMin >= 120) return null
-  const totalSec = Math.round(paceMin * 60)
-  const clock = `${Math.floor(totalSec / 60)}:${String(totalSec % 60).padStart(2, '0')}`
-  return unit === 'lb' ? t('{0} /mi', clock) : t('{0} /km', clock)
-}
-
-/** Speed string from km/h ("4.8 km/h" or "3 mph"), or null when unavailable. */
-export function recoverySpeedText(kmh, unit = 'kg') {
-  const v = Number(kmh)
-  if (!Number.isFinite(v) || v < 0.1 || v > 120) return null
-  return unit === 'lb' ? t('{0} mph', fmtNum(round1(v / MI))) : t('{0} km/h', fmtNum(round1(v)))
-}
-
-/** Average speed in km/h from recorded speed or derived from km and minutes. */
-export function recoveryAvgSpeedKmh(spec, min) {
-  if (spec?.speed?.avg > 0) return spec.speed.avg
-  const m = Number(min), dKm = Number(spec?.km)
-  if (!(m > 0) || !(dKm > 0)) return null
-  const kmh = dKm / (m / 60)
-  return Number.isFinite(kmh) && kmh >= 0.1 && kmh <= 120 ? round1(kmh) : null
-}
-
-/** Elevation string from meters ("42 m" or "138 ft"), or null. */
-export function recoveryElevText(meters, unit = 'kg') {
-  const m = Number(meters)
-  if (!Number.isFinite(m) || m < 1) return null
-  return unit === 'lb' ? t('{0} ft', fmtNum(Math.round(m * FT_PER_M))) : t('{0} m', fmtNum(Math.round(m)))
-}
-
-/** Cadence (steps/min) from recorded cadence or derived from steps and minutes. */
-export function recoveryCadenceVal(spec, min) {
-  if (spec?.cadence >= 20 && spec.cadence <= 260) return spec.cadence
-  const m = Number(min), st = Number(spec?.steps)
-  if (!(m > 0) || !(st > 0)) return null
-  const c = Math.round(st / m)
-  return c >= 20 && c <= 260 ? c : null
-}
-
-/** Format a split duration in seconds as "m:ss" or "h:mm:ss". */
-export function formatLapSec(sec) {
-  const s = Math.max(0, Math.round(Number(sec) || 0))
-  const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), r = s % 60
-  return h > 0 ? `${h}:${String(m).padStart(2, '0')}:${String(r).padStart(2, '0')}` : `${m}:${String(r).padStart(2, '0')}`
-}
-
-/** Whether a recovery session carries recorded health metrics or source metadata worth displaying. */
-export const hasRecoverySpecs = r => !!(r && (
-  r.km > 0 || r.steps > 0 || r.hr?.avg > 0 || r.kcal > 0 || r.elev > 0 ||
-  r.speed?.avg > 0 || r.cadence > 0 || r.floors > 0 || (Array.isArray(r.laps) && r.laps.length > 0) ||
-  r.app || (r.at > 0 && r.src)
-))
+export const recoveryPace = sessionPace
+export const recoverySpeedText = sessionSpeedText
+export const recoveryAvgSpeedKmh = sessionAvgSpeedKmh
+export const recoveryElevText = sessionElevText
+export const recoveryCadenceVal = sessionCadenceVal
+export const hasRecoverySpecs = hasSessionSpecs
 
 /** Every recovery session, newest day first, as { id, d, kind, min, note? }. */
 export function recoverySessionsOf(S) {
@@ -271,7 +133,8 @@ export function recoveryTotals(S, from, to) {
   return out
 }
 
-function alreadyLoggedRecovery(existing, { d, kind, start, srcId }) {
+function alreadyLoggedRecovery(existing, activitySrcIds, { d, kind, start, srcId }) {
+  if (srcId && activitySrcIds.has(srcId)) return true
   for (const r of existing) {
     if (srcId && r.srcId && r.srcId === srcId) return true
     if (r.d === d && r.kind === kind && r.at > 0 && Math.abs(r.at - start) < 60e3) return true
@@ -285,10 +148,11 @@ function alreadyLoggedRecovery(existing, { d, kind, start, srcId }) {
  * when it does not match: openGym's own, wrong sport/date, under 5 minutes, in the future,
  * overlapping an openGym workout, or already logged as recovery.
  */
-export function recoveryFromHealth(rec, S, { d, kind, src = null, now = Date.now() } = {}, existing = null) {
+export function recoveryFromHealth(rec, S, { d, kind, src = null, now = Date.now() } = {}, existing = null, activitySrcIds = null) {
   if (!rec || isOwnRecord(rec)) return null
   if (!HEALTH_RECOVERY_KINDS.has(kind) || !ISO.test(String(d || ''))) return null
   if (String(rec.sport || '') !== kind) return null
+  if (kind === 'walk' && isRuckName(rec.title, rec.notes)) return null
   const start = Number(rec.start), end = Number(rec.end)
   if (!(start > 0) || !(end > start) || end > now + 60e3) return null
   if (isoLocal(start) !== d) return null
@@ -297,20 +161,12 @@ export function recoveryFromHealth(rec, S, { d, kind, src = null, now = Date.now
   if (overlapsWorkout(S, start, end)) return null
   const srcId = typeof rec.id === 'string' ? rec.id.trim().slice(0, SRC_ID_MAX) : ''
   const logged = existing || recoverySessionsOf(S)
-  if (alreadyLoggedRecovery(logged, { d, kind, start, srcId })) return null
+  const actIds = activitySrcIds || new Set(activitiesOf(S).map(a => a.srcId).filter(Boolean))
+  if (alreadyLoggedRecovery(logged, actIds, { d, kind, start, srcId })) return null
   const cleanSrc = HEALTH_SOURCES.includes(src) ? src : ''
   const app = appNameForOrigin(rec.origin, rec.sourceName)
   const title = typeof rec.title === 'string' ? rec.title.trim().slice(0, TITLE_MAX) : ''
   const notes = typeof rec.notes === 'string' ? rec.notes.trim().slice(0, NOTE_MAX) : ''
-  const km = Number(rec.km)
-  const kcal = Math.round(Number(rec.kcal))
-  const steps = Math.round(Number(rec.steps))
-  const hr = readRecoveryHr(isMap(rec.hr) ? rec.hr : { avg: rec.hrAvg, min: rec.hrMin, max: rec.hrMax })
-  const elev = Math.round(Number(rec.elev))
-  const speed = readRecoverySpeed(isMap(rec.speed) ? rec.speed : { avg: rec.speedAvg, max: rec.speedMax })
-  const cadence = Math.round(Number(rec.cadence))
-  const floors = Number(rec.floors)
-  const laps = readRecoveryLaps(rec.laps)
   return {
     id: srcId || `${cleanSrc || 'h'}:${start}:${end}`,
     ...(srcId ? { srcId } : {}),
@@ -320,15 +176,7 @@ export function recoveryFromHealth(rec, S, { d, kind, src = null, now = Date.now
     min: Math.min(RECOVERY_MIN_MAX, min),
     ...(title ? { title } : {}),
     ...(notes ? { notes } : {}),
-    ...(Number.isFinite(km) && km > 0 && km < 1000 ? { km: roundKm(km) } : {}),
-    ...(Number.isFinite(kcal) && kcal >= 1 && kcal <= 20000 ? { kcal } : {}),
-    ...(Number.isFinite(steps) && steps >= 1 && steps <= 500000 ? { steps } : {}),
-    ...(hr ? { hr } : {}),
-    ...(Number.isFinite(elev) && elev >= 1 && elev <= 20000 ? { elev } : {}),
-    ...(speed ? { speed } : {}),
-    ...(Number.isFinite(cadence) && cadence >= 20 && cadence <= 260 ? { cadence } : {}),
-    ...(Number.isFinite(floors) && floors >= 0.5 && floors <= 2000 ? { floors: round1(floors) } : {}),
-    ...(laps ? { laps } : {}),
+    ...readSessionMetrics(rec),
   }
 }
 
@@ -340,11 +188,12 @@ export function matchingRecoverySessions(records, S, opts = {}) {
   if (!Array.isArray(records) || !records.length) return []
   if (!HEALTH_RECOVERY_KINDS.has(opts.kind) || !ISO.test(String(opts.d || ''))) return []
   const existing = recoverySessionsOf(S)
+  const actIds = new Set(activitiesOf(S).map(a => a.srcId).filter(Boolean))
   const seenIds = new Set()
   const seenSpans = new Set()
   const out = []
   for (const rec of records) {
-    const item = recoveryFromHealth(rec, S, opts, existing)
+    const item = recoveryFromHealth(rec, S, opts, existing, actIds)
     if (!item) continue
     const span = `${item.start}|${item.end}`
     if (seenIds.has(item.id) || seenSpans.has(span)) continue
