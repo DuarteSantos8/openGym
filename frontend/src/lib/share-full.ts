@@ -8,7 +8,7 @@
 // stay together under one group, grouped the way the detail sheet groups them (sessionSections).
 // Warm-ups are left out unless asked for, and then marked rather than numbered, so they never
 // read as work sets of their own.
-import { setLabel, sessionSections } from './history.js'
+import { setLabel, sessionSections } from './history.ts'
 import { EXIDX } from './exercises.ts'
 import { hasCompletedWork, isWarmupRow, isSideSet } from './workout-model.ts'
 import { viewEntry, exUnitOf } from './ex-unit.js'
