@@ -1,7 +1,11 @@
 import { describe, expect, it } from 'vitest'
 import ja from '../locales/ja.js'
 import jaExerciseNames from '../exercise-names/ja.js'
-import { DATE_LOCALES, LANGS } from './i18n-core.js'
+import jaDesc from '../exercise-desc/ja.js'
+import jaInstr from '../instr/ja.js'
+import enInstr from '../instr/en.js'
+import { EXDB } from './exercises-data.js'
+import { DATE_LOCALES, INSTR_LANGS, LANGS } from './i18n-core.js'
 import { matchLocale } from './default-lang.js'
 
 describe('Japanese localization', () => {
@@ -51,5 +55,18 @@ describe('Japanese localization', () => {
   it('translates common lifts using catalogue exercise IDs', () => {
     expect(jaExerciseNames['0025']).toContain('ベンチプレス')
     expect(jaExerciseNames['0031']).toContain('カール')
+  })
+
+  it('enables Japanese instructions and covers every catalogue exercise', () => {
+    expect(INSTR_LANGS.includes('ja')).toBe(true)
+    for (const ex of EXDB) {
+      expect(jaExerciseNames[ex.id]?.trim()).toBeTruthy()
+      expect(jaDesc[ex.id]?.trim()).toBeTruthy()
+      expect(Array.isArray(jaInstr[ex.id])).toBe(true)
+      expect(jaInstr[ex.id].length).toBe(enInstr[ex.id].length)
+      for (const step of jaInstr[ex.id]) {
+        expect(step.trim()).toBeTruthy()
+      }
+    }
   })
 })
