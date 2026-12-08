@@ -45,6 +45,7 @@ export const INSTRUCTIONS = [
   'Read before you advise: list_routines and get_week_plan for the plan, list_workouts and estimate_1rm for how training went, muscle_balance for what is under- or over-trained, get_bodyweight and get_measurements for the body.',
   'To build or change a plan, find each exercise with search_exercises and pass its id, then call create_routine or update_routine with dry_run: true, show the user the preview and save only after they agree.',
   'For cardio routine targets, put `minutes`, `speed`, and optional `incline` on the exercise object; use `speed_unit` for kmh or mph. A note does not set a numeric duration. Do not apply these fields to slots already in distance mode; change the mode in the app first.',
+  'Routines can sit in folders in Plan (a programme, a training block): list_routines has the folders in use and each routine\'s own, and `folder` on create_routine or update_routine files one. Put a new routine beside the ones it belongs with, and ask when it is not clear which folder. A folder named Archive (or that word in the user\'s language) is for routines no longer in use: it stays folded and its routines are left off the watch, so file nothing there the user still trains with.',
   'To log a session the user describes, use log_workout (dry_run first if you had to guess anything).',
   'Weights are in the profile\'s unit (kg or lb) unless you say otherwise. Deleting needs the user\'s explicit yes.',
   'A tool that is missing was not granted: the user picks what you may see and change when they connect openGym.',

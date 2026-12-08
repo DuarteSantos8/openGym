@@ -1738,3 +1738,20 @@ describe('get_routine says per side and bodyweight (#1614)', () => {
     expect(off.bodyweight).toBe(false)
   })
 })
+
+/* ---------- routine folders (#1740) ---------- */
+
+describe('list_routines and get_routine say the folder (#1740)', () => {
+  test('each routine\'s folder in Plan\'s spelling, and the folders in use', () => {
+    S.routines[0].folder = 'ABF'
+    if (S.routines[1]) S.routines[1].folder = ' abf '
+    if (S.routines[2]) S.routines[2].folder = ''
+    _seedStateForTests(S)
+    const list = call('list_routines')
+    expect(list.folders).toEqual(['ABF'])
+    expect(list.routines[0].folder).toBe('ABF')
+    if (S.routines[1]) expect(list.routines[1].folder).toBe('ABF')
+    if (S.routines[2]) expect(list.routines[2].folder).toBeNull()
+    expect(call('get_routine', { routine_id: S.routines[0].id }).folder).toBe('ABF')
+  })
+})

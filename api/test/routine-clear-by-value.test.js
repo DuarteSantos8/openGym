@@ -72,3 +72,13 @@ test('the empty values read as not set in the app', () => {
   assert.equal(r.ex[0].incline, 0, 'a flat treadmill is no incline (hasIncline)');
   assert.deepEqual(supersetMeta(r.ex, [2, 3]), { name: '', rest: 0 });
 });
+
+test('a routine taken out of its folder stays out once the server keeps the push (#1740)', () => {
+  const cur = profile();
+  cur.routines[0].folder = 'ABF';
+  const next = clone(cur);
+  const out = updateRoutine(next, 'r1', { folder: '' });
+  assert.equal(out.problems, undefined);
+  stampPut(cur, next, { overRead: true, stamped: false, now: NOW });
+  assert.equal(next.routines[0].folder, '');
+});

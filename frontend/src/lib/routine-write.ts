@@ -17,6 +17,7 @@ import { fromSpeed, speedUnitOf } from './speed.js'
 import { clampIncline, inclineFits } from './incline.js'
 import { POLICIES_FOR, policyFor, profileRule } from './progression.ts'
 import { normalizeRepRange } from './rep-range.js'
+import { tidyFolder, cleanFolder, foldersOf, FOLDER_MAX } from './routine-folders.js'
 import { bandsOf, usesBands, MAX_SET_BANDS } from './bands.js'
 import type { LogProfile } from './log-workout.ts'
 import type { Routine, RoutineSlot } from '../types/model.ts'
@@ -82,6 +83,7 @@ export interface RoutineInput {
   weekdays?: unknown
   unit?: string | null
   speed_unit?: string | null
+  folder?: unknown
 }
 
 export interface RoutinePatch extends RoutineInput {
@@ -366,6 +368,18 @@ function placeOnWeekdays(S: RoutineProfile, id: string, days: number[]): void {
   }
 }
 
+// The folder a routine is filed in (#1740, lib/routine-folders.js), as Plan stores it: the name
+// tidied, a longer one than Plan takes said rather than cut, and in the spelling of a folder already
+// in use when one matches without case, so "abf" joins "ABF" the way Plan groups them. `others`: the
+// routines to match against (not the one being changed). → the name ('' for none), or null after a
+// problem was said.
+function routineFolder(v: unknown, others: PlanRoutine[], problems: RoutineProblem[]): string | null {
+  if (typeof v !== 'string') { problems.push({ field: 'folder', problem: 'a folder is a name, or "" for no folder' }); return null }
+  const name = tidyFolder(v)
+  if (name.length > FOLDER_MAX) { problems.push({ field: 'folder', problem: `at most ${FOLDER_MAX} characters` }); return null }
+  return foldersOf(others).find((f: string) => f.toLowerCase() === name.toLowerCase()) || cleanFolder(name)
+}
+
 // The routine's own rule (#1258): one of the reps rules, or 'default' for the profile's. → the
 // rule to store, or null (none given, 'default', or a problem said).
 function routinePolicy(v: string | null | undefined, problems: RoutineProblem[]): string | null {
@@ -377,7 +391,7 @@ function routinePolicy(v: string | null | undefined, problems: RoutineProblem[])
 /**
  * A new routine into `S` (mutated). `input`: { name, exercises: [{ exercise, sets?, reps? | seconds?,
  * reps_min?, policy?, superset?, bands?, weight?, rest_sec?, minutes?, speed?, incline?, note? }],
- * policy?, weekdays?, unit?, speed_unit? }. → { routine } or { problems } (S untouched).
+ * policy?, folder?, weekdays?, unit?, speed_unit? }. → { routine } or { problems } (S untouched).
  */
 export function createRoutine(S: RoutineProfile, input: RoutineInput | null | undefined, { id }: { id?: string } = {}): { routine: PlanRoutine; problems?: undefined } | { problems: RoutineProblem[]; routine?: undefined } {
   const problems: RoutineProblem[] = []
@@ -392,8 +406,9 @@ export function createRoutine(S: RoutineProfile, input: RoutineInput | null | un
   const ex = slotsOf(S, input?.exercises, null, unit, speedUnit, 'exercises', problems, prog ? { prog } : null)
   const days: Weekdays = input?.weekdays == null ? { days: null } : weekdaysOf(input.weekdays)
   if (days.problem) problems.push({ field: 'weekdays', problem: days.problem })
+  const folder = input?.folder == null ? null : routineFolder(input.folder, S.routines || [], problems)
   if (problems.length) return { problems }
-  const routine: PlanRoutine = { id: id || 'mr' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), name, emoji: 'figureStrength', ...(prog ? { prog } : {}), ex }
+  const routine: PlanRoutine = { id: id || 'mr' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), name, emoji: 'figureStrength', ...(prog ? { prog } : {}), ...(folder ? { folder } : {}), ex }
   cleanupSg(routine.ex)
   S.routines = [...(S.routines || []), routine]
   if (days.days) placeOnWeekdays(S, routine.id, days.days)
@@ -402,7 +417,8 @@ export function createRoutine(S: RoutineProfile, input: RoutineInput | null | un
 
 /**
  * An existing routine changed in `S` (mutated). `patch`: { name?, exercises? (the whole new list),
- * add_exercises? (appended), policy?, weekdays? (the days it is on, all of them), unit?, speed_unit? }.
+ * add_exercises? (appended), policy?, folder? ('' takes it out of its folder), weekdays? (the days
+ * it is on, all of them), unit?, speed_unit? }.
  */
 export function updateRoutine(S: RoutineProfile, routineId: string, patch: RoutinePatch | null | undefined): { routine: PlanRoutine; problems?: undefined } | { problems: RoutineProblem[]; routine?: undefined } {
   const i = (S.routines || []).findIndex(r => r && r.id === routineId)
@@ -429,6 +445,15 @@ export function updateRoutine(S: RoutineProfile, routineId: string, patch: Routi
   if ((next.ex || []).length > ROUTINE_LIMITS.maxExercises) problems.push({ field: 'exercises', problem: `at most ${ROUTINE_LIMITS.maxExercises}` })
   const days: Weekdays = patch?.weekdays == null ? { days: null } : weekdaysOf(patch.weekdays)
   if (days.problem) problems.push({ field: 'weekdays', problem: days.problem })
+  if (patch?.folder != null) {
+    const folder = routineFolder(patch.folder, S.routines.filter((_, j) => j !== i), problems)
+    // Out of its folder is the name emptied, never the key taken away: the MCP writes without
+    // stamps, and for such a writer the server puts back a key the stored copy has and the sent one
+    // lacks (api/sync-stamps.js keepKeys; `folder` is no key a v1.3.9 app drops, #1746), so the
+    // folder would come back. Every reader takes '' as no folder (folderOf). A routine that never
+    // had one gets no key at all.
+    if (folder != null && (folder || 'folder' in old)) next.folder = folder
+  }
   if (problems.length) return { problems }
   if (next.ex !== old.ex) {
     next.ex = next.ex.map(s => ({ ...s }))

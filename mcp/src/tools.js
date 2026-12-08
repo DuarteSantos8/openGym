@@ -26,6 +26,7 @@ import { readingsOf, dailyModeOf } from '../../frontend/src/lib/weigh-ins.js'
 import { setVideosOf, setVideoCount } from '../../frontend/src/lib/set-videos.js'
 import { workoutMediaOf } from '../../frontend/src/lib/media-refs.js'
 import { sanitizeHr } from '../../frontend/src/lib/heart-rate.js'
+import { folderOf, foldersOf } from '../../frontend/src/lib/routine-folders.js'
 import { MEASUREMENT_FIELDS, MEASUREMENT_KEYS, builtinUnit, normalizeMeasurementsState, sameMeasurementKind } from '../../frontend/src/lib/measurements.js'
 import { t } from './i18n.js'
 
@@ -134,6 +135,13 @@ function prTable(S, formula) {
   return [...byId.values()].sort((a, b) => b.est - a.est)
 }
 
+// Each routine's folder as Plan shows it (#1740): folders match without case and take the spelling
+// of the first routine in them, so "abf" reads as "ABF" beside it. → r => the name, or null.
+const shownFolders = S => {
+  const names = new Map(foldersOf(S.routines).map(f => [f.toLowerCase(), f]))
+  return r => names.get(folderOf(r).toLowerCase()) ?? null
+}
+
 /* ---------- the 8 tools ---------- */
 
 /** list_routines — names + counts of each routine in the user's plan. */
@@ -144,13 +152,17 @@ export const listRoutines = {
   handler: () => {
     const S = getState()
     if (!S) return noState()
+    const folder = shownFolders(S)
     return {
       unit: S.unit || 'kg',
       // The profile's revision: what update_routine and delete_routine take as expected_revision.
       revision: typeof S._rev === 'number' ? S._rev : null,
+      // The folders in use, in the order Plan lists them.
+      folders: foldersOf(S.routines),
       routines: (S.routines || []).map(r => ({
         id: r.id,
         name: r.name,
+        folder: folder(r),
         emoji: r.emoji || null,
         exercise_count: (r.ex || []).length,
         superset_groups: [...new Set((r.ex || []).map(e => e.sg).filter(Boolean))].length || 0,
@@ -174,6 +186,7 @@ export const getRoutine = {
     return withCustomsIndexed(S, () => ({
       id: r.id,
       name: r.name,
+      folder: shownFolders(S)(r),
       emoji: r.emoji || null,
       policy: policyFor(null, r, 'reps', profileRule(S)),
       policy_name: policyName(policyFor(null, r, 'reps', profileRule(S))),

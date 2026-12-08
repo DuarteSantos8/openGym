@@ -287,3 +287,41 @@ describe('per side, bodyweight and the weight step (#1614)', () => {
     expect(r.problems.map(p => p.field)).toEqual(['exercises[0].side', 'exercises[0].bodyweight'])
   })
 })
+
+describe('routine folders (#1740)', () => {
+  const foldered = () => ({ ...base(), routines: [...base().routines, { id: 'r2', name: 'Pull', folder: 'ABF Block', ex: [] }] })
+  test('create files it, joining a folder in use in its spelling', () => {
+    const S = foldered()
+    let r = createRoutine(S, { name: 'Legs', folder: '  abf   block ', exercises: [{ exercise: 'squat' }] })
+    expect(r.routine.folder).toBe('ABF Block')
+    r = createRoutine(S, { name: 'Arms', folder: 'Summer', exercises: [{ exercise: 'squat' }] })
+    expect(r.routine.folder).toBe('Summer')
+    r = createRoutine(S, { name: 'Core', exercises: [{ exercise: 'plank' }] })
+    expect('folder' in r.routine).toBe(false)
+    r = createRoutine(S, { name: 'Core 2', folder: '', exercises: [{ exercise: 'plank' }] })
+    expect('folder' in r.routine).toBe(false)
+  })
+  test('a name longer than Plan takes is said, not cut', () => {
+    const S = foldered()
+    const before = JSON.stringify(S)
+    const r = createRoutine(S, { name: 'Legs', folder: 'x'.repeat(41), exercises: [{ exercise: 'squat' }] })
+    expect(r.problems.map(p => p.field)).toEqual(['folder'])
+    expect(JSON.stringify(S)).toBe(before)
+  })
+  test('update moves it, and out of a folder is folder "" (a removed key would come back from the server)', () => {
+    const S = foldered()
+    let r = updateRoutine(S, 'r1', { folder: 'abf block' })
+    expect(r.routine.folder).toBe('ABF Block')
+    r = updateRoutine(S, 'r2', { folder: '' })
+    expect(r.routine.folder).toBe('')
+    expect('folder' in r.routine).toBe(true)
+    // A routine never in a folder stays without the key.
+    const T = base()
+    r = updateRoutine(T, 'r1', { folder: '' })
+    expect('folder' in r.routine).toBe(false)
+  })
+  test('its own folder can be spelled anew', () => {
+    const S = foldered()
+    expect(updateRoutine(S, 'r2', { folder: 'abf block' }).routine.folder).toBe('abf block')
+  })
+})

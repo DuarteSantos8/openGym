@@ -169,3 +169,28 @@ test('per side, bodyweight and increment are routine parameters, not ignored fie
   expect(ignoredFields(createRoutineTool.schema, p)).toEqual([])
   expect(z.looseObject(createRoutineTool.schema).safeParse({ name: 'A', exercises: [{ exercise: 'x', increment: 0 }] }).success).toBe(false)
 })
+
+describe('folders through create_routine and update_routine (#1740)', () => {
+  beforeEach(() => _resetWriteWindow())
+  const stub = doc => {
+    const s = { doc: structuredClone(doc), rev: 1, puts: [] }
+    const json = (status, body) => ({ ok: status < 300, status, json: async () => body })
+    const fetchImpl = async (url, opts = {}) => {
+      const path = new URL(url).pathname
+      if (path === '/api/me') return json(200, { user: { id: 'u1' } })
+      if (opts.method === 'PUT') { const b = JSON.parse(opts.body); s.puts.push(b); s.doc = b.state; s.rev++; return json(200, { ok: true, rev: s.rev }) }
+      return json(200, { state: s.doc, rev: s.rev })
+    }
+    return { s, env: { OPENGYM_URL: 'http://127.0.0.1:3000', OPENGYM_TOKEN: 'tok.secret' }, fetchImpl }
+  }
+  test('filed in an existing folder\'s spelling, then taken out as folder ""', async () => {
+    const { s, env, fetchImpl } = stub({ unit: 'kg', workouts: [], routines: [{ id: 'r1', name: 'Pull', folder: 'ABF', ex: [{ id: '0025', sets: 3, reps: 8 }] }] })
+    const made = await createRoutineTool.handler({ name: 'Push', folder: 'abf', exercises: [{ exercise: '0025' }] }, { env, fetchImpl })
+    expect(made.saved).toBe(true)
+    expect(made.routine.folder).toBe('ABF')
+    const out = await updateRoutineTool.handler({ routine_id: 'r1', folder: '' }, { env, fetchImpl })
+    expect(out.saved).toBe(true)
+    expect(out.routine.folder).toBeNull()
+    expect(s.doc.routines[0].folder).toBe('')
+  })
+})
