@@ -9,7 +9,7 @@
 // any exercise whose equipment is a band. A plan slot can name the bands each set starts with
 // (`cfg.bands`), and a new session otherwise starts with last time's bands per set.
 import { t } from './i18n-core.ts'
-import { EXIDX } from './exercises.ts'
+import { EXIDX, isAssisted } from './exercises.ts'
 
 export const MAX_BANDS = 12
 export const MAX_SET_BANDS = 4
@@ -150,6 +150,37 @@ export function bandResistanceKg(ids, list = known) {
   }
   return Math.round(sum * 100) / 100
 }
+
+const LB_PER_KG = 2.2046226218
+
+/**
+ * The load a set's bands add, in `unit` (the weight unit the set's numbers are in), for the
+ * set-trend arrows and the volume (.cognative on Discord: a heavier band for fewer reps read as a
+ * red arrow, since only "Added (kg)" counted). Null when the set has no bands, or when any of them
+ * has no resistance set: then nothing is guessed and the set counts as it always did. On an
+ * assisted exercise the bands help, like the machine's weight, so the readers treat this as help.
+ */
+export function setBandLoad(set, unit = 'kg', list = known) {
+  const kg = bandResistanceKg(setBandsOf(set), list)
+  if (kg == null) return null
+  return unit === 'lb' ? Math.round(kg * LB_PER_KG * 100) / 100 : kg
+}
+
+/**
+ * Whether the bands help on this exercise instead of resisting: an assistance machine (the bands
+ * then add to the machine's help), or an exercise named "assisted", like the catalogue's band
+ * assisted pull-up, which is not a machine but where the band clearly takes weight off. `ex` is
+ * an entry, a slot or an id, as isAssisted reads it. Bands carry no type of their own: a band
+ * pulls the same either way, it is the exercise that says which way it works.
+ */
+export function bandsHelp(ex) {
+  if (isAssisted(ex)) return true
+  const id = typeof ex === 'string' ? ex : ex?.id
+  return /\bassist(ed)?\b/i.test(String(EXIDX[id]?.n || ''))
+}
+
+/** Whether a set names bands but at least one has no resistance, so its band load is unknown. */
+export const bandLoadUnknown = (set, list = known) => setBandsOf(set).length > 0 && bandResistanceKg(setBandsOf(set), list) == null
 
 /**
  * How hard a combination of bands is, for comparing sets (records, progression): their summed

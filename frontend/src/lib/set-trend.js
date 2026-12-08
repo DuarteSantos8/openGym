@@ -16,6 +16,11 @@
 //    profile's formula (onerm.js) settles it, so 70 × 6 beats 60 × 8. On an assisted machine less
 //    help is more. A set with no load goes by reps, a hold by its seconds, cardio by its minutes
 //    and then its speed. A per-side set compares its summary (the heavier side, both sides' reps).
+//  - Bands count (.cognative on Discord): when every band on both sets has a resistance, a set's
+//    load is its added weight plus its bands, so a heavier band for fewer reps can be up. On an
+//    assisted exercise (a machine, or one named so like the band assisted pull-up, bands.js
+//    bandsHelp) the bands are help, so more band is less. A band with
+//    no resistance set leaves both sets as they always were: nothing is guessed.
 //
 // Nothing is stored: it is worked out from the log whenever a row is drawn.
 import { isWarmupRow, isSideSet, hasCompletedWork } from './workout-model.ts'
@@ -26,6 +31,7 @@ import { estimate1RM } from './onerm.ts'
 import { t, tn } from './i18n-core.ts'
 import { fmtNum } from './format.ts'
 import { fmtSec } from './history.ts'
+import { setBandLoad, bandLoadUnknown, bandsHelp, knownBands } from './bands.js'
 
 const EPS = 1e-6
 const num = v => Number(v) || 0
@@ -80,7 +86,7 @@ export function setTrend(cur, prev, { mode = 'reps', assisted = false, formula }
  * done work sets of last time, in order), as an array aligned with `entry.sets`; null where a
  * row has none (a warm-up, a set not done, a set with no counterpart).
  */
-export function setTrendsFor(entry, last, { formula, mode, assisted } = {}) {
+export function setTrendsFor(entry, last, { formula, mode, assisted, unit = 'kg', bands = knownBands() } = {}) {
   const rows = Array.isArray(entry?.sets) ? entry.sets : []
   // Dumbbells logged as the total of both bells last time and per bell today (or the other way
   // round) are compared in today's meaning (#1657), the way records and progression read them
@@ -94,13 +100,26 @@ export function setTrendsFor(entry, last, { formula, mode, assisted } = {}) {
   const lastMode = last?.target ? modeOf({ ...last.target, id: entry.id }) : m
   if (lastMode !== m) return rows.map(() => null)
   const helped = assisted ?? isAssisted(entry)
+  // Bands that help (an assisted machine, a band assisted pull-up) count as help: more is less.
+  const bandHelp = assisted ?? bandsHelp(entry)
   let n = -1
   return rows.map(s => {
     if (!s || isWarmupRow(s)) return null
     n++
     if (!doneOf(s) || !hasCompletedWork(s)) return null
-    return setTrend(s, prev[n], { mode: m, assisted: helped, formula })
+    const [a, b] = withBands(s, prev[n], unit, bands)
+    return setTrend(a, b, { mode: m, assisted: a !== s || b !== prev[n] ? bandHelp : helped, formula })
   })
+}
+
+// Both sets with their bands' load on top of their weight (in `unit`, the unit the sets are in),
+// or both as they are when either names a band with no resistance or neither has any bands.
+function withBands(cur, prev, unit, list) {
+  if (!cur || !prev || bandLoadUnknown(cur, list) || bandLoadUnknown(prev, list)) return [cur, prev]
+  const a = setBandLoad(cur, unit, list), b = setBandLoad(prev, unit, list)
+  if (a == null && b == null) return [cur, prev]
+  const add = (s, kg) => (kg ? { ...s, w: num(s.w) + kg } : s)
+  return [add(cur, a), add(prev, b)]
 }
 
 /**
