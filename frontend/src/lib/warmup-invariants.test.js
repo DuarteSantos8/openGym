@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { workoutVolume, insertWarmupRow, buildSets, applyIntensifierPlan } from './history.js'
 import { applyPrescription } from './progression.js'
-import { isSideSet, isWarmupRow } from './workout-model.js'
+import { isSideSet, isWarmupRow } from './workout-model.ts'
 
 // The config sheet tells users warm-ups are "left out of volume, records and progression",
 // and history.js repeats that as an invariant in a comment. Volume was the one place it

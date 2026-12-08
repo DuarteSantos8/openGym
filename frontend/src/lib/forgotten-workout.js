@@ -19,7 +19,7 @@
 // Times in ms. The choices are this device's (localStorage), like the gym reminder they lean on:
 // the places only exist on this phone, and a laptop has no business ending a phone's workout.
 import { sessionEnd } from './finish-workout.js'
-import { hasCompletedWork } from './workout-model.js'
+import { hasCompletedWork } from './workout-model.ts'
 
 export const FORGOTTEN_KEY = 'gym_forgotten_v1'
 // What the phone remembers about the workout running now: when it last asked, a "Keep going",

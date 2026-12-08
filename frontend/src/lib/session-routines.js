@@ -1,6 +1,6 @@
 import { uid } from './format.js'
 import { modeOf, defaultConfig, isPerSide, entryRoutineId, setsFromRows } from './history.js'
-import { isSideSet, isWarmupRow, hasCompletedWork, modeForEntry, dropsOf } from './workout-model.js'
+import { isSideSet, isWarmupRow, hasCompletedWork, modeForEntry, dropsOf } from './workout-model.ts'
 
 // A saved workout is evidence of what was logged, not a live routine. Copy only its flat
 // exercise setup on this explicit action; finishing a workout never calls this helper.

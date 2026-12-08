@@ -24,7 +24,7 @@
 // imported comes out valid.
 import { modeOf, isBw } from './history.js'
 import { setBandsOf } from './bands.js'
-import { isWarmupRow, isSideSet, dropsOf, clustersOf } from './workout-model.js'
+import { isWarmupRow, isSideSet, dropsOf, clustersOf } from './workout-model.ts'
 import { normalizeLayout, presetMatches } from './live-layout.js'
 
 export const GLANCE_VERSION = 2

@@ -9,7 +9,7 @@ import {
 } from './programmes.js'
 import { buildSessionEntries } from './session-start.js'
 import { buildCompletedWorkout } from './finish-workout.js'
-import { isWarmupRow } from './workout-model.js'
+import { isWarmupRow } from './workout-model.ts'
 import { queueOf } from './queue.js'
 import { progressionGuidance } from './progression-copy.js'
 import { buildPlanBundle, buildProgrammeBundle, parsePlan, mergePlan } from './plan-share.js'

@@ -10,7 +10,7 @@
 import { EXIDX } from './exercises.js'
 import { routineFromSession } from './session-routines.js'
 import { buildSets, applyIntensifierPlan, modeOf, setsFromRows } from './history.js'
-import { isWarmupRow } from './workout-model.js'
+import { isWarmupRow } from './workout-model.ts'
 import { dropGrid } from './plates.js'
 import { ownedWeightsFor, rowsOnOwned } from './dumbbells.js'
 import { weightIncrement, defaultIncrement } from './progression.js'

@@ -2,7 +2,7 @@
 // unit (a superset is one chip), saying how far along it is. It needs no new data, only the
 // session's own rows, so it lives here as a plain function the view and the tests share.
 import { supersetUnits } from './history.js'
-import { isWarmupRow, isSideSet } from './workout-model.js'
+import { isWarmupRow, isSideSet } from './workout-model.ts'
 
 // Anything ticked counts as a start, one side of a per-side set included.
 const touched = s => !!(s.done || (isSideSet(s) && (s.sides.L?.done || s.sides.R?.done)))

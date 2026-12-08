@@ -18,7 +18,7 @@
 import { workoutDay, sessionVolume } from './history.js'
 import { bestSetOf, formulaOf } from './onerm.js'
 import { isCardio } from './exercises.js'
-import { isWarmupRow } from './workout-model.js'
+import { isWarmupRow } from './workout-model.ts'
 import { rirOf } from './effort.js'
 import { formOf, formScore } from './daily-form.js'
 import { sleepHoursOn } from './vitals.js'

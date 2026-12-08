@@ -12,7 +12,7 @@ import { modeOf, repStep, EFFORT, effortOf } from './history.js'
 import { weightIncrement, stepWeight } from './progression.js'
 import { ownedWeightsFor, stepOwned } from './dumbbells.js'
 import { shownWeight, exUnitOf } from './ex-unit.js'
-import { isSideSet, syncSideAggregate } from './workout-model.js'
+import { isSideSet, syncSideAggregate } from './workout-model.ts'
 
 export const LADDER = 12
 // The Lock Screen gets fewer steps either side: its update has to fit in 4 KB.

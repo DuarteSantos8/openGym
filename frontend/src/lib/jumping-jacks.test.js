@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { EXIDX, isCardio } from './exercises.js'
 import { buildSets, defaultConfig, exLine, modeOf, setLabel } from './history.js'
-import { modeForEntry } from './workout-model.js'
+import { modeForEntry } from './workout-model.ts'
 import { repeatSessionEntries } from './session-repeat.js'
 
 // Issue #678: these countable movements used to open the running-style min/speed form.

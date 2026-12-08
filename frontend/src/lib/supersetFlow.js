@@ -1,7 +1,7 @@
 import { supersetMeta } from './superset-meta.js'
 // Pure decisions for the active-workout superset flow. Keeping these independent of React and
 // the stores makes the uneven-round and re-check rules explicit and directly testable.
-import { isWarmupRow } from './workout-model.js'
+import { isWarmupRow } from './workout-model.ts'
 
 const hasWork = (entries, idx) => !!entries[idx]?.sets?.some(set => !set.done)
 

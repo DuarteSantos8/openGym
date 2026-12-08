@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { isFailureSet, toggleFailure, makeSideSet } from './workout-model.js'
+import { isFailureSet, toggleFailure, makeSideSet } from './workout-model.ts'
 import { rirOf, effortSummary, effortHistogram, isHardSet, hasEffort } from './effort.js'
 import { resolveSetRir, anchorsByWorkout } from './recovery.js'
 import { setLabel, workoutVolume, applyFailurePlan, applyIntensifierPlan, copyRowAt, makeWarmupAt } from './history.js'

@@ -5,7 +5,7 @@ import { replaceSlotExercise } from './routines.js'
 import { buildCombinedEntries } from './session-merge.js'
 import { buildCompletedWorkout } from './finish-workout.js'
 import { lastEntryFor } from './history.js'
-import { isWarmupRow } from './workout-model.js'
+import { isWarmupRow } from './workout-model.ts'
 
 const BENCH = '0025'      // barbell bench press
 const DB_BENCH = '0289'   // dumbbell bench press

@@ -2,7 +2,7 @@
 // exercise the exact shape the UI writes without mounting React or mutating store state.
 import { stopAt, pauseSpans, pausedBetween } from './workout-pause.js'
 import { bestWeightForEntry, bestWeightFor, cleanupSg } from './history.js'
-import { hasCompletedWork, isSideSet, isWarmupRow } from './workout-model.js'
+import { hasCompletedWork, isSideSet, isWarmupRow } from './workout-model.ts'
 import { beatsWeight, betterWeight } from './exercises.js'
 import { is1RMRecord } from './onerm.js'
 import { entryDbLoad } from './dumbbells.js'

@@ -14,7 +14,7 @@
 
 import { EXIDX, EXDB } from './exercises.js'
 import { modeOf, workoutVolume, workoutAt } from './history.js'
-import { isWarmupRow } from './workout-model.js'
+import { isWarmupRow } from './workout-model.ts'
 import { best1RM } from './onerm.js'
 import { fmtNum } from './format.js'
 import { planHash } from './coach.js'

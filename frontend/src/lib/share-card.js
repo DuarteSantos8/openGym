@@ -12,7 +12,7 @@
 // file.
 import { sessionSections, workoutVolume, workoutDuration, doneUnits, modeOf, isBw, setLabel } from './history.js'
 import { EXIDX } from './exercises.js'
-import { isWarmupRow, hasCompletedWork, isSideSet } from './workout-model.js'
+import { isWarmupRow, hasCompletedWork, isSideSet } from './workout-model.ts'
 import { bestSetOf } from './onerm.js'
 import { sanitizeHr } from './heart-rate.js'
 import { viewEntry, exUnitOf } from './ex-unit.js'

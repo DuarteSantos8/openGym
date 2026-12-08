@@ -44,6 +44,8 @@ export interface SetRow {
   rir?: number | null
   rpe?: number | null
   failure?: boolean
+  /** A per-side (unilateral) row's two limbs (lib/workout-model.ts isSideSet). */
+  sides?: { L?: SetRow | null; R?: SetRow | null } | null
   [key: string]: unknown
 }
 

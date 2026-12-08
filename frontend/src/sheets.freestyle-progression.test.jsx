@@ -14,7 +14,7 @@ import { bindUI } from './components/ui.jsx'
 import { buildSessionEntry, buildPlannedEntry } from './lib/session-start.js'
 import { buildCompletedWorkout } from './lib/finish-workout.js'
 import { freestyleConfig, pickedExerciseConfig } from './lib/history.js'
-import { isWarmupRow } from './lib/workout-model.js'
+import { isWarmupRow } from './lib/workout-model.ts'
 
 const BENCH = '0025'
 const ex = EXDB.find(e => e.id === BENCH)

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { defaultConfig, buildSets, setLabel, setsRepsOf, exLine, modeOf, fmtMetres, metricRowsForEntry } from './history.js'
-import { modeForSet } from './workout-model.js'
+import { modeForSet } from './workout-model.ts'
 import { workoutsCSV } from './export-csv.js'
 import { parseWorkoutCSV } from './import-csv.js'
 import { exerciseHistory } from './exercise-history.js'

@@ -3,7 +3,7 @@
 import { describe, expect, it } from 'vitest'
 import { applyIntensifierPlan, setLabel, workoutVolume, restPauseGoal } from './history.js'
 import { readSession, nextPrescription } from './progression.js'
-import { isWarmupRow, makeSideSet } from './workout-model.js'
+import { isWarmupRow, makeSideSet } from './workout-model.ts'
 import { EXDB, isAssisted } from './exercises.js'
 
 const LIFT = EXDB.find(e => e.bp !== 'cardio' && !['upper legs', 'lower legs', 'back', 'hips', 'glutes'].includes(e.bp) && !['body weight', 'band', 'resistance band'].includes(e.eq) && !isAssisted(e.id)).id

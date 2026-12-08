@@ -5,7 +5,7 @@ import { isBackoff, backoffAt, backoffWeights, applyBackoff } from './backoff.js
 import { buildSessionEntries } from './session-start.js'
 import { readSession, nextPrescription } from './progression.js'
 import { cascadeWeight } from './history.js'
-import { isWarmupRow, makeSideSet } from './workout-model.js'
+import { isWarmupRow, makeSideSet } from './workout-model.ts'
 
 const LIFT = '0025'
 

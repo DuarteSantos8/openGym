@@ -9,7 +9,7 @@
 // reads every planned set: one back-off set short of its reps holds the whole sequence.
 //
 // Imports nothing from history.js or progression.js — both import this module.
-import { isWarmupRow, isSideSet, syncSideAggregate } from './workout-model.js'
+import { isWarmupRow, isSideSet, syncSideAggregate } from './workout-model.ts'
 import { defaultIncrement, isAssisted } from './exercises.js'
 
 const round1 = v => Math.round(v * 10) / 10

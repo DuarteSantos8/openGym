@@ -12,7 +12,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { tempData, sampleState } from './helpers.mjs';
-import { isWarmupRow } from '../../frontend/src/lib/workout-model.js';
+import { isWarmupRow } from '../../frontend/src/lib/workout-model.ts';
 import { readSession as frontendReadSession } from '../../frontend/src/lib/progression.js';
 import { NOTE_MAX as frontendNoteMax } from '../../frontend/src/lib/history.js';
 

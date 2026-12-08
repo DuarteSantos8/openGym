@@ -29,7 +29,7 @@
 // falling numbers alone do. Never more often than once in MIN_GAP weeks, and only as a question.
 import { weekKey, weekStartOf, todayISO } from './format.js'
 import { estimate1RM } from './onerm.js'
-import { isWarmupRow, isSideSet } from './workout-model.js'
+import { isWarmupRow, isSideSet } from './workout-model.ts'
 import { isAssisted } from './exercises.js'
 
 export const EVERY_CHOICES = [0, 4, 5, 6, 8]

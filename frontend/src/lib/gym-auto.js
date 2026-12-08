@@ -7,7 +7,7 @@ import { useStore } from '../store/useStore.js'
 import { useUI } from '../store/useUI.js'
 import { t } from './i18n-core.js'
 import { MOBILE } from './mobile.js'
-import { hasCompletedWork } from './workout-model.js'
+import { hasCompletedWork } from './workout-model.ts'
 import { loadGymConfig, gymPermissions, currentPosition, equipAt } from './gym-reminder.js'
 import { gymsOf, gymLabel, switchGym, reRoundOpenSets } from './gym-inventory.js'
 

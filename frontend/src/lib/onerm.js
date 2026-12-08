@@ -1,5 +1,5 @@
 import { isAssisted } from './exercises.js'
-import { isSideSet } from './workout-model.js'
+import { isSideSet } from './workout-model.ts'
 import { entriesForExercise, metricRowsForEntry, workoutAt } from './history.js'
 import { currentDbLoad, entryDbLoad, workoutAs } from './dumbbells.js'
 // Estimated one-rep max (issue #18, extended issue #155).

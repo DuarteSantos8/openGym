@@ -1,5 +1,5 @@
 import { supersetUnits, unitOf } from './history.js'
-import { hasCompletedWork } from './workout-model.js'
+import { hasCompletedWork } from './workout-model.ts'
 
 function hasLoggedSet(entry) {
   return Array.isArray(entry?.sets) && entry.sets.some(hasCompletedWork)

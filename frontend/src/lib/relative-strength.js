@@ -11,7 +11,7 @@
 import { isAssisted } from './exercises.js'
 import { entriesForExercise, metricRowsForEntry, workoutAt } from './history.js'
 import { onLifter } from './structuralBalance.js'
-import { isSideSet } from './workout-model.js'
+import { isSideSet } from './workout-model.ts'
 import { estimate1RM, formulaOf } from './onerm.js'
 import { currentDbLoad, workoutAs, isBellEx } from './dumbbells.js'
 import { bodyweightAt as bwAt } from './bodyweight.js'

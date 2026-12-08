@@ -8,7 +8,7 @@ import {
 import { nextPrescription, selectDeloadCandidate } from './progression.js'
 import { buildPlannedEntry } from './session-start.js'
 import { dropGrid } from './plates.js'
-import { nextDropWeight } from './workout-model.js'
+import { nextDropWeight } from './workout-model.ts'
 import { mergeStates } from './sync-merge.js'
 import { EXIDX } from './exercises.js'
 
