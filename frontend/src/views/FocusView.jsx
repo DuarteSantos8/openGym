@@ -43,6 +43,12 @@ const firstIncomplete = entry => {
 
 const clampSet = (entry, index) => Math.min(Math.max(index, 0), Math.max(0, entry.sets.length - 1))
 
+// As the Cards layout names a row (#1855 follow-up): a warm-up counts from 1 in its own phase,
+// so it does not share "Set 1" with the first work set; a total takes no number.
+const setLabelAt = (sets, i) => isTotalSet(sets[i]) ? t('Total, not a set')
+  : isWarmupRow(sets[i]) ? t('Warm-up {0}', setNumberAt(sets, i))
+  : t('Set {0}', setNumberAt(sets, i))
+
 const supersetSequence = (entries, unit) => {
   const rounds = Math.max(0, ...unit.map(index => entries[index]?.sets?.length || 0))
   return Array.from({ length: rounds }, (_, setIdx) =>
@@ -289,7 +295,7 @@ export default function FocusView({
   // In the same order as the Cards layout's set menu: effort, then what goes on top of the set,
   // the phase under More, Delete last.
   const openSetMenu = () => menuSheet({
-    title: isTotalSet(set) ? t('Total, not a set') : t('Set {0}', setNumberAt(entry.sets, setIdx)),
+    title: setLabelAt(entry.sets, setIdx),
     sections: [
       { items: [
         !isWarmupRow(set) && !isTotalSet(set) && mode !== 'cardio' && { icon: 'gauge', label: t('Taken to failure'), sub: t('Nothing left in the tank'), on: isFailureSet(set), onClick: () => onMutateSet(setIdx, toggleFailure) },
@@ -422,7 +428,7 @@ export default function FocusView({
     <footer className="focus-pager">
       <button aria-label={t('Previous set')} disabled={setIdx === 0} onClick={() => selectSet(setIdx - 1)}><Icon name="chevronLeft" /></button>
       <div className="focus-dots">
-        {entry.sets.map((row, index) => <button key={index} aria-label={isTotalSet(row) ? t('Total, not a set') : t('Set {0}', setNumberAt(entry.sets, index))}
+        {entry.sets.map((row, index) => <button key={index} aria-label={setLabelAt(entry.sets, index)}
           className={(index === setIdx ? 'active ' : '') + (row.done ? 'done' : '')}
           onClick={() => selectSet(index)} />)}
       </div>

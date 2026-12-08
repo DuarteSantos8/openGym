@@ -235,6 +235,24 @@ describe('Focus workout view', () => {
     act(() => sheetRoot.render(sheet.render(() => useUI.getState().closeSheet(sheet.id))))
     expect(unfold(sheetContainer).querySelector('h3').textContent).toContain('Set 1')
   })
+
+  // One warm-up and one work set both count from 1, so the pager and the menu name the phase too
+  // (#1855 follow-up): "Warm-up 1" and "Set 1", not "Set 1" twice.
+  it('names a warm-up apart from the first work set', () => {
+    mount({ id: SQUAT, target: { sets: 2, reps: 5 }, sets: [
+      { w: 45, r: 5, done: false, phase: 'warmup' },
+      { w: 95, r: 5, done: false },
+    ] })
+    const dots = [...container.querySelectorAll('.focus-dots button')]
+    expect(dots.map(d => d.getAttribute('aria-label'))).toEqual(['Warm-up 1', 'Set 1'])
+    act(() => container.querySelector('button[aria-label="Set menu"]').click())
+    const sheet = useUI.getState().sheets.at(-1)
+    sheetContainer = document.createElement('div')
+    document.body.appendChild(sheetContainer)
+    sheetRoot = createRoot(sheetContainer)
+    act(() => sheetRoot.render(sheet.render(() => useUI.getState().closeSheet(sheet.id))))
+    expect(unfold(sheetContainer).querySelector('h3').textContent).toContain('Warm-up 1')
+  })
 })
 
 // The speed stepper follows the profile's speed unit like the set row does (lib/speed.js): shown,
