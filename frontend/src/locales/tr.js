@@ -6093,4 +6093,22 @@ export default {
   // --- Routine editor: a note for the whole routine (#1742) ---
   "Routine note": "Rutin notu",
   "How to run this routine. Shown at the top of the workout.": "Bu rutin nasıl yapılır. Antrenmanın en üstünde görünür.",
+  // --- 5/3/1 and accumulation / intensification (engine port, #823-#825) ---
+  "5/3/1": "5/3/1",
+  "Accumulation / intensification": "Birikim / yoğunlaştırma",
+  "Four weeks on a training max: 5s, 3s, then 5/3/1 with the last set as many reps as you can, then a light week. Every new cycle the training max goes up a step.": "Bir antrenman maksimumu üzerinden dört hafta: 5'ler, 3'ler, sonra son seti yapabildiğin kadar tekrarla 5/3/1, ardından hafif bir hafta. Her yeni döngüde antrenman maksimumu bir adım artar.",
+  "Build reps at a light share of your training max up to the top of the range, then a few heavy sessions of low reps. After those the training max goes up and it starts over.": "Antrenman maksimumunun hafif bir oranıyla aralığın tepesine kadar tekrar biriktir, sonra az tekrarlı birkaç ağır antrenman. Ardından antrenman maksimumu artar ve her şey baştan başlar.",
+  "5/3/1 deload week. Training max {0} {1}.": "5/3/1 deload haftası. Antrenman maksimumu {0} {1}.",
+  "5/3/1 starts at week 1 on a training max of {0} {1}, 90 % of your best estimated 1RM.": "5/3/1, 1. haftada {0} {1} antrenman maksimumuyla başlıyor, en iyi tahmini 1RM'inin %90'ı.",
+  "5/3/1 starts at week 1 on a training max of {0} {1}, from your plan.": "5/3/1, 1. haftada {0} {1} antrenman maksimumuyla başlıyor, planından.",
+  "5/3/1 week {0}: the last set is as many reps as you can. Training max {1} {2}.": "5/3/1, {0}. hafta: son sette yapabildiğin kadar tekrar. Antrenman maksimumu {1} {2}.",
+  "Accumulation starts at {0} reps on a training max of {1} {2}, 90 % of your best estimated 1RM.": "Birikim, {1} {2} antrenman maksimumuyla {0} tekrardan başlıyor, en iyi tahmini 1RM'inin %90'ı.",
+  "Accumulation starts at {0} reps on a training max of {1} {2}, from your plan.": "Birikim, {1} {2} antrenman maksimumuyla {0} tekrardan başlıyor, planından.",
+  "Every set clean. Accumulation goes to {0} reps at {1} {2}.": "Bütün setler temiz. Birikim {1} {2} ile {0} tekrara çıkıyor.",
+  "Intensification: {0} reps at {1} {2} ({3} of {4} good sessions).": "Yoğunlaştırma: {1} {2} ile {0} tekrar ({4} iyi antrenmandan {3} tanesi tamam).",
+  "Intensification done. Training max up {0} {1}, back to {2} reps.": "Yoğunlaştırma bitti. Antrenman maksimumu {0} {1} arttı, {2} tekrara dönüş.",
+  "New 5/3/1 cycle: training max up {0} {1} to {2} {1}.": "Yeni 5/3/1 döngüsü: antrenman maksimumu {0} {1} artarak {2} {1} oldu.",
+  "Not every set made it. Same {0} reps at {1} {2} again.": "Her set olmadı. Yine {1} {2} ile aynı {0} tekrar.",
+  "Top of the range in every set. Intensification: {0} reps at {1} {2}.": "Her sette aralığın tepesi. Yoğunlaştırma: {1} {2} ile {0} tekrar.",
+  "TM {0}": "TM {0}",
 }

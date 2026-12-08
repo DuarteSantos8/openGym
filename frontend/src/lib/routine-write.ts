@@ -21,6 +21,12 @@ import { normalizeRepRange } from './rep-range.js'
 import { tidyFolder, cleanFolder, foldersOf, FOLDER_MAX } from './routine-folders.js'
 import { cleanOwnRow, MAX_OWN_WARMUPS, OWN_PCT_MIN, OWN_PCT_MAX, OWN_REPS_MAX } from './warmup-ramp.js'
 import { bandsOf, usesBands, MAX_SET_BANDS } from './bands.js'
+import { isTmPolicy } from './training-max.ts'
+import { isBackoff, backoffPctOf, BACKOFF_PCT_MIN, BACKOFF_PCT_MAX } from './backoff.js'
+import { failureFieldsOf } from './failure-selection.ts'
+import type { FailureSelection } from './failure-selection.ts'
+import { cleanRoutineNote, ROUTINE_NOTE_MAX } from './routine-note.ts'
+import { convertStep } from './units.js'
 import type { LogProfile, CustomExercise } from './log-workout.ts'
 import type { Routine, RoutineSlot } from '../types/model.ts'
 
@@ -46,6 +52,22 @@ export interface PlanSlot extends RoutineSlot {
   warmupRows?: { wb?: boolean; wp?: number; r: number }[]
   warmupSets?: number
   intensifier?: { type?: string } | null
+  pyramid?: unknown
+  /** Training-max rules (lib/training-max.ts) and % back-off (lib/backoff.js), as the editor stores them. */
+  tm?: number
+  tmU?: 'kg' | 'lb'
+  tmInc?: number
+  accPct?: number
+  intSets?: number
+  intReps?: number
+  intPct?: number
+  intWins?: number
+  backoff?: boolean
+  backoffPct?: number
+  backoffReps?: number
+  /** Sets to failure (lib/failure-selection.ts); null and false are the cleared values. */
+  lastToFailure?: boolean
+  failureSets?: 'all' | number[] | null
 }
 
 export interface PlanRoutine extends Routine {
@@ -82,6 +104,16 @@ export interface RoutineExerciseInput {
   create_custom?: unknown
   body_part?: unknown
   warmups?: unknown
+  training_max?: unknown
+  training_max_increment?: unknown
+  accumulation_percent?: unknown
+  intensification_sets?: unknown
+  intensification_reps?: unknown
+  intensification_percent?: unknown
+  intensification_sessions?: unknown
+  back_off_percent?: unknown
+  back_off_reps?: unknown
+  sets_to_failure?: unknown
   [key: string]: unknown
 }
 
@@ -93,6 +125,7 @@ export interface RoutineInput {
   unit?: string | null
   speed_unit?: string | null
   folder?: unknown
+  note?: unknown
 }
 
 export interface RoutinePatch extends RoutineInput {
@@ -114,7 +147,8 @@ export const WEEKDAYS = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday',
 
 // The rules whose reps climb a range (`repsMin` .. `reps`), the ones the editor shows "Reps from"
 // and "Reps up to" for (sheets.jsx climbsRange).
-export const RANGE_POLICIES = ['double', 'steady', 'triple']
+// Accumulation climbs one too, from the bottom of the range to its top (lib/training-max.ts).
+export const RANGE_POLICIES = ['double', 'steady', 'triple', 'accumulation']
 // A rule given as `policy`: one of the app's, or 'default' to take the override away (the slot
 // follows its routine, the routine follows the profile).
 export const POLICY_INPUTS = [...POLICIES_FOR.reps, 'time', 'default']
@@ -238,7 +272,7 @@ function slotOf(S: RoutineProfile, ex: RoutineExerciseInput | null | undefined, 
     const policy = policyFor(slot, routine, mode, profileRule(S))
     if (low == null) { /* said above */ }
     else if (mode !== 'reps') problems.push({ field: `${at}.reps_min`, problem: 'a rep range is for an exercise done in reps' })
-    else if (!RANGE_POLICIES.includes(policy)) problems.push({ field: `${at}.reps_min`, problem: `a rep range only climbs under double, steady or triple progression and this exercise follows ${policy}; pass policy (on the exercise or the routine) as well` })
+    else if (!RANGE_POLICIES.includes(policy)) problems.push({ field: `${at}.reps_min`, problem: `a rep range only climbs under double, steady, triple or accumulation progression and this exercise follows ${policy}; pass policy (on the exercise or the routine) as well` })
     else if (!(Math.round(low) < (slot.reps || 0))) problems.push({ field: `${at}.reps_min`, problem: 'must be below reps, which is the top of the range' })
     else {
       const range = normalizeRepRange(slot.reps, Math.round(low), slot.side ? 2 : 1)
@@ -298,9 +332,102 @@ function slotOf(S: RoutineProfile, ex: RoutineExerciseInput | null | undefined, 
       slot.weight = unit === profileUnit ? w : Math.round((unit === 'lb' ? w * LB_TO_KG : w / LB_TO_KG) * 10) / 10
     }
   }
+  applyRuleFields(S, ex, slot, routine, unit, at, problems)
   if (ex?.note != null) { const n = clean(ex.note, ROUTINE_LIMITS.maxNote); if (n) slot.note = n; else delete slot.note }
   if (ex?.warmups != null) applyWarmups(S, slot, ex.warmups, unit, `${at}.warmups`, problems, num(ex?.weight))
   return slot
+}
+
+// The training-max rules' numbers, % back-off and sets to failure (giulioleuci's engine v2,
+// #823-#825), as the editor stores them: `tm` and `tmInc` in the profile's unit with `tmU` saying
+// which, the accumulation / intensification numbers, `backoff: true` with `backoffPct` (and
+// `backoffReps`), and `lastToFailure` / `failureSets` (failure-selection.ts failureFieldsOf). Each
+// is only taken under the rule that reads it, so nothing lands on a slot that would quietly ignore
+// it. A cleared one is written as its empty value, never deleted: like `folder`, these are keys a
+// v1.3.9 app does not drop, so the server would put a deleted one back (api/sync-stamps.js keepKeys).
+export const TM_LIMITS = { pct: [30, 100], intSets: [1, 10], intReps: [1, 30], intWins: [1, 20] }
+const ACC_FIELDS: [keyof RoutineExerciseInput, 'accPct' | 'intSets' | 'intReps' | 'intPct' | 'intWins', number, number, boolean][] = [
+  ['accumulation_percent', 'accPct', TM_LIMITS.pct[0]!, TM_LIMITS.pct[1]!, false],
+  ['intensification_sets', 'intSets', TM_LIMITS.intSets[0]!, TM_LIMITS.intSets[1]!, true],
+  ['intensification_reps', 'intReps', TM_LIMITS.intReps[0]!, TM_LIMITS.intReps[1]!, true],
+  ['intensification_percent', 'intPct', TM_LIMITS.pct[0]!, TM_LIMITS.pct[1]!, false],
+  ['intensification_sessions', 'intWins', TM_LIMITS.intWins[0]!, TM_LIMITS.intWins[1]!, true],
+]
+function applyRuleFields(S: RoutineProfile, ex: RoutineExerciseInput | null | undefined, slot: PlanSlot, routine: { prog?: string } | null, unit: string, at: string, problems: RoutineProblem[]): void {
+  if (!ex) return
+  const mode = modeOf(slot)
+  const policy = mode === 'reps' ? policyFor(slot, routine, mode, profileRule(S)) : 'off'
+  const profileUnit: 'kg' | 'lb' = S.unit === 'lb' ? 'lb' : 'kg'
+  const toKg = (v: number): number => (unit === 'lb' ? v * LB_TO_KG : v)
+  const own = (v: number, per: number): number => (unit === profileUnit ? v : Math.round((unit === 'lb' ? v * LB_TO_KG : v / LB_TO_KG) * per) / per)
+  const tmRule = 'a training max is for 5/3/1 (wendler) or accumulation, on an exercise done in reps; pass policy on the exercise as well'
+  if (ex.training_max != null) {
+    const v = num(ex.training_max)
+    if (!isTmPolicy(policy)) problems.push({ field: `${at}.training_max`, problem: tmRule })
+    else if (v == null || v <= 0 || toKg(v) > ROUTINE_LIMITS.maxKg) problems.push({ field: `${at}.training_max`, problem: `more than 0 and at most ${ROUTINE_LIMITS.maxKg} kg` })
+    else {
+      // A step stored in the TM's old unit moves with it, so `tmU` says the truth for both.
+      const was = slot.tmU === 'kg' || slot.tmU === 'lb' ? slot.tmU : profileUnit
+      if (was !== profileUnit && Number(slot.tmInc) > 0) slot.tmInc = Number(convertStep(Number(slot.tmInc), was, profileUnit))
+      slot.tm = own(v, 10)
+      slot.tmU = profileUnit
+    }
+  }
+  if (ex.training_max_increment != null) {
+    const v = num(ex.training_max_increment)
+    if (!isTmPolicy(policy)) problems.push({ field: `${at}.training_max_increment`, problem: tmRule })
+    else if (v == null || v <= 0 || toKg(v) > ROUTINE_LIMITS.maxIncKg) problems.push({ field: `${at}.training_max_increment`, problem: `more than 0 and at most ${ROUTINE_LIMITS.maxIncKg} kg` })
+    else {
+      // In the unit the slot's TM is kept in, so the two never disagree.
+      const tmU = slot.tmU === 'kg' || slot.tmU === 'lb' ? slot.tmU : profileUnit
+      const inProfile = own(v, 100)
+      slot.tmInc = tmU === profileUnit ? inProfile : Number(convertStep(inProfile, profileUnit, tmU))
+      if (!slot.tmU) slot.tmU = tmU
+    }
+  }
+  for (const [key, field, lo, hi, whole] of ACC_FIELDS) {
+    if (ex[key] == null) continue
+    const v = num(ex[key])
+    if (policy !== 'accumulation') problems.push({ field: `${at}.${key}`, problem: 'only for accumulation / intensification; pass policy: "accumulation" on the exercise as well' })
+    else if (v == null || v < lo || v > hi || (whole && !Number.isInteger(v))) problems.push({ field: `${at}.${key}`, problem: `${whole ? 'whole numbers, ' : ''}${lo} to ${hi}` })
+    else slot[field] = v
+  }
+  // Top set, then every back-off set at a share of it. 0 goes back to stepping down by the weight step.
+  if (ex.back_off_percent != null) {
+    const v = num(ex.back_off_percent)
+    const could = isBackoff({ ...slot, backoff: true })
+    if (!could) problems.push({ field: `${at}.back_off_percent`, problem: 'back-off sets are for an exercise done in reps, without pyramid sets or rest-pause' })
+    else if (v == null || (v !== 0 && (v < BACKOFF_PCT_MIN || v > BACKOFF_PCT_MAX))) problems.push({ field: `${at}.back_off_percent`, problem: `${BACKOFF_PCT_MIN} to ${BACKOFF_PCT_MAX} percent of the top set, or 0 to step down by the weight step` })
+    else if (v === 0) {
+      if ('backoffPct' in slot) slot.backoffPct = 0
+      if ('backoffReps' in slot) slot.backoffReps = 0
+    } else { slot.backoff = true; slot.backoffPct = v }
+  }
+  if (ex.back_off_reps != null) {
+    const v = num(ex.back_off_reps)
+    if (!backoffPctOf(slot)) problems.push({ field: `${at}.back_off_reps`, problem: 'back-off reps go with back_off_percent' })
+    else if (v == null || !Number.isInteger(v) || v < 0 || v > ROUTINE_LIMITS.maxReps) problems.push({ field: `${at}.back_off_reps`, problem: `whole reps, 1 to ${ROUTINE_LIMITS.maxReps}, or 0 for the top set's reps` })
+    else if (v > 0) slot.backoffReps = v
+    else if ('backoffReps' in slot) slot.backoffReps = 0
+  }
+  if (ex.sets_to_failure != null) {
+    const want = ex.sets_to_failure
+    const sets = Math.max(1, Number(slot.sets) || 1)
+    let sel: FailureSelection | null = null
+    if (mode === 'cardio' || mode === 'distance') problems.push({ field: `${at}.sets_to_failure`, problem: 'not for a cardio exercise' })
+    else if (want === 'last' || want === 'all') sel = want
+    else if (Array.isArray(want) && want.every(n => Number.isInteger(n) && n >= 1 && n <= sets)) sel = [...new Set(want as number[])].sort((a, b) => a - b)
+    else problems.push({ field: `${at}.sets_to_failure`, problem: `"last", "all", or a list of set numbers from 1 to ${sets} ([] for none)` })
+    if (sel) {
+      const fields = failureFieldsOf(sel, sets)
+      // The flag and the list never ride together; the one not written is emptied, not deleted
+      // (null: failureSetsOf then reads the flag).
+      if (fields.lastToFailure) slot.lastToFailure = true
+      else if ('lastToFailure' in slot) slot.lastToFailure = false
+      if (fields.failureSets) slot.failureSets = fields.failureSets
+      else if ('failureSets' in slot) slot.failureSets = null
+    }
+  }
 }
 
 // A slot's warm-ups (#1631), stored the way "Keep these warm-ups" stores them (routines.js
@@ -468,6 +595,15 @@ function routineFolder(v: unknown, others: PlanRoutine[], problems: RoutineProbl
   return foldersOf(others).find((f: string) => f.toLowerCase() === name.toLowerCase()) || cleanFolder(name)
 }
 
+// The note for the whole routine (#1742, lib/routine-note.ts), cleaned the way the editor cleans
+// it. → the note ('' for none), or null after a problem was said.
+function routineNoteInput(v: unknown, problems: RoutineProblem[]): string | null {
+  if (v == null) return ''
+  if (typeof v !== 'string') { problems.push({ field: 'note', problem: 'a note is text, or "" for none' }); return null }
+  if (v.trim().length > ROUTINE_NOTE_MAX) { problems.push({ field: 'note', problem: `at most ${ROUTINE_NOTE_MAX} characters` }); return null }
+  return cleanRoutineNote(v)
+}
+
 // The routine's own rule (#1258): one of the reps rules, or 'default' for the profile's. → the
 // rule to store, or null (none given, 'default', or a problem said).
 function routinePolicy(v: string | null | undefined, problems: RoutineProblem[]): string | null {
@@ -480,8 +616,10 @@ function routinePolicy(v: string | null | undefined, problems: RoutineProblem[])
 /**
  * A new routine into `S` (mutated), and the exercises it made (`created`, create_custom). `input`:
  * { name, exercises: [{ exercise, create_custom?, body_part?, sets?, reps? | seconds?,
- * reps_min?, policy?, superset?, bands?, weight?, rest_sec?, minutes?, speed?, incline?, note? }],
- * policy?, folder?, weekdays?, unit?, speed_unit? }. → { routine } or { problems } (S untouched).
+ * reps_min?, policy?, superset?, bands?, weight?, rest_sec?, minutes?, speed?, incline?, note?,
+ * training_max?, training_max_increment?, accumulation_percent?, intensification_*?,
+ * back_off_percent?, back_off_reps?, sets_to_failure? }], policy?, folder?, note?, weekdays?, unit?,
+ * speed_unit? }. → { routine } or { problems } (S untouched).
  */
 export function createRoutine(S: RoutineProfile, input: RoutineInput | null | undefined, { id }: { id?: string } = {}): { routine: PlanRoutine; created: CustomExercise[]; problems?: undefined } | { problems: RoutineProblem[]; routine?: undefined } {
   const problems: RoutineProblem[] = []
@@ -498,8 +636,9 @@ export function createRoutine(S: RoutineProfile, input: RoutineInput | null | un
   const days: Weekdays = input?.weekdays == null ? { days: null } : weekdaysOf(input.weekdays)
   if (days.problem) problems.push({ field: 'weekdays', problem: days.problem })
   const folder = input?.folder == null ? null : routineFolder(input.folder, S.routines || [], problems)
+  const note = routineNoteInput(input?.note, problems)
   if (problems.length) return { problems }
-  const routine: PlanRoutine = { id: id || 'mr' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), name, emoji: 'figureStrength', ...(prog ? { prog } : {}), ...(folder ? { folder } : {}), ex }
+  const routine: PlanRoutine = { id: id || 'mr' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), name, emoji: 'figureStrength', ...(prog ? { prog } : {}), ...(folder ? { folder } : {}), ...(note ? { note } : {}), ex }
   cleanupSg(routine.ex)
   keepMade(S, made)
   S.routines = [...(S.routines || []), routine]
@@ -509,7 +648,8 @@ export function createRoutine(S: RoutineProfile, input: RoutineInput | null | un
 
 /**
  * An existing routine changed in `S` (mutated). `patch`: { name?, exercises? (the whole new list),
- * add_exercises? (appended), policy?, folder? ('' takes it out of its folder), weekdays? (the days
+ * add_exercises? (appended), policy?, folder? ('' takes it out of its folder), note? ('' clears
+ * it), weekdays? (the days
  * it is on, all of them), unit?, speed_unit? }.
  */
 export function updateRoutine(S: RoutineProfile, routineId: string, patch: RoutinePatch | null | undefined): { routine: PlanRoutine; created: CustomExercise[]; problems?: undefined } | { problems: RoutineProblem[]; routine?: undefined } {
@@ -546,6 +686,11 @@ export function updateRoutine(S: RoutineProfile, routineId: string, patch: Routi
     // folder would come back. Every reader takes '' as no folder (folderOf). A routine that never
     // had one gets no key at all.
     if (folder != null && (folder || 'folder' in old)) next.folder = folder
+  }
+  if (patch?.note != null) {
+    // Cleared by value for the same reason: `note: ''`, which routineNoteOf reads as none.
+    const note = routineNoteInput(patch.note, problems)
+    if (note != null && (note || 'note' in old)) next.note = note
   }
   if (problems.length) return { problems }
   if (next.ex !== old.ex) {

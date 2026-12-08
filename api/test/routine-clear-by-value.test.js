@@ -95,3 +95,34 @@ test('warm-ups set to none stay without rows once the server keeps the push (#16
   assert.equal(next.routines[0].ex[2].warmup, 'none');
   assert.deepEqual(next.routines[0].ex[2].warmupRows, []);
 });
+
+test('a routine note cleared as note "" stays cleared once the server keeps the push (#1742)', () => {
+  const cur = profile();
+  cur.routines[0].note = 'Keep rests strict';
+  const next = clone(cur);
+  const out = updateRoutine(next, 'r1', { note: '' });
+  assert.equal(out.problems, undefined);
+  stampPut(cur, next, { overRead: true, stamped: false, now: NOW });
+  assert.equal(next.routines[0].note, '');
+});
+
+test('sets to failure and % back-off cleared by value stay cleared once the server keeps the push (#823-#825)', () => {
+  const cur = profile();
+  Object.assign(cur.routines[0].ex[2], { failureSets: 'all', backoff: true, backoffPct: 90, backoffReps: 8 });
+  Object.assign(cur.routines[0].ex[3], { lastToFailure: true });
+  const next = clone(cur);
+  const out = updateRoutine(next, 'r1', { exercises: [
+    { exercise: '3666' }, { exercise: '0784' },
+    { exercise: '0025', sets_to_failure: 'last', back_off_percent: 0 },
+    { exercise: '0025', sets_to_failure: [] },
+  ] });
+  assert.equal(out.problems, undefined);
+  stampPut(cur, next, { overRead: true, stamped: false, now: NOW });
+  const [, , a, b] = next.routines[0].ex;
+  assert.equal(a.lastToFailure, true);
+  assert.equal(a.failureSets, null);
+  assert.equal(a.backoffPct, 0);
+  assert.equal(a.backoffReps, 0);
+  assert.equal(b.lastToFailure, false);
+  assert.equal('failureSets' in b, false);
+});

@@ -6000,4 +6000,22 @@ export default {
   // --- Routine editor: a note for the whole routine (#1742) ---
   "Routine note": "הערה לשגרה",
   "How to run this routine. Shown at the top of the workout.": "איך מבצעים את השגרה הזו. מוצג בראש האימון.",
+  // --- 5/3/1 and accumulation / intensification (engine port, #823-#825) ---
+  "5/3/1": "5/3/1",
+  "Accumulation / intensification": "צבירה / העצמה",
+  "Four weeks on a training max: 5s, 3s, then 5/3/1 with the last set as many reps as you can, then a light week. Every new cycle the training max goes up a step.": "ארבעה שבועות על מקסימום אימון: חמישיות, שלישיות, אחר כך 5/3/1 עם כמה שיותר חזרות בסט האחרון, ואז שבוע קל. בכל מחזור חדש מקסימום האימון עולה מדרגה.",
+  "Build reps at a light share of your training max up to the top of the range, then a few heavy sessions of low reps. After those the training max goes up and it starts over.": "בונים חזרות בחלק קל ממקסימום האימון עד ראש הטווח, ואז כמה אימונים כבדים עם מעט חזרות. אחריהם מקסימום האימון עולה והכול מתחיל מחדש.",
+  "5/3/1 deload week. Training max {0} {1}.": "שבוע הורדת עומס ב-5/3/1. מקסימום אימון {0} {1}.",
+  "5/3/1 starts at week 1 on a training max of {0} {1}, 90 % of your best estimated 1RM.": "5/3/1 מתחיל בשבוע 1 עם מקסימום אימון של {0} {1}, שהם 90 % מה-1RM המשוער הטוב ביותר שלך.",
+  "5/3/1 starts at week 1 on a training max of {0} {1}, from your plan.": "5/3/1 מתחיל בשבוע 1 עם מקסימום אימון של {0} {1}, לפי התוכנית שלך.",
+  "5/3/1 week {0}: the last set is as many reps as you can. Training max {1} {2}.": "5/3/1 שבוע {0}: בסט האחרון כמה שיותר חזרות. מקסימום אימון {1} {2}.",
+  "Accumulation starts at {0} reps on a training max of {1} {2}, 90 % of your best estimated 1RM.": "הצבירה מתחילה ב-{0} חזרות עם מקסימום אימון של {1} {2}, שהם 90 % מה-1RM המשוער הטוב ביותר שלך.",
+  "Accumulation starts at {0} reps on a training max of {1} {2}, from your plan.": "הצבירה מתחילה ב-{0} חזרות עם מקסימום אימון של {1} {2}, לפי התוכנית שלך.",
+  "Every set clean. Accumulation goes to {0} reps at {1} {2}.": "כל הסטים נקיים. הצבירה עולה ל-{0} חזרות עם {1} {2}.",
+  "Intensification: {0} reps at {1} {2} ({3} of {4} good sessions).": "העצמה: {0} חזרות עם {1} {2} ({3} מתוך {4} אימונים טובים).",
+  "Intensification done. Training max up {0} {1}, back to {2} reps.": "ההעצמה הושלמה. מקסימום האימון עולה ב-{0} {1}, וחזרה ל-{2} חזרות.",
+  "New 5/3/1 cycle: training max up {0} {1} to {2} {1}.": "מחזור 5/3/1 חדש: מקסימום האימון עולה ב-{0} {1} ל-{2} {1}.",
+  "Not every set made it. Same {0} reps at {1} {2} again.": "לא כל הסטים הצליחו. שוב אותן {0} חזרות עם {1} {2}.",
+  "Top of the range in every set. Intensification: {0} reps at {1} {2}.": "ראש הטווח בכל סט. העצמה: {0} חזרות עם {1} {2}.",
+  "TM {0}": "TM {0}",
 }

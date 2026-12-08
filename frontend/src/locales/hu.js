@@ -6096,4 +6096,22 @@ export default {
   // --- Routine editor: a note for the whole routine (#1742) ---
   "Routine note": "Rutin megjegyzése",
   "How to run this routine. Shown at the top of the workout.": "Hogyan menjen ez a rutin. Az edzés tetején látszik.",
+  // --- 5/3/1 and accumulation / intensification (engine port, #823-#825) ---
+  "5/3/1": "5/3/1",
+  "Accumulation / intensification": "Akkumuláció / intenzifikáció",
+  "Four weeks on a training max: 5s, 3s, then 5/3/1 with the last set as many reps as you can, then a light week. Every new cycle the training max goes up a step.": "Négy hét egy edzésmaximumra építve: ötösök, hármasok, aztán 5/3/1, az utolsó sorozatban annyi ismétléssel, amennyi csak megy, végül egy könnyű hét. Minden új ciklusban az edzésmaximum egy lépcsőt emelkedik.",
+  "Build reps at a light share of your training max up to the top of the range, then a few heavy sessions of low reps. After those the training max goes up and it starts over.": "Építsd az ismétléseket az edzésmaximumod könnyű részével a tartomány tetejéig, aztán jön pár nehéz edzés kevés ismétléssel. Utána az edzésmaximum nő, és kezdődik elölről.",
+  "5/3/1 deload week. Training max {0} {1}.": "5/3/1 deload hét. Edzésmaximum: {0} {1}.",
+  "5/3/1 starts at week 1 on a training max of {0} {1}, 90 % of your best estimated 1RM.": "Az 5/3/1 az 1. héttel indul, {0} {1} edzésmaximummal, ami a legjobb becsült 1RM-ed 90 %-a.",
+  "5/3/1 starts at week 1 on a training max of {0} {1}, from your plan.": "Az 5/3/1 az 1. héttel indul, {0} {1} edzésmaximummal, a terved alapján.",
+  "5/3/1 week {0}: the last set is as many reps as you can. Training max {1} {2}.": "5/3/1, {0}. hét: az utolsó sorozatban annyi ismétlés, amennyi csak megy. Edzésmaximum: {1} {2}.",
+  "Accumulation starts at {0} reps on a training max of {1} {2}, 90 % of your best estimated 1RM.": "Az akkumuláció {0} ismétlésnél indul, {1} {2} edzésmaximummal, ami a legjobb becsült 1RM-ed 90 %-a.",
+  "Accumulation starts at {0} reps on a training max of {1} {2}, from your plan.": "Az akkumuláció {0} ismétlésnél indul, {1} {2} edzésmaximummal, a terved alapján.",
+  "Every set clean. Accumulation goes to {0} reps at {1} {2}.": "Minden sorozat tiszta. Az akkumuláció {0} ismétlésre lép, {1} {2} súllyal.",
+  "Intensification: {0} reps at {1} {2} ({3} of {4} good sessions).": "Intenzifikáció: {0} ismétlés {1} {2} súllyal ({4} jó edzésből {3} megvan).",
+  "Intensification done. Training max up {0} {1}, back to {2} reps.": "Intenzifikáció kész. Az edzésmaximum {0} {1} értékkel nő, vissza {2} ismétlésre.",
+  "New 5/3/1 cycle: training max up {0} {1} to {2} {1}.": "Új 5/3/1 ciklus: az edzésmaximum {0} {1} értékkel nő, most {2} {1}.",
+  "Not every set made it. Same {0} reps at {1} {2} again.": "Nem minden sorozat jött össze. Megint ugyanaz a(z) {0} ismétlés {1} {2} súllyal.",
+  "Top of the range in every set. Intensification: {0} reps at {1} {2}.": "Tartomány teteje minden sorozatban. Intenzifikáció: {0} ismétlés {1} {2} súllyal.",
+  "TM {0}": "TM {0}",
 }

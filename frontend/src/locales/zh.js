@@ -6093,4 +6093,22 @@ export default {
   // --- Routine editor: a note for the whole routine (#1742) ---
   "Routine note": "训练日备注",
   "How to run this routine. Shown at the top of the workout.": "这个训练日怎么练。显示在训练页面顶部。",
+  // --- 5/3/1 and accumulation / intensification (engine port, #823-#825) ---
+  "5/3/1": "5/3/1",
+  "Accumulation / intensification": "积累期 / 强化期",
+  "Four weeks on a training max: 5s, 3s, then 5/3/1 with the last set as many reps as you can, then a light week. Every new cycle the training max goes up a step.": "以训练最大重量为基础的四周：5 次组、3 次组，然后 5/3/1，最后一组能做多少做多少，之后是一个轻松周。每开始一个新周期，训练最大重量就提高一档。",
+  "Build reps at a light share of your training max up to the top of the range, then a few heavy sessions of low reps. After those the training max goes up and it starts over.": "用训练最大重量的较轻比例把次数加到区间上限，然后做几次低次数的大重量训练。之后训练最大重量提高，从头再来。",
+  "5/3/1 deload week. Training max {0} {1}.": "5/3/1 减载周。训练最大重量 {0} {1}。",
+  "5/3/1 starts at week 1 on a training max of {0} {1}, 90 % of your best estimated 1RM.": "5/3/1 从第 1 周开始，训练最大重量 {0} {1}，即你最佳预估 1RM 的 90 %。",
+  "5/3/1 starts at week 1 on a training max of {0} {1}, from your plan.": "5/3/1 从第 1 周开始，训练最大重量 {0} {1}，来自你的计划。",
+  "5/3/1 week {0}: the last set is as many reps as you can. Training max {1} {2}.": "5/3/1 第 {0} 周：最后一组能做多少做多少。训练最大重量 {1} {2}。",
+  "Accumulation starts at {0} reps on a training max of {1} {2}, 90 % of your best estimated 1RM.": "积累期从 {0} 次开始，训练最大重量 {1} {2}，即你最佳预估 1RM 的 90 %。",
+  "Accumulation starts at {0} reps on a training max of {1} {2}, from your plan.": "积累期从 {0} 次开始，训练最大重量 {1} {2}，来自你的计划。",
+  "Every set clean. Accumulation goes to {0} reps at {1} {2}.": "每组都很干净。积累期升到 {1} {2} 做 {0} 次。",
+  "Intensification: {0} reps at {1} {2} ({3} of {4} good sessions).": "强化期：{1} {2} 做 {0} 次（好的训练 {3}/{4}）。",
+  "Intensification done. Training max up {0} {1}, back to {2} reps.": "强化期完成。训练最大重量提高 {0} {1}，回到 {2} 次。",
+  "New 5/3/1 cycle: training max up {0} {1} to {2} {1}.": "新的 5/3/1 周期：训练最大重量提高 {0} {1}，到 {2} {1}。",
+  "Not every set made it. Same {0} reps at {1} {2} again.": "不是每组都完成了。再来一次 {1} {2} 做同样的 {0} 次。",
+  "Top of the range in every set. Intensification: {0} reps at {1} {2}.": "每组都到了区间上限。强化期：{1} {2} 做 {0} 次。",
+  "TM {0}": "TM {0}",
 }

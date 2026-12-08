@@ -6059,4 +6059,22 @@ export default {
   // --- Routine editor: a note for the whole routine (#1742) ---
   "Routine note": "Ghi chú lịch tập",
   "How to run this routine. Shown at the top of the workout.": "Cách tập lịch này. Hiện ở đầu buổi tập.",
+  // --- 5/3/1 and accumulation / intensification (engine port, #823-#825) ---
+  "5/3/1": "5/3/1",
+  "Accumulation / intensification": "Tích lũy / tăng cường độ",
+  "Four weeks on a training max: 5s, 3s, then 5/3/1 with the last set as many reps as you can, then a light week. Every new cycle the training max goes up a step.": "Bốn tuần dựa trên mức tối đa tập luyện: hiệp 5 rep, hiệp 3 rep, rồi 5/3/1 với hiệp cuối làm nhiều rep nhất có thể, sau đó là một tuần nhẹ. Mỗi chu kỳ mới, mức tối đa tập luyện tăng thêm một bậc.",
+  "Build reps at a light share of your training max up to the top of the range, then a few heavy sessions of low reps. After those the training max goes up and it starts over.": "Tăng dần số rep ở một phần nhẹ của mức tối đa tập luyện cho tới đỉnh khoảng, rồi vài buổi nặng với ít rep. Sau đó mức tối đa tập luyện tăng và mọi thứ bắt đầu lại.",
+  "5/3/1 deload week. Training max {0} {1}.": "Tuần deload của 5/3/1. Mức tối đa tập luyện {0} {1}.",
+  "5/3/1 starts at week 1 on a training max of {0} {1}, 90 % of your best estimated 1RM.": "5/3/1 bắt đầu từ tuần 1 với mức tối đa tập luyện {0} {1}, bằng 90 % 1RM ước tính cao nhất của bạn.",
+  "5/3/1 starts at week 1 on a training max of {0} {1}, from your plan.": "5/3/1 bắt đầu từ tuần 1 với mức tối đa tập luyện {0} {1}, theo kế hoạch của bạn.",
+  "5/3/1 week {0}: the last set is as many reps as you can. Training max {1} {2}.": "5/3/1 tuần {0}: hiệp cuối làm nhiều rep nhất có thể. Mức tối đa tập luyện {1} {2}.",
+  "Accumulation starts at {0} reps on a training max of {1} {2}, 90 % of your best estimated 1RM.": "Giai đoạn tích lũy bắt đầu ở {0} rep với mức tối đa tập luyện {1} {2}, bằng 90 % 1RM ước tính cao nhất của bạn.",
+  "Accumulation starts at {0} reps on a training max of {1} {2}, from your plan.": "Giai đoạn tích lũy bắt đầu ở {0} rep với mức tối đa tập luyện {1} {2}, theo kế hoạch của bạn.",
+  "Every set clean. Accumulation goes to {0} reps at {1} {2}.": "Mọi hiệp đều gọn. Tích lũy lên {0} rep với {1} {2}.",
+  "Intensification: {0} reps at {1} {2} ({3} of {4} good sessions).": "Tăng cường độ: {0} rep với {1} {2} ({3}/{4} buổi tốt).",
+  "Intensification done. Training max up {0} {1}, back to {2} reps.": "Xong giai đoạn tăng cường độ. Mức tối đa tập luyện tăng {0} {1}, quay lại {2} rep.",
+  "New 5/3/1 cycle: training max up {0} {1} to {2} {1}.": "Chu kỳ 5/3/1 mới: mức tối đa tập luyện tăng {0} {1} lên {2} {1}.",
+  "Not every set made it. Same {0} reps at {1} {2} again.": "Chưa phải hiệp nào cũng đạt. Lại {0} rep với {1} {2} như cũ.",
+  "Top of the range in every set. Intensification: {0} reps at {1} {2}.": "Đạt đỉnh khoảng ở mọi hiệp. Tăng cường độ: {0} rep với {1} {2}.",
+  "TM {0}": "TM {0}",
 };

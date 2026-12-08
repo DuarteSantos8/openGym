@@ -6058,4 +6058,22 @@ export default {
   // --- Routine editor: a note for the whole routine (#1742) ---
   "Routine note": "Catatan rutinitas",
   "How to run this routine. Shown at the top of the workout.": "Cara menjalankan rutinitas ini. Tampil di bagian atas latihan.",
+  // --- 5/3/1 and accumulation / intensification (engine port, #823-#825) ---
+  "5/3/1": "5/3/1",
+  "Accumulation / intensification": "Akumulasi / intensifikasi",
+  "Four weeks on a training max: 5s, 3s, then 5/3/1 with the last set as many reps as you can, then a light week. Every new cycle the training max goes up a step.": "Empat minggu berdasarkan maksimum latihan: set 5, set 3, lalu 5/3/1 dengan set terakhir sebanyak mungkin repetisi, lalu satu minggu ringan. Setiap siklus baru, maksimum latihan naik satu langkah.",
+  "Build reps at a light share of your training max up to the top of the range, then a few heavy sessions of low reps. After those the training max goes up and it starts over.": "Tambah repetisi dengan porsi ringan dari maksimum latihanmu sampai batas atas rentang, lalu beberapa sesi berat dengan repetisi sedikit. Setelah itu maksimum latihan naik dan semuanya mulai lagi.",
+  "5/3/1 deload week. Training max {0} {1}.": "Minggu deload 5/3/1. Maksimum latihan {0} {1}.",
+  "5/3/1 starts at week 1 on a training max of {0} {1}, 90 % of your best estimated 1RM.": "5/3/1 mulai dari minggu 1 dengan maksimum latihan {0} {1}, 90 % dari estimasi 1RM terbaikmu.",
+  "5/3/1 starts at week 1 on a training max of {0} {1}, from your plan.": "5/3/1 mulai dari minggu 1 dengan maksimum latihan {0} {1}, dari rencanamu.",
+  "5/3/1 week {0}: the last set is as many reps as you can. Training max {1} {2}.": "5/3/1 minggu {0}: set terakhir sebanyak mungkin repetisi. Maksimum latihan {1} {2}.",
+  "Accumulation starts at {0} reps on a training max of {1} {2}, 90 % of your best estimated 1RM.": "Akumulasi mulai dari {0} repetisi dengan maksimum latihan {1} {2}, 90 % dari estimasi 1RM terbaikmu.",
+  "Accumulation starts at {0} reps on a training max of {1} {2}, from your plan.": "Akumulasi mulai dari {0} repetisi dengan maksimum latihan {1} {2}, dari rencanamu.",
+  "Every set clean. Accumulation goes to {0} reps at {1} {2}.": "Semua set bersih. Akumulasi naik ke {0} repetisi dengan {1} {2}.",
+  "Intensification: {0} reps at {1} {2} ({3} of {4} good sessions).": "Intensifikasi: {0} repetisi dengan {1} {2} ({3} dari {4} sesi bagus).",
+  "Intensification done. Training max up {0} {1}, back to {2} reps.": "Intensifikasi selesai. Maksimum latihan naik {0} {1}, kembali ke {2} repetisi.",
+  "New 5/3/1 cycle: training max up {0} {1} to {2} {1}.": "Siklus 5/3/1 baru: maksimum latihan naik {0} {1} menjadi {2} {1}.",
+  "Not every set made it. Same {0} reps at {1} {2} again.": "Tidak semua set berhasil. {0} repetisi yang sama dengan {1} {2} lagi.",
+  "Top of the range in every set. Intensification: {0} reps at {1} {2}.": "Batas atas rentang di setiap set. Intensifikasi: {0} repetisi dengan {1} {2}.",
+  "TM {0}": "TM {0}",
 };

@@ -6033,4 +6033,22 @@ export default {
   // --- Routine editor: a note for the whole routine (#1742) ---
   "Routine note": "Rutinens note",
   "How to run this routine. Shown at the top of the workout.": "Sådan kører du rutinen. Vises øverst i træningen.",
+  // --- 5/3/1 and accumulation / intensification (engine port, #823-#825) ---
+  "5/3/1": "5/3/1",
+  "Accumulation / intensification": "Akkumulering / intensivering",
+  "Four weeks on a training max: 5s, 3s, then 5/3/1 with the last set as many reps as you can, then a light week. Every new cycle the training max goes up a step.": "Fire uger på et træningsmax: 5'ere, 3'ere, så 5/3/1 med så mange reps som muligt i sidste sæt, og så en let uge. Hver ny cyklus går træningsmaxet et trin op.",
+  "Build reps at a light share of your training max up to the top of the range, then a few heavy sessions of low reps. After those the training max goes up and it starts over.": "Byg reps op på en let andel af dit træningsmax op til toppen af intervallet, derefter et par tunge træninger med få reps. Så går træningsmaxet op, og det starter forfra.",
+  "5/3/1 deload week. Training max {0} {1}.": "5/3/1-deloaduge. Træningsmax {0} {1}.",
+  "5/3/1 starts at week 1 on a training max of {0} {1}, 90 % of your best estimated 1RM.": "5/3/1 starter i uge 1 på et træningsmax på {0} {1}, 90 % af dit bedste anslåede 1RM.",
+  "5/3/1 starts at week 1 on a training max of {0} {1}, from your plan.": "5/3/1 starter i uge 1 på et træningsmax på {0} {1}, fra din plan.",
+  "5/3/1 week {0}: the last set is as many reps as you can. Training max {1} {2}.": "5/3/1 uge {0}: sidste sæt er så mange reps som muligt. Træningsmax {1} {2}.",
+  "Accumulation starts at {0} reps on a training max of {1} {2}, 90 % of your best estimated 1RM.": "Akkumulering starter på {0} reps med et træningsmax på {1} {2}, 90 % af dit bedste anslåede 1RM.",
+  "Accumulation starts at {0} reps on a training max of {1} {2}, from your plan.": "Akkumulering starter på {0} reps med et træningsmax på {1} {2}, fra din plan.",
+  "Every set clean. Accumulation goes to {0} reps at {1} {2}.": "Alle sæt rene. Akkumuleringen går til {0} reps med {1} {2}.",
+  "Intensification: {0} reps at {1} {2} ({3} of {4} good sessions).": "Intensivering: {0} reps med {1} {2} ({3} af {4} gode træninger).",
+  "Intensification done. Training max up {0} {1}, back to {2} reps.": "Intensivering klaret. Træningsmax op med {0} {1}, tilbage til {2} reps.",
+  "New 5/3/1 cycle: training max up {0} {1} to {2} {1}.": "Ny 5/3/1-cyklus: træningsmax op med {0} {1} til {2} {1}.",
+  "Not every set made it. Same {0} reps at {1} {2} again.": "Ikke alle sæt lykkedes. Samme {0} reps med {1} {2} igen.",
+  "Top of the range in every set. Intensification: {0} reps at {1} {2}.": "Toppen af intervallet i hvert sæt. Intensivering: {0} reps med {1} {2}.",
+  "TM {0}": "TM {0}",
 }

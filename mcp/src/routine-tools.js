@@ -15,8 +15,11 @@ import { getRoutine, withCustomsIndexed } from './tools.js'
 import { localUid, invalidate, withProfile, currentProfile } from './state.js'
 import { apiConfig, apiFetch, profilePaths } from './api-client.js'
 import { savesOf, WRITE_LIMIT } from './write-tools.js'
-import { createRoutine, updateRoutine, removeRoutine, routineWeekdays, ROUTINE_LIMITS, WARMUP_LIMITS, WEEKDAYS, POLICY_INPUTS } from '../../frontend/src/lib/routine-write.ts'
-import { POLICIES_FOR } from '../../frontend/src/lib/progression.ts'
+import { createRoutine, updateRoutine, removeRoutine, routineWeekdays, ROUTINE_LIMITS, WARMUP_LIMITS, WEEKDAYS, POLICY_INPUTS, TM_LIMITS } from '../../frontend/src/lib/routine-write.ts'
+import { ROUTINE_POLICIES } from '../../frontend/src/lib/progression.ts'
+import { TM_DEFAULTS } from '../../frontend/src/lib/training-max.ts'
+import { BACKOFF_PCT_MIN, BACKOFF_PCT_MAX } from '../../frontend/src/lib/backoff.js'
+import { ROUTINE_NOTE_MAX } from '../../frontend/src/lib/routine-note.ts'
 import { FOLDER_MAX } from '../../frontend/src/lib/routine-folders.js'
 import { BODY_PARTS, CUSTOM_NAME_MAX, createCustomExercise } from '../../frontend/src/lib/log-workout.ts'
 import { ALL_EQUIPMENT } from '../../frontend/src/lib/equipment.js'
@@ -104,7 +107,17 @@ const exerciseSchema = z.looseObject({
   sets: z.number().int().min(1).max(ROUTINE_LIMITS.maxSets).optional().describe('Number of sets. Omit for the profile\'s default (3 unless they set their own).'),
   reps: z.number().int().min(1).max(ROUTINE_LIMITS.maxReps).optional().describe('Reps per set, for a rep exercise. With reps_min it is the top of the rep range.'),
   reps_min: z.number().int().min(1).max(ROUTINE_LIMITS.maxReps).optional().describe('The bottom of a rep range, below reps: "8 to 12" is reps_min 8, reps 12 (what get_routine reads back as reps_min and reps). Only under double, steady or triple progression, set by `policy` here or on the routine.'),
-  policy: z.enum(POLICY_INPUTS).optional().describe('This exercise\'s own progression rule, over the routine\'s (get_routine: policy_override). linear, greyskull, double, steady, triple, undulating, density, ladder or off for reps; time or off for a hold. default takes the override away.'),
+  policy: z.enum(POLICY_INPUTS).optional().describe('This exercise\'s own progression rule, over the routine\'s (get_routine: policy_override). linear, greyskull, double, steady, triple, undulating, density, ladder, wendler (5/3/1), accumulation (accumulation / intensification) or off for reps; time or off for a hold. default takes the override away. wendler and accumulation run on a training max and are set per exercise only.'),
+  training_max: z.number().positive().optional().describe('The training max (TM) wendler and accumulation work every set out of, in `unit`. Omit to start from 90 % of the best estimated 1RM, or to keep the one the slot has. Setting it starts the rule again from week 1 / accumulation.'),
+  training_max_increment: z.number().positive().optional().describe('What the training max goes up by each new cycle, in `unit`. Omit for the exercise\'s weight step.'),
+  accumulation_percent: z.number().min(TM_LIMITS.pct[0]).max(TM_LIMITS.pct[1]).optional().describe(`accumulation only: the share of the training max the accumulation sets use, percent (default ${TM_DEFAULTS.accPct}). Their reps climb from reps_min to reps.`),
+  intensification_sets: z.number().int().min(TM_LIMITS.intSets[0]).max(TM_LIMITS.intSets[1]).optional().describe(`accumulation only: sets of an intensification session (default ${TM_DEFAULTS.intSets}).`),
+  intensification_reps: z.number().int().min(TM_LIMITS.intReps[0]).max(TM_LIMITS.intReps[1]).optional().describe(`accumulation only: reps of each intensification set (default ${TM_DEFAULTS.intReps}).`),
+  intensification_percent: z.number().min(TM_LIMITS.pct[0]).max(TM_LIMITS.pct[1]).optional().describe(`accumulation only: the share of the training max for intensification, percent (default ${TM_DEFAULTS.intPct}).`),
+  intensification_sessions: z.number().int().min(TM_LIMITS.intWins[0]).max(TM_LIMITS.intWins[1]).optional().describe(`accumulation only: good intensification sessions before the training max goes up and accumulation starts over (default ${TM_DEFAULTS.intWins}).`),
+  back_off_percent: z.number().min(0).max(BACKOFF_PCT_MAX).optional().describe(`Top set, then back-off sets: every set after the first at this percent of the top set (${BACKOFF_PCT_MIN} to ${BACKOFF_PCT_MAX}), e.g. 90 for "100 kg, then 3 × 90 kg". 0 goes back to stepping each set down by the weight step. Rep exercises without pyramid sets or rest-pause.`),
+  back_off_reps: z.number().int().min(0).max(ROUTINE_LIMITS.maxReps).optional().describe('Reps of the back-off sets, when they differ from the top set\'s (e.g. top set 5, back-off sets 8). Needs back_off_percent; 0 gives them the top set\'s reps again.'),
+  sets_to_failure: z.union([z.enum(['last', 'all']), z.array(z.number().int().min(1).max(ROUTINE_LIMITS.maxSets)).max(ROUTINE_LIMITS.maxSets)]).optional().describe('Sets planned to failure: "last", "all", or the set numbers (1 is the first set), e.g. [3, 4]. [] for none. Omit to keep what the slot has.'),
   superset: z.string().max(20).optional().describe('A superset label ("A", "B"). Exercises next to each other with the same label are done as one superset (a pair, a tri-set, a circuit) and rest once, after the round, taking the longest rest_sec of the group. "" takes the exercise out of its superset; omitted, update_routine keeps the group the slot had.'),
   bands: z.array(z.string().min(1).max(40)).max(4).optional().describe('The resistance bands each set starts with, by the profile\'s band names or ids (they climb to heavier bands once every set reaches the top of the reps). [] takes them away. Do not give a band\'s resistance as weight: on a band exercise a weight is refused, since it would stop the bands from moving up.'),
   seconds: z.number().int().min(1).max(ROUTINE_LIMITS.maxSec).optional().describe('Seconds per set, for a hold (plank). Not with reps.'),
@@ -123,7 +136,9 @@ const weekdaysSchema = z.array(z.enum(WEEKDAYS)).max(7)
 // The length is judged on the tidied name (routine-write.ts), which answers with a problem to
 // settle; the bound here only keeps a runaway string out.
 const folderSchema = z.string().max(FOLDER_MAX * 3)
-const routinePolicySchema = z.enum([...POLICIES_FOR.reps, 'default']).describe('The routine\'s progression rule for its exercises (get_routine: policy): linear, greyskull, double, steady, triple, undulating, density, ladder or off. default follows the profile\'s. An exercise\'s own policy wins over it.')
+// The training-max rules need a TM per lift, so a whole routine never takes them (ROUTINE_POLICIES).
+const routinePolicySchema = z.enum([...ROUTINE_POLICIES, 'default']).describe('The routine\'s progression rule for its exercises (get_routine: policy): linear, greyskull, double, steady, triple, undulating, density, ladder or off. default follows the profile\'s. An exercise\'s own policy wins over it. wendler and accumulation are only an exercise\'s own policy.')
+const noteSchema = z.string().max(ROUTINE_NOTE_MAX * 2)
 
 export const createRoutineTool = {
   name: 'create_routine',
@@ -135,11 +150,14 @@ export const createRoutineTool = {
     'Warm-ups: `warmups` on an exercise, e.g. [{bar: true, reps: 10}, {percent: 50, reps: 5}, {percent: 75, reps: 3}], or "auto" / "none".',
     'An exercise the user confirms is not in the library is made as their own with create_custom (and body_part when the name does not say); the answer lists it under new_custom_exercises. A name close to one library exercise is planned as that one, so check the names in the answer.',
     '`folder` files it under that folder in Plan: when the user keeps related routines in a folder (a programme, a training block), put the new one there too, and ask when it is not clear which.',
+    'Training max rules, per exercise: {exercise: "squat", policy: "wendler", training_max: 140} runs 5/3/1 (5s, 3s, 5/3/1 with the last set as many reps as possible, then a deload week); policy "accumulation" with reps_min and reps builds reps at a share of the training max, then a few heavy intensification sessions. Top set and back-off: back_off_percent (and back_off_reps). sets_to_failure: "last", "all" or set numbers.',
+    '`note` is a note for the whole routine, shown at the top of its workout.',
     'Call with dry_run: true first when you interpreted anything, show the preview, and save once the user agrees.',
   ].join(' '),
   schema: {
     name: z.string().min(1).max(ROUTINE_LIMITS.maxName),
     folder: folderSchema.optional().describe(`The folder Plan lists it under, by name (at most ${FOLDER_MAX} characters). list_routines has the folders in use: an existing one\'s name (in any case) files it there in that folder\'s spelling, a new name starts a folder. Omit for no folder.`),
+    note: noteSchema.optional().describe(`A note for the whole routine (how to run it), shown at the top of its workout. Plain text, line breaks kept, at most ${ROUTINE_NOTE_MAX} characters.`),
     exercises: z.array(exerciseSchema).min(1).max(ROUTINE_LIMITS.maxExercises),
     policy: routinePolicySchema.optional(),
     weekdays: weekdaysSchema.optional().describe('The weekdays to plan it on.'),
@@ -159,14 +177,16 @@ export const updateRoutineTool = {
   description: [
     'Change a routine: rename it, replace its exercise list, append exercises, move it to another folder, or move it to other weekdays. Use routine_id from list_routines.',
     '`exercises` is the whole new list in order; an exercise named again keeps everything its slot had (rest, warm-ups, progression, notes) except what you pass. For cardio, set numeric targets on the exercise itself, e.g. {exercise: "treadmill", minutes: 10, speed: 5, incline: 1}. `minutes` is 1–360 whole minutes; `incline` is 0–40 percent when supported. Notes are text only and do not set duration. Do not set these fields on a slot already configured in distance mode; change its mode in the app first. `speed` uses top-level `speed_unit` (`kmh` or `mph`), defaulting to the profile unit. `add_exercises` appends. `weekdays` is every day it should be on (it leaves the others); omit it to leave the schedule alone.',
-    'Each exercise takes the same reps_min, policy, superset, bands, side, bodyweight, increment, warmups and create_custom as in create_routine; `policy` at the top changes the routine\'s own rule.',
+    'Each exercise takes the same reps_min, policy, training_max (and the other training-max numbers), back_off_percent, back_off_reps, sets_to_failure, superset, bands, side, bodyweight, increment, warmups and create_custom as in create_routine; `policy` at the top changes the routine\'s own rule.',
     '`folder` moves it to that folder (an existing one from list_routines, or a new name) and "" takes it out of its folder; omit it to leave it where it is.',
+    '`note` replaces the routine\'s own note and "" clears it; omit it to leave the note as it is.',
     'Pass expected_revision (from get_routine) when the user confirmed a change against what they saw: if the profile moved since, nothing is saved and you get a conflict to read again.',
   ].join(' '),
   schema: {
     routine_id: z.string().min(1),
     name: z.string().min(1).max(ROUTINE_LIMITS.maxName).optional(),
     folder: folderSchema.optional().describe(`The folder to move it to, as in create_routine (at most ${FOLDER_MAX} characters). "" takes it out of its folder. Omit to leave it where it is.`),
+    note: noteSchema.optional().describe(`The routine's note, as in create_routine (at most ${ROUTINE_NOTE_MAX} characters). "" clears it. Omit to leave it as it is.`),
     exercises: z.array(exerciseSchema).min(1).max(ROUTINE_LIMITS.maxExercises).optional(),
     add_exercises: z.array(exerciseSchema).min(1).max(ROUTINE_LIMITS.maxExercises).optional(),
     policy: routinePolicySchema.optional(),
@@ -177,8 +197,8 @@ export const updateRoutineTool = {
     dry_run: z.boolean().optional(),
   },
   handler: async (p, { env = process.env, fetchImpl } = {}) => {
-    if (p.name == null && p.exercises == null && p.add_exercises == null && p.weekdays == null && p.policy == null && p.folder == null) {
-      return { saved: false, problems: [{ field: 'routine', problem: 'nothing to change: pass name, exercises, add_exercises, policy, folder or weekdays' }] }
+    if (p.name == null && p.exercises == null && p.add_exercises == null && p.weekdays == null && p.policy == null && p.folder == null && p.note == null) {
+      return { saved: false, problems: [{ field: 'routine', problem: 'nothing to change: pass name, exercises, add_exercises, policy, folder, note or weekdays' }] }
     }
     return writePlan({
       env, fetchImpl, dryRun: p.dry_run === true, exact: p.expected_revision ?? null,

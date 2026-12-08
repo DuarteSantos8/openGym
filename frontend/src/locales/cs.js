@@ -6059,4 +6059,22 @@ export default {
   // --- Routine editor: a note for the whole routine (#1742) ---
   "Routine note": "Poznámka k sestavě",
   "How to run this routine. Shown at the top of the workout.": "Jak tuhle sestavu cvičit. Ukáže se nahoře v tréninku.",
+  // --- 5/3/1 and accumulation / intensification (engine port, #823-#825) ---
+  "5/3/1": "5/3/1",
+  "Accumulation / intensification": "Akumulace / intenzifikace",
+  "Four weeks on a training max: 5s, 3s, then 5/3/1 with the last set as many reps as you can, then a light week. Every new cycle the training max goes up a step.": "Čtyři týdny na tréninkovém maximu: pětky, trojky, pak 5/3/1 s poslední sérií na maximum opakování, nakonec lehký týden. S každým novým cyklem tréninkové maximum stoupne o krok.",
+  "Build reps at a light share of your training max up to the top of the range, then a few heavy sessions of low reps. After those the training max goes up and it starts over.": "Přidávej opakování s lehkým podílem tréninkového maxima až k horní hranici rozsahu, pak pár těžkých tréninků s nízkým počtem opakování. Potom tréninkové maximum stoupne a jede se znovu.",
+  "5/3/1 deload week. Training max {0} {1}.": "Odlehčovací týden 5/3/1. Tréninkové maximum {0} {1}.",
+  "5/3/1 starts at week 1 on a training max of {0} {1}, 90 % of your best estimated 1RM.": "5/3/1 začíná 1. týdnem na tréninkovém maximu {0} {1}, 90 % tvého nejlepšího odhadovaného 1RM.",
+  "5/3/1 starts at week 1 on a training max of {0} {1}, from your plan.": "5/3/1 začíná 1. týdnem na tréninkovém maximu {0} {1}, podle tvého plánu.",
+  "5/3/1 week {0}: the last set is as many reps as you can. Training max {1} {2}.": "5/3/1, týden {0}: poslední série na maximum opakování. Tréninkové maximum {1} {2}.",
+  "Accumulation starts at {0} reps on a training max of {1} {2}, 90 % of your best estimated 1RM.": "Akumulace začíná na {0} opakováních s tréninkovým maximem {1} {2}, 90 % tvého nejlepšího odhadovaného 1RM.",
+  "Accumulation starts at {0} reps on a training max of {1} {2}, from your plan.": "Akumulace začíná na {0} opakováních s tréninkovým maximem {1} {2}, podle tvého plánu.",
+  "Every set clean. Accumulation goes to {0} reps at {1} {2}.": "Každá série čistě. Akumulace jde na {0} opakování s {1} {2}.",
+  "Intensification: {0} reps at {1} {2} ({3} of {4} good sessions).": "Intenzifikace: {0} opakování s {1} {2} ({3} z {4} dobrých tréninků).",
+  "Intensification done. Training max up {0} {1}, back to {2} reps.": "Intenzifikace hotová. Tréninkové maximum o {0} {1} výš, zpět na {2} opakování.",
+  "New 5/3/1 cycle: training max up {0} {1} to {2} {1}.": "Nový cyklus 5/3/1: tréninkové maximum o {0} {1} výš, na {2} {1}.",
+  "Not every set made it. Same {0} reps at {1} {2} again.": "Ne každá série vyšla. Znovu stejných {0} opakování s {1} {2}.",
+  "Top of the range in every set. Intensification: {0} reps at {1} {2}.": "Horní hranice rozsahu v každé sérii. Intenzifikace: {0} opakování s {1} {2}.",
+  "TM {0}": "TM {0}",
 }

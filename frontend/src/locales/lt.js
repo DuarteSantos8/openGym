@@ -6089,4 +6089,22 @@ export default {
   // --- Routine editor: a note for the whole routine (#1742) ---
   "Routine note": "Programos pastaba",
   "How to run this routine. Shown at the top of the workout.": "Kaip atlikti šią programą. Rodoma treniruotės viršuje.",
+  // --- 5/3/1 and accumulation / intensification (engine port, #823-#825) ---
+  "5/3/1": "5/3/1",
+  "Accumulation / intensification": "Akumuliacija / intensyvinimas",
+  "Four weeks on a training max: 5s, 3s, then 5/3/1 with the last set as many reps as you can, then a light week. Every new cycle the training max goes up a step.": "Keturios savaitės pagal treniruočių maksimumą: penketai, trejetai, tada 5/3/1, kur paskutinėje serijoje darai tiek kartojimų, kiek gali, ir galiausiai lengva savaitė. Kiekvieną naują ciklą treniruočių maksimumas pakyla vienu žingsniu.",
+  "Build reps at a light share of your training max up to the top of the range, then a few heavy sessions of low reps. After those the training max goes up and it starts over.": "Didink kartojimus su lengva treniruočių maksimumo dalimi iki diapazono viršaus, tada kelios sunkios treniruotės su mažai kartojimų. Po jų treniruočių maksimumas pakyla ir viskas prasideda iš naujo.",
+  "5/3/1 deload week. Training max {0} {1}.": "5/3/1 iškrovos savaitė. Treniruočių maksimumas {0} {1}.",
+  "5/3/1 starts at week 1 on a training max of {0} {1}, 90 % of your best estimated 1RM.": "5/3/1 prasideda 1 savaite nuo {0} {1} treniruočių maksimumo, tai 90 % tavo geriausio apytikslio 1RM.",
+  "5/3/1 starts at week 1 on a training max of {0} {1}, from your plan.": "5/3/1 prasideda 1 savaite nuo {0} {1} treniruočių maksimumo, pagal tavo planą.",
+  "5/3/1 week {0}: the last set is as many reps as you can. Training max {1} {2}.": "5/3/1, {0} savaitė: paskutinėje serijoje tiek kartojimų, kiek gali. Treniruočių maksimumas {1} {2}.",
+  "Accumulation starts at {0} reps on a training max of {1} {2}, 90 % of your best estimated 1RM.": "Akumuliacija prasideda nuo {0} kartojimų su {1} {2} treniruočių maksimumu, tai 90 % tavo geriausio apytikslio 1RM.",
+  "Accumulation starts at {0} reps on a training max of {1} {2}, from your plan.": "Akumuliacija prasideda nuo {0} kartojimų su {1} {2} treniruočių maksimumu, pagal tavo planą.",
+  "Every set clean. Accumulation goes to {0} reps at {1} {2}.": "Visos serijos švarios. Akumuliacija kyla iki {0} kartojimų su {1} {2}.",
+  "Intensification: {0} reps at {1} {2} ({3} of {4} good sessions).": "Intensyvinimas: {0} kartojimų su {1} {2} ({3} iš {4} gerų treniruočių).",
+  "Intensification done. Training max up {0} {1}, back to {2} reps.": "Intensyvinimas baigtas. Treniruočių maksimumas pakyla {0} {1}, grįžti prie {2} kartojimų.",
+  "New 5/3/1 cycle: training max up {0} {1} to {2} {1}.": "Naujas 5/3/1 ciklas: treniruočių maksimumas pakyla {0} {1} iki {2} {1}.",
+  "Not every set made it. Same {0} reps at {1} {2} again.": "Ne visos serijos pavyko. Vėl tie patys {0} kartojimų su {1} {2}.",
+  "Top of the range in every set. Intensification: {0} reps at {1} {2}.": "Diapazono viršus kiekvienoje serijoje. Intensyvinimas: {0} kartojimų su {1} {2}.",
+  "TM {0}": "TM {0}",
 }

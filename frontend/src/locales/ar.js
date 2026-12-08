@@ -6148,4 +6148,22 @@ export default {
   // --- Routine editor: a note for the whole routine (#1742) ---
   "Routine note": "ملاحظة الروتين",
   "How to run this routine. Shown at the top of the workout.": "كيف يُنفَّذ هذا الروتين. تظهر أعلى التمرين.",
+  // --- 5/3/1 and accumulation / intensification (engine port, #823-#825) ---
+  "5/3/1": "5/3/1",
+  "Accumulation / intensification": "تراكم / تكثيف",
+  "Four weeks on a training max: 5s, 3s, then 5/3/1 with the last set as many reps as you can, then a light week. Every new cycle the training max goes up a step.": "أربعة أسابيع على حدّ أقصى تدريبي: مجموعات من 5، ثم من 3، ثم 5/3/1 وفي آخر مجموعة أكبر عدد من التكرارات تقدر عليه، ثم أسبوع خفيف. ومع كل دورة جديدة يرتفع الحدّ الأقصى التدريبي درجة.",
+  "Build reps at a light share of your training max up to the top of the range, then a few heavy sessions of low reps. After those the training max goes up and it starts over.": "ابنِ التكرارات بنسبة خفيفة من حدّك الأقصى التدريبي حتى أعلى النطاق، ثم بضع حصص ثقيلة بتكرارات قليلة. بعدها يرتفع الحدّ الأقصى التدريبي وتبدأ من جديد.",
+  "5/3/1 deload week. Training max {0} {1}.": "أسبوع تخفيف في 5/3/1. الحدّ الأقصى التدريبي {0} {1}.",
+  "5/3/1 starts at week 1 on a training max of {0} {1}, 90 % of your best estimated 1RM.": "يبدأ 5/3/1 من الأسبوع 1 بحدّ أقصى تدريبي قدره {0} {1}، أي 90 % من أفضل 1RM تقديري لك.",
+  "5/3/1 starts at week 1 on a training max of {0} {1}, from your plan.": "يبدأ 5/3/1 من الأسبوع 1 بحدّ أقصى تدريبي قدره {0} {1}، من خطتك.",
+  "5/3/1 week {0}: the last set is as many reps as you can. Training max {1} {2}.": "الأسبوع {0} من 5/3/1: في آخر مجموعة أكبر عدد من التكرارات تقدر عليه. الحدّ الأقصى التدريبي {1} {2}.",
+  "Accumulation starts at {0} reps on a training max of {1} {2}, 90 % of your best estimated 1RM.": "يبدأ التراكم من {0} تكرارات بحدّ أقصى تدريبي قدره {1} {2}، أي 90 % من أفضل 1RM تقديري لك.",
+  "Accumulation starts at {0} reps on a training max of {1} {2}, from your plan.": "يبدأ التراكم من {0} تكرارات بحدّ أقصى تدريبي قدره {1} {2}، من خطتك.",
+  "Every set clean. Accumulation goes to {0} reps at {1} {2}.": "كل المجموعات نظيفة. التراكم ينتقل إلى {0} تكرارات بـ{1} {2}.",
+  "Intensification: {0} reps at {1} {2} ({3} of {4} good sessions).": "تكثيف: {0} تكرارات بـ{1} {2} ({3} من {4} حصص جيدة).",
+  "Intensification done. Training max up {0} {1}, back to {2} reps.": "انتهى التكثيف. الحدّ الأقصى التدريبي يرتفع {0} {1}، والعودة إلى {2} تكرارات.",
+  "New 5/3/1 cycle: training max up {0} {1} to {2} {1}.": "دورة 5/3/1 جديدة: الحدّ الأقصى التدريبي يرتفع {0} {1} إلى {2} {1}.",
+  "Not every set made it. Same {0} reps at {1} {2} again.": "لم تنجح كل المجموعات. نفس الـ{0} تكرارات بـ{1} {2} مرة أخرى.",
+  "Top of the range in every set. Intensification: {0} reps at {1} {2}.": "أعلى النطاق في كل مجموعة. تكثيف: {0} تكرارات بـ{1} {2}.",
+  "TM {0}": "TM {0}",
 }
