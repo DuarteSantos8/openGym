@@ -72,7 +72,8 @@ export interface ExerciseCfg {
   restMin?: number
   /** Triple progression's per-set aims a session was built with. */
   rowReps?: unknown
-  intensifier?: { type?: string; [key: string]: unknown } | null
+  /** A planned intensifier: a drop set (count drops of pct%, on 'last' set only), rest-pause (totalReps of bursts) or clusters (mini-sets of size), restSec between. */
+  intensifier?: { type?: string; count?: number; pct?: number; on?: string; size?: number; restSec?: number; totalReps?: number; [key: string]: unknown } | null
   backoffStep?: unknown
   /** The undulating day a session was (0 medium, 1 heavy, 2 light). */
   dup?: unknown
@@ -98,6 +99,15 @@ export interface ExerciseCfg {
   failureSets?: unknown
   bodyweight?: unknown
   side?: unknown
+  /** How it is logged: 'reps', 'time', 'cardio' or 'distance' (lib/history/modes.ts modeOf). */
+  mode?: string
+  /** Cardio: minutes and speed. */
+  min?: number | null
+  speed?: number | null
+  /** Pyramid sets: each set's reps, or 'max' (lib/pyramid.js). */
+  pyramid?: unknown
+  /** Warm-up sets a session opens with (lib/history/build-sets.ts buildSets). */
+  warmupSets?: number
   [key: string]: unknown
 }
 
