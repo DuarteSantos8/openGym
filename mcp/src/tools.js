@@ -16,8 +16,13 @@ import { queueView, queueNext, pinState } from '../../frontend/src/lib/queue.js'
 import { exOr, registerCustom, allExercises, searchScore, CATEGORIES } from '../../frontend/src/lib/exercises.js'
 import { isWarmupRow, isFailureSet } from '../../frontend/src/lib/workout-model.ts'
 import {
-  bestSetOf, best1RM, e1rmSeries, DEFAULT_FORMULA, REP_CAP
+  bestSetOf, best1RM, e1rmSeries, estimate1RMRange, formulaOf, FORMULAS, DEFAULT_FORMULA, REP_CAP
 } from '../../frontend/src/lib/onerm.ts'
+import { isTmPolicy, tmParams, tmIn } from '../../frontend/src/lib/training-max.ts'
+import { isBackoff, backoffPctOf, backoffRepsOf } from '../../frontend/src/lib/backoff.js'
+import { failureSetsOf } from '../../frontend/src/lib/failure-selection.ts'
+import { routineNoteOf } from '../../frontend/src/lib/routine-note.ts'
+import { convertStep } from '../../frontend/src/lib/units.js'
 import { loadOfWorkouts, rankOf, levelsOf } from '../../frontend/src/lib/muscles.js'
 import { policyFor, profileRule } from '../../frontend/src/lib/progression.ts'
 import { buildSessionEntries, startsFromLast } from '../../frontend/src/lib/session-start.js'
@@ -118,6 +123,14 @@ const formVideos = e => (Array.isArray(e?.sets) ? e.sets.reduce((n, s) => n + se
 // An assistance machine is left out the same way (issue #232): the load is the help you were given.
 // Warm-ups are skipped for the same reason bestSetOf() skips them (onerm.js): a heavy ramp row is not a
 // record. Without this the coach's PR and the athlete's PR silently disagree for the same exercise.
+// The spread of the estimate (onerm.ts estimate1RMRange): what the other models make of the same
+// set, as low and high around `est`. A single is a measurement, so low = high = est.
+function rangeOf(best, formula) {
+  const range = estimate1RMRange(best.w, best.r, formula)
+  if (!range) return { low: best.est, high: best.est }
+  return { low: Math.min(range.low, best.est), high: Math.max(range.high, best.est) }
+}
+
 function prTable(S, formula) {
   const byId = new Map()
   for (const w of (S.workouts || [])) {
@@ -129,7 +142,7 @@ function prTable(S, formula) {
         const ex = exerciseOf(e.id, S)
         // exId as well as exName: the consumer needs an id, not a name — exOr() treats any
         // string as both, so passing exName where exId belongs would silently "work" wrong.
-        byId.set(e.id, { exId: e.id, exName: ex.n, bp: ex.bp || null, est: best.est, w: best.w, r: best.r, date: w.d })
+        byId.set(e.id, { exId: e.id, exName: ex.n, bp: ex.bp || null, est: best.est, ...rangeOf(best, formula), w: best.w, r: best.r, date: w.d })
       }
     }
   }
@@ -195,6 +208,36 @@ export const listRoutines = {
   }
 }
 
+// What create_routine / update_routine take for the training-max rules, % back-off and sets to
+// failure, read back from a slot under the same names. Weights are in the profile's unit (a TM an
+// older app left in the other unit is converted, as the session builder converts it); the
+// accumulation numbers are the ones the rule runs on, defaults included. Absent when not set.
+function ruleFieldsOf(cfg, policy, mode, unit) {
+  const out = {}
+  if (mode === 'reps' && isTmPolicy(policy)) {
+    const tm = tmIn(cfg.tm, cfg.tmU, unit)
+    if (tm != null) out.training_max = Math.round(tm * 10) / 10
+    const inc = Number(cfg.tmInc)
+    if (inc > 0) out.training_max_increment = (cfg.tmU === 'kg' || cfg.tmU === 'lb') && cfg.tmU !== unit ? Number(convertStep(inc, cfg.tmU, unit)) : inc
+    if (policy === 'accumulation') {
+      const p = tmParams(cfg)
+      Object.assign(out, { accumulation_percent: p.accPct, intensification_sets: p.intSets, intensification_reps: p.intReps, intensification_percent: p.intPct, intensification_sessions: p.intWins })
+    }
+  }
+  if (isBackoff(cfg)) {
+    out.back_off = true
+    const pct = backoffPctOf(cfg)
+    if (pct) out.back_off_percent = pct
+    const reps = backoffRepsOf(cfg)
+    if (reps) out.back_off_reps = reps
+  }
+  if (mode === 'reps' || mode === 'time') {
+    const sel = failureSetsOf(cfg)
+    if (typeof sel === 'string' || sel.length) out.sets_to_failure = sel
+  }
+  return out
+}
+
 /** get_routine — the full exercise list for one routine, including set/rep targets. */
 export const getRoutine = {
   name: 'get_routine',
@@ -209,6 +252,8 @@ export const getRoutine = {
       id: r.id,
       name: r.name,
       folder: shownFolders(S)(r),
+      // The note for the whole routine (#1742), null when it has none.
+      note: routineNoteOf(r) || null,
       emoji: r.emoji || null,
       policy: policyFor(null, r, 'reps', profileRule(S)),
       policy_name: policyName(policyFor(null, r, 'reps', profileRule(S))),
@@ -258,6 +303,7 @@ export const getRoutine = {
           warmups: warmupsOf(S, cfg, mode),
           policy: policyFor(cfg, r, mode, profileRule(S)),
           policy_override: cfg.prog || null,
+          ...ruleFieldsOf(cfg, policyFor(cfg, r, mode, profileRule(S)), mode, S.unit === 'lb' ? 'lb' : 'kg'),
           superset_group: cfg.sg || null,
           summary: exLine(cfg, S.unit || 'kg')
         }
@@ -596,12 +642,13 @@ export const estimate1rm = {
     // .min(1): an empty string is falsy, so it used to fall through to "no exercise_id given" and
     // answer a question about one exercise with the whole PR table.
     exercise_id: z.string().min(1).optional().describe(t('arg_estimate_exercise')),
-    formula: z.enum(['epley', 'brzycki', 'lombardi']).optional().describe(t('arg_formula', { formula: DEFAULT_FORMULA }))
+    formula: z.enum([...Object.keys(FORMULAS), 'weighted']).optional().describe(t('arg_formula', { formula: DEFAULT_FORMULA }))
   },
   handler: ({ exercise_id, formula }) => {
     const S = getState()
     if (!S) return noState()
-    const f = formula || DEFAULT_FORMULA
+    // The formula the user picked in Settings, unless the call names one.
+    const f = formula || formulaOf(S)
     return withCustomsIndexed(S, () => {
       if (exercise_id) {
         const ex = exerciseOf(exercise_id, S)
@@ -622,7 +669,7 @@ export const estimate1rm = {
           exercise: { id: exercise_id, name: ex.n, body_part: ex.bp || null, ...(unknown ? { unknown: true } : {}) },
           formula: f,
           formula_note: t('estimate_note', { formula: f, cap: REP_CAP }),
-          best: best ? { est: best.est, w: best.w, r: best.r, date: best.d } : null,
+          best: best ? { est: best.est, ...rangeOf(best, f), w: best.w, r: best.r, date: best.d } : null,
           no_estimate_reason: best ? null
             : trainedAtAll
               ? t('no_qualifying_sets', { cap: REP_CAP })

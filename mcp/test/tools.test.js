@@ -3,6 +3,7 @@
 // tests in frontend/src/lib/*.test.js; here we pin JSON shape + the user-facing edge cases
 // (rest-day override, missing routine, zero-workout history, no synced state, superset links).
 import { describe, beforeAll, afterAll, beforeEach, test, expect, vi } from 'vitest'
+import { z } from 'zod'
 import { buildDemoState } from '../../frontend/src/lib/demoSeed.js'
 import { EXDB, exOr } from '../../frontend/src/lib/exercises.js'
 import { _seedStateForTests } from '../src/state.js'
@@ -1114,7 +1115,8 @@ describe('preview_session', () => {
     expect(e.prescription).toMatchObject({ kind: 'first', sets: 3, reps: 8, row_reps: [8, 8, 8] })
     expect(e.opening_sets.map(s => s.r)).toEqual([8, 8, 8])
     expect(e.opening_sets.map(s => !!s.failure)).toEqual([false, false, true])
-    expect(e.planned.summary).toBe('3–5 × 8–12 · 50 kg')
+    // The plan line marks a set to failure (history.js failureSuffix): "(+)" when only some sets go there.
+    expect(e.planned.summary).toBe('3–5 × 8–12(+) · 50 kg')
   })
 
   test('defaults to the routine scheduled for today', () => {
@@ -1771,5 +1773,34 @@ describe('get_routine says a slot\'s warm-ups in the shape the routine tools tak
     expect(read()).toEqual({ mode: 'count', count: 2 })
     delete cfg.warmupSets
     expect(read().mode).toBe('setting')
+  })
+})
+
+describe('estimate_1rm: the profile\'s formula and the range (#823-#825)', () => {
+  test('follows the formula picked in Settings unless the call names one', () => {
+    S.oneRmFormula = 'brzycki'
+    _seedStateForTests(S)
+    const r = call('estimate_1rm', { exercise_id: LEG_PRESS_ID })
+    expect(r.formula).toBe('brzycki')
+    expect(r.best.est).toBeCloseTo(LEG_PRESS_BEST.brzycki, 1)
+    expect(call('estimate_1rm', { exercise_id: LEG_PRESS_ID, formula: 'epley' }).formula).toBe('epley')
+  })
+  test('takes every formula the app has, weighted included', () => {
+    const t = TOOLS.find(x => x.name === 'estimate_1rm')
+    for (const f of ['epley', 'brzycki', 'lombardi', 'oconner', 'mayhew', 'wathan', 'lander', 'weighted']) {
+      expect(z.object(t.schema).safeParse({ formula: f }).success).toBe(true)
+    }
+    expect(z.object(t.schema).safeParse({ formula: 'guess' }).success).toBe(false)
+    expect(call('estimate_1rm', { exercise_id: LEG_PRESS_ID, formula: 'weighted' }).best.est).toBeGreaterThan(0)
+  })
+  test('every estimate carries low and high around it', () => {
+    const one = call('estimate_1rm', { exercise_id: LEG_PRESS_ID })
+    expect(one.best.low).toBeLessThan(one.best.est)
+    expect(one.best.high).toBeGreaterThan(one.best.est)
+    for (const p of call('estimate_1rm', {}).pr_table) {
+      expect(p.low).toBeLessThanOrEqual(p.est)
+      expect(p.high).toBeGreaterThanOrEqual(p.est)
+      if (p.r === 1) expect([p.low, p.high]).toEqual([p.est, p.est])
+    }
   })
 })

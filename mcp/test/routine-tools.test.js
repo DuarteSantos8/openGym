@@ -205,3 +205,60 @@ test('warmups: a list of rows or auto / none in the schema (#1631)', async () =>
   expect(s.safeParse({ name: 'A', exercises: [{ exercise: 'squat', warmups: [{ percent: 50, reps: 99 }] }] }).success).toBe(false)
   expect(ignoredFields(createRoutineTool.schema, { name: 'A', exercises: [{ exercise: 'squat', warmups: [{ percent: 50, reps: 5, tempo: 'slow' }] }] })).toEqual(['exercises[0].warmups[0].tempo'])
 })
+
+describe('training max, back-off, sets to failure and the routine note (#823-#825, #1742)', () => {
+  beforeEach(() => _resetWriteWindow())
+  const stub = doc => {
+    const s = { doc: structuredClone(doc), rev: 1 }
+    const json = (status, body) => ({ ok: status < 300, status, json: async () => body })
+    const fetchImpl = async (url, opts = {}) => {
+      const path = new URL(url).pathname
+      if (path === '/api/me') return json(200, { user: { id: 'u1' } })
+      if (opts.method === 'PUT') { s.doc = JSON.parse(opts.body).state; s.rev++; return json(200, { ok: true, rev: s.rev }) }
+      return json(200, { state: s.doc, rev: s.rev })
+    }
+    return { s, env: { OPENGYM_URL: 'http://127.0.0.1:3000', OPENGYM_TOKEN: 'tok.secret' }, fetchImpl }
+  }
+
+  test('the routine policy takes no training-max rule, an exercise does', () => {
+    const create = z.object(createRoutineTool.schema)
+    expect(create.safeParse({ name: 'X', policy: 'wendler', exercises: [{ exercise: 'squat' }] }).success).toBe(false)
+    expect(create.safeParse({ name: 'X', policy: 'accumulation', exercises: [{ exercise: 'squat' }] }).success).toBe(false)
+    expect(create.safeParse({ name: 'X', exercises: [{ exercise: 'squat', policy: 'wendler', training_max: 140, training_max_increment: 5 }] }).success).toBe(true)
+    expect(create.safeParse({ name: 'X', exercises: [{ exercise: 'squat', sets_to_failure: 'some' }] }).success).toBe(false)
+    expect(create.safeParse({ name: 'X', exercises: [{ exercise: 'squat', sets_to_failure: [1, 3] }] }).success).toBe(true)
+    expect(create.safeParse({ name: 'X', exercises: [{ exercise: 'squat', back_off_percent: 120 }] }).success).toBe(false)
+  })
+
+  test('none of the new fields is reported as ignored', async () => {
+    const { ignoredFields } = await import('../src/ignored-fields.js')
+    const ex = { exercise: 'squat', policy: 'accumulation', training_max: 100, training_max_increment: 5, accumulation_percent: 65, intensification_sets: 3, intensification_reps: 4, intensification_percent: 80, intensification_sessions: 4, back_off_percent: 90, back_off_reps: 8, sets_to_failure: 'all' }
+    expect(ignoredFields(createRoutineTool.schema, { name: 'X', note: 'Hi', exercises: [ex] })).toEqual([])
+  })
+
+  test('saved through create_routine and read back by get_routine under the same names', async () => {
+    const { s, env, fetchImpl } = stub({ unit: 'kg', workouts: [], routines: [] })
+    const out = await createRoutineTool.handler({ name: 'Strength', note: 'Rest 3 min on the big lifts.', exercises: [
+      { exercise: 'squat', policy: 'wendler', training_max: 140, training_max_increment: 5 },
+      { exercise: 'bench press', policy: 'accumulation', reps_min: 6, reps: 10, training_max: 90, intensification_sets: 4 },
+      { exercise: 'deadlift', sets: 4, reps: 5, back_off_percent: 85, back_off_reps: 8, sets_to_failure: [4] },
+    ] }, { env, fetchImpl })
+    expect(out.saved).toBe(true)
+    expect(out.routine.note).toBe('Rest 3 min on the big lifts.')
+    const [sq, bp, dl] = out.routine.exercises
+    expect(sq).toMatchObject({ policy: 'wendler', training_max: 140, training_max_increment: 5 })
+    expect(bp).toMatchObject({ policy: 'accumulation', training_max: 90, accumulation_percent: 65, intensification_sets: 4, intensification_reps: 4, intensification_percent: 80, intensification_sessions: 4 })
+    expect(dl).toMatchObject({ back_off: true, back_off_percent: 85, back_off_reps: 8, sets_to_failure: [4] })
+    expect(sq.sets_to_failure).toBeUndefined()
+    expect(s.doc.routines[0].ex[0]).toMatchObject({ prog: 'wendler', tm: 140, tmU: 'kg', tmInc: 5 })
+    expect(s.doc.routines[0].ex[2]).toMatchObject({ backoff: true, backoffPct: 85, backoffReps: 8, failureSets: [4] })
+  })
+
+  test('update_routine with only a note is a change, and note "" clears it by value', async () => {
+    const { s, env, fetchImpl } = stub({ unit: 'kg', workouts: [], routines: [{ id: 'r1', name: 'Pull', note: 'Old', ex: [{ id: '0025', sets: 3, reps: 8 }] }] })
+    const out = await updateRoutineTool.handler({ routine_id: 'r1', note: '' }, { env, fetchImpl })
+    expect(out.saved).toBe(true)
+    expect(out.routine.note).toBeNull()
+    expect(s.doc.routines[0].note).toBe('')
+  })
+})
