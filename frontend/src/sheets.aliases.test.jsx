@@ -6,7 +6,7 @@ import { DEF, useStore } from './store/useStore.js'
 import { useUI } from './store/useUI.js'
 import { bindUI } from './components/ui.jsx'
 import { customExSheet, exerciseDetailSheet } from './sheets.jsx'
-import { CATALOGUE, registerCustom, searchExercises } from './lib/exercises.js'
+import { CATALOGUE, registerCustom, searchExercises } from './lib/exercises.ts'
 import { registerExerciseAliases } from './lib/exercise-aliases.js'
 import { _setLangState } from './lib/i18n-core.ts'
 

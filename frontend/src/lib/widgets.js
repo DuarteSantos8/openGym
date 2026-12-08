@@ -24,7 +24,7 @@
 // Phone app only. Nothing here runs on the web.
 import { stripBidi } from './bidi.js'
 import { MOBILE, nativePlatform } from './mobile.js'
-import { EXIDX } from './exercises.js'
+import { EXIDX } from './exercises.ts'
 import { t, tn, dateLocale } from './i18n.js'
 import { effectiveRoutines, exLine, bestWeightForEntry, sessionVolume, lastBW } from './history.js'
 import { streakInfo } from './streak.ts'

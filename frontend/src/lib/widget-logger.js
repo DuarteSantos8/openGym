@@ -14,7 +14,7 @@
 //
 // Text only: no exercise animations or pictures (Gym visual licence). Phone app only.
 import { MOBILE, nativePlatform } from './mobile.js'
-import { EXIDX } from './exercises.js'
+import { EXIDX } from './exercises.ts'
 import { t } from './i18n.js'
 import { fmtNum, exerciseNameText } from './format.ts'
 import { modeOf, isBw, repStep, bestWeightForEntry } from './history.js'

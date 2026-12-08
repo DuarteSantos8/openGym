@@ -11,7 +11,7 @@
 // When: a set is stamped with `at` when ticked, the moment it was over. Its length is its own time
 // for a hold, else a few seconds a rep, and it never reaches back past the set before it or the
 // session's start. Sets without a stamp (older workouts, imports) give no segment.
-import { EXIDX } from './exercises.js'
+import { EXIDX } from './exercises.ts'
 import { hasCompletedWork, isSideSet, dropsOf, modeForEntry } from './workout-model.ts'
 
 export const SEC_PER_REP = 3.5

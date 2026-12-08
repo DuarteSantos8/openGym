@@ -5,7 +5,7 @@
 // Pure functions over S. Nothing here is persisted: a card recomputes its insights from the
 // window it names, which is why an old proposal in the thread still draws its chart months
 // later, against the data as it was then.
-import { EXIDX } from './exercises.js'
+import { EXIDX } from './exercises.ts'
 import { sessionVolume, workoutAt } from './history.js'
 import { isWarmupRow } from './workout-model.ts'
 import { bestSetOf } from './onerm.ts'

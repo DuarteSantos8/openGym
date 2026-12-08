@@ -9,7 +9,7 @@
 //
 // Logged weights stay the total on the bar (or the added load). Everything here is display.
 
-import { exerciseOf as exOf } from './exercises.js'
+import { exerciseOf as exOf } from './exercises.ts'
 import { usesBar, barTypeWeight } from './bar.ts'
 import { isBw } from './history.js'
 import { weightIncrement } from './progression.ts'
@@ -36,7 +36,7 @@ const UNCOMMON: Record<WeightUnit, Set<number>> = { kg: new Set([2, 1.5, 1, 0.5]
 export const DEFAULT_PAIRS = 6
 
 /** Equipment that loads a single stack rather than two sides of a bar. */
-const SINGLE_EQ = new Set(['weighted', 'sled machine'])
+const SINGLE_EQ: Set<string | undefined> = new Set(['weighted', 'sled machine'])
 
 const num = (v: unknown): number => (typeof v === 'number' && Number.isFinite(v) ? v : Number(v) || 0)
 const unitOf = (S: PlateState): WeightUnit => (S?.unit === 'lb' ? 'lb' : 'kg')

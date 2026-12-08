@@ -13,7 +13,7 @@
 // is the point of it being separate from them.
 
 import { offlineBuild } from './build-caps.js'
-import { EXIDX, canonicalExId } from './exercises.js'
+import { EXIDX, canonicalExId } from './exercises.ts'
 import { modeOf, isBw, isPerSide, cleanupSg } from './history.js'
 import { uid, todayISO, DAYN, exerciseNameText } from './format.ts'
 import { mergePlan } from './plan-share.js'

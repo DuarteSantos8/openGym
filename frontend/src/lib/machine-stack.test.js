@@ -11,7 +11,7 @@ import { dropGrid } from './plates.ts'
 import { nextDropWeight } from './workout-model.ts'
 import { mergeStates, STAMPED_MAPS } from './sync-merge.ts'
 import { STAMPED_MAPS as API_STAMPED_MAPS } from '../../../api/sync-stamps.js'
-import { EXIDX } from './exercises.js'
+import { EXIDX } from './exercises.ts'
 
 const FLY = '0596'       // lever seated fly
 const PUSHDOWN = '0201'  // cable pushdown

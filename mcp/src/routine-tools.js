@@ -20,7 +20,7 @@ import { POLICIES_FOR } from '../../frontend/src/lib/progression.ts'
 import { FOLDER_MAX } from '../../frontend/src/lib/routine-folders.js'
 import { BODY_PARTS, CUSTOM_NAME_MAX, createCustomExercise } from '../../frontend/src/lib/log-workout.ts'
 import { ALL_EQUIPMENT } from '../../frontend/src/lib/equipment.js'
-import { MUSCLES } from '../../frontend/src/lib/muscles.js'
+import { MUSCLES } from '../../frontend/src/lib/muscles.ts'
 
 const MAX_ATTEMPTS = 3
 const fail = (code, message) => Object.assign(new Error(message), { code })

@@ -4,7 +4,7 @@
 // and back lands where it started for any plate-loadable number.
 import { isSideSet, syncSideAggregate } from './workout-model.ts'
 import { workoutVolume } from './history.js'
-import { EXIDX } from './exercises.js'
+import { EXIDX } from './exercises.ts'
 import { defaultBarWeight, barTypeWeight } from './bar.ts'
 
 const LB_PER_KG = 2.2046226218

@@ -3,7 +3,7 @@
 import { stopAt, pauseSpans, pausedBetween } from './workout-pause.js'
 import { bestWeightForEntry, bestWeightFor, cleanupSg } from './history.js'
 import { hasCompletedWork, isSideSet, isWarmupRow } from './workout-model.ts'
-import { beatsWeight, betterWeight } from './exercises.js'
+import { beatsWeight, betterWeight } from './exercises.ts'
 import { is1RMRecord } from './onerm.ts'
 import { entryDbLoad } from './dumbbells.ts'
 import { cleanBrand } from './gym-split.js'

@@ -8,7 +8,7 @@
 // now. A tile with nothing to say is left out (no heart rate without a source, no band on a set
 // without one) and the surface simply does not draw it.
 import { stripBidi } from './bidi.js'
-import { EXIDX } from './exercises.js'
+import { EXIDX } from './exercises.ts'
 import { t } from './i18n.js'
 import { exerciseNameText, fmtNum, fmtVol } from './format.ts'
 import { setLabel, supersetUnits, modeOf, isBw, EFFORT, effortOf, sessionVolume, exNoteFor } from './history.js'

@@ -16,7 +16,7 @@
 //
 // Only our own stickers: nothing here reads, copies or emulates a gym's access card.
 import { effectiveRoutineIds, effectiveRoutines } from './history.js'
-import { canonicalExId } from './exercises.js'
+import { canonicalExId } from './exercises.ts'
 
 export const TAG_HOST = 'opengym.ch'
 export const TAG_PATH = '/nfc'

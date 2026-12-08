@@ -8,7 +8,7 @@
  *   assisted machine     body weight − the assistance (less help = a higher ratio)
  * The best is taken either as an estimated 1RM ('e1rm') or as the heaviest set ('top').
  * Pure, so the chart and the tests read the same thing. */
-import { isAssisted } from './exercises.js'
+import { isAssisted } from './exercises.ts'
 import { entriesForExercise, metricRowsForEntry, workoutAt } from './history.js'
 import { onLifter } from './structuralBalance.js'
 import { isSideSet } from './workout-model.ts'

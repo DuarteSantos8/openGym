@@ -2,7 +2,7 @@
 import { afterEach, describe, it, expect, vi } from 'vitest'
 import { planPrintHTML, printPlan } from './plan-share.js'
 import { PLACEHOLDER_PICTURE, MEDIA_CREDIT } from './print-pictures.js'
-import { EXIDX, registerCustom } from './exercises.js'
+import { EXIDX, registerCustom } from './exercises.ts'
 import { printDocument } from './print-doc.js'
 
 vi.mock('./print-doc.js', async orig => ({ ...await orig(), printDocument: vi.fn(() => Promise.resolve()) }))

@@ -8,7 +8,7 @@ import { MAX_PLANNED_WARMUPS, barFloor, isBw, modeOf } from '../lib/history.js'
 import { dropGrid } from '../lib/plates.ts'
 import { warmupAutoOf, warmupModeOf, warmupBlock, isCompoundEx, ownRowsOf, autoRungs, rampOf, MAX_OWN_WARMUPS, OWN_PCT_MAX } from '../lib/warmup-ramp.js'
 import { isWarmupRow } from '../lib/workout-model.ts'
-import { isAssisted } from '../lib/exercises.js'
+import { isAssisted } from '../lib/exercises.ts'
 import { isoRun } from '../lib/bidi.js'
 import { pyramidWeightAt } from '../lib/pyramid.js'
 

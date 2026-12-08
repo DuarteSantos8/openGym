@@ -11,7 +11,7 @@
 // knows where they live, and the photo slot only takes what the sheet decoded from the owner's
 // file.
 import { sessionSections, workoutVolume, workoutDuration, doneUnits, modeOf, isBw, setLabel } from './history.js'
-import { EXIDX } from './exercises.js'
+import { EXIDX } from './exercises.ts'
 import { isWarmupRow, hasCompletedWork, isSideSet } from './workout-model.ts'
 import { bestSetOf } from './onerm.ts'
 import { sanitizeHr } from './heart-rate.js'

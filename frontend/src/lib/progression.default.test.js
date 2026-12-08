@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest'
 import { policyFor, profileRule, nextPrescription } from './progression.ts'
-import { EXDB, isAssisted } from './exercises.js'
+import { EXDB, isAssisted } from './exercises.ts'
 
 // A plainly loaded lift, as in progression.test.js.
 const LIFT = EXDB.find(e => e.bp !== 'cardio' && !['upper legs', 'lower legs', 'back', 'hips', 'glutes'].includes(e.bp) && !['body weight', 'band', 'resistance band'].includes(e.eq) && !isAssisted(e.id)).id

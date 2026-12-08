@@ -1,4 +1,4 @@
-import { isAssisted } from './exercises.js'
+import { isAssisted } from './exercises.ts'
 import { isSideSet } from './workout-model.ts'
 import { entriesForExercise, metricRowsForEntry, workoutAt } from './history.js'
 import { currentDbLoad, entryDbLoad, workoutAs } from './dumbbells.ts'

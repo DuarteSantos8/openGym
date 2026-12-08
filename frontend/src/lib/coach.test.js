@@ -6,7 +6,7 @@ import {
   recordDebrief, decisionBody, logEntry, lightBundle, changeValues, defaultTrainingDays,
   CHANGE_TYPES, SNAPSHOT_MAX, LOG_MAX, CONSENT_VERSION
 } from './coach.js'
-import { registerCustom } from './exercises.js'
+import { registerCustom } from './exercises.ts'
 
 // The two runtimes share no build step, so the client's copy of the fingerprint logic is
 // checked against the server's actual source rather than against a transcribed expectation.

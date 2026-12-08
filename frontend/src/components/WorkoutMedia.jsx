@@ -23,7 +23,7 @@ import { workoutSetVideos } from '../lib/set-videos.js'
 import { openWorkoutSetVideo } from './SetVideo.jsx'
 import { Button } from './ui.jsx'
 import Icon from './Icon.jsx'
-import { exOr } from '../lib/exercises.js'
+import { exOr } from '../lib/exercises.ts'
 import { exerciseNameText } from '../lib/format.ts'
 
 const toast = m => useUI.getState().toast(m)

@@ -11,7 +11,7 @@
 // old copy wherever it is, is never joined by it as a duplicate, and an older copy cannot come
 // back over it on a 409.
 import { buildCompletedWorkout } from './finish-workout.js'
-import { beatsWeight } from './exercises.js'
+import { beatsWeight } from './exercises.ts'
 import { bestWeightForEntry, workoutVolume } from './history.js'
 import { hasCompletedWork } from './workout-model.ts'
 import { stampWorkout } from './sync-merge.ts'

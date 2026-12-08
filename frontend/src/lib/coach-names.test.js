@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it } from 'vitest'
 import { exName, exTitle, changeTitle } from './coach.js'
 import { insightsFor } from './coach-insights.js'
-import { EXIDX } from './exercises.js'
+import { EXIDX } from './exercises.ts'
 import { _setLangState } from './i18n-core.ts'
 import de from '../exercise-names/de.js'
 import es from '../exercise-names/es.js'

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { LADDERS, allLadders, ladderOf, nextRung, prevRung, reachedRung, saveLadder, deleteLadder, ownLadders } from './ladders.js'
 import { nextPrescription, POLICIES_FOR, LADDER_TOP } from './progression.ts'
-import { EXIDX } from './exercises.js'
+import { EXIDX } from './exercises.ts'
 import { buildPlannedEntry } from './session-start.js'
 
 const done = (d, id, reps, sets = 3) => ({ d, entries: [{ id, target: { id, sets, reps, prog: 'ladder', weight: 0 }, sets: Array.from({ length: sets }, () => ({ w: 0, r: reps, done: true })) }] })

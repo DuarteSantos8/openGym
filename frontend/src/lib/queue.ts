@@ -76,7 +76,7 @@ const namesRoutine = (w: Workout, name: string | undefined) => {
 // no queue. A missing startsOn means active since the day of the apply; with no apply time
 // either there is no week to date, and that reads as no queue too. Dating it from 0 put the week
 // in 1970, where every workout ever logged is inside it, so it read as finished on arrival.
-export const queueOf = (S: Pick<State, 'queue' | 'routines'> | null | undefined): ReadQueue | null => {
+export const queueOf = (S: Partial<Pick<State, 'queue' | 'routines'>> | null | undefined): ReadQueue | null => {
   const q = S?.queue
   if (!q || typeof q !== 'object' || !Array.isArray(q.ids)) return null
   // A strict pass counts by its clock alone (the name clause is off), so without a positive

@@ -5,7 +5,7 @@ import {
   deloadFactorOf, DELOAD_FACTOR, POLICIES_FOR, DELOAD_AFTER, MAX_BW_SETS
 } from './progression.ts'
 import { entryExcluded } from './history.js'
-import { EXDB, isAssisted } from './exercises.js'
+import { EXDB, isAssisted } from './exercises.ts'
 
 // A plainly loaded lift: more weight is harder. The first match used to be `assisted chest dip`,
 // whose stack takes weight off you and which therefore progresses downwards (issue #232) — these

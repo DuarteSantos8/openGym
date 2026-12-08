@@ -3,7 +3,7 @@ import {
   matchHevyTemplate, buildHevyExerciseMap, parseHevyWorkouts, parseHevyBodyweight,
   parseHevyRoutines, mergeHevyRoutines, localWhen, importHevyData, HevyApiError, HEVY_ID_MAP, hevySummaryCounts,
 } from './import-hevy.js'
-import { EXIDX } from './exercises.js'
+import { EXIDX } from './exercises.ts'
 import { mergeImport } from './import-csv.js'
 
 const TEMPLATES = [

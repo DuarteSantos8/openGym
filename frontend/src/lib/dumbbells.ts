@@ -33,7 +33,7 @@
 // Only lib/exercises.js is imported, so history.js, progression.js and plates.js can all use
 // this file without a cycle.
 
-import { exerciseOf as exOf, isBodyweightEq, isAssisted } from './exercises.js'
+import { exerciseOf as exOf, isBodyweightEq, isAssisted } from './exercises.ts'
 import type { Entry, Millis, SetRow, State, WeightUnit, Workout } from '../types/model.ts'
 import type { ExerciseCfg } from '../types/training.ts'
 import type { DbLoad, ExOrId } from '../types/library.ts'
@@ -45,7 +45,7 @@ const isMap = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 
 const tidy = (w: number) => Math.round(w * 1000) / 1000
 
 /** Equipment you hold one of in each hand. */
-export const BELL_EQ: Set<string> = new Set(['dumbbell', 'kettlebell'])
+export const BELL_EQ: Set<string | undefined> = new Set(['dumbbell', 'kettlebell'])
 /** Whether the meaning of the weight is worth asking about for this exercise (object or id). */
 export const isBellEx = (exOrId: ExOrId): boolean => BELL_EQ.has(exOf(exOrId)?.eq)
 
@@ -79,7 +79,7 @@ const GOBLET = /\bgoblet\b/i
 
 // Per side means one bell for an arm (a concentration curl), not for a leg: a lunge, a split
 // squat or a step-up done one leg at a time still has a bell in each hand (#1657).
-const LEG_BP: Set<string> = new Set(['upper legs', 'lower legs'])
+const LEG_BP: Set<string | null | undefined> = new Set(['upper legs', 'lower legs'])
 
 /** Whether this exercise uses a single bell: an arm logged per side, named one-arm, or goblet. */
 export const isOneArm = (cfg: ExerciseCfg | null | undefined): boolean => {
@@ -254,7 +254,7 @@ export function ownedKindFor(S: DbState, cfg: ExerciseCfg | null | undefined): '
 // ---- a machine's own weight stack (issue #688) -------------------------------------------------
 
 /** Equipment with a pin-selected stack of its own. Your own exercises can have one too. */
-export const STACK_EQ: Set<string> = new Set(['leverage machine', 'cable', 'sled machine'])
+export const STACK_EQ: Set<string | undefined> = new Set(['leverage machine', 'cable', 'sled machine'])
 /** Whether the exercise (object or id) gets the stack editor: a machine or cable, not assistance. */
 export function canHaveStack(exOrId: ExOrId): boolean {
   const ex = typeof exOrId === 'string' ? exOf(exOrId) : exOrId

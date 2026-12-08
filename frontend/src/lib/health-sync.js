@@ -26,7 +26,7 @@ import { MOBILE, nativePlatform, readJsonFile, writeJsonFile } from './mobile.js
 import { healthRecords, planSync, writtenIds, goneIds } from './health-connect.js'
 import { isOn } from './modules.js'
 import { exerciseNameFor } from './i18n-core.ts'
-import { EXIDX } from './exercises.js'
+import { EXIDX } from './exercises.ts'
 import { speedUnitOf } from './speed.js'
 
 export const HEALTH_FILE = 'opengym-health.json'

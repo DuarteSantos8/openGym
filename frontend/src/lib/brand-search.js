@@ -4,7 +4,7 @@
 // of the search that are not part of the brand narrow by name, so "life fitness press" keeps the
 // presses. A brand word needs two letters, so "a" does not reach every brand. Nothing is stored.
 import { cleanBrand } from './gym-split.js'
-import { searchExercises } from './exercises.js'
+import { searchExercises } from './exercises.ts'
 
 const isMap = v => !!v && typeof v === 'object' && !Array.isArray(v)
 /** A brand or a search word as compared: lower case, no accents, no spaces or punctuation. */

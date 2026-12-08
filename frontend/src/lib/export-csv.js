@@ -13,7 +13,7 @@
 
 import { readingsOf } from './weigh-ins.js'
 import { tempoOf } from './tempo.js'
-import { EXIDX } from './exercises.js'
+import { EXIDX } from './exercises.ts'
 import { capWords } from './format.ts'
 import { MEASUREMENT_FIELDS, builtinCsvColumn, customCsvColumn, customDisplayValue } from './measurements.js'
 import { hasCompletedWork, isWarmupRow, isFailureSet, isSideSet, dropsOf } from './workout-model.ts'

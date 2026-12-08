@@ -1,4 +1,4 @@
-import { isCustomEx } from '../lib/exercises.js'
+import { isCustomEx } from '../lib/exercises.ts'
 import { mediaOf, cleanUrl } from '../lib/media-refs.js'
 import { t } from '../lib/i18n.js'
 import { nameIn } from '../lib/a11y-name.js'

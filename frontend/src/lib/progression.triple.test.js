@@ -3,7 +3,7 @@ import { nextPrescription, readSession, stallCount, sessionsFor, tripleSetsOf, p
 import { buildSessionEntries } from './session-start.js'
 import { routineFromSession } from './session-routines.js'
 import { isWarmupRow, makeSideSet } from './workout-model.ts'
-import { EXDB, isAssisted } from './exercises.js'
+import { EXDB, isAssisted } from './exercises.ts'
 
 // Triple progression (issue #179): reps, then sets, then load.
 const LIFT = EXDB.find(e => e.bp !== 'cardio' && !['upper legs', 'lower legs', 'back', 'hips', 'glutes'].includes(e.bp) && !['body weight', 'band', 'resistance band'].includes(e.eq) && !isAssisted(e.id)).id

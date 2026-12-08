@@ -8,7 +8,7 @@ import { useStore } from './store/useStore.js'
 import { useUI } from './store/useUI.js'
 import { exitWorkoutEdit, saveWorkoutEdits } from './sheets.jsx'
 import { setNav } from './lib/nav.js'
-import { EXDB } from './lib/exercises.js'
+import { EXDB } from './lib/exercises.ts'
 import { editCompletedSession } from './lib/session-edit.js'
 
 const mounted = []

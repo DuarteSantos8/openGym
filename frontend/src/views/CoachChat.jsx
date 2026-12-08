@@ -38,7 +38,7 @@ import { ActionCards, Sources } from '../components/CoachActions.jsx'
 import { CoachSeesSection } from '../components/CoachSees.jsx'
 import { useCoachGate } from '../lib/use-coach-gate.js'
 import { confirmSheet } from '../sheets.jsx'
-import { EXIDX } from '../lib/exercises.js'
+import { EXIDX } from '../lib/exercises.ts'
 // Names are title-cased by the CSS, as in the exercise list: a pack with its own casing
 // (CASED_NAME_LANGS) and your own exercises keep theirs.
 const typed = id => (EXIDX[id] && exerciseAsTypedClass(EXIDX[id]) ? ' nocap' : '')

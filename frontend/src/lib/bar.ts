@@ -11,14 +11,14 @@
 // per unit too: a kg profile gets the 20 kg olympic bar, a lb profile the 45 lb bar its
 // gym actually racks — not a 44.1 lb conversion no bar is stamped with.
 
-import { exerciseOf as exOf } from './exercises.js'
+import { exerciseOf as exOf } from './exercises.ts'
 import type { State, WeightUnit } from '../types/model.ts'
 import type { ExOrId } from '../types/library.ts'
 
 type BarState = Pick<State, 'unit' | 'barWeights' | 'barDefaults'> | null | undefined
 
 /** Equipment values (e.eq) that put a bar in your hands. */
-export const BAR_EQ: Set<string> = new Set(['barbell', 'olympic barbell', 'ez barbell', 'smith machine', 'trap bar'])
+export const BAR_EQ: Set<string | undefined> = new Set(['barbell', 'olympic barbell', 'ez barbell', 'smith machine', 'trap bar'])
 
 /** Typical bar weights per equipment type, for a kg profile. */
 export const DEFAULT_BAR_KG: Record<string, number> = { barbell: 20, 'olympic barbell': 20, 'ez barbell': 10, 'smith machine': 9, 'trap bar': 25 }
@@ -30,8 +30,8 @@ export const DEFAULT_BAR_LB: Record<string, number> = { barbell: 45, 'olympic ba
 export const usesBar = (exOrId: ExOrId): boolean => BAR_EQ.has(exOf(exOrId)?.eq)
 
 /** The default bar weight for an equipment type, in the given unit. null off the list. */
-export const defaultBarWeight = (eq: string, unit: WeightUnit | string | undefined): number | null =>
-  (unit === 'lb' ? DEFAULT_BAR_LB : DEFAULT_BAR_KG)[eq] ?? null
+export const defaultBarWeight = (eq: string | undefined, unit: WeightUnit | string | undefined): number | null =>
+  (unit === 'lb' ? DEFAULT_BAR_LB : DEFAULT_BAR_KG)[eq!] ?? null
 
 /** The bar types Settings > Equipment > Your bars lists, most used first. */
 export const BAR_TYPES: string[] = ['barbell', 'olympic barbell', 'ez barbell', 'trap bar', 'smith machine']
@@ -47,14 +47,14 @@ export const barPicks = (unit: WeightUnit | string | undefined): number[] => BAR
  * A plain setting, synced and stamped as a whole (lib/sync-merge.js stampEdits). null when you
  * kept the built-in weight.
  */
-export function ownBarDefault(S: BarState, eq: string): number | null {
+export function ownBarDefault(S: BarState, eq: string | undefined): number | null {
   if (!BAR_EQ.has(eq)) return null
-  const v = S?.barDefaults?.[S?.unit === 'lb' ? 'lb' : 'kg']?.[eq]
+  const v = S?.barDefaults?.[S?.unit === 'lb' ? 'lb' : 'kg']?.[eq!]
   return typeof v === 'number' && Number.isFinite(v) && v > 0 ? v : null
 }
 
 /** The bar an exercise of this type starts from: yours for the type, else the built-in. */
-export const barTypeWeight = (S: BarState, eq: string): number | null => ownBarDefault(S, eq) ?? defaultBarWeight(eq, S?.unit)
+export const barTypeWeight = (S: BarState, eq: string | undefined): number | null => ownBarDefault(S, eq) ?? defaultBarWeight(eq, S?.unit)
 
 /**
  * A new S.barDefaults with the profile unit's `eq` set to `w`, or back on the built-in for
@@ -97,10 +97,10 @@ export const hasBarOverride = (S: BarState, exId: string): boolean => {
 export function barWeightFor(S: BarState, exOrId: ExOrId): number | null {
   const ex = exOf(exOrId)
   if (!BAR_EQ.has(ex?.eq)) return null
-  const own = (S?.barWeights || {})[ex.id]
+  const own = (S?.barWeights || {})[ex!.id]
   if (own === 0) return 0
   if (own! > 0) return own!
-  return barTypeWeight(S, ex.eq)
+  return barTypeWeight(S, ex!.eq)
 }
 
 /**

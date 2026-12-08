@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { workoutVolume } from './history.js'
 import { parseWhen, parseWorkoutCSV, parseBodyweight, mergeImport } from './import-csv.js'
-import { muscleWeightsOf } from './muscles.js'
+import { muscleWeightsOf } from './muscles.ts'
 
 const CSV = [
   'Date,Exercise,Weight,Reps,Set Type',

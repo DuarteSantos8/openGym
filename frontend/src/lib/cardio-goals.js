@@ -16,7 +16,7 @@
 import { isWarmupRow } from './workout-model.ts'
 import { cardioMinOf } from './challenges.js'
 import { doneUnits, workoutDay } from './history.js'
-import { isCardio, exerciseOf } from './exercises.js'
+import { isCardio, exerciseOf } from './exercises.ts'
 import { kindOfName } from './cardio-kind.js'
 export { kindOfName }
 import { activitiesOf } from './activities.js'

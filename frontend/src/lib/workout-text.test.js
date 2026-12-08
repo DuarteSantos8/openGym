@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it } from 'vitest'
 import { workoutText } from './workout-text.js'
 import { fmtDate } from './format.ts'
-import { EXIDX } from './exercises.js'
+import { EXIDX } from './exercises.ts'
 import { EXERCISE_NAME_LANGS, _setLangState, exerciseNameFor } from './i18n-core.ts'
 
 // Discord 'Improvement ideas': a past workout copied as plain text to paste anywhere.

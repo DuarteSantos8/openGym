@@ -6,7 +6,7 @@
 import { describe, it, expect, afterEach } from 'vitest'
 import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
-import { registerCustom, EXIDX, isCustomEx } from './lib/exercises.js'
+import { registerCustom, EXIDX, isCustomEx } from './lib/exercises.ts'
 import { exerciseNameClass, exerciseNameFor } from './lib/i18n-core.ts'
 import { exerciseNameText } from './lib/format.ts'
 import { shareCardModel } from './lib/share-card.js'

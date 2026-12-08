@@ -2,8 +2,8 @@
 // its own weights, and the muscles' names in the app's language; the watch adds up the sets.
 import { describe, expect, it } from 'vitest'
 import { buildSnapshot, buildReady, fitSnapshot } from './watch-sync.ts'
-import { EXIDX } from './exercises.js'
-import { musclesOf, MUSCLES, MUSCLE_NAME } from './muscles.js'
+import { EXIDX } from './exercises.ts'
+import { musclesOf, MUSCLES, MUSCLE_NAME } from './muscles.ts'
 
 const ID = '1173' // a barbell bench press
 const state = () => ({ unit: 'kg', restSec: 90, active: { id: 'w1', name: 'Push', start: 1, cur: 0, entries: [{ id: ID, sets: [{ w: 60, r: 8 }] }] } })

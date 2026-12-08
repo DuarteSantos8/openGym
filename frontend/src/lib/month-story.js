@@ -10,8 +10,8 @@
 // Reads the profile, stores nothing, sends nothing.
 import { workoutDay, workoutDuration, sessionVolume, doneUnits } from './history.js'
 import { isWarmupRow } from './workout-model.ts'
-import { isAssisted } from './exercises.js'
-import { MUSCLES, MUSCLE_NAME, loadOfWorkouts, levelsOf } from './muscles.js'
+import { isAssisted } from './exercises.ts'
+import { MUSCLES, MUSCLE_NAME, loadOfWorkouts, levelsOf } from './muscles.ts'
 import { sessionPrs } from './finish-workout.js'
 import { comparisonFor } from './wrapped.js'
 import { volumeParts, hoursOf, comparisonLine, exName } from './wrapped-cards.js'

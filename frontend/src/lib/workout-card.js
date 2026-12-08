@@ -10,9 +10,9 @@
 // Nothing here stores anything; the workout is read, never written. No exercise picture is ever
 // on the card: the body map is the app's own drawing, the logo is the official lockup (card-draw.js drawBrand).
 import { sessionSections, workoutVolume, workoutDuration, workoutDay, doneUnits } from './history.js'
-import { EXIDX } from './exercises.js'
+import { EXIDX } from './exercises.ts'
 import { isWarmupRow } from './workout-model.ts'
-import { MUSCLES, INERT, levelsOf, loadOfWorkouts } from './muscles.js'
+import { MUSCLES, INERT, levelsOf, loadOfWorkouts } from './muscles.ts'
 import { regionLevel } from './body-geometry-level.js'
 import { fmtDate, fmtDur, fmtNum, fmtVol, capWords } from './format.ts'
 import { t, exerciseNameClass } from './i18n-core.ts'

@@ -7,7 +7,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createRoot } from 'react-dom/client'
 import { DEF, useStore } from './store/useStore.js'
 import { useUI } from './store/useUI.js'
-import { EXDB } from './lib/exercises.js'
+import { EXDB } from './lib/exercises.ts'
 import { exerciseNameText } from './lib/format.ts'
 import { exercisePicker } from './sheets.jsx'
 

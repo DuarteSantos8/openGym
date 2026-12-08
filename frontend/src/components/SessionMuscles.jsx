@@ -3,7 +3,7 @@ import { useStore } from '../store/useStore.js'
 import { useUI } from '../store/useUI.js'
 import { t } from '../lib/i18n.js'
 import { fmtNum } from '../lib/format.ts'
-import { sessionLoad, sessionLoadKey, sessionLevels, MUSCLES, MUSCLE_NAME } from '../lib/muscles.js'
+import { sessionLoad, sessionLoadKey, sessionLevels, MUSCLES, MUSCLE_NAME } from '../lib/muscles.ts'
 import BodyMap from './BodyMap.jsx'
 import { Button } from './ui.jsx'
 

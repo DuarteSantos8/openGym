@@ -4,7 +4,7 @@
 import { api, apiBlob } from './api.js'
 import { t } from './i18n.js'
 import { todayISO, exerciseNameText, DAYN } from './format.ts'
-import { exOr } from './exercises.js'
+import { exOr } from './exercises.ts'
 
 const post = (path, body) => api(path, { method: 'POST', body: JSON.stringify(body || {}) })
 const q = o => Object.entries(o).filter(([, v]) => v != null && v !== '').map(([k, v]) => `${k}=${encodeURIComponent(v)}`).join('&')

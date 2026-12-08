@@ -11,7 +11,7 @@ import { useUI } from './store/useUI.js'
 import { exercisePicker } from './sheets.jsx'
 import Library from './views/Library.jsx'
 import MuscleExplorer from './components/MuscleExplorer.jsx'
-import { BODYPARTS, EXDB } from './lib/exercises.js'
+import { BODYPARTS, EXDB } from './lib/exercises.ts'
 
 vi.mock('react-router-dom', () => ({ useNavigate: () => () => {} }))
 

@@ -6,7 +6,7 @@
 // the rest of the app cannot render — plus the merge rule that an import adds and never overwrites.
 import { describe, expect, it } from 'vitest'
 import { parseCSV, parseImport, parseWhen, mergeImport } from './import-csv.js'
-import { EXIDX } from './exercises.js'
+import { EXIDX } from './exercises.ts'
 
 const kg = { unit: 'kg' }
 const FITNOTES = 'Date,Exercise,Category,Weight,Weight Unit,Reps,Distance,Distance Unit,Time,Comment'

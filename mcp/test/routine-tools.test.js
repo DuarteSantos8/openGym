@@ -2,7 +2,7 @@ import { describe, test, expect, beforeEach } from 'vitest'
 import { z } from 'zod'
 import { createRoutineTool, updateRoutineTool } from '../src/routine-tools.js'
 import { _resetWriteWindow } from '../src/write-tools.js'
-import { exOr } from '../../frontend/src/lib/exercises.js'
+import { exOr } from '../../frontend/src/lib/exercises.ts'
 
 describe('routine cardio target contract', () => {
   test('create and update accept minutes, speed and incline for cardio slots', () => {

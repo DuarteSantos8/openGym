@@ -10,7 +10,7 @@
 //
 // Imports nothing from history.js or progression.js — both import this module.
 import { isWarmupRow, isSideSet, syncSideAggregate } from './workout-model.ts'
-import { defaultIncrement, isAssisted } from './exercises.js'
+import { defaultIncrement, isAssisted } from './exercises.ts'
 
 const round1 = v => Math.round(v * 10) / 10
 

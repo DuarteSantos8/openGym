@@ -48,8 +48,8 @@ export interface Exercise {
   id: string
   /** The name, in English (the locale packs translate it). */
   n?: string
-  /** Body part: 'chest', 'upper legs', 'cardio', … */
-  bp?: string
+  /** Body part: 'chest', 'upper legs', 'cardio', … (a custom exercise may store null) */
+  bp?: string | null
   /** Equipment: 'barbell', 'dumbbell', 'body weight', … */
   eq?: string
   /** Target muscle. */
@@ -77,6 +77,9 @@ export interface Exercise {
   custom?: boolean
   [key: string]: unknown
 }
+
+/** A row of the built-in catalogue: these fields are always there. */
+export interface CatalogueExercise extends Exercise { n: string; bp: string; eq: string; tg: string }
 
 /** An exercise, or its id, as most of lib/exercises.ts takes it. */
 export type ExOrId = Exercise | string | null | undefined
@@ -152,3 +155,36 @@ export type DbLoad = 'as' | 'each' | 'total'
 export type ResolvedRir = number | { rir?: number | null; source?: string; estimated?: boolean } | null | undefined
 /** Maps a finished set to its RIR (lib/effort.ts; recovery.ts builds one with estimates). */
 export type RirResolver = (s: SetRow, w: Workout, e: Entry) => ResolvedRir
+
+/**
+ * Anything the muscle readers take (lib/muscles.ts): a catalogue exercise, a custom one, a history
+ * entry with its snapshot, a routine slot. Every field is checked before it is read. `mv` is the
+ * muscle-model version on custom exercises and snapshots (a catalogue row's `mv` is a drawing).
+ */
+export interface MuscleEx {
+  id?: string
+  n?: string
+  bp?: string | null
+  tg?: string
+  mg?: string
+  sm?: string[] | string
+  custom?: boolean
+  muscleWeights?: unknown
+  muscleSnapshot?: unknown
+  mv?: unknown
+  [key: string]: unknown
+}
+/** Load or weight per muscle slug (lib/muscles.ts). */
+export type MuscleWeights = Record<string, number>
+/** What a completed history entry keeps of its exercise's muscles (lib/muscles.ts exerciseMuscleSnapshot). */
+export interface MuscleSnapshot {
+  mv: number
+  n?: string
+  bp?: string
+  muscleWeights?: MuscleWeights
+  primaries?: string[]
+  secondaries?: string[]
+  muscleGroups?: string[]
+}
+/** One exercise's sets for lib/muscles.ts loadOf. */
+export interface MuscleLoadItem { id?: string; sets?: number; ex?: MuscleEx; exercise?: MuscleEx; [key: string]: unknown }

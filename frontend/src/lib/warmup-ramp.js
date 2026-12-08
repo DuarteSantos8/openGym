@@ -24,7 +24,7 @@
 import { isOn } from './modules.js'
 import { modeOf, isBw, isPerSide } from './history.js'
 import { isWarmupRow, makeSideSet } from './workout-model.ts'
-import { exerciseOf, isAssisted } from './exercises.js'
+import { exerciseOf, isAssisted } from './exercises.ts'
 import { rungWeight } from './warmup-snap.js'
 import { isoRun } from './bidi.js'
 

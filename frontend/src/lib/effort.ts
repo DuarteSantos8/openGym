@@ -9,7 +9,7 @@
 import { EFFORT, effortOf, workoutAt } from './history.js'
 import { weekKey, weekStartOf, startOfWeek } from './format.ts'
 import { isWarmupRow, isFailureSet, modeForSet } from './workout-model.ts'
-import { isAssisted } from './exercises.js'
+import { isAssisted } from './exercises.ts'
 import type { Entry, SetRow, State, Workout } from '../types/model.ts'
 import type { ResolvedRir, RirResolver } from '../types/library.ts'
 

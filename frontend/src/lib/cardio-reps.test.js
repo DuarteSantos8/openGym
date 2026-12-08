@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { EXIDX, isCardio } from './exercises.js'
+import { EXIDX, isCardio } from './exercises.ts'
 import { defaultConfig, modeOf } from './history.js'
 
 // Issue #717, the rest of the family #678 started with: burpees, star jumps, tuck jumps and the

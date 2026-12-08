@@ -12,7 +12,7 @@ vi.mock('../lib/api.js', () => ({ api: async () => { throw new TypeError('Failed
 vi.mock('./useUI.js', () => ({ useUI: { getState: () => ({ toast: () => {}, stopRest: () => {}, abandonWork: () => {} }) } }))
 
 await Promise.all([
-  import('../lib/exercises.js'), import('../lib/mobile.js'), import('../lib/sync-merge.ts'), import('../lib/media-store.js'),
+  import('../lib/exercises.ts'), import('../lib/mobile.js'), import('../lib/sync-merge.ts'), import('../lib/media-store.js'),
   import('../lib/remote.js'), import('../lib/health-sync.js'), import('../lib/i18n.js'),
 ])
 

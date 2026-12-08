@@ -3,7 +3,7 @@ import {
   routineLinkBundle, encodePayload, decodePayload, routineLink, routinePayloadFromUrl, readRoutineBundle,
   importRoutineLink, importedRoutineName, linkFor, ownServer, ownPayloadFromLocation, toBase64Url, fromBase64Url, cleanFrom, LINK_FMT, MAX_LINK,
 } from './routine-link.js'
-import { EXIDX, registerCustom } from './exercises.js'
+import { EXIDX, registerCustom } from './exercises.ts'
 import { youtubeSearchUrl } from './youtube.js'
 
 const BENCH = '0025', CURL = '0463', PLANK = '8221', RAISE = '0334'

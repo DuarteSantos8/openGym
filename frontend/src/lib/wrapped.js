@@ -15,8 +15,8 @@
 // comparisons work in kg underneath, so a lb profile gets the same blue whales.
 import { workoutDay, workoutDuration, sessionVolume, doneUnits } from './history.js'
 import { isWarmupRow } from './workout-model.ts'
-import { isAssisted, isCardio } from './exercises.js'
-import { MUSCLES, loadOfWorkouts } from './muscles.js'
+import { isAssisted, isCardio } from './exercises.ts'
+import { MUSCLES, loadOfWorkouts } from './muscles.ts'
 import { isoOf, weekKey, weekStartOf, weekOrder } from './format.ts'
 import { LB_KG } from './units.js'
 import { isOn } from './modules.js'

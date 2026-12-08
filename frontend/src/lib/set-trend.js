@@ -20,7 +20,7 @@
 // Nothing is stored: it is worked out from the log whenever a row is drawn.
 import { isWarmupRow, isSideSet, hasCompletedWork } from './workout-model.ts'
 import { lastEntryFor, modeOf, workoutAt, entryRoutineId } from './history.js'
-import { isAssisted } from './exercises.js'
+import { isAssisted } from './exercises.ts'
 import { entryAs, entryDbLoad } from './dumbbells.ts'
 import { estimate1RM } from './onerm.ts'
 import { t, tn } from './i18n-core.ts'
