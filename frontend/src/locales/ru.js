@@ -1851,6 +1851,7 @@ export default {
   'Preview of the image to share': 'Предпросмотр изображения',
   // --- a missed day logged afterwards (#284) ---
   'Log this workout': 'Записать эту тренировку',
+  "Trained that day and never hit start?": "Тренировался в тот день, но не нажал «Старт»?",
   'Mark all sets done': 'Отметить все подходы выполненными',
   // --- every weigh-in, week by week ---
   'All weigh-ins': 'Все взвешивания',

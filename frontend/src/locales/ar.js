@@ -1805,6 +1805,7 @@ export default {
   'Show which muscles this workout trained.': 'أظهر العضلات التي درّبها هذا التمرين.',
   'Preview of the image to share': 'معاينة الصورة المراد مشاركتها',
   'Log this workout': 'سجّل هذا التمرين',
+  "Trained that day and never hit start?": "تمرّنت في ذلك اليوم ولم تضغط ابدأ؟",
   'Mark all sets done': 'تحديد كل المجموعات كمكتملة',
   'All weigh-ins': 'كل قياسات الوزن',
   '{0} weigh-in': 'قياسات الوزن: {0}',

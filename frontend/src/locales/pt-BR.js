@@ -1867,6 +1867,7 @@ export const PT_BR_OVERRIDES = {
   // a missed day logged afterwards (#284) — pt-PT's "Registar" reads as Portugal; "Marcar todas
   // as séries como feitas" is shared and inherits
   'Log this workout': 'Registrar este treino',
+  "Trained that day and never hit start?": "Treinou nesse dia e não apertou Iniciar?",
   // last time or best set under each exercise (#173) — pt-PT's "Por baixo" and tu-forms read as
   // Portugal; "Melhor série" is shared and inherits
   'Show last time instead': 'Mostrar a última vez',

@@ -1920,6 +1920,7 @@ export default {
   "Show which muscles this workout trained.": "Näytä, mitä lihaksia tämä treeni kuormitti.",
   "Preview of the image to share": "Jaettavan kuvan esikatselu",
   "Log this workout": "Kirjaa tämä treeni",
+  "Trained that day and never hit start?": "Treenasit sinä päivänä etkä painanut aloita?",
   "Mark all sets done": "Merkitse kaikki sarjat tehdyiksi",
   "All weigh-ins": "Kaikki punnitukset",
   "{0} weigh-in": "{0} punnitus",

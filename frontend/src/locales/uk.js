@@ -1747,6 +1747,7 @@ export default {
   'Show which muscles this workout trained.': 'Показує, які м’язи працювали на цьому тренуванні.',
   'Preview of the image to share': 'Попередній перегляд зображення',
   'Log this workout': 'Записати це тренування',
+  "Trained that day and never hit start?": "Тренувався того дня, але не натиснув «Почати»?",
   'Mark all sets done': 'Позначити всі підходи виконаними',
   'All weigh-ins': 'Усі зважування',
   '{0} weigh-in': 'Зважувань: {0}',

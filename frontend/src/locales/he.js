@@ -1792,6 +1792,7 @@ export default {
   "Show which muscles this workout trained.": "הצגת השרירים שהאימון הזה אימן.",
   "Preview of the image to share": "תצוגה מקדימה של התמונה לשיתוף",
   "Log this workout": "רישום האימון",
+  "Trained that day and never hit start?": "התאמנת באותו יום ולא לחצת על התחל?",
   "Mark all sets done": "סימון כל הסטים כבוצעו",
   "All weigh-ins": "כל השקילות",
   "{0} weigh-in": "{0} שקילה",

@@ -1878,6 +1878,7 @@ export default {
   "Show which muscles this workout trained.": "Rodyti, kuriuos raumenis treniravo ši treniruotė.",
   "Preview of the image to share": "Peržiūra vaizdo, kurį norite dalintis",
   "Log this workout": "Įrašyti šią treniruotę",
+  "Trained that day and never hit start?": "Tą dieną treniravaisi, bet nepaspaudei Pradėti?",
   "Mark all sets done": "Pažymėti visas serijas atliktais",
   "All weigh-ins": "Visi svorio matavimai",
   "{0} weigh-in": "{0} svarsčio",

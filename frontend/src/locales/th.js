@@ -1893,6 +1893,7 @@ export default {
   'Preview of the image to share': 'ตัวอย่างรูปภาพที่จะแชร์',
   // --- a missed day logged afterwards (#284) ---
   'Log this workout': 'บันทึกการฝึกนี้',
+  "Trained that day and never hit start?": "วันนั้นฝึกแล้วแต่ไม่ได้กดเริ่ม?",
   'Mark all sets done': 'ทำเครื่องหมายทุกเซ็ตว่าเสร็จแล้ว',
   // --- every weigh-in, week by week ---
   'All weigh-ins': 'บันทึกน้ำหนักทั้งหมด',

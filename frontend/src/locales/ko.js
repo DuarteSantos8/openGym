@@ -1882,6 +1882,7 @@ export default {
   'Preview of the image to share': '공유할 이미지 미리보기',
   // --- a missed day logged afterwards (#284) ---
   'Log this workout': '이 운동 기록',
+  "Trained that day and never hit start?": "그날 운동했는데 시작을 안 눌렀나요?",
   'Mark all sets done': '모든 세트 완료로 표시',
   // --- every weigh-in, week by week ---
   'All weigh-ins': '모든 체중 기록',

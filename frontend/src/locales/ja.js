@@ -1598,6 +1598,7 @@ export default {
   "Show which muscles this workout trained.": "このトレーニングで鍛えた筋肉を表示します。",
   "Preview of the image to share": "共有する画像のプレビュー",
   "Log this workout": "このトレーニングを記録",
+  "Trained that day and never hit start?": "その日トレーニングしたのに開始を押し忘れた？",
   "Mark all sets done": "すべてのセットを完了にする",
   "All weigh-ins": "すべての体重記録",
   "{0} weigh-in": "体重記録{0}件",

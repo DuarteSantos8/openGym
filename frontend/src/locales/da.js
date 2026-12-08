@@ -1927,6 +1927,7 @@ export default {
   "Show which muscles this workout trained.": "Vis hvilke muskler denne træning ramte.",
   "Preview of the image to share": "Forhåndsvisning af billedet, der skal deles",
   "Log this workout": "Log denne træning",
+  "Trained that day and never hit start?": "Trænede du den dag uden at trykke start?",
   "Mark all sets done": "Markér alle sæt som færdige",
   "All weigh-ins": "Alle vejninger",
   "{0} weigh-in": "{0} vejning",

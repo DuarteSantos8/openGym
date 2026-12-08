@@ -1930,6 +1930,7 @@ export default {
   "Show which muscles this workout trained.": "Tunjukkan otot mana yang dilatih oleh latihan ini.",
   "Preview of the image to share": "Pratinjau gambar yang akan dibagikan",
   "Log this workout": "Catat latihan ini",
+  "Trained that day and never hit start?": "Latihan hari itu tapi lupa tekan mulai?",
   "Mark all sets done": "Tandai semua set selesai",
   "All weigh-ins": "Semua penimbangan",
   "{0} weigh-in": "{0} catatan berat badan",

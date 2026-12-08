@@ -1882,6 +1882,7 @@ export default {
   'Preview of the image to share': 'Paylaşılacak görselin önizlemesi',
   // --- a missed day logged afterwards (#284) ---
   'Log this workout': 'Bu antrenmanı kaydet',
+  "Trained that day and never hit start?": "O gün antrenman yaptın ama başlata hiç basmadın mı?",
   'Mark all sets done': 'Tüm setleri tamamlandı olarak işaretle',
   // --- every weigh-in, week by week ---
   'All weigh-ins': 'Tüm tartımlar',

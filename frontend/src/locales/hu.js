@@ -1885,6 +1885,7 @@ export default {
   'Preview of the image to share': 'A megosztandó kép előnézete',
   // --- a missed day logged afterwards (#284) ---
   'Log this workout': 'Az edzés rögzítése',
+  "Trained that day and never hit start?": "Aznap edzettél, de nem nyomtál Indítást?",
   'Mark all sets done': 'Összes sorozat késznek jelölése',
   // --- every weigh-in, week by week ---
   'All weigh-ins': 'Összes mérés',

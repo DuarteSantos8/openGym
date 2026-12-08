@@ -1877,6 +1877,7 @@ export default {
   'Show which muscles this workout trained.': 'Ukáže, které svaly tento trénink zapojil.',
   'Preview of the image to share': 'Náhled obrázku ke sdílení',
   'Log this workout': 'Zapsat tento trénink',
+  "Trained that day and never hit start?": "Ten den jsi trénoval a nezmáčkl Start?",
   'Mark all sets done': 'Odškrtnout všechny série',
   'All weigh-ins': 'Všechna vážení',
   '{0} weigh-in': '{0} vážení',

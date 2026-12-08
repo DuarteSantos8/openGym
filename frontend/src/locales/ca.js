@@ -1550,6 +1550,7 @@ export default {
   'Preview of the image to share': 'Previsualització de la imatge per compartir',
   // --- a missed day logged afterwards (#284) ---
   'Log this workout': 'Registra aquest entrenament',
+  "Trained that day and never hit start?": "Vas entrenar aquell dia i no vas prémer Comença?",
   'Mark all sets done': 'Marca totes les sèries com a fetes',
   // --- every weigh-in, week by week ---
   'All weigh-ins': 'Tots els pesatges',

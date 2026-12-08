@@ -1776,6 +1776,7 @@ export default {
   "Show which muscles this workout trained.": "نشان دهید که این تمرین کدام عضلات را تمرین داده است.",
   "Preview of the image to share": "پیش نمایش تصویر برای اشتراک گذاری",
   "Log this workout": "این تمرین را ثبت کنید",
+  "Trained that day and never hit start?": "آن روز تمرین کردی و دکمهٔ شروع را نزدی؟",
   "Mark all sets done": "تمام ست‌ها را انجام شده علامت‌گذاری کنید",
   "All weigh-ins": "همه وزن‌کشی‌ها",
   "{0} weigh-in": "{0} وزن‌کشی",

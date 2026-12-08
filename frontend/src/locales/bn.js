@@ -1930,6 +1930,7 @@ export default {
   'Could not copy': 'কপি করা যায়নি',
   // --- a missed day logged afterwards (#284) ---
   'Log this workout': 'এই ওয়ার্কআউট লগ করুন',
+  "Trained that day and never hit start?": "সেদিন ট্রেনিং করেছিলেন কিন্তু স্টার্ট চাপেননি?",
   'Mark all sets done': 'সব সেট সম্পন্ন হিসেবে চিহ্নিত করুন',
   // --- every weigh-in, week by week ---
   'All weigh-ins': 'সব ওজন মাপা',

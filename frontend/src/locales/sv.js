@@ -1903,6 +1903,7 @@ export default {
   'Preview of the image to share': 'Förhandsvisning av bilden som ska delas',
   // --- a missed day logged afterwards (#284) ---
   'Log this workout': 'Logga det här passet',
+  "Trained that day and never hit start?": "Tränade du den dagen men tryckte aldrig på start?",
   'Mark all sets done': 'Markera alla set som klara',
   // --- every weigh-in, week by week ---
   'All weigh-ins': 'Alla vägningar',

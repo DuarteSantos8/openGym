@@ -1866,6 +1866,7 @@ export default {
   'Preview of the image to share': '待分享圖片的預覽',
   // --- a missed day logged afterwards (#284) ---
   'Log this workout': '補記本次訓練',
+  "Trained that day and never hit start?": "那天練了卻沒按開始？",
   'Mark all sets done': '將所有組數標記為已完成',
   // --- every weigh-in, week by week ---
   'All weigh-ins': '所有體重紀錄',

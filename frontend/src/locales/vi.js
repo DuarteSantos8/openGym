@@ -1877,6 +1877,7 @@ export default {
   'Show which muscles this workout trained.': 'Xem các nhóm cơ đã tập trong buổi này.',
   'Preview of the image to share': 'Xem trước ảnh chia sẻ',
   'Log this workout': 'Lưu buổi tập này',
+  "Trained that day and never hit start?": "Hôm đó có tập mà quên bấm bắt đầu?",
   'Mark all sets done': 'Đánh dấu hoàn thành tất cả hiệp',
   'All weigh-ins': 'Tất cả lần cân',
   '{0} weigh-in': '{0} lần cân',

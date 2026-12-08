@@ -1882,6 +1882,7 @@ export default {
   'Preview of the image to share': 'साझा की जाने वाली छवि का पूर्वावलोकन',
   // --- a missed day logged afterwards (#284) ---
   'Log this workout': 'यह वर्कआउट दर्ज करें',
+  "Trained that day and never hit start?": "उस दिन ट्रेनिंग की पर स्टार्ट नहीं दबाया?",
   'Mark all sets done': 'सभी सेट पूरे मार्क करें',
   // --- every weigh-in, week by week ---
   'All weigh-ins': 'सभी वज़न मापन',

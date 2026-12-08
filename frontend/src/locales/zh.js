@@ -1882,6 +1882,7 @@ export default {
   'Preview of the image to share': '待分享图片的预览',
   // --- a missed day logged afterwards (#284) ---
   'Log this workout': '补记这次训练',
+  "Trained that day and never hit start?": "那天练了却没点开始？",
   'Mark all sets done': '将所有组标为完成',
   // --- every weigh-in, week by week ---
   'All weigh-ins': '全部称重记录',

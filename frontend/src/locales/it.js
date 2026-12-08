@@ -1886,6 +1886,7 @@ export default {
   'Preview of the image to share': 'Anteprima dell’immagine da condividere',
   // --- a missed day logged afterwards (#284) ---
   'Log this workout': 'Registra questo allenamento',
+  "Trained that day and never hit start?": "Ti sei allenato quel giorno senza premere Inizia?",
   'Mark all sets done': 'Segna tutte le serie come fatte',
   // --- every weigh-in, week by week ---
   'All weigh-ins': 'Tutte le pesate',
