@@ -110,6 +110,19 @@ describe('the copy "Keep profile as is" set aside', () => {
     expect(S.resetAt || 0).toBe(0)
   })
 
+  // CodeRabbit on #1884, second round: a guest's removal of a day's weigh-in is not the account's.
+  it('does not let the kept copy\'s removals take the account\'s entries', async () => {
+    localStorage.removeItem('gym_owner')
+    useStore.setState({ S: { ...clone(DEF), _ts: 500, workouts: [w('d1', '2026-12-01')], deleted: { bodyweight: { '2026-11-20': 9e12 } } }, user: null, ready: true })
+    const server = { ...clone(DEF), _ts: 400, workouts: [w('s1', '2026-11-20')], bodyweight: [{ d: '2026-11-20', w: 80, t: 1000 }], _rev: 4 }
+    api.mockImplementation(async (p, o) => (o?.method === 'PUT' ? { ok: true, rev: 5 } : { state: clone(server), rev: 4 }))
+    useStore.getState().setUser({ id: 'me', name: 'Me' }, { adopt: true })
+    await useStore.getState().adoptProfile(async () => false)
+    const [k] = await useStore.getState().keptChanges()
+    expect(await useStore.getState().addKept(k.server, k.uid)).toBe(true)
+    expect(useStore.getState().S.bodyweight.map(e => e.d)).toEqual(['2026-11-20'])
+  })
+
   it('keeps the kept copy when the device cannot store and the server cannot be reached', async () => {
     localStorage.removeItem('gym_owner')
     useStore.setState({ S: { ...clone(DEF), _ts: 500, workouts: [w('d1', '2026-12-01')] }, user: null, ready: true })

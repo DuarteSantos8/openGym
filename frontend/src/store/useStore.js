@@ -2034,8 +2034,10 @@ export const useStore = create((set, get) => {
       if (!isCurrent(tok) || !all[key]?.state) return false
       const S = get().S
       // A reset made on the kept copy (a guest's "Reset everything") is that copy's own history, not
-      // the account's: carried in, its stamps would wipe the account's settings (sinceReset).
-      const { resetAt, resetIds, ...kept } = all[key].state
+      // the account's: carried in, its stamps would wipe the account's settings (sinceReset). Its
+      // removals are its own too: keyed by day (weigh-ins) or exercise, they would name the
+      // account's entry of that day, which the guest never had (as in the sign-in merge).
+      const { resetAt, resetIds, deleted, ...kept } = all[key].state
       const merged = Object.assign(clone(DEF), mergeStates(S, kept))
       // Either running workout comes in the merged profile's unit: the kept copy may have switched it.
       merged.active = carryActive(S, merged) || carryActive(all[key].state, merged) || null
