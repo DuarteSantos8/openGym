@@ -6125,4 +6125,8 @@ export default {
   "Self-timer": "مؤقّت ذاتي",
   "Overlay: {0}": "تراكب: {0}",
   "No camera available here. Add the photo from your gallery instead.": "لا توجد كاميرا متاحة هنا. أضف الصورة من معرضك.",
+  // --- Stats: key lifts (Discord #dev-talk 2026-12-02) ---
+  "Key lifts": "التمارين الأساسية",
+  "Heaviest first": "الأثقل أولًا",
+  "Pick up to {0} lifts you care about. The card opens on them, and they come first.": "اختر حتى {0} تمارين تهمّك. تفتح البطاقة عليها وتأتي أولًا.",
 }

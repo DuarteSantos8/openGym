@@ -5977,4 +5977,8 @@ export default {
   "Self-timer": "טיימר עצמי",
   "Overlay: {0}": "שכבת-על: {0}",
   "No camera available here. Add the photo from your gallery instead.": "אין כאן מצלמה זמינה. הוסיפו את התמונה מהגלריה במקום.",
+  // --- Stats: key lifts (Discord #dev-talk 2026-12-02) ---
+  "Key lifts": "תרגילי מפתח",
+  "Heaviest first": "הכבד ביותר קודם",
+  "Pick up to {0} lifts you care about. The card opens on them, and they come first.": "בחרו עד {0} תרגילים שחשובים לכם. הכרטיס נפתח עליהם, והם מופיעים ראשונים.",
 }

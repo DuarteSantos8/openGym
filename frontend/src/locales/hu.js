@@ -6073,4 +6073,8 @@ export default {
   "Self-timer": "Önkioldó",
   "Overlay: {0}": "Átfedés: {0}",
   "No camera available here. Add the photo from your gallery instead.": "Itt nincs elérhető kamera. Add hozzá a fotót a galériádból.",
+  // --- Stats: key lifts (Discord #dev-talk 2026-12-02) ---
+  "Key lifts": "Kulcsgyakorlatok",
+  "Heaviest first": "A legnehezebb elöl",
+  "Pick up to {0} lifts you care about. The card opens on them, and they come first.": "Válassz legfeljebb {0} gyakorlatot, ami fontos neked. A kártya ezekkel nyílik, és ezek jönnek elöl.",
 }

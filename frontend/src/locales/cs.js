@@ -6036,4 +6036,8 @@ export default {
   "Self-timer": "Samospoušť",
   "Overlay: {0}": "Překrytí: {0}",
   "No camera available here. Add the photo from your gallery instead.": "Kamera tu není k dispozici. Přidej fotku z galerie.",
+  // --- Stats: key lifts (Discord #dev-talk 2026-12-02) ---
+  "Key lifts": "Klíčové cviky",
+  "Heaviest first": "Nejtěžší první",
+  "Pick up to {0} lifts you care about. The card opens on them, and they come first.": "Vyber až {0} cviků, na kterých ti záleží. Karta se otevře na nich a budou první.",
 }

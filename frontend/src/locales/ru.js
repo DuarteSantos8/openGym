@@ -6074,4 +6074,8 @@ export default {
   "Self-timer": "Таймер",
   "Overlay: {0}": "Наложение: {0}",
   "No camera available here. Add the photo from your gallery instead.": "Камера недоступна. Добавьте фото из галереи.",
+  // --- Stats: key lifts (Discord #dev-talk 2026-12-02) ---
+  "Key lifts": "Ключевые упражнения",
+  "Heaviest first": "Сначала самое тяжёлое",
+  "Pick up to {0} lifts you care about. The card opens on them, and they come first.": "Выберите до {0} упражнений, которые вам важны. Карточка откроется на них, и они будут первыми.",
 }

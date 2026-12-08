@@ -6070,4 +6070,8 @@ export default {
   "Self-timer": "셀프 타이머",
   "Overlay: {0}": "겹쳐 보기: {0}",
   "No camera available here. Add the photo from your gallery instead.": "여기서는 카메라를 사용할 수 없어요. 갤러리에서 사진을 추가하세요.",
+  // --- Stats: key lifts (Discord #dev-talk 2026-12-02) ---
+  "Key lifts": "핵심 운동",
+  "Heaviest first": "무거운 순",
+  "Pick up to {0} lifts you care about. The card opens on them, and they come first.": "중요한 운동을 최대 {0}개까지 고르세요. 카드가 그 운동으로 열리고, 맨 앞에 나와요.",
 }

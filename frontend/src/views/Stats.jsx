@@ -51,7 +51,8 @@ import {
   effortHistogram, isHardSet, HARD_RIR, rirOf, readsRatingsOnly
 } from '../lib/effort.js'
 import { anchorsByWorkout, resolveSetRir } from '../lib/recovery.js'
-import { Button, Segmented, SelectRow, Row, MenuButton } from '../components/ui.jsx'
+import { Button, Segmented, SelectRow, MultiSelectRow, Row, MenuButton } from '../components/ui.jsx'
+import { keyLiftsOf, keyLiftsFirst, toggleKeyLift, setKeyLifts, KEY_LIFTS_MAX } from '../lib/key-lifts.ts'
 import { tappable } from '../lib/use-sheet-keyboard.js'
 import { isWarmupRow } from '../lib/workout-model.ts'
 import { exView, exUnitOf, shownWeight } from '../lib/ex-unit.js'
@@ -714,7 +715,19 @@ export default function Stats() {
   const exHist = [...new Set(workouts.flatMap(w => w.entries.map(e => e.id)))].filter(id => EXIDX[id] || nameOf(id) !== id)
   const exCurrent = Object.fromEntries(exHist.map(id => [id, currentOf(id)]))
   exHist.sort((a, b) => exCurrent[b].mx - exCurrent[a].mx || nameOf(a).localeCompare(nameOf(b)))
-  const curEx = exId && exHist.includes(exId) ? exId : exHist[0] || null
+  // Your key lifts (lib/key-lifts.ts) lead the list and the card opens on the first of them;
+  // without any it opens on the heaviest, as it always did.
+  const keyLifts = keyLiftsOf(S).filter(id => exHist.includes(id))
+  const exOrder = keyLiftsFirst(exHist, keyLifts)
+  const curEx = exId && exHist.includes(exId) ? exId : exOrder[0] || null
+  const exLabel = id => (EXIDX[id] ? exerciseNameText(EXIDX[id]) : nameOf(id))
+  const exSearch = {
+    placeholder: t('Search…'),
+    label: t('Search…'),
+    emptyLabel: t('No match'),
+    match: (option, query) => matchExercise(matcherOf(option.value), query),
+  }
+  const toggleKey = id => useStore.getState().update(s => { setKeyLifts(s, toggleKeyLift(keyLiftsOf(s), id)) })
   // A completed reps work row is authoritative for strength metrics, even when the parent
   // target also contains timed/cardio work. Entries without reps rows use their selected mode.
   // The chosen exercise is charted in its own weight unit when it has one (#657, lib/ex-unit.js):
@@ -1035,15 +1048,19 @@ export default function Stats() {
         {/* What to chart, as one grouped list: the exercise, then the chart of it. */}
         <div className="sect-b ex-pick">
           <SelectRow title={t('Exercise')} sheetTitle={t('Exercise progress')} value={curEx} onChange={setExId} stackedValue
-            options={exHist.map(id => ({ value: id, label: (EXIDX[id] ? exerciseNameText(EXIDX[id]) : nameOf(id)) + (exCurrent[id].mx ? ' · ' + fmtNum(exCurrent[id].shown ?? exCurrent[id].mx) + ' ' + exCurrent[id].unit : '') }))}
-            search={{
-              placeholder: t('Search…'),
-              label: t('Search…'),
-              emptyLabel: t('No match'),
-              match: (option, query) => matchExercise(matcherOf(option.value), query),
-            }} />
+            options={exOrder.map(id => ({ value: id, label: exLabel(id) + (exCurrent[id].mx ? ' · ' + fmtNum(exCurrent[id].shown ?? exCurrent[id].mx) + ' ' + exCurrent[id].unit : '') }))}
+            search={exSearch} />
           {exOpts.length > 1 && <SelectRow title={t('Chart')} value={exMetricValue} onChange={pickMetric} options={exOpts} />}
+          <MultiSelectRow title={t('Key lifts')} className="key-lifts-row" values={keyLifts} onToggle={toggleKey}
+            options={exOrder.map(id => ({ value: id, label: exLabel(id) }))} search={exSearch}
+            noneLabel={t('Heaviest first')} summary={String(keyLifts.length)} doneLabel={t('Done')} max={KEY_LIFTS_MAX}
+            hint={t('Pick up to {0} lifts you care about. The card opens on them, and they come first.', KEY_LIFTS_MAX)} />
         </div>
+        {/* The key lifts as chips, one tap from each other. */}
+        {keyLifts.length > 1 && <div className="chips key-lifts" role="group" aria-label={t('Key lifts')}>
+          {keyLifts.map(id => <button key={id} type="button" className={'chip nocap' + (id === curEx ? ' on' : '')} aria-pressed={id === curEx}
+            onClick={() => setExId(id)}>{exLabel(id)}</button>)}
+        </div>}
         <Segmented className="seg-range" of={t('Exercise progress')} value={exRange} onChange={setExRange} options={rangeOptions()} />
         <div className="chart">
           {rangeTooShort

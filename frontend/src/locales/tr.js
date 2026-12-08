@@ -6070,4 +6070,8 @@ export default {
   "Self-timer": "Zamanlayıcı",
   "Overlay: {0}": "Bindirme: {0}",
   "No camera available here. Add the photo from your gallery instead.": "Burada kamera yok. Fotoğrafı galerinden ekle.",
+  // --- Stats: key lifts (Discord #dev-talk 2026-12-02) ---
+  "Key lifts": "Ana hareketler",
+  "Heaviest first": "Önce en ağır",
+  "Pick up to {0} lifts you care about. The card opens on them, and they come first.": "Önemsediğin en fazla {0} hareketi seç. Kart onlarla açılır ve önce onlar gelir.",
 }

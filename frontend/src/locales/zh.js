@@ -6070,4 +6070,8 @@ export default {
   "Self-timer": "自拍计时",
   "Overlay: {0}": "叠加：{0}",
   "No camera available here. Add the photo from your gallery instead.": "此处没有可用的摄像头。请改为从相册添加照片。",
+  // --- Stats: key lifts (Discord #dev-talk 2026-12-02) ---
+  "Key lifts": "核心动作",
+  "Heaviest first": "最重的在前",
+  "Pick up to {0} lifts you care about. The card opens on them, and they come first.": "最多选 {0} 个你在意的动作。卡片会先显示它们，并排在最前面。",
 }

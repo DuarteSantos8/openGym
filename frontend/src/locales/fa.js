@@ -6036,4 +6036,8 @@ export default {
   "Self-timer": "تایمر عکاسی",
   "Overlay: {0}": "روی‌هم‌گذاری: {0}",
   "No camera available here. Add the photo from your gallery instead.": "اینجا دوربینی در دسترس نیست. عکس را از گالری اضافه کن.",
+  // --- Stats: key lifts (Discord #dev-talk 2026-12-02) ---
+  "Key lifts": "حرکت‌های کلیدی",
+  "Heaviest first": "اول سنگین‌ترین",
+  "Pick up to {0} lifts you care about. The card opens on them, and they come first.": "تا {0} حرکتی را که برایت مهم است انتخاب کن. کارت با آن‌ها باز می‌شود و اول می‌آیند.",
 }

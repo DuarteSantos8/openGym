@@ -6117,4 +6117,8 @@ export default {
   "Self-timer": "Självutlösare",
   "Overlay: {0}": "Överlagring: {0}",
   "No camera available here. Add the photo from your gallery instead.": "Ingen kamera tillgänglig här. Lägg till fotot från ditt galleri.",
+  // --- Stats: key lifts (Discord #dev-talk 2026-12-02) ---
+  "Key lifts": "Nyckelövningar",
+  "Heaviest first": "Tyngst först",
+  "Pick up to {0} lifts you care about. The card opens on them, and they come first.": "Välj upp till {0} övningar du bryr dig om. Kortet öppnar på dem, och de kommer först.",
 }

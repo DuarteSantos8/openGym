@@ -6070,4 +6070,8 @@ export default {
   "Self-timer": "सेल्फ़-टाइमर",
   "Overlay: {0}": "ओवरले: {0}",
   "No camera available here. Add the photo from your gallery instead.": "यहाँ कोई कैमरा उपलब्ध नहीं है। अपनी गैलरी से फ़ोटो जोड़ें।",
+  // --- Stats: key lifts (Discord #dev-talk 2026-12-02) ---
+  "Key lifts": "मुख्य एक्सरसाइज़",
+  "Heaviest first": "सबसे भारी पहले",
+  "Pick up to {0} lifts you care about. The card opens on them, and they come first.": "अपनी पसंद की ज़्यादा से ज़्यादा {0} एक्सरसाइज़ चुनें। कार्ड इन्हीं पर खुलेगा, और ये सबसे ऊपर रहेंगी।",
 }

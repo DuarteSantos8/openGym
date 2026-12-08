@@ -6035,4 +6035,8 @@ export default {
   "Self-timer": "Timer otomatis",
   "Overlay: {0}": "Lapisan: {0}",
   "No camera available here. Add the photo from your gallery instead.": "Tidak ada kamera di sini. Tambahkan foto dari galeri.",
+  // --- Stats: key lifts (Discord #dev-talk 2026-12-02) ---
+  "Key lifts": "Latihan utama",
+  "Heaviest first": "Terberat dulu",
+  "Pick up to {0} lifts you care about. The card opens on them, and they come first.": "Pilih hingga {0} latihan yang penting buatmu. Kartu dibuka dengan latihan itu, dan latihan itu tampil duluan.",
 };

@@ -6070,4 +6070,8 @@ export default {
   "Self-timer": "Temporizador",
   "Overlay: {0}": "Superposición: {0}",
   "No camera available here. Add the photo from your gallery instead.": "No hay cámara disponible aquí. Añade la foto desde tu galería.",
+  // --- Stats: key lifts (Discord #dev-talk 2026-12-02) ---
+  "Key lifts": "Ejercicios clave",
+  "Heaviest first": "Primero el más pesado",
+  "Pick up to {0} lifts you care about. The card opens on them, and they come first.": "Elige hasta {0} ejercicios que te importen. La tarjeta se abre con ellos y salen primero.",
 }

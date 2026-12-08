@@ -6010,4 +6010,8 @@ export default {
   "Self-timer": "Selvudløser",
   "Overlay: {0}": "Overlæg: {0}",
   "No camera available here. Add the photo from your gallery instead.": "Intet kamera her. Tilføj billedet fra dit galleri i stedet.",
+  // --- Stats: key lifts (Discord #dev-talk 2026-12-02) ---
+  "Key lifts": "Nøgleløft",
+  "Heaviest first": "Tungeste først",
+  "Pick up to {0} lifts you care about. The card opens on them, and they come first.": "Vælg op til {0} løft, du går op i. Kortet åbner på dem, og de kommer først.",
 }

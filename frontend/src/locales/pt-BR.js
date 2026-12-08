@@ -4475,6 +4475,10 @@ export const PT_BR_OVERRIDES = {
   // Progress-photo camera (#951, restored in #1315)
   "Flip camera": "Trocar de câmera",
   "No camera available here. Add the photo from your gallery instead.": "Não há câmera disponível aqui. Adicione a foto da sua galeria.",
+  // --- Stats: key lifts (Discord #dev-talk 2026-12-02) ---
+  "Key lifts": "Exercícios-chave",
+  "Heaviest first": "Mais pesado primeiro",
+  "Pick up to {0} lifts you care about. The card opens on them, and they come first.": "Escolha até {0} exercícios que importam para você. O cartão abre neles e eles aparecem primeiro.",
 }
 
 export default { ...pt, ...PT_BR_OVERRIDES }

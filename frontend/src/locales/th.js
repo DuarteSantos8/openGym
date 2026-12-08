@@ -6081,4 +6081,8 @@ export default {
   "Self-timer": "ตั้งเวลาถ่าย",
   "Overlay: {0}": "ซ้อนทับ: {0}",
   "No camera available here. Add the photo from your gallery instead.": "ไม่มีกล้องให้ใช้ที่นี่ เพิ่มรูปจากแกลเลอรีแทน",
+  // --- Stats: key lifts (Discord #dev-talk 2026-12-02) ---
+  "Key lifts": "ท่าหลัก",
+  "Heaviest first": "หนักสุดก่อน",
+  "Pick up to {0} lifts you care about. The card opens on them, and they come first.": "เลือกท่าที่คุณสนใจได้สูงสุด {0} ท่า การ์ดจะเปิดที่ท่าเหล่านี้ และจะแสดงก่อน",
 }

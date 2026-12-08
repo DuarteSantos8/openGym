@@ -6036,4 +6036,8 @@ export default {
   "Self-timer": "Hẹn giờ chụp",
   "Overlay: {0}": "Lớp phủ: {0}",
   "No camera available here. Add the photo from your gallery instead.": "Không có camera ở đây. Hãy thêm ảnh từ thư viện.",
+  // --- Stats: key lifts (Discord #dev-talk 2026-12-02) ---
+  "Key lifts": "Bài tập chính",
+  "Heaviest first": "Nặng nhất trước",
+  "Pick up to {0} lifts you care about. The card opens on them, and they come first.": "Chọn tối đa {0} bài tập bạn quan tâm. Thẻ sẽ mở ở các bài này và chúng luôn đứng đầu.",
 };

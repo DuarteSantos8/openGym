@@ -6099,4 +6099,8 @@ export default {
   "Self-timer": "Temporitzador",
   "Overlay: {0}": "Superposició: {0}",
   "No camera available here. Add the photo from your gallery instead.": "Aquí no hi ha cap càmera disponible. Afegeix la foto des de la galeria.",
+  // --- Stats: key lifts (Discord #dev-talk 2026-12-02) ---
+  "Key lifts": "Exercicis clau",
+  "Heaviest first": "Primer el més pesat",
+  "Pick up to {0} lifts you care about. The card opens on them, and they come first.": "Tria fins a {0} exercicis que t’importin. La targeta s’obre amb ells i surten primer.",
 }

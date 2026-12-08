@@ -4087,6 +4087,8 @@ button.wl-summary{width:100%;padding:0 0 10px;text-align:start;border-radius:var
 /* Exercise progress: what to chart as one inset group, the caption, a day a row. */
 .card .ex-pick{background:var(--surface-2);margin-bottom:10px}
 .ex-pick .lrow-stack-value .lrow-v{white-space:normal;overflow-wrap:break-word}
+/* the key lifts as chips under the picker (lib/key-lifts.ts), the strip running to the card's edge */
+.chips.key-lifts{margin:-4px -4px 6px}
 .ex-cap{margin-top:8px;line-height:var(--lh-small)}
 .ex-cap b{font-weight:600}
 .ex-note{margin-top:4px;line-height:var(--lh-small)}

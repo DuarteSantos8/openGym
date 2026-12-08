@@ -6149,4 +6149,8 @@ export default {
   "Self-timer": "সেলফ-টাইমার",
   "Overlay: {0}": "ওভারলে: {0}",
   "No camera available here. Add the photo from your gallery instead.": "এখানে কোনো ক্যামেরা নেই। গ্যালারি থেকে ছবি যোগ করুন।",
+  // --- Stats: key lifts (Discord #dev-talk 2026-12-02) ---
+  "Key lifts": "মূল ব্যায়াম",
+  "Heaviest first": "সবচেয়ে ভারী আগে",
+  "Pick up to {0} lifts you care about. The card opens on them, and they come first.": "তোমার কাছে গুরুত্বপূর্ণ সর্বোচ্চ {0}টি ব্যায়াম বাছো। কার্ডটি এগুলো দিয়েই খুলবে, আর এগুলো আগে থাকবে।",
 }

@@ -6090,4 +6090,8 @@ export default {
   "Self-timer": "Selbstauslöser",
   "Overlay: {0}": "Überlagerung: {0}",
   "No camera available here. Add the photo from your gallery instead.": "Hier ist keine Kamera verfügbar. Füge das Foto stattdessen aus deiner Galerie hinzu.",
+  // --- Stats: key lifts (Discord #dev-talk 2026-12-02) ---
+  "Key lifts": "Kernübungen",
+  "Heaviest first": "Schwerste zuerst",
+  "Pick up to {0} lifts you care about. The card opens on them, and they come first.": "Wähl bis zu {0} Übungen, die dir wichtig sind. Die Karte öffnet mit ihnen, und sie stehen oben.",
 }

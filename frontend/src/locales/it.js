@@ -6080,4 +6080,8 @@ export default {
   "Self-timer": "Timer di scatto",
   "Overlay: {0}": "Sovrapposizione: {0}",
   "No camera available here. Add the photo from your gallery instead.": "Nessuna fotocamera disponibile qui. Aggiungi la foto dalla galleria.",
+  // --- Stats: key lifts (Discord #dev-talk 2026-12-02) ---
+  "Key lifts": "Esercizi chiave",
+  "Heaviest first": "Prima il più pesante",
+  "Pick up to {0} lifts you care about. The card opens on them, and they come first.": "Scegli fino a {0} esercizi che ti stanno a cuore. La scheda si apre su di loro, e vengono per primi.",
 }
