@@ -4551,6 +4551,7 @@ export const PT_BR_OVERRIDES = {
   "Make a custom copy": "Criar uma cópia sua",
   "One long picture with every set. The bigger the workout, the longer it gets.": "Uma imagem comprida com todas as séries. Quanto maior o treino, mais comprida ela fica.",
   "Remove {0} from the routine": "Tirar {0} da rotina",
+  "Round to ({0})": "Arredondar para ({0})",
 }
 
 export default { ...pt, ...PT_BR_OVERRIDES }

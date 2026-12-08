@@ -6140,6 +6140,7 @@ export default {
   // --- Training max, % back-off, sets to failure and the 1RM range (engine port) ---
   "Training max ({0})": "Trainingsmaximum ({0})",
   "Add each cycle ({0})": "Plus pro Zyklus ({0})",
+  "Round to ({0})": "Runden auf ({0})",
   "From your best e1RM: {0} {1}.": "Aus deinem besten e1RM: {0} {1}.",
   "No e1RM yet, so the first session sets the baseline.": "Noch kein e1RM, also legt die erste Einheit die Basis.",
   "Sets and reps come from the week of the cycle.": "Sätze und Wiederholungen kommen aus der Woche im Zyklus.",

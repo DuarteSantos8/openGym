@@ -6175,6 +6175,7 @@ export default {
   // --- Training max, % back-off, sets to failure and the 1RM range (engine port) ---
   "Training max ({0})": "الحدّ الأقصى التدريبي ({0})",
   "Add each cycle ({0})": "أضف كل دورة ({0})",
+  "Round to ({0})": "التقريب إلى ({0})",
   "From your best e1RM: {0} {1}.": "من أفضل e1RM لديك: {0} {1}.",
   "No e1RM yet, so the first session sets the baseline.": "لا يوجد e1RM بعد، لذا تضع الحصة الأولى خط الأساس.",
   "Sets and reps come from the week of the cycle.": "المجموعات والتكرارات تأتي من أسبوع الدورة.",

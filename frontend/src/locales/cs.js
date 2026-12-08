@@ -6086,6 +6086,7 @@ export default {
   // --- Training max, % back-off, sets to failure and the 1RM range (engine port) ---
   "Training max ({0})": "Tréninkové maximum ({0})",
   "Add each cycle ({0})": "Přidat každý cyklus ({0})",
+  "Round to ({0})": "Zaokrouhlit na ({0})",
   "From your best e1RM: {0} {1}.": "Z tvého nejlepšího e1RM: {0} {1}.",
   "No e1RM yet, so the first session sets the baseline.": "Zatím žádné e1RM, takže základ určí první trénink.",
   "Sets and reps come from the week of the cycle.": "Série a opakování určuje týden cyklu.",

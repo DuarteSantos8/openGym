@@ -6167,6 +6167,7 @@ export default {
   // --- Training max, % back-off, sets to failure and the 1RM range (engine port) ---
   "Training max ({0})": "Träningsmax ({0})",
   "Add each cycle ({0})": "Lägg till varje cykel ({0})",
+  "Round to ({0})": "Avrunda till ({0})",
   "From your best e1RM: {0} {1}.": "Från ditt bästa e1RM: {0} {1}.",
   "No e1RM yet, so the first session sets the baseline.": "Inget e1RM än, så första passet sätter utgångsläget.",
   "Sets and reps come from the week of the cycle.": "Set och reps kommer från veckan i cykeln.",

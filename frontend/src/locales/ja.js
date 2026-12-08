@@ -6052,6 +6052,7 @@ export default {
   // --- Training max, % back-off, sets to failure and the 1RM range (engine port) ---
   "Training max ({0})": "トレーニングマックス（{0}）",
   "Add each cycle ({0})": "サイクルごとの加算（{0}）",
+  "Round to ({0})": "丸め幅（{0}）",
   "From your best e1RM: {0} {1}.": "ベストe1RMから：{0} {1}。",
   "No e1RM yet, so the first session sets the baseline.": "まだe1RMがないので、最初のセッションが基準になります。",
   "Sets and reps come from the week of the cycle.": "セット数と回数はサイクルの週で決まります。",

@@ -6123,6 +6123,7 @@ export default {
   // --- Training max, % back-off, sets to failure and the 1RM range (engine port) ---
   "Training max ({0})": "Edzésmaximum ({0})",
   "Add each cycle ({0})": "Ciklusonkénti növelés ({0})",
+  "Round to ({0})": "Kerekítés ({0})",
   "From your best e1RM: {0} {1}.": "A legjobb e1RM-edből: {0} {1}.",
   "No e1RM yet, so the first session sets the baseline.": "Még nincs e1RM, így az első edzés adja az alapot.",
   "Sets and reps come from the week of the cycle.": "A sorozatok és ismétlések a ciklus hetéből jönnek.",

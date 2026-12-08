@@ -6027,6 +6027,7 @@ export default {
   // --- Training max, % back-off, sets to failure and the 1RM range (engine port) ---
   "Training max ({0})": "Harjoitusmaksimi ({0})",
   "Add each cycle ({0})": "Lisäys joka sykli ({0})",
+  "Round to ({0})": "Pyöristys ({0})",
   "From your best e1RM: {0} {1}.": "Parhaasta e1RM:stäsi: {0} {1}.",
   "No e1RM yet, so the first session sets the baseline.": "Ei vielä e1RM:ää, joten ensimmäinen treeni asettaa lähtötason.",
   "Sets and reps come from the week of the cycle.": "Sarjat ja toistot tulevat syklin viikosta.",

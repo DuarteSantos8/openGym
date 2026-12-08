@@ -88,6 +88,19 @@ describe('exercise settings: training-max rules', () => {
     expect(saved(onSave).tmInc).toBe(5)
   })
 
+  it('"Add each cycle" steps by the weight step, and the step says it is what weights round to (QA 1.4.7)', () => {
+    const { host, onSave } = open({ ...base, inc: 2.5 })
+    expect(field(host, 'Step (kg)')).toBeTruthy()
+    pick(host, 'Rule', '5/3/1')
+    expect(field(host, 'Step (kg)')).toBeUndefined()
+    expect(field(host, 'Round to (kg)')).toBeTruthy()
+    type(field(host, 'Add each cycle (kg)'), '5')
+    const plus = [...field(host, 'Add each cycle (kg)').closest('.stp-w').querySelectorAll('button')].find(b => b.getAttribute('aria-label')?.includes('Increase'))
+    act(() => plus.click())
+    save(host)
+    expect(saved(onSave).tmInc).toBe(7.5)
+  })
+
   it('accumulation keeps its range and writes the More numbers only when changed', () => {
     const { host, onSave } = open({ ...base, reps: 12, repsMin: 8 })
     pick(host, 'Rule', 'Accumulation / intensification')
