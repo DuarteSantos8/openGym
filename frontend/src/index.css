@@ -4671,10 +4671,17 @@ button.wl-summary{width:100%;padding:0 0 10px;text-align:start;border-radius:var
 .bandrow-main{flex:1;display:flex;align-items:center;gap:10px;min-height:44px;text-align:left;min-width:0}
 .bandrow-name{flex:1;min-width:0;overflow-wrap:anywhere}
 .bandedit{flex-basis:100%;display:grid;gap:10px;padding:4px 0 12px}
-.bandswatches{display:flex;flex-wrap:wrap;gap:10px}
-.bandswatch{width:32px;height:32px;border-radius:50%;background:var(--band);box-shadow:inset 0 0 0 1px var(--sep);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--label) 18%,transparent);transition:transform var(--fast) var(--ease)}
+/* Three rows (light, middle, dark), one column per hue; the swatches share the row's width. */
+.bandswatches{display:grid;grid-template-columns:repeat(9,minmax(0,36px));gap:8px 6px}
+.bandswatch{width:100%;max-width:36px;height:auto;aspect-ratio:1;border-radius:50%;background:var(--band);box-shadow:inset 0 0 0 1px var(--sep);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--label) 18%,transparent);transition:transform var(--fast) var(--ease)}
 .bandswatch:active{transform:scale(var(--press-scale))}
 .bandswatch.on{box-shadow:0 0 0 2px var(--bg),0 0 0 4px var(--band)}
+.bandcustom{position:relative;display:flex;align-items:center;gap:10px;min-height:44px;cursor:pointer;color:var(--label)}
+.bandcustom .bandcustom-sw{width:32px;flex:none}
+.bandcustom.on .bandcustom-sw{box-shadow:0 0 0 2px var(--bg),0 0 0 4px var(--band)}
+/* the real input covers the row, invisible, so a tap anywhere on it opens the system picker */
+.bandcustom-in{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;border:0;padding:0}
+.bandcustom:focus-within .bandcustom-sw{outline:2px solid var(--acc);outline-offset:3px}
 @supports not (color: color-mix(in srgb, red 50%, blue)){.chip.band.on-band{background:var(--surface-3)}}
 /* ------------------------------------------------- the live widget (v1.4.5) -- */
 /* Settings > Workout > Live widget (components/LiveWidgetSettings.jsx) and its previews

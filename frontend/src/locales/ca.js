@@ -5700,6 +5700,7 @@ export default {
   "Move {0} up": "Mou {0} amunt",
   "Move {0} down": "Mou {0} avall",
   "Colour": "Color",
+  "Any colour": "Qualsevol color",
   "Resistance ({0}, optional)": "Resistència ({0}, opcional)",
   "Start with the usual five": "Comença amb les cinc habituals",
   "Add a band": "Afegeix una banda",

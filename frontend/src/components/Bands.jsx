@@ -1,12 +1,12 @@
 // Resistance bands (lib/bands.js, Reddit): the chips under a set that say which bands it was done
 // with, the same chips for a plan slot's starting bands, and the editor for your own bands
 // (Settings → Equipment → Resistance bands).
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useStore } from '../store/useStore.js'
 import { useUI } from '../store/useUI.js'
 import { t } from '../lib/i18n.js'
 import { fmtNum } from '../lib/format.ts'
-import { bandsOf, cleanBands, starterBands, newBandId, setBandsOf, bandLabel, BAND_COLORS, BAND_NAME_MAX, BAND_LEVEL_MAX, MAX_BANDS } from '../lib/bands.js'
+import { bandsOf, cleanBands, starterBands, newBandId, setBandsOf, bandLabel, BAND_COLORS, BAND_PALETTE, inBandPalette, BAND_NAME_MAX, BAND_LEVEL_MAX, MAX_BANDS } from '../lib/bands.js'
 import { Button, TextField, NumberField } from './ui.jsx'
 import Icon from './Icon.jsx'
 import { useListReorder, moved } from '../lib/use-list-reorder.js'
@@ -95,9 +95,11 @@ function BandsSheet({ close }) {
           <DraftField value={b.level || ''} maxLength={BAND_LEVEL_MAX} aria-label={t('Level or strength (optional)')}
             placeholder={t('Level or strength (optional), like “Heavy”')} onSave={v => patch(b.id, { level: v })} />
           <div className="bandswatches" role="radiogroup" aria-label={t('Colour')}>
-            {BAND_COLORS.map(c => <button key={c} type="button" role="radio" aria-checked={b.color === c} aria-label={c}
+            {/* light, middle, dark: one column per hue */}
+            {BAND_PALETTE.flat().map(c => <button key={c} type="button" role="radio" aria-checked={b.color === c} aria-label={c}
               className={'bandswatch' + (b.color === c ? ' on' : '')} style={{ '--band': c }} onClick={() => patch(b.id, { color: c })} />)}
           </div>
+          <BandColorInput value={b.color} onPick={c => patch(b.id, { color: c })} />
           <NumberField className="input" decimal value={shown(b.kg) ?? ''} placeholder={t('Resistance ({0}, optional)', S.unit)}
             aria-label={t('Resistance ({0}, optional)', S.unit)} onChange={v => patch(b.id, { kg: stored(v) })} />
           <Button variant="danger" size="sm" icon="trash" onClick={() => { save(bands.filter(x => x.id !== b.id)); setEditing(null) }}>{t('Remove {0}', b.name)}</Button>
@@ -108,6 +110,32 @@ function BandsSheet({ close }) {
     {bands.length < MAX_BANDS && <Button icon="plus" onClick={add} style={{ marginBottom: 8 }}>{t('Add a band')}</Button>}
     <Button variant="primary" onClick={close}>{t('Done')}</Button>
   </>
+}
+
+/**
+ * Any colour at all, after the swatches: the system's colour picker. Saved once the picker is
+ * closed (the native change event), not on every step of a drag through it, so one pick is one
+ * edit to sync. Marked as picked while the band's colour is none of the swatches.
+ */
+function BandColorInput({ value, onPick }) {
+  const ref = useRef(null)
+  const pick = useRef(onPick)
+  pick.current = onPick
+  useEffect(() => {
+    const el = ref.current
+    if (!el) return
+    const on = () => { if (/^#[0-9a-f]{6}$/i.test(el.value)) pick.current(el.value.toLowerCase()) }
+    el.addEventListener('change', on)
+    return () => el.removeEventListener('change', on)
+  }, [])
+  // A swatch picked meanwhile: the picker opens on the band's colour, not on the last one typed.
+  useEffect(() => { if (ref.current && ref.current.value !== value) ref.current.value = value }, [value])
+  const own = !inBandPalette(value)
+  return <label className={'bandcustom' + (own ? ' on' : '')}>
+    <span className="bandswatch bandcustom-sw" style={{ '--band': value }} aria-hidden="true" />
+    <input ref={ref} type="color" className="bandcustom-in" defaultValue={value} />
+    <span>{t('Any colour')}</span>
+  </label>
 }
 
 export const bandsSheet = () => useUI.getState().openSheet(close => <BandsSheet close={close} />)

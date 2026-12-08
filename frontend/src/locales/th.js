@@ -68,6 +68,7 @@ export default {
   "Move {0} up": "เลื่อน {0} ขึ้น",
   "Move {0} down": "เลื่อน {0} ลง",
   "Colour": "สี",
+  "Any colour": "สีอะไรก็ได้",
   "Resistance ({0}, optional)": "แรงต้าน ({0}, ไม่บังคับ)",
   "Start with the usual five": "เริ่มด้วยห้าเส้นตามปกติ",
   "Add a band": "เพิ่มยางยืด",

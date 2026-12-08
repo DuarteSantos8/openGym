@@ -68,6 +68,7 @@ export default {
   "Move {0} up": "{0} feljebb",
   "Move {0} down": "{0} lejjebb",
   "Colour": "Szín",
+  "Any colour": "Bármilyen szín",
   "Resistance ({0}, optional)": "Ellenállás ({0}, nem kötelező)",
   "Start with the usual five": "Kezdés a szokásos öttel",
   "Add a band": "Gumi hozzáadása",

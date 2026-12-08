@@ -68,6 +68,7 @@ export default {
   "Move {0} up": "{0} вище",
   "Move {0} down": "{0} нижче",
   "Colour": "Колір",
+  "Any colour": "Будь-який колір",
   "Resistance ({0}, optional)": "Опір ({0}, необов’язково)",
   "Start with the usual five": "Почати зі звичних п’яти",
   "Add a band": "Додати резинку",

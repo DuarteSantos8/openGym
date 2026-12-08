@@ -61,6 +61,7 @@ export default {
   "Move {0} up": "Siirrä {0} ylös",
   "Move {0} down": "Siirrä {0} alas",
   "Colour": "Väri",
+  "Any colour": "Mikä tahansa väri",
   "Resistance ({0}, optional)": "Vastus ({0}, valinnainen)",
   "Start with the usual five": "Aloita viidellä yleisimmällä",
   "Add a band": "Lisää kuminauha",

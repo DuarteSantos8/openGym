@@ -68,6 +68,7 @@ export default {
   "Move {0} up": "Perkelti {0} aukštyn",
   "Move {0} down": "Perkelti {0} žemyn",
   "Colour": "Spalva",
+  "Any colour": "Bet kokia spalva",
   "Resistance ({0}, optional)": "Pasipriešinimas ({0}, nebūtina)",
   "Start with the usual five": "Pradėk nuo įprastų penkių",
   "Add a band": "Pridėti gumą",

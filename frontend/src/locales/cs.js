@@ -68,6 +68,7 @@ export default {
   "Move {0} up": "Posunout {0} nahoru",
   "Move {0} down": "Posunout {0} dolů",
   "Colour": "Barva",
+  "Any colour": "Jakákoli barva",
   "Resistance ({0}, optional)": "Odpor ({0}, volitelné)",
   "Start with the usual five": "Začít s obvyklou pětkou",
   "Add a band": "Přidat gumu",

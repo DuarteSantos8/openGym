@@ -68,6 +68,7 @@ export default {
   "Move {0} up": "{0} 위로",
   "Move {0} down": "{0} 아래로",
   "Colour": "색",
+  "Any colour": "원하는 색",
   "Resistance ({0}, optional)": "저항 ({0}, 선택)",
   "Start with the usual five": "기본 다섯 개로 시작",
   "Add a band": "밴드 추가",

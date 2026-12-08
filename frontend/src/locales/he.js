@@ -61,6 +61,7 @@ export default {
   "Move {0} up": "העברת {0} למעלה",
   "Move {0} down": "העברת {0} למטה",
   "Colour": "צבע",
+  "Any colour": "כל צבע",
   "Resistance ({0}, optional)": "התנגדות ({0}, לא חובה)",
   "Start with the usual five": "להתחיל עם החמש הרגילות",
   "Add a band": "הוספת גומייה",

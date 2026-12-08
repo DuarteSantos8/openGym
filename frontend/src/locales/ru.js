@@ -68,6 +68,7 @@ export default {
   "Move {0} up": "{0} выше",
   "Move {0} down": "{0} ниже",
   "Colour": "Цвет",
+  "Any colour": "Любой цвет",
   "Resistance ({0}, optional)": "Сопротивление ({0}, необязательно)",
   "Start with the usual five": "Начать с обычных пяти",
   "Add a band": "Добавить резинку",

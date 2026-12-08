@@ -68,6 +68,7 @@ export default {
   "Move {0} up": "نقل {0} لأعلى",
   "Move {0} down": "نقل {0} لأسفل",
   "Colour": "اللون",
+  "Any colour": "أي لون",
   "Resistance ({0}, optional)": "المقاومة ({0}، اختياري)",
   "Start with the usual five": "ابدأ بالخمسة المعتادة",
   "Add a band": "أضف شريطًا",

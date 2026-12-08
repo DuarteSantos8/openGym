@@ -68,6 +68,7 @@ export default {
   "Move {0} up": "Đưa {0} lên",
   "Move {0} down": "Đưa {0} xuống",
   "Colour": "Màu",
+  "Any colour": "Màu bất kỳ",
   "Resistance ({0}, optional)": "Kháng lực ({0}, tùy chọn)",
   "Start with the usual five": "Bắt đầu với năm dây quen thuộc",
   "Add a band": "Thêm dây",

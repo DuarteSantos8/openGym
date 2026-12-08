@@ -68,6 +68,7 @@ export default {
   "Move {0} up": "上移 {0}",
   "Move {0} down": "下移 {0}",
   "Colour": "颜色",
+  "Any colour": "任意颜色",
   "Resistance ({0}, optional)": "阻力（{0}，可选）",
   "Start with the usual five": "从常见的五条开始",
   "Add a band": "添加弹力带",

@@ -68,6 +68,7 @@ export default {
   "Move {0} up": "{0} بالا",
   "Move {0} down": "{0} پایین",
   "Colour": "رنگ",
+  "Any colour": "هر رنگی",
   "Resistance ({0}, optional)": "مقاومت ({0}، اختیاری)",
   "Start with the usual five": "شروع با پنج تای معمول",
   "Add a band": "افزودن کش",

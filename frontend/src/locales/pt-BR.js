@@ -118,6 +118,7 @@ export const PT_BR_OVERRIDES = {
   "Move {0} up": "Subir {0}",
   "Move {0} down": "Descer {0}",
   "Colour": "Cor",
+  "Any colour": "Qualquer cor",
   "Resistance ({0}, optional)": "Resistência ({0}, opcional)",
   "Start with the usual five": "Começar com as cinco de sempre",
   "Add a band": "Adicionar uma banda",

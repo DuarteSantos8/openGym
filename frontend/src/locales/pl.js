@@ -68,6 +68,7 @@ export default {
   "Move {0} up": "Przesuń {0} w górę",
   "Move {0} down": "Przesuń {0} w dół",
   "Colour": "Kolor",
+  "Any colour": "Dowolny kolor",
   "Resistance ({0}, optional)": "Opór ({0}, opcjonalnie)",
   "Start with the usual five": "Zacznij od typowych pięciu",
   "Add a band": "Dodaj gumę",

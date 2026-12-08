@@ -68,6 +68,7 @@ export default {
   "Move {0} up": "Flytta upp {0}",
   "Move {0} down": "Flytta ner {0}",
   "Colour": "Färg",
+  "Any colour": "Valfri färg",
   "Resistance ({0}, optional)": "Motstånd ({0}, valfritt)",
   "Start with the usual five": "Börja med de vanliga fem",
   "Add a band": "Lägg till ett band",

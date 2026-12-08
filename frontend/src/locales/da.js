@@ -68,6 +68,7 @@ export default {
   "Move {0} up": "Flyt {0} op",
   "Move {0} down": "Flyt {0} ned",
   "Colour": "Farve",
+  "Any colour": "Valgfri farve",
   "Resistance ({0}, optional)": "Modstand ({0}, valgfrit)",
   "Start with the usual five": "Start med de sædvanlige fem",
   "Add a band": "Tilføj en elastik",

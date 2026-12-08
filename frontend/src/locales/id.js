@@ -68,6 +68,7 @@ export default {
   "Move {0} up": "Naikkan {0}",
   "Move {0} down": "Turunkan {0}",
   "Colour": "Warna",
+  "Any colour": "Warna apa saja",
   "Resistance ({0}, optional)": "Resistansi ({0}, opsional)",
   "Start with the usual five": "Mulai dengan lima yang biasa",
   "Add a band": "Tambah band",

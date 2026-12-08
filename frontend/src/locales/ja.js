@@ -3668,6 +3668,7 @@ export default {
   "Move {0} up": "{0}を上へ移動",
   "Move {0} down": "{0}を下へ移動",
   "Colour": "カラー",
+  "Any colour": "好きな色",
   "Resistance ({0}, optional)": "抵抗（{0}、任意）",
   "Start with the usual five": "定番の5色から始める",
   "Add a band": "バンドを追加",

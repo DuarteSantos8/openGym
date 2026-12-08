@@ -68,6 +68,7 @@ export default {
   "Move {0} up": "{0} ऊपर करें",
   "Move {0} down": "{0} नीचे करें",
   "Colour": "रंग",
+  "Any colour": "कोई भी रंग",
   "Resistance ({0}, optional)": "प्रतिरोध ({0}, वैकल्पिक)",
   "Start with the usual five": "आम पाँच से शुरू करें",
   "Add a band": "बैंड जोड़ें",

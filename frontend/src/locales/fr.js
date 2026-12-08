@@ -68,6 +68,7 @@ export default {
   "Move {0} up": "Monter {0}",
   "Move {0} down": "Descendre {0}",
   "Colour": "Couleur",
+  "Any colour": "N’importe quelle couleur",
   "Resistance ({0}, optional)": "Résistance ({0}, facultatif)",
   "Start with the usual five": "Commencer avec les cinq habituels",
   "Add a band": "Ajouter un élastique",

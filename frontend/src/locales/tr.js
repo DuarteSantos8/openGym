@@ -68,6 +68,7 @@ export default {
   "Move {0} up": "{0} yukarı",
   "Move {0} down": "{0} aşağı",
   "Colour": "Renk",
+  "Any colour": "İstediğin renk",
   "Resistance ({0}, optional)": "Direnç ({0}, isteğe bağlı)",
   "Start with the usual five": "Bilinen beşliyle başla",
   "Add a band": "Bant ekle",

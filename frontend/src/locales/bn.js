@@ -68,6 +68,7 @@ export default {
   "Move {0} up": "{0} উপরে সরান",
   "Move {0} down": "{0} নিচে সরান",
   "Colour": "রং",
+  "Any colour": "যেকোনো রং",
   "Resistance ({0}, optional)": "প্রতিরোধ ({0}, ঐচ্ছিক)",
   "Start with the usual five": "সাধারণ পাঁচটি দিয়ে শুরু করুন",
   "Add a band": "ব্যান্ড যোগ করুন",
