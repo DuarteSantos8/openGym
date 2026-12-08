@@ -246,3 +246,14 @@ describe('updatedRoutineEx: writing what was kept', () => {
     expect(applyRoutineOffer(r, offer, ['sets:0'], { swapSlot })).toBeNull()
   })
 })
+
+describe('routineOffers: a routine edited after the session started', () => {
+  it('offers nothing, so a slot added mid-workout is never offered as "Remove"', () => {
+    const r = routine([slot('0025'), slot('0334'), slot('0188')], { _f: { ex: 2000 } })
+    expect(routineOffers(session([entry('0025', three()), entry('0334', three())], { start: 1000 }), [r], { addedSlot })).toEqual([])
+  })
+  it('still offers when the edit was before the session', () => {
+    const r = routine([slot('0025'), slot('0334'), slot('0188')], { _f: { ex: 500 } })
+    expect(kinds(routineOffers(session([entry('0025', three()), entry('0334', three())], { start: 1000 }), [r], { addedSlot })[0])).toContain('remove')
+  })
+})

@@ -169,13 +169,18 @@ function numberChanges(slot: RoutineSlot, e: Entry, at: number, routine: Routine
  * leave out are not removals. A routine of a combined day with no set done today is not offered
  * either, and neither is a change that would leave a routine empty.
  */
-export function routineOffers(active: { entries?: Entry[]; routineIds?: string[] | null; routineId?: string | null } | null | undefined, routines: Routine[] | null | undefined, ctx: OfferContext = {}): RoutineOffer[] {
+export function routineOffers(active: { entries?: Entry[]; routineIds?: string[] | null; routineId?: string | null; start?: number } | null | undefined, routines: Routine[] | null | undefined, ctx: OfferContext = {}): RoutineOffer[] {
   const entries = Array.isArray(active?.entries) ? active.entries : []
   const ids = ([] as unknown[]).concat(active?.routineIds ?? (active?.routineId ? [active.routineId] : [])).filter((x): x is string => typeof x === 'string' && !!x)
   const out: RoutineOffer[] = []
   for (const rid of [...new Set(ids)]) {
     const routine = (Array.isArray(routines) ? routines : []).find(r => r?.id === rid)
     if (!routine || !Array.isArray(routine.ex) || !routine.ex.length) continue
+    // Its exercises edited after this session started (in the editor mid-workout, or on another
+    // device): the session no longer reads against them, and a slot added there would be offered
+    // as "Remove". No offer then; the plan the user just wrote wins.
+    const exEdited = Number((routine as { _f?: Record<string, unknown> })._f?.ex) || 0
+    if (typeof active?.start === 'number' && exEdited > active.start) continue
     const mine = entries.map((e, p) => ({ e, p })).filter(x => x.e && x.e.rid === rid && x.e.id != null)
     if (!mine.some(x => done(x.e))) continue
     const slotPos: (number | null)[] = routine.ex.map(() => null)
