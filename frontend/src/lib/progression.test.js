@@ -56,6 +56,19 @@ describe('readSession', () => {
     expect(readSession({ id: LIFT, target: T, sets: [{ w: 60, r: 5, done: true }, { w: 60, r: 5, done: true }] }).ok).toBe(false)
   })
 
+  it('does not read a conditioning total as a set of reps (#1855)', () => {
+    // The total's 125 reps would otherwise stand in for the planned 3 × 5 and mark the session hit.
+    const s = readSession({ id: LIFT, target: T, sets: [
+      { w: 40, r: 125, done: true, type: 'total' },
+      { w: 60, r: 5, done: true }, { w: 60, r: 5, done: true }, { w: 60, r: 5, done: true },
+    ] })
+    expect(s.reps).toEqual([5, 5, 5])
+    expect(s.ok).toBe(true)
+    // A total on its own counts no set at all.
+    expect(readSession({ id: LIFT, target: T, sets: [{ w: 40, r: 125, done: true, type: 'total' }] }))
+      .toMatchObject({ reps: [], ok: false })
+  })
+
   it('refuses to call a session a hit when nothing was prescribed', () => {
     expect(readSession({ id: LIFT, target: {}, sets: [{ w: 60, r: 5, done: true }] }).ok).toBe(false)
   })

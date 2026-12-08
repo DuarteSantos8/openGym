@@ -100,7 +100,7 @@ import { RecordBadge } from './components/SetRecord.jsx'
 import { sessionPrs, buildCompletedWorkout, sessionEnd } from './lib/finish-workout.js'
 import { reopenRecord, saveReopen, readReopen, canReopen, applyReopen } from './lib/forgotten-workout.js'
 import { refillAfter, restartOnRedo } from './lib/rotation.js'
-import { isWarmupRow, hasCompletedWork, isSideSet } from './lib/workout-model.js'
+import { isWarmupRow, isTotalSet, hasCompletedWork, isSideSet } from './lib/workout-model.js'
 import { ownExerciseRest } from './lib/supersetFlow.js'
 import { entryTimes } from './lib/exercise-time.js'
 import { saveSessionAsRoutine, routineFromSession, routineAdditions, addToRoutine } from './lib/session-routines.js'
@@ -3750,11 +3750,12 @@ function WorkoutDetail({ w, close, again }) {
       <span className="wd-set">{(sideOfHold(s) ? t(sideOfHold(s)) + ' ' : '') + setLabel(e.id, s, e.target, speedUnitOf(st)) + hrLabel(s)}{trends[j] && <span className={'settrend inline ' + (trends[j].dir > 0 ? 'up' : trends[j].dir < 0 ? 'down' : 'same')} role="img" aria-label={trendLabel(trends[j], unit)} title={trendLabel(trends[j], unit)}>{trendGlyph(trends[j])}</span>}{recs[j]?.length > 0 && <RecordBadge kinds={recs[j]} assisted={isAssisted(e.id)} />}{setNoteOf(s) && <Icon name="note" className="setnote-mark" role="img" aria-hidden="false" aria-label={t('Note: {0}', setNoteOf(s))} />}{setTagOf(s) && <span className="settag" role="img" style={{ '--tag': setTagOf(s).color }} aria-label={t('Colour tag: {0}', setTagName(setTagOf(s).id))}>{setTagOf(s).shape}</span>}</span>
     </Fragment>)
   }
-  // Every set's note of an entry, numbered the way the workout numbers its rows (warm-ups apart).
+  // Every set's note of an entry, numbered the way the workout numbers its rows (warm-ups apart,
+  // and a conditioning total takes no number).
   const setNotesOf = e => (e.sets || []).map((s, i) => ({ i, s })).filter(x => setNoteOf(x.s) && hasCompletedWork(x.s)).map(({ i, s }) => {
     const warm = isWarmupRow(s)
-    const n = e.sets.slice(0, i + 1).filter(x => isWarmupRow(x) === warm).length
-    return { i, label: warm ? t('Warm-up') + ' ' + n : t('Set {0}', s.side ? Math.ceil(n / 2) : n), note: setNoteOf(s) }
+    const n = e.sets.slice(0, i + 1).filter(x => isWarmupRow(x) === warm && !isTotalSet(x)).length
+    return { i, label: isTotalSet(s) ? t('Total, not a set') : warm ? t('Warm-up') + ' ' + n : t('Set {0}', s.side ? Math.ceil(n / 2) : n), note: setNoteOf(s) }
   })
   const entryRow = (e, i) => {
     const ex = EXIDX[e.id]

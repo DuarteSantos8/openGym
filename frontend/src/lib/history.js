@@ -9,7 +9,7 @@ import { setBandsOf, bandText, bandsOf, usesBands, withSetBands, nextBandsUp } f
 import { hasIncline, inclineFrom, hasLevel, levelFrom } from './incline.js'
 import { isCardio, isHold, isDistanceEx, isOneLimb, isBodyweightEq, isAssisted, betterWeight, exerciseOf } from './exercises.js'
 import { barWeightFor } from './bar.js'
-import { phaseForSet, modeForSet, modeForEntry, isWarmupRow, isFailureSet, isDropSet, isRestPauseSet, normalizeMode, completedVolumeOf, hasCompletedWork, nextDropWeight, splitBurstReps, splitClusterReps, makeSideSet, isSideSet, syncSideAggregate, WEIGHT_ORIGIN_MANUAL, dropsOf, clustersOf } from './workout-model.js'
+import { phaseForSet, modeForSet, modeForEntry, isWarmupRow, isFailureSet, isDropSet, isRestPauseSet, isTotalSet, normalizeMode, completedVolumeOf, hasCompletedWork, nextDropWeight, splitBurstReps, splitClusterReps, makeSideSet, isSideSet, syncSideAggregate, WEIGHT_ORIGIN_MANUAL, dropsOf, clustersOf } from './workout-model.js'
 import { backoffAt, backoffStepOf, backoffWeights } from './backoff.js'
 import { dbLoadOf, bellsIn, volumeFactor, historyAs, ownedFloor } from './dumbbells.js'
 import { isRungRow, rungWeight } from './warmup-snap.js'
@@ -233,14 +233,33 @@ function setLabelText(id, s, cfg, speedUnit, wUnit) {
     const drops = dropsOf(side).filter(d => (Number(d?.r) || 0) > 0)
     return load(side.w, repsOf(side)) + drops.map(d => ' ↘ ' + load(Number(d.w) || 0, Number(d.r))).join('')
   }
+  // A conditioning movement's session total (#1855): the movement's reps for the session, split
+  // not recorded. `row` is the flat row or one completed side of a per-side one.
+  const totalOf = row => {
+    const loadText = !(row.w > 0) ? ''
+      : bw ? '+' + amount(row.w)
+        : meaning === 'each' ? t('{0} each', amount(row.w))
+          : meaning === 'total' ? t('{0} total', amount(row.w))
+            : amount(row.w)
+    return (loadText ? loadText + ' · ' : '') + t('{0} reps total · split not recorded', fmtNum(row.r || 0))
+  }
   // A unilateral set logged per side (issue #60) reads "L 15×8 · R 15×7" — the asymmetry is the
-  // whole point, so both sides are shown rather than a single combined total.
+  // whole point, so both sides are shown rather than a single combined total. A per-side total
+  // says each completed side's reps are that side's session total, and hides a side not done.
   if (isSideSet(s)) {
     const partial = s.sides.L.done !== s.sides.R.done
     return ['L', 'R'].map(key => {
       const side = s.sides[key]
-      return `${t(key)} ${partial && !side.done ? '–' : oneSide(side) + effortTail(side)}`
+      const text = partial && !side.done ? '–' : (isTotalSet(s) ? totalOf(side) : oneSide(side)) + effortTail(side)
+      return `${t(key)} ${text}`
     }).join(' · ') + (setBandsOf(s).length ? ' · ' + bandText(setBandsOf(s)) : '') + fail
+  }
+  // A conditioning movement's session total (issue #1855) is every rep of that movement in the
+  // session, broken up however the athlete got through them, and the split is not recorded. It is
+  // not one unbroken set, so it reads as a total rather than "40×125". The load keeps its own
+  // each/total meaning and any bands, exactly as the straight-set label would have shown them.
+  if (isTotalSet(s)) {
+    return totalOf(s) + (setBandsOf(s).length ? ' · ' + bandText(setBandsOf(s)) : '') + fail + effortTail(s)
   }
   // Bands (lib/bands.js, Reddit): "15 × Red + Yellow", or "20×15 + Red" with a weight as well.
   const bands = setBandsOf(s)
@@ -803,6 +822,11 @@ function buildWorkSets(S, cfg, options = {}) {
       ? (cfg.weight > 0 ? cfg.weight : (lastRegular && lastRegular.r > 0 ? lastRegular.w : cfg.weight))
       : usable ? usable.w : (conf && conf.w > 0 ? conf.w : cfg.weight)
     const row = { w, r: planReps || !usable ? cfg.reps : usable.r, done: false }
+    // A conditioning total is the session's reps for the movement, not one set: repeating the
+    // session copies it back as a total, never as a straight set holding whole-session reps.
+    // Only when those reps come from the recorded total: a plan that owns its reps opens a
+    // straight planned set at the plan's number, whatever the last session did.
+    if (!planReps && isTotalSet(usable)) row.type = 'total'
     // Pyramid sets: the plan owns each set's own target; a max set opens at what you managed
     // in that same set last time, so the number to beat is already there.
     if (isPyramid(cfg)) {
@@ -824,7 +848,10 @@ function buildWorkSets(S, cfg, options = {}) {
     // each seeded with half the total reps at the same weight. When "last time" was itself a
     // per-side set, carry its two sides over so an asymmetry you logged persists — both sides'
     // weights always, their reps only when the plan does not own them.
-    if (isPerSide(cfg)) sets.push(usable && isSideSet(usable) ? seedSideFromLast(row, usable, planReps) : makeSideSet(row))
+    // A flat total stays flat (a total has no split to divide), but a per-side total recorded
+    // its sides, so repeating it carries them over: same per-side volume, still a total.
+    const keepSides = !isTotalSet(row) || isSideSet(usable)
+    if (isPerSide(cfg) && keepSides) sets.push(usable && isSideSet(usable) ? seedSideFromLast(row, usable, planReps) : makeSideSet(row))
     else sets.push(row)
   }
   return sets
@@ -871,7 +898,7 @@ export function applyFailurePlan(sets, cfg) {
   // A timed per-side hold is an L row and an R row that read as one set: both halves are the set.
   const from = last > 0 && sets[last]?.side === 'R' && sets[last - 1]?.side === 'L' ? last - 1 : last
   if (last < 0) return sets
-  return sets.map((s, i) => (i >= from && i <= last && !s.done ? { ...s, failure: true } : s))
+  return sets.map((s, i) => (i >= from && i <= last && !s.done && !isTotalSet(s) ? { ...s, failure: true } : s))
 }
 
 function shapeRows(sets, cfg, grid) {
@@ -885,7 +912,7 @@ function shapeRows(sets, cfg, grid) {
     const restSec = Math.max(5, Math.round(cfg.intensifier.restSec) || 20)
     const cut = row => ({ ...row, type: 'restpause', cluster: true, clusters: splitClusterReps(row.r, size).map(r => ({ r, restSec })) })
     return sets.map(s => {
-      if (isWarmupRow(s) || modeForSet(s) === 'time') return s
+      if (isWarmupRow(s) || isTotalSet(s) || modeForSet(s) === 'time') return s
       if (isSideSet(s)) return syncSideAggregate({ ...s, type: 'restpause', cluster: true, sides: { L: cut(s.sides.L), R: cut(s.sides.R) } })
       return cut(s)
     })
@@ -907,7 +934,7 @@ function shapeRows(sets, cfg, grid) {
     sets.forEach((s, i) => { if (!isWarmupRow(s)) lastWork = i })
     const onlyLast = dropsOnLast(cfg.intensifier)
     return sets.map((s, i) => {
-      if (isWarmupRow(s) || (onlyLast && i !== lastWork)) return s
+      if (isWarmupRow(s) || isTotalSet(s) || (onlyLast && i !== lastWork)) return s
       // A unilateral set drops per side (issue #60): stamp each side, then resync the aggregate.
       if (isSideSet(s)) return syncSideAggregate({ ...s, sides: { L: withDrops(s.sides.L), R: withDrops(s.sides.R) } })
       return withDrops(s)
@@ -1530,10 +1557,13 @@ export function bestWeightForEntry(entry = {}) {
     : []
   const repsRows = metricRowsForEntry(entry, 'reps')
   // Reps rows are the authoritative load metric for a mixed entry. Otherwise use every
-  // completed work row (timed holds can carry an added load too).
-  const completedRows = repsRows.length
-    ? repsRows
-    : workRows.filter(set => hasCompletedWork(set) && !isWarmupRow(set))
+  // completed work row (timed holds can carry an added load too). A conditioning total's load
+  // is the load of the movement, not of a set, so it is never this entry's best set (#1855), and
+  // it must not shadow a weighted hold either: drop it before choosing which rows to read.
+  const realRepsRows = repsRows.filter(set => !isTotalSet(set))
+  const completedRows = realRepsRows.length
+    ? realRepsRows
+    : workRows.filter(set => hasCompletedWork(set) && !isWarmupRow(set) && !isTotalSet(set))
   // On an assistance machine the smallest load is the best set, so "best" folds the other way
   // (issue #232). Everything below still returns a plain number — the caller does not branch.
   const assisted = isAssisted(entry.id ? { id: entry.id } : entry)
@@ -1563,10 +1593,13 @@ export function bestWeightForEntry(entry = {}) {
   const parentMode = modeForSet({}, target)
   const hasNonRepsWorkRow = workRows.some(set => modeForSet(set, target) !== 'reps')
   const hasWarmupRow = Array.isArray(entry.sets) && entry.sets.some(isWarmupRow)
+  // A conditioning total's load is not a working weight, so a topW derived from one (an older
+  // build wrote it that way) must not become the entry's best either (#1855).
+  const hasTotalRow = workRows.some(isTotalSet)
   const topWeight = Number(entry.topW)
   // topW predates phase-tagged warm-ups. It remains a fallback for legacy all-work records,
   // but cannot override resolved work rows once any warm-up marker exists.
-  if (parentMode === 'reps' && !hasNonRepsWorkRow && !hasWarmupRow && Number.isFinite(topWeight)
+  if (parentMode === 'reps' && !hasNonRepsWorkRow && !hasWarmupRow && !hasTotalRow && Number.isFinite(topWeight)
     && (best <= 0 || (assisted ? topWeight > 0 && topWeight < best : topWeight > best))) best = topWeight
   return best
 }

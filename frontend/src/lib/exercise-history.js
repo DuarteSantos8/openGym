@@ -1,5 +1,5 @@
 import { metricEntriesForExercise, metricRowsForEntry, bestWeightForEntry, completedRepsOf, modeOf, workoutAt, countsWarmups } from './history.js'
-import { completedVolumeOf, isWarmupRow } from './workout-model.js'
+import { completedVolumeOf, isWarmupRow, isTotalSet } from './workout-model.js'
 import { bestSetOf } from './onerm.js'
 import { beatsWeight } from './exercises.js'
 import { currentDbLoad, historyAs, volumeFactor, workoutAs } from './dumbbells.js'
@@ -61,7 +61,7 @@ export function exerciseHistory(S, exId, { limit = HISTORY_SESSIONS } = {}) {
     if (metric === 'min') return rows.reduce((a, s) => a + (Number(s.min) || 0), 0)
     if (metric === 'sec') return Math.max(0, ...rows.map(s => Number(s.sec) || 0))
     if (metric === 'm') return Math.max(0, ...rows.map(s => Number(s.m) || 0))
-    if (metric === 'reps') return Math.max(0, ...rows.map(completedRepsOf))
+    if (metric === 'reps') return Math.max(0, ...rows.filter(s => !isTotalSet(s)).map(completedRepsOf))
     return bestWeightForEntry(en)
   }
 
@@ -131,6 +131,8 @@ export function bestSetFor(S, exId, mode = modeOf({ id: exId }), as) {
     for (const en of w.entries || []) {
       if (en.id !== exId) continue
       for (const set of metricRowsForEntry(en, mode)) {
+        // A conditioning total is not a set, so it is never the "best set" reference (#1855).
+        if (isTotalSet(set)) continue
         t ??= workoutAt(w)
         if (!best || better(set, best.set) || (!better(best.set, set) && t < best.t)) best = { d: w.d, set, target: en.target || null, t }
       }

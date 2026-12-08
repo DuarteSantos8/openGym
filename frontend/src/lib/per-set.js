@@ -7,7 +7,7 @@
  * exercise twice in one workout keeps counting across both entries. Pure, so the chart and the
  * tests read the same thing. */
 import { entriesForExercise, completedRepsOf, workoutAt } from './history.js'
-import { phaseForSet, modeForSet, hasCompletedWork, isSideSet } from './workout-model.js'
+import { phaseForSet, modeForSet, hasCompletedWork, isSideSet, isTotalSet } from './workout-model.js'
 import { estimate1RM } from './onerm.js'
 
 export const PER_SET_MAX = 5
@@ -29,6 +29,9 @@ export function perSetSessions(workouts, exId, { metric = 'weight', formula } = 
     for (const entry of entriesForExercise(w, exId)) {
       const target = entry.target || entry
       for (const set of Array.isArray(entry.sets) ? entry.sets : []) {
+        // A conditioning total is the session's reps for the movement, not a set, so it takes no
+        // set number either: the sets after it keep the numbers they would have had (#1855).
+        if (isTotalSet(set)) continue
         if (phaseForSet(set) !== 'work' || modeForSet(set, target) !== 'reps') continue
         n++
         if (!hasCompletedWork(set)) continue

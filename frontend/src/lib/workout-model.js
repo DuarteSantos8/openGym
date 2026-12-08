@@ -24,16 +24,31 @@ export function isWarmupRow(set) {
 }
 
 // A row's shape beyond warm-up/work: 'straight' (default), 'dropset' (a main set followed by
-// weight drops logged with no rest) or 'restpause' (an activation set followed by short-rest
-// bursts). Both extras ride on the row itself — same card, not a new set in the array — the
-// same trick `phase` uses for warm-ups, so the rest of the app can keep reading a row's own
-// `w`/`r` and stay correct without knowing this field exists.
+// weight drops logged with no rest), 'restpause' (an activation set followed by short-rest
+// bursts) or 'total' (a conditioning movement's session total). The extras ride on the row
+// itself — same card, not a new set in the array — the same trick `phase` uses for warm-ups, so
+// the rest of the app can keep reading a row's own `w`/`r` and stay correct without knowing this
+// field exists. A 'total' row is different from the other two in what it is not: its reps are
+// every rep of that movement in the session, broken up however the athlete got through them, so
+// it counts for volume and the muscle map but is not one set for records, the 1RM curve or the
+// per-set chart (isTotalSet). An older build reads the value it does not know as 'straight'.
 export function setType(set) {
   const source = objectOf(set)
-  return source.type === 'dropset' || source.type === 'restpause' ? source.type : 'straight'
+  return source.type === 'dropset' || source.type === 'restpause' || source.type === 'total' ? source.type : 'straight'
 }
 export const isDropSet = set => setType(set) === 'dropset'
 export const isRestPauseSet = set => setType(set) === 'restpause'
+export const isTotalSet = set => setType(set) === 'total'
+/** The number a set row shows: counted per phase (warm-ups and work sets each from 1), and a
+ *  timed per-side L/R pair as one set. A conditioning total is not a set, so it takes no number
+ *  and does not count toward the ones after it (#1855); it reads as null. */
+export function setNumberAt(sets, i) {
+  const s = sets[i]
+  if (isTotalSet(s)) return null
+  const warm = isWarmupRow(s)
+  const phaseNum = sets.slice(0, i + 1).filter(x => isWarmupRow(x) === warm && !isTotalSet(x)).length
+  return s?.side ? Math.ceil(phaseNum / 2) : phaseNum
+}
 // A cluster set (1.4.5): one working set cut into mini-sets at the same weight, a short rest
 // between them ("3+3+3, 20 s"). It rides on the rest-pause shape, a 'restpause' row whose `r` is
 // the total and whose `clusters` are the mini-sets, plus `cluster: true` for its name. So volume,
@@ -95,12 +110,16 @@ export function extraVolumeOf(set) {
 
 /** Append a weight drop to a row, marking it a drop-set. */
 export function addDrop(set, drop) {
+  // A conditioning total is not a set (#1855): a drop would turn it back into one.
+  if (isTotalSet(set)) return objectOf(set)
   const prev = Array.isArray(objectOf(set).drops) ? objectOf(set).drops : []
   return { ...objectOf(set), type: 'dropset', drops: [...prev, { w: Number(drop?.w) || 0, r: Number(drop?.r) || 0 }] }
 }
 
 /** Append a short-rest burst to a row, marking it a rest-pause set. */
 export function addCluster(set, cluster) {
+  // Same as addDrop: a total has no bursts to add, and must stay a total.
+  if (isTotalSet(set)) return objectOf(set)
   const prev = Array.isArray(objectOf(set).clusters) ? objectOf(set).clusters : []
   return { ...objectOf(set), type: 'restpause', clusters: [...prev, { r: Number(cluster?.r) || 0, restSec: Number(cluster?.restSec) || 0 }] }
 }
@@ -251,7 +270,7 @@ const sideOf = value => {
   // A side can carry its own intensifier (issue #60): drop-sets and rest-pause bursts are logged
   // per limb, exactly like the main set, so the same {type, drops, clusters} shape rides on the
   // side. Reuses the row-level helpers below (addDrop/dropsOf/…), which read this very shape.
-  if (v.type === 'dropset' || v.type === 'restpause') out.type = v.type
+  if (v.type === 'dropset' || v.type === 'restpause' || v.type === 'total') out.type = v.type
   if (v.cluster === true && v.type === 'restpause') out.cluster = true
   if (v.act === true && v.type === 'restpause') out.act = true
   if (Array.isArray(v.drops)) out.drops = v.drops
@@ -291,8 +310,13 @@ export function syncSideAggregate(row) {
   // Drops/clusters live on the sides now, so the row itself never carries them — only the shared
   // `type` so isDropSet/isRestPauseSet still classify the set. extraVolumeOf reads the sides.
   delete out.drops; delete out.clusters; delete out.type
-  const sideType = setType(L) !== 'straight' ? setType(L) : setType(R)
-  if (sideType !== 'straight') out.type = sideType
+  // A conditioning total is a mark on the whole row, not on either side (#1855): a tick or an
+  // edit on one side resyncs this aggregate and would otherwise silently turn it back into a set.
+  if (isTotalSet(base)) out.type = 'total'
+  else {
+    const sideType = setType(L) !== 'straight' ? setType(L) : setType(R)
+    if (sideType !== 'straight') out.type = sideType
+  }
   return out
 }
 
@@ -331,6 +355,9 @@ function patchSide(row, side, fn) {
 // Apply an editing fn to both sides and resync (used to add/remove a drop/burst symmetrically).
 function patchBothSides(row, fn) {
   const base = objectOf(row)
+  // A conditioning total is not a set (#1855): drops and bursts do not belong on it, even
+  // per side.
+  if (isTotalSet(base)) return { ...base }
   if (!isSideSet(base)) return { ...base }
   return syncSideAggregate({ ...base, sides: { L: fn(sideOf(base.sides.L), 'L'), R: fn(sideOf(base.sides.R), 'R') } })
 }

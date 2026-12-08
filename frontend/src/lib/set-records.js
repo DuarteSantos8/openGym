@@ -16,7 +16,7 @@
 //
 // Warm-ups never count. A per-side row counts each side as its own set. Only rep work with a
 // load or with reps has records here; holds and cardio have their own lines elsewhere.
-import { isWarmupRow, isSideSet } from './workout-model.js'
+import { isWarmupRow, isSideSet, isTotalSet } from './workout-model.js'
 import { metricRowsForEntry, workoutAt, bestWeightFor } from './history.js'
 import { isAssisted, beatsWeight } from './exercises.js'
 import { estimate1RM, best1RM, weightedEstimate, FORMULAS, DEFAULT_FORMULA, REP_CAP } from './onerm.js'
@@ -40,6 +40,8 @@ export const recordHintsOn = S => S?.recordHints !== false
 function doneSets(entry) {
   const out = []
   for (const row of metricRowsForEntry(entry, 'reps')) {
+    // A conditioning total is not a set: it earns no rep, e1RM, weight or volume record (#1855).
+    if (isTotalSet(row)) continue
     for (const s of sidesOf(row)) if (s?.done === true && num(s.r) > 0) out.push({ w: num(s.w), r: Math.round(num(s.r)), rir: s.rir ?? null })
   }
   return out
@@ -101,7 +103,7 @@ export function repsRecordAt(base, w) {
  * `formula` is the profile's (onerm.js formulaOf).
  */
 export function recordKindsOf(set, base, formula = DEFAULT_FORMULA) {
-  if (!base?.any || !set) return []
+  if (!base?.any || !set || isTotalSet(set)) return []
   const w = num(set.w), r = Math.round(num(set.r))
   if (!(r > 0)) return []
   const kinds = []
@@ -144,7 +146,7 @@ export function entryRecords(entry, base, formula = DEFAULT_FORMULA) {
   if (!base?.any) return out
   let running = base
   rows.forEach((row, i) => {
-    if (!row || isWarmupRow(row)) return
+    if (!row || isWarmupRow(row) || isTotalSet(row)) return
     const kinds = new Set()
     for (const side of sidesOf(row)) {
       if (side?.done !== true || !(num(side.r) > 0)) continue
@@ -191,7 +193,7 @@ function beforeView(S, before) {
  * set would set as planned.
  */
 export function recordHint(set, base, formula = DEFAULT_FORMULA) {
-  if (!base?.any || !set) return null
+  if (!base?.any || !set || isTotalSet(set)) return null
   const w = num(set.w), r = Math.round(num(set.r))
   if (!(r > 0)) return null
   const record = recordKindsOf(set, base, formula)

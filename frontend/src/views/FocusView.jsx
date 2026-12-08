@@ -13,7 +13,7 @@ import { effortColor, rirOf } from '../lib/effort.js'
 import { progressionGuidance } from '../lib/progression-copy.js'
 import {
   addCluster, addDrop, addSideCluster, addSideDrop, clustersOf, dropsOf, isClusterSet,
-  isFailureSet, isSideSet, isWarmupRow, nextBurstReps, toggleFailure, nextDropWeight, setClusterAt,
+  isDropSet, isRestPauseSet, isFailureSet, isSideSet, isTotalSet, isWarmupRow, nextBurstReps, toggleFailure, nextDropWeight, setClusterAt, setNumberAt,
   setDropAt, setSideClusterAt, setSideDropAt, setSideField,
 } from '../lib/workout-model.js'
 import { weightIncrement, stepWeight } from '../lib/progression.js'
@@ -42,6 +42,12 @@ const firstIncomplete = entry => {
 }
 
 const clampSet = (entry, index) => Math.min(Math.max(index, 0), Math.max(0, entry.sets.length - 1))
+
+// As the Cards layout names a row (#1855 follow-up): a warm-up counts from 1 in its own phase,
+// so it does not share "Set 1" with the first work set; a total takes no number.
+const setLabelAt = (sets, i) => isTotalSet(sets[i]) ? t('Total, not a set')
+  : isWarmupRow(sets[i]) ? t('Warm-up {0}', setNumberAt(sets, i))
+  : t('Set {0}', setNumberAt(sets, i))
 
 const supersetSequence = (entries, unit) => {
   const rounds = Math.max(0, ...unit.map(index => entries[index]?.sets?.length || 0))
@@ -128,7 +134,7 @@ function PlateBadge({ S, entry, set }) {
 
 export default function FocusView({
   entryIdx, unit, onToggle, onToggleSide, onField, onMutateSet, onStartTimed,
-  onAddSet, onAddWarmup, onRemoveSetAt, onProgressionSettings, onSwap, onRemoveExercise,
+  onAddSet, onAddWarmup, onRemoveSetAt, onToggleTotal, onProgressionSettings, onSwap, onRemoveExercise,
   onNoProg, busy, onSelectEntry, onAdvanceUnit, onPairPrev, onPairNext, onUnpair, pointerEpoch,
 }) {
   // In the exercise's own weight unit when it has one (#657); the parent stores every change back.
@@ -289,17 +295,24 @@ export default function FocusView({
   // In the same order as the Cards layout's set menu: effort, then what goes on top of the set,
   // the phase under More, Delete last.
   const openSetMenu = () => menuSheet({
-    title: t('Set {0}', setIdx + 1),
+    title: setLabelAt(entry.sets, setIdx),
     sections: [
       { items: [
-        !isWarmupRow(set) && mode !== 'cardio' && { icon: 'gauge', label: t('Taken to failure'), sub: t('Nothing left in the tank'), on: isFailureSet(set), onClick: () => onMutateSet(setIdx, toggleFailure) },
+        !isWarmupRow(set) && !isTotalSet(set) && mode !== 'cardio' && { icon: 'gauge', label: t('Taken to failure'), sub: t('Nothing left in the tank'), on: isFailureSet(set), onClick: () => onMutateSet(setIdx, toggleFailure) },
         // Cardio rates in RPE from here, as in the list's set menu (Workout.jsx): no column to spare.
         !isWarmupRow(set) && mode === 'cardio' && { icon: 'gauge', label: t('How hard it felt'), sub: set.rpe != null ? t(EFFORT.rpe.hd) + ' ' + fmtNum(set.rpe) : t('Not rated yet'), onClick: () => effortPickerSheet('rpe', set.rpe ?? null, value => onField(setIdx, 'rpe', value), { cardio: true }) },
-        { icon: 'arrowDown', label: t('Add drop set'), onClick: () => onMutateSet(setIdx, row => addDropTo(row, entry.target)) },
-        { icon: 'bolt', label: t('Add burst'), onClick: () => onMutateSet(setIdx, row => addBurstTo(row, ['restpause', 'cluster'].includes(entry.target?.intensifier?.type) ? entry.target.intensifier.restSec : (S.restPauseSec || 15))) },
+        // A conditioning total is not a set (#1855): drops, bursts and the phase are set-only.
+        !isTotalSet(set) && { icon: 'arrowDown', label: t('Add drop set'), onClick: () => onMutateSet(setIdx, row => addDropTo(row, entry.target)) },
+        !isTotalSet(set) && { icon: 'bolt', label: t('Add burst'), onClick: () => onMutateSet(setIdx, row => addBurstTo(row, ['restpause', 'cluster'].includes(entry.target?.intensifier?.type) ? entry.target.intensifier.restSec : (S.restPauseSec || 15))) },
       ] },
       { more: [{ items: [
-        { icon: 'flame', label: isWarmupRow(set) ? t('Mark as work set') : t('Mark as warm-up'), onClick: () => onMutateSet(setIdx, toggleWarmup) },
+        // Same toggle as the Cards layout's set menu (#1855): marks a reps row as a total and
+        // unmarks a total row.
+        // An existing total can always be unmarked, even once the exercise's mode changes: a
+        // timed or cardio edit keeps the logged row and its marker. Marking stays a reps-row
+        // action, as in the Cards layout (#1855).
+        (isTotalSet(set) || (!isWarmupRow(set) && mode === 'reps' && !isDropSet(set) && !isRestPauseSet(set))) && { icon: 'list', label: t('Total, not a set'), on: isTotalSet(set), onClick: () => onToggleTotal(setIdx) },
+        !isTotalSet(set) && { icon: 'flame', label: isWarmupRow(set) ? t('Mark as work set') : t('Mark as warm-up'), onClick: () => onMutateSet(setIdx, toggleWarmup) },
       ] }] },
       { items: [
         { icon: 'trash', label: t('Delete set'), danger: true, disabled: entry.sets.length <= 1, onClick: () => onRemoveSetAt(setIdx) },
@@ -395,7 +408,7 @@ export default function FocusView({
         </div>
         {/* The bands this set is done with, as on the list (TestFlight 11-08: missing here). */}
         {mode === 'reps' && usesBands(S, entry.id, entry.target) && <BandChips className="focus-bands" value={setBandsOf(set)}
-          label={t('Bands for set {0}', setIdx + 1)} onToggle={id => { if (!locked) onMutateSet(setIdx, row => toggleSetBand(row, id)) }} />}
+          label={isTotalSet(set) ? t('Bands') : t('Bands for set {0}', setNumberAt(entry.sets, setIdx))} onToggle={id => { if (!locked) onMutateSet(setIdx, row => toggleSetBand(row, id)) }} />}
         {mode === 'reps' && effortField && (warmupEffortOn(S) || !isWarmupRow(set)) && <button className={'effcell focus-effort' + (effortValue == null ? ' is-empty' : '')}
           style={effortTint ? { color: effortTint, borderColor: effortTint, background: `color-mix(in srgb, ${effortTint} 20%, var(--surface-2))` } : undefined}
           aria-label={t(EFFORT[effort].hd)} disabled={readOnly} onClick={openEffort}>{effortValue == null ? t(EFFORT[effort].hd) : fmtNum(effortValue)}</button>}
@@ -418,7 +431,7 @@ export default function FocusView({
     <footer className="focus-pager">
       <button aria-label={t('Previous set')} disabled={setIdx === 0} onClick={() => selectSet(setIdx - 1)}><Icon name="chevronLeft" /></button>
       <div className="focus-dots">
-        {entry.sets.map((row, index) => <button key={index} aria-label={t('Set {0}', index + 1)}
+        {entry.sets.map((row, index) => <button key={index} aria-label={setLabelAt(entry.sets, index)}
           className={(index === setIdx ? 'active ' : '') + (row.done ? 'done' : '')}
           onClick={() => selectSet(index)} />)}
       </div>

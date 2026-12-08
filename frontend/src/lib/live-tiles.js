@@ -127,7 +127,7 @@ export function recordLine (S, e, s) {
   const f = formulaOf(S)
   const base = recordBaseline(sessionHistory(S), e.id, { as: entryDbLoad(e), formula: f })
   const row = s.sides ? (!s.sides.L?.done ? s.sides.L : s.sides.R) : s
-  return recordHintText(recordHint({ w: row?.w, r: row?.r }, base, f)) || ''
+  return recordHintText(recordHint({ w: row?.w, r: row?.r, type: s.type }, base, f)) || ''
 }
 
 /** The effort label for `v` on the profile's scale: "RIR 2", "RPE 8". */

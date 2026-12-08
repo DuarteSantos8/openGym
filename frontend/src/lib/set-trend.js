@@ -18,7 +18,7 @@
 //    and then its speed. A per-side set compares its summary (the heavier side, both sides' reps).
 //
 // Nothing is stored: it is worked out from the log whenever a row is drawn.
-import { isWarmupRow, isSideSet, hasCompletedWork } from './workout-model.js'
+import { isWarmupRow, isSideSet, isTotalSet, hasCompletedWork } from './workout-model.js'
 import { lastEntryFor, modeOf, workoutAt, entryRoutineId } from './history.js'
 import { isAssisted } from './exercises.js'
 import { estimate1RM } from './onerm.js'
@@ -81,7 +81,7 @@ export function setTrend(cur, prev, { mode = 'reps', assisted = false, formula }
  */
 export function setTrendsFor(entry, last, { formula, mode, assisted } = {}) {
   const rows = Array.isArray(entry?.sets) ? entry.sets : []
-  const prev = Array.isArray(last?.sets) ? last.sets.filter(s => s && !isWarmupRow(s)) : []
+  const prev = Array.isArray(last?.sets) ? last.sets.filter(s => s && !isWarmupRow(s) && !isTotalSet(s)) : []
   if (!prev.length) return rows.map(() => null)
   const cfg = { ...(entry.target || {}), id: entry.id }
   const m = mode || modeOf(cfg)
@@ -91,7 +91,8 @@ export function setTrendsFor(entry, last, { formula, mode, assisted } = {}) {
   const helped = assisted ?? isAssisted(entry)
   let n = -1
   return rows.map(s => {
-    if (!s || isWarmupRow(s)) return null
+    // A conditioning total is not a set, so it has no trend and takes no set number (#1855).
+    if (!s || isWarmupRow(s) || isTotalSet(s)) return null
     n++
     if (!doneOf(s) || !hasCompletedWork(s)) return null
     return setTrend(s, prev[n], { mode: m, assisted: helped, formula })

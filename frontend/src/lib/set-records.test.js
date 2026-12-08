@@ -28,6 +28,13 @@ describe('record baseline', () => {
     const S = S0([wo('a', '2026-10-01', [set(80, 5)])])
     expect(recordBaseline(S, BENCH)).toBe(recordBaseline({ ...S }, BENCH))
   })
+  it('leaves a conditioning total out of the baseline, so it stands for no record (#1855)', () => {
+    const S = S0([wo('a', '2026-10-01', [set(40, 125, { type: 'total' }), set(80, 5)])])
+    const b = recordBaseline(S, BENCH)
+    expect(b.points).toEqual([{ w: 80, r: 5, rir: null }])
+    expect(b.weight).toBe(80)
+    expect(b.volume).toBe(400)
+  })
 })
 
 describe('record kinds', () => {
@@ -58,6 +65,13 @@ describe('record kinds', () => {
     const more = { id: BENCH, sets: [set(80, 6)] }
     expect(sessionPrs(S, [more])).toMatchObject({ prs: [], e1prs: [{ id: BENCH }] })
     expect(entryRecords(more, b)[0]).toContain('e1rm')
+  })
+  it('a conditioning total earns no record, not even a load PR (#1855)', () => {
+    const entry = { id: BENCH, sets: [set(90, 125, { type: 'total' })] }
+    expect(sessionPrs(S, [entry])).toEqual({ prs: [], e1prs: [] })
+    expect(entryRecords(entry, b)[0]).toEqual([])
+    expect(recordKindsOf(set(90, 125, { type: 'total' }), b)).toEqual([])
+    expect(recordHint(set(90, 125, { type: 'total' }), b)).toBeNull()
   })
   it('on an assistance machine less help is the record, and it has no 1RM or volume', () => {
     const A = S0([wo('a', '2026-10-01', [set(30, 6)], ASSISTED)])
@@ -152,6 +166,12 @@ describe('rep-record table', () => {
   })
   it('is empty without loaded rep work', () => {
     expect(repRecordTable(S0([wo('a', '2026-10-01', [set(0, 10)])]), BENCH)).toEqual([])
+  })
+  it('a conditioning total never appears as the best set for a rep count (#1855)', () => {
+    const S = S0([wo('a', '2026-10-01', [set(40, 125, { type: 'total' }), set(100, 5)])])
+    const rows = repRecordTable(S, BENCH)
+    expect(rows[0]).toMatchObject({ r: 1, best: { w: 100, d: '2026-10-01' } })
+    expect(rows[10].best).toBeNull()
   })
 })
 
