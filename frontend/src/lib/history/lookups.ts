@@ -140,7 +140,7 @@ export function pinnedNoteFor(S: State | null | undefined, exId: string): { note
   for (let i = workouts.length - 1; i >= 0; i--) {
     const w = workouts[i]!
     if (editing != null && (w.id != null ? w.id : `${w.d}|${w.start}`) === editing) continue
-    const en = (w.entries || []).find(e => e.id === exId)
+    const en = (w.entries || []).find(e => e && e.id === exId)
     const note = (en?.note || '').trim()
     if (note && en!.notePin) return { note, d: workouts[i]!.d }
   }
@@ -174,8 +174,9 @@ export function bestWeightFor(S: State, exId: string, as?: string | null): numbe
   const H = as ? historyAs(S, exId, as) : S
   // 0 means "nothing logged with a load yet" and must not win a min() for an assisted machine.
   let best = 0
-  H.workouts.forEach(w => w.entries.forEach(e => {
-    if (e.id !== exId) return
+  // A legacy or hand-edited workout may lack its entries list, or hold an empty slot.
+  ;(H.workouts || []).forEach(w => (w?.entries || []).forEach(e => {
+    if (!e || e.id !== exId) return
     const entryBest = bestWeightForEntry(e)
     if (entryBest > 0) best = best > 0 ? betterWeight(exId, best, entryBest) : entryBest
   }))
