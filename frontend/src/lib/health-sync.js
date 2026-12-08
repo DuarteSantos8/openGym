@@ -52,12 +52,16 @@ async function mirrorOn(on) {
 
 // The file's content, read once and then kept here: a save while it is off (the usual case) must
 // not cost a file read, and every change to it goes through saveHealth anyway.
+// Only what was read is kept: no file (never switched on), or one that could not be read this
+// time, answers "off" without sticking, so the next look reads the file again. A read that failed
+// once at launch after an app update used to leave it off for good (#1694).
 let cached = null
 export async function loadHealth() {
   if (cached) return cached
   const f = await readJsonFile(HEALTH_FILE)
   const map = v => (v && typeof v === 'object' && !Array.isArray(v) ? v : {})
-  cached = f && typeof f === 'object' ? { ...OFF, ...f, written: map(f.written), seen: map(f.seen), hrTried: map(f.hrTried), body: map(f.body), vitals: map(f.vitals) } : { ...OFF }
+  if (!f || typeof f !== 'object') return { ...OFF }
+  cached = { ...OFF, ...f, written: map(f.written), seen: map(f.seen), hrTried: map(f.hrTried), body: map(f.body), vitals: map(f.vitals) }
   return cached
 }
 const saveHealth = h => { cached = h; return writeJsonFile(HEALTH_FILE, h) }
@@ -250,14 +254,17 @@ export function initHealthSync(getState, apply = null) {
   import('@capacitor/app').then(({ App }) => {
     App.addListener('appStateChange', ({ isActive }) => {
       if (!isActive) return
-      syncHealth(getState()).catch(() => {})
-      readHealth(getState, { force: true }).catch(() => {})
+      // not read yet (or not readable at launch): read it now, then sync
+      ;(cached ? Promise.resolve() : loadHealth()).then(() => {
+        syncHealth(getState()).catch(() => {})
+        readHealth(getState, { force: true }).catch(() => {})
+      }).catch(() => {})
     })
   }).catch(() => {})
   // Once at launch, for a workout finished just before the app was closed. Reading the file here
   // also settles whether it is on, which the saves wait for (syncHealth).
   setTimeout(() => loadHealth().then(h => {
-    mirrorOn(h.on)
+    if (cached) mirrorOn(h.on)
     readHealth(getState, { force: true }).catch(() => {})
     return syncHealth(getState())
   }).catch(() => {}), 3000)
