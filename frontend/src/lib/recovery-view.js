@@ -29,13 +29,14 @@ export const FATIGUE_RECOVERING_BELOW = 0.5
  * so the crossing time solves in closed form from the saturation curve.
  *
  * @param {number} value Current fatigue value from fatigueOf(), in [0, 1).
- * @param {string} slug Drawable muscle slug (owns the half-life).
+ * @param {string} slug Drawable muscle slug (owns the default half-life).
+ * @param {number} [halfLifeMs] Half-life to use instead of the default (a personal one).
  * @returns {{toRecoveringMs: number|null, toReadyMs: number|null}} Null where already below the band.
  */
-export function fatigueRecoveryMs(value, slug) {
+export function fatigueRecoveryMs(value, slug, halfLifeMs = fatigueHalfLifeOf(slug)) {
   const v = Number(value)
   if (!Number.isFinite(v) || v <= FATIGUE_READY_BELOW) return { toRecoveringMs: null, toReadyMs: null }
-  const halfLife = fatigueHalfLifeOf(slug)
+  const halfLife = halfLifeMs
   if (!(halfLife > 0)) return { toRecoveringMs: null, toReadyMs: null }
   const v0 = -Math.log(1 - Math.min(v, 1 - 1e-9))
   const msFor = target => {
@@ -68,12 +69,13 @@ export function fmtRecoveryIn(ms) {
  *
  * @param {Record<string, number>} fatigue Fatigue values by muscle slug.
  * @param {number} now Current time in milliseconds.
+ * @param {Record<string, number>} [halfLives] Personal half-lives in ms by slug; others use the default.
  * @returns {Array<{slug: string, ms: number, at: number, state: string}>}
  */
-export function recoveryEtas(fatigue, now) {
+export function recoveryEtas(fatigue, now, halfLives = {}) {
   const out = []
   for (const [slug, value] of Object.entries(fatigue || {})) {
-    const { toReadyMs } = fatigueRecoveryMs(value, slug)
+    const { toReadyMs } = fatigueRecoveryMs(value, slug, halfLives?.[slug] > 0 ? halfLives[slug] : undefined)
     if (toReadyMs == null || !(toReadyMs > 0)) continue
     out.push({ slug, ms: toReadyMs, at: now + toReadyMs, state: fatigueStateOf(value) })
   }

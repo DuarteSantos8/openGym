@@ -394,6 +394,10 @@ export function resolveSetRir(row, set, entry, workout, anchors, opts = {}) {
 // through their anchors and gains (adaptation is history-dependent by design).
 // Deleting the latest session still never increases anything: earlier windows end
 // before it.
+export function fatigueEventsOf(workouts, current, opts = {}) {
+  return fatigueStimuli(workouts, current, opts)
+}
+
 function fatigueStimuli(workouts, current, opts = {}) {
   const scanCutoff = current - FATIGUE_SCAN_MS
   // The pool covers every window a scored session can read: its anchor reaches 90d
@@ -451,9 +455,8 @@ function fatigueStimuli(workouts, current, opts = {}) {
 
 const MUSCLES_BY_SLUG = Object.fromEntries(MUSCLES.map(slug => [slug, true]))
 
-function fatigueValue(events, now, slug) {
+function fatigueValue(events, now, halfLife) {
   if (!events.length) return 0
-  const halfLife = fatigueHalfLifeOf(slug)
   events.sort((a, b) => a.timestamp - b.timestamp)
 
   let value = 0
@@ -490,7 +493,9 @@ function fatigueValue(events, now, slug) {
  * @param {number} now Current time in milliseconds; injected to keep this function deterministic.
  * @param {{unit?: string, bodyweightKg?: number, activities?: Array}} options Profile unit for unstamped loads and the
  * profile bodyweight (kg) for bodyweight exercises; both are supplied at the UI boundary. `activities`
- * is lib/activities.js activityStimuli(S): runs and matches, loading the muscles they use.
+ * is lib/activities.js activityStimuli(S): runs and matches, loading the muscles they use. `halfLives`
+ * is an optional `{ [slug]: ms }` of personal half-lives (lib/recovery-personal.js); a muscle not in it
+ * keeps fatigueHalfLifeOf(slug), so without it every number is unchanged.
  * @returns {Record<string, number>} Fatigue values keyed by every drawable muscle slug.
  */
 export function fatigueOf(workouts, now, opts = {}) {
@@ -498,7 +503,11 @@ export function fatigueOf(workouts, now, opts = {}) {
   const result = emptyMuscleMap(0)
   if (!Number.isFinite(current)) return result
   const byMuscle = fatigueStimuli(workouts, current, opts)
-  for (const slug of MUSCLES) result[slug] = fatigueValue(byMuscle[slug], current, slug)
+  const halfLives = opts.halfLives || {}
+  for (const slug of MUSCLES) {
+    const own = Number(halfLives[slug])
+    result[slug] = fatigueValue(byMuscle[slug], current, own > 0 ? own : fatigueHalfLifeOf(slug))
+  }
   return result
 }
 

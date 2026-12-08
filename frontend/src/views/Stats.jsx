@@ -38,7 +38,9 @@ import BodyMap, { BodyMapLegend } from '../components/BodyMap.jsx'
 import { loadOfWeeklyPlan, loadOfWorkouts, muscleBalanceWindow, rankOf, MUSCLES, MUSCLE_NAME, musclesOf } from '../lib/muscles.js'
 import { fatigueOf, strengthOf, STRENGTH_FLOOR, LB_TO_KG } from '../lib/recovery.js'
 import { strengthExerciseRowsForMuscle } from '../lib/strength-exercises.js'
-import { fatigueStateOf, fatigueRecoveryMs, fmtRecoveryIn, recoveryEtas, fmtRecoveryShort, fmtReadyAt } from '../lib/recovery-view.js'
+import { recoveryEtas, fmtRecoveryShort, fmtReadyAt } from '../lib/recovery-view.js'
+import { personalHalfLives } from '../lib/recovery-personal.js'
+import { muscleRecoverySheet } from '../components/MuscleRecoverySheet.jsx'
 import { e1rmSeries, best1RM, formulaOf } from '../lib/onerm.js'
 import { currentDbLoad, workoutAs } from '../lib/dumbbells.js'
 import { maxRepsSeries } from '../lib/pyramid.js'
@@ -139,43 +141,11 @@ function FatigueLegend() {
   </div>
 }
 
-/* The three map bands as one zone bar: a marker at the selected muscle's value with the
-   percentage above it, the 0–100% endpoints below, and each band's name under its own
-   zone. Zones are the legend's own ramp (grey ready, yellow recovering, red fatigued) and
-   their boundaries match fatigueStateOf, so the bar and the map shade never disagree. */
-function FatigueBar({ value }) {
-  const pct = Math.round(Math.min(1, Math.max(0, value)) * 100)
-  const at = `clamp(0px, calc(${pct}% - 1.5px), calc(100% - 3px))`
-  const atValue = `clamp(16px, ${pct}%, calc(100% - 16px))`
-  return <>
-    <div className="fbarwrap">
-      <div className="fbar" role="img" aria-label={`${t('Fatigue')}: ${pct}% · ${fatigueLabel(value)}`}>
-        <span className="zone ready" />
-        <span className="zone recovering" />
-        <span className="zone fatigued" />
-      </div>
-      <span className="knob" style={{ insetInlineStart: at }} />
-      <span className="fval" style={{ insetInlineStart: atValue }}>{pct}%</span>
-    </div>
-    <div className="fends"><span>0%</span><span>100%</span></div>
-    <div className="fzones">
-      <span className="z ready">{t('Ready')}</span>
-      <span className="z recovering">{t('Recovering')}</span>
-      <span className="z fatigued">{t('Fatigued')}</span>
-    </div>
-  </>
-}
-
 function StrengthLegend() {
   return <div className="hm-legend hm-strength" aria-label={t('Strength')}>
     <span>1 <span className="dim">{t('full')}</span></span><div className="hm-c l4" /><div className="hm-c l3" /><div className="hm-c l2" />
     <div className="hm-c l1" /><div className="hm-c l0" /><span>{fmtNum(STRENGTH_FLOOR)} <span className="dim">{t('floor')}</span></span>
   </div>
-}
-
-function fatigueLabel(value) {
-  const state = fatigueStateOf(value)
-  return t(state === 'ready' ? 'Ready' : state === 'recovering' ? 'Recovering' : 'Fatigued')
 }
 
 // The user's own last registered bodyweight, in kg: the body-mass part of a bodyweight
@@ -220,7 +190,9 @@ function MusclesCard({ S, planFocus = false }) {
   const workouts = S.workouts
   const bodyweightKg = useMemo(() => profileBodyweightKg(S), [S.bodyweight, S.unit])
   // Runs and matches (lib/activities.js) load the muscles they use, next to the workouts.
-  const fatigue = useMemo(() => fatigueOf(workouts, now, { bodyweightKg, unit: S.unit, activities: activityStimuli(S, now) }), [workouts, now, bodyweightKg, S.unit, S.activities, S.activityRecovery]) // eslint-disable-line react-hooks/exhaustive-deps
+  // A muscle with entries of its own (lib/recovery-personal.js) decays with that time; the rest keep the default.
+  const halfLives = useMemo(() => personalHalfLives(S), [S.recoveryFeel]) // eslint-disable-line react-hooks/exhaustive-deps
+  const fatigue = useMemo(() => fatigueOf(workouts, now, { bodyweightKg, unit: S.unit, activities: activityStimuli(S, now), halfLives }), [workouts, now, bodyweightKg, S.unit, S.activities, S.activityRecovery, halfLives]) // eslint-disable-line react-hooks/exhaustive-deps
   const strength = useMemo(() => strengthOf(workouts, now, { bodyweightKg, unit: S.unit }), [workouts, now, bodyweightKg, S.unit])
   const muscleExercises = useMemo(() => (sel ? strengthExerciseRowsForMuscle(S, now, sel) : []), [S, now, sel, lang])
   const lastTrained = useMemo(() => latestMuscleTraining(workouts), [workouts])
@@ -235,9 +207,7 @@ function MusclesCard({ S, planFocus = false }) {
   const openMuscle = m => nav('/muscles?m=' + encodeURIComponent(m), { state: { from: '/stats' } })
   const findExercises = m => <button type="button" className="mchip mfind" data-find-exercises={m}
     aria-label={t('Exercises for {0}', t(MUSCLE_NAME[m]))} onClick={() => openMuscle(m)}>{t('Exercises')}<Icon name="chevronRight" /></button>
-  const selFatigue = sel ? (fatigue[sel] || 0) : 0
-  const selRecovery = sel ? fatigueRecoveryMs(selFatigue, sel) : { toRecoveringMs: null, toReadyMs: null }
-  const etas = useMemo(() => recoveryEtas(fatigue, now), [fatigue, now])
+  const etas = useMemo(() => recoveryEtas(fatigue, now, halfLives), [fatigue, now, halfLives])
 
   const ws = weekStartOf(S)
   const currentWeek = weekKey(todayISO(), ws)
@@ -346,26 +316,20 @@ function MusclesCard({ S, planFocus = false }) {
           aria-label={t('Exercises for {0}', t(MUSCLE_NAME[m]))} onClick={() => openMuscle(m)}>{t(MUSCLE_NAME[m])}</button>)}</div>}
       </>}
     </div> : view === 'fatigue' ? <>
-      <BodyMap className="tappable hm-fatigue" load={fatigue} thresholds={FATIGUE_LEVELS} body={S.body} selected={sel} onMuscle={toggleSel} />
+      <BodyMap className="tappable hm-fatigue" load={fatigue} thresholds={FATIGUE_LEVELS} body={S.body} onMuscle={muscleRecoverySheet} />
       <FatigueLegend />
       <div className="muted small" style={{ marginTop: 10 }}>{t('Fatigue shows how recently each muscle was trained. High means rest.')}</div>
       {/* Recovery in hours (gm-live 1.4.5): when each tired muscle is ready again, from the same
-          half-life model, assuming you rest it. Soonest first; a tap shows it on the map. */}
+          half-life model, assuming you rest it. Soonest first; a tap opens the muscle's recovery sheet. */}
       {etas.length > 0 && <div className="rec-etas" data-recovery-etas>
         <div className="rec-etas-h">{t('Ready again')}</div>
-        {etas.map(e => <button type="button" key={e.slug} className={'rec-eta' + (sel === e.slug ? ' on' : '')} data-eta={e.slug} aria-pressed={sel === e.slug}
-          aria-label={t('{0} ready in {1} ({2})', t(MUSCLE_NAME[e.slug]), fmtRecoveryShort(e.ms), fmtReadyAt(e.at, now))} onClick={() => toggleSel(e.slug)}>
+        {etas.map(e => <button type="button" key={e.slug} className="rec-eta" data-eta={e.slug} aria-haspopup="dialog"
+          aria-label={t('{0} ready in {1} ({2})', t(MUSCLE_NAME[e.slug]), fmtRecoveryShort(e.ms), fmtReadyAt(e.at, now)) + (halfLives[e.slug] ? ', ' + t('yours') : '')} onClick={() => muscleRecoverySheet(e.slug)}>
           <span className={'rec-dot ' + e.state} aria-hidden="true" />
-          <span className="rec-n">{t(MUSCLE_NAME[e.slug])}</span>
+          <span className="rec-n">{t(MUSCLE_NAME[e.slug])}{halfLives[e.slug] && <span className="rec-yours" data-yours>{t('yours')}</span>}</span>
           <span className="rec-t">{fmtRecoveryShort(e.ms)}</span>
           <span className="rec-at">{fmtReadyAt(e.at, now)}</span>
         </button>)}
-      </div>}
-      {sel && <div className="fdetail" style={{ borderTop: 'var(--hair) solid var(--sep)', marginTop: 4, paddingTop: 10 }}>
-        <div className="fname"><b>{t(MUSCLE_NAME[sel])}</b></div>
-        <FatigueBar value={selFatigue} />
-        {selRecovery.toRecoveringMs != null && <div className="small dim" style={{ marginTop: 6 }}>{t('Recovering {0}', fmtRecoveryIn(selRecovery.toRecoveringMs))}</div>}
-        {selRecovery.toReadyMs != null && <div className="small dim">{t('Ready {0}', fmtRecoveryIn(selRecovery.toReadyMs))} ({fmtReadyAt(now + selRecovery.toReadyMs, now)})</div>}
       </div>}
     </> : <>
       <BodyMap className="tappable hm-strength" load={strength} thresholds={STRENGTH_LEVELS} body={S.body} selected={sel} onMuscle={toggleSel} />

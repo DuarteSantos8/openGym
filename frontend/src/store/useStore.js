@@ -107,6 +107,9 @@ export const DEF = {
   // (lib/daily-form.js), merged per day like dayNotes. `dailyForm` is its switch: undefined until
   // asked once, then true or false.
   dayForm: {},
+  // A muscle's own recovery time (#1857): what the person said in Stats → Lifts → Muscles → Fatigue, one
+  // entry per visit, and the "Use the default" resets (lib/recovery-personal.js); merged per entry.
+  recoveryFeel: {},
   // Body measurements (#82, #699): one check-in per day; canonical cm, kg or % according to
   // the field's unit (lib/measurements.js); merged like weigh-ins (lib/sync-merge.js).
   measurements: [], measurementEnabled: null, customMeasurements: [],
