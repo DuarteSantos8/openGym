@@ -129,11 +129,15 @@ preview writes with `dry_run`, save after the user agrees.
 | get_bodyweight | Body weight: See |
 | get_measurements | Measurements: See |
 | log_workout | Workouts: Change directly |
-| create_routine, update_routine, delete_routine | Plans: Change directly |
+| create_routine, update_routine, delete_routine, create_exercise | Plans: Change directly |
 
 `update_routine` with `expected_revision` and `delete_routine` (which needs it, and
 `confirm: true`) write over exactly the revision the user saw, or not at all: a profile that moved
 comes back as a conflict to read again, never a retry against data nobody looked at.
+
+An exercise the library lacks becomes one of your own through `create_exercise`, or through
+`create_custom` on a routine's exercise: no session is logged to make it. Both are part of the
+plan, so they need Plans at Change directly (`log_workout`'s own `create_custom` stays with Workouts).
 
 A field a write tool does not know is not applied, and the answer names it in `ignored_fields`
 (a typo, or a setting the tools do not take yet), so nothing is reported as saved that was not.

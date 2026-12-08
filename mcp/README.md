@@ -68,7 +68,7 @@ the server's stderr.
 
 ## Tools
 
-Twelve read-only tools, and four that write:
+Twelve read-only tools, and five that write:
 
 | Tool | What it answers |
 |---|---|
@@ -88,6 +88,7 @@ Twelve read-only tools, and four that write:
 | `create_routine` | *Writes.* "Squat 5 × 5 at 100 kg, plank 3 × 60 s, Tuesdays and Fridays" → a routine in your plan. Also a progression rule (`policy`, for the routine or one exercise), a rep range (`reps_min` to `reps`), supersets (the same `superset` label on neighbouring exercises) and the bands a band exercise starts with (`bands`, by your band names; a weight there is refused, since it would stop the bands from moving up). A `folder` files it in Plan (an existing folder in any case joins it as that one is spelled). Per side (`side`, with `reps` the total of both sides as the app logs it), `bodyweight` (then `weight` is the load added) and the exercise's own weight step (`increment`). |
 | `update_routine` | *Writes.* Rename, replace or append exercises, move to another folder (`folder`, `""` takes it out) or to other weekdays; every slot keeps the settings you did not mention (its superset too). The same `policy`, `reps_min`, `superset`, `bands`, `side`, `bodyweight` and `increment` as `create_routine`. `expected_revision` makes it all-or-nothing against what you saw. |
 | `delete_routine` | *Writes.* Only with `confirm: true` and the `expected_revision` from `get_routine`. |
+| `create_exercise` | *Writes.* "Add Tindeq half crimp pull to my exercises" → one of your own exercises (name up to 80 characters, body part, optional equipment, description and muscles), with no session logged and no routine. A name the library already has, or one that means several, is refused with the ids to use. `create_routine` and `update_routine` can also make one on the spot with `create_custom` (not for cardio), listed under `new_custom_exercises`. Needs Plans: Change directly. |
 
 `get_routine` and `preview_session` answer two different questions, and confusing them is the
 easiest way for a coach to give wrong advice. `get_routine` reports what the routine *stores*.

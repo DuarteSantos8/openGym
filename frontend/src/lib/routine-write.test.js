@@ -325,3 +325,38 @@ describe('routine folders (#1740)', () => {
     expect(updateRoutine(S, 'r2', { folder: 'abf block' }).routine.folder).toBe('abf block')
   })
 })
+
+describe('create_custom on a routine\'s exercise (#1595)', () => {
+  test('made once per name, only when the whole call holds', () => {
+    const S = base()
+    const r = createRoutine(S, { name: 'Climb', exercises: [
+      { exercise: 'Tindeq half crimp pull', create_custom: true, body_part: 'lower arms', seconds: 10 },
+      { exercise: 'tindeq half crimp pull', create_custom: true, seconds: 7 },
+      { exercise: 'squat', create_custom: true },
+    ] })
+    expect(r.problems).toBeUndefined()
+    expect(r.created).toHaveLength(1)
+    expect(S.customEx.map(c => c.n)).toEqual(['Tindeq half crimp pull'])
+    expect(r.routine.ex.map(s => s.id)).toEqual([r.created[0].id, r.created[0].id, '0043'])
+    expect(r.routine.ex[0]).toMatchObject({ mode: 'time', sec: 10 })
+  })
+  test('nothing made when anything in the call is a problem, and no cardio made here', () => {
+    const S = base()
+    const before = JSON.stringify(S)
+    let r = createRoutine(S, { name: 'Climb', exercises: [{ exercise: 'Tindeq pull', create_custom: true, body_part: 'lower arms' }, { exercise: 'squat', sets: 99 }] })
+    expect(r.problems.map(p => p.field)).toEqual(['exercises[1].sets'])
+    r = createRoutine(S, { name: 'Run', exercises: [{ exercise: 'Hill blaster', create_custom: true, body_part: 'cardio' }] })
+    expect(r.problems.map(p => p.field)).toEqual(['exercises[0].body_part'])
+    r = createRoutine(S, { name: 'Run', exercises: [{ exercise: 'Frobnicator', create_custom: true }] })
+    expect(r.problems.map(p => p.field)).toEqual(['exercises[0].body_part'])
+    expect(JSON.stringify(S)).toBe(before)
+  })
+  test('update: add_exercises makes it, and a second call finds it', () => {
+    const S = base()
+    let r = updateRoutine(S, 'r1', { add_exercises: [{ exercise: 'Frob row', create_custom: true, body_part: 'back' }] })
+    expect(r.created).toHaveLength(1)
+    r = updateRoutine(S, 'r1', { add_exercises: [{ exercise: 'frob row', create_custom: true }] })
+    expect(r.created).toHaveLength(0)
+    expect(S.customEx).toHaveLength(1)
+  })
+})

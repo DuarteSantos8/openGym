@@ -166,6 +166,30 @@ describe.skipIf(!HAVE_API)('MCP over HTTP with scoped tokens', () => {
     await client.close()
   })
 
+  test('plans at apply: create_exercise and create_custom make the user\'s own, folders hold over the token route', async () => {
+    const { token } = await makeToken(A, { plans: 'apply' })
+    const client = await connect(token)
+    expect((await client.listTools()).tools.map(t => t.name)).toContain('create_exercise')
+    const preview = await call(client, 'create_exercise', { name: 'Tindeq half crimp pull', body_part: 'lower arms', dry_run: true })
+    expect(preview).toMatchObject({ saved: false, dry_run: true, would_save: { exercise: { name: 'Tindeq half crimp pull' } } })
+    expect(stored(A).customEx || []).toHaveLength(0)
+    const made = await call(client, 'create_exercise', { name: 'Tindeq half crimp pull', body_part: 'lower arms' })
+    expect(made.saved).toBe(true)
+    const workoutsBefore = stored(A).workouts.length
+    const r = await call(client, 'create_routine', { name: 'Climb', folder: 'Board', exercises: [{ exercise: made.exercise.id, seconds: 10 }, { exercise: 'Frob row', create_custom: true, body_part: 'back' }] })
+    expect(r.saved).toBe(true)
+    expect(r.new_custom_exercises.map(c => c.name)).toEqual(['Frob row'])
+    let S = stored(A)
+    expect(S.customEx.map(c => c.n)).toEqual(['Tindeq half crimp pull', 'Frob row'])
+    expect(S.workouts).toHaveLength(workoutsBefore)
+    expect(S.routines.find(x => x.id === r.routine.id).folder).toBe('Board')
+    const out = await call(client, 'update_routine', { routine_id: r.routine.id, folder: '' })
+    expect(out.saved).toBe(true)
+    S = stored(A)
+    expect(S.routines.find(x => x.id === r.routine.id).folder).toBe('')
+    await client.close()
+  })
+
   test('workouts at apply: log_workout goes through the token route', async () => {
     const { token } = await makeToken(B, { workouts: 'apply' })
     const client = await connect(token)
