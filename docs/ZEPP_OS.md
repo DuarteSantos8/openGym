@@ -158,6 +158,9 @@ assigns (below).
 4. Pair it: in openGym, Settings → Watches → Zepp OS watch → Pair a watch (in a browser: Settings → Zepp OS watch). In the Zepp app, open the openGym
    app's settings (Profile → your watch → App settings → openGym), type the server address and the
    code shown, and tap Pair. Open openGym on the watch.
+   A server behind Cloudflare Access also needs its service token there (CF-Access-Client-Id and
+   CF-Access-Client-Secret, the same pair the phone app takes): the Zepp app sends it with every
+   request to the server.
 
 **From the Zepp App Store (the owner's steps):**
 
