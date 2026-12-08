@@ -9,7 +9,7 @@
 //   drawWorkoutCard   — paints a layout onto a 2D canvas context
 // Nothing here stores anything; the workout is read, never written. No exercise picture is ever
 // on the card: the body map is the app's own drawing, the logo is the official lockup (card-draw.js drawBrand).
-import { sessionSections, workoutVolume, workoutDuration, workoutDay, doneUnits } from './history.js'
+import { sessionSections, workoutVolume, workoutDuration, workoutDay, doneUnits } from './history.ts'
 import { EXIDX } from './exercises.ts'
 import { isWarmupRow } from './workout-model.ts'
 import { MUSCLES, INERT, levelsOf, loadOfWorkouts } from './muscles.ts'

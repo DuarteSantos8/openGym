@@ -3,7 +3,7 @@
 // can load: lb to the nearest 0.5, kg to the nearest 0.25 — enough that a value converted there
 // and back lands where it started for any plate-loadable number.
 import { isSideSet, syncSideAggregate } from './workout-model.ts'
-import { workoutVolume } from './history.js'
+import { workoutVolume } from './history.ts'
 import { EXIDX } from './exercises.ts'
 import { defaultBarWeight, barTypeWeight } from './bar.ts'
 

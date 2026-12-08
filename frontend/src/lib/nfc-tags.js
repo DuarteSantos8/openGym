@@ -15,7 +15,7 @@
 // The short opengym:// forms (opengym://checkin, opengym://exercise/ID) are read as well.
 //
 // Only our own stickers: nothing here reads, copies or emulates a gym's access card.
-import { effectiveRoutineIds, effectiveRoutines } from './history.js'
+import { effectiveRoutineIds, effectiveRoutines } from './history.ts'
 import { canonicalExId } from './exercises.ts'
 
 export const TAG_HOST = 'opengym.ch'

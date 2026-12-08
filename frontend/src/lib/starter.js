@@ -9,7 +9,7 @@
 import { uid } from './format.ts'
 import { EXIDX } from './exercises.ts'
 import { eqAvailable, ALL_EQUIPMENT } from './equipment.js'
-import { defaultConfig } from './history.js'
+import { defaultConfig } from './history.ts'
 import { STARTER_PLANS, AWAY_PLANS } from '../../../api/coach/core/starter-plans.js'
 export { AWAY_PLANS }
 

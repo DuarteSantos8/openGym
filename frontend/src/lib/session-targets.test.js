@@ -3,7 +3,7 @@ import { targetsFor, checkTarget, withSessionTarget, refusalsFor, markUsed, REST
 import { REST_MAX as APP_REST_MAX } from './duration.js'
 import { buildSessionEntries } from './session-start.js'
 import { buildCompletedWorkout } from './finish-workout.ts'
-import { modeOf, isPerSide } from './history.js'
+import { modeOf, isPerSide } from './history.ts'
 import { mergeStates, STAMPED_MAPS } from './sync-merge.ts'
 import { STAMPED_MAPS as API_STAMPED_MAPS } from '../../../api/sync-stamps.js'
 

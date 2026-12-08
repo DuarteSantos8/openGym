@@ -10,7 +10,7 @@
 //  - the 1RM trend is e1rmSeries, the Exercise progress card's "Est. 1RM";
 //  - new bests are the ones each workout recorded when it was finished (w.prs).
 // Nothing here writes to the state.
-import { sessionVolume, workoutDuration, workoutDay, workoutAt, doneUnits, streakWeeks } from './history.js'
+import { sessionVolume, workoutDuration, workoutDay, workoutAt, doneUnits, streakWeeks } from './history.ts'
 import { isWarmupRow } from './workout-model.ts'
 import { loadOfWorkouts, rankOf, MUSCLE_NAME } from './muscles.ts'
 import { e1rmSeries, bestSetOf, formulaOf } from './onerm.ts'

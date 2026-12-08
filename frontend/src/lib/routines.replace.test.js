@@ -4,7 +4,7 @@ import { describe, it, expect } from 'vitest'
 import { replaceSlotExercise } from './routines.ts'
 import { buildCombinedEntries } from './session-merge.js'
 import { buildCompletedWorkout } from './finish-workout.ts'
-import { lastEntryFor } from './history.js'
+import { lastEntryFor } from './history.ts'
 import { isWarmupRow } from './workout-model.ts'
 
 const BENCH = '0025'      // barbell bench press

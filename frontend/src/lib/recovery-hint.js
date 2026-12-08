@@ -18,7 +18,7 @@
 // hint: three workouts in the last 30 days, so a new profile is not told its back is neglected.
 // The card can be put away for the day (S.recoveryHintDay) and switched off (S.recoveryHint).
 import { loadOfWorkouts, loadOfRoutine } from './muscles.ts'
-import { workoutAt, effectiveRoutines } from './history.js'
+import { workoutAt, effectiveRoutines } from './history.ts'
 import { t } from './i18n.js'
 import { DAYN, fmtDate, todayISO } from './format.ts'
 import { activityStimuli } from './activities.js'

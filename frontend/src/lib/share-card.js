@@ -10,7 +10,7 @@
 // GPS. Catalogue stills and animations never go on a card (licence, NOTICE.md): nothing here
 // knows where they live, and the photo slot only takes what the sheet decoded from the owner's
 // file.
-import { sessionSections, workoutVolume, workoutDuration, doneUnits, modeOf, isBw, setLabel } from './history.js'
+import { sessionSections, workoutVolume, workoutDuration, doneUnits, modeOf, isBw, setLabel } from './history.ts'
 import { EXIDX } from './exercises.ts'
 import { isWarmupRow, hasCompletedWork, isSideSet } from './workout-model.ts'
 import { bestSetOf } from './onerm.ts'

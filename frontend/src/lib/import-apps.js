@@ -16,7 +16,7 @@ import { parseCSV, parseImport, parseWorkoutRows, matchExercise, isNoMatch, impo
 import { EXIDX, canonicalExId } from './exercises.ts'
 import { uid } from './format.ts'
 import { LIFTOSAUR_EXERCISES } from './liftosaur-exercises.js'
-import { NOTE_MAX } from './history.js'
+import { NOTE_MAX } from './history.ts'
 import { pickFor, nameKey } from './import-choices.js'
 
 const LB_TO_KG = 0.45359237

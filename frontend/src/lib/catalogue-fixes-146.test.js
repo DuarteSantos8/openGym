@@ -21,7 +21,7 @@ describe('0316 is an incline fly with the palms forward (#1302)', () => {
 
 describe('static stretches start as timed holds (#1537)', () => {
   it('a held stretch opens as time, a moving one stays reps', async () => {
-    const { defaultConfig } = await import('./history.js')
+    const { defaultConfig } = await import('./history.ts')
     const { isHold } = await import('./exercises.ts')
     for (const id of ['1909', '0945', '0789', '1059', '4557']) {
       expect(isHold(id), id).toBe(true)

@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { makeWarmupAt, makeWorkAt } from './history.js'
+import { makeWarmupAt, makeWorkAt } from './history.ts'
 import { ensureSetIds, ensureWatchSet } from './watch-sync.ts'
 
 // A set turned into a warm-up on the phone is still the same set. Its id has to survive, or a

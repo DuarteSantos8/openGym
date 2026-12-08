@@ -17,7 +17,7 @@
 import { weekTally, queueOf } from './queue.ts'
 import { scheduleModeOf } from './rotation.js'
 import { weekKey, weekStartOf, todayISO } from './format.ts'
-import { effectiveRoutineIds } from './history.js'
+import { effectiveRoutineIds } from './history.ts'
 
 export const WEEK_TARGET_MAX = 7
 

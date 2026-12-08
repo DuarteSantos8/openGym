@@ -4,7 +4,7 @@
 //   cardioWeeks    — cardio minutes per week, this week and the ones before it, against an
 //                    optional weekly goal (D#84: the 150 minutes a week health advice talks about)
 // Pure, from the profile; nothing is stored.
-import { doneUnits, workoutDuration } from './history.js'
+import { doneUnits, workoutDuration } from './history.ts'
 import { isWarmupRow } from './workout-model.ts'
 import { cardioWeekTotals } from './cardio-goals.js'
 import { todayISO, fmtNum } from './format.ts'

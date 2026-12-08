@@ -1,6 +1,6 @@
 import { estimate1RM, FORMULAS, DEFAULT_FORMULA } from './onerm.ts'
 import { LB_TO_KG } from './recovery.ts'
-import { isBw } from './history.js'
+import { isBw } from './history.ts'
 import { EXIDX, isAssisted } from './exercises.ts'
 import { isSideSet, isWarmupRow } from './workout-model.ts'
 import { BALANCE_STATUSES, BORDERLINE_BAND_PCT, EVALUATION_MODES } from './structuralBalanceTemplates.js'

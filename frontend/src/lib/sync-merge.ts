@@ -77,7 +77,7 @@
  * exercise, weigh-in or favourite the other device had removed meanwhile.
  */
 import { beatsWeight } from './exercises.ts'
-import { bestWeightForEntry } from './history.js'
+import { bestWeightForEntry } from './history.ts'
 import { convertStateUnit, convertBodyWeight } from './units.js'
 import { sanitizeAccent } from './accent.js'
 import { readDayNote as readNote } from './day-notes.js'

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { pickedExerciseConfig } from './history.js'
+import { pickedExerciseConfig } from './history.ts'
 import { isHold } from './exercises.ts'
 
 // A static stretch whose instructions prescribe a hold (#1537) is picked as a timed hold, not as

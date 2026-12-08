@@ -4,7 +4,7 @@
 import { describe, expect, it } from 'vitest'
 import { barWeightFor, barTypeWeight, ownBarDefault, withBarDefault, withStandardBars, plateSplit } from './bar.ts'
 import { baseWeightFor, rowLoad, dropGrid } from './plates.ts'
-import { barFloor } from './history.js'
+import { barFloor } from './history.ts'
 import { convertStateUnit } from './units.js'
 import { mergeStates, stampChange, stampEdits, stampRestore } from './sync-merge.ts'
 import * as Server from '../../../api/sync-stamps.js'

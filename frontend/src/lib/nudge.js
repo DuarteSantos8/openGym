@@ -22,7 +22,7 @@
 // always gets the same one and consecutive days rotate. Keys are the English source strings;
 // api/nudge-copy.js carries the server's copy of their translations (a test keeps the two equal).
 import { isoOf } from './format.ts'
-import { effectiveRoutineIds } from './history.js'
+import { effectiveRoutineIds } from './history.ts'
 import { queueLiveOn } from './queue.ts'
 import { excusedOn } from './day-notes.js'
 

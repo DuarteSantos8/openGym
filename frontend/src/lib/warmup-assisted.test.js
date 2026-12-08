@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { buildSets, insertWarmupRow } from './history.js'
+import { buildSets, insertWarmupRow } from './history.ts'
 import { applyPrescription } from './progression.ts'
 import { isAssisted } from './exercises.ts'
 

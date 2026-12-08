@@ -34,7 +34,7 @@ import {
 import { isWarmupRow, completedVolumeOf, syncSideAggregate } from './workout-model.ts'
 import { HEVY_TITLE_MAP } from './hevy-id-map.js'
 import { clampIncline, inclineFrom, clampLevel, levelFrom } from './incline.js'
-import { NOTE_MAX } from './history.js'
+import { NOTE_MAX } from './history.ts'
 import { pickFor, inRange } from './import-choices.js'
 import { SET_TAGS } from './set-tags.js'
 import { SET_NOTE_MAX } from './set-notes.js'

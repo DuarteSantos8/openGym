@@ -32,7 +32,7 @@
 import { t } from './i18n-core.ts'
 import { dropGrid } from './plates.ts'
 import { exConverted } from './ex-unit.js'
-import { modeOf } from './history.js'
+import { modeOf } from './history.ts'
 import { MARKED, marked, known, foreign, editedAt, bare, sameContent, under, seeded, adopted, gone, barsOf, gymBarsAt, gymBarsSaid } from './gym-marker.ts'
 import type { Bag, Gym, GymDoc, GymSlot, MarkedEntry, SidedSet } from '../types/sync.ts'
 import type { State } from '../types/model.ts'

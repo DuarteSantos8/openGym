@@ -13,7 +13,7 @@
 //
 // UNITS: every weight in a profile is in its unit (S.unit). Totals are reported in it; the fun
 // comparisons work in kg underneath, so a lb profile gets the same blue whales.
-import { workoutDay, workoutDuration, sessionVolume, doneUnits } from './history.js'
+import { workoutDay, workoutDuration, sessionVolume, doneUnits } from './history.ts'
 import { isWarmupRow } from './workout-model.ts'
 import { isAssisted, isCardio } from './exercises.ts'
 import { MUSCLES, loadOfWorkouts } from './muscles.ts'

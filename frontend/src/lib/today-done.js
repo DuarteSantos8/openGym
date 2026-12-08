@@ -1,6 +1,6 @@
 // Whether today's planned routines are all done already: one Home and the Start button share, so
 // a tap on Start after the day's session does not quietly begin the same routine again.
-import { effectiveRoutines } from './history.js'
+import { effectiveRoutines } from './history.ts'
 import { todayISO } from './format.ts'
 import { queueOf } from './queue.ts'
 

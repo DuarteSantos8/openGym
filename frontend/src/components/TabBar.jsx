@@ -1,7 +1,7 @@
 import { useRef } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { useStore } from '../store/useStore.js'
-import { effectiveRoutineIds, effectiveRoutines } from '../lib/history.js'
+import { effectiveRoutineIds, effectiveRoutines } from '../lib/history.ts'
 import { todayISO } from '../lib/format.ts'
 import { planDoneOn } from '../lib/today-done.js'
 import { dayApart, nextSessionIds } from '../lib/day-sessions.js'

@@ -4,7 +4,7 @@ import {
   flatFromPyramid, pyramidLabel, pyramidTargetAt, PYRAMID_PRESETS, normalizePyramidRest, pyramidRestFor,
   normalizePyramidWeight, pyramidWeightAt, maxRecordAt, maxRepsSeries,
 } from './pyramid.js'
-import { buildSets, setsRepsOf } from './history.js'
+import { buildSets, setsRepsOf } from './history.ts'
 import { policyFor } from './progression.ts'
 import { buildPlanBundle, parsePlan } from './plan-share.js'
 import { convertWeight } from './units.js'

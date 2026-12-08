@@ -25,7 +25,7 @@
 //
 // Pure: it reads plain data and takes what needs the store (an added exercise's setup, a swap's
 // slot) as functions, so the diff can be tested without a store or React.
-import { modeOf, isPerSide, setsFromRows, cleanupSg } from './history.js'
+import { modeOf, isPerSide, setsFromRows, cleanupSg } from './history.ts'
 import { plannedOf } from './progression.ts'
 import { isPyramid } from './pyramid.js'
 import { hasCompletedWork, isSideSet, isWarmupRow } from './workout-model.ts'

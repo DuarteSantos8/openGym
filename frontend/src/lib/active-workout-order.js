@@ -1,4 +1,4 @@
-import { supersetUnits } from './history.js'
+import { supersetUnits } from './history.ts'
 
 function moveTarget(active, index, direction) {
   if (!active || !Array.isArray(active.entries) || (direction !== -1 && direction !== 1)) return null

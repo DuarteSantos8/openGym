@@ -2,7 +2,7 @@
 // session (plannedOf) left the distance out, so the line fell back to the 20 m default (QA 1.4.5).
 import { describe, expect, it } from 'vitest'
 import { plannedOf, planChanged } from './progression.ts'
-import { setsRepsOf } from './history.js'
+import { setsRepsOf } from './history.ts'
 
 const carry = { id: '2133', mode: 'distance', sets: 2, m: 40, weight: 24 }
 

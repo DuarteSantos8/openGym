@@ -20,7 +20,7 @@
 // waits for a clip to finish, and a clip for the lines before it (by an estimate of how long
 // they take to say, since a phone's voice only says when it took a line, not when it is done).
 import { isWarmupRow, isSideSet } from './workout-model.ts'
-import { modeOf, supersetUnits } from './history.js'
+import { modeOf, supersetUnits } from './history.ts'
 import { fmtNum } from './format.ts'
 import { t, tn, tnf, exerciseNameFor } from './i18n-core.ts'
 import { EXIDX } from './exercises.ts'

@@ -10,7 +10,7 @@ import { uid } from './format.ts'
 import { isWarmupRow } from './workout-model.ts'
 import { HEVY_ID_MAP, HEVY_TITLE_MAP } from './hevy-id-map.js'
 import { bpFromName, daysBetween, importId, priorCustom, roundWeight } from './import-csv.js'
-import { NOTE_MAX } from './history.js'
+import { NOTE_MAX } from './history.ts'
 import { pickFor, nameKey, inRange } from './import-choices.js'
 
 export { HEVY_ID_MAP, HEVY_TITLE_MAP }

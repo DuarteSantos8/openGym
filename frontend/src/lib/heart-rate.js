@@ -13,7 +13,7 @@
 //
 //   hr      { avg, max, src, n }  src: 'watch' | 'hc' (Health Connect) | 'ah' (Apple Health),
 //                                 n: how many samples it was worked out from
-import { modeOf } from './history.js'
+import { modeOf } from './history.ts'
 import { isSideSet, dropsOf } from './workout-model.ts'
 
 const BPM_MIN = 25

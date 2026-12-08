@@ -12,7 +12,7 @@
 // back over it on a 409.
 import { buildCompletedWorkout } from './finish-workout.ts'
 import { beatsWeight } from './exercises.ts'
-import { bestWeightForEntry, workoutVolume } from './history.js'
+import { bestWeightForEntry, workoutVolume } from './history.ts'
 import { hasCompletedWork } from './workout-model.ts'
 import { stampWorkout } from './sync-merge.ts'
 import { legacySyncKey, rebuildPrHistory } from './workout-date.ts'

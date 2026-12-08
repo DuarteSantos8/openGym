@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import CoachChat from './CoachChat.jsx'
 import { resolvePending } from '../lib/coach-api.js'
 import { CONSENT_VERSION } from '../lib/coach.js'   // the consent a fixture grants is the current one, whatever its number
-import { effectiveRoutine } from '../lib/history.js'
+import { effectiveRoutine } from '../lib/history.ts'
 import { todayISO } from '../lib/format.ts'
 
 // The chat is where a plan is imported. These pin that the Import button applies the pending

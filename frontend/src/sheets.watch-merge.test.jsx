@@ -10,7 +10,7 @@ import { useUI } from './store/useUI.js'
 import { beginWorkout, finishWorkoutNow } from './sheets.jsx'
 import { applyEvents, bindWatchActions, bindWatchAppActions, ensureWatchSet, patchSetIn, _resetWatchSync } from './lib/watch-sync.ts'
 import { buildSessionEntry } from './lib/session-start.js'
-import { pickedExerciseConfig } from './lib/history.js'
+import { pickedExerciseConfig } from './lib/history.ts'
 import { EXIDX } from './lib/exercises.ts'
 
 const clone = v => JSON.parse(JSON.stringify(v))

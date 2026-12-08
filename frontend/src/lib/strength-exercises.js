@@ -7,7 +7,7 @@
 // catalogue-first (EXIDX), exactly like the fatigue/strength maps, falling back to the
 // logged snapshot (muscleWeights) for exercises no longer in the catalogue.
 import { best1RM, e1rmSpread, formulaOf } from './onerm.ts'
-import { entriesForExercise, workoutAt } from './history.js'
+import { entriesForExercise, workoutAt } from './history.ts'
 import { STRENGTH_FULL_MS, STRENGTH_HALF_LIFE_MS, STRENGTH_FLOOR, halfLifeDecay } from './recovery.ts'
 import { musclesOf, muscleWeightsOf } from './muscles.ts'
 import { EXIDX } from './exercises.ts'

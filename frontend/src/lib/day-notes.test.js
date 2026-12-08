@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest'
 import * as Server from '../../../api/sync-stamps.js'
 import { DAY_NOTE_TAGS, DAY_NOTE_LABEL, DAY_NOTE_ICON, canNoteDay, dayNoteLine, dayNoteOf, excusedOn, readDayNote, withDayNote } from './day-notes.js'
 import { highestStamp, localExtras, mergeStates, resetIdsOf, stampChange, STAMPED_MAPS } from './sync-merge.ts'
-import { NOTE_MAX } from './history.js'
+import { NOTE_MAX } from './history.ts'
 import { buildReminderNotifications } from './mobile.js'
 
 const base = (over = {}) => ({
