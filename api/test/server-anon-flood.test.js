@@ -23,11 +23,11 @@ function mintSession(uid) {
 }
 const cookie = { Cookie: `gymsid=${mintSession('u_test_1')}` };
 
-async function startServer(t, env = {}) {
+async function startServer(t, env = {}, invites = []) {
   const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'gym-flood-'));
   fs.writeFileSync(path.join(dataDir, 'secret'), SECRET, { mode: 0o600 });
   fs.writeFileSync(path.join(dataDir, 'db.json'), JSON.stringify({
-    users: [{ id: 'u_test_1', name: 'One', created: new Date().toISOString() }], creds: [KEY.row('u_test_1')], subs: [], invites: []
+    users: [{ id: 'u_test_1', name: 'One', created: new Date().toISOString() }], creds: [KEY.row('u_test_1')], subs: [], invites
   }));
   const child = spawn(process.execPath, ['server.js'], {
     cwd: API, stdio: ['ignore', 'pipe', 'pipe'],
@@ -95,4 +95,27 @@ test('invite-only signup option denials are answered but throttled in the audit 
     assert.equal((await h.post('/api/register/options', { name: 'Eve' })).status, 403);
   }
   assert.equal(h.audit().filter(r => r.ev === 'auth.register.denied').length, 10);
+});
+
+test('junk register challenges do not suppress credential-exists or invite-invalid audit rows', async t => {
+  const h = await startServer(t, { INVITE_ONLY: '1' }, [{ code: 'INV1', created: new Date().toISOString() }]);
+  const opts = [];
+  for (let i = 0; i < 12; i++) {
+    opts.push(await (await h.post('/api/register/options', { name: 'Bob', code: 'INV1' })).json());
+  }
+  const aliceOpt = await (await h.post('/api/register/options', { name: 'Alice', code: 'INV1' })).json();
+  const dupOpt = await (await h.post('/api/register/options', { name: 'Dup', code: 'INV1' })).json();
+  for (let i = 0; i < 15; i++) {
+    assert.equal((await h.post('/api/register/verify', { cid: 'junk' + i })).status, 400);
+  }
+  const fresh = softPasskey();
+  assert.equal((await h.post('/api/register/verify', { cid: aliceOpt.cid, credential: fresh.attestation(aliceOpt.options.challenge) })).status, 200);
+  assert.equal((await h.post('/api/register/verify', { cid: dupOpt.cid, credential: KEY.attestation(dupOpt.options.challenge) })).status, 409);
+  for (const o of opts) {
+    assert.equal((await h.post('/api/register/verify', { cid: o.cid, credential: softPasskey().attestation(o.options.challenge) })).status, 403);
+  }
+  const fails = h.audit().filter(r => r.ev === 'auth.register.fail');
+  assert.equal(fails.filter(r => r.msg === 'challenge-expired').length, 10);
+  assert.equal(fails.filter(r => r.msg === 'credential-exists').length, 1);
+  assert.equal(fails.filter(r => r.msg === 'invite-invalid').length, 10);
 });
