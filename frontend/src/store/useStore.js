@@ -2033,13 +2033,20 @@ export const useStore = create((set, get) => {
       const all = await readStashes()
       if (!isCurrent(tok) || !all[key]?.state) return false
       const S = get().S
-      const merged = Object.assign(clone(DEF), mergeStates(S, all[key].state))
-      merged.active = S.active || carryActive(all[key].state, merged) || null
+      // A reset made on the kept copy (a guest's "Reset everything") is that copy's own history, not
+      // the account's: carried in, its stamps would wipe the account's settings (sinceReset).
+      const { resetAt, resetIds, ...kept } = all[key].state
+      const merged = Object.assign(clone(DEF), mergeStates(S, kept))
+      // Either running workout comes in the merged profile's unit: the kept copy may have switched it.
+      merged.active = carryActive(S, merged) || carryActive(all[key].state, merged) || null
       persist(merged, false)
       markOwed(true)
       if (MOBILE) await nativePersist(true)   // the durable copy holds it before the kept one goes
       await get().pushState()
       if (!isCurrent(tok)) return true
+      // persist and pushState both swallow their errors. A device out of storage that could not
+      // reach the server holds these workouts in memory only: the kept copy stays, to try again.
+      if (storeLag && metaOf().owed) return false
       const now = await readStashes()
       delete now[key]
       await writeStashes(now)

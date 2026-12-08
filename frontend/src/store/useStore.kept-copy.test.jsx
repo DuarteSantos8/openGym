@@ -95,6 +95,36 @@ describe('the copy "Keep profile as is" set aside', () => {
     expect(await useStore.getState().keptChanges()).toEqual([])
   })
 
+  // CodeRabbit on #1884: a guest's reset must not reset the account.
+  it('does not carry the kept copy\'s own reset into the profile', async () => {
+    localStorage.removeItem('gym_owner')
+    useStore.setState({ S: { ...clone(DEF), _ts: 500, resetAt: 9e12, resetIds: { workouts: ['x'] }, workouts: [w('d1', '2026-12-01')] }, user: null, ready: true })
+    const server = { ...clone(DEF), _ts: 400, workouts: [w('s1', '2026-11-20')], _rev: 4 }
+    api.mockImplementation(async (p, o) => (o?.method === 'PUT' ? { ok: true, rev: 5 } : { state: clone(server), rev: 4 }))
+    useStore.getState().setUser({ id: 'me', name: 'Me' }, { adopt: true })
+    await useStore.getState().adoptProfile(async () => false)
+    const [k] = await useStore.getState().keptChanges()
+    expect(await useStore.getState().addKept(k.server, k.uid)).toBe(true)
+    const S = useStore.getState().S
+    expect(ids(S.workouts)).toEqual(['d1', 's1'])
+    expect(S.resetAt || 0).toBe(0)
+  })
+
+  it('keeps the kept copy when the device cannot store and the server cannot be reached', async () => {
+    localStorage.removeItem('gym_owner')
+    useStore.setState({ S: { ...clone(DEF), _ts: 500, workouts: [w('d1', '2026-12-01')] }, user: null, ready: true })
+    const server = { ...clone(DEF), _ts: 400, workouts: [w('s1', '2026-11-20')], _rev: 4 }
+    api.mockImplementation(async (p, o) => (o?.method === 'PUT' ? { ok: true, rev: 5 } : { state: clone(server), rev: 4 }))
+    useStore.getState().setUser({ id: 'me', name: 'Me' }, { adopt: true })
+    await useStore.getState().adoptProfile(async () => false)
+    const [k] = await useStore.getState().keptChanges()
+    // Out of storage, and the push does not land.
+    const set = vi.spyOn(localStorage, 'setItem').mockImplementation(key => { if (key === 'gym_state_v1') throw new Error('quota') })
+    api.mockImplementation(async () => { throw new Error('offline') })
+    try { expect(await useStore.getState().addKept(k.server, k.uid)).toBe(false) } finally { set.mockRestore() }
+    expect((await useStore.getState().keptChanges()).length).toBe(1)
+  })
+
   it('stays where it is when nobody is signed in', async () => {
     olgasCopy()
     useStore.getState().setUser({ id: 'yuri', name: 'Yuri' })
