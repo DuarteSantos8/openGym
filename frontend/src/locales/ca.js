@@ -6105,4 +6105,6 @@ export default {
   "Pick up to {0} lifts you care about. The card opens on them, and they come first.": "Tria fins a {0} exercicis que t’importin. La targeta s’obre amb ells i surten primer.",
   // --- Customize Stats: the order of the parts (#1833) ---
   "Sections": "Seccions",
+  // --- Weigh-ins: where each one came from (#1647) ---
+  "Manual": "Manual",
 }

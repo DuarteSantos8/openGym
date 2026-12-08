@@ -6076,4 +6076,6 @@ export default {
   "Pick up to {0} lifts you care about. The card opens on them, and they come first.": "अपनी पसंद की ज़्यादा से ज़्यादा {0} एक्सरसाइज़ चुनें। कार्ड इन्हीं पर खुलेगा, और ये सबसे ऊपर रहेंगी।",
   // --- Customize Stats: the order of the parts (#1833) ---
   "Sections": "सेक्शन",
+  // --- Weigh-ins: where each one came from (#1647) ---
+  "Manual": "मैन्युअल",
 }

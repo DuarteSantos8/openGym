@@ -6072,4 +6072,6 @@ export default {
   "Pick up to {0} lifts you care about. The card opens on them, and they come first.": "Pasirink iki {0} tau svarbių pratimų. Kortelė atsidarys nuo jų, ir jie bus pirmi.",
   // --- Customize Stats: the order of the parts (#1833) ---
   "Sections": "Skiltys",
+  // --- Weigh-ins: where each one came from (#1647) ---
+  "Manual": "Rankiniu būdu",
 }

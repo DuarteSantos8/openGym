@@ -6087,4 +6087,6 @@ export default {
   "Pick up to {0} lifts you care about. The card opens on them, and they come first.": "เลือกท่าที่คุณสนใจได้สูงสุด {0} ท่า การ์ดจะเปิดที่ท่าเหล่านี้ และจะแสดงก่อน",
   // --- Customize Stats: the order of the parts (#1833) ---
   "Sections": "ส่วน",
+  // --- Weigh-ins: where each one came from (#1647) ---
+  "Manual": "กรอกเอง",
 }

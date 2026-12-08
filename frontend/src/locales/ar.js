@@ -6131,4 +6131,6 @@ export default {
   "Pick up to {0} lifts you care about. The card opens on them, and they come first.": "اختر حتى {0} تمارين تهمّك. تفتح البطاقة عليها وتأتي أولًا.",
   // --- Customize Stats: the order of the parts (#1833) ---
   "Sections": "الأقسام",
+  // --- Weigh-ins: where each one came from (#1647) ---
+  "Manual": "يدوي",
 }

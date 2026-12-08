@@ -6042,4 +6042,6 @@ export default {
   "Pick up to {0} lifts you care about. The card opens on them, and they come first.": "Vyber až {0} cviků, na kterých ti záleží. Karta se otevře na nich a budou první.",
   // --- Customize Stats: the order of the parts (#1833) ---
   "Sections": "Sekce",
+  // --- Weigh-ins: where each one came from (#1647) ---
+  "Manual": "Ručně",
 }

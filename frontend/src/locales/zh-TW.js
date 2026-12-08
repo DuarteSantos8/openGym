@@ -6069,4 +6069,6 @@ export default {
   "Pick up to {0} lifts you care about. The card opens on them, and they come first.": "最多選 {0} 個你在意的動作。卡片會先顯示它們，並排在最前面。",
   // --- Customize Stats: the order of the parts (#1833) ---
   "Sections": "區塊",
+  // --- Weigh-ins: where each one came from (#1647) ---
+  "Manual": "手動",
 }

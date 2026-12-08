@@ -6155,4 +6155,6 @@ export default {
   "Pick up to {0} lifts you care about. The card opens on them, and they come first.": "তোমার কাছে গুরুত্বপূর্ণ সর্বোচ্চ {0}টি ব্যায়াম বাছো। কার্ডটি এগুলো দিয়েই খুলবে, আর এগুলো আগে থাকবে।",
   // --- Customize Stats: the order of the parts (#1833) ---
   "Sections": "বিভাগ",
+  // --- Weigh-ins: where each one came from (#1647) ---
+  "Manual": "হাতে লেখা",
 }

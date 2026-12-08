@@ -5983,4 +5983,6 @@ export default {
   "Pick up to {0} lifts you care about. The card opens on them, and they come first.": "בחרו עד {0} תרגילים שחשובים לכם. הכרטיס נפתח עליהם, והם מופיעים ראשונים.",
   // --- Customize Stats: the order of the parts (#1833) ---
   "Sections": "מקטעים",
+  // --- Weigh-ins: where each one came from (#1647) ---
+  "Manual": "ידני",
 }

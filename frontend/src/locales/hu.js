@@ -6079,4 +6079,6 @@ export default {
   "Pick up to {0} lifts you care about. The card opens on them, and they come first.": "Válassz legfeljebb {0} gyakorlatot, ami fontos neked. A kártya ezekkel nyílik, és ezek jönnek elöl.",
   // --- Customize Stats: the order of the parts (#1833) ---
   "Sections": "Szakaszok",
+  // --- Weigh-ins: where each one came from (#1647) ---
+  "Manual": "Kézi",
 }

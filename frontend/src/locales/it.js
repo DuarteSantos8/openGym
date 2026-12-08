@@ -6086,4 +6086,6 @@ export default {
   "Pick up to {0} lifts you care about. The card opens on them, and they come first.": "Scegli fino a {0} esercizi che ti stanno a cuore. La scheda si apre su di loro, e vengono per primi.",
   // --- Customize Stats: the order of the parts (#1833) ---
   "Sections": "Sezioni",
+  // --- Weigh-ins: where each one came from (#1647) ---
+  "Manual": "Manuale",
 }
