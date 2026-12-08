@@ -25,17 +25,22 @@ import { gymSplitView } from './gym-split.js'
 import { isPyramid } from './pyramid.js'
 import { backoffAt } from './backoff.js'
 import { ownedWeightsFor, ownedKindFor, ownedUp, ownedDeload, ownedAround } from './dumbbells.js'
+import { best1RM } from './onerm.ts'
+import { isTmPolicy, wendlerPrescription, accumulationPrescription } from './training-max.ts'
 import type { Entry, Routine, SetRow, State } from '../types/model.ts'
 import type { DeloadCandidate, ExerciseCfg, Planned, Prescription, ProgPolicy, Session, SessionRead, Why } from '../types/training.ts'
 
-export const POLICIES: ProgPolicy[] = ['off', 'linear', 'greyskull', 'double', 'steady', 'triple', 'undulating', 'density', 'ladder', 'time']
+export const POLICIES: ProgPolicy[] = ['off', 'linear', 'greyskull', 'double', 'steady', 'triple', 'undulating', 'density', 'ladder', 'time', 'wendler', 'accumulation']
 
 // Which policies can sensibly drive which logging mode.
 export const POLICIES_FOR: Record<string, string[]> & { reps: string[]; time: string[]; cardio: string[] } = {
-  reps: ['off', 'linear', 'greyskull', 'double', 'steady', 'triple', 'undulating', 'density', 'ladder'],
+  reps: ['off', 'linear', 'greyskull', 'double', 'steady', 'triple', 'undulating', 'density', 'ladder', 'wendler', 'accumulation'],
   time: ['off', 'time'],
   cardio: ['off']
 }
+// The rules a whole routine or the profile can default to: the training-max rules (lib/training-max.ts)
+// need a TM per lift, so they are picked per exercise only.
+export const ROUTINE_POLICIES: string[] = POLICIES_FOR.reps.filter(p => !isTmPolicy(p))
 
 export const POLICY_NAME: Record<ProgPolicy, string> = {
   off: 'No automatic progression',
@@ -47,7 +52,9 @@ export const POLICY_NAME: Record<ProgPolicy, string> = {
   undulating: 'Undulating days',
   density: 'Shorter rests',
   ladder: 'Skill ladder',
-  time: 'Add time'
+  time: 'Add time',
+  wendler: '5/3/1',
+  accumulation: 'Accumulation / intensification'
 }
 export const POLICY_DESC: Record<ProgPolicy, string> = {
   off: 'Targets stay where you set them.',
@@ -59,7 +66,9 @@ export const POLICY_DESC: Record<ProgPolicy, string> = {
   undulating: 'Each session rotates: a medium day at your reps, a heavy day with fewer, a light day with more. The weights come from your estimated max, so they climb as you get stronger.',
   density: 'Same weight, a bit less rest each time every set is clean. At your shortest rest the weight goes up and the rest starts over.',
   ladder: 'For bodyweight skills. One more rep each clean session up to the top of the range, then the next, harder variation of the ladder, back at the bottom.',
-  time: 'Hold every set for the full duration and the target goes up.'
+  time: 'Hold every set for the full duration and the target goes up.',
+  wendler: 'Four weeks on a training max: 5s, 3s, then 5/3/1 with the last set as many reps as you can, then a light week. Every new cycle the training max goes up a step.',
+  accumulation: 'Build reps at a light share of your training max up to the top of the range, then a few heavy sessions of low reps. After those the training max goes up and it starts over.'
 }
 
 // The Epley target is a soft objective mapped onto the exercise's real load grid. Keep the
@@ -108,7 +117,7 @@ export const MAX_BW_SETS = 6
 // The profile's rule for a reps exercise whose routine sets none (Settings → Fine-tuning,
 // `S.progDefault`): linear, the way the app always behaved, unless the lifter picked another.
 // Someone who sets every weight by hand picks Off once instead of in every routine.
-export const profileRule = (S: State | null | undefined): string => (POLICIES_FOR.reps!.includes(S?.progDefault!) ? S!.progDefault! : 'linear')
+export const profileRule = (S: State | null | undefined): string => (ROUTINE_POLICIES.includes(S?.progDefault!) ? S!.progDefault! : 'linear')
 
 // The policy in force for one exercise: its own override, else the routine's default, else
 // the mode's default: for reps the profile's (`fallback`, profileRule above), linear without one.
@@ -118,6 +127,8 @@ export function policyFor(cfg: ExerciseCfg | null | undefined, routine?: Pick<Ro
   const m = mode || modeOf(cfg || {})
   const allowed = POLICIES_FOR[m] || ['off']
   const pick: string = (cfg && cfg.prog) || (routine && routine.prog) || (m === 'reps' ? fallback || 'linear' : 'off')
+  // A training-max rule needs a TM of the lift's own: one a routine or the profile names is not followed.
+  if (isTmPolicy(pick) && !(cfg && cfg.prog === pick)) return 'off'
   return allowed.includes(pick) ? pick : 'off'
 }
 
@@ -258,6 +269,12 @@ export function plannedOf(cfg: ExerciseCfg | null | undefined): Planned {
   // Triple progression's set ceiling is part of the plan: raising it changes where a cycle ends.
   if (mode === 'reps' && c.setsMax! > 0) out.setsMax = c.setsMax
   if (c.weight != null) out.weight = c.weight
+  // A training-max rule starts again from the slot's TM once it was edited (training-max.ts startTm).
+  // Not a plan key: an edit of it restarts nothing else.
+  if (Number(c.tm) > 0) {
+    out.tm = c.tm
+    if (c.tmU === 'kg' || c.tmU === 'lb') out.tmU = c.tmU
+  }
   return out
 }
 // Work with no load to enter climbs in reps, then sets, when it is logged at 0: a bodyweight
@@ -371,7 +388,12 @@ export function readSession(entry: Entry | null | undefined, fallback?: Exercise
   // built with back-off sets carries the step; every other session reads exactly as before.
   const step = entry && entry.target ? Number(entry.target.backoffStep) || 0 : 0
   const top = step > 0 && sets.length ? Number(sets[0]!.w) || 0 : 0
-  const heavyEnough = (s: SetRow, k: number) => !(top > 0) || k === 0 || (Number(s.w) || 0) >= backoffAt(top, k, step) - 0.05
+  // A training-max session (lib/training-max.ts) planned each row's weight: a row taken lighter than
+  // planned is not the row done. Only a session built under such a rule carries both stamps.
+  const rowW = entry && entry.target && Number(target.tm) > 0 && Array.isArray(target.rowWeights) && !isAssisted({ id: entry.id })
+    ? (target.rowWeights as unknown[]).map(w => Number(w) || 0) : null
+  const heavyEnough = (s: SetRow, k: number) => (rowW ? (Number(s.w) || 0) >= (rowW[k] ?? 0) - 0.05
+    : !(top > 0) || k === 0 || (Number(s.w) || 0) >= backoffAt(top, k, step) - 0.05)
   const reps = sets.map((s, k) => (s.done && heavyEnough(s, k) ? (s.r || 0) : 0))
   return {
     mode, target, goal, reps,
@@ -593,6 +615,11 @@ export function nextPrescription(S: State, cfg: ExerciseCfg, routine?: Routine |
 
   // The routine's own sessions of this exercise, or the exercise's whole history when the
   // routine has none yet (issue #216) — see sessionsFor.
+  // 5/3/1 and accumulation / intensification run on their own training max (lib/training-max.ts).
+  // They read the exercise's whole history and skip the plan-changed restart below: only an edit
+  // of the TM itself starts them again.
+  if (isTmPolicy(policy) && mode === 'reps') return tmPrescription(S, cfg, policy, { inc, unit, owned, assisted })
+
   const sessions = sessionsFor(S, cfg.id, cfg, routine?.id).filter(s => s.mode === mode)
   const last = sessions[sessions.length - 1]
   // Triple progression starts a cycle at the base sets and the bottom of the range, so its first
@@ -1007,6 +1034,25 @@ function undulatingPrescription(S: State, cfg: ExerciseCfg, { policy, inc, unit,
   return { policy, kind, dup: day, weight, reps, why }
 }
 
+// A training-max rule's prescription, or the first session's baseline when there is no TM yet
+// (nothing in the plan, no stamped session, no estimated 1RM). An assistance machine has no
+// training max to speak of: its "load" is the help it gives.
+function tmPrescription(S: State, cfg: ExerciseCfg, policy: string, { inc, unit, owned, assisted }: { inc: number; unit: string; owned: number[] | null; assisted: boolean }): Prescription {
+  if (assisted) return { policy, kind: 'off' }
+  const sessions = sessionsFor(S, cfg.id, cfg, null).filter(s => s.mode === 'reps')
+  const stride = repStep(cfg)
+  const input = { cfg, sessions, best1RM: cfg.id ? best1RM(S, cfg.id)?.est ?? null : null, step: inc, unit, owned, stride }
+  const plan = policy === 'wendler'
+    ? wendlerPrescription(input)
+    : accumulationPrescription({ ...input, range: normalizeRepRange(cfg.reps || 12, cfg.repsMin, stride) })
+  if (!plan) return { policy, kind: 'first', why: ['Nothing logged yet, so this session sets the baseline.'] }
+  const { kind, tm, wk, ph, sets, reps, weight, rowReps, rowWeights, rowAmrap, why } = plan
+  return {
+    policy, kind, weight, reps, sets, rowReps, rowWeights, tm, why,
+    ...(wk != null ? { wk } : {}), ...(ph ? { ph } : {}), ...(rowAmrap?.some(Boolean) ? { rowAmrap } : {}),
+  }
+}
+
 /**
  * Apply a prescription to freshly built sets. Only the fields the policy actually decided
  * are touched, and only on sets that have not been logged yet. `floor` is the lift's bar
@@ -1075,6 +1121,19 @@ export function applyPrescription(sets: SetRow[], p: Prescription | null | undef
       out[i] = isSideSet(out[i])
         ? syncSideAggregate({ ...out[i], sides: Object.fromEntries((['L', 'R'] as const).map(side => [side, out[i]!.sides![side]!.done ? out[i]!.sides![side] : { ...out[i]!.sides![side], r: r! / 2 }])) })
         : { ...out[i], r }
+    }
+  }
+  // A training-max rule's weight per row (lib/training-max.ts), one per open work row in order.
+  if (Array.isArray(p.rowWeights)) {
+    let k = -1
+    for (let i = 0; i < out.length; i++) {
+      if (isWarmupRow(out[i])) continue
+      k++
+      const w = p.rowWeights[k]
+      if (out[i]!.done || !(w! > 0)) continue
+      out[i] = isSideSet(out[i])
+        ? syncSideAggregate({ ...out[i], sides: Object.fromEntries((['L', 'R'] as const).map(side => [side, out[i]!.sides![side]!.done ? out[i]!.sides![side] : { ...out[i]!.sides![side], w }])) })
+        : { ...out[i], w }
     }
   }
   // Last, because the work rows now carry their final weight: the warm-up block ramps toward

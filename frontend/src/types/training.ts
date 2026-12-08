@@ -45,7 +45,7 @@ export interface Best1RM extends BestSet { d: string; t: number }
 export interface OneRmRecord extends BestSet { prev: number }
 
 /** A progression rule (lib/progression.ts POLICIES). */
-export type ProgPolicy = 'off' | 'linear' | 'greyskull' | 'double' | 'steady' | 'triple' | 'undulating' | 'density' | 'ladder' | 'time'
+export type ProgPolicy = 'off' | 'linear' | 'greyskull' | 'double' | 'steady' | 'triple' | 'undulating' | 'density' | 'ladder' | 'time' | 'wendler' | 'accumulation'
 
 /**
  * An exercise's settings as a routine slot, an entry's `target` or a picked config carries them

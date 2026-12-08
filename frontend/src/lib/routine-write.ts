@@ -15,7 +15,7 @@ import { deleteRoutine } from './routines.js'
 import { exerciseOf, isCardio } from './exercises.js'
 import { fromSpeed, speedUnitOf } from './speed.js'
 import { clampIncline, inclineFits } from './incline.js'
-import { POLICIES_FOR, policyFor, profileRule } from './progression.ts'
+import { POLICIES_FOR, ROUTINE_POLICIES, policyFor, profileRule } from './progression.ts'
 import { normalizeRepRange } from './rep-range.js'
 import { bandsOf, usesBands, MAX_SET_BANDS } from './bands.js'
 import type { LogProfile } from './log-workout.ts'
@@ -327,7 +327,8 @@ function placeOnWeekdays(S: RoutineProfile, id: string, days: number[]): void {
 // rule to store, or null (none given, 'default', or a problem said).
 function routinePolicy(v: string | null | undefined, problems: RoutineProblem[]): string | null {
   if (v == null || v === 'default') return null
-  if (!POLICIES_FOR.reps.includes(v)) { problems.push({ field: 'policy', problem: `one of ${POLICIES_FOR.reps.join(', ')}, or default` }); return null }
+  // A training-max rule needs a TM per lift: it is an exercise's own rule, never a routine's.
+  if (!ROUTINE_POLICIES.includes(v)) { problems.push({ field: 'policy', problem: `one of ${ROUTINE_POLICIES.join(', ')}, or default` }); return null }
   return v
 }
 
