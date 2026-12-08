@@ -2410,6 +2410,8 @@ export default {
   'Without one, the superset rests as long as its longest exercise rest.': 'Se non lo imposti, il superset usa il recupero più lungo tra i suoi esercizi.',
   '{0} formula: calculated from one set, not a tested max.': 'Formula {0}: calcolata da una serie, non è un massimale testato.',
   '{0} rest after each round': '{0} di recupero dopo ogni giro',
+  'Rest between exercises': 'Recupero tra gli esercizi',
+  '{0} between exercises': '{0} tra gli esercizi',
   '{0} · back-to-back, {1} rest after each round': '{0} · uno dopo l’altro, {1} di recupero dopo ogni giro',
   '{0} · do these back-to-back, rest when done': '{0} · falli uno dopo l’altro, recupero alla fine',
   'Add burst': 'Aggiungi blocco rest-pause',

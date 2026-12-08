@@ -2231,6 +2231,8 @@ export const PT_BR_OVERRIDES = {
   'Rest after each round': 'Descanso após cada rodada',
   'Waist, arms, body fat and anything else you measure, each with its own curve.': 'Cintura, braços, gordura corporal e tudo o que mais você medir, cada um com sua curva.',
   '{0} rest after each round': '{0} de descanso após cada rodada',
+  'Rest between exercises': 'Descanso entre exercícios',
+  '{0} between exercises': '{0} entre exercícios',
   '{0} · back-to-back, {1} rest after each round': '{0} · seguidos, {1} de descanso após cada rodada',
   '{0} · do these back-to-back, rest when done': '{0} · faça estes seguidos e descanse no fim',
   'Measurements deleted': 'Medidas excluídas',

@@ -2430,6 +2430,8 @@ export default {
   "Without one, the superset rests as long as its longest exercise rest.": "Jika tidak diatur, waktu istirahat superset mengikuti istirahat terlama di antara latihannya.",
   "{0} formula: calculated from one set, not a tested max.": "Rumus {0}: dihitung dari satu set, bukan tes beban maksimal langsung.",
   "{0} rest after each round": "{0} istirahat setelah setiap putaran",
+  "Rest between exercises": "Istirahat antar latihan",
+  "{0} between exercises": "{0} antar latihan",
   "{0} · back-to-back, {1} rest after each round": "{0} · berurutan tanpa jeda, {1} istirahat setelah setiap putaran",
   "{0} · do these back-to-back, rest when done": "{0} · lakukan berurutan tanpa jeda, istirahat setelah selesai",
   "Add burst": "Tambah burst set",

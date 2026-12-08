@@ -2430,6 +2430,8 @@ export default {
   'Without one, the superset rests as long as its longest exercise rest.': 'না দিলে সুপারসেটে এর ব্যায়ামগুলোর সবচেয়ে লম্বা বিশ্রামের সমান বিশ্রাম হয়।',
   '{0} formula: calculated from one set, not a tested max.': '{0} ফর্মুলা: একটি সেট থেকে হিসাব করা, পরীক্ষিত সর্বোচ্চ নয়।',
   '{0} rest after each round': 'প্রতি রাউন্ডের পর {0} বিশ্রাম',
+  'Rest between exercises': 'ব্যায়ামের মাঝে বিশ্রাম',
+  '{0} between exercises': 'ব্যায়ামের মাঝে {0}',
   '{0} · back-to-back, {1} rest after each round': '{0} · একটানা, প্রতি রাউন্ডের পর {1} বিশ্রাম',
   '{0} · do these back-to-back, rest when done': '{0} · এগুলো একটানা করুন, শেষে বিশ্রাম',
   'Add burst': 'বার্স্ট যোগ করুন',

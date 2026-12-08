@@ -2433,6 +2433,8 @@ export default {
   "Without one, the superset rests as long as its longest exercise rest.": "Uden en holder supersættet lige så lang pause som den længste øvelsespause.",
   "{0} formula: calculated from one set, not a tested max.": "{0}s formel: beregnet ud fra ét sæt, ikke et testet max.",
   "{0} rest after each round": "{0} pause efter hver runde",
+  "Rest between exercises": "Pause mellem øvelser",
+  "{0} between exercises": "{0} mellem øvelser",
   "{0} · back-to-back, {1} rest after each round": "{0} · lige efter hinanden, {1} pause efter hver runde",
   "{0} · do these back-to-back, rest when done": "{0} · tag dem lige efter hinanden, hold pause når du er færdig",
   "Add burst": "Tilføj stød",

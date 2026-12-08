@@ -2372,6 +2372,8 @@ export default {
   "Without one, the superset rests as long as its longest exercise rest.": "Be jo superseto poilsio laikas lygus ilgiausio pratimo poilsio laikui.",
   "{0} formula: calculated from one set, not a tested max.": "{0} formulė: apskaičiuota iš vienos serijos, o ne iš ištestuoto maksimumo.",
   "{0} rest after each round": "{0} poilsis po kiekvieną ratą",
+  "Rest between exercises": "Poilsis tarp pratimų",
+  "{0} between exercises": "{0} tarp pratimų",
   "{0} · back-to-back, {1} rest after each round": "{0} · vienas po kito, {1} poilsis po kiekvieną ratą",
   "{0} · do these back-to-back, rest when done": "{0} · atlikite šiuos pratimus vienus po kitų, ilsėkitės baigę",
   "Add burst": "Pridėti bloką",

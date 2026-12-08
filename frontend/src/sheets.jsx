@@ -4584,10 +4584,13 @@ function SupersetSettings({ meta, onSave, close, single = false }) {
   const onFocus = useSheetKeyboard(inputRef)
   const [name, setName] = useState(meta.name || '')
   const [rest, setRest] = useState(meta.rest || 0)
+  // A short rest between the members inside a round (#1656), off by default. Only a superset
+  // has one: a circuit has its own rest between stations.
+  const [gap, setGap] = useState(meta.gap || 0)
   const [circuit, setCircuitCfg] = useState(cleanCircuit(meta.circuit))
   const type = typeOf(circuit)
   const patch = p => setCircuitCfg(c => cleanCircuit({ ...c, ...p }))
-  const save = () => { onSave({ name: name.trim().slice(0, SG_NAME_MAX), rest, circuit }); close() }
+  const save = () => { onSave({ name: name.trim().slice(0, SG_NAME_MAX), rest, gap: type === 'superset' ? gap : 0, circuit }); close() }
   const pick = v => setCircuitCfg(v === 'superset' ? null : defaultCircuit(v))
   const typeName = v => (v === 'superset' ? t('Superset') : modeName(v === 'runwalk' ? { program: 'runwalk' } : { mode: v }))
   const timeRow = (icon, title, field, { min = 0, max = REST_MAX, off = null } = {}) => <Row icon={icon} iconTint="var(--orange)" title={title}
@@ -4613,7 +4616,12 @@ function SupersetSettings({ meta, onSave, close, single = false }) {
     {circuit && <div className="small dim" style={{ margin: '6px 2px 0' }}>{t(MODE_HINT[type])}</div>}
     <div style={{ height: 12 }} />
     <div className="list">
-      {type === 'superset' && roundRest}
+      {type === 'superset' && <>
+        <Row icon="timer" iconTint="var(--orange)" title={t('Rest between exercises')}
+          value={gap > 0 ? fmtRest(gap) : t('Off')} accessory="chevron"
+          onClick={() => durationSheet({ title: t('Rest between exercises'), value: gap, max: REST_MAX, off: t('Off'), onDone: setGap })} />
+        {roundRest}
+      </>}
       {type === 'circuit' && <>{countRow('repeat', t('Rounds'), 'rounds', 1, 50)}{timeRow('timer', t('Rest between stations'), 'gap', { max: 300, off: t('Off') })}{roundRest}</>}
       {type === 'amrap' && timeRow('stopwatch', t('Time cap'), 'cap', { min: 60, max: 3600 })}
       {type === 'emom' && <>{timeRow('stopwatch', t('A new interval every'), 'every', { min: 10, max: 600 })}{countRow('repeat', t('Intervals'), 'count', 1, 99)}</>}

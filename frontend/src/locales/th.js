@@ -2417,6 +2417,8 @@ export default {
   'Without one, the superset rests as long as its longest exercise rest.': 'ถ้าไม่กำหนด ซูเปอร์เซ็ตจะพักนานเท่ากับเวลาพักท่าที่นานที่สุด',
   '{0} formula: calculated from one set, not a tested max.': 'สูตร {0}: คำนวณจากหนึ่งเซ็ต ไม่ใช่ค่าสูงสุดที่ทดสอบจริง',
   '{0} rest after each round': 'พัก {0} หลังแต่ละรอบ',
+  'Rest between exercises': 'พักระหว่างท่า',
+  '{0} between exercises': 'พัก {0} ระหว่างท่า',
   '{0} · back-to-back, {1} rest after each round': '{0} · ทำต่อเนื่อง พัก {1} หลังแต่ละรอบ',
   '{0} · do these back-to-back, rest when done': '{0} · ทำต่อเนื่องกัน แล้วค่อยพักเมื่อเสร็จ',
   'Add burst': 'เพิ่มเซ็ตพักสั้น',

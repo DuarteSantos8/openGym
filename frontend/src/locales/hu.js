@@ -2409,6 +2409,8 @@ export default {
   'Without one, the superset rests as long as its longest exercise rest.': 'Nélküle a szuperszett annyit pihen, mint a leghosszabb gyakorlatpihenő.',
   '{0} formula: calculated from one set, not a tested max.': '{0}-képlet: egyetlen sorozatból számolva, nem tesztelt maximum.',
   '{0} rest after each round': '{0} pihenő minden kör után',
+  'Rest between exercises': 'Pihenő a gyakorlatok között',
+  '{0} between exercises': '{0} a gyakorlatok között',
   '{0} · back-to-back, {1} rest after each round': '{0} · egymás után, {1} pihenő minden kör után',
   '{0} · do these back-to-back, rest when done': '{0} · ezeket egymás után csináld, a végén pihenj',
   'Add burst': 'Rest-pause sorozat hozzáadása',

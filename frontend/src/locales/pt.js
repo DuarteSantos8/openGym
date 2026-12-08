@@ -2406,6 +2406,8 @@ export default {
   'Without one, the superset rests as long as its longest exercise rest.': 'Sem isto, a supersérie descansa tanto como o descanso mais longo dos seus exercícios.',
   '{0} formula: calculated from one set, not a tested max.': 'Fórmula {0}: calculada a partir de uma série, não é um máximo testado.',
   '{0} rest after each round': '{0} de descanso após cada ronda',
+  'Rest between exercises': 'Descanso entre exercícios',
+  '{0} between exercises': '{0} entre exercícios',
   '{0} · back-to-back, {1} rest after each round': '{0} · seguidos, {1} de descanso após cada ronda',
   '{0} · do these back-to-back, rest when done': '{0} · faz estes seguidos e descansa no fim',
   'Add burst': 'Adicionar série rest-pause',

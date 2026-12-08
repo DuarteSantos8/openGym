@@ -105,3 +105,13 @@ describe('a backup with its own plan (#978)', () => {
     expect('subCfg' in parsePlan(JSON.stringify(bundle)).routines[0].ex[0]).toBe(false)
   })
 })
+
+describe('the superset\'s rest between members on a backup (#1656)', () => {
+  it('stays with the slot through a backup with its own plan and back, never in the backup\'s plan', () => {
+    const slot = { id: '0025', sets: 2, reps: 8, sg: 'pair', sgGap: 15, subs: ['0047'], subCfg: { '0047': { sets: 3, reps: 10 } } }
+    const swapped = backupSlotConfig(slot, '0047', { workouts: [] }, 'r')
+    expect(swapped.sgGap).toBe(15)
+    expect(swapped.subCfg['0025'].sgGap).toBeUndefined()
+    expect(backupSlotConfig(swapped, '0025', { workouts: [] }, 'r').sgGap).toBe(15)
+  })
+})

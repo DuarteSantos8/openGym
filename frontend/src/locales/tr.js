@@ -2406,6 +2406,8 @@ export default {
   'Without one, the superset rests as long as its longest exercise rest.': 'Belirtilmezse süperset, en uzun egzersiz dinlenmesi kadar dinlenir.',
   '{0} formula: calculated from one set, not a tested max.': '{0} formülü: tek bir setten hesaplanır, denenmiş bir maksimum değildir.',
   '{0} rest after each round': 'Her turdan sonra {0} dinlenme',
+  'Rest between exercises': 'Egzersizler arası dinlenme',
+  '{0} between exercises': 'Egzersizler arası {0}',
   '{0} · back-to-back, {1} rest after each round': '{0} · arka arkaya, her turdan sonra {1} dinlenme',
   '{0} · do these back-to-back, rest when done': '{0} · bunları arka arkaya yap, bitince dinlen',
   'Add burst': 'Rest-pause seti ekle',

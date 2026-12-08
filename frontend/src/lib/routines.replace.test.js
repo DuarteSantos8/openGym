@@ -184,3 +184,10 @@ describe('history after a replace', () => {
     expect(st.routines[0].ex[0].weight).toBe(80)
   })
 })
+
+describe('the superset\'s rest between members through a replace (#1656)', () => {
+  it('stays with the slot, also between lifting and cardio', () => {
+    expect(replaceSlotExercise({ id: BENCH, sg: 'sgA', sgGap: 15, sets: 4, mode: 'reps', reps: 8 }, PULLDOWN).sgGap).toBe(15)
+    expect(replaceSlotExercise({ id: BENCH, sg: 'sgA', sgGap: 15, sets: 4, mode: 'reps', reps: 8 }, BIKE).sgGap).toBe(15)
+  })
+})
