@@ -1650,3 +1650,41 @@ describe('get_measurements', () => {
     expect(() => call('get_measurements', { from: '2026-07-10', to: '2026-07-01' })).toThrow(/after/)
   })
 })
+
+/* ---------- notes and attached media (#1585) ---------- */
+
+describe('get_workout notes and attached media (#1585)', () => {
+  const ref = h => ({ kind: 'image', hash: h.repeat(32), mime: 'image/webp', size: 90000, width: 720, height: 960, at: 1 })
+  test('the session note, each exercise note with its pin, and a count of the photos', () => {
+    const w0 = S.workouts.find(w => (w.entries || []).length > 1)
+    w0.note = '  Gym was packed  '
+    w0.entries[0].note = 'Swapped for the plate-loaded row machine'
+    w0.entries[0].notePin = true
+    w0.entries[1].note = 'RIR 0'
+    delete w0.entries[1].notePin
+    w0.media = [ref('a1'), ref('c3'), ref('a1')]
+    _seedStateForTests(S)
+    const w = call('get_workout', { workout_id: w0.id })
+    expect(w.note).toBe('Gym was packed')
+    expect(w.entries[0]).toMatchObject({ note: 'Swapped for the plate-loaded row machine', note_pinned: true })
+    expect(w.entries[1].note).toBe('RIR 0')
+    expect('note_pinned' in w.entries[1]).toBe(false)
+    // The same file twice is one photo, as the app shows it; nothing to fetch it by.
+    expect(w.attached_media).toBe(2)
+    const json = JSON.stringify(w)
+    for (const leak of ['a1a1a1', 'c3c3c3', '"media"', 'image/webp']) expect(json).not.toContain(leak)
+  })
+  test('blank notes and no media add no fields', () => {
+    const w0 = S.workouts.find(w => (w.entries || []).length > 0)
+    w0.note = '   '
+    w0.entries[0].note = ''
+    w0.entries[0].notePin = true
+    delete w0.media
+    _seedStateForTests(S)
+    const w = call('get_workout', { workout_id: w0.id })
+    expect('note' in w).toBe(false)
+    expect('note' in w.entries[0]).toBe(false)
+    expect('note_pinned' in w.entries[0]).toBe(false)
+    expect('attached_media' in w).toBe(false)
+  })
+})

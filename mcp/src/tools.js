@@ -24,6 +24,7 @@ import { buildSessionEntries, startsFromLast } from '../../frontend/src/lib/sess
 import { programmesOf, programmeStatus, programmeRoutineIds } from '../../frontend/src/lib/programmes.js'
 import { readingsOf, dailyModeOf } from '../../frontend/src/lib/weigh-ins.js'
 import { setVideosOf, setVideoCount } from '../../frontend/src/lib/set-videos.js'
+import { workoutMediaOf } from '../../frontend/src/lib/media-refs.js'
 import { MEASUREMENT_FIELDS, MEASUREMENT_KEYS, builtinUnit, normalizeMeasurementsState, sameMeasurementKind } from '../../frontend/src/lib/measurements.js'
 import { t } from './i18n.js'
 
@@ -88,11 +89,15 @@ export function entryView(e, S, speedUnit = speedUnitOf(S)) {
       // The set's colour tag (set menu → Colour tag), the lifter's own code: "red", "blue", …
       ...(setTagCell(s) ? { color_tag: setTagCell(s) } : {})
     })),
+    // The note written on the exercise that day ("swapped for the plate-loaded row"), and
+    // whether it is pinned: a pinned note shows again the next time the exercise comes up.
+    ...(noteOf(e.note) ? { note: noteOf(e.note), ...(e.notePin ? { note_pinned: true } : {}) } : {}),
     // How many of its sets have a form video (frontend lib/set-videos.js) — the count only. The
     // videos themselves, their files and their refs never reach a client of this server.
     ...(formVideos(e) ? { form_videos: formVideos(e) } : {})
   }
 }
+const noteOf = v => (typeof v === 'string' ? v.trim() : '')
 const formVideos = e => (Array.isArray(e?.sets) ? e.sets.reduce((n, s) => n + setVideosOf(s).length, 0) : 0)
 
 // Best estimate per exercise, mirroring the UI's PR table: every eligible set across history, biggest wins.
@@ -398,9 +403,14 @@ export const getWorkout = {
           const ex = exerciseOf(id, S)
           return ex.missing ? id : ex.n
         }),
+        // The note on the whole session, when it has one.
+        ...(noteOf(w.note) ? { note: noteOf(w.note) } : {}),
         entries: (w.entries || []).map(e => entryView(e, S)),
         // The number of sets filmed that day (form videos), nothing about the videos themselves.
-        ...(setVideoCount(w) ? { form_videos: setVideoCount(w) } : {})
+        ...(setVideoCount(w) ? { form_videos: setVideoCount(w) } : {}),
+        // How many photos and videos are attached to the workout (#1585), counted as the app
+        // shows them (workoutMediaOf). A count only: no hash, no kind, nothing to fetch them by.
+        ...(workoutMediaOf(w).length ? { attached_media: workoutMediaOf(w).length } : {})
       }
     })
   }
