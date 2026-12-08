@@ -20,7 +20,7 @@ import { buildCompletedWorkout } from './finish-workout.js'
 import { withMeaning, entryDbLoad } from './dumbbells.js'
 import { isWarmupRow } from './workout-model.ts'
 import { insertChronological, backfillStart } from './backfill.js'
-import { rebuildPrHistory } from './workout-date.js'
+import { rebuildPrHistory } from './workout-date.ts'
 import { stampWorkout } from './sync-merge.ts'
 import { exerciseMuscleSnapshot, MUSCLES, inMuscleOrder, MUSCLE_MODEL } from './muscles.js'
 import { fromSpeed, speedUnitOf, KMH_PER_MPH } from './speed.js'
@@ -539,7 +539,6 @@ export function appendLoggedWorkout(S: LogProfile, built: BuiltWorkout, { now = 
   if (built.past || later) {
     stampWorkout(w, now)
     const touched = [...new Set(w.entries.map(e => e.id))]
-    // @ts-expect-error rebuildPrHistory's JS default (moved = null) infers the option as null only
     S.workouts = rebuildPrHistory(insertChronological(S.workouts, w), touched, w)
   } else {
     w.prs = []

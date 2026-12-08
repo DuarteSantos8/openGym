@@ -81,6 +81,8 @@ export interface Workout {
   entries: Entry[]
   /** Volume as Finish stores it. */
   vol?: number
+  /** The exercise ids this session set a weight record on (lib/workout-date.ts rebuildPrHistory). */
+  prs?: string[]
   [key: string]: unknown
 }
 

@@ -18,7 +18,7 @@
 // from two devices, an imported backup) stays on the record for the version or the removal that
 // can. The cap only decides what shows and whether Add still has room.
 import { normalizeMediaRef, workoutMediaOf, WORKOUT_MEDIA_MAX } from './media-refs.js'
-import { sameWorkout } from './workout-date.js'
+import { sameWorkout } from './workout-date.ts'
 import { stampWorkout } from './sync-merge.ts'
 
 const recordOf = (state, w) => (Array.isArray(state?.workouts) ? state.workouts.find(x => x && sameWorkout(x, w)) : null) || null
