@@ -2545,6 +2545,19 @@ describe('the plan line', () => {
     expect(line()).toBe('Plan: 12 · 8 · 6 · Max · 12')
   })
 
+  it('carries the failure mark the routine row has (QA 1.4.7)', async () => {
+    await mount([planned({ target: { mode: 'reps', sets: 2, reps: 10, weight: 62.5, lastToFailure: true } })])
+    expect(line()).toBe('Plan: 2 × 10(+)')
+  })
+
+  it('reads a 5/3/1 week as the rule plans it, with its TM, not the slot\'s sets (QA 1.4.7)', async () => {
+    await mount([planned({
+      planned: { sets: 4, reps: 8, weight: 60, tm: 100, tmU: 'kg' },
+      target: { mode: 'reps', prog: 'wendler', sets: 3, reps: 5, weight: 65, tm: 100, tmU: 'kg', wk: 0, rowReps: [5, 5, 5] },
+    })])
+    expect(line()).toBe('Plan: 3 × 5+ · TM 100 kg')
+  })
+
   it('is not there for an entry with no plan (freestyle, or started before plans were kept)', async () => {
     await mount([exercise('plain-bench', [false])])
     expect(container.querySelector('.planline')).toBeNull()

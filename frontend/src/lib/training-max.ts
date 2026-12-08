@@ -128,6 +128,19 @@ export interface TmPlan {
 interface TmInput { cfg: ExerciseCfg; sessions: Read[]; best1RM?: number | null; step: number; unit: string; owned?: number[] | null; stride?: number }
 
 
+/**
+ * The 5/3/1 week (0 to 3) the next session opens at, the way wendlerPrescription picks it: the
+ * first week with no stamped session or a TM edited since, else the week after the last one.
+ * Needs no TM or step, so a routine row can say "3 × 3+" in week 2 without building a session.
+ */
+export function wendlerWeekNext(cfg: ExerciseCfg, sessions: Read[]): number {
+  const i = lastStamped(sessions, 'wendler')
+  if (i < 0) return 0
+  const last = sessions[i]!
+  if (Number(cfg.tm) > 0 && (last.planned?.tm ?? null) !== cfg.tm) return 0
+  return ((last.target.wk as number) + 1) % WENDLER_CYCLE.length
+}
+
 /** The next 5/3/1 session: the week after the last stamped one, the TM up a step when the cycle starts again. */
 export function wendlerPrescription({ cfg, sessions, best1RM, step, unit, owned = null, stride = 1 }: TmInput): TmPlan | null {
   const i = lastStamped(sessions, 'wendler')
