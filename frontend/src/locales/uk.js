@@ -68,6 +68,7 @@ export default {
   "Move {0} up": "{0} вище",
   "Move {0} down": "{0} нижче",
   "Colour": "Колір",
+  "Any colour": "Будь-який колір",
   "Resistance ({0}, optional)": "Опір ({0}, необов’язково)",
   "Start with the usual five": "Почати зі звичних п’яти",
   "Add a band": "Додати резинку",
@@ -716,6 +717,7 @@ export default {
   // --- custom exercises (#11) ---
   'Create your own exercise': 'Створити свою вправу',
   'Edit custom exercise': 'Змінити свою вправу',
+  "Make a custom copy": "Створити власну копію",
   'Exercise name': 'Назва вправи',
   'Other names': 'Інші назви',
   'The search finds it by these too. Separate them with commas.': 'Пошук знайде вправу і за ними. Розділяйте комами.',
@@ -1747,6 +1749,7 @@ export default {
   'Show which muscles this workout trained.': 'Показує, які м’язи працювали на цьому тренуванні.',
   'Preview of the image to share': 'Попередній перегляд зображення',
   'Log this workout': 'Записати це тренування',
+  "Trained that day and never hit start?": "Тренувався того дня, але не натиснув «Почати»?",
   'Mark all sets done': 'Позначити всі підходи виконаними',
   'All weigh-ins': 'Усі зважування',
   '{0} weigh-in': 'Зважувань: {0}',

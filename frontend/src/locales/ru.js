@@ -68,6 +68,7 @@ export default {
   "Move {0} up": "{0} выше",
   "Move {0} down": "{0} ниже",
   "Colour": "Цвет",
+  "Any colour": "Любой цвет",
   "Resistance ({0}, optional)": "Сопротивление ({0}, необязательно)",
   "Start with the usual five": "Начать с обычных пяти",
   "Add a band": "Добавить резинку",
@@ -870,6 +871,7 @@ export default {
   // --- custom exercises (#11) ---
   'Create your own exercise': 'Создать своё упражнение',
   'Edit custom exercise': 'Изменить своё упражнение',
+  "Make a custom copy": "Сделать свою копию",
   'Exercise name': 'Название упражнения',
   'Other names': 'Другие названия',
   'The search finds it by these too. Separate them with commas.': 'Поиск найдёт упражнение и по ним. Разделяйте запятыми.',
@@ -1851,6 +1853,7 @@ export default {
   'Preview of the image to share': 'Предпросмотр изображения',
   // --- a missed day logged afterwards (#284) ---
   'Log this workout': 'Записать эту тренировку',
+  "Trained that day and never hit start?": "Тренировался в тот день, но не нажал «Старт»?",
   'Mark all sets done': 'Отметить все подходы выполненными',
   // --- every weigh-in, week by week ---
   'All weigh-ins': 'Все взвешивания',

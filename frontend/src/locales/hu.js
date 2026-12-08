@@ -68,6 +68,7 @@ export default {
   "Move {0} up": "{0} feljebb",
   "Move {0} down": "{0} lejjebb",
   "Colour": "Szín",
+  "Any colour": "Bármilyen szín",
   "Resistance ({0}, optional)": "Ellenállás ({0}, nem kötelező)",
   "Start with the usual five": "Kezdés a szokásos öttel",
   "Add a band": "Gumi hozzáadása",
@@ -883,6 +884,7 @@ export default {
   // --- custom exercises (#11) ---
   'Create your own exercise': 'Saját gyakorlat létrehozása',
   'Edit custom exercise': 'Egyéni gyakorlat szerkesztése',
+  "Make a custom copy": "Saját másolat készítése",
   'Exercise name': 'Gyakorlat neve',
   'Other names': 'Más nevek',
   'The search finds it by these too. Separate them with commas.': 'A keresés ezeken a neveken is megtalálja. Vesszővel válaszd el őket.',
@@ -1885,6 +1887,7 @@ export default {
   'Preview of the image to share': 'A megosztandó kép előnézete',
   // --- a missed day logged afterwards (#284) ---
   'Log this workout': 'Az edzés rögzítése',
+  "Trained that day and never hit start?": "Aznap edzettél, de nem nyomtál Indítást?",
   'Mark all sets done': 'Összes sorozat késznek jelölése',
   // --- every weigh-in, week by week ---
   'All weigh-ins': 'Összes mérés',

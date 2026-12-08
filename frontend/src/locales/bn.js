@@ -68,6 +68,7 @@ export default {
   "Move {0} up": "{0} উপরে সরান",
   "Move {0} down": "{0} নিচে সরান",
   "Colour": "রং",
+  "Any colour": "যেকোনো রং",
   "Resistance ({0}, optional)": "প্রতিরোধ ({0}, ঐচ্ছিক)",
   "Start with the usual five": "সাধারণ পাঁচটি দিয়ে শুরু করুন",
   "Add a band": "ব্যান্ড যোগ করুন",
@@ -966,6 +967,7 @@ export default {
   // --- custom exercises (#11) ---
   'Create your own exercise': 'নিজের ব্যায়াম তৈরি করুন',
   'Edit custom exercise': 'কাস্টম ব্যায়াম এডিট করুন',
+  "Make a custom copy": "নিজের একটি কপি বানান",
   'Exercise name': 'ব্যায়ামের নাম',
   'Other names': 'অন্য নাম',
   'The search finds it by these too. Separate them with commas.': 'এই নামগুলো দিয়ে খুঁজলেও এটি পাওয়া যাবে। কমা দিয়ে আলাদা করুন।',
@@ -1930,6 +1932,7 @@ export default {
   'Could not copy': 'কপি করা যায়নি',
   // --- a missed day logged afterwards (#284) ---
   'Log this workout': 'এই ওয়ার্কআউট লগ করুন',
+  "Trained that day and never hit start?": "সেদিন ট্রেনিং করেছিলেন কিন্তু স্টার্ট চাপেননি?",
   'Mark all sets done': 'সব সেট সম্পন্ন হিসেবে চিহ্নিত করুন',
   // --- every weigh-in, week by week ---
   'All weigh-ins': 'সব ওজন মাপা',

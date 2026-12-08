@@ -28,6 +28,12 @@ export const PAGES = {
     { id: 'checkin', label: 'Check in', needs: 'checkin' },
     // Settings → Look & Home has had a switch for this card since v1.3: it stays the one truth.
     { id: 'bodyweight', label: 'Body weight', legacy: 'showWeightCard', needs: 'body' },
+    // Body measurements (Discord, tatito786891): new in 1.4.7. Shown or hidden is kept in its own
+    // profile switch, S.showMeasureCard (false = hidden, missing = shown), the way the weight card's
+    // is, not in S.layout.home.hidden: an older app rebuilds S.layout.home from the ids it knows on
+    // every card it moves, which would drop the id and bring a hidden card back. A top-level field
+    // it does not know rides along untouched (Object.assign over DEF) and syncs by its own stamp.
+    { id: 'measurements', label: 'Body measurements', legacy: 'showMeasureCard', needs: 'body' },
     { id: 'streak', label: 'Streak' },
   ],
   stats: [

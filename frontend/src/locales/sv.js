@@ -68,6 +68,7 @@ export default {
   "Move {0} up": "Flytta upp {0}",
   "Move {0} down": "Flytta ner {0}",
   "Colour": "Färg",
+  "Any colour": "Valfri färg",
   "Resistance ({0}, optional)": "Motstånd ({0}, valfritt)",
   "Start with the usual five": "Börja med de vanliga fem",
   "Add a band": "Lägg till ett band",
@@ -900,6 +901,7 @@ export default {
   // --- custom exercises (#11) ---
   'Create your own exercise': 'Skapa en egen övning',
   'Edit custom exercise': 'Redigera egen övning',
+  "Make a custom copy": "Gör en egen kopia",
   'Exercise name': 'Övningens namn',
   'Other names': 'Andra namn',
   'The search finds it by these too. Separate them with commas.': 'Sökningen hittar den på de här också. Skilj dem åt med kommatecken.',
@@ -1903,6 +1905,7 @@ export default {
   'Preview of the image to share': 'Förhandsvisning av bilden som ska delas',
   // --- a missed day logged afterwards (#284) ---
   'Log this workout': 'Logga det här passet',
+  "Trained that day and never hit start?": "Tränade du den dagen men tryckte aldrig på start?",
   'Mark all sets done': 'Markera alla set som klara',
   // --- every weigh-in, week by week ---
   'All weigh-ins': 'Alla vägningar',

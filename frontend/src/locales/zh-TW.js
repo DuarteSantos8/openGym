@@ -67,6 +67,7 @@ export default {
   "Move {0} up": "上移 {0}",
   "Move {0} down": "下移 {0}",
   "Colour": "顏色",
+  "Any colour": "任意顏色",
   "Resistance ({0}, optional)": "阻力（{0}，可選）",
   "Start with the usual five": "從常見的五條開始",
   "Add a band": "新增彈力帶",
@@ -875,6 +876,7 @@ export default {
   // --- custom exercises (#11) ---
   'Create your own exercise': '自訂訓練動作',
   'Edit custom exercise': '編輯自訂動作',
+  "Make a custom copy": "複製為自訂動作",
   'Exercise name': '動作名稱',
   'Other names': '其他名稱',
   'The search finds it by these too. Separate them with commas.': '搜尋時也能用這些名稱找到它。用逗號分隔。',
@@ -1866,6 +1868,7 @@ export default {
   'Preview of the image to share': '待分享圖片的預覽',
   // --- a missed day logged afterwards (#284) ---
   'Log this workout': '補記本次訓練',
+  "Trained that day and never hit start?": "那天練了卻沒按開始？",
   'Mark all sets done': '將所有組數標記為已完成',
   // --- every weigh-in, week by week ---
   'All weigh-ins': '所有體重紀錄',

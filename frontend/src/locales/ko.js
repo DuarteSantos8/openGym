@@ -68,6 +68,7 @@ export default {
   "Move {0} up": "{0} 위로",
   "Move {0} down": "{0} 아래로",
   "Colour": "색",
+  "Any colour": "원하는 색",
   "Resistance ({0}, optional)": "저항 ({0}, 선택)",
   "Start with the usual five": "기본 다섯 개로 시작",
   "Add a band": "밴드 추가",
@@ -880,6 +881,7 @@ export default {
   // --- custom exercises (#11) ---
   'Create your own exercise': '나만의 운동 만들기',
   'Edit custom exercise': '커스텀 운동 편집',
+  "Make a custom copy": "내 사본 만들기",
   'Exercise name': '운동 이름',
   'Other names': '다른 이름',
   'The search finds it by these too. Separate them with commas.': '검색에서 이 이름으로도 찾을 수 있어요. 쉼표로 구분하세요.',
@@ -1882,6 +1884,7 @@ export default {
   'Preview of the image to share': '공유할 이미지 미리보기',
   // --- a missed day logged afterwards (#284) ---
   'Log this workout': '이 운동 기록',
+  "Trained that day and never hit start?": "그날 운동했는데 시작을 안 눌렀나요?",
   'Mark all sets done': '모든 세트 완료로 표시',
   // --- every weigh-in, week by week ---
   'All weigh-ins': '모든 체중 기록',

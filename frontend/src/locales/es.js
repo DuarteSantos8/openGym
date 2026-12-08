@@ -68,6 +68,7 @@ export default {
   "Move {0} up": "Subir {0}",
   "Move {0} down": "Bajar {0}",
   "Colour": "Color",
+  "Any colour": "Cualquier color",
   "Resistance ({0}, optional)": "Resistencia ({0}, opcional)",
   "Start with the usual five": "Empezar con las cinco de siempre",
   "Add a band": "Añadir una banda",
@@ -880,6 +881,7 @@ export default {
   // --- custom exercises (#11) ---
   'Create your own exercise': 'Crea tu propio ejercicio',
   'Edit custom exercise': 'Editar ejercicio propio',
+  "Make a custom copy": "Hacer una copia propia",
   'Exercise name': 'Nombre del ejercicio',
   'Other names': 'Otros nombres',
   'The search finds it by these too. Separate them with commas.': 'La búsqueda también lo encuentra por estos. Sepáralos con comas.',
@@ -1882,6 +1884,7 @@ export default {
   'Preview of the image to share': 'Vista previa de la imagen para compartir',
   // --- a missed day logged afterwards (#284) ---
   'Log this workout': 'Registrar este entrenamiento',
+  "Trained that day and never hit start?": "¿Entrenaste ese día y no le diste a empezar?",
   'Mark all sets done': 'Marcar todas las series como hechas',
   // --- every weigh-in, week by week ---
   'All weigh-ins': 'Todos los pesajes',

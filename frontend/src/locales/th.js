@@ -68,6 +68,7 @@ export default {
   "Move {0} up": "เลื่อน {0} ขึ้น",
   "Move {0} down": "เลื่อน {0} ลง",
   "Colour": "สี",
+  "Any colour": "สีอะไรก็ได้",
   "Resistance ({0}, optional)": "แรงต้าน ({0}, ไม่บังคับ)",
   "Start with the usual five": "เริ่มด้วยห้าเส้นตามปกติ",
   "Add a band": "เพิ่มยางยืด",
@@ -883,6 +884,7 @@ export default {
   // --- custom exercises (#11) ---
   'Create your own exercise': 'สร้างท่าออกกำลังกายของตัวเอง',
   'Edit custom exercise': 'แก้ไขท่าที่สร้างเอง',
+  "Make a custom copy": "สร้างสำเนาของคุณเอง",
   'Exercise name': 'ชื่อท่าออกกำลังกาย',
   'Other names': 'ชื่ออื่น',
   'The search finds it by these too. Separate them with commas.': 'ค้นหาด้วยชื่อเหล่านี้ก็เจอเหมือนกัน คั่นด้วยเครื่องหมายจุลภาค',
@@ -1893,6 +1895,7 @@ export default {
   'Preview of the image to share': 'ตัวอย่างรูปภาพที่จะแชร์',
   // --- a missed day logged afterwards (#284) ---
   'Log this workout': 'บันทึกการฝึกนี้',
+  "Trained that day and never hit start?": "วันนั้นฝึกแล้วแต่ไม่ได้กดเริ่ม?",
   'Mark all sets done': 'ทำเครื่องหมายทุกเซ็ตว่าเสร็จแล้ว',
   // --- every weigh-in, week by week ---
   'All weigh-ins': 'บันทึกน้ำหนักทั้งหมด',

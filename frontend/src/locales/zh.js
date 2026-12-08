@@ -68,6 +68,7 @@ export default {
   "Move {0} up": "上移 {0}",
   "Move {0} down": "下移 {0}",
   "Colour": "颜色",
+  "Any colour": "任意颜色",
   "Resistance ({0}, optional)": "阻力（{0}，可选）",
   "Start with the usual five": "从常见的五条开始",
   "Add a band": "添加弹力带",
@@ -880,6 +881,7 @@ export default {
   // --- custom exercises (#11) ---
   'Create your own exercise': '创建自己的动作',
   'Edit custom exercise': '编辑自定义动作',
+  "Make a custom copy": "复制为自定义动作",
   'Exercise name': '动作名称',
   'Other names': '其他名称',
   'The search finds it by these too. Separate them with commas.': '搜索时也能用这些名称找到它。用逗号分隔。',
@@ -1882,6 +1884,7 @@ export default {
   'Preview of the image to share': '待分享图片的预览',
   // --- a missed day logged afterwards (#284) ---
   'Log this workout': '补记这次训练',
+  "Trained that day and never hit start?": "那天练了却没点开始？",
   'Mark all sets done': '将所有组标为完成',
   // --- every weigh-in, week by week ---
   'All weigh-ins': '全部称重记录',

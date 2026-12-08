@@ -130,6 +130,9 @@ export function registerCustom(list: unknown): void {
 // A built-in catalogue entry itself (never a copy, a snapshot or a custom one). Those objects never
 // change while the app runs, so what is derived from them alone can be remembered (muscles.js).
 export const isBuiltinEx = (ex: unknown): boolean => BUILTIN.has(ex)
+// The catalogue's own entry for an id, never one of the profile's exercises that shadows it.
+const CATALOGUE_BY_ID: Map<string, Exercise> = new Map(CATALOGUE.map(e => [e.id, e]))
+export const builtinById = (id: unknown): Exercise | null => (typeof id === 'string' && CATALOGUE_BY_ID.get(id)) || null
 
 // Whether an exercise is one of the user's own (#378, #358). Where it lives decides, not the
 // `custom` flag alone: a plan import before 1.3.8 (a shared plan file, a plan from the AI coach)
@@ -154,6 +157,17 @@ export function healCustomEx(list: unknown): unknown {
   })
   return changed ? out : list
 }
+/**
+ * The catalogue exercise whose shipped picture a copy of it shows (lib/exercise-copy.ts), or null:
+ * only for your own exercise with no picture of its own, and only an id the catalogue has, so a
+ * synced or imported `mediaFrom` can name nothing but a file the app already ships.
+ */
+export function mediaSourceOf(ex: Exercise | null | undefined): Exercise | null {
+  if (!ex || !isCustomEx(ex) || ex.media) return null
+  const src = builtinById(ex.mediaFrom)
+  return src && (src.img || src.gif) ? src : null
+}
+
 // Full searchable catalogue — customs first so your own exercises are easy to find.
 // Every exercise you can pick: yours, then the catalogue's, less any merged into another (#656,
 // lib/exercise-merge.js): a catalogue exercise cannot be removed, so a merge hides it instead.

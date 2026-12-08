@@ -22,6 +22,20 @@ export const BAND_LEVEL_MAX = 16
 // The swatches the band editor offers, roughly how band makers colour them light to heavy.
 export const BAND_COLORS = ['#f2c94c', '#f2994a', '#eb5757', '#27ae60', '#2f80ed', '#9b51e0', '#333333', '#8d8d8d']
 
+// The editor's full palette (.cognative on Discord: three greens on one rack could not be told
+// apart): each hue light, as above, and dark, one column per hue. The middle row holds every
+// colour of BAND_COLORS, so a band picked from the old eight still shows as picked. Any other
+// colour comes from the editor's colour input. Stored as it always was, a #rrggbb in band.color:
+// an older app takes any such hex (cleanBand) and draws it as it is, no data-model change.
+export const BAND_PALETTE = [
+  // yellow,  orange,    red,       pink,      purple,    blue,      teal,      green,     grey
+  ['#fbe9a6', '#f9c89b', '#f5a3a3', '#f8b4d9', '#d4b0f2', '#a7c8f7', '#9fe3dc', '#a8e6b8', '#e0e0e0'],
+  ['#f2c94c', '#f2994a', '#eb5757', '#e85aa8', '#9b51e0', '#2f80ed', '#2bb5a8', '#27ae60', '#8d8d8d'],
+  ['#b8901a', '#b8621a', '#a82828', '#a3246b', '#6420a3', '#1a4f9c', '#16756c', '#145c32', '#333333'],
+]
+/** Whether `color` is one of the palette's swatches (else it came from the colour input). */
+export const inBandPalette = color => BAND_PALETTE.some(row => row.includes(String(color || '').toLowerCase()))
+
 /** The usual set of five, light to heavy, with typical resistances; names in the app's language. */
 export function starterBands() {
   return [

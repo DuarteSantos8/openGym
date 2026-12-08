@@ -118,6 +118,7 @@ export const PT_BR_OVERRIDES = {
   "Move {0} up": "Subir {0}",
   "Move {0} down": "Descer {0}",
   "Colour": "Cor",
+  "Any colour": "Qualquer cor",
   "Resistance ({0}, optional)": "Resistência ({0}, opcional)",
   "Start with the usual five": "Começar com as cinco de sempre",
   "Add a band": "Adicionar uma banda",
@@ -1867,6 +1868,7 @@ export const PT_BR_OVERRIDES = {
   // a missed day logged afterwards (#284) — pt-PT's "Registar" reads as Portugal; "Marcar todas
   // as séries como feitas" is shared and inherits
   'Log this workout': 'Registrar este treino',
+  "Trained that day and never hit start?": "Treinou nesse dia e não apertou Iniciar?",
   // last time or best set under each exercise (#173) — pt-PT's "Por baixo" and tu-forms read as
   // Portugal; "Melhor série" is shared and inherits
   'Show last time instead': 'Mostrar a última vez',
@@ -4546,6 +4548,7 @@ export const PT_BR_OVERRIDES = {
   "All sets to failure": "Todas as séries até a falha",
   "Sets {0} to failure": "Séries {0} até a falha",
   "The formulas say {0}.": "As fórmulas dizem {0}.",
+  "Make a custom copy": "Criar uma cópia sua",
 }
 
 export default { ...pt, ...PT_BR_OVERRIDES }

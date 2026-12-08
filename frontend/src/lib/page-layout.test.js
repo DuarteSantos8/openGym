@@ -31,7 +31,7 @@ describe('page layout (Home and Stats, #1119)', () => {
   it('moves a card among its neighbours and stops at the edge', () => {
     const s = {}
     expect(moveCard(s, 'home', 'streak', -1)).toBe(true)
-    expect(arrange(s, 'home', ids('home')).slice(-2)).toEqual(['streak', 'bodyweight'])
+    expect(arrange(s, 'home', ids('home')).slice(-2)).toEqual(['streak', 'measurements'])
     expect(moveCard(s, 'home', 'recap', -1)).toBe(false)
   })
 

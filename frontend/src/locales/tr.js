@@ -68,6 +68,7 @@ export default {
   "Move {0} up": "{0} yukarı",
   "Move {0} down": "{0} aşağı",
   "Colour": "Renk",
+  "Any colour": "İstediğin renk",
   "Resistance ({0}, optional)": "Direnç ({0}, isteğe bağlı)",
   "Start with the usual five": "Bilinen beşliyle başla",
   "Add a band": "Bant ekle",
@@ -880,6 +881,7 @@ export default {
   // --- custom exercises (#11) ---
   'Create your own exercise': 'Kendi egzersizini oluştur',
   'Edit custom exercise': 'Özel egzersizi düzenle',
+  "Make a custom copy": "Kendi kopyanı oluştur",
   'Exercise name': 'Egzersiz adı',
   'Other names': 'Diğer adlar',
   'The search finds it by these too. Separate them with commas.': 'Arama bunu bu adlarla da bulur. Virgülle ayır.',
@@ -1882,6 +1884,7 @@ export default {
   'Preview of the image to share': 'Paylaşılacak görselin önizlemesi',
   // --- a missed day logged afterwards (#284) ---
   'Log this workout': 'Bu antrenmanı kaydet',
+  "Trained that day and never hit start?": "O gün antrenman yaptın ama başlata hiç basmadın mı?",
   'Mark all sets done': 'Tüm setleri tamamlandı olarak işaretle',
   // --- every weigh-in, week by week ---
   'All weigh-ins': 'Tüm tartımlar',

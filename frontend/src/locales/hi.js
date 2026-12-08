@@ -68,6 +68,7 @@ export default {
   "Move {0} up": "{0} ऊपर करें",
   "Move {0} down": "{0} नीचे करें",
   "Colour": "रंग",
+  "Any colour": "कोई भी रंग",
   "Resistance ({0}, optional)": "प्रतिरोध ({0}, वैकल्पिक)",
   "Start with the usual five": "आम पाँच से शुरू करें",
   "Add a band": "बैंड जोड़ें",
@@ -880,6 +881,7 @@ export default {
   // --- custom exercises (#11) ---
   'Create your own exercise': 'अपनी एक्सरसाइज़ बनाएं',
   'Edit custom exercise': 'कस्टम एक्सरसाइज़ संपादित करें',
+  "Make a custom copy": "अपनी कॉपी बनाएं",
   'Exercise name': 'एक्सरसाइज़ का नाम',
   'Other names': 'दूसरे नाम',
   'The search finds it by these too. Separate them with commas.': 'खोज इन नामों से भी इसे ढूंढ लेती है। इन्हें कॉमा से अलग करें।',
@@ -1882,6 +1884,7 @@ export default {
   'Preview of the image to share': 'साझा की जाने वाली छवि का पूर्वावलोकन',
   // --- a missed day logged afterwards (#284) ---
   'Log this workout': 'यह वर्कआउट दर्ज करें',
+  "Trained that day and never hit start?": "उस दिन ट्रेनिंग की पर स्टार्ट नहीं दबाया?",
   'Mark all sets done': 'सभी सेट पूरे मार्क करें',
   // --- every weigh-in, week by week ---
   'All weigh-ins': 'सभी वज़न मापन',
