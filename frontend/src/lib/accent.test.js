@@ -5,7 +5,7 @@ import {
   cleanHex, sanitizeAccent, accentKey, accentValue, contrast, inkOn, readableIn, adjustedIn,
   customAccentVars, inkIn, accentPair, applyAccent, applyTintFallback, THEMES, isGrey, inkOnBoth, mix, GREY_TEXT, GREY_GAP,
 } from './accent.js'
-import { mergeStates, stampChange } from './sync-merge.js'
+import { mergeStates, stampChange } from './sync-merge.ts'
 
 describe('cleanHex', () => {
   it('takes #rrggbb only, in lowercase', () => {

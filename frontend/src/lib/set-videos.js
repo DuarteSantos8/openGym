@@ -23,7 +23,7 @@
 // more), share card, Wrapped, PDF, plan file or CSV reads `media`. The tests pin that.
 import { normalizeMediaRef } from './media-refs.js'
 import { sameWorkout } from './workout-date.js'
-import { stampWorkout } from './sync-merge.js'
+import { stampWorkout } from './sync-merge.ts'
 import { isWarmupRow } from './workout-model.js'
 
 /** One video per set: filming the set again replaces it. */

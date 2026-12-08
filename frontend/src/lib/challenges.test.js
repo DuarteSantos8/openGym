@@ -4,7 +4,7 @@ import {
   monthChallenges, progressOf, newlyDone, savePicks, markDone, isGold, cleanChallenges, mergeChallenges,
   shelfOf, MONTHS_KEPT, PICKS, challengesOn, hiddenFor, GROUP_IDS,
 } from './challenges.js'
-import { mergeStates } from './sync-merge.js'
+import { mergeStates } from './sync-merge.ts'
 import { convertStateUnit } from './units.js'
 import * as api from '../../../api/sync-stamps.js'
 

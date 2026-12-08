@@ -8,7 +8,7 @@ import { syncGymInventory, switchGym, copyInventory, reRoundOpenSets, gymView, s
 import { inventoryFor, rowLoad, baseWeightFor, loadKindFor } from './plates.js'
 import { dumbbellsOf, ownsNoDumbbells, stackOf, ownedWeightsFor } from './dumbbells.js'
 import { barTypeWeight } from './bar.js'
-import { mergeStates, stampChange } from './sync-merge.js'
+import { mergeStates, stampChange } from './sync-merge.ts'
 import { buildCompletedWorkout } from './finish-workout.js'
 import { buildSnapshot } from './watch-sync.js'
 import * as coachPayload from '../../../api/coach/core/payload.js'

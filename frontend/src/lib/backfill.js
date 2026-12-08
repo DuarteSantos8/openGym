@@ -3,7 +3,7 @@
 // pure so the date arithmetic and the history surgery can be tested without the UI.
 import { bestWeightForEntry } from './history.js'
 import { isSideSet, syncSideAggregate } from './workout-model.js'
-import { mergeWorkoutMedia, stampWorkout } from './sync-merge.js'
+import { mergeWorkoutMedia, stampWorkout } from './sync-merge.ts'
 
 export const workoutsOn = (S, iso) => (S.workouts || []).filter(w => w.d === iso)
 

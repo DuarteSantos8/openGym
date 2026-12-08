@@ -13,7 +13,7 @@ vi.mock('./useUI.js', () => ({ useUI: { getState: () => ({ toast }) } }))
 
 import { api } from '../lib/api.js'
 import { DEF, useStore } from './useStore.js'
-import { mergeStates, stampChange } from '../lib/sync-merge.js'
+import { mergeStates, stampChange } from '../lib/sync-merge.ts'
 
 const clone = v => JSON.parse(JSON.stringify(v))
 const ids = xs => (xs || []).map(x => x.id).sort()

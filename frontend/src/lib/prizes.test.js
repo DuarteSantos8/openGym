@@ -3,7 +3,7 @@ import { cleanPrizes, grantPrize, hasPrize, mergePrizes } from './prizes.js'
 import { pickerChoices } from './streak-icons.js'
 import { offeredIcons } from './app-icon-variants.js'
 import { doorFor, presentFor } from '../seasonal/advent-doors.js'
-import { mergeStates } from './sync-merge.js'
+import { mergeStates } from './sync-merge.ts'
 
 describe('presents kept for good', () => {
   it('keeps known ids once each, and nothing else', () => {

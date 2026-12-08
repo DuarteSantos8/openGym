@@ -16,7 +16,7 @@ vi.mock('../sheets.jsx', () => ({ askAddDeviceData: async () => false }))
 
 import { api } from '../lib/api.js'
 import { DEF, useStore } from './useStore.js'
-import { stampWorkout } from '../lib/sync-merge.js'
+import { stampWorkout } from '../lib/sync-merge.ts'
 import { applyEvents, bindWatchActions, bindWatchAppActions, patchSetIn, _resetWatchSync } from '../lib/watch-sync.js'
 
 const clone = v => JSON.parse(JSON.stringify(v))

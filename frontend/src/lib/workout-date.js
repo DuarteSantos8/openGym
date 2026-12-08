@@ -10,7 +10,7 @@
 import { insertChronological, backfillStart } from './backfill.js'
 import { bestWeightForEntry } from './history.js'
 import { beatsWeight } from './exercises.js'
-import { stampWorkout } from './sync-merge.js'
+import { stampWorkout } from './sync-merge.ts'
 import { deviceZone } from './finish-workout.js'
 
 // Before ids existed a workout was keyed for sync by its day and start time

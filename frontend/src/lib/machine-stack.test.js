@@ -9,7 +9,7 @@ import { nextPrescription } from './progression.js'
 import { buildPlannedEntry } from './session-start.js'
 import { dropGrid } from './plates.js'
 import { nextDropWeight } from './workout-model.js'
-import { mergeStates, STAMPED_MAPS } from './sync-merge.js'
+import { mergeStates, STAMPED_MAPS } from './sync-merge.ts'
 import { STAMPED_MAPS as API_STAMPED_MAPS } from '../../../api/sync-stamps.js'
 import { EXIDX } from './exercises.js'
 

@@ -4,7 +4,7 @@ import {
   absorbLegacyEdit, addWeighIn, allReadings, cleanTime, dailyModeOf, dailyValue, dayOf, defaultTimeFor, editWeighIn,
   mergeDay, readingAt, readingsOf, removeWeighIn, restoreWeighIn, settleAll, settleDay, timeOf,
 } from './weigh-ins.js'
-import { mergeBodyweight, mergeStates, stampChange, stampDeletions } from './sync-merge.js'
+import { mergeBodyweight, mergeStates, stampChange, stampDeletions } from './sync-merge.ts'
 import { weeklyWeights, weightRate, weighInAt } from './bodyweight.js'
 import { bodyCSV, csvCounts } from './export-csv.js'
 import { convertStateUnit } from './units.js'

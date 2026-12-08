@@ -13,7 +13,7 @@ vi.mock('../store/useUI.js', () => ({ useUI: { getState: () => ({ toast: vi.fn()
 import { DEF, freshState, restartedState, restoredStateFor, useStore } from '../store/useStore.js'
 import { ACCENTS, ACCENT_INK, ACCENT_NAMES } from './format.js'
 import { NEW_ACCENT, DEFAULT_ACCENT, accentKey, accentValue, accentPair, sanitizeAccent, contrast } from './accent.js'
-import { mergeStates } from './sync-merge.js'
+import { mergeStates } from './sync-merge.ts'
 import { watchAccent } from './watch-sync.js'
 import { garminLook } from './garmin-snapshot.js'
 
