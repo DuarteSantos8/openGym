@@ -595,7 +595,7 @@ const markBriefed = (S, idx, brief) => { const l = lastTimeLine(S, S.active.entr
  * active, else the style's line with the voice settings, else null.
  */
 export function restOverCue(S, { forIdx = null, restSec = 0 } = {}) {
-  if (!cuesOn(S) || !lockedVoiceOn(S)) return null
+  if (!cuesOn(S) || !lockedVoiceOn(S) || S?.active?.voiceMuted === true) return null
   // keep: false, so booking does not use up the line the page says if the app stays on screen.
   const text = trainerOn(S) && Number.isInteger(forIdx)
     ? trainerLockedRestLine(S, forIdx, restSec)

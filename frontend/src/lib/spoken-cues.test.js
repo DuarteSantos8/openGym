@@ -1840,9 +1840,10 @@ describe('trainer mode T4 & live fixes (#1393)', () => {
 
 describe('the rest-over line handed to a locked phone', () => {
   const st = S([entry(BENCH, [set(80, 8, true), set(80, 8)])])
-  test('cues off, locked voice off, or no workout: nothing', () => {
+  test('cues off, locked voice off, muted workout, or no workout: nothing', () => {
     expect(restOverCue({ ...st, spokenCues: false })).toBe(null)
     expect(restOverCue({ ...st, spokenLocked: false })).toBe(null)
+    expect(restOverCue({ ...st, active: { ...st.active, voiceMuted: true } })).toBe(null)
     expect(restOverCue({ ...st, active: null })).toBe(null)
   })
   test('the plain style: the line with the voice settings', () => {

@@ -208,9 +208,10 @@ public class RestAlertPlugin: CAPPlugin, CAPBridgedPlugin, AVSpeechSynthesizerDe
             tone: tone,
             cues: cues
         )
+        let muted = call.getBool("muted") ?? false
         // The line only goes with a plain rest: a chain's alerts keep the plain tone.
-        let line = cues.isEmpty ? call.getObject("line") : nil
-        if let w = cues.isEmpty ? call.getObject("warn") : nil, let wMs = number(w["at"]), wMs.isFinite, let wLine = w["line"] as? [String: Any] {
+        let line = cues.isEmpty && !muted ? call.getObject("line") : nil
+        if let w = cues.isEmpty && !muted ? call.getObject("warn") : nil, let wMs = number(w["at"]), wMs.isFinite, let wLine = w["line"] as? [String: Any] {
             let wDate = Date(timeIntervalSince1970: wMs / 1000)
             if wDate > Date() && wDate < at { next.warn = (at: wDate, line: wLine) }
         }
@@ -250,7 +251,7 @@ public class RestAlertPlugin: CAPPlugin, CAPBridgedPlugin, AVSpeechSynthesizerDe
             // Resolved first: the bake must not hold up the page's next schedule or cancel.
             call.resolve()
             // Live audio says the line itself; the baked notification sound is the fallback without it.
-            if let line = line, !self.lockedAudioWanted { self.bakeLine(line, tone: withTone, id: mine) }
+            if let line = line, !muted, !self.lockedAudioWanted { self.bakeLine(line, tone: withTone, id: mine) }
         }
     }
 
@@ -430,8 +431,27 @@ public class RestAlertPlugin: CAPPlugin, CAPBridgedPlugin, AVSpeechSynthesizerDe
         let active = call.getBool("active") ?? false
         DispatchQueue.main.async {
             self.lockedAudioWanted = active
-            if active { self.keepAlive() } else { self.endKeepAlive() }
-            call.resolve(["ok": self.keepAlivePlayer?.isPlaying == true])
+            if active {
+                self.keepAlive()
+            } else {
+                self.endKeepAlive()
+                self.invalidatePendingLines()
+            }
+            call.resolve(["ok": !active || self.keepAlivePlayer?.isPlaying == true])
+        }
+    }
+
+    private func invalidatePendingLines() {
+        bakeId = UUID()
+        guard var p = pending else { return }
+        let hadLine = p.lineSound != nil || p.warn != nil || p.endLine != nil
+        p.lineSound = nil
+        p.warn = nil
+        p.endLine = nil
+        pending = p
+        if hadLine, UIApplication.shared.applicationState != .active {
+            withdraw()
+            post()
         }
     }
 

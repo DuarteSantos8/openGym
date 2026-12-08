@@ -20,7 +20,7 @@ import com.getcapacitor.annotation.CapacitorPlugin;
  *   await RestAlert.schedule({ id, at, title, sound, tone, classic, vibrate, lightScreen, channelId, visibility, importance, localOnly });
  *   await RestAlert.cancel({ id });
  *   await RestAlert.buzz({ pattern: [200, 100, 200] });   // navigator.vibrate's shape, as an alarm
- *   await RestAlert.speak({ text, lang, rate, pitch, voice, flush });   // a spoken cue, music ducks (SpeechCue)
+ *   await RestAlert.speak({ text, lang, rate, pitch, volume, voice, flush });   // a spoken cue, music ducks (SpeechCue)
  *   await RestAlert.voices();                            // { voices: [{ id, name, lang, online }] }
  *   await RestAlert.hush();
  */
@@ -171,8 +171,10 @@ public class RestAlertPlugin extends Plugin {
         }
         Double rate = call.getDouble("rate");
         Double pitch = call.getDouble("pitch");
+        Double volume = call.getDouble("volume");
+        float vol = volume == null || !Double.isFinite(volume) ? 1f : Math.max(0.1f, Math.min(1f, volume.floatValue()));
         boolean ok = SpeechCue.speak(ctx, text, call.getString("lang", ""), rate == null ? 1f : rate.floatValue(),
-                pitch == null ? 1f : pitch.floatValue(), call.getString("voice", ""), Boolean.TRUE.equals(call.getBoolean("flush", false)));
+                pitch == null ? 1f : pitch.floatValue(), vol, call.getString("voice", ""), Boolean.TRUE.equals(call.getBoolean("flush", false)));
         if (ok) {
             // SpeechCue's attributes (navigation guidance) play on the music stream.
             android.media.AudioManager am = (android.media.AudioManager) ctx.getSystemService(Context.AUDIO_SERVICE);

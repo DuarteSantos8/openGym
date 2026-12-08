@@ -104,7 +104,54 @@ describe('setLockedAudioNative & native warn forwarding', () => {
 
     const now = Date.now()
     const warn = { at: now + 80_000, text: '10 seconds' }
-    await mod.armRestAlert(now + 90_000, { title: 'Rest over', warn, line: { text: 'Rest is over', volume: 0.7 } })
-    expect(schedule).toHaveBeenCalledWith(expect.objectContaining({ warn, line: { text: 'Rest is over', volume: 0.7 } }))
+    await mod.armRestAlert(now + 90_000, { title: 'Rest over', warn, muted: true, line: { text: 'Rest is over', volume: 0.7 } })
+    expect(schedule).toHaveBeenCalledWith(expect.objectContaining({ warn, muted: true, line: { text: 'Rest is over', volume: 0.7 } }))
+  })
+
+  it('does not cache failed setLockedAudio, shares identical in-flight calls, and serializes opposing requests', async () => {
+    vi.resetModules()
+    const deferred = () => { let resolve; const p = new Promise(r => { resolve = r }); return { p, resolve } }
+    const tick = () => new Promise(r => setTimeout(r, 0))
+    const calls = []
+    const gates = []
+    const setLockedAudio = vi.fn(arg => {
+      calls.push(arg.active)
+      const g = deferred()
+      gates.push(g)
+      return g.p
+    })
+    vi.doMock('./mobile.js', () => ({ MOBILE: true, nativePlatform: () => Promise.resolve('ios'), onAppActive: vi.fn() }))
+    vi.doMock('@capacitor/core', () => ({ registerPlugin: () => ({ setLockedAudio }) }))
+    const mod = await import('./rest-alert.js')
+
+    // Identical concurrent calls share one native invocation; failure is not cached.
+    const a = mod.setLockedAudioNative(true)
+    const b = mod.setLockedAudioNative(true)
+    await tick()
+    expect(calls).toEqual([true])
+    gates[0].resolve({ ok: false })
+    await expect(Promise.all([a, b])).resolves.toEqual([false, false])
+
+    // A later enable retries native since the first failed.
+    const c = mod.setLockedAudioNative(true)
+    await tick()
+    expect(calls).toEqual([true, true])
+    gates[1].resolve({ ok: true })
+    await expect(c).resolves.toBe(true)
+
+    // Opposing concurrent requests run strictly in order, and an earlier completion cannot skip or confirm the newer one.
+    const d = mod.setLockedAudioNative(false)
+    const e = mod.setLockedAudioNative(true)
+    await tick()
+    expect(calls).toEqual([true, true, false])
+    gates[2].resolve({ ok: true })
+    await tick()
+    expect(calls).toEqual([true, true, false, true])
+    gates[3].resolve({ ok: true })
+    await expect(Promise.all([d, e])).resolves.toEqual([true, true])
+
+    // Confirmed true now deduplicates.
+    await expect(mod.setLockedAudioNative(true)).resolves.toBe(true)
+    expect(calls).toEqual([true, true, false, true])
   })
 })

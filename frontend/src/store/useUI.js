@@ -77,7 +77,7 @@ const bookRestEnd = (endsAt, totalSec, kind) => {
   const next = autoPeek()
   const chain = next ? chainCues({ start: 'rest', at: endsAt, name: next.label, plan: next.plan, forecast: autoForecast(next), words: autoWords }) : null
   const warn = switching || chain ? null : restWarnCue(S, { forIdx: useUI.getState().timer?.forIdx, endsAt, restSec: totalSec })
-  armRestAlert(endsAt, { title: chain ? chain.title : switching ? t('Switch sides') : restOverTitle(line), countdownTitle: switching ? t('Switch sides') : t('Rest'), totalSec, ...alertPrefs(S, switching ? null : useUI.getState().timer?.rk), ...(chain ? { cues: chain.cues } : {}), ...(switching || chain ? {} : { line: restOverCue(S, { forIdx: useUI.getState().timer?.forIdx, restSec: totalSec }), ...(warn ? { warn } : {}) }) })
+  armRestAlert(endsAt, { title: chain ? chain.title : switching ? t('Switch sides') : restOverTitle(line), countdownTitle: switching ? t('Switch sides') : t('Rest'), totalSec, ...alertPrefs(S, switching ? null : useUI.getState().timer?.rk), ...(chain ? { cues: chain.cues } : {}), ...(switching || chain ? {} : { line: restOverCue(S, { forIdx: useUI.getState().timer?.forIdx, restSec: totalSec }), muted: S?.active?.voiceMuted === true, ...(warn ? { warn } : {}) }) })
     .then(ok => {
       // Only for the rest that asked: one skipped or moved since then has booked its own end.
       const tm = useUI.getState().timer
@@ -944,11 +944,21 @@ const syncLockedAudio = () => {
   if ('setLockedAudioNative' in restAlert) restAlert.setLockedAudioNative(active)
 }
 
+let lastVoiceMuted = useStore.getState?.()?.S?.active?.voiceMuted === true
 // The phone's voice list for the automatic voice (#1390): at load, and again whenever the app
 // comes back (a voice may have been downloaded or deleted in iPhone Settings meanwhile).
 if (MOBILE) {
   syncLockedAudio()
-  useStore.subscribe?.(syncLockedAudio)
+  useStore.subscribe?.(() => {
+    syncLockedAudio()
+    const S = useStore.getState?.()?.S
+    const mutedNow = S?.active?.voiceMuted === true
+    if (mutedNow !== lastVoiceMuted) {
+      lastVoiceMuted = mutedNow
+      const tm = useUI.getState().timer
+      if (S?.active && tm && !tm.ready && !tm.paused) bookRestEnd(tm.endsAt, tm.total, tm.kind)
+    }
+  })
   refreshVoices().catch(() => {})
   // The first Natural model load after a restart or an update is slow (iOS prepares it for the chip):
   // start it at launch by making the fixed lines, so a workout's first line is not left to the Apple voice.

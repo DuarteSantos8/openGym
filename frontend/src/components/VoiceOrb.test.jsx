@@ -493,11 +493,17 @@ describe('the bar and its words', () => {
   it('muted: says so and offers Unmute and Settings from the panel', async () => {
     await setS({ spokenCues: true, active: { cur: 0, entries: [], voiceMuted: true }, voiceBar: true })
     await mount()
+    await act(async () => { caption.show(SHORT, { muted: true }) })
     expect(q('.vo-cap').textContent).toBe('Voice is muted for this workout')
     await click(q('.vo-cap'))
+    expect(q('.vo-panel').hasAttribute('inert')).toBe(false)
     expect(byLabel('Unmute spoken cues')).toBeTruthy()
     await click(byLabel('Unmute spoken cues'))
     expect(S().active.voiceMuted).toBeUndefined()
+    expect(q('.vo-panel').hasAttribute('inert')).toBe(true)
+    expect(useCaption.getState().muted).toBe(false)
+    await act(async () => { useCaption.getState().heard('Rest is over', 1200, { workout: true }) })
+    expect(useCaption.getState().text).toBe('Rest is over')
   })
 
   it('the voice is gone with the workout, even a muted line', async () => {
