@@ -881,6 +881,7 @@ export default {
   // --- custom exercises (#11) ---
   'Create your own exercise': 'Créer ton propre exercice',
   'Edit custom exercise': 'Modifier l’exercice personnalisé',
+  "Make a custom copy": "En faire une copie perso",
   'Exercise name': 'Nom de l’exercice',
   'Other names': 'Autres noms',
   'The search finds it by these too. Separate them with commas.': 'La recherche le trouve aussi avec ces noms. Sépare-les par des virgules.',

@@ -658,6 +658,7 @@ export default {
   "wrists": "手首",
   "Create your own exercise": "オリジナル種目を作成",
   "Edit custom exercise": "カスタム種目を編集",
+  "Make a custom copy": "自分用のコピーを作る",
   "Exercise name": "種目名",
   "Other names": "別名",
   "The search finds it by these too. Separate them with commas.": "別名でも検索できます。複数ある場合はカンマで区切ってください。",

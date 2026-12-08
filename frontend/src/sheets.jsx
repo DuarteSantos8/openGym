@@ -9,6 +9,7 @@ import { useUI } from './store/useUI.js'
 import { weighInOff } from './lib/weigh-in-check.js'
 import { searchWithBrands } from './lib/brand-search.js'
 import { EXDB, EXIDX, BODYPARTS, isCardio, isBodyweightEq, allExercises, byCategories, byEquipment, togglePick, smOf, warmSearch, similarExercises, exOr, isAssisted, betterWeight, beatsWeight, isCustomEx } from './lib/exercises.ts'
+import { exerciseCopy } from './lib/exercise-copy.ts'
 import { activeProfile, exAvailable, ALL_EQUIPMENT, newProfile, profileEquipment, ACC_V, kitOf, knownKit } from './lib/equipment.js'
 import { MACHINE_EQ, profileMachines, machinesOf, machineFields, machinesSummary } from './lib/machine-kinds.js'
 import { machinePickerSheet, NotHereButton } from './components/MachinePicker.jsx'
@@ -1629,6 +1630,10 @@ function ExerciseDetail({ ex, close }) {
     {nfcOK && !ex.missing && <Button icon="nfc" style={{ marginTop: 4 }} onClick={() => nfcExerciseSheet(ex)}>{t('Write NFC sticker for this exercise')}</Button>}
     {/* Edit is an ordinary button with the others; Delete waits at the very end, apart (P6). */}
     {isCustomEx(ex) && <Button icon="pencil" style={{ marginTop: 8 }} onClick={() => { close(); customExSheet(ex) }}>{t('Edit')}</Button>}
+    {/* The same exercise on another machine or at another gym, with a history of its own
+        (lib/exercise-copy.ts): it opens in the edit form, ready for its own name. */}
+    {!ex.missing && <Button icon="copy" style={{ marginTop: isCustomEx(ex) ? 4 : 8 }} onClick={() => { close(); duplicateExercise(ex) }}>
+      {isCustomEx(ex) ? t('Duplicate') : t('Make a custom copy')}</Button>}
     {modeOf({ id: ex.id }) === 'reps' && <>
       <div data-tour="ex-unit"><h4 className="sec">{t('Weight unit')}</h4>
       <ExUnitRow ex={ex} /></div>
@@ -1679,6 +1684,16 @@ function ExerciseDetail({ ex, close }) {
   </>
 }
 export const exerciseDetailSheet = ex => ui().openSheet(close => <ExerciseDetail ex={ex} close={close} />)
+
+/** A copy of `ex` among your own exercises (lib/exercise-copy.ts), then its edit form to name it. */
+export function duplicateExercise(ex) {
+  const copy = exerciseCopy(S(), ex, exerciseNameText(ex))
+  update(s => { (s.customEx = s.customEx || []).push(copy) })
+  // The picture of a copy of your own is the same stored file: nothing to upload again.
+  toast(t('“{0}” created', copy.n))
+  customExSheet(EXIDX[copy.id] || copy)
+  return copy
+}
 
 /* ============================ exercise history ============================ */
 // What you did on this exercise before, reachable mid-workout (issue #43): the curve first,

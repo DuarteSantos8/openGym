@@ -966,6 +966,7 @@ export default {
   "wrists": "håndled",
   "Create your own exercise": "Lav din egen øvelse",
   "Edit custom exercise": "Rediger egen øvelse",
+  "Make a custom copy": "Lav din egen kopi",
   "Exercise name": "Øvelsens navn",
   "Other names": "Andre navne",
   "The search finds it by these too. Separate them with commas.": "Søgningen finder den også på disse. Adskil dem med komma.",

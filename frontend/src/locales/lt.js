@@ -949,6 +949,7 @@ export default {
   "wrists": "riešai",
   "Create your own exercise": "Sukurkite savo pratimą",
   "Edit custom exercise": "Redaguoti pasirinktinį pratimą",
+  "Make a custom copy": "Sukurti savo kopiją",
   "Exercise name": "Pratimo pavadinimas",
   "Create exercise": "Sukurti pratimą",
   "Give it a name": "Suteikite pavadinimą",

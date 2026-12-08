@@ -876,6 +876,7 @@ export default {
   // --- custom exercises (#11) ---
   'Create your own exercise': '自訂訓練動作',
   'Edit custom exercise': '編輯自訂動作',
+  "Make a custom copy": "複製為自訂動作",
   'Exercise name': '動作名稱',
   'Other names': '其他名稱',
   'The search finds it by these too. Separate them with commas.': '搜尋時也能用這些名稱找到它。用逗號分隔。',

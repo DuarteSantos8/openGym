@@ -967,6 +967,7 @@ export default {
   // --- custom exercises (#11) ---
   'Create your own exercise': 'নিজের ব্যায়াম তৈরি করুন',
   'Edit custom exercise': 'কাস্টম ব্যায়াম এডিট করুন',
+  "Make a custom copy": "নিজের একটি কপি বানান",
   'Exercise name': 'ব্যায়ামের নাম',
   'Other names': 'অন্য নাম',
   'The search finds it by these too. Separate them with commas.': 'এই নামগুলো দিয়ে খুঁজলেও এটি পাওয়া যাবে। কমা দিয়ে আলাদা করুন।',

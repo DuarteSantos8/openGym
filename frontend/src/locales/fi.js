@@ -959,6 +959,7 @@ export default {
   "wrists": "ranteet",
   "Create your own exercise": "Luo oma liike",
   "Edit custom exercise": "Muokkaa omaa liikettä",
+  "Make a custom copy": "Tee oma kopio",
   "Exercise name": "Liikkeen nimi",
   "Other names": "Muut nimet",
   "The search finds it by these too. Separate them with commas.": "Haku löytää liikkeen myös näillä nimillä. Erottele ne pilkuilla.",

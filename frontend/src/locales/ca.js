@@ -573,6 +573,7 @@ export default {
   // --- custom exercises (#11) ---
   'Create your own exercise': 'Crea el teu propi exercici',
   'Edit custom exercise': 'Edita l\'exercici personalitzat',
+  "Make a custom copy": "Fes-ne una còpia pròpia",
   'Exercise name': 'Nom de l\'exercici',
   'Other names': 'Altres noms',
   'The search finds it by these too. Separate them with commas.': 'La cerca també el trobarà per aquests noms. Separa\'ls amb comes.',

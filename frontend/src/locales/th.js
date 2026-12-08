@@ -884,6 +884,7 @@ export default {
   // --- custom exercises (#11) ---
   'Create your own exercise': 'สร้างท่าออกกำลังกายของตัวเอง',
   'Edit custom exercise': 'แก้ไขท่าที่สร้างเอง',
+  "Make a custom copy": "สร้างสำเนาของคุณเอง",
   'Exercise name': 'ชื่อท่าออกกำลังกาย',
   'Other names': 'ชื่ออื่น',
   'The search finds it by these too. Separate them with commas.': 'ค้นหาด้วยชื่อเหล่านี้ก็เจอเหมือนกัน คั่นด้วยเครื่องหมายจุลภาค',

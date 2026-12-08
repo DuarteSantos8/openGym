@@ -881,6 +881,7 @@ export default {
   // --- custom exercises (#11) ---
   'Create your own exercise': '나만의 운동 만들기',
   'Edit custom exercise': '커스텀 운동 편집',
+  "Make a custom copy": "내 사본 만들기",
   'Exercise name': '운동 이름',
   'Other names': '다른 이름',
   'The search finds it by these too. Separate them with commas.': '검색에서 이 이름으로도 찾을 수 있어요. 쉼표로 구분하세요.',

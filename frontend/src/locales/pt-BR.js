@@ -4548,6 +4548,7 @@ export const PT_BR_OVERRIDES = {
   "All sets to failure": "Todas as séries até a falha",
   "Sets {0} to failure": "Séries {0} até a falha",
   "The formulas say {0}.": "As fórmulas dizem {0}.",
+  "Make a custom copy": "Criar uma cópia sua",
 }
 
 export default { ...pt, ...PT_BR_OVERRIDES }

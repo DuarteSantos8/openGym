@@ -948,6 +948,7 @@ export default {
   'wrists': 'zápěstí',
   'Create your own exercise': 'Vytvoř si vlastní cvik',
   'Edit custom exercise': 'Upravit vlastní cvik',
+  "Make a custom copy": "Vytvořit vlastní kopii",
   'Exercise name': 'Název cviku',
   'Create exercise': 'Vytvořit cvik',
   'Give it a name': 'Zadej název',

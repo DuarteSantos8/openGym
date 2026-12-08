@@ -881,6 +881,7 @@ export default {
   // --- custom exercises (#11) ---
   'Create your own exercise': 'अपनी एक्सरसाइज़ बनाएं',
   'Edit custom exercise': 'कस्टम एक्सरसाइज़ संपादित करें',
+  "Make a custom copy": "अपनी कॉपी बनाएं",
   'Exercise name': 'एक्सरसाइज़ का नाम',
   'Other names': 'दूसरे नाम',
   'The search finds it by these too. Separate them with commas.': 'खोज इन नामों से भी इसे ढूंढ लेती है। इन्हें कॉमा से अलग करें।',

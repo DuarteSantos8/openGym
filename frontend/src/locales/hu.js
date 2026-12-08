@@ -884,6 +884,7 @@ export default {
   // --- custom exercises (#11) ---
   'Create your own exercise': 'Saját gyakorlat létrehozása',
   'Edit custom exercise': 'Egyéni gyakorlat szerkesztése',
+  "Make a custom copy": "Saját másolat készítése",
   'Exercise name': 'Gyakorlat neve',
   'Other names': 'Más nevek',
   'The search finds it by these too. Separate them with commas.': 'A keresés ezeken a neveken is megtalálja. Vesszővel válaszd el őket.',

@@ -774,6 +774,7 @@ export default {
   "wrists": "مچ دست",
   "Create your own exercise": "تمرین خود را ایجاد کنید",
   "Edit custom exercise": "تمرین سفارشی را ویرایش کنید",
+  "Make a custom copy": "یک نسخهٔ شخصی بساز",
   "Exercise name": "نام تمرین",
   "Other names": "نام های دیگر",
   "The search finds it by these too. Separate them with commas.": "با این نام‌ها هم می‌توانید آن را پیدا کنید. نام‌ها را با ویرگول جدا کنید.",
