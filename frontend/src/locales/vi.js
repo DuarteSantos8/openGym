@@ -6114,4 +6114,5 @@ export default {
   "All sets to failure": "Tất cả các hiệp đến thất bại",
   "Sets {0} to failure": "Hiệp {0} đến thất bại",
   "The formulas say {0}.": "Các công thức cho ra {0}.",
+  "One long picture with every set. The bigger the workout, the longer it gets.": "Một ảnh dài có đủ mọi hiệp. Buổi tập càng dài, ảnh càng dài.",
 };

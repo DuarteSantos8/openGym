@@ -6145,4 +6145,5 @@ export default {
   "All sets to failure": "Усі підходи до відмови",
   "Sets {0} to failure": "Підходи {0} до відмови",
   "The formulas say {0}.": "За формулами: {0}.",
+  "One long picture with every set. The bigger the workout, the longer it gets.": "Одне довге зображення з усіма підходами. Що більше тренування, то воно довше.",
 }

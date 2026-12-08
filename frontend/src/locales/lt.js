@@ -6144,4 +6144,5 @@ export default {
   "All sets to failure": "Visos serijos iki išsekimo",
   "Sets {0} to failure": "Serijos {0} iki išsekimo",
   "The formulas say {0}.": "Pagal formules: {0}.",
+  "One long picture with every set. The bigger the workout, the longer it gets.": "Vienas ilgas paveikslėlis su kiekvienu priėjimu. Kuo didesnė treniruotė, tuo jis ilgesnis.",
 }

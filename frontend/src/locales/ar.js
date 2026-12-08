@@ -6203,4 +6203,5 @@ export default {
   "All sets to failure": "كل المجموعات حتى الفشل",
   "Sets {0} to failure": "المجموعات {0} حتى الفشل",
   "The formulas say {0}.": "المعادلات تقول {0}.",
+  "One long picture with every set. The bigger the workout, the longer it gets.": "صورة طويلة فيها كل المجموعات. كلما كبر التمرين، طالت الصورة.",
 }

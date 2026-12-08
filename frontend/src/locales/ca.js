@@ -6177,4 +6177,5 @@ export default {
   "All sets to failure": "Totes les sèries fins a la fallada",
   "Sets {0} to failure": "Sèries {0} fins a la fallada",
   "The formulas say {0}.": "Segons les fórmules: {0}.",
+  "One long picture with every set. The bigger the workout, the longer it gets.": "Una imatge llarga amb totes les sèries. Com més gran l'entrenament, més llarga.",
 }
