@@ -826,6 +826,9 @@ h4.sec{
 .wday .dot.done{background:var(--acc)}
 /* a day off with a note on it (#261, lib/day-notes.js): the same colour on every calendar */
 .wday .dot.noted{background:var(--indigo)}
+/* an activity (run, ruck, match) or a recovery session (walk, sauna): same colours as the month calendar */
+.wday .dot.sport{background:var(--blue)}
+.wday .dot.recov{background:var(--teal)}
 .wday:active{background:var(--press-fill)}
 .wday.today .num{
   background:var(--acc);color:var(--on-acc);font-weight:600;
