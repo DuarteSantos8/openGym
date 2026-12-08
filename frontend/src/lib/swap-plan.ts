@@ -1,4 +1,5 @@
 import { pickedExerciseConfig, modeOf, isPerSide } from './history.js'
+import type { StartState } from '../types/history.ts'
 // A free swap in a running workout (sheets.jsx swapActiveWorkoutExercise, Discord): the exercise
 // picked takes over the slot's job, so it opens at the slot's planned sets, reps (or range) and
 // rest instead of a generic 3 x 10. A planned backup already did (routine-backups.js
@@ -21,7 +22,7 @@ const positive = (v: unknown): number | null => {
  * session-start.js plannedConfigOf): the new exercise's own start (pickedExerciseConfig) with the
  * slot's sets, reps or seconds, rep range and rest, where the kinds of work match.
  */
-export function freeSwapConfig (slot: Config | null | undefined, id: string, S: unknown): Config {
+export function freeSwapConfig (slot: Config | null | undefined, id: string, S: StartState | null | undefined): Config {
   const start: Config = pickedExerciseConfig(id, undefined, S)
   if (!slot) return start
   const from = modeOf(slot)
