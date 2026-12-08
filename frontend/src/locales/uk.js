@@ -6090,4 +6090,22 @@ export default {
   // --- Routine editor: a note for the whole routine (#1742) ---
   "Routine note": "Нотатка до програми",
   "How to run this routine. Shown at the top of the workout.": "Як виконувати цю програму. Видно вгорі тренування.",
+  // --- 5/3/1 and accumulation / intensification (engine port, #823-#825) ---
+  "5/3/1": "5/3/1",
+  "Accumulation / intensification": "Накопичення / інтенсифікація",
+  "Four weeks on a training max: 5s, 3s, then 5/3/1 with the last set as many reps as you can, then a light week. Every new cycle the training max goes up a step.": "Чотири тижні від тренувального максимуму: п’ятірки, трійки, потім 5/3/1, де в останньому підході максимум повторень, і легкий тиждень. З кожним новим циклом тренувальний максимум зростає на крок.",
+  "Build reps at a light share of your training max up to the top of the range, then a few heavy sessions of low reps. After those the training max goes up and it starts over.": "Набирай повторення з легкою часткою тренувального максимуму до верху діапазону, потім кілька важких тренувань на малу кількість повторень. Після них тренувальний максимум зростає, і все починається знову.",
+  "5/3/1 deload week. Training max {0} {1}.": "Розвантажувальний тиждень 5/3/1. Тренувальний максимум {0} {1}.",
+  "5/3/1 starts at week 1 on a training max of {0} {1}, 90 % of your best estimated 1RM.": "5/3/1 починається з 1-го тижня з тренувальним максимумом {0} {1}, це 90 % твого найкращого розрахункового 1ПМ.",
+  "5/3/1 starts at week 1 on a training max of {0} {1}, from your plan.": "5/3/1 починається з 1-го тижня з тренувальним максимумом {0} {1}, з твого плану.",
+  "5/3/1 week {0}: the last set is as many reps as you can. Training max {1} {2}.": "5/3/1, тиждень {0}: в останньому підході максимум повторень. Тренувальний максимум {1} {2}.",
+  "Accumulation starts at {0} reps on a training max of {1} {2}, 90 % of your best estimated 1RM.": "Накопичення починається з {0} повторень при тренувальному максимумі {1} {2}, це 90 % твого найкращого розрахункового 1ПМ.",
+  "Accumulation starts at {0} reps on a training max of {1} {2}, from your plan.": "Накопичення починається з {0} повторень при тренувальному максимумі {1} {2}, з твого плану.",
+  "Every set clean. Accumulation goes to {0} reps at {1} {2}.": "Усі підходи чисто. Накопичення переходить на {0} повторень з {1} {2}.",
+  "Intensification: {0} reps at {1} {2} ({3} of {4} good sessions).": "Інтенсифікація: {0} повторень з {1} {2} ({3} з {4} вдалих тренувань).",
+  "Intensification done. Training max up {0} {1}, back to {2} reps.": "Інтенсифікацію пройдено. Тренувальний максимум +{0} {1}, назад до {2} повторень.",
+  "New 5/3/1 cycle: training max up {0} {1} to {2} {1}.": "Новий цикл 5/3/1: тренувальний максимум +{0} {1}, тепер {2} {1}.",
+  "Not every set made it. Same {0} reps at {1} {2} again.": "Не всі підходи вдалися. Знову ті самі {0} повторень з {1} {2}.",
+  "Top of the range in every set. Intensification: {0} reps at {1} {2}.": "Верх діапазону в кожному підході. Інтенсифікація: {0} повторень з {1} {2}.",
+  "TM {0}": "ТМ {0}",
 }

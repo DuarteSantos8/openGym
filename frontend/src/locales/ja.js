@@ -6025,4 +6025,22 @@ export default {
   // --- Routine editor: a note for the whole routine (#1742) ---
   "Routine note": "ルーティンのメモ",
   "How to run this routine. Shown at the top of the workout.": "このルーティンの進め方。ワークアウトの一番上に表示されます。",
+  // --- 5/3/1 and accumulation / intensification (engine port, #823-#825) ---
+  "5/3/1": "5/3/1",
+  "Accumulation / intensification": "蓄積期 / 強化期",
+  "Four weeks on a training max: 5s, 3s, then 5/3/1 with the last set as many reps as you can, then a light week. Every new cycle the training max goes up a step.": "トレーニングマックスを基準にした4週間です。5回、3回、そして5/3/1と進み、最後のセットはできるだけ多く挙げます。その後は軽い週です。新しいサイクルごとにトレーニングマックスが1段階上がります。",
+  "Build reps at a light share of your training max up to the top of the range, then a few heavy sessions of low reps. After those the training max goes up and it starts over.": "トレーニングマックスの軽めの割合で、回数を範囲の上限まで増やします。その後、低回数の重いセッションを数回行います。終わるとトレーニングマックスが上がり、また最初からです。",
+  "5/3/1 deload week. Training max {0} {1}.": "5/3/1のディロード週です。トレーニングマックス {0} {1}。",
+  "5/3/1 starts at week 1 on a training max of {0} {1}, 90 % of your best estimated 1RM.": "5/3/1は第1週から、トレーニングマックス {0} {1}（推定1RMの最高値の90 %）で始まります。",
+  "5/3/1 starts at week 1 on a training max of {0} {1}, from your plan.": "5/3/1は第1週から、プランのトレーニングマックス {0} {1} で始まります。",
+  "5/3/1 week {0}: the last set is as many reps as you can. Training max {1} {2}.": "5/3/1 第{0}週：最後のセットはできるだけ多く。トレーニングマックス {1} {2}。",
+  "Accumulation starts at {0} reps on a training max of {1} {2}, 90 % of your best estimated 1RM.": "蓄積期はトレーニングマックス {1} {2}（推定1RMの最高値の90 %）、{0}回から始まります。",
+  "Accumulation starts at {0} reps on a training max of {1} {2}, from your plan.": "蓄積期はプランのトレーニングマックス {1} {2}、{0}回から始まります。",
+  "Every set clean. Accumulation goes to {0} reps at {1} {2}.": "全セットきれいに完了。蓄積期は{1} {2}で{0}回に進みます。",
+  "Intensification: {0} reps at {1} {2} ({3} of {4} good sessions).": "強化期：{1} {2}で{0}回（良いセッション{3}／{4}）。",
+  "Intensification done. Training max up {0} {1}, back to {2} reps.": "強化期が完了。トレーニングマックスを{0} {1}上げて、{2}回に戻ります。",
+  "New 5/3/1 cycle: training max up {0} {1} to {2} {1}.": "新しい5/3/1サイクル：トレーニングマックスを{0} {1}上げて{2} {1}にします。",
+  "Not every set made it. Same {0} reps at {1} {2} again.": "すべてのセットは達成できませんでした。同じ{1} {2}で{0}回をもう一度。",
+  "Top of the range in every set. Intensification: {0} reps at {1} {2}.": "全セットで範囲の上限に到達。強化期：{1} {2}で{0}回。",
+  "TM {0}": "TM {0}",
 }

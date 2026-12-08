@@ -6172,4 +6172,22 @@ export default {
   // --- Routine editor: a note for the whole routine (#1742) ---
   "Routine note": "রুটিনের নোট",
   "How to run this routine. Shown at the top of the workout.": "এই রুটিন কীভাবে করবে। ওয়ার্কআউটের ওপরে দেখা যাবে।",
+  // --- 5/3/1 and accumulation / intensification (engine port, #823-#825) ---
+  "5/3/1": "5/3/1",
+  "Accumulation / intensification": "সঞ্চয় / তীব্রকরণ",
+  "Four weeks on a training max: 5s, 3s, then 5/3/1 with the last set as many reps as you can, then a light week. Every new cycle the training max goes up a step.": "ট্রেনিং ম্যাক্সের ওপর চার সপ্তাহ: 5-এর সেট, 3-এর সেট, তারপর 5/3/1 যেখানে শেষ সেটে যত রেপ পারেন, তারপর একটি হালকা সপ্তাহ। প্রতিটি নতুন সাইকেলে ট্রেনিং ম্যাক্স এক ধাপ বাড়ে।",
+  "Build reps at a light share of your training max up to the top of the range, then a few heavy sessions of low reps. After those the training max goes up and it starts over.": "আপনার ট্রেনিং ম্যাক্সের হালকা অংশে রেঞ্জের শীর্ষ পর্যন্ত রেপ বাড়ান, তারপর কম রেপের কয়েকটি ভারী সেশন। এরপর ট্রেনিং ম্যাক্স বাড়ে আর সব আবার শুরু হয়।",
+  "5/3/1 deload week. Training max {0} {1}.": "5/3/1 ডিলোড সপ্তাহ। ট্রেনিং ম্যাক্স {0} {1}।",
+  "5/3/1 starts at week 1 on a training max of {0} {1}, 90 % of your best estimated 1RM.": "5/3/1 সপ্তাহ 1 থেকে {0} {1} ট্রেনিং ম্যাক্সে শুরু হয়, যা আপনার সেরা আনুমানিক 1RM-এর 90 %।",
+  "5/3/1 starts at week 1 on a training max of {0} {1}, from your plan.": "5/3/1 সপ্তাহ 1 থেকে {0} {1} ট্রেনিং ম্যাক্সে শুরু হয়, আপনার প্ল্যান থেকে।",
+  "5/3/1 week {0}: the last set is as many reps as you can. Training max {1} {2}.": "5/3/1 সপ্তাহ {0}: শেষ সেটে যত রেপ পারেন। ট্রেনিং ম্যাক্স {1} {2}।",
+  "Accumulation starts at {0} reps on a training max of {1} {2}, 90 % of your best estimated 1RM.": "সঞ্চয় {1} {2} ট্রেনিং ম্যাক্সে {0} রেপ থেকে শুরু হয়, যা আপনার সেরা আনুমানিক 1RM-এর 90 %।",
+  "Accumulation starts at {0} reps on a training max of {1} {2}, from your plan.": "সঞ্চয় {1} {2} ট্রেনিং ম্যাক্সে {0} রেপ থেকে শুরু হয়, আপনার প্ল্যান থেকে।",
+  "Every set clean. Accumulation goes to {0} reps at {1} {2}.": "প্রতিটি সেট নিখুঁত। সঞ্চয় এখন {1} {2}-এ {0} রেপ।",
+  "Intensification: {0} reps at {1} {2} ({3} of {4} good sessions).": "তীব্রকরণ: {1} {2}-এ {0} রেপ ({4}টির মধ্যে {3}টি ভালো সেশন)।",
+  "Intensification done. Training max up {0} {1}, back to {2} reps.": "তীব্রকরণ শেষ। ট্রেনিং ম্যাক্স {0} {1} বাড়ল, আবার {2} রেপে।",
+  "New 5/3/1 cycle: training max up {0} {1} to {2} {1}.": "নতুন 5/3/1 সাইকেল: ট্রেনিং ম্যাক্স {0} {1} বেড়ে {2} {1}।",
+  "Not every set made it. Same {0} reps at {1} {2} again.": "সব সেট হয়নি। আবার {1} {2}-এ একই {0} রেপ।",
+  "Top of the range in every set. Intensification: {0} reps at {1} {2}.": "প্রতিটি সেটে রেঞ্জের শীর্ষ। তীব্রকরণ: {1} {2}-এ {0} রেপ।",
+  "TM {0}": "TM {0}",
 }

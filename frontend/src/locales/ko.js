@@ -6093,4 +6093,22 @@ export default {
   // --- Routine editor: a note for the whole routine (#1742) ---
   "Routine note": "루틴 메모",
   "How to run this routine. Shown at the top of the workout.": "이 루틴을 어떻게 할지 적어 두세요. 운동 맨 위에 보여요.",
+  // --- 5/3/1 and accumulation / intensification (engine port, #823-#825) ---
+  "5/3/1": "5/3/1",
+  "Accumulation / intensification": "축적기 / 강화기",
+  "Four weeks on a training max: 5s, 3s, then 5/3/1 with the last set as many reps as you can, then a light week. Every new cycle the training max goes up a step.": "트레이닝 맥스 기준 4주: 5회, 3회, 그다음 5/3/1로 마지막 세트는 할 수 있는 만큼, 그리고 가벼운 한 주. 새 사이클마다 트레이닝 맥스가 한 단계 올라가요.",
+  "Build reps at a light share of your training max up to the top of the range, then a few heavy sessions of low reps. After those the training max goes up and it starts over.": "트레이닝 맥스의 가벼운 비율로 범위 꼭대기까지 반복수를 늘리고, 그다음 적은 반복수로 무거운 세션을 몇 번 해요. 그 뒤 트레이닝 맥스가 올라가고 처음부터 다시 시작해요.",
+  "5/3/1 deload week. Training max {0} {1}.": "5/3/1 디로드 주간. 트레이닝 맥스 {0} {1}.",
+  "5/3/1 starts at week 1 on a training max of {0} {1}, 90 % of your best estimated 1RM.": "5/3/1은 1주 차부터 트레이닝 맥스 {0} {1}(최고 추정 1RM의 90 %)로 시작해요.",
+  "5/3/1 starts at week 1 on a training max of {0} {1}, from your plan.": "5/3/1은 1주 차부터 플랜의 트레이닝 맥스 {0} {1}로 시작해요.",
+  "5/3/1 week {0}: the last set is as many reps as you can. Training max {1} {2}.": "5/3/1 {0}주 차: 마지막 세트는 할 수 있는 만큼. 트레이닝 맥스 {1} {2}.",
+  "Accumulation starts at {0} reps on a training max of {1} {2}, 90 % of your best estimated 1RM.": "축적기는 트레이닝 맥스 {1} {2}(최고 추정 1RM의 90 %)로 {0}회부터 시작해요.",
+  "Accumulation starts at {0} reps on a training max of {1} {2}, from your plan.": "축적기는 플랜의 트레이닝 맥스 {1} {2}로 {0}회부터 시작해요.",
+  "Every set clean. Accumulation goes to {0} reps at {1} {2}.": "모든 세트 깔끔. 축적기는 {1} {2}로 {0}회까지 올라가요.",
+  "Intensification: {0} reps at {1} {2} ({3} of {4} good sessions).": "강화기: {1} {2}로 {0}회 (좋은 세션 {4}번 중 {3}번).",
+  "Intensification done. Training max up {0} {1}, back to {2} reps.": "강화기 완료. 트레이닝 맥스를 {0} {1} 올리고 {2}회로 돌아가요.",
+  "New 5/3/1 cycle: training max up {0} {1} to {2} {1}.": "새 5/3/1 사이클: 트레이닝 맥스를 {0} {1} 올려서 {2} {1}.",
+  "Not every set made it. Same {0} reps at {1} {2} again.": "모든 세트를 채우진 못했어요. 같은 {1} {2}로 {0}회 한 번 더.",
+  "Top of the range in every set. Intensification: {0} reps at {1} {2}.": "모든 세트에서 범위 꼭대기. 강화기: {1} {2}로 {0}회.",
+  "TM {0}": "TM {0}",
 }

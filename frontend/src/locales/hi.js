@@ -6093,4 +6093,22 @@ export default {
   // --- Routine editor: a note for the whole routine (#1742) ---
   "Routine note": "रूटीन का नोट",
   "How to run this routine. Shown at the top of the workout.": "यह रूटीन कैसे करनी है। वर्कआउट में सबसे ऊपर दिखेगा।",
+  // --- 5/3/1 and accumulation / intensification (engine port, #823-#825) ---
+  "5/3/1": "5/3/1",
+  "Accumulation / intensification": "संचय / तीव्रीकरण",
+  "Four weeks on a training max: 5s, 3s, then 5/3/1 with the last set as many reps as you can, then a light week. Every new cycle the training max goes up a step.": "ट्रेनिंग मैक्स पर चार हफ़्ते: 5-5 रेप्स, 3-3 रेप्स, फिर 5/3/1 जिसमें आख़िरी सेट में जितने रेप्स हो सकें, फिर एक हल्का हफ़्ता। हर नए साइकिल में ट्रेनिंग मैक्स एक कदम बढ़ता है।",
+  "Build reps at a light share of your training max up to the top of the range, then a few heavy sessions of low reps. After those the training max goes up and it starts over.": "अपने ट्रेनिंग मैक्स के हल्के हिस्से पर रेंज के शीर्ष तक रेप्स बढ़ाओ, फिर कम रेप्स वाले कुछ भारी सेशन। उसके बाद ट्रेनिंग मैक्स बढ़ता है और सब फिर से शुरू होता है।",
+  "5/3/1 deload week. Training max {0} {1}.": "5/3/1 डीलोड हफ़्ता। ट्रेनिंग मैक्स {0} {1}।",
+  "5/3/1 starts at week 1 on a training max of {0} {1}, 90 % of your best estimated 1RM.": "5/3/1 हफ़्ता 1 से {0} {1} के ट्रेनिंग मैक्स पर शुरू होता है, जो तुम्हारे सर्वश्रेष्ठ अनुमानित 1RM का 90 % है।",
+  "5/3/1 starts at week 1 on a training max of {0} {1}, from your plan.": "5/3/1 हफ़्ता 1 से {0} {1} के ट्रेनिंग मैक्स पर शुरू होता है, तुम्हारे प्लान से।",
+  "5/3/1 week {0}: the last set is as many reps as you can. Training max {1} {2}.": "5/3/1 हफ़्ता {0}: आख़िरी सेट में जितने रेप्स हो सकें। ट्रेनिंग मैक्स {1} {2}।",
+  "Accumulation starts at {0} reps on a training max of {1} {2}, 90 % of your best estimated 1RM.": "संचय {1} {2} के ट्रेनिंग मैक्स पर {0} रेप्स से शुरू होता है, जो तुम्हारे सर्वश्रेष्ठ अनुमानित 1RM का 90 % है।",
+  "Accumulation starts at {0} reps on a training max of {1} {2}, from your plan.": "संचय {1} {2} के ट्रेनिंग मैक्स पर {0} रेप्स से शुरू होता है, तुम्हारे प्लान से।",
+  "Every set clean. Accumulation goes to {0} reps at {1} {2}.": "हर सेट साफ़। संचय अब {1} {2} पर {0} रेप्स।",
+  "Intensification: {0} reps at {1} {2} ({3} of {4} good sessions).": "तीव्रीकरण: {1} {2} पर {0} रेप्स ({4} में से {3} अच्छे सेशन)।",
+  "Intensification done. Training max up {0} {1}, back to {2} reps.": "तीव्रीकरण पूरा। ट्रेनिंग मैक्स {0} {1} बढ़ा, वापस {2} रेप्स पर।",
+  "New 5/3/1 cycle: training max up {0} {1} to {2} {1}.": "नया 5/3/1 साइकिल: ट्रेनिंग मैक्स {0} {1} बढ़कर {2} {1}।",
+  "Not every set made it. Same {0} reps at {1} {2} again.": "हर सेट पूरा नहीं हुआ। फिर से {1} {2} पर वही {0} रेप्स।",
+  "Top of the range in every set. Intensification: {0} reps at {1} {2}.": "हर सेट में रेंज का शीर्ष। तीव्रीकरण: {1} {2} पर {0} रेप्स।",
+  "TM {0}": "TM {0}",
 }

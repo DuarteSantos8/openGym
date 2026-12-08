@@ -6104,4 +6104,22 @@ export default {
   // --- Routine editor: a note for the whole routine (#1742) ---
   "Routine note": "โน้ตของรูทีน",
   "How to run this routine. Shown at the top of the workout.": "วิธีเล่นรูทีนนี้ จะแสดงไว้บนสุดของการออกกำลังกาย",
+  // --- 5/3/1 and accumulation / intensification (engine port, #823-#825) ---
+  "5/3/1": "5/3/1",
+  "Accumulation / intensification": "สะสม / เพิ่มความหนัก",
+  "Four weeks on a training max: 5s, 3s, then 5/3/1 with the last set as many reps as you can, then a light week. Every new cycle the training max goes up a step.": "สี่สัปดาห์บนค่าสูงสุดสำหรับฝึก: เซ็ตละ 5 ครั้ง เซ็ตละ 3 ครั้ง แล้ว 5/3/1 โดยเซ็ตสุดท้ายทำให้ได้มากที่สุด จากนั้นเป็นสัปดาห์เบา ทุกรอบใหม่ค่าสูงสุดสำหรับฝึกจะขึ้นหนึ่งขั้น",
+  "Build reps at a light share of your training max up to the top of the range, then a few heavy sessions of low reps. After those the training max goes up and it starts over.": "เพิ่มจำนวนครั้งด้วยสัดส่วนเบาของค่าสูงสุดสำหรับฝึกจนถึงขอบบนของช่วง แล้วตามด้วยการฝึกหนักจำนวนครั้งน้อยสักสองสามครั้ง หลังจากนั้นค่าสูงสุดสำหรับฝึกจะขึ้นและเริ่มใหม่",
+  "5/3/1 deload week. Training max {0} {1}.": "สัปดาห์ deload ของ 5/3/1 ค่าสูงสุดสำหรับฝึก {0} {1}",
+  "5/3/1 starts at week 1 on a training max of {0} {1}, 90 % of your best estimated 1RM.": "5/3/1 เริ่มที่สัปดาห์ 1 ด้วยค่าสูงสุดสำหรับฝึก {0} {1} คือ 90 % ของ 1RM โดยประมาณที่ดีที่สุดของคุณ",
+  "5/3/1 starts at week 1 on a training max of {0} {1}, from your plan.": "5/3/1 เริ่มที่สัปดาห์ 1 ด้วยค่าสูงสุดสำหรับฝึก {0} {1} ตามแผนของคุณ",
+  "5/3/1 week {0}: the last set is as many reps as you can. Training max {1} {2}.": "5/3/1 สัปดาห์ {0}: เซ็ตสุดท้ายทำให้ได้มากที่สุด ค่าสูงสุดสำหรับฝึก {1} {2}",
+  "Accumulation starts at {0} reps on a training max of {1} {2}, 90 % of your best estimated 1RM.": "ช่วงสะสมเริ่มที่ {0} ครั้ง ด้วยค่าสูงสุดสำหรับฝึก {1} {2} คือ 90 % ของ 1RM โดยประมาณที่ดีที่สุดของคุณ",
+  "Accumulation starts at {0} reps on a training max of {1} {2}, from your plan.": "ช่วงสะสมเริ่มที่ {0} ครั้ง ด้วยค่าสูงสุดสำหรับฝึก {1} {2} ตามแผนของคุณ",
+  "Every set clean. Accumulation goes to {0} reps at {1} {2}.": "ทุกเซ็ตผ่านสวย ช่วงสะสมขยับเป็น {0} ครั้งที่ {1} {2}",
+  "Intensification: {0} reps at {1} {2} ({3} of {4} good sessions).": "ช่วงเพิ่มความหนัก: {0} ครั้งที่ {1} {2} (ผ่านดี {3} จาก {4} ครั้ง)",
+  "Intensification done. Training max up {0} {1}, back to {2} reps.": "ช่วงเพิ่มความหนักจบแล้ว ค่าสูงสุดสำหรับฝึกขึ้น {0} {1} กลับไปที่ {2} ครั้ง",
+  "New 5/3/1 cycle: training max up {0} {1} to {2} {1}.": "รอบ 5/3/1 ใหม่: ค่าสูงสุดสำหรับฝึกขึ้น {0} {1} เป็น {2} {1}",
+  "Not every set made it. Same {0} reps at {1} {2} again.": "ไม่ใช่ทุกเซ็ตที่ผ่าน ทำ {0} ครั้งที่ {1} {2} เหมือนเดิมอีกครั้ง",
+  "Top of the range in every set. Intensification: {0} reps at {1} {2}.": "ถึงขอบบนครบทุกเซ็ต ช่วงเพิ่มความหนัก: {0} ครั้งที่ {1} {2}",
+  "TM {0}": "TM {0}",
 }

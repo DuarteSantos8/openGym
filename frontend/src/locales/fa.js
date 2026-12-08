@@ -6059,4 +6059,22 @@ export default {
   // --- Routine editor: a note for the whole routine (#1742) ---
   "Routine note": "یادداشت روتین",
   "How to run this routine. Shown at the top of the workout.": "این روتین چطور اجرا شود. بالای تمرین نشان داده می‌شود.",
+  // --- 5/3/1 and accumulation / intensification (engine port, #823-#825) ---
+  "5/3/1": "5/3/1",
+  "Accumulation / intensification": "انباشت / تشدید",
+  "Four weeks on a training max: 5s, 3s, then 5/3/1 with the last set as many reps as you can, then a light week. Every new cycle the training max goes up a step.": "چهار هفته بر پایه حداکثر تمرینی: ست‌های 5 تکراری، 3 تکراری، بعد 5/3/1 که ست آخرش هر چند تکرار که می‌توانی، و بعد یک هفته سبک. با هر دوره جدید حداکثر تمرینی یک پله بالا می‌رود.",
+  "Build reps at a light share of your training max up to the top of the range, then a few heavy sessions of low reps. After those the training max goes up and it starts over.": "تکرارها را با سهم سبکی از حداکثر تمرینی‌ات تا بالای محدوده بالا ببر، بعد چند جلسه سنگین با تکرار کم. بعد از آن حداکثر تمرینی بالا می‌رود و همه چیز از نو شروع می‌شود.",
+  "5/3/1 deload week. Training max {0} {1}.": "هفته سبک 5/3/1. حداکثر تمرینی {0} {1}.",
+  "5/3/1 starts at week 1 on a training max of {0} {1}, 90 % of your best estimated 1RM.": "5/3/1 از هفته 1 با حداکثر تمرینی {0} {1} شروع می‌شود، یعنی 90 % بهترین 1RM تخمینی تو.",
+  "5/3/1 starts at week 1 on a training max of {0} {1}, from your plan.": "5/3/1 از هفته 1 با حداکثر تمرینی {0} {1} شروع می‌شود، از برنامه‌ات.",
+  "5/3/1 week {0}: the last set is as many reps as you can. Training max {1} {2}.": "هفته {0} از 5/3/1: ست آخر هر چند تکرار که می‌توانی. حداکثر تمرینی {1} {2}.",
+  "Accumulation starts at {0} reps on a training max of {1} {2}, 90 % of your best estimated 1RM.": "انباشت از {0} تکرار با حداکثر تمرینی {1} {2} شروع می‌شود، یعنی 90 % بهترین 1RM تخمینی تو.",
+  "Accumulation starts at {0} reps on a training max of {1} {2}, from your plan.": "انباشت از {0} تکرار با حداکثر تمرینی {1} {2} شروع می‌شود، از برنامه‌ات.",
+  "Every set clean. Accumulation goes to {0} reps at {1} {2}.": "همه ست‌ها تمیز. انباشت می‌رود روی {0} تکرار با {1} {2}.",
+  "Intensification: {0} reps at {1} {2} ({3} of {4} good sessions).": "تشدید: {0} تکرار با {1} {2} ({3} از {4} جلسه خوب).",
+  "Intensification done. Training max up {0} {1}, back to {2} reps.": "تشدید تمام شد. حداکثر تمرینی {0} {1} بالا رفت، برگشت به {2} تکرار.",
+  "New 5/3/1 cycle: training max up {0} {1} to {2} {1}.": "دوره جدید 5/3/1: حداکثر تمرینی {0} {1} بالا رفت و شد {2} {1}.",
+  "Not every set made it. Same {0} reps at {1} {2} again.": "همه ست‌ها جور نشد. دوباره همان {0} تکرار با {1} {2}.",
+  "Top of the range in every set. Intensification: {0} reps at {1} {2}.": "بالای محدوده در همه ست‌ها. تشدید: {0} تکرار با {1} {2}.",
+  "TM {0}": "TM {0}",
 }

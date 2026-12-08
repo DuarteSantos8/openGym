@@ -6000,4 +6000,22 @@ export default {
   // --- Routine editor: a note for the whole routine (#1742) ---
   "Routine note": "Ohjelman muistiinpano",
   "How to run this routine. Shown at the top of the workout.": "Miten tämä ohjelma tehdään. Näkyy treenin yläosassa.",
+  // --- 5/3/1 and accumulation / intensification (engine port, #823-#825) ---
+  "5/3/1": "5/3/1",
+  "Accumulation / intensification": "Akkumulaatio / intensifikaatio",
+  "Four weeks on a training max: 5s, 3s, then 5/3/1 with the last set as many reps as you can, then a light week. Every new cycle the training max goes up a step.": "Neljä viikkoa harjoitusmaksimin pohjalta: viitosia, kolmosia, sitten 5/3/1, jossa viimeinen sarja tehdään niin monella toistolla kuin jaksat, ja lopuksi kevyt viikko. Jokaisella uudella kierroksella harjoitusmaksimi nousee askeleen.",
+  "Build reps at a light share of your training max up to the top of the range, then a few heavy sessions of low reps. After those the training max goes up and it starts over.": "Kasvata toistoja kevyellä osuudella harjoitusmaksimistasi toistoalueen ylärajaan asti, sitten muutama raskas treeni pienillä toistoilla. Sen jälkeen harjoitusmaksimi nousee ja kaikki alkaa alusta.",
+  "5/3/1 deload week. Training max {0} {1}.": "5/3/1-kevennysviikko. Harjoitusmaksimi {0} {1}.",
+  "5/3/1 starts at week 1 on a training max of {0} {1}, 90 % of your best estimated 1RM.": "5/3/1 alkaa viikosta 1 harjoitusmaksimilla {0} {1}, 90 % parhaasta arvioidusta 1RM:stäsi.",
+  "5/3/1 starts at week 1 on a training max of {0} {1}, from your plan.": "5/3/1 alkaa viikosta 1 harjoitusmaksimilla {0} {1}, suunnitelmastasi.",
+  "5/3/1 week {0}: the last set is as many reps as you can. Training max {1} {2}.": "5/3/1 viikko {0}: viimeinen sarja niin monella toistolla kuin jaksat. Harjoitusmaksimi {1} {2}.",
+  "Accumulation starts at {0} reps on a training max of {1} {2}, 90 % of your best estimated 1RM.": "Akkumulaatio alkaa {0} toistosta harjoitusmaksimilla {1} {2}, 90 % parhaasta arvioidusta 1RM:stäsi.",
+  "Accumulation starts at {0} reps on a training max of {1} {2}, from your plan.": "Akkumulaatio alkaa {0} toistosta harjoitusmaksimilla {1} {2}, suunnitelmastasi.",
+  "Every set clean. Accumulation goes to {0} reps at {1} {2}.": "Kaikki sarjat puhtaasti. Akkumulaatio nousee {0} toistoon painolla {1} {2}.",
+  "Intensification: {0} reps at {1} {2} ({3} of {4} good sessions).": "Intensifikaatio: {0} toistoa painolla {1} {2} ({3}/{4} onnistunutta treeniä).",
+  "Intensification done. Training max up {0} {1}, back to {2} reps.": "Intensifikaatio valmis. Harjoitusmaksimi nousee {0} {1}, paluu {2} toistoon.",
+  "New 5/3/1 cycle: training max up {0} {1} to {2} {1}.": "Uusi 5/3/1-kierros: harjoitusmaksimi nousee {0} {1}, nyt {2} {1}.",
+  "Not every set made it. Same {0} reps at {1} {2} again.": "Kaikki sarjat eivät menneet läpi. Samat {0} toistoa painolla {1} {2} uudelleen.",
+  "Top of the range in every set. Intensification: {0} reps at {1} {2}.": "Yläraja jokaisessa sarjassa. Intensifikaatio: {0} toistoa painolla {1} {2}.",
+  "TM {0}": "TM {0}",
 }

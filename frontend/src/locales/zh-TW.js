@@ -6086,4 +6086,22 @@ export default {
   // --- Routine editor: a note for the whole routine (#1742) ---
   "Routine note": "課表備註",
   "How to run this routine. Shown at the top of the workout.": "這份課表怎麼練。顯示在訓練頁面頂部。",
+  // --- 5/3/1 and accumulation / intensification (engine port, #823-#825) ---
+  "5/3/1": "5/3/1",
+  "Accumulation / intensification": "累積期 / 強化期",
+  "Four weeks on a training max: 5s, 3s, then 5/3/1 with the last set as many reps as you can, then a light week. Every new cycle the training max goes up a step.": "以訓練最大重量為基礎的四週：5 下組、3 下組，然後 5/3/1，最後一組能做多少做多少，之後是一個輕鬆週。每開始一個新週期，訓練最大重量就提高一級。",
+  "Build reps at a light share of your training max up to the top of the range, then a few heavy sessions of low reps. After those the training max goes up and it starts over.": "用訓練最大重量的較輕比例把次數加到區間上限，接著做幾次低次數的大重量訓練。之後訓練最大重量提高，從頭再來。",
+  "5/3/1 deload week. Training max {0} {1}.": "5/3/1 減量週。訓練最大重量 {0} {1}。",
+  "5/3/1 starts at week 1 on a training max of {0} {1}, 90 % of your best estimated 1RM.": "5/3/1 從第 1 週開始，訓練最大重量 {0} {1}，也就是你最佳預估 1RM 的 90 %。",
+  "5/3/1 starts at week 1 on a training max of {0} {1}, from your plan.": "5/3/1 從第 1 週開始，訓練最大重量 {0} {1}，來自你的計畫。",
+  "5/3/1 week {0}: the last set is as many reps as you can. Training max {1} {2}.": "5/3/1 第 {0} 週：最後一組能做多少做多少。訓練最大重量 {1} {2}。",
+  "Accumulation starts at {0} reps on a training max of {1} {2}, 90 % of your best estimated 1RM.": "累積期從 {0} 下開始，訓練最大重量 {1} {2}，也就是你最佳預估 1RM 的 90 %。",
+  "Accumulation starts at {0} reps on a training max of {1} {2}, from your plan.": "累積期從 {0} 下開始，訓練最大重量 {1} {2}，來自你的計畫。",
+  "Every set clean. Accumulation goes to {0} reps at {1} {2}.": "每組都很乾淨。累積期升到 {1} {2} 做 {0} 下。",
+  "Intensification: {0} reps at {1} {2} ({3} of {4} good sessions).": "強化期：{1} {2} 做 {0} 下（好的訓練 {3}/{4}）。",
+  "Intensification done. Training max up {0} {1}, back to {2} reps.": "強化期完成。訓練最大重量提高 {0} {1}，回到 {2} 下。",
+  "New 5/3/1 cycle: training max up {0} {1} to {2} {1}.": "新的 5/3/1 週期：訓練最大重量提高 {0} {1}，到 {2} {1}。",
+  "Not every set made it. Same {0} reps at {1} {2} again.": "不是每組都完成了。再來一次 {1} {2} 做同樣的 {0} 下。",
+  "Top of the range in every set. Intensification: {0} reps at {1} {2}.": "每組都到了區間上限。強化期：{1} {2} 做 {0} 下。",
+  "TM {0}": "TM {0}",
 }

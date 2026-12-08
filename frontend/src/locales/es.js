@@ -6093,4 +6093,22 @@ export default {
   // --- Routine editor: a note for the whole routine (#1742) ---
   "Routine note": "Nota de la rutina",
   "How to run this routine. Shown at the top of the workout.": "Cómo va esta rutina. Sale arriba del entrenamiento.",
+  // --- 5/3/1 and accumulation / intensification (engine port, #823-#825) ---
+  "5/3/1": "5/3/1",
+  "Accumulation / intensification": "Acumulación / intensificación",
+  "Four weeks on a training max: 5s, 3s, then 5/3/1 with the last set as many reps as you can, then a light week. Every new cycle the training max goes up a step.": "Cuatro semanas sobre un máximo de entrenamiento: series de 5, de 3, luego 5/3/1 con la última serie a todas las repeticiones que puedas, y después una semana ligera. Con cada ciclo nuevo el máximo de entrenamiento sube un escalón.",
+  "Build reps at a light share of your training max up to the top of the range, then a few heavy sessions of low reps. After those the training max goes up and it starts over.": "Suma repeticiones con una parte ligera de tu máximo de entrenamiento hasta el tope del rango, luego unas pocas sesiones pesadas de pocas repeticiones. Después el máximo de entrenamiento sube y vuelta a empezar.",
+  "5/3/1 deload week. Training max {0} {1}.": "Semana de descarga de 5/3/1. Máximo de entrenamiento {0} {1}.",
+  "5/3/1 starts at week 1 on a training max of {0} {1}, 90 % of your best estimated 1RM.": "5/3/1 empieza en la semana 1 con un máximo de entrenamiento de {0} {1}, el 90 % de tu mejor 1RM estimado.",
+  "5/3/1 starts at week 1 on a training max of {0} {1}, from your plan.": "5/3/1 empieza en la semana 1 con un máximo de entrenamiento de {0} {1}, según tu plan.",
+  "5/3/1 week {0}: the last set is as many reps as you can. Training max {1} {2}.": "5/3/1, semana {0}: en la última serie, todas las repeticiones que puedas. Máximo de entrenamiento {1} {2}.",
+  "Accumulation starts at {0} reps on a training max of {1} {2}, 90 % of your best estimated 1RM.": "La acumulación empieza en {0} repeticiones con un máximo de entrenamiento de {1} {2}, el 90 % de tu mejor 1RM estimado.",
+  "Accumulation starts at {0} reps on a training max of {1} {2}, from your plan.": "La acumulación empieza en {0} repeticiones con un máximo de entrenamiento de {1} {2}, según tu plan.",
+  "Every set clean. Accumulation goes to {0} reps at {1} {2}.": "Todas las series limpias. La acumulación pasa a {0} repeticiones con {1} {2}.",
+  "Intensification: {0} reps at {1} {2} ({3} of {4} good sessions).": "Intensificación: {0} repeticiones con {1} {2} ({3} de {4} sesiones buenas).",
+  "Intensification done. Training max up {0} {1}, back to {2} reps.": "Intensificación completada. El máximo de entrenamiento sube {0} {1} y vuelves a {2} repeticiones.",
+  "New 5/3/1 cycle: training max up {0} {1} to {2} {1}.": "Nuevo ciclo de 5/3/1: el máximo de entrenamiento sube {0} {1} hasta {2} {1}.",
+  "Not every set made it. Same {0} reps at {1} {2} again.": "No salieron todas las series. Otra vez las mismas {0} repeticiones con {1} {2}.",
+  "Top of the range in every set. Intensification: {0} reps at {1} {2}.": "Tope del rango en todas las series. Intensificación: {0} repeticiones con {1} {2}.",
+  "TM {0}": "TM {0}",
 }
