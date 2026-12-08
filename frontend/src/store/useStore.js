@@ -2048,7 +2048,9 @@ export const useStore = create((set, get) => {
       if (!isCurrent(tok)) return true
       // persist and pushState both swallow their errors. A device out of storage that could not
       // reach the server holds these workouts in memory only: the kept copy stays, to try again.
-      if (storeLag && metaOf().owed) return false
+      // A running workout never reaches the server (it is device-local), so with one in the copy
+      // the push landing is no save of it: a failed write here keeps the kept copy too.
+      if (storeLag && (metaOf().owed || merged.active)) return false
       const now = await readStashes()
       delete now[key]
       await writeStashes(now)
