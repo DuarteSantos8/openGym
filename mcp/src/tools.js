@@ -10,7 +10,7 @@ import {
   fmt, setLabel, exLine, muscleName, policyName, friendlyDuration, ratio, muscleOrder
 } from './labels.js'
 import {
-  modeOf, workoutVolume, setsDone, setUnitsTotal, effectiveRoutine, effectiveRoutineIds, lastEntryFor, workoutAt
+  modeOf, workoutVolume, setsDone, setUnitsTotal, effectiveRoutine, effectiveRoutineIds, lastEntryFor, workoutAt, isBw, isPerSide
 } from '../../frontend/src/lib/history.js'
 import { queueView, queueNext, pinState } from '../../frontend/src/lib/queue.js'
 import { exOr, registerCustom, allExercises, searchScore, CATEGORIES } from '../../frontend/src/lib/exercises.js'
@@ -210,6 +210,11 @@ export const getRoutine = {
           speed_unit: mode === 'cardio' ? 'kmh' : undefined,
           incline: mode === 'cardio' && cfg.incline != null ? cfg.incline : undefined,
           weight: cfg.weight != null ? cfg.weight : undefined,
+          // Per side (#1614): `reps` (and reps_min) are the total of both sides, as the app logs
+          // them; a hold is done once per side. Bodyweight: `weight` is the load added.
+          side: (mode === 'reps' || mode === 'time') && isPerSide(cfg) ? true : undefined,
+          reps_per_side: mode === 'reps' && isPerSide(cfg) ? (cfg.reps || 0) / 2 : undefined,
+          bodyweight: mode === 'reps' || mode === 'time' ? isBw(cfg) : undefined,
           increment: cfg.inc != null ? cfg.inc : undefined,
           deload_factor: cfg.deloadFactor != null ? cfg.deloadFactor : undefined,
           // The exercise's own rest (issue #10). Absent means it inherits the global rest

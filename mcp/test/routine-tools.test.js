@@ -161,3 +161,11 @@ describe('custom exercises in create_routine and update_routine', () => {
     expect(exOr('c-run').missing).toBe(true)
   })
 })
+
+test('per side, bodyweight and increment are routine parameters, not ignored fields (#1614)', async () => {
+  const { ignoredFields } = await import('../src/ignored-fields.js')
+  const p = { name: 'A', exercises: [{ exercise: 'one arm dumbbell row', side: true, reps: 16, bodyweight: false, increment: 2.5 }] }
+  expect(z.looseObject(createRoutineTool.schema).safeParse(p).success).toBe(true)
+  expect(ignoredFields(createRoutineTool.schema, p)).toEqual([])
+  expect(z.looseObject(createRoutineTool.schema).safeParse({ name: 'A', exercises: [{ exercise: 'x', increment: 0 }] }).success).toBe(false)
+})

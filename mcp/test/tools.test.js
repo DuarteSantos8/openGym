@@ -1718,3 +1718,23 @@ describe('get_workout tick times and heart rate (#1837)', () => {
     expect('hr' in w).toBe(false)
   })
 })
+
+/* ---------- per side and bodyweight in get_routine (#1614) ---------- */
+
+describe('get_routine says per side and bodyweight (#1614)', () => {
+  test('a per-side slot reads as the total with the split, a bodyweight one as such', () => {
+    const cfg = S.routines[0].ex[0]
+    Object.assign(cfg, { mode: 'reps', sets: 3, reps: 24, repsMin: 16, side: true, bodyweight: true, weight: 10, inc: 2.5 })
+    delete cfg.pyramid
+    _seedStateForTests(S)
+    const ex = call('get_routine', { routine_id: S.routines[0].id }).exercises[0]
+    expect(ex).toMatchObject({ side: true, reps: 24, reps_min: 16, reps_per_side: 12, bodyweight: true, weight: 10, increment: 2.5 })
+    expect(ex.summary).toMatch(/side/)
+    delete cfg.side
+    cfg.bodyweight = false
+    _seedStateForTests(S)
+    const off = call('get_routine', { routine_id: S.routines[0].id }).exercises[0]
+    expect(off.side).toBeUndefined()
+    expect(off.bodyweight).toBe(false)
+  })
+})

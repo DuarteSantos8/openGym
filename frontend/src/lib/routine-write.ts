@@ -12,7 +12,7 @@
 import { resolveExercise } from './log-workout.ts'
 import { pickedExerciseConfig, cleanupSg, modeOf } from './history.js'
 import { deleteRoutine } from './routines.js'
-import { exerciseOf, isCardio } from './exercises.js'
+import { exerciseOf, isCardio, isBodyweightEq } from './exercises.js'
 import { fromSpeed, speedUnitOf } from './speed.js'
 import { clampIncline, inclineFits } from './incline.js'
 import { POLICIES_FOR, policyFor, profileRule } from './progression.ts'
@@ -27,6 +27,8 @@ export interface PlanSlot extends RoutineSlot {
   /** The slot's own progression rule; '' takes it away. */
   prog?: string
   side?: unknown
+  bodyweight?: boolean
+  inc?: number
   bands?: string[]
   restSec?: number
   min?: number
@@ -67,6 +69,9 @@ export interface RoutineExerciseInput {
   speed?: unknown
   incline?: unknown
   note?: unknown
+  side?: unknown
+  bodyweight?: unknown
+  increment?: unknown
   [key: string]: unknown
 }
 
@@ -91,7 +96,7 @@ export interface RoutineProblem {
 }
 
 const LB_TO_KG = 0.45359237
-export const ROUTINE_LIMITS = { maxExercises: 40, maxSets: 20, maxReps: 100, maxSec: 3600, maxRestSec: 900, maxKg: 2000, maxName: 80, maxNote: 280 }
+export const ROUTINE_LIMITS = { maxExercises: 40, maxSets: 20, maxReps: 100, maxSec: 3600, maxRestSec: 900, maxKg: 2000, maxName: 80, maxNote: 280, maxIncKg: 50, maxIncSec: 600 }
 // JS getDay() order, the state's own (S.week is keyed 0 Sunday … 6 Saturday).
 export const WEEKDAYS = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday']
 
@@ -158,6 +163,44 @@ function slotOf(S: RoutineProfile, ex: RoutineExerciseInput | null | undefined, 
   if (reps != null) { slot.reps = Math.round(reps); if (slot.repsMin! >= slot.reps) delete slot.repsMin }
   const sec = check('seconds', ex?.seconds, 1, ROUTINE_LIMITS.maxSec)
   if (sec != null) slot.sec = Math.round(sec)
+  // Per side and bodyweight, the editor's two switches (#1614). Per side keeps `reps` the total of
+  // both sides, as the app logs it, rounded up to even the way the switch rounds it: half of an
+  // odd total is a rep one side does not get. On a hold it means the whole hold once per side.
+  if (ex?.side != null || ex?.bodyweight != null) {
+    if (cardio || slot.mode === 'distance') {
+      for (const k of ['side', 'bodyweight']) if (ex?.[k] != null) problems.push({ field: `${at}.${k}`, problem: 'not for a cardio exercise' })
+    } else {
+      if (ex?.side != null) { if (ex.side === true) slot.side = true; else delete slot.side }
+      if (ex?.bodyweight != null) {
+        const bw = ex.bodyweight === true
+        // Written only when it differs from what the library says, as the editor writes it.
+        if (bw === isBodyweightEq(hit.id)) delete slot.bodyweight; else slot.bodyweight = bw
+        // Switched on, the weight starts at nothing, as the switch does; a weight given in the same
+        // call is then the load added (a dip belt).
+        if (bw && ex?.weight == null) slot.weight = 0
+      }
+    }
+  }
+  if (slot.side && slot.mode !== 'time' && !cardio && (ex?.side != null || reps != null) && slot.reps) {
+    slot.reps = Math.ceil(slot.reps / 2) * 2
+    if (ex?.reps_min == null && slot.repsMin! > 0) Object.assign(slot, normalizeRepRange(slot.reps, slot.repsMin, 2))
+  }
+  // The slot's own weight step (the editor's "Step"): in `unit` for a weight, seconds for a hold.
+  if (ex?.increment != null) {
+    const v = num(ex.increment)
+    if (cardio) problems.push({ field: `${at}.increment`, problem: 'not for a cardio exercise' })
+    else if (slot.mode === 'time') {
+      if (v == null || !Number.isInteger(v) || v < 1 || v > ROUTINE_LIMITS.maxIncSec) problems.push({ field: `${at}.increment`, problem: `whole seconds, 1 to ${ROUTINE_LIMITS.maxIncSec}, for a hold` })
+      else slot.inc = v
+    } else {
+      const kg = v == null ? null : unit === 'lb' ? v * LB_TO_KG : v
+      if (v == null || v <= 0 || kg! > ROUTINE_LIMITS.maxIncKg) problems.push({ field: `${at}.increment`, problem: `more than 0 and at most ${ROUTINE_LIMITS.maxIncKg} kg` })
+      else {
+        const profileUnit = S.unit === 'lb' ? 'lb' : 'kg'
+        slot.inc = unit === profileUnit ? v : Math.round((unit === 'lb' ? v * LB_TO_KG : v / LB_TO_KG) * 100) / 100
+      }
+    }
+  }
   // The slot's own rule (#1258), what get_routine reads back as policy_override.
   const mode = modeOf(slot)
   if (ex?.policy != null) {

@@ -246,3 +246,44 @@ describe('bands on a slot (#1371)', () => {
     expect(r.routine.ex[2].bands).toEqual([])
   })
 })
+
+describe('per side, bodyweight and the weight step (#1614)', () => {
+  test('per side keeps reps the total, rounded up to even, and a range moves with it', () => {
+    const S = base()
+    const r = createRoutine(S, { name: 'Legs', policy: 'double', exercises: [{ exercise: 'squat', side: true, reps: 15 }, { exercise: 'squat', side: true, reps_min: 16, reps: 24 }] })
+    expect(r.problems).toBeUndefined()
+    expect(r.routine.ex[0]).toMatchObject({ side: true, reps: 16 })
+    expect(r.routine.ex[1]).toMatchObject({ side: true, reps: 24, repsMin: 16 })
+    // Off takes the key away (an app without it reads the slot the same way).
+    const u = updateRoutine(S, r.routine.id, { exercises: [{ exercise: 'squat', side: false }, { exercise: 'squat' }] })
+    expect('side' in u.routine.ex[0]).toBe(false)
+    expect(u.routine.ex[1].side).toBe(true)
+  })
+  test('a hold per side keeps its seconds', () => {
+    const r = createRoutine(base(), { name: 'Core', exercises: [{ exercise: 'plank', seconds: 45, side: true }] })
+    expect(r.routine.ex[0]).toMatchObject({ mode: 'time', sec: 45, side: true })
+  })
+  test('bodyweight: stored only where it differs from the library, weight then the load added', () => {
+    let r = createRoutine(base(), { name: 'A', exercises: [{ exercise: 'squat', weight: 60, bodyweight: true }, { exercise: 'plank', bodyweight: true }] })
+    expect(r.routine.ex[0]).toMatchObject({ bodyweight: true, weight: 60 })
+    expect('bodyweight' in r.routine.ex[1]).toBe(false)
+    const S = base()
+    r = updateRoutine(S, 'r1', { exercises: [{ exercise: '0025', bodyweight: true }, { exercise: '0025' }] })
+    expect(r.routine.ex[0]).toMatchObject({ bodyweight: true, weight: 0 })
+    r = createRoutine(base(), { name: 'B', exercises: [{ exercise: 'plank', bodyweight: false }] })
+    expect(r.routine.ex[0].bodyweight).toBe(false)
+  })
+  test('increment: the slot\'s step in the profile\'s unit, seconds on a hold', () => {
+    let r = createRoutine(base(), { name: 'A', exercises: [{ exercise: 'squat', increment: 2.5 }, { exercise: 'plank', increment: 10 }] })
+    expect(r.routine.ex[0].inc).toBe(2.5)
+    expect(r.routine.ex[1].inc).toBe(10)
+    r = createRoutine(base(), { name: 'A', unit: 'lb', exercises: [{ exercise: 'squat', increment: 5 }] })
+    expect(r.routine.ex[0].inc).toBe(2.27)
+    r = createRoutine(base(), { name: 'A', exercises: [{ exercise: 'squat', increment: 0 }, { exercise: 'plank', increment: 2.5 }, { exercise: 'treadmill', increment: 1 }] })
+    expect(r.problems.map(p => p.field)).toEqual(['exercises[0].increment', 'exercises[1].increment', 'exercises[2].increment'])
+  })
+  test('not on cardio', () => {
+    const r = createRoutine(base(), { name: 'A', exercises: [{ exercise: 'treadmill', side: true, bodyweight: true }] })
+    expect(r.problems.map(p => p.field)).toEqual(['exercises[0].side', 'exercises[0].bodyweight'])
+  })
+})
