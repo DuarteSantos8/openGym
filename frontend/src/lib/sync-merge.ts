@@ -572,7 +572,7 @@ export function sinceReset(S: SyncDoc, at: number, ids: ResetIds | null | undefi
     }
   }
   const ex: ExWeights = {}
-  for (const w of out.workouts!) {
+  for (const w of list(out.workouts)) {
     for (const e of list(w.entries)) {
       if (e?.id == null) continue
       const wt = bestWeightForEntry(e)
