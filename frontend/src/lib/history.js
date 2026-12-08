@@ -341,6 +341,8 @@ function setsRepsText(cfg) {
 export function exLine(cfg, unit, speedUnit) {
   return isoRun(exLineText(cfg, unit, speedUnit))
 }
+// The training-max rules (package P1 owns their logic); read straight off the slot here.
+const isTmRule = cfg => (cfg.prog === 'wendler' || cfg.prog === 'accumulation') && Number(cfg.tm) > 0
 function exLineText(cfg, unit, speedUnit) {
   const mode = modeOf(cfg)
   const n = cfg.sets || 1
@@ -354,9 +356,12 @@ function exLineText(cfg, unit, speedUnit) {
   const perSetLoad = !perSet.length ? ''
     : perSet.every(w => w === perSet[0]) ? ' · ' + ltrRun((isBw(cfg) ? '+' : '') + fmtNum(perSet[0]) + ' ' + unit)
       : ' · ' + ltrRun((isBw(cfg) ? '+' : '') + perSet.map(w => (w > 0 ? fmtNum(w) : '–')).join(' → ') + ' ' + unit)
-  const load = perSet.length ? perSetLoad : !cfg.weight ? ''
+  // A training-max rule (5/3/1, accumulation/intensification) works every set out of its TM, so
+  // the TM is the number the line has room for: "3 × 5+ · TM 100 kg".
+  const tm = mode === 'reps' && isTmRule(cfg) ? ' · ' + ltrRun(t('TM {0}', fmtNum(cfg.tm) + ' ' + (cfg.tmU === 'kg' || cfg.tmU === 'lb' ? cfg.tmU : unit))) : ''
+  const load = tm || (perSet.length ? perSetLoad : !cfg.weight ? ''
     : backoff ? ' · ' + ltrRun((isBw(cfg) ? '+' : '') + backoffWeights(cfg.weight, n, backoff).map(fmtNum).join(' → ') + ' ' + unit)
-      : ' · ' + ltrRun((isBw(cfg) ? '+' : '') + fmtNum(cfg.weight) + ' ' + unit)
+      : ' · ' + ltrRun((isBw(cfg) ? '+' : '') + fmtNum(cfg.weight) + ' ' + unit))
   if (mode === 'cardio') return `${n} × ${cfg.min || 20} min @ ${fmtSpeed(cfg.speed || 8, speedUnit)}` + (hasIncline(cfg) ? ' · ' + t('{0}% incline', fmtNum(Number(cfg.incline))) : '') + (hasLevel(cfg) ? ' · ' + t('Level {0}', fmtNum(Number(cfg.level))) : '')
   // A timed hold has no rep count to spell a split out of ("8/side" below) — "per side" says it
   // happens twice, once each side (buildWorkSets), rather than trying to divide a duration.

@@ -287,4 +287,13 @@ describe('the plan line', () => {
     expect(exLine({ id: '0025', mode: 'cardio', sets: 1, min: 20, speed: 8, failureSets: 'all' }, 'kg')).not.toContain('+')
   })
 
+  it('shows the training max of a TM rule in place of the load', () => {
+    const cfg = { id: '0025', sets: 3, reps: 5, weight: 60 }
+    expect(exLine({ ...cfg, prog: 'wendler', tm: 100 }, 'kg')).toBe('3 × 5 · TM 100 kg')
+    expect(exLine({ ...cfg, prog: 'accumulation', tm: 225, tmU: 'lb' }, 'kg')).toBe('3 × 5 · TM 225 lb')
+    expect(exLine({ ...cfg, prog: 'wendler', tm: 102.5, failureSets: [3] }, 'kg')).toBe('3 × 5(+) · TM 102.5 kg')
+    // no TM yet, or not a TM rule: the plan's own load
+    expect(exLine({ ...cfg, prog: 'wendler' }, 'kg')).toBe('3 × 5 · 60 kg')
+    expect(exLine({ ...cfg, prog: 'linear', tm: 100 }, 'kg')).toBe('3 × 5 · 60 kg')
+  })
 })
