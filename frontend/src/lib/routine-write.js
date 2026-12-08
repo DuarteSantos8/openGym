@@ -9,7 +9,7 @@
 // slot by slot, and a routine's place on the weekdays is changed only when weekdays are given.
 // Names resolve like log_workout's (resolveExercise): a name the library spells twice, or one it
 // does not have, comes back as a problem with candidates instead of a guess.
-import { resolveExercise } from './log-workout.js'
+import { resolveExercise } from './log-workout.ts'
 import { pickedExerciseConfig, cleanupSg, modeOf } from './history.js'
 import { deleteRoutine } from './routines.js'
 import { exerciseOf, isCardio } from './exercises.js'
