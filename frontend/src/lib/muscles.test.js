@@ -290,6 +290,12 @@ describe('planned weekly muscle volume', () => {
       expect(loadOfWeeklyPlan(loop(['push', 'arms', 'rest', 'push'], null, ['push']))).toEqual({ chest: 4, triceps: 1.6, biceps: 3 })
     })
 
+    it('with no target, a weekday routine the loop no longer holds still counts, even while the queue does', () => {
+      // The loop was edited down to push on one device; the queue, merged apart from it, still
+      // names arms. Arms is on a weekday, so it is planned once, as that weekday's routine.
+      expect(loadOfWeeklyPlan(loop(['push', 'rest', 'push'], null, ['push', 'arms']))).toEqual({ chest: 4, triceps: 1.6, biceps: 3 })
+    })
+
     it('with no target, or a queue that is not this rotation, counts as before', () => {
       expect(loadOfWeeklyPlan(loop(['push'], null, ['push']))).toEqual({ chest: 2, triceps: 0.8, biceps: 3 })
       const planner = { ...loop(['push'], 4, ['push']), queue: { ids: ['push'], since: 1, startsOn: '2026-08-17' } }

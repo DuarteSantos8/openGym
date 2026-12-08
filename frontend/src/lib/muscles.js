@@ -419,7 +419,9 @@ export function loadOfWeeklyPlan(S) {
     return load
   }
   const sessions = loop.length ? loop : (q ? q.ids : [])
-  const queued = new Set(q ? [...(S.queue.ids || []), ...sessions] : [])
+  // A weekday routine drops out only for a session counted below. The loop alone, when it is the
+  // plan: a queue merged apart from an edited loop can still name a routine the loop dropped.
+  const queued = new Set(loop.length ? loop : (q ? S.queue.ids || [] : []))
   const ids = [
     ...Object.values(S?.week || {}).flatMap(value => [].concat(value || [])).filter(id => !queued.has(id)),
     ...sessions,
