@@ -155,7 +155,93 @@ test('store: kudos and challenges survive a reload, old ones are dropped', () =>
   assert.equal(s.removeChallenge(c.id), true);
   assert.equal(s.removeChallenge(c.id), false);
   assert.equal((fs.statSync(file).mode & 0o777).toString(8), '600');
+  // A file that cannot be read is left alone, never replaced with an empty store.
   fs.writeFileSync(file, '{broken');
-  assert.deepEqual(createLeaderboardStore({ file, now }).challenges(), []);
+  const broken = createLeaderboardStore({ file, now });
+  assert.throws(() => broken.challenges());
+  assert.throws(() => broken.setKudos(kudosKey('a', TODAY, 'b'), 'u1', true));
+  assert.equal(fs.readFileSync(file, 'utf8'), '{broken');
+  fs.writeFileSync(file, '[]');
+  assert.throws(() => createLeaderboardStore({ file, now }).challenges(), /not an object/);
   fs.rmSync(dir, { recursive: true, force: true });
+});
+
+test('store: the last clap taken back is an empty list; an update after pruning returns its own challenge', () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'lb-store2-'));
+  const file = path.join(dir, 'leaderboard.json');
+  let t = Date.parse(TODAY + 'T12:00:00Z');
+  const s = createLeaderboardStore({ file, now: () => t });
+  s.setKudos(kudosKey('a', TODAY, 'b'), 'u1', true);
+  assert.deepEqual(s.setKudos(kudosKey('a', TODAY, 'b'), 'u1', false), []);
+  const old = s.addChallenge({ title: 'Old', metric: 'workouts', start: TODAY, end: TODAY, by: 'u1', members: ['u1'] });
+  const later = s.addChallenge({ title: 'Later', metric: 'workouts', start: TODAY, end: '2027-12-31', by: 'u1', members: ['u1'] });
+  t += 400 * 86400000; // the first one is now past the year kept, and goes on the next write
+  const next = s.updateChallenge(later.id, c => ({ ...c, members: [...c.members, 'u2'] }));
+  assert.equal(next.id, later.id);
+  assert.deepEqual(next.members, ['u1', 'u2']);
+  assert.equal(s.challenge(old.id), null);
+  fs.rmSync(dir, { recursive: true, force: true });
+});
+
+test('store: a failed write leaves the saved state in memory', () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'lb-store3-'));
+  const file = path.join(dir, 'sub', 'leaderboard.json'); // no such folder: every write fails
+  const s = createLeaderboardStore({ file, now: () => Date.parse(TODAY + 'T12:00:00Z') });
+  assert.throws(() => s.setNotifyState({ week: TODAY, ranks: { a: 1 }, passed: [], weekly: {} }));
+  assert.equal(s.notifyState().week, null);
+  assert.throws(() => s.setKudos(kudosKey('a', TODAY, 'b'), 'u1', true));
+  assert.deepEqual(s.kudosFor(kudosKey('a', TODAY, 'b')), []);
+  fs.rmSync(dir, { recursive: true, force: true });
+});
+
+test('parseChallenge: a day that does not exist is refused', () => {
+  assert.throws(() => parseChallenge({ title: 'X', metric: 'workouts', start: '2027-02-30', end: '2027-03-01' }, '2027-02-20'), e => e.code === 'dates');
+});
+
+test('e1RM: assisted entries are left out; a set per side counts each side on its own', () => {
+  const S = { workouts: [
+    workout('2026-12-01', [{ id: 'own', target: { assisted: true }, sets: [set(50, 5)] }]),
+    workout('2026-12-07', [{ id: 'own', target: { assisted: true }, sets: [set(70, 5)] }]),
+    workout('2026-12-07', [{ id: 'uni', sets: [{ w: 100, r: 10, done: false, sides: { L: { w: 100, r: 5, done: true }, R: { w: 90, r: 5, done: false } } }] }]),
+  ] };
+  const row = windowRow(S, { from: '2026-12-05', to: TODAY });
+  assert.equal(row.lifts.find(l => l.id === 'own'), undefined);
+  assert.equal(row.lifts.find(l => l.id === 'uni').now, 116.7);
+});
+
+test('windowRow keepLift: a challenge lift stays in past the twelve most trained', () => {
+  const many = Array.from({ length: 13 }, (_, i) => ({ id: 'x' + i, sets: [set(50, 5)] }));
+  const S = { workouts: [workout('2026-12-01', [...many, { id: 'bench', sets: [set(100, 1)] }]), workout('2026-12-02', many)] };
+  assert.equal(windowRow(S, { from: '2026-11-01', to: TODAY }).lifts.some(l => l.id === 'bench'), false);
+  assert.equal(windowRow(S, { from: '2026-11-01', to: TODAY, keepLift: 'bench' }).lifts.some(l => l.id === 'bench'), true);
+});
+
+test('personSeries: the 1Y line starts on the period day, not the Monday before it', () => {
+  const buckets = bucketsFor('year', TODAY);
+  const from = '2025-12-09';
+  assert.ok(buckets[0] < from);
+  const S = { workouts: [workout(buckets[0]), workout(from)] };
+  assert.equal(personSeries(S, 'workouts', buckets, { today: TODAY }).at(-1).y, 2);
+  assert.equal(personSeries(S, 'workouts', buckets, { today: TODAY, from }).at(-1).y, 1);
+});
+
+test('routes: someone taken off the board while their body was on its way is refused', async () => {
+  const { leaderboardRoutes } = await import('../leaderboard/routes.js');
+  const me = { id: 'u1', name: 'A', leaderboard: true };
+  const db = [me];
+  const out = [];
+  let release;
+  const { routes } = leaderboardRoutes({
+    json: (res, code, body) => out.push({ code, body }),
+    readBody: () => new Promise(r => { release = () => r({ id: 'ch_x', join: true }); }),
+    readSession: () => ({ ...db.find(u => u.id === 'u1') }),
+    users: () => db, readState: () => ({}), saveDb() {}, audit() {}, budgets: { take: () => 0 }, on: () => true,
+    isAdmin: () => false, sendPush() {},
+    store: { challenge: () => { throw new Error('must not be reached'); } },
+  });
+  const done = routes['POST /api/leaderboard/challenges/join']({ method: 'POST', url: '/api/leaderboard/challenges/join' }, {});
+  me.leaderboard = false;
+  release();
+  await done;
+  assert.deepEqual(out, [{ code: 403, body: { error: 'join the leaderboard first', code: 'not-joined' } }]);
 });

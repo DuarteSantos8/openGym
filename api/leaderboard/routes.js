@@ -46,12 +46,19 @@ export function leaderboardRoutes({ json, readBody, readSession, users, readStat
     if (!user) return json(res, 401, { error: 'not signed in' });
     const wait = budgets.take(budget, user.id);
     if (wait) return json(res, 429, { error: 'slow down a little', code: 'rate-limited', retryAfter: wait }, { 'Retry-After': String(wait) });
-    await fn(req, res, user);
+    if (req.method !== 'POST') return fn(req, res, user, null);
+    const body = await readBody(req);
+    // A body can take its time: who is asking, and what they may do, is read again after it,
+    // so someone taken off the board (or out of admin) meanwhile is not let through.
+    const now = readSession(req);
+    if (!now || now.id !== user.id) return json(res, 401, { error: 'not signed in' });
+    if (!on()) return json(res, 404, { error: 'the leaderboard is off on this server', code: 'leaderboard-off' });
+    await fn(req, res, now, body);
   };
   // The routes below are for people on the board; joining is the one way on.
-  const joined = (budget, fn) => guard(budget, async (req, res, user) => {
+  const joined = (budget, fn) => guard(budget, async (req, res, user, body) => {
     if (user.leaderboard !== true) return json(res, 403, { error: 'join the leaderboard first', code: 'not-joined' });
-    await fn(req, res, user);
+    await fn(req, res, user, body);
   });
   const members = () => users().filter(u => u.leaderboard === true && !u.disabled);
   const stateOf = uid => {
@@ -61,7 +68,7 @@ export function leaderboardRoutes({ json, readBody, readSession, users, readStat
   const rowOpts = u => { const p = prefsOf(u); return { weight: p.weight, ratio: p.ratio, hide: p.hide }; };
   const query = req => new URL(req.url, 'http://x').searchParams;
   /** Each member's row over [from, to]: Map uid → { name, row }. */
-  const rowsOver = (from, to) => new Map(members().map(u => [u.id, { name: nameOf(u), row: windowRow(stateOf(u.id), { from, to, ...rowOpts(u) }) }]));
+  const rowsOver = (from, to, keepLift = null) => new Map(members().map(u => [u.id, { name: nameOf(u), row: windowRow(stateOf(u.id), { from, to, keepLift, ...rowOpts(u) }) }]));
   const self = uid => users().find(x => x.id === uid) || null;
   const pushTo = (uid, payload) => Promise.resolve(sendPush(uid, payload)).catch(e => console.error('leaderboard push', e.message));
 
@@ -85,8 +92,7 @@ export function leaderboardRoutes({ json, readBody, readSession, users, readStat
       }, { 'Cache-Control': 'no-store' });
     }),
 
-    'POST /api/leaderboard/join': guard('leaderboard.write', async (req, res, user) => {
-      const body = await readBody(req);
+    'POST /api/leaderboard/join': guard('leaderboard.write', async (req, res, user, body) => {
       if (typeof body?.join !== 'boolean') return json(res, 400, { error: 'join must be true or false' });
       if (body.weight !== undefined && typeof body.weight !== 'boolean') return json(res, 400, { error: 'weight must be true or false' });
       const u = self(user.id);
@@ -102,8 +108,7 @@ export function leaderboardRoutes({ json, readBody, readSession, users, readStat
     }),
 
     // What I share and which notifications I get: any of the fields, the rest stay as they are.
-    'POST /api/leaderboard/settings': joined('leaderboard.write', async (req, res, user) => {
-      const body = await readBody(req);
+    'POST /api/leaderboard/settings': joined('leaderboard.write', async (req, res, user, body) => {
       const u = self(user.id);
       if (!u) return json(res, 401, { error: 'not signed in' });
       for (const k of ['weight', 'ratio']) if (body?.[k] !== undefined && typeof body[k] !== 'boolean') return json(res, 400, { error: `${k} must be true or false` });
@@ -130,14 +135,13 @@ export function leaderboardRoutes({ json, readBody, readSession, users, readStat
       const states = new Map(people.map(u => [u.id, stateOf(u.id)]));
       const first = [...states.values()].map(firstDay).filter(Boolean).sort()[0] || today;
       const buckets = bucketsFor(period, today, first);
-      const series = people.map(u => ({ id: u.id, name: nameOf(u), points: personSeries(states.get(u.id), kind, buckets, { today, ex, hide: prefsOf(u).hide }) }))
+      const series = people.map(u => ({ id: u.id, name: nameOf(u), points: personSeries(states.get(u.id), kind, buckets, { today, from: periodRange(period, today).from, ex, hide: prefsOf(u).hide }) }))
         .filter(s => s.points.length);
       json(res, 200, { period, kind, ex, buckets, series }, { 'Cache-Control': 'no-store' });
     }),
 
     // A clap on someone's record (or taking it back). The record has to be on the board.
-    'POST /api/leaderboard/kudos': joined('leaderboard.kudos', async (req, res, user) => {
-      const body = await readBody(req);
+    'POST /api/leaderboard/kudos': joined('leaderboard.kudos', async (req, res, user, body) => {
       const { to, d, id } = body || {};
       if (!idOk(to) || !isISO(d) || !idOk(id) || typeof body.on !== 'boolean') return json(res, 400, { error: 'to, d, id and on are needed' });
       if (to === user.id) return json(res, 400, { error: 'no kudos for yourself', code: 'self' });
@@ -154,9 +158,8 @@ export function leaderboardRoutes({ json, readBody, readSession, users, readStat
     }),
 
     // An admin takes someone off the board (they can join again).
-    'POST /api/leaderboard/remove': guard('leaderboard.write', async (req, res, user) => {
+    'POST /api/leaderboard/remove': guard('leaderboard.write', async (req, res, user, body) => {
       if (!isAdmin(user)) { audit(req, 'admin.denied', { ok: false, user }); return json(res, 403, { error: 'forbidden' }); }
-      const body = await readBody(req);
       const target = idOk(body?.id) ? self(body.id) : null;
       if (!target) return json(res, 404, { error: 'no such profile' });
       target.leaderboard = false;
@@ -168,7 +171,7 @@ export function leaderboardRoutes({ json, readBody, readSession, users, readStat
       json(res, 200, { removed: true });
     }),
 
-    ...challengeRoutes({ json, readBody, joined, store, members, rowsOver, isAdmin, todayFrom, query, audit }),
+    ...challengeRoutes({ json, joined, store, members, rowsOver, isAdmin, todayFrom, query, audit }),
   };
 
   /** The notification tick: who passed whom this week, and Monday's summary. */

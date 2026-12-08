@@ -447,8 +447,9 @@ function Shell() {
       {/* The dashboard decides for itself once the config is in, so a deep link survives the boot. */}
       {user && <Route path="/trainer" element={<Trainer />} />}
       {user && <Route path="/trainer/m/:id" element={<Trainer />} />}
-      {user && leaderboardOn(config) && isOn(S, 'leaderboard') && <Route path="/leaderboard" element={<Leaderboard />} />}
-      {user && leaderboardOn(config) && isOn(S, 'leaderboard') && <Route path="/leaderboard/:kind/:id" element={<Leaderboard />} />}
+      {/* Until the config is in, a reload on a leaderboard link waits for it instead of going Home. */}
+      {user && (config == null || leaderboardOn(config)) && isOn(S, 'leaderboard') && <Route path="/leaderboard" element={<Leaderboard />} />}
+      {user && (config == null || leaderboardOn(config)) && isOn(S, 'leaderboard') && <Route path="/leaderboard/:kind/:id" element={<Leaderboard />} />}
       <Route path="*" element={<Navigate to="/home" replace />} />
     </Routes>
   ))

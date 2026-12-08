@@ -10,7 +10,8 @@ who gets stronger fastest. Off unless the server runs with `LEADERBOARD=on`.
 LEADERBOARD=on
 ```
 
-Restart the api container. Each person then switches it on for themselves in **Settings →
+Recreate the api container so it reads the new `.env` (`docker compose up -d api`; a plain
+restart keeps the old environment). Each person then switches it on for themselves in **Settings →
 Modules → Leaderboard** (off until they do, and not part of any preset), and gets a
 **Leaderboard** tab in the bottom bar. The module is offered only where the server has it on, and
 not in openGym Offline.

@@ -47,10 +47,11 @@ const bucketIndex = (buckets, d) => {
   return at;
 };
 
-/** One person's running line for `kind`. o: { today, ex (lift), hide (Set) }. */
-export function personSeries(S, kind, buckets, { today, ex = null, hide = null } = {}) {
+/** One person's running line for `kind`. o: { today, from (the period's first day: the 1Y
+ *  buckets start on a Monday before it), ex (lift), hide (Set) }. */
+export function personSeries(S, kind, buckets, { today, from = null, ex = null, hide = null } = {}) {
   if (!buckets.length) return [];
-  const start = buckets[0];
+  const start = from && from > buckets[0] ? from : buckets[0];
   const toKg = S?.unit === 'lb' ? LB_TO_KG : 1;
   const ws = records(S?.workouts).filter(w => isISO(w.d) && w.d <= today);
   const per = buckets.map(() => []);
@@ -65,7 +66,7 @@ export function personSeries(S, kind, buckets, { today, ex = null, hide = null }
     const last = buckets.map(() => null);
     for (const e of inside) last[bucketIndex(buckets, e.d)] = e;
     // A weigh-in before the period anchors the line at zero on its first day.
-    const out = before.length && !last[0] ? [{ d: start, y: 0 }] : [];
+    const out = before.length && !last[0] ? [{ d: buckets[0], y: 0 }] : [];
     last.forEach((e, i) => { if (e) out.push({ d: buckets[i], y: round1((num(e.w) - num(base.w)) * toKg) }); });
     return out;
   }

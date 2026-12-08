@@ -8,11 +8,11 @@
 import { parseChallenge, standings, statusOf, ChallengeError } from './challenges.js';
 import { MAX_ACTIVE_CHALLENGES } from './store.js';
 
-export function challengeRoutes({ json, readBody, joined, store, members, rowsOver, isAdmin, todayFrom, query, audit }) {
+export function challengeRoutes({ json, joined, store, members, rowsOver, isAdmin, todayFrom, query, audit }) {
   const view = (c, user, today) => {
     const status = statusOf(c, today);
     // Upcoming: nothing to count yet. Live: up to today. Done: the whole run.
-    const table = status === 'upcoming' ? [] : standings(c, rowsOver(c.start, status === 'done' ? c.end : today));
+    const table = status === 'upcoming' ? [] : standings(c, rowsOver(c.start, status === 'done' ? c.end : today, c.metric === 'lift' ? c.ex : null));
     const onBoard = new Set(members().map(u => u.id));
     return {
       id: c.id, title: c.title, metric: c.metric, ex: c.ex, start: c.start, end: c.end, status,
@@ -33,8 +33,7 @@ export function challengeRoutes({ json, readBody, joined, store, members, rowsOv
       json(res, 200, { challenges: list }, { 'Cache-Control': 'no-store' });
     }),
 
-    'POST /api/leaderboard/challenges': joined('leaderboard.challenge', async (req, res, user) => {
-      const body = await readBody(req);
+    'POST /api/leaderboard/challenges': joined('leaderboard.challenge', async (req, res, user, body) => {
       const today = todayFrom(body?.today);
       let c;
       try { c = parseChallenge(body, today); }
@@ -45,8 +44,7 @@ export function challengeRoutes({ json, readBody, joined, store, members, rowsOv
       json(res, 200, { challenge: view(made, user, today) });
     }),
 
-    'POST /api/leaderboard/challenges/join': joined('leaderboard.write', async (req, res, user) => {
-      const body = await readBody(req);
+    'POST /api/leaderboard/challenges/join': joined('leaderboard.write', async (req, res, user, body) => {
       if (typeof body?.join !== 'boolean') return json(res, 400, { error: 'join must be true or false' });
       const today = todayFrom(body?.today);
       const c = typeof body.id === 'string' ? store.challenge(body.id) : null;
@@ -60,8 +58,7 @@ export function challengeRoutes({ json, readBody, joined, store, members, rowsOv
       json(res, 200, { challenge: view(next, user, today) });
     }),
 
-    'POST /api/leaderboard/challenges/delete': joined('leaderboard.write', async (req, res, user) => {
-      const body = await readBody(req);
+    'POST /api/leaderboard/challenges/delete': joined('leaderboard.write', async (req, res, user, body) => {
       const c = typeof body?.id === 'string' ? store.challenge(body.id) : null;
       if (!c) return json(res, 404, { error: 'no such challenge' });
       if (c.by !== user.id && !isAdmin(user)) return json(res, 403, { error: 'only who made it, or an admin, can end it' });

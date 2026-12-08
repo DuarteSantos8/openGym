@@ -7,20 +7,8 @@ import { useUI } from '../store/useUI.js'
 import { t } from '../lib/i18n.js'
 import { exName } from '../lib/trainer-api.js'
 import { saveSettings } from '../lib/leaderboard.ts'
+import { trainedLifts } from '../lib/trained-lifts.ts'
 import { Section, Row, Switch, Button } from './ui.jsx'
-
-// The lifts offered for hiding: the ones you trained most, plus any already hidden.
-const HIDE_LIST_MAX = 40
-
-/** Exercise ids from a profile's log, the most trained first. */
-export function trainedLifts(S, hidden = []) {
-  const n = new Map()
-  for (const w of Array.isArray(S?.workouts) ? S.workouts : []) {
-    for (const e of Array.isArray(w?.entries) ? w.entries : []) if (e?.id) n.set(String(e.id), (n.get(String(e.id)) || 0) + 1)
-  }
-  const top = [...n.entries()].sort((a, b) => b[1] - a[1]).slice(0, HIDE_LIST_MAX).map(([id]) => id)
-  return [...new Set([...hidden, ...top])]
-}
 
 export default function LeaderboardSettings({ board, onSaved, onLeave, busy }) {
   const S = useStore(s => s.S)

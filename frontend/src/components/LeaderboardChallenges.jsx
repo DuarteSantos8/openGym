@@ -20,8 +20,11 @@ export const CHALLENGE_LABEL = {
 const TITLE_MAX = 60
 const STATUS = { live: 'Running', upcoming: 'Starts soon', done: 'Over' }
 
-const addDays = (iso, n) => { const d = new Date(iso + 'T12:00:00'); d.setDate(d.getDate() + n); return d.toISOString().slice(0, 10) }
-const monthEnd = iso => { const d = new Date(iso + 'T12:00:00'); return new Date(Date.UTC(d.getFullYear(), d.getMonth() + 1, 0)).toISOString().slice(0, 10) }
+// Calendar days, all in UTC so no time zone moves them (the server counts the same way).
+const addDays = (iso, n) => { const d = new Date(iso + 'T12:00:00Z'); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10) }
+const monthEnd = iso => { const d = new Date(iso + 'T12:00:00Z'); return new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 1, 0)).toISOString().slice(0, 10) }
+// As the server: a challenge runs a year at most.
+const MAX_SPAN_DAYS = 365
 
 /** A challenge's score as text: a lift challenge scores its gain, the rest like the board. */
 export function scoreText(c, value, unit) {
@@ -99,7 +102,7 @@ function NewChallenge({ close, lifts, onMade }) {
   const [start, setStart] = useState(today)
   const [end, setEnd] = useState(monthEnd(today) > addDays(today, 6) ? monthEnd(today) : addDays(today, 29))
   const [busy, setBusy] = useState(false)
-  const ok = title.trim() && end >= start && end >= today && (metric !== 'lift' || ex)
+  const ok = title.trim() && end >= start && end >= today && end <= addDays(start, MAX_SPAN_DAYS) && (metric !== 'lift' || ex)
   const save = () => {
     setBusy(true)
     createChallenge({ title: title.trim(), metric, ex: metric === 'lift' ? ex : null, start, end })
@@ -121,7 +124,7 @@ function NewChallenge({ close, lifts, onMade }) {
     </div>}
     <div className="lb-dates">
       <div><div className="sub">{t('Starts')}</div><DateField value={start} min={addDays(today, -31)} onChange={setStart} label={t('Starts')} /></div>
-      <div><div className="sub">{t('Ends')}</div><DateField value={end} min={start > today ? start : today} max={addDays(start, 365)} onChange={setEnd} label={t('Ends')} /></div>
+      <div><div className="sub">{t('Ends')}</div><DateField value={end} min={start > today ? start : today} max={addDays(start, MAX_SPAN_DAYS)} onChange={setEnd} label={t('Ends')} /></div>
     </div>
     <Button variant="primary" disabled={!ok || busy} onClick={save}>{t('Create')}</Button>
   </div>

@@ -10,7 +10,9 @@ const MAX_DAYS = 366;
 const MAX_BACK_DAYS = 31;
 const TITLE_MAX = 60;
 
-const isISO = d => typeof d === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(d) && Number.isFinite(Date.parse(d + 'T12:00:00Z'));
+// A real calendar day: 2027-02-30 parses (as March 2) but does not come back as itself.
+const isISO = d => typeof d === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(d) && Number.isFinite(Date.parse(d + 'T12:00:00Z'))
+  && new Date(d + 'T12:00:00Z').toISOString().slice(0, 10) === d;
 const clean = (v, n) => (typeof v === 'string' ? v.replace(/[\u0000-\u001f\u007f‪-‮⁦-⁩]/g, '').trim().slice(0, n) : '');
 
 export class ChallengeError extends Error {

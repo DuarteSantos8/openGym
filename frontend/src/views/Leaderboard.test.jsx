@@ -136,6 +136,61 @@ describe('Leaderboard', () => {
     expect([...container.querySelectorAll('.lb-legend li')].map(li => li.textContent)).toEqual(['1You9', '2Ana4'])
   })
 
+  it('shows a chart only once its own answer is in, and Try again asks again', async () => {
+    vi.mocked(api).mockResolvedValueOnce(BOARD).mockRejectedValueOnce(new Error('down'))
+    await mount()
+    await click(button('Charts'))
+    expect(container.textContent).toContain('Could not load')
+    vi.mocked(api).mockResolvedValueOnce({ period: 'month', kind: 'workouts', ex: null, buckets: [today], series: [{ id: 'u_a', name: 'Ana', points: [{ d: today, y: 4 }] }] })
+    await click(button('Try again'))
+    expect(container.querySelectorAll('.lb-legend li').length).toBe(1)
+    // Body weight picked: the workouts answer must not be drawn as kilograms meanwhile.
+    let answer
+    vi.mocked(api).mockReturnValueOnce(new Promise(r => { answer = r }))
+    await click(button('Body weight'))
+    expect(container.querySelector('.lb-legend')).toBeNull()
+    await act(async () => answer({ period: 'month', kind: 'weight', ex: null, buckets: [today], series: [{ id: 'u_a', name: 'Ana', points: [{ d: today, y: -2 }] }] }))
+    expect(container.querySelector('.lb-legend').textContent).toContain('-2 kg')
+  })
+
+  it('keeps only the answer for the period picked last', async () => {
+    let slowWeek
+    vi.mocked(api).mockResolvedValueOnce(BOARD)
+    await mount()
+    vi.mocked(api).mockReturnValueOnce(new Promise(r => { slowWeek = r })).mockResolvedValueOnce({ ...BOARD, period: 'year', rows: [ANA] })
+    await click(button('1W'))
+    await click(button('1Y'))
+    await act(async () => slowWeek({ ...BOARD, period: 'week', rows: [ANA, BO] }))
+    expect(ranking()).toEqual([['1', 'Ana', '4']])
+  })
+
+  it('forgets the board once you leave, and when someone else signs in', async () => {
+    vi.mocked(api).mockResolvedValueOnce(BOARD)
+    await mount()
+    await click(button('Settings'))
+    vi.mocked(api).mockResolvedValueOnce({ joined: false }).mockResolvedValueOnce({ joined: false, people: 1 })
+    await click(button('Leave the leaderboard'))
+    act(() => root.unmount())
+    vi.mocked(api).mockResolvedValueOnce({ joined: false, people: 1 })
+    await act(async () => root = createRoot(container))
+    await act(async () => root.render(<MemoryRouter initialEntries={['/leaderboard']}><Routes><Route path="/leaderboard" element={<Leaderboard />} /></Routes></MemoryRouter>))
+    expect(container.textContent).toContain('People on the board: 1')
+    expect(container.querySelector('.lb-rows')).toBeNull()
+  })
+
+  it('does not hand one profile\'s cached board to the next', async () => {
+    useStore.setState({ user: { id: 'u_b' } })
+    vi.mocked(api).mockResolvedValueOnce(BOARD)
+    await mount()
+    act(() => root.unmount())
+    useStore.setState({ user: { id: 'u_c' } })
+    vi.mocked(api).mockResolvedValueOnce({ joined: false, people: 2 })
+    root = createRoot(container)
+    await act(async () => root.render(<MemoryRouter initialEntries={['/leaderboard']}><Routes><Route path="/leaderboard" element={<Leaderboard />} /></Routes></MemoryRouter>))
+    expect(container.textContent).toContain('People on the board: 2')
+    useStore.setState({ user: null })
+  })
+
   it('lists challenges and opens one with its standings', async () => {
     const ch = { id: 'ch_1', title: 'December', metric: 'workouts', ex: null, start: today, end: today, status: 'live', by: 'u_a', mine: false,
       joined: false, canDelete: false, members: 2, standings: [{ id: 'u_b', name: 'Bo', value: 9, rank: 1 }, { id: 'u_a', name: 'Ana', value: 4, rank: 2 }] }

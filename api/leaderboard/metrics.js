@@ -12,6 +12,7 @@
  * The windows roll (the last 7, 30 or 365 days, today included) rather than follow calendar weeks,
  * so friends with different week starts are measured over the same days. */
 import { addDays, workoutVolume, workoutSets, streakWeeks } from '../trainers/projections.js';
+import { LIB_BY_ID } from '../coach/core/library.js';
 
 export const PERIODS = ['week', 'month', 'year', 'all'];
 const DAYS = { week: 7, month: 30, year: 365 };
@@ -41,14 +42,30 @@ const e1rm = (w, r) => (r === 1 ? w : w * (1 + r / 30));
 
 const idOf = e => (typeof e?.id === 'string' || typeof e?.id === 'number' ? String(e.id) : null);
 
+// An assistance machine's load is the help given, so its e1RM would rise as someone got weaker.
+// As frontend lib/exercises.js isAssisted: the entry's own flag, else the catalogue's shape.
+// shortcut: a custom exercise counts only through the entry's flag, as the server has no catalogue of them.
+const assistedShape = ex => (typeof ex?.assisted === 'boolean' ? ex.assisted : ex?.eq === 'leverage machine' && /\bassist(ed)?\b/i.test(String(ex?.n || '')));
+export function isAssistedEntry(e) {
+  if (typeof e?.assisted === 'boolean') return e.assisted;
+  if (typeof e?.target?.assisted === 'boolean') return e.target.assisted;
+  return !!assistedShape(LIB_BY_ID.get(idOf(e)));
+}
+
+// The sets an e1RM is read from: a set done per side counts each done side on its own (its
+// aggregate adds both sides' reps), as frontend lib/onerm.js bestSetOf does.
+const liftSets = e => records(e.sets).flatMap(s => (s.sides && typeof s.sides === 'object' && s.sides.L && s.sides.R
+  ? [s.sides.L, s.sides.R].filter(x => x && x.done === true).map(x => ({ ...x, phase: s.phase, warmup: s.warmup }))
+  : [s]));
+
 /** The best e1RM of each exercise over `workouts`: Map<exerciseId, number>. */
 export function bestLifts(workouts) {
   const best = new Map();
   for (const w of workouts) {
     for (const e of records(w.entries)) {
       const id = idOf(e);
-      if (!id) continue;
-      for (const s of records(e.sets)) {
+      if (!id || isAssistedEntry(e)) continue;
+      for (const s of liftSets(e)) {
         const kg = num(s.w), reps = num(s.r);
         if (!s.done || isWarm(s) || kg <= 0 || reps < 1 || reps > MAX_E1RM_REPS) continue;
         const v = e1rm(kg, reps);
@@ -78,15 +95,19 @@ export function progressPct(before, now) {
 
 /** Each exercise's best e1RM in the window against before it, in kg, most trained first.
  *  `before` is null for a lift new in the window; `pct` only when there is a before. */
-export function liftChanges(before, inside, toKg = 1) {
+export function liftChanges(before, inside, toKg = 1, keep = null) {
   const now = bestLifts(inside);
   const sessions = new Map();
   for (const w of inside) for (const id of new Set(records(w.entries).map(idOf).filter(Boolean))) sessions.set(id, (sessions.get(id) || 0) + 1);
   const was = bestLifts(before);
-  return [...now].map(([id, cur]) => {
+  const all = [...now].map(([id, cur]) => {
     const base = was.get(id) || 0;
     return { id, sessions: sessions.get(id) || 0, now: round1(cur * toKg), before: base ? round1(base * toKg) : null, pct: base ? round1((cur - base) / base * 100) : null };
-  }).sort((a, b) => b.sessions - a.sessions || Math.abs(b.pct || 0) - Math.abs(a.pct || 0)).slice(0, MAX_LIFTS);
+  }).sort((a, b) => b.sessions - a.sessions || Math.abs(b.pct || 0) - Math.abs(a.pct || 0));
+  // `keep`: a lift a challenge scores stays in, however many others were trained more.
+  const top = all.slice(0, MAX_LIFTS);
+  const kept = keep && !top.some(l => l.id === keep) ? all.find(l => l.id === keep) : null;
+  return kept ? [...top, kept] : top;
 }
 
 /** How body weight moved over the window, in kg: the last weigh-in before it (else the first
@@ -154,8 +175,9 @@ export function strengthRatio(S, workouts, day) {
 
 /** One profile's numbers over [from, to] (from null: everything up to `to`).
  *  opts: weight (share the body weight change), ratio (share the strength ratio), hide (a Set of
- *  exercise ids kept off the board: no lift, record or progress from them; totals still count). */
-export function windowRow(S, { from, to, weight = false, ratio = false, hide = null }) {
+ *  exercise ids kept off the board: no lift, record or progress from them; totals still count),
+ *  keepLift (an exercise id whose lift stays in the list past its length, for a lift challenge). */
+export function windowRow(S, { from, to, weight = false, ratio = false, hide = null, keepLift = null }) {
   const all = records(S?.workouts).filter(w => isISO(w.d) && w.d <= to);
   const inside = from ? all.filter(w => w.d >= from) : all;
   const toKg = S?.unit === 'lb' ? LB_TO_KG : 1;
@@ -171,7 +193,7 @@ export function windowRow(S, { from, to, weight = false, ratio = false, hide = n
     compared = shown.filter(w => w.d >= cut);
   }
   const progress = shown.length ? progressPct(bestLifts(base), bestLifts(compared)) : null;
-  const lifts = liftChanges(base, compared, toKg);
+  const lifts = liftChanges(base, compared, toKg, keepLift);
   const prList = recentPrs(shownInside);
 
   return {

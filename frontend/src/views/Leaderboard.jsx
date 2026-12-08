@@ -34,15 +34,23 @@ const VIEW_OPTIONS = () => [
   { value: 'challenges', label: t('Challenges') }, { value: 'settings', label: t('Settings') },
 ]
 // Kept for this visit of the app only (never stored): going to a person and back keeps the
-// period, metric and part, and does not fetch the board again for a few seconds.
-const fresh = () => ({ period: 'month', metric: 'workouts', view: 'board', board: null, at: 0, challenges: null })
+// period, metric and part, and does not fetch the board again for a few seconds. It belongs to
+// one signed-in profile: another one signing in starts afresh.
+const fresh = () => ({ uid: null, period: 'month', metric: 'workouts', view: 'board', board: null, at: 0, challenges: null })
 const memo = fresh()
 const CACHE_MS = 15000
-export const _resetForTests = () => Object.assign(memo, fresh())
+// Each board request, cached or not, takes a number; only the latest one's answer is used, so a
+// slow answer for a period picked earlier (or for a profile since signed out) never lands.
+let gen = 0
+// Records with a clap on its way: another tap waits for the answer rather than racing it.
+const clapping = new Set()
+export const _resetForTests = () => { Object.assign(memo, fresh()); gen++; clapping.clear() }
 
 export default function Leaderboard() {
   const nav = useNavigate()
   const { kind, id } = useParams()
+  const uid = useStore(s => s.user?.id ?? null)
+  if (memo.uid !== uid) { Object.assign(memo, fresh(), { uid }); gen++; clapping.clear() }
   const toast = useUI(s => s.toast)
   const refreshConfig = useStore(s => s.refreshConfig)
   const unit = useStore(s => s.S?.unit) === 'lb' ? 'lb' : 'kg'
@@ -55,12 +63,18 @@ export default function Leaderboard() {
   const [busy, setBusy] = useState(false)
   const [shareWeight, setShareWeight] = useState(false)
 
-  const setBoard = b => { if (b?.joined) { memo.board = b; memo.at = Date.now() } setBoardState(b) }
+  const setBoard = b => {
+    if (b?.joined) { memo.board = b; memo.at = Date.now() }
+    // Off the board: nothing of the board stays behind for the next visit.
+    else { memo.board = null; memo.challenges = null; setChallengesState(null) }
+    setBoardState(b)
+  }
   const setChallenges = list => { memo.challenges = list; setChallengesState(list) }
   const load = useCallback((force = false) => {
+    const mine = ++gen
     setFailed(false)
     if (!force && memo.board && memo.board.period === period && Date.now() - memo.at < CACHE_MS) { setBoardState(memo.board); return }
-    getBoard(period).then(setBoard).catch(() => setFailed(true))
+    getBoard(period).then(b => { if (mine === gen) setBoard(b) }).catch(() => { if (mine === gen) setFailed(true) })
   }, [period])
   useEffect(() => load(), [load])
   const needChallenges = !!board?.joined && (view === 'challenges' || kind === 'c')
@@ -79,15 +93,22 @@ export default function Leaderboard() {
   const open = row => nav('/leaderboard/p/' + encodeURIComponent(row.id))
   // A clap shows at once; the server's count replaces it, and a failure puts it back.
   const patchRecord = (rowId, rec, next) => setBoardState(b => {
+    if (!b?.joined || !b.rows) return b
     const nb = { ...b, rows: b.rows.map(r => r.id !== rowId ? r
       : { ...r, prList: (r.prList || []).map(p => (p.d === rec.d && p.id === rec.id ? { ...p, ...next } : p)) }) }
     memo.board = nb
     return nb
   })
   const kudos = (row, rec, on) => {
+    const key = row.id + '|' + rec.d + '|' + rec.id
+    if (clapping.has(key)) return
+    clapping.add(key)
+    const session = memo.uid
     patchRecord(row.id, rec, { mine: on, kudos: Math.max(0, (rec.kudos || 0) + (on ? 1 : -1)) })
-    giveKudos(row.id, rec.d, rec.id, on).then(r => patchRecord(row.id, rec, r))
-      .catch(() => { patchRecord(row.id, rec, { mine: rec.mine, kudos: rec.kudos }); toast(t('Something went wrong')) })
+    giveKudos(row.id, rec.d, rec.id, on)
+      .then(r => { if (memo.uid === session) patchRecord(row.id, rec, r) })
+      .catch(() => { if (memo.uid !== session) return; patchRecord(row.id, rec, { mine: rec.mine, kudos: rec.kudos }); toast(t('Something went wrong')) })
+      .finally(() => clapping.delete(key))
   }
   const removePerson = row => confirmSheet({
     title: t('Take {0} off the board?', row.name), message: t('They can join again whenever they like.'), confirmText: t('Take off the board'), danger: true,

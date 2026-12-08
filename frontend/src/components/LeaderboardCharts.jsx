@@ -28,25 +28,31 @@ const ms = d => Date.parse(d + 'T12:00:00')
 export default function LeaderboardCharts({ period, rows, unit }) {
   const lifts = boardLifts(rows)
   const [kind, setKindState] = useState(memo.kind)
-  const [ex, setExState] = useState(memo.ex && lifts.some(l => l.id === memo.ex) ? memo.ex : lifts[0]?.id || null)
+  const [picked, setExState] = useState(memo.ex)
   const [data, setData] = useState(null)
   const [failed, setFailed] = useState(false)
+  const [attempt, setAttempt] = useState(0)
   const setKind = k => { memo.kind = k; setKindState(k) }
   const setEx = id => { memo.ex = id; setExState(id) }
   const needsEx = kind === 'lift'
+  // The lift picked, while it is still on the board; else the first one there is.
+  const ex = picked && lifts.some(l => l.id === picked) ? picked : lifts[0]?.id || null
+  const want = needsEx ? ex : null
 
   useEffect(() => {
-    if (needsEx && !ex) { setData(null); return }
+    if (needsEx && !want) { setData(null); return }
     let live = true
     setFailed(false)
-    getSeries(period, kind, needsEx ? ex : null).then(d => { if (live) setData(d) }).catch(() => { if (live) setFailed(true) })
+    getSeries(period, kind, want).then(d => { if (live) setData(d) }).catch(() => { if (live) setFailed(true) })
     return () => { live = false }
-  }, [period, kind, ex, needsEx])
+  }, [period, kind, want, needsEx, attempt])
+  // The last answer may be for what was picked before: it shows only once it matches.
+  const current = data && data.period === period && data.kind === kind && (data.ex ?? null) === want ? data : null
 
   // Kilograms from the server; the profile's unit on screen. Counts stay counts.
   const inUnit = y => (kind === 'workouts' || unit !== 'lb' ? y : Math.round(y * LB_PER_KG * 10) / 10)
   const who = s => (rows.find(r => r.id === s.id)?.me ? t('You') : s.name)
-  const series = (data?.series || []).map(s => ({
+  const series = (current?.series || []).map(s => ({
     color: tintOf(s.id), label: who(s), id: s.id,
     points: s.points.map(p => ({ t: ms(p.d), d: p.d, y: inUnit(p.y) })),
   }))
@@ -66,8 +72,8 @@ export default function LeaderboardCharts({ period, rows, unit }) {
         aria-pressed={l.id === ex} onClick={() => setEx(l.id)}>{liftName(l.row, l.id)}</button>)}
     </div> : <p className="sect-f">{t('Nothing to compare yet')}</p>)}
 
-    {failed ? <div className="empty">{t('Could not load')}<p><Button variant="tinted" onClick={() => setKind(kind)}>{t('Try again')}</Button></p></div>
-      : !data ? null
+    {failed ? <div className="empty">{t('Could not load')}<p><Button variant="tinted" onClick={() => setAttempt(n => n + 1)}>{t('Try again')}</Button></p></div>
+      : !current ? null
       : series.some(s => s.points.length) ? <div className="card lb-chart">
         <LineChart points={axis} series={series} h={200} unit={unitText} ariaLabel={t(KIND_LABEL[kind])} />
         <ol className="lb-legend">
