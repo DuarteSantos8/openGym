@@ -152,22 +152,24 @@ export function oidcRoutes(d) {
       const flow0 = { mode, app };
       const wait = throttled(req);
       if (wait) return finishError(res, flow0, 'throttled');
-      let uid = null;
+      let uid = null, sv = null;
       if (mode === 'link') {
         const tk = tickets.take(q.get('ticket'), now());
         const user = readSession(req);
         if (!tk || !user || tk.uid !== user.id) return finishError(res, flow0, 'link-expired');
         uid = user.id;
+        sv = user.sv || 0;
       } else if (mode === 'reauth') {
         const user = readSession(req);
         if (!user || !user.oidc) return finishError(res, flow0, 'link-expired');
         uid = user.id;
+        sv = user.sv || 0;
       }
       let meta;
       try { meta = await provider.discover(); }
       catch { auditFail(req, 'auth.oidc.fail', { ok: false, msg: 'provider-down' }); return finishError(res, flow0, 'provider'); }
       const state = rand(), nonce = rand(), verifier = rand(48), binding = rand();
-      flows.put(state, { mode, app, uid, nonce, verifier, bind: s256(binding) }, FLOW_TTL_MS, now());
+      flows.put(state, { mode, app, uid, sv, nonce, verifier, bind: s256(binding) }, FLOW_TTL_MS, now());
       const u = new URL(meta.authorization_endpoint);
       const p = u.searchParams;
       p.set('response_type', 'code');
@@ -213,11 +215,16 @@ export function oidcRoutes(d) {
       const db = d.db();
       const at = now();
 
-      // Linking from Settings, or confirming it is you: the browser that started it must still be
-      // signed in as the profile it started for.
+      // Linking from Settings, or confirming it is you: FLOW_COOKIE binds the browser that left,
+      // and sv matches the session version it started with (under SESSION_SAMESITE=strict browsers
+      // withhold the session cookie on the cross-site redirect back, so if one arrived it must
+      // also match the same profile).
       if (flow.mode === 'link' || flow.mode === 'reauth') {
-        const user = readSession(req);
-        if (!user || user.id !== flow.uid) return finishError(res, flow, 'link-expired');
+        const user = db.users.find(u => u.id === flow.uid) || null;
+        const sUser = readSession(req);
+        if (!user || user.disabled || (user.sv || 0) !== flow.sv || (sUser && sUser !== user)) {
+          return finishError(res, flow, 'link-expired');
+        }
         const other = linkedTo(db, claims.iss, claims.sub);
         if (flow.mode === 'reauth') {
           if (other !== user) { audit(req, 'auth.oidc.fail', { ok: false, user, msg: 'wrong-account' }); return finishError(res, flow, 'wrong-account'); }
