@@ -135,6 +135,10 @@ export interface State {
   progDefault?: string
   /** The default rest between sets, in seconds. */
   restSec?: number | null
+  /** Your bar weight per exercise id; 0 is "no bar" (lib/bar.ts barWeightFor). */
+  barWeights?: Record<string, number>
+  /** Your weight per bar type, kept per unit (lib/bar.ts ownBarDefault). */
+  barDefaults?: Partial<Record<WeightUnit, Record<string, number>>>
   /** The streak celebration already shown (lib/streak.ts streakCelebration). */
   streakSeen?: { badge?: number; wk?: ISODate | null } | null
   [key: string]: unknown

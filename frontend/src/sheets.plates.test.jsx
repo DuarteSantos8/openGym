@@ -11,7 +11,7 @@ import { useUI } from './store/useUI.js'
 import { barWeightSheet, plateInventorySheet, barDefaultsSheet } from './sheets.jsx'
 import { EXIDX } from './lib/exercises.js'
 import { loadKindFor, baseWeightFor } from './lib/plates.js'
-import { barWeightFor } from './lib/bar.js'
+import { barWeightFor } from './lib/bar.ts'
 
 const SQUAT = '0043'      // barbell
 const COCOONS = '0260'    // body weight

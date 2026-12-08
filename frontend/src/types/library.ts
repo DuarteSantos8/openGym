@@ -38,3 +38,39 @@ export interface StreakInfo {
 export interface StreakSeen { badge: number; wk: ISODate | null }
 
 export interface StreakCelebration { kind: 'badge' | 'week'; weeks: number; seen: StreakSeen }
+
+/**
+ * A catalogue or custom exercise (lib/exercises.ts). The catalogue is generated
+ * (scripts/catalogue/build.mjs) and custom ones come from the profile, so only the fields the
+ * converted code reads are named.
+ */
+export interface Exercise {
+  id: string
+  /** The name, in English (the locale packs translate it). */
+  n?: string
+  /** Body part: 'chest', 'upper legs', 'cardio', … */
+  bp?: string
+  /** Equipment: 'barbell', 'dumbbell', 'body weight', … */
+  eq?: string
+  /** Target muscle. */
+  tg?: string
+  /** Main muscle group. */
+  mg?: string
+  /** Secondary muscles. */
+  sm?: string[] | string
+  cat?: string
+  img?: string
+  gif?: string
+  /** Female and male drawings' file names, when there are two figures. */
+  fv?: string
+  mv?: string
+  /** A timed hold. */
+  hd?: boolean
+  /** Measured over a distance. */
+  ds?: boolean
+  assisted?: boolean
+  [key: string]: unknown
+}
+
+/** An exercise, or its id, as most of lib/exercises.ts takes it. */
+export type ExOrId = Exercise | string | null | undefined

@@ -5,7 +5,7 @@
 import { isSideSet, syncSideAggregate } from './workout-model.ts'
 import { workoutVolume } from './history.js'
 import { EXIDX } from './exercises.js'
-import { defaultBarWeight, barTypeWeight } from './bar.js'
+import { defaultBarWeight, barTypeWeight } from './bar.ts'
 
 const LB_PER_KG = 2.2046226218
 
