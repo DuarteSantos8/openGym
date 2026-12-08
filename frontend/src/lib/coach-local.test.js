@@ -461,6 +461,7 @@ describe('Voice script jobs and cancellation on the phone', () => {
     wire.answer = { status: 402, body: { error: { message: 'insufficient_quota on voice' } } }
     await local.localVoice(state(), { routineId: 'r1', voiceStyle: 'calm' })
     const voiceFail = await settle()
+    expect(local.VOICE_MAX_TOKENS).toBe(4096)
     expect(wire.calls[0].body.max_completion_tokens ?? wire.calls[0].body.max_tokens).toBeLessThanOrEqual(local.VOICE_MAX_TOKENS)
     expect(voiceFail.voice).toMatchObject({ outcome: 'failed', errorClass: 'quota', detail: expect.stringMatching(/insufficient_quota on voice/) })
     expect(voiceFail.lastError).toEqual(chatFail.lastError)

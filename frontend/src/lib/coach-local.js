@@ -43,7 +43,7 @@ export const ADAPTERS = { anthropic, openai, gemini, minimax, openrouter, compat
 export const TIMEOUT_MS = 10 * 60000
 export const LOCAL_ENDPOINT_TIMEOUT_MS = 25 * 60000
 export const VOICE_TIMEOUT_MS = 90000
-export const VOICE_MAX_TOKENS = 2048
+export const VOICE_MAX_TOKENS = 4096
 export const timeoutFor = provider => (provider === 'compatible' ? LOCAL_ENDPOINT_TIMEOUT_MS : TIMEOUT_MS)
 const PENDING_DAYS = 14
 const HANDLE_LENGTH = 16
