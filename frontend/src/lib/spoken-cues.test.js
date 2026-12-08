@@ -876,11 +876,11 @@ describe('trainer mode: a word after every work set (R3-1)', () => {
     cues.restLeft(10, 105); expect(said()).toHaveLength(1)
   })
 
-  test('the go is "When you’re ready." in plain and in calm, said by cutting off the line before it', () => {
-    for (const cueStyle of ['plain', 'calm']) {
+  test('T6: the go follows the chosen style, said by cutting off the line before it', () => {
+    for (const [cueStyle, line] of [['plain', 'When you’re ready.'], ['calm', 'In your own time.'], ['drill', 'On the bar.'], ['hype', 'Let’s go!'], ['deadpan', 'Off you go, then.']]) {
       bindCueState(() => T([set(80, 8, true), set(80, 8)], { cueStyle }))
       cues.restOver()
-      expect(said()).toEqual(['When you’re ready.'])
+      expect(said()).toEqual([line])
       expect(speak.mock.calls.at(-1)[1]).toMatchObject({ queue: false })
       speak.mockClear()
     }
@@ -1776,5 +1776,63 @@ describe('the exercise briefing (#1393)', () => {
     bindCueState(() => s)
     cues.restStarted(0, 0, 90)
     expect(said()[0]).toMatch(/^Bench Press\. 2 sets of 8 reps at 80 kilos\./)
+  })
+})
+
+describe('trainer mode T4 & live fixes (#1393)', () => {
+  beforeEach(() => { vi.useRealTimers(); vi.useFakeTimers(); vi.setSystemTime(new Date('2026-11-18T10:00:00')) })
+  afterEach(() => { _resetCueQueue(); _resetPicks() })
+  const beat = () => vi.advanceTimersByTime(1500)
+  const spoken = () => speak.mock.calls.map(c => c[0])
+  const cfg = { id: BENCH, sets: 3, reps: 8, weight: 80, prog: 'linear', restSec: 150 }
+  const pastBench = (w, reps) => ({
+    id: 'wp', d: '2026-11-11', start: Date.parse('2026-11-11T10:00:00'), end: Date.parse('2026-11-11T11:00:00'), routineIds: ['push'], prs: [],
+    entries: [{ id: BENCH, rid: 'push', target: { ...cfg, weight: w }, planned: plannedOf(cfg), sets: reps.map(r => ({ w, r, done: true })) }]
+  })
+
+  test('began() skips "Welcome to" and Set 1 skips redundant weight-jump beat after "Today, X." briefing', () => {
+    const st = {
+      unit: 'kg', spokenCues: true, cueLevel: 'every', cueStyle: 'plain', week: { 1: ['push'], 3: ['push'], 5: ['push'], 6: ['push'] },
+      routines: [{ id: 'push', name: 'Push', ex: [cfg] }], workouts: [pastBench(77.5, [8, 8, 8])],
+      active: { id: 'a1', d: '2026-11-18', start: Date.now(), cur: 0, routineIds: ['push'], entries: [{ id: BENCH, rid: 'push', target: cfg, planned: plannedOf(cfg), sets: [set(80, 8), set(80, 8), set(80, 8)] }] }
+    }
+    bindCueState(() => st)
+    cues.began()
+    expect(spoken()[0]).toBe('Good morning. Push, workout 1 of 4 this week. Barbell bench press moves up to 80 kilos today.')
+    expect(spoken()[1]).toContain('Today, 80 kilos.')
+    speak.mockClear()
+    st.active.entries[0].sets[0].done = true
+    cues.restStarted(0, 0, 150); beat()
+    expect(spoken()).toEqual(['8. 2 sets left.'])
+  })
+
+  test('superset 10s call names the next exercise after its numbers (callEx) and R119 prevents duplicate calls without forSet', () => {
+    const st = {
+      unit: 'kg', spokenCues: true, cueLevel: 'every', cueStyle: 'plain', routines: [], workouts: [],
+      active: {
+        id: 'a1', d: '2026-11-18', start: Date.now(), cur: 0,
+        entries: [
+          entry(BENCH, [set(80, 8, true), set(80, 8)], { mode: 'reps' }, { sg: 'g1' }),
+          entry(SQUAT, [set(60, 10), set(60, 10)], { mode: 'reps' }, { sg: 'g1' }),
+        ]
+      }
+    }
+    bindCueState(() => st)
+    cues.restStarted(0, undefined, 90); beat(); speak.mockClear()
+    cues.restLeft(10, 90)
+    expect(spoken()).toEqual(['60 kilos for 10 reps, Barbell full squat. 10 seconds.'])
+    speak.mockClear()
+    cues.restLeft(10, 105)
+    expect(spoken()).toEqual([])
+  })
+
+  test('deload entry never emits "It moves to X next time."', () => {
+    const st = {
+      unit: 'kg', spokenCues: true, cueLevel: 'every', cueStyle: 'plain', routines: [{ id: 'push', name: 'Push', ex: [cfg] }], workouts: [pastBench(80, [8, 8, 8])],
+      active: { id: 'a1', d: '2026-11-18', start: Date.now(), cur: 0, routineIds: ['push'], entries: [{ id: BENCH, rid: 'push', target: { ...cfg, weight: 60, deload: true }, planned: { kind: 'deload' }, sets: [set(60, 8, true), set(60, 8, true), set(60, 8, true)] }] }
+    }
+    bindCueState(() => st)
+    cues.restStarted(0, 2, 0); beat()
+    expect(spoken()).toEqual(['8, 8 and 8.'])
   })
 })
