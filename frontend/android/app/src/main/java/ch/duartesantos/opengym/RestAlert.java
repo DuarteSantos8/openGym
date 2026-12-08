@@ -43,6 +43,7 @@ public final class RestAlert {
     // The workout card changed (WorkoutNotification): the countdown draws its next-set line again.
     static final String ACTION_REFRESH = "ch.duartesantos.opengym.rest.REFRESH";
     private static final String LAST_PREFS = "opengym_rest_last";
+    static final String EXTRA_COUNTDOWN_TOKEN = "countdownToken";
     static final String CHANNEL_ID = "rest-over";
     /**
      * Settings → Vibrate off. Android keeps a channel's vibration as it was when the channel was
@@ -85,6 +86,11 @@ public final class RestAlert {
     // The end of the rest booked last (schedule, updateAlarm, chainNext): an alarm for another
     // end is a left-over one (#995). 0 after cancel, and after the process restarted.
     private static volatile long bookedAt;
+    // Ownership token for the active countdown service: an older alert finishing speech after a
+    // newer rest starts must not stop the newer rest's countdown.
+    private static final Object COUNTDOWN_LOCK = new Object();
+    private static long countdownSeq = Math.max(1L, System.currentTimeMillis() << 10);
+    private static long activeCountdownToken;
 
     private RestAlert() {}
 
@@ -134,6 +140,8 @@ public final class RestAlert {
         intent.putExtra("at", at);
         intent.putExtra("cues", cues == null ? "" : cues);
         if (!safeLine.isEmpty()) intent.putExtra("line", safeLine);
+        long countdownToken = countdown ? claimCountdownToken() : 0L;
+        if (countdownToken > 0) intent.putExtra(EXTRA_COUNTDOWN_TOKEN, countdownToken);
         bookedAt = at;
         PendingIntent pi = PendingIntent.getBroadcast(ctx, id, intent, FLAGS);
         AlarmManager am = (AlarmManager) ctx.getSystemService(Context.ALARM_SERVICE);
@@ -161,7 +169,7 @@ public final class RestAlert {
         haveLast = true;
         lastLine = safeLine;
         remember(ctx, title, sound, tone, vibrate, alarmBuzz, channelId, visibility, importance, localOnly, countdownTitle);
-        if (countdown) startCountdown(ctx, at, totalMs, countdownTitle);
+        if (countdown) startCountdown(ctx, at, totalMs, countdownTitle, countdownToken);
         else stopCountdown(ctx);
     }
 
@@ -339,7 +347,7 @@ public final class RestAlert {
      * (on an emulator it came 50 seconds after a 90-second rest), so the countdown sounds the end
      * and the alarm is only the fallback for a countdown that was not running.
      */
-    static void fireFromCountdown(Context ctx, long at) {
+    static void fireFromCountdown(Context ctx, long at, long countdownToken) {
         loadLast(ctx);
         cancelAlarmOnly(ctx, NOTIFICATION_ID);
         Intent intent = alarmIntent(ctx);
@@ -353,6 +361,7 @@ public final class RestAlert {
         intent.putExtra("at", at);
         intent.putExtra("cues", lastCues);
         if (lastLine != null && !lastLine.isEmpty()) intent.putExtra("line", lastLine);
+        if (countdownToken > 0) intent.putExtra(EXTRA_COUNTDOWN_TOKEN, countdownToken);
         intent.putExtra("fromCountdown", true);
         new Thread(() -> fire(ctx, intent), "opengym-rest").start();
     }
@@ -390,6 +399,7 @@ public final class RestAlert {
             rebook(ctx, intent, at);
             return;
         }
+        long countdownToken = intent.getLongExtra(EXTRA_COUNTDOWN_TOKEN, 0);
         String lineJson = intent.getStringExtra("line");
         boolean hasLine = lineJson != null && !lineJson.isEmpty();
         PowerManager.WakeLock cpu = null;
@@ -419,7 +429,7 @@ public final class RestAlert {
             if (!claim(at, inFront)) {
                 // In front, or the page rang this end on screen: the card is all that is left.
                 // Otherwise the countdown and the alarm both reached it and the other one rings.
-                if (inFront || pageRang(at)) stopCountdown(ctx);
+                if (inFront || pageRang(at)) stopCountdownIf(ctx, countdownToken);
                 return;
             }
             if (lightScreen(ctx)) pokeScreen(ctx);
@@ -443,7 +453,7 @@ public final class RestAlert {
             // frozen. Not before the tone: the service is what keeps this process in the
             // foreground, and a process that has just dropped out of it can be frozen or cut
             // off mid-tone with the screen off.
-            stopCountdown(ctx);
+            stopCountdownIf(ctx, countdownToken);
         } finally {
             if (cpu != null && cpu.isHeld()) cpu.release();
         }
@@ -625,7 +635,7 @@ public final class RestAlert {
         } catch (Exception ignored) { /* nothing else to fall back on here */ }
     }
 
-    static void updateAlarm(Context ctx, long at) {
+    static void updateAlarm(Context ctx, long at, long countdownToken) {
         if (at <= System.currentTimeMillis()) {
             cancelAlarmOnly(ctx, NOTIFICATION_ID);
             return;
@@ -646,6 +656,7 @@ public final class RestAlert {
         // The chain's alerts are relative to this end, so a rest paused or lengthened on the card
         // moves them with it.
         intent.putExtra("cues", lastCues);
+        if (countdownToken > 0) intent.putExtra(EXTRA_COUNTDOWN_TOKEN, countdownToken);
         bookedAt = at;
         PendingIntent pi = PendingIntent.getBroadcast(ctx, NOTIFICATION_ID, intent, FLAGS);
         AlarmManager am = (AlarmManager) ctx.getSystemService(Context.ALARM_SERVICE);
@@ -663,27 +674,68 @@ public final class RestAlert {
         am.cancel(pi);
     }
 
-    static void startCountdown(Context ctx, long endsAt, long totalMs, String title) {
-        Intent i = new Intent(ctx, RestTimerService.class);
-        i.putExtra("endsAt", endsAt);
-        i.putExtra("totalMs", totalMs);
-        i.putExtra("title", title == null || title.isEmpty() ? "Rest" : title);
-        i.putExtra("pause", labPause);
-        i.putExtra("resume", labResume);
-        i.putExtra("minus", labMinus);
-        i.putExtra("plus", labPlus);
-        i.putExtra("skip", labSkip);
-        i.putExtra("accent", lastAccent);
-        i.putExtra("ink", lastInk);
-        try {
-            if (Build.VERSION.SDK_INT >= 26) ctx.startForegroundService(i);
-            else ctx.startService(i);
-        } catch (Exception e) {
-            Log.w("openGym", "rest countdown not started", e);
+    static long claimCountdownToken() {
+        synchronized (COUNTDOWN_LOCK) {
+            activeCountdownToken = ++countdownSeq;
+            return activeCountdownToken;
+        }
+    }
+
+    static boolean releaseCountdownToken(long token) {
+        if (token <= 0) return false;
+        synchronized (COUNTDOWN_LOCK) {
+            if (activeCountdownToken != token) return false;
+            activeCountdownToken = 0;
+            return true;
+        }
+    }
+
+    static void clearCountdownToken() {
+        synchronized (COUNTDOWN_LOCK) {
+            activeCountdownToken = 0;
+        }
+    }
+
+    static void startCountdown(Context ctx, long endsAt, long totalMs, String title, long countdownToken) {
+        synchronized (COUNTDOWN_LOCK) {
+            if (countdownToken <= 0 || activeCountdownToken != countdownToken) return;
+            Intent i = new Intent(ctx, RestTimerService.class);
+            i.putExtra("endsAt", endsAt);
+            i.putExtra("totalMs", totalMs);
+            i.putExtra("title", title == null || title.isEmpty() ? "Rest" : title);
+            i.putExtra("pause", labPause);
+            i.putExtra("resume", labResume);
+            i.putExtra("minus", labMinus);
+            i.putExtra("plus", labPlus);
+            i.putExtra("skip", labSkip);
+            i.putExtra("accent", lastAccent);
+            i.putExtra("ink", lastInk);
+            i.putExtra(EXTRA_COUNTDOWN_TOKEN, countdownToken);
+            try {
+                if (Build.VERSION.SDK_INT >= 26) ctx.startForegroundService(i);
+                else ctx.startService(i);
+            } catch (Exception e) {
+                Log.w("openGym", "rest countdown not started", e);
+            }
         }
     }
 
     static void stopCountdown(Context ctx) {
+        synchronized (COUNTDOWN_LOCK) {
+            clearCountdownToken();
+            stopCountdownService(ctx);
+        }
+    }
+
+    static boolean stopCountdownIf(Context ctx, long countdownToken) {
+        synchronized (COUNTDOWN_LOCK) {
+            if (!releaseCountdownToken(countdownToken)) return false;
+            stopCountdownService(ctx);
+            return true;
+        }
+    }
+
+    private static void stopCountdownService(Context ctx) {
         try {
             ctx.stopService(new Intent(ctx, RestTimerService.class));
         } catch (Exception ignored) { /* already gone */ }

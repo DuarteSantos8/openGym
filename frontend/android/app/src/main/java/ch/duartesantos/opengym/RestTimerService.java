@@ -27,6 +27,7 @@ public class RestTimerService extends Service {
     private long endsAt;
     private long totalMs;
     private long pausedLeft;
+    private long countdownToken;
     private boolean paused;
     private boolean running;
     private String pauseLabel = "Pause";
@@ -145,6 +146,7 @@ public class RestTimerService extends Service {
             return START_NOT_STICKY;
         }
         endsAt = nextEnd;
+        countdownToken = intent.getLongExtra(RestAlert.EXTRA_COUNTDOWN_TOKEN, 0);
         long passed = intent.getLongExtra("totalMs", 0);
         totalMs = passed > 0 ? passed : Math.max(1000, endsAt - System.currentTimeMillis());
         paused = false;
@@ -193,7 +195,7 @@ public class RestTimerService extends Service {
             endsAt = System.currentTimeMillis() + pausedLeft;
             paused = false;
             holdCpuUntilEnd();
-            RestAlert.updateAlarm(this, endsAt);
+            RestAlert.updateAlarm(this, endsAt, countdownToken);
             handler.removeCallbacks(tick);
             tick.run();
         }
@@ -231,7 +233,7 @@ public class RestTimerService extends Service {
         else {
             endsAt = now + left;
             holdCpuUntilEnd();
-            RestAlert.updateAlarm(this, endsAt);
+            RestAlert.updateAlarm(this, endsAt, countdownToken);
             handler.removeCallbacks(tick);
             handler.post(tick);
         }
@@ -248,7 +250,7 @@ public class RestTimerService extends Service {
     private void reachEnd() {
         running = false;
         holdCpuBriefly();
-        RestAlert.fireFromCountdown(getApplicationContext(), endsAt);
+        RestAlert.fireFromCountdown(getApplicationContext(), endsAt, countdownToken);
     }
 
     /**
@@ -304,7 +306,7 @@ public class RestTimerService extends Service {
         RestAlertPlugin.emit("skip", now, 0, 0, false);
         // With the page away, the card's queue tells it later; on screen the event above did.
         if (!RestAlertPlugin.appInFront()) WorkoutCardReceiver.skipFromRest(getApplicationContext(), now);
-        if (chained) RestAlert.fireFromCountdown(getApplicationContext(), now);
+        if (chained) RestAlert.fireFromCountdown(getApplicationContext(), now, 0);
         stopForegroundCompat();
         stopSelf();
     }

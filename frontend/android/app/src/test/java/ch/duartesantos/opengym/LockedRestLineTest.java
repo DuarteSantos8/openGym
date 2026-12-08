@@ -40,4 +40,24 @@ public class LockedRestLineTest {
         assertNotNull(parsed);
         assertEquals(500, parsed.text.length());
     }
+
+    @Test
+    public void countdownTokenPreventsOlderAlertFromClearingNewerCountdown() {
+        long tokenA = RestAlert.claimCountdownToken();
+        assertTrue(tokenA > 0);
+
+        long tokenB = RestAlert.claimCountdownToken();
+        assertTrue(tokenB > tokenA);
+
+        assertFalse(RestAlert.releaseCountdownToken(0));
+        assertFalse(RestAlert.releaseCountdownToken(-1));
+        assertFalse(RestAlert.releaseCountdownToken(tokenA));
+
+        assertTrue(RestAlert.releaseCountdownToken(tokenB));
+        assertFalse(RestAlert.releaseCountdownToken(tokenB));
+
+        long tokenC = RestAlert.claimCountdownToken();
+        RestAlert.clearCountdownToken();
+        assertFalse(RestAlert.releaseCountdownToken(tokenC));
+    }
 }
