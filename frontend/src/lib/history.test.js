@@ -689,6 +689,40 @@ describe('freestyleConfig', () => {
     expect(nextCfg.sets).toBe(2)
   })
 
+  it('counts compacted unmatched sides separately so freestyleConfig rebuilds the original pair count', () => {
+    const firstCfg = { id: LIFT, mode: 'time', sets: 2, sec: 30, weight: 0, side: true }
+    const compacted = [
+      { sec: 30, w: 0, side: 'L', done: true },
+      { sec: 30, w: 0, side: 'L', done: true },
+    ]
+    const S1 = {
+      exWeights: {},
+      workouts: [{
+        d: '2026-01-04',
+        entries: [{ id: LIFT, target: firstCfg, sets: compacted }],
+      }],
+    }
+    const nextCfg = freestyleConfig(S1, { id: LIFT, mode: 'time', sets: 3, sec: 45, weight: 0 })
+    expect(nextCfg.sets).toBe(2)
+    expect(buildSets(S1, nextCfg).map(r => r.side)).toEqual(['L', 'R', 'L', 'R'])
+
+    const mixed = {
+      exWeights: {},
+      workouts: [{
+        d: '2026-01-04',
+        entries: [{
+          id: LIFT,
+          target: firstCfg,
+          sets: [
+            { sec: 30, w: 0, side: 'R', done: true },
+            { sec: 30, w: 0, side: 'L', done: true },
+          ],
+        }],
+      }],
+    }
+    expect(freestyleConfig(mixed, { id: LIFT, mode: 'time', sets: 3, sec: 45, weight: 0 }).sets).toBe(2)
+  })
+
   it('keeps planned set count and unsided shape when a one-limb timed session had no side flag', () => {
     const ONE_ARM = '4837'
     const S1 = {
