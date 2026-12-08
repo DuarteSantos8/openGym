@@ -80,6 +80,12 @@ describe('strengthExerciseRows', () => {
     expect(rows[0].primary).toBe('chest')
   })
 
+  it('carries the spread of the formulas around the estimate, for the muted range beside it', () => {
+    const rows = strengthExerciseRows(unitState([workout(3, [bench])]), NOW)
+    expect(rows[0].spread.low).toBeLessThan(102)
+    expect(rows[0].spread.high).toBeGreaterThan(102)
+  })
+
   it('resolves real exercise names from the catalogue even when entries lack a name snapshot', () => {
     // Imported history entries are { id, sets, topW } - no `n` snapshot. The catalogue
     // (or the registered custom) must supply the display name, not the raw id.

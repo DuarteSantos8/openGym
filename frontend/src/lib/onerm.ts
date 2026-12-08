@@ -155,6 +155,19 @@ export function estimate1RMRange(w: unknown, r: unknown, formula: string = DEFAU
   return { low: Math.min(round(Math.min(...readings)), mid), mid, high: Math.max(round(Math.max(...readings)), mid) }
 }
 
+/**
+ * How far the models spread around a best estimate (estimate1RMRange), scaled to that estimate so a
+ * bodyweight lift's or a dumbbell's own reading keeps its meaning. Null when they agree (one rep).
+ */
+export function e1rmSpread(best: BestSet | null | undefined, formula: string = DEFAULT_FORMULA): { low: number; high: number } | null {
+  if (!best || !(best.est > 0)) return null
+  const range = estimate1RMRange(best.w, best.r, formula)
+  if (!range || !(range.mid > 0) || range.high - range.low < 0.1) return null
+  const k = best.est / range.mid
+  const round = (x: number) => Math.round(x * 10) / 10
+  return { low: round(range.low * k), high: round(range.high * k) }
+}
+
 // Best estimate out of one workout entry's completed sets.
 // `topW` is ignored on purpose: it records the working weight a user confirmed after the
 // exercise, with no rep count attached, so it cannot produce an estimate.

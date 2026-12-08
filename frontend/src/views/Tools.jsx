@@ -8,7 +8,7 @@ import { fmtNum } from '../lib/format.ts'
 import Icon from '../components/Icon.jsx'
 import { Segmented, Stepper, TextField } from '../components/ui.jsx'
 import { exercisePicker } from '../sheets.jsx'
-import { best1RM, formulaOf } from '../lib/onerm.ts'
+import { best1RM, formulaOf, e1rmSpread } from '../lib/onerm.ts'
 import { lastBW, modeOf } from '../lib/history.js'
 import { dropGrid } from '../lib/plates.js'
 import { currentDbLoad } from '../lib/dumbbells.js'
@@ -94,6 +94,8 @@ function useLift(S, lifts) {
 function PercentCard({ S, lifts, unit, formula }) {
   const L = useLift(S, lifts)
   const rows = percentTable(L.oneRm, { grid: L.grid, formula })
+  // The spread of the formulas around the best estimate (onerm.ts estimate1RMRange).
+  const spread = e1rmSpread(L.best, formula)
   return <section className="card tools-card" aria-labelledby="tools-pct">
     <h2 id="tools-pct" className="tools-h"><Icon name="calculator" />{t('% of your 1RM')}</h2>
     <LiftChips lifts={lifts} value={L.id} onPick={L.pick} onOther={L.other} />
@@ -101,7 +103,7 @@ function PercentCard({ S, lifts, unit, formula }) {
       <Stepper label={t('1RM ({0})', unit)} value={Math.round(L.oneRm * 10) / 10} step={unit === 'lb' ? 5 : 2.5} onChange={L.setOneRm} />
     </div>
     <div className="small dim" style={{ marginBottom: 8 }}>{L.best && !L.typed
-      ? t('Your best estimate, from {0} × {1}.', isoRun(fmtNum(L.best.w) + ' ' + unit), L.best.r)
+      ? t('Your best estimate, from {0} × {1}.', isoRun(fmtNum(L.best.w) + ' ' + unit), L.best.r) + (spread ? ' ' + t('The formulas say {0}.', isoRun(t('{0} to {1}', fmtNum(spread.low), fmtNum(spread.high)) + ' ' + unit)) : '')
       : t('Rounded down to what your plates can load.')}</div>
     <table className="reptable tools-table">
       <thead><tr><th scope="col">%</th><th scope="col">{t('Load')}</th><th scope="col">{t('About')}</th></tr></thead>
