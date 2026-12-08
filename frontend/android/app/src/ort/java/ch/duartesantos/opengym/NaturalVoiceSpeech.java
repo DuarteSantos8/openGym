@@ -14,8 +14,11 @@ import org.json.JSONArray;
 import java.util.ArrayDeque;
 import java.util.Deque;
 import java.util.List;
+import java.util.concurrent.BlockingQueue;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import java.util.concurrent.LinkedBlockingQueue;
+import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
 
@@ -130,6 +133,66 @@ final class NaturalVoiceSpeech {
     static void prepare(Context ctx, List<String> texts, String rawVoice, float rate) {
         if (ctx == null || !isSupported()) return;
         NaturalVoiceEngine.prepare(ctx, texts, rawVoice, rate);
+    }
+
+    /**
+     * Speaks a cue on the caller's thread (the screen-off rest alert, which holds a WakeLock) and
+     * returns when it has played. False if the first audio does not arrive within {@code maxWaitMs},
+     * so the caller falls back to Android's system speech.
+     */
+    static boolean speakBlocking(Context ctx, String text, String rawVoice, float rate, long maxWaitMs) {
+        if (ctx == null || text == null || text.trim().isEmpty()) return false;
+        if (!isSupported() || NaturalVoiceEngine.modelRoot(ctx) == null) return false;
+
+        final Context appCtx = ctx.getApplicationContext();
+        final int gen = GENERATION.get();
+        final AtomicBoolean cancelled = new AtomicBoolean(false);
+        // A null PCM entry marks the end of the render.
+        final BlockingQueue<Object[]> queue = new LinkedBlockingQueue<>();
+
+        Thread producer = new Thread(() -> {
+            try {
+                NaturalVoiceEngine.renderStreaming(appCtx, text, rawVoice, rate, cancelled, null,
+                    (pcm16, pauseMs, sentenceText) -> {
+                        if (cancelled.get() || gen != GENERATION.get()) return false;
+                        queue.offer(new Object[] { pcm16, pauseMs });
+                        return true;
+                    });
+            } catch (Exception ignored) {
+            } finally {
+                queue.offer(new Object[] { null, 0 });
+            }
+        }, "NaturalVoiceLocked");
+        producer.setDaemon(true);
+        producer.start();
+
+        NaturalVoiceEngine.setSpeakingActive(true);
+        acquireFocus(appCtx);
+        boolean spoke = false;
+        try {
+            long wait = Math.max(200L, maxWaitMs);
+            while (true) {
+                Object[] seg = queue.poll(spoke ? Math.max(4000L, maxWaitMs) : wait, TimeUnit.MILLISECONDS);
+                if (seg == null || seg[0] == null) break;
+                if (gen != GENERATION.get()) break;
+                if (playSegment((short[]) seg[0], (Integer) seg[1], cancelled, gen, null)) spoke = true;
+                else if (!spoke) break;
+            }
+            return spoke;
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            return spoke;
+        } finally {
+            cancelled.set(true);
+            boolean idle;
+            synchronized (LOCK) {
+                idle = !draining && QUEUE.isEmpty();
+            }
+            if (idle) {
+                releaseFocus();
+                NaturalVoiceEngine.setSpeakingActive(false);
+            }
+        }
     }
 
     static void hush() {

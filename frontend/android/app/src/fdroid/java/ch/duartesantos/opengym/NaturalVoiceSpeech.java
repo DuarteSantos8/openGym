@@ -29,6 +29,10 @@ final class NaturalVoiceSpeech {
         return false;
     }
 
+    static boolean speakBlocking(Context ctx, String text, String rawVoice, float rate, long maxWaitMs) {
+        return false;
+    }
+
     static void prepare(Context ctx, List<String> texts, String rawVoice, float rate) {}
 
     static void hush() {}

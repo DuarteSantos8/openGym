@@ -68,6 +68,8 @@ public final class RestAlert {
     // Timed holds that run themselves (lib/auto-holds.js): the alerts after this one, as JSON
     // [{ dt, title }], each dt in ms after this alert's own time. Empty: a plain rest.
     private static String lastCues = "";
+    // Optional rest-over spoken line / clip JSON for screen-off playback (empty for none).
+    private static volatile String lastLine = "";
     private static int lastAccent = 0xFFA3E635;
     private static int lastInk = 0xFF0C0E12;
     static final int COUNTDOWN_ID = 41;
@@ -108,8 +110,16 @@ public final class RestAlert {
     public static void schedule(Context ctx, long at, int id, String title, boolean sound, String tone, boolean vibrate,
                                 boolean alarmBuzz, String channelId, String visibility, String importance,
                                 boolean localOnly, String countdownTitle, long totalMs, String cues, boolean countdown) {
+        schedule(ctx, at, id, title, sound, tone, vibrate, alarmBuzz, channelId, visibility, importance,
+                localOnly, countdownTitle, totalMs, cues, countdown, "");
+    }
+
+    public static void schedule(Context ctx, long at, int id, String title, boolean sound, String tone, boolean vibrate,
+                                boolean alarmBuzz, String channelId, String visibility, String importance,
+                                boolean localOnly, String countdownTitle, long totalMs, String cues, boolean countdown, String lineJson) {
         alarmBuzz = vibrate && alarmBuzz;
         channelId = channelFor(channelId, vibrate);
+        String safeLine = sanitizeLockedLine(lineJson);
         Intent intent = alarmIntent(ctx);
         intent.putExtra("id", id);
         intent.putExtra("title", title == null ? "" : title);
@@ -123,6 +133,7 @@ public final class RestAlert {
         intent.putExtra("localOnly", localOnly);
         intent.putExtra("at", at);
         intent.putExtra("cues", cues == null ? "" : cues);
+        if (!safeLine.isEmpty()) intent.putExtra("line", safeLine);
         bookedAt = at;
         PendingIntent pi = PendingIntent.getBroadcast(ctx, id, intent, FLAGS);
         AlarmManager am = (AlarmManager) ctx.getSystemService(Context.ALARM_SERVICE);
@@ -148,6 +159,7 @@ public final class RestAlert {
         lastChannel = channelId;
         lastCues = cues == null ? "" : cues;
         haveLast = true;
+        lastLine = safeLine;
         remember(ctx, title, sound, tone, vibrate, alarmBuzz, channelId, visibility, importance, localOnly, countdownTitle);
         if (countdown) startCountdown(ctx, at, totalMs, countdownTitle);
         else stopCountdown(ctx);
@@ -304,8 +316,13 @@ public final class RestAlert {
         if (skip != null && !skip.isEmpty()) labSkip = skip;
     }
 
+    static void clearLockedLine() {
+        lastLine = "";
+    }
+
     public static void cancel(Context ctx, int id) {
         lastCues = "";
+        lastLine = "";
         bookedAt = 0;
         stopCountdown(ctx);
         AlarmManager am = (AlarmManager) ctx.getSystemService(Context.ALARM_SERVICE);
@@ -335,6 +352,7 @@ public final class RestAlert {
         intent.putExtra("channelId", lastChannel);
         intent.putExtra("at", at);
         intent.putExtra("cues", lastCues);
+        if (lastLine != null && !lastLine.isEmpty()) intent.putExtra("line", lastLine);
         intent.putExtra("fromCountdown", true);
         new Thread(() -> fire(ctx, intent), "opengym-rest").start();
     }
@@ -372,11 +390,13 @@ public final class RestAlert {
             rebook(ctx, intent, at);
             return;
         }
+        String lineJson = intent.getStringExtra("line");
+        boolean hasLine = lineJson != null && !lineJson.isEmpty();
         PowerManager.WakeLock cpu = null;
         try {
             PowerManager pm = (PowerManager) ctx.getSystemService(Context.POWER_SERVICE);
             cpu = pm.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "opengym:rest");
-            cpu.acquire(10_000 + RestCountdownPlan.WAIT_MAX_MS);
+            cpu.acquire((hasLine ? 22_000 : 10_000) + RestCountdownPlan.WAIT_MAX_MS);
         } catch (Exception ignored) { /* tone still attempts without the lock */ }
         try {
             // A few seconds early: wait for the end here rather than book an alarm that close.
@@ -415,6 +435,7 @@ public final class RestAlert {
             // the same sound as Settings → Sound picks for the page (RestTone.render).
             boolean play = intent.getBooleanExtra("sound", true);
             if (play) playSound(ctx, toneOf(intent));
+            if (hasLine) playLockedLine(ctx, lineJson, play);
             // A chain of holds that run themselves goes on with the page asleep: its next alert.
             chainNext(ctx, intent);
             // The countdown card is the foreground-service notification. Drop it once the
@@ -943,6 +964,110 @@ public final class RestAlert {
             if (Build.VERSION.SDK_INT >= 26 && focus instanceof AudioFocusRequest) am.abandonAudioFocusRequest((AudioFocusRequest) focus);
             else if (focus instanceof AudioManager.OnAudioFocusChangeListener) am.abandonAudioFocus((AudioManager.OnAudioFocusChangeListener) focus);
         } catch (Exception ignored) { /* the duck ends with the process anyway */ }
+    }
+
+    static final class LockedLine {
+        final String text;
+        final String lang;
+        final float rate;
+        final float pitch;
+        final String voice;
+        final String fallback;
+        final String clip;
+
+        LockedLine(String text, String lang, float rate, float pitch, String voice, String fallback, String clip) {
+            this.text = text;
+            this.lang = lang;
+            this.rate = rate;
+            this.pitch = pitch;
+            this.voice = voice;
+            this.fallback = fallback;
+            this.clip = clip;
+        }
+    }
+
+    /** Validates and normalises optional screen-off rest-over line JSON; empty string when invalid. */
+    static String sanitizeLockedLine(String rawJson) {
+        LockedLine parsed = parseLockedLine(rawJson);
+        if (parsed == null) return "";
+        try {
+            JSONObject o = new JSONObject();
+            if (!parsed.text.isEmpty()) o.put("text", parsed.text);
+            if (!parsed.lang.isEmpty()) o.put("lang", parsed.lang);
+            o.put("rate", parsed.rate);
+            o.put("pitch", parsed.pitch);
+            if (!parsed.voice.isEmpty()) o.put("voice", parsed.voice);
+            if (!parsed.fallback.isEmpty()) o.put("fallback", parsed.fallback);
+            if (parsed.clip != null) o.put("clip", parsed.clip);
+            return o.toString();
+        } catch (Exception e) {
+            return "";
+        }
+    }
+
+    static LockedLine parseLockedLine(String rawJson) {
+        if (rawJson == null || rawJson.trim().isEmpty()) return null;
+        try {
+            JSONObject o = new JSONObject(rawJson);
+            String rawText = o.optString("text", "").trim();
+            if (rawText.length() > 500) rawText = rawText.substring(0, 500);
+            String rawClip = o.optString("clip", "").trim();
+            String validClip = RestTone.userHash("u:" + rawClip);
+            if (rawText.isEmpty() && validClip == null) return null;
+
+            double rVal = o.optDouble("rate", 1.0);
+            float rate = Double.isFinite(rVal) ? (float) Math.max(0.5, Math.min(2.0, rVal)) : 1.0f;
+            double pVal = o.optDouble("pitch", 1.0);
+            float pitch = Double.isFinite(pVal) ? (float) Math.max(0.5, Math.min(2.0, pVal)) : 1.0f;
+
+            String lang = o.optString("lang", "").trim();
+            if (lang.length() > 32) lang = lang.substring(0, 32);
+            String voice = o.optString("voice", "").trim();
+            if (voice.length() > 120) voice = voice.substring(0, 120);
+            String fallback = o.optString("fallback", "").trim();
+            if (fallback.length() > 120) fallback = fallback.substring(0, 120);
+
+            return new LockedLine(rawText, lang, rate, pitch, voice, fallback, validClip);
+        } catch (Exception e) {
+            return null;
+        }
+    }
+
+    private static void playLockedLine(Context ctx, String lineJson, boolean afterTone) {
+        LockedLine parsed = parseLockedLine(lineJson);
+        if (parsed == null) return;
+        try {
+            AudioManager am = (AudioManager) ctx.getSystemService(Context.AUDIO_SERVICE);
+            if (am != null && am.getStreamVolume(AudioManager.STREAM_MUSIC) == 0) return;
+            if (afterTone) Thread.sleep(180L);
+
+            if (parsed.clip != null) {
+                short[] own = RestTone.renderUser(ctx.getFilesDir(), "u:" + parsed.clip);
+                if (own != null && own.length > 0) {
+                    playClip(ctx, own);
+                    return;
+                }
+            }
+            if (parsed.text.isEmpty()) return;
+
+            if (parsed.voice.startsWith("natural:") && NaturalVoiceSpeech.isSupported()) {
+                String raw = parsed.voice.substring("natural:".length());
+                if (NaturalVoiceSpeech.speakBlocking(ctx, parsed.text, raw, parsed.rate, 3500L)) {
+                    return;
+                }
+            }
+            String sysVoice = parsed.voice.startsWith("natural:") ? parsed.fallback : parsed.voice;
+            if (SpeechCue.speak(ctx, parsed.text, parsed.lang, parsed.rate, parsed.pitch, sysVoice, true)) {
+                long cap = System.currentTimeMillis() + Math.min(7000L, CueLines.capMs(parsed.text, parsed.rate) + 500L);
+                while (System.currentTimeMillis() < cap && SpeechCue.isBusy()) {
+                    Thread.sleep(40L);
+                }
+            }
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+        } catch (Exception e) {
+            Log.w("openGym", "locked rest line failed", e);
+        }
     }
 
     private static synchronized void stopCurrent() {

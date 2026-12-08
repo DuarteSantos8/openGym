@@ -103,6 +103,9 @@ public class RestAlertPlugin extends Plugin {
                 call.getString("plus", "+ 15s"),
                 call.getString("skip", "Skip")
         );
+        String cues = cuesOf(call);
+        JSObject lineObj = (cues == null || cues.length() <= 2) ? call.getObject("line") : null;
+        String lineJson = RestAlert.sanitizeLockedLine(lineObj != null ? lineObj.toString() : "");
         RestAlert.schedule(
                 ctx.getApplicationContext(),
                 at,
@@ -121,10 +124,25 @@ public class RestAlertPlugin extends Plugin {
                 number(call, "totalMs", 0),
                 // Timed holds that run themselves: the alerts after this one, and whether this one
                 // shows the rest's countdown card (a count-in or a hold does not).
-                cuesOf(call),
-                !Boolean.FALSE.equals(call.getBoolean("countdown", Boolean.TRUE))
+                cues,
+                !Boolean.FALSE.equals(call.getBoolean("countdown", Boolean.TRUE)),
+                lineJson
         );
         call.resolve();
+        if (!lineJson.isEmpty() && lineObj != null && NaturalVoiceSpeech.isSupported()) {
+            String lVoice = lineObj.optString("voice", "");
+            String lText = lineObj.optString("text", "").trim();
+            if (lVoice.startsWith("natural:") && !lText.isEmpty()) {
+                double rObj = lineObj.optDouble("rate", 1.0);
+                float lRate = Double.isFinite(rObj) ? (float) Math.max(0.5, Math.min(2.0, rObj)) : 1.0f;
+                NaturalVoiceSpeech.prepare(
+                    ctx.getApplicationContext(),
+                    java.util.Collections.singletonList(lText),
+                    lVoice.substring("natural:".length()),
+                    lRate
+                );
+            }
+        }
     }
 
     /**
@@ -343,6 +361,7 @@ public class RestAlertPlugin extends Plugin {
             return;
         }
         Context app = ctx.getApplicationContext();
+        RestAlert.clearLockedLine();
         RestAlert.cancelAlarmOnly(app, (int) number(call, "id", RestAlert.NOTIFICATION_ID));
         Intent i = new Intent(app, RestTimerService.class);
         i.setAction(RestAlert.ACTION_HOLD);

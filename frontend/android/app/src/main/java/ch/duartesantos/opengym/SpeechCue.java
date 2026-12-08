@@ -123,6 +123,11 @@ final class SpeechCue {
         release();
     }
 
+    /** True while an utterance is queued or speaking (used by screen-off alerts holding a WakeLock). */
+    static synchronized boolean isBusy() {
+        return !waiting.isEmpty() || !open.isEmpty();
+    }
+
     private static synchronized void started(int status) {
         if (status != TextToSpeech.SUCCESS) {
             failed = true;
