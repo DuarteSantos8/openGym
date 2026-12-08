@@ -6152,4 +6152,18 @@ export default {
   "Train by {0} to keep your streak.": "Потренируйся до {0}, чтобы сохранить серию.",
   "Train today to keep your streak.": "Потренируйся сегодня, чтобы сохранить серию.",
   "{0} day streak": "Серия: {0} дн.",
+  // --- Friends feed: fist bumps and comments ---
+  "Fist bump": "Кулачок",
+  "Take back your fist bump": "Убрать кулачок",
+  "Fist bumps: {0}": "Кулачки: {0}",
+  "Comments: {0}": "Комментарии: {0}",
+  "Fist bumps from {0}": "Кулачки от: {0}",
+  "No fist bumps yet.": "Кулачков пока нет.",
+  "{0} more": "и ещё {0}",
+  "No comments yet. Say something nice.": "Комментариев пока нет. Скажи что-нибудь хорошее.",
+  "Write a comment": "Написать комментарий",
+  "You cannot see this workout any more.": "Ты больше не видишь эту тренировку.",
+  "That is a bit long. Keep it to 280 characters.": "Длинновато. Не больше 280 символов.",
+  "Write something first.": "Сначала напиши что-нибудь.",
+  "Only who wrote it, or whose workout it is, can delete it.": "Удалить может только автор или владелец тренировки.",
 }

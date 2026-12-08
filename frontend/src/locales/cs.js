@@ -6114,4 +6114,18 @@ export default {
   "Train by {0} to keep your streak.": "Trénuj do {0}, ať ti série vydrží.",
   "Train today to keep your streak.": "Trénuj dnes, ať ti série vydrží.",
   "{0} day streak": "Série {0} dní",
+  // --- Friends feed: fist bumps and comments ---
+  "Fist bump": "Bouchnutí pěstí",
+  "Take back your fist bump": "Vzít bouchnutí zpět",
+  "Fist bumps: {0}": "Bouchnutí: {0}",
+  "Comments: {0}": "Komentáře: {0}",
+  "Fist bumps from {0}": "Bouchnutí od: {0}",
+  "No fist bumps yet.": "Zatím žádná bouchnutí.",
+  "{0} more": "a další: {0}",
+  "No comments yet. Say something nice.": "Zatím žádné komentáře. Napiš něco hezkého.",
+  "Write a comment": "Napiš komentář",
+  "You cannot see this workout any more.": "Tento trénink už nevidíš.",
+  "That is a bit long. Keep it to 280 characters.": "Je to trochu dlouhé. Nejvýš 280 znaků.",
+  "Write something first.": "Nejdřív něco napiš.",
+  "Only who wrote it, or whose workout it is, can delete it.": "Smazat ho může jen autor nebo ten, čí je trénink.",
 }

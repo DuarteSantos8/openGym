@@ -6145,4 +6145,18 @@ export default {
   "Train by {0} to keep your streak.": "Потренуйся до {0}, щоб зберегти серію.",
   "Train today to keep your streak.": "Потренуйся сьогодні, щоб зберегти серію.",
   "{0} day streak": "Серія: {0} дн.",
+  // --- Friends feed: fist bumps and comments ---
+  "Fist bump": "Кулачок",
+  "Take back your fist bump": "Прибрати кулачок",
+  "Fist bumps: {0}": "Кулачки: {0}",
+  "Comments: {0}": "Коментарі: {0}",
+  "Fist bumps from {0}": "Кулачки від: {0}",
+  "No fist bumps yet.": "Кулачків поки немає.",
+  "{0} more": "і ще {0}",
+  "No comments yet. Say something nice.": "Коментарів поки немає. Скажи щось приємне.",
+  "Write a comment": "Написати коментар",
+  "You cannot see this workout any more.": "Ти більше не бачиш це тренування.",
+  "That is a bit long. Keep it to 280 characters.": "Задовго. Не більше 280 символів.",
+  "Write something first.": "Спершу напиши щось.",
+  "Only who wrote it, or whose workout it is, can delete it.": "Видалити може лише автор або власник тренування.",
 }

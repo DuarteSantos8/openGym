@@ -337,7 +337,7 @@ main.api-main .lead { color: var(--fg-2); max-width: 58ch; margin: 14px 0 0; fon
   <p class="api-facts">
     <span>OpenAPI 3.1.0</span>
     <span>openGym v1.4.6</span>
-    <span>188 endpoints</span>
+    <span>192 endpoints</span>
     <span>AGPL-3.0-or-later</span>
   </p>
 
@@ -6627,7 +6627,7 @@ main.api-main .lead { color: var(--fg-2); max-width: 58ch; margin: 14px 0 0; fon
     <span class="ep-sum">Your friends' recent workouts</span>
   </summary>
   <div class="ep-body">
-<p>Newest first, from friends who share workouts with you: the last 30 days, at most 10 per friend and 50 in all. Each item is a session summary (day, name, minutes, sets, volume, PRs, effort points, exercises with their best set) with <code>friend</code> (the friendship id) and <code>by</code> (their name). <code>me</code> is your own day streak, points and sessions this week.</p>
+<p>Newest first, your own sessions and those of friends who share workouts with you: the last 30 days, at most 10 per person and 50 in all. Each item is a session summary (day, name, minutes, sets, volume, PRs, effort points, exercises with their best set) with <code>owner</code> (<code>me</code>, or the friendship id, also in <code>friend</code>), <code>workout</code> (the workout's key), <code>by</code> (the name), <code>mine</code> on your own, and <code>social</code>: <code>bumps</code>, <code>bumped</code> (yours), <code>comments</code> (the count) and <code>last</code> (the newest comment). <code>me</code> is your own day streak, points and sessions this week.</p>
     <p class="ep-auth"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2.5"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg><span>Requires a session: the cookie set at sign-in, or <code>Authorization: Bearer &lt;token&gt;</code> from mobile-app pairing.</span></p>
 
 
@@ -6644,6 +6644,225 @@ main.api-main .lead { color: var(--fg-2); max-width: 58ch; margin: 14px 0 0; fon
   <div class="prow rrow">
     <span class="r-code s4">404</span>
     <span class="p-desc">Not found, or <code>social-off</code>.</span>
+  </div>
+  <div class="prow rrow">
+    <span class="r-code s4">429</span>
+    <span class="p-desc">Over the account budget (<code>rate-limited</code>).</span>
+  </div>
+    </div>
+  </div>
+</details>
+
+<details class="ep" id="op-socialReact">
+  <summary>
+    <span class="m post">POST</span>
+    <span class="ep-path"><code>/api/social/react</code></span>
+    <span class="ep-chev" aria-hidden="true"></span>
+    <span class="ep-sum">Fist bump a workout</span>
+  </summary>
+  <div class="ep-body">
+<p>One bump per person per workout, on or off. Only on a friend's workout you can see: one of their last ten sessions while they share workouts with you. Answers the workout's <code>bumps</code>, <code>bumped</code>, <code>comments</code> and <code>last</code>, as in the feed.</p>
+    <p class="ep-auth"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2.5"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg><span>Requires a session: the cookie set at sign-in, or <code>Authorization: Bearer &lt;token&gt;</code> from mobile-app pairing.</span></p>
+
+<p class="ep-h">Request body <span class="p-hint">(JSON)</span></p><div class="ptab">
+  <div class="prow">
+    <span class="p-name">owner</span>
+    <span class="p-type">string</span>
+    <span class="p-desc">The friendship id (fl_...)</span>
+  </div>
+  <div class="prow">
+    <span class="p-name">workout</span>
+    <span class="p-type">string</span>
+    <span class="p-desc">The workout's key, from the feed</span>
+  </div>
+  <div class="prow">
+    <span class="p-name">on</span>
+    <span class="p-type">boolean</span>
+    <span class="p-desc"></span>
+  </div>
+</div>
+    <p class="ep-h">Responses</p>
+    <div class="ptab">
+  <div class="prow rrow">
+    <span class="r-code s2">200</span>
+    <span class="p-desc">Done.<span class="r-sig">object</span></span>
+  </div>
+  <div class="prow rrow">
+    <span class="r-code s4">400</span>
+    <span class="p-desc">No <code>on</code>, a bad workout key (<code>bad-workout</code>), or your own workout (<code>own-workout</code>).</span>
+  </div>
+  <div class="prow rrow">
+    <span class="r-code s4">401</span>
+    <span class="p-desc">No session, expired/revoked session, or a disabled account.<span class="r-sig"><code>{&quot;error&quot;:&quot;not signed in&quot;}</code></span></span>
+  </div>
+  <div class="prow rrow">
+    <span class="r-code s4">404</span>
+    <span class="p-desc">No such workout you may see (<code>not-found</code>), or <code>social-off</code>.</span>
+  </div>
+  <div class="prow rrow">
+    <span class="r-code s4">429</span>
+    <span class="p-desc">Over the account budget (<code>rate-limited</code>).</span>
+  </div>
+    </div>
+  </div>
+</details>
+
+<details class="ep" id="op-socialComments">
+  <summary>
+    <span class="m get">GET</span>
+    <span class="ep-path"><code>/api/social/comments</code></span>
+    <span class="ep-chev" aria-hidden="true"></span>
+    <span class="ep-sum">A workout's bumps and comments</span>
+  </summary>
+  <div class="ep-body">
+<p>Who bumped it (<code>bumpers</code>: a name, or <code>me</code>) and every comment, oldest first (<code>id</code>, <code>by</code>, <code>text</code>, <code>at</code>, <code>mine</code> on yours, <code>canDelete</code> on yours and on every one on your own workout). Bumps and comments from someone who is no longer the owner's friend are hidden.</p>
+    <p class="ep-auth"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2.5"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg><span>Requires a session: the cookie set at sign-in, or <code>Authorization: Bearer &lt;token&gt;</code> from mobile-app pairing.</span></p>
+<p class="ep-h">Query parameters</p><div class="ptab">
+  <div class="prow">
+    <span class="p-name">owner<em class="p-req" title="required">required</em></span>
+    <span class="p-type">string</span>
+    <span class="p-desc"><code>me</code>, or the friendship id (fl_...)</span>
+  </div>
+  <div class="prow">
+    <span class="p-name">workout<em class="p-req" title="required">required</em></span>
+    <span class="p-type">string</span>
+    <span class="p-desc">The workout's key, from the feed</span>
+  </div>
+</div>
+
+    <p class="ep-h">Responses</p>
+    <div class="ptab">
+  <div class="prow rrow">
+    <span class="r-code s2">200</span>
+    <span class="p-desc">Done.<span class="r-sig">object</span></span>
+  </div>
+  <div class="prow rrow">
+    <span class="r-code s4">400</span>
+    <span class="p-desc">A bad workout key (<code>bad-workout</code>).</span>
+  </div>
+  <div class="prow rrow">
+    <span class="r-code s4">401</span>
+    <span class="p-desc">No session, expired/revoked session, or a disabled account.<span class="r-sig"><code>{&quot;error&quot;:&quot;not signed in&quot;}</code></span></span>
+  </div>
+  <div class="prow rrow">
+    <span class="r-code s4">404</span>
+    <span class="p-desc">No such workout you may see (<code>not-found</code>), or <code>social-off</code>.</span>
+  </div>
+  <div class="prow rrow">
+    <span class="r-code s4">429</span>
+    <span class="p-desc">Over the account budget (<code>rate-limited</code>).</span>
+  </div>
+    </div>
+  </div>
+</details>
+
+<details class="ep" id="op-socialComment">
+  <summary>
+    <span class="m post">POST</span>
+    <span class="ep-path"><code>/api/social/comment</code></span>
+    <span class="ep-chev" aria-hidden="true"></span>
+    <span class="ep-sum">Comment on a workout</span>
+  </summary>
+  <div class="ep-body">
+<p>Plain text, up to 280 characters, on your own workout or one you may see. At most 200 comments a workout, and 30 comments an hour per account (<code>social.comment</code>, besides <code>social.write</code>). Answers the whole thread, as <code>GET /api/social/comments</code>.</p>
+    <p class="ep-auth"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2.5"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg><span>Requires a session: the cookie set at sign-in, or <code>Authorization: Bearer &lt;token&gt;</code> from mobile-app pairing.</span></p>
+
+<p class="ep-h">Request body <span class="p-hint">(JSON)</span></p><div class="ptab">
+  <div class="prow">
+    <span class="p-name">owner</span>
+    <span class="p-type">string</span>
+    <span class="p-desc"><code>me</code>, or the friendship id (fl_...)</span>
+  </div>
+  <div class="prow">
+    <span class="p-name">workout</span>
+    <span class="p-type">string</span>
+    <span class="p-desc"></span>
+  </div>
+  <div class="prow">
+    <span class="p-name">text</span>
+    <span class="p-type">string <span class="p-hint">(&le; 280 chars)</span></span>
+    <span class="p-desc"></span>
+  </div>
+</div>
+    <p class="ep-h">Responses</p>
+    <div class="ptab">
+  <div class="prow rrow">
+    <span class="r-code s2">200</span>
+    <span class="p-desc">Done.<span class="r-sig">object</span></span>
+  </div>
+  <div class="prow rrow">
+    <span class="r-code s4">400</span>
+    <span class="p-desc">Nothing written (<code>empty</code>), too long (<code>too-long</code>) or a bad workout key (<code>bad-workout</code>).</span>
+  </div>
+  <div class="prow rrow">
+    <span class="r-code s4">401</span>
+    <span class="p-desc">No session, expired/revoked session, or a disabled account.<span class="r-sig"><code>{&quot;error&quot;:&quot;not signed in&quot;}</code></span></span>
+  </div>
+  <div class="prow rrow">
+    <span class="r-code s4">404</span>
+    <span class="p-desc">No such workout you may see (<code>not-found</code>), or <code>social-off</code>.</span>
+  </div>
+  <div class="prow rrow">
+    <span class="r-code s4">409</span>
+    <span class="p-desc">The workout has 200 comments (<code>too-many</code>).</span>
+  </div>
+  <div class="prow rrow">
+    <span class="r-code s4">429</span>
+    <span class="p-desc">Over the account budget (<code>rate-limited</code>).</span>
+  </div>
+    </div>
+  </div>
+</details>
+
+<details class="ep" id="op-socialCommentDelete">
+  <summary>
+    <span class="m post">POST</span>
+    <span class="ep-path"><code>/api/social/comment/delete</code></span>
+    <span class="ep-chev" aria-hidden="true"></span>
+    <span class="ep-sum">Delete a comment</span>
+  </summary>
+  <div class="ep-body">
+<p>Your own comment, or any comment on your own workout. Answers the whole thread.</p>
+    <p class="ep-auth"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2.5"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg><span>Requires a session: the cookie set at sign-in, or <code>Authorization: Bearer &lt;token&gt;</code> from mobile-app pairing.</span></p>
+
+<p class="ep-h">Request body <span class="p-hint">(JSON)</span></p><div class="ptab">
+  <div class="prow">
+    <span class="p-name">owner</span>
+    <span class="p-type">string</span>
+    <span class="p-desc"><code>me</code>, or the friendship id (fl_...)</span>
+  </div>
+  <div class="prow">
+    <span class="p-name">workout</span>
+    <span class="p-type">string</span>
+    <span class="p-desc"></span>
+  </div>
+  <div class="prow">
+    <span class="p-name">id</span>
+    <span class="p-type">string</span>
+    <span class="p-desc">The comment id (cm_...)</span>
+  </div>
+</div>
+    <p class="ep-h">Responses</p>
+    <div class="ptab">
+  <div class="prow rrow">
+    <span class="r-code s2">200</span>
+    <span class="p-desc">Done.<span class="r-sig">object</span></span>
+  </div>
+  <div class="prow rrow">
+    <span class="r-code s4">400</span>
+    <span class="p-desc">No comment id, or a bad workout key (<code>bad-workout</code>).</span>
+  </div>
+  <div class="prow rrow">
+    <span class="r-code s4">401</span>
+    <span class="p-desc">No session, expired/revoked session, or a disabled account.<span class="r-sig"><code>{&quot;error&quot;:&quot;not signed in&quot;}</code></span></span>
+  </div>
+  <div class="prow rrow">
+    <span class="r-code s4">403</span>
+    <span class="p-desc">Not your comment and not your workout (<code>not-yours</code>).</span>
+  </div>
+  <div class="prow rrow">
+    <span class="r-code s4">404</span>
+    <span class="p-desc">No such workout or comment (<code>not-found</code>), or <code>social-off</code>.</span>
   </div>
   <div class="prow rrow">
     <span class="r-code s4">429</span>

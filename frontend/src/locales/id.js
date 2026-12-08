@@ -6113,4 +6113,18 @@ export default {
   "Train by {0} to keep your streak.": "Latihan sebelum {0} agar runtutanmu bertahan.",
   "Train today to keep your streak.": "Latihan hari ini agar runtutanmu bertahan.",
   "{0} day streak": "Runtutan {0} hari",
+  // --- Friends feed: fist bumps and comments ---
+  "Fist bump": "Tos tinju",
+  "Take back your fist bump": "Batalkan tos tinjumu",
+  "Fist bumps: {0}": "Tos tinju: {0}",
+  "Comments: {0}": "Komentar: {0}",
+  "Fist bumps from {0}": "Tos tinju dari {0}",
+  "No fist bumps yet.": "Belum ada tos tinju.",
+  "{0} more": "{0} lainnya",
+  "No comments yet. Say something nice.": "Belum ada komentar. Katakan sesuatu yang baik.",
+  "Write a comment": "Tulis komentar",
+  "You cannot see this workout any more.": "Kamu tidak bisa melihat latihan ini lagi.",
+  "That is a bit long. Keep it to 280 characters.": "Agak panjang. Maksimal 280 karakter.",
+  "Write something first.": "Tulis sesuatu dulu.",
+  "Only who wrote it, or whose workout it is, can delete it.": "Hanya penulisnya, atau pemilik latihan, yang bisa menghapusnya.",
 };

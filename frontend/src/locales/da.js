@@ -6088,4 +6088,18 @@ export default {
   "Train by {0} to keep your streak.": "Træn senest {0} for at holde din stime.",
   "Train today to keep your streak.": "Træn i dag for at holde din stime.",
   "{0} day streak": "{0} dages stime",
+  // --- Friends feed: fist bumps and comments ---
+  "Fist bump": "Knytnæve",
+  "Take back your fist bump": "Tag din knytnæve tilbage",
+  "Fist bumps: {0}": "Knytnæver: {0}",
+  "Comments: {0}": "Kommentarer: {0}",
+  "Fist bumps from {0}": "Knytnæver fra {0}",
+  "No fist bumps yet.": "Ingen knytnæver endnu.",
+  "{0} more": "{0} mere",
+  "No comments yet. Say something nice.": "Ingen kommentarer endnu. Sig noget pænt.",
+  "Write a comment": "Skriv en kommentar",
+  "You cannot see this workout any more.": "Du kan ikke længere se denne træning.",
+  "That is a bit long. Keep it to 280 characters.": "Det er lidt langt. Hold det under 280 tegn.",
+  "Write something first.": "Skriv noget først.",
+  "Only who wrote it, or whose workout it is, can delete it.": "Kun den, der skrev den, eller ejeren af træningen kan slette den.",
 }

@@ -4555,6 +4555,20 @@ export const PT_BR_OVERRIDES = {
   "Train by {0} to keep your streak.": "Treine até {0} para manter sua sequência.",
   "Train today to keep your streak.": "Treine hoje para manter sua sequência.",
   "{0} day streak": "Sequência de {0} dias",
+  // --- Friends feed: fist bumps and comments ---
+  "Fist bump": "Soquinho",
+  "Take back your fist bump": "Desfazer seu soquinho",
+  "Fist bumps: {0}": "Soquinhos: {0}",
+  "Comments: {0}": "Comentários: {0}",
+  "Fist bumps from {0}": "Soquinhos de {0}",
+  "No fist bumps yet.": "Nenhum soquinho ainda.",
+  "{0} more": "mais {0}",
+  "No comments yet. Say something nice.": "Nenhum comentário ainda. Diga algo legal.",
+  "Write a comment": "Escreva um comentário",
+  "You cannot see this workout any more.": "Você não pode mais ver este treino.",
+  "That is a bit long. Keep it to 280 characters.": "Ficou um pouco longo. No máximo 280 caracteres.",
+  "Write something first.": "Escreva algo primeiro.",
+  "Only who wrote it, or whose workout it is, can delete it.": "Só quem escreveu, ou o dono do treino, pode apagar.",
 }
 
 export default { ...pt, ...PT_BR_OVERRIDES }

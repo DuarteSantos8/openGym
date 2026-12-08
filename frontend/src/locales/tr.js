@@ -6148,4 +6148,18 @@ export default {
   "Train by {0} to keep your streak.": "Serini korumak için {0} tarihine kadar antrenman yap.",
   "Train today to keep your streak.": "Serini korumak için bugün antrenman yap.",
   "{0} day streak": "{0} günlük seri",
+  // --- Friends feed: fist bumps and comments ---
+  "Fist bump": "Yumruk tokuşturma",
+  "Take back your fist bump": "Yumruğunu geri al",
+  "Fist bumps: {0}": "Yumruklar: {0}",
+  "Comments: {0}": "Yorumlar: {0}",
+  "Fist bumps from {0}": "Yumruk gönderenler: {0}",
+  "No fist bumps yet.": "Henüz yumruk yok.",
+  "{0} more": "{0} kişi daha",
+  "No comments yet. Say something nice.": "Henüz yorum yok. Güzel bir şey söyle.",
+  "Write a comment": "Yorum yaz",
+  "You cannot see this workout any more.": "Bu antrenmanı artık göremezsin.",
+  "That is a bit long. Keep it to 280 characters.": "Biraz uzun oldu. En fazla 280 karakter.",
+  "Write something first.": "Önce bir şey yaz.",
+  "Only who wrote it, or whose workout it is, can delete it.": "Yalnızca yazan kişi ya da antrenmanın sahibi silebilir.",
 }

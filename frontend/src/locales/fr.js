@@ -6148,4 +6148,18 @@ export default {
   "Train by {0} to keep your streak.": "Entraîne-toi d’ici le {0} pour garder ta série.",
   "Train today to keep your streak.": "Entraîne-toi aujourd’hui pour garder ta série.",
   "{0} day streak": "Série de {0} jours",
+  // --- Friends feed: fist bumps and comments ---
+  "Fist bump": "Check du poing",
+  "Take back your fist bump": "Retirer ton check",
+  "Fist bumps: {0}": "Checks : {0}",
+  "Comments: {0}": "Commentaires : {0}",
+  "Fist bumps from {0}": "Checks de {0}",
+  "No fist bumps yet.": "Pas encore de check.",
+  "{0} more": "{0} de plus",
+  "No comments yet. Say something nice.": "Pas encore de commentaire. Dis quelque chose de sympa.",
+  "Write a comment": "Écrire un commentaire",
+  "You cannot see this workout any more.": "Tu ne peux plus voir cette séance.",
+  "That is a bit long. Keep it to 280 characters.": "C’est un peu long. 280 caractères maximum.",
+  "Write something first.": "Écris d’abord quelque chose.",
+  "Only who wrote it, or whose workout it is, can delete it.": "Seul son auteur, ou la personne dont c’est la séance, peut le supprimer.",
 }

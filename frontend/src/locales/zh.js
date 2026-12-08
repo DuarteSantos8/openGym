@@ -6148,4 +6148,18 @@ export default {
   "Train by {0} to keep your streak.": "在 {0} 前训练以保持连胜。",
   "Train today to keep your streak.": "今天训练以保持连胜。",
   "{0} day streak": "连胜 {0} 天",
+  // --- Friends feed: fist bumps and comments ---
+  "Fist bump": "碰拳",
+  "Take back your fist bump": "取消碰拳",
+  "Fist bumps: {0}": "碰拳：{0}",
+  "Comments: {0}": "评论：{0}",
+  "Fist bumps from {0}": "{0} 碰了拳",
+  "No fist bumps yet.": "还没有人碰拳。",
+  "{0} more": "另外 {0} 人",
+  "No comments yet. Say something nice.": "还没有评论。说点好听的吧。",
+  "Write a comment": "写评论",
+  "You cannot see this workout any more.": "你已经看不到这次训练了。",
+  "That is a bit long. Keep it to 280 characters.": "有点长了。最多 280 个字符。",
+  "Write something first.": "先写点什么。",
+  "Only who wrote it, or whose workout it is, can delete it.": "只有作者或训练的主人可以删除。",
 }

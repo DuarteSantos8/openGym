@@ -6203,4 +6203,18 @@ export default {
   "Train by {0} to keep your streak.": "تمرّن قبل {0} لتحافظ على سلسلتك.",
   "Train today to keep your streak.": "تمرّن اليوم لتحافظ على سلسلتك.",
   "{0} day streak": "سلسلة {0} أيام",
+  // --- Friends feed: fist bumps and comments ---
+  "Fist bump": "ضربة قبضة",
+  "Take back your fist bump": "اسحب ضربة القبضة",
+  "Fist bumps: {0}": "ضربات القبضة: {0}",
+  "Comments: {0}": "التعليقات: {0}",
+  "Fist bumps from {0}": "ضربات قبضة من {0}",
+  "No fist bumps yet.": "لا توجد ضربات قبضة بعد.",
+  "{0} more": "و{0} آخرون",
+  "No comments yet. Say something nice.": "لا توجد تعليقات بعد. قل شيئًا لطيفًا.",
+  "Write a comment": "اكتب تعليقًا",
+  "You cannot see this workout any more.": "لم يعد بإمكانك رؤية هذا التمرين.",
+  "That is a bit long. Keep it to 280 characters.": "النص طويل قليلًا. الحد 280 حرفًا.",
+  "Write something first.": "اكتب شيئًا أولًا.",
+  "Only who wrote it, or whose workout it is, can delete it.": "يمكن حذفه فقط لمن كتبه أو لصاحب التمرين.",
 }

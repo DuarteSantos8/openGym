@@ -3000,10 +3000,12 @@ paths:
       operationId: socialFeed
       summary: "Your friends' recent workouts"
       description: >-
-        Newest first, from friends who share workouts with you: the last 30 days, at most 10 per
-        friend and 50 in all. Each item is a session summary (day, name, minutes, sets, volume,
-        PRs, effort points, exercises with their best set) with `friend` (the friendship id) and
-        `by` (their name). `me` is your own day streak, points and sessions this week.
+        Newest first, your own sessions and those of friends who share workouts with you: the last
+        30 days, at most 10 per person and 50 in all. Each item is a session summary (day, name,
+        minutes, sets, volume, PRs, effort points, exercises with their best set) with `owner`
+        (`me`, or the friendship id, also in `friend`), `workout` (the workout's key), `by` (the
+        name), `mine` on your own, and `social`: `bumps`, `bumped` (yours), `comments` (the count)
+        and `last` (the newest comment). `me` is your own day streak, points and sessions this week.
       responses:
         '200':
           description: Done.
@@ -3013,6 +3015,159 @@ paths:
         '401': { $ref: '#/components/responses/Unauthorized' }
         '404':
           description: Not found, or `social-off`.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '429':
+          description: Over the account budget (`rate-limited`).
+  /api/social/react:
+    post:
+      tags: [social]
+      operationId: socialReact
+      summary: 'Fist bump a workout'
+      description: >-
+        One bump per person per workout, on or off. Only on a friend's workout you can see: one of
+        their last ten sessions while they share workouts with you. Answers the workout's
+        `bumps`, `bumped`, `comments` and `last`, as in the feed.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                owner: { type: string, description: "The friendship id (fl_...)" }
+                workout: { type: string, description: "The workout's key, from the feed" }
+                on: { type: boolean }
+      responses:
+        '200':
+          description: Done.
+          content:
+            application/json:
+              schema: { type: object }
+        '400':
+          description: No `on`, a bad workout key (`bad-workout`), or your own workout (`own-workout`).
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404':
+          description: No such workout you may see (`not-found`), or `social-off`.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '429':
+          description: Over the account budget (`rate-limited`).
+  /api/social/comments:
+    get:
+      tags: [social]
+      operationId: socialComments
+      summary: "A workout's bumps and comments"
+      description: >-
+        Who bumped it (`bumpers`: a name, or `me`) and every comment, oldest first (`id`, `by`,
+        `text`, `at`, `mine` on yours, `canDelete` on yours and on every one on your own workout).
+        Bumps and comments from someone who is no longer the owner's friend are hidden.
+      parameters:
+        - { name: owner, in: query, required: true, schema: { type: string }, description: "`me`, or the friendship id (fl_...)" }
+        - { name: workout, in: query, required: true, schema: { type: string }, description: "The workout's key, from the feed" }
+      responses:
+        '200':
+          description: Done.
+          content:
+            application/json:
+              schema: { type: object }
+        '400':
+          description: A bad workout key (`bad-workout`).
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404':
+          description: No such workout you may see (`not-found`), or `social-off`.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '429':
+          description: Over the account budget (`rate-limited`).
+  /api/social/comment:
+    post:
+      tags: [social]
+      operationId: socialComment
+      summary: 'Comment on a workout'
+      description: >-
+        Plain text, up to 280 characters, on your own workout or one you may see. At most 200
+        comments a workout, and 30 comments an hour per account (`social.comment`, besides
+        `social.write`). Answers the whole thread, as `GET /api/social/comments`.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                owner: { type: string, description: "`me`, or the friendship id (fl_...)" }
+                workout: { type: string }
+                text: { type: string, maxLength: 280 }
+      responses:
+        '200':
+          description: Done.
+          content:
+            application/json:
+              schema: { type: object }
+        '400':
+          description: Nothing written (`empty`), too long (`too-long`) or a bad workout key (`bad-workout`).
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404':
+          description: No such workout you may see (`not-found`), or `social-off`.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '409':
+          description: The workout has 200 comments (`too-many`).
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '429':
+          description: Over the account budget (`rate-limited`).
+  /api/social/comment/delete:
+    post:
+      tags: [social]
+      operationId: socialCommentDelete
+      summary: 'Delete a comment'
+      description: >-
+        Your own comment, or any comment on your own workout. Answers the whole thread.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                owner: { type: string, description: "`me`, or the friendship id (fl_...)" }
+                workout: { type: string }
+                id: { type: string, description: "The comment id (cm_...)" }
+      responses:
+        '200':
+          description: Done.
+          content:
+            application/json:
+              schema: { type: object }
+        '400':
+          description: No comment id, or a bad workout key (`bad-workout`).
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403':
+          description: Not your comment and not your workout (`not-yours`).
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '404':
+          description: No such workout or comment (`not-found`), or `social-off`.
           content:
             application/json:
               schema: { $ref: '#/components/schemas/Error' }

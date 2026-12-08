@@ -6080,4 +6080,18 @@ export default {
   "Train by {0} to keep your streak.": "{0}までにトレーニングしてストリークを守りましょう。",
   "Train today to keep your streak.": "今日トレーニングしてストリークを守りましょう。",
   "{0} day streak": "{0}日ストリーク",
+  // --- Friends feed: fist bumps and comments ---
+  "Fist bump": "グータッチ",
+  "Take back your fist bump": "グータッチを取り消す",
+  "Fist bumps: {0}": "グータッチ: {0}",
+  "Comments: {0}": "コメント: {0}",
+  "Fist bumps from {0}": "{0}からのグータッチ",
+  "No fist bumps yet.": "まだグータッチはありません。",
+  "{0} more": "ほか{0}人",
+  "No comments yet. Say something nice.": "まだコメントはありません。ひとこと応援しよう。",
+  "Write a comment": "コメントを書く",
+  "You cannot see this workout any more.": "このワークアウトはもう見られません。",
+  "That is a bit long. Keep it to 280 characters.": "少し長すぎます。280文字までにしてください。",
+  "Write something first.": "まず何か書いてください。",
+  "Only who wrote it, or whose workout it is, can delete it.": "削除できるのは書いた人か、ワークアウトの持ち主だけです。",
 }

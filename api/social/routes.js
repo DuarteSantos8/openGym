@@ -6,12 +6,13 @@
  * Ids travel in the body or the query, never the path, like /api/sharing. */
 import { SocialError, SHARE_KEYS } from './store.js';
 import { ranksOf, FRESH_BW_DAYS } from './rank.js';
-import { friendView, ranksFor, recentWorkouts } from './view.js';
+import { friendView, ranksFor, recentWorkouts, visibleWorkoutKeys, ownWorkoutKeys } from './view.js';
+import { isWorkoutKey, cleanComment, COMMENT_MAX } from './activity.js';
 import { effortOf, weekOf, STREAK_GAP } from './effort.js';
 
 const idOf = v => (typeof v === 'string' && /^fl_[A-Za-z0-9_-]{12}$/.test(v) ? v : null);
 
-export function socialRoutes({ json, readBody, readSession, userById, store, budgets, readState, on, today = () => new Date().toISOString().slice(0, 10), now = Date.now, audit }) {
+export function socialRoutes({ json, readBody, readSession, userById, store, activity, budgets, readState, on, today = () => new Date().toISOString().slice(0, 10), now = Date.now, audit }) {
   const guard = (budget, fn) => async (req, res) => {
     if (!on()) return json(res, 404, { error: 'social is off on this server', code: 'social-off' });
     const user = readSession(req);
@@ -46,6 +47,51 @@ export function socialRoutes({ json, readBody, readSession, userById, store, bud
     const l = id && store.linksOf(uid).find(x => x.id === id && x.status === 'active' && live(x.other));
     if (!l) throw new SocialError(404, 'not-found', 'no such friend');
     return l;
+  };
+
+  /* Bumps and comments (activity.js). A workout is named by `owner` ('me', or the friendship id
+   * fl_...) and `workout` (the key view.js gives it), and allowed only while you may see it: your
+   * own, or one of a friend's last ten sessions while they share workouts with you. */
+  const notFound = () => new SocialError(404, 'not-found', 'no such workout');
+  const postFor = (user, owner, workout) => {
+    if (!isWorkoutKey(workout)) throw new SocialError(400, 'bad-workout', 'owner and workout required');
+    if (owner === 'me') {
+      if (!ownWorkoutKeys(readState(user.id) || {}).has(workout)) throw notFound();
+      return { uid: user.id, workout };
+    }
+    const id = idOf(owner);
+    const l = id && store.linksOf(user.id).find(x => x.id === id && x.status === 'active' && live(x.other));
+    if (!l || !store.shareOf(l, l.other).workouts) throw notFound();
+    if (!visibleWorkoutKeys(readState(l.other) || {}).has(workout)) throw notFound();
+    return { uid: l.other, workout };
+  };
+  // Whose bumps and comments count on `owner`'s workouts: theirs, and their friends' right now. A
+  // friend removed later is hidden, not deleted, and is back if you are friends again.
+  const countsOn = owner => {
+    const friends = new Set(store.linksOf(owner).filter(l => l.status === 'active' && live(l.other)).map(l => l.other));
+    return uid => uid === owner || friends.has(uid);
+  };
+  const shown = (p, owner) => {
+    const ok = countsOn(owner);
+    return { bumps: (p?.bumps || []).filter(b => ok(b.uid)), comments: (p?.comments || []).filter(c => ok(c.uid)) };
+  };
+  const commentRow = (c, viewer, owner) => ({
+    id: c.id, by: nameOf(c.uid), text: c.text, at: c.at,
+    ...(c.uid === viewer ? { mine: true } : {}), ...(c.uid === viewer || owner === viewer ? { canDelete: true } : {}),
+  });
+  // The card in the feed: counts, your bump, the last comment.
+  const summaryOf = (owner, workout, viewer) => {
+    const { bumps, comments } = shown(activity.post(owner, workout), owner);
+    const last = comments[comments.length - 1];
+    return { bumps: bumps.length, bumped: bumps.some(b => b.uid === viewer), comments: comments.length, last: last ? commentRow(last, viewer, owner) : null };
+  };
+  // The comments sheet: everything on the workout.
+  const threadOf = (owner, workout, viewer) => {
+    const { bumps, comments } = shown(activity.post(owner, workout), owner);
+    return {
+      bumps: bumps.length, bumped: bumps.some(b => b.uid === viewer), bumpers: bumps.map(b => (b.uid === viewer ? { me: true } : { name: nameOf(b.uid) })),
+      comments: comments.map(c => commentRow(c, viewer, owner)), mine: owner === viewer,
+    };
   };
 
   return {
@@ -113,20 +159,66 @@ export function socialRoutes({ json, readBody, readSession, userById, store, bud
       });
     }),
 
-    // Friends' recent sessions, newest first: only from friends who share workouts with you, the
-    // last 30 days, at most 10 a friend and 50 in all.
+    // Friends' recent sessions and your own, newest first: only from friends who share workouts
+    // with you, the last 30 days, at most 10 a person and 50 in all. Each with its bumps and comments.
     'GET /api/social/feed': guard('social.read', async (req, res, user) => {
       const since = new Date(now() - 30 * 86400000).toISOString().slice(0, 10);
       const items = [];
+      const add = (S, uid, base) => {
+        const unit = S.unit === 'lb' ? 'lb' : 'kg';
+        for (const w of recentWorkouts(S, 10)) if (w.d >= since) items.push({ uid, item: { ...base, unit, ...w } });
+      };
+      const mineS = readState(user.id) || {};
+      add(mineS, user.id, { owner: 'me', mine: true, by: user.name || '' });
       for (const l of store.linksOf(user.id)) {
         if (l.status !== 'active' || !live(l.other) || !store.shareOf(l, l.other).workouts) continue;
-        const S = readState(l.other) || {};
-        const unit = S.unit === 'lb' ? 'lb' : 'kg';
-        for (const w of recentWorkouts(S, 10)) if (w.d >= since) items.push({ friend: l.id, by: nameOf(l.other), unit, ...w });
+        add(readState(l.other) || {}, l.other, { owner: l.id, friend: l.id, by: nameOf(l.other) });
       }
-      items.sort((a, b) => (a.d < b.d ? 1 : a.d > b.d ? -1 : 0));
+      items.sort((a, b) => (a.item.d < b.item.d ? 1 : a.item.d > b.item.d ? -1 : 0));
+      const out = items.slice(0, 50).map(({ uid, item }) => ({ ...item, social: summaryOf(uid, item.workout, user.id) }));
       // Your own streak and week, for the card on top.
-      json(res, 200, { me: effortOf(readState(user.id) || {}, today()), items: items.slice(0, 50) });
+      json(res, 200, { me: effortOf(mineS, today()), items: out });
+    }),
+
+    // Bump a workout, or take the bump back: { owner, workout, on }. Not your own.
+    'POST /api/social/react': guard('social.write', async (req, res, user) => {
+      const b = await bodyOf(req);
+      if (typeof b.on !== 'boolean') return json(res, 400, { error: 'on required', code: 'bad-on' });
+      const p = postFor(user, b.owner, b.workout);
+      if (p.uid === user.id) return json(res, 400, { error: 'that is your own workout', code: 'own-workout' });
+      activity.bump(p.uid, p.workout, user.id, b.on);
+      json(res, 200, summaryOf(p.uid, p.workout, user.id));
+    }),
+
+    // Everything on one workout: who bumped it and every comment, oldest first.
+    'GET /api/social/comments': guard('social.read', async (req, res, user) => {
+      const q = new URL(req.url, 'http://x').searchParams;
+      const p = postFor(user, q.get('owner'), q.get('workout'));
+      json(res, 200, threadOf(p.uid, p.workout, user.id));
+    }),
+
+    // A comment: { owner, workout, text }, plain text up to 280 characters. Also spends social.comment.
+    'POST /api/social/comment': guard('social.write', async (req, res, user) => {
+      const b = await bodyOf(req);
+      const p = postFor(user, b.owner, b.workout);
+      // Checked before the budget, so a slip of the thumb costs nothing.
+      const c = cleanComment(b.text);
+      if (c.error) return json(res, 400, c.error === 'empty' ? { error: 'write something first', code: 'empty' } : { error: `at most ${COMMENT_MAX} characters`, code: 'too-long' });
+      const wait = budgets.take('social.comment', user.id);
+      if (wait) return json(res, 429, { error: 'slow down a little', code: 'rate-limited', retryAfter: wait }, { 'Retry-After': String(wait) });
+      activity.comment(p.uid, p.workout, user.id, b.text);
+      json(res, 200, threadOf(p.uid, p.workout, user.id));
+    }),
+
+    // Delete a comment: { owner, workout, id }. Your own, or any on your workout.
+    'POST /api/social/comment/delete': guard('social.write', async (req, res, user) => {
+      const b = await bodyOf(req);
+      const p = postFor(user, b.owner, b.workout);
+      if (typeof b.id !== 'string' || !/^cm_[A-Za-z0-9_-]{12}$/.test(b.id)) return json(res, 400, { error: 'id required' });
+      // A comment hidden from you (its author is no longer the owner's friend) is not there for you.
+      if (!shown(activity.post(p.uid, p.workout), p.uid).comments.some(c => c.id === b.id)) throw new SocialError(404, 'not-found', 'no such comment');
+      activity.removeComment(p.uid, p.workout, b.id, user.id);
+      json(res, 200, threadOf(p.uid, p.workout, user.id));
     }),
 
     // You and every friend who shares ranks or workouts with you. The app sorts it by the board

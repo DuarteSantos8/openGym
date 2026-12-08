@@ -15,13 +15,15 @@ import { copyText } from '../lib/clipboard.js'
 import { initialOf } from '../lib/avatar.js'
 import {
   socialOn, getSocial, newFriendCode, requestFriend, acceptFriend, declineFriend, removeFriend, setFriendShare,
-  getRanks, getFriend, getLeaderboard, getFeed, tierName, tierOf, tierColor, tierProgress, tierLabel, muscleGroups, tierFills,
+  getRanks, getFriend, getLeaderboard, getFeed, reactTo, tierName, tierOf, tierColor, tierProgress, tierLabel, muscleGroups, tierFills,
   boardRows, boardLifts, socialError, BOARD,
 } from '../lib/social-api.js'
 import { Button, Segmented, Section, Row, Switch, TextField, MenuButton } from '../components/ui.jsx'
 import Icon from '../components/Icon.jsx'
 import BodyMap from '../components/BodyMap.jsx'
 import { EffortCard, effortRules } from '../components/Effort.jsx'
+import CommentsSheet from '../components/CommentsSheet.jsx'
+import { cardSocial, withBump, authorOf } from '../lib/social-feed.ts'
 import { confirmSheet } from '../sheets.jsx'
 import './Community.css'
 import './Social.css'
@@ -267,6 +269,48 @@ function FriendsTab() {
 
 /* ---------------------------------------------------------------- feed */
 
+/** One session in the feed: tap it for the friend's page (your own opens its comments), bump it,
+ *  open its comments. A server from before bumps and comments sends no `workout`: no buttons then. */
+function FeedPost({ w, onFriend }) {
+  const [card, setCard] = useState(() => cardSocial(w))
+  const [busy, setBusy] = useState(false)
+  useEffect(() => { setCard(cardSocial(w)) }, [w])
+  const social = !!(w.owner && w.workout)
+  const you = t('You')
+  const comments = () => useUI.getState().openSheet(() => <CommentsSheet owner={w.owner} workout={w.workout}
+    title={w.name || t('Workout')} by={w.mine ? you : w.by} onChange={setCard} />)
+  // Shown at once, put back if the server says no.
+  const bump = () => {
+    if (busy) return
+    const before = card, on = !card.bumped
+    setCard(withBump(card, on))
+    setBusy(true)
+    reactTo(w.owner, w.workout, on).then(r => setCard(cardSocial({ social: r })))
+      .catch(e => { setCard(before); toast(socialError(e)) }).finally(() => setBusy(false))
+  }
+  return <div className="card soc-post">
+    <button type="button" className="soc-post-body" onClick={w.mine ? (social ? comments : undefined) : () => onFriend(w.friend)}>
+      <span className="soc-post-top"><Face name={w.by} /><span className="grow"><b>{w.mine ? you : w.by}</b><span className="small dim">{fmtDate(w.d)}</span></span></span>
+      <span className="soc-post-name">{w.name || t('Workout')}</span>
+      <span className="small dim">{[w.minutes ? t('{0} min', String(w.minutes)) : null, t('{0} sets', String(w.sets)), w.volume ? num(w.volume) + ' ' + w.unit : null, w.prs ? t('PRs: {0}', String(w.prs)) : null].filter(Boolean).join(' · ')}</span>
+      {w.points > 0 && <span className="soc-post-pts">{t('+{0} points', String(w.points))}</span>}
+      <span className="soc-post-ex">{w.entries.slice(0, 6).map((e, j) => <span key={j} className="small">{e.name || exerciseNameFor(exOr(e.id))}{e.best ? ` · ${num(e.best.w)}×${e.best.r}` : ''}</span>)}</span>
+    </button>
+    {social && card.last && <button type="button" className="soc-post-last small" onClick={comments}>
+      <b>{authorOf(card.last, you)}</b> <span>{card.last.text}</span>
+    </button>}
+    {social && <div className="soc-post-acts">
+      {w.mine
+        ? <span className="soc-bump soc-bump-count" aria-label={t('Fist bumps: {0}', String(card.bumps))}><Icon name="arm" /><span>{card.bumps}</span></span>
+        : <button type="button" className={'soc-bump' + (card.bumped ? ' on' : '')} aria-pressed={card.bumped} disabled={busy} onClick={bump}
+          aria-label={card.bumped ? t('Take back your fist bump') : t('Fist bump')}><Icon name="arm" /><span>{card.bumps || ''}</span></button>}
+      <button type="button" className="soc-bump" onClick={comments} aria-label={t('Comments: {0}', String(card.comments))}>
+        <Icon name="chat" /><span>{card.comments || ''}</span>
+      </button>
+    </div>}
+  </div>
+}
+
 function FeedTab({ onFriends }) {
   const { data, error, loading, reload } = useLoad(getFeed, [])
   if (loading && !data) return <div className="com-skel" aria-hidden="true"><span /><span /></div>
@@ -274,19 +318,15 @@ function FeedTab({ onFriends }) {
   if (!data) return null
   const open = id => useUI.getState().openSheet(close => <FriendSheet id={id} close={close} onChanged={reload} />)
   const mine = data.me && <EffortCard effort={data.me} />
-  if (!data.items.length) return <>{mine}<div className="empty com-empty"><div className="ico"><Icon name="person" /></div>
+  // Your own sessions are in the feed too (for their bumps and comments); the hint stays until a friend's is.
+  const none = !data.items.some(w => !w.mine) && <div className="empty com-empty"><div className="ico"><Icon name="person" /></div>
     <p>{t('Nothing from your friends in the last 30 days. Their workouts show up here when they share them with you.')}</p>
     <Button size="sm" variant="tinted" onClick={onFriends}>{t('Add a friend')}</Button>
-  </div></>
+  </div>
   return <div className="soc-feed">
     {mine}
-    {data.items.map((w, i) => <button key={i} type="button" className="card soc-post" onClick={() => open(w.friend)}>
-      <span className="soc-post-top"><Face name={w.by} /><span className="grow"><b>{w.by}</b><span className="small dim">{fmtDate(w.d)}</span></span></span>
-      <span className="soc-post-name">{w.name || t('Workout')}</span>
-      <span className="small dim">{[w.minutes ? t('{0} min', String(w.minutes)) : null, t('{0} sets', String(w.sets)), w.volume ? num(w.volume) + ' ' + w.unit : null, w.prs ? t('PRs: {0}', String(w.prs)) : null].filter(Boolean).join(' · ')}</span>
-      {w.points > 0 && <span className="soc-post-pts">{t('+{0} points', String(w.points))}</span>}
-      <span className="soc-post-ex">{w.entries.slice(0, 6).map((e, j) => <span key={j} className="small">{e.name || exerciseNameFor(exOr(e.id))}{e.best ? ` · ${num(e.best.w)}×${e.best.r}` : ''}</span>)}</span>
-    </button>)}
+    {none}
+    {data.items.map((w, i) => <FeedPost key={w.workout ? w.owner + ':' + w.workout : i} w={w} onFriend={open} />)}
   </div>
 }
 

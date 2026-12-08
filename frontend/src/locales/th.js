@@ -6159,4 +6159,18 @@ export default {
   "Train by {0} to keep your streak.": "ฝึกภายใน {0} เพื่อรักษาสตรีค",
   "Train today to keep your streak.": "ฝึกวันนี้เพื่อรักษาสตรีค",
   "{0} day streak": "สตรีค {0} วัน",
+  // --- Friends feed: fist bumps and comments ---
+  "Fist bump": "ชนกำปั้น",
+  "Take back your fist bump": "ยกเลิกการชนกำปั้น",
+  "Fist bumps: {0}": "ชนกำปั้น: {0}",
+  "Comments: {0}": "ความคิดเห็น: {0}",
+  "Fist bumps from {0}": "ชนกำปั้นจาก {0}",
+  "No fist bumps yet.": "ยังไม่มีใครชนกำปั้น",
+  "{0} more": "อีก {0} คน",
+  "No comments yet. Say something nice.": "ยังไม่มีความคิดเห็น พูดอะไรดีๆ หน่อย",
+  "Write a comment": "เขียนความคิดเห็น",
+  "You cannot see this workout any more.": "คุณไม่สามารถดูการออกกำลังกายนี้ได้แล้ว",
+  "That is a bit long. Keep it to 280 characters.": "ยาวไปหน่อย ไม่เกิน 280 ตัวอักษร",
+  "Write something first.": "เขียนอะไรสักอย่างก่อน",
+  "Only who wrote it, or whose workout it is, can delete it.": "ลบได้เฉพาะคนเขียนหรือเจ้าของการออกกำลังกายเท่านั้น",
 }

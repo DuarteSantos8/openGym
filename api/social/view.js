@@ -6,6 +6,7 @@
  *               Without it a friend sees scores only, since a ratio and a lift give your weight away.
  *   workouts    your last sessions: day, name, length, sets, volume, points, the exercises and best
  *               sets; and your day streak and this week's points (effort.js) */
+import crypto from 'node:crypto';
 import { ranksOf } from './rank.js';
 import { pointsByWorkout, effortOf } from './effort.js';
 import { workoutVolume, workoutSets, weekOf, addDays } from '../trainers/projections.js';
@@ -25,6 +26,18 @@ export function ranksFor(R, { numbers = false } = {}) {
   });
   return { overall: R.overall, cardio: R.cardio, lifts: R.lifts.map(lift), muscles: R.muscles, missing: R.missing, unit: R.unit, ...(numbers ? { sex: R.sex } : {}) };
 }
+
+/** A workout's key for bumps and comments: its own id, or for one without a usable id a hash of
+ *  its day, start and name, made here so a phone never names a workout it may not see. */
+export function workoutKey(w) {
+  if (typeof w?.id === 'string' && /^[A-Za-z0-9_-]{1,64}$/.test(w.id)) return w.id;
+  return 'h_' + crypto.createHash('sha256').update(`${w?.d}|${num(w?.start)}|${str(w?.name, 80)}`).digest('base64url').slice(0, 16);
+}
+
+/** The keys of the workouts a friend who shares workouts sees: the last `n`, as recentWorkouts. */
+export const visibleWorkoutKeys = (S, n = 10) => new Set(dated(S).slice(0, n).map(workoutKey));
+/** Every workout of the profile, for its owner. */
+export const ownWorkoutKeys = S => new Set(dated(S).map(workoutKey));
 
 const dated = S => records(S?.workouts).filter(w => isISO(w.d)).sort((a, b) => (a.d < b.d ? 1 : a.d > b.d ? -1 : num(b.start) - num(a.start)));
 
@@ -48,7 +61,7 @@ export function recentWorkouts(S, n = 10) {
       return { id: str(e.id, 64), ...(custom[e.id] ? { name: custom[e.id] } : {}), sets, ...(best ? { best } : {}) };
     }).filter(e => e.sets > 0);
     return {
-      d: w.d, name: str(w.name, 80), minutes, sets: workoutSets(w), volume: workoutVolume(w),
+      workout: workoutKey(w), d: w.d, name: str(w.name, 80), minutes, sets: workoutSets(w), volume: workoutVolume(w),
       prs: Array.isArray(w.prs) ? w.prs.length : 0, points: points.get(w)?.total || 0, entries,
     };
   });

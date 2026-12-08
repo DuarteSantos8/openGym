@@ -6195,4 +6195,18 @@ export default {
   "Train by {0} to keep your streak.": "Träna senast {0} för att hålla sviten.",
   "Train today to keep your streak.": "Träna i dag för att hålla sviten.",
   "{0} day streak": "{0} dagars svit",
+  // --- Friends feed: fist bumps and comments ---
+  "Fist bump": "Knytnävshälsning",
+  "Take back your fist bump": "Ta tillbaka din knytnävshälsning",
+  "Fist bumps: {0}": "Knytnävshälsningar: {0}",
+  "Comments: {0}": "Kommentarer: {0}",
+  "Fist bumps from {0}": "Knytnävshälsningar från {0}",
+  "No fist bumps yet.": "Inga knytnävshälsningar än.",
+  "{0} more": "{0} till",
+  "No comments yet. Say something nice.": "Inga kommentarer än. Säg något snällt.",
+  "Write a comment": "Skriv en kommentar",
+  "You cannot see this workout any more.": "Du kan inte se det här passet längre.",
+  "That is a bit long. Keep it to 280 characters.": "Det blev lite långt. Håll dig till 280 tecken.",
+  "Write something first.": "Skriv något först.",
+  "Only who wrote it, or whose workout it is, can delete it.": "Bara den som skrev den, eller den vars pass det är, kan ta bort den.",
 }

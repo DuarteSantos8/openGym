@@ -62,6 +62,7 @@ import { libraryConfig, publicLibraryConfig } from './library/config.js';
 import { createLibraryStore } from './library/store.js';
 import { libraryRoutes } from './library/routes.js';
 import { createSocialStore } from './social/store.js';
+import { createActivityStore } from './social/activity.js';
 import { socialRoutes } from './social/routes.js';
 import { currentConsent } from './consent.js';
 import { oidcConfig } from './oidc/config.js';
@@ -230,6 +231,8 @@ const perms = createPermissions({
 const budgets = createBudgets();
 // Friends and friend codes (friends.json), apart from db.json and org.json.
 const social = createSocialStore({ file: path.join(DATA, 'friends.json') });
+// Fist bumps and comments on workouts (social-activity.json), beside it.
+const socialActivity = createActivityStore({ file: path.join(DATA, 'social-activity.json') });
 const codeGuard = createCodeGuard();
 // 0600: db.json holds passkey credential material. It used to be covered by a blanket 0700 on
 // the whole directory; now that the directory stays traversable, the file carries its own mode.
@@ -1640,6 +1643,8 @@ function removeAccount(u) {
   try { library.removeUser(u.id); } catch (e) { console.error('library: could not withdraw items of', u.id, e.message); }
   // Their friend code and every friendship or request they had.
   try { social.forget(u.id); } catch (e) { console.error('social: could not remove', u.id, e.message); }
+  // Their bumps and comments, and those on their workouts.
+  try { socialActivity.forget(u.id); } catch (e) { console.error('social: could not remove activity of', u.id, e.message); }
   saveDb();
 }
 
@@ -3675,7 +3680,7 @@ const routes = {
   /* ---------- friends and ranks ---------- */
   // social/routes.js; with SOCIAL off they answer 404 'social-off'.
   ...socialRoutes({
-    json, readBody, readSession, audit, budgets, store: social, on: () => SOCIAL,
+    json, readBody, readSession, audit, budgets, store: social, activity: socialActivity, on: () => SOCIAL,
     userById: id => db.users.find(u => u.id === id) || null,
     readState: uid => readStateCached(uid),
     today: () => userNow(process.env.TZ || 'UTC')?.date || new Date().toISOString().slice(0, 10)

@@ -6114,4 +6114,18 @@ export default {
   "Train by {0} to keep your streak.": "تا {0} تمرین کن تا زنجیره‌ات بماند.",
   "Train today to keep your streak.": "امروز تمرین کن تا زنجیره‌ات بماند.",
   "{0} day streak": "زنجیرهٔ {0} روزه",
+  // --- Friends feed: fist bumps and comments ---
+  "Fist bump": "مشت دوستانه",
+  "Take back your fist bump": "پس گرفتن مشت دوستانه",
+  "Fist bumps: {0}": "مشت‌ها: {0}",
+  "Comments: {0}": "نظرها: {0}",
+  "Fist bumps from {0}": "مشت دوستانه از {0}",
+  "No fist bumps yet.": "هنوز مشتی نزده‌اند.",
+  "{0} more": "و {0} نفر دیگر",
+  "No comments yet. Say something nice.": "هنوز نظری نیست. یک چیز خوب بگو.",
+  "Write a comment": "نظر بنویس",
+  "You cannot see this workout any more.": "دیگر نمی‌توانی این تمرین را ببینی.",
+  "That is a bit long. Keep it to 280 characters.": "کمی طولانی است. حداکثر ۲۸۰ نویسه.",
+  "Write something first.": "اول چیزی بنویس.",
+  "Only who wrote it, or whose workout it is, can delete it.": "فقط نویسنده یا صاحب تمرین می‌تواند آن را پاک کند.",
 }

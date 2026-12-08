@@ -6151,4 +6151,18 @@ export default {
   "Train by {0} to keep your streak.": "Eddz {0}-ig, hogy megmaradjon a sorozatod.",
   "Train today to keep your streak.": "Eddz ma, hogy megmaradjon a sorozatod.",
   "{0} day streak": "{0} napos sorozat",
+  // --- Friends feed: fist bumps and comments ---
+  "Fist bump": "Ököl-pacsi",
+  "Take back your fist bump": "Ököl-pacsi visszavonása",
+  "Fist bumps: {0}": "Ököl-pacsik: {0}",
+  "Comments: {0}": "Hozzászólások: {0}",
+  "Fist bumps from {0}": "Ököl-pacsi tőle: {0}",
+  "No fist bumps yet.": "Még nincs ököl-pacsi.",
+  "{0} more": "és még {0}",
+  "No comments yet. Say something nice.": "Még nincs hozzászólás. Írj valami kedveset.",
+  "Write a comment": "Írj hozzászólást",
+  "You cannot see this workout any more.": "Ezt az edzést már nem láthatod.",
+  "That is a bit long. Keep it to 280 characters.": "Kicsit hosszú. Legfeljebb 280 karakter.",
+  "Write something first.": "Előbb írj valamit.",
+  "Only who wrote it, or whose workout it is, can delete it.": "Csak az írója vagy az edzés gazdája törölheti.",
 }

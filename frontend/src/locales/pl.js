@@ -6148,4 +6148,18 @@ export default {
   "Train by {0} to keep your streak.": "Trenuj do {0}, aby utrzymać serię.",
   "Train today to keep your streak.": "Trenuj dziś, aby utrzymać serię.",
   "{0} day streak": "Seria: {0} dni",
+  // --- Friends feed: fist bumps and comments ---
+  "Fist bump": "Żółwik",
+  "Take back your fist bump": "Cofnij żółwika",
+  "Fist bumps: {0}": "Żółwiki: {0}",
+  "Comments: {0}": "Komentarze: {0}",
+  "Fist bumps from {0}": "Żółwiki od: {0}",
+  "No fist bumps yet.": "Jeszcze bez żółwików.",
+  "{0} more": "i jeszcze {0}",
+  "No comments yet. Say something nice.": "Jeszcze bez komentarzy. Napisz coś miłego.",
+  "Write a comment": "Napisz komentarz",
+  "You cannot see this workout any more.": "Nie widzisz już tego treningu.",
+  "That is a bit long. Keep it to 280 characters.": "Trochę za długie. Maksymalnie 280 znaków.",
+  "Write something first.": "Najpierw coś napisz.",
+  "Only who wrote it, or whose workout it is, can delete it.": "Usunąć go może tylko autor albo właściciel treningu.",
 }

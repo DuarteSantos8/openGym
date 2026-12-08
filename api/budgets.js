@@ -28,6 +28,7 @@ export const BUDGETS = {
   // Friends and ranks (social/routes.js)
   'social.read': { max: 600, windowMs: H },
   'social.write': { max: 60, windowMs: H },
+  'social.comment': { max: 30, windowMs: H },          // comments on workouts, on top of social.write
 };
 
 /** One window per budget. `take(name, key)` is 0 within budget, else the seconds to wait. */

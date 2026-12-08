@@ -35,7 +35,33 @@
 .soc-bname{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .soc-score{font-variant-numeric:tabular-nums;font-size:var(--fs-title3)}
 .soc-feed{display:grid;gap:8px}
-.soc-post{display:grid;gap:4px;text-align:start;width:100%;border:0;color:inherit;font:inherit;cursor:pointer}
+.soc-post{display:grid;gap:8px}
+.soc-post-body{display:grid;gap:4px;text-align:start;width:100%;border:0;padding:0;background:none;color:inherit;font:inherit;cursor:pointer}
+/* Bumps and comments under a session (components/CommentsSheet.jsx for the sheet). */
+.soc-post-acts{display:flex;gap:8px;border-top:.5px solid var(--sep);padding-top:8px}
+.soc-bump{display:inline-flex;align-items:center;gap:6px;min-height:34px;padding:4px 12px;border:0;border-radius:999px;
+  background:var(--surface-2);color:var(--label-2);font:inherit;font-size:var(--fs-footnote);font-weight:600;cursor:pointer}
+.soc-bump .icn{font-size:1.15em}
+.soc-bump.on{background:var(--acc-soft);color:var(--acc-ink)}
+.soc-bump:disabled{opacity:.6}
+.soc-bump-count{cursor:default}
+.soc-post-last{display:block;text-align:start;width:100%;border:0;padding:0;background:none;color:var(--label-2);font:inherit;cursor:pointer;
+  overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.soc-post-last b{color:var(--label)}
+.soc-thread-head{display:grid;gap:2px}
+.soc-thread-head h3{margin:0}
+.soc-thread-bumps{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.soc-cmts{display:grid;gap:12px;max-height:50vh;overflow-y:auto;padding:4px 0}
+.soc-cmt{display:flex;gap:10px;align-items:flex-start}
+.soc-cmt .grow{flex:1;min-width:0}
+.soc-cmt-top{display:flex;gap:8px;align-items:baseline}
+/* What a friend typed, as text: line breaks kept, long words broken. */
+.soc-cmt-text{margin:2px 0 0;white-space:pre-wrap;overflow-wrap:anywhere}
+.soc-cmt-del{border:0;background:none;color:var(--label-3);padding:6px;cursor:pointer}
+.soc-cmt-form{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 8px;align-items:end}
+.soc-cmt-input{grid-column:1/-1;min-height:64px;resize:none;font-family:inherit;line-height:1.35}
+.soc-cmt-left{justify-self:start}
+.soc-cmt-left.over{color:var(--red)}
 .soc-post-top{display:flex;align-items:center;gap:10px}
 .soc-post-top .grow{display:grid;flex:1;min-width:0}
 .soc-post-name{font-weight:600;font-size:var(--fs-body);margin-top:4px}

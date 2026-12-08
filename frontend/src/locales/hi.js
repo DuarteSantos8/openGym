@@ -6148,4 +6148,18 @@ export default {
   "Train by {0} to keep your streak.": "अपनी स्ट्रीक बनाए रखने के लिए {0} तक ट्रेन करें।",
   "Train today to keep your streak.": "अपनी स्ट्रीक बनाए रखने के लिए आज ट्रेन करें।",
   "{0} day streak": "{0} दिन की स्ट्रीक",
+  // --- Friends feed: fist bumps and comments ---
+  "Fist bump": "मुट्ठी टकराओ",
+  "Take back your fist bump": "अपनी मुट्ठी वापस लो",
+  "Fist bumps: {0}": "मुट्ठियाँ: {0}",
+  "Comments: {0}": "टिप्पणियाँ: {0}",
+  "Fist bumps from {0}": "{0} की मुट्ठियाँ",
+  "No fist bumps yet.": "अभी कोई मुट्ठी नहीं।",
+  "{0} more": "{0} और",
+  "No comments yet. Say something nice.": "अभी कोई टिप्पणी नहीं। कुछ अच्छा कहो।",
+  "Write a comment": "टिप्पणी लिखो",
+  "You cannot see this workout any more.": "अब तुम यह वर्कआउट नहीं देख सकते।",
+  "That is a bit long. Keep it to 280 characters.": "थोड़ा लंबा है। 280 अक्षरों तक रखो।",
+  "Write something first.": "पहले कुछ लिखो।",
+  "Only who wrote it, or whose workout it is, can delete it.": "इसे सिर्फ़ लिखने वाला या वर्कआउट का मालिक मिटा सकता है।",
 }

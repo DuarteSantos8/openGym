@@ -6148,4 +6148,18 @@ export default {
   "Train by {0} to keep your streak.": "스트릭을 지키려면 {0}까지 운동하세요.",
   "Train today to keep your streak.": "스트릭을 지키려면 오늘 운동하세요.",
   "{0} day streak": "{0}일 스트릭",
+  // --- Friends feed: fist bumps and comments ---
+  "Fist bump": "주먹 인사",
+  "Take back your fist bump": "주먹 인사 취소",
+  "Fist bumps: {0}": "주먹 인사: {0}",
+  "Comments: {0}": "댓글: {0}",
+  "Fist bumps from {0}": "{0}님의 주먹 인사",
+  "No fist bumps yet.": "아직 주먹 인사가 없어요.",
+  "{0} more": "외 {0}명",
+  "No comments yet. Say something nice.": "아직 댓글이 없어요. 응원 한마디 남겨 보세요.",
+  "Write a comment": "댓글 쓰기",
+  "You cannot see this workout any more.": "이 운동을 더 이상 볼 수 없어요.",
+  "That is a bit long. Keep it to 280 characters.": "조금 길어요. 280자까지만 써 주세요.",
+  "Write something first.": "먼저 무언가 써 주세요.",
+  "Only who wrote it, or whose workout it is, can delete it.": "쓴 사람이나 운동 주인만 지울 수 있어요.",
 }

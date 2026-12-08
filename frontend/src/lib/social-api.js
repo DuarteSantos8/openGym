@@ -24,6 +24,11 @@ export const getRanks = () => api('/api/social/ranks')
 export const getFriend = id => api('/api/social/friend?id=' + encodeURIComponent(id))
 export const getLeaderboard = () => api('/api/social/leaderboard')
 export const getFeed = () => api('/api/social/feed')
+/** Bumps and comments on a workout, named by `owner` ('me' or the friendship id) and `workout` (its key in the feed). */
+export const reactTo = (owner, workout, on) => send('/api/social/react', { owner, workout, on })
+export const getComments = (owner, workout) => api('/api/social/comments?owner=' + encodeURIComponent(owner) + '&workout=' + encodeURIComponent(workout))
+export const addComment = (owner, workout, text) => send('/api/social/comment', { owner, workout, text })
+export const deleteComment = (owner, workout, id) => send('/api/social/comment/delete', { owner, workout, id })
 
 /** Nine tiers in order, with their colour. Mirrors api/social/rank.js TIERS. */
 export const TIERS = [
@@ -165,6 +170,9 @@ export function socialError(e) {
     case 'too-many': return t('That is the limit for now.')
     case 'not-found': return t('That friend is not on your list any more.')
     case 'rate-limited': return t('That did not work. Try again in a moment.')
+    case 'too-long': return t('That is a bit long. Keep it to 280 characters.')
+    case 'empty': return t('Write something first.')
+    case 'not-yours': return t('Only who wrote it, or whose workout it is, can delete it.')
     default: return e?.message || t('That did not work. Try again in a moment.')
   }
 }

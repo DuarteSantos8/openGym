@@ -6114,4 +6114,18 @@ export default {
   "Train by {0} to keep your streak.": "Tập trước {0} để giữ chuỗi.",
   "Train today to keep your streak.": "Tập hôm nay để giữ chuỗi.",
   "{0} day streak": "Chuỗi {0} ngày",
+  // --- Friends feed: fist bumps and comments ---
+  "Fist bump": "Cụng tay",
+  "Take back your fist bump": "Rút lại cú cụng tay",
+  "Fist bumps: {0}": "Cụng tay: {0}",
+  "Comments: {0}": "Bình luận: {0}",
+  "Fist bumps from {0}": "Cụng tay từ {0}",
+  "No fist bumps yet.": "Chưa có cú cụng tay nào.",
+  "{0} more": "và {0} người khác",
+  "No comments yet. Say something nice.": "Chưa có bình luận. Nói điều gì đó dễ thương nhé.",
+  "Write a comment": "Viết bình luận",
+  "You cannot see this workout any more.": "Bạn không còn xem được buổi tập này.",
+  "That is a bit long. Keep it to 280 characters.": "Hơi dài. Tối đa 280 ký tự.",
+  "Write something first.": "Hãy viết gì đó trước.",
+  "Only who wrote it, or whose workout it is, can delete it.": "Chỉ người viết, hoặc chủ buổi tập, mới xóa được.",
 };

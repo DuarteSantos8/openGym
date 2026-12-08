@@ -92,7 +92,10 @@ test('friends from code to leaderboard', async t => {
   assert.equal(feed.items[0].by, 'Ben');
   assert.equal(feed.items[0].name, 'Push');
   assert.equal(feed.items[0].friend, id);
-  assert.deepEqual((await call('u_ben', 'GET', '/api/social/feed')).body.items, [], 'Ana has no workouts');
+  assert.equal(feed.items[0].owner, id);
+  assert.equal(feed.items[0].workout, 'w1');
+  assert.deepEqual(feed.items[0].social, { bumps: 0, bumped: false, comments: 0, last: null });
+  assert.deepEqual((await call('u_ben', 'GET', '/api/social/feed')).body.items.filter(i => !i.mine), [], 'Ana has no workouts');
   // Effort: 10 for showing up and 1 for the set; a one day streak, on the board too.
   assert.equal(feed.items[0].points, 11);
   assert.deepEqual(feed.me, { streak: { days: 0, workouts: 0, best: 0, last: null, until: null }, points: 0, sessions: 0 });

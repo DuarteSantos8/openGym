@@ -6227,4 +6227,18 @@ export default {
   "Train by {0} to keep your streak.": "স্ট্রিক ধরে রাখতে {0}-এর মধ্যে ট্রেন করুন।",
   "Train today to keep your streak.": "স্ট্রিক ধরে রাখতে আজ ট্রেন করুন।",
   "{0} day streak": "{0} দিনের স্ট্রিক",
+  // --- Friends feed: fist bumps and comments ---
+  "Fist bump": "মুঠি ঠোকা",
+  "Take back your fist bump": "তোমার মুঠি ফিরিয়ে নাও",
+  "Fist bumps: {0}": "মুঠি: {0}",
+  "Comments: {0}": "মন্তব্য: {0}",
+  "Fist bumps from {0}": "{0} মুঠি ঠুকেছে",
+  "No fist bumps yet.": "এখনো কোনো মুঠি নেই।",
+  "{0} more": "আরও {0}",
+  "No comments yet. Say something nice.": "এখনো কোনো মন্তব্য নেই। ভালো কিছু বলো।",
+  "Write a comment": "মন্তব্য লেখো",
+  "You cannot see this workout any more.": "তুমি এই ওয়ার্কআউট আর দেখতে পাবে না।",
+  "That is a bit long. Keep it to 280 characters.": "একটু লম্বা হয়ে গেছে। ২৮০ অক্ষরের মধ্যে রাখো।",
+  "Write something first.": "আগে কিছু লেখো।",
+  "Only who wrote it, or whose workout it is, can delete it.": "শুধু যে লিখেছে বা যার ওয়ার্কআউট সে-ই এটা মুছতে পারে।",
 }

@@ -17,8 +17,28 @@ Exercises back in the bar.
 ## Feed
 
 Your friends' sessions from the last 30 days, newest first, from friends who share workouts with
-you: the name, day, length, sets, volume, PRs and each exercise's best set. Tap one for that
-friend's page. Reactions and comments come later.
+you, and your own: the name, day, length, sets, volume, PRs and each exercise's best set. Tap a
+friend's for their page, your own for its comments.
+
+### Fist bumps and comments
+
+- **A fist bump** is the one reaction: one per person per workout, tap again to take it back. Not
+  on your own workouts.
+- **Comments** are plain text, up to 280 characters, oldest first. No editing, no replies, no
+  pictures. You can delete your own, and any comment on your own workout. A card shows the bumps,
+  whether you bumped it, how many comments and the newest one; tap it for the comments sheet.
+- **Who sees and writes them**: the workout's owner, and friends who see that workout, meaning a
+  friendship where the owner has **Workouts** on for them, and only on the sessions a friend sees
+  (the last ten). Turn Workouts off for a friend and from the next request they can neither read
+  nor write on your workouts. Comments from your other friends show with their name.
+- **A friend you remove**: their bumps and comments on your workouts are **hidden, not deleted**,
+  and come back if you are friends again. While hidden nobody sees them and nobody can delete
+  them. A deleted profile takes its bumps and comments, and everything on its own workouts, with it.
+- A workout is named by a key the server makes (the workout's own id, or a hash of its day, start
+  and name), and checked against what you may see on every request: a phone never names a
+  workout it may not see.
+- Stored in `data/social-activity.json` (with `social-activity.json.bak`), beside `friends.json`.
+  At most 200 comments a workout, and 30 comments an hour per account.
 
 ## Friends
 
@@ -189,11 +209,12 @@ shows the distance and time of a run: they say nothing about it.
 ## API
 
 `GET /api/social`, `POST /api/social/code`, `/request`, `/accept`, `/decline`, `/remove`,
-`/share`, `GET /api/social/ranks`, `/friend?id=`, `/leaderboard`, `/feed`. All need a session and spend a
-per-account budget (`social.read` 600 an hour, `social.write` 60 an hour). See `api/openapi.yaml`.
+`/share`, `GET /api/social/ranks`, `/friend?id=`, `/leaderboard`, `/feed`, and for bumps and comments
+`POST /api/social/react`, `/comment`, `/comment/delete` and `GET /api/social/comments?owner=&workout=`.
+All need a session and spend a per-account budget (`social.read` 600 an hour, `social.write` 60 an
+hour; a comment also spends `social.comment`, 30 an hour). See `api/openapi.yaml`.
 
 ## Not yet
 
-Reactions and comments on the feed, push notifications for a friend's PR,
-and seasons. Imported workouts are not told apart from logged ones yet,
+Push notifications for a friend's PR, and seasons. Imported workouts are not told apart from logged ones yet,
 so they count toward ranks.

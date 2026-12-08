@@ -6144,4 +6144,18 @@ export default {
   "Train by {0} to keep your streak.": "Treniruokis iki {0}, kad išlaikytum seriją.",
   "Train today to keep your streak.": "Treniruokis šiandien, kad išlaikytum seriją.",
   "{0} day streak": "{0} d. serija",
+  // --- Friends feed: fist bumps and comments ---
+  "Fist bump": "Kumštelis",
+  "Take back your fist bump": "Atšaukti kumštelį",
+  "Fist bumps: {0}": "Kumšteliai: {0}",
+  "Comments: {0}": "Komentarai: {0}",
+  "Fist bumps from {0}": "Kumšteliai nuo: {0}",
+  "No fist bumps yet.": "Kumštelių dar nėra.",
+  "{0} more": "dar {0}",
+  "No comments yet. Say something nice.": "Komentarų dar nėra. Parašyk ką nors malonaus.",
+  "Write a comment": "Rašyk komentarą",
+  "You cannot see this workout any more.": "Šios treniruotės nebematai.",
+  "That is a bit long. Keep it to 280 characters.": "Šiek tiek per ilga. Daugiausia 280 simbolių.",
+  "Write something first.": "Pirma ką nors parašyk.",
+  "Only who wrote it, or whose workout it is, can delete it.": "Ištrinti gali tik autorius arba treniruotės savininkas.",
 }
