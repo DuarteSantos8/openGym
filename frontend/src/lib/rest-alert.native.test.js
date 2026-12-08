@@ -387,8 +387,9 @@ describe('iPhone: the rest tone never stops the music', () => {
   it('sets the mixing .ambient session at load and whenever it lets go', () => {
     expect(swift).toMatch(/static func mixWithMusic\(\)\s*\{\s*try\? AVAudioSession\.sharedInstance\(\)\.setCategory\(\.ambient/)
     // at load, in letGo after the last sound of ours ended (Reddit, v1.4.5), when a sounding shape
-    // is refused, and before any sound while the session is .soloAmbient (which stops the music)
-    expect(swift.match(/RestAlertPlugin\.mixWithMusic\(\)/g)).toHaveLength(4)
+    // is refused, before any sound while the session is .soloAmbient (which stops the music),
+    // and when the locked-audio background carrier stops.
+    expect(swift.match(/RestAlertPlugin\.mixWithMusic\(\)/g)).toHaveLength(5)
     expect(swift).toMatch(/category == \.soloAmbient \{\s*if let shape = ledger\.activeShape, shape\.category == \.playback \{ apply\(\.activate\(shape\)\) \} else \{ RestAlertPlugin\.mixWithMusic\(\) \}/)
     // a refused activation: the category that took stays (onSilent keeps .playback) and is not
     // recorded as active, so the next cue tries again; a refused category gets the mixing kind
@@ -403,14 +404,21 @@ describe('iPhone: the rest tone never stops the music', () => {
   })
 
   it('every session change goes through the ledger, whose shapes all mix', () => {
-    // One setCategory with a shape (apply) and the resting one; no hand-written .playback left.
-    expect(swift.match(/setCategory\(/g)).toHaveLength(2)
-    expect(swift).toMatch(/setCategory\(shape\.avCategory, mode: shape\.avMode, options: shape\.avOptions\)/)
-    expect(swift).not.toMatch(/setCategory\(\.soloAmbient|setCategory\(\.playback/)
+    // Resting .ambient, apply's shape.avCategory, plus the locked-audio keep-alive unducking/carrier (.playback + .mixWithOthers).
+    expect(swift.match(/setCategory\(/g)).toHaveLength(4)
+    expect(swift).toMatch(/let activeMode: AVAudioSession\.Mode = lockedAudioWanted \? \.default : shape\.avMode/)
+    expect(swift).toMatch(/setCategory\(shape\.avCategory, mode: activeMode, options: shape\.avOptions\)/)
+    expect(swift).toMatch(/let effectiveSilent = onSilent \|\| lockedAudioWanted/)
+    expect(swift).not.toMatch(/setCategory\(\.soloAmbient/)
+    for (const m of swift.matchAll(/setCategory\(\.playback[^\n]*/g)) {
+      expect(m[0]).toMatch(/options: \[\.mixWithOthers\]/)
+    }
+    const bridge = readFileSync(new URL('../../ios/App/App/WatchBridgePlugin.swift', import.meta.url), 'utf8')
+    expect(bridge).not.toMatch(/LockedCueSpike|interruptSpokenAudioAndMixWithOthers/)
     expect(swift).toMatch(/call\.getBool\("onSilent"\) \?\? false/)
     expect(swift).toMatch(/usesApplicationAudioSession = true/)
-    // Nothing deactivates outside letGo, so nothing lets go while another sound of ours plays.
-    expect(swift.match(/setActive\(false/g)).toHaveLength(1)
+    // Nothing deactivates outside letGo and endKeepAlive, so nothing lets go while another sound of ours plays.
+    expect(swift.match(/setActive\(false/g)).toHaveLength(2)
     const core = readFileSync(new URL('../../ios/App/CueAudioCore/Sources/CueAudioCore/CueAudioLedger.swift', import.meta.url), 'utf8')
     expect(core).toMatch(/category: \.playback, mode: speechOnly \? \.voicePrompt : \.standard, mixWithOthers: true, duckOthers: true/)
     expect(core).not.toMatch(/import (UIKit|AVFoundation)/)

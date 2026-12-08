@@ -6366,4 +6366,8 @@ export default {
   "{routine}. Focus on crisp work sets today.": "{routine}. Hôm nay tập trung vào các hiệp chính chắc chắn nhé.",
   "New best on {exercise}. Earned with patience.": "Kỷ lục mới ở bài {exercise}. Thành quả của sự kiên nhẫn.",
   "Solid session today. Rest well.": "Buổi tập hôm nay rất chắc chắn. Nghỉ ngơi nhé.",
+  "Speak when phone is locked": "Đọc khi điện thoại đã khóa",
+  "Plays over headphones or speaker, even on silent.": "Phát qua tai nghe hoặc loa ngoài, kể cả khi im lặng.",
+  "Plays over headphones or speaker even when locked and on silent. Music turns down for a moment, it never stops.": "Phát qua tai nghe hoặc loa ngoài ngay cả khi khóa máy và bật im lặng. Nhạc chỉ nhỏ đi một lúc chứ không dừng.",
+  'Only while the app is on screen. With the iPhone locked, the end of a rest is still said, unless it is on silent. Music turns down for a moment, it never stops.': 'Chỉ khi ứng dụng đang trên màn hình. Khi iPhone bị khóa, hết giờ nghỉ vẫn được đọc lên, trừ khi máy đang ở chế độ im lặng. Nhạc nhỏ lại một lúc, không bao giờ dừng hẳn.',
 };

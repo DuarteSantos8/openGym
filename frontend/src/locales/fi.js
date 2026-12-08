@@ -6304,4 +6304,8 @@ export default {
   "{routine}. Focus on crisp work sets today.": "{routine}. Keskity tänään tarkkoihin työsarjoihin.",
   "New best on {exercise}. Earned with patience.": "Uusi ennätys liikkeessä {exercise}. Ansaittu kärsivällisyydellä.",
   "Solid session today. Rest well.": "Vahva treeni tänään. Lepää hyvin.",
+  "Speak when phone is locked": "Puhu, kun puhelin on lukittu",
+  "Plays over headphones or speaker, even on silent.": "Kuuluu kuulokkeista tai kaiuttimesta, vaikka puhelin olisi hiljaisella.",
+  "Plays over headphones or speaker even when locked and on silent. Music turns down for a moment, it never stops.": "Kuuluu kuulokkeista tai kaiuttimesta, vaikka puhelin olisi lukittu ja hiljaisella. Musiikki hiljenee hetkeksi, mutta ei koskaan pysähdy.",
+  "Only while the app is on screen. With the iPhone locked, the end of a rest is still said, unless it is on silent. Music turns down for a moment, it never stops.": "Vain kun sovellus on näytöllä. iPhonen ollessa lukittuna tauon loppu sanotaan silti, ellei puhelin ole hiljaisella. Musiikki hiljenee hetkeksi, mutta ei koskaan pysähdy.",
 }

@@ -207,6 +207,9 @@ export const shortSetsOn = S => S?.cueShortSets !== false
 /** Whether trainer mode names what is at stake before a last set and invites an extra rep (on unless switched off). */
 export const stakesOn = S => S?.cueStakes !== false
 
+/** Whether spoken cues keep playing while the phone is locked (on by default). */
+export const lockedVoiceOn = S => S?.spokenLocked !== false
+
 const cleanLine = l => String(l ?? '').replace(/\s+/g, ' ').trim().slice(0, LINE_MAX)
 
 /** The own lines of a moment, cleaned (blank ones dropped, at most LINES_MAX). */

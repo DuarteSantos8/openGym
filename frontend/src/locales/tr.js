@@ -6400,4 +6400,8 @@ export default {
   "{routine}. Focus on crisp work sets today.": "{routine}. Bugün net çalışma setlerine odaklan.",
   "New best on {exercise}. Earned with patience.": "{exercise} için yeni en iyi derece. Sabırla kazanıldı.",
   "Solid session today. Rest well.": "Bugün sağlam bir seanstı. İyi dinlen.",
+  "Speak when phone is locked": "Telefon kilitliyken konuş",
+  "Plays over headphones or speaker, even on silent.": "Sessiz modda bile kulaklıktan veya hoparlörden çalar.",
+  "Plays over headphones or speaker even when locked and on silent. Music turns down for a moment, it never stops.": "Telefon kilitliyken ve sessizdeyken bile kulaklıktan veya hoparlörden çalar. Müzik kısa süreliğine kısılır, hiç durmaz.",
+  "Only while the app is on screen. With the iPhone locked, the end of a rest is still said, unless it is on silent. Music turns down for a moment, it never stops.": "Sadece uygulama ekrandayken. iPhone kilitliyken de dinlenmenin bittiği söylenir, ancak sessiz moddaysa söylenmez. Müzik bir anlığına kısılır, asla durmaz.",
 }

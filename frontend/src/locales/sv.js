@@ -6447,4 +6447,8 @@ export default {
   "{routine}. Focus on crisp work sets today.": "{routine}. Fokus på skarpa arbetsset i dag.",
   "New best on {exercise}. Earned with patience.": "Nytt rekord i {exercise}. Förtjänat med tålamod.",
   "Solid session today. Rest well.": "Bra pass i dag. Vila ordentligt.",
+  "Speak when phone is locked": "Tala när telefonen är låst",
+  "Plays over headphones or speaker, even on silent.": "Spelas i hörlurar eller högtalare, även på ljudlös.",
+  "Plays over headphones or speaker even when locked and on silent. Music turns down for a moment, it never stops.": "Spelas i hörlurar eller högtalare även när telefonen är låst och på ljudlös. Musiken sänks en stund och stannar aldrig.",
+  "Only while the app is on screen. With the iPhone locked, the end of a rest is still said, unless it is on silent. Music turns down for a moment, it never stops.": "Bara när appen är på skärmen. Med låst iPhone sägs ändå slutet på vilan, om den inte står på ljudlöst. Musiken sänks en stund, den stannar aldrig.",
 }

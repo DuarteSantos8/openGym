@@ -6396,4 +6396,8 @@ export default {
   "{routine}. Focus on crisp work sets today.": "{routine}. Šiandien susitelk į tikslias darbines serijas.",
   "New best on {exercise}. Earned with patience.": "Naujas rekordas pratime {exercise}. Užtarnautas kantrybe.",
   "Solid session today. Rest well.": "Puiki treniruotė šiandien. Gerai pailsėk.",
+  "Speak when phone is locked": "Kalbėti užrakintam telefonui",
+  "Plays over headphones or speaker, even on silent.": "Skamba per ausines ar garsiakalbį net tylos režime.",
+  "Plays over headphones or speaker even when locked and on silent. Music turns down for a moment, it never stops.": "Skamba per ausines ar garsiakalbį net užrakinus telefoną ir tylos režime. Muzika akimirkai pritildoma, bet nesustoja.",
+  "Only while the app is on screen. With the iPhone locked, the end of a rest is still said, unless it is on silent. Music turns down for a moment, it never stops.": "Veikia tik kai programėlė rodoma ekrane. Kai „iPhone“ užrakintas, poilsio pabaiga vis tiek ištariama, nebent jis nutildytas. Muzika akimirkai pritildoma, bet nenustoja groti.",
 }

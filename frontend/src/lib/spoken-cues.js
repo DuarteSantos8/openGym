@@ -41,14 +41,14 @@ import { fmtNum, isoOf } from './format.ts'
 import { t, tn, tnf, exerciseNameFor, dateLocale } from './i18n-core.ts'
 import { EXIDX } from './exercises.ts'
 import { viewEntry, exUnitOf, shownWeight } from './ex-unit.js'
-import { speak, hush, voiceOpts, speechRateNum } from './speech.js'
+import { speak, hush, voiceOpts, speechRateNum, speechLang } from './speech.js'
 import { useCaption, caption } from './voice-caption.js'
 import { isNatural } from './natural-voice.js'
 import { spokenName, weightWords, speechMs, durationWords, factLine, startText, finishText, usedFacts, speakableNote } from './voice-lines.js'
 import { factsFor } from './voice-facts.js'
 import { rankFacts, noteSaid, oneCounter, pickCloser } from './voice-news.js'
 import { prepareNative } from './rest-alert.js'
-import { pickLine, linesFor, cueLevelOf, cueStyleOf, readNotesOn, shortSetsOn, stakesOn, trainerGoLine, NEWS, BRIEF, TRAINER, CLOSERS, FACT_LINES } from './voice-styles.js'
+import { pickLine, linesFor, cueLevelOf, cueStyleOf, readNotesOn, shortSetsOn, stakesOn, lockedVoiceOn, trainerGoLine, NEWS, BRIEF, TRAINER, CLOSERS, FACT_LINES } from './voice-styles.js'
 import { setOutcome } from './set-outcome.js'
 import { sessionHistory } from './backfill.js'
 import { opensNext, stakesFor } from './voice-next.js'
@@ -160,7 +160,7 @@ export function bindCueState(get, update) { readStore = get; writeStore = update
 
 const live = () => {
   const S = readStore?.()
-  return cuesOn(S) && !(typeof document !== 'undefined' && document.hidden) ? S : null
+  return cuesOn(S) && (!(typeof document !== 'undefined' && document.hidden) || (MOBILE && lockedVoiceOn(S))) ? S : null
 }
 
 export { speechMs }
@@ -588,6 +588,52 @@ const daysSinceLast = (S, w) => {
 
 const markBriefed = (S, idx, brief) => { const l = lastTimeLine(S, S.active.entries[idx]); if (l && brief.includes(l)) briefed.add(idx) }
 
+/**
+ * What a locked iPhone says at the end of a rest (booked with the rest, lib/rest-alert.js): the
+ * person's own clip (with the line as a stand-in), else Trainer Mode's line when trainer mode is
+ * active, else the style's line with the voice settings, else null.
+ */
+export function restOverCue(S, { forIdx = null, restSec = 0 } = {}) {
+  if (!cuesOn(S) || !lockedVoiceOn(S)) return null
+  // keep: false, so booking does not use up the line the page says if the app stays on screen.
+  const text = trainerOn(S) && Number.isInteger(forIdx)
+    ? trainerLockedRestLine(S, forIdx, restSec)
+    : pickLine(S, 'restOver', Math.random, { keep: false })
+  const said = text ? { text, lang: speechLang(), ...voiceOpts(S) } : null
+  const clip = pickClip(S, 'restOver')
+  // A clip's file may not be on this phone (synced from another device): the line then stands in.
+  return clip ? { clip: clip.m.hash, ...said } : said
+}
+
+/**
+ * What a locked phone says 10 s before the rest ends (booked with the rest),
+ * or null when off or too short.
+ */
+export function restWarnCue(S, { forIdx = null, endsAt = 0, restSec = 0 } = {}) {
+  if (!cuesOn(S) || !lockedVoiceOn(S) || S?.active?.voiceMuted === true) return null
+  const at = Math.round(endsAt - 10_000)
+  if (!(restSec >= 20) || !(at > Date.now())) return null
+  let text = ''
+  if (trainerOn(S)) {
+    const next = restSec >= 45 ? nextSetAfter(S.active, forIdx) : null
+    const nextEntry = next && S.active.entries[next.idx]
+    const numbers = next && modeOfEntry(nextEntry) === 'reps' ? setNumbers(S, nextEntry, next.i) : ''
+    if (numbers) {
+      const unit = supersetUnits(S.active.entries).find(u => u.includes(next.idx))
+      const multi = unit && unit.length > 1 && next.idx !== forIdx && nameOf(nextEntry)
+      text = multi ? t(TRAINER.callEx, numbers, nameOf(nextEntry)) : t(TRAINER.call, numbers)
+    } else {
+      text = t('10 seconds')
+    }
+  } else {
+    text = pickLine(S, 'tenLeft', Math.random, { keep: false }) || t('10 seconds')
+  }
+  const clip = pickClip(S, 'tenLeft')
+  const said = text ? { text, lang: speechLang(), ...voiceOpts(S) } : null
+  const line = clip ? { clip: clip.m.hash, ...said } : said
+  return line ? { at, line } : null
+}
+
 export const cues = {
   /** A rest began after set `forSet` of entry `forIdx`: the next set, then what to say about the
    *  set that was done and the one coming, by how much the profile wants said (voice-styles cueLevel). */
@@ -831,3 +877,14 @@ export const cues = {
 
 /** The line the Settings row says when tried: what a rest would announce. */
 export const sampleCue = (unit = 'kg') => [t('Set {0}', 3), weightWords(unit === 'lb' ? 185 : 80, unit), tn('{0} rep', '{0} reps', 8)].join(', ')
+
+/** Locked-phone Trainer Mode rest-over line: includes the next set's numbers on rests >= 45s (R112). */
+export function trainerLockedRestLine (S, forIdx, restSec) {
+  if (!trainerOn(S)) return ''
+  const next = nextSetAfter(S?.active, forIdx)
+  if (!next) return ''
+  const entry = S.active.entries[next.idx]
+  const numbers = restSec >= 45 && modeOfEntry(entry) === 'reps' ? setNumbers(S, entry, next.i) : ''
+  const go = trainerGoLine(S)
+  return numbers ? [t('{0}.', numbers), go].join(' ') : go
+}

@@ -6366,4 +6366,8 @@ export default {
   "{routine}. Focus on crisp work sets today.": "{routine}. امروز روی ست‌های دقیق تمرکز کن.",
   "New best on {exercise}. Earned with patience.": "رکورد جدید در {exercise}. حاصل صبر و حوصله.",
   "Solid session today. Rest well.": "جلسه خوبی بود امروز. خوب استراحت کن.",
+  "Speak when phone is locked": "پخش صدا در حالت قفل گوشی",
+  "Plays over headphones or speaker, even on silent.": "حتی در حالت بی‌صدا از هدفون یا بلندگو پخش می‌شود.",
+  "Plays over headphones or speaker even when locked and on silent. Music turns down for a moment, it never stops.": "حتی با گوشی قفل و بی‌صدا از هدفون یا بلندگو پخش می‌شود. صدای موسیقی لحظه‌ای کم می‌شود و هرگز قطع نمی‌شود.",
+  'Only while the app is on screen. With the iPhone locked, the end of a rest is still said, unless it is on silent. Music turns down for a moment, it never stops.': 'فقط وقتی برنامه روی صفحه است. وقتی آیفون قفل است هم پایان استراحت گفته می‌شود، مگر اینکه روی بی‌صدا باشد. صدای موسیقی برای لحظه‌ای کم می‌شود، هیچ‌وقت قطع نمی‌شود.',
 }

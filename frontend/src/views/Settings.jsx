@@ -42,6 +42,7 @@ import { weekTargetOf } from '../lib/week-left.js'
 import { speak, speechSupported, voiceOpts, voiceState, onVoices, pickedVoice } from '../lib/speech.js'
 import { onNatural } from '../lib/natural-voice.js'
 import VoiceSettings, { VoiceList, voiceRowValue } from '../components/VoiceSettings.jsx'
+import { lockedVoiceOn } from '../lib/voice-styles.js'
 import { bandsSheet } from '../components/Bands.jsx'
 import { bandsOf } from '../lib/bands.js'
 import { sampleCue } from '../lib/spoken-cues.js'
@@ -910,6 +911,11 @@ export default function Settings({ page = null, find = null, via = null, entryKe
           find: find('Spoken cues'), stripFind: find('Voice'),
           value: cuesOn ? voiceValue : undefined, onStrip: () => nav('/settings/voice'), stripLabel: t('Voice') },
       ].filter(Boolean)
+      const speechNote = MOBILE && (ios || iPhone)
+        ? (lockedVoiceOn(S)
+          ? t('Plays over headphones or speaker even when locked and on silent. Music turns down for a moment, it never stops.')
+          : t('Only while the app is on screen. With the iPhone locked, the end of a rest is still said, unless it is on silent. Music turns down for a moment, it never stops.'))
+        : t('Only while the app is on screen. Music turns down for a moment, it never stops.')
       return <>
         <div className="alert-grid">
           {tiles.map(({ key, ...tile }, i) => <AlertTile key={key} {...tile} wide={tiles.length % 2 === 1 && i === tiles.length - 1} />)}
@@ -917,7 +923,7 @@ export default function Settings({ page = null, find = null, via = null, entryKe
         <div className="alert-foot">
           {speech ? <>
             <p className="sect-f">{t('Says your next set, “10 seconds” and “Rest is over”, and counts holds down.')}</p>
-            <p className="sect-f">{t('Only while the app is on screen. Music turns down for a moment, it never stops.')}</p>
+            <p className="sect-f">{speechNote}</p>
             {iPhone && !canVibrate && <p className="sect-f" data-find={find('Vibrate')}>{t('iPhone doesn’t let openGym vibrate. A sound or a flash does the job.')}</p>}
           </> : <p className="sect-f" data-find={find('Spoken cues', 'Voice')}>{t('This browser can’t speak. Try another one.')}</p>}
         </div>

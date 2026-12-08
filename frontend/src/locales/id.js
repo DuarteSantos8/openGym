@@ -6365,4 +6365,8 @@ export default {
   "{routine}. Focus on crisp work sets today.": "{routine}. Fokus pada set kerja yang rapi hari ini.",
   "New best on {exercise}. Earned with patience.": "Rekor baru di {exercise}. Diraih dengan sabar.",
   "Solid session today. Rest well.": "Sesi yang mantap hari ini. Istirahatlah dengan baik.",
+  "Speak when phone is locked": "Bicara saat ponsel terkunci",
+  "Plays over headphones or speaker, even on silent.": "Diputar lewat headphone atau speaker, meski mode senyap.",
+  "Plays over headphones or speaker even when locked and on silent. Music turns down for a moment, it never stops.": "Diputar lewat headphone atau speaker meski ponsel terkunci dan senyap. Musik mengecil sebentar dan tidak pernah berhenti.",
+  "Only while the app is on screen. With the iPhone locked, the end of a rest is still said, unless it is on silent. Music turns down for a moment, it never stops.": "Hanya saat aplikasi tampil di layar. Saat iPhone terkunci, akhir istirahat tetap diucapkan, kecuali iPhone dalam mode senyap. Musik mengecil sesaat, tidak pernah berhenti.",
 };

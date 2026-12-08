@@ -6400,4 +6400,8 @@ export default {
   "{routine}. Focus on crisp work sets today.": "{routine}。今天专注把正式组做利落。",
   "New best on {exercise}. Earned with patience.": "{exercise}刷新个人最佳。耐心换来的成果。",
   "Solid session today. Rest well.": "今天练得很扎实。好好休息。",
+  "Speak when phone is locked": "锁屏时继续播报",
+  "Plays over headphones or speaker, even on silent.": "静音模式下也能通过耳机或扬声器播报。",
+  "Plays over headphones or speaker even when locked and on silent. Music turns down for a moment, it never stops.": "锁屏和静音模式下也会通过耳机或扬声器播报。音乐会短暂压低，但不会暂停。",
+  "Only while the app is on screen. With the iPhone locked, the end of a rest is still said, unless it is on silent. Music turns down for a moment, it never stops.": "仅在应用显示在屏幕上时。iPhone 锁屏时也会说出休息结束，静音模式下除外。音乐只会暂时调低，绝不会停。",
 }

@@ -6304,4 +6304,8 @@ export default {
   "{routine}. Focus on crisp work sets today.": "{routine}. היום מתמקדים בסטי עבודה נקיים.",
   "New best on {exercise}. Earned with patience.": "שיא חדש ב{exercise}. הושג בסבלנות.",
   "Solid session today. Rest well.": "אימון מוצק היום. תנוחו טוב.",
+  "Speak when phone is locked": "לדבר כשהטלפון נעול",
+  "Plays over headphones or speaker, even on silent.": "מושמע באוזניות או ברמקול, גם במצב שקט.",
+  "Plays over headphones or speaker even when locked and on silent. Music turns down for a moment, it never stops.": "מושמע באוזניות או ברמקול גם כשהטלפון נעול ובמצב שקט. המוזיקה מונמכת לרגע ולעולם לא נעצרת.",
+  "Only while the app is on screen. With the iPhone locked, the end of a rest is still said, unless it is on silent. Music turns down for a moment, it never stops.": "רק כשהאפליקציה על המסך. כשה-iPhone נעול, סוף המנוחה עדיין מוקרא, אלא אם הוא במצב שקט. המוזיקה מונמכת לרגע ולעולם לא נעצרת.",
 }

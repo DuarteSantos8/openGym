@@ -6397,4 +6397,8 @@ export default {
   "{routine}. Focus on crisp work sets today.": "{routine}. Сьогодні фокус на чітких робочих підходах.",
   "New best on {exercise}. Earned with patience.": "Новий рекорд у вправі {exercise}. Заслужено терпінням.",
   "Solid session today. Rest well.": "Гарне тренування сьогодні. Добре відпочинь.",
+  "Speak when phone is locked": "Говорити за заблокованого екрана",
+  "Plays over headphones or speaker, even on silent.": "Звучить у навушниках чи динаміку навіть у тихому режимі.",
+  "Plays over headphones or speaker even when locked and on silent. Music turns down for a moment, it never stops.": "Звучить у навушниках чи динаміку навіть із заблокованим екраном та в тиші. Музика стихає на мить і не зупиняється.",
+  "Only while the app is on screen. With the iPhone locked, the end of a rest is still said, unless it is on silent. Music turns down for a moment, it never stops.": "Лише поки застосунок на екрані. Коли iPhone заблокований, кінець відпочинку все одно озвучується, якщо не ввімкнено беззвучний режим. Музика ненадовго тихішає і ніколи не зупиняється.",
 }

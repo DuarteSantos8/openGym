@@ -6400,4 +6400,8 @@ export default {
   "{routine}. Focus on crisp work sets today.": "{routine}. Skup się dziś na dokładnych seriach roboczych.",
   "New best on {exercise}. Earned with patience.": "Nowy rekord w {exercise}. Wypracowany cierpliwością.",
   "Solid session today. Rest well.": "Udany trening dzisiaj. Odpocznij dobrze.",
+  "Speak when phone is locked": "Mów przy zablokowanym ekranie",
+  "Plays over headphones or speaker, even on silent.": "Działa przez słuchawki lub głośnik nawet przy wyciszeniu.",
+  "Plays over headphones or speaker even when locked and on silent. Music turns down for a moment, it never stops.": "Działa przez słuchawki lub głośnik nawet przy zablokowanym ekranie i wyciszeniu. Muzyka cichnie na chwilę i nigdy się nie zatrzymuje.",
+  "Only while the app is on screen. With the iPhone locked, the end of a rest is still said, unless it is on silent. Music turns down for a moment, it never stops.": "Tylko gdy aplikacja jest na ekranie. Przy zablokowanym iPhonie koniec odpoczynku nadal jest wypowiadany, chyba że telefon jest w trybie cichym. Muzyka na chwilę cichnie, nigdy się nie zatrzymuje.",
 }

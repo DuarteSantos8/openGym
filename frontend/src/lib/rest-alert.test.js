@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { armRestAlert, buildRestAlert, disarmRestAlert, REST_ALERT_ID, REST_CHANNEL_ID, REST_QUIET_CHANNEL_ID } from './rest-alert.js'
 
 describe('buildRestAlert', () => {
@@ -10,6 +10,16 @@ describe('buildRestAlert', () => {
     expect(alert.countdown).toBe(false)
     expect(buildRestAlert({ at: now + 1000, now })).toMatchObject({ cues: [], countdown: true })
     expect(buildRestAlert({ at: now + 1000, cues: Array.from({ length: 40 }, (_, i) => ({ dt: i, title: 'x' })), now }).cues).toHaveLength(16)
+  })
+
+  it('carries the rest-over line and optional warn cue as given, or null', () => {
+    const line = { text: 'Rest is over', lang: 'en-GB', rate: 1, pitch: 1, voice: '' }
+    const warn = { at: now + 80_000, text: '10 seconds' }
+    const built = buildRestAlert({ at: now + 90_000, line, warn, now })
+    expect(built.line).toBe(line)
+    expect(built.warn).toBe(warn)
+    expect(buildRestAlert({ at: now + 1000, now }).line).toBe(null)
+    expect(buildRestAlert({ at: now + 1000, now }).warn).toBeUndefined()
   })
 
   it('schedules a public notification', () => {
@@ -74,5 +84,27 @@ describe('rest alert outside the mobile build', () => {
   it('does not schedule an alarm, so the caller keeps the server push', async () => {
     await expect(armRestAlert(Date.now() + 90_000, { title: 'Rest over', sound: true })).resolves.toBe(false)
     disarmRestAlert()
+  })
+})
+
+describe('setLockedAudioNative & native warn forwarding', () => {
+  afterEach(() => { vi.doUnmock('./mobile.js'); vi.doUnmock('@capacitor/core'); vi.resetModules() })
+
+  it('calls RestAlert.setLockedAudio on mobile and deduplicates identical state updates, and forwards warn to schedule', async () => {
+    vi.resetModules()
+    const setLockedAudio = vi.fn(() => Promise.resolve({ ok: true }))
+    const schedule = vi.fn(() => Promise.resolve())
+    vi.doMock('./mobile.js', () => ({ MOBILE: true, nativePlatform: () => Promise.resolve('ios'), onAppActive: vi.fn() }))
+    vi.doMock('@capacitor/core', () => ({ registerPlugin: () => ({ setLockedAudio, schedule }) }))
+    const mod = await import('./rest-alert.js')
+    await mod.setLockedAudioNative(true)
+    await mod.setLockedAudioNative(true)
+    await mod.setLockedAudioNative(false)
+    expect(setLockedAudio.mock.calls).toEqual([[{ active: true }], [{ active: false }]])
+
+    const now = Date.now()
+    const warn = { at: now + 80_000, text: '10 seconds' }
+    await mod.armRestAlert(now + 90_000, { title: 'Rest over', warn, line: { text: 'Rest is over' } })
+    expect(schedule).toHaveBeenCalledWith(expect.objectContaining({ warn, line: { text: 'Rest is over' } }))
   })
 })

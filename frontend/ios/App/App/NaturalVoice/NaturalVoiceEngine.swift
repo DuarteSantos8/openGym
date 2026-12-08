@@ -157,6 +157,32 @@ actor NaturalVoiceEngine {
         return FileManager.default.fileExists(atPath: url.path) ? url : nil
     }
 
+    /// Returns a rendered WAV within `seconds` (immediately if cached) so lock-screen notification
+    /// baking never outlives Apple's background execution allowance.
+    func renderWithin(text: String, voice: String, speed: Double, seconds: Double = 6.0) async -> URL? {
+        if let hit = Self.cachedFile(text: text, voice: voice, speed: speed) {
+            restartIdleTimer()
+            return hit
+        }
+        guard Self.modelDir() != nil else { return nil }
+        let renderTask = Task<URL?, Never> { [self] in
+            try? await self.render(text: text, voice: voice, speed: speed)
+        }
+        let timeoutTask = Task<URL?, Never> {
+            try? await Task.sleep(nanoseconds: UInt64(max(0.5, seconds) * 1_000_000_000))
+            return nil
+        }
+        return await withTaskGroup(of: URL?.self) { group in
+            group.addTask { await renderTask.value }
+            group.addTask { await timeoutTask.value }
+            let first = await group.next() ?? nil
+            group.cancelAll()
+            renderTask.cancel()
+            timeoutTask.cancel()
+            return first
+        }
+    }
+
     func render(text: String, voice: String, speed: Double) async throws -> URL {
         renders += 1
         defer { renders -= 1 }

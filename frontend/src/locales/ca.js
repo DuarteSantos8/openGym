@@ -6426,4 +6426,8 @@ export default {
   "{routine}. Focus on crisp work sets today.": "{routine}. Avui centra't a fer bones sèries de treball.",
   "New best on {exercise}. Earned with patience.": "Nou millor registre a {exercise}. Guanyat amb paciència.",
   "Solid session today. Rest well.": "Bona sessió avui. Descansa bé.",
+  "Speak when phone is locked": "Parla amb el mòbil bloquejat",
+  "Plays over headphones or speaker, even on silent.": "Sona per auriculars o altaveu, fins i tot en silenci.",
+  "Plays over headphones or speaker even when locked and on silent. Music turns down for a moment, it never stops.": "Sona per auriculars o altaveu fins i tot amb el telèfon bloquejat i en silenci. La música baixa un moment, mai s'atura.",
+  "Only while the app is on screen. With the iPhone locked, the end of a rest is still said, unless it is on silent. Music turns down for a moment, it never stops.": "Només amb l'app en pantalla. Amb l'iPhone bloquejat, el final del descans es diu igualment, tret que estigui en silenci. La música baixa un moment, mai s'atura.",
 }

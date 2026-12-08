@@ -6332,4 +6332,8 @@ export default {
   "{routine}. Focus on crisp work sets today.": "{routine}。今日はキレのあるワークセットに集中しましょう。",
   "New best on {exercise}. Earned with patience.": "{exercise}で自己ベスト更新。積み重ねの成果です。",
   "Solid session today. Rest well.": "今日は充実したセッションでした。ゆっくり休んでください。",
+  "Speak when phone is locked": "ロック中も読み上げる",
+  "Plays over headphones or speaker, even on silent.": "消音モードでもイヤホンやスピーカーで再生されます。",
+  "Plays over headphones or speaker even when locked and on silent. Music turns down for a moment, it never stops.": "画面ロック中や消音モードでもイヤホンやスピーカーで再生されます。音楽は一瞬小さくなるだけで止まりません。",
+  "Only while the app is on screen. With the iPhone locked, the end of a rest is still said, unless it is on silent. Music turns down for a moment, it never stops.": "アプリを画面に表示している間だけ有効です。iPhoneがロックされていても、休憩の終わりは読み上げられます。サイレントモードの場合は除きます。音楽の音量が一時的に下がりますが、停止はしません。",
 }

@@ -221,6 +221,14 @@ describe('Settings → Timer alerts → Voice', () => {
     await act(async () => { rowTitled('Read my notes').querySelector('[role="switch"]').click() })
     expect(mocks.S.readNotes).toBe(false)
   })
+  it('"Speak when phone is locked" shows on mobile, defaults on, and toggles spokenLocked', async () => {
+    mocks.mobile = true
+    await render(<VoiceSettings />)
+    const sw = rowTitled('Speak when phone is locked').querySelector('[role="switch"]')
+    expect(sw.getAttribute('aria-checked')).toBe('true')
+    await act(async () => { sw.click() })
+    expect(mocks.S.spokenLocked).toBe(false)
+  })
   it('the style check pops only on a tap', async () => {
     await render(<VoiceSettings />)
     expect(radio('Just the facts').querySelector('.vs-ok').classList.contains('pop')).toBe(false)

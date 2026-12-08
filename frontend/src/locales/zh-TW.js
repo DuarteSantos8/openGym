@@ -6393,4 +6393,8 @@ export default {
   "{routine}. Focus on crisp work sets today.": "{routine}。今天專注把正式組做俐落。",
   "New best on {exercise}. Earned with patience.": "{exercise}創下個人最佳。耐心換來的成果。",
   "Solid session today. Rest well.": "今天練得很紮實。好好休息。",
+  "Speak when phone is locked": "鎖定螢幕時繼續播報",
+  "Plays over headphones or speaker, even on silent.": "靜音模式下也能透過耳機或揚聲器播報。",
+  "Plays over headphones or speaker even when locked and on silent. Music turns down for a moment, it never stops.": "鎖定螢幕和靜音模式下也會透過耳機或揚聲器播報。音樂只會短暫變小，不會暫停。",
+  "Only while the app is on screen. With the iPhone locked, the end of a rest is still said, unless it is on silent. Music turns down for a moment, it never stops.": "僅在 App 顯示在螢幕上時。iPhone 鎖定時也會說出休息結束，靜音模式下除外。音樂只會暫時調低，絕不會停。",
 }

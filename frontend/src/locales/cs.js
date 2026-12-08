@@ -6366,4 +6366,8 @@ export default {
   "{routine}. Focus on crisp work sets today.": "{routine}. Dnes se soustřeď na poctivé pracovní série.",
   "New best on {exercise}. Earned with patience.": "Nové maximum u {exercise}. Zasloužené trpělivostí.",
   "Solid session today. Rest well.": "Poctivý trénink dnes. Dobře si odpočiň.",
+  "Speak when phone is locked": "Mluvit i se zamčeným telefonem",
+  "Plays over headphones or speaker, even on silent.": "Hraje přes sluchátka nebo reproduktor i v tichém režimu.",
+  "Plays over headphones or speaker even when locked and on silent. Music turns down for a moment, it never stops.": "Hraje přes sluchátka nebo reproduktor i se zamčeným telefonem a v tichém režimu. Hudba se na chvíli ztiší, nikdy se nezastaví.",
+  'Only while the app is on screen. With the iPhone locked, the end of a rest is still said, unless it is on silent. Music turns down for a moment, it never stops.': 'Jen když je aplikace na obrazovce. I se zamčeným iPhonem se konec odpočinku řekne, pokud není v tichém režimu. Hudba se na chvíli ztiší, nikdy se nezastaví.',
 }

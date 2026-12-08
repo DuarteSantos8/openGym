@@ -6455,4 +6455,8 @@ export default {
   "{routine}. Focus on crisp work sets today.": "{routine}. ركّز على مجموعات عمل متقنة اليوم.",
   "New best on {exercise}. Earned with patience.": "رقم شخصي جديد في {exercise}. تحقّق بالصبر.",
   "Solid session today. Rest well.": "جلسة قوية اليوم. خذ قسطًا جيدًا من الراحة.",
+  "Speak when phone is locked": "التحدث عند قفل الهاتف",
+  "Plays over headphones or speaker, even on silent.": "يعمل عبر السماعات أو مكبر الصوت، حتى في الوضع الصامت.",
+  "Plays over headphones or speaker even when locked and on silent. Music turns down for a moment, it never stops.": "يعمل عبر السماعات أو مكبر الصوت حتى مع القفل والوضع الصامت. تنخفض الموسيقى للحظة ولا تتوقف أبدًا.",
+  "Only while the app is on screen. With the iPhone locked, the end of a rest is still said, unless it is on silent. Music turns down for a moment, it never stops.": "فقط والتطبيق ظاهر على الشاشة. حتى مع قفل الآيفون، تُقال نهاية الراحة، إلا إذا كان على الوضع الصامت. تنخفض الموسيقى للحظة ولا تتوقف أبدًا.",
 }

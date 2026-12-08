@@ -6479,4 +6479,8 @@ export default {
   "{routine}. Focus on crisp work sets today.": "{routine}। আজ নিখুঁত ওয়ার্ক সেটে মন দাও।",
   "New best on {exercise}. Earned with patience.": "{exercise}-এ নতুন সেরা। ধৈর্যের ফল।",
   "Solid session today. Rest well.": "আজকের সেশনটা চমৎকার হয়েছে। ভালো করে বিশ্রাম নাও।",
+  "Speak when phone is locked": "ফোন লক থাকলেও বলবে",
+  "Plays over headphones or speaker, even on silent.": "সাইলেন্ট থাকলেও হেডফোন বা স্পিকারে বাজে।",
+  "Plays over headphones or speaker even when locked and on silent. Music turns down for a moment, it never stops.": "ফোন লক ও সাইলেন্ট থাকলেও হেডফোন বা স্পিকারে বাজবে। গান এক মুহূর্তের জন্য আস্তে হবে, থামবে না।",
+  "Only while the app is on screen. With the iPhone locked, the end of a rest is still said, unless it is on silent. Music turns down for a moment, it never stops.": "শুধু অ্যাপ স্ক্রিনে খোলা থাকলে। iPhone লক থাকলেও বিশ্রামের শেষ বলা হয়, তবে সাইলেন্টে থাকলে নয়। গানের আওয়াজ একটু কমে, কখনো থামে না।",
 }

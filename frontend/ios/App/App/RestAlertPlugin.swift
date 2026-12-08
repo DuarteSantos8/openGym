@@ -35,6 +35,7 @@ public class RestAlertPlugin: CAPPlugin, CAPBridgedPlugin, AVSpeechSynthesizerDe
         CAPPluginMethod(name: "voices", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "prepare", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "tick", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "setLockedAudio", returnType: CAPPluginReturnPromise),
     ]
 
     static let requestId = "opengym.rest"
@@ -58,6 +59,11 @@ public class RestAlertPlugin: CAPPlugin, CAPBridgedPlugin, AVSpeechSynthesizerDe
         var cues: [Cue] = []
         /// When this end was set (ms): a watch's change older than it is left alone (PhoneRestAlarm).
         var since: Double = Date().timeIntervalSince1970 * 1000
+        /// The tone and the rest-over line baked into one file in Library/Sounds (#1393): the rest's own alert only, never the cues'.
+        var lineSound: String?
+        /// Speak when phone is locked (#1393): the 10 s heads-up and the rest-over line, said live by the timers below.
+        var warn: (at: Date, line: [String: Any])? = nil
+        var endLine: [String: Any]? = nil
     }
     private var pending: Pending?
     /// Last scheduled sound/tone preferences, reused if a Lock Screen tap starts a new rest after pending cleared.
@@ -65,11 +71,21 @@ public class RestAlertPlugin: CAPPlugin, CAPBridgedPlugin, AVSpeechSynthesizerDe
     private var lastTone = "chime"
     /// Background assertion held while releasing a ducked audio session on backgrounding.
     private var bgTask: UIBackgroundTaskIdentifier = .invalid
+    /// Speak when phone is locked (#1393): keepAlive() also holds a muted .playback loop while a workout runs,
+    /// so the app stays awake behind the Lock Screen and its timers say the lines live.
+    private var lockedAudioWanted = false
+    private var keepAlivePlayer: AVAudioPlayer?
+    private var warnTimer: Timer?
+    private var endTimer: Timer?
     /// The Natural model is loading now / when the last load ended (main queue only): a line waits for a load instead of being covered.
     private var modelLoading = false
     private var loadEndedAt: Date?
     /// This load already told the page a line waits on it (once per load).
     private var waitingSent = false
+    /// Names the bake now allowed to finish: a new rest, a cancel or a hold lets an older one go to waste.
+    private var bakeId = UUID()
+    /// The synthesizer writing the rest-over line to samples, kept alive until it is done.
+    private var baking: AVSpeechSynthesizer?
     /// The tones playing now, by their CueAudioLedger id (an end tone, an own clip, a hype clip).
     private var players: [Int: AVAudioPlayer] = [:]
     /// The spoken lines not finished yet, to their CueAudioLedger id.
@@ -79,7 +95,7 @@ public class RestAlertPlugin: CAPPlugin, CAPBridgedPlugin, AVSpeechSynthesizerDe
     /// A line in the Natural voice, from the moment it is asked for until its sound ended.
     private final class NaturalLine {
         let text: String, voice: String, speed: Double, id: Int
-        let apple: (lang: String, rate: Float, pitch: Float, fallback: String, onSilent: Bool)
+        let apple: (lang: String, rate: Float, pitch: Float, volume: Float, fallback: String, onSilent: Bool)
         var segments: [(url: URL, pauseMs: Int)] = []
         var segIdx = 0
         var streamDone = false
@@ -96,8 +112,10 @@ public class RestAlertPlugin: CAPPlugin, CAPBridgedPlugin, AVSpeechSynthesizerDe
         var frontAt: Date?
         /// The render in progress: cancelled when the line leaves the queue.
         var task: Task<Void, Never>?
-        init(text: String, voice: String, speed: Double, id: Int, apple: (lang: String, rate: Float, pitch: Float, fallback: String, onSilent: Bool)) {
-            self.text = text; self.voice = voice; self.speed = speed; self.id = id; self.apple = apple
+        /// Said by a locked-screen timer (#1393): the page marks it as the workout's own line.
+        let fromTimer: Bool
+        init(text: String, voice: String, speed: Double, id: Int, apple: (lang: String, rate: Float, pitch: Float, volume: Float, fallback: String, onSilent: Bool), fromTimer: Bool = false) {
+            self.text = text; self.voice = voice; self.speed = speed; self.id = id; self.apple = apple; self.fromTimer = fromTimer
         }
     }
     /// Natural lines in the order asked: the first one plays once its sound is there, the rest wait behind it.
@@ -132,6 +150,8 @@ public class RestAlertPlugin: CAPPlugin, CAPBridgedPlugin, AVSpeechSynthesizerDe
         // The watch's +15, −15, Skip or a set's rest, with the page asleep: this alert moves with it.
         nc.addObserver(self, selector: #selector(watchRest(_:)), name: WatchLink.eventStored, object: nil)
         nc.addObserver(self, selector: #selector(audioInterrupted(_:)), name: AVAudioSession.interruptionNotification, object: nil)
+        nc.addObserver(self, selector: #selector(routeChanged(_:)), name: AVAudioSession.routeChangeNotification, object: nil)
+        nc.addObserver(self, selector: #selector(mediaReset(_:)), name: AVAudioSession.mediaServicesWereResetNotification, object: nil)
         // Written ahead, off the main thread: the first rest then finds its sound file there.
         DispatchQueue.global(qos: .utility).async { RestTone.kinds.forEach { _ = RestTone.soundFile($0) } }
         // An app's session starts as .soloAmbient, which stops the music the moment anything in
@@ -181,28 +201,215 @@ public class RestAlertPlugin: CAPPlugin, CAPBridgedPlugin, AVSpeechSynthesizerDe
         }
         let sound = call.getBool("sound") ?? true
         let tone = RestTone.normalised(call.getString("tone") ?? ((call.getBool("classic") ?? false) ? "classic" : "chime"))
-        let next = Pending(
+        var next = Pending(
             at: at,
             title: call.getString("title") ?? "Rest’s over. Next set!",
             sound: sound,
             tone: tone,
             cues: cues
         )
+        // The line only goes with a plain rest: a chain's alerts keep the plain tone.
+        let line = cues.isEmpty ? call.getObject("line") : nil
+        if let w = cues.isEmpty ? call.getObject("warn") : nil, let wMs = number(w["at"]), wMs.isFinite, let wLine = w["line"] as? [String: Any] {
+            let wDate = Date(timeIntervalSince1970: wMs / 1000)
+            if wDate > Date() && wDate < at { next.warn = (at: wDate, line: wLine) }
+        }
+        next.endLine = line
+        let built = next
+        let withTone = built.sound ? built.tone : nil
+        // pending and bakeId are the main thread's alone.
         DispatchQueue.main.async {
             self.lastSound = sound
             self.lastTone = tone
-            self.pending = next
+            self.pending = built
+            self.bakeId = UUID()
+            let mine = self.bakeId
+            self.clearSpeechTimers()
             if UIApplication.shared.applicationState != .active {
                 self.withdraw()
                 self.post()
+                self.armSpeechTimers()
             }
+            // Natural lines made ahead, so a locked heads-up and end line speak with no lag.
+            if #available(iOS 16, *) {
+                var prepTexts: [String] = []
+                var prepVoice = ""
+                var prepRate = 1.0
+                for obj in [built.warn?.line, line].compactMap({ $0 }) {
+                    if let t = obj["text"] as? String, !t.isEmpty, let vid = obj["voice"] as? String, vid.hasPrefix("natural:") {
+                        prepTexts.append(t)
+                        prepVoice = String(vid.dropFirst("natural:".count))
+                        prepRate = max(0.5, min(2, self.number(obj["rate"]) ?? 1))
+                    }
+                }
+                let uncached = prepTexts.filter { NaturalVoiceEngine.cachedFile(text: $0, voice: prepVoice, speed: prepRate) == nil }
+                if !uncached.isEmpty, !prepVoice.isEmpty {
+                    Task { await NaturalVoiceEngine.shared.prepare(uncached, voice: prepVoice, speed: prepRate) }
+                }
+            }
+            // Resolved first: the bake must not hold up the page's next schedule or cancel.
             call.resolve()
+            // Live audio says the line itself; the baked notification sound is the fallback without it.
+            if let line = line, !self.lockedAudioWanted { self.bakeLine(line, tone: withTone, id: mine) }
         }
     }
+
+    // MARK: the rest-over line in the notification's sound (#1393)
+
+    private func number(_ v: Any?) -> Double? {
+        (v as? Double) ?? (v as? NSNumber)?.doubleValue ?? (v as? Int).map(Double.init)
+    }
+
+    /// The utterance for `text` with the voice rules every spoken cue follows: the voice picked by its
+    /// identifier, else the language's own. One that is not on this phone (any more) leaves the default.
+    private func utterance(_ text: String, lang: String, rate: Float, pitch: Float, voiceId: String) -> AVSpeechUtterance {
+        let utterance = AVSpeechUtterance(string: text)
+        // Settings → Timer alerts → Voice (v1.4.5): the voice picked there, by its identifier;
+        // one that is not on this phone (any more) leaves the language's default.
+        if !voiceId.isEmpty, let picked = AVSpeechSynthesisVoice(identifier: voiceId) {
+            utterance.voice = picked
+        } else if !lang.isEmpty {
+            let base = String(lang.split(separator: "-").first ?? "")
+            if let voice = AVSpeechSynthesisVoice(language: lang) ?? AVSpeechSynthesisVoice(language: base) {
+                utterance.voice = voice
+            }
+        }
+        let wanted = AVSpeechUtteranceDefaultSpeechRate * max(0.5, min(2, rate))
+        utterance.rate = max(AVSpeechUtteranceMinimumSpeechRate, min(AVSpeechUtteranceMaximumSpeechRate, wanted))
+        utterance.pitchMultiplier = max(0.5, min(2, pitch))
+        return utterance
+    }
+
+    /// Main thread. Makes the line's samples (the person's own clip, else the spoken line written
+    /// out), then the file. Any failure leaves the tone-only notification as it is.
+    private func bakeLine(_ line: [String: Any], tone: String?, id: UUID) {
+        // A phone locked a moment after the set is ticked suspends the app: the bake gets a few seconds more.
+        // `end` runs on every way out and from the expiry handler (which must end it before it returns);
+        // it ends the task only the first time. Everything that touches `task` runs on main.
+        var task: UIBackgroundTaskIdentifier = .invalid
+        let end: () -> Void = {
+            let run = { if task != .invalid { UIApplication.shared.endBackgroundTask(task); task = .invalid } }
+            if Thread.isMainThread { run() } else { DispatchQueue.main.async(execute: run) }
+        }
+        task = UIApplication.shared.beginBackgroundTask(withName: "rest-line") { end() }
+        if let hash = line["clip"] as? String {
+            // Validated as a hash, so it can never name a path outside the media folder.
+            guard RestTone.userHash("u:\(hash)") != nil,
+                  let lib = FileManager.default.urls(for: .libraryDirectory, in: .userDomainMask).first else { end(); return }
+            let url = lib.appendingPathComponent("opengym-media", isDirectory: true).appendingPathComponent("\(hash).wav")
+            DispatchQueue.global(qos: .utility).async {
+                // A clip whose file is not on this phone (synced from another device) says the line instead.
+                if let samples = RestTone.samples(contentsOf: url) { self.finishBake(samples, tone: tone, id: id, done: end) } else { DispatchQueue.main.async { self.bakeSpoken(line, tone: tone, id: id, done: end) } }
+            }
+            return
+        }
+        bakeSpoken(line, tone: tone, id: id, done: end)
+    }
+
+    /// Main thread: the spoken line written out as samples. `done` runs once, whatever happens.
+    private func bakeSpoken(_ line: [String: Any], tone: String?, id: UUID, done: @escaping () -> Void) {
+        guard let text = line["text"] as? String, !text.isEmpty else { done(); return }
+        let voiceId = line["voice"] as? String ?? ""
+        let rate = Float(number(line["rate"]) ?? 1)
+        let clipped = String(text.prefix(500))
+        let bakeApple: () -> Void = { [weak self] in
+            guard let self = self else { done(); return }
+            let appleVoice = voiceId.hasPrefix("natural:") ? (line["fallback"] as? String ?? "") : voiceId
+            let u = self.utterance(clipped, lang: line["lang"] as? String ?? "", rate: rate,
+                                   pitch: Float(self.number(line["pitch"]) ?? 1), voiceId: appleVoice)
+            let synth = AVSpeechSynthesizer()
+            self.baking = synth
+            let queue = DispatchQueue(label: "opengym.restline")
+            var buffers: [AVAudioPCMBuffer] = []
+            var finished = false
+            func finish(_ samples: [Int16]?) {
+                finished = true
+                DispatchQueue.main.async { if self.baking === synth { self.baking = nil } }
+                self.finishBake(samples, tone: tone, id: id, done: done)
+            }
+            // write() hands over buffers (never plays them, never touches the audio session); an empty one is the end.
+            synth.write(u) { buffer in
+                queue.async {
+                    guard !finished else { return }
+                    if let pcm = buffer as? AVAudioPCMBuffer, pcm.frameLength > 0 { buffers.append(pcm) } else { finish(RestTone.samples(buffers)) }
+                }
+            }
+            // A synthesizer that never reports the end: the tone-only notification stays.
+            queue.asyncAfter(deadline: .now() + 10) { if !finished { finish(nil) } }
+        }
+        if voiceId.hasPrefix("natural:"), #available(iOS 16, *) {
+            let raw = String(voiceId.dropFirst("natural:".count))
+            let speed = Double(max(0.5, min(2, rate)))
+            Task {
+                if let url = await NaturalVoiceEngine.shared.renderWithin(text: clipped, voice: raw, speed: speed, seconds: 6.0),
+                   let samples = RestTone.samples(contentsOf: url) {
+                    self.finishBake(samples, tone: tone, id: id, done: done)
+                    return
+                }
+                DispatchQueue.main.async { bakeApple() }
+            }
+            return
+        }
+        bakeApple()
+    }
+
+    /// Off the main thread: tone, gap and line into one file, then the notification is posted again with it.
+    /// `done` (the background task's end) runs once on every way out.
+    private func finishBake(_ line: [Int16]?, tone: String?, id: UUID, done: @escaping () -> Void) {
+        var handedOff = false
+        defer { if !handedOff { done() } }
+        guard let line = line, !line.isEmpty else { return }
+        var toneSamples: [Int16] = []
+        if let tone = tone {
+            // A sound of one's own whose file is not on this phone yet rings the chime, as post() does.
+            guard let url = RestTone.soundFile(tone) ?? RestTone.soundFile("chime"), let s = RestTone.samples(contentsOf: url) else { return }
+            toneSamples = s
+        }
+        // The same silence after the line as after a tone: Bluetooth earbuds clip the end of a sound.
+        let padded = line + [Int16](repeating: 0, count: Int(RestTone.tailSec * Double(RestTone.rate)))
+        let mix = RestLineMix.join(tone: toneSamples, line: padded, rate: RestTone.rate)
+        // Over 30 s join() keeps the tone alone, and a line alone has no cap there: no point in a file then.
+        guard mix.count > toneSamples.count, mix.count <= 29 * RestTone.rate,
+              let lib = FileManager.default.urls(for: .libraryDirectory, in: .userDomainMask).first else { return }
+        let dir = lib.appendingPathComponent("Sounds", isDirectory: true)
+        // A new name each time: iOS keeps a notification sound by its name.
+        let name = "rest-line-\(UUID().uuidString).wav"
+        do {
+            try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+            try RestTone.wav(mix).write(to: dir.appendingPathComponent(name), options: .atomic)
+        } catch { return }
+        handedOff = true
+        DispatchQueue.main.async {
+            defer { done() }
+            let old = (try? FileManager.default.contentsOfDirectory(atPath: dir.path)) ?? []
+            // Still the same rest: the notification goes back in with the line. Not in front: the page rings it.
+            // Not when the end is at hand or past: withdraw() would take away a banner that has rung.
+            if self.bakeId == id, var p = self.pending {
+                p.lineSound = name
+                self.pending = p
+                if UIApplication.shared.applicationState != .active, p.at.timeIntervalSinceNow > 1 {
+                    self.withdraw()
+                    self.post()
+                }
+            }
+            let keep = self.pending?.lineSound
+            for f in old where f.hasPrefix("rest-line-") && f != name && f != keep {
+                // A file written in the last 30 s may be another bake's, not yet claimed.
+                let url = dir.appendingPathComponent(f)
+                let wrote = (try? url.resourceValues(forKeys: [.contentModificationDateKey]))?.contentModificationDate
+                if let wrote = wrote, -wrote.timeIntervalSinceNow < 30 { continue }
+                try? FileManager.default.removeItem(at: url)
+            }
+            if self.pending?.lineSound != name { try? FileManager.default.removeItem(at: dir.appendingPathComponent(name)) }
+        }
+    }
+
 
     @objc func cancel(_ call: CAPPluginCall) {
         DispatchQueue.main.async {
             self.pending = nil
+            self.bakeId = UUID()
+            self.clearSpeechTimers()
             self.withdraw()
             call.resolve()
         }
@@ -211,8 +418,20 @@ public class RestAlertPlugin: CAPPlugin, CAPBridgedPlugin, AVSpeechSynthesizerDe
     @objc func hold(_ call: CAPPluginCall) {
         DispatchQueue.main.async {
             self.pending = nil
+            self.bakeId = UUID()
+            self.clearSpeechTimers()
             self.withdraw()
             call.resolve()
+        }
+    }
+
+    /// Speak when phone is locked (#1393), on while a workout runs: keepAlive() holds the app awake behind the Lock Screen.
+    @objc func setLockedAudio(_ call: CAPPluginCall) {
+        let active = call.getBool("active") ?? false
+        DispatchQueue.main.async {
+            self.lockedAudioWanted = active
+            if active { self.keepAlive() } else { self.endKeepAlive() }
+            call.resolve(["ok": self.keepAlivePlayer?.isPlaying == true])
         }
     }
 
@@ -296,6 +515,7 @@ public class RestAlertPlugin: CAPPlugin, CAPBridgedPlugin, AVSpeechSynthesizerDe
         let lang = call.getString("lang") ?? ""
         let rate = Float(call.getDouble("rate") ?? 1)
         let pitch = Float(call.getDouble("pitch") ?? 1)
+        let volume = Float(max(0.1, min(1.0, call.getDouble("volume") ?? 1.0)))
         let voiceId = call.getString("voice") ?? ""
         let fallback = call.getString("fallback") ?? ""
         let onSilent = call.getBool("onSilent") ?? false
@@ -305,9 +525,9 @@ public class RestAlertPlugin: CAPPlugin, CAPBridgedPlugin, AVSpeechSynthesizerDe
             // The line is not heard at volume 0, whichever voice says it.
             let muted = AVAudioSession.sharedInstance().outputVolume == 0
             if voiceId.hasPrefix("natural:"), #available(iOS 16, *) {
-                self.speakNatural(text, raw: String(voiceId.dropFirst("natural:".count)), apple: (lang, rate, pitch, fallback, onSilent), flush: flush, patient: patient)
+                self.speakNatural(text, raw: String(voiceId.dropFirst("natural:".count)), apple: (lang, rate, pitch, volume, fallback, onSilent), flush: flush, patient: patient)
             } else {
-                self.speakApple(text, lang: lang, rate: rate, pitch: pitch, voiceId: voiceId.hasPrefix("natural:") ? fallback : voiceId, onSilent: onSilent, flush: flush)
+                self.speakApple(text, lang: lang, rate: rate, pitch: pitch, volume: volume, voiceId: voiceId.hasPrefix("natural:") ? fallback : voiceId, onSilent: onSilent, flush: flush)
             }
             call.resolve(["muted": muted])
         }
@@ -325,7 +545,7 @@ public class RestAlertPlugin: CAPPlugin, CAPBridgedPlugin, AVSpeechSynthesizerDe
     }
 
     /// The phone's own voice says the line: Settings → Timer alerts → Voice, or the cover for a Natural line that missed.
-    private func speakApple(_ text: String, lang: String, rate: Float, pitch: Float, voiceId: String, onSilent: Bool, flush: Bool, cover: NaturalLine? = nil) {
+    private func speakApple(_ text: String, lang: String, rate: Float, pitch: Float, volume: Float = 1, voiceId: String, onSilent: Bool, flush: Bool, cover: NaturalLine? = nil) {
         let utterance = AVSpeechUtterance(string: text)
         // Settings → Timer alerts → Voice (v1.4.5): the voice picked there, by its identifier;
         // one that is not on this phone (any more) leaves the language's default.
@@ -340,6 +560,7 @@ public class RestAlertPlugin: CAPPlugin, CAPBridgedPlugin, AVSpeechSynthesizerDe
         let wanted = AVSpeechUtteranceDefaultSpeechRate * max(0.5, min(2, rate))
         utterance.rate = max(AVSpeechUtteranceMinimumSpeechRate, min(AVSpeechUtteranceMaximumSpeechRate, wanted))
         utterance.pitchMultiplier = max(0.5, min(2, pitch))
+        utterance.volume = max(0.1, min(1.0, volume))
         // The new line holds the session before the old ones are cut off, so the music stays
         // down across a flush instead of bouncing up for a moment.
         // A covered Natural line already holds its sound: its id ends when the utterance does (finish).
@@ -361,7 +582,7 @@ public class RestAlertPlugin: CAPPlugin, CAPBridgedPlugin, AVSpeechSynthesizerDe
 
     @available(iOS 16.0, *)
     /// `patient` (a Settings sample): wait for the model to load instead of the cue's 2 s cover; a failure still falls back at once.
-    private func speakNatural(_ text: String, raw: String, apple: (lang: String, rate: Float, pitch: Float, fallback: String, onSilent: Bool), flush: Bool, patient: Bool = false) {
+    private func speakNatural(_ text: String, raw: String, apple: (lang: String, rate: Float, pitch: Float, volume: Float, fallback: String, onSilent: Bool), flush: Bool, patient: Bool = false, fromTimer: Bool = false) {
         let speed = Double(max(0.5, min(2, apple.rate)))
         let id = beginSound(.speech, onSilent: apple.onSilent)
         if flush {
@@ -382,7 +603,7 @@ public class RestAlertPlugin: CAPPlugin, CAPBridgedPlugin, AVSpeechSynthesizerDe
             naturalQueue.removeAll { $0.done }
             playNext()  // the head may now be a line whose sound is ready
         }
-        let line = NaturalLine(text: text, voice: raw, speed: speed, id: id, apple: apple)
+        let line = NaturalLine(text: text, voice: raw, speed: speed, id: id, apple: apple, fromTimer: fromTimer)
         line.patient = patient
         naturalQueue.append(line)
         if let cachedURL = NaturalVoiceEngine.cachedFile(text: text, voice: raw, speed: speed) {
@@ -464,7 +685,7 @@ public class RestAlertPlugin: CAPPlugin, CAPBridgedPlugin, AVSpeechSynthesizerDe
             line.player?.stop()
             line.speaking = true
             let a = line.apple
-            speakApple(line.text, lang: a.lang, rate: a.rate, pitch: a.pitch, voiceId: a.fallback, onSilent: a.onSilent, flush: false, cover: line)
+            speakApple(line.text, lang: a.lang, rate: a.rate, pitch: a.pitch, volume: a.volume, voiceId: a.fallback, onSilent: a.onSilent, flush: false, cover: line)
             // The page stops waiting for this line (Settings' "Loading" text) and times it by its own estimate.
             notifyListeners("voiceLine", data: ["text": line.text, "levels": [], "ms": 0, "cover": true])
             return
@@ -480,6 +701,7 @@ public class RestAlertPlugin: CAPPlugin, CAPBridgedPlugin, AVSpeechSynthesizerDe
         }
         line.speaking = true
         p.delegate = self
+        p.volume = line.apple.volume
         line.player = p
         guard p.play() else {
             line.speaking = false
@@ -489,7 +711,7 @@ public class RestAlertPlugin: CAPPlugin, CAPBridgedPlugin, AVSpeechSynthesizerDe
         // The screen's orb follows this curve; an unreadable file sends an empty one and the page estimates.
         let levels = NaturalVoiceMath.loudness(NaturalVoiceMath.pcm16Samples(wav: (try? Data(contentsOf: seg.url)) ?? Data()), rate: 24000)
         let extraMs = (line.streamDone && line.segIdx == line.segments.count - 1) ? 0 : 1200
-        notifyListeners("voiceLine", data: ["text": line.text, "levels": levels, "ms": Int(p.duration * 1000) + extraMs])
+        notifyListeners("voiceLine", data: ["text": line.text, "levels": levels, "ms": Int(p.duration * 1000) + extraMs, "workout": line.fromTimer])
         // The player's delegate can stay silent: let go at the sound's end plus a little.
         DispatchQueue.main.asyncAfter(deadline: .now() + p.duration + 0.5) { self.finishSegment(line, player: p) }
     }
@@ -584,7 +806,9 @@ public class RestAlertPlugin: CAPPlugin, CAPBridgedPlugin, AVSpeechSynthesizerDe
 
     /// A sound of ours starts: the session takes the shape every open sound needs together.
     private func beginSound(_ kind: CueAudioLedger.Kind, onSilent: Bool) -> Int {
-        let (id, step) = ledger.begin(kind, onSilent: onSilent)
+        // A locked phone holds .playback for the whole workout: every sound rings through the silent switch then.
+        let effectiveSilent = onSilent || lockedAudioWanted
+        let (id, step) = ledger.begin(kind, onSilent: effectiveSilent)
         apply(step)
         // Whatever happened above, never sound in .soloAmbient (the session iOS starts an app in,
         // and the one WebKit can leave behind): it stops the music. A .playback shape the ledger
@@ -606,8 +830,9 @@ public class RestAlertPlugin: CAPPlugin, CAPBridgedPlugin, AVSpeechSynthesizerDe
             return
         case .activate(let shape):
             let session = AVAudioSession.sharedInstance()
+            let activeMode: AVAudioSession.Mode = lockedAudioWanted ? .default : shape.avMode
             do {
-                try session.setCategory(shape.avCategory, mode: shape.avMode, options: shape.avOptions)
+                try session.setCategory(shape.avCategory, mode: activeMode, options: shape.avOptions)
                 try session.setActive(true)
                 ledger.didActivate(shape)
             } catch {
@@ -630,6 +855,18 @@ public class RestAlertPlugin: CAPPlugin, CAPBridgedPlugin, AVSpeechSynthesizerDe
             endKeepAlive()
             return
         }
+        if lockedAudioWanted {
+            // Locked (#1393): the session stays active so the app stays awake; only the duck goes, and the music is back at full volume.
+            do {
+                try AVAudioSession.sharedInstance().setCategory(.playback, mode: .default, options: [.mixWithOthers])
+                try AVAudioSession.sharedInstance().setActive(true)
+            } catch {
+                // Best effort: keepAlive() below sets the same shape again.
+            }
+            ledger.didDeactivate()
+            keepAlive()
+            return
+        }
         do {
             try AVAudioSession.sharedInstance().setActive(false, options: [.notifyOthersOnDeactivation])
         } catch {
@@ -644,31 +881,91 @@ public class RestAlertPlugin: CAPPlugin, CAPBridgedPlugin, AVSpeechSynthesizerDe
         endKeepAlive()
     }
 
+    /// Keeps the app running in the background: a short background task while a ducked session is
+    /// let go, or, with Speak when phone is locked on (#1393), a muted .playback loop for the whole
+    /// workout, so the timers below can say the lines live behind the Lock Screen.
     private func keepAlive() {
-        guard bgTask == .invalid else { return }
-        bgTask = UIApplication.shared.beginBackgroundTask(withName: "RestAlertAudioRelease") { [weak self] in
-            self?.endKeepAlive()
+        guard lockedAudioWanted else {
+            guard bgTask == .invalid else { return }
+            bgTask = UIApplication.shared.beginBackgroundTask(withName: "RestAlertAudioRelease") { [weak self] in
+                self?.endKeepAlive()
+            }
+            return
+        }
+        if ledger.isIdle {
+            do {
+                try AVAudioSession.sharedInstance().setCategory(.playback, mode: .default, options: [.mixWithOthers])
+                try AVAudioSession.sharedInstance().setActive(true)
+            } catch { return }
+        }
+        if keepAlivePlayer == nil, let url = keepAliveURL(), let p = try? AVAudioPlayer(contentsOf: url) {
+            p.volume = 0
+            p.numberOfLoops = -1
+            p.prepareToPlay()
+            keepAlivePlayer = p
+        }
+        if let p = keepAlivePlayer, !p.isPlaying { _ = p.play() }
+    }
+
+    /// Lets go of what keepAlive() holds. The loop stays while Speak when phone is locked is on.
+    private func endKeepAlive() {
+        if bgTask != .invalid {
+            let id = bgTask
+            bgTask = .invalid
+            UIApplication.shared.endBackgroundTask(id)
+        }
+        guard !lockedAudioWanted, let p = keepAlivePlayer else { return }
+        clearSpeechTimers()
+        p.stop()
+        keepAlivePlayer = nil
+        if ledger.isIdle {
+            try? AVAudioSession.sharedInstance().setActive(false, options: [.notifyOthersOnDeactivation])
+            RestAlertPlugin.mixWithMusic()
         }
     }
 
-    private func endKeepAlive() {
-        guard bgTask != .invalid else { return }
-        let id = bgTask
-        bgTask = .invalid
-        UIApplication.shared.endBackgroundTask(id)
+    /// One second of silence the loop plays.
+    private func keepAliveURL() -> URL? {
+        guard let dir = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask).first else { return nil }
+        let url = dir.appendingPathComponent("rest-keepalive.wav")
+        if !FileManager.default.fileExists(atPath: url.path) {
+            try? RestTone.wav([Int16](repeating: 0, count: RestTone.rate)).write(to: url, options: .atomic)
+        }
+        return FileManager.default.fileExists(atPath: url.path) ? url : nil
     }
 
     /// A call or Siri took the audio: nothing of ours plays now, and the next cue starts afresh.
+    /// Once it is over, a locked workout's loop starts again.
     @objc private func audioInterrupted(_ note: Notification) {
         guard let raw = note.userInfo?[AVAudioSessionInterruptionTypeKey] as? UInt,
-              AVAudioSession.InterruptionType(rawValue: raw) == .began else { return }
+              let kind = AVAudioSession.InterruptionType(rawValue: raw) else { return }
         DispatchQueue.main.async {
-            self.players.values.forEach { $0.stop() }
-            self.players = [:]
-            self.lines = [:]
-            self.stopNatural(endingSounds: false)
+            if kind == .began {
+                self.players.values.forEach { $0.stop() }
+                self.players = [:]
+                self.lines = [:]
+                self.stopNatural(endingSounds: false)
+                self.ledger.reset()
+                self.endKeepAlive()
+            } else if kind == .ended && self.lockedAudioWanted {
+                self.keepAlive()
+            }
+        }
+    }
+
+    /// Earbuds taken out or put in can stop the loop: a locked workout starts it again.
+    @objc private func routeChanged(_ note: Notification) {
+        DispatchQueue.main.async {
+            if self.lockedAudioWanted && self.ledger.isIdle && self.keepAlivePlayer?.isPlaying != true { self.keepAlive() }
+        }
+    }
+
+    /// The media services restarted: every player and the session are gone.
+    @objc private func mediaReset(_ note: Notification) {
+        DispatchQueue.main.async {
+            self.keepAlivePlayer = nil
             self.ledger.reset()
-            self.endKeepAlive()
+            if self.lockedAudioWanted { self.keepAlive() }
         }
     }
 
@@ -717,10 +1014,17 @@ public class RestAlertPlugin: CAPPlugin, CAPBridgedPlugin, AVSpeechSynthesizerDe
 
     @objc private func cameToFront() {
         withdraw()
+        clearSpeechTimers()
     }
 
     @objc private func leftFront() {
         post()
+        // Speak when phone is locked: the app stays awake and its timers say the lines (#1393).
+        if lockedAudioWanted {
+            keepAlive()
+            armSpeechTimers()
+            return
+        }
         // The app is about to be suspended and cannot play on: hand the music its full volume back
         // now rather than whenever iOS gets round to it.
         players.values.forEach { $0.stop() }
@@ -735,12 +1039,92 @@ public class RestAlertPlugin: CAPPlugin, CAPBridgedPlugin, AVSpeechSynthesizerDe
         }
     }
 
+    // MARK: Speak when phone is locked: the lines said live at their moment (#1393)
+
+    private func clearSpeechTimers() {
+        warnTimer?.invalidate(); warnTimer = nil
+        endTimer?.invalidate(); endTimer = nil
+    }
+
+    private func armSpeechTimers() {
+        clearSpeechTimers()
+        guard lockedAudioWanted, let p = pending, p.cues.isEmpty, UIApplication.shared.applicationState != .active else { return }
+        let now = Date()
+        if let w = p.warn, w.at > now {
+            let line = w.line
+            warnTimer = Timer.scheduledTimer(withTimeInterval: w.at.timeIntervalSince(now), repeats: false) { [weak self] _ in
+                guard let self = self, self.lockedAudioWanted, UIApplication.shared.applicationState != .active else { return }
+                self.speakLineObject(line, flush: false)
+            }
+        }
+        if p.at > now {
+            let endLine = p.endLine
+            let sound = p.sound
+            let tone = p.tone
+            endTimer = Timer.scheduledTimer(withTimeInterval: p.at.timeIntervalSince(now), repeats: false) { [weak self] _ in
+                guard let self = self, self.lockedAudioWanted, UIApplication.shared.applicationState != .active else { return }
+                if sound { self.playToneBackground(tone) }
+                if let line = endLine { self.speakLineObject(line, flush: false) }
+            }
+        }
+    }
+
+    private func playToneBackground(_ kind: String) {
+        guard let url = RestTone.soundFile(kind) ?? RestTone.soundFile("chime"),
+              let p = try? AVAudioPlayer(contentsOf: url) else { return }
+        let id = beginSound(.tone, onSilent: true)
+        players[id] = p
+        p.play()
+        DispatchQueue.main.asyncAfter(deadline: .now() + p.duration + 0.1) {
+            self.players[id] = nil
+            self.endSound(id)
+        }
+    }
+
+    private func speakLineObject(_ obj: [String: Any], flush: Bool) {
+        if let hash = obj["clip"] as? String, RestTone.userHash("u:\(hash)") != nil,
+           let lib = FileManager.default.urls(for: .libraryDirectory, in: .userDomainMask).first {
+            let url = lib.appendingPathComponent("opengym-media", isDirectory: true).appendingPathComponent("\(hash).wav")
+            if let p = try? AVAudioPlayer(contentsOf: url) {
+                let id = beginSound(.tone, onSilent: true)
+                p.volume = Float(max(0.1, min(1.0, number(obj["volume"]) ?? 1.0)))
+                players[id] = p
+                p.play()
+                DispatchQueue.main.asyncAfter(deadline: .now() + p.duration + 0.1) {
+                    self.players[id] = nil
+                    self.endSound(id)
+                }
+                return
+            }
+        }
+        guard let text = obj["text"] as? String, !text.isEmpty else { return }
+        let lang = obj["lang"] as? String ?? ""
+        let rate = Float(number(obj["rate"]) ?? 1)
+        let pitch = Float(number(obj["pitch"]) ?? 1)
+        let volume = Float(max(0.1, min(1.0, number(obj["volume"]) ?? 1.0)))
+        let voiceId = obj["voice"] as? String ?? ""
+        let fallback = obj["fallback"] as? String ?? ""
+        if voiceId.hasPrefix("natural:"), #available(iOS 16, *) {
+            speakNatural(text, raw: String(voiceId.dropFirst("natural:".count)), apple: (lang, rate, pitch, volume, fallback, true), flush: flush, patient: false, fromTimer: true)
+        } else {
+            speakApple(text, lang: lang, rate: rate, pitch: pitch, volume: volume, voiceId: voiceId.hasPrefix("natural:") ? fallback : voiceId, onSilent: true, flush: flush)
+        }
+    }
+
+    private func shiftedWarn(_ p: Pending, to nextAt: Date) -> (at: Date, line: [String: Any])? {
+        guard let w = p.warn else { return nil }
+        let dt = w.at.timeIntervalSince(p.at)
+        let moved = nextAt.addingTimeInterval(dt)
+        return moved > Date() && moved < nextAt ? (at: moved, line: w.line) : nil
+    }
+
     /// Skip rest on the Lock Screen. Before a hold that starts by itself, the chain goes on from
     /// now: its count-in rings at once and the alerts after it move up by the time skipped.
     /// When `clear` is set (a set logged with no rest after it, or workout finished), drop all pending alerts.
     @objc private func restSkipped(_ note: Notification) {
         let clear = (note.userInfo?["clear"] as? Bool) ?? false
         DispatchQueue.main.async {
+            self.clearSpeechTimers()
             if clear {
                 self.pending = nil
                 self.withdraw()
@@ -766,8 +1150,10 @@ public class RestAlertPlugin: CAPPlugin, CAPBridgedPlugin, AVSpeechSynthesizerDe
         let title = note.userInfo?["title"] as? String
         DispatchQueue.main.async {
             let newAt = Date(timeIntervalSince1970: end / 1000)
+            // A bake still running was for the old end: the Lock Screen's own alert stays as it booked it.
+            self.bakeId = UUID()
             if sameRest, let p = self.pending {
-                self.pending = Pending(at: newAt, title: p.title, sound: p.sound, tone: p.tone, cues: p.cues, since: at)
+                self.pending = Pending(at: newAt, title: p.title, sound: p.sound, tone: p.tone, cues: p.cues, since: at, lineSound: p.lineSound, warn: self.shiftedWarn(p, to: newAt), endLine: p.endLine)
             } else {
                 let sound = self.pending?.sound ?? self.lastSound
                 let tone = self.pending?.tone ?? self.lastTone
@@ -775,6 +1161,7 @@ public class RestAlertPlugin: CAPPlugin, CAPBridgedPlugin, AVSpeechSynthesizerDe
             }
             self.withdraw()
             if UIApplication.shared.applicationState != .active { self.post() }
+            self.armSpeechTimers()
         }
     }
 
@@ -800,13 +1187,18 @@ public class RestAlertPlugin: CAPPlugin, CAPBridgedPlugin, AVSpeechSynthesizerDe
             let wid = UserDefaults.standard.string(forKey: WatchBridgePlugin.idleWidKey)
             guard let c = PhoneRestAlarm.change(ev, wid: wid, since: p.since, now: Date().timeIntervalSince1970 * 1000) else { return }
             self.withdraw()
+            self.clearSpeechTimers()
             if c.sameRest, let over = c.over {
                 // The watch's end passed already (an event that came late): the chain keeps its phases from it, and only what is still ahead rings.
-                self.pending = Pending(at: Date(timeIntervalSince1970: over / 1000), title: p.title, sound: p.sound, tone: p.tone, cues: p.cues, since: c.at)
+                let nextAt = Date(timeIntervalSince1970: over / 1000)
+                self.pending = Pending(at: nextAt, title: p.title, sound: p.sound, tone: p.tone, cues: p.cues, since: c.at, lineSound: p.lineSound, warn: self.shiftedWarn(p, to: nextAt), endLine: p.endLine)
                 self.post()
+                self.armSpeechTimers()
             } else if c.sameRest, let end = c.end {
-                self.pending = Pending(at: Date(timeIntervalSince1970: end / 1000), title: p.title, sound: p.sound, tone: p.tone, cues: p.cues, since: c.at)
+                let nextAt = Date(timeIntervalSince1970: end / 1000)
+                self.pending = Pending(at: nextAt, title: p.title, sound: p.sound, tone: p.tone, cues: p.cues, since: c.at, lineSound: p.lineSound, warn: self.shiftedWarn(p, to: nextAt), endLine: p.endLine)
                 self.post()
+                self.armSpeechTimers()
             } else if c.sameRest, !p.cues.isEmpty {
                 // Skip before a hold that starts by itself: its count-in now, the chain after it (as restSkipped).
                 self.pending = Pending(at: Date().addingTimeInterval(1), title: p.title, sound: p.sound, tone: p.tone, cues: p.cues, since: c.at)
@@ -827,7 +1219,14 @@ public class RestAlertPlugin: CAPPlugin, CAPBridgedPlugin, AVSpeechSynthesizerDe
         for (id, at, title) in alerts where at > Date() {
             let content = UNMutableNotificationContent()
             content.title = title
-            if p.sound {
+            let liveAudioHandlesEnd = id == RestAlertPlugin.requestId && p.cues.isEmpty && lockedAudioWanted && keepAlivePlayer?.isPlaying == true
+            if liveAudioHandlesEnd {
+                // The end timer rings the tone and says the line through .playback, even on silent (#1393).
+                content.sound = nil
+            } else if id == RestAlertPlugin.requestId, let line = p.lineSound, RestAlertPlugin.soundExists(line) {
+                // Tone and line in one file (the tone left out when the rest sound is off); the cues keep the plain tone.
+                content.sound = UNNotificationSound(named: UNNotificationSoundName(line))
+            } else if p.sound {
                 // A sound of one's own whose file is not on this phone yet rings the chime.
                 let tone = RestTone.soundFile(p.tone) != nil ? p.tone : "chime"
                 content.sound = RestTone.soundFile(tone) != nil
@@ -838,6 +1237,11 @@ public class RestAlertPlugin: CAPPlugin, CAPBridgedPlugin, AVSpeechSynthesizerDe
             let trigger = UNTimeIntervalNotificationTrigger(timeInterval: SafeNum.interval(at.timeIntervalSinceNow), repeats: false)
             UNUserNotificationCenter.current().add(UNNotificationRequest(identifier: id, content: content, trigger: trigger))
         }
+    }
+
+    private static func soundExists(_ name: String) -> Bool {
+        guard let lib = FileManager.default.urls(for: .libraryDirectory, in: .userDomainMask).first else { return false }
+        return FileManager.default.fileExists(atPath: lib.appendingPathComponent("Sounds").appendingPathComponent(name).path)
     }
 
     private func withdraw(_ ids: [String] = [RestAlertPlugin.requestId] + RestAlertPlugin.cueIds) {

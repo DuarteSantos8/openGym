@@ -4696,6 +4696,10 @@ export const PT_BR_OVERRIDES = {
   "{routine}. Focus on crisp work sets today.": "{routine}. Foque hoje em séries de trabalho bem controladas.",
   "New best on {exercise}. Earned with patience.": "Novo recorde em {exercise}. Conquistado com paciência.",
   "Solid session today. Rest well.": "Ótima sessão hoje. Descanse bem.",
+  "Speak when phone is locked": "Falar com o celular bloqueado",
+  "Plays over headphones or speaker, even on silent.": "Toca nos fones ou no alto-falante, mesmo no silencioso.",
+  "Plays over headphones or speaker even when locked and on silent. Music turns down for a moment, it never stops.": "Toca nos fones ou no alto-falante mesmo com a tela bloqueada e no silencioso. A música abaixa por um segundo e nunca para.",
+  "Only while the app is on screen. With the iPhone locked, the end of a rest is still said, unless it is on silent. Music turns down for a moment, it never stops.": "Só com o app na tela. Com o iPhone bloqueado, o fim do descanso continua sendo dito, a menos que esteja no silencioso. A música abaixa por um momento, nunca para.",
 }
 
 export default { ...pt, ...PT_BR_OVERRIDES }

@@ -6340,4 +6340,8 @@ export default {
   "{routine}. Focus on crisp work sets today.": "{routine}. Fokus på skarpe arbejdssæt i dag.",
   "New best on {exercise}. Earned with patience.": "Ny rekord i {exercise}. Opnået med tålmodighed.",
   "Solid session today. Rest well.": "Stærk træning i dag. Hvil godt.",
+  "Speak when phone is locked": "Tal når telefonen er låst",
+  "Plays over headphones or speaker, even on silent.": "Spiller i høretelefoner eller højttaler, også på lydløs.",
+  "Plays over headphones or speaker even when locked and on silent. Music turns down for a moment, it never stops.": "Spiller i høretelefoner eller højttaler, selv når telefonen er låst og på lydløs. Musikken dæmpes kort og stopper aldrig.",
+  "Only while the app is on screen. With the iPhone locked, the end of a rest is still said, unless it is on silent. Music turns down for a moment, it never stops.": "Kun mens appen er på skærmen. Med låst iPhone bliver slutningen af en pause stadig sagt, medmindre den er på lydløs. Musikken skrues ned et øjeblik, den stopper aldrig.",
 }

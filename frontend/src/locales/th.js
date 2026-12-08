@@ -6411,4 +6411,8 @@ export default {
   "{routine}. Focus on crisp work sets today.": "{routine} วันนี้โฟกัสที่เซ็ตหลักให้คมชัด",
   "New best on {exercise}. Earned with patience.": "สถิติใหม่ใน {exercise} ได้มาด้วยความอดทน",
   "Solid session today. Rest well.": "วันนี้ซ้อมได้ดีมาก พักผ่อนให้เต็มที่",
+  "Speak when phone is locked": "พูดขณะล็อกหน้าจอ",
+  "Plays over headphones or speaker, even on silent.": "เล่นผ่านหูฟังหรือลำโพง แม้ในโหมดเงียบ",
+  "Plays over headphones or speaker even when locked and on silent. Music turns down for a moment, it never stops.": "เล่นผ่านหูฟังหรือลำโพงแม้ล็อกจอและเปิดโหมดเงียบ เพลงจะหรี่ลงชั่วครู่และไม่หยุดเล่น",
+  "Only while the app is on screen. With the iPhone locked, the end of a rest is still said, unless it is on silent. Music turns down for a moment, it never stops.": "เฉพาะตอนที่แอปเปิดอยู่บนหน้าจอ แม้ล็อก iPhone อยู่ ก็ยังบอกเมื่อพักจบ ยกเว้นเมื่ออยู่ในโหมดเงียบ เพลงจะเบาลงครู่หนึ่ง ไม่หยุด",
 }

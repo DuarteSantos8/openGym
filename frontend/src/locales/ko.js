@@ -6400,4 +6400,8 @@ export default {
   "{routine}. Focus on crisp work sets today.": "{routine}. 오늘은 집중력 있는 본 세트에 초점을 맞추세요.",
   "New best on {exercise}. Earned with patience.": "{exercise} 개인 최고 기록입니다. 꾸준히 쌓아 올린 결과예요.",
   "Solid session today. Rest well.": "오늘 탄탄한 운동이었습니다. 푹 쉬세요.",
+  "Speak when phone is locked": "휴대폰 잠금 시에도 안내",
+  "Plays over headphones or speaker, even on silent.": "무음 모드에서도 이어폰이나 스피커로 재생됩니다.",
+  "Plays over headphones or speaker even when locked and on silent. Music turns down for a moment, it never stops.": "화면이 잠기거나 무음 모드여도 이어폰이나 스피커로 재생됩니다. 음악은 잠시 줄어들 뿐 멈추지 않습니다.",
+  "Only while the app is on screen. With the iPhone locked, the end of a rest is still said, unless it is on silent. Music turns down for a moment, it never stops.": "앱이 화면에 있을 때만. iPhone이 잠겨 있어도 휴식 종료를 말해 줍니다. 단, 무음 모드일 때는 제외입니다. 음악은 잠깐 작아질 뿐 멈추지 않아요.",
 }

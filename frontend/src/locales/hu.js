@@ -6403,4 +6403,8 @@ export default {
   "{routine}. Focus on crisp work sets today.": "{routine}. Ma figyelj a pontos munkasorozatokra.",
   "New best on {exercise}. Earned with patience.": "Új csúcs ebben: {exercise}. Türelemmel kiérdemelve.",
   "Solid session today. Rest well.": "Jó edzés volt ma. Pihenj sokat.",
+  "Speak when phone is locked": "Beszéljen lezárt telefonnál is",
+  "Plays over headphones or speaker, even on silent.": "Fülhallgatón vagy hangszórón némán is megszólal.",
+  "Plays over headphones or speaker even when locked and on silent. Music turns down for a moment, it never stops.": "Fülhallgatón vagy hangszórón lezárt képernyőnél és némán is szól. A zene egy pillanatra halkul, sosem áll le.",
+  "Only while the app is on screen. With the iPhone locked, the end of a rest is still said, unless it is on silent. Music turns down for a moment, it never stops.": "Csak amíg az app a képernyőn van. Zárolt iPhone-nál is elhangzik a pihenő vége, hacsak nincs néma módban. A zene egy pillanatra halkabb lesz, sosem áll le.",
 }
