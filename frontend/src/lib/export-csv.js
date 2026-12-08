@@ -14,7 +14,7 @@
 import { readingsOf } from './weigh-ins.js'
 import { tempoOf } from './tempo.js'
 import { EXIDX } from './exercises.js'
-import { capWords } from './format.js'
+import { capWords } from './format.ts'
 import { MEASUREMENT_FIELDS, builtinCsvColumn, customCsvColumn, customDisplayValue } from './measurements.js'
 import { hasCompletedWork, isWarmupRow, isFailureSet, isSideSet, dropsOf } from './workout-model.ts'
 import { bandsCell, bandsOf } from './bands.js'

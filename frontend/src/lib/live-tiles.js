@@ -10,7 +10,7 @@
 import { stripBidi } from './bidi.js'
 import { EXIDX } from './exercises.js'
 import { t } from './i18n.js'
-import { exerciseNameText, fmtNum, fmtVol } from './format.js'
+import { exerciseNameText, fmtNum, fmtVol } from './format.ts'
 import { setLabel, supersetUnits, modeOf, isBw, EFFORT, effortOf, sessionVolume, exNoteFor } from './history.js'
 import { viewRow, exUnitTag, exUnitOf } from './ex-unit.js'
 import { hasCompletedWork, isWarmupRow } from './workout-model.ts'

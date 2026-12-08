@@ -14,7 +14,7 @@ import { mergeStates, STAMPED_MAPS } from './sync-merge.js'
 import { STAMPED_MAPS as API_STAMPED_MAPS } from '../../../api/sync-stamps.js'
 import { EXIDX } from './exercises.js'
 import { workoutText } from './workout-text.js'
-import { cleanNum } from './format.js'
+import { cleanNum } from './format.ts'
 import { buildPlanBundle, parsePlan, mergePlan } from './plan-share.js'
 import { exUnitTag } from './ex-unit.js'
 

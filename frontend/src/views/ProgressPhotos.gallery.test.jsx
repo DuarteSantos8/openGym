@@ -6,7 +6,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { useStore, DEF } from '../store/useStore.js'
 import { useUI } from '../store/useUI.js'
 import ProgressPhotos from './ProgressPhotos.jsx'
-import { isoOf } from '../lib/format.js'
+import { isoOf } from '../lib/format.ts'
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true
 

@@ -9,7 +9,7 @@
 import { personalityOf, comparisonFor } from './wrapped.js'
 import { EXIDX } from './exercises.js'
 import { MUSCLE_NAME, levelsOf } from './muscles.js'
-import { fmtDate, fmtDur, fmtNum, exerciseNameText, DAYN, MONTHS_LONG, MONTHS } from './format.js'
+import { fmtDate, fmtDur, fmtNum, exerciseNameText, DAYN, MONTHS_LONG, MONTHS } from './format.ts'
 import { shownWeight, exUnitOf } from './ex-unit.js'
 import { t, tn, tnf, dateLocale } from './i18n-core.js'
 import { FORMATS, drawBrand, roundRect, mixColor } from './card-draw.js'

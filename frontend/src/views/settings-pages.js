@@ -6,7 +6,7 @@
 // by the same text and flash it (views/Settings.jsx). settings-pages.test.jsx renders every page
 // and checks that each entry below really is a row there.
 import { t } from '../lib/i18n.js'
-import { ACCENT_NAMES } from '../lib/format.js'
+import { ACCENT_NAMES } from '../lib/format.ts'
 import { MODULES } from '../lib/modules.js'
 import { OFFLINE_OFF_MODULES } from '../lib/build-caps.js'
 import { available, shownThemes } from '../lib/seasonal.js'

@@ -24,7 +24,7 @@
 import { normalizeTempo } from './tempo.js'
 import { cleanBands, bandsFromCell } from './bands.js'
 import { EXDB, EXIDX, canonicalExId, isCardio as isCardioEx } from './exercises.js'
-import { uid } from './format.js'
+import { uid } from './format.ts'
 import { addWeighIn, readingsOf, hashId } from './weigh-ins.js'
 import { activitiesFromHealthExport, activitiesFromStravaExport, isStravaExport, splitSportWorkouts, mergeImportedActivities } from './activities.js'
 import {

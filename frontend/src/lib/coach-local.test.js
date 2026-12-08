@@ -3,7 +3,7 @@
 // the apply engine accepts. Also the three things this mode has to get right on its own: the
 // daily cap, the key never touching S, and a proposal surviving in the device file.
 import { describe, it, expect, vi, beforeEach } from 'vitest'
-import { todayISO } from './format.js'
+import { todayISO } from './format.ts'
 
 // The device file and the secret store are in-memory here; nativeFetch is the script.
 const device = { data: null }
@@ -26,7 +26,7 @@ vi.mock('./capacitor-fetch.js', () => ({
 const local = await import('./coach-local.js')
 const { _resetCoachDevice, loadCoachDevice, saveCoachDevice, COACH_LIMITS } = await import('./coach-device.js')
 const { applyChangeSet, markStale, planHash } = await import('./coach.js')
-const { todayISO } = await import('./format.js')
+const { todayISO } = await import('./format.ts')
 const { EXERCISES } = await import('../../../api/coach/core/library-data.js')
 
 const EX = EXERCISES[0].id, EX2 = EXERCISES[1].id

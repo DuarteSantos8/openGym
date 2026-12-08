@@ -31,7 +31,7 @@ import { isWarmupRow } from './workout-model.ts'
 import { EXIDX, isCardio, canonicalExId } from './exercises.js'
 import { kindOfName } from './cardio-kind.js'
 import { musclesOf } from './muscles.js'
-import { isoOf, weekKey, weekStartOf } from './format.js'
+import { isoOf, weekKey, weekStartOf } from './format.ts'
 import { LB_KG } from './units.js'
 import { isOn } from './modules.js'
 

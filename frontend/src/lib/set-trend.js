@@ -24,7 +24,7 @@ import { isAssisted } from './exercises.js'
 import { entryAs, entryDbLoad } from './dumbbells.js'
 import { estimate1RM } from './onerm.js'
 import { t, tn } from './i18n-core.js'
-import { fmtNum } from './format.js'
+import { fmtNum } from './format.ts'
 import { fmtSec } from './history.js'
 
 const EPS = 1e-6

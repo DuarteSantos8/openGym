@@ -16,7 +16,7 @@
 import { MOBILE, nativePlatform } from './mobile.js'
 import { EXIDX } from './exercises.js'
 import { t } from './i18n.js'
-import { fmtNum, exerciseNameText } from './format.js'
+import { fmtNum, exerciseNameText } from './format.ts'
 import { modeOf, isBw, repStep, bestWeightForEntry } from './history.js'
 import { shownWeight, exUnitOf } from './ex-unit.js'
 import { isWarmupRow, isSideSet, syncSideAggregate } from './workout-model.ts'

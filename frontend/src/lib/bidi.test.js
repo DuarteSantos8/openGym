@@ -7,7 +7,7 @@ import fa from '../locales/fa.js'
 import he from '../locales/he.js'
 import { LRI, FSI, PDI, isoRun, ltrRun, isoDir, balanceIso, stripBidi, rtlLang } from './bidi.js'
 import { setLabel, setsRepsOf, exLine } from './history.js'
-import { fmtVol, fmtWeight } from './format.js'
+import { fmtVol, fmtWeight } from './format.ts'
 import { bestSetLabel, shareCardModel } from './share-card.js'
 import { wrapText, drawText } from './workout-card.js'
 

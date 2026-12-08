@@ -13,7 +13,7 @@
 //
 // The web build keeps Web Push (useUI). This file no-ops there; MOBILE is a build-time flag.
 import { t } from './i18n-core.js'
-import { argb } from './format.js'
+import { argb } from './format.ts'
 import { accentPair } from './accent.js'
 import { MOBILE, nativePlatform } from './mobile.js'
 import { REST_SOUNDS } from './rest-sounds.js'

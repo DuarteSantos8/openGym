@@ -21,7 +21,7 @@
 // they take to say, since a phone's voice only says when it took a line, not when it is done).
 import { isWarmupRow, isSideSet } from './workout-model.ts'
 import { modeOf, supersetUnits } from './history.js'
-import { fmtNum } from './format.js'
+import { fmtNum } from './format.ts'
 import { t, tn, tnf, exerciseNameFor } from './i18n-core.js'
 import { EXIDX } from './exercises.js'
 import { viewEntry, exUnitOf } from './ex-unit.js'

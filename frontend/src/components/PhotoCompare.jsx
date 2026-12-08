@@ -8,7 +8,7 @@
 import { MOBILE } from '../lib/mobile.js'
 import { useLayoutEffect, useRef, useState } from 'react'
 import { t, tn } from '../lib/i18n.js'
-import { fmtDate } from '../lib/format.js'
+import { fmtDate } from '../lib/format.ts'
 import { compareRows, cellAspect, panBy, pinchZoom, clampZoom, daysApart } from '../lib/photo-compare.js'
 import { useMediaUrl } from './CustomMedia.jsx'
 import { Segmented } from './ui.jsx'

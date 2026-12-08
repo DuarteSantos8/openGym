@@ -4,7 +4,7 @@
 // number on Home.
 import { t, tn } from './i18n.js'
 import { streakInfo, FREEZE_EVERY, FREEZE_MAX } from './streak.js'
-import { todayISO, fmtDate } from './format.js'
+import { todayISO, fmtDate } from './format.ts'
 import { STREAK_RULES, streakRuleOf } from './streak-rule.js'
 
 /** A rule's name and what it does, for the pickers and the how-to. */

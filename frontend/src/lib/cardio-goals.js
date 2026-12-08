@@ -21,7 +21,7 @@ import { kindOfName } from './cardio-kind.js'
 export { kindOfName }
 import { activitiesOf } from './activities.js'
 import { distanceKmOf, distUnitOf } from './distance.js'
-import { weekKey, weekStartOf, todayISO, isoOf } from './format.js'
+import { weekKey, weekStartOf, todayISO, isoOf } from './format.ts'
 
 export const CARDIO_KINDS = ['any', 'run', 'ride', 'swim', 'walk', 'hike', 'row', 'elliptical', 'stairs', 'rope', 'ski']
 export const KIND_LABEL = {

@@ -13,7 +13,7 @@ import { isWarmupRow } from './workout-model.ts'
 import { queueOf } from './queue.js'
 import { progressionGuidance } from './progression-copy.js'
 import { buildPlanBundle, buildProgrammeBundle, parsePlan, mergePlan } from './plan-share.js'
-import { todayISO } from './format.js'
+import { todayISO } from './format.ts'
 
 // A fixed clock for the whole file, local noon on a Wednesday: every date here is a calendar date
 // in the device's own zone, and the run must not depend on the day or hour the suite happens to run.

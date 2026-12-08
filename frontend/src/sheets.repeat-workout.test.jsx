@@ -9,7 +9,7 @@ import { useUI } from './store/useUI.js'
 import { workoutDetailSheet } from './sheets.jsx'
 import { setNav } from './lib/nav.js'
 import { EXDB } from './lib/exercises.js'
-import { todayISO } from './lib/format.js'
+import { todayISO } from './lib/format.ts'
 
 const mounted = []
 const [A, B] = EXDB.filter(e => e.bp !== 'cardio').slice(0, 2).map(e => e.id)

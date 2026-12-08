@@ -52,7 +52,7 @@
 // handed a `today` pass it down, so a caller asking about another day gets that day's answer:
 // the reminder builder asks each coming date as if it were today (lib/mobile.js).
 
-import { isoOf, todayISO, weekKey, weekStartOf } from './format.js'
+import { isoOf, todayISO, weekKey, weekStartOf } from './format.ts'
 
 const routineIdsOf = w => (Array.isArray(w.routineIds) ? w.routineIds : (w.routineId ? [w.routineId] : []))
 // Does this workout's name name this routine? A combined session joins its routines' names with

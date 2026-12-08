@@ -1,4 +1,4 @@
-import { uid } from './format.js'
+import { uid } from './format.ts'
 import { modeOf, defaultConfig, isPerSide, entryRoutineId, setsFromRows } from './history.js'
 import { isSideSet, isWarmupRow, hasCompletedWork, modeForEntry, dropsOf } from './workout-model.ts'
 

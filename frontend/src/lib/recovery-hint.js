@@ -20,7 +20,7 @@
 import { loadOfWorkouts, loadOfRoutine } from './muscles.js'
 import { workoutAt, effectiveRoutines } from './history.js'
 import { t } from './i18n.js'
-import { DAYN, fmtDate, todayISO } from './format.js'
+import { DAYN, fmtDate, todayISO } from './format.ts'
 import { activityStimuli } from './activities.js'
 
 const DAY = 86400000

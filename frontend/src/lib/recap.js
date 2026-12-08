@@ -8,7 +8,7 @@
 // the card, the sheet and the PDF never disagree. A stretch with no workout gets no card at all:
 // nobody needs a recap of a week off.
 import { reportData } from './report.js'
-import { todayISO } from './format.js'
+import { todayISO } from './format.ts'
 import { recapPeriod } from './recap-period.ts'
 import { streakWeeks } from './streak.js'
 import { isOn } from './modules.js'

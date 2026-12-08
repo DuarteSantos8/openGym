@@ -21,7 +21,7 @@
 // Copy: three tones, one title and four lines each. The line is chosen by the date, so a day
 // always gets the same one and consecutive days rotate. Keys are the English source strings;
 // api/nudge-copy.js carries the server's copy of their translations (a test keeps the two equal).
-import { isoOf } from './format.js'
+import { isoOf } from './format.ts'
 import { effectiveRoutineIds } from './history.js'
 import { queueLiveOn } from './queue.js'
 import { excusedOn } from './day-notes.js'

@@ -2,7 +2,7 @@
 // tinted like every other effort value. It used to live only in the set menu, where nobody found
 // it. The caller opens the picker, so this stays a plain button with no sheet of its own.
 import { t } from '../lib/i18n.js'
-import { fmtNum } from '../lib/format.js'
+import { fmtNum } from '../lib/format.ts'
 import { effortColor } from '../lib/effort.js'
 import Icon from './Icon.jsx'
 

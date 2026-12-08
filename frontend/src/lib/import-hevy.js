@@ -6,7 +6,7 @@
 // callers: nothing here stores it.
 
 import { EXIDX, canonicalExId, isCardio as isCardioEx } from './exercises.js'
-import { uid } from './format.js'
+import { uid } from './format.ts'
 import { isWarmupRow } from './workout-model.ts'
 import { HEVY_ID_MAP, HEVY_TITLE_MAP } from './hevy-id-map.js'
 import { bpFromName, daysBetween, importId, priorCustom, roundWeight } from './import-csv.js'

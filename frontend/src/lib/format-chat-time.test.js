@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from 'vitest'
-import { fmtChatTimestamp } from './format.js'
+import { fmtChatTimestamp } from './format.ts'
 import { _setLangState, dateLocale } from './i18n-core.js'
 
 describe('fmtChatTimestamp', () => {

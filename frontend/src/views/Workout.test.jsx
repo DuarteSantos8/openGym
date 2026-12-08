@@ -3909,7 +3909,7 @@ describe('the workout screen chrome (v1.3.11)', () => {
 
   it('offers each planned backup of the slot in one tap, and only the ones that exist (#649)', async () => {
     const { EXIDX } = await import('../lib/exercises.js')
-    const { exerciseNameText } = await import('../lib/format.js')
+    const { exerciseNameText } = await import('../lib/format.ts')
     await mount([exercise('0025', [false], { target: { mode: 'reps', sets: 3, reps: 5, weight: 60, subs: ['0047', 'gone', '0025'] } })])
     await openMore()
     const today = lastMenu().sections[0].items.filter(Boolean)

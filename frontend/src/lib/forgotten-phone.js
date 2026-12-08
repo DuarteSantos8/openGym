@@ -9,7 +9,7 @@
 // either way, so a late finish loses nothing. A notification that went out counts as asked.
 import { MOBILE } from './mobile.js'
 import { t } from './i18n-core.js'
-import { fmtClock } from './format.js'
+import { fmtClock } from './format.ts'
 import { withoutAlarmPrompt } from './exact-alarm.js'
 import {
   decideForgotten, honestEnd, readForgottenPrefs, readForgottenState, writeForgottenState, keepGoingPatch, leaveGymOn,

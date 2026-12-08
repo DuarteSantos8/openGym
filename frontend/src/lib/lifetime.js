@@ -7,7 +7,7 @@
 import { doneUnits, workoutDuration } from './history.js'
 import { isWarmupRow } from './workout-model.ts'
 import { cardioWeekTotals } from './cardio-goals.js'
-import { todayISO, fmtNum } from './format.js'
+import { todayISO, fmtNum } from './format.ts'
 import { t } from './i18n-core.js'
 
 // A session longer than this is a timer left running, not training: it would add a day to the hours.

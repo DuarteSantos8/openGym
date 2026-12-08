@@ -13,7 +13,7 @@ vi.mock('../lib/api.js', async importOriginal => ({ ...(await importOriginal()),
 
 import { DEF, useStore } from '../store/useStore.js'
 import { useUI } from '../store/useUI.js'
-import { todayISO } from '../lib/format.js'
+import { todayISO } from '../lib/format.ts'
 import Measurements, { manageMeasurementsSheet, measurementLogSheet } from './Measurements.jsx'
 import { DEFAULT_MEASUREMENT_KEYS, MEASUREMENT_FIELDS, pairKeys } from '../lib/measurements.js'
 

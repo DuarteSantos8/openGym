@@ -3,7 +3,7 @@
 import { describe, expect, it } from 'vitest'
 import { streakInfo } from './streak.js'
 import { setStreakRule } from './streak-rule.js'
-import { weekKey, isoOf } from './format.js'
+import { weekKey, isoOf } from './format.ts'
 import { streakWeeks, summarize } from '../../../api/trainers/projections.js'
 import { weekKeyOf } from '../../../api/coach/core/streak.js'
 

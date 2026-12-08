@@ -17,7 +17,7 @@ import { workoutDay, workoutDuration, sessionVolume, doneUnits } from './history
 import { isWarmupRow } from './workout-model.ts'
 import { isAssisted, isCardio } from './exercises.js'
 import { MUSCLES, loadOfWorkouts } from './muscles.js'
-import { isoOf, weekKey, weekStartOf, weekOrder } from './format.js'
+import { isoOf, weekKey, weekStartOf, weekOrder } from './format.ts'
 import { LB_KG } from './units.js'
 import { isOn } from './modules.js'
 // The seasonal QA clock (dev server and screenshot builds only; in a release it is plain new Date()).

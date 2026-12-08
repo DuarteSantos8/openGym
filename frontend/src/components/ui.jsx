@@ -19,7 +19,7 @@ import { sheetKeyboardInsets } from '../lib/use-sheet-keyboard.js'
 import { NATIVE_KEYBOARD_EVENT } from '../lib/native-keyboard.js'
 import { t, useLang } from '../lib/i18n.js'
 import { nameIn } from '../lib/a11y-name.js'
-import { cleanNum } from '../lib/format.js'
+import { cleanNum } from '../lib/format.ts'
 import { canonicalNumber, localiseNumber } from '../lib/number-input.js'
 
 /* ============================ text ============================ */

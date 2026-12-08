@@ -14,7 +14,7 @@
 // `onTaken(file)` gets the JPEG of the frame once "Use photo" is pressed.
 import { useEffect, useRef, useState } from 'react'
 import { t, tn } from '../lib/i18n.js'
-import { fmtDate, todayISO } from '../lib/format.js'
+import { fmtDate, todayISO } from '../lib/format.ts'
 import { frameToBlob } from '../lib/camera-capture.js'
 import { defaultOverlay, DEFAULT_OPACITY, frameRatio, isMirrored, photoFileName } from '../lib/camera-overlay.js'
 import { useMediaUrl, CustomThumb } from './CustomMedia.jsx'

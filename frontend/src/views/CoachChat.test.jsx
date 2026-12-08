@@ -6,7 +6,7 @@ import CoachChat from './CoachChat.jsx'
 import { resolvePending } from '../lib/coach-api.js'
 import { CONSENT_VERSION } from '../lib/coach.js'   // the consent a fixture grants is the current one, whatever its number
 import { effectiveRoutine } from '../lib/history.js'
-import { todayISO } from '../lib/format.js'
+import { todayISO } from '../lib/format.ts'
 
 // The chat is where a plan is imported. These pin that the Import button applies the pending
 // plan through the store, writes the decision into the thread, and leaves today startable.

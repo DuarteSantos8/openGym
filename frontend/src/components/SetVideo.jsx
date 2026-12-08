@@ -21,7 +21,7 @@ import { limitsFrom } from '../lib/media-limits.js'
 import { setLabel } from '../lib/history.js'
 import { speedUnitOf } from '../lib/speed.js'
 import { exOr } from '../lib/exercises.js'
-import { fmtDate, exerciseNameText } from '../lib/format.js'
+import { fmtDate, exerciseNameText } from '../lib/format.ts'
 import {
   attachSetVideo, detachSetVideo, removeSavedSetVideo, filmsLocally, filmSecCap, formVideosFor,
   defaultComparePair, toggleCompare, WORKOUT_SET_VIDEOS_MAX

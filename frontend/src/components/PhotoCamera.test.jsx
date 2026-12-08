@@ -2,7 +2,7 @@
 import React, { act } from 'react'
 import { createRoot } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { todayISO } from '../lib/format.js'
+import { todayISO } from '../lib/format.ts'
 
 vi.mock('./CustomMedia.jsx', () => ({
   useMediaUrl: m => ({ url: m ? 'blob:' + m.hash : null }),

@@ -5,7 +5,7 @@ import { MemoryRouter } from 'react-router-dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { useStore, DEF } from '../store/useStore.js'
 import { useUI } from '../store/useUI.js'
-import { todayISO } from '../lib/format.js'
+import { todayISO } from '../lib/format.ts'
 
 const picked = { kind: 'image', hash: 'c'.repeat(64), mime: 'image/jpeg', size: 10, width: 3, height: 4, at: 1 }
 vi.mock('../components/CustomMediaField.jsx', () => ({

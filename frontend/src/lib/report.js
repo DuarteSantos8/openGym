@@ -16,7 +16,7 @@ import { loadOfWorkouts, rankOf, MUSCLE_NAME } from './muscles.js'
 import { e1rmSeries, bestSetOf, formulaOf } from './onerm.js'
 import { isAssisted } from './exercises.js'
 import { weighInAt } from './bodyweight.js'
-import { isoOf, todayISO, weekKey, weekStartOf } from './format.js'
+import { isoOf, todayISO, weekKey, weekStartOf } from './format.ts'
 import { activityTotals } from './activities.js'
 import { nutritionSummary } from './sister-nutrition.js'
 
