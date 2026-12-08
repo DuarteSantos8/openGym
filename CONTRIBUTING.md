@@ -38,7 +38,10 @@ cd mcp && npm test
 
 On Windows the api suite passes as well, with a few checks it cannot make there: file modes
 (reported as "not checked" lines) and the tests that need a read-only directory or the Unix admin
-socket (skipped, with the reason). CI runs them all on Linux.
+socket (skipped, with the reason). CI runs them all on Linux. Text files check out with LF
+(`.gitattributes`); a checkout made before that rule, with `core.autocrlf=true`, keeps CRLF until
+it is refreshed: commit or stash first, then `git rm -r --cached -q . && git reset --hard`, or
+clone again.
 
 ## Guidelines
 

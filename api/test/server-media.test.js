@@ -396,8 +396,8 @@ test('PUT /api/data still answers 200 when the media bookkeeping fails', async t
 test('folders are 0700 and files 0600, and an admin deleting the profile removes its folder', async t => {
   const h = await start(t);
   const a = M.jpeg();
-  await h.put(a);
-  await h.put(M.jpeg(), { uid: U2 });
+  assert.equal((await h.put(a)).status, 201);
+  assert.equal((await h.put(M.jpeg(), { uid: U2 })).status, 201);
   assertMode(t, h.uploads, 0o700);
   assertMode(t, path.join(h.uploads, U1), 0o700);
   assertMode(t, path.join(h.uploads, U1, '.tmp'), 0o700);

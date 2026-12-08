@@ -52,10 +52,12 @@ export function boundPort(child, tail = () => '') {
  * Linux and macOS (CI), and on Windows they are reported as not checked instead of failing. */
 const WIN = process.platform === 'win32';
 
-/** Asserts a file's permission bits, or notes on Windows that they were not checked. */
+/** Asserts a file exists with these permission bits; on Windows only that it exists, and says so. */
 export function assertMode(t, file, want, msg) {
+  const st = fs.statSync(file, { throwIfNoEntry: false });
+  assert.ok(st, msg || `${file} exists`);
   if (WIN) { t.diagnostic(`mode of ${path.basename(file)} not checked: Windows has no POSIX file modes`); return; }
-  assert.equal(fs.statSync(file).mode & 0o777, want, msg);
+  assert.equal(st.mode & 0o777, want, msg);
 }
 
 /** A skip reason when a 0500 directory would still be writable (root, or Windows), else false. */
