@@ -76,6 +76,26 @@ export interface ExerciseCfg {
   backoffStep?: unknown
   /** The undulating day a session was (0 medium, 1 heavy, 2 light). */
   dup?: unknown
+  /** Training-max rules (lib/training-max.ts): the slot's TM, the unit it is stored in, and the step it grows by each cycle. On an entry's target `tm`/`tmU` are the TM the session was built on. */
+  tm?: unknown
+  tmU?: unknown
+  tmInc?: unknown
+  /** Accumulation / intensification numbers (lib/training-max.ts tmParams). */
+  accPct?: unknown
+  intSets?: unknown
+  intReps?: unknown
+  intPct?: unknown
+  intWins?: unknown
+  /** Stamped by a session: the 5/3/1 week (0 to 3) and the accumulation phase ('acc' or 'int'). */
+  wk?: unknown
+  ph?: unknown
+  /** Stamped by a session: each work row's planned weight. */
+  rowWeights?: unknown
+  /** Top set then % back-off (lib/backoff.js): the back-off sets' share of the top set, and their reps. */
+  backoffPct?: unknown
+  backoffReps?: unknown
+  /** Sets taken to failure: 'all' or 1-based set numbers. */
+  failureSets?: unknown
   bodyweight?: unknown
   side?: unknown
   [key: string]: unknown
@@ -90,6 +110,9 @@ export interface Planned {
   m?: number
   setsMax?: number
   weight?: unknown
+  /** The slot's training max, for a training-max rule: an edit of it starts the rule again. */
+  tm?: unknown
+  tmU?: unknown
   [key: string]: unknown
 }
 
@@ -132,6 +155,12 @@ export interface Prescription {
   rest?: number
   rowReps?: number[]
   dup?: number
+  /** Training-max rules (lib/training-max.ts): the TM, the 5/3/1 week or the phase, each work row's weight and which rows are AMRAP. */
+  tm?: number
+  wk?: number
+  ph?: 'acc' | 'int'
+  rowWeights?: number[]
+  rowAmrap?: boolean[]
   /** The skill ladder's next rung. */
   next?: unknown
   target1RM?: number | null
