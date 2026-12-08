@@ -2,6 +2,8 @@ import { isAssisted } from './exercises.js'
 import { isSideSet } from './workout-model.ts'
 import { entriesForExercise, metricRowsForEntry, workoutAt } from './history.js'
 import { currentDbLoad, entryDbLoad, workoutAs } from './dumbbells.js'
+import type { Entry, SetRow, State } from '../types/model.ts'
+import type { Best1RM, BestSet, E1rmPoint, OneRmFn, OneRmFormula, OneRmFormulaName, OneRmRecord } from '../types/training.ts'
 // Estimated one-rep max (issue #18, extended issue #155).
 //
 // Deliberately knows nothing about the exercise database: an estimate needs a weight AND a
@@ -25,7 +27,7 @@ export const WEIGHTED_REP_CAP = 15
 
 // ── Formula Suite ────────────────────────────────────────────────────────────────
 
-export const FORMULAS = {
+export const FORMULAS: Record<OneRmFormulaName, OneRmFn> = {
   epley:    (w, r) => w * (1 + r / 30),
   brzycki:  (w, r) => w * 36 / (37 - r),
   lombardi: (w, r) => w * Math.pow(r, 0.1),
@@ -34,18 +36,20 @@ export const FORMULAS = {
   wathan:   (w, r) => (w * 100) / (48.8 + 53.8 * Math.exp(-0.075 * r)),
   lander:   (w, r) => (w * 100) / (101.3 - 2.67123 * r),
 }
-export const DEFAULT_FORMULA = 'epley'
+export const DEFAULT_FORMULA: OneRmFormulaName = 'epley'
 
 // The formula a profile picked in Settings (Discord "toggle which 1RM formula to use"). Anything
 // this build does not know reads as the default, so an older or newer device can't break it.
 // Names as the formulas' authors are known, so not translated. 'weighted' blends all seven.
-export const FORMULA_NAMES = {
+export const FORMULA_NAMES: Record<OneRmFormulaName, string> = {
   epley: 'Epley', brzycki: 'Brzycki', lombardi: 'Lombardi', oconner: 'O’Conner',
   mayhew: 'Mayhew', wathan: 'Wathan', lander: 'Lander',
 }
-export const formulaOf = S => {
+// Object.hasOwn takes any key and reads it as a property name, the way the JavaScript always did.
+const isFormulaName = (f: unknown): f is OneRmFormulaName => Object.hasOwn(FORMULAS, f as PropertyKey)
+export const formulaOf = (S: Pick<State, 'oneRmFormula'> | null | undefined): OneRmFormula => {
   const f = S?.oneRmFormula
-  return f === 'weighted' || Object.hasOwn(FORMULAS, f) ? f : DEFAULT_FORMULA
+  return f === 'weighted' || isFormulaName(f) ? f : DEFAULT_FORMULA
 }
 
 // ── RIR %1RM map (Mike Tuchscherer / RTS scale) ─────────────────────────────────
@@ -55,15 +59,15 @@ const RIR_PCT = [
   71.7, 69.5, 67.5, 65.5, 63.6,
 ]
 
-function rirEstimate(w, effectiveReps) {
+function rirEstimate(w: number, effectiveReps: number): number {
   const idx = Math.min(Math.max(Math.round(effectiveReps) - 1, 0), RIR_PCT.length - 1)
-  return (w * 100) / RIR_PCT[idx]
+  return (w * 100) / RIR_PCT[idx]!
 }
 
 // ── Weight Matrix ────────────────────────────────────────────────────────────────
 // a_i: absolute reliability; v_i(r): variable attenuation as effective reps rise.
 // weight_i(r) = a_i * v_i(r)
-const WEIGHTS = {
+const WEIGHTS: Record<OneRmFormulaName | 'rir', { a: number; v: (r: number) => number }> = {
   epley:    { a: 0.95, v: r => r <= 6  ? 1 : Math.max(0.4, 1 - (r - 6) * 0.12) },
   brzycki:  { a: 1.10, v: r => r <= 8  ? 1 : Math.max(0.3, 1 - (r - 8) * 0.18) },
   lombardi: { a: 0.85, v: r => r <= 5  ? 1 : Math.max(0.4, 1 - (r - 5) * 0.10) },
@@ -75,8 +79,8 @@ const WEIGHTS = {
 }
 
 // Coefficient of variation across the seven formula estimates (scale-invariant).
-function ensembleCV(w, effectiveReps) {
-  const vals = Object.keys(FORMULAS).map(f => FORMULAS[f](w, effectiveReps))
+function ensembleCV(w: number, effectiveReps: number): number {
+  const vals = (Object.keys(FORMULAS) as OneRmFormulaName[]).map(f => FORMULAS[f](w, effectiveReps))
   const mean = vals.reduce((a, b) => a + b, 0) / vals.length
   const variance = vals.reduce((a, e) => a + (e - mean) ** 2, 0) / vals.length
   return Math.sqrt(variance) / mean
@@ -85,10 +89,10 @@ function ensembleCV(w, effectiveReps) {
 // Weighted average of all formula estimates and the RIR %1RM map. Exported unrounded so
 // internal consumers (e.g. the fatigue model's intensity anchor) keep the precise blend;
 // the public estimate1RM() applies display rounding.
-export function weightedEstimate(w, effectiveReps) {
+export function weightedEstimate(w: number, effectiveReps: number): number {
   let total = 0
   let wsum = 0
-  for (const [name, fn] of Object.entries(FORMULAS)) {
+  for (const [name, fn] of Object.entries(FORMULAS) as [OneRmFormulaName, OneRmFn][]) {
     const wt = WEIGHTS[name].a * WEIGHTS[name].v(effectiveReps)
     total += fn(w, effectiveReps) * wt
     wsum += wt
@@ -105,7 +109,7 @@ export function weightedEstimate(w, effectiveReps) {
 // missing/zero/negative load, no reps, non-finite input, or more reps than the cap.
 // A single rep to failure is not an estimate — it is the measurement — and comes back
 // unchanged.
-export function estimate1RM(w, r, formula = DEFAULT_FORMULA, rir = null) {
+export function estimate1RM(w: unknown, r: unknown, formula: string = DEFAULT_FORMULA, rir: unknown = null): number | null {
   const weight = Number(w)
   const reps = Number(r)
   if (!isFinite(weight) || !isFinite(reps)) return null
@@ -127,7 +131,7 @@ export function estimate1RM(w, r, formula = DEFAULT_FORMULA, rir = null) {
   }
 
   if (reps > REP_CAP) return null
-  const fn = FORMULAS[formula] || FORMULAS[DEFAULT_FORMULA]
+  const fn = (FORMULAS as Partial<Record<string, OneRmFn>>)[formula] || FORMULAS[DEFAULT_FORMULA]
   const est = reps === 1 ? weight : fn(weight, Math.round(reps))
   if (!isFinite(est) || est <= 0) return null
   return Math.round(est * 10) / 10
@@ -136,13 +140,13 @@ export function estimate1RM(w, r, formula = DEFAULT_FORMULA, rir = null) {
 // Best estimate out of one workout entry's completed sets.
 // `topW` is ignored on purpose: it records the working weight a user confirmed after the
 // exercise, with no rep count attached, so it cannot produce an estimate.
-export function bestSetOf(entry, formula = DEFAULT_FORMULA) {
+export function bestSetOf(entry: Entry | null | undefined, formula: string = DEFAULT_FORMULA): BestSet | null {
   // An assistance machine has no one-rep max to estimate: the load is the help you were given,
   // so Epley on it would rise as you got weaker and call that a record (issue #232). These
   // exercises stay out of the estimate, the curve and the strength list entirely.
   if (entry?.target?.assisted === true || isAssisted(entry) || isAssisted(entry?.id)) return null
-  let best = null
-  metricRowsForEntry(entry, 'reps').forEach(s => {
+  let best: BestSet | null = null
+  metricRowsForEntry(entry, 'reps').forEach((s: SetRow) => {
     const sets = isSideSet(s)
       ? [s.sides.L, s.sides.R].filter(side => side?.done === true)
       : [s]
@@ -154,8 +158,8 @@ export function bestSetOf(entry, formula = DEFAULT_FORMULA) {
   return best
 }
 
-function bestSetOfEntries(entries, formula = DEFAULT_FORMULA) {
-  let best = null
+function bestSetOfEntries(entries: Entry[] | null | undefined, formula: string = DEFAULT_FORMULA): BestSet | null {
+  let best: BestSet | null = null
   for (const entry of entries || []) {
     const candidate = bestSetOf(entry, formula)
     if (candidate && (!best || candidate.est > best.est)) best = candidate
@@ -167,9 +171,9 @@ function bestSetOfEntries(entries, formula = DEFAULT_FORMULA) {
 // Chronological, matching the order workouts are appended in.
 // `as` is the meaning a dumbbell weight is read in (lib/dumbbells.js): the exercise's own by
 // default, so a session logged as "40 total" sits on the same curve as one logged as "20 each".
-export function e1rmSeries(S, exId, formula = formulaOf(S), as = currentDbLoad(S, exId)) {
+export function e1rmSeries(S: State, exId: string, formula: string = formulaOf(S), as: string = currentDbLoad(S, exId)): E1rmPoint[] {
   if (isAssisted(exId)) return []
-  const pts = []
+  const pts: E1rmPoint[] = []
   ;(S.workouts || []).forEach(w => {
     const best = bestSetOfEntries(entriesForExercise(workoutAs(w, exId, as), exId), formula)
     // `bw`: the body weight checked in for that session, when there is one (lib/strength-level.js).
@@ -180,15 +184,15 @@ export function e1rmSeries(S, exId, formula = formulaOf(S), as = currentDbLoad(S
 
 // All-time best estimate for an exercise, with the set and date it came from — the source
 // matters, because "142.5 kg est. from 100×10" is a very different claim from "from 140×1".
-export function best1RM(S, exId, formula = formulaOf(S), as) {
-  let best = null
+export function best1RM(S: State, exId: string, formula: string = formulaOf(S), as?: string): Best1RM | null {
+  let best: Best1RM | null = null
   e1rmSeries(S, exId, formula, as ?? currentDbLoad(S, exId)).forEach(p => { if (!best || p.y > best.est) best = { est: p.y, w: p.w, r: p.r, d: p.d, t: p.t } })
   return best
 }
 
 // Did this workout beat every estimate that came before it? Used for the finish summary,
 // so it compares against history that does not yet contain `w`.
-export function is1RMRecord(S, exId, entry, formula = formulaOf(S)) {
+export function is1RMRecord(S: State, exId: string, entry: Entry | null | undefined, formula: string = formulaOf(S)): OneRmRecord | null {
   const now = bestSetOf(entry, formula)
   if (!now) return null
   // Held against history read the way this session logged its weight (lib/dumbbells.js).
@@ -198,7 +202,7 @@ export function is1RMRecord(S, exId, entry, formula = formulaOf(S)) {
 
 // Confidence index (0–1) of a 1RM estimate. Accounts for rep-count decay, RIR
 // subjectivity, and (for the weighted ensemble) inter-formula disagreement.
-export function calculate1RMAccuracy(reps, rir = null, formula = 'weighted') {
+export function calculate1RMAccuracy(reps: unknown, rir: unknown = null, formula: string = 'weighted'): number {
   const r = Number(reps)
   if (!isFinite(r) || r < 1) return 0
   if (r === 1 && rir === 0) return 1

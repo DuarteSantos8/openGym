@@ -54,6 +54,8 @@ export interface Entry {
   id: string
   sets: SetRow[]
   note?: string
+  /** The plan and exercise settings the entry was started with (assisted, dbLoad, …). */
+  target?: Record<string, unknown> | null
   [key: string]: unknown
 }
 
@@ -123,5 +125,7 @@ export interface State {
   recap?: boolean
   /** The recap its × put away, by its key ('w:YYYY-MM-DD' or 'm:YYYY-MM'). */
   recapSeen?: string | null
+  /** The one-rep-max formula picked in Settings (lib/onerm.ts formulaOf); unknown reads as Epley. */
+  oneRmFormula?: string
   [key: string]: unknown
 }

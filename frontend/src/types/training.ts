@@ -27,3 +27,19 @@ export type DropGrid = number | ((w: number) => number) | null | undefined
 
 /** An exercise as the name helpers read it (lib/i18n-core.js): its id and stored name. */
 export interface ExerciseLike { id?: string; n?: string; [key: string]: unknown }
+
+/** The seven single formulas lib/onerm.ts knows. */
+export type OneRmFormulaName = 'epley' | 'brzycki' | 'lombardi' | 'oconner' | 'mayhew' | 'wathan' | 'lander'
+/** A formula a profile can pick: one of the seven, or 'weighted' for their blend. */
+export type OneRmFormula = OneRmFormulaName | 'weighted'
+/** A load and rep count to an estimated one-rep max. */
+export type OneRmFn = (w: number, r: number) => number
+
+/** The set an estimate came from (lib/onerm.ts bestSetOf). */
+export interface BestSet { est: number; w: number; r: number }
+/** One point of the e1RM trend: a workout's best estimate. */
+export interface E1rmPoint { t: number; d: string; y: number; w: number; r: number; bw?: number }
+/** The all-time best estimate, with when it was set. */
+export interface Best1RM extends BestSet { d: string; t: number }
+/** A finished entry's estimate that beat history, with the best before it (0 for none). */
+export interface OneRmRecord extends BestSet { prev: number }
