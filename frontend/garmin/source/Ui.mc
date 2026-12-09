@@ -773,7 +773,8 @@ module Ui {
     var inset = 0;
     //! Texts fit() cut, by what it made of them ("Last time: 30x5 (RI..." to the whole).
     var cuts = {};
-    //! Lines scrolling (scroll()), by their text: [when it came up, when it was last drawn].
+    //! Lines scrolling (scroll()), by their text: [when it came up, when it was last drawn, its
+    //! font, its width, how far it slides].
     var scrolls = {};
 
     //! Whether a line of height hh centred at y runs beside the sub-screen.
@@ -942,41 +943,60 @@ module Ui {
         dc.drawText(cxFor(dc, y, fh), y, font, t, Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
     }
 
-    //! A line too long for maxW, from x: cut with "..." for 3 s, then sliding slowly left (a tenth
-    //! of the screen's width a second) until its end shows, "..." until then; its end stays 2 s,
-    //! and it starts over. When the line came up is kept by its text (scrolls); the screen is
-    //! woken when the line next moves (Scroll, App.mc).
+    //! How long a line too long for its width (scroll()) stands still before it slides, and with
+    //! its end showing before it starts over; and the least its slide takes, in ms.
+    const SCROLL_START = 1500;
+    const SCROLL_END = 1500;
+    const SCROLL_GLIDE = 1500;
+
+    //! A line too long for maxW, from x: cut with "..." for 1.5 s, then sliding slowly left (a tenth
+    //! of the screen's width a second, and over 1.5 s at least, so a line with only a letter or two
+    //! hidden slides rather than jumps), "..." held at its right end while more is hidden. It
+    //! stops at the first letter's edge that shows its end (no half letter stands at the left),
+    //! stays 1.5 s, and starts over. When the line came up and how far it slides are kept by its
+    //! text (scrolls); the screen is woken when the line next moves (Scroll, App.mc).
     function scroll(dc, x, y, font, cut, s, maxW) {
         var now = System.getTimer();
-        var over = dc.getTextWidthInPixels(s, font) - maxW;
-        var speed = dc.getWidth() / 10;
-        var run = over * 1000 / speed;
         var e = scrolls[s];
-        if (e == null || now - e[1] > 5000) {
+        if (e == null || now - e[1] > 5000 || e[2] != font || e[3] != maxW) {
             if (scrolls.size() > 8) {
                 scrolls = {};
             }
-            e = [now, now];
+            // how far: to the end of the first letters that, gone, let the end show
+            var over = dc.getTextWidthInPixels(s, font) - maxW;
+            var gone = 0;
+            var i = 0;
+            while (gone < over && i < s.length()) {
+                i += 1;
+                gone = dc.getTextWidthInPixels(s.substring(0, i), font);
+            }
+            e = [now, now, font, maxW, gone];
             scrolls[s] = e;
         }
         e[1] = now;
-        var t = (now - e[0]) % (3000 + run + 2000);
+        var gone = e[4];
+        var run = gone * 10000 / dc.getWidth();
+        if (run < SCROLL_GLIDE) {
+            run = SCROLL_GLIDE;
+        }
+        var cycle = SCROLL_START + run + SCROLL_END;
+        var t = (now - e[0]) % cycle;
         var just = Graphics.TEXT_JUSTIFY_LEFT | Graphics.TEXT_JUSTIFY_VCENTER;
-        if (t < 3000) {
+        if (t < SCROLL_START) {
             dc.drawText(x, y, font, cut, just);
-            Scroll.wake(now + 3000 - t);
+            Scroll.wake(now + SCROLL_START - t);
             return;
         }
-        var off = t < 3000 + run ? (t - 3000) * speed / 1000 : over;
+        var off = t < SCROLL_START + run ? gone * (t - SCROLL_START) / run : gone;
         var fh = dc.getFontHeight(font);
-        var dw = off < over ? dc.getTextWidthInPixels("...", font) : 0;
+        var dw = dc.getTextWidthInPixels(s, font) - off > maxW ? dc.getTextWidthInPixels("...", font) : 0;
         dc.setClip(x.toNumber(), (y - fh / 2).toNumber(), (maxW - dw).toNumber(), fh);
         dc.drawText(x - off, y, font, s, just);
         dc.clearClip();
         if (dw > 0) {
             dc.drawText(x + maxW - dw, y, font, "...", just);
         }
-        Scroll.wake(off < over ? now : now + 3000 + run + 2000 - t);
+        Scroll.wake(t < SCROLL_START + run ? now : now + cycle - t);
     }
 
     //! A big number, centred at y (beside the sub-screen where it reaches it).

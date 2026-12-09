@@ -104,8 +104,9 @@ sunlight) or, on the Instinct, black and white. So, like the other watches but f
   (and left of the Instinct's sub-screen, 14 px clear of it: the ring round the window hides
   that band of the main screen). Names and titles first wrap onto a second line and step
   down a font size (`Ui.title`); only then is the end cut with "...". A line cut like that scrolls
-  (`Ui.scroll`): after 3 s it slides slowly left, "..." on its right until its end shows, which
-  stays 2 s before it starts over. A faster timer (`Scroll` in `App.mc`) runs only while such a
+  (`Ui.scroll`): after 1.5 s it slides slowly left (over 1.5 s at least, so a line with only a
+  letter hidden slides rather than jumps), "..." on its right until its end shows, which stays
+  1.5 s before it starts over. A faster timer (`Scroll` in `App.mc`) runs only while such a
   line is on screen, and wakes the screen only when the line moves.
 - **Around the Crossover's hands.** The Instinct Crossover (MIP) has no sub-screen, and its
   physical hands rest at 3 and 9 over the middle of the screen while an app is open (Garmin's
