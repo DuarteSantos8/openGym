@@ -621,7 +621,6 @@ fun SetPanel(onScreen: Boolean) {
     val fix by WearStore.fix.collectAsState()
     val rest by WearStore.rest.collectAsState()
     val lastStep by WearStore.lastStep.collectAsState()
-    val asking by WearStore.asking.collectAsState()
     val ambient = LocalAmbient.current
     val reduce = LocalReduceMotion.current
     val view = LocalView.current
@@ -772,9 +771,9 @@ fun SetPanel(onScreen: Boolean) {
                     fixing -> PrimaryButton(stringResource(R.string.save), Modifier.weight(1f), icon = G.CHECK, iconWhenTight = true, enabled = fix?.changed == true) { WearStore.saveFix() }
                     e.isTimed -> PrimaryButton(stringResource(R.string.start_hold), Modifier.weight(1f), icon = G.PLAY, iconWhenTight = true) { WearStore.startHold() }
                     e.isCardio -> RowButton(stringResource(R.string.skip_set), Modifier.weight(1f), lines = 1) { WearStore.skipSet() }
-                    asking -> AskEffort(Modifier.weight(1f))
+                    WearStore.mustRate(e, row) -> AskEffort(Modifier.weight(1f)) { confirmSkip = true }
                     else -> PrimaryButton(stringResource(R.string.done), Modifier.weight(1f), icon = G.CHECK, iconWhenTight = true, onLongClick = { confirmSkip = true }) {
-                        WearStore.done()
+                        WearStore.completeSet()
                     }
                 }
                 ArrowButton(left = false, enabled = WearStore.canStep(1)) { WearStore.step(1) }
@@ -1106,11 +1105,11 @@ private fun UpNext(roomy: Boolean) {
 }
 
 /**
- * Done on a set that must be rated first (settings.effortAsk): the four effort chips in Done's place,
- * and the set counts with the one picked. ‹ and › (or a new page) leave it unlogged.
+ * A set that must be rated to count (settings.effortAsk): the four effort chips in Done's place, and
+ * the set counts with the one picked. A long press offers to skip the set, as Done's does.
  */
 @Composable
-private fun AskEffort(modifier: Modifier) {
+private fun AskEffort(modifier: Modifier, onLongClick: () -> Unit) {
     val s by WearStore.state.collectAsState()
     val a = LocalAccent.current
     val kind = s.settings.effort ?: "rir"
@@ -1119,7 +1118,7 @@ private fun AskEffort(modifier: Modifier) {
             val c = Og.effortColor(Effort.band(kind, v), a.accent)
             Box(
                 Modifier.weight(1f).fillMaxHeight().clip(CircleShape).background(c.copy(alpha = 0.22f))
-                    .combinedClickable(role = Role.Button) { WearStore.doneRated(v) }
+                    .combinedClickable(role = Role.Button, onLongClick = onLongClick) { WearStore.doneRated(v) }
                     .semantics { contentDescription = "${Effort.name(kind)} ${Effort.chipLabel(kind, v)}" },
                 contentAlignment = Alignment.Center,
             ) { Text(Effort.chipLabel(kind, v), color = c, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, style = Og.Number, maxLines = 1) }

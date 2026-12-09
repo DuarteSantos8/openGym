@@ -6120,4 +6120,5 @@ export default {
   "openGym has a little sister. Food, supplements and body weight, on your own server like openGym, no ads, nobody reading along. It is in private beta, and you are early.": "لـ openGym أخت صغيرة. الطعام والمكملات ووزن الجسم، على خادمك الخاص مثل openGym، بلا إعلانات ولا أحد يتطفّل. إنها في نسخة تجريبية خاصة، وأنت من الأوائل.",
   "Ask how hard every set was": "اسأل عن صعوبة كل مجموعة",
   "A set counts once you rate it. The watch asks too.": "تُحتسب المجموعة بعد أن تقيّمها. والساعة تسأل أيضًا.",
+  "Not done yet": "لم تكتمل بعد",
 }

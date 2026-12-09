@@ -6030,4 +6030,5 @@ export default {
   "openGym has a little sister. Food, supplements and body weight, on your own server like openGym, no ads, nobody reading along. It is in private beta, and you are early.": "openGym punya adik perempuan. Makanan, suplemen, dan berat badan, di servermu sendiri seperti openGym, tanpa iklan dan tanpa ada yang mengintip. Masih beta privat, dan kamu datang lebih awal.",
   "Ask how hard every set was": "Tanyakan seberapa berat setiap set",
   "A set counts once you rate it. The watch asks too.": "Set dihitung setelah kamu menilainya. Jam juga bertanya.",
+  "Not done yet": "Belum selesai",
 };

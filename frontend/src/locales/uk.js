@@ -6062,4 +6062,5 @@ export default {
   "openGym has a little sister. Food, supplements and body weight, on your own server like openGym, no ads, nobody reading along. It is in private beta, and you are early.": "У openGym з’явилася молодша сестра. Їжа, добавки й вага тіла, на твоєму власному сервері, як openGym, без реклами й без сторонніх очей. Вона в закритій беті, і ти тут серед перших.",
   "Ask how hard every set was": "Питати складність кожного підходу",
   "A set counts once you rate it. The watch asks too.": "Підхід зараховується, лише коли ви його оціните. Годинник теж питає.",
+  "Not done yet": "Ще не зроблено",
 }

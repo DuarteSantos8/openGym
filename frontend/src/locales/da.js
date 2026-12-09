@@ -6005,4 +6005,5 @@ export default {
   "openGym has a little sister. Food, supplements and body weight, on your own server like openGym, no ads, nobody reading along. It is in private beta, and you are early.": "openGym har fået en lillesøster. Mad, kosttilskud og kropsvægt, på din egen server ligesom openGym, uden reklamer og uden nogen der kigger med. Den er i privat beta, og du er tidligt ude.",
   "Ask how hard every set was": "Spørg, hvor hårdt hvert sæt var",
   "A set counts once you rate it. The watch asks too.": "Et sæt tæller, når du har vurderet det. Uret spørger også.",
+  "Not done yet": "Ikke færdig endnu",
 }

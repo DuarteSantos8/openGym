@@ -6065,4 +6065,5 @@ export default {
   "openGym has a little sister. Food, supplements and body weight, on your own server like openGym, no ads, nobody reading along. It is in private beta, and you are early.": "openGym에 여동생이 생겼어요. 식단, 보충제, 체중을 openGym처럼 내 서버에서, 광고도 엿보는 사람도 없이. 지금은 비공개 베타이고, 당신은 남들보다 빨라요.",
   "Ask how hard every set was": "세트마다 얼마나 힘들었는지 묻기",
   "A set counts once you rate it. The watch asks too.": "평가해야 세트가 기록돼요. 워치도 물어봐요.",
+  "Not done yet": "아직 안 함",
 }

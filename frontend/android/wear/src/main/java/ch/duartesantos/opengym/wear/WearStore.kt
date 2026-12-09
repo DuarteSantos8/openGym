@@ -85,8 +85,6 @@ object WearStore {
     val lastLogged = MutableStateFlow<SetRef?>(null)
     private var lastSide: String? = null
     val lastRated = MutableStateFlow<Double?>(null)
-    /** Done was pressed on a set that has to be rated first (settings.effortAsk): the chips stand in for Done. */
-    val asking = MutableStateFlow(false)
     /** Which way the set page last moved (‹ -1, › and Done +1): the set's lines come in from there. */
     val lastStep = MutableStateFlow(1)
     /** The daily check-in before a workout started here (#1535): the question up (DailyForm.keys) and the answers so far. */
@@ -400,7 +398,6 @@ object WearStore {
     }
 
     fun step(d: Int) {
-        asking.value = false
         ackRestOver()
         val to = target(d) ?: return
         lastStep.value = if (d < 0) -1 else 1
@@ -482,25 +479,18 @@ object WearStore {
 
     /**
      * The phone's Settings → Workout → "Ask how hard every set was" (settings.effortAsk, lib/effort-ask.js):
-     * a working reps set asks how hard it was before it counts. Holds and cardio never ask.
+     * a working reps set is rated to count, so the effort chips stand in Done's place. Holds, cardio
+     * and warm-ups keep Done.
      */
-    fun mustRate(): Boolean {
+    fun mustRate(e: Entry, row: SetRow): Boolean {
         val st = _state.value.settings
         if (st.effortAsk != true || Effort.notches(st.effort) == null) return false
-        val e = entry() ?: return false
-        val row = setIndex()?.let { e.sets.getOrNull(it) } ?: return false
         return !e.isCardio && !e.isTimed && !row.warmup
     }
 
-    /** Done on the set page: straight away, or the effort chips first when the set must be rated. */
-    fun done() {
-        if (mustRate()) { if (touchAllowed()) asking.value = true } else completeSet()
-    }
-
-    /** A chip picked after Done: the set counts now, with its rating in the same tick. */
+    /** A chip in Done's place: the set counts now, with its rating in the same tick. */
     fun doneRated(v: Double) {
         val kind = _state.value.settings.effort ?: return
-        asking.value = false
         completeSet(effort = EffortRating(kind, v))
     }
 

@@ -4473,6 +4473,7 @@ export const PT_BR_OVERRIDES = {
   "Save workout": "Salvar treino",
   "Ask how hard every set was": "Perguntar o esforço de cada série",
   "A set counts once you rate it. The watch asks too.": "Uma série conta quando você a avalia. O relógio também pergunta.",
+  "Not done yet": "Ainda não feita",
 }
 
 export default { ...pt, ...PT_BR_OVERRIDES }

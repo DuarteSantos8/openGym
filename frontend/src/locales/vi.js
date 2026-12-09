@@ -6031,4 +6031,5 @@ export default {
   "openGym has a little sister. Food, supplements and body weight, on your own server like openGym, no ads, nobody reading along. It is in private beta, and you are early.": "openGym có một cô em gái. Ăn uống, thực phẩm bổ sung và cân nặng, trên máy chủ của riêng bạn như openGym, không quảng cáo và không ai nhòm ngó. Đang trong bản beta riêng, và bạn đến sớm đấy.",
   "Ask how hard every set was": "Hỏi độ nặng của mỗi hiệp",
   "A set counts once you rate it. The watch asks too.": "Một hiệp chỉ được tính khi bạn đánh giá. Đồng hồ cũng hỏi.",
+  "Not done yet": "Chưa xong",
 };

@@ -6065,4 +6065,5 @@ export default {
   "openGym has a little sister. Food, supplements and body weight, on your own server like openGym, no ads, nobody reading along. It is in private beta, and you are early.": "openGym 有了一个妹妹。饮食、补剂和体重，像 openGym 一样放在你自己的服务器上，没有广告，也没人偷看。目前是私密测试版，你来得很早。",
   "Ask how hard every set was": "每组都询问用力程度",
   "A set counts once you rate it. The watch asks too.": "评分后这一组才会计入。手表也会询问。",
+  "Not done yet": "尚未完成",
 }

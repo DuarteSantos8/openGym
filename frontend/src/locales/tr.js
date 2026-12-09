@@ -6065,4 +6065,5 @@ export default {
   "openGym has a little sister. Food, supplements and body weight, on your own server like openGym, no ads, nobody reading along. It is in private beta, and you are early.": "openGym'in bir küçük kız kardeşi var. Yemek, takviyeler ve vücut ağırlığı, openGym gibi kendi sunucunda, reklamsız ve kimse okumadan. Kapalı betada ve sen erken geldin.",
   "Ask how hard every set was": "Her setin ne kadar zor olduğunu sor",
   "A set counts once you rate it. The watch asks too.": "Bir set, onu puanladığında sayılır. Saat de sorar.",
+  "Not done yet": "Henüz yapılmadı",
 }

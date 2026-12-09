@@ -6065,4 +6065,5 @@ export default {
   "openGym has a little sister. Food, supplements and body weight, on your own server like openGym, no ads, nobody reading along. It is in private beta, and you are early.": "openGym ma młodszą siostrę. Jedzenie, suplementy i masa ciała, na twoim własnym serwerze jak openGym, bez reklam i bez podglądania. Jest w prywatnej becie, a ty jesteś wcześnie.",
   "Ask how hard every set was": "Pytaj o trudność każdej serii",
   "A set counts once you rate it. The watch asks too.": "Seria liczy się, gdy ją ocenisz. Zegarek też pyta.",
+  "Not done yet": "Jeszcze niezrobiona",
 }
