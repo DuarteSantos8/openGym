@@ -101,7 +101,8 @@ sunlight) or, on the Instinct, black and white. So, like the other watches but f
   allows (Connect IQ has no rounded font on most watches); on the Instinct with its round window
   never bigger than its smallest number font (`Ui.numTop`), which suits its boxes better.
 - **Text that fits.** Every line is cut to the width the round screen really has at its height
-  (and left of the Instinct's sub-screen). Names and titles first wrap onto a second line and step
+  (and left of the Instinct's sub-screen, 14 px clear of it: the ring round the window hides
+  that band of the main screen). Names and titles first wrap onto a second line and step
   down a font size (`Ui.title`); only then is the end cut with "...".
 - **Around the Crossover's hands.** The Instinct Crossover (MIP) has no sub-screen, and its
   physical hands rest at 3 and 9 over the middle of the screen while an app is open (Garmin's
@@ -121,8 +122,10 @@ sunlight) or, on the Instinct, black and white. So, like the other watches but f
   there when the line has no room for it, and inside the rest's ring the line moves down a little
   first). On the Instinct the space left of its round window holds about one item: the workout's
   time goes there (with the sync pill where it fits), and in the window the clock (or the pill in
-  its place) over the heart rate. A long name that takes the top line's room puts the heart rate
-  and the time in front of "Set 1 of 3" (`Ui.tagLine`); on the Instinct it does not take it.
+  its place) over the heart rate; screens without a top line (waiting for the phone, the
+  summary) fill the window too (`Ui.window`). A long name that takes the top line's room puts the
+  heart rate and the time in front of "Set 1 of 3" (`Ui.tagLine`); on the Instinct it does not
+  take it.
 - **Sync you can see.** The sync pill on the top line is orange, with an arrow and the number of
   sets still in the outbox (`Core.waiting`: the `setDone` events the phone has not confirmed). The
   arrow is drawn, not a glyph: Garmin's bitmap fonts have no arrows.

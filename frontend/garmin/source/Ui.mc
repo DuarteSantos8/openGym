@@ -503,9 +503,9 @@ module Ui {
             }
             return fh;
         }
-        // left of the window (4 px nearer the cut corner and the window than a line of text)
+        // left of the window
         var ly = y + fh / 2;
-        var maxW = widthFor(dc, ly, fh) + 8;
+        var maxW = widthFor(dc, ly, fh);
         var left = [];
         if (first != null) {
             left.add([:first, fit(dc, first, f, maxW)]);
@@ -520,18 +520,7 @@ module Ui {
                 left = left.slice(0, left.size() - 1);
             }
         }
-        // in the window
-        var win = [n0 > 0 && !pillLeft ? [:pill, n0] : [:text, clockNow()]];
-        var bpm = bpmNow();
-        if (bpm != null) {
-            win.add([:hr, bpm]);
-        }
-        var cx = sb[0] + sb[2] / 2;
-        var cy = sb[1] + sb[3] / 2;
-        for (var i = 0; i < win.size(); i += 1) {
-            var wy = win.size() == 1 ? cy : (i == 0 ? cy - fh / 2 + 2 : cy + fh / 2);
-            drawItems(dc, cx - itemW(dc, win[i]) / 2, wy, [win[i]]);
-        }
+        window(dc, !pillLeft);
         if (left.size() == 0) {
             return 0;
         }
@@ -549,6 +538,33 @@ module Ui {
     (:mono)
     function numTop(top) {
         return subscreen() != null ? Graphics.FONT_NUMBER_MILD : top;
+    }
+
+    //! The Instinct's round window: the time of day (or, with pill and sets waiting to sync, the
+    //! sync pill in its place) over the heart rate. Screens without a top line draw it too, so the
+    //! window is never left empty.
+    (:mono)
+    function window(dc, pill) {
+        var sb = subscreen();
+        if (sb == null) {
+            return;
+        }
+        var fh = dc.getFontHeight(Graphics.FONT_XTINY);
+        var n0 = Core.waiting(G.state);
+        var win = [pill && n0 > 0 ? [:pill, n0] : [:text, clockNow()]];
+        var bpm = bpmNow();
+        if (bpm != null) {
+            win.add([:hr, bpm]);
+        }
+        var cx = sb[0] + sb[2] / 2;
+        var cy = sb[1] + sb[3] / 2;
+        for (var i = 0; i < win.size(); i += 1) {
+            var wy = win.size() == 1 ? cy : (i == 0 ? cy - fh / 2 + 2 : cy + fh / 2);
+            drawItems(dc, cx - itemW(dc, win[i]) / 2, wy, [win[i]]);
+        }
+    }
+    (:color)
+    function window(dc, pill) {
     }
 
     //! The watch's time, as its settings say (24 h, or 12 h without am / pm).
@@ -762,6 +778,11 @@ module Ui {
         return sb != null && y + hh / 2 > sb[1] && y - hh / 2 < sb[1] + sb[3];
     }
 
+    //! How far lines and bars beside the Instinct's round window stay clear of its box: the ring
+    //! round the window hides the main screen's pixels up to about 14 px from it (a name's last
+    //! letter and the sync pill's end went under it on an Instinct 3 Solar 50 mm).
+    const SUBGAP = 14;
+
     //! The width that is really on screen at height y: a chord on a round screen, less a margin;
     //! beside the Instinct's sub-screen, only what is left of it.
     function widthAt(dc, y) {
@@ -779,8 +800,8 @@ module Ui {
         }
         if (besideSub(y, 2)) {
             var sb = subscreen();
-            if (sb[0] - 8 - cut(dc, y) < out) {
-                out = sb[0] - 8 - cut(dc, y);
+            if (sb[0] - SUBGAP - 4 - cut(dc, y) < out) {
+                out = sb[0] - SUBGAP - 4 - cut(dc, y);
             }
         }
         return out;
@@ -805,17 +826,18 @@ module Ui {
         if (besideSub(y, hh)) {
             var sb = subscreen();
             var c = cut(dc, y - hh * 0.35);
-            if (sb[0] - 8 - c < a) {
-                a = sb[0] - 8 - c;
+            if (sb[0] - SUBGAP - 4 - c < a) {
+                a = sb[0] - SUBGAP - 4 - c;
             }
         }
         return a < b ? a : b;
     }
 
-    //! The centre of a line at y: the middle, or beside the sub-screen the middle of what is left.
+    //! The centre of a line at y: the middle, or beside the sub-screen the middle of what is left
+    //! (4 px in from the cut corner, SUBGAP clear of the window).
     function cxFor(dc, y, hh) {
         if (besideSub(y, hh)) {
-            return (subscreen()[0] + cut(dc, y - hh * 0.35)) / 2;
+            return (subscreen()[0] - SUBGAP + 4 + cut(dc, y - hh * 0.35)) / 2;
         }
         return dc.getWidth() / 2;
     }
@@ -1033,7 +1055,7 @@ module Ui {
     function ring(dc, frac, col, y) {
         var sb = subscreen();
         var x0 = 12 + cut(dc, y + 3);
-        bar(dc, x0, y, (sb != null ? sb[0] - 8 : dc.getWidth() - 12) - x0, 6, frac, col);
+        bar(dc, x0, y, (sb != null ? sb[0] - SUBGAP : dc.getWidth() - 12) - x0, 6, frac, col);
         return y + 6;
     }
     (:color)
@@ -1065,7 +1087,7 @@ module Ui {
         }
         var sb = subscreen();
         var x0 = 12 + cut(dc, y + 3);
-        var bw = (sb != null ? sb[0] - 8 : w - 12) - x0;
+        var bw = (sb != null ? sb[0] - SUBGAP : w - 12) - x0;
         bar(dc, x0, y, bw, 6, frac, col);
         return y + 6;
     }

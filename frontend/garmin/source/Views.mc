@@ -588,6 +588,7 @@ class SessionView extends WatchUi.View {
             metrics(dc);
         } else if (m == :wait) {
             // Started by name: the phone builds it and sends it back.
+            Ui.window(dc, true);
             Ui.line(dc, h * 0.3, Graphics.FONT_SMALL, Core.strOf(s["w"]["name"]), Graphics.COLOR_WHITE);
             Ui.wrap(dc, h * 0.58, xt, Ui.t(Rez.Strings.waiting_phone), Ui.quiet(), 3);
         } else if (m == :ask) {
@@ -1722,6 +1723,7 @@ class SummaryView extends WatchUi.View {
         var titleS = Core.isTrue(sm["ended"]) ? Ui.t(Rez.Strings.ended_on_phone) : Ui.t(Rez.Strings.workout_saved);
         var top = topY(dc);
         var bottom = bottomY(dc);
+        Ui.window(dc, false);
         // the title and the name wrap (two lines at most) before they get cut: "Workout s..." no more
         var tt = Ui.title(dc, titleS, [xt], top + xh / 2, 2);
         var name = Core.strOf(sm["name"]);
