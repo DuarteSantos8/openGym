@@ -15,16 +15,17 @@ Each category is **Off**, **See** or **Change directly**:
 | Category | Covers in your profile | Most it can get |
 |---|---|---|
 | Workouts | the workout history, confirmed weights, your own exercises | Change directly |
-| Plans & routines | routines, the weekly plan, the floating week (`queue`), rotations, programmes, date targets, your own exercises | Change directly |
+| Plans & routines | routines, the weekly plan, the floating week (`queue`), rotations, programmes, date targets, your own exercises, how each exercise is loaded (per side or a single stack, the bar or machine weight) | Change directly |
 | Body weight | weigh-ins, goal weight, weekly rate | Change directly |
 | Body measurements | check-ins and your own fields | Change directly |
 | Notes | day notes, standing exercise notes | See |
 
 Settings such as units, the week start and progression defaults ride along with any token that
 sees anything (they are needed to read the rest the way the app does) and are never writable.
-Never in any token's read: progress photos, the profile picture, the Coach's conversation, the
-workout in progress, linked services and the server's sync bookkeeping. Workouts may name a photo
-or video by its hash; the file itself needs a signed-in session.
+Never in any token's read: progress photos, the profile picture, your gym check-in cards, the
+Coach's conversation, the workout in progress, linked services and the server's sync
+bookkeeping. Workouts may name a photo or video by its hash; the file itself needs a signed-in
+session.
 
 ## The routes
 
