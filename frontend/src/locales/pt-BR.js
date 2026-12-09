@@ -4576,6 +4576,7 @@ export const PT_BR_OVERRIDES = {
   "For rehab and control work: stop in the position on every rep. 0 is off.": "Para reabilitação e trabalho controlado: fique na posição em cada repetição. 0 desliga.",
   "Ask how hard every set was": "Perguntar o esforço de cada série",
   "A set counts once you rate it. The watch asks too.": "Uma série conta quando você a avalia. O relógio também pergunta.",
+  "Not done yet": "Ainda não feita",
 }
 
 export default { ...pt, ...PT_BR_OVERRIDES }

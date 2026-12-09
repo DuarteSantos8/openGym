@@ -6185,4 +6185,5 @@ export default {
   "For rehab and control work: stop in the position on every rep. 0 is off.": "สำหรับกายภาพบำบัดและการฝึกแบบควบคุม: ค้างในท่าทุกครั้ง 0 คือปิด",
   "Ask how hard every set was": "ถามความหนักของทุกเซต",
   "A set counts once you rate it. The watch asks too.": "เซตจะนับเมื่อคุณให้คะแนนแล้ว นาฬิกาก็ถามด้วย",
+  "Not done yet": "ยังไม่เสร็จ",
 }

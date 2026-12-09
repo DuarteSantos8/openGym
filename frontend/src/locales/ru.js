@@ -6178,4 +6178,5 @@ export default {
   "For rehab and control work: stop in the position on every rep. 0 is off.": "Для реабилитации и контролируемой работы: замирай в позиции на каждом повторе. 0 = выкл.",
   "Ask how hard every set was": "Спрашивать тяжесть каждого подхода",
   "A set counts once you rate it. The watch asks too.": "Подход засчитывается, только когда вы его оцените. Часы тоже спрашивают.",
+  "Not done yet": "Ещё не сделан",
 }

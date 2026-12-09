@@ -6174,4 +6174,5 @@ export default {
   "For rehab and control work: stop in the position on every rep. 0 is off.": "रीहैब और नियंत्रित एक्सरसाइज़ के लिए: हर रेप में पोज़िशन में रुकें। 0 का मतलब बंद।",
   "Ask how hard every set was": "हर सेट कितना कठिन था, पूछें",
   "A set counts once you rate it. The watch asks too.": "सेट तभी गिना जाता है जब आप उसे रेट करें। घड़ी भी पूछती है।",
+  "Not done yet": "अभी पूरा नहीं",
 }

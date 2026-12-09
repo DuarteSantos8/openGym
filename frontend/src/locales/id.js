@@ -6139,4 +6139,5 @@ export default {
   "For rehab and control work: stop in the position on every rep. 0 is off.": "Untuk rehabilitasi dan gerakan terkontrol: diam di posisi pada tiap repetisi. 0 berarti mati.",
   "Ask how hard every set was": "Tanyakan seberapa berat setiap set",
   "A set counts once you rate it. The watch asks too.": "Set dihitung setelah kamu menilainya. Jam juga bertanya.",
+  "Not done yet": "Belum selesai",
 };

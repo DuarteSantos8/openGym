@@ -6114,4 +6114,5 @@ export default {
   "For rehab and control work: stop in the position on every rep. 0 is off.": "Til genoptræning og kontrolleret arbejde: bliv i positionen i hver gentagelse. 0 er slået fra.",
   "Ask how hard every set was": "Spørg, hvor hårdt hvert sæt var",
   "A set counts once you rate it. The watch asks too.": "Et sæt tæller, når du har vurderet det. Uret spørger også.",
+  "Not done yet": "Ikke færdig endnu",
 }

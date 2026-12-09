@@ -6221,4 +6221,5 @@ export default {
   "For rehab and control work: stop in the position on every rep. 0 is off.": "För rehab och kontrollerat arbete: stanna i positionen på varje rep. 0 är av.",
   "Ask how hard every set was": "Fråga hur tungt varje set var",
   "A set counts once you rate it. The watch asks too.": "Ett set räknas när du har betygsatt det. Klockan frågar också.",
+  "Not done yet": "Inte klar än",
 }

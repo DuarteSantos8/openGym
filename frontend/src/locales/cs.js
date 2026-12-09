@@ -6140,4 +6140,5 @@ export default {
   "For rehab and control work: stop in the position on every rep. 0 is off.": "Pro rehabilitaci a kontrolovaný pohyb: v každém opakování zůstaň v pozici. 0 je vypnuto.",
   "Ask how hard every set was": "Ptát se na náročnost každé série",
   "A set counts once you rate it. The watch asks too.": "Série se započítá, až ji ohodnotíš. Hodinky se ptají taky.",
+  "Not done yet": "Ještě nehotovo",
 }

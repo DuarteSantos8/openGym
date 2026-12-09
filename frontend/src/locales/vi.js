@@ -6140,4 +6140,5 @@ export default {
   "For rehab and control work: stop in the position on every rep. 0 is off.": "Cho phục hồi chức năng và tập có kiểm soát: dừng ở tư thế mỗi lần lặp. 0 là tắt.",
   "Ask how hard every set was": "Hỏi độ nặng của mỗi hiệp",
   "A set counts once you rate it. The watch asks too.": "Một hiệp chỉ được tính khi bạn đánh giá. Đồng hồ cũng hỏi.",
+  "Not done yet": "Chưa xong",
 };

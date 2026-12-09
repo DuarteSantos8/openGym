@@ -6174,4 +6174,5 @@ export default {
   "For rehab and control work: stop in the position on every rep. 0 is off.": "재활과 통제된 운동용: 매 반복마다 그 자세에서 멈춰요. 0이면 꺼짐.",
   "Ask how hard every set was": "세트마다 얼마나 힘들었는지 묻기",
   "A set counts once you rate it. The watch asks too.": "평가해야 세트가 기록돼요. 워치도 물어봐요.",
+  "Not done yet": "아직 안 함",
 }

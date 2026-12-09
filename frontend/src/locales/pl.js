@@ -6174,4 +6174,5 @@ export default {
   "For rehab and control work: stop in the position on every rep. 0 is off.": "Do rehabilitacji i kontrolowanej pracy: zatrzymaj się w pozycji w każdym powtórzeniu. 0 to wyłączone.",
   "Ask how hard every set was": "Pytaj o trudność każdej serii",
   "A set counts once you rate it. The watch asks too.": "Seria liczy się, gdy ją ocenisz. Zegarek też pyta.",
+  "Not done yet": "Jeszcze niezrobiona",
 }

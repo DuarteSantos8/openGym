@@ -6177,4 +6177,5 @@ export default {
   "For rehab and control work: stop in the position on every rep. 0 is off.": "Rehabilitációhoz és kontrollált munkához: minden ismétlésnél maradj a pozícióban. 0 = ki.",
   "Ask how hard every set was": "Kérdezze meg minden sorozat nehézségét",
   "A set counts once you rate it. The watch asks too.": "A sorozat akkor számít, ha értékelted. Az óra is rákérdez.",
+  "Not done yet": "Még nincs kész",
 }

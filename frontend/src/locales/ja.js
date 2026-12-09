@@ -6106,4 +6106,5 @@ export default {
   "For rehab and control work: stop in the position on every rep. 0 is off.": "リハビリやコントロール重視の練習に：各レップでその姿勢で止まります。0でオフ。",
   "Ask how hard every set was": "毎セットのきつさを聞く",
   "A set counts once you rate it. The watch asks too.": "評価するとセットが記録されます。ウォッチでも聞かれます。",
+  "Not done yet": "まだ完了していない",
 }

@@ -6174,4 +6174,5 @@ export default {
   "For rehab and control work: stop in the position on every rep. 0 is off.": "适合康复和控制训练：每一次都在该姿势停住。0 为关闭。",
   "Ask how hard every set was": "每组都询问用力程度",
   "A set counts once you rate it. The watch asks too.": "评分后这一组才会计入。手表也会询问。",
+  "Not done yet": "尚未完成",
 }

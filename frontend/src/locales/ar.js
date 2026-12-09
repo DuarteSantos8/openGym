@@ -6229,4 +6229,5 @@ export default {
   "For rehab and control work: stop in the position on every rep. 0 is off.": "لإعادة التأهيل والتمارين المضبوطة: توقف في الوضعية في كل تكرار. 0 يعني إيقاف.",
   "Ask how hard every set was": "اسأل عن صعوبة كل مجموعة",
   "A set counts once you rate it. The watch asks too.": "تُحتسب المجموعة بعد أن تقيّمها. والساعة تسأل أيضًا.",
+  "Not done yet": "لم تكتمل بعد",
 }

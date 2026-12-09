@@ -6170,4 +6170,5 @@ export default {
   "For rehab and control work: stop in the position on every rep. 0 is off.": "Reabilitacijai ir kontroliuojamam darbui: kiekviename pakartojime sustok padėtyje. 0 išjungta.",
   "Ask how hard every set was": "Klausti, kiek sunkus buvo kiekvienas priėjimas",
   "A set counts once you rate it. The watch asks too.": "Priėjimas užskaitomas, kai jį įvertini. Laikrodis irgi klausia.",
+  "Not done yet": "Dar neatlikta",
 }

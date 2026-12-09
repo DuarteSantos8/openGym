@@ -6174,4 +6174,5 @@ export default {
   "For rehab and control work: stop in the position on every rep. 0 is off.": "Rehabilitasyon ve kontrollü çalışma için: her tekrarda pozisyonda kal. 0 kapalı demek.",
   "Ask how hard every set was": "Her setin ne kadar zor olduğunu sor",
   "A set counts once you rate it. The watch asks too.": "Bir set, onu puanladığında sayılır. Saat de sorar.",
+  "Not done yet": "Henüz yapılmadı",
 }
