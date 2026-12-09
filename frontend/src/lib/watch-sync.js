@@ -1182,6 +1182,8 @@ export function watchExtras (S, show = {}) {
     // Settings → Workout → Daily check-in → "Ask on the watch too" (#1535): a workout started at the
     // wrist asks first, unless `checkinDay` (the newest day answered, the phone's date) is today.
     ...(watchCheckinOn(S) ? { checkin: true, ...(lastFormDay(S) ? { checkinDay: lastFormDay(S) } : {}) } : {}),
+    // Settings → Workout → "Ask how hard every set was" (lib/effort-ask.js): the watch's Done asks first too.
+    ...(S?.effortAsk === true && EFFORT[effortOf(S)] ? { effortAsk: true } : {}),
     // Settings → Workout → "Timed holds start by themselves": the watch's holds count in after a rest too.
     ...(S?.autoHolds === true ? { autoHolds: true } : {}),
     // The age for the watch's heart-rate zones (10 to 100 like live-tiles hrZone), only with zones on.

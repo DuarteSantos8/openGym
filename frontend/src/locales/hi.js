@@ -6063,4 +6063,7 @@ export default {
   "Yours. Pick it in the app on your phone: Settings, Look & Home, App icon.": "यह आपका है। फ़ोन के ऐप में चुनें: सेटिंग्स, दिखावट और होम, ऐप आइकन।",
   "Yours. Settings, Look & Home, App icon.": "यह आपका है। सेटिंग्स, दिखावट और होम, ऐप आइकन।",
   "openGym has a little sister. Food, supplements and body weight, on your own server like openGym, no ads, nobody reading along. It is in private beta, and you are early.": "openGym की एक छोटी बहन है। खाना, सप्लीमेंट और शरीर का वज़न, openGym की तरह आपके अपने सर्वर पर, बिना विज्ञापन और बिना किसी के झाँके। यह प्राइवेट बीटा में है, और आप जल्दी आए हैं।",
+  "Ask how hard every set was": "हर सेट कितना कठिन था, पूछें",
+  "A set counts once you rate it. The watch asks too.": "सेट तभी गिना जाता है जब आप उसे रेट करें। घड़ी भी पूछती है।",
+  "Not done yet": "अभी पूरा नहीं",
 }

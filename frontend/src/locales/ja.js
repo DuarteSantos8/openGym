@@ -5995,4 +5995,7 @@ export default {
   "Yours. Pick it in the app on your phone: Settings, Look & Home, App icon.": "あなたのものです。スマホのアプリで選んでください：設定、表示とホーム、アプリアイコン。",
   "Yours. Settings, Look & Home, App icon.": "あなたのものです。設定、表示とホーム、アプリアイコン。",
   "openGym has a little sister. Food, supplements and body weight, on your own server like openGym, no ads, nobody reading along. It is in private beta, and you are early.": "openGymに妹ができました。食事、サプリ、体重を、openGymと同じく自分のサーバーで。広告なし、誰にも見られません。いまはプライベートベータで、あなたは一足早い参加者です。",
+  "Ask how hard every set was": "毎セットのきつさを聞く",
+  "A set counts once you rate it. The watch asks too.": "評価するとセットが記録されます。ウォッチでも聞かれます。",
+  "Not done yet": "まだ完了していない",
 }

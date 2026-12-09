@@ -477,8 +477,25 @@ object WearStore {
         Haptics.tick(app)
     }
 
+    /**
+     * The phone's Settings → Workout → "Ask how hard every set was" (settings.effortAsk, lib/effort-ask.js):
+     * a working reps set is rated to count, so the effort chips stand in Done's place. Holds, cardio
+     * and warm-ups keep Done.
+     */
+    fun mustRate(e: Entry, row: SetRow): Boolean {
+        val st = _state.value.settings
+        if (st.effortAsk != true || Effort.notches(st.effort) == null) return false
+        return !e.isCardio && !e.isTimed && !row.warmup
+    }
+
+    /** A chip in Done's place: the set counts now, with its rating in the same tick. */
+    fun doneRated(v: Double) {
+        val kind = _state.value.settings.effort ?: return
+        completeSet(effort = EffortRating(kind, v))
+    }
+
     /** The set up next, done: the numbers on the screen (a hold's seconds as it lasted). */
-    fun completeSet(heldFor: Double? = null, held: Pair<Int, Int>? = null, heldW: Double? = null) {
+    fun completeSet(heldFor: Double? = null, held: Pair<Int, Int>? = null, heldW: Double? = null, effort: EffortRating? = null) {
         val s0 = _state.value
         val w = s0.workout ?: return
         // A hold logs the set it started for, where it is now (the phone may have removed an earlier one).
@@ -499,7 +516,7 @@ object WearStore {
             tsec = heldFor ?: d.sec
             if ((e.sets[si].w ?: 0.0) > 0) tw = heldW ?: d.w        // a weighted hold keeps its weight
         } else if (!e.isCardio) { tw = d.w; tr = d.r }
-        val (s1, event0) = SessionCore.tick(s0, ei, si, side, tw, tr, tsec, at.toDouble(), UUID.randomUUID().toString(), hrOf(from))
+        val (s1, event0) = SessionCore.tick(s0, ei, si, side, tw, tr, tsec, at.toDouble(), UUID.randomUUID().toString(), hrOf(from), effort)
         event0 ?: return
         val (nextEi, rest) = SessionCore.next(s1, ei, si)
         // The rest this tick starts here, if any: its end goes with the tick (restEnd, 0 for none), so
@@ -526,7 +543,7 @@ object WearStore {
         } else if (_rest.value != null) stopRest()      // restEnd 0: the phone ends its rest, so does this watch
         lastLogged.value = SetRef(ei, si)
         lastSide = side
-        lastRated.value = null
+        lastRated.value = effort?.value
         lastStep.value = 1
         loadTargets(force = true)
         // Every set done or passed over: the Overview, where Finish is.

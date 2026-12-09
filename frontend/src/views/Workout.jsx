@@ -71,6 +71,7 @@ import { bindWatchActions, markDiscarded, watchTickRest, applyRestStep, restAtFo
 import { bestSetFor } from '../lib/exercise-history.js'
 import { bindLiveActions } from '../lib/live-activity.js'
 import { bindWidgetActions } from '../lib/widget-logger.js'
+import { askEffortFirst } from '../lib/effort-ask.js'
 import { isWarmupRow, isFailureSet, toggleFailure, isDropSet, isRestPauseSet, isClusterSet, dropsOf, clustersOf, addDrop, addCluster, removeDropAt, removeClusterAt, setDropAt, setClusterAt, nextDropWeight, nextBurstReps, isSideSet, makeSideSet, setSideField, toggleSide, addSideDrop, removeSideDropAt, setSideDropAt, addSideCluster, removeSideClusterAt, setSideClusterAt, WEIGHT_ORIGIN_MANUAL, markWarmupEdited } from '../lib/workout-model.js'
 import { canMoveActiveWorkoutUnit, moveActiveWorkoutUnit, canMoveActiveWorkoutEntry, moveActiveWorkoutEntry, moveActiveWorkoutUnitTo } from '../lib/active-workout-order.js'
 import { useListReorder } from '../lib/use-list-reorder.js'
@@ -515,6 +516,10 @@ function ExerciseBlock({ entryIdx, compact, listed, dense, editing, onToggle, on
     ? { f: 'incline', step: INCLINE_STEP, dec: true, opt: true, hd: t('Incline (%)'), store: clampIncline }
     : third === 'level' ? { f: 'level', step: 1, dec: false, opt: true, hd: t('Level'), store: clampLevel } : null
   const col3 = cardio ? inclineCol : mode === 'reps' && eff ? { f: eff.f, eff: kind, hd: t(eff.hd) } : null
+  // Settings → Workout → "Ask how hard every set was" (lib/effort-ask.js): a set counts once it is
+  // rated, so the effort cell is the tick and the row has no checkbox. A warm-up left unrated keeps
+  // its checkbox, in the effort cell's place so the columns still line up.
+  const rateTicks = !editing && S.effortAsk === true && !!col3?.eff
   // The effort column walks its own scale — see stepEffort. Weight and reps step up from 0
   // with no ceiling, as they always did.
   const bump = (s, i, col, dir) => {
@@ -747,6 +752,9 @@ function ExerciseBlock({ entryIdx, compact, listed, dense, editing, onToggle, on
       // the phase and the set's own rest are rarer and fold under More (v1.4.4). Remove stays last.
       sections: [
         { items: [
+          // With the effort cell as the tick (rateTicks) there is no checkbox to untick a set from.
+          rateTicks && !warm && (s.done || (isSideSet(s) && (s.sides?.L?.done || s.sides?.R?.done))) && { icon: 'reset', label: t('Not done yet'),
+            onClick: () => isSideSet(s) ? ['L', 'R'].filter(x => s.sides?.[x]?.done).forEach(x => onToggleSide(i, x)) : onToggle(i) },
           // Taken to failure: a toggle with its check, like the menu's other on/off rows. It counts
           // as RIR 0 wherever effort is read, unless a rating was logged on the set. A timed
           // per-side pair is one set, so both halves get it.
@@ -803,7 +811,7 @@ function ExerciseBlock({ entryIdx, compact, listed, dense, editing, onToggle, on
   const effortGap = s => (isWarmupRow(s) && !warmupEffortOn(S) ? <span className="effcell effgap" aria-hidden="true" /> : null)
   const effortCell = (s, i, col) => {
     const gap = effortGap(s)
-    if (gap) return gap
+    if (gap) return rateTicks ? <span className="effcell effck"><Check checked={s.done} label={doneSay(s, i)} onChange={() => onToggle(i)} /></span> : gap
     const v = s[col.f] ?? null
     const rir = col.eff === 'rpe' ? (v == null ? null : 10 - v) : v
     const color = effortColor(rir)
@@ -855,7 +863,7 @@ function ExerciseBlock({ entryIdx, compact, listed, dense, editing, onToggle, on
   )
   const sideEffortCell = (s, sd, i, side, col) => {
     const gap = effortGap(s)
-    if (gap) return gap
+    if (gap) return rateTicks ? <span className="effcell effck"><Check checked={sd.done} label={doneSay(s, i, side)} onChange={() => onToggleSide(i, side)} /></span> : gap
     const v = sd[col.f] ?? null
     const rir = col.eff === 'rpe' ? (v == null ? null : 10 - v) : v
     const color = effortColor(rir)
@@ -884,7 +892,7 @@ function ExerciseBlock({ entryIdx, compact, listed, dense, editing, onToggle, on
       {sideCell(s, sd, i, side, col1, 'w')}
       {col2 && sideCell(s, sd, i, side, col2, 'r')}
       {col3 && sideEffortCell(s, sd, i, side, col3)}
-      <Check checked={sd.done} label={doneSay(s, i, side)} onChange={() => onToggleSide(i, side)} />
+      {!rateTicks && <Check checked={sd.done} label={doneSay(s, i, side)} onChange={() => onToggleSide(i, side)} />}
     </div>
   }
   // A side's own drop-set/rest-pause sub-rows (issue #60): the intensifier is logged per limb, so
@@ -944,7 +952,7 @@ function ExerciseBlock({ entryIdx, compact, listed, dense, editing, onToggle, on
           set off itself. The checkbox stays for anyone who timed it on their own watch. */}
       {timed && !editing && <button className="setgo" aria-label={inSet(s, i, t('Start set'))} disabled={s.done || !!working}
         onClick={() => onStartTimed(i)}><Icon name="play" /></button>}
-      <Check checked={s.done} tour="tick" label={doneSay(s, i)} onChange={() => onToggle(i)} />
+      {!rateTicks && <Check checked={s.done} tour="tick" label={doneSay(s, i)} onChange={() => onToggle(i)} />}
     </div>
   )
   // Swipe on sets (v1.3.11, Settings → Workout): a set row swiped toward the start of the line is
@@ -1045,7 +1053,7 @@ function ExerciseBlock({ entryIdx, compact, listed, dense, editing, onToggle, on
       <div className={'sethead' + (col3 ? ' eff3' : '') + (timed ? ' timed' : '') + (perSide ? ' per-side' : '') + (wc.steppers ? '' : ' plain')}><span className="n-sp" /><span className="w-sp">{col1.hd}</span>{col2 && <span className={col2.dec ? 'r-sp dec' : 'r-sp'}>{cardio && !editing
         ? <button type="button" className="hd-swap" onClick={switchCardioBy} aria-label={byDist ? t('Log speed instead') : t('Log distance instead')}
           title={byDist ? t('Log speed instead') : t('Log distance instead')}>{col2.hd}<Icon name="swap" /></button>
-        : col2.hd}</span>}{col3 && <span className={col3.eff ? 'eff-sp' : 'r-sp inc-sp'}>{col3.hd}</span>}{timed && <span className="ck-sp" />}<span className="ck-sp" /></div>
+        : col2.hd}</span>}{col3 && <span className={col3.eff ? 'eff-sp' : 'r-sp inc-sp'}>{col3.hd}</span>}{timed && <span className="ck-sp" />}{!rateTicks && <span className="ck-sp" />}</div>
       <span id={optsId} className="vh">{t('Options: copy, remove')}</span>
       {entry.sets.map((s, i) => {
         const warm = isWarmupRow(s)
@@ -2312,13 +2320,34 @@ function ActiveWorkout() {
     // Spoken cues (Settings → Timer alerts → Voice): the style's line for a record, or a clip.
     cues.record()
   }
-  const toggle = (idx, i, side, { quiet = false, onFocusProgress } = {}) => {
+  const toggle = (idx, i, side, { quiet = false, onFocusProgress, fromWatch = false } = {}) => {
     // Ticking a set ends the typing in that row: drop the keyboard before the rest timer, the
     // effort sheet or the next exercise moves in. WebKit keeps the input focused across the
     // button tap, and a focused input with its keyboard gone is what leaves the tab bar
     // mid-screen on iOS (lib/viewport-guard.js).
     if (typeof document !== 'undefined') { const a = document.activeElement; if (a && (a.tagName === 'INPUT' || a.tagName === 'TEXTAREA')) a.blur?.() }
     const m = modeAt(idx)
+    // Settings → Workout → "Ask how hard every set was" (lib/effort-ask.js): an unrated working set
+    // asks first, and counts only once it is rated. Picking ticks it through here again, rated.
+    // A tick from the watch is never held up here: the watch asks itself, and an older watch app
+    // that does not would otherwise have its set wait on a sheet nobody is looking at.
+    if (!editing && !fromWatch) {
+      const live = useStore.getState().S
+      const kind = askEffortFirst(live, live.active?.entries?.[idx]?.sets?.[i], side, m)
+      if (kind) {
+        effortPickerSheet(kind, null, nv => {
+          if (nv == null) return
+          update(s => {
+            const e = s.active?.entries?.[idx]
+            if (!e?.sets?.[i]) return
+            if (side) e.sets[i] = setSideField(e.sets[i], side, EFFORT[kind].f, nv)
+            else e.sets[i][EFFORT[kind].f] = nv
+          })
+          toggle(idx, i, side, { quiet, onFocusProgress })
+        })
+        return
+      }
+    }
     const cardioEntry = m === 'cardio'
     let exJustDone = false, workoutDone = false, checked = false
     update(s => {
@@ -2534,7 +2563,7 @@ function ActiveWorkout() {
       })
       if (!wasDone) {
         const before = useUI.getState().timer
-        toggleRef.current(idx, i, oneSide || undefined)
+        toggleRef.current(idx, i, oneSide || undefined, { fromWatch: true })
         // The rest is the watch's: it ends when the one the watch started for this set ends (or
         // there is none when the watch started none), counted from the tick at the wrist for a
         // watch that does not say (restLagSec), so a set done long ago starts no rest here now.

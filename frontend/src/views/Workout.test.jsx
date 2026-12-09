@@ -1423,6 +1423,46 @@ describe('rate warm-ups too, switched off', () => {
   })
 })
 
+// Settings → Workout → "Ask how hard every set was": the effort cell is the tick.
+describe('ask how hard every set was: the effort cell ticks the set', () => {
+  const ramped = (done = false) => exercise('plain-bench', [false, false], {
+    sets: [{ w: 30, r: 5, done: false, phase: 'warmup' }, { w: 60, r: 5, done, ...(done ? { rir: 2 } : {}) }],
+  })
+
+  it('a work set has no checkbox, the unrated warm-up its checkbox in the effort slot', async () => {
+    await mount([ramped()], 0, { effort: 'rir', warmupEffort: false, effortAsk: true, active: { workoutView: 'list' } })
+    const rows = [...container.querySelectorAll('.setrow')]
+    expect(rows[0].querySelector('.effck .chk')).toBeTruthy()
+    expect(rows[0].querySelectorAll('.chk')).toHaveLength(1)
+    expect(rows[1].querySelector('.chk')).toBeNull()
+    expect(container.querySelector('.sethead .ck-sp')).toBeNull()
+  })
+
+  it('picking the effort ticks the work set', async () => {
+    await mount([ramped()], 0, { effort: 'rir', warmupEffort: false, effortAsk: true, active: { workoutView: 'list' } })
+    const cell = container.querySelectorAll('.setrow')[1].querySelector('.effcell')
+    await act(async () => { cell.click() })
+    const [, , onPick] = mocks.effortPickerSheet.mock.calls.at(-1)
+    await act(async () => { onPick(1) })
+    expect(mocks.S.active.entries[0].sets[1]).toMatchObject({ rir: 1, done: true })
+  })
+
+  it('a done set is unticked from its menu', async () => {
+    await mount([ramped(true)], 0, { effort: 'rir', warmupEffort: false, effortAsk: true, active: { workoutView: 'list' } })
+    await act(async () => { container.querySelectorAll('.setrow')[1].querySelector('.n').click() })
+    const undo = menuItemsOf(mocks.menuSheet.mock.calls.at(-1)[0]).find(item => item.label === 'Not done yet')
+    expect(undo).toBeTruthy()
+    await act(async () => { undo.onClick() })
+    expect(mocks.S.active.entries[0].sets[1].done).toBe(false)
+  })
+
+  it('switched off, every row keeps its checkbox', async () => {
+    await mount([ramped()], 0, { effort: 'rir', warmupEffort: false, active: { workoutView: 'list' } })
+    expect([...container.querySelectorAll('.setrow')].map(r => r.querySelectorAll('.chk').length)).toEqual([1, 1])
+    expect(container.querySelector('.effck')).toBeNull()
+  })
+})
+
 describe('effort cell (colour-coded RIR/RPE quick picker)', () => {
   // A rep exercise whose sets can carry an effort rating. `rir` per set is optional — an
   // unrated set simply omits the key, which is what the empty cell has to represent.
