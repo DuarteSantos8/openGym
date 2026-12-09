@@ -536,7 +536,7 @@ export function nextPrescription(S, cfg, routine) {
   const inc = mode === 'time'
     ? (cfg.inc > 0 ? cfg.inc : DEFAULT_SEC_INCREMENT)
     : weightIncrement(cfg, unit)
-  if (policy === 'off') return { policy, kind: 'off' }
+  if (policy === 'off' || policy === 'percentage') return { policy, kind: 'off' }
   // An assistance machine progresses downwards: the stack carries part of your weight, so the
   // reward for a clean session is less help, and a stall means taking more (issue #232). Only
   // the direction changes — the step, the grid and the stall counting are the same.

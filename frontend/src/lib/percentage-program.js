@@ -150,8 +150,9 @@ export function applyPercentageWeekToRoutine(routine, config, unit = 'kg') {
 
   const nextEx = routine.ex.map(entry => {
     const isSelected = !Array.isArray(selectedIds) || selectedIds.includes(entry.id)
+    const isReps = !entry.mode || entry.mode === 'reps'
     const baseWeight = Number(baseLifts[entry.id]) || 0
-    if (!isSelected || baseWeight <= 0 || weekSets.length === 0) return entry
+    if (!isSelected || !isReps || baseWeight <= 0 || weekSets.length === 0) return entry
 
     const step = weightIncrement(entry, unit)
     const targets = computeSetTargets({
@@ -164,19 +165,15 @@ export function applyPercentageWeekToRoutine(routine, config, unit = 'kg') {
     if (targets.length === 0) return entry
 
     const topSet = targets[targets.length - 1]
-    const anyAmrap = targets.some(t => t.amrap)
 
     return {
       ...entry,
       sets: targets.length,
       weight: topSet.weight,
       reps: topSet.reps,
-      lastToFailure: anyAmrap ? true : undefined,
-      pyramid: targets.map(t => ({
-        weight: t.weight,
-        reps: t.reps,
-        ...(t.amrap ? { amrap: true } : {}),
-      })),
+      lastToFailure: topSet.amrap ? true : undefined,
+      pyramid: targets.map(t => t.reps),
+      pyramidWeight: targets.map(t => t.weight),
     }
   })
 

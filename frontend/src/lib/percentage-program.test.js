@@ -70,11 +70,8 @@ describe('percentage-program engine', () => {
     expect(bench.weight).toBe(95)
     expect(bench.reps).toBe(1)
     expect(bench.lastToFailure).toBe(true)
-    expect(bench.pyramid).toEqual([
-      { weight: 75, reps: 5 },
-      { weight: 85, reps: 3 },
-      { weight: 95, reps: 1, amrap: true },
-    ])
+    expect(bench.pyramid).toEqual([5, 3, 1])
+    expect(bench.pyramidWeight).toEqual([75, 85, 95])
 
     // Unselected exercise remains untouched
     expect(updated.ex[1]).toEqual(routine.ex[1])
@@ -109,10 +106,8 @@ describe('percentage-program engine', () => {
     )
 
     expect(updated.ex[0].sets).toBe(2)
-    expect(updated.ex[0].pyramid).toEqual([
-      { weight: 72.5, reps: 4 },
-      { weight: 80, reps: 2, amrap: true },
-    ])
+    expect(updated.ex[0].pyramid).toEqual([4, 2])
+    expect(updated.ex[0].pyramidWeight).toEqual([72.5, 80])
     expect(updated.ex[0].lastToFailure).toBe(true)
   })
 })

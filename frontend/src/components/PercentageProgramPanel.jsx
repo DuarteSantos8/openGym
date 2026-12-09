@@ -35,12 +35,9 @@ export function PercentageProgramPanel({ routine, unit = 'kg', onApply }) {
   )
 
   useEffect(() => {
-    // Keep selectedIds in sync if new exercises are added to the routine
+    // Keep selectedIds in sync if exercises are removed, without overriding an explicit empty selection
     const ids = (routine?.ex || []).map(e => e.id)
-    setSelectedIds(prev => {
-      const valid = prev.filter(id => ids.includes(id))
-      return valid.length > 0 ? valid : ids
-    })
+    setSelectedIds(prev => prev.filter(id => ids.includes(id)))
   }, [routine?.ex?.length])
 
   const tpl = getPercentageTemplate(templateId)
@@ -202,7 +199,7 @@ export function PercentageProgramPanel({ routine, unit = 'kg', onApply }) {
                     checked={Boolean(s.amrap)}
                     onChange={e => updateCustomSet(si, { amrap: e.target.checked })}
                   />
-                  AMRAP
+                  {t('AMRAP')}
                 </label>
                 {activeWeek.sets.length > 1 && (
                   <button
@@ -271,7 +268,7 @@ export function PercentageProgramPanel({ routine, unit = 'kg', onApply }) {
           <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
             {routine.ex.map(entry => {
               const info = exOr(entry.id)
-              const name = info?.name || entry.id
+              const name = info?.n || info?.name || entry.id
               const checked = selectedIds.includes(entry.id)
               const baseVal = baseLifts[entry.id] ?? ''
               const step = weightIncrement(entry, unit)
