@@ -412,6 +412,137 @@ module Ui {
         return sub;
     }
 
+    //! The Instinct Crossover's hands, at rest while an app is open, as the band of screen they
+    //! cover: [top, bottom]. They lie at 3 and 9 (Garmin's device data: 18 and 20 px wide, on a
+    //! hub of radius 20 at the centre), so the (:hands) screens keep their lines above and below.
+    (:hands)
+    function band(dc) {
+        var c = dc.getHeight() / 2;
+        var r = (dc.getHeight() * 0.12).toNumber();
+        return [c - r, c + r];
+    }
+
+    //! Where a block of upH px above the hands and one of lowH px below them start: the one above
+    //! centred between top and the band; the one below close under the band (up to 3 px of what
+    //! it can spare), where the semi-octagon is still full width (its corners narrow the bottom).
+    (:hands)
+    function halves(dc, top, upH, bottom, lowH) {
+        var b = band(dc);
+        var a = top + (b[0] - top - upH) / 2;
+        var spare = (bottom - b[1] - 1 - lowH) / 2;
+        return [a < top ? top : a, b[1] + 1 + (spare > 3 ? 3 : (spare < 0 ? 0 : spare))];
+    }
+
+    //! The biggest number font whose digits take no more than room px with every text no wider
+    //! than maxW, else the smallest. (numFont goes HOT, MEDIUM, MILD; on the Crossover MEDIUM is
+    //! the smallest of the three: 24 px, MILD 30, HOT 34.)
+    (:hands)
+    function numFit(dc, room, texts, maxW) {
+        var fonts = [Graphics.FONT_NUMBER_HOT, Graphics.FONT_NUMBER_MILD, Graphics.FONT_NUMBER_MEDIUM];
+        var best = null;
+        var least = fonts[0];
+        for (var i = 0; i < 3; i += 1) {
+            var nh = hOf(dc, fonts[i]);
+            if (nh < hOf(dc, least)) {
+                least = fonts[i];
+            }
+            if (nh <= room && widest(dc, texts, fonts[i]) <= maxW && (best == null || nh > hOf(dc, best))) {
+                best = fonts[i];
+            }
+        }
+        return best != null ? best : least;
+    }
+
+    //! The Instinct Crossover's top line: a heart and the heart rate, the workout's time (in a
+    //! workout), the clock (its hands hide the watch's time while an app is open) and the sync pill.
+    //! It may come 4 px nearer the cut corners than other lines do (widthFor keeps 8).
+    (:hands)
+    function topLine(dc, y) {
+        var fh = dc.getFontHeight(Graphics.FONT_XTINY);
+        row(dc, y + fh / 2, clockNow(), widthFor(dc, y + fh / 2, fh) + 8, true);
+        return fh;
+    }
+
+    //! A line centred at cy: always first a heart and the heart rate (when there is one and the
+    //! phone's settings show it), then the workout's time (in a workout), text (the clock, or a
+    //! set's tag) and the sync pill. While it is wider than maxW the text goes first (when
+    //! dropText: the clock), then the heart rate.
+    (:hands)
+    function row(dc, cy, text, maxW, dropText) {
+        var f = Graphics.FONT_XTINY;
+        var s = G.state;
+        var bpm = G.bpm;
+        var st = Core.dictOf(s["set"]);
+        var show = st == null ? null : Core.dictOf(st["show"]);
+        if (bpm != null && (bpm <= 0 || (show != null && Core.isOff(show["hr"])))) {
+            bpm = null;
+        }
+        var time = s["w"] != null ? workTime(s) : null;
+        var n = Core.waiting(s);
+        var ws = [bpm == null ? 0 : 14 + dc.getTextWidthInPixels(bpm.toString(), f),
+            time == null ? 0 : dc.getTextWidthInPixels(time, f),
+            text == null ? 0 : dc.getTextWidthInPixels(text, f),
+            n > 0 ? syncPill(dc, 0, 0, n, false) : 0];
+        if (dropText && rowW(ws) > maxW) {
+            ws[2] = 0;
+        }
+        if (rowW(ws) > maxW) {
+            ws[0] = 0;
+        }
+        var x = dc.getWidth() / 2 - rowW(ws) / 2;
+        dc.setColor(Graphics.COLOR_WHITE, Graphics.COLOR_TRANSPARENT);
+        if (ws[0] > 0) {
+            // the colour watches' heart (hr), in white
+            dc.fillCircle(x + 3, cy - 2, 3);
+            dc.fillCircle(x + 8, cy - 2, 3);
+            dc.fillPolygon([[x, cy - 1], [x + 11, cy - 1], [x + 5, cy + 5]]);
+            dc.drawText(x + 14, cy, f, bpm.toString(), Graphics.TEXT_JUSTIFY_LEFT | Graphics.TEXT_JUSTIFY_VCENTER);
+            x += ws[0] + 6;
+        }
+        if (ws[1] > 0) {
+            dc.drawText(x, cy, f, time, Graphics.TEXT_JUSTIFY_LEFT | Graphics.TEXT_JUSTIFY_VCENTER);
+            x += ws[1] + 6;
+        }
+        if (ws[2] > 0) {
+            dc.drawText(x, cy, f, text, Graphics.TEXT_JUSTIFY_LEFT | Graphics.TEXT_JUSTIFY_VCENTER);
+            x += ws[2] + 6;
+        }
+        if (ws[3] > 0) {
+            syncPill(dc, x, cy, n, true);
+        }
+    }
+
+    //! The width of row()'s items still in it (0 for one left out), 6 px between them.
+    (:hands)
+    function rowW(ws) {
+        var t = 0;
+        var k = 0;
+        for (var i = 0; i < ws.size(); i += 1) {
+            if (ws[i] > 0) {
+                t += ws[i];
+                k += 1;
+            }
+        }
+        return k > 0 ? t + 6 * (k - 1) : 0;
+    }
+
+    //! The workout's time so far, as Metrics shows it (standing still while the phone has the
+    //! workout paused): 12:34, and from an hour on 1:02:34.
+    (:hands)
+    function workTime(s) {
+        var wk = Core.dictOf(s["w"]);
+        var start = wk == null ? null : Core.toMs(wk["start"]);
+        var paused = wk == null ? null : Core.toMs(wk["pausedAt"]);
+        return clock(start == null ? 0 : (((paused != null ? paused : Core.nowMs()) - start) / 1000l).toNumber());
+    }
+
+    //! Whether title() had to cut s ("..." at the end of its last line).
+    (:hands)
+    function isCut(tl) {
+        var l = tl[1][tl[1].size() - 1];
+        return l.length() >= 3 && l.substring(l.length() - 3, l.length()).equals("...");
+    }
+
     //! Extra room kept free at a round screen's edge (the rest ring), in px per side.
     var inset = 0;
 

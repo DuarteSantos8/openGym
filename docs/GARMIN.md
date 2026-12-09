@@ -102,6 +102,16 @@ sunlight) or, on the Instinct, black and white. So, like the other watches but f
 - **Text that fits.** Every line is cut to the width the round screen really has at its height
   (and left of the Instinct's sub-screen). Names and titles first wrap onto a second line and step
   down a font size (`Ui.title`); only then is the end cut with "...".
+- **Around the Crossover's hands.** The Instinct Crossover (MIP) has no sub-screen, and its
+  physical hands rest at 3 and 9 over the middle of the screen while an app is open (Garmin's
+  device data: a hub of radius 20 px, hands 18 and 20 px wide). It alone builds the `(:hands)`
+  screens (`monkey.jungle`; every other watch the `(:nohands)` ones, unchanged): the same pages
+  with their lines above and below a band kept clear across the middle (`Ui.band`, `Ui.halves`).
+  The set page has no room left for Done there (START logs the set, as on every button watch).
+  Its top line (`Ui.topLine`) has, always first, a heart and the heart rate, then in a workout
+  the workout's time (12:34, from an hour on 1:02:34), the clock and the sync pill; where they do
+  not all fit the clock gives way, then the heart rate. A name too long for one line takes the
+  top line's room, and the heart rate and the time go in front of "Set 1 of 3".
 - **Sync you can see.** The status line at the top of each screen has the time, the heart rate and
   an orange pill with an arrow and the number of sets still in the outbox (`Core.waiting`: the
   `setDone` events the phone has not confirmed). The arrow is drawn, not a glyph: Garmin's bitmap

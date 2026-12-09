@@ -71,9 +71,10 @@ for (const f of readdirSync(srcDir).filter(f => f.endsWith('.mc'))) {
   for (const m of src.matchAll(/\bfunction\s+(\w+)/g)) if (KEYWORDS.has(m[1])) bad(f, `function ${m[1]}: a Monkey C keyword`)
   // twins: what one kind of watch builds, the other needs too (monkey.jungle picks one)
   // (color / mono both ways; a (:small) or (:nofixui) stub needs its real (:big) / (:fixui) one,
-  // while a real one only the annotated code calls needs no stub)
+  // while a real one only the annotated code calls needs no stub; a (:nohands) screen needs
+  // the Crossover's (:hands) one)
   const named = t => [...src.matchAll(new RegExp(`\\(:${t}\\)\\s*function\\s+(\\w+)`, 'g'))].map(m => m[1]).sort()
-  for (const [a, b, both] of [['color', 'mono', true], ['big', 'small', false], ['fixui', 'nofixui', false]]) {
+  for (const [a, b, both] of [['color', 'mono', true], ['big', 'small', false], ['fixui', 'nofixui', false], ['hands', 'nohands', false]]) {
     const one = named(a)
     const two = named(b)
     if (both ? one.join() !== two.join() : two.some(n => !one.includes(n))) bad(f, `(:${a}) ${one} and (:${b}) ${two} do not pair up`)
