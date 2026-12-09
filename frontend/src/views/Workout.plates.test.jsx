@@ -198,6 +198,23 @@ describe('plate line under set rows', () => {
     act(() => sr.unmount()); sc.remove()
   })
 
+  it('a machine in plate mode asks for plates, stores the equivalent weight and shows no plate stack', () => {
+    mount([entry(SQUAT, [work(15)], { w: 15 })], {
+      plateMode: { [SQUAT]: { on: true, kg: 5, _ts: 1 } },
+    })
+    const group = container.querySelector('.setrow .stp.w')
+    expect(group.getAttribute('aria-label')).toContain('Plates')
+    const input = group.querySelector('input')
+    expect(input.value).toBe('3')
+    act(() => {
+      const set = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set
+      set.call(input, '4')
+      input.dispatchEvent(new Event('input', { bubbles: true }))
+    })
+    expect(useStore.getState().S.active.entries[0].sets[0].w).toBe(20)
+    expect(lines()).toEqual([])
+  })
+
   it('a saved workout being corrected (#203) has no plate line and no Plate loading in its menu', () => {
     mount([entry(SQUAT, [warm(95), work(145)], { w: 145 })])
     expect(lines().length).toBe(2)

@@ -260,13 +260,74 @@ export function stackOf(S, exId) {
 }
 const LB_KG = 0.45359237
 
+const cleanPresets = list => (Array.isArray(list) ? list : [])
+  .map(p => isMap(p) && typeof p.id === 'string' && p.id ? {
+    id: p.id,
+    ...(String(p.name || '').trim() ? { name: String(p.name).trim().slice(0, 40) } : {}),
+    unit: p.unit === 'lb' ? 'lb' : 'kg',
+    weights: cleanWeights(p.weights),
+    ...(Number(p._ts) > 0 ? { _ts: Number(p._ts) } : {}),
+  } : null)
+  .filter(p => p && p.weights.length > 0)
+
+/** Saved weight-stack presets for a machine exercise (different pulley/station). */
+export function stackPresets(S, exId) {
+  const e = isMap(S?.stackWeights) ? S.stackWeights[exId] : null
+  return isMap(e) ? cleanPresets(e.presets) : []
+}
+
 /**
  * S.stackWeights with this exercise's list set to `weights` in the profile's unit, stamped. An
  * empty list is "no stack" again, kept as a stamped entry so the clear wins a sync too.
+ * Presets are preserved; manual weight edits detach the active preset unless keepPresetId is set.
  */
-export function withStack(S, exId, weights, now = Date.now()) {
+export function withStack(S, exId, weights, now = Date.now(), opts = {}) {
   const ws = cleanWeights(weights)
-  return { ...(isMap(S?.stackWeights) ? S.stackWeights : {}), [exId]: ws.length ? { unit: unitOf(S), weights: ws, _ts: now } : { _ts: now } }
+  const prev = isMap(S?.stackWeights) ? S.stackWeights[exId] : null
+  const presets = isMap(prev) ? cleanPresets(prev.presets) : []
+  const presetId = opts.keepPresetId ? (isMap(prev) ? prev.presetId : undefined) : undefined
+  const base = { ...(isMap(S?.stackWeights) ? S.stackWeights : {}) }
+  const next = { unit: unitOf(S), weights: ws, _ts: now }
+  if (presets.length) next.presets = presets
+  if (typeof presetId === 'string' && presetId) next.presetId = presetId
+  if (!ws.length && !presets.length) return { ...base, [exId]: { _ts: now } }
+  if (!ws.length) return { ...base, [exId]: { _ts: now, presets, ...(typeof presetId === 'string' && presetId ? { presetId } : {}) } }
+  return { ...base, [exId]: next }
+}
+
+/** Save the current stack as a named preset (or update it) and make it active. */
+export function withStackPresetSaved(S, exId, name, now = Date.now(), id = null) {
+  const cur = stackOf(S, exId)
+  if (!cur.length) return (isMap(S?.stackWeights) ? S.stackWeights : {})
+  const prev = isMap(S?.stackWeights) ? S.stackWeights[exId] : null
+  const presets = isMap(prev) ? cleanPresets(prev.presets) : []
+  const presetId = id || (typeof crypto !== 'undefined' && crypto.randomUUID ? crypto.randomUUID() : String(now) + Math.random().toString(16).slice(2))
+  const nextPreset = { id: presetId, name: String(name || '').trim().slice(0, 40) || '', unit: unitOf(S), weights: cur, _ts: now }
+  const rest = presets.filter(p => p.id !== presetId)
+  return { ...(isMap(S?.stackWeights) ? S.stackWeights : {}), [exId]: { unit: unitOf(S), weights: cur, _ts: now, presets: [...rest, nextPreset], presetId } }
+}
+
+/** Apply a saved preset's weights as the active stack. */
+export function withStackPresetApplied(S, exId, presetId, now = Date.now()) {
+  const prev = isMap(S?.stackWeights) ? S.stackWeights[exId] : null
+  const presets = isMap(prev) ? cleanPresets(prev.presets) : []
+  const p = presets.find(x => x.id === presetId)
+  if (!p) return (isMap(S?.stackWeights) ? S.stackWeights : {})
+  const to = unitOf(S)
+  const ws = cleanWeights(p.weights.map(w => Math.round((to === 'lb' && p.unit === 'kg' ? w / LB_KG : to === 'kg' && p.unit === 'lb' ? w * LB_KG : w) * 10) / 10))
+  return { ...(isMap(S?.stackWeights) ? S.stackWeights : {}), [exId]: { unit: to, weights: ws, _ts: now, presets, presetId } }
+}
+
+/** Remove a saved preset (keeps current weights). */
+export function withStackPresetRemoved(S, exId, presetId, now = Date.now()) {
+  const prev = isMap(S?.stackWeights) ? S.stackWeights[exId] : null
+  const presets = (isMap(prev) ? cleanPresets(prev.presets) : []).filter(p => p.id !== presetId)
+  const weights = stackOf(S, exId)
+  const next = { unit: unitOf(S), weights, _ts: now }
+  if (presets.length) next.presets = presets
+  if (prev?.presetId && prev.presetId !== presetId) next.presetId = prev.presetId
+  if (!weights.length && !presets.length) return { ...(isMap(S?.stackWeights) ? S.stackWeights : {}), [exId]: { _ts: now } }
+  return { ...(isMap(S?.stackWeights) ? S.stackWeights : {}), [exId]: next }
 }
 
 /** An even stack for the quick fill: `count` weights from `first` (or `step` when 0) up by `step`. */

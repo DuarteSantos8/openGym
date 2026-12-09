@@ -202,6 +202,11 @@ export const DEF = {
   // leg press is 'single'; a barbell you never load plates on is 'none'. Absent or null = derived
   // from the equipment. Stamped like the plate list, for the same reason.
   loadKind: {},
+  // Machines logged by plate count instead of weight, keyed by exercise id:
+  // { on, kg, _ts } (lib/plate-mode.js). `kg` is what one plate adds in the profile unit; a set's
+  // stored weight is still plates × kg, so history and records read real loads. Stamped like the
+  // plate list, and `on: false` is an explicit off so a sync keeps the later choice.
+  plateMode: {},
   // What a dumbbell or kettlebell weight means, keyed by exercise id: { mode: 'each' | 'total' |
   // null, _ts } (lib/dumbbells.js). Absent or null = as entered, counted once, which is how every
   // set was read before the choice existed. A routine slot can say its own (cfg.dbLoad).

@@ -17,6 +17,7 @@ import { todayISO } from './format.js'
 import { exConverted, exView, viewTarget, storedTarget, storedRow } from './ex-unit.js'
 import { warmupSource, warmupModeOf, withWarmupBlock } from './warmup-ramp.js'
 import { withSessionTarget } from './session-targets.js'
+import { plateModeOf, markPlateUnknown } from './plate-mode.js'
 
 /**
  * Where a planned session's reps come from (Settings → During a workout). 'plan', the default:
@@ -99,7 +100,12 @@ export function buildPlannedEntry(stored, cfg, routine, opts) {
   return inExUnit(stored, cfg, (st, c) => planEntry(st, c, routine, opts))
 }
 
-function planEntry(stored, cfg, routine, { noProg = false } = {}) {
+function planEntry(stored, cfgIn, routine, { noProg = false } = {}) {
+  // A machine logged by plate count (lib/plate-mode.js) progresses one plate at a time. The
+  // weight per plate rides on this build's config only; the saved target keeps the real weight,
+  // so everything downstream still reads kilograms.
+  const plate = plateModeOf(stored, cfgIn.id)
+  const cfg = plate ? { ...cfgIn, ...(plate.unknown ? {} : { plateKg: plate.kg }) } : cfgIn
   // What a dumbbell weight means for this exercise today (lib/dumbbells.js): the history it
   // progresses from is read in that meaning, so a switch from "40 total" to per bell opens at
   // 20, not at 40 a hand. Only a switch between the two explicit meanings converts anything.
@@ -140,7 +146,7 @@ function planEntry(stored, cfg, routine, { noProg = false } = {}) {
   const fromLast = !noProg && policyKind === 'off' && !slot && startsFromLast(st)
   // Warm-ups ramp over the dumbbells you own when the profile lists them (issue #376): a rung
   // lands on the heaviest bell under it, never on a weight in between that no rack holds.
-  const ramp = (modeOf(cfg) === 'reps' && ownedWeightsFor(st, cfg)) || step
+  const ramp = (modeOf(cfg) === 'reps' && !plate && ownedWeightsFor(st, cfg)) || step
   // Back-off sets step down from the top set by the exercise's own step (lib/backoff.js).
   const backoffStep = modeOf(cfg) === 'reps' && backoffStepOf(cfg, st.unit) ? step : 0
   // Warm-ups carried from the last session ("Your last session") are final: they go in front
@@ -155,7 +161,7 @@ function planEntry(stored, cfg, routine, { noProg = false } = {}) {
   const climbReps = plan.reps != null ? bandClimbReps(st, rowCfg, buildOpts) : 0
   if (climbReps) plan = { ...plan, reps: climbReps, rowReps: undefined, why: undefined }
   // On the gym's own bells or stack: history or the confirmed weight may hold a load this rack lacks.
-  const owned = modeOf(cfg) === 'reps' ? ownedWeightsFor(st, cfg) : null
+  const owned = modeOf(cfg) === 'reps' && !plate ? ownedWeightsFor(st, cfg) : null
   const built = rowsOnOwned(applyPrescription(buildSets(st, warmCarry || block ? { ...rowCfg, warmupSets: 0 } : rowCfg, buildOpts), plan, ramp, barFloor(st, cfg.id), isAssisted(cfg)), owned)
   const rows = backoffStep ? applyBackoff(built, backoffStep) : built
   const shaped = applyIntensifierPlan(rows, cfg, dropGrid(st, cfg))
@@ -163,7 +169,11 @@ function planEntry(stored, cfg, routine, { noProg = false } = {}) {
     : block ? withWarmupBlock(st, cfg, shaped, { grid: dropGrid(st, cfg), floor: barFloor(st, cfg.id), unit: st.unit })
       : shaped
   // `preType` is the routine editor's memory of the slot before a routine type (lib/circuit.js), not a target.
-  const { preType: _preType, ...target } = cfg
+  // `plateKg` is this build's step, not part of the prescription: the saved target holds the
+  // equivalent weight, and a later change of plate size must not read back as an old plan.
+  let { preType: _preType, plateKg: _plateKg, ...target } = cfg
+  // Unknown-weight plate mode: mark target so stats/PRs never treat the count as kg.
+  if (plate?.unknown) target = markPlateUnknown(target, true)
   // Stamped on the session, so the meaning it was logged with stays with it (dumbbells.js).
   if (meaning !== 'as') target.dbLoad = meaning
   // The target says what the rows open at, so it sits on the same rack (rowsOnOwned above).
@@ -281,23 +291,27 @@ export const builtOutOfProgression = (entry, routine) => entry?.noProg === true 
  * it is logged into the past (sessionHistory).
  */
 export function buildSessionEntry(st, id, cfg, routine, slot) {
-  const full = { ...cfg, id }
+  // A machine logged by plate count progresses and warms up on whole plates (lib/plate-mode.js).
+  // The weight per plate is this build's step only; planEntry leaves it out of the target.
+  const plate = plateModeOf(st, id)
+  const full = plate ? { ...cfg, id, ...(plate.unknown ? {} : { plateKg: plate.kg }) } : { ...cfg, id }
   const past = sessionHistory(st)
   if (routine) return buildPlannedEntry(past, full, routine, { noProg: builtOutOfProgression(slot, routine) })
-  return inExUnit(st, full, v => freestyleEntry(v, id, viewTarget(st, id, cfg)))
+  return inExUnit(st, full, v => freestyleEntry(v, id, viewTarget(st, id, cfg), plate?.unknown))
 }
 
-function freestyleEntry(st, id, cfg) {
+function freestyleEntry(st, id, cfg, plateUnknown = false) {
   const full = { ...cfg, id }
   const past = sessionHistory(st)
   // Freestyle stamps the meaning of a dumbbell weight and reads last time in it, the way
   // buildPlannedEntry does for a planned exercise (lib/dumbbells.js).
-  const step = modeOf(full) === 'reps' ? (ownedWeightsFor(st, full) || weightIncrement(full, st.unit)) : defaultIncrement(id, st.unit)
+  const byPlates = full.plateKg > 0
+  const step = modeOf(full) === 'reps' ? ((!byPlates && ownedWeightsFor(st, full)) || weightIncrement(full, st.unit)) : defaultIncrement(id, st.unit)
   const block = ['auto', 'own'].includes(warmupSource(st, full).kind)
-  const owned = modeOf(full) === 'reps' ? ownedWeightsFor(st, full) : null
+  const owned = modeOf(full) === 'reps' && !byPlates ? ownedWeightsFor(st, full) : null
   const rows = applyIntensifierPlan(rowsOnOwned(buildSets(historyAs(past, id, dbLoadFor(st, full)), block ? { ...full, warmupSets: 0 } : full, { step, preferLast: true }), owned), full, dropGrid(st, full))
   const sets = block ? withWarmupBlock(st, full, rows, { grid: dropGrid(st, full), floor: barFloor(st, id), unit: st.unit }) : rows
-  return { target: withMeaning(st, cfg, id), plan: null, sets }
+  return { target: markPlateUnknown(withMeaning(st, cfg, id), plateUnknown), plan: null, sets }
 }
 
 // Returns a bare array of session entries. "Excluded from progression" is per-entry now

@@ -12,6 +12,7 @@ import { barWeightFor } from './bar.js'
 import { phaseForSet, modeForSet, modeForEntry, isWarmupRow, isFailureSet, isDropSet, isRestPauseSet, normalizeMode, completedVolumeOf, hasCompletedWork, nextDropWeight, splitBurstReps, splitClusterReps, makeSideSet, isSideSet, syncSideAggregate, WEIGHT_ORIGIN_MANUAL, dropsOf, clustersOf } from './workout-model.js'
 import { backoffAt, backoffStepOf, backoffWeights } from './backoff.js'
 import { dbLoadOf, bellsIn, volumeFactor, historyAs, ownedFloor } from './dumbbells.js'
+import { entryPlateUnknown } from './plate-mode.js'
 import { isRungRow, rungWeight } from './warmup-snap.js'
 import { bodyLoadOf, bodyweightFor, countsBodyweight } from './bw-load.js'
 const objectOf = value => value && typeof value === 'object' && !Array.isArray(value) ? value : {}
@@ -978,6 +979,8 @@ export function workoutVolume(w, { warmups = false, bodyweight = 0 } = {}) {
   // a pull-up rep then moves that times the exercise's share plus the belt, an assisted one the
   // share less the machine's help (never below 0). Reps sets only; a hold has no tonnage.
   ;(Array.isArray(w?.entries) ? w.entries : []).forEach(e => {
+    // Plate-count with unknown plate weight stores the count in `w` (not kg): exclude from volume.
+    if (entryPlateUnknown(e)) return
     const f = volumeFactor(e)
     const body = bodyweight > 0 ? bodyLoadOf(e?.id) : null
     const own = body ? bodyweight * body.share : 0
@@ -1506,6 +1509,7 @@ export function entriesForExercise(workout, exId) {
 /** Metric data for every occurrence in one workout, including legacy reps topW-only records. */
 export function metricEntriesForExercise(workout, exId) {
   return entriesForExercise(workout, exId)
+    .filter(entry => !entryPlateUnknown(entry))
     .map(entry => ({ entry, mode: metricModeForEntry(entry) }))
     .map(({ entry, mode }) => ({ entry, mode, rows: mode ? metricRowsForEntry(entry, mode) : [] }))
     .filter(item => item.rows.length || (item.mode === 'reps' && bestWeightForEntry(item.entry) > 0))
@@ -1524,6 +1528,9 @@ export function completedRepsOf(set = {}) {
 /** Best load from completed work rows, with a guarded reps-only legacy topW fallback. */
 
 export function bestWeightForEntry(entry = {}) {
+  // Plate-count mode with unknown plate weight stores the count in `w` (not kg). It must not
+  // leak into weight records/PRs/stats.
+  if (entryPlateUnknown(entry)) return 0
   const target = entry.target || entry
   const workRows = Array.isArray(entry.sets)
     ? entry.sets.filter(s => phaseForSet(s) === 'work')

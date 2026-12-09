@@ -12,6 +12,7 @@ import { EXIDX, exOr, betterWeight, isAssisted } from '../lib/exercises.js'
 import { bestsFor, lastRowFor, oddValues } from '../lib/typo-check.js'
 import { usesBar } from '../lib/bar.js'
 import { loadKindFor, baseWeightFor, inventoryFor, rowLoad, sameLoad, plateDelta, dropGrid } from '../lib/plates.js'
+import { plateModeOf, plateCount, plateWeight } from '../lib/plate-mode.js'
 import { plateText } from '../lib/plate-text.js'
 import { effectiveRoutines, effectiveRoutineIds, lastEntryFor, bestWeightFor, bestWeightForEntry, freestyleConfig, pickedExerciseConfig, setsDoneActive, setUnitsTotal, supersetUnits, unitOf, setLabel, modeOf, isBw, isPerSide, repStep, EFFORT, effortOf, warmupEffortOn, stepEffort, capEffort, cascadeWeight, liveReramp, insertWarmupRow, barFloor, makeWarmupAt, canBeWarmup, makeWorkAt, removeRowAt, removeLastSet, setSpanAt, copyRowAt, copySpanAt, insertRowAt, pairAdjacent, unpairSuperset, cleanupSg, applyIntensifierPlan, pinnedNoteFor, exNoteFor, setsRepsOf, sessionVolume } from '../lib/history.js'
 import { cleanNum, fmtNum, fmtPlate, fmtVol, fmtWeight, exerciseNameText, fmtDate, fmtDaysAgo, todayISO, exCount, DAYN } from '../lib/format.js'
@@ -459,23 +460,29 @@ function ExerciseBlock({ entryIdx, compact, listed, dense, editing, onToggle, on
       onTick: !editing && row && !row.done && !isSideSet(row) ? () => onToggle(tempoIdx) : null })
   }
   const bw = !cardio && isBw(cfg)
+  // A machine logged by plate count (lib/plate-mode.js): the weight field shows plates, and the
+  // set's stored `w` stays the equivalent weight. Not on bodyweight work, which has its own
+  // "Added" field, and not when correcting an old session (its weights are already history).
+  const plate = mode === 'reps' && !bw ? plateModeOf(S, entry.id) : null
   // A unilateral exercise logs each side on its own (issue #60): work rows render as an L and an
   // R sub-row, each with its own weight/reps/effort and done tick. Warm-ups stay single.
   const perSide = mode === 'reps' && isPerSide(cfg)
   // Resistance bands per set (lib/bands.js): band equipment, or switched on in the exercise's settings.
   const bandsHere = mode === 'reps' && usesBands(S, entry.id, entry.target)
-  const loadStep = mode === 'reps' ? weightIncrement(cfg, S.unit) : 2.5
+  const loadStep = plate ? plate.kg : mode === 'reps' ? weightIncrement(cfg, S.unit) : 2.5
   // With the dumbbells you own listed (issue #376), + and − walk from bell to bell — 9, 11, 13 —
   // instead of along the increment's grid; an off-list weight goes to the nearest bell that way.
-  // A machine's own stack (#688) is walked the same way: 5, 11.3, 18.1.
-  const owned = mode === 'reps' ? ownedWeightsFor(S, cfg) : null
+  // A machine's own stack (#688) is walked the same way: 5, 11.3, 18.1. A plate-loaded machine
+  // counts plates, so its own bell list does not apply.
+  const owned = mode === 'reps' && !plate ? ownedWeightsFor(S, cfg) : null
   // From the weight on screen: a stored 44.996 lb steps as the 45 it shows.
   const stepLoad = (v, step, dir) => { const c = cleanNum(v, step); return owned ? stepOwned(owned, c, dir) : stepWeight(c, step, dir) }
   // The weight column says what a dumbbell weight means when the exercise has said (#474): one
   // bell or both together. A one-arm exercise holds one bell, so its plain heading is already true.
   const bells = !bw && bellsIn(cfg) === 2 ? meaning : 'as'
-  const loadCol = { f: 'w', step: loadStep, dec: true, hd: bw ? t('Added ({0})', S.unit)
-    : bells === 'each' ? t('Each ({0})', S.unit) : bells === 'total' ? t('Both ({0})', S.unit) : t('Weight ({0})', S.unit) }
+  const loadCol = { f: 'w', step: plate ? 1 : loadStep, dec: !plate, hd: plate ? t('Plates') : bw ? t('Added ({0})', S.unit)
+    : bells === 'each' ? t('Each ({0})', S.unit) : bells === 'total' ? t('Both ({0})', S.unit) : t('Weight ({0})', S.unit),
+  ...(plate ? { view: v => plateCount(v, plate.kg), store: v => plateWeight(v, plate.kg) } : {}) }
   // The reps column is the total in every mode, unilateral included — the stepper walks in
   // twos there so the number you land on is one you can actually split evenly.
   const repCol = { f: 'r', step: repStep(cfg), dec: false, hd: t('Reps') }
@@ -525,6 +532,11 @@ function ExerciseBlock({ entryIdx, compact, listed, dense, editing, onToggle, on
     // closure problem entirely and keeps every tap operating on the real current value.
     const fresh = liveRow(i)
     const cur = valueOf(col, fresh || s)
+    // A column with a `view` (a plate count) steps in the number on screen, like cardio's speed.
+    if (col.f === 'w' && col.view) {
+      const next = Math.max(0, Math.round(((viewOf(col, cur) || 0) + dir * col.step) * 100) / 100)
+      return onField(i, col.f, col.store ? col.store(next) : next)
+    }
     if (mode === 'reps' && col.f === 'w') return onField(i, col.f, stepLoad(cur, col.step, dir))
     // The step is in the unit on screen: +0.5 mph, not +0.5 km/h shown as +0.31.
     const next = Math.max(0, Math.round(((viewOf(col, cur) || 0) + dir * col.step) * 100) / 100)
@@ -553,7 +565,7 @@ function ExerciseBlock({ entryIdx, compact, listed, dense, editing, onToggle, on
   // The rows and their drop-set sub-rows form one sequence in the order the bar sees them, keyed
   // `i` for a set and `i:dN` for its N-th drop; a rest-pause burst keeps the set's weight, so it
   // is not in the sequence.
-  const plateLoading = mode === 'reps' && !editing
+  const plateLoading = mode === 'reps' && !editing && !plate
   const loadKind = plateLoading ? loadKindFor(S, cfg) : 'none'
   const base = baseWeightFor(S, entry.id)
   const loadSeq = loadKind === 'none' ? [] : (() => {
@@ -839,6 +851,10 @@ function ExerciseBlock({ entryIdx, compact, listed, dense, editing, onToggle, on
   const sideBump = (i, side, col, dir) => {
     const fresh = liveRow(i)?.sides?.[side]
     const cur = fresh ? fresh[col.f] : 0
+    if (col.f === 'w' && col.view) {
+      const next = Math.max(0, Math.round(((col.view(cur) || 0) + dir * col.step) * 100) / 100)
+      return setSide(i, side, col.f, col.store ? col.store(next) : next)
+    }
     if (col.f === 'w') return setSide(i, side, col.f, stepLoad(cur, col.step, dir))
     // Reps step by one per side: repCol's step of two keeps the *combined* total evenly
     // splittable, but here each side is logged directly, so one tap is one rep.
@@ -848,8 +864,8 @@ function ExerciseBlock({ entryIdx, compact, listed, dense, editing, onToggle, on
   const sideCell = (s, sd, i, side, col, cls) => (
     <div className={'stp ' + cls + (wc.steppers ? '' : ' plain')} role="group" aria-label={inSet(s, i, col.hd, side)}>
       {wc.steppers && <button aria-label={inSet(s, i, nameIn(col.hd, t('Decrease')), side)} onClick={() => sideBump(i, side, col, -1)}><Icon name="minus" /></button>}
-      <span className="val"><NumberField decimal={col.dec} value={sd[col.f] ?? ''} aria-label={inSet(s, i, col.hd, side)}
-        onChange={v => setSide(i, side, col.f, v)} /></span>
+      <span className="val"><NumberField decimal={col.dec} value={viewOf(col, sd[col.f]) ?? ''} aria-label={inSet(s, i, col.hd, side)}
+        onChange={v => setSide(i, side, col.f, col.store ? col.store(v) : v)} /></span>
       {wc.steppers && <button aria-label={inSet(s, i, nameIn(col.hd, t('Increase')), side)} onClick={() => sideBump(i, side, col, 1)}><Icon name="plus" /></button>}
     </div>
   )
@@ -896,7 +912,9 @@ function ExerciseBlock({ entryIdx, compact, listed, dense, editing, onToggle, on
       {dropsOf(sd).map((d, di) => (
         <div className={'subrow' + (sd.done ? ' done' : '')} key={'d' + di}>
           <span className="subn">{t('Drop {0}', di + 1)}</span>
-          {miniStepper(d.w, loadStep, true, v => setDropField(i, di, 'w', v, side), true, x => subSay(s, i, t('Drop {0}', di + 1), nameIn(col1.hd, x), side))}
+          {miniStepper(plate ? plateCount(d.w, plate.kg) : d.w, plate ? 1 : loadStep, !plate,
+            v => setDropField(i, di, 'w', plate ? plateWeight(v, plate.kg) : v, side), !plate,
+            x => subSay(s, i, t('Drop {0}', di + 1), nameIn(col1.hd, x), side))}
           {miniStepper(d.r, 1, false, v => setDropField(i, di, 'r', v, side), false, x => subSay(s, i, t('Drop {0}', di + 1), nameIn(col2?.hd, x), side))}
           <button className="iconbtn" aria-label={subSay(s, i, t('Drop {0}', di + 1), t('Remove'), side)} onClick={() => removeDrop(i, di)}><Icon name="xmark" /></button>
         </div>
@@ -1116,7 +1134,9 @@ function ExerciseBlock({ entryIdx, compact, listed, dense, editing, onToggle, on
             {dropsOf(s).map((d, di) => (
               <div className={'subrow' + (s.done ? ' done' : '')} key={'d' + di}>
                 <span className="subn">{t('Drop {0}', di + 1)}</span>
-                {miniStepper(d.w, loadStep, true, v => setDropField(i, di, 'w', v), true, x => subSay(s, i, t('Drop {0}', di + 1), nameIn(col1.hd, x)))}
+                {miniStepper(plate ? plateCount(d.w, plate.kg) : d.w, plate ? 1 : loadStep, !plate,
+                  v => setDropField(i, di, 'w', plate ? plateWeight(v, plate.kg) : v), !plate,
+                  x => subSay(s, i, t('Drop {0}', di + 1), nameIn(col1.hd, x)))}
                 {miniStepper(d.r, 1, false, v => setDropField(i, di, 'r', v), false, x => subSay(s, i, t('Drop {0}', di + 1), nameIn(col2?.hd, x)))}
                 <button className="iconbtn" aria-label={subSay(s, i, t('Drop {0}', di + 1), t('Remove'))} onClick={() => removeDrop(i, di)}><Icon name="xmark" /></button>
               </div>
