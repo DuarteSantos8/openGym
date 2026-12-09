@@ -771,6 +771,10 @@ module Ui {
 
     //! Extra room kept free at a round screen's edge (the rest ring), in px per side.
     var inset = 0;
+    //! Texts fit() cut, by what it made of them ("Last time: 30x5 (RI..." to the whole).
+    var cuts = {};
+    //! Lines scrolling (scroll()), by their text: [when it came up, when it was last drawn].
+    var scrolls = {};
 
     //! Whether a line of height hh centred at y runs beside the sub-screen.
     function besideSub(y, hh) {
@@ -902,7 +906,8 @@ module Ui {
         return y < min ? min : y;
     }
 
-    //! The text cut to fit maxW, with "..." when it had to be.
+    //! The text cut to fit maxW, with "..." when it had to be (and the cut remembered, so a line
+    //! drawn later from it can scroll the whole text: cuts).
     function fit(dc, s, font, maxW) {
         if (s == null) {
             return "";
@@ -914,14 +919,64 @@ module Ui {
         while (n > 1 && dc.getTextWidthInPixels(s.substring(0, n) + "...", font) > maxW) {
             n -= 1;
         }
-        return s.substring(0, n) + "...";
+        var t = s.substring(0, n) + "...";
+        if (cuts.size() > 24) {
+            cuts = {};
+        }
+        cuts[t] = s;
+        return t;
     }
 
-    //! One line, centred, cut to the width at its height.
+    //! One line, centred, cut to the width at its height. A line too long for it (cut here, or
+    //! the cut last line of a wrapped title) scrolls: scroll().
     function line(dc, y, font, s, color) {
         var fh = dc.getFontHeight(font);
+        var maxW = widthFor(dc, y, fh);
         dc.setColor(color, Graphics.COLOR_TRANSPARENT);
-        dc.drawText(cxFor(dc, y, fh), y, font, fit(dc, s, font, widthFor(dc, y, fh)), Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
+        var t = fit(dc, s, font, maxW);
+        var whole = s == null ? null : (t.equals(s) ? cuts[s] : s);
+        if (whole != null && dc.getTextWidthInPixels(whole, font) > maxW) {
+            scroll(dc, cxFor(dc, y, fh) - maxW / 2, y, font, t, whole, maxW);
+            return;
+        }
+        dc.drawText(cxFor(dc, y, fh), y, font, t, Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
+    }
+
+    //! A line too long for maxW, from x: cut with "..." for 3 s, then sliding slowly left (a tenth
+    //! of the screen's width a second) until its end shows, "..." until then; its end stays 2 s,
+    //! and it starts over. When the line came up is kept by its text (scrolls); the screen is
+    //! woken when the line next moves (Scroll, App.mc).
+    function scroll(dc, x, y, font, cut, s, maxW) {
+        var now = System.getTimer();
+        var over = dc.getTextWidthInPixels(s, font) - maxW;
+        var speed = dc.getWidth() / 10;
+        var run = over * 1000 / speed;
+        var e = scrolls[s];
+        if (e == null || now - e[1] > 5000) {
+            if (scrolls.size() > 8) {
+                scrolls = {};
+            }
+            e = [now, now];
+            scrolls[s] = e;
+        }
+        e[1] = now;
+        var t = (now - e[0]) % (3000 + run + 2000);
+        var just = Graphics.TEXT_JUSTIFY_LEFT | Graphics.TEXT_JUSTIFY_VCENTER;
+        if (t < 3000) {
+            dc.drawText(x, y, font, cut, just);
+            Scroll.wake(now + 3000 - t);
+            return;
+        }
+        var off = t < 3000 + run ? (t - 3000) * speed / 1000 : over;
+        var fh = dc.getFontHeight(font);
+        var dw = off < over ? dc.getTextWidthInPixels("...", font) : 0;
+        dc.setClip(x.toNumber(), (y - fh / 2).toNumber(), (maxW - dw).toNumber(), fh);
+        dc.drawText(x - off, y, font, s, just);
+        dc.clearClip();
+        if (dw > 0) {
+            dc.drawText(x + maxW - dw, y, font, "...", just);
+        }
+        Scroll.wake(off < over ? now : now + 3000 + run + 2000 - t);
     }
 
     //! A big number, centred at y (beside the sub-screen where it reaches it).
