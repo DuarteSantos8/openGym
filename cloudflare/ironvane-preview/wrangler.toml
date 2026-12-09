@@ -1,0 +1,72 @@
+# IronVane — Cloudflare Workers + Static Assets (PREVIEW ONLY)
+#
+# Serves the Vite Cloud-edition SPA from Static Assets and proxies
+# /api/*, /mcp, /mcp/health and the /.well-known discovery paths
+# same-origin to an ISOLATED preview API/MCP, replicating the production
+# Vercel contract (frontend/vercel.json). See README.md in this folder.
+#
+# Preview only: production stays on Vercel/Render. Production migration
+# is a separate approval. Never point the preview origins below at the
+# production API for write-capable testing.
+#
+# Deploy (after `wrangler login`):
+#   cd cloudflare/ironvane-preview && npx wrangler deploy --env preview
+# Local:
+#   npx wrangler dev --env preview \
+#     --var PREVIEW_API_ORIGIN:http://127.0.0.1:10000 \
+#     --var PREVIEW_MCP_ORIGIN:http://127.0.0.1:3100
+
+name = "ironvane-preview"
+main = "src/worker.js"
+compatibility_date = "2026-12-09"
+workers_dev = true
+
+[assets]
+# The Vite build output, staged exactly as Vercel stages it:
+#   cd frontend && npm ci && npm run build \
+#     && node ../scripts/catalogue/check-media.mjs \
+#     && node ../scripts/catalogue/stage-media.mjs dist --web \
+#     && node ../scripts/catalogue/stage-photos.mjs dist
+# Measured 2026-12-09 (production web commit b9e2f4aaf): 13,854 files,
+# 279 MB total, largest file 14.0 MiB — inside the Free-plan limits
+# (20,000 files, 25 MiB/file).
+directory = "../../frontend/dist"
+binding = "ASSETS"
+# The Worker implements the SPA fallback itself (extensionless paths ->
+# index.html; missing files with extensions -> honest 404), so asset
+# misses must reach the Worker instead of a platform SPA rewrite.
+not_found_handling = "none"
+# Proxied paths always run the Worker first, even if an asset ever
+# shadowed them. All other asset hits are served directly (free,
+# unlimited) and never invoke the Worker.
+run_worker_first = ["/api/*", "/mcp", "/mcp/health", "/.well-known/*"]
+
+[env.preview]
+name = "ironvane-preview"
+workers_dev = true
+
+[env.preview.vars]
+# Isolated preview API origin. PLACEHOLDER until Soren picks the preview
+# API host (revived Railway candidate vs new Render preview service —
+# see README.md "Preview API options"). The Worker answers 503 on
+# proxied paths while this is a placeholder; it never falls back to
+# production.
+PREVIEW_API_ORIGIN = "https://REPLACE-WITH-PREVIEW-API-ORIGIN.invalid"
+PREVIEW_MCP_ORIGIN = "https://REPLACE-WITH-PREVIEW-MCP-ORIGIN.invalid"
+# This Worker's public origin, for QA assertions (discovery documents
+# must name it as issuer). Fill in after the first deploy.
+PUBLIC_ORIGIN = "https://REPLACE-WITH-PREVIEW-HOST.invalid"
+
+# Secrets (set with `wrangler secret put --env preview <NAME>`):
+#   TRUST_PROXY_SECRET — ONLY if the reviewed-proxy pattern is adopted
+#   after measuring the CF-Connecting-IP chain (Worker -> preview API).
+#   Never commit a value here.
+
+# Frontend build variables (VITE_*) are build-time, not Worker vars.
+# Tier 1 build env: VITE_EDITION=cloud, VITE_SUPABASE_URL and
+# VITE_SUPABASE_PUBLISHABLE_KEY from the PREVIEW Supabase project
+# (separate project — see README.md "Supabase"). Rebuild after setting
+# them; the values are inlined into the bundle.
+
+[observability]
+enabled = true

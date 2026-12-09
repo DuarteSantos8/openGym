@@ -1,0 +1,1 @@
+{"name":"ironvane-preview-worker","private":true,"scripts":{"deploy:preview":"wrangler deploy --env preview","dev":"wrangler dev --env preview","test":"node --test worker.test.mjs"},"type":"module"}
