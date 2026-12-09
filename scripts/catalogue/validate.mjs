@@ -48,6 +48,7 @@ export function validateCatalogue(dir) {
     if (!/^\d{4,5}\.json$/.test(f)) { say(file, 'file name must be the exercise id, e.g. 0001.json'); continue }
     let e
     try { e = JSON.parse(fs.readFileSync(path.join(exDir, f), 'utf8')) } catch (err) { say(file, 'not valid JSON: ' + err.message); continue }
+    if (!e || typeof e !== 'object' || Array.isArray(e)) { say(file, 'must be a JSON object'); continue }
     if (e.id !== f.slice(0, -5)) say(file, `"id" must be "${f.slice(0, -5)}"`)
     for (const k of Object.keys(e)) if (!KEYS.includes(k)) say(file, `unknown field "${k}"`)
     exercises.push(e)
