@@ -40,6 +40,7 @@ export function DeleteAccountSheet({ close, exportBackup, exportBackupZip, hasMe
   const [step, setStep] = useState('name')   // 'name' | 'confirm'
   const [proofs, setProofs] = useState(null)   // GET /api/account/passkeys: what can prove it is them
   const [err, setErr] = useState(null)
+  const [sameSession] = useState(() => MOBILE ? useStore.getState().captureMediaSession() : null)
   const ref = useRef(null)
   const name = user?.name || ''
   const match = !!name && typed.trim() === name
@@ -52,9 +53,11 @@ export function DeleteAccountSheet({ close, exportBackup, exportBackupZip, hasMe
     setStep('confirm')
   }
   const remove = async proof => {
-    await useStore.getState().deleteAccount(typed.trim(), proof)
+    if (sameSession && !sameSession()) throw new Error(t('Could not save'))
+    const result = await useStore.getState().deleteAccount(typed.trim(), proof)
     close()
-    useUI.getState().toast(t('Your account is gone. Thanks for every rep.'))
+    const deleted = t('Your account is gone. Thanks for every rep.')
+    useUI.getState().toast(result?.localCleanupPending ? deleted + ' ' + t('Could not save') : deleted)
     done?.()
   }
   // The phone app cannot hold a passkey for your server (its own origin is not the server's), so

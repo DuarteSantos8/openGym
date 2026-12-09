@@ -17,6 +17,8 @@
  * At start the two are reconciled: an index entry without its file is dropped, and a file
  * without an entry is checked against its name's sha256 and kept as pending — the upload is
  * idempotent, and the server's /missing answer decides whether it is needed at all.
+ * Recovered entries get the normal collection grace, but deletion treats them as existing
+ * files until the app puts them again.
  *
  * Big files cross the native bridge as base64 in 3 MB pieces (writeFile, then appendFile), never
  * as one 50 MB string.
@@ -24,6 +26,7 @@
 import { MEDIA_MIMES } from './media-refs.js'
 import { sniffKind } from './media-sniff.js'
 import { sha256Hex } from './sha256.js'
+import { isMissingFile } from './mobile.js'
 
 const DIR = 'opengym-media'
 const INDEX = DIR + '/index.json'
@@ -51,7 +54,9 @@ export function fsBackend({
   let recs = {}
   let writeTm = null
   let writing = Promise.resolve()
+  let watching = false
   const uris = new Map()
+  const fileJobs = new Map()
 
   const opts = path => ({ path, directory: Directory.Library })
   const uriOf = async name => {
@@ -76,6 +81,66 @@ export function fsBackend({
   }
   const flush = () => { if (writeTm) { clearTimeout(writeTm); writeTm = null; return saveIndex() } return writing }
 
+  // An unlink already in flight must finish before a put can reuse the same staging path.
+  const withFile = async (name, run) => {
+    const job = Promise.resolve(fileJobs.get(name)).catch(() => {}).then(run)
+    fileJobs.set(name, job)
+    try { return await job }
+    finally { if (fileJobs.get(name) === job) fileJobs.delete(name) }
+  }
+  const unlink = async (name, strict) => {
+    try { await FS.deleteFile(opts(DIR + '/' + name)) }
+    catch (error) { if (strict && !isMissingFile(error)) throw error }
+  }
+
+  const scan = async ({ opening = false, keep } = {}) => {
+    const known = Object.entries(recs)
+    const { files } = await FS.readdir(opts(DIR))
+    if (!Array.isArray(files)) throw new Error('Invalid media directory listing')
+    const names = files.map(f => (typeof f === 'string' ? f : f?.name)).filter(Boolean)
+    const present = new Set(names)
+    let changed = false
+    // Entries whose file is gone: the file was never renamed into place, or was deleted.
+    for (const [h, r] of known) {
+      if (recs[h] === r && (!r || !MEDIA_MIMES[r.mime] || !present.has(fileName(h, r.mime)))) {
+        delete recs[h]
+        changed = true
+      }
+    }
+    for (const name of names) {
+      if (name.endsWith('.part')) {
+        const destination = name.slice(0, -5)
+        if (!fileJobs.has(destination)) await withFile(destination, () => unlink(name, !opening))
+        continue
+      }
+      const m = FILE_RE.exec(name)
+      if (!m || recs[m[1]] || fileJobs.has(name)) continue
+      // Reconcile files the app wrote before the index was flushed.
+      let blob, sniffed, valid
+      try {
+        blob = await readFileBlob(name)
+        const head = new Uint8Array(await blob.slice(0, 64).arrayBuffer())
+        sniffed = sniffKind(head)
+        valid = (await hash(blob)) === m[1] && sniffed && MEDIA_MIMES[sniffed.mime]
+      } catch (error) {
+        // A read error by itself is not a reason to unlink a file. Strict cleanup may remove
+        // an unreferenced file without reading its contents.
+        if (opening) continue
+        if (keep.has(m[1])) throw error
+      }
+      if (recs[m[1]] || fileJobs.has(name)) continue   // A local pick may have started while reading.
+      if (valid) {
+        recs[m[1]] = {
+          hash: m[1], mime: sniffed.mime, size: blob.size, putAt: Date.now(), shownAt: 0,
+          pending: true, rejected: false, recovered: true,
+        }
+        changed = true
+      } else await withFile(name, () => unlink(name, !opening))
+    }
+    if (changed) await saveIndex()
+  }
+  const all = () => Object.entries(recs).map(([h, r]) => ({ ...r, hash: h }))
+
   return {
     name: 'fs',
     persistent: true,
@@ -92,39 +157,20 @@ export function fsBackend({
         const parsed = JSON.parse(r.data)
         recs = parsed && typeof parsed === 'object' && !Array.isArray(parsed) ? parsed : {}
       } catch { recs = {} }
-      let names = []
-      try {
-        const r = await FS.readdir(opts(DIR))
-        names = (r.files || []).map(f => (typeof f === 'string' ? f : f?.name)).filter(Boolean)
-      } catch { names = [] }
-      const present = new Set(names)
-      let changed = false
-      // Entries whose file is gone: the file was never renamed into place, or was deleted.
-      for (const [h, r] of Object.entries(recs)) {
-        if (!r || !MEDIA_MIMES[r.mime] || !present.has(fileName(h, r.mime))) { delete recs[h]; changed = true }
+      try { await scan({ opening: true }) } catch { /* Keep the last index if the directory cannot be read. */ }
+      if (!watching) {
+        watching = true
+        app().then(({ App }) => App.addListener('appStateChange', ({ isActive }) => { if (!isActive) flush() }))
+          .catch(() => { watching = false })
       }
-      for (const name of names) {
-        if (name.endsWith('.part')) { FS.deleteFile(opts(DIR + '/' + name)).catch(() => {}); continue }
-        const m = FILE_RE.exec(name)
-        if (!m || recs[m[1]]) continue
-        // A file the index never got to list (the app died within the debounce). Its name is
-        // its hash; one whose bytes do not match is half a write and goes.
-        try {
-          const blob = await readFileBlob(name)
-          const head = new Uint8Array(await blob.slice(0, 64).arrayBuffer())
-          const sniffed = sniffKind(head)
-          if ((await hash(blob)) !== m[1] || !sniffed || !MEDIA_MIMES[sniffed.mime]) throw new Error('mismatch')
-          recs[m[1]] = { hash: m[1], mime: sniffed.mime, size: blob.size, putAt: Date.now(), shownAt: 0, pending: true, rejected: false }
-          changed = true
-        } catch {
-          FS.deleteFile(opts(DIR + '/' + name)).catch(() => {})
-        }
-      }
-      if (changed) await saveIndex()
-      app().then(({ App }) => App.addListener('appStateChange', ({ isActive }) => { if (!isActive) flush() })).catch(() => {})
       return true
     },
-    async all() { return Object.entries(recs).map(([h, r]) => ({ ...r, hash: h })) },
+    all,
+    async reconcile(keep) {
+      // Earlier best-effort deletes can leave bytes behind after the index has moved on.
+      await scan({ keep })
+      return all()
+    },
     async getBlob(h) {
       const r = recs[h]
       if (!r) return null
@@ -132,34 +178,36 @@ export function fsBackend({
     },
     async put(rec, blob) {
       const name = fileName(rec.hash, rec.mime)
-      const part = DIR + '/' + name + '.part'
-      for (let o = 0; o < blob.size || o === 0; o += CHUNK) {
-        const data = toBase64(new Uint8Array(await blob.slice(o, o + CHUNK).arrayBuffer()))
-        if (o === 0) await FS.writeFile({ ...opts(part), data, recursive: true })
-        else await FS.appendFile({ ...opts(part), data })
-        if (!blob.size) break
-      }
-      try { await FS.deleteFile(opts(DIR + '/' + name)) } catch { /* not there, as expected */ }
-      await FS.rename({ from: part, to: DIR + '/' + name, directory: Directory.Library, toDirectory: Directory.Library })
-      uris.delete(name)
-      recs[rec.hash] = { ...rec }
-      scheduleIndex()
+      return withFile(name, async () => {
+        const part = DIR + '/' + name + '.part'
+        for (let o = 0; o < blob.size || o === 0; o += CHUNK) {
+          const data = toBase64(new Uint8Array(await blob.slice(o, o + CHUNK).arrayBuffer()))
+          if (o === 0) await FS.writeFile({ ...opts(part), data, recursive: true })
+          else await FS.appendFile({ ...opts(part), data })
+          if (!blob.size) break
+        }
+        await unlink(name, false)
+        await FS.rename({ from: part, to: DIR + '/' + name, directory: Directory.Library, toDirectory: Directory.Library })
+        uris.delete(name)
+        recs[rec.hash] = { ...rec }
+        scheduleIndex()
+      })
     },
     async patch(h, fields) {
       if (!recs[h]) return
       recs[h] = { ...recs[h], ...fields }
       scheduleIndex()
     },
-    async remove(h) {
+    async remove(h, { strict = false } = {}) {
       const r = recs[h]
       if (!r) return
-      delete recs[h]
       const name = fileName(h, r.mime)
-      uris.delete(name)
       // The file first: a crash in between leaves an index entry without its file, which the
       // next start drops. The other order would leave a file without an entry, which that start
       // would take for an unlisted new one and keep.
-      try { await FS.deleteFile(opts(DIR + '/' + name)) } catch { /* already gone */ }
+      await unlink(name, strict)
+      delete recs[h]
+      uris.delete(name)
       scheduleIndex()
     },
     async clear() {

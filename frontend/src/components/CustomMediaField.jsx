@@ -93,9 +93,9 @@ export function useMediaPicker() {
   // says nothing about it).
   const serverLacks = (!!user || !MOBILE) && !!config && !config.media
 
-  const pick = async picked => {
+  const pick = async (picked, isCurrent = useStore.getState().captureMediaSession()) => {
     let file = picked
-    if (!file) return null
+    if (!file || !isCurrent()) return null
     setBusy(true)
     setWarning(null)
     try {
@@ -116,14 +116,18 @@ export function useMediaPicker() {
       }
       let out
       try { out = await ingestMediaFile(file, limits) } catch (e) { if (shrunk && e) e.shrunk = true; throw e }
-      for (const b of out.blobs) await mediaStore.put(b.hash, b.blob, { mime: b.mime, pending: true })
+      for (const b of out.blobs) {
+        if (!isCurrent()) return null
+        await mediaStore.put(b.hash, b.blob, { mime: b.mime, pending: true })
+      }
+      if (!isCurrent()) return null
       // A guest's or a local phone's copy is the only one: ask the browser not to evict it under
       // storage pressure. Best effort, and absent on plain http.
       if (!user) { try { globalThis.navigator?.storage?.persist?.()?.catch?.(() => {}) } catch { /* not offered */ } }
       if (out.warnings.includes('codec')) setWarning(t('This video may not play on every device. MP4 (H.264) plays everywhere.'))
       return out.media
     } catch (e) {
-      toast(mediaErrorText(e))
+      if (isCurrent()) toast(mediaErrorText(e))
       return null
     } finally {
       setBusy(false)
@@ -155,8 +159,9 @@ export default function CustomMediaField({ media, url, onChange }) {
   const onFile = async ev => {
     const file = ev.target.files && ev.target.files[0]
     ev.target.value = ''   // picking the same file again still fires onChange
-    const got = await pick(file)
-    if (got) onChange({ media: got })
+    const isCurrent = useStore.getState().captureMediaSession()
+    const got = await pick(file, isCurrent)
+    if (got && isCurrent()) onChange({ media: got })
   }
 
   // "0:07 · 2.4 MB": the length of a clip or an animation, and the size of the file itself (the

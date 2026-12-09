@@ -1,4 +1,4 @@
-import { describe, it, expect } from 'vitest'
+import { describe, it, expect, vi } from 'vitest'
 import { exportBackupZip, readBackupFile, backupImportError, storeBackupMedia, sanitizeCustomMedia, BACKUP_JSON } from './backup-media.js'
 import { createMediaStore, memoryBackend } from './media-store.js'
 import { zipStore, readZip } from './zip.js'
@@ -62,6 +62,22 @@ describe('import', () => {
     const media = createMediaStore(memoryBackend())
     expect(await storeBackupMedia(read.files, { media })).toEqual({ stored: 1, skipped: 0 })
     expect(await media.get(main.hash)).toMatchObject({ mime: 'image/jpeg', pending: true })
+  })
+
+  it('stops restoring media when the importing session changes during a write', async () => {
+    const bytes = jpeg()
+    const file = { hash: await sha256Hex(bytes), entry: { size: bytes.length, blob: new Blob([bytes]) } }
+    const { promise: writing, resolve: onWrite } = Promise.withResolvers()
+    const { promise: write, resolve: finishWrite } = Promise.withResolvers()
+    const media = { put: vi.fn().mockImplementationOnce(() => { onWrite(); return write }) }
+    let active = true
+    const restoring = storeBackupMedia([file, file], { media, isCurrent: () => active })
+    await writing
+    active = false
+    finishWrite()
+    await restoring
+
+    expect(media.put).toHaveBeenCalledTimes(1)
   })
 
   it('a tampered file is skipped, and so is one over its cap or of a type that is not stored', async () => {

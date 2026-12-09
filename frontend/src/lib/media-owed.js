@@ -18,6 +18,7 @@ import { getMediaStore } from './media-store.js'
 let pending = new Set()
 let watching = false
 let runner = null
+let downloadPauses = 0
 let status = { usage: null, pending: 0, deferred: 0, rejected: 0, unavailable: 0, at: 0 }
 const listeners = new Set()
 
@@ -77,12 +78,20 @@ export function localOnlyRefCount(S) {
   return seen.size
 }
 
-/** lib/media-sync.js, once started: { settle() } — one more forced run, bounded in time. */
+/** lib/media-sync.js, once started: settle uploads and drain local writes. */
 export function registerMediaRunner(r) { runner = r }
 
-/** Waits for the upload in flight, then makes one more forced attempt (up to 60 s), and leaves
- *  the pending set read from an opened store. Resolves, never rejects: what did not go stays
- *  owed. Without a running sync (the tests, a build that never started it) only the reading. */
+// Settling uploads can finish before the account is cleared. Keep downloads paused across both.
+export async function withMediaDownloadsPaused(run) {
+  downloadPauses++
+  try { return await run() } finally { downloadPauses-- }
+}
+export const mediaDownloadsPaused = () => downloadPauses > 0
+export const drainMediaWrites = () => runner?.drainWrites()
+
+/** Gives the in-flight upload and one forced attempt a shared 60 s budget, then refreshes the
+ *  pending set from the local store. What did not go stays owed. Without a running sync, only
+ *  the local pending set is read. */
 export async function settleMedia(S) {
   // A copy without media owes none, and leaves the store unopened.
   if (!hasMedia(S)) return

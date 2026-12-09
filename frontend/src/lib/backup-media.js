@@ -149,16 +149,18 @@ export async function readBackupFile(file) {
  * kind's cap, and hash to its name. Kept as pending — the server has not seen them from this
  * device. Resolves { stored, skipped }.
  */
-export async function storeBackupMedia(files, { media = mediaStore, limits = DEFAULT_LIMITS } = {}) {
+export async function storeBackupMedia(files, { media = mediaStore, limits = DEFAULT_LIMITS, isCurrent = () => true } = {}) {
   let stored = 0, skipped = 0
   const cap = { image: limits.imageMB, gif: limits.gifMB, video: limits.videoMB, audio: limits.audioMB || AUDIO_MB }
   for (const { hash, entry } of files) {
+    if (!isCurrent()) break
     try {
       const head = new Uint8Array(await entry.blob.slice(0, 64).arrayBuffer())
       const s = sniffKind(head)
       if (!s || !MEDIA_MIMES[s.mime] || entry.size > (cap[s.kind] || 0) * MB) throw new Error('refused')
       const bytes = new Uint8Array(await entry.blob.arrayBuffer())
       if ((await sha256Hex(bytes)) !== hash) throw new Error('tampered')
+      if (!isCurrent()) break
       await media.put(hash, new Blob([bytes], { type: s.mime }), { mime: s.mime, pending: true })
       stored++
     } catch { skipped++ }

@@ -19,6 +19,7 @@ import java.security.KeyStore;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import java.util.function.Predicate;
 import javax.crypto.Cipher;
 import javax.crypto.KeyGenerator;
 import javax.crypto.SecretKey;
@@ -51,14 +52,22 @@ final class NudgeCheck {
         return true;
     }
 
-    static JSONObject load(Context ctx) {
-        SharedPreferences p = prefs(ctx);
-        String plain = open(p.getString("iv", null), p.getString("config", null));
-        try {
-            return plain == null ? null : new JSONObject(plain);
-        } catch (Exception e) {
-            return null;
+    record StoredPlan(String iv, String encrypted) {
+        boolean exists() { return iv != null || encrypted != null; }
+
+        JSONObject read() {
+            String plain = open(iv, encrypted);
+            try {
+                return plain == null ? null : new JSONObject(plain);
+            } catch (org.json.JSONException unreadable) {
+                return null;
+            }
         }
+    }
+
+    static synchronized StoredPlan load(Context ctx) {
+        SharedPreferences p = prefs(ctx);
+        return new StoredPlan(p.getString("iv", null), p.getString("config", null));
     }
 
     /**
@@ -88,10 +97,36 @@ final class NudgeCheck {
         }
     }
 
-    static void clear(Context ctx) {
+    static synchronized void clear(Context ctx) {
         prefs(ctx).edit().clear().apply();
         JobScheduler js = (JobScheduler) ctx.getSystemService(Context.JOB_SCHEDULER_SERVICE);
         if (js != null) js.cancel(JOB_ID);
+    }
+
+    static synchronized void finish(Context ctx, StoredPlan stored, JSONObject started, JSONArray left, List<Integer> ids) {
+        PairingFilePlugin.runIfCurrent(ctx, started, () -> {
+            // Compare the exact encrypted record we read at the start. A transient Keystore
+            // failure here must not look like the foreground replacing or clearing the plan.
+            if (!stored.equals(load(ctx)) || Thread.currentThread().isInterrupted()) return;
+            try {
+                NextCheck next = settleResult(started, left, () -> {
+                    if (!ids.isEmpty()) cancelScheduled(ctx, ids);
+                }, plan -> save(ctx, plan));
+                schedule(ctx, next.plan(), next.minDelay());
+            } catch (org.json.JSONException ignored) { /* Keep the plan for the next check. */ }
+        });
+    }
+
+    record NextCheck(JSONObject plan, long minDelay) {}
+
+    static NextCheck settleResult(JSONObject started, JSONArray left, Runnable cancelConfirmed, Predicate<JSONObject> save)
+            throws org.json.JSONException {
+        cancelConfirmed.run();
+        JSONObject reduced = new JSONObject(started.toString()).put("entries", left);
+        // Keep retrying the saved plan after a transient Keystore error. Back off to avoid
+        // spinning when a reminder is already due and the next attempt also fails.
+        if (!save.test(reduced)) return new NextCheck(started, MINUTE);
+        return new NextCheck(reduced, 0);
     }
 
     private static SharedPreferences prefs(Context ctx) {
@@ -130,6 +165,10 @@ final class NudgeCheck {
      * if there is one; at the end of that window it runs anyway (and, offline, changes nothing).
      */
     static void schedule(Context ctx, JSONObject config) {
+        schedule(ctx, config, 0);
+    }
+
+    private static void schedule(Context ctx, JSONObject config, long minDelay) {
         JobScheduler js = (JobScheduler) ctx.getSystemService(Context.JOB_SCHEDULER_SERVICE);
         if (js == null) return;
         js.cancel(JOB_ID);
@@ -137,12 +176,13 @@ final class NudgeCheck {
         if (next.isEmpty()) return;
         long now = System.currentTimeMillis();
         long at = next.get(0).optLong("at");
-        long from = Math.max(0, at - 30 * MINUTE - now);
+        long from = Math.max(minDelay, at - 30 * MINUTE - now);
         long until = Math.max(from + MINUTE, at - 2 * MINUTE - now);
         JobInfo job = new JobInfo.Builder(JOB_ID, new ComponentName(ctx, NudgeCheckJob.class))
                 .setRequiredNetworkType(JobInfo.NETWORK_TYPE_ANY)
                 .setMinimumLatency(from)
                 .setOverrideDeadline(until)
+                .setBackoffCriteria(MINUTE, JobInfo.BACKOFF_POLICY_EXPONENTIAL)
                 .setPersisted(true)
                 .build();
         js.schedule(job);

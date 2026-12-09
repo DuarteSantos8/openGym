@@ -3,6 +3,7 @@ import { t } from './i18n-core.js'
 import { MOBILE } from './mobile.js'
 import { appBase } from './app-base.js'
 import { nativeFetch, inAndroidApp } from './capacitor-fetch.js'
+import { chooseClientCertificate, clientCertificateStatus, clientCertificateConnectionError } from './client-certificate.ts'
 
 export const IS_APPLE = /iPhone|iPad|iPod|Macintosh/.test(navigator.userAgent)
 export const IS_ANDROID = /Android/.test(navigator.userAgent)
@@ -18,10 +19,19 @@ export const bio = () => (IS_APPLE ? t('Face ID / Touch ID') : IS_ANDROID ? t('f
 export const webauthnOK = () => typeof window.PublicKeyCredential !== 'undefined'
 
 // The paired mobile app (lib/remote.js) is the only caller of these — everywhere else stays on
-// same-origin cookies, so remoteBase/remoteToken stay empty and api() behaves exactly as before.
-let remoteBase = ''
-let remoteToken = null
-export function setRemoteAuth(base, token) { remoteBase = base || ''; remoteToken = token || null }
+// same-origin cookies, so the paired base and bearer stay empty and api() behaves as before.
+let remote = { base: '', token: null, pairingId: '' }
+export function setRemoteAuth(base, token, pairingId = '') {
+  const next = { base: base || '', token: token || null, pairingId }
+  if (next.base === remote.base && next.token === remote.token && pairingId === remote.pairingId) return
+  // A different pairing must prove its optional route again. Token renewal within an
+  // identified pairing keeps its route but still invalidates any old-Bearer retries.
+  if (!pairingId || pairingId !== remote.pairingId || next.base !== remote.base) {
+    for (const origin of certificateFreeOrigins.keys()) viaNative.delete(origin)
+    certificateFreeOrigins.clear()
+  }
+  remote = next
+}
 // A Cloudflare Access service token (lib/cf-access.js): sent only to the origin it was entered
 // for, never on a same-origin request, where the browser's own Access session cookie already
 // does the job, and never to a server that merely happens to be paired or typed in.
@@ -31,11 +41,11 @@ export function setAccessHeaders(h, origin) { accessHeaders = Object.assign({}, 
 export const accessHeadersActive = () => !!accessOrigin && Object.keys(accessHeaders).length > 0
 const originOf = base => { try { return new URL(base).origin } catch { return '' } }
 const accessFor = base => (base && accessOrigin && originOf(base) === accessOrigin ? accessHeaders : {})
-const remoteHeaders = () => Object.assign({}, accessFor(remoteBase), remoteToken ? { Authorization: 'Bearer ' + remoteToken } : {})
+const remoteHeaders = ({ base, token } = remote) => Object.assign({}, accessFor(base), token ? { Authorization: 'Bearer ' + token } : {})
 // The paired server and what a request to it carries (the token, an Access service token for that
 // origin), for the phone's background check (lib/nudge-check.js), which runs with no WebView and
 // so has to be handed them. null when this is not a paired phone.
-export const remoteAuth = () => (remoteBase && remoteToken ? { base: remoteBase, headers: remoteHeaders() } : null)
+export const remoteAuth = () => (remote.base && remote.token ? { base: remote.base, headers: remoteHeaders(), ...(remote.pairingId ? { pairingId: remote.pairingId } : {}) } : null)
 
 export { appBase }
 
@@ -60,30 +70,31 @@ function refusal(status, body) {
 
 export async function api(path, opts) {
   const { timeout, ...init } = opts || {}
+  const pairing = remote
   // A phone with no server to talk to: local mode, or a pairing that is gone. There is no
   // relative URL to fall back on here — the WebView's own origin is Capacitor's local asset
   // server, which answers ANY path, PUT included, with index.html and a 200, so a push "landed"
   // there and the change was marked as synced while the server never saw it. status 0, not
   // undefined: this is not "offline", and the store must not show it as such.
-  if (MOBILE && !remoteBase) throw failure(t('This phone is not connected to a server.'), 'not-paired', 0)
-  const headers = Object.assign({ 'Content-Type': 'application/json' }, init.headers, remoteHeaders())
+  if (MOBILE && !pairing.base) throw failure(t('This phone is not connected to a server.'), 'not-paired', 0)
+  const headers = Object.assign({ 'Content-Type': 'application/json' }, init.headers, remoteHeaders(pairing))
   // A paired phone has an absolute base of its own; everyone else is relative to where the app
   // is served, so a subpath deployment reaches its own API instead of the proxy's root.
-  const url = remoteBase ? remoteBase + path : appBase().replace(/\/$/, '') + path
+  const url = pairing.base ? pairing.base + path : appBase().replace(/\/$/, '') + path
   const ms = timeout != null ? timeout : (init.method || 'GET').toUpperCase() === 'GET' ? TIMEOUT_GET_MS : TIMEOUT_MS
-  return request(url, Object.assign({}, init, { headers }), ms)
+  return request(url, { ...init, headers }, ms, (url, init) => transport(url, init, { pairing }))
 }
 
 // One exchange, bounded by `ms`. No status on the timeout, like a fetch that failed outright: to
 // the store both mean the server could not be reached, and the device says it is offline instead
 // of waiting forever.
-async function request(url, init, ms) {
+async function request(url, init, ms, send = transport) {
   const ctl = typeof AbortController === 'function' ? new AbortController() : null
   let timer = null
   const expired = new Promise((_, reject) => {
     if (ms > 0) timer = setTimeout(() => { if (ctl) ctl.abort(); reject(failure(t('The server did not answer in time.'), 'timeout')) }, ms)
   })
-  const answer = exchange(url, ctl ? Object.assign({}, init, { signal: ctl.signal }) : init)
+  const answer = exchange(url, ctl ? Object.assign({}, init, { signal: ctl.signal }) : init, send)
   answer.catch(() => {})   // it may still settle after the timeout has answered; nobody is listening then
   try { return await Promise.race([answer, expired]) }
   finally { clearTimeout(timer) }
@@ -102,20 +113,124 @@ async function request(url, init, ms) {
 // any kind, or an abort, stands.
 const viaNative = new Set()
 export const _viaNativeForTests = viaNative
-async function transport(url, opts) {
-  const { gzip, ...init } = opts || {}
-  const origin = /^https?:\/\//i.test(url) ? originOf(url) : ''
-  if (origin && viaNative.has(origin)) return nativeFetch(url, init)
+const certificateFreeOrigins = new Map()
+function forgetCertificateFreeRoute(origin) {
+  if (certificateFreeOrigins.delete(origin)) viaNative.delete(origin)
+}
+// If the bridge cannot confirm its state, use the WebView and fail closed on a fallback.
+const certificatePolicy = async url => {
+  const policy = await clientCertificateStatus(url).catch(() => ({ configured: true }))
+  const origin = originOf(url)
+  if (policy.configured) forgetCertificateFreeRoute(origin)
+  // A TLS certificate request is optional when this origin passed a certificate-free health check.
+  if (policy.challenged && !policy.configured && viaNative.has(origin) && certificateFreeOrigins.has(origin)) {
+    return { ...policy, challenged: false, problem: undefined }
+  }
+  return policy
+}
+const webViewOnly = policy => policy.configured || policy.challenged
+
+function sameOriginRedirect(response, url, origin) {
+  if (![307, 308].includes(response.status)) return null
+  const location = response.headers.get('Location')
+  if (!location) return null
   try {
-    return await fetch(url, gzip ? await gzipInit(init) : init)
+    const target = new URL(location, url)
+    return ['https:', 'http:'].includes(target.protocol) && target.origin === origin && !target.username && !target.password ? target : null
+  } catch { return null }
+}
+
+async function nativeCertificateRefused(response) {
+  if ([495, 496].includes(response.status)) return true
+  if (response.status !== 400) return false
+  // Nginx can expose the client-certificate refusal as its default HTTP 400 page.
+  const body = await (response.clone?.() ?? response).text().catch(() => '')
+  return /No required SSL certificate was sent|The SSL certificate error/i.test(body)
+}
+
+// WebView Fetch hides a stopped redirect's Location. Ordinary Android pairing can read
+// it through native HTTP and replay the redemption request only at the original HTTP(S) origin.
+async function nativePairingFetch(url, init, origin) {
+  const request = { ...init, redirect: 'error' }
+  for (let redirects = 0; ; redirects++) {
+    const response = await nativeFetch(url, request)
+    const target = redirects < 5 ? sameOriginRedirect(response, url, origin) : null
+    if (!target) return response
+    const policy = await certificatePolicy(origin)
+    if (webViewOnly(policy)) throw clientCertificateConnectionError(policy.problem)
+    if (init.signal?.aborted) throw new DOMException('Aborted', 'AbortError')
+    url = target.href
+  }
+}
+
+async function transport(url, opts, { redemption = '', refresh = false, pairing = null } = {}) {
+  const { gzip, ...init } = opts || {}
+  const pairingUnchanged = () => !pairing || pairing === remote
+  const origin = /^https?:\/\//i.test(url) ? originOf(url) : ''
+  const androidRedemption = redemption && await inAndroidApp()
+  const nativeRedemption = androidRedemption && await nativeRedemptionRoute(redemption, init.signal, refresh)
+  const policy = await certificatePolicy(origin)
+  if (init.signal?.aborted || !pairingUnchanged()) throw new DOMException('Aborted', 'AbortError')
+  const sendNative = async () => {
+    const proof = certificateFreeOrigins.get(origin)
+    const expire = () => { if (proof && certificateFreeOrigins.get(origin) === proof) forgetCertificateFreeRoute(origin) }
+    let response
+    try {
+      response = androidRedemption ? await nativePairingFetch(url, init, origin)
+        : await nativeFetch(url, proof ? { ...init, redirect: 'error' } : init)
+    } catch (error) {
+      // The TLS stack can report a proxy's new client-certificate requirement as a connection
+      // failure. Recheck on the next request and let this attempt end with the actual error.
+      if (error?.name !== 'AbortError') expire()
+      throw error
+    }
+    if (proof && await nativeCertificateRefused(response)) {
+      expire()
+      throw clientCertificateConnectionError()
+    }
+    return response
+  }
+  if (origin && (androidRedemption ? nativeRedemption : viaNative.has(origin)) && !webViewOnly(policy)) {
+    const response = await sendNative()
+    if (androidRedemption && response.ok) viaNative.add(origin)
+    return response
+  }
+  try {
+    const request = gzip ? await gzipInit(init) : init
+    if (!pairingUnchanged()) throw new DOMException('Aborted', 'AbortError')
+    return await fetch(url, webViewOnly(policy) || androidRedemption ? { ...request, redirect: 'error' } : request)
   } catch (e) {
-    if (!origin || e?.name === 'AbortError' || init?.signal?.aborted || !(await inAndroidApp())) throw e
+    if (!origin || e?.name === 'AbortError' || init.signal?.aborted || !pairingUnchanged()) throw e
+    const android = redemption ? androidRedemption : await inAndroidApp()
+    const current = await certificatePolicy(origin)
+    // The WebView can submit a one-time code and then lose the response to CORS.
+    if (androidRedemption) throw current.problem ? clientCertificateConnectionError(current.problem) : e
+    if (webViewOnly(policy) || webViewOnly(current)) {
+      // Reconfirm an optional challenge on the first paired read after a process restart.
+      const pairedRead = (init.method || 'GET').toUpperCase() === 'GET' &&
+        pairing?.token && originOf(pairing.base) === origin && pairingUnchanged()
+      const confirmed = android && pairedRead && !policy.configured && !current.configured &&
+        await confirmPairingWithoutCertificate(pairing.base, init.signal, { pairing }).catch(() => false)
+      if (!confirmed || webViewOnly(await certificatePolicy(origin)) || !pairingUnchanged()) {
+        // Fetch reports network loss, refused redirects and some TLS failures the same way.
+        throw current.problem ? clientCertificateConnectionError(current.problem) : e
+      }
+    }
+    const method = (init.method || 'GET').toUpperCase()
+    if (!android || !['GET', 'HEAD', 'OPTIONS', 'PUT', 'DELETE'].includes(method) || init.signal?.aborted || !pairingUnchanged()) throw e
     let r
-    try { r = await nativeFetch(url, init) } catch { throw e }   // unreachable both ways: the WebView's error explains it
-    viaNative.add(origin)
+    try {
+      r = await sendNative()
+    } catch (retryError) {
+      if (retryError?.code === 'client-certificate') throw retryError
+      throw e   // unreachable both ways: the WebView's error explains it
+    }
+    if (pairingUnchanged()) viaNative.add(origin)
     return r
   }
 }
+
+const redeemTransport = (base, refresh = false) => (url, init) => transport(url, init, { redemption: base, refresh })
 
 // `gzip: true` is the sync push to a server whose /api/config says `gzip_body` (#1489): the whole
 // profile goes up after every set, and gzipped it is about a tenth of the bytes. A WebView or
@@ -134,16 +249,25 @@ export async function gzipInit(init) {
 // JSON from a Cloudflare edge (cf-ray) or with Access's own markers, or any answer that ended on
 // Access's sign-in page (the redirect a request without a valid token gets).
 const header = (r, k) => { try { return (r.headers && typeof r.headers.get === 'function' && r.headers.get(k)) || '' } catch { return '' } }
+const accessLogin = (value, base) => {
+  try {
+    const url = new URL(value, base)
+    return ['https:', 'http:'].includes(url.protocol) &&
+      (url.hostname.endsWith('.cloudflareaccess.com') || /\/cdn-cgi\/access\//i.test(url.pathname))
+  } catch { return false }
+}
 export function cfAccessRefusal(r, body) {
   const url = String((r && r.url) || '')
-  if (/\.cloudflareaccess\.com\//i.test(url) || /\/cdn-cgi\/access\//i.test(url)) return true
+  if (accessLogin(url)) return true
+  const location = header(r, 'Location')
+  if (location && [301, 302, 303, 307, 308].includes(r?.status) && accessLogin(location, url || undefined)) return true
   if (!r || (r.status !== 401 && r.status !== 403)) return false
   if (body && typeof body.error === 'string') return false   // openGym's own refusal
   return !!(header(r, 'cf-ray') || header(r, 'cf-access-domain') || /cloudflareaccess/i.test(header(r, 'www-authenticate')))
 }
 
-async function exchange(url, init) {
-  const r = await transport(url, init)
+async function exchange(url, init, send) {
+  const r = await send(url, init)
   let data
   let parsed = true
   try { data = await r.json() } catch { parsed = false }
@@ -151,6 +275,9 @@ async function exchange(url, init) {
   // Cloudflare Access at the edge, not openGym, said no (#1529): it was shown as a plain server
   // error, or as "not openGym" for its login page. Its own words say what to look at.
   if (cfAccessRefusal(r, body)) throw failure(t('Cloudflare Access refused the request'), 'cf-access', r.status)
+  if (!body && !r.ok && [400, 495, 496].includes(r.status) && webViewOnly(await certificatePolicy(url))) {
+    throw clientCertificateConnectionError()
+  }
   // The body rides along on the error: a 409 from /api/data carries the server's document.
   if (!r.ok) { const e = new Error(refusal(r.status, body)); e.status = r.status; e.data = body || {}; throw e }
   if (!body) throw failure(t('The server answered with something other than openGym data.'), 'bad-response', r.status)
@@ -175,8 +302,7 @@ export function beacon(path, body) {
    base api() uses and carry the paired phone's Bearer token the same way (the server's CORS
    answer allows it for GET and PUT); both refuse to run on a phone without a server, like api(). */
 
-const mediaUrl = path => (remoteBase ? remoteBase + path : appBase().replace(/\/$/, '') + path)
-const mediaHeaders = remoteHeaders
+const mediaUrl = (path, pairing) => (pairing.base ? pairing.base + path : appBase().replace(/\/$/, '') + path)
 const notPaired = () => failure(t('This phone is not connected to a server.'), 'not-paired', 0)
 const timedOut = () => failure(t('The server did not answer in time.'), 'timeout')
 
@@ -189,7 +315,10 @@ const timedOut = () => failure(t('The server did not answer in time.'), 'timeout
  * Errors carry { status, code } like api()'s: the server's code on a refusal (media-missing).
  */
 export async function apiBlob(path, { expectSize, idleMs = 30000, fetchImpl = globalThis.fetch } = {}) {
-  if (MOBILE && !remoteBase) throw notPaired()
+  const pairing = remote
+  if (MOBILE && !pairing.base) throw notPaired()
+  const url = mediaUrl(path, pairing)
+  const headers = remoteHeaders(pairing)
   const max = typeof expectSize === 'number' && expectSize >= 0 ? expectSize + 1024 : Infinity
   const ctl = typeof AbortController === 'function' ? new AbortController() : null
   let timer = null
@@ -205,10 +334,13 @@ export async function apiBlob(path, { expectSize, idleMs = 30000, fetchImpl = gl
   const orStall = p => { p.catch(() => {}); return Promise.race([p, stall]) }
   arm()
   try {
-    const r = await orStall(fetchImpl(mediaUrl(path), { headers: mediaHeaders(), cache: 'no-store', ...(ctl ? { signal: ctl.signal } : {}) }))
+    const policy = await orStall(certificatePolicy(url))
+    if (idle) throw timedOut()
+    if (pairing !== remote) throw new DOMException('Aborted', 'AbortError')
+    const r = await orStall(fetchImpl(url, { headers, cache: 'no-store', ...(ctl ? { signal: ctl.signal } : {}), ...(webViewOnly(policy) ? { redirect: 'error' } : {}) }))
     if (!r.ok) {
       let body = null
-      try { body = await r.json() } catch { /* not JSON: a proxy's page */ }
+      try { body = await orStall(r.json()) } catch { if (idle) throw timedOut() /* otherwise a proxy's page */ }
       throw Object.assign(new Error(refusal(r.status, body)), { status: r.status, code: (body && body.code) || 'http', data: body || {} })
     }
     const announced = Number(r.headers?.get?.('content-length'))
@@ -236,51 +368,111 @@ export async function apiBlob(path, { expectSize, idleMs = 30000, fetchImpl = gl
   } finally { clearTimeout(timer) }
 }
 
+// Fetch cannot report upload progress. Allow the API's default 100 MiB video cap to transfer
+// at 10 KiB/s when a proxy buffers the upload, with a finite bound if Fetch never returns.
+const PROTECTED_UPLOAD_MS = 3 * 60 * 60_000
+const PROTECTED_UPLOAD_BYTES_PER_SECOND = 10 * 1024
+
 /**
- * PUT a file (XMLHttpRequest, because only it reports upload progress). `mime` is the type the
+ * PUT a file (XMLHttpRequest for upload progress, or fetch to refuse redirects with mTLS). `mime` is the type the
  * MediaRef records, sent explicitly — a Blob read back from a phone's file carries whatever the
  * local server guessed. Resolves with the server's JSON answer. Rejects with { status, code }:
  * the server's own code on a refusal, plus `retryAfter` on a 429; 'proxy-too-large' for a 413
  * that is not the API's JSON (nginx's client_max_body_size, Cloudflare's 100 MB); 'timeout' after
- * `idleMs` without progress; no status at all when the network failed.
+ * `idleMs` without progress (with mTLS, while waiting for the bridge or reading the response);
+ * no status at all when the network failed or `signal` canceled the upload.
  */
-export function apiUpload(path, blob, mime, { onProgress, idleMs = 60000, XHR = globalThis.XMLHttpRequest, headers = null } = {}) {
-  if (MOBILE && !remoteBase) return Promise.reject(notPaired())
-  return new Promise((resolve, reject) => {
-    const xhr = new XHR()
-    let timer = null
-    let idle = false
-    const arm = () => { clearTimeout(timer); timer = setTimeout(() => { idle = true; xhr.abort() }, idleMs) }
-    xhr.open('PUT', mediaUrl(path))
-    xhr.setRequestHeader('Content-Type', mime)
-    for (const [k, v] of Object.entries(mediaHeaders())) xhr.setRequestHeader(k, v)
-    // The account the upload is meant for (GHSA-699c-6p5r-q574), and anything else the caller adds.
-    if (headers) for (const [k, v] of Object.entries(headers)) xhr.setRequestHeader(k, v)
-    if (xhr.upload) xhr.upload.onprogress = e => { arm(); if (onProgress && e.lengthComputable) onProgress(e.loaded, e.total) }
-    xhr.onprogress = arm
-    xhr.onload = () => {
-      clearTimeout(timer)
-      let body = null
-      try { body = JSON.parse(xhr.responseText) } catch { /* not JSON */ }
-      if (body && typeof body !== 'object') body = null
-      if (xhr.status >= 200 && xhr.status < 300) {
-        if (body) resolve(body)
-        else reject(failure(t('The server answered with something other than openGym data.'), 'bad-response', xhr.status))
-        return
-      }
-      if (xhr.status === 413 && !body) { reject(failure('HTTP 413', 'proxy-too-large', 413)); return }
-      const e = Object.assign(new Error(refusal(xhr.status, body)), { status: xhr.status, code: (body && body.code) || 'http', data: body || {} })
-      if (xhr.status === 429) {
-        const header = Number(xhr.getResponseHeader && xhr.getResponseHeader('Retry-After'))
-        e.retryAfter = Number(body && body.retryAfter) || (Number.isFinite(header) && header > 0 ? header : 60)
-      }
-      reject(e)
-    }
-    xhr.onerror = () => { clearTimeout(timer); reject(Object.assign(new Error('network'), { code: 'network' })) }
-    xhr.onabort = () => { clearTimeout(timer); reject(idle ? timedOut() : Object.assign(new Error('aborted'), { code: 'network' })) }
-    arm()
-    xhr.send(blob)
+export async function apiUpload(path, blob, mime, { onProgress, idleMs = 60000, XHR = globalThis.XMLHttpRequest, headers = null, signal } = {}) {
+  const pairing = remote
+  if (MOBILE && !pairing.base) throw notPaired()
+  const abortedUpload = () => failure('aborted', 'network')
+  if (signal?.aborted) throw abortedUpload()
+  const url = mediaUrl(path, pairing)
+  const authHeaders = remoteHeaders(pairing)
+  const ctl = new AbortController()
+  let xhr = null
+  let timer = null
+  let abortError
+  const interrupted = new Promise((_, reject) => {
+    ctl.signal.addEventListener('abort', () => reject(abortError), { once: true })
   })
+  const orAbort = promise => Promise.race([promise, interrupted])
+  const abort = error => {
+    if (ctl.signal.aborted) return
+    abortError = error
+    ctl.abort()
+    xhr?.abort()
+  }
+  const cancel = () => abort(abortedUpload())
+  const arm = (ms = idleMs) => {
+    clearTimeout(timer)
+    if (!ctl.signal.aborted) timer = setTimeout(() => abort(timedOut()), ms)
+  }
+  signal?.addEventListener('abort', cancel, { once: true })
+  arm()
+  try {
+    const policy = await orAbort(certificatePolicy(url))
+    if (ctl.signal.aborted) throw abortError
+    if (pairing !== remote) throw abortedUpload()
+    if (webViewOnly(policy)) {
+      // XHR follows redirects, including a downgrade to HTTP. fetch can refuse them before
+      // sending the file again, and reports completion instead of per-byte upload progress.
+      const transferMs = Math.ceil(blob.size * 1000 / PROTECTED_UPLOAD_BYTES_PER_SECOND)
+      arm(Math.min(transferMs, PROTECTED_UPLOAD_MS) + idleMs)
+      const requestHeaders = { 'Content-Type': mime, ...authHeaders, ...headers }
+      try {
+        const r = await orAbort(fetch(url, { method: 'PUT', headers: requestHeaders, body: blob, redirect: 'error', signal: ctl.signal }))
+        arm()
+        const text = await orAbort(r.text())
+        if (ctl.signal.aborted) throw abortError
+        const answer = uploadAnswer(r.status, text, r.headers.get('Retry-After'))
+        onProgress?.(blob.size, blob.size)
+        return answer
+      } catch (e) {
+        if (ctl.signal.aborted) throw abortError
+        if (e instanceof TypeError) throw failure('network', 'network')
+        throw e
+      }
+    }
+    return await orAbort(new Promise((resolve, reject) => {
+      xhr = new XHR()
+      xhr.open('PUT', url)
+      xhr.setRequestHeader('Content-Type', mime)
+      for (const [k, v] of Object.entries(authHeaders)) xhr.setRequestHeader(k, v)
+      // The account the upload is meant for (GHSA-699c-6p5r-q574), and anything else the caller adds.
+      if (headers) for (const [k, v] of Object.entries(headers)) xhr.setRequestHeader(k, v)
+      if (xhr.upload) xhr.upload.onprogress = e => { arm(); if (onProgress && e.lengthComputable) onProgress(e.loaded, e.total) }
+      xhr.onprogress = () => arm()
+      xhr.onload = () => {
+        try { resolve(uploadAnswer(xhr.status, xhr.responseText, xhr.getResponseHeader?.('Retry-After'))) }
+        catch (e) { reject(e) }
+      }
+      xhr.onerror = () => reject(failure('network', 'network'))
+      xhr.onabort = () => reject(abortError || abortedUpload())
+      arm()
+      xhr.send(blob)
+    }))
+  } finally {
+    clearTimeout(timer)
+    signal?.removeEventListener('abort', cancel)
+  }
+}
+
+function uploadAnswer(status, text, retryAfter) {
+  let body = null
+  try { body = JSON.parse(text) } catch { /* not JSON: a proxy's page */ }
+  if (body && typeof body !== 'object') body = null
+  if (status >= 200 && status < 300) {
+    if (body) return body
+    throw failure(t('The server answered with something other than openGym data.'), 'bad-response', status)
+  }
+  if (status === 413 && !body) throw failure('HTTP 413', 'proxy-too-large', 413)
+  const e = Object.assign(new Error(refusal(status, body)), { status, code: body?.code || 'http', data: body || {} })
+  if (status === 429) {
+    const seconds = Number(retryAfter)
+    e.retryAfter = Number(body?.retryAfter) || (Number.isFinite(seconds) && seconds > 0 ? seconds : 60)
+  }
+  throw e
 }
 
 // "Failed to fetch" is all the WebView says when pairing never got an answer (#329), and it says
@@ -301,8 +493,11 @@ async function healthAnswer(base, ms) {
   const ctl = typeof AbortController === 'function' ? new AbortController() : null
   let timer = null
   try {
+    const policy = await certificatePolicy(base)
+    const url = base + '/api/health'
+    const init = { method: 'GET', headers: { Accept: 'application/json' }, ...(ctl ? { signal: ctl.signal } : {}) }
     const res = await Promise.race([
-      nativeFetch(base + '/api/health', { method: 'GET', headers: { Accept: 'application/json' }, ...(ctl ? { signal: ctl.signal } : {}) }),
+      webViewOnly(policy) ? fetch(url, { ...init, redirect: 'error' }) : nativeFetch(url, init),
       new Promise((_, reject) => { timer = setTimeout(() => { if (ctl) ctl.abort(); reject(new Error('timeout')) }, ms) }),
     ])
     const text = await res.text()
@@ -319,7 +514,7 @@ async function healthAnswer(base, ms) {
 }
 /** The Android app's own error for a server it cannot reach, in the system's words; '' elsewhere. */
 async function nativeWhy(base, ms) {
-  if (!(await inAndroidApp())) return ''
+  if (!(await inAndroidApp()) || webViewOnly(await certificatePolicy(base))) return ''
   let timer = null
   try {
     await Promise.race([
@@ -332,6 +527,11 @@ async function nativeWhy(base, ms) {
   } finally { clearTimeout(timer) }
 }
 async function whyUnreachable(base, ms) {
+  const policy = await certificatePolicy(base)
+  if (webViewOnly(policy)) {
+    if (policy.problem) return clientCertificateConnectionError(policy.problem)
+    return failure(t('Could not reach {0}. Check the address and that this phone can reach it.', hostOfBase(base)), 'unreachable')
+  }
   let reached = false
   const ctl = typeof AbortController === 'function' ? new AbortController() : null
   let timer = null
@@ -400,7 +600,7 @@ export async function pairRedeem(serverBase, code, { probeMs = PROBE_MS } = {}) 
   try {
     data = await request(serverBase + '/api/pair/redeem', {
       method: 'POST', headers: Object.assign({ 'Content-Type': 'application/json' }, accessFor(serverBase)), body: JSON.stringify({ code })
-    }, TIMEOUT_GET_MS)
+    }, TIMEOUT_GET_MS, redeemTransport(serverBase))
   } catch (e) {
     // A wrong, spent or expired code is the one refusal a person can fix, and the server says it
     // in English only ('invalid or expired code'), so it is said here in the UI language.
@@ -421,16 +621,100 @@ export async function pairRedeem(serverBase, code, { probeMs = PROBE_MS } = {}) 
 export async function oidcRedeem(serverBase, code, verifier) {
   const data = await request(serverBase + '/api/oidc/app/redeem', {
     method: 'POST', headers: Object.assign({ 'Content-Type': 'application/json' }, accessFor(serverBase)), body: JSON.stringify({ code, verifier })
-  }, TIMEOUT_GET_MS)
+  }, TIMEOUT_GET_MS, redeemTransport(serverBase, true))
   if (!data.token || !data.user) throw failure(t('The server answered with something other than openGym data.'), 'bad-response', 200)
   return data
 }
 
 // What a server offers before this phone is connected to it (the provider button on the
 // connect sheet). null when it cannot be read: the pairing code still works then.
-export async function serverConfig(serverBase) {
-  try { return await request(serverBase + '/api/config', { headers: accessFor(serverBase) }, 8000) }
-  catch { return null }
+export async function serverConfig(serverBase, { isolated = false } = {}) {
+  const url = serverBase + '/api/config'
+  const init = { headers: accessFor(serverBase) }
+  try {
+    if (!isolated) return await request(url, init, 8000)
+    const endpoint = new URL(url)
+    const config = await request(endpoint.href, init, 8000, async (url, init) => {
+      const response = await nativeFetch(url, { ...init, redirect: 'error' }, { nativeOnly: true })
+      if (response.url !== url) throw new TypeError('Unexpected config response URL')
+      return response
+    })
+    // A one-time OIDC code could be consumed before CORS hides the WebView response.
+    // Remember the exact origin, subject to the certificate policy when sending the code.
+    viaNative.add(endpoint.origin)
+    return config
+  } catch { return null }
+}
+
+function certificateHealthUrl(serverBase) {
+  const url = new URL(serverBase)
+  url.pathname = url.pathname.replace(/\/+$/, '') + '/api/health'
+  url.search = ''
+  url.hash = ''
+  return url
+}
+
+export function probeClientCertificateHealth(serverBase, signal, { useAccess = false } = {}) {
+  const url = certificateHealthUrl(serverBase)
+  if (useAccess) forgetCertificateFreeRoute(url.origin)
+  // Only pairing needs a readable openGym response through an Access gate. Credentials stay
+  // scoped to this origin, and the WebView refuses redirects for both kinds of probe.
+  const headers = useAccess ? accessFor(url.href) : {}
+  return fetch(url.href, { redirect: 'error', cache: 'no-store', signal, ...(Object.keys(headers).length ? { headers } : {}) })
+}
+
+async function readCertificateFreeHealth(url, signal, { canonicalize = false } = {}) {
+  const request = {
+    method: 'GET', redirect: 'error', signal,
+    headers: { Accept: 'application/json', ...accessFor(url.href) },
+  }
+  const deadline = Date.now() + PROBE_MS
+  const origin = url.origin
+  for (let redirects = 0; redirects <= 5 && !signal?.aborted; redirects++) {
+    const timeoutMs = redirects ? deadline - Date.now() : PROBE_MS
+    if (timeoutMs <= 0) return false
+    const response = await nativeFetch(url.href, request, { nativeOnly: true, timeoutMs })
+    if (response.ok) return response.url === url.href && (await response.json())?.ok === true && !signal?.aborted
+    const target = canonicalize && sameOriginRedirect(response, url.href, origin)
+    if (!target) return false
+    url = target
+  }
+  return false
+}
+
+async function nativeRedemptionRoute(base, signal, refresh) {
+  try {
+    const url = certificateHealthUrl(base)
+    if (url.username || url.password) return false
+    if (url.protocol === 'http:') return viaNative.has(url.origin) || await readCertificateFreeHealth(url, signal, { canonicalize: true })
+    if (url.protocol !== 'https:') return false
+    const status = await clientCertificateStatus(url.href)
+    if (signal?.aborted || status.configured !== false) return false
+    // On return from the system browser, recheck an authorized origin because TLS policy
+    // could have changed since discovery and the WebView may not have seen a challenge yet.
+    if (refresh && status.authorized) return await confirmPairingWithoutCertificate(base, signal, { refresh: true, canonicalize: true })
+    if (certificateFreeOrigins.has(url.origin)) return true
+    if (status.challenged) return false
+    return viaNative.has(url.origin) || await readCertificateFreeHealth(url, signal, { canonicalize: true })
+  } catch { return false }
+}
+
+export async function confirmPairingWithoutCertificate(serverBase, signal, { refresh = false, pairing = remote, canonicalize = false } = {}) {
+  const url = certificateHealthUrl(serverBase)
+  if (url.protocol !== 'https:' || url.username || url.password) return false
+  const status = await clientCertificateStatus(url.href)
+  if (signal?.aborted || pairing !== remote || status.configured !== false || !status.authorized || (!refresh && !status.challenged)) return false
+  // A fresh preflight must not fall through to a previously confirmed optional route.
+  if (refresh) forgetCertificateFreeRoute(url.origin)
+  // Native HTTP never supplies the alias, and this read carries no pairing code or bearer.
+  if (!(await readCertificateFreeHealth(url, signal, { canonicalize })) || pairing !== remote) return false
+  viaNative.add(url.origin)
+  certificateFreeOrigins.set(url.origin, Symbol())
+  return true
+}
+
+export function selectClientCertificate(serverBase, options) {
+  return chooseClientCertificate(serverBase, signal => probeClientCertificateHealth(serverBase, signal), options)
 }
 
 const bufToB64u = buf => btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '')

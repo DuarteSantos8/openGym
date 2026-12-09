@@ -15,6 +15,7 @@ import { effectiveRoutineIds } from './history.js'
 import { NUDGE_COPY, lineIndex, nudgeFor, nudgeMinute, toneOf } from './nudge.js'
 import { excusedOn } from './day-notes.js'
 import { stateJson } from './state-json.js'
+import { withTimeout } from './coach-secrets.js'
 import { buildCheckinNotifications, checkinNames, reminderOf, CHECKIN_WINDOW_DAYS, CHECKIN_ID_BASE } from './checkin-reminder.js'
 
 export const MOBILE = import.meta.env.VITE_MOBILE === '1'
@@ -56,32 +57,46 @@ const FILE = 'opengym-state.json'
 // is the later one (`_ts`) is the copy.
 const FILE_NEW = 'opengym-state.next.json'
 
-export async function nativeLoad() {
+export async function nativeLoad({ strict = false, withOwner = false } = {}) {
   try {
-    const { Filesystem, Directory, Encoding } = await import('@capacitor/filesystem')
-    const read = async path => {
-      try { return JSON.parse((await Filesystem.readFile({ path, directory: Directory.Data, encoding: Encoding.UTF8 })).data) } catch { return null }
-    }
-    const main = await read(FILE)
-    const next = typeof Filesystem.rename === 'function' ? await read(FILE_NEW) : null
-    if (next && typeof next === 'object' && (!main || (Number(next._ts) || 0) > (Number(main._ts) || 0))) return next
-    return main
-  } catch (e) { return null }   // first launch, or unreadable — localStorage copy takes over
+    const { Filesystem } = await filesystem()
+    let snapshotError
+    const main = await readJsonFile(FILE, { strict }).catch(error => {
+      if (!(error instanceof SyntaxError)) throw error
+      snapshotError = error
+      return null
+    })
+    const next = typeof Filesystem.rename === 'function' ? await readJsonFile(FILE_NEW, { strict }).catch(error => {
+      // An interrupted staging write can leave incomplete JSON beside the last committed copy.
+      if (!(error instanceof SyntaxError)) throw error
+      snapshotError ??= error
+      return null
+    }) : null
+    const saved = next && typeof next === 'object' && (!main || (Number(next._ts) || 0) > (Number(main._ts) || 0)) ? next : main
+    if (!saved && snapshotError) throw snapshotError
+    if (!saved) return null
+    const { _mobileMirrorOwner: owner, _liveWorkoutEventIds: liveEventIds, _mobileProfileScope: profileScope, ...state } = saved
+    return withOwner ? { state, owner, liveEventIds, ...(profileScope ? { profileScope } : {}) } : state
+  } catch (e) {
+    if (strict) throw e
+    return null   // first launch, or unreadable — localStorage copy takes over
+  }
 }
 
-export async function nativeSave(state) {
+export async function nativeSave(state, owner, liveEventIds, profileScope) {
   try {
     const { Filesystem, Directory, Encoding } = await import('@capacitor/filesystem')
-    const data = stateJson(state)
+    // The markers belong to this snapshot. Keep them out of the store, sync and exports.
+    const data = stateJson({ ...state, _mobileMirrorOwner: owner, _liveWorkoutEventIds: liveEventIds, _mobileProfileScope: profileScope || undefined })
     if (typeof Filesystem.rename === 'function') {
-      try {
-        await Filesystem.writeFile({ path: FILE_NEW, directory: Directory.Data, data, encoding: Encoding.UTF8 })
-        await Filesystem.rename({ from: FILE_NEW, to: FILE, directory: Directory.Data, toDirectory: Directory.Data })
-        return
-      } catch { /* the plain write below */ }
+      // Only a completed move makes this snapshot authoritative over a leftover stage.
+      await Filesystem.writeFile({ path: FILE_NEW, directory: Directory.Data, data, encoding: Encoding.UTF8 })
+      await Filesystem.rename({ from: FILE_NEW, to: FILE, directory: Directory.Data, toDirectory: Directory.Data })
+    } else {
+      await Filesystem.writeFile({ path: FILE, directory: Directory.Data, data, encoding: Encoding.UTF8 })
     }
-    await Filesystem.writeFile({ path: FILE, directory: Directory.Data, data, encoding: Encoding.UTF8 })
-  } catch (e) { /* keep the localStorage copy */ }
+    return true
+  } catch (e) { return false }
 }
 
 // "Connect to my server" mode (lib/remote.js): which of local-only / a paired remote account this
@@ -89,63 +104,177 @@ export async function nativeSave(state) {
 // is exactly what pushState() PUTs to a server, and a device's own connection secret must never
 // travel as if it were training data.
 const REMOTE_FILE = 'opengym-remote.json'
+export const REMOTE_DELETION_JOURNAL = 'opengym-remote-deleted.json'
+export const WATCH_DELETION_CUTOFF_FILE = 'watch-deletion-cutoff.json'
+export const STASH_FILE = 'opengym-stash.json'
+
+let filesystemModule
+const filesystem = async () => filesystemModule ??= await import('@capacitor/filesystem')
+
+// Capacitor Filesystem's browser implementation has no native error code.
+export const isMissingFile = e => e?.code === 'OS-PLUG-FILE-0008' || (!e?.code && e?.message === 'File does not exist.')
 
 // Small JSON files in the app's private data directory, for device facts that must not ride
 // in S (which syncs and exports): the pairing, and how the Coach runs on this phone.
-export async function readJsonFile(name) {
+export async function readJsonFile(name, { strict = false } = {}) {
   try {
-    const { Filesystem, Directory, Encoding } = await import('@capacitor/filesystem')
+    const { Filesystem, Directory, Encoding } = await filesystem()
     const r = await Filesystem.readFile({ path: name, directory: Directory.Data, encoding: Encoding.UTF8 })
     return JSON.parse(r.data)
-  } catch (e) { return null }
+  } catch (e) {
+    if (strict && !isMissingFile(e)) throw e
+    return null
+  }
 }
 export async function writeJsonFile(name, data) {
   try {
-    const { Filesystem, Directory, Encoding } = await import('@capacitor/filesystem')
+    const { Filesystem, Directory, Encoding } = await filesystem()
     await Filesystem.writeFile({ path: name, directory: Directory.Data, data: JSON.stringify(data), encoding: Encoding.UTF8 })
-  } catch (e) { /* not a Capacitor build, or the write failed — the caller's in-memory copy stands */ }
+    return true
+  } catch (e) { return false }
 }
 
-// Where the pairing lives. It holds the session token, so on iOS it stays out of iCloud and
-// computer backups: Library/NoCloud (Directory.LibraryNoCloud) is excluded from them, where
-// Documents (Directory.Data on iOS) is not. Android keeps it in the app's files and excludes it
-// by name in backup_rules.xml / data_extraction_rules.xml. A restored iPhone is paired again,
-// the same as an Android phone moved through a cloud backup.
-async function remoteDir() {
-  const { Directory } = await import('@capacitor/filesystem')
-  return (await nativePlatform()) === 'ios' ? Directory.LibraryNoCloud : Directory.Data
+// The pairing holds a session token. iOS stores it in Library/NoCloud and Android excludes it
+// by name from backups, so a pairing saved there stays on this device.
+let iosPairingFile = Promise.resolve()
+function withIosPairingFile(operation) {
+  const result = iosPairingFile.then(operation)
+  iosPairingFile = result.then(() => {}, () => {})
+  return result
 }
 
-export async function loadRemoteFile() {
-  try {
-    const { Filesystem, Directory, Encoding } = await import('@capacitor/filesystem')
-    const directory = await remoteDir()
+async function iosPairingPlugin() {
+  const { registerPlugin } = await import('@capacitor/core')
+  // Capacitor method proxies also expose `then`; keep the proxy inside a plain object.
+  return { pairing: registerPlugin('PairingFile') }
+}
+
+let iosLegacyRemoval
+function removeIosLegacyPairing() {
+  // The private copy is already authoritative, so slow legacy cleanup cannot hold up startup.
+  iosLegacyRemoval ??= (async () => {
+    const { Filesystem, Directory } = await filesystem()
+    await Filesystem.deleteFile({ path: REMOTE_FILE, directory: Directory.Data })
+  })().catch(error => {
+    if (!isMissingFile(error)) iosLegacyRemoval = undefined   // retry when the private copy is next used
+  })
+}
+
+function parseIosPairing(text) {
+  const record = JSON.parse(text)
+  if (record?.mode === 'local' || (record?.mode === 'remote' &&
+      typeof record.base === 'string' && record.base && typeof record.token === 'string' && record.token &&
+      typeof record.user?.id === 'string' && record.user.id)) return record
+  throw new SyntaxError('Invalid pairing record')
+}
+
+async function loadIosPairing() {
+  const { pairing } = await iosPairingPlugin()
+  const privateText = (await pairing.readPairing())?.data
+
+  let privateError
+  if (privateText !== undefined) {
     try {
-      const r = await Filesystem.readFile({ path: REMOTE_FILE, directory, encoding: Encoding.UTF8 })
-      return JSON.parse(r.data)
-    } catch (e) {
-      if (directory === Directory.Data) throw e
-    }
-    // An iPhone paired before the move: its pairing is still in Documents. Moved once, then the
-    // backed-up copy is gone.
+      const data = parseIosPairing(privateText)
+      removeIosLegacyPairing()
+      return data
+    } catch (error) { privateError = error }
+  }
+
+  const legacyText = (await pairing.readPairing({ legacy: true }))?.data
+  if (legacyText === undefined) {
+    if (privateError) throw privateError
+    return null
+  }
+  const legacy = parseIosPairing(legacyText)
+  const text = JSON.stringify(legacy)
+  // Older versions wrote the final name directly. Repair a torn private record only when it
+  // contains the full legacy bearer and account, with only final JSON delimiters missing.
+  if (privateError && !(legacy.mode === 'remote' && text.startsWith(privateText) &&
+      /^[}\]]+$/.test(text.slice(privateText.length)))) throw privateError
+
+  await pairing.replacePairing({ data: text })
+  removeIosLegacyPairing()
+  return legacy
+}
+
+export async function loadRemoteFile({ strict = false } = {}) {
+  try {
+    if ((await nativePlatform()) === 'ios') return await withIosPairingFile(loadIosPairing)
+    const { Filesystem, Directory, Encoding } = await filesystem()
     const r = await Filesystem.readFile({ path: REMOTE_FILE, directory: Directory.Data, encoding: Encoding.UTF8 })
-    const data = JSON.parse(r.data)
-    await Filesystem.writeFile({ path: REMOTE_FILE, directory, data: JSON.stringify(data), encoding: Encoding.UTF8, recursive: true })
-    try { await Filesystem.deleteFile({ path: REMOTE_FILE, directory: Directory.Data }) } catch { /* moved; the old copy is only stale */ }
-    return data
-  } catch (e) { return null }   // never decided yet
+    return JSON.parse(r.data)
+  } catch (e) {
+    if (strict && !isMissingFile(e)) throw e
+    return null   // never decided yet
+  }
+}
+
+async function replaceAndroidFile(method, data, options = {}) {
+  const { Capacitor, registerPlugin } = await import('@capacitor/core')
+  if (Capacitor.getPlatform() !== 'android' || !Capacitor.isPluginAvailable?.('PairingFile')) return false
+  await registerPlugin('PairingFile')[method]({ data: JSON.stringify(data), ...options })
+  return true
+}
+
+export async function writeRemoteDeletionJournal(data) {
+  try {
+    if ((await nativePlatform()) === 'ios') {
+      const { pairing } = await iosPairingPlugin()
+      await pairing.replaceRecoveryRecord({ kind: 'deletionJournal', data: JSON.stringify(data) })
+      return true
+    }
+    if (await replaceAndroidFile('replace', data, { deletionJournal: true })) return true
+    return writeJsonFile(REMOTE_DELETION_JOURNAL, data)
+  } catch { return false }
+}
+
+export async function writeWatchDeletionCutoff(data) {
+  try {
+    if ((await nativePlatform()) === 'ios') {
+      const { pairing } = await iosPairingPlugin()
+      await pairing.replaceRecoveryRecord({ kind: 'watchDeletionCutoff', data: JSON.stringify(data) })
+      return true
+    }
+    return await replaceAndroidFile('replaceWatchDeletionCutoff', data)
+  } catch { return false }
+}
+
+export async function writeStashFile(data) {
+  try {
+    if ((await nativePlatform()) === 'ios') {
+      const { pairing } = await iosPairingPlugin()
+      await pairing.replaceRecoveryRecord({ kind: 'stash', data: JSON.stringify(data) })
+      return true
+    }
+    if (await replaceAndroidFile('replaceStash', data)) return true
+    return writeJsonFile(STASH_FILE, data)
+  } catch { return false }
 }
 
 export async function saveRemoteFile(data) {
   try {
-    const { Filesystem, Encoding } = await import('@capacitor/filesystem')
-    const directory = await remoteDir()
-    await Filesystem.writeFile({ path: REMOTE_FILE, directory, data: JSON.stringify(data), encoding: Encoding.UTF8, recursive: true })
-    // The plugin marks Library/NoCloud as excluded from backup each time it looks the folder up,
-    // which does nothing while the folder does not exist yet: the first write creates it, so
-    // one more lookup marks it now rather than on the next launch.
-    if (directory !== (await import('@capacitor/filesystem')).Directory.Data) await Filesystem.stat({ path: REMOTE_FILE, directory })
-  } catch (e) { /* worst case: onboarding asks again next launch */ }
+    if ((await nativePlatform()) === 'ios') {
+      await withIosPairingFile(async () => {
+        const { pairing } = await iosPairingPlugin()
+        await pairing.replacePairing({ data: JSON.stringify(data) })
+        removeIosLegacyPairing()
+      })
+      return true
+    }
+    if (await replaceAndroidFile('replace', data)) return true
+    const { Filesystem, Directory, Encoding } = await filesystem()
+    await Filesystem.writeFile({ path: REMOTE_FILE, directory: Directory.Data, data: JSON.stringify(data), encoding: Encoding.UTF8, recursive: true })
+    return true
+  } catch (e) { return false }
+}
+
+// Never fall back to an unconditional file write. Android checks that the marker still names
+// the same revocation and no newer pairing was saved while cleanup was staging its write.
+export async function retireCertificateRevocation(revocationId) {
+  const { Capacitor, registerPlugin } = await import('@capacitor/core')
+  if (Capacitor.getPlatform() !== 'android' || !Capacitor.isPluginAvailable?.('PairingFile')) return
+  await registerPlugin('PairingFile').retireCertificateRevocation({ revocationId: revocationId ?? '' })
 }
 
 // Keep enough dates queued to cover normal app use between foregrounds without creating an
@@ -240,11 +369,22 @@ export const onChannel = (list, channelId) => (channelId ? list.map(n => ({ ...n
 // the bounded window. Cheap enough to run after any state change — the plan or the reminder time
 // may just have been edited. `interactive` gates the OS permission prompt to the Settings toggle;
 // a background resync never pops a dialog.
-export async function syncReminder(S, interactive = false) {
+let reminderQueue = Promise.resolve()
+export function syncReminder(S, interactive = false) {
+  const result = reminderQueue.then(() => replaceReminders(S, interactive))
+  reminderQueue = result.catch(() => {})
+  return result
+}
+
+async function replaceReminders(S, interactive) {
   // The gym reminder (lib/gym-reminder.js) decides on the phone whether to go off, from what it
   // was last told about today: told again here, after every save and on every return to the app.
   if (MOBILE) import('./gym-reminder.js').then(m => m.pushGymStatus(S)).catch(() => {})
   try {
+    // The background check can still cancel a prior plan's IDs. Retire that plan before
+    // scheduling new notifications with those IDs, and keep concurrent replacements ordered.
+    const check = notifications => import('./nudge-check.js').then(m => m.armNudgeCheck(S, notifications)).catch(() => {})
+    await withTimeout(check([]))
     const { LocalNotifications } = await import('@capacitor/local-notifications')
     await LocalNotifications.cancel({ notifications: [
       ...LEGACY_REMINDER_IDS,
@@ -255,12 +395,10 @@ export async function syncReminder(S, interactive = false) {
     const r = S.reminder
     // The check-in reminder (lib/checkin-reminder.js) is its own switch: on without the workout one.
     const checkin = reminderOf(S).on
-    // The background check (lib/nudge-check.js) follows what is scheduled: nothing, nothing to check.
-    const check = notifications => import('./nudge-check.js').then(m => m.armNudgeCheck(S, notifications)).catch(() => {})
-    if (!r?.on && !checkin) { await check([]); return true }
+    if (!r?.on && !checkin) return true
     let perm = await LocalNotifications.checkPermissions()
     if (perm.display !== 'granted' && interactive) perm = await LocalNotifications.requestPermissions()
-    if (perm.display !== 'granted') { await check([]); return false }
+    if (perm.display !== 'granted') return false
     // Settings → Reminders → Sounds (lib/reminder-sounds.js): each kind on the channel of its sound.
     const [workoutCh, checkinCh] = await reminderChannels(S)
     const notifications = onChannel(r?.on ? [...buildReminderNotifications(S), ...buildNudgeNotifications(S)] : [], workoutCh)
@@ -270,7 +408,7 @@ export async function syncReminder(S, interactive = false) {
       const { withoutAlarmPrompt } = await import('./exact-alarm.js')
       await LocalNotifications.schedule({ notifications: await withoutAlarmPrompt(LocalNotifications, [...notifications, ...checkins], { prompt: interactive }) })
     }
-    await check(notifications)
+    if (notifications.length) await withTimeout(check(notifications)).catch(() => {})
     return true
   } catch (e) { return false }
 }

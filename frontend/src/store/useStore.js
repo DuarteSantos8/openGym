@@ -9,24 +9,26 @@ import { DEMO, DEMO_SEEDED } from '../lib/demo.js'
 import { rememberDefaultLang } from '../lib/default-lang.js'
 import { guestAllowed } from '../lib/guest.js'
 import { stateJson } from '../lib/state-json.js'
-import { MOBILE, initReminderSync, nativeLoad, nativeSave, onAppActive, readJsonFile, syncReminder, writeAutoBackup, writeJsonFile } from '../lib/mobile.js'
+import { MOBILE, STASH_FILE, WATCH_DELETION_CUTOFF_FILE, initReminderSync, loadRemoteFile, nativeLoad, nativeSave, onAppActive, readJsonFile, saveRemoteFile, syncReminder, writeAutoBackup, writeRemoteDeletionJournal, writeStashFile, writeWatchDeletionCutoff } from '../lib/mobile.js'
 import { initHealthSync, syncHealth, readHealth } from '../lib/health-sync.js'
 import { refillIfComplete } from '../lib/rotation.js'
 import { liftLegacy } from '../lib/sync-legacy.js'
 import { mergeStates, localExtras, stampChange, highestStamp, stampRestore, stampReplace, inUnitOf, keepReset, resetIdsOf, mergeResetIds, entryKey } from '../lib/sync-merge.js'
 import { convertStateUnit } from '../lib/units.js'
-import { pendingRefCount, settleMedia, loadPending } from '../lib/media-owed.js'
+import { pendingRefCount, settleMedia, loadPending, withMediaDownloadsPaused, drainMediaWrites } from '../lib/media-owed.js'
 import { keptHashes } from '../lib/media-refs.js'
 import { mediaStore, mediaStoreInUse } from '../lib/media-store.js'
 import { countChanges, syncFingerprint } from '../lib/sync-changes.js'
 import { saveWorkoutEdit, deleteEditedWorkout } from '../lib/session-edit.js'
 import { appBase } from '../lib/app-base.js'
 import { linkTokenFromSearch, stripLinkFromUrl } from '../lib/device-link.js'
-import { loadRemote, chooseLocal, forgetRemote, connect, connectWithProvider, normalizeServerUrl, renewToken } from '../lib/remote.js'
+import { loadRemote, chooseLocal, forgetRemote, connect, connectWithProvider, renewToken, markRemoteDeleted, finishRemoteCleanup } from '../lib/remote.js'
+import { restoreClientCertificateServer } from '../lib/client-certificate.ts'
 import { takeOidcReturn } from '../lib/oidc.js'
-import { loadCfAccess, reloadCfAccess } from '../lib/cf-access.js'
+import { loadCfAccess, reloadCfAccess, suspendCfAccess } from '../lib/cf-access.js'
 import { loadCoachDevice, saveCoachDevice, coachDeviceSettings } from '../lib/coach-device.js'
 import { initCoachSchedule } from '../lib/coach-schedule.js'
+import { withTimeout } from '../lib/coach-secrets.js'
 import { RTL_LANGS } from '../lib/i18n-core.js'
 import { DEFAULT_TEMPLATE_ID } from '../lib/structuralBalanceTemplates.js'
 
@@ -57,7 +59,6 @@ const SYNCED_FP_KEY = 'gym_synced_fp'  // a fingerprint of that copy (lib/sync-c
 // Changes a forced sign-out or disconnect kept on this device, by server and account, until it
 // reaches that server as that account again. On a phone also a file beside the state mirror.
 const STASH_KEY = 'gym_stash'
-const STASH_FILE = 'opengym-stash.json'
 // A browser sign-out whose request never reached the server. The session cookie is HttpOnly, so
 // only the server's answer to /api/logout takes it out of the browser; until that answer comes,
 // boot sends the logout again instead of asking /api/me, which would sign the browser straight
@@ -78,8 +79,7 @@ function logoutOwed(on) {
   } catch { /* private mode with storage blocked */ }
   return false
 }
-// Mobile build: whose copy the file mirror (lib/mobile.js, opengym-state.json) holds, and which
-// one — { owner, ts }, written after it (saveMirror). A device fact, so never inside S.
+// Older mirrors recorded their owner in a side file. New snapshots carry their own owner.
 const MIRROR_OWNER_FILE = 'opengym-state-owner.json'
 const CHECK_MIN_MS = 3000    // rev checks closer together than this are the same event (focus + visibility)
 const POLL_MS = 30000        // while the app is open and signed in, ask the server for its revision this often
@@ -370,17 +370,18 @@ export function restartedState(cur) {
   return s
 }
 
-function loadState() {
+function loadSavedState(liveEvents, initial = false) {
   try {
     const raw = localStorage.getItem(KEY)
     if (raw) {
-      const saved = JSON.parse(raw)
-      const s = sanitizeAccent(Object.assign(clone(DEF), saved))
-      if (!saved.lang) s.lang = detectedLang()
+      const { _liveWorkoutEventIds: ids, _mobileProfileScope, ...saved } = JSON.parse(raw)
+      const s = Object.assign(clone(DEF), saved)
+      if (initial && !saved.lang) s.lang = detectedLang()
+      if (MOBILE && s.active && Array.isArray(ids)) liveEvents.set(s, ids)
       return s
     }
   } catch (e) { /* ignore */ }
-  return freshState()
+  return null
 }
 
 // Whether a copy holds anything of its own worth keeping over another: workouts, routines,
@@ -438,6 +439,10 @@ export const useStore = create((set, get) => {
   // as it was. Syncing waits meanwhile (a pull landing in the copy would be lost with it).
   let sandbox = null       // { real, owesPush }
   const live = () => (sandbox ? sandbox.real : get().S)
+  // The IDs describe the workout in this exact snapshot. They must travel with the two private
+  // device saves, without entering S (the profile sent to the server and written to backups).
+  const liveEvents = new WeakMap()
+  let liveEventId = null
   let seenOwner = (() => { try { return localStorage.getItem('gym_owner') } catch { return null } })()
   // Another tab signed in or out under this one (the gym_owner storage event below): what this
   // tab holds is no copy of the new owner's, so it writes nothing until it has taken that owner's
@@ -590,6 +595,7 @@ export const useStore = create((set, get) => {
      still owed is not lost by this: an account switch keeps it aside for A first
      (keepForPrevious), and a copy that stays A's (a session that ended) still owes it. */
   let syncSession = { uid: null, server: null }
+  let profileScope = ''
   // The requests in flight belong to the session that is over: nobody waits on them any more.
   const openSession = () => {
     syncSession = { uid: get()?.user?.id ?? null, server: serverBase() }
@@ -606,7 +612,7 @@ export const useStore = create((set, get) => {
     if (syncSession.uid !== (get()?.user?.id ?? null) || syncSession.server !== serverBase()) openSession()
     return syncSession
   }
-  const isCurrent = tok => tok === currentSession()
+  const isCurrent = tok => tok === currentSession() && !get().mobileDisconnectPending
   // Another account, or another server: what was armed for the previous one goes too.
   const newSession = () => {
     openSession()
@@ -623,26 +629,33 @@ export const useStore = create((set, get) => {
     if (base === pairedBase) return
     pairedBase = base
     newSession()
+    set({ config: null })
   }
 
   initReminderSync(() => get().S)
   // A phone with its own Coach key runs its automatic reviews itself, while the app is open.
   initCoachSchedule(() => get())
   // What it reads back from the health hub (heart rate, weigh-ins) goes in as any change does.
-  initHealthSync(() => get().S, fn => get().update(fn))
+  initHealthSync(() => get().S, fn => {
+    // Let Health retry the import instead of advancing its cursor past an unsaved change.
+    if (get().mobileRecoveryPending || get().mobileDisconnectPending) throw new Error(t('Could not save'))
+    get().update(fn)
+  })
 
-  // Mobile build: the file mirror, and beside it whose copy it is and which one (its `_ts`) —
-  // restoreFromMirror takes the file back only for that account, and only while the two agree,
-  // so a mirror write that failed, or a kill between the two writes, leaves a file that is never
-  // taken. One write at a time, each of the copy in the store when its turn comes: a slow write
-  // can never land after a later one.
-  const saveMirror = () => (mirrorQ = mirrorQ.then(async () => {
+  // Mobile build: the file mirror includes the owner of the saved copy. Write each copy when
+  // its turn comes so a slow write can never land after a later one.
+  const queueMirror = run => {
+    const result = mirrorQ.then(run).catch(() => null)
+    mirrorQ = result
+    return result
+  }
+  const saveMirror = () => queueMirror(async () => {
     const S = live()
-    let owner = null
-    try { owner = localStorage.getItem('gym_owner') } catch { /* unknown — the file is then nobody's */ }
-    await nativeSave(S)
-    await writeJsonFile(MIRROR_OWNER_FILE, { owner, ts: S._ts || 0 })
-  }).catch(() => {}))
+    let owner = false
+    // Unknown ownership must not fall back to a legacy owner file or count as a guest copy.
+    try { owner = localStorage.getItem('gym_owner') } catch { /* unavailable */ }
+    return nativeSave(S, owner, liveEvents.get(S), profileScope)
+  })
   // Mobile build: mirror the state into a file in the app's data directory (survives WebView
   // storage eviction) and keep the native reminder schedule in step with the weekly plan.
   // `now` skips the wait and returns the write, for a copy that replaced the last one wholesale.
@@ -685,13 +698,12 @@ export const useStore = create((set, get) => {
     const tag = readWidOwner()
     return tag === null || tag === (seenOwner || '')
   }
-  const readSaved = () => {
-    try { const raw = localStorage.getItem(KEY); return raw ? Object.assign(clone(DEF), JSON.parse(raw)) : null } catch { return null }
-  }
+  const readSaved = () => loadSavedState(liveEvents)
   // Another tab's copy joined into `mine`; `touched` when this change set the running workout.
   const joinTabs = (mine, theirs, touched) => {
     const merged = Object.assign(clone(DEF), mergeStates(mine, theirs))
     merged.active = touched ? carryActive(mine, merged) : carryActive(theirs, merged)
+    if (MOBILE) liveEvents.set(merged, liveEvents.get(touched ? mine : theirs) ?? [])
     return merged
   }
   // `S` with what another tab saved since this one last read or wrote the copy; null when there is
@@ -722,7 +734,12 @@ export const useStore = create((set, get) => {
     if (sandbox) { set({ S }); return }
     if (refuseStale(S)) return
     const { base, owed } = metaOf()   // the copy being replaced; the new one stands where it stood
-    const joined = joinSaved(S, get()?.S)
+    const prev = get()?.S
+    if (MOBILE && !liveEvents.has(S) && S.active && S.active.id === prev?.active?.id) {
+      const ids = liveEvents.get(prev)
+      if (ids?.length) liveEvents.set(S, ids)
+    }
+    const joined = joinSaved(S, prev)
     if (joined) S = joined
     // A join holds another tab's changes, which this copy then owes the server too.
     if (stamp || joined) S._ts = Math.max(Date.now(), (base?.ts || 0) + 1, Number(S._ts) || 0)
@@ -741,7 +758,10 @@ export const useStore = create((set, get) => {
       // The marker goes first: a tab that loads the copy in between gets an older base than the
       // copy's, which costs one merge at worst — never a newer one, which would lose data.
       saveMarker(base)
-      localStorage.setItem(KEY, stateJson(S))
+      const ids = liveEvents.get(S)
+      localStorage.setItem(KEY, stateJson(ids?.length || profileScope
+        ? { ...S, _liveWorkoutEventIds: ids, _mobileProfileScope: profileScope || undefined }
+        : S))
       localStorage.setItem(WID_OWNER_KEY, seenOwner || '')
       const wid = Date.now().toString(36) + Math.random().toString(36).slice(2, 8)
       localStorage.setItem(WID_KEY, wid)
@@ -783,7 +803,7 @@ export const useStore = create((set, get) => {
   }
   // Boot's last step: from here on changes push, and one made during boot goes now.
   const finishBoot = (extra = {}) => {
-    set({ ready: true, ...extra })
+    set({ ready: true, mobileRecoveryPending: false, ...extra })
     if (pushPending && get().user) {
       clearTimeout(pushTm)
       pushTm = setTimeout(() => get().pushState(), 1500)
@@ -798,7 +818,7 @@ export const useStore = create((set, get) => {
   // desktop tab left open all week used to show, and then push, whatever they last had.
   const checkRev = async (force = false) => {
     if (sandbox) return
-    if (!get().user || !get().ready || document.visibilityState === 'hidden') return
+    if (!get().user || !get().ready || get().mobileDisconnectPending || document.visibilityState === 'hidden') return
     if (!force && Date.now() - lastCheck < CHECK_MIN_MS) return
     lastCheck = Date.now()
     // A sign-in still deciding what becomes of this copy: no check of its own. One whose adoption
@@ -824,13 +844,31 @@ export const useStore = create((set, get) => {
     clearTimeout(pollTm)
     pollTm = setTimeout(() => { checkRev(); schedulePoll() }, POLL_MS)
   }
+  let readingWatchCutoff = null
+  const loadWatchCutoff = () => {
+    if (!readingWatchCutoff) {
+      readingWatchCutoff = withTimeout(readJsonFile(WATCH_DELETION_CUTOFF_FILE, { strict: true }))
+        .then(value => {
+          const cutoff = value === null ? 0 : value
+          // A deletion may have advanced the cutoff while the read was in flight.
+          if (get().watchDeletionCutoff === null && Number.isSafeInteger(cutoff) && cutoff >= 0) {
+            set({ watchDeletionCutoff: cutoff })
+          }
+        }, () => {})
+        .finally(() => { readingWatchCutoff = null })
+    }
+    return readingWatchCutoff
+  }
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') checkRev() })
   window.addEventListener('focus', () => checkRev())
   window.addEventListener('pageshow', e => { if (e.persisted) checkRev() })
   window.addEventListener('online', () => checkRev(true))   // also retries a push that failed offline
   // Back in the app: a Cloudflare Access token the last start could not read (a locked iPhone that
   // started the app in the background, #1529) is read again before the check goes out.
-  onAppActive(() => { reloadCfAccess().catch(() => false).then(() => checkRev()) })
+  onAppActive(() => {
+    if (get().watchDeletionCutoff === null) void loadWatchCutoff()
+    reloadCfAccess().catch(() => false).then(() => checkRev())
+  })
   schedulePoll()
 
   // Both copies changed: keep both sides' entries, let the newer copy decide the rest
@@ -1080,7 +1118,7 @@ export const useStore = create((set, get) => {
     if (u && readOwner() === u.id && readWidOwner() !== u.id) persist(get().S, false, false)
   }
   const syncFromSaved = () => {
-    if (sandbox) return
+    if (sandbox || get().mobileDisconnectPending) return
     if (handedOver) { takeSaved(); return }
     const wid = readWid()
     if (wid === seenWid || !savedIsMine()) return
@@ -1117,6 +1155,14 @@ export const useStore = create((set, get) => {
     await settleMedia(get().S)
   }
 
+  const drainBrowserMedia = async () => {
+    if (MOBILE) return
+    const session = currentSession()
+    const owner = readOwner()
+    await drainMediaWrites()
+    if (!isCurrent(session) || readOwner() !== owner) throw new Error(t('Could not save'))
+  }
+
   // Forget where this device stood with the server — a different account, a sign-out. The copy
   // that replaces it descends from no revision and owes nothing.
   const forgetSync = () => {
@@ -1129,7 +1175,11 @@ export const useStore = create((set, get) => {
   // Everything a sign-out leaves behind on this device, whichever way it was triggered. The owner
   // goes before the wiped copy is written: another tab must learn that the copy is nobody's before
   // it sees the new copy, or it joins its own copy of the account into it (QA 2026-10-06).
-  const clearLocalSession = () => {
+  const clearLocalSession = async (localCopy, { recoveryAt, sweepMedia = true, waitForSweep = false } = {}) => {
+    // Mobile cleanup can retry from its durable marker. The browser drains before sending
+    // the request, so a failed drain cannot leave a deleted account signed in locally.
+    if (MOBILE) await drainMediaWrites()
+    if (recoveryAt !== undefined) localCopy = newestGuestCopy(localCopy, recoveryAt)
     const hadMedia = keptHashes(get().S).size > 0
     get().setUser(null)
     localStorage.removeItem('gym_guest')
@@ -1141,7 +1191,7 @@ export const useStore = create((set, get) => {
     seenOwner = null   // a guest's tab now: it joins what other signed-out tabs save (as setUser)
     handedOver = false
     // Signed out, this device is nobody's: the sign-in screen is in the instance's language.
-    persist(freshState(), false)
+    persist(localCopy || freshState(), false)
     // The openNutrition link (lib/sister-nutrition.js) is this device's, but what it cached is what
     // the signed-out person ate: on a shared device it must not show on the next account's Home,
     // report or month story. Their token goes too; linking again is one code.
@@ -1164,13 +1214,18 @@ export const useStore = create((set, get) => {
     // and on a shared device it must not outlast the sign-out. The app's sync opens the store at
     // start (lib/media-sync.js), so there this always runs; only a store nothing has opened is
     // left alone, since nothing can have been put into it.
-    if (hadMedia || mediaStoreInUse()) {
+    let mediaSwept
+    if (sweepMedia && (hadMedia || mediaStoreInUse() || waitForSweep)) {
       const since = Date.now()
-      Promise.resolve(wiped).then(() => readStashes())
-        .then(all => mediaStore.retainOnly(new Set(Object.values(all).flatMap(e => [...keptHashes(e?.state)])), { keepPutAfter: since }))
-        .catch(() => {})
+      mediaSwept = Promise.resolve(wiped).then(() => readStashes({ strict: true }))
+        .then(all => mediaStore.retainOnly(
+          new Set([...keptHashes(localCopy), ...Object.values(all).flatMap(e => [...keptHashes(e?.state)])]),
+          { keepPutAfter: since, strict: waitForSweep },
+        ))
+        .then(() => true, () => false)
     }
-    return MOBILE ? Promise.all([wiped, coachGone]).then(([w]) => w) : wiped
+    return MOBILE ? Promise.all([wiped, coachGone, waitForSweep ? mediaSwept : undefined])
+      .then(([saved, , swept]) => saved && swept !== false) : wiped
   }
 
   /* The changes a forced sign-out or disconnect keeps, so that no change is ever lost silently.
@@ -1178,24 +1233,193 @@ export const useStore = create((set, get) => {
      address — in localStorage and, on a phone, in a file beside the state mirror, since the
      sign-out wipes the rest. */
   const stashKey = (server, uid) => (server || '') + '|' + uid
-  const readStashes = async () => {
-    let all = {}
-    try { all = JSON.parse(localStorage.getItem(STASH_KEY)) || {} } catch { /* none */ }
-    if (MOBILE) { const f = await readJsonFile(STASH_FILE); if (f && typeof f === 'object') all = { ...all, ...f } }
-    return all
+  const readLocalStashes = strict => {
+    try { return JSON.parse(localStorage.getItem(STASH_KEY)) || {} }
+    catch (error) { if (strict) throw error; return {} }
   }
-  // True when at least one durable copy of the stashes was written.
-  const writeStashes = async all => {
-    const empty = !Object.keys(all).length
-    let ok = false
-    try { if (empty) localStorage.removeItem(STASH_KEY); else localStorage.setItem(STASH_KEY, JSON.stringify(all)); ok = true } catch { /* full */ }
-    if (MOBILE) {
-      await writeJsonFile(STASH_FILE, all)
-      const back = await readJsonFile(STASH_FILE)
-      ok = ok || (!!back && Object.keys(back).length === Object.keys(all).length)
+  const mergeStashes = (local, native) => {
+    // A native tombstone masks a WebView copy that could not be removed.
+    return Object.fromEntries(Object.entries({ ...local, ...native }).filter(([, entry]) => entry !== null))
+  }
+  const readStashes = async ({ strict = false } = {}) => {
+    const local = readLocalStashes(strict)
+    return mergeStashes(local, MOBILE ? await readJsonFile(STASH_FILE, { strict }) : null)
+  }
+  let stashWrites = Promise.resolve()
+  const updateStashes = (update, { deletedKeys = [], newKey, allowUnreadableWebView = false } = {}) => {
+    const run = async () => {
+      let local, native
+      try { local = readLocalStashes(true) }
+      catch { if (!allowUnreadableWebView) return false }
+      try {
+        if (MOBILE) native = await readJsonFile(STASH_FILE, { strict: true })
+      } catch { return false }   // An unreadable file may still hold other stashes and tombstones.
+      const all = mergeStashes(local, native)
+      if (update(all) === false) return false
+      let written = false
+      if (MOBILE) {
+        const tombstones = Object.fromEntries(Object.entries(native || {}).filter(([key, entry]) => entry === null && key !== newKey))
+        for (const key of deletedKeys) tombstones[key] = null
+        written = await writeStashFile({ ...all, ...tombstones })
+        // A native entry takes precedence over a WebView replacement or removal.
+        if (!written && (deletedKeys.length || (newKey && Object.hasOwn(native || {}, newKey)) ||
+            Object.keys(native || {}).some(key => native[key] !== null && !Object.hasOwn(all, key)))) return false
+      }
+      const empty = !Object.keys(all).length
+      let saved = false
+      if (local) {
+        try { if (empty) localStorage.removeItem(STASH_KEY); else localStorage.setItem(STASH_KEY, JSON.stringify(all)); saved = true } catch { /* full */ }
+      }
+      set({ keptRev: get().keptRev + 1 })
+      return written || saved || empty
     }
-    set({ keptRev: get().keptRev + 1 })
-    return ok || empty
+    if (!MOBILE) return run()
+    // Hold the queue from the first read through publication. Atomic replacement alone cannot
+    // stop an older snapshot from overwriting a deletion tombstone.
+    const result = stashWrites.then(run)
+    stashWrites = result.then(() => {}, () => {})
+    return result
+  }
+
+  const clearDeletedStash = async ({ server, uid, preserveStash }) => {
+    if (!uid || preserveStash) return true
+    const key = stashKey(server, uid)
+    // Rejoining also claims the address-less stash from older mobile installations.
+    const deletedKeys = MOBILE && server ? [key, stashKey(null, uid)] : [key]
+    return updateStashes(all => {
+      for (const key of deletedKeys) delete all[key]
+    }, { deletedKeys })
+  }
+
+  const enterLocalMode = () => {
+    setPairedBase(null)
+    setSync({ server: null })
+    get().setGuest(true)
+  }
+
+  const newestGuestCopy = (saved, at) => {
+    const current = get().S
+    return !get().user && !readOwner() && get().isGuest() && current._ts >= at &&
+      (!saved || current._ts > saved._ts) ? current : saved
+  }
+
+  const readMobileRecovery = cleanup => {
+    const pending = saveTm ? nativePersist(true) : null
+    return queueMirror(async () => {
+      if (pending && !(await pending)) return null
+      const snapshot = await nativeLoad({ strict: true, withOwner: true })
+      const mirror = snapshot?.state
+      let owner = snapshot?.owner
+      const at = cleanup?.at ?? 0
+      if (owner === undefined && mirror) {
+        const legacy = await readJsonFile(MIRROR_OWNER_FILE, { strict: true })
+        if (legacy && legacy.ts !== mirror?._ts) {
+          // A legacy split write is recoverable if WebView still has this exact guest copy.
+          const current = newestGuestCopy(undefined, at)
+          if (!current || !mirror || stateJson(current) !== stateJson(mirror)) return null
+          owner = null
+        } else owner = legacy?.owner
+      }
+      // The wipe may have completed before detachment did. A confirmed guest mirror from
+      // after that decision can hold new local workouts and must be kept on a retry.
+      const saved = owner === null && mirror?._ts >= at ? mirror : undefined
+      if (saved) liveEvents.set(saved, Array.isArray(snapshot.liveEventIds) ? snapshot.liveEventIds : [])
+      const localCopy = newestGuestCopy(saved, at)
+      if (!localCopy) return {}
+      const restored = sanitizeAccent(Object.assign(clone(DEF), localCopy))
+      liveEvents.set(restored, liveEvents.get(localCopy) ?? [])
+      return { localCopy: restored }
+    })
+  }
+
+  const wipeMobileSession = async (cleanup, localCopy, recovering = false) => {
+    suspendCfAccess()
+    setRemoteAuth('', null)
+    profileScope = ''
+    try {
+      await stopTimers({ discard: true })
+      const stashesCleared = cleanup.kind !== 'delete' || await clearDeletedStash(cleanup)
+      const wiped = await clearLocalSession(localCopy, {
+        recoveryAt: recovering ? cleanup.at : undefined,
+        sweepMedia: stashesCleared,
+        // Confirm cleanup after both download writes and direct picks have settled.
+        waitForSweep: true,
+      })
+      let watchCutoffSaved = true
+      if (cleanup.kind === 'delete' && cleanup.at > 0) {
+        const cutoff = Math.max(get().watchDeletionCutoff ?? 0, cleanup.at)
+        set({ watchDeletionCutoff: cutoff })
+        watchCutoffSaved = await writeWatchDeletionCutoff(cutoff)
+      }
+      const finished = await finishRemoteCleanup(cleanup, wiped && stashesCleared && watchCutoffSaved)
+      enterLocalMode()
+      return finished
+    } catch {
+      set({ ready: false, mobileRecoveryPending: true })
+      return false
+    }
+  }
+
+  const repairMixedBackup = async discardCopy => {
+    try {
+      if (discardCopy === 'mirror') {
+        // Replace the deleted mirror with the surviving browser copy before boot compares
+        // timestamps. Leave the journal in place if the replacement cannot be saved.
+        if (!(await nativePersist(true))) return false
+      } else {
+        const snapshot = await nativeLoad({ strict: true, withOwner: true })
+        if (!snapshot) return false
+        let owner = snapshot.owner
+        if (owner === undefined) {
+          const legacy = await readJsonFile(MIRROR_OWNER_FILE, { strict: true })
+          if (legacy?.ts === snapshot.state._ts) owner = legacy?.owner
+        }
+        // Clear the deleted WebView session without touching the unrelated mirror or stashes.
+        await stopTimers({ discard: true })
+        get().setUser(null)
+        forgetSync()
+        releaseAdopt()
+        localStorage.removeItem(KEY)
+        localStorage.removeItem('gym_owner_name')
+        localStorage.removeItem('gym_owner')
+        if (typeof owner === 'string' && owner) localStorage.setItem('gym_owner', owner)
+        seenOwner = readOwner()
+        restoreMirrorSnapshot(snapshot)
+        // A force-stop may roll back the WebView's writes. Keep the proof until a
+        // new startup can verify that the deleted copy no longer appears on disk.
+        return true
+      }
+      return await writeRemoteDeletionJournal(false)
+    } catch { return false }
+  }
+
+  // Pairing, adoption and detachment all replace the same session and its local copy.
+  let mobileAccountTransition = Promise.resolve()
+  const withMobileAccountTransition = run => {
+    if (!MOBILE) return run()
+    const result = mobileAccountTransition.then(run)
+    mobileAccountTransition = result.then(() => {}, () => {})
+    return result
+  }
+  const withCurrentMobileAccount = run => {
+    if (!MOBILE) return run()
+    const session = currentSession()
+    return withMobileAccountTransition(() => {
+      if (session !== currentSession()) throw new Error(t('Could not save'))
+      return run()
+    })
+  }
+  const resumeMobileCleanup = async () => {
+    const cleanup = (await loadRemote({ requireReadable: true }))?.sessionCleanup
+    if (!cleanup) return
+    if (cleanup.discardCopy) {
+      if (!(await repairMixedBackup(cleanup.discardCopy))) throw new Error(t('Could not save'))
+      return
+    }
+    const recovery = await readMobileRecovery(cleanup)
+    if (!recovery || !(await withMediaDownloadsPaused(() => wipeMobileSession(cleanup, recovery.localCopy, true)))) {
+      throw new Error(t('Could not save'))
+    }
   }
   // A different account signing in on a copy whose session ended without a sign-out (it expired,
   // was revoked, the server no longer knows the account) — or on a live one that still owes it or
@@ -1204,12 +1428,8 @@ export const useStore = create((set, get) => {
   // sign-out keeps what it owed, for when that account comes back. Not only what it owed: a copy
   // in step with a server that has since lost the account (rebuilt, the account deleted, the data
   // directory gone) is the last one there is, and a workout running here never reached any server.
-  // A proper sign-out clears the owner first, so a shared device keeps nothing after one. Written
-  // to localStorage right here, since setUser wipes the copy straight after; on a phone the file
-  // follows, and pairing waits for it (`keeping`) before it goes on. Kept changes can be saved as a
-  // backup file from Settings (keptState), to import into another profile.
-  const keepForPrevious = (uid, wasHeld = false) => {
-    syncFromSaved()
+  // A proper sign-out clears the owner first, so a shared device keeps nothing after one.
+  const previousProfile = (uid, wasHeld) => {
     const S = get().S
     if (!hasData(S) && !S.active && !pendingRefCount(S)) return
     // Still signed in (an account switch on a live session): its server has the copy, so only
@@ -1220,18 +1440,31 @@ export const useStore = create((set, get) => {
     const held = live && wasHeld && hasData(S)
     if (live && !held && !(owesOwn() && hasData(S)) && !pendingRefCount(S) && !S.active) return
     const server = serverBase()
-    const key = stashKey(server, uid)
-    let all = {}
-    try { all = JSON.parse(localStorage.getItem(STASH_KEY)) || {} } catch { /* none */ }
-    const prev = all[key]?.state
-    const state = prev ? mergeStates(S, prev) : clone(S)
-    state.active = carryActive(S, state) || carryActive(prev, state) || null
     // The name comes from beside the owner when the account is no longer signed in here (its
     // session ended), so the screens say whose changes these are rather than an id.
     let name = get().user?.id === uid ? get().user.name || '' : ''
     if (!name) { try { name = localStorage.getItem('gym_owner_name') || '' } catch { /* the id then */ } }
-    const entry = { server: server || null, uid, name, at: Date.now(), state, ...(held || all[key]?.adopt ? { adopt: true } : {}) }
-    all[key] = entry
+    return { S, uid, server, name, held }
+  }
+  const previousEntry = ({ S, uid, server, name, held }, saved) => {
+    const prev = saved?.state
+    const state = prev ? mergeStates(S, prev) : clone(S)
+    state.active = carryActive(S, state) || carryActive(prev, state) || null
+    return { server: server || null, uid, name, at: Date.now(), state, ...(held || saved?.adopt ? { adopt: true } : {}) }
+  }
+  // Browser sign-in and startup can set the user synchronously. A phone pairing below keeps
+  // the previous copy before publishing the replacement pairing on disk.
+  const keepForPrevious = (uid, wasHeld) => {
+    syncFromSaved()
+    const profile = previousProfile(uid, wasHeld)
+    if (!profile) return
+    const key = stashKey(profile.server, uid)
+    if (MOBILE) {
+      keeping = updateStashes(all => { all[key] = previousEntry(profile, all[key]) }, { newKey: key }).catch(() => {})
+      return
+    }
+    const all = readLocalStashes(false)
+    all[key] = previousEntry(profile, all[key])
     // A second full copy beside the first may not fit (a profile near the size limit): the copy
     // in storage is wiped next anyway, so it makes the room.
     const v = JSON.stringify(all)
@@ -1240,52 +1473,108 @@ export const useStore = create((set, get) => {
       try { localStorage.removeItem(KEY); localStorage.setItem(STASH_KEY, v) } catch { /* still full — the file may still take it */ }
     }
     set({ keptRev: get().keptRev + 1 })
-    if (MOBILE) keeping = readStashes().then(f => writeStashes({ ...f, [key]: entry })).catch(() => {})
   }
+  const preservePreviousPairing = async session => {
+    const owner = localStorage.getItem('gym_owner')
+    const differentServer = pairedBase && pairedBase !== session.base
+    if (owner === session.user.id && pairedBase === session.base && profileScope) session.profileScope = profileScope
+    if (!owner || (owner === session.user.id && !differentServer)) return true
+    if (differentServer) await stopTimers()
+    syncFromSaved()
+    const profile = previousProfile(owner, adoptHold)
+    // Keep new edits out of the handoff while this last copy becomes durable.
+    set({ mobileDisconnectPending: true })
+    if (differentServer) {
+      session.replacesProfile = true
+      session.profileScope = session.pairingId
+    }
+    if (!profile) return true
+    const key = stashKey(profile.server, owner)
+    return updateStashes(all => { all[key] = previousEntry(profile, all[key]) }, { newKey: key })
+  }
+  const finishProfileHandoff = async remote => {
+    profileScope = remote?.profileScope || ''
+    if (!remote?.replacesProfile) return remote
+    const { replacesProfile, ...session } = remote
+    // The old copy is already stashed under its original server. A stopped app can retry
+    // wiping the active copy before sending any request for the replacement pairing.
+    setRemoteAuth('', null)
+    try {
+      await stopTimers({ discard: true })
+      if (await clearLocalSession(undefined, { sweepMedia: false }) && await saveRemoteFile(session)) return session
+    } catch { /* Leave the handoff recorded for recovery. */ }
+    set({ ready: false, mobileRecoveryPending: true })
+    throw new Error(t('Could not save'))
+  }
+  const discardUnscopedCache = async () => {
+    const raw = localStorage.getItem(KEY)
+    let scope
+    try { scope = JSON.parse(raw)?._mobileProfileScope } catch { /* an unreadable snapshot has no proof of ownership */ }
+    if (scope === profileScope) return
+    // A force-stop may roll back WebView storage after the atomic pairing record has changed.
+    // Discard the old cache before allowing the new pairing to restore its own native mirror.
+    await stopTimers({ discard: true })
+    get().setUser(null)
+    localStorage.removeItem(KEY)
+    localStorage.removeItem('gym_owner')
+    localStorage.removeItem('gym_owner_name')
+    seenOwner = null
+    seenWid = readWid()
+    forgetSync()
+    releaseAdopt()
+    set({ S: freshState() })
+  }
+  const connectMobile = (redeem, ask) => withMobileAccountTransition(async () => {
+    await resumeMobileCleanup()
+    try {
+      const remote = await redeem(preservePreviousPairing)
+      await get().afterConnect(await finishProfileHandoff(remote), ask)
+    } finally { if (get().mobileDisconnectPending) set({ mobileDisconnectPending: false }) }
+  })
   // What a sign-out or disconnect answers when something is owed: how many changes, and how many
   // photos or videos, when there are any.
   const owedResult = (left, extra = {}) => ({ owed: true, count: left.count, ...(left.media ? { media: left.media } : {}), ...extra })
   const stashOwed = async () => {
-    const user = get().user
+    const { user, S } = get()
     if (!user) return true
-    const all = await readStashes()
     const server = serverBase()
     const key = stashKey(server, user.id)
-    const prev = all[key]?.state
-    const state = prev ? mergeStates(get().S, prev) : clone(get().S)
-    // Each running workout in the kept copy's unit (carryActive), never a kg session under lb.
-    state.active = carryActive(get().S, state) || carryActive(prev, state) || null
-    // Kept while a sign-in's question was open: a copy that was never this account's, added back
-    // like an answered "Add them" (applyStash), the account's settings and history first.
-    const adopt = adoptHold || !!all[key]?.adopt
-    all[key] = { server: server || null, uid: user.id, name: user.name || '', at: Date.now(), state, ...(adopt ? { adopt: true } : {}) }
-    return writeStashes(all)
+    const wasHeld = adoptHold
+    return updateStashes(all => {
+      const prev = all[key]?.state
+      const state = prev ? mergeStates(S, prev) : clone(S)
+      // Each running workout in the kept copy's unit (carryActive), never a kg session under lb.
+      state.active = carryActive(S, state) || carryActive(prev, state) || null
+      // Kept while a sign-in's question was open: a copy that was never this account's, added back
+      // like an answered "Add them" (applyStash), the account's settings and history first.
+      const adopt = wasHeld || !!all[key]?.adopt
+      all[key] = { server: server || null, uid: user.id, name: user.name || '', at: Date.now(), state, ...(adopt ? { adopt: true } : {}) }
+    }, { newKey: key })
   }
   // A workout running here is never on the server (a push leaves `active` out), so a sign-out
   // with nothing owed used to wipe it. It is kept aside the way owed changes are, on its own:
   // the rest of the copy is the server's already, and a shared device keeps no more of the
   // account than it has to. It comes back on the next sign-in here as this account (applyStash).
   const stashActive = async () => {
-    const user = get().user
-    const a = get().S.active
-    if (!user || !a) return true
-    const all = await readStashes()
+    const { user, S } = get()
+    if (!user || !S.active) return true
     const server = serverBase()
     const key = stashKey(server, user.id)
-    const prev = all[key]?.state
-    const state = prev ? clone(prev) : Object.assign(clone(DEF), { _ts: 0, unit: get().S.unit || 'kg' })
-    state.active = clone(carryActive(get().S, state))
-    all[key] = { server: server || null, uid: user.id, name: user.name || '', at: Date.now(), state }
-    return writeStashes(all)
+    return updateStashes(all => {
+      const prev = all[key]?.state
+      const state = prev ? clone(prev) : Object.assign(clone(DEF), { _ts: 0, unit: S.unit || 'kg' })
+      state.active = clone(carryActive(S, state))
+      all[key] = { server: server || null, uid: user.id, name: user.name || '', at: Date.now(), state }
+    }, { newKey: key })
   }
   // A sign-out ends the rest and the hold running on this device: the countdown must not go on
   // over the sign-in screen, or ring for an account that has left. Before the logout request,
   // while the session can still call the server push off. A hold hands back what it held first.
-  const stopTimers = async () => {
+  const stopTimers = async ({ discard = false } = {}) => {
     try {
       const ui = (await import('./useUI.js')).useUI.getState()
-      ui.abandonWork?.()
-      ui.stopRest?.()
+      if (discard) ui.discardProfileTimers?.()
+      else { ui.abandonWork?.(); ui.stopRest?.() }
     } catch { /* no timers to stop */ }
   }
   // A signed-out browser must stop getting the account's reminders and rest alerts. Web only (the
@@ -1321,33 +1610,38 @@ export const useStore = create((set, get) => {
     merged.active = S.active || keys.map(k => carryActive(all[k].state, merged)).find(Boolean) || null
     persist(merged, false)
     markOwed(true)
-    if (MOBILE) await nativePersist(true)   // the durable copy holds it before the stash goes
+    const saved = !MOBILE || await nativePersist(true)
+    if (!isCurrent(tok)) return
     await get().pushState()
+    // A successful push cannot save an active workout. Keep the stash until the mirror has it.
+    if (!saved) return
     // Another account since: the stash stays as it is (that switch kept this copy aside again).
-    // Read once more, so a stash written meanwhile is not written over with the older read.
-    if (!isCurrent(tok)) return
-    const now = await readStashes()
-    if (!isCurrent(tok)) return
-    for (const k of keys) delete now[k]
-    await writeStashes(now)
+    // Remove only the entries that were applied, from the latest copy held by the writer.
+    await updateStashes(now => {
+      if (!isCurrent(tok)) return false
+      const applied = keys.filter(k => JSON.stringify(now[k]) === JSON.stringify(all[k]))
+      for (const k of applied) delete now[k]
+      return applied.length > 0
+    })
   }
 
   // "Keep profile as is": what this device held before the sign-in leaves the screen, but not the
   // device. It is kept aside like a kept change (its own key, never added back on its own) and can
   // be saved as a backup file from Settings, in case the answer was the wrong one.
   const keepAside = async (S, name, keepUid) => {
-    if (!hasData(S)) return
+    if (!hasData(S)) return true
     const state = clone(S)
-    const all = await readStashes()
     const uid = keepUid || 'device-' + Date.now().toString(36)
-    all[stashKey(serverBase(), uid)] = { server: serverBase() || null, uid, name, at: Date.now(), state }
-    await writeStashes(all)
-    set({ keptRev: get().keptRev + 1 })
+    const server = serverBase()
+    const key = stashKey(server, uid)
+    return updateStashes(all => {
+      all[key] = { server: server || null, uid, name, at: Date.now(), state }
+    }, { newKey: key })
   }
   const keepDeviceCopy = () => keepAside(get().S, t('This device, before signing in'))
 
-  // adoptProfile's work (see there). Every way out answers the question — releaseAdopt — before
-  // the decision is written and pushed; only a server that could not be reached leaves it owed.
+  // adoptProfile's work (see there). Release the hold once the decision can replace the
+  // working copy. A failed read or stash leaves it owed for a retry.
   // An adoption another sign-in (or a sign-out, a new pairing) overtook: it answers nothing and
   // leaves the hold, the mark and the copy to the session that follows (GHSA-656w-p99j-x8hf).
   const STALE = Object.freeze({ adopted: false, added: false, stale: true })
@@ -1397,14 +1691,15 @@ export const useStore = create((set, get) => {
     if (!state) {
       const push = hasData(S0) && (!alwaysAsk || sameAccount || await askAbout(localExtras(S0, null)))
       if (gone()) return STALE
-      releaseAdopt()
       if (hasData(get().S) && !push) {
-        if (asked) await keepDeviceCopy()
+        if (asked && !(await keepDeviceCopy())) throw new Error(t('Could not save'))
         if (gone()) return STALE
+        releaseAdopt()
         takeServer()
         await applyStash()
         return { adopted: true, added: false }
       }
+      releaseAdopt()
       markOwed(false)
       if (push) { if (rev != null) writeSync(rev, 0); forceNext = true; await get().pushState() }
       else { if (rev != null) writeSync(rev, 0); confirmed(get().S) }
@@ -1443,8 +1738,8 @@ export const useStore = create((set, get) => {
     if (gone()) return STALE
     await reread()
     if (gone()) return STALE
-    releaseAdopt()
     if (keep) {
+      releaseAdopt()
       const S = get().S
       const merged = Object.assign(clone(DEF), mergeStates(state, S, { prefer: 'a' }))
       merged.active = carryActive(S, merged)
@@ -1462,8 +1757,9 @@ export const useStore = create((set, get) => {
       return { adopted: true, added: true }
     }
     const later = pre ? splitByPre(get().S, pre).later : null
-    if (asked) await keepDeviceCopy()
+    if (asked && !(await keepDeviceCopy())) throw new Error(t('Could not save'))
     if (gone()) return STALE
+    releaseAdopt()
     takeServer()
     if (later) {
       const S = get().S
@@ -1506,28 +1802,36 @@ export const useStore = create((set, get) => {
   // The file mirror is the durable copy: WebView storage can be evicted while the files
   // directory survives. A mirror newer than what localStorage holds is a change this phone made
   // and may not have sent — it is taken, and owed. Only the paired account's own, though, and
-  // only the copy the owner file says was written (saveMirror): one another account left there,
+  // only the copy the mirror says belongs to that account (saveMirror): one another account left there,
   // or one the file never finished replacing, is not this account's latest — taken, it used to
   // be pushed into whichever account was paired now. And it goes without the revision storage
   // quotes, so the pull merges it with the server's copy (its first-sync path): the file can
   // still hold a copy the server has since moved past, and a merge brings back at most what was
   // deleted meanwhile, where a push with a matching baseRev dropped the other side's work.
   const restoreFromMirror = async remote => {
-    const saved = await nativeLoad()
+    const snapshot = await nativeLoad({ withOwner: true })
+    const saved = snapshot?.state
+    if (profileScope && snapshot?.profileScope !== profileScope) return
     if (!saved || (saved._ts || 0) <= (get().S._ts || 0)) return
-    const of = await readJsonFile(MIRROR_OWNER_FILE)
+    const of = snapshot.owner === undefined ? await readJsonFile(MIRROR_OWNER_FILE) : { owner: snapshot.owner, ts: saved._ts || 0 }
     const who = remote?.user?.id || null
     let owner = null
     try { owner = localStorage.getItem('gym_owner') } catch { /* evicted along with the copy */ }
     if (!who || of?.owner !== who || (owner && owner !== who) || of.ts !== (saved._ts || 0)) return
     try { if (!owner) localStorage.setItem('gym_owner', who) } catch { /* setUser writes it again */ }
     seenOwner = readOwner()
-    persist(sanitizeAccent(Object.assign(clone(DEF), saved)), false, false)
+    restoreMirrorSnapshot(snapshot)
     dropSync()
     markOwed(true)
   }
 
-  const S0 = loadState()
+  const restoreMirrorSnapshot = ({ state, liveEventIds }) => {
+    const S = sanitizeAccent(Object.assign(clone(DEF), state))
+    liveEvents.set(S, Array.isArray(liveEventIds) ? liveEventIds : [])
+    persist(S, false, false)
+  }
+  const saved = loadSavedState(liveEvents, true)
+  const S0 = saved ? sanitizeAccent(saved) : freshState()
   S0.customEx = healCustomEx(S0.customEx)
   registerCustom(S0.customEx)
   registerExerciseAliases(S0.exAliases, S0.exShownName)
@@ -1545,6 +1849,10 @@ export const useStore = create((set, get) => {
     S: S0,
     user: user0,
     ready: false,
+    mobileProfileReady: false,
+    mobileRecoveryPending: false,
+    mobileDisconnectPending: false,
+    watchDeletionCutoff: MOBILE ? null : 0,
     // The connection as the screens show it — see statusOf above for every field.
     sync: sync0,
     /* Instance capabilities from GET /api/config. `config.coach` is present only when the owner
@@ -1599,9 +1907,23 @@ export const useStore = create((set, get) => {
     // over from somewhere that keeps its own copy until told (the watch's and the Live Activity's
     // queues) waits for this before it lets go of it.
     saveNow() {
+      if (get().mobileRecoveryPending || get().mobileDisconnectPending) return Promise.resolve(false)
       return MOBILE ? nativePersist(true) : Promise.resolve()
     },
+    captureMediaSession() {
+      const session = currentSession()
+      return () => isCurrent(session) && !get().mobileRecoveryPending
+    },
+    applyLiveWorkoutEvent(id, apply) {
+      if (liveEvents.get(get().S)?.includes(id)) return true
+      // Workout handlers update the store synchronously. An ID is saved only with an update made
+      // by the handler, so loading a copy from before the update still lets the native tap replay.
+      const previousId = liveEventId
+      liveEventId = id
+      try { return apply() } finally { liveEventId = previousId }
+    },
     update(mut, push = true) {
+      if (get().mobileRecoveryPending || get().mobileDisconnectPending) return
       const prev = get().S
       // Under test, every change proves it left the previous state as it was: the draft shares
       // whatever the producer did not touch, so a write into one of those would change history.
@@ -1609,6 +1931,11 @@ export const useStore = create((set, get) => {
       const draft = draftOf(prev)
       mut(draft.S)
       const S = draft.done()
+      if (MOBILE && liveEventId && S.active && S.active.id === prev.active?.id) {
+        const ids = liveEvents.get(prev) ?? []
+        // Keep at least as many IDs as the Android notification and iOS Live Activity queues hold.
+        if (!ids.includes(liveEventId)) liveEvents.set(S, [...ids, liveEventId].slice(-500))
+      }
       // The stamps below write the change's records into these two maps in place (stampDeletions,
       // stampEdits); a draft that never touched them still shares them with the previous state.
       for (const k of ['deleted', 'edited']) if (S[k] && typeof S[k] === 'object' && S[k] === prev[k]) S[k] = clone(S[k])
@@ -1807,18 +2134,27 @@ export const useStore = create((set, get) => {
     // Two callers that ask at once get one request: signing in re-asks (setUser) and the pairing
     // flow awaits a refresh of its own immediately after, and there is one answer to have.
     async refreshConfig() {
-      if (configFetch) return configFetch
-      configFetch = (async () => {
-        try { const c = await api('/api/config'); rememberDefaultLang(c); set({ config: c }); return c }
+      const session = MOBILE ? currentSession() : null
+      if (configFetch?.session === session) return configFetch.promise
+      const request = { session, promise: null }
+      configFetch = request
+      request.promise = (async () => {
+        try {
+          const config = await api('/api/config')
+          if (session && !isCurrent(session)) return null
+          rememberDefaultLang(config)
+          set({ config })
+          return config
+        }
         catch { return null }
-        finally { configFetch = null }
+        finally { if (configFetch === request) configFetch = null }
       })()
-      return configFetch
+      return request.promise
     },
 
     // `adopt` (a sign-in, a pairing — { alwaysAsk } for a device link): adoptProfile follows and
     // decides what becomes of this copy; until it has, nothing is pulled or pushed (ADOPT_KEY).
-    setUser(u, { adopt } = {}) {
+    setUser(u, { adopt, keptPrevious = false } = {}) {
       const was = get().user?.id ?? null
       const wasHeld = adoptHold   // the hold of the account signed in so far, before this one's goes on
       if (u) {
@@ -1849,7 +2185,7 @@ export const useStore = create((set, get) => {
         // account's saves (seenOwner below).
         syncFromSaved()
         if (other) {
-          keepForPrevious(owner, wasHeld)
+          if (!keptPrevious) keepForPrevious(owner, wasHeld)
           forgetSync()
           localStorage.removeItem(KEY)
           // The new owner before the new copy, as on a sign-out: another tab still holding the
@@ -1884,7 +2220,8 @@ export const useStore = create((set, get) => {
         // Coach entry point would stay hidden until the next reload. Ask again, unawaited:
         // nothing on this path waits for the answer. A copy that has the key was made for a
         // session and is already the right answer, Coach or no Coach.
-        if (get().config && !('coach' in get().config)) get().refreshConfig()
+        // Mobile boot and pairing load config after installing the complete session.
+        if (!MOBILE && get().config && !('coach' in get().config)) get().refreshConfig()
       } else { rejoined = false; adoptHold = false; localStorage.removeItem('gym_user') }
       set({ user: u })
       // Another account, or none: what is in flight was for the previous one (GHSA-656w-p99j-x8hf).
@@ -1896,7 +2233,7 @@ export const useStore = create((set, get) => {
     // many asked), and the promise returned covers that follow-up too, so a caller that awaits
     // before signing out knows the last change is on the server.
     async pushState() {
-      if (!get().user) return
+      if (!get().user || get().mobileDisconnectPending) return
       if (sandbox) { sandbox.owesPush = true; return }
       clearTimeout(pushTm)
       pushTm = null
@@ -1916,7 +2253,7 @@ export const useStore = create((set, get) => {
     // in the debounce goes first — the server's answer is then the one that already includes it,
     // and the push itself is what catches a conflict.
     async pullState() {
-      if (adoptHold) return   // as pushState: adoptProfile reads the server itself
+      if (adoptHold || get().mobileDisconnectPending) return   // as pushState: adoptProfile reads the server itself
       if (sandbox) return
       const tok = currentSession()
       if (pulling) return pulling
@@ -1980,11 +2317,16 @@ export const useStore = create((set, get) => {
     // "Sync now": what is waiting goes, the server's copy is checked, and the answer is the
     // `sync` every screen reads — status 'ok' when the two agree.
     async syncNow() {
+      const session = currentSession()
+      const canSync = () => !MOBILE || (get().ready && isCurrent(session))
+      if (!canSync()) return get().sync
       if (MOBILE) await reloadCfAccess().catch(() => false)   // #1529: Try again reads the Access token again first
+      if (!canSync()) return get().sync
       if (!get().user) { setSync({}); return get().sync }
       // Held for a sign-in's question: "Sync now" is asking it (again), and the sync follows.
       if (adoptHold) { await get().resumeAdoption(); if (adoptHold) return get().sync }
       if (pulling) await pulling
+      if (!canSync()) return get().sync
       await get().pullState()
       return get().sync
     },
@@ -2024,16 +2366,16 @@ export const useStore = create((set, get) => {
     // coming back, where "added back when it connects" never happens. Its photos and videos go
     // with the next clean-up (stashedMediaHashes no longer lists them). False if nothing went.
     async dropKept(server, uid) {
-      const all = await readStashes()
       const key = stashKey(server, uid)
-      if (!all[key]) return false
-      delete all[key]
-      return writeStashes(all)
+      return updateStashes(all => {
+        if (!all[key]) return false
+        delete all[key]
+      }, MOBILE ? { deletedKeys: [key], allowUnreadableWebView: true } : undefined)
     },
     // Every photo and video file the stashes refer to: they are kept on this device for as long
     // as the stash is (lib/media-sync.js localMediaGc, Reset everything).
     async stashedMediaHashes() {
-      const all = await readStashes()
+      const all = await readStashes({ strict: true })
       return new Set(Object.values(all).flatMap(e => [...keptHashes(e?.state)]))
     },
 
@@ -2093,11 +2435,19 @@ export const useStore = create((set, get) => {
        even that cannot be written, nothing is wiped ({ owed, count, stashed: false }).
        Otherwise { owed: false } or { owed: true, count, stashed: true }, signed out. A workout
        running here is kept aside either way (stashActive), and the rest and hold timers stop. */
-    async signOut({ force = false } = {}) {
+    signOut: ({ force = false } = {}, cleanup) => withMediaDownloadsPaused(async () => {
       await settle()
-      const left = get().unsyncedChanges()
+      let left = get().unsyncedChanges()
       if (left.owed && !force) return owedResult(left)
+      await drainBrowserMedia()
       await stopTimers()
+      if (cleanup) {
+        // Stopping a hold or waiting for it can add an edit. Freeze before the final stash
+        // decision and keep the old copy still while Android revokes its certificate.
+        set({ mobileDisconnectPending: true })
+        left = get().unsyncedChanges()
+        if (left.owed && !force) return owedResult(left)
+      }
       if (left.owed && !(await stashOwed())) return owedResult(left, { stashed: false })
       if (!left.owed && !(await stashActive())) return { owed: true, count: 0, stashed: false }
       // The device is signed out either way. A request that did not get through leaves the cookie
@@ -2105,39 +2455,41 @@ export const useStore = create((set, get) => {
       let out = null
       await dropPush()   // while the session can still tell the server which row is this browser's
       try { out = await api('/api/logout', { method: 'POST', body: '{}' }) } catch (e) { if (!MOBILE) logoutOwed(true) }
-      await clearLocalSession()
+      const result = left.owed ? owedResult(left, { stashed: true }) : { owed: false }
+      if (cleanup) {
+        await forgetRemote(cleanup)
+        if (!(await wipeMobileSession(cleanup))) return { ...result, localCleanupPending: true }
+      } else await clearLocalSession()
       // OIDC_LOGOUT: the provider's session ends too, in this browser (the phone has none of it).
       if (!MOBILE && typeof out?.provider_logout === 'string' && /^https?:\/\//.test(out.provider_logout)) window.location.assign(out.provider_logout)
-      return left.owed ? owedResult(left, { stashed: true }) : { owed: false }
-    },
+      return result
+    }),
 
     // Mobile-only ("connect to my server" onboarding, see App.jsx's needsMobileOnboarding).
     // Picking local — even before there's any data — persists the choice so onboarding never
     // asks again.
-    async chooseLocalMode() {
+    chooseLocalMode: () => withMobileAccountTransition(async () => {
+      await resumeMobileCleanup()
       await chooseLocal()
       set({ needsMobileOnboarding: false, permSteps: true })
-    },
+    }),
     // Redeems the pairing code shown in the browser (Settings → "Pair the mobile app") and
     // switches this device over to that account, same as signing in on the web does — the same
     // account pairing again merges what the phone kept (adoptProfile).
-    async connectToServer(url, code, ask) {
-      const user = await connect(url, code)   // throws on a bad URL/expired code — caller shows it
-      await get().afterConnect(user, url, ask)
-    },
+    connectToServer: (url, code, ask) => connectMobile(keep => connect(url, code, keep), ask),
     // Signed in with the server's identity provider from the phone (lib/oidc-app.js): from there on
     // exactly what a pairing does.
-    async connectWithProvider(url, label, ask) {
-      const user = await connectWithProvider(url, label)
-      await get().afterConnect(user, url, ask)
-    },
-    async afterConnect(user, url, ask) {
-      // The account first, the address after: a copy another account still owed is kept aside
-      // for it under the server it belongs to, not the one being paired.
-      get().setUser(user, { adopt: true })
+    connectWithProvider: (url, label, ask) => connectMobile(keep => connectWithProvider(url, label, undefined, keep), ask),
+    async afterConnect({ user, base, token, pairingId }, ask) {
+      newSession()
+      set({ config: null })
+      setRemoteAuth(base, token, pairingId)
+      // If the previous owner was different, its copy was set aside before saving this pairing.
+      get().setUser(user, { adopt: true, keptPrevious: get().mobileDisconnectPending })
       if (keeping) { await keeping; keeping = null }
-      setPairedBase(normalizeServerUrl(url))
+      setPairedBase(base)
       setSync({ server: pairedBase })
+      if (get().mobileDisconnectPending) set({ mobileDisconnectPending: false })
       await get().refreshConfig()   // what this server offers (the Coach, guest mode) — see boot()
       await get().adoptProfile(ask)
       await nativePersist(true)   // the file holds this account's copy before anything else can happen
@@ -2148,16 +2500,14 @@ export const useStore = create((set, get) => {
     // Leaves remote mode and drops back to local-only, the way signOut does: never with changes
     // the server has not seen, unless `force` keeps them aside first. Same result as signOut;
     // the phone stays paired when that comes back owed and not stashed.
-    async disconnectServer(opts) {
-      const r = await get().signOut(opts)
-      if (r.owed && !r.stashed) return r
-      await forgetRemote()
-      setPairedBase(null)
-      setSync({ server: null })
-      get().setGuest(true)
-      set({ ready: true })
-      return r
-    },
+    disconnectServer: opts => withCurrentMobileAccount(async () => {
+      try {
+        // The local pairing must survive a restart before the device copy can be wiped.
+        const r = await get().signOut(opts, { kind: 'disconnect', at: Date.now() })
+        if ((!r.owed || r.stashed) && !get().mobileRecoveryPending) set({ ready: true })
+        return r
+      } finally { set({ mobileDisconnectPending: false }) }
+    }),
 
     // "Sign out everywhere": the server bumps this profile's session version, which kills every
     // session it has on any device — this browser included, so the app has to end up exactly
@@ -2165,10 +2515,11 @@ export const useStore = create((set, get) => {
     // signOut the request is NOT swallowed: if it fails the sessions elsewhere are all still
     // valid, and wiping this device's copy of the data would sign the user out of the one place
     // the bump didn't reach. Caller reports the error.
-    async signOutAll({ force = false } = {}) {
+    signOutAll: ({ force = false } = {}) => withMediaDownloadsPaused(async () => {
       await settle()
       const left = get().unsyncedChanges()
       if (left.owed && !force) return owedResult(left)
+      await drainBrowserMedia()
       await stopTimers()
       await api('/api/logout/all', { method: 'POST', body: '{}' })
       await dropPush()   // the server dropped every row of the account; this ends the browser's side
@@ -2176,7 +2527,7 @@ export const useStore = create((set, get) => {
       if (!left.owed && !(await stashActive())) return { owed: true, count: 0, stashed: false }
       await clearLocalSession()
       return left.owed ? owedResult(left, { stashed: true }) : { owed: false }
-    },
+    }),
 
     // Settings → "Delete my account": the server removes the profile and everything of it
     // (POST /api/account/delete, `name` typed back to confirm, `proof` the owner's: a passkey
@@ -2185,22 +2536,37 @@ export const useStore = create((set, get) => {
     // disconnect does. Nothing is kept aside: there is no account left for kept changes or a
     // running workout to come back to. The request is not swallowed: refused (the name, the
     // proof, the last admin) or not answered, nothing here changes and the caller says why.
-    async deleteAccount(name, proof = {}) {
-      const uid = get().user?.id
-      await api('/api/account/delete', { method: 'POST', body: JSON.stringify({ name, ...proof }) })
-      await stopTimers()
-      const all = await readStashes()
-      const key = stashKey(serverBase(), uid)
-      if (all[key]) { delete all[key]; await writeStashes(all) }
-      await clearLocalSession()
-      if (MOBILE) {
-        await forgetRemote()
-        setPairedBase(null)
-        setSync({ server: null })
-        get().setGuest(true)
-        set({ ready: true })
-      }
-    },
+    deleteAccount: (name, proof = {}) => withCurrentMobileAccount(() => withMediaDownloadsPaused(async () => {
+      // The phone, watch and Live Activity all share this edit gate. Freeze the copy before
+      // the request and keep it stable until the deletion snapshots have been removed.
+      if (MOBILE) set({ mobileDisconnectPending: true })
+      try {
+        const uid = get().user?.id
+        const server = serverBase()
+        // Capture the pairing identity before the irreversible request.
+        const remote = MOBILE ? await loadRemoteFile({ strict: true }).catch(() => null) : null
+        if (MOBILE && (remote?.mode !== 'remote' || remote.base !== server || remote.user?.id !== uid)) {
+          throw new Error(t('Could not save'))
+        }
+        await drainBrowserMedia()
+        await api('/api/account/delete', { method: 'POST', body: JSON.stringify({ name, ...proof }) })
+        if (MOBILE) {
+          const cleanup = { kind: 'delete', at: Date.now(), server, uid, pairingId: remote.pairingId }
+          await markRemoteDeleted(cleanup, () => {
+            clearTimeout(saveTm)
+            saveTm = null
+            return mirrorQ
+          })
+          const finished = await wipeMobileSession(cleanup)
+          if (!get().mobileRecoveryPending) set({ ready: true })
+          if (!finished) return { localCleanupPending: true }
+        } else {
+          await stopTimers()
+          await clearDeletedStash({ server, uid })
+          await clearLocalSession()
+        }
+      } finally { if (MOBILE) set({ mobileDisconnectPending: false }) }
+    })),
 
     // Demo build only: drop the seeded example profile back in (Settings → "Reset demo data").
     // Dynamic import so the generator never ships in a self-hosted bundle.
@@ -2218,17 +2584,70 @@ export const useStore = create((set, get) => {
       // localStorage may have been evicted since the last run) and go straight in. Unless this
       // device was paired to a server ("connect to my server" mode, lib/remote.js), in which
       // case it behaves exactly like the signed-in web flow below, straight from here.
-      if (MOBILE) {
-        const remote = await loadRemote()
-        // Before the first request: a server behind Cloudflare Access answers nothing without it.
-        await loadCfAccess({ pairedBase: remote?.mode === 'remote' ? remote.base : '' })
+      if (MOBILE) return withMobileAccountTransition(async () => {
+        set({ ready: false, mobileProfileReady: false })
+        await loadWatchCutoff()
+        let remote
+        try { remote = await loadRemote({ requireReadable: true, startup: true }) }
+        catch {
+          setRemoteAuth('', null)
+          set({ ready: false, mobileRecoveryPending: true })
+          await restoreClientCertificateServer('')
+          return
+        }
+        const remoteBase = remote?.mode === 'remote' ? remote.base : ''
+        try {
+          remote = await finishProfileHandoff(remote)
+          if (profileScope) await discardUnscopedCache()
+        } catch {
+          set({ ready: false, mobileRecoveryPending: true })
+          return
+        }
+        const local = { mode: 'local', sessionCleanup: remote?.sessionCleanup, signedOut: remote?.signedOut,
+          certificateRevocationId: remote?.certificateRevocationId }
+        await restoreClientCertificateServer(remoteBase, remote?.certificateRevocationPending === true, local)
         set({ coachLocal: coachDeviceSettings(await loadCoachDevice()) })
+        if (remote?.sessionCleanup?.discardCopy) {
+          if (!(await repairMixedBackup(remote.sessionCleanup.discardCopy))) {
+            set({ ready: false, mobileRecoveryPending: true })
+            return
+          }
+        } else if (remote?.sessionCleanup || (remote?.signedOut && (get().user || readOwner()))) {
+          try {
+            if (remote.sessionCleanup) suspendCfAccess()
+            else await stopTimers({ discard: true })
+            const recovery = await readMobileRecovery(remote.sessionCleanup)
+            if (!recovery) throw new Error(t('Could not save'))
+            const finished = remote.sessionCleanup
+              ? await withMediaDownloadsPaused(() => wipeMobileSession(remote.sessionCleanup, recovery.localCopy, true))
+              // A force-stop may discard the WebView's sign-out writes even after the native wipe.
+              : await clearLocalSession(recovery.localCopy)
+            if (!finished) throw new Error(t('Could not save'))
+            if (!remote.sessionCleanup) enterLocalMode()
+          } catch {
+            set({ ready: false, mobileRecoveryPending: true })
+            return
+          }
+          syncReminder(get().S)
+          finishBoot()
+          return
+        }
+        // Before the first request: a server behind Cloudflare Access answers nothing without it.
+        await loadCfAccess({ pairedBase: remoteBase })
         if (remote?.mode === 'remote') {
-          setRemoteAuth(remote.base, remote.token)
+          setRemoteAuth(remote.base, remote.token, remote.pairingId)
           setPairedBase(remote.base || null)
           setSync({ server: pairedBase })
           await restoreFromMirror(remote)
           try {
+            const cachedUser = get().user
+            const userId = remote.user?.id
+            if (userId && readOwner() === userId && (!cachedUser || cachedUser.id === userId)) {
+              if (!cachedUser) get().setUser(remote.user)
+              // The local copy belongs to the confirmed pairing. Edits can be saved here
+              // while the network starts, with sync still gated by ready.
+              set({ mobileProfileReady: true, mobileRecoveryPending: false })
+            }
             const me = await api('/api/me')   // also catches a token revoked elsewhere (sign out everywhere)
             if (!me.user?.id) throw Object.assign(new Error('no user'), { status: 200, code: 'bad-response' })
             // A token past half its life comes back renewed: kept, it never runs out on a phone
@@ -2265,11 +2684,12 @@ export const useStore = create((set, get) => {
           finishBoot()
           return
         }
-        const saved = await nativeLoad()
+        const snapshot = await nativeLoad({ withOwner: true })
+        const saved = snapshot?.state
         const S = get().S
-        if (saved && (!hasData(S) || (saved._ts || 0) >= (S._ts || 0))) {
-          persist(sanitizeAccent(Object.assign(clone(DEF), saved)), false, false)
-        } else if (hasData(S)) {
+        if (saved && ((!hasData(S) && !S.active) || (saved._ts || 0) >= (S._ts || 0))) {
+          restoreMirrorSnapshot(snapshot)
+        } else if (hasData(S) || S.active) {
           nativePersist(true)   // first run after an update from a file-less version: seed the mirror
         }
         if (get().user) {
@@ -2288,7 +2708,7 @@ export const useStore = create((set, get) => {
         // never asks again.
         finishBoot({ needsMobileOnboarding: !remote && !hasData(get().S) })
         return
-      }
+      })
       // Demo build (GitHub Pages): no backend at all — seed once, stay in guest mode.
       if (DEMO) {
         if (!localStorage.getItem(DEMO_SEEDED)) {

@@ -76,7 +76,7 @@ export async function armNudgeCheck(S, notifications, now = Date.now()) {
   const entries = r?.on && r.nudge && auth ? nudgeCheckPlan(notifications, now) : []
   try {
     if (!entries.length) { await p.NudgeCheck.disarm(); return false }
-    await p.NudgeCheck.arm({ server: auth.base, headers: auth.headers, entries })
+    await p.NudgeCheck.arm({ server: auth.base, headers: auth.headers, pairingId: auth.pairingId, entries })
     return true
   } catch { return false }
 }

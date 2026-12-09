@@ -59,6 +59,7 @@ import { makeWarmupAt, makeWorkAt, canBeWarmup, modeOf, EFFORT, effortOf } from 
 export const LIVE_VERSION = 4
 const APPLIED_KEY = 'gym_live_applied'
 const APPLIED_MAX = 300
+const STORE_INDEPENDENT_EVENTS = ['restSkip', 'restAdd', 'autoStop', 'finish']
 const SEND_DEBOUNCE_MS = 300
 // After the tap of a button only the page can draw (Previous exercise, Warm-up, Add set) the answer
 // goes out at once, with no timer in between (drainLiveEvents, sendNow): that send is the first
@@ -388,7 +389,13 @@ function liveExtras (S, A, needs, ctx) {
 /* ---------- applying the activity's events ---------- */
 
 let handlers = null   // the workout screen's: setDone, next, restSkip, timer
-const readApplied = () => { try { return JSON.parse(localStorage.getItem(APPLIED_KEY)) || [] } catch { return [] } }
+const pendingApplied = new Set()  // applied in memory while the workout save or the acknowledgement is pending
+const readApplied = () => {
+  try {
+    const saved = JSON.parse(localStorage.getItem(APPLIED_KEY))
+    return Array.isArray(saved) ? saved : []
+  } catch { return [] }
+}
 const writeApplied = ids => { try { localStorage.setItem(APPLIED_KEY, JSON.stringify(ids.slice(-APPLIED_MAX))) } catch { /* the queue's ack is what counts */ } }
 
 /**
@@ -475,64 +482,84 @@ function entryIndexOf (A, ev) {
  * now, applied before, or about a workout that is not running any more. Without the workout
  * screen's actions the run stops, and that event and the ones after it stay queued.
  */
-export function applyLiveEvents (events, getState) {
+export function applyLiveEvents (events, getState, { fromNative = true } = {}) {
   if (!Array.isArray(events)) return []
-  const applied = readApplied()
+  const applied = fromNative ? readApplied() : []
   const done = []
   for (const ev of events) {
     if (!ev || typeof ev.id !== 'string') continue
-    if (applied.includes(ev.id)) { done.push(ev.id); continue }
-    const A = getState()?.S?.active
-    const ours = A && Array.isArray(A.entries) && !A.editingWorkoutId && (!ev.wid || ev.wid === String(A.id))
-    if (ev.type === 'setDone' && ours) {
-      if (!handlers) break
+    if (fromNative && (pendingApplied.has(ev.id) || applied.includes(ev.id))) { done.push(ev.id); continue }
+    const st = getState()
+    const apply = () => applyLiveEvent(ev, st)
+    const finished = fromNative && st?.applyLiveWorkoutEvent ? st.applyLiveWorkoutEvent(ev.id, apply) : apply()
+    if (!finished) break
+    if (fromNative) pendingApplied.add(ev.id)
+    done.push(ev.id)
+  }
+  return done
+}
+
+function applyLiveEvent (ev, st) {
+  const A = st?.S?.active
+  if (!A || !Array.isArray(A.entries) || A.editingWorkoutId || (ev.wid && ev.wid !== String(A.id))) return true
+  switch (ev.type) {
+    case 'setDone': {
+      if (!handlers) return false
       const idx = entryIndexOf(A, ev)
       const set = idx >= 0 ? A.entries[idx].sets?.[ev.setIdx] : null
       if (set && !set.done) handlers.setDone(idx, ev.setIdx, { at: num(ev.at) })
-    } else if (ev.type === 'next' && ours) {
-      if (!handlers) break
-      const to = nextExerciseTarget(A, ev.fromEntryIdx)
+      break
+    }
+    case 'next':
+    case 'prev': {
+      if (!handlers) return false
+      const target = ev.type === 'next' ? nextExerciseTarget : prevExerciseTarget
+      const to = target(A, ev.fromEntryIdx)
       if (to != null) handlers.next?.(to)
-    } else if (ev.type === 'autoStop' && ours) {
-      if (!handlers) break
+      break
+    }
+    case 'autoStop':
+      if (!handlers) return false
       handlers.autoStop?.()
-    } else if (ev.type === 'restSkip' && ours) {
-      if (!handlers) break
+      break
+    case 'restSkip':
+      if (!handlers) return false
       if (restSkipApplies(handlers.timer?.(), num(ev.at))) handlers.restSkip?.()
-    } else if (ev.type === 'restAdd' && ours) {
-      if (!handlers) break
+      break
+    case 'restAdd': {
+      if (!handlers) return false
       // Only to the rest it was tapped on, like Skip rest; a minute at the most per tap.
       const sec = Math.max(1, Math.min(60, Math.round(num(ev.sec) || REST_ADD_SEC)))
       if (restSkipApplies(handlers.timer?.(), num(ev.at))) handlers.restAdd?.(sec)
-    } else if (ev.type === 'prev' && ours) {
-      if (!handlers) break
-      const to = prevExerciseTarget(A, ev.fromEntryIdx)
-      if (to != null) handlers.next?.(to)
-    } else if ((ev.type === 'adjust' || ev.type === 'warm') && ours) {
-      const st = getState()
+      break
+    }
+    case 'adjust':
+    case 'warm': {
       const idx = entryIndexOf(A, ev)
       // − + through the workout screen's own setter when it is there (the cascade to the sets after),
       // else straight into the stored workout, as the Home Screen widget's numbers go.
       const own = idx >= 0 && ev.type === 'adjust' && num(ev.value) != null && handlers?.adjust?.(idx, ev.setIdx, ev.field, ev.value)
       if (idx >= 0 && !own && st?.update) st.update(s => { if (ev.type === 'warm') applyWarmToggle(s, idx, ev.setIdx); else applyAdjust(s, idx, ev.setIdx, ev.field, ev.value) })
-    } else if (ev.type === 'addSet' && ours) {
-      if (!handlers) break
+      break
+    }
+    case 'addSet': {
+      if (!handlers) return false
       const idx = entryIndexOf(A, ev)
       if (idx >= 0) handlers.addSet?.(idx)
-    } else if (ev.type === 'pause' && ours) {
-      if (!handlers) break
+      break
+    }
+    case 'pause':
+      if (!handlers) return false
       // The state asked for, not a toggle: two taps heard late end where the last one said.
       if (typeof ev.on === 'boolean' && ev.on !== isPaused(A)) handlers.pause?.(ev.on)
-    } else if (ev.type === 'finish' && ours) {
-      if (!handlers) break
+      break
+    case 'finish':
+      if (!handlers) return false
       handlers.finish?.()
-    }
-    // Applied, or meaningless now (another workout, a set that is gone or already ticked).
-    applied.push(ev.id)
-    done.push(ev.id)
+      break
   }
-  writeApplied(applied)
-  return done
+  // Applied, or meaningless now (another workout, a set that is gone or already ticked).
+  return true
 }
 
 /* ---------- off on this phone ---------- */
@@ -587,7 +614,10 @@ let sendNow = null
 let heard = false
 // As in lib/watch-sync.js: nothing is applied, acknowledged or sent before the store has its copy
 // back (boot's finishBoot), so a tap is never dropped against an empty, not yet restored state.
-const storeReady = () => getStateRef?.()?.ready !== false
+const storeReady = () => {
+  const st = getStateRef?.()
+  return st?.ready !== false && !st?.mobileDisconnectPending
+}
 
 /**
  * Takes the Done taps from the native queue, applies them, and acknowledges what is done once the
@@ -603,14 +633,22 @@ export function drainLiveEvents () {
       const p = await livePlugin()
       if (!p || !getStateRef || !storeReady()) return []
       const { events = [] } = (await p.LiveActivity.drain()) || {}
+      if (!storeReady()) return []
       seenIds = events.filter(ev => ev && typeof ev.id === 'string').map(ev => ev.id)
       // Before applying: the store's change schedules the send while applyLiveEvents still runs.
       if (events.some(ev => ev && PAGE_DRAWN.includes(ev.type))) tapSoon = true
-      const done = applyLiveEvents(events, getStateRef)
+      const done = applyLiveEvents(events, getStateRef, { fromNative: true })
       pendingTaps = events.filter(ev => ev && typeof ev.id === 'string' && !done.includes(ev.id)).length
       direct = events.some(ev => ev && PAGE_DRAWN.includes(ev.type) && done.includes(ev.id))
-      if (done.length) await getStateRef()?.saveNow?.()
-      if (done.length) await p.LiveActivity.ack({ ids: done })
+      if (done.length) {
+        if (await getStateRef()?.saveNow?.() === false) return []
+        // Keep the separate acknowledgement record for UI actions like rest changes. Workout
+        // mutations already carry their IDs in the workout snapshot and must only dedup there.
+        const uiEvents = events.filter(ev => STORE_INDEPENDENT_EVENTS.includes(ev?.type) && done.includes(ev.id)).map(ev => ev.id)
+        if (uiEvents.length) writeApplied([...new Set([...readApplied(), ...uiEvents])])
+        await p.LiveActivity.ack({ ids: done })
+        for (const id of done) pendingApplied.delete(id)
+      }
       return done
     } catch { return [] } finally {
       draining = null
@@ -671,7 +709,7 @@ export function liveActionEvent (k, S, { timer = null, now = Date.now() } = {}) 
 export function runLiveAction (k, getState, opts = {}) {
   const ev = liveActionEvent(k, getState()?.S, opts)
   if (!ev) return false
-  return applyLiveEvents([ev], getState).includes(ev.id)
+  return applyLiveEvents([ev], getState, { fromNative: false }).includes(ev.id)
 }
 
 /** The workout screen hands over its own tick (and Next, Skip rest) while it is mounted. Returns the unbind. */
@@ -751,6 +789,7 @@ export async function startLiveActivitySync ({ useStore, useUI, useCircuit = nul
   sendNow = direct
   const offStore = useStore.subscribe((s, prev) => {
     if (s.ready && !prev.ready) { drainLiveEvents(); schedule() }
+    else if (prev.mobileDisconnectPending && !s.mobileDisconnectPending) schedule()
     else if (s.S !== prev.S) schedule()
   })
   const restOf = x => (x ? `${x.endsAt}|${!!x.paused}|${!!x.ready}|${x.left}|${x.kind || ''}` : '')
@@ -876,4 +915,4 @@ export async function askLiveNotifications () {
 
 // Test seams.
 export function _setLivePluginForTest (plugin, getState) { pluginP = Promise.resolve(plugin ? { LiveActivity: plugin } : null); getStateRef = getState || null }
-export function _resetLiveActivity () { handlers = null; finishAsked = false; pluginP = null; getStateRef = null; draining = null; pendingTaps = 0; seenIds = []; tapSoon = false; sendNow = null; heard = false; clearTimeout(tryTimer); tryTimer = null; tryWid = null }
+export function _resetLiveActivity () { handlers = null; finishAsked = false; pluginP = null; getStateRef = null; draining = null; pendingApplied.clear(); pendingTaps = 0; seenIds = []; tapSoon = false; sendNow = null; heard = false; clearTimeout(tryTimer); tryTimer = null; tryWid = null }

@@ -71,10 +71,13 @@ export async function secureSet(key, value, { access } = {}) {
   }
   memory.set(key, v)
 }
-export async function secureRemove(key) {
-  const { store: p } = await plugin()
-  if (p) { try { await withTimeout(p.remove(key)) } catch { /* nothing to clear */ } }
+export async function secureRemove(key, { strict = false } = {}) {
   memory.delete(key)
+  const { store: p } = await plugin()
+  if (p) {
+    try { await withTimeout(p.remove(key)) }
+    catch (error) { if (strict) throw error }
+  }
 }
 
 export const getApiKey = () => secureGet(KEY)

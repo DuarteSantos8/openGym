@@ -595,9 +595,9 @@ const readList = key => { try { const v = JSON.parse(localStorage.getItem(key));
 const readApplied = () => readList(APPLIED_KEY)
 const writeApplied = ids => { try { localStorage.setItem(APPLIED_KEY, JSON.stringify(ids.slice(-APPLIED_MAX))) } catch { /* the queue's ack is what counts */ } }
 const readSeen = () => readList(SEEN_KEY)
-const noteSeen = (seen, wid) => {
-  if (!wid || seen.includes(wid)) return
-  seen.push(wid)
+const watchHistory = () => ({ applied: readApplied(), seen: readSeen() })
+const publishWatchHistory = ({ applied, seen }) => {
+  writeApplied(applied)
   try { localStorage.setItem(SEEN_KEY, JSON.stringify(seen.slice(-SEEN_MAX))) } catch { /* only a guard */ }
 }
 /** The ids of the events applied here lately, newest last: the watch's outbox lets go of them. */
@@ -748,15 +748,18 @@ function claim (ev) {
 // The events about one workout: they wait for a watch-started workout's start, and they tell that
 // the watch runs that workout.
 const WORKOUT_EVENTS = ['setDone', 'setHr', 'finish', 'discard', 'rest', 'addSet', 'removeSet', 'workoutNote']
-export function applyEvents (events, getState, now) {
+export function applyEvents (events, getState, now, pending) {
   if (!Array.isArray(events)) return []
   // What the watch's events change in the workout is the watch's activity, not the phone's.
   applyingWatch = true
-  try { return applyEach(events, getState, now) } finally { applyingWatch = false }
+  try {
+    const history = pending || watchHistory()
+    const done = applyEach(events, getState, history, now)
+    if (!pending) publishWatchHistory(history)
+    return done
+  } finally { applyingWatch = false }
 }
-function applyEach (events, getState, now = Date.now()) {
-  const applied = readApplied()
-  const seen = readSeen()
+function applyEach (events, getState, { applied, seen }, now = Date.now()) {
   const done = []
   // The workouts whose start is in this very queue and not applied yet: what belongs to them
   // waits for it, whatever its age. And those something waited for in this run: when their start
@@ -770,13 +773,23 @@ function applyEach (events, getState, now = Date.now()) {
     // Applied before and sent again (the watch had not heard yet): named as the newest again, so the
     // next snapshot's `acked` carries it even when many came after it (a Garmin's list is short).
     if (applied.includes(ev.id)) { applied.splice(applied.indexOf(ev.id), 1); applied.push(ev.id); done.push(ev.id); continue }
-    const S = getState()?.S
+    const st = getState()
+    const S = st?.S
     const A = S?.active
     const ours = A && Array.isArray(A.entries) && (!ev.wid || ev.wid === A.id)
     // A workout finished on the phone while the watch was away: its later ticks still count.
     const saved = !ours && ev.wid && Array.isArray(S?.workouts) ? S.workouts.find(w => w && w.id === ev.wid) : null
     const wid = typeof ev.wid === 'string' && ev.wid ? ev.wid : null
-    if (ours && wid) noteSeen(seen, wid)
+    const cutoff = num(st?.watchDeletionCutoff)
+    // The device links can deliver buffered events after the deleted profile is gone.
+    // Keep device messages and edits explicitly naming a workout in the surviving copy.
+    if (cutoff > 0 && (num(ev.at) || 0) <= cutoff && ev.type !== 'watchStatus' && ev.type !== 'healthDeleted' &&
+        !(wid && (ours || saved) && WORKOUT_EVENTS.includes(ev.type))) {
+      applied.push(ev.id)
+      done.push(ev.id)
+      continue
+    }
+    if (ours && wid && !seen.includes(wid)) seen.push(wid)
     // A workout the watch started whose start has not got here yet (it overtook it, or the start is
     // still on its way): the event waits in the queue, unacknowledged, until it has. Not forever:
     // after two days (or for a workout this phone met and let go of) it is meaningless.
@@ -805,7 +818,7 @@ function applyEach (events, getState, now = Date.now()) {
           if (wid && waited.has(wid)) rerunSoon = true
           appHandlers.start(Array.isArray(ev.routineIds) ? ev.routineIds : [], { id: wid, start: num(ev.at), ...(okBw(ev.bw) ? { bw: num(ev.bw) } : {}) })
         }
-        if (wid && (!A || A.id === wid)) noteSeen(seen, wid)
+        if (wid && (!A || A.id === wid) && !seen.includes(wid)) seen.push(wid)
         // A workout already running on the phone is kept; one with the watch's id is this one.
       } else if (ev.type === 'setDone' && saved) {
         if (!appHandlers) break
@@ -919,7 +932,6 @@ function applyEach (events, getState, now = Date.now()) {
     // The watch was heard from then (Settings → Apple Watch / Wear OS watch: "Last heard", #1151).
     if (num(ev.at)) noteWatchHeard(num(ev.at), now)
   }
-  writeApplied(applied)
   return done
 }
 
@@ -972,42 +984,61 @@ let uiRef = null
 let draining = null
 let drainAgain = false
 let rerunTm = null
+let pendingHistory = null
 // The store has its copy back (boot's finishBoot: the file mirror, the server's pull). Before that,
 // S can be the empty copy a WebView whose storage was evicted starts with: a tick would find no
 // workout, count as meaningless and be acknowledged away, and a "start" would begin a new session
 // over it. A store without the flag (a test's) counts as ready.
-const storeReady = () => getStateRef?.()?.ready !== false
+const watchStoreReady = st => st?.ready !== false && st?.watchDeletionCutoff !== null && !st?.mobileDisconnectPending && !st?.mobileRecoveryPending
+const storeReady = () => watchStoreReady(getStateRef?.())
 
 /**
  * Takes what the watch sent from the native queue, applies it, and acknowledges what is done, but
  * only once the change is on disk (the store's saveNow): the queue is the event's last copy.
  */
 export function drainWatchEvents () {
+  const getState = getStateRef
+  const state = getState?.()
+  if (!state || !watchStoreReady(state)) return Promise.resolve([])
   // Asked while a drain runs (a set from the watch landed meanwhile): one more drain right after,
   // or that set would wait for the next event to be seen (REDDIT-146, "not always syncing").
   if (draining) { drainAgain = true; return draining }
   drainAgain = false
+  const isCurrent = state.captureMediaSession?.() || (() => {
+    const current = getState()
+    return current?.user?.id === state.user?.id && current?.sync?.server === state.sync?.server
+  })
+  const still = () => getStateRef === getState && isCurrent() && watchStoreReady(getState())
   draining = (async () => {
     try {
       const native = await watchPlugin()
-      if (!getStateRef || !storeReady()) return []
+      if (!still()) return []
       const all = []
       // The native link first, then the others (the Zepp watches' relay), each on its own: one
       // that cannot be reached keeps nobody else's events waiting.
       for (const p of [native, ...extraLinks]) {
         if (!p) continue
+        if (!still()) break
         try {
           const { events = [] } = (await p.WatchBridge.drain()) || {}
+          if (!still()) break
           // Anything from the watch means it is there: the Devices sheet's "last heard".
-          if (p === native && events.length) noteHeard(getStateRef()?.S?.active?.id)
-          const done = applyEvents(events, getStateRef)
-          if (done.length) await getStateRef()?.saveNow?.()
-          if (done.length) await p.WatchBridge.ack({ ids: done })
+          if (p === native && events.length) noteHeard(getState()?.S?.active?.id)
+          // A failed save can be retried without replaying changes already in this profile.
+          // Only a successful save makes these IDs visible to the watch in snapshots.
+          if (!pendingHistory?.still()) pendingHistory = { ...watchHistory(), still }
+          const done = applyEvents(events, getState, undefined, pendingHistory)
+          if (!done.length) continue
+          if (!still() || await getState()?.saveNow?.() === false || !still()) break
+          publishWatchHistory(pendingHistory)
+          pendingHistory = null
+          await p.WatchBridge.ack({ ids: done })
           all.push(...done)
         } catch { /* not now: the next drain tries again */ }
       }
       // The watch hears what was applied (the snapshot's `acked`), also when nothing in the workout
       // changed (an event that was meaningless by now): else it would keep sending it.
+      if (!still()) return []
       if (all.length) for (const fn of ackListeners) { try { fn(all) } catch { /* a link's problem */ } }
       return all
     } catch { return [] } finally {
@@ -1397,8 +1428,8 @@ async function runLink (p, { useStore, useUI }, { health = true, clips: withClip
   const flush = () => { if (!tm) return; clearTimeout(tm); tm = null; send() }
   let givingIds = false
   const offStore = useStore.subscribe((s, prev) => {
-    // Boot done: what the watch sent meanwhile is applied now, and the watch hears the real state.
-    if (s.ready && !prev.ready) { drainWatchEvents(); schedule() }
+    // Boot or account recovery finished: process the queue under the restored profile.
+    if (watchStoreReady(s) && !watchStoreReady(prev)) { drainWatchEvents(); schedule() }
     if (s.S === prev.S) return
     // Not while the store boots (its first copy replaces an empty one).
     if (s.ready !== false && prev.ready !== false && !givingIds) {
@@ -1482,7 +1513,7 @@ async function runLink (p, { useStore, useUI }, { health = true, clips: withClip
 
 // Test seams.
 export function _setWatchPluginForTest (plugin, getState) { pluginP = Promise.resolve(plugin ? { WatchBridge: plugin } : null); getStateRef = getState || null }
-export function _resetWatchSync () { restClock = null; uiRef = null; extraLinks.clear(); ackListeners.clear(); startedOnWatch.clear(); claimedByWatch.clear(); handlers = null; appHandlers = null; pluginP = null; getStateRef = null; draining = null; drainAgain = false; rerunSoon = false; clearTimeout(rerunTm); rerunTm = null; failedTries.clear(); editedHere = { wid: null, at: 0 }; openedHere = { wid: null, at: 0 }; applyingWatch = false }
+export function _resetWatchSync () { restClock = null; uiRef = null; extraLinks.clear(); ackListeners.clear(); startedOnWatch.clear(); claimedByWatch.clear(); handlers = null; appHandlers = null; pluginP = null; getStateRef = null; draining = null; drainAgain = false; pendingHistory = null; rerunSoon = false; clearTimeout(rerunTm); rerunTm = null; failedTries.clear(); editedHere = { wid: null, at: 0 }; openedHere = { wid: null, at: 0 }; applyingWatch = false }
 
 /**
  * Writes `fields` (heart rate) onto one set: in the running session when it is that workout, else in

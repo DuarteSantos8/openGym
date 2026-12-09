@@ -91,4 +91,18 @@ describe('apiUpload', () => {
     expect(e.code).toBe('timeout')
     expect(e.status).toBeUndefined()
   })
+
+  it('aborts an ordinary XHR upload when its account sync is canceled', async () => {
+    const controller = new AbortController()
+    let start
+    const sent = new Promise(resolve => { start = resolve })
+    const { X, made } = fakeXHR(start)
+    const result = expect(apiUpload('/p', new Blob(['x']), 'image/png', { XHR: X, signal: controller.signal }))
+      .rejects.toMatchObject({ code: 'network' })
+    await sent
+    const abort = vi.spyOn(made[0], 'abort')
+    controller.abort()
+    await result
+    expect(abort).toHaveBeenCalledOnce()
+  })
 })

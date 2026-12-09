@@ -21,7 +21,7 @@ vi.mock('@capacitor/filesystem', () => ({
   Filesystem: {
     readFile: async ({ path, directory }) => {
       const k = directory + '/' + path
-      if (!h.files.has(k)) throw new Error('File does not exist')
+      if (!h.files.has(k)) throw Object.assign(new Error('File does not exist'), { code: 'OS-PLUG-FILE-0008' })
       return { data: h.files.get(k) }
     },
     writeFile: async ({ path, directory, data }) => { h.files.set(directory + '/' + path, data); return { uri: 'file://' + path } },
@@ -141,10 +141,16 @@ describe('paired with another server while a read from the first is on its way',
     const S = useStore.getState().S
     expect(ids(S.workouts)).not.toContain('one-late')
     expect(ids(S.workouts)).toContain('two-1')
-    expect(ids(S.workouts)).toContain('phone-new')   // the phone's own change is not lost
+    expect(ids(S.workouts)).not.toContain('phone-new')
+    const kept = await useStore.getState().keptState(ONE, USER.id)
+    expect(ids(kept.workouts)).toContain('phone-new')   // the change is kept for the original server
     expect(JSON.parse(localStorage.getItem('gym_sync')).rev).toBeGreaterThanOrEqual(8)
-    for (const body of two.puts) expect(ids(body.state.workouts)).not.toContain('one-late')
+    for (const body of two.puts) {
+      expect(ids(body.state.workouts)).not.toContain('one-late')
+      expect(ids(body.state.workouts)).not.toContain('phone-new')
+    }
     expect(ids(two.doc.workouts)).not.toContain('one-late')
+    expect(ids(two.doc.workouts)).not.toContain('phone-new')
     expect(useStore.getState().sync.server).toBe(TWO)
   })
 })

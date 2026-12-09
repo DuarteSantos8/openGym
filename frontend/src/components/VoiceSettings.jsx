@@ -139,17 +139,20 @@ function MomentClips({ moment }) {
   const recorder = useRef(null)
   useEffect(() => () => { try { recorder.current?.stop() } catch { /* already stopped */ } }, [])
 
-  const keep = async (blob, name) => {
+  const keep = async (blob, name, isCurrent = useStore.getState().captureMediaSession()) => {
+    if (!isCurrent()) return
     setBusy(true)
     try {
       const { ingestSoundFile } = await import('../lib/sound-ingest.js')
       const out = await ingestSoundFile(blob, { maxSec: CLIP_SEC })
+      if (!isCurrent()) return
       await mediaStore.put(out.media.hash, out.blob, { mime: 'audio/wav', pending: true })
+      if (!isCurrent()) return
       let id = null
       update(s => { id = addVoiceClip(s, moment, { name, m: out.media }) })
       if (id) { unlock(true); chime(true, 'u:' + out.media.hash); toast(t('Clip added. It plays instead of the line.')) }
     } catch (e) {
-      toast(soundErrorText(e))
+      if (isCurrent()) toast(soundErrorText(e))
     } finally { setBusy(false) }
   }
   const onFile = ev => {
@@ -158,10 +161,12 @@ function MomentClips({ moment }) {
     if (f) keep(f, String(f.name || '').replace(/\.[a-z0-9]{2,4}$/i, '').replace(/[_-]+/g, ' ') || t('Clip'))
   }
   const startRec = async () => {
+    const isCurrent = useStore.getState().captureMediaSession()
     unlock(true)
     hush()
     let stream
-    try { stream = await navigator.mediaDevices.getUserMedia({ audio: true }) } catch (e) { toast(micErrorText(e)); return }
+    try { stream = await navigator.mediaDevices.getUserMedia({ audio: true }) } catch (e) { if (isCurrent()) toast(micErrorText(e)); return }
+    if (!isCurrent()) { stream.getTracks().forEach(x => x.stop()); return }
     const type = recordType()
     let mr
     try { mr = new MediaRecorder(stream, type ? { mimeType: type } : undefined) } catch (e) { stream.getTracks().forEach(x => x.stop()); toast(micErrorText(e)); return }
@@ -170,7 +175,7 @@ function MomentClips({ moment }) {
     const tick = setInterval(() => {
       const secs = Math.floor((Date.now() - started) / 1000)
       setRec({ secs })
-      if (secs >= CLIP_SEC) { try { mr.stop() } catch { /* */ } }
+      if (secs >= CLIP_SEC || !isCurrent()) { try { mr.stop() } catch { /* */ } }
     }, 250)
     mr.ondataavailable = e => { if (e.data && e.data.size) parts.push(e.data) }
     mr.onstop = () => {
@@ -178,7 +183,7 @@ function MomentClips({ moment }) {
       stream.getTracks().forEach(x => x.stop())
       recorder.current = null
       setRec(null)
-      if (parts.length) keep(new Blob(parts, { type: mr.mimeType || type || 'audio/webm' }), t('Recording {0}', clips.length + 1))
+      if (parts.length && isCurrent()) keep(new Blob(parts, { type: mr.mimeType || type || 'audio/webm' }), t('Recording {0}', clips.length + 1), isCurrent)
     }
     recorder.current = mr
     setRec({ secs: 0 })

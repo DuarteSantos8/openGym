@@ -9,7 +9,7 @@ vi.mock('@capacitor/filesystem', () => ({
   Encoding: { UTF8: 'utf8' },
   Filesystem: {
     readFile: async ({ path }) => {
-      if (!h.files.has(path)) throw new Error('File does not exist')
+      if (!h.files.has(path)) throw Object.assign(new Error('File does not exist'), { code: 'OS-PLUG-FILE-0008' })
       return { data: h.files.get(path) }
     },
     writeFile: async ({ path, data }) => {
@@ -40,10 +40,25 @@ describe('the state file', () => {
   it('a move cut short keeps both copies, and the later one is read', async () => {
     await M.nativeSave({ _ts: 1, workouts: ['a'] })
     h.failRename = true
-    h.failWrite.add('opengym-state.json')          // and the plain write after it fails too
-    await M.nativeSave({ _ts: 2, workouts: ['a', 'b'] })
+    expect(await M.nativeSave({ _ts: 2, workouts: ['a', 'b'] })).toBe(false)
     expect(JSON.parse(h.files.get('opengym-state.json'))._ts).toBe(1)
     expect(await M.nativeLoad()).toEqual({ _ts: 2, workouts: ['a', 'b'] })
+  })
+
+  it('does not confirm a wipe with a newer prior profile still staged', async () => {
+    const main = { _ts: 1, workouts: ['a'] }
+    const staged = { _ts: 10, workouts: ['a', 'b'] }
+    const wiped = { _ts: 5, workouts: [] }
+    await M.nativeSave(main, 'old-account')
+    h.files.set('opengym-state.next.json', JSON.stringify({ ...staged, _mobileMirrorOwner: 'old-account' }))
+
+    h.failWrite.add('opengym-state.next.json')
+    expect(await M.nativeSave(wiped, null)).toBe(false)
+    expect(await M.nativeLoad({ strict: true, withOwner: true })).toMatchObject({ state: staged, owner: 'old-account' })
+
+    h.failWrite.clear()
+    expect(await M.nativeSave(wiped, null)).toBe(true)
+    expect(await M.nativeLoad({ strict: true, withOwner: true })).toMatchObject({ state: wiped, owner: null })
   })
 
   it('a half-written main file is not the end: the other copy is read', async () => {

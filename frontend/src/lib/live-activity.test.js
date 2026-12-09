@@ -179,6 +179,74 @@ describe('the Done taps', () => {
     expect(calls).toHaveLength(1)
     expect(acked).toEqual(['e1'])
   })
+
+  it('replays a tap from the native queue after restart if saving its workout failed', async () => {
+    const ack = vi.fn()
+    const plugin = { drain: async () => ({ events: [ev('restart-tick')] }), ack }
+    L._setLivePluginForTest(plugin, () => ({ S: state, saveNow: async () => false }))
+    bind()
+    expect(await L.drainLiveEvents()).toEqual([])
+    expect(ack).not.toHaveBeenCalled()
+    expect(state.active.entries[0].sets[0].done).toBe(true)
+
+    unbind()
+    L._resetLiveActivity()
+    state = S(A())   // the last complete workout on disk never received the tap
+    L._setLivePluginForTest(plugin, () => ({ S: state, saveNow: async () => true }))
+    bind()
+    expect(await L.drainLiveEvents()).toEqual(['restart-tick'])
+    expect(state.active.entries[0].sets[0].done).toBe(true)
+    expect(ack).toHaveBeenCalledWith({ ids: ['restart-tick'] })
+  })
+
+  it('does not repeat a non-idempotent tap when retrying a save in the same process', async () => {
+    let canSave = false
+    const ack = vi.fn()
+    const addSet = vi.fn(idx => { state.active.entries[idx].sets.push(set()) })
+    L._setLivePluginForTest({ drain: async () => ({ events: [ev('add-retry', { type: 'addSet' })] }), ack },
+      () => ({ S: state, saveNow: async () => canSave }))
+    unbind = L.bindLiveActions({ setDone: vi.fn(), addSet })
+    expect(await L.drainLiveEvents()).toEqual([])
+    expect(ack).not.toHaveBeenCalled()
+    canSave = true
+    expect(await L.drainLiveEvents()).toEqual(['add-retry'])
+    expect(addSet).toHaveBeenCalledOnce()
+    expect(ack).toHaveBeenCalledWith({ ids: ['add-retry'] })
+  })
+
+  it('does not let an in-app tap consume a matching native queue ID', async () => {
+    const addSet = vi.fn(idx => { state.active.entries[idx].sets.push(set()) })
+    const tap = ev('add-once-per-source', { type: 'addSet' })
+    const ack = vi.fn()
+    let ready = false
+    L._setLivePluginForTest({ drain: async () => ({ events: [tap] }), ack }, () => ({ ...getState(), ready }))
+    unbind = L.bindLiveActions({ setDone: vi.fn(), addSet })
+    expect(L.applyLiveEvents([tap], getState, { fromNative: false })).toEqual([tap.id])
+    expect(addSet).toHaveBeenCalledOnce()
+    await L.drainLiveEvents()
+    ready = true
+    expect(await L.drainLiveEvents()).toEqual([tap.id])
+    expect(addSet).toHaveBeenCalledTimes(2)
+    expect(ack).toHaveBeenCalledWith({ ids: [tap.id] })
+  })
+
+  it('leaves Live Activity taps queued if disconnect begins during the native drain', async () => {
+    let mobileDisconnectPending = false
+    let first = true
+    const ack = vi.fn()
+    L._setLivePluginForTest({ drain: async () => {
+      if (first) { first = false; mobileDisconnectPending = true }
+      return { events: [ev('disconnect-live-tick')] }
+    }, ack }, () => ({ S: state, ready: true, mobileDisconnectPending }))
+    bind()
+    expect(await L.drainLiveEvents()).toEqual([])
+    expect(calls).toEqual([])
+    expect(ack).not.toHaveBeenCalled()
+
+    mobileDisconnectPending = false
+    expect(await L.drainLiveEvents()).toEqual(['disconnect-live-tick'])
+    expect(calls).toHaveLength(1)
+  })
 })
 
 describe('Next exercise and Skip rest', () => {

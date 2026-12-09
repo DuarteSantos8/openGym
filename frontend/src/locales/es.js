@@ -1,5 +1,19 @@
 // Spanish UI strings. Keys are the English source strings (see lib/i18n.js).
 export default {
+  // Android client certificates
+  "No live client certificate requirements were received.": "No se recibieron los requisitos actuales del servidor para el certificado de cliente.",
+  "No certificate was chosen. Check that Android has a certificate this server accepts.": "No se eligió ningún certificado. Comprueba que Android tenga un certificado que acepte este servidor.",
+  "Couldn’t read this server’s client certificate requirements. Check the HTTPS address and try again.": "No se pudieron leer los requisitos del servidor para el certificado de cliente. Comprueba la dirección HTTPS y vuelve a intentarlo.",
+  "Choose without server filters": "Elegir sin los filtros del servidor",
+  "Client certificate (mTLS)": "Certificado de cliente (mTLS)",
+  "Client certificate selected": "Certificado de cliente seleccionado",
+  "No client certificate selected": "Ningún certificado de cliente seleccionado",
+  "Select client certificate": "Seleccionar certificado de cliente",
+  "Change client certificate": "Cambiar certificado de cliente",
+  "Clear client certificate": "Borrar la selección del certificado de cliente",
+  "Enter an HTTPS server address first.": "Introduce primero una dirección de servidor HTTPS.",
+  "Check the server address, TLS trust and client certificate, then try again.": "Comprueba la dirección del servidor, la confianza de TLS y el certificado de cliente. Después, inténtalo de nuevo.",
+  "Install a valid client certificate in Android settings, then try again.": "Instala un certificado de cliente válido en los ajustes de Android y vuelve a intentarlo.",
   // --- What's new after an update, and the update nudge ---
   "New in {0}": "Novedades de la {0}",
   "Shake your phone in December and the snow goes wild, like a snow globe.": "Agita el móvil en diciembre y la nieve se vuelve loca, como en una bola de nieve.",

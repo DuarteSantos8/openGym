@@ -1,4 +1,18 @@
 export default {
+  // Android client certificates
+  "No live client certificate requirements were received.": "未收到伺服器目前的用戶端憑證要求。",
+  "No certificate was chosen. Check that Android has a certificate this server accepts.": "未選取憑證。請確認 Android 上有此伺服器接受的憑證。",
+  "Couldn’t read this server’s client certificate requirements. Check the HTTPS address and try again.": "無法讀取伺服器的用戶端憑證要求。請檢查 HTTPS 位址，再試一次。",
+  "Choose without server filters": "不使用伺服器篩選條件",
+  "Client certificate (mTLS)": "用戶端憑證（mTLS）",
+  "Client certificate selected": "已選取用戶端憑證",
+  "No client certificate selected": "尚未選取用戶端憑證",
+  "Select client certificate": "選取用戶端憑證",
+  "Change client certificate": "變更用戶端憑證",
+  "Clear client certificate": "清除用戶端憑證選擇",
+  "Enter an HTTPS server address first.": "請先輸入 HTTPS 伺服器位址。",
+  "Check the server address, TLS trust and client certificate, then try again.": "請檢查伺服器位址、TLS 信任設定與用戶端憑證，再試一次。",
+  "Install a valid client certificate in Android settings, then try again.": "請在 Android 設定中安裝有效的用戶端憑證，再試一次。",
   // --- What's new after an update, and the update nudge ---
   "New in {0}": "{0} 新功能",
   "Shake your phone in December and the snow goes wild, like a snow globe.": "十二月搖一搖手機，雪花就會像雪花球裡一樣狂舞。",
