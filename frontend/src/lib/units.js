@@ -77,6 +77,8 @@ export const mapTargetWeights = (cfg, c, prev, cInc = c) => {
   const p = prev && typeof prev === 'object' ? prev : {}
   const out = { ...cfg }
   if (out.weight != null) out.weight = c(out.weight, p.weight)
+  // What one plate adds (lib/plate-mode.js) is a load like any other.
+  if (out.plateKg > 0) out.plateKg = c(out.plateKg, p.plateKg)
   // A per-exercise increment is a load too — 2.5 kg is 5 lb, not 2.5 lb.
   if (out.inc > 0 && (out.mode == null || out.mode === 'reps')) out.inc = cInc(out.inc, p.inc)
   // The step a session's back-off sets were built with is that same increment.
@@ -159,6 +161,10 @@ export function convertStateUnit(S, to) {
   }
   if (S.exWeights) out.exWeights = Object.fromEntries(Object.entries(S.exWeights).map(([k, v]) => [k, v && typeof v === 'object' ? { ...v, w: convOf(k)(v.w) } : convOf(k)(v)]))
   if (S.barWeights) out.barWeights = convBarWeights(S.barWeights, from, to, S.barDefaults, convOf)
+  // The weight one plate adds (S.plateMode, lib/plate-mode.js) is a load, so it moves with the
+  // profile; the plate inventory below does not, because it is kept per unit.
+  if (S.plateMode) out.plateMode = Object.fromEntries(Object.entries(S.plateMode).map(([id, v]) => [id,
+    v && typeof v === 'object' && Number(v.kg) > 0 ? { ...v, kg: convOf(id)(v.kg) } : v]))
   // The plate inventory (S.plates) is carried over as it is, not converted: it is kept per unit
   // (lib/plates.js), because a 45 lb plate does not become a 20.4 kg one. After the switch the
   // rows load from the new unit's own list, or the standard set until you count yours, and

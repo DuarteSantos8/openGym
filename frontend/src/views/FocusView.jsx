@@ -6,7 +6,7 @@ import { useUI } from '../store/useUI.js'
 import { exOr } from '../lib/exercises.js'
 import { clampIncline, INCLINE_MAX, INCLINE_STEP, clampLevel, LEVEL_MAX, cardioCol } from '../lib/incline.js'
 import { exerciseNameClass, exerciseNameFor, t } from '../lib/i18n.js'
-import { fmtDate, fmtNum, fmtPlate, exerciseNameText } from '../lib/format.js'
+import { fmtDate, fmtNum, fmtPlate, fmtWeight, exerciseNameText } from '../lib/format.js'
 import { EFFORT, effortOf, warmupEffortOn, modeOf } from '../lib/history.js'
 import { lastEntryFor, pinnedNoteFor, setsRepsOf } from '../lib/history.js'
 import { effortColor, rirOf } from '../lib/effort.js'
@@ -20,6 +20,7 @@ import { weightIncrement, stepWeight } from '../lib/progression.js'
 import { speedUnitOf, toSpeed, fromSpeed } from '../lib/speed.js'
 import { effortPickerSheet, exerciseDetailSheet, exerciseHistorySheet, exerciseNoteSheet, menuSheet, barWeightSheet } from '../sheets.jsx'
 import { baseWeightFor, inventoryFor, loadKindFor, rowLoad } from '../lib/plates.js'
+import { plateModeOf, plateCount, plateWeight } from '../lib/plate-mode.js'
 import { usesBar } from '../lib/bar.js'
 import { plateText } from '../lib/plate-text.js'
 import { ownedWeightsFor, stepOwned } from '../lib/dumbbells.js'
@@ -118,6 +119,9 @@ function PlanBadge({ entry, mode }) {
 function PlateBadge({ S, entry, set }) {
   if (!isOn(S, 'plates')) return null   // Settings → Modules: Plates and warm-ups off
   if (modeOf({ ...(entry.target || {}), id: entry.id }) !== 'reps') return null
+  // A machine logged by plate count says the count and the equivalent load, not a plate stack.
+  const plate = plateModeOf(S, entry.id)
+  if (plate) return <span className="focus-badge plate"><Icon name="plate" />{t('Plates')} {fmtNum(plateCount(set.w, plate.kg))}{plate.unknown ? '' : <> · {fmtWeight(set.w, S.unit)}</>}</span>
   const base = baseWeightFor(S, entry.id)
   const load = rowLoad(loadKindFor(S, { ...(entry.target || {}), id: entry.id }), set.w, base, inventoryFor(S))
   if (!load) return null
@@ -155,10 +159,16 @@ export default function FocusView({
   const effortField = EFFORT[effort]?.f
   const effortValue = effortField ? set[effortField] ?? null : null
   const effortTint = effortValue == null ? null : effortColor(rirOf({ [effortField]: effortValue }))
-  const loadStep = weightIncrement({ ...(entry.target || {}), id: entry.id }, S.unit)
+  // Plate-count logging (lib/plate-mode.js): the load stepper asks for plates and stores their
+  // equivalent weight, as on the list layout.
+  const plate = mode === 'reps' ? plateModeOf(S, entry.id) : null
+  const loadStep = plate ? 1 : weightIncrement({ ...(entry.target || {}), id: entry.id }, S.unit)
   // Bell to bell over the dumbbells you own, when the profile lists them (issue #376).
-  const owned = mode === 'reps' ? ownedWeightsFor(S, { ...(entry.target || {}), id: entry.id }) : null
+  const owned = mode === 'reps' && !plate ? ownedWeightsFor(S, { ...(entry.target || {}), id: entry.id }) : null
   const stepLoad = owned ? (v, _step, dir) => stepOwned(owned, v, dir) : stepWeight
+  const shownLoad = w => (plate ? plateCount(w || 0, plate.kg) : w || 0)
+  const storedLoad = v => (plate ? plateWeight(v, plate.kg) : v)
+  const loadHead = plate ? t('Plates') : t('Load ({0})', S.unit)
   const selectSet = index => setPointerState(current => {
     const next = new Map(current.epoch === pointerEpoch ? current.pointers : [])
     next.set(entryIdx, clampSet(entry, index))
@@ -206,15 +216,15 @@ export default function FocusView({
           onClick={() => onToggleSide(setIdx, side,
             !sideSet.done && (set.sides.L.done || set.sides.R.done) ? onProgress : undefined)}><Icon name="check" /></button>
       </div>
-      <Stepper label={t('Load ({0})', S.unit)} ariaLabel="load" value={sideSet.w || 0} step={loadStep} onStep={stepLoad} disabled={readOnly || sideSet.done}
-        onChange={value => change('w', value)} />
+      <Stepper label={loadHead} ariaLabel="load" value={shownLoad(sideSet.w)} step={loadStep} onStep={plate ? undefined : stepLoad} decimal={!plate} disabled={readOnly || sideSet.done}
+        onChange={value => change('w', storedLoad(value))} />
       <Stepper label={t('Reps')} ariaLabel="reps" value={sideSet.r || 0} step={1} decimal={false} disabled={readOnly || sideSet.done}
         onChange={value => change('r', value)} />
       <div className="focus-extras">
         {sideDrops.map((drop, index) => <div className="focus-extra" key={`drop-${index}`}>
           <span>{t('Drop {0}', index + 1)}</span>
-          <Stepper label={t('Load')} ariaLabel="load" value={drop.w || 0} step={loadStep} onStep={stepLoad} disabled={readOnly || sideSet.done}
-            onChange={value => onMutateSet(setIdx, row => setSideDropAt(row, side, index, { w: value }))} />
+          <Stepper label={t('Load')} ariaLabel="load" value={shownLoad(drop.w)} step={loadStep} onStep={plate ? undefined : stepLoad} decimal={!plate} disabled={readOnly || sideSet.done}
+            onChange={value => onMutateSet(setIdx, row => setSideDropAt(row, side, index, { w: storedLoad(value) }))} />
           <Stepper label={t('Reps')} ariaLabel="reps" value={drop.r || 0} step={1} decimal={false} disabled={readOnly || sideSet.done}
             onChange={value => onMutateSet(setIdx, row => setSideDropAt(row, side, index, { r: value }))} />
         </div>)}
@@ -364,8 +374,8 @@ export default function FocusView({
             {cardioCol(ex, entry.sets) === 'level' && <Stepper label={t('Level')} ariaLabel="level" value={set.level || 0} step={1} decimal={false} max={LEVEL_MAX} disabled={readOnly}
               onChange={value => onField(setIdx, 'level', clampLevel(value))} />}
           </> : <>
-            <Stepper label={t('Load ({0})', S.unit)} ariaLabel="load" value={set.w || 0} step={loadStep} onStep={stepLoad} disabled={readOnly}
-              onChange={value => onField(setIdx, 'w', value)} />
+            <Stepper label={loadHead} ariaLabel="load" value={shownLoad(set.w)} step={loadStep} onStep={plate ? undefined : stepLoad} decimal={!plate} disabled={readOnly}
+              onChange={value => onField(setIdx, 'w', storedLoad(value))} />
           {mode === 'time' ? <div className="focus-timed">
             <strong>{t('{0}s hold', set.sec || entry.target?.sec || 45)}</strong>
             <Button icon="play" aria-label={t('Start set')} disabled={readOnly || busy}
@@ -378,8 +388,8 @@ export default function FocusView({
         <div className="focus-extras">
           {drops.map((drop, index) => <div className="focus-extra" key={`drop-${index}`}>
             <span>{t('Drop {0}', index + 1)}</span>
-            <Stepper label={t('Load')} ariaLabel="load" value={drop.w || 0} step={loadStep} onStep={stepLoad} disabled={readOnly}
-              onChange={value => onMutateSet(setIdx, row => setDropAt(row, index, { w: value }))} />
+            <Stepper label={t('Load')} ariaLabel="load" value={shownLoad(drop.w)} step={loadStep} onStep={plate ? undefined : stepLoad} decimal={!plate} disabled={readOnly}
+              onChange={value => onMutateSet(setIdx, row => setDropAt(row, index, { w: storedLoad(value) }))} />
             <Stepper label={t('Reps')} ariaLabel="reps" value={drop.r || 0} step={1} decimal={false} disabled={readOnly}
               onChange={value => onMutateSet(setIdx, row => setDropAt(row, index, { r: value }))} />
           </div>)}

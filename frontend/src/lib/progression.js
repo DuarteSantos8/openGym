@@ -96,6 +96,9 @@ export { defaultIncrement }
 // Resolve the load step for reps-mode weight controls and progression. Timed exercises use
 // `inc` for seconds, so their optional weight column must not call this helper.
 export function weightIncrement(cfg, unit) {
+  // A machine logged by plate count moves one plate at a time, not by the usual 2.5 kg: the
+  // session builder stamps `plateKg` on the config it works from (lib/session-start.js).
+  if (cfg && cfg.plateKg > 0) return cfg.plateKg
   return cfg && cfg.inc > 0 ? cfg.inc : defaultIncrement(cfg?.id, unit)
 }
 export const DEFAULT_SEC_INCREMENT = 5

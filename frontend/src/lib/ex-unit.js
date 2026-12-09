@@ -177,6 +177,10 @@ export function exView(S, exId) {
   // for the exercise's unit applies (lib/bar.js reads `unit`), so a pinned barbell gets 45 lb.
   const bar = S.barWeights?.[exId]
   if (typeof bar === 'number' && bar > 0) V.barWeights = { ...S.barWeights, [exId]: c(bar) }
+  // What one plate adds (lib/plate-mode.js) is a weight too, so a machine pinned to the other
+  // unit asks for it and counts it in that unit.
+  const plate = S.plateMode?.[exId]
+  if (plate && typeof plate === 'object' && Number(plate.kg) > 0) V.plateMode = { ...S.plateMode, [exId]: { ...plate, kg: c(plate.kg) } }
   byEx.set(exId, V)
   return V
 }

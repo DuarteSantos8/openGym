@@ -4,7 +4,7 @@ import { CircuitResults } from './components/CircuitCard.jsx'
 import { normalizeTempo, repSec } from './lib/tempo.js'
 import { Fragment, useDeferredValue, useEffect, useMemo, useRef, useState } from 'react'
 import { useStore } from './store/useStore.js'
-import { exView, exUnitPin, exUnitOf, exUnitTag, withExUnit, profileUnit, viewTarget, storedTarget, storedBar, viewEntry, viewRow, shownWeight } from './lib/ex-unit.js'
+import { exView, exUnitPin, exUnitOf, exUnitTag, withExUnit, profileUnit, viewTarget, storedTarget, storedWeight, storedBar, viewEntry, viewRow, shownWeight } from './lib/ex-unit.js'
 import { useUI } from './store/useUI.js'
 import { weighInOff } from './lib/weigh-in-check.js'
 import { searchWithBrands } from './lib/brand-search.js'
@@ -21,6 +21,7 @@ import { fmtDate, fmtClock, fmtDateRange, fmtNum, fmtPlate, exerciseNameText, fm
 import { fmtSec, lastEntryFor, bestWeightFor, bestWeightForEntry, buildSets, effectiveRoutineIds, workoutDay, workoutVolume, sessionVolume, countsWarmups, setsDone, setsDoneActive, setUnitsTotal, lastBW, sessionSections, setLabel, defaultConfig, pickedExerciseConfig, cleanupSg, modeOf, effortOf, EFFORT, capEffort, stepEffort, isBw, isPerSide, sideReps, workSetsDone, applyIntensifierPlan, MAX_PLANNED_WARMUPS, NOTE_MAX, exLine } from './lib/history.js'
 import { usesBar, hasBarOverride, isNoBar, barTypeWeight, ownBarDefault, barPicks, withBarDefault, withStandardBars, defaultBarWeight, BAR_TYPES } from './lib/bar.js'
 import { plateSizesFor, isPlateSize, isStandardPlate, withoutPlateSize, DEFAULT_PAIRS, pairsOf, ownsPlates, withPlatePairs, withStandardPlates, withLoadKind, loadKindFor, baseWeightFor, dropGrid } from './lib/plates.js'
+import { plateModeOf, withPlateMode, defaultPlateKg, clampPlateKg, plateCount, plateWeight } from './lib/plate-mode.js'
 import { toScale, rirOf, EFFORT_PRESETS, effortColor } from './lib/effort.js'
 import { beep, vibrate } from './lib/sound.js'
 import { t, tn, dateLocale, instrFor, instrTranslated, descFor, exerciseNameFor, exerciseNameClass, getLang, useLang } from './lib/i18n.js'
@@ -85,7 +86,7 @@ import { setTagOf, setTagName } from './lib/set-tags.js'
 import { StrengthLevelBlock } from './components/StrengthLevel.jsx'
 import { exerciseHistory } from './lib/exercise-history.js'
 import { relativeSeries } from './lib/relative-strength.js'
-import { isBellEx, dbLoadOf, dbLoadFor, withDbLoad, entryDbLoad, currentDbLoad, isOneArm, dumbbellsOf, ownsDumbbells, withDumbbells, ownsNoDumbbells, withNoDumbbells, presetWeights, cleanWeights, canHaveStack, stackOf, withStack, stackFromStep, stackCountTo, parseWeightList } from './lib/dumbbells.js'
+import { isBellEx, dbLoadOf, dbLoadFor, withDbLoad, entryDbLoad, currentDbLoad, isOneArm, dumbbellsOf, ownsDumbbells, withDumbbells, ownsNoDumbbells, withNoDumbbells, presetWeights, cleanWeights, canHaveStack, stackOf, stackPresets, withStack, withStackPresetSaved, withStackPresetApplied, withStackPresetRemoved, stackFromStep, stackCountTo, parseWeightList } from './lib/dumbbells.js'
 import { nextStep } from './lib/weight-step.js'
 import { policyFor, profileRule, defaultIncrement, POLICIES_FOR, POLICY_NAME, POLICY_DESC, MAX_BW_SETS, MAX_TRIPLE_SETS, DENSITY_FLOOR, dupReps } from './lib/progression.js'
 import { normalizeRepRange } from './lib/rep-range.js'
@@ -1199,14 +1200,18 @@ function WeightListPaste({ unit, onAdd }) {
 // weight to take it off, the field adds one, and the quick fill writes an even stack to edit from.
 function StackEditor({ ex }) {
   // Listed in the exercise's own unit (#657), and kept in it: the stack carries its unit.
-  const st = exView(useStore(s => s.S), ex.id)
+  const live = useStore(s => s.S)
+  const st = exView(live, ex.id)
   const unit = st.unit === 'lb' ? 'lb' : 'kg'
   const list = stackOf(st, ex.id)
+  const presets = stackPresets(st, ex.id)
+  const activePresetId = live.stackWeights?.[ex.id]?.presetId || null
   const [draft, setDraft] = useState(null)
   const [first, setFirst] = useState(null)
   const [step, setStep] = useState(null)
   const [top, setTop] = useState(null)
-  const save = ws => update(s => { s.stackWeights = withStack({ unit, stackWeights: s.stackWeights }, ex.id, ws) })
+  const [presetName, setPresetName] = useState('')
+  const save = ws => update(s => { s.stackWeights = withStack({ ...s, unit, stackWeights: s.stackWeights }, ex.id, ws) })
   const add = () => {
     const w = cleanWeights([draft])[0]
     if (!w) { toast(t('Enter a valid weight')); return }
@@ -1222,10 +1227,40 @@ function StackEditor({ ex }) {
     save(list.length ? [...list, ...ws] : ws)
     if (list.length) { setFirst(null); setStep(null); setTop(null) }
   }
+  const savePreset = () => {
+    if (!list.length) { toast(t('Add some weights first')); return }
+    const active = presets.find(p => p.id === activePresetId)
+    const name = presetName.trim() || active?.name || t('Preset {0}', presets.length + 1)
+    // With a preset selected, Save updates it. With none selected, Save creates a new preset.
+    update(s => { s.stackWeights = withStackPresetSaved({ ...s, unit, stackWeights: s.stackWeights }, ex.id, name, Date.now(), active ? active.id : null) })
+    setPresetName('')
+  }
   return <>
     <GymOfList kind="stackWeights" exId={ex.id} />
     <div className="small dim" style={{ marginBottom: 10 }}>
       {t('The weights this machine really has, odd steps and all. Progression, deloads, warm-ups and the + and − buttons land only on these.')}
+    </div>
+    <div className="small dim" style={{ marginBottom: 8 }}>
+      {t('Use presets for different pulleys or stations in the same gym when the available weights are not the same.')}
+    </div>
+    {presets.length > 0 && <div className="chips" style={{ flexWrap: 'wrap', overflow: 'visible', touchAction: 'auto', marginBottom: 10 }}>
+      {presets.map(p => <button key={p.id} className={'chip nocap' + (activePresetId === p.id ? ' on' : '')}
+        onClick={() => update(s => { s.stackWeights = withStackPresetApplied({ ...s, unit, stackWeights: s.stackWeights }, ex.id, p.id) })}>
+        {p.name || t('Preset')}
+      </button>)}
+    </div>}
+    {activePresetId && <div className="row" style={{ gap: 8, marginBottom: 10, flexWrap: 'wrap' }}>
+      <Button variant="ghost" className="dim" onClick={() => { const p = presets.find(x => x.id === activePresetId); setPresetName(p?.name || ''); }}>
+        {t('Rename preset')}
+      </Button>
+      <Button variant="danger" onClick={() => update(s => { s.stackWeights = withStackPresetRemoved({ ...s, unit, stackWeights: s.stackWeights }, ex.id, activePresetId) })}>
+        {t('Delete preset')}
+      </Button>
+    </div>}
+    <div className="row" style={{ gap: 8, marginBottom: 12 }}>
+      <input className="input" value={presetName} onChange={e => setPresetName(e.target.value)} maxLength={40}
+        aria-label={t('Preset name')} placeholder={t('Preset name (e.g. Pulley 2)')} />
+      <Button onClick={savePreset} style={{ flex: '0 0 auto', width: 'auto' }}>{t('Save preset')}</Button>
     </div>
     {list.length > 0
       ? <div className="chips" style={{ flexWrap: 'wrap', overflow: 'visible', touchAction: 'auto', marginBottom: 12 }}>
@@ -2694,6 +2729,28 @@ function ExConfig({ ex, existing, onSave, onDelete, onReplace, close, routine, i
   const bandsByEq = usesBands({}, ex.id)
   const bandsOn = mode === 'reps' && usesBands(live, ex.id)
   const setBandsOn = on => update(s => { s.bandEx = withBandEx(s.bandEx, ex.id, on, bandsByEq) })
+  // Plate-count logging (lib/plate-mode.js): a machine with no weight marking, typed as the
+  // number of plates. The map is the exercise's own, for every slot and freestyle session.
+  const plateEntry = live.plateMode?.[ex.id]
+  const plate = mode === 'reps' && !bw ? plateModeOf(live, ex.id) : null
+  const plateUnknown = !!plate?.unknown
+  // Shown in the weight unit the rest of this sheet uses; stored in the profile's.
+  const plateKgKnown = clampPlateKg(plateEntry?.kg) || defaultPlateKg(exUnitOf(live, ex.id))
+  const plateKg = viewTarget(live, ex.id, { plateKg: plateKgKnown }).plateKg
+  const setPlateOn = on => update(s => {
+    const kg = plateUnknown ? 0 : storedWeight(s, ex.id, plateKg, plateEntry?.kg)
+    s.plateMode = withPlateMode(s.plateMode, ex.id, on, kg)
+  })
+  const setPlateKg = kg => update(s => {
+    s.plateMode = withPlateMode(s.plateMode, ex.id, true, storedWeight(s, ex.id, kg, plateEntry?.kg))
+  })
+  const setPlateUnknown = on => update(s => {
+    if (on) s.plateMode = withPlateMode(s.plateMode, ex.id, true, 0)
+    else s.plateMode = withPlateMode(s.plateMode, ex.id, true, storedWeight(s, ex.id, plateKg, plateEntry?.kg || defaultPlateKg(exUnitOf(s, ex.id))))
+  })
+  const plateKgEff = plateUnknown ? 0 : plateKg
+  const weightShown = v => (plate ? plateCount(v, plateKgEff) : v)
+  const weightStored = v => (plate ? plateWeight(v, plateKgEff) : v)
   // What a warm-up rests without one of its own, for its wheel to open on (#735): the profile's,
   // else the work sets' (lib/supersetFlow.js warmupRestSecFor).
   const warmApplies = warmAll !== null ? warmAll : ownExerciseRest(c) ?? st.restSec
@@ -2906,8 +2963,10 @@ function ExConfig({ ex, existing, onSave, onDelete, onReplace, close, routine, i
           <Stepper label={triple ? t('Sets from') : t('Sets')} value={c.sets} step={1} min={1} max={PLAN_MAX_SETS} decimal={false} onChange={v => setC(x => ({ ...x, sets: v }))} />}
         {!ranged && !pyramid && <Stepper label={t('Reps')} value={c.reps} step={perSide ? 2 : 1} max={PLAN_MAX_REPS} decimal={false} onChange={v => setC(x => ({ ...x, reps: v }))} />}
         {/* On bodyweight work the weight stepper is the click #32 is about, so it is not here
-            until there is a belt to describe — see the added-weight row below. */}
-        {!bw && !pyramid && <Stepper label={t('Weight ({0})', st.unit)} value={c.weight} step={2.5} onChange={v => setC(x => ({ ...x, weight: v }))} />}
+            until there is a belt to describe — see the added-weight row below. In plate mode
+            the stepper asks for plates and stores their equivalent weight. */}
+        {!bw && !pyramid && <Stepper label={plate ? t('Plates') : t('Weight ({0})', st.unit)} value={weightShown(c.weight)}
+          step={plate ? 1 : 2.5} decimal={!plate} onChange={v => setC(x => ({ ...x, weight: weightStored(v) }))} />}
       </>}
     </div>
     {/* Pyramid sets: a row per set, each with its own reps or Max, rest and weight. A set left
@@ -2933,10 +2992,11 @@ function ExConfig({ ex, existing, onSave, onDelete, onReplace, close, routine, i
         </div>
         {/* Bodyweight work has its one "Added" load below instead. */}
         {!bw && <div className="row cfgrow" style={{ marginBottom: 4 }}>
-          <Stepper label={t('Weight ({0})', st.unit)} of={t('Set {0}', i + 1)} value={(c.pyramidWeight || [])[i] || 0} step={2.5}
+          <Stepper label={plate ? t('Plates') : t('Weight ({0})', st.unit)} of={t('Set {0}', i + 1)} value={weightShown((c.pyramidWeight || [])[i] || 0)}
+            step={plate ? 1 : 2.5} decimal={!plate}
             onChange={v => setC(x => {
               const weight = Array.from({ length: x.pyramid.length }, (_, j) => (x.pyramidWeight || [])[j] || 0)
-              weight[i] = v
+              weight[i] = weightStored(v)
               return { ...x, pyramidWeight: weight }
             })} />
         </div>}
@@ -3110,6 +3170,9 @@ function ExConfig({ ex, existing, onSave, onDelete, onReplace, close, routine, i
             : next
         })} />
       </Row>}
+      {perSide && mode === 'reps' && <div className="small" style={{ margin: '-2px 4px 10px', padding: '10px 12px', borderRadius: 10, background: 'color-mix(in srgb, var(--gold) 14%, transparent)', color: 'var(--text)' }}>
+        {t('Reps are split per side: {0} reps total means {1} per side. To do {0} reps on each side, set {2} reps.', c.reps || 0, fmtNum(sideReps(c.reps || 0)), (c.reps || 0) * 2)}
+      </div>}
       {/* Resistance bands (Reddit): chips under every set, and the bands each set starts with. */}
       {mode === 'reps' && <Row icon="kettlebell" iconTint="var(--pink)" title={t('Log with bands')}
         subtitle={bandsOn ? t('Each set gets band chips. Pick the ones it starts with below.') : t('Pick the band colour per set, "15 × Red".')}>
@@ -3140,6 +3203,23 @@ function ExConfig({ ex, existing, onSave, onDelete, onReplace, close, routine, i
         subtitle={normalizeTempo(c.tempo) ? t('{0} s per rep, a guide in the workout counts it for you.', repSec(c.tempo)) : t('Like 3-1-1-0: three seconds down, one at the bottom, one up.')}
         value={normalizeTempo(c.tempo) || t('None')} accessory="chevron"
         onClick={() => tempoSheet({ value: normalizeTempo(c.tempo), onDone: v => setC(x => ({ ...x, tempo: v || undefined })) })} />}
+      {/* Machines with plate horns rather than a weight stack say how many plates, not what the
+          machine calls the load (lib/plate-mode.js). The switch is the exercise's own, so every
+          slot of it asks in plates; its sets still store the equivalent weight. */}
+      {mode === 'reps' && !bw && <Row icon="plate" iconTint="var(--gold)" title={t('Plates')}
+        subtitle={t('Log this exercise by plate count instead of weight.')}>
+        <Switch checked={!!plate} onChange={setPlateOn} />
+      </Row>}
+    </div>}
+    {plate && <div style={{ marginBottom: 18 }}>
+      {!plateUnknown && <div className="row cfgrow" style={{ marginBottom: 10 }}>
+        <Stepper label={t('Weight per plate ({0})', st.unit)} value={plateKg}
+          step={st.unit === 'lb' ? 5 : 2.5} min={0.1} onChange={setPlateKg} />
+      </div>}
+      <Row icon="circleInfo" iconTint="var(--muted)" title={t('Unknown plate weight')}
+        subtitle={t('Save only the plate count. It won’t be included in statistics.')}>
+        <Switch checked={plateUnknown} onChange={setPlateUnknown} />
+      </Row>
     </div>}
     {/* A stepper is too wide to sit in a list row next to a label — it squeezes the text to
         one word per line — so added weight gets the same full-width treatment as sets and

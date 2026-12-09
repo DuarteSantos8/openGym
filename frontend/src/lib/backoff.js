@@ -44,6 +44,8 @@ export function backoffAt(top, k, step) {
  *  assistance machine is left out: less load is harder there, so "lighter" is the wrong way. */
 export function backoffStepOf(cfg, unit) {
   if (!isBackoff(cfg) || isAssisted(cfg)) return 0
+  // A plate-count machine backs off one plate at a time (lib/session-start.js stamps `plateKg`).
+  if (cfg.plateKg > 0) return cfg.plateKg
   return cfg.inc > 0 ? cfg.inc : defaultIncrement(cfg.id, unit)
 }
 
