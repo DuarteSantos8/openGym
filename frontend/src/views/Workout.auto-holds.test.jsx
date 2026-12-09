@@ -11,7 +11,7 @@ import Workout from './Workout.jsx'
 import { DEF, useStore } from '../store/useStore.js'
 import { useUI } from '../store/useUI.js'
 
-vi.mock('../lib/sound.js', () => ({ beep: vi.fn(), chime: vi.fn(), vibrate: vi.fn(), alertBuzz: vi.fn(), unlock: vi.fn() }))
+vi.mock('../lib/sound.js', () => ({ prepareAudio: vi.fn(), beep: vi.fn(), chime: vi.fn(), vibrate: vi.fn(), alertBuzz: vi.fn(), unlock: vi.fn() }))
 vi.mock('../lib/api.js', () => ({ api: vi.fn(() => Promise.resolve({})), appBase: () => '/' }))
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true
@@ -35,7 +35,7 @@ function renderWorkout(entries, over = {}) {
 }
 const entriesNow = () => useStore.getState().S.active.entries
 const doneOf = (idx = 0) => entriesNow()[idx].sets.map(s => s.done)
-const tapStart = () => act(() => container.querySelector('button[aria-label="Start set"]').click())
+const tapStart = () => act(() => container.querySelector('button[aria-label*=": Start set"]').click())
 const wait = ms => act(() => { vi.advanceTimersByTime(ms) })
 
 beforeEach(() => {

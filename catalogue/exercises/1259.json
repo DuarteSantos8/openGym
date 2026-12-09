@@ -3,12 +3,14 @@
   "name": "behind head chest stretch",
   "bodyPart": "chest",
   "equipment": "assisted",
+  "machineKind": "none",
   "target": "pectorals",
   "secondaryMuscles": [
-    "shoulders",
+    "front delts",
     "triceps"
   ],
   "category": "stretching",
+  "hold": true,
   "description": "A stretch with the hands behind the head, pulling the elbows back. It opens the chest and shoulders.",
   "instructions": [
     "Stand tall with your feet shoulder-width apart.",

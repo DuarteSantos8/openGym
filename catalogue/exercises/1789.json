@@ -3,13 +3,15 @@
   "name": "assisted straight arms lying stretch (chest)",
   "bodyPart": "chest",
   "equipment": "assisted",
+  "machineKind": "none",
   "target": "pectorals",
   "secondaryMuscles": [
-    "shoulders",
+    "front delts",
     "lats",
     "upper chest"
   ],
   "category": "stretching",
+  "hold": true,
   "description": "Lying down with your arms out, a partner gently presses your arms toward the floor. It stretches the chest and the front of the shoulders.",
   "instructions": [
     "Lie on your back with your arms stretched out straight to the sides or overhead.",

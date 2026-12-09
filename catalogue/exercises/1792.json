@@ -3,13 +3,14 @@
   "name": "wrap around shoulder stretch",
   "bodyPart": "shoulders",
   "equipment": "body weight",
-  "target": "delts",
+  "target": "front delts",
   "secondaryMuscles": [
-    "rear deltoids",
+    "rear delts",
     "upper back",
     "rhomboids"
   ],
   "category": "stretching",
+  "hold": true,
   "description": "Wrapping one arm across your body and hooking it with the other stretches the back of the shoulder and upper back.",
   "instructions": [
     "Stand tall and bring one arm across your chest at shoulder height.",

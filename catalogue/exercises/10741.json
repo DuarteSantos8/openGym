@@ -5,10 +5,11 @@
   "equipment": "resistance band",
   "target": "triceps",
   "secondaryMuscles": [
-    "shoulders",
+    "front delts",
     "lats"
   ],
   "category": "stretching",
+  "hold": true,
   "description": "A standing triceps stretch with a band assisting. The band helps you ease into a deeper stretch.",
   "instructions": [
     "Stand tall and hold a band behind your back with one hand low.",

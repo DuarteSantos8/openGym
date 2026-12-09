@@ -5,10 +5,11 @@
   "equipment": "body weight",
   "target": "lats",
   "secondaryMuscles": [
-    "shoulders",
+    "front delts",
     "chest"
   ],
   "category": "stretching",
+  "hold": true,
   "description": "A stretch for the chest and front of the shoulder with your arms reached behind you. It opens up the pecs and lats.",
   "instructions": [
     "Stand tall with your feet shoulder-width apart.",

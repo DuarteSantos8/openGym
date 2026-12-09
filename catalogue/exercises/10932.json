@@ -3,13 +3,14 @@
   "name": "shoulder stretch behind the back with towel",
   "bodyPart": "shoulders",
   "equipment": "body weight",
-  "target": "delts",
+  "target": "front delts",
   "secondaryMuscles": [
     "rotator cuff",
     "triceps",
     "chest"
   ],
   "category": "stretching",
+  "hold": true,
   "description": "A towel stretch behind the back that opens the shoulder.",
   "instructions": [
     "Hold a towel with one hand over your shoulder and the other behind your lower back.",

@@ -5,11 +5,12 @@
   "equipment": "body weight",
   "target": "biceps",
   "secondaryMuscles": [
-    "shoulders",
+    "front delts",
     "forearms",
     "chest"
   ],
   "category": "stretching",
+  "hold": true,
   "description": "Arms stretched out vertically open up the front of the arm and shoulder. It lengthens the biceps and chest.",
   "instructions": [
     "Stand tall with your arms raised straight overhead.",

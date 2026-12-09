@@ -11,10 +11,14 @@
 //
 // Only the subset the adapters use is implemented: method, headers, a JSON body, an abort
 // signal, and a response with ok/status/text()/json().
+import { logRequest } from './net-log.js'
+
 export async function nativeFetch(url, init = {}) {
   let cap = null
   try { cap = await import('@capacitor/core') } catch { /* not a Capacitor build */ }
   if (!cap || !cap.Capacitor || !cap.Capacitor.isNativePlatform()) return fetch(url, init)
+  // Past the WebView, so the page's own wrappers never see it: Settings → Network log (lib/net-log.js).
+  logRequest(url, { method: init.method || 'GET', via: 'native' })
 
   const headers = { ...(init.headers || {}) }
   let data = init.body
@@ -34,9 +38,14 @@ export async function nativeFetch(url, init = {}) {
   })
   const res = init.signal ? await Promise.race([request, abortOf(init.signal)]) : await request
   const text = typeof res.data === 'string' ? res.data : res.data == null ? '' : JSON.stringify(res.data)
+  // Headers and the final URL as well: lib/api.js tells a Cloudflare Access refusal by them (#1529).
+  const hdrs = {}
+  for (const [k, v] of Object.entries(res.headers || {})) hdrs[k.toLowerCase()] = String(v)
   return {
     ok: res.status >= 200 && res.status < 300,
     status: res.status,
+    url: res.url || url,
+    headers: { get: k => (hdrs[String(k).toLowerCase()] ?? null) },
     text: async () => text,
     json: async () => JSON.parse(text)
   }
@@ -48,4 +57,12 @@ function abortOf(signal) {
     if (signal.aborted) return err()
     signal.addEventListener('abort', err, { once: true })
   })
+}
+
+/** Whether this is the Android app, where the WebView and the app's own network stack differ. */
+export async function inAndroidApp() {
+  try {
+    const cap = await import('@capacitor/core')
+    return !!(cap?.Capacitor?.isNativePlatform?.() && cap.Capacitor.getPlatform() === 'android')
+  } catch { return false }
 }

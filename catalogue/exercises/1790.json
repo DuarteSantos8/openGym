@@ -3,12 +3,14 @@
   "name": "assisted pulling arms in prone position chest stretch",
   "bodyPart": "chest",
   "equipment": "assisted",
+  "machineKind": "none",
   "target": "pectorals",
   "secondaryMuscles": [
-    "shoulders",
+    "rear delts",
     "upper chest"
   ],
   "category": "stretching",
+  "hold": true,
   "description": "Lying face down, your partner lifts your arms back to open your chest. A deep, controlled chest and shoulder stretch.",
   "instructions": [
     "Lie face down with your arms out to the sides and your forehead resting on the floor.",

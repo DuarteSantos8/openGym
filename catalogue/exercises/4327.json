@@ -3,12 +3,12 @@
   "name": "sled vertical leg press",
   "bodyPart": "upper legs",
   "equipment": "sled machine",
+  "machineKind": "leg-press",
   "target": "quads",
   "secondaryMuscles": [
     "glutes",
     "hamstrings",
-    "adductors",
-    "calves"
+    "adductors"
   ],
   "category": "strength",
   "description": "A leg press on a sled that moves straight up, pressing the weight vertically. It loads the thighs and glutes heavily.",
@@ -19,5 +19,23 @@
     "Press the platform up without locking your knees.",
     "Lower under control for each rep."
   ],
+  "muscleMap": {
+    "primaries": [
+      "quadriceps",
+      "gluteal",
+      "adductors"
+    ],
+    "secondaries": [
+      "hamstring",
+      "calves"
+    ],
+    "weights": {
+      "quadriceps": 1,
+      "gluteal": 1,
+      "adductors": 1,
+      "hamstring": 0.4,
+      "calves": 0
+    }
+  },
   "textSource": "opengym"
 }

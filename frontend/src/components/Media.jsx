@@ -1,12 +1,25 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { imgSrc, gifSrc, isVideoSrc, isCustomEx, figureOf } from '../lib/exercises.js'
 import { MOBILE } from '../lib/mobile.js'
 import { useStore } from '../store/useStore.js'
 import { t, exerciseNameFor } from '../lib/i18n.js'
+import { nameIn } from '../lib/a11y-name.js'
+import { exerciseNameText } from '../lib/format.js'
 import Icon from './Icon.jsx'
 import CustomMedia, { CustomThumb, LinkCard } from './CustomMedia.jsx'
 import { youtubeId, youtubeLinks } from '../lib/youtube.js'
 import { useAnimSources } from './Animations.jsx'
+import { OwnMediaFlip } from './OwnExerciseMedia.jsx'
+import { exMediaOf } from '../lib/ex-media.js'
+import { reducedMotion } from '../lib/seasonal.js'
+
+// Your own photo or video on this built-in exercise (lib/ex-media.js), or null. The raw entry is
+// selected, then read, so the store hands back the same value until it changes.
+function useOwnMedia(ex) {
+  const id = ex && !isCustomEx(ex) ? ex.id : null
+  const entry = useStore(s => (id ? s.S.exMedia?.[id] : undefined))
+  return id && entry ? exMediaOf({ exMedia: { [id]: entry } }, id) : null
+}
 
 // An exercise's picture, wherever one shows. A custom exercise goes to CustomMedia.jsx — its own
 // photo, GIF, video or link, from the local media store — and never through imgSrc/gifSrc, which
@@ -15,21 +28,29 @@ import { useAnimSources } from './Animations.jsx'
 export default function Media(p) {
   const size = useStore(s => s.S.gifSize)
   const custom = isCustomEx(p.ex)
+  const own = useOwnMedia(p.ex)
   const links = youtubeLinks(p.notes).filter(url => !custom || youtubeId(url) !== youtubeId(p.ex?.url))
+  // Yours or the animation, whichever the exercise shows first, with a switch on the picture.
+  const flip = own && p.ex?.gif ? <OwnMediaFlip exId={p.ex.id} showing={own.show} /> : null
   return <>
-    {custom ? <CustomMedia {...p} /> : <BuiltinMedia {...p} />}
+    {custom ? <CustomMedia {...p} />
+      : own && (own.show === 'own' || !p.ex?.gif)
+        ? <div className="own-wrap"><CustomMedia {...p} ex={{ ...p.ex, custom: true, media: own.m, url: undefined }} />{flip}</div>
+        : own ? <div className="own-wrap"><BuiltinMedia {...p} />{flip}</div> : <BuiltinMedia {...p} />}
     {(!p.minimizable || size !== 'off') && links.map(url => <LinkCard key={url} url={url} compact={p.compact} mini={p.minimizable && size === 'mini'} />)}
   </>
 }
 
-// Big autoplaying animation; tap toggles to the still frame. `compact` shrinks it (superset cards).
+// Big autoplaying animation; tap pauses video clips on the current frame or toggles GIFs to the
+// still frame. `compact` shrinks it (superset cards).
 // `minimizable` (workout view) adds a persistent minimize/expand control so the animation stops
 // eating the screen; the chosen size is saved to settings and carries across exercises and
 // future workouts (issue #12). Settings can also turn workout media off entirely
 // (gifSize 'off') — then nothing renders here and the exercise card closes up, exactly like
 // an exercise without media. Any other/legacy value behaves as 'full'.
-function BuiltinMedia({ ex, id, compact, minimizable }) {
-  const [playing, setPlaying] = useState(true)
+function BuiltinMedia({ ex, id, compact, minimizable, sayAs }) {
+  // Opens on the still when the system asks for reduced motion; a tap still plays it.
+  const [playing, setPlaying] = useState(() => !reducedMotion())
   // 'gif' → the animation failed, the still is showing; 'all' → the still failed too. Media is
   // fetched from wherever the build points (a mount, a CDN): a dropped connection, an expired
   // session on a gated instance or a CDN hiccup used to leave the browser's broken-image glyph
@@ -50,14 +71,35 @@ function BuiltinMedia({ ex, id, compact, minimizable }) {
   const gif = anim.sources[Math.min(at, Math.max(0, anim.sources.length - 1))] || gifSrc(ex, body)
   const clip = ex.gif && isVideoSrc(gif) ? gif : null
   const clipSrc = useClipInMemory(clip)
-  if (!ex.gif) return null
-  if (minimizable && gifSize === 'off') return null
   const mini = minimizable && gifSize === 'mini'
+  const hidden = !ex.gif || (minimizable && gifSize === 'off')
+  const hasClip = !hidden && failed == null && !anim.still && Boolean(clip && clipSrc)
+  const videoRef = useRef(null)
+  useEffect(() => {
+    const el = videoRef.current
+    if (!hasClip || !el) return
+    if (playing) {
+      delete el.dataset.paused
+      autoplayMuted(el)
+    } else {
+      el.dataset.paused = '1'
+      el.pause?.()
+    }
+  }, [hasClip, playing, clipSrc])
+  useEffect(() => {
+    const el = videoRef.current
+    if (!hasClip || !el || typeof IntersectionObserver === 'undefined') return
+    const io = clipsInView()
+    io.observe(el)
+    return () => io.unobserve(el)
+  }, [hasClip, clipSrc])
+  if (hidden) return null
   const toggleSize = e => { e.stopPropagation(); update(s => { s.gifSize = mini ? 'full' : 'mini' }) }
   const showGif = playing && failed == null && !anim.still
+  const showingAnim = failed == null && !anim.still && (hasClip || playing)
   const onError = () => {
-    if (showGif && at < anim.sources.length - 1) { setTried({ key: sourcesKey, i: at + 1 }); return }
-    setFailed(showGif ? 'gif' : 'all')
+    if (showingAnim && at < anim.sources.length - 1) { setTried({ key: sourcesKey, i: at + 1 }); return }
+    setFailed(showingAnim ? 'gif' : 'all')
   }
   const onTap = () => {
     if (failed) { setFailed(null); setPlaying(true); setTried({ key: sourcesKey, i: 0 }); return }
@@ -68,22 +110,26 @@ function BuiltinMedia({ ex, id, compact, minimizable }) {
     <div className={'exmedia' + (compact ? ' compact' : '') + (mini ? ' mini' : '') + (failed === 'all' ? ' broken' : '')} id={id} onClick={onTap}>
       {failed === 'all'
         ? <div className="exmedia-x"><Icon name="dumbbell" /></div>
-        : showGif && clip && clipSrc
+        : hasClip
           // No poster: Android's WebView went back to it at every loop and stalled there (the
-          // still above stands in while the clip loads, so nothing is lost without it).
-          ? <video ref={autoplayClip} className="catvid" src={clipSrc} autoPlay muted loop playsInline disablePictureInPicture
+          // still below stands in while the clip loads, so nothing is lost without it).
+          ? <video ref={videoRef} className="catvid" src={clipSrc} autoPlay={playing} muted loop playsInline disablePictureInPicture
               aria-label={exerciseNameFor(ex)} onError={onError} />
           : showGif && clip
             // the phone app is still reading the clip into memory: the still holds its place
             ? <img decoding="async" draggable={false} src={imgSrc(ex, body)} alt={exerciseNameFor(ex)} />
           : <img decoding="async" draggable={false} src={showGif ? gif : imgSrc(ex, body)} alt={exerciseNameFor(ex)} onError={onError} />}
       {minimizable && (
-        <button className="giftoggle" onClick={toggleSize}>
+        // "Barbell Curl: Minimize" for a screen reader: the workout's header has a Minimize of its
+        // own, and a superset or a list view has one of these per exercise (P4).
+        <button className="giftoggle" aria-label={nameIn(sayAs || exerciseNameText(ex), mini ? t('Expand') : t('Minimize'))} onClick={toggleSize}>
           <Icon name={mini ? 'expand' : 'minimize'} />{mini ? t('Expand') : t('Minimize')}
         </button>
       )}
       {!mini && !failed && !anim.still && (
-        <span className="gifhint">
+        // A button for a screen reader and the keyboard too: the whole media area is the tap target.
+        <span className="gifhint" role="button" tabIndex={0} aria-label={playing ? t('Pause animation') : t('Play animation')}
+          onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onTap() } }}>
           <Icon name={playing ? 'pause' : 'play'} />{playing ? t('tap to pause') : t('tap to play')}
         </span>
       )}
@@ -157,7 +203,10 @@ let clipObserver = null
 const clipsInView = () => clipObserver || (clipObserver = new IntersectionObserver(entries => {
   for (const e of entries) {
     const v = e.target
-    if (e.isIntersecting) { const p = v.play?.(); if (p && typeof p.catch === 'function') p.catch(() => {}) }
+    if (e.isIntersecting) {
+      if (v.dataset?.paused) continue
+      const p = v.play?.(); if (p && typeof p.catch === 'function') p.catch(() => {})
+    }
     else v.pause?.()
   }
 }, { rootMargin: '100px 0px' }))
@@ -174,6 +223,8 @@ export function autoplayClip(el) {
 // broken-image glyph in a list of them (#281). The failure is remembered per image, so a list
 // that re-renders does not ask again; a new exercise in the same slot tries its own.
 export function Thumb(p) {
+  const own = useOwnMedia(p.ex)
+  if (own && own.show === 'own') return <CustomThumb ex={{ custom: true, media: own.m }} />
   return isCustomEx(p.ex) ? <CustomThumb {...p} /> : <BuiltinThumb {...p} />
 }
 function BuiltinThumb({ ex }) {

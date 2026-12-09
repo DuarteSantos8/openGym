@@ -45,6 +45,7 @@ const RULES = {
   noJsonMode: [b => 'response_format' in b, 'response_format is not supported by this model'],
   completionTokens: [b => 'max_tokens' in b, "Unsupported parameter: 'max_tokens' is not supported with this model. Use 'max_completion_tokens' instead."],
   legacyTokens: [b => 'max_completion_tokens' in b, 'Unrecognized request argument supplied: max_completion_tokens'],
+  noStream: [b => 'stream' in b, 'Unknown field: stream'],
   noTemperature: [b => 'temperature' in b, "Unsupported value: 'temperature' does not support 0 with this model. Only the default (1) value is supported."]
 };
 
@@ -68,7 +69,8 @@ const reply = (status, body) => ({ ok: status >= 200 && status < 300, status, te
 let n = 0;
 // A fresh endpoint per test, so what one test taught the adapter never helps the next.
 const at = () => ({ provider: 'compatible', providerOptions: { compatible: { baseUrl: `https://gw${++n}.test/v1` } } });
-const ask = (cfg, f, extra = {}) => compatible.invoke({ cfg, prompt: 'P', system: 'S', schema: REVIEW_SCHEMA, env: {}, model: 'gpt-6.1-sol', fetch: f, ...extra });
+// The ladder is about the request shape, so these run unstreamed; the stream rung has its own test.
+const ask = (cfg, f, extra = {}) => compatible.invoke({ cfg, prompt: 'P', system: 'S', schema: REVIEW_SCHEMA, env: {}, model: 'gpt-6.1-sol', fetch: f, stream: false, ...extra });
 
 test('the request the phone sends a compatible endpoint, as a strict gateway sees it (#804)', async () => {
   const f = gateway([]);
@@ -89,6 +91,65 @@ test('a generic 400 for an open schema is answered with the strict copy and work
   assert.equal(r.code, 0, r.stderr);
   assert.equal(f.calls.length, 2);
   assert.equal(schemaOf(f.calls[1].body).additionalProperties, false);
+});
+
+const REASONING_REFUSAL = "JSON schema decoding does not yet support an active reasoning envelope; select the model's native non-reasoning mode explicitly";
+
+test('a local schema decoder gets native non-reasoning mode only after its explicit refusal', async () => {
+  for (const status of [400, 502]) {
+    const cfg = at();
+    const calls = [];
+    const f = async (url, init) => {
+      const b = JSON.parse(init.body);
+      calls.push(b);
+      if (schemaOf(b)?.additionalProperties !== false) return reply(400, { error: { message: 'named properties require additionalProperties:false' } });
+      if (b.enable_thinking !== false) return reply(status, { error: { message: REASONING_REFUSAL } });
+      return reply(200, { choices: [{ message: { content: ANSWER }, finish_reason: 'stop' }] });
+    };
+    const r = await ask(cfg, f, { retryDelayMs: 0 });
+    assert.equal(r.code, 0, r.stderr);
+    assert.equal(calls.length, 3, 'original, strict schema, then non-reasoning; no identical 502 retries');
+    assert.ok(!('enable_thinking' in calls[0]));
+    assert.equal(calls[2].enable_thinking, false);
+    assert.equal(calls[2].response_format.type, 'json_schema');
+    assert.deepEqual(compatProfile('compatible', cfg, 'gpt-6.1-sol'), ['strict', 'non_reasoning']);
+    calls.length = 0;
+    assert.equal((await ask(cfg, f)).code, 0);
+    assert.equal(calls.length, 1, 'the working mode is remembered');
+  }
+});
+
+test('in-band streamed reasoning refusals use the same bounded fallback', async () => {
+  const calls = [];
+  const f = async (url, init) => {
+    const b = JSON.parse(init.body);
+    calls.push(b);
+    if (b.enable_thinking !== false) return {
+      ...reply(200, null),
+      headers: { get: () => 'text/event-stream' },
+      text: async () => `data: ${JSON.stringify({ error: { message: REASONING_REFUSAL } })}\n\ndata: [DONE]\n\n`
+    };
+    return reply(200, { choices: [{ message: { content: ANSWER }, finish_reason: 'stop' }] });
+  };
+  const r = await ask(at(), f, { stream: true, retryDelayMs: 0 });
+  assert.equal(r.code, 0, r.stderr);
+  assert.equal(calls.length, 2);
+  assert.equal(calls[1].enable_thinking, false);
+  assert.equal(calls[1].stream, true);
+});
+
+test('an unchanged reasoning refusal stops after one fallback and ordinary 502s keep their retries', async () => {
+  for (const message of [REASONING_REFUSAL, 'upstream unavailable']) {
+    const calls = [];
+    const f = async (url, init) => {
+      calls.push(JSON.parse(init.body));
+      return reply(502, { error: { message } });
+    };
+    const r = await ask(at(), f, { retryDelayMs: 0 });
+    assert.equal(r.code, 1);
+    assert.equal(calls.length, message === REASONING_REFUSAL ? 2 : 3);
+    if (message !== REASONING_REFUSAL) assert.ok(calls.every(b => !('enable_thinking' in b)));
+  }
 });
 
 test('a generic 400 for a schema the gateway cannot take at all lands on plain JSON mode (#804)', async () => {
@@ -137,6 +198,7 @@ test('several refusals at once are worked through, and the try count stays bound
   const r = await ask(at(), f);
   assert.equal(r.code, 0, r.stderr);
   assert.ok(f.calls.length <= 6, `${f.calls.length} calls`);
+  assert.ok(f.calls.every(c => !('enable_thinking' in c.body)), 'generic errors never change native reasoning mode');
 });
 
 test('the shape that worked is remembered per endpoint and model, so the next job asks once (#804)', async () => {
@@ -263,4 +325,15 @@ test('a wrong guess of the token field is undone once, even against a remembered
   const r3 = await ask(at(), h, { model: 'gpt-5.4-mini' });
   assert.equal(r3.code, 1);
   assert.ok(h.calls.length <= 3, `${h.calls.length} calls`);
+});
+
+test('a strict gateway that refuses the stream flag generically loses the stream first, and it is remembered (#1035)', async () => {
+  const cfg = at();
+  const f = gateway(['noStream']);
+  const r = await compatible.invoke({ cfg, prompt: 'P', system: 'S', schema: REVIEW_SCHEMA, env: {}, model: 'gpt-6.1-sol', fetch: f });
+  assert.equal(r.code, 0, r.stderr);
+  assert.deepEqual(f.calls.map(c => !!c.body.stream), [true, false]);
+  assert.equal(f.calls[1].body.response_format.type, 'json_schema', 'nothing else was given up for it');
+  await compatible.invoke({ cfg, prompt: 'P', system: 'S', schema: REVIEW_SCHEMA, env: {}, model: 'gpt-6.1-sol', fetch: f });
+  assert.equal(f.calls[2].body.stream, undefined, 'the next job goes straight to the unstreamed request');
 });

@@ -7,9 +7,10 @@
   "secondaryMuscles": [
     "hip flexors",
     "wrist flexors",
-    "shoulders"
+    "front delts"
   ],
   "category": "stretching",
+  "hold": true,
   "description": "Use a band to pull yourself into a front rack position. It stretches your wrists, lats and shoulders.",
   "instructions": [
     "Loop a band around a sturdy anchor and hold it with both hands in a front rack position.",

@@ -75,8 +75,8 @@ final class SetTypesTests: XCTestCase {
         var phone = state([e]).workout!
         phone.entries[0].sets[0] = row0
         let confirmed = SessionCore.applySnapshot(back, Snapshot(v: 1, unit: "kg", restSec: 90, active: phone, ready: nil, settings: nil))
-        XCTAssertNil(confirmed.pending["split#0#L"])
-        XCTAssertNil(confirmed.pending["split#0#R"])
+        XCTAssertNil(confirmed.pending["e0:split#0#L"])
+        XCTAssertNil(confirmed.pending["e0:split#0#R"])
         XCTAssertEqual(SessionCore.summary(s.workout!, end: 1).volume, 300)   // 20×8 + 20×7
     }
 
@@ -193,7 +193,7 @@ final class SettingsAndWeighInTests: XCTestCase {
     }
 
     func testTheSettingsReadWithAndWithoutTheNewFields() throws {
-        let json = #"{"v":1,"settings":{"health":true,"lang":"pt-BR","weighIn":false,"lastBw":80.5,"show":{"clip":false,"elapsed":true,"rest":"plain"}},"active":{"id":"w","name":"A","unit":"kg","cur":0,"restSec":90,"entries":[{"id":"x","name":"X","mode":"reps","step":1.25,"sets":[]}]}}"#
+        let json = #"{"v":1,"settings":{"health":true,"lang":"pt-BR","weighIn":false,"lastBw":80.5,"show":{"clip":false,"elapsed":true,"kcal":false,"rest":"plain"}},"active":{"id":"w","name":"A","unit":"kg","cur":0,"restSec":90,"entries":[{"id":"x","name":"X","mode":"reps","step":1.25,"sets":[]}]}}"#
         let snap = try JSONDecoder().decode(Snapshot.self, from: Data(json.utf8))
         let s = SessionCore.applySnapshot(SessionState(), snap)
         XCTAssertEqual(s.settings.lang, "pt-BR")
@@ -202,13 +202,13 @@ final class SettingsAndWeighInTests: XCTestCase {
         let show = s.settings.show ?? WatchShow()
         XCTAssertFalse(show.showClip)
         XCTAssertTrue(show.showHr)
-        XCTAssertTrue(show.showElapsed)
+        XCTAssertFalse(show.showKcal)  // an older phone's "elapsed" is ignored, not an error
         XCTAssertFalse(show.restRing)
         XCTAssertEqual(s.workout?.entries[0].step, 1.25)
         let old = try JSONDecoder().decode(Snapshot.self, from: Data(#"{"v":1,"settings":{"health":false}}"#.utf8))
         let d = old.settings?.show ?? WatchShow()
         XCTAssertTrue(d.showClip && d.showHr && d.showLast && d.showNext && d.restRing)
-        XCTAssertFalse(d.showElapsed || d.showKcal)
+        XCTAssertTrue(d.showKcal)
         XCTAssertNil(old.settings?.lang)
     }
 }
@@ -237,5 +237,48 @@ final class HealthDeleteTests: XCTestCase {
     func testASnapshotWithTheListReads() throws {
         let snap = try JSONDecoder().decode(Snapshot.self, from: Data(#"{"v":1,"healthGone":["opengym-w-x"]}"#.utf8))
         XCTAssertEqual(snap.healthGone, ["opengym-w-x"])
+    }
+}
+
+
+/// #1455: the same exercise twice in a workout (from cubetes' #1139).
+extension SetTypesTests {
+
+    func testASkipAndARatingBelongToTheEntryNotToTheExercise() {
+        // the same lift twice (back-off sets): set 0 skipped and set 1 rated on the first one only
+        var s = state([entry("bench", "Bench", sets: [row(60, 8), row(60, 8), row(60, 8)]),
+                       entry("bench", "Bench", sets: [row(50, 10), row(50, 10), row(50, 10)])])
+        s = SessionCore.skip(s, entry: 0, set: 0)
+        XCTAssertEqual(SessionCore.setIndex(s, entry: 0), 1)
+        XCTAssertEqual(SessionCore.setIndex(s, entry: 1), 0, "the second Bench Press still starts at its first set")
+        XCTAssertTrue(SessionCore.isSkipped(s, entry: 0, 0)); XCTAssertFalse(SessionCore.isSkipped(s, entry: 1, 0))
+        s = SessionCore.tick(s, entry: 0, set: 1, w: 60, r: 8, at: 1, id: "1", effort: Effort.Rating(kind: "rpe", value: 8)).0
+        XCTAssertEqual(Metrics.effort(s).map(\.value), [8], "only the first Bench Press has a rating")
+    }
+
+    func testAnExerciseThePhoneTakesOutLeavesTheOthersSkipsAndRatings() {
+        var s = state([entry("squat", "Squat", sets: [row(100, 5)]), entry("bench", "Bench", sets: [row(60, 8), row(60, 8), row(60, 8)])])
+        s = SessionCore.skip(s, entry: 1, set: 0)
+        s = SessionCore.tick(s, entry: 1, set: 1, w: 60, r: 8, at: 1, id: "1", effort: Effort.Rating(kind: "rpe", value: 8)).0
+        // the lifter takes Squat out on the phone, which has the tick by then
+        let w = ActiveWorkout(id: "w1", name: "Mixed", unit: "kg", cur: 0, restSec: 90, rest: nil,
+                              entries: [entry("bench", "Bench", sets: [row(60, 8), row(60, 8, done: true), row(60, 8)])], start: 0)
+        var snap = Snapshot(v: 1, unit: "kg", restSec: 90, active: w, ready: nil, settings: nil)
+        snap.acked = ["1"]
+        let back = SessionCore.applySnapshot(s, snap)
+        XCTAssertEqual(SessionCore.setIndex(back, entry: 0), 2, "set 0 is still skipped")
+        XCTAssertEqual(Metrics.effort(back).map(\.value), [8])
+    }
+
+    func testASkipAndARatingSavedByTheLastReleaseStayOnTheFirstCopy() {
+        let heavy: Entry = entry("bench", "Bench", sets: [row(60, 8), row(60, 8)])
+        let light: Entry = entry("bench", "Bench", sets: [row(50, 10), row(50, 10)])
+        var s = state([heavy, light])
+        s.skipped = ["bench#0"]; s.efforts = ["bench#1": 8]   // 1.4.5's keys: the watch updated mid-workout
+        s = SessionCore.upgraded(s)
+        XCTAssertEqual(SessionCore.setIndex(s, entry: 0), 1)
+        XCTAssertEqual(SessionCore.setIndex(s, entry: 1), 0)
+        XCTAssertEqual(Metrics.effort(s).map(\.value), [8])
+        XCTAssertEqual(SessionCore.upgraded(s), s, "safe to run more than once")
     }
 }

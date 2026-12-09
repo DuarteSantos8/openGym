@@ -6,10 +6,11 @@
   "target": "spine",
   "secondaryMuscles": [
     "lats",
-    "shoulders",
+    "front delts",
     "core"
   ],
   "category": "stretching",
+  "hold": true,
   "description": "A gentle back stretch draped over or kneeling at a stability ball. It lengthens the spine and relaxes the torso.",
   "instructions": [
     "Kneel in front of a stability ball and place your forearms or hands on top.",

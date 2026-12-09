@@ -8,7 +8,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import Workout from './Workout.jsx'
 import { DEF, useStore } from '../store/useStore.js'
 
-vi.mock('../lib/sound.js', () => ({ beep: vi.fn(), vibrate: vi.fn(), alertBuzz: vi.fn(), unlock: vi.fn() }))
+vi.mock('../lib/sound.js', () => ({ prepareAudio: vi.fn(), beep: vi.fn(), vibrate: vi.fn(), alertBuzz: vi.fn(), unlock: vi.fn() }))
 vi.mock('../lib/api.js', () => ({ api: vi.fn(() => Promise.resolve({})) }))
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true
@@ -40,7 +40,7 @@ const speedCell = () => container.querySelector('.setrow').querySelectorAll('.st
 const shown = () => speedCell().querySelector('input').value
 const header = () => container.querySelector('.sethead .r-sp').textContent
 const stored = () => useStore.getState().S.active.entries[0].sets[0].speed
-const tap = label => act(() => speedCell().querySelector(`button[aria-label="${label}"]`).click())
+const tap = label => act(() => speedCell().querySelector(`button[aria-label*=": ${label}"]`).click())
 function type(value) {
   const input = speedCell().querySelector('input')
   act(() => {

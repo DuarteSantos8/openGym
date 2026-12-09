@@ -6,10 +6,11 @@
   "target": "upper back",
   "secondaryMuscles": [
     "obliques",
-    "shoulders",
+    "front delts",
     "chest"
   ],
   "category": "stretching",
+  "hold": true,
   "description": "A lying rotation that opens the chest and mid back, good for thoracic mobility and tight shoulders.",
   "instructions": [
     "Lie on your side with your knees bent and stacked, arms straight in front of you.",

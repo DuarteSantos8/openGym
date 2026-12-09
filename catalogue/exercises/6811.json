@@ -3,12 +3,12 @@
   "name": "stick subscapularis muscle relax",
   "bodyPart": "upper arms",
   "equipment": "body weight",
-  "target": "delts",
+  "target": "front delts",
   "secondaryMuscles": [
-    "rotator cuff",
-    "shoulders"
+    "rotator cuff"
   ],
   "category": "stretching",
+  "hold": true,
   "description": "A gentle release for the muscle under the shoulder blade using a stick for leverage. It helps the shoulder feel looser.",
   "instructions": [
     "Hold a stick in one hand and bend your elbow to 90 degrees.",

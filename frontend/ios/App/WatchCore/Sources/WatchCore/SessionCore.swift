@@ -31,6 +31,12 @@ import Foundation
  *       the phone writes them into the saved workout.
  *   started on the watch while the phone was away
  *       kept until the phone reports it back running; a snapshot without it does not end it.
+ *   the phone names the events it applied (`acked`, 1.4.5)
+ *       a tick it applied is the phone's from then on (an untick or edit there sticks here too);
+ *       a start it applied counts as reported back, so a workout the phone started and ended
+ *       before any snapshot showed it running does not go on here as a zombie.
+ *   every event, whatever the link does
+ *       kept in the Outbox (Outbox.swift) until the phone has applied it, and sent again until then.
  */
 
 struct PendingTick: Codable, Equatable {
@@ -39,41 +45,119 @@ struct PendingTick: Codable, Equatable {
     var at: Double
     /// A hold's seconds.
     var sec: Double?
+    /// The event that carried it: once the phone has applied that (`acked`), the phone's copy counts.
+    var id: String? = nil
+    /// The watch's clock minus the phone's when it was ticked (ms, protocol 2): `at` is the watch's
+    /// clock, a snapshot's row times are the phone's.
+    var off: Double? = nil
 }
 
 struct SessionState: Codable, Equatable {
     var workout: ActiveWorkout?
     var ready: Ready?
+    /// The hash of the routines file the newest snapshot goes with.
+    var routinesHash: String?
     var settings = WatchSettings()
     var unit = "kg"
     var restSec: Double = 90
     /// A session started here that the phone has not reported back running yet.
     var startedHere: String?
+    /// The id of that session's start event: once the phone has applied it, it is reported back.
+    var startId: String?
     /// Sessions finished here that the phone may still report running for a while.
     var finishedHere: [String] = []
-    /// Ticks made here, by "exerciseId#setIndex", until a snapshot shows them.
+    /// Ticks made here, until a snapshot shows them: by the set's id ("s:<sid>", SessionCore.rowKey)
+    /// when the phone sent one, else by its place ("e<entry>:<exerciseId>#<set>"), a side after "#".
     var pending: [String: PendingTick] = [:]
     /// The exercise on screen.
     var entryIndex = 0
-    /// Sets passed over here ("exerciseId#setIndex"), not done: the next one comes up instead.
+    /// Sets passed over here ("n<copy>:exerciseId#setIndex", SessionCore.placeKey), not done: the next one comes up instead.
     /// Optional, like every field added later, so a state saved by an older build still loads.
     var skipped: [String]?
+    /// The effort rated here per set ("n<copy>:exerciseId#setIndex"), kept for the Effort page: the phone's
+    /// snapshot does not carry it back. In the profile's scale (`settings.effort`).
+    var efforts: [String: Double]?
+    /// The newest change to the rest this watch knows of, its own or the phone's (ms, the phone's
+    /// clock, protocol 2, RestMath.follow). 0 or nil: none yet in this workout.
+    var restAt: Double?
+    /// The rest running here: its end and start (ms, the watch's clock), so a relaunch mid-rest
+    /// picks the countdown up instead of losing it (a snapshot does not bring back an older rest).
+    var restEnd: Double?
+    var restFrom: Double?
+    /// The workout's note edited here, until the phone acks it (its snapshot cannot flash it away).
+    var noteDraft: NoteDraft?
+}
+
+/// A note edited on the Overview: its event's id, the workout it is for and its text.
+struct NoteDraft: Codable, Equatable {
+    var id: String
+    var wid: String
+    var text: String
 }
 
 typealias Event = [String: Any]
 
 enum SessionCore {
+    /// The exercise and the set's place in it: the key a 1.4.4 build saved a pending tick under.
     static func key(_ exId: String, _ si: Int, _ side: String? = nil) -> String {
         side.map { "\(exId)#\(si)#\($0)" } ?? "\(exId)#\(si)"
+    }
+
+    /// A skipped set's and a rating's key: which copy of its exercise the entry is (0: the first) and
+    /// the set ("n1:bench#2"), so the same lift twice keeps its own (#1455), and an exercise the phone
+    /// moves or takes out does not carry one off (Wear's placeKey). From cubetes' #1139.
+    static func placeKey(_ w: ActiveWorkout, entry ei: Int, set si: Int) -> String {
+        let id = w.entries[ei].id
+        return "n\(w.entries[..<ei].filter { $0.id == id }.count):\(id)#\(si)"
+    }
+
+    /// A state saved by 1.4.5, whose skips and ratings were keyed "exerciseId#setIndex": those go to
+    /// the exercise's first copy. Safe to run more than once.
+    static func upgraded(_ s0: SessionState) -> SessionState {
+        func up(_ k: String) -> String { k.range(of: #"^n\d+:"#, options: .regularExpression) == nil ? "n0:" + k : k }
+        var s = s0
+        s.skipped = s0.skipped.map { $0.map(up).sorted() }
+        s.efforts = s0.efforts.map { Dictionary($0.map { (up($0.key), $0.value) }) { a, _ in a } }
+        return s
+    }
+
+    /// A pending tick's key (protocol 2, rule 5): "s:<sid>" for a set the phone named, else its place
+    /// with the entry's index ("e2:bench#1"), so the same exercise twice in a workout never shares
+    /// one; a side of a per-side set after "#". Never the exercise and set alone.
+    static func rowKey(sid: String?, entry ei: Int, exId: String, set si: Int, side: String? = nil) -> String {
+        let base = sid.flatMap { $0.isEmpty ? nil : "s:\($0)" } ?? "e\(ei):\(exId)#\(si)"
+        return side.map { "\(base)#\($0)" } ?? base
+    }
+
+    /// The pending tick for this row: by its id first, then its place, then the key a 1.4.4 build
+    /// saved (a watch updated mid-workout). The key it was found under, or nil.
+    static func pendingKey(_ s: SessionState, sid: String?, entry ei: Int, exId: String, set si: Int, side: String? = nil) -> String? {
+        let keys = [sid == nil ? nil : rowKey(sid: sid, entry: ei, exId: exId, set: si, side: side),
+                    rowKey(sid: nil, entry: ei, exId: exId, set: si, side: side),
+                    key(exId, si, side)]
+        return keys.compactMap { $0 }.first { s.pending[$0] != nil }
     }
 
     /// A snapshot from the phone, over what the watch has.
     static func applySnapshot(_ s0: SessionState, _ snap: Snapshot) -> SessionState {
         var s = s0
         s.ready = snap.ready
+        s.routinesHash = snap.routinesHash
         if let u = snap.unit { s.unit = u }
         if let r = snap.restSec, r > 0 { s.restSec = r }
         if let st = snap.settings { s.settings = st }
+
+        let acked = Set(snap.acked ?? [])
+        if let d = s.noteDraft, acked.contains(d.id) { s.noteDraft = nil }
+        // The phone applied the start: it had this workout, whatever its snapshot shows now.
+        if s.startedHere != nil, let sid = s.startId, acked.contains(sid) { s.startedHere = nil; s.startId = nil }
+        // Ticks the phone applied: its copy of those sets is the one that counts from now on.
+        if !acked.isEmpty {
+            s.pending = s.pending.filter { item in
+                guard let id = item.value.id else { return true }
+                return !acked.contains(id)
+            }
+        }
 
         // A session started here that the phone has not reported back yet stays, whatever it sends,
         // unless the phone says it discarded it: it had it after all, and dropped it.
@@ -83,12 +167,16 @@ enum SessionCore {
         guard var next = snap.active, !(next.id.map { s.finishedHere.contains($0) } ?? false) else {
             // No workout on the phone, or one the watch has finished already.
             if unconfirmed { return s }
+            s.noteDraft = nil
             s.workout = nil
             s.pending = [:]
+            s.restAt = nil
+            s.restEnd = nil
+            s.restFrom = nil
             return s
         }
         let same = next.id != nil && next.id == s.workout?.id
-        if next.id != nil && next.id == s.startedHere { s.startedHere = nil }
+        if next.id != nil && next.id == s.startedHere { s.startedHere = nil; s.startId = nil }
         if !same && unconfirmed {
             // The phone runs a different workout than the one started here and not yet confirmed:
             // the watch keeps its own; the phone keeps its own (frontend: a start while another runs).
@@ -96,40 +184,50 @@ enum SessionCore {
         }
         if !same {
             // Another workout (or the first one this watch sees): its own position, no old ticks.
+            s.noteDraft = nil
             s.pending = [:]
             s.skipped = nil
+            s.efforts = nil
             s.entryIndex = next.cur
+            // Its rest is that workout's (rule 2): this one's rest stamp starts afresh.
+            s.restAt = nil
+            s.restEnd = nil
+            s.restFrom = nil
         }
         // The watch's ticks the phone has not shown yet win; the later tick wins on a set both changed.
+        // The row's time is the phone's clock, the tick's the watch's own (`off` apart).
         for (ei, e) in next.entries.enumerated() {
             for (si, row) in e.sets.enumerated() {
-                let k = key(e.id, si)
-                if let p = s.pending[k] {
-                    if row.done && (row.at ?? .infinity) >= p.at {
+                if let k = pendingKey(s, sid: row.sid, entry: ei, exId: e.id, set: si), let p = s.pending[k] {
+                    let off = p.off ?? 0
+                    if row.done && (row.at ?? .infinity) + off >= p.at {
                         s.pending[k] = nil          // the phone has it (or a later change of its own)
                     } else {
                         next.entries[ei].sets[si].done = true
                         next.entries[ei].sets[si].w = p.w ?? row.w
                         next.entries[ei].sets[si].r = p.r ?? row.r
                         if let sec = p.sec { next.entries[ei].sets[si].sec = sec }
-                        next.entries[ei].sets[si].at = p.at
+                        next.entries[ei].sets[si].at = p.at - off
                     }
                 }
                 // A per-side set: each side by itself, the same way.
                 for side in ["L", "R"] {
-                    let ks = key(e.id, si, side)
-                    guard let p = s.pending[ks] else { continue }
+                    guard let ks = pendingKey(s, sid: row.sid, entry: ei, exId: e.id, set: si, side: side), let p = s.pending[ks] else { continue }
+                    let off = p.off ?? 0
                     let have = next.entries[ei].sets[si]
-                    if have.sides?[side].done == true && (row.at ?? .infinity) >= p.at {
+                    if have.sides?[side].done == true && (row.at ?? .infinity) + off >= p.at {
                         s.pending[ks] = nil
                     } else if have.sides != nil {
-                        next.entries[ei].sets[si] = markSide(have, side, w: p.w, r: p.r, at: p.at)
+                        next.entries[ei].sets[si] = markSide(have, side, w: p.w, r: p.r, at: p.at - off)
                     } else {
                         s.pending[ks] = nil         // no longer a per-side set on the phone
                     }
                 }
             }
         }
+        // The phone moved to another exercise (its Next, or the last set of one ticked there): the watch
+        // goes along, as after a tick here. A page opened on the wrist stays while the phone stays put.
+        if same, let was = s0.workout?.cur, was != next.cur { s.entryIndex = next.cur }
         s.entryIndex = min(max(0, s.entryIndex), next.entries.count)   // the last page is Finish
         s.workout = next
         return s
@@ -155,34 +253,60 @@ enum SessionCore {
 
     /// A set ticked here: the state with it done, and the event for the phone. `side` ticks one
     /// side of a per-side set; `sec` is a hold's seconds; a cardio tick carries no numbers.
+    /// Protocol 2: `off` is the watch's clock minus the phone's, `restEnd` the end of the rest this
+    /// tick starts (the watch's clock; 0: none), left out (nil) for a correction of a done set.
     static func tick(_ s0: SessionState, entry ei: Int, set si: Int, side: String? = nil, w: Double?, r: Double?, sec: Double? = nil,
-                     at: Double, id: String, hr: [String: Double]? = nil, effort: Effort.Rating? = nil) -> (SessionState, Event?) {
+                     at: Double, id: String, hr: [String: Double]? = nil, effort: Effort.Rating? = nil,
+                     off: Double = 0, restEnd: Double? = nil) -> (SessionState, Event?) {
         guard var workout = s0.workout, workout.entries.indices.contains(ei), workout.entries[ei].sets.indices.contains(si) else { return (s0, nil) }
         var s = s0
         let e = workout.entries[ei]
+        let sid = e.sets[si].sid
         let oneSide = side.flatMap { e.sets[si].sides != nil ? $0 : nil }
+        // The row keeps the phone's clock, as a snapshot's rows do.
+        let rowAt = at - off
         if let side = oneSide {
-            workout.entries[ei].sets[si] = markSide(e.sets[si], side, w: w, r: r, at: at)
+            workout.entries[ei].sets[si] = markSide(e.sets[si], side, w: w, r: r, at: rowAt)
         } else {
             workout.entries[ei].sets[si].done = true
             if let w = w { workout.entries[ei].sets[si].w = w }
             if let r = r { workout.entries[ei].sets[si].r = r }
             if let sec = sec { workout.entries[ei].sets[si].sec = sec }
-            workout.entries[ei].sets[si].at = at
+            workout.entries[ei].sets[si].at = rowAt
         }
         s.workout = workout
-        s.pending[key(e.id, si, oneSide)] = PendingTick(w: w, r: r, at: at, sec: sec)
+        // One pending tick per set: an older key of the same set (a 1.4.4 build's) gives way.
+        if let old = pendingKey(s, sid: sid, entry: ei, exId: e.id, set: si, side: oneSide) { s.pending[old] = nil }
+        s.pending[rowKey(sid: sid, entry: ei, exId: e.id, set: si, side: oneSide)] = PendingTick(w: w, r: r, at: at, sec: sec, id: id, off: off)
         var event: Event = [
             "id": id, "type": "setDone", "wid": workout.id ?? "", "exId": e.id,
-            "entryIdx": ei, "setIdx": si, "at": at,
+            "entryIdx": ei, "setIdx": si, "at": at, "off": off,
         ]
+        if let sid = sid, !sid.isEmpty { event["sid"] = sid }
+        if let restEnd = restEnd { event["restEnd"] = restEnd }
         if let w = w { event["w"] = w }
         if let r = r { event["r"] = r }
         if let sec = sec { event["sec"] = sec }
         if let side = oneSide { event["side"] = side }
         if let hr = hr { event["hr"] = hr }
         // "rpe": 8.5 or "rir": 2, never both; the phone puts it on the set (watch-sync.js effortFrom)
-        if let e = effort, Effort.notches(e.kind) != nil { event[e.kind] = e.value }
+        if let r = effort, Effort.notches(r.kind) != nil {
+            event[r.kind] = r.value
+            s.efforts = (s.efforts ?? [:]).merging([placeKey(workout, entry: ei, set: si): r.value]) { $1 }
+        }
+        return (s, event)
+    }
+
+    /// +15, −15 or Skip pressed here (protocol 2, rule 4): the rest's new end (the watch's clock),
+    /// nil for a Skip or −15 down to nothing, as a `rest` event; the state with the watch's own rest
+    /// stamp moved to the moment, on the phone's clock, so the phone's echo of it is not newer.
+    /// Nil without a workout. A rest ended by a snapshot, or running out by itself, sends none.
+    static func rest(_ s0: SessionState, endsAt: Double?, at: Double, off: Double, id: String) -> (SessionState, Event)? {
+        guard let w = s0.workout else { return nil }
+        var s = s0
+        s.restAt = max(s.restAt ?? 0, at - off)
+        let event: Event = ["id": id, "type": "rest", "wid": w.id ?? "", "endsAt": endsAt.map { $0 as Any } ?? NSNull(),
+                            "at": at, "off": off]
         return (s, event)
     }
 
@@ -190,13 +314,47 @@ enum SessionCore {
     static func skip(_ s0: SessionState, entry ei: Int, set si: Int) -> SessionState {
         guard let w = s0.workout, w.entries.indices.contains(ei), w.entries[ei].sets.indices.contains(si) else { return s0 }
         var s = s0
-        let k = key(w.entries[ei].id, si)
+        let k = placeKey(w, entry: ei, set: si)
         s.skipped = Array(Set((s.skipped ?? []) + [k])).sorted()
         return s
     }
 
-    static func isSkipped(_ s: SessionState, _ exId: String, _ si: Int) -> Bool {
-        s.skipped?.contains(key(exId, si)) ?? false
+    static func isSkipped(_ s: SessionState, entry ei: Int, _ si: Int) -> Bool {
+        guard let w = s.workout, w.entries.indices.contains(ei) else { return false }
+        return s.skipped?.contains(placeKey(w, entry: ei, set: si)) ?? false
+    }
+
+    /// A set the phone ticked (#1101, the Apple twin of #1165): the exercise the watch goes to, when
+    /// that is another one than on screen (the set after it, wherever it is, as after a tick here),
+    /// or nil to stay. The Finish page is the Overview's to bring up (Overview.atEnd), not this.
+    static func followTick(_ s: SessionState, entry ei: Int, set si: Int) -> Int? {
+        guard let count = s.workout?.entries.count else { return nil }
+        let to = next(after: s, entry: ei, set: si).entry
+        return to < count && to != s.entryIndex ? to : nil
+    }
+
+    /// Whether a hold started for set `si` (and `side`, on a per-side set) of exercise `ei` still has its
+    /// set to log. The phone logs a hold of its own first with "Timed holds start by themselves", and a
+    /// hold ending here then would log the set after it, so the hold is over when this is false.
+    /// The set is found by its id when it has one (a set added or removed on the phone moves the places),
+    /// else by place.
+    static func holdOpen(_ s: SessionState, entry ei: Int, set si: Int, side: String?, sid: String? = nil) -> Bool {
+        guard let w = s.workout, let p = holdPlace(s, entry: ei, set: si, sid: sid) else { return false }
+        let row = w.entries[p.entry].sets[p.set]
+        return !row.done && row.sideUp == side
+    }
+
+    /// Where a hold's own set is now: by its id (a set added or removed on the phone moves the places),
+    /// else by the place it had. nil when it is gone.
+    static func holdPlace(_ s: SessionState, entry ei: Int, set si: Int, sid: String? = nil) -> (entry: Int, set: Int)? {
+        guard let w = s.workout else { return nil }
+        if let sid {
+            for (e, entry) in w.entries.enumerated() {
+                if let i = entry.sets.firstIndex(where: { $0.sid == sid }) { return (e, i) }
+            }
+            return nil
+        }
+        return w.entries.indices.contains(ei) && w.entries[ei].sets.indices.contains(si) ? (ei, si) : nil
     }
 
     /// Where to go after a set of exercise `ei` (set `si`) was done, and whether a rest comes first.
@@ -240,8 +398,10 @@ enum SessionCore {
         var exId: String
         var entryIdx: Int
         var setIdx: Int
-        /// When the phone ticked it (ms since 1970).
+        /// When the phone ticked it (ms since 1970, the phone's clock).
         var at: Double
+        /// The set's id (protocol 2), for the setHr that names it.
+        var sid: String? = nil
     }
 
     /// The sets done in `after` and not in `before`, the same workout on both sides, oldest tick
@@ -258,7 +418,7 @@ enum SessionCore {
                 guard let at = row.at, old.indices.contains(si) else { continue }
                 let was = old[si]
                 let newSide = ["L", "R"].contains { row.sides?[$0].done == true && was.sides?[$0].done != true }
-                if (row.done && !was.done) || newSide { out.append(PhoneTick(exId: e.id, entryIdx: ei, setIdx: si, at: at)) }
+                if (row.done && !was.done) || newSide { out.append(PhoneTick(exId: e.id, entryIdx: ei, setIdx: si, at: at, sid: row.sid)) }
             }
         }
         return out.sorted { $0.at < $1.at }
@@ -295,11 +455,16 @@ enum SessionCore {
     /// A ready session started here, with the body weight just weighed in (or none).
     static func start(_ s0: SessionState, _ session: ReadySession, wid: String, at: Double, id: String, bw: Double? = nil) -> (SessionState, Event) {
         var s = s0
-        s.workout = ActiveWorkout(id: wid, name: session.name, unit: s.unit, cur: 0, restSec: s.restSec, rest: nil, entries: session.entries, start: at, healthType: session.healthType)
+        s.workout = ActiveWorkout(id: wid, name: session.name, unit: s.unit, cur: 0, restSec: s.restSec, rest: nil, entries: session.entries, start: at, healthType: session.healthType, muscleNames: session.muscleNames)
         s.startedHere = wid
+        s.startId = id
         s.pending = [:]
         s.skipped = nil
+        s.efforts = nil
         s.entryIndex = 0
+        s.restAt = nil
+        s.restEnd = nil
+        s.restFrom = nil
         var event: Event = ["id": id, "type": "start", "routineIds": session.routineIds, "wid": wid, "at": at]
         if let bw = bw, bw > 0 { event["bw"] = (bw * 10).rounded() / 10 }
         return (s, event)
@@ -308,17 +473,55 @@ enum SessionCore {
     /// The session finished here, or discarded here (the phone drops it unsaved).
     /// `idle`: ended as forgotten (Idle), not by a tap: the phone checks it against its own log
     /// before it saves anything (frontend lib/watch-sync.js staleWatchFinish, #904).
-    static func finish(_ s0: SessionState, at: Double, id: String, discard: Bool = false, idle: Bool = false) -> (SessionState, Event?) {
+    static func finish(_ s0: SessionState, at: Double, id: String, discard: Bool = false, idle: Bool = false, left: Bool = false) -> (SessionState, Event?) {
         guard let w = s0.workout else { return (s0, nil) }
         var s = s0
         s.workout = nil
         s.pending = [:]
         s.skipped = nil
+        s.efforts = nil
         s.startedHere = nil
+        s.startId = nil
+        s.restAt = nil
+        s.restEnd = nil
+        s.restFrom = nil
         if let wid = w.id { s.finishedHere = Array((s.finishedHere + [wid]).suffix(5)) }
         var event: Event = ["id": id, "type": discard ? "discard" : "finish", "wid": w.id ?? "", "at": at]
         if idle && !discard { event["idle"] = true }
+        if idle && left && !discard { event["left"] = true }
         return (s, event)
+    }
+
+    /// The most of the workout's note the watch carries (the phone's own limit is higher).
+    static let noteMax = 280
+
+    /// The Overview offers "Add note": a workout is on, and the phone says it applies workoutNote.
+    static func canNote(_ s: SessionState) -> Bool { s.workout?.id != nil && s.settings.workoutNote == true }
+
+    /// The note the Overview shows: this watch's own edit until the phone acks it, else the phone's.
+    static func shownNote(_ s: SessionState) -> String {
+        if let d = s.noteDraft, d.wid == s.workout?.id { return d.text }
+        return s.workout?.note ?? ""
+    }
+
+    /// The Overview's note edited: control characters out, trimmed, cut. `was` is what the phone has (or will
+    /// have once an earlier edit is applied), so it can keep its own text when it changed meanwhile.
+    /// nil: no button here, or nothing changed.
+    static func workoutNote(_ s0: SessionState, _ text: String, at: Double, id: String) -> (SessionState, Event)? {
+        guard canNote(s0), let wid = s0.workout?.id else { return nil }
+        let clean = String(String(String.UnicodeScalarView(text.unicodeScalars.map { $0.value < 32 || $0.value == 127 ? " " : $0 }))
+            .trimmingCharacters(in: .whitespacesAndNewlines).prefix(noteMax))
+        let was = shownNote(s0)
+        if clean == was { return nil }
+        var s = s0
+        s.noteDraft = NoteDraft(id: id, wid: wid, text: clean)
+        return (s, ["id": id, "type": "workoutNote", "wid": wid, "note": clean, "was": was, "at": at])
+    }
+
+    /// "Keep going" on "Still training?": the phone stops asking too (lib/watch-sync.js stillHere).
+    static func stillHere(_ s: SessionState, at: Double, id: String) -> Event? {
+        guard let w = s.workout else { return nil }
+        return ["id": id, "type": "stillHere", "wid": w.id ?? "", "at": at]
     }
 
     /// The set to do next in an exercise: the one picked, or the first not done.
@@ -326,8 +529,7 @@ enum SessionCore {
         guard let w = s.workout, w.entries.indices.contains(ei) else { return nil }
         let sets = w.entries[ei].sets
         if let p = picked, sets.indices.contains(p), !sets[p].done { return p }
-        let exId = w.entries[ei].id
-        return sets.indices.first { !sets[$0].done && !isSkipped(s, exId, $0) }
+        return sets.indices.first { !sets[$0].done && !isSkipped(s, entry: ei, $0) }
     }
 
     /// Sets done and sets in all, for the complication's ring.
@@ -341,6 +543,7 @@ enum SessionCore {
     static func summary(_ w: ActiveWorkout, end: Double, startedAt: Double? = nil, endedOnPhone: Bool = false) -> WorkoutSummary {
         var sets = 0, volume = 0.0
         var prs: [String] = []
+        var records: [RecordLine] = []
         for e in w.entries {
             let work = e.sets.filter { !$0.warmup }
             // An exercise in a unit of its own (#657) counts in the workout's unit.
@@ -354,11 +557,33 @@ enum SessionCore {
                     if !e.isTimed && !e.isCardio { volume += (row.w ?? 0) * (row.r ?? 0) * f }
                 }
             }
-            if let best = e.best, beatsBest(e, work.filter { $0.done }, best) { prs.append(e.name) }
+            if let best = e.best, let record = record(e, work.filter { $0.done }, best, unit: w.unit) {
+                prs.append(e.name)
+                records.append(record)
+            }
         }
         let from = w.start ?? startedAt
         return WorkoutSummary(name: w.name, unit: w.unit, duration: from.map { max(0, (end - $0) / 1000) },
-                              sets: sets, volume: volume, prs: prs, endedOnPhone: endedOnPhone)
+                              sets: sets, volume: volume, prs: prs, endedOnPhone: endedOnPhone,
+                              records: records, endedAt: end)
+    }
+
+    /// The record these done sets set, with the best they beat (beatsBest): the heaviest weight past
+    /// it (the lightest when assisted), else the most reps at the best weight, or the longest hold.
+    static func record(_ e: Entry, _ done: [SetRow], _ best: BestSet, unit: String) -> RecordLine? {
+        guard beatsBest(e, done, best) else { return nil }
+        let u = e.weightUnit(unit)
+        if e.isTimed {
+            return RecordLine(name: e.name, kind: .hold, old: best.sec ?? 0, new: done.compactMap { $0.sec }.max() ?? 0, unit: u)
+        }
+        let bw = best.w ?? 0, br = best.r ?? 0
+        let assisted = e.assisted == true
+        let past = done.compactMap { $0.w }.filter { $0 > 0 && (assisted ? $0 < bw : $0 > bw) }
+        if let w = assisted ? past.min() : past.max() {
+            return RecordLine(name: e.name, kind: .weight, old: bw, new: w, unit: u)
+        }
+        let reps = done.filter { ($0.w ?? 0) == bw }.compactMap { $0.r }.max() ?? br
+        return RecordLine(name: e.name, kind: .reps, old: br, new: reps, unit: u)
     }
 
     /// Whether one of these done sets beats the best before this workout: a heavier weight (a
@@ -395,6 +620,46 @@ struct WorkoutSummary: Codable, Equatable {
     var calories: Double?
     /// The phone ended it (finished or discarded there) while the watch had it running.
     var endedOnPhone: Bool
+    /// Each record with the best it beat (the medal's record bars), in the order of `prs`.
+    var records: [RecordLine] = []
+    /// When it ended, ms since 1970 (the date on the medal's back).
+    var endedAt: Double? = nil
+}
+
+extension WorkoutSummary {
+    /// A summary written by an older build has no records or end: they read as none.
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        name = try c.decode(String.self, forKey: .name)
+        unit = try c.decode(String.self, forKey: .unit)
+        duration = try c.decodeIfPresent(Double.self, forKey: .duration)
+        sets = try c.decode(Int.self, forKey: .sets)
+        volume = try c.decode(Double.self, forKey: .volume)
+        prs = try c.decode([String].self, forKey: .prs)
+        hrAvg = try c.decodeIfPresent(Double.self, forKey: .hrAvg)
+        hrMax = try c.decodeIfPresent(Double.self, forKey: .hrMax)
+        calories = try c.decodeIfPresent(Double.self, forKey: .calories)
+        endedOnPhone = try c.decode(Bool.self, forKey: .endedOnPhone)
+        records = try c.decodeIfPresent([RecordLine].self, forKey: .records) ?? []
+        endedAt = try c.decodeIfPresent(Double.self, forKey: .endedAt)
+    }
+}
+
+/// A record on the summary: the exercise, its best before this workout and the one that beat it.
+struct RecordLine: Codable, Equatable {
+    enum Kind: String, Codable { case weight, reps, hold }
+    var name: String
+    var kind: Kind
+    /// A weight (in `unit`), a number of reps, or a hold's seconds.
+    var old: Double
+    var new: Double
+    /// The exercise's weight unit, kg or lb.
+    var unit: String
+
+    /// The two bests as the record bar shows them, "100" and "105", "8" and "10", "1:00" and "1:15".
+    func texts(locale: Locale) -> (old: String, new: String) {
+        kind == .hold ? (Medal.clock(old), Medal.clock(new)) : (Medal.number(old, locale: locale), Medal.number(new, locale: locale))
+    }
 }
 
 /// After the watch turns the page by itself (a superset's partner, the next exercise, the end of a
@@ -416,18 +681,41 @@ enum Countdown {
 
     /// The number up `elapsed` seconds after the countdown began: 3, 2, 1, then 0 (go).
     static func number(at elapsed: Double) -> Int {
-        max(seconds - Int(max(elapsed, 0).rounded(.down)), 0)
+        // SafeNum: max(.nan, 0) is NaN, and Int(.nan) traps.
+        max(seconds - SafeNum.int(max(SafeNum.finite(elapsed, or: 0), 0).rounded(.down)), 0)
     }
 }
 
-/// A workout left running (the lifter walked out without Finish): "All done?" after 20 minutes
-/// without a logged set, ended and saved on its own after 45, at the time of its last set. Without
-/// it the Apple Health session goes on counting minutes and calories for hours. Times in ms.
+/// A workout left running (the lifter walked out without Finish): "Still training?" after the
+/// phone's chosen quiet spell (Settings → Workout → Forgotten workouts, 45 minutes unless changed),
+/// ended and saved on its own once the question has waited its grace (5 minutes), at the time of its
+/// last set plus that set's rest. "Looks like you left the gym" at once when the phone says it
+/// walked out of the gym (`leftGymAt`). An older phone sends no choices: asked at 20, ended at 45, as
+/// before. Without it the Apple Health session goes on counting minutes and calories for hours.
+/// The same decision as the phone's (frontend lib/forgotten-workout.js decideForgotten). Times in ms.
 enum Idle: Equatable {
-    case active, ask, end
+    case active, ask, left, end
 
-    static let askAfter: Double = 20 * 60 * 1000
-    static let endAfter: Double = 45 * 60 * 1000
+    /// When to ask and how long to wait for an answer; `off` never asks.
+    struct Rules: Equatable {
+        var askAfter: Double
+        var grace: Double
+        var leaveGym: Bool
+        var off: Bool { askAfter <= 0 }
+
+        /// Before 1.4.5 phones said nothing: asked at 20 minutes, ended at 45.
+        static let older = Rules(askAfter: 20 * 60 * 1000, grace: 25 * 60 * 1000, leaveGym: false)
+
+        static func from(_ f: ForgottenSettings?) -> Rules {
+            guard let f = f else { return .older }
+            let ask = f.askMin ?? 45
+            let grace = max(1, f.graceMin ?? 5)
+            return Rules(askAfter: ask > 0 ? ask * 60 * 1000 : 0, grace: grace * 60 * 1000, leaveGym: f.leaveGym == true)
+        }
+    }
+
+    static let askAfter: Double = Rules.older.askAfter
+    static let endAfter: Double = Rules.older.askAfter + Rules.older.grace
 
     /// When the last set was logged, here or on the phone (one side of a per-side set counts), or
     /// the phone was last used in the workout (its `activeAt`: an edit, the app opened, #904),
@@ -445,10 +733,34 @@ enum Idle: Equatable {
         [lastSet, seen ?? 0, activity ?? 0, snooze ?? 0].max() ?? lastSet
     }
 
+    /// Paused on the phone on purpose (#976): the lifter is away by choice, so never forgotten.
+    static func isPaused(_ w: ActiveWorkout) -> Bool { (w.pausedAt ?? 0) > 0 }
+
     /// `since`: the last thing that counts (the last set, or a "keep going" answered since).
-    static func state(since: Double, now: Double) -> Idle {
+    /// `leftAt`: the phone left the gym then (asked at once if after `since`).
+    /// `paused`: the workout is paused (`isPaused`): nothing to ask or end, as on the phone and on Wear OS.
+    static func state(since: Double, now: Double, rules: Rules = .older, leftAt: Double? = nil, paused: Bool = false) -> Idle {
+        if paused { return .active }
+        if rules.leaveGym, let left = leftAt, left > since {
+            return now >= left + rules.grace ? .end : .left
+        }
+        if rules.off { return .active }
         let idle = now - since
-        return idle >= endAfter ? .end : idle >= askAfter ? .ask : .active
+        return idle >= rules.askAfter + rules.grace ? .end : idle >= rules.askAfter ? .ask : .active
+    }
+
+    /// When a workout that ended by itself really ended: its last set plus the rest after it, never
+    /// later than now. `lastSet` nil (nothing logged): it ended where it began, or now.
+    static func endAt(_ w: ActiveWorkout, now: Double) -> Double {
+        var best: (at: Double, rest: Double)? = nil
+        for e in w.entries {
+            for s in e.sets {
+                guard let at = s.at, at > 0, s.done || s.sides?.L.done == true || s.sides?.R.done == true else { continue }
+                if best == nil || at > best!.at { best = (at, e.restSec ?? w.restSec) }
+            }
+        }
+        guard let b = best else { return min(now, w.start.flatMap { $0 > 0 ? $0 : nil } ?? now) }
+        return min(now, b.at + max(0, b.rest) * 1000)
     }
 
     /// What the phone answers when the watch asks before ending a workout as forgotten: the workout
@@ -459,18 +771,27 @@ enum Idle: Equatable {
         var activeAt: Double?
     }
 
+    /// The Apple Health session rests (SensorPlan's pause, early) once the workout is past ending as
+    /// forgotten but the phone could not be asked: `verdict` only asks then, so the sensor would
+    /// stay at workout rate until SensorPlan's three hours. Not an end: the next activity resumes it.
+    static func sensorRests(since: Double, now: Double, reply: PhoneReply?, rules: Rules = .older, leftAt: Double? = nil, paused: Bool = false) -> Bool {
+        reply == nil && state(since: since, now: now, rules: rules, leftAt: leftAt, paused: paused) == .end
+    }
+
     /// The watch's copy can be stale: in #904 no snapshot had reached it for 45 minutes while sets
     /// were ticked on the phone, and it ended that workout. So `.end` is only the watch's to call
     /// once the phone has had its say:
     ///   no answer (out of reach, no reply)       ask, never end: the lifter decides
     ///   the phone runs another workout, or none  end: nothing of this one goes on there
     ///   the phone used it since                  counted from then, like a set logged here
-    static func verdict(since: Double, now: Double, wid: String?, reply: PhoneReply?) -> Idle {
-        let alone = state(since: since, now: now)
+    static func verdict(since: Double, now: Double, wid: String?, reply: PhoneReply?, rules: Rules = .older, leftAt: Double? = nil, paused: Bool = false) -> Idle {
+        let alone = state(since: since, now: now, rules: rules, leftAt: leftAt, paused: paused)
         guard alone == .end else { return alone }
-        guard let r = reply else { return .ask }
+        let asking: Idle = (rules.leaveGym && (leftAt ?? 0) > since) ? .left : .ask
+        guard let r = reply else { return asking }
         guard r.wid != nil, r.wid == wid else { return .end }
-        return state(since: max(since, r.activeAt ?? 0), now: now)
+        let later = max(since, r.activeAt ?? 0)
+        return state(since: later, now: now, rules: rules, leftAt: leftAt, paused: paused)
     }
 }
 

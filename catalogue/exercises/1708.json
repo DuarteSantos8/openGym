@@ -3,11 +3,13 @@
   "name": "assisted lying calves stretch",
   "bodyPart": "lower legs",
   "equipment": "assisted",
+  "machineKind": "none",
   "target": "calves",
   "secondaryMuscles": [
     "hamstrings"
   ],
   "category": "stretching",
+  "hold": true,
   "description": "A partner-assisted stretch lying on your back for the calves. It lengthens the lower leg.",
   "instructions": [
     "Lie on your back with your legs extended.",

@@ -3,12 +3,13 @@
   "name": "reverse shoulder stretch",
   "bodyPart": "shoulders",
   "equipment": "body weight",
-  "target": "delts",
+  "target": "rear delts",
   "secondaryMuscles": [
     "chest",
     "biceps"
   ],
   "category": "stretching",
+  "hold": true,
   "description": "Clasping your hands behind your back and lifting them to open the front of the shoulders.",
   "instructions": [
     "Stand tall and clasp your hands behind your back.",

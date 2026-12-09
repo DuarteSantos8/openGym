@@ -6,10 +6,11 @@
   "target": "lats",
   "secondaryMuscles": [
     "upper back",
-    "shoulders",
+    "front delts",
     "forearms"
   ],
   "category": "stretching",
+  "hold": true,
   "description": "Holding a cable attachment, you lean back and let your weight stretch your lats and back. Good for opening up the upper body.",
   "instructions": [
     "Hold the cable attachment or handles with both hands at about chest height.",

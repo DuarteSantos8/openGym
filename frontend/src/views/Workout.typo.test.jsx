@@ -9,7 +9,7 @@ import Workout from './Workout.jsx'
 import { DEF, useStore } from '../store/useStore.js'
 import { useUI } from '../store/useUI.js'
 
-vi.mock('../lib/sound.js', () => ({ beep: vi.fn(), vibrate: vi.fn(), alertBuzz: vi.fn(), unlock: vi.fn(), restOver: vi.fn() }))
+vi.mock('../lib/sound.js', () => ({ prepareAudio: vi.fn(), beep: vi.fn(), vibrate: vi.fn(), alertBuzz: vi.fn(), unlock: vi.fn(), restOver: vi.fn() }))
 vi.mock('../lib/api.js', () => ({ api: vi.fn(() => Promise.resolve({})) }))
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true
@@ -42,7 +42,7 @@ function mount(sets, workouts) {
   useStore.setState({ S, user: null })
   return render(<MemoryRouter><Workout /></MemoryRouter>)
 }
-const tick = (el, n = 1) => act(() => el.querySelector(`[aria-label="Set ${n} done"]`).click())
+const tick = (el, n = 1) => act(() => el.querySelector(`[aria-label^="Set ${n} done"]`).click())
 const setAt = i => useStore.getState().S.active.entries[0].sets[i]
 const sheet = () => render(useUI.getState().sheets.at(-1).render(() => {}))
 const button = (el, text) => [...el.querySelectorAll('button')].find(b => b.textContent === text)

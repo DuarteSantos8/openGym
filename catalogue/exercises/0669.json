@@ -3,12 +3,13 @@
   "name": "rear deltoid stretch",
   "bodyPart": "shoulders",
   "equipment": "body weight",
-  "target": "delts",
+  "target": "rear delts",
   "secondaryMuscles": [
     "trapezius",
     "rhomboids"
   ],
   "category": "stretching",
+  "hold": true,
   "description": "You pull one arm across your chest to stretch the back of the shoulder. Hold it gently on each side.",
   "instructions": [
     "Stand tall with your feet shoulder-width apart.",

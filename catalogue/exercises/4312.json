@@ -6,10 +6,11 @@
   "target": "lats",
   "secondaryMuscles": [
     "obliques",
-    "shoulders",
+    "front delts",
     "lower back"
   ],
   "category": "stretching",
+  "hold": true,
   "description": "A standing side-leaning stretch that opens up the lats and the side of the torso.",
   "instructions": [
     "Stand tall with feet hip-width apart.",
