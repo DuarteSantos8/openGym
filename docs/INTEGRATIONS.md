@@ -50,6 +50,11 @@ card says *Needs your server* there.
    - **Workout finished** (`workout.finished`)
    - **New personal record** (`workout.pr`)
    - **Weigh-in logged** (`weighin.logged`)
+
+   If your receiver only lets in a request with a key, add it under **Header (optional)**: a
+   name and a value, such as `Authorization` and `Bearer <token>`, or the header a Cloudflare
+   Access application reads a service token from. It goes out with every delivery. openGym keeps
+   it encrypted with the URL and shows only its name again; for a new one, add the webhook again.
 3. **Add webhook**. The next screen shows the **signing secret** once. Paste it into your tool if it
    checks signatures (below); openGym never shows it again. Lost it? Disconnect and add the URL
    again for a new one.
@@ -96,7 +101,9 @@ Every delivery has the same envelope:
 - `test: true` is added to a test event.
 
 Headers: `Content-Type: application/json`, `User-Agent: openGym-Webhook/1`,
-`X-OpenGym-Event` (the type), `X-OpenGym-Delivery` (the id) and `X-OpenGym-Signature`.
+`X-OpenGym-Event` (the type), `X-OpenGym-Delivery` (the id) and `X-OpenGym-Signature`, plus your
+own header if you added one. It cannot replace any of these, nor `Host`, `Content-Length` and the
+other headers that frame the request.
 
 **`workout.started`**
 
@@ -298,10 +305,10 @@ name your DNS knows.
 
 ### What is stored where
 
-- `data/integrations/u-<profile id>.json`: each profile's connections, mode 0600. The webhook URL
-  and its signing secret are encrypted (AES-256-GCM) with a key derived from `data/secret`; the
-  label, the events, a masked URL and the last 50 log lines are not. Every stored field has a
-  length cap.
+- `data/integrations/u-<profile id>.json`: each profile's connections, mode 0600. The webhook URL,
+  its signing secret and its own header are encrypted (AES-256-GCM) with a key derived from
+  `data/secret`; the label, the events, a masked URL, the header's name and the last 50 log lines
+  are not. Every stored field has a length cap.
 - `data/integrations/outbox.json`: deliveries waiting or failed, and the ids of the last 45 days'
   deliveries so nothing is sent twice. Written before anything is sent, so a restart neither loses
   nor duplicates a delivery.

@@ -2850,6 +2850,12 @@ export const PT_BR_OVERRIDES = {
   "Copy secret": "Copiar segredo",
   "Nothing waiting to send": "Nada esperando para ser enviado",
   "Webhook URL": "URL do webhook",
+  "Header (optional)": "Cabeçalho (opcional)",
+  "Header name": "Nome do cabeçalho",
+  "Header value": "Valor do cabeçalho",
+  "For a receiver that asks for a key, like a bearer token. Your server keeps it sealed and shows only its name again.": "Para um receptor que pede uma chave, como um token bearer. Seu servidor guarda ele criptografado e só mostra o nome de novo.",
+  "Your server said no to that header: {0}": "Seu servidor recusou esse cabeçalho: {0}",
+  "Sends the {0} header": "Envia o cabeçalho {0}",
   // --- tour v2 ---
   "A new routine": "Uma rotina nova",
   "Add an exercise first, then it’s worth saving.": "Adicione um exercício primeiro, aí vale a pena salvar.",
