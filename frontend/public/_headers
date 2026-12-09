@@ -1,0 +1,35 @@
+# Cloudflare Workers/Pages Static Assets headers for the IronVane preview.
+# Mirrors the production contracts: security headers + CSP from
+# web/nginx.conf.template / web/Dockerfile (same value Vercel sends as
+# Content-Security-Policy-Report-Only in frontend/vercel.json), cache
+# rules from frontend/vercel.json and the nginx template.
+# Vercel and the Docker/nginx build ignore this file; the preview Worker
+# also sets the same security headers on responses it serves itself.
+
+/*
+  X-Frame-Options: DENY
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: same-origin
+  Content-Security-Policy: default-src 'self'; script-src 'self' 'sha256-OUK6dHvh5Q1gdM6i79uVScdmnlIShIbs7qM60Q5tsxc=' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; media-src 'self' blob: https:; font-src 'self' data:; connect-src 'self' https: http:; worker-src 'self'; manifest-src 'self'; frame-src https://www.youtube-nocookie.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'
+
+/index.html
+  Cache-Control: no-cache, must-revalidate
+
+/sw.js
+  Cache-Control: no-cache, must-revalidate
+
+/manifest.json
+  Cache-Control: no-cache, must-revalidate
+
+/assets/*
+  Cache-Control: public, max-age=31536000, immutable
+
+/exercise-media/*
+  Cross-Origin-Resource-Policy: same-origin
+  Cache-Control: public, max-age=2592000, immutable
+
+/exercise-photos/*
+  Cache-Control: public, max-age=2592000, immutable
+
+/exercise-demos/*
+  Cache-Control: public, max-age=2592000, immutable
