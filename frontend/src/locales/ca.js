@@ -3493,6 +3493,11 @@ export default {
   "Wear OS watch": "Rellotge Wear OS",
   "Not in this build": "No disponible en aquesta versió",
   "Wear OS watches talk to the phone through Google Play services, which F-Droid apps leave out. The APK from opengym.ch and the Google Play app have the watch link.": "Els rellotges Wear OS es comuniquen amb el telèfon mitjançant els serveis de Google Play, que no s'inclouen a les aplicacions d'F-Droid. L'APK d'opengym.ch i la versió de Google Play sí que inclouen la connexió amb el rellotge.",
+  "Collapse": "Replega",
+  "bpm": "ppm",
+  "Average {0} · Max {1} bpm": "Mitjana {0} · Màx. {1} ppm",
+  "Heart rate curve": "Corba del pols",
+  "A line under the progress bar while your Apple Watch measures it. Tap it for the whole session.": "Una línia sota la barra de progrés mentre l'Apple Watch el mesura. Toca-la per veure tota la sessió.",
   // Stats redesign
   "Muscles": "Músculs",
   "Chart": "Gràfic",
