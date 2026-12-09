@@ -29,6 +29,10 @@ export const WRAPPED_COPY = {
     "title": "Tu {0} en openGym está listo 🎉",
     "body": "Entrenos, récords y un test de personalidad muy sincero. Toca para ver tu año."
   },
+  "eu": {
+    "title": "Zure {0} urtea openGym-en prest dago 🎉",
+    "body": "Entrenamenduak, errekorrak eta nortasun-test oso zintzo bat. Sakatu zure urtea ikusteko."
+  },
   "fa": {
     "title": "{0} شما در openGym آماده است 🎉",
     "body": "تمرینات، رکوردها و یک تست شخصیت خیلی صادقانه. بزنید تا سالتان را ببینید."

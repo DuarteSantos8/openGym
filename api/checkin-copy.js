@@ -43,6 +43,12 @@ export const CHECKIN_COPY = {
     "photos": "Día de foto de progreso. Mismo sitio, misma luz, misma cara de orgullo.",
     "both": "Toca registro y foto de progreso. Cinco minutos, como mucho."
   },
+  "eu": {
+    "title": "Erregistratzeko ordua",
+    "measure": "Erregistroa egiteko garaia da. Zenbaki batzuk, bi minutu, eta jarraitu zure egunarekin.",
+    "photos": "Aurrerapen-argazkiaren eguna. Leku bera, argi bera, harro-aurpegi bera.",
+    "both": "Erregistroa eta aurrerapen-argazkia egiteko garaia da. Bost minutu, gehienez."
+  },
   "fa": {
     "title": "وقت اندازه‌گیری",
     "measure": "وقت اندازه‌گیری است. چند عدد، دو دقیقه، بعد ادامه روزت.",
