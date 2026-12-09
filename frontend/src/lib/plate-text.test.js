@@ -23,6 +23,12 @@ describe('the plate line', () => {
     expect(plateText(rowLoad('pairs', 145, 50, inv), { unit: 'lb', base: 50, first: true, bar: false })).not.toMatch(/bar/)
     expect(plateText(rowLoad('pairs', 40, 50, inv), { unit: 'lb', base: 50, first: true, bar: false })).toBe('Bar only')
   })
+  it('condenses runs of the same plate into a count', () => {
+    const lb = inventoryFor({ unit: 'lb' })
+    expect(plateText(rowLoad('single', 475, 0, lb), { unit: 'lb', base: 0, first: true })).toBe('Load (10) 45 + 25')
+    expect(plateText(rowLoad('single', 270, 0, lb), { unit: 'lb', base: 0, first: true })).toBe('Load (6) 45')
+    expect(plateText(rowLoad('single', 70, 0, lb), { unit: 'lb', base: 0, first: true })).toBe('Load 45 + 25')
+  })
   it('a single stack and a bar-less machine stay as they were', () => {
     expect(plateText(rowLoad('single', 25, 0, inv), { unit: 'kg', base: 0, first: true })).toBe('Load 25')
     expect(plateText(rowLoad('pairs', 30, 0, inv), { unit: 'kg', base: 0, first: true })).toBe('15 per side')
