@@ -6071,6 +6071,7 @@ export default {
   "Preset name (e.g. Pulley 2)": "프리셋 이름 (예: 풀리 2)",
   "Save preset": "프리셋 저장",
   "Preset": "프리셋",
+  "Preset {0}": "프리셋 {0}",
   "Rename preset": "프리셋 이름 바꾸기",
   "Delete preset": "프리셋 삭제",
   "Add some weights first": "먼저 무게를 추가하세요",

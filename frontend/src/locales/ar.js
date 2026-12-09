@@ -6126,6 +6126,7 @@ export default {
   "Preset name (e.g. Pulley 2)": "اسم الإعداد المسبق (مثال: بكرة 2)",
   "Save preset": "حفظ الإعداد المسبق",
   "Preset": "إعداد مسبق",
+  "Preset {0}": "إعداد مسبق {0}",
   "Rename preset": "إعادة تسمية الإعداد المسبق",
   "Delete preset": "حذف الإعداد المسبق",
   "Add some weights first": "أضِف بعض الأوزان أولًا",

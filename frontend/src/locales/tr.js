@@ -6071,6 +6071,7 @@ export default {
   "Preset name (e.g. Pulley 2)": "Ön ayar adı (ör. Makara 2)",
   "Save preset": "Ön ayarı kaydet",
   "Preset": "Ön ayar",
+  "Preset {0}": "Ön ayar {0}",
   "Rename preset": "Ön ayarı yeniden adlandır",
   "Delete preset": "Ön ayarı sil",
   "Add some weights first": "Önce birkaç ağırlık ekleyin",

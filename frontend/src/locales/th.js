@@ -6082,6 +6082,7 @@ export default {
   "Preset name (e.g. Pulley 2)": "ชื่อพรีเซ็ต (เช่น รอก 2)",
   "Save preset": "บันทึกพรีเซ็ต",
   "Preset": "พรีเซ็ต",
+  "Preset {0}": "พรีเซ็ต {0}",
   "Rename preset": "เปลี่ยนชื่อพรีเซ็ต",
   "Delete preset": "ลบพรีเซ็ต",
   "Add some weights first": "เพิ่มน้ำหนักก่อน",

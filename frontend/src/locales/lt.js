@@ -6067,6 +6067,7 @@ export default {
   "Preset name (e.g. Pulley 2)": "Išankstinio nustatymo pavadinimas (pvz., 2 skridinys)",
   "Save preset": "Išsaugoti išankstinį nustatymą",
   "Preset": "Išankstinis nustatymas",
+  "Preset {0}": "Išankstinis nustatymas {0}",
   "Rename preset": "Pervadinti išankstinį nustatymą",
   "Delete preset": "Ištrinti išankstinį nustatymą",
   "Add some weights first": "Pirmiausia pridėkite svorių",

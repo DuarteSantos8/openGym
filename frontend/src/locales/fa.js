@@ -6037,6 +6037,7 @@ export default {
   "Preset name (e.g. Pulley 2)": "نام پیش‌تنظیم (مثلاً قرقره ۲)",
   "Save preset": "ذخیره پیش‌تنظیم",
   "Preset": "پیش‌تنظیم",
+  "Preset {0}": "پیش‌تنظیم {0}",
   "Rename preset": "تغییر نام پیش‌تنظیم",
   "Delete preset": "حذف پیش‌تنظیم",
   "Add some weights first": "اول چند وزن اضافه کنید",

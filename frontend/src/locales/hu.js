@@ -6074,6 +6074,7 @@ export default {
   "Preset name (e.g. Pulley 2)": "Előbeállítás neve (pl. 2. csiga)",
   "Save preset": "Előbeállítás mentése",
   "Preset": "Előbeállítás",
+  "Preset {0}": "Előbeállítás {0}",
   "Rename preset": "Előbeállítás átnevezése",
   "Delete preset": "Előbeállítás törlése",
   "Add some weights first": "Először adj hozzá néhány súlyt",

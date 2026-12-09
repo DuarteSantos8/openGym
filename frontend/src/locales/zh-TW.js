@@ -6064,6 +6064,7 @@ export default {
   "Preset name (e.g. Pulley 2)": "預設名稱（例如：滑輪 2）",
   "Save preset": "儲存預設",
   "Preset": "預設",
+  "Preset {0}": "預設 {0}",
   "Rename preset": "重新命名預設",
   "Delete preset": "刪除預設",
   "Add some weights first": "請先新增一些重量",

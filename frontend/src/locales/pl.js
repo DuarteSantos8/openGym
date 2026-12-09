@@ -6071,6 +6071,7 @@ export default {
   "Preset name (e.g. Pulley 2)": "Nazwa presetu (np. Wyciąg 2)",
   "Save preset": "Zapisz preset",
   "Preset": "Preset",
+  "Preset {0}": "Preset {0}",
   "Rename preset": "Zmień nazwę presetu",
   "Delete preset": "Usuń preset",
   "Add some weights first": "Najpierw dodaj jakieś ciężary",

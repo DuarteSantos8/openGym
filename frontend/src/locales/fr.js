@@ -6071,6 +6071,7 @@ export default {
   "Preset name (e.g. Pulley 2)": "Nom du préréglage (ex. Poulie 2)",
   "Save preset": "Enregistrer le préréglage",
   "Preset": "Préréglage",
+  "Preset {0}": "Préréglage {0}",
   "Rename preset": "Renommer le préréglage",
   "Delete preset": "Supprimer le préréglage",
   "Add some weights first": "Ajoutez d’abord quelques poids",

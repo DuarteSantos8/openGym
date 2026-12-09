@@ -6036,6 +6036,7 @@ export default {
   "Preset name (e.g. Pulley 2)": "Nama preset (mis. Katrol 2)",
   "Save preset": "Simpan preset",
   "Preset": "Preset",
+  "Preset {0}": "Preset {0}",
   "Rename preset": "Ganti nama preset",
   "Delete preset": "Hapus preset",
   "Add some weights first": "Tambahkan beberapa beban dulu",

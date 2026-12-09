@@ -6037,6 +6037,7 @@ export default {
   "Preset name (e.g. Pulley 2)": "Tên cài đặt sẵn (vd: Ròng rọc 2)",
   "Save preset": "Lưu cài đặt sẵn",
   "Preset": "Cài đặt sẵn",
+  "Preset {0}": "Cài đặt sẵn {0}",
   "Rename preset": "Đổi tên cài đặt sẵn",
   "Delete preset": "Xóa cài đặt sẵn",
   "Add some weights first": "Hãy thêm một số mức tạ trước",

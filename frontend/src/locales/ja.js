@@ -6003,6 +6003,7 @@ export default {
   "Preset name (e.g. Pulley 2)": "プリセット名（例：プーリー2）",
   "Save preset": "プリセットを保存",
   "Preset": "プリセット",
+  "Preset {0}": "プリセット {0}",
   "Rename preset": "プリセット名を変更",
   "Delete preset": "プリセットを削除",
   "Add some weights first": "先に重量を追加してください",

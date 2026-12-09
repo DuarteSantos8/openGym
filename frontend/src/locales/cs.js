@@ -6037,6 +6037,7 @@ export default {
   "Preset name (e.g. Pulley 2)": "Název předvolby (např. kladka 2)",
   "Save preset": "Uložit předvolbu",
   "Preset": "Předvolba",
+  "Preset {0}": "Předvolba {0}",
   "Rename preset": "Přejmenovat předvolbu",
   "Delete preset": "Smazat předvolbu",
   "Add some weights first": "Nejprve přidejte nějaké váhy",

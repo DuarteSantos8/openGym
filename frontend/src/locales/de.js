@@ -6091,6 +6091,7 @@ export default {
   "Preset name (e.g. Pulley 2)": "Name der Voreinstellung (z. B. Seilzug 2)",
   "Save preset": "Voreinstellung speichern",
   "Preset": "Voreinstellung",
+  "Preset {0}": "Voreinstellung {0}",
   "Rename preset": "Voreinstellung umbenennen",
   "Delete preset": "Voreinstellung löschen",
   "Add some weights first": "Füge zuerst ein paar Gewichte hinzu",

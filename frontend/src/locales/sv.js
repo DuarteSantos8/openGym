@@ -6118,6 +6118,7 @@ export default {
   "Preset name (e.g. Pulley 2)": "Namn på förinställning (t.ex. Vajer 2)",
   "Save preset": "Spara förinställning",
   "Preset": "Förinställning",
+  "Preset {0}": "Förinställning {0}",
   "Rename preset": "Byt namn på förinställning",
   "Delete preset": "Ta bort förinställning",
   "Add some weights first": "Lägg till några vikter först",

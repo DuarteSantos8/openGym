@@ -6071,6 +6071,7 @@ export default {
   "Preset name (e.g. Pulley 2)": "Nome da predefinição (ex.: Polia 2)",
   "Save preset": "Salvar predefinição",
   "Preset": "Predefinição",
+  "Preset {0}": "Predefinição {0}",
   "Rename preset": "Renomear predefinição",
   "Delete preset": "Excluir predefinição",
   "Add some weights first": "Adicione alguns pesos primeiro",

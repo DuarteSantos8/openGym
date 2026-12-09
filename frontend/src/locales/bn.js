@@ -6150,6 +6150,7 @@ export default {
   "Preset name (e.g. Pulley 2)": "প্রিসেটের নাম (যেমন: পুলি ২)",
   "Save preset": "প্রিসেট সেভ করুন",
   "Preset": "প্রিসেট",
+  "Preset {0}": "প্রিসেট {0}",
   "Rename preset": "প্রিসেটের নাম বদলান",
   "Delete preset": "প্রিসেট মুছুন",
   "Add some weights first": "আগে কিছু ওজন যোগ করুন",

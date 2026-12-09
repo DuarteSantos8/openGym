@@ -6081,6 +6081,7 @@ export default {
   "Preset name (e.g. Pulley 2)": "Nome preset (es. Puleggia 2)",
   "Save preset": "Salva preset",
   "Preset": "Preset",
+  "Preset {0}": "Preset {0}",
   "Rename preset": "Rinomina preset",
   "Delete preset": "Elimina preset",
   "Add some weights first": "Aggiungi prima alcuni pesi",

@@ -6011,6 +6011,7 @@ export default {
   "Preset name (e.g. Pulley 2)": "Navn på forudindstilling (f.eks. remskive 2)",
   "Save preset": "Gem forudindstilling",
   "Preset": "Forudindstilling",
+  "Preset {0}": "Forudindstilling {0}",
   "Rename preset": "Omdøb forudindstilling",
   "Delete preset": "Slet forudindstilling",
   "Add some weights first": "Tilføj nogle vægte først",

@@ -6071,6 +6071,7 @@ export default {
   "Preset name (e.g. Pulley 2)": "Nombre del ajuste (p. ej. Polea 2)",
   "Save preset": "Guardar ajuste",
   "Preset": "Ajuste predefinido",
+  "Preset {0}": "Ajuste predefinido {0}",
   "Rename preset": "Renombrar ajuste",
   "Delete preset": "Eliminar ajuste",
   "Add some weights first": "Añade algunos pesos primero",

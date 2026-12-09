@@ -6071,6 +6071,7 @@ export default {
   "Preset name (e.g. Pulley 2)": "प्रीसेट नाम (जैसे पुली 2)",
   "Save preset": "प्रीसेट सहेजें",
   "Preset": "प्रीसेट",
+  "Preset {0}": "प्रीसेट {0}",
   "Rename preset": "प्रीसेट का नाम बदलें",
   "Delete preset": "प्रीसेट हटाएँ",
   "Add some weights first": "पहले कुछ वज़न जोड़ें",

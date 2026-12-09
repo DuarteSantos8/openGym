@@ -6075,6 +6075,7 @@ export default {
   "Preset name (e.g. Pulley 2)": "Название пресета (напр. Блок 2)",
   "Save preset": "Сохранить пресет",
   "Preset": "Пресет",
+  "Preset {0}": "Пресет {0}",
   "Rename preset": "Переименовать пресет",
   "Delete preset": "Удалить пресет",
   "Add some weights first": "Сначала добавьте веса",
