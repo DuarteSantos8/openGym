@@ -59,9 +59,13 @@ public class HealthWriteTest {
         HealthWrite.Batch b = build(true, s);
         assertEquals(2, b.records.size());
         ExerciseSessionRecord rec = (ExerciseSessionRecord) b.records.get(0);
+        assertEquals(ExerciseSessionRecord.EXERCISE_TYPE_WEIGHTLIFTING, rec.getExerciseType());
         assertEquals(Metadata.RECORDING_METHOD_ACTIVELY_RECORDED, rec.getMetadata().getRecordingMethod());
         assertEquals(Device.TYPE_PHONE, rec.getMetadata().getDevice().getType());
-        assertEquals(320, ((ActiveCaloriesBurnedRecord) b.records.get(1)).getEnergy().getKilocalories(), 1e-9);
+        ActiveCaloriesBurnedRecord activeRec = (ActiveCaloriesBurnedRecord) b.records.get(1);
+        assertEquals(Metadata.RECORDING_METHOD_ACTIVELY_RECORDED, activeRec.getMetadata().getRecordingMethod());
+        assertEquals(Device.TYPE_PHONE, activeRec.getMetadata().getDevice().getType());
+        assertEquals(320, activeRec.getEnergy().getKilocalories(), 1e-9);
         assertEquals(Arrays.asList("opengym-w-1", "opengym-w-1"), b.owners);
         assertTrue(b.skipped.isEmpty());
     }
@@ -81,8 +85,11 @@ public class HealthWriteTest {
         assertEquals(ex.getStartTime(), total.getStartTime());
         assertEquals(ex.getEndTime(), total.getEndTime());
         assertEquals("opengym-w-1-kcal", active.getMetadata().getClientRecordId());
+        assertEquals(Metadata.RECORDING_METHOD_ACTIVELY_RECORDED, active.getMetadata().getRecordingMethod());
+        assertEquals(Device.TYPE_PHONE, active.getMetadata().getDevice().getType());
         assertEquals("opengym-w-1-total-kcal", total.getMetadata().getClientRecordId());
-        assertEquals(Metadata.RECORDING_METHOD_MANUAL_ENTRY, total.getMetadata().getRecordingMethod());
+        assertEquals(Metadata.RECORDING_METHOD_ACTIVELY_RECORDED, total.getMetadata().getRecordingMethod());
+        assertEquals(Device.TYPE_PHONE, total.getMetadata().getDevice().getType());
         assertEquals(400, total.getEnergy().getKilocalories(), 1e-9);
         assertEquals(Arrays.asList("opengym-w-1", "opengym-w-1", "opengym-w-1"), withTotal.owners);
         assertTrue(withTotal.skipped.isEmpty());

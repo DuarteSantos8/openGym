@@ -305,7 +305,7 @@ final class HealthWrite {
 
     static int exerciseType(String name) {
         switch (name) {
-            case "strength_training": return ExerciseSessionRecord.EXERCISE_TYPE_STRENGTH_TRAINING;
+            case "strength_training": return ExerciseSessionRecord.EXERCISE_TYPE_WEIGHTLIFTING;
             case "walking": return ExerciseSessionRecord.EXERCISE_TYPE_WALKING;
             case "running": return ExerciseSessionRecord.EXERCISE_TYPE_RUNNING;
             case "biking_stationary": return ExerciseSessionRecord.EXERCISE_TYPE_BIKING_STATIONARY;
@@ -330,7 +330,7 @@ final class HealthWrite {
         Instant start = Instant.ofEpochMilli(startMs);
         Instant end = Instant.ofEpochMilli(endMs);
         return new ActiveCaloriesBurnedRecord(start, offsetAt(start), end, offsetAt(end),
-                Energy.kilocalories(kcal), Metadata.manualEntry(id + "-kcal", version));
+                Energy.kilocalories(kcal), Metadata.activelyRecorded(new Device(Device.TYPE_PHONE, null, null), id + "-kcal", version));
     }
 
     /** Total energy burned (active + resting) over the session's own time, or null for none. */
@@ -342,7 +342,7 @@ final class HealthWrite {
         Instant start = Instant.ofEpochMilli(startMs);
         Instant end = Instant.ofEpochMilli(endMs);
         return new TotalCaloriesBurnedRecord(start, offsetAt(start), end, offsetAt(end),
-                Energy.kilocalories(total), Metadata.manualEntry(id + "-total-kcal", version));
+                Energy.kilocalories(total), Metadata.activelyRecorded(new Device(Device.TYPE_PHONE, null, null), id + "-total-kcal", version));
     }
 
     /**
