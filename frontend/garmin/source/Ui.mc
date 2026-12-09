@@ -259,53 +259,230 @@ module Ui {
         return w;
     }
 
-    //! The line at a screen's top, as the other watches have it beside their clock: the time (or a
-    //! rest's time left, while a set is being fixed), the heart rate, and the sync pill. Returns
-    //! its height.
+    //! The line at a screen's top, as on the Instinct Crossover: the heart rate first (when there is
+    //! one and the phone's settings show it), the workout's time (in a workout), the time of day (or
+    //! a title in its place, or a rest's time left while a set is being fixed) and the sync pill.
+    //! A round screen is too narrow up there for all of them: its clock goes above the line, small
+    //! and grey, into the strip at the very top that the screens leave free (the sync pill takes
+    //! its place there when the line has no room for the pill; with nothing else to show, the
+    //! clock stays on the line). While the line is too wide the clock gives way first, then the
+    //! heart rate; inside the rest's ring the line first moves down a little, where a round
+    //! screen is wider. Returns the height it takes from y (statusH() the same, undrawn).
     (:color)
     function status(dc, y, first) {
-        var f = Graphics.FONT_XTINY;
-        var fh = dc.getFontHeight(f);
-        var text = first != null ? first : clockNow();
-        var tw = dc.getTextWidthInPixels(text, f);
-        var total = tw;
+        return head(dc, y, first, true);
+    }
+
+    //! The height status() takes from y, without drawing anything: the set page lays its lines out
+    //! before it draws them, and a round screen's clock above can push the line down a little.
+    (:color)
+    function statusH(dc, y, first) {
+        return head(dc, y, first, false);
+    }
+    (:mono)
+    function statusH(dc, y, first) {
+        var fh = dc.getFontHeight(Graphics.FONT_XTINY);
+        if (subscreen() == null) {
+            return fh;
+        }
+        return first != null || G.state["w"] != null || Core.waiting(G.state) > 0 ? fh : 0;
+    }
+
+    //! status(), drawn or only measured.
+    (:color)
+    function head(dc, y, first, draw) {
+        var fh = dc.getFontHeight(Graphics.FONT_XTINY);
+        var round = isRound();
+        var items = [];
+        var bpm = bpmNow();
+        if (bpm != null) {
+            items.add([:hr, bpm]);
+        }
+        if (first != null) {
+            items.add([:first, first]);
+        } else {
+            if (G.state["w"] != null) {
+                items.add([:text, workTime(G.state)]);
+            }
+            if (!round) {
+                items.add([:clock, clockNow()]);
+            }
+        }
+        var n = Core.waiting(G.state);
+        if (n > 0) {
+            items.add([:pill, n]);
+        }
+        var top = y;
+        if (round && first == null && items.size() == 0) {
+            // nothing else to show (no heart rate, no workout): the clock stays on the line
+            items.add([:clock, clockNow()]);
+        } else if (round && first == null) {
+            var up = [:quiet, clockNow()];
+            if (n > 0 && itemsW(dc, items) > widthFor(dc, y + fh / 2, fh)) {
+                up = items[items.size() - 1];
+                items = items.slice(0, items.size() - 1);
+            }
+            top = above(dc, y, up, draw);
+            if (inset > 0) {
+                var limit = top + fh / 3;
+                while (itemsW(dc, items) > widthFor(dc, top + fh / 2, fh) && top < limit) {
+                    top += 1;
+                }
+            }
+        }
+        if (draw) {
+            items = fitItems(dc, items, widthFor(dc, top + fh / 2, fh));
+            drawItems(dc, cxFor(dc, top + fh / 2, fh) - itemsW(dc, items) / 2, top + fh / 2, items);
+        }
+        return top - y + fh;
+    }
+
+    //! (round screens) The clock, or the sync pill in its place, above the line at y: centred
+    //! between where the screen first gets wide enough for it and that line, the line moving down
+    //! only where it must (inside the rest's ring, or where a small screen's text is big).
+    //! Returns where the line starts.
+    (:color)
+    function above(dc, y, it, draw) {
+        var fh = dc.getFontHeight(Graphics.FONT_XTINY);
+        var w = itemW(dc, it);
+        var gt = 0;
+        while (widthAt(dc, gt) < w && gt < y + fh) {
+            gt += 1;
+        }
+        var gtMax = y - (fh * 0.55).toNumber() - 2;
+        if (gt <= gtMax) {
+            gt = (gt + gtMax) / 2;
+        }
+        if (draw) {
+            drawItems(dc, dc.getWidth() / 2 - w / 2, gt + (fh * 0.35).toNumber(), [it]);
+        }
+        var top = gt + (fh * 0.55).toNumber() + 2;
+        return top > y ? top : y;
+    }
+    (:mono)
+    function above(dc, y, it, draw) {
+        return y;
+    }
+    (:mono)
+    function head(dc, y, first, draw) {
+        return 0;
+    }
+
+    //! The heart rate to show (G.bpm), or null when there is none or the phone's settings hide it.
+    function bpmNow() {
         var bpm = G.bpm;
         var st = Core.dictOf(G.state["set"]);
         var show = st == null ? null : Core.dictOf(st["show"]);
-        if (bpm != null && (show == null || !Core.isOff(show["hr"]))) {
-            total += 8 + 14 + dc.getTextWidthInPixels(bpm.toString(), f);
-        } else {
-            bpm = null;
+        if (bpm == null || bpm <= 0 || (show != null && Core.isOff(show["hr"]))) {
+            return null;
         }
-        var n = Core.waiting(G.state);
-        var pw = n > 0 ? syncPill(dc, 0, 0, n, false) : 0;
-        if (n > 0) {
-            total += 8 + pw;
-        }
-        var maxW = widthFor(dc, y + fh / 2, fh);
-        if (total > maxW && bpm != null) {
-            total -= 8 + 14 + dc.getTextWidthInPixels(bpm.toString(), f);
-            bpm = null;
-        }
-        var x = cxFor(dc, y + fh / 2, fh) - total / 2;
-        dc.setColor(first != null ? accent() : Graphics.COLOR_WHITE, Graphics.COLOR_TRANSPARENT);
-        dc.drawText(x, y + fh / 2, f, text, Graphics.TEXT_JUSTIFY_LEFT | Graphics.TEXT_JUSTIFY_VCENTER);
-        x += tw + 8;
-        if (bpm != null) {
-            var bw = 14 + dc.getTextWidthInPixels(bpm.toString(), f);
-            hr(dc, x + bw / 2, y + fh / 2, bpm);
-            x += bw + 8;
-        }
-        if (n > 0) {
-            syncPill(dc, x, y + fh / 2, n, true);
-        }
-        return fh;
+        return bpm;
     }
 
-    //! The Instinct: the time and the sync pill go in its round window, a title beside it. The
-    //! Instinct Crossover is black and white too but has no such window (getSubscreen() is null
-    //! there; reading the window's box crashed the app on its first screen): the time (or the
-    //! title) and the pill share a line at the top, as on the colour watches, and the screens
+    //! The width of one of a top line's items: [:hr, bpm], [:pill, n] or [kind, text(, colour)].
+    function itemW(dc, it) {
+        if (it[0] == :hr) {
+            return 14 + dc.getTextWidthInPixels(it[1].toString(), Graphics.FONT_XTINY);
+        }
+        if (it[0] == :pill) {
+            return syncPill(dc, 0, 0, it[1], false);
+        }
+        return dc.getTextWidthInPixels(it[1], Graphics.FONT_XTINY);
+    }
+
+    //! The width of items side by side, 6 px between them.
+    function itemsW(dc, items) {
+        var t = 0;
+        for (var i = 0; i < items.size(); i += 1) {
+            t += itemW(dc, items[i]);
+        }
+        return items.size() > 0 ? t + 6 * (items.size() - 1) : 0;
+    }
+
+    //! The items without the clock, then without the heart rate, while they are wider than maxW.
+    function fitItems(dc, items, maxW) {
+        var kinds = [:clock, :hr];
+        for (var k = 0; k < kinds.size() && itemsW(dc, items) > maxW; k += 1) {
+            var keep = [];
+            for (var i = 0; i < items.size(); i += 1) {
+                if (items[i][0] != kinds[k]) {
+                    keep.add(items[i]);
+                }
+            }
+            items = keep;
+        }
+        return items;
+    }
+
+    //! Items side by side from x, centred on cy, 6 px apart: a heart (red on colour screens, as
+    //! the heart rate always was there) and the bpm, the sync pill, a title in the accent, the
+    //! clock above a round screen's line in grey, any other text in white (or its own colour).
+    function drawItems(dc, x, cy, items) {
+        var f = Graphics.FONT_XTINY;
+        for (var i = 0; i < items.size(); i += 1) {
+            var it = items[i];
+            if (it[0] == :hr) {
+                dc.setColor(heart(), Graphics.COLOR_TRANSPARENT);
+                dc.fillCircle(x + 3, cy - 2, 3);
+                dc.fillCircle(x + 8, cy - 2, 3);
+                dc.fillPolygon([[x, cy - 1], [x + 11, cy - 1], [x + 5, cy + 5]]);
+                dc.setColor(Graphics.COLOR_WHITE, Graphics.COLOR_TRANSPARENT);
+                dc.drawText(x + 14, cy, f, it[1].toString(), Graphics.TEXT_JUSTIFY_LEFT | Graphics.TEXT_JUSTIFY_VCENTER);
+            } else if (it[0] == :pill) {
+                syncPill(dc, x, cy, it[1], true);
+            } else {
+                var col = it.size() > 2 ? it[2] : (it[0] == :first ? accent() : (it[0] == :quiet ? quiet() : Graphics.COLOR_WHITE));
+                dc.setColor(col, Graphics.COLOR_TRANSPARENT);
+                dc.drawText(x, cy, f, it[1], Graphics.TEXT_JUSTIFY_LEFT | Graphics.TEXT_JUSTIFY_VCENTER);
+            }
+            x += itemW(dc, it) + 6;
+        }
+    }
+
+    //! A set's tag ("Set 1 of 2") at cy when a long name took the top line: the heart rate and the
+    //! workout's time in front of it and the sync pill after it, as the top line has them (the
+    //! heart rate gives way first, then the tag is cut); a round screen's clock stays above
+    //! where it has room there.
+    function tagLine(dc, top, cy, tag, color) {
+        var f = Graphics.FONT_XTINY;
+        var fh = dc.getFontHeight(f);
+        var maxW = widthFor(dc, cy, fh);
+        var items = [];
+        var bpm = bpmNow();
+        if (bpm != null) {
+            items.add([:hr, bpm]);
+        }
+        if (G.state["w"] != null) {
+            items.add([:text, workTime(G.state)]);
+        }
+        var at = items.size();
+        items.add([:tag, tag, color]);
+        var n = Core.waiting(G.state);
+        if (n > 0) {
+            items.add([:pill, n]);
+        }
+        items = fitItems(dc, items, maxW);
+        if (itemsW(dc, items) > maxW) {
+            at = bpm != null && items[0][0] != :hr ? at - 1 : at;
+            var rest = itemsW(dc, items) - itemW(dc, items[at]);
+            items[at] = [:tag, fit(dc, tag, f, maxW - rest), color];
+        }
+        drawItems(dc, cxFor(dc, cy, fh) - itemsW(dc, items) / 2, cy, items);
+        // (only where it fits above the name: the name starts at the top line's top here)
+        var clk = [:quiet, clockNow()];
+        if (isRound() && above(dc, top, clk, false) == top) {
+            above(dc, top, clk, true);
+        }
+    }
+
+    //! The Instinct: in its round window the time of day over the heart rate; left of the window
+    //! the workout's time (in a workout) or a title, and the sync pill where it fits (else the pill
+    //! takes the clock's place in the window: the clock gives way first, as on the other watches).
+    //! The space beside the window holds about one item, so the heart rate cannot lead the line
+    //! here as it does elsewhere. Returns the height of the line left of the window (0 without
+    //! one). The Instinct Crossover is black and white too but has no such window (getSubscreen()
+    //! is null there; reading the window's box crashed the app on its first screen): the time (or
+    //! the title) and the pill share a line at the top, as on the colour watches, and the screens
     //! below keep that line free (Views.mc: statusH when there is no sub-screen).
     (:mono)
     function status(dc, y, first) {
@@ -326,18 +503,52 @@ module Ui {
             }
             return fh;
         }
+        // left of the window (4 px nearer the cut corner and the window than a line of text)
+        var ly = y + fh / 2;
+        var maxW = widthFor(dc, ly, fh) + 8;
+        var left = [];
+        if (first != null) {
+            left.add([:first, fit(dc, first, f, maxW)]);
+        } else if (G.state["w"] != null) {
+            left.add([:text, workTime(G.state)]);
+        }
+        var pillLeft = false;
+        if (n0 > 0) {
+            left.add([:pill, n0]);
+            pillLeft = itemsW(dc, left) <= maxW;
+            if (!pillLeft) {
+                left = left.slice(0, left.size() - 1);
+            }
+        }
+        // in the window
+        var win = [n0 > 0 && !pillLeft ? [:pill, n0] : [:text, clockNow()]];
+        var bpm = bpmNow();
+        if (bpm != null) {
+            win.add([:hr, bpm]);
+        }
         var cx = sb[0] + sb[2] / 2;
         var cy = sb[1] + sb[3] / 2;
-        dc.drawText(cx, n0 > 0 ? cy - fh / 2 + 2 : cy, f, clockNow(), Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
-        if (n0 > 0) {
-            var pw0 = syncPill(dc, 0, 0, n0, false);
-            syncPill(dc, cx - pw0 / 2, cy + fh / 2, n0, true);
+        for (var i = 0; i < win.size(); i += 1) {
+            var wy = win.size() == 1 ? cy : (i == 0 ? cy - fh / 2 + 2 : cy + fh / 2);
+            drawItems(dc, cx - itemW(dc, win[i]) / 2, wy, [win[i]]);
         }
-        if (first == null) {
+        if (left.size() == 0) {
             return 0;
         }
-        line(dc, y + fh / 2, f, first, accent());
+        drawItems(dc, cxFor(dc, ly, fh) - itemsW(dc, left) / 2, ly, left);
         return fh;
+    }
+
+    //! The biggest number font the big numbers may take (a set's, a rest's, the summary's time):
+    //! on the Instinct with its round window the smallest, NUMBER_MILD (the others crowd its
+    //! boxes); elsewhere top.
+    (:color)
+    function numTop(top) {
+        return top;
+    }
+    (:mono)
+    function numTop(top) {
+        return subscreen() != null ? Graphics.FONT_NUMBER_MILD : top;
     }
 
     //! The watch's time, as its settings say (24 h, or 12 h without am / pm).
@@ -528,7 +739,6 @@ module Ui {
 
     //! The workout's time so far, as Metrics shows it (standing still while the phone has the
     //! workout paused): 12:34, and from an hour on 1:02:34.
-    (:hands)
     function workTime(s) {
         var wk = Core.dictOf(s["w"]);
         var start = wk == null ? null : Core.toMs(wk["start"]);
@@ -815,24 +1025,6 @@ module Ui {
 
     function inBox(box, x, y) {
         return box != null && x >= box[0] && x <= box[0] + box[2] && y >= box[1] - 6 && y <= box[1] + box[3] + 6;
-    }
-
-    //! A small heart (two dots and a point) and the bpm after it, centred at (cx, y).
-    (:mono)
-    function hr(dc, cx, y, bpm) {
-    }
-    (:color)
-    function hr(dc, cx, y, bpm) {
-        var s = bpm.toString();
-        var font = Graphics.FONT_XTINY;
-        var tw = dc.getTextWidthInPixels(s, font);
-        var x0 = cx - (tw + 14) / 2;
-        dc.setColor(heart(), Graphics.COLOR_TRANSPARENT);
-        dc.fillCircle(x0 + 3, y - 2, 3);
-        dc.fillCircle(x0 + 8, y - 2, 3);
-        dc.fillPolygon([[x0, y - 1], [x0 + 11, y - 1], [x0 + 5, y + 5]]);
-        dc.setColor(Graphics.COLOR_WHITE, Graphics.COLOR_TRANSPARENT);
-        dc.drawText(x0 + 14, y, font, s, Graphics.TEXT_JUSTIFY_LEFT | Graphics.TEXT_JUSTIFY_VCENTER);
     }
 
     //! A ring round a round screen that empties to frac (a bar along the top elsewhere, left of the

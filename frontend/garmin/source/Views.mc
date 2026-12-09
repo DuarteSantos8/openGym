@@ -623,7 +623,8 @@ class SessionView extends WatchUi.View {
             var name = Core.strOf(c[2]["name"]);
             var top2 = topY(dc);
             var y = top2 + Ui.status(dc, top2, null);
-            var tl = Ui.title(dc, name, [Graphics.FONT_SMALL, Graphics.FONT_TINY], y + 4, 2);
+            // (one line on the Instinct, where the workout's time takes a line beside the window)
+            var tl = Ui.title(dc, name, [Graphics.FONT_SMALL, Graphics.FONT_TINY], y + 4, Ui.subscreen() != null ? 1 : 2);
             Ui.drawLines(dc, y + 4, tl[0], tl[1], Graphics.COLOR_WHITE);
             Ui.wrap(dc, h * 0.52, xt, Ui.t(Core.isCardio(c[2]) ? Rez.Strings.log_on_phone : Rez.Strings.all_sets_done), Ui.quiet(), 3);
             doneBox = Ui.pill(dc, h * 0.76, Ui.t(Rez.Strings.next_exercise), false);
@@ -784,8 +785,11 @@ class SessionView extends WatchUi.View {
         var rl = Rest.left();
         var top = topY(dc);
         var restTop = fixing && rl != null && rl > 0;
-        // (on the Instinct the time sits in its round window: no line for it)
-        var statusH = Ui.subscreen() == null || restTop ? xh : 0;
+        // the top line (on the Instinct the workout's time, left of its round window: a long name
+        // does not take it there, its window would go empty with it)
+        var first = restTop ? Ui.t(Rez.Strings.rest) + " " + Ui.clock(rl) : null;
+        var statusH = Ui.statusH(dc, top, first);
+        var keepTop = Ui.subscreen() != null;
         var bottom = bottomY(dc);
         var avail = bottom - top - statusH;
         // The name: whole on one line at the biggest font that takes it, else on two or three (a
@@ -796,7 +800,7 @@ class SessionView extends WatchUi.View {
         if (two && boxW > w * 0.42) { boxW = (w * 0.42).toNumber(); }
         var base = xh + gap * 2 + ph + gap + lh + 6;
         var tl = Ui.title(dc, name, [Graphics.FONT_SMALL, Graphics.FONT_TINY], top + statusH, 1);
-        // a small screen gives the time's line to the name (the sync pill moves beside "Set 1 of 2")
+        // a small screen gives the top line to the name (what it had goes beside "Set 1 of 2")
         var pillOnTag = false;
         if (tl[1][0].find("...") != null) {
             var minNum = Ui.hOf(dc, Graphics.FONT_NUMBER_MILD);
@@ -804,7 +808,7 @@ class SessionView extends WatchUi.View {
             var found = null;
             for (var pass = 0; pass < 2 && found == null; pass += 1) {
                 var sh = pass == 0 ? statusH : 0;
-                if (pass == 1 && (statusH == 0 || restTop)) {
+                if (pass == 1 && (statusH == 0 || restTop || keepTop)) {
                     break;
                 }
                 for (var i = 0; i < 3 && found == null; i += 1) {
@@ -825,7 +829,7 @@ class SessionView extends WatchUi.View {
                 // nothing shows it whole: two lines cut at a word beat one cut short, where they fit
                 found = Ui.title(dc, name, [Graphics.FONT_XTINY], top + statusH, 2);
                 var need2 = dc.getFontHeight(Graphics.FONT_XTINY) * found[1].size() + base + minNum;
-                if (need2 > avail && statusH > 0 && !restTop && need2 <= avail + statusH) {
+                if (need2 > avail && statusH > 0 && !restTop && !keepTop && need2 <= avail + statusH) {
                     avail += statusH;
                     statusH = 0;
                     pillOnTag = true;
@@ -840,7 +844,7 @@ class SessionView extends WatchUi.View {
         var nfh = dc.getFontHeight(nameF);
         var nameH = nfh * tl[1].size();
         var fixed = nameH + base - lh - 6;
-        var nf = Ui.numFont(dc, Graphics.FONT_NUMBER_MEDIUM, avail - fixed - lh - 6, two ? [v1, v2] : [v2], boxW - 10);
+        var nf = Ui.numFont(dc, Ui.numTop(Graphics.FONT_NUMBER_MEDIUM), avail - fixed - lh - 6, two ? [v1, v2] : [v2], boxW - 10);
         var nh = Ui.hOf(dc, nf);
         var boxH = nh + lh + 6;
         // the boxes stay clear of the Instinct's sub-screen (the lines above go beside it)
@@ -866,18 +870,18 @@ class SessionView extends WatchUi.View {
             room -= xh;
         }
 
+        var used = statusH;
         if (!pillOnTag) {
-            Ui.status(dc, top, restTop ? Ui.t(Rez.Strings.rest) + " " + Ui.clock(rl) : null);
+            // (a round screen's top line can come out lower than it was laid out for)
+            var sh2 = Ui.status(dc, top, first);
+            if (sh2 > used) {
+                used = sh2;
+            }
         }
-        var y = top + statusH + (room > gap * 4 ? gap * 2 : 0);
+        var y = top + used + (room > gap * 4 ? gap * 2 : 0);
         y += Ui.drawLines(dc, y, nameF, tl[1], Graphics.COLOR_WHITE);
-        var waiting = pillOnTag ? Core.waiting(s) : 0;
-        if (waiting > 0) {
-            var pw = Ui.syncPill(dc, 0, 0, waiting, false);
-            var tw = dc.getTextWidthInPixels(tag, xt);
-            dc.setColor(tagColor, Graphics.COLOR_TRANSPARENT);
-            dc.drawText(w / 2 - (tw + pw + 6) / 2, y + xh / 2, xt, tag, Graphics.TEXT_JUSTIFY_LEFT | Graphics.TEXT_JUSTIFY_VCENTER);
-            Ui.syncPill(dc, w / 2 - (tw + pw + 6) / 2 + tw + 6, y + xh / 2, waiting, true);
+        if (pillOnTag) {
+            Ui.tagLine(dc, top, y + xh / 2, tag, tagColor);
         } else {
             Ui.line(dc, y + xh / 2, xt, tag, tagColor);
         }
@@ -1081,7 +1085,7 @@ class SessionView extends WatchUi.View {
         var fixedH = xh + gap + btnH + gap + (chipH > 0 ? chipH + gap : 0);
         var nextH = next != null ? xh + (nums != null ? xh : 0) : 0;
         var maxW = Ui.widthAt(dc, h / 2);
-        var nf = Ui.numFont(dc, Graphics.FONT_NUMBER_HOT, bottom - y0 - fixedH - nextH, ["0:00", Ui.clock(left)], maxW);
+        var nf = Ui.numFont(dc, Ui.numTop(Graphics.FONT_NUMBER_HOT), bottom - y0 - fixedH - nextH, ["0:00", Ui.clock(left)], maxW);
         var nh = Ui.hOf(dc, nf);
         var room = bottom - y0 - fixedH - nh;
         if (room < nextH && nums != null) { nums = null; nextH = xh; }
@@ -1726,7 +1730,7 @@ class SummaryView extends WatchUi.View {
         var hr = sm["hr"];
         var foot = hr != null ? Lang.format(Ui.t(Rez.Strings.hr_avg_max), hr) : null;
         var fixed = xh * tt[1].size() + dc.getFontHeight(nt[0]) * nt[1].size() + gap * 2 + sh + xh;
-        var nf = Ui.numFont(dc, Graphics.FONT_NUMBER_MEDIUM, bottom - top - fixed - xh * 2, [dur], w * 0.7);
+        var nf = Ui.numFont(dc, Ui.numTop(Graphics.FONT_NUMBER_MEDIUM), bottom - top - fixed - xh * 2, [dur], w * 0.7);
         var nh = Ui.hOf(dc, nf);
         var left = bottom - top - fixed - nh;
         var withSync = left >= xh;
