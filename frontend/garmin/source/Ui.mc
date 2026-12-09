@@ -716,6 +716,12 @@ module Ui {
         if (rowW(ws) > maxW) {
             ws[0] = 0;
         }
+        // Still too wide with a set's tag ("Edit · Warm-up 2/4 · Left", the time and the sync
+        // pill): the tag is cut to the room left, as tagLine cuts it on the other watches.
+        if (rowW(ws) > maxW && ws[2] > 0) {
+            text = fit(dc, text, f, maxW - (rowW(ws) - ws[2]));
+            ws[2] = dc.getTextWidthInPixels(text, f);
+        }
         var x = dc.getWidth() / 2 - rowW(ws) / 2;
         dc.setColor(Graphics.COLOR_WHITE, Graphics.COLOR_TRANSPARENT);
         if (ws[0] > 0) {
