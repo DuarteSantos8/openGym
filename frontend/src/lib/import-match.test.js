@@ -251,4 +251,14 @@ describe('Anneal CSV', () => {
     expect(lower.entries[0].sets[0].w).toBeCloseTo(100, 1)
     expect(p.unmatchedNames).toEqual([])
   })
+
+  it('validates the stored pounds and treats the time column as seconds even past the rep limit', () => {
+    const csv = ANNEAL_CSV.replace(',225,102.06,', ',225abc,102.06,').replace(',"lbs",60,', ',"lbs",1200,')
+    const p = parseWorkoutCSV(csv, { unit: 'kg' })
+    expect(p).toMatchObject({ fileUnit: 'lb', invalidLiftRows: 1, skipped: 1 })
+    expect(p.workouts[0].entries.map(e => e.sets)).toMatchObject([
+      [{ w: 61.23, r: 10, phase: 'warmup' }],
+      [{ sec: 1200 }],
+    ])
+  })
 })
