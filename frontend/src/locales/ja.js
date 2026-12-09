@@ -5995,4 +5995,10 @@ export default {
   "Yours. Pick it in the app on your phone: Settings, Look & Home, App icon.": "あなたのものです。スマホのアプリで選んでください：設定、表示とホーム、アプリアイコン。",
   "Yours. Settings, Look & Home, App icon.": "あなたのものです。設定、表示とホーム、アプリアイコン。",
   "openGym has a little sister. Food, supplements and body weight, on your own server like openGym, no ads, nobody reading along. It is in private beta, and you are early.": "openGymに妹ができました。食事、サプリ、体重を、openGymと同じく自分のサーバーで。広告なし、誰にも見られません。いまはプライベートベータで、あなたは一足早い参加者です。",
+  "Wallpaper colors": "壁紙の色",
+  "The accent and the backgrounds follow your wallpaper. Just for this phone.": "アクセントカラーと背景が壁紙に合わせて変わります。このスマホだけの設定です。",
+  "Wallpaper": "壁紙",
+  "Watch colors": "ウォッチの色",
+  "From the watch face": "文字盤から",
+  "From the watch face needs Wear OS 6 on a watch that shares its colors, like a Pixel Watch. Others keep the app’s color.": "「文字盤から」には、Pixel Watchのように色を共有できるWear OS 6のウォッチが必要です。それ以外のウォッチではアプリの色のままです。",
 }

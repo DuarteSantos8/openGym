@@ -6074,4 +6074,10 @@ export default {
   "Yours. Pick it in the app on your phone: Settings, Look & Home, App icon.": "เป็นของคุณแล้ว เลือกได้ในแอปบนมือถือ: ตั้งค่า, หน้าตาและหน้าหลัก, ไอคอนแอป",
   "Yours. Settings, Look & Home, App icon.": "เป็นของคุณแล้ว ตั้งค่า, หน้าตาและหน้าหลัก, ไอคอนแอป",
   "openGym has a little sister. Food, supplements and body weight, on your own server like openGym, no ads, nobody reading along. It is in private beta, and you are early.": "openGym มีน้องสาวแล้ว อาหาร อาหารเสริม และน้ำหนักตัว บนเซิร์ฟเวอร์ของคุณเองเหมือน openGym ไม่มีโฆษณา ไม่มีใครแอบดู ตอนนี้อยู่ในเบต้าแบบปิด และคุณมาก่อนใคร",
+  "Wallpaper colors": "สีจากวอลเปเปอร์",
+  "The accent and the backgrounds follow your wallpaper. Just for this phone.": "สีเน้นและพื้นหลังจะเปลี่ยนตามวอลเปเปอร์ของคุณ เฉพาะโทรศัพท์เครื่องนี้",
+  "Wallpaper": "วอลเปเปอร์",
+  "Watch colors": "สีของนาฬิกา",
+  "From the watch face": "จากหน้าปัดนาฬิกา",
+  "From the watch face needs Wear OS 6 on a watch that shares its colors, like a Pixel Watch. Others keep the app’s color.": "สีจากหน้าปัดต้องใช้ Wear OS 6 บนนาฬิกาที่แชร์สีของตัวเอง เช่น Pixel Watch นาฬิกาอื่นจะใช้สีของแอปต่อไป",
 }

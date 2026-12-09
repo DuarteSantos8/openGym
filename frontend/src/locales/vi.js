@@ -6029,4 +6029,10 @@ export default {
   "Yours. Pick it in the app on your phone: Settings, Look & Home, App icon.": "Của bạn. Chọn nó trong ứng dụng trên điện thoại: Cài đặt, Giao diện & Trang chủ, Biểu tượng ứng dụng.",
   "Yours. Settings, Look & Home, App icon.": "Của bạn. Cài đặt, Giao diện & Trang chủ, Biểu tượng ứng dụng.",
   "openGym has a little sister. Food, supplements and body weight, on your own server like openGym, no ads, nobody reading along. It is in private beta, and you are early.": "openGym có một cô em gái. Ăn uống, thực phẩm bổ sung và cân nặng, trên máy chủ của riêng bạn như openGym, không quảng cáo và không ai nhòm ngó. Đang trong bản beta riêng, và bạn đến sớm đấy.",
+  "Wallpaper colors": "Màu hình nền",
+  "The accent and the backgrounds follow your wallpaper. Just for this phone.": "Màu nhấn và nền theo hình nền của bạn. Chỉ trên điện thoại này.",
+  "Wallpaper": "Hình nền",
+  "Watch colors": "Màu đồng hồ",
+  "From the watch face": "Từ mặt đồng hồ",
+  "From the watch face needs Wear OS 6 on a watch that shares its colors, like a Pixel Watch. Others keep the app’s color.": "Màu từ mặt đồng hồ cần Wear OS 6 trên đồng hồ chia sẻ màu của nó, như Pixel Watch. Các đồng hồ khác giữ màu của ứng dụng.",
 };

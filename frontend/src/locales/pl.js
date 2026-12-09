@@ -6063,4 +6063,10 @@ export default {
   "Yours. Pick it in the app on your phone: Settings, Look & Home, App icon.": "Twoja. Wybierz ją w aplikacji na telefonie: Ustawienia, Wygląd i Start, Ikona aplikacji.",
   "Yours. Settings, Look & Home, App icon.": "Twoja. Ustawienia, Wygląd i Start, Ikona aplikacji.",
   "openGym has a little sister. Food, supplements and body weight, on your own server like openGym, no ads, nobody reading along. It is in private beta, and you are early.": "openGym ma młodszą siostrę. Jedzenie, suplementy i masa ciała, na twoim własnym serwerze jak openGym, bez reklam i bez podglądania. Jest w prywatnej becie, a ty jesteś wcześnie.",
+  "Wallpaper colors": "Kolory tapety",
+  "The accent and the backgrounds follow your wallpaper. Just for this phone.": "Kolor akcentu i tła dopasowują się do tapety. Tylko na tym telefonie.",
+  "Wallpaper": "Tapeta",
+  "Watch colors": "Kolory zegarka",
+  "From the watch face": "Z tarczy",
+  "From the watch face needs Wear OS 6 on a watch that shares its colors, like a Pixel Watch. Others keep the app’s color.": "Kolory z tarczy wymagają Wear OS 6 na zegarku, który udostępnia swoje kolory, np. Pixel Watch. Pozostałe zachowują kolor aplikacji.",
 }

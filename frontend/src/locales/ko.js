@@ -6063,4 +6063,10 @@ export default {
   "Yours. Pick it in the app on your phone: Settings, Look & Home, App icon.": "당신의 것이에요. 휴대폰 앱에서 고르세요: 설정, 화면과 홈, 앱 아이콘.",
   "Yours. Settings, Look & Home, App icon.": "당신의 것이에요. 설정, 화면과 홈, 앱 아이콘.",
   "openGym has a little sister. Food, supplements and body weight, on your own server like openGym, no ads, nobody reading along. It is in private beta, and you are early.": "openGym에 여동생이 생겼어요. 식단, 보충제, 체중을 openGym처럼 내 서버에서, 광고도 엿보는 사람도 없이. 지금은 비공개 베타이고, 당신은 남들보다 빨라요.",
+  "Wallpaper colors": "배경화면 색상",
+  "The accent and the backgrounds follow your wallpaper. Just for this phone.": "강조 색상과 배경이 배경화면을 따라갑니다. 이 휴대폰에만 적용돼요.",
+  "Wallpaper": "배경화면",
+  "Watch colors": "워치 색상",
+  "From the watch face": "워치 페이스에서",
+  "From the watch face needs Wear OS 6 on a watch that shares its colors, like a Pixel Watch. Others keep the app’s color.": "워치 페이스 색상은 색상을 공유하는 워치(예: Pixel Watch)의 Wear OS 6이 필요해요. 다른 워치는 앱 색상을 유지해요.",
 }

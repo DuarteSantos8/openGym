@@ -6067,4 +6067,10 @@ export default {
   "Yours. Pick it in the app on your phone: Settings, Look & Home, App icon.": "Он твой. Выбери его в приложении на телефоне: Настройки, Вид и Главная, Значок приложения.",
   "Yours. Settings, Look & Home, App icon.": "Он твой. Настройки, Вид и Главная, Значок приложения.",
   "openGym has a little sister. Food, supplements and body weight, on your own server like openGym, no ads, nobody reading along. It is in private beta, and you are early.": "У openGym появилась младшая сестра. Еда, добавки и вес тела, на твоём собственном сервере, как openGym, без рекламы и без посторонних глаз. Она в закрытой бете, и ты здесь одним из первых.",
+  "Wallpaper colors": "Цвета обоев",
+  "The accent and the backgrounds follow your wallpaper. Just for this phone.": "Акцент и фоны подстраиваются под обои. Только на этом телефоне.",
+  "Wallpaper": "Обои",
+  "Watch colors": "Цвета часов",
+  "From the watch face": "Из циферблата",
+  "From the watch face needs Wear OS 6 on a watch that shares its colors, like a Pixel Watch. Others keep the app’s color.": "Цвета из циферблата работают на Wear OS 6 и только на часах, которые ими делятся, например Pixel Watch. Остальные оставляют цвет приложения.",
 }

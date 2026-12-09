@@ -6066,4 +6066,10 @@ export default {
   "Yours. Pick it in the app on your phone: Settings, Look & Home, App icon.": "A tiéd. Válaszd ki a telefonos alkalmazásban: Beállítások, Megjelenés és Kezdőlap, Alkalmazásikon.",
   "Yours. Settings, Look & Home, App icon.": "A tiéd. Beállítások, Megjelenés és Kezdőlap, Alkalmazásikon.",
   "openGym has a little sister. Food, supplements and body weight, on your own server like openGym, no ads, nobody reading along. It is in private beta, and you are early.": "Az openGymnek van egy húga. Étel, étrend-kiegészítők és testsúly, a saját szervereden, mint az openGym, reklám és kíváncsi szemek nélkül. Zárt bétában van, és te korán érkeztél.",
+  "Wallpaper colors": "Háttérkép színei",
+  "The accent and the backgrounds follow your wallpaper. Just for this phone.": "A kiemelőszín és a hátterek a háttérképedhez igazodnak. Csak ezen a telefonon.",
+  "Wallpaper": "Háttérkép",
+  "Watch colors": "Óra színei",
+  "From the watch face": "Az óralapról",
+  "From the watch face needs Wear OS 6 on a watch that shares its colors, like a Pixel Watch. Others keep the app’s color.": "Az óralap színeihez Wear OS 6 kell egy olyan órán, amely megosztja a színeit, például Pixel Watch-on. A többi az alkalmazás színét tartja meg.",
 }
