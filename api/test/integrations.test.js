@@ -13,7 +13,7 @@ const { createStore, LOG_MAX, capRecord } = await import('../integrations/store.
 const { createOutbox, createBuckets, backoffDelay, BASE_MS, CAP_MS, MAX_ATTEMPTS } = await import('../integrations/outbox.js');
 const { detectEvents, eventData, RECENT_MS } = await import('../integrations/events.js');
 const { outboundUrlError, outboundAddrOk, isLanAddr, outboundLookup } = await import('../net-guard.js');
-const { judge, maskUrl } = await import('../integrations/providers/webhook.js');
+const { judge, maskUrl, webhookProvider } = await import('../integrations/providers/webhook.js');
 const { createIntegrations, enabledIds } = await import('../integrations/index.js');
 
 const tmp = () => fs.mkdtempSync(path.join(os.tmpdir(), 'gym-int-'));
@@ -429,6 +429,55 @@ test('connect, deliver signed, fail, retry and disconnect, end to end', async ()
   r.hub.disconnect('u1', id);
   assert.deepEqual(r.hub.describe('u1').connections, []);
   r.hub.stop();
+});
+
+test('a header of your own: checked, sealed, only its name shown, sent with every delivery (#1267)', async () => {
+  const r = hubRig();
+  const url = 'https://hooks.example.com/behind-access';
+  const refused = header => assert.throws(() => r.hub.connect('u1', 'webhook', { url, header }), e => e.status === 400 && e.code === 'header', JSON.stringify(header));
+  refused({ name: 'Authorization', value: '' });
+  refused({ name: '', value: 'Bearer abc' });
+  refused({ name: 'Bad Name', value: 'x' });
+  refused({ name: 'X-Token', value: 'abc\r\nX-Other: 1' });
+  refused({ name: 'X-Token', value: 'x'.repeat(2049) });
+  for (const name of ['Content-Type', 'content-length', 'Host', 'User-Agent', 'X-OpenGym-Signature', 'x-opengym-event']) refused({ name, value: 'x' });
+  assert.equal(r.hub.describe('u1').connections.length, 0, 'a refused header adds nothing');
+
+  // Both fields empty is no header at all.
+  const plain = r.hub.connect('u1', 'webhook', { url: 'https://hooks.example.com/plain', header: { name: ' ', value: '' } });
+  assert.equal(plain.connection.info.header, undefined);
+
+  const token = 'Bearer og-test-token-5f2c9a';
+  const made = r.hub.connect('u1', 'webhook', { url, events: ['weighin.logged'], header: { name: ' Authorization ', value: ` ${token} ` } });
+  assert.equal(made.connection.info.header, 'Authorization');
+  const disk = fs.readFileSync(path.join(r.dataDir, 'integrations', 'u-u1.json'), 'utf8');
+  assert.ok(!disk.includes('og-test-token-5f2c9a'), 'the value is sealed on disk');
+  assert.ok(!JSON.stringify(r.hub.describe('u1')).includes('og-test-token-5f2c9a'), 'and never sent back to the app');
+
+  // Every delivery carries it, the test event too; the webhook without one sends none.
+  r.tick(60000);
+  r.hub.onStateWrite('u1', {}, { bodyweight: [{ d: '2026-10-20', w: 80.2, t: NOW + 50000 }] });
+  await r.hub._outbox().run();
+  await r.hub.test('u1', made.connection.id);
+  await r.hub.test('u1', plain.connection.id);
+  const [queued, tested, other] = r.calls;
+  assert.equal(queued.url, url);
+  assert.equal(queued.headers.Authorization, token);
+  assert.equal(tested.headers.Authorization, token);
+  assert.equal(verifySignature(made.reveal.secret, tested.body, tested.headers['X-OpenGym-Signature']), true);
+  assert.equal(other.url, 'https://hooks.example.com/plain');
+  assert.equal(other.headers.Authorization, undefined);
+  r.hub.stop();
+});
+
+test('a stored header that is no longer allowed is refused before sending, never sent', async () => {
+  const calls = [];
+  const p = webhookProvider({ transport: async (url, req) => { calls.push(req); return { status: 200, headers: {} }; } });
+  const stored = { url: 'https://hooks.example.com/x', secret: 'ogwh_test', header: 'X-OpenGym-Signature:forged' };
+  const res = await p.deliver({ payload: { id: 'd1', type: 'workout.finished' } }, name => stored[name] ?? null);
+  assert.equal(res.ok, false);
+  assert.equal(res.code, 'header');
+  assert.equal(calls.length, 0);
 });
 
 test('workout.started goes out once per session to a webhook that asked for it, every set push after is a duplicate', async () => {

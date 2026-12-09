@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <!-- GENERATED FILE - do not edit by hand.
-     Built by scripts/build-api-docs.mjs from api/openapi.yaml (openGym API v1.4.5).
+     Built by scripts/build-api-docs.mjs from api/openapi.yaml (openGym API v1.4.6).
      Regenerate with: node scripts/build-api-docs.mjs -->
 <html lang="en">
 <head>
@@ -332,7 +332,7 @@ main.api-main .lead { color: var(--fg-2); max-width: 58ch; margin: 14px 0 0; fon
   </div>
   <p class="api-facts">
     <span>OpenAPI 3.1.0</span>
-    <span>openGym v1.4.5</span>
+    <span>openGym v1.4.6</span>
     <span>177 endpoints</span>
     <span>AGPL-3.0-or-later</span>
   </p>
@@ -3367,7 +3367,7 @@ main.api-main .lead { color: var(--fg-2); max-width: 58ch; margin: 14px 0 0; fon
     <span class="ep-sum">Add a connection (a webhook)</span>
   </summary>
   <div class="ep-body">
-<p>For <code>provider: webhook</code>: <code>url</code> (https, or http to a home-network address when <code>INTEGRATIONS_ALLOW_LAN=1</code>; never loopback, link-local or, by default, a private address), an optional <code>label</code> (60 characters) and <code>events</code> (at least one; default <code>workout.finished</code>). At most 10 webhooks a profile. The answer's <code>reveal.secret</code> is the signing secret, <b>shown this once</b>: the server keeps it sealed and never sends it again. Payloads and the signature: docs/INTEGRATIONS.md.</p>
+<p>For <code>provider: webhook</code>: <code>url</code> (https, or http to a home-network address when <code>INTEGRATIONS_ALLOW_LAN=1</code>; never loopback, link-local or, by default, a private address), an optional <code>label</code> (60 characters) and <code>events</code> (at least one; default <code>workout.finished</code>). At most 10 webhooks a profile. The answer's <code>reveal.secret</code> is the signing secret, <b>shown this once</b>: the server keeps it sealed and never sends it again. An optional <code>header</code> (a name and a value, such as <code>Authorization: Bearer …</code>) goes out with every delivery; it is sealed like the URL, and only its name comes back, as <code>info.header</code>. Payloads and the signature: docs/INTEGRATIONS.md.</p>
     <p class="ep-auth"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2.5"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg><span>Requires a session: the cookie set at sign-in, or <code>Authorization: Bearer &lt;token&gt;</code> from mobile-app pairing.</span></p>
 
 <p class="ep-h">Request body <span class="p-hint">(JSON)</span></p><div class="ptab">
@@ -3391,6 +3391,21 @@ main.api-main .lead { color: var(--fg-2); max-width: 58ch; margin: 14px 0 0; fon
     <span class="p-type"><a href="#schema-IntegrationEvent">IntegrationEvent</a>[]</span>
     <span class="p-desc"></span>
   </div>
+  <div class="prow">
+    <span class="p-name">header</span>
+    <span class="p-type">object</span>
+    <span class="p-desc">Sent with every delivery. Not the headers openGym sets itself (<code>Content-Type</code>, <code>User-Agent</code>, <code>X-OpenGym-*</code>) or that frame the request (<code>Host</code>, <code>Content-Length</code> and the like).</span>
+  </div>
+  <div class="prow">
+    <span class="p-name">header.name</span>
+    <span class="p-type">string <span class="p-hint">(&le; 64 chars)</span></span>
+    <span class="p-desc"></span>
+  </div>
+  <div class="prow">
+    <span class="p-name">header.value</span>
+    <span class="p-type">string <span class="p-hint">(&le; 2048 chars)</span></span>
+    <span class="p-desc"></span>
+  </div>
 </div>
     <p class="ep-h">Responses</p>
     <div class="ptab">
@@ -3400,7 +3415,7 @@ main.api-main .lead { color: var(--fg-2); max-width: 58ch; margin: 14px 0 0; fon
   </div>
   <div class="prow rrow">
     <span class="r-code s4">400</span>
-    <span class="p-desc">The URL or the events were refused (<code>code</code>: <code>url</code>, <code>events</code>).</span>
+    <span class="p-desc">The URL, the events or the header were refused (<code>code</code>: <code>url</code>, <code>events</code>, <code>header</code>).</span>
   </div>
   <div class="prow rrow">
     <span class="r-code s4">401</span>
@@ -7548,6 +7563,11 @@ main.api-main .lead { color: var(--fg-2); max-width: 58ch; margin: 14px 0 0; fon
     <span class="p-name">info.url</span>
     <span class="p-type">string</span>
     <span class="p-desc">Masked.</span>
+  </div>
+  <div class="prow">
+    <span class="p-name">info.header</span>
+    <span class="p-type">string</span>
+    <span class="p-desc">The name of the webhook's own header, when it has one. Never the value.</span>
   </div>
   <div class="prow">
     <span class="p-name">createdAt</span>

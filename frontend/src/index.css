@@ -3813,6 +3813,7 @@ button.wl-summary{width:100%;padding:0 0 10px;text-align:start;border-radius:var
 .intg-field{display:flex;flex-direction:column;gap:6px;margin-bottom:14px}
 .intg-label{font-size:var(--fs-footnote);font-weight:500;color:var(--label-2);padding-inline:4px}
 .intg-problem{color:var(--red-ink);font-size:var(--fs-footnote);line-height:var(--lh-small);padding-inline:4px}
+.intg-hint{color:var(--label-dim);font-size:var(--fs-footnote);line-height:var(--lh-small);padding-inline:4px}
 .intg-field .field[aria-invalid="true"]{box-shadow:inset 0 0 0 1.5px var(--red-ink)}
 @media (max-width:360px){.intg-open{gap:10px;padding-inline:12px}.intg-act{margin-inline-end:10px;padding-inline:8px}}
 
