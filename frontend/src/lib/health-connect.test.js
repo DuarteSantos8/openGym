@@ -120,6 +120,24 @@ describe('sessionRecord', () => {
     expect(sessionRecord(workout([strength], { kcal: 30000 }), { unit: 'kg', nameOf, kg: 80 }).kcal).toBeUndefined()
     expect(sessionRecord(workout([strength], { end: at(18) + 2 * 86400e3, kcal: 312 }), { unit: 'kg', nameOf, kg: 80 })?.kcal).toBeUndefined()
   })
+  it('writes totalKcal using the watch total or active estimate plus resting only when totalKcal is allowed', () => {
+    expect(sessionRecord(workout([strength], { kcal: 330 }), { unit: 'kg', nameOf, kg: 80 }).totalKcal).toBeUndefined()
+    expect(sessionRecord(workout([strength], { kcal: 330 }), { unit: 'kg', nameOf, kg: 80, totalKcal: true })).toMatchObject({ kcal: 250, totalKcal: 330 })
+    const est = sessionRecord(workout([strength]), { unit: 'kg', nameOf, kg: 80, totalKcal: true })
+    expect(est.kcal).toBe(320)
+    expect(est.totalKcal).toBe(400)
+    // watch kcal below resting burn falls back to active estimate + resting
+    expect(sessionRecord(workout([strength], { kcal: 60 }), { unit: 'kg', nameOf, kg: 80, totalKcal: true })).toMatchObject({ kcal: 320, totalKcal: 400 })
+    // absurd watch kcal or forgotten workout (>24 h) omits both
+    const absurd = sessionRecord(workout([strength], { kcal: 30000 }), { unit: 'kg', nameOf, kg: 80, totalKcal: true })
+    expect(absurd.kcal).toBeUndefined()
+    expect(absurd.totalKcal).toBeUndefined()
+    expect(sessionRecord(workout([strength], { end: at(18) + 2 * 86400e3, kcal: 312 }), { unit: 'kg', nameOf, kg: 80, totalKcal: true })?.totalKcal).toBeUndefined()
+    // totalKcal alone without active kcal permission
+    const totalOnly = sessionRecord(workout([strength], { kcal: 330 }), { unit: 'kg', nameOf, kg: 80, kcal: false, totalKcal: true })
+    expect(totalOnly.kcal).toBeUndefined()
+    expect(totalOnly.totalKcal).toBe(330)
+  })
   it('leaves out a workout without real times instead of inventing them', () => {
     expect(sessionRecord(workout([strength], { start: undefined }), { unit: 'kg', nameOf })).toBeNull()
     expect(sessionRecord(workout([strength], { end: at(18) }), { unit: 'kg', nameOf })).toBeNull()
@@ -348,9 +366,26 @@ describe('heart rate beside workouts (#1370)', () => {
     expect(p5.sessions[0].hr).toEqual(real)
   })
 
-  it('AndroidManifest declares WRITE_HEART_RATE', () => {
+  it('AndroidManifest declares WRITE_HEART_RATE and WRITE_TOTAL_CALORIES_BURNED', () => {
     const manifest = readFileSync(new URL('../../android/app/src/main/AndroidManifest.xml', import.meta.url), 'utf8')
     expect(manifest).toMatch(/android\.permission\.health\.WRITE_HEART_RATE/)
+    expect(manifest).toMatch(/android\.permission\.health\.WRITE_TOTAL_CALORIES_BURNED/)
+  })
+
+  it('toggling segments off after real-HR eviction rewrites the session without segments or synthetic HR', () => {
+    const stamped = { id: '0025', target: { mode: 'reps' }, sets: [{ w: 60, r: 8, done: true, at: at(18, 5) }] }
+    const w = workout([stamped], { hr: { avg: 132, max: 158, src: 'watch', n: 600 } })
+    const S = { unit: 'kg', workouts: [w], bodyweight: [] }
+    const real = [[at(18, 0), 118], [at(18, 0) + 5e3, 146]]
+    const p1 = planSync(healthRecords(S, { nameOf, segments: true, heartRate: true, hrSamples: { w1: { src: 'watch', samples: real } } }), {})
+    expect(p1.sessions[0].segments).toHaveLength(1)
+    expect(p1.sessions[0].hr).toEqual(real)
+
+    const p2 = planSync(healthRecords(S, { nameOf, segments: false, heartRate: true, hrSamples: {} }), p1.written)
+    expect(p2.sessions).toHaveLength(1)
+    expect(p2.sessions[0]).not.toHaveProperty('segments')
+    expect(p2.sessions[0]).not.toHaveProperty('hr')
+    expect(p2.written['opengym-w-w1']).toMatchObject({ k: 'session', hr: true, hrReal: true })
   })
 })
 
@@ -372,6 +407,22 @@ describe('the record of a finished workout is kept between saves', async () => {
     const rec = healthRecords({ ...S, workouts: [{ ...S.workouts[0], name: 'Pull' }] }, opts).sessions[0]
     expect(rec).not.toBe(was)
     expect(rec.title).toBe('Pull')
+  })
+  it('changing totalKcal or segments builds the session again', () => {
+    const stamped = { id: '0025', target: { mode: 'reps' }, sets: [{ w: 60, r: 8, done: true, at: at(18, 5) }] }
+    const S2 = { ...S, workouts: [workout([stamped])] }
+    const base = healthRecords(S2, opts).sessions[0]
+    expect(base.segments).toHaveLength(1)
+    expect(base.totalKcal).toBeUndefined()
+
+    const withTotal = healthRecords(S2, { ...opts, totalKcal: true }).sessions[0]
+    expect(withTotal).not.toBe(base)
+    expect(withTotal.totalKcal).toBeGreaterThan(withTotal.kcal)
+
+    const noSegs = healthRecords(S2, { ...opts, totalKcal: true, segments: false }).sessions[0]
+    expect(noSegs).not.toBe(withTotal)
+    expect(noSegs.segments).toBeUndefined()
+    expect(noSegs.totalKcal).toBe(withTotal.totalKcal)
   })
   it('new cached hrSamples for a workout builds it again, reusing it once unchanged', () => {
     const hrSamples = { w1: { src: 'watch', samples: [[at(18, 0), 125], [at(18, 1), 140]] } }

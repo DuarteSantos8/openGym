@@ -17,6 +17,7 @@ import androidx.health.connect.client.records.LeanBodyMassRecord;
 import androidx.health.connect.client.records.ExerciseSessionRecord;
 import androidx.health.connect.client.records.HeartRateRecord;
 import androidx.health.connect.client.records.Record;
+import androidx.health.connect.client.records.TotalCaloriesBurnedRecord;
 import androidx.health.connect.client.records.WeightRecord;
 import androidx.health.connect.client.records.SleepSessionRecord;
 import androidx.health.connect.client.records.RestingHeartRateRecord;
@@ -72,7 +73,7 @@ import org.json.JSONException;
  * Usage from JS (lib/health-sync.js):
  *   const HC = registerPlugin('HealthConnect');
  *   await HC.status();              // { status: 'available' | 'update' | 'missing' | 'unsupported', granted }
- *   await HC.requestPermissions();  // { granted, calories } (calories optional, #724)
+ *   await HC.requestPermissions();  // { granted, calories, totalCalories, heartRate } (all three optional)
  *   await HC.write({ sessions: [...], weights: [...] });
  *   await HC.remove({ sessions: [ids], weights: [ids], hr?: [ids] }); // { left: [ids] }
  *   await HC.openSettings();        // Health Connect's data screen, or its store page
@@ -98,6 +99,8 @@ public class HealthConnectPlugin extends Plugin {
     private static final String WRITE_WEIGHT = "android.permission.health.WRITE_WEIGHT";
     // Optional (#724): the estimated active energy of each workout, written beside its session.
     private static final String WRITE_CALORIES = "android.permission.health.WRITE_ACTIVE_CALORIES_BURNED";
+    // Optional (#1370): total energy (active + resting) of each workout, written beside its session for readers like Samsung Health.
+    private static final String WRITE_TOTAL_CALORIES = "android.permission.health.WRITE_TOTAL_CALORIES_BURNED";
     // Optional (#1370): 5-second averaged heart rate over each workout's window, written beside its session.
     private static final String WRITE_HEART_RATE = "android.permission.health.WRITE_HEART_RATE";
     private static final String READ_HEART_RATE = "android.permission.health.READ_HEART_RATE";
@@ -184,6 +187,7 @@ public class HealthConnectPlugin extends Plugin {
                 Set<String> got = granted();
                 r.put("granted", got.containsAll(permissions()));
                 r.put("calories", got.contains(WRITE_CALORIES));
+                r.put("totalCalories", got.contains(WRITE_TOTAL_CALORIES));
                 r.put("heartRate", got.contains(WRITE_HEART_RATE));
                 r.put("read", readState(got));
                 r.put("history", historyAvailable());
@@ -227,6 +231,7 @@ public class HealthConnectPlugin extends Plugin {
                 JSObject r = new JSObject();
                 r.put("granted", now.containsAll(permissions()));
                 r.put("calories", now.contains(WRITE_CALORIES));
+                r.put("totalCalories", now.contains(WRITE_TOTAL_CALORIES));
                 r.put("heartRate", now.contains(WRITE_HEART_RATE));
                 r.put("read", readState(now));
                 call.resolve(r);
@@ -249,10 +254,11 @@ public class HealthConnectPlugin extends Plugin {
                 long version = System.currentTimeMillis();
                 Set<String> got = granted();
                 boolean kcal = got.contains(WRITE_CALORIES);
+                boolean totalKcal = got.contains(WRITE_TOTAL_CALORIES);
                 boolean hr = got.contains(WRITE_HEART_RATE);
                 // Each record built and checked on its own (HealthWrite): one Health Connect would
                 // refuse is left out instead of failing the write of everything else.
-                HealthWrite.Batch batch = HealthWrite.build(sessions, weights, kcal, hr, version, version);
+                HealthWrite.Batch batch = HealthWrite.build(sessions, weights, kcal, totalKcal, hr, version, version);
                 Set<String> failed = new HashSet<>();
                 for (int[] range : HealthWrite.chunks(batch.records, CHUNK, HealthWrite.CHUNK_HR_SAMPLES)) {
                     int from = range[0], to = range[1];
@@ -312,6 +318,7 @@ public class HealthConnectPlugin extends Plugin {
                 // A session's calories and heart rate go with it; deletion needs the same write
                 // permission, so sessions with exported HR stay in `left` until WRITE_HEART_RATE is granted.
                 if (got.contains(WRITE_CALORIES)) delete(ActiveCaloriesBurnedRecord.class, suffixedIds(sessionIds, "-kcal"));
+                if (got.contains(WRITE_TOTAL_CALORIES)) delete(TotalCaloriesBurnedRecord.class, suffixedIds(sessionIds, "-total-kcal"));
                 HealthWrite.HrRemoval hrRemoval = HealthWrite.planHrRemoval(sessionIds, hrIds, got.contains(WRITE_HEART_RATE));
                 if (!hrRemoval.delete.isEmpty()) delete(HeartRateRecord.class, hrRemoval.delete);
                 delete(WeightRecord.class, weightIds);
@@ -600,12 +607,13 @@ public class HealthConnectPlugin extends Plugin {
     }
 
     // What was asked for: { read: ['heartRate', 'weight'], write: ['exercise', 'weight'] }, each
-    // optional. Without either, the write permissions (calories and heart rate optional).
+    // optional. Without either, the write permissions (active/total calories and heart rate optional).
     private static Set<String> asked(PluginCall call) throws JSONException {
         JSArray read = call.getArray("read", null), write = call.getArray("write", null);
         if (read == null && write == null) {
             Set<String> all = permissions();
             all.add(WRITE_CALORIES);
+            all.add(WRITE_TOTAL_CALORIES);
             all.add(WRITE_HEART_RATE);
             return all;
         }
@@ -682,7 +690,7 @@ public class HealthConnectPlugin extends Plugin {
         return out;
     }
 
-    // The client id of a session's companion record: the session's own, plus "-kcal" or "-hr".
+    // The client id of a session's companion record: the session's own, plus "-kcal", "-total-kcal", or "-hr".
     private static List<String> suffixedIds(List<String> sessionIds, String suffix) {
         List<String> out = new ArrayList<>(sessionIds.size());
         for (String id : sessionIds) out.add(id + suffix);

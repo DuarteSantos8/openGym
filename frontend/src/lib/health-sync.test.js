@@ -29,8 +29,9 @@ vi.mock('@capacitor/core', () => ({
       if (h.requestFail) throw Object.assign(new Error('failed'), { code: h.requestFail })
       if (arg?.write?.length) {
         if (arg.write.includes('calories')) h.status.calories = h.grantKcal
+        if (arg.write.includes('totalCalories')) h.status.totalCalories = h.grantTotalKcal
         if (arg.write.includes('heartRate')) h.status.heartRate = h.grantHr
-        return { granted: h.status.granted, calories: h.status.calories, heartRate: h.status.heartRate }
+        return { granted: h.status.granted, calories: h.status.calories, totalCalories: h.status.totalCalories, heartRate: h.status.heartRate }
       }
       h.status.granted = h.grant; return { granted: h.grant }
     },
@@ -60,7 +61,7 @@ const file = () => JSON.parse(h.files.get('opengym-health.json') || 'null')
 let hs
 beforeEach(async () => {
   vi.resetModules()
-  h.files.clear(); h.calls = []; h.status = { status: 'available', granted: false }; h.grant = true; h.fail = null; h.removeFail = null; h.requestFail = null; h.onRead = null; h.left = null; h.writeAnswer = null; h.platform = 'android'; h.plugins = []
+  h.files.clear(); h.calls = []; h.status = { status: 'available', granted: false }; h.grant = true; h.grantKcal = undefined; h.grantTotalKcal = undefined; h.grantHr = undefined; h.fail = null; h.removeFail = null; h.requestFail = null; h.onRead = null; h.left = null; h.writeAnswer = null; h.platform = 'android'; h.plugins = []
   hs = await import('./health-sync.js')
 })
 
@@ -536,3 +537,112 @@ describe('records the stores refuse', () => {
     expect(writes()[0].weights.map(s => s.id)).toEqual(['opengym-bw-2026-09-18'])
   })
 })
+
+describe('total calories beside workouts (#1370)', () => {
+  it('asks once for totalCalories on Android and writes totalKcal alongside kcal', async () => {
+    h.status = { status: 'available', granted: true, calories: true, totalCalories: false, heartRate: true }
+    h.grantTotalKcal = true
+    h.files.set('opengym-health.json', JSON.stringify({ on: true, kcalAsked: true, hrAsked: true, written: {} }))
+    await hs.loadHealth()
+    await hs.syncHealth(state([{ ...workout('w1', 17), kcal: 360 }]))
+    expect(h.calls.filter(c => c[0] === 'request')).toEqual([['request', { read: [], write: ['totalCalories'] }]])
+    expect(writes()[0].sessions[0].kcal).toBeGreaterThan(0)
+    expect(writes()[0].sessions[0].totalKcal).toBe(360)
+    expect(file().totalKcalAsked).toBe(true)
+  })
+
+  it('asks for calories, totalCalories and heartRate together in one prompt when all three are missing', async () => {
+    h.status = { status: 'available', granted: true, calories: false, totalCalories: false, heartRate: false }
+    h.grantKcal = true; h.grantTotalKcal = true; h.grantHr = true
+    h.files.set('opengym-health.json', JSON.stringify({ on: true, written: {} }))
+    await hs.loadHealth()
+    await hs.syncHealth(state([{ ...workout('w1', 17), kcal: 360, hr: { avg: 130, max: 150, src: 'watch', n: 60 } }]))
+    expect(h.calls.filter(c => c[0] === 'request')).toEqual([['request', { read: [], write: ['calories', 'totalCalories', 'heartRate'] }]])
+    expect(writes()[0].sessions[0].kcal).toBeGreaterThan(0)
+    expect(writes()[0].sessions[0].totalKcal).toBe(360)
+    expect(writes()[0].sessions[0].hr.length).toBeGreaterThan(0)
+    expect(file()).toMatchObject({ kcalAsked: true, totalKcalAsked: true, hrAsked: true })
+  })
+
+  it('never asks again after denial, keeps failed requests retryable, and never asks or writes totalKcal on iOS', async () => {
+    h.status = { status: 'available', granted: true, calories: true, totalCalories: false, heartRate: true }
+    h.files.set('opengym-health.json', JSON.stringify({ on: true, kcalAsked: true, hrAsked: true, written: {} }))
+    await hs.loadHealth()
+
+    h.requestFail = 'failed'
+    await hs.syncHealth(state([workout('w1', 17)]))
+    expect(file().totalKcalAsked).toBeFalsy()
+    expect(writes()[0].sessions[0]).not.toHaveProperty('totalKcal')
+
+    h.requestFail = null
+    h.grantTotalKcal = false
+    await hs.syncHealth(state([workout('w1', 17), workout('w2', 18)]))
+    await hs.syncHealth(state([workout('w1', 17), workout('w2', 18), workout('w3', 19)]))
+    expect(h.calls.filter(c => c[0] === 'request')).toHaveLength(2)
+    expect(file().totalKcalAsked).toBe(true)
+    expect(writes().flatMap(w => w.sessions).some(s => 'totalKcal' in s)).toBe(false)
+
+    vi.resetModules(); h.calls = []; h.files.clear(); h.platform = 'ios'
+    h.status = { status: 'available', granted: true, calories: true, totalCalories: false, heartRate: false }
+    h.files.set('opengym-health.json', JSON.stringify({ on: true, kcalAsked: true, written: {} }))
+    hs = await import('./health-sync.js')
+    await hs.loadHealth()
+    await hs.syncHealth(state([workout('w1', 17)]))
+    expect(h.calls.filter(c => c[0] === 'request')).toEqual([])
+    expect(writes()[0].sessions[0]).not.toHaveProperty('totalKcal')
+  })
+})
+
+describe('segments toggle (Samsung Health compatibility)', () => {
+  const stampedWorkout = (id, d) => ({
+    id, d: `2026-09-${d}`, start: at(d, 18), end: at(d, 19), name: 'Push',
+    entries: [{ id: '0025', target: { mode: 'reps' }, sets: [{ w: 60, r: 8, done: true, at: at(d, 18) + 60e3 }] }],
+  })
+
+  it('defaults to sending segments on Android even for legacy health files without the flag', async () => {
+    h.status = { status: 'available', granted: true, calories: true, totalCalories: true, heartRate: true }
+    h.files.set('opengym-health.json', JSON.stringify({ on: true, kcalAsked: true, totalKcalAsked: true, hrAsked: true, written: {} }))
+    const loaded = await hs.loadHealth()
+    expect(loaded.segments).toBe(true)
+    await hs.syncHealth(state([stampedWorkout('w1', 17)]))
+    expect(writes()[0].sessions[0].segments).toHaveLength(1)
+  })
+
+  it('toggling segments off persists and immediately re-syncs without segments, and toggling back on restores them', async () => {
+    h.status = { status: 'available', granted: true, calories: true, totalCalories: true, heartRate: true }
+    const S = state([stampedWorkout('w1', 17)])
+    await hs.enableHealth(S)
+    expect(writes()[0].sessions[0].segments).toHaveLength(1)
+
+    h.calls = []
+    const off = await hs.setHealthSegments(false, S)
+    expect(off.segments).toBe(false)
+    expect(file().segments).toBe(false)
+    expect(writes()).toHaveLength(1)
+    expect(writes()[0].sessions[0]).not.toHaveProperty('segments')
+
+    h.calls = []
+    const on = await hs.setHealthSegments(true, S)
+    expect(on.segments).toBe(true)
+    expect(file().segments).toBe(true)
+    expect(writes()).toHaveLength(1)
+    expect(writes()[0].sessions[0].segments).toHaveLength(1)
+  })
+
+  it('persists segments off before enableHealth and honors it when turned on', async () => {
+    h.status = { status: 'available', granted: true, calories: true, totalCalories: true, heartRate: true }
+    await hs.setHealthSegments(false)
+    expect(file()).toMatchObject({ on: false, segments: false })
+    await hs.enableHealth(state([stampedWorkout('w1', 17)]))
+    expect(writes()[0].sessions[0]).not.toHaveProperty('segments')
+  })
+
+  it('never sends segments on iOS regardless of the flag', async () => {
+    vi.resetModules(); h.calls = []; h.files.clear(); h.platform = 'ios'
+    h.status = { status: 'available', granted: true, calories: true }
+    hs = await import('./health-sync.js')
+    await hs.enableHealth(state([stampedWorkout('w1', 17)]))
+    expect(writes()[0].sessions[0]).not.toHaveProperty('segments')
+  })
+})
+

@@ -5,6 +5,7 @@ import androidx.health.connect.client.records.ExerciseSegment;
 import androidx.health.connect.client.records.ExerciseSessionRecord;
 import androidx.health.connect.client.records.HeartRateRecord;
 import androidx.health.connect.client.records.Record;
+import androidx.health.connect.client.records.TotalCaloriesBurnedRecord;
 import androidx.health.connect.client.records.WeightRecord;
 import androidx.health.connect.client.records.metadata.Device;
 import androidx.health.connect.client.records.metadata.Metadata;
@@ -135,21 +136,36 @@ final class HealthWrite {
         return t.substring(0, n) + "…";
     }
 
-    /** The calories to write, or null (NaN, infinite, zero, negative, absurd, not a number). */
-    static Double kcal(JSONObject s) {
-        Object v = s.opt("kcal");
+    private static Double energy(JSONObject s, String key) {
+        if (s == null) return null;
+        Object v = s.opt(key);
         if (!(v instanceof Number)) return null;
         double d = ((Number) v).doubleValue();
         return d > 0 && d <= MAX_KCAL ? d : null;
     }
 
+    /** The active calories to write, or null (NaN, infinite, zero, negative, absurd, not a number). */
+    static Double kcal(JSONObject s) {
+        return energy(s, "kcal");
+    }
+
+    /** The total calories to write, or null (NaN, infinite, zero, negative, absurd, not a number). */
+    static Double totalKcal(JSONObject s) {
+        return energy(s, "totalKcal");
+    }
+
     /** Every record of these sessions and weigh-ins that Health Connect takes. */
     static Batch build(JSONArray sessions, JSONArray weights, boolean withKcal, long version, long now) {
-        return build(sessions, weights, withKcal, false, version, now);
+        return build(sessions, weights, withKcal, false, false, version, now);
     }
 
     /** Every record of these sessions and weigh-ins that Health Connect takes (with optional calories and heart rate). */
     static Batch build(JSONArray sessions, JSONArray weights, boolean withKcal, boolean withHr, long version, long now) {
+        return build(sessions, weights, withKcal, false, withHr, version, now);
+    }
+
+    /** Every record of these sessions and weigh-ins that Health Connect takes (with optional active/total calories and heart rate). */
+    static Batch build(JSONArray sessions, JSONArray weights, boolean withKcal, boolean withTotalKcal, boolean withHr, long version, long now) {
         Batch b = new Batch();
         for (int i = 0; sessions != null && i < sessions.length(); i++) {
             JSONObject s = sessions.optJSONObject(i);
@@ -161,6 +177,14 @@ final class HealthWrite {
                 if (withKcal) {
                     ActiveCaloriesBurnedRecord k = calories(s, version, now);
                     if (k != null) b.add(k, id);
+                }
+                if (withTotalKcal) {
+                    try {
+                        TotalCaloriesBurnedRecord tk = totalCalories(s, version, now);
+                        if (tk != null) b.add(tk, id);
+                    } catch (RuntimeException ignored) {
+                        // A total-calories payload Health Connect refuses never drops the workout itself.
+                    }
                 }
                 if (withHr) {
                     try {
@@ -307,6 +331,18 @@ final class HealthWrite {
         Instant end = Instant.ofEpochMilli(endMs);
         return new ActiveCaloriesBurnedRecord(start, offsetAt(start), end, offsetAt(end),
                 Energy.kilocalories(kcal), Metadata.manualEntry(id + "-kcal", version));
+    }
+
+    /** Total energy burned (active + resting) over the session's own time, or null for none. */
+    static TotalCaloriesBurnedRecord totalCalories(JSONObject s, long version, long now) {
+        String id = id(s);
+        Long startMs = time(s, "start", now), endMs = time(s, "end", now);
+        Double total = totalKcal(s);
+        if (id == null || startMs == null || endMs == null || total == null || endMs <= startMs || endMs - startMs > ENERGY_SPAN_MS) return null;
+        Instant start = Instant.ofEpochMilli(startMs);
+        Instant end = Instant.ofEpochMilli(endMs);
+        return new TotalCaloriesBurnedRecord(start, offsetAt(start), end, offsetAt(end),
+                Energy.kilocalories(total), Metadata.manualEntry(id + "-total-kcal", version));
     }
 
     /**

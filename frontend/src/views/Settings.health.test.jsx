@@ -26,6 +26,7 @@ const mocks = vi.hoisted(() => {
     return { ok: true, health: state.health }
   })
   state.disableRead = vi.fn(async kind => { state.health = { ...state.health, [kind === 'hr' ? 'readHr' : 'readWeight']: false }; return state.health })
+  state.setHealthSegments = vi.fn(async v => { state.health = { ...state.health, segments: !!v }; return state.health })
   state.allowBirthDate = vi.fn(async () => {})
   state.menuSheet = vi.fn()
   state.toast = vi.fn()
@@ -62,6 +63,7 @@ vi.mock('../lib/health-sync.js', () => ({
   enableRead: (...a) => mocks.enableRead(...a),
   disableRead: (...a) => mocks.disableRead(...a),
   allowBirthDate: (...a) => mocks.allowBirthDate(...a),
+  setHealthSegments: (...a) => mocks.setHealthSegments(...a),
 }))
 vi.mock('./MobileOnboarding.jsx', () => ({ ConnectSheet: () => null }))
 vi.mock('../sheets.jsx', () => ({
@@ -79,7 +81,7 @@ beforeEach(() => {
   mocks.status = { status: 'available', granted: false }
   mocks.health = { on: false, written: {}, error: null }
   mocks.readGrant = true
-  for (const k of ['enableHealth', 'disableHealth', 'openHealthConnect', 'menuSheet', 'toast', 'enableRead', 'disableRead', 'allowBirthDate']) mocks[k].mockClear()
+  for (const k of ['enableHealth', 'disableHealth', 'openHealthConnect', 'menuSheet', 'toast', 'enableRead', 'disableRead', 'allowBirthDate', 'setHealthSegments']) mocks[k].mockClear()
   host = document.createElement('div')
   document.body.appendChild(host)
   root = createRoot(host)
@@ -149,6 +151,18 @@ describe('Settings — Health Connect', () => {
     await act(async () => { row('Install Health Connect').click() })
     expect(mocks.openHealthConnect).toHaveBeenCalledTimes(1)
   })
+
+  it('offers "Send sets as segments" on by default on Android and toggles through setHealthSegments', async () => {
+    await mount()
+    const segSwitch = () => row('Send sets as segments')?.querySelector('[role="switch"]')
+    expect(segSwitch().getAttribute('aria-checked')).toBe('true')
+    await act(async () => { segSwitch().click() })
+    expect(mocks.setHealthSegments).toHaveBeenCalledWith(false, expect.any(Function))
+    expect(segSwitch().getAttribute('aria-checked')).toBe('false')
+    await act(async () => { segSwitch().click() })
+    expect(mocks.setHealthSegments).toHaveBeenCalledWith(true, expect.any(Function))
+    expect(segSwitch().getAttribute('aria-checked')).toBe('true')
+  })
 })
 
 // The iPhone app: the same card for Apple Health, the switch the Apple Watch app goes by too.
@@ -160,6 +174,7 @@ describe('Settings — Apple Health', () => {
     await mount()
     expect(appleSwitch().getAttribute('aria-checked')).toBe('false')
     expect(row('Health Connect')).toBeUndefined()
+    expect(row('Send sets as segments')).toBeUndefined()
     await act(async () => { appleSwitch().click() })
     expect(mocks.enableHealth).toHaveBeenCalledTimes(1)
     expect(mocks.toast).toHaveBeenCalledWith('Writing to Apple Health')

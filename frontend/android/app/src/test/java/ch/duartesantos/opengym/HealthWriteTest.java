@@ -8,6 +8,7 @@ import static org.junit.Assert.assertTrue;
 import androidx.health.connect.client.records.ActiveCaloriesBurnedRecord;
 import androidx.health.connect.client.records.ExerciseSessionRecord;
 import androidx.health.connect.client.records.HeartRateRecord;
+import androidx.health.connect.client.records.TotalCaloriesBurnedRecord;
 import androidx.health.connect.client.records.WeightRecord;
 import androidx.health.connect.client.records.metadata.Device;
 import androidx.health.connect.client.records.metadata.Metadata;
@@ -48,6 +49,10 @@ public class HealthWriteTest {
         return HealthWrite.build(new JSONArray(Arrays.asList(sessions)), new JSONArray(), kcal, hr, 1, NOW);
     }
 
+    private static HealthWrite.Batch build(boolean kcal, boolean totalKcal, boolean hr, JSONObject... sessions) {
+        return HealthWrite.build(new JSONArray(Arrays.asList(sessions)), new JSONArray(), kcal, totalKcal, hr, 1, NOW);
+    }
+
     @Test
     public void anOrdinaryWorkoutWithItsCalories() throws Exception {
         JSONObject s = session("opengym-w-1", NOW - 2 * HOUR, NOW - HOUR).put("kcal", 320);
@@ -58,6 +63,65 @@ public class HealthWriteTest {
         assertEquals(Device.TYPE_PHONE, rec.getMetadata().getDevice().getType());
         assertEquals(320, ((ActiveCaloriesBurnedRecord) b.records.get(1)).getEnergy().getKilocalories(), 1e-9);
         assertEquals(Arrays.asList("opengym-w-1", "opengym-w-1"), b.owners);
+        assertTrue(b.skipped.isEmpty());
+    }
+
+    @Test
+    public void totalCaloriesBurnedRecordMatchesSessionAndPermission() throws Exception {
+        long s0 = NOW - 2 * HOUR, s1 = NOW - HOUR;
+        JSONObject s = session("opengym-w-1", s0, s1).put("kcal", 320).put("totalKcal", 400);
+        HealthWrite.Batch withoutTotal = build(true, false, false, s);
+        assertEquals(2, withoutTotal.records.size());
+
+        HealthWrite.Batch withTotal = build(true, true, false, s);
+        assertEquals(3, withTotal.records.size());
+        ExerciseSessionRecord ex = (ExerciseSessionRecord) withTotal.records.get(0);
+        ActiveCaloriesBurnedRecord active = (ActiveCaloriesBurnedRecord) withTotal.records.get(1);
+        TotalCaloriesBurnedRecord total = (TotalCaloriesBurnedRecord) withTotal.records.get(2);
+        assertEquals(ex.getStartTime(), total.getStartTime());
+        assertEquals(ex.getEndTime(), total.getEndTime());
+        assertEquals("opengym-w-1-kcal", active.getMetadata().getClientRecordId());
+        assertEquals("opengym-w-1-total-kcal", total.getMetadata().getClientRecordId());
+        assertEquals(Metadata.RECORDING_METHOD_MANUAL_ENTRY, total.getMetadata().getRecordingMethod());
+        assertEquals(400, total.getEnergy().getKilocalories(), 1e-9);
+        assertEquals(Arrays.asList("opengym-w-1", "opengym-w-1", "opengym-w-1"), withTotal.owners);
+        assertTrue(withTotal.skipped.isEmpty());
+
+        // Total calories alone without active calories permission: still written.
+        HealthWrite.Batch onlyTotal = build(false, true, false, s);
+        assertEquals(2, onlyTotal.records.size());
+        assertTrue(onlyTotal.records.get(1) instanceof TotalCaloriesBurnedRecord);
+    }
+
+    @Test
+    public void totalCaloriesRespects24HourLimitAndValidation() throws Exception {
+        // Over 24 h: session goes in without total calories.
+        JSONObject forgotten = session("long", NOW - 30 * HOUR, NOW).put("totalKcal", 900);
+        assertEquals(1, build(false, true, false, forgotten).records.size());
+        // Exactly 24 h: still includes total calories.
+        JSONObject day = session("day", NOW - 24 * HOUR, NOW).put("totalKcal", 900);
+        assertEquals(2, build(false, true, false, day).records.size());
+
+        for (Object k : new Object[] { 0, -5, 20_001, 1e12, "lots", true }) {
+            HealthWrite.Batch b = build(false, true, false, session("a", NOW - 2 * HOUR, NOW - HOUR).put("totalKcal", k));
+            assertEquals("totalKcal " + k, 1, b.records.size());
+            assertTrue(b.skipped.isEmpty());
+        }
+        assertEquals(2, build(false, true, false, session("a", NOW - 2 * HOUR, NOW - HOUR).put("totalKcal", 20_000)).records.size());
+    }
+
+    @Test
+    public void sessionWithoutSegmentsCarriesTotalCaloriesAndHeartRate() throws Exception {
+        long s0 = NOW - 2 * HOUR, s1 = NOW - HOUR;
+        JSONArray hr = new JSONArray().put(new JSONArray().put(s0 + 60_000).put(130));
+        JSONObject s = session("opengym-w-1", s0, s1).put("kcal", 250).put("totalKcal", 330).put("hr", hr);
+        HealthWrite.Batch b = build(true, true, true, s);
+        assertEquals(4, b.records.size());
+        ExerciseSessionRecord ex = (ExerciseSessionRecord) b.records.get(0);
+        assertTrue(ex.getSegments().isEmpty());
+        assertTrue(b.records.get(1) instanceof ActiveCaloriesBurnedRecord);
+        assertTrue(b.records.get(2) instanceof TotalCaloriesBurnedRecord);
+        assertTrue(b.records.get(3) instanceof HeartRateRecord);
         assertTrue(b.skipped.isEmpty());
     }
 

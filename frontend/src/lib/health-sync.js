@@ -33,7 +33,7 @@ import { speedUnitOf } from './speed.js'
 export const HEALTH_FILE = 'opengym-health.json'
 // How many ids of records the store refused are remembered (syncOnce, `refused`).
 export const REFUSED_MAX = 50
-const OFF = { on: false, kcalAsked: false, hrAsked: false, written: {}, hrSamples: {}, at: 0, error: null, readHr: false, readWeight: false, wHistory: false, wCursor: 0, seen: {}, hrTried: {}, readError: null, readBody: false, body: {}, bCursor: 0, readVitals: false, vitals: {}, readSport: false, sCursor: 0 }
+const OFF = { on: false, kcalAsked: false, totalKcalAsked: false, hrAsked: false, segments: true, written: {}, hrSamples: {}, at: 0, error: null, readHr: false, readWeight: false, wHistory: false, wCursor: 0, seen: {}, hrTried: {}, readError: null, readBody: false, body: {}, bCursor: 0, readVitals: false, vitals: {}, readSport: false, sCursor: 0 }
 
 // Wrapped in an object, as in rest-alert.js: a Capacitor plugin proxy answers `then`, so a
 // promise resolved with the bare proxy never settles.
@@ -189,20 +189,35 @@ const removeArgs = (ids, written) => {
 }
 
 // Optional write permissions asked once for phones that turned Health on before they existed:
-// active energy (#724) on both platforms, and heart rate (#1370) on Android Health Connect.
+// active energy (#724) on both platforms, total energy and heart rate (#1370) on Android Health Connect.
 async function writeAllowed(p, h) {
   const st = await p.HC.status().catch(() => null)
   const onScreen = typeof document === 'undefined' || document.visibilityState !== 'hidden'
   const askKcal = st?.calories === false && st.granted && !h.kcalAsked && onScreen
+  const askTotalKcal = p.platform !== 'ios' && st?.totalCalories === false && st.granted && !h.totalKcalAsked && onScreen
   const askHr = p.platform !== 'ios' && st?.heartRate === false && st.granted && !h.hrAsked && onScreen
-  if (!askKcal && !askHr) return { kcal: st?.calories === true, hr: p.platform !== 'ios' && st?.heartRate === true, h }
-  const write = [...(askKcal ? ['calories'] : []), ...(askHr ? ['heartRate'] : [])]
+  if (!askKcal && !askTotalKcal && !askHr) {
+    return {
+      kcal: st?.calories === true,
+      totalKcal: p.platform !== 'ios' && st?.totalCalories === true,
+      hr: p.platform !== 'ios' && st?.heartRate === true,
+      h,
+    }
+  }
+  const write = [...(askKcal ? ['calories'] : []), ...(askTotalKcal ? ['totalCalories'] : []), ...(askHr ? ['heartRate'] : [])]
   const res = await p.HC.requestPermissions({ read: [], write }).catch(() => null)
   // Persist the one-time asked flags only after a completed permission response (including denial),
   // not when the request itself rejected, so later syncs can retry.
-  if (res) await patchHealth({ ...(askKcal ? { kcalAsked: true } : {}), ...(askHr ? { hrAsked: true } : {}) })
+  if (res) {
+    await patchHealth({
+      ...(askKcal ? { kcalAsked: true } : {}),
+      ...(askTotalKcal ? { totalKcalAsked: true } : {}),
+      ...(askHr ? { hrAsked: true } : {}),
+    })
+  }
   return {
     kcal: askKcal ? res?.calories === true : st?.calories === true,
+    totalKcal: p.platform !== 'ios' && (askTotalKcal ? res?.totalCalories === true : st?.totalCalories === true),
     hr: p.platform !== 'ios' && (askHr ? res?.heartRate === true : st?.heartRate === true),
     h: cached || h,
   }
@@ -214,10 +229,11 @@ async function syncOnce(S, h) {
   const allowed = await writeAllowed(p, h)
   h = allowed.h
   const gone = goneIds(S)
-  // Segments (the sets, #816) and 5-second averaged heart rate (#1370) only for Health Connect.
+  // Segments (the sets, #816), total calories and 5-second averaged heart rate (#1370) only for Health Connect.
   const plan = planSync(healthRecords(S, {
     nameOf, speedUnit: speedUnitOf(S),
-    kcal: allowed.kcal, segments: p.platform === 'android',
+    kcal: allowed.kcal, totalKcal: allowed.totalKcal,
+    segments: p.platform === 'android' && h.segments !== false,
     heartRate: allowed.hr, hrSamples: h.hrSamples,
   }), h.written, gone)
   const nothing = !plan.sessions.length && !plan.weights.length && !plan.remove.sessions.length && !plan.remove.weights.length
@@ -283,10 +299,11 @@ export async function enableHealth(S) {
   const granted = st.granted || (await p.HC.requestPermissions().catch(() => ({ granted: false }))).granted
   if (!granted) return { ok: false, reason: 'denied' }
   await loadHealth()
-  // The default ask includes active energy and (on Android) heart rate, both optional.
+  // The default ask includes active energy and (on Android) total energy and heart rate, all optional.
   await patchHealth({
     on: true, error: null,
     ...(asked || st.calories === true ? { kcalAsked: true } : {}),
+    ...(asked || st.totalCalories === true ? { totalKcalAsked: true } : {}),
     ...(asked || st.heartRate === true ? { hrAsked: true } : {}),
   })
   await mirrorOn(true)
@@ -319,6 +336,19 @@ export async function disableHealth({ removeWritten = false } = {}) {
   await patchHealth({ on: false, error: null, ...(removeWritten ? { written: {} } : {}) })
   await mirrorOn(false)
   told(cached)
+  return cached
+}
+
+/**
+ * Toggles writing per-set ExerciseSegments on Android Health Connect. Off leaves segments out
+ * so apps that skip sessions carrying them (Samsung Health) still import the workout.
+ */
+export async function setHealthSegments(on, S = null) {
+  await loadHealth()
+  await patchHealth({ segments: !!on })
+  told(cached)
+  const state = typeof S === 'function' ? S() : S
+  if (cached?.on && state) await syncHealth(state).catch(() => {})
   return cached
 }
 
