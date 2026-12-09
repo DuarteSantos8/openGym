@@ -3497,7 +3497,11 @@ export default {
   "bpm": "ppm",
   "Average {0} · Max {1} bpm": "Mitjana {0} · Màx. {1} ppm",
   "Heart rate curve": "Corba del pols",
-  "A line under the progress bar while your Apple Watch measures it. Tap it for the whole session.": "Una línia sota la barra de progrés mentre l'Apple Watch el mesura. Toca-la per veure tota la sessió.",
+  "A line under the progress bar while your watch or earbuds measure. Tap it for the curve of the exercise or the whole workout.": "Una línia sota la barra de progrés mentre el rellotge o els auriculars mesuren. Toca-la per veure la corba de l'exercici o de tot l'entrenament.",
+  "Average bpm": "Mitjana de ppm",
+  "Last session": "Última sessió",
+  "{0} in zones 4 and 5": "{0} a les zones 4 i 5",
+  "Heart rate, one reading a minute (bpm)": "Pols, una lectura per minut (ppm)",
   // Stats redesign
   "Muscles": "Músculs",
   "Chart": "Gràfic",
