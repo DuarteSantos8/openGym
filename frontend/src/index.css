@@ -1149,6 +1149,14 @@ body.chips-dragging *{cursor:inherit}
 }
 .exnote.dense{padding:7px 11px;margin-bottom:6px;font-size:var(--fs-footnote);line-height:1.35}
 .exnote>.icn{display:inline-block}
+.exnotes{background:var(--surface);border-radius:var(--r);overflow:hidden;margin-bottom:10px}
+.exnotes.dense{margin-bottom:6px}
+.exnotes>.exnote{display:flex;align-items:flex-start;gap:8px;background:transparent;border-radius:0;margin-bottom:0;padding:10px 14px;line-height:1.4}
+.exnotes>.exnote+.exnote{border-top:var(--hair) solid var(--sep)}
+.exnotes>.exnote.dense{padding:7px 11px;gap:6px;font-size:var(--fs-footnote);line-height:1.35}
+.exnote-i{flex:none;font-size:var(--fs-footnote);margin-top:3px;opacity:.78}
+.exnotes>.exnote.dense .exnote-i{margin-top:2px}
+.exnotes>.exnote>span{flex:1;min-width:0}
 
 /* --- search field --- */
 .searchf{position:relative;display:flex;align-items:center}

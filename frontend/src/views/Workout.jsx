@@ -972,16 +972,17 @@ function ExerciseBlock({ entryIdx, compact, listed, dense, editing, onToggle, on
     </SwipeRow>
   }
   const noteClass = 'exnote' + (dense ? ' dense' : '')
-  const noteLines = <>
-    {cfg.note && <div className={noteClass}>{cfg.note}</div>}
-    {standingNote && <div className={noteClass}><Icon name="info" style={{ fontSize: 'var(--fs-footnote)', marginInlineEnd: 5, verticalAlign: '-2px' }} />{standingNote}</div>}
-    {gymNote && <div className={'exnote gym-pin' + (dense ? ' dense' : '')} title={t('Pinned at {0}', gymNote.gym.name || t('My gym'))}><Icon name="mapPin" style={{ fontSize: 'var(--fs-footnote)', marginInlineEnd: 5, verticalAlign: '-2px' }} />{gymNote.text}</div>}
+  const hasNotes = !!(cfg.note || standingNote || gymNote || pinnedNote || entry.note)
+  const noteLines = hasNotes && <div className={'exnotes' + (dense ? ' dense' : '')}>
+    {cfg.note && <div className={noteClass}><Icon name="clipboard" className="exnote-i" /><span>{cfg.note}</span></div>}
+    {standingNote && <div className={noteClass}><Icon name="info" className="exnote-i" /><span>{standingNote}</span></div>}
+    {gymNote && <div className={'exnote gym-pin' + (dense ? ' dense' : '')} title={t('Pinned at {0}', gymNote.gym.name || t('My gym'))}><Icon name="mapPin" className="exnote-i" /><span>{gymNote.text}</span></div>}
     {pinnedNote && <div className={noteClass} style={{ color: 'var(--gold-ink)' }}>
-      <Icon name="pin" style={{ fontSize: 'var(--fs-footnote)', marginInlineEnd: 5, verticalAlign: '-2px' }} />
-      {t('From {0}:', fmtDate(pinnedNote.d, true))} {pinnedNote.note}
+      <Icon name="pin" className="exnote-i" />
+      <span>{t('From {0}:', fmtDate(pinnedNote.d, true))} {pinnedNote.note}</span>
     </div>}
-    {entry.note && <div className={noteClass}>{entry.note}</div>}
-  </>
+    {entry.note && <div className={noteClass}><Icon name="note" className="exnote-i" /><span>{entry.note}</span></div>}
+  </div>
   return <>
     {/* Animations set to Small: a thumbnail beside the name instead of a strip above it, so the
         first set is on screen without scrolling; a tap brings the full animation back. */}

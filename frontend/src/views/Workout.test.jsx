@@ -2484,7 +2484,8 @@ describe('workout compact view', () => {
       workouts: [{ d: '2026-08-27', entries: [{ id: 'plain-bench', target: { reps: 5, weight: 60 }, note: 'Go up 2.5 next time', notePin: true, sets: [{ w: 60, r: 5, done: true }] }] }],
     })
 
-    const noteEls = [...container.querySelectorAll('.exnote.dense')]
+    expect(container.querySelector('.exnotes.dense')).toBeTruthy()
+    const noteEls = [...container.querySelectorAll('.exnotes.dense > .exnote.dense')]
     const notes = noteEls.map(el => el.textContent)
     expect(notes).toContain('Pause on chest')
     expect(notes).toContain('Bench pin 4')
