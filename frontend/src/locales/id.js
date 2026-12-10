@@ -6028,4 +6028,8 @@ export default {
   "Yours. Pick it in the app on your phone: Settings, Look & Home, App icon.": "Milikmu. Pilih di aplikasi di ponselmu: Pengaturan, Tampilan & Beranda, Ikon aplikasi.",
   "Yours. Settings, Look & Home, App icon.": "Milikmu. Pengaturan, Tampilan & Beranda, Ikon aplikasi.",
   "openGym has a little sister. Food, supplements and body weight, on your own server like openGym, no ads, nobody reading along. It is in private beta, and you are early.": "openGym punya adik perempuan. Makanan, suplemen, dan berat badan, di servermu sendiri seperti openGym, tanpa iklan dan tanpa ada yang mengintip. Masih beta privat, dan kamu datang lebih awal.",
+  // --- Trainer media assignment errors ---
+  "The member’s space for photos and videos is full.": "Ruang penyimpanan foto dan video anggota sudah penuh.",
+  "The server is out of disk space.": "Ruang disk server sudah habis.",
+  "Could not copy exercise media. Try again.": "Media latihan tidak dapat disalin. Coba lagi.",
 };

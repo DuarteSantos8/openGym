@@ -52,6 +52,18 @@ describe('words', () => {
     expect(assignOutcome({ plans: 'view' })).toBe('skipped')
     expect(assignResult({ applied: 2, suggested: 1, skipped: 0 })).toBe('2 added directly, 1 sent as a suggestion')
   })
+  it('explains reason-only media skips without exposing even legacy usage totals', () => {
+    const results = [
+      { memberId: 'u_lea', name: 'Lea', outcome: 'skipped', reason: 'media-quota' },
+      { memberId: 'u_tim', name: 'Tim', outcome: 'skipped', reason: 'storage-full' },
+      { memberId: 'u_amy', name: 'Amy', outcome: 'skipped', reason: 'media-io' },
+      { memberId: 'u_lee', name: 'Lee', outcome: 'skipped', reason: 'busy' },
+    ]
+    const expected = '4 skipped, Lea: The member’s space for photos and videos is full., Tim: The server is out of disk space., Amy: Could not copy exercise media. Try again., Lee: The server is busy. Try again in a moment.'
+    expect(assignResult({ ok: true, applied: 0, suggested: 0, skipped: 4, results })).toBe(expected)
+    expect(assignResult({ skipped: 4, results: results.map(r => ({ ...r, usage: { bytes: 123, quotaBytes: 456 }, error: 'private' })) })).toBe(expected)
+    expect(trainerError({ data: { code: 'media-quota', usage: { bytes: 1048576, quotaBytes: 1048576 } } })).toBe('Your photo and video space on the server is full (1 of 1 MB).')
+  })
   it('errors and initials', () => {
     expect(trainerError({ data: { code: 'not-shared' } })).toBe('They do not share that with you any more.')
     expect(initials('Lea Sommer')).toBe('LS')

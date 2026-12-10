@@ -4471,6 +4471,10 @@ export const PT_BR_OVERRIDES = {
   "{0} line still needs a look.": "{0} linha ainda precisa de uma olhada.",
   "{0} lines still need a look.": "{0} linhas ainda precisam de uma olhada.",
   "Save workout": "Salvar treino",
+  // --- Trainer media assignment errors ---
+  "The member’s space for photos and videos is full.": "O espaço do membro para fotos e vídeos está cheio.",
+  "The server is out of disk space.": "O servidor ficou sem espaço em disco.",
+  "Could not copy exercise media. Try again.": "Não foi possível copiar os arquivos de mídia do exercício. Tente novamente.",
 }
 
 export default { ...pt, ...PT_BR_OVERRIDES }

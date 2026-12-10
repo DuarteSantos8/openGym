@@ -119,7 +119,7 @@ match for `/api/shared/{id}` and `/api/shared/media/{hash}`, and each route goes
 | `POST /api/shared` | `library:publish` `{ gymId }` | `library.publish` | `{ type, title, desc, lang, payload, media, gymId?, consent }` → `{ id, status }`; `409 { code: 'media-missing', missing: [hash] }` until the files are uploaded to `/api/media` |
 | `PATCH /api/shared/{id}` + `If-Match: <rev>` | `library:edit` | `library.edit` | title, desc, or a new version (payload, media) → `{ rev, version }`; `412 rev-mismatch` |
 | `DELETE /api/shared/{id}` | `library:edit` | `library.edit` | withdraw → `{ status: 'withdrawn' }` |
-| `POST /api/shared/{id}/import` | `library:import` | `library.import` | `{ payload, media: [hash], origin }`; the files are copied into the importer's own upload folder (their quota) |
+| `POST /api/shared/{id}/import` | `library:import` | `library.import` | `{ payload, media: [hash], origin }`; the files are copied into the importer's own upload folder (their quota, unless the optional shared-media exemption applies) |
 | `GET /api/shared/media/{hash}` | `library:read` on an item naming it | `library.list` | the file, same headers as `/api/media` |
 | `POST /api/shared/{id}/report` | signed in, not the owner | `library.report` | `{ reason, note }`; once per person and item |
 | `GET /api/admin/shared?status=&reported=1` | `library:moderate` | `admin.gyms` | moderation list with reports |

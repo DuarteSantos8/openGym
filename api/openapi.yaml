@@ -2897,7 +2897,7 @@ paths:
       summary: Copy a shared item into your own profile
       description: |
         Only a live item. Its files are copied into the caller's own upload folder, against the
-        caller's media quota (`413 media-quota`), so the copy keeps working when the original is
+        caller's media quota unless exempt (`413 media-quota`), so the copy keeps working when the original is
         withdrawn. Answers the payload and an `origin` (`kind: library`, the item id, its
         version, `by` and `at` frozen now, this server's ORIGIN) for the app to merge into its
         state. Counted once per person. Budget `library.import` (120 an hour).
@@ -5463,7 +5463,7 @@ paths:
       operationId: trainerAssign
       summary: 'The trainer: assign one of their routines'
       description: >-
-        Copies one of the trainer's own routines (with the custom exercises it needs, without media) to up to 50 members, optionally onto a weekday (`day`, 0 is Sunday). Per member the outcome is `applied`, `suggested` or `skipped` with a reason. The copy carries `origin` (kind trainer, sourceId); assigning it again replaces that copy.
+        Copies one of the trainer's own routines (with the custom exercises it needs and their available media, against the member's media quota unless exempt) to up to 50 members, optionally onto a weekday (`day`, 0 is Sunday). Per member the outcome is `applied`, `suggested` or `skipped` with a reason. The copy carries `origin` (kind trainer, sourceId); assigning it again replaces that copy.
       requestBody:
         required: true
         content:
@@ -6702,7 +6702,7 @@ components:
     MediaUsage:
       type: object
       properties:
-        bytes: { type: integer, description: What the profile's stored files take. }
+        bytes: { type: integer, description: Bytes charged to the profile's media quota. }
         count: { type: integer }
         quotaBytes: { type: integer, description: The cap; 0 = no cap. }
 

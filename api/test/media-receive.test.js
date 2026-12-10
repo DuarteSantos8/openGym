@@ -234,3 +234,11 @@ test('a sound of one\'s own: a PCM WAV is stored as audio, under its own cap, an
   const big = M.wav(40000);
   await assert.rejects(h.store.receive('u1', M.sha(big), M.fakeReq(big, { declare: 'audio/wav' })), isMediaError(413, 'media-too-large'));
 });
+
+test('a failed upload releases the filesystem reservation', async t => {
+  const h = setup(t, { minFreeMB: 1 });
+  t.mock.method(fs, 'statfsSync', () => ({ bavail: 1048576 + 1500, bsize: 1 }));
+  const bytes = M.jpeg(1000);
+  await assert.rejects(h.store.receive('one', 'f'.repeat(64), M.fakeReq(bytes)), isMediaError(400, 'hash-mismatch'));
+  assert.equal((await h.store.receive('two', M.sha(bytes), M.fakeReq(bytes))).status, 201);
+});

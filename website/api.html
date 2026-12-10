@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <!-- GENERATED FILE - do not edit by hand.
-     Built by scripts/build-api-docs.mjs from api/openapi.yaml (openGym API v1.4.5).
+     Built by scripts/build-api-docs.mjs from api/openapi.yaml (openGym API v1.4.6).
      Regenerate with: node scripts/build-api-docs.mjs -->
 <html lang="en">
 <head>
@@ -332,7 +332,7 @@ main.api-main .lead { color: var(--fg-2); max-width: 58ch; margin: 14px 0 0; fon
   </div>
   <p class="api-facts">
     <span>OpenAPI 3.1.0</span>
-    <span>openGym v1.4.5</span>
+    <span>openGym v1.4.6</span>
     <span>177 endpoints</span>
     <span>AGPL-3.0-or-later</span>
   </p>
@@ -5193,7 +5193,7 @@ main.api-main .lead { color: var(--fg-2); max-width: 58ch; margin: 14px 0 0; fon
     <span class="ep-sum">The trainer: assign one of their routines</span>
   </summary>
   <div class="ep-body">
-<p>Copies one of the trainer's own routines (with the custom exercises it needs, without media) to up to 50 members, optionally onto a weekday (<code>day</code>, 0 is Sunday). Per member the outcome is <code>applied</code>, <code>suggested</code> or <code>skipped</code> with a reason. The copy carries <code>origin</code> (kind trainer, sourceId); assigning it again replaces that copy.</p>
+<p>Copies one of the trainer's own routines (with the custom exercises it needs and their available media, against the member's media quota unless exempt) to up to 50 members, optionally onto a weekday (<code>day</code>, 0 is Sunday). Per member the outcome is <code>applied</code>, <code>suggested</code> or <code>skipped</code> with a reason. The copy carries <code>origin</code> (kind trainer, sourceId); assigning it again replaces that copy.</p>
     <p class="ep-auth"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2.5"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg><span>Requires a session: the cookie set at sign-in, or <code>Authorization: Bearer &lt;token&gt;</code> from mobile-app pairing.</span></p>
 
 <p class="ep-h">Request body <span class="p-hint">(JSON)</span></p><div class="ptab">
@@ -6037,7 +6037,7 @@ main.api-main .lead { color: var(--fg-2); max-width: 58ch; margin: 14px 0 0; fon
     <span class="ep-sum">Copy a shared item into your own profile</span>
   </summary>
   <div class="ep-body">
-<p>Only a live item. Its files are copied into the caller's own upload folder, against the caller's media quota (<code>413 media-quota</code>), so the copy keeps working when the original is withdrawn. Answers the payload and an <code>origin</code> (<code>kind: library</code>, the item id, its version, <code>by</code> and <code>at</code> frozen now, this server's ORIGIN) for the app to merge into its state. Counted once per person. Budget <code>library.import</code> (120 an hour).</p>
+<p>Only a live item. Its files are copied into the caller's own upload folder, against the caller's media quota unless exempt (<code>413 media-quota</code>), so the copy keeps working when the original is withdrawn. Answers the payload and an <code>origin</code> (<code>kind: library</code>, the item id, its version, <code>by</code> and <code>at</code> frozen now, this server's ORIGIN) for the app to merge into its state. Counted once per person. Budget <code>library.import</code> (120 an hour).</p>
     <p class="ep-auth"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2.5"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg><span>Requires a session: the cookie set at sign-in, or <code>Authorization: Bearer &lt;token&gt;</code> from mobile-app pairing.</span></p>
 
 <p class="ep-h">Request body <span class="p-hint">(JSON)</span></p>
@@ -8709,7 +8709,7 @@ main.api-main .lead { color: var(--fg-2); max-width: 58ch; margin: 14px 0 0; fon
   <div class="prow">
     <span class="p-name">bytes</span>
     <span class="p-type">integer</span>
-    <span class="p-desc">What the profile's stored files take.</span>
+    <span class="p-desc">Bytes charged to the profile's media quota.</span>
   </div>
   <div class="prow">
     <span class="p-name">count</span>

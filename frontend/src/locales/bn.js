@@ -6142,4 +6142,8 @@ export default {
   "Yours. Pick it in the app on your phone: Settings, Look & Home, App icon.": "এটা আপনার। ফোনের অ্যাপে বেছে নিন: সেটিংস, চেহারা ও হোম, অ্যাপ আইকন।",
   "Yours. Settings, Look & Home, App icon.": "এটা আপনার। সেটিংস, চেহারা ও হোম, অ্যাপ আইকন।",
   "openGym has a little sister. Food, supplements and body weight, on your own server like openGym, no ads, nobody reading along. It is in private beta, and you are early.": "openGym-এর একটি ছোট বোন আছে। খাবার, সাপ্লিমেন্ট আর শরীরের ওজন, openGym-এর মতোই আপনার নিজের সার্ভারে, বিজ্ঞাপন ছাড়া, কেউ উঁকি দেয় না। এটি প্রাইভেট বেটায় আছে, আর আপনি আগেভাগে এসেছেন।",
+  // --- Trainer media assignment errors ---
+  "The member’s space for photos and videos is full.": "সদস্যের ছবি ও ভিডিওর জন্য জায়গা ভরে গেছে।",
+  "The server is out of disk space.": "সার্ভারের ডিস্কে আর জায়গা নেই।",
+  "Could not copy exercise media. Try again.": "ব্যায়ামের মিডিয়া কপি করা যায়নি। আবার চেষ্টা করুন।",
 }

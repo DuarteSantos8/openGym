@@ -220,8 +220,8 @@ off the week), `week.set`, `bodyweight.put`, `measurement.put`, `workout.add`, `
 correction of a logged workout: its name and the weight, reps or tick of sets it already has, each
 addressed by position with its exercise id, so a workout that changed shape since is refused with
 409 `changed-since`; the workout keeps its owner and gets `_edit` with the trainer's name). Assigning adds two
-the server makes itself: the custom exercises the routine needs (`custom.put`, without media; one
-the member already has stays theirs) and `week.add`. Each op is checked against its category, for
+the server makes itself: the custom exercises the routine needs (`custom.put`; one the member
+already has stays theirs) and `week.add`. Each op is checked against its category, for
 this member, in the moment of the write:
 
 - **Change directly** (`apply`): applied on the server to a copy of the member's document, every
@@ -236,6 +236,16 @@ this member, in the moment of the write:
   not at accept). The member takes it (applied the same way, labelled with the trainer) or leaves
   it. When the connection ends, open suggestions lapse.
 - Anything else is refused (403 `level`, or 404 for a stranger).
+
+When a new custom exercise is assigned, its uploaded photo, GIF or video (and available poster)
+is adopted into the member's own media storage by hard link or copy. It counts towards their
+quota unless the optional shared-media exemption applies (see [Self-hosting](SELF_HOSTING.md)). For
+a suggestion this happens only on acceptance, and only if the trainer still has that media on
+the exercise. Missing media is omitted; insufficient quota for chargeable media refuses the
+assignment for that member.
+Once assigned, the media is the member's own copy, even if the trainer removes theirs. Undo and
+normal media cleanup work as for the member's own custom exercises. With media uploads off,
+assignments carry no media.
 
 Every entry a trainer writes carries `_by: { kind: 'trainer', id, name, at }`. It syncs as an
 ordinary field (an older app keeps it, `sync-merge.js` merges it like any other), and the app shows
