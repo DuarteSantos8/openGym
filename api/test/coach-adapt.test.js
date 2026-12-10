@@ -89,6 +89,19 @@ test('review payload: warm-ups, programmes, muscles, gym, challenges and the dai
   assert.deepEqual(p.bodyweight.series.find(b => b.n), { d: day(3), w: 80.4, n: 2 });
 });
 
+test('programme week: calendar weeks from the week start, frozen while paused, running block always listed', () => {
+  const run = (programme, now) => payloadLib.build({ ...S, programme: { id: 'p1', cycle: 1, bump: 0, ...programme } }, { handle: H, kind: 'review', now: Date.parse(now) }).plan.programmes.find(p => p.id === 'p1').running;
+  // Started Thu Oct 22 (Monday weeks): its third week ends Sun Nov 8, so Nov 9 is past it, not Nov 12.
+  assert.deepEqual(run({ startedOn: '2026-10-22' }, '2026-11-08T12:00:00Z'), { startedOn: '2026-10-22', week: 3 });
+  assert.deepEqual(run({ startedOn: '2026-10-22' }, '2026-11-09T12:00:00Z'), { startedOn: '2026-10-22', week: 3, done: true });
+  // Paused in week 2: it stays there, not done, however late the review is.
+  assert.deepEqual(run({ startedOn: '2026-10-19', pausedOn: '2026-10-27' }, '2026-11-12T12:00:00Z'), { startedOn: '2026-10-19', week: 2, paused: true });
+  const many = Object.fromEntries(Array.from({ length: 7 }, (_, i) => [`n${i}`, { id: `n${i}`, name: 'N', at: 100 + i, weeks: [{}] }]));
+  const out = payloadLib.build({ ...S, programmes: { ...S.programmes, ...many } }, { handle: H, kind: 'review', now: NOW }).plan.programmes;
+  assert.equal(out.length, payloadLib.MAX_PROGRAMMES);
+  assert.ok(out.find(p => p.id === 'p1')?.running);
+});
+
 test('the fingerprint of a plan does not move because it gained warm-up choices or programmes', () => {
   const plain = { ...S, programmes: undefined, routines: S.routines.map(r => ({ ...r, ex: r.ex.map(({ warmup, warmupRows, ...e }) => e) })) };
   assert.deepEqual(payloadLib.canonicalPlan(plain), payloadLib.canonicalPlan(S));
