@@ -96,3 +96,18 @@ export function addBranchLadder(s, bi) {
   const ladder = saveLadder(s, { id, name: BRANCHES[bi].name, steps: rungs.map(r => r.ex) })
   return ladder ? { ladder: { ...ladder, own: true }, rung } : null
 }
+
+/**
+ * Where ladder `ladder` already is in a routine's exercises `ex`: the slot on one of its rungs,
+ * else, for a branch's ladder, the slot on any skill of that branch (its window moves on as
+ * skills are had, and a slot on a rung it left is still the branch's). -1 for none.
+ */
+export function slotOfLadder(ex, ladder, S = null) {
+  const list = Array.isArray(ex) ? ex : []
+  const at = list.findIndex(e => ladder?.steps?.includes(e?.id))
+  if (at >= 0) return at
+  const b = BRANCHES.findIndex((_, i) => branchLadderId(i) === ladder?.id)
+  if (b < 0) return -1
+  const ids = new Set(BRANCHES[b].ids)
+  return list.findIndex(e => e?.id && ids.has(skillOfExercise(S, e.id)))
+}

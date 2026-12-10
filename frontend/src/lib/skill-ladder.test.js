@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { BRANCHES, SKILLS, skillId } from './skill-tree.js'
-import { isHoldSkill, isHoldRung, branchRungs, addBranchLadder, branchLadderId, rungEntry, slotOnRung } from './skill-ladder.js'
+import { isHoldSkill, isHoldRung, branchRungs, addBranchLadder, branchLadderId, rungEntry, slotOnRung, slotOfLadder } from './skill-ladder.js'
 import { skillOfExercise } from './skill-tree.js'
 import { ownLadders, nextRung, reachedRung, saveLadder, OWN_MAX, STEPS_MAX } from './ladders.js'
 import { EXIDX } from './exercises.ts'
@@ -118,6 +118,22 @@ describe('a branch as a ladder', () => {
     expect(ownLadders(s).filter(l => l.id === branchLadderId(bi('Front Lever'))).length).toBe(1)
     const steps = a.ladder.steps
     expect(nextRung(s, steps[0])).toBe(steps[1])
+  })
+
+  // The branch's window moves on as skills are had: its slot in a routine is still found, by the
+  // branch, after its first rung dropped out of the ladder.
+  it('finds a routine’s slot of the branch after the ladder moved on past it', () => {
+    const s = { skills: {}, customEx: [] }
+    const first = addBranchLadder(s, bi('L-Sit')).ladder
+    const r = { ex: [{ id: '0652' }, { id: first.steps[0] }] }
+    expect(slotOfLadder(r.ex, first, s)).toBe(1)
+    const ids = BRANCHES[bi('L-Sit')].ids
+    s.skills = had([SKILLS[ids[0]].name, SKILLS[ids[1]].name, SKILLS[ids[2]].name, SKILLS[ids[3]].name])
+    const later = addBranchLadder(s, bi('L-Sit')).ladder
+    expect(later.steps).not.toContain(first.steps[0])
+    expect(slotOfLadder(r.ex, later, s)).toBe(1)
+    // a ladder of your own matches only its own rungs
+    expect(slotOfLadder(r.ex, { id: 'mine', steps: ['x', 'y'] }, s)).toBe(-1)
   })
 
   it('adds nothing, not even its exercises, with no room for another ladder', () => {
