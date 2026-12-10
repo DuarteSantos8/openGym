@@ -15,7 +15,7 @@ function statBlob(p) {
 }
 const sameBlob = (a, b) => !!(a && b && a.dev === b.dev && a.ino === b.ino && a.size === b.size);
 
-export function createSharedQuota({ dir, enabled, extensions, isOwner, log }) {
+export function createSharedQuota({ dir, enabled, extensions, isOwner, fileFor, log }) {
   const allowedExt = new Set(extensions);
   const meta = uid => path.join(dir, uid, '.shared-media.json');
   const blob = (uid, hash, ext) => path.join(dir, uid, hash + '.' + ext);
@@ -55,18 +55,22 @@ export function createSharedQuota({ dir, enabled, extensions, isOwner, log }) {
   // A root must itself be chargeable. Compare device as well as inode, and reject
   // a replaced file even if its name (hash) is unchanged.
   function validRoot(uid, hash, st, mark, marksOf) {
-    return mark.sourceUserId !== uid && isOwner(mark.sourceUserId) &&
-      !marksOf(mark.sourceUserId).has(hash) &&
-      sameBlob(st, statBlob(blob(mark.sourceUserId, hash, mark.sourceExt)));
+    if (mark.sourceUserId === uid || !isOwner(mark.sourceUserId) || marksOf(mark.sourceUserId).has(hash)) return false;
+    const f = fileFor(mark.sourceUserId, hash);
+    // The file must be in the owner's quota index too, not just left on disk.
+    return !!(st && f && f.ext === mark.sourceExt && st.size === BigInt(f.size) &&
+      sameBlob(st, statBlob(blob(mark.sourceUserId, hash, f.ext))));
   }
 
-  function sourceFor(uid, hash, src, sourceUid, sourceExt) {
+  function sourceFor(uid, hash, src, sourceUid) {
     if (!enabled || typeof sourceUid !== 'string' || !UID_RE.test(sourceUid) ||
-        sourceUid === uid || !allowedExt.has(sourceExt) || !isOwner(sourceUid)) return null;
+        sourceUid === uid || !isOwner(sourceUid)) return null;
+    const f = fileFor(sourceUid, hash);
     const st = statBlob(src);
-    if (!sameBlob(st, statBlob(blob(sourceUid, hash, sourceExt)))) return null;
+    if (!f || !allowedExt.has(f.ext) || !st || st.size !== BigInt(f.size) ||
+        !sameBlob(st, statBlob(blob(sourceUid, hash, f.ext)))) return null;
     const mark = read(sourceUid).get(hash);
-    if (!mark) return { sourceUserId: sourceUid, sourceExt };
+    if (!mark) return { sourceUserId: sourceUid, sourceExt: f.ext };
     if (validRoot(sourceUid, hash, st, mark, read)) return mark.sourceUserId === uid ? null : mark;
     // Stale provenance: do not create new exemptions until the source's quota is rechecked.
     return null;

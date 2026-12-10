@@ -5,6 +5,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import { Readable } from 'node:stream';
 import { createMediaStore, mediaLimits, MediaError } from '../media.js';
 import * as M from './media-samples.mjs';
 
@@ -177,4 +178,53 @@ test('recipient cleanup removes provenance and replacement upload stays chargeab
   await h.put('member', M.jpeg(1000));
   assert.equal(h.store.usage('member').bytes, 1000);
   assert.deepEqual(h.marks('member'), {});
+});
+
+test('source disappearance during an upload is rechecked before commit', async t => {
+  const h = setup(t);
+  const a = await h.put('owner', M.jpeg(1000));
+  await h.put('member', M.jpeg(1000));
+  h.adopt('member', 'owner', a);
+  const bytes = M.jpeg(1000), hash = M.sha(bytes);
+  const req = new Readable({ read() {} });
+  req.headers = { 'content-type': 'image/jpeg', 'content-length': String(bytes.length) };
+  const pending = h.store.receive('member', hash, req);
+  h.store.dropFile('owner', a);
+  req.push(bytes);
+  req.push(null);
+  await assert.rejects(pending, quotaError);
+  assert.equal(fs.existsSync(h.file('member', hash)), false);
+  assert.ok(fs.existsSync(h.file('member', a)));
+  assert.equal(h.store.usage('member').bytes, 2000);
+  await h.put('member', M.jpeg(400));
+  assert.equal(h.store.usage('member').bytes, 2400, 'the reservation was released');
+});
+
+test('a failed provenance write does not commit an uncharged file', async t => {
+  const h = setup(t);
+  const a = await h.put('owner', M.jpeg(1000));
+  await h.put('member', M.jpeg(2500));
+  const rename = fs.renameSync;
+  t.mock.method(fs, 'renameSync', (from, to) => {
+    if (to === h.meta('member')) throw Object.assign(new Error('disk full'), { code: 'ENOSPC' });
+    return rename(from, to);
+  });
+  assert.throws(() => h.adopt('member', 'owner', a), e => e instanceof MediaError && e.code === 'storage-full');
+  assert.equal(fs.existsSync(h.file('member', a)), false);
+  assert.equal(fs.existsSync(h.meta('member') + '.tmp'), false);
+  assert.equal(fs.readdirSync(path.join(h.dir, 'member', '.tmp')).length, 0);
+  assert.equal(h.store.usage('member').bytes, 2500);
+});
+
+test('a former recipient can become the charged source after its old provenance expires', async t => {
+  const h = setup(t);
+  const a = await h.put('owner', M.jpeg(1000));
+  h.adopt('member', 'owner', a);
+  h.store.dropFile('owner', a);
+  assert.equal(h.store.usage('member').bytes, 1000);
+  h.adopt('new', 'member', a);
+  assert.equal(h.store.usage('new').bytes, 0);
+  assert.equal(h.marks('new')[a].sourceUserId, 'member');
+  h.store.dropFile('member', a);
+  assert.equal(h.store.usage('new').bytes, 1000);
 });

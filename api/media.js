@@ -449,7 +449,8 @@ function streamToFile(req, file, { max, maxMB, idleMs }) {
 export function createMediaStore({ dir, limits, now = Date.now, readState = () => null, isOwner = () => true, idleMs = 60000, log = console } = {}) {
   const L = { ...mediaLimits({}), ...(limits || {}) };
   const quotaBytes = L.quotaMB > 0 ? Math.round(L.quotaMB * MB) : 0;
-  const shared = createSharedQuota({ dir, enabled: L.sharedQuotaExempt, extensions: Object.keys(EXT_MIME), isOwner, log });
+  const shared = createSharedQuota({ dir, enabled: L.sharedQuotaExempt, extensions: Object.keys(EXT_MIME), isOwner,
+    fileFor: (uid, hash) => entry(uid).hashes.get(hash), log });
   const capMB = kind => (kind === 'video' ? L.videoMB : kind === 'gif' ? L.gifMB : kind === 'audio' ? L.audioMB : L.imageMB);
   const capOf = kind => Math.round(capMB(kind) * MB);
   const maxCap = Math.max(capOf('image'), capOf('gif'), capOf('video'), capOf('audio'));
@@ -827,9 +828,7 @@ export function createMediaStore({ dir, limits, now = Date.now, readState = () =
       const checkQuota = () => {
         if (exceedsQuota(e, size)) throw new MediaError(413, 'media-quota', { usage: usageOf(e) });
       };
-      const owner = L.sharedQuotaExempt && sourceUserId != null ? entry(sourceUserId) : null;
-      const ownerExt = owner?.hashes.get(hash)?.ext;
-      const candidate = owner && shared.sourceFor(e.id, hash, src, owner.id, ownerExt);
+      const candidate = shared.sourceFor(e.id, hash, src, sourceUserId);
       if (!candidate) checkQuota();
       ensureDir(e.dir);
       ensureDir(path.join(e.dir, '.tmp'));
@@ -846,7 +845,7 @@ export function createMediaStore({ dir, limits, now = Date.now, readState = () =
           fs.copyFileSync(src, tmp);
           syncFile(tmp);
         }
-        const mark = linked && candidate ? shared.sourceFor(e.id, hash, tmp, owner.id, ownerExt) : null;
+        const mark = linked && candidate ? shared.sourceFor(e.id, hash, tmp, sourceUserId) : null;
         if (linked && candidate && !mark) checkQuota();
         // Persist before publishing the name. If metadata cannot be written, don't commit
         // a supposedly free file. A crash before rename leaves at most a stale mark.
