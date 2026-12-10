@@ -104,6 +104,10 @@ describe('voice ranking (#1390)', () => {
     const list = [v('ava', 'Ava', 'en-US', 'premium'), v('serena', 'Serena', 'en-GB', 'enhanced'), v('daniel', 'Daniel', 'en-GB')]
     expect(autoVoice(list, 'en-GB').id).toBe('serena')
   })
+  test('autoVoice reads the region after a script subtag (zh-Hant-TW)', async () => {
+    const { autoVoice } = await import('./speech.js')
+    expect(autoVoice([v('mei', 'Mei', 'zh-TW', 'premium')], 'zh-TW', 'zh-Hant-TW').id).toBe('mei')
+  })
   test('autoVoice never picks another accent', async () => {
     const { autoVoice } = await import('./speech.js')
     expect(autoVoice([v('ava', 'Ava', 'en-US', 'premium'), v('daniel', 'Daniel', 'en-GB')], 'en-GB')).toBeNull()
