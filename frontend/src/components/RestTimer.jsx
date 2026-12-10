@@ -23,17 +23,18 @@ export function adjustRestSheet() {
   durationSheet({
     title: t('Time left'), value: opened, max: REST_MAX, off: t('Skip'),
     footer: t('Scroll to 0:00 to end the rest now.'),
-    onDone: v => applyRestLeft(v, opened),
+    // The owner is read now: the Ready timer can clear while the wheel is open.
+    onDone: v => applyRestLeft(v, opened, { forIdx: tm.forIdx, forSet: tm.forSet, rest: tm.rk }),
   })
 }
 
 // What the wheel's Done does to the rest as it is by then: a new time left, the rest ended at
 // 0:00, or a fresh rest when the old one has run out (Ready) or was skipped meanwhile.
-export function applyRestLeft(v, opened) {
+export function applyRestLeft(v, opened, owner) {
   if (opened !== undefined && v === opened) return
   const ui = useUI.getState()
   const now = ui.timer
-  if (!now) { if (v > 0) ui.startRest(v); return }
+  if (!now) { if (v > 0) ui.startRest(v, owner?.forIdx, { forSet: owner?.forSet, rest: owner?.rest }); return }
   if (v <= 0) { ui.skipRest(); return }
   if (now.ready) { ui.startRest(v, now.forIdx, { forSet: now.forSet, rest: now.rk }); return }
   if (v !== now.left) ui.addRest(v - now.left)
