@@ -740,6 +740,7 @@ export const cues = {
    *  unsaid until its first set was done (#1210). */
   began() {
     const S = live()
+    cutWaiting() // a recap still waiting behind a clip belongs to the workout that just ended
     clearMarkers(); owner = S?.active && keyOf(S.active); at = S?.active?.start
     const entry = S?.active?.entries?.[Number.isInteger(S?.active?.cur) ? S.active.cur : 0]
     const i = (entry?.sets || []).findIndex(notDone)

@@ -1160,6 +1160,19 @@ describe('the start line and the recap (#1393)', () => {
     await vi.advanceTimersByTimeAsync(2500)
     expect(said()).toEqual(['Done in 30 minutes.'])
   })
+  test('a finish line queued behind a clip is dropped when another workout begins', async () => {
+    memory(); vi.useFakeTimers()
+    _setClipPlayer(async () => true)
+    const m = { kind: 'audio', hash: 'e'.repeat(64), mime: 'audio/wav', size: 100, width: 1, height: 1, dur: 2 }
+    const s = { ...st(), sounds: [{ id: 'c9', name: 'x', m, voice: 'restOver' }] }
+    bindCueState(() => s)
+    cues.restOver()
+    cues.finished(s, { ...w(), autoEnded: 'idle' })
+    bindCueState(() => ({ ...s, active: null }))
+    cues.began() // the next workout starts before the clip ends
+    await vi.advanceTimersByTimeAsync(2500)
+    expect(said()).not.toContain('Done in 30 minutes.')
+  })
   test('a voice that throws cannot make the finish throw', () => {
     memory()
     const s = st(); bindCueState(() => s)
