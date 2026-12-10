@@ -6519,4 +6519,6 @@ export default {
   "{0} clip": "{0}টি ক্লিপ",
   "{0} clips": "{0}টি ক্লিপ",
   "Next set, countdowns and records": "পরবর্তী সেট, কাউন্টডাউন এবং রেকর্ড",
+  "Hiding in {0}s": "{0} সেকেন্ডে লুকাবে",
+  "Muted": "মিউট",
 }

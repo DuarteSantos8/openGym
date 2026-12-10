@@ -1,7 +1,11 @@
 /* The voice orb (VoiceOrb.jsx). Its place comes from --vp-b in index.css; the loop in the component writes the lines, body, halo and core per frame. */
 /* The orb, halo, ripples and edge glow take the app theme colour (--acc, --acc-2, ink --on-acc), not the voice tier. */
 .vo,.vo-fx{position:fixed;inset-inline:16px;bottom:var(--vp-b);height:56px;max-width:528px;margin-inline:auto;pointer-events:none}
-.vo{z-index:65;color:var(--label);--vo-tint:color-mix(in srgb,var(--label) 11%,transparent)}
+.vo{z-index:65;color:var(--label);--vo-tint:color-mix(in srgb,var(--label) 11%,transparent);--vo-coach-bg:color-mix(in srgb,var(--acc) 10%,var(--surface-raised));transition:opacity 160ms var(--ease-out),transform 180ms var(--ease-out)}
+:root[data-theme="light"] .vo{--vo-coach-bg:color-mix(in srgb,var(--acc) 7%,var(--surface-raised))}
+.vo.kb-hide{opacity:0;transform:translateY(8px) scale(.94);pointer-events:none}
+body.no-tabbar.resting.vpill-bar .vo{inset-inline:0;max-width:none}
+@media (min-width:1000px){body.no-tabbar.resting.vpill-bar .vo{max-width:520px}}
 /* The halo and the ripples sit at z 2: over the page (#app is lifted to 1 while the orb shows, index.css), under the orb (65), the status-bar strip (30), the tab bar, the rest bar and the sheets. They never take a tap. The bar-mode edge glow below stays at z 0, behind the page controls. */
 .vo-fx{z-index:2;transition:opacity 200ms var(--ease-out)}
 .vo-halo{position:absolute;inset-inline-end:-50px;bottom:-50px;width:156px;height:156px;border-radius:50%;pointer-events:none;
@@ -12,11 +16,11 @@
 /* One ring per word peak, spawned and removed by the component (WAAPI). */
 .vo-rp{position:absolute;inset-inline-end:0;bottom:0;width:56px;height:56px;border-radius:50%;border:1.5px solid var(--acc);opacity:0;pointer-events:none}
 
-/* Bar mode: the edge glow, 230 px of theme light along the screen's bottom edge, behind the page controls. */
+/* Bar mode: the edge glow, 230 px of subtle theme light along the screen's bottom edge, behind the page controls. */
 .vo-glow{position:fixed;inset-inline:-30px;bottom:0;height:230px;z-index:0;pointer-events:none;opacity:0;
   transition:opacity 280ms var(--ease-out),transform 300ms var(--ease)}
-.vo-glow.on{opacity:.7}
-:root[data-theme="light"] .vo-glow.on{opacity:.6}
+.vo-glow.on{opacity:.52}
+:root[data-theme="light"] .vo-glow.on{opacity:.32}
 @starting-style{.vo-glow.on{opacity:0}}
 .vo-glow.rest{transform:translateY(-72px)}
 .vo-glow i{position:absolute;inset:0;transform-origin:50% 100%;
@@ -39,41 +43,57 @@
 .vo-stack{position:absolute;inset-inline:0;bottom:0}
 :where(.vo-stack) button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
 .vo-bar,.vo-panel,.vo-hint{
-  background:var(--surface-raised);background:color-mix(in srgb,var(--surface-raised) 90%,transparent);
+  background:var(--surface-raised);background:color-mix(in srgb,var(--surface-raised) 94%,transparent);
   -webkit-backdrop-filter:saturate(180%) blur(20px);backdrop-filter:saturate(180%) blur(20px);
   border:.5px solid var(--raised-line);box-shadow:0 8px 24px rgba(0,0,0,.3);transform-origin:100% 100%}
 [dir="rtl"] :is(.vo-bar,.vo-panel,.vo-hint){transform-origin:0 100%}
 /* Closed it is the orb's own 56 x 56 shape (scaleX 56 / width, scaleY stays 1); open it grows to the left. */
 .vo-bar{position:relative;display:flex;min-height:56px;border-radius:28px;
-  transform:scale(var(--vo-x,.157),1);opacity:0;pointer-events:none;transition:transform 200ms var(--ease-out),opacity 150ms var(--ease-out)}
-.vo-bar.on{transform:none;opacity:1;pointer-events:auto;transition:transform 260ms var(--ease),opacity 160ms var(--ease-out)}
+  transform:scale(var(--vo-x,.157),1);opacity:0;pointer-events:none;transition:transform 200ms var(--ease-out),opacity 150ms var(--ease-out),background-color 180ms var(--ease-out)}
+.vo-bar.on{transform:none;opacity:1;pointer-events:auto;transition:transform 260ms var(--ease),opacity 160ms var(--ease-out),background-color 180ms var(--ease-out)}
 @starting-style{.vo-bar.on{transform:scale(var(--vo-x,.157),1);opacity:0}}
+.vo-bar.coach,.vo-panel.coach{background:var(--vo-coach-bg);box-shadow:inset 0 0 0 1.5px var(--acc-line),0 8px 24px rgba(0,0,0,.28)}
+/* Unified bottom console on workout screen while resting: zero gaps, continuous glass container. */
+body.no-tabbar.resting.vpill-bar .vo-bar.on{
+  border-radius:var(--r-xl) var(--r-xl) 0 0;border:0;border-top:var(--hair) solid var(--raised-line);
+  border-bottom:var(--hair) solid var(--sep);box-shadow:0 -8px 22px -14px rgba(0,0,0,.35);padding-inline-end:8px}
+body.no-tabbar.resting.vpill-bar .vo-bar.on.coach{border-top:1.5px solid var(--acc-line);box-shadow:0 -8px 22px -14px rgba(0,0,0,.35)}
+body.no-tabbar.resting.vpill-bar.vpill-panel .vo-bar.on,body.no-tabbar.resting.vpill-bar.vpill-panel .vo-bar.on.coach{border-radius:0;border-top:0;box-shadow:none}
+body.no-tabbar.resting.vpill-bar .vo-orb{inset-inline-end:12px}
+body.no-tabbar.resting.vpill-bar .vo-cap{padding-inline:16px 72px}
 .vo-cap{flex:1;min-width:0;display:flex;align-items:center;text-align:start;padding:8px 62px 8px 20px;font-size:.9375rem;font-weight:500;line-height:1.25;letter-spacing:-.01em;
   transition:transform 160ms var(--ease-out)}
 [dir="rtl"] .vo-cap{padding:8px 20px 8px 62px}
 .vo-cap:active{transform:scale(var(--press-scale-card))}
 .vo-words{display:block;flex:1;min-width:0;opacity:0;transition:opacity 60ms var(--ease-out)}
 .vo-bar.on .vo-words{opacity:1;transition:opacity 180ms var(--ease-out) 70ms}
-.vo-tx{display:flex;flex-direction:column;min-width:0}
+.vo-tx{display:flex;flex-direction:column;min-width:0;gap:1px}
+.vo-coach-tag,.vo-coach-ico{color:var(--label);display:inline-flex;align-items:center;gap:4px;font-size:.75rem;font-weight:700;letter-spacing:.01em}
+.vo-coach-ico{font-size:.8125rem;margin-inline-end:5px;vertical-align:-1px}
+.vo-coach-tag .icn,.vo-coach-ico{color:var(--acc-ink);width:13px;height:13px;flex:none}
 .vo-meta{display:block;font-size:.75rem;line-height:1.3;color:var(--label-2);margin-top:1px}
 .vo-dim{color:var(--label-2)}
 .vo-c1,.vo-c2{display:-webkit-box;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere;-webkit-line-clamp:2}
 .vo-c1{-webkit-line-clamp:1}
 /* Large text: up to four lines, growing upward (the bar is anchored to the orb at the bottom). */
 .text-big .vo-c1,.text-big .vo-c2{-webkit-line-clamp:4}
-/* A new line swaps in place: the old one up and out, the new one in, by transition (a countdown would restart a keyframe every second). */
+/* A new line swaps in place: GPU-only opacity + transform (no filter blur). */
 .vo-ln{display:grid}
-.vo-ln>span{grid-area:1/1;transition:opacity 160ms var(--ease-out),filter 160ms var(--ease-out),transform 160ms var(--ease-out)}
-.vo-ln>.out{opacity:0;filter:blur(2px);transform:translateY(-4px)}
-@starting-style{.vo-ln>span{opacity:0;filter:blur(2px);transform:translateY(4px)}}
+.vo-ln>span{grid-area:1/1;transition:opacity 160ms var(--ease-out),transform 160ms var(--ease-out)}
+.vo-ln>.out{opacity:0;transform:translateY(-4px)}
+@starting-style{.vo-ln>span{opacity:0;transform:translateY(4px)}}
 
 .vo-panel{position:absolute;inset-inline:0;bottom:calc(100% + 8px);border-radius:22px;overflow:hidden;
   opacity:0;transform:translateY(8px) scale(.98);pointer-events:none;transition:opacity 150ms var(--ease-out),transform 150ms var(--ease-out)}
 .vo-panel.on{opacity:1;transform:none;pointer-events:auto;transition:opacity 200ms var(--ease-out),transform 200ms var(--ease-out)}
 @starting-style{.vo-panel.on{opacity:0;transform:translateY(8px) scale(.98)}}
-.vo-acts{display:grid;grid-template-columns:repeat(3,1fr);padding:6px 8px}
-.vo-acts button{min-height:56px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;border-radius:12px;font-size:.8125rem;font-weight:600}
-.vo-acts i{width:34px;height:34px;border-radius:50%;background:var(--vo-tint);display:grid;place-items:center;font-size:1.125rem;font-style:normal}
+body.no-tabbar.resting.vpill-bar .vo-panel{bottom:100%;border-radius:var(--r-xl) var(--r-xl) 0 0;border:0;border-top:var(--hair) solid var(--raised-line);border-bottom:var(--hair) solid var(--sep);box-shadow:0 -8px 22px -14px rgba(0,0,0,.34);transform:translateY(6px)}
+body.no-tabbar.resting.vpill-bar .vo-panel.on{transform:none}
+body.no-tabbar.resting.vpill-bar .vo-panel.coach{border-top:1.5px solid var(--acc-line);box-shadow:0 -8px 22px -14px rgba(0,0,0,.34)}
+.vo-acts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;padding:8px 10px}
+.vo-acts button{min-height:44px;padding:0 8px;display:flex;flex-direction:row;align-items:center;justify-content:center;gap:6px;border-radius:14px;background:var(--vo-tint);font-size:.8125rem;font-weight:600;min-width:0;overflow-wrap:anywhere}
+.vo-acts i{width:24px;height:24px;border-radius:50%;display:grid;place-items:center;font-size:1rem;font-style:normal;flex:none}
+.text-big .vo-acts button{flex-direction:column;min-height:52px;padding:6px 4px;gap:3px;text-align:center}
 .vo-card{margin:0;padding:12px 16px 2px;font-size:1rem;line-height:1.3;font-weight:500}
 .vo-row{display:flex;gap:8px;padding:8px 10px 10px;align-items:center}
 .vo-btn{flex:1;min-height:48px;border-radius:14px;background:var(--vo-tint)!important;display:flex;align-items:center;justify-content:center;gap:8px;font-size:.9375rem;font-weight:600;text-align:center;line-height:1.15}
@@ -132,6 +152,26 @@
   opacity:0;transform:translateY(6px);transition:opacity 200ms var(--ease-out),transform 200ms var(--ease-out)}
 .vo-hint.on{opacity:1;transform:none}
 
+@keyframes vo-fade{from{opacity:0}}
+:root.reduce-motion .vo-orb{transition:opacity 150ms linear!important}
+:root.reduce-motion .vo-orb.held,:root.reduce-motion .vo-orb.muted.held{opacity:.8}
+:root.reduce-motion .vo-orb.held{--s:1}
+:root.reduce-motion .vo-orb.muted.held{--s:.86}
+:root.reduce-motion .vo-wash.go{animation:vo-wash 150ms var(--ease-out)!important}
+:root.reduce-motion .vo-b1,:root.reduce-motion .vo-b2{animation:none!important}
+:root.reduce-motion .vo-fx,:root.reduce-motion .vo-glow,:root.reduce-motion .vo{transition:opacity 150ms linear!important}
+:root.reduce-motion .vo-glow i{animation:none!important}
+:root.reduce-motion .vo-gh{display:none}
+:root.reduce-motion .vo-bar,:root.reduce-motion .vo-bar.on,:root.reduce-motion .vo-panel,:root.reduce-motion .vo-panel.on,:root.reduce-motion .vo-hint{transform:none;transition:opacity 150ms linear!important}
+:root.reduce-motion .vo-words,:root.reduce-motion .vo-bar.on .vo-words,:root.reduce-motion .vo-ln>span,:root.reduce-motion .vo-ring{transition:opacity 150ms linear!important}
+:root.reduce-motion .vo-ln>.out{transform:none}
+:root.reduce-motion .vo-cap,:root.reduce-motion .vo-acts button,:root.reduce-motion .vo-btn,:root.reduce-motion .vo-round{transition:none!important}
+:root.reduce-motion .vo-cap:active,:root.reduce-motion .vo-acts button:active,:root.reduce-motion .vo-btn:active,:root.reduce-motion .vo-round:active{transform:none;opacity:.6}
+:root.reduce-motion .vo-orb.loading .vo-ring::after{animation:none!important}
+:root.reduce-motion .vo-orb.muted .vo-lines b,:root.reduce-motion .vo-orb.sil .vo-lines b,:root.reduce-motion .vo-orb.loading .vo-lines b{transition:none!important}
+:root.reduce-motion .vo-orb.dot .vo-dot{animation:vo-fade 160ms linear both!important}
+@starting-style{:root.reduce-motion .vo-bar.on,:root.reduce-motion .vo-panel.on,:root.reduce-motion .vo-ln>span{transform:none}}
+
 @media (prefers-reduced-motion:reduce){
   /* index.css turns every animation and transition off with !important. These are the voice UI's own gentle
      reduced-motion fades (pill-orb.md), so they carry !important too and win by specificity. */
@@ -141,14 +181,14 @@
   .vo-orb.muted.held{--s:.86}
   .vo-wash.go{animation:vo-wash 150ms var(--ease-out)!important}
   .vo-b1,.vo-b2{animation:none}
-  .vo-fx{transition:opacity 150ms linear!important}
+  .vo-fx,.vo{transition:opacity 150ms linear!important}
   .vo-glow{transition:opacity 150ms linear!important}
   .vo-glow i{animation:none}
   .vo-gh{display:none}
   .vo-bar,.vo-bar.on,.vo-panel,.vo-panel.on,.vo-hint{transform:none;transition:opacity 150ms linear!important}
   .vo-words,.vo-bar.on .vo-words{transition:opacity 150ms linear!important}
   .vo-ln>span{transition:opacity 150ms linear!important}
-  .vo-ln>.out{filter:none;transform:none}
+  .vo-ln>.out{transform:none}
   .vo-cap,.vo-acts button,.vo-btn,.vo-round{transition:none}
   /* No press scale: an instant dim says the press landed. */
   .vo-cap:active,.vo-acts button:active,.vo-btn:active,.vo-round:active{transform:none;opacity:.6}
@@ -156,8 +196,7 @@
   .vo-orb.loading .vo-ring::after{animation:none!important}
   .vo-orb.muted .vo-lines b,.vo-orb.sil .vo-lines b,.vo-orb.loading .vo-lines b{transition:none}
   .vo-orb.dot .vo-dot{animation:vo-fade 160ms linear both!important}
-  @keyframes vo-fade{from{opacity:0}}
-  @starting-style{.vo-bar.on,.vo-panel.on{transform:none}.vo-ln>span{filter:none;transform:none}}
+  @starting-style{.vo-bar.on,.vo-panel.on{transform:none}.vo-ln>span{transform:none}}
 }
 @media (prefers-reduced-transparency:reduce){
   .vo-bar,.vo-panel,.vo-hint{background:var(--surface-raised);-webkit-backdrop-filter:none;backdrop-filter:none}
@@ -166,4 +205,4 @@
   .vo-bar,.vo-panel,.vo-hint{background:var(--surface-raised)}
 }
 /* Safari before 16.2 has no color-mix(): plain stand-ins (the minifier drops a same-rule twin). */
-@supports not (color: color-mix(in srgb, red 50%, blue)){.vo{--vo-tint:var(--label-4)}.vo-bar,.vo-panel,.vo-hint{background:var(--surface-raised)}}
+@supports not (color: color-mix(in srgb, red 50%, blue)){.vo{--vo-tint:var(--label-4);--vo-coach-bg:var(--surface-raised)}:root[data-theme="light"] .vo{--vo-coach-bg:var(--surface-raised)}.vo-bar,.vo-panel,.vo-hint{background:var(--surface-raised)}}

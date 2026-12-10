@@ -6444,4 +6444,6 @@ export default {
   "{0} clip": "{0} клип",
   "{0} clips": {"one":"{0} клип","few":"{0} клипа","many":"{0} клипов","other":"{0} клипа"},
   "Next set, countdowns and records": "Следующий подход, отсчёт и рекорды",
+  "Hiding in {0}s": "Скроется через {0} с",
+  "Muted": "Без звука",
 }

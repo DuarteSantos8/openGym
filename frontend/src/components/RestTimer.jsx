@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { useUI } from '../store/useUI.js'
 import { useStore } from '../store/useStore.js'
-import { restStepOf } from '../lib/rest-prefs.js'
+import { restStepOf, restAutoHideOf } from '../lib/rest-prefs.js'
 import { t } from '../lib/i18n.js'
 import { REST_MAX } from '../lib/duration.js'
 import { durationSheet } from './DurationWheel.jsx'
@@ -102,6 +102,14 @@ export default function RestTimer() {
   const { addRest, skipRest, pauseRest, resumeRest, finishWorkEarly, stopWork, goNow, stopAuto } = useUI()
   const S = typeof useStore === 'function' ? useStore(s => s?.S) : null
   const step = restStepOf(S)
+  const autoHide = !!(timer?.ready && restAutoHideOf(S))
+  const [readyLeft, setReadyLeft] = useState(3)
+  useEffect(() => {
+    if (!autoHide) { setReadyLeft(3); return undefined }
+    setReadyLeft(3)
+    const id = setInterval(() => setReadyLeft(n => Math.max(1, n - 1)), 1000)
+    return () => clearInterval(id)
+  }, [autoHide, timer?.endsAt])
   const on = countIn || work || timer
   const actsRef = useRef(null)
   const skipFits = useSkipFits(actsRef, [!!timer && !work, t('Skip'), t('Dismiss')])
@@ -160,13 +168,13 @@ export default function RestTimer() {
   // (both labels share one cell, one of them hidden), and the clock keeps room for the other of
   // its two faces (data-alt, a hidden line in index.css): the row never reflows when the rest
   // turns Ready, so a thumb on +15 never lands on −15.
-  const label = timer.kind === 'switch' ? t('Switch sides') : timer.paused ? t('Paused') : t('Rest')
+  const label = timer.kind === 'switch' ? t('Switch sides') : timer.paused ? t('Paused') : autoHide ? t('Hiding in {0}s', readyLeft) : t('Rest')
   // A rest before a hold that starts by itself says which one, and offers Stop auto under the
   // rest's own buttons (which keep their places: Pause, +15 s and Skip are the chain's for a rest).
   const autoNext = !timer.ready && timer.autoNext
   return <>{say}
-    <div id="timer" data-tour="rest" style={{ '--rest-p': pct / 100 }} className={'rest' + (timer.paused ? ' paused' : '') + (timer.kind === 'switch' ? ' switch' : '') + (timer.ready ? ' ready' : '') + (autoNext ? ' auto' : '')}>
-      <div className="bar" aria-hidden="true"><i style={{ transform: `scaleX(${pct / 100})` }} /></div>
+    <div id="timer" data-tour="rest" style={{ '--rest-p': pct / 100 }} className={'rest' + (timer.paused ? ' paused' : '') + (timer.kind === 'switch' ? ' switch' : '') + (timer.ready ? ' ready' : '') + (autoHide ? ' autohide' : '') + (autoNext ? ' auto' : '')}>
+      <div className="bar" aria-hidden="true"><i key={autoHide ? `hide-${timer.endsAt}` : 'run'} style={autoHide ? undefined : { transform: `scaleX(${pct / 100})` }} /></div>
       <SeasonDeco spot="rest-timer" workout />
       <button type="button" className="tclock" onClick={adjustRestSheet}
         aria-label={(timer.ready ? t('Ready') : clock(timer.left)) + '. ' + t('Change the time left')}>

@@ -112,4 +112,15 @@ describe('RestTimer switch-sides pause', () => {
     expect(useUI.getState().toastMsg).toBe('')
     expect(host.querySelector('#timer')).toBeNull()
   })
+
+  it('shows the 3s auto-hide countdown when restAutoHide is enabled', () => {
+    useStore.setState({ S: { ...useStore.getState().S, restAutoHide: true } })
+    act(() => useUI.getState().startRest(1, 0))
+    mount()
+    act(() => vi.advanceTimersByTime(1000))
+    expect(host.querySelector('#timer.rest.ready.autohide')).not.toBeNull()
+    expect(host.querySelector('#timer .lbl').textContent).toBe('Hiding in 3s')
+    act(() => vi.advanceTimersByTime(1000))
+    expect(host.querySelector('#timer .lbl').textContent).toBe('Hiding in 2s')
+  })
 })

@@ -6440,4 +6440,6 @@ export default {
   "{0} clip": "{0} klip",
   "{0} clips": {"one":"{0} klip","few":"{0} klipy","many":"{0} klipów","other":"{0} klipu"},
   "Next set, countdowns and records": "Następna seria, odliczanie i rekordy",
+  "Hiding in {0}s": "Zniknie za {0} s",
+  "Muted": "Wyciszono",
 }

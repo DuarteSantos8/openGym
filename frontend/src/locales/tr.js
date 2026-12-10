@@ -6440,4 +6440,6 @@ export default {
   "{0} clip": "{0} klip",
   "{0} clips": "{0} klip",
   "Next set, countdowns and records": "Sonraki set, geri sayım ve rekorlar",
+  "Hiding in {0}s": "{0} sn içinde gizlenir",
+  "Muted": "Sessiz",
 }

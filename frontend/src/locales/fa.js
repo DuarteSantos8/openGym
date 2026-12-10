@@ -6406,4 +6406,6 @@ export default {
   "{0} clip": "{0} کلیپ",
   "{0} clips": "{0} کلیپ",
   "Next set, countdowns and records": "ست بعدی، شمارش معکوس و رکوردها",
+  "Hiding in {0}s": "پنهان شدن تا {0} ثانیه",
+  "Muted": "بی‌صدا",
 }

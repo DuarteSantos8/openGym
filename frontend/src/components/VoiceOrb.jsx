@@ -8,6 +8,7 @@ import { hush, onVoices, pickedVoice, speechLang, speechSupported, voiceLabel, v
 import { NATURAL_VOICES, autoNatural, naturalState, onNatural } from '../lib/natural-voice.js'
 import { onVoiceLoading, tickNative } from '../lib/rest-alert.js'
 import { isOn } from '../lib/modules.js'
+import { useKeyboardOpen } from '../lib/kb-open.js'
 import { nav } from '../lib/nav.js'
 import { t } from '../lib/i18n.js'
 import Icon from './Icon.jsx'
@@ -59,6 +60,7 @@ export default function VoiceOrb() {
 
 function Orb() {
   const c = useCaption()
+  const kbOpen = useKeyboardOpen()
   const rest = useUI(s => !!(s.timer || s.work || s.countIn))
   // Which bar it is: the element changes between a rest, a hold and a count-in, and gains a row for auto holds.
   const barKey = useUI(s => [!!s.countIn, !!s.work, !!s.timer, s.timer?.ready, s.timer?.kind].join())
@@ -91,15 +93,22 @@ function Orb() {
   const hold = useRef(false)
   const panel = useRef(null)
   const barEl = useRef(null)
+  const orbBtn = useRef(null)
   const press = useRef({ timer: 0, long: false })
   const hintTimers = useRef([])
 
   const card = c.kind === 'card' && !!c.text
   const silent = c.silent && !!c.text && !muted
   const speaking = c.speaking && !!c.text && !muted && !silent
+  const isCoach = !!c.source && !muted && !silent
   // Unread: a Coach card (it has a source), or a line the phone did not say. A long spoken cue was heard.
   const dot = ((card && !!c.source) || silent) && !muted && !bar && c.shownAt !== ack
-  const shut = () => { setActs(false); useCaption.getState().close() }
+  const restoreFocus = () => {
+    if (!panel.current?.contains(document.activeElement)) return
+    const target = (bar ? barEl.current?.querySelector('.vo-cap') : null) || orbBtn.current
+    target?.focus?.()
+  }
+  const shut = () => { restoreFocus(); setActs(false); useCaption.getState().close() }
 
   // The muted look (grey orb, flat lines) comes after the wash, not with it; unmuting is at once.
   const [settled, setSettled] = useState(muted)
@@ -246,22 +255,25 @@ function Orb() {
       const w = barEl.current?.offsetWidth
       if (w) barEl.current.style.setProperty('--vo-x', (56 / w).toFixed(4)) // closed, the bar is exactly the orb's 56 px
       const bh = bar ? Math.max(56, barEl.current?.offsetHeight || 0) : 56
-      const h = (bh + (panelOpen ? 8 + (panel.current?.offsetHeight || 0) : 0)) + 'px'
+      const docked = rest && b.classList.contains('no-tabbar') && bar
+      const h = (bh + (panelOpen ? (docked ? 0 : 8) + (panel.current?.offsetHeight || 0) : 0)) + 'px'
       if (b.style.getPropertyValue('--vp-h') !== h) b.style.setProperty('--vp-h', h) // a same-value write still re-styles the page
     }
     size()
     b.classList.add('vpill')
+    b.classList.toggle('vpill-bar', bar)
+    b.classList.toggle('vpill-panel', panelOpen)
     const ro = typeof ResizeObserver === 'function' ? new ResizeObserver(size) : null
     if (barEl.current) ro?.observe(barEl.current)
     if (panelOpen && panel.current) ro?.observe(panel.current)
-    return () => { ro?.disconnect(); b.classList.remove('vpill'); b.style.removeProperty('--vp-h') }
-  }, [bar, panelOpen])
+    return () => { ro?.disconnect(); b.classList.remove('vpill', 'vpill-bar', 'vpill-panel'); b.style.removeProperty('--vp-h') }
+  }, [bar, panelOpen, rest])
 
   // When the rest bar comes or goes the orb's place changes: slide it from the old place (FLIP), never animate `bottom`.
   useEffect(() => {
     const b = document.body
     // What --vp-b depends on (index.css): only a change here can move the orb, so only then read layout.
-    const where = () => [b.classList.contains('resting'), b.classList.contains('no-tabbar'), b.style.getPropertyValue('--vp-rb')].join()
+    const where = () => [b.classList.contains('resting'), b.classList.contains('no-tabbar'), b.classList.contains('vpill-bar'), b.style.getPropertyValue('--vp-rb')].join()
     let slide = [] // the running FLIP animations; a second move starts from where the orb is drawn
     let last = root.current.offsetTop, key = where()
     const sync = () => { last = root.current.offsetTop }
@@ -269,6 +281,7 @@ function Orb() {
       const k = where()
       if (k === key) return
       key = k
+      if (b.classList.contains('kb-open')) { last = root.current.offsetTop; return }
       const before = root.current.getBoundingClientRect().top // drawn, with the running slide's transform
       slide.forEach(a => a.cancel?.())
       slide = []
@@ -297,13 +310,15 @@ function Orb() {
     words = <span className="vo-ln"><span className="vo-c2">{t('Voice is muted for this workout')}</span></span>
     spoken = t('Voice is muted for this workout')
   } else if (card) {
-    words = <span className="vo-tx"><span className="vo-c1">{c.source || row}</span>{c.source && <span className="vo-meta">{row}</span>}</span>
+    words = <span className="vo-tx"><span className="vo-c1">{c.source ? <><Icon name="sparkles" className="vo-coach-ico" />{c.source}</> : row}</span>{c.source && <span className="vo-meta">{row}</span>}</span>
     spoken = [c.source, row].filter(Boolean).join(', ')
   } else if (silent) {
     words = <span className="vo-tx"><Line text={c.text} className="vo-c1" /><span className="vo-meta" aria-hidden="true">{age}</span></span>
     spoken = c.text + ' ' + age
   } else if (c.text) {
-    words = <Line text={c.text} className="vo-c2" />
+    words = c.source
+      ? <span className="vo-tx"><span className="vo-coach-tag"><Icon name="sparkles" />{c.source}</span><Line text={c.text} className="vo-c2" /></span>
+      : <Line text={c.text} className="vo-c2" />
     spoken = c.text
   } else if (c.last) {
     const ago = agoText(Math.floor((Date.now() - c.lastAt) / 1000))
@@ -330,7 +345,7 @@ function Orb() {
       <div className="vo-row">
         <button type="button" className="vo-btn vo-dis" onClick={dismiss}>{t('Dismiss')}</button>
         {round(stopOrReplay.label, stopOrReplay.icon, stopOrReplay.on)}
-        {round(t('Mute spoken cues'), 'speakerSlash', () => cues.mute(true))}
+        {round(t('Mute spoken cues'), 'speakerSlash', () => { restoreFocus(); cues.mute(true) })}
         {round(t('Open voice settings'), 'gear', settings)}
       </div>
     </>
@@ -339,7 +354,7 @@ function Orb() {
   } else {
     body = <div className="vo-acts">
       <button type="button" aria-label={stopOrReplay.label} onClick={stopOrReplay.on}><i><Icon name={stopOrReplay.icon} /></i>{stopOrReplay.word}</button>
-      <button type="button" aria-label={t('Mute spoken cues')} onClick={() => cues.mute(true)}><i><Icon name="speakerSlash" /></i>{t('Mute')}</button>
+      <button type="button" aria-label={t('Mute spoken cues')} onClick={() => { restoreFocus(); cues.mute(true) }}><i><Icon name="speakerSlash" /></i>{t('Mute')}</button>
       <button type="button" aria-label={t('Open voice settings')} onClick={settings}><i><Icon name="gear" /></i>{t('Settings')}</button>
     </div>
   }
@@ -352,32 +367,32 @@ function Orb() {
           : (bar ? t('Voice, {0}. Hide the words.', who) : t('Voice, {0}. Show the words.', who))
 
   const orbLabel = loading ? label + ' ' + t('Loading, please wait…') : label
-  const cls = ['vo-orb', loading && 'loading', settled && 'muted', silent && 'sil', speaking && 'sp', held && 'held', dot && 'dot'].filter(Boolean).join(' ')
+  const cls = ['vo-orb', loading && 'loading', settled && 'muted', silent && 'sil', speaking && 'sp', held && 'held', dot && 'dot', isCoach && 'coach'].filter(Boolean).join(' ')
   // Focus inside the bar holds the line (the store defers hide while `expanded`), so it never goes from under a finger or a screen reader.
   return <>
-    <div ref={fx} className={'vo-fx' + (muted || silent || bar ? ' off' : '')} aria-hidden="true">
+    <div ref={fx} className={'vo-fx' + (muted || silent || bar || kbOpen ? ' off' : '')} aria-hidden="true">
       <i ref={halo} className="vo-halo" />
     </div>
     {/* In bar mode the halo gives way to the light along the screen's bottom edge (one glow at a time). It stays mounted, so closing the bar fades it out. */}
-    <div className={'vo-glow' + (!bar ? '' : speaking ? ' on sp' : muted ? ' on mut' : '') + (rest ? ' rest' : '')} aria-hidden="true"><i />
+    <div className={'vo-glow' + (!bar || kbOpen ? '' : speaking ? ' on sp' : muted ? ' on mut' : '') + (rest ? ' rest' : '')} aria-hidden="true"><i />
       {/* The bright patch crosses once over the estimated length of the line (not for 1 or 2 words); it pauses when the voice stops, so it fades with the glow. The hairline is the light-mode edge. */}
       {!muted && !silent && c.text && c.text.trim().split(/\s+/).length > 2 && <b key={c.shownAt} className="vo-gh" style={{ animationDuration: speakMs(c.text) + 'ms' }} />}
       <b className="vo-ge" />
     </div>
-    <div ref={root} className="vo">
+    <div ref={root} className={'vo' + (kbOpen ? ' kb-hide' : '')} inert={kbOpen || undefined}>
       <div className="vo-stack"
         onFocus={() => useCaption.getState().open()}
         onBlur={e => { if (!acts && !e.currentTarget.contains(e.relatedTarget)) useCaption.getState().close() }}>
-        <div ref={barEl} className={'vo-bar' + (bar ? ' on' : '')} inert={!bar}>
+        <div ref={barEl} className={'vo-bar' + (bar ? ' on' : '') + (isCoach ? ' coach' : '')} inert={!bar}>
           <button type="button" className="vo-cap" aria-expanded={acts}
             aria-label={speaking ? t('Voice actions') : spoken + '. ' + t('Voice actions')}
             onClick={() => { if (acts) shut(); else { setActs(true); useCaption.getState().open() } }}>
             <span className="vo-words" aria-hidden={speaking || undefined}>{words}</span>
           </button>
         </div>
-        <div ref={panel} className={'vo-panel' + (panelOpen ? ' on' : '')} inert={!panelOpen}>{body}</div>
+        <div ref={panel} className={'vo-panel' + (panelOpen ? ' on' : '') + (isCoach ? ' coach' : '')} inert={!panelOpen}>{body}</div>
       </div>
-      <button type="button" className={cls} aria-expanded={bar} aria-label={orbLabel}
+      <button ref={orbBtn} type="button" className={cls} aria-expanded={bar} aria-label={orbLabel}
         onPointerDown={down} onPointerUp={release} onPointerLeave={release} onPointerCancel={release}
         onContextMenu={e => e.preventDefault()} onClick={click}>
         <span ref={orbBody} className="vo-body"><i className="vo-b1" /><i className="vo-b2" /><i ref={core} className="vo-core" /><i className={'vo-wash' + (wash ? ' go' : '')} key={wash} /></span>

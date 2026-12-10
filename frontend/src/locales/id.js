@@ -6405,4 +6405,6 @@ export default {
   "{0} clip": "{0} klip",
   "{0} clips": "{0} klip",
   "Next set, countdowns and records": "Set berikutnya, hitungan mundur, dan rekor",
+  "Hiding in {0}s": "Sembunyi dalam {0} dtk",
+  "Muted": "Dibisukan",
 };

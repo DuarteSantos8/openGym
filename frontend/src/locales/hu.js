@@ -6443,4 +6443,6 @@ export default {
   "{0} clip": "{0} klip",
   "{0} clips": "{0} klip",
   "Next set, countdowns and records": "Következő sorozat, visszaszámlálás és rekordok",
+  "Hiding in {0}s": "Elrejtés {0} mp múlva",
+  "Muted": "Némítva",
 }

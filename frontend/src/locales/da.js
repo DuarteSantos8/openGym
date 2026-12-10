@@ -6380,4 +6380,6 @@ export default {
   "{0} clip": "{0} klip",
   "{0} clips": "{0} klip",
   "Next set, countdowns and records": "Næste sæt, nedtælling og rekorder",
+  "Hiding in {0}s": "Skjules om {0} s",
+  "Muted": "Lydløs",
 }

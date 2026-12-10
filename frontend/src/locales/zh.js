@@ -6440,4 +6440,6 @@ export default {
   "{0} clip": "{0} 个音频",
   "{0} clips": "{0} 个音频",
   "Next set, countdowns and records": "下一组、倒计时和个人纪录",
+  "Hiding in {0}s": "{0} 秒后隐藏",
+  "Muted": "已静音",
 }

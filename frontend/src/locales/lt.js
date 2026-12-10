@@ -6436,4 +6436,6 @@ export default {
   "{0} clip": "{0} įrašas",
   "{0} clips": {"one":"{0} įrašas","few":"{0} įrašai","many":"{0} įrašų","other":"{0} įrašo"},
   "Next set, countdowns and records": "Kitas priėjimas, atgalinis skaičiavimas ir rekordai",
+  "Hiding in {0}s": "Paslėps po {0} s",
+  "Muted": "Nutildyta",
 }

@@ -6440,4 +6440,6 @@ export default {
   "{0} clip": "{0} clip",
   "{0} clips": "{0} clips",
   "Next set, countdowns and records": "Série suivante, décomptes et records",
+  "Hiding in {0}s": "Masqué dans {0} s",
+  "Muted": "Muet",
 }

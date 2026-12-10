@@ -6495,4 +6495,6 @@ export default {
   "{0} clip": "{0} مقطع",
   "{0} clips": "{0} مقاطع",
   "Next set, countdowns and records": "المجموعة التالية والعد التنازلي والأرقام القياسية",
+  "Hiding in {0}s": "يختفي خلال {0} ث",
+  "Muted": "مكتوم",
 }

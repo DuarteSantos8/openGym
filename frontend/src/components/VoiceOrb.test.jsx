@@ -891,4 +891,21 @@ describe('the style', () => {
     expect(lift).not.toBeNull()
     expect(idx.indexOf(lift[0])).toBeGreaterThan(idx.indexOf('body.no-tabbar.resting #toast{'))
   })
+
+  it('marks AI Coach cues with .coach and tucks the orb when the keyboard opens', async () => {
+    await setS({ ...S0, voiceBar: true })
+    await mount()
+    await show(SHORT, { source: 'Coach' })
+    expect(q('.vo-bar').classList.contains('coach')).toBe(true)
+    expect(q('.vo-coach-tag').textContent).toContain('Coach')
+    await act(async () => {
+      document.documentElement.setAttribute('data-native-kb', '')
+      document.documentElement.style.setProperty('--native-kb', '280px')
+      await Promise.resolve()
+    })
+    expect(q('.vo').classList.contains('kb-hide')).toBe(true)
+    expect(q('.vo').hasAttribute('inert')).toBe(true)
+    document.documentElement.removeAttribute('data-native-kb')
+    document.documentElement.style.removeProperty('--native-kb')
+  })
 })

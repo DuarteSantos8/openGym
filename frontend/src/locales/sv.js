@@ -6487,4 +6487,6 @@ export default {
   "{0} clip": "{0} klipp",
   "{0} clips": "{0} klipp",
   "Next set, countdowns and records": "Nästa set, nedräkning och rekord",
+  "Hiding in {0}s": "Döljs om {0} s",
+  "Muted": "Ljud av",
 }

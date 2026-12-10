@@ -6460,4 +6460,6 @@ export default {
   "{0} clip": "{0} Clip",
   "{0} clips": "{0} Clips",
   "Next set, countdowns and records": "Nächster Satz, Countdowns und Rekorde",
+  "Hiding in {0}s": "Blendet in {0} s aus",
+  "Muted": "Stumm",
 }

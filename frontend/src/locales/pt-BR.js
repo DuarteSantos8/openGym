@@ -4736,6 +4736,8 @@ export const PT_BR_OVERRIDES = {
   "{0} clip": "{0} clipe",
   "{0} clips": "{0} clipes",
   "Next set, countdowns and records": "Próxima série, contagens e recordes",
+  "Hiding in {0}s": "Ocultando em {0} s",
+  "Muted": "Silenciado",
 }
 
 export default { ...pt, ...PT_BR_OVERRIDES }

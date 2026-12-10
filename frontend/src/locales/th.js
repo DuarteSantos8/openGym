@@ -6451,4 +6451,6 @@ export default {
   "{0} clip": "{0} คลิป",
   "{0} clips": "{0} คลิป",
   "Next set, countdowns and records": "เซตถัดไป นับถอยหลัง และสถิติ",
+  "Hiding in {0}s": "ซ่อนใน {0} วิ",
+  "Muted": "ปิดเสียง",
 }

@@ -6372,4 +6372,6 @@ export default {
   "{0} clip": "{0}件のクリップ",
   "{0} clips": "{0}件のクリップ",
   "Next set, countdowns and records": "次のセット、カウントダウン、記録",
+  "Hiding in {0}s": "{0}秒後に非表示",
+  "Muted": "ミュート",
 }

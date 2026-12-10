@@ -6406,4 +6406,6 @@ export default {
   "{0} clip": "{0} đoạn",
   "{0} clips": "{0} đoạn",
   "Next set, countdowns and records": "Hiệp tiếp theo, đếm ngược và kỷ lục",
+  "Hiding in {0}s": "Ẩn sau {0} giây",
+  "Muted": "Đã tắt tiếng",
 };

@@ -6406,4 +6406,6 @@ export default {
   "{0} clip": "{0} klip",
   "{0} clips": {"one":"{0} klip","few":"{0} klipy","many":"{0} klipů","other":"{0} klipů"},
   "Next set, countdowns and records": "Další série, odpočty a rekordy",
+  "Hiding in {0}s": "Zmizí za {0} s",
+  "Muted": "Ztlumeno",
 }
