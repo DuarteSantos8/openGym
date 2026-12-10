@@ -23,11 +23,12 @@ let server
 if (viaApi) {
   let remote = null, scopes = null, equipment = false
   try {
-    remote = createRemoteProfile(apiConfig(env))
+    const config = apiConfig(env)
+    remote = createRemoteProfile(config)
     const me = await remote.me()
-    scopes = isScoped(env.OPENGYM_TOKEN) ? me.scopes : null
+    scopes = isScoped(config.token) ? me.scopes : null
     equipment = me.equipment
-    console.error(`[opengym-mcp] serving profile ${me.user.name} (${me.user.id}) through ${apiConfig(env).base}`)
+    console.error(`[opengym-mcp] serving profile ${me.user.name} (${me.user.id}) through ${config.base}`)
   } catch (e) {
     // The usual tools still report the connection error when called.
     console.error(`[opengym-mcp] ${e.message}`)

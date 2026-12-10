@@ -11,6 +11,7 @@ import path from 'node:path';
 import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { createToken } from '../tokens.js';
+import { addEquipment } from '../equipment-token.js';
 import { boundPort } from './helpers.mjs';
 
 const API = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -246,4 +247,33 @@ test('equipment only lets the designated token add to one gym over the previewed
   assert.equal(noop.body.rev, doc._rev);
   assert.equal(doc.routines[0].name, 'Push');
   assert.equal((await h.call('GET', '/api/data', { headers: page('u_t_2') })).body.state.equipProfiles, undefined);
+});
+
+test('equipment repairs a stale active-gym dumbbell copy before reporting a no-op', () => {
+  const stale = { weights: [5], _ts: 1 };
+  const latest = { weights: [5, 10], _ts: 2 };
+  for (const [profileWeights, topWeights] of [[stale, latest], [latest, stale]]) {
+    const profile = { id: 'g1', name: 'Test gym', equipment: ['dumbbell'], dumbbells: { kg: profileWeights } };
+    const state = { invGym: profile.id, equipProfiles: [profile], dumbbells: { kg: topWeights } };
+    const input = { name: profile.name, dumbbells: { kg: [10] } };
+
+    const { next, changed } = addEquipment(state, input);
+    assert.equal(changed, true);
+    assert.deepEqual(next.equipProfiles[0].dumbbells.kg, latest);
+    assert.deepEqual(next.dumbbells.kg, latest);
+    assert.deepEqual(state.equipProfiles[0].dumbbells.kg, profileWeights);
+    assert.equal(addEquipment(next, input).changed, false);
+  }
+});
+
+test('the Smith equipment category adds the smith kind when machine IDs are used', () => {
+  const profile = { id: 'g1', name: 'Test gym', equipment: ['sled machine'], machines: ['leg-press'] };
+  const input = { name: profile.name, equipment: ['smith machine'] };
+  const result = addEquipment({ equipProfiles: [profile] }, input);
+  assert.deepEqual(result.profile.machines, ['leg-press', 'smith']);
+  assert.ok(result.profile.equipment.includes('smith machine'));
+
+  const legacy = { ...profile, machines: [] };
+  assert.deepEqual(addEquipment({ equipProfiles: [legacy] }, input).profile.machines, []);
+  assert.ok(addEquipment({}, { ...input, machines: ['leg-press'] }).profile.machines.includes('smith'));
 });

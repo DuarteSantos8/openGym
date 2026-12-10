@@ -37,10 +37,11 @@ export function addEquipment(cur, body) {
   if (equipment.length || machines.length || hasWeights) {
     profile.equipment = union(list(profile.equipment), [...equipment, ...machines.flatMap(id => catalog.machines[id]), ...(hasWeights ? ['dumbbell'] : [])]);
   }
-  if (machines.length) {
-    const kinds = list(previous?.machines).filter(id => Object.hasOwn(catalog.machines, id));
+  const kinds = list(previous?.machines).filter(id => Object.hasOwn(catalog.machines, id));
+  const addSmithKind = equipment.includes('smith machine') && (kinds.length > 0 || machines.length > 0);
+  if (machines.length || addSmithKind) {
     const inferred = Object.keys(catalog.machines).filter(id => catalog.machines[id].some(eq => list(previous?.equipment).includes(eq)));
-    profile.machines = union(kinds.length ? kinds : inferred, machines);
+    profile.machines = union(kinds.length ? kinds : inferred, addSmithKind ? [...machines, 'smith'] : machines);
   }
 
   const mirrored = previous && (cur.invGym ?? cur.activeEquipId) === previous.id;
@@ -55,11 +56,15 @@ export function addEquipment(cur, body) {
       const a = own[key], b = top[key];
       const latest = (Number(a?._ts) || 0) > (Number(b?._ts) || 0) ? a : b ?? a;
       const ts = Math.max(Date.now(), (Number(latest?._ts) || 0) + 1);
-      const change = key === 'none'
-        ? latest?.on === true && { on: false, _ts: ts }
-        : { weights: union(list(latest?.weights), dumbbells[key]).sort((x, y) => x - y), _ts: ts };
-      if (!change || (key !== 'none' && JSON.stringify(change.weights) === JSON.stringify(latest?.weights))) continue;
-      inventory[key] = mirror[key] = change;
+      let entry = latest;
+      if (key === 'none') {
+        if (latest?.on === true) entry = { on: false, _ts: ts };
+      } else {
+        const weights = union(list(latest?.weights), dumbbells[key]).sort((x, y) => x - y);
+        if (JSON.stringify(weights) !== JSON.stringify(latest?.weights)) entry = { weights, _ts: ts };
+      }
+      // A retry can add no weight and still need to repair one of the active gym's copies.
+      if (entry) inventory[key] = mirror[key] = entry;
     }
     profile.dumbbells = inventory;
     if (mirrored) next.dumbbells = mirror;

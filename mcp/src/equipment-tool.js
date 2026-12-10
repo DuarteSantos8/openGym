@@ -8,7 +8,7 @@ const weights = z.array(z.number().positive().lt(10000)).max(200).optional()
 
 export const equipmentTool = {
   name: 'upsert_equipment',
-  description: 'Create a named openGym equipment profile or add equipment, machines and actual dumbbell weights to an existing gym. A preview is the default. To save, repeat the same inputs with dry_run: false and expected_revision set to the preview rev.',
+  description: 'Create a named openGym equipment profile or add equipment, machines and actual dumbbell weights to an existing gym. Adding the smith machine category also adds the smith machine ID when the profile uses machine IDs. A preview is the default. To save, repeat the same inputs with dry_run: false and expected_revision set to the preview rev.',
   schema: {
     name: z.string().trim().min(1).max(100).describe('Exact name of the gym, matched without case'),
     equipment: z.array(z.enum(ALL_EQUIPMENT)).optional().describe('Equipment categories and accessories to add'),
