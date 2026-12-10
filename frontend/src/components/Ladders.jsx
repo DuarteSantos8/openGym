@@ -3,9 +3,9 @@ import { useStore } from '../store/useStore.js'
 import { useUI } from '../store/useUI.js'
 import { t, exerciseNameFor, exerciseNameClass } from '../lib/i18n.js'
 import { nameIn, said } from '../lib/a11y-name.js'
-import { uid, exerciseNameText } from '../lib/format.ts'
+import { uid, exerciseNameText, capFirst } from '../lib/format.ts'
 import { exOr } from '../lib/exercises.ts'
-import { isHoldRung, rungEntry, slotOnRung } from '../lib/skill-ladder.js'
+import { isHoldRung, rungEntry, slotOnRung, slotOfLadder } from '../lib/skill-ladder.js'
 import { allLadders, reachedRung, saveLadder, deleteLadder, STEPS_MAX, NAME_MAX } from '../lib/ladders.js'
 import { LADDER_TOP, LADDER_BOTTOM, LADDER_SEC_TOP, LADDER_SEC_BOTTOM } from '../lib/progression.ts'
 import { exerciseDetailSheet, exercisePicker, confirmSheet } from '../sheets.jsx'
@@ -44,7 +44,7 @@ export function TrainIt ({ ladder, rung, close }) {
       let r = rid === '_new' ? null : s.routines.find(x => x.id === rid)
       if (!r) { r = { id: uid(), name: ladderName(ladder), emoji: DEFAULT_GLYPH, ex: [] }; s.routines.push(r) }
       // A rung of this ladder already in the routine moves up instead of a second one joining.
-      const at = r.ex.findIndex(e => ladder.steps.includes(e.id))
+      const at = slotOfLadder(r.ex, ladder, s)
       if (at >= 0) r.ex[at] = slotOnRung(r.ex[at], id, s, { fresh: true })
       else r.ex.push(rungEntry(id, s))
       name = r.name
@@ -61,7 +61,7 @@ export function TrainIt ({ ladder, rung, close }) {
       {S.routines.map(r => <button type="button" key={r.id} className="item" onClick={() => put(r.id)}>
         <span className="lrow-i"><Icon name={glyphOf(r.emoji)} /></span>
         <span className="grow"><span className="tt">{r.name}</span></span>
-        {r.ex.some(e => ladder.steps.includes(e.id)) && <span className="tag">{t('moves up')}</span>}
+        {r.ex.some(e => ladder.steps.includes(e.id)) && <span className="tag">{capFirst(t('moves up'))}</span>}
         <Icon name="plus" className="chev" />
       </button>)}
       <button type="button" className="item" onClick={() => put('_new')}>
