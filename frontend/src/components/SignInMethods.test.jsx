@@ -169,4 +169,38 @@ describe("SignInMethods account switch", () => {
     expect(btn("Remove")).toBeFalsy()
     expect(host.textContent).toContain("Try again")
   })
+
+  it("a typed username does not carry to the next account", async () => {
+    mocks.user = googleUser
+    mocks.methods = { username: null, providers: ["google.com"], passkeys: [] }
+    await render()
+    await click(btn("Add a passkey"))
+    const input = host.querySelector("input")
+    await act(async () => {
+      const set = Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, "value").set
+      set.call(input, "HalfTyped")
+      input.dispatchEvent(new Event("input", { bubbles: true }))
+    })
+    expect(host.querySelector("input").value).toBe("HalfTyped")
+    await act(async () => {
+      for (const fn of [...mocks.authListeners]) fn({ user: { ...googleUser, uid: "u3", email: "other@gmail.com" }, ready: true })
+    })
+    await act(async () => {})
+    expect(host.querySelector("input")).toBeFalsy() // ask-name form reset for the new account
+  })
+
+  it("an in-flight action finishing after a switch does not toast for the new account", async () => {
+    mocks.user = passkeyUser
+    mocks.methods = { username: "Alex", providers: [], passkeys: [cred("cred-1")] }
+    let release
+    mocks.fbLinkGoogle.mockImplementation(() => new Promise(r => { release = () => r({ redirect: false }) }))
+    await render()
+    await act(async () => { btn("Link Google").click() })
+    await act(async () => {
+      for (const fn of [...mocks.authListeners]) fn({ user: googleUser, ready: true })
+    })
+    await act(async () => { release() })
+    await act(async () => {})
+    expect(mocks.toast).not.toHaveBeenCalledWith("Google linked")
+  })
 })

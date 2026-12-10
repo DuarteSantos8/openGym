@@ -58,6 +58,11 @@ export default function SignInMethods() {
 
   useEffect(() => { load() }, [load])
 
+  // The typed username, the ask-name form and the busy flag belong to the
+  // account they were started under: switching accounts in place must not
+  // carry one account's half-typed name (or a stuck busy state) to the next.
+  useEffect(() => { setName(''); setAskName(false); setBusy(false) }, [uid])
+
   // Coming back from a Google link redirect: report how it went, then re-read the list
   // (the link itself already landed on the account while we were away).
   useEffect(() => {
@@ -73,18 +78,23 @@ export default function SignInMethods() {
   if (!mod || !auth.user) return null
 
   const run = async (fn, okMsg, after) => {
+    const forUid = uid
     setBusy(true)
     try {
       const out = await fn()
       if (out && out.redirect) return // the page is leaving for Google; nothing to report
+      // The account switched while this was in flight: its result (and its
+      // toast) belong to the previous account, not the one now on screen.
+      if (uidRef.current !== forUid) return
       if (okMsg) toast(okMsg)
       if (after) after()
       load()
     } catch (e) {
+      if (uidRef.current !== forUid) return
       if (e?.name === 'NotAllowedError' || e?.name === 'AbortError') return
       const friendly = accountErrorText(e)
       toast(friendly ? t(friendly) : (e?.message || t('Something went wrong')))
-    } finally { setBusy(false) }
+    } finally { if (uidRef.current === forUid) setBusy(false) }
   }
 
   const shown = data && data.forUid === uid ? data.value : null
