@@ -1157,6 +1157,11 @@ body.chips-dragging *{cursor:inherit}
 .exnote-i{flex:none;font-size:var(--fs-footnote);margin-top:3px;opacity:.78}
 .exnotes>.exnote.dense .exnote-i{margin-top:2px}
 .exnotes>.exnote>span{flex:1;min-width:0}
+button.exnote-btn{width:100%;min-height:44px;align-items:center;border:0;background:transparent;font-family:inherit;font-weight:inherit;color:inherit;text-align:start;cursor:pointer;transition:background-color 140ms var(--ease-out,cubic-bezier(0.23,1,0.32,1)),transform 160ms var(--ease-out,cubic-bezier(0.23,1,0.32,1))}
+button.exnote-btn:active{background:var(--surface-2);transform:scale(var(--press-scale-card))}
+.exnote-edit-ic{flex:none;color:var(--acc-ink);font-size:var(--fs-caption);margin-top:3px;opacity:.82}
+@media (prefers-reduced-motion:reduce){button.exnote-btn:active{transform:none;opacity:.7}}
+:root.reduce-motion button.exnote-btn:active{transform:none;opacity:.7}
 
 /* --- search field --- */
 .searchf{position:relative;display:flex;align-items:center}

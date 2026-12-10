@@ -981,7 +981,9 @@ function ExerciseBlock({ entryIdx, compact, listed, dense, editing, onToggle, on
       <Icon name="pin" className="exnote-i" />
       <span>{t('From {0}:', fmtDate(pinnedNote.d, true))} {pinnedNote.note}</span>
     </div>}
-    {entry.note && <div className={noteClass}><Icon name="note" className="exnote-i" /><span>{entry.note}</span></div>}
+    {entry.note && <button type="button" className={noteClass + ' exnote-btn'} aria-label={inEx(t('Note'))} onClick={() => exerciseNoteSheet(entryIdx)}>
+      <Icon name="note" className="exnote-i" /><span>{entry.note}</span><Icon name="pencil" className="exnote-edit-ic" />
+    </button>}
   </div>
   return <>
     {/* Animations set to Small: a thumbnail beside the name instead of a strip above it, so the
