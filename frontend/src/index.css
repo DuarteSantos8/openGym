@@ -1502,12 +1502,12 @@ button.whdr-gym{color:var(--acc-ink);cursor:pointer}
 .hband{--z1:#42aeff;--z2:#47feed;--z3:#bdff01;--z4:#ff8c0e;--z5:#ff0e75;display:flex;flex-wrap:wrap;align-items:center;gap:2px 4px;margin:-2px 0 8px;padding-block:2px;padding-inline:10px 2px;border-radius:12px;background:var(--surface)}
 .hband-main{flex:1;min-width:0;display:flex;align-items:center;gap:10px;min-height:36px;padding:0;border:0;background:none;color:var(--label);font:inherit;text-align:start}
 .hband-now{display:flex;align-items:baseline;gap:4px;flex:none;font-variant-numeric:tabular-nums}
-.hband-now b{font-size:17px;font-weight:600}
-.hband-now small{font-size:12px;color:var(--label-2)}
-.hband-heart{color:var(--z5);font-size:14px}
-.hband-zone{align-self:center;margin-inline-start:4px;padding:1px 6px;border-radius:6px;font-size:11px;font-weight:600}
+.hband-now b{font-size:var(--fs-body);font-weight:600}
+.hband-now small{font-size:var(--fs-caption);color:var(--label-2)}
+.hband-heart{color:var(--z5);font-size:var(--fs-footnote)}
+.hband-zone{align-self:center;margin-inline-start:4px;padding:1px 6px;border-radius:6px;font-size:var(--fs-caption2);font-weight:600}
 .hband-spark{flex:1;min-width:0;height:22px;color:var(--label-2)}
-.hband-avg{flex:1;text-align:end;padding-inline-end:8px;font-size:12px;color:var(--label-2)}
+.hband-avg{flex:1;text-align:end;padding-inline-end:8px;font-size:var(--fs-caption);color:var(--label-2)}
 .hband-fold{flex:none}
 .hband.big{padding:2px 10px 8px}
 .heart-graph{width:100%;height:auto;display:block;flex:none}
