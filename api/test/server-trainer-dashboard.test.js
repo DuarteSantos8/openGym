@@ -494,7 +494,7 @@ test('quota failure is per member, rolls back newly adopted media, and leaves su
   const rev = h.state('u_lea')._rev;
   const result = (await assignExercise(h)).body;
   assert.equal(result.results[0].reason, 'media-quota');
-  assert.equal(result.results[0].usage.bytes, filler.length);
+  assert.deepEqual(result.results[0], { memberId: 'u_lea', name: 'Lea', outcome: 'skipped', reason: 'media-quota' });
   assert.equal(result.results[1].outcome, 'applied');
   assert.equal((await h.raw('u_tim', 'GET', `/api/media/${ref.hash}`)).status, 200);
   assert.equal(result.results[0].outcome, 'skipped');
@@ -508,6 +508,7 @@ test('quota failure is per member, rolls back newly adopted media, and leaves su
   const accept = await h.call('u_lea', 'POST', '/api/sharing/inbox/answer', { id: item.id, accept: true });
   assert.equal(accept.status, 413);
   assert.equal(accept.body.code, 'media-quota');
+  assert.equal(accept.body.usage.bytes, filler.length);
   assert.equal(getExercise(h), undefined);
   assert.equal((await h.call('u_lea', 'GET', '/api/sharing/inbox')).body.items.find(i => i.id === item.id).status, 'open');
 });
@@ -573,4 +574,30 @@ test('opt-in hard-link exemption allows a full recipient to accept exercise medi
   const upload = await h.raw('u_lea', 'PUT', `/api/media/${M.sha(extra)}`, extra, { 'Content-Type': 'image/jpeg', Origin: 'http://localhost:8080' });
   assert.equal(upload.status, 413);
   assert.equal((await upload.json()).code, 'media-quota');
+});
+
+test('a recipient filesystem failure returns a skipped result and does not abort a batch', async t => {
+  const bytes = M.jpeg(), ref = exerciseRef(bytes);
+  const h = await start(t, {}, {}, exerciseState(ref));
+  await uploadExerciseFile(h, bytes);
+  const { gym } = await connected(h, { plans: 'apply' });
+  const { code } = (await h.call('u_marco', 'POST', '/api/trainer/codes', { gymId: gym.id })).body;
+  const preview = (await h.call('u_tim', 'POST', '/api/sharing/code', { code })).body;
+  const second = (await h.call('u_tim', 'POST', '/api/sharing/connect', { code, scopes: { plans: 'apply' }, consent: preview.consent, lang: 'de' })).body;
+  assert.equal((await h.call('u_marco', 'POST', '/api/trainer/requests/answer', { id: second.id, accept: true })).status, 200);
+  // A file where the recipient's upload directory should be makes mkdir fail even as root.
+  const brokenDir = path.join(h.dataDir, 'uploads', 'u_lea');
+  fs.rmSync(brokenDir, { recursive: true, force: true });
+  fs.writeFileSync(brokenDir, 'not a directory');
+  const before = h.state('u_lea')._rev;
+  const response = await h.call('u_marco', 'POST', '/api/trainer/assign', { memberIds: ['u_tim', 'u_lea'], routineId: 'm1' });
+  assert.equal(response.status, 200);
+  assert.deepEqual(response.body.results.map(r => [r.outcome, r.reason]), [['applied', undefined], ['skipped', 'media-io']]);
+  assert.equal(h.state('u_lea')._rev, before);
+  assert.equal(getExercise(h), undefined);
+  assert.equal((await h.raw('u_tim', 'GET', `/api/media/${ref.hash}`)).status, 200);
+  // Also prove the failure does not prevent a later recipient from being processed.
+  const reverse = await assignExercise(h);
+  assert.equal(reverse.status, 200);
+  assert.deepEqual(reverse.body.results.map(r => [r.outcome, r.reason]), [['skipped', 'media-io'], ['applied', undefined]]);
 });

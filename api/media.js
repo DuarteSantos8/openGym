@@ -116,6 +116,7 @@ const MESSAGES = {
   'media-missing': 'no such file',
   'hash-mismatch': 'the file does not match its name',
   'storage-full': 'the server is running out of disk space',
+  'media-io': 'the server could not copy that file, try again later',
   busy: 'too many uploads at once, try again in a moment',
   locked: 'too many uploads, try again later',
   timeout: 'the upload stalled'
@@ -456,6 +457,8 @@ export function createMediaStore({ dir, limits, now = Date.now, readState = () =
   const maxCap = Math.max(capOf('image'), capOf('gif'), capOf('video'), capOf('audio'));
   const users = new Map();          // safe uid -> { dir, bytes, count, reserved, inflight, hashes }
   const orphansLogged = new Set();
+  const adoptionTemps = new Set();
+  let copying = 0;
 
   // The same sanitising as server.js stateFile(). An id that sanitises to nothing would name
   // uploads/ itself, and removeUser() would then delete everybody's files.
@@ -614,7 +617,7 @@ export function createMediaStore({ dir, limits, now = Date.now, readState = () =
     for (const name of names) {
       const p = path.join(tmpDir, name);
       try {
-        if (olderThan > 0 && t - fs.statSync(p).mtimeMs < olderThan) continue;
+        if (adoptionTemps.has(p) || (olderThan > 0 && t - fs.statSync(p).mtimeMs < olderThan)) continue;
         fs.rmSync(p, { recursive: true, force: true });
         n++;
       } catch { /* gone already */ }
@@ -761,6 +764,118 @@ export function createMediaStore({ dir, limits, now = Date.now, readState = () =
     }
   }
 
+  // Expected filesystem failures belong to the recipient, not the whole assignment request.
+  function adoptionError(err) {
+    if (err instanceof MediaError) return err;
+    if (err.code === 'ENOSPC' || err.code === 'EDQUOT') return new MediaError(507, 'storage-full');
+    if (typeof err.code === 'string' && /^E[A-Z0-9]+$/.test(err.code)) {
+      log.error('media: adoption failed', err);
+      return new MediaError(503, 'media-io');
+    }
+    return err;
+  }
+
+  function checkAdoptionQuota(e, size) {
+    if (exceedsQuota(e, size)) throw new MediaError(413, 'media-quota', { usage: usageOf(e) });
+  }
+
+  function releaseAdoption(staged) {
+    staged.e.reserved -= staged.reserved;
+    staged.reserved = 0;
+  }
+
+  function discardAdoption(staged) {
+    releaseAdoption(staged);
+    if (staged.tmp) {
+      adoptionTemps.delete(staged.tmp);
+      try { fs.unlinkSync(staged.tmp); } catch { /* gone, or GC will retry */ }
+      staged.tmp = null;
+    }
+  }
+
+  // Reserve charged bytes until publication or discard. Exempt links must still prove their
+  // provenance at commit, since the charged source might disappear while a copy is in flight.
+  function prepareAdoption(uid, hash, src, ext, { sourceUserId = null } = {}) {
+    if (!HASH_RE.test(hash) || !Object.hasOwn(EXT_MIME, ext)) throw new MediaError(400, 'bad-request');
+    const e = entry(uid);
+    const staged = { uid, e, hash, src, ext, sourceUserId, tmp: null, linked: false, reserved: 0 };
+    try {
+      if (intact(e, hash)) return staged;
+      const stat = fs.statSync(src, { bigint: true });
+      if (!stat.isFile() || !stat.size) throw new MediaError(404, 'media-missing');
+      staged.stat = stat;
+      staged.size = Number(stat.size);
+      const candidate = shared.sourceFor(e.id, hash, src, sourceUserId);
+      if (!candidate) checkAdoptionQuota(e, staged.size);
+      ensureDir(e.dir);
+      ensureDir(path.join(e.dir, '.tmp'));
+      staged.tmp = path.join(e.dir, '.tmp', crypto.randomBytes(12).toString('hex'));
+      adoptionTemps.add(staged.tmp);
+      try { fs.linkSync(src, staged.tmp); staged.linked = true; }
+      catch { /* filesystems without hard links get a charged copy */ }
+      const mark = staged.linked && shared.sourceFor(e.id, hash, staged.tmp, sourceUserId);
+      if (!mark) {
+        checkAdoptionQuota(e, staged.size);
+        e.reserved += staged.size;
+        staged.reserved = staged.size;
+      }
+      if (!staged.linked) {
+        const free = freeBytes(e.dir);
+        if (L.minFreeMB > 0 && free != null && free - staged.size < L.minFreeMB * MB) throw new MediaError(507, 'storage-full');
+      }
+      return staged;
+    } catch (err) {
+      discardAdoption(staged);
+      throw adoptionError(err);
+    }
+  }
+
+  // No await between the fresh checks, publishing the file, and the caller's state write.
+  function commitAdoption(staged) {
+    const { uid, e, hash, src, ext, size, linked, sourceUserId, stat } = staged;
+    let marked = false;
+    try {
+      releaseAdoption(staged);
+      if (users.get(e.id) !== e || !isOwner(uid)) throw new MediaError(404, 'media-missing');
+      if (intact(e, hash)) { touch(e, hash); return { existed: true }; }
+      if (!staged.tmp) throw new MediaError(503, 'media-io');
+      const current = fs.statSync(src, { bigint: true });
+      const temp = fs.statSync(staged.tmp, { bigint: true });
+      if (current.dev !== stat.dev || current.ino !== stat.ino || current.size !== stat.size ||
+          !temp.isFile() || temp.size !== stat.size ||
+          (linked && (temp.dev !== stat.dev || temp.ino !== stat.ino))) throw new MediaError(503, 'media-io');
+      const mark = linked ? shared.sourceFor(e.id, hash, staged.tmp, sourceUserId) : null;
+      if (!mark) checkAdoptionQuota(e, size);
+      if (!linked) {
+        const free = freeBytes(e.dir);
+        if (L.minFreeMB > 0 && free != null && free < L.minFreeMB * MB) throw new MediaError(507, 'storage-full');
+      }
+      // Persist before publishing the name. A crash before rename leaves at most a stale mark.
+      shared.set(e.id, hash, mark);
+      marked = !!mark;
+      fs.renameSync(staged.tmp, path.join(e.dir, `${hash}.${ext}`));
+      adoptionTemps.delete(staged.tmp);
+      staged.tmp = null;
+      syncDir(e.dir);
+      const damaged = e.hashes.get(hash);
+      if (damaged && damaged.ext !== ext) {
+        try { fs.unlinkSync(path.join(e.dir, `${hash}.${damaged.ext}`)); } catch { /* gone */ }
+      }
+      forget(e, hash, true);
+      e.hashes.set(hash, { ext, size });
+      e.bytes += size;
+      e.count++;
+      try { markIfUnreferenced(uid, e, hash); } catch (err) { log.error('media: could not mark', e.id, hash, err.message); }
+      return { existed: false, size };
+    } catch (err) {
+      if (marked) {
+        try { shared.set(e.id, hash, null); }
+        catch (e2) { log.error('media: could not roll back shared provenance for', e.id, e2.message); }
+      }
+      throw adoptionError(err);
+    } finally { discardAdoption(staged); }
+  }
+
   return {
     limits: L,
     /** For a refusal decided before receive() (no session, the hourly budget): takes at most
@@ -820,59 +935,39 @@ export function createMediaStore({ dir, limits, now = Date.now, readState = () =
     },
     /** The source user is resolved by the server, never supplied by the client.
      * Only a verified hard link to a charged owner qualifies for an exemption. */
-    adopt(uid, hash, src, ext, { sourceUserId = null } = {}) {
-      if (!HASH_RE.test(hash) || !Object.hasOwn(EXT_MIME, ext)) throw new MediaError(400, 'bad-request');
-      const e = entry(uid);
-      if (intact(e, hash)) { touch(e, hash); return { existed: true }; }
-      const size = fs.statSync(src).size;
-      const checkQuota = () => {
-        if (exceedsQuota(e, size)) throw new MediaError(413, 'media-quota', { usage: usageOf(e) });
-      };
-      const candidate = shared.sourceFor(e.id, hash, src, sourceUserId);
-      if (!candidate) checkQuota();
-      ensureDir(e.dir);
-      ensureDir(path.join(e.dir, '.tmp'));
-      const dst = path.join(e.dir, `${hash}.${ext}`);
-      const tmp = path.join(e.dir, '.tmp', crypto.randomBytes(12).toString('hex'));
-      let marked = false;
+    adopt(uid, hash, src, ext, opts) {
+      const staged = prepareAdoption(uid, hash, src, ext, opts);
       try {
-        let linked = false;
-        try { fs.linkSync(src, tmp); linked = true; }
-        catch {
-          if (candidate) checkQuota();
-          const free = freeBytes(e.dir);
-          if (L.minFreeMB > 0 && free != null && free - size < L.minFreeMB * MB) throw new MediaError(507, 'storage-full');
-          fs.copyFileSync(src, tmp);
-          syncFile(tmp);
+        if (staged.tmp && !staged.linked) {
+          fs.copyFileSync(src, staged.tmp);
+          syncFile(staged.tmp);
         }
-        const mark = linked && candidate ? shared.sourceFor(e.id, hash, tmp, sourceUserId) : null;
-        if (linked && candidate && !mark) checkQuota();
-        // Persist before publishing the name. If metadata cannot be written, don't commit
-        // a supposedly free file. A crash before rename leaves at most a stale mark.
-        shared.set(e.id, hash, mark);
-        marked = !!mark;
-        fs.renameSync(tmp, dst);
-      } catch (err) {
-        try { fs.unlinkSync(tmp); } catch { /* none */ }
-        if (marked) {
-          try { shared.set(e.id, hash, null); }
-          catch (e2) { log.error('media: could not roll back shared provenance for', e.id, e2.message); }
-        }
-        if (err.code === 'ENOSPC' || err.code === 'EDQUOT') throw new MediaError(507, 'storage-full');
-        throw err;
-      }
-      syncDir(e.dir);
-      const damaged = e.hashes.get(hash);
-      if (damaged && damaged.ext !== ext) {
-        try { fs.unlinkSync(path.join(e.dir, `${hash}.${damaged.ext}`)); } catch { /* gone */ }
-      }
-      forget(e, hash, true);
-      e.hashes.set(hash, { ext, size });
-      e.bytes += size;
-      e.count++;
-      try { markIfUnreferenced(uid, e, hash); } catch (err) { log.error('media: could not mark', e.id, hash, err.message); }
-      return { existed: false, size };
+        return commitAdoption(staged);
+      } catch (err) { throw adoptionError(err); }
+      finally { discardAdoption(staged); }
     },
+    // Trainer assignments stage any expensive copies outside the synchronous state write.
+    // The batch is sequential, and at most two fallback copies run across all requests.
+    async stageAdoption(uid, hash, src, ext, opts) {
+      const staged = prepareAdoption(uid, hash, src, ext, opts);
+      try {
+        if (staged.tmp && !staged.linked) {
+          if (copying >= MAX_INFLIGHT) throw new MediaError(429, 'busy');
+          copying++;
+          try {
+            await fs.promises.copyFile(src, staged.tmp);
+            const fd = await fs.promises.open(staged.tmp, 'r+');
+            try { await fd.sync(); } finally { await fd.close(); }
+          } finally { copying--; }
+        }
+        return staged;
+      } catch (err) {
+        discardAdoption(staged);
+        throw adoptionError(err);
+      }
+    },
+    commitAdoption,
+    discardAdoption,
     /** One file out of a profile's folder: library admin removal or rollback of a failed trainer
      * assignment, only for files the corresponding operation actually created. */
     dropFile(uid, hash) {

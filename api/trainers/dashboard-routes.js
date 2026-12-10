@@ -64,14 +64,20 @@ export function dashboardRoutes({ json, readBody, userById, audit, org, perms, l
   };
 
   /** Applies ops to a member's profile (the sync path) and keeps the Undo material. */
-  function applyFor(member, ops, by, { accepted = false, grantId = null } = {}) {
+  async function applyFor(member, ops, by, { accepted = false, grantId = null, recheck = () => {}, onApplied = () => {} } = {}) {
     // Only server-created custom.put ops can carry exercise media. For a suggestion the
     // snapshot is in the inbox, but the trainer must still have that media on that exercise
     // when it is accepted. Never look up a hash in a different profile.
-    const source = media && ops.some(o => o.op === 'custom.put' && o.exercise.media) && userById(by.id);
-    const own = source && !source.disabled ? state.read(source.id) : null;
-    const customs = Array.isArray(own?.customEx) ? own.customEx : [];
-    const files = new Map(), made = [];
+    const hasMedia = media && ops.some(o => o.op === 'custom.put' && o.exercise.media);
+    const files = new Map(), made = [], staged = new Map();
+    let source, own, customs;
+    const refreshSource = () => {
+      source = hasMedia && userById(by.id);
+      own = source && !source.disabled ? state.read(source.id) : null;
+      customs = Array.isArray(own?.customEx) ? own.customEx : [];
+      files.clear();
+    };
+    refreshSource();
     const customMedia = exercise => {
       if (!own || !exercise.media) return null;
       const ref = customCopy(exercise).media;
@@ -92,13 +98,30 @@ export function dashboardRoutes({ json, readBody, userById, audit, org, perms, l
     };
     let recs, beforeRefs;
     try {
+      if (own) {
+        const current = state.read(member.id);
+        if (current) {
+          // Preview on a copy to discover only the files the assignment actually needs.
+          applyOps(JSON.parse(JSON.stringify(current)), ops, { by, t: nowMs(), customMedia });
+          for (const [hash, f] of files) {
+            staged.set(hash, await media.stageAdoption(member.id, hash, f.path, f.ext, { sourceUserId: source.id }));
+          }
+        }
+        // Permissions, state and source media may have changed while copying.
+        recheck();
+        refreshSource();
+      }
       recs = state.write(member.id, (S, t) => {
-        if (own) beforeRefs = referencedHashes(S);
+        if (hasMedia) beforeRefs = referencedHashes(S);
         const r = applyOps(S, ops, { by, t, customMedia });
-        // Validate the whole assignment before adopting anything, and keep adoption inside
-        // the synchronous state write so no other request can see a half-applied assignment.
+        // A concurrent profile edit can make staged files unnecessary.
+        for (const [hash, prepared] of staged) if (!files.has(hash)) media.discardAdoption(prepared);
         for (const [hash, f] of files) {
-          if (!media.adopt(member.id, hash, f.path, f.ext, { sourceUserId: source.id }).existed) made.push(hash);
+          const prepared = staged.get(hash);
+          // A newly needed file, or a changed source, requires retrying the assignment.
+          if (!prepared || prepared.src !== f.path || prepared.ext !== f.ext ||
+              (prepared.size != null && prepared.size !== f.size)) throw new MediaError(503, 'media-io');
+          if (!media.commitAdoption(prepared).existed) made.push(hash);
         }
         return { recs: r, fp: fingerprintOf(S, r.flatMap(x => x.touched)) };
       });
@@ -110,8 +133,10 @@ export function dashboardRoutes({ json, readBody, userById, audit, org, perms, l
           try { media.dropFile(member.id, hash); } catch (err) { console.error('trainer media rollback', err); }
         }
       }
-      if (e instanceof MediaError && e.code === 'media-quota') e.extra.usage = media.usage(member.id);
+      if (e instanceof MediaError && e.code === 'media-quota' && accepted) e.extra.usage = media.usage(member.id);
       throw e;
+    } finally {
+      for (const prepared of staged.values()) media.discardAdoption(prepared);
     }
     const cats = [...new Set(recs.recs.map(r => r.cat))];
     const undo = log.addUndo(member.id, {
@@ -120,6 +145,7 @@ export function dashboardRoutes({ json, readBody, userById, audit, org, perms, l
     });
     log.append(member.id, { ev: accepted ? 'suggest.accept' : 'trainer.change', actor: accepted ? { kind: 'self', id: member.id, name: member.name } : by,
       ...(accepted ? { peer: by } : {}), cat: cats[0], msg: summaryLine(recs.recs.map(r => r.summary)), undoId: undo.id });
+    onApplied();
     return { undo, recs: recs.recs };
   }
   // A short English line for the log export; the app renders its own from `summary`.
@@ -255,7 +281,7 @@ export function dashboardRoutes({ json, readBody, userById, audit, org, perms, l
       try {
         let undo = null, item = null;
         if (tri.apply.length) {
-          undo = applyFor(member, tri.apply, by, { grantId: tri.via }).undo;
+          undo = (await applyFor(member, tri.apply, by, { grantId: tri.via })).undo;
           notify.push(member.id, 'change', [user.name]);
         }
         if (tri.sugg.length) item = suggest(member, tri.sugg, by, tri.via, message);
@@ -288,17 +314,20 @@ export function dashboardRoutes({ json, readBody, userById, audit, org, perms, l
       const by = label(user);
       const results = [];
       for (const mid of [...new Set(ids)]) {
-        const member = userById(mid);
+        const member = userById(mid), actor = userById(user.id);
         // A name only for someone this trainer may see: an id list must not turn into a phone book.
-        const name = member && access(user, mid).any ? member.name : '';
+        const name = member && access(actor, mid).any ? member.name : '';
         if (!member || member.disabled) { results.push({ memberId: mid, name: '', outcome: 'skipped', reason: 'not-shared' }); continue; }
         if (budgets.take('trainer.ops', user.id)) { results.push({ memberId: mid, name, outcome: 'skipped', reason: 'rate-limited' }); continue; }
-        const a = perms.can(user, 'apply', { memberId: mid }, 'plans');
-        const s = a.ok ? a : perms.can(user, 'suggest', { memberId: mid }, 'plans');
+        const a = perms.can(actor, 'apply', { memberId: mid }, 'plans');
+        const s = a.ok ? a : perms.can(actor, 'suggest', { memberId: mid }, 'plans');
         if (!s.ok) { results.push({ memberId: mid, name, outcome: 'skipped', reason: s.status === 403 ? 'level' : 'not-shared' }); continue; }
         try {
           if (a.ok) {
-            applyFor(member, ops, by, { grantId: a.via });
+            await applyFor(member, ops, by, { grantId: a.via, recheck: () => {
+              const current = perms.can(userById(user.id), 'apply', { memberId: mid }, 'plans');
+              if (!current.ok || current.via !== a.via) throw new OrgError(403, 'not-shared', 'they do not share that with you any more');
+            } });
             if (message) log.addInbox(mid, { kind: 'comment', from: by, grantId: a.via, text: message, about: routine.name });
             notify.push(mid, 'change', [user.name]);
             results.push({ memberId: mid, name, outcome: 'applied' });
@@ -308,7 +337,7 @@ export function dashboardRoutes({ json, readBody, userById, audit, org, perms, l
           }
         } catch (e) {
           if (!(e instanceof OpError || e instanceof OrgError || e instanceof MediaError)) throw e;
-          results.push({ memberId: mid, name, outcome: 'skipped', reason: e.code, ...(e instanceof MediaError ? { error: e.message, ...e.extra } : {}) });
+          results.push({ memberId: mid, name, outcome: 'skipped', reason: e.code });
         }
       }
       audit(req, 'trainer.assign', { user, msg: `${routine.name} → ${results.filter(r => r.outcome !== 'skipped').length}` });
@@ -449,8 +478,18 @@ export function dashboardRoutes({ json, readBody, userById, audit, org, perms, l
           return json(res, 200, { ok: true, status: 'declined' });
         }
         try {
-          const { undo } = applyFor(user, item.ops, item.from, { accepted: true, grantId: item.grantId });
-          done('accepted');
+          const { undo } = await applyFor(user, item.ops, item.from, {
+            accepted: true, grantId: item.grantId, onApplied: () => done('accepted'),
+            recheck: () => {
+              const current = log.inbox(user.id).find(i => i.id === item.id);
+              if (current?.status !== 'open') throw new OrgError(410, 'not-open', 'that one is not open any more');
+              const grant = org.grant(item.grantId);
+              const recipient = userById(user.id);
+              if (!recipient || recipient.disabled || !grant || grant.status !== 'active' || pausedWhy(grant)) {
+                throw new OrgError(410, 'expired', 'that connection ended, so the suggestion did too');
+              }
+            }
+          });
           return json(res, 200, { ok: true, status: 'accepted', undoId: undo.id });
         } catch (e) { if (opFail(res, e)) return; throw e; }
       }

@@ -228,3 +228,88 @@ test('a former recipient can become the charged source after its old provenance 
   h.store.dropFile('member', a);
   assert.equal(h.store.usage('new').bytes, 1000);
 });
+
+test('async fallback stages privately, charges quota, and never uses a synchronous copy', async t => {
+  const h = setup(t);
+  const hash = await h.put('owner', M.jpeg(1000));
+  t.mock.method(fs, 'linkSync', () => { throw Object.assign(new Error('cross-device'), { code: 'EXDEV' }); });
+  t.mock.method(fs, 'copyFileSync', () => { assert.fail('synchronous copy'); });
+  const staged = await h.store.stageAdoption('member', hash, h.file('owner', hash), 'jpg', { sourceUserId: 'owner' });
+  try {
+    assert.equal(fs.existsSync(h.file('member', hash)), false);
+    assert.equal(h.store.usage('member').bytes, 0);
+    assert.equal(h.store.commitAdoption(staged).existed, false);
+    assert.equal(h.store.usage('member').bytes, 1000);
+    assert.deepEqual(h.marks('member'), {});
+    assert.notEqual(fs.statSync(h.file('member', hash)).ino, fs.statSync(h.file('owner', hash)).ino);
+  } finally { h.store.discardAdoption(staged); }
+});
+
+test('async adoption rechecks quota when an existing exemption disappears', async t => {
+  const h = setup(t);
+  const shared = await h.put('owner', M.jpeg(1000));
+  await h.put('member', M.jpeg(1000));
+  h.adopt('member', 'owner', shared);
+  const next = await h.put('owner', M.jpeg(1000));
+  t.mock.method(fs, 'linkSync', () => { throw Object.assign(new Error('cross-device'), { code: 'EXDEV' }); });
+  const staged = await h.store.stageAdoption('member', next, h.file('owner', next), 'jpg', { sourceUserId: 'owner' });
+  h.store.dropFile('owner', shared);
+  assert.throws(() => h.store.commitAdoption(staged), quotaError);
+  assert.equal(fs.existsSync(h.file('member', next)), false);
+  assert.equal(fs.readdirSync(path.join(h.dir, 'member', '.tmp')).length, 0);
+  await h.put('member', M.jpeg(400));
+  assert.equal(h.store.usage('member').bytes, 2400);
+});
+
+test('staged fallback copies have bounded concurrency and release reservations on failure', async t => {
+  const h = setup(t);
+  const hash = await h.put('owner', M.jpeg(1000));
+  t.mock.method(fs, 'linkSync', () => { throw Object.assign(new Error('cross-device'), { code: 'EXDEV' }); });
+  const copy = fs.promises.copyFile;
+  let resume;
+  const wait = new Promise(resolve => { resume = resolve; });
+  t.mock.method(fs.promises, 'copyFile', async (...args) => { await wait; return copy(...args); });
+  const stage = uid => h.store.stageAdoption(uid, hash, h.file('owner', hash), 'jpg', { sourceUserId: 'owner' });
+  const first = stage('one'), second = stage('two');
+  try {
+    await assert.rejects(stage('three'), e => e instanceof MediaError && e.code === 'busy');
+    assert.equal(fs.readdirSync(path.join(h.dir, 'three', '.tmp')).length, 0);
+  } finally {
+    resume();
+    for (const result of await Promise.allSettled([first, second])) {
+      if (result.status === 'fulfilled') h.store.discardAdoption(result.value);
+    }
+  }
+  const third = await stage('three');
+  assert.equal(h.store.commitAdoption(third).existed, false);
+});
+
+test('a concurrent upload of the staged hash wins without replacing the recipient file', async t => {
+  const h = setup(t);
+  const bytes = M.jpeg(1000);
+  const hash = await h.put('owner', bytes);
+  t.mock.method(fs, 'linkSync', () => { throw Object.assign(new Error('cross-device'), { code: 'EXDEV' }); });
+  const staged = await h.store.stageAdoption('member', hash, h.file('owner', hash), 'jpg', { sourceUserId: 'owner' });
+  await h.put('member', bytes);
+  const inode = fs.statSync(h.file('member', hash)).ino;
+  assert.equal(h.store.commitAdoption(staged).existed, true);
+  assert.equal(fs.statSync(h.file('member', hash)).ino, inode);
+  assert.equal(h.store.usage('member').bytes, 1000);
+  assert.equal(fs.readdirSync(path.join(h.dir, 'member', '.tmp')).length, 0);
+});
+
+test('copy I/O failure leaves no published file or reservation', async t => {
+  const h = setup(t);
+  const hash = await h.put('owner', M.jpeg(1000));
+  t.mock.method(fs, 'linkSync', () => { throw Object.assign(new Error('cross-device'), { code: 'EXDEV' }); });
+  t.mock.method(fs.promises, 'copyFile', async (src, dst) => {
+    fs.writeFileSync(dst, 'partial');
+    throw Object.assign(new Error('copy failed'), { code: 'EIO' });
+  });
+  await assert.rejects(h.store.stageAdoption('member', hash, h.file('owner', hash), 'jpg', { sourceUserId: 'owner' }),
+    e => e instanceof MediaError && e.code === 'media-io');
+  assert.equal(fs.existsSync(h.file('member', hash)), false);
+  assert.equal(fs.readdirSync(path.join(h.dir, 'member', '.tmp')).length, 0);
+  await h.put('member', M.jpeg(2500));
+  assert.equal(h.store.usage('member').bytes, 2500);
+});
