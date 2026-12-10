@@ -9,6 +9,8 @@ import Foundation
  *            which the phone already takes as an overwrite (Workout.jsx setDone: the later tick
  *            wins). No heart rate goes with it, so the phone keeps the set's own.
  *   keypad   an odd value typed in (62.25 kg), when the crown's steps don't land on it
+ *   rate     the rest's effort chips on the set just done; on a per-side set every side done so
+ *            far, since the first side goes straight to the second with no rest of its own (#1929)
  */
 
 /// One set of the workout: its exercise and its row.
@@ -48,6 +50,28 @@ enum SetFix {
             return one.done ? Numbers(w: one.w, r: one.r, sec: nil) : nil
         }
         return row.done ? Numbers(w: row.w, r: row.r, sec: row.sec) : nil
+    }
+
+    /// The effort the rest's chips give the set just done (`side` the one ticked last), as fixes of
+    /// that set: the state and the events for the phone, one per side, each with its own id. On a
+    /// per-side set every side done so far takes it, not only the last: the first side goes straight
+    /// to the second with no rest between them, so the rest after the second is the only moment the
+    /// first can be rated from the wrist (#1929). No events when nothing done can take it.
+    static func rate(_ s0: SessionState, entry ei: Int, set si: Int, side: String?, effort: Effort.Rating,
+                     now: Double, id: () -> String, off: Double = 0) -> (SessionState, [Event]) {
+        guard let w = s0.workout, w.entries.indices.contains(ei), w.entries[ei].sets.indices.contains(si) else { return (s0, []) }
+        var sides: [String?] = [side]
+        if let last = side, let both = w.entries[ei].sets[si].sides { sides = ["L", "R"].filter { both[$0].done || $0 == last } }
+        var s = s0
+        var events: [Event] = []
+        for one in sides {
+            guard let row = s.workout?.entries[ei].sets[si], let n = logged(row, side: one) else { continue }
+            let (next, ev) = correct(s, entry: ei, set: si, side: one, to: n, effort: effort, now: now, id: id(), off: off)
+            guard let ev = ev else { continue }
+            s = next
+            events.append(ev)
+        }
+        return (s, events)
     }
 
     /// A done set with new numbers: the state with them and the event for the phone, the setDone

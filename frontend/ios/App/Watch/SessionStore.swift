@@ -496,17 +496,16 @@ final class SessionStore: NSObject, ObservableObject, WCSessionDelegate, UNUserN
         return !e.isCardio && !e.sets[ref.set].warmup
     }
 
-    /// A chip: the set just done gets this effort (the setDone again, its numbers as logged).
+    /// A chip: the set just done gets this effort (the setDone again, its numbers as logged); on a
+    /// per-side set both sides done so far, the first having had no rest to be rated on (#1929).
     func rateLast(_ v: Double) {
-        guard touchAllowed, let kind = effortKind, let ref = lastLogged, let w = workout,
-              w.entries.indices.contains(ref.entry), w.entries[ref.entry].sets.indices.contains(ref.set),
-              let n = SetFix.logged(w.entries[ref.entry].sets[ref.set], side: lastSide) else { return }
+        guard touchAllowed, let kind = effortKind, let ref = lastLogged else { return }
+        let (next, events) = SetFix.rate(state, entry: ref.entry, set: ref.set, side: lastSide,
+                                         effort: Effort.Rating(kind: kind, value: v),
+                                         now: Date().timeIntervalSince1970 * 1000, id: { UUID().uuidString }, off: off)
+        guard !events.isEmpty else { return }
         ackRestOver()
-        let (next, event) = SetFix.correct(state, entry: ref.entry, set: ref.set, side: lastSide, to: n,
-                                           effort: Effort.Rating(kind: kind, value: v),
-                                           now: Date().timeIntervalSince1970 * 1000, id: UUID().uuidString, off: off)
-        guard let ev = event else { return }
-        send(event: ev)
+        for ev in events { send(event: ev) }
         state = next
         lastRated = v
         WKInterfaceDevice.current().play(.click)
