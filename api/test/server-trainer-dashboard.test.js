@@ -417,6 +417,7 @@ test('direct assignment adopts video and poster, charges quota, keeps recipient 
   assert.deepEqual(getExercise(h).media, ref);
   const src = mediaPath(h, 'u_marco', ref.hash, 'mp4'), dst = mediaPath(h, 'u_lea', ref.hash, 'mp4');
   assert.equal(fs.statSync(src).ino, fs.statSync(dst).ino, 'same filesystem uses a hard link');
+  assert.equal(fs.statSync(src).dev, fs.statSync(dst).dev);
   assert.ok(fs.readFileSync(dst).equals(video));
   assert.equal((await h.raw('u_lea', 'GET', `/api/media/${M.sha(privatePhoto)}`)).status, 404);
   assert.equal((await h.raw('u_tim', 'GET', `/api/media/${ref.hash}`)).status, 404);
@@ -435,7 +436,7 @@ test('suggestion adopts only on acceptance; decline does not copy files', async 
   const h = await start(t, {}, {}, exerciseState(ref));
   await uploadExerciseFile(h, bytes);
   await connected(h, { plans: 'suggest' });
-  const inbox = async () => (await h.call('u_lea', 'GET', '/api/sharing/inbox')).body.items.find(i => i.status === 'open');
+  const inbox = async () => (await h.call('u_lea', 'GET', '/api/sharing/inbox')).body.items.find(i => i.kind === 'suggest' && i.status === 'open');
   assert.equal((await assignExercise(h)).body.suggested, 1);
   assert.equal(getExercise(h), undefined);
   assert.equal((await h.raw('u_lea', 'GET', `/api/media/${ref.hash}`)).status, 404);
@@ -485,10 +486,17 @@ test('quota failure is per member, rolls back newly adopted media, and leaves su
   await uploadExerciseFile(h, video, 'video/mp4');
   await uploadExerciseFile(h, poster);
   await uploadExerciseFile(h, filler, 'image/jpeg', 'u_lea');
-  const { conn, consent } = await connected(h, { plans: 'apply' });
+  const { gym, conn, consent } = await connected(h, { plans: 'apply' });
+  const { code } = (await h.call('u_marco', 'POST', '/api/trainer/codes', { gymId: gym.id })).body;
+  const preview = (await h.call('u_tim', 'POST', '/api/sharing/code', { code })).body;
+  const second = (await h.call('u_tim', 'POST', '/api/sharing/connect', { code, scopes: { plans: 'apply' }, consent: preview.consent, lang: 'de' })).body;
+  assert.equal((await h.call('u_marco', 'POST', '/api/trainer/requests/answer', { id: second.id, accept: true })).status, 200);
   const rev = h.state('u_lea')._rev;
   const result = (await assignExercise(h)).body;
   assert.equal(result.results[0].reason, 'media-quota');
+  assert.equal(result.results[0].usage.bytes, filler.length);
+  assert.equal(result.results[1].outcome, 'applied');
+  assert.equal((await h.raw('u_tim', 'GET', `/api/media/${ref.hash}`)).status, 200);
   assert.equal(result.results[0].outcome, 'skipped');
   assert.equal(h.state('u_lea')._rev, rev);
   assert.equal(getExercise(h), undefined);
@@ -496,7 +504,7 @@ test('quota failure is per member, rolls back newly adopted media, and leaves su
   assert.equal((await h.raw('u_lea', 'GET', `/api/media/${M.sha(filler)}`)).status, 200);
   await h.call('u_lea', 'POST', '/api/sharing/update', { id: conn.id, scopes: { plans: 'suggest' }, consent });
   assert.equal((await assignExercise(h)).body.suggested, 1);
-  const item = (await h.call('u_lea', 'GET', '/api/sharing/inbox')).body.items.find(i => i.status === 'open');
+  const item = (await h.call('u_lea', 'GET', '/api/sharing/inbox')).body.items.find(i => i.kind === 'suggest' && i.status === 'open');
   const accept = await h.call('u_lea', 'POST', '/api/sharing/inbox/answer', { id: item.id, accept: true });
   assert.equal(accept.status, 413);
   assert.equal(accept.body.code, 'media-quota');
@@ -510,4 +518,36 @@ test('with media uploads off, assignment still works without media', async t => 
   await connected(h, { plans: 'apply' });
   assert.equal((await assignExercise(h)).body.applied, 1);
   assert.equal(getExercise(h).media, undefined);
+});
+
+test('a suggested exercise whose media the trainer removes is accepted without that media', async t => {
+  const bytes = M.jpeg(), ref = exerciseRef(bytes);
+  const h = await start(t, {}, {}, exerciseState(ref));
+  await uploadExerciseFile(h, bytes);
+  await connected(h, { plans: 'suggest' });
+  assert.equal((await assignExercise(h)).body.suggested, 1);
+  const S = h.state('u_marco');
+  const next = { ...S, customEx: [{ id: 'c_landmine', name: 'Landmine press', _ts: Date.now() + 1000 }] };
+  assert.equal((await h.call('u_marco', 'PUT', '/api/data', { state: next, baseRev: S._rev, stamped: true })).status, 200);
+  assert.equal(h.state('u_marco').customEx[0].media, undefined);
+  // It is still in the trainer's uploads during the normal GC grace period.
+  assert.equal((await h.raw('u_marco', 'GET', `/api/media/${ref.hash}`)).status, 200);
+  const item = (await h.call('u_lea', 'GET', '/api/sharing/inbox')).body.items.find(i => i.kind === 'suggest' && i.status === 'open');
+  assert.equal((await h.call('u_lea', 'POST', '/api/sharing/inbox/answer', { id: item.id, accept: true })).status, 200);
+  assert.equal(getExercise(h).media, undefined);
+  assert.equal((await h.raw('u_lea', 'GET', `/api/media/${ref.hash}`)).status, 404);
+});
+
+test('an existing recipient blob is reused without another quota charge', async t => {
+  const bytes = M.jpeg(), ref = exerciseRef(bytes);
+  const h = await start(t, { MEDIA_QUOTA_MB: String((bytes.length + 10) / 1048576) },
+    { customEx: [{ id: 'c_mine', name: 'Mine', media: ref }] }, exerciseState(ref));
+  await uploadExerciseFile(h, bytes);
+  await uploadExerciseFile(h, bytes, 'image/jpeg', 'u_lea');
+  const dst = mediaPath(h, 'u_lea', ref.hash, 'jpg');
+  const before = fs.statSync(dst).ino;
+  await connected(h, { plans: 'apply' });
+  assert.equal((await assignExercise(h)).body.applied, 1);
+  assert.deepEqual(getExercise(h).media, ref);
+  assert.equal(fs.statSync(dst).ino, before);
 });

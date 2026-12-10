@@ -73,6 +73,7 @@ export function dashboardRoutes({ json, readBody, userById, audit, org, perms, l
     const customs = Array.isArray(own?.customEx) ? own.customEx : [];
     const files = new Map(), made = [];
     const customMedia = exercise => {
+      if (!own || !exercise.media) return null;
       const ref = customCopy(exercise).media;
       const current = customs.find(c => c && String(c.id) === String(exercise.id));
       const m = current && customCopy(current).media;
@@ -92,7 +93,7 @@ export function dashboardRoutes({ json, readBody, userById, audit, org, perms, l
     let recs, beforeRefs;
     try {
       recs = state.write(member.id, (S, t) => {
-        beforeRefs = referencedHashes(S);
+        if (own) beforeRefs = referencedHashes(S);
         const r = applyOps(S, ops, { by, t, customMedia });
         // Validate the whole assignment before adopting anything, and keep adoption inside
         // the synchronous state write so no other request can see a half-applied assignment.
@@ -109,6 +110,7 @@ export function dashboardRoutes({ json, readBody, userById, audit, org, perms, l
           try { media.dropFile(member.id, hash); } catch (err) { console.error('trainer media rollback', err); }
         }
       }
+      if (e instanceof MediaError && e.code === 'media-quota') e.extra.usage = media.usage(member.id);
       throw e;
     }
     const cats = [...new Set(recs.recs.map(r => r.cat))];
