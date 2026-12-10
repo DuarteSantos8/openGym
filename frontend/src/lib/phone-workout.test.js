@@ -376,6 +376,29 @@ describe('the session with the workout', () => {
     stop()
   })
 
+  // iOS hands a reading of the ended session's query over after the next session started: the event
+  // names no workout, so its time tells it is the last one's.
+  it('a reading measured before the running session started is not that session’s', async () => {
+    await begin()
+    S.setState({ S: { active: { id: 'r1', start: now, entries: [] }, workouts: [] } })
+    await flush()
+    p.listeners.heartRate({ bpm: 120, at: now + 5e3 })
+    p.start.mockImplementationOnce(async ({ wid }) => ({ ok: true, wid, start: now + 70e3 }))
+    vi.setSystemTime(now + 70e3)
+    S.setState({ S: { active: { id: 'r2', start: now + 70e3, entries: [] }, workouts: [] } })
+    await vi.advanceTimersByTimeAsync(1000)
+    expect(p.start).toHaveBeenLastCalledWith(expect.objectContaining({ wid: 'r2' }))
+    // w1's last reading, handed over late
+    p.listeners.heartRate({ bpm: 150, at: now + 65e3 })
+    expect(liveHeartRate(now + 71e3)).toBeNull()
+    expect(sessionHeart().wid === 'r2' ? sessionHeart().samples : []).not.toContainEqual([now + 65e3, 150])
+    p.listeners.heartRate({ bpm: 131, at: now + 72e3 })
+    expect(liveHeartRate(now + 72e3)).toMatchObject({ bpm: 131 })
+    expect(sessionHeart().wid).toBe('r2')
+    expect(sessionHeart().samples).toEqual([[now + 72e3, 131]])
+    stop()
+  })
+
   it('a reading that comes back after the next workout started stays out of its curve', async () => {
     await begin()
     S.setState({ S: { active: { id: 'w1', start: now, entries: [{ id: 'bench', sets: [{ w: 60, r: 8 }] }] }, workouts: [] } })

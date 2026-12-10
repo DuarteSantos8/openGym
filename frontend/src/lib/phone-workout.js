@@ -354,6 +354,9 @@ export async function startPhoneWorkout ({ useStore, useUI, apply, watch }) {
   const sub = await Promise.resolve(p.PW.addListener('heartRate', e => {
     const bpm = Math.round(Number(e?.bpm)), at = Number(e?.at) || Date.now()
     if (!running || !(bpm >= 25 && bpm <= 250)) return
+    // iOS can hand a reading of the last session's query over after this one started, and the event
+    // names no workout: one measured before this session began was the last one's.
+    if (at < running.start) return
     // the device that measured it, when iOS names one ("AirPods Pro"): the device button draws earbuds
     const device = typeof e?.device === 'string' ? e.device.trim().slice(0, 60) : ''
     latest = device ? { bpm, at, device } : { bpm, at }
