@@ -24,13 +24,13 @@
 // the plain key and no id, exactly as before.
 const DUP_ID_PREFIX = 'fb-dup:'
 // Only the exact synthetic shape counts: the prefix plus a suffixed fallback
-// key (`${d}|${start}#2`). A real workout id that merely starts with the
+// key (`${d}|${start}#2`, any occurrence from #2 up: #10, #100, ...). A real workout id that merely starts with the
 // prefix (an imported backup can carry one) is a real id: treating it as
 // synthetic stripped it on split and re-keyed its doc. A real id that
 // matches the full synthetic shape is indistinguishable from one, but it
 // round-trips to itself: split stores it under the suffixed key with the id
 // stripped, joinDocs hands the same id back.
-const isDupId = id => typeof id === 'string' && /^fb-dup:.+\|.*#[2-9]\d*$/.test(id)
+const isDupId = id => typeof id === 'string' && /^fb-dup:.+\|.*#(?:[2-9]|[1-9]\d+)$/.test(id)
 
 export const FB_LISTS = [
   { field: 'workouts', coll: 'workouts', key: w => (w?.id != null
@@ -134,7 +134,7 @@ export function joinDocs({ meta = {}, lists = {} } = {}) {
       const e = sanitize(v)
       // A suffixed duplicate doc (see DUP_ID_PREFIX) gets its stable synthetic id
       // back, so reconstruction and merging keep it distinct from its twin.
-      if (field === 'workouts' && e && e.id == null && /#[2-9]\d*$/.test(k)) e.id = DUP_ID_PREFIX + k
+      if (field === 'workouts' && e && e.id == null && /#(?:[2-9]|[1-9]\d+)$/.test(k)) e.id = DUP_ID_PREFIX + k
       return e
     }) : []
   }

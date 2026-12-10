@@ -163,6 +163,30 @@ describe('routine order', () => {
   })
 })
 
+describe('duplicate identity past the ninth copy', () => {
+  it('twelve id-less twins round-trip with every identity intact, #10 included', () => {
+    const local = { workouts: Array.from({ length: 12 }, (_, i) => noId(`copy-${i + 1}`)) }
+    const split = splitState(local)
+    expect(split.lists.workouts.size).toBe(12)
+    expect(split.lists.workouts.has('2026-10-20|18:00#10')).toBe(true)
+    const joined = joinDocs(split)
+    expect(joined.workouts).toHaveLength(12)
+    // Every suffixed copy comes back with its synthetic identity, #10-#12
+    // included: without it the merge deduped that copy against its first
+    // twin and the next push deleted its doc from the cloud.
+    const ids = joined.workouts.map(w => w.id).filter(Boolean).sort()
+    expect(ids).toEqual(Array.from({ length: 11 }, (_, i) => `fb-dup:2026-10-20|18:00#${i + 2}`).sort())
+    expect(mergeStates(joined, local).workouts).toHaveLength(12)
+    expect(mergeStates(local, joined).workouts).toHaveLength(12)
+    // Split lands back on the same twelve docs, and a second round-trip is
+    // a fixed point.
+    const again = splitState(joined)
+    expect([...again.lists.workouts.keys()].sort()).toEqual([...split.lists.workouts.keys()].sort())
+    expect(joinDocs(again).workouts.map(w => w.id)).toEqual(joined.workouts.map(w => w.id))
+    expect(joined.workouts.map(w => w.note).sort()).toEqual(local.workouts.map(w => w.note).sort())
+  })
+})
+
 describe('firestore-model fb-dup prefix collision', () => {
   it('a real workout id starting with fb-dup: keeps its identity and doc key', () => {
     const state = { workouts: [{ id: 'fb-dup:imported-1', d: '2026-10-20', start: '18:00', entries: [] }] }
