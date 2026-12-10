@@ -157,6 +157,21 @@ describe('a branch as a ladder', () => {
     expect(SKILLS[ladder.steps[top].replace(/^sk-/, '')]?.name ?? ladder.steps[top]).toBe('Tuck L-Sit')
   })
 
+  // A branch's rung is reached when the trees count its skill as had, not by any set of it: ten
+  // seconds of a hold that asks for twenty, or a skill taken back, leave it where it was.
+  it('reaches a branch’s rung only with its skill had, not with any set of it', () => {
+    const s = { skills: {}, customEx: [], workouts: [] }
+    const { ladder } = addBranchLadder(s, bi('L-Sit'))
+    const ex = ladder.steps[1]
+    s.workouts = [{ d: '2026-11-01', entries: [{ id: ex, target: { id: ex, mode: 'time', sec: 10 }, sets: [{ w: 0, sec: 10, done: true }] }] }]
+    expect(reachedRung(s, ladder)).toBe(-1)
+    s.skills = had([SKILLS[skillOfExercise(s, ladder.steps[0])].name, SKILLS[skillOfExercise(s, ex)].name])
+    expect(reachedRung(s, ladder)).toBe(1)
+    // a ladder of your own still climbs by the sets you logged
+    const mine = { id: 'mine', steps: ['0662', ex] }
+    expect(reachedRung({ ...s, skills: {} }, mine)).toBe(1)
+  })
+
   it('keeps a custom exercise of yours for a hold skill in seconds, without changing it', () => {
     const mine = { id: 'mine1', n: 'Tuck L-Sit', custom: true }
     const S = { skills: {}, customEx: [mine] }
