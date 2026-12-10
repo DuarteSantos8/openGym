@@ -53,17 +53,20 @@ export default function HeartBand({ A }) {
   const live = heart?.wid === A?.id ? heart.source : null
   useEffect(() => {
     if (!MOBILE || !A?.id || !A.start) return
+    // A read still out when the source changes was asked for the last one (every reading in the
+    // window, for the phone's session): it is dropped, the new source's read takes its place.
+    let gone = false
     const fill = () => {
       if (document.visibilityState !== 'visible') return
       const wid = A.id
       readWorkoutHeart({ start: heartOrigin(A), end: Date.now() }, useStore.getState().S, { watch: live !== 'phone' }).then(r => {
         // The watch's readings on this phone's clock, as its live ones are (watch-sync.js).
-        if (useStore.getState().S?.active?.id === wid) feedHeart(wid, live !== 'phone' ? onPhoneClock(r, watchClockOff()) : r)
+        if (!gone && useStore.getState().S?.active?.id === wid) feedHeart(wid, live !== 'phone' ? onPhoneClock(r, watchClockOff()) : r)
       }, () => {})
     }
     fill()
     document.addEventListener('visibilitychange', fill)
-    return () => document.removeEventListener('visibilitychange', fill)
+    return () => { gone = true; document.removeEventListener('visibilitychange', fill) }
   }, [A?.id, A?.start, A?.pausedMs, live])
 
   if (!watchCurve(heart, A?.id) || view === 'pill') return null
