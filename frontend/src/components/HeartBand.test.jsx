@@ -45,4 +45,21 @@ describe('the band’s read-back', () => {
     const { sessionHeart } = await import('../lib/session-heart.js')
     expect(sessionHeart().samples).toEqual([[t0, 120], [t0 + 5000, 125]])
   })
+  it('drops a read asked for the last source when the watch takes over before it answers', async () => {
+    const t0 = Date.now() - 30e3
+    const A = { id: 'hb3', start: t0 - 60e3, entries: [] }
+    useStore.setState(s => ({ S: { ...s.S, active: A } }))
+    feedHeart('hb3', [[t0, 110]], { watch: true, source: 'phone' })
+    // the read for the phone's session (every reading in the window) is slow to answer
+    let answer
+    read.mockImplementationOnce(() => new Promise(r => { answer = r }))
+    el = document.createElement('div'); document.body.appendChild(el); root = createRoot(el)
+    await act(async () => root.render(<HeartBand A={A} />))
+    expect(read.mock.calls[0][2]).toEqual({ watch: false })
+    // the watch takes over; then the old read answers with another app's reading
+    await act(async () => feedHeart('hb3', [[t0 + 10e3, 130]], { watch: true }))
+    await act(async () => answer([[t0 + 5000, 90]]))
+    const { sessionHeart } = await import('../lib/session-heart.js')
+    expect(sessionHeart().samples).not.toContainEqual([t0 + 5000, 90])
+  })
 })
