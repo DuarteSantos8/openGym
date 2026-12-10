@@ -452,11 +452,18 @@ async function attachSession(useStore, uid) {
   // committed in slices of PUSH_CHUNK: a first sync of a long history is thousands
   // of docs, and one unchunked batch dies on Firestore's 500-operation limit,
   // taking the whole push with it.
-  const push = async state => {
-    if (!sess.ready || session !== sess) return
+  const push = async (state, { detachedFlush = false } = {}) => {
+    if (!sess.ready) return
+    // A superseded session never writes again — except detach()'s own flush,
+    // which captured its state before teardown and is the last word for the
+    // account that just left (see flushPush below).
+    if (session !== sess && !detachedFlush) return
     // The tour's sandbox copy is never uploaded: its sample routines and workouts
-    // are a stand-in, and the real profile returns when the tour exits.
-    if (inSandbox()) return
+    // are a stand-in, and the real profile returns when the tour exits. A
+    // detached flush checked the sandbox when it captured its state, so it is
+    // exempt here: the tour starting after the capture must not strand the
+    // real profile's last edit.
+    if (!detachedFlush && inSandbox()) return
     const split = splitState(state)
     const hashes = splitHashes(split)
     const ops = []
@@ -532,7 +539,20 @@ async function attachSession(useStore, uid) {
   // detach()'s sign-out flush: the raw push, once, with no retry bookkeeping: the
   // session is going away, so an owed-mark or a backoff would have nothing to serve.
   // It queues behind any push already in flight, so it writes the latest state last.
-  sess.flushPush = () => enqueuePush(() => push(S()).catch(e => console.warn('[fb-sync] push failed', e)))
+  // The state is captured NOW, synchronously: queued, this flush runs after
+  // detach() has nulled the session (the old currency guard then dropped it
+  // entirely, and the pending edit never reached the cloud) or after the next
+  // account swapped the store (reading S() then would upload their profile
+  // under this account). The snapshot is this account's last word, and push's
+  // detachedFlush path lets it land. A sandbox copy is never captured: the
+  // real profile is the tour's to hand back, still owner-marked on the device.
+  sess.flushPush = () => {
+    const state = S()
+    const sandbox = inSandbox()
+    return enqueuePush(() => (sandbox
+      ? undefined
+      : push(state, { detachedFlush: true }).catch(e => console.warn('[fb-sync] push failed', e))))
+  }
 
   // ---- wake triggers: 'online' and return-to-visible re-check a hurt session
   // Installed BEFORE the initial load, so a load that throws still leaves them armed

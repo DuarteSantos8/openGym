@@ -378,3 +378,34 @@ describe('fbUnlinkGoogle goes through the server', { timeout: 30000 }, () => {
     expect(calls[0][1].headers.Authorization).toBe('Bearer tok')
   }, 20000)
 })
+
+describe('firestore-sync detach flush', { timeout: 60000 }, () => {
+  it('a pending edit reaches the cloud on a direct account switch, not just via fbSignOut', async () => {
+    await signIn(baseS(), 'uA')
+    store.setS(baseS({ routines: [{ id: 'r-pending', name: 'Pending Edit' }] }))
+    // Switch inside the debounce window with no fbSignOut: detach() fires the
+    // flush, which queues on the push chain and runs after the session was
+    // nulled. It must still write A's edit to A's tree, and nothing to B's.
+    await attachAs('uB')
+    await waitFor(() => h.docs.has('users/uA/routines/r-pending'), 20000)
+    expect(h.docs.get('users/uA/routines/r-pending')).toMatchObject({ name: 'Pending Edit' })
+    expect([...h.docs.keys()].filter(k => k.startsWith('users/uB/routines/'))).toEqual([])
+  }, 30000)
+
+  it('a flush queued behind an in-flight push writes its captured snapshot, not the next profile', async () => {
+    await signIn(baseS(), 'uA')
+    let release
+    h.commitGate = new Promise(r => { release = r })
+    store.setS(baseS({ routines: [{ id: 'r-first', name: 'First' }] }))
+    await tick(1000) // debounce fired; that push is parked inside its commit
+    store.setS(baseS({ routines: [{ id: 'r-first', name: 'First' }, { id: 'r-second', name: 'Second' }] }))
+    const switching = attachAs('uB') // detach flush captures the r-second state, queues behind the parked push
+    await flush(10)
+    release()
+    h.commitGate = null
+    await switching
+    await waitFor(() => h.docs.has('users/uA/routines/r-second'), 20000)
+    expect([...h.docs.keys()].filter(k => k.startsWith('users/uB/routines/'))).toEqual([])
+    expect(store.state.S.routines).toEqual([]) // B's fresh profile, untouched by A's flush
+  }, 30000)
+})
