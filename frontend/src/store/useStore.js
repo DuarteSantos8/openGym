@@ -907,8 +907,10 @@ export const useStore = create((set, get) => {
       try { r = await api('/api/data', { method: 'PUT', body: JSON.stringify(body), gzip }) }
       catch (e) {
         // An older server reads the gzip bytes as JSON and says `invalid json`; a proxy that
-        // broke them on the way gets `invalid gzip`; 415 is an encoding it does not take.
+        // broke them on the way gets `invalid gzip`; 415 is an encoding it does not take. A 403
+        // without openGym's JSON is a firewall that refuses the Content-Encoding header (#1947).
         const refusedGzip = e?.status === 415 || (e?.status === 400 && /^invalid (json|gzip)$/.test(e?.data?.error || ''))
+          || (e?.status === 403 && typeof e?.data?.error !== 'string')
         if (!gzip || !refusedGzip) throw e
         noGzip = true
         r = await api('/api/data', { method: 'PUT', body: JSON.stringify(body) })
