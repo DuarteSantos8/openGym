@@ -29,6 +29,7 @@ import { isOn } from './modules.js'
 import { exerciseNameFor } from './i18n-core.ts'
 import { EXIDX } from './exercises.ts'
 import { speedUnitOf } from './speed.js'
+import { syncKeyOf } from './workout-date.ts'
 
 export const HEALTH_FILE = 'opengym-health.json'
 // How many ids of records the store refused are remembered (syncOnce, `refused`).
@@ -366,7 +367,9 @@ export async function workoutSamples(w, S = null) {
  * app) get theirs too, past the day the background read covers.
  */
 export function rememberCurve(w, samples, now = Date.now()) {
-  if (!applyRef || !w?.id || !Array.isArray(samples) || !samples.length) return false
+  if (!applyRef || !w || !Array.isArray(samples) || !samples.length) return false
+  // A workout from before ids is found by its day and start, as the sync finds it.
+  const key = syncKeyOf(w)
   // Kept when it adds slots to the curve the workout has (merged, as keepHeartCurve does).
   const c = mergeCurves(w.hrc, packCurve(samples, Number(w.start), Number(w.end)))
   const curve = !!c && curveReadings(c) > curveReadings(w.hrc)
@@ -378,20 +381,20 @@ export function rememberCurve(w, samples, now = Date.now()) {
     // Tried on a copy first: a set the readings cannot fill (one outside them, a warm-up) must not
     // rewrite the log. Every write is a new list of workouts, which a history view can read as a
     // reason to read its sessions again, and so on.
-    const sets = lacks && mergeHeartRate({ workouts: [JSON.parse(JSON.stringify(w))] }, w.id, samples, srcOf(platform), now)
+    const sets = lacks && mergeHeartRate({ workouts: [JSON.parse(JSON.stringify(w))] }, key, samples, srcOf(platform), now)
     if (!curve && !sets) return
     const write = s => {
       // Not into a workout moved meanwhile: its readings are for the old times.
-      if (!stillSpans(s, w.id, readFor)) return false
-      const a = sets ? mergeHeartRate(s, w.id, samples, srcOf(platform), now) : false
-      const b = curve ? keepHeartCurve(s, w.id, samples, now, readFor) : false
+      if (!stillSpans(s, key, readFor)) return false
+      const a = sets ? mergeHeartRate(s, key, samples, srcOf(platform), now) : false
+      const b = curve ? keepHeartCurve(s, key, samples, now, readFor) : false
       return !!(a || b)
     }
     // Against the log as it is now, on a copy: `w` is the caller's, and another read of the same
     // workout (the card and an export at once) may have written the same already. Every write
     // saves and syncs, so one that changes nothing is not made.
     const live = stateRef?.()
-    const mine = (live?.workouts || []).find(x => x && x.id === w.id)
+    const mine = (live?.workouts || []).find(x => x && syncKeyOf(x) === key)
     if (live && (!mine || !write({ workouts: [JSON.parse(JSON.stringify(mine))] }))) return
     apply(s => { write(s) })
   }).catch(() => {})

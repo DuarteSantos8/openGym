@@ -16,6 +16,7 @@
 import { hrFromSamples, sanitizeHr } from './heart-rate.js'
 import { stampWorkout, stampEntry } from './sync-merge.ts'
 import { curveReadings, mergeCurves, packCurve } from './heart-history.js'
+import { syncKeyOf } from './workout-date.ts'
 import { isoOf } from './format.ts'
 import { addWeighIn, readingsOf, timeOf, hashId } from './weigh-ins.js'
 
@@ -33,6 +34,10 @@ export function isOwnRecord(rec) {
   return OWN.test(String(rec.origin || ''))
 }
 
+// The workout `wid` names: its id, or for one from before ids the key the sync gives it (day and
+// start, lib/workout-date.ts syncKeyOf). No key, no workout: an undefined id matches nothing.
+const workoutOf = (S, wid) => (wid == null ? null : (S?.workouts || []).find(x => x && syncKeyOf(x) === wid) || null)
+
 /**
  * The heart rate read for workout `wid` (`samples`: [ms, bpm] from the hub) put into the log `S`
  * (mutated). Only sets without a reading get one; the session's reading is set when the workout
@@ -41,7 +46,7 @@ export function isOwnRecord(rec) {
  * The workout is stamped as edited, so a sync keeps the change. Returns whether anything changed.
  */
 export function mergeHeartRate(S, wid, samples, src, now = Date.now()) {
-  const w = (S?.workouts || []).find(x => x && x.id === wid)
+  const w = workoutOf(S, wid)
   if (!w) return false
   const res = hrFromSamples(w, samples)
   let changed = false
@@ -70,7 +75,7 @@ export function mergeHeartRate(S, wid, samples, src, now = Date.now()) {
  * times: they would land at the wrong offsets, so they are dropped and the next read fills it in.
  */
 export function stillSpans(S, wid, readFor) {
-  const w = (S?.workouts || []).find(x => x && x.id === wid)
+  const w = workoutOf(S, wid)
   return !!w && Number(w.start) === Number(readFor?.start) && Number(w.end) === Number(readFor?.end)
 }
 
@@ -82,7 +87,7 @@ export function stillSpans(S, wid, readFor) {
  * has them (stillSpans).
  */
 export function keepHeartCurve(S, wid, samples, now = Date.now(), readFor = null) {
-  const w = (S?.workouts || []).find(x => x && x.id === wid)
+  const w = workoutOf(S, wid)
   if (!w || !(Number(w.start) > 0) || !(Number(w.end) > Number(w.start))) return false
   if (readFor && !stillSpans(S, wid, readFor)) return false
   // Merged slot by slot with the one kept, so a fuller read that misses a slot keeps it.
