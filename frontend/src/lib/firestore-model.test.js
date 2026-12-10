@@ -163,6 +163,19 @@ describe('routine order', () => {
   })
 })
 
+describe('the device-local owner field', () => {
+  it('never reaches the cloud copy and never joins back in', () => {
+    const owned = { ...S, _fbOwner: 'u1' }
+    const split = splitState(owned)
+    expect(split.meta._fbOwner).toBeUndefined()
+    // Stamping the owner does not move the meta hash: no spurious push.
+    expect(splitHashes(split).meta).toBe(splitHashes(splitState(S)).meta)
+    const back = joinDocs({ meta: { unit: 'kg', _fbOwner: 'u1' }, lists: {} })
+    expect(back._fbOwner).toBeUndefined()
+    expect(back.unit).toBe('kg')
+  })
+})
+
 describe('duplicate identity past the ninth copy', () => {
   it('twelve id-less twins round-trip with every identity intact, #10 included', () => {
     const local = { workouts: Array.from({ length: 12 }, (_, i) => noId(`copy-${i + 1}`)) }

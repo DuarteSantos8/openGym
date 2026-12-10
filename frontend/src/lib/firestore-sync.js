@@ -60,17 +60,30 @@ function cacheUsername(uid, name) {
 // (unsynced edits and the running workout included) and restored if they return.
 const OWNER_KEY = 'gym_fb_owner'
 const stashKeyFor = uid => `gym_fb_stash:${uid}`
-// When the persisted mark cannot be written (storage quota), the truth is
-// kept here for the page session instead: the mark must never name a
-// different account than the store holds, or the next switch would stash
-// this profile over that account's copy.
+// The owner also rides INSIDE the profile state (`_fbOwner`, stripped by
+// firestore-model.js before anything reaches the cloud), because the
+// separate mark and the profile blob are two writes that can disagree:
+// the profile persisted while the mark write failed (quota), and after a
+// reload the copy looked like a guest's and the next account adopted and
+// uploaded it; or the stale mark could not be removed either, and
+// resurrected after reload naming the previous account, so the next switch
+// stashed this profile over that account's copy. Written in the state, the
+// owner persists atomically with the contents it names. The separate key
+// stays as a mirror/fallback for copies saved before the field existed.
+// When neither can be written, the truth is kept in memory for the page
+// session (ownerOverride): the effective mark must never name a different
+// account than the store holds.
 let ownerOverride = null
 function readOwner() {
   if (ownerOverride) return ownerOverride
+  const inState = syncStore?.getState()?.S?._fbOwner
+  if (typeof inState === 'string' && inState) return inState
   try { return localStorage.getItem(OWNER_KEY) || null } catch { return null }
 }
+const stampOwner = (state, uid) => (state?._fbOwner === uid ? state : { ...state, _fbOwner: uid })
 function writeOwner(uid) {
   try {
+    if (localStorage.getItem(OWNER_KEY) === uid) { ownerOverride = null; return true }
     localStorage.setItem(OWNER_KEY, uid)
     ownerOverride = null
     return true
@@ -486,9 +499,23 @@ async function attachSession(useStore, uid) {
       const stashed = readStash(uid)
       freshBase = !stashed
       const base = stashed || (freshProfileFn ? freshProfileFn() : {})
-      useStore.getState().replaceState({ ...base, active: stashed ? (base.active ?? null) : null }, false)
+      useStore.getState().replaceState(stampOwner({ ...base, active: stashed ? (base.active ?? null) : null }, uid), false)
     }
-    writeOwner(uid)
+    if (!writeOwner(uid) && S()?._fbOwner !== uid) {
+      // The mirror mark could not be written: persist the owner inside the
+      // profile now, atomically with its contents, so a reload cannot find
+      // this copy ownerless (or under the stale mark) and hand it to the
+      // next account. Only on this failure path: a replaceState here bumps
+      // the profile stamp, and doing it on every adoption would skew the
+      // initial merge toward the local copy. When the mirror is durable,
+      // the merge below (or the empty-cloud upload) persists the stamped
+      // copy anyway. A second pass covers a tab-join inside replaceState
+      // merging the field away; after it the store's own write is the
+      // saved copy, so no further join can drop it.
+      for (let i = 0; i < 2 && S()?._fbOwner !== uid; i++) {
+        useStore.getState().replaceState(stampOwner(S(), uid), false)
+      }
+    }
   }
   if (!inSandbox()) isolate()
 
@@ -666,6 +693,9 @@ async function attachSession(useStore, uid) {
     sess.ready = true
     clearStash(uid)
     await enqueuePush(() => push(S()))
+    // The adopted copy is this account's now; make sure the owner field is
+    // in the persisted profile, not only in the mirror mark.
+    if (S()?._fbOwner !== uid) useStore.getState().replaceState(stampOwner(S(), uid), false)
   } else {
     sess.known = splitHashes(split)
     const local = S()
@@ -674,6 +704,7 @@ async function attachSession(useStore, uid) {
     // lists still union, so anything created during the load window survives.
     const merged = mergeStates(joined, local, freshBase ? { prefer: 'a' } : undefined)
     merged.active = local.active // a workout in progress is this device's alone
+    merged._fbOwner = uid // the merge drops the device-local field; restore it
     if (entryHash(merged) !== entryHash(local)) useStore.getState().replaceState(merged, false)
     sess.ready = true
     clearStash(uid)
@@ -701,6 +732,7 @@ async function attachSession(useStore, uid) {
     const local = S()
     const merged = mergeStates(fresh.joined, local)
     merged.active = local.active
+    merged._fbOwner = uid
     if (entryHash(merged) !== entryHash(local)) useStore.getState().replaceState(merged, false)
     await runPush() // converge: local-only extras go up, tombstoned docs go away
   }

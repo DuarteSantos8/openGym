@@ -525,3 +525,69 @@ describe('firestore-sync isolation window', { timeout: 60000 }, () => {
     expect(h.docs.has('users/uA/routines/r-b')).toBe(false)
   }, 40000)
 })
+
+describe('firestore-sync owner mark across a reload', { timeout: 60000 }, () => {
+  // B's profile is swapped in while the owner-mark write fails; the profile
+  // blob persists (with the owner inside it) but the separate mark does
+  // not. A reload must still know the copy is B's.
+  async function switchToBWithBrokenMark({ removeAlsoFails }) {
+    // An earlier quota test's setItem spy leaks across tests in this
+    // environment (the Storage proxy keeps serving the mock, and
+    // restoreAllMocks does not take it back): pin the prototype's real
+    // methods as own properties so this test starts from working storage.
+    vi.restoreAllMocks()
+    const proto = Object.getPrototypeOf(localStorage)
+    for (const m of ['setItem', 'removeItem']) {
+      Object.defineProperty(localStorage, m, { value: proto[m].bind(localStorage), configurable: true, writable: true })
+    }
+    await signIn(baseS({ routines: [{ id: 'r-a', name: 'A Day' }] }), 'uA')
+    await mod.fbSignOut()
+    await flush(20)
+    const realSet = localStorage.setItem.bind(localStorage)
+    const realRemove = localStorage.removeItem.bind(localStorage)
+    vi.spyOn(localStorage, 'setItem').mockImplementation((k, v) => {
+      if (k === 'gym_fb_owner') throw new Error('quota')
+      return realSet(k, v)
+    })
+    if (removeAlsoFails) {
+      vi.spyOn(localStorage, 'removeItem').mockImplementation(k => {
+        if (k === 'gym_fb_owner') throw new Error('quota')
+        return realRemove(k)
+      })
+    }
+    await attachAs('uB')
+    await flush(20)
+    store.setS({ ...store.state.S, routines: [{ id: 'r-b', name: 'B Day' }] })
+    await waitFor(() => h.docs.has('users/uB/routines/r-b'), 20000)
+    // The persisted profile blob, as a reload would read it back.
+    const persisted = JSON.parse(JSON.stringify(store.state.S))
+    expect(persisted._fbOwner).toBe('uB')
+    vi.restoreAllMocks()
+    return persisted
+  }
+
+  it('mark write failed and mark removed: after reload the next account does not adopt B copy', async () => {
+    const persisted = await switchToBWithBrokenMark({ removeAlsoFails: false })
+    expect(localStorage.getItem('gym_fb_owner')).toBe(null) // no mark survived
+    await signIn(persisted, 'uC') // reload: fresh module, persisted profile
+    await flush(20)
+    // B's copy was stashed for B, not adopted or uploaded by C.
+    expect([...h.docs.keys()].filter(k => k.startsWith('users/uC/routines/'))).toEqual([])
+    expect(store.state.S.routines).toEqual([])
+    expect(JSON.parse(localStorage.getItem('gym_fb_stash:uB')).routines.map(r => r.id)).toEqual(['r-b'])
+  }, 40000)
+
+  it('mark removal also failed: the stale A mark cannot resurrect over B profile', async () => {
+    const persisted = await switchToBWithBrokenMark({ removeAlsoFails: true })
+    expect(localStorage.getItem('gym_fb_owner')).toBe('uA') // stale mark survived
+    await signIn(persisted, 'uA') // reload, A signs back in
+    await flush(20)
+    // The in-profile owner (uB) wins over the stale mark: B copy stashed
+    // under B, A restored from its own stash, nothing cross-contaminated.
+    expect(JSON.parse(localStorage.getItem('gym_fb_stash:uB')).routines.map(r => r.id)).toEqual(['r-b'])
+    const ids = store.state.S.routines.map(r => r.id)
+    expect(ids).toContain('r-a')
+    expect(ids).not.toContain('r-b')
+    expect(h.docs.has('users/uA/routines/r-b')).toBe(false)
+  }, 40000)
+})
