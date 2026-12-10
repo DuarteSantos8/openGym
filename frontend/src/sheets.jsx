@@ -3346,13 +3346,18 @@ function EffortPicker({ kind, value, onPick, close, cardio = false }) {
         </div>
       </div>
     </div>
-    {v != null && <>
-      <div style={{ height: 10 }} />
-      {/* Only after the exact field has moved the value off what is stored: the preset rows
-          close themselves, so this row exists for the one path that does not. */}
-      {v !== (value ?? null) && <Button icon="check" onClick={() => commit(v)}>{t('Done')}</Button>}
-      <Button variant="ghost" className="dim" icon="xmark" onClick={() => commit(null)}>{t('Clear rating')}</Button>
-    </>}
+    {/* The action area keeps its height even before there is a value. It used to appear on
+        the first + press and the bottom sheet grew upward under the finger, so the next tap
+        landed on Done instead of another + (#1841). Invisible buttons reserve the space. */}
+    <div style={{ height: 10 }} />
+    <div aria-hidden={v == null || v === (value ?? null)}>
+      <Button icon="check" style={{ visibility: v != null && v !== (value ?? null) ? 'visible' : 'hidden' }}
+        onClick={() => v != null && v !== (value ?? null) && commit(v)}>{t('Done')}</Button>
+    </div>
+    <div aria-hidden={v == null}>
+      <Button variant="ghost" className="dim" icon="xmark" style={{ visibility: v != null ? 'visible' : 'hidden' }}
+        onClick={() => v != null && commit(null)}>{t('Clear rating')}</Button>
+    </div>
     <div style={{ height: 4 }} />
   </>
 }

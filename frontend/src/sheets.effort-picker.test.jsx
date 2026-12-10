@@ -79,6 +79,19 @@ describe('the effort picker commits once', () => {
     expect(onPick).toHaveBeenCalledWith(10)
   })
 
+  it('keeps the action area in place before there is a value (#1841)', () => {
+    const p = openPicker('rir', null, vi.fn())
+    const done = buttonSaying(p.host, 'Done')
+    const clear = buttonSaying(p.host, 'Clear rating')
+    expect(done).toBeTruthy()
+    expect(clear).toBeTruthy()
+    expect(done.style.visibility).toBe('hidden')
+    expect(clear.style.visibility).toBe('hidden')
+    tap(p.host.querySelector('[aria-label="RIR: Increase"]'))
+    expect(done.style.visibility).toBe('visible')
+    expect(clear.style.visibility).toBe('visible')
+  })
+
   it('one tap of + logs nothing', () => {
     const onPick = vi.fn()
     const p = openPicker('rir', null, onPick)
