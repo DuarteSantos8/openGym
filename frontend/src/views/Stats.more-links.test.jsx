@@ -5,7 +5,7 @@ import React, { act } from 'react'
 import { createRoot } from 'react-dom/client'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import Stats from './Stats.jsx'
-import { setLinkShown, setCardState, resetLayout, isCustom, groupOf, PAGES } from '../lib/page-layout.js'
+import { setLinkShown, setCardState, resetLayout, isCustom, groupOf, PAGES, STATS_LINKS } from '../lib/page-layout.js'
 
 const mocks = vi.hoisted(() => ({ S: null, charts: [] }))
 vi.mock('../store/useStore.js', () => ({ useStore: selector => selector({ S: mocks.S }) }))
@@ -56,6 +56,27 @@ describe('Stats More list', () => {
     mount({ layout: s.layout })
     expect(host.querySelector('#stats-body')).toBeNull()
     expect([...host.querySelectorAll('.stats-index .seg button')].map(b => b.textContent)).not.toContain('Body')
+  })
+  it('removes the Body heading and tab when weight and every More row are hidden', () => {
+    const s = {}
+    setCardState(s, 'stats', 'bodyweight', 'hidden')
+    for (const row of STATS_LINKS) setLinkShown(s, row.id, false)
+    mount(s)
+    expect(host.querySelector('#stats-body')).toBeNull()
+    expect([...host.querySelectorAll('.stats-index .seg button')].map(b => b.textContent)).not.toContain('Body')
+    setLinkShown(s, 'journal', true)
+    act(() => root.unmount()); host.remove()
+    mount(s)
+    expect(host.querySelector('#stats-body')).toBeTruthy()
+    expect(links()).toEqual(['Journal'])
+  })
+  it('removes Lifts when Body is off and its cards and More rows are hidden', () => {
+    const s = { modules: { body: false } }
+    for (const id of ['progress', 'muscles', 'strength']) setCardState(s, 'stats', id, 'hidden')
+    for (const row of STATS_LINKS) setLinkShown(s, row.id, false)
+    mount(s)
+    expect(host.querySelector('#stats-lifts')).toBeNull()
+    expect([...host.querySelectorAll('.stats-index .seg button')].map(b => b.textContent)).not.toContain('Lifts')
   })
   it('the list moves to Lifts with the Body module off, and Customize files it there', () => {
     const card = PAGES.stats.find(c => c.id === 'links')

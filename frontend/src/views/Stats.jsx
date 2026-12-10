@@ -11,7 +11,7 @@ import { entryTimes, exerciseTimeRows } from '../lib/exercise-time.js'
 import { speedUnitOf, speedLabel, toSpeed } from '../lib/speed.js'
 import { t, tn, exerciseNameFor, exerciseNameClass, getLang } from '../lib/i18n.js'
 import { Arranged, CustomizeLink } from '../components/PageLayout.jsx'
-import { groupHidden, linkShown } from '../lib/page-layout.js'
+import { arrange, groupHidden, linkShown } from '../lib/page-layout.js'
 import { nameIn } from '../lib/a11y-name.js'
 import { lifetimeTotals, likenessOf } from '../lib/lifetime.js'
 import { LB_KG } from '../lib/units.js'
@@ -34,6 +34,7 @@ import { muscleTargetsSheet } from '../components/WeeklySets.jsx'
 import { TARGET_MUSCLES, targetOf, statusOf } from '../lib/muscle-targets.js'
 import { BarRow, StackBar, ChartLegend } from '../components/StatBars.jsx'
 import { StrengthLevelsCard } from '../components/StrengthLevel.jsx'
+import { strengthLevels } from '../lib/strength-level.js'
 import BodyMap, { BodyMapLegend } from '../components/BodyMap.jsx'
 import { loadOfWeeklyPlan, loadOfWorkouts, muscleBalanceWindow, rankOf, MUSCLES, MUSCLE_NAME, musclesOf } from '../lib/muscles.js'
 import { fatigueOf, strengthOf, STRENGTH_FLOOR, LB_TO_KG } from '../lib/recovery.js'
@@ -530,7 +531,7 @@ export function ExerciseTimeCard({ S }) {
 const sectionOfHash = () => (/[?&]section=([a-z]+)/.exec(typeof window === 'undefined' ? '' : window.location.hash || '') || [])[1] || ''
 export function StatsIndex({ sections }) {
   const asked = sectionOfHash()
-  const [cur, setCur] = useState(sections.some(x => x.value === asked) ? asked : 'overview')
+  const [cur, setCur] = useState(sections.some(x => x.value === asked) ? asked : sections[0].value)
   const quietUntil = useRef(0)   // the scroll a tap started is not the reader's: hold the spy
   const go = (v, smooth = true) => {
     setCur(v)
@@ -567,7 +568,7 @@ export function StatsIndex({ sections }) {
       if (document.body.style.position === 'fixed') return
       const bar = document.querySelector('.stats-index')
       const line = (bar ? bar.getBoundingClientRect().bottom : 0) + 24
-      let on = 'overview'
+      let on = sections[0].value
       for (const x of sections) {
         const el = document.getElementById('stats-' + x.value)
         if (el && el.getBoundingClientRect().top <= line) on = x.value
@@ -579,9 +580,9 @@ export function StatsIndex({ sections }) {
     const onScroll = () => { if (!raf) raf = window.requestAnimationFrame(spy) }
     window.addEventListener('scroll', onScroll, { passive: true })
     return () => { window.removeEventListener('scroll', onScroll); if (raf) window.cancelAnimationFrame(raf) }
-  }, [sections.length]) // eslint-disable-line react-hooks/exhaustive-deps
+  }, [sections.map(x => x.value).join(',')]) // eslint-disable-line react-hooks/exhaustive-deps
   return <nav className="stats-index" aria-label={t('Stats')}>
-    <Segmented className="stats-index-seg" value={cur} onChange={v => go(v)} options={sections} />
+    <Segmented className="stats-index-seg" value={sections.some(x => x.value === cur) ? cur : sections[0].value} onChange={v => go(v)} options={sections} />
   </nav>
 }
 
@@ -892,16 +893,9 @@ export default function Stats() {
   const effortCard = effortOn && (hasEffort(S) || hasEstimableEffort(S))
   const timeCard = workouts.some(w => entryTimes(w).length)
   // With Effort off the time per exercise moves to the end of Lifts, so no part is a lone card.
-  // Hidden in Customize: a part whose cards are all hidden goes with them (Body and Lifts keep
-  // their list of pages, so they stay).
+  // Hidden in Customize: a part whose cards are all hidden goes with them.
   const gone = g => groupHidden(S, 'stats', g)
   const hasEffortSect = (effortCard || (effortOn && timeCard)) && !gone('effort')
-  const sections = [
-    ...(gone('overview') ? [] : [{ value: 'overview', label: t('Overview') }]),
-    ...(bodyOn && !gone('body') ? [{ value: 'body', label: t('Body') }] : []),
-    { value: 'lifts', label: t('Lifts') },
-    ...(hasEffortSect ? [{ value: 'effort', label: t('Effort') }] : []),
-  ]
   const recent = [...logged].reverse().slice(0, RECENT_ROWS)
   const wrapped = motivationOn ? wrappedYears(S) : []
   // Your month (v1.4.5): last month's story once it is over, this month's so far before that.
@@ -934,6 +928,21 @@ export default function Stats() {
     <div className="sect-b stats-links" data-stats-links>{linkRows}</div>
   </div>
 
+  // Use the same availability conditions as the rendered cards, including the More rows.
+  const musclesCard = workouts.length > 0 || Object.keys(loadOfWeeklyPlan(S)).length > 0
+  const strengthCard = workouts.length > 0 && on('strength') && strengthLevels(S).length > 0
+  const hasBodySect = bodyOn && arrange(S, 'stats', ['bodyweight', ...(statsLinks ? ['links'] : [])]).length > 0
+  const hasLiftsSect = arrange(S, 'stats', [
+    'progress', ...(musclesCard ? ['muscles'] : []), ...(strengthCard ? ['strength'] : []),
+    ...(!effortOn && timeCard ? ['time'] : []), ...(!bodyOn && statsLinks ? ['links'] : []),
+  ]).length > 0
+  const sections = [
+    ...(gone('overview') ? [] : [{ value: 'overview', label: t('Overview') }]),
+    ...(hasBodySect ? [{ value: 'body', label: t('Body') }] : []),
+    ...(hasLiftsSect ? [{ value: 'lifts', label: t('Lifts') }] : []),
+    ...(hasEffortSect ? [{ value: 'effort', label: t('Effort') }] : []),
+  ]
+
   return <>
     <div className="hdr"><SeasonDeco spot="stats-hdr" /><div><h1>{t('Stats')}</h1><div className="sub">{t('Progress & history')}</div></div>
       <div className="row" style={{ gap: 8 }}>
@@ -944,7 +953,7 @@ export default function Stats() {
     {/* The page in four parts (redesign 1.4.5, P5), each with its own heading, and a sticky index
         that jumps to them and follows the scroll. It is still one page: every card is where a
         scroll finds it. /stats?section=lifts (and body, effort) opens on that part. */}
-    <StatsIndex sections={sections} />
+    {sections.length > 0 && <StatsIndex sections={sections} />}
 
     {!gone('overview') && <section className="stats-sect" id="stats-overview" data-stats-sect="overview" aria-label={t('Overview')}>
     {/* The headline numbers as one divided card: three across, the lifetime total under them at
@@ -993,7 +1002,7 @@ export default function Stats() {
 
     </section>}
 
-    {bodyOn && !gone('body') && <section className="stats-sect" id="stats-body" data-stats-sect="body" aria-labelledby="stats-h-body">
+    {hasBodySect && <section className="stats-sect" id="stats-body" data-stats-sect="body" aria-labelledby="stats-h-body">
       <h2 className="stats-sect-h" id="stats-h-body">{t('Body')}</h2>
     <Arranged page="stats" S={S} items={[{ id: 'bodyweight', node: <div className="card">
       <div className="row between bw-head" style={{ marginBottom: 8 }}>
@@ -1017,7 +1026,7 @@ export default function Stats() {
       { id: 'links', node: statsLinks }]} />
     </section>}
 
-    <section className="stats-sect" id="stats-lifts" data-stats-sect="lifts" aria-labelledby="stats-h-lifts">
+    {hasLiftsSect && <section className="stats-sect" id="stats-lifts" data-stats-sect="lifts" aria-labelledby="stats-h-lifts">
       <h2 className="stats-sect-h" id="stats-h-lifts">{t('Lifts')}</h2>
     <Arranged page="stats" S={S} items={[
       { id: 'progress', node: <div className="card" data-tour="stats-records">
@@ -1086,13 +1095,13 @@ export default function Stats() {
         })}</div>
       </> : <div className="muted small">{t('Finish your first workout and your progress curves will show up here.')}</div>}
     </div> },
-      { id: 'muscles', node: (workouts.length > 0 || Object.keys(loadOfWeeklyPlan(S)).length > 0) && <MusclesCard S={S} planFocus={planFocus} /> },
+      { id: 'muscles', node: musclesCard && <MusclesCard S={S} planFocus={planFocus} /> },
       // Beginner to Elite for the main lifts (lib/strength-level.js); hidden without a weigh-in.
-      { id: 'strength', node: workouts.length > 0 && on('strength') && <StrengthLevelsCard S={S} /> },
+      { id: 'strength', node: strengthCard && <StrengthLevelsCard S={S} /> },
       { id: 'time', node: !effortOn && timeCard && <ExerciseTimeCard S={S} /> },
       { id: 'links', node: !bodyOn && statsLinks },
     ]} />
-    </section>
+    </section>}
 
     {hasEffortSect && <section className="stats-sect" id="stats-effort" data-stats-sect="effort" aria-labelledby="stats-h-effort">
       <h2 className="stats-sect-h" id="stats-h-effort">{t('Effort')}</h2>
