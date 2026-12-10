@@ -4609,17 +4609,29 @@ export const supersetSheet = (meta, onSave, opts = {}) => ui().openSheet(close =
    by tapping "+ Drop"/"+ Burst", which appends with the same suggested-next-value math. */
 
 // Shown when the last exercise's last set is checked — finish, or keep going.
-function WorkoutComplete({ close }) {
+function WorkoutComplete({ close, extras = [], onAdd }) {
   return <div style={{ textAlign: 'center', padding: '8px 0' }}>
     <div style={{ fontSize: '2.75rem', display: 'flex', justifyContent: 'center', color: 'var(--acc-ink)' }}><Icon name="checkCircle" /></div>
     <h3 style={{ margin: '8px 0' }}>{t("That's the whole workout!")}</h3>
-    <div className="muted small" style={{ marginBottom: 16 }}>{t('All exercises done. Nice work! Finish up, or add another one if you’ve got more in you.')}</div>
+    <div className="muted small" style={{ marginBottom: 12 }}>{t('All exercises done. Nice work! Finish up, or add another one if you’ve got more in you.')}</div>
+    <div className="small" style={{ marginBottom: 14 }}>{t('One more? Your next session will thank you.')}</div>
+    {extras.length > 0 && <div style={{ textAlign: 'start', marginBottom: 14 }}>
+      <div className="muted small" style={{ marginBottom: 6 }}>{t('You often add')}</div>
+      <div className="list">
+        {extras.map(x => <button key={x.id} type="button" className="item" style={{ textAlign: 'start' }}
+          onClick={() => { close(); onAdd?.(x.id) }}>
+          <Thumb ex={exOr(x.id)} />
+          <div className="grow"><div className="tt">{exerciseNameFor(exOr(x.id))}</div><div className="ss">{t('{0}× as an extra', x.n)}</div></div>
+          <Icon name="plus" className="chev" />
+        </button>)}
+      </div>
+    </div>}
     <Button variant="primary" icon="flag" onClick={() => { close(); finishWorkout() }}>{t('Finish workout')}</Button>
     <div style={{ height: 8 }} />
     <Button onClick={() => { close(); useUI.getState().toast(t('Keep going: tap “+ Add exercise” below')) }}>{t('Continue workout')}</Button>
   </div>
 }
-export const workoutCompleteSheet = () => ui().openSheet(close => <WorkoutComplete close={close} />, { kind: 'center' })
+export const workoutCompleteSheet = (opts = {}) => ui().openSheet(close => <WorkoutComplete close={close} extras={opts.extras} onAdd={opts.onAdd} />, { kind: 'center' })
 
 export function saveWorkoutEdits(onExit = () => nav('/history')) {
   // A save decision left open after the editor already closed (a second prompt from a route
@@ -4842,7 +4854,10 @@ export function finishWorkoutSheet({ onDiscard } = {}) {
     subtitle: !done ? t('You haven’t checked off any sets. Finish the workout anyway?')
       : done < total ? tn('{0} set still unchecked. Finish the workout now?', '{0} sets still unchecked. Finish the workout now?', total - done) : null,
     sections: [
-      { items: [{ icon: 'flag', accent: true, label: t('Finish and save'), onClick: doFinishWorkout }] },
+      { items: [
+        { icon: 'flag', accent: true, label: t('Finish and save'), onClick: doFinishWorkout },
+        { icon: 'play', label: t('Continue workout'), onClick: () => {} },
+      ] },
       { items: [onDiscard && { icon: 'trash', danger: true, label: t('Discard workout'), onClick: onDiscard }] },
     ],
   })

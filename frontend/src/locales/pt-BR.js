@@ -4471,6 +4471,9 @@ export const PT_BR_OVERRIDES = {
   "{0} line still needs a look.": "{0} linha ainda precisa de uma olhada.",
   "{0} lines still need a look.": "{0} linhas ainda precisam de uma olhada.",
   "Save workout": "Salvar treino",
+  "One more? Your next session will thank you.": "One more? Your next session will thank you.",
+  "You often add": "You often add",
+  "{0}× as an extra": "{0}× as an extra",
 }
 
 export default { ...pt, ...PT_BR_OVERRIDES }
