@@ -591,3 +591,36 @@ describe('firestore-sync owner mark across a reload', { timeout: 60000 }, () => 
     expect(h.docs.has('users/uA/routines/r-b')).toBe(false)
   }, 40000)
 })
+
+describe('firestore-sync fresh placeholder across a failed first load', { timeout: 60000 }, () => {
+  it('wake re-attach still prefers the cloud meta over the placeholder defaults', async () => {
+    await signIn(baseS({ routines: [{ id: 'r-a', name: 'A Day' }] }), 'uA')
+    await mod.fbSignOut()
+    await flush(20)
+    // B already has a cloud profile with real meta choices.
+    h.docs.set('users/uB', { unit: 'lb', theme: 'light', gifSize: 'mini', targetW: 70 })
+    h.docs.set('users/uB/routines/r-b-cloud', { id: 'r-b-cloud', name: 'B Cloud' })
+    h.failReads = true
+    await attachAs('uB') // isolate swaps in a fresh placeholder; the load throws
+    await flush(20)
+    expect(store.state.S.routines).toEqual([]) // placeholder, not A's profile
+    expect(store.state.S._fbFreshBase).toBe(true)
+    // An edit during the failed-load window makes the placeholder the newer
+    // copy: without the fresh-base preference its meta defaults would win
+    // the merge on re-attach and push back over the cloud copy.
+    store.setS({ ...store.state.S, _ts: 9999999999999, routines: [{ id: 'r-b-window', name: 'Window Edit' }] })
+    h.failReads = false
+    window.dispatchEvent(new Event('online')) // wake re-attach, a new closure
+    await waitFor(() => h.docs.has('users/uB/routines/r-b-window'), 20000)
+    await flush(20)
+    expect(store.state.S.unit).toBe('lb') // cloud meta wins
+    expect(store.state.S.theme).toBe('light')
+    expect(h.docs.get('users/uB').unit).toBe('lb') // and was not pushed over
+    expect(h.docs.get('users/uB').theme).toBe('light')
+    const ids = store.state.S.routines.map(r => r.id)
+    expect(ids).toContain('r-b-cloud')
+    expect(ids).toContain('r-b-window') // window creation unions in
+    expect(store.state.S._fbFreshBase).toBeUndefined() // flag spent
+    expect(JSON.parse(localStorage.getItem('gym_fb_stash:uA')).routines.map(r => r.id)).toEqual(['r-a'])
+  }, 40000)
+})

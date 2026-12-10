@@ -497,9 +497,23 @@ async function attachSession(useStore, uid) {
     if (owner && owner !== uid) {
       writeStash(owner, S())
       const stashed = readStash(uid)
-      freshBase = !stashed
+      // A stashed copy that is still a fresh placeholder (its first load
+      // never completed) counts as fresh too, via the flag below.
+      freshBase = !stashed || !!stashed._fbFreshBase
       const base = stashed || (freshProfileFn ? freshProfileFn() : {})
-      useStore.getState().replaceState(stampOwner({ ...base, active: stashed ? (base.active ?? null) : null }, uid), false)
+      const swapped = { ...base, active: stashed ? (base.active ?? null) : null }
+      // The fresh-placeholder fact rides inside the profile, like the
+      // owner: freshBase used to be a per-attach closure flag, so when the
+      // initial load failed and a wake event re-attached, the new closure
+      // saw this account's own copy, isolated nothing, and merged without
+      // preferring the cloud — the placeholder's meta defaults overwrote
+      // the cloud copy and pushed back. Persisted in the profile, the
+      // flag survives the re-attach (and a reload) until a load completes.
+      if (freshBase) swapped._fbFreshBase = true
+      else delete swapped._fbFreshBase
+      useStore.getState().replaceState(stampOwner(swapped, uid), false)
+    } else if (S()?._fbFreshBase) {
+      freshBase = true // re-attach after a failed first load: still a placeholder
     }
     if (!writeOwner(uid) && S()?._fbOwner !== uid) {
       // The mirror mark could not be written: persist the owner inside the
@@ -694,8 +708,13 @@ async function attachSession(useStore, uid) {
     clearStash(uid)
     await enqueuePush(() => push(S()))
     // The adopted copy is this account's now; make sure the owner field is
-    // in the persisted profile, not only in the mirror mark.
-    if (S()?._fbOwner !== uid) useStore.getState().replaceState(stampOwner(S(), uid), false)
+    // in the persisted profile, not only in the mirror mark, and the
+    // fresh-placeholder flag is spent.
+    if (S()?._fbOwner !== uid || S()?._fbFreshBase) {
+      const done = stampOwner(S(), uid)
+      delete done._fbFreshBase
+      useStore.getState().replaceState(done, false)
+    }
   } else {
     sess.known = splitHashes(split)
     const local = S()
@@ -705,6 +724,7 @@ async function attachSession(useStore, uid) {
     const merged = mergeStates(joined, local, freshBase ? { prefer: 'a' } : undefined)
     merged.active = local.active // a workout in progress is this device's alone
     merged._fbOwner = uid // the merge drops the device-local field; restore it
+    delete merged._fbFreshBase // the load completed: no longer a placeholder
     if (entryHash(merged) !== entryHash(local)) useStore.getState().replaceState(merged, false)
     sess.ready = true
     clearStash(uid)
@@ -733,6 +753,7 @@ async function attachSession(useStore, uid) {
     const merged = mergeStates(fresh.joined, local)
     merged.active = local.active
     merged._fbOwner = uid
+    delete merged._fbFreshBase
     if (entryHash(merged) !== entryHash(local)) useStore.getState().replaceState(merged, false)
     await runPush() // converge: local-only extras go up, tombstoned docs go away
   }

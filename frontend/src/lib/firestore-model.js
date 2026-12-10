@@ -71,7 +71,7 @@ export function splitState(S) {
     // `_fbOwner` names whose copy this device holds (firestore-sync.js); it is
     // a device fact written inside the profile so it persists atomically
     // with it, and it must never reach the cloud copy.
-    if (LIST_FIELDS.has(k) || k === 'active' || k === '_fbOwner') continue
+    if (LIST_FIELDS.has(k) || k === 'active' || k === '_fbOwner' || k === '_fbFreshBase') continue
     const v = sanitize(S[k])
     if (v !== undefined) meta[k] = v
   }
@@ -130,6 +130,7 @@ export function joinDocs({ meta = {}, lists = {} } = {}) {
   const S = { ...sanitize(meta) }
   delete S._fbUpdatedAt // the meta doc's bookkeeping field, not profile data
   delete S._fbOwner // device-local owner mark; a joined copy is nobody's yet
+  delete S._fbFreshBase // device-local placeholder flag, same reason
   const routineOrder = Array.isArray(S._fbRoutineOrder) ? S._fbRoutineOrder : null
   delete S._fbRoutineOrder // sync bookkeeping, restored below, not profile data
   for (const { field, coll } of FB_LISTS) {

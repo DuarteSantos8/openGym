@@ -176,6 +176,15 @@ describe('the device-local owner field', () => {
   })
 })
 
+describe('the fresh-placeholder flag', () => {
+  it('never reaches the cloud copy and never joins back in', () => {
+    const split = splitState({ ...S, _fbFreshBase: true })
+    expect(split.meta._fbFreshBase).toBeUndefined()
+    expect(splitHashes(split).meta).toBe(splitHashes(splitState(S)).meta)
+    expect(joinDocs({ meta: { unit: 'kg', _fbFreshBase: true }, lists: {} })._fbFreshBase).toBeUndefined()
+  })
+})
+
 describe('duplicate identity past the ninth copy', () => {
   it('twelve id-less twins round-trip with every identity intact, #10 included', () => {
     const local = { workouts: Array.from({ length: 12 }, (_, i) => noId(`copy-${i + 1}`)) }
