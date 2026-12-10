@@ -284,9 +284,9 @@ function Orb() {
   }, [])
 
   const settings = () => { shut(); nav('/settings/voice') }
-  const stop = () => { hush(); useCaption.setState({ speaking: false }) }
+  const stop = () => { hush(); useVoiceLevel.setState({ curve: [], real: false }); useCaption.setState({ speaking: false }) }
   const dismiss = () => { shut(); caption.hide() }
-  const unmute = () => { cues.mute(false); caption.hide() }
+  const unmute = () => { cues.mute(false); shut(); caption.hide() } // shut first: hide() waits while the panel is open
   const age = silent ? ageText(Math.floor((Date.now() - c.shownAt) / 1000)) : ''
 
   const row = [voice.name, voice.tier].filter(Boolean).join(' · ')

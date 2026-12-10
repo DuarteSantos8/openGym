@@ -7,6 +7,7 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		AA5A0000000000000000FF02 /* LICENSE-speech-swift in Resources */ = {isa = PBXBuildFile; fileRef = AA5A0000000000000000FF01 /* LICENSE-speech-swift */; };
 		AA2000000000000000000001 /* en in Resources */ = {isa = PBXBuildFile; fileRef = AA1000000000000000000001 /* en */; };
 		AA2000000000000000000010 /* it in Resources */ = {isa = PBXBuildFile; fileRef = AA1000000000000000000010 /* it */; };
 		2FAD9763203C412B000D30F8 /* config.xml in Resources */ = {isa = PBXBuildFile; fileRef = 2FAD9762203C412B000D30F8 /* config.xml */; };
@@ -398,6 +399,7 @@
 				AA0200000000000000000008 /* PrivacyInfo.xcprivacy in Resources */,
 				AA1450000000000000000004 /* AppShortcuts.strings in Resources */,
 				AA1450000000000000000006 /* Localizable.strings in Resources */,
+				AA5A0000000000000000FF02 /* LICENSE-speech-swift in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

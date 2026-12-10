@@ -94,6 +94,17 @@ describe('store', () => {
     vi.advanceTimersByTime(1200)
     expect(s().text).toBe('')
   })
+  it('heard on the same text clears an expiry held back by the open panel', () => {
+    s().show('Rest is over')
+    s().open()
+    vi.advanceTimersByTime(3000) // estimate and hold ran out while the panel was open
+    expect(s().text).toBe('Rest is over')
+    s().heard('Rest is over', 3000)
+    s().close()
+    expect(s().text).toBe('Rest is over')
+    vi.advanceTimersByTime(4300) // the real length, then the hold
+    expect(s().text).toBe('')
+  })
   it('heard is ignored for another line, or while muted', () => {
     s().show('Rest is over')
     vi.advanceTimersByTime(1600)

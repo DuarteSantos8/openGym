@@ -94,6 +94,8 @@ public class RestAlertPlugin: CAPPlugin, CAPBridgedPlugin, AVSpeechSynthesizerDe
         /// The Apple voice is saying it now; the line stays first until that ends.
         var speaking = false
         var frontAt: Date?
+        /// The render in progress: cancelled when the line leaves the queue.
+        var task: Task<Void, Never>?
         init(text: String, voice: String, speed: Double, id: Int, apple: (lang: String, rate: Float, pitch: Float, fallback: String, onSilent: Bool)) {
             self.text = text; self.voice = voice; self.speed = speed; self.id = id; self.apple = apple
         }
@@ -346,6 +348,7 @@ public class RestAlertPlugin: CAPPlugin, CAPBridgedPlugin, AVSpeechSynthesizerDe
         if flush && speech.isSpeaking {
             speech.stopSpeaking(at: .immediate)
         }
+        if flush && cover == nil { stopNatural(endingSounds: true) }  // flush cuts off the current cue, whichever voice it is in
         speech.speak(utterance)
         // The synthesizer now and then never reports a line as done: it lets go by itself.
         DispatchQueue.main.asyncAfter(deadline: .now() + CueAudioLedger.speechCap(text: text, rate: Double(rate))) {
@@ -371,12 +374,13 @@ public class RestAlertPlugin: CAPPlugin, CAPBridgedPlugin, AVSpeechSynthesizerDe
             for old in naturalQueue where !old.hasAudio && !old.speaking && !old.done && !old.fallBack
                 && NaturalVoiceMath.windowPassed(age: Date().timeIntervalSince(old.asked), patient: old.patient) {
                 old.done = true
+                old.task?.cancel()
                 endSound(old.id)
                 // The page stops waiting for it (Settings' "Loading" text, the end of a sample).
                 notifyListeners("voiceLine", data: ["text": old.text, "levels": [], "ms": 0, "dropped": true])
             }
             naturalQueue.removeAll { $0.done }
-            if !waitingSent { waitingSent = true; notifyListeners("voiceLoading", data: ["on": true, "waiting": true]) }
+            playNext()  // the head may now be a line whose sound is ready
         }
         let line = NaturalLine(text: text, voice: raw, speed: speed, id: id, apple: apple)
         line.patient = patient
@@ -388,7 +392,9 @@ public class RestAlertPlugin: CAPPlugin, CAPBridgedPlugin, AVSpeechSynthesizerDe
             self.playNext()
             return
         }
-        Task {
+        // Only a miss waits for the model: a cached line plays at once.
+        if modelLoading && !waitingSent { waitingSent = true; notifyListeners("voiceLoading", data: ["on": true, "waiting": true]) }
+        line.task = Task {
             do {
                 try await NaturalVoiceEngine.shared.renderStreaming(text: text, voice: raw, speed: speed) { url, pauseMs, isFinal in
                     await MainActor.run {
@@ -447,6 +453,7 @@ public class RestAlertPlugin: CAPPlugin, CAPBridgedPlugin, AVSpeechSynthesizerDe
     private func fallBack(_ line: NaturalLine) {
         guard !line.done else { return }
         line.fallBack = true
+        line.task?.cancel()
         playNext()
     }
 
@@ -542,21 +549,35 @@ public class RestAlertPlugin: CAPPlugin, CAPBridgedPlugin, AVSpeechSynthesizerDe
         covers = [:]
         for line in all where !line.done {
             line.done = true
+            line.task?.cancel()
             line.player?.stop()
             if endingSounds { endSound(line.id) }
         }
+        // No line waits for the load any more: the page drops its "getting the voice ready" timer.
+        if modelLoading && waitingSent { waitingSent = false; notifyListeners("voiceLoading", data: ["on": true, "waiting": false]) }
     }
 
     public func audioPlayerDidFinishPlaying(_ player: AVAudioPlayer, successfully flag: Bool) {
         DispatchQueue.main.async {
-            if let line = self.naturalQueue.first(where: { $0.player === player }) { self.finishSegment(line, player: player) }
+            guard let line = self.naturalQueue.first(where: { $0.player === player }) else { return }
+            if flag { self.finishSegment(line, player: player) } else { self.playerFailed(line, player) }
         }
     }
 
     public func audioPlayerDecodeErrorDidOccur(_ player: AVAudioPlayer, error: Error?) {
         DispatchQueue.main.async {
-            if let line = self.naturalQueue.first(where: { $0.player === player }) { self.fallBack(line) }
+            if let line = self.naturalQueue.first(where: { $0.player === player }) { self.playerFailed(line, player) }
         }
+    }
+
+    /// A segment broke while playing. The first one: let go of the player, then the Apple voice says the line.
+    /// A later one: go on to the next, so what was already heard is not said twice.
+    private func playerFailed(_ line: NaturalLine, _ player: AVAudioPlayer) {
+        guard line.segIdx == 0 else { return finishSegment(line, player: player) }
+        line.player?.stop()
+        line.player = nil
+        line.speaking = false
+        fallBack(line)
     }
 
     // MARK: the audio session (CueAudioCore/CueAudioLedger.swift decides, this applies it)

@@ -417,21 +417,14 @@ public final class KokoroTTSModel {
     private static func loadVoiceEmbedding(from url: URL, styleDim: Int) throws -> [Float] {
         let data = try Data(contentsOf: url)
         if url.pathExtension == "bin" {
-            let floatBytes = MemoryLayout<Float>.size
-            if data.count >= styleDim * floatBytes && data.count % (styleDim * floatBytes) == 0 {
-                let count = data.count / floatBytes
-                return data.withUnsafeBytes { raw in
-                    let ptr = raw.bindMemory(to: Float.self)
-                    return Array(ptr.prefix(count))
-                }
+            // Only the exact table shapes ([510, 256] or [1, 256]) are read, so a Float16 table is never taken for Float32.
+            let f32 = [510, 1].map { $0 * styleDim * MemoryLayout<Float>.size }
+            let f16 = [510, 1].map { $0 * styleDim * MemoryLayout<Float16>.size }
+            if f32.contains(data.count) {
+                return data.withUnsafeBytes { Array($0.bindMemory(to: Float.self)) }
             }
-            let f16Bytes = MemoryLayout<Float16>.size
-            if data.count >= styleDim * f16Bytes && data.count % (styleDim * f16Bytes) == 0 {
-                let count = data.count / f16Bytes
-                return data.withUnsafeBytes { raw in
-                    let ptr = raw.bindMemory(to: Float16.self)
-                    return (0..<count).map { Float(ptr[$0]) }
-                }
+            if f16.contains(data.count) {
+                return data.withUnsafeBytes { raw in raw.bindMemory(to: Float16.self).map { Float($0) } }
             }
             return []
         }

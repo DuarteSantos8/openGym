@@ -24,6 +24,7 @@ final class NaturalVoiceMathTests: XCTestCase {
         XCTAssertEqual(NaturalVoiceMath.speakable("3x8 at 8-10 reps"), "three by eight at eight to ten reps")
         XCTAssertEqual(NaturalVoiceMath.speakable("5\u{00D7}5 on 1st set, +2.5kg, -5"), "five by five on first set, plus two point five kilos, minus five")
         XCTAssertEqual(NaturalVoiceMath.speakable("1kg, 1lb, 21st, 45sec, 2mins"), "one kilo, one pound, twenty first, forty five seconds, two minutes")
+        XCTAssertEqual(NaturalVoiceMath.speakable("100th set, 121st set"), "one hundredth set, one hundred twenty first set")
     }
 
     func testStyleRowAndAudioPolish() {
@@ -47,6 +48,7 @@ final class NaturalVoiceMathTests: XCTestCase {
 
         let loud = sine(1.5, count: 2400)
         let polished = NaturalVoiceMath.polishAudio(loud, rate: 24000)
+        XCTAssertEqual(polished.count, loud.count)
         XCTAssertTrue(polished.allSatisfy { $0 >= -0.995 && $0 <= 0.995 })
     }
 

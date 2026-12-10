@@ -78,6 +78,7 @@ export const useCaption = create((set, get) => ({
     if (text === cur) {
       if (silent) return
       clear()
+      expired = false // native playback is live again, so closing the panel must not hide it
       set({ speaking: true, beat: beat + 1 })
       const end = () => { set({ speaking: false }); if (kind === 'pill') timer = setTimeout(get().hide, holdMs(text)) }
       timer = setTimeout(end, ms)

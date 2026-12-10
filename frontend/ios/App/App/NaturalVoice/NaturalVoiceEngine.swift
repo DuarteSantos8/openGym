@@ -88,13 +88,19 @@ actor NaturalVoiceEngine {
 
     private func loadedModel() async throws -> KokoroTTSModel {
         if let model { return model }
-        if let loading { return try await loading.value }
+        if let current = loading {
+            let m = try await current.value
+            // An unload while it loaded: the waiter does not get the stale model.
+            guard loading == current || model != nil else { throw CancellationError() }
+            return m
+        }
         guard let dir = Self.modelDir() else { throw NaturalVoiceError.noModel }
         let task = Task { try await KokoroTTSModel.fromPretrained(cacheDir: dir, computeUnits: .cpuAndNeuralEngine, warmUp: true) }
         loading = task
         onLoading?(true)
-        defer { loading = nil; onLoading?(false) }
+        defer { if loading == task { loading = nil }; onLoading?(false) }
         let m = try await task.value
+        guard loading == task else { throw CancellationError() }  // unload() ran during the load: do not install it
         m.phonemizer.setOovCacheURL(Self.oovCacheURL)
         model = m
         britishLoaded = false  // fromPretrained loads the US dictionaries
@@ -105,6 +111,7 @@ actor NaturalVoiceEngine {
         idle?.cancel()
         idle = nil
         loading?.cancel()
+        loading = nil
         model = nil
     }
 
@@ -177,11 +184,12 @@ actor NaturalVoiceEngine {
         }
 
         let m = try await loadedModel()
+        try Task.checkCancellation()
         restartIdleTimer()
-        useDictionary(british: british, for: m)
         let sentences = KokoroTextChunker.splitUnits(spoken, isEnd: KokoroTextChunker.isSentenceEnd)
         guard sentences.count > 1 else {
             let chunkText = sentences.first ?? spoken
+            useDictionary(british: british, for: m)
             let samples = try m.synthesize(text: chunkText, voice: voice, language: "en", speed: Float(speed))
             guard !samples.isEmpty else { throw NaturalVoiceError.empty }
             try FileManager.default.createDirectory(at: Self.cacheDir, withIntermediateDirectories: true)
@@ -198,6 +206,7 @@ actor NaturalVoiceEngine {
         let stem = url.deletingPathExtension().lastPathComponent
         for (idx, sentence) in sentences.enumerated() {
             try Task.checkCancellation()
+            useDictionary(british: british, for: m)  // after the last suspension: another voice may have switched it
             let samples = try m.synthesize(text: sentence, voice: voice, language: "en", speed: Float(speed))
             parts.append(samples)
             if !samples.isEmpty {
@@ -234,7 +243,6 @@ actor NaturalVoiceEngine {
 
         let m = try await loadedModel()
         restartIdleTimer()
-        useDictionary(british: british, for: m)
         // One sentence at a time, so each gets a punctuation-aware pause after it.
         let sentences = KokoroTextChunker.splitUnits(spoken, isEnd: KokoroTextChunker.isSentenceEnd)
         var parts: [[Float]] = []
@@ -245,6 +253,7 @@ actor NaturalVoiceEngine {
                 while renders > 0 && !Task.isCancelled { try? await Task.sleep(nanoseconds: 50_000_000) }
                 if Task.isCancelled { throw CancellationError() }
             }
+            useDictionary(british: british, for: m)
             parts.append(try m.synthesize(text: sentence, voice: voice, language: "en", speed: Float(speed)))
         }
         let samples = NaturalVoiceMath.joinSentences(parts, sentences: sentences, rate: 24000)

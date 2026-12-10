@@ -952,7 +952,8 @@ if (MOBILE) {
   let loadingToasted = false
   onVoiceLoading(ev => {
     if (!ev?.on) { clearTimeout(loadingTm); loadingTm = null; loadingToasted = false; return }
-    if (!ev.waiting || loadingTm || loadingToasted) return
+    if (!ev.waiting) { clearTimeout(loadingTm); loadingTm = null; return } // the waiting line was cut off (hush, mute, flush)
+    if (loadingTm || loadingToasted) return
     loadingTm = setTimeout(() => { loadingToasted = true; useUI.getState().toast(t('Getting the Natural voice ready. The first time after an update or a restart takes a little longer.')) }, 1500)
   })
   onAppActive(() => { refreshVoices().catch(() => {}); refreshNatural() })

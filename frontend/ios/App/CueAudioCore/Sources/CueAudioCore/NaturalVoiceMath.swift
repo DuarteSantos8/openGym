@@ -113,7 +113,12 @@ public enum NaturalVoiceMath {
             if u == 0, let s = tensOrd[t] { return s }
             if let tc = tensCard[t], let us = specials[u] { return "\(tc) \(us)" }
         }
-        return formatter.string(from: NSNumber(value: n))?.replacingOccurrences(of: "-", with: " ") ?? "\(n)"
+        // 100 and up: say the number, then turn its last word into the ordinal ("one hundredth", "one hundred twenty first").
+        guard var words = formatter.string(from: NSNumber(value: n))?.replacingOccurrences(of: "-", with: " ").split(separator: " ").map(String.init),
+              let last = words.last else { return "\(n)" }
+        let irregular = ["one": "first", "two": "second", "three": "third", "five": "fifth", "eight": "eighth", "nine": "ninth", "twelve": "twelfth"]
+        words[words.count - 1] = irregular[last] ?? (last.hasSuffix("y") ? String(last.dropLast()) + "ieth" : last + "th")
+        return words.joined(separator: " ")
     }
 
     /// Raised-cosine fade-in over `count` samples to prevent seam clicks.
