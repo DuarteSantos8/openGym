@@ -11,17 +11,18 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 vi.mock('../lib/api.js', () => ({ api: vi.fn(), setRemoteAuth: vi.fn() }))
 vi.mock('./useUI.js', () => ({ useUI: { getState: () => ({ toast: vi.fn() }) } }))
 
-import { api } from '../lib/api.js'
+import { api as realApi } from '../lib/api.js'
 import { DEF, useStore } from './useStore.js'
 
-const clone = v => JSON.parse(JSON.stringify(v))
-const puts = () => api.mock.calls.filter(([, o]) => o?.method === 'PUT').map(([, o]) => o)
+const api = vi.mocked(realApi)
+const clone = <T>(v: T): T => JSON.parse(JSON.stringify(v))
+const puts = () => api.mock.calls.filter(([, o]) => (o as any)?.method === 'PUT').map(([, o]) => o as any)
 const signedIn = () => {
   const S = { ...clone(DEF), _ts: 100 }
   localStorage.setItem('gym_sync', JSON.stringify({ rev: 3, ts: S._ts }))
   useStore.setState({ S, config: { gzip_body: true }, user: { id: 'u1' }, ready: true, sync: { offline: false, pending: false, lastSynced: 0 } })
 }
-const forbidden = data => Object.assign(new Error('Forbidden'), { status: 403, data })
+const forbidden = (data: unknown) => Object.assign(new Error('Forbidden'), { status: 403, data })
 
 beforeEach(() => { localStorage.clear(); api.mockReset() })
 afterEach(() => { localStorage.clear(); useStore.setState({ S: clone(DEF), user: null, ready: false, config: null }) })
@@ -32,20 +33,20 @@ describe('sync push behind a firewall that refuses Content-Encoding', () => {
     signedIn()
     api.mockRejectedValueOnce(forbidden({ error: 'forbidden' }))
     await useStore.getState().pushState()
-    expect(puts().map(o => !!o.gzip)).toEqual([true])
+    expect(puts().map((o: any) => !!o.gzip)).toEqual([true])
 
     api.mockReset()
     signedIn()
     api.mockRejectedValueOnce(forbidden({}))
     api.mockResolvedValueOnce({ ok: true, rev: 4 })
     await useStore.getState().pushState()
-    expect(puts().map(o => !!o.gzip)).toEqual([true, false])
+    expect(puts().map((o: any) => !!o.gzip)).toEqual([true, false])
     expect(JSON.parse(puts()[1].body).baseRev).toBe(3)
 
     api.mockReset()
     signedIn()
     api.mockResolvedValueOnce({ ok: true, rev: 5 })
     await useStore.getState().pushState()
-    expect(puts().map(o => !!o.gzip)).toEqual([false])
+    expect(puts().map((o: any) => !!o.gzip)).toEqual([false])
   })
 })
