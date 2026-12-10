@@ -389,6 +389,13 @@ function detach() {
   if (sess.ready && (sess.pushTm || sess.pushOwed) && typeof sess.flushPush === 'function') {
     try { void sess.flushPush() } catch { /* a failed flush is a lost retry, not a blocked sign-out */ }
   }
+  // An attach parked in the tour wait (below) resolves only on a store change;
+  // if this session is superseded or signed out while the tour is up and no
+  // store change follows, that promise would hang forever — and a wake-triggered
+  // attach hanging there never clears wakeAttachInFlight, silently disabling
+  // wake recovery until reload. Detach is the currency-loss door, so it wakes
+  // the waiter; the attach then sees it is stale and settles.
+  if (sess.tourWake) { try { sess.tourWake() } catch { /* already settled */ } }
   for (const off of sess.unsubs) { try { off() } catch { /* already gone */ } }
   if (sess.pushTm) clearTimeout(sess.pushTm)
   if (sess.backoffTm) clearTimeout(sess.backoffTm)
@@ -429,6 +436,7 @@ async function attachSession(useStore, uid) {
     backoffUsed: false, // that backoff has already fired for the current owed push
     wakeOff: null, // removes this session's online/visibility listeners (detach)
     flushPush: null, // one immediate push attempt, for detach() to flush a pending push
+    tourWake: null, // resolves an attach parked in the tour wait, called by detach()
     pushChain: Promise.resolve(), // pushes serialize on this (see enqueuePush)
   }
   const inSandbox = () => !!useStore.getState().tourSandbox
@@ -593,7 +601,11 @@ async function attachSession(useStore, uid) {
   while (inSandbox() && session === sess) {
     await new Promise(resolve => {
       const off = useStore.subscribe(() => { if (!inSandbox() || session !== sess) { off(); resolve() } })
+      // detach() resolves this too (see there): superseded or signed out with
+      // no store change following must still settle the attach.
+      sess.tourWake = () => { off(); resolve() }
     })
+    sess.tourWake = null
   }
   if (session !== sess) return
   sess.remote = joined
@@ -640,7 +652,15 @@ async function attachSession(useStore, uid) {
     // No hydration into the tour's sandbox copy; leaving the tour re-runs this.
     if (inSandbox()) return
     const fresh = await readAll().catch(() => null)
-    if (!fresh || session !== sess) return
+    // Re-check the sandbox AFTER the read, not just at entry: the tour may
+    // have started while readAll was in flight, and hydrating then would merge
+    // the remote change into the sandbox copy while advancing remote/known to
+    // the fresh cloud state — on tour exit the re-read would look like an echo,
+    // the change would never reach the real profile, and the exit push would
+    // diff stale local state against known=fresh and write it back over the
+    // remote change. Returning untouched leaves remote/known stale, so the
+    // exit re-read hydrates it into the real profile instead.
+    if (!fresh || session !== sess || inSandbox()) return
     if (entryHash(fresh.joined) === entryHash(sess.remote)) return // echo / no-op
     sess.remote = fresh.joined
     sess.known = splitHashes(fresh.split)

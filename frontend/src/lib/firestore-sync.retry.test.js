@@ -409,3 +409,49 @@ describe('firestore-sync detach flush', { timeout: 60000 }, () => {
     expect(store.state.S.routines).toEqual([]) // B's fresh profile, untouched by A's flush
   }, 30000)
 })
+
+describe('firestore-sync tour races', { timeout: 60000 }, () => {
+  it('a remote change whose read finishes after the tour starts hydrates on exit, never into the sandbox', async () => {
+    await signIn(baseS({ routines: [{ id: 'r-real', name: 'Real Day' }] }))
+    const real = store.state.S
+    h.docs.set('users/u1/routines/r-remote', { id: 'r-remote', name: 'From Phone' })
+    let release
+    h.readGate = new Promise(r => { release = r })
+    const pending = [...h.snapCbs].map(cb => cb()) // onSnap reads park inside readAll
+    await flush(5)
+    store.setTour(true, baseS({ routines: [{ id: 'r-sample', name: 'Sample Day' }] }))
+    release()
+    h.readGate = null
+    await Promise.all(pending)
+    await flush(20)
+    // The read landed mid-tour: nothing merged into the sandbox copy.
+    expect(store.state.S.routines.map(r => r.id)).toEqual(['r-sample'])
+    store.setTour(false, real)
+    await waitFor(() => store.state.S.routines.some(r => r.id === 'r-remote'), 20000)
+    expect(store.state.S.routines.map(r => r.id)).toContain('r-real')
+    await tick(1200) // the exit push fires; it must not revert or delete the remote doc
+    await flush(20)
+    expect(h.docs.has('users/u1/routines/r-remote')).toBe(true)
+    expect(h.docs.has('users/u1/routines/r-sample')).toBe(false)
+  }, 40000)
+
+  it('superseding an attach parked in the tour wait settles it and wake recovery still works', async () => {
+    h.failReads = true
+    await signIn(baseS({ routines: [{ id: 'r-real', name: 'Real Day' }] })) // attach fails, wake armed
+    h.failReads = false
+    store.setTour(true, baseS({ routines: [{ id: 'r-sample', name: 'Sample Day' }] }))
+    window.dispatchEvent(new Event('online')) // wake re-attach parks in the tour wait
+    await flush(20)
+    h.authCb(null) // sign out while parked, with no store change following
+    h.authedUid = null
+    await flush(20)
+    store.setTour(false, baseS({ routines: [{ id: 'r-real', name: 'Real Day' }] }))
+    // Fail an attach again: if the parked wake attach never settled, its
+    // in-flight flag is stuck and this online event would do nothing.
+    h.failReads = true
+    await attachAs('u1')
+    h.failReads = false
+    window.dispatchEvent(new Event('online'))
+    await waitFor(() => h.docs.has('users/u1/routines/r-real'), 20000)
+  }, 40000)
+})
