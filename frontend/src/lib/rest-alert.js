@@ -129,6 +129,8 @@ export function armRestAlert(at, opts = {}) {
   // the alarm back until the rest is long over.
   askNotifPermissionOnce()
   return enqueue(async () => {
+    // A locked-audio change queued before this schedule lands first, so its native reset cannot wipe this rest's lines.
+    await lockedAudioChain
     let kind = 'failed'
     try { kind = await deliver(alert) } catch { kind = 'failed' }
     if (mine !== token) return false

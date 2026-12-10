@@ -108,7 +108,9 @@ export default function RestTimer() {
     if (!autoHide) { setReadyLeft(3); return undefined }
     setReadyLeft(3)
     const id = setInterval(() => setReadyLeft(n => Math.max(1, n - 1)), 1000)
-    return () => clearInterval(id)
+    // Hide switched on while Ready was already showing: the store only schedules this at Ready, so do it here too.
+    const hide = setTimeout(() => { const cur = useUI.getState().timer; if (cur?.ready && cur.endsAt === timer?.endsAt) useUI.getState().stopRest() }, 3000)
+    return () => { clearInterval(id); clearTimeout(hide) }
   }, [autoHide, timer?.endsAt])
   const on = countIn || work || timer
   const actsRef = useRef(null)

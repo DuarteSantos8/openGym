@@ -368,7 +368,7 @@ export default function FocusView({
         {(entry.target?.note || pinnedNote || entry.note) && <div className="focus-notes">
           {entry.target?.note && <div className="focus-note"><Icon name="clipboard" /><span>{entry.target.note}</span></div>}
           {pinnedNote && <div className="focus-note pinned"><Icon name="pin" /><span>{t('From {0}:', fmtDate(pinnedNote.d, true))} {pinnedNote.note}</span></div>}
-          {entry.note && <button type="button" className="focus-note note-btn" aria-label={t('Edit note')} onClick={() => exerciseNoteSheet(entryIdx)}>
+          {entry.note && <button type="button" className="focus-note note-btn" aria-label={`${t('Edit note')}: ${entry.note}`} onClick={() => exerciseNoteSheet(entryIdx)}>
             <Icon name="note" /><span>{entry.note}</span><Icon name="pencil" className="focus-note-edit" />
           </button>}
         </div>}
