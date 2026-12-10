@@ -1109,8 +1109,10 @@ function tmPrescription(S: State, cfg: ExerciseCfg, policy: string, { inc, unit,
  * isAssisted): an assistance machine, whose warm-ups ramp down from more help instead.
  */
 export function applyPrescription(sets: SetRow[], p: Prescription | null | undefined, step: number = 2.5, floor: number = 0, assisted: boolean = false): SetRow[] {
-  // A first session has nothing to prescribe from, except triple progression's start of a cycle.
-  if (!p || p.kind === 'off' || (p.kind === 'first' && !p.rowReps)) return sets
+  // A first session has nothing to prescribe from, except triple progression's start of a cycle
+  // and a hold ladder's seconds (its target is the rung's start, the rows open at it too).
+  const firstHold = p?.kind === 'first' && p.policy === 'ladder' && p.sec != null
+  if (!p || p.kind === 'off' || (p.kind === 'first' && !p.rowReps && !firstHold)) return sets
   const out = sets.map(s => {
     // Never rewrite a logged set (a ticked warm-up falling through here would be the data-loss
     // the cascade fix removed, two files over). The prescription speaks to the work rows; an
