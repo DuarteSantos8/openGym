@@ -6455,4 +6455,5 @@ export default {
   "{routine}. Focus on crisp work sets today.": "{routine}. ركّز على مجموعات عمل متقنة اليوم.",
   "New best on {exercise}. Earned with patience.": "رقم شخصي جديد في {exercise}. تحقّق بالصبر.",
   "Solid session today. Rest well.": "جلسة قوية اليوم. خذ قسطًا جيدًا من الراحة.",
+  "Muted": "مكتوم",
 }

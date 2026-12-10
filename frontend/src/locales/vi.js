@@ -6366,4 +6366,5 @@ export default {
   "{routine}. Focus on crisp work sets today.": "{routine}. Hôm nay tập trung vào các hiệp chính chắc chắn nhé.",
   "New best on {exercise}. Earned with patience.": "Kỷ lục mới ở bài {exercise}. Thành quả của sự kiên nhẫn.",
   "Solid session today. Rest well.": "Buổi tập hôm nay rất chắc chắn. Nghỉ ngơi nhé.",
+  "Muted": "Đã tắt tiếng",
 };

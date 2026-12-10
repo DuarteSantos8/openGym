@@ -6447,4 +6447,5 @@ export default {
   "{routine}. Focus on crisp work sets today.": "{routine}. Fokus på skarpa arbetsset i dag.",
   "New best on {exercise}. Earned with patience.": "Nytt rekord i {exercise}. Förtjänat med tålamod.",
   "Solid session today. Rest well.": "Bra pass i dag. Vila ordentligt.",
+  "Muted": "Ljud av",
 }

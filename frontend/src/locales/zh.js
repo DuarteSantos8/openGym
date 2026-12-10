@@ -6400,4 +6400,5 @@ export default {
   "{routine}. Focus on crisp work sets today.": "{routine}。今天专注把正式组做利落。",
   "New best on {exercise}. Earned with patience.": "{exercise}刷新个人最佳。耐心换来的成果。",
   "Solid session today. Rest well.": "今天练得很扎实。好好休息。",
+  "Muted": "已静音",
 }

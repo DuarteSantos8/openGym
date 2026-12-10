@@ -6400,4 +6400,5 @@ export default {
   "{routine}. Focus on crisp work sets today.": "{routine}। आज सटीक वर्क सेट्स पर ध्यान दो।",
   "New best on {exercise}. Earned with patience.": "{exercise} में नया बेस्ट। धैर्य से हासिल किया।",
   "Solid session today. Rest well.": "आज का सत्र बढ़िया रहा। अच्छे से आराम करो।",
+  "Muted": "म्यूट",
 }

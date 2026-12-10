@@ -6411,4 +6411,5 @@ export default {
   "{routine}. Focus on crisp work sets today.": "{routine} วันนี้โฟกัสที่เซ็ตหลักให้คมชัด",
   "New best on {exercise}. Earned with patience.": "สถิติใหม่ใน {exercise} ได้มาด้วยความอดทน",
   "Solid session today. Rest well.": "วันนี้ซ้อมได้ดีมาก พักผ่อนให้เต็มที่",
+  "Muted": "ปิดเสียง",
 }

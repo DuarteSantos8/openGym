@@ -6403,4 +6403,5 @@ export default {
   "{routine}. Focus on crisp work sets today.": "{routine}. Ma figyelj a pontos munkasorozatokra.",
   "New best on {exercise}. Earned with patience.": "Új csúcs ebben: {exercise}. Türelemmel kiérdemelve.",
   "Solid session today. Rest well.": "Jó edzés volt ma. Pihenj sokat.",
+  "Muted": "Némítva",
 }

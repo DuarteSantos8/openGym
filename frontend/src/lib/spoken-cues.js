@@ -176,11 +176,11 @@ let clipUntil = 0   // until when a clip is playing: a line waits for it
 
 // `plain` keeps a line off the voice pill (the hold count). The pill shows first and learns after:
 // a line the phone could not say, or was muted for, shows again as silent (if still the caption).
-const voice = (S, text, { plain, ...opts } = {}) => {
+const voice = (S, text, { plain, source, ...opts } = {}) => {
   const speed = speechRateNum(S)
-  if (!plain) caption.show(text, { speed })
+  if (!plain) caption.show(text, { speed, source })
   Promise.resolve(speak(text, { ...voiceOpts(S), onSilent: VOICE_ON_SILENT, ...opts })).then(r => {
-    if (!plain && (r === false || r === 'muted') && useCaption.getState().text === text) caption.show(text, { silent: true, speed })
+    if (!plain && (r === false || r === 'muted') && useCaption.getState().text === text) caption.show(text, { silent: true, speed, source })
   }).catch(() => {})
 }
 const sayNow = (S, text, opts = {}) => {
@@ -193,7 +193,7 @@ const later = (fn, ms) => { const id = setTimeout(() => { waiting.delete(id); fn
 const cutWaiting = () => { waiting.forEach(clearTimeout); waiting.clear() }
 const say = (S, text, opts = {}) => {
   if (!text) return
-  if (S.active?.voiceMuted === true) { if (!opts.plain) caption.show(text, { muted: true }); return }
+  if (S.active?.voiceMuted === true) { if (!opts.plain) caption.show(text, { muted: true, source: opts.source }); return }
   if (trainerOn(S)) tsaid.words += wordsIn(text) // R97: what trainer mode has said so far this workout
   if (opts.queue === false) { clipUntil = 0; freeAt = Date.now(); sayNow(S, text, opts); return }
   const wait = clipUntil - Date.now()
@@ -829,7 +829,7 @@ export const cues = {
     if (on) { clearBeat(); cutWaiting(); freeAt = clipUntil = 0; hush() }
   },
   /** Say the last pill line again (shows, speaks, respects mute). */
-  replay() { const S = live(); const text = useCaption.getState().last; if (S && text) say(S, text) },
+  replay() { const S = live(); const { last, source } = useCaption.getState(); if (S && last) say(S, last, source ? { source } : undefined) },
   /** The count-in is over and the hold begins. */
   go() { const S = live(); if (S) say(S, t('Go!'), { queue: false, plain: true }) },
 }

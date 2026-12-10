@@ -6400,4 +6400,5 @@ export default {
   "{routine}. Focus on crisp work sets today.": "{routine}. Bugün net çalışma setlerine odaklan.",
   "New best on {exercise}. Earned with patience.": "{exercise} için yeni en iyi derece. Sabırla kazanıldı.",
   "Solid session today. Rest well.": "Bugün sağlam bir seanstı. İyi dinlen.",
+  "Muted": "Sessiz",
 }

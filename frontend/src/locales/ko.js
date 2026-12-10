@@ -6400,4 +6400,5 @@ export default {
   "{routine}. Focus on crisp work sets today.": "{routine}. 오늘은 집중력 있는 본 세트에 초점을 맞추세요.",
   "New best on {exercise}. Earned with patience.": "{exercise} 개인 최고 기록입니다. 꾸준히 쌓아 올린 결과예요.",
   "Solid session today. Rest well.": "오늘 탄탄한 운동이었습니다. 푹 쉬세요.",
+  "Muted": "음소거",
 }

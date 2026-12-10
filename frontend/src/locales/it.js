@@ -6410,4 +6410,5 @@ export default {
   "{routine}. Focus on crisp work sets today.": "{routine}. Oggi concentrati su serie allenanti precise.",
   "New best on {exercise}. Earned with patience.": "Nuovo primato su {exercise}. Costruito con pazienza.",
   "Solid session today. Rest well.": "Ottima sessione oggi. Riposa bene.",
+  "Muted": "Muto",
 }

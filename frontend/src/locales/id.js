@@ -6365,4 +6365,5 @@ export default {
   "{routine}. Focus on crisp work sets today.": "{routine}. Fokus pada set kerja yang rapi hari ini.",
   "New best on {exercise}. Earned with patience.": "Rekor baru di {exercise}. Diraih dengan sabar.",
   "Solid session today. Rest well.": "Sesi yang mantap hari ini. Istirahatlah dengan baik.",
+  "Muted": "Dibisukan",
 };

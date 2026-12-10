@@ -6366,4 +6366,5 @@ export default {
   "{routine}. Focus on crisp work sets today.": "{routine}. امروز روی ست‌های دقیق تمرکز کن.",
   "New best on {exercise}. Earned with patience.": "رکورد جدید در {exercise}. حاصل صبر و حوصله.",
   "Solid session today. Rest well.": "جلسه خوبی بود امروز. خوب استراحت کن.",
+  "Muted": "بی‌صدا",
 }

@@ -335,9 +335,12 @@ body.no-tabbar.resting #app{padding-bottom:calc(96px + var(--sab))}
 body{--vp-b:calc(136px + var(--sab))}  /* above Back to top (80 px + 44 px + 12) */
 body.resting{--vp-b:calc(100px + var(--sab) + var(--vp-rb,80px))}  /* the floating rest bar, 12 px above it */
 body.no-tabbar{--vp-b:max(34px,var(--sab))}
-body.no-tabbar.resting{--vp-b:calc(var(--vp-rb,80px) + 12px)}  /* --vp-rb: the rest bar's measured height (VoiceOrb.jsx) */
+body.no-tabbar.resting{--vp-b:calc(var(--vp-rb,80px) + 10px)}  /* --vp-rb: the rest bar's measured height (VoiceOrb.jsx) */
+body.no-tabbar.resting.vpill-bar{--vp-b:var(--vp-rb,75px)}  /* Unified bottom dock: zero gap above #timer */
 body.vpill #app,body.vpill.resting #app,body.vpill.no-tabbar #app,body.vpill.no-tabbar.resting #app{padding-bottom:calc(var(--vp-b) + var(--vp-h,0px) + 10px)}
 :root[data-native-kb] body.vpill #app,:root[data-native-kb] body.vpill.resting #app,:root[data-native-kb] body.vpill.no-tabbar #app,:root[data-native-kb] body.vpill.no-tabbar.resting #app{padding-bottom:max(calc(88px + var(--native-kb)),calc(var(--vp-b) + var(--vp-h,0px) + 10px))}
+body.kb-open.no-tabbar #app,body.kb-open.no-tabbar.resting #app{padding-bottom:calc(96px + var(--kb-lift,0px))}
+body.kb-open.vpill.no-tabbar #app,body.kb-open.vpill.no-tabbar.resting #app{padding-bottom:max(calc(88px + var(--kb-lift,0px)),calc(var(--vp-b) + var(--vp-h,0px) + 10px))}
 /* The page sits over the bar-mode edge glow (VoiceOrb.css, z 0) and under the orb's halo (z 2). Sheets and the rest bar are outside #app. */
 body.vpill #app{position:relative;z-index:1}
 .workout-end-spacer{height:0}
@@ -1476,6 +1479,27 @@ body.chips-dragging *{cursor:inherit}
 /* The gym the session is at (#808): small, in the clock line, a tap switches it. */
 .whdr-gym{display:inline-flex;align-items:center;gap:3px;font-size:var(--fs-caption);line-height:1.3;color:var(--label-2);background:none;border:0;padding:0;margin-top:1px;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 button.whdr-gym{color:var(--acc-ink);cursor:pointer}
+.whdr-voice{position:relative;display:inline-flex;align-items:center;gap:4px;flex:none;min-height:30px;max-width:96px;padding:4px 9px;border-radius:15px;border:1px solid var(--sep);background:var(--surface-2);color:var(--label);font-size:var(--fs-caption);font-weight:600;white-space:nowrap;cursor:pointer;transition:transform 160ms var(--ease-out),background-color 140ms var(--ease-out),border-color 140ms var(--ease-out)}
+.whdr-voice::before{content:'';position:absolute;inset:-7px 0}
+.whdr-vo-lbl{min-width:0;overflow:hidden;text-overflow:ellipsis}
+.whdr-voice:active{transform:scale(var(--press-scale))}
+.whdr-voice.coach{background:var(--acc-soft);border-color:var(--acc-line);color:var(--label)}
+.whdr-voice.coach .whdr-vo-eq{color:var(--acc-ink)}
+.whdr-voice.muted{color:var(--label-2)}
+.text-big .whdr-vo-lbl{display:none}
+.text-big .whdr-voice{padding:6px 10px}
+@media (max-width:360px){.whdr-vo-lbl{display:none}.whdr-voice{padding:6px 10px}}
+.whdr-vo-eq{display:inline-flex;align-items:center;gap:2px;height:12px}
+.whdr-vo-eq b{width:2px;height:100%;border-radius:1px;background:currentColor;transform:scaleY(.45)}
+.whdr-vo-eq b:nth-child(2){transform:scaleY(.85)}
+.whdr-voice.sp .whdr-vo-eq b{animation:whdr-eq 420ms var(--ease-in-out) infinite alternate}
+.whdr-voice.sp .whdr-vo-eq b:nth-child(2){animation-delay:120ms}
+.whdr-voice.sp .whdr-vo-eq b:nth-child(3){animation-delay:240ms}
+@keyframes whdr-eq{from{transform:scaleY(.32)}to{transform:scaleY(1)}}
+@media (prefers-reduced-motion:reduce){.whdr-voice.sp .whdr-vo-eq b{animation:none}.whdr-voice{transition:none}.whdr-voice:active{transform:none;opacity:.7}}
+:root.reduce-motion .whdr-voice.sp .whdr-vo-eq b{animation:none!important}
+:root.reduce-motion .whdr-voice{transition:none!important}
+:root.reduce-motion .whdr-voice:active{transform:none;opacity:.7}
 .whdr-gym .icon,.whdr-gym svg{width:13px;height:13px;flex:none}
 .gym-of-list .icon,.gym-of-list svg{width:13px;height:13px;vertical-align:-2px}
 .btn.pill.whdr-finish{width:auto;flex:none;padding:8px 16px;border-radius:99px;font-size:var(--fs-subhead);max-width:40%;position:relative}
@@ -2319,9 +2343,9 @@ button.whdr-gym{color:var(--acc-ink);cursor:pointer}
   border-radius:var(--r-lg);padding:12px 12px 10px;overflow:hidden;
   display:flex;align-items:center;gap:10px;
   box-shadow:inset 0 0 0 var(--hair) var(--raised-line),0 12px 34px -8px rgba(0,0,0,.55);
-  animation:slideup var(--med) var(--ease);
+  transition:transform 240ms var(--ease),opacity 180ms var(--ease-out),background-color 180ms var(--ease-out);
 }
-@keyframes slideup{from{transform:translateY(16px);opacity:0}to{transform:none;opacity:1}}
+@starting-style{#timer{transform:translateY(16px);opacity:0}}
 #timer .bar{position:absolute;top:0;inset-inline-start:0;inset-inline-end:0;height:3px;background:var(--surface-3)}
 #timer .bar i{display:block;height:100%;background:var(--acc);transform-origin:left center;transition:transform 1s linear;will-change:transform}
 [dir="rtl"] #timer .bar i{transform-origin:right center}
@@ -2378,6 +2402,21 @@ body.no-tabbar #timer{
   border-radius:var(--r-xl) var(--r-xl) 0 0;padding:14px 14px calc(10px + var(--sab));
   box-shadow:inset 0 var(--hair) 0 var(--raised-line),0 -10px 30px -14px rgba(0,0,0,.55);
 }
+:root:not([data-native-kb]) body.no-tabbar.resting.vpill-bar:not(.kb-open) #timer{
+  border-radius:0;padding-top:10px;box-shadow:none;
+}
+:root[data-native-kb] body.no-tabbar #timer,body.kb-open.no-tabbar #timer{
+  bottom:max(var(--native-kb,0px),var(--kb-lift,0px));
+  padding-bottom:10px;
+}
+@media (prefers-reduced-motion:reduce){
+  #timer{transition:opacity 150ms linear!important}
+  #timer .tclock:active,#timer .acts .btn:active{transform:none;opacity:.7}
+  @starting-style{#timer{transform:none;opacity:0}}
+}
+:root.reduce-motion #timer{transition:opacity 150ms linear!important}
+:root.reduce-motion #timer .tclock:active,:root.reduce-motion #timer .acts .btn:active{transform:none;opacity:.7}
+@starting-style{:root.reduce-motion #timer{transform:none;opacity:0}}
 body.no-tabbar #timer.working{box-shadow:inset 0 var(--hair) 0 var(--acc),0 -10px 30px -14px rgba(0,0,0,.55)}
 @media (max-width:399px){
   #timer .acts{gap:4px}
@@ -3122,6 +3161,8 @@ body.no-tabbar #toast{bottom:calc(24px + var(--sab))}
 body.no-tabbar.resting #toast{bottom:calc(100px + var(--sab))}
 /* With the voice orb or its bar up, the toast sits above them (the bar says the same line, and the toast hid half of it). */
 body.vpill #toast,body.vpill.no-tabbar #toast,body.vpill.no-tabbar.resting #toast{bottom:calc(var(--vp-b) + var(--vp-h,0px) + 10px)}
+:root[data-native-kb] body.no-tabbar #toast,body.kb-open.no-tabbar #toast{bottom:calc(max(var(--native-kb,0px),var(--kb-lift,0px)) + 16px)}
+:root[data-native-kb] body.no-tabbar.resting #toast,body.kb-open.no-tabbar.resting #toast{bottom:calc(max(var(--native-kb,0px),var(--kb-lift,0px)) + var(--vp-rb,75px) + 12px)}
 
 /* --- back to top (components/ScrollTopButton.jsx) --- */
 /* Above the tab bar, at the end of the 560px column on a computer, and up over the rest bar while
@@ -3564,6 +3605,8 @@ button.wl-summary{width:100%;padding:0 0 10px;text-align:start;border-radius:var
   body.vpill.totop-on #app{padding-bottom:max(calc(128px + var(--sab)),calc(var(--vp-b) + var(--vp-h,0px) + 10px))}
   body.vpill.totop-on.resting #app{padding-bottom:max(calc(220px + var(--sab)),calc(var(--vp-b) + var(--vp-h,0px) + 10px))}
   body.no-tabbar #timer{left:50%;right:auto;bottom:16px;border-radius:var(--r-xl);padding-bottom:10px;box-shadow:0 12px 40px -10px rgba(0,0,0,.5)}
+  body.no-tabbar.resting.vpill-bar{--vp-b:calc(var(--vp-rb,75px) + 16px)}
+  :root:not([data-native-kb]) body.no-tabbar.resting.vpill-bar:not(.kb-open) #timer{border-radius:0 0 var(--r-xl) var(--r-xl)}
   .exmedia img,.exmedia video{height:380px}
   .hm-wrap{display:flex;flex-direction:column;align-items:center}
 }

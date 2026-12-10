@@ -6332,4 +6332,5 @@ export default {
   "{routine}. Focus on crisp work sets today.": "{routine}。今日はキレのあるワークセットに集中しましょう。",
   "New best on {exercise}. Earned with patience.": "{exercise}で自己ベスト更新。積み重ねの成果です。",
   "Solid session today. Rest well.": "今日は充実したセッションでした。ゆっくり休んでください。",
+  "Muted": "ミュート",
 }

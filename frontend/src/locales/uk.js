@@ -6397,4 +6397,5 @@ export default {
   "{routine}. Focus on crisp work sets today.": "{routine}. Сьогодні фокус на чітких робочих підходах.",
   "New best on {exercise}. Earned with patience.": "Новий рекорд у вправі {exercise}. Заслужено терпінням.",
   "Solid session today. Rest well.": "Гарне тренування сьогодні. Добре відпочинь.",
+  "Muted": "Без звуку",
 }

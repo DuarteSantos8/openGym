@@ -6396,4 +6396,5 @@ export default {
   "{routine}. Focus on crisp work sets today.": "{routine}. Šiandien susitelk į tikslias darbines serijas.",
   "New best on {exercise}. Earned with patience.": "Naujas rekordas pratime {exercise}. Užtarnautas kantrybe.",
   "Solid session today. Rest well.": "Puiki treniruotė šiandien. Gerai pailsėk.",
+  "Muted": "Nutildyta",
 }

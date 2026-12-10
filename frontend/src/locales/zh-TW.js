@@ -6393,4 +6393,5 @@ export default {
   "{routine}. Focus on crisp work sets today.": "{routine}。今天專注把正式組做俐落。",
   "New best on {exercise}. Earned with patience.": "{exercise}創下個人最佳。耐心換來的成果。",
   "Solid session today. Rest well.": "今天練得很紮實。好好休息。",
+  "Muted": "已靜音",
 }

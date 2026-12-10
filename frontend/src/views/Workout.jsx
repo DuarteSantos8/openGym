@@ -88,6 +88,9 @@ import { exView, viewEntry, inEntryUnit, shownWeight } from '../lib/ex-unit.js'
 import { setTrendOn, setTrendsFor, trendGlyph, trendLabel } from '../lib/set-trend.js'
 import { formulaOf } from '../lib/onerm.ts'
 import { cues } from '../lib/spoken-cues.js'
+import { useKeyboardOpen } from '../lib/kb-open.js'
+import { useCaption, caption } from '../lib/voice-caption.js'
+import { speechSupported } from '../lib/speech.js'
 import { recordBaseline, entryRecords, recordHint, liveRecordsOn, recordHintsOn, recordSoundOn } from '../lib/set-records.js'
 import { RecordMark, RecordHintLine } from '../components/SetRecord.jsx'
 import { setNoteOf } from '../lib/set-notes.js'
@@ -2883,6 +2886,7 @@ function ActiveWorkout() {
         : <span className="whdr-gym"><Icon name="house" />{gymShown}</span>)}</div>
       {!chipRow && sessionMap}
       {showLinkSign(A, editing, tourSandbox) && <LinkSign />}
+      {S.spokenCues === true && <HeaderVoiceChip muted={A.voiceMuted === true} />}
       <button className="iconbtn" data-tour="workout-more" aria-label={t('Workout options')} title={t('Workout options')} onClick={openViewMenu}><Icon name="more" /></button>
       <button className="btn primary pill whdr-finish" data-tour="finish" aria-label={editing ? t('Save changes') : undefined}
         onClick={() => (editing ? finishWorkout() : finishWorkoutSheet({ onDiscard: discardWorkout }))}>{editing ? t('Save') : t('Finish')}</button>
@@ -3134,6 +3138,27 @@ function RoutineNoteCard({ name, note }) {
 if (typeof document !== 'undefined') document.addEventListener('pointerdown', () => { lastTouchAt = Date.now() }, true)
 // Test seam: a fresh launch, nobody has touched anything yet.
 export function _resetHintQuiet() { lastTouchAt = 0 }
+
+function HeaderVoiceChip({ muted }) {
+  const kbOpen = useKeyboardOpen()
+  const c = useCaption()
+  if (!kbOpen || !speechSupported()) return null
+  const isCoach = !!c.source && !muted && !c.silent
+  const speaking = !!c.speaking && !muted && !c.silent
+  const label = isCoach ? c.source : muted ? t('Muted') : t('Voice')
+  const toggle = () => {
+    cues.mute(!muted)
+    if (muted) caption.hide()
+    else useCaption.setState({ speaking: false })
+  }
+  return (
+    <button type="button" className={'whdr-voice' + (isCoach ? ' coach' : '') + (muted ? ' muted' : '') + (speaking ? ' sp' : '')}
+      aria-label={muted ? t('Unmute spoken cues') : t('Mute spoken cues')} onClick={toggle}>
+      <span className="whdr-vo-eq" aria-hidden="true"><b /><b /><b /></span>
+      <span className="whdr-vo-lbl">{label}</span>
+    </button>
+  )
+}
 
 export default function Workout() {
   const active = useStore(s => s.S.active)

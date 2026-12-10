@@ -6366,4 +6366,5 @@ export default {
   "{routine}. Focus on crisp work sets today.": "{routine}. Dnes se soustřeď na poctivé pracovní série.",
   "New best on {exercise}. Earned with patience.": "Nové maximum u {exercise}. Zasloužené trpělivostí.",
   "Solid session today. Rest well.": "Poctivý trénink dnes. Dobře si odpočiň.",
+  "Muted": "Ztlumeno",
 }
