@@ -674,3 +674,59 @@ describe('firestore-sync detached flush vs a newer same-account session', { time
     expect(h.docs.get('users/uA/routines/r1').name).toBe('v4')
   }, 40000)
 })
+
+describe('firestore-sync empty-cloud stamp after a slow initial push', { timeout: 60000 }, () => {
+  it('switching accounts while the initial push is in flight does not stamp the old account onto the new profile', async () => {
+    await signIn(baseS({ routines: [{ id: 'r-a', name: 'A Day' }] }), 'uA')
+    let release
+    h.commitGate = new Promise(r => { release = r })
+    await attachAs('uB') // B empty cloud: fresh placeholder swapped in, initial push parked in its commit
+    expect(store.state.S._fbOwner).toBe('uB')
+    expect(store.state.S._fbFreshBase).toBe(true)
+    await attachAs('uC') // C attaches meanwhile: B placeholder stashed, C fresh copy swapped in
+    expect(store.state.S._fbOwner).toBe('uC')
+    expect(store.state.S.routines).toEqual([])
+    // B batch was issued under B auth and accepted; the gate models the
+    // delayed acknowledgement, so B is the authed uid again for the release
+    // (the fake checks auth at ack time, production at issue time). C own
+    // gated initial push is refused by that, which its re-attach below heals.
+    h.authedUid = 'uB'
+    release()
+    h.commitGate = null
+    await flush(30)
+    h.authedUid = 'uC'
+    // B attach resumed after its push: it must not stamp B onto C profile
+    // (pre-fix it did, via C still-standing fresh-placeholder flag).
+    expect(store.state.S._fbOwner).toBe('uC')
+    expect(h.docs.has('users/uB')).toBe(true)
+    await attachAs('uC') // heal C refused initial push
+    await flush(20)
+    expect(h.docs.has('users/uC')).toBe(true)
+    expect(store.state.S._fbOwner).toBe('uC')
+    // The next switch stashes C copy under C, never under B.
+    await attachAs('uD')
+    await flush(20)
+    expect(JSON.parse(localStorage.getItem('gym_fb_stash:uC'))._fbOwner).toBe('uC')
+    expect(JSON.parse(localStorage.getItem('gym_fb_stash:uB'))._fbOwner).toBe('uB')
+  }, 30000)
+
+  it('the tour starting while the initial push is in flight does not stamp the sandbox copy', async () => {
+    let release
+    h.commitGate = new Promise(r => { release = r })
+    await signIn(baseS({ routines: [{ id: 'r-real', name: 'Real Day' }] }), 'uB')
+    const real = store.state.S
+    store.setTour(true, baseS({ routines: [{ id: 'r-sample', name: 'Sample Day' }] }))
+    release()
+    h.commitGate = null
+    await flush(30)
+    // The push landed, but the post-push stamp must not touch the sandbox.
+    expect(h.docs.has('users/uB/routines/r-real')).toBe(true)
+    expect(store.state.S.routines.map(r => r.id)).toEqual(['r-sample'])
+    expect(store.state.S._fbOwner).toBeUndefined()
+    // Leaving the tour hands the real profile back; the exit merge stamps it.
+    store.setTour(false, real)
+    await waitFor(() => store.state.S._fbOwner === 'uB', 20000)
+    expect(store.state.S.routines.map(r => r.id)).toContain('r-real')
+    expect(h.docs.has('users/uB/routines/r-sample')).toBe(false)
+  }, 30000)
+})

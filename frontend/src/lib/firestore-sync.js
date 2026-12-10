@@ -720,8 +720,15 @@ async function attachSession(useStore, uid) {
     await enqueuePush(() => push(S()))
     // The adopted copy is this account's now; make sure the owner field is
     // in the persisted profile, not only in the mirror mark, and the
-    // fresh-placeholder flag is spent.
-    if (S()?._fbOwner !== uid || S()?._fbFreshBase) {
+    // fresh-placeholder flag is spent. Re-check currency first: the push
+    // above may have been slow, and meanwhile another account may have
+    // attached (the store now holds their copy, stamped theirs) or the
+    // tour may have swapped in its sandbox copy. Stamping either would
+    // name this account as the owner of a profile that is not theirs, and
+    // the next switch would stash that profile under this account. The
+    // mirror mark already names the right owner in both cases, and the
+    // live session (or the tour-exit merge) stamps its own copy.
+    if (session === sess && !inSandbox() && (S()?._fbOwner !== uid || S()?._fbFreshBase)) {
       const done = stampOwner(S(), uid)
       delete done._fbFreshBase
       useStore.getState().replaceState(done, false)
