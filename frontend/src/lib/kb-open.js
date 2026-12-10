@@ -19,7 +19,7 @@ export function readKeyboardState() {
   const vv = typeof window !== 'undefined' ? window.visualViewport : null
   if (vv && typeof window.innerHeight === 'number' && isEditableFocused()) {
     const delta = Math.round(window.innerHeight - vv.height)
-    if (delta >= 120) return { open: true, lift: delta }
+    if (delta >= 120) return { open: true, lift: Math.max(0, Math.round(window.innerHeight - (vv.offsetTop + vv.height))) }
   }
   return { open: false, lift: 0 }
 }
@@ -43,11 +43,13 @@ export function useKeyboardOpen() {
     mo.observe(document.documentElement, { attributes: true, attributeFilter: ['data-native-kb', 'style'] })
     const vv = window.visualViewport
     vv?.addEventListener('resize', sync)
+    vv?.addEventListener('scroll', sync)
     document.addEventListener('focusin', sync)
     document.addEventListener('focusout', sync)
     return () => {
       mo.disconnect()
       vv?.removeEventListener('resize', sync)
+      vv?.removeEventListener('scroll', sync)
       document.removeEventListener('focusin', sync)
       document.removeEventListener('focusout', sync)
       subscribers = Math.max(0, subscribers - 1)

@@ -202,8 +202,10 @@ const say = (S, text, opts = {}) => {
     const id = S.active ? keyOf(S.active) : undefined
     later(() => {
       const cur = readStore ? readStore() : S
-      if (!cuesOn(cur) || (typeof document !== 'undefined' && document.hidden) || cur.active.voiceMuted === true || (S.active && keyOf(cur.active) !== id)) return
-      voice(cur, text, opts)
+      // The finish recap outlives the workout (it is saved right after `finished`): it only needs the cues still on.
+      if (opts.final ? cur?.spokenCues !== true : !cuesOn(cur) || cur.active.voiceMuted === true || (S.active && keyOf(cur.active) !== id)) return
+      if (typeof document !== 'undefined' && document.hidden) return
+      voice(opts.final ? S : cur, text, opts)
     }, wait)
     return
   }
@@ -802,7 +804,7 @@ export const cues = {
     if (!A || A.backfill || !live() || cueStyleOf(S) === 'own' || !(A.entries || []).some(e => (e.sets || []).some(x => x.done && !isWarmupRow(x)))) return
     const min = Math.floor(((Number(w?.end) || 0) - (Number(w?.start) || 0)) / 60000)
     // Ended by itself: nobody is there to hear a recap, only the length.
-    if (w?.autoEnded) { if (min >= 1) say(S, t(NEWS.closer, durationWords(min * 60))); return }
+    if (w?.autoEnded) { if (min >= 1) say(S, t(NEWS.closer, durationWords(min * 60)), { final: true }); return }
     try {
       const said = readSaid()
       const trainer = trainerOn(S)
@@ -815,11 +817,11 @@ export const cues = {
       const closer = trainer ? (cueStyleOf(S) === 'plain' ? pickCloser(said, sameAt) : CLOSERS[cueStyleOf(S)]) : null
       const story = trainer ? finishStory(S, w) : ''
       const text = finishText(S, facts, min, closer, { story })
-      say(S, text)
+      say(S, text, { final: true })
       const used = usedFacts(S, facts, text).filter(f => f.kind !== 'planNext') // what comes next is never cooled, so it is not noted
       const key = trainer && [closer, FACT_LINES.weekFull].find(k => k && text.endsWith(t(k)))
       writeSaid(noteSaid(said, key ? [...used, { kind: 'closer', vals: { n: key } }] : used, sameAt)) // the closer is kept so the next finish does not repeat it (R98)
-    } catch { try { if (min >= 1) say(S, t(NEWS.closer, durationWords(min * 60))) } catch { /* the save goes on */ } }
+    } catch { try { if (min >= 1) say(S, t(NEWS.closer, durationWords(min * 60)), { final: true }) } catch { /* the save goes on */ } }
   },
   /** A count-in or the end of a hold: a number, cutting off whatever is still being said. */
   count(n) { if (n >= 1 && n <= 3) { const S = live(); if (S) say(S, String(n), { queue: false, plain: true }) } },

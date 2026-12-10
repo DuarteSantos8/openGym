@@ -339,8 +339,9 @@ body.no-tabbar.resting{--vp-b:calc(var(--vp-rb,80px) + 10px)}  /* --vp-rb: the r
 body.no-tabbar.resting.vpill-bar{--vp-b:var(--vp-rb,75px)}  /* Unified bottom dock: zero gap above #timer */
 body.vpill #app,body.vpill.resting #app,body.vpill.no-tabbar #app,body.vpill.no-tabbar.resting #app{padding-bottom:calc(var(--vp-b) + var(--vp-h,0px) + 10px)}
 :root[data-native-kb] body.vpill #app,:root[data-native-kb] body.vpill.resting #app,:root[data-native-kb] body.vpill.no-tabbar #app,:root[data-native-kb] body.vpill.no-tabbar.resting #app{padding-bottom:max(calc(88px + var(--native-kb)),calc(var(--vp-b) + var(--vp-h,0px) + 10px))}
-body.kb-open.no-tabbar #app,body.kb-open.no-tabbar.resting #app{padding-bottom:calc(96px + var(--kb-lift,0px))}
-body.kb-open.vpill.no-tabbar #app,body.kb-open.vpill.no-tabbar.resting #app{padding-bottom:max(calc(88px + var(--kb-lift,0px)),calc(var(--vp-b) + var(--vp-h,0px) + 10px))}
+/* 120: an auto timer is about 100 px tall and rides the keyboard lift */
+body.kb-open.no-tabbar #app,body.kb-open.no-tabbar.resting #app{padding-bottom:calc(120px + var(--kb-lift,0px))}
+body.kb-open.vpill.no-tabbar #app,body.kb-open.vpill.no-tabbar.resting #app{padding-bottom:max(calc(120px + var(--kb-lift,0px)),calc(var(--vp-b) + var(--vp-h,0px) + 10px))}
 /* The page sits over the bar-mode edge glow (VoiceOrb.css, z 0) and under the orb's halo (z 2). Sheets and the rest bar are outside #app. */
 body.vpill #app{position:relative;z-index:1}
 .workout-end-spacer{height:0}

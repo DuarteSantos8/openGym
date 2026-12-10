@@ -3153,7 +3153,7 @@ function HeaderVoiceChip({ muted }) {
   }
   return (
     <button type="button" className={'whdr-voice' + (isCoach ? ' coach' : '') + (muted ? ' muted' : '') + (speaking ? ' sp' : '')}
-      aria-label={muted ? t('Unmute spoken cues') : t('Mute spoken cues')} onClick={toggle}>
+      aria-label={muted ? t('Unmute spoken cues') : t('Mute spoken cues')} onMouseDown={e => e.preventDefault()} /* keep focus in the input so the chip stays mounted */ onClick={toggle}>
       <span className="whdr-vo-eq" aria-hidden="true"><b /><b /><b /></span>
       <span className="whdr-vo-lbl">{label}</span>
     </button>

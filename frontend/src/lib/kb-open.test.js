@@ -29,6 +29,23 @@ describe('readKeyboardState', () => {
     expect(readKeyboardState()).toEqual({ open: true, lift: 300 })
   })
 
+  it('takes the visual viewport offset out of the lift', () => {
+    const input = document.createElement('input')
+    document.body.appendChild(input)
+    input.focus()
+    const prev = Object.getOwnPropertyDescriptor(window, 'visualViewport')
+    const prevH = window.innerHeight
+    window.innerHeight = 800
+    Object.defineProperty(window, 'visualViewport', { configurable: true, value: { height: 480, offsetTop: 190 } })
+    try {
+      expect(readKeyboardState()).toEqual({ open: true, lift: 130 })
+    } finally {
+      window.innerHeight = prevH
+      if (prev) Object.defineProperty(window, 'visualViewport', prev); else delete window.visualViewport
+      input.remove()
+    }
+  })
+
   it('keeps body.kb-open and --kb-lift until the last subscriber unmounts', () => {
     document.documentElement.setAttribute('data-native-kb', '')
     document.documentElement.style.setProperty('--native-kb', '300px')
