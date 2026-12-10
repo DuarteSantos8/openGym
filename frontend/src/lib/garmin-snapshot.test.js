@@ -130,6 +130,12 @@ describe('the Garmin snapshot', () => {
     expect(t.volume).toBe(Math.round((400 + 45.359237) * 10) / 10)
   })
 
+  it('sums the sides of a per-side set in the volume', () => {
+    const sides = { L: { w: 14, r: 10, done: true }, R: { w: 12.5, r: 6, done: true } }
+    const A = { unit: 'kg', entries: [ex('a', [row(true, { w: 14, r: 16, sides })])] }
+    expect(garminTotals(A).volume).toBe(215)
+  })
+
   it('lists the other routines by name only', () => {
     const snap = wearSnap()
     snap.ready = {

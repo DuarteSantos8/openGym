@@ -9,12 +9,13 @@ Garmin's (`frontend/src/lib/garmin-snapshot.js`): the watch app is cut to the Ga
 more. Source: `watch-huawei` (the watch app),
 `frontend/android/app/src/hms` (the phone's end), Settings → Watches → Huawei watch (the page).
 
-**Status (v1.4.6): built and smoke-run in Huawei's simulator, never run on a watch.** Be clear about
-what that means:
+**Status (v1.4.6): built and smoke-run in Huawei's simulator. A tester ran a locally signed build on a
+GT 6; it has not been tried with the phone's real sync or as a production app.** Be clear about what that means:
 
 - The watch app **builds in DevEco Studio's command line tools** (`hvigorw assembleHap`, release
   mode) and **runs a whole workout in Huawei's lite wearable simulator** (see "Size and memory").
-  Nobody on the project has a Huawei watch yet, so it has never run on one. The simulator ignores
+  Nobody on the project has a Huawei watch, so the only run on one is a community tester's, a locally
+  signed build on a GT 6 (see "Permissions, icon and support lists"). The simulator ignores
   taps, so its smoke run calls the pages' own handlers on a timer; how a tap feels is unseen. The
   logic, the screens' data, the framing and the saving are checked under plain Node (317 tests,
   `npm test` in `watch-huawei`), and the source keeps to the language subset Huawei says the watch
@@ -795,7 +796,8 @@ sample code; "not verified" means a blog, a third-party project or a guess.
 
 ## Honest limits
 
-- **Never run on a watch.** The release build passes the 45 KB gate and a whole workout runs in
+- **Little run on a watch.** A tester ran a locally signed build on a GT 6; there is no run with the
+  phone's real sync, and none of a production-signed app. The release build passes the 45 KB gate and a whole workout runs in
   the lite simulator, but the simulator is not a watch: it ignores taps, says "rectangle" for a
   round screen, is fixed to zh-CN and has no phone. Everything about how the screens look on a
   real screen, how the touch feels and whether the text fits is unseen. The project files were
@@ -838,8 +840,9 @@ sample code; "not verified" means a blog, a third-party project or a guess.
 - **Permissions, icon and support lists.** In GT 6 tests, a missing small icon caused AppManager
   error 40. Keep the 41 x 41 `icon_small.png` in `resources/base/media`. Declaring `VIBRATE` with just the
   name caused error 46, and adding `usedScene` alone still failed. The declaration with a non-empty
-  `reason` and an `inuse` scene for `.MainAbility` installed using an API 10/18 Debug build. Vibration
-  itself still needs a device test. `READ_HEALTH_DATA` was accepted in a separate install test and
+  `reason` and an `inuse` scene for `.MainAbility` installed in the tester's standalone diagnostic app
+  (an API 10/18 Debug build, not this app). Installing this app with the restored permission is
+  **unverified**, and so is vibration itself. `READ_HEALTH_DATA` was accepted in a separate install test and
   remains out of the manifest until heart-rate reads are verified. Add the real `supportLists` pair
   when preparing the release connection.
 - **Languages the font may not draw.** Arabic, Bengali, Persian, Hindi and Thai have no language

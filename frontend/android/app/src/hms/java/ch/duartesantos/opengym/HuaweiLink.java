@@ -384,14 +384,14 @@ final class HuaweiLink {
         // leave it out (HuaweiForget), and never because of an empty one.
         reviveMs = 0;
         reviveNo++;
+        watchService(); // a registration that failed at the start is tried again (a no-op while one stands)
         // The watches restored at launch count too: one unpaired before this launch was never listed, and must not stay for ever.
         Set<String> have = new HashSet<>(devices.keySet());
         have.addAll(installed.keySet());
         have.addAll(heard);
         Set<String> out = forget.missing(have, ids);
-        if (!ids.isEmpty()) {
-            for (String id : new ArrayList<>(devices.keySet())) if (!ids.contains(id)) { if (Boolean.TRUE.equals(connected.put(id, false))) changed = true; unlisten(id); }
-        }
+        // Also an empty answer: no watch is in reach then (the installed history stays, it is not reachability).
+        for (String id : new ArrayList<>(devices.keySet())) if (!ids.contains(id)) { if (Boolean.TRUE.equals(connected.put(id, false))) changed = true; unlisten(id); }
         boolean gone = false;
         for (String id : out) {
             unlisten(id);
@@ -498,7 +498,7 @@ final class HuaweiLink {
                 }
             } catch (Exception ignored) {}
             // Only this watch is answered: the page is told by the changes above, not by every hello.
-            if (hello) main.post(() -> sendTo(d, lastSnapshot, true));
+            if (hello) sendTo(d, null, true);
             if (any) WatchBridgePlugin.notifyEvent();
         });
     }
@@ -566,10 +566,11 @@ final class HuaweiLink {
 
     /** `asked`: the watch said hello, or the page resent on purpose, so it gets the snapshot even if it is the one it had. */
     private void sendTo(Device d, String json, boolean asked) {
-        if (json == null) return;
         main.post(() -> {
-            if (p2p == null || !"ready".equals(state)) return;
-            String next = slots.computeIfAbsent(d.getUuid(), k -> new HuaweiSend()).want(json, asked, SystemClock.elapsedRealtime());
+            // null `json`: the latest, read here where it is admitted (a newer one may have come since a hello was heard)
+            String latest = json != null ? json : lastSnapshot;
+            if (latest == null || p2p == null || !"ready".equals(state)) return;
+            String next = slots.computeIfAbsent(d.getUuid(), k -> new HuaweiSend()).want(latest, asked, SystemClock.elapsedRealtime());
             if (next != null) start(d, next);
         });
     }

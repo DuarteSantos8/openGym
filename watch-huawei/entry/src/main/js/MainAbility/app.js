@@ -83,7 +83,7 @@ function loop () {
     let sec = false
     try {
       const now = nowMs()
-      if (now - L.lastSec >= 900) {
+      if (now - L.lastSec >= 900 || now < L.lastSec) { // a clock moved back counts as a new second
         L.lastSec = now
         sec = true
         K.hrSample(c, K.bpmNow(L.bpm, L.bpmAt, now)) // the sensor reports every 5 s: the last reading stands for up to 15 s

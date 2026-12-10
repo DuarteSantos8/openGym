@@ -31,6 +31,7 @@ function parseHead (text) {
 export function createStore (file) {
   let gen = 0 // newest complete generation
   let base = 0 // the number a save adds one to: gen, or past a damaged generation a load fell back from
+  let seen = 0 // the highest generation this store has read or written: a new one is always above it
   let stale = [] // part files that would not delete, and the parts of a damaged generation
   let count = 0 // its parts
   let busy = false
@@ -109,10 +110,11 @@ export function createStore (file) {
       gen = heads[k].g
       count = heads[k].n
       last = text
-      if (k === 0) base = gen
+      seen = Math.max(seen, heads[0].g)
+      if (k === 0) base = seen > gen ? seen + 1 : gen // above one seen before, on its head's slot (not on the good head's)
       else {
         // fell back: the damaged generation is not written over (its head still names it); its parts go after the next save
-        base = heads[0].g + 1
+        base = seen + 1
         stale = stale.concat(partUris(heads[0].g, heads[0].n))
       }
       const other = heads[1 - k]
@@ -147,7 +149,9 @@ export function createStore (file) {
         gen = base = g
         count = n
         last = text
-        const old = stale.concat(partUris(was, wasN))
+        seen = Math.max(seen, g)
+        const mine = partUris(g, n) // never delete what this save just wrote
+        const old = stale.concat(partUris(was, wasN)).filter(u => mine.indexOf(u) < 0)
         stale = []
         sweep(old, () => finish(true))
       })
@@ -177,7 +181,8 @@ export function createStore (file) {
         gen = heads.length ? heads[0].g : 0
         count = 0
         last = null
-        base = gen
+        seen = Math.max(seen, gen)
+        base = seen
         // fresh only when both heads are missing: a head that is there but does not parse is damage, not an empty folder
         if (!heads.length) { done(null, k0 === 'missing' && k1 === 'missing' ? 'fresh' : 'damaged'); return }
         tryHeads(heads, 0, done)

@@ -90,7 +90,13 @@ export function createGlue (name, fields, after) {
     rx.listen(
       function (message) {
         if (rx !== S.rx) return // a radio of a page that is gone
-        try { K.onPhone(A.c, message); tick(A.c, A.ui) } catch (e) { /* a snapshot the core cannot read must not stop the watch */ }
+        try {
+          const w0 = A.c.s.w && A.c.s.w.id
+          K.onPhone(A.c, message)
+          // a confirmation was for the workout shown when it opened: another workout cancels it
+          if (A.ui && A.ui.confirm && (A.c.s.w && A.c.s.w.id) !== w0) A.ui.confirm = null
+          tick(A.c, A.ui)
+        } catch (e) { /* a snapshot the core cannot read must not stop the watch */ }
         G.refresh(page)
       },
       function (ok) { S.reg = ok ? 'ok' : 'failed' }

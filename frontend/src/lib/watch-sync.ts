@@ -402,6 +402,7 @@ function watchEntry (stored: LiveEntry, H: HistoryState | null, S: WatchProfile 
     mode: mode === 'distance' ? 'cardio' : mode,
     ...(mode === 'distance' ? { track: 'distance' } : {}),
     restSec: num(target.restSec),
+    ...(target.restOff ? { restOff: true } : {}), // "No timer" for this exercise: restSec alone cannot say it
     last,
     sets: (rests => (e.sets || []).map((s: LiveSetRow, i: number) => watchSet(s, rests[i])))(setRests(e, S)),
     ...(isBw(cfg) ? { bodyweight: true } : {}),
@@ -1316,6 +1317,8 @@ async function runLink (p: { WatchBridge: WatchBridgeLink }, { useStore, useUI }
   // The ids that came again while a snapshot was on its way: that snapshot did not name them for the
   // watch's new request, so they stay pending and its reply must not mark the state as sent.
   let replayed = new Set<string>()
+  let sending = false
+  let queued = false
   const onAcked = (ids: string[] = []) => {
     for (const id of ids) replayed.add(id)
     if (Array.isArray(ids)) for (const [k, on] of [['garmin', garmin], ['huawei', huawei]] as const) {
@@ -1351,6 +1354,9 @@ async function runLink (p: { WatchBridge: WatchBridgeLink }, { useStore, useUI }
     if (useStore.getState().tourSandbox) return
     // Not before the store has its copy: an empty one would tell the watch its workout is over.
     if (!linked || !storeReady()) return
+    // One at a time: a send that overlaps another would swap `replayed` under it (a replay then goes unseen).
+    if (sending) { queued = true; return }
+    sending = true
     try {
       const S = useStore.getState().S
       // Settings → Modules: the Watch module off pauses the watch the same way as its own switch.
@@ -1456,7 +1462,10 @@ async function runLink (p: { WatchBridge: WatchBridgeLink }, { useStore, useUI }
         lastClips = null
         await p.WatchBridge.dropClips?.()
       }
-    } catch { /* no watch, or not now: the next change tries again */ }
+    } catch { /* no watch, or not now: the next change tries again */ } finally {
+      sending = false
+      if (queued) { queued = false; schedule() }
+    }
   }
   // The tour's practice workout (useStore enterTourSandbox) never reaches the watch.
   // A change goes at once (in the next turn, so a tick and the rest it starts go as one) when no

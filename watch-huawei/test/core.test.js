@@ -307,6 +307,44 @@ test('a fix is a later setDone without hr and without restEnd, and counts no new
   assert.equal(m.s.ob.length, n)
 })
 
+test('a fix after the phone confirmed the set still counts it once', () => {
+  const m = running(two(), { progress: [0, 3] })
+  K.tickSet(m.c, 0, 0, null, 60, 8, null, 90)
+  m.c.g.fix = ['a', 0, null]
+  K.fixSave(m.c, 62.5, 7)
+  const ids = m.evs().map(e => e.id)
+  // the phone has both events and the row done
+  const rows = [{ w: 62.5, r: 7, done: true, at: T0 + 10000 }, { w: 60, r: 8 }]
+  K.onPhone(m.c, snapOf(act([ent('a', 0, rows), two()[1]], { progress: [1, 3] }), { acked: ids }))
+  assert.equal(K.waiting(m.s), 0)
+  m.c.g.fix = ['a', 0, null]
+  K.fixSave(m.c, 65, 7)
+  assert.equal(K.progress(m.s)[0], 1)
+})
+
+test('no timer: the phone\'s zero rest and an exercise\'s No timer start no rest', () => {
+  const a = running(two(), { restSec: 0 })
+  K.onPhone(a.c, snapOf(act(two(), { restSec: 0 }), { restSec: 0 }))
+  K.tickSet(a.c, 0, 0, null, 60, 8, null, null)
+  assert.equal(a.evs()[0].restEnd, 0)
+  const b = running([ent('a', 0, [{ w: 60, r: 8 }, { w: 60, r: 8 }], { restOff: true })])
+  K.tickSet(b.c, 0, 0, null, 60, 8, null, null)
+  assert.equal(b.evs()[0].restEnd, 0)
+})
+
+test('an invalid heart rate is not shown', () => {
+  const m = running(two())
+  K.hrSample(m.c, 255)
+  assert.equal(m.c.g.bpm, 0)
+  K.hrSample(m.c, 120)
+  assert.equal(m.c.g.bpm, 120)
+})
+
+test('a per-side set adds its sides to the volume', () => {
+  const row = { w: 14, r: 16, done: true, sides: { L: { w: 14, r: 10, done: true }, R: { w: 12.5, r: 6, done: true } } }
+  assert.equal(K.workoutTotals(act([ent('a', 0, [row])]))[1], 215)
+})
+
 test('a fix of a held set sends seconds only, and the weight only if it had one', () => {
   const m = running([ent('a', 0, [{ sec: 30, w: 0, done: true, at: T0 - 5000 }], { mode: 'time' })])
   m.c.g.fix = ['a', 0, null]

@@ -281,7 +281,9 @@ function again (ob, i) {
     const b = ob[j]
     if (!same(evField(b, 1), 'setDone')) continue
     const sb = evField(b, 15)
-    const sameSet = typeof sa === 'string' && typeof sb === 'string' ? sa === sb : same(evField(b, 4), evField(a, 4)) && evField(b, 6) === evField(a, 6)
+    const ia = evField(a, 5)
+    const ib = evField(b, 5)
+    const sameSet = typeof sa === 'string' && typeof sb === 'string' ? sa === sb : same(evField(b, 4), evField(a, 4)) && evField(b, 6) === evField(a, 6) && (ia == null || ib == null || ia === ib)
     if (sameSet && same(evField(b, 3), evField(a, 3)) && (evField(b, 10) == null ? evField(a, 10) == null : same(evField(b, 10), evField(a, 10)))) return true
   }
   return false
@@ -375,8 +377,8 @@ export function stepReps (r, steps) {
 
 /* ---------- sets, sides, next ---------- */
 // A skipped set is known by its set id (a row keeps it when rows are added or taken out before it, and two
-// copies of one exercise skip apart); without an id by exercise and place, as an older store holds it.
-const skipKey = (e, si) => { const row = dictOf(arrOf(e.sets)[si]); return row && typeof row.sid === 'string' ? 's:' + row.sid : key(e.id, si, null) }
+// copies of one exercise skip apart); without an id by entry, exercise and place (an older store's key has no entry).
+const skipKey = (e, si) => { const row = dictOf(arrOf(e.sets)[si]); if (row && typeof row.sid === 'string') return 's:' + row.sid; const k = key(e.id, si, null); return typeof e.i === 'number' ? 'i' + e.i + ':' + k : k }
 const isSkipped = (s, e, si) => has(s.sk, skipKey(e, si)) || has(s.sk, key(e.id, si, null))
 // The set to do next in an exercise: the first not done and not skipped.
 export function setIndex (s, pos) {
@@ -534,9 +536,11 @@ export function workoutTotals (w) {
       if (!dictOf(row) || isTrue(row.warmup) || !isTrue(row.done)) return
       sets += 1
       if (!isTimed(e) && !isCardio(e)) {
-        const ww = toF(row.w)
-        const rr = toF(row.r)
-        volume += (ww == null ? 0 : ww) * (rr == null ? 0 : rr) * f
+        const sd = dictOf(row.sides)
+        const l = sd ? dictOf(sd.L) : null
+        const rt = sd ? dictOf(sd.R) : null
+        // a per-side set sums its sides: the row's w and r are the heavier weight and both reps
+        volume += (l && rt ? loadOf(l) + loadOf(rt) : loadOf(row)) * f
       }
     })
   })
@@ -547,6 +551,7 @@ export function workoutTotals (w) {
   if (vol != null && vol > volume) volume = vol
   return [sets, volume]
 }
+const loadOf = row => { const w = toF(row.w); const r = toF(row.r); return (w == null ? 0 : w) * (r == null ? 0 : r) }
 // Seconds into the workout, null without a start: it stands at `pausedAt` while the phone has it paused. A
 // workout started here has its start on this watch's clock; the phone's start and pausedAt are on the phone's,
 // which is the watch's less its offset.
@@ -574,8 +579,9 @@ export const HR_MIN = 25
 export const HR_MAX = 250
 export function hrSample (c, bpm) {
   const h = c.hr
-  c.g.bpm = bpm
-  if (!(bpm >= HR_MIN && bpm <= HR_MAX) || !dictOf(c.s.w)) return
+  const ok = bpm >= HR_MIN && bpm <= HR_MAX
+  c.g.bpm = ok ? bpm : 0 // an invalid reading is not shown
+  if (!ok || !dictOf(c.s.w)) return
   h.setSum += bpm; h.setN += 1; if (bpm > h.setMax) h.setMax = bpm
   h.allSum += bpm; h.allN += 1; if (bpm > h.allMax) h.allMax = bpm
 }
@@ -683,8 +689,11 @@ export function tickSet (c, pos, si, side, w, r, sec, restSec) {
   let rs = null
   if (nx[1] && (!atEnd || hasMore(s))) {
     rs = restSec
-    if (!(rs > 0)) rs = toF(dictOf(s.w) ? s.w.restSec : null)
-    if (!(rs > 0)) rs = toF(s.rs)
+    if (isTrue(e.restOff)) rs = 0 // the exercise's "No timer"
+    else {
+      if (!(rs > 0)) rs = toF(dictOf(s.w) ? s.w.restSec : null)
+      if (!(rs > 0)) rs = toF(s.rs)
+    }
   }
   restBegin(c, tickRest(c, ev, rs), rs)
   send(c, ev)
@@ -1016,7 +1025,7 @@ function followRest (c, nx) {
   s.ra = rAt
   const now = ms(c)
   const mine = toF(s.rest)
-  const was = (mine != null && mine > now) || s.rh != null
+  const was = mine != null || s.rh != null // a timer past its end still waits for the tick's end actions (a handled one is null)
   s.rh = null
   if (endsAt != null) {
     const end = endsAt + off(c)
@@ -1259,7 +1268,7 @@ export function applySnapshot (c, snap) {
   s.sy = true
   if (typeof snap.unit === 'string') s.u = snap.unit
   const rs = toF(snap.restSec)
-  if (rs != null && rs > 0) s.rs = rs
+  if (rs != null && rs >= 0) s.rs = rs // 0 is the phone's "No rest timer"
   if (dictOf(snap.settings)) s.set = snap.settings
 
   const cur = dictOf(s.w)
@@ -1355,7 +1364,7 @@ export function applySnapshot (c, snap) {
     for (let k2 = 0; k2 < es.length; k2++) if (dictOf(es[k2]) && toI(es[k2].i, k2) === curIdx) { at2 = k2; break }
   }
   if (at2 != null) pos = openFrom(s, es, at2)
-  else if (sameOne && atEnd && es.length > 0 && !hasMore(s)) pos = es.length
+  else if (sameOne && atEnd && es.length > 0 && (!hasMore(s) || !es.some((x, k) => setIndex(s, k) != null))) pos = es.length // at the end of the window and it has no open row: wait for the phone
   else if (sameOne && onId != null) { const k3 = findOn(es, onScreen); if (k3 != null) pos = k3 }
   s.pos = pos
   followRest(c, nx)
