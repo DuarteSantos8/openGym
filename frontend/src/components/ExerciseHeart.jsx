@@ -111,9 +111,10 @@ export default function ExerciseHeart ({ workouts = [], exId, unit = '', pick })
   // Every shown session has the hub's curve: lay them out in time; otherwise set after set.
   const timed = curves.length > 0 && curves.every(c => c.fine)
   const measures = [
-    { key: 'avg', label: t('Average bpm'), color: 'var(--red)' },
-    { key: 'max', label: t('Max'), color: 'var(--orange)' },
-    { key: 'rest', label: t('Rest'), color: 'var(--indigo)' },
+    // `ink`: the colour as text, readable on a light tile (index.css: the light theme's -ink shades).
+    { key: 'avg', label: t('Average bpm'), color: 'var(--red)', ink: 'var(--red-ink)' },
+    { key: 'max', label: t('Max'), color: 'var(--orange)', ink: 'var(--orange-ink)' },
+    { key: 'rest', label: t('Rest'), color: 'var(--indigo)', ink: 'var(--indigo)' },
   ]
   const pickedMeasure = measures.find(m => m.key === measure)
   const latest = heartLatest(sessions, measure)
@@ -129,7 +130,7 @@ export default function ExerciseHeart ({ workouts = [], exId, unit = '', pick })
         // All three from the same session, the last one: a tile never shows an older day's number.
         const v = sessions[0]?.[m.key]
         return <button key={m.key} type="button" aria-pressed={m.key === measure} onClick={() => setMeasure(m.key)}
-          style={m.key === measure ? { '--tile-color': m.color } : undefined}>
+          style={m.key === measure ? { '--tile-color': m.color, '--tile-ink': m.ink } : undefined}>
           <b>{v != null ? v : '–'}</b><span>{m.label}</span>
         </button>
       })}
