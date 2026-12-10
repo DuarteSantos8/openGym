@@ -382,6 +382,16 @@ describe('Workout set completion flow', () => {
     expect(mocks.startRest).not.toHaveBeenCalled()
   })
 
+  it('starts the other side of a timed per-side set when the switch rest ends (#1854)', async () => {
+    const rows = [{ side: 'L', sec: 20, done: false }, { side: 'R', sec: 20, done: false }]
+    mocks.timer = { ready: true, endsAt: Date.now(), forIdx: 0, forSet: 0, kind: 'switch' }
+    await mount([exercise('split-squat', [false], {
+      target: { mode: 'time', sets: 2, sec: 20, side: true },
+      sets: rows,
+    })])
+    expect(mocks.startWork).toHaveBeenCalledWith(20, expect.any(String), expect.any(Function), { idx: 0, i: 1, id: 'split-squat' }, expect.any(Object))
+  })
+
   it('starts rest after a non-final ordinary set, but stops rest without restarting it on the final set', async () => {
     await mount([exercise('plain-bench', [false, false, false])])
     await toggleSet(0)
