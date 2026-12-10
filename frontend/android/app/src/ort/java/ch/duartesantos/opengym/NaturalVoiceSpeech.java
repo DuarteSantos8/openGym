@@ -347,9 +347,13 @@ final class NaturalVoiceSpeech {
                 activeTrack = track;
             }
 
-            if (useStatic) {
-                track.write(padded, 0, padded.length);
-            }
+            // Take the first samples before play(), so a dead track falls back to system speech.
+            int offset = 0;
+            int chunkSize = Math.max(1024, bufBytes / 4);
+            int firstCount = useStatic ? padded.length : Math.min(chunkSize, padded.length);
+            int first = track.write(padded, 0, firstCount);
+            if (first <= 0) return false;
+            offset = first;
 
             synchronized (LOCK) {
                 if (cancelled.get() || generation != GENERATION.get()) {
@@ -371,8 +375,6 @@ final class NaturalVoiceSpeech {
                     Thread.sleep(25L);
                 }
             } else {
-                int offset = 0;
-                int chunkSize = Math.max(1024, bufBytes / 4);
                 while (offset < padded.length) {
                     if (cancelled.get() || generation != GENERATION.get()) break;
                     int count = Math.min(chunkSize, padded.length - offset);

@@ -75,7 +75,7 @@ final class NaturalVoiceEngine {
 
     private static final class LoadedState {
         final File rootDir;
-        boolean british;
+        volatile boolean british;
         final OrtEnvironment env;
         final OrtSession session;
         final KokoroPhonemizer phonemizer;
@@ -312,6 +312,9 @@ final class NaturalVoiceEngine {
     private static final Object MODEL_LOCK = new Object();
     private static LoadedState state;
     private static boolean loadingInProgress = false;
+    // Which load set the gate; only that load may clear it.
+    private static long loadOwner = 0L;
+    private static long loadSeq = 0L;
     private static long loadEpoch = 0L;
     private static final ExecutorService PREPARE_EXEC = Executors.newSingleThreadExecutor(r -> {
         Thread t = new Thread(r, "NaturalVoicePrepare");
@@ -320,6 +323,9 @@ final class NaturalVoiceEngine {
     });
     private static final Handler MAIN_HANDLER = new Handler(Looper.getMainLooper());
     private static final AtomicBoolean MEM_CALLBACK_REGISTERED = new AtomicBoolean(false);
+    // Bumped by clearCache so a render that finishes after Remove cannot write its WAV back.
+    private static final Object CACHE_LOCK = new Object();
+    private static int cacheGen = 0;
     private static final AtomicInteger PREPARE_GEN = new AtomicInteger(0);
     private static volatile boolean speakingActive = false;
 
@@ -402,6 +408,21 @@ final class NaturalVoiceEngine {
         }
     }
 
+    static void clearCache(Context ctx) {
+        synchronized (CACHE_LOCK) {
+            cacheGen++;
+            File[] files = new File(ctx.getCacheDir(), "NaturalLines").listFiles();
+            if (files != null) for (File f : files) f.delete();
+            new File(ctx.getCacheDir(), "NaturalLines").delete();
+        }
+    }
+
+    private static int cacheGen() {
+        synchronized (CACHE_LOCK) {
+            return cacheGen;
+        }
+    }
+
     static void setSpeakingActive(boolean active) {
         speakingActive = active;
         if (active) {
@@ -453,6 +474,7 @@ final class NaturalVoiceEngine {
         if (root == null) throw new IOException("Natural voice model files are not installed.");
         boolean startedLoad = false;
         long myEpoch;
+        long myToken = 0L;
         try {
             synchronized (MODEL_LOCK) {
                 while (loadingInProgress) {
@@ -479,6 +501,8 @@ final class NaturalVoiceEngine {
                     state = null;
                 }
                 loadingInProgress = true;
+                myToken = ++loadSeq;
+                loadOwner = myToken;
                 myEpoch = loadEpoch;
             }
 
@@ -493,6 +517,7 @@ final class NaturalVoiceEngine {
                 loaded = loadEngine(ctx, root, british);
                 synchronized (MODEL_LOCK) {
                     loadingInProgress = false;
+                    loadOwner = 0L;
                     if (myEpoch != loadEpoch) {
                         MODEL_LOCK.notifyAll();
                         throw new IOException("Natural voice model was unloaded.");
@@ -513,8 +538,9 @@ final class NaturalVoiceEngine {
             } finally {
                 if (!transferred) {
                     synchronized (MODEL_LOCK) {
-                        if (loadingInProgress) {
+                        if (loadingInProgress && loadOwner == myToken) {
                             loadingInProgress = false;
+                            loadOwner = 0L;
                             MODEL_LOCK.notifyAll();
                         }
                     }
@@ -752,6 +778,7 @@ final class NaturalVoiceEngine {
         String speakable = NaturalVoiceMath.speakable(rawText, british);
         if (speakable.isEmpty()) return;
 
+        final int writeGen = cacheGen();
         File cacheDir = new File(ctx.getCacheDir(), "NaturalLines");
         File cacheFile = cacheFileFor(ctx, speakable, voiceId, speed);
         if (cacheFile.isFile()) {
@@ -797,7 +824,7 @@ final class NaturalVoiceEngine {
 
         if (!cancelled.get() && !sentenceAudios.isEmpty()) {
             float[] joined = NaturalVoiceMath.joinSentences(sentenceAudios, spokenSentences, NaturalVoiceMath.SAMPLE_RATE);
-            writeCacheWav(cacheDir, cacheFile, joined);
+            writeCacheWav(writeGen, cacheDir, cacheFile, joined);
         }
     }
 
@@ -811,6 +838,7 @@ final class NaturalVoiceEngine {
 
         PREPARE_EXEC.execute(() -> {
             if (gen != PREPARE_GEN.get() || speakingActive) return;
+            final int writeGen = cacheGen();
             boolean british = isBritishVoice(voiceId);
             File cacheDir = new File(appCtx.getCacheDir(), "NaturalLines");
             AtomicBoolean cancelled = new AtomicBoolean(false);
@@ -829,6 +857,7 @@ final class NaturalVoiceEngine {
                     try {
                         float[] table = getOrLoadVoiceTable(s, voiceId);
                         if (gen != PREPARE_GEN.get() || speakingActive) return;
+                        if (s.british != british) return;
 
                         List<String> sentences = TextChunker.splitUnits(speakable, true);
                         if (sentences.isEmpty()) sentences = Collections.singletonList(speakable);
@@ -838,6 +867,11 @@ final class NaturalVoiceEngine {
                                 return;
                             }
                             float[] audio = synthesizeSentence(s, table, sent, speed, cancelled);
+                            // A cue in the other accent reloaded the shared dictionaries mid-render.
+                            if (s.british != british) {
+                                cancelled.set(true);
+                                return;
+                            }
                             if (audio.length > 0) {
                                 parts.add(audio);
                                 kept.add(sent);
@@ -846,9 +880,9 @@ final class NaturalVoiceEngine {
                     } finally {
                         s.release();
                     }
-                    if (!parts.isEmpty() && !cancelled.get()) {
+                    if (!parts.isEmpty() && !cancelled.get() && gen == PREPARE_GEN.get() && !speakingActive) {
                         float[] joined = NaturalVoiceMath.joinSentences(parts, kept, NaturalVoiceMath.SAMPLE_RATE);
-                        writeCacheWav(cacheDir, cacheFile, joined);
+                        writeCacheWav(writeGen, cacheDir, cacheFile, joined);
                     }
                 }
             } catch (Exception ignored) {}
@@ -950,7 +984,14 @@ final class NaturalVoiceEngine {
         return new float[0];
     }
 
-    private static void writeCacheWav(File cacheDir, File cacheFile, float[] samples) {
+    private static void writeCacheWav(int writeGen, File cacheDir, File cacheFile, float[] samples) {
+        synchronized (CACHE_LOCK) {
+            if (writeGen != cacheGen) return;
+            writeCacheWavLocked(cacheDir, cacheFile, samples);
+        }
+    }
+
+    private static void writeCacheWavLocked(File cacheDir, File cacheFile, float[] samples) {
         try {
             if (!cacheDir.exists() && !cacheDir.mkdirs()) return;
             File tmp = new File(cacheDir, cacheFile.getName() + ".tmp");

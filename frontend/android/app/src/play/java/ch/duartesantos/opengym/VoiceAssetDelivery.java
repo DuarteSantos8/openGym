@@ -117,6 +117,16 @@ final class VoiceAssetDelivery {
                     // Proceed once cellular confirmation isn't required or notify user if Play blocks cellular.
                     callback.onProgress(0.0);
                 }
+            } else if (st == AssetPackStatus.REQUIRES_USER_CONFIRMATION) {
+                // No Activity here to show Play's consent dialog, so end the attempt with a clear error.
+                if (fetchDone.compareAndSet(false, true)) {
+                    cleanupListener(manager);
+                    manager.cancel(Collections.singletonList(PACK_NAME));
+                    if (settled.compareAndSet(false, true)) {
+                        clearActive(settled);
+                        callback.onError("failed", "Google Play needs your OK to download this. Open the Play Store, accept, and try again.");
+                    }
+                }
             } else if (st == AssetPackStatus.COMPLETED) {
                 if (fetchDone.compareAndSet(false, true)) {
                     cleanupListener(manager);
@@ -166,12 +176,12 @@ final class VoiceAssetDelivery {
     }
 
     static void cancel(Context ctx) {
-        cancelled.set(true);
         AssetPackManager manager;
         Callback cb;
         AtomicBoolean settled;
         AtomicBoolean fetchDone;
         synchronized (STATE_LOCK) {
+            cancelled.set(true);
             manager = activeManager;
             cb = activeCallback;
             settled = activeSettled;
@@ -273,22 +283,26 @@ final class VoiceAssetDelivery {
                     }
                 }
 
-                // Write files.json + complete.json atomically last.
-                copyFile(filesManifest, new File(destDir, "files.json"));
-                File tmpComplete = new File(destDir, "complete.json.tmp");
-                File complete = new File(destDir, "complete.json");
-                try (FileOutputStream out = new FileOutputStream(tmpComplete)) {
-                    JSONObject marker = new JSONObject();
-                    marker.put("source", "play");
-                    marker.put("pack", PACK_NAME);
-                    out.write(marker.toString().getBytes(StandardCharsets.UTF_8));
+                // Write files.json + complete.json atomically last. Cancel takes the same lock,
+                // so a cancelled attempt never commits or removes the source pack.
+                synchronized (STATE_LOCK) {
+                    if (cancelled.get() || settled.get()) return;
+                    copyFile(filesManifest, new File(destDir, "files.json"));
+                    File tmpComplete = new File(destDir, "complete.json.tmp");
+                    File complete = new File(destDir, "complete.json");
+                    try (FileOutputStream out = new FileOutputStream(tmpComplete)) {
+                        JSONObject marker = new JSONObject();
+                        marker.put("source", "play");
+                        marker.put("pack", PACK_NAME);
+                        out.write(marker.toString().getBytes(StandardCharsets.UTF_8));
+                    }
+                    if (!tmpComplete.renameTo(complete)) {
+                        throw new IOException("Failed writing complete.json");
+                    }
+                    try {
+                        manager.removePack(PACK_NAME);
+                    } catch (Exception ignored) {}
                 }
-                if (!tmpComplete.renameTo(complete)) {
-                    throw new IOException("Failed writing complete.json");
-                }
-                try {
-                    manager.removePack(PACK_NAME);
-                } catch (Exception ignored) {}
                 if (settled.compareAndSet(false, true)) {
                     clearActive(settled);
                     callback.onSuccess();

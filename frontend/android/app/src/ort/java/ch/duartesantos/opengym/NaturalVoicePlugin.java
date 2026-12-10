@@ -60,6 +60,8 @@ public class NaturalVoicePlugin extends Plugin {
 
     private final AtomicBoolean downloading = new AtomicBoolean(false);
     private final AtomicBoolean cancelRequested = new AtomicBoolean(false);
+    // Cancel and the final marker write take this lock, so a cancelled attempt never commits.
+    private final Object commitLock = new Object();
     private final AtomicLong downloadedBytes = new AtomicLong(0L);
     private volatile Thread downloadThread;
 
@@ -161,7 +163,9 @@ public class NaturalVoicePlugin extends Plugin {
 
     @PluginMethod
     public void cancel(PluginCall call) {
-        cancelRequested.set(true);
+        synchronized (commitLock) {
+            cancelRequested.set(true);
+        }
         VoiceAssetDelivery.cancel(getContext());
         Thread t = downloadThread;
         if (t != null) {
@@ -174,12 +178,14 @@ public class NaturalVoicePlugin extends Plugin {
 
     @PluginMethod
     public void remove(PluginCall call) {
-        cancelRequested.set(true);
+        synchronized (commitLock) {
+            cancelRequested.set(true);
+        }
         VoiceAssetDelivery.cancel(getContext());
         NaturalVoiceSpeech.hush();
         NaturalVoiceEngine.unload();
         deleteRecursively(NaturalVoiceEngine.downloadedDir(getContext()));
-        deleteRecursively(new File(getContext().getCacheDir(), "NaturalLines"));
+        NaturalVoiceEngine.clearCache(getContext());
         File g2pCache = new File(getContext().getCacheDir(), "NaturalG2PCache.json");
         if (g2pCache.exists()) g2pCache.delete();
         downloading.set(false);
@@ -236,12 +242,15 @@ public class NaturalVoicePlugin extends Plugin {
             JSONObject obj = new JSONObject();
             obj.put("source", "https");
             obj.put("completedAt", System.currentTimeMillis());
-            try (FileOutputStream out = new FileOutputStream(tmpMarker)) {
-                out.write(obj.toString().getBytes(StandardCharsets.UTF_8));
-            }
-            if (marker.exists()) marker.delete();
-            if (!tmpMarker.renameTo(marker)) {
-                throw new IOException("Failed finalizing voice installation.");
+            synchronized (commitLock) {
+                if (cancelRequested.get()) throw new CancelledException();
+                try (FileOutputStream out = new FileOutputStream(tmpMarker)) {
+                    out.write(obj.toString().getBytes(StandardCharsets.UTF_8));
+                }
+                if (marker.exists()) marker.delete();
+                if (!tmpMarker.renameTo(marker)) {
+                    throw new IOException("Failed finalizing voice installation.");
+                }
             }
 
             emitProgress(1.0);
@@ -416,7 +425,8 @@ public class NaturalVoicePlugin extends Plugin {
         if (net == null) return false;
         NetworkCapabilities caps = cm.getNetworkCapabilities(net);
         if (caps == null) return false;
-        return caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)
+        return caps.hasTransport(NetworkCapabilities.TRANSPORT_WIFI)
+            && caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)
             && caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_NOT_METERED);
     }
 
