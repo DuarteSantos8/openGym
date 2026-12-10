@@ -4512,6 +4512,23 @@ button.wl-summary{width:100%;padding:0 0 10px;text-align:start;border-radius:var
 .cp-result>.btn:last-child{margin-top:auto}
 @media (prefers-reduced-motion: reduce){.cp-screen{animation:none}}
 @media (max-height:640px){.cp-media{width:min(100%,34vh)}.cp-clock{width:min(60vw,32vh)}}
+/* Short landscape screens: keep the clock and station side by side, and size the
+   digits against the same short viewport dimension as the ring (#1911). */
+@media (orientation:landscape) and (max-height:640px){
+  .cp-run{max-width:760px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:auto auto auto auto auto;
+    align-content:start;align-items:center;justify-items:center;gap:8px 16px}
+  .cp-run .cp-top{grid-column:1/-1;grid-row:1}
+  .cp-run .cp-clock{grid-column:1;grid-row:2/4;width:min(100%,40vh,260px)}
+  .cp-run .cp-clock-in{max-width:76%;text-align:center}
+  .cp-run .cp-time{font-size:min(10vw,10vh,4rem)}
+  .cp-run .cp-station{grid-column:2;grid-row:2;min-width:0;gap:4px;overflow-wrap:anywhere}
+  .cp-run .cp-media{width:min(100%,28vh,180px)}
+  .cp-run .cp-media .exmedia{margin-bottom:0}
+  .cp-run .cp-media .exmedia.compact :is(img,video,.exmedia-x){height:min(120px,22vh)}
+  .cp-run .cp-after{grid-column:2;grid-row:3;min-width:0;flex-wrap:wrap;overflow-wrap:anywhere;justify-content:center;text-align:center}
+  .cp-run .cp-ctrl{grid-column:1/-1;grid-row:4;margin-top:0;padding-top:0}
+  .cp-run .cp-stop{grid-column:1/-1;grid-row:5}
+}
 /* The circuit's card in the workout (views/Workout.jsx CircuitCard). */
 .cc{display:flex;align-items:center;gap:12px;padding:12px 14px;margin:0 0 10px;border-radius:var(--r-card);background:var(--acc-soft)}
 .cc-m{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
