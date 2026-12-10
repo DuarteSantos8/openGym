@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { LADDERS, allLadders, ladderOf, nextRung, prevRung, reachedRung, saveLadder, deleteLadder, ownLadders } from './ladders.js'
-import { nextPrescription, POLICIES_FOR, LADDER_TOP, LADDER_SEC_TOP, LADDER_SEC_BOTTOM, plannedOf } from './progression.ts'
+import { nextPrescription, applyPrescription, POLICIES_FOR, LADDER_TOP, LADDER_SEC_TOP, LADDER_SEC_BOTTOM, plannedOf } from './progression.ts'
 import { EXIDX } from './exercises.ts'
 import { buildPlannedEntry } from './session-start.js'
 
@@ -122,5 +122,19 @@ describe('the Skill ladder rule on holds', () => {
     const p = nextPrescription(S([w]), edited)
     expect(p.sec).toBe(20)
     expect(p.kind).toBe('hold')
+  })
+
+  // The target and the rows the first session opens with say the same seconds: a planned 60 s
+  // hold starts at the ladder's top, a hold with no time planned at its bottom.
+  it('opens a first session’s rows at the seconds its target names', () => {
+    for (const [sec, want] of [[60, LADDER_SEC_TOP], [undefined, LADDER_SEC_BOTTOM]]) {
+      const c = { ...cfg, sec }
+      const p = nextPrescription(S([]), c)
+      expect(p).toMatchObject({ kind: 'first', sec: want })
+      const rows = applyPrescription([{ w: 0, sec: sec ?? 45 }, { w: 0, sec: sec ?? 45 }, { w: 0, sec: sec ?? 45, done: true }], p)
+      expect(rows.map(r => r.sec)).toEqual([want, want, sec ?? 45])
+    }
+    // a first session of another rule still opens as planned
+    expect(applyPrescription([{ w: 60, r: 5 }], { kind: 'first', policy: 'linear', weight: 70, reps: 8 })).toEqual([{ w: 60, r: 5 }])
   })
 })
