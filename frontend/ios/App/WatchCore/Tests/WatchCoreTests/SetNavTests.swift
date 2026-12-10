@@ -71,6 +71,40 @@ final class SetNavTests: XCTestCase {
         XCTAssertNil(SetFix.correct(state(e), entry: 0, set: 0, side: "R", to: .init(w: 1, r: 1), now: 50, id: "r").1, "the right side is not logged yet")
     }
 
+    func testRatingAPerSideSetRatesBothSidesDone() throws {
+        // #1929: Left goes straight to Right with no rest, so the chips on the rest after Right rate both.
+        var r0 = row(20, 16, at: 10)
+        r0.sides = Sides(L: SideRow(w: 20, r: 8, done: true), R: SideRow(w: 22.5, r: 7, done: true))
+        let e = Entry(id: "t", name: "Single-arm pushdown", mode: "reps", restSec: nil, last: nil, sets: [r0])
+        var n = 0
+        let (s, evs) = SetFix.rate(state(e), entry: 0, set: 0, side: "R", effort: Effort.Rating(kind: "rir", value: 2),
+                                   now: 50, id: { n += 1; return "e\(n)" })
+        XCTAssertEqual(evs.map { $0["side"] as? String }, ["L", "R"])
+        XCTAssertEqual(evs.map { $0["rir"] as? Double }, [2, 2])
+        XCTAssertEqual(evs.map { $0["id"] as? String }, ["e1", "e2"], "each fix its own event")
+        XCTAssertEqual(evs[0]["w"] as? Double, 20, "each side keeps its own numbers")
+        XCTAssertEqual(evs[1]["w"] as? Double, 22.5)
+        XCTAssertEqual(s.workout?.entries[0].sets[0].sides?.R.r, 7)
+    }
+
+    func testRatingStopsAtSidesNotDoneAndPlainSets() throws {
+        var r0 = row(20, 8, at: 10)
+        r0.sides = Sides(L: SideRow(w: 20, r: 8, done: true), R: SideRow(w: 20, r: 8, done: false))
+        let half = Entry(id: "t", name: "Split", mode: "reps", restSec: nil, last: nil, sets: [r0])
+        let one = SetFix.rate(state(half), entry: 0, set: 0, side: "L", effort: Effort.Rating(kind: "rpe", value: 8), now: 50, id: { "x" }).1
+        XCTAssertEqual(one.map { $0["side"] as? String }, ["L"], "the side not done yet is not rated")
+        XCTAssertEqual(one.first?["rpe"] as? Double, 8)
+
+        let plain = Entry(id: "b", name: "Bench", mode: "reps", restSec: nil, last: nil, sets: [row(80, 5, done: true, at: 10)])
+        let evs = SetFix.rate(state(plain), entry: 0, set: 0, side: nil, effort: Effort.Rating(kind: "rir", value: 1), now: 50, id: { "p" }).1
+        XCTAssertEqual(evs.count, 1)
+        XCTAssertNil(evs[0]["side"])
+
+        let open = Entry(id: "b", name: "Bench", mode: "reps", restSec: nil, last: nil, sets: [row(80, 5)])
+        XCTAssertTrue(SetFix.rate(state(open), entry: 0, set: 0, side: nil, effort: Effort.Rating(kind: "rir", value: 1), now: 50, id: { "o" }).1.isEmpty)
+        XCTAssertTrue(SetFix.rate(state(open), entry: 3, set: 0, side: nil, effort: Effort.Rating(kind: "rir", value: 1), now: 50, id: { "o" }).1.isEmpty)
+    }
+
     func testKeypadTypesNumbersAndKeepsThemSane() {
         var k = Keypad(decimals: 2)
         for key in ["0", "6", "2", ".", "2", "5", "9"] { k.press(key) }
