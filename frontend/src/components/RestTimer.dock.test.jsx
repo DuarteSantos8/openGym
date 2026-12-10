@@ -187,7 +187,7 @@ describe('the docked rest bar', () => {
   })
 
   it('a rest started after the Ready timer cleared keeps the set it was for', () => {
-    act(() => applyRestLeft(60, 0, { forIdx: 2, forSet: 1, rest: 3 }))
-    expect(useUI.getState().timer).toMatchObject({ left: 60, forIdx: 2, forSet: 1, rk: 3 })
+    act(() => applyRestLeft(60, 0, { forIdx: 2, forSet: 1, rest: 'work' }))
+    expect(useUI.getState().timer).toMatchObject({ left: 60, forIdx: 2, forSet: 1, rk: 'work' })
   })
 })
