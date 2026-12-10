@@ -236,6 +236,23 @@ export async function unlinkGoogle({ uid, db, auth }) {
 // another uid meanwhile. An Auth user created for an attempt that then conflicts or
 // fails is deleted again, so the name is never left pointing at an account with no
 // credential, locked until somebody edits Firestore by hand.
+// Transaction errors that prove the commit did NOT land and cannot land
+// later (gRPC codes, numeric from the Admin SDK or string form): the
+// request was rejected, or the transaction aborted. Everything else —
+// deadline, unavailable, internal, unknown, cancelled, no code at all —
+// is ambiguous: the commit may still be in flight and land after a
+// re-read that saw no map yet.
+const DEFINITE_ABORT_CODES = new Set([
+  3, 5, 6, 7, 8, 9, 10, 11, 12, 16,
+  'invalid-argument', 'not-found', 'already-exists', 'permission-denied',
+  'resource-exhausted', 'failed-precondition', 'aborted', 'out-of-range',
+  'unimplemented', 'unauthenticated',
+])
+const isDefiniteAbort = e => {
+  const code = e?.code
+  return DEFINITE_ABORT_CODES.has(typeof code === 'string' ? code.toLowerCase().replace(/^firestore\//, '') : code)
+}
+
 export async function registerPasskey({ name, challengeId, response, bearer, db, auth, verify = verifyRegistrationResponse }) {
   const ch = await takeChallenge(db, challengeId, 'reg')
   if (!ch || ch.username !== name) return { status: 400, payload: { error: 'That registration expired. Try again' } }
@@ -296,15 +313,19 @@ export async function registerPasskey({ name, challengeId, response, bearer, db,
       // runTransaction can throw after actually committing (the ack is lost):
       // the map and credential may already point at this uid, and deleting
       // the Auth user then would lock the name forever. Delete the orphan
-      // only when the map does not name this uid; if the re-read itself
-      // fails, keep the user — a leaked orphan is recoverable, a locked
+      // only when the map does not name this uid AND the error proves the
+      // commit cannot still land (isDefiniteAbort): on an ambiguous error
+      // the commit may be in flight past this re-read, and deleting now
+      // would leave the late-landing map pointing at a deleted uid. If the
+      // re-read itself fails, keep the user too — a leaked orphan is
+      // recoverable (the name stays free if nothing landed), a locked
       // name is not.
       let committed = false
       try {
         const now = await mapRef.get()
         committed = now.exists && now.data().uid === uid
       } catch { committed = true }
-      if (!committed) await auth.deleteUser(uid).catch(() => {})
+      if (!committed && isDefiniteAbort(e)) await auth.deleteUser(uid).catch(() => {})
     }
     throw e
   }

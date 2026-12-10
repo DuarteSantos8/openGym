@@ -371,7 +371,12 @@ describe('registerPasskey', () => {
     const challengeId = await started(db, 'Doomed')
     const realTx = db.runTransaction.bind(db)
     let txCalls = 0
-    db.runTransaction = async fn => { txCalls++; if (txCalls > 1) throw new Error('unavailable'); return realTx(fn) }
+    // A definite abort (gRPC ABORTED): the commit provably never landed.
+    db.runTransaction = async fn => {
+      txCalls++
+      if (txCalls > 1) throw Object.assign(new Error('aborted'), { code: 10 })
+      return realTx(fn)
+    }
     await assert.rejects(registerPasskey({
       name: 'Doomed', challengeId, response: { id: 'cred-new', response: {} }, bearer: null, db, auth, verify: verifyStub,
     }))
@@ -379,6 +384,38 @@ describe('registerPasskey', () => {
     assert.deepEqual(auth.calls.deleted, [auth.calls.created[0].uid])
   })
 
+  it('an ambiguous transaction error keeps the user: the commit may land after the re-read', async () => {
+    const db = fakeDb({})
+    const auth = fakeAuth({})
+    const challengeId = await started(db, 'InFlight')
+    const realTx = db.runTransaction.bind(db)
+    let txCalls = 0
+    let landCommit = null
+    db.runTransaction = async fn => {
+      txCalls++
+      if (txCalls === 1) return realTx(fn) // takeChallenge's transaction
+      // The commit is still in flight when runTransaction throws an
+      // ambiguous error: writes are buffered, not yet visible to the
+      // catch block's re-read, and land only afterwards.
+      const buffered = []
+      const tx = {
+        get: r => r.get(),
+        set: (r, data) => buffered.push([`${r._coll}/${r.id}`, { ...data }]),
+        delete: () => {},
+      }
+      await fn(tx)
+      landCommit = () => { for (const [k, v] of buffered) db._store.set(k, v) }
+      throw Object.assign(new Error('unavailable'), { code: 14 })
+    }
+    await assert.rejects(registerPasskey({
+      name: 'InFlight', challengeId, response: { id: 'cred-new', response: {} }, bearer: null, db, auth, verify: verifyStub,
+    }))
+    assert.equal(db._store.has('passkeyUsers/InFlight'), false) // re-read saw no map
+    assert.deepEqual(auth.calls.deleted, []) // but the user was NOT deleted
+    landCommit() // the in-flight commit lands now
+    assert.equal(db._store.get('passkeyUsers/InFlight').uid, auth.calls.created[0].uid)
+    assert.equal(db._store.get('passkeys/cred-new').uid, auth.calls.created[0].uid)
+  })
   it('an existing name without its bearer token is refused before verification', async () => {
     const db = fakeDb({ passkeyUsers: { Alex: { uid: UID, userHandle: 'h1' } } })
     const auth = fakeAuth({})
