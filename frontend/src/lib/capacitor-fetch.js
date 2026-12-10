@@ -13,6 +13,8 @@
 // signal, and a response with ok/status/text()/json().
 import { logRequest } from './net-log.js'
 
+const USER_AGENT = 'openGym/' + (typeof __APP_VERSION__ === 'string' ? __APP_VERSION__ : 'dev') + ' (+https://opengym.ch)'
+
 export async function nativeFetch(url, init = {}) {
   let cap = null
   try { cap = await import('@capacitor/core') } catch { /* not a Capacitor build */ }
@@ -21,6 +23,8 @@ export async function nativeFetch(url, init = {}) {
   logRequest(url, { method: init.method || 'GET', via: 'native' })
 
   const headers = { ...(init.headers || {}) }
+  // Without one Android sends "Dalvik/2.1.0 ...", which Ollama Cloud's edge refuses with a 403 (#1948).
+  if (!Object.keys(headers).some(k => k.toLowerCase() === 'user-agent')) headers['User-Agent'] = USER_AGENT
   let data = init.body
   if (typeof data === 'string') { try { data = JSON.parse(data) } catch { /* send as-is */ } }
 
