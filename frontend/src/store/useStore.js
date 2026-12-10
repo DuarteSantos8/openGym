@@ -911,7 +911,8 @@ export const useStore = create((set, get) => {
         // without openGym's JSON is a firewall that refuses the Content-Encoding header (#1947).
         const refusedGzip = e?.status === 415 || (e?.status === 400 && /^invalid (json|gzip)$/.test(e?.data?.error || ''))
           || (e?.status === 403 && typeof e?.data?.error !== 'string')
-        if (!gzip || !refusedGzip) throw e
+        // Not for an account or server this device has left: that body must not go out again.
+        if (!gzip || !refusedGzip || !isCurrent(tok)) throw e
         noGzip = true
         r = await api('/api/data', { method: 'PUT', body: JSON.stringify(body) })
       }

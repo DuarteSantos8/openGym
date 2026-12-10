@@ -27,15 +27,14 @@ beforeEach(() => { localStorage.clear(); api.mockReset() })
 afterEach(() => { localStorage.clear(); useStore.setState({ S: clone(DEF), user: null, ready: false, config: null }) })
 
 describe('sync push behind a firewall that refuses Content-Encoding', () => {
-  it("openGym's own 403 is not retried plain", async () => {
+  // One test: the store remembers a refusal for the run, so two tests would depend on their order.
+  it("openGym's own 403 is not retried plain; one that is not gets it plain, and plain after that", async () => {
     signedIn()
     api.mockRejectedValueOnce(forbidden({ error: 'forbidden' }))
     await useStore.getState().pushState()
     expect(puts().map(o => !!o.gzip)).toEqual([true])
-  })
 
-  // Last on purpose: after it this store sends plain for the rest of the run.
-  it("a 403 that is not openGym's gets the push plain, and plain after that", async () => {
+    api.mockReset()
     signedIn()
     api.mockRejectedValueOnce(forbidden({}))
     api.mockResolvedValueOnce({ ok: true, rev: 4 })
