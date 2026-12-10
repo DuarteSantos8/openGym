@@ -26,6 +26,7 @@ import { t, tn } from './i18n.js'
 import { snapshotKey } from './sync-merge.js'
 import { scheduleModeOf, startNewPass } from './rotation.js'
 import { queueOf } from './queue.js'
+import { swapPlanExerciseInActive } from './coach-adapt.js'
 
 // Bumping this re-prompts everyone: it means what we share, or who we share it with, changed.
 // 2: the training line names the session notes, which the payload carries and version 1 never
@@ -660,6 +661,12 @@ export function applyChangeSet(s, proposal, acceptedIds) {
     CHANGE_APPLY[c.type](s, c)
     applied.push(decisionOf(c, 'accepted'))
   }
+  // A swap made while that routine's workout runs reaches today's workout too, where nothing of
+  // the old exercise is logged yet (#1930). Undo puts the plan back, not the workout.
+  let today = 0
+  for (const c of changes) {
+    if (c.type === 'swap-exercise') today += swapPlanExerciseInActive(s, { routineId: c.target.routineId, from: c.target.exId, to: canonicalExId(c.after?.id), sets: c.after?.sets, reps: c.after?.reps, weight: c.after?.weight })
+  }
   // Turned-down changes keep their before/after too: the chat shows the whole proposal back
   // later, and "you declined something about sets" is not a memory anyone can use.
   const rejected = (proposal.changes || [])
@@ -672,7 +679,7 @@ export function applyChangeSet(s, proposal, acceptedIds) {
     notes: proposal.notes || [], decisions: [...applied, ...rejected]
   })
   coachOf(s).lastReview = { at: Date.now() }
-  return { applied: applied.length, rejected: rejected.length, logId }
+  return { applied: applied.length, rejected: rejected.length, logId, ...(today ? { today } : {}) }
 }
 
 /** Turned down whole, or expired: recorded so a later review knows not to re-propose it. */

@@ -220,3 +220,57 @@ describe('a review that sets warm-ups or writes a programme', () => {
     expect(changeMeaning({ type: 'sets', after: 4 })).toBeNull()
   })
 })
+
+describe('a swap in the Coach chat during a workout reaches that workout (#1930)', () => {
+  const review = changes => ({ id: 'r1', kind: 'review', summary: 's', changes: changes.map((c, i) => ({ id: 'c' + i, why: 'w', ...c })) })
+  const swap = (exId, to, after = {}) => ({ type: 'swap-exercise', target: { routineId: 'push', exId }, before: null, after: { id: to, ...after } })
+
+  it('an exercise not started yet is swapped today too, its sets kept, the place unmoved', () => {
+    const S = session()
+    S.active.cur = 0
+    const res = applyChangeSet(S, markStale(review([swap(CURL, DBPRESS)]), S), ['c0'])
+    expect(S.routines[0].ex[1].id).toBe(DBPRESS)
+    expect(S.active.entries.map(e => e.id)).toEqual([BENCH, DBPRESS, SQUAT])
+    const e = S.active.entries[1]
+    expect(e.rid).toBe('push')
+    expect(e.sets.filter(r => !isWarmupRow(r))).toHaveLength(3)
+    expect(e.sets.every(r => !r.done)).toBe(true)
+    expect(S.active.cur).toBe(0)
+    expect(res.today).toBe(1)
+  })
+
+  it('new sets or reps from the Coach go to today as well', () => {
+    const S = session()
+    applyChangeSet(S, markStale(review([swap(SQUAT, ROW, { sets: 4, reps: 8 })]), S), ['c0'])
+    const work = S.active.entries[2].sets.filter(r => !isWarmupRow(r))
+    expect(S.active.entries[2].id).toBe(ROW)
+    expect(work).toHaveLength(4)
+    expect(work.every(r => r.r === 8)).toBe(true)
+  })
+
+  it('an exercise under way, another routine’s, or no workout at all: only the plan changes', () => {
+    const S = session()
+    let res = applyChangeSet(S, markStale(review([swap(BENCH, DBPRESS)]), S), ['c0'])
+    expect(S.routines[0].ex[0].id).toBe(DBPRESS)
+    expect(S.active.entries[0].id).toBe(BENCH)
+    expect(S.active.entries[0].sets.filter(r => r.done)).toHaveLength(2)
+    expect(res.today).toBeUndefined()
+
+    const T = session()
+    T.active.entries.forEach(e => { e.rid = 'legs' })
+    res = applyChangeSet(T, markStale(review([swap(CURL, DBPRESS)]), T), ['c0'])
+    expect(T.active.entries[1].id).toBe(CURL)
+    expect(res.today).toBeUndefined()
+
+    const U = { ...session(), active: null }
+    expect(() => applyChangeSet(U, markStale(review([swap(CURL, DBPRESS)]), U), ['c0'])).not.toThrow()
+    expect(U.routines[0].ex[1].id).toBe(DBPRESS)
+  })
+
+  it('a past workout open for editing is left alone', () => {
+    const S = session()
+    S.active.editingWorkoutId = 'w-old'
+    applyChangeSet(S, markStale(review([swap(CURL, DBPRESS)]), S), ['c0'])
+    expect(S.active.entries[1].id).toBe(CURL)
+  })
+})

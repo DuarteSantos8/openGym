@@ -79,6 +79,29 @@ function newEntry(s, id, cfg, slot) {
   })
 }
 
+/**
+ * A swap the Coach chat made in a routine, carried into the workout of that routine running now
+ * (#1930). The chat changes the plan; asked in the middle of a workout, "swap this exercise" means
+ * today too. Each of that routine's entries for the old exercise with nothing logged yet becomes the
+ * new one, built the way the workout's own swap builds it, its open sets kept. An entry under way
+ * stays as it is (that is what Ask the Coach on the exercise is for), and so does the exercise you
+ * are on: the session's place does not move. Returns how many entries changed.
+ */
+export function swapPlanExerciseInActive(s, { routineId, from, to, sets, reps, weight }) {
+  const A = s?.active
+  if (!A || A.editingWorkoutId || A.backfill || !Array.isArray(A.entries) || !routineId || !from || !EXIDX[to] || from === to) return 0
+  const cur = A.cur
+  let n = 0
+  A.entries.forEach((entry, idx) => {
+    if (entry?.id !== from || entry.rid !== routineId || hasLogged(entry)) return
+    const cfg = { ...plannedConfigOf(entry), id: to, ...(sets ? { sets } : {}), ...(reps ? { reps } : {}), ...(weight > 0 ? { weight } : {}) }
+    swapActiveExercise(A, idx, newEntry(s, to, cfg, entry))
+    n++
+  })
+  A.cur = cur
+  return n
+}
+
 const HANDLERS = {
   swap(s, entry, c) {
     const idx = s.active.entries.indexOf(entry)
