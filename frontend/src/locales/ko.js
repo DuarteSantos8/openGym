@@ -6063,4 +6063,8 @@ export default {
   "Yours. Pick it in the app on your phone: Settings, Look & Home, App icon.": "당신의 것이에요. 휴대폰 앱에서 고르세요: 설정, 화면과 홈, 앱 아이콘.",
   "Yours. Settings, Look & Home, App icon.": "당신의 것이에요. 설정, 화면과 홈, 앱 아이콘.",
   "openGym has a little sister. Food, supplements and body weight, on your own server like openGym, no ads, nobody reading along. It is in private beta, and you are early.": "openGym에 여동생이 생겼어요. 식단, 보충제, 체중을 openGym처럼 내 서버에서, 광고도 엿보는 사람도 없이. 지금은 비공개 베타이고, 당신은 남들보다 빨라요.",
+  // --- Trainer media assignment errors ---
+  "The member’s space for photos and videos is full.": "회원의 사진과 동영상 저장 공간이 가득 찼어요.",
+  "The server is out of disk space.": "서버의 디스크 공간이 부족해요.",
+  "Could not copy exercise media. Try again.": "운동 미디어를 복사하지 못했어요. 다시 시도하세요.",
 }

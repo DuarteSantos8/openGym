@@ -6083,4 +6083,8 @@ export default {
   "Yours. Pick it in the app on your phone: Settings, Look & Home, App icon.": "Gehört dir. Wähl es in der App auf deinem Handy: Einstellungen, Aussehen & Start, App-Icon.",
   "Yours. Settings, Look & Home, App icon.": "Gehört dir. Einstellungen, Aussehen & Start, App-Icon.",
   "openGym has a little sister. Food, supplements and body weight, on your own server like openGym, no ads, nobody reading along. It is in private beta, and you are early.": "openGym hat eine kleine Schwester. Essen, Supplements und Körpergewicht, auf deinem eigenen Server wie openGym, ohne Werbung, ohne dass jemand mitliest. Sie ist in der privaten Beta, und du bist früh dran.",
+  // --- Trainer media assignment errors ---
+  "The member’s space for photos and videos is full.": "Der Platz des Mitglieds für Fotos und Videos ist voll.",
+  "The server is out of disk space.": "Auf dem Server ist kein Speicherplatz mehr frei.",
+  "Could not copy exercise media. Try again.": "Übungsmedien konnten nicht kopiert werden. Versuch es erneut.",
 }

@@ -122,9 +122,14 @@ export function assignResult(r) {
   if (r.suggested) parts.push(t('{0} sent as a suggestion', r.suggested))
   if (r.skipped) parts.push(t('{0} skipped', r.skipped))
   for (const result of r.results || []) {
-    if (result.reason === 'media-quota' || result.reason === 'storage-full') {
-      parts.push(`${result.name}: ${trainerError({ data: { ...result, code: result.reason }, message: result.error })}`)
-    }
+    // Assignment results are reason-only; never display a member's private usage totals,
+    // even when talking to an older server that includes them.
+    let message
+    if (result.reason === 'media-quota') message = t('The member’s space for photos and videos is full.')
+    if (result.reason === 'storage-full') message = t('The server is out of disk space.')
+    if (result.reason === 'media-io') message = t('Could not copy exercise media. Try again.')
+    if (result.reason === 'busy') message = t('The server is busy. Try again in a moment.')
+    if (message) parts.push(result.name ? `${result.name}: ${message}` : message)
   }
   return parts.join(', ') || t('Nothing to do.')
 }
@@ -146,6 +151,10 @@ export function trainerError(e) {
     const mb = bytes => Math.round(bytes / 1048576 * 10) / 10
     return t('Your photo and video space on the server is full ({0} of {1} MB).', mb(e.data.usage.bytes), mb(e.data.usage.quotaBytes))
   }
+  if (code === 'media-quota') return t('Your space for photos and videos is full.')
+  if (code === 'storage-full') return t('The server is out of disk space.')
+  if (code === 'media-io') return t('Could not copy exercise media. Try again.')
+  if (code === 'busy') return t('The server is busy. Try again in a moment.')
   if (code === 'not-free') return t('They can’t train people privately on this server, so there’s nothing to keep.')
   return e?.message || t('Something went wrong.')
 }

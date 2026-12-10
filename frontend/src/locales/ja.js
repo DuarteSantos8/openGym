@@ -5995,4 +5995,8 @@ export default {
   "Yours. Pick it in the app on your phone: Settings, Look & Home, App icon.": "あなたのものです。スマホのアプリで選んでください：設定、表示とホーム、アプリアイコン。",
   "Yours. Settings, Look & Home, App icon.": "あなたのものです。設定、表示とホーム、アプリアイコン。",
   "openGym has a little sister. Food, supplements and body weight, on your own server like openGym, no ads, nobody reading along. It is in private beta, and you are early.": "openGymに妹ができました。食事、サプリ、体重を、openGymと同じく自分のサーバーで。広告なし、誰にも見られません。いまはプライベートベータで、あなたは一足早い参加者です。",
+  // --- Trainer media assignment errors ---
+  "The member’s space for photos and videos is full.": "メンバーの写真と動画の保存容量がいっぱいです。",
+  "The server is out of disk space.": "サーバーのディスク空き容量がありません。",
+  "Could not copy exercise media. Try again.": "エクササイズのメディアをコピーできませんでした。もう一度お試しください。",
 }

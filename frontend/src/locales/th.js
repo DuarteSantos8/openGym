@@ -6074,4 +6074,8 @@ export default {
   "Yours. Pick it in the app on your phone: Settings, Look & Home, App icon.": "เป็นของคุณแล้ว เลือกได้ในแอปบนมือถือ: ตั้งค่า, หน้าตาและหน้าหลัก, ไอคอนแอป",
   "Yours. Settings, Look & Home, App icon.": "เป็นของคุณแล้ว ตั้งค่า, หน้าตาและหน้าหลัก, ไอคอนแอป",
   "openGym has a little sister. Food, supplements and body weight, on your own server like openGym, no ads, nobody reading along. It is in private beta, and you are early.": "openGym มีน้องสาวแล้ว อาหาร อาหารเสริม และน้ำหนักตัว บนเซิร์ฟเวอร์ของคุณเองเหมือน openGym ไม่มีโฆษณา ไม่มีใครแอบดู ตอนนี้อยู่ในเบต้าแบบปิด และคุณมาก่อนใคร",
+  // --- Trainer media assignment errors ---
+  "The member’s space for photos and videos is full.": "พื้นที่สำหรับรูปภาพและวิดีโอของสมาชิกเต็มแล้ว",
+  "The server is out of disk space.": "พื้นที่ดิสก์ของเซิร์ฟเวอร์เต็มแล้ว",
+  "Could not copy exercise media. Try again.": "ไม่สามารถคัดลอกสื่อของท่าออกกำลังกายได้ ลองอีกครั้ง",
 }

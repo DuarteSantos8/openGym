@@ -6059,4 +6059,8 @@ export default {
   "Yours. Pick it in the app on your phone: Settings, Look & Home, App icon.": "Ji tavo. Pasirink ją programėlėje telefone: Nustatymai, Išvaizda ir namai, Programėlės piktograma.",
   "Yours. Settings, Look & Home, App icon.": "Ji tavo. Nustatymai, Išvaizda ir namai, Programėlės piktograma.",
   "openGym has a little sister. Food, supplements and body weight, on your own server like openGym, no ads, nobody reading along. It is in private beta, and you are early.": "openGym turi mažąją sesę. Maistas, papildai ir kūno svoris, tavo paties serveryje kaip openGym, be reklamų ir be smalsių akių. Ji privačioje beta versijoje, o tu čia anksti.",
+  // --- Trainer media assignment errors ---
+  "The member’s space for photos and videos is full.": "Nario vieta nuotraukoms ir vaizdo įrašams pilna.",
+  "The server is out of disk space.": "Serveryje nebeliko vietos diske.",
+  "Could not copy exercise media. Try again.": "Nepavyko nukopijuoti pratimo medijos failų. Bandykite dar kartą.",
 }

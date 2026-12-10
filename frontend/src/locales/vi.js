@@ -6029,4 +6029,8 @@ export default {
   "Yours. Pick it in the app on your phone: Settings, Look & Home, App icon.": "Của bạn. Chọn nó trong ứng dụng trên điện thoại: Cài đặt, Giao diện & Trang chủ, Biểu tượng ứng dụng.",
   "Yours. Settings, Look & Home, App icon.": "Của bạn. Cài đặt, Giao diện & Trang chủ, Biểu tượng ứng dụng.",
   "openGym has a little sister. Food, supplements and body weight, on your own server like openGym, no ads, nobody reading along. It is in private beta, and you are early.": "openGym có một cô em gái. Ăn uống, thực phẩm bổ sung và cân nặng, trên máy chủ của riêng bạn như openGym, không quảng cáo và không ai nhòm ngó. Đang trong bản beta riêng, và bạn đến sớm đấy.",
+  // --- Trainer media assignment errors ---
+  "The member’s space for photos and videos is full.": "Dung lượng lưu ảnh và video của thành viên đã đầy.",
+  "The server is out of disk space.": "Máy chủ đã hết dung lượng đĩa.",
+  "Could not copy exercise media. Try again.": "Không thể sao chép tệp media của bài tập. Hãy thử lại.",
 };

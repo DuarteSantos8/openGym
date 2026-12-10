@@ -13,12 +13,12 @@ const MB = 1048576;
 const quiet = { warn() {}, error() {}, log() {} };
 const quotaError = e => e instanceof MediaError && e.code === 'media-quota';
 
-function setup(t, limit = 2500, enabled = true) {
+function setup(t, limit = 2500, enabled = true, limits = {}) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'media-shared-'));
   t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
   const states = new Map(), removed = new Set();
   const open = (on = enabled) => createMediaStore({
-    dir, limits: { quotaMB: limit / MB, sharedQuotaExempt: on, minFreeMB: 0 },
+    dir, limits: { quotaMB: limit / MB, sharedQuotaExempt: on, minFreeMB: 0, ...limits },
     readState: uid => states.get(uid) || null,
     isOwner: uid => !removed.has(uid), log: quiet
   });
@@ -270,13 +270,13 @@ test('staged fallback copies have bounded concurrency and release reservations o
   const wait = new Promise(resolve => { resume = resolve; });
   t.mock.method(fs.promises, 'copyFile', async (...args) => { await wait; return copy(...args); });
   const stage = uid => h.store.stageAdoption(uid, hash, h.file('owner', hash), 'jpg', { sourceUserId: 'owner' });
-  const first = stage('one'), second = stage('two');
+  const first = stage('one');
   try {
-    await assert.rejects(stage('three'), e => e instanceof MediaError && e.code === 'busy');
-    assert.equal(fs.readdirSync(path.join(h.dir, 'three', '.tmp')).length, 0);
+    await assert.rejects(stage('two'), e => e instanceof MediaError && e.code === 'busy');
+    assert.equal(fs.readdirSync(path.join(h.dir, 'two', '.tmp')).length, 0);
   } finally {
     resume();
-    for (const result of await Promise.allSettled([first, second])) {
+    for (const result of await Promise.allSettled([first])) {
       if (result.status === 'fulfilled') h.store.discardAdoption(result.value);
     }
   }
@@ -312,4 +312,53 @@ test('copy I/O failure leaves no published file or reservation', async t => {
   assert.equal(fs.readdirSync(path.join(h.dir, 'member', '.tmp')).length, 0);
   await h.put('member', M.jpeg(2500));
   assert.equal(h.store.usage('member').bytes, 2500);
+});
+
+test('fallback copies reserve disk space before any bytes are written, including against ordinary uploads', async t => {
+  const h = setup(t, 10000, true, { minFreeMB: 1 });
+  const bytes = M.jpeg(1000), hash = await h.put('owner', bytes);
+  t.mock.method(fs, 'statfsSync', () => ({ bavail: MB + 1500, bsize: 1 }));
+  t.mock.method(fs, 'linkSync', () => { throw Object.assign(new Error('cross-device'), { code: 'EXDEV' }); });
+  const copy = fs.promises.copyFile;
+  let resume;
+  const wait = new Promise(resolve => { resume = resolve; });
+  t.mock.method(fs.promises, 'copyFile', async (...args) => { await wait; return copy(...args); });
+  const stage = uid => h.store.stageAdoption(uid, hash, h.file('owner', hash), 'jpg', { sourceUserId: 'owner' });
+  const first = stage('one');
+  const full = e => e instanceof MediaError && e.code === 'storage-full';
+  try {
+    await assert.rejects(stage('two'), full);
+    await assert.rejects(h.put('other', M.jpeg(1000)), full);
+    // Synchronous community adoption shares the same reservation accounting.
+    assert.throws(() => h.adopt('library', 'owner', hash), full);
+  } finally {
+    resume();
+    const staged = await first;
+    h.store.discardAdoption(staged);
+  }
+  assert.equal(await h.put('other', bytes), hash);
+  const next = await stage('two');
+  h.store.discardAdoption(next);
+});
+
+test('a streaming upload reserves disk space against a fallback copy', async t => {
+  const h = setup(t, 10000, true, { minFreeMB: 1 });
+  const hash = await h.put('owner', M.jpeg(1000));
+  t.mock.method(fs, 'statfsSync', () => ({ bavail: MB + 1500, bsize: 1 }));
+  t.mock.method(fs, 'linkSync', () => { throw Object.assign(new Error('cross-device'), { code: 'EXDEV' }); });
+  const bytes = M.jpeg(1000);
+  const req = new Readable({ read() {} });
+  req.headers = { 'content-type': 'image/jpeg', 'content-length': String(bytes.length) };
+  const pending = h.store.receive('upload', M.sha(bytes), req);
+  const full = e => e instanceof MediaError && e.code === 'storage-full';
+  try {
+    await assert.rejects(h.store.stageAdoption('member', hash, h.file('owner', hash), 'jpg', { sourceUserId: 'owner' }), full);
+    await assert.rejects(h.put('other', M.jpeg(1000)), full);
+  } finally {
+    req.push(bytes);
+    req.push(null);
+    await pending;
+  }
+  const staged = await h.store.stageAdoption('member', hash, h.file('owner', hash), 'jpg', { sourceUserId: 'owner' });
+  h.store.discardAdoption(staged);
 });

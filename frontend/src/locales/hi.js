@@ -6063,4 +6063,8 @@ export default {
   "Yours. Pick it in the app on your phone: Settings, Look & Home, App icon.": "यह आपका है। फ़ोन के ऐप में चुनें: सेटिंग्स, दिखावट और होम, ऐप आइकन।",
   "Yours. Settings, Look & Home, App icon.": "यह आपका है। सेटिंग्स, दिखावट और होम, ऐप आइकन।",
   "openGym has a little sister. Food, supplements and body weight, on your own server like openGym, no ads, nobody reading along. It is in private beta, and you are early.": "openGym की एक छोटी बहन है। खाना, सप्लीमेंट और शरीर का वज़न, openGym की तरह आपके अपने सर्वर पर, बिना विज्ञापन और बिना किसी के झाँके। यह प्राइवेट बीटा में है, और आप जल्दी आए हैं।",
+  // --- Trainer media assignment errors ---
+  "The member’s space for photos and videos is full.": "सदस्य के फ़ोटो और वीडियो के लिए जगह भर गई है।",
+  "The server is out of disk space.": "सर्वर की डिस्क में जगह नहीं बची है।",
+  "Could not copy exercise media. Try again.": "व्यायाम की मीडिया फ़ाइलें कॉपी नहीं हो सकीं। फिर से कोशिश करें।",
 }

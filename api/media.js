@@ -458,7 +458,8 @@ export function createMediaStore({ dir, limits, now = Date.now, readState = () =
   const users = new Map();          // safe uid -> { dir, bytes, count, reserved, inflight, hashes }
   const orphansLogged = new Set();
   const adoptionTemps = new Set();
-  let copying = 0;
+  let copying = false;
+  const pendingDisk = new Map(); // device -> bytes reserved by active writes
 
   // The same sanitising as server.js stateFile(). An id that sanitises to nothing would name
   // uploads/ itself, and removeUser() would then delete everybody's files.
@@ -656,6 +657,25 @@ export function createMediaStore({ dir, limits, now = Date.now, readState = () =
     try { const s = fs.statfsSync(p); return Number(s.bavail) * Number(s.bsize); }
     catch { return null; }    // a filesystem that cannot say: no floor rather than no uploads
   }
+  // Count pending writes across profiles on the same filesystem, including ordinary uploads.
+  // Keep the whole reservation until the write finishes: already written bytes may be counted
+  // twice briefly, which is safer than overcommitting the floor on a busy disk.
+  function reserveDisk(p, size) {
+    if (L.minFreeMB <= 0) return () => {};
+    const dev = fs.statSync(p, { bigint: true }).dev;
+    const free = freeBytes(p);
+    const pending = pendingDisk.get(dev) || 0;
+    if (free != null && free - pending - size < L.minFreeMB * MB) throw new MediaError(507, 'storage-full');
+    pendingDisk.set(dev, pending + size);
+    let released = false;
+    return () => {
+      if (released) return;
+      released = true;
+      const remaining = pendingDisk.get(dev) - size;
+      if (remaining > 0) pendingDisk.set(dev, remaining);
+      else pendingDisk.delete(dev);
+    };
+  }
   const existed = (hash, f) => ({ status: 200, body: { ok: true, hash, mime: EXT_MIME[f.ext], size: f.size, existed: true } });
 
   async function receive(uid, hash, req) {
@@ -666,7 +686,7 @@ export function createMediaStore({ dir, limits, now = Date.now, readState = () =
       throw new MediaError(429, 'busy', { retryAfter: 5 }, { 'Retry-After': '5' });
     }
     e.inflight++;
-    let reserved = 0, tmp = null, cap = maxCap;
+    let reserved = 0, tmp = null, cap = maxCap, releaseDisk = () => {};
     try {
       const declared = MEDIA_TYPES[contentType(req)];
       if (!declared) throw new MediaError(415, 'media-type');
@@ -703,13 +723,10 @@ export function createMediaStore({ dir, limits, now = Date.now, readState = () =
       ensureDir(dir);
       ensureDir(e.dir);
       ensureDir(path.join(e.dir, '.tmp'));
-      if (L.minFreeMB > 0) {
-        const free = freeBytes(e.dir);
-        if (free != null && free - need < L.minFreeMB * MB) throw new MediaError(507, 'storage-full');
-      }
+      releaseDisk = reserveDisk(path.join(e.dir, '.tmp'), need);
 
       tmp = path.join(e.dir, '.tmp', crypto.randomBytes(12).toString('hex'));
-      const got = await streamToFile(req, tmp, { max: cap, maxMB: capMB(declared.kind), idleMs });
+      const got = await streamToFile(req, tmp, { max: need, maxMB: capMB(declared.kind), idleMs });
 
       if (got.sha !== hash) throw new MediaError(400, 'hash-mismatch');
       const sn = sniffMedia(got.head);
@@ -759,6 +776,7 @@ export function createMediaStore({ dir, limits, now = Date.now, readState = () =
       throw err;
     } finally {
       if (tmp) { try { fs.unlinkSync(tmp); } catch { /* never created, or already gone */ } }
+      releaseDisk();
       e.reserved -= reserved;
       e.inflight--;
     }
@@ -786,6 +804,7 @@ export function createMediaStore({ dir, limits, now = Date.now, readState = () =
 
   function discardAdoption(staged) {
     releaseAdoption(staged);
+    staged.releaseDisk?.();
     if (staged.tmp) {
       adoptionTemps.delete(staged.tmp);
       try { fs.unlinkSync(staged.tmp); } catch { /* gone, or GC will retry */ }
@@ -819,10 +838,7 @@ export function createMediaStore({ dir, limits, now = Date.now, readState = () =
         e.reserved += staged.size;
         staged.reserved = staged.size;
       }
-      if (!staged.linked) {
-        const free = freeBytes(e.dir);
-        if (L.minFreeMB > 0 && free != null && free - staged.size < L.minFreeMB * MB) throw new MediaError(507, 'storage-full');
-      }
+      if (!staged.linked) staged.releaseDisk = reserveDisk(path.dirname(staged.tmp), staged.size);
       return staged;
     } catch (err) {
       discardAdoption(staged);
@@ -847,7 +863,7 @@ export function createMediaStore({ dir, limits, now = Date.now, readState = () =
       const mark = linked ? shared.sourceFor(e.id, hash, staged.tmp, sourceUserId) : null;
       if (!mark) checkAdoptionQuota(e, size);
       if (!linked) {
-        const free = freeBytes(e.dir);
+        const free = freeBytes(path.dirname(staged.tmp));
         if (L.minFreeMB > 0 && free != null && free < L.minFreeMB * MB) throw new MediaError(507, 'storage-full');
       }
       // Persist before publishing the name. A crash before rename leaves at most a stale mark.
@@ -941,24 +957,26 @@ export function createMediaStore({ dir, limits, now = Date.now, readState = () =
         if (staged.tmp && !staged.linked) {
           fs.copyFileSync(src, staged.tmp);
           syncFile(staged.tmp);
+          staged.releaseDisk?.();
         }
         return commitAdoption(staged);
       } catch (err) { throw adoptionError(err); }
       finally { discardAdoption(staged); }
     },
     // Trainer assignments stage any expensive copies outside the synchronous state write.
-    // The batch is sequential, and at most two fallback copies run across all requests.
+    // The batch is sequential, and only one async fallback copy runs across requests.
     async stageAdoption(uid, hash, src, ext, opts) {
       const staged = prepareAdoption(uid, hash, src, ext, opts);
       try {
         if (staged.tmp && !staged.linked) {
-          if (copying >= MAX_INFLIGHT) throw new MediaError(429, 'busy');
-          copying++;
+          if (copying) throw new MediaError(429, 'busy');
+          copying = true;
           try {
             await fs.promises.copyFile(src, staged.tmp);
             const fd = await fs.promises.open(staged.tmp, 'r+');
             try { await fd.sync(); } finally { await fd.close(); }
-          } finally { copying--; }
+          } finally { copying = false; }
+          staged.releaseDisk?.();
         }
         return staged;
       } catch (err) {
