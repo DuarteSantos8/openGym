@@ -343,6 +343,7 @@ export const JOB_ERRORS = {
   get cutoff() { return t('The connection to the AI provider dropped while the Coach was thinking. Try again, ideally on Wi-Fi.') },
   get unusable() { return t('The Coach answered with something the app couldn’t use.') },
   get restart() { return t('The server restarted while the Coach was thinking.') },
+  get unsupported() { return t('Your server needs an update to write Coach voice lines.') },
   get nostate() { return t('The Coach couldn’t read your training data.') },
   get noworkout() { return t('There’s no workout to look at yet. Log one first.') },
   // The refusal at enqueue when the process cannot drop privileges (api/coach/jobs.js). The same

@@ -6413,4 +6413,5 @@ export default {
   "Stopped. Saved lines for {0} routines.": "Durduruldu. {0} program için cümleler kaydedildi.",
   "Turning on the Coach also unlocks custom spoken lines in Voice settings.": "Koçu açmak Ses ayarlarında özel sesli cümleleri de etkinleştirir.",
   "Writing {0} of {1} ({2}) · {3}s": "Yazılıyor {0}/{1} ({2}) · {3} sn",
+  "Your server needs an update to write Coach voice lines.": "Koç ses cümlelerini yazmak için sunucunuzun güncellenmesi gerekiyor.",
 }

@@ -6424,4 +6424,5 @@ export default {
   "Stopped. Saved lines for {0} routines.": "หยุดแล้ว บันทึกคำพูดสำหรับ {0} ตารางฝึกแล้ว",
   "Turning on the Coach also unlocks custom spoken lines in Voice settings.": "การเปิดใช้โค้ชจะปลดล็อกคำพูดเฉพาะคุณในการตั้งค่าเสียงด้วย",
   "Writing {0} of {1} ({2}) · {3}s": "กำลังเขียน {0} จาก {1} ({2}) · {3}วิ",
+  "Your server needs an update to write Coach voice lines.": "เซิร์ฟเวอร์ของคุณต้องอัปเดตก่อนจึงจะเขียนคำพูดเสียงของโค้ชได้",
 }

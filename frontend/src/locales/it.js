@@ -6423,4 +6423,5 @@ export default {
   "Stopped. Saved lines for {0} routines.": "Interrotto. Frasi salvate per {0} schede.",
   "Turning on the Coach also unlocks custom spoken lines in Voice settings.": "Attivando il Coach sblocchi anche le frasi vocali su misura nelle impostazioni Voce.",
   "Writing {0} of {1} ({2}) · {3}s": "Scrittura {0} di {1} ({2}) · {3} s",
+  "Your server needs an update to write Coach voice lines.": "Il tuo server deve essere aggiornato per scrivere le frasi vocali del coach.",
 }

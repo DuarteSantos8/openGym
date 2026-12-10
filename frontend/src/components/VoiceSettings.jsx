@@ -561,7 +561,7 @@ function StyleGrid({ S, style, pickStyle }) {
   </section>
 }
 
-const STOP_ERRORS = new Set(['outage', 'quota', 'auth', 'cap', 'cutoff', 'unreachable', 'timeout', 'consent', 'declined', 'off', 'aborted'])
+const STOP_ERRORS = new Set(['outage', 'quota', 'auth', 'cap', 'cutoff', 'unreachable', 'timeout', 'consent', 'declined', 'off', 'aborted', 'unsupported'])
 
 function prioritizeRoutines(list, S) {
   const first = new Set()

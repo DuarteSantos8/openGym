@@ -6378,4 +6378,5 @@ export default {
   "Stopped. Saved lines for {0} routines.": "Dihentikan. Kalimat disimpan untuk {0} rutinitas.",
   "Turning on the Coach also unlocks custom spoken lines in Voice settings.": "Mengaktifkan Pelatih juga membuka kalimat suara khusus di pengaturan Suara.",
   "Writing {0} of {1} ({2}) · {3}s": "Menulis {0} dari {1} ({2}) · {3}d",
+  "Your server needs an update to write Coach voice lines.": "Server Anda perlu diperbarui untuk menulis kalimat suara Pelatih.",
 };

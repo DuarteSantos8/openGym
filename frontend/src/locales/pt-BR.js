@@ -4709,6 +4709,7 @@ export const PT_BR_OVERRIDES = {
   "Stopped. Saved lines for {0} routines.": "Parado. Frases salvas para {0} treinos.",
   "Turning on the Coach also unlocks custom spoken lines in Voice settings.": "Ativar o treinador também libera frases faladas personalizadas nas configurações de Voz.",
   "Writing {0} of {1} ({2}) · {3}s": "Escrevendo {0} de {1} ({2}) · {3} s",
+  "Your server needs an update to write Coach voice lines.": "Seu servidor precisa de uma atualização para escrever as frases de voz do treinador.",
 }
 
 export default { ...pt, ...PT_BR_OVERRIDES }

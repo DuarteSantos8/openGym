@@ -6413,4 +6413,5 @@ export default {
   "Stopped. Saved lines for {0} routines.": {"one":"Zatrzymano. Zapisano kwestie dla {0} planu.","few":"Zatrzymano. Zapisano kwestie dla {0} planów.","many":"Zatrzymano. Zapisano kwestie dla {0} planów.","other":"Zatrzymano. Zapisano kwestie dla {0} planów."},
   "Turning on the Coach also unlocks custom spoken lines in Voice settings.": "Włączenie trenera odblokowuje także własne kwestie głosowe w ustawieniach głosu.",
   "Writing {0} of {1} ({2}) · {3}s": "Pisanie {0} z {1} ({2}) · {3} s",
+  "Your server needs an update to write Coach voice lines.": "Twój serwer wymaga aktualizacji, aby tworzyć kwestie głosowe trenera.",
 }

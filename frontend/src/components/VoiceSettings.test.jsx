@@ -1101,5 +1101,26 @@ describe('Settings → Timer alerts → Voice', () => {
       expect(mocks.toasts).toEqual([])
       root = createRoot(host)
     })
+
+    it('stops batch refresh on the first routine when server answers 404 unsupported', async () => {
+      mocks.mobile = true
+      mocks.coachLocal = { mode: 'server' }
+      mocks.config = { coach: { enabled: true } }
+      mocks.S = {
+        unit: 'kg', spokenCues: true, cueLevel: 'every', cueStyle: 'calm',
+        coach: { consent: { agreedAt: 1 } },
+        routines: [rA, rB, { id: 'rC', name: 'Legs', ex: [{ id: '0027' }] }]
+      }
+      const calls = []
+      mocks.refreshVoice = async (_S, opts) => {
+        calls.push(opts.routineId)
+        return { ok: false, error: 'unsupported', detail: 'not found' }
+      }
+      await render(<VoiceSettings />)
+      const btn = [...rowTitled('Lines from your Coach').querySelectorAll('.btn')].find(b => b.textContent.trim() === 'Refresh')
+      await act(async () => { btn.click() })
+      expect(calls).toEqual(['rA'])
+      expect(mocks.toasts.at(-1)).toContain('Your server needs an update to write Coach voice lines.')
+    })
   })
 })

@@ -6410,4 +6410,5 @@ export default {
   "Stopped. Saved lines for {0} routines.": {"one":"Зупинено. Фрази збережено для {0} програми.","few":"Зупинено. Фрази збережено для {0} програм.","many":"Зупинено. Фрази збережено для {0} програм.","other":"Зупинено. Фрази збережено для {0} програм."},
   "Turning on the Coach also unlocks custom spoken lines in Voice settings.": "Увімкнення тренера також відкриває персональні голосові фрази в налаштуваннях голосу.",
   "Writing {0} of {1} ({2}) · {3}s": "Написання {0} з {1} ({2}) · {3} с",
+  "Your server needs an update to write Coach voice lines.": "Щоб писати голосові фрази тренера, ваш сервер потрібно оновити.",
 }

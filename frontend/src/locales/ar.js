@@ -6468,4 +6468,5 @@ export default {
   "Stopped. Saved lines for {0} routines.": {"one":"تم الإيقاف. حُفظت عبارات برنامج {0}.","few":"تم الإيقاف. حُفظت عبارات {0} برامج.","many":"تم الإيقاف. حُفظت عبارات {0} برنامجًا.","other":"تم الإيقاف. حُفظت عبارات {0} برنامج."},
   "Turning on the Coach also unlocks custom spoken lines in Voice settings.": "تشغيل المدرب يفتح أيضًا عبارات صوتية مخصصة في إعدادات الصوت.",
   "Writing {0} of {1} ({2}) · {3}s": "جارٍ كتابة {0} من {1} ({2}) · {3} ث",
+  "Your server needs an update to write Coach voice lines.": "يحتاج خادمك إلى تحديث لكتابة عبارات صوت المدرب.",
 }

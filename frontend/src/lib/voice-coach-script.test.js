@@ -187,4 +187,12 @@ describe('voice-coach-script', () => {
     expect(coachApiMock.requestVoiceCoach).toHaveBeenCalledWith({ routineId: 'push', voiceStyle: 'calm', silent: true })
     expect(getCachedVoiceScript(routine, 'calm', 'en')?.script).toEqual(script)
   })
+
+  it('maps HTTP 404 from an older server to unsupported', async () => {
+    coachApiMock.coachStatus.mockResolvedValueOnce({ job: null, pending: null, voice: null, cap: { used: 0, limit: 10 } })
+    coachApiMock.requestVoiceCoach.mockRejectedValueOnce(Object.assign(new Error('not found'), { status: 404, data: { error: 'not found' } }))
+
+    const res = await refreshVoiceScripts({ cueStyle: 'calm', routines: [routine] }, { routineId: 'push', pollMs: 1, maxPolls: 3 })
+    expect(res).toEqual({ ok: false, error: 'unsupported', detail: 'not found' })
+  })
 })

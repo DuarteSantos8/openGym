@@ -6379,4 +6379,5 @@ export default {
   "Stopped. Saved lines for {0} routines.": "متوقف شد. جمله‌ها برای {0} برنامه ذخیره شد.",
   "Turning on the Coach also unlocks custom spoken lines in Voice settings.": "روشن کردن مربی، جمله‌های صوتی سفارشی را در تنظیمات صدا هم باز می‌کند.",
   "Writing {0} of {1} ({2}) · {3}s": "در حال نوشتن {0} از {1} ({2}) · {3} ث",
+  "Your server needs an update to write Coach voice lines.": "سرور شما برای نوشتن جمله‌های صوتی مربی به به‌روزرسانی نیاز دارد.",
 }

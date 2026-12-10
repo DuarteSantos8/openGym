@@ -6460,4 +6460,5 @@ export default {
   "Stopped. Saved lines for {0} routines.": "Stoppad. Sparade rader för {0} pass.",
   "Turning on the Coach also unlocks custom spoken lines in Voice settings.": "När du aktiverar coachen låses även anpassade talade rader upp i Röstinställningar.",
   "Writing {0} of {1} ({2}) · {3}s": "Skriver {0} av {1} ({2}) · {3} s",
+  "Your server needs an update to write Coach voice lines.": "Din server behöver en uppdatering för att skriva coachens röstrader.",
 }

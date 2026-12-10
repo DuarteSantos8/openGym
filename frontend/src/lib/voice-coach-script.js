@@ -194,7 +194,8 @@ export async function refreshVoiceScripts(S, { routineId = null, voiceStyle = nu
       return { ok: false, error: cur?.voice?.errorClass || 'failed', ...(cur?.voice?.detail ? { detail: cur.voice.detail } : {}) }
     } catch (e) {
       if (silent) failAt.set(key, Date.now())
-      return { ok: false, error: e?.code || e?.data?.code || 'failed', ...(e?.message ? { detail: e.message } : {}) }
+      const code = e?.code || e?.data?.code || (e?.status === 404 ? 'unsupported' : 'failed')
+      return { ok: false, error: code, ...(e?.message ? { detail: e.message } : {}) }
     } finally {
       inFlight.delete(key)
     }
