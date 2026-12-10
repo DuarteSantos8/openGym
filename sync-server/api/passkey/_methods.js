@@ -292,7 +292,20 @@ export async function registerPasskey({ name, challengeId, response, bearer, db,
       return { status: 409, payload: { error: conflict } }
     }
   } catch (e) {
-    if (createdUser) await auth.deleteUser(uid).catch(() => {})
+    if (createdUser) {
+      // runTransaction can throw after actually committing (the ack is lost):
+      // the map and credential may already point at this uid, and deleting
+      // the Auth user then would lock the name forever. Delete the orphan
+      // only when the map does not name this uid; if the re-read itself
+      // fails, keep the user — a leaked orphan is recoverable, a locked
+      // name is not.
+      let committed = false
+      try {
+        const now = await mapRef.get()
+        committed = now.exists && now.data().uid === uid
+      } catch { committed = true }
+      if (!committed) await auth.deleteUser(uid).catch(() => {})
+    }
     throw e
   }
   const token = await auth.createCustomToken(uid)

@@ -345,6 +345,40 @@ describe('registerPasskey', () => {
     assert.equal(auth.calls.deleted[0], auth.calls.created[0].uid)
   })
 
+  it('a transaction that throws after committing does not delete the account it just made', async () => {
+    const db = fakeDb({})
+    const auth = fakeAuth({})
+    const challengeId = await started(db, 'Ambiguous')
+    const realTx = db.runTransaction.bind(db)
+    let txCalls = 0 // the first transaction is takeChallenge's; sabotage register's
+    db.runTransaction = async fn => {
+      txCalls++
+      const out = await realTx(fn)
+      if (txCalls > 1) throw new Error('ack lost')
+      return out
+    }
+    await assert.rejects(registerPasskey({
+      name: 'Ambiguous', challengeId, response: { id: 'cred-new', response: {} }, bearer: null, db, auth, verify: verifyStub,
+    }))
+    assert.equal(db._store.get('passkeyUsers/Ambiguous').uid, auth.calls.created[0].uid)
+    assert.equal(db._store.get('passkeys/cred-new').uid, auth.calls.created[0].uid)
+    assert.deepEqual(auth.calls.deleted, [])
+  })
+
+  it('a transaction that throws before committing still deletes the orphan', async () => {
+    const db = fakeDb({})
+    const auth = fakeAuth({})
+    const challengeId = await started(db, 'Doomed')
+    const realTx = db.runTransaction.bind(db)
+    let txCalls = 0
+    db.runTransaction = async fn => { txCalls++; if (txCalls > 1) throw new Error('unavailable'); return realTx(fn) }
+    await assert.rejects(registerPasskey({
+      name: 'Doomed', challengeId, response: { id: 'cred-new', response: {} }, bearer: null, db, auth, verify: verifyStub,
+    }))
+    assert.equal(db._store.has('passkeyUsers/Doomed'), false)
+    assert.deepEqual(auth.calls.deleted, [auth.calls.created[0].uid])
+  })
+
   it('an existing name without its bearer token is refused before verification', async () => {
     const db = fakeDb({ passkeyUsers: { Alex: { uid: UID, userHandle: 'h1' } } })
     const auth = fakeAuth({})
