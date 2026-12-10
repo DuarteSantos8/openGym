@@ -513,6 +513,16 @@ describe('Voice script jobs and cancellation on the phone', () => {
     expect((await local.localStatus()).voice).toBeNull()
   })
 
+  it('a second request during startup sees the slot taken, and a failed startup frees it', async () => {
+    const first = local.localVoice(state(), { routineId: 'r1', voiceStyle: 'calm' }) // still awaiting the device file
+    await expect(local.localReview(state())).rejects.toMatchObject({ code: 'busy' })
+    await first
+    local.localCancel()
+    device.data = { mode: 'off' }; _resetCoachDevice()
+    await expect(local.localReview(state())).rejects.toMatchObject({ code: 'off' })
+    expect((await local.localStatus()).job).toBeNull()
+  })
+
   it('localCancel clears the active job without recording a chat error', async () => {
     let release
     wire.answer = () => new Promise(resolve => { release = () => resolve(chat(JSON.stringify(review))) })

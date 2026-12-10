@@ -248,27 +248,37 @@ async function start(S, kind, opts) {
   if (job) throw Object.assign(new Error(t('The Coach is already thinking about your training.')), { status: 409, code: 'busy' })
   if (!S?.coach?.consent?.agreedAt) throw Object.assign(new Error(t('The Coach needs your go-ahead first.')), { status: 403, code: 'consent' })
   const seq = forgetSeq
-  const d = await loadCoachDevice()
-  const adapter = ADAPTERS[d.provider]
-  if (d.mode !== 'byok' || !adapter) throw Object.assign(new Error(t('The Coach isn’t set up on this phone.')), { status: 503, code: 'off' })
-  const cap = await capState()
-  // 0 is the documented "no limit" (the dial's own floor), same as the instance cap.
-  if (cap.limit > 0 && cap.used >= cap.limit) throw Object.assign(new Error(t('The Coach is taking a breather. You’ve used today’s {0} runs on this phone.', cap.limit)), { status: 429, code: 'cap' })
-
-  await bumpDaily()
-  if (seq !== forgetSeq) throw Object.assign(new Error(t('The Coach isn’t set up on this phone.')), { status: 503, code: 'off' })
-  watchApp()
-  wentBackground = inBackground
+  // Claim the slot before the first await, so a second request during startup sees it busy.
   const ctl = new AbortController()
   const myJob = { id: 'local-' + Date.now().toString(36), kind, state: 'running', startedAt: Date.now(), ...(opts.scheduled ? { trigger: 'scheduled' } : {}) }
   job = myJob
   jobAbort = ctl
+  const release = () => { if (job === myJob) job = null; if (jobAbort === ctl) jobAbort = null }
+  let d, adapter
+  try {
+    d = await loadCoachDevice()
+    adapter = ADAPTERS[d.provider]
+    if (d.mode !== 'byok' || !adapter) throw Object.assign(new Error(t('The Coach isn’t set up on this phone.')), { status: 503, code: 'off' })
+    const cap = await capState()
+    // 0 is the documented "no limit" (the dial's own floor), same as the instance cap.
+    if (cap.limit > 0 && cap.used >= cap.limit) throw Object.assign(new Error(t('The Coach is taking a breather. You’ve used today’s {0} runs on this phone.', cap.limit)), { status: 429, code: 'cap' })
+
+    await bumpDaily()
+    if (seq !== forgetSeq) throw Object.assign(new Error(t('The Coach isn’t set up on this phone.')), { status: 503, code: 'off' })
+  } catch (e) {
+    release()
+    throw e
+  }
+  // Cancelled while starting (localCancel): nothing runs.
+  if (ctl.signal.aborted) { release(); return { job: null } }
+  watchApp()
+  wentBackground = inBackground
   // A voice script runs beside the chat: its failure is its own, never the chat's error.
   if (kind !== 'voice') lastError = null
   // Not awaited: the screens poll, exactly as they do against a server.
   run(S, kind, opts, d, adapter, myJob, seq, ctl.signal)
     .catch(e => { if (seq === forgetSeq && !ctl.signal.aborted && kind !== 'voice') lastError = { errorClass: 'internal', detail: String(e && e.message || e) } })
-    .finally(() => { if (job === myJob) job = null; if (jobAbort === ctl) jobAbort = null })
+    .finally(release)
   return { job: myJob }
 }
 
