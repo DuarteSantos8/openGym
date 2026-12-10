@@ -312,7 +312,7 @@ export function programmesOut(S, now) {
       const running = run && run.id === p.id && typeof run.startedOn === 'string';
       const n = weeks.length || 1;
       const week = running ? runWeek(run, now, S) : 0;
-      const paused = running && day(run.pausedOn) != null;
+      const paused = running && Number.isFinite(Date.parse(day(run.pausedOn) ?? ''));
       return {
         id: ident(p.id), name: text(String(p.name ?? ''), NAME_MAX), weeks: weeks.length ? weeks : [{}],
         // Past its last week the block is over (the app's programmeStatus calls it done): `done`, so a final deload week is not read as current. Paused: the week is frozen at the pause, as in the app.
@@ -325,8 +325,13 @@ export function programmesOut(S, now) {
 function runWeek(run, now, S) {
   const start = day(run.startedOn);
   if (!start || !Number.isFinite(Date.parse(start))) return 1;
-  const today = iso(new Date(Number.isFinite(now) ? now : Date.now()));
-  const pausedOn = day(run.pausedOn);
+  const at0 = new Date(Number.isFinite(now) ? now : Date.now());
+  // The user's own calendar date (their reminder zone, like the app); UTC without a usable zone.
+  let today = iso(at0);
+  try { if (S?.reminder?.tz) today = new Intl.DateTimeFormat('en-CA', { timeZone: S.reminder.tz, year: 'numeric', month: '2-digit', day: '2-digit' }).format(at0); } catch { /* bad zone: UTC */ }
+  // An impossible date ("2026-00-01") passes day() but would throw below: treat it as no pause.
+  const p = day(run.pausedOn);
+  const pausedOn = p && Number.isFinite(Date.parse(p)) ? p : null;
   const at = pausedOn && pausedOn < today ? pausedOn : today;
   const ws = weekStartOf(S);
   const weeks = Math.round((Date.parse(weekKeyOf(at, ws) + 'T12:00:00Z') - Date.parse(weekKeyOf(start, ws) + 'T12:00:00Z')) / (7 * 86400000));
