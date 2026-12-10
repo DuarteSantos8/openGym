@@ -1,0 +1,33 @@
+{
+  "version": 3,
+  "equipment": ["body weight", "dumbbell", "cable", "barbell", "leverage machine", "band", "kettlebell", "resistance band", "weighted", "suspension trainer", "smith machine", "stability ball", "ez barbell", "medicine ball", "roller", "sled machine", "massage ball", "weight plate", "rope", "assisted", "landmine", "bosu ball", "sandbag", "trap bar", "olympic barbell", "elliptical machine", "stationary bike", "wheel roller", "macebell", "tire", "hammer", "skierg machine", "stepmill machine", "upper body ergometer", "clubbell", "bench", "adjustable bench", "pull-up bar"],
+  "machines": {
+    "leg-press": ["leverage machine", "sled machine"],
+    "hack-squat": ["leverage machine", "sled machine"],
+    "squat-machine": ["leverage machine", "sled machine"],
+    "belt-squat": ["leverage machine"],
+    "leg-extension": ["leverage machine"],
+    "leg-curl": ["leverage machine"],
+    "calf-raise": ["leverage machine", "sled machine"],
+    "hip-thrust": ["leverage machine"],
+    "hip-abduction": ["leverage machine"],
+    "glute-machine": ["leverage machine"],
+    "chest-press": ["leverage machine"],
+    "pec-deck": ["leverage machine"],
+    "shoulder-press": ["leverage machine"],
+    "lateral-raise": ["leverage machine"],
+    "triceps-machine": ["leverage machine"],
+    "lat-pulldown": ["leverage machine"],
+    "seated-row": ["leverage machine"],
+    "t-bar-row": ["leverage machine"],
+    "biceps-curl": ["leverage machine"],
+    "back-extension": ["leverage machine"],
+    "smith": ["smith machine"],
+    "assisted-pullup": ["leverage machine", "assisted"],
+    "ab-machine": ["leverage machine"],
+    "push-sled": ["sled machine"],
+    "cardio": ["leverage machine"],
+    "pilates": ["leverage machine"],
+    "other": ["leverage machine"]
+  }
+}

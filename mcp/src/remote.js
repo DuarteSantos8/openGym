@@ -13,19 +13,20 @@ const err = (code, message) => Object.assign(new Error(message), { code })
 export function createRemoteProfile(cfg, { fetchImpl } = {}) {
   const opts = fetchImpl ? { fetchImpl } : {}
   const paths = profilePaths(cfg)
-  let user = null, scopes = null, state, rev = null, wid = null
+  let user = null, scopes = null, equipment = false, state, rev = null, wid = null
   return {
     get scoped() { return isScoped(cfg.token) },
     /** Whose profile and what the token may do; asked once, then kept, unless `fresh` (the HTTP
      *  server asks on every request, so a revoked token is turned away at once). */
     async me({ fresh = false } = {}) {
-      if (user && !fresh) return { user, scopes }
+      if (user && !fresh) return { user, scopes, equipment }
       const r = await apiFetch(cfg, paths.me, opts)
       const u = r.body?.user
       if (!u || typeof u.id !== 'string') throw err('EAPI', `the openGym server did not say whose token this is (GET ${paths.me})`)
       user = { id: u.id, name: typeof u.name === 'string' ? u.name : '' }
       scopes = r.body?.token?.scopes || null
-      return { user, scopes }
+      equipment = r.body?.token?.equipment === true
+      return { user, scopes, equipment }
     },
     async refresh() {
       await this.me()

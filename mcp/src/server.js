@@ -7,9 +7,10 @@ import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js'
 import { TOOLS } from './tools.js'
 import { WRITE_TOOLS } from './write-tools.js'
 import { ROUTINE_TOOLS } from './routine-tools.js'
+import { equipmentTool } from './equipment-tool.js'
 
 export const VERSION = '0.2.0'
-export const ALL_TOOLS = [...TOOLS, ...WRITE_TOOLS, ...ROUTINE_TOOLS]
+export const ALL_TOOLS = [...TOOLS, ...WRITE_TOOLS, ...ROUTINE_TOOLS, equipmentTool]
 
 // What each tool needs of a scoped token: [category, level] (api/tokens.js TOKEN_CATEGORIES).
 export const TOOL_NEEDS = {
@@ -21,14 +22,16 @@ export const TOOL_NEEDS = {
   // The library is not the user's data: any token that may see workouts or plans gets it.
   search_exercises: [['workouts', 'view'], ['plans', 'view']],
   log_workout: ['workouts', 'apply'],
+  upsert_equipment: ['plans', 'apply'],
   create_routine: ['plans', 'apply'], update_routine: ['plans', 'apply'], delete_routine: ['plans', 'apply'],
 }
 const RANK = { off: 0, view: 1, apply: 2 }
-const WRITES = new Set(['log_workout', 'create_routine', 'update_routine', 'delete_routine'])
+const WRITES = new Set(['log_workout', 'create_routine', 'update_routine', 'delete_routine', 'upsert_equipment'])
 
 /** Whether a token holding `scopes` can use tool `name`. No scopes (the data folder, a paired
  *  session): every tool. A tool not in TOOL_NEEDS is never offered to a scoped token. */
-export function toolAllowed(name, scopes) {
+export function toolAllowed(name, scopes, { equipment = false } = {}) {
+  if (name === 'upsert_equipment' && (!equipment || !scopes)) return false
   if (!scopes) return true
   const need = TOOL_NEEDS[name]
   if (!need) return false
@@ -50,11 +53,15 @@ export const INSTRUCTIONS = [
 
 /** A McpServer with the tools `scopes` allow. `around(fn)` runs each call (the HTTP server puts
  *  the request's profile around it). */
-export function buildServer({ scopes = null, around = fn => fn() } = {}) {
+export function buildServer({ scopes = null, equipment = false, around = fn => fn() } = {}) {
+  const options = { equipment }
+  const instructions = toolAllowed('upsert_equipment', scopes, options)
+    ? INSTRUCTIONS + ' For equipment, use upsert_equipment with the gym name and verified inventory. Preview before saving and use the returned revision.'
+    : INSTRUCTIONS
   // `name` is the id clients key tools by (mcp__opengym__…); `title` is what a client shows.
-  const server = new McpServer({ name: 'opengym', title: 'openGym', version: VERSION, websiteUrl: 'https://opengym.ch' }, { instructions: INSTRUCTIONS })
+  const server = new McpServer({ name: 'opengym', title: 'openGym', version: VERSION, websiteUrl: 'https://opengym.ch' }, { instructions })
   for (const t of ALL_TOOLS) {
-    if (!toolAllowed(t.name, scopes)) continue
+    if (!toolAllowed(t.name, scopes, options)) continue
     const annotations = WRITES.has(t.name)
       ? { readOnlyHint: false, destructiveHint: t.name === 'delete_routine', idempotentHint: t.name === 'log_workout', openWorldHint: false }
       : { readOnlyHint: true, openWorldHint: false }

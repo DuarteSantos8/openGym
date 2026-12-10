@@ -162,6 +162,12 @@ function authOf (op, tag) {
   if (Array.isArray(op.security) && op.security.length === 0) {
     return { chip: 'public', line: 'Public: no authentication required.' }
   }
+  if (op.security?.some(requirement => Object.hasOwn(requirement, 'tokenAuth'))) {
+    return {
+      chip: null,
+      line: 'Requires a scoped API token: <code>Authorization: Bearer &lt;ogt_token&gt;</code>.'
+    }
+  }
   if (tag === 'admin') {
     return {
       chip: 'admin',

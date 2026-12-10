@@ -144,6 +144,7 @@ export function createMcpHandler({
 
     const server = buildServer({
       scopes: me.scopes || {},
+      equipment: me.equipment,
       around: async fn => {
         await remote.refresh()
         return withProfile(remote.snapshot(), fn)

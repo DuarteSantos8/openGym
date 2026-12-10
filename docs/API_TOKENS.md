@@ -21,7 +21,7 @@ Each category is **Off**, **See** or **Change directly**:
 | Notes | day notes, standing exercise notes | See |
 
 Settings such as units, the week start and progression defaults ride along with any token that
-sees anything (they are needed to read the rest the way the app does) and are never writable.
+sees anything (they are needed to read the rest the way the app does). Settings are read-only on the generic token data route.
 Never in any token's read: progress photos, the profile picture, your gym check-in cards, the
 Coach's conversation, the workout in progress, linked services and the server's sync
 bookkeeping. Workouts may name a photo or video by its hash; the file itself needs a signed-in
@@ -38,6 +38,7 @@ All under `Authorization: Bearer ogt_…`. No other route accepts a token: not `
 | `GET /api/token/data` | the part of the profile the token may read, with `rev` and `wid` |
 | `GET /api/token/data/rev` | just the revision, to read again only when it moved |
 | `PUT /api/token/data` | `{ state, baseRev, baseWid? }`: the keys it may change, over the exact revision read |
+| `POST /api/token/equipment` | Preview or add equipment to one named gym for the designated token |
 
 A write takes every key the token holds at Change directly. A key it may only see has to come back
 unchanged (send back the document you were given) and is ignored; any other key is `403 scope`.
@@ -47,6 +48,12 @@ that moved is a `409` with the current scoped document, never a blind overwrite.
 
 A planner that writes your week (#566) holds Plans at Change directly, reads `/api/token/data`,
 changes `queue` or `routines`, and PUTs it back with the revision it read.
+
+### Equipment writes
+
+A self-hosted server can set `OPENGYM_EQUIPMENT_TOKEN_ID` in its API environment (for Docker Compose, in `.env`). Set it to the `token.id` returned by `GET /api/token/me` for a dedicated token with Plans at Change directly. Use the ID of the token, which is separate from the bearer value. Only that token gets `token.equipment: true`.
+
+Send the gym name and any equipment categories, machine IDs or dumbbell weights (grouped under `dumbbells.kg` or `dumbbells.lb`). Preview with `dryRun: true`. Save with the same inventory, `dryRun: false` and `baseRev` from the preview response. A stale revision yields `409`. Each saved change appears in the sharing log.
 
 ## Limits and logs
 
