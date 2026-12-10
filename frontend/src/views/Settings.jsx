@@ -54,6 +54,9 @@ import { t, tn, LANGS, EXERCISE_NAME_LANGS, baseLang, dateLocale } from '../lib/
 import { nameIn, said } from '../lib/a11y-name.js'
 import { effectiveLang } from '../lib/default-lang.js'
 import { DEMO, REPO } from '../lib/demo.js'
+import { firebaseEnabled } from '../lib/firebase-config.js'
+import FirebaseAccount from '../components/FirebaseAccount.jsx'
+import SignInMethods from '../components/SignInMethods.jsx'
 import { MOBILE, isAndroid, shareExport, shareExportBlob, syncReminder } from '../lib/mobile.js'
 import { NUDGE_COPY, NUDGE_TONES, toneOf } from '../lib/nudge.js'
 import { referencedFiles } from '../lib/media-refs.js'
@@ -462,9 +465,17 @@ export default function Settings({ page = null, find = null, via = null, entryKe
   // profile on the server, and — when it runs with the phone's own key — a file on the device.
   // Each is cleared on its own; forgetCoach() alone would pick one by mode. A failed call must
   // not stop the reset.
-  const resetEverything = () => confirmSheet({
+  const resetEverything = async () => {
+    // A Firebase session leaves the server user null, but the reset still syncs:
+    // the empty state uploads and deletes the cloud copy on every device. Ask the
+    // sync module (loaded on demand, Firebase builds only) before choosing words.
+    let fbSignedIn = false
+    if (firebaseEnabled) {
+      try { fbSignedIn = !!(await import('../lib/firestore-sync.js')).currentFbUser() } catch { /* local words it is */ }
+    }
+    confirmSheet({
     title: t('Reset everything?'),
-    message: user
+    message: user || fbSignedIn
       ? t('Deletes your plan, workouts, body weight, photos and videos from your profile on this server and on every signed-in device. This cannot be undone.')
       : t('Deletes your plan, workouts, body weight, photos and videos on this device. This cannot be undone.'),
     confirmText: t('Delete everything'), danger: true,
@@ -475,7 +486,8 @@ export default function Settings({ page = null, find = null, via = null, entryKe
       nav('/home'); toast(t('All data reset'))
       clearMediaAfterReset(!!user).catch(() => {})
     },
-  })
+    })
+  }
 
   /* ---------------- what the pages and the search need to know about this device ---------------- */
   const nfcOK = useNfcSupported()
@@ -1412,6 +1424,12 @@ export default function Settings({ page = null, find = null, via = null, entryKe
     account: () => <>
       {/* The profile picture (lib/avatar.js): every mode but the demo, kept like any other photo. */}
       {!DEMO && <AvatarSection name={user?.name || null} signedIn={!!user} />}
+      {/* Firebase mode (Phase 2): the passkey + Firestore sync block. The upstream server
+          sections below stay as they are; in a Firebase build this is the live one. */}
+      {firebaseEnabled && <FirebaseAccount />}
+      {/* Firebase mode: account linking (Google + passkeys), the one place sign-in
+          methods are managed. Self-hides when signed out. */}
+      {firebaseEnabled && <SignInMethods />}
       {/* The server: which one, which account, how that stands, "Sync now". A paired phone's
           Admin and Disconnect sit in the same block; a browser's account rows follow in their own. */}
       {user && !DEMO && <ServerSyncSection>
