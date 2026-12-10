@@ -171,6 +171,24 @@ describe('from the log', () => {
     expect(Object.keys(got).sort()).toEqual(['push-up', 'wall-handstand'])
     expect(got['push-up'].day).toBe('2026-10-01')
   })
+  it('reads a per-side set by its own sides, whatever the exercise was set to after', () => {
+    const side = (l, r) => ({ done: true, r: l + r, sides: { L: { done: true, r: l }, R: { done: true, r: r } } })
+    // three a side, Per side turned off before the finish: six in all, but neither side made five
+    const off = { workouts: [wk('2026-10-03', [{ id: '2569', target: { side: false }, sets: [side(3, 3)] }])] }
+    expect(earnedSkills(off)).toEqual({})
+    // five a side: there, with the target saying either
+    const both = { workouts: [wk('2026-10-04', [{ id: '2569', target: { side: false }, sets: [side(5, 6)] }])] }
+    expect(Object.keys(earnedSkills(both))).toEqual(['cossack-squat'])
+    const one = { workouts: [wk('2026-10-04', [{ id: '2569', target: { side: true }, sets: [side(5, 4)] }])] }
+    expect(earnedSkills(one)).toEqual({})
+  })
+  it('reads a deleted exercise of the user’s own by the name its sessions kept', () => {
+    // the custom Tuck L-Sit deleted: its sessions keep its name (sheets.jsx, deleting an exercise)
+    const S = { customEx: [], workouts: [wk('2026-10-05', [{ id: 'gone1', n: 'Tuck L-Sit', sets: sets({ sec: 20 }) }])] }
+    expect(Object.keys(earnedSkills(S))).toEqual(['tuck-l-sit'])
+    // an id of the catalogue or a branch's own still comes first
+    expect(skillOfExercise(S, '0652', 'Tuck L-Sit')).toBe('pull-up')
+  })
   it('ticks what the log shows and the skills before it, and keeps a take-back made after it', () => {
     const S = { workouts: [wk('2026-10-25', [{ id: '0652', sets: sets(7) }])] }
     const earned = earnedSkills(S)
