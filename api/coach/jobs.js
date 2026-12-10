@@ -146,6 +146,8 @@ function instanceUsedToday() {
 
 /* ---------- status ---------- */
 
+const currentJob = rec => (rec.current ? { id: rec.current.id, kind: rec.current.kind, state: rec.current.state, startedAt: rec.current.startedAt } : null);
+
 /** What the client polls. Expiry is enforced lazily here rather than on a timer. */
 export function status(uid) {
   let rec = readUser(uid);
@@ -153,7 +155,7 @@ export function status(uid) {
     rec = archive(uid, rec, 'expired');
   }
   return {
-    job: rec.current ? { id: rec.current.id, kind: rec.current.kind, state: rec.current.state, startedAt: rec.current.startedAt } : null,
+    job: currentJob(rec),
     pending: rec.pending || null,
     voice: rec.voice || null,
     cap: capState(uid),

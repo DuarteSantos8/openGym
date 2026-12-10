@@ -367,6 +367,7 @@ async function run(S, kind, opts, d, adapter, myJob, seq, signal) {
     await saveCoachDevice({ voice: { id: myJob.id, outcome: 'ready', createdAt: Date.now(), ...(startVoiceHash ? { routineHash: startVoiceHash } : {}), ...attempt.result } })
     return
   }
+  if (seq !== forgetSeq) return // Forget came while the answer was on its way
   // A question whose answer is a plan or a change-set (core/ask-actions.js) waits as that kind.
   const as = attempt.kind || kind
   const prev = as === 'ask' || as === 'adapt' ? waitingProposal((await loadCoachDevice()).pending) : undefined

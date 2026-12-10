@@ -491,6 +491,16 @@ describe('Voice script jobs and cancellation on the phone', () => {
     })
   })
 
+  it('a voice result that arrives after Forget is not written back', async () => {
+    let release
+    wire.answer = () => new Promise(resolve => { release = () => resolve(chat(JSON.stringify({ coach_contract: 1, opener: ['Go.'], exercises: [], record: ['Best.'], closer: ['Done.'] }))) })
+    await local.localVoice(state(), { routineId: 'r1', voiceStyle: 'calm' })
+    await local.localForget()
+    release?.()
+    await new Promise(r => setTimeout(r, 20))
+    expect((await local.localStatus()).voice).toBeNull()
+  })
+
   it('localCancel clears the active job without recording a chat error', async () => {
     let release
     wire.answer = () => new Promise(resolve => { release = () => resolve(chat(JSON.stringify(review))) })
