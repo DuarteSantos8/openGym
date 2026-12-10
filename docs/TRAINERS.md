@@ -238,9 +238,11 @@ this member, in the moment of the write:
 - Anything else is refused (403 `level`, or 404 for a stranger).
 
 When a new custom exercise is assigned, its uploaded photo, GIF or video (and available poster)
-is adopted into the member's own media storage, against their quota, by hard link or copy. For
+is adopted into the member's own media storage by hard link or copy. It counts towards their
+quota unless the optional shared-media exemption applies (see [Self-hosting](SELF_HOSTING.md)). For
 a suggestion this happens only on acceptance, and only if the trainer still has that media on
-the exercise. Missing media is omitted; a full quota refuses the assignment for that member.
+the exercise. Missing media is omitted; insufficient quota for chargeable media refuses the
+assignment for that member.
 Once assigned, the media is the member's own copy, even if the trainer removes theirs. Undo and
 normal media cleanup work as for the member's own custom exercises. With media uploads off,
 assignments carry no media.

@@ -437,3 +437,19 @@ test('budgets: the 21st share in an hour is 429 with Retry-After', async t => {
   assert.equal(r.body.code, 'rate-limited');
   assert.ok(+r.headers.get('retry-after') > 0);
 });
+
+test('opt-in hard-link exemption covers community imports while the publisher retains the charged file', async t => {
+  const bytes = cleanJpeg(700), filler = M.jpeg(1800);
+  const hash = M.sha(bytes);
+  const h = await start(t, { MEDIA_SHARED_QUOTA_EXEMPT: 'on', MEDIA_QUOTA_MB: String(1800 / 1048576) });
+  assert.equal((await h.put('u_dan', bytes, 'image/jpeg')).status, 201);
+  assert.equal((await h.put('u_ben', filler, 'image/jpeg')).status, 201);
+  const s = await h.share('u_dan', { type: 'exercise', payload: { ex: { n: 'Shared exercise' }, media: ref(bytes, 'image/jpeg', 'image') } });
+  assert.equal(s.status, 201, JSON.stringify(s.body));
+  assert.equal((await h.call('u_ben', 'POST', `/api/shared/${s.body.id}/import`, {})).status, 200);
+  const usage = async () => (await h.call('u_ben', 'POST', '/api/media/missing', { hashes: [hash] })).body.usage;
+  assert.equal((await usage()).bytes, filler.length);
+  fs.unlinkSync(path.join(h.dataDir, 'uploads', 'u_dan', hash + '.jpg'));
+  assert.equal((await usage()).bytes, filler.length + bytes.length);
+  assert.equal((await h.raw('u_ben', `/api/media/${hash}`)).status, 200);
+});

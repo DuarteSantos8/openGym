@@ -957,6 +957,7 @@ set in `.env`:
 |---|---|---|
 | `MEDIA_UPLOADS` | `1` | `0` removes the upload routes; the app then offers the link field only |
 | `MEDIA_QUOTA_MB` | `200` | space per profile; `0` = no cap |
+| `MEDIA_SHARED_QUOTA_EXEMPT` | `0` | `1` exempts newly hard-linked trainer assignments and library imports while a charged source exists |
 | `MEDIA_IMAGE_MAX_MB` | `2` | a photo after the app shrank it to 1600 px, and every thumbnail |
 | `MEDIA_GIF_MAX_MB` | `8` | an animated GIF |
 | `MEDIA_VIDEO_MAX_MB` | `100` | a video as kept: the app first shrinks one over 12 MB to 1280 px where the browser can write MP4 (Safari, Chrome), and one over this cap where it can only write WebM; a clip it cannot shrink goes up as recorded |
@@ -970,9 +971,19 @@ set in `.env`:
 Every MB here is 1024 × 1024 bytes. The API reads the `MEDIA_*` caps; the app gets them from
 `/api/config` and refuses a file the server would refuse before uploading it.
 
-**Disk.** The worst case is `MEDIA_QUOTA_MB` times the number of profiles. On an instance with
-open signup, lower the quota. `MEDIA_MIN_FREE_MB` stops uploads before they fill the disk — a
-full disk is also a state save that cannot land, for everybody.
+**Shared media quota.** By default, all media counts towards its recipient's quota.
+With `MEDIA_SHARED_QUOTA_EXEMPT=1`, new trainer assignments and library imports are exempt
+only while hard-linked to a charged file in another profile. Physical copies and previously
+stored files are not newly exempted. Re-sharing an exempt file points to its original charged
+owner. If that source is deleted, the recipient's file counts towards their quota at the next
+quota check. Even when over quota, they keep their files; new chargeable uploads and imports
+are refused until space is available. Turning the setting off charges all files again; turning
+it back on revalidates existing exemptions, without granting retrospective ones.
+Back up `uploads/<uid>/.shared-media.json` with the uploads and preserve hard links.
+
+**Disk.** On an instance with open signup, lower the quota. Shared exemptions can leave
+profiles over quota when sources disappear. `MEDIA_MIN_FREE_MB` still protects new uploads
+and physical import copies. A full disk is also a state save that cannot land, for everybody.
 
 **A reverse proxy in front** has to let the uploads through, or they fail with a 413 or a
 timeout the app can only report as "The server refused the file as too large":

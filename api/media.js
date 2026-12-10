@@ -5,6 +5,7 @@
  *
  *   DATA_DIR/uploads/<uid>/<sha256>.<ext>     0700 directories, 0600 files
  *   DATA_DIR/uploads/<uid>/.gc.json           { hash: unreferencedSinceMs }
+ *   DATA_DIR/uploads/<uid>/.shared-media.json { hash: { sourceUserId, sourceExt } }
  *   DATA_DIR/uploads/<uid>/.tmp/<random>      uploads in flight; never outlive their request
  *
  * What this module promises, and why each promise is shaped the way it is:
@@ -27,6 +28,7 @@ import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import { syncDir, syncFile } from './durable.js';
+import { createSharedQuota } from './media-quota.js';
 
 export const HASH_RE = /^[0-9a-f]{64}$/;
 const MB = 1024 * 1024;          // every *_MB setting means MiB; the client uses the same unit
@@ -71,6 +73,7 @@ export function mediaLimits(env = process.env) {
   return {
     enabled: !OFF.test(String(env.MEDIA_UPLOADS || '').trim()),
     quotaMB: num('MEDIA_QUOTA_MB', 200, 0),              // 0 = no cap
+    sharedQuotaExempt: /^(1|true|yes|on)$/i.test(String(env.MEDIA_SHARED_QUOTA_EXEMPT || '').trim()),
     imageMB: num('MEDIA_IMAGE_MAX_MB', 2, 0.001),
     gifMB: num('MEDIA_GIF_MAX_MB', 8, 0.001),
     videoMB: num('MEDIA_VIDEO_MAX_MB', 100, 0.001),   // v1.4.5: 40 before; the app shrinks big videos first
@@ -443,9 +446,10 @@ function streamToFile(req, file, { max, maxMB, idleMs }) {
  * profile's stored state, or null when there is none or it does not parse — the store sweeps
  * nobody it gets null for. `now` is injectable so the tests can walk the clock.
  */
-export function createMediaStore({ dir, limits, now = Date.now, readState = () => null, idleMs = 60000, log = console } = {}) {
+export function createMediaStore({ dir, limits, now = Date.now, readState = () => null, isOwner = () => true, idleMs = 60000, log = console } = {}) {
   const L = { ...mediaLimits({}), ...(limits || {}) };
   const quotaBytes = L.quotaMB > 0 ? Math.round(L.quotaMB * MB) : 0;
+  const shared = createSharedQuota({ dir, enabled: L.sharedQuotaExempt, extensions: Object.keys(EXT_MIME), isOwner, log });
   const capMB = kind => (kind === 'video' ? L.videoMB : kind === 'gif' ? L.gifMB : kind === 'audio' ? L.audioMB : L.imageMB);
   const capOf = kind => Math.round(capMB(kind) * MB);
   const maxCap = Math.max(capOf('image'), capOf('gif'), capOf('video'), capOf('audio'));
@@ -501,14 +505,19 @@ export function createMediaStore({ dir, limits, now = Date.now, readState = () =
     if (!st.size || st.size !== f.size || (size != null && size !== f.size)) return null;
     return f;
   }
-  function forget(e, hash) {
+  function forget(e, hash, keepProvenance = false) {
     const f = e.hashes.get(hash);
     if (!f) return;
     e.hashes.delete(hash);
     e.bytes -= f.size;
     e.count--;
+    if (!keepProvenance) {
+      try { shared.set(e.id, hash, null); }
+      catch (err) { log.error('media: could not clear shared provenance for', e.id, err.message); }
+    }
   }
-  const usageOf = e => ({ bytes: e.bytes, count: e.count, quotaBytes });
+  const usageOf = e => ({ bytes: shared.chargedBytes(e), count: e.count, quotaBytes });
+  const exceedsQuota = (e, need) => quotaBytes && shared.chargedBytes(e) + e.reserved + need > quotaBytes;
 
   /* .gc.json: when each stored hash was last seen leaving the state. Read fresh every time (it
      is a few hundred bytes), so what is on disk is the only truth. Unreadable = no marks: the
@@ -609,10 +618,12 @@ export function createMediaStore({ dir, limits, now = Date.now, readState = () =
         n++;
       } catch { /* gone already */ }
     }
-    try {
-      const g = path.join(userDir, '.gc.json.tmp');
-      if (olderThan === 0 || t - fs.statSync(g).mtimeMs >= olderThan) fs.unlinkSync(g);
-    } catch { /* none */ }
+    for (const name of ['.gc.json.tmp', '.shared-media.json.tmp']) {
+      try {
+        const g = path.join(userDir, name);
+        if (olderThan === 0 || t - fs.statSync(g).mtimeMs >= olderThan) fs.unlinkSync(g);
+      } catch { /* none */ }
+    }
     return n;
   }
   const userDirs = () => {
@@ -674,12 +685,12 @@ export function createMediaStore({ dir, limits, now = Date.now, readState = () =
       // Reserved before a byte is read, so two uploads at once cannot both fit into the space
       // that is only left for one.
       const need = len ?? cap;
-      if (quotaBytes && e.bytes + e.reserved + need > quotaBytes) {
+      if (exceedsQuota(e, need)) {
         // Space the person already let go of may still be sitting out its grace period; under
         // pressure it gets an hour instead of two weeks.
         try { sweep(uid, { graceMs: HOUR }); } catch (err) { log.error('media: quota sweep failed for', e.id, err.message); }
-        if (e.bytes + e.reserved + need > quotaBytes) {
-          throw new MediaError(413, 'media-quota', { usedMB: round1(e.bytes / MB), quotaMB: L.quotaMB });
+        if (exceedsQuota(e, need)) {
+          throw new MediaError(413, 'media-quota', { usedMB: round1(usageOf(e).bytes / MB), quotaMB: L.quotaMB });
         }
       }
       e.reserved += need;
@@ -713,12 +724,18 @@ export function createMediaStore({ dir, limits, now = Date.now, readState = () =
       // rename and the cache update below are synchronous, so this check cannot be overtaken.
       const now2 = intact(e, hash, got.size);
       if (now2) { touch(e, hash); return existed(hash, now2); }
+      // A source can disappear while an upload streams. Its reservation is already included.
+      if (L.sharedQuotaExempt && exceedsQuota(e, got.size - reserved)) {
+        throw new MediaError(413, 'media-quota', { usedMB: round1(usageOf(e).bytes / MB), quotaMB: L.quotaMB });
+      }
+      // A personal upload must not inherit provenance for a damaged or missing file.
+      shared.set(e.id, hash, null);
       // The bytes are on disk before the name is, and the name before the answer (durable.js).
       syncFile(tmp);
       const damaged = e.hashes.get(hash);
       if (damaged) {
         if (damaged.ext !== sn.ext) { try { fs.unlinkSync(path.join(e.dir, `${hash}.${damaged.ext}`)); } catch { /* gone */ } }
-        forget(e, hash);
+        forget(e, hash, true);
       }
       fs.renameSync(tmp, path.join(e.dir, `${hash}.${sn.ext}`));
       tmp = null;
@@ -800,34 +817,57 @@ export function createMediaStore({ dir, limits, now = Date.now, readState = () =
       }
       return out;
     },
-    /** A file copied in from the shared library or a trainer assignment: into the profile's own folder, against
-     *  its quota, marked like a fresh upload until the state that names it arrives. A hash the
-     *  profile already has is left as it is. */
-    adopt(uid, hash, src, ext) {
-      if (!HASH_RE.test(hash) || !EXT_MIME[ext]) throw new MediaError(400, 'bad-request');
+    /** The source user is resolved by the server, never supplied by the client.
+     * Only a verified hard link to a charged owner qualifies for an exemption. */
+    adopt(uid, hash, src, ext, { sourceUserId = null } = {}) {
+      if (!HASH_RE.test(hash) || !Object.hasOwn(EXT_MIME, ext)) throw new MediaError(400, 'bad-request');
       const e = entry(uid);
       if (intact(e, hash)) { touch(e, hash); return { existed: true }; }
       const size = fs.statSync(src).size;
-      if (quotaBytes && e.bytes + e.reserved + size > quotaBytes) throw new MediaError(413, 'media-quota', { usage: usageOf(e) });
+      const checkQuota = () => {
+        if (exceedsQuota(e, size)) throw new MediaError(413, 'media-quota', { usage: usageOf(e) });
+      };
+      const owner = L.sharedQuotaExempt && sourceUserId != null ? entry(sourceUserId) : null;
+      const ownerExt = owner?.hashes.get(hash)?.ext;
+      const candidate = owner && shared.sourceFor(e.id, hash, src, owner.id, ownerExt);
+      if (!candidate) checkQuota();
       ensureDir(e.dir);
+      ensureDir(path.join(e.dir, '.tmp'));
       const dst = path.join(e.dir, `${hash}.${ext}`);
-      const tmp = dst + '.adopt';
-      try { fs.unlinkSync(tmp); } catch { /* none */ }
+      const tmp = path.join(e.dir, '.tmp', crypto.randomBytes(12).toString('hex'));
+      let marked = false;
       try {
-        try { fs.linkSync(src, tmp); }
+        let linked = false;
+        try { fs.linkSync(src, tmp); linked = true; }
         catch {
+          if (candidate) checkQuota();
           const free = freeBytes(e.dir);
           if (L.minFreeMB > 0 && free != null && free - size < L.minFreeMB * MB) throw new MediaError(507, 'storage-full');
           fs.copyFileSync(src, tmp);
+          syncFile(tmp);
         }
+        const mark = linked && candidate ? shared.sourceFor(e.id, hash, tmp, owner.id, ownerExt) : null;
+        if (linked && candidate && !mark) checkQuota();
+        // Persist before publishing the name. If metadata cannot be written, don't commit
+        // a supposedly free file. A crash before rename leaves at most a stale mark.
+        shared.set(e.id, hash, mark);
+        marked = !!mark;
         fs.renameSync(tmp, dst);
       } catch (err) {
         try { fs.unlinkSync(tmp); } catch { /* none */ }
+        if (marked) {
+          try { shared.set(e.id, hash, null); }
+          catch (e2) { log.error('media: could not roll back shared provenance for', e.id, e2.message); }
+        }
         if (err.code === 'ENOSPC' || err.code === 'EDQUOT') throw new MediaError(507, 'storage-full');
         throw err;
       }
       syncDir(e.dir);
-      forget(e, hash);
+      const damaged = e.hashes.get(hash);
+      if (damaged && damaged.ext !== ext) {
+        try { fs.unlinkSync(path.join(e.dir, `${hash}.${damaged.ext}`)); } catch { /* gone */ }
+      }
+      forget(e, hash, true);
       e.hashes.set(hash, { ext, size });
       e.bytes += size;
       e.count++;

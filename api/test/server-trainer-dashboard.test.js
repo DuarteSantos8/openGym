@@ -551,3 +551,26 @@ test('an existing recipient blob is reused without another quota charge', async 
   assert.deepEqual(getExercise(h).media, ref);
   assert.equal(fs.statSync(dst).ino, before);
 });
+
+test('opt-in hard-link exemption allows a full recipient to accept exercise media', async t => {
+  const bytes = M.jpeg(1200), filler = M.jpeg(2000);
+  const media = exerciseRef(bytes);
+  const h = await start(t, { MEDIA_SHARED_QUOTA_EXEMPT: '1', MEDIA_QUOTA_MB: String(2000 / 1048576) },
+    { customEx: [{ id: 'c_mine', name: 'Mine', media: exerciseRef(filler) }] }, exerciseState(media));
+  await uploadExerciseFile(h, bytes);
+  await uploadExerciseFile(h, filler, 'image/jpeg', 'u_lea');
+  await connected(h, { plans: 'suggest' });
+  assert.equal((await assignExercise(h)).body.suggested, 1);
+  const item = (await h.call('u_lea', 'GET', '/api/sharing/inbox')).body.items.find(i => i.kind === 'suggest' && i.status === 'open');
+  assert.equal((await h.call('u_lea', 'POST', '/api/sharing/inbox/answer', { id: item.id, accept: true })).status, 200);
+  const usage = async () => (await h.call('u_lea', 'POST', '/api/media/missing', { hashes: [media.hash] })).body.usage;
+  assert.equal((await usage()).bytes, filler.length);
+  assert.equal((await h.raw('u_lea', 'GET', `/api/media/${media.hash}`)).status, 200);
+  fs.unlinkSync(mediaPath(h, 'u_marco', media.hash, 'jpg'));
+  assert.equal((await usage()).bytes, filler.length + bytes.length);
+  assert.equal((await h.raw('u_lea', 'GET', `/api/media/${media.hash}`)).status, 200);
+  const extra = M.jpeg(500);
+  const upload = await h.raw('u_lea', 'PUT', `/api/media/${M.sha(extra)}`, extra, { 'Content-Type': 'image/jpeg', Origin: 'http://localhost:8080' });
+  assert.equal(upload.status, 413);
+  assert.equal((await upload.json()).code, 'media-quota');
+});

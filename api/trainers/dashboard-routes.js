@@ -98,7 +98,7 @@ export function dashboardRoutes({ json, readBody, userById, audit, org, perms, l
         // Validate the whole assignment before adopting anything, and keep adoption inside
         // the synchronous state write so no other request can see a half-applied assignment.
         for (const [hash, f] of files) {
-          if (!media.adopt(member.id, hash, f.path, f.ext).existed) made.push(hash);
+          if (!media.adopt(member.id, hash, f.path, f.ext, { sourceUserId: source.id }).existed) made.push(hash);
         }
         return { recs: r, fp: fingerprintOf(S, r.flatMap(x => x.touched)) };
       });
