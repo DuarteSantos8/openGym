@@ -6442,4 +6442,5 @@ export default {
   "When rest hits 0:00": "Amikor a pihenő eléri a 0:00-t",
   "{0} clip": "{0} klip",
   "{0} clips": "{0} klip",
+  "Next set, countdowns and records": "Következő sorozat, visszaszámlálás és rekordok",
 }

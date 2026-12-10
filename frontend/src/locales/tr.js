@@ -6439,4 +6439,5 @@ export default {
   "When rest hits 0:00": "Dinlenme 0:00 olunca",
   "{0} clip": "{0} klip",
   "{0} clips": "{0} klip",
+  "Next set, countdowns and records": "Sonraki set, geri sayım ve rekorlar",
 }

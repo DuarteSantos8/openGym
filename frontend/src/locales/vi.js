@@ -6405,4 +6405,5 @@ export default {
   "When rest hits 0:00": "Khi đồng hồ về 0:00",
   "{0} clip": "{0} đoạn",
   "{0} clips": "{0} đoạn",
+  "Next set, countdowns and records": "Hiệp tiếp theo, đếm ngược và kỷ lục",
 };

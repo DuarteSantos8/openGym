@@ -461,6 +461,14 @@ function MomentSheet({ moment, close }) {
 }
 const momentSheet = moment => useUI.getState().openSheet(close => <MomentSheet moment={moment} close={close} />)
 
+const MOMENT_LOOK = {
+  restStart: ['clock', 'var(--teal)'],
+  tenLeft: ['hourglass', 'var(--yellow)'],
+  restOver: ['bell', 'var(--orange)'],
+  lastSet: ['flag', 'var(--indigo)'],
+  record: ['trophy', 'var(--pink)'],
+}
+
 function CustomClipsSheet({ close }) {
   const S = useStore(s => s.S)
   const style = cueStyleOf(S)
@@ -471,7 +479,10 @@ function CustomClipsSheet({ close }) {
     <h3>{t('Custom clips & lines')}</h3>
     {trainer && <p className="vs-note">{t('Recorded clips play instead of the trainer at that moment.')}</p>}
     <Section title={t('Moments')} footer={replace ? REPLACE_NOTE() : t('Tap a moment to record your own voice for it or pick an audio file, up to {0} seconds.', CLIP_SEC)}>
-      {MOMENTS.map(m => <Row key={m} icon="bell" iconTint="var(--orange)" title={t(MOMENT_COPY[m])} subtitle={momentSummary(S, m)} accessory="chevron" onClick={() => momentSheet(m)} />)}
+      {MOMENTS.map(m => {
+        const [icon, tint] = MOMENT_LOOK[m] || ['bell', 'var(--orange)']
+        return <Row key={m} icon={icon} iconTint={tint} title={t(MOMENT_COPY[m])} subtitle={momentSummary(S, m)} accessory="chevron" onClick={() => momentSheet(m)} />
+      })}
       {!own && <EditLinesRow replace={replace} go={makeOwn} />}
     </Section>
     <div style={{ height: 14 }} />
@@ -536,7 +547,9 @@ function VoiceHero({ vs, cur, openList, firstRoutine }) {
       </span>
       <span className="vhero-chg">{t('Change')}<Icon name="chevronRight" aria-hidden="true" /></span>
     </button>
-    <div className="vhero-wave" aria-hidden="true">{WAVE.map((st, i) => <i key={i} style={st} />)}</div>
+    <div className={'vhero-wave-wrap' + (lit || ending ? ' open' : '')} aria-hidden="true"><div>
+      <div className="vhero-wave">{WAVE.map((st, i) => <i key={i} style={st} />)}</div>
+    </div></div>
     <Button variant="primary" className="vhero-try" icon="play" data-find={t('Try it')} onClick={tryIt}>{lit ? t('Playing') : tryLabel}</Button>
     <div className="vhero-slds">
       <HeroSlider icon="speaker" title={t('Volume')} value={speechVolumeNum(S)} min={SPEECH_VOL_MIN} max={SPEECH_VOL_MAX}
@@ -545,21 +558,20 @@ function VoiceHero({ vs, cur, openList, firstRoutine }) {
       <HeroSlider icon="gauge" title={t('Speed')} value={speechRateNum(S)} min={SPEECH_MIN} max={SPEECH_MAX}
         fmt={fmtX}
         onChange={v => update(s => { setSpeechRate(s, v) })} onEnd={() => sayIt(sampleCue(S_().unit))} />
-      {!hidePitch && <HeroSlider icon="chartLine" title={t('Pitch')} value={speechPitchNum(S)} min={SPEECH_MIN} max={SPEECH_MAX}
+      {!hidePitch && <HeroSlider icon="slider" title={t('Pitch')} value={speechPitchNum(S)} min={SPEECH_MIN} max={SPEECH_MAX}
         fmt={fmtX}
         onChange={v => update(s => { setSpeechPitch(s, v) })} onEnd={() => sayIt(sampleCue(S_().unit))} />}
     </div>
   </div>
 }
 
-const STYLE_LOOK = { hype: ['bolt', '#f97316'], plain: ['list', '#8e8e93'], calm: ['heart', '#14a3a8'], drill: ['flag', '#e5484d'], deadpan: ['smile', '#7c7cf0'], own: ['pencil', '#8e8e93'] }
+const STYLE_LOOK = { hype: ['bolt', '#c2410c'], plain: ['list', '#636366'], calm: ['heart', '#0f766e'], drill: ['flag', '#d70015'], deadpan: ['smile', '#5856d6'], own: ['pencil', '#636366'] }
 // The tiles as drawn (flow-studio): Hype man first. STYLE_IDS keeps its own order.
 const TILE_ORDER = ['hype', 'plain', 'calm', 'drill', 'deadpan', 'own']
 
 /** Card 3: The six styles + Custom clips & lines launcher. */
 function StyleCard({ S, style, pickStyle }) {
   const [popped, setPopped] = useState(null) // the tile tapped this visit: only its check pops
-  const own = style === 'own'
   const clipCount = MOMENTS.reduce((sum, m) => sum + voiceClipsOf(S, m).length, 0)
   const clipsVal = clipCount > 0 ? tn('{0} clip', '{0} clips', clipCount) : hasOwnLines(S) ? t('Edited') : t('None')
   return <section className="sect">
@@ -580,9 +592,19 @@ function StyleCard({ S, style, pickStyle }) {
         find={[t('Custom clips & lines'), ...MOMENTS.map(m => t(MOMENT_COPY[m]))].join('|')}
         subtitle={t('Record your voice or pick an audio file for any moment.')}
         value={clipsVal} accessory="chevron" onClick={customClipsSheet} />
-      {own && MOMENTS.map(m => <Row key={m} icon="bell" iconTint="var(--orange)" title={t(MOMENT_COPY[m])} subtitle={momentSummary(S, m)} accessory="chevron" onClick={() => momentSheet(m)} />)}
     </div>
   </section>
+}
+
+function levelPreviewText(S, level, firstRoutine) {
+  const ex0 = firstRoutine?.ex?.[0] || null
+  const exObj = ex0?.id ? EXIDX[ex0.id] : null
+  const exTitle = exObj ? exerciseNameFor(exObj, S) : (ex0?.name || '')
+  if (level === 'end') return sampleLine(S)
+  if (level === 'rest') return exTitle ? t('Next up: {0}.', exTitle) : sampleCue(S.unit)
+  const cue = exTitle ? t('Next up: {0}.', exTitle) : sampleCue(S.unit)
+  const head = /[.!?]$/.test(cue) ? cue : `${cue}.`
+  return `${head} ${cueStyleOf(S) === 'own' ? sampleLine(S) : trainerGoLine(S)}`
 }
 
 export default function VoiceSettings({ openList }) {
@@ -592,6 +614,7 @@ export default function VoiceSettings({ openList }) {
   useNatural() // redraws the hero when the model arrives or goes
   const style = cueStyleOf(S)
   const level = cueLevelOf(S)
+  const trainerReady = level === 'every' && style !== 'own'
   const cur = pickedVoice()
   const off = S.spokenCues !== true
   const routinesWithEx = (S.routines || []).filter(r => (r?.ex || []).length > 0)
@@ -615,27 +638,27 @@ export default function VoiceSettings({ openList }) {
       {footer && <p className="sect-f">{footer}</p>}
       <Section title={t('What it says')}>
         <div className="lrow vs-level" data-find={[t('What it says'), t('Records and the end'), t('Once per rest'), t('Trainer mode')].join('|')}>
-          <span className="lrow-m">
-            <span className="lrow-t">{t('What it says')}</span>
-            <span className="lrow-s">{t(LEVEL_COPY[level][1])}</span>
-          </span>
           <Segmented
             options={[{ value: 'end', icon: 'bell', label: t('Minimal') }, { value: 'rest', icon: 'play', label: t('Next set') }, { value: 'every', icon: 'sparkles', label: t('Trainer') }]}
             value={level}
             onChange={v => update(s => { s.cueLevel = v })} />
+          <div className="vs-level-copy">
+            <span className="lrow-s">{t(LEVEL_COPY[level][1])}</span>
+            <span className="vs-level-ex">{`“${levelPreviewText(S, level, firstRoutine)}”`}</span>
+          </div>
         </div>
-        {level === 'every' && style !== 'own' && <>
-          <Row icon="gauge" iconTint="var(--teal)" title={t('Say a short set’s number')} subtitle={t('With what comes next. Off: a neutral line.')}>
+        <div className={'vs-fold' + (trainerReady ? ' open' : '')} inert={!trainerReady} aria-hidden={!trainerReady}><div>
+          <Row icon="gauge" iconTint="var(--orange)" title={t('Say a short set’s number')} subtitle={t('With what comes next. Off: a neutral line.')}>
             <Switch checked={shortSetsOn(S)} onChange={v => update(s => { s.cueShortSets = v })} />
           </Row>
-          <Row icon="trophy" iconTint="var(--teal)" title={t('Mention what’s at stake')} subtitle={t('Before a last set that can move the weight up, or when a new best is close.')}>
+          <Row icon="trophy" iconTint="var(--yellow)" title={t('Mention what’s at stake')} subtitle={t('Before a last set that can move the weight up, or when a new best is close.')}>
             <Switch checked={stakesOn(S)} onChange={v => update(s => { s.cueStakes = v })} />
           </Row>
-        </>}
-        <Row icon="note" iconTint="var(--teal)" title={t('Read my notes')} subtitle={t('Each exercise’s note, read when it starts.')}>
+        </div></div>
+        <Row icon="note" iconTint="var(--purple)" title={t('Read my notes')} subtitle={t('Each exercise’s note, read when it starts.')}>
           <Switch checked={readNotesOn(S)} onChange={v => update(s => { s.readNotes = v })} />
         </Row>
-        {MOBILE && <Row icon="lock" iconTint="var(--teal)" title={t('Speak when phone is locked')} subtitle={t('Plays over headphones or speaker, even on silent.')}>
+        {MOBILE && <Row icon="lock" iconTint="var(--indigo)" title={t('Speak when phone is locked')} subtitle={t('Plays over headphones or speaker, even on silent.')}>
           <Switch aria-label={t('Speak when phone is locked')} checked={lockedVoiceOn(S)} onChange={v => update(s => { s.spokenLocked = v })} />
         </Row>}
       </Section>

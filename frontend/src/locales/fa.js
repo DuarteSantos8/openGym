@@ -6405,4 +6405,5 @@ export default {
   "When rest hits 0:00": "وقتی زمان به 0:00 رسید",
   "{0} clip": "{0} کلیپ",
   "{0} clips": "{0} کلیپ",
+  "Next set, countdowns and records": "ست بعدی، شمارش معکوس و رکوردها",
 }

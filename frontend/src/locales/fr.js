@@ -6439,4 +6439,5 @@ export default {
   "When rest hits 0:00": "Quand le repos atteint 0:00",
   "{0} clip": "{0} clip",
   "{0} clips": "{0} clips",
+  "Next set, countdowns and records": "Série suivante, décomptes et records",
 }

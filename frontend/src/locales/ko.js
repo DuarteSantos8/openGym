@@ -6439,4 +6439,5 @@ export default {
   "When rest hits 0:00": "휴식이 0:00이 될 때",
   "{0} clip": "클립 {0}개",
   "{0} clips": "클립 {0}개",
+  "Next set, countdowns and records": "다음 세트, 카운트다운 및 기록",
 }

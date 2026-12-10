@@ -1,13 +1,15 @@
 /* Settings > Timer alerts > Voice (flow-studio.md frames 4-6, 15-17): the hero, the style tiles, the rest timeline. */
+.vp-body { transition: opacity 200ms var(--ease-out) }
 .vp-off-dim { opacity: .45 }
 .vp-off-dim .vhero-try, .vp-off-dim .vs-tile { cursor: default }
 
 /* Hero: the voice in use. The tier class sets --tier-a and --tier-b. */
 .vhero { position: relative; overflow: hidden; margin: 0 0 22px; padding: 16px; border-radius: 24px; background: var(--surface); box-shadow: inset 0 0 0 .5px var(--sep) }
 .vhero::before { content: ""; position: absolute; inset: 0; opacity: .28; pointer-events: none; background: radial-gradient(120% 120% at 0% 0%, var(--tier-a), transparent 60%), radial-gradient(90% 100% at 100% 100%, var(--tier-b), transparent 62%) }
-:root[data-theme="light"] .vhero::before { opacity: .2 }
+:root[data-theme="light"] .vhero::before { opacity: .09 }
+:root[data-theme="light"] .vhero.tier-standard::before { opacity: .05 }
 .vhero > * { position: relative }
-.vhero-main { display: flex; align-items: center; gap: 14px; width: 100%; min-height: 60px; padding: 0; border: 0; background: none; font: inherit; color: var(--label); text-align: start; cursor: pointer; transition: transform var(--fast) var(--ease) }
+.vhero-main { display: flex; align-items: center; gap: 14px; width: 100%; min-height: 60px; padding: 0; border: 0; background: none; font: inherit; color: var(--label); text-align: start; cursor: pointer; transition: transform 160ms var(--ease-out) }
 .vhero-main:active { transform: scale(var(--press-scale-card)) }
 .vhero-tx { display: flex; flex-direction: column; flex: 1; min-width: 0; gap: 1px }
 .vhero-k { font-size: var(--fs-caption, 12px); color: var(--label-2) }
@@ -17,14 +19,17 @@
 :root[data-theme="light"] .vhero-s { color: rgba(60,60,67,.86) }
 .vhero-chg { display: flex; align-items: center; gap: 2px; flex: none; min-height: 44px; font-size: var(--fs-body); font-weight: 500; color: var(--acc-ink, var(--acc)) }
 .vhero-chg .icn { width: 14px; height: 14px }
-.vhero-wave { display: flex; align-items: center; justify-content: center; gap: 3px; height: 56px; margin: 10px 0 12px }
+.vhero-wave-wrap { display: grid; grid-template-rows: 0fr; opacity: 0; margin: 0 0 10px; transition: grid-template-rows var(--med) var(--ease), opacity 160ms var(--ease-out) }
+.vhero-wave-wrap.open { grid-template-rows: 1fr; opacity: 1 }
+.vhero-wave-wrap > div { min-height: 0; overflow: hidden }
+.vhero-wave { display: flex; align-items: center; justify-content: center; gap: 3px; height: 52px; margin: 6px 0 2px }
 .vhero-wave i { flex: none; width: 4px; height: 100%; border-radius: 2px; background: var(--tier-a); transform: scaleY(.12); opacity: .55; transition: opacity 120ms var(--ease-out) }
 /* Each bar grows from the rest height (positive delays: none jumps to mid-swing); ending, they keep moving while they fade out. */
 .vhero:is(.play, .end) .vhero-wave i { animation: vhero-wv var(--d) var(--ease-in-out) infinite alternate; animation-delay: var(--dl) }
 .vhero.play .vhero-wave i { opacity: 1 }
 .vhero.end .vhero-wave i { opacity: 0 }
 @keyframes vhero-wv { from { transform: scaleY(.12) } to { transform: scaleY(var(--h)) } }
-.btn.vhero-try { width: 100%; min-height: 52px; border-radius: 16px; transition: transform 160ms var(--ease-out) }
+.btn.vhero-try { width: 100%; min-height: 52px; border-radius: 16px; transition: transform 160ms var(--ease-out), background-color var(--fast) var(--ease), opacity var(--fast) var(--ease) }
 .btn.vhero-try:active { transform: scale(var(--press-scale)) }
 .vhero-slds { margin-top: 14px; padding-top: 12px; border-top: .5px solid var(--sep); display: grid; gap: 10px }
 .vhero-sld { display: grid; gap: 2px }
@@ -38,14 +43,19 @@
 .vs-level .seg { width: 100% }
 .vs-level .seg button { display: inline-flex; align-items: center; justify-content: center; gap: 5px }
 .vs-level .seg .icn { width: 13px; height: 13px }
-.vs-coach-ctrl { display: inline-flex; align-items: center; gap: 8px; flex: none }
-.text-big .vs-coach-row { flex-wrap: wrap; row-gap: 8px }
+.vs-level-copy { display: grid; gap: 4px }
+.vs-level-ex { font-size: var(--fs-footnote); color: var(--label); opacity: .82; line-height: 1.35 }
+.vs-fold { display: grid; grid-template-rows: 0fr; opacity: 0; transition: grid-template-rows var(--med) var(--ease), opacity 160ms var(--ease-out) }
+.vs-fold.open { grid-template-rows: 1fr; opacity: 1 }
+.vs-fold > div { min-height: 0; overflow: hidden }
+.vs-fold > div > .lrow:first-child::before, .vs-fold + .lrow::before { content: ""; position: absolute; top: 0; inset-inline: 16px 0; height: .5px; background: var(--sep) }
+.vs-fold.open + .lrow:has(.lrow-i)::before { inset-inline-start: 55px }
 .vs-clips-card { margin-top: 10px }
 .vs-note { margin: 0 0 12px; padding: 10px 14px; border-radius: 14px; background: var(--surface-2, var(--surface)); font-size: var(--fs-footnote); line-height: 1.4; color: var(--label-2) }
 
 /* Style: six tiles, two columns, they grow in height at large text. */
 .vs-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px }
-.vs-tile { position: relative; display: block; min-height: 84px; padding: 10px 12px; border: 0; border-radius: 16px; background: var(--surface); box-shadow: inset 0 0 0 .5px var(--sep); font: inherit; color: var(--label); text-align: start; cursor: pointer; transition: transform 160ms var(--ease-out) }
+.vs-tile { position: relative; display: flex; flex-direction: column; align-items: flex-start; min-height: 84px; padding: 10px 12px; border: 0; border-radius: 16px; background: var(--surface); box-shadow: inset 0 0 0 .5px var(--sep); font: inherit; color: var(--label); text-align: start; cursor: pointer; transition: transform 160ms var(--ease-out), box-shadow 160ms var(--ease-out), border-color 160ms var(--ease-out), background-color 160ms var(--ease-out) }
 .vs-tile:active { transform: scale(var(--press-scale)) }
 .vs-tile.sel { box-shadow: inset 0 0 0 2px var(--c); background: var(--surface-2, var(--surface)); background: color-mix(in srgb, var(--c) 14%, var(--surface)) }
 :root[data-theme="light"] .vs-tile.sel { background: var(--surface-2, var(--surface)); background: color-mix(in srgb, var(--c) 10%, var(--surface)) }
@@ -62,18 +72,12 @@
 .vs-dd { display: block; margin-top: 6px; font-size: var(--fs-caption); line-height: 1.3; color: var(--label-2) }
 :root[data-theme="light"] .vs-dd { color: rgba(60,60,67,.9) }
 
-/* The picked style's first lines, each a button. */
-.vs-smp { display: flex; flex-direction: column; gap: 6px; margin-top: 10px }
-.vs-bub { display: block; width: 100%; min-height: 44px; padding: 8px 12px; border: 0; border-radius: 16px; border-end-start-radius: 5px; background: var(--surface-2, var(--surface)); background: color-mix(in srgb, var(--c) 22%, var(--surface-2, var(--surface))); font: inherit; font-size: var(--fs-subhead); line-height: 1.3; color: var(--label); text-align: start; cursor: pointer; transition: transform 160ms var(--ease-out) }
-.vs-bub:active { transform: scale(var(--press-scale)) }
-.vs-bub small { display: flex; align-items: center; gap: 4px; margin-bottom: 2px; font-size: var(--fs-caption2); color: var(--label-2) }
-:root[data-theme="light"] .vs-bub small { color: rgba(60,60,67,.9) }
-.vs-bub small .icn { width: 10px; height: 10px }
-.vs-edit { margin-top: 10px }
-
 .vp-nopitch .lrow-s { color: var(--label-2) }
-
-.text-big .vs-tile { min-height: 120px }
+.text-big .vs-grid { grid-template-columns: 1fr }
+.text-big .vs-tile { min-height: 0 }
+.text-big .vhero-main { flex-wrap: wrap; row-gap: 8px }
+.text-big .vhero-tx { min-width: 12ch }
+.text-big .vhero-chg { margin-inline-start: auto; min-height: 36px }
 
 /* The picker (VoiceList): a tier tile leads each row, the check pops in on a pick, new Natural rows rise in a stagger. */
 .lrow-i.lrow-lead { width: auto; height: auto; border-radius: 0; background: none; font-size: inherit }
@@ -85,18 +89,38 @@
 .vp-legend { display: flex; flex-wrap: wrap; gap: 6px 8px; margin: 0 16px 14px; font-size: var(--fs-caption, 12px); color: var(--label-2) }
 .vp-legend > span { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap }
 
+.voice-rec .lrow-i { animation: vs-rec-pulse 1.4s var(--ease-in-out) infinite alternate }
+@keyframes vs-rec-pulse { from { opacity: 1 } to { opacity: .55 } }
+
+@keyframes vs-fade { from { opacity: 0 } to { opacity: 1 } }
+:root.reduce-motion .vp-body { transition: opacity 150ms linear !important }
+:root.reduce-motion .vp-in { animation: vs-fade 140ms linear both !important }
+:root.reduce-motion .vp-voice.vp-pick .lrow-k { animation: vs-fade 140ms linear both !important }
+:root.reduce-motion .vhero-wave i, :root.reduce-motion .vhero:is(.play, .end) .vhero-wave i { animation: none }
+:root.reduce-motion .vhero-wave-wrap { transition: opacity 120ms linear !important }
+:root.reduce-motion .vhero-wave i { transition: opacity 120ms linear !important }
+:root.reduce-motion .vhero.play .vhero-wave i, :root.reduce-motion .vhero.end .vhero-wave i { transform: scaleY(.5) }
+:root.reduce-motion .vs-fold { transition: opacity 150ms linear !important }
+:root.reduce-motion .voice-rec .lrow-i { animation: none }
+:root.reduce-motion .btn.vhero-try, :root.reduce-motion .vs-tile, :root.reduce-motion .vhero-main { transition: background-color 150ms linear, box-shadow 150ms linear, border-color 150ms linear, color 150ms linear, opacity 150ms linear !important }
+:root.reduce-motion .btn.vhero-try:active, :root.reduce-motion .vs-tile:active, :root.reduce-motion .vhero-main:active { transform: none; opacity: .6 }
+:root.reduce-motion .vs-ok.pop { animation: vs-fade 160ms linear both !important }
+
 @media (prefers-reduced-motion: reduce) {
   /* index.css turns every animation and transition off with !important. These fades are the Voice pages' own
      reduced-motion design (flow-studio.md, picker-badges.md), so they carry !important too and win by specificity. */
+  .vp-body { transition: opacity 150ms linear !important }
   .vp-in { animation: vs-fade 140ms linear both !important }
   .vp-voice.vp-pick .lrow-k { animation: vs-fade 140ms linear both !important }
   .vhero-wave i, .vhero:is(.play, .end) .vhero-wave i { animation: none }
+  .vhero-wave-wrap { transition: opacity 120ms linear !important }
   .vhero-wave i { transition: opacity 120ms linear !important }
   .vhero.play .vhero-wave i { transform: scaleY(.5) }
   .vhero.end .vhero-wave i { transform: scaleY(.5) }
-  .btn.vhero-try, .vs-tile, .vs-bub, .vhero-main { transition: none }
+  .vs-fold { transition: opacity 150ms linear !important }
+  .voice-rec .lrow-i { animation: none }
+  .btn.vhero-try, .vs-tile, .vhero-main { transition: background-color 150ms linear, box-shadow 150ms linear, border-color 150ms linear, color 150ms linear, opacity 150ms linear !important }
   /* No press scale: an instant dim says the press landed. */
-  .btn.vhero-try:active, .vs-tile:active, .vs-bub:active, .vhero-main:active { transform: none; opacity: .6 }
+  .btn.vhero-try:active, .vs-tile:active, .vhero-main:active { transform: none; opacity: .6 }
   .vs-ok.pop { animation: vs-fade 160ms linear both !important }
-  @keyframes vs-fade { from { opacity: 0 } to { opacity: 1 } }
 }

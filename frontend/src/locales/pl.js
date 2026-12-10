@@ -6439,4 +6439,5 @@ export default {
   "When rest hits 0:00": "Gdy przerwa dojdzie do 0:00",
   "{0} clip": "{0} klip",
   "{0} clips": {"one":"{0} klip","few":"{0} klipy","many":"{0} klipów","other":"{0} klipu"},
+  "Next set, countdowns and records": "Następna seria, odliczanie i rekordy",
 }

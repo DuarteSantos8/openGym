@@ -634,6 +634,7 @@ h4.sec{
   display:flex;align-items:center;justify-content:center;
   background:var(--tint,var(--acc));color:#fff;
 }
+.lrow-i[style*="yellow"]{color:#3a2400}
 /* A tile on the accent itself (no tint of its own, or the accent passed as one) takes the text
    colour made for the accent, and a green tile the one made for green: white on the brand's light
    green was 1.5:1. :where() keeps these as weak as .lrow-i, so a class that paints its own tile
@@ -4635,12 +4636,6 @@ button.wl-summary{width:100%;padding:0 0 10px;text-align:start;border-radius:var
 /* Settings → Timer alerts → Voice (components/VoiceSettings.jsx): speed and pitch as a slider under
    the row's title, with its value beside the title and the two ends named under the track; a
    line of your own as a field with its play and bin buttons; the record row while it records. */
-.voice-sld{align-items:flex-start}
-.voice-sld .lrow-i{margin-top:1px}
-.voice-sld .lrow-m{gap:4px;min-width:0}
-.voice-sld-h{display:flex;align-items:baseline;justify-content:space-between;gap:12px}
-.voice-sld-h .lrow-v{font-variant-numeric:tabular-nums;color:var(--label-2)}
-.voice-sld-ends{display:flex;justify-content:space-between;font-size:var(--fs-caption, 12px);color:var(--label-2)}
 .voice-line{gap:6px;padding-block:8px}
 .voice-line .field{flex:1;min-width:0;background:var(--surface-2)}
 .voice-rec .lrow-i{animation:voice-rec-pulse 1.2s var(--ease) infinite alternate}
@@ -4665,6 +4660,7 @@ button.wl-summary{width:100%;padding:0 0 10px;text-align:start;border-radius:var
 .vp-bar i{display:block;width:100%;height:100%;background:var(--acc);transform:scaleX(var(--p,0));transform-origin:left;transition:transform 1s linear}
 [dir="rtl"] .vp-bar i{transform-origin:right}
 .vp-bad{color:var(--red)}
+:root[data-theme="light"] .vp-bad{color:#d70015}
 .vp-fade{animation:fade-only 120ms ease}
 .vp-dim .lrow-t{color:var(--label-2)}
 @keyframes voice-rec-pulse{from{opacity:1}to{opacity:.55}}

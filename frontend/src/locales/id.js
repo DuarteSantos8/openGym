@@ -6404,4 +6404,5 @@ export default {
   "When rest hits 0:00": "Saat istirahat menyentuh 0:00",
   "{0} clip": "{0} klip",
   "{0} clips": "{0} klip",
+  "Next set, countdowns and records": "Set berikutnya, hitungan mundur, dan rekor",
 };

@@ -6494,4 +6494,5 @@ export default {
   "When rest hits 0:00": "عندما تصل الراحة إلى 0:00",
   "{0} clip": "{0} مقطع",
   "{0} clips": "{0} مقاطع",
+  "Next set, countdowns and records": "المجموعة التالية والعد التنازلي والأرقام القياسية",
 }

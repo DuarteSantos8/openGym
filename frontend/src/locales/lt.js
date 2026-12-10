@@ -6435,4 +6435,5 @@ export default {
   "When rest hits 0:00": "Kai poilsis pasiekia 0:00",
   "{0} clip": "{0} įrašas",
   "{0} clips": {"one":"{0} įrašas","few":"{0} įrašai","many":"{0} įrašų","other":"{0} įrašo"},
+  "Next set, countdowns and records": "Kitas priėjimas, atgalinis skaičiavimas ir rekordai",
 }

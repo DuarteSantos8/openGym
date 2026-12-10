@@ -83,7 +83,7 @@ afterEach(() => {
 })
 
 const render = async el => { await act(async () => { root.render(el) }); await act(async () => { await new Promise(r => setTimeout(r, 0)) }) }
-const titles = () => [...host.querySelectorAll('.lrow .lrow-t')].map(e => e.textContent)
+const titles = () => [...host.querySelectorAll('.lrow .lrow-t')].filter(e => !e.closest('[inert]')).map(e => e.textContent)
 const heroName = () => host.querySelector('.vhero-n')?.textContent
 const heroSub = () => host.querySelector('.vhero-s')?.textContent ?? null
 const radio = name => [...host.querySelectorAll('[role="radio"]')].find(r => r.getAttribute('aria-label').startsWith(name + ','))
@@ -92,7 +92,7 @@ const rowTitled = title => [...host.querySelectorAll('.lrow')].find(r => r.query
 describe('Settings → Timer alerts → Voice', () => {
   it('shows the hero with integrated sliders, What it says, and Tone & custom clips', async () => {
     await render(<VoiceSettings />)
-    expect(titles()).toEqual(['What it says', 'Read my notes', 'Custom clips & lines'])
+    expect(titles()).toEqual(['Read my notes', 'Custom clips & lines'])
     expect(heroName()).toBe('Automatic')
     expect(host.querySelectorAll('[role="radio"]')).toHaveLength(6)
     const sliders = [...host.querySelectorAll('[role="slider"]')]
@@ -197,10 +197,14 @@ describe('Settings → Timer alerts → Voice', () => {
     await render(<VoiceSettings />)
     expect(titles()).not.toContain('Say a short set’s number')
     expect(titles()).not.toContain('Speak when phone is locked')
+    expect(host.querySelector('.vs-fold').classList.contains('open')).toBe(false)
+    expect(host.querySelector('.vs-fold').hasAttribute('inert')).toBe(true)
     mocks.mobile = true
     mocks.S.cueLevel = 'every'
     mocks.S.routines = [{ id: 'p1', name: 'Push', ex: [{ id: '0025' }] }, { id: 'p2', name: 'Pull', ex: [{ id: '0043' }] }]
     await render(<VoiceSettings />)
+    expect(host.querySelector('.vs-fold').classList.contains('open')).toBe(true)
+    expect(host.querySelector('.vs-fold').hasAttribute('inert')).toBe(false)
     expect(titles()).toEqual(expect.arrayContaining(['Say a short set’s number', 'Mention what’s at stake', 'Speak when phone is locked']))
     expect(host.querySelector('.vs-level').textContent).toContain('A word after every set, and the next set called before it starts.')
     for (const [title, field, dflt] of [['Say a short set’s number', 'cueShortSets', 'true'], ['Mention what’s at stake', 'cueStakes', 'true'], ['Speak when phone is locked', 'spokenLocked', 'true']]) {
@@ -216,6 +220,8 @@ describe('Settings → Timer alerts → Voice', () => {
     mocks.S.cueLevel = 'end'
     await render(<VoiceSettings />)
     expect(titles()).not.toContain('Mention what’s at stake')
+    expect(host.querySelector('.vs-fold').classList.contains('open')).toBe(false)
+    expect(host.querySelector('.vs-fold').hasAttribute('inert')).toBe(true)
   })
   it('"Read my notes" is a switch, off by default, and a click turns it on and off', async () => {
     await render(<VoiceSettings />)
@@ -236,11 +242,11 @@ describe('Settings → Timer alerts → Voice', () => {
     await render(<VoiceSettings />) // the mocked store does not redraw by itself
     expect(radio('Calm coach').querySelector('.vs-ok').classList.contains('pop')).toBe(true)
   })
-  it('Your own lines shows the moments inline; Custom clips & lines sheet asks twice to replace lines you wrote', async () => {
+  it('Your own lines keeps moments in the sheet; Custom clips & lines sheet asks twice to replace lines you wrote', async () => {
     mocks.S.cueStyle = 'own'
     await render(<VoiceSettings />)
     expect(titles()).not.toContain('Edit these lines')
-    expect(titles()).toEqual(expect.arrayContaining(['When a rest starts', '10 seconds left', 'When the rest is over', 'Before the last set', 'New record']))
+    expect(titles()).not.toContain('When a rest starts')
     mocks.S = { ...mocks.S, cueStyle: 'calm', cueLines: { restStart: ['mine'] } }
     await render(<VoiceSettings />)
     await act(async () => { rowTitled('Custom clips & lines').click() })

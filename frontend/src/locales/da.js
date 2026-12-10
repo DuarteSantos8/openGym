@@ -6379,4 +6379,5 @@ export default {
   "When rest hits 0:00": "Når pausen rammer 0:00",
   "{0} clip": "{0} klip",
   "{0} clips": "{0} klip",
+  "Next set, countdowns and records": "Næste sæt, nedtælling og rekorder",
 }

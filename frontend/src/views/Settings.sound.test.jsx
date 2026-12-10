@@ -179,7 +179,7 @@ describe('Settings — vibrate', () => {
     mocks.webAndroid = true
     setVibrateApi(() => true)
     mount()
-    expect(names()).toEqual(['Sound', 'Vibrate', 'Flash the screen', 'Spoken cues'])
+    expect(names()).toEqual(['Sound', 'Vibrate', 'Flash the screen'])
     expect(topOf('Vibrate').getAttribute('aria-checked')).toBe('true')
     expect(topOf('Vibrate').getAttribute('aria-label')).toBe('Vibrate, Buzzes at the end')
     expect(stripOf('Vibrate').tagName).toBe('DIV') // the web has no options: plain text
@@ -220,7 +220,7 @@ describe('Settings — vibrate', () => {
     setVibrateApi(() => true)
     Object.defineProperty(navigator, 'userAgent', { value: 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0 Safari/537.36', configurable: true })
     mount()
-    expect(names()).toEqual(['Sound', 'Flash the screen', 'Spoken cues'])
+    expect(names()).toEqual(['Sound', 'Flash the screen'])
   })
 
   it('a desktop browser without vibration shows no tile and no iPhone footer', () => {

@@ -6371,4 +6371,5 @@ export default {
   "When rest hits 0:00": "0:00になった時",
   "{0} clip": "{0}件のクリップ",
   "{0} clips": "{0}件のクリップ",
+  "Next set, countdowns and records": "次のセット、カウントダウン、記録",
 }

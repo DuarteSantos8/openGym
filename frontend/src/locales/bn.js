@@ -6518,4 +6518,5 @@ export default {
   "When rest hits 0:00": "বিশ্রাম 0:00 হলে",
   "{0} clip": "{0}টি ক্লিপ",
   "{0} clips": "{0}টি ক্লিপ",
+  "Next set, countdowns and records": "পরবর্তী সেট, কাউন্টডাউন এবং রেকর্ড",
 }

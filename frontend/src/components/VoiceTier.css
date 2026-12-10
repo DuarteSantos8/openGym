@@ -39,6 +39,10 @@
 @keyframes tier-bar { from { transform: scaleY(.3) } to { transform: scaleY(1) } }
 @keyframes tier-ring { from { transform: scale(1); opacity: .6 } to { transform: scale(1.45); opacity: 0 } }
 
+:root.reduce-motion .tier-bars i { animation: none; transform: scaleY(.65) }
+:root.reduce-motion .tier-ring { display: none }
+:root.reduce-motion .tier-play, :root.reduce-motion .tier-tile .tier-glyph { transition: opacity 120ms linear !important }
+
 @media (prefers-reduced-motion: reduce) {
   .tier-bars i { animation: none; transform: scaleY(.65) }
   .tier-ring { display: none }

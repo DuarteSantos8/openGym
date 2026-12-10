@@ -44,7 +44,7 @@ import { onNatural } from '../lib/natural-voice.js'
 import VoiceSettings, { VoiceList, voiceRowValue } from '../components/VoiceSettings.jsx'
 import { bandsSheet } from '../components/Bands.jsx'
 import { bandsOf } from '../lib/bands.js'
-import { REST_PRESET_IDS, compoundRestOf, restWarnSecOf, restStepOf, restAutoHideOf, restTicksOn, restPresetOf, applyRestPreset } from '../lib/rest-prefs.js'
+import { REST_PRESETS, REST_PRESET_IDS, compoundRestOf, restWarnSecOf, restStepOf, restAutoHideOf, restTicksOn, restPresetOf, applyRestPreset } from '../lib/rest-prefs.js'
 import { cueLevelOf, cueStyleOf, STYLE_COPY, lockedVoiceOn, sampleLine } from '../lib/voice-styles.js'
 import { sampleCue } from '../lib/spoken-cues.js'
 import { muscleTargetsSheet } from '../components/WeeklySets.jsx'
@@ -856,13 +856,7 @@ export default function Settings({ page = null, find = null, via = null, entryKe
           onToggle: v => update(s => { s.timerFlash = v }),
           find: find('Flash the screen'), stripFind: appAndroid ? find('Light up the screen at rest end') : undefined,
           value: flashOn || appAndroid ? flashValue : undefined, onStrip: appAndroid ? flashSheet : undefined, stripLabel: t('Flash options') },
-        // Spoken cues (lib/spoken-cues.js): the next set as a rest starts, "10 seconds", "Rest is
-        // over" and the count of a hold, in the app's language. Off by default. The strip is the
-        // way into Settings → Rest & alerts → Voice (components/VoiceSettings.jsx).
-        speech && { key: 'cues', tint: 'var(--teal)', icon: 'chat', name: t('Spoken cues'), on: cuesOn, label: cuesOn ? `${t('Spoken cues')}, ${voiceValue}` : t('Spoken cues'),
-          onToggle: v => { update(s => { s.spokenCues = v }); if (v) speak(sampleCue(S.unit), { ...voiceOpts(S), patient: true }) },
-          find: find('Spoken cues'), stripFind: find('Voice'),
-          value: cuesOn ? voiceValue : undefined, onStrip: () => nav('/settings/voice'), stripLabel: t('Voice') },
+        // Spoken cues live in the unified VoiceDock below the alert tiles (avoiding duplicate entry points).
       ].filter(Boolean)
       const REST_CHIPS = [60, 90, 120, 180]
       const openCompSheet = () => menuSheet({
@@ -896,13 +890,8 @@ export default function Settings({ page = null, find = null, via = null, entryKe
               aria-pressed={preset === id} onClick={() => update(s => { applyRestPreset(s, id) })}>
               <Icon name={REST_FOCUS[id].icon} aria-hidden="true" />
               <span>{t(REST_FOCUS[id].label)}</span>
+              <span className="ri-dur">{fmtRest(REST_PRESETS[id].restSec)}</span>
             </button>)}
-            <button type="button" className={'ri-pill' + (preset === 'custom' ? ' on' : '')}
-              style={{ '--c': 'var(--indigo)' }}
-              aria-pressed={preset === 'custom'} onClick={openRestWheel}>
-              <Icon name="slider" aria-hidden="true" />
-              <span>{t('Custom')}</span>
-            </button>
           </div>
           <button type="button" className="lrow tap rest-dial-row" data-find={t('Rest timer')} onClick={openRestWheel}>
             <span className="lrow-i" style={{ '--tint': 'var(--orange)' }}><Icon name="timer" /></span>
@@ -916,9 +905,6 @@ export default function Settings({ page = null, find = null, via = null, entryKe
           <div className="rest-chips" role="group" aria-label={t('Quick picks')}>
             {REST_CHIPS.map(sec => <button key={sec} type="button" className={'rc-chip' + (S.restSec === sec ? ' on' : '')}
               aria-pressed={S.restSec === sec} onClick={() => update(s => { s.restSec = sec })}>{fmtRest(sec)}</button>)}
-            <button type="button" className={'rc-chip more' + (S.restSec > 0 && !REST_CHIPS.includes(S.restSec) ? ' on' : '')} onClick={openRestWheel}>
-              <Icon name="gauge" aria-hidden="true" /><span>{t('Wheel…')}</span>
-            </button>
           </div>
           <Row icon="barbell" iconTint="var(--indigo)" title={t('Compound lifts')}
             subtitle={t('Squats, benches, deadlifts, rows, overhead presses')} accessory="chevron"
@@ -937,16 +923,20 @@ export default function Settings({ page = null, find = null, via = null, entryKe
         <div className="alert-grid">
           {tiles.map(({ key, ...tile }, i) => <AlertTile key={key} {...tile} wide={tiles.length % 2 === 1 && i === tiles.length - 1} />)}
         </div>
-        {speech && cuesOn && <VoiceDock
-          voiceValue={voiceValue}
+        {speech && <VoiceDock
+          on={cuesOn}
+          onToggle={v => { update(s => { s.spokenCues = v }); if (v) speak(sampleCue(S.unit), { ...voiceOpts(S), patient: true }) }}
+          voiceValue={voiceValue || ''}
+          lockedOn={MOBILE && (ios || iPhone) && lockedVoiceOn(S)}
           styleTitle={styleTitle}
           level={level}
           onLevel={v => update(s => { s.cueLevel = v })}
           onTry={() => speak(sampleLine(S) || sampleCue(S.unit), { ...voiceOpts(S), patient: true })}
-          onOpen={() => nav('/settings/voice')} />}
+          onOpen={() => nav('/settings/voice')}
+          find={find('Spoken cues')}
+          voiceFind={find('Voice')} />}
         <div className="alert-foot">
           {speech ? <>
-            <p className="sect-f">{t('Says your next set, “10 seconds” and “Rest is over”, and counts holds down.')}</p>
             <p className="sect-f">{speechNote}</p>
             {iPhone && !canVibrate && <p className="sect-f" data-find={find('Vibrate')}>{t('iPhone doesn’t let openGym vibrate. A sound or a flash does the job.')}</p>}
           </> : <p className="sect-f" data-find={find('Spoken cues', 'Voice')}>{t('This browser can’t speak. Try another one.')}</p>}
@@ -1506,12 +1496,18 @@ export default function Settings({ page = null, find = null, via = null, entryKe
   /* ---------------- a page ---------------- */
   if (page && pages[page]) {
     const parent = PAGES[page].parent
+    const before = (window.history.state?.idx || 0) > 0 ? pathBefore() : null
+    const backTitle = before === '/coach'
+      ? t('AI Coach')
+      : before === '/workout'
+        ? t('Workout')
+        : parent ? t(PAGES[parent].title) : t('Settings')
     return <div className="narrow" ref={body}>
       <div className="sp-nav">
         {/* Named by what it says ("Settings", "Workout"), so a voice command for the visible
             word finds it; the chevron is hidden from assistive tech. */}
-        <button className="sp-back" data-tour="sp-back" data-back={((window.history.state?.idx || 0) > 0 ? pathBefore() : null) || (parent ? '/settings/' + parent : '/settings')} onClick={back}>
-          <Icon name="chevronLeft" /><span>{parent ? t(PAGES[parent].title) : t('Settings')}</span>
+        <button className="sp-back" data-tour="sp-back" data-back={before || (parent ? '/settings/' + parent : '/settings')} onClick={back}>
+          <Icon name="chevronLeft" /><span>{backTitle}</span>
         </button>
         <h1 className="sp-title">{t(PAGES[page].title)}</h1>
       </div>
@@ -1695,10 +1691,11 @@ export function RestSoundSheet({ close }) {
 }
 const restSoundSheet = () => useUI.getState().openSheet(close => <RestSoundSheet close={close} />)
 
-function VoiceDock({ voiceValue, styleTitle, level, onLevel, onTry, onOpen }) {
+function VoiceDock({ on, onToggle, voiceValue, lockedOn, styleTitle, level, onLevel, onTry, onOpen, find, voiceFind }) {
   const [playing, setPlaying] = useState(false)
   const tm = useRef(0)
   useEffect(() => () => clearTimeout(tm.current), [])
+  useEffect(() => { if (!on) { clearTimeout(tm.current); setPlaying(false) } }, [on])
   const tapTry = () => {
     clearTimeout(tm.current)
     if (playing) { hush(); setPlaying(false); return }
@@ -1706,32 +1703,42 @@ function VoiceDock({ voiceValue, styleTitle, level, onLevel, onTry, onOpen }) {
     setPlaying(true)
     tm.current = setTimeout(() => setPlaying(false), 2200)
   }
-  return <div className={'vdock' + (playing ? ' play' : '')}>
-    <div className="vdock-top">
+  return <div className={'vdock ' + (on ? 'on' : 'off') + (playing ? ' play' : '')}>
+    <div className="vdock-top" data-find={find}>
       <div className="vdock-lead">
-        <span className="vdock-ico" aria-hidden="true"><Icon name="speaker" /></span>
+        <span className="vdock-ico" aria-hidden="true"><Icon name="chat" /></span>
         <div className="vdock-meta">
-          <span className="vdock-k">{t('Active voice')}</span>
-          <span className="vdock-v">{voiceValue}</span>
+          <span className="vdock-t">{t('Spoken cues')}</span>
+          <span className="vdock-v">
+            {on ? <>
+              <span>{voiceValue}</span>
+              {lockedOn && <Icon name="lock" className="vdock-lock" aria-hidden="true" />}
+            </> : t('Next set, countdowns and records')}
+          </span>
         </div>
       </div>
-      <Button size="sm" variant="tinted" icon={playing ? 'pause' : 'play'} onClick={tapTry}>{playing ? t('Playing') : t('Try')}</Button>
+      <div className="vdock-acts">
+        {on && <Button size="sm" variant="tinted" className="vdock-try" icon={playing ? 'pause' : 'play'} onClick={tapTry}>{playing ? t('Playing') : t('Try')}</Button>}
+        <Switch aria-label={t('Spoken cues')} checked={on} onChange={onToggle} />
+      </div>
     </div>
-    <Segmented className="vdock-seg"
-      options={[
-        { value: 'end', icon: 'bell', label: t('Minimal') },
-        { value: 'rest', icon: 'play', label: t('Next set') },
-        { value: 'every', icon: 'sparkles', label: t('Trainer') },
-      ]}
-      value={level} onChange={onLevel} />
-    <button type="button" className="vdock-go" onClick={onOpen}>
-      <span>{t('Voice studio')}</span>
-      <span className="vdock-go-v">
-        <span className="vdock-badge">{styleTitle}</span>
-        <span className="vdock-sub">{t('Customize')}</span>
-        <Icon name="chevronRight" />
-      </span>
-    </button>
+    <div className={'vdock-fold' + (on ? ' open' : '')} inert={!on}><div>
+      <Segmented className="vdock-seg"
+        options={[
+          { value: 'end', icon: 'bell', label: t('Minimal') },
+          { value: 'rest', icon: 'play', label: t('Next set') },
+          { value: 'every', icon: 'sparkles', label: t('Trainer') },
+        ]}
+        value={level} onChange={onLevel} />
+      <button type="button" className="vdock-go" data-find={on ? voiceFind : undefined} onClick={onOpen}>
+        <span>{t('Voice')}</span>
+        <span className="vdock-go-v">
+          <span className="vdock-badge">{styleTitle}</span>
+          <span className="vdock-sub">{t('Customize')}</span>
+          <Icon name="chevronRight" />
+        </span>
+      </button>
+    </div></div>
   </div>
 }
 
@@ -1747,7 +1754,7 @@ function MoreRestTimersSheet({ close }) {
   return <>
     <h3>{t('More timers & bar')}</h3>
     <Section>
-      <Row icon="timer" iconTint="var(--yellow)" title={t('Rest between warm-ups')} accessory="chevron"
+      <Row icon="sunrise" iconTint="var(--yellow)" title={t('Rest between warm-ups')} accessory="chevron"
         subtitle={t('The last warm-up still gets the full rest before your first work set.')}
         value={warmAll === null ? t('Like the work sets') : warmAll > 0 ? fmtRest(warmAll) : t('No timer')}
         onClick={() => menuSheet({
@@ -1761,7 +1768,7 @@ function MoreRestTimersSheet({ close }) {
             }) },
           ],
         })} />
-      <Row icon="timer" iconTint="var(--teal)" title={t('Rest before the next exercise')} accessory="chevron"
+      <Row icon="chevronRight" iconTint="var(--teal)" title={t('Rest before the next exercise')} accessory="chevron"
         subtitle={t('After the last set of an exercise, while you walk to the next machine.')}
         value={nextAll === null ? t('Like the work sets') : nextAll > 0 ? fmtRest(nextAll) : t('No timer')}
         onClick={() => menuSheet({
@@ -1784,12 +1791,12 @@ function MoreRestTimersSheet({ close }) {
         })} />
     </Section>
     <Section title={t('Rest bar')}>
-      <Row icon="timer" iconTint="var(--teal)" title={t('Quick − / + buttons')}>
+      <Row icon="slider" iconTint="var(--indigo)" title={t('Quick − / + buttons')}>
         <Segmented className="seg-inline"
           options={[{ value: 15, label: t('{0} s', 15) }, { value: 30, label: t('{0} s', 30) }]}
           value={step} onChange={v => update(s => { if (v === 15) delete s.restStepSec; else s.restStepSec = v })} />
       </Row>
-      <Row icon="timer" iconTint="var(--grey)" title={t('When rest hits 0:00')}>
+      <Row icon="clock" iconTint="var(--grey)" title={t('When rest hits 0:00')}>
         <Segmented className="seg-inline"
           options={[{ value: 'stay', label: t('Stay') }, { value: 'hide', label: t('Hide after 3 s') }]}
           value={autoHide ? 'hide' : 'stay'} onChange={v => update(s => { if (v === 'hide') s.restAutoHide = true; else delete s.restAutoHide })} />
@@ -1840,12 +1847,19 @@ const playChoice = (S, id) => {
   const own = typeof id === 'string' && id.startsWith('u:') ? soundsOf(S).find(e => 'u:' + e.id === id) : null
   chime(true, own ? 'u:' + own.m.hash : id)
 }
+const REST_KIND_LOOK = {
+  warmup: ['sunrise', 'var(--yellow)'],
+  work: ['repeat', 'var(--pink)'],
+  superset: ['link', 'var(--indigo)'],
+  exercise: ['chevronRight', 'var(--teal)'],
+}
 function RestKindSounds({ S }) {
   return <Section title={t('A sound for each kind of rest')}
     footer={t('Know from your pocket whether to stay put, go back to the top of the superset or move on.')}>
     {REST_KINDS.map(k => {
       const own = kindChoice(S, k)
-      return <Row key={k} icon="bell" iconTint="var(--pink)" title={t(REST_KIND_COPY[k][0])}
+      const [icon, tint] = REST_KIND_LOOK[k] || ['bell', 'var(--pink)']
+      return <Row key={k} icon={icon} iconTint={tint} title={t(REST_KIND_COPY[k][0])}
         subtitle={own ? t(REST_KIND_COPY[k][1]) : t('Same as the rest ({0})', soundName(S, slotChoice(S, 'rest')))}
         value={own ? soundName(S, own) : null} accessory="chevron" onClick={() => restKindSheet(k)} />
     })}

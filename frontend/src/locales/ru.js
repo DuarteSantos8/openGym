@@ -6443,4 +6443,5 @@ export default {
   "When rest hits 0:00": "Когда на таймере 0:00",
   "{0} clip": "{0} клип",
   "{0} clips": {"one":"{0} клип","few":"{0} клипа","many":"{0} клипов","other":"{0} клипа"},
+  "Next set, countdowns and records": "Следующий подход, отсчёт и рекорды",
 }

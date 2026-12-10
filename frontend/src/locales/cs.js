@@ -6405,4 +6405,5 @@ export default {
   "When rest hits 0:00": "Když pauza dojde na 0:00",
   "{0} clip": "{0} klip",
   "{0} clips": {"one":"{0} klip","few":"{0} klipy","many":"{0} klipů","other":"{0} klipů"},
+  "Next set, countdowns and records": "Další série, odpočty a rekordy",
 }

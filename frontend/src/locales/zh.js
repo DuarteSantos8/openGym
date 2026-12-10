@@ -6439,4 +6439,5 @@ export default {
   "When rest hits 0:00": "计时归零后",
   "{0} clip": "{0} 个音频",
   "{0} clips": "{0} 个音频",
+  "Next set, countdowns and records": "下一组、倒计时和个人纪录",
 }

@@ -6439,4 +6439,5 @@ export default {
   "When rest hits 0:00": "आराम 0:00 पर पहुँचने पर",
   "{0} clip": "{0} क्लिप",
   "{0} clips": "{0} क्लिप",
+  "Next set, countdowns and records": "अगला सेट, काउंटडाउन और रिकॉर्ड",
 }

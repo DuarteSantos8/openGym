@@ -10,6 +10,9 @@ it('slides a settings page in from the right and its parent back in from the lef
   expect(pageMotion('/settings/workout', '/settings/advanced', 'PUSH')).toBe('push')
   expect(pageMotion('/settings/voice-list', '/settings/voice', 'POP')).toBe('pop')
   expect(pageMotion('/settings/voice', '/settings/alerts', 'POP')).toBe('pop')
+  expect(pageMotion('/coach', '/settings/voice', 'PUSH')).toBe('push')
+  expect(pageMotion('/settings/voice', '/coach', 'POP')).toBe('pop')
+  expect(pageMotion('/settings/voice', '/workout', 'POP')).toBe('pop')
 })
 
 it('keeps the fade for tabs, fresh loads, siblings and back into a deeper page', () => {

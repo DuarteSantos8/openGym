@@ -4735,6 +4735,7 @@ export const PT_BR_OVERRIDES = {
   "When rest hits 0:00": "Quando o descanso zera",
   "{0} clip": "{0} clipe",
   "{0} clips": "{0} clipes",
+  "Next set, countdowns and records": "Próxima série, contagens e recordes",
 }
 
 export default { ...pt, ...PT_BR_OVERRIDES }

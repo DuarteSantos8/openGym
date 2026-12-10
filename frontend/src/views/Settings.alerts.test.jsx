@@ -62,30 +62,31 @@ const mount = (find = null) => act(() => root.render(<Settings page="alerts" fin
 const names = () => [...host.querySelectorAll('.at .nm')].map(e => e.textContent)
 
 describe('Timer alerts page', () => {
-  it('iPhone: Sound, Flash the screen and a full-width Spoken cues, and the iPhone footer', () => {
+  it('iPhone: Sound and Flash tiles only (no duplicate Spoken cues tile) and concise iPhone footer', () => {
     mount()
-    expect(names()).toEqual(['Sound', 'Flash the screen', 'Spoken cues'])
-    expect([...host.querySelectorAll('.at.wide .nm')].map(e => e.textContent)).toEqual(['Spoken cues'])
+    expect(names()).toEqual(['Sound', 'Flash the screen'])
+    expect(host.querySelectorAll('.at.wide')).toHaveLength(0)
     expect([...host.querySelectorAll('.alert-foot .sect-f')].map(p => p.textContent)).toEqual([
-      'Says your next set, “10 seconds” and “Rest is over”, and counts holds down.',
       'Only while the app is on screen. Music turns down for a moment, it never stops.',
       'iPhone doesn’t let openGym vibrate. A sound or a flash does the job.',
     ])
     expect([...host.querySelectorAll('.lrow-t')].map(e => e.textContent)).not.toContain('Play a sound')
   })
 
-  it('a browser that cannot speak: two tiles and only the cannot-speak footer', () => {
+  it('a browser that cannot speak: two tiles, no Spoken cues console, and only the cannot-speak footer', () => {
     speak(false)
     mount()
     expect(names()).toEqual(['Sound', 'Flash the screen'])
+    expect(host.querySelector('.vdock')).toBeNull()
     expect([...host.querySelectorAll('.alert-foot .sect-f')].map(p => p.textContent)).toEqual(['This browser can’t speak. Try another one.'])
   })
 
-  it('Kinetic Hybrid card: Training focus presets, quick chips, Before rest ends and Docked Voice Quick-Bar', () => {
+  it('Live Studio Console: 3 focus presets with durations, Before rest ends, and unified Spoken cues card', () => {
     mount()
-    const pills = [...host.querySelectorAll('.ri-pill')].map(b => b.textContent)
-    expect(pills).toEqual(['Strength', 'Hypertrophy', 'Conditioning', 'Custom'])
-    const strength = [...host.querySelectorAll('.ri-pill')].find(b => b.textContent === 'Strength')
+    const pills = [...host.querySelectorAll('.ri-pill')]
+    expect(pills.map(b => b.querySelector('span')?.textContent)).toEqual(['Strength', 'Hypertrophy', 'Conditioning'])
+    expect(pills.map(b => b.querySelector('.ri-dur')?.textContent)).toEqual(['3:00', '1:30', '45s'])
+    const strength = pills.find(b => b.querySelector('span')?.textContent === 'Strength')
     act(() => { strength.click() })
     expect(mocks.S.restSec).toBe(180)
     expect(mocks.S.compoundRestSec).toBe(210)
@@ -95,24 +96,31 @@ describe('Timer alerts page', () => {
     act(() => { warn30.click() })
     expect(mocks.S.restWarnSec).toBe(30)
 
-    expect(host.querySelector('.vdock')).toBeNull()
-    mocks.S.spokenCues = true
+    expect(host.querySelector('.vdock.off')).not.toBeNull()
+    expect(host.querySelector('.vdock-fold.open')).toBeNull()
+    const cueSwitch = host.querySelector('.vdock [role="switch"]')
+    act(() => { cueSwitch.click() })
+    expect(mocks.S.spokenCues).toBe(true)
     mount()
-    expect(host.querySelector('.vdock')).not.toBeNull()
-    expect(host.querySelector('.vdock').textContent).toContain('Voice studio')
+    expect(host.querySelector('.vdock.on')).not.toBeNull()
+    expect(host.querySelector('.vdock-fold.open')).not.toBeNull()
+    expect(host.querySelector('.vdock-go').textContent).toContain('Voice')
     const trainer = [...host.querySelectorAll('.vdock-seg button')].find(b => b.textContent === 'Trainer')
     act(() => { trainer.click() })
     expect(mocks.S.cueLevel).toBe('every')
   })
 
-  it('Spoken cues: the strip is the Voice button and shows only while cues are on', () => {
+  it('Spoken cues: has a single Voice entry point inside the console card when on', () => {
     mount()
-    expect(host.querySelectorAll('.at')[2].querySelector('.at-op')).toBeNull()
+    expect(host.querySelectorAll('.vdock-go')).toHaveLength(1)
+    expect(host.querySelector('.vdock-fold').hasAttribute('inert')).toBe(true)
+    expect(host.querySelector('.vdock-go').dataset.find).toBeUndefined()
     mocks.S.spokenCues = true
     mount()
-    const strip = host.querySelectorAll('.at')[2].querySelector('button.at-op')
-    expect(strip.getAttribute('aria-label')).toBe('Voice')
-    expect(strip.dataset.find).toBe('Voice')
+    expect(host.querySelector('.vdock-fold').hasAttribute('inert')).toBe(false)
+    const go = host.querySelector('button.vdock-go')
+    expect(go.dataset.find).toBe('Voice')
+    expect(host.querySelectorAll('[data-find="Voice"]')).toHaveLength(1)
   })
 })
 

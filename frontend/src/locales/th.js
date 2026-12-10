@@ -6450,4 +6450,5 @@ export default {
   "When rest hits 0:00": "เมื่อเวลาถึง 0:00",
   "{0} clip": "{0} คลิป",
   "{0} clips": "{0} คลิป",
+  "Next set, countdowns and records": "เซตถัดไป นับถอยหลัง และสถิติ",
 }
