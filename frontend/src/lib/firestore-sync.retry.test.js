@@ -455,3 +455,73 @@ describe('firestore-sync tour races', { timeout: 60000 }, () => {
     await waitFor(() => h.docs.has('users/u1/routines/r-real'), 20000)
   }, 40000)
 })
+
+describe('firestore-sync isolation window', { timeout: 60000 }, () => {
+  it('the previous profile is swapped out synchronously at attach: window edits belong to the new account', async () => {
+    await signIn(baseS({ routines: [{ id: 'r-a', name: 'A Day' }] }), 'uA')
+    await mod.fbSignOut()
+    await flush(20)
+    h.docs.set('users/uB', { unit: 'lb' })
+    h.docs.set('users/uB/routines/r-b-cloud', { id: 'r-b-cloud', name: 'B Cloud' })
+    let release
+    h.readGate = new Promise(r => { release = r })
+    h.authObj.currentUser = { uid: 'uB', getIdToken: async () => 'tok', reload: async () => {} }
+    h.authCb({ uid: 'uB', email: '', displayName: '', providerData: [] })
+    h.authedUid = 'uB'
+    await flush(5) // attach is parked inside readAll
+    // A's profile is already gone from the store, before the read lands.
+    expect(store.state.S.routines).toEqual([])
+    store.setS({ ...store.state.S, routines: [{ id: 'r-b-window', name: 'Window Edit' }] })
+    release()
+    h.readGate = null
+    await waitFor(() => h.docs.has('users/uB/routines/r-b-window'), 20000)
+    const ids = store.state.S.routines.map(r => r.id)
+    expect(ids).toContain('r-b-cloud')
+    expect(ids).toContain('r-b-window')
+    expect(ids).not.toContain('r-a')
+    expect(store.state.S.unit).toBe('lb') // cloud meta wins over the fresh placeholder's defaults
+    expect(JSON.parse(localStorage.getItem('gym_fb_stash:uA')).routines.map(r => r.id)).toEqual(['r-a'])
+    expect(h.docs.has('users/uA/routines/r-b-window')).toBe(false)
+  }, 40000)
+
+  it('a failed initial load never leaves the new account editing the previous profile', async () => {
+    await signIn(baseS({ routines: [{ id: 'r-a', name: 'A Day' }] }), 'uA')
+    await mod.fbSignOut()
+    await flush(20)
+    h.failReads = true
+    await attachAs('uB') // B's initial load throws
+    await flush(20)
+    expect(store.state.S.routines).toEqual([]) // B's fresh copy, not A's profile
+    store.setS({ ...store.state.S, routines: [{ id: 'r-b-offline', name: 'Offline B' }] })
+    h.failReads = false
+    window.dispatchEvent(new Event('online')) // wake re-attach completes the load
+    await waitFor(() => h.docs.has('users/uB/routines/r-b-offline'), 20000)
+    expect(JSON.parse(localStorage.getItem('gym_fb_stash:uA')).routines.map(r => r.id)).toEqual(['r-a'])
+    expect(h.docs.has('users/uA/routines/r-b-offline')).toBe(false)
+  }, 40000)
+
+  it('an owner-mark write failure cannot cross-contaminate the stashes', async () => {
+    await signIn(baseS({ routines: [{ id: 'r-a', name: 'A Day' }] }), 'uA')
+    await mod.fbSignOut()
+    await flush(20)
+    const realSet = localStorage.setItem.bind(localStorage)
+    vi.spyOn(localStorage, 'setItem').mockImplementation((k, v) => {
+      if (k === 'gym_fb_owner') throw new Error('quota')
+      return realSet(k, v)
+    })
+    await attachAs('uB')
+    await flush(20)
+    // The stale mark naming uA is dropped, never left disagreeing with the store.
+    expect(localStorage.getItem('gym_fb_owner')).toBe(null)
+    store.setS({ ...store.state.S, routines: [{ id: 'r-b', name: 'B Day' }] })
+    await waitFor(() => h.docs.has('users/uB/routines/r-b'), 20000)
+    await attachAs('uA')
+    await flush(30)
+    const ids = store.state.S.routines.map(r => r.id)
+    expect(ids).toContain('r-a')
+    expect(ids).not.toContain('r-b')
+    // B's copy was stashed under B, not over A's stash.
+    expect(JSON.parse(localStorage.getItem('gym_fb_stash:uB')).routines.map(r => r.id)).toEqual(['r-b'])
+    expect(h.docs.has('users/uA/routines/r-b')).toBe(false)
+  }, 40000)
+})

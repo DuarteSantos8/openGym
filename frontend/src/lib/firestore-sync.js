@@ -60,8 +60,28 @@ function cacheUsername(uid, name) {
 // (unsynced edits and the running workout included) and restored if they return.
 const OWNER_KEY = 'gym_fb_owner'
 const stashKeyFor = uid => `gym_fb_stash:${uid}`
-function readOwner() { try { return localStorage.getItem(OWNER_KEY) || null } catch { return null } }
-function writeOwner(uid) { try { localStorage.setItem(OWNER_KEY, uid) } catch { /* the stash still isolates */ } }
+// When the persisted mark cannot be written (storage quota), the truth is
+// kept here for the page session instead: the mark must never name a
+// different account than the store holds, or the next switch would stash
+// this profile over that account's copy.
+let ownerOverride = null
+function readOwner() {
+  if (ownerOverride) return ownerOverride
+  try { return localStorage.getItem(OWNER_KEY) || null } catch { return null }
+}
+function writeOwner(uid) {
+  try {
+    localStorage.setItem(OWNER_KEY, uid)
+    ownerOverride = null
+    return true
+  } catch {
+    // Drop the stale mark rather than leave it naming the previous account,
+    // and carry the owner in memory until a write succeeds again.
+    try { localStorage.removeItem(OWNER_KEY) } catch { /* the override still holds */ }
+    ownerOverride = uid
+    return false
+  }
+}
 function readStash(uid) {
   try { const raw = localStorage.getItem(stashKeyFor(uid)); return raw ? JSON.parse(raw) : null } catch { return null }
 }
@@ -441,6 +461,37 @@ async function attachSession(useStore, uid) {
   }
   const inSandbox = () => !!useStore.getState().tourSandbox
 
+  // Account isolation, synchronously at attach entry, before the first await:
+  // a local copy owned by a different account is stashed for its owner and
+  // swapped out for this account's own copy (its stash, or a fresh profile)
+  // right now, not after the cloud read. Isolation used to happen after
+  // readAll, so between B signing in and the read landing the store still
+  // held A's profile, editable, under B's live session: B's edits in that
+  // window were stashed under A, and if B's initial load failed B stayed
+  // signed in on A's profile indefinitely. Swapped at entry, the window's
+  // edits are B's, a failed load leaves B on B's own copy, and the merge
+  // below simply merges the cloud into whatever the store now holds.
+  // The one deferral is the tour: mid-tour the store holds the sandbox copy
+  // and the real profile is the tour's to hand back, so isolation waits for
+  // the tour wait below (sandbox edits are discarded on exit either way, so
+  // no real profile is editable in the meantime).
+  let isolated = false
+  let freshBase = false // foreign with no stash: the store holds a fresh placeholder
+  const isolate = () => {
+    if (isolated) return
+    isolated = true
+    const owner = readOwner()
+    if (owner && owner !== uid) {
+      writeStash(owner, S())
+      const stashed = readStash(uid)
+      freshBase = !stashed
+      const base = stashed || (freshProfileFn ? freshProfileFn() : {})
+      useStore.getState().replaceState({ ...base, active: stashed ? (base.active ?? null) : null }, false)
+    }
+    writeOwner(uid)
+  }
+  if (!inSandbox()) isolate()
+
   const readAll = async () => {
     const [metaSnap, ...snaps] = await Promise.all([
       fs.getDoc(userRef),
@@ -609,39 +660,22 @@ async function attachSession(useStore, uid) {
   }
   if (session !== sess) return
   sess.remote = joined
-  // Account isolation: a local copy owned by a different account is stashed for
-  // its owner and never merged into or uploaded as this account's. This account
-  // starts from its own stash (if it left one here), else from its cloud copy
-  // alone. An unowned (guest) copy is adopted exactly as before.
-  const owner = readOwner()
-  const foreign = !!owner && owner !== uid
-  if (foreign) writeStash(owner, S())
-  const stashed = foreign ? readStash(uid) : null
+  isolate() // no-op unless the tour deferred it; the store holds this account's copy
   if (!exists && Object.values(split.lists).every(m => m.size === 0)) {
     sess.known = { meta: null, lists: { workouts: new Map(), routines: new Map(), exercises: new Map(), bodyweight: new Map(), measurements: new Map() } }
-    if (foreign) {
-      const base = stashed || (freshProfileFn ? freshProfileFn() : joined)
-      useStore.getState().replaceState({ ...base, active: stashed ? (base.active ?? null) : null }, false)
-    }
     sess.ready = true
-    writeOwner(uid)
     clearStash(uid)
     await enqueuePush(() => push(S()))
   } else {
     sess.known = splitHashes(split)
-    let merged
-    if (foreign && !stashed) {
-      // Cloud copy only, over fresh defaults for any field the meta lacks; the
-      // previous account's running workout stays in their stash, not here.
-      merged = { ...(freshProfileFn ? freshProfileFn() : {}), ...joined, active: null }
-    } else {
-      const local = foreign ? stashed : S()
-      merged = mergeStates(joined, local)
-      merged.active = local.active // a workout in progress is this device's alone
-    }
-    if (entryHash(merged) !== entryHash(S())) useStore.getState().replaceState(merged, false)
+    const local = S()
+    // A fresh placeholder base (foreign account, no stash) must not win meta
+    // fields over the cloud copy with its defaults: prefer the cloud side,
+    // lists still union, so anything created during the load window survives.
+    const merged = mergeStates(joined, local, freshBase ? { prefer: 'a' } : undefined)
+    merged.active = local.active // a workout in progress is this device's alone
+    if (entryHash(merged) !== entryHash(local)) useStore.getState().replaceState(merged, false)
     sess.ready = true
-    writeOwner(uid)
     clearStash(uid)
     await enqueuePush(() => push(useStore.getState().S))
   }
