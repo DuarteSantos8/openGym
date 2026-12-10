@@ -18,6 +18,7 @@ const wire = { calls: [], answer: null }
 vi.mock('./capacitor-fetch.js', () => ({
   nativeFetch: async (url, init) => {
     wire.calls.push({ url, init, body: init.body ? JSON.parse(init.body) : null })
+    wire.reached?.()
     const a = await (typeof wire.answer === 'function' ? wire.answer(wire.calls.length, url, init) : wire.answer)
     return { ok: a.status < 300, status: a.status, text: async () => JSON.stringify(a.body), json: async () => a.body }
   }
@@ -493,11 +494,22 @@ describe('Voice script jobs and cancellation on the phone', () => {
 
   it('a voice result that arrives after Forget is not written back', async () => {
     let release
+    const reached = new Promise(r => { wire.reached = r })
     wire.answer = () => new Promise(resolve => { release = () => resolve(chat(JSON.stringify({ coach_contract: 1, opener: ['Go.'], exercises: [], record: ['Best.'], closer: ['Done.'] }))) })
     await local.localVoice(state(), { routineId: 'r1', voiceStyle: 'calm' })
+    await reached // the request is on the wire, so Forget really comes before its answer
     await local.localForget()
-    release?.()
+    release()
     await new Promise(r => setTimeout(r, 20))
+    wire.reached = null
+    expect((await local.localStatus()).voice).toBeNull()
+  })
+
+  it('a Forget during startup stops the run before it starts', async () => {
+    const started = local.localVoice(state(), { routineId: 'r1', voiceStyle: 'calm' })
+    await local.localForget() // runs while start() is still awaiting the daily count
+    await expect(started).rejects.toMatchObject({ status: 503 })
+    expect(wire.calls).toHaveLength(0)
     expect((await local.localStatus()).voice).toBeNull()
   })
 
