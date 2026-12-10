@@ -162,3 +162,17 @@ describe('routine order', () => {
     expect(back.routines.map(r => r.id)).toEqual(['a', 'b'])
   })
 })
+
+describe('firestore-model fb-dup prefix collision', () => {
+  it('a real workout id starting with fb-dup: keeps its identity and doc key', () => {
+    const state = { workouts: [{ id: 'fb-dup:imported-1', d: '2026-10-20', start: '18:00', entries: [] }] }
+    const split = splitState(state)
+    expect([...split.lists.workouts.keys()]).toEqual(['fb-dup:imported-1'])
+    expect(split.lists.workouts.get('fb-dup:imported-1').id).toBe('fb-dup:imported-1')
+    const back = joinDocs(split)
+    expect(back.workouts).toHaveLength(1)
+    expect(back.workouts[0].id).toBe('fb-dup:imported-1')
+    // And the second round-trip is a fixed point.
+    expect([...splitState(back).lists.workouts.keys()]).toEqual(['fb-dup:imported-1'])
+  })
+})

@@ -23,7 +23,14 @@
 // entry without it, so the cloud shape never changes. A lone id-less workout keeps
 // the plain key and no id, exactly as before.
 const DUP_ID_PREFIX = 'fb-dup:'
-const isDupId = id => typeof id === 'string' && id.startsWith(DUP_ID_PREFIX)
+// Only the exact synthetic shape counts: the prefix plus a suffixed fallback
+// key (`${d}|${start}#2`). A real workout id that merely starts with the
+// prefix (an imported backup can carry one) is a real id: treating it as
+// synthetic stripped it on split and re-keyed its doc. A real id that
+// matches the full synthetic shape is indistinguishable from one, but it
+// round-trips to itself: split stores it under the suffixed key with the id
+// stripped, joinDocs hands the same id back.
+const isDupId = id => typeof id === 'string' && /^fb-dup:.+\|.*#[2-9]\d*$/.test(id)
 
 export const FB_LISTS = [
   { field: 'workouts', coll: 'workouts', key: w => (w?.id != null
