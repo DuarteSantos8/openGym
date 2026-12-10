@@ -15,7 +15,7 @@
 //   passkeyChallenges/{id}      { kind, challenge, username, userHandle, expiresAt }
 import { initializeApp, cert, getApps } from 'firebase-admin/app'
 import { getAuth } from 'firebase-admin/auth'
-import { getFirestore } from 'firebase-admin/firestore'
+import { getFirestore, Timestamp } from 'firebase-admin/firestore'
 import { randomUUID } from 'node:crypto'
 
 export const RP_ID = process.env.WEBAUTHN_RP_ID || 'your-app.vercel.app'
@@ -45,13 +45,24 @@ export async function body(req) {
   try { return JSON.parse(Buffer.concat(chunks).toString('utf8')) } catch { return {} }
 }
 
-export const validUsername = name => typeof name === 'string' && /^[A-Za-z0-9_.-]{1,40}$/.test(name.trim())
+// The username becomes a Firestore document id (passkeyUsers/{username}), so names
+// Firestore itself refuses as ids are refused here with the plain 400, not a 500 from
+// the doc() call: '.' and '..' alone, and anything wrapped in double underscores
+// (Firestore's reserved pattern).
+export const validUsername = name => typeof name === 'string'
+  && /^[A-Za-z0-9_.-]{1,40}$/.test(name.trim())
+  && !/^\.{1,2}$/.test(name.trim())
+  && !/^__.*__$/.test(name.trim())
 export const b64u = buf => Buffer.from(buf).toString('base64url')
 export const fromB64u = s => Buffer.from(s, 'base64url')
 
 export async function saveChallenge(db, kind, data) {
   const id = randomUUID()
-  await db.collection('passkeyChallenges').doc(id).set({ ...data, kind, expiresAt: Date.now() + CHALLENGE_TTL_MS })
+  // expiresAt is a Firestore Timestamp (not epoch millis) so a TTL policy on the field
+  // can sweep abandoned challenges: login-options is unauthenticated and writes one doc
+  // per call, and nothing else ever deletes the ones nobody spends (docs/FIREBASE_SYNC.md
+  // carries the one-time console step).
+  await db.collection('passkeyChallenges').doc(id).set({ ...data, kind, expiresAt: Timestamp.fromMillis(Date.now() + CHALLENGE_TTL_MS) })
   return id
 }
 
@@ -59,11 +70,19 @@ export async function saveChallenge(db, kind, data) {
 export async function takeChallenge(db, id, kind) {
   if (!id) return null
   const ref = db.collection('passkeyChallenges').doc(String(id))
-  const snap = await ref.get()
-  if (!snap.exists) return null
-  await ref.delete()
-  const d = snap.data()
-  if (d.kind !== kind || Date.now() > d.expiresAt) return null
+  // Read and delete in ONE transaction: get-then-delete outside one let two concurrent
+  // requests carrying the same challengeId both read the document and both receive the
+  // challenge, so a replayed response could pass verification inside the race window.
+  const d = await db.runTransaction(async tx => {
+    const snap = await tx.get(ref)
+    if (!snap.exists) return null
+    tx.delete(ref)
+    return snap.data()
+  })
+  if (!d) return null
+  // expiresAt is a Timestamp now; epoch millis from an older deploy still reads.
+  const expiresAt = typeof d.expiresAt?.toMillis === 'function' ? d.expiresAt.toMillis() : d.expiresAt
+  if (d.kind !== kind || Date.now() > expiresAt) return null
   return d
 }
 

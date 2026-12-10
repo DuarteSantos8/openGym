@@ -16,6 +16,9 @@ export default handler(async (req, res) => {
 
   const verification = await verifyAuthenticationResponse({
     response, expectedChallenge: ch.challenge, expectedOrigin: ORIGIN, expectedRPID: RP_ID,
+    // Options ask 'preferred'; the verifier defaults to requiring UV, which would
+    // reject a PIN-less security key the options allowed.
+    requireUserVerification: false,
     credential: { id: credSnap.id, publicKey: fromB64u(cred.publicKey), counter: cred.counter || 0 },
   })
   if (!verification.verified) return send(res, 400, { error: 'Passkey could not be verified' })

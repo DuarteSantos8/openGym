@@ -12,7 +12,8 @@
 //     remaining sign-in method (the lockout guard).
 import { describe, it } from 'node:test'
 import assert from 'node:assert/strict'
-import { listSignInMethods, linkOptions, linkVerify, removePasskey } from '../api/passkey/_methods.js'
+import { listSignInMethods, linkOptions, linkVerify, removePasskey, unlinkGoogle, registerPasskey } from '../api/passkey/_methods.js'
+import { validUsername, saveChallenge, takeChallenge } from '../api/passkey/_lib.js'
 
 // ---- in-memory Firestore fake: just the surface _lib.js and the endpoints use
 function fakeDb(seed = {}) {
@@ -55,19 +56,29 @@ function fakeDb(seed = {}) {
         set: (r, data) => { store.set(`${r._coll}/${r.id}`, { ...data }) },
         delete: r => { store.delete(`${r._coll}/${r.id}`) },
       }
-      await fn(tx)
+      return fn(tx) // the real runTransaction resolves with the callback result
     },
   }
 }
 
-const fakeAuth = (providersByUid = {}) => ({
-  async getUser(uid) {
-    if (!(uid in providersByUid)) throw new Error('no such user')
-    return { providerData: providersByUid[uid].map(providerId => ({ providerId })) }
-  },
-  // Deliberately no createUser: link-verify must never create an Auth user, and a call
-  // would throw here and fail the test loudly.
-})
+const fakeAuth = (providersByUid = {}) => {
+  const calls = { created: [], deleted: [], unlinked: [] }
+  return {
+    calls,
+    async getUser(uid) {
+      if (!(uid in providersByUid)) throw new Error('no such user')
+      return { providerData: providersByUid[uid].map(providerId => ({ providerId })) }
+    },
+    async createUser({ displayName }) {
+      const uid = `uid-new-${calls.created.length + 1}`
+      calls.created.push({ uid, displayName })
+      return { uid }
+    },
+    async deleteUser(uid) { calls.deleted.push(uid) },
+    async updateUser(uid, patch) { calls.unlinked.push([uid, patch]) },
+    async createCustomToken(uid) { return `token-for-${uid}` },
+  }
+}
 
 const UID = 'uid-alex'
 const OTHER = 'uid-someone-else'
@@ -219,5 +230,161 @@ describe('removePasskey (lockout guard + ownership)', () => {
     const { status } = await removePasskey({ uid: UID, reqBody: { credentialId: 'cred-9' }, db, auth: fakeAuth({ [UID]: [] }) })
     assert.equal(status, 404)
     assert.equal(db._store.has('passkeys/cred-9'), true)
+  })
+})
+
+
+describe('linkVerify credential ownership', () => {
+  it('refuses a credential id that already belongs to another account, overwriting nothing', async () => {
+    // Credential ids are public (login-options hands them out): a response carrying a
+    // victim's id with the attacker's key must not replace the victim's document.
+    const db = fakeDb({ passkeys: { 'cred-new': { uid: UID, username: 'Alex', publicKey: 'VICTIM-KEY' } } })
+    const { payload } = await linkOptions({ uid: OTHER, reqBody: { username: 'NewName' }, db, generate: genStub })
+    const { status } = await linkVerify({ uid: OTHER, reqBody: { challengeId: payload.challengeId, response: { id: 'cred-new', response: {} } }, db, verify: verifyStub })
+    assert.equal(status, 409)
+    assert.equal(db._store.get('passkeys/cred-new').uid, UID)
+    assert.equal(db._store.get('passkeys/cred-new').publicKey, 'VICTIM-KEY')
+    assert.equal(db._store.has('passkeyUsers/NewName'), false)
+  })
+})
+
+describe('unlinkGoogle (last-method guard, server side)', () => {
+  it('refuses while no passkey remains, and never calls the unlink', async () => {
+    const db = fakeDb({})
+    const auth = fakeAuth({ [OTHER]: ['google.com'] })
+    const { status } = await unlinkGoogle({ uid: OTHER, db, auth })
+    assert.equal(status, 409)
+    assert.deepEqual(auth.calls.unlinked, [])
+  })
+
+  it('unlinks through the Admin SDK while a passkey remains', async () => {
+    const db = fakeDb({ passkeys: { 'cred-1': { uid: UID, username: 'Alex' } } })
+    const auth = fakeAuth({ [UID]: ['google.com'] })
+    const { status } = await unlinkGoogle({ uid: UID, db, auth })
+    assert.equal(status, 200)
+    assert.deepEqual(auth.calls.unlinked, [[UID, { providersToUnlink: ['google.com'] }]])
+    // The guard claim is released afterwards.
+    assert.equal(db._store.has(`passkeyGuards/${UID}`), false)
+  })
+
+  it('a fresh guard claim (the other operation in flight) refuses both directions', async () => {
+    const db = fakeDb({
+      passkeys: { 'cred-1': { uid: UID, username: 'Alex' } },
+      passkeyGuards: { [UID]: { token: 'other-tab', at: Date.now() } },
+    })
+    const auth = fakeAuth({ [UID]: ['google.com'] })
+    assert.equal((await unlinkGoogle({ uid: UID, db, auth })).status, 409)
+    assert.equal((await removePasskey({ uid: UID, reqBody: { credentialId: 'cred-1' }, db, auth })).status, 409)
+    assert.equal(db._store.has('passkeys/cred-1'), true)
+    assert.deepEqual(auth.calls.unlinked, [])
+  })
+
+  it('an expired guard claim does not block', async () => {
+    const db = fakeDb({
+      passkeys: { 'cred-1': { uid: UID, username: 'Alex' } },
+      passkeyGuards: { [UID]: { token: 'crashed', at: Date.now() - 60000 } },
+    })
+    const auth = fakeAuth({ [UID]: ['google.com'] })
+    assert.equal((await unlinkGoogle({ uid: UID, db, auth })).status, 200)
+  })
+})
+
+describe('registerPasskey', () => {
+  async function started(db, name) {
+    const id = await saveChallenge(db, 'reg', { username: name, challenge: 'challenge-abc', userHandle: 'handle-1' })
+    return id
+  }
+
+  it('first registration creates the account, the map and the credential', async () => {
+    const db = fakeDb({})
+    const auth = fakeAuth({})
+    const challengeId = await started(db, 'Fresh')
+    const { status, payload } = await registerPasskey({
+      name: 'Fresh', challengeId, response: { id: 'cred-new', response: {} }, bearer: null, db, auth, verify: verifyStub,
+    })
+    assert.equal(status, 200)
+    assert.equal(payload.username, 'Fresh')
+    assert.equal(db._store.get('passkeyUsers/Fresh').uid, payload.uid)
+    assert.equal(db._store.get('passkeys/cred-new').uid, payload.uid)
+    assert.deepEqual(auth.calls.deleted, [])
+  })
+
+  it('a victim credential id under a fresh username is refused and overwrites nothing', async () => {
+    const db = fakeDb({ passkeys: { 'cred-new': { uid: UID, username: 'Alex', publicKey: 'VICTIM-KEY' } } })
+    const auth = fakeAuth({})
+    const challengeId = await started(db, 'Attacker')
+    const { status } = await registerPasskey({
+      name: 'Attacker', challengeId, response: { id: 'cred-new', response: {} }, bearer: null, db, auth, verify: verifyStub,
+    })
+    assert.equal(status, 409)
+    assert.equal(db._store.get('passkeys/cred-new').uid, UID)
+    assert.equal(db._store.get('passkeys/cred-new').publicKey, 'VICTIM-KEY')
+    assert.equal(db._store.has('passkeyUsers/Attacker'), false)
+    assert.deepEqual(auth.calls.created, []) // refused before any account was created
+  })
+
+  it('a name claimed meanwhile conflicts and the orphan Auth user is deleted', async () => {
+    const db = fakeDb({})
+    const auth = fakeAuth({})
+    const challengeId = await started(db, 'Racey')
+    // The claim lands after the core's first map read: simulate by claiming inside
+    // createUser, which runs between that read and the transaction.
+    const realCreate = auth.createUser
+    auth.createUser = async args => {
+      const user = await realCreate(args)
+      db._store.set('passkeyUsers/Racey', { uid: UID, userHandle: 'winner' })
+      return user
+    }
+    const { status } = await registerPasskey({
+      name: 'Racey', challengeId, response: { id: 'cred-new', response: {} }, bearer: null, db, auth, verify: verifyStub,
+    })
+    assert.equal(status, 409)
+    assert.equal(db._store.get('passkeyUsers/Racey').uid, UID)
+    assert.equal(db._store.has('passkeys/cred-new'), false)
+    assert.equal(auth.calls.deleted.length, 1)
+    assert.equal(auth.calls.deleted[0], auth.calls.created[0].uid)
+  })
+
+  it('an existing name without its bearer token is refused before verification', async () => {
+    const db = fakeDb({ passkeyUsers: { Alex: { uid: UID, userHandle: 'h1' } } })
+    const auth = fakeAuth({})
+    const challengeId = await started(db, 'Alex')
+    const { status } = await registerPasskey({
+      name: 'Alex', challengeId, response: { id: 'cred-new', response: {} }, bearer: null, db, auth, verify: verifyStub,
+    })
+    assert.equal(status, 409)
+    assert.deepEqual(auth.calls.created, [])
+  })
+})
+
+describe('validUsername and challenges', () => {
+  it('rejects names Firestore refuses as document ids', () => {
+    for (const bad of ['.', '..', '__x__', '__reserved__', '', 'has space', 'a/b', 'x'.repeat(41)]) {
+      assert.equal(validUsername(bad), false, bad)
+    }
+    for (const good of ['Alex', 'a.b', 'a_b-c', '__x', 'x__']) {
+      assert.equal(validUsername(good), true, good)
+    }
+  })
+
+  it('a challenge is single-use and carries a TTL Timestamp', async () => {
+    const db = fakeDb({})
+    const id = await saveChallenge(db, 'reg', { username: 'Alex', challenge: 'c', userHandle: 'h' })
+    const stored = db._store.get(`passkeyChallenges/${id}`)
+    assert.equal(typeof stored.expiresAt.toMillis, 'function')
+    const taken = await takeChallenge(db, id, 'reg')
+    assert.equal(taken.username, 'Alex')
+    assert.equal(await takeChallenge(db, id, 'reg'), null)
+  })
+
+  it('an expired challenge (either expiry shape) is refused', async () => {
+    const db = fakeDb({
+      passkeyChallenges: {
+        old1: { kind: 'reg', username: 'A', challenge: 'c', expiresAt: Date.now() - 1000 },
+        old2: { kind: 'reg', username: 'A', challenge: 'c', expiresAt: { toMillis: () => Date.now() - 1000 } },
+      },
+    })
+    assert.equal(await takeChallenge(db, 'old1', 'reg'), null)
+    assert.equal(await takeChallenge(db, 'old2', 'reg'), null)
   })
 })

@@ -5,7 +5,8 @@ import {
   saveChallenge, takeChallenge, b64u, RP_ID, RP_NAME, ORIGIN,
 } from './_lib.js'
 
-// The four Sign-in methods cores (list / link-options / link-verify / remove),
+// The Sign-in methods cores (list / link-options / link-verify / remove / unlink-google,
+// plus the register core the register-verify route delegates to),
 // served by the single [action].js function in this folder. They live in one
 // underscore module (not a route, so it costs no function) because the Hobby
 // plan caps a deployment at 12 Serverless Functions and four separate endpoint
@@ -95,6 +96,9 @@ export async function linkVerify({ uid, reqBody, db, verify = verifyRegistration
 
   const verification = await verify({
     response, expectedChallenge: ch.challenge, expectedOrigin: ORIGIN, expectedRPID: RP_ID,
+    // The options ask for user verification 'preferred'; the verifier defaults to
+    // requiring it, which would reject a PIN-less security key the options allowed.
+    requireUserVerification: false,
   })
   if (!verification.verified || !verification.registrationInfo) {
     return { status: 400, payload: { error: 'Passkey could not be verified' } }
@@ -103,10 +107,15 @@ export async function linkVerify({ uid, reqBody, db, verify = verifyRegistration
 
   const mapRef = db.collection('passkeyUsers').doc(ch.username)
   const credRef = db.collection('passkeys').doc(credential.id)
-  let conflict = false
+  let conflict = null
   await db.runTransaction(async tx => {
     const mapSnap = await tx.get(mapRef)
-    if (mapSnap.exists && mapSnap.data().uid !== uid) { conflict = true; return }
+    const credSnap = await tx.get(credRef)
+    // Credential ids are not secret (login-options hands them out), so a response
+    // carrying somebody else's credential id must never overwrite their document:
+    // an existing credential is a conflict, whoever it belongs to.
+    if (credSnap.exists) { conflict = 'That passkey is already registered'; return }
+    if (mapSnap.exists && mapSnap.data().uid !== uid) { conflict = 'That username is taken. Pick another one'; return }
     if (!mapSnap.exists) tx.set(mapRef, { uid, userHandle: ch.userHandle, createdAt: Date.now() })
     tx.set(credRef, {
       uid, username: ch.username,
@@ -118,7 +127,7 @@ export async function linkVerify({ uid, reqBody, db, verify = verifyRegistration
       createdAt: Date.now(),
     })
   })
-  if (conflict) return { status: 409, payload: { error: 'That username is taken. Pick another one' } }
+  if (conflict) return { status: 409, payload: { error: conflict } }
   return { status: 200, payload: { ok: true, username: ch.username } }
 }
 
@@ -142,21 +151,150 @@ export async function removePasskey({ uid, reqBody, db, auth }) {
   if (!snap.exists || snap.data().uid !== uid) {
     return { status: 404, payload: { error: 'Passkey not found' } }
   }
-  const providers = await providerIdsOf(auth, uid)
-  // The lockout check and the delete run in ONE transaction over the caller's
-  // credential list: checked-then-deleted outside one, two parallel removals of
-  // the account's last two passkeys would each see one remaining, both pass,
-  // and lock the account out between them.
-  let result = null
+  // The guard serializes this against unlinkGoogle (and another removal): the two
+  // operations read different ground truths (the credential list here, the provider
+  // list there), so interleaved across tabs each could see the other method still
+  // present, both proceed, and leave the account with no way in at all.
+  const release = await acquireMethodGuard(db, uid)
+  if (!release) return { status: 409, payload: { error: 'Another sign-in change is in progress. Try again in a moment' } }
+  try {
+    const providers = await providerIdsOf(auth, uid)
+    // The lockout check and the delete run in ONE transaction over the caller's
+    // credential list: checked-then-deleted outside one, two parallel removals of
+    // the account's last two passkeys would each see one remaining, both pass,
+    // and lock the account out between them.
+    let result = null
+    await db.runTransaction(async tx => {
+      const credsSnap = await tx.get(db.collection('passkeys').where('uid', '==', uid))
+      const remaining = credsSnap.docs.filter(d => d.id !== credentialId).length
+      if (remaining === 0 && !providers.includes('google.com')) {
+        result = { status: 409, payload: { error: 'That passkey is your only way in. Link Google or add another passkey first' } }
+        return
+      }
+      tx.delete(ref)
+      result = { status: 200, payload: { ok: true, passkeys: remaining } }
+    })
+    return result
+  } finally { await release() }
+}
+
+// ---- the last-method guard shared by removePasskey and unlinkGoogle
+//
+// One Firestore doc per account, claimed in a transaction: while a claim is fresh
+// (30 s, far longer than either operation takes) the other operation is refused with
+// a plain "try again", so the two can never interleave on stale reads. A crashed
+// holder blocks sign-in changes for at most that window, never forever.
+const METHOD_GUARD_TTL_MS = 30000
+async function acquireMethodGuard(db, uid) {
+  const ref = db.collection('passkeyGuards').doc(uid)
+  const token = b64u(randomBytes(16))
+  let held = false
   await db.runTransaction(async tx => {
-    const credsSnap = await tx.get(db.collection('passkeys').where('uid', '==', uid))
-    const remaining = credsSnap.docs.filter(d => d.id !== credentialId).length
-    if (remaining === 0 && !providers.includes('google.com')) {
-      result = { status: 409, payload: { error: 'That passkey is your only way in. Link Google or add another passkey first' } }
-      return
-    }
-    tx.delete(ref)
-    result = { status: 200, payload: { ok: true, passkeys: remaining } }
+    const snap = await tx.get(ref)
+    if (snap.exists && Date.now() - (snap.data().at || 0) < METHOD_GUARD_TTL_MS) { held = true; return }
+    tx.set(ref, { token, at: Date.now() })
   })
-  return result
+  if (held) return null
+  return async () => {
+    await db.runTransaction(async tx => {
+      const snap = await tx.get(ref)
+      if (snap.exists && snap.data().token === token) tx.delete(ref)
+    }).catch(() => { /* the claim expires on its own */ })
+  }
+}
+
+// ---- unlink-google: POST (Bearer ID token) {} → { ok }
+//
+// Unlinking Google used to call Firebase Auth straight from the browser, checking
+// nothing: with Google linked and one passkey left, a tab holding a stale list could
+// unlink Google after another tab removed the passkey, leaving no way in. The unlink
+// therefore runs here, under the same guard as passkey removal, and is refused while
+// no passkey credential remains. The Admin SDK performs the unlink itself.
+export async function unlinkGoogle({ uid, db, auth }) {
+  const release = await acquireMethodGuard(db, uid)
+  if (!release) return { status: 409, payload: { error: 'Another sign-in change is in progress. Try again in a moment' } }
+  try {
+    const creds = await credsOfUid(db, uid)
+    if (!creds.length) {
+      return { status: 409, payload: { error: 'That Google sign-in is your only way in. Add a passkey first' } }
+    }
+    const providers = await providerIdsOf(auth, uid)
+    if (!providers.includes('google.com')) return { status: 200, payload: { ok: true } }
+    await auth.updateUser(uid, { providersToUnlink: ['google.com'] })
+    return { status: 200, payload: { ok: true } }
+  } finally { await release() }
+}
+
+// ---- register: the register-verify route's core
+// POST { username, challengeId, response } → { token, uid, username }
+//
+// First registration for a username creates the Firebase Auth user; the custom token
+// in the reply is what the browser signs in with (signInWithCustomToken). The map
+// record and the credential land in ONE transaction that refuses an existing
+// credential id (ids are public: login-options hands them out, so a response carrying
+// a victim's id must never overwrite their document) and a username claimed by
+// another uid meanwhile. An Auth user created for an attempt that then conflicts or
+// fails is deleted again, so the name is never left pointing at an account with no
+// credential, locked until somebody edits Firestore by hand.
+export async function registerPasskey({ name, challengeId, response, bearer, db, auth, verify = verifyRegistrationResponse }) {
+  const ch = await takeChallenge(db, challengeId, 'reg')
+  if (!ch || ch.username !== name) return { status: 400, payload: { error: 'That registration expired. Try again' } }
+
+  const mapRef = db.collection('passkeyUsers').doc(name)
+  const mapSnap = await mapRef.get()
+  if (mapSnap.exists && bearer !== mapSnap.data().uid) {
+    return { status: 409, payload: { error: 'That username already has a passkey' } }
+  }
+
+  const verification = await verify({
+    response, expectedChallenge: ch.challenge, expectedOrigin: ORIGIN, expectedRPID: RP_ID,
+    requireUserVerification: false, // options ask 'preferred'; see linkVerify
+  })
+  if (!verification.verified || !verification.registrationInfo) {
+    return { status: 400, payload: { error: 'Passkey could not be verified' } }
+  }
+  const { credential, credentialBackedUp, credentialDeviceType } = verification.registrationInfo
+  const credRef = db.collection('passkeys').doc(credential.id)
+  // Checked before any Auth user is created, and again inside the transaction below
+  // for the race: an existing credential id is never overwritten.
+  if ((await credRef.get()).exists) {
+    return { status: 409, payload: { error: 'That passkey is already registered' } }
+  }
+
+  let uid, userHandle, createdUser = false
+  if (mapSnap.exists) {
+    uid = mapSnap.data().uid; userHandle = mapSnap.data().userHandle
+  } else {
+    const user = await auth.createUser({ displayName: name })
+    uid = user.uid; userHandle = ch.userHandle; createdUser = true
+  }
+
+  try {
+    let conflict = null
+    await db.runTransaction(async tx => {
+      const mapNow = await tx.get(mapRef)
+      const credNow = await tx.get(credRef)
+      if (credNow.exists) { conflict = 'That passkey is already registered'; return }
+      if (mapNow.exists && mapNow.data().uid !== uid) { conflict = 'That username already has a passkey'; return }
+      if (!mapNow.exists) tx.set(mapRef, { uid, userHandle, createdAt: Date.now() })
+      tx.set(credRef, {
+        uid, username: name,
+        publicKey: b64u(credential.publicKey),
+        counter: credential.counter || 0,
+        transports: response.response?.transports || [],
+        backedUp: !!credentialBackedUp,
+        deviceType: credentialDeviceType || null,
+        createdAt: Date.now(),
+      })
+    })
+    if (conflict) {
+      if (createdUser) await auth.deleteUser(uid).catch(() => {})
+      return { status: 409, payload: { error: conflict } }
+    }
+  } catch (e) {
+    if (createdUser) await auth.deleteUser(uid).catch(() => {})
+    throw e
+  }
+  const token = await auth.createCustomToken(uid)
+  return { status: 200, payload: { token, uid, username: name } }
 }
