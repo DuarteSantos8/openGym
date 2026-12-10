@@ -55,6 +55,15 @@ describe('network log', () => {
     expect(netLog().since).toBeGreaterThan(0)
   })
 
+  it('leaves an opaque no-cors answer with an unknown outcome', async () => {
+    const win = { fetch: vi.fn(() => Promise.resolve({ type: 'opaque', status: 0, ok: false })), navigator: {} }
+    startNetLog(win)
+    await win.fetch('https://example.org/probe', { mode: 'no-cors' })
+    const e = netLog().entries[0]
+    expect(e).toMatchObject({ status: null, ok: null, pending: false })
+    expect(e.ms).toBeGreaterThanOrEqual(0)
+  })
+
   it('records response status, elapsed time, redacted errors, and clears cleanly', async () => {
     const id = logRequest('https://generativelanguage.googleapis.com/v1beta/models', { method: 'POST', via: 'native', at: 1000, track: true })
     expect(netLog().entries[0].pending).toBe(true)

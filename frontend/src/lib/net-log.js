@@ -137,7 +137,8 @@ export function startNetLog(win = globalThis) {
       if (id) {
         if (p && typeof p.then === 'function') {
           p.then(
-            res => finishRequest(id, { status: res?.status ?? null, ok: res?.ok ?? null }),
+            // A no-cors answer is opaque (status 0, ok false) though it reached the server: outcome unknown, not failed.
+            res => finishRequest(id, res?.type === 'opaque' ? {} : { status: res?.status ?? null, ok: res?.ok ?? null }),
             err => finishRequest(id, { ok: false, error: err?.name === 'AbortError' ? 'aborted' : (err?.message || 'network error') })
           )
         } else {
