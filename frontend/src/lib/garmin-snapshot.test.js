@@ -44,14 +44,17 @@ describe('the Garmin snapshot', () => {
 
   it('omits session notes without reducing the exercise window or changing the shared snapshot', () => {
     const snap = wearSnap()
+    const baseline = structuredClone(snap)
     const expected = garminSnapshot(snap)
+    expect(snap).toEqual(baseline)
     const note = 'Long workout note '.repeat(100)
     snap.active.note = note
+    const before = structuredClone(snap)
     const out = garminSnapshot(snap)
     expect(out.active).not.toHaveProperty('note')
     expect(out).toEqual(expected)
     expect(bytes(out)).toBeLessThanOrEqual(GARMIN_MAX_BYTES)
-    expect(snap.active.note).toBe(note)
+    expect(snap).toEqual(before)
   })
 
   it('carries the redesign look (accent, crown, effort) only when the phone has it', () => {
