@@ -4,6 +4,7 @@
 import { describe, expect, it } from 'vitest'
 import { isOwnRecord, mergeHeartRate, mergeWeighIns, lacksHeartRate, hubReadingId, keepHeartCurve, stillSpans } from './health-read.js'
 import { removeWeighIn } from './weigh-ins.js'
+import { syncKeyOf } from './workout-date.ts'
 import { healthRecords, planSync } from './health-connect.js'
 import { mergeBodyweight, mergeStates, stampChange } from './sync-merge.ts'
 import { logWeighIn } from './bodyweight.js'
@@ -225,6 +226,21 @@ describe('keepHeartCurve', () => {
     // unchanged bounds: kept as before
     expect(keepHeartCurve(S(), 'w', read(10), 99, readFor)).toBe(true)
     expect(stillSpans(S(), 'x', readFor)).toBe(false)
+  })
+
+  // A workout from before ids: found by the key the sync gives it (day and start), never by an
+  // undefined id that the first other id-less workout would match too.
+  it('keeps the curve with an older workout without an id, and only with that one', () => {
+    const old = { d: '2026-11-02', start: T, end: T + 600000, entries: [], _ts: 1 }
+    const other = { d: '2026-11-01', start: T - 86400000, end: T - 86400000 + 600000, entries: [], _ts: 1 }
+    const s = { workouts: [other, old] }
+    const key = syncKeyOf(old)
+    expect(stillSpans(s, key, { start: T, end: T + 600000 })).toBe(true)
+    expect(keepHeartCurve(s, key, read(10), 99)).toBe(true)
+    expect(old.hrc.v).toHaveLength(10)
+    expect(other.hrc).toBeUndefined()
+    expect(keepHeartCurve(s, undefined, read(10), 99)).toBe(false)
+    expect(other.hrc).toBeUndefined()
   })
 
   it('does nothing for an unknown or unfinished workout', () => {
