@@ -177,7 +177,8 @@ export async function listVoices({ lang = speechLang(), offline = false } = {}) 
 
 const tier = v => (v.quality === 'premium' ? 0 : v.quality === 'enhanced' ? 1 : 2)
 // The region is the first 2-letter or 3-digit subtag after the language, so 'zh-Hant-TW' gives 'tw', not the script.
-const regionOf = tag => normLang(tag).split('-').slice(1).find(p => /^([a-z]{2}|\d{3})$/.test(p)) || ''
+// It stops at a one-letter subtag: 'en-u-ca-gregory' has no region ('ca' there is a calendar key).
+const regionOf = tag => normLang(tag).split(/-[a-z0-9](?:-|$)/)[0].split('-').slice(1).find(p => /^([a-z]{2}|\d{3})$/.test(p)) || ''
 
 /** The voices best first: premium, then enhanced, then the rest; each tier the exact region of `lang` first, then by name. */
 export function rankVoices(voices, lang) {

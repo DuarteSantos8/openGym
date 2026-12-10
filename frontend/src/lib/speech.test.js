@@ -108,6 +108,11 @@ describe('voice ranking (#1390)', () => {
     const { autoVoice } = await import('./speech.js')
     expect(autoVoice([v('mei', 'Mei', 'zh-TW', 'premium')], 'zh-TW', 'zh-Hant-TW').id).toBe('mei')
   })
+  test('autoVoice does not read a language-tag extension as a region (en-u-ca-gregory)', async () => {
+    const { autoVoice } = await import('./speech.js')
+    const list = [v('ca', 'Cara', 'en-CA', 'premium'), v('gb', 'Serena', 'en-GB', 'premium')]
+    expect(autoVoice(list, 'en-GB', 'en-u-ca-gregory').id).toBe('gb')
+  })
   test('autoVoice never picks another accent', async () => {
     const { autoVoice } = await import('./speech.js')
     expect(autoVoice([v('ava', 'Ava', 'en-US', 'premium'), v('daniel', 'Daniel', 'en-GB')], 'en-GB')).toBeNull()
