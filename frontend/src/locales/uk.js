@@ -6411,4 +6411,5 @@ export default {
   "Turning on the Coach also unlocks custom spoken lines in Voice settings.": "Увімкнення тренера також відкриває персональні голосові фрази в налаштуваннях голосу.",
   "Writing {0} of {1} ({2}) · {3}s": "Написання {0} з {1} ({2}) · {3} с",
   "Your server needs an update to write Coach voice lines.": "Щоб писати голосові фрази тренера, ваш сервер потрібно оновити.",
+  "Turn on Trainer mode to write and play AI Coach lines for your routines.": "Увімкніть режим тренера, щоб створювати та озвучувати фрази ШІ-тренера для ваших програм.",
 }

@@ -6414,4 +6414,5 @@ export default {
   "Turning on the Coach also unlocks custom spoken lines in Voice settings.": "코치를 켜면 음성 설정의 맞춤 음성 멘트도 사용할 수 있습니다.",
   "Writing {0} of {1} ({2}) · {3}s": "작성 중 {0}/{1} ({2}) · {3}초",
   "Your server needs an update to write Coach voice lines.": "코치 음성 멘트를 작성하려면 서버를 업데이트해야 합니다.",
+  "Turn on Trainer mode to write and play AI Coach lines for your routines.": "루틴에 맞는 AI 코치 멘트를 작성하고 재생하려면 트레이너 모드를 켜세요.",
 }

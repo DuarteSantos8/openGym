@@ -6407,4 +6407,5 @@ export default {
   "Turning on the Coach also unlocks custom spoken lines in Voice settings.": "啟用教練也會在語音設定中解鎖專屬語音台詞。",
   "Writing {0} of {1} ({2}) · {3}s": "正在產生 {0}/{1} ({2}) · {3}秒",
   "Your server needs an update to write Coach voice lines.": "需要更新你的伺服器才能產生教練語音台詞。",
+  "Turn on Trainer mode to write and play AI Coach lines for your routines.": "開啟教練模式，為你的訓練計畫生成並播報 AI 教練提示語。",
 }

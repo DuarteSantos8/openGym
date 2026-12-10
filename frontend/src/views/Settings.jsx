@@ -613,7 +613,7 @@ export default function Settings({ page = null, find = null, via = null, entryKe
     zepp: () => <ZeppSettingsPage />,
     gym: () => <GymReminderPage />,
     network: () => <NetworkLogPage />,
-    voice: () => <VoiceSettings openList={() => open('voice-list')} />,
+    voice: () => <VoiceSettings openList={() => open('voice-list')} focusCoach={find === 'Lines from your Coach'} />,
     'voice-list': () => <VoiceList />,
     live: () => <LiveWidgetSettings />,
     'live-custom': () => <LiveWidgetCustomise />,
@@ -1476,12 +1476,18 @@ export default function Settings({ page = null, find = null, via = null, entryKe
   /* ---------------- a page ---------------- */
   if (page && pages[page]) {
     const parent = PAGES[page].parent
+    const before = (window.history.state?.idx || 0) > 0 ? pathBefore() : null
+    const backTitle = before === '/coach'
+      ? t('AI Coach')
+      : before === '/workout'
+        ? t('Workout')
+        : parent ? t(PAGES[parent].title) : t('Settings')
     return <div className="narrow" ref={body}>
       <div className="sp-nav">
         {/* Named by what it says ("Settings", "Workout"), so a voice command for the visible
             word finds it; the chevron is hidden from assistive tech. */}
-        <button className="sp-back" data-tour="sp-back" data-back={((window.history.state?.idx || 0) > 0 ? pathBefore() : null) || (parent ? '/settings/' + parent : '/settings')} onClick={back}>
-          <Icon name="chevronLeft" /><span>{parent ? t(PAGES[parent].title) : t('Settings')}</span>
+        <button className="sp-back" data-tour="sp-back" data-back={before || (parent ? '/settings/' + parent : '/settings')} onClick={back}>
+          <Icon name="chevronLeft" /><span>{backTitle}</span>
         </button>
         <h1 className="sp-title">{t(PAGES[page].title)}</h1>
       </div>

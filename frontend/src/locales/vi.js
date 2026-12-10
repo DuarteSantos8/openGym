@@ -6380,4 +6380,5 @@ export default {
   "Turning on the Coach also unlocks custom spoken lines in Voice settings.": "Bật Huấn luyện viên cũng mở khóa câu nói riêng trong Cài đặt giọng nói.",
   "Writing {0} of {1} ({2}) · {3}s": "Đang viết {0}/{1} ({2}) · {3}s",
   "Your server needs an update to write Coach voice lines.": "Máy chủ của bạn cần được cập nhật để viết lời thoại giọng nói của Huấn luyện viên.",
+  "Turn on Trainer mode to write and play AI Coach lines for your routines.": "Bật chế độ huấn luyện viên để tạo và phát lời nhắc của Huấn luyện viên AI cho lịch tập của bạn.",
 };

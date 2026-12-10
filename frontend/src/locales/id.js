@@ -6379,4 +6379,5 @@ export default {
   "Turning on the Coach also unlocks custom spoken lines in Voice settings.": "Mengaktifkan Pelatih juga membuka kalimat suara khusus di pengaturan Suara.",
   "Writing {0} of {1} ({2}) · {3}s": "Menulis {0} dari {1} ({2}) · {3}d",
   "Your server needs an update to write Coach voice lines.": "Server Anda perlu diperbarui untuk menulis kalimat suara Pelatih.",
+  "Turn on Trainer mode to write and play AI Coach lines for your routines.": "Aktifkan mode pelatih untuk menulis dan memutar kalimat Pelatih AI bagi rutinitas Anda.",
 };

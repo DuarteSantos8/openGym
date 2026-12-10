@@ -110,6 +110,7 @@ const heroName = () => host.querySelector('.vhero-n')?.textContent
 const heroSub = () => host.querySelector('.vhero-s')?.textContent ?? null
 const radio = name => [...host.querySelectorAll('[role="radio"]')].find(r => r.getAttribute('aria-label').startsWith(name + ','))
 const rowTitled = title => [...host.querySelectorAll('.lrow')].find(r => r.querySelector('.lrow-t')?.textContent === title)
+const coachCard = () => host.querySelector('.vs-ai-shell')
 
 describe('Settings → Timer alerts → Voice', () => {
   it('shows the hero, the six styles, the moments, then speed and pitch', async () => {
@@ -972,20 +973,39 @@ describe('Settings → Timer alerts → Voice', () => {
     const rA = { id: 'rA', name: 'Push', ex: [{ id: '0025' }] }
     const rB = { id: 'rB', name: 'Pull', ex: [{ id: '0026' }] }
 
-    it('shows a muted Set up row when no Coach is configured on mobile, and hides it when offline', async () => {
+    it('shows a muted Set up card when no Coach is configured on mobile, and hides it when offline', async () => {
       mocks.mobile = true
       mocks.S = { unit: 'kg', spokenCues: true, cueLevel: 'every', cueStyle: 'calm', routines: [rA] }
       await render(<VoiceSettings />)
-      const row = rowTitled('Lines from your Coach')
-      expect(row.classList.contains('vs-coach-muted')).toBe(true)
-      const setupBtn = [...row.querySelectorAll('.btn')].find(b => b.textContent.trim() === 'Set up')
+      const card = coachCard()
+      expect(card.classList.contains('muted')).toBe(true)
+      const setupBtn = [...card.querySelectorAll('.btn')].find(b => b.textContent.trim() === 'Set up')
       expect(setupBtn).toBeTruthy()
       await act(async () => { setupBtn.click() })
       expect(mocks.navs).toEqual(['/coach/setup'])
 
       mocks.offline = true
       await render(<VoiceSettings />)
-      expect(rowTitled('Lines from your Coach')).toBeUndefined()
+      expect(coachCard()).toBeNull()
+    })
+
+    it('shows the Coach card with a cached quote preview and one-tap enable when focusCoach is true', async () => {
+      const { putCachedVoiceScript } = await import('../lib/voice-coach-script.js')
+      mocks.mobile = true
+      mocks.coachLocal = { mode: 'byok', provider: 'gemini' }
+      mocks.S = { unit: 'kg', spokenCues: false, cueLevel: 'rest', cueStyle: 'calm', routines: [rA] }
+      putCachedVoiceScript({
+        routine: rA, voiceStyle: 'calm', lang: 'en',
+        script: { opener: ['Time to hit {routine}.'], exercises: { '0025': { cue: 'Go.' } } }
+      })
+      await render(<VoiceSettings focusCoach />)
+      expect(coachCard().textContent).toContain('Turn on Trainer mode')
+      const turnOn = [...coachCard().querySelectorAll('.btn')].find(b => b.textContent.trim() === 'Turn on')
+      await act(async () => { turnOn.click() })
+      expect(mocks.S.spokenCues).toBe(true)
+      expect(mocks.S.cueLevel).toBe('every')
+      await render(<VoiceSettings focusCoach />)
+      expect(coachCard().textContent).toContain('Time to hit Push.')
     })
 
     it('prioritizes today/active routine, skips fresh routines on resume, and stops fast on 503', async () => {
@@ -1007,9 +1027,9 @@ describe('Settings → Timer alerts → Voice', () => {
         return { ok: false, error: 'outage', detail: '503 overloaded' }
       }
       await render(<VoiceSettings />)
-      const row = rowTitled('Lines from your Coach')
-      expect(row.textContent).toContain('Ready for 1 of 3 routines')
-      const btn = [...row.querySelectorAll('.btn')].find(b => b.textContent.trim() === 'Refresh')
+      const card = coachCard()
+      expect(card.textContent).toContain('Ready for 1 of 3 routines')
+      const btn = [...card.querySelectorAll('.btn')].find(b => b.textContent.trim() === 'Refresh')
       await act(async () => { btn.click() })
       expect(calls).toEqual(['rB'])
       expect(mocks.toasts.at(-1)).toContain('503 overloaded')
@@ -1030,11 +1050,15 @@ describe('Settings → Timer alerts → Voice', () => {
         })
       }
       await render(<VoiceSettings />)
-      const refreshBtn = [...rowTitled('Lines from your Coach').querySelectorAll('.btn')].find(b => b.textContent.trim() === 'Refresh')
+      const cardEl = coachCard()
+      const refreshBtn = [...cardEl.querySelectorAll('.btn')].find(b => b.textContent.trim() === 'Refresh')
       await act(async () => { refreshBtn.click(); await Promise.resolve() })
-      const stopBtn = [...rowTitled('Lines from your Coach').querySelectorAll('.btn')].find(b => b.textContent.trim() === 'Stop')
+      expect(coachCard()).toBe(cardEl)
+      expect(coachCard().classList.contains('live')).toBe(true)
+      const stopBtn = [...coachCard().querySelectorAll('.btn')].find(b => b.textContent.trim() === 'Stop')
       expect(stopBtn).toBeTruthy()
       await act(async () => { stopBtn.click() })
+      expect(coachCard()).toBe(cardEl)
       expect(mocks.toasts.at(-1)).toBe('Stopped. Saved lines for 1 routine.')
       releaseSecond?.({ ok: false })
     })
@@ -1058,7 +1082,7 @@ describe('Settings → Timer alerts → Voice', () => {
         return { ok: true, routineId: opts.routineId }
       }
       await render(<VoiceSettings />)
-      const refreshBtn = [...rowTitled('Lines from your Coach').querySelectorAll('.btn')].find(b => b.textContent.trim() === 'Refresh')
+      const refreshBtn = [...coachCard().querySelectorAll('.btn')].find(b => b.textContent.trim() === 'Refresh')
       await act(async () => { refreshBtn.click() })
       expect(VOICE_SCRIPT_CACHE_MAX).toBe(12)
       expect(seen).toHaveLength(12)
@@ -1076,7 +1100,7 @@ describe('Settings → Timer alerts → Voice', () => {
           : { ok: false, error: 'quota', detail: 'daily cap hit' }
       }
       await render(<VoiceSettings />)
-      const retryBtn = [...rowTitled('Lines from your Coach').querySelectorAll('.btn')].find(b => b.textContent.trim() === 'Refresh')
+      const retryBtn = [...coachCard().querySelectorAll('.btn')].find(b => b.textContent.trim() === 'Refresh')
       await act(async () => { retryBtn.click() })
       expect(mocks.toasts.at(-1)).toContain('daily cap hit')
     })
@@ -1093,7 +1117,7 @@ describe('Settings → Timer alerts → Voice', () => {
         }, { once: true })
       })
       await render(<VoiceSettings />)
-      const refreshBtn = [...rowTitled('Lines from your Coach').querySelectorAll('.btn')].find(b => b.textContent.trim() === 'Refresh')
+      const refreshBtn = [...coachCard().querySelectorAll('.btn')].find(b => b.textContent.trim() === 'Refresh')
       await act(async () => { refreshBtn.click(); await Promise.resolve() })
       await act(async () => { root.unmount() })
       await act(async () => { await new Promise(r => setTimeout(r, 0)) })
@@ -1117,7 +1141,7 @@ describe('Settings → Timer alerts → Voice', () => {
         return { ok: false, error: 'unsupported', detail: 'not found' }
       }
       await render(<VoiceSettings />)
-      const btn = [...rowTitled('Lines from your Coach').querySelectorAll('.btn')].find(b => b.textContent.trim() === 'Refresh')
+      const btn = [...coachCard().querySelectorAll('.btn')].find(b => b.textContent.trim() === 'Refresh')
       await act(async () => { btn.click() })
       expect(calls).toEqual(['rA'])
       expect(mocks.toasts.at(-1)).toContain('Your server needs an update to write Coach voice lines.')

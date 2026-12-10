@@ -6414,4 +6414,5 @@ export default {
   "Turning on the Coach also unlocks custom spoken lines in Voice settings.": "Koçu açmak Ses ayarlarında özel sesli cümleleri de etkinleştirir.",
   "Writing {0} of {1} ({2}) · {3}s": "Yazılıyor {0}/{1} ({2}) · {3} sn",
   "Your server needs an update to write Coach voice lines.": "Koç ses cümlelerini yazmak için sunucunuzun güncellenmesi gerekiyor.",
+  "Turn on Trainer mode to write and play AI Coach lines for your routines.": "Programların için yapay zekâ koç cümleleri oluşturup çalmak için antrenör modunu aç.",
 }

@@ -16,10 +16,12 @@ import { useStore } from '../store/useStore.js'
 import { savePrefs } from '../lib/device-prefs-sync.js'
 import { useUI } from '../store/useUI.js'
 import { t, tn, tnf, getLang } from '../lib/i18n.js'
+import { exerciseNameFor } from '../lib/i18n-core.js'
+import { EXIDX } from '../lib/exercises.js'
 import { DEMO } from '../lib/demo.js'
 import { jobErrorText } from '../lib/coach-api.js'
 import { useOfflineBuild } from '../lib/use-offline-build.js'
-import { coachVoiceOn, getCachedVoiceScript, refreshVoiceScripts, VOICE_SCRIPT_CACHE_MAX } from '../lib/voice-coach-script.js'
+import { coachVoiceOn, fillVoiceLine, getCachedVoiceScript, refreshVoiceScripts, VOICE_SCRIPT_CACHE_MAX } from '../lib/voice-coach-script.js'
 import { speak, hush, voiceState, onVoices, refreshVoices, langName, speechLang, voiceLabel, voiceOpts, pickedVoice, setPickedVoice, speechRateNum, speechPitchNum, setSpeechRate, setSpeechPitch, speechSupported, SPEECH_MIN, SPEECH_MAX } from '../lib/speech.js'
 import { isNatural, autoNatural, NATURAL_VOICES, NATURAL_MB, naturalState, onNatural, refreshNatural, downloadNatural, cancelNatural, removeNatural, readPrefs, writePrefs } from '../lib/natural-voice.js'
 import { sampleCue, cues } from '../lib/spoken-cues.js'
@@ -584,7 +586,80 @@ function prioritizeRoutines(list, S) {
   return [...head, ...tail]
 }
 
-export default function VoiceSettings({ openList }) {
+function sampleCoachQuote(routines, style, lang, S) {
+  if (!routines?.length || style === 'own') return null
+  for (const r of routines) {
+    const cached = getCachedVoiceScript(r, style, lang)
+    const sc = cached?.script
+    if (!sc) continue
+    const opener = sc.opener?.[0] && fillVoiceLine(sc.opener[0], { routine: r.name || t('Workout') })
+    if (opener) return opener
+    for (const ex of r.ex || []) {
+      const entry = sc.exercises?.[ex.id]
+      const exObj = ex.id ? EXIDX[ex.id] : null
+      const name = exObj ? exerciseNameFor(exObj, S) : (ex.name || '')
+      const raw = entry?.last?.[0] || entry?.hit?.[0]
+      const filled = raw && fillVoiceLine(raw, { reps: '8', left: '1', exercise: name })
+      if (filled) return filled
+    }
+    const closer = sc.closer?.[0] && fillVoiceLine(sc.closer[0], {})
+    if (closer) return closer
+  }
+  return null
+}
+
+function CoachVoiceCard({ S, coachAvail, canSetupCoach, trainerReady, off, coachBusy, elapsed, coachSub, coachQuote, routinesCount, readyCount, onToggle, onRefresh, onStop, onEnableTrainer, onSetup }) {
+  const active = coachAvail && trainerReady && !off
+  const enabled = active && coachVoiceOn(S)
+  const ending = useEnding(coachBusy, 220)
+  const cls = 'vs-ai-shell'
+    + (coachBusy ? ' live' : '')
+    + (ending ? ' end' : '')
+    + (enabled && readyCount > 0 ? ' ready' : '')
+    + (!coachAvail || (active && !coachVoiceOn(S)) || !trainerReady || off ? ' muted' : '')
+  const pillText = coachBusy ? `${elapsed}s` : null
+  return <section className="sect">
+    <div className={cls} data-find={t('Lines from your Coach')}>
+      <div className="vs-ai-glow" aria-hidden="true" />
+      <div className="vs-ai-rim" aria-hidden="true" />
+      <div className="vs-ai-card">
+        <div className="vs-ai-top">
+          <span className="vs-ai-ico" aria-hidden="true"><Icon name="sparkles" /></span>
+          <span className="vs-ai-title">{t('Lines from your Coach')}</span>
+          {pillText && <span className={'vs-ai-pill' + (coachBusy ? ' live' : '')}>{pillText}</span>}
+        </div>
+        {coachAvail ? (
+          active ? <>
+            <p className="vs-ai-sub">{coachSub}</p>
+            {!coachBusy && coachVoiceOn(S) && coachQuote && <p className="vs-ai-quote">{`“${coachQuote}”`}</p>}
+            <div className="vs-ai-foot">
+              <div className="vs-ai-act">
+                {coachVoiceOn(S) && routinesCount > 0 && (
+                  coachBusy
+                    ? <Button size="sm" variant="tinted" onClick={onStop}>{t('Stop')}</Button>
+                    : <Button size="sm" variant="tinted" onClick={onRefresh}>{t('Refresh')}</Button>
+                )}
+              </div>
+              <Switch aria-label={t('Lines from your Coach')} checked={coachVoiceOn(S)} onChange={onToggle} />
+            </div>
+          </> : <>
+            <p className="vs-ai-sub">{t('Turn on Trainer mode to write and play AI Coach lines for your routines.')}</p>
+            <div className="vs-ai-foot">
+              <Button size="sm" variant="tinted" onClick={onEnableTrainer}>{t('Turn on')}</Button>
+            </div>
+          </>
+        ) : canSetupCoach ? <>
+          <p className="vs-ai-sub">{t('Set up AI Coach to write custom spoken lines for your routines.')}</p>
+          <div className="vs-ai-foot">
+            <Button size="sm" variant="tinted" onClick={onSetup}>{t('Set up')}</Button>
+          </div>
+        </> : null}
+      </div>
+    </div>
+  </section>
+}
+
+export default function VoiceSettings({ openList, focusCoach = false }) {
   const nav = useNavigate()
   const S = useStore(s => s.S)
   const update = useStore(s => s.update)
@@ -700,6 +775,31 @@ export default function VoiceSettings({ openList }) {
     const after = { ...S_(), cueStyle: id }
     sayIt(sampleLine(after))
   }
+  const orderedRoutines = prioritizeRoutines(routinesWithEx, S)
+  const level = cueLevelOf(S)
+  const trainerReady = level === 'every' && style !== 'own'
+  const coachQuote = coachAvail && coachVoiceOn(S) && trainerReady
+    ? sampleCoachQuote(orderedRoutines, style, lang, S)
+    : null
+  const showCoachCard = (coachAvail || canSetupCoach) && (trainerReady || focusCoach)
+  const coachCardEl = showCoachCard ? <CoachVoiceCard
+    S={S}
+    coachAvail={coachAvail}
+    canSetupCoach={canSetupCoach}
+    trainerReady={trainerReady}
+    off={off}
+    coachBusy={coachBusy}
+    elapsed={elapsed}
+    coachSub={coachSub}
+    coachQuote={coachQuote}
+    routinesCount={routinesWithEx.length}
+    readyCount={readyCount}
+    onToggle={v => update(s => { s.cueCoach = v })}
+    onRefresh={runCoachRefresh}
+    onStop={() => abortRef.current?.abort()}
+    onEnableTrainer={() => update(s => { s.spokenCues = true; s.cueLevel = 'every'; if (cueStyleOf(s) === 'own') s.cueStyle = 'calm'; s.cueCoach = true })}
+    onSetup={() => nav(MOBILE && coachLocal?.mode !== 'server' ? '/coach/setup' : '/coach')}
+  /> : null
   // Shown in full even where nothing can speak (this browser): the lines and clips sync to the
   // devices that can, and the footer says why nothing is heard here.
   const footer = !speechSupported() ? t('This browser can’t speak. Try another one.') : null
@@ -709,6 +809,7 @@ export default function VoiceSettings({ openList }) {
       <div className="vp-off"><span>{t('Spoken cues are off. Switch them on to hear your next set and the countdown.')}</span></div>
       <Button variant="primary" className="vp-how" onClick={() => { update(s => { s.spokenCues = true }); sayIt(sampleCue(S.unit)) }}>{t('Turn on')}</Button>
     </div></section>}
+    {off && focusCoach && coachCardEl}
     <div className={off ? 'vp-body vp-off-dim' : 'vp-body'} inert={off}>
       <VoiceHero vs={vs} cur={cur} openList={openList} />
       {footer && <p className="sect-f">{footer}</p>}
@@ -724,25 +825,8 @@ export default function VoiceSettings({ openList }) {
         <Row icon="trophy" iconTint="var(--teal)" title={t('Mention what’s at stake')} subtitle={t('Before a last set that can move the weight up, or when a new best is close.')}>
           <Switch checked={stakesOn(S)} onChange={v => update(s => { s.cueStakes = v })} />
         </Row>
-        {coachAvail && (
-          <Row key={coachRev} icon="sparkles" iconTint="var(--teal)" title={t('Lines from your Coach')} subtitle={coachSub} className="vs-coach-row">
-            <span className="vs-coach-ctrl">
-              {coachVoiceOn(S) && routinesWithEx.length > 0 && (
-                coachBusy
-                  ? <Button size="sm" variant="tinted" onClick={() => abortRef.current?.abort()}>{t('Stop')}</Button>
-                  : <Button size="sm" variant="tinted" onClick={runCoachRefresh}>{t('Refresh')}</Button>
-              )}
-              <Switch aria-label={t('Lines from your Coach')} checked={coachVoiceOn(S)} onChange={v => update(s => { s.cueCoach = v })} />
-            </span>
-          </Row>
-        )}
-        {canSetupCoach && (
-          <Row icon="sparkles" iconTint="var(--teal)" title={t('Lines from your Coach')}
-            subtitle={t('Set up AI Coach to write custom spoken lines for your routines.')} className="vs-coach-row vs-coach-muted">
-            <Button size="sm" variant="tinted" onClick={() => nav(MOBILE && coachLocal?.mode !== 'server' ? '/coach/setup' : '/coach')}>{t('Set up')}</Button>
-          </Row>
-        )}
       </Section>}
+      {!off && coachCardEl}
       <Section>
         <Row icon="note" iconTint="var(--teal)" title={t('Read my notes')} subtitle={t('Each exercise’s note, read when it starts.')}>
           <Switch checked={readNotesOn(S)} onChange={v => update(s => { s.readNotes = v })} />

@@ -227,7 +227,7 @@ export default function CoachChat() {
       <Row icon="clock" iconTint="var(--purple)" title={t('Automatic reviews')} subtitle={cadenceLabel(coach)} accessory="chevron" onClick={() => { close(); cadenceSheet(openSheet, update) }} />
       <Row icon="list" iconTint="var(--teal)" title={t('What the Coach sees')} subtitle={t('Choose what it may read, and whether it may search the web')} accessory="chevron" onClick={() => { close(); openSheet(() => <div className="chat-menu"><CoachSeesSection /></div>) }} />
       {!DEMO && <Row icon="shield" iconTint="var(--green)" title={t('AI data sharing')} subtitle={t('Who may see your training')} accessory="chevron" onClick={() => { close(); openSheet(() => <div className="chat-menu"><AiConsentSection /></div>) }} />}
-      <Row icon="speaker" iconTint="var(--teal)" title={t('Coach voice lines')} subtitle={t('Custom spoken cues during workouts')} accessory="chevron" onClick={() => closeThenNav(close, '/settings/voice')} />
+      <Row icon="speaker" iconTint="var(--teal)" title={t('Coach voice lines')} subtitle={t('Custom spoken cues during workouts')} accessory="chevron" onClick={() => closeThenNav(close, '/settings/voice', { state: { find: 'Lines from your Coach' } })} />
       {canRevert(S) && <Row icon="reset" iconTint="var(--blue)" title={t('Undo the last Coach changes')} accessory="chevron" onClick={() => { close(); doRevert() }} />}
     </div>
     <div style={{ height: 10 }} />

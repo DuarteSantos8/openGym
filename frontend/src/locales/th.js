@@ -6425,4 +6425,5 @@ export default {
   "Turning on the Coach also unlocks custom spoken lines in Voice settings.": "การเปิดใช้โค้ชจะปลดล็อกคำพูดเฉพาะคุณในการตั้งค่าเสียงด้วย",
   "Writing {0} of {1} ({2}) · {3}s": "กำลังเขียน {0} จาก {1} ({2}) · {3}วิ",
   "Your server needs an update to write Coach voice lines.": "เซิร์ฟเวอร์ของคุณต้องอัปเดตก่อนจึงจะเขียนคำพูดเสียงของโค้ชได้",
+  "Turn on Trainer mode to write and play AI Coach lines for your routines.": "เปิดโหมดเทรนเนอร์เพื่อสร้างและเล่นเสียงโค้ช AI สำหรับรูทีนของคุณ",
 }

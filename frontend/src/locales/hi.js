@@ -6414,4 +6414,5 @@ export default {
   "Turning on the Coach also unlocks custom spoken lines in Voice settings.": "कोच चालू करने से वॉइस सेटिंग्स में कस्टम बोली जाने वाली लाइनें भी खुल जाती हैं।",
   "Writing {0} of {1} ({2}) · {3}s": "{1} में से {0} लिखा जा रहा है ({2}) · {3}से",
   "Your server needs an update to write Coach voice lines.": "कोच की वॉयस पंक्तियाँ लिखने के लिए आपके सर्वर को अपडेट की ज़रूरत है।",
+  "Turn on Trainer mode to write and play AI Coach lines for your routines.": "अपने रूटीन के लिए एआई कोच की लाइनें लिखने और चलाने के लिए ट्रेनर मोड चालू करें।",
 }

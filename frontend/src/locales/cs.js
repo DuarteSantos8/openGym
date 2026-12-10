@@ -6380,4 +6380,5 @@ export default {
   "Turning on the Coach also unlocks custom spoken lines in Voice settings.": "Zapnutím trenéra také odemknete vlastní hlasové hlášky v nastavení hlasu.",
   "Writing {0} of {1} ({2}) · {3}s": "Píše se {0} z {1} ({2}) · {3} s",
   "Your server needs an update to write Coach voice lines.": "Váš server potřebuje aktualizaci, aby mohl psát hlasové hlášky trenéra.",
+  "Turn on Trainer mode to write and play AI Coach lines for your routines.": "Zapněte režim trenéra pro psaní a přehrávání hlášek AI trenéra pro vaše tréninky.",
 }

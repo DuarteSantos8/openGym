@@ -6410,4 +6410,5 @@ export default {
   "Turning on the Coach also unlocks custom spoken lines in Voice settings.": "Įjungus trenerį balso nustatymuose atrakinamos ir asmeninės balso frazės.",
   "Writing {0} of {1} ({2}) · {3}s": "Rašoma {0} iš {1} ({2}) · {3} s",
   "Your server needs an update to write Coach voice lines.": "Jūsų serverį reikia atnaujinti, kad būtų galima rašyti trenerio balso frazes.",
+  "Turn on Trainer mode to write and play AI Coach lines for your routines.": "Įjunkite trenerio režimą, kad galėtumėte kurti ir leisti DI trenerio frazes savo programoms.",
 }

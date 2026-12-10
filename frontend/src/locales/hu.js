@@ -6417,4 +6417,5 @@ export default {
   "Turning on the Coach also unlocks custom spoken lines in Voice settings.": "Az edző bekapcsolása a Hang beállításaiban is elérhetővé teszi az egyéni mondatokat.",
   "Writing {0} of {1} ({2}) · {3}s": "Írás: {0} / {1} ({2}) · {3} mp",
   "Your server needs an update to write Coach voice lines.": "A szerverednek frissítésre van szüksége az edzői hangmondatok írásához.",
+  "Turn on Trainer mode to write and play AI Coach lines for your routines.": "Kapcsold be az edző módot, hogy az AI-edző saját sorokat írhasson és mondhasson az edzéseidhez.",
 }

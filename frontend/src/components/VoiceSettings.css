@@ -63,10 +63,51 @@
 .vm-tags { display: flex; flex-wrap: wrap; gap: 6px }
 .vm-tags span { padding: 2px 8px; border-radius: 10px; background: var(--surface-2, var(--sep)); font-size: var(--fs-caption); font-weight: 600 }
 .vp-nopitch .lrow-s { color: var(--label-2) }
-.vs-coach-ctrl { display: inline-flex; align-items: center; gap: 8px; flex: none }
-.vs-coach-muted .lrow-m, .vs-coach-muted .lrow-i { opacity: .5 }
-.text-big .vs-coach-row { flex-wrap: wrap; row-gap: 8px }
 
+/* AI Coach Voice Scripts Card (PR #1903 / #1905 Orbiting Accent Beam) */
+.vs-ai-shell {
+  position: relative; width: 100%; border-radius: calc(var(--r-lg, 16px) + 1.5px); padding: 1.5px; isolation: isolate;
+  --vs-beam: var(--acc); --vs-beam-tail: var(--acc-2);
+  --vs-beam-hi: color-mix(in srgb, var(--acc) 70%, #ffffff);
+  --vs-beam-rest: color-mix(in srgb, var(--acc) 36%, var(--sep-op, var(--sep)));
+}
+:root[data-theme="light"] .vs-ai-shell {
+  --vs-beam-hi: var(--acc-ink);
+  --vs-beam-rest: color-mix(in srgb, var(--acc) 45%, var(--sep-op, var(--sep)));
+}
+@supports not (color: color-mix(in srgb, red 50%, blue)) {
+  .vs-ai-shell { --vs-beam-hi: var(--acc); --vs-beam-rest: var(--acc-2) }
+  :root[data-theme="light"] .vs-ai-shell { --vs-beam-rest: var(--acc) }
+}
+.vs-ai-rim { position: absolute; inset: 0; border-radius: inherit; overflow: hidden; background: var(--vs-beam-rest); pointer-events: none; z-index: 0; transition: background-color 220ms var(--ease-out) }
+.vs-ai-shell.muted .vs-ai-rim { background: var(--sep-op, var(--sep)) }
+.vs-ai-glow { position: absolute; inset: -1px; border-radius: calc(var(--r-lg, 16px) + 3px); overflow: hidden; pointer-events: none; z-index: -1; filter: blur(12px); opacity: .18; transition: opacity 220ms var(--ease-out) }
+.vs-ai-glow::after { content: ""; position: absolute; inset: 0; background: var(--vs-beam); opacity: 1; transition: opacity 220ms var(--ease-out) }
+.vs-ai-shell.live .vs-ai-glow { opacity: .34 }
+.vs-ai-shell.live .vs-ai-glow::after { opacity: 0 }
+:root[data-theme="light"] .vs-ai-glow { opacity: .12 }
+:root[data-theme="light"] .vs-ai-shell.live .vs-ai-glow { opacity: .22 }
+.vs-ai-shell.muted .vs-ai-glow { opacity: 0 }
+.vs-ai-rim::before, .vs-ai-glow::before { content: ""; position: absolute; left: 50%; top: 50%; width: max(150%, 520px); aspect-ratio: 1; opacity: 0; transform: translate(-50%, -50%) rotate(0deg); background: conic-gradient(from 0deg, transparent 0deg 175deg, var(--vs-beam-tail) 245deg, var(--vs-beam) 320deg, var(--vs-beam-hi) 348deg, transparent 360deg); transition: opacity 220ms var(--ease-out) }
+.vs-ai-shell:is(.live, .end) .vs-ai-rim::before, .vs-ai-shell:is(.live, .end) .vs-ai-glow::before { will-change: transform; animation: vs-ai-orbit 4.5s linear infinite }
+.vs-ai-shell.live .vs-ai-rim::before, .vs-ai-shell.live .vs-ai-glow::before { opacity: 1 }
+.vs-ai-shell.end .vs-ai-rim::before, .vs-ai-shell.end .vs-ai-glow::before { opacity: 0 }
+@keyframes vs-ai-orbit { from { transform: translate(-50%, -50%) rotate(0deg) } to { transform: translate(-50%, -50%) rotate(1turn) } }
+.vs-ai-card { position: relative; z-index: 1; background: var(--surface); border-radius: var(--r-lg, 16px); padding: 14px 16px; display: flex; flex-direction: column; gap: 8px }
+.vs-ai-top { display: flex; align-items: center; gap: 10px; min-width: 0 }
+.vs-ai-ico { display: grid; place-items: center; flex: none; width: 30px; height: 30px; border-radius: 9px; background: var(--acc); color: var(--on-acc) }
+.vs-ai-shell.muted .vs-ai-ico { background: var(--surface-2); color: var(--label-2) }
+.vs-ai-ico .icn { width: 17px; height: 17px }
+.vs-ai-title { flex: 1; min-width: 0; font-size: var(--fs-body); font-weight: 600; color: var(--label); line-height: 1.25 }
+.vs-ai-pill { flex: none; padding: 3px 9px; border-radius: 999px; background: var(--acc-soft, rgba(163, 230, 53, .16)); color: var(--acc-ink, var(--acc)); font-size: var(--fs-caption, 12px); font-weight: 600; font-variant-numeric: tabular-nums; min-width: 4ch; text-align: center }
+:root[data-theme="light"] .vs-ai-pill { background: rgba(132, 204, 22, .10); background: color-mix(in srgb, var(--acc) 10%, var(--surface)) }
+.vs-ai-sub { margin: 0; font-size: var(--fs-footnote); line-height: 1.4; color: var(--label-2) }
+.vs-ai-quote { margin: 0; padding: 8px 11px; border-radius: 10px; background: var(--surface-2); font-size: var(--fs-footnote); line-height: 1.4; color: var(--label) }
+.vs-ai-foot { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding-top: 8px; border-top: .5px solid var(--sep) }
+.vs-ai-act { display: inline-flex; align-items: center; gap: 8px; min-height: 36px }
+.vs-ai-shell.sp-flash { animation: spflash 1.8s ease }
+
+.text-big .vs-ai-top, .text-big .vs-ai-foot { flex-wrap: wrap }
 .text-big .vs-tile { min-height: 120px }
 
 /* The picker (VoiceList): a tier tile leads each row, the check pops in on a pick, new Natural rows rise in a stagger. */
@@ -79,6 +120,12 @@
 .vp-legend { display: flex; flex-wrap: wrap; gap: 6px 8px; margin: 0 16px 14px; font-size: var(--fs-caption, 12px); color: var(--label-2) }
 .vp-legend > span { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap }
 
+@keyframes vs-fade { from { opacity: 0 } to { opacity: 1 } }
+:root.reduce-motion .vs-ai-rim::before, :root.reduce-motion .vs-ai-glow::before { display: none }
+:root.reduce-motion .vs-ai-glow, :root.reduce-motion .vs-ai-glow::after { transition: opacity 150ms linear !important }
+:root.reduce-motion .vs-ai-shell.live .vs-ai-glow { opacity: .16 }
+:root.reduce-motion .vs-ai-shell.live .vs-ai-glow::after { opacity: 1 }
+
 @media (prefers-reduced-motion: reduce) {
   /* index.css turns every animation and transition off with !important. These fades are the Voice pages' own
      reduced-motion design (flow-studio.md, picker-badges.md), so they carry !important too and win by specificity. */
@@ -88,9 +135,12 @@
   .vhero-wave i { transition: opacity 120ms linear !important }
   .vhero.play .vhero-wave i { transform: scaleY(.5) }
   .vhero.end .vhero-wave i { transform: scaleY(.5) }
+  .vs-ai-rim::before, .vs-ai-glow::before { display: none }
+  .vs-ai-glow, .vs-ai-glow::after { transition: opacity 150ms linear !important }
+  .vs-ai-shell.live .vs-ai-glow { opacity: .16 }
+  .vs-ai-shell.live .vs-ai-glow::after { opacity: 1 }
   .btn.vhero-try, .vs-tile, .vs-bub, .vhero-main { transition: none }
   /* No press scale: an instant dim says the press landed. */
   .btn.vhero-try:active, .vs-tile:active, .vs-bub:active, .vhero-main:active { transform: none; opacity: .6 }
   .vs-ok.pop { animation: vs-fade 160ms linear both !important }
-  @keyframes vs-fade { from { opacity: 0 } to { opacity: 1 } }
 }
