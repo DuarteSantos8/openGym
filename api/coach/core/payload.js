@@ -306,18 +306,21 @@ export function programmesOut(S, now) {
     .map(p => {
       const weeks = list(p.weeks).slice(0, 16).map(programmeWeekOut);
       const running = run && run.id === p.id && typeof run.startedOn === 'string';
+      const n = weeks.length || 1;
+      const week = running ? runWeek(run, now) : 0;
       return {
         id: ident(p.id), name: text(String(p.name ?? ''), NAME_MAX), weeks: weeks.length ? weeks : [{}],
-        ...(running ? { running: { startedOn: day(run.startedOn), week: runWeek(run, now, weeks.length || 1), ...(typeof run.pausedOn === 'string' ? { paused: true } : {}) } } : {})
+        // Past its last week the block is over (the app's programmeStatus calls it done): `done`, so a final deload week is not read as current.
+        ...(running ? { running: { startedOn: day(run.startedOn), week: Math.min(week, n), ...(week > n ? { done: true } : {}), ...(typeof run.pausedOn === 'string' ? { paused: true } : {}) } } : {})
       };
     });
 }
 // The week of the block a running programme is in today, by whole weeks since it started (the
 // app counts calendar weeks from the profile's week start; a week either way is close enough here).
-function runWeek(run, now, weeks) {
+function runWeek(run, now) {
   const start = Date.parse(String(run.startedOn).slice(0, 10) + 'T12:00:00Z');
   if (!Number.isFinite(start)) return 1;
-  return Math.min(weeks, Math.max(1, Math.floor(((Number.isFinite(now) ? now : Date.now()) - start) / (7 * 86400000)) + 1));
+  return Math.max(1, Math.floor(((Number.isFinite(now) ? now : Date.now()) - start) / (7 * 86400000)) + 1);
 }
 /**
  * The plan reduced to exactly the fields that decide whether it has *changed* — mode-aware,

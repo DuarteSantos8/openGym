@@ -81,6 +81,9 @@ test('review payload: warm-ups, programmes, muscles, gym, challenges and the dai
   assert.deepEqual(prog.weeks[1].targets, [{ exId: '0025', routineId: 'push', pct: 80, rpe: 8 }]);
   assert.deepEqual(prog.running, { startedOn: day(9), week: 2 });
   assert.ok(p.muscles.length && p.gym && p.challenges);
+  // Past its last week the block is marked done, not left sitting in its final (maybe deload) week.
+  const over = payloadLib.build({ ...S, programme: { ...S.programme, startedOn: day(60) } }, { handle: H, kind: 'review', now: NOW });
+  assert.deepEqual(over.plan.programmes[0].running, { startedOn: day(60), week: over.plan.programmes[0].weeks.length, done: true });
   assert.equal(p.bodyweight.daily, 'avg');
   assert.equal(payloadLib.build({ ...S, bwDaily: undefined }, { handle: H, kind: 'review', now: NOW }).bodyweight.daily, undefined);
   assert.deepEqual(p.bodyweight.series.find(b => b.n), { d: day(3), w: 80.4, n: 2 });
