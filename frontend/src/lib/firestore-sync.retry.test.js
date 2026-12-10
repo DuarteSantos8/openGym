@@ -17,12 +17,17 @@ const h = vi.hoisted(() => ({
   failReads: false, // getDoc/getDocs throw (initial load cannot complete)
   getDocCalls: 0,
   snapErrs: [], // the error callbacks handed to onSnapshot, per registration
+  snapCbs: [], // the snapshot callbacks handed to onSnapshot, per registration
   authedUid: null, // the uid the fake Firestore currently treats as signed in
+  authObj: { currentUser: null },
+  hangCommits: false, // batch commits never resolve (offline, awaiting backend ack)
+  commitGate: null, // when set, commits wait for this promise
+  readGate: null, // when set, reads wait for this promise
 }))
 
 vi.mock('firebase/app', () => ({ initializeApp: () => ({}) }))
 vi.mock('firebase/auth', () => ({
-  getAuth: () => ({}),
+  getAuth: () => h.authObj,
   setPersistence: async () => {},
   browserLocalPersistence: {},
   onAuthStateChanged: (auth, cb) => { h.authCb = cb; return () => {} },
@@ -44,10 +49,12 @@ vi.mock('firebase/firestore', () => {
     serverTimestamp: () => 424242,
     getDoc: async r => {
       h.getDocCalls++
+      if (h.readGate) await h.readGate
       if (h.failReads) throw new Error('read failed')
       return { exists: () => h.docs.has(r.path), data: () => clone(h.docs.get(r.path)) }
     },
     getDocs: async c => {
+      if (h.readGate) await h.readGate
       if (h.failReads) throw new Error('read failed')
       return {
         forEach(cb) {
@@ -66,6 +73,8 @@ vi.mock('firebase/firestore', () => {
         set: (r, v) => ops.push(['set', r.path, clone(v)]),
         delete: r => ops.push(['del', r.path]),
         commit: async () => {
+          if (h.hangCommits) return new Promise(() => {})
+          if (h.commitGate) await h.commitGate
           if (!h.authedUid) throw new Error('permission-denied')
           if (h.failCommits > 0) { h.failCommits--; throw new Error('commit failed') }
           if (ops.length > 500) throw new Error('batch over 500 operations')
@@ -75,7 +84,7 @@ vi.mock('firebase/firestore', () => {
         },
       }
     },
-    onSnapshot: (r, cb, err) => { h.snapErrs.push(err); return () => {} },
+    onSnapshot: (r, cb, err) => { h.snapCbs.push(cb); h.snapErrs.push(err); return () => {} },
   }
 })
 vi.mock('./firebase-config.js', () => ({ firebaseConfig: { apiKey: 'x' }, firebaseEnabled: true }))
@@ -96,14 +105,17 @@ const baseS = (over = {}) => ({
 
 function fakeStore(S) {
   const listeners = new Set()
+  const notify = () => { for (const fn of [...listeners]) fn() }
   const state = {
     S,
-    replaceState(next) { state.S = next; for (const fn of [...listeners]) fn() },
+    tourSandbox: false,
+    replaceState(next) { state.S = next; notify() },
   }
   return {
     getState: () => state,
     subscribe(fn) { listeners.add(fn); return () => listeners.delete(fn) },
-    setS(next) { state.S = next; for (const fn of [...listeners]) fn() },
+    setS(next) { state.S = next; notify() },
+    setTour(on, nextS) { state.tourSandbox = on; if (nextS) state.S = nextS; notify() },
     state,
   }
 }
@@ -114,18 +126,26 @@ async function signIn(S, uid = 'u1') {
   h.docs = new Map(h.docs)
   mod = await import('./firestore-sync.js')
   store = fakeStore(S)
-  mod.startFirestoreSync(store)
+  mod.startFirestoreSync(store, { freshProfile: () => baseS({ freshProfile: true }) })
   await flush()
+  await attachAs(uid)
+  return store
+}
+
+// A later sign-in on the same module/store (account switch, or back again).
+async function attachAs(uid) {
+  h.authObj.currentUser = { uid, getIdToken: async () => 'tok', reload: async () => {} }
   h.authCb({ uid, email: '', displayName: '', providerData: [] })
   h.authedUid = uid
   await flush(30)
-  return store
 }
 
 beforeEach(() => {
   localStorage.clear()
   h.docs = new Map(); h.commits = 0; h.batchSizes = []; h.authCb = null
-  h.failCommits = 0; h.failReads = false; h.getDocCalls = 0; h.snapErrs = []; h.authedUid = null
+  h.failCommits = 0; h.failReads = false; h.getDocCalls = 0; h.snapErrs = []; h.snapCbs = []
+  h.authedUid = null; h.authObj.currentUser = null
+  h.hangCommits = false; h.commitGate = null; h.readGate = null
 })
 afterEach(() => { localStorage.clear(); vi.restoreAllMocks() })
 
@@ -217,5 +237,144 @@ describe('firestore-sync chunked pushes', { timeout: 30000 }, () => {
     expect(landed).toBe(600)
     expect(h.batchSizes.length).toBeGreaterThan(1)
     expect(Math.max(...h.batchSizes)).toBeLessThanOrEqual(500)
+  }, 20000)
+})
+
+
+describe('firestore-sync sign-out flush bound', { timeout: 30000 }, () => {
+  it('fbSignOut finishes even when the flush commit never acknowledges (offline)', async () => {
+    await signIn(baseS())
+    store.setS(baseS({ routines: [{ id: 'r-off', name: 'Offline Edit' }] }))
+    h.hangCommits = true // commit waits for a backend ack that never comes
+    await mod.fbSignOut(50) // bounded: resolves instead of hanging on the flush
+    expect(h.authedUid).toBe(null)
+    // The pending edit is preserved in the local profile, still its owner's.
+    expect(store.state.S.routines.map(r => r.id)).toContain('r-off')
+    expect(localStorage.getItem('gym_fb_owner')).toBe('u1')
+  }, 20000)
+})
+
+describe('firestore-sync account isolation', { timeout: 60000 }, () => {
+  it('a previous account profile is never uploaded into or merged into the next account', async () => {
+    await signIn(baseS({ routines: [{ id: 'r-a', name: 'A Day' }] }), 'uA')
+    expect(h.docs.has('users/uA/routines/r-a')).toBe(true)
+    await mod.fbSignOut()
+    await flush(20)
+    await attachAs('uB') // B has an empty cloud account
+    // Nothing of A's reached B's tree, and B starts from a fresh profile.
+    expect([...h.docs.keys()].filter(k => k.startsWith('users/uB/routines/'))).toEqual([])
+    expect(store.state.S.routines).toEqual([])
+    expect(store.state.S.freshProfile).toBe(true)
+    // A returns: their profile is back, cloud and local agree.
+    await mod.fbSignOut()
+    await flush(20)
+    await attachAs('uA')
+    expect(store.state.S.routines.map(r => r.id)).toContain('r-a')
+    expect(h.docs.has('users/uA/routines/r-a')).toBe(true)
+  }, 30000)
+
+  it('an unsynced edit is stashed for its owner across a direct account switch', async () => {
+    await signIn(baseS(), 'uA')
+    store.setS(baseS({ routines: [{ id: 'r-unsynced', name: 'Not Yet Up' }] }))
+    await attachAs('uB') // switch inside the debounce window, no sign-out
+    await waitFor(() => localStorage.getItem('gym_fb_owner') === 'uB', 20000)
+    await flush(20)
+    expect([...h.docs.keys()].filter(k => k === 'users/uB' || k.startsWith('users/uB/'))).toEqual(['users/uB'])
+    expect(store.state.S.routines).toEqual([])
+    await attachAs('uA')
+    await waitFor(() => localStorage.getItem('gym_fb_owner') === 'uA', 20000)
+    await flush(20)
+    expect(store.state.S.routines.map(r => r.id)).toContain('r-unsynced')
+    await waitFor(() => h.docs.has('users/uA/routines/r-unsynced'), 20000)
+  }, 40000)
+
+  it('a guest copy with no owner is adopted by the first account, then owned', async () => {
+    await signIn(baseS({ routines: [{ id: 'r-guest', name: 'Guest Day' }] }), 'uFirst')
+    expect(h.docs.has('users/uFirst/routines/r-guest')).toBe(true)
+    expect(localStorage.getItem('gym_fb_owner')).toBe('uFirst')
+  }, 20000)
+})
+
+describe('firestore-sync tour sandbox', { timeout: 60000 }, () => {
+  it('sample data never uploads, hydration pauses, and leaving the tour resumes both', async () => {
+    await signIn(baseS({ routines: [{ id: 'r-real', name: 'Real Day' }] }))
+    const real = store.state.S
+    store.setTour(true, baseS({ routines: [{ id: 'r-sample', name: 'Sample Day' }] }))
+    await tick(1200) // well past the push debounce
+    expect(h.docs.has('users/u1/routines/r-sample')).toBe(false)
+    // A remote change lands during the tour: no hydration into the sandbox copy.
+    h.docs.set('users/u1/routines/r-remote', { id: 'r-remote', name: 'From Phone' })
+    for (const cb of [...h.snapCbs]) await cb()
+    await flush(20)
+    expect(store.state.S.routines.map(r => r.id)).toEqual(['r-sample'])
+    // Leaving the tour: the real profile returns and the remote change hydrates.
+    store.setTour(false, real)
+    await waitFor(() => store.state.S.routines.some(r => r.id === 'r-remote'), 20000)
+    expect(store.state.S.routines.map(r => r.id)).toContain('r-real')
+    expect(h.docs.has('users/u1/routines/r-sample')).toBe(false)
+  }, 40000)
+})
+
+describe('firestore-sync push serialization', { timeout: 60000 }, () => {
+  it('an edit during a multi-chunk push is not reverted by the older push', async () => {
+    const workouts = Array.from({ length: 600 }, (_, i) => ({ id: `w${i}`, d: '2026-10-20', start: 1000 + i, entries: [] }))
+    let release
+    h.commitGate = new Promise(r => { release = r })
+    const signingIn = signIn(baseS({ workouts }))
+    await flush(30) // initial push is parked inside its first chunk commit
+    const edited = baseS({ workouts: workouts.map(w => (w.id === 'w0' ? { ...w, note: 'newer' } : w)) })
+    store.setS(edited)
+    await tick(1200) // the debounced second push queues behind the first
+    release()
+    h.commitGate = null
+    await signingIn
+    await waitFor(() => h.docs.get('users/u1/workouts/w0')?.note === 'newer', 20000)
+    expect([...h.docs.keys()].filter(p => p.startsWith('users/u1/workouts/')).length).toBe(600)
+  }, 40000)
+})
+
+describe('firestore-sync stale initial load', { timeout: 60000 }, () => {
+  it('signing out while readAll is pending does not hydrate the stale profile', async () => {
+    h.docs.set('users/uA', { unit: 'kg' })
+    h.docs.set('users/uA/routines/r-cloud', { id: 'r-cloud', name: 'Cloud Day' })
+    let release
+    h.readGate = new Promise(r => { release = r })
+    vi.resetModules()
+    mod = await import('./firestore-sync.js')
+    store = fakeStore(baseS())
+    mod.startFirestoreSync(store, { freshProfile: () => baseS({ freshProfile: true }) })
+    await flush()
+    h.authObj.currentUser = { uid: 'uA', getIdToken: async () => 'tok', reload: async () => {} }
+    h.authCb({ uid: 'uA', email: '', displayName: '', providerData: [] })
+    h.authedUid = 'uA'
+    await flush(10) // attach is parked inside readAll
+    h.authCb(null) // sign out before the read lands
+    h.authedUid = null
+    release()
+    h.readGate = null
+    await flush(30)
+    expect(store.state.S.routines).toEqual([]) // A's cloud profile never entered the store
+    // And the next account starts clean, with none of A's data.
+    await attachAs('uB')
+    expect([...h.docs.keys()].filter(k => k.startsWith('users/uB/routines/'))).toEqual([])
+    expect(store.state.S.routines).toEqual([])
+  }, 30000)
+})
+
+describe('fbUnlinkGoogle goes through the server', { timeout: 30000 }, () => {
+  it('posts to the unlink-google endpoint with the ID token, never unlinks client-side', async () => {
+    await signIn(baseS())
+    const calls = []
+    const realFetch = globalThis.fetch
+    globalThis.fetch = async (path, opts) => {
+      calls.push([path, opts])
+      return { ok: true, json: async () => ({ ok: true }) }
+    }
+    try {
+      await mod.fbUnlinkGoogle()
+    } finally { globalThis.fetch = realFetch }
+    expect(calls).toHaveLength(1)
+    expect(calls[0][0]).toBe('/api/passkey/unlink-google')
+    expect(calls[0][1].headers.Authorization).toBe('Bearer tok')
   }, 20000)
 })

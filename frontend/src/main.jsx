@@ -2,7 +2,7 @@ import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import App from './App.jsx'
 import { MOBILE } from './lib/mobile.js'
-import { useStore } from './store/useStore.js'
+import { useStore, restartedState } from './store/useStore.js'
 import { startMediaSync } from './lib/media-sync.js'
 import { firebaseEnabled } from './lib/firebase-config.js'
 import { startNativeKeyboard } from './lib/native-keyboard.js'
@@ -50,7 +50,7 @@ startMediaSync(useStore)
 // Firebase mode only (VITE_FIREBASE=1 + a full VITE_FB_* config): Firestore cross-device
 // sync + passkey session restore. A dynamic import so the SDK never loads in other builds.
 if (firebaseEnabled) {
-  import('./lib/firestore-sync.js').then(m => m.startFirestoreSync(useStore)).catch(() => {})
+  import('./lib/firestore-sync.js').then(m => m.startFirestoreSync(useStore, { freshProfile: () => restartedState(useStore.getState().S) })).catch(() => {})
 }
 
 // Android 15 does not resize the page for the soft keyboard; the app says how much it covers and

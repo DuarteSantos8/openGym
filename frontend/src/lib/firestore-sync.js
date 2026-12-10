@@ -50,6 +50,24 @@ function cacheUsername(uid, name) {
   try { localStorage.setItem(usernameKeyFor(uid), name) } catch { /* storage unavailable: the name is a nicety */ }
 }
 
+// ---- whose profile is on this device
+// The store holds ONE profile copy. Once an account has synced here, that copy is
+// theirs: signing out detaches sync but leaves the copy in place, and without an
+// owner mark the next account to sign in would merge it into (or upload it as) its
+// own. The mark names the Firebase uid the local copy belongs to; a copy with no
+// mark is a guest's, and the first account to sign in adopts it as before. When a
+// different account attaches, the previous copy is stashed under its owner's uid
+// (unsynced edits and the running workout included) and restored if they return.
+const OWNER_KEY = 'gym_fb_owner'
+const stashKeyFor = uid => `gym_fb_stash:${uid}`
+function readOwner() { try { return localStorage.getItem(OWNER_KEY) || null } catch { return null } }
+function writeOwner(uid) { try { localStorage.setItem(OWNER_KEY, uid) } catch { /* the stash still isolates */ } }
+function readStash(uid) {
+  try { const raw = localStorage.getItem(stashKeyFor(uid)); return raw ? JSON.parse(raw) : null } catch { return null }
+}
+function writeStash(uid, S) { try { localStorage.setItem(stashKeyFor(uid), JSON.stringify(S)) } catch { /* quota: isolation still wins */ } }
+function clearStash(uid) { try { localStorage.removeItem(stashKeyFor(uid)) } catch { /* overwritten next switch */ } }
+
 // ---- tiny auth-state pub/sub for the UI (components/FirebaseAccount.jsx, views/Login.jsx)
 let fbUser = null // { uid, username, email, displayName, provider, providers } | null:
 // username is the passkey account name saved on this device; email/displayName/provider
@@ -238,17 +256,19 @@ export async function fbSignInOutcome() {
   return outcome && outcome.error ? outcome : null
 }
 
-/** Unlink Google from the signed-in account. The passkey guard lives in the UI and,
- *  for passkey removal, on the server. Whether Firebase counts a passkey
- *  (custom-token) sign-in as a provider when this asks to unlink the account's
- *  only listed provider is Firebase's call; a refusal lands as an error the
- *  card surfaces in plain language. */
+/** Unlink Google from the signed-in account, through the project's own server:
+ *  it runs the last-method check against the current passkey list under the same
+ *  guard as passkey removal, so a stale tab can never unlink Google after another
+ *  tab removed the last passkey and leave the account with no way in. The client
+ *  never unlinks on its own. */
 export async function fbUnlinkGoogle() {
   await ensureFirebase()
-  if (!auth.currentUser) throw new Error('Sign in first')
-  const authMod = authModCache || (await import('firebase/auth'))
-  await authMod.unlink(auth.currentUser, 'google.com')
+  const token = auth.currentUser ? await auth.currentUser.getIdToken() : null
+  if (!token) throw new Error('Sign in first')
+  const out = await postJSON('/api/passkey/unlink-google', {}, token)
+  try { await auth.currentUser.reload() } catch { /* the provider list catches up on the next auth event */ }
   refreshFbUser()
+  return out
 }
 
 /** The account's sign-in methods, from the project's own server (the passkey
@@ -296,22 +316,34 @@ export async function fbAddPasskey() {
   return fbRegister(name) // register-options accepts it: the bearer token proves the account
 }
 
-export async function fbSignOut() {
+const SIGN_OUT_FLUSH_MS = 3000
+export async function fbSignOut(flushMs = SIGN_OUT_FLUSH_MS) {
   await ensureFirebase()
   // Flush any push still inside its debounce window BEFORE signing out, while
   // the client is still authenticated. The flush used to ride detach() on the
   // auth-state callback, which only runs after sign-out completes, when the
   // Firestore rules refuse every write: the last edit never reached the cloud.
-  if (session) { try { await session.flushPush() } catch { /* sign-out proceeds regardless */ } }
+  // The attempt is BOUNDED: offline, batch.commit() waits for a backend
+  // acknowledgement that may never come, and an unbounded await would hold the
+  // sign-out (and the Settings button) hostage to connectivity. On timeout the
+  // pending edit stays in the local profile (and Firestore's offline queue), the
+  // owner mark keeps it that account's, and the next sign-in merges it up.
+  if (session) {
+    let tm
+    const deadline = new Promise(r => { tm = setTimeout(r, flushMs) })
+    try { await Promise.race([session.flushPush(), deadline]) } catch { /* sign-out proceeds regardless */ }
+    finally { clearTimeout(tm) }
+  }
   const { signOut } = await import('firebase/auth')
   await signOut(auth)
 }
 
 // ---- sync engine
-export function startFirestoreSync(useStore) {
+export function startFirestoreSync(useStore, opts = {}) {
   if (started) return
   started = true
   syncStore = useStore
+  if (typeof opts.freshProfile === 'function') freshProfileFn = opts.freshProfile
   ensureFirebase().then(() => {
     const { onAuthStateChanged } = authModCache
     // A Google redirect (sign-in or account link) lands back on this page; its result
@@ -344,6 +376,7 @@ let authModCache = null
 
 let session = null // per-sign-in sync session, see attach()
 let syncStore = null // the store startFirestoreSync was given, for wake-triggered re-attach
+let freshProfileFn = null // makes a new empty profile (the store's restartedState, via main.jsx)
 let wakeAttachInFlight = false // a wake-triggered re-attach is already running (see attach)
 function detach() {
   if (!session) return
@@ -396,7 +429,9 @@ async function attachSession(useStore, uid) {
     backoffUsed: false, // that backoff has already fired for the current owed push
     wakeOff: null, // removes this session's online/visibility listeners (detach)
     flushPush: null, // one immediate push attempt, for detach() to flush a pending push
+    pushChain: Promise.resolve(), // pushes serialize on this (see enqueuePush)
   }
+  const inSandbox = () => !!useStore.getState().tourSandbox
 
   const readAll = async () => {
     const [metaSnap, ...snaps] = await Promise.all([
@@ -419,6 +454,9 @@ async function attachSession(useStore, uid) {
   // taking the whole push with it.
   const push = async state => {
     if (!sess.ready || session !== sess) return
+    // The tour's sandbox copy is never uploaded: its sample routines and workouts
+    // are a stand-in, and the real profile returns when the tour exits.
+    if (inSandbox()) return
     const split = splitState(state)
     const hashes = splitHashes(split)
     const ops = []
@@ -436,6 +474,9 @@ async function attachSession(useStore, uid) {
     }
     if (!ops.length) { sess.known = hashes; return }
     for (let i = 0; i < ops.length; i += PUSH_CHUNK) {
+      // Another account attached mid-push: stop writing the old account's docs.
+      // (session === null is detach()'s own flush finishing; that one may land.)
+      if (i > 0 && session && session !== sess) return
       const batch = fs.writeBatch(db)
       for (const op of ops.slice(i, i + PUSH_CHUNK)) {
         if (op.del) batch.delete(op.ref); else batch.set(op.ref, op.v)
@@ -461,7 +502,16 @@ async function attachSession(useStore, uid) {
       void runPush()
     }, PUSH_RETRY_MS)
   }
-  const runPush = async () => {
+  // Pushes serialize on sess.pushChain: unserialized, an edit during a multi-chunk
+  // push started a second push diffing from the same stale known, and the write
+  // order (old chunk, newer batch, old chunk) reverted the newer value in the
+  // cloud. Queued, each push diffs from the known the previous one stored.
+  const enqueuePush = fn => {
+    const run = () => fn()
+    sess.pushChain = sess.pushChain.then(run, run)
+    return sess.pushChain
+  }
+  const runPush = () => enqueuePush(async () => {
     if (!sess.ready || session !== sess) return
     try {
       await push(S())
@@ -478,10 +528,11 @@ async function attachSession(useStore, uid) {
       sess.pushOwed = true
       schedulePushBackoff()
     }
-  }
+  })
   // detach()'s sign-out flush: the raw push, once, with no retry bookkeeping: the
   // session is going away, so an owed-mark or a backoff would have nothing to serve.
-  sess.flushPush = () => push(S()).catch(e => console.warn('[fb-sync] push failed', e))
+  // It queues behind any push already in flight, so it writes the latest state last.
+  sess.flushPush = () => enqueuePush(() => push(S()).catch(e => console.warn('[fb-sync] push failed', e)))
 
   // ---- wake triggers: 'online' and return-to-visible re-check a hurt session
   // Installed BEFORE the initial load, so a load that throws still leaves them armed
@@ -514,24 +565,60 @@ async function attachSession(useStore, uid) {
 
   // ---- initial load: upload-on-first-sign-in, else merge cloud into local
   const { exists, split, joined } = await readAll()
+  // Signed out (or another account attached) while the read was in flight: this
+  // result is stale and must not hydrate the store the new state owns.
+  if (session !== sess) return
+  // The tour's sandbox copy must never be merged or uploaded: wait for the real
+  // profile to come back before touching local state.
+  while (inSandbox() && session === sess) {
+    await new Promise(resolve => {
+      const off = useStore.subscribe(() => { if (!inSandbox() || session !== sess) { off(); resolve() } })
+    })
+  }
+  if (session !== sess) return
   sess.remote = joined
+  // Account isolation: a local copy owned by a different account is stashed for
+  // its owner and never merged into or uploaded as this account's. This account
+  // starts from its own stash (if it left one here), else from its cloud copy
+  // alone. An unowned (guest) copy is adopted exactly as before.
+  const owner = readOwner()
+  const foreign = !!owner && owner !== uid
+  if (foreign) writeStash(owner, S())
+  const stashed = foreign ? readStash(uid) : null
   if (!exists && Object.values(split.lists).every(m => m.size === 0)) {
     sess.known = { meta: null, lists: { workouts: new Map(), routines: new Map(), exercises: new Map(), bodyweight: new Map(), measurements: new Map() } }
+    if (foreign) {
+      const base = stashed || (freshProfileFn ? freshProfileFn() : joined)
+      useStore.getState().replaceState({ ...base, active: stashed ? (base.active ?? null) : null }, false)
+    }
     sess.ready = true
-    await push(S())
+    writeOwner(uid)
+    clearStash(uid)
+    await enqueuePush(() => push(S()))
   } else {
     sess.known = splitHashes(split)
-    const local = S()
-    const merged = mergeStates(joined, local)
-    merged.active = local.active // a workout in progress is this device's alone
-    if (entryHash(merged) !== entryHash(local)) useStore.getState().replaceState(merged, false)
+    let merged
+    if (foreign && !stashed) {
+      // Cloud copy only, over fresh defaults for any field the meta lacks; the
+      // previous account's running workout stays in their stash, not here.
+      merged = { ...(freshProfileFn ? freshProfileFn() : {}), ...joined, active: null }
+    } else {
+      const local = foreign ? stashed : S()
+      merged = mergeStates(joined, local)
+      merged.active = local.active // a workout in progress is this device's alone
+    }
+    if (entryHash(merged) !== entryHash(S())) useStore.getState().replaceState(merged, false)
     sess.ready = true
-    await push(useStore.getState().S)
+    writeOwner(uid)
+    clearStash(uid)
+    await enqueuePush(() => push(useStore.getState().S))
   }
 
   // ---- live: snapshots from other devices merge in; our own pushes echo back identical
   const onSnap = async () => {
     if (!sess.ready || session !== sess) return
+    // No hydration into the tour's sandbox copy; leaving the tour re-runs this.
+    if (inSandbox()) return
     const fresh = await readAll().catch(() => null)
     if (!fresh || session !== sess) return
     if (entryHash(fresh.joined) === entryHash(sess.remote)) return // echo / no-op
@@ -560,10 +647,28 @@ async function attachSession(useStore, uid) {
   }
 
   // ---- local changes go up, debounced, doc-diffed (in push)
+  let wasSandbox = inSandbox()
   sess.storeOff = useStore.subscribe(() => {
     if (!sess.ready || session !== sess) return
+    // Inside the tour nothing is owed: the visible copy is a stand-in. Leaving
+    // the tour hands the real profile back in the same change: owe a push of it
+    // and re-read the cloud, so whatever arrived during the tour hydrates now.
+    if (inSandbox()) { wasSandbox = true; return }
+    const exitedTour = wasSandbox
+    wasSandbox = false
     sess.pushOwed = true // owed from this moment until a push is proven to have landed
     clearTimeout(sess.pushTm)
     sess.pushTm = setTimeout(() => { sess.pushTm = null; void runPush() }, PUSH_DEBOUNCE_MS)
+    if (exitedTour) void onSnap()
   })
+  // An edit that landed while the initial load was still in flight had no
+  // subscription to owe it: if the current state differs from what the cloud is
+  // believed to hold, push once now instead of waiting for the next edit.
+  const cur = splitHashes(splitState(S()))
+  const differs = cur.meta !== sess.known.meta
+    || Object.entries(cur.lists).some(([coll, m]) => {
+      const knownMap = sess.known.lists[coll] || new Map()
+      return m.size !== knownMap.size || [...m].some(([k, v]) => knownMap.get(k) !== v)
+    })
+  if (differs && !inSandbox()) { sess.pushOwed = true; void runPush() }
 }
